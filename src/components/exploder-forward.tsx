@@ -7,6 +7,7 @@ import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
 import { loadSinceDay, type SinceDay } from "@/lib/board-trends.functions";
 import { StockFactsFor } from "@/components/stock-facts";
+import { fmtPct } from "@/components/ui/format";
 
 // The forward test of the exploder score (register 2026-12-02-exploder-score-forward), for the
 // study page only. Every figure is read from rows the collector and grader wrote, or from
@@ -21,7 +22,7 @@ const FALL = "fell 40%";
 const WINDOW = "60 sessions";
 
 const pc = (x: number | null | undefined, digits = 1) => (x == null || !Number.isFinite(x) ? "n/a" : `${(x * 100).toFixed(digits)}%`);
-const signed = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "n/a" : `${x > 0 ? "+" : ""}${(x * 100).toFixed(1)}%`);
+const signed = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "n/a" : fmtPct(x, 1));
 const money = (x: number) => `$${x.toFixed(x < 2 ? 3 : 2)}`;
 const count = (x: number) => x.toLocaleString("en-US");
 const times = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${x.toFixed(2)}x`);

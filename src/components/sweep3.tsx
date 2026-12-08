@@ -2,12 +2,13 @@ import { useServerFn } from "@tanstack/react-start";
 import { FeedBlock, Panel, Table, day, num, tone, usd, useFeed } from "@/components/feed-panel";
 import { loadSweep3EconomyView } from "@/lib/sweep3.functions";
 import { FDIC_FAILURES_PAGE, FDIC_PAGE, annualRoa, type IndustryQuarter } from "@/lib/outside/fdic";
+import { fmtSigned } from "@/components/ui/format";
 
 // Free-source sweep 3 (2026-12-07), Economy tab: the FDIC's bank figures. Untested, context only, in no score.
 
 const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
 const pct = (a: number | null | undefined, b: number | null | undefined) => (ok(a) && ok(b) && b !== 0 ? (a / b - 1) * 100 : null);
-const signed = (x: number | null, d = 1) => (ok(x) ? `${x > 0 ? "+" : ""}${x.toFixed(d)}%` : "–");
+const signed = (x: number | null, d = 1) => (ok(x) ? fmtSigned(x, d, "%") : "–");
 const money = (x: number | null | undefined) => (ok(x) ? usd(x) : "–");
 
 export function Sweep3EconomyCard() {

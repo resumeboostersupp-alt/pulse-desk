@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadListedDirectory, type DirectoryView } from "@/lib/listed-directory.functions";
 import type { ScreenerResult } from "@/lib/screener.functions";
 import { ADDED_COINS, ADDED_FUTURES, ADDED_FX, ORIGINAL_COIN_IDS, TREASURY_YIELDS, WORLD_INDEXES } from "@/lib/market-lists";
-import { fmtSignedPct } from "@/components/ui/format";
+import { fmtSignedPct, toneOfText } from "@/components/ui/format";
 
 // What the site covers (owner 2026-12-06: "add every stock and asset"): counts by kind from the daily read of Nasdaq
 // Trader's symbol files, the wider nightly scan's progress, and the board's own lists. Facts about coverage only.
@@ -137,7 +137,7 @@ export function WideScanSection({ wide, onOpen }: { wide: ScreenerResult["wide"]
               </span>
               <span className="text-right font-mono text-xs">
                 <span className="text-muted">${row.close.toFixed(2)} </span>
-                <span className={row.ret1 >= 0 ? "text-up" : "text-down"}>{signed(row.ret1)}</span>
+                <span className={toneOfText(signed(row.ret1))}>{signed(row.ret1)}</span>
                 {row.z != null && <span className="ml-1 text-muted">{Math.abs(row.z).toFixed(1)}× move</span>}
               </span>
             </button>

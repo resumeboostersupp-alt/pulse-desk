@@ -25,7 +25,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Activity, ChevronRight, Clock, Gauge, LayoutGrid, Menu, Newspaper, PanelLeftClose, PanelLeftOpen, Pin, RefreshCw, Search, Star, Sun, Target, Wallet, X } from "lucide-react";
 import { AppFooter, GROUP_ICON, HeaderStatus } from "@/components/app-shell";
 import { Tooltip } from "@/components/ui/tooltip";
-import { fundLabel, marketClock, fmtSigned, fmtSignedPct } from "@/components/ui/format";
+import { fundLabel, marketClock, fmtSigned, fmtSignedPct, toneOfText } from "@/components/ui/format";
 import { CommandPalette, marketEntry, suggestionEntries, type BoardQuote } from "@/components/ui/command-palette";
 import { groupOpen, parseIds, pushRecent, togglePin, type FinderItem } from "@/components/ui/tab-finder-logic";
 import { NAV, TAB_IDS, groupOf, navItem, recentToShow, resolveTab, type Tab } from "@/lib/nav";
@@ -1900,7 +1900,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                               </span>
                               <span className="text-right">
                                 <span className="block font-mono text-sm">{q.price ? fmt(q.price) : "—"}</span>
-                                <span className={`block font-mono text-xs ${q.change >= 0 ? "text-up" : "text-down"}`}>
+                                <span className={`block font-mono text-xs ${toneOfText(q.price ? pct(q.change) : "")}`}>
                                   {q.price ? pct(q.change) : ""}
                                 </span>
                               </span>
@@ -2604,7 +2604,7 @@ function Today({
                       <span className="ml-2 text-xs text-muted">{market?.n ?? ""}</span>
                     </span>
                     <span className="shrink-0 font-mono text-xs">
-                      <span className={row.ret1 >= 0 ? "text-up" : "text-down"}>{pct(row.ret1)}</span>
+                      <span className={toneOfText(pct(row.ret1))}>{pct(row.ret1)}</span>
                       <span className="ml-2 text-muted">{row.z != null ? `${Math.abs(row.z).toFixed(1)}×` : ""}</span>
                     </span>
                   </button>
@@ -2785,7 +2785,8 @@ function TrendNote({ bars, kind }: { bars: Series["bars"]; kind: string }) {
 }
 
 function TrendTests() {
-  const pc = (x: number, digits = 1) => `${x >= 0 ? "" : "−"}${Math.abs(x * 100).toFixed(digits)}%`;
+  // No "−0%" for a small negative that rounds to zero (math audit 3).
+  const pc = (x: number, digits = 1) => `${x < 0 && Number(Math.abs(x * 100).toFixed(digits)) !== 0 ? "−" : ""}${Math.abs(x * 100).toFixed(digits)}%`;
   const label = (id: string) => TREND_RULES.find((rule) => rule.id === id)?.label ?? id;
   const held = trendResults.rows.filter((row) => row.verdict === "holds in both halves").length;
   return (
@@ -3260,7 +3261,7 @@ function PriceBook({
             if (!lead.counted) return null;
             const name = (quote: Quote) => (
               <button key={quote.id} type="button" onClick={() => onOpen(quote)} className="font-mono text-primary hover:underline">
-                {quote.symbol} <span className={quote.change >= 0 ? "text-up" : "text-down"}>{pct(quote.change)}</span>
+                {quote.symbol} <span className={toneOfText(pct(quote.change))}>{pct(quote.change)}</span>
               </button>
             );
             const join = (list: Quote[]) => list.map((quote, i) => <span key={quote.id}>{i ? ", " : ""}{name(quote)}</span>);
@@ -3391,8 +3392,8 @@ function PriceBook({
                         )}
                       </td>
                       <td className={`px-4 py-2 text-right font-mono ${quote.price > 0 && pct(quote.change) !== "0.00%" ? (quote.change > 0 ? "text-up" : "text-down") : "text-muted"}`}>{quote.price > 0 ? pct(quote.change) : "–"}</td>
-                      {showTrend && <td className={`hidden px-4 py-2 text-right font-mono md:table-cell ${t?.ret5 == null ? "text-muted" : t.ret5 >= 0 ? "text-up" : "text-down"}`}>{signedPct(t?.ret5)}</td>}
-                      {showTrend && <td className={`hidden px-4 py-2 text-right font-mono md:table-cell ${t?.ret20 == null ? "text-muted" : t.ret20 >= 0 ? "text-up" : "text-down"}`}>{signedPct(t?.ret20)}{t?.from === "yahoo" ? <span className="ml-0.5 text-muted" title="From Yahoo Finance's daily closes: the scan does not cover this row">·</span> : null}</td>}
+                      {showTrend && <td className={`hidden px-4 py-2 text-right font-mono md:table-cell ${toneOfText(signedPct(t?.ret5))}`}>{signedPct(t?.ret5)}</td>}
+                      {showTrend && <td className={`hidden px-4 py-2 text-right font-mono md:table-cell ${toneOfText(signedPct(t?.ret20))}`}>{signedPct(t?.ret20)}{t?.from === "yahoo" ? <span className="ml-0.5 text-muted" title="From Yahoo Finance's daily closes: the scan does not cover this row">·</span> : null}</td>}
                       {showTrend && <td className="hidden whitespace-nowrap px-3 py-2 text-right font-mono text-xs text-muted xl:table-cell">{(() => { const d = nextEarnings(quote.symbol); return d ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : "–"; })()}</td>}
                     </tr>
                   );
@@ -3811,7 +3812,7 @@ function PremarketSection({ premarket, names, onOpen }: { premarket: ScreenerRes
                     <span className="ml-2 truncate text-xs text-muted">{market?.n ?? ""}</span>
                   </span>
                   <span className="min-w-0 max-w-[65%] text-right">
-                    <span className={`text-sm tabular-nums ${row.gap >= 0 ? "text-up" : "text-down"}`}>{signed(row.gap)}</span>
+                    <span className={`text-sm tabular-nums ${toneOfText(signed(row.gap))}`}>{signed(row.gap)}</span>
                     <span className="ml-2 text-xs text-muted">{Math.abs(row.multiple).toFixed(1)}× usual · {row.price.toFixed(2)} at {time(row.tradedAt)}{Number.isFinite(row.prevClose) ? ` · last close ${row.prevClose.toFixed(2)}` : ""}</span>
                   </span>
                 </button>
@@ -3966,7 +3967,7 @@ function Screener({ result, onOpen, onOpenAny }: { result: ScreenerResult | null
                             <span className="block text-xs text-muted">{market.sec}{market.ind ? ` · ${market.ind}` : ""}{market.cap ? ` · $${market.cap >= 1000 ? `${(market.cap / 1000).toFixed(0)}B` : `${market.cap}M`}` : ""}</span>
                           </span>
                           <span className="text-right font-mono text-xs">
-                            <span className={row.ret1 >= 0 ? "text-up" : "text-down"}>{signed(row.ret1)}</span>
+                            <span className={toneOfText(signed(row.ret1))}>{signed(row.ret1)}</span>
                             {/* Chips wrap cleanly on a phone instead of breaking mid-phrase. */}
                             <span className="mt-0.5 flex flex-wrap justify-end gap-1 text-[11px] text-muted">
                               {row.z != null && <span className="rounded border border-border px-1">{Math.abs(row.z).toFixed(1)}× move</span>}
@@ -4342,7 +4343,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
                 <span className="shrink-0 text-right">
                   <span className="block font-mono text-xl text-up">{gainText(pick.score)}</span>
                   <span className="block text-xs uppercase tracking-wider text-muted">{(result?.plays && gainSpan(result.plays.asOf)) ?? "Ranked gain"}</span>
-                  <span className={`mt-0.5 block font-mono text-xs ${since?.rows[pick.symbol] == null ? "text-muted" : since.rows[pick.symbol].change >= 0 ? "text-up" : "text-down"}`} title={since?.day ? `From the ${rankedAt} close to the ${since.day} close, compounded from the stored daily moves` : undefined}>
+                  <span className={`mt-0.5 block font-mono text-xs ${toneOfText(signedPct(since?.rows[pick.symbol]?.change))}`} title={since?.day ? `From the ${rankedAt} close to the ${since.day} close, compounded from the stored daily moves` : undefined}>
                     since ranked {signedPct(since?.rows[pick.symbol]?.change)}
                   </span>
                   <span className="mt-1 block text-xs text-primary">Chart and levels →</span>
@@ -4855,7 +4856,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
 }
 
 function PortfolioPage({ now, onOpen }: { now: PortfolioNow | null | undefined; onOpen?: (symbol: string, name: string) => void }) {
-  const pc = (x: number | null, digits = 1) => (x == null ? "—" : `${x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(digits)}%`);
+  const pc = (x: number | null, digits = 1) => (x == null ? "—" : `${x < 0 && Number(Math.abs(x * 100).toFixed(digits)) !== 0 ? "−" : ""}${Math.abs(x * 100).toFixed(digits)}%`);
   // The gap between two yearly figures shown to one decimal, from the figures as shown, in percentage points and said by its sign.
   const givenUp = (base: number, other: number) => {
     const d = Math.round(base * 1000) / 10 - Math.round(other * 1000) / 10;

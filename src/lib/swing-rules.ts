@@ -26,8 +26,8 @@ export type Family = {
 };
 
 export const FAMILIES: readonly Family[] = [
-  { id: "P", name: "Pullback in an uptrend", rule: "Above its 200-day average, 50-day above 200-day, and a sharp 2-day dip (RSI(2) under 10)", hold: 5, needsOhlcv: false },
-  { id: "V", name: "Breakout from a tight range", rule: "The 20-day range was among its narrowest fifth of the year in the last week, and today closed above the upper band on 1.5x usual volume", hold: 15, needsOhlcv: true },
+  { id: "P", name: "Pullback in an uptrend", rule: "Above its 200-day average, 50-day above 200-day, and a 2-day dip: RSI(2) under 10, from simple 2-day means rather than Wilder's smoothing, so any two down closes in a row meet it", hold: 5, needsOhlcv: false },
+  { id: "V", name: "Breakout from a tight range", rule: "The 20-day Bollinger band width was among its narrowest fifth of the past 250 sessions on a day of the last week, and today closed above the upper band on 1.5x usual volume", hold: 15, needsOhlcv: true },
   { id: "G", name: "Gap and hold", rule: "Opened 3%+ above yesterday's close, held the gap into the close (top 30% of the day's range), on 2x usual volume", hold: 10, needsOhlcv: true },
   { id: "M", name: "Rebound after an extreme fall", rule: "Fell 15%+ more than SPY over 5 sessions (liquid names only)", hold: 5, needsOhlcv: false },
   { id: "RS", name: "Relative-strength leader", rule: "Up 30%+ more than SPY over 63 sessions, at a 20-day closing high, above its 50-day average", hold: 20, needsOhlcv: false },

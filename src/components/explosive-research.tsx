@@ -8,6 +8,7 @@ import { WARNINGS } from "@/lib/cheap-breakout";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
+import { fmtPct } from "@/components/ui/format";
 
 // "Research: explosive moves": the owner's research doc's hypotheses H1-H8, each with the doc's evidence grade, the
 // site's own verdict and its numbers. Every figure is read from src/lib/explosive-results.ts (generated) or the stored
@@ -15,7 +16,7 @@ import { Fold } from "@/components/ui/fold";
 
 const dash = "–";
 const pct = (x: number | null | undefined, d = 1) => (x == null || !Number.isFinite(x) ? dash : `${(x * 100).toFixed(d)}%`);
-const signed = (x: number | null | undefined, d = 2) => (x == null || !Number.isFinite(x) ? dash : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(d)}%`);
+const signed = (x: number | null | undefined, d = 2) => (x == null || !Number.isFinite(x) ? dash : fmtPct(x, d));
 const times = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? dash : `${x.toFixed(2)}x`);
 const pval = (x: number | null | undefined) => (x == null ? dash : x < 0.0001 ? "<0.0001" : x.toFixed(4));
 

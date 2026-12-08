@@ -3,7 +3,7 @@ import type { EdgeLedger } from "./edge-ledger.ts";
 
 export const edgeLedger: EdgeLedger = {
  "generated": "2026-12-08",
- "registerEntries": 176,
+ "registerEntries": 209,
  "costsAssumed": {
   "largeStock": 0.003,
   "cheapStock": 0.01,
@@ -75,9 +75,9 @@ export const edgeLedger: EdgeLedger = {
   }
  },
  "counts": {
-  "edge before costs only": 3,
+  "edge before costs only": 2,
   "no edge": 12,
-  "not yet testable": 10
+  "not yet testable": 11
  },
  "notes": [],
  "rows": [
@@ -195,11 +195,11 @@ export const edgeLedger: EdgeLedger = {
    "survivesCosts": false,
    "multiple": "BH does not survive (adjusted p 0.1185) across 214 cells (on its hit-rate measure)",
    "survivesMultiple": false,
-   "baseline": "sharp-rise rate 11% against 5% for its class, but collapses 1% against 1%: it marks bigger swings, not a higher return",
+   "baseline": "sharp-rise rate 11% against 5% for its class; collapses 0.86% against 0.72%, no more often than its class",
    "decay": "later-half excess 1.24 of the earlier",
    "capacity": "only 32 futures markets",
    "verdict": "not yet testable",
-   "line": "Excess return after cost was +1.9% and +2.3% in the two halves, under 2 standard errors on 32 markets: not yet shown."
+   "line": "Excess return after cost was +1.9% and +2.3% in the two halves, each half under 2 standard errors on 32 markets (pooled +2.1%, z 2.15, short of the register-wide false-discovery check): not yet shown."
   },
   {
    "verdictRegistered": "passed in part",
@@ -274,7 +274,7 @@ export const edgeLedger: EdgeLedger = {
     "mean": null,
     "lo": null,
     "hi": null,
-    "unit": "monthly gap over the average $1 billion+ stock after the test's cost (B20)"
+    "unit": "monthly gap over the average $1 billion+ stock after the test's cost"
    },
    "events": "274 months, 2004-02 to 2026-11; 1075 to 2269 stocks a month",
    "outOfSample": "B12 +1.20% then +3.11% a month; B14 +1.52% then +3.62% a month; B17 +0.80% then +2.88% a month; B20 +0.64% then +0.84% a month",
@@ -485,7 +485,7 @@ export const edgeLedger: EdgeLedger = {
    "baseline": "right 54% of the time against 53% for 'always up' and 50% for a coin flip",
    "decay": "later half 0.31 of the earlier",
    "capacity": "liquid front-month futures",
-   "verdict": "edge before costs only",
+   "verdict": "not yet testable",
    "line": "Right 54% of the time after an unusual move (+0.56% a month after cost, Newey-West t 2.595), but the later half was 0.31 of the earlier and it does not survive the register-wide false-discovery check; the forward record decides."
   },
   {
@@ -614,7 +614,7 @@ export const edgeLedger: EdgeLedger = {
     "unit": "yearly return against always holding the same nine funds"
    },
    "events": "220 months of nine funds (2008-07 to 2026-10); the registered test: two halves of one US market series, 5 bear markets each",
-   "outOfSample": "registered matched-risk test: worst fall smaller than a stock-and-cash mix with the same swing by 22% (t 1.63) and 16% (t 1.84), under the 2-standard-error bar",
+   "outOfSample": "registered matched-risk test: worst fall smaller than a stock-and-cash mix with the same swing by 22 percentage points (t 1.63) and 16 percentage points (t 1.84), under the 2-standard-error bar",
    "costs": "0.10% a switch in the registered test (1.48 switches a year on its one series); about 17.29 fund switches a year across the nine funds on the page",
    "survivesCosts": null,
    "multiple": "one registered test",
@@ -652,7 +652,7 @@ export const edgeLedger: EdgeLedger = {
    "multiple": "hit-rate claims, not in the return family",
    "survivesMultiple": null,
    "baseline": "all stocks on the same dates: the score finds bigger moves in BOTH directions (2026-12-07-explosive-downside-history: no candidate told up from down)",
-   "decay": "up-rate gap 3.6% then 6.2%",
+   "decay": "up-rate gap 3.6 then 6.2 percentage points",
    "capacity": "mostly small, heavily shorted stocks",
    "verdict": "no edge",
    "line": "The scores find stocks likely to move a lot (up 25%: 7.5% against 2.6%) but they fall 25% more often too (4.5% against 1.7%); no test found a direction, so they are a swing warning, not a pick."

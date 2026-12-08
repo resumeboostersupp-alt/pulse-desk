@@ -25,12 +25,13 @@ import { passes, pct, share, sortRows, usd as usdShort, type Filterable } from "
 import { CheapBreakoutChecklist, DtcCell, explodeFor, useCheapBreakout } from "@/components/cheap-breakout";
 import { AgeBadge, ContextControls, ContextFigures, ContextLines, ContextSources, Hidden, LeanCell, OPTIONS_LEAN_LABEL, SentimentCellFor, SENTIMENT_LABEL, RankCell, RunningFlags, UnusualOptionsMark, useCheapContext, useContextKit, type ContextKit } from "@/components/cheap-context";
 import { ErrorState, Skeleton } from "@/components/ui/states";
+import { fmtPct, toneOfText } from "@/components/ui/format";
 
 /** Matches the shape of LivePrice in use-live-prices.ts: asOf may be unknown. */
 export type LivePrices = Record<string, { price: number; asOf: number | null; /** False when the quote is a last print: market closed, or delayed. */ live?: boolean }>;
 
 const pc = (x: number | null | undefined, digits = 1) => (x == null || !Number.isFinite(x) ? "n/a" : `${(x * 100).toFixed(digits)}%`);
-const signed = (x: number) => (Number.isFinite(x) ? `${x >= 0 ? "+" : ""}${(x * 100).toFixed(1)}%` : "–");
+const signed = (x: number) => (Number.isFinite(x) ? fmtPct(x, 1) : "–");
 const money = (x: number) => `$${x.toFixed(x < 2 ? 3 : 2)}`;
 const points = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(1)} points`);
 const num = (x: number | null | undefined, digits = 1) => (x == null || !Number.isFinite(x) ? "–" : x.toFixed(digits));
@@ -98,7 +99,7 @@ function FlagTable({ arm, rows, live, day, kit }: { arm: ArmId; rows: CheapRow[]
             <RankCell move={move(r.symbol)} />
             {!compact && <p className="truncate text-xs text-muted" title={r.name}>{r.name}</p>}
             <p className="mt-1 flex flex-wrap gap-x-3 text-xs">
-              <span><span className="text-muted">20 sessions </span><span className={`font-mono ${r.ret20 >= 0 ? "text-up" : "text-down"}`}>{signed(r.ret20)}</span></span>
+              <span><span className="text-muted">20 sessions </span><span className={`font-mono ${toneOfText(signed(r.ret20))}`}>{signed(r.ret20)}</span></span>
               <span><span className="text-muted">Volume </span><span className="font-mono">{Number.isFinite(r.volumeMultiple) ? `${r.volumeMultiple.toFixed(1)}x usual` : "–"}</span></span>
               {kit && <span><span className="text-muted">Days to cover </span><span className="font-mono"><DtcCell view={kit.breakout} symbol={r.symbol} /></span></span>}
               {kit && <span className="inline-flex items-center gap-1"><span className="text-muted">Options</span> <LeanCell symbol={r.symbol} kit={kit} /></span>}
@@ -159,7 +160,7 @@ function FlagTable({ arm, rows, live, day, kit }: { arm: ArmId; rows: CheapRow[]
                   )}
                 </td>
                 <td className="py-1.5 pr-3 text-right font-mono"><CheapLivePrice symbol={r.symbol} close={r.close} day={day}>{priceCell(r)}</CheapLivePrice></td>
-                <td className={`py-1.5 pr-3 text-right font-mono ${r.ret20 >= 0 ? "text-up" : "text-down"}`}>{signed(r.ret20)}</td>
+                <td className={`py-1.5 pr-3 text-right font-mono ${toneOfText(signed(r.ret20))}`}>{signed(r.ret20)}</td>
                 <td className="py-1.5 pr-3 text-right font-mono">{Number.isFinite(r.volumeMultiple) ? `${r.volumeMultiple.toFixed(1)}x` : "–"}</td>
                 {kit && <td className="py-1.5 pr-3 text-right font-mono" title={ctx?.shortDay ? `FINRA file for ${ctx.shortDay}` : "Not read"}>{share(ctx?.shortShare)}</td>}
                 {kit && <td className="py-1.5 pr-3 text-right font-mono"><DtcCell view={kit.breakout} symbol={r.symbol} /></td>}

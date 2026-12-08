@@ -1,7 +1,8 @@
 import { entryEarningsResults, type EntryEarningsArm, type EntryEarningsResults } from "@/lib/entry-earnings-results";
 import { Pill } from "@/components/ui/pill";
+import { fmtPct } from "@/components/ui/format";
 
-const pc = (x: number | null | undefined, digits = 1) => (x == null || !Number.isFinite(x) ? "n/a" : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(digits)}%`);
+const pc = (x: number | null | undefined, digits = 1) => (x == null || !Number.isFinite(x) ? "n/a" : fmtPct(x, digits));
 const share = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "n/a" : `${Math.round(x * 100)}%`);
 const tval = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "n/a" : x.toFixed(2));
 

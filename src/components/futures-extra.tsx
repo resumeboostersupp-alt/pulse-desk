@@ -6,7 +6,8 @@ import { ExtraTable, SourcesLine, useBoardItems } from "@/components/market-extr
 import { MorePages, usePagedExtra } from "@/components/extra-pages";
 import { ReadAt } from "@/components/ui/read-at";
 
-const tone = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "" : x > 0 ? "text-up" : x < 0 ? "text-down" : "");
+// Colour follows the figure as written (two places of a percent): a +0.001% move is "0.00%" and uncoloured (math audit 3).
+const tone = (x: number | null | undefined) => (x == null || !Number.isFinite(x) || Math.round(Math.abs(x) * 10000) === 0 ? "" : x > 0 ? "text-up" : "text-down");
 
 /** Under the futures price list: Treasury yields and the VIX, then each future's changes and 52-week place, by kind (positioning: FuturesMacro). */
 export function FuturesExtra({ board, onOpen }: { board: Quote[] | null | undefined; onOpen?: (id: string) => void }) {

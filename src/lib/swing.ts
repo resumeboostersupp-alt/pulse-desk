@@ -167,6 +167,13 @@ export function candidatesFrom(args: {
   if (!q.ok || q.atr == null || q.dollarVolume == null) return { rows: [], why: q.why ?? "did not qualify" };
   const rows: Candidate[] = [];
   for (const fam of args.fams) {
+    // Math audit 3: the families were found on the stored scan's closes, which are not split-adjusted, while the chart
+    // is. A split inside the window made a fake fall (SITM, 2026-12-08: listed as an extreme fall on a 3-for-1 split,
+    // its own line reading -13.5% against SPY -2.0%, short of the -15% rule). Where the chart is long enough to read the
+    // family's close-only rule, it must hold on the chart's own closes too.
+    const spyNeeded = fam === "M" || fam === "RS";
+    const spyReadable = !spyNeeded || (args.spy != null && args.spy.has(bars.days[t]) && args.spy.has(bars.days[Math.max(0, t - (fam === "M" ? 5 : 63))]));
+    if (bars.close.length >= CLOSE_BARS[fam] && spyReadable && !closeTrigger(fam, bars.close, bars.days, t, args.spy)) continue;
     if (!ohlcvPart(fam, bars, t)) continue;
     const hold = FAMILIES.find((f) => f.id === fam)!.hold;
     const end = windowEnd(day, hold, args.next);
@@ -188,7 +195,7 @@ export function candidatesFrom(args: {
       why: whyText(fam, bars, t, args.spy),
     });
   }
-  return { rows, why: rows.length ? null : "volume, open or range part not met" };
+  return { rows, why: rows.length ? null : "close rule on the chart, or volume, open or range part, not met" };
 }
 
 /** Parse a Yahoo v8 daily chart into Bars (positive close and a volume, the same rule as the history's reader). */

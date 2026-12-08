@@ -6,7 +6,7 @@ import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
 import { Status } from "@/components/ui/status";
 import { MarketCard } from "@/components/market-card";
-import { fmtSignedPct } from "@/components/ui/format";
+import { fmtSignedPct, toneOfText } from "@/components/ui/format";
 
 const money = (x: number) => x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const signed = (x: number, d = 1) => fmtSignedPct(x, d);
@@ -101,7 +101,7 @@ export function ActionBoard({ portfolio, onGo }: { portfolio: PortfolioNow | nul
                       {room != null && (
                         <>
                           <span className="w-14"><RoomBar room={room} /></span>
-                          <span className={`w-14 text-right font-mono text-sm tabular-nums ${room >= 0 ? "text-up" : "text-down"}`}>{signed(room)}</span>
+                          <span className={`w-14 text-right font-mono text-sm tabular-nums ${toneOfText(signed(room))}`}>{signed(room)}</span>
                         </>
                       )}
                       {disclose(fund.symbol, "list")}
@@ -148,7 +148,7 @@ export function ActionBoard({ portfolio, onGo }: { portfolio: PortfolioNow | nul
                         ) : (
                           <span className="flex items-center gap-2">
                             <span className="w-24"><RoomBar room={room} /></span>
-                            <span className={`font-mono ${room >= 0 ? "text-up" : "text-down"}`}>{signed(room)}</span>
+                            <span className={`font-mono ${toneOfText(signed(room))}`}>{signed(room)}</span>
                           </span>
                         )}
                       </td>

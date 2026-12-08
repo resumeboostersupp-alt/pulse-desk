@@ -50,13 +50,13 @@ test("all 25 of the 2026-12-08 family are listed, each with a missing input or a
   }
 });
 
-test("a chip never says real edge from a test alone; failed or void tests read no edge", () => {
+test("a chip never says real edge from a test alone; failed tests read no edge; a void test decided nothing (math audit 3)", () => {
   const empty = { rows: [] };
   const sig = { edgeRowId: null, registerIds: ["x"] };
   assert.equal(signalVerdict(sig, empty, () => ({ state: "pass", word: "passed" })).verdict, "not yet testable");
   assert.equal(signalVerdict(sig, empty, () => ({ state: "part", word: "passed in part" })).verdict, "not yet testable");
   assert.equal(signalVerdict(sig, empty, () => ({ state: "fail", word: "did not pass" })).verdict, "no edge");
-  assert.equal(signalVerdict(sig, empty, () => ({ state: "void", word: "void" })).verdict, "no edge");
+  assert.equal(signalVerdict(sig, empty, () => ({ state: "void", word: "void" })).verdict, "not yet testable");
   assert.equal(signalVerdict(sig, empty, () => null).verdict, "not yet testable");
   const row = edgeLedger.rows[0];
   const v = signalVerdict({ edgeRowId: row.id, registerIds: ["x"] }, edgeLedger, () => ({ state: "fail", word: "did not pass" }));

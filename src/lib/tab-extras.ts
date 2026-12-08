@@ -185,9 +185,14 @@ export function yieldCards(rows: YieldRowLite[]): YieldCard[] {
 }
 
 /** Signed percent with two places, "–" when missing. */
-export const pctText = (x: number | null | undefined, d = 2): string => (finite(x) ? `${x >= 0 ? "+" : ""}${(x * 100).toFixed(d)}%` : "–");
+export const pctText = (x: number | null | undefined, d = 2): string => (finite(x) ? signedText(x * 100, d, "%") : "–");
 /** Percentage points, signed, "–" when missing. */
-export const ptsText = (x: number | null | undefined, d = 2): string => (finite(x) ? `${x >= 0 ? "+" : ""}${x.toFixed(d)} pts` : "–");
+export const ptsText = (x: number | null | undefined, d = 2): string => (finite(x) ? signedText(x, d, " pts") : "–");
+/** A signed figure with the true minus; a figure that rounds to zero carries no sign (no "+0.00%", "-0.00%"; math audit 3). */
+function signedText(v: number, d: number, unit: string): string {
+  const t = Math.abs(v).toFixed(d);
+  return Number(t) === 0 ? `${t}${unit}` : `${v > 0 ? "+" : "−"}${t}${unit}`;
+}
 /** A whole number with separators, signed when asked, "–" when missing. */
 export const countText = (x: number | null | undefined, signed = false): string =>
   finite(x) ? `${signed && x > 0 ? "+" : ""}${Math.round(x).toLocaleString("en-US")}` : "–";

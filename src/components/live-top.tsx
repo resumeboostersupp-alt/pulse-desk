@@ -25,6 +25,7 @@ import { LiveNowBlocks } from "@/components/live-now";
 import { liveNowIds, useLiveNow } from "@/lib/use-live-now";
 import type { Px } from "@/lib/live-now";
 import { useDaySparks } from "@/lib/use-intraday";
+import { fmtSigned } from "@/components/ui/format";
 
 const tone = (x: number | null | undefined) => (x == null ? "text-muted" : x > 0 ? "text-up" : x < 0 ? "text-down" : "text-muted");
 const stamp = (ms: number | null | undefined, now: number) => (ms == null ? "–" : `${ageText(Math.max(0, now - ms))} ago`);
@@ -90,7 +91,7 @@ function Tile({ id, label, p, trail, now }: { id: string; label: string; p: Live
       <div className="flex items-end justify-between gap-2">
         <div className="min-w-0">
           <p className="truncate font-mono text-sm tabular-nums">{p ? (p.price < 10 ? p.price.toFixed(2) : fmt(p.price)) : "–"}</p>
-          <p className={`text-xs tabular-nums ${tone(p?.change)}`} title={p ? `Change from ${p.changeBasis}` : undefined}>{id === "^TNX" ? (bp == null ? "–" : `${bp > 0 ? "+" : ""}${bp.toFixed(1)} bp`) : pct(p?.change ?? null)}</p>
+          <p className={`text-xs tabular-nums ${tone(p?.change)}`} title={p ? `Change from ${p.changeBasis}` : undefined}>{id === "^TNX" ? (bp == null ? "–" : fmtSigned(bp, 1, " bp")) : pct(p?.change ?? null)}</p>
         </div>
         <Spark values={trail} up={(p?.change ?? 0) >= 0} />
       </div>

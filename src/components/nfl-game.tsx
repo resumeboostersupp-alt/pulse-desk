@@ -1,3 +1,4 @@
+import { fmtSigned } from "@/components/ui/format";
 import { ReadAt } from "@/components/ui/read-at";
 import { Pill } from "@/components/ui/pill";
 import { NflAnswer, spreadText } from "@/components/nfl-answer";
@@ -7,7 +8,7 @@ import { divisionOf, orderTeams, recText, standings } from "@/lib/nfl-standings"
 
 const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
 const pct = (x: number | null | undefined) => (ok(x) ? `${Math.round(x * 100)}%` : "–");
-const epa = (x: number | null | undefined) => (ok(x) ? `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(3)}` : "–");
+const epa = (x: number | null | undefined) => (ok(x) ? fmtSigned(x, 3) : "–");
 const ord = (x: number | null | undefined) => (ok(x) ? `${x}${x % 100 >= 11 && x % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][x % 10] ?? "th"}` : "–");
 const whole = (x: number | null | undefined) => (ok(x) ? Math.round(x).toLocaleString("en-US") : "–");
 const kickoffText = (ms: number | null) => (ms == null ? "–" : new Date(ms).toLocaleString("en-US", { weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }));

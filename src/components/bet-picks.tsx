@@ -17,7 +17,7 @@ import { BetWrong } from "@/components/bet-wrong";
 import { SegmentedControl } from "@/components/ui/segmented";
 import { FavouriteQuote, lineNow } from "@/components/favourite-quote";
 import { hiddenRow, WIDE_SPREAD } from "@/lib/favourite-quote";
-import { fmtSignedPct } from "@/components/ui/format";
+import { fmtSigned, fmtSignedPct } from "@/components/ui/format";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 const pts = (x: number) => (x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0);
@@ -50,7 +50,7 @@ function whenText(w: PicksBoard["winners"][number], now: number): string {
 function rowReturn(w: PicksBoard["winners"][number], stored: number | null, now: number): string {
   if (w.quote && w.quote.quote) {
     const line = lineNow(w.venue, w.quote, now);
-    return line.returns != null ? `${line.returns >= 0 ? "+" : "−"}${Math.abs(line.returns * 100).toFixed(1)}% if right, at the ask` : "no ask";
+    return line.returns != null ? `${fmtSigned(line.returns * 100, 1, "%")} if right, at the ask` : "no ask";
   }
   return stored != null ? `+${(stored * 100).toFixed(0)}% if right` : "no ask";
 }

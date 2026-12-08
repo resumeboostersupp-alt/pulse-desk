@@ -13,6 +13,9 @@ const HEADS: Record<EdgeVerdict, { title: string; note: string }> = {
   "no edge": { title: "No edge: ignore for trading", note: "Tested, and no advantage over the obvious baseline after costs (the market's own price, the average stock, SPY or always holding)." },
 };
 
+/** Register tests whose family cells are hit rates of big moves (not returns), so a survivor there is not a return edge. */
+const HIT_RATE_TESTS = new Set(["2026-12-02-cheap-stock-jump", "2026-12-05-breakout-rules-history"]);
+
 export function EdgeSummary() {
   const L = edgeLedger;
   const real = L.rows.filter((r) => r.verdict === "real edge after costs");
@@ -25,7 +28,7 @@ export function EdgeSummary() {
           {real.length
             ? `${real.length} of ${L.rows.length} things the site shows has a real edge after realistic trading costs: ${real.map((r) => r.name).join("; ")}.`
             : `None of the ${L.rows.length} things the site shows as a possible advantage has yet shown a real edge after realistic trading costs.`}{" "}
-          Across {L.family.cells} return and direction checks in {L.family.registerIds} registered tests, {survivors.length} survive{survivors.length === 1 ? "s" : ""} a 5% false-discovery check{survivors.length ? ` (${survivors.map((s) => `part ${s.label} of ${s.registerId}`).join("; ")}, on its hit rate of big moves, not its return after costs)` : ""}.
+          Across {L.family.cells} return, direction and hit-rate checks in {L.family.registerIds} registered tests, {survivors.length} survive{survivors.length === 1 ? "s" : ""} a 5% false-discovery check{survivors.length ? ` (${survivors.map((s) => `part ${s.label} of ${s.registerId}${HIT_RATE_TESTS.has(s.registerId) ? ", on its hit rate of big moves, not its return after costs" : ""}`).join("; ")})` : ""}.
         </p>
         <p className="mt-1 text-xs text-muted">
           What held up is mostly about risk and size, not direction: the scores find stocks that will swing a lot either way, and the fund rule swings less. Each line says its test's own verdict and what it showed after costs. Edge ledger of {L.generated}; costs assumed: large US stocks {pct(L.costsAssumed.largeStock)}, stocks under $10 {pct(L.costsAssumed.cheapStock)}, SPY {pct(L.costsAssumed.spy)}, futures {pct(L.costsAssumed.futures)} a round trip.

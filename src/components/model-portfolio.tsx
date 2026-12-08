@@ -10,7 +10,7 @@ import { AnswerLine } from "@/components/ui/answer-line";
 import { moversSince } from "@/lib/proof-tabs";
 import { wordIs } from "@/lib/verdict-words";
 import { StockFactsFor } from "@/components/stock-facts";
-import { fmtSignedPct } from "@/components/ui/format";
+import { fmtSignedPct, toneOfText } from "@/components/ui/format";
 import { picksEngineHarness } from "@/lib/picks-models-results";
 import { verdictOf } from "@/lib/picks-models";
 
@@ -34,7 +34,7 @@ const monthName = (m: string) => {
 const dayName = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 const dollars = (x: number) => `$${Math.round(x).toLocaleString("en-US")}`;
-const dollarGap = (x: number) => `${x >= 0 ? "+" : "−"}$${Math.abs(Math.round(x)).toLocaleString("en-US")}`;
+const dollarGap = (x: number) => (Math.round(x) === 0 ? "$0" : `${x > 0 ? "+" : "−"}$${Math.abs(Math.round(x)).toLocaleString("en-US")}`);
 
 /** The pretend $100,000: what it is worth now at live prices, beside the same money spread across every stock. */
 function PaperBox({ paper, live }: { paper: PaperAccount; live?: LivePrices }) {
@@ -57,12 +57,12 @@ function PaperBox({ paper, live }: { paper: PaperAccount; live?: LivePrices }) {
         <div>
           <p className="text-xs uppercase tracking-wider text-muted">Worth now</p>
           <p className="font-mono text-2xl">{dollars(now.balance)}</p>
-          <p className={`text-xs ${gain >= 0 ? "text-up" : "text-down"}`}>{dollarGap(gain)} ({signed(gain / paper.start)}) since the start</p>
+          <p className={`text-xs ${toneOfText(dollarGap(gain))}`}>{dollarGap(gain)} ({signed(gain / paper.start)}) since the start</p>
         </div>
         <div>
           <p className="text-xs uppercase tracking-wider text-muted">At the {monthName(paper.asOf)} month-end</p>
           <p className="font-mono text-2xl">{dollars(paper.balance)}</p>
-          <p className={`text-xs ${sinceMonthEnd >= 0 ? "text-up" : "text-down"}`}>{dollarGap(sinceMonthEnd)} since then{now.priced < paper.positions.length ? `, ${now.priced} of ${paper.positions.length} holdings priced live` : ""}</p>
+          <p className={`text-xs ${toneOfText(dollarGap(sinceMonthEnd))}`}>{dollarGap(sinceMonthEnd)} since then{now.priced < paper.positions.length ? `, ${now.priced} of ${paper.positions.length} holdings priced live` : ""}</p>
         </div>
         <div>
           <p className="text-xs uppercase tracking-wider text-muted">Same money in every stock</p>
@@ -91,7 +91,7 @@ function PaperBox({ paper, live }: { paper: PaperAccount; live?: LivePrices }) {
                   {(() => {
                     const r = measuredOf.get(m.month);
                     const gap = r ? r.balance - r.yard : m.balance - m.yard;
-                    return <td className={`py-1 text-right ${gap >= 0 ? "text-up" : "text-down"}`}>{dollarGap(gap)}</td>;
+                    return <td className={`py-1 text-right ${toneOfText(dollarGap(gap))}`}>{dollarGap(gap)}</td>;
                   })()}
                 </tr>
               ))}

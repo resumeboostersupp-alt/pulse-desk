@@ -36,6 +36,19 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-08",
+    title: "Math audit 3: figures checked against our own recomputation, and fixed where the screen said more than the math",
+    changes: [
+      { kind: "fix", text: "Swing setups: the live list now re-checks each setup on the stock's split-adjusted chart. SiTime (SITM) was listed as \"Rebound after an extreme fall\" because of a 3-for-1 split: its real move was −13.5% against SPY −2.0%, short of the −15% rule. A setup the chart does not confirm is no longer listed." },
+      { kind: "fix", text: "Swing setups wording: \"Worst run\" is the fall of the running sum of each week's average return minus SPY's (it said \"trade return\"); ATR is the simple mean of 14 true ranges and RSI(2) uses simple 2-day means, so any two down closes in a row read 0 (both now said); the history is four years of trades, not five; the random-entry column now compares like with like (on that footing gap-and-hold was better than random entries, not worse); \"R multiple\" is renamed \"Reward:risk\"; a row's prices share one number of decimals. No verdict changed: we recomputed all five families' history independently and every figure matched." },
+      { kind: "fix", text: "What actually works: the commodity direction model was filed under \"edge before costs only\", but its figure (+0.56% a month, t 2.6) is already after costs; what it lacks is the register-wide false-discovery check, so it now reads \"not yet shown\". The futures breakout line no longer says it marks bigger swings (its collapses were 0.86% against 0.72%), and differences of two percentages are given in percentage points." },
+      { kind: "fix", text: "Signals strip: a test that came out void (sig-02 industry momentum, sig-15 volatility-managed exposure) decided nothing, so it now reads \"not yet testable\" instead of \"no edge\". The 25-signal family's shared false-discovery check is labelled as not yet applied." },
+      { kind: "fix", text: "Kalshi and Polymarket cards: \"Our record at this price\" no longer shows a zero-width interval when every side in a band won or every one lost (30 long shots that all lost at 5¢ now read \"about even\", not \"fell short\": that happens 1 time in 5 by chance). Gaps between the two exchanges are worked out with the same fees as the rest of the card. Bands \"above the price\" now say they are one of many bands checked. The record's wording says marks come from the day before a bet's close day." },
+      { kind: "fix", text: "Numbers: a figure that rounds to zero is written without a sign and without colour (no more \"−0.0%\", \"+0.00%\" or a green \"+0\") on the Under $10, Explosive, crypto, options-entry, sentiment, drivers, Kalshi and Polymarket views; 30 hand-made number formats now use the site's one shared formatter. A new check (scripts/display-audit.mjs) opens every tab at desktop and phone width and flags NaN, undefined, signed zeros, colours that disagree with the sign, and a stock's price written differently on two tabs." },
+      { kind: "model", text: "Squeeze score v3, forward test: with 100 to 299 big movers on the end date the judgement now reads \"no edge\" as the registered rule says (it would have read \"too few to tell\"). Nothing has been judged yet." },
+    ],
+  },
+  {
+    date: "2026-12-08",
     title: "NFL tab: injury news and who gains from each injury",
     changes: [
       { kind: "feature", text: "NFL tab, new section \"Injury news and who gains\" under the role news: everyone on this week's official injury report, team by team, with his status (out, doubtful, questionable, injured reserve, PUP), the practice word on each day the site read the report (did not practise, limited, full), the injury, and any CBS Sports headline the site already stores about him, sorted by how much of the offense he had so far (his share of snaps and of targets plus carries)." },

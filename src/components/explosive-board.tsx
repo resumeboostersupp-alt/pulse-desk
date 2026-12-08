@@ -30,6 +30,7 @@ import { LiveQuote } from "@/components/ui/live-quote";
 import { SqueezeChips, useSqueezeMap } from "@/components/squeeze-watch";
 import { AfterHoursChip, useAfterHoursMap } from "@/components/after-hours";
 import { DriversStrip, useDriversMap } from "@/components/drivers-panel";
+import { fmtPct, toneOfText } from "@/components/ui/format";
 
 // "Explosive stocks & assets" (owner 2026-12-06): stocks at any price of $1 or more with fuel, spark and
 // confirmation side by side with business health and sentiment, and coins, commodities and currencies with their
@@ -41,7 +42,7 @@ type Open = (m: { id: string; name: string; kind: "equity" | "crypto" | "futures
 
 const num = (x: number | null | undefined) => x != null && Number.isFinite(x);
 const pct = (x: number | null | undefined, d = 1) => (num(x) ? `${(x! * 100).toFixed(d)}%` : dash);
-const signed = (x: number | null | undefined, d = 1) => (num(x) ? `${x! >= 0 ? "+" : ""}${(x! * 100).toFixed(d)}%` : dash);
+const signed = (x: number | null | undefined, d = 1) => (num(x) ? fmtPct(x!, d) : dash);
 const times = (x: number | null | undefined) => (num(x) ? `${x!.toFixed(1)}x` : dash);
 const money = (x: number | null | undefined) => {
   if (!num(x)) return dash;
@@ -235,7 +236,7 @@ function StockTable({ rows, onOpen }: { rows: BoardRow[]; onOpen?: Open }) {
                 {/* The session close, replaced by the shared stream's price (marked Live) while the row is on screen. */}
                 <LiveQuote id={r.s} kind="equity" fallback={{ price: r.price, asOf: null }} prefix="$" digits={num(r.price) && r.price! < 1 ? 4 : 2} staleAge={false} />
               </td>
-              <td className={`py-1.5 pr-3 tabular-nums ${num(r.chg) ? (r.chg! >= 0 ? "text-up" : "text-down") : ""}`}>{signed(r.chg)}</td>
+              <td className={`py-1.5 pr-3 tabular-nums ${toneOfText(signed(r.chg), "")}`}>{signed(r.chg)}</td>
               <td className="py-1.5 pr-3 tabular-nums">{signed(r.gap)}</td>
               <td className="py-1.5 pr-3 tabular-nums">{times(r.rvol)}{r.rvolBasis === "stored" ? <span className="text-muted" title="From the stored listing volumes, not a chart"> s</span> : null}</td>
               <td className="py-1.5 pr-3">

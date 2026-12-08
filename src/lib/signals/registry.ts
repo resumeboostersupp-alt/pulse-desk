@@ -76,7 +76,7 @@ export const SIGNALS_REGISTRY: readonly SiteSignal[] = [
   { id: "sports", name: "NFL game chances, props and lines", firesOn: "NFL games and player props", horizon: "the game", registerIds: ["2026-12-05-nfl-game-model-history"], edgeRowId: "sports", family: null, tabs: ["sports", "nfl", "props"], firing: { kind: "page" }, asOf: "the slate read" },
   { id: "weather", name: "Weather questions: corrected forecast against the market", firesOn: "Kalshi daily high-temperature questions", horizon: "the settlement day", registerIds: ["2026-12-02-weather-corrected-pick-hit"], edgeRowId: "weather", family: null, tabs: ["weather"], firing: { kind: "page" }, asOf: "the forecast run" },
 
-  // ---------------------------------------------------------------- family signals-2026-12-08 (registered 2026-12-08, none scored yet)
+  // ---------------------------------------------------------------- family signals-2026-12-08 (registered 2026-12-08; sig-02 and sig-15 scored, both void)
   { id: "sig-01", name: "Weather model bucket chances vs Kalshi price", firesOn: "Kalshi high-temperature buckets where the corrected forecast and the price differ", horizon: "the settlement day", registerIds: ["2026-12-08-sig-01-weather-prob-vs-price"], edgeRowId: null, family: "signals-2026-12-08", tabs: ["weather", "kalshi"], firing: FAMILY_NONE("betsmodel", "18:00-local Kalshi mids beside the corrected NBM bucket chances"), asOf: "18:00 local the day before" },
   { id: "sig-02", name: "Industry momentum (12-1 months)", firesOn: "the 5 industries (3 sector funds) that rose most over months t-12..t-1", horizon: "1 month", registerIds: ["2026-12-08-sig-02-industry-momentum"], edgeRowId: null, family: "signals-2026-12-08", tabs: ["equity", "screener"], firing: FAMILY_NONE("models4", "a monthly sector-fund ranking step"), asOf: "month-end" },
   { id: "sig-03", name: "Coin momentum (28 days)", firesOn: "the 5 of the 20 largest coins with the highest 28-day return", horizon: "7 days", registerIds: ["2026-12-08-sig-03-coin-xs-momentum"], edgeRowId: null, family: "signals-2026-12-08", tabs: ["crypto"], firing: FAMILY_SCORED("daily closes and 30-day dollar volume for the 20 largest coins"), asOf: "the UTC day" },
@@ -116,7 +116,8 @@ export type SignalVerdict = { verdict: EdgeVerdict; line: string; from: "edge le
 
 /**
  * A signal's after-cost verdict. The edge ledger's row when it has one; otherwise its first registered test's state:
- * a failed or void test is "no edge"; anything that passed, or is still open, is "not yet testable" (a pass alone has
+ * a failed test is "no edge"; a VOID test decided nothing (its placebo reached the void line), so it is "not yet
+ * testable" (math audit 3: a void shown as "no edge" claimed a result the test never gave); anything that passed, or is still open, is "not yet testable" (a pass alone has
  * not been checked after costs, and the ledger alone may say "real edge"). Never "real edge after costs" from a test.
  */
 export function signalVerdict(sig: Pick<SiteSignal, "edgeRowId" | "registerIds">, ledger: Pick<EdgeLedger, "rows">, testState: (registerId: string) => { state: VerdictState; word: string } | null): SignalVerdict {
@@ -124,7 +125,8 @@ export function signalVerdict(sig: Pick<SiteSignal, "edgeRowId" | "registerIds">
   if (row) return { verdict: row.verdict, line: row.line, from: "edge ledger" };
   const t = testState(sig.registerIds[0]);
   if (!t) return { verdict: "not yet testable", line: "Its registered test has no verdict yet.", from: "registered test" };
-  if (t.state === "fail" || t.state === "void") return { verdict: "no edge", line: `Its registered test ${t.word}.`, from: "registered test" };
+  if (t.state === "void") return { verdict: "not yet testable", line: "Its registered test was void (its placebo reached the void line), so it decides nothing either way.", from: "registered test" };
+  if (t.state === "fail") return { verdict: "no edge", line: `Its registered test ${t.word}.`, from: "registered test" };
   if (t.state === "pass" || t.state === "part") return { verdict: "not yet testable", line: `Its registered test ${t.word}, but it has not been checked after trading costs.`, from: "registered test" };
   return { verdict: "not yet testable", line: t.word === "not yet run" ? "Written down in advance; not yet run." : `Its registered test is ${t.word}.`, from: "registered test" };
 }

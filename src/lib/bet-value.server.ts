@@ -76,7 +76,7 @@ export async function writeValueSnaps(sql: Sql): Promise<string> {
 
 // ------------------------------------------------------------------ the record and the forward tests (kv, six hours)
 
-/** Each settled bet once, at its last mark written a day or more before its close, with the question it belongs to. */
+/** Each settled bet once, at its last mark from a UTC day before its close's day (possibly only hours before the close), with the question it belongs to. */
 export const RECORD_SQL = `select distinct on (m.venue, m.id) m.venue, m.id, m.day::text as day,
     to_char(m.closes_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as closes_at, m.price, m.bid, m.ask, m.category,
     coalesce(m.fee_rate, b.fee_rate) as fee_rate, r.yes,

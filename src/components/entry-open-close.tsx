@@ -1,6 +1,7 @@
 import { entryOpenCloseResults, type EntryOcGroup, type EntryOcVerdict } from "@/lib/entry-open-close-results";
+import { fmtSigned } from "@/components/ui/format";
 
-const bp = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "n/a" : `${x >= 0 ? "+" : ""}${x.toFixed(1)}`);
+const bp = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "n/a" : fmtSigned(x, 1));
 const share = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "n/a" : `${(x * 100).toFixed(0)}%`);
 
 const READING: Record<EntryOcVerdict, string> = {

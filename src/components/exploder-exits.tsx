@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { exploderExitsResults, type ExitArm, type ExitHalf, type ExitSplitHalf, type ExploderExitsResults } from "@/lib/exploder-exits-results";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
+import { fmtPct } from "@/components/ui/format";
 
 // A section for the sharp-rise study page: register entry 2026-12-02-exploder-exit-rules. Every figure is
 // read from src/lib/exploder-exits-results.ts (written by scripts/backtest-exploder-exits.mjs); none is typed
@@ -13,7 +14,7 @@ const TESTED = ["TRAIL", "STOP", "TARGET", "HALF"] as const;
 const NAME: Record<ExitArm, string> = { HOLD: "Hold 60 sessions", TRAIL: "Trailing 20%", STOP: "Stop 15% under entry", TARGET: "+50% or -20%", HALF: "Half at +30%, rest trailing" };
 
 const pc = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? "n/a" : `${(v * 100).toFixed(1)}%`);
-const signed = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? "n/a" : `${v > 0 ? "+" : ""}${(v * 100).toFixed(1)}%`);
+const signed = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? "n/a" : fmtPct(v, 1));
 const one = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? "n/a" : v.toFixed(1));
 const count = (v: number) => v.toLocaleString("en-US");
 

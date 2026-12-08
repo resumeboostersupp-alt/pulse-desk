@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
 import { loadSymbolScan, loadWholeScan, type SymbolHistory, type WholeScan } from "@/lib/screen-history.functions";
-import { fmtSignedPct } from "@/components/ui/format";
+import { fmtSigned, fmtSignedPct } from "@/components/ui/format";
 
 // Everything the daily scan stored, not only the stocks it flagged. Display only: the flags are the scan's own,
 // read back as written. A flag says something measurable happened; the Screener's own tests found no edge in any of them.
@@ -10,7 +10,7 @@ import { fmtSignedPct } from "@/components/ui/format";
 const DASH = "–";
 const signed = (x: number | null, digits = 1) => fmtSignedPct(x, digits, DASH);
 const price = (x: number | null) => (x == null || !Number.isFinite(x) ? DASH : x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
-const times = (z: number | null) => (z == null || !Number.isFinite(z) ? DASH : `${z >= 0 ? "+" : "−"}${Math.abs(z).toFixed(1)}×`);
+const times = (z: number | null) => (z == null || !Number.isFinite(z) ? DASH : fmtSigned(z, 1, "×"));
 const tone = (x: number | null) => (x == null || !Number.isFinite(x) ? "text-muted" : x >= 0 ? "text-up" : "text-down");
 
 function flagsOf(row: { surge: boolean; plunge: boolean; high63: boolean; low63: boolean }): string {

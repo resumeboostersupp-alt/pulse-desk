@@ -13,7 +13,7 @@ import { StockFactsFor } from "@/components/stock-facts";
 import { SpikeExtras, SpikeFollowTable, useSpikeFollow } from "@/components/spikes-extra";
 import type { SpikeFollowLoad } from "@/lib/daily-tabs.functions";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
-import { fmtSignedPct } from "@/components/ui/format";
+import { fmtSignedPct, toneOfText } from "@/components/ui/format";
 
 const signed = (x: number, d = 1) => fmtSignedPct(x, d);
 const share = (x: number) => `${Math.round(x * 100)}%`;
@@ -97,7 +97,7 @@ function SpikeCard({ item, onOpen, studyFloor, follow }: { item: SpikeItem; onOp
         {item.next && (
           <p className="mt-1 text-xs">
             <span className="text-muted">Day 2 ({item.next.day}): </span>
-            <span className={`font-mono ${item.next.ret1 >= 0 ? "text-up" : "text-down"}`}>{signed(item.next.ret1)}</span>
+            <span className={`font-mono ${toneOfText(signed(item.next.ret1))}`}>{signed(item.next.ret1)}</span>
           </p>
         )}
         <SpikeExtras item={item} follow={follow} />
@@ -228,7 +228,7 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
               <li key={r.symbol} className="flex items-center justify-between gap-3 px-4 py-2">
                 <button type="button" onClick={() => onOpen(r)} className="min-w-0 truncate text-left hover:text-primary">{r.symbol} <span className="font-sans text-muted">{r.name}</span></button>
                 <span className="shrink-0">
-                  <span className={r.ret1 >= 0 ? "text-up" : "text-down"}>{signed(r.ret1)}</span>
+                  <span className={toneOfText(signed(r.ret1))}>{signed(r.ret1)}</span>
                   <span className="ml-2 text-muted">then</span>{" "}
                   <span className={r.next == null ? "text-muted" : r.next.ret1 >= 0 ? "text-up" : "text-down"}>{r.next ? signed(r.next.ret1) : "–"}</span>
                 </span>

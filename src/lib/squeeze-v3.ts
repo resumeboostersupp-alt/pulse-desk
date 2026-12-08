@@ -302,9 +302,14 @@ export function v3Tally(days: ReadonlyArray<{ rec: V3Day; out: V3Outcome | null 
   let verdict: V3Tally["verdict"] = "COLLECTING";
   let note = `Filling in: ${all.length} graded big movers of ${V3FWD.minBig} (and ${V3FWD.minSessions} sessions) needed; judged then or on ${V3FWD.endDay}.`;
   if (barMet || today >= V3FWD.endDay) {
-    if (all.length < V3FWD.tooFewBig || !barMet) {
+    if (all.length < V3FWD.tooFewBig) {
       verdict = "TOO FEW TO TELL";
       note = `Too few to tell: ${all.length} graded big movers over ${sessions.length} sessions.`;
+    } else if (!barMet) {
+      // Math audit 3: the register's pass rule says fewer than 100 big rows on the end date is TOO FEW TO TELL and
+      // "Otherwise NO EDGE": 100 to 299 rows (or under 60 sessions) cannot meet the PASS bar, so they read NO EDGE.
+      verdict = "NO EDGE";
+      note = `No edge: ${all.length} graded big movers over ${sessions.length} sessions by ${V3FWD.endDay}, short of the ${V3FWD.minBig} (and ${V3FWD.minSessions} sessions) the pass bar needs.`;
     } else {
       const pass = mean != null && mean > 0 && t != null && t >= V3FWD.passT && auc != null && auc > 0.5 && (aucHalves[0] ?? 0) > 0.5 && (aucHalves[1] ?? 0) > 0.5;
       verdict = pass ? "PASS" : "NO EDGE";

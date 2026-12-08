@@ -31,6 +31,7 @@ import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
 import { InfoPop } from "@/components/ui/info-pop";
 import { WatchStar } from "@/components/watch-star";
+import { fmtPct, toneOfText } from "@/components/ui/format";
 
 // "What's pushing this stock" (owner 2026-12-06): the twelve driver engines as cards, bullish and bearish forces with
 // a source and date per number, an independence count (clusters, not indicators), the honest Outlook and the dated
@@ -101,7 +102,7 @@ export function useDriversMap(list: List): Map<string, Strip> | null {
 
 // ------------------------------------------------------------------ small pieces
 
-const signed = (x: number | null | undefined, d = 1) => (x == null || !Number.isFinite(x) ? dash : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(d)}%`);
+const signed = (x: number | null | undefined, d = 1) => (x == null || !Number.isFinite(x) ? dash : fmtPct(x, d));
 const money = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? dash : x >= 1e9 ? `$${(x / 1e9).toFixed(2)}B` : x >= 1e6 ? `$${(x / 1e6).toFixed(1)}M` : x >= 1e3 ? `$${(x / 1e3).toFixed(0)}K` : `$${x.toFixed(0)}`);
 const price = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? dash : `$${x >= 1 ? x.toFixed(2) : x.toFixed(4)}`);
 
@@ -519,7 +520,7 @@ export function DriversBoard({ list, onOpen }: { list: List; onOpen?: Open }) {
                 <li key={r.d.symbol} className="rounded-lg border border-border p-2.5 text-sm">
                   <div className="flex items-baseline justify-between gap-2">
                     <button type="button" className="font-mono font-semibold hover:underline" onClick={() => onOpen?.({ id: r.d.symbol, name: r.d.name, kind: "equity" })}>{r.d.symbol}</button>
-                    <span className="font-mono">{price(r.d.price?.v)} <span className={(r.d.chg?.v ?? 0) >= 0 ? "text-up" : "text-down"}>{signed(r.d.chg?.v)}</span></span>
+                    <span className="font-mono">{price(r.d.price?.v)} <span className={toneOfText(signed(r.d.chg?.v))}>{signed(r.d.chg?.v)}</span></span>
                   </div>
                   <p className="truncate text-xs text-muted">{r.d.name}</p>
                   <div className="mt-1 space-y-0.5 text-xs">
@@ -603,7 +604,7 @@ function RowView({ r, under10, open, onToggle, onOpen, macro, ranks }: { r: Row;
         </td>
         <td className="py-1.5 pr-3 tabular-nums">
           {price(r.d.price?.v)}
-          <div className={(r.d.chg?.v ?? 0) >= 0 ? "text-up" : "text-down"}>{signed(r.d.chg?.v)}</div>
+          <div className={toneOfText(signed(r.d.chg?.v))}>{signed(r.d.chg?.v)}</div>
         </td>
         <td className="py-1.5 pr-3">
           <LeanText c={r.s.call} />
@@ -619,7 +620,7 @@ function RowView({ r, under10, open, onToggle, onOpen, macro, ranks }: { r: Row;
           </td>
         )}
         <td className="py-1.5 pr-3 tabular-nums">{money(r.d.dollarVol?.v)}{under10 && <div className="text-muted" title="Bid-ask spread is paid data only">spread {dash}</div>}</td>
-        <td className={`py-1.5 pr-3 tabular-nums ${(r.d.ret20?.v ?? 0) >= 0 ? "text-up" : "text-down"}`}>{signed(r.d.ret20?.v)}</td>
+        <td className={`py-1.5 pr-3 tabular-nums ${toneOfText(signed(r.d.ret20?.v))}`}>{signed(r.d.ret20?.v)}</td>
       </tr>
       {open && (
         <tr className="border-t border-border bg-bg">

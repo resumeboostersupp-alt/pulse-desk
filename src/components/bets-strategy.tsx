@@ -2,6 +2,7 @@
 // a plain guide to the strategy families with what this site has tested and found, the market-quality board with
 // the brief's filter, the H10 gap log, the groups that move together and the forward tests registered 2026-12-06.
 // Nothing here places an order, sizes a stake or advises anyone.
+import { fmtSigned } from "@/components/ui/format";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadStrategy, type StrategyResult } from "@/lib/bets-strategy.functions";
@@ -25,7 +26,7 @@ const et = (iso: string | null | undefined) => {
 const cents = (x: number | null | undefined, d = 0) => (x == null || !Number.isFinite(x) ? "–" : `${(x * 100).toFixed(d)}¢`);
 const dollars = (x: number) => (x >= 1e6 ? `$${(x / 1e6).toFixed(1)}M` : x >= 1e3 ? `$${(x / 1e3).toFixed(0)}K` : `$${Math.round(x)}`);
 const hoursText = (h: number | null) => (h == null ? "–" : h < 48 ? `${Math.max(0, Math.round(h))}h` : `${Math.round(h / 24)}d`);
-const signed = (x: number | null | undefined, unit = "¢", scale = 100, d = 1) => (x == null || !Number.isFinite(x) ? "–" : `${x >= 0 ? "+" : "−"}${Math.abs(x * scale).toFixed(d)}${unit}`);
+const signed = (x: number | null | undefined, unit = "¢", scale = 100, d = 1) => (x == null || !Number.isFinite(x) ? "–" : fmtSigned(x * scale, d, unit));
 const tText = (s: Stat | Slope) => (s.t == null ? "" : ` (t ${s.t.toFixed(1)})`);
 
 /** The strategy families of the owner's research doc. Grades use the doc's scale; this site's own result outranks the grade. */

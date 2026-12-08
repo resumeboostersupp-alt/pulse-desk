@@ -7,8 +7,9 @@ import { Pill } from "@/components/ui/pill";
 import { ruleSweepResults as R } from "@/lib/rule-sweep-results";
 import { wordIs } from "@/lib/verdict-words";
 import { RULE_CAVEATS, SURVIVOR_PRONE, type RuleFlags } from "@/lib/rule-flags";
+import { fmtPct } from "@/components/ui/format";
 
-const pc = (x: number | null, d = 1) => (x == null ? "–" : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(d)}%`);
+const pc = (x: number | null, d = 1) => (x == null ? "–" : fmtPct(x, d));
 const share = (x: number | null) => (x == null ? "–" : `${Math.round(x * 100)}%`);
 
 /** The passed rules that flag one stock, inside its price-target card. Shows nothing while loading; says so when none flag it. */

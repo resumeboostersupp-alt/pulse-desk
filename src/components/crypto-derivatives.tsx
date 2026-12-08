@@ -2,6 +2,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { FeedBlock, Panel, Table, num, pct, tone, usd, useFeed } from "@/components/feed-panel";
 import { loadCryptoDerivativesView, type CryptoDerivatives as CryptoDerivativesData } from "@/lib/crypto-derivatives.functions";
 import { OpenInterestBlocks } from "@/components/sources3-panels";
+import { fmtSigned } from "@/components/ui/format";
 
 const vol = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${x.toFixed(1)}%`);
 /** Funding on an 8-hour footing, shown in hundredths of a percent with a plain sign. */
@@ -24,7 +25,7 @@ export function CryptoDerivatives() {
             min={760}
             rows={rows.map((r) => [
               r.coin, vol(r.dvol), vol(r.dvol30dAgo), `${vol(r.dvolLow)}–${vol(r.dvolHigh)}`, vol(r.realised),
-              <span className={tone(r.premium)}>{r.premium == null ? "–" : `${r.premium > 0 ? "+" : ""}${r.premium.toFixed(1)} pts`}</span>,
+              <span className={tone(r.premium)}>{r.premium == null ? "–" : fmtSigned(r.premium, 1, " pts")}</span>,
               <span className={tone(r.funding8h)}>{fund(r.funding8h)}</span>, <span className={tone(r.funding8hDay)}>{fund(r.funding8hDay)}</span>,
             ])}
           />

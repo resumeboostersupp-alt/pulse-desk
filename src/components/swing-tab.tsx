@@ -8,7 +8,7 @@ import { CsvButton } from "@/components/ui/csv-button";
 import { CopyNote, useStoredRead } from "@/components/ui/stored-copy";
 import { useUrlState, useUrlText } from "@/components/ui/use-url-state";
 import { TestLink, TickerLink } from "@/components/ui/site-link";
-import { fmtPrice, fmtSignedPct } from "@/components/ui/format";
+import { fmtPrice, fmtSigned, fmtSignedPct } from "@/components/ui/format";
 import { loadSwing, loadSwingFor, type SwingAnswer } from "@/lib/swing.functions";
 import type { SwingFor } from "@/lib/swing.server";
 import { swingHistory } from "@/lib/swing-results";
@@ -39,12 +39,21 @@ import {
  * and no row says up or down until then. Reference stop and target are descriptive levels (owner D5), not orders.
  */
 
-const HIST = swingHistory.families as unknown as Array<HistoryFamily & { name: string; rule: string; hold: number; halves: Array<{ trades: number; nw: { t: number | null } | null; meanExcess: number | null }>; random: { mean: number | null; pRandom: number | null }; pBH: number | null; earningsShare: number | null }>;
+type HistRow = HistoryFamily & { name: string; rule: string; hold: number; halves: Array<{ trades: number; nw: { t: number | null } | null; meanExcess: number | null }>; random: { mean: number | null; pRandom: number | null }; pBH: number | null; earningsShare: number | null };
+// nwMean: the full sample's mean of weekly means (the statistic the random draws are compared on), so the family and its
+// random baseline are shown on the same footing (math audit 3: the per-trade mean beside the weekly-mean baseline
+// made gap-and-hold look worse than random when the test found it better).
+const HIST = (swingHistory.families as unknown as Array<HistRow & { full: { nw?: { mean: number | null } | null } }>).map((h) => ({ ...h, nwMean: h.full.nw?.mean ?? null }));
 const histOf = (id: string) => HIST.find((h) => h.id === id);
 const money = (x: number) => (x >= 1e9 ? `$${(x / 1e9).toFixed(1)}B` : x >= 1e6 ? `$${(x / 1e6).toFixed(0)}M` : `$${Math.round(x / 1e3)}K`);
 const pct = (x: number | null | undefined, d = 1) => (x == null || !Number.isFinite(x) ? "–" : `${(x * 100).toFixed(d)}%`);
 const signed = (x: number | null | undefined, d = 2) => fmtSignedPct(x ?? null, d);
-const rFmt = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(2)}R`);
+// R multiples through the shared formatter: a value that rounds to zero is "0.00R", never "−0.00R" (math audit 3).
+const rFmt = (x: number | null | undefined) => fmtSigned(x, 2, "R");
+/** Price digits for a whole row from its entry price, so a stop of 19.21 and a target of 27.01 are written alike. */
+const rowDigits = (entry: number) => (Math.abs(entry) < 20 ? 4 : 2);
+/** A t statistic with the true minus, no "−0.0". */
+const tFmt = (t: number | null | undefined) => fmtSigned(t, 1, "", "–").replace(/^\+/, "");
 
 type ColId = "setup" | "day" | "entry" | "stop" | "target" | "rr" | "atr" | "dv" | "earn" | "sector" | "hit" | "avgR" | "worst" | "test";
 const COLS: ReadonlyArray<{ id: ColId; label: string; numeric?: boolean; phone?: boolean; title?: string }> = [
@@ -53,14 +62,14 @@ const COLS: ReadonlyArray<{ id: ColId; label: string; numeric?: boolean; phone?:
   { id: "entry", label: "Entry ref.", numeric: true, phone: true, title: "The last close. The tested trade enters at the next close." },
   { id: "stop", label: "Ref. stop", numeric: true, phone: true, title: "2 ATR under the entry: a descriptive level, not an order" },
   { id: "target", label: "Ref. target", numeric: true, title: "3 ATR over the entry: a descriptive level, not an order" },
-  { id: "rr", label: "R multiple", numeric: true, title: "Target distance over stop distance (fixed at 1.5 for every setup in the register)" },
-  { id: "atr", label: "ATR", numeric: true, title: "Average true range, 14 sessions" },
+  { id: "rr", label: "Reward:risk", numeric: true, title: "Target distance over stop distance (fixed at 1.5 for every setup in the register)" },
+  { id: "atr", label: "ATR", numeric: true, title: "Average true range: the simple mean of the last 14 true ranges (not Wilder's smoothing)" },
   { id: "dv", label: "$ volume", numeric: true, title: "Mean close x volume, 20 sessions" },
   { id: "earn", label: "Earnings in window" },
   { id: "sector", label: "Sector" },
   { id: "hit", label: "Family hit rate", numeric: true, title: "Share of the family's past trades with a gain after costs" },
   { id: "avgR", label: "Family avg R", numeric: true, title: "The family's mean R per past trade after costs" },
-  { id: "worst", label: "Worst run (n)", numeric: true, title: "The family's worst run: the deepest fall in the running sum of each week's average trade return after costs (a sum of trade returns, not an account, so it can pass -100%), with its number of past trades" },
+  { id: "worst", label: "Worst run (n)", numeric: true, title: "The family's worst run: the deepest fall in the running sum of each week's average trade return minus SPY's, after costs (a sum of returns over SPY, not an account, so it can pass −100%), with its number of past trades" },
   { id: "test", label: "Test" },
 ];
 const DEFAULT_COLS: ColId[] = ["setup", "day", "entry", "stop", "target", "atr", "dv", "earn", "sector", "hit", "avgR", "worst", "test"];
@@ -94,9 +103,9 @@ function cellOf(c: Candidate, k: ColId): ReactNode {
   switch (k) {
     case "setup": return familyOf(c.fam)?.name ?? c.fam;
     case "day": return c.day;
-    case "entry": return fmtPrice(c.close);
-    case "stop": return <span>{fmtPrice(c.stop)} <span className="text-muted">({pct(stopDistance(c), 1)})</span></span>;
-    case "target": return fmtPrice(c.target);
+    case "entry": return fmtPrice(c.close, rowDigits(c.close));
+    case "stop": return <span>{fmtPrice(c.stop, rowDigits(c.close))} <span className="text-muted">({pct(stopDistance(c), 1)})</span></span>;
+    case "target": return fmtPrice(c.target, rowDigits(c.close));
     case "rr": return `${c.rr.toFixed(1)}`;
     case "atr": return <span>{c.atr.toFixed(c.atr < 1 ? 3 : 2)} <span className="text-muted">({pct(c.atr / c.close)})</span></span>;
     case "dv": return money(c.dv);
@@ -104,7 +113,7 @@ function cellOf(c: Candidate, k: ColId): ReactNode {
     case "sector": return c.sec || "–";
     case "hit": return pct(h?.full.winRate);
     case "avgR": return rFmt(h?.full.meanNetR);
-    case "worst": return h ? `${pct(h.full.worstFall, 0)} (${h.full.trades.toLocaleString("en-US")})` : "–";
+    case "worst": return h ? `${signed(h.full.worstFall, 0)} (${h.full.trades.toLocaleString("en-US")})` : "–";
     case "test": return <TestLink id={HISTORY_ID}>history</TestLink>;
   }
 }
@@ -317,7 +326,7 @@ function Drawer({ c, sectors, median20, onClose }: { c: Candidate; sectors: Reco
           <div><dt className="text-xs text-muted">Entry ref. (last close)</dt><dd className="num">{fmtPrice(c.close)}</dd></div>
           <div><dt className="text-xs text-muted">Ref. stop (2 ATR)</dt><dd className="num">{fmtPrice(c.stop)}</dd></div>
           <div><dt className="text-xs text-muted">Ref. target (3 ATR)</dt><dd className="num">{fmtPrice(c.target)}</dd></div>
-          <div><dt className="text-xs text-muted">ATR (14)</dt><dd className="num">{c.atr.toFixed(c.atr < 1 ? 3 : 2)}</dd></div>
+          <div><dt className="text-xs text-muted">ATR (14, simple mean)</dt><dd className="num">{c.atr.toFixed(c.atr < 1 ? 3 : 2)}</dd></div>
         </dl>
         <h3 className="t-h3 mb-1 mt-4">What triggered it</h3>
         <p className="text-sm">{c.why}.</p>
@@ -339,7 +348,7 @@ function Drawer({ c, sectors, median20, onClose }: { c: Candidate; sectors: Reco
               ))}
             </tbody>
           </table>
-        ) : <p className="text-sm text-muted">No past {fam?.name.toLowerCase()} trade in {c.s} in the five-year history.</p>}
+        ) : <p className="text-sm text-muted">No past {fam?.name.toLowerCase()} trade in {c.s} in the history (signals since {swingHistory.data.from}).</p>}
         {other.length > 0 && <p className="mt-1 text-xs text-muted">{other.length} trade{other.length === 1 ? "" : "s"} of other families in {c.s} on file.</p>}
         <p className="mt-1 text-xs text-muted">Up to five most recent per family, from the history test (<TestLink id={HISTORY_ID} />), after a 0.5% round trip. A handful of trades in one name says little.</p>
       </div>
@@ -360,9 +369,9 @@ function FamiliesTable({ tally }: { tally: FamilyTally[] | null }) {
             <th scope="col" className="text-right">Hit rate</th>
             <th scope="col" className="text-right">Avg net R</th>
             <th scope="col" className="text-right" title="Mean net return minus SPY's over the same days, per trade">vs SPY after costs</th>
-            <th scope="col" className="text-right" title="The same trades in randomly chosen stocks on the same dates">Random entries</th>
+            <th scope="col" className="text-right" title="The test's own comparison: the mean over weeks of each week's average excess over SPY, this family vs the same trades in randomly chosen liquid stocks on the same dates">Weekly mean vs random</th>
             <th scope="col" className="text-right" title="Newey-West t on weekly cohorts, first half / second half">t (halves)</th>
-            <th scope="col" className="text-right" title="The deepest fall in the running sum of each week's average trade return after costs. A sum of trade returns, not an account balance, so it can pass -100%.">Worst run</th>
+            <th scope="col" className="text-right" title="The deepest fall in the running sum of each week's average trade return minus SPY's, after costs. A sum of returns over SPY, not an account balance, so it can pass −100%.">Worst run</th>
             <th scope="col" className="text-right">Forward record</th>
           </tr>
         </thead>
@@ -382,9 +391,9 @@ function FamiliesTable({ tally }: { tally: FamilyTally[] | null }) {
                 <td className="num text-right">{pct(h?.full.winRate)}</td>
                 <td className="num text-right">{rFmt(h?.full.meanNetR)}</td>
                 <td className="num text-right">{signed(h?.full.meanExcess, 2)}</td>
-                <td className="num text-right">{signed(h?.random.mean, 2)}</td>
-                <td className="num text-right">{h ? h.halves.map((x) => (x.nw?.t == null ? "–" : x.nw.t.toFixed(1).replace("-", "−"))).join(" / ") : "–"}</td>
-                <td className="num text-right">{pct(h?.full.worstFall, 0)}</td>
+                <td className="num text-right whitespace-nowrap">{h ? `${signed(h.nwMean, 2)} vs ${signed(h.random.mean, 2)}` : "–"}</td>
+                <td className="num text-right">{h ? h.halves.map((x) => tFmt(x.nw?.t)).join(" / ") : "–"}</td>
+                <td className="num text-right">{signed(h?.full.worstFall, 0)}</td>
                 <td className="num text-right whitespace-nowrap">{fw ? `${fw.graded} graded, ${fw.open} open${fw.meanNetR != null ? `; ${rFmt(fw.meanNetR)}` : ""}` : "not started"}</td>
               </tr>
             );
@@ -436,7 +445,7 @@ export function SwingTab() {
           </>
         )}
         <p className="mt-3 rounded-md border border-warn/40 bg-warn/5 px-3 py-2 text-sm">
-          <strong>No swing setup has shown an edge after costs.</strong> On five years of history, none of the five families beat SPY after a 0.5% round trip ({swingHistory.families.map((f) => `${f.name.toLowerCase()} ${signed(f.full.meanExcess, 2)} a trade`).join("; ")}). They are setups to watch, not picks: no row here says up or down, and the stop and target are reference levels, not orders.
+          <strong>No swing setup has shown an edge after costs.</strong> On four years of trades (signals {swingHistory.data.from} to {swingHistory.data.cutoff}), none of the five families beat SPY after a 0.5% round trip ({swingHistory.families.map((f) => `${f.name.toLowerCase()} ${signed(f.full.meanExcess, 2)} a trade`).join("; ")}). They are setups to watch, not picks: no row here says up or down, and the stop and target are reference levels, not orders.
         </p>
         <CopyNote at={copyAt} failed={failed} />
         {value?.unavailable && <p className="mt-2 text-sm text-down">{value.unavailable}</p>}
@@ -445,7 +454,7 @@ export function SwingTab() {
       <Section title="How each setup has done" what={<>Every family's history after costs (<TestLink id={HISTORY_ID}>{HISTORY_ID}</TestLink>, today's listings only, {swingHistory.data.from} to {swingHistory.data.cutoff}) and its forward record (<TestLink id={FORWARD_ID}>{FORWARD_ID}</TestLink>).</>} flush>
         <FamiliesTable tally={value?.tally?.families ?? null} />
         <div className="space-y-1 px-4 py-3 text-xs text-muted">
-          <p>Each trade enters at the close after the trigger, ends at the first close past the reference stop (2 ATR) or target (3 ATR), or at the end of its window, and pays a 0.5% round trip. "Random entries" takes the same trades in randomly chosen liquid stocks on the same dates ({swingHistory.data.draws} draws). &quot;Worst run&quot; is the deepest fall in the running sum of each week&apos;s average trade return after costs: a sum of trade returns, not an account balance, so it can pass −100%. A family passes only if it beats SPY by 2 standard errors in both halves, beats random entries, and survives a five-family false-discovery check; even then it shows here as passed only once its forward record (written live, so no company that later failed is missing) passes too.</p>
+          <p>Each trade enters at the close after the trigger, ends at the first close past the reference stop (2 ATR) or target (3 ATR), or at the end of its window, and pays a 0.5% round trip. "Random entries" takes the same trades in randomly chosen liquid stocks on the same dates ({swingHistory.data.draws} draws). &quot;Weekly mean vs random&quot; is the test&apos;s own comparison: the mean over weeks of each week&apos;s average excess over SPY, for the family and for the random entries (the &quot;vs SPY&quot; column is the plain per-trade mean, which weights busy weeks more). &quot;Worst run&quot; is the deepest fall in the running sum of each week&apos;s average trade return minus SPY&apos;s, after costs: a sum of returns over SPY, not an account balance, so it can pass −100%. ATR is the simple mean of the last 14 true ranges; RSI(2) uses simple 2-day means, so any two down closes in a row read 0. A family passes only if it beats SPY by 2 standard errors in both halves, beats random entries, and survives a five-family false-discovery check; even then it shows here as passed only once its forward record (written live, so no company that later failed is missing) passes too.</p>
           <p>The history uses today's listings, so companies that failed or were bought are missing; that flatters every long rule, and still none passed.</p>
         </div>
       </Section>

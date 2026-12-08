@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadValueBoard, type Failed } from "@/lib/bet-value.functions";
 import type { ValueBoard } from "@/lib/bet-value.server";
+import { fmtSigned } from "@/components/ui/format";
 import { bandText, fmtCents, type EventCard, type Opportunity, type RecordCell } from "@/lib/bet-value";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Pill, type PillTone } from "@/components/ui/pill";
@@ -19,6 +20,11 @@ const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarke
 const isFailed = (x: unknown): x is Failed => x != null && typeof x === "object" && typeof (x as Failed).failed === "string";
 const pct = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${(x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0)}%`);
 const cents = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${(x * 100).toFixed(x > 0 && (x < 0.1 || x > 0.9) ? 1 : 0)}¢`);
+/** The day's move in whole points: coloured only when it reads as a move (a +0.4-point drift is "0", uncoloured; math audit 3). */
+const dayTone = (x: number | null | undefined) => {
+  const d = x == null || !Number.isFinite(x) ? 0 : Math.round(x * 100);
+  return d > 0 ? "text-up" : d < 0 ? "text-down" : "text-muted";
+};
 const cents1 = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${(x * 100).toFixed(1)}¢`);
 const usd = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : x >= 1e6 ? `$${(x / 1e6).toFixed(1)}M` : x >= 1e3 ? `$${(x / 1e3).toFixed(x >= 1e4 ? 0 : 1)}K` : `$${Math.round(x)}`);
 const count = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : x >= 1e6 ? `${(x / 1e6).toFixed(1)}M` : x >= 1e3 ? `${(x / 1e3).toFixed(1)}K` : `${Math.round(x)}`);
@@ -178,7 +184,7 @@ function Card({ card, paths, onEdge, showVenue }: { card: EventCard; paths: Valu
                   <td className="px-2 py-1 text-right font-mono" title={`bid ${cents(o.bid)} · ask ${cents(o.ask)}`}>{cents(o.price)}</td>
                   {anyOther && <td className="px-2 py-1 text-right font-mono" title={o.other ? `bid ${cents(o.other.bid)} · ask ${cents(o.other.ask)}; both sides after fees ${o.other.afterFees == null ? "–" : fmtCents(o.other.afterFees)} a pair` : "Not listed word for word"}>{o.other ? cents(o.other.price) : "–"}</td>}
                   <td className="px-2 py-1">{o.id ? <Path points={paths[`${card.venue}|${o.id}`]} /> : null}</td>
-                  <td className={`px-4 py-1 text-right font-mono ${(o.changeDay ?? 0) > 0 ? "text-up" : (o.changeDay ?? 0) < 0 ? "text-down" : "text-muted"}`}>{o.changeDay == null ? "–" : `${o.changeDay > 0 ? "+" : o.changeDay < 0 ? "−" : ""}${Math.abs(o.changeDay * 100).toFixed(0)}`}</td>
+                  <td className={`px-4 py-1 text-right font-mono ${dayTone(o.changeDay)}`}>{o.changeDay == null ? "–" : fmtSigned(o.changeDay * 100, 0)}</td>
                 </tr>
               ))}
             </tbody>
@@ -343,7 +349,7 @@ export function BetValuePage({ venue, onOpenTests }: { venue: "kalshi" | "polyma
             <Fold inset summary="How the cards work" hint="where each line comes from">
               <div className="space-y-2 text-xs text-muted">
                 <p>Market's pick: for a question where one outcome must win, the highest-priced outcome; for a single yes-or-no question, the likelier side (named when the exchange names both sides); for a question made of separate lines (a ladder of prices or dates), the likelier side of its most traded line. The chance is the stored price. "Pays only if its true chance is above" is the asking price plus the taker fee (Kalshi's on a 100-contract order, rounded up as Kalshi rounds it; Polymarket's at the market's listed rate, the highest listed rate, 5%, where none was read). Where the same question is listed word for word on the other exchange, its price after its own fee is set beside; the two exchanges' rules are not compared, so read both.</p>
-                <p>Our record at this price: every bet the site wrote down a day or more before its close and has since graded, both sides of each (Yes at its ask, No at one dollar less the bid), grouped by the exchange, the subject and the band of the side's price ({["2 to 10¢", "10 to 25¢", "25 to 50¢", "50 to 75¢", "75 to 90¢", "90 to 98¢"].join(", ")}). Under {30} sides in the subject, every subject on the exchange is used and the card says so. The interval is 95%, with one question's outcomes counted as one draw; bets settling the same day can still move together, so read it as a guide. It is descriptive: from settled results only, never a forecast, and not a tested edge. {board.record.settled ? `It holds ${board.record.settled.toLocaleString("en-US")} settled bets marked ${board.record.from} to ${board.record.to}, worked out ${et(board.record.at)}.` : "Nothing has settled in it yet."}</p>
+                <p>Our record at this price: every bet the site wrote down on a UTC day before the day it closed (its last such mark, which can be only hours before the close) and has since graded, both sides of each (Yes at its ask, No at one dollar less the bid), grouped by the exchange, the subject and the band of the side's price ({["2 to 10¢", "10 to 25¢", "25 to 50¢", "50 to 75¢", "75 to 90¢", "90 to 98¢"].join(", ")}). Under {30} sides in the subject, every subject on the exchange is used and the card says so. The interval is 95%, with one question's outcomes counted as one draw (a Wilson interval, so a band where every side won or every side lost still shows how unsure 30 sides are); bets settling the same day can still move together, so read it as a guide. It is descriptive: from settled results only, never a forecast, and not a tested edge. {board.record.settled ? `It holds ${board.record.settled.toLocaleString("en-US")} settled bets marked ${board.record.from} to ${board.record.to}, worked out ${et(board.record.at)}.` : "Nothing has settled in it yet."}</p>
                 <p>Site's pick: named only where a registered test for that kind of question passed after fees, with the outcome and the edge in cents from that test. The tests that can switch it on are listed under "Tests this page waits on" above; none has passed, so every card says "No pick". Buying the favourite has never beaten the price after costs here (edge audit 2026-12-08), which is why the market's pick is labelled "the market's own favourite, not an edge".</p>
                 <p>Money on the table: a set of bets that pays more than it costs whatever happens, as the regular check last found it at live prices after fees; the same question cheaper across the two exchanges after both fees, at the stored quotes; and a Yes plus a No on one question costing under $1 after fees at the stored quote. Each can be gone by the time you look, and the sizes on offer can be small.</p>
                 <p>The last-day line is the site's own record of the stored price (one point each time the list is re-read, up to every half hour); the 24h figure is the exchange's own day move. Nothing on this page is read from the exchanges when you open it.</p>

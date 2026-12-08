@@ -11,6 +11,7 @@ import type { CheapContextView } from "@/lib/cheap-context.functions";
 import type { ContextKit } from "@/components/cheap-context";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
+import { fmtPct } from "@/components/ui/format";
 
 /** Fetch the checklist's stored figures once. */
 export function useCheapBreakout(): BreakoutLoad | null | undefined {
@@ -28,7 +29,7 @@ export function useCheapBreakout(): BreakoutLoad | null | undefined {
   return load;
 }
 
-const signed = (x: number, digits = 1) => `${x >= 0 ? "+" : ""}${(x * 100).toFixed(digits)}%`;
+const signed = (x: number, digits = 1) => fmtPct(x, digits);
 
 /** Days to cover for a table cell: "3.2" with the report's date on hover, "–" when none. */
 export function DtcCell({ view, symbol }: { view: CheapBreakoutView | null | undefined; symbol: string }) {

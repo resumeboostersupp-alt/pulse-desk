@@ -14,6 +14,14 @@ before any of their figures existed (patch `edgeaudit-register.patch`).
 **Nothing the site shows has yet shown a real edge after realistic trading costs.** Of 25 claims audited: 0 real edge
 after costs, 3 edge before costs only, 10 not yet testable, 12 no edge.
 
+> **Correction (math audit 3, 2026-12-08 night).** The commodity direction row below was labelled "edge before costs
+> only", but its figure (+0.56% a month, Newey-West t 2.595) is already after the test's 0.10% cost; what it lacks is the
+> register-wide false-discovery check (adjusted p 0.1185). Its edge verdict is now **not yet testable** (the forward
+> record decides), so the counts read 0 / 2 / 11 / 12. Also corrected in the generated file: the futures breakout row no
+> longer says it "marks bigger swings" (its collapses were 0.86% against 0.72% for its class) and now states the pooled
+> +2.1% (z 2.15); the fund rule's smaller worst fall and the squeeze up-rate gaps are percentage points, not percent.
+> No registered verdict changed. The table below is kept as first printed.
+
 What the site's tests did establish is mostly about **risk and size, not direction**:
 
 - The squeeze, explosive, high-tight-flag and Under $10 scores reliably find stocks that will **move a lot**, but they

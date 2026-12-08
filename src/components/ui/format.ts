@@ -14,7 +14,8 @@ export function fmtPrice(n: number | null | undefined, digits?: number): string 
   if (!ok(n)) return DASH;
   const d = digits ?? (Math.abs(n) < 20 ? 4 : 2);
   const text = Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
-  return n < 0 ? `${MINUS}${text}` : text;
+  // A negative that rounds to zero is written without a sign (no "−0.0000"; math audit 3).
+  return n < 0 && Number(text.replace(/,/g, "")) !== 0 ? `${MINUS}${text}` : text;
 }
 
 /** A fraction as a percent with its sign: 0.0123 → "+1.23%", −0.004 → "−0.40%". Zero has no sign. */
@@ -61,7 +62,8 @@ export function fmtInt(n: number | null | undefined): string {
 export function fmtCompact(n: number | null | undefined, digits = 1): string {
   if (!ok(n)) return DASH;
   const a = Math.abs(n);
-  const sign = n < 0 ? MINUS : "";
+  // No "−0" for a small negative that rounds to zero (math audit 3).
+  const sign = n < 0 && (a >= 1000 || Math.round(a) !== 0) ? MINUS : "";
   const steps: Array<[number, string]> = [
     [1e12, "T"],
     [1e9, "B"],
@@ -74,7 +76,7 @@ export function fmtCompact(n: number | null | undefined, digits = 1): string {
       // 999,950 rounds to "1000.0K": carry it up to the next unit instead.
       if (Number(v) >= 1000 && unit !== "T") {
         const up = steps[steps.findIndex(([s]) => s === size) - 1];
-        return `${sign}${(a / up[0]).toFixed(digits)}${up[1]}`;
+        return `${sign}${(a / up[0]).toFixed(digits).replace(/\.0+$/, "")}${up[1]}`;
       }
       v = v.replace(/\.0+$/, "");
       return `${sign}${v}${unit}`;
@@ -93,6 +95,15 @@ export function fmtUsd(n: number | null | undefined, digits = 1): string {
 export type Tone = "up" | "down" | "flat";
 /** Up, down or flat, for colour and the ▲▼ shape. A missing figure is flat. */
 export const toneOf = (n: number | null | undefined): Tone => (!ok(n) || n === 0 ? "flat" : n > 0 ? "up" : "down");
+/**
+ * The colour class for a figure AS WRITTEN: up for a leading "+", down for a leading "−" or "-", muted otherwise. Colour
+ * read from the raw number painted "0.00%" green when the move was +0.001% (math audit 3: 80 such cells on a market page);
+ * reading the written text keeps sign and colour in step whatever the rounding.
+ */
+export function toneOfText(text: string | null | undefined, flat = "text-muted"): string {
+  const t = (text ?? "").trim().replace(/^[▲▼]\s*/, "");
+  return t.startsWith("+") ? "text-up" : t.startsWith(MINUS) || /^-\d/.test(t) ? "text-down" : flat;
+}
 /** The shape that goes with a tone, so up and down never rest on colour alone. */
 export const arrowFor = (n: number | null | undefined): string => ({ up: "▲", down: "▼", flat: "" })[toneOf(n)];
 

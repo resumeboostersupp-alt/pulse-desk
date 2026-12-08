@@ -62,7 +62,7 @@ function Row({ r, shown, page }: { r: StripRow; shown: ReadonlySet<string> | nul
         <p className="text-xs text-muted">
           After costs: {r.line} {r.from === "registered test" ? "(read from its registered test; the edge ledger has no row for it) " : ""}
           <TestLink id={r.testId} className="font-mono text-[11px]">test</TestLink>
-          {r.family ? <span> · family {r.family}, judged together (BH q = 0.10)</span> : null}
+          {r.family ? <span> · family {r.family}, to be judged together (BH q = 0.10 across all 25, not yet applied while most are unscored)</span> : null}
         </p>
       </div>
     </li>

@@ -28,7 +28,8 @@ export const usd = (x: number | null | undefined) => {
   if (a >= 1e3) return `${sgn}$${(a / 1e3).toFixed(0)}K`;
   return `${sgn}$${a.toFixed(0)}`;
 };
-export const tone = (x: number | null | undefined) => (!ok(x) ? "" : x > 0 ? "text-up" : x < 0 ? "text-down" : "");
+/** Up or down colour; `digits` = the places of a percent the figure is written with, so a figure written "0.0%" is not coloured (math audit 3). */
+export const tone = (x: number | null | undefined, digits = 1) => (!ok(x) || Math.round(Math.abs(x) * 100 * 10 ** digits) === 0 ? "" : x > 0 ? "text-up" : "text-down");
 export const when = (iso: string | null | undefined) => {
   if (!iso) return dash;
   const t = Date.parse(iso);

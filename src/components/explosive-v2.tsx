@@ -16,6 +16,7 @@ import { LiveQuote } from "@/components/ui/live-quote";
 import { DaySpark } from "@/components/day-spark";
 import { CatalystChip } from "@/components/catalysts";
 import { SqueezeChips, useSqueezeMap } from "@/components/squeeze-watch";
+import { fmtPct } from "@/components/ui/format";
 
 // explosive-v2 on the Explosive tab (owner 2026-12-07: "upgrade how we can identify assets and stocks that are about to
 // explode"). Register entries 2026-12-07-explosive-v2-history (verdicts below, read from the generated results file)
@@ -29,7 +30,7 @@ type Open = (m: { id: string; name: string; kind: "equity" | "crypto" | "futures
 const num = (x: number | null | undefined): x is number => x != null && Number.isFinite(x);
 const pct = (x: number | null | undefined, d = 1) => (num(x) ? `${(x * 100).toFixed(d)}%` : dash);
 const in100 = (x: number | null | undefined) => (num(x) ? `${Math.round(x * 100)} in 100` : dash);
-const signed = (x: number | null | undefined, d = 0) => (num(x) ? `${x >= 0 ? "+" : ""}${(x * 100).toFixed(d)}%` : dash);
+const signed = (x: number | null | undefined, d = 0) => (num(x) ? fmtPct(x, d) : dash);
 const tName = (id: TargetId) => TARGETS.find((t) => t.id === id)?.words ?? id;
 const verdictTone = (v: string) => (v === "PASSED" ? "up" : v === "VOID" ? "down" : "muted");
 

@@ -39,7 +39,8 @@ export function useEvery<T>(key: string, everyMs: number, ask: () => Promise<T |
   return value;
 }
 
-const tone = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "" : x > 0 ? "text-up" : x < 0 ? "text-down" : "");
+// Colour follows the figure as written (pctText: two places of a percent), so "0.00%" is never green or red (math audit 3).
+const tone = (x: number | null | undefined) => (x == null || !Number.isFinite(x) || Math.round(Math.abs(x) * 10000) === 0 ? "" : x > 0 ? "text-up" : "text-down");
 
 /** A 52-week bar with a dot where the price sits; "–" when the history is shorter than that. */
 function Place({ row }: { row: ExtraRow }) {

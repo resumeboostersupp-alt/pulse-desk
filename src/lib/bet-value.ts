@@ -8,14 +8,14 @@
 //      favourite, not an edge: buying the favourite has never beaten the price after costs here (edge ledger 2026-12-08);
 //   2. our record at this price: how sides priced in the same band (and subject) on the same exchange have settled in
 //      the site's own graded marks, with n, a 95% interval, and whether that beat the price after fees. Descriptive,
-//      from settled results only, each bet counted at its last mark written a day or more before its close;
+//      from settled results only, each bet counted at its last mark from a UTC day before its close's day;
 //   3. the site's pick: ONLY where a registered test for that kind of question passed after fees, naming the side and
 //      the edge in cents with the test's id. Where none has (today: everywhere) the card says so plainly;
 //   4. money on the table: sets that lock in money, cross-exchange gaps after fees, and Yes+No under $1 after fees.
 // Never sizing, orders or "buy" wording.
 import { kalshiOrderFee, sureSide } from "./bets.ts";
 import { polymarketFee } from "./bets-strategy.ts";
-import { crossGap, dollarsDay, subjectOf, type BoardBet, type OtherSide, type Subject } from "./bets-board.ts";
+import { dollarsDay, subjectOf, type BoardBet, type OtherSide, type Subject } from "./bets-board.ts";
 
 // ------------------------------------------------------------------ bands, subjects, fees
 
@@ -62,6 +62,40 @@ export function feePerShare(venue: string, cost: number, rate: number | null | u
 // ------------------------------------------------------------------ small statistics
 
 /**
+ * A 95% Wilson interval for a share p of n sides whose grouped standard error is se: the effective n is n divided by
+ * the design effect se² / (p(1-p)/n), floored at 1 and never above n (math audit 3). With p at 0 or 1 the design effect
+ * cannot be read from the data, so the plain n is used (the most generous honest choice: the interval only gets wider
+ * with fewer effective sides).
+ */
+export function wilsonGrouped(p: number, se: number, n: number, z = 1.96): { lo: number; hi: number; nEff: number } {
+  if (!(n > 0) || !Number.isFinite(p)) return { lo: 0, hi: 1, nEff: 0 };
+  const binVar = (p * (1 - p)) / n;
+  const deff = binVar > 0 && se > 0 ? Math.max(1, (se * se) / binVar) : 1;
+  const m = Math.max(1, n / deff);
+  const z2 = z * z;
+  const centre = (p + z2 / (2 * m)) / (1 + z2 / m);
+  const half = (z / (1 + z2 / m)) * Math.sqrt((p * (1 - p)) / m + z2 / (4 * m * m));
+  return { lo: Math.max(0, centre - half), hi: Math.min(1, centre + half), nEff: m };
+}
+
+/**
+ * The money a matched pair leaves per $1 after both fees, priced the way this page prices everything else (math audit 3):
+ * Kalshi's fee on a 100-contract order and Polymarket's fee at its published ceiling when the market's own rate is
+ * unknown. The board's crossGap charges a 1-contract Kalshi fee and no Polymarket fee when the rate is unknown, which
+ * overstated gaps here: Kalshi ask 0.48 and Polymarket bid 0.505 (rate unknown) read +0.5¢ there and −0.75¢ here.
+ */
+export function pairAfterFees(here: { venue: string; bid: number | null; ask: number | null; feeRate: number | null }, there: { venue: string; bid: number | null; ask: number | null; feeRate?: number | null }): number | null {
+  const leg = (venue: string, p: number, rate: number | null | undefined) => p + feePerShare(venue, p, rate);
+  let best: number | null = null;
+  if (here.ask != null && there.bid != null) best = 1 - (leg(here.venue, here.ask, here.feeRate) + leg(there.venue, 1 - there.bid, there.feeRate));
+  if (here.bid != null && there.ask != null) {
+    const pays = 1 - (leg(here.venue, 1 - here.bid, here.feeRate) + leg(there.venue, there.ask, there.feeRate));
+    if (best == null || pays > best) best = pays;
+  }
+  return best;
+}
+
+/**
  * The standard error of a mean grouped by cluster (sandwich, with G/(G-1)): one question's outcomes settle together,
  * so they are one draw. Every row its own cluster gives the ordinary standard error. 0 with fewer than two clusters.
  * Same estimate as bets.ts clusteredSe, restated here on (value, cluster) pairs.
@@ -103,7 +137,7 @@ export function bhPass(ps: number[], q = 0.05): boolean[] {
 
 // ------------------------------------------------------------------ the graded marks and their two sides
 
-/** One settled bet as written down: its last mark at least a day before its close, and how it settled. */
+/** One settled bet as written down: its last mark from a UTC day before its close's day, and how it settled. */
 export type GradedMark = {
   venue: string;
   id: string;
@@ -193,8 +227,15 @@ export function recordCells(marks: GradedMark[]): RecordCell[] {
     const res = groupedMean(c.rows.map((r) => ({ v: r.s.result, q: r.q })));
     const n = c.rows.length;
     const days = c.rows.map((r) => r.day).sort();
-    const lo = res.mean - 1.96 * res.se;
-    const hi = res.mean + 1.96 * res.se;
+    // Math audit 3: a normal interval with the grouped SE collapses to a point when every side in a cell won (or every
+    // one lost): 30 long shots at 5¢ all lost read "won 0.0% (95%: 0.0% to 0.0%)… fell short", though 0 wins in 30 at a
+    // 5% chance happens 21% of the time. The win share gets a Wilson interval on the effective number of sides (n over
+    // the grouping's design effect, never more than n), and since each side's result is won minus what it paid, the
+    // result interval is at least that interval less the mean paid. Never narrower than the grouped normal interval.
+    const paid = c.rows.reduce((s, r) => s + r.s.cost + r.s.fee, 0) / n;
+    const w = wilsonGrouped(won.mean, won.se, n);
+    const lo = Math.min(res.mean - 1.96 * res.se, w.lo - paid);
+    const hi = Math.max(res.mean + 1.96 * res.se, w.hi - paid);
     out.push({
       venue: c.venue,
       subject: c.subject,
@@ -202,10 +243,10 @@ export function recordCells(marks: GradedMark[]): RecordCell[] {
       n,
       questions: won.groups,
       won: won.mean,
-      wonLo: clamp01(won.mean - 1.96 * won.se),
-      wonHi: clamp01(won.mean + 1.96 * won.se),
+      wonLo: clamp01(Math.min(won.mean - 1.96 * won.se, w.lo)),
+      wonHi: clamp01(Math.max(won.mean + 1.96 * won.se, w.hi)),
       price: c.rows.reduce((s, r) => s + r.s.price, 0) / n,
-      paid: c.rows.reduce((s, r) => s + r.s.cost + r.s.fee, 0) / n,
+      paid,
       result: res.mean,
       resultLo: lo,
       resultHi: hi,
@@ -247,10 +288,13 @@ export type AStatus = { id: string; state: TestState; judgeOn: string; questions
 const tOf = (g: { mean: number; se: number }) => (g.se > 0 ? g.mean / g.se : 0);
 
 /** Splits rows at the median of `key` into an earlier and a later half (ties go to the earlier). */
-function halvesBy<T>(rows: T[], key: (r: T) => string): [T[], T[]] {
+export function halvesBy<T>(rows: T[], key: (r: T) => string): [T[], T[]] {
   const sorted = [...rows].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
-  const mid = Math.ceil(sorted.length / 2);
-  return [sorted.slice(0, mid), sorted.slice(mid)];
+  if (!sorted.length) return [[], []];
+  // Math audit 3: slicing at ceil(n/2) split rows with the same key (both sides of one question, same close) across the
+  // halves; the median key goes wholly to the earlier half, as this function's description says.
+  const m = key(sorted[Math.ceil(sorted.length / 2) - 1]);
+  return [sorted.filter((r) => key(r) <= m), sorted.filter((r) => key(r) > m)];
 }
 
 /**
@@ -380,7 +424,11 @@ export function testC(rows: LateRow[], now: number): CStatus {
   return { id: TEST_C.id, state, judgeOn: TEST_C.judgeOn, entered, withExit, venues, passed, line };
 }
 
-export const fmtCents = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)}¢`;
+/** Cents with a sign; a figure that rounds to 0.0¢ has none (no "−0.0¢"; math audit 3). */
+export const fmtCents = (x: number) => {
+  const t = Math.abs(x * 100).toFixed(1);
+  return Number(t) === 0 ? `${t}¢` : `${x > 0 ? "+" : "−"}${t}¢`;
+};
 
 // ------------------------------------------------------------------ the event cards
 
@@ -605,7 +653,7 @@ export function buildCards(rows: CardBet[], opts: { venue: "kalshi" | "polymarke
     const sorted = [...list].sort((a, b) => (exclusive ? (b.price ?? -1) - (a.price ?? -1) : dollarsDay(b) - dollarsDay(a)) || a.outcome.localeCompare(b.outcome, "en"));
     const outcomes: CardOutcome[] = sorted.slice(0, CARD_OUTCOMES).map((r) => {
       const there = otherFor(r);
-      return { id: r.id, label: r.outcome || r.event, price: r.price, bid: r.bid, ask: r.ask, volumeDay: r.volumeDay, changeDay: r.changeDay, changeHour: r.changeHour, other: there ? { ...there, afterFees: crossGap(r, there).afterFees } : null };
+      return { id: r.id, label: r.outcome || r.event, price: r.price, bid: r.bid, ask: r.ask, volumeDay: r.volumeDay, changeDay: r.changeDay, changeHour: r.changeHour, other: there ? { ...there, afterFees: pairAfterFees(r, there) } : null };
     });
     const onBoth = list.some((r) => otherFor(r) != null);
     if (opts.venue === "both" && head.venue === "kalshi" && onBoth) {
@@ -680,12 +728,12 @@ export function opportunities(input: {
     if (r.venue !== "kalshi") continue;
     const t = otherFor(r);
     if (!t) continue;
-    const g = crossGap(r, t).afterFees;
+    const g = pairAfterFees(r, t);
     if (g != null && g > EPS) gaps.push({ kind: "cross gap", title: r.outcome && r.outcome !== r.event ? `${r.event}: ${r.outcome}` : r.event, detail: `${fmtCents(g)} a pair after fees at the stored quotes; the two exchanges' rules may differ`, venue: "both", url: r.url || null, at: r.seenAt, value: g });
   }
   out.push(...gaps.sort((a, b) => b.value - a.value).slice(0, per));
   const beat = input.cells.filter((c) => c.subject !== "All" && venueOk(c.venue) && c.verdict === "beat").sort((a, b) => b.result - a.result).slice(0, per);
-  for (const c of beat) out.push({ kind: "beat the price", title: `${c.venue === "kalshi" ? "Kalshi" : "Polymarket"} ${c.subject}, sides priced ${bandText(c.band)}`, detail: `won ${(c.won * 100).toFixed(0)}% against ${(c.paid * 100).toFixed(0)}¢ paid with the fee: ${fmtCents(c.result)} a share over ${c.n.toLocaleString("en-US")} settled (${c.questions.toLocaleString("en-US")} questions). Our own record, not a tested edge`, venue: c.venue, url: null, at: c.to, value: c.result });
+  for (const c of beat) out.push({ kind: "beat the price", title: `${c.venue === "kalshi" ? "Kalshi" : "Polymarket"} ${c.subject}, sides priced ${bandText(c.band)}`, detail: `won ${(c.won * 100).toFixed(0)}% against ${(c.paid * 100).toFixed(0)}¢ paid with the fee: ${fmtCents(c.result)} a share over ${c.n.toLocaleString("en-US")} settled (${c.questions.toLocaleString("en-US")} questions). Our own record, not a tested edge, and one of many price bands checked with no correction for that, so some will look this good by chance`, venue: c.venue, url: null, at: c.to, value: c.result });
   const moves: Opportunity[] = [];
   for (const r of open) {
     if (dollarsDay(r) < 1000 || r.bid == null || r.ask == null || r.ask - r.bid > 0.1) continue;

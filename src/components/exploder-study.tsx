@@ -4,6 +4,7 @@ import { ExploderExits } from "@/components/exploder-exits";
 import { ExploderForward } from "@/components/exploder-forward";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
+import { fmtPct, fmtSigned } from "@/components/ui/format";
 
 // The study page for register entry 2026-12-02-exploder-anatomy. Every figure on it is read from
 // src/lib/exploder-results.ts; none is typed in. The only fixed values here are the registered DEFINITIONS of the
@@ -20,7 +21,7 @@ const SAMPLE = "Every 10th session, each US stock worth $100 million or more tod
 const r: ExploderResults = exploderResults;
 
 const pc = (x: number | null | undefined, digits = 1) => (x == null || !Number.isFinite(x) ? "n/a" : `${(x * 100).toFixed(digits)}%`);
-const signed = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "n/a" : `${x > 0 ? "+" : ""}${(x * 100).toFixed(1)}%`);
+const signed = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "n/a" : fmtPct(x, 1));
 const times = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "n/a" : `${x.toFixed(1)}x`);
 const zed = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "none" : x.toFixed(1));
 const count = (x: number) => x.toLocaleString("en-US");
@@ -410,7 +411,7 @@ function ScoreWeights() {
   // The first stored number is the starting point; the rest line up with the columns, in order.
   const hasStart = s.coefficients.length === s.columns.length + 1;
   const weight = (k: number) => s.coefficients[hasStart ? k + 1 : k];
-  const w = (x: number | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${x > 0 ? "+" : ""}${x.toFixed(3)}`);
+  const w = (x: number | undefined) => (x == null || !Number.isFinite(x) ? "–" : fmtSigned(x, 3));
   return (
     <Fold summary="The score's weights" hint={`${s.columns.length} weights, fitted on the earlier half and frozen`} className="mt-3" inset>
       <p className="text-xs text-muted">

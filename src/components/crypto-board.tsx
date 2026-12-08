@@ -6,6 +6,7 @@ import { nyTime } from "@/lib/feed-freshness";
 import { Fold } from "@/components/ui/fold";
 import { SectorHeatmap } from "@/components/crypto-dev";
 import { moversOf as moversFrom, PEGGED } from "@/lib/markets-lead";
+import { fmtPct } from "@/components/ui/format";
 
 const moversOf = (rows: readonly BoardRow[]) => moversFrom(rows, move);
 
@@ -16,7 +17,7 @@ const usd = (x: number | null | undefined) => {
   return `$${x.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d })}`;
 };
 const big = (x: number | null | undefined) => (x == null ? "–" : x >= 1e9 ? `$${(x / 1e9).toFixed(2)}B` : x >= 1e6 ? `$${(x / 1e6).toFixed(1)}M` : `$${Math.round(x).toLocaleString("en-US")}`);
-const pct = (x: number | null | undefined, d = 2) => (x == null ? "–" : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(d)}%`);
+const pct = (x: number | null | undefined, d = 2) => (x == null ? "–" : fmtPct(x, d));
 const tone = (x: number | null | undefined) => (x == null ? "" : x > 0 ? "text-up" : x < 0 ? "text-down" : "");
 const count = (x: number | null | undefined) => (x == null ? "–" : x >= 1e6 ? `${(x / 1e6).toFixed(2)}M` : Math.round(x).toLocaleString("en-US"));
 

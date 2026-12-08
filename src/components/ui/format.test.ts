@@ -30,7 +30,8 @@ test("counts and big numbers", () => {
   assert.equal(fmtCompact(1_200_000_000), "1.2B");
   assert.equal(fmtCompact(3.4e12), "3.4T");
   assert.equal(fmtCompact(2_000_000), "2M");
-  assert.equal(fmtCompact(999_950), "1.0M");
+  // Carried up like any other: 999,950 is written as 1,000,000 is ("1M", as 2,000,000 is "2M"; math audit 3).
+  assert.equal(fmtCompact(999_950), "1M");
   assert.equal(fmtCompact(-4_500_000), "−4.5M");
   assert.equal(fmtUsd(1.2e9), "$1.2B");
   assert.equal(fmtUsd(-3e6), "−$3M");

@@ -88,7 +88,7 @@ function CaseView({ c }: { c: BenefitCase }) {
                   <td className="py-1 pr-2 tabular-nums">{share(e.before.snap)} → {share(e.after.snap)}</td>
                   <td className="py-1 pr-2 tabular-nums">{share(e.before.opp)} → {share(e.after.opp)}</td>
                   <td className="py-1 pr-2 tabular-nums">{l.label} {share(l.before)} → {share(l.after)}</td>
-                  <td className={`py-1 pr-2 tabular-nums ${e.gain != null && e.gain > 0 ? "text-up" : "text-muted"}`}>{pts(e.gain)}</td>
+                  <td className={`py-1 pr-2 tabular-nums ${e.gain != null && Math.round(e.gain * 100) > 0 ? "text-up" : "text-muted"}`}>{pts(e.gain)}</td>
                   <td className="py-1 text-muted">{basisWords(e)}</td>
                 </tr>
               );

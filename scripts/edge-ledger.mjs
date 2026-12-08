@@ -349,12 +349,12 @@ export async function build() {
         outOfSample: `halves: ${pctS(h1.meanExcessReturn, 1)} (z ${r2(h1.returnZ)}) then ${pctS(h2.meanExcessReturn, 1)} (z ${r2(h2.returnZ)}); median excess ${pctS(u.medianExcess, 1)}`,
         costs: `the test's own ${pctU(cost, 1)} round trip is in the figure`,
         survivesCosts: false, multiple: `${bhLine(f)} (on its hit-rate measure)`, survivesMultiple: f ? f.bh <= 0.05 : null,
-        baseline: `sharp-rise rate ${pctU(h2.rate)} against ${pctU(h2.baseRate)} for its class, but collapses ${pctU(h2.collapseRate)} against ${pctU(h2.baseCollapseRate)}: it marks bigger swings, not a higher return`,
+        baseline: `sharp-rise rate ${pctU(h2.rate)} against ${pctU(h2.baseRate)} for its class${h2.collapseRate > 1.5 * h2.baseCollapseRate ? `, but collapses ${pctU(h2.collapseRate)} against ${pctU(h2.baseCollapseRate)}: it marks bigger swings, not a higher return` : `; collapses ${pctU(h2.collapseRate, 2)} against ${pctU(h2.baseCollapseRate, 2)}, no more often than its class`}`,
         decay: `later-half excess ${r2(h2.meanExcessReturn / h1.meanExcessReturn)} of the earlier`, capacity: kind === "equity" ? "mostly small, volatile stocks" : `only ${u.distinct[1]} futures markets`,
         verdict: kind === "equity" ? "no edge" : "not yet testable",
         line: kind === "equity"
           ? `It came before more sharp rises (${pctU(h2.rate)} against ${pctU(h2.baseRate)}) and more collapses; its average excess return after cost was ${pctS(pooled, 1)} and not different from zero, so no edge in price.`
-          : `Excess return after cost was ${pctS(h1.meanExcessReturn, 1)} and ${pctS(h2.meanExcessReturn, 1)} in the two halves, under 2 standard errors on ${u.distinct[1]} markets: not yet shown.`,
+          : `Excess return after cost was ${pctS(h1.meanExcessReturn, 1)} and ${pctS(h2.meanExcessReturn, 1)} in the two halves, each half under 2 standard errors on ${u.distinct[1]} markets (pooled ${pctS(pooled, 1)}, z ${r2(pooled / pooledSe)}, short of the register-wide false-discovery check): not yet shown.`,
       });
     }
   }
@@ -408,7 +408,7 @@ export async function build() {
     row({
       id: "rule-sweep-buy", boardIds: ["rule-sweep-buy"], where: "Today's board; Buying windows (tier 1, leans up); stock pages",
       name: "Monthly buy rules that passed the rule sweep (B12, B14, B17, B20)", registerIds: [r.registerId], verdictRegistered: await verdictOf(r.registerId),
-      effect: { mean: real[0]?.gapWhole ?? null, lo: null, hi: null, unit: "monthly gap over the average $1 billion+ stock after the test's cost (B20)" },
+      effect: { mean: real[0]?.gapWhole ?? null, lo: null, hi: null, unit: real.length ? `monthly gap over the average $1 billion+ stock after the test's cost (${real[0].id})` : "monthly gap over the average $1 billion+ stock after the test's cost" },
       events: `${r.months} months, ${r.from} to ${r.to}; ${r.stocks.first} to ${r.stocks.last} stocks a month`,
       outOfSample: sub.map((s) => `${s.id} ${pctS(s.gapFirst, 2)} then ${pctS(s.gapSecond, 2)} a month`).join("; "),
       costs: sub.map((s) => `${s.id} at 0.30% per changed name: ${s.recompute ? `${pctS(s.recompute.realFirst, 2)} (t ${s.recompute.realTFirst}) then ${pctS(s.recompute.realSecond, 2)} (t ${s.recompute.realTSecond})` : "not recomputed"}`).join("; "),
@@ -465,7 +465,9 @@ export async function build() {
       survivesCosts: c.nwT >= 2, multiple: bhLine(f), survivesMultiple: f ? f.bh <= 0.05 : null,
       baseline: `right ${pctU(c.model.hit)} of the time against ${pctU(c.alwaysUp.hit)} for 'always up' and 50% for a coin flip`,
       decay: `later half ${r2(c.halves[1] / c.halves[0])} of the earlier`, capacity: "liquid front-month futures",
-      verdict: f && f.bh <= 0.05 && c.nwT >= 2 && c.halves[1] > 0 ? "real edge after costs" : c.nwT >= 2 ? "edge before costs only" : "no edge",
+      // Math audit 3: the figure is already after the test's 0.10% cost, so a t of 2 is not "before costs only"; what it
+      // lacks is the register-wide false-discovery check, so the forward record decides ("not yet testable").
+      verdict: f && f.bh <= 0.05 && c.nwT >= 2 && c.halves[1] > 0 ? "real edge after costs" : c.nwT >= 2 ? "not yet testable" : "no edge",
       line: `Right ${pctU(c.model.hit)} of the time after an unusual move (${pctS(c.monthlyMean, 2)} a month after cost, Newey-West t ${c.nwT}), but the later half was ${r2(c.halves[1] / c.halves[0])} of the earlier and it does not survive the register-wide false-discovery check; the forward record decides.`,
     });
   }
@@ -541,7 +543,7 @@ export async function build() {
       name: "Hold each broad fund only while it is above its 10-month average", registerIds: [mr.registerId], verdictRegistered: await verdictOf(mr.registerId),
       effect: { mean: rule.all.yearly - always.all.yearly, lo: null, hi: null, unit: "yearly return against always holding the same nine funds" },
       events: `${ft.months} months of nine funds (${ft.from} to ${ft.to}); the registered test: two halves of one US market series, 5 bear markets each`,
-      outOfSample: `registered matched-risk test: worst fall smaller than a stock-and-cash mix with the same swing by ${tr.map((x) => `${pctU(x.fallGain.mean)} (t ${r2(x.fallGain.t)})`).join(" and ")}, under the 2-standard-error bar`,
+      outOfSample: `registered matched-risk test: worst fall smaller than a stock-and-cash mix with the same swing by ${tr.map((x) => `${(x.fallGain.mean * 100).toFixed(0)} percentage points (t ${r2(x.fallGain.t)})`).join(" and ")}, under the 2-standard-error bar`,
       costs: `0.10% a switch in the registered test (${r2(tr[1].rule ? mr.halves[1].rules.find((x) => x.id === "trend").switchesPerYear : NaN)} switches a year on its one series); about ${r2(rule.switchesPerYear)} fund switches a year across the nine funds on the page`, survivesCosts: null,
       multiple: "one registered test", survivesMultiple: null,
       baseline: `always holding: ${pctS(always.all.yearly, 1)} a year (worst fall ${pctS(always.all.worstFall, 0)}) against the rule's ${pctS(rule.all.yearly, 1)} (${pctS(rule.all.worstFall, 0)}); a mix holding less stock gives most of the same protection`,
@@ -562,7 +564,7 @@ export async function build() {
       outOfSample: `up 25%: ${pctU(sq.likely.upRate, 1)} against ${pctU(sq.likely.allUpRate, 1)}; down 25%: ${pctU(sq.likely.downRate, 1)} against ${pctU(sq.likely.allDownRate, 1)}`,
       costs: "no return test: the score is not judged on average return", survivesCosts: null, multiple: "hit-rate claims, not in the return family", survivesMultiple: null,
       baseline: "all stocks on the same dates: the score finds bigger moves in BOTH directions (2026-12-07-explosive-downside-history: no candidate told up from down)",
-      decay: `up-rate gap ${pctU(sq.early.likelyRate - sq.early.allRate, 1)} then ${pctU(sq.late.likelyRate - sq.late.allRate, 1)}`, capacity: "mostly small, heavily shorted stocks",
+      decay: `up-rate gap ${((sq.early.likelyRate - sq.early.allRate) * 100).toFixed(1)} then ${((sq.late.likelyRate - sq.late.allRate) * 100).toFixed(1)} percentage points`, capacity: "mostly small, heavily shorted stocks",
       verdict: "no edge",
       line: `The scores find stocks likely to move a lot (up 25%: ${pctU(sq.likely.upRate, 1)} against ${pctU(sq.likely.allUpRate, 1)}) but they fall 25% more often too (${pctU(sq.likely.downRate, 1)} against ${pctU(sq.likely.allDownRate, 1)}); no test found a direction, so they are a swing warning, not a pick.`,
     });

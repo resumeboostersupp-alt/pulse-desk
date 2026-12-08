@@ -18,7 +18,7 @@ import { picksEngineResults } from "@/lib/picks-engine-results";
 import { upgradeResults } from "@/lib/model-upgrade-results";
 import { bigMoveAnswer, boostLine, regimeLine, upgradeVerdict, BIG_MOVE_ID, BOOST_ID, REGIME_ID } from "@/lib/model-upgrade";
 import { AnswerLine } from "@/components/ui/answer-line";
-import { fmtSignedPct } from "@/components/ui/format";
+import { fmtSignedPct, toneOfText } from "@/components/ui/format";
 
 const DASH = "–";
 const pct = (x: number | null | undefined, d = 1) => (x == null || !Number.isFinite(x) ? DASH : `${(x * 100).toFixed(d)}%`);
@@ -214,7 +214,7 @@ export function LiveRecordMonthly({ board }: { board: PicksBoard | null }) {
                     {hasHalf && <td className="px-2 py-1 text-right">{signed(r.listAtHalf)}</td>}
                     <td className="px-2 py-1 text-right">{signed(r.average)}</td>
                     {hasSpy && <td className="px-2 py-1 text-right">{signed(r.spy)}</td>}
-                    <td className={`py-1 pl-2 text-right ${net >= 0 ? "text-up" : "text-down"}`}>{signed(net)}</td>
+                    <td className={`py-1 pl-2 text-right ${toneOfText(signed(net))}`}>{signed(net)}</td>
                   </tr>
                 );
               })}

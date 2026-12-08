@@ -9,7 +9,12 @@ import type { Changes } from "./tab-extras.ts";
 export const DASH = "–";
 const ok = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 const fmt = (x: number | null | undefined, d = 1) => (ok(x) ? x.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }) : DASH);
-const signed = (x: number | null | undefined, d = 1, unit = "") => (ok(x) ? `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d })}${unit}` : DASH);
+// A figure that rounds to zero carries no sign ("0.0%", never "−0.0%"; math audit 3).
+const signed = (x: number | null | undefined, d = 1, unit = "") => {
+  if (!ok(x)) return DASH;
+  const t = Math.abs(x).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+  return `${Number(t.replace(/,/g, "")) === 0 ? "" : x > 0 ? "+" : "−"}${t}${unit}`;
+};
 export const pctText = (x: number | null | undefined, d = 1) => (ok(x) ? signed(x * 100, d, "%") : DASH);
 const shortDay = (iso: string | null | undefined) => {
   if (!iso) return DASH;

@@ -5,7 +5,7 @@ import type { DirectoryRow, ListedKind } from "@/lib/listed-directory";
 import type { ListingQuote } from "@/lib/symbol-master";
 import { nyTime, priceAge } from "@/lib/feed-freshness";
 import { LiveQuote } from "@/components/ui/live-quote";
-import { fmtSignedPct } from "@/components/ui/format";
+import { fmtSignedPct, toneOfText } from "@/components/ui/format";
 
 // Labels are repeated here (not imported from listed-directory.ts) so the page's first load carries none of the
 // directory code; the rows themselves arrive from the server a page at a time.
@@ -218,7 +218,7 @@ export function ListedDirectory({ onOpen }: { onOpen?: (row: DirectoryRow) => vo
                     return (
                       <span className="inline-flex items-baseline gap-1 font-mono" title={`${age.text} Trade time ${nyTime(q.asOf)} (Yahoo, read by the page's one-minute poll). The day's change is from that read.`}>
                         <LiveQuote id={row.id} kind="equity" fallback={{ price: q.price, asOf: q.asOf }} prefix="$" digits={q.price >= 1 ? 2 : 4} showAge={true} staleAge={false} />
-                        <span className={q.change >= 0 ? "text-up" : "text-down"}>{signedPct(q.change)}</span>
+                        <span className={toneOfText(signedPct(q.change))}>{signedPct(q.change)}</span>
                         <span className="ml-1 hidden md:inline">{nyTime(q.asOf)}</span>
                       </span>
                     );

@@ -37,6 +37,7 @@ import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
 import { InfoPop } from "@/components/ui/info-pop";
 import { WatchStar } from "@/components/watch-star";
+import { fmtPct, toneOfText } from "@/components/ui/format";
 
 // The short squeeze watch (owner 2026-12-06): the same section on the Explosive tab and the Under $10 tab (filtered to
 // each tab's list), squeeze chips for every row of both tables, and a squeeze panel on the stock page. One kv read per
@@ -48,7 +49,7 @@ type Open = (m: { id: string; name: string; kind: "equity" }) => void;
 
 const num = (x: number | null | undefined): x is number => x != null && Number.isFinite(x);
 const pct = (x: number | null | undefined, d = 1) => (num(x) ? `${(x * 100).toFixed(d)}%` : dash);
-const signed = (x: number | null | undefined, d = 0) => (num(x) ? `${x >= 0 ? "+" : ""}${(x * 100).toFixed(d)}%` : dash);
+const signed = (x: number | null | undefined, d = 0) => (num(x) ? fmtPct(x, d) : dash);
 const sharesTxt = (x: number | null | undefined) => (!num(x) ? dash : x >= 1e9 ? `${(x / 1e9).toFixed(2)}B` : x >= 1e6 ? `${(x / 1e6).toFixed(1)}M` : x >= 1e3 ? `${(x / 1e3).toFixed(0)}K` : String(Math.round(x)));
 const priceTxt = (x: number | null | undefined) => (num(x) ? `$${x >= 1 ? x.toFixed(2) : x.toFixed(4)}` : dash);
 const dayOf = (iso: string | null | undefined) => (iso ? iso.slice(0, 10) : dash);
@@ -467,7 +468,7 @@ function SqueezeTable({ rows, list, onOpen, sources }: { rows: SqueezeViewRow[];
                 </span>
               </td>
               <td className="py-1.5 pr-3 tabular-nums">
-                {r.si ? sharesTxt(r.si.shares) : dash} <span className={num(r.si?.change) ? (r.si!.change! > 0 ? "text-up" : "text-down") : "text-muted"}>{signed(r.si?.change)}</span>
+                {r.si ? sharesTxt(r.si.shares) : dash} <span className={toneOfText(signed(r.si?.change))}>{signed(r.si?.change)}</span>
                 <div className="text-muted">{r.si ? `settled ${r.si.settlement}; seen ${dayOf(r.si.firstSeen)}` : "no FINRA row"}</div>
               </td>
               <td className="py-1.5 pr-3 tabular-nums">{num(r.si?.daysToCover) ? r.si!.daysToCover!.toFixed(1) : dash}<div className="text-muted">{num(r.inputs.dtcRank) ? `${pctPlace(r.inputs.dtcRank)} pct` : ""}</div></td>

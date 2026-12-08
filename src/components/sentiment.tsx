@@ -10,10 +10,11 @@ import { cellText, HEAVY_DTC, LIGHT_DTC, optionsStatus, SENTIMENT_RULE, SENTIMEN
 import { matchText } from "@/lib/headline-tone-v2";
 import { OptionsChainReadings } from "@/components/options-unusual";
 import { loadSentimentBadgeSet, loadSentimentCardView, loadSentimentTodayView, type SentimentCardView, type SentimentEvidence, type SentimentSet, type SentimentTodayView } from "@/lib/sentiment.functions";
+import { fmtPct } from "@/components/ui/format";
 
 const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
 const pc = (x: number | null | undefined) => (ok(x) ? `${Math.round(x * 100)}%` : "–");
-const signedPct = (x: number | null | undefined) => (ok(x) ? `${x >= 0 ? "+" : ""}${(x * 100).toFixed(2)}%` : "–");
+const signedPct = (x: number | null | undefined) => (ok(x) ? fmtPct(x, 2) : "–");
 const whole = (x: number | null | undefined) => (ok(x) ? Math.round(x).toLocaleString("en-US") : "–");
 const nth = (p: number | null | undefined) => (ok(p) ? `${pctPlace(p)} percentile` : "–");
 const day = (iso: string | null | undefined) => {

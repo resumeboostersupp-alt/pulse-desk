@@ -3,6 +3,7 @@
 // acceleration marker, gross margin and cash from the business, the cash runway as a filled bar, the share count change,
 // the next report and its expected size, squeeze badges, and the headlines behind the lean. Every figure comes from the
 // row the loader built (src/lib/growth-row.ts); a missing figure is "–". Display only: none of this changes a list.
+import { fmtSigned, fmtPct } from "@/components/ui/format";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadExplosiveV2View, type ExplosiveV2Load } from "@/lib/explosive-v2.functions";
@@ -18,7 +19,7 @@ import type { SqueezeViewRow } from "@/lib/squeeze.functions";
 type LivePrices = Record<string, { price: number; asOf: number | null }>;
 
 const money = (x: number) => (Number.isFinite(x) ? `$${x.toFixed(x < 2 ? 3 : 2)}` : "–");
-const signed = (x: number) => (Number.isFinite(x) ? `${x >= 0 ? "+" : ""}${(x * 100).toFixed(1)}%` : "–");
+const signed = (x: number) => (Number.isFinite(x) ? fmtPct(x, 1) : "–");
 const usd = (x: number | null | undefined) => {
   if (x == null || !Number.isFinite(x)) return "–";
   const a = Math.abs(x);
@@ -28,7 +29,7 @@ const usd = (x: number | null | undefined) => {
   if (a >= 1e3) return `${sign}$${Math.round(a / 1e3)}K`;
   return `${sign}$${Math.round(a)}`;
 };
-const pct0 = (x: number) => `${x >= 0 ? "+" : "−"}${Math.round(Math.abs(x) * 100)}%`;
+const pct0 = (x: number) => fmtSigned(x * 100, 0, "%");
 const shortQ = (end: string) => {
   const [y, m] = end.split("-");
   return `Q${Math.ceil(Number(m) / 3)} '${y.slice(2)}`;

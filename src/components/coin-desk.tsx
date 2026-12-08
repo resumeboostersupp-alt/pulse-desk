@@ -9,6 +9,7 @@ import { cvd, meanFunding, oiChange, oiReference, coinOf, fundingIntervalHours, 
 import { ETF_TEXT, UNLOCKS_TEXT, coinChipText, noneKnownText, TABLE_CHECKED, type CoinCatalyst } from "@/lib/coin-catalysts";
 import { FORWARD_ID, JUDGE_DAY, flowLabel } from "@/lib/coin-flow-forward";
 import type { FeedView } from "@/lib/feed-cache.server";
+import { fmtPct, fmtSigned } from "@/components/ui/format";
 
 // The coin page (owner 2026-12-06: crypto pages built for crypto, not stocks): order flow, supply and demand, tech and
 // derivatives catalysts and the network, with a source and a read time on every figure and "–" when missing. Nothing
@@ -86,7 +87,7 @@ function Fig({ label, value, note }: { label: string; value: ReactNode; note?: R
 const Grid = ({ children }: { children: ReactNode }) => <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-border bg-border text-xs min-[400px]:grid-cols-2 lg:grid-cols-3">{children}</dl>;
 
 const coins = (x: number | null | undefined, d = 0) => (x == null || !Number.isFinite(x) ? DASH : x >= 1e9 ? `${(x / 1e9).toFixed(2)}B` : x >= 1e6 ? `${(x / 1e6).toFixed(2)}M` : num(x, d));
-const fund = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? DASH : `${x > 0 ? "+" : ""}${(x * 100).toFixed(4)}%`);
+const fund = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? DASH : fmtPct(x, 4));
 /** An OKX daily row's day (OKX days start 16:00 UTC the day before): "Nov 7". */
 const okxDayLabel = (t: number) => new Date(`${okxDay(t)}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 const hourLabel = (t: number) => new Date(t).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", timeZone: "UTC" });
@@ -253,7 +254,7 @@ function SupplyDemandCard({ v }: { v: CoinDeskView }) {
       <div>
         <h3 className="mb-1 text-sm font-medium">Money coming in</h3>
         <Grid>
-          <Fig label="Dollar stablecoins, 7 days" value={<span className={tone(st?.change7d)}>{st?.change7d != null ? `${st.change7d > 0 ? "+" : ""}${st.change7d.toFixed(1)}%` : DASH}</span>} note={st ? `${usd(st.total)} in all; 30 days ${st.change30d != null ? `${st.change30d > 0 ? "+" : ""}${st.change30d.toFixed(1)}%` : DASH}` : DASH} />
+          <Fig label="Dollar stablecoins, 7 days" value={<span className={tone(st?.change7d)}>{st?.change7d != null ? fmtSigned(st.change7d, 1, "%") : DASH}</span>} note={st ? `${usd(st.total)} in all; 30 days ${st.change30d != null ? fmtSigned(st.change30d, 1, "%") : DASH}` : DASH} />
           {v.coin === "BTC" ? (
             <Fig label="US spot ETF flows, 5 days" value={<span className={tone(etf?.sum5)}>{usd(etf?.sum5)}</span>} note={etf ? `20 days ${usd(etf.sum20)} · through ${day(etf.updatedThrough)}` : DASH} />
           ) : (

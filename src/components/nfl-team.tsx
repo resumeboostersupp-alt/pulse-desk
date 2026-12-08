@@ -1,10 +1,11 @@
+import { fmtSigned } from "@/components/ui/format";
 import type { NflCore, TeamView } from "@/lib/nfl-desk.functions";
 import { shortAnswer } from "@/components/nfl-answer";
 import { divisionOf, orderTeams, recText, standings } from "@/lib/nfl-standings";
 
 const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
 const ord = (x: number | null | undefined) => (ok(x) ? `${x}${x % 100 >= 11 && x % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][x % 10] ?? "th"}` : "–");
-const epa = (x: number | null | undefined) => (ok(x) ? `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(3)}` : "–");
+const epa = (x: number | null | undefined) => (ok(x) ? fmtSigned(x, 3) : "–");
 const whole = (x: number | null | undefined) => (ok(x) ? Math.round(x).toLocaleString("en-US") : "–");
 
 /** One team: rating, EPA per play and ranks, the season's games, the depth chart and the injury report. */

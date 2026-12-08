@@ -1,3 +1,4 @@
+import { fmtSigned } from "@/components/ui/format";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { testAnchor } from "@/lib/palette";
 import { ModelCards } from "@/components/picks-models";
@@ -38,7 +39,7 @@ const cents = (x: number) => Math.round(x * 100);
 const in100 = (x: number) => (x * 100).toFixed(x > 0 && x < 0.1 ? 1 : 0);
 const num = (x: number, d = 3) => (Number.isFinite(x) ? x.toFixed(d) : "—");
 const whole = (x: number) => (Number.isFinite(x) ? Math.round(x).toLocaleString("en-US") : "—");
-const signed = (x: number, d = 3) => `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(d)}`;
+const signed = (x: number, d = 3) => fmtSigned(x, d);
 const day = (iso: string | null | undefined) => (iso ? String(iso).slice(0, 10) : "—");
 const minutes = (ms: number) => Math.round(ms / 60000);
 
