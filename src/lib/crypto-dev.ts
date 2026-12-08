@@ -196,14 +196,17 @@ export type DevStore = { repos: Record<string, RepoRead>; npm: Record<string, Np
 
 export type Part = "meta" | "weeks" | "commits" | "contributors" | "search" | "releases";
 /** How often each part is read again (owner 2026-12-07: "make sure all of the dev activity data is up to date"): commits daily, stars, pull requests, issues and releases every 2 days, GitHub's top-100 list (a fallback only) weekly. About 310 of the 960 requests a day GitHub allows a reader without a key. */
-export const REFRESH_DAYS: Record<Part, number> = { weeks: 1, commits: 1, meta: 2, contributors: 7, search: 2, releases: 2 };
+// Owner 2026-12-08: "update this twice a day so we have more real time stats on growing crypto dev communities":
+// commits, commit weeks and the people behind them every 12 hours, stars and forks daily. About 580 of the 960 requests
+// a day GitHub allows a reader without a key (RUN_CAP raised to 20 so the half-hourly runs can carry it; HOUR_CAP stays 40).
+export const REFRESH_DAYS: Record<Part, number> = { weeks: 0.5, commits: 0.5, meta: 1, contributors: 7, search: 2, releases: 2 };
 /** A part GitHub was still counting (202) is asked again after this long. */
 export const PENDING_RETRY_MS = 30 * 60_000;
 export const PART_COST: Record<Part, { core: number; search: number }> = { meta: { core: 1, search: 0 }, weeks: { core: 1, search: 0 }, commits: { core: 3, search: 0 }, contributors: { core: 1, search: 0 }, search: { core: 0, search: 4 }, releases: { core: 1, search: 0 } };
 /** Per collector run, and per clock hour, at most this many GitHub requests (the unauthenticated limits are 60 core an hour and 10 search a minute). */
 // GitHub allows 60 core requests an hour to a reader without a key; the site keeps 20 spare (owner 2026-12-07: the
 // table sat empty for hours at 24 an hour).
-export const RUN_CAP = { core: 10, search: 8 };
+export const RUN_CAP = { core: 20, search: 8 };
 export const HOUR_CAP = { core: 40, search: 40 };
 export const NPM_PER_RUN = 4;
 

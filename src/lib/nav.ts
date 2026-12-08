@@ -10,7 +10,7 @@
  */
 
 export type Tab =
-  | "picks" | "today" | "board" | "windows" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes" | "works" | "bets" | "kalshi" | "polymarket" | "model" | "cheap" | "live" | "options" | "exploder" | "commodities" | "congress" | "sports" | "cryptodev" | "strategic";
+  | "picks" | "today" | "board" | "windows" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes" | "works" | "bets" | "kalshi" | "polymarket" | "model" | "cheap" | "live" | "options" | "exploder" | "commodities" | "congress" | "sports" | "cryptodev" | "strategic" | "swing";
 
 export type NavItem = {
   id: Tab;
@@ -47,6 +47,7 @@ export const NAV: NavGroup[] = [
       { id: "cheap", label: "Under $10", hint: "Cheap stocks and what moves them" },
       { id: "exploder", label: "Explosive stocks & assets", hint: "Likely big moves, either way; squeeze watch" },
       { id: "spikes", label: "Volume spikes", hint: "Unusually heavy trading" },
+      { id: "swing", label: "Swing setups", hint: "Multi-day setups with each family's record after costs; none passed yet" },
       { id: "setups", label: "Chart patterns", hint: "Chart patterns and revenue jumps; tested, nothing held", was: ["Patterns"] },
       { id: "plays", label: "Top-ranked stocks (monthly)", hint: "The month's strongest tenth by 12-month return", was: ["Strongest tenth"] },
       { id: "picks", label: "Model picks score", hint: "One learned score for every stock, re-fitted monthly", was: ["Picks"] },
@@ -132,6 +133,7 @@ export const TAB_ALIASES: Readonly<Record<string, Tab>> = {
   "under-10": "cheap", under10: "cheap", penny: "cheap", "penny-stocks": "cheap", "cheap-stocks": "cheap", "cheap-growth": "cheap",
   explosive: "exploder", explosives: "exploder", "explosive-stocks": "exploder", squeeze: "exploder", "short-squeeze": "exploder", breakout: "exploder",
   spike: "spikes", volume: "spikes", "volume-spikes": "spikes",
+  "swing-trades": "swing", "swing-trade": "swing", "swing-setups": "swing", "swing-setup": "swing", swings: "swing", "swing-trading": "swing",
   patterns: "setups", pattern: "setups", "chart-patterns": "setups", setup: "setups",
   "strongest-tenth": "plays", strongest: "plays", momentum: "plays", "top-ranked": "plays",
   pick: "picks", "picks-score": "picks",

@@ -8,7 +8,9 @@ const IDS_BEFORE = "today board equity windows live markets screener setups chea
 test("every page id from before round 4 still opens its page, once", () => {
   for (const id of IDS_BEFORE) assert.ok(isTab(id), id);
   assert.equal(new Set(TAB_IDS).size, TAB_IDS.length, "no id twice");
-  assert.equal(TAB_IDS.length, IDS_BEFORE.length, "no page added or dropped");
+  // Pages added since round 4: Swing setups (2026-12-08).
+  const ADDED = ["swing"];
+  assert.equal(TAB_IDS.length, IDS_BEFORE.length + ADDED.length, "no page added or dropped");
 });
 
 test("the deep links seen breaking live now open the real page", () => {
@@ -18,6 +20,13 @@ test("the deep links seen breaking live now open the real page", () => {
   assert.deepEqual(resolveTab("kalshi-board"), { kind: "page", tab: "kalshi", aliased: true });
   assert.deepEqual(resolveTab("Under 10"), { kind: "page", tab: "cheap", aliased: true });
   assert.deepEqual(resolveTab("TESTS"), { kind: "page", tab: "report", aliased: true });
+});
+
+test("swing round: 'swing' and 'swing trades' open Swing setups, in the Find stocks group", () => {
+  assert.deepEqual(resolveTab("swing"), { kind: "page", tab: "swing", aliased: false });
+  assert.deepEqual(resolveTab("swing trades"), { kind: "page", tab: "swing", aliased: true });
+  assert.deepEqual(resolveTab("Swing setups"), { kind: "page", tab: "swing", aliased: true });
+  assert.ok(NAV.find((g) => g.label === "Find stocks")?.items.some((i) => i.id === "swing"));
 });
 
 test("a real id is not an alias; nothing asked opens Today", () => {

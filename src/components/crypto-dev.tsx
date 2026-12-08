@@ -128,7 +128,7 @@ function ReadSpan({ rows }: { rows: CoinDevRow[] }) {
   const ats = rows.map((r) => r.githubAt).filter((x): x is string => !!x).sort();
   if (!ats.length) return <span className="text-xs text-muted">GitHub figures not read yet</span>;
   const first = ats[0], last = ats[ats.length - 1];
-  return <span className="text-xs text-muted" title="Commits are read again daily; stars, pull requests, issues and releases every 2 days">GitHub figures read {first.slice(0, 13) === last.slice(0, 13) ? when(last) : `${when(first)} to ${when(last)}`}</span>;
+  return <span className="text-xs text-muted" title="Commits and the people behind them are read again every 12 hours, stars and forks daily, pull requests, issues and releases every 2 days">GitHub figures read {first.slice(0, 13) === last.slice(0, 13) ? when(last) : `${when(first)} to ${when(last)}`}</span>;
 }
 
 /** The coin's rank by coding activity and how it moved since an earlier day's snapshot. */
@@ -390,7 +390,7 @@ export function CryptoDevTable() {
               <p>
                 The forward record (2026-12-07-crypto-dev-forward) writes the same flag each week before the outcome, from the week of {dayOnly(view.forward.first)}: {view.forward.rows} coin-weeks written, {view.forward.graded30} graded at 30 days and {view.forward.graded90} at 90, {view.forward.missed} missed. {view.forward.judged ? `Judged: ${view.forward.judged}.` : "Nothing judged yet; it decides at 26 weeks with 90-day outcomes or on 31 Dec 2027."}
               </p>
-              <p>Sources: GitHub's public API (each coin's repositories, reviewed by hand on 7 Dec 2026, read a few at a time without a key: commit counts daily, stars, pull requests, issues and releases every 2 days; every repository was read in full on 7 Dec 2026 to fill the table, and the rotation refreshes it from there). Commits and people are counted from GitHub's commit list, because GitHub's weekly counter read 0 for some large repositories (Solana's Agave: 0 against 1,151 that day, npm download counts, and the site's own news feeds. A coin's sector and repositories come from the site's reviewed table; "no public code" is said where true. CoinGecko's community figures were empty without a key, so GitHub stars stand in for community size.</p>
+              <p>Sources: GitHub's public API (each coin's repositories, reviewed by hand on 7 Dec 2026, read a few at a time without a key: commit counts and the people behind them every 12 hours, stars and forks daily, pull requests, issues and releases every 2 days; every repository was read in full on 7 Dec 2026 to fill the table, and the rotation refreshes it from there). Commits and people are counted from GitHub's commit list, because GitHub's weekly counter read 0 for some large repositories (Solana's Agave: 0 against 1,151 that day, npm download counts, and the site's own news feeds. A coin's sector and repositories come from the site's reviewed table; "no public code" is said where true. CoinGecko's community figures were empty without a key, so GitHub stars stand in for community size.</p>
             </div>
           </Fold>
           <DevAdoptionBlocks />

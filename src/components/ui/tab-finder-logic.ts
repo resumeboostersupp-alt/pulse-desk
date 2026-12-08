@@ -18,6 +18,7 @@ export const FINDER_WORDS: Readonly<Record<string, string>> = {
   cheap: "penny small caps under 10",
   exploder: "explosive big moves volatility",
   spikes: "volume unusual",
+  swing: "swing trades setups pullback breakout gap rebound relative strength atr stop target",
   options: "calls puts flow unusual",
   congress: "house senate politicians disclosures insider",
   plays: "momentum top ranked",

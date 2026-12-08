@@ -79,6 +79,7 @@ export const RESULTS_FILES: Record<string, () => Promise<Record<string, unknown>
   "src/lib/signal-results.ts": () => import("./signal-results.ts"),
   "src/lib/stock-fund-range-results.ts": () => import("./stock-fund-range-results.ts"),
   "src/lib/stock-ranges-results.ts": () => import("./stock-ranges-results.ts"),
+  "src/lib/swing-results.ts": () => import("./swing-results.ts"),
   "src/lib/swing-size-results.ts": () => import("./swing-size-results.ts"),
   "src/lib/swing-within-results.ts": () => import("./swing-within-results.ts"),
   "src/lib/swing-within-v2-results.ts": () => import("./swing-within-v2-results.ts"),

@@ -202,6 +202,7 @@ const UnusualOptions = lazy(() => import("@/components/options-unusual").then((m
 const OptionsExplorer = lazy(() => import("@/components/options-explorer").then((m) => ({ default: m.OptionsExplorer })));
 const OptionsCardPanel = lazy(() => import("@/components/options-unusual").then((m) => ({ default: m.OptionsCardPanel })));
 const ExploderStudy = lazy(() => import("@/components/exploder-study").then((m) => ({ default: m.ExploderStudy })));
+const SwingTab = lazy(() => import("@/components/swing-tab").then((m) => ({ default: m.SwingTab })));
 const BreakoutChecklist = lazy(() => import("@/components/breakout").then((m) => ({ default: m.BreakoutChecklist })));
 const ExplosionRadar = lazy(() => import("@/components/breakout").then((m) => ({ default: m.ExplosionRadar })));
 const BreakoutWatchlist = lazy(() => import("@/components/breakout").then((m) => ({ default: m.BreakoutWatchlist })));
@@ -1793,6 +1794,8 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
           </>
         ) : tab === "works" ? (
           <WorksPage now={portfolio} onOpen={(pick) => openMarket({ id: pick.symbol, symbol: pick.symbol, name: pick.name, kind: "equity", price: 0, change: 0 })} />
+        ) : tab === "swing" ? (
+          <Suspense fallback={<PartLoading name="Today's setups" rows={8} />}><SwingTab /></Suspense>
         ) : tab === "spikes" ? (
           <SpikesPanel onOpen={(pick) => openMarket({ id: pick.symbol, symbol: pick.symbol, name: pick.name, kind: "equity", price: 0, change: 0 })} />
         ) : tab === "challenge" ? (
@@ -2232,6 +2235,7 @@ const DESK_HEADED: Partial<Record<Tab, string>> = {
   cheap: "US stocks from $1 to under $10: which ones tend to jump, and what is moving them.",
   exploder: "Stocks, coins and other assets flagged for likely big moves either way, and what the tests say about each flag.",
   spikes: "Stocks that traded far more than usual at the last close, and what history says about days like that.",
+  swing: "Multi-day swing setups from five written-down rules, each with its record after costs. None has passed a test yet: they are setups to watch, not picks.",
   options: "Big and unusual option trades, and the option chain for any stock.",
   congress: "What House members disclosed buying and selling, and when.",
   events: "Headlines as they land: press releases, regulators, markets and crypto news, tagged by ticker.",

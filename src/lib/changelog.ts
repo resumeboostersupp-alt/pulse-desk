@@ -9,9 +9,27 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-08",
+    title: "Crypto dev ranking: coding activity read twice a day",
+    changes: [
+      { kind: "data", text: "Crypto dev ranking: each coin's commits, weekly coding activity and the people behind them are now read again every 12 hours instead of daily, and stars and forks daily instead of every 2 days, so a growing developer community shows up sooner. It stays within GitHub's limit for readers without a key (about 580 of 960 requests a day)." },
+    ],
+  },
+  {
+    date: "2026-12-08",
     title: "Stock pages no longer ask Wikipedia for page views",
     changes: [
       { kind: "fix", text: "Stock pages: the attention card still asked Wikimedia for Wikipedia page views although Wikimedia had refused this site. It no longer asks Wikimedia or Wikipedia at all; the card shows the site's own news count and coverage line, and says why page views are missing." },
+    ],
+  },
+  {
+    date: "2026-12-08",
+    title: "New tab: Swing setups, with every setup's record after costs (none has passed a test yet)",
+    changes: [
+      { kind: "feature", text: "Swing setups (under Find stocks; also opens from \"swing\" or \"swing trades\"): after each close, the stocks whose prices fit one of five written-down multi-day setups (pullback in an uptrend, breakout from a tight range, gap and hold, rebound after an extreme fall, relative-strength leader), with a reference entry (the last close), a reference stop 2 ATR under it and a reference target 3 ATR over it, ATR, dollar volume, any earnings date inside the holding window, sector, and the setup family's record. These levels describe the tested rule; they are not orders, and nothing on the tab sizes a position or says buy." },
+      { kind: "model", text: "Each family was written down before any result existed (2026-12-08-swing-setups-history) and scored as trades on five years of daily prices: entry at the close after the signal, exit at the first close past the stop or target or at the window's end, a 0.5% round trip, compared with SPY over the same days and with the same trades in randomly chosen stocks. None beat SPY after costs: pullbacks 0.50% behind a trade (81,592 trades), tight-range breakouts 0.57% behind, gap and hold 0.76% behind, rebounds 0.27% behind, leaders 0.87% behind. So every candidate sits under \"Watching (untested)\", the top of the tab says plainly that no swing setup has an edge after costs, and no row says up or down." },
+      { kind: "model", text: "A forward record (2026-12-08-swing-setups-forward) writes each session's candidates down before any later price exists and grades them after their window from stored closes; it has none of the history's survivorship (companies that later failed are not missing). A family would show as \"Passed a test\" only after both pass. The Track record section lists every candidate since the tab started and how it ended." },
+      { kind: "feature", text: "The candidates table sorts on every column, keeps its header in view, lets you choose columns, downloads as CSV, keeps its filters (setup, sector, price, liquidity, stop distance) in the address, and moves between rows with the arrow keys; Enter opens a drawer with the chart and the setup drawn on it, what triggered it, the same setup's past trades in that stock, and the risks on file (earnings in the window, short interest, a weak sector)." },
+      { kind: "data", text: "Five more tests from the signals research were registered before any data was read (earnings move against the options-implied move, the earnings-announcement premium, FINRA short-sale volume, weekly reversal against the sector, dividend initiations); their scoring is not written yet." },
     ],
   },
   {

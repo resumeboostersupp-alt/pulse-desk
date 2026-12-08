@@ -1074,6 +1074,23 @@ export const LEDGER: Record<string, LedgerSource> = {
   "2026-12-08-survivor-free-rules-history": { ...notYetRun("2026-12-08-survivor-free-rules-history"), name: "The four monthly buy rules and Under $10 arm B again, with companies that later failed or were bought" },
   "2026-12-08-kalshi-dear-maker-tapes-forward": { file: null, exportName: null, fields: [], name: "Whether resting buys at 91-99¢ on Kalshi pay after the fee when filled only by a trade through the price", read: async () => ({ registerId: "2026-12-08-kalshi-dear-maker-tapes-forward", verdict: "not yet run", said: "Written down in advance; no paper order of this rule has been written yet. Judged at 1,000 filled paper orders or on 2027-12-31." }) },
   "2026-12-08-swing-scores-vs-implied-forward": { file: null, exportName: null, fields: [], name: "Whether the squeeze score's likely group moves more than options implied", read: async () => ({ registerId: "2026-12-08-swing-scores-vs-implied-forward", verdict: "not yet run", said: "Written down in advance. It reads the squeeze-v2 forward rows and the stored 30-day implied volatility from the 2026-12-08 session; no grading step exists yet, and it is judged at 120 counted sessions or on 2027-12-31." }) },
+  // Swing setups tab (swing round, 2026-12-08).
+  "2026-12-08-swing-setups-history": {
+    file: "src/lib/swing-results.ts",
+    exportName: "swingHistory",
+    fields: ["registerId", "verdict", "families.*.name", "families.*.verdict"],
+    name: "Five swing setup families scored as trades after costs (pullback, tight-range breakout, gap and hold, rebound, leader)",
+    read: async () => {
+      const r = (await import("./swing-results.ts")).swingHistory;
+      return fromArms(r.registerId, r.families.map((f) => ({ label: f.name, ok: f.verdict === "passed", verdict: f.verdict })), "History on today's listings only (survivors), after a 0.5% round trip, against SPY and random entries.");
+    },
+  },
+  "2026-12-08-swing-setups-forward": { file: null, exportName: null, fields: [], name: "The five swing setup families on candidates written down live", read: async () => ({ registerId: "2026-12-08-swing-setups-forward", verdict: "running", said: "A forward record that fills over time in the database: each session's swing candidates are written after the close and graded after their window from stored closes; each family is judged at 300 graded trades or on 2027-12-31." }) },
+  "2026-12-08-sig-07-earnings-realized-vs-implied": { ...notYetRun("2026-12-08-sig-07-earnings-realized-vs-implied"), name: "Whether earnings moves beat the options-implied move in the catalyst-size score's top third" },
+  "2026-12-08-sig-10-earnings-announcement-premium": { ...notYetRun("2026-12-08-sig-10-earnings-announcement-premium"), name: "Whether stocks with a scheduled report beat others from 5 sessions before to the session after" },
+  "2026-12-08-sig-12-finra-short-volume": { ...notYetRun("2026-12-08-sig-12-finra-short-volume"), name: "Whether unusually high FINRA short-sale volume is followed by weaker 5-session returns" },
+  "2026-12-08-sig-14-weekly-industry-adj-reversal": { ...notYetRun("2026-12-08-sig-14-weekly-industry-adj-reversal"), name: "Whether last week's biggest losers against their sector rebound the next week after costs" },
+  "2026-12-08-sig-24-dividend-initiations": { ...notYetRun("2026-12-08-sig-24-dividend-initiations"), name: "Whether a first dividend after two years without one is followed by higher returns" },
 };
 
 /** The market-history study (scripts/backtest-history-study.mjs): one results file, four entries, cell verdicts in lower case. */

@@ -89,7 +89,7 @@ export const NEWS_PREFIX = "explosive-news:";
 export const DAY_KIND = "explosive-board-day";
 /** The record waits for session D's OCC file until this time (UTC) on the calendar day after D. */
 const OCC_WAIT_UTC = "04:00:00Z";
-const OTHER_YAHOO_REFUSALS = ["cheap-refusal", "explosive-forward-refusal", "breakout-forward-refusal", "exploder-forward-refusal"];
+const OTHER_YAHOO_REFUSALS = ["cheap-refusal", "explosive-forward-refusal", "breakout-forward-refusal", "exploder-forward-refusal", "swing-yahoo-refusal"];
 const SHARED_REFUSAL_KEY = "cheap-growth-refusal";
 const YAHOO = "query1.finance.yahoo.com";
 const RSS = "feeds.finance.yahoo.com";

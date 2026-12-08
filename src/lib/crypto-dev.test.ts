@@ -79,14 +79,14 @@ test("the rotation: oldest first, mains first, never past the run's or the hour'
   const take = V.takeWithinCaps(plan, { core: 0, search: 0 }, { core: 0, search: 0 });
   assert.ok(take.reduce((s, p) => s + V.partCost(p.part).core, 0) <= V.RUN_CAP.core);
   assert.ok(take.reduce((s, p) => s + V.partCost(p.part).search, 0) <= V.RUN_CAP.search);
-  // A commit count bigger than a run's cap (1,151 recent commits: 12 pages and 1) takes a run to itself, within the hour's cap.
+  // A 13-request commit count (1,151 recent commits: 12 pages and 1) fits a run of 20 beside a 1-request part (2026-12-08).
   const big: V.DevStore = { repos: { "s/agave": { commits: { at: new Date(now - 4 * DAY).toISOString(), v: { c84: 1151, p84: 900, people: [], capped: false } } } }, npm: {} };
   assert.equal(V.partCost("commits", big, "s/agave").core, 13);
-  assert.deepEqual(V.takeWithinCaps([{ repo: "s/agave", part: "commits" }, { repo: "s/agave", part: "meta" }], { core: 0, search: 0 }, { core: 0, search: 0 }, big).map((p) => p.part), ["commits"]);
+  assert.deepEqual(V.takeWithinCaps([{ repo: "s/agave", part: "commits" }, { repo: "s/agave", part: "meta" }], { core: 0, search: 0 }, { core: 0, search: 0 }, big).map((p) => p.part), ["commits", "meta"]);
   assert.deepEqual(V.takeWithinCaps([{ repo: "s/agave", part: "commits" }], { core: 0, search: 0 }, { core: 30, search: 0 }, big), []);
   assert.deepEqual(V.takeWithinCaps(plan, { core: 0, search: 0 }, { core: V.HOUR_CAP.core, search: V.HOUR_CAP.search }), []);
   // Fresh parts are not due; a missing repository waits a week; a part GitHub was still counting comes back after the retry wait.
-  const at = new Date(now - DAY / 2).toISOString();
+  const at = new Date(now - DAY / 4).toISOString();
   const fresh = { meta: { at, v: null as never }, weeks: { at, v: [] }, commits: { at, v: { c84: 0, p84: 0, people: [], capped: false } }, contributors: { at, v: { active: [], listed: 0 } }, search: { at, v: { prsOpened30: 0, prsMerged30: 0, issuesOpened30: 0, issuesClosed30: 0 } }, releases: { at, v: { latest: null, last90: 0 } } };
   assert.deepEqual(V.duePlan(["x/y"], { repos: { "x/y": fresh }, npm: {} }, now), []);
   assert.deepEqual(V.duePlan(["x/y"], { repos: { "x/y": { missing: at } }, npm: {} }, now), []);

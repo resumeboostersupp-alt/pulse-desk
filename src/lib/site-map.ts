@@ -1362,6 +1362,31 @@ export const SITE_MAP: Readonly<Record<string, readonly SiteSection[]>> = {
    "shows": "Nothing scored here tells a lasting move from a fake one on the day it happens."
   }
  ],
+ "swing": [
+  {
+   "text": "How each setup has done",
+   "level": 2,
+   "shows": "Every family's history after costs and its forward record."
+  },
+  {
+   "text": "Passed a test",
+   "level": 2,
+   "shows": "Candidates from families whose history test and forward record both passed."
+  },
+  {
+   "text": "Watching (untested)",
+   "level": 0
+  },
+  {
+   "text": "Track record",
+   "level": 2,
+   "shows": "Every candidate since the list started, graded automatically at the end of its window from stored closes."
+  },
+  {
+   "text": "What else was considered",
+   "level": 0
+  }
+ ],
  "setups": [
   {
    "text": "Backdrop today",
