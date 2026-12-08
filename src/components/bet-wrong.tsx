@@ -72,7 +72,14 @@ export function BetWrong({ only }: { only?: "kalshi" | "polymarket" }) {
     <div className="grid min-w-0 grid-cols-1 gap-4">
       {board.locked.ok ? <LockedPanel part={board.locked.data} only={only} /> : <FailedPanel eyebrow="Provably wrong right now" failed={board.locked.failed} onRetry={retry} />}
       {board.disagree.ok ? <DisagreePanel part={board.disagree.data} only={only} /> : <FailedPanel eyebrow="Another market disagrees" failed={board.disagree.failed} onRetry={retry} />}
-      {board.past.ok ? <PastPanel part={board.past.data} only={only} /> : <FailedPanel eyebrow="How often the market has been wrong" failed={board.past.failed} onRetry={retry} />}
+      {/* Owner 2026-12-07: what past cases did (base rates, upsets, price bands) folds away; the live parts above stay. */}
+      {board.past.ok ? (
+        <Fold summary="Research behind this tab" hint="how often the market has been wrong before: base rates, upsets, price bands" className="rounded-xl border border-border bg-surface">
+          <PastPanel part={board.past.data} only={only} />
+        </Fold>
+      ) : (
+        <FailedPanel eyebrow="How often the market has been wrong" failed={board.past.failed} onRetry={retry} />
+      )}
     </div>
   );
 }

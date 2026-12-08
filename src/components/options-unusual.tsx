@@ -7,6 +7,7 @@ import { Bar, BarChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { Fold } from "@/components/ui/fold";
 import { Pill } from "@/components/ui/pill";
 import { ReadAt } from "@/components/ui/read-at";
+import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import { nyTime } from "@/lib/feed-freshness";
 import { useLivePrices } from "@/lib/use-live-prices";
 import { GEX_ASSUMPTION, GEX_LABEL, IV_RANK_MIN_DAYS, UNUSUAL_STRIKE } from "@/lib/options-card";
@@ -324,12 +325,16 @@ export function UnusualOptions() {
           </span>
         )}
       </div>
-      <p className="mt-1 text-xs text-muted">
-        Prints are the contracts a chain ADDED between two snapshots (hot names every 75 minutes in market hours, every listed stock in turn); at least {UNUSUAL_RULE.minPrint} contracts and {money(UNUSUAL_RULE.minPremium)} estimated premium. Newest first; click a row for why it ranks where it does, a stock for only its prints. {RANKING_NOTE} {SIDE_NOTE} {UNTESTED}
-      </p>
-      {view === undefined && <p className="mt-2 text-sm text-muted">Reading the prints…</p>}
-      {view === null && <p className="mt-2 text-sm text-muted">The unusual options view did not load.</p>}
-      {view && !view.today && !view.previous && <p className="mt-2 text-sm text-muted">Nothing stored yet: the options flow step stores prints as it reads chains (from the next collector pass).</p>}
+      {/* Round 2 (2026-12-07): how far to trust it and how to use the list stay in view; the method folds, word for word. */}
+      <p className="prose-width mt-1 text-sm text-muted">{UNTESTED} Newest first; click a row for why it ranks where it does, a stock for only its prints.</p>
+      <Fold summary="How prints are picked and ranked" hint="snapshots, size floor, rank, side hint" className="mt-2" inset>
+        <p className="text-xs text-muted">
+          Prints are the contracts a chain ADDED between two snapshots (hot names every 75 minutes in market hours, every listed stock in turn); at least {UNUSUAL_RULE.minPrint} contracts and {money(UNUSUAL_RULE.minPremium)} estimated premium. {RANKING_NOTE} {SIDE_NOTE}
+        </p>
+      </Fold>
+      {view === undefined && <Skeleton rows={8} label="Reading the prints" className="mt-2" />}
+      {view === null && <ErrorState className="mt-2" title="The unusual options view did not load." />}
+      {view && !view.today && !view.previous && <EmptyState className="mt-2" title="Nothing stored yet" reason="The options flow step stores prints as it reads chains (from the next collector pass)." />}
       {view && (view.today || view.previous) && (
         <>
           <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">

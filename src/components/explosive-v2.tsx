@@ -270,21 +270,7 @@ export function ExplosiveV2({ onOpen }: { onOpen?: Open }) {
         <p className="mt-1 text-xs text-muted">{NOT_ADVICE}</p>
       </PanelHeader>
       <div className="space-y-4 px-4 py-3 sm:px-5">
-        <section aria-label="v2 verdicts">
-          <ul className="grid gap-2 sm:grid-cols-3">
-            {R.targets.map((x) => (
-              <li key={x.target} className="rounded-lg border border-border p-2 text-xs">
-                <div className="flex items-center gap-1 font-medium">{tName(x.target)} <Pill tone={verdictTone(x.verdict)}>{x.verdict}</Pill></div>
-                <div className="mt-1 text-muted">{x.uses.length ? `v2 = v1 + ${x.uses.map((id) => INGREDIENT_WORDS[id].name).join(", ")}` : "no new ingredient carried: v2 = v1"}</div>
-                <div className="mt-1">Top 20 a date hit: v2 {pct(x.top20.v2)} · v1 {pct(x.top20.v1)} · all {pct(x.top20.base)}</div>
-                <div className="text-muted">…and fell 25% in 10 sessions: v2 {pct(x.top20.v2Down)} · all {pct(x.top20.baseDown)}</div>
-                <div className="text-muted">Brier v2 {x.brier.v2 ?? dash} · v1 {x.brier.v1 ?? dash} · base {x.brier.base ?? dash} ({x.months} months, {x.from} to {x.to})</div>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-1 text-xs text-muted">{plainly()}</p>
-          <p className="mt-1 text-xs text-muted">Squeeze-v2 and the catalyst size score are separate tests (their verdicts are in the table below); their chips sit on each card. v2's history could only use squeeze-v1 and the earnings date itself, which predate them.</p>
-        </section>
+                <p className="text-xs text-muted">{plainly()}</p>
 
         <section aria-label="This week's v2 list">
           <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -321,18 +307,32 @@ export function ExplosiveV2({ onOpen }: { onOpen?: Open }) {
           )}
         </section>
 
-        <section aria-label="How the last 30 days went">
+                {/* Owner 2026-12-07: the research tables (every ingredient tested, the lifecycle stages, the ranking metrics)
+            are kept for anyone who wants them, folded shut under one line, not laid out on the page. */}
+        <Fold summary="Research behind the list" hint="v2 against v1, the last 30 days, every ingredient tested, the six stages, ranking metrics">
+          <div className="space-y-4">
+            <section aria-label="v2 verdicts">
+          <ul className="grid gap-2 sm:grid-cols-3">
+            {R.targets.map((x) => (
+              <li key={x.target} className="rounded-lg border border-border p-2 text-xs">
+                <div className="flex items-center gap-1 font-medium">{tName(x.target)} <Pill tone={verdictTone(x.verdict)}>{x.verdict}</Pill></div>
+                <div className="mt-1 text-muted">{x.uses.length ? `v2 = v1 + ${x.uses.map((id) => INGREDIENT_WORDS[id].name).join(", ")}` : "no new ingredient carried: v2 = v1"}</div>
+                <div className="mt-1">Top 20 a date hit: v2 {pct(x.top20.v2)} · v1 {pct(x.top20.v1)} · all {pct(x.top20.base)}</div>
+                <div className="text-muted">…and fell 25% in 10 sessions: v2 {pct(x.top20.v2Down)} · all {pct(x.top20.baseDown)}</div>
+                <div className="text-muted">Brier v2 {x.brier.v2 ?? dash} · v1 {x.brier.v1 ?? dash} · base {x.brier.base ?? dash} ({x.months} months, {x.from} to {x.to})</div>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1 text-xs text-muted">{plainly()}</p>
+          <p className="mt-1 text-xs text-muted">Squeeze-v2 and the catalyst size score are separate tests (their verdicts are in the table below); their chips sit on each card. v2's history could only use squeeze-v1 and the earnings date itself, which predate them.</p>
+        </section>
+            <section aria-label="How the last 30 days went">
           <h3 className="text-sm font-medium">How the last 30 days went</h3>
           <Strip rows={view?.strip ?? []} />
           <p className="mt-1 text-xs text-muted">
             Forward test (2026-12-07-explosive-v2-forward): {t ? `${t.status} — ${t.why} Weeks written ${t.weeksWritten}, graded ${t.weeksGraded}.` : dash}
           </p>
         </section>
-
-        {/* Owner 2026-12-07: the research tables (every ingredient tested, the lifecycle stages, the ranking metrics)
-            are kept for anyone who wants them, folded shut under one line, not laid out on the page. */}
-        <Fold summary="Research behind the list" hint="every ingredient tested, the six stages, ranking metrics">
-          <div className="space-y-4">
             <section aria-label="Ingredient table">
               <h3 className="text-sm font-medium">Every ingredient tested</h3>
               <IngredientTable rows={table} />

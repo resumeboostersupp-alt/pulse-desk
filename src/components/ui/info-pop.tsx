@@ -41,7 +41,8 @@ export function InfoPop({ label, children }: { label: string; children: ReactNod
   }, [open, id]);
   return (
     <span
-      className="relative inline-flex"
+      className="relative inline-flex align-middle"
+      data-info-pop=""
       onMouseEnter={(e) => (open ? timer.current && clearTimeout(timer.current) : setOpen(true, e.currentTarget.querySelector("button")))}
       onMouseLeave={() => {
         if (timer.current) clearTimeout(timer.current);
@@ -57,7 +58,7 @@ export function InfoPop({ label, children }: { label: string; children: ReactNod
         onFocus={(e) => setOpen(true, e.currentTarget)}
         onBlur={() => setOpen(false)}
         onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
-        className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-border text-[9px] leading-none text-muted hover:border-primary hover:text-primary focus:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+        className="relative inline-flex h-4 w-4 items-center justify-center rounded-full border border-border text-[9px] font-normal normal-case leading-none tracking-normal text-muted before:absolute before:-inset-1.5 before:content-[''] hover:border-primary hover:text-primary focus:outline-none focus-visible:ring-1 focus-visible:ring-primary"
       >
         i
       </button>

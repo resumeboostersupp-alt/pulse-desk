@@ -24,6 +24,7 @@ import { lastClosedSession, newYorkNow, sessionsBetween } from "@/lib/nyse-calen
 import { passes, pct, share, sortRows, usd as usdShort, type Filterable } from "@/lib/cheap-context";
 import { CheapBreakoutChecklist, DtcCell, explodeFor, useCheapBreakout } from "@/components/cheap-breakout";
 import { AgeBadge, ContextControls, ContextFigures, ContextLines, ContextSources, Hidden, LeanCell, OPTIONS_LEAN_LABEL, SentimentCellFor, SENTIMENT_LABEL, RankCell, RunningFlags, UnusualOptionsMark, useCheapContext, useContextKit, type ContextKit } from "@/components/cheap-context";
+import { ErrorState, Skeleton } from "@/components/ui/states";
 
 /** Matches the shape of LivePrice in use-live-prices.ts: asOf may be unknown. */
 export type LivePrices = Record<string, { price: number; asOf: number | null; /** False when the quote is a last print: market closed, or delayed. */ live?: boolean }>;
@@ -393,8 +394,8 @@ export function CheapStocks({ live }: { live?: LivePrices }) {
           <li>This is a list with a record, not a recommendation. It gives no advice and places no trades.</li>
         </ul>
         </Fold>
-        {load === undefined && <p className="mt-3 text-sm text-muted">Loading…</p>}
-        {load === null && <p className="mt-3 text-sm text-muted">The list did not load.</p>}
+        {load === undefined && <Skeleton rows={6} label="Loading the under-$10 lists" className="mt-3" />}
+        {load === null && <ErrorState className="mt-3" title="The list did not load." />}
         {load && !board && <p className="mt-3 text-sm text-muted">The lists are not available right now: {load.unavailable}</p>}
         {board && (
           <p className="mt-3 text-xs text-muted">

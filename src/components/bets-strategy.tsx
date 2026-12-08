@@ -9,6 +9,9 @@ import type { BoardRow, ForwardStatus, StrategyBoard } from "@/lib/bets-strategy
 import { QUALITY_FILTER, type Stat, type Slope } from "@/lib/bets-strategy";
 import { Panel, PanelHeader, PanelLink } from "@/components/ui/panel";
 import { Fold } from "@/components/ui/fold";
+import { InfoPop } from "@/components/ui/info-pop";
+import { WideTable } from "@/components/ui/wide-table";
+import { Skeleton } from "@/components/ui/states";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 const HOURS: number[] = [6, 24, 72];
@@ -65,15 +68,17 @@ function ForwardLine({ forward }: { forward: ForwardStatus | null }) {
 function QualityTable({ rows, showVenue }: { rows: BoardRow[]; showVenue: boolean }) {
   if (!rows.length) return <p className="px-4 py-3 text-sm text-muted">No stored market meets this view right now.</p>;
   return (
-    <div className="overflow-x-auto">
+    // A wide table (round 2, 2026-12-07): phone cards, the market name held in view while the figures scroll, and a
+    // column that says the same on every row (often "untested: …" in Model edge) said once above the table.
+    <WideTable full className="overflow-x-auto">
       <table className="w-full min-w-[980px] text-left text-sm">
-        <thead className="text-xs uppercase tracking-wider text-muted">
+        <thead className="text-xs text-muted">
           <tr>
             <th className="px-4 py-2 font-medium">Market</th>
             <th className="px-2 py-2 font-medium">Bid / ask</th>
-            <th className="px-2 py-2 font-medium" title="Ask less bid">Spread</th>
-            <th className="px-2 py-2 font-medium" title="Buying at the ask and selling at the bid, with a one-contract taker fee each way">Round trip, fees in</th>
-            <th className="px-2 py-2 font-medium" title="Contracts standing at the best bid and ask, where the listing publishes them">Depth</th>
+            <th className="px-2 py-2 font-medium">Spread <InfoPop label="What the spread is">Ask less bid.</InfoPop></th>
+            <th className="px-2 py-2 font-medium">Round trip, fees in <InfoPop label="What round trip means">Buying at the ask and selling at the bid, with a one-contract taker fee each way.</InfoPop></th>
+            <th className="px-2 py-2 font-medium">Depth <InfoPop label="What depth means">Contracts standing at the best bid and ask, where the listing publishes them.</InfoPop></th>
             <th className="px-2 py-2 font-medium">Traded, last 24 h</th>
             <th className="px-2 py-2 font-medium">Closes in</th>
             <th className="px-2 py-2 font-medium">Settles by</th>
@@ -109,7 +114,7 @@ function QualityTable({ rows, showVenue }: { rows: BoardRow[]; showVenue: boolea
           ))}
         </tbody>
       </table>
-    </div>
+    </WideTable>
   );
 }
 
@@ -212,7 +217,7 @@ export function BetsStrategy({ venue, tab, onOpenTests }: { venue?: "kalshi" | "
               </select>
             </label>
           </div>
-          {loading && !board ? <p className="px-4 py-3 text-sm text-muted">Loading the stored markets…</p> : board ? <QualityTable rows={board.rows} showVenue={!venue} /> : null}
+          {loading && !board ? <Skeleton rows={6} label="Loading the stored markets" /> : board ? <QualityTable rows={board.rows} showVenue={!venue} /> : null}
           {board ? (
             <Fold summary="How this table works" hint="what is counted and what the warnings mean" className="border-t border-border">
             <p className="text-xs text-muted">
@@ -222,6 +227,23 @@ export function BetsStrategy({ venue, tab, onOpenTests }: { venue?: "kalshi" | "
           ) : null}
         </div>
 
+        {board && board.groups.length ? (
+          <Fold inset summary="Questions that move together" hint={`${board.groups.length} groups`}>
+            <p className="mb-2 text-muted">Bets in one group answer to the same news: the Fed's months, one election, one city's weather. Holding several is one bet several times over, not several bets.</p>
+            <ul className="space-y-1.5">
+              {board.groups.map((g) => (
+                <li key={g.label}>
+                  <span className="font-medium">{g.label}</span> <span className="text-muted">· {g.questions} questions on {g.venues.map((v) => VENUE[v] ?? v).join(" and ")}</span>
+                  <span className="block text-xs text-muted">{g.examples.join(" · ")}</span>
+                </li>
+              ))}
+            </ul>
+          </Fold>
+        ) : null}
+
+        {/* Owner 2026-12-07: research folds into one closed fold at the foot of the panel; nothing inside is changed. */}
+        <Fold inset summary="Research behind this tab" hint="strategy guide, arbitrage log, forward tests">
+          <div className="space-y-3">
         <Fold inset summary="Strategy guide: six families, the evidence behind each, and what this site found" hint="The site's own test outranks the grade.">
           <div className="-mx-4 overflow-x-auto">
             <table className="w-full min-w-[720px] text-left text-sm">
@@ -263,26 +285,14 @@ export function BetsStrategy({ venue, tab, onOpenTests }: { venue?: "kalshi" | "
           </Fold>
         ) : null}
 
-        {board && board.groups.length ? (
-          <Fold inset summary="Questions that move together" hint={`${board.groups.length} groups`}>
-            <p className="mb-2 text-muted">Bets in one group answer to the same news: the Fed's months, one election, one city's weather. Holding several is one bet several times over, not several bets.</p>
-            <ul className="space-y-1.5">
-              {board.groups.map((g) => (
-                <li key={g.label}>
-                  <span className="font-medium">{g.label}</span> <span className="text-muted">· {g.questions} questions on {g.venues.map((v) => VENUE[v] ?? v).join(" and ")}</span>
-                  <span className="block text-xs text-muted">{g.examples.join(" · ")}</span>
-                </li>
-              ))}
-            </ul>
-          </Fold>
-        ) : null}
-
         {board ? (
           <Fold inset summary="Forward tests registered 6 December 2026" hint="written down before any data was read">
             <ForwardLine forward={board.forward} />
             <p className="mt-3 text-xs text-muted">Register entries 2026-12-06-cross-venue-lead-lag, 2026-12-06-large-trade-imbalance and 2026-12-06-paper-market-making. Each was written down before its first quote was stored, with its bar, its placebo and its judging date (2027-06-30 at the latest); the four pass-or-fail strategy tests of that day are corrected together for multiple testing. Paper only: nothing is ever placed.</p>
           </Fold>
         ) : null}
+          </div>
+        </Fold>
       </div>
     </Panel>
   );

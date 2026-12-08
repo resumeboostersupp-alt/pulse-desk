@@ -11,6 +11,7 @@ import { Fold } from "@/components/ui/fold";
 import { readWatch } from "@/components/watch-star";
 import { parseHoldings } from "@/lib/holdings";
 import { mostNamed } from "@/lib/proof-tabs";
+import { EmptyState, Skeleton } from "@/components/ui/states";
 
 const PRIMARY: NewsLane[] = ["press", "regulator"];
 const SHOWN = 25;
@@ -160,7 +161,7 @@ export function NewsStream() {
         {data && <ReadAt at={data.at} every="5 min" />}
       </div>
       <p className="mt-1 text-sm text-muted">{data?.note ?? "Headlines from free public feeds, read by the collector and stored."}</p>
-      {data === undefined && <p className="mt-2 text-sm text-muted">Reading the stored news…</p>}
+      {data === undefined && <Skeleton rows={8} label="Reading the stored news" className="mt-2" />}
       {data === null && <p className="mt-2 text-sm text-muted">The news store could not be read just now.</p>}
       {data && named.rows.length > 0 && (
         <div className="mt-3 rounded-lg border border-border bg-bg px-3 py-2">
@@ -210,7 +211,7 @@ export function NewsStream() {
             </select>
           </div>
           {mine && mineSet.size === 0 && <p className="mt-2 text-xs text-muted">Your watchlist and holdings are empty in this browser.</p>}
-          {items.length === 0 && <p className="mt-3 text-sm text-muted">Nothing stored yet: the collector reads each feed at its own pace, so the first items appear within half an hour of this update.</p>}
+          {items.length === 0 && <EmptyState className="mt-3" title="Nothing stored yet" reason="The collector reads each feed at its own pace, so the first items appear within half an hour of this update." />}
           <div className="mt-3 grid gap-4 lg:grid-cols-2">
             {groups.map((g) => {
               const list = more[g.id] ? g.items : g.items.slice(0, SHOWN);

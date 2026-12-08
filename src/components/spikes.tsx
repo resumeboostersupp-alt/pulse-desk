@@ -9,6 +9,7 @@ import { volumeResults } from "@/lib/volume-results";
 import { StockFactsFor } from "@/components/stock-facts";
 import { SpikeExtras, SpikeFollowTable, useSpikeFollow } from "@/components/spikes-extra";
 import type { SpikeFollowLoad } from "@/lib/daily-tabs.functions";
+import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 
 const signed = (x: number, d = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%`;
 const share = (x: number) => `${Math.round(x * 100)}%`;
@@ -200,9 +201,9 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
           </div>
         )}
         {allRows.length > 0 && !rows.length && <p className="px-4 py-6 text-sm text-muted">None of the {allRows.length} matches those filters.</p>}
-        {!result && <p className="px-4 py-6 text-sm text-muted">Loading…</p>}
-        {result?.unavailable && <p className="px-4 py-6 text-sm text-down">The list could not be read: {result.unavailable}</p>}
-        {result && !result.unavailable && !result.day && <p className="px-4 py-6 text-sm text-muted">Nothing stored yet. The list is built on the collector's next run after a session is scanned.</p>}
+        {!result && <Skeleton rows={6} label="Loading the heavy-volume days" />}
+        {result?.unavailable && <ErrorState className="m-4" title={`The list could not be read: ${result.unavailable}`} />}
+        {result && !result.unavailable && !result.day && <EmptyState className="m-4" title="Nothing stored yet" reason="The list is built on the collector's next run after a session is scanned." />}
         {result?.day && !allRows.length && <p className="px-4 py-6 text-sm text-muted">No stock met both tests in that session.</p>}
         <ul className="grid grid-cols-1 lg:grid-cols-2">
           {rows.slice(0, more ? 200 : 10).map((item) => (

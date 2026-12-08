@@ -1,4 +1,4 @@
-import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { arrowOf } from "@/components/ui/answer-line-text";
 import { AnswerLine } from "@/components/ui/answer-line";
 import { bookLead } from "@/lib/markets-lead";
@@ -8,7 +8,11 @@ import { ScreenAll } from "@/components/screen-all";
 import type { SnapRow } from "@/lib/screen-all";
 import { TodayDigest } from "@/components/today-digest";
 import { useServerFn } from "@tanstack/react-start";
-import { Activity, Gauge, LayoutGrid, Newspaper, RefreshCw, Search, Star, Sun, Target, Wallet, X } from "lucide-react";
+import { Activity, ChevronRight, Clock, Gauge, LayoutGrid, Newspaper, Pin, RefreshCw, Search, Star, Sun, Target, Wallet, X } from "lucide-react";
+import { TabFinder } from "@/components/ui/tab-finder";
+import { findHits, groupOpen, parseIds, pushRecent, togglePin, type FinderHit, type FinderItem } from "@/components/ui/tab-finder-logic";
+import { JumpBar, jumpToHeading, loadSeenSections, SEEN_KEY } from "@/components/ui/page-sections";
+import { TAB_SECTIONS } from "@/components/ui/tab-sections";
 import { listBoard, loadBoard, loadBtcPulse, loadCatalysts, loadCompanyNews, loadContext, loadEvents, loadSeries, scanSetups, type BoardCard, type BtcPulse, type Catalyst, type CompanyNews, type ContextCard, type Headline, type Quote, type Series, type Setup } from "@/lib/market.functions";
 import { analyze, fmt, pct, pullbackMarketDown, type Signal } from "@/lib/signals";
 import { isMarketOpen, lastClosedSession, newYorkNow, sessionsBetween, weekdaysBetween } from "@/lib/nyse-calendar";
@@ -86,6 +90,7 @@ import { AlertsPoller } from "@/components/alerts-poller";
 import { WATCH_EVENT } from "@/components/watch-star";
 import { BetsPage } from "@/components/bets";
 import { Panel, PanelLink } from "@/components/ui/panel";
+import { PageHeader } from "@/components/ui/page-header";
 import { Pill } from "@/components/ui/pill";
 import { marketStatus } from "@/lib/status";
 import { CombineNote } from "@/components/combine-note";
@@ -273,6 +278,93 @@ export function Desk() {
   const [showFeeds, setShowFeeds] = useState(false);
   /** The phone's list of every page, opened from More on the bottom bar. */
   const [moreOpen, setMoreOpen] = useState(false);
+  // The page finder and the menu's memory (UI/UX round 2, 2026-12-07): pinned and recent pages and which groups the
+  // reader opened, all kept in this browser only.
+  const [finderOpen, setFinderOpen] = useState(false);
+  const [navFilter, setNavFilter] = useState("");
+  const [pins, setPins] = useState<string[]>([]);
+  const [recent, setRecent] = useState<string[]>([]);
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  // Headings seen inside each page (page-sections.tsx), added to the list shipped with the site, so the finder
+  // finds sections as well as pages.
+  const [seenSections, setSeenSections] = useState<Record<string, string[]>>({});
+  const onSeenSections = useCallback((page: string, headings: string[]) => {
+    setSeenSections((was) => {
+      if ((was[page] ?? []).join("|") === headings.join("|")) return was;
+      const next = { ...was, [page]: headings.slice(0, 40) };
+      try {
+        window.localStorage.setItem(SEEN_KEY, JSON.stringify(next));
+      } catch {
+        /* storage full or off: the finder still has the shipped list */
+      }
+      return next;
+    });
+  }, []);
+  const sectionIndex = useMemo(() => {
+    const out: Record<string, string[]> = {};
+    for (const id of new Set([...Object.keys(TAB_SECTIONS), ...Object.keys(seenSections)])) out[id] = [...new Set([...(seenSections[id] ?? []), ...(TAB_SECTIONS[id] ?? [])])];
+    return out;
+  }, [seenSections]);
+  // The sticky header's height, for anything that sticks under it (the "On this page" row) and for jump offsets.
+  const headRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = headRef.current;
+    if (!el) return;
+    const set = () => document.documentElement.style.setProperty("--desk-head", `${Math.round(el.getBoundingClientRect().height)}px`);
+    set();
+    const watch = new ResizeObserver(set);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  const navReady = useRef(false);
+  useEffect(() => {
+    const valid = new Set<string>(TAB_IDS);
+    setPins(parseIds(window.localStorage.getItem("pulse-desk-pins"), valid));
+    setRecent(parseIds(window.localStorage.getItem("pulse-desk-recent"), valid, 6));
+    setSeenSections(loadSeenSections());
+    try {
+      const raw = JSON.parse(window.localStorage.getItem("pulse-desk-groups") ?? "{}") as unknown;
+      if (raw && typeof raw === "object" && !Array.isArray(raw)) setOpenGroups(Object.fromEntries(Object.entries(raw).filter(([, v]) => typeof v === "boolean")) as Record<string, boolean>);
+    } catch {
+      /* a malformed entry reads as nothing opened */
+    }
+    navReady.current = true;
+  }, []);
+  useEffect(() => {
+    if (!navReady.current) return;
+    setRecent((list) => {
+      const next = pushRecent(list, tab, 6);
+      window.localStorage.setItem("pulse-desk-recent", JSON.stringify(next));
+      return next;
+    });
+  }, [tab]);
+  const togglePinned = (id: string) =>
+    setPins((list) => {
+      const next = togglePin(list, id);
+      window.localStorage.setItem("pulse-desk-pins", JSON.stringify(next));
+      return next;
+    });
+  const toggleGroup = (label: string, open: boolean) =>
+    setOpenGroups((map) => {
+      const next = { ...map, [label]: open };
+      window.localStorage.setItem("pulse-desk-groups", JSON.stringify(next));
+      return next;
+    });
+  // Cmd/Ctrl-K, or "/" when not typing, opens the page finder from anywhere.
+  useEffect(() => {
+    const key = (event: KeyboardEvent) => {
+      const typing = event.target instanceof HTMLElement && (event.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName));
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setFinderOpen((open) => !open);
+      } else if (event.key === "/" && !typing && !event.metaKey && !event.ctrlKey && !event.altKey) {
+        event.preventDefault();
+        setFinderOpen(true);
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
   const [setups, setSetups] = useState<Setup[] | null>(null);
   const [setupError, setSetupError] = useState<string | null>(null);
   const [board, setBoard] = useState<Quote[] | null>(null);
@@ -954,10 +1046,18 @@ export function Desk() {
   /** Opening a section from the navigation starts it at the top and closes the phone's page list. */
   const go = (next: Tab) => {
     setMoreOpen(false);
+    setNavFilter("");
     if (next !== tab) {
       setTab(next);
       window.scrollTo({ top: 0 });
     }
+  };
+  /** Open a page and, for a section the finder found, scroll to that heading once the page has drawn it. */
+  const stopJump = useRef<(() => void) | null>(null);
+  const goHit = (id: string, section?: string) => {
+    go(id as Tab);
+    stopJump.current?.();
+    stopJump.current = section ? jumpToHeading(section) : null;
   };
   useEffect(() => {
     if (!moreOpen) return;
@@ -966,6 +1066,32 @@ export function Desk() {
     return () => window.removeEventListener("keydown", shut);
   }, [moreOpen]);
   const here = NAV.find((group) => group.items.some((item) => item.id === tab));
+  // Every page as the finder sees it: name, line and group (the Chart page carries the open market's symbol).
+  const finderItems: FinderItem[] = NAV.flatMap((group) => group.items.map((item) => ({ id: item.id, label: item.id === "markets" && selected ? `${selected.symbol} chart` : item.label, hint: item.hint, group: group.label || "Start" })));
+  const finderById = new Map(finderItems.map((item) => [item.id, item]));
+  const navMatches: FinderHit[] | null = navFilter.trim() ? findHits(finderItems, navFilter, pins, recent, sectionIndex, 6) : null;
+  const pinnedItems = pins.map((id) => finderById.get(id)).filter((item): item is FinderItem => !!item);
+  const recentItems = recent.filter((id) => id !== tab && !pins.includes(id)).slice(0, 4).map((id) => finderById.get(id)).filter((item): item is FinderItem => !!item);
+  const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  /** One page in the side column: the page button, and a pin that shows on hover (always, once pinned). */
+  const navEntry = (item: FinderItem, withHint: boolean) => {
+    const pinned = pins.includes(item.id);
+    return (
+      <div key={item.id} className="group/nav relative">
+        <TabButton active={tab === item.id} onClick={() => { go(item.id as Tab); setNavFilter(""); }} label={item.label} hint={withHint ? item.hint : undefined} />
+        <button
+          type="button"
+          onClick={() => togglePinned(item.id)}
+          aria-pressed={pinned}
+          aria-label={pinned ? `Unpin ${item.label}` : `Pin ${item.label} to the top`}
+          title={pinned ? "Unpin" : "Pin to the top"}
+          className={`absolute right-1 top-1 grid h-7 w-7 place-items-center rounded-md hover:bg-surface-2 focus-visible:opacity-100 ${pinned ? "text-primary opacity-100" : "text-muted opacity-0 group-hover/nav:opacity-100"}`}
+        >
+          <Pin size={13} aria-hidden="true" className={pinned ? "fill-current" : ""} />
+        </button>
+      </div>
+    );
+  };
   // The open page's entry stays in view: in the side column on a computer, and in the section strip on a phone.
   useEffect(() => {
     for (const sel of ['nav[aria-label="Sections"] [aria-current="page"]', 'header nav [aria-current="page"]']) {
@@ -1012,40 +1138,106 @@ export function Desk() {
   );
 
   return (
-    <div className="min-h-screen bg-bg text-fg lg:grid lg:grid-cols-[240px_1fr]">
+    <div className="min-h-screen bg-bg text-fg lg:grid lg:grid-cols-[256px_1fr]">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-ink">
+        Skip to the page
+      </a>
+      <TabFinder open={finderOpen} onClose={() => setFinderOpen(false)} items={finderItems} current={tab} pinned={pins} recent={recent} onGo={goHit} onTogglePin={togglePinned} sections={sectionIndex} />
       {/* On a computer the sections sit in a side column; on a phone they move to a bar at the bottom, under the thumb. */}
       <aside className="hidden border-r border-border bg-surface lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
-        <button type="button" onClick={() => go("today")} className="flex w-full items-center gap-3 px-4 py-4 text-left">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary text-primary-ink">
-            <Activity size={18} />
-          </span>
-          <span>
-            <span className="block text-base font-semibold tracking-tight">Pulse Desk</span>
-            <StreamStatusLine extra={boardLive} />
-            {(tape === "down" || socket === "down") && <span className="block text-xs text-down">{tape === "down" ? "Board stock stream" : "Board coin stream"} down, reconnecting — board prices fall back to a 15-second poll</span>}
-            {!liveIds.length && tape === "live" && <span className="block font-mono text-xs text-muted" suppressHydrationWarning>{tapeLine}</span>}
-          </span>
-        </button>
+        <div className="px-4 pb-2 pt-4">
+          <button type="button" onClick={() => go("today")} className="flex w-full items-center gap-3 rounded-lg text-left">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary text-primary-ink">
+              <Activity size={18} aria-hidden="true" />
+            </span>
+            <span className="text-base font-semibold tracking-tight">Pulse Desk</span>
+          </button>
+          {/* The stream line used to fill eight lines here; now its first clause shows and the rest folds (round 2). */}
+          <StreamStatusLine extra={boardLive} compact className="mt-2" />
+          {(tape === "down" || socket === "down") && <p className="text-xs text-down">{tape === "down" ? "Board stock stream" : "Board coin stream"} down, reconnecting — board prices fall back to a 15-second poll</p>}
+          {!liveIds.length && tape === "live" && <p className="text-xs text-muted" suppressHydrationWarning>{tapeLine}</p>}
+        </div>
+        {/* Find a page by typing: the list below narrows as you type; Enter opens the first match. ⌘K opens the finder. */}
+        <div className="px-3 pb-2">
+          <label className="relative block">
+            <span className="sr-only">Find a page</span>
+            <Search size={14} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+            <input
+              value={navFilter}
+              onChange={(e) => setNavFilter(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && navMatches?.[0]) goHit(navMatches[0].item.id, navMatches[0].section);
+                else if (e.key === "Escape") setNavFilter("");
+              }}
+              placeholder="Find a page"
+              className="h-9 w-full rounded-lg border border-border bg-bg pl-8 pr-12 text-sm outline-none placeholder:text-muted focus:border-primary"
+            />
+            <kbd aria-hidden="true" suppressHydrationWarning className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-border px-1.5 font-mono text-xs text-muted">{isMac ? "⌘K" : "Ctrl K"}</kbd>
+          </label>
+        </div>
         <nav aria-label="Sections" className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-3 pb-3">
-          {NAV.map((group) => (
-            <Fragment key={group.label || "home"}>
-              {group.label && <p className="px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wider text-primary">{group.label}</p>}
-              {group.items.map((item) => (
-                <TabButton
-                  key={item.id}
-                  active={tab === item.id}
-                  onClick={() => go(item.id)}
-                  label={item.id === "markets" && selected ? `${selected.symbol} chart` : item.label}
-                  hint={item.hint}
-                />
-              ))}
-            </Fragment>
-          ))}
+          {navMatches ? (
+            navMatches.length ? (
+              navMatches.map((hit) =>
+                hit.section ? (
+                  <button key={`${hit.item.id}|${hit.section}`} type="button" onClick={() => goHit(hit.item.id, hit.section)} className="w-full rounded-lg py-1.5 pl-3 pr-3 text-left hover:bg-surface-2">
+                    <span className="block text-sm font-medium">{hit.section}</span>
+                    <span className="block text-xs text-muted">Section on {hit.item.label}</span>
+                  </button>
+                ) : (
+                  navEntry(hit.item, true)
+                ),
+              )
+            ) : (
+              <p className="px-3 py-4 text-sm text-muted">No page or section matches “{navFilter.trim()}”.</p>
+            )
+          ) : (
+            <>
+              {pinnedItems.length > 0 && (
+                <div className="pb-2">
+                  <p className="flex items-center gap-1.5 px-3 pb-1 pt-1 text-xs font-medium text-muted"><Pin size={12} aria-hidden="true" />Pinned</p>
+                  {pinnedItems.map((item) => navEntry(item, false))}
+                </div>
+              )}
+              {recentItems.length > 0 && (
+                <div className="pb-2">
+                  <p className="flex items-center gap-1.5 px-3 pb-1 pt-1 text-xs font-medium text-muted"><Clock size={12} aria-hidden="true" />Recent</p>
+                  {recentItems.map((item) => navEntry(item, false))}
+                </div>
+              )}
+              {NAV.map((group) => {
+                const label = group.label || "Start";
+                const current = here === group;
+                const open = groupOpen(label, here ? here.label || "Start" : undefined, openGroups, false);
+                return (
+                  <div key={label} className={group.label ? "border-t border-border/60 pt-1" : ""}>
+                    {group.label && (
+                      <button
+                        type="button"
+                        onClick={() => !current && toggleGroup(label, !open)}
+                        aria-expanded={open}
+                        className={`flex min-h-9 w-full items-center gap-2 rounded-lg px-3 text-left text-sm font-semibold ${current ? "text-primary" : "text-fg/90 hover:bg-surface-2"}`}
+                      >
+                        <ChevronRight size={14} aria-hidden="true" className={`shrink-0 text-muted transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`} />
+                        <span className="flex-1">{group.label}</span>
+                        {current ? (
+                          <span title="You are here" className="flex shrink-0 items-center"><span aria-hidden="true" className="h-2 w-2 rounded-full bg-primary" /><span className="sr-only">, you are here</span></span>
+                        ) : (
+                          <span className="text-xs font-normal text-muted">{group.items.length}</span>
+                        )}
+                      </button>
+                    )}
+                    {open && <div className="pb-1">{group.items.map((item) => navEntry(finderById.get(item.id)!, true))}</div>}
+                  </div>
+                );
+              })}
+            </>
+          )}
         </nav>
         <div className="border-t border-border px-4 py-3">{feeds}</div>
       </aside>
       <div className="min-w-0 pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0">
-        <header className="sticky top-0 z-20 border-b border-border bg-bg/90 backdrop-blur">
+        <header ref={headRef} className="sticky top-0 z-20 border-b border-border bg-bg/90 backdrop-blur">
           <div className="flex items-center gap-2 px-4 py-2.5 lg:gap-3 lg:px-8 lg:py-3">
             <button type="button" onClick={() => go("today")} aria-label="Pulse Desk, back to Today" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary text-primary-ink lg:hidden">
               <Activity size={20} />
@@ -1080,8 +1272,14 @@ export function Desk() {
             </nav>
           )}
         </header>
-        <main className="px-4 py-5 lg:px-8">
+        <main id="main" data-tab={tab} tabIndex={-1} className="px-4 py-6 outline-none lg:px-8">
         <AlertsPoller />
+        {/* Pages whose own content starts with a card get the shared page header (round 2): name, one line, group. */}
+        {DESK_HEADED[tab] && (
+          <PageHeader eyebrow={here?.label || undefined} title={NAV.flatMap((group) => group.items).find((item) => item.id === tab)?.label ?? ""} what={DESK_HEADED[tab]} />
+        )}
+        {/* Long pages get a row of their sections to jump between (round 2: findability first). */}
+        <JumpBar tab={tab} onSeen={onSeenSections} />
         {tab === "today" && (
           <Today
             board={board}
@@ -1695,22 +1893,51 @@ export function Desk() {
       {moreOpen && (
         <div className="fixed inset-0 z-20 lg:hidden">
           <button type="button" aria-label="Close the list of pages" onClick={() => setMoreOpen(false)} className="absolute inset-0 bg-bg/70 backdrop-blur-sm" />
-          <div id="more-sheet" role="dialog" aria-label="Every page" className="absolute inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] max-h-[75vh] overflow-y-auto rounded-t-2xl border-t border-border bg-surface px-4 pb-4 pt-3">
-            {NAV.map((group) => ({ ...group, label: group.label || "Start" })).map((group) => (
+          <div id="more-sheet" role="dialog" aria-label="Every page" className="absolute inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] max-h-[75vh] overflow-y-auto rounded-t-2xl border-t border-border bg-surface px-4 pb-4">
+            {/* Type to narrow the list; pinned and recent pages sit on top, one tap each. */}
+            <div className="sticky top-0 z-10 -mx-4 border-b border-border bg-surface px-4 pb-2 pt-3">
+              <label className="relative block">
+                <span className="sr-only">Find a page</span>
+                <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+                <input
+                  value={navFilter}
+                  onChange={(e) => setNavFilter(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && navMatches?.[0]) goHit(navMatches[0].item.id, navMatches[0].section);
+                  }}
+                  placeholder="Find a page: bitcoin, weather, changelog…"
+                  className="h-11 w-full rounded-xl border border-border bg-bg pl-9 pr-3 outline-none placeholder:text-muted focus:border-primary"
+                />
+              </label>
+              {!navMatches && pinnedItems.length + recentItems.length > 0 && (
+                <div className="mt-2 flex gap-1.5 overflow-x-auto pb-0.5">
+                  {[...pinnedItems, ...recentItems].map((item) => (
+                    <button key={item.id} type="button" onClick={() => go(item.id as Tab)} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-bg px-3 text-sm">
+                      {pins.includes(item.id) ? <Pin size={12} aria-hidden="true" className="fill-current text-primary" /> : <Clock size={12} aria-hidden="true" className="text-muted" />}
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            {((navMatches
+              ? [{ label: navMatches.length ? "Matches" : `No page or section matches “${navFilter.trim()}”`, items: navMatches.map((hit) => ({ id: hit.item.id as Tab, label: hit.section ?? hit.item.label, hint: hit.section ? `Section on ${hit.item.label}` : hit.item.hint, section: hit.section })) }]
+              : NAV.map((group) => ({ ...group, label: group.label || "Start" }))) as Array<{ label: string; items: Array<{ id: Tab; label: string; hint: string; section?: string }> }>
+            ).map((group) => (
               <section key={group.label} className="py-2">
-                <h2 className="px-1 pb-1.5 text-xs font-semibold uppercase tracking-wider text-primary">{group.label}</h2>
+                <h2 className={`px-1 pb-1.5 text-sm font-semibold ${here && (here.label || "Start") === group.label ? "text-primary" : "text-fg/90"}`}>{group.label}</h2>
                 <div className="grid grid-cols-2 gap-1.5">
                   {group.items.map((item) => (
                     <button
-                      key={item.id}
+                      key={`${item.id}|${item.section ?? ""}`}
                       type="button"
-                      onClick={() => go(item.id)}
-                      aria-current={tab === item.id ? "page" : undefined}
-                      className={`min-h-14 rounded-xl border px-3 py-2 text-left ${tab === item.id ? "border-2 border-primary bg-primary/10" : "border-border bg-bg hover:bg-surface-2"}`}
+                      onClick={() => goHit(item.id, item.section)}
+                      aria-current={tab === item.id && !item.section ? "page" : undefined}
+                      className={`min-h-14 rounded-xl border px-3 py-2 text-left ${tab === item.id && !item.section ? "border-2 border-primary bg-primary/10" : "border-border bg-bg hover:bg-surface-2"}`}
                     >
-                      <span className={`block text-sm ${tab === item.id ? "font-semibold text-primary" : "font-medium"}`}>
-                        {tab === item.id ? <span className="sr-only">Current page: </span> : null}
-                        {item.id === "markets" && selected ? `${selected.symbol} chart` : item.label}
+                      <span className={`block text-sm ${tab === item.id && !item.section ? "font-semibold text-primary" : "font-medium"}`}>
+                        {tab === item.id && !item.section ? <span className="sr-only">Current page: </span> : null}
+                        {item.id === "markets" && selected && !item.section ? `${selected.symbol} chart` : item.label}
                       </span>
                       <span className="block text-xs leading-snug text-muted">{item.hint}</span>
                     </button>
@@ -1824,6 +2051,20 @@ const PRIMARY: Array<{ id: Tab; label: string; Icon: typeof Sun }> = [
   { id: "holdings", label: "Holdings", Icon: Wallet },
 ];
 const TAB_IDS: Tab[] = NAV.flatMap((group) => group.items.map((item) => item.id));
+/**
+ * Pages whose own component opens straight into a card, without a page title: the desk draws the shared PageHeader
+ * for them (UI/UX round 2, 2026-12-07), with one plain line on what the page shows. A page that draws its own title
+ * is not listed here.
+ */
+const DESK_HEADED: Partial<Record<Tab, string>> = {
+  cheap: "US stocks from $1 to under $10: which ones tend to jump, and what is moving them.",
+  exploder: "Stocks, coins and other assets flagged for likely big moves either way, and what the tests say about each flag.",
+  spikes: "Stocks that traded far more than usual at the last close, and what history says about days like that.",
+  options: "Big and unusual option trades, and the option chain for any stock.",
+  congress: "What House members disclosed buying and selling, and when.",
+  events: "Headlines as they land: press releases, regulators, markets and crypto news, tagged by ticker.",
+  picks: "One learned score for every stock, re-fitted each month.",
+};
 
 /** How much a figure has earned: scored on unseen history, scored and found empty, or still waiting. */
 function Badge({ tone, children }: { tone: "scored" | "none" | "pending"; children: ReactNode }) {
@@ -2174,7 +2415,7 @@ function TabButton({ active, onClick, label, hint }: { active: boolean; onClick:
       type="button"
       onClick={onClick}
       aria-current={active ? "page" : undefined}
-      className={`relative w-full rounded-lg px-3 py-1.5 text-left ${active ? "bg-primary/15 text-fg before:absolute before:inset-y-1.5 before:left-0 before:w-1 before:rounded-full before:bg-primary" : "text-fg/85 hover:bg-surface-2 hover:text-fg"}`}
+      className={`relative w-full rounded-lg py-1.5 pl-3 pr-8 text-left ${active ? "bg-primary/15 text-fg before:absolute before:inset-y-1.5 before:left-0 before:w-1 before:rounded-full before:bg-primary" : "text-fg/85 hover:bg-surface-2 hover:text-fg"}`}
     >
       <span className={`block text-sm ${active ? "font-semibold" : "font-medium"}`}>{label}</span>
       {hint && <span className="block text-xs leading-snug text-muted">{hint}</span>}
@@ -3325,7 +3566,7 @@ function PremarketSection({ premarket, names, onOpen }: { premarket: ScreenerRes
                     <span className="font-mono text-sm">{row.symbol}</span>
                     <span className="ml-2 truncate text-xs text-muted">{market?.n ?? ""}</span>
                   </span>
-                  <span className="shrink-0 text-right">
+                  <span className="min-w-0 max-w-[65%] text-right">
                     <span className={`text-sm tabular-nums ${row.gap >= 0 ? "text-up" : "text-down"}`}>{signed(row.gap)}</span>
                     <span className="ml-2 text-xs text-muted">{Math.abs(row.multiple).toFixed(1)}× usual · {row.price.toFixed(2)} at {time(row.tradedAt)}{Number.isFinite(row.prevClose) ? ` · last close ${row.prevClose.toFixed(2)}` : ""}</span>
                   </span>

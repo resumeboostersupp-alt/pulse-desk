@@ -13,7 +13,7 @@ const LOOK: Record<PillTone, { edge: string; dot: string }> = {
 export function Pill({ tone = "muted", dot = false, children, title }: { tone?: PillTone; dot?: boolean; children: ReactNode; title?: string }) {
   const look = LOOK[tone];
   return (
-    <span title={title} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium ${look.edge}`}>
+    <span title={title} className={`inline-flex max-w-full items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium ${look.edge}`}>
       {dot && <span className={`h-1.5 w-1.5 rounded-full ${look.dot}`} aria-hidden="true" />}
       {children}
     </span>

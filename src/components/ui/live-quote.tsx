@@ -51,9 +51,35 @@ export function LiveQuote({ id, kind, fallback, digits, className = "", showAge 
  * The header's stream line: "Live: N stocks, M coins streaming · last tick 1 s ago", plus a warning naming any feed
  * that is down and saying its prices fall back to the 15-second poll. `extra` counts the board's own sockets.
  */
-export function StreamStatusLine({ extra, className = "" }: { extra?: ExtraLive; className?: string }) {
+/** `compact` (the side column, round 2 2026-12-07): the first clause on one line, the rest one tap away; problems stay in view. */
+export function StreamStatusLine({ extra, className = "", compact = false }: { extra?: ExtraLive; className?: string; compact?: boolean }) {
   const { stats, now } = useStreamStats();
   const line = streamStatusText(stats, now || Date.now(), extra);
+  if (compact) {
+    const [head, ...rest] = line.text.split(" · ");
+    return (
+      <div className={className} suppressHydrationWarning>
+        {rest.length ? (
+          <details className="group">
+            <summary className="flex min-h-8 cursor-pointer list-none items-center gap-1.5 text-xs text-muted hover:text-fg [&::-webkit-details-marker]:hidden">
+              <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${line.problems.length ? "bg-down" : "bg-up"}`} />
+              <span className="min-w-0 flex-1 truncate">{head}</span>
+              <span aria-hidden="true" className="fold-chev">›</span>
+            </summary>
+            <p className="pb-1 pl-3 text-xs leading-snug text-muted">{rest.join(" · ")}</p>
+          </details>
+        ) : (
+          <p className="flex min-h-8 items-center gap-1.5 text-xs text-muted">
+            <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${line.problems.length ? "bg-down" : "bg-up"}`} />
+            {head}
+          </p>
+        )}
+        {line.problems.map((p) => (
+          <p key={p} className="text-xs text-down">{p}</p>
+        ))}
+      </div>
+    );
+  }
   return (
     <span className={className} suppressHydrationWarning>
       <span className="block font-mono text-xs text-muted">{line.text}</span>

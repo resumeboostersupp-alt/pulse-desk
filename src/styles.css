@@ -82,6 +82,14 @@
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
   }
+  /* Nothing pushes the page sideways on a phone (round 2): a long word or address wraps, a menu never outgrows its box. */
+  main {
+    overflow-wrap: break-word;
+  }
+  main select {
+    max-width: 100%;
+    text-overflow: ellipsis;
+  }
   /* A phone zooms into any field smaller than 16px when it is tapped, so fields are 16px there. */
   @media (max-width: 639px) {
     input:not([type="checkbox"]):not([type="radio"]),
@@ -194,4 +202,107 @@ td.font-mono.text-down:not(.no-arrow)::before {
 /* Chart axis labels drawn at 9–10px read as specks on a phone; 11px is the floor for chart ticks. */
 .recharts-cartesian-axis-tick-value {
   font-size: 11px;
+}
+
+/*
+ * UI/UX round 2 (2026-12-07): one type scale, quieter labels, calmer tables, motion only for readers who allow it.
+ *
+ * Type scale: page title text-2xl (24px) semibold, section text-lg (18px) semibold, body text-sm (14px), small text-xs
+ * (13px). Spacing steps: 4 / 8 / 12 / 16 / 24 / 32 px (Tailwind 1 / 2 / 3 / 4 / 6 / 8).
+ *
+ * Small labels were drawn in spaced capitals across the site (over 300 of them); they now read in sentence case at
+ * the same size and weight, which is easier to scan. The first letter is raised so a label written in lower case in
+ * the code still starts with a capital.
+ */
+.uppercase.tracking-wider,
+.uppercase.tracking-wide {
+  text-transform: none;
+  letter-spacing: 0;
+}
+p.uppercase.tracking-wider::first-letter,
+p.uppercase.tracking-wide::first-letter,
+h2.uppercase.tracking-wider::first-letter,
+h3.uppercase.tracking-wider::first-letter,
+th.uppercase::first-letter,
+thead.uppercase th::first-letter {
+  text-transform: uppercase;
+}
+thead.uppercase {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+@layer components {
+  /* Rows light up under the pointer so a long row is easy to follow; a table that sets its own hover keeps it. */
+  main tbody > tr:hover > td {
+    background-color: color-mix(in srgb, var(--color-surface-2) 70%, transparent);
+  }
+  /* Figures sit on one baseline and line up digit under digit. */
+  main td.font-mono,
+  main th.text-right,
+  main td.text-right {
+    font-variant-numeric: tabular-nums;
+  }
+  /* Column names read as names, not as data: one quiet weight everywhere. */
+  main thead th {
+    font-weight: 500;
+    color: var(--color-muted);
+  }
+}
+
+/*
+ * Wide tables keep their first column in view while the rest scroll sideways, and a long one (wt-tall, over 25 rows)
+ * scrolls inside a box with its column names pinned on top. A phone shows cards instead, so this is for 640px up.
+ */
+@media (min-width: 640px) {
+  .wt-cards table tr > :first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background-color: var(--color-surface);
+  }
+  .wt-cards tbody > tr:hover > :first-child {
+    background-color: var(--color-surface-2);
+  }
+  .wt-cards.wt-tall {
+    max-height: 70vh;
+    overflow: auto;
+  }
+  .wt-cards.wt-tall thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background-color: var(--color-surface);
+    box-shadow: inset 0 -1px 0 var(--color-border);
+  }
+}
+/* A column whose every row says the same thing is said once above the table (see WideTable) and hidden from rows. */
+.wt-cards [data-wt-same] {
+  display: none !important;
+}
+
+/* Motion: readers who ask their system for less motion get none (spinners stop, folds and dots stop pulsing). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Jumping to a section (the "On this page" row, the page finder) stops it below the sticky header and the row. */
+main h2,
+main h3,
+main summary {
+  scroll-margin-top: calc(var(--desk-head, 64px) + 64px);
+}
+/* The section just jumped to is outlined for a moment, so the eye lands on it. */
+.jump-flash {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 4px;
+  border-radius: 4px;
+  transition: outline-color 1.2s;
 }

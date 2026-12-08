@@ -9,10 +9,25 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "Finding things: a page finder, pinned and recent pages, and a jump row on long pages",
+    changes: [
+      { kind: "feature", text: "Find any page or section by typing: press Ctrl-K (⌘K on a Mac) or / anywhere, or use the \"Find a page\" box at the top of the side menu (on a phone, at the top of More). It matches page names, their one-line descriptions, everyday words (bitcoin, forex, penny) and the headings inside pages, so \"developer\" finds the Crypto dev ranking and opening a section scrolls straight to it." },
+      { kind: "feature", text: "Pin the pages you use: the pin beside each page in the side menu (or in the finder) keeps it at the top. Your last few pages are listed under Recent. Both are kept in this browser only." },
+      { kind: "feature", text: "The side menu is shorter: each group folds, the group you are in stays open and is marked in the accent colour, with the page you are on highlighted, and the live-stream line that filled eight lines now shows one, with the rest a tap away. Feed problems still show in full." },
+      { kind: "feature", text: "Long pages get an \"On this page\" row under the header listing their sections; tap one to jump there. The section you are reading is marked as you scroll." },
+      { kind: "feature", text: "Pages that opened straight into a card (Under $10, Explosive, Volume spikes, Options, Politicians' trades, News, Picks) now start with a title and one line on what they show, like the other pages." },
+      { kind: "feature", text: "Calmer look: small labels are no longer in spaced capitals, table rows light up under the pointer, wide tables keep their first column in view while scrolling sideways, and long tables keep their column names on top. When every row of a table says the same thing (for example \"untested\" in Model edge on the bet tables), it is said once above the table instead of on every row." },
+      { kind: "feature", text: "Research folds away: on Kalshi, Polymarket and Both exchanges, how often the market has been wrong before (base rates, past upsets, price bands) sits in one closed \"Research behind this tab\" fold; the strategy panel on the bet tabs folds its guide, arbitrage log and forward tests the same way. The live boards stay in view, and nothing was removed. On Options, the method behind unusual prints is folded under its list." },
+      { kind: "feature", text: "Loading shows grey bars the size of what is coming instead of a line of text, so pages jump less; empty and failed lists say why in one shared style." },
+      { kind: "fix", text: "Accessibility: a \"Skip to the page\" link for keyboard users, labelled icon buttons, and no animation for anyone whose device asks for less motion. A long price note on the Screener's pre-market list no longer pushes the phone page sideways." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Explosive stocks & assets: research tables folded away",
     changes: [
       { kind: "feature", text: "Explosive stocks & assets: the long tables of every ingredient tested, the six lifecycle stages and the ranking metrics now sit folded under one line, \"Research behind the list\", instead of filling the page. Nothing was removed; open the fold to see them." },
-      { kind: "feature", text: "The same on other tabs: on Explosive stocks & assets the signals-tested panel, the exploder study and the research map; on Picks the live record, calibration charts and model tests; on Options how the options lean was tested; on Volume spikes what past spikes went on to do and the hold-or-fake study. Each tab keeps its answer line and lists on show, and puts the research in one closed \"Research behind this tab\" fold." },
+      { kind: "feature", text: "The same on other tabs: on Explosive stocks & assets the signals-tested panel, the exploder study and the research map; on Picks the live record, calibration charts and model tests; on Options how the options lean was tested; on Volume spikes what past spikes went on to do and the hold-or-fake study. On the explosive stock list, the v2-against-v1 score cards and \"How the last 30 days went\" moved into the fold too: the list shows one plain line, then the stocks. Each tab keeps its answer line and lists on show, and puts the research in one closed \"Research behind this tab\" fold." },
     ],
   },
   {
