@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "Bets: the open questions from the arithmetic check, fixed",
+    changes: [
+      { kind: "fix", text: "Bets, the exchange's own grade (\"most sure to win\" record): the standard errors beside each band treated every settled bet as a separate draw, but the outcomes of one question settle together (one wins, the rest lose). They are now grouped by question, so a question with many outcomes counts once, and the row says how many questions the bets came from. The green and red colours at plus or minus 2 use the grouped figure." },
+      { kind: "fix", text: "Markets: the \"Site's bell curve\" on Bitcoin and Ether questions now reads the swing from the last 720 hourly prices on Coinbase, the same method the history test used, instead of 60 daily closes. If the hourly prices cannot be read, the line is not shown." },
+      { kind: "fix", text: "Markets: the \"Site's bell curve\" on S&P 500 questions no longer counts exchange holidays as trading sessions, and counts an early close (1 p.m.) as the part of a session it is. Across Thanksgiving week, for example, it now counts three and a half sessions where it counted five." },
+      { kind: "fix", text: "Markets: the 95% range beside \"Markets at this price came true\" on Kalshi questions treated each market as a separate draw, though several markets of one question settle together. It is now worked out from the archive's question-grouped standard error, so it is slightly wider (about 5%)." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Bets and sports: a check of the arithmetic",
     changes: [
       { kind: "fix", text: "Other sports: in the record of how often the exchanges' favourite wins, a favourite priced at exactly 60 or 70 cents was counted in the band below (50 to 60, or 60 to 70) because of a rounding slip. It now counts in its own band. No game had been graded yet, so no figure shown changes." },

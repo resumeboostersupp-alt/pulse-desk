@@ -296,7 +296,18 @@ export function crossGap(here: Pick<BoardBet, "venue" | "price" | "bid" | "ask" 
 // ------------------------------------------------------------------ calibration band
 
 /** A band of settled prices: markets priced from..to came true `came` of the time, over n. */
-export type CalBand = { from: number; to: number; n: number; came: number };
+export type CalBand = {
+  from: number;
+  to: number;
+  n: number;
+  came: number;
+  /**
+   * The standard error of `came` grouped by question, when the source has one (the atlas's per-cell event standard
+   * error). Several markets of one question settle together, so the range is worked out from this rather than from n
+   * markets as if each were a separate draw.
+   */
+  se?: number | null;
+};
 export type CalView = { from: number; to: number; n: number; came: number; lo: number; hi: number; source: string };
 
 /** The 95% Wilson range of a share over n. */
@@ -322,19 +333,35 @@ export function bandOf(text: string): { from: number; to: number } | null {
  * Pools the shown cells of the archive calibration atlas (register 2026-12-02-archive-calibration-atlas, Kalshi only)
  * at one horizon across every category: each band's share that came true, weighted by markets. Descriptive.
  */
-export function poolAtlas(cells: Array<{ exchange: string; horizon: string; band: string; markets: number; cameTrue: number | null; shown: boolean }>, exchange: string, horizon = "1d"): CalBand[] {
-  const by = new Map<string, { from: number; to: number; n: number; yes: number }>();
+export function poolAtlas(cells: Array<{ exchange: string; horizon: string; band: string; markets: number; cameTrue: number | null; shown: boolean; seEvent?: number | null }>, exchange: string, horizon = "1d"): CalBand[] {
+  // var: sum over cells of (markets x the cell's question-grouped standard error)^2, divided by n^2 at the end; the
+  // cells are separate subjects, so their questions do not overlap. A cell without one leaves the band without a se.
+  const by = new Map<string, { from: number; to: number; n: number; yes: number; v: number; seAll: boolean }>();
   for (const c of cells) {
     if (c.exchange !== exchange || c.horizon !== horizon || !c.shown || c.cameTrue == null || !(c.markets > 0)) continue;
     const b = bandOf(c.band);
     if (!b) continue;
     const k = c.band;
-    const g = by.get(k) ?? { ...b, n: 0, yes: 0 };
+    const g = by.get(k) ?? { ...b, n: 0, yes: 0, v: 0, seAll: true };
     g.n += c.markets;
     g.yes += c.markets * c.cameTrue;
+    if (c.seEvent != null && Number.isFinite(c.seEvent)) g.v += (c.markets * c.seEvent) ** 2;
+    else g.seAll = false;
     by.set(k, g);
   }
-  return [...by.values()].map((g) => ({ from: g.from, to: g.to, n: g.n, came: g.yes / g.n })).sort((a, b) => a.from - b.from);
+  return [...by.values()].map((g) => ({ from: g.from, to: g.to, n: g.n, came: g.yes / g.n, se: g.seAll ? Math.sqrt(g.v) / g.n : null })).sort((a, b) => a.from - b.from);
+}
+
+/**
+ * The 95% range of a band's share. With a question-grouped standard error, Wilson's range on the effective count
+ * (the count of independent draws that would give that standard error: share x (1 - share) / se^2, never above n),
+ * so several markets of one question are not counted as separate draws. Without one, Wilson on n.
+ */
+export function bandRange(b: CalBand): { lo: number; hi: number } {
+  const se = b.se ?? null;
+  const pq = b.came * (1 - b.came);
+  const nEff = se != null && se > 0 && pq > 0 ? Math.min(b.n, pq / (se * se)) : b.n;
+  return wilson(b.came, nEff);
 }
 
 /** The band holding a price, with its share and 95% range. null for no price, no band, or fewer than minN markets. */
@@ -342,7 +369,7 @@ export function calibrationAt(price: number | null | undefined, bands: CalBand[]
   if (price == null || !Number.isFinite(price) || price < 0 || price > 1) return null;
   const b = bands.find((x) => price >= x.from && (price < x.to || (x.to >= 1 && price <= 1)));
   if (!b || !(b.n >= minN)) return null;
-  return { from: b.from, to: b.to, n: b.n, came: b.came, ...wilson(b.came, b.n), source };
+  return { from: b.from, to: b.to, n: b.n, came: b.came, ...bandRange(b), source };
 }
 
 // ------------------------------------------------------------------ one event

@@ -11,7 +11,8 @@ import { loadBigTrades, loadEventView, loadMarketBoard, loadMarketExtras, loadRe
 import type { BoardRowOut, EventView, MarketBoard as Board, MarketExtras, ResolvedView } from "@/lib/bets-board.server";
 import { FILTERS, FILTER_NAMES, MIN_DOLLARS, SORTS, SORT_NAMES, SUBJECTS, WITHIN_HOURS, type BoardFilter, type Depth } from "@/lib/bets-board";
 import { loadSeries } from "@/lib/market.functions";
-import { ladderFor, liveLadderChance, sigmaFromCloses, type LadderArm, type LadderInput } from "@/lib/pm-edge";
+import { loadIntraday } from "@/lib/intraday.functions";
+import { ladderFor, liveLadderChance, sigmaFromCloses, sigmaFromHourly, type LadderArm, type LadderInput } from "@/lib/pm-edge";
 import { pmPriceLadder } from "@/lib/pm-fair-value-results";
 import { EdgeChip } from "@/components/pm-edge";
 import { ProbChart } from "@/components/polymarket-history";
@@ -251,7 +252,7 @@ function FairLine({ row }: { row: BoardRowOut }) {
   if (p == null) return null;
   const arm = pmPriceLadder.arms.find((x) => x.id === LADDER_ARM_ID[m.arm]);
   return (
-    <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted" title={`A bell curve from the ${LADDER_SERIES[m.arm].name} price and its last 60 days' swing, with no drift.${m.arm === "spx" ? "" : " The test measured the swing from the last 30 days of hourly prices; this line uses 60 daily closes, so it is close to the tested curve, not the same one."} Tested ${pmPriceLadder.registered} on ${arm?.rows ?? "–"} past Kalshi questions: ${arm?.said ?? ""}`}>
+    <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted" title={`A bell curve from the ${LADDER_SERIES[m.arm].name} price and its swing, with no drift: ${m.arm === "spx" ? "the last 60 daily closes, over the trading sessions left to the close (holidays and early closes counted as the exchange keeps them)" : "the last 720 hourly prices from Coinbase, the same method as the test"}. Tested ${pmPriceLadder.registered} on ${arm?.rows ?? "–"} past Kalshi questions: ${arm?.said ?? ""}`}>
       Site's bell curve <span className="font-mono text-fg">{cents(p)}</span> vs price <span className="font-mono">{cents(row.price)}</span>
       <EdgeChip word={armWord(m.arm)} />
       <span>context only</span>
@@ -377,6 +378,7 @@ function BigTradesFold() {
 export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both" }) {
   const read = useServerFn(loadMarketBoard);
   const readSeries = useServerFn(loadSeries);
+  const readHourly = useServerFn(loadIntraday);
   const [subject, setSubject] = useState("");
   const [filter, setFilter] = useState<BoardFilter | "">("");
   const [offset, setOffset] = useState(0);
@@ -427,14 +429,28 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
       if (!m || asked.has(m.arm)) continue;
       const arm = m.arm;
       asked.add(arm);
-      readSeries({ data: LADDER_SERIES[arm] })
+      if (arm === "spx") {
+        readSeries({ data: LADDER_SERIES[arm] })
+          .then((series) => {
+            const sigmaDay = sigmaFromCloses(series.bars.map((b) => b.c));
+            setInputs((prev) => ({ ...prev, [arm]: sigmaDay && series.price > 0 ? { spot: series.price, sigmaDay, asOf: series.asOf ?? null } : null }));
+          })
+          .catch(() => setInputs((prev) => ({ ...prev, [arm]: null })));
+        continue;
+      }
+      // Coins: the tested swing, from the last 30 days of Coinbase hourly candles (the site's own 1-month chart read,
+      // shared with every chart viewer, so no extra host or reader).
+      readHourly({ data: { id: LADDER_SERIES[arm].id, kind: "crypto", span: "1M" } })
         .then((series) => {
-          const sigmaDay = sigmaFromCloses(series.bars.map((b) => b.c));
-          setInputs((prev) => ({ ...prev, [arm]: sigmaDay && series.price > 0 ? { spot: series.price, sigmaDay, asOf: series.asOf ?? null } : null }));
+          if ("error" in series) throw new Error(series.error);
+          const closes = series.bars.map((b) => b.c);
+          const sigmaHour = sigmaFromHourly(closes);
+          const last = series.bars[series.bars.length - 1];
+          setInputs((prev) => ({ ...prev, [arm]: sigmaHour && last && last.c > 0 ? { spot: last.c, sigmaHour, asOf: last.t } : null }));
         })
         .catch(() => setInputs((prev) => ({ ...prev, [arm]: null })));
     }
-  }, [board, asked, readSeries]);
+  }, [board, asked, readSeries, readHourly]);
   const name = VENUE[venue];
   const shown = subject ? board?.subjects.find((s) => s.subject === subject) : null;
   const allN = board?.subjects.reduce((s, c) => s + c.n, 0) ?? 0;

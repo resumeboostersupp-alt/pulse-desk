@@ -5,7 +5,8 @@
 // 2026-12-07-pm-price-ladder-history. Verdicts are never typed here: the page reads each one through the ledger
 // (test-ledger.ts). Pure: no server or bundler imports, so node tests can load it.
 import { feeAt, entryFor } from "./outside-ledger.ts";
-import { parseBand, lognormalChance as lognormalChanceOf, type Band, type LevelKind } from "./pm-fair-value.ts";
+import { parseBand, lognormalChance as lognormalChanceOf, sd, logReturns, type Band, type LevelKind } from "./pm-fair-value.ts";
+import { CLOSE_MINUTE, OPEN_MINUTE, addDays, closeMinuteOf, newYorkNow } from "./nyse-calendar.ts";
 
 /** A registered test that put a Kalshi or Polymarket price against something: the question in plain words and when it decides. */
 export type PmTest = {
@@ -264,35 +265,39 @@ export function ladderFor(row: { venue: string; id: string; event: string; outco
 /** Fee note for a venue at a price, for the tabs' fair-value line. */
 export const feeNote = (venue: string, price: number) => feeAt(venue, price);
 
-/** The underlying's last price and its swing per day (standard deviation of the last 60 daily log returns). */
-export type LadderInput = { spot: number; sigmaDay: number; asOf: number | null };
+/**
+ * The underlying's last price and its swing. Coins: `sigmaHour`, the standard deviation of the last 720 hourly log
+ * returns (the registered method of 2026-12-07-pm-price-ladder-history). The S&P 500: `sigmaDay`, the standard
+ * deviation of the last 60 daily log returns (the same entry's method for that arm).
+ */
+export type LadderInput = { spot: number; sigmaDay?: number | null; sigmaHour?: number | null; asOf: number | null };
+
+const SESSION_MINUTES = CLOSE_MINUTE - OPEN_MINUTE;
 
 /**
- * Sessions of New York stock trading (09:30-16:00 on weekdays) between two instants, in whole sessions (390 minutes
- * each). Holidays are not taken out. Every whole week holds exactly five sessions; the part left over (under a week)
- * is walked in five-minute steps. Before the math audit of 2026-12-07 anything over three days was counted as
- * calendar days x 5/7, which spread the swing over nights and weekends and jumped at the three-day mark: Thursday
- * 16:00 to Sunday 16:01 (one session, Friday) was counted as 2.1.
+ * Sessions of New York stock trading between two instants, in whole sessions (390 minutes each): only the minutes
+ * the exchange is open count, so weekends and NYSE holidays add nothing and an early close (1 p.m.) adds 210 minutes,
+ * not 390 (math fix 2026-12-07, from the shared NYSE calendar). The swing over a span is the daily swing times the
+ * square root of this. Before the math audit of 2026-12-07 anything over three days was counted as calendar days x
+ * 5/7; before this fix holidays and early closes were counted as full sessions.
  */
 export function sessionsBetween(from: number, to: number): number {
   if (!(to > from)) return 0;
-  const WEEK = 7 * 86_400_000;
-  const weeks = Math.floor((to - from) / WEEK);
-  return weeks * 5 + walkedSessions(from + weeks * WEEK, to);
-}
-
-function walkedSessions(from: number, to: number): number {
-  if (!(to > from)) return 0;
-  const fmt = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const minuteOf = (ms: number) => {
+    const ny = newYorkNow(ms);
+    return { day: ny.day, minute: ny.minute + (((ms % 60_000) + 60_000) % 60_000) / 60_000 };
+  };
+  const a = minuteOf(from);
+  const b = minuteOf(to);
   let minutes = 0;
-  const step = 5 * 60_000;
-  for (let t = from; t < to; t += step) {
-    const parts = Object.fromEntries(fmt.formatToParts(t).map((p) => [p.type, p.value]));
-    if (parts.weekday === "Sat" || parts.weekday === "Sun") continue;
-    const m = Number(parts.hour) * 60 + Number(parts.minute);
-    if (m >= 570 && m < 960) minutes += 5;
+  for (let day = a.day; day <= b.day; day = addDays(day, 1)) {
+    const close = closeMinuteOf(day);
+    if (close == null) continue;
+    const lo = Math.max(OPEN_MINUTE, day === a.day ? a.minute : 0);
+    const hi = Math.min(close, day === b.day ? b.minute : 24 * 60);
+    if (hi > lo) minutes += hi - lo;
   }
-  return minutes / 390;
+  return minutes / SESSION_MINUTES;
 }
 
 /**
@@ -301,17 +306,21 @@ function walkedSessions(from: number, to: number): number {
  * the close are missing or the close has passed.
  */
 export function liveLadderChance(m: LadderMatch, input: LadderInput | null | undefined, closesAt: string | null, now: number): number | null {
-  if (!input || !(input.spot > 0) || !(input.sigmaDay > 0) || !closesAt) return null;
+  if (!input || !(input.spot > 0) || !closesAt) return null;
   const close = Date.parse(closesAt);
   if (!Number.isFinite(close) || close <= now) return null;
   if (m.arm === "spx") {
+    const sigmaDay = input.sigmaDay ?? 0;
     const tau = sessionsBetween(now, close);
-    if (!(tau > 0)) return null;
-    const p = lognormalChanceOf(input.spot, m.band, input.sigmaDay, tau);
+    if (!(sigmaDay > 0) || !(tau > 0)) return null;
+    const p = lognormalChanceOf(input.spot, m.band, sigmaDay, tau);
     return p == null ? null : Math.min(0.99, Math.max(0.01, p));
   }
+  // Coins: only the tested hourly swing; a daily-close swing is not the tested curve, so nothing is shown without it.
+  const sigmaHour = input.sigmaHour ?? 0;
+  if (!(sigmaHour > 0)) return null;
   const hours = (close - now) / 3_600_000;
-  const p = lognormalChanceOf(input.spot, m.band, input.sigmaDay / Math.sqrt(24), hours);
+  const p = lognormalChanceOf(input.spot, m.band, sigmaHour, hours);
   return p == null ? null : Math.min(0.99, Math.max(0.01, p));
 }
 
@@ -322,4 +331,15 @@ export function sigmaFromCloses(closes: number[], n = 60): number | null {
   const r = xs.slice(1).map((x, i) => Math.log(x / xs[i]));
   const m = r.reduce((a, b) => a + b, 0) / r.length;
   return Math.sqrt(r.reduce((a, b) => a + (b - m) ** 2, 0) / (r.length - 1));
+}
+
+/**
+ * The swing per hour from hourly closes, oldest first: the standard deviation of the log returns between the last
+ * 721 closes (720 returns), as the registered test worked it out (scripts/backtest-pm-price-ladder.mjs). Like the test,
+ * it needs at least 600 closes; missing hours are skipped, not filled.
+ */
+export function sigmaFromHourly(closes: number[], n = 720): number | null {
+  const xs = closes.filter((c) => c > 0).slice(-(n + 1));
+  if (xs.length < 600) return null;
+  return sd(logReturns(xs));
 }

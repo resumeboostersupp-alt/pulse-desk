@@ -330,6 +330,13 @@ async function markBets(sql: Sql): Promise<string> {
       [venue],
     )) as unknown[];
     wrote += rows.length;
+    // Which question each bet written down today belongs to, kept after the bet leaves `bets` (math fix 2026-12-07).
+    await sql.query(
+      `insert into bet_mark_events (venue, id, event_id)
+       select b.venue, b.id, b.event_id from bets b join bet_marks m on m.venue = b.venue and m.id = b.id and m.day = current_date
+       where b.venue = $1 on conflict do nothing`,
+      [venue],
+    );
   }
   return wrote ? `${wrote} prices written down` : "today's prices already written down";
 }
@@ -1316,14 +1323,19 @@ export type BetRecord = { venue: string; logged: number; bets: number; settled: 
 export async function betRecord(sql: Sql, venue: string): Promise<BetRecord> {
   const [counts] = await sql<{ logged: number; bets: number; since: string | null }>`
     select count(*)::int as logged, count(distinct id)::int as bets, min(day)::text as since from bet_marks where venue = ${venue}`;
-  const marks = await sql<{ price: number; bid: number; ask: number; yes: boolean }>`
-    select distinct on (m.id) m.price, m.bid, m.ask, r.yes
+  // The question each bet is an outcome of, for the grouped standard error: the stored link, else the live list, else
+  // (Kalshi) the event ticker, which is the market ticker without its last part. A bet with none is its own question.
+  const marks = await sql<{ price: number; bid: number; ask: number; yes: boolean; question: string | null }>`
+    select distinct on (m.id) m.price, m.bid, m.ask, r.yes,
+      coalesce(e.event_id, b.event_id, case when m.venue = 'kalshi' and position('-' in m.id) > 0 then regexp_replace(m.id, '-[^-]*$', '') end) as question
     from bet_marks m join bet_results r on r.venue = m.venue and r.id = m.id
+    left join bet_mark_events e on e.venue = m.venue and e.id = m.id
+    left join bets b on b.venue = m.venue and b.id = m.id
     where m.venue = ${venue} and r.yes is not null and m.day <= (m.closes_at - interval '1 day')::date
     order by m.id, m.day desc`;
   const [open] = await sql<{ n: number }>`
     select count(distinct m.id)::int as n from bet_marks m where m.venue = ${venue} and not exists (select 1 from bet_results r where r.venue = m.venue and r.id = m.id)`;
-  const graded: GradedMark[] = marks.map((m) => ({ price: Number(m.price), bid: Number(m.bid), ask: Number(m.ask), yes: m.yes === true }));
+  const graded: GradedMark[] = marks.map((m) => ({ price: Number(m.price), bid: Number(m.bid), ask: Number(m.ask), yes: m.yes === true, question: m.question ?? null }));
   // Registered 2026-12-01 (cheap-yes-forward): only marks written from the day after count, so nothing already seen is in it.
   const cheap = await sql<{ price: number; ask: number; yes: boolean }>`
     select distinct on (m.id) m.price, m.ask, r.yes

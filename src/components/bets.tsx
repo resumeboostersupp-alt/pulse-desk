@@ -613,7 +613,7 @@ export function BetsPage({ only, onOpenTests }: { only?: "kalshi" | "polymarket"
                             <td className="px-2 py-1.5">{band.n ? `${(band.right * 100).toFixed(1)}%` : "—"}</td>
                             <td className={`px-4 py-1.5 ${band.n < 30 ? "text-muted" : band.t >= 2 ? "text-up" : band.t <= -2 ? "text-down" : ""}`}>
                               {band.n ? `${band.result >= 0 ? "+" : "−"}${Math.abs(band.result * 100).toFixed(1)}¢` : "—"}
-                              {band.n >= 30 ? <span className="text-muted"> ({band.t.toFixed(1)} se)</span> : band.n ? <span className="font-sans text-muted"> too few to read</span> : null}
+                              {band.n >= 30 ? <span className="text-muted"> ({band.t.toFixed(1)} se{band.questions != null && band.questions < band.n ? `, ${band.questions.toLocaleString()} questions` : ""})</span> : band.n ? <span className="font-sans text-muted"> too few to read</span> : null}
                             </td>
                           </tr>
                         ))}
@@ -621,7 +621,7 @@ export function BetsPage({ only, onOpenTests }: { only?: "kalshi" | "polymarket"
                     </table>
                   </div>
                   <p className="mt-2 text-xs text-muted">
-                    {record.settled.toLocaleString()} settled bets since {record.since}, each counted once at the last price written down at least a day before it closed; {record.waiting.toLocaleString()} more are waiting to settle.{Number.isFinite(Number(record.logged)) && Number.isFinite(Number(record.bets)) ? ` The record holds ${Number(record.logged).toLocaleString()} daily prices written down for ${Number(record.bets).toLocaleString()} bets (one price per bet per day).` : ""} "Result per share" is what buying the likelier side at that price made or lost on average. Near zero means the price was fair. Bets settling the same day often move together, so the real uncertainty is wider than shown.
+                    {record.settled.toLocaleString()} settled bets since {record.since}, each counted once at the last price written down at least a day before it closed; {record.waiting.toLocaleString()} more are waiting to settle.{Number.isFinite(Number(record.logged)) && Number.isFinite(Number(record.bets)) ? ` The record holds ${Number(record.logged).toLocaleString()} daily prices written down for ${Number(record.bets).toLocaleString()} bets (one price per bet per day).` : ""} "Result per share" is what buying the likelier side at that price made or lost on average. Near zero means the price was fair. The standard errors ("se") count the outcomes of one question as one draw, since one wins and the rest lose together; bets on different questions settling the same day can still move together, so read 2 se as a lean, not proof.
                   </p>
                 </>
               )}

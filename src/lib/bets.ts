@@ -337,7 +337,12 @@ export function impliedText(price: number | null): string {
 }
 
 /** One settled bet as it was priced when written down. */
-export type GradedMark = { price: number; bid: number; ask: number; yes: boolean };
+/**
+ * `question` is the exchange's event (the question the bet is one outcome of). Outcomes of one question settle
+ * together (one wins, the rest lose), so the record's standard error is grouped by it. Missing means the bet is
+ * its own question.
+ */
+export type GradedMark = { price: number; bid: number; ask: number; yes: boolean; question?: string | null };
 export type SureBand = {
   /** The crowd's chance for the likelier side, as [low, high). */
   from: number;
@@ -350,9 +355,14 @@ export type SureBand = {
   cost: number;
   result: number;
   /**
-   * The result in standard errors from zero, each settled bet one independent draw. Outcomes of one question (one wins,
-   * the rest lose) and bets settling on the same day are not independent, so this overstates how sure a band's result
-   * is; a standard error grouped by question would be the sound one. Read +2 or -2 as a lean, not as proof.
+   * How many questions the band's bets come from (several outcomes of one question count as one draw). Absent in
+   * results files written before 2026-12-07 (bets-backtest.ts), whose figures stay as they were scored.
+   */
+  questions?: number;
+  /**
+   * The result in standard errors from zero, the standard error grouped by question (math fix 2026-12-07): outcomes of
+   * one question settle together (one wins, the rest lose), so they are one draw, not several. Bets on different
+   * questions settling the same day can still move together, so read +2 or -2 as a lean, not as proof.
    */
   t: number;
 };
@@ -368,25 +378,41 @@ export const SURE_BANDS: Array<[number, number]> = [[0.5, 0.6], [0.6, 0.75], [0.
  */
 export function sureRecord(marks: GradedMark[]): SureBand[] {
   return SURE_BANDS.map(([from, to]) => {
-    const results: number[] = [];
+    const results: Array<{ r: number; q: string }> = [];
     let right = 0;
     let said = 0;
     let cost = 0;
-    for (const m of marks) {
+    marks.forEach((m, i) => {
       const side = sureSide(m.price, m.bid, m.ask);
-      if (!side || side.cost == null || side.chance < from || side.chance >= to) continue;
+      if (!side || side.cost == null || side.chance < from || side.chance >= to) return;
       const won = (side.side === "Yes") === m.yes;
-      results.push(won ? 1 - side.cost : -side.cost);
+      results.push({ r: won ? 1 - side.cost : -side.cost, q: m.question ? `q:${m.question}` : `#${i}` });
       if (won) right += 1;
       said += side.chance;
       cost += side.cost;
-    }
+    });
     const n = results.length;
-    const mean = n ? results.reduce((a, b) => a + b, 0) / n : 0;
-    const variance = n > 1 ? results.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1) : 0;
-    const se = n ? Math.sqrt(variance / n) : 0;
-    return { from, to, n, right: n ? right / n : 0, said: n ? said / n : 0, cost: n ? cost / n : 0, result: mean, t: se > 0 ? mean / se : 0 };
+    const mean = n ? results.reduce((a, b) => a + b.r, 0) / n : 0;
+    const se = clusteredSe(results.map((x) => x.r - mean), results.map((x) => x.q));
+    const questions = new Set(results.map((x) => x.q)).size;
+    return { from, to, n, questions, right: n ? right / n : 0, said: n ? said / n : 0, cost: n ? cost / n : 0, result: mean, t: se > 0 ? mean / se : 0 };
   });
+}
+
+/**
+ * The standard error of a mean grouped by cluster (the sandwich estimate with the usual G/(G-1) small-sample factor):
+ * deviations are summed within each cluster first, so a question whose outcomes all win or lose together counts as one
+ * draw. With every row its own cluster this is exactly the ordinary sample standard error. Needs two clusters.
+ */
+export function clusteredSe(deviations: number[], clusters: string[]): number {
+  const n = deviations.length;
+  const sums = new Map<string, number>();
+  deviations.forEach((d, i) => sums.set(clusters[i], (sums.get(clusters[i]) ?? 0) + d));
+  const g = sums.size;
+  if (n === 0 || g < 2) return 0;
+  let ss = 0;
+  for (const v of sums.values()) ss += v * v;
+  return Math.sqrt((ss / (n * n)) * (g / (g - 1)));
 }
 
 /** One outcome of a question as stored. */

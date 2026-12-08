@@ -149,10 +149,10 @@ test("open price-ladder questions are matched to their arm; touch and deadline q
 test("the live bell curve needs inputs and an open close; S&P time counts sessions only", () => {
   const now = Date.parse("2026-12-08T15:00:00Z"); // 10:00 New York, a Tuesday
   const m = ladderFor({ venue: "kalshi", id: "KXBTCD-X", event: "Bitcoin", outcome: "$100,000 or above" })!;
-  const p = liveLadderChance(m, { spot: 100000, sigmaDay: 0.03, asOf: null }, "2026-12-09T22:00:00Z", now)!;
+  const p = liveLadderChance(m, { spot: 100000, sigmaHour: 0.03 / Math.sqrt(24), asOf: null }, "2026-12-09T22:00:00Z", now)!;
   assert.ok(p > 0.4 && p < 0.5);
   assert.equal(liveLadderChance(m, null, "2026-12-09T22:00:00Z", now), null);
-  assert.equal(liveLadderChance(m, { spot: 100000, sigmaDay: 0.03, asOf: null }, "2026-12-01T00:00:00Z", now), null);
+  assert.equal(liveLadderChance(m, { spot: 100000, sigmaHour: 0.03 / Math.sqrt(24), asOf: null }, "2026-12-01T00:00:00Z", now), null);
   assert.ok(Math.abs(sessionsBetween(now, Date.parse("2026-12-08T21:00:00Z")) - 360 / 390) < 0.02, "10:00 to 16:00 is 6 of 6.5 hours");
   assert.equal(sessionsBetween(Date.parse("2026-12-12T15:00:00Z"), Date.parse("2026-12-12T20:00:00Z")), 0, "a Saturday has no session");
   assert.ok(Math.abs((sigmaFromCloses([100, 101, 100, 101, 100, 101, 100, 101, 100, 101, 100, 101, 100, 101, 100, 101, 100, 101, 100, 101, 100, 101]) as number) - 0.0102) < 0.001);
