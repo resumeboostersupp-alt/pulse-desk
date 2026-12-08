@@ -21,6 +21,9 @@ test("every free-key source is switched off without its key: no request, and it 
   for (const v of [films, football]) assert.deepEqual([v.data, v.readAt, v.note], [null, null, null]);
   assert.equal(readSecret("X", { X: "short" }), null);
   assert.equal(readSecret("X", { X: "has space in it" }), null);
+  // CollegeFootballData keys are base64 ("+" and "/"); a pasted "Bearer " prefix is dropped.
+  assert.equal(readSecret("X", { X: "ab+cd/EF12gh34==" }), "ab+cd/EF12gh34==");
+  assert.equal(readSecret("X", { X: "Bearer ab+cd/EF12gh34==" }), "ab+cd/EF12gh34==");
   assert.equal(readSecret("X", { X: `  ${KEY} ` }), KEY);
   assert.equal((await loadKeyed("films", deps)).off !== null, true);
   assert.match(TMDB_NOTICE, /not endorsed or certified by TMDB/);

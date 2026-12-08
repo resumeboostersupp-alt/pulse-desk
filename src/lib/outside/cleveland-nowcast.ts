@@ -18,6 +18,7 @@
 // an early nowcast is judged against early misses. Adding each past miss to today's nowcast, rounding to one
 // decimal as the BLS publishes, and counting how often an outcome's condition holds gives its chance.
 
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 
 const ID = "cleveland-nowcast";
@@ -279,7 +280,7 @@ export async function fetchNowcastSummary(measure: Measure, now: number = Date.n
   const hit = memo.get(measure);
   if (hit && now - hit.at < CACHE_MS) return hit.summary;
   try {
-    const res = await fetch(FILE_URL[measure], {
+    const res = await politeFetch(FILE_URL[measure], {
       headers: { "User-Agent": "PulseDesk/1.0", Accept: "application/json" },
       signal: AbortSignal.timeout(15000),
     });

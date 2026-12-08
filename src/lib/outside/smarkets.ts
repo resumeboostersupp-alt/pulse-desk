@@ -2,6 +2,7 @@
 // for an open Smarkets politics event asking the same question, worded the same way on names, numbers and years,
 // and reads the live middle price of the matching choice. Politics questions only.
 
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 
 // ---- strict question matcher (the same block is in manifold.ts, smarkets.ts and predictit.ts) ----
@@ -392,7 +393,7 @@ async function getJson(url: string, budget: { left: number }, now: number): Prom
   if (budget.left <= 0 || now < blockedUntil) return null;
   budget.left -= 1;
   try {
-    const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(8000) });
+    const res = await politeFetch(url, { headers: UA, signal: AbortSignal.timeout(8000) });
     if (res.status === 429 || res.status === 403) {
       blockedUntil = now + 30 * 60_000;
       return null;

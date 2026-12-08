@@ -10,6 +10,7 @@
 //
 // Checked 2026-12-02: the tennis list answered empty (the tour is in its off-season), so tennis is not read here or
 // anywhere yet; golf and rugby were not checked. NFL, NBA, MLB, NHL and college football are left to espn.ts.
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 import { americanToChance, easternDate, gameDateInText } from "./espn.ts";
 import { normName } from "./basketball-model.ts";
@@ -363,7 +364,7 @@ export async function loadCoupon(path: string, now: number): Promise<{ events: B
   const kept = cache.get(path);
   if (kept && now - kept.at < KEEP_MS) return kept;
   try {
-    const res = await fetch(`${COUPON}/${path}${QUERY}`, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
+    const res = await politeFetch(`${COUPON}/${path}${QUERY}`, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
     if (res.status !== 200 || !/json/i.test(res.headers.get("content-type") ?? "")) return { events: [], at: now };
     const body = await res.json();
     const events = parseCoupon(body);

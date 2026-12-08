@@ -103,6 +103,50 @@ export type ShortVolume = {
 };
 
 /**
+ * One day's whole-market file, kept in memory (apiaudit 2026-12-08): every holding's card reads the same few files,
+ * and each used to download them again for its one symbol. A published file never changes, so it is kept 12 hours
+ * (six days at most); a date with no file yet (403/404) is remembered for 30 minutes, then asked again.
+ */
+const FILE_KEEP_MS = 12 * 3600_000;
+const MISSING_KEEP_MS = 30 * 60_000;
+const files = new Map<string, { at: number; text: string | null; p?: Promise<string | "missing" | null> }>();
+
+async function shortFile(date: string, now: number): Promise<string | "missing" | null> {
+  const kept = files.get(date);
+  if (kept?.p) return kept.p;
+  if (kept && now - kept.at < (kept.text === null ? MISSING_KEEP_MS : FILE_KEEP_MS)) return kept.text ?? "missing";
+  const p = (async (): Promise<string | "missing" | null> => {
+    const res = await fetch(fileUrl(date), {
+      headers: { "User-Agent": "PulseDesk/1.0", Accept: "text/plain" },
+      signal: AbortSignal.timeout(12000),
+    });
+    if (res.status === 403 || res.status === 404) {
+      await res.body?.cancel().catch(() => {});
+      files.set(date, { at: now, text: null });
+      return "missing";
+    }
+    if (res.status !== 200) {
+      files.delete(date);
+      return null;
+    }
+    const text = await res.text();
+    files.set(date, { at: now, text });
+    for (const k of [...files.keys()].sort().slice(0, Math.max(0, files.size - 6))) files.delete(k);
+    return text;
+  })().catch((e) => {
+    files.delete(date);
+    throw e;
+  });
+  files.set(date, { at: now, text: null, p });
+  return p;
+}
+
+/** For tests: forget the kept files. */
+export function resetShortFiles(): void {
+  files.clear();
+}
+
+/**
  * Short-sale share of off-exchange volume for each symbol over the last few sessions. Fetches at most 5 files, one
  * at a time; a 403/404 (holiday or not yet posted) skips that date, and two misses in a row stop early. Returns
  * null on failure or when no file was found. Never throws.
@@ -115,18 +159,14 @@ export async function shortVolume(symbols: string[], days = 5, now: number = Dat
     const parsed: Array<{ date: string; rows: Map<string, ShortDay> }> = [];
     let misses = 0;
     for (const date of dates) {
-      const res = await fetch(fileUrl(date), {
-        headers: { "User-Agent": "PulseDesk/1.0", Accept: "text/plain" },
-        signal: AbortSignal.timeout(12000),
-      });
-      if (res.status === 403 || res.status === 404) {
-        await res.body?.cancel().catch(() => {});
+      const got = await shortFile(date, now);
+      if (got === "missing") {
         if (++misses >= 2) break;
         continue;
       }
-      if (res.status !== 200) return null;
+      if (got === null) return null;
       misses = 0;
-      parsed.push({ date: `${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6, 8)}`, rows: parseShortFile(await res.text(), wanted) });
+      parsed.push({ date: `${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6, 8)}`, rows: parseShortFile(got, wanted) });
     }
     if (parsed.length === 0) return null;
     return {

@@ -2,6 +2,7 @@
 // futures are leaning (the funding rate), and how much the price has actually moved day to day over the last 30
 // days on Coinbase, set beside the swing the options market is paying for (Deribit's DVOL).
 
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 import { fmtNumber, leadingLevel, plausibleLevel } from "./cboe.ts";
 import { COIN_NAME, fetchDvol, matchCoin } from "./deribit.ts";
@@ -107,7 +108,7 @@ export function levelFits(question: OutsideQuestion, spot: number): boolean {
 
 async function getJson(url: string): Promise<unknown> {
   try {
-    const res = await fetch(url, { headers: { "User-Agent": "PulseDesk/1.0", Accept: "application/json" }, signal: AbortSignal.timeout(8000) });
+    const res = await politeFetch(url, { headers: { "User-Agent": "PulseDesk/1.0", Accept: "application/json" }, signal: AbortSignal.timeout(8000) });
     if (res.status !== 200) return null;
     return await res.json();
   } catch {

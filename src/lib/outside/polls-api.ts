@@ -12,6 +12,7 @@
 //
 // One request per question kind, kept for an hour (the list changes a few times a day).
 
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 import { labelsAgree } from "./manifold.ts";
 
@@ -326,7 +327,7 @@ export const readPolls: OutsideReader = async (question, now) => {
     let kept = cache.get(ask.type);
     if (!kept || now - kept.at > KEEP_MS) {
       const from = new Date(now - (WINDOW_DAYS + 5) * 86400_000).toISOString().slice(0, 10);
-      const res = await fetch(`${API}?poll_type=${encodeURIComponent(ask.type)}&from_date=${from}`, {
+      const res = await politeFetch(`${API}?poll_type=${encodeURIComponent(ask.type)}&from_date=${from}`, {
         headers: { "User-Agent": "PulseDesk/1.0", Accept: "application/json" },
         signal: AbortSignal.timeout(8000),
       });

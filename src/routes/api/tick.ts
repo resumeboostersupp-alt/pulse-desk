@@ -17,6 +17,16 @@ export function tickWindowOpen(at: Date): boolean {
   return at.getUTCMinutes() % 30 < 10;
 }
 
+/** Writes this instance's pending request tally (apiaudit 2026-12-08). Never throws, never waits past 3 s. */
+async function flushTally(): Promise<void> {
+  try {
+    const [{ flushNetMeter }, { getSql }] = await Promise.all([import("@/lib/net-meter"), import("@/lib/db")]);
+    await Promise.race([flushNetMeter(await getSql()), new Promise((r) => setTimeout(r, 3000))]);
+  } catch {
+    /* counts stay pending for the next flush */
+  }
+}
+
 async function nudge(request: Request) {
   const started = Date.now();
   if (!tickWindowOpen(new Date(started))) return Response.json({ ran: false, ok: null, waiting: "outside the tick window" });
@@ -32,6 +42,8 @@ async function nudge(request: Request) {
     // wait for a separate job that its host ran a few times a day at best.
     // Whatever time the collector took comes off the exchanges' share, so the two together cannot overrun.
     const bets = await runBets(false, Math.min(Date.now() + BETS_RUN_MS, started + TICK_MS)).catch(() => null);
+    // The request tally (net-meter.ts) is written here, inside the tick window, so it never wakes the database alone.
+    await flushTally();
     return Response.json({ ran: result.ran, ok: result.report?.ok ?? null, bets: bets?.note ?? null });
   } catch {
     return Response.json({ ran: false, ok: null });

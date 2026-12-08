@@ -7,6 +7,7 @@
 // Question matching, station choice and range parsing are the NWS reader's (nws.ts), so both read the same questions
 // the same way.
 
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 import { localDate, matchTempQuestion, parseRange, type TempKind } from "./nws.ts";
 
@@ -107,6 +108,31 @@ export function buildClimateRead(input: ClimateInputs): OutsideRead | null {
 
 const HEADERS = { "User-Agent": "PulseDesk/1.0", Accept: "application/json", "Content-Type": "application/json" };
 
+/**
+ * Thirty finished years of one station's daily highs or lows never change, but the read is a POST (which the shared
+ * fetch memo does not keep), so every question about the station asked ACIS again. Kept 24 hours per request body
+ * (apiaudit 2026-12-08); a failed read is not kept.
+ */
+const STATION_KEEP_MS = 24 * 3600_000;
+const stationKept = new Map<string, { at: number; text: string }>();
+
+async function stationYears(body: string, now: number): Promise<string | null> {
+  const kept = stationKept.get(body);
+  if (kept && now - kept.at < STATION_KEEP_MS) return kept.text;
+  const res = await politeFetch("https://data.rcc-acis.org/StnData", { method: "POST", headers: HEADERS, body, signal: AbortSignal.timeout(8000) });
+  if (res.status !== 200) return null;
+  const text = await res.text();
+  if (!text.trim().startsWith("{")) return null;
+  if (stationKept.size >= 64) stationKept.delete(stationKept.keys().next().value as string);
+  stationKept.set(body, { at: now, text });
+  return text;
+}
+
+/** For tests: forget the kept station years. */
+export function resetClimatologyCache(): void {
+  stationKept.clear();
+}
+
 export const climatologyReader: OutsideReader = async (question, now) => {
   try {
     const match = matchTempQuestion(question, now);
@@ -117,15 +143,8 @@ export const climatologyReader: OutsideReader = async (question, now) => {
     if (!(ahead >= MIN_DAYS_AHEAD) || ahead > MAX_DAYS_AHEAD) return [];
     const lastYear = Number(today.slice(0, 4)) - 1;
     const firstYear = lastYear - YEARS + 1;
-    const res = await fetch("https://data.rcc-acis.org/StnData", {
-      method: "POST",
-      headers: HEADERS,
-      body: JSON.stringify({ sid: station.id, sdate: `${firstYear - 1}-12-20`, edate: `${lastYear}-12-31`, elems: [{ name: kind === "high" ? "maxt" : "mint" }] }),
-      signal: AbortSignal.timeout(8000),
-    });
-    if (res.status !== 200) return [];
-    const text = await res.text();
-    if (!text.trim().startsWith("{")) return [];
+    const text = await stationYears(JSON.stringify({ sid: station.id, sdate: `${firstYear - 1}-12-20`, edate: `${lastYear}-12-31`, elems: [{ name: kind === "high" ? "maxt" : "mint" }] }), now);
+    if (text === null) return [];
     const readings = parseStnData(JSON.parse(text));
     const values = sameSeason(readings, date, lastYear);
     const read = buildClimateRead({ question, kind, stationName: station.name, stationId: station.id, date, today, note, values, firstYear, lastYear, now });

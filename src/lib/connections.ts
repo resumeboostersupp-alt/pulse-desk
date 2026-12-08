@@ -515,13 +515,23 @@ export async function runPool<T, R>(items: T[], limit: number, hostOf: (item: T)
   });
 }
 
-/** Whether a kept result for a rationed or refusing source may stand in for a new probe. */
+/**
+ * How long an unrationed source's "ok" probe stands (apiaudit 2026-12-08). The check ran about 110 keyless probes
+ * every 30 minutes whenever the Model page or /api/sources was asked (up to ~5,000 requests a day) to learn that
+ * hosts the readers use anyway still answer. An answer of "ok" now stands two hours; a source that was down, or any
+ * other state, is still probed again at the next check, so a failure is seen as soon as before and a recovery within
+ * 30 minutes. The source watch's alarm needs a day of failures, so two hours cannot delay it.
+ */
+export const OK_STANDS_HOURS = 2;
+
+/** Whether a kept result for a rationed, refusing or recently-ok source may stand in for a new probe. */
 export function mayReuse(prev: ConnResult | undefined, c: Connection, now: number): boolean {
   if (!prev) return false;
   const age = now - Date.parse(prev.at);
   if (!Number.isFinite(age) || age < 0) return false;
   if (prev.state === "refusing") return age < 6 * 3600000;
   if (c.everyHours && prev.status != null) return age < c.everyHours * 3600000;
+  if (prev.state === "ok" && prev.status != null) return age < OK_STANDS_HOURS * 3600000;
   return false;
 }
 

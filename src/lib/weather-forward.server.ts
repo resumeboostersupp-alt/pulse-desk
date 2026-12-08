@@ -13,6 +13,7 @@
 import { getSql, type Sql } from "@/lib/db";
 import { loadWeather, type WeatherCity } from "@/lib/weather.functions";
 import { gridTemp, parseClimateReport } from "@/lib/outside/nws";
+import { keptPoint, type PointProps } from "@/lib/nws-points";
 import {
   crowdExclusion,
   crowdPick,
@@ -93,8 +94,9 @@ const asDetail = (d: unknown): Record<string, unknown> => (typeof d === "string"
 
 /** The Weather Service's own forecast high or low for the station on `date` (°F). */
 async function nwsFigure(st: ForwardStation, date: string): Promise<number | null> {
-  const points = (await getJson(`https://api.weather.gov/points/${st.lat},${st.lon}`, "application/geo+json")) as { properties?: { forecastGridData?: string } };
-  const grid = points?.properties?.forecastGridData;
+  // The point lookup never changes: kept a day (nws-points.ts, apiaudit 2026-12-08); refusals still throw as before.
+  const props = await keptPoint(st.lat, st.lon, async (url) => ((await getJson(url, "application/geo+json")) as { properties?: PointProps } | null)?.properties ?? null);
+  const grid = props?.forecastGridData;
   if (typeof grid !== "string" || !grid.startsWith("https://api.weather.gov/")) return null;
   return gridTemp(await getJson(grid, "application/geo+json"), st.kind, date, st.tz)?.f ?? null;
 }

@@ -14,6 +14,7 @@
 // Every figure from these feeds is context only: none is used in any score or pick on the site.
 
 import { politeRequest, REFUSAL_STATUSES } from "./polite-fetch.ts";
+import { noteCache } from "./net-meter.ts";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 
@@ -134,6 +135,8 @@ export async function runSections<S extends Record<string, Section<unknown>>>(
       const kept = keptRaw && keptRaw.v === STORE_VERSION && typeof keptRaw.at === "number" ? keptRaw : null;
       const show = (note: string | null): SectionState<unknown> => ({ data: kept ? kept.data : null, readAt: kept ? new Date(kept.at).toISOString() : null, note });
       const old = kept ? ` Showing the figures read ${shortDate(kept.at)}.` : "";
+      // The request tally's hit rate for the section's host (net-meter.ts): a kept answer is a hit.
+      noteCache(s.host, !!(kept && now - kept.at < s.freshMs));
       if (kept && now - kept.at < s.freshMs) {
         out[name] = show(null);
         return;

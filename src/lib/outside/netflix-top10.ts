@@ -9,6 +9,7 @@
 // ranking, and a new release can top a list in its first days. The file is about 1 MB; it is read at most once every
 // 6 hours. It answered a plain script request on 2026-12-02. Netflix publishes the files for download on the Top 10
 // site; no term against reading them was seen there.
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 
 export const DATA_URL = "https://www.netflix.com/tudum/top10/data/all-weeks-global.tsv";
@@ -156,7 +157,7 @@ let cache: { at: number; weeks: Weeks } | null = null;
 export async function loadTop10(now: number): Promise<Weeks | null> {
   if (cache && now - cache.at < CACHE_MS) return cache.weeks;
   try {
-    const res = await fetch(DATA_URL, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
+    const res = await politeFetch(DATA_URL, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
     if (res.status !== 200 || /html|json/i.test(res.headers.get("content-type") ?? "")) return null;
     const weeks = parseTop10(await res.text());
     if (weeks) cache = { at: now, weeks };

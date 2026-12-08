@@ -9,6 +9,7 @@
 //
 // alternative.me asks that the data be credited to it next to where it is shown; the read names it as the source.
 
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 
 export const FNG_API = "https://api.alternative.me/fng/?limit=31";
@@ -79,7 +80,7 @@ export function fetchFng(now: number): Promise<FngDay[]> {
   if (kept && Math.abs(now - kept.at) < KEEP_MS) return kept.p;
   const p = (async () => {
     try {
-      const res = await fetch(FNG_API, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
+      const res = await politeFetch(FNG_API, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
       if (res.status !== 200 || !/json/i.test(res.headers.get("content-type") ?? "")) return [];
       return parseFng(await res.json());
     } catch {

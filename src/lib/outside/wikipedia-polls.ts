@@ -4,6 +4,7 @@
 // outcomes. Context only: a candidate's share in a poll is not their chance of winning, and Wikipedia's tables are
 // edited by volunteers. Pure text handling is exported and tested; the fetching reader is at the bottom.
 
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 
 const HEADERS = { "User-Agent": "PulseDesk/1.0", Accept: "application/json" };
@@ -441,7 +442,7 @@ export function pollReads(avg: PollAverage, article: string, now: number, sectio
 async function getJson(params: Record<string, string>): Promise<unknown | null> {
   try {
     const qs = new URLSearchParams({ ...params, format: "json", origin: "*" });
-    const r = await fetch(`${API}?${qs}`, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
+    const r = await politeFetch(`${API}?${qs}`, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
     if (!r.ok) return null;
     return await r.json();
   } catch {

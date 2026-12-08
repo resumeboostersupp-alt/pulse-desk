@@ -45,6 +45,10 @@ export type PoliteInit = {
   validators?: Validators | null;
   /** A byte-range request (a Range header is in `headers`): a 206 answer is a success too (sources round 3, NBM text). */
   partial?: boolean;
+  /** false: no retry after a network error or a 5xx (the drop-in politeFetch keeps its callers' own behaviour). */
+  retry?: boolean;
+  /** The caller's own abort signal (its own time limit), honoured beside this request's. */
+  signal?: AbortSignal | null;
 };
 
 export type PoliteDeps = {
@@ -147,7 +151,8 @@ export async function politeRequest<T>(fetchFn: FetchFn, url: string, init: Poli
   if (init.validators?.lastModified) headers["If-Modified-Since"] = init.validators.lastModified;
   let tries = 0;
   let last: PoliteOutcome<T> = { kind: "failed", status: null, reason: "not asked", tries: 0 };
-  for (let attempt = 0; attempt < 2; attempt++) {
+  const attempts = init.retry === false ? 1 : 2;
+  for (let attempt = 0; attempt < attempts; attempt++) {
     if (attempt === 1) {
       const wait = 250 + Math.floor(random() * 500);
       if (init.deadline - clock() < wait + RETRY_FLOOR_MS) break;
@@ -162,7 +167,8 @@ export async function politeRequest<T>(fetchFn: FetchFn, url: string, init: Poli
       tries++;
       let res: Response;
       try {
-        res = await fetchFn(url, { method: init.method ?? "GET", body: init.body, headers, signal: AbortSignal.timeout(Math.max(250, Math.min(init.timeoutMs, left))) });
+        const own = AbortSignal.timeout(Math.max(250, Math.min(init.timeoutMs, left)));
+        res = await fetchFn(url, { method: init.method ?? "GET", body: init.body, headers, signal: init.signal ? AbortSignal.any([own, init.signal]) : own });
       } catch (e) {
         if (isTimeout(e)) return { kind: "failed", status: null, reason: "timed out", tries };
         last = { kind: "failed", status: null, reason: "network error", tries };
@@ -199,6 +205,52 @@ export async function politeRequest<T>(fetchFn: FetchFn, url: string, init: Poli
     }
   }
   return last;
+}
+
+// ------------------------------------------------------------------------------------------- the drop-in
+
+/**
+ * The one fetch function every direct reader shares (apiaudit 2026-12-08), so they share each host's turns and
+ * holds. It looks the global fetch up on every call, so the fetch memo and the request tally (net-meter.ts) still
+ * see every request, and a test's stub of the global fetch is still used.
+ */
+export const SHARED_FETCH: FetchFn = (url, init) => fetch(url, init);
+
+/** Under `node --test` a refusal stub must not hold its host for the next test in the same file. */
+const underTest = () => typeof process !== "undefined" && !!process.env?.NODE_TEST_CONTEXT;
+
+export type PoliteFetchInit = { method?: string; headers?: Record<string, string>; body?: string; signal?: AbortSignal | null; timeoutMs?: number };
+
+/**
+ * A drop-in for `fetch(url, init)` in the outside readers: same arguments, a Response back, so each reader keeps its
+ * own status checks, caches and refusal pauses. What changes is only the pacing:
+ *  - one request at a time per host across every reader using it (two for Yahoo's chart hosts);
+ *  - a time limit on every request (the caller's signal, and `timeoutMs`, default 10 s, of which the wait counts);
+ *  - a host that refused (403, 418, 429, 451, a challenge page) is held for an hour for every other reader: they get
+ *    the same refusal status back without a request, and their own refusal handling pauses them as before;
+ *  - no retry (a reader that wanted one keeps its own), never a retry after a refusal.
+ * A 200's body is read inside the host's turn. Another status comes back with an empty body; a challenge page comes
+ * back as a 403 marked cf-mitigated: challenge. A timeout throws a TimeoutError, a network failure a TypeError,
+ * as fetch does.
+ */
+export async function politeFetch(url: string, init: PoliteFetchInit = {}, deps: PoliteDeps & { fetchFn?: FetchFn } = {}): Promise<Response> {
+  const clock = deps.clock ?? Date.now;
+  const timeoutMs = init.timeoutMs ?? 10_000;
+  const fetchFn = deps.fetchFn ?? SHARED_FETCH;
+  if (init.signal?.aborted) throw init.signal.reason;
+  const out = await politeRequest(
+    fetchFn,
+    url,
+    { method: init.method, body: init.body, headers: init.headers, timeoutMs, deadline: clock() + timeoutMs, retry: false, signal: init.signal ?? null },
+    async (res) => ({ body: new Uint8Array(await res.arrayBuffer()), headers: res.headers }),
+    { ...deps, shareHolds: deps.shareHolds ?? (fetchFn === SHARED_FETCH && !underTest()) },
+  );
+  if (out.kind === "ok") return new Response(out.value.body, { status: 200, headers: out.value.headers });
+  if (out.kind === "not-modified") return new Response(null, { status: 304 });
+  if (out.kind === "refused") return new Response(null, { status: out.challenge ? 403 : out.status || 429, headers: out.challenge ? { "cf-mitigated": "challenge" } : {} });
+  if (out.status != null && out.status !== 200) return new Response(null, { status: out.status });
+  if (/timed out|out of time/.test(out.reason)) throw new DOMException(`${hostOf(url)} ${out.reason}`, "TimeoutError");
+  throw new TypeError(`fetch failed: ${hostOf(url)} ${out.reason}`);
 }
 
 /** For tests: forget every host's turns and holds for a fetch function. */

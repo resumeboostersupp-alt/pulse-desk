@@ -13,6 +13,7 @@
 // Context only. A listing is not the release the question defines (public availability as the company announces
 // it), lists lag or lead an announcement by hours, and a preview can be listed before general release. No chance.
 
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 
 export const ANTHROPIC_PAGE = "https://platform.claude.com/docs/en/models/overview";
@@ -266,7 +267,7 @@ export function fetchKept(url: string, kind: "json" | "html", now: number): Prom
   if (k && Math.abs(now - k.at) < KEEP_MS) return k.p;
   const p = (async () => {
     try {
-      const res = await fetch(url, { headers: { "User-Agent": "PulseDesk/1.0", Accept: kind === "json" ? "application/json" : "text/html" }, signal: AbortSignal.timeout(8000) });
+      const res = await politeFetch(url, { headers: { "User-Agent": "PulseDesk/1.0", Accept: kind === "json" ? "application/json" : "text/html" }, signal: AbortSignal.timeout(8000) });
       const type = res.headers.get("content-type") ?? "";
       if (res.status !== 200 || (kind === "json" ? !/json/i.test(type) : !/html/i.test(type))) return null;
       return kind === "json" ? await res.json() : await res.text();

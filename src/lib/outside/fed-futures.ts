@@ -14,6 +14,7 @@
 // The reader does not know the Fed's meeting calendar; it takes the meeting month from the question.
 // Requests per question: NY Fed (1) + one Yahoo contract (1) = 2.
 
+import { politeFetch } from "../polite-fetch.ts";
 import { fomcDecisionInMonth } from "./release-calendar.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 
@@ -293,7 +294,7 @@ const pc = (x: number) => `${Math.round(x * 100)}%`;
 
 async function getJson(url: string, ua: string): Promise<unknown | null> {
   try {
-    const res = await fetch(url, {
+    const res = await politeFetch(url, {
       headers: { "User-Agent": ua, Accept: "application/json" },
       signal: AbortSignal.timeout(8000),
     });

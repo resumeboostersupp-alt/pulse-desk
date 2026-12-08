@@ -17,6 +17,10 @@
 // Nothing here is a forecast. Every feed is shown as context only and is not used in any score.
 
 import { politeRequest, REFUSAL_STATUSES, type Validators } from "./polite-fetch.ts";
+import { noteCache } from "./net-meter.ts";
+
+/** The request tally's label for the kept feeds' hit rate (net-meter.ts): a page answered from kv is a hit. */
+export const KEPT_FEEDS_LABEL = "(kept feeds, kv)";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 
@@ -182,6 +186,7 @@ export async function loadFeed<T>(spec: FeedSpec<T>, deps: FeedDeps = {}): Promi
     if (!fresh && store.at != null && now - store.at > 2 * spec.refreshMs) return view(`${spec.source} was last read ${new Date(store.at).toISOString().slice(0, 16).replace("T", " ")} UTC, later than planned; the figures below are those.`);
     return view(null);
   }
+  noteCache(KEPT_FEEDS_LABEL, fresh);
   if (fresh) return view(null);
   // A read that failed a moment ago is not tried again on every page view.
   const retryMs = Math.min(FAILED_RETRY_MS, spec.refreshMs);

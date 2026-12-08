@@ -13,6 +13,7 @@
 // central-banks.ts and the US to bls.ts, cleveland-nowcast.ts and gdpnow.ts. Context only, never a chance: last
 // month's figure is not a forecast of the next one. Requests per question: 1 or 2.
 
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 
 const UA = { "User-Agent": "PulseDesk/1.0", Accept: "application/json" };
@@ -398,7 +399,7 @@ export function buildWorldRead(args: { match: WorldMatch; plan: Plan; series: Se
 
 async function getJson(url: string, body?: string): Promise<unknown | null> {
   try {
-    const res = await fetch(url, {
+    const res = await politeFetch(url, {
       method: body ? "POST" : "GET",
       headers: body ? { ...UA, "Content-Type": "application/json" } : UA,
       body,

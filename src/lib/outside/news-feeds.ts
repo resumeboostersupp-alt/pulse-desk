@@ -2,6 +2,7 @@
 // Bing answers a query; CNBC's feed takes no query (a "keywords" parameter is accepted and ignored), so its items are
 // kept only when they name the question's own words. Pure parsing is kept apart from the fetching so it can be tested.
 // This is not an OutsideReader: the items are merged into the existing headline box, which does its own counting.
+import { politeFetch } from "../polite-fetch.ts";
 
 export type FeedItem = { title: string; outlet: string; url: string; date: string };
 
@@ -127,7 +128,7 @@ const PLACES: Array<[string, RegExp]> = [
 
 async function get(url: string): Promise<string | null> {
   try {
-    const r = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
+    const r = await politeFetch(url, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
     if (!r.ok) return null;
     return await r.text();
   } catch {

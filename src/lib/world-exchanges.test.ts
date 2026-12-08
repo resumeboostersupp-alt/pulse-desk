@@ -172,5 +172,6 @@ test("coins added from Coinbase and Kraken: none already on the board, no dollar
   assert.equal(isKrakenCoin("BTC-USD"), false);
   const kraken = KRAKEN_COINS[0]?.[0] ?? "XMR-USD";
   const list = boardWatchList([{ id: "BTC-USD", kind: "crypto" }, { id: kraken, kind: "crypto", venue: "kraken" }, { id: "AAPL", kind: "equity", feed: "AAPL" }]);
-  assert.deepEqual(list.coins, ["BTC-USD"]);
+  // Kraken-only coins are watched too; the stream client routes them to Kraken's socket.
+  assert.deepEqual(list.coins, ["BTC-USD", kraken]);
 });

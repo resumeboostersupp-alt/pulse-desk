@@ -14,6 +14,7 @@
 // Past seasons with closing odds (for a future registered test, not read here): football-data.co.uk/mmz4281/<season>
 // /<div>.csv, e.g. 2627/E0.csv. In 2026-27 the closing columns are B365C*, BFDC*, BVC*, BWC*, PPC*, SKBC*, MaxC*,
 // AvgC* and BFEC* (H, D, A); Pinnacle's PSC* columns are no longer there.
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 import { easternDate, gameDateInText, titleSides } from "./espn.ts";
 import { normClub } from "./clubelo.ts";
@@ -337,7 +338,7 @@ let cache: { at: number; matches: FdMatch[]; fileAt: string | null } | null = nu
 export async function loadFdFixtures(now: number): Promise<{ matches: FdMatch[]; fileAt: string | null }> {
   if (cache && now - cache.at < KEEP_MS) return cache;
   try {
-    const res = await fetch(FIXTURES_CSV, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
+    const res = await politeFetch(FIXTURES_CSV, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
     if (res.status !== 200 || /html/i.test(res.headers.get("content-type") ?? "")) return { matches: [], fileAt: null };
     const text = await res.text();
     if (!/^\uFEFF?Div,/.test(text)) return { matches: [], fileAt: null };

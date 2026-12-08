@@ -9,6 +9,7 @@
 // consensus, which is shown beside it. Requests per question: 2 (earnings date, earnings surprises) at
 // api.nasdaq.com, which asks for a browser-like User-Agent.
 
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 
 const UA = { "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)", Accept: "application/json" };
@@ -153,7 +154,7 @@ async function getJson(url: string): Promise<unknown | null> {
   if (hit && Date.now() - hit.at < KEEP_MS) return hit.json;
   const json = (async () => {
     try {
-      const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(8000) });
+      const res = await politeFetch(url, { headers: UA, signal: AbortSignal.timeout(8000) });
       if (res.status !== 200) return null;
       const text = await res.text();
       if (/^\s*</.test(text)) return null;

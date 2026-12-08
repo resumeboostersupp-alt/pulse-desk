@@ -9,6 +9,7 @@
 // and the ECB's and Bank of Canada's services carry realised rates only. An overnight rate shows where money trades
 // today, under the current policy rate; it says nothing reliable about the next move.
 
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 import { addDays, dayText, nyDay, pct } from "./treasury-yields.ts";
 
@@ -172,7 +173,7 @@ const HEADERS = (accept: string) => ({ "User-Agent": "PulseDesk/1.0", Accept: ac
 
 async function get(url: string, accept: string, as: "json" | "text"): Promise<unknown> {
   try {
-    const res = await fetch(url, { headers: HEADERS(accept), signal: AbortSignal.timeout(8000) });
+    const res = await politeFetch(url, { headers: HEADERS(accept), signal: AbortSignal.timeout(8000) });
     if (res.status !== 200) return null;
     const text = await res.text();
     if (as === "text") return text;

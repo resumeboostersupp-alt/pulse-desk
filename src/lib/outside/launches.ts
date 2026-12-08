@@ -4,6 +4,7 @@
 // and its status), and how many have flown so far in the period. Context only: a schedule is not a chance, and
 // launch dates slip far more often than they hold.
 
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 
 export type Vehicle = {
@@ -252,7 +253,7 @@ async function getJson(url: string, now: number): Promise<unknown> {
   if (hit && now - hit.at < CACHE_MS) return hit.body;
   if (now - refusedAt < REFUSED_MS) return null;
   try {
-    const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
+    const res = await politeFetch(url, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
     if (res.status === 429 || res.status === 403) refusedAt = now;
     if (res.status !== 200) return null;
     const text = await res.text();

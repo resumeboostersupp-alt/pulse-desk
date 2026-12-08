@@ -10,6 +10,7 @@
 // latest week was Oct 31 while the Nov 21 week had been released), which the read states whenever it is so.
 // DOL's news release itself (www.dol.gov/ui/data.pdf) refused a script with HTTP 403 on 2026-12-02 and FRED did not
 // answer; neither is read. One request (the database's XML output for this year and last), kept for 3 hours.
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 import { bandsHolding, STATES } from "./gas-prices.ts";
 
@@ -148,7 +149,7 @@ export async function loadClaims(now: number): Promise<ClaimsWeek[]> {
   try {
     const y = new Date(now).getUTCFullYear();
     const body = new URLSearchParams({ level: "us", final_yr: String(y + 1), strtdate: String(y - 1), enddate: String(y), filetype: "xml" });
-    const res = await fetch(REPORT, { method: "POST", headers: HEADERS, body: body.toString(), signal: AbortSignal.timeout(8000) });
+    const res = await politeFetch(REPORT, { method: "POST", headers: HEADERS, body: body.toString(), signal: AbortSignal.timeout(8000) });
     if (res.status !== 200 || !/xml/i.test(res.headers.get("content-type") ?? "")) return [];
     const weeks = parseClaimsXml(await res.text());
     if (weeks.some((w) => w.sa != null)) cache = { at: now, weeks };

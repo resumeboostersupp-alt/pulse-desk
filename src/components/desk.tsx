@@ -438,6 +438,7 @@ export function Desk() {
   const [liveIds, setLiveIds] = useState<string[]>([]);
   const [socket, setSocket] = useState<"connecting" | "live" | "down">("connecting");
   const [tape, setTape] = useState<"connecting" | "live" | "down">("connecting");
+  const [krakenSocket, setKrakenSocket] = useState<"connecting" | "live" | "down">("connecting");
   // A market counts as streaming only while its last tick is under 90 seconds old.
   const freshIds = () => {
     const cut = Date.now() - 90_000;
@@ -896,6 +897,7 @@ export function Desk() {
       const map = (f: string): "connecting" | "live" | "down" => (f === "up" ? "live" : f === "down" || f === "gave up" ? "down" : "connecting");
       setSocket(map(client.feedState("coinbase")));
       setTape(map(client.feedState("yahoo")));
+      setKrakenSocket(map(client.feedState("kraken")));
     };
     state();
     return client.onStats(state);
@@ -1496,6 +1498,7 @@ export function Desk() {
               checkedAt={checkedAt}
               liveIds={liveIds}
               socket={socket}
+              krakenSocket={krakenSocket}
               tape={tape}
               kind={tab}
               track={trackRow}
@@ -2981,6 +2984,7 @@ function PriceBook({
   checkedAt,
   liveIds,
   socket,
+  krakenSocket,
   tape,
   kind,
   stockAsOf,
@@ -3001,6 +3005,7 @@ function PriceBook({
   checkedAt: number | null;
   liveIds: string[];
   socket: "connecting" | "live" | "down";
+  krakenSocket: "connecting" | "live" | "down";
   tape: "connecting" | "live" | "down";
   /** Which kind of market the page lists, so the change column can say what it is measured from (audit L4). */
   kind: Quote["kind"];
@@ -3189,7 +3194,7 @@ function PriceBook({
                         {kind === "crypto" && <CoinDriverStrip coin={quote.symbol} className="mt-1" />}
                       </td>
                       <td className="hidden px-3 py-1.5 font-mono text-xs sm:table-cell">{(() => {
-                        const st = rowStatus({ asOf: quote.asOf, kind: quote.kind, symbol: quote.symbol, live, streamed: quote.kind === "crypto" ? socket === "live" && quote.venue !== "kraken" : !!quote.feed && tape === "live" && (!streamingFeeds || streamingFeeds.has(quote.feed)), now });
+                        const st = rowStatus({ asOf: quote.asOf, kind: quote.kind, symbol: quote.symbol, live, streamed: quote.kind === "crypto" ? (quote.venue === "kraken" ? krakenSocket : socket) === "live" : !!quote.feed && tape === "live" && (!streamingFeeds || streamingFeeds.has(quote.feed)), now });
                         return <span className={st.tone === "live" ? "text-primary" : st.tone === "stream" ? "text-fg" : "text-muted"}>{st.text}</span>;
                       })()}</td>
                       <td className="px-3 py-1.5 text-right font-mono">

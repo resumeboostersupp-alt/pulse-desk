@@ -7,6 +7,7 @@
 //
 // The page parser and the team-game matching here are shared with baseball-model.ts (MLB) and mma.ts (UFC), which
 // read DRatings' pages for those sports in the same format.
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 import { easternDate, fairPair, gameDateInText, leagueOf, looksLikeGame, rulesAreGameWinner, titleSides } from "./espn.ts";
 
@@ -138,7 +139,7 @@ async function getPage(path: string, now: number): Promise<DrPage | null> {
   if (now < refusedUntil) return null;
   let page: DrPage | null = null;
   try {
-    const res = await fetch(`${DRATINGS}${path}`, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
+    const res = await politeFetch(`${DRATINGS}${path}`, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
     if (res.status === 403 || res.status === 429) refusedUntil = now + 12 * 3600_000;
     if (res.status === 200) page = parseDRatings(await res.text());
   } catch {

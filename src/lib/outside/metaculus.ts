@@ -38,6 +38,7 @@
 // matcher as manifold.ts and predictit.ts: same names, numbers, months, years, direction and negation), and a chance
 // is set only for a binary Metaculus question, on a yes/no question here, with 10 or more forecasters, whose close
 // or resolve date is within 31 days of this question's close. Anything else that matches is shown as context only.
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 import { closeYear, features, gapSentence, pct, searchTerm, titlesAgree, yesLabel } from "./manifold.ts";
 
@@ -190,7 +191,7 @@ export async function searchPosts(term: string, token: string, now: number): Pro
   state.calls += 1;
   try {
     const url = `${API}?search=${encodeURIComponent(term)}&statuses=open&forecast_type=binary&with_cp=true&limit=10`;
-    const res = await fetch(url, { headers: { Authorization: `Token ${token}`, Accept: "application/json", "User-Agent": "PulseDesk/1.0" }, signal: AbortSignal.timeout(8000) });
+    const res = await politeFetch(url, { headers: { Authorization: `Token ${token}`, Accept: "application/json", "User-Agent": "PulseDesk/1.0" }, signal: AbortSignal.timeout(8000) });
     // 400 too: the gateway answers 400 to a request it finds malformed (openapi.yml), and the "search" parameter is
     // not in the published spec, so a 400 would repeat on every question and only burn the day's allowance.
     if (res.status === 400 || res.status === 401 || res.status === 403 || res.status === 429) {

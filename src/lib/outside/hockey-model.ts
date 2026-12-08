@@ -5,6 +5,7 @@
 //
 // ESPN's reader (espn.ts) already shows ESPN's model and a sportsbook line for NHL games; this is a second,
 // independent model. It is a rating model, not a market, so no chance is set: the figures are context.
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 import { easternDate, gameDateInText, looksLikeGame, rulesAreGameWinner, titleSides } from "./espn.ts";
 
@@ -203,7 +204,7 @@ export async function loadSchedule(from: string, now: number): Promise<NhlGame[]
   const kept = schedules.get(from);
   if (kept && now - kept.at < 3600_000) return kept.games;
   try {
-    const res = await fetch(`https://api-web.nhle.com/v1/schedule/${from}`, { headers: HEADERS_JSON, signal: AbortSignal.timeout(8000) });
+    const res = await politeFetch(`https://api-web.nhle.com/v1/schedule/${from}`, { headers: HEADERS_JSON, signal: AbortSignal.timeout(8000) });
     if (res.status !== 200 || !/json/i.test(res.headers.get("content-type") ?? "")) return [];
     const games = parseSchedule(await res.json());
     if (games.length) {
@@ -226,7 +227,7 @@ export const hockeyModelReader: OutsideReader = async (question, now) => {
     const from = new Date(Date.parse(`${day}T12:00:00Z`) - 86400_000).toISOString().slice(0, 10);
     const game = findNhlGame(question, await loadSchedule(from, now), now);
     if (!game) return [];
-    const mp = await fetch(`https://moneypuck.com/moneypuck/predictions/${game.id}.csv`, { headers: HEADERS_CSV, signal: AbortSignal.timeout(8000) });
+    const mp = await politeFetch(`https://moneypuck.com/moneypuck/predictions/${game.id}.csv`, { headers: HEADERS_CSV, signal: AbortSignal.timeout(8000) });
     if (mp.status !== 200) return [];
     const pred = parseMoneyPuck(await mp.text());
     if (!pred) return [];

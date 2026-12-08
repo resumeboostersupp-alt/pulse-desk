@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { resetHosts, SHARED_FETCH } from "../polite-fetch.ts";
 import assert from "node:assert/strict";
 import {
   averageChoices,
@@ -152,6 +153,8 @@ test("reader: [] without fetching for other questions; [] on failure; one reques
     assert.deepEqual(await readPolls(question, NOW), []);
     globalThis.fetch = (async () => { calls++; return new Response("<html>blocked</html>", { status: 403, headers: { "content-type": "text/html" } }); }) as typeof fetch;
     assert.deepEqual(await readPolls(question, NOW), []);
+    // The refusal above holds the host when this file runs outside the test runner (the pre-filter proof does).
+    resetHosts(SHARED_FETCH);
     calls = 0;
     globalThis.fetch = (async (url: string) => {
       calls++;

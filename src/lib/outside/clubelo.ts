@@ -6,6 +6,7 @@
 // The old CSV API (api.clubelo.com/Fixtures) did not accept a connection from this machine on 2026-12-01; the site's
 // own fixtures page carries the same three figures in its HTML, so that page is read instead: one request, kept for
 // an hour.
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 import { gameDateInText, easternDate, titleSides } from "./espn.ts";
 
@@ -254,7 +255,7 @@ let cache: { at: number; fixtures: Fixture[] } | null = null;
 export async function loadFixtures(now: number): Promise<Fixture[]> {
   if (cache && now - cache.at < 3600_000) return cache.fixtures;
   try {
-    const res = await fetch(FIXTURES_URL, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
+    const res = await politeFetch(FIXTURES_URL, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
     if (res.status !== 200 || !/html/i.test(res.headers.get("content-type") ?? "")) return [];
     const fixtures = parseFixtures(await res.text());
     if (fixtures.length) cache = { at: now, fixtures };

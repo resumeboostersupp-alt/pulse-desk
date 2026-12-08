@@ -9,6 +9,7 @@
 // counts confirmed cases as health departments report them to CDC's measles team, and the two tallies can differ.
 // CDC's own page refused a script (HTTP 403) on 2026-12-02, so it is not read. One request per disease and year,
 // kept for 6 hours (the tables change once a week).
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 import { bandsHolding, parseAmount, STATES } from "./gas-prices.ts";
 
@@ -143,7 +144,7 @@ export async function loadWeeks(disease: Disease, year: number, now: number): Pr
       $order: "sort_order DESC",
       $limit: String(LABELS[disease].length * 8),
     });
-    const res = await fetch(`${API}?${params}`, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
+    const res = await politeFetch(`${API}?${params}`, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
     if (res.status !== 200 || !/json/i.test(res.headers.get("content-type") ?? "")) return [];
     const weeks = parseNndss(await res.json(), disease);
     if (weeks.length) memo.set(key, { at: now, weeks });

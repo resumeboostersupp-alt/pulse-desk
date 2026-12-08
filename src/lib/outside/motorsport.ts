@@ -4,6 +4,7 @@
 // already settled the question. For a race-winner question it shows how many races each named driver has won this
 // season. All of it is context: points arithmetic and a season's win count are not a chance for one race, so no
 // chance is set. Two requests per question, three for a constructors' question; kept for an hour.
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 import { gameDateInText } from "./espn.ts";
 
@@ -327,7 +328,7 @@ async function getJson(path: string, now: number): Promise<unknown> {
   const hit = kept.get(path);
   if (hit && now - hit.at < 3600_000) return hit.body;
   if (now < refusedUntil) throw new Error("refused earlier");
-  const res = await fetch(`${API}${path}`, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
+  const res = await politeFetch(`${API}${path}`, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
   if (res.status === 403 || res.status === 429) refusedUntil = now + 12 * 3600_000;
   if (res.status !== 200) throw new Error(`status ${res.status}`);
   const body = await res.json();

@@ -10,6 +10,7 @@
 // (www.bls.gov answered 403), so BLS releases are not covered; the question's own rules usually state that date.
 // Context only, never a chance. Requests per question: at most 2 (BEA's file, or one or two Census pages; FOMC none).
 
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 import { isFedDecisionQuestion, parseMeeting } from "./fed-futures.ts";
 
@@ -280,7 +281,7 @@ async function getText(url: string): Promise<string | null> {
   if (hit && Date.now() - hit.at < KEEP_MS) return hit.text;
   const text = (async () => {
     try {
-      const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(8000) });
+      const res = await politeFetch(url, { headers: UA, signal: AbortSignal.timeout(8000) });
       if (res.status !== 200) return null;
       return await res.text();
     } catch {

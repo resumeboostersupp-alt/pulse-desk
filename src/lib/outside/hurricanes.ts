@@ -3,6 +3,7 @@
 // (the advisory archive for the year, which lists every storm NHC has advised on with its strongest stage).
 // Context only: neither is a chance for anything.
 
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 
 export type Basin = "al" | "ep" | "cp";
@@ -200,7 +201,7 @@ const HEADERS_HTML = { "User-Agent": "PulseDesk/1.0", Accept: "text/html" };
 
 async function get(url: string, json: boolean): Promise<unknown> {
   try {
-    const res = await fetch(url, { headers: json ? HEADERS_JSON : HEADERS_HTML, signal: AbortSignal.timeout(8000) });
+    const res = await politeFetch(url, { headers: json ? HEADERS_JSON : HEADERS_HTML, signal: AbortSignal.timeout(8000) });
     if (res.status !== 200) return null;
     if (json) {
       const text = await res.text();

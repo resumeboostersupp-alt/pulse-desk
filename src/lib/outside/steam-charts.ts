@@ -10,6 +10,7 @@
 // hours per name), the count now (kept 10 minutes per game) and the chart (one list for every question, kept 10
 // minutes). All three answered a plain script request on 2026-12-02. Steam's Web API terms allow this kind of use
 // within its rate limits; no key is needed for these three calls.
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 import { parseAmount } from "./gas-prices.ts";
 
@@ -145,7 +146,7 @@ async function getJson(url: string, now: number, keepMs: number): Promise<unknow
   const hit = memo.get(url);
   if (hit && now - hit.at < keepMs) return hit.value;
   try {
-    const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
+    const res = await politeFetch(url, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
     if (res.status !== 200 || !/json/i.test(res.headers.get("content-type") ?? "")) return null;
     const value = await res.json();
     if (memo.size > 300) memo.clear();

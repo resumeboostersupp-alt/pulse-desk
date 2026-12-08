@@ -1,3 +1,4 @@
+import { politeFetch } from "../polite-fetch.ts";
 import { ensureEnvAliases } from "./env-alias.ts";
 // Alpha Vantage (free key): the one extra market source worth adding beside Finnhub, Tiingo and the key-less Yahoo
 // reads, for two things none of them give:
@@ -156,7 +157,7 @@ async function call(cacheKey: string, params: Record<string, string>, keepMs: nu
   if (!take(now, forReader)) return null;
   const value = (async () => {
     try {
-      const res = await fetch(`${API}?${new URLSearchParams({ ...params, apikey: key })}`, {
+      const res = await politeFetch(`${API}?${new URLSearchParams({ ...params, apikey: key })}`, {
         headers: { Accept: csv ? "text/csv" : "application/json", "User-Agent": "PulseDesk/1.0" },
         signal: AbortSignal.timeout(15_000),
       });

@@ -3,6 +3,7 @@
 // published as one HTML table per tour and updated about weekly. For a question on who wins one singles match, both
 // players' ratings and the win chance the rating gap implies are shown as context. It is a rating model, not a
 // market, so no chance is set. One request per tour, kept for an hour.
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 import { easternDate, gameDateInText } from "./espn.ts";
 
@@ -196,7 +197,7 @@ export async function loadTable(tour: Tour, now: number): Promise<Table | null> 
   const kept = cache.get(tour);
   if (kept && now - kept.at < 3600_000) return kept.table;
   try {
-    const res = await fetch(PAGE[tour], { headers: HEADERS, signal: AbortSignal.timeout(8000) });
+    const res = await politeFetch(PAGE[tour], { headers: HEADERS, signal: AbortSignal.timeout(8000) });
     if (res.status !== 200 || !/html/i.test(res.headers.get("content-type") ?? "")) return null;
     const table = parseEloTable(await res.text(), tour);
     if (table.players.length < 100) return null;

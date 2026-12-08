@@ -3,6 +3,7 @@
 // times with small changes) spread across the question's temperature ranges.
 //
 // The question matching and range parsing are shared with the NWS reader so both read exactly the same questions.
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideRead, OutsideReader } from "./types.ts";
 import { localDate, matchTempQuestion, parseRange, rangeHolding, type TempKind } from "./nws.ts";
 
@@ -107,7 +108,7 @@ export function chanceAllowed(date: string, today: string): boolean {
 const HEADERS = { "User-Agent": "PulseDesk/1.0", Accept: "application/json" };
 
 async function get(url: string): Promise<unknown> {
-  const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
+  const res = await politeFetch(url, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
   if (res.status !== 200) throw new Error(`status ${res.status}`);
   return res.json();
 }

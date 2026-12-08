@@ -1,0 +1,177 @@
+// The request tally (apiaudit 2026-12-08): how many requests this site makes to each outside host, how many were
+// refused or failed, and how many reads a cache answered instead. Shown by /api/health?detail=1 beside a quota line
+// for every keyed source.
+//
+// How it counts:
+//  - installNetMeter() wraps the global fetch once per server instance (server/middleware/net-meter.ts calls it in
+//    front of every request). The fetch memo (fetch-memo.ts) installs itself later, on top, so a memo answer never
+//    reaches the meter: only requests that left the instance are counted as requests.
+//  - Caches that answer without a request say so with noteCache(host, true); a read that had to go out says
+//    noteCache(host, false). The hit rate is hits / (hits + misses).
+//  - Counts are kept per UTC hour and host in memory, and written to the api_tally table (migration 0046) only by
+//    flushNetMeter(), which the collector's own calls (/api/tick, /api/collect) and the health detail make: the tally
+//    never wakes the database on its own. An instance that ends before a flush loses its counts, so stored figures
+//    are a floor, never an overcount.
+//  - The Odds API reports its own credit use in its answer headers; the last values seen are kept for the quota line.
+//
+// Pure apart from the global fetch it wraps and the clock; net-meter.test.ts pins the counting rules down.
+
+import { REFUSAL_STATUSES, hostOf, isChallenge } from "./polite-fetch.ts";
+
+export type Tally = { requests: number; refusals: number; failures: number; cacheHits: number; cacheMisses: number };
+const zero = (): Tally => ({ requests: 0, refusals: 0, failures: 0, cacheHits: 0, cacheMisses: 0 });
+
+/** One row of the stored tally: a host's counts for one UTC hour. */
+export type TallyRow = Tally & { hour: string; host: string };
+
+/** Header pairs a provider uses to report its own quota use (remaining, used). */
+const QUOTA_HEADERS: Readonly<Record<string, { remaining: string; used: string }>> = {
+  "api.the-odds-api.com": { remaining: "x-requests-remaining", used: "x-requests-used" },
+};
+
+export type ProviderQuota = { remaining: number | null; used: number | null; at: number };
+
+export class NetMeter {
+  /** Not yet written: `${hour}|${host}` → counts. */
+  readonly pending = new Map<string, TallyRow>();
+  /** Everything this instance has counted since it started (never cleared by a flush), for the instance view. */
+  readonly instance = new Map<string, Tally>();
+  readonly quotas = new Map<string, ProviderQuota>();
+  readonly startedAt: number;
+  private readonly clock: () => number;
+  constructor(clock: () => number = Date.now) {
+    this.clock = clock;
+    this.startedAt = clock();
+  }
+
+  private bump(host: string, f: (t: Tally) => void): void {
+    if (!host) return;
+    const hour = hourOf(this.clock());
+    const key = `${hour}|${host}`;
+    let row = this.pending.get(key);
+    if (!row) this.pending.set(key, (row = { hour, host, ...zero() }));
+    f(row);
+    let t = this.instance.get(host);
+    if (!t) this.instance.set(host, (t = zero()));
+    f(t);
+  }
+
+  /** A request that left the instance, with its answer's status (null: no answer, a timeout or network error). */
+  noteRequest(host: string, status: number | null, challenge = false): void {
+    this.bump(host, (t) => {
+      t.requests++;
+      if (challenge || (status != null && REFUSAL_STATUSES.has(status))) t.refusals++;
+      else if (status == null || status >= 500) t.failures++;
+    });
+  }
+
+  /** A cached read: answered without a request (hit) or not (miss). */
+  noteCache(host: string, hit: boolean): void {
+    this.bump(host, (t) => {
+      if (hit) t.cacheHits++;
+      else t.cacheMisses++;
+    });
+  }
+
+  noteHeaders(host: string, headers: Headers): void {
+    const names = QUOTA_HEADERS[host];
+    if (!names) return;
+    const num = (v: string | null) => (v == null || v.trim() === "" || !Number.isFinite(Number(v)) ? null : Number(v));
+    const remaining = num(headers.get(names.remaining));
+    const used = num(headers.get(names.used));
+    if (remaining != null || used != null) this.quotas.set(host, { remaining, used, at: this.clock() });
+  }
+
+  /** Takes the pending rows (they are put back by restore() if the write fails). */
+  drain(): TallyRow[] {
+    const rows = [...this.pending.values()];
+    this.pending.clear();
+    return rows;
+  }
+
+  restore(rows: TallyRow[]): void {
+    for (const r of rows) {
+      const key = `${r.hour}|${r.host}`;
+      const have = this.pending.get(key);
+      if (!have) this.pending.set(key, { ...r });
+      else for (const k of ["requests", "refusals", "failures", "cacheHits", "cacheMisses"] as const) have[k] += r[k];
+    }
+  }
+}
+
+/** The UTC hour a time falls in, as an ISO string ("2026-12-08T14:00:00.000Z"). */
+export function hourOf(ms: number): string {
+  return new Date(Math.floor(ms / 3600_000) * 3600_000).toISOString();
+}
+
+/** A fetch wrapped so every request it makes to an http(s) address is counted on `meter`. */
+export function meteredFetch(inner: typeof fetch, meter: NetMeter): typeof fetch {
+  return function meteredFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : (input as Request).url;
+    const host = /^https?:\/\//i.test(url) ? hostOf(url) : "";
+    const p = inner(input, init);
+    if (!host) return p;
+    return p.then(
+      (res) => {
+        meter.noteRequest(host, res.status, isChallenge(res));
+        meter.noteHeaders(host, res.headers);
+        return res;
+      },
+      (e) => {
+        meter.noteRequest(host, null);
+        throw e;
+      },
+    );
+  } as typeof fetch;
+}
+
+// --------------------------------------------------------------------------------------- the instance's meter
+
+const MARK = Symbol.for("pulse-desk.net-meter");
+type G = typeof globalThis & { [MARK]?: { meter: NetMeter } };
+const g = globalThis as G;
+
+/** This instance's meter (one per process, shared by every copy of this module). */
+export function netMeter(): NetMeter {
+  g[MARK] ??= { meter: new NetMeter() };
+  return g[MARK].meter;
+}
+
+/** Wraps the global fetch once. Safe to call on every request. */
+export function installNetMeter(): void {
+  const meter = netMeter();
+  const current = globalThis.fetch as typeof fetch & { [MARK]?: true };
+  if (current[MARK]) return;
+  // The fetch memo is on top during a run (over the meter, or with no meter yet): never install over it, or a memo
+  // answer would count as a request. The next request after the run installs it.
+  if ((current as unknown as Record<symbol, unknown>)[Symbol.for("pulse-desk.fetch-memo.wrapper")]) return;
+  globalThis.fetch = Object.assign(meteredFetch(current, meter), { [MARK]: true as const });
+}
+
+/** Shorthand for the caches: one cached read on this instance's meter. */
+export function noteCache(host: string, hit: boolean): void {
+  netMeter().noteCache(host, hit);
+}
+
+// ------------------------------------------------------------------------------------------------ storing
+
+type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
+
+/** Adds the pending counts to api_tally. Never throws; on a failed write the counts are kept for the next flush. */
+export async function flushNetMeter(sql: Sql, meter: NetMeter = netMeter()): Promise<number> {
+  const rows = meter.drain();
+  if (!rows.length) return 0;
+  try {
+    await sql.query(
+      `insert into api_tally (hour, host, requests, refusals, failures, cache_hits, cache_misses)
+       select * from unnest($1::timestamptz[], $2::text[], $3::int[], $4::int[], $5::int[], $6::int[], $7::int[])
+       on conflict (hour, host) do update set requests = api_tally.requests + excluded.requests, refusals = api_tally.refusals + excluded.refusals,
+         failures = api_tally.failures + excluded.failures, cache_hits = api_tally.cache_hits + excluded.cache_hits, cache_misses = api_tally.cache_misses + excluded.cache_misses`,
+      [rows.map((r) => r.hour), rows.map((r) => r.host), rows.map((r) => r.requests), rows.map((r) => r.refusals), rows.map((r) => r.failures), rows.map((r) => r.cacheHits), rows.map((r) => r.cacheMisses)],
+    );
+    return rows.length;
+  } catch {
+    meter.restore(rows);
+    return 0;
+  }
+}

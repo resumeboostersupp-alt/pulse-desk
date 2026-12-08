@@ -54,6 +54,11 @@ export const Route = createFileRoute("/api/collect")({
           // The same one-run-at-a-time lease as the nudge (audit H5): a run already under way is not doubled.
           const { runClaimed } = await import("@/lib/ledger.server");
           const report = await runClaimed({ source: "collect route", forceEntries: params.get("entries") === "now", forceScan: params.get("scan") === "now", forcePlays: params.get("plays") === "now" });
+          // The run's request tally (net-meter.ts, apiaudit 2026-12-08) is written while the database is awake anyway.
+          await (async () => {
+            const [{ flushNetMeter }, { getSql }] = await Promise.all([import("@/lib/net-meter"), import("@/lib/db")]);
+            await flushNetMeter(await getSql());
+          })().catch(() => undefined);
           if (!report) return Response.json({ ok: true, ran: false, note: "Another collector run is under way, so this one did not start." });
           return Response.json(report, { status: report.ok ? 200 : 207 });
         } catch (error) {

@@ -8,6 +8,7 @@
 // boundary by at least half a percent, the answer is in effect known, and a chance of 99 in 100 is set for where it
 // falls (1 in 100 kept for a late correction or a misread rule). A partly published week never gets a chance.
 
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 import { parseLevel, type Level } from "./cboe.ts";
 import { addDays, datesIn, dayText, nyDay } from "./treasury-yields.ts";
@@ -196,7 +197,7 @@ export function buildTsaRead(args: { question: OutsideQuestion; match: TsaMatch;
 
 async function getText(url: string): Promise<string | null> {
   try {
-    const res = await fetch(url, { headers: { "User-Agent": "PulseDesk/1.0", Accept: "text/html" }, signal: AbortSignal.timeout(8000) });
+    const res = await politeFetch(url, { headers: { "User-Agent": "PulseDesk/1.0", Accept: "text/html" }, signal: AbortSignal.timeout(8000) });
     if (res.status !== 200) return null;
     return await res.text();
   } catch {
@@ -204,11 +205,21 @@ async function getText(url: string): Promise<string | null> {
   }
 }
 
-/** This year's page and last year's page. Two requests. Never throws. */
+/** Last year's page is finished: kept 24 hours per year (apiaudit 2026-12-08) instead of read with every question. */
+const pastPages = new Map<number, { at: number; text: string }>();
+async function lastYearPage(year: number, now: number): Promise<string | null> {
+  const kept = pastPages.get(year);
+  if (kept && now - kept.at < 24 * 3600_000) return kept.text;
+  const text = await getText(`https://www.tsa.gov/travel/passenger-volumes/${year}`);
+  if (text && parseTsaHtml(text).length) pastPages.set(year, { at: now, text });
+  return text;
+}
+
+/** This year's page and last year's page. Two requests (one when last year's was read in the last day). Never throws. */
 export async function fetchTsa(now: number): Promise<Day[]> {
   try {
     const year = Number(nyDay(now).slice(0, 4));
-    const [cur, prev] = await Promise.all([getText("https://www.tsa.gov/travel/passenger-volumes"), getText(`https://www.tsa.gov/travel/passenger-volumes/${year - 1}`)]);
+    const [cur, prev] = await Promise.all([getText("https://www.tsa.gov/travel/passenger-volumes"), lastYearPage(year - 1, now)]);
     const all = [...parseTsaHtml(cur ?? ""), ...parseTsaHtml(prev ?? "")];
     const by = new Map(all.map((d) => [d.date, d.count]));
     return [...by.entries()].map(([date, count]) => ({ date, count })).sort((a, b) => (a.date < b.date ? -1 : 1));

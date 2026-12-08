@@ -5,6 +5,7 @@
 // Context only: a total so far is not a forecast of the final figure, and films still to open are not on the chart.
 // Opening-weekend questions are left alone: no key-less table of opening weekends was found that a script may read.
 
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 
 const HEADERS = { "User-Agent": "PulseDesk/1.0", Accept: "text/html" };
@@ -201,7 +202,7 @@ async function fetchRows(url: string, now: number): Promise<FilmRow[]> {
   const hit = CACHE.get(url);
   if (hit && now - hit.at < CACHE_MS) return hit.rows;
   try {
-    const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
+    const res = await politeFetch(url, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
     if (res.status !== 200) return [];
     const rows = parseMojoTable(await res.text());
     if (rows.length) CACHE.set(url, { at: now, rows });

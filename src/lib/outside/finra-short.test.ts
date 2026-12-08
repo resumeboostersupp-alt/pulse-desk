@@ -48,3 +48,29 @@ test("summarise: volume-weighted average, newest first, missing symbol said plai
   assert.equal(nope.average, null);
   assert.match(nope.sentence, /was not in FINRA's/);
 });
+
+test("shortVolume: holdings read the same day's file once between them (apiaudit 2026-12-08)", async () => {
+  const { shortVolume, resetShortFiles } = await import("./finra-short.ts");
+  resetShortFiles();
+  const original = globalThis.fetch;
+  const asked: string[] = [];
+  globalThis.fetch = (async (url: string) => {
+    asked.push(url);
+    if (url.includes("20261204")) return new Response(null, { status: 403 });
+    return new Response("Date|Symbol|ShortVolume|ShortExemptVolume|TotalVolume|Market\n20261207|AAA|10|0|100|B,Q,N\n20261207|BBB|30|0|60|B,Q,N\n2\n", { status: 200 });
+  }) as typeof fetch;
+  try {
+    const now = Date.UTC(2026, 11, 8, 15);
+    const a = await shortVolume(["AAA"], 3, now);
+    const first = asked.length;
+    const b = await shortVolume(["BBB"], 3, now + 60_000);
+    assert.ok(a && b);
+    assert.equal(a.symbols[0].symbol, "AAA");
+    assert.equal(b.symbols[0].symbol, "BBB");
+    assert.ok(first >= 2);
+    assert.equal(asked.length, first, "the second holding made no request: kept files and the kept miss answered it");
+  } finally {
+    globalThis.fetch = original;
+    resetShortFiles();
+  }
+});

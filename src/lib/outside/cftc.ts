@@ -6,6 +6,7 @@
 //   6dca-aqww  Legacy - Futures Only            (used here: "non-commercial" = large speculators)
 //   72hh-3qpy  Disaggregated - Futures Only     (commodities split into producers, swap dealers, managed money)
 //   gpe5-46if  TFF - Futures Only               (financial futures split into dealers, asset managers, leveraged funds)
+import { politeFetch } from "../polite-fetch.ts";
 
 export const CFTC_LEGACY_DATASET = "6dca-aqww";
 export const CFTC_DISAGGREGATED_DATASET = "72hh-3qpy";
@@ -170,7 +171,7 @@ export async function positioning(symbol: string, now: number = Date.now()): Pro
   try {
     const market = marketFor(symbol);
     if (!market) return null;
-    const res = await fetch(cotRequestUrl(market.code, now), {
+    const res = await politeFetch(cotRequestUrl(market.code, now), {
       headers: { "User-Agent": "PulseDesk/1.0", Accept: "application/json" },
       signal: AbortSignal.timeout(8000),
     });

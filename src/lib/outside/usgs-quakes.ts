@@ -5,6 +5,7 @@
 // random at a steady average rate) over the time left. Questions about a named region, deaths, damage or tsunamis
 // are left alone: their boundaries cannot be read exactly from the catalogue.
 
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 
 const DAY = 86400_000;
@@ -256,7 +257,7 @@ const API = "https://earthquake.usgs.gov/fdsnws/event/1";
 
 async function getJson(url: string): Promise<unknown> {
   try {
-    const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
+    const res = await politeFetch(url, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
     if (res.status !== 200 || !/json/i.test(res.headers.get("content-type") ?? "")) return null;
     return await res.json();
   } catch {

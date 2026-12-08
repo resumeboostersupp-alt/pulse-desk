@@ -36,6 +36,7 @@
 // reports 12 hours, ratings 24 hours: ratings are monthly), with at most 50 requests a minute. On a 401, 403 or 429 the
 // reader stops asking Finnhub for the rest of the process.
 
+import { politeFetch } from "../polite-fetch.ts";
 import { matchEarnings, questionBar } from "./earnings-calendar.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 
@@ -203,7 +204,7 @@ async function getJson(path: string, keepMs: number, now: number): Promise<unkno
   calls.push(now);
   const value = (async () => {
     try {
-      const res = await fetch(`${API}${path}`, {
+      const res = await politeFetch(`${API}${path}`, {
         headers: { "X-Finnhub-Token": key, Accept: "application/json", "User-Agent": "PulseDesk/1.0" },
         signal: AbortSignal.timeout(8000),
       });

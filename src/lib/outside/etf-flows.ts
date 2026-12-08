@@ -8,6 +8,7 @@
 // reported after the US market closes, follow the price as much as they lead it, and no chance is given.
 // One request, kept for an hour and shared by every question.
 
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 import { matchCoin } from "./deribit.ts";
 
@@ -133,7 +134,7 @@ export function fetchFlows(now: number): Promise<FlowDay[]> {
   if (kept && Math.abs(now - kept.at) < KEEP_MS) return kept.p;
   const p = (async () => {
     try {
-      const res = await fetch(FLOWS_URL, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
+      const res = await politeFetch(FLOWS_URL, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
       if (res.status !== 200 || !/html/i.test(res.headers.get("content-type") ?? "")) return [];
       return parseFlows(await res.text());
     } catch {

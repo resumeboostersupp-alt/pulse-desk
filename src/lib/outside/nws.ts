@@ -4,6 +4,7 @@
 //
 // The station table, the temperature-question matcher and the range parser are exported for the
 // weather-models reader, which reads the same questions.
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 
 export type TempKind = "high" | "low";
@@ -277,7 +278,7 @@ export function observedDetail(kind: TempKind, outcomes: Array<{ label: string }
 const HEADERS = { "User-Agent": "PulseDesk/1.0", Accept: "application/geo+json" };
 
 async function get(url: string): Promise<unknown> {
-  const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
+  const res = await politeFetch(url, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
   if (res.status !== 200) throw new Error(`status ${res.status}`);
   return res.json();
 }

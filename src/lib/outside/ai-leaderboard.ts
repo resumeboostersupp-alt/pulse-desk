@@ -5,6 +5,7 @@
 // company leads now and by how much. Context only: today's table is not a chance for the check date, and the
 // dataset is refreshed less often than the live site.
 
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 
 export type Board = "text" | "text_style_control";
@@ -182,7 +183,7 @@ async function fetchRows(board: Board, now: number): Promise<ArenaRow[]> {
   const hit = CACHE.get(board);
   if (hit && now - hit.at < CACHE_MS) return hit.rows;
   try {
-    const res = await fetch(datasetUrl(board), { headers: HEADERS, signal: AbortSignal.timeout(8000) });
+    const res = await politeFetch(datasetUrl(board), { headers: HEADERS, signal: AbortSignal.timeout(8000) });
     if (res.status !== 200) return [];
     const text = await res.text();
     if (!text.trim().startsWith("{")) return [];

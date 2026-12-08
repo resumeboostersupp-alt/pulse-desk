@@ -8,6 +8,7 @@
 // It computes exactly the blend that was tested: the hourly temperature from three models (GFS, ECMWF, ICON), the
 // maximum over the station's local standard-time day, averaged across the three, plus the station-season offset.
 // The test used forecasts two days old, so a chance is given only for the day after tomorrow and the day after that.
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideRead, OutsideReader } from "./types.ts";
 import { localDate, matchTempQuestion, parseRange } from "./nws.ts";
 import { standardZone } from "./weather-models.ts";
@@ -65,7 +66,7 @@ export const weatherCorrectedReader: OutsideReader = async (question, now) => {
     const fit = fitFor(station.id, date);
     if (!fit) return [];
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${station.lat}&longitude=${station.lon}&hourly=temperature_2m&temperature_unit=fahrenheit&timezone=${encodeURIComponent(standardZone(station.tz))}&start_date=${date}&end_date=${date}&models=${BLEND.join(",")}`;
-    const res = await fetch(url, { headers: { "User-Agent": "PulseDesk/1.0", Accept: "application/json" }, signal: AbortSignal.timeout(8000) });
+    const res = await politeFetch(url, { headers: { "User-Agent": "PulseDesk/1.0", Accept: "application/json" }, signal: AbortSignal.timeout(8000) });
     if (res.status !== 200) return [];
     const raw = blendHigh(await res.json());
     if (raw == null) return [];

@@ -11,6 +11,7 @@
 // This file also holds small helpers shared by mortgage-rates.ts and tsa.ts: percent levels, dates and the
 // empirical-chance arithmetic.
 
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -378,7 +379,7 @@ const ARCHIVE = "https://home.treasury.gov/resource-center/data-chart-center/int
 
 async function getText(url: string, accept: string): Promise<string | null> {
   try {
-    const res = await fetch(url, { headers: { "User-Agent": "PulseDesk/1.0", Accept: accept }, signal: AbortSignal.timeout(8000) });
+    const res = await politeFetch(url, { headers: { "User-Agent": "PulseDesk/1.0", Accept: accept }, signal: AbortSignal.timeout(8000) });
     if (res.status !== 200) return null;
     return await res.text();
   } catch {
@@ -386,11 +387,23 @@ async function getText(url: string, accept: string): Promise<string | null> {
   }
 }
 
-/** One year's par yield rows. One request. Never throws. */
-export async function fetchYieldYear(year: number): Promise<YieldRow[] | null> {
+/**
+ * A finished year's file no longer changes, yet every yield question (and the futures and macro tabs) downloaded it
+ * again. Past years are kept 24 hours in memory (apiaudit 2026-12-08); the current year is always read.
+ */
+const PAST_YEAR_KEEP_MS = 24 * 3600_000;
+const pastYears = new Map<number, { at: number; rows: YieldRow[] }>();
+
+/** One year's par yield rows. One request (none for a past year read in the last day). Never throws. */
+export async function fetchYieldYear(year: number, now: number = Date.now()): Promise<YieldRow[] | null> {
   try {
+    const past = year < new Date(now).getUTCFullYear();
+    const kept = past ? pastYears.get(year) : undefined;
+    if (kept && now - kept.at < PAST_YEAR_KEEP_MS) return kept.rows;
     const text = await getText(`${ARCHIVE}${year}.csv`, "text/csv");
-    return text ? parseTreasuryCsv(text) : null;
+    const rows = text ? parseTreasuryCsv(text) : null;
+    if (past && rows && rows.length) pastYears.set(year, { at: now, rows });
+    return rows;
   } catch {
     return null;
   }

@@ -2,6 +2,7 @@
 // "#1 free app" questions: the top ten now and where each of the question's named apps stands in the top 50.
 // Context only: the chart moves hour by hour, and the feed can lag the App Store's own chart page a little.
 
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 
 const FEED = "https://rss.marketingtools.apple.com/api/v2/us/apps/top-free/50/apps.json";
@@ -104,7 +105,7 @@ export const appRanksReader: OutsideReader = async (question, now) => {
     if (!match) return [];
     let feed = CACHE && now - CACHE.at < CACHE_MS ? CACHE.feed : null;
     if (!feed) {
-      const res = await fetch(FEED, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
+      const res = await politeFetch(FEED, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
       if (res.status !== 200) return [];
       const text = await res.text();
       if (!text.trim().startsWith("{")) return [];

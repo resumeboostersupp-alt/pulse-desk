@@ -6,6 +6,7 @@
 // from the same file: how often teams favoured by that many points have won since 1999. A base rate is not a
 // forecast for this game (it knows nothing about injuries, weather or the two teams), so no chance is set: the
 // read is context only. ESPN's reader (espn.ts) already shows ESPN's model and a sportsbook's live moneyline.
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 import { easternDate, fairPair, gameDateInText, leagueOf, looksLikeGame, rulesAreGameWinner, titleSides } from "./espn.ts";
 import { easternWallToUtc } from "./tennis-elo.ts";
@@ -265,7 +266,7 @@ export async function loadGames(now: number): Promise<NflGame[]> {
   if (kept && now - kept.at < 6 * 3600_000) return kept.games;
   if (now < refusedUntil) return [];
   try {
-    const res = await fetch(GAMES_URL, { headers: { "User-Agent": "PulseDesk/1.0", Accept: "text/csv,text/plain" }, signal: AbortSignal.timeout(8000) });
+    const res = await politeFetch(GAMES_URL, { headers: { "User-Agent": "PulseDesk/1.0", Accept: "text/csv,text/plain" }, signal: AbortSignal.timeout(8000) });
     if (res.status === 403 || res.status === 429) refusedUntil = now + 12 * 3600_000;
     if (res.status !== 200) return [];
     const games = parseGames(await res.text());

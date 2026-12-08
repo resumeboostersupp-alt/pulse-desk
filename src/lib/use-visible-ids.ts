@@ -107,8 +107,7 @@ export function boardWatchList(
   for (const row of rows) {
     if (seen.has(row.id)) continue;
     seen.add(row.id);
-    // Kraken coins (2026-12-07) have no socket here: the 15-second poll prices them.
-    if (row.kind === "crypto" && row.venue === "kraken") continue;
+    // Kraken-only coins are watched too: the stream client sends them to Kraken's own socket (stream-client.ts watch).
     if (row.kind === "crypto") coins.push(row.id);
     else if (row.feed) feeds.push([row.feed, row.id]);
   }

@@ -108,12 +108,15 @@ test("runPool keeps to six at once, one per host, and keeps order", async () => 
   assert.deepEqual(await runPool([], 6, () => "", async () => 1, () => 0), []);
 });
 
-test("mayReuse: refusals stand six hours, rationed sources their own hours, nothing else", () => {
+test("mayReuse: refusals stand six hours, rationed sources their own hours, an ok answer two hours, nothing else", () => {
   const c: Connection = { id: "a", name: "A", host: "a.example", probe: "https://a.example/", needsKey: null, file: "src/lib/x.ts" };
   const r = (state: ConnResult["state"], hoursAgo: number, status: number | null = 200): ConnResult => ({ id: "a", name: "A", host: "a.example", file: "src/lib/x.ts", needsKey: null, keySet: null, state, ok: state === "ok", status, ms: 10, at: new Date(NOW - hoursAgo * 3600000).toISOString(), note: "" });
   assert.equal(mayReuse(r("refusing", 5, 429), c, NOW), true);
   assert.equal(mayReuse(r("refusing", 7, 429), c, NOW), false);
-  assert.equal(mayReuse(r("ok", 1), c, NOW), false);
+  // apiaudit 2026-12-08: an unrationed source's ok answer stands OK_STANDS_HOURS; a down one is probed again.
+  assert.equal(mayReuse(r("ok", 1), c, NOW), true);
+  assert.equal(mayReuse(r("ok", 2.1), c, NOW), false);
+  assert.equal(mayReuse(r("down", 0.6, 500), c, NOW), false);
   assert.equal(mayReuse(r("ok", 11), { ...c, everyHours: 12 }, NOW), true);
   assert.equal(mayReuse(r("ok", 13), { ...c, everyHours: 12 }, NOW), false);
   assert.equal(mayReuse(r("needs key", 1, null), { ...c, everyHours: 12 }, NOW), false);

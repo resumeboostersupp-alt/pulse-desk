@@ -15,6 +15,7 @@ import { ADDED_COINS, ADDED_ETFS, ADDED_FUTURES, ADDED_FX, CANADA_GROUP, CANADA_
 import { worldListingItems } from "@/lib/world-listings";
 import { EVERY_US_LISTING } from "@/lib/every-stock-data";
 import { bigMoveHolds, cleanBars, parseYahooDaily, quoteCheck, sourceTime, stillHeld, type BarEvents } from "@/lib/price-quality";
+import { keptPoint, type PointProps } from "@/lib/nws-points";
 
 export type Quote = {
   id: string;
@@ -805,12 +806,18 @@ function wordHits(title: string, words: string[]): number {
   return words.reduce((n, word) => n + (text.includes(` ${word} `) ? 1 : 0), 0);
 }
 
+const COMPANY_NEWS_MS = 10 * 60_000;
+const companyNewsKept = new Map<string, { at: number; news: CompanyNews }>();
+
 export const loadCompanyNews = createServerFn({ method: "POST" })
   .validator((input: { symbol: string }) => input)
   .handler(async ({ data }): Promise<CompanyNews> => {
     const symbol = data.symbol.replace(/[^A-Z0-9.=^-]/gi, "");
     const empty: CompanyNews = { symbol, lean: "unclear", headlines: [] };
     if (!symbol || symbol.includes("-USD")) return empty;
+    // Kept ten minutes per symbol (apiaudit 2026-12-08): every stock card and spike asked the feed again.
+    const kept = companyNewsKept.get(symbol);
+    if (kept && Date.now() - kept.at < COMPANY_NEWS_MS) return kept.news;
     try {
       const res = await fetch(`https://feeds.finance.yahoo.com/rss/2.0/headline?s=${encodeURIComponent(symbol)}&region=US&lang=en-US`, {
         headers: { "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" },
@@ -833,7 +840,10 @@ export const loadCompanyNews = createServerFn({ method: "POST" })
       }
       // One word in one headline is not a lean: "upgrade" can be about a product. Two more hits one way than the other are needed.
       const lean = up === 0 && down === 0 ? "unclear" : up - down >= 2 ? "positive" : down - up >= 2 ? "negative" : up > 0 && down > 0 ? "mixed" : "unclear";
-      return { symbol, lean, headlines };
+      const news: CompanyNews = { symbol, lean, headlines };
+      if (companyNewsKept.size >= 500) companyNewsKept.delete(companyNewsKept.keys().next().value as string);
+      companyNewsKept.set(symbol, { at: Date.now(), news });
+      return news;
     } catch {
       return empty;
     }
@@ -933,11 +943,22 @@ export const loadContext = createServerFn({ method: "GET" }).handler(async (): P
   return vix ? [...slow, vix] : slow;
 });
 
+/** A point lookup read with the caller's headers: the properties on a 200, else null (nws-points.ts keeps good ones). */
+const readPoint = (headers: Record<string, string>) => async (url: string): Promise<PointProps | null> => {
+  const res = await fetch(url, { headers, signal: AbortSignal.timeout(12000) });
+  if (!res.ok) {
+    await res.body?.cancel().catch(() => undefined);
+    return null;
+  }
+  return ((await res.json()) as { properties?: PointProps }).properties ?? null;
+};
+
 async function slowContextCards(): Promise<ContextCard[]> {
   const cards: ContextCard[] = [];
   try {
     const headers = { "User-Agent": "PulseDesk/1.0 (research; pulse-desk@example.com)", Accept: "application/geo+json" };
-    const point = (await (await fetch("https://api.weather.gov/points/40.71,-74.01", { headers, signal: AbortSignal.timeout(10000) })).json()) as { properties?: { forecast?: string } };
+    // The point lookup never changes: kept a day (nws-points.ts, apiaudit 2026-12-08).
+    const point = { properties: await keptPoint(40.71, -74.01, async (url) => ((await (await fetch(url, { headers, signal: AbortSignal.timeout(10000) })).json()) as { properties?: PointProps }).properties ?? null) };
     if (point.properties?.forecast) {
       const forecast = (await (await fetch(point.properties.forecast, { headers, signal: AbortSignal.timeout(10000) })).json()) as { properties?: { periods?: Array<{ name?: string; temperature?: number; shortForecast?: string }> } };
       const period = forecast.properties?.periods?.[0];
@@ -1098,9 +1119,8 @@ export async function gridTemps(lat: number, lon: number, day: string | null): P
   const headers = { "User-Agent": "PulseDesk/1.0 (research; pulse-desk@example.com)", Accept: "application/geo+json" };
   const empty = { high: null, low: null };
   try {
-    const pointRes = await fetch(`https://api.weather.gov/points/${lat},${lon}`, { headers, signal: AbortSignal.timeout(12000) });
-    if (!pointRes.ok) return empty;
-    const point = (await pointRes.json()) as { properties?: { forecastGridData?: string } };
+    const point = { properties: await keptPoint(lat, lon, readPoint(headers)) };
+    if (!point.properties) return empty;
     if (!point.properties?.forecastGridData) return empty;
     const gridRes = await fetch(point.properties.forecastGridData, { headers, signal: AbortSignal.timeout(12000) });
     if (!gridRes.ok) return empty;
@@ -1256,9 +1276,8 @@ async function monthInches(station: string, year: number, month: number): Promis
 async function remainingInches(lat: number, lon: number, cutoff: string): Promise<number | null> {
   const headers = { "User-Agent": "PulseDesk/1.0 (research; pulse-desk@example.com)", Accept: "application/geo+json" };
   try {
-    const pointRes = await fetch(`https://api.weather.gov/points/${lat},${lon}`, { headers, signal: AbortSignal.timeout(12000) });
-    if (!pointRes.ok) return null;
-    const point = (await pointRes.json()) as { properties?: { forecastGridData?: string } };
+    const point = { properties: await keptPoint(lat, lon, readPoint(headers)) };
+    if (!point.properties) return null;
     if (!point.properties?.forecastGridData) return null;
     const gridRes = await fetch(point.properties.forecastGridData, { headers, signal: AbortSignal.timeout(12000) });
     if (!gridRes.ok) return null;
@@ -1495,8 +1514,13 @@ async function readCatalysts(): Promise<Catalyst[]> {
   return rows;
 }
 
-export const loadBoard = createServerFn({ method: "GET" }).handler(async (): Promise<BoardCard[]> => {
-  const cards: BoardCard[] = [...(await climateCards()), ...(await predictItCards().catch(() => []))];
+/**
+ * The event-contract board. `climate: false` leaves out the Climate cards (apiaudit 2026-12-08): the collector's
+ * crowd step skips every Climate card (the weather reader writes those), yet each run built them all first, about 60
+ * requests to the exchange, the weather service, Open-Meteo and the Iowa mesonet that were thrown away.
+ */
+export async function buildBoard(opts: { climate: boolean }): Promise<BoardCard[]> {
+  const cards: BoardCard[] = [...(opts.climate ? await climateCards() : []), ...(await predictItCards().catch(() => []))];
   const macro: Array<[string, string, string | null]> = [
     ["KXFEDDECISION", "Rates", "Crowd price for the next decision. Not a rate path we fit."],
     ["KXCPIYOY", "Inflation", null],
@@ -1538,4 +1562,6 @@ export const loadBoard = createServerFn({ method: "GET" }).handler(async (): Pro
   }
   cards.push(...sport("NFL", nflM, nfl), ...sport("NBA", nbaM, nba));
   return cards;
-});
+}
+
+export const loadBoard = createServerFn({ method: "GET" }).handler(async (): Promise<BoardCard[]> => buildBoard({ climate: true }));

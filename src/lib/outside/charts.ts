@@ -8,6 +8,7 @@
 // stand. Context only: the current chart is not the chart the question settles on, and seasonal songs move fast.
 // Year-end ("Wrapped") questions are left alone: Spotify's yearly ranking is not a sum of these public charts.
 
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 
 const HEADERS = { "User-Agent": "PulseDesk/1.0", Accept: "text/html" };
@@ -214,7 +215,7 @@ async function fetchChart(kind: ChartKind, now: number): Promise<Chart | null> {
   const hit = CACHE.get(kind);
   if (hit && now - hit.at < CACHE_MS) return hit.chart;
   try {
-    const res = await fetch(chartUrl(kind), { headers: HEADERS, signal: AbortSignal.timeout(8000) });
+    const res = await politeFetch(chartUrl(kind), { headers: HEADERS, signal: AbortSignal.timeout(8000) });
     if (res.status !== 200) return null;
     const html = await res.text();
     const chart = kind.startsWith("spotify") ? parseKworb(html) : parseBillboard(html);

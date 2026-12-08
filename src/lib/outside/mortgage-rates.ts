@@ -5,6 +5,7 @@
 // the same number of weeks (from the last ten years, at least 200 of them) that would land the rate in the
 // outcome's range. Never for "will it touch" questions, never within twelve hours of the close.
 
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 import { changesOver, datesIn, dayText, daysBetween, describePctLevel, empiricalChance, inPctLevel, nyDay, parsePctLevel, pct, pointsText } from "./treasury-yields.ts";
 
@@ -116,10 +117,39 @@ export function buildMortgageRead(args: { question: OutsideQuestion; match: Mort
 
 const CSV_URL = "https://www.freddiemac.com/pmms/docs/PMMS_history.csv";
 
-/** The whole weekly history. One request. Never throws. */
-export async function fetchPmms(): Promise<PmmsRow[] | null> {
+/**
+ * The survey is weekly (Thursdays), but the whole history file was downloaded again by every mortgage question, the
+ * Economy tab's model card and the exam ledger. A good read is kept one hour in memory and shared by callers asking
+ * at once (apiaudit 2026-12-08), so a new week's figure is at most an hour late; a failed read is not kept.
+ */
+const PMMS_KEEP_MS = 3600_000;
+let pmmsKept: { at: number; rows: PmmsRow[] } | null = null;
+let pmmsAsking: Promise<PmmsRow[] | null> | null = null;
+
+/** The whole weekly history. One request (none when read in the last hour). Never throws. */
+export async function fetchPmms(now: number = Date.now()): Promise<PmmsRow[] | null> {
+  if (pmmsKept && now - pmmsKept.at < PMMS_KEEP_MS) return pmmsKept.rows;
+  if (pmmsAsking) return pmmsAsking;
+  pmmsAsking = readPmms().then((rows) => {
+    if (rows && rows.length) pmmsKept = { at: now, rows };
+    return rows;
+  });
   try {
-    const res = await fetch(CSV_URL, { headers: { "User-Agent": "PulseDesk/1.0", Accept: "text/csv" }, signal: AbortSignal.timeout(8000) });
+    return await pmmsAsking;
+  } finally {
+    pmmsAsking = null;
+  }
+}
+
+/** For tests: forget the kept history. */
+export function resetPmms(): void {
+  pmmsKept = null;
+  pmmsAsking = null;
+}
+
+async function readPmms(): Promise<PmmsRow[] | null> {
+  try {
+    const res = await politeFetch(CSV_URL, { headers: { "User-Agent": "PulseDesk/1.0", Accept: "text/csv" }, signal: AbortSignal.timeout(8000) });
     if (res.status !== 200) return null;
     return parsePmmsCsv(await res.text());
   } catch {

@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-08",
+    title: "The Kraken coins tick on the Crypto board too, and college football reads again",
+    changes: [
+      { kind: "fix", text: "Crypto: the 16 coins only Kraken lists still showed \"Last print\" on the board after the last update, because the board left them out of the list it streams. The board now watches them, and a row says it is streaming only while Kraken's own feed is up." },
+      { kind: "fix", text: "College football: the key was set but read as missing, because our key check refused the + and / characters such keys contain. It accepts them now, and a pasted \"Bearer \" in front is dropped." },
+    ],
+  },
+  {
+    date: "2026-12-08",
     title: "Every coin streams live: the coins only Kraken lists now ride Kraken's own live feed",
     changes: [
       { kind: "feature", text: "Crypto: the 16 coins only Kraken lists (AKE, BLESS, CC, CSPR, DGAI, EVAA, FHE and others) were priced by a 15-second poll because Coinbase's stream does not carry them. They now stream from Kraken's public live feed, one tick per trade with its own trade time, and show \"Live\" like every other coin. If Kraken's feed drops, those rows fall back to the poll and say so." },
@@ -27,6 +35,17 @@ export const CHANGELOG: Release[] = [
       { kind: "data", text: "Crypto developer activity: Rust kit downloads from crates.io (Solana's SDK 2.06M in the last 90 days; Ethereum's alloy 3.75M), and CoinGecko's community and developer figures with the site's Demo key, which stops itself and says so if CoinGecko keeps returning them empty." },
       { kind: "data", text: "Films (TMDB) and college football (CollegeFootballData) are read on the collector's schedule now that the owner's keys are on the host; their panels read the kept copy, so opening a page asks neither site." },
       { kind: "feature", text: "Sources and Model tabs: these move to the sources in use, each naming any host that refused this site and what replaced it. Token unlock calendars stay listed as not read: no free source exists." },
+    ],
+  },
+  {
+    date: "2026-12-08",
+    title: "Fewer requests to the sites we read: shared copies of files that do not change, one request at a time per host, and a request count on the health page",
+    changes: [
+      { kind: "feature", text: "Health page (detail view): a new network block counts every request the site makes to each outside host in the last hour and day, how many were refused or failed, and how often a kept copy answered instead. Each keyed source (Alpha Vantage, GNews, CoinGecko, The Odds API, FRED, BEA, BLS, EIA, NASS, TMDB, CollegeFootballData, the api.data.gov key, the Guardian, the New York Times, Finnhub, Alpaca, Metaculus) gets a quota line against its provider's published limit, with a watch past 80%." },
+      { kind: "fix", text: "About 55 outside readers (central banks, Treasury yields, the weather service, hurricanes, earthquakes, TSA, sports ratings, prediction venues other than Kalshi and Polymarket, and more) now take turns: one request at a time to each host, every request with a time limit, and a host that turns the site down is left alone by every reader for an hour instead of being asked again by the reader beside it. Figures are unchanged." },
+      { kind: "fix", text: "Files that do not change are no longer downloaded again for every question: last year's Treasury yields and TSA counts, 30 finished years of station temperatures, and FINRA's daily short-volume files (read once for all holdings instead of once per holding). Freddie Mac's weekly mortgage survey is kept an hour, and the weather service's point lookup a day." },
+      { kind: "fix", text: "The collector's daily crowd-price step no longer builds the weather contract cards it then skipped (about 60 requests a run to the exchange and three weather sources). The connection check keeps a source's \"answering\" result for two hours instead of asking about 110 hosts again every half hour; a source that was down is still asked at every check." },
+      { kind: "fix", text: "Stock cards: a company's headlines are kept ten minutes, and the ten-month trend lines on the watchlist and holdings (finished months only) are kept until the month turns, instead of being read again on every view." },
     ],
   },
   {

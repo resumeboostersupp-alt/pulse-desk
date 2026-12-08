@@ -3,6 +3,7 @@
 // question, accepts one only when the wording agrees word for word on names, numbers, years and months, and only
 // when at least 20 different people have traded on it.
 
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 
 // ---- strict question matcher (the same block is in manifold.ts, smarkets.ts and predictit.ts) ----
@@ -362,7 +363,7 @@ export function toRead(question: OutsideQuestion, pick: ManifoldPick, now: numbe
 
 async function getJson(url: string): Promise<unknown> {
   try {
-    const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(8000) });
+    const res = await politeFetch(url, { headers: UA, signal: AbortSignal.timeout(8000) });
     if (!res.ok) return null;
     return await res.json();
   } catch {

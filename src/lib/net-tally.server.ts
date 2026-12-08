@@ -1,0 +1,61 @@
+// The "network" block of /api/health?detail=1 (apiaudit 2026-12-08): the stored request tally per outside host for
+// the last hour and the last 24 hours, the cache hit rate, this instance's own counts since it started, and a quota
+// line for each keyed source (api-quotas.ts) with a watch past 80% of a limit. Detail only; never part of "ok".
+
+import { judgeQuotas, KEYED_SOURCES, type WindowCounts } from "./api-quotas.ts";
+import { flushNetMeter, netMeter } from "./net-meter.ts";
+
+type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
+
+type Row = { host: string; win: "hour" | "day" | "month"; requests: number; refusals: number; failures: number; cache_hits: number; cache_misses: number };
+
+/** One query: each host's sums over the last hour, the last 24 hours and the calendar month (UTC). */
+export const TALLY_SQL = `
+  select host, w.win, sum(requests)::int as requests, sum(refusals)::int as refusals, sum(failures)::int as failures,
+         sum(cache_hits)::int as cache_hits, sum(cache_misses)::int as cache_misses
+  from api_tally
+  join (values ('hour', now() - interval '1 hour'), ('day', now() - interval '24 hours'), ('month', date_trunc('month', now() at time zone 'utc') at time zone 'utc')) as w(win, since)
+    on api_tally.hour >= date_trunc('hour', w.since)
+  where api_tally.hour >= least(now() - interval '24 hours', date_trunc('month', now() at time zone 'utc') at time zone 'utc') - interval '1 hour'
+  group by host, w.win`;
+
+const rate = (hits: number, misses: number) => (hits + misses > 0 ? Math.round((hits / (hits + misses)) * 1000) / 1000 : null);
+
+export async function networkBlock(sql: Sql) {
+  const meter = netMeter();
+  await flushNetMeter(sql, meter);
+  let rows: Row[] = [];
+  let error: string | null = null;
+  try {
+    rows = (await sql.query(TALLY_SQL)) as unknown as Row[];
+  } catch (e) {
+    error = e instanceof Error ? e.message.slice(0, 160) : "the tally could not be read";
+  }
+  const counts: WindowCounts = { hour: {}, day: {}, month: {} };
+  const hosts = new Map<string, { host: string; hour: Omit<Row, "host" | "win">; day: Omit<Row, "host" | "win"> }>();
+  const empty = () => ({ requests: 0, refusals: 0, failures: 0, cache_hits: 0, cache_misses: 0 });
+  for (const r of rows) {
+    counts[r.win][r.host] = Number(r.requests);
+    if (r.win === "month") continue;
+    let h = hosts.get(r.host);
+    if (!h) hosts.set(r.host, (h = { host: r.host, hour: empty(), day: empty() }));
+    h[r.win] = { requests: Number(r.requests), refusals: Number(r.refusals), failures: Number(r.failures), cache_hits: Number(r.cache_hits), cache_misses: Number(r.cache_misses) };
+  }
+  const list = [...hosts.values()]
+    .map((h) => ({ host: h.host, lastHour: { requests: h.hour.requests, refusals: h.hour.refusals, failures: h.hour.failures }, lastDay: { requests: h.day.requests, refusals: h.day.refusals, failures: h.day.failures }, cacheHitRateDay: rate(h.day.cache_hits, h.day.cache_misses) }))
+    .sort((a, b) => b.lastDay.requests - a.lastDay.requests);
+  const quotas = judgeQuotas(counts, (env) => env.some((name) => !!process.env[name]), meter.quotas);
+  const watches = quotas.filter((q) => q.level === "amber").map((q) => q.text);
+  const sum = (k: "requests" | "refusals" | "failures") => list.reduce((a, h) => a + h.lastDay[k], 0);
+  return {
+    text: error
+      ? `The request tally could not be read: ${error}`
+      : `${sum("requests").toLocaleString("en-US")} outside requests counted in the last 24 hours to ${list.length} hosts (${sum("refusals")} refused, ${sum("failures")} failed). Counts are written by the collector's calls, so they are a floor.`,
+    level: watches.length ? "amber" : "green",
+    watches,
+    hosts: list,
+    quotas,
+    keyedSources: KEYED_SOURCES.length,
+    instance: { since: new Date(meter.startedAt).toISOString(), hosts: Object.fromEntries([...meter.instance].sort((a, b) => b[1].requests - a[1].requests).slice(0, 40)) },
+  };
+}

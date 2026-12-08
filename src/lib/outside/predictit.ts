@@ -2,6 +2,7 @@
 // feed lists every open market with its choices and prices; the reader accepts a market only when its wording
 // agrees with this question on names, numbers and years, and only when exactly one market does.
 
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 
 // ---- strict question matcher (the same block is in manifold.ts, smarkets.ts and predictit.ts) ----
@@ -370,7 +371,7 @@ async function loadFeed(now: number): Promise<PredictItMarket[]> {
   if (feed && now - feed.at < 60_000) return feed.markets;
   if (now < blockedUntil) return [];
   try {
-    const res = await fetch(FEED, { headers: UA, signal: AbortSignal.timeout(8000) });
+    const res = await politeFetch(FEED, { headers: UA, signal: AbortSignal.timeout(8000) });
     if (res.status === 429 || res.status === 403) {
       blockedUntil = now + 30 * 60_000;
       return [];

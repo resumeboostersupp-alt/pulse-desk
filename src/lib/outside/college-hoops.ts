@@ -7,6 +7,7 @@
 // One request (about 5 MB, served compressed), kept for an hour. ESPN's reader (espn.ts) declines college basketball,
 // so there is no bookmaker line for these games on this site; if it ever reads one (leagueOf names a league for the
 // question), this reader stays silent to avoid two reads on one game.
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 import { easternDate, gameDateInText, leagueOf, titleSides } from "./espn.ts";
 import { normName } from "./basketball-model.ts";
@@ -215,7 +216,7 @@ export async function loadSked(now: number): Promise<TGame[]> {
   const season = seasonOf(now);
   if (cache && cache.season === season && now - cache.at < KEEP_MS) return cache.games;
   try {
-    const res = await fetch(`${TORVIK}/${season}_super_sked.json`, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
+    const res = await politeFetch(`${TORVIK}/${season}_super_sked.json`, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
     if (res.status !== 200 || !/json/i.test(res.headers.get("content-type") ?? "")) return [];
     const games = parseSked(await res.json());
     if (games.length) cache = { at: now, season, games };

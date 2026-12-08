@@ -15,6 +15,7 @@
 // - Only plain GET and HEAD requests without credentials are shared; everything else passes straight through.
 
 import { AsyncLocalStorage } from "node:async_hooks";
+import { noteCache } from "./net-meter.ts";
 
 type Stored = { status: number; statusText: string; headers: Array<[string, string]>; body: Uint8Array | null; url: string; bytes: number };
 type Entry = { at: number; ttl: number; p: Promise<Stored>; bytes: number };
@@ -88,6 +89,8 @@ export class FetchMemo {
     const now = this.opts.now();
     this.sweep(now);
     let entry = this.entries.get(plan.key);
+    // The request tally's hit rate (net-meter.ts): a shared answer is a hit, a request that went out a miss.
+    noteCache(hostOfUrl(plan.url), !!entry);
     if (entry) this.stats.shared += 1;
     else {
       this.stats.network += 1;
@@ -141,6 +144,14 @@ export function shareable(input: RequestInfo | URL, init?: RequestInit): { key: 
   if (headers.has("authorization") || headers.has("cookie")) return null;
   // Two readers asking for different formats of the same address are two requests.
   return { key: `${method} ${url} ${headers.get("accept") ?? ""}`, url, method };
+}
+
+function hostOfUrl(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return "";
+  }
 }
 
 function toResponse(stored: Stored): Response {

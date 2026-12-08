@@ -3,6 +3,7 @@
 // of the index, a bell-curve chance for it. The level parsing and bell-curve arithmetic here are also used by the
 // crypto readers in this folder.
 
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -393,7 +394,7 @@ export function buildCboeRead(args: {
 
 async function getText(url: string, accept: string, ua = "PulseDesk/1.0"): Promise<string | null> {
   try {
-    const res = await fetch(url, { headers: { "User-Agent": ua, Accept: accept }, signal: AbortSignal.timeout(8000) });
+    const res = await politeFetch(url, { headers: { "User-Agent": ua, Accept: accept }, signal: AbortSignal.timeout(8000) });
     if (res.status !== 200) return null;
     return await res.text();
   } catch {

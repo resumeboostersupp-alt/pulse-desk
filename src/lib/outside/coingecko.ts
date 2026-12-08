@@ -1,3 +1,4 @@
+import { politeFetch } from "../polite-fetch.ts";
 import { ensureEnvAliases } from "./env-alias.ts";
 // CoinGecko (free "Demo" key) for crypto questions about MARKET VALUE, which every other crypto reader here leaves
 // out on purpose (deribit.ts, perps.ts and crypto-funding.ts all refuse titles with "dominance", "market cap", "FDV",
@@ -266,7 +267,7 @@ async function getJson(path: string, now: number): Promise<unknown | null> {
   counted.n++;
   const value = (async () => {
     try {
-      const res = await fetch(`${API}${path}`, {
+      const res = await politeFetch(`${API}${path}`, {
         headers: { "x-cg-demo-api-key": key, Accept: "application/json", "User-Agent": "PulseDesk/1.0" },
         signal: AbortSignal.timeout(8000),
       });

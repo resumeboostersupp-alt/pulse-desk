@@ -21,6 +21,7 @@
 // Requests: the question list is fetched once and kept for 10 minutes; each question then asks for at most two or
 // three order books, so no question costs more than three requests.
 
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 import { gapSentence, pct } from "./manifold.ts";
 import { gameDateInText, titleSides } from "./espn.ts";
@@ -378,7 +379,7 @@ export function toRead(q: OutsideQuestion, m: VenueMatch, pick: Pick, book: Book
 
 async function post(body: unknown): Promise<unknown> {
   try {
-    const res = await fetch(INFO, { method: "POST", headers: HEADERS, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) });
+    const res = await politeFetch(INFO, { method: "POST", headers: HEADERS, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) });
     if (res.status !== 200) return null;
     if (!/json/i.test(res.headers.get("content-type") ?? "")) return null;
     return await res.json();

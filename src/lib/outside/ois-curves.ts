@@ -22,6 +22,7 @@
 //
 // Requests per question: the zip (once per process every few hours) + the Bank's database for SONIA = at most 2.
 
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 import { fetchBank, matchBank } from "./central-banks.ts";
 import { moveChances, outcomeChances, parseMeeting, type MoveChances } from "./fed-futures.ts";
@@ -379,7 +380,7 @@ export async function boeCurve(now: number): Promise<Curve | null> {
 async function loadCurve(now: number): Promise<Curve | null> {
   let curve: Curve | null = null;
   try {
-    const res = await fetch(ZIP_URL, { headers: { "User-Agent": "PulseDesk/1.0" }, signal: AbortSignal.timeout(8000) });
+    const res = await politeFetch(ZIP_URL, { headers: { "User-Agent": "PulseDesk/1.0" }, signal: AbortSignal.timeout(8000) });
     if (res.status === 200) {
       const zip = new Uint8Array(await res.arrayBuffer());
       const files = zipEntries(zip);

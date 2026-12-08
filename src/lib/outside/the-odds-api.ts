@@ -1,3 +1,4 @@
+import { politeFetch } from "../polite-fetch.ts";
 import { ensureEnvAliases } from "./env-alias.ts";
 // The Odds API (the-odds-api.com, free key): every listed bookmaker's moneyline ("h2h") for one game, read from
 // one request per sport. For a question about who wins one upcoming game in a sport listed below, each bookmaker's
@@ -349,7 +350,7 @@ export async function loadSport(route: Route, key: string, now: number): Promise
     try {
       // The key goes in the header only; this address is never returned or logged.
       const url = `${HOST}/v4/sports/${route.sport}/odds?regions=${route.region}&markets=h2h&oddsFormat=decimal&dateFormat=iso`;
-      const res = await fetch(url, { headers: { "x-api-key": key, Accept: "application/json", "User-Agent": "PulseDesk/1.0" }, signal: AbortSignal.timeout(8000) });
+      const res = await politeFetch(url, { headers: { "x-api-key": key, Accept: "application/json", "User-Agent": "PulseDesk/1.0" }, signal: AbortSignal.timeout(8000) });
       if (res.status === 401 || res.status === 403 || res.status === 429) {
         state.stopped = true;
         return kept ?? null;

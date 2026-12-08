@@ -92,7 +92,10 @@ export const Route = createFileRoute("/api/health")({
           // Each kept feed against its own cadence (feed-cadence.ts, 2026-12-08: late = past twice its refresh time),
           // detail only, never part of "ok": a feed read only when a tab opens can be late because nobody opened it.
           const feeds = detail ? await feedCheck(sql) : undefined;
-          const body = { ok, checks: health.checks, bets: { level: worst(findings), exchanges, findings, ...(detail ? { picture } : {}) }, quality, ...(database ? { database } : {}), ...(feeds ? { feeds } : {}) };
+          // The request tally per outside host and a quota line per keyed source (net-tally.server.ts, apiaudit
+          // 2026-12-08), detail only, never part of "ok": a key past 80% of its limit is a watch.
+          const network = detail ? await (await import("@/lib/net-tally.server")).networkBlock(sql).catch(() => null) : undefined;
+          const body = { ok, checks: health.checks, bets: { level: worst(findings), exchanges, findings, ...(detail ? { picture } : {}) }, quality, ...(database ? { database } : {}), ...(feeds ? { feeds } : {}), ...(network ? { network } : {}) };
           return Response.json(body, { status: ok ? 200 : 503, headers: { "cache-control": "no-store" } });
         } catch {
           return Response.json({ ok: false, checks: [{ id: "database", ok: false, text: "The database did not answer." }] }, { status: 503, headers: { "cache-control": "no-store" } });

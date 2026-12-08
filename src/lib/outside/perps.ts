@@ -13,6 +13,7 @@
 // Requests: the whole market list (one POST, kept for a minute, shared by every question) and the coin's daily
 // candles (one POST per coin, kept for an hour). At most two per question.
 
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 import { fmtNumber, leadingLevel, plausibleLevel, questionMode } from "./cboe.ts";
 import { realisedDailySwing } from "./crypto-funding.ts";
@@ -215,7 +216,7 @@ export function levelNearPrice(question: OutsideQuestion, price: number): boolea
 
 async function postJson(body: unknown): Promise<unknown> {
   try {
-    const res = await fetch(INFO_URL, { method: "POST", headers: HEADERS, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) });
+    const res = await politeFetch(INFO_URL, { method: "POST", headers: HEADERS, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) });
     if (res.status !== 200 || !/json/i.test(res.headers.get("content-type") ?? "")) return null;
     return await res.json();
   } catch {

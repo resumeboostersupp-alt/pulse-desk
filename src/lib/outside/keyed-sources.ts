@@ -32,8 +32,10 @@ export function readSecret(name: string, env?: Record<string, string | undefined
     }
     const raw = (env ?? process.env)[name];
     if (typeof raw !== "string") return null;
-    const v = raw.trim();
-    return v.length >= 8 && v.length <= 400 && /^[A-Za-z0-9_.=-]+$/.test(v) ? v : null;
+    // A key pasted with its "Bearer " prefix is read without it. Base64 keys (CollegeFootballData's) carry "+" and "/":
+    // before 2026-12-08 those were refused here and the reader said "switched off" with the key set.
+    const v = raw.trim().replace(/^Bearer\s+/i, "");
+    return v.length >= 8 && v.length <= 400 && /^[A-Za-z0-9_.=+/-]+$/.test(v) ? v : null;
   } catch {
     return null;
   }

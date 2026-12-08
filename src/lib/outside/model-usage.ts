@@ -10,6 +10,7 @@
 // Not covered: LiveBench's coding table and arena.ai's Agent Arena (both drawn in the browser from files a script
 // would need several requests to piece together, or behind a bot check), and LMArena, which ai-leaderboard.ts reads.
 
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 
 export const RANKINGS_URL = "https://openrouter.ai/rankings";
@@ -179,7 +180,7 @@ export function fetchShareTable(now: number): Promise<ShareTable | null> {
   if (kept && Math.abs(now - kept.at) < KEEP_MS) return kept.p;
   const p = (async () => {
     try {
-      const res = await fetch(RANKINGS_URL, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
+      const res = await politeFetch(RANKINGS_URL, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
       if (res.status !== 200 || !/html/i.test(res.headers.get("content-type") ?? "")) return null;
       return parseShareTable(await res.text());
     } catch {

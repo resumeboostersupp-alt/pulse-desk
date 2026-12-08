@@ -23,7 +23,7 @@ import { entryResults } from "@/lib/entry-results";
 import { crowdSettlement } from "@/lib/bets-guard";
 // scoredBoardQuotes is the board as it stood before it was widened on 2026-12-05: the prices stored and the entry and
 // exit levels written here cover the same markets as before.
-import { loadBoard, loadBtcPulse, scoredBoardQuotes } from "@/lib/market.functions";
+import { buildBoard, loadBtcPulse, scoredBoardQuotes } from "@/lib/market.functions";
 import { loadNfl } from "@/lib/nfl.functions";
 import { FACTORS, topTenth } from "@/lib/factors";
 import { points, POSITIONS, type Line, type Pos } from "@/lib/nfl-model";
@@ -123,7 +123,8 @@ async function collectNfl(sql: Sql): Promise<string> {
 
 /** Once a day per contract: the crowd's price for every event contract on the board, and ours beside it. */
 async function collectCrowd(sql: Sql): Promise<string> {
-  const cards = await loadBoard();
+  // Climate cards are skipped below, so they are not built (apiaudit 2026-12-08: ~60 wasted requests a run).
+  const cards = await buildBoard({ climate: false });
   const day = new Date().toISOString().slice(0, 10);
   const rows: EstimateRow[] = [];
   for (const card of cards) {

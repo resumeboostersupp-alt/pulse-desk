@@ -12,6 +12,7 @@
 // the same name, by year) and the film's page, which embeds its scores as JSON ("media-scorecard-json"). Both answered
 // a plain script request on 2026-12-02 with no challenge. Rotten Tomatoes' Terms and Policies (linked in its footer)
 // should be assumed to restrict automated collection; this reads two pages per question for one person's own use.
+import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 import { parseBand, inBand } from "./gas-prices.ts";
 
@@ -217,7 +218,7 @@ async function getHtml(url: string, now: number): Promise<string | null> {
   const hit = memo.get(url);
   if (hit && now - hit.at < CACHE_MS) return hit.value as string;
   try {
-    const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
+    const res = await politeFetch(url, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
     if (res.status !== 200 || !/html/i.test(res.headers.get("content-type") ?? "")) return null;
     const text = await res.text();
     if (memo.size > 200) memo.clear();
