@@ -6,6 +6,7 @@
 // 2026-12-07-crypto-drivers-history (crypto-drivers-results.ts); otherwise "No tested edge". Nothing here is advice.
 import { pctPlace } from "./ordinal.ts";
 import { HORIZONS, WEIGHTS, combo4, type ArmADrivers, type CryptoDriversResults, type Feature, type Forecast, type Horizon } from "./crypto-drivers.ts";
+import { fmtSignedPct } from "../components/ui/format.ts";
 
 export const DASH = "–";
 export const PAID = "paid data only";
@@ -155,7 +156,7 @@ export type DriverInputs = {
 
 // For figures already stored in percent points (DefiLlama stablecoin changes): no ×100.
 export const pctPts = (x: number | null | undefined, d = 1) => (x == null || !Number.isFinite(x) ? DASH : `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x).toFixed(d)}%`);
-const pct = (x: number | null | undefined, d = 1) => (x == null || !Number.isFinite(x) ? DASH : `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(d)}%`);
+const pct = (x: number | null | undefined, d = 1) => fmtSignedPct(x, d, DASH);
 const logPct = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? null : Math.exp(x) - 1);
 const usdShort = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? DASH : Math.abs(x) >= 1e9 ? `$${(x / 1e9).toFixed(2)}B` : Math.abs(x) >= 1e6 ? `$${(x / 1e6).toFixed(1)}M` : Math.abs(x) >= 1e3 ? `$${(x / 1e3).toFixed(0)}k` : `$${x.toFixed(0)}`);
 const r = (label: string, value: string, source: string, at: string | null | undefined, missing?: string): Reading => ({ label, value: value === DASH && missing ? `${DASH} ${missing}` : value, source, at: at ?? null, ...(value === DASH && missing ? { missing } : {}) });

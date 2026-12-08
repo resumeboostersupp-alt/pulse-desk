@@ -52,7 +52,8 @@ test("numbers and dates are written by hand, the same on any machine", () => {
   assert.equal(fmtPrice(0.4567), "$0.4567");
   assert.equal(fmtPrice(null), "–");
   assert.equal(fmtPct(0.0412), "+4.1%");
-  assert.equal(fmtPct(-0.02), "-2.0%");
+  assert.equal(fmtPct(-0.02), "−2.0%");
+  assert.equal(fmtPct(-0.0004), "0.0%", "a change that rounds to zero has no sign (it read \"-0.0%\" on the Politicians' tab)");
   assert.equal(fmtDay("2026-11-02", 2026), "Nov 2");
   assert.equal(fmtDay("2024-03-15", 2026), "Mar 15, 2024");
   assert.equal(fmtDay(null), "–");
@@ -68,7 +69,7 @@ test("a row reads as a sentence; the move since it was made public says how it d
   const row = { member: "Nancy Pelosi", party: "D", state: "CA", tx: "buy", amount: "$1,000,001 - $5,000,000", ticker: "NVDA", asset: "NVIDIA Corporation", assetType: "option", description: "Purchased 50 call options with a strike price of $80", txDate: "2026-11-02", disclosed: "2026-12-01", lagDays: 29 };
   assert.equal(tradeSentence(row, 2026), "Nancy Pelosi (D, CA) bought $1M–$5M of NVDA call options on Nov 2; made public Dec 1 (29 days later).");
   assert.equal(sinceLine(0.041, 0.02), "Since made public: +4.1%, 2.0 points better than the S&P 500.");
-  assert.equal(sinceLine(-0.03, -0.01), "Since made public: -3.0%, 1.0 point worse than the S&P 500.");
+  assert.equal(sinceLine(-0.03, -0.01), "Since made public: −3.0%, 1.0 point worse than the S&P 500.");
   assert.equal(sinceLine(0.01, null), "Since made public: +1.0% (the S&P 500 comparison is missing).");
   assert.equal(sinceLine(null, null), "Since made public: no price for it here.");
   // Late, sold, a bond and a stock with no ticker.

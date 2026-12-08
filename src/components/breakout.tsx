@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { allBlank } from "@/lib/table-columns";
 import { ingredientsOf, partsPresent, type Ingredient } from "@/lib/explosion-ingredients";
 import { useServerFn } from "@tanstack/react-start";
 import { loadBreakoutChecklistFor, loadBreakoutRadarBoard, type BreakoutRadarView, type ChecklistLoad, type RadarLoad } from "@/lib/breakout.functions";
@@ -315,6 +316,9 @@ export function BreakoutWatchlist({ onOpen }: { onOpen?: (row: { id: string; nam
   const v = load?.view ?? null;
   const rows = useMemo(() => (v?.radar?.rows ?? []).filter((r) => r.kind === "equity" && r.flags.watchlist === true).sort((a, b) => (b.rsPercentile ?? -1) - (a.rsPercentile ?? -1)), [v]);
   const s = ruleStatus("watchlist", "equity", v?.tally ?? null);
+  // The growth columns were a dash on all 34 rows live (2026-12-08): hidden when no row has the SEC figure.
+  const noEps = allBlank(rows, (r) => r.extras?.growth?.epsYoy[0]);
+  const noSales = allBlank(rows, (r) => r.extras?.growth?.salesYoy[0]);
   return (
     <Panel label="Breakout watchlist">
       <PanelHeader eyebrow="Preset" title="Breakout watchlist" aside={<StatusPill s={s} />}>
@@ -334,8 +338,8 @@ export function BreakoutWatchlist({ onOpen }: { onOpen?: (row: { id: string; nam
                   <th className="py-1 pr-3 font-medium">Close</th>
                   <th className="py-1 pr-3 font-medium">From year's high</th>
                   <th className="py-1 pr-3 font-medium">Strength rank</th>
-                  <th className="py-1 pr-3 font-medium">EPS on a year ago</th>
-                  <th className="py-1 pr-3 font-medium">Sales on a year ago</th>
+                  {!noEps && <th className="py-1 pr-3 font-medium">EPS on a year ago</th>}
+                  {!noSales && <th className="py-1 pr-3 font-medium">Sales on a year ago</th>}
                   <th className="py-1 pr-3 font-medium">Growth leg</th>
                 </tr>
               </thead>
@@ -350,8 +354,8 @@ export function BreakoutWatchlist({ onOpen }: { onOpen?: (row: { id: string; nam
                     <td className="py-1 pr-3 font-mono">{money(r.close)}</td>
                     <td className="py-1 pr-3">{pctText(r.high252 && r.close ? r.close / r.high252 - 1 : null)}</td>
                     <td className="py-1 pr-3">{r.rsPercentile == null ? dash : Math.round(r.rsPercentile)}</td>
-                    <td className="py-1 pr-3">{signedPct(r.extras?.growth?.epsYoy[0])}</td>
-                    <td className="py-1 pr-3">{signedPct(r.extras?.growth?.salesYoy[0])}</td>
+                    {!noEps && <td className="py-1 pr-3">{signedPct(r.extras?.growth?.epsYoy[0])}</td>}
+                    {!noSales && <td className="py-1 pr-3">{signedPct(r.extras?.growth?.salesYoy[0])}</td>}
                     <td className="py-1 pr-3">{r.flags.canslim == null ? dash : r.flags.canslim ? "met (untested)" : "not met"}</td>
                   </tr>
                 ))}

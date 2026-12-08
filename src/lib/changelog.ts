@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-08",
+    title: "Figures read right on every tab: no \"−0.0%\", the header's feed chip from the site's own health check, empty columns hidden",
+    changes: [
+      { kind: "fix", text: "A change too small to show is now written 0.0% with no sign. Before, tiny falls read \"−0.0%\" or \"-0.00%\" (and tiny rises \"+0.0%\") on the Stocks, Futures, Currencies, Commodities, Live and Politicians' trades tabs and the stock pages, claiming a direction the figure does not have. Every minus is now the same true minus sign, so columns line up." },
+      { kind: "fix", text: "Macro: a fall in the Treasury's cash account or the debt reads \"−$93.9 billion\", not \"$-93.9 billion\"." },
+      { kind: "fix", text: "Prices in the Stocks, Futures and Currencies tables are written the same way for every visitor (2,296.00). Before, they followed the visitor's own computer settings, so some saw 2.296,00 beside other figures written 2,296.00." },
+      { kind: "fix", text: "The header's feed chip now shows the site's own health check: every kept feed judged against its own refresh time (late means past twice it), plus the collector, price, scan and bets checks, read on load and every ten minutes. Before, it only counted the page's own start-up loads. Feeds that have not yet recorded a refresh time are counted in grey and said plainly, not shown as an alarm. The page's start-up loads are still listed when you open the chip." },
+      { kind: "fix", text: "Columns that were a dash on every row are hidden, with a line saying why: hit rate and baseline on Today's board scoreboard (no forward test has graded a call yet), the results columns of the Buying windows record (no window has ended yet), the growth columns of the breakout watchlist, and the volume column of the Live tab's pre-market movers (no pre-market volume is stored)." },
+      { kind: "fix", text: "Today's board: the paper market maker's line says \"no fill settled yet\" instead of ending in a dash, and the Stocks table colours an unchanged price grey, not green." },
+    ],
+  },
+  {
+    date: "2026-12-08",
     title: "Steadier outside feeds: FINRA read ahead of visitors, the hog and cattle basis against the right month",
     changes: [
       { kind: "fix", text: "FINRA's dark-pool figures are now read by the site's own schedule, not on the first page view of the day. Before, the first visitor after FINRA was due got no dark-pool line at all while the read ran; now every visitor is shown the stored figures at once, with a note if they are older than planned." },

@@ -22,6 +22,7 @@ import { JODI_PAGE, type JodiOil } from "./outside/jodi.ts";
 import { PORTWATCH_PAGE, type PortWatchView } from "./outside/portwatch.ts";
 import { FUTURES_GROUP, TREASURY_YIELDS } from "./market-lists.ts";
 import { TILT_MIN_DAYS, TILT_WINDOW, UNTESTED_LINE, tiltWords, type TiltRow } from "./factor-tilt.ts";
+import { fmtSignedPct } from "../components/ui/format.ts";
 
 export type BackdropItem = { label: string; value: string; detail: string; source: string; url: string; asOf: string | null };
 
@@ -52,7 +53,7 @@ export const IMF_NOT_READ = "The IMF's World Economic Outlook is not read: www.i
 
 const DASH = "–";
 const pct = (x: number | null | undefined, d = 2) => (x == null || !Number.isFinite(x) ? DASH : `${x.toFixed(d)}%`);
-const signedPct = (x: number | null | undefined, d = 1) => (x == null || !Number.isFinite(x) ? DASH : `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%`);
+const signedPct = (x: number | null | undefined, d = 1) => fmtSignedPct(x, d, DASH);
 const bn = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? DASH : x >= 1000 ? `$${(x / 1000).toFixed(2)} trillion` : `$${x.toFixed(1)} billion`);
 const signedBn = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? DASH : `${x >= 0 ? "+" : "−"}$${Math.abs(x).toFixed(1)} billion`);
 const missing = (v: FeedView<unknown> | null | undefined, source: string) => v?.note ?? (v ? `${source} has nothing on record yet.` : `${source} could not be read from the store just now.`);

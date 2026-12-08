@@ -46,6 +46,7 @@ import {
   type ShockItem,
   type WatchRow,
 } from "./supply-shock.ts";
+import { fmtSignedPct } from "../components/ui/format.ts";
 
 export const STORE_KEY = "supply-shock-store";
 export const REFUSALS_KEY = "supply-shock-refusals";
@@ -243,7 +244,7 @@ export type SupplyShockView = {
   physical: Partial<Record<ShockGroup, PhysicalLine[]>>;
 };
 
-const pct = (x: number | null | undefined, d = 1) => (typeof x === "number" && Number.isFinite(x) ? `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(d)}%` : "–");
+const pct = (x: number | null | undefined, d = 1) => fmtSignedPct(x, d, "–");
 const num = (x: number | null | undefined, d = 1) => (typeof x === "number" && Number.isFinite(x) ? x.toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d }) : "–");
 
 type Kept<T> = { at?: number; data?: T | null };

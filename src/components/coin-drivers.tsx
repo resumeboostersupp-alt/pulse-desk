@@ -5,6 +5,7 @@ import { when } from "@/components/feed-panel";
 import { loadCoinDriversView, loadCoinDriverStripView, type CoinDriversView } from "@/lib/crypto-drivers.functions";
 import { coinOf } from "@/lib/coin-flow";
 import { CONTEXT, DASH, type DriverCard, type StripItem, type Tag } from "@/lib/coin-drivers";
+import { fmtSignedPct } from "@/components/ui/format";
 
 // "What's pushing this coin" (owner 2026-12-06: the ten crypto price drivers on every coin): one card per driver with
 // its readings, source and read time, the forces each way, "–" with the reason when missing, and the register tag.
@@ -91,7 +92,7 @@ function DriverCardView({ c }: { c: DriverCard }) {
   );
 }
 
-const pc = (x: number | null | undefined, d = 1) => (x == null || !Number.isFinite(x) ? DASH : `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(d)}%`);
+const pc = (x: number | null | undefined, d = 1) => fmtSignedPct(x, d, DASH);
 
 /** The coin page's drivers panel. */
 export function CoinDrivers({ id, name }: { id: string; name: string }) {

@@ -5,6 +5,7 @@ import { Fold } from "@/components/ui/fold";
 import { loadFactorReturnsView, loadFedMoneyView } from "@/lib/fed-money.functions";
 import { H41_PAGE, H8_PAGE, NYFED_RATES_PAGE, NYFED_RRP_PAGE, NYFED_SOMA_PAGE, REF_RATES, changeOver, daysAboveTop, policySpread, type H8Week, type RefRate } from "@/lib/outside/fed-money";
 import { FRENCH_PAGE, lagDays } from "@/lib/outside/french-factors";
+import { fmtSignedPct } from "@/components/ui/format";
 
 // Economy tab, "Fed and money markets", and What works tab, "Factor returns" (owner 2026-12-07). Every figure comes
 // from the site's kept copy (the collector reads the sources); missing figures show "–". Context only: nothing here is
@@ -17,7 +18,7 @@ const bpText = (x: number | null | undefined) => (ok(x) ? `${x > 0 ? "+" : x < 0
 /** Billions of dollars as money ("$2.91T", "$876.0M"). */
 const bn = (x: number | null | undefined) => (ok(x) ? usd(x * 1e9) : DASH);
 const bnSigned = (x: number | null | undefined) => (ok(x) ? `${x > 0 ? "+" : ""}${usd(x * 1e9)}` : DASH);
-const pctSigned = (x: number | null | undefined, d = 1) => (ok(x) ? `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(d)}%` : DASH);
+const pctSigned = (x: number | null | undefined, d = 1) => fmtSignedPct(x, d, DASH);
 const t = (d: string) => Date.parse(`${d}T12:00:00Z`);
 const axisDate = (x: number) => new Date(x).toLocaleDateString("en-US", { month: "short", year: "2-digit", timeZone: "UTC" });
 const tipDate = (x: number) => new Date(x).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });

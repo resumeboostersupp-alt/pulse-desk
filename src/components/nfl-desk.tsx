@@ -18,6 +18,7 @@ import { nyTime } from "@/lib/feed-freshness";
 import { loadRoleNewsView, type ForwardTally, type RoleNewsView, type UsageLine } from "@/lib/nfl-role-news.functions";
 import { FORWARD_ID, HISTORY_ID, SPEAKER_SHORT, isCoach, paraphrase, type RoleItem } from "@/lib/nfl-role-news";
 import { nflRoleNewsResults } from "@/lib/nfl-role-news-results";
+import { fmtSigned } from "@/components/ui/format";
 
 const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
 const pct = (x: number | null | undefined) => (ok(x) ? `${Math.round(x * 100)}%` : "–");
@@ -582,7 +583,7 @@ function RoleNewsWeek() {
 }
 
 const share = (x: number | null | undefined) => (ok(x) ? `${Math.round(x * 100)}%` : "–");
-const signedPts = (x: number | null | undefined) => (ok(x) ? `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)} pts` : "–");
+const signedPts = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : fmtSigned(x * 100, 1, " pts"));
 
 /** The research behind role news: the claim rules' accuracy, the history test and the forward record. For a "Research behind this tab" fold. */
 export function RoleNewsResearch({ forward }: { forward?: ForwardTally | null }) {

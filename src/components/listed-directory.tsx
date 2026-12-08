@@ -5,6 +5,7 @@ import type { DirectoryRow, ListedKind } from "@/lib/listed-directory";
 import type { ListingQuote } from "@/lib/symbol-master";
 import { nyTime, priceAge } from "@/lib/feed-freshness";
 import { LiveQuote } from "@/components/ui/live-quote";
+import { fmtSignedPct } from "@/components/ui/format";
 
 // Labels are repeated here (not imported from listed-directory.ts) so the page's first load carries none of the
 // directory code; the rows themselves arrive from the server a page at a time.
@@ -34,7 +35,7 @@ const EXCHANGES: Array<{ id: string; label: string }> = [
 const PAGE_SIZE = 50;
 const DASH = "–";
 
-const signedPct = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(2)}%`;
+const signedPct = (x: number) => fmtSignedPct(x, 2);
 const num = (x: number | null | undefined) => (typeof x === "number" && Number.isFinite(x) ? x.toLocaleString("en-US") : DASH);
 const builtDay = (iso: string | null | undefined) => {
   const t = iso ? Date.parse(iso) : NaN;

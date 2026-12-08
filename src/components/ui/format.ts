@@ -26,6 +26,30 @@ export function fmtPct(fraction: number | null | undefined, digits = 2): string 
   return `${v > 0 ? "+" : MINUS}${text}%`;
 }
 
+/**
+ * Any figure with its sign and an optional unit: 2.5 → "+2.5", −0.04 at one decimal → "0.0" (a figure that rounds to
+ * zero has no sign, so no "−0.0" or "+0.0"), with the true minus. `missing` is what a missing figure reads as.
+ */
+export function fmtSigned(n: number | null | undefined, digits = 1, unit = "", missing: string = DASH): string {
+  if (!ok(n)) return missing;
+  const text = Math.abs(n).toFixed(digits);
+  if (Number(text) === 0) return `${(0).toFixed(digits)}${unit}`;
+  return `${n > 0 ? "+" : MINUS}${text}${unit}`;
+}
+
+/** A fraction as a signed percent like fmtPct, with a chosen word or mark for a missing figure (default "–"). */
+export function fmtSignedPct(fraction: number | null | undefined, digits = 1, missing: string = DASH): string {
+  return ok(fraction) ? fmtPct(fraction, digits) : missing;
+}
+
+/** Billions of dollars in words: 872 → "$872 billion", −93.9 → "−$93.9 billion", 36,200 → "$36.20 trillion". */
+export function fmtBillions(bn: number | null | undefined): string {
+  if (!ok(bn)) return DASH;
+  const a = Math.abs(bn);
+  const body = a >= 1000 ? `${(a / 1000).toFixed(2)} trillion` : `${a.toFixed(a >= 100 ? 0 : 1)} billion`;
+  return `${bn < 0 && Number(body.split(" ")[0]) !== 0 ? MINUS : ""}$${body}`;
+}
+
 /** A plain count with thousands separators: 1234567 → "1,234,567". */
 export function fmtInt(n: number | null | undefined): string {
   if (!ok(n)) return DASH;

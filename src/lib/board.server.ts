@@ -384,7 +384,7 @@ const MM_ID = "2026-12-06-paper-market-making";
 function strategyForward(kv: Map<string, { value: unknown }>, which: "mm" | "lead" | "flow", registerId: string): Partial<ForwardRecord> | null {
   const s = kv.get(STORE_KEYS.strategy)?.value as Strategy | undefined;
   if (!s) return null;
-  if (which === "mm" && s.mm) return { registerId, status: forwardWord(s.mm.state), firings: num(s.mm.fills), graded: num(s.mm.settled), unit: "paper fills", note: `${num(s.mm.markets) ?? "–"} markets; settled result per contract so far ${pct(num(s.mm.all?.mean), 2)}${num(s.mm.all?.t) != null ? ` (t ${num(s.mm.all?.t)!.toFixed(2)})` : ""}.` };
+  if (which === "mm" && s.mm) return { registerId, status: forwardWord(s.mm.state), firings: num(s.mm.fills), graded: num(s.mm.settled), unit: "paper fills", note: `${num(s.mm.markets) ?? "–"} markets; ${num(s.mm.all?.mean) == null ? "no fill settled yet" : `settled result per contract so far ${pct(num(s.mm.all?.mean), 2)}`}${num(s.mm.all?.t) != null ? ` (t ${num(s.mm.all?.t)!.toFixed(2)})` : ""}.` };
   if (which === "lead" && s.lead) return { registerId, status: forwardWord(s.lead.state), firings: num(s.lead.intervals), unit: "intervals", note: `${num(s.lead.pairs) ?? "–"} pairs so far.` };
   if (which === "flow" && s.flow) return { registerId, status: forwardWord(s.flow.state), firings: num(s.flow.events), unit: "events", note: `${num(s.flow.markets) ?? "–"} markets; after-cost result so far ${pct(num(s.flow.afterCost?.mean), 2)}.` };
   return null;

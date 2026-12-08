@@ -14,6 +14,7 @@ import { PAPER_START, paperComparison, type PaperAccount } from "@/lib/paper-acc
 import { loadSinceDay, type SinceDay } from "@/lib/board-trends.functions";
 import { lastSessionOfMonth } from "@/lib/nyse-calendar";
 import { CalibrationCharts, HistoryMonths, LiveRecordMonthly, ModelUpgrades, PicksAnswer, WhyCard } from "@/components/picks-models";
+import { fmtSignedPct } from "@/components/ui/format";
 
 /** Where a pick stands now: its newest stored close, from the month-end close and the scan's compounded daily moves since. */
 type PickNow = { last: number; day: string; vsEntry: number | null; toStop: number | null };
@@ -33,7 +34,7 @@ const pct = (x: number | null | undefined, digits = 0) => (x == null || !Number.
 /** A worst fall as a positive share, or "–" when it is not known (never "0%"). */
 const fallText = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${Math.abs(x * 100).toFixed(0)}%`);
 /** Signed both ways ("+2.10%", "−2.10%"): the ahead/behind columns are read by their sign. */
-const signedPct = (x: number | null | undefined, digits = 1) => (x == null || !Number.isFinite(x) ? "not known" : `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(digits)}%`);
+const signedPct = (x: number | null | undefined, digits = 1) => fmtSignedPct(x, digits, "not known");
 const price = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "not known" : `$${x.toFixed(2)}`);
 const dollars = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "not known" : `$${Math.round(x).toLocaleString("en-US")}`);
 const monthName = (m: string | null | undefined) => {

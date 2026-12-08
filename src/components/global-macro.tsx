@@ -6,6 +6,7 @@ import { loadGlobalCommoditiesView, loadWorldEconomyView, type GlobalCommodities
 import { OECD_CLI_PAGE, OECD_CPI_PAGE, OECD_UNE_PAGE, cliWords, monthLabel, type CliRow, type LatestRow } from "@/lib/outside/oecd";
 import { PORTWATCH_CREDIT, PORTWATCH_PAGE } from "@/lib/outside/portwatch";
 import { JODI_PAGE, type JodiSeriesView } from "@/lib/outside/jodi";
+import { fmtSignedPct } from "@/components/ui/format";
 
 // Global macro sources (2026-12-07): the Economy tab's "World economy" section (OECD), the oil card's JODI block and
 // the shipping chokepoints card (IMF PortWatch) on the Commodities tab. Every figure carries its source and month or
@@ -13,7 +14,7 @@ import { JODI_PAGE, type JodiSeriesView } from "@/lib/outside/jodi";
 
 const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
 const signed = (x: number | null | undefined, d = 2, unit = "") => (ok(x) ? `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x).toFixed(d)}${unit}` : dash);
-const pctOf = (x: number | null | undefined) => (ok(x) ? `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(1)}%` : dash);
+const pctOf = (x: number | null | undefined) => fmtSignedPct(x, 1, dash);
 const fixed = (x: number | null | undefined, d = 1) => (ok(x) ? x.toFixed(d) : dash);
 const dayLabel = (iso: string | null | undefined) => {
   if (!iso) return dash;

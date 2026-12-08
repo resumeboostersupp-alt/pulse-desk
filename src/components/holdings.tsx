@@ -25,11 +25,12 @@ import { fundCardLine } from "@/lib/together";
 import { changeSince, exportHoldings, holdingValues, importHoldingsText, signedPct } from "@/lib/desk-figures";
 import { MAX_HOLDINGS, parseHoldings } from "@/lib/holdings";
 import { listingCurrency } from "@/lib/world-exchanges";
+import { fmtSignedPct } from "@/components/ui/format";
 
 type Candidate = { id: string; symbol: string; name: string; kind: Quote["kind"] };
 
 const digits = (price: number) => (price < 20 ? 4 : 2);
-const signed = (x: number, d = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%`;
+const signed = (x: number, d = 1) => fmtSignedPct(x, d);
 /** How often each holding's daily series is read again while the page is open, and how soon a failed read is retried. */
 const REFRESH_MS = 10 * 60 * 1000;
 const RETRY_MS = 2 * 60 * 1000;

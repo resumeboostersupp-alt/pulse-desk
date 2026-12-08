@@ -11,12 +11,13 @@ import { Pill, type PillTone } from "@/components/ui/pill";
 import { Chance } from "@/components/ui/chance";
 import { Fold } from "@/components/ui/fold";
 import { Status } from "@/components/ui/status";
+import { fmtSignedPct } from "@/components/ui/format";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket", both: "Kalshi and Polymarket" };
 const cents = (x: number) => `${(x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0)}¢`;
 const pts = (x: number) => (x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0);
 const money = (x: number) => `$${Math.abs(x) >= 100 ? Math.round(x).toLocaleString() : x.toFixed(2)}`;
-const pct = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(Math.abs(x) < 0.01 ? 2 : Math.abs(x) < 0.1 ? 1 : 0)}%`;
+const pct = (x: number) => fmtSignedPct(x, Math.abs(x) < 0.01 ? 2 : Math.abs(x) < 0.1 ? 1 : 0);
 const when = (iso: string | null) => {
   if (!iso) return "unknown";
   const t = Date.parse(iso.includes("T") || iso.endsWith("Z") ? iso : `${iso.replace(" ", "T")}Z`);

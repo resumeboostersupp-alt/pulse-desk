@@ -9,6 +9,7 @@ import type { EdgeWord } from "@/lib/pm-edge";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Fold } from "@/components/ui/fold";
 import { Status } from "@/components/ui/status";
+import { fmtSignedPct } from "@/components/ui/format";
 
 const isFailed = (x: unknown): x is PmEdgeFailed => x != null && typeof x === "object" && typeof (x as PmEdgeFailed).failed === "string";
 
@@ -31,7 +32,7 @@ export function EdgeChip({ word }: { word: EdgeWord | "untested — context only
 }
 
 const num = (x: number | null | undefined, d = 3) => (x == null || !Number.isFinite(x) ? "–" : x.toFixed(d));
-const pct = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)}%`);
+const pct = (x: number | null | undefined) => fmtSignedPct(x, 1, "–");
 
 export function PmEdgeTable() {
   const read = useServerFn(loadPmEdge);

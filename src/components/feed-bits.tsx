@@ -1,12 +1,15 @@
 // Small shared pieces for the free context feeds (weather-live-sources, hazards, rates-extra, activity-index).
 import { useEffect, useState, type ReactNode } from "react";
+import { fmtBillions, fmtSigned } from "@/components/ui/format";
 
 export const ok = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 export const fixed = (x: number | null | undefined, d = 1) => (ok(x) ? x.toFixed(d) : "–");
-export const signed = (x: number | null | undefined, d = 1, unit = "") => (ok(x) ? `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x).toFixed(d)}${unit}` : "–");
+// A figure that rounds to zero has no sign (it read "−0.0"); format.ts holds the rule and its test.
+export const signed = (x: number | null | undefined, d = 1, unit = "") => fmtSigned(x, d, unit);
 export const deg = (x: number | null | undefined) => (ok(x) ? `${Math.round(x)}°` : "–");
 export const pctOf = (x: number | null | undefined, d = 0) => (ok(x) ? `${(x * 100).toFixed(d)}%` : "–");
-export const bn = (x: number | null | undefined) => (!ok(x) ? "–" : Math.abs(x) >= 1000 ? `$${(x / 1000).toFixed(2)} trillion` : `$${x.toFixed(Math.abs(x) >= 100 ? 0 : 1)} billion`);
+// The minus goes before the dollar sign: a fall read "$-93.9 billion" (format.ts, tested).
+export const bn = (x: number | null | undefined) => fmtBillions(x);
 export const tone = (x: number | null | undefined) => (!ok(x) || x === 0 ? "" : x > 0 ? "text-up" : "text-down");
 
 /** A calendar date (YYYY-MM-DD) as "Dec 4, 2026"; anything else as "–". */

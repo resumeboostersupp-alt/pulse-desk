@@ -19,6 +19,7 @@
 // are listed side by side with no combined score.
 import { verdictState, type Verdict } from "./test-ledger.ts";
 import { addDays, isSession, lastSessionOfMonth, nextSession, sessionsBetween } from "./nyse-calendar.ts";
+import { fmtSignedPct } from "../components/ui/format.ts";
 
 export const WINDOWS_LINE = "Not advice. These are windows in which a signal that passed a registered test is on. Past results do not promise future ones; nothing here is an order, a size or a reason to buy.";
 export const UNTESTED = "Untested — shown as context, not used in any score.";
@@ -661,7 +662,7 @@ export function baseRate(closes: readonly number[], h: number): number | null {
 
 // ------------------------------------------------------------------ words
 
-export const pctWords = (x: number | null | undefined, d = 1): string => (typeof x === "number" && Number.isFinite(x) ? `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%` : MISSING);
+export const pctWords = (x: number | null | undefined, d = 1): string => fmtSignedPct(x, d, MISSING);
 export const shareWords = (x: number | null | undefined): string => (typeof x === "number" && Number.isFinite(x) ? `${Math.round(x * 100)}%` : MISSING);
 
 /** "Dec 3" from "2026-12-03". */

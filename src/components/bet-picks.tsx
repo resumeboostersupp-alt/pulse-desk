@@ -17,6 +17,7 @@ import { BetWrong } from "@/components/bet-wrong";
 import { SegmentedControl } from "@/components/ui/segmented";
 import { FavouriteQuote, lineNow } from "@/components/favourite-quote";
 import { hiddenRow, WIDE_SPREAD } from "@/lib/favourite-quote";
+import { fmtSignedPct } from "@/components/ui/format";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 const pts = (x: number) => (x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0);
@@ -26,7 +27,7 @@ const closes = (iso: string | null) => {
   const text = closesText(iso);
   return text.charAt(0).toLowerCase() + text.slice(1);
 };
-const signedPct = (x: number) => (Number.isFinite(x) ? `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(Math.abs(x) < 0.1 ? 1 : 0)}%` : "–");
+const signedPct = (x: number) => fmtSignedPct(x, Math.abs(x) < 0.1 ? 1 : 0, "–");
 /** A stored time on the visitor's clock; the stored text itself when it is not a time; "–" when there is none. */
 const stamp = (iso: string | null | undefined) => {
   if (typeof iso !== "string" || !iso.trim()) return "–";

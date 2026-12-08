@@ -324,7 +324,10 @@ export function weightsOf<T extends { value: number }>(rows: readonly T[], cash 
 /** Plain "+1.2%" / "−3.4%", or "–" for a missing number (never NaN). */
 export function signedPct(x: number | null | undefined, digits = 1): string {
   if (!ok(x)) return "–";
-  return `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(digits)}%`;
+  // A change that rounds to zero is written "0.0%": "−0.0%" and "+0.0%" claimed a direction the figure does not have.
+  const text = Math.abs(x * 100).toFixed(digits);
+  if (Number(text) === 0) return `${text}%`;
+  return `${x >= 0 ? "+" : "−"}${text}%`;
 }
 
 /**

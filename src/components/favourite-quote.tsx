@@ -1,12 +1,13 @@
 import { Pill } from "@/components/ui/pill";
 import { favouriteLine, THIN_WORDS, verdictOf, type FavouriteLine, type RowQuote } from "@/lib/favourite-quote";
+import { fmtSignedPct } from "@/components/ui/format";
 
 // The money line under each of "The likeliest winners" (owner 2026-12-07): both sides' bid and ask, the spread, the
 // depth at the ask, what buying the favourite at the ask returns after the fee, the break-even chance and a plain
 // verdict. Its own component so the row can take other lines (settlement facts) without a merge fight.
 
 const cents = (x: number | null) => (x == null ? "–" : `${(x * 100).toFixed(x * 100 < 10 || Math.round(x * 1000) % 10 ? 1 : 0)}¢`);
-const pct = (x: number | null) => (x == null || !Number.isFinite(x) ? "–" : `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(Math.abs(x) < 0.1 ? 1 : 0)}%`);
+const pct = (x: number | null) => fmtSignedPct(x, Math.abs(x ?? 0) < 0.1 ? 1 : 0, "–");
 const size = (x: number | null) => (x == null ? null : x >= 10000 ? `${Math.round(x / 1000)}k` : Math.round(x).toLocaleString());
 const ago = (ms: number | null) => (ms == null ? "time unknown" : ms < 90000 ? "just now" : ms < 3600000 ? `${Math.round(ms / 60000)} min ago` : `${(ms / 3600000).toFixed(ms < 36000000 ? 1 : 0)} h ago`);
 const when = (iso: string | null) => {

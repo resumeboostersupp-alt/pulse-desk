@@ -20,6 +20,7 @@ import { AnswerLine } from "@/components/ui/answer-line";
 import { WideTable } from "@/components/ui/wide-table";
 import { explosiveV3Results } from "@/lib/explosive-v3-results";
 import { TRUST_WORDS, assetRowAnswer, coinAnswer, futuresAnswer, readingTrust, type Answer } from "@/lib/explosive-v3-plain";
+import { fmtSignedPct } from "@/components/ui/format";
 
 // The Explosive tab's coins, commodities, currencies, stock-index and rate futures (owner 2026-12-07: "I can't see
 // assets or crypto. Fix this and upgrade it"; and "is the price going to go down or up", plainly, first). Reads only
@@ -28,7 +29,7 @@ import { TRUST_WORDS, assetRowAnswer, coinAnswer, futuresAnswer, readingTrust, t
 // Display only: nothing here is graded, ranked for a record or a forecast beyond what its test passed.
 
 const num = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
-const signed = (x: number | null | undefined, d = 1) => (num(x) ? `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(d)}%` : "–");
+const signed = (x: number | null | undefined, d = 1) => fmtSignedPct(x, d, "–");
 const tone = (x: number | null | undefined) => (!num(x) ? "text-muted" : x > 0 ? "text-up" : x < 0 ? "text-down" : "");
 const money = (x: number | null) => (!num(x) ? "–" : x >= 1000 ? x.toLocaleString("en-US", { maximumFractionDigits: 0 }) : x >= 1 ? x.toFixed(2) : x.toPrecision(3));
 const CLASSES: AssetClass[] = ["coin", "commodity", "currency", "index", "rates"];

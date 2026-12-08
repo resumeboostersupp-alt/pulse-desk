@@ -5,6 +5,7 @@
 // included. A result here counts as confirmed only if it also clears the bar
 // there over the same years. Shared by every page that calls the rule proven.
 import { frenchResults, type FrenchRow } from "./french-results.ts";
+import { fmtSignedPct } from "../components/ui/format.ts";
 
 export type OutsideCheck = {
   /** The same years as this site's own test, counted equally and by company size. */
@@ -21,7 +22,7 @@ export type OutsideCheck = {
 /** Said beside every figure that comes from this site's own stock history. */
 export const SURVIVOR_NOTE = "From this site's own history, which holds only companies that survived. On complete data the winners rule showed no edge since 2001, so treat this as a description of that history, not a proven edge.";
 
-const pc = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(2)}%`;
+const pc = (x: number) => fmtSignedPct(x, 2);
 
 export function outsideCheck(): OutsideCheck {
   const find = (weight: string, span: string) => frenchResults.rows.find((row) => row.weight === weight && row.span === span);

@@ -15,6 +15,7 @@
 // Index convention: a reading at index t uses bars 0..t only. "Event" rules fire on one day (a breakout); "state"
 // rules describe the day. Events need the base measured on the days BEFORE t, and the close on t above its top.
 
+import { fmtSignedPct } from "../components/ui/format.ts";
 export type BreakoutBars = {
   days: string[];
   open: number[];
@@ -799,7 +800,8 @@ export function parseYahooBars(json: unknown, kind: AssetKind, through?: string)
 /** Missing values show as "–", never NaN, undefined or 0.00. */
 export const dash = "–";
 export const pctText = (x: number | null | undefined, digits = 1): string => (x == null || !Number.isFinite(x) ? dash : `${(x * 100).toFixed(digits)}%`);
-export const signedPct = (x: number | null | undefined, digits = 1): string => (x == null || !Number.isFinite(x) ? dash : `${x > 0 ? "+" : ""}${(x * 100).toFixed(digits)}%`);
+// The shared signed percent: true minus, no sign on a figure that rounds to zero (it could read "-0.0%").
+export const signedPct = (x: number | null | undefined, digits = 1): string => fmtSignedPct(x, digits, dash);
 export const timesText = (x: number | null | undefined, digits = 1): string => (x == null || !Number.isFinite(x) ? dash : `${x.toFixed(digits)}x`);
 export const STAGE_WORDS: Record<Stage, string> = {
   1: "Stage 1: basing (flat 30-week average)",

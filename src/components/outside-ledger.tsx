@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { isFailed, loadOutsideRecord, type Failed } from "@/lib/bets.functions";
 import type { OutsideRecord } from "@/lib/outside-ledger.server";
+import { fmtSignedPct } from "@/components/ui/format";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 const pts = (x: number) => (x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0);
-const signed = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)}%`;
+const signed = (x: number) => fmtSignedPct(x, 1);
 const cents = (x: number | null | undefined) => (x == null || !Number.isFinite(Number(x)) ? "–" : `${pts(Number(x))}¢`);
 /** A stored time on the visitor's clock; the stored text itself when it is not a time; "–" when there is none. */
 const when = (iso: string | null | undefined) => {

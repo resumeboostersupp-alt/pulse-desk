@@ -11,6 +11,7 @@ import { loadLines, type TrendLine } from "@/lib/lines.functions";
 import { loadStockExtras, type StockExtras } from "@/lib/daily-tabs.functions";
 import type { Quote, Series } from "@/lib/market.functions";
 import { ALERTS_KEY, ALERTS_OFF, DASH, UNTESTED, alertHits, parseAlerts, sessionsTo, sortGlance, toLineOf, weekMove, type GlanceAlerts, type GlanceRow, type GlanceSortKey } from "@/lib/daily-tabs";
+import { fmtSignedPct } from "@/components/ui/format";
 
 // Holdings at a glance: one sortable row per holding with the latest price and its session state, the day and week
 // move, the distance to its ten-month line, the next company event, the squeeze / drivers / after-hours chips where
@@ -19,7 +20,7 @@ import { ALERTS_KEY, ALERTS_OFF, DASH, UNTESTED, alertHits, parseAlerts, session
 
 type HoldingLike = { id: string; symbol: string; name: string; kind: string; paid: number };
 const num = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
-const signed = (x: number | null | undefined, d = 1) => (num(x) ? `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(d)}%` : DASH);
+const signed = (x: number | null | undefined, d = 1) => fmtSignedPct(x, d, DASH);
 const tone = (x: number | null | undefined) => (!num(x) ? "text-muted" : x > 0 ? "text-up" : x < 0 ? "text-down" : "");
 const price = (x: number | null | undefined) => (!num(x) ? DASH : x >= 1000 ? x.toLocaleString("en-US", { maximumFractionDigits: 0 }) : x >= 1 ? x.toFixed(2) : x.toPrecision(3));
 const kindOf = (k: string): "equity" | "crypto" | "fx" | "futures" => (k === "crypto" || k === "fx" || k === "futures" ? k : "equity");

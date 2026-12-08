@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadListedDirectory, type DirectoryView } from "@/lib/listed-directory.functions";
 import type { ScreenerResult } from "@/lib/screener.functions";
 import { ADDED_COINS, ADDED_FUTURES, ADDED_FX, ORIGINAL_COIN_IDS, TREASURY_YIELDS, WORLD_INDEXES } from "@/lib/market-lists";
+import { fmtSignedPct } from "@/components/ui/format";
 
 // What the site covers (owner 2026-12-06: "add every stock and asset"): counts by kind from the daily read of Nasdaq
 // Trader's symbol files, the wider nightly scan's progress, and the board's own lists. Facts about coverage only.
@@ -94,7 +95,7 @@ export function CoverageCard() {
   );
 }
 
-const signed = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)}%`;
+const signed = (x: number) => fmtSignedPct(x, 1);
 const FLAG_WORDS: Record<string, string> = { surge: "large up day", plunge: "large down day", high: "3-month high", low: "3-month low" };
 
 /**

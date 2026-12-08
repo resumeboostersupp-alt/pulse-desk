@@ -19,9 +19,10 @@ import { ModelSourcesSection } from "@/components/model-sources";
 import { lastClosedSession, sessionsBetween } from "@/lib/nyse-calendar";
 import { historyResults } from "@/lib/history-results";
 import { HISTORY_QUESTIONS, historyPct, historyVerdictWords, type HistoryCell, type HistoryEntry } from "@/lib/history-study";
+import { fmtSignedPct } from "@/components/ui/format";
 
 const pct = (x: number, d = 0) => `${(x * 100).toFixed(d)}%`;
-const signed = (x: number, d = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%`;
+const signed = (x: number, d = 1) => fmtSignedPct(x, d);
 const money = (x: number) => x.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /**

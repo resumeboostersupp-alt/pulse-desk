@@ -18,10 +18,11 @@ import { picksEngineResults } from "@/lib/picks-engine-results";
 import { upgradeResults } from "@/lib/model-upgrade-results";
 import { bigMoveAnswer, boostLine, regimeLine, upgradeVerdict, BIG_MOVE_ID, BOOST_ID, REGIME_ID } from "@/lib/model-upgrade";
 import { AnswerLine } from "@/components/ui/answer-line";
+import { fmtSignedPct } from "@/components/ui/format";
 
 const DASH = "–";
 const pct = (x: number | null | undefined, d = 1) => (x == null || !Number.isFinite(x) ? DASH : `${(x * 100).toFixed(d)}%`);
-const signed = (x: number | null | undefined, d = 2) => (x == null || !Number.isFinite(x) ? DASH : `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(d)}%`);
+const signed = (x: number | null | undefined, d = 2) => fmtSignedPct(x, d, DASH);
 const tText = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? DASH : x.toFixed(1));
 const day = (iso: string | null | undefined) => (iso ? iso.slice(0, 10) : DASH);
 const monthName = (m: string) => {

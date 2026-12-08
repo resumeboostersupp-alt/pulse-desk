@@ -11,11 +11,12 @@ import { AnswerLine } from "@/components/ui/answer-line";
 import { ChallengeAgainstRule } from "@/components/proof-tabs";
 import { StockFactsFor } from "@/components/stock-facts";
 import { dateFractions, drawdowns, monthlyReturns, signedPct } from "@/lib/desk-figures";
+import { fmtSignedPct } from "@/components/ui/format";
 
 const money = (x: number, digits = 2) => `$${x.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 /** "takes about N years", or "never gets" when the rate never reaches the goal. */
 const yearsLabel = (years: number | null) => (years == null ? "never gets" : `takes about ${Math.round(years)} years`);
-const signed = (x: number, d = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%`;
+const signed = (x: number, d = 1) => fmtSignedPct(x, d);
 
 /** The account's value at each stored close against the yardstick, as two plain lines. No axis tricks: both share one dollar scale. */
 function ValueChart({ history }: { history: Array<{ day: string; value: number; bench?: number }> }) {

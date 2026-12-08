@@ -5,11 +5,13 @@
 // registered list or a score. Prices come from the live feeds the tab already streams; the stored figures from one
 // server call every five minutes (loadLiveNowFn); crypto from the Crypto tab's existing kept reads.
 import { useEffect, useMemo, useRef, useState } from "react";
+import { allBlank } from "@/lib/table-columns";
 import { useServerFn } from "@tanstack/react-start";
 import { ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Fold } from "@/components/ui/fold";
 import { Pill } from "@/components/ui/pill";
+import { fmtSignedPct } from "@/components/ui/format";
 import { CatalystChip, useCatalystIndex } from "@/components/catalysts";
 import { AfterHoursLead } from "@/components/after-hours";
 import { ageText } from "@/lib/live-hub";
@@ -43,7 +45,8 @@ import {
   type TimelineItem,
 } from "@/lib/live-now";
 
-const p2 = (x: number | null | undefined, digits = 2) => (x == null || !Number.isFinite(x) ? "–" : `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(digits)}%`);
+// The shared signed percent: a move that rounds to zero has no sign (it read "−0.00% 15 min").
+const p2 = (x: number | null | undefined, digits = 2) => fmtSignedPct(x, digits);
 const tone = (x: number | null | undefined) => (x == null ? "text-muted" : x > 0 ? "text-up" : x < 0 ? "text-down" : "text-muted");
 const stamp = (ms: number | null | undefined, now: number) => (ms == null || !Number.isFinite(ms) ? "–" : `${ageText(Math.max(0, now - ms))} ago`);
 const etTime = (ms: number) => new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
@@ -86,6 +89,9 @@ function SessionLead({ now, data, universe, prices, betMoves }: { now: number; d
   const nextCats = useMemo(() => (idx ? catalystsFor({ from: nextDay, rec: null, macro: idx.releases, days: 0 }) : []), [idx, nextDay]);
 
   const title = lead === "pre" ? "Pre-market: today's gappers" : lead === "regular" ? "Intraday movers" : lead === "after" ? "After hours: movers and tonight's earnings" : "Market shut: what's next";
+  // The volume column shows the explosive board's relative volume; before the open no same-time volume is stored, so
+  // it was a dash on every row: hidden when no row has one.
+  const showVol = lead !== "pre" && !allBlank(movers, (m) => explosive.get(m.id)?.rvol);
   const moverTable = (gapWord: string) => (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[340px] text-sm">
@@ -94,7 +100,7 @@ function SessionLead({ now, data, universe, prices, betMoves }: { now: number; d
             <th className="px-4 py-1 font-medium sm:px-5">Stock</th>
             <th className="px-2 py-1 text-right font-medium">Price</th>
             <th className="px-2 py-1 text-right font-medium">{gapWord}</th>
-            <th className="px-2 py-1 text-right font-medium">{lead === "pre" ? "Pre-mkt vol" : "Rel. vol"}</th>
+            {showVol && <th className="px-2 py-1 text-right font-medium">Rel. vol</th>}
             <th className="px-2 py-1 font-medium">Next catalyst</th>
           </tr>
         </thead>
@@ -108,13 +114,13 @@ function SessionLead({ now, data, universe, prices, betMoves }: { now: number; d
                   <td className="px-4 py-1 font-mono sm:px-5">{m.id}{ps ? <span className="ml-1 text-[10px] text-primary" title={`IEX pre-market trade ${ps.multiple.toFixed(1)}x its usual daily move`}>{ps.multiple.toFixed(1)}x</span> : null}</td>
                   <td className="px-2 py-1 text-right tabular-nums">{price(m.price)}</td>
                   <td className={`px-2 py-1 text-right tabular-nums ${tone(m.change)}`}>{p2(m.change)}</td>
-                  <td className="px-2 py-1 text-right tabular-nums text-muted" title={ex?.rvol != null ? `From the explosive board (${ex.rvolBasis === "50d" ? "day volume against its 50-session average" : "stored sessions"}), as of ${data?.explosive?.day ?? "–"}` : "No same-time-of-day volume is stored"}>{lead === "pre" ? "–" : ex?.rvol != null ? `${ex.rvol.toFixed(1)}x` : "–"}</td>
+                  {showVol && <td className="px-2 py-1 text-right tabular-nums text-muted" title={ex?.rvol != null ? `From the explosive board (${ex.rvolBasis === "50d" ? "day volume against its 50-session average" : "stored sessions"}), as of ${data?.explosive?.day ?? "–"}` : "No same-time-of-day volume is stored"}>{ex?.rvol != null ? `${ex.rvol.toFixed(1)}x` : "–"}</td>}
                   <td className="px-2 py-1"><CatalystChip symbol={m.id} /></td>
                 </tr>
               );
             })
           ) : (
-            <tr><td colSpan={5} className="px-4 py-2 text-muted sm:px-5">– No stock in the monitor has a price yet.</td></tr>
+            <tr><td colSpan={showVol ? 5 : 4} className="px-4 py-2 text-muted sm:px-5">No stock in the monitor has a price yet.</td></tr>
           )}
         </tbody>
       </table>

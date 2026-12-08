@@ -10,9 +10,10 @@ import { loadLines, type TrendLine } from "@/lib/lines.functions";
 import type { PlaysResult } from "@/lib/plays.functions";
 import type { PortfolioNow } from "@/lib/portfolio.functions";
 import { loadSpikes, type SpikesResult } from "@/lib/volume.functions";
+import { fmtSignedPct } from "@/components/ui/format";
 
 type Item = { id: string; symbol: string; name: string; kind: Quote["kind"] };
-const signed = (x: number, d = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%`;
+const signed = (x: number, d = 1) => fmtSignedPct(x, d);
 const SEEN_KEY = "pulse-desk-seen";
 
 /** What each watched or held market looks like against the scored checks, read from data already on the page. */

@@ -2,12 +2,13 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
 import { loadSymbolScan, loadWholeScan, type SymbolHistory, type WholeScan } from "@/lib/screen-history.functions";
+import { fmtSignedPct } from "@/components/ui/format";
 
 // Everything the daily scan stored, not only the stocks it flagged. Display only: the flags are the scan's own,
 // read back as written. A flag says something measurable happened; the Screener's own tests found no edge in any of them.
 
 const DASH = "–";
-const signed = (x: number | null, digits = 1) => (x == null || !Number.isFinite(x) ? DASH : `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(digits)}%`);
+const signed = (x: number | null, digits = 1) => fmtSignedPct(x, digits, DASH);
 const price = (x: number | null) => (x == null || !Number.isFinite(x) ? DASH : x.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const times = (z: number | null) => (z == null || !Number.isFinite(z) ? DASH : `${z >= 0 ? "+" : "−"}${Math.abs(z).toFixed(1)}×`);
 const tone = (x: number | null) => (x == null || !Number.isFinite(x) ? "text-muted" : x >= 0 ? "text-up" : "text-down");

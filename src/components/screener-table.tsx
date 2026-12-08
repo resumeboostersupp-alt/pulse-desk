@@ -15,13 +15,14 @@ import {
   type ScreenFilters, type ScreenFlag, type ScreenLine, type ScreenPreset, type ScreenSortKey,
 } from "@/lib/daily-tabs";
 import { cashWords, flagCounts, flagHistory, flagHistoryWords, shortWords, signalsWords, whatHappened } from "@/lib/screener-plain";
+import { fmtSignedPct } from "@/components/ui/format";
 
 // The Screener's one table: every flagged stock of the newest scan with the newer fields other tabs compute (after-hours
 // move, squeeze score, drivers agreement, days to cover, cash pile, financials freshness, next company event), filters,
 // presets kept in this browser and a CSV of what is shown. Display only: the flags and their tested record are unchanged.
 
 const num = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
-const signed = (x: number | null | undefined, d = 1) => (num(x) ? `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(d)}%` : DASH);
+const signed = (x: number | null | undefined, d = 1) => fmtSignedPct(x, d, DASH);
 const tone = (x: number | null | undefined) => (!num(x) ? "text-muted" : x > 0 ? "text-up" : x < 0 ? "text-down" : "");
 const FLAGS: ScreenFlag[] = ["surge", "plunge", "high63", "low63"];
 

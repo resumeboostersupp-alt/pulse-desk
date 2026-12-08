@@ -18,13 +18,14 @@ import { BOARD } from "@/lib/explosive-board";
 import { catalystsFor, chipText, recordOfLite, type Catalyst } from "@/lib/catalysts";
 import { readWatch } from "@/components/watch-star";
 import { backdropLines, betMovers, DASH, extMovers, newSince, parseSeen, rememberBoard, sessionHeadline, UNTESTED, withinSessions } from "@/lib/daily-tabs";
+import { fmtSignedPct } from "@/components/ui/format";
 
 // Today: "since yesterday's close" — one digest of what the other tabs already compute, each block with its source,
 // time and tested status, and a link to the tab that has the detail. Nothing here is a call, a pick or advice.
 
 const SEEN_KEY = "pulse-desk-explosive-seen";
 const num = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
-const signed = (x: number | null | undefined, d = 1) => (num(x) ? `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(d)}%` : DASH);
+const signed = (x: number | null | undefined, d = 1) => fmtSignedPct(x, d, DASH);
 const pts = (x: number | null | undefined) => (num(x) ? `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(Math.round(x * 100))} pts` : DASH);
 const tone = (x: number | null | undefined) => (!num(x) ? "text-muted" : x > 0 ? "text-up" : x < 0 ? "text-down" : "text-muted");
 const at = (ms: number | string | null | undefined) => {

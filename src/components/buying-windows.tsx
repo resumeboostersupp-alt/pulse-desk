@@ -1,4 +1,5 @@
 import { CongressChip } from "@/components/congress-trades";
+import { allBlank } from "@/lib/table-columns";
 // Buying windows: one card per instrument with an open window from a signal whose registered test passed (tier rule
 // v2: never from a failed, untested or cost-failed input). Every card and table leads with the plain answer to "will
 // the price go up or down?" and how far to trust it. Views: cards, a sortable list, a timeline with the big scheduled
@@ -481,6 +482,8 @@ function TimelineView({ cards, today }: { cards: readonly Card[]; today: string 
 }
 
 function RecordTable({ cells, judged }: { cells: RecordCell[]; judged: boolean }) {
+  // A result column that is a dash on every row (no window has ended yet) is hidden; the panel's header says why.
+  const show = { hit: !allBlank(cells, (c) => c.hit), base: !allBlank(cells, (c) => c.base), beat: !allBlank(cells, (c) => c.beatSpy), excess: !allBlank(cells, (c) => c.excess) };
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[560px] text-left text-sm">
@@ -489,10 +492,10 @@ function RecordTable({ cells, judged }: { cells: RecordCell[]; judged: boolean }
             <Th hover="Which group of windows (or kind of instrument).">Group</Th>
             <Th hover="Windows written to the forward record when they opened, before any outcome.">Opened</Th>
             <Th hover="Windows that reached their scheduled end and were graded.">Ended</Th>
-            <Th hover={`Of the ended windows, the share whose price rose by more than the ${(COST * 100).toFixed(1)}% round-trip cost from the close it opened at to the close on its end date.`}>Rose after cost</Th>
-            <Th hover={`The usual: for the same instruments, the share of every stretch of the same length in the year before that rose by more than ${(COST * 100).toFixed(1)}%. Compare it with "Rose after cost".`}>Usually rises</Th>
-            <Th hover={`The share of ended windows whose return, less the ${(COST * 100).toFixed(1)}% cost, beat SPY over the same dates.`}>Beat SPY after cost</Th>
-            <Th hover="The average of (return − cost − SPY's return), averaged within each opening day and then across days.">Average vs SPY</Th>
+            {show.hit && <Th hover={`Of the ended windows, the share whose price rose by more than the ${(COST * 100).toFixed(1)}% round-trip cost from the close it opened at to the close on its end date.`}>Rose after cost</Th>}
+            {show.base && <Th hover={`The usual: for the same instruments, the share of every stretch of the same length in the year before that rose by more than ${(COST * 100).toFixed(1)}%. Compare it with "Rose after cost".`}>Usually rises</Th>}
+            {show.beat && <Th hover={`The share of ended windows whose return, less the ${(COST * 100).toFixed(1)}% cost, beat SPY over the same dates.`}>Beat SPY after cost</Th>}
+            {show.excess && <Th hover="The average of (return − cost − SPY's return), averaged within each opening day and then across days.">Average vs SPY</Th>}
             {judged && <Th hover="The registered test's verdict for the group: filling in, too few to tell, passed, or no edge. It is judged only at 200 ended windows over 40 opening days.">Verdict</Th>}
           </tr>
         </thead>
@@ -502,10 +505,10 @@ function RecordTable({ cells, judged }: { cells: RecordCell[]; judged: boolean }
               <td className="py-1.5 pr-3">{c.label}</td>
               <td className="py-1.5 pr-3 font-mono">{c.opened.toLocaleString("en-US")}</td>
               <td className="py-1.5 pr-3 font-mono">{c.graded.toLocaleString("en-US")}</td>
-              <td className="py-1.5 pr-3 font-mono">{shareWords(c.hit)}</td>
-              <td className="py-1.5 pr-3 font-mono">{shareWords(c.base)}</td>
-              <td className="py-1.5 pr-3 font-mono">{shareWords(c.beatSpy)}</td>
-              <td className="py-1.5 pr-3 font-mono">{pctWords(c.excess, 2)}{c.tExcess != null ? <span className="text-xs text-muted"> (t {c.tExcess.toFixed(1)})</span> : null}</td>
+              {show.hit && <td className="py-1.5 pr-3 font-mono">{shareWords(c.hit)}</td>}
+              {show.base && <td className="py-1.5 pr-3 font-mono">{shareWords(c.base)}</td>}
+              {show.beat && <td className="py-1.5 pr-3 font-mono">{shareWords(c.beatSpy)}</td>}
+              {show.excess && <td className="py-1.5 pr-3 font-mono">{pctWords(c.excess, 2)}{c.tExcess != null ? <span className="text-xs text-muted"> (t {c.tExcess.toFixed(1)})</span> : null}</td>}
               {judged && <td className="py-1.5 pr-3"><Pill tone={c.status === "passed" ? "up" : c.status === "no edge" ? "down" : "muted"}>{c.status}</Pill></td>}
             </tr>
           ))}

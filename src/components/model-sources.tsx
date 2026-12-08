@@ -7,9 +7,10 @@ import { useServerFn } from "@tanstack/react-start";
 import { FEATURES, SOURCES, SEC_HISTORY_ID, type FeatureEntry, type SourceEntry } from "@/lib/model-features";
 import { modelSourcesResults, type YearlyFeatureResult } from "@/lib/model-sources-results";
 import { loadModelSources, type ModelSourcesLoad, type ModelSourcesStatus } from "@/lib/model-sources.functions";
+import { fmtSignedPct } from "@/components/ui/format";
 
 const dash = "–";
-const pctOr = (x: number | null | undefined, d = 1) => (x == null || !Number.isFinite(x) ? dash : `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%`);
+const pctOr = (x: number | null | undefined, d = 1) => fmtSignedPct(x, d, dash);
 const when = (iso: string | null | undefined) => (iso ? iso.slice(0, 16).replace("T", " ") + " UTC" : dash);
 
 type Trust = { word: string; detail: string; tone: "pass" | "fail" | "wait" | "none" };

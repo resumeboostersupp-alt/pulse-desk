@@ -6,9 +6,10 @@ import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
 import { Status } from "@/components/ui/status";
 import { MarketCard } from "@/components/market-card";
+import { fmtSignedPct } from "@/components/ui/format";
 
 const money = (x: number) => x.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const signed = (x: number, d = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%`;
+const signed = (x: number, d = 1) => fmtSignedPct(x, d);
 
 /** How far a price sits from its line, drawn on a scale of 15% either side. The middle mark is the line itself. */
 function RoomBar({ room }: { room: number }) {

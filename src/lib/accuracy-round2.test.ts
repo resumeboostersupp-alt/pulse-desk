@@ -138,7 +138,9 @@ test("display labels: zones on clock times, sessions not days, daily prices not 
   assert.ok(!/toLocaleString\(undefined, \{ weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" \}\)/.test(desk + src("components/nfl-desk.tsx")), "kickoff and close times name their zone");
   assert.match(src("components/feed-panel.tsx"), /minute: "2-digit", timeZoneName: "short"/);
   const picks = src("components/picks.tsx");
-  assert.ok(picks.includes('`${x > 0 ? "+" : x < 0 ? "−" : ""}'), "ahead/behind columns carry + as well as −");
+  // 2026-12-08: the columns use the shared signed percent (format.ts fmtSignedPct: + and −, no sign on a figure that
+  // rounds to zero; display-signs.test.ts checks its output).
+  assert.ok(picks.includes('fmtSignedPct(x, digits, "not known")'), "ahead/behind columns carry + as well as −");
   assert.ok(!picks.includes("it trailed the average stock by ${signedPct("), "no 'trailed by −0.40%'");
   const ch = src("components/challenge.tsx");
   assert.ok(!ch.includes("point.value), CHALLENGE_START)"), "the high is a marked value, not the $1,000 start");

@@ -4,6 +4,7 @@ import { D_WORDS, R_WORDS, REGIME_WORDS, type Regime } from "@/lib/explosive-v3"
 import { TRUST_WORDS, stockAnswer, stockReadingTrust, type Trust } from "@/lib/explosive-v3-plain";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Fold } from "@/components/ui/fold";
+import { fmtSignedPct } from "@/components/ui/format";
 
 // Explosive round 3 for stocks (register 2026-12-07-explosive-v3-history and -explosive-downside-history,
 // 2026-12-07-pead-history), read from the generated results file. Leads with the owner's question (up or down?) and
@@ -12,7 +13,7 @@ import { Fold } from "@/components/ui/fold";
 const num = (x: number | null | undefined): x is number => x != null && Number.isFinite(x);
 const in100 = (x: number | null | undefined) => (num(x) ? `${Math.round(x * 100)} in 100` : "–");
 const in100p = (x: number | null | undefined) => (num(x) ? `${Math.round(x * 1000) / 10} in 100` : "–");
-const pct = (x: number | null | undefined, d = 1) => (num(x) ? `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%` : "–");
+const pct = (x: number | null | undefined, d = 1) => fmtSignedPct(x, d, "–");
 const TRUST_TONE: Record<Trust, string> = { passed: "border-up/50 text-up", "no edge": "border-border text-muted", untested: "border-border text-muted" };
 const TARGET_WORDS: Record<string, string> = { UP25_10: "+25% within 2 weeks (10 sessions)", UP50_20: "+50% within 4 weeks (20 sessions)", EXPLODE60: "+50% within 3 months (60 sessions)" };
 const VERDICT_WORDS: Record<string, string> = {

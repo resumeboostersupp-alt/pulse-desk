@@ -1,3 +1,4 @@
+import { fmtSignedPct } from "../components/ui/format.ts";
 // A "state" here is a description of where price sits against its averages.
 // Nothing in this file is an order. No rule here has earned the word "enter":
 // scripts/backtest.mjs scores every state this file can report.
@@ -446,11 +447,12 @@ export function fmt(n: number | null, digits = 2): string {
   if (n == null || !Number.isFinite(n)) return "—";
   const abs = Math.abs(n);
   const d = abs >= 1000 ? 2 : abs >= 1 ? digits : 4;
-  return n.toLocaleString(undefined, { maximumFractionDigits: d, minimumFractionDigits: d > 2 ? 2 : d });
+  // en-US, as every other figure on the site: the visitor's own locale wrote "2.296,00" beside "2,296.00" and could
+  // differ between the server's render and the browser's. The true minus, so a column's signs line up.
+  return n.toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d > 2 ? 2 : d }).replace("-", "−");
 }
 
+/** A day's change as a signed percent: "+1.23%", "−0.88%"; a change that rounds to zero is "0.00%" (never "-0.00%"). */
 export function pct(n: number | null): string {
-  if (n == null || !Number.isFinite(n)) return "—";
-  const sign = n > 0 ? "+" : "";
-  return `${sign}${(n * 100).toFixed(2)}%`;
+  return fmtSignedPct(n, 2, "—");
 }

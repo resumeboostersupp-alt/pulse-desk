@@ -2,6 +2,7 @@
 // Every reading here is context ("Untested — shown as context, not used in any score."); the Explosive board's
 // registered tilt and lists are not touched (these readings are shown beside them, never added to them).
 import { btcInflation, coinChipText, nextTechCatalyst, type CoinCatalyst } from "./coin-catalysts.ts";
+import { fmtSignedPct } from "../components/ui/format.ts";
 
 const n = (x: unknown): number | null => (typeof x === "number" && Number.isFinite(x) ? x : null);
 
@@ -65,7 +66,7 @@ export function coinExtras(args: {
   h8Verdict: string;
 }): CoinExtra[] {
   const out: CoinExtra[] = [];
-  const pct = (x: number, d = 1) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(d)}%`;
+  const pct = (x: number, d = 1) => fmtSignedPct(x, d);
   const f = args.deribitFunding7d;
   out.push({
     label: "Funding crowding (the H8 rule: Deribit 7-day mean above 0.01% per 8 hours)",

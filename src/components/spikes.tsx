@@ -10,8 +10,9 @@ import { StockFactsFor } from "@/components/stock-facts";
 import { SpikeExtras, SpikeFollowTable, useSpikeFollow } from "@/components/spikes-extra";
 import type { SpikeFollowLoad } from "@/lib/daily-tabs.functions";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
+import { fmtSignedPct } from "@/components/ui/format";
 
-const signed = (x: number, d = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%`;
+const signed = (x: number, d = 1) => fmtSignedPct(x, d);
 const share = (x: number) => `${Math.round(x * 100)}%`;
 /** Shares or dollars in short form: 1.2M, 340K, $4.5B. "–" when unknown. */
 const short = (x: number | null | undefined, money = false) => {

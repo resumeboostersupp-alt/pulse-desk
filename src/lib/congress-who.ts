@@ -10,6 +10,7 @@
 // only reads what the filing says: an account named after an asset manager with no such words keeps its owner label.
 // The patterns were written from the descriptions, comments and account names of every row in the 2022-2026 House
 // reports (text only; no price or outcome was looked at), and src/lib/congress-who.test.ts holds real examples.
+import { fmtSignedPct } from "../components/ui/format.ts";
 
 export type Who = "own" | "spouse" | "joint" | "child" | "managed";
 
@@ -77,7 +78,8 @@ export function fmtPrice(n: number | null | undefined): string {
 }
 
 /** 0.0412 -> "+4.1%". */
-export const fmtPct = (x: number | null | undefined, d = 1) => (x == null || !Number.isFinite(x) ? "–" : `${x >= 0 ? "+" : "-"}${Math.abs(x * 100).toFixed(d)}%`);
+// The shared signed percent (true minus; a change that rounds to zero has no sign: it read "-0.0%").
+export const fmtPct = (x: number | null | undefined, d = 1) => fmtSignedPct(x, d);
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 

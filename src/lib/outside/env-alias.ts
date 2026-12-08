@@ -13,6 +13,7 @@ export const ENV_ALIASES: Record<string, string[]> = {
   ALPACA_KEY_ID: ["Alpaca_Key_Marketdata"],
   ALPACA_SECRET_KEY: ["Alpaca_secret_key"],
   SEC_CONTACT: ["SEC_DATA"],
+  DATA_GOV_API_KEY: ["GovInfo_DATA_KEY"],
 };
 
 export function applyEnvAliases(env: Record<string, string | undefined>): void {

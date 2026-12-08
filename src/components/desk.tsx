@@ -11,7 +11,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Activity, ChevronRight, Clock, Gauge, LayoutGrid, Menu, Newspaper, PanelLeftClose, PanelLeftOpen, Pin, RefreshCw, Search, Star, Sun, Target, Wallet, X } from "lucide-react";
 import { AppFooter, GROUP_ICON, HeaderStatus } from "@/components/app-shell";
 import { Tooltip } from "@/components/ui/tooltip";
-import { fundLabel, marketClock } from "@/components/ui/format";
+import { fundLabel, marketClock, fmtSignedPct } from "@/components/ui/format";
 import { TabFinder } from "@/components/ui/tab-finder";
 import { findHits, groupOpen, parseIds, pushRecent, togglePin, type FinderHit, type FinderItem } from "@/components/ui/tab-finder-logic";
 import { JumpBar, jumpToHeading, loadSeenSections, SEEN_KEY } from "@/components/ui/page-sections";
@@ -3181,7 +3181,7 @@ function PriceBook({
                           <span className="block text-[11px] text-muted md:hidden">5d {signedPct(t?.ret5)} · 20d {signedPct(t?.ret20)}</span>
                         )}
                       </td>
-                      <td className={`px-4 py-2 text-right font-mono ${quote.change >= 0 ? "text-up" : "text-down"}`}>{quote.price > 0 ? pct(quote.change) : "–"}</td>
+                      <td className={`px-4 py-2 text-right font-mono ${quote.price > 0 && pct(quote.change) !== "0.00%" ? (quote.change > 0 ? "text-up" : "text-down") : "text-muted"}`}>{quote.price > 0 ? pct(quote.change) : "–"}</td>
                       {showTrend && <td className={`hidden px-4 py-2 text-right font-mono md:table-cell ${t?.ret5 == null ? "text-muted" : t.ret5 >= 0 ? "text-up" : "text-down"}`}>{signedPct(t?.ret5)}</td>}
                       {showTrend && <td className={`hidden px-4 py-2 text-right font-mono md:table-cell ${t?.ret20 == null ? "text-muted" : t.ret20 >= 0 ? "text-up" : "text-down"}`}>{signedPct(t?.ret20)}{t?.from === "yahoo" ? <span className="ml-0.5 text-muted" title="From Yahoo Finance's daily closes: the scan does not cover this row">·</span> : null}</td>}
                     </tr>
@@ -3662,7 +3662,7 @@ function PremarketSection({ premarket, names, onOpen }: { premarket: ScreenerRes
   const scan = premarket.scan;
   const today = nyClock(Date.now()).day;
   const fresh = scan != null && scan.day === today;
-  const signed = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)}%`;
+  const signed = (x: number) => fmtSignedPct(x, 1);
   const time = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
   return (
     <section className="rounded-xl border border-border bg-surface">
@@ -3732,7 +3732,7 @@ function Screener({ result, onOpen, onOpenAny }: { result: ScreenerResult | null
     }
   };
   const pc = (hits: number, n: number) => (n ? `${((100 * hits) / n).toFixed(1)}%` : "—");
-  const signed = (x: number, digits = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(digits)}%`;
+  const signed = (x: number, digits = 1) => fmtSignedPct(x, digits);
   const avgMove = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : signed(x, 2));
   const column: Record<string, "surge" | "plunge" | "high63" | "low63"> ={ surge: "surge", plunge: "plunge", high: "high63", low: "low63" };
   return (
@@ -3900,7 +3900,7 @@ function candidatesOf(plays: PlaysResult | null) {
 }
 
 const capText = (cap: number) => (cap >= 1000 ? `$${(cap / 1000).toFixed(0)}B` : cap ? `$${cap}M` : "");
-const gainText = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(0)}%`;
+const gainText = (x: number) => fmtSignedPct(x, 0);
 
 function OpportunityStrip({ plays, onGo, onOpen }: { plays: PlaysResult | null; onGo: (tab: Tab) => void; onOpen: (quote: Quote) => void }) {
   const lead = leadRecord();
@@ -3952,7 +3952,7 @@ const lowerFirstWord = (t: string) => (/^[A-Z][a-z]/.test(t) ? t[0].toLowerCase(
 
 /** Every variable that was scored for picking or timing a stock, with what the test showed and whether the page uses it. */
 function variableChecks(): Array<{ name: string; found: string; used: "used" | "shown" | "dropped" }> {
-  const pcm = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(2)}%`;
+  const pcm = (x: number) => fmtSignedPct(x, 2);
   const out: Array<{ name: string; found: string; used: "used" | "shown" | "dropped" }> = [];
   const lead = factorResults.rows.find((row) => row.id === "momentum");
   const outside = outsideCheck();
@@ -3997,7 +3997,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
   const [fresh, setFresh] = useState(false);
   const [lastMonth, setLastMonth] = useState<"any" | "up" | "down">("any");
   const [copied, setCopied] = useState<string | null>(null);
-  const pc = (x: number, digits = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(digits)}%`;
+  const pc = (x: number, digits = 1) => fmtSignedPct(x, digits);
   const lead = factorResults.rows.find((row) => row.id === "momentum");
   const guarded = factorResults.rows.find((row) => row.id === "momentum+market");
   const outside = outsideCheck();
@@ -6260,7 +6260,7 @@ function Macro({ readings }: { readings: MacroReading[] | null }) {
     return 100 * ((row.first.hits + row.second.hits) / n - (row.first.baseHits + row.second.baseHits) / baseN);
   };
   const tooFew = macroResults.tests - macroResults.scored;
-  const move = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(2)}%`);
+  const move = (x: number | null | undefined) => fmtSignedPct(x, 2, "–");
   const rate = (hits: number, n: number) => (n ? `${Math.round((100 * hits) / n)}% of ${n}` : "–");
   return (
     <div className="space-y-4">

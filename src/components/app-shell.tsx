@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BarChart3, Briefcase, Coins, Home, Landmark, ShieldCheck, Trophy, type LucideIcon } from "lucide-react";
 import { agoShort, marketClock } from "@/components/ui/format";
+import { feedChip, type ChipTone, type HealthBody } from "@/lib/feed-chip";
 
 /**
  * The app shell's pieces (UI/UX round 3, 2026-12-07: "look like an enterprise grade platform"): the header's status
@@ -32,13 +33,39 @@ function useTick(ms = 30_000): number {
 
 /**
  * The header's status cluster. Market state comes from the exchange calendar; freshness is when the desk last read
- * its feeds (or "Live" while prices stream); the feed chip counts the start-up feeds loaded and failed and opens the
- * list of each feed's line.
+ * its feeds (or "Live" while prices stream); the feed chip shows the site's own health check (/api/health?detail=1:
+ * every kept feed against its own refresh time, and the collector, price, scan and bets checks), read on load and every
+ * ten minutes, and opens the list of what is late or failing plus this page's own start-up reads.
  */
+const HEALTH_EVERY_MS = 10 * 60_000;
+const DOT: Record<ChipTone, string> = { up: "bg-up", warn: "bg-warn", down: "bg-down", muted: "bg-muted" };
+const LINE: Record<ChipTone, string> = { up: "text-muted", warn: "text-warn", down: "text-down", muted: "text-muted" };
+
+/** The parsed /api/health?detail=1 answer: null until it answers, undefined when the read failed (a 503 still carries its body). */
+function useSiteHealth(): HealthBody | null | undefined {
+  const [body, setBody] = useState<HealthBody | null | undefined>(null);
+  useEffect(() => {
+    let alive = true;
+    const read = () =>
+      fetch("/api/health?detail=1", { cache: "no-store" })
+        .then((r) => r.json() as Promise<HealthBody>)
+        .then((b) => alive && setBody(b && typeof b === "object" ? b : undefined))
+        .catch(() => alive && setBody(undefined));
+    void read();
+    const t = window.setInterval(read, HEALTH_EVERY_MS);
+    return () => {
+      alive = false;
+      window.clearInterval(t);
+    };
+  }, []);
+  return body;
+}
+
 export function HeaderStatus({ checkedAt, streaming, connecting, health, feedTotal }: { checkedAt: number | null; streaming: number; connecting: boolean; health: string[]; feedTotal: number }) {
   const now = useTick();
   const clock = marketClock(now);
   const failed = health.filter((line) => line.endsWith("failed"));
+  const chip = feedChip(useSiteHealth());
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -74,21 +101,25 @@ export function HeaderStatus({ checkedAt, streaming, connecting, health, feedTot
         )}
       </span>
       <div ref={box} className="relative">
-        <button type="button" className="status-chip" aria-expanded={open} onClick={() => setOpen((o) => !o)} title="Each start-up feed and whether it loaded">
-          <span aria-hidden="true" className={`h-2 w-2 rounded-full ${failed.length ? "bg-down" : loaded ? "bg-up" : "bg-warn"}`} />
-          {failed.length ? (
-            <span className="font-medium text-down">
-              {failed.length} feed{failed.length === 1 ? "" : "s"} failed
-            </span>
-          ) : (
-            <span>
-              Feeds <span className="num text-fg">{Math.min(health.length, feedTotal)}/{feedTotal}</span>
-            </span>
-          )}
+        <button type="button" className="status-chip" aria-expanded={open} onClick={() => setOpen((o) => !o)} title={chip.title || "The site's health check"}>
+          <span aria-hidden="true" className={`h-2 w-2 rounded-full ${DOT[chip.tone]}`} />
+          <span className={chip.tone === "down" ? "font-medium text-down" : chip.tone === "warn" ? "font-medium text-warn" : undefined}>{chip.label}</span>
         </button>
         {open && (
           <div role="dialog" aria-label="Feed health" className="absolute right-0 top-[calc(100%+6px)] z-40 max-h-[60vh] w-80 overflow-y-auto rounded-lg border border-border-strong bg-surface p-3 shadow-[var(--shadow-pop)]">
-            <p className="t-label mb-2">{failed.length ? `${failed.length} of ${health.length} feeds failed` : loaded ? `${health.length} feeds loaded` : `Loading feeds… ${health.length} of ${feedTotal}`}</p>
+            <p className="t-label mb-1">The site's feeds</p>
+            <p className="mb-2 text-xs text-muted">{chip.title || "Reading the site's health check…"}</p>
+            {chip.lines.length > 0 && (
+              <ul className="mb-3 space-y-1">
+                {chip.lines.map((line) => (
+                  <li key={line.text} className={`text-xs ${LINE[line.tone]}`}>
+                    {line.text}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="t-label mb-1">This page's start-up reads</p>
+            <p className="mb-1 text-xs text-muted">{failed.length ? `${failed.length} of ${health.length} failed in this browser` : loaded ? `All ${health.length} loaded` : `Loading… ${health.length} of ${feedTotal}`}</p>
             <ul className="space-y-1">
               {health.map((line) => (
                 <li key={line} className={`font-mono text-xs ${line.endsWith("failed") ? "text-down" : "text-muted"}`}>

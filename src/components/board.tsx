@@ -3,6 +3,7 @@
 // kv rows the collector's "board" step keeps (src/lib/board.server.ts); this page works nothing out. Method details
 // sit in closed folds. No advice, no sizing, no orders.
 import { useEffect, useState } from "react";
+import { allBlank } from "@/lib/table-columns";
 import { CatalystChip, EarningsWindowChip } from "@/components/catalysts";
 import { AfterHoursChip, useAfterHoursMap } from "@/components/after-hours";
 import { useServerFn } from "@tanstack/react-start";
@@ -218,10 +219,14 @@ export function ForwardScoreboard() {
 /** One row per registered forward test: what it has so far, its bar and deadline, and its status. */
 export function ScoreboardTable({ rows, loading }: { rows: ScoreRow[] | null; loading: boolean }) {
   const list = rows;
+  // Hit rate and baseline are hidden while no test has graded a call (every row a dash): said in a line instead.
+  const noHit = allBlank(list, (r) => r.hitRate);
+  const noBase = allBlank(list, (r) => r.baseRate);
   return (
     <Panel id="forward-scoreboard">
       <PanelHeader eyebrow="Forward tests" title="Scoreboard">
         Every registered test that writes its calls down before the outcome, with what it has so far. A dash means its store keeps no such count.
+        {noHit || noBase ? ` ${noHit && noBase ? "Hit rate and baseline columns are" : noHit ? "The hit rate column is" : "The baseline column is"} hidden until a test has one to show.` : ""}
       </PanelHeader>
       {!list ? (
         <p className="px-4 py-4 text-sm text-muted sm:px-5">{loading ? "Loading…" : `Not stored yet (${MISSING}).`}</p>
@@ -234,8 +239,8 @@ export function ScoreboardTable({ rows, loading }: { rows: ScoreRow[] | null; lo
                 <th className="px-2 py-2 font-medium">Registered</th>
                 <th className="px-2 py-2 text-right font-medium">Written</th>
                 <th className="px-2 py-2 text-right font-medium">Graded</th>
-                <th className="px-2 py-2 text-right font-medium">Hit rate</th>
-                <th className="px-2 py-2 text-right font-medium">Baseline</th>
+                {!noHit && <th className="px-2 py-2 text-right font-medium">Hit rate</th>}
+                {!noBase && <th className="px-2 py-2 text-right font-medium">Baseline</th>}
                 <th className="px-2 py-2 font-medium">Judged at</th>
                 <th className="px-2 py-2 text-right font-medium">Days left</th>
                 <th className="px-4 py-2 font-medium">Status</th>
@@ -252,8 +257,8 @@ export function ScoreboardTable({ rows, loading }: { rows: ScoreRow[] | null; lo
                   <td className="px-2 py-2 font-mono text-xs">{r.registered ?? MISSING}</td>
                   <td className="px-2 py-2 text-right font-mono text-xs">{count(r.firings)}{r.firings != null && r.unit ? <span className="block text-muted">{r.unit}</span> : null}</td>
                   <td className="px-2 py-2 text-right font-mono text-xs">{count(r.graded)}</td>
-                  <td className="px-2 py-2 text-right font-mono text-xs">{share(r.hitRate)}</td>
-                  <td className="px-2 py-2 text-right font-mono text-xs">{share(r.baseRate)}</td>
+                  {!noHit && <td className="px-2 py-2 text-right font-mono text-xs">{share(r.hitRate)}</td>}
+                  {!noBase && <td className="px-2 py-2 text-right font-mono text-xs">{share(r.baseRate)}</td>}
                   <td className="px-2 py-2 text-xs">{r.bar ?? MISSING}{r.deadline ? <span className="block text-muted">or {r.deadline}</span> : null}</td>
                   <td className="px-2 py-2 text-right font-mono text-xs">{r.daysLeft == null ? MISSING : r.daysLeft < 0 ? "past" : r.daysLeft}</td>
                   <td className="px-4 py-2"><Pill tone={STATUS_TONE[r.status] ?? "muted"} dot>{r.status}</Pill></td>

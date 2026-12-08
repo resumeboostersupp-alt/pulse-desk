@@ -10,12 +10,13 @@ import { AnswerLine } from "@/components/ui/answer-line";
 import { moversSince } from "@/lib/proof-tabs";
 import { wordIs } from "@/lib/verdict-words";
 import { StockFactsFor } from "@/components/stock-facts";
+import { fmtSignedPct } from "@/components/ui/format";
 
 /** Matches the shape of LivePrice in use-live-prices.ts: asOf may be unknown. */
 export type LivePrices = Record<string, { price: number; asOf: number | null; /** False when the quote is a last print: market closed, or delayed. */ live?: boolean }>;
 
 const pc = (x: number | null | undefined, digits = 1) => (x == null || !Number.isFinite(x) ? "n/a" : `${x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(digits)}%`);
-const signed = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)}%`;
+const signed = (x: number) => fmtSignedPct(x, 1);
 const money = (x: number) => `$${x.toFixed(2)}`;
 /** A price's time, with its date when it is not from today. */
 const time = (ms: number) => {
