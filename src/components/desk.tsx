@@ -130,7 +130,8 @@ import { CryptoBoard } from "@/components/crypto-board";
 import { CoinDevCard, CryptoDevTable, CryptoGlanceCard } from "@/components/crypto-dev";
 import { ListedDirectory } from "@/components/listed-directory";
 import { WideScanSection } from "@/components/coverage";
-import { futuresPageNote, isTorontoListing } from "@/lib/market-lists";
+import { futuresPageNote } from "@/lib/market-lists";
+import { listingCurrency } from "@/lib/world-exchanges";
 import { NflDesk } from "@/components/nfl-desk";
 import { SportsSlate } from "@/components/sports-slate";
 import { PriceAt } from "@/components/ui/price-at";
@@ -3050,12 +3051,12 @@ function PriceBook({
                         {kind === "crypto" && <CoinDriverStrip coin={quote.symbol} className="mt-1" />}
                       </td>
                       <td className="hidden px-4 py-2 font-mono text-xs sm:table-cell">{(() => {
-                        const st = rowStatus({ asOf: quote.asOf, kind: quote.kind, symbol: quote.symbol, live, streamed: quote.kind === "crypto" ? socket === "live" : !!quote.feed && tape === "live" && (!streamingFeeds || streamingFeeds.has(quote.feed)), now });
+                        const st = rowStatus({ asOf: quote.asOf, kind: quote.kind, symbol: quote.symbol, live, streamed: quote.kind === "crypto" ? socket === "live" && quote.venue !== "kraken" : !!quote.feed && tape === "live" && (!streamingFeeds || streamingFeeds.has(quote.feed)), now });
                         return <span className={st.tone === "live" ? "text-primary" : st.tone === "stream" ? "text-fg" : "text-muted"}>{st.text}</span>;
                       })()}</td>
                       <td className="px-4 py-2 text-right font-mono">
                         {quote.price > 0 ? fmt(quote.price) : "–"}
-                        {quote.price > 0 && isTorontoListing(quote.id) ? <span className="ml-1 text-xs text-muted">CAD</span> : null}
+                        {quote.price > 0 && listingCurrency(quote.id) ? <span className="ml-1 text-xs text-muted">{listingCurrency(quote.id)}</span> : null}
                         {/* The status column is hidden on a phone, so the print's age rides under the price. */}
                         <span className={`block text-[11px] sm:hidden ${live ? "text-primary" : "text-muted"}`} suppressHydrationWarning>{printAge(quote.asOf, now, live)}</span>
                         {showTrend && (

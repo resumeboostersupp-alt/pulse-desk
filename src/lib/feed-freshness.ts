@@ -15,6 +15,11 @@
 //   EARLIER close is used: that can only call a quiet print "closed", never call a fresh one "late".
 // - AND Toronto listings (a stock or fund whose symbol ends ".TO", 2026-12-07): the TSX session and Canadian holidays
 //   (src/lib/tsx-calendar.ts), so Family Day or Canada Day does not call every Toronto price late.
+// - AND the other world listings (".L", ".DE", ".SW", ".T", ".HK", ".TW", ".AX", ".NS", ".SA", 2026-12-07 assets round
+//   2): their exchange's own session and holidays (src/lib/world-exchanges.ts), on time up to WORLD_ON_TIME_MS because
+//   Yahoo's prints for them arrive 15 to 20 minutes late. The cash indexes of those exchanges (^FTSE, ^N225 ...) keep
+//   their INDEX_SESSIONS hours and now also skip their exchange's holidays.
+import { exchangeOfListing, localTime, WORLD_EXCHANGES, worldHoliday, worldLastTradingMoment, worldOpen } from "./world-exchanges.ts";
 import { closeMinuteOf, isMarketOpen, lastClosedSession, newYorkNow } from "./nyse-calendar.ts";
 import { tsxLastTradingMoment, tsxOpen } from "./tsx-calendar.ts";
 
@@ -48,6 +53,10 @@ export function thinFxPair(symbol: string | null | undefined): boolean {
   for (let i = 0; i < letters.length; i += 3) if (!LIQUID_FX.has(letters.slice(i, i + 3))) return true;
   return false;
 }
+
+/** On-time gap for a world listing while its exchange trades: Yahoo's prints arrive 15 to 20 minutes late (measured
+ * 2026-12-08 on Tokyo and Sydney: 20 minutes), so 35 minutes still counts as on time. */
+export const WORLD_ON_TIME_MS = 35 * 60_000;
 
 /** A print this new is called live. */
 export const LIVE_MS = 2 * 60_000;
@@ -146,12 +155,27 @@ export function indexTradingNow(s: IndexSession, ms: number): boolean {
 const sessionOf = (kind: PriceKind, symbol?: string | null): IndexSession | null => (kind === "futures" && symbol ? INDEX_SESSIONS[symbol] ?? null : null);
 /** A Toronto listing: a stock or fund whose symbol ends ".TO". */
 const torontoOf = (kind: PriceKind, symbol?: string | null): boolean => kind === "equity" && /\.TO$/i.test(String(symbol ?? ""));
-const tradingAt = (kind: PriceKind, ms: number, s: IndexSession | null, toronto = false) => (toronto ? tsxOpen(ms) : s ? indexTradingNow(s, ms) : tradingNow(kind, ms));
-/** The last moment a cash index traded, at or before `ms` (a quarter hour at a time, at most five days back). */
-function indexLastTrading(s: IndexSession, ms: number): number {
-  if (indexTradingNow(s, ms)) return ms;
+/** A world listing outside Toronto (".L", ".T" ...): its exchange code, else null. */
+const worldOf = (kind: PriceKind, symbol?: string | null): string | null => {
+  if (kind !== "equity") return null;
+  const x = exchangeOfListing(symbol);
+  return x && x.code !== "TO" ? x.code : null;
+};
+/** The exchange whose holidays a cash index skips (^FTSE is London's), from world-exchanges.ts. */
+const INDEX_EXCHANGE: ReadonlyMap<string, string> = new Map(Object.values(WORLD_EXCHANGES).flatMap((x) => x.indexes.map((id) => [id, x.code] as [string, string])));
+/** A cash index in its session and not on its exchange's known holiday. */
+function indexOpen(s: IndexSession, ms: number, symbol?: string | null): boolean {
+  if (!indexTradingNow(s, ms)) return false;
+  const code = symbol ? INDEX_EXCHANGE.get(symbol) : undefined;
+  return !(code && code !== "TO" && worldHoliday(code, localTime(s.tz, ms).day) === true);
+}
+const tradingAt = (kind: PriceKind, ms: number, s: IndexSession | null, toronto = false, world: string | null = null, symbol?: string | null) =>
+  toronto ? tsxOpen(ms) : world ? worldOpen(world, ms) : s ? indexOpen(s, ms, symbol) : tradingNow(kind, ms);
+/** The last moment a cash index traded, at or before `ms` (five minutes at a time, at most twelve days back). */
+function indexLastTrading(s: IndexSession, ms: number, symbol?: string | null): number {
+  if (indexOpen(s, ms, symbol)) return ms;
   let t = Math.floor(ms / 300_000) * 300_000;
-  for (let i = 0; i < 5 * 288 && !indexTradingNow(s, t - 1); i++) t -= 300_000;
+  for (let i = 0; i < 12 * 288 && !indexOpen(s, t - 1, symbol); i++) t -= 300_000;
   return t;
 }
 
@@ -204,16 +228,17 @@ export function spanText(ms: number): string {
 export function priceAge(asOf: number | null | undefined, kind: PriceKind, now: number, symbol?: string | null): PriceAge {
   const session = sessionOf(kind, symbol);
   const toronto = torontoOf(kind, symbol);
+  const world = worldOf(kind, symbol);
   if (asOf == null || !Number.isFinite(asOf) || asOf <= 0) return { state: "unknown", ageMs: null, text: "The source gave no trade time." };
   const age = Math.max(0, now - asOf);
   if (age <= LIVE_MS) return { state: "live", ageMs: age, text: "Live." };
-  const limit = ON_TIME_MS[kind];
-  if (tradingAt(kind, now, session, toronto)) {
+  const limit = world ? WORLD_ON_TIME_MS : ON_TIME_MS[kind];
+  if (tradingAt(kind, now, session, toronto, world, symbol)) {
     return age <= limit
       ? { state: "recent", ageMs: age, text: `Last trade ${spanText(age)} ago.` }
       : { state: "late", ageMs: age, text: `Last trade ${spanText(age)} ago, later than the ${spanText(limit)} expected while the market is open.` };
   }
-  const stopped = toronto ? tsxLastTradingMoment(now) : session ? indexLastTrading(session, now) : lastTradingMoment(kind, now);
+  const stopped = toronto ? tsxLastTradingMoment(now) : world ? worldLastTradingMoment(world, now) : session ? indexLastTrading(session, now, symbol) : lastTradingMoment(kind, now);
   return asOf >= stopped - limit
     ? { state: "closed", ageMs: age, text: `Market closed; this is the last trade before it shut (${spanText(age)} ago).` }
     : { state: "late", ageMs: age, text: `Last trade ${spanText(age)} ago, before the market's last trading stretch ended.` };
@@ -221,7 +246,7 @@ export function priceAge(asOf: number | null | undefined, kind: PriceKind, now: 
 
 /** How long a quote may be kept and shared: one minute while its market trades, ten minutes while it is shut. */
 export function quoteKeepMs(kind: PriceKind, now: number, symbol?: string | null): number {
-  return tradingAt(kind, now, sessionOf(kind, symbol), torontoOf(kind, symbol)) ? 60_000 : 10 * 60_000;
+  return tradingAt(kind, now, sessionOf(kind, symbol), torontoOf(kind, symbol), worldOf(kind, symbol), symbol) ? 60_000 : 10 * 60_000;
 }
 
 /** Keep length for something priced off the stock session (an option chain, a stock's quote): `open` in the session, `shut` otherwise. */

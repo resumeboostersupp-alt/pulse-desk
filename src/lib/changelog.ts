@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "More stocks and coins: the largest listings of ten world exchanges, 49 more coins",
+    changes: [
+      { kind: "data", text: "Stocks: 803 more listings on the board from ten exchanges, each in its own currency: London (the FTSE 100, in pence), Frankfurt (DAX and MDAX, euros), Zurich (40 largest Swiss companies by trading, francs), Tokyo (TOPIX Core30 and Large70, yen), Hong Kong (80 most traded, HK dollars), Taipei (50 largest, Taiwan dollars), Sydney (80 most traded, Australian dollars), Toronto (85 more, so the 100 largest companies are all there, Canadian dollars), Mumbai (the Nifty 100, rupees) and São Paulo (the Ibovespa, reais). Each list comes from the exchange's own free file, and every listing was priced once before it was added. Each opens in Find, on the chart and in the asset panel." },
+      { kind: "data", text: "Each exchange keeps its own hours, lunch breaks and holidays, so a closed exchange reads Closed, not late. Prices from these exchanges reach the site about 15 to 20 minutes after the trade, and their rows say Delayed by the exchange. Toronto's arrive in real time. Seoul, Paris and Amsterdam are not added yet: their exchanges' lists turned the site's read down." },
+      { kind: "data", text: "Coins: 33 more Coinbase coins and 16 coins only Kraken trades against the dollar, each with at least $250,000 traded in the day. Dollar- and euro-pegged coins are left out. Kraken coins have no live socket here, so the 15-second check prices them, and their charts use Kraken's own daily bars." },
+      { kind: "feature", text: "Every US-listed stock and fund (the directory on the Stocks tab): the rows on screen now stream live when the stream has room, marked Live. Otherwise they show the one-minute check's price with its trade time." },
+      { kind: "data", text: "The daily price check now also samples one listing from every world exchange and one from each US exchange each weekday. It checks the day's change, the label and the exchange calendar." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "An open page now picks up site updates",
     changes: [
       { kind: "fix", text: "A page left open kept running the version it was loaded with, so fixes (such as the Commodities group buttons) did not reach it until a manual reload. The page now checks every five minutes and whenever you come back to it: after a minute or more away it reloads itself; otherwise a bar at the bottom says the site has been updated, with a Reload button." },

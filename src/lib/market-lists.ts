@@ -6,6 +6,8 @@
 // which are left exactly as they were; scripts/backtest-entry-open-close.mjs reads those six by name from that file's
 // text, so nothing here may be named after them.
 
+import { KRAKEN_COINS, MORE_COINBASE_COINS } from "./more-coins-data.ts";
+
 export type BoardKind = "equity" | "crypto" | "fx" | "futures";
 
 /** Coins added on 2026-12-05: with the board's 18, the 60 coins with the most dollar trading against USD on Coinbase
@@ -67,8 +69,24 @@ export const ADDED_COINS: Array<{ symbol: string; label: string; name: string }>
  */
 export const YAHOO_PLAIN_COINS = new Set(["XLM-USD", "HBAR-USD", "ALGO-USD", "AAVE-USD", "ICP-USD", "FIL-USD", "SHIB-USD", "ZEC-USD", "CRV-USD", "QNT-USD", "INJ-USD"]);
 
-/** Added coins whose prices and history come from Coinbase Exchange, never from Yahoo. */
-export const COINBASE_ONLY_COINS = new Set(ADDED_COINS.map((c) => c.symbol).filter((id) => !YAHOO_PLAIN_COINS.has(id)));
+/** Added coins whose prices and history come from Coinbase Exchange, never from Yahoo (the 2026-12-07 additions too). */
+export const COINBASE_ONLY_COINS = new Set([...ADDED_COINS.map((c) => c.symbol).filter((id) => !YAHOO_PLAIN_COINS.has(id)), ...MORE_COINBASE_COINS.map((c) => c[0])]);
+
+/**
+ * Coins added on 2026-12-07 (assets round 2): every further Coinbase USD product and every Kraken USD pair Coinbase does
+ * not trade, with at least $250,000 traded in the day (src/lib/more-coins-data.ts, scripts/build-more-coins.mjs). The
+ * Coinbase ones are priced like the coins above (Coinbase's day summary on the board, its socket while on screen, its
+ * daily candles on the chart). The Kraken ones are priced by Kraken's ticker on the board's 15-second poll (Kraken has
+ * no socket on this site) and charted from Kraken's daily bars; their change is since 00:00 UTC, Kraken's day open.
+ */
+export const MORE_COIN_ITEMS: Array<{ symbol: string; label: string; name: string; venue: "coinbase" | "kraken" }> = [
+  ...MORE_COINBASE_COINS.map(([symbol, label, name]) => ({ symbol, label, name, venue: "coinbase" as const })),
+  ...KRAKEN_COINS.map(([symbol, label, name]) => ({ symbol, label, name: name === label ? `${label} (Kraken)` : `${name} (Kraken)`, venue: "kraken" as const })),
+];
+/** Kraken coins by board id: the Kraken pair name (for its bars) and ticker key (for its prices). */
+export const KRAKEN_PAIRS: ReadonlyMap<string, { pair: string; key: string }> = new Map(KRAKEN_COINS.map(([id, , , pair, key]) => [id, { pair, key }]));
+/** Whether a coin id is read from Kraken (no Coinbase product, no socket). */
+export const isKrakenCoin = (id: string | null | undefined): boolean => KRAKEN_PAIRS.has(String(id ?? ""));
 
 /** The board's original 18 coins (COINS in market.functions.ts), in its order. */
 export const ORIGINAL_COIN_IDS = ["BTC-USD", "ETH-USD", "SOL-USD", "XRP-USD", "BNB-USD", "DOGE-USD", "LINK-USD", "ADA-USD", "AVAX-USD", "DOT-USD", "LTC-USD", "BCH-USD", "UNI-USD", "ATOM-USD", "NEAR-USD", "APT-USD", "SUI-USD", "TON-USD"];

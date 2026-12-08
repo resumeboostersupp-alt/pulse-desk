@@ -8,6 +8,8 @@
 //   - the ECB's USD reference rate (data-api.ecb.europa.eu, one request);
 //   - the Treasury's 10-year from the stored par curve (kv "feed:macro-tsy-curve", no request);
 // and writes kv "price-audit". It never changes a price, a label or a stored copy.
+// Since 2026-12-07 (assets round 2) a second Yahoo spark request audits a wider sample that changes each day: one
+// listing from every world exchange on the board and one from each US exchange (price-audit-wide.ts).
 //
 // HOSTS. Yahoo is not asked while another Yahoo reader's pause is on; a 403, 418, 429, 451 from any host goes into kv
 // "data-quality-refusals" (the source watch lists it) and that host is left alone for a day. No host is tried instead.
@@ -158,6 +160,29 @@ export async function collectPriceAudit(sql: Sql, opts: { now?: number; deps?: A
     const label = checkDelayLabel(s, now);
     if (label) rows.push(label);
     if (s.kind !== "coin" && s.kind !== "yield") rows.push(checkChangeBase(s));
+  }
+
+  // 1b. The wider daily sample (assets round 2, price-audit-wide.ts): one listing per world exchange and one per US
+  // exchange, ONE more spark request; the stale-label, calendar and change-base checks.
+  if (!yahooHeld) {
+    try {
+      const [{ wideAuditSample, checkSessionLabel }, { listedDirectory }] = await Promise.all([import("./price-audit-wide.ts"), import("./listed-directory-data.ts")]);
+      const wide = wideAuditSample(nyDay(now), listedDirectory.rows);
+      const url = `https://query1.finance.yahoo.com/v7/finance/spark?symbols=${wide.map(encodeURIComponent).join(",")}&range=1d&interval=1m`;
+      const got = readSparkSeries(await get("query1.finance.yahoo.com", url));
+      for (const id of wide) {
+        const s = got.get(id);
+        if (!s) {
+          rows.push({ id, what: `${id} wider sample`, ok: false, check: "price", text: `${id}: Yahoo gave no price in the wider sample.` });
+          continue;
+        }
+        const shown: Shown = { ...s.shown, kind: "equity" };
+        rows.push(checkSessionLabel(shown, now));
+        rows.push(checkChangeBase(shown));
+      }
+    } catch (e) {
+      await refuse(e);
+    }
   }
 
   // 2. Coins: Coinbase's last trade.

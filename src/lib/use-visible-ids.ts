@@ -99,7 +99,7 @@ function sameSet(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
  * Coins by Coinbase product id; everything else by its Yahoo feed symbol. Sorted, so scrolling never changes the list.
  */
 export function boardWatchList(
-  rows: ReadonlyArray<{ id: string; kind: string; feed?: string | null }>,
+  rows: ReadonlyArray<{ id: string; kind: string; feed?: string | null; venue?: string | null }>,
 ): { coins: string[]; feeds: Array<[feed: string, id: string]> } {
   const coins: string[] = [];
   const feeds: Array<[string, string]> = [];
@@ -107,6 +107,8 @@ export function boardWatchList(
   for (const row of rows) {
     if (seen.has(row.id)) continue;
     seen.add(row.id);
+    // Kraken coins (2026-12-07) have no socket here: the 15-second poll prices them.
+    if (row.kind === "crypto" && row.venue === "kraken") continue;
     if (row.kind === "crypto") coins.push(row.id);
     else if (row.feed) feeds.push([row.feed, row.id]);
   }

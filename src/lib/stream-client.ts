@@ -11,6 +11,7 @@
 
 import { readFrame } from "./live-feed.ts";
 import { afterClose, readCoinbaseFrame, type SocketHealth } from "./live-hub.ts";
+import { isKrakenCoin } from "./market-lists.ts";
 import { PYTH_STREAM_URL, pythCoinIdFor, pythIdFor, pythSubscriptionFrames, readPythMessage } from "./pyth-feeds.ts";
 
 /** How a Coinbase coin is written in the Pyth book (a Yahoo id is written as is). */
@@ -118,6 +119,9 @@ export class StreamClient {
 
   /** Starts watching one symbol; returns the stop function. The listener gets every newer tick for it. */
   watch(source: StreamSource, id: string, listener: Listener): () => void {
+    // A coin read from Kraken has no Coinbase product: asking Coinbase's socket for it would be refused, so it is not
+    // asked for at all (the page's 15-second poll prices it).
+    if (source === "coinbase" && isKrakenCoin(id)) return () => {};
     const k = this.qkey(source, id);
     let set = this.listeners.get(k);
     if (!set) this.listeners.set(k, (set = new Set()));

@@ -11,7 +11,8 @@ import { crowdResults } from "@/lib/crowd-results";
 import { bucketChance, ENSEMBLE_SPREAD } from "@/lib/events";
 import { fredSeries } from "@/lib/fred";
 import { MONTHS, MONTH_NAMES, REVENUE_TAGS, daysBetween, eventKey, pickRows, quarterlyRevenue, type Fact, type Quarter } from "@/lib/feed-math";
-import { ADDED_COINS, ADDED_ETFS, ADDED_FUTURES, ADDED_FX, CANADA_GROUP, CANADA_TSX, COINBASE_ONLY_COINS, everyListingItems, FUTURES_GROUP, ORIGINAL_COIN_IDS, TREASURY_YIELDS, WORLD_INDEXES, YAHOO_PLAIN_COINS, type ListedMarket } from "@/lib/market-lists";
+import { ADDED_COINS, ADDED_ETFS, ADDED_FUTURES, ADDED_FX, CANADA_GROUP, CANADA_TSX, COINBASE_ONLY_COINS, everyListingItems, FUTURES_GROUP, KRAKEN_PAIRS, MORE_COIN_ITEMS, ORIGINAL_COIN_IDS, TREASURY_YIELDS, WORLD_INDEXES, YAHOO_PLAIN_COINS, type ListedMarket } from "@/lib/market-lists";
+import { worldListingItems } from "@/lib/world-listings";
 import { EVERY_US_LISTING } from "@/lib/every-stock-data";
 import { bigMoveHolds, cleanBars, parseYahooDaily, quoteCheck, sourceTime, stillHeld, type BarEvents } from "@/lib/price-quality";
 
@@ -27,6 +28,8 @@ export type Quote = {
   feed?: string;
   /** Futures: the contract's group (Energy, Metals, …). Currencies: Majors, Crosses, … Absent elsewhere. */
   group?: string;
+  /** "kraken" for a coin read from Kraken's ticker (no socket: the 15-second poll prices it). Absent elsewhere. */
+  venue?: "kraken";
 };
 
 export type Series = Quote & {
@@ -235,7 +238,7 @@ const FUTURES: Array<[string, string]> = [
 // setups scan (SCAN), the collector (scoredBoardQuotes, which stores prices and entry/exit levels) and
 // scripts/backtest-entry-open-close.mjs (which reads those six lists from this file's text) see only them.
 // The lists below widen what the page shows, searches and opens; nothing scored reads them.
-type BoardItem = { id: string; symbol: string; name: string; kind: Quote["kind"]; yahoo: string; group?: string };
+type BoardItem = { id: string; symbol: string; name: string; kind: Quote["kind"]; yahoo: string; group?: string; venue?: "kraken" };
 
 const SCORED_BOARD_ITEMS = (): BoardItem[] => [
   ...NAMES.map(([symbol, name]) => ({ id: symbol, symbol, name, kind: "equity" as const, yahoo: symbol })),
@@ -259,7 +262,12 @@ const WIDE_BOARD_ITEMS: BoardItem[] = [
   // fund type; and the largest Toronto listings in CAD (market-lists.ts CANADA_TSX).
   ...everyListingItems(EVERY_US_LISTING, new Set([...ORIGINAL_EQUITY, ...ADDED_ETF_ITEMS].map((item) => item.id))).map((e) => ({ id: e.symbol, symbol: e.symbol, name: e.name, kind: "equity" as const, yahoo: e.symbol, group: e.group })),
   ...CANADA_TSX.map((e) => ({ id: e.symbol, symbol: e.symbol, name: e.name, kind: "equity" as const, yahoo: e.symbol, group: CANADA_GROUP })),
+  // The largest listings of London, Frankfurt, Zurich, Tokyo, Hong Kong, Taipei, Sydney, Toronto (more), Mumbai and São
+  // Paulo (2026-12-07, src/lib/world-exchanges.ts and world-listings-data.ts), in each exchange's own currency.
+  ...worldListingItems(new Set(CANADA_TSX.map((e) => e.symbol))).map((e) => ({ id: e.id, symbol: e.symbol, name: e.name, kind: "equity" as const, yahoo: e.id, group: e.group })),
   ...[...COINS, ...ADDED_COINS].map((c) => ({ id: c.symbol, symbol: c.label, name: c.name, kind: "crypto" as const, yahoo: yahooCoin(c.symbol) })),
+  // Every further coin with real dollar trading on Coinbase or Kraken (2026-12-07, market-lists.ts MORE_COIN_ITEMS).
+  ...MORE_COIN_ITEMS.map((c) => ({ id: c.symbol, symbol: c.label, name: c.name, kind: "crypto" as const, yahoo: c.venue === "kraken" ? `kraken:${c.symbol}` : c.symbol, ...(c.venue === "kraken" ? { venue: "kraken" as const } : {}) })),
   ...FX.map((c) => ({ id: c.id, symbol: c.symbol, name: c.name, kind: "fx" as const, yahoo: c.yahoo, group: "Majors" })),
   ...ADDED_FX.map((c) => ({ id: c.id, symbol: c.symbol, name: c.name, kind: "fx" as const, yahoo: c.yahoo, group: c.group as string })),
   ...[...FUTURES, ...ADDED_FUTURES].map(([symbol, name]) => ({ id: symbol, symbol, name, kind: "futures" as const, yahoo: symbol, group: FUTURES_GROUP[symbol] as string | undefined })),
@@ -338,6 +346,46 @@ async function coinbaseBars(id: string, clean = false): Promise<{ price: number;
   // The candles are sorted oldest first above, so the newest is the last.
   const newestStart = bars[bars.length - 1].t;
   return { price: last, change: prev ? last / prev - 1 : 0, asOf: Number.isFinite(newestStart) ? newestStart : Math.floor(Date.now() / 60000) * 60000, bars, badPrints };
+}
+
+/** Kraken's daily bars for one pair: [time, open, high, low, close, vwap, volume, count], oldest first; the last is today's. */
+async function krakenBars(id: string): Promise<{ price: number; change: number; asOf: number; bars: Bar[]; badPrints?: number } | null> {
+  const k = KRAKEN_PAIRS.get(id);
+  if (!k) return null;
+  const raw = (await getJson(`https://api.kraken.com/0/public/OHLC?pair=${encodeURIComponent(k.pair)}&interval=1440`)) as { error?: string[]; result?: Record<string, unknown> };
+  const rows = Object.entries(raw?.result ?? {}).find(([key]) => key !== "last")?.[1];
+  if (!Array.isArray(rows)) return null;
+  const bars: Bar[] = [];
+  for (const row of rows as unknown[]) {
+    if (!Array.isArray(row)) continue;
+    const [t, o, h, l, c, , v] = (row as Array<string | number>).map(Number);
+    if (![t, h, l, c].every(Number.isFinite) || c <= 0) continue;
+    const hi = Math.max(h, c);
+    const lo = Math.min(l, c);
+    bars.push({ t: t * 1000, c, h: hi, l: lo, ...(o > 0 ? { o: Math.min(hi, Math.max(lo, o)) } : {}), ...(Number.isFinite(v) && v >= 0 ? { v } : {}) });
+  }
+  const cleaned = cleanBars(bars);
+  if (cleaned.bars.length < 2) return null;
+  const last = cleaned.bars[cleaned.bars.length - 1];
+  const prev = cleaned.bars[cleaned.bars.length - 2].c;
+  // The newest bar's own start (00:00 UTC of its day), never the time of this read.
+  return { price: last.c, change: prev ? last.c / prev - 1 : 0, asOf: last.t, bars: cleaned.bars, badPrints: cleaned.dropped.length };
+}
+
+/** Kraken's ticker for the board's Kraken coins, in one request: last trade and the change since today's open (00:00 UTC). */
+async function krakenDay(items: BoardItem[]): Promise<Map<string, { price: number; change: number }>> {
+  const out = new Map<string, { price: number; change: number }>();
+  const pairs = items.map((item) => KRAKEN_PAIRS.get(item.id)).filter((k): k is { pair: string; key: string } => k != null);
+  if (!pairs.length) return out;
+  const raw = (await getJson(`https://api.kraken.com/0/public/Ticker?pair=${pairs.map((k) => encodeURIComponent(k.pair)).join(",")}`)) as { result?: Record<string, { c?: string[]; o?: string }> };
+  for (const item of items) {
+    const k = KRAKEN_PAIRS.get(item.id);
+    const t = k ? raw?.result?.[k.key] : undefined;
+    const price = Number(t?.c?.[0]);
+    const open = Number(t?.o);
+    if (Number.isFinite(price) && price > 0 && Number.isFinite(open) && open > 0) out.set(item.id, { price, change: price / open - 1 });
+  }
+  return out;
 }
 
 /** A market's daily bars from the source that actually carries it. */
@@ -482,13 +530,15 @@ async function coinbaseDay(): Promise<Map<string, { price: number; change: numbe
  * change is over the last 24 hours (Coinbase's day summary), not since a daily close.
  */
 export async function quoteWide(items: BoardItem[]): Promise<Quote[]> {
-  const fromYahoo = items.filter((item) => !COINBASE_BARS.has(item.yahoo));
+  const fromKraken = items.filter((item) => item.venue === "kraken");
+  const fromYahoo = items.filter((item) => !COINBASE_BARS.has(item.yahoo) && item.venue !== "kraken");
   const fromCoinbase = items.filter((item) => COINBASE_BARS.has(item.yahoo));
   const chunks: BoardItem[][] = [];
   for (let i = 0; i < fromYahoo.length; i += 20) chunks.push(fromYahoo.slice(i, i + 20));
-  const [maps, day] = await Promise.all([
+  const [maps, day, kraken] = await Promise.all([
     Promise.all(chunks.map((chunk) => sparkMap(chunk.map((item) => item.yahoo), true).catch(() => new Map<string, { price: number; change: number; asOf?: number }>()))),
     fromCoinbase.length ? coinbaseDay().catch(() => new Map<string, { price: number; change: number }>()) : Promise.resolve(new Map<string, { price: number; change: number }>()),
+    fromKraken.length ? krakenDay(fromKraken).catch(() => new Map<string, { price: number; change: number }>()) : Promise.resolve(new Map<string, { price: number; change: number }>()),
   ]);
   const latest = new Map<string, { price: number; change: number; asOf?: number }>();
   for (const map of maps) for (const [symbol, quote] of map) latest.set(symbol, quote);
@@ -501,11 +551,14 @@ export async function quoteWide(items: BoardItem[]): Promise<Quote[]> {
   const rows: Quote[] = [];
   for (const item of items) {
     const viaCoinbase = COINBASE_BARS.has(item.yahoo);
-    const q = viaCoinbase ? (day.get(item.id) ? { ...day.get(item.id)!, asOf: minute } : null) : latest.get(item.yahoo) ?? null;
+    const viaKraken = item.venue === "kraken";
+    // Coinbase's day summary and Kraken's ticker carry no trade time: the time shown is the read's minute.
+    const q = viaKraken ? (kraken.get(item.id) ? { ...kraken.get(item.id)!, asOf: minute } : null) : viaCoinbase ? (day.get(item.id) ? { ...day.get(item.id)!, asOf: minute } : null) : latest.get(item.yahoo) ?? null;
     if (!q || !Number.isFinite(q.price) || !Number.isFinite(q.change)) continue;
     // No Yahoo feed is handed out for a coin read from Coinbase, so nothing downstream reads the wrong token's history.
-    const row: Quote = { id: item.id, symbol: item.symbol, name: item.name, kind: item.kind, price: q.price, change: q.change, asOf: q.asOf, feed: viaCoinbase ? undefined : item.yahoo };
+    const row: Quote = { id: item.id, symbol: item.symbol, name: item.name, kind: item.kind, price: q.price, change: q.change, asOf: q.asOf, feed: viaCoinbase || viaKraken ? undefined : item.yahoo };
     if (item.group) row.group = item.group;
+    if (viaKraken) row.venue = "kraken";
     rows.push(row);
   }
   rows.sort((a, b) => a.symbol.localeCompare(b.symbol));
@@ -667,8 +720,9 @@ export const loadSeries = createServerFn({ method: "POST" })
     const yahoo = data.kind === "crypto" ? yahooCoin(data.id) : data.kind === "fx" ? (ADDED_FX_YAHOO.get(data.id) ?? `${data.id}=X`) : data.id;
     // A coin outside the board's checked lists (one opened from a link, say) reads Coinbase's candles: Yahoo's plain
     // <COIN>-USD can be a different token of the same ticker.
-    const unchecked = data.kind === "crypto" && !ORIGINAL_COIN_IDS.includes(data.id) && !YAHOO_PLAIN_COINS.has(data.id) && !COINBASE_BARS.has(data.id);
-    const parsed = unchecked ? (/^[A-Z0-9]{1,12}-USD$/.test(data.id) ? await coinbaseBars(data.id, true) : null) : await barsOf(yahoo);
+    const kraken = data.kind === "crypto" && KRAKEN_PAIRS.has(data.id);
+    const unchecked = !kraken && data.kind === "crypto" && !ORIGINAL_COIN_IDS.includes(data.id) && !YAHOO_PLAIN_COINS.has(data.id) && !COINBASE_BARS.has(data.id);
+    const parsed = kraken ? await krakenBars(data.id) : unchecked ? (/^[A-Z0-9]{1,12}-USD$/.test(data.id) ? await coinbaseBars(data.id, true) : null) : await barsOf(yahoo);
     if (!parsed) throw new Error(unchecked ? "No daily history: Coinbase does not trade this coin against the dollar, and the site does not read its history from anywhere else." : "No price history");
     const unconfirmed = await holdBigMoves(data.id, parsed.bars, "events" in parsed ? ((parsed.events as BarEvents | undefined) ?? null) : null);
     // asOf is the newest bar's own time (the session's open for a stock's running day), never the time of this read.

@@ -3,15 +3,22 @@
 // honest states instead of one:
 //   Live · 12s                      a trade in the last minute;
 //   Streaming · last trade 10:57    on the live stream, connected, and simply no trade since (thin pairs, quiet names);
-//   Delayed by the exchange · 10:42 futures and non-US cash indexes, which reach Yahoo 10 to 20 minutes late;
+//   Delayed by the exchange · 10:42 futures, non-US cash indexes and non-US listings outside Toronto, which reach Yahoo
+//                                   10 to 20 minutes late;
 //   Closed · last 4:00 PM ET        the market is shut;
 // and "Last print · time" only for a row the stream does not carry (the 15-second poll prices it).
 import { nyTime, priceAge, INDEX_SESSIONS, type PriceKind } from "./feed-freshness.ts";
+import { exchangeOfListing } from "./world-exchanges.ts";
 
 export type RowTone = "live" | "stream" | "delayed" | "closed" | "poll" | "none";
 
-/** US cash indexes reach Yahoo in real time; every other futures-kind row (futures, world indexes) is exchange-delayed. */
+/**
+ * US cash indexes reach Yahoo in real time; every other futures-kind row (futures, world indexes) is exchange-delayed,
+ * and so are the world listings of London, Frankfurt, Zurich, Tokyo, Hong Kong, Taipei, Sydney, Mumbai and São Paulo
+ * (world-exchanges.ts; Toronto's reach Yahoo in real time).
+ */
 export function exchangeDelayed(kind: PriceKind, symbol: string): boolean {
+  if (kind === "equity") return exchangeOfListing(symbol)?.delayed === true;
   if (kind !== "futures") return false;
   const s = INDEX_SESSIONS[symbol];
   if (s && s.tz === "America/New_York") return false;

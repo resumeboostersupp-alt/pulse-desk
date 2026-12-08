@@ -6,7 +6,8 @@ import assert from "node:assert/strict";
 import { aliasImports } from "./test-pglite.ts";
 import { EVERY_US_LISTING } from "./every-stock-data.ts";
 import { PYTH_EQUITY } from "./pyth-feeds-data.ts";
-import { ADDED_ETFS, CANADA_GROUP, CANADA_TSX, everyListingItems, isTorontoListing } from "./market-lists.ts";
+import { ADDED_ETFS, CANADA_GROUP, CANADA_TSX, everyListingItems, isTorontoListing, MORE_COIN_ITEMS } from "./market-lists.ts";
+import { WORLD_LISTINGS } from "./world-listings-data.ts";
 import { isTsxSession, tsxCloseMinute, tsxHolidays, tsxLastTradingMoment, tsxOpen } from "./tsx-calendar.ts";
 import { priceAge, quoteKeepMs } from "./feed-freshness.ts";
 import { planLanes, streamSplit, streamSplitText, tableSplitText, STREAM_ROOM, FEED_LIMITS } from "./stream-hub.ts";
@@ -52,8 +53,10 @@ test("the widened board: counts by kind, no id twice, frozen lists untouched, ev
   for (const i of all) by[i.kind] = (by[i.kind] ?? 0) + 1;
   // Every Pyth US listing plus the 22 Toronto ones and the board's own stocks and funds outside Pyth's list.
   assert.ok(by.equity >= Object.keys(PYTH_EQUITY).length + CANADA_TSX.length, `equity ${by.equity}`);
-  assert.ok(by.equity < 1300, `equity ${by.equity}`);
-  assert.equal(by.crypto, 62);
+  // Assets round 2 (2026-12-07) added the world listings (world-listings-data.ts) and further coins (MORE_COIN_ITEMS).
+  const worldNew = WORLD_LISTINGS.filter((r) => !CANADA_TSX.some((c) => c.symbol === r[0])).length;
+  assert.ok(by.equity < 1300 + worldNew, `equity ${by.equity}`);
+  assert.equal(by.crypto, 62 + MORE_COIN_ITEMS.length);
   assert.ok(by.fx >= 200 && by.futures >= 130);
   for (const t of Object.keys(PYTH_EQUITY)) assert.ok(ids.includes(t), t);
   for (const e of ADDED_ETFS) assert.equal(all.find((i) => i.id === e.symbol)?.group, e.group, e.symbol);
@@ -66,7 +69,8 @@ test("the widened board: counts by kind, no id twice, frozen lists untouched, ev
 test("Toronto listings: their own group, CAD named, one each, and judged by the Toronto session", () => {
   const all = M.wideBoardItems("equity");
   const to = all.filter((i) => isTorontoListing(i.id));
-  assert.equal(to.length, 22);
+  // The 22 of 2026-12-07 plus the TSX's 100 largest companies (assets round 2), each once.
+  assert.equal(to.length, new Set([...CANADA_TSX.map((c) => c.symbol), ...WORLD_LISTINGS.filter((r) => r[2] === "TO").map((r) => r[0])]).size);
   for (const i of to) {
     assert.equal(i.group, CANADA_GROUP);
     assert.match(i.name, /CAD/);

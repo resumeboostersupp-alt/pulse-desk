@@ -11,6 +11,7 @@
 // screen_days, kept in kv "screen-all-history" per scanned day, so it runs once a session. The whole snapshot is kept in
 // memory for 10 minutes and in kv "screen-all" for 20 minutes, so a visitor is answered from a copy.
 import type { Sql } from "./db.ts";
+import { exchangeOfListing } from "./world-exchanges.ts";
 import { FIELDS, PRESET_REGISTER_IDS, rsiFrom, type FieldId, type PresetVerdict, type ScreenKind, type SnapRow, type Snapshot, type SourceStamp } from "./screen-all.ts";
 
 export const HISTORY_KEY = "screen-all-history";
@@ -188,13 +189,15 @@ export async function buildSnapshot(sql: Sql, deps: ScreenAllDeps = {}): Promise
       let k: ScreenKind = pk === "crypto" ? "coin" : pk === "fx" ? "fx" : pk === "futures" ? "future" : "stock";
       let co = pk === "equity" ? "United States" : "";
       const group = it.group ?? "";
-      if (pk === "equity" && /toronto|canad|tsx/i.test(group)) {
+      // A listing outside the US: Toronto, and the world exchanges added 2026-12-07 (world-exchanges.ts).
+      const abroad = pk === "equity" ? exchangeOfListing(it.id ?? it.symbol) : null;
+      if (abroad || (pk === "equity" && /toronto|canad|tsx/i.test(group))) {
         k = "world";
-        co = "Canada";
+        co = abroad?.country ?? "Canada";
       }
       // The stream id: a coin's Coinbase product id (its id); anything else its Yahoo feed symbol when that differs.
       const st = pk !== "crypto" && it.yahoo && it.yahoo !== (it.id ?? it.symbol) ? it.yahoo : undefined;
-      const row: SnapRow = { s: it.symbol, ...(it.id !== it.symbol ? { id: it.id } : {}), ...(st ? { st } : {}), n: it.name, k, pk, sec: group, ind: "", ex: k === "world" && co === "Canada" ? "Toronto" : "", co, f: {} };
+      const row: SnapRow = { s: it.symbol, ...(it.id !== it.symbol ? { id: it.id } : {}), ...(st ? { st } : {}), n: it.name, k, pk, sec: group, ind: "", ex: k === "world" ? (abroad?.city ?? (co === "Canada" ? "Toronto" : "")) : "", co, f: {} };
       if (pk === "equity" && k === "stock") mark(row);
       rows.set(key, row);
       added++;

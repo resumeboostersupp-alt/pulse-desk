@@ -4,6 +4,7 @@ import { loadListedDirectory, loadListingQuotes, type DirectoryView } from "@/li
 import type { DirectoryRow, ListedKind } from "@/lib/listed-directory";
 import type { ListingQuote } from "@/lib/symbol-master";
 import { nyTime, priceAge } from "@/lib/feed-freshness";
+import { LiveQuote } from "@/components/ui/live-quote";
 
 // Labels are repeated here (not imported from listed-directory.ts) so the page's first load carries none of the
 // directory code; the rows themselves arrive from the server a page at a time.
@@ -33,7 +34,6 @@ const EXCHANGES: Array<{ id: string; label: string }> = [
 const PAGE_SIZE = 50;
 const DASH = "–";
 
-const money = (x: number) => `$${x.toLocaleString("en-US", { minimumFractionDigits: x >= 1 ? 2 : 4, maximumFractionDigits: x >= 1 ? 2 : 4 })}`;
 const signedPct = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(2)}%`;
 const num = (x: number | null | undefined) => (typeof x === "number" && Number.isFinite(x) ? x.toLocaleString("en-US") : DASH);
 const builtDay = (iso: string | null | undefined) => {
@@ -142,7 +142,7 @@ export function ListedDirectory({ onOpen }: { onOpen?: (row: DirectoryRow) => vo
           </p>
         )}
         <p className="mt-1 text-xs text-muted">
-          Rows tagged "scanned daily" are in the site's daily scan of US stocks worth $1 billion or more; "wider scan" rows are common stocks and ADRs measured by the same flags each night, for browsing only. Every listing has its own page with prices, and filing facts where the company files them; none outside the $1B+ list is in any tested list. Prices are Yahoo's latest for the rows on screen, with the trade time Yahoo gives; "–" where Yahoo gave none. Kinds come from the exchange's symbol and the security's name; funds without an ETF flag (closed-end funds) are recognised by name and a few may be labelled as stocks.
+          Rows tagged "scanned daily" are in the site's daily scan of US stocks worth $1 billion or more; "wider scan" rows are common stocks and ADRs measured by the same flags each night, for browsing only. Every listing has its own page with prices, and filing facts where the company files them; none outside the $1B+ list is in any tested list. Prices are for the rows on screen only: each rides Yahoo's live stream while it is on screen (marked Live when a trade is under a minute old; the stream has room for these 50 rows ahead of the board's) and is otherwise Yahoo's latest from the page's one-minute poll, with the trade time Yahoo gives; "–" where Yahoo gave none. The day's change is the poll's. Kinds come from the exchange's symbol and the security's name; funds without an ETF flag (closed-end funds) are recognised by name and a few may be labelled as stocks.
         </p>
         <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
           <input
@@ -212,9 +212,12 @@ export function ListedDirectory({ onOpen }: { onOpen?: (row: DirectoryRow) => vo
                     if (q === undefined) return null;
                     if (!q) return <span title="Yahoo gave no price for this symbol">{DASH}</span>;
                     const age = priceAge(q.asOf, "equity", quotesAt ?? Date.now(), row.id);
+                    // The price rides the live stream while the row is on screen (Live when a trade is under a minute
+                    // old); otherwise it is the poll's, with its own trade time. The day's change is the poll's.
                     return (
-                      <span className="font-mono" title={`${age.text} Trade time ${nyTime(q.asOf)} (Yahoo).`}>
-                        {money(q.price)} <span className={q.change >= 0 ? "text-up" : "text-down"}>{signedPct(q.change)}</span>
+                      <span className="inline-flex items-baseline gap-1 font-mono" title={`${age.text} Trade time ${nyTime(q.asOf)} (Yahoo, read by the page's one-minute poll). The day's change is from that read.`}>
+                        <LiveQuote id={row.id} kind="equity" fallback={{ price: q.price, asOf: q.asOf }} prefix="$" digits={q.price >= 1 ? 2 : 4} showAge={true} staleAge={false} />
+                        <span className={q.change >= 0 ? "text-up" : "text-down"}>{signedPct(q.change)}</span>
                         <span className="ml-1 hidden md:inline">{nyTime(q.asOf)}</span>
                       </span>
                     );
