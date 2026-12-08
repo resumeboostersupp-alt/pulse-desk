@@ -150,6 +150,7 @@ import { NflverseUsage } from "@/components/nflverse-usage";
 import { WeatherNormals } from "@/components/weather-normals";
 import { FuturesExtra } from "@/components/futures-extra";
 import { Commodities } from "@/components/commodities";
+import { StrategicMaterials } from "@/components/strategic";
 import { FxExtra } from "@/components/fx-extra";
 import { FuturesMacro, WhatMoves } from "@/components/macro-markets";
 import { HoldingsExtra } from "@/components/holdings-extra";
@@ -204,7 +205,7 @@ const StockDriversCard = lazy(() => import("@/components/drivers-panel").then((m
 /** The pages that show board prices; the 15-second board poll runs only while one of them is open. */
 const PRICE_TABS: ReadonlySet<string> = new Set(["today", "equity", "futures", "crypto", "fx", "markets", "holdings", "setups"]);
 
-type Tab = "picks" | "today" | "board" | "windows" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes" | "works" | "bets" | "kalshi" | "polymarket" | "model" | "cheap" | "live" | "options" | "exploder" | "commodities" | "congress" | "sports" | "cryptodev";
+type Tab = "picks" | "today" | "board" | "windows" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes" | "works" | "bets" | "kalshi" | "polymarket" | "model" | "cheap" | "live" | "options" | "exploder" | "commodities" | "congress" | "sports" | "cryptodev" | "strategic";
 
 /** The feeds refresh() loads at start, by name. */
 type FeedKey = "spy" | "btc" | "record" | "pulse" | "screener" | "nfl" | "economy" | "politics" | "macro" | "catalysts" | "context" | "events" | "plays" | "portfolio" | "weather" | "props" | "setups";
@@ -1396,6 +1397,8 @@ export function Desk() {
           </section>
         ) : tab === "commodities" ? (
           <Commodities />
+        ) : tab === "strategic" ? (
+          <StrategicMaterials />
         ) : tab === "events" ? (
           <div className="space-y-4">
             {failedNote([["events", "headline feed"]])}
@@ -1997,6 +2000,7 @@ const NAV: Array<{ label: string; /** A shorter name where space is tight. */ sh
       { id: "cryptodev", label: "Crypto dev ranking", hint: "Which coins have the most coding work" },
       { id: "futures", label: "Futures", hint: "Indexes, rates, energy, metals, crops" },
       { id: "commodities", label: "Commodities", hint: "Oil, metals and crops in plain words" },
+      { id: "strategic", label: "Strategic materials", hint: "Mines the US government is backing" },
       { id: "fx", label: "Currencies", hint: "Currency pairs, live" },
     ],
   },

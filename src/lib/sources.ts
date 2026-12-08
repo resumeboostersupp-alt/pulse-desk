@@ -101,6 +101,16 @@ export const SOURCES_USED: Array<{ area: string; sources: SourceUse[] }> = [
     ],
   },
   {
+    area: "Strategic materials tab (added 7 Dec 2026, hand-checked list, untested, in no score)",
+    sources: [
+      { name: "USAspending.gov award records by recipient, api.usaspending.gov", gives: "Each listed company's federal loans, grants, contracts and stockpile purchases (amount, date signed, paid out so far); once a day, any award with activity since the list was checked", feeds: "Strategic materials tab: government money and the \"new award found\" flag", limit: "Public domain, no key. Three searches a day; the hand-checked list is only changed by a person." },
+      { name: "USGS Mineral Commodity Summaries 2026 and the final 2025 List of Critical Minerals, pubs.usgs.gov and www.usgs.gov", gives: "Net import reliance in 2025, the leading producer, export controls by country, and which minerals are critical", feeds: "Strategic materials tab: importance of each material", limit: "US government, public domain. Read by hand on 2026-12-07; USGS publishes no uranium figures." },
+      { name: "DOE Critical Materials List, www.energy.gov", gives: "DOE's critical materials (it takes the USGS 2025 list as its critical minerals)", feeds: "Strategic materials tab (context)", limit: "Read by hand on 2026-12-07." },
+      { name: "Agency and company releases (DOE, NIST CHIPS, EXIM, and the companies' own news pages)", gives: "Equity stakes, warrants, price floors, offtakes and loan terms that USAspending does not record", feeds: "Strategic materials tab: each row's timeline, with links", limit: "Read by hand on 2026-12-07. Sites that refused this machine (defense.gov and several company sites) are not used." },
+      { name: "Yahoo Finance spark closes for the listed tickers, query1.finance.yahoo.com", gives: "Five years of daily closes, for each row's close on the day of the first government action", feeds: "Strategic materials tab: move since the first action", limit: "The Explosive board's reader and refusal records; one request a day. Live prices come from the shared stream." },
+    ],
+  },
+  {
     area: "Crypto drivers (added 7 Dec 2026; the history test's figures are its own, the readings are context)",
     sources: [
       { name: "GitHub REST API, api.github.com", gives: "Each coin's repositories (src/lib/crypto-repos.ts): commits and the people behind them in 12 weeks (counted from the commit list), weekly commits (52 weeks), stars, forks, watchers, pull requests and issues opened and closed in 30 days, releases", feeds: "Crypto tab: developers and community table; coin pages: developer card and What's pushing this coin; test 2026-12-07-crypto-dev-history", limit: "Unauthenticated: 60 requests an hour and 10 searches a minute per address; the collector uses at most 40 an hour: commits daily, the rest every 2 days; a daily-or-better full read can be run with scripts/crypto-dev-seed.mjs" },

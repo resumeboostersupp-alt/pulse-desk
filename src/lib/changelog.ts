@@ -52,6 +52,17 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-07",
+    title: "New tab: Strategic materials, the mines and plants the US government is backing",
+    changes: [
+      { kind: "feature", text: "A new tab under Crypto & assets lists 18 US-listed companies that mine or process critical materials (lithium, rare earths, antimony, graphite, uranium and others) and have federal backing, such as Lithium Americas at Thacker Pass and MP Materials at Mountain Pass. Each row shows the government money (each dollar counted once), any stake the government holds, how much of the material the US imports, the project's stage, the live price and day change, the move since the government first stepped in, and the market value." },
+      { kind: "data", text: "Every company and every dollar figure was checked by hand on 7 December 2026 against USAspending.gov's award records or the agency's or company's own release, with links on each row. Companies that could not be confirmed are left out and named in the method note." },
+      { kind: "data", text: "How important each material is comes from the US Geological Survey: the 2025 critical minerals list, the share the US imports, the leading producer and the export controls on record (for example: the US imports 91% of its antimony, and China banned antimony exports to the US in December 2024)." },
+      { kind: "feature", text: "Open a row (▸) for the timeline of what the government did, with links, and the site's recent headlines for the company. Sort by government money, money against market value, import reliance or the move since the first action; filter by material or type of support. A small table ranks the materials by how much the US imports." },
+      { kind: "feature", text: "Once a day the site asks USAspending for new awards to these companies and marks a row \"New award found since the list was checked\"; the list itself is only changed by hand. Government money is not a buy signal: several backed miners fell after the award, and nothing on the tab is tested." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Crypto developer section: who carries the work, rank moves, sectors, each repository",
     changes: [
       { kind: "feature", text: "Two new columns: commits per person, and the share of the 12 weeks' commits made by the three most active people (red at 80% or more: the work rests on a few people)." },

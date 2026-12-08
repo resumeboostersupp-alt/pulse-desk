@@ -1213,6 +1213,9 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     "short interest": async () => (await import("@/lib/short-interest.server")).collectShortInterest(sql),
     // Commodities tab feeds (kv only; each asks its host only when its kept copy is stale).
     commodities: async (until) => (await import("@/lib/commodities.server")).collectCommodities(sql, { budgetMs: Math.max(0, Math.min(30_000, until - Date.now())) }),
+    // Strategic materials tab (strategic.server.ts, 2026-12-07): once a day, one Yahoo spark read for the listed tickers' first-action
+    // closes and three USAspending searches for awards to the listed recipients since the hand-checked list's date (kv only).
+    "strategic materials": async (until) => (await import("@/lib/strategic.server")).collectStrategic(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now() - 2_000)) }),
     // Futures and Currencies tab feeds (kv only): CFTC TFF, contract months, the Treasury curve and five policy rates.
     "macro markets": async (until) => (await import("@/lib/macro-markets.server")).collectMacroMarkets(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),
     spikes: () => collectSpikes(sql),
