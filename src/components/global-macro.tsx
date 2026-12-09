@@ -4,7 +4,7 @@ import { FeedBlock, Panel, Table, dash, num, tone, useFeed } from "@/components/
 import { Fold } from "@/components/ui/fold";
 import { loadGlobalCommoditiesView, loadWorldEconomyView, type GlobalCommodities } from "@/lib/global-macro.functions";
 import { OECD_CLI_PAGE, OECD_CPI_PAGE, OECD_UNE_PAGE, cliWords, monthLabel, type CliRow, type LatestRow } from "@/lib/outside/oecd";
-import { PORTWATCH_CREDIT, PORTWATCH_PAGE } from "@/lib/outside/portwatch";
+import { PORTWATCH_CREDIT, PORTWATCH_PAGE, type Chokepoint } from "@/lib/outside/portwatch";
 import { JODI_PAGE, type JodiSeriesView } from "@/lib/outside/jodi";
 import { fmtSignedPct } from "@/components/ui/format";
 
@@ -191,6 +191,83 @@ export function JodiOilBlock() {
     </section>
   );
 }
+/** How a chokepoint's traffic compares with a year earlier, in a word. Descriptive bands, fixed here; not a forecast. */
+export function chokeBand(vsYear: number | null | undefined): { word: string; cls: string } {
+  if (!ok(vsYear)) return { word: "no year-ago figure", cls: "border-border text-muted" };
+  if (vsYear <= -0.25) return { word: "far below a year ago", cls: "border-down text-down" };
+  if (vsYear <= -0.1) return { word: "below a year ago", cls: "border-down/60 text-down" };
+  if (vsYear >= 0.1) return { word: "busier than a year ago", cls: "border-up/60 text-up" };
+  return { word: "about the same as a year ago", cls: "border-border text-muted" };
+}
+
+/** Daily ships as a filled line, with the year-earlier average as a dashed level and each day readable on hover. */
+function TransitChart({ daily, yearAgo, name }: { daily: Array<{ date: string; ships: number }>; yearAgo: number | null; name: string }) {
+  const xs = daily.filter((d) => Number.isFinite(d.ships));
+  if (xs.length < 2) return <div className="grid h-20 place-items-center text-xs text-muted">no daily figures</div>;
+  const w = 280, h = 80, padT = 6, padB = 4;
+  const vals = xs.map((d) => d.ships);
+  const all = ok(yearAgo) ? [...vals, yearAgo] : vals;
+  const max = Math.max(...all), min = Math.min(...all);
+  const span = max - min || 1;
+  const x = (i: number) => (i / (xs.length - 1)) * w;
+  const y = (v: number) => padT + (1 - (v - min) / span) * (h - padT - padB);
+  const line = xs.map((d, i) => `${x(i).toFixed(1)},${y(d.ships).toFixed(1)}`).join(" ");
+  const below = ok(yearAgo) && vals[vals.length - 1] < yearAgo * 0.9;
+  const above = ok(yearAgo) && vals[vals.length - 1] > yearAgo * 1.1;
+  const tint = below ? "var(--color-down)" : above ? "var(--color-up)" : "var(--color-primary)";
+  const id = `tc-${name.replace(/[^a-z]/gi, "")}`;
+  const step = w / xs.length;
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" role="img" aria-label={`${name}: ships a day, ${dayLabel(xs[0].date)} to ${dayLabel(xs[xs.length - 1].date)}${ok(yearAgo) ? `; dashed line: ${yearAgo.toFixed(1)} a day a year earlier` : ""}`} className="block h-20 w-full">
+      <defs>
+        <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0%" stopColor={tint} stopOpacity="0.35" />
+          <stop offset="100%" stopColor={tint} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <polygon points={`0,${h} ${line} ${w},${h}`} fill={`url(#${id})`} />
+      {ok(yearAgo) && <line x1="0" x2={w} y1={y(yearAgo)} y2={y(yearAgo)} stroke="var(--color-muted)" strokeOpacity="0.7" strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />}
+      <polyline points={line} fill="none" stroke={tint} strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      {xs.map((d, i) => (
+        <rect key={d.date} x={Math.max(0, x(i) - step / 2)} y="0" width={step} height={h} fill="transparent">
+          <title>{`${dayLabel(d.date)}: ${d.ships} ships`}</title>
+        </rect>
+      ))}
+    </svg>
+  );
+}
+
+/** All chokepoints at a glance: this week's traffic against a year earlier, bars out from a centre line, most reduced first. */
+function ChokeCompare({ points }: { points: Chokepoint[] }) {
+  const rows = points.filter((p) => ok(p.vsYear)).sort((a, b) => a.vsYear! - b.vsYear!);
+  const [grown, setGrown] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setGrown(true), 30); return () => clearTimeout(t); }, []);
+  if (rows.length < 2) return null;
+  const max = Math.max(...rows.map((p) => Math.abs(p.vsYear!)), 0.05);
+  return (
+    <div className="rounded-lg border border-border bg-bg px-3 py-3">
+      <h4 className="text-sm font-semibold">Traffic against a year earlier</h4>
+      <p className="text-xs text-muted">Ships a day over the newest seven days, as a change on the same days a year before. Left of the line is fewer ships.</p>
+      <ol className="mt-2 space-y-1.5">
+        {rows.map((p) => {
+          const neg = p.vsYear! < 0;
+          const tint = neg ? "var(--color-down)" : "var(--color-up)";
+          return (
+            <li key={p.id} className="grid grid-cols-[8.5rem_1fr_4rem] items-center gap-2 text-sm sm:grid-cols-[11rem_1fr_4.5rem]">
+              <span className="truncate">{p.name}</span>
+              <span className="relative h-3 rounded-full bg-border/60" aria-hidden>
+                <span className="absolute inset-y-0 left-1/2 w-px bg-border-strong" />
+                <span className="absolute inset-y-0 rounded-full transition-[width] duration-700 ease-out motion-reduce:transition-none" style={{ background: `linear-gradient(${neg ? 270 : 90}deg, color-mix(in srgb, ${tint} 25%, transparent), ${tint})`, width: grown ? `${Math.max(1, (Math.abs(p.vsYear!) / max) * 50)}%` : "0%", ...(neg ? { right: "50%" } : { left: "50%" }) }} />
+              </span>
+              <span className={`text-right font-mono tabular-nums ${tone(p.vsYear)}`}>{pctOf(p.vsYear)}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
 /** Commodities tab: ships a day through the main sea chokepoints, seven-day average against the same days a year earlier. */
 export function ChokepointsCard() {
   const v = useGlobalCommodities();
@@ -199,24 +276,62 @@ export function ChokepointsCard() {
     <Panel title="Shipping chokepoints (IMF PortWatch)" intro="Ships a day through the sea lanes most trade and oil pass through, counted from satellite ship-position signals.">
       <FeedBlock title="Transits, seven-day average" feed={f} href={PORTWATCH_PAGE}>
         {(d) => (
-          <div className="space-y-1">
-            <Table
-              head={["Chokepoint", "Seven days to", "Ships a day", "Tankers a day", "A year earlier", "On the year", "Daily, recent weeks"]}
-              min={720}
-              rows={d.points.map((p) => [
-                <span key="n">
-                  {p.name} <span className="text-muted">({p.note})</span>
-                </span>,
-                dayLabel(p.to),
-                fixed(p.ships),
-                fixed(p.tankers),
-                fixed(p.yearAgoShips),
-                <span key="y" className={tone(p.vsYear)}>{pctOf(p.vsYear)}</span>,
-                <Spark key="s" values={p.daily.map((x) => x.ships)} label={`${p.name}, ships a day, ${dayLabel(p.daily[0]?.date)} to ${dayLabel(p.to)}`} />,
-              ])}
-            />
+          <div className="space-y-3">
+            <ChokeCompare points={d.points} />
+            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {d.points.map((p) => {
+                const band = chokeBand(p.vsYear);
+                const share = ok(p.tankers) && ok(p.ships) && p.ships > 0 ? Math.min(1, p.tankers / p.ships) : null;
+                const lo = p.daily.length ? Math.min(...p.daily.map((x) => x.ships)) : null;
+                const hi = p.daily.length ? Math.max(...p.daily.map((x) => x.ships)) : null;
+                return (
+                  <li key={p.id} className="rounded-lg border border-border bg-bg p-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <h4 className="truncate text-sm font-semibold">{p.name}</h4>
+                        <p className="truncate text-xs text-muted">{p.note}</p>
+                      </div>
+                      <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] ${band.cls}`}>{band.word}</span>
+                    </div>
+                    <div className="mt-2 flex items-baseline gap-2">
+                      <span className="font-mono text-2xl font-semibold tabular-nums">{fixed(p.ships)}</span>
+                      <span className="text-xs text-muted">ships a day</span>
+                      <span className={`ml-auto font-mono text-sm tabular-nums ${tone(p.vsYear)}`} title={ok(p.yearAgoShips) ? `${fixed(p.yearAgoShips)} a day a year earlier` : undefined}>{pctOf(p.vsYear)} <span className="font-sans text-xs text-muted">on the year</span></span>
+                    </div>
+                    <div className="mt-2"><TransitChart daily={p.daily} yearAgo={p.yearAgoShips} name={p.name} /></div>
+                    <div className="mt-1 flex justify-between font-mono text-[11px] text-muted">
+                      <span>{dayLabel(p.daily[0]?.date)}</span>
+                      <span>{ok(lo) && ok(hi) ? `low ${lo} · high ${hi}` : ""}</span>
+                      <span>{dayLabel(p.to)}</span>
+                    </div>
+                    <div className="mt-2 text-xs text-muted">
+                      <div className="flex justify-between"><span>Tankers</span><span className="font-mono tabular-nums text-fg">{fixed(p.tankers)} a day{share != null ? ` · ${Math.round(share * 100)}% of ships` : ""}</span></div>
+                      {share != null && <div className="mt-1 h-1.5 rounded-full bg-border/60" aria-hidden><div className="h-1.5 rounded-full bg-info" style={{ width: `${Math.max(2, share * 100)}%` }} /></div>}
+                    </div>
+                    <p className="mt-2 text-[11px] text-muted">Dashed line: {ok(p.yearAgoShips) ? `${fixed(p.yearAgoShips)} a day a year earlier` : "no year-ago figure"}. Seven days to {dayLabel(p.to)}.</p>
+                  </li>
+                );
+              })}
+            </ul>
+            <Fold summary="All figures as a table">
+              <Table
+                head={["Chokepoint", "Seven days to", "Ships a day", "Tankers a day", "A year earlier", "On the year", "Daily, recent weeks"]}
+                min={720}
+                rows={d.points.map((p) => [
+                  <span key="n">
+                    {p.name} <span className="text-muted">({p.note})</span>
+                  </span>,
+                  dayLabel(p.to),
+                  fixed(p.ships),
+                  fixed(p.tankers),
+                  fixed(p.yearAgoShips),
+                  <span key="y" className={tone(p.vsYear)}>{pctOf(p.vsYear)}</span>,
+                  <Spark key="s" values={p.daily.map((x) => x.ships)} label={`${p.name}, ships a day, ${dayLabel(p.daily[0]?.date)} to ${dayLabel(p.to)}`} />,
+                ])}
+              />
+            </Fold>
             <p className="text-xs text-muted">
-              Averages of the newest seven days PortWatch has (it updates about once a week, so the newest day is usually a week or more old) against the same seven weekdays 52 weeks earlier. A ship is counted once when it crosses the chokepoint&apos;s boundary. {PORTWATCH_CREDIT}
+              Averages of the newest seven days PortWatch has (it updates about once a week, so the newest day is usually a week or more old) against the same seven weekdays 52 weeks earlier. A ship is counted once when it crosses the chokepoint&apos;s boundary. The words on each card (&quot;below a year ago&quot; and so on) describe that change in fixed bands: 10% and 25% either way; they are not a forecast. {PORTWATCH_CREDIT}
             </p>
           </div>
         )}

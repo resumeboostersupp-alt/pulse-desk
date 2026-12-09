@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-08",
+    title: "Shipping chokepoints: charts for each sea lane",
+    changes: [
+      { kind: "feature", text: "Commodities tab, shipping chokepoints: each sea lane now has its own card with ships a day, the change on a year earlier, a filled chart of daily transits over recent weeks with the year-earlier average as a dashed line (hover a day for its count), the low and high of the stretch, and tankers a day with their share of all ships. A new chart on top sets every chokepoint side by side: bars out from a centre line, left for fewer ships than a year earlier, right for more, most reduced first. Each card says in a word how traffic compares with a year ago (fixed bands at 10% and 25%; a description, not a forecast). The old table is kept in a fold." },
+    ],
+  },
+  {
+    date: "2026-12-08",
     title: "Bet cards: no empty lock-ins",
     changes: [
       { kind: "fix", text: "Kalshi and Polymarket cards: \"Money on the table\" listed pairs that \"lock in $0.00 on $0.00 after fees\" when no size was standing at the quote. A lock-in that rounds to nothing is no longer listed." },
