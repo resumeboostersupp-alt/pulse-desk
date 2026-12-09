@@ -133,10 +133,13 @@ async function newStage(sql: Sql, day: string, fetcher: FetchLike, now: Date, ma
     spyMap = new Map(days.filter((d) => d <= day).map((d) => [d, merged.get(d)!]));
     spyCloses = days.filter((d) => d <= day).map((d) => merged.get(d)!);
   } else notes.push("SPY's chart was not read, so the two families that compare with SPY (rebound, leader) were not checked.");
-  // Every scanned stock's stored closes (about 290 sessions).
-  const rows = await sql<{ symbol: string; d: string[]; c: number[] }>`
-    select symbol, array_agg(day::text order by day) as d, array_agg(close order by day) as c
-    from screen_days where day > ${day}::date - 430 and day <= ${day}::date group by symbol`;
+  // Every scanned stock's stored closes (about 290 sessions): the scan's own rows together with the long store the
+  // scan fills from its two-year chart (closes-daily.server.ts, 2026-12-08; the scan's rows alone start 2026-11-04, so
+  // the rules that need a year or 200 sessions had nothing to read). The grader keeps its registered basis.
+  const union = await (await import("./closes-daily.server.ts")).loadUnion(sql, day);
+  const rows = [...union.series].map(([symbol, x]) => ({ symbol, d: x.d, c: x.c }));
+  const closesNote = (await import("./closes-daily.ts")).unionNote(union.report);
+  if (closesNote) notes.push(`Stored closes${closesNote.slice("; stored closes".length)}.`);
   const info = new Map(universe.markets.map((m) => [m.s, m]));
   const hits: Record<string, FamilyId[]> = {};
   const shortHistory: Partial<Record<FamilyId, number>> = {};

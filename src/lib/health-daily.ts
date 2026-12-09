@@ -4,6 +4,7 @@
 //
 // Every figure shown is a number the facts hold; a missing one reads "–", never NaN, undefined or Invalid Date.
 import { noteState } from "./collector-budget.ts";
+import { closesLine } from "./closes-daily.ts";
 import { RUN_LIMIT_MIN, PRICE_LIMIT_MIN } from "./health.ts";
 import { lastClosedSession, previousSession, weekdaysBetween } from "./nyse-calendar.ts";
 import { ACCEPTED_REFUSALS, ACCEPTED_REFUSED_HOSTS, type Pause, type SourceWatch } from "./source-watch.ts";
@@ -98,6 +99,8 @@ export type DailyFacts = {
     hoursIntoMonth: number;
     spikesDay: string | null;
     challengeDay: string | null;
+    /** The long store of daily closes as the scan last left it (kv "closes-daily-stats"); null when never filled. */
+    closes?: { ready: number; stocks: number; day: string } | null;
   };
   forward: KindFacts[];
   sources: {
@@ -144,6 +147,8 @@ export type FeedFacts = {
 export const KILLED_RED = 2;
 /** A stored session with fewer than this share of the universe is amber. */
 export const SCAN_SHARE = 0.9;
+/** The long store is healthy when this share of the scanned list has a year of closes (newer listings never will). */
+export const CLOSES_SHARE = 0.8;
 /** How new each kind's newest row should be, in hours. Kinds not listed are checked only for backlog and voids. */
 export const CADENCE_HOURS: Record<string, number> = {
   btc15: 3,
@@ -351,6 +356,12 @@ export function judgeDaily(f: DailyFacts): DailyHealth {
   else if (screenDay < previousSession(session)) add("stores", "scan", "red", `The newest stored stock session is ${screenDay}; the last session was ${session}.`);
   else if (screenDay < session) add("stores", "scan", "amber", `The newest stored stock session is ${screenDay}; ${session} has closed and is not stored yet.`);
   else add("stores", "scan", share != null && share < SCAN_SHARE ? "amber" : "green", `The ${screenDay} session is stored for ${show(num(s.screenCount))} of ${show(num(s.universe))} stocks${share != null && share < SCAN_SHARE ? ` (under ${Math.round(SCAN_SHARE * 100)} in 100)` : ""}.`);
+  // The long store the swing ranking reads: green when most of the scanned list has the year of closes it needs.
+  if (s.closes !== undefined) {
+    const ready = num(s.closes?.ready);
+    const enough = ready != null && num(s.universe) != null && ready >= (s.universe as number) * CLOSES_SHARE;
+    add("stores", "daily-closes", enough ? "green" : "amber", closesLine(s.closes ?? null));
+  }
   const crypto = num(s.cryptoAgeMin);
   add("stores", "prices-crypto", crypto == null || crypto > PRICE_LIMIT_MIN ? "red" : "green", crypto == null ? "No coin price is stored." : `The newest coin price is ${ageText(crypto / 60)} old (limit ${PRICE_LIMIT_MIN} minutes).`);
   const stockDay = isoDay(s.stockLastDay);

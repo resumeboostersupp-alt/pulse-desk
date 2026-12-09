@@ -20,6 +20,15 @@ export const CHANGELOG: Release[] = [
     ],
   },
   {
+    date: "2026-12-08",
+    title: "Swing candidates: a year of closes for every stock, so the list can fill",
+    changes: [
+      { kind: "fix", text: "Swing setups, the combined ranking: the list was empty (\"0 of 0 read stocks qualify\"). The ranking needs 252 sessions of closes for a stock and the site had only kept closes since 2026-11-04. The nightly scan now asks its price source for two years of daily closes in the same requests that used to ask for six months (no extra requests) and keeps all of them. After the next nightly scan every stock listed for a year or more can be ranked; stocks listed for less than a year still cannot be. Three of the five older swing families could not trigger for the same reason and now can: pullback in an uptrend (200 sessions), breakout from a tight range (about 270) and relative-strength leader (64)." },
+      { kind: "data", text: "Kept closes and splits: each kept close is stored as first read, with a separate factor that puts it on today's share count. When a later chart shows a stock's kept closes at a common multiple (a split since), the factor changes and the stored close does not. Where the nightly scan's own stored close and the kept close for the same day differ, the count is written with the swing step's run note. The kept rows carry closes only (no volume). Grading of past swing picks is unchanged: it still reads the scan's stored closes as before." },
+      { kind: "data", text: "Health: a new line, \"daily closes: N stocks with 252+ sessions stored\", on the daily check and at /api/health. The swing step's run note now says how many scanned stocks have the 252 sessions." },
+    ],
+  },
+  {
     date: "2026-12-09",
     title: "Under $10 growth cards: will revenue growth continue?",
     changes: [

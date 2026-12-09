@@ -202,6 +202,10 @@ export async function gatherFacts(sql: Sql, deps: Deps, now: Date = new Date()):
       hoursIntoMonth: (now.getUTCDate() - 1) * 24 + now.getUTCHours(),
       spikesDay: typeof spikes?.value?.day === "string" ? spikes.value.day : null,
       challengeDay,
+      closes: await safe(async () => {
+        const c = await (await import("./closes-daily.server.ts")).readStats(sql);
+        return c ? { ready: c.ready, stocks: c.stocks, day: c.day } : null;
+      }, null),
     },
     forward,
     sources: { watch: watch?.value ?? null, watchAgeHours: watch?.ageHours ?? null, pauses, keysSet, keysSetBefore },

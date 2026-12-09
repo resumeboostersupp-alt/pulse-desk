@@ -14,6 +14,8 @@ import type { Sql } from "./db.ts";
 import { nextSession } from "./nyse-calendar.ts";
 import { politeFetch } from "./polite-fetch.ts";
 import * as S from "./swing2.ts";
+import { SESSIONS_NEEDED, unionNote, type UnionReport } from "./closes-daily.ts";
+import { keepReport, loadUnion } from "./closes-daily.server.ts";
 import { barsFromChart } from "./swing.ts";
 import {
   CONTEXT_SYMBOLS,
@@ -77,6 +79,10 @@ type Stage2 = {
   scanned: number;
   eligible: number;
   suspect: number;
+  /** Scanned stocks with the 252 stored sessions the baseline needs (before the $5 and split checks). */
+  withYear?: number;
+  /** What the union of the two stores of closes found (empty when every shared day agreed). */
+  closesNote?: string;
 };
 
 class Refusal extends Error {
@@ -106,11 +112,14 @@ export function dueAt2(day: string): string {
   return `${nextSession(d)}T02:00:00.000Z`;
 }
 
-async function loadSeries(sql: Sql, day: string): Promise<Map<string, Series>> {
-  const rows = await sql<{ symbol: string; d: string[]; c: number[] }>`
-    select symbol, array_agg(day::text order by day) as d, array_agg(close order by day) as c
-    from screen_days where day > ${day}::date - 430 and day <= ${day}::date group by symbol`;
-  return new Map(rows.map((r) => [r.symbol, { d: (r.d ?? []).map((x) => String(x).slice(0, 10)), c: (r.c ?? []).map(Number) }]));
+/**
+ * Every scanned stock's closes over the 430 days to `day`: the scan's stored closes together with the long store the
+ * scan fills from its two-year chart (closes-daily.server.ts, 2026-12-08). The scan's rows alone start on 2026-11-04,
+ * short of the 252 sessions the baseline needs. The grader below does not read this: it keeps its registered basis.
+ */
+async function loadSeries(sql: Sql, day: string): Promise<{ series: Map<string, Series>; report: UnionReport }> {
+  const got = await loadUnion(sql, day);
+  return { series: got.series, report: got.report };
 }
 
 const marketsOf = async (opts: Opts): Promise<readonly Market[]> => opts.markets ?? (await import("./universe-data.ts")).universe.markets;
@@ -143,9 +152,12 @@ export async function collectSwing2(sql: Sql, opts: Opts = {}): Promise<string> 
   let stage = await kvGet<Stage2>(sql, STAGE2_KEY);
   let series: Map<string, Series> | null = null;
   if (!stage || stage.day !== day) {
-    series = await loadSeries(sql, day);
+    const loaded = await loadSeries(sql, day);
+    series = loaded.series;
     for (const s of [...series.keys()]) if (!info.has(s)) series.delete(s);
-    const scanned = [...series.values()].filter((x) => x.d[x.d.length - 1] === day).length;
+    const onDay = [...series.values()].filter((x) => x.d[x.d.length - 1] === day);
+    const scanned = onDay.length;
+    const withYear = onDay.filter((x) => x.d.length >= SESSIONS_NEEDED).length;
     if (scanned < markets.length * 0.6) return `swing candidates wait for the scan of ${day} (${scanned} of ${markets.length} stored)`;
     const pre = prescreen(model, series, day, spy, (s) => S.sectorFund(info.get(s)?.sec));
     const chosen = pre.ranked.slice(0, S.R2.prescreen);
@@ -161,7 +173,10 @@ export async function collectSwing2(sql: Sql, opts: Opts = {}): Promise<string> 
       scanned,
       eligible: pre.eligible,
       suspect: pre.suspect,
+      withYear,
+      closesNote: unionNote(loaded.report),
     };
+    await keepReport(sql, day, loaded.report, pre.eligible);
   }
   // Reads, inside what the five-family step left of the shared cap in this run.
   const used = await kvGet<{ at: string; n: number }>(sql, RUN_READS_KEY);
@@ -198,7 +213,7 @@ export async function collectSwing2(sql: Sql, opts: Opts = {}): Promise<string> 
   }
 
   // ---- build the list
-  series ??= await loadSeries(sql, day);
+  series ??= (await loadSeries(sql, day)).series;
   const notes: string[] = [];
   const ctx = (sym: string) => new Map((stage!.bars[sym]?.days ?? []).map((d, i) => [d, stage!.bars[sym].close[i]]));
   const funds = new Map<string, Map<string, number>>(S.SECTOR_FUNDS.map((f) => [f, ctx(f)]));
@@ -281,7 +296,7 @@ export async function collectSwing2(sql: Sql, opts: Opts = {}): Promise<string> 
     if (res.length) rec = `; record for ${day} written (${rows.filter((r) => r.top).length} in the list, ${rows.length} read)`;
   }
   await sql`delete from kv where key = ${STAGE2_KEY}`;
-  return `swing candidates ${day}: ${rows.length} of ${read} read stocks qualify (${stage.eligible} ranked by the baseline)${rec}${note}`;
+  return `swing candidates ${day}: ${rows.length} of ${read} read stocks qualify (${stage.eligible} ranked by the baseline)${rec}${note}${stage.withYear == null ? "" : `; ${stage.withYear} of ${stage.scanned} scanned stocks have ${SESSIONS_NEEDED}+ stored sessions`}${stage.closesNote ?? ""}`;
 }
 
 /** The forward record's grader (collector step "grade swing candidates"): store only. */

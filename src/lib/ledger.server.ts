@@ -287,7 +287,15 @@ async function collectEntries(sql: Sql, force: boolean): Promise<string> {
 }
 
 /** Daily closes and their dates, for many symbols at once. No batch starts after `until`, so a slow host cannot spend the run. */
-async function recentBars(symbols: string[], until = Infinity, onAnswer?: (json: unknown) => void): Promise<Map<string, { closes: number[]; days: string[]; day: string }>> {
+async function recentBars(symbols: string[], until = Infinity, onAnswer?: (json: unknown) => void, range: "6mo" | "2y" = "6mo"): Promise<Map<string, { closes: number[]; days: string[]; day: string }>> {
+  // One string a day, shared by every stock (the two-year read is about 1.2 million bars).
+  const dayText = new Map<number, string>();
+  const dayOf = (stamp: number) => {
+    const key = Math.floor(stamp / 86400);
+    let d = dayText.get(key);
+    if (!d) dayText.set(key, (d = new Date(stamp * 1000).toISOString().slice(0, 10)));
+    return d;
+  };
   const out = new Map<string, { closes: number[]; days: string[]; day: string }>();
   const chunks: string[][] = [];
   for (let i = 0; i < symbols.length; i += 20) chunks.push(symbols.slice(i, i + 20));
@@ -296,7 +304,7 @@ async function recentBars(symbols: string[], until = Infinity, onAnswer?: (json:
     if (Date.now() > until) break;
     await Promise.all(chunks.slice(i, i + 5).map(async (chunk) => {
       try {
-        const url = `https://query1.finance.yahoo.com/v7/finance/spark?symbols=${chunk.map(encodeURIComponent).join(",")}&range=6mo&interval=1d`;
+        const url = `https://query1.finance.yahoo.com/v7/finance/spark?symbols=${chunk.map(encodeURIComponent).join(",")}&range=${range}&interval=1d`;
         const data = (await getJson(url, 20000)) as { spark?: { result?: Array<{ symbol?: string; response?: Array<{ timestamp?: number[]; indicators?: { quote?: Array<{ close?: Array<number | null> }> } }> }> } };
         // The day's listing keeps each answer's close and session volume (day-listing.server.ts); no extra request.
         onAnswer?.(data);
@@ -309,11 +317,11 @@ async function recentBars(symbols: string[], until = Infinity, onAnswer?: (json:
           raw.forEach((c, k) => {
             if (c != null && Number.isFinite(c) && c > 0 && stamps[k]) {
               closes.push(c);
-              days.push(new Date(stamps[k] * 1000).toISOString().slice(0, 10));
+              days.push(dayOf(stamps[k]));
               last = stamps[k];
             }
           });
-          if (row.symbol && closes.length > 70 && last) out.set(row.symbol, { closes, days, day: new Date(last * 1000).toISOString().slice(0, 10) });
+          if (row.symbol && closes.length > 70 && last) out.set(row.symbol, { closes, days, day: dayOf(last) });
         }
       } catch { /* one batch can fail */ }
     }));
@@ -347,7 +355,10 @@ async function collectScreen(sql: Sql, force: boolean, until = Infinity): Promis
   // The same answers feed the day's listing (kv "day-quotes"): close, previous close and all-exchange volume for `want`.
   const { collectQuotes, noteDayQuotes } = await import("@/lib/day-listing.server");
   const quotes = new Map<string, [number, number | null, number | null]>();
-  const bars = await recentBars(universe.markets.map((m) => m.s), until, (json) => collectQuotes(quotes, json, want));
+  // Two years of daily closes in the same requests that used to ask for six months (closesfill, 2026-12-08): the
+  // measures below read only the 63 closes before each day, so they are unchanged; the whole answer is kept in
+  // closes_daily at the end (closes-daily.server.ts), which is what the swing steps' year-long rules read.
+  const bars = await recentBars(universe.markets.map((m) => m.s), until, (json) => collectQuotes(quotes, json, want), "2y");
   await noteDayQuotes(sql, want, quotes).catch(() => undefined);
   const rows: unknown[][] = [];
   const backfill: unknown[][] = [];
@@ -368,7 +379,16 @@ async function collectScreen(sql: Sql, force: boolean, until = Infinity): Promis
   await insertMany(sql, cols, "on conflict do nothing", 11, backfill, casts);
   // The Screener's tallies are worked out once here and kept, not on every page view (audit M24).
   if (rows.length) await storeScreenBoard(sql).catch(() => undefined);
-  return `scan stored ${rows.length} of ${universe.markets.length}${backfill.length ? `, ${backfill.length} earlier rows filled in or kept` : ""}`;
+  // The long store, from the same bars, with the time the step has left; its trouble never fails the scan.
+  let closesNote = "";
+  if (rows.length) {
+    try {
+      closesNote = `; ${await (await import("@/lib/closes-daily.server")).storeCloses(sql, bars, want, { until: until - 4_000, universe: universe.markets.length })}`;
+    } catch (error) {
+      closesNote = `; daily closes skipped: ${error instanceof Error ? error.message.slice(0, 80) : "unknown"}`;
+    }
+  }
+  return `scan stored ${rows.length} of ${universe.markets.length}${backfill.length ? `, ${backfill.length} earlier rows filled in or kept` : ""}${closesNote}`;
 }
 
 /** The ranking's note when it has nothing to do this run (fresh, waiting, or retrying later), else null: the download is due. */

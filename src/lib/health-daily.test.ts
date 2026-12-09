@@ -273,3 +273,18 @@ test("price feeds: thinly quoted currency pairs are reported apart, not counted 
   f.feeds!.board.rows[1] = { ...f.feeds!.board.rows[1], asOf: at - 9 * 3600_000 };
   assert.equal(judgeDaily(f).items.find((i) => i.id === "feed-board-fx")!.level, "red");
 });
+
+test("the long store of daily closes: no line without the fact, amber until most of the list has a year, then green", () => {
+  const f = healthy();
+  assert.equal(judgeDaily(f).items.find((i) => i.id === "daily-closes"), undefined);
+  f.stores.closes = null;
+  const none = judgeDaily(f).items.find((i) => i.id === "daily-closes")!;
+  assert.equal(none.level, "amber");
+  assert.match(none.text, /daily closes: none stored yet/);
+  f.stores.closes = { ready: 900, stocks: 2400, day: "2026-12-04" };
+  assert.equal(judgeDaily(f).items.find((i) => i.id === "daily-closes")!.level, "amber");
+  f.stores.closes = { ready: 2301, stocks: 2470, day: "2026-12-04" };
+  const full = judgeDaily(f).items.find((i) => i.id === "daily-closes")!;
+  assert.equal(full.level, "green");
+  assert.equal(full.text, "daily closes: 2301 stocks with 252+ sessions stored (2470 stocks kept, through 2026-12-04)");
+});
