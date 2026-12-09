@@ -230,7 +230,9 @@ async function call(cacheKey: string, params: Record<string, string>, keepMs: nu
   const value = (async () => {
     try {
       const res = await politeFetch(`${API}?${new URLSearchParams({ ...params, apikey: key })}`, {
-        headers: { Accept: csv ? "text/csv" : "application/json", "User-Agent": "PulseDesk/1.0" },
+        // The calendar file is served as a download (application/x-download), not text/csv: asking for text/csv alone was
+        // answered 406 (seen live 2026-12-09), so the CSV request accepts any type and the parser checks the header line.
+        headers: { Accept: csv ? "text/csv, application/x-download, application/octet-stream, */*" : "application/json", "User-Agent": "PulseDesk/1.0" },
         signal: AbortSignal.timeout(15_000),
       });
       if (res.status === 401 || res.status === 403 || res.status === 429) {

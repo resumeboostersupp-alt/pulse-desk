@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-09",
+    title: "Earnings calendar: the request Alpha Vantage refused is fixed",
+    changes: [
+      { kind: "fix", text: "The earnings calendar asked Alpha Vantage for its file in a format the provider would not send (it answered 406), so no dates were read. The request now accepts the format the file comes in. The collector asks again within six hours." },
+    ],
+  },
+  {
+    date: "2026-12-09",
     title: "The site is personal and non-commercial: sources whose free plans need that are now read, each under its own terms",
     changes: [
       { kind: "data", text: "The owner confirmed on 2026-12-09 that this site is personal and non-commercial: no payment, no advertising, no paying users. The Sources tab now says so in one sentence and lists every source read under personal-use terms. One switch turns all of them off together if that ever changes." },
