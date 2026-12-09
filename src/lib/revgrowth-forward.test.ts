@@ -5,7 +5,7 @@ import { migratedDb } from "./test-pglite.ts";
 import type { Sql } from "./db.ts";
 import { FORWARD_KIND, forwardRow, forwardTally, gradeForward, mergeQuarters, type ForwardDetail, type ForwardOutcome } from "./revgrowth-forward.ts";
 import { gradeRevgrowthForward, readRevgrowthForward, writeRevgrowthForward } from "./revgrowth-forward.server.ts";
-import { revgrowthResults } from "./revgrowth-results.ts";
+import { revgrowthNotRun } from "./revgrowth-not-run.fixture.ts";
 import type { RevgrowthModel } from "./revgrowth.ts";
 import type { RevgrowthResults, Scored } from "./revgrowth-score.ts";
 
@@ -24,8 +24,8 @@ const put = (sql: Sql, symbol: string, vals: number[], ends = ENDS) => sql`inser
 test("nothing is written before a scored model exists", async () => {
   const sql = await migratedDb();
   await put(sql, "GROW", [10e6, 11e6, 12e6, 13e6, 15e6, 17e6]);
-  assert.equal(revgrowthResults.status, "not run");
-  assert.match(await writeRevgrowthForward(sql, revgrowthResults, new Date("2026-12-09T00:00:00Z")), /waits for the scored history model/);
+  assert.equal(revgrowthNotRun.status, "not run");
+  assert.match(await writeRevgrowthForward(sql, revgrowthNotRun, new Date("2026-12-09T00:00:00Z")), /waits for the scored history model/);
   const [n] = await sql<{ n: number }>`select count(*)::int as n from estimates where kind = ${FORWARD_KIND}`;
   assert.equal(n.n, 0);
   assert.equal(forwardRow(quarters([10e6, 11e6, 12e6, 13e6, 15e6, 17e6]).map((q) => ({ end: q.end, val: q.revenue.lo })), null, null), null);

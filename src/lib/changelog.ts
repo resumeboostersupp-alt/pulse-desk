@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-09",
+    title: "Revenue growth: the history test has run on 14 years of SEC filings",
+    changes: [
+      { kind: "model", text: "The four revenue-growth tests were scored once, on 175,088 company-quarters from 10,567 SEC filers since 2012 (5,855 of them later stopped filing, so failed companies are in it). Passed: next quarter's growth as an 80% range, for all companies and for small ones (the range held 80% of outcomes). Did not pass: the chance that revenue keeps growing next quarter (it ranks companies well, but its stated chances were up to 10.7 points off in one band against a limit of 3), the chance of keeping at least half the pace, and revenue higher a year on." },
+      { kind: "feature", text: "Under $10 cards now show the expected range for next quarter's growth as a tested estimate, and the \"keeps growing\" reading as the model's lean with a \"did not pass\" label, not as a firm chance. The record of past companies like each one is shown from the same history." },
+    ],
+  },
+  {
+    date: "2026-12-09",
     title: "Revenue growth test: read on the site's own server; evidence on every Under $10 card",
     changes: [
       { kind: "model", text: "The four tests behind \"will revenue growth continue?\" are now read and scored on the site's own server, which is where the SEC connection already is. It reads the SEC's quarterly data sets one file at a time (59 files, 2012 to now, one request each), keeps each company's revenue as it stood in every filing, and scores the four tests once when every file is in. Nothing about the tests changed: the same rules, the same model and the same pass marks written down on 8 December, and a check that the server's way of reading the files gives exactly the same figures as the original one. Until it has finished, the cards still show facts and no chance." },

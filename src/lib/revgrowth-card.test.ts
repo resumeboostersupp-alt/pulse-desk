@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { baseRateWords, capGrowth, closerRead, headlineClause, outlook, rangeNote, verdictWords, type CardQuarter } from "./revgrowth-card.ts";
 import { cellKey, type BaseRate, type RevgrowthModel } from "./revgrowth.ts";
 import type { GroupReport, RevgrowthResults, Scored, Verdict } from "./revgrowth-score.ts";
-import { revgrowthResults } from "./revgrowth-results.ts";
+import { revgrowthNotRun } from "./revgrowth-not-run.fixture.ts";
 import { growthSummary, type Facts } from "./cheap-growth.ts";
 import { sortGrowthRows, type SortableRow } from "./growth-row.ts";
 
@@ -47,9 +47,9 @@ function results(small: Verdict, rates: Record<string, BaseRate> = {}): Revgrowt
 }
 
 test("before the history is scored the card shows facts and no chance, labelled untested", () => {
-  assert.equal(revgrowthResults.status, "not run");
+  assert.equal(revgrowthNotRun.status, "not run");
   const ampx = card("AMPX");
-  const o = outlook({ quarters: ampx.quarters, results: revgrowthResults, facts: ampx.facts, rounded: true });
+  const o = outlook({ quarters: ampx.quarters, results: revgrowthNotRun, facts: ampx.facts, rounded: true });
   assert.equal(o.badge, "untested");
   assert.equal(o.verdict, "not estimated yet");
   assert.equal(o.chance, null);
@@ -69,14 +69,14 @@ test("before the history is scored the card shows facts and no chance, labelled 
 
 test("ASLE: thin cash is said as a warning fact", () => {
   const asle = card("ASLE");
-  const o = outlook({ quarters: asle.quarters, results: revgrowthResults, facts: asle.facts });
+  const o = outlook({ quarters: asle.quarters, results: revgrowthNotRun, facts: asle.facts });
   assert.equal(o.cls, "ok");
   assert.ok(o.reasons.some((r) => /cash covers less than one quarter/.test(r.text) && r.tone === "warns"));
 });
 
 test("Alector: a one-off jump from a very small base is not a trend, gets no chance, and its bars are capped", () => {
   const alec = card("ALEC");
-  for (const res of [revgrowthResults, results("passed")]) {
+  for (const res of [revgrowthNotRun, results("passed")]) {
     const o = outlook({ quarters: alec.quarters, results: res, facts: alec.facts });
     assert.equal(o.cls, "lumpy");
     assert.match(o.verdict, /^one-off jump from a very small base \(one quarter holds 94% of the year\); not a trend$/);
@@ -184,7 +184,7 @@ test("growth figures quoted in the reasons are the ones on the card's bars", asy
   const { yoySeries, revenueAcceleration } = await import("./revenue-accel.ts");
   const ampx = card("AMPX");
   const bars = yoySeries(ampx.quarters, 12);
-  const o = outlook({ quarters: ampx.quarters, results: revgrowthResults, facts: ampx.facts, bars });
+  const o = outlook({ quarters: ampx.quarters, results: revgrowthNotRun, facts: ampx.facts, bars });
   // The chip above the bars reads "slowing down: 149% → 120% → 82%"; the reason must not say 148%.
   assert.equal(revenueAcceleration(bars).text, "slowing down: 149% → 120% → 82%");
   assert.ok(o.reasons.some((r) => r.text === "growth has slowed two quarters running: +149% → +120% → +82%"), JSON.stringify(o.reasons));
