@@ -397,10 +397,11 @@ export async function collectCoinDriversDay(sql: Sql, opts: { now?: number; fetc
   const deadline = Date.now() + (opts.budgetMs ?? 25_000);
   const get = guarded(sql, makeGetter(fetchImpl, 8000, deadline), p, now);
   const strip = (await readJson<StripStore>(sql, STRIP_KEY).catch(() => null)) ?? { day, at: new Date(now).toISOString(), coins: {} };
-  if (strip.day !== day) {
-    strip.day = day;
-    strip.coins = {};
-  }
+  // The strip is only started over for a new day once a coin of that day has been formed (bug sweep 3): with Coinbase
+  // paused at the day's first pass every coin was skipped and yesterday's strip was replaced by an empty one, so the
+  // Crypto tab and the Explosive coin rows showed no driver chips until a later pass got through.
+  const newDay = strip.day !== day;
+  let started = !newDay;
   let wrote = 0;
   const skipped: string[] = [];
   const end = (D.dayFromIso(day) + 1) * DAY;
@@ -428,10 +429,15 @@ export async function collectCoinDriversDay(sql: Sql, opts: { now?: number; fetc
     const ins = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail) values (${D.RECORD_KIND}, ${coin}, ${day}, ${due}::timestamptz, ${rec.close}, ${JSON.stringify(rec)}::jsonb) on conflict (kind, subject, slot) do nothing returning id`;
     if (ins.length) wrote++;
     const cp = comboParts({ coin, today: day, features: rec.f, pct: rec.pct, fundingDeribit7d: rec.f.FUND7 });
+    if (!started) {
+      strip.day = day;
+      strip.coins = {};
+      started = true;
+    }
     strip.coins[coin] = { drivers: rec.drivers, scoreA: rec.scoreA, fng: rec.f.FNG, net30: rec.f.NET30, voltrend: rec.f.VOLTREND, dxy30: rec.f.DXY30, fund7: rec.f.FUND7, combo: cp.present, comboKnown: cp.known };
   }
-  strip.at = new Date(now).toISOString();
-  await sql`insert into kv (key, value, at) values (${STRIP_KEY}, ${JSON.stringify(strip)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`.catch(() => undefined);
+  if (started) strip.at = new Date(now).toISOString();
+  if (started) await sql`insert into kv (key, value, at) values (${STRIP_KEY}, ${JSON.stringify(strip)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`.catch(() => undefined);
   await sql`delete from estimates where kind = ${D.RECORD_KIND} and made_at < now() - make_interval(days => ${D.KEEP_DAYS})`.catch(() => undefined);
   const paused = Object.keys(p).length ? pauseNote(p) : "";
   return `coin drivers day ${day}: ${wrote} written, ${todo.length - wrote - skipped.length} left for the next pass${skipped.length ? `, nothing formed for ${skipped.join(", ")}` : ""}${paused ? `; paused: ${paused}` : ""}`;
@@ -460,26 +466,57 @@ export function gradeSnapshot(writtenAt: string, candles: readonly Candle[], now
   return { outcome: out, done };
 }
 
+/** Pure: whether a row moved on to a later horizon still lacks a price it could have had by now (its anchor, or an exit over 2 hours past, not given up). */
+export function missedHorizon(writtenAt: string, outcome: DriversOutcome | null, now: number): boolean {
+  if (!outcome) return false;
+  const A = Date.parse(writtenAt);
+  if (!Number.isFinite(A)) return false;
+  if (outcome.p0 == null && now - A > 2 * HOUR) return true;
+  return D.HORIZONS.some((h) => outcome.p?.[String(h)] == null && !(outcome.gaveUp ?? []).includes(h) && now - (A + h * DAY) > 2 * HOUR);
+}
+
 export type ForwardTally = { at: string; written: number; days: number; graded: Record<string, number>; brier: Record<string, Record<string, number | null>>; verdict: string };
 
 /** Collector step "grade coin drivers": exit prices from Coinbase hourly candles; then the tally (descriptive until the judge day). */
 export async function gradeCoinDrivers(sql: Sql, opts: { now?: number; fetch?: typeof fetch; budgetMs?: number } = {}): Promise<string> {
   const now = opts.now ?? Date.now();
   const due = await sql<{ id: number; subject: string; detail: unknown; outcome: unknown }>`select id, subject, detail, outcome from estimates where kind = ${D.RECORD_KIND} and graded_at is null and due_at < ${new Date(now).toISOString()}::timestamptz order by slot limit 80`;
+  // Bug sweep 3 (2026-12-08). A read that was not answered (the host paused after a refusal, or the pass out of time)
+  // came back as "no candles", and the row was still moved on to its next horizon: of the first 62 rows only 19 had a
+  // 1-day price a day later, the rest were not asked again for six days, and one more cut pass at that point would
+  // have given the horizon up for good (gradeSnapshot gives up 3 days after an exit with no candle). Now a row is
+  // only judged when every read it needs was answered; the others stay due and are asked again on the next pass.
+  // Rows an earlier pass moved on without a price are picked up again here (missedHorizon).
+  const late = due.length >= 80 ? [] : await sql<{ id: number; subject: string; detail: unknown; outcome: unknown }>`select id, subject, detail, outcome from estimates where kind = ${D.RECORD_KIND} and graded_at is null and outcome is not null and due_at >= ${new Date(now).toISOString()}::timestamptz and (${D.HORIZONS.map(String)}::text[] && array(select h from unnest(${D.HORIZONS.map(String)}::text[], ${D.HORIZONS.map((h) => D.isoDay(D.dayOf(now) - h - 1))}::text[]) as x(h, last) where slot <= x.last and (outcome->'p'->>x.h) is null)) order by slot limit 400`;
+  const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
+  for (const r of late) {
+    if (due.length >= 80) break;
+    if (missedHorizon(asJson<SnapshotRecord>(r.detail).writtenAt, asJson<DriversOutcome>(r.outcome), now)) due.push(r);
+  }
   let touched = 0;
   if (due.length) {
     const p = await pausedHosts(sql, now);
-    const get = guarded(sql, makeGetter(opts.fetch ?? (SHARED_FETCH as typeof fetch), 8000, Date.now() + (opts.budgetMs ?? 20_000)), p, now);
+    const until = Date.now() + (opts.budgetMs ?? 20_000);
+    const host = new URL(COINBASE_API).host;
+    const get = guarded(sql, makeGetter(opts.fetch ?? (SHARED_FETCH as typeof fetch), 8000, until), p, now);
     for (const r of due) {
+      if (p[host] != null || Date.now() >= until) break;
       const rec = (typeof r.detail === "string" ? JSON.parse(r.detail) : r.detail) as SnapshotRecord;
       const prior = (r.outcome == null ? null : typeof r.outcome === "string" ? JSON.parse(r.outcome) : r.outcome) as DriversOutcome | null;
       const A = Date.parse(rec.writtenAt);
       const candles: Candle[] = [];
-      const want = [A, ...D.HORIZONS.map((h) => A + h * DAY)].filter((t) => t <= now);
+      // Only the times still wanted: a price already kept, or a horizon already given up, is not asked again.
+      const want = [...(prior?.p0 == null ? [A] : []), ...D.HORIZONS.filter((h) => prior?.p[String(h)] == null && !prior?.gaveUp.includes(h)).map((h) => A + h * DAY)].filter((t) => t <= now);
+      let unread = false;
       for (const t of want) {
         const j = await get(`${COINBASE_API}/products/${encodeURIComponent(r.subject)}-USD/candles?granularity=3600&start=${new Date(t - HOUR).toISOString()}&end=${new Date(t + 3 * HOUR).toISOString()}`);
+        if (j == null) {
+          unread = true;
+          break;
+        }
         candles.push(...parseCoinbaseCandles(j));
       }
+      if (unread) continue;
       candles.sort((a, b) => a.t - b.t);
       const g = gradeSnapshot(rec.writtenAt, candles, now, prior);
       const next = D.HORIZONS.map((h) => A + h * DAY + 2 * HOUR).find((t) => t > now);

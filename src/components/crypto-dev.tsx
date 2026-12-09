@@ -1,3 +1,4 @@
+import { fmtSigned } from "@/components/ui/format";
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { WideTable } from "@/components/ui/wide-table";
 import { useServerFn } from "@tanstack/react-start";
@@ -16,7 +17,7 @@ const ok = (v: number | null | undefined): v is number => typeof v === "number" 
 const int = (v: number | null | undefined) => (ok(v) ? Math.round(v).toLocaleString("en-US") : DASH);
 const big = (v: number | null | undefined) => (!ok(v) ? DASH : v >= 1e12 ? `$${(v / 1e12).toFixed(2)}T` : v >= 1e9 ? `$${(v / 1e9).toFixed(1)}B` : v >= 1e6 ? `$${(v / 1e6).toFixed(1)}M` : `$${Math.round(v).toLocaleString("en-US")}`);
 const count = (v: number | null | undefined) => (!ok(v) ? DASH : v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : v >= 1e4 ? `${Math.round(v / 1e3)}k` : Math.round(v).toLocaleString("en-US"));
-const signedPct = (v: number | null | undefined, d = 0) => (ok(v) ? `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v * 100).toFixed(d)}%` : DASH);
+const signedPct = (v: number | null | undefined, d = 0) => (ok(v) ? fmtSigned(v * 100, d, "%") : DASH);
 const tone = (v: number | null | undefined) => (!ok(v) || v === 0 ? "" : v > 0 ? "text-up" : "text-down");
 const when = (iso: string | null | undefined) => {
   if (!iso) return DASH;
@@ -478,7 +479,7 @@ export function CoinDevCard({ id, name }: { id: string; name: string }) {
 
 // ------------------------------------------------------------------ the whole market at a glance
 
-const pctPts = (v: number | null | undefined, d = 1) => (ok(v) ? `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(d)}%` : DASH);
+const pctPts = (v: number | null | undefined, d = 1) => (ok(v) ? fmtSigned(v, d, "%") : DASH);
 
 function Tile({ label, hover, value, sub, source, at }: { label: string; hover: string; value: ReactNode; sub?: ReactNode; source: string; at: string | null }) {
   return (

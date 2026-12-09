@@ -11,7 +11,7 @@ import { AnswerLine } from "@/components/ui/answer-line";
 import { ChallengeAgainstRule } from "@/components/proof-tabs";
 import { StockFactsFor } from "@/components/stock-facts";
 import { dateFractions, drawdowns, monthlyReturns, signedPct } from "@/lib/desk-figures";
-import { fmtSignedPct } from "@/components/ui/format";
+import { fmtSignedPct, toneOfText } from "@/components/ui/format";
 
 const money = (x: number, digits = 2) => `$${x.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 /** "takes about N years", or "never gets" when the rate never reaches the goal. */
@@ -233,7 +233,7 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
                     <td className="px-2 py-2">{money(h.price)}</td>
                     <td className="px-2 py-2">{money(h.value)}</td>
                     <td className="px-2 py-2">{holdingsTotal > 0 && Number.isFinite(h.value) ? `${((h.value / holdingsTotal) * 100).toFixed(1)}%` : "–"}</td>
-                    <td className={`px-4 py-2 ${h.price >= h.paid ? "text-up" : "text-down"}`}>{signed(h.price / h.paid - 1)}</td>
+                    <td className={`px-4 py-2 ${toneOfText(signed(h.price / h.paid - 1))}`}>{signed(h.price / h.paid - 1)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -334,7 +334,7 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
                   {[...months].reverse().map((m) => (
                     <tr key={m.month} className="border-t border-border">
                       <td className="px-4 py-1.5">{m.month}{m.running ? <span className="ml-1 font-sans text-muted">(so far)</span> : null}</td>
-                      <td className={`px-2 py-1.5 text-right ${m.own == null ? "text-muted" : m.own >= 0 ? "text-up" : "text-down"}`}>{signedPct(m.own, 2)}</td>
+                      <td className={`px-2 py-1.5 text-right ${toneOfText(signedPct(m.own, 2))}`}>{signedPct(m.own, 2)}</td>
                       <td className="px-2 py-1.5 text-right text-muted">{signedPct(m.bench, 2)}</td>
                       <td className="px-4 py-1.5 text-right">{m.own != null && m.bench != null ? signedPct(m.own - m.bench, 2) : "–"}</td>
                     </tr>
@@ -352,7 +352,7 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
                   <span className="text-muted">{point.day}</span>
                   <span>
                     {money(point.value)}
-                    {prior ? <span className={`ml-3 ${point.value >= prior ? "text-up" : "text-down"}`}>{signed(point.value / prior - 1, 2)}</span> : null}
+                    {prior ? <span className={`ml-3 ${toneOfText(signed(point.value / prior - 1, 2))}`}>{signed(point.value / prior - 1, 2)}</span> : null}
                     {point.bench != null ? <span className="ml-3 text-muted">yardstick {money(point.bench)}</span> : null}
                   </span>
                 </li>

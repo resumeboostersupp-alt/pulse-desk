@@ -212,7 +212,9 @@ test("db upkeep (PGLite): removes only page-lock rows past their own expiry plus
   const { noteState } = await import("./collector-budget.ts");
   assert.equal(noteState(again), "ok");
   assert.equal(noteState(note), "ok");
-  assert.equal(noteState(await dbUpkeep(sql, { budgetMs: 500 }, { now: () => NOW + 3 * H })), "ok", "too little time is routine too");
+  // Out of time is not routine: since bug sweep 3 a step skipped for want of time reads as degraded, so a run that
+  // keeps starving its last steps shows up (collector-budget.test.ts holds the same line).
+  assert.equal(noteState(await dbUpkeep(sql, { budgetMs: 500 }, { now: () => NOW + 3 * H })), "degraded", "too little time is a step cut short");
   const src = readFileSync(new URL("./db-health.server.ts", import.meta.url), "utf8").replace(/\/\/.*$/gm, "");
   assert.doesNotMatch(src, /vacuum full|truncate|drop table/i);
 });

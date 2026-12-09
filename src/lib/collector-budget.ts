@@ -29,6 +29,7 @@
 // noteState() reads a step's note: "failed" for a note that says the step did not do its work, "degraded" for one
 // that says it stopped early or skipped for want of time or a source, else "ok".
 import { TICK_MS } from "./function-limits.ts";
+import { gatedHost } from "./ingest/refused-hosts.ts";
 
 /** Kept back from the nudge for the exchanges' run that follows the collector (refresh, grading and the gap check). */
 export const COLLECTOR_BETS_RESERVE_MS = 75_000;
@@ -121,7 +122,7 @@ export const quarterHour = (at: number) => Math.floor(at / 900_000);
 /** Words in a step note that mean the step did not do its work. */
 export const FAILED_NOTE = /\b(failed|refused|stopped|could not|did not load|not loaded|unreadable)\b|\bstored 0 of\b|\bthe volume lookups failed\b/i;
 /** Words that mean the step stopped short, or skipped for want of time or a source. */
-export const DEGRADED_NOTE = /\b(paused|skipped|out of time|cooling off|gave up|partial|timed out)\b/i;
+export const DEGRADED_NOTE = /\b(paused|skipped|out of time|too little time|cooling off|gave up|partial|timed out)\b/i;
 /** Notes that only say there was nothing to do; never a fault even when they hold a word above. */
 const ROUTINE_NOTE = /\b(waits?|wait for|up to date|done (today|for this session)|graded recently|waits its turn|nothing (due|to do))\b/i;
 
@@ -131,7 +132,9 @@ export function noteState(note: string): NoteState {
   if (typeof note !== "string" || !note) return "ok";
   // "entries 0" after the close: every market's history failed to load (weekend runs still write the coins).
   if (FAILED_NOTE.test(note) || /^entries 0$/.test(note.trim())) return "failed";
-  if (ROUTINE_NOTE.test(note) && !/out of time/i.test(note)) return "ok";
+  // "partial" and "too little time" are a step cut short even when the note also says what "waits for the next run"
+  // (bug sweep 3: "warm feeds partial: 1 of 4 due jobs read; 3 wait for the next run" was filed as ok).
+  if (ROUTINE_NOTE.test(note) && !/out of time|\bpartial\b|too little time/i.test(note)) return "ok";
   if (DEGRADED_NOTE.test(note)) return "degraded";
   return "ok";
 }
@@ -141,4 +144,55 @@ export function runState(notes: string[], threw: boolean): NoteState {
   if (threw) return "failed";
   const states = notes.map(noteState);
   return states.includes("failed") ? "failed" : states.includes("degraded") ? "degraded" : "ok";
+}
+
+// ------------------------------------------------------------------------------- standing refusals (bug sweep 3)
+//
+// A step that reads a host the site has stopped asking for good (a gated host, ingest/refused-hosts.ts) says so on
+// every run: "growth any stopped: api.nasdaq.com refused …". Those notes are failures by their words, so from the day
+// api.nasdaq.com refused (2026-12-08) every run was "failed", /api/health answered 503 around the clock, and a step
+// that broke for a new reason would have changed nothing anyone could see. splitFailures() separates the two: a
+// failed note (or the failed part of one, notes join their parts with ";") that names a gated host is a STANDING
+// refusal, an owner decision already written down; every other failed note is NEW. Only new failures fail the check.
+
+/** The step a note belongs to: "<step> failed: …" names it whole; other notes are cut at their first colon, verb or count. */
+export function stepOfNote(note: string): string {
+  const named = /^([a-z][a-z0-9 -]*?) (?:skipped|failed):/i.exec(note);
+  return (named ? named[1] : note.replace(/^([a-z][a-z0-9 -]*?)(:|\s(stored|failed|skipped|stopped|refused|paused|graded|grading|\d)).*$/i, "$1")).trim().slice(0, 40) || "a step";
+}
+
+/** The gated host a piece of text names, or null. */
+function gatedIn(text: string): string | null {
+  for (const m of text.matchAll(/\b[a-z0-9-]+(?:\.[a-z0-9-]+)+\b/gi)) if (gatedHost(m[0])) return m[0].toLowerCase();
+  return null;
+}
+
+export type FailureSplit = {
+  /** Steps whose note says they failed for a reason that is not a standing refusal. */
+  fresh: Array<{ step: string; note: string }>;
+  /** Steps held only by a host the site no longer asks (gated), with that host. */
+  standing: Array<{ step: string; host: string }>;
+};
+
+/** A finished run's note (its step notes joined with " · ") split into new failures and standing refusals. */
+export function splitFailures(runNote: string): FailureSplit {
+  const out: FailureSplit = { fresh: [], standing: [] };
+  for (const raw of String(runNote ?? "").split(" · ")) {
+    const note = raw.replace(/ \(\d+(?:\.\d+)? s\)$/, "");
+    if (noteState(note) !== "failed") continue;
+    const step = stepOfNote(note);
+    // Each part judged on its own, so a real failure beside a refusal in the same note is still new.
+    const parts = note.split(/;\s+/).filter((part) => noteState(part) === "failed");
+    const hosts = parts.map(gatedIn);
+    if (parts.length && hosts.every((h) => h != null)) out.standing.push({ step, host: hosts[0] as string });
+    else out.fresh.push({ step, note: note.slice(0, 200) });
+  }
+  return out;
+}
+
+/** The Record tab's words for a run stored as not ok: new failures, or only steps held by a standing refusal. */
+export function runFailureLabel(runNote: string): string {
+  const s = splitFailures(runNote);
+  if (s.fresh.length || !s.standing.length) return ", with a failure";
+  return `, no new failure (${s.standing.length} ${s.standing.length === 1 ? "step" : "steps"} held by a standing refusal)`;
 }

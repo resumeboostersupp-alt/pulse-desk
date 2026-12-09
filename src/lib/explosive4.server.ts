@@ -23,6 +23,7 @@ import type { CoverageStore } from "./coverage.ts";
 import type { DeribitVol } from "./outside/deribit-vol.ts";
 import { explosive4Assets, explosive4Stocks } from "./explosive4-results.ts";
 import {
+  stocksToKeep,
   ASSET_FEATURES,
   ASSET_FEATURE_WORDS,
   E4,
@@ -278,9 +279,12 @@ export function recordOf(view: E4View, group: E4Group): E4Day | null {
 export async function collectExplosive4(sql: Sql, opts: { now?: Date } = {}): Promise<string> {
   const now = opts.now ?? new Date();
   const view = await buildE4View(sql, now);
+  const stage = await kvGet<{ day?: string; built?: boolean }>(sql, "explosive-board-stage");
+  // Until the board finishes the session, the last finished stock list stays on show (explosive4.ts stocksToKeep).
+  const prev = await kvGet<E4View>(sql, E4_VIEW_KEY).catch(() => null);
+  view.stocks = stocksToKeep(prev?.stocks, view.stocks, !!stage?.built && stage.day === view.stocks.day);
   await kvSet(sql, E4_VIEW_KEY, view);
   const notes: string[] = [`${view.stocks.scored} stocks, ${view.assets.scored} coins and futures scored`];
-  const stage = await kvGet<{ day?: string; built?: boolean }>(sql, "explosive-board-stage");
   for (const g of ["stocks", "coins", "futures"] as const) {
     const rec = recordOf(view, g);
     if (!rec || rec.day < E4_FIRST_RECORD_DAY) continue;

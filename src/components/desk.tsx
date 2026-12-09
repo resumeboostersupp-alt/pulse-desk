@@ -29,6 +29,7 @@ import { fundLabel, marketClock, fmtSigned, fmtSignedPct, toneOfText } from "@/c
 import { CommandPalette, marketEntry, suggestionEntries, type BoardQuote } from "@/components/ui/command-palette";
 import { groupOpen, parseIds, pushRecent, togglePin, type FinderItem } from "@/components/ui/tab-finder-logic";
 import { NAV, TAB_IDS, groupOf, navItem, recentToShow, resolveTab, type Tab } from "@/lib/nav";
+import { runFailureLabel } from "@/lib/collector-budget";
 import { isStripTab } from "@/lib/signals/registry";
 import { pageEntries, pushRecentKey, type PaletteEntry } from "@/lib/palette";
 import { GO_EVENT, type GoDetail } from "@/lib/go-event";
@@ -6156,7 +6157,7 @@ function CollectorRuns({ runs }: { runs: NonNullable<RecordResult["record"]>["ru
       <ul className="divide-y divide-border">
         {shown.map((run) => (
           <li key={run.id} className={`px-4 py-2 font-mono text-xs ${bad(run) ? "bg-down/5" : ""}`}>
-            <span className={run.ok ? "text-muted" : "text-down"}>{run.at.slice(0, 16)}</span> · <span className="text-muted">took {Number.isFinite(run.ms) ? `${(run.ms / 1000).toFixed(1)}s` : "–"}{run.ok ? "" : ", with a failure"}</span> · {run.note}
+            <span className={run.ok ? "text-muted" : "text-down"}>{run.at.slice(0, 16)}</span> · <span className="text-muted">took {Number.isFinite(run.ms) ? `${(run.ms / 1000).toFixed(1)}s` : "–"}{run.ok ? "" : runFailureLabel(run.note)}</span> · {run.note}
           </li>
         ))}
       </ul>

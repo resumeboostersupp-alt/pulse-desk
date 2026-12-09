@@ -265,7 +265,7 @@ export async function collectSentimentGauges(sql: Sql, opts: { now?: number; bud
   const until = Date.now() + (opts.budgetMs ?? 20_000);
   const notes: string[] = [];
   const pc = await updatePutCall(sql).catch(() => null);
-  notes.push(pc ? `put/call +${pc.added} (${pc.kept} days)` : "put/call not updated");
+  notes.push(pc ? `put/call ${pc.added} added (${pc.kept} days)` : "put/call not updated");
   if (Date.now() >= until) return `sentiment gauges: ${notes.join("; ")}; out of time`;
   const dash = await readSentimentDashboard(sql, { ...(opts.deps ?? {}), now }).catch(() => null);
   if (!dash) return `sentiment gauges: ${notes.join("; ")}; dashboard read failed`;

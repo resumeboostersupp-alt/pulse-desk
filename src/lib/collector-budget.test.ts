@@ -1,7 +1,7 @@
 //   node --experimental-strip-types --test src/lib/collector-budget.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { collectorDeadline, COLLECTOR_BETS_RESERVE_MS, HEAVY_STEPS, isGradingStep, noteState, planStep, quarterHour, runState, STEP_FLOOR_MS, stepOrder, timedNote } from "./collector-budget.ts";
+import { runFailureLabel, splitFailures, stepOfNote, collectorDeadline, COLLECTOR_BETS_RESERVE_MS, HEAVY_STEPS, isGradingStep, noteState, planStep, quarterHour, runState, STEP_FLOOR_MS, stepOrder, timedNote } from "./collector-budget.ts";
 import { TICK_MS, FUNCTION_MAX_MS } from "./function-limits.ts";
 
 const T0 = Date.parse("2026-12-05T21:30:00Z");
@@ -55,4 +55,59 @@ test("H3: a note that says the step did not do its work is a failure, a stop for
   assert.equal(runState([...fine, degraded[0]], false), "degraded");
   assert.equal(runState([...fine, degraded[0], failed[0]], false), "failed");
   assert.equal(runState(fine, true), "failed");
+});
+
+// Bug sweep 3 (2026-12-08): the four steps api.nasdaq.com used to feed said "refused" on every run, so every run was
+// stored as failed and /api/health was 503 around the clock; a new failure would have changed nothing.
+const NASDAQ_RUN = [
+  "via collect route",
+  "prices 247 (0.5 s)",
+  "cheap growth: sec check: 0 read, 0 with nothing usable; figures stopped: api.nasdaq.com refused this server; accel 2026-12-08 already written (0.1 s)",
+  "growth any stopped: api.nasdaq.com refused the Under $10 reader (403) on 2026-12-08 (0.0 s)",
+  "analyst-insider: api.nasdaq.com refused (403) on 2026-12-08, not asked again until a person clears it (0.0 s)",
+  "options flow paused: api.nasdaq.com refused the Under $10 reader (403) on 2026-12-08 (0.0 s)",
+  "supply shock: 0 searches (0 answered); news.google.com paused since 2026-12-08 (answered 429) (0.1 s)",
+].join(" · ");
+
+test("a run failed only by a gated host's standing refusal has no new failure", () => {
+  const s = splitFailures(NASDAQ_RUN);
+  assert.deepEqual(s.fresh, []);
+  assert.deepEqual(s.standing.map((x) => x.step), ["cheap growth", "growth any", "analyst-insider", "options flow"]);
+  assert.ok(s.standing.every((x) => x.host === "api.nasdaq.com"));
+  assert.match(runFailureLabel(NASDAQ_RUN), /no new failure \(4 steps held by a standing refusal\)/);
+});
+
+test("a new failure beside the standing refusals is still a failure", () => {
+  const s = splitFailures(`${NASDAQ_RUN} · scan stored 0 of 2488 (41 s) · sec figures failed: connect timeout (3.0 s)`);
+  assert.deepEqual(s.fresh.map((x) => x.step), ["scan", "sec figures"]);
+  assert.equal(s.standing.length, 4);
+  assert.equal(runFailureLabel(`${NASDAQ_RUN} · scan stored 0 of 2488 (41 s)`), ", with a failure");
+});
+
+test("a refusal by a host that is not gated, or a real failure in the same note as a gated one, is new", () => {
+  // query1.finance.yahoo.com is not on the gated list: its refusal is news.
+  assert.deepEqual(splitFailures("scan stopped: query1.finance.yahoo.com refused (429)").fresh.map((x) => x.step), ["scan"]);
+  // One part names the gated host, the other failed on its own: the note as a whole is a new failure.
+  const mixed = splitFailures("cheap growth: sec check failed: timeout; figures stopped: api.nasdaq.com refused this server");
+  assert.equal(mixed.fresh.length, 1);
+  assert.equal(mixed.standing.length, 0);
+  // A run with nothing failed splits to nothing, and the label falls back to the plain words.
+  assert.deepEqual(splitFailures("prices 247 (0.5 s) · scan done today (0.0 s)"), { fresh: [], standing: [] });
+  assert.equal(runFailureLabel("prices 247"), ", with a failure");
+  assert.equal(stepOfNote("grade squeeze v2 failed: boom"), "grade squeeze v2");
+});
+
+test("a step cut short is degraded even when its note says what waits for the next run (bug sweep 3)", () => {
+  assert.equal(noteState("warm feeds partial: 1 of 4 due jobs read; 3 wait for the next run (weather live, hazards, rates extra)"), "degraded");
+  assert.equal(noteState("db upkeep waits its turn (too little time left in this run)"), "degraded");
+  // Routine waits stay ok.
+  assert.equal(noteState("props gate waits its turn"), "ok");
+  assert.equal(noteState("warm feeds: 6 of 6 due jobs read"), "ok");
+  assert.equal(noteState("challenge waits for fund prices of 2026-12-08 (the read is from 2026-12-07)"), "ok");
+});
+
+test("the earnings grader's note for a gated host is a standing refusal, not a new failure (bug sweep 3)", () => {
+  const s = splitFailures("grade earnings beat stopped: api.nasdaq.com refused and is not asked again until the owner clears it; 2 due and not graded (0.0 s)");
+  assert.deepEqual(s.fresh, []);
+  assert.deepEqual(s.standing, [{ step: "grade earnings beat", host: "api.nasdaq.com" }]);
 });

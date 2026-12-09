@@ -2,10 +2,18 @@
 // database already holds, so a watcher outside the site can ask and be told
 // yes or no. Pure: the route gathers the facts and this decides.
 
+import { splitFailures } from "./collector-budget.ts";
+
 export type HealthFacts = {
   /** Minutes since the collector last finished a run, and whether that run reported a failed step. null when it has never run. */
   runAgeMin: number | null;
   runOk: boolean | null;
+  /**
+   * The last run's note (its step notes joined with " · "). With it, a run whose only failed steps are held by a host
+   * the site no longer asks (a standing refusal, collector-budget.ts splitFailures) does not fail the check: those are
+   * listed apart, so a step that fails for a new reason is what turns the answer red. Left out: runOk decides alone.
+   */
+  runNote?: string | null;
   /** Minutes since the newest stored price point. Coins trade every hour of the week, so this should stay small. */
   priceAgeMin: number | null;
   /** Days since the newest stored stock session. Weekends and holidays make three or four normal. */
@@ -18,6 +26,9 @@ export type HealthFacts = {
   /** Minutes since the Kalshi and Polymarket lists were last read. Left out by callers that do not check it. */
   betsAgeMin?: number | null;
 };
+
+/** The id of the check that lists steps held by a standing refusal. Always ok: it informs, it never alarms. */
+export const STANDING_ID = "standing-refusals";
 
 export type HealthCheck = { id: string; ok: boolean; text: string };
 export type Health = { ok: boolean; checks: HealthCheck[] };
@@ -38,7 +49,25 @@ export function judgeHealth(f: HealthFacts): Health {
       ? { id: "collector", ok: false, text: "The collector has never run." }
       : { id: "collector", ok: f.runAgeMin <= RUN_LIMIT_MIN, text: `The collector last ran ${Math.round(f.runAgeMin)} minutes ago (limit ${RUN_LIMIT_MIN}).` },
   );
-  if (f.runOk != null) checks.push({ id: "steps", ok: f.runOk, text: f.runOk ? "Its last run finished every step." : "A step failed in its last run. The Record tab shows which." });
+  if (f.runOk != null) {
+    const split = f.runOk || f.runNote == null ? null : splitFailures(f.runNote);
+    const names = (list: Array<{ step: string }>) => [...new Set(list.map((x) => x.step))].join(", ");
+    if (!split || (!split.fresh.length && !split.standing.length)) {
+      checks.push({ id: "steps", ok: f.runOk, text: f.runOk ? "Its last run finished every step." : "A step failed in its last run. The Record tab shows which." });
+    } else {
+      const n = split.fresh.length;
+      checks.push(
+        n
+          ? { id: "steps", ok: false, text: `${n} ${n === 1 ? "step" : "steps"} failed in its last run for a new reason: ${names(split.fresh)}. The Record tab shows the notes.` }
+          : { id: "steps", ok: true, text: "Its last run finished every step it may run." },
+      );
+      if (split.standing.length) {
+        const k = split.standing.length;
+        const hosts = [...new Set(split.standing.map((x) => x.host))].join(", ");
+        checks.push({ id: STANDING_ID, ok: true, text: `${k} ${k === 1 ? "step is" : "steps are"} held by a standing refusal (${hosts}; not asked again until the owner clears it): ${names(split.standing)}.` });
+      }
+    }
+  }
   checks.push(
     f.priceAgeMin == null
       ? { id: "prices", ok: false, text: "No price has been stored." }

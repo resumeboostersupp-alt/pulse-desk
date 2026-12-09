@@ -79,3 +79,10 @@ test("number words: short money, arrows, flat under half a percent", () => {
   assert.equal(arrowPct(0.002), "▶ +0.2%");
   assert.equal(arrowPct(NaN), "–");
 });
+
+test("a change that rounds to zero is written without a sign (bug sweep 3: \"▶ +0.0%\" on Under $10 cards)", () => {
+  assert.equal(arrowPct(0.0004), "▶ 0.0%");
+  assert.equal(arrowPct(-0.0004), "▶ 0.0%");
+  assert.equal(arrowPct(0), "▶ 0.0%");
+  assert.equal(arrowPct(-0.002), "▶ −0.2%");
+});

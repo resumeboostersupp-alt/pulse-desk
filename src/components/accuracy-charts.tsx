@@ -3,6 +3,8 @@ import type { CalibrationBand } from "@/lib/calibration-results";
 import { rangeCalibration } from "@/lib/range-calibration-results";
 import { verdictState, type Verdict, type VerdictState } from "@/lib/test-ledger";
 import { Fold } from "@/components/ui/fold";
+// Bug sweep 3: a test's entry is #test-<id> since round 4; the dots still linked to #<id>, so tapping one did nothing.
+import { testAnchor } from "@/lib/palette";
 
 // Charts of the site's own accuracy, drawn only from generated results files and the register's verdicts: a
 // calibration curve (what the price said against what came true, with 95% bars), range coverage (what a range said
@@ -176,7 +178,7 @@ export function ScoreboardChart({ tests }: { tests: ReadonlyArray<{ id: string; 
           const x = left + ((at - d0) / span) * (plotW - 30) + (n % 6) * 5;
           const y = top + row * rowH + rowH / 2 + (Math.floor(n / 6) % 2 ? 4 : n >= 6 ? -4 : 0);
           return (
-            <a key={t.id} href={`#${t.id}`}>
+            <a key={t.id} href={`#${testAnchor(t.id)}`}>
               <title>{`${t.date} · ${t.name ?? t.claim} · ${t.verdict}`}</title>
               <circle cx={x} cy={y} r={2.6} fill={STATE_ROW[row].color} />
             </a>

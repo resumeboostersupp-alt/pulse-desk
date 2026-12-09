@@ -30,6 +30,8 @@ export function feedChip(body: HealthBody | null | undefined): FeedChip {
   const total = ok + late + paused + failing + empty + unknown;
   const lines: FeedChip["lines"] = [];
   for (const check of badChecks) lines.push({ tone: "down", text: check.text });
+  // Steps held by a standing refusal (health.ts STANDING_ID): said in amber, never counted as a failing check.
+  for (const check of body.checks ?? []) if (check && check.ok && check.id === "standing-refusals") lines.push({ tone: "warn", text: check.text });
   for (const p of f?.problems ?? []) lines.push({ tone: p.state === "late" ? "warn" : "down", text: p.text, key: p.key });
   // Feeds round 3: the always-live monitor names the worst warmed feed of the last 24 hours (the header's "worst one").
   const live = f?.live ?? null;

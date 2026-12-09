@@ -131,15 +131,24 @@ export async function loadEarningsOutlook(symbolIn: string, now: Date = new Date
 export async function gradeEarningsBeat(sql: Sql, now: Date = new Date(), fetchImpl: Fetcher = fetch): Promise<string> {
   const due = await sql<{ subject: string }>`select subject from estimates where kind = ${KIND} and graded_at is null and due_at < ${now.toISOString()}::timestamptz order by due_at limit 3`;
   let graded = 0;
+  // Bug sweep 3: the reader's host is on the refused list (ingest/refused-hosts.ts), so nothing can be read. Before
+  // this the kept copy of the first due company was deleted and the note said only "the source is paused", which the
+  // run log files as a NEW failure on every run once one chance is past due. Now nothing is deleted and the note names
+  // the host, so it is listed with the other standing refusals.
+  const host = new URL(API).host;
+  if (due.length && fetchImpl === fetch && (await import("./ingest/refused-hosts.ts")).gatedHost(host)) {
+    return `grade earnings beat stopped: ${host} refused and is not asked again until the owner clears it; ${due.length} due and not graded`;
+  }
   for (const row of due) {
     await sql`delete from kv where key = ${`earnings-outlook:${row.subject}`}`;
     const o = await loadEarningsOutlook(row.subject, now, fetchImpl, sql);
-    if (o.status === "paused") return `stopped: the source is paused; ${graded} graded`;
+    if (o.status === "paused") return `grade earnings beat stopped: the source is paused; ${graded} graded`;
     const [still] = await sql<{ n: number }>`select count(*)::int as n from estimates where kind = ${KIND} and subject = ${row.subject} and graded_at is null and due_at < ${now.toISOString()}::timestamptz`;
     if (!still?.n) graded += 1;
     // Not yet reported: look again in a week rather than every run.
     else await sql`update estimates set due_at = ${new Date(now.getTime() + 7 * DAY).toISOString()}::timestamptz where kind = ${KIND} and subject = ${row.subject} and graded_at is null`;
   }
   const f = await forwardTally(sql);
-  return `${due.length} due, ${graded} graded; ${f.graded} graded in all (${f.hits} beat), ${f.open} waiting`;
+  // Named (bug sweep 3): the run log showed "0 due, 0 graded; …" with nothing to say which step wrote it.
+  return `grade earnings beat: ${due.length} due, ${graded} graded; ${f.graded} graded in all (${f.hits} beat), ${f.open} waiting`;
 }

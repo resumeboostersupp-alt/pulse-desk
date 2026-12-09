@@ -32,3 +32,26 @@ test("an old ranking is forgiven for the first hours of a new month only", () =>
   assert.equal(late.ok, false);
   assert.match(late.checks.find((c) => c.id === "ranking")!.text, /should have replaced it/);
 });
+
+// Bug sweep 3: standing refusals (a gated host) are listed apart and do not fail the answer; a new failure does.
+test("a run failed only by standing refusals is healthy, and says which steps are held", () => {
+  const note = "via collect route · prices 247 (0.5 s) · growth any stopped: api.nasdaq.com refused the Under $10 reader (403) on 2026-12-08 (0.0 s) · options flow paused: api.nasdaq.com refused the Under $10 reader (403) on 2026-12-08 (0.0 s)";
+  const h = judgeHealth({ ...good, runOk: false, runNote: note });
+  assert.equal(h.ok, true);
+  assert.equal(h.checks.find((c) => c.id === "steps")?.ok, true);
+  const held = h.checks.find((c) => c.id === "standing-refusals");
+  assert.equal(held?.ok, true);
+  assert.match(held?.text ?? "", /2 steps are held by a standing refusal \(api\.nasdaq\.com; .*\): growth any, options flow\./);
+});
+
+test("a new failure beside the standing refusals fails the answer and is named", () => {
+  const note = "growth any stopped: api.nasdaq.com refused the Under $10 reader (403) on 2026-12-08 (0.0 s) · sec figures failed: connect timeout (3.0 s)";
+  const h = judgeHealth({ ...good, runOk: false, runNote: note });
+  assert.equal(h.ok, false);
+  assert.match(h.checks.find((c) => c.id === "steps")?.text ?? "", /1 step failed in its last run for a new reason: sec figures\./);
+  assert.ok(h.checks.some((c) => c.id === "standing-refusals" && c.ok));
+  // No note (older callers) or a note with no failed step that can be read: the stored flag decides, as before.
+  assert.equal(judgeHealth({ ...good, runOk: false }).ok, false);
+  assert.equal(judgeHealth({ ...good, runOk: false, runNote: "prices 247" }).ok, false);
+  assert.equal(judgeHealth({ ...good, runOk: true, runNote: note }).checks.length, 5);
+});

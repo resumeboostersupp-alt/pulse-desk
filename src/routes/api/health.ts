@@ -63,7 +63,7 @@ export const Route = createFileRoute("/api/health")({
           const { betsPicture } = await import("@/lib/bets-health.server");
           const { judgeBets, listFresh, worst, VENUES, VENUE_NAME } = await import("@/lib/bets-health");
           const sql = await getSql();
-          const [run] = await sql<{ age: number | null; ok: boolean | null }>`select extract(epoch from (now() - at)) / 60 as age, ok from collector_runs where note <> 'started' order by id desc limit 1`;
+          const [run] = await sql<{ age: number | null; ok: boolean | null; note: string | null }>`select extract(epoch from (now() - at)) / 60 as age, ok, note from collector_runs where note <> 'started' order by id desc limit 1`;
           const [price] = await sql<{ age: number | null }>`select extract(epoch from (now() - max(at))) / 60 as age from price_points where symbol not like '%@coinbase'`;
           const [scan] = await sql<{ age: number | null }>`select (current_date - max(day)) as age from screen_days`;
           const [plays] = await sql<{ as_of: string | null }>`select value->>'asOf' as as_of from kv where key = 'plays'`;
@@ -72,6 +72,8 @@ export const Route = createFileRoute("/api/health")({
           const health = judgeHealth({
             runAgeMin: run?.age == null ? null : Number(run.age),
             runOk: run?.ok ?? null,
+            // Bug sweep 3: a run failed only by standing refusals (api.nasdaq.com) no longer hides a new failure.
+            runNote: run?.note ?? null,
             priceAgeMin: price?.age == null ? null : Number(price.age),
             scanAgeDays: scan?.age == null ? null : Number(scan.age),
             playsAsOf: plays?.as_of ?? null,

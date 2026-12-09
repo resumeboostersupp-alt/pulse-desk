@@ -20,6 +20,21 @@ export const CHANGELOG: Release[] = [
     ],
   },
   {
+    date: "2026-12-08",
+    title: "Bug sweep, round 3: the health check tells a new failure from a standing refusal, coin grades are no longer skipped, and a batch of display fixes",
+    changes: [
+      { kind: "fix", text: "The site's health check (the header chip and /api/health) had read \"1 check failing\" around the clock since Nasdaq's data address refused the server: the four steps it used to feed said \"refused\" on every run, so a step that broke for a new reason would have changed nothing. Steps held by a host the site no longer asks are now listed apart in amber (\"4 steps are held by a standing refusal\"), and only a new failure fails the check. The Track record run list and the daily check use the same split." },
+      { kind: "fix", text: "Coin drivers record: when Coinbase paused the reader or a pass ran out of time, the grader treated the unanswered reads as \"no price\" and moved each coin on to its 7-day mark, so most 1-day prices were not read on time and could later have been given up. A row is now only judged when its reads were answered, and rows already moved on without a price are picked up on the next pass. The grading rule itself is unchanged." },
+      { kind: "fix", text: "Crypto tab: the driver chips on each coin no longer vanish at the first pass of a day when no coin could be read; the last day's strip stays until the new one starts." },
+      { kind: "fix", text: "Most likely to move big, stocks: the list no longer goes empty and then partial every evening while the Explosive board reads the new session. The last finished list stays, with a note saying which session it is from, until the new one is whole." },
+      { kind: "fix", text: "How the model works: tapping a dot on the chart of registered tests now jumps to that test's entry (the 238 dots linked to an address that no longer existed)." },
+      { kind: "fix", text: "Seven bold labels on the Explosive, After hours and sign-in badge used colour names the site's theme does not have, so they showed in plain grey; they now use the theme's text colour. A test fails on any colour class the theme does not define." },
+      { kind: "fix", text: "Figures that round to zero no longer carry a sign or a colour in these places: the futures premium table (\"-0.0%\"), the crypto developer table and sector tiles (\"+0%\", \"−0.0%\"), Polymarket's weekly move (\"+0 pts\"), the gap after fees on Kalshi vs Polymarket (\"+0.0¢\"), the cash pile line on Under $10 cards (\"+0.0%\"), and the green or red \"0.0%\" cells on the Screener, Volume spikes, Under $10 and the $1K challenge. The collector's note reads \"put/call 0 added\" instead of \"+0\"." },
+      { kind: "fix", text: "The run log named no step for the earnings grader (\"0 due, 0 graded …\"); it now reads \"grade earnings beat: …\", and while Nasdaq's address is on the refused list it deletes nothing and says so. A warm-up step cut short (\"partial … wait for the next run\") is now marked as stopped short instead of fine." },
+      { kind: "fix", text: "Two test files (13 tests on feed freshness and price checks) had never been on the list the full test run uses; they are now, and a test fails when a test file is left off the list." },
+    ],
+  },
+  {
     date: "2026-12-09",
     title: "Revenue growth: the history test has run on 14 years of SEC filings",
     changes: [

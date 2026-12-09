@@ -107,7 +107,9 @@ export function arrowPct(p: number | null | undefined): string {
   if (!finite(p)) return "–";
   const v = p * 100;
   const arrow = Math.abs(v) < 0.5 ? "▶" : v > 0 ? "▲" : "▼";
-  return `${arrow} ${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(Math.abs(v) >= 100 ? 0 : 1)}%`;
+  const text = Math.abs(v).toFixed(Math.abs(v) >= 100 ? 0 : 1);
+  // No sign on a change that rounds to zero ("▶ +0.0%" was showing on Under $10 cards, bug sweep 3).
+  return `${arrow} ${Number(text) === 0 ? "" : v > 0 ? "+" : "−"}${text}%`;
 }
 
 /** Whether the pile grew on the quarter: "growing", "shrinking", "flat" or null. */

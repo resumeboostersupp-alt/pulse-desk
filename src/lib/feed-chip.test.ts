@@ -54,3 +54,10 @@ test("not answered yet, and a failed read, are grey with a reason", () => {
   assert.match(gone.title, /did not answer/);
   assert.equal(feedChip({ ok: true, checks: [] }).label, "Feeds –", "no feeds block (an older server) shows a dash, not a count");
 });
+
+test("steps held by a standing refusal are an amber line, never a failing check (bug sweep 3)", () => {
+  const c = feedChip({ ok: true, checks: [{ id: "steps", ok: true, text: "Its last run finished every step it may run." }, { id: "standing-refusals", ok: true, text: "4 steps are held by a standing refusal (api.nasdaq.com)." }], feeds: { text: "Of 3 kept feeds: 3 on time.", counts: { ok: 3 }, problems: [] } });
+  assert.equal(c.tone, "up");
+  assert.equal(c.label, "Feeds 3 on time");
+  assert.deepEqual(c.lines, [{ tone: "warn", text: "4 steps are held by a standing refusal (api.nasdaq.com)." }]);
+});

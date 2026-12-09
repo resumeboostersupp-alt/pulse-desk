@@ -819,6 +819,20 @@ export type E4View = {
   assets: { day: string | null; rows: E4Row[]; scored: number; note: string | null };
 };
 
+/**
+ * The stock list to keep when the view is rebuilt (bug sweep 3, 2026-12-08). The list is scored from the charts the
+ * Explosive board has read for the session; after each close the board starts over with none, so the rebuilt list was
+ * empty and then partial for the hours the board took, every evening, and stayed empty for a session whose listing
+ * failed. Until the board has finished the new session the last finished list stays, with a note saying which session
+ * it is from; the new one replaces it when it is whole. The forward record is unchanged: it was already written only
+ * from a finished session.
+ */
+export function stocksToKeep(prev: E4View["stocks"] | null | undefined, next: E4View["stocks"], sessionBuilt: boolean): E4View["stocks"] {
+  if (sessionBuilt || !prev?.day || !prev.scored || prev.day === next.day) return next;
+  const reading = next.day && next.day > prev.day ? ` The ${next.day} session's charts are still being read (${next.scored} scored so far).` : "";
+  return { ...prev, note: `This list is from the ${prev.day} session, the last one the board finished.${reading}` };
+}
+
 /** A record row: [id, yahoo, chance, implied chance or null, threshold (share or log move), barDay]. */
 export type E4RecRow = [string, string, number, number | null, number, string];
 export type E4Day = { day: string; group: E4Group; v: string; rows: E4RecRow[] };

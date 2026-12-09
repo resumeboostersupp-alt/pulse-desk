@@ -318,7 +318,7 @@ function MethodText({ view, tally }: { view: AfterHoursView | null; tally: After
   const oc = entryOpenCloseResults.groups.find((g) => g.id === "stocks" || /single stocks/i.test(g.label));
   return (
     <div className="space-y-2 text-muted">
-      <p><strong className="text-text">Tested on history ({HISTORY_ID}): {r.verdict}.</strong> {r.headline}</p>
+      <p><strong className="text-fg">Tested on history ({HISTORY_ID}): {r.verdict}.</strong> {r.headline}</p>
       <p>The opening gap: the 20:00 move was {gapWords("ah")}; the 09:25 move was {gapWords("ext")}.</p>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[520px] text-xs">

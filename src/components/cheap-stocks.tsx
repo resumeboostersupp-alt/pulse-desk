@@ -77,7 +77,7 @@ function FlagTable({ arm, rows, live, day, kit }: { arm: ArmId; rows: CheapRow[]
     const fresh = now && Number.isFinite(now.price) && now.price > 0 ? now : null;
     return fresh ? (
       <span title={`${fresh.live === false ? "Last price" : "Live"}${fresh.asOf != null ? `, ${time(fresh.asOf)}` : ""}. Flagged at the ${day} close of ${money(r.close)}.`}>
-        {money(fresh.price)} <span className={`text-xs ${fresh.price >= r.close ? "text-up" : "text-down"}`}>{signed(fresh.price / r.close - 1)}</span>
+        {money(fresh.price)} <span className={`text-xs ${toneOfText(signed(fresh.price / r.close - 1))}`}>{signed(fresh.price / r.close - 1)}</span>
       </span>
     ) : (
       <span title={`Close on ${day}`}>{money(r.close)}</span>
@@ -449,7 +449,7 @@ function CheapLivePrice({ symbol, close, day, children }: { symbol: string; clos
       {live ? (
         <span title={`Live (Yahoo stream), trade at ${time(q.asOf)}. Flagged at the ${day} close of ${money(close)}.`}>
           <span className="mr-1 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-up align-middle motion-reduce:animate-none" aria-label="Live" />
-          {money(q.price)} {close > 0 && <span className={`text-xs ${q.price >= close ? "text-up" : "text-down"}`}>{signed(q.price / close - 1)}</span>}
+          {money(q.price)} {close > 0 && <span className={`text-xs ${toneOfText(signed(q.price / close - 1))}`}>{signed(q.price / close - 1)}</span>}
         </span>
       ) : (
         children

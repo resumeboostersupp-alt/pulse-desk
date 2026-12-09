@@ -69,7 +69,7 @@ function SpikeCard({ item, onOpen, studyFloor, follow }: { item: SpikeItem; onOp
             <span className="mt-0.5 block text-[11px] text-muted">{item.sector}{item.cap ? ` · ${capText(item.cap)}` : ""}</span>
           </button>
           <span className="shrink-0 text-right">
-            <span className={`block font-mono text-xl ${up ? "text-up" : "text-down"}`}>{signed(item.ret1)}</span>
+            <span className={`block font-mono text-xl ${toneOfText(signed(item.ret1), "")}`}>{signed(item.ret1)}</span>
             <span className="block font-mono text-[11px] text-muted">{Number.isFinite(item.volumeRatio) ? `${item.volumeRatio.toFixed(1)}×` : "–"} usual volume</span>
             <span className="block font-mono text-[11px] text-muted" title="Shares traded that day, against the average of the 20 sessions before; and that day's dollar volume (shares × close)">
               {short(item.volume)} vs {short(item.avgVolume)} avg · {short(item.volume != null && Number.isFinite(item.close) ? item.volume * item.close : null, true)}
@@ -230,7 +230,7 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
                 <span className="shrink-0">
                   <span className={toneOfText(signed(r.ret1))}>{signed(r.ret1)}</span>
                   <span className="ml-2 text-muted">then</span>{" "}
-                  <span className={r.next == null ? "text-muted" : r.next.ret1 >= 0 ? "text-up" : "text-down"}>{r.next ? signed(r.next.ret1) : "–"}</span>
+                  <span className={r.next == null ? "text-muted" : toneOfText(signed(r.next.ret1))}>{r.next ? signed(r.next.ret1) : "–"}</span>
                 </span>
               </li>
             ))}

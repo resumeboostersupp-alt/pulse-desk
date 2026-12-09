@@ -1,3 +1,4 @@
+import { fmtSigned } from "@/components/ui/format";
 import type { ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Table, UNTESTED, day, num, tone, usd, useFeed, when } from "@/components/feed-panel";
@@ -30,7 +31,8 @@ import { CTGOV_CREDIT, CTGOV_PAGE, USASPENDING_PAGE, trialPage } from "@/lib/out
 // used in any score.
 
 const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
-const signed = (x: number | null | undefined, d = 1, unit = "") => (ok(x) ? `${x > 0 ? "+" : ""}${x.toFixed(d)}${unit}` : "–");
+// The shared formatter (bug sweep 3): a figure that rounds to zero carries no sign ("-0.0%" was showing on the futures premium table).
+const signed = (x: number | null | undefined, d = 1, unit = "") => fmtSigned(x, d, unit, "–");
 const fix = (x: number | null | undefined, d = 2) => (ok(x) ? x.toFixed(d) : "–");
 const pctOf = (x: number | null | undefined, d = 0) => (ok(x) ? `${x.toFixed(d)}%` : "–");
 const monthName = (ym: string | null | undefined) => (ym ? new Date(`${ym}-15T12:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }) : "–");

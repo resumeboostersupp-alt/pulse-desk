@@ -201,3 +201,23 @@ test("forward record: labels after the recorded day, and the tally counts graded
   assert.ok(Math.abs((s.meanP ?? 0) - 0.25) < 1e-12);
   assert.equal(t.groups.find((g) => g.group === "coins")!.sessions, 0);
 });
+
+// Bug sweep 3: the rebuilt stock list went empty, then partial, every evening while the board read the new session.
+test("stocksToKeep: the last finished list stays until the board finishes the new session", async () => {
+  const { stocksToKeep } = await import("./explosive4.ts");
+  const row = { id: "AAA" } as never;
+  const prev = { day: "2026-12-08", rows: [row, row, row], scored: 3, note: null };
+  const empty = { day: "2026-12-09", rows: [], scored: 0, note: "No charted stock carries the bar readings yet." };
+  const partial = { day: "2026-12-09", rows: [row], scored: 1, note: null };
+  const kept = stocksToKeep(prev, empty, false);
+  assert.equal(kept.scored, 3);
+  assert.equal(kept.day, "2026-12-08");
+  assert.match(kept.note ?? "", /from the 2026-12-08 session.*2026-12-09 session's charts are still being read \(0 scored so far\)/);
+  assert.equal(stocksToKeep(prev, partial, false).scored, 3);
+  // Finished: the new list replaces it, whatever its size.
+  assert.equal(stocksToKeep(prev, partial, true), partial);
+  // The same session being rebuilt, a first build, or an empty kept list: the new one is used.
+  assert.equal(stocksToKeep(prev, { ...prev, scored: 2 }, false).scored, 2);
+  assert.equal(stocksToKeep(null, empty, false), empty);
+  assert.equal(stocksToKeep({ day: "2026-12-08", rows: [], scored: 0, note: null }, empty, false), empty);
+});

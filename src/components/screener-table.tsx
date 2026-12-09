@@ -15,7 +15,8 @@ import {
   type ScreenFilters, type ScreenFlag, type ScreenLine, type ScreenPreset, type ScreenSortKey,
 } from "@/lib/daily-tabs";
 import { cashWords, flagCounts, flagHistory, flagHistoryWords, shortWords, signalsWords, whatHappened } from "@/lib/screener-plain";
-import { fmtSignedPct } from "@/components/ui/format";
+// toneOfText (bug sweep 3): colour read from the figure as written, so "0.0%" is never green or red.
+import { fmtSignedPct, toneOfText } from "@/components/ui/format";
 
 // The Screener's one table: every flagged stock of the newest scan with the newer fields other tabs compute (after-hours
 // move, squeeze score, drivers agreement, days to cover, cash pile, financials freshness, next company event), filters,
@@ -23,7 +24,6 @@ import { fmtSignedPct } from "@/components/ui/format";
 
 const num = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 const signed = (x: number | null | undefined, d = 1) => fmtSignedPct(x, d, DASH);
-const tone = (x: number | null | undefined) => (!num(x) ? "text-muted" : x > 0 ? "text-up" : x < 0 ? "text-down" : "");
 const FLAGS: ScreenFlag[] = ["surge", "plunge", "high63", "low63"];
 
 /** Plain names for a flag, as a person would say it. */
@@ -232,10 +232,10 @@ export function ScreenerTable({ result, onOpen }: { result: ScreenerResult; onOp
                     {/* The price now, from the shared stream, once it has a tick for a row on screen (the scan's figures stay as of its close). */}
                     <LiveQuote id={l.symbol} kind="equity" prefix="$" className="mt-0.5 text-[10px]" />
                   </td>
-                  <td className={`px-2 py-1.5 ${tone(l.ret1)}`}>{signed(l.ret1)}</td>
-                  <td className={`px-2 py-1.5 ${tone(l.ret20)}`}>{signed(l.ret20, 0)}</td>
+                  <td className={`px-2 py-1.5 ${toneOfText(signed(l.ret1), "")}`}>{signed(l.ret1)}</td>
+                  <td className={`px-2 py-1.5 ${toneOfText(signed(l.ret20, 0), "")}`}>{signed(l.ret20, 0)}</td>
                   {show("drivers") && <td className={`px-2 py-1.5 font-sans ${sig.dir === "up" ? "text-up" : sig.dir === "down" ? "text-down" : "text-muted"}`} title="The site's other readings; none has passed a test, so this is not a call.">{sig.text}</td>}
-                  {show("ah") && <td className={`px-2 py-1.5 ${tone(l.ahMove)}`}>{signed(l.ahMove)}</td>}
+                  {show("ah") && <td className={`px-2 py-1.5 ${toneOfText(signed(l.ahMove), "")}`}>{signed(l.ahMove)}</td>}
                   {show("squeeze") && <td className="px-2 py-1.5">{num(l.squeezeScore) ? `${l.squeezeScore.toFixed(1)}${l.squeezeWatch ? " watch" : ""}` : DASH}</td>}
                   <td className={`px-2 py-1.5 font-sans ${sh.heavy ? "text-amber-500" : ""}`} title={l.dtcDate ? `FINRA, settled ${l.dtcDate}` : undefined}>{sh.text}</td>
                   <td className={`px-2 py-1.5 font-sans ${l.pile === "growing" ? "text-up" : l.pile === "shrinking" ? "text-down" : ""}`} title={l.quarterEnd ? `Quarter to ${l.quarterEnd} against the one before${l.finStale ? "; a newer report is out and not read yet" : ""}` : undefined}>

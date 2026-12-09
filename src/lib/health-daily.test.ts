@@ -288,3 +288,13 @@ test("the long store of daily closes: no line without the fact, amber until most
   assert.equal(full.level, "green");
   assert.equal(full.text, "daily closes: 2301 stocks with 252+ sessions stored (2470 stocks kept, through 2026-12-04)");
 });
+
+test("collector: a step held by a gated host's standing refusal is amber with the reason, a new failure stays red (bug sweep 3)", () => {
+  const f = healthy();
+  f.collector.runs[0] = { ...f.collector.runs[0], note: "via pinger · growth any stopped: api.nasdaq.com refused the Under $10 reader (403) on 2026-12-08 (0.0 s) · scan stored 0 of 2488" };
+  f.collector.runs[1] = { ...f.collector.runs[1], note: "via pinger · growth any stopped: api.nasdaq.com refused the Under $10 reader (403) on 2026-12-08 (0.0 s)" };
+  const h = judgeDaily(f);
+  assert.ok(ids(h, "amber").includes("step-growth-any"));
+  assert.ok(ids(h, "red").includes("step-scan"));
+  assert.match(h.items.find((i) => i.id === "step-growth-any")!.text, /^growth any: held by a standing refusal in 2 runs in the last day\./);
+});

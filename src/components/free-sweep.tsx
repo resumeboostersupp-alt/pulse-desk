@@ -1,3 +1,4 @@
+import { fmtSigned } from "@/components/ui/format";
 import { useServerFn } from "@tanstack/react-start";
 import { FeedBlock, Panel, Table, day, num, tone, usd, useFeed, when } from "@/components/feed-panel";
 import { signedPct } from "@/lib/desk-figures";
@@ -26,7 +27,8 @@ import { NYFED_TERMS } from "@/lib/outside/rates-feeds";
 // screen when a re-read fails, and shows "–" for any missing figure. Context only; nothing here is used in any score.
 
 const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
-const signed = (x: number | null | undefined, d = 1, unit = "") => (ok(x) ? `${x > 0 ? "+" : ""}${x.toFixed(d)}${unit}` : "–");
+// The shared formatter (bug sweep 3): a figure that rounds to zero carries no sign ("-0.0%" was showing on the futures premium table).
+const signed = (x: number | null | undefined, d = 1, unit = "") => fmtSigned(x, d, unit, "–");
 const fix = (x: number | null | undefined, d = 2) => (ok(x) ? x.toFixed(d) : "–");
 /** Millions of dollars as dollars. */
 const musd = (x: number | null | undefined) => (ok(x) ? usd(x * 1e6) : "–");

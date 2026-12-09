@@ -10,7 +10,9 @@ const move = (r: PmRow) => {
   const h = r.history;
   if (!h || h.now == null || h.weekAgo == null) return "–";
   const d = (h.now - h.weekAgo) * 100;
-  return `${d > 0 ? "+" : d < 0 ? "−" : ""}${Math.abs(d).toFixed(0)} pts`;
+  // The sign follows the figure as written: a move under half a point read "+0 pts" or "−0 pts" (bug sweep 3).
+  const r0 = Math.round(Math.abs(d));
+  return `${r0 === 0 ? "" : d > 0 ? "+" : "−"}${r0} pts`;
 };
 
 /** The site's calibration record for Polymarket prices a day before close (register 2026-12-01-accuracy-audit). */

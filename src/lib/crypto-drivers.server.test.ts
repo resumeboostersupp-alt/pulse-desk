@@ -218,3 +218,53 @@ test("page loader: ten cards and the outlook for a coin; no network beyond the f
   assert.equal(calls.filter((u) => /api\.github\.com/.test(u)).length, 0, "a page view asks GitHub nothing");
   assert.equal(await S.loadCoinDrivers("not a coin!", { sql: db, fetch: fakeFetch([]), now: NOW }), null);
 });
+
+// Bug sweep 3 (2026-12-08): unanswered reads were graded as "no candles" and the row moved on to its next horizon.
+test("grading: a row whose read was not answered stays due, and a row an earlier pass moved on without its price is picked up again", async () => {
+  const db: Sql = await migratedDb();
+  const f = fakeFetch([]);
+  await S.collectCoinDriversDay(db, { now: NOW, fetch: f, budgetMs: 60_000 });
+  const later = NOW + DAY + 3 * 3600_000;
+  // Coinbase refuses the first read of the pass: nothing is judged, nothing is moved on.
+  const before = await db<{ id: number; due_at: string }>`select id, due_at::text from estimates where kind = 'coin-drivers-day' order by id`;
+  const refused = await S.gradeCoinDrivers(db, { now: later, fetch: fakeFetch([], /api\.exchange\.coinbase\.com/), budgetMs: 60_000 });
+  assert.match(refused, /grade coin drivers: 0 of \d+ due read/);
+  const after = await db<{ id: number; due_at: string; outcome: unknown }>`select id, due_at::text, outcome from estimates where kind = 'coin-drivers-day' order by id`;
+  assert.deepEqual(after.map((r) => r.due_at), before.map((r) => r.due_at), "no row is pushed to its next horizon");
+  assert.ok(after.every((r) => r.outcome == null));
+  // The pause lifts (an hour for a 429): every row is read and gets its anchor and 1-day price.
+  const ok = await S.gradeCoinDrivers(db, { now: later + 2 * 3600_000, fetch: f, budgetMs: 60_000 });
+  assert.match(ok, new RegExp(`grade coin drivers: ${BOARD_COIN_IDS.length} of ${BOARD_COIN_IDS.length} due read`));
+  // A row the old code moved on with nothing read (outcome kept empty, due at the 7-day mark) is found again.
+  await db`update estimates set outcome = ${JSON.stringify({ p0: null, p: {}, gaveUp: [] })}::jsonb, due_at = ${new Date(NOW + 7 * DAY).toISOString()}::timestamptz where kind = 'coin-drivers-day' and subject = 'ETH'`;
+  const again = await S.gradeCoinDrivers(db, { now: later + 3 * 3600_000, fetch: f, budgetMs: 60_000 });
+  assert.match(again, /grade coin drivers: 1 of 1 due read/);
+  const [eth] = await db<{ outcome: unknown }>`select outcome from estimates where kind = 'coin-drivers-day' and subject = 'ETH'`;
+  const o = (typeof eth.outcome === "string" ? JSON.parse(eth.outcome) : eth.outcome) as { p0: number; p: Record<string, number> };
+  assert.equal(o.p0, 100);
+  assert.equal(o.p["1"], 100);
+  // And nothing more is found once every row holds what it could have by now.
+  assert.match(await S.gradeCoinDrivers(db, { now: later + 4 * 3600_000, fetch: f, budgetMs: 60_000 }), /grade coin drivers: 0 of 0 due read/);
+});
+
+test("missedHorizon: a past exit with no price and not given up", () => {
+  const A = "2026-12-07T01:00:00.000Z";
+  const t0 = Date.parse(A);
+  assert.equal(S.missedHorizon(A, null, t0 + 9 * DAY), false);
+  assert.equal(S.missedHorizon(A, { p0: 1, p: {}, gaveUp: [] }, t0 + DAY + 3600_000), false, "inside the two-hour reading window");
+  assert.equal(S.missedHorizon(A, { p0: 1, p: {}, gaveUp: [] }, t0 + DAY + 3 * 3600_000), true);
+  assert.equal(S.missedHorizon(A, { p0: 1, p: { "1": 2 }, gaveUp: [] }, t0 + 2 * DAY), false);
+  assert.equal(S.missedHorizon(A, { p0: 1, p: {}, gaveUp: [1] }, t0 + 2 * DAY), false);
+  assert.equal(S.missedHorizon(A, { p0: null, p: { "1": 2 }, gaveUp: [] }, t0 + 2 * DAY), true);
+});
+
+test("collector: a first pass of the day that can form no coin keeps yesterday's strip (bug sweep 3)", async () => {
+  const db: Sql = await migratedDb();
+  await S.collectCoinDriversDay(db, { now: NOW, fetch: fakeFetch([]), budgetMs: 60_000 });
+  assert.equal((await S.loadDriverStrip({ sql: db })).day, "2026-12-06");
+  // Next day, Coinbase refuses: nothing is formed, and the strip still shows the last day it had.
+  await S.collectCoinDriversDay(db, { now: NOW + DAY, fetch: fakeFetch([], /api\.exchange\.coinbase\.com/), budgetMs: 60_000 });
+  const strip = await S.loadDriverStrip({ sql: db });
+  assert.equal(strip.day, "2026-12-06");
+  assert.equal(strip.coins.BTC.length, 7);
+});

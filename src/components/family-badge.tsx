@@ -22,13 +22,13 @@ export function FamilyBadge() {
     <form
       method="post"
       action="/logout"
-      className="fixed bottom-2 left-2 z-50 flex items-center gap-1 rounded-md border border-border bg-background/90 px-2 py-1 text-[11px] text-muted-foreground shadow-sm backdrop-blur"
+      className="fixed bottom-2 left-2 z-50 flex items-center gap-1 rounded-md border border-border bg-bg/90 px-2 py-1 text-[11px] text-muted shadow-sm backdrop-blur"
     >
       <span>
-        Signed in as <span className="font-medium text-foreground">{name}</span>
+        Signed in as <span className="font-medium text-fg">{name}</span>
       </span>
       <span aria-hidden>·</span>
-      <button type="submit" className="underline underline-offset-2 hover:text-foreground">
+      <button type="submit" className="underline underline-offset-2 hover:text-fg">
         Sign out
       </button>
     </form>

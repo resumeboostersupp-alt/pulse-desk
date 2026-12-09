@@ -349,7 +349,7 @@ export function ExplosiveV2({ onOpen }: { onOpen?: Open }) {
             <p>Three stretches: ingredients had to carry on {R.stretches.search[0]}–{R.stretches.search[1]} and repeat on {R.stretches.check[0]}–{R.stretches.check[1]}, matched on v1's tenth; v2 was then judged on months from {R.stretches.judgeFrom} that neither choice saw, by the Brier score against v1 recalibrated and the base rate.</p>
             <ul className="list-disc pl-4">{R.notTestable.map((x) => <li key={x.what}><b>{x.what}</b>: {x.why}</li>)}</ul>
             <ul className="list-disc pl-4">{R.caveats.map((c) => <li key={c}>{c}</li>)}</ul>
-            <p className="pt-1 font-medium text-foreground">The owner's research (2026-12-07), item by item</p>
+            <p className="pt-1 font-medium text-fg">The owner's research (2026-12-07), item by item</p>
             <ul className="list-disc pl-4">{RESEARCH_MAP.map((m) => <li key={m.item}><b>{m.item}</b> — {m.cls}: {m.where}</li>)}</ul>
           </div>
         </Fold>
