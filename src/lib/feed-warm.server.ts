@@ -77,6 +77,8 @@ export const WARM_JOBS: Readonly<Record<string, WarmJob>> = {
   defi: { budgetMs: 12_000, run: async (d) => { const m = await import("./free-sweep-2.server.ts"); return ALL([m.loadStables(d), m.loadDefi(d)]); } },
   liquidations: { budgetMs: 10_000, run: async (d) => (await import("./free-sweep-2.server.ts")).loadLiquidations(d) },
   sources3: { budgetMs: 30_000, run: async (d) => (await import("./sources3.server.ts")).warmSources3(d.until, { sql: d.sql }) },
+  // Sources round 4: the job hands its readers the step's deadline; each runs only when its whole budget fits.
+  sources4: { budgetMs: 30_000, run: async (d) => (await import("./sources4.server.ts")).warmSources4(d.until, { sql: d.sql }) },
   sentiment: { budgetMs: 14_000, run: async (d) => { const m = await import("./sentiment-gauges.server.ts"); return ALL([m.loadVixFamily(d), m.loadMastodon(d)]); } },
   "ai attention": { budgetMs: 12_000, run: async (d) => { const m = await import("./ai-attention.server.ts"); return ALL([m.loadHfTrending(d), m.loadEpochModels(d)]); } },
   "health signals": { budgetMs: 12_000, run: async (d) => { const m = await import("./health-signals.server.ts"); return ALL([m.loadOpenFda(d), m.loadWastewater(d)]); } },

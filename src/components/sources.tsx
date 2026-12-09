@@ -10,6 +10,7 @@ import { loadSourceWatchView, type SourceWatch } from "@/lib/model.functions";
 import { Fold } from "@/components/ui/fold";
 import { CoverageCard } from "@/components/coverage";
 import { FeedsLiveBlock } from "@/components/feeds-live";
+import { DataUseBlock } from "@/components/data-use";
 
 /**
  * The source watch's last stored verdict, whole: whether anything needs a person, the counts, every alarm, everything
@@ -121,6 +122,8 @@ export function SourcesPage() {
       </div>
 
       <FeedsLiveBlock />
+
+      <DataUseBlock />
 
       <DataQualityBlock />
 

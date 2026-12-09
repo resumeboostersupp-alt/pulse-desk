@@ -6,7 +6,8 @@
 // x-requests-remaining) is believed over our count: past STOP_SHARE of its limit, no keyed reader asks it again until
 // the period turns (owner D7: "stop at 80%").
 
-export type QuotaRule = { id: string; name: string; perDay?: number; perMonth?: number; providerLimit?: number };
+/** perMinute (sources round 4): a provider that limits by the minute (balldontlie: 5 a minute) is counted per UTC minute. */
+export type QuotaRule = { id: string; name: string; perMinute?: number; perDay?: number; perMonth?: number; providerLimit?: number };
 export const STOP_SHARE = 0.8;
 
 export const QUOTA_RULES: Readonly<Record<string, QuotaRule>> = {
@@ -14,10 +15,21 @@ export const QUOTA_RULES: Readonly<Record<string, QuotaRule>> = {
   "alpha-vantage": { id: "alpha-vantage", name: "Alpha Vantage", perDay: 20 },
   gnews: { id: "gnews", name: "GNews", perDay: 80 },
   "coingecko-demo": { id: "coingecko-demo", name: "CoinGecko demo key", perMonth: 8000 },
+  // Sources round 4 (2026-12-08): each cap is 80% of the provider's stated free limit (research/sources4-verdicts.md).
+  balldontlie: { id: "balldontlie", name: "BALLDONTLIE", perMinute: 4, perDay: 200, providerLimit: 5 },
+  synoptic: { id: "synoptic", name: "Synoptic Data", perDay: 100, perMonth: 3000 },
+  // CollegeFootballData: the older calendar-lines-poll reader (keyed-sources.server.ts) spends about 180 a month outside
+  // this count, so this round's reader may take 600: 780 of the 1,000 in all.
+  cfbd: { id: "cfbd", name: "CollegeFootballData", perDay: 40, perMonth: 600, providerLimit: 1000 },
+  openweathermap: { id: "openweathermap", name: "OpenWeatherMap", perMinute: 48, perDay: 40 },
+  weatherapi: { id: "weatherapi", name: "WeatherAPI.com", perDay: 40, perMonth: 80_000, providerLimit: 100_000 },
+  "visual-crossing": { id: "visual-crossing", name: "Visual Crossing", perDay: 40 },
+  marketstack: { id: "marketstack", name: "Marketstack", perDay: 3, perMonth: 80, providerLimit: 100 },
+  "gold-api": { id: "gold-api", name: "Gold-API", perMinute: 8, perDay: 120 },
 };
 
 /** The UTC day and month a time falls in. */
-export const periods = (now: number) => ({ day: new Date(now).toISOString().slice(0, 10), month: new Date(now).toISOString().slice(0, 7) });
+export const periods = (now: number) => ({ minute: new Date(now).toISOString().slice(0, 16), day: new Date(now).toISOString().slice(0, 10), month: new Date(now).toISOString().slice(0, 7) });
 
 /** Whether the provider's own report stops the readers: used at or past STOP_SHARE of its limit, this period. */
 export function providerStops(rule: QuotaRule, report: { used: number | null; limit: number | null; remaining: number | null; reportedAt: number } | null, now: number): boolean {

@@ -22,6 +22,20 @@ export type SourceGap = {
 
 export const SOURCES_USED: Array<{ area: string; sources: SourceUse[] }> = [
   {
+    area: "Sources round 4 (added 2026-12-08; each shows as context and feeds a model only after its registered test)",
+    sources: [
+      { name: "BALLDONTLIE, api.balldontlie.io", gives: "NBA and NFL schedules, live state and final scores", feeds: "Kept for the Other sports tab and bet references; in no score", limit: "Owner's key. Free tier: 5 requests a minute, games only (injuries, box scores and odds need a paid tier). Commercial use and display allowed." },
+      { name: "Synoptic Data, api.synopticdata.com", gives: "5-minute airport readings at the nine settlement stations", feeds: "Research store only: shown on no page", limit: "Owner's token. Its terms limit public data to internal use unless Synoptic consents in writing." },
+      { name: "CollegeFootballData ratings and every book's line, api.collegefootballdata.com", gives: "SP+, Elo and FPI ratings, each bookmaker's line and opening line, the provider's pregame win chance", feeds: "A college football reference chance per game (untested; in no score)", limit: "Owner's key. 1,000 calls a month; commercial use permitted." },
+      { name: "Gold-API, api.gold-api.com", gives: "Spot gold, silver, platinum and palladium", feeds: "A spot cross-check beside the futures price (context)", limit: "No key. Commercial use permitted; the operator and its price sources are not named." },
+      { name: "NASA GISTEMP v4, data.giss.nasa.gov", gives: "Global monthly temperature anomaly, every revision kept from now", feeds: "Reference for global-temperature questions (untested)", limit: "US government work; credit NASA GISS." },
+      { name: "Copernicus Climate Pulse (ERA5), sites.ecmwf.int", gives: "Daily global mean temperature, two days behind", feeds: "Reference for global-temperature questions (untested)", limit: "Credit: Generated using Copernicus Climate Change Service information." },
+      { name: "EIA weekly retail gasoline and diesel (API v2 petroleum/pri/gnd), api.eia.gov", gives: "US regular gasoline and diesel averages each Monday, stored with their release time", feeds: "Reference for gas-price questions (untested)", limit: "Owner's key. Public domain; source: U.S. Energy Information Administration." },
+      { name: "Deribit, Hyperliquid and Kraken Futures funding history", gives: "Daily funding for BTC and ETH back to each venue's start", feeds: "History for the registered carry tests (store only)", limit: "Public endpoints, one request at a time per venue." },
+      { name: "NOAA National Blend of Models probabilistic bulletin (NBP), noaa-nbm-grib2-pds.s3.amazonaws.com", gives: "The 10th, 50th and 90th percentile of each station's daily high and low", feeds: "Candidate input for the weather reference (untested)", limit: "NOAA open data, free for any use." },
+    ],
+  },
+  {
     area: "Weather, hazards, rates and activity context (added Dec 2026, untested, in no score)",
     sources: [
       { name: "National Weather Service climate reports (CLI, CF6), api.weather.gov", gives: "Each settlement station's daily climate report and the month so far", feeds: "Weather tab context (untested, in no score)", limit: "Open data, free for any use. Keeps about 7 days." },

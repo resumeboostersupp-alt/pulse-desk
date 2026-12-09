@@ -18,12 +18,31 @@ export const ENV_ALIASES: Record<string, string[]> = {
   CFBD_API_KEY: ["COLLEGESPORTS_DATA"],
   NASS_API_KEY: ["Quickstats_DATA"],
   TIINGO_API_TOKEN: ["Tiingo_MARKETDATA"],
+  // Sources round 4 (2026-12-08). The owner said the basketball and airport-weather keys are already saved, under
+  // names not known here, so each reader looks under its documented names and the owner's usual "<thing>_DATA" style.
+  // The health block (sources4/catalog.ts keyHealth) says only which names were looked for and "key found: yes/no".
+  BALLDONTLIE_API_KEY: ["BALLDONTLIE_KEY", "BDL_API_KEY", "BALLDONTLIE_DATA", "BASKETBALL_DATA", "BASKETBALL_API_KEY"],
+  SYNOPTIC_TOKEN: ["SYNOPTIC_API_TOKEN", "SYNOPTIC_API_KEY", "SYNOPTIC_DATA", "AIRPORTWEATHER_DATA", "AIRPORT_WEATHER_DATA", "AIRPORT_WEATHER_API_KEY"],
+  OPENWEATHERMAP_API_KEY: ["OPENWEATHER_API_KEY"],
+  WEATHERAPI_KEY: ["WEATHERAPI_API_KEY"],
+  VISUALCROSSING_API_KEY: ["VISUAL_CROSSING_API_KEY"],
+  MARKETSTACK_API_KEY: ["MARKETSTACK_ACCESS_KEY"],
+  // Names reserved for sources on hold or built off this round: no reader uses them until an owner decision.
+  TOMORROW_API_KEY: ["TOMORROWIO_API_KEY"],
+  OILPRICEAPI_KEY: ["OIL_PRICE_API_KEY"],
+  MASSIVE_API_KEY: ["POLYGON_API_KEY"],
+  SIFTING_API_KEY: ["SIFTINGIO_API_KEY"],
+  TRADIER_API_TOKEN: ["TRADIER_SANDBOX_TOKEN"],
+  USDA_FAS_API_KEY: ["API_DATA_GOV_KEY"],
 };
 
 export function applyEnvAliases(env: Record<string, string | undefined>): void {
+  const lower = new Map<string, string>();
+  for (const k of Object.keys(env)) if (!lower.has(k.toLowerCase())) lower.set(k.toLowerCase(), k);
   for (const [proper, others] of Object.entries(ENV_ALIASES)) {
     if (env[proper]?.trim()) continue;
-    const found = others.map((o) => env[o]?.trim()).find((v) => v);
+    // Names are matched without regard to case (the owner's saved names mix cases: "Tiingo_MARKETDATA").
+    const found = others.map((o) => env[o]?.trim() || env[lower.get(o.toLowerCase()) ?? ""]?.trim()).find((v) => v) ?? env[lower.get(proper.toLowerCase()) ?? ""]?.trim();
     if (found) env[proper] = found;
   }
 }

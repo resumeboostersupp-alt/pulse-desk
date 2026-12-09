@@ -455,6 +455,23 @@ export const FEED_MAX_AGE_HOURS: Record<string, number> = {
   // NFL injury section (2026-12-08): the newer of the usage table (read every 12 hours) and the reserve list (every 20
   // hours), so three days without either means both stopped
   "feed:nfl-injury": H72,
+  // Sources round 4 (2026-12-09): each at a few times its read cadence; weekly and monthly files get their own span.
+  "feed:s4-bdl-games": 72,
+  "feed:s4-bdl-tier": 504,
+  "feed:s4-synoptic-obs": 24,
+  "feed:s4-cfbd-ref": 72,
+  "feed:s4-gold-api": 24,
+  "feed:s4-eia-retail": 192,
+  "feed:s4-gistemp": 840,
+  "feed:s4-era5-daily": 72,
+  "feed:s4-funding-deribit": 48,
+  "feed:s4-funding-hyperliquid": 48,
+  "feed:s4-funding-kraken": 48,
+  "feed:s4-nbm-nbp": 36,
+  "feed:s4-owm-forecast": 48,
+  "feed:s4-weatherapi-forecast": 48,
+  "feed:s4-vc-forecast": 48,
+  "feed:s4-marketstack-eod": 96,
   // politicians' trades (2026-12-07): the House index is read daily but reports arrive in bursts, so three days; the
   // members and seats file daily, ten days before it is called stale
   "feed:congress-house-index": H72, "feed:congress-legislators": D10,

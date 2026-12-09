@@ -1112,6 +1112,13 @@ export const LEDGER: Record<string, LedgerSource> = {
   "2026-12-08-sig-09-pre2001-osap-composite": models4Signal("sig-09", "Whether a composite of stock factors that held before 2001 still beats the market after"),
   "2026-12-08-sig-11-opportunistic-insider-buys": { ...notYetRun("2026-12-08-sig-11-opportunistic-insider-buys"), name: "Whether insiders' out-of-routine buys are followed by higher returns" },
   "2026-12-08-sig-13-weather-intraday-observed": { ...notYetRun("2026-12-08-sig-13-weather-intraday-observed"), name: "Whether the day's observed temperatures so far beat the Kalshi price late in the day" },
+  // Sources round 4 (family sources4-2026-12-08): forward only, written down before any outcome; none is scored yet.
+  "2026-12-08-s4-weather-observed-in-reference": { ...notYetRun("2026-12-08-s4-weather-observed-in-reference"), name: "Whether the day's airport readings so far improve the site's own weather reference" },
+  "2026-12-08-s4-nbm-percentiles": { ...notYetRun("2026-12-08-s4-nbm-percentiles"), name: "Whether the National Blend's own percentiles give better temperature-range chances than a bell curve around its single figure" },
+  "2026-12-08-s4-extra-forecasts": { ...notYetRun("2026-12-08-s4-extra-forecasts"), name: "Whether a third forecast (OpenWeatherMap, WeatherAPI.com, Visual Crossing) improves the station-corrected forecast" },
+  "2026-12-08-s4-eia-retail-gasoline": { ...notYetRun("2026-12-08-s4-eia-retail-gasoline"), name: "Whether EIA's weekly gasoline price beats the exchange price on gas-price questions" },
+  "2026-12-08-s4-global-temperature": { ...notYetRun("2026-12-08-s4-global-temperature"), name: "Whether daily global temperature (ERA5) beats the exchange price on NASA monthly-temperature questions" },
+  "2026-12-08-s4-cfb-reference": { ...notYetRun("2026-12-08-s4-cfb-reference"), name: "Whether the bookmakers' consensus beats the exchange price on college football winners" },
   "2026-12-08-sig-15-vol-managed-exposure": familyResult("2026-12-08-sig-15-vol-managed-exposure", "sig15Results", "Whether holding less stock when recent swings are high gives a better return for the risk"),
   "2026-12-08-sig-16-implied-borrow": { ...notYetRun("2026-12-08-sig-16-implied-borrow"), name: "Whether stocks that options say are costly to borrow do worse" },
   "2026-12-08-sig-17-fx-carry": models4Signal("sig-17", "Whether high-interest currencies beat low-interest ones after costs"),

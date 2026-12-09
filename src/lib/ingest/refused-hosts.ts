@@ -46,6 +46,10 @@ export const REFUSED_HOSTS: readonly RefusedHost[] = [
   { host: "apnews.com", scope: "everywhere", why: "AP's feed refused automated reads (403) on 2026-12-08", gate: true },
   { host: "vlab.noaa.gov", scope: "everywhere", why: "refused (403) on 2026-12-08 (the LAMP archive page)", gate: true },
   { host: "kalshi.com", scope: "builder machine", why: "Kalshi refuses the builders' machine; the deployed exchanges lane reads its API" },
+  { host: "api-sports.io", scope: "builder machine", why: "answered 403 to the builders' machine on 2026-12-09 (terms unread); on hold" },
+  { host: "support.tomorrow.io", scope: "builder machine", why: "answered 403 to the builders' machine on 2026-12-09 (terms page)" },
+  { host: "data.worldbank.org", scope: "builder machine", why: "answered 403 to the builders' machine on 2026-12-09; the deployed readers' World Bank reads are unaffected" },
+  { host: "www.benzinga.com", scope: "builder machine", why: "its API page answered 403 to the builders' machine on 2026-12-09; the deployed news lane's own read is a separate question for the next feed audit" },
   { host: "sec.gov", scope: "builder machine", why: "never from the builders' machine; the deployed collector and the Actions runner read SEC data (owner D1)" },
 ];
 

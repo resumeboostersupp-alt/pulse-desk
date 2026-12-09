@@ -39,6 +39,8 @@ export type ReaderSpec<Raw, Row> = {
   quota?: string;
   budgetMs: number;
   timeoutMs: number;
+  /** Set when the reader is switched off (no key found): no request and no database read; the text says how to switch it on. */
+  off?: string | null;
   read: (get: Getter, now: number) => Promise<Raw | null>;
   parse: (raw: Raw, fetchedAt: number) => Row[];
   checks?: ReadonlyArray<QualityCheck<Row>>;
@@ -112,6 +114,7 @@ export async function runReader<Raw, Row>(spec: ReaderSpec<Raw, Row>, deps: Read
       budgetMs: spec.budgetMs,
       timeoutMs: spec.timeoutMs,
       conditional: spec.conditional,
+      off: spec.off ?? null,
       read: async (get) => {
         const now = deps.now ?? Date.now();
         if (spec.quota) {

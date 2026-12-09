@@ -18,7 +18,9 @@ export async function takeQuota(sql: Sql, id: string, now: number = Date.now()):
   try {
     const [rep] = await sql<{ provider_used: number | null; provider_limit: number | null; provider_remaining: number | null; reported_at: string }>`select provider_used, provider_limit, provider_remaining, reported_at::text as reported_at from api_quota_provider where id = ${id}`;
     if (rep && providerStops(rule, { used: rep.provider_used, limit: rep.provider_limit, remaining: rep.provider_remaining, reportedAt: Date.parse(rep.reported_at) }, now)) return { ok: false, why: `${rule.name} reports 80% or more of its limit spent this month` };
-    for (const [win, period, cap] of [["day", p.day, rule.perDay], ["month", p.month, rule.perMonth]] as const) {
+    // Minute rows are only needed for the minute they count: older ones are dropped as the next is taken.
+    if (rule.perMinute != null) await sql`delete from api_quota where id = ${id} and win = 'minute' and period < ${new Date(now - 3600_000).toISOString().slice(0, 16)}`.catch(() => undefined);
+    for (const [win, period, cap] of [["minute", p.minute, rule.perMinute], ["day", p.day, rule.perDay], ["month", p.month, rule.perMonth]] as const) {
       if (cap == null) continue;
       const got = await sql<{ used: number }>`insert into api_quota (id, win, period, used, cap) values (${id}, ${win}, ${period}, 1, ${cap}) on conflict (id, win, period) do update set used = api_quota.used + 1, cap = excluded.cap, updated_at = now() where api_quota.used < excluded.cap returning used`;
       if (!got.length) return { ok: false, why: `${rule.name}: this ${win}'s cap of ${cap} requests is reached` };
