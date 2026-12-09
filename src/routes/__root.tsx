@@ -4,6 +4,7 @@ import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import { FamilyBadge } from "@/components/family-badge";
 import { StaleBuildReload } from "@/components/stale-build-reload";
 import { NewVersionNotice } from "@/components/new-version-notice";
+import { Analytics } from "@vercel/analytics/react";
 import appCss from "../styles.css?url";
 
 const APP_NAME = "Pulse Desk";
@@ -43,6 +44,7 @@ export const Route = createRootRoute({
           <Outlet />
         </AuthProvider>
         <FamilyBadge />
+        <Analytics />
         <Scripts />
       </body>
     </html>
