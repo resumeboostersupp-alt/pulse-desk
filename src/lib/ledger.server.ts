@@ -1213,6 +1213,12 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     // store only (screen_days and the kept SPY closes) after each record's longest window.
     "swing setups": async (until) => (await import("@/lib/swing.server")).collectSwing(sql, { budgetMs: Math.max(0, Math.min(30_000, until - Date.now() - 5_000)) }),
     "grade swing setups": async () => (await import("@/lib/swing.server")).gradeSwing(sql),
+    // Swing round 2 (swing2.server.ts, 2026-12-08; register 2026-12-08-sw2-ensemble-forward): once the five-family step
+    // has finished the session, the frozen close-only baseline ranks every scanned stock from the store; the 60 highest
+    // and 15 context symbols get one 6-month Yahoo chart each, inside what is left of the SAME 120-chart cap that step
+    // uses in this run. The frozen ensemble ranks the stocks read; the top 20 are written before any later close exists.
+    "swing candidates": async (until) => (await import("@/lib/swing2.server")).collectSwing2(sql, { budgetMs: Math.max(0, Math.min(25_000, until - Date.now() - 5_000)) }),
+    "grade swing candidates": async () => (await import("@/lib/swing2.server")).gradeSwing2(sql),
     // Squeeze-v3's forward record (2026-12-08-squeeze-v3-forward), written by "squeeze watch" from 2026-12-09 once its
     // history file is scored; graded 10 sessions later (up 25% / down 25% / which first) through the same Yahoo reader.
     "grade squeeze v3": async (until) => (await import("@/lib/squeeze.server")).gradeSqueezeV3(sql, { budgetMs: Math.max(0, Math.min(10_000, until - Date.now())) }),

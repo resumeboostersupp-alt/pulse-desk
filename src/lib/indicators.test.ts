@@ -1,7 +1,7 @@
 // Chart indicator maths against fixtures worked out by hand (the working is in each comment), with gaps.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { adx, anchoredVwap, atr, bollinger, classicPivots, donchian, ema, fibonacci, ichimoku, macd, obv, percentileOfLast, regime, rsi, sma, stochRsi, trueRange, volumeProfile, wilder } from "./indicators.ts";
+import { adLine, adx, anchoredVwap, atr, bollinger, bollingerWidthPercentile, cmf, mfi, roc, classicPivots, donchian, ema, fibonacci, ichimoku, macd, obv, percentileOfLast, regime, rsi, sma, stochRsi, trueRange, volumeProfile, wilder } from "./indicators.ts";
 
 const near = (got: number | null | undefined, want: number, eps = 1e-9, what = "") => {
   assert.ok(got != null && Math.abs(got - want) < eps, `${what} expected ${want}, got ${got}`);
@@ -157,4 +157,70 @@ test("Regime: trend, volatility percentile, drawdown", () => {
   assert.ok(r.vs200 != null && r.vs200 > 0);
   assert.ok(r.trend === "up" || r.trend === "sideways");
   assert.equal(regime([], [], []).trend, null);
+});
+
+// ------------------------------------------------------------------ swing round 2 additions (2026-12-08)
+
+test("ROC is a fraction of the close n bars earlier; a gap at either end gives null", () => {
+  // 110/100 - 1 = 0.1; 99/110 - 1 = -0.1.
+  const r = roc([100, 110, 99], 1);
+  assert.equal(r[0], null);
+  near(r[1], 0.1);
+  near(r[2], -0.1);
+  assert.deepEqual(roc([100, null, 120], 1), [null, null, null]);
+  near(roc([100, null, 120], 2)[2], 0.2);
+});
+
+test("A/D line and CMF from Chaikin's money-flow multiplier, by hand", () => {
+  // Bar 0: H 10 L 8 C 9.5 V 100: ((9.5-8) - (10-9.5)) / 2 = 0.5 -> flow 50.
+  // Bar 1: H 11 L 9 C 9 V 200: ((9-9) - (11-9)) / 2 = -1 -> flow -200.
+  // Bar 2: H 12 L 10 C 12 V 100: +1 -> flow 100.
+  // Bar 3: H 10 L 10 C 10 V 50: no range -> multiplier 0 -> flow 0.
+  const h = [10, 11, 12, 10];
+  const l = [8, 9, 10, 10];
+  const c = [9.5, 9, 12, 10];
+  const v = [100, 200, 100, 50];
+  assert.deepEqual(adLine(h, l, c, v), [50, -150, -50, -50]);
+  // CMF(3) at bar 2: (50 - 200 + 100) / (100 + 200 + 100) = -0.125; at bar 3: (-200 + 100 + 0) / 350.
+  const m = cmf(h, l, c, v, 3);
+  assert.deepEqual(m.slice(0, 2), [null, null]);
+  near(m[2], -0.125);
+  near(m[3], -100 / 350);
+  // A gap inside the window gives null there; the A/D line skips it and carries on.
+  assert.deepEqual(adLine([10, null, 12], [8, 9, 10], [9.5, 9, 12], [100, 200, 100]), [50, null, 150]);
+  assert.equal(cmf([10, null, 12], [8, 9, 10], [9.5, 9, 12], [100, 200, 100], 2)[2], null);
+});
+
+test("MFI: plain sums of positive and negative typical-price flow over n bars", () => {
+  // Typical prices: (10+8+9)/3 = 9; (11+9+10)/3 = 10 (up, flow 10 x 200 = 2000); (10+8+9)/3 = 9 (down, 9 x 100 = 900);
+  // (12+10+11)/3 = 11 (up, 11 x 300 = 3300).
+  const h = [10, 11, 10, 12];
+  const l = [8, 9, 8, 10];
+  const c = [9, 10, 9, 11];
+  const v = [50, 200, 100, 300];
+  const m = mfi(h, l, c, v, 3);
+  assert.deepEqual(m.slice(0, 3), [null, null, null]);
+  // Positive 2000 + 3300 = 5300, negative 900: 100 - 100 / (1 + 5300/900).
+  near(m[3], 100 - 100 / (1 + 5300 / 900));
+  // No falling bar in the window reads 100; n = 2 at bar 2 has one up (2000) and one down (900).
+  near(mfi(h, l, c, v, 1)[1], 100);
+  near(mfi(h, l, c, v, 2)[2], 100 - 100 / (1 + 2000 / 900));
+});
+
+test("Bollinger width percentile: the share of earlier widths below the current one", () => {
+  // n = 2, k = 2: the width is 4 x sd / mean of two closes = 2 x |a - b| / mean.
+  // Closes 10, 12, 12, 13, 13, 16 -> widths at 1..5: 4/11, 0, 2/12.5, 0, 6/14.5.
+  const closes = [10, 12, 12, 13, 13, 16];
+  const w = bollinger(closes, 2, 2).width;
+  near(w[1], 4 / 11);
+  near(w[3], 2 / 12.5);
+  const p = bollingerWidthPercentile(closes, 2, 2, 10, 2);
+  // Bar 3 (0.16): earlier widths 0.3636 and 0 -> one of two below -> 0.5.
+  near(p[3], 0.5);
+  // Bar 4 (0): none of the three earlier widths is below 0 -> 0.
+  near(p[4], 0);
+  // Bar 5 (0.4138): all four earlier widths are below -> 1.
+  near(p[5], 1);
+  // Fewer than `min` earlier widths gives null.
+  assert.equal(p[2], null);
 });

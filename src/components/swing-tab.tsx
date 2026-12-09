@@ -10,6 +10,8 @@ import { useUrlState, useUrlText } from "@/components/ui/use-url-state";
 import { TestLink, TickerLink } from "@/components/ui/site-link";
 import { fmtPrice, fmtSigned, fmtSignedPct } from "@/components/ui/format";
 import { loadSwing, loadSwingFor, type SwingAnswer } from "@/lib/swing.functions";
+import { RiskFold, Swing2Families, Swing2Record, Swing2Top, Swing2Track } from "@/components/swing2-panel";
+import { ENSEMBLE_FORWARD_ID, ENSEMBLE_ID } from "@/lib/swing2";
 import type { SwingFor } from "@/lib/swing.server";
 import { swingHistory } from "@/lib/swing-results";
 import { FAMILIES, RULES, familyOf, type FamilyId } from "@/lib/swing-rules";
@@ -432,6 +434,8 @@ export function SwingTab() {
   const firstLoad = loading && !value;
   return (
     <div className="space-y-4">
+      {/* Swing round 2: the KPI row and the one ranking from all engines, above everything else. */}
+      <Swing2Top oldFamiliesFiring={new Set(all.map((c) => c.fam)).size} />
       {/* The top line: how many fired, in which families, the backdrop, as of when; and the plain verdict. */}
       <section className="card p-4" aria-live="polite">
         {firstLoad ? (
@@ -451,7 +455,15 @@ export function SwingTab() {
         {value?.unavailable && <p className="mt-2 text-sm text-down">{value.unavailable}</p>}
       </section>
 
-      <Section title="How each setup has done" what={<>Every family's history after costs (<TestLink id={HISTORY_ID}>{HISTORY_ID}</TestLink>, today's listings only, {swingHistory.data.from} to {swingHistory.data.cutoff}) and its forward record (<TestLink id={FORWARD_ID}>{FORWARD_ID}</TestLink>).</>} flush>
+      <Section title="How the ranking has done" what={<>The combined model's after-cost record on history (<TestLink id={ENSEMBLE_ID}>{ENSEMBLE_ID}</TestLink>); its forward record (<TestLink id={ENSEMBLE_FORWARD_ID}>{ENSEMBLE_FORWARD_ID}</TestLink>) is under Track record.</>} flush>
+        <Swing2Record />
+      </Section>
+
+      <Section title="The twelve strategy families" what="Each family of the strategy list as an exact rule, scored as trades after costs against the average stock entered the same day." flush>
+        <Swing2Families />
+      </Section>
+
+      <Section title="The five scored setups" what={<>Every family's history after costs (<TestLink id={HISTORY_ID}>{HISTORY_ID}</TestLink>, today's listings only, {swingHistory.data.from} to {swingHistory.data.cutoff}) and its forward record (<TestLink id={FORWARD_ID}>{FORWARD_ID}</TestLink>).</>} flush>
         <FamiliesTable tally={value?.tally?.families ?? null} />
         <div className="space-y-1 px-4 py-3 text-xs text-muted">
           <p>Each trade enters at the close after the trigger, ends at the first close past the reference stop (2 ATR) or target (3 ATR), or at the end of its window, and pays a 0.5% round trip. "Random entries" takes the same trades in randomly chosen liquid stocks on the same dates ({swingHistory.data.draws} draws). &quot;Weekly mean vs random&quot; is the test&apos;s own comparison: the mean over weeks of each week&apos;s average excess over SPY, for the family and for the random entries (the &quot;vs SPY&quot; column is the plain per-trade mean, which weights busy weeks more). &quot;Worst run&quot; is the deepest fall in the running sum of each week&apos;s average trade return minus SPY&apos;s, after costs: a sum of returns over SPY, not an account balance, so it can pass −100%. ATR is the simple mean of the last 14 true ranges; RSI(2) uses simple 2-day means, so any two down closes in a row read 0. A family passes only if it beats SPY by 2 standard errors in both halves, beats random entries, and survives a five-family false-discovery check; even then it shows here as passed only once its forward record (written live, so no company that later failed is missing) passes too.</p>
@@ -503,16 +515,23 @@ export function SwingTab() {
       </section>
 
       <Section title="Track record" what={<>Every candidate since the list started, graded automatically at the end of its window from stored closes (<TestLink id={FORWARD_ID}>forward record</TestLink>).</>} flush>
+        <h3 className="t-h3 px-4 pt-3">The ranking's top 20</h3>
+        <Swing2Track />
+        <h3 className="t-h3 px-4 pt-3">The five scored setups</h3>
         <TrackRecord answer={value} loading={firstLoad} />
       </Section>
+
+      <RiskFold />
 
       <Fold summary="What else was considered" hint="registered tests not yet run, and families left out" className="rounded-xl border border-border bg-surface">
         <ul className="list-disc space-y-1 pl-5">
           <li>Registered before any data was read, scoring not yet written (family signals-2026-12-08, false-discovery check at 10%): <TestLink id="2026-12-08-sig-07-earnings-realized-vs-implied">earnings move against the options-implied move</TestLink>, <TestLink id="2026-12-08-sig-10-earnings-announcement-premium">earnings-announcement premium</TestLink>, <TestLink id="2026-12-08-sig-12-finra-short-volume">FINRA short-sale volume</TestLink>, <TestLink id="2026-12-08-sig-14-weekly-industry-adj-reversal">weekly reversal against the sector</TestLink>, <TestLink id="2026-12-08-sig-24-dividend-initiations">dividend initiations</TestLink>. Each needs companies that later failed (Tiingo, server only) or history the site starts storing now.</li>
-          <li>Post-earnings drift: not a family here; it already failed on this site (2026-12-07-pead-history) and is on the research catalog's folklore list for large stocks.</li>
-          <li>Short-squeeze conditions: the squeeze scores find big moves in both directions, not which way (2026-12-07-explosive-downside-history), so they are a risk note on the Explosive tab, not a swing setup.</li>
+          <li>Post-earnings drift by analysts' surprise already failed on this site (2026-12-07-pead-history); the earnings-drift family above uses the price and volume reaction instead, because no analyst-surprise history is on file.</li>
+          <li>Short-squeeze conditions: the squeeze scores find big moves in both directions, not which way (2026-12-07-explosive-downside-history); the squeeze family above adds a breakout and a catalyst and is judged like every other family.</li>
+          <li>Pairs trading is out of scope: it needs short legs and a borrow-cost model the site does not have.</li>
+          <li>Not in the combined model because no point-in-time history is on file for single stocks: options IV and skew, dark-pool share, insider and congress trades, 13F changes, news and 8-K items. Each can join by a new written-down test once the store holds its history.</li>
           <li>Insider and congress cluster buys: buying what members of Congress buy failed five tests here and is on the folklore list; insiders' own buys need the SEC's bulk files, read only from the deployed collector (owner D1), and are registered with the model round.</li>
-          <li>Funds, coins and futures: the nightly scan covers stocks of $1 billion or more; liquid funds are a next step.</li>
+          <li>Funds and coins: the ranking covers US stocks only. A fund model and a coin model (with funding, open interest and liquidations) need their own written-down tests and are not built yet.</li>
         </ul>
       </Fold>
       {open && <Drawer c={open} sectors={view?.sectors ?? {}} median20={view?.regime.median20 ?? null} onClose={close} />}

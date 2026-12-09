@@ -1839,7 +1839,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
         ) : tab === "works" ? (
           <WorksPage now={portfolio} onOpen={(pick) => openMarket({ id: pick.symbol, symbol: pick.symbol, name: pick.name, kind: "equity", price: 0, change: 0 })} />
         ) : tab === "swing" ? (
-          <Suspense fallback={<PartLoading name="Today's setups" rows={8} />}><SwingTab /></Suspense>
+          <Suspense fallback={<PartLoading name="Swing candidates and setups" rows={8} />}><SwingTab /></Suspense>
         ) : tab === "spikes" ? (
           <SpikesPanel onOpen={(pick) => openMarket({ id: pick.symbol, symbol: pick.symbol, name: pick.name, kind: "equity", price: 0, change: 0 })} />
         ) : tab === "challenge" ? (
@@ -2321,7 +2321,7 @@ const DESK_HEADED: Partial<Record<Tab, string>> = {
   cheap: "US stocks from $1 to under $10: which ones tend to jump, and what is moving them.",
   exploder: "Stocks, coins and other assets flagged for likely big moves either way, and what the tests say about each flag.",
   spikes: "Stocks that traded far more than usual at the last close, and what history says about days like that.",
-  swing: "Multi-day swing setups from five written-down rules, each with its record after costs. None has passed a test yet: they are setups to watch, not picks.",
+  swing: "One combined ranking of swing candidates, twelve strategy families and five scored setups, each with its record after costs. None has passed a test yet: a watch list with a live record, not picks.",
   options: "Big and unusual option trades, and the option chain for any stock.",
   congress: "What House members disclosed buying and selling, and when.",
   events: "Headlines as they land: press releases, regulators, markets and crypto news, tagged by ticker.",

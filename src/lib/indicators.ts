@@ -11,6 +11,7 @@
 // - SMA: the plain mean of the last n values.
 // - EMA: alpha = 2 / (n + 1), seeded with the SMA of the first n valid values (the seed sits on the n-th valid bar).
 // - Wilder smoothing (RSI, ATR, ADX): alpha = 1 / n, seeded with the plain mean of the first n values.
+// - ROC is a fraction (0.05 = 5%). CMF and the A/D line use Chaikin's money-flow multiplier; MFI uses plain n-bar sums.
 // - Bollinger: the middle is the SMA; the width uses the population standard deviation (divide by n, not n - 1).
 // - Ichimoku: conversion 9, base 26, leading span B 52; the leading spans are drawn 26 bars ahead and the lagging
 //   line 26 bars behind. Returned arrays are aligned to the bar on which each value is DRAWN, so spanA[i] was
@@ -303,6 +304,129 @@ export function obv(closes: readonly Num[], volumes: readonly Num[]): Series {
     if (prev != null) total += c > prev ? v : c < prev ? -v : 0;
     prev = c;
     out[i] = total;
+  }
+  return out;
+}
+
+/** Rate of change: close / close n bars earlier - 1 (a fraction, not a percent); null when either bar is a gap. */
+export function roc(closes: readonly Num[], n = 20): Series {
+  const out: Series = new Array(closes.length).fill(null);
+  for (let i = n; i < closes.length; i++) {
+    const a = closes[i - n];
+    const b = closes[i];
+    if (okPrice(a) && okPrice(b)) out[i] = b / a - 1;
+  }
+  return out;
+}
+
+/**
+ * Money-flow multiplier of a bar: ((close - low) - (high - close)) / (high - low), from -1 (closed on the low) to +1
+ * (closed on the high); 0 when the bar has no range. Null on a gap.
+ */
+function flowMultiplier(h: Num, l: Num, c: Num): number | null {
+  if (!okPrice(h) || !okPrice(l) || !okPrice(c)) return null;
+  return h > l ? (c - l - (h - c)) / (h - l) : 0;
+}
+
+/** Accumulation/Distribution line (Chaikin): the running sum of money-flow multiplier x volume; starts at the first valid bar's own flow. Gaps are skipped. */
+export function adLine(highs: readonly Num[], lows: readonly Num[], closes: readonly Num[], volumes: readonly Num[]): Series {
+  const out: Series = new Array(closes.length).fill(null);
+  let total = 0;
+  for (let i = 0; i < closes.length; i++) {
+    const m = flowMultiplier(highs[i], lows[i], closes[i]);
+    const v = volumes[i];
+    if (m == null || !ok(v) || v < 0) continue;
+    total += m * v;
+    out[i] = total;
+  }
+  return out;
+}
+
+/** Chaikin Money Flow: sum of (money-flow multiplier x volume) over n bars / sum of volume over n bars, -1 to +1; null with a gap in the window or no volume. */
+export function cmf(highs: readonly Num[], lows: readonly Num[], closes: readonly Num[], volumes: readonly Num[], n = 20): Series {
+  const out: Series = new Array(closes.length).fill(null);
+  for (let i = n - 1; i < closes.length; i++) {
+    let mfv = 0;
+    let vol = 0;
+    let full = true;
+    for (let j = i - n + 1; j <= i; j++) {
+      const m = flowMultiplier(highs[j], lows[j], closes[j]);
+      const v = volumes[j];
+      if (m == null || !ok(v) || v < 0) {
+        full = false;
+        break;
+      }
+      mfv += m * v;
+      vol += v;
+    }
+    if (full && vol > 0) out[i] = mfv / vol;
+  }
+  return out;
+}
+
+/**
+ * Money Flow Index: typical price (high + low + close) / 3; a bar's raw flow is typical x volume, counted as positive
+ * when the typical price rose from the bar before and negative when it fell; MFI = 100 - 100 / (1 + positive / negative)
+ * over the last n bars (plain sums, not Wilder). 100 when there is no negative flow, 50 when there is neither.
+ */
+export function mfi(highs: readonly Num[], lows: readonly Num[], closes: readonly Num[], volumes: readonly Num[], n = 14): Series {
+  const len = closes.length;
+  const out: Series = new Array(len).fill(null);
+  const pos: Series = new Array(len).fill(null);
+  const neg: Series = new Array(len).fill(null);
+  let prev: number | null = null;
+  for (let i = 0; i < len; i++) {
+    const h = highs[i];
+    const l = lows[i];
+    const c = closes[i];
+    const v = volumes[i];
+    if (!okPrice(h) || !okPrice(l) || !okPrice(c) || !ok(v) || v < 0) {
+      prev = null;
+      continue;
+    }
+    const tp = (h + l + c) / 3;
+    if (prev != null) {
+      pos[i] = tp > prev ? tp * v : 0;
+      neg[i] = tp < prev ? tp * v : 0;
+    }
+    prev = tp;
+  }
+  for (let i = n; i < len; i++) {
+    let p = 0;
+    let q = 0;
+    let full = true;
+    for (let j = i - n + 1; j <= i; j++) {
+      if (pos[j] == null || neg[j] == null) {
+        full = false;
+        break;
+      }
+      p += pos[j]!;
+      q += neg[j]!;
+    }
+    if (full) out[i] = q === 0 ? (p === 0 ? 50 : 100) : 100 - 100 / (1 + p / q);
+  }
+  return out;
+}
+
+/**
+ * Where each bar's Bollinger width sits among the widths of the `window` bars before it: the share (0 to 1) of those
+ * earlier widths that are below it. 0.1 = narrower than nine in ten of them. Null with fewer than `min` earlier widths.
+ */
+export function bollingerWidthPercentile(closes: readonly Num[], n = 20, k = 2, window = 250, min = 60): Series {
+  const w = bollinger(closes, n, k).width;
+  const out: Series = new Array(closes.length).fill(null);
+  for (let i = 0; i < closes.length; i++) {
+    const cur = w[i];
+    if (cur == null) continue;
+    let below = 0;
+    let count = 0;
+    for (let j = Math.max(0, i - window); j < i; j++) {
+      const v = w[j];
+      if (v == null) continue;
+      count++;
+      if (v < cur) below++;
+    }
+    if (count >= min) out[i] = below / count;
   }
   return out;
 }

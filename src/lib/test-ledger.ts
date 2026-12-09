@@ -1087,6 +1087,13 @@ export const LEDGER: Record<string, LedgerSource> = {
     },
   },
   "2026-12-08-swing-setups-forward": { file: null, exportName: null, fields: [], name: "The five swing setup families on candidates written down live", read: async () => ({ registerId: "2026-12-08-swing-setups-forward", verdict: "running", said: "A forward record that fills over time in the database: each session's swing candidates are written after the close and graded after their window from stored closes; each family is judged at 300 graded trades or on 2027-12-31." }) },
+  // Swing round 2 (2026-12-08): scripts/backtest-swing2.mjs writes one results file for five history entries.
+  "2026-12-08-sw2-families-history": swing2Test("families", "Nine more swing strategy families (momentum and trend, tested-ceiling breakout, pullback to the average, oversold reversal, sector leaders, accumulation, volatility contraction, earnings drift, squeeze with confirmation) scored as trades after costs"),
+  "2026-12-08-sw2-flagship-history": swing2Test("flagship", "The combination of a tight range, accumulation, relative strength and earnings ahead, scored as trades after costs"),
+  "2026-12-08-sw2-checklist-history": swing2Test("checklist", "Whether the fixed-weight 100-point swing checklist picks stocks that beat the average stock after costs"),
+  "2026-12-08-sw2-ensemble-history": swing2Test("ensemble", "Whether one ranking from five engines (trend, momentum, reversal, breakout, catalyst) picks stocks that beat the average stock, random picks and a simple model after costs"),
+  "2026-12-08-sw2-horizons-history": swing2Test("horizons", "Whether per-stock chances of being higher after 1 to 20 sessions, of a 3%, 5% or 10% rise or fall within 20 sessions, the expected return and its range, and the expected swing beat their base rates"),
+  "2026-12-08-sw2-ensemble-forward": { file: null, exportName: null, fields: [], name: "The combined swing ranking's top 20, written down after every close", read: async () => ({ registerId: "2026-12-08-sw2-ensemble-forward", verdict: "running", said: "A forward record that fills over time in the database: each session's 20 highest model chances are written after the close, before any later price exists, and graded 20 sessions later from stored closes against SPY and the other stocks read that day; judged at 60 graded sessions or on 2027-12-31." }) },
   "2026-12-08-sig-07-earnings-realized-vs-implied": { ...notYetRun("2026-12-08-sig-07-earnings-realized-vs-implied"), name: "Whether earnings moves beat the options-implied move in the catalyst-size score's top third" },
   "2026-12-08-sig-10-earnings-announcement-premium": { ...notYetRun("2026-12-08-sig-10-earnings-announcement-premium"), name: "Whether stocks with a scheduled report beat others from 5 sessions before to the session after" },
   "2026-12-08-sig-12-finra-short-volume": { ...notYetRun("2026-12-08-sig-12-finra-short-volume"), name: "Whether unusually high FINRA short-sale volume is followed by weaker 5-session returns" },
@@ -1200,6 +1207,32 @@ function models4Signal(key: "sig-03" | "sig-04" | "sig-09" | "sig-17" | "sig-19"
 }
 
 /** Models4's own two tests (scripts/backtest-models4.mjs); the file writes ledger words. */
+/** Swing round 2 (scripts/backtest-swing2.mjs): one results file, one export per entry; arm verdicts in the script's words. */
+function swing2Test(part: "families" | "flagship" | "checklist" | "ensemble" | "horizons", name: string): LedgerSource {
+  const spec = {
+    families: { exportName: "sw2Families", fields: ["registerId", "arms.*.name", "arms.*.verdict"] },
+    flagship: { exportName: "sw2Flagship", fields: ["registerId", "verdict"] },
+    checklist: { exportName: "sw2Checklist", fields: ["registerId", "verdict"] },
+    ensemble: { exportName: "sw2Ensemble", fields: ["registerId", "verdict", "L.verdict", "U.verdict"] },
+    horizons: { exportName: "sw2Horizons", fields: ["registerId", "arms.*.label", "arms.*.verdict"] },
+  }[part];
+  const survivors = "History on today's listings only (survivors), after a 0.5% round trip.";
+  return {
+    file: "src/lib/swing2-results.ts",
+    ...spec,
+    name,
+    read: async () => {
+      const r = await import("./swing2-results.ts");
+      const fam = (v: string) => (v === "passed" || v === "too few to tell" || v === "void" ? v : "did not pass");
+      if (part === "families") return fromArms(r.sw2Families.registerId, r.sw2Families.arms.map((a) => ({ label: a.name, ok: a.verdict === "passed", verdict: fam(a.verdict) })), `${survivors} Each family against the average qualifying stock entered the same day and against random entries.`);
+      if (part === "flagship") return { registerId: r.sw2Flagship.registerId, verdict: fam(r.sw2Flagship.verdict) as Verdict, said: `${survivors} Against the average qualifying stock entered the same day and against random entries.` };
+      if (part === "checklist") return fromPass(r.sw2Checklist.registerId, r.sw2Checklist.verdict === "passed", `${survivors} The 20 highest scores on each date against the average stock.`);
+      if (part === "ensemble") return fromPass(r.sw2Ensemble.registerId, r.sw2Ensemble.verdict === "passed", `${survivors} The page's list (top 20 of the 60 stocks read): ${r.sw2Ensemble.L.verdict}; the research arm (top tenth of every stock): ${r.sw2Ensemble.U.verdict}.`);
+      return fromArms(r.sw2Horizons.registerId, (r.sw2Horizons.arms as unknown as Array<{ label: string; verdict: string; passed: boolean }>).map((a) => ({ label: a.label, ok: a.passed, verdict: a.passed ? "passed" : a.verdict })), "Forecasts of what happens after an entry, not trades; history on today's listings only.");
+    },
+  };
+}
+
 function models4Test(key: "vol" | "dir", name: string): LedgerSource {
   return {
     file: "src/lib/models4-results.ts",

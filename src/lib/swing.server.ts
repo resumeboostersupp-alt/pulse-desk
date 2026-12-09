@@ -257,6 +257,8 @@ export async function collectSwing(sql: Sql, opts: Opts = {}): Promise<string> {
       }
     }
   }
+  // Swing round 2's step shares this step's cap of READS_PER_RUN charts a run: it reads only what is left (swing2.server.ts).
+  await kvSet(sql, "swing-run-reads", { at: now.toISOString(), n: reads });
   const complete = stage.todo.length === 0 || now.toISOString() >= giveUpAt(day);
   const out: SwingView = {
     day,

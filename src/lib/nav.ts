@@ -47,7 +47,7 @@ export const NAV: NavGroup[] = [
       { id: "cheap", label: "Under $10", hint: "Cheap stocks and what moves them" },
       { id: "exploder", label: "Explosive stocks & assets", hint: "Likely big moves, either way; squeeze watch" },
       { id: "spikes", label: "Volume spikes", hint: "Unusually heavy trading" },
-      { id: "swing", label: "Swing setups", hint: "Multi-day setups with each family's record after costs; none passed yet" },
+      { id: "swing", label: "Swing setups", hint: "A combined ranking, twelve strategy families and five setups, each with its record after costs; none passed yet" },
       { id: "setups", label: "Chart patterns", hint: "Chart patterns and revenue jumps; tested, nothing held", was: ["Patterns"] },
       { id: "plays", label: "Top-ranked stocks (monthly)", hint: "The month's strongest tenth by 12-month return", was: ["Strongest tenth"] },
       { id: "picks", label: "Model picks score", hint: "One learned score for every stock, re-fitted monthly", was: ["Picks"] },
