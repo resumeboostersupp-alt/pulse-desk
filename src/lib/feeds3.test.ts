@@ -329,3 +329,33 @@ test("coverage step: syndicated copies count once, the store is written, and the
   const early = await collectCoverage(sql, Date.parse("2026-12-09T10:00:00Z"));
   assert.ok(!early.includes("forward record"));
 });
+
+// Feed audit round 5 (2026-12-09): copies a collector step writes are judged against their own max age, not "unlisted".
+test("round 5: a copy kept by a collector step is judged against its max age; dead copies are retired", () => {
+  const now = Date.parse("2026-12-09T03:00:00Z");
+  const h = 3600_000;
+  const v = judgeFeeds(
+    [
+      { key: "feed:news-press", value: { at: new Date(now - 5 * h).toISOString() } },
+      { key: "feed:congress-house-index", value: { at: now - 80 * h } },
+      { key: "feed:listed-directory", value: { rowAt: now - 20 * h } },
+      { key: "feed:coin-dev:AAVE", value: { at: now - 40 * h, every: 6 * h } },
+      { key: "feed:sweep2-fpi", value: { at: now - 400 * h } },
+      { key: "feed:made-up-key", value: { at: now - h } },
+    ],
+    now,
+  );
+  const of = (key: string) => v.feeds.find((f) => f.key === key);
+  assert.equal(of("feed:news-press")?.cls, "step");
+  assert.equal(of("feed:news-press")?.state, "ok");
+  assert.equal(of("feed:news-press")?.status, "live");
+  assert.equal(of("feed:congress-house-index")?.state, "late", "80 hours against a 72-hour limit");
+  assert.match(of("feed:congress-house-index")?.text ?? "", /kept by a collector step; last written 3 days ago, past its 3 days limit/);
+  assert.equal(of("feed:listed-directory")?.state, "ok", "the row's own write time is used when the copy carries none");
+  assert.equal(of("feed:coin-dev:AAVE"), undefined, "retired: not judged");
+  assert.equal(of("feed:sweep2-fpi"), undefined);
+  assert.deepEqual(v.step, { total: 3, late: 1 });
+  assert.equal(v.unlisted, 1);
+  assert.equal(v.counts.late, v.feeds.filter((f) => f.cls === "warmed" && f.state === "late").length, "the header's counts stay the warmed feeds'");
+  assert.match(feedsSentence(v), /3 more are written by collector steps on their own schedule \(1 past its limit\)\. 1 kept copy is not named by any reader rule\./);
+});

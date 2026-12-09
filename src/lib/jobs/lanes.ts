@@ -202,6 +202,8 @@ export const STEP_PLAN: Readonly<Record<string, { lane: Lane; hosts: readonly st
   "news coverage": { lane: "feeds", hosts: [] },
   // The revenue-growth history test (revgrowth-history.server.ts): the SEC's quarterly data-set zips, one a pass.
   "revgrowth history": { lane: "stocks", hosts: ["www.sec.gov"] },
+  // Tiingo, research only (tiingo-research.server.ts): the public ticker list once, then one ticker's bars a request.
+  "tiingo history": { lane: "stocks", hosts: ["api.tiingo.com", "apimedia.tiingo.com"] },
   "bets": { lane: "bets", hosts: ["@readers", "api.elections.kalshi.com", "api.fiscaldata.treasury.gov"] },
 };
 

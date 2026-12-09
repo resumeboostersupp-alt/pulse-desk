@@ -83,7 +83,7 @@ export async function collectDataQuality(sql: Sql, opts: { now?: number; deps?: 
   const get = async (host: string, url: string, headers: Record<string, string> = {}): Promise<unknown | null> => {
     if (held(host)) return null;
     try {
-      const res = await f(url, { headers: { Accept: "application/json", "User-Agent": UA, ...headers }, signal: AbortSignal.timeout(12_000) });
+      const res = await f(url, { headers: { Accept: "application/json", "User-Agent": UA, ...headers }, signal: AbortSignal.timeout(host === ECB ? 25_000 : 12_000) }); // the ECB takes about 12 s on a slow day (round 5)
       const type = res.headers.get("content-type") ?? "";
       if (REFUSED.has(res.status) || (res.ok && /text\/html/i.test(type))) {
         await res.body?.cancel().catch(() => undefined);

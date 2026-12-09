@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-09",
+    title: "Tiingo: kept for our own tests, not shown, because its licence says so",
+    changes: [
+      { kind: "data", text: "Tiingo's terms were read on its own pages. Every plan it sells without a separate redistribution licence, the free one included, is for internal use only: its prices may not be displayed or shared. So no Tiingo price, chart or extra stock appears on this site. Showing them would need Tiingo's redistribution licence ($250 a month by its product page); that has not been bought." },
+      { kind: "data", text: "What the terms do allow is now built, and switched off until it is turned on by hand: a private store of daily prices since 2000 for a random sample of US stocks that includes companies which later failed or were bought. It is read by no page. It stays inside 80% of the plan's stated limits (40 requests an hour and 400 different stocks a month on the free plan) and pauses for a day if Tiingo ever refuses a request." },
+      { kind: "model", text: "Two tests were written down before any Tiingo price was read. One re-scores the four monthly buy rules that passed on today's surviving companies, on a sample where failed companies are present and bad prints are filtered out. The other asks whether the price-only core of the big-move chance on the Explosive tab holds on the same sample over twenty years. Both wait for 2,400 stocks to be stored (about six months on the free plan) and will publish totals only." },
+      { kind: "fix", text: "Feed check: 27 stored copies that the collector's own steps write (the news lanes, the House trades index, the Fed balance sheet, the stock listing and others) are now each judged against their own age limit. Before, they were listed as having no rule, and 21 of them showed as late for no reason. Four dead copies that nothing writes any more are no longer listed." },
+      { kind: "fix", text: "European Central Bank rates: most reads were failing (44 of 54 in a day) because the ECB's data service takes about 12 seconds to answer and the site gave up after 8 to 12. Those reads now wait up to 25 seconds and go one at a time." },
+    ],
+  },
+  {
+    date: "2026-12-09",
     title: "More sources, read the same careful way: each provider's own terms decide what is read and what is shown",
     changes: [
       { kind: "data", text: "Every free API on the lists sent on 2026-12-08 was checked against its provider's own terms page before anything was built. The Sources tab has a new fold, \"The free APIs asked for on 2026-12-08, one by one\", with each provider's terms, limit and verdict in plain words. Many free plans turned out to be for personal or non-commercial use only (Marketstack's own pricing page labels its Free plan \"Non-Commercial Use\"; Massive, EODHD, Tomorrow.io, Xweather, API-Ninjas, TheSportsDB, GridIron Data and Alpha Vantage say the same in their own words), so those wait for one answer: does this site count as non-commercial?" },

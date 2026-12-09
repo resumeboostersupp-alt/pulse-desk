@@ -143,7 +143,10 @@ export const Route = createFileRoute("/api/health")({
           // The revenue-growth history test's progress on the deployed server (revgrowth-history.server.ts): files stored,
           // groups worked out, scored or not. Detail only, never part of "ok"; null until the step has been switched on.
           const revgrowthHistory = detail ? await (await import("@/lib/revgrowth-history.server")).revgrowthProgress(sql).catch(() => null) : undefined;
-          const body = { ok, dailyCloses, ...(revgrowthHistory !== undefined ? { revgrowthHistory } : {}), checks: health.checks, bets: { level: worst(findings), exchanges, findings, ...(detail ? { picture } : {}) }, quality, ...(database ? { database } : {}), ...(feeds ? { feeds } : {}), ...(network ? { network } : {}), ...(jobs ? { jobs } : {}), ...(listing ? { listing } : {}), ...(sources4 ? { sources4 } : {}), ...(featureStore !== undefined ? { featureStore } : {}) };
+          // Tiingo, research only (tiingo-research.server.ts): "key found: yes/no; looked for NAMES" (never a value), the
+          // licence line, the quota and the store's counts. Detail only, never part of "ok"; no outside request.
+          const tiingo = detail ? await (await import("@/lib/tiingo-research.server")).tiingoHealth(sql).catch(() => null) : undefined;
+          const body = { ok, dailyCloses, ...(tiingo !== undefined ? { tiingo } : {}), ...(revgrowthHistory !== undefined ? { revgrowthHistory } : {}), checks: health.checks, bets: { level: worst(findings), exchanges, findings, ...(detail ? { picture } : {}) }, quality, ...(database ? { database } : {}), ...(feeds ? { feeds } : {}), ...(network ? { network } : {}), ...(jobs ? { jobs } : {}), ...(listing ? { listing } : {}), ...(sources4 ? { sources4 } : {}), ...(featureStore !== undefined ? { featureStore } : {}) };
           // As of: the newest of the collector's last run and the newest stored price the checks read.
           const asOf = [run?.age, price?.age].filter((a): a is number => a != null).map((a) => new Date(now.getTime() - Number(a) * 60_000).toISOString()).sort().pop() ?? null;
           return apiJson(request, "/api/health", body, { status: ok ? 200 : 503, cache: "no-store", asOf, source: "the site's own database (collector runs, prices, scans, bets, kept feeds)" });

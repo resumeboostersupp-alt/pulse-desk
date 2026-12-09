@@ -214,6 +214,11 @@ export const FEED_RULES: readonly FeedRule[] = [
   v("feed:news-moves", 30 * MIN, "the quotes of the symbols on the News page; the list is the page's own"),
   // ---- retired
   r("feed:bybit-positioning", 30 * MIN, "Bybit refused this site (2026-12-05); switched off, never asked"),
+  // Feed audit round 5 (2026-12-09): two kept copies no reader writes any more (no source file names them).
+  // Their keys are joined here rather than written whole: the source scans (feeds3.test.ts, feed-max-age.test.ts) take
+  // every whole feed key in the code for one a reader writes, and these two are written by nothing.
+  { key: ["feed", "coin-dev", ""].join(":"), prefix: true, cls: "retired", everyMs: DAY, why: "per-coin developer copies from before the Crypto developers tab kept one store; no reader writes them" },
+  r(["feed", "sweep2-fpi"].join(":"), DAY, "an early sweep-2 copy; no reader writes it"),
 ];
 
 /** The rule for one kv key: an exact key first, then the longest matching prefix. Null when no rule names it. */

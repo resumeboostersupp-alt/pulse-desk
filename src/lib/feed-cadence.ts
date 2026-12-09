@@ -21,11 +21,18 @@
 
 import { gatedHost } from "./ingest/refused-hosts.ts";
 import { FEED_RULES, ruleFor, warmedCadenceMs, type FeedClass } from "./feed-classes.ts";
+import { feedMaxAgeHours } from "./source-watch.ts";
 
 export type FeedRow = { key: string; value: unknown };
 export type FeedState = "ok" | "late" | "paused" | "failing" | "empty" | "unknown";
 /** "unlisted": a kept key no rule in feed-classes.ts names (an old copy, or a reader added without a rule). */
-export type FeedCls = FeedClass | "unlisted";
+/**
+ * "step" (feed audit round 5, 2026-12-09): a copy a collector step writes on that step's own schedule (the news lanes,
+ * the House index, the Fed balance sheet, the listing master...). No reader rule names it because no reader refreshes
+ * it; it is judged by age against its own max age in source-watch.ts FEED_MAX_AGE_HOURS, the limit the daily check
+ * already uses. Before this round these 29 copies were "unlisted" and judged against nothing.
+ */
+export type FeedCls = FeedClass | "unlisted" | "step";
 export type FeedCheck = { key: string; state: FeedState; cls: FeedCls; everyHours: number | null; ageHours: number | null; /** The last good read (ISO), or null. */ readAt?: string | null; failures: number; emptyReads: number; text: string } & Partial<FeedMonitor>;
 /**
  * The always-live monitor's words for one feed (feeds round 4): live (on time), late (past its cadence, failing or
@@ -45,6 +52,8 @@ export type FeedVerdict = {
   onView: { total: number; failing: number; empty: number; paused: number };
   /** Kept keys no rule names; never part of the header. */
   unlisted: number;
+  /** Copies kept by collector steps, judged against their own max age (round 5). */
+  step?: { total: number; late: number };
 };
 
 /** Failed (or empty) reads in a row before a feed is listed. */
@@ -84,6 +93,7 @@ export function monitorOf(row: FeedRow, now: number): FeedMonitor {
   const gated = hosts.filter((h) => gatedHost(h) != null);
   if (hosts.length > 0 && gated.length === hosts.length) return { status: "paused-by-us", reason: `${gated.join(", ")} refused this site and is on the refused list; no request is made until the owner clears it.`, nextTry: null };
   if (c.state === "paused") return { status: "refused", reason: "The source turned a request down; the reader waits a day and then asks once.", nextTry: iso(pausedAt != null ? pausedAt + DAY : null) };
+  if (c.cls === "step") return c.state === "ok" ? { status: "live", reason: "Written by its collector step within its limit.", nextTry: null } : { status: "late", reason: `${c.ageHours == null ? "No write time is recorded for it." : `Last written ${span(c.ageHours)} ago, past its ${span(c.everyHours ?? 0)} limit.`} Its collector step writes it when it next has something to read.`, nextTry: null };
   if (c.state === "ok") return { status: "live", reason: c.cls === "on-view" ? "Read when a page asks for it." : c.cls === "retired" ? "Retired: no longer read." : "Read within its cadence.", nextTry: c.cls === "warmed" ? iso(due) : null };
   const why = c.state === "failing" ? `Its last ${c.failures} reads failed.` : c.state === "empty" ? `Its last ${c.emptyReads} reads answered with nothing.` : c.state === "unknown" ? "No cadence has been recorded for it yet." : c.ageHours == null ? "It has never been read successfully." : `Last read ${span(c.ageHours)} ago, past twice its ${c.everyHours != null ? span(c.everyHours) : "set"} cadence.`;
   return { status: "late", reason: `${why} It is read again on the next collector run.`, nextTry: null };
@@ -92,8 +102,11 @@ export function monitorOf(row: FeedRow, now: number): FeedMonitor {
 function judgeBase(row: FeedRow, now: number): FeedCheck {
   const v = asObject(row.value) ?? {};
   const rule = ruleFor(row.key);
-  const cls: FeedCls = rule ? rule.cls : "unlisted";
-  const at = num(v.at);
+  const stepLimit = rule ? null : feedMaxAgeHours(row.key);
+  const cls: FeedCls = rule ? rule.cls : stepLimit != null ? "step" : "unlisted";
+  // A step's copy may carry its time as an ISO string, or only as the row's own write time (rowAt, FEED_ROWS_SQL).
+  const isoAt = typeof v.at === "string" && Number.isFinite(Date.parse(v.at)) ? Date.parse(v.at) : null;
+  const at = cls === "step" ? (num(v.at) ?? isoAt ?? num(v.rowAt)) : num(v.at);
   // A warmed feed is held to its warmed cadence; the others to the "every" their reader stored (or their rule's).
   const every = rule?.cls === "warmed" ? warmedCadenceMs(rule) : (num(v.every) ?? rule?.everyMs ?? null);
   const pausedAt = num(v.pausedAt);
@@ -104,6 +117,12 @@ function judgeBase(row: FeedRow, now: number): FeedCheck {
   const base = { key: row.key, cls, everyHours, ageHours, readAt: at != null && at > 0 ? new Date(at).toISOString() : null, failures, emptyReads };
   if (pausedAt != null && now - pausedAt < DAY) return { ...base, state: "paused", text: `${row.key}: paused after a refusal ${span((now - pausedAt) / HOUR)} ago; asked again a day after it.` };
   if (cls === "retired") return { ...base, state: "ok", text: `${row.key}: retired (${rule?.why ?? "no longer read"}).` };
+  if (cls === "step" && stepLimit != null) {
+    const kept = { ...base, everyHours: stepLimit };
+    if (ageHours == null) return { ...kept, state: "late", text: `${row.key}: kept by a collector step; no write time recorded.` };
+    if (ageHours > stepLimit) return { ...kept, state: "late", text: `${row.key}: kept by a collector step; last written ${span(ageHours)} ago, past its ${span(stepLimit)} limit.` };
+    return { ...kept, state: "ok", text: `${row.key}: kept by a collector step; last written ${span(ageHours)} ago (limit ${span(stepLimit)}).` };
+  }
   if (cls === "on-view") {
     // Fresh when viewed: the reader reads through on a view of a stale copy, so only failed or empty reads count.
     if (failures >= STREAK) return { ...base, state: "failing", text: `${row.key}: its last ${failures} reads (on a page view) failed.` };
@@ -145,18 +164,20 @@ export function judgeFeeds(rows: FeedRow[], now: number): FeedVerdict {
   const ratio = (f: FeedCheck) => (f.ageHours ?? Infinity) / (f.everyHours ?? 1);
   const bad = (f: FeedCheck) => f.state === "late" || f.state === "failing" || f.state === "empty";
   const problems = [...warmed.filter(bad).sort((a, b) => ratio(b) - ratio(a)), ...onViewList.filter(bad).sort((a, b) => ratio(b) - ratio(a))];
-  return { counts, total: warmed.length, problems, feeds, onView, unlisted: feeds.filter((f) => f.cls === "unlisted").length };
+  const stepList = feeds.filter((f) => f.cls === "step");
+  return { counts, total: warmed.length, problems, feeds, onView, unlisted: feeds.filter((f) => f.cls === "unlisted").length, step: { total: stepList.length, late: stepList.filter((f) => f.state === "late").length } };
 }
 
 /** One sentence for a health page. */
-export function feedsSentence(v: Pick<FeedVerdict, "counts" | "total"> & Partial<Pick<FeedVerdict, "onView" | "unlisted">>): string {
+export function feedsSentence(v: Pick<FeedVerdict, "counts" | "total"> & Partial<Pick<FeedVerdict, "onView" | "unlisted" | "step">>): string {
   const c = v.counts;
   const parts = [`${c.ok} on time`, c.late ? `${c.late} late (past twice their cadence)` : null, c.failing ? `${c.failing} failing` : null, c.empty ? `${c.empty} answering with nothing` : null, c.paused ? `${c.paused} paused after a refusal` : null, c.unknown ? `${c.unknown} with no cadence recorded yet` : null].filter(Boolean);
   const ov = v.onView;
   const onView = ov && ov.total ? ` Besides these, ${ov.total} feed${ov.total === 1 ? " is" : "s are"} read when a page asks (judged when viewed${ov.failing + ov.empty ? `: ${ov.failing + ov.empty} failing or empty` : ""}).` : "";
   const unlisted = v.unlisted ? ` ${v.unlisted} kept cop${v.unlisted === 1 ? "y is" : "ies are"} not named by any reader rule.` : "";
-  return `Of ${v.total} feeds the collector keeps warm: ${parts.join(", ")}.${onView}${unlisted}`;
+  const step = v.step?.total ? ` ${v.step.total} more are written by collector steps on their own schedule (${v.step.late ? `${v.step.late} past ${v.step.late === 1 ? "its" : "their"} limit` : "all within their limits"}).` : "";
+  return `Of ${v.total} feeds the collector keeps warm: ${parts.join(", ")}.${onView}${step}${unlisted}`;
 }
 
 /** The kv read behind judgeFeeds: only the small fields, never the feeds' data. */
-export const FEED_ROWS_SQL = `select key, jsonb_build_object('at', value->'at', 'every', value->'every', 'pausedAt', value->'pausedAt', 'failures', value->'failures', 'emptyReads', value->'emptyReads') as value from kv where (key like 'feed:%' or ${SECTION_PREFIXES.map((p) => `key like '${p}%'`).join(" or ")}) and key not like '%:pause:%' order by key`;
+export const FEED_ROWS_SQL = `select key, jsonb_build_object('at', value->'at', 'every', value->'every', 'pausedAt', value->'pausedAt', 'failures', value->'failures', 'emptyReads', value->'emptyReads', 'rowAt', (extract(epoch from at) * 1000)::bigint) as value from kv where (key like 'feed:%' or ${SECTION_PREFIXES.map((p) => `key like '${p}%'`).join(" or ")}) and key not like '%:pause:%' order by key`;

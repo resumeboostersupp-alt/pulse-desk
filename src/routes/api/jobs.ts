@@ -17,6 +17,13 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?revgrowth=rows&part=N               one group's stored decision rows (gzip), for scoring on the Actions
 //                                                  runner if the server cannot finish inside its limit.
 //   /api/jobs?revgrowth=purge                     frees the stored history once the committed results file says scored.
+//   /api/jobs?mode=tiingo-on|tiingo-off           switches the Tiingo research history step (tiingo-research.server.ts;
+//                                                  research only: nothing from Tiingo is shown on a page).
+//   /api/jobs?tiingo=probe                        at most 9 small requests that say what the key can do; facts only kept.
+//   /api/jobs?tiingo=run                          one pass of the history step with a call to itself (up to 30 tickers).
+//   /api/jobs?tiingo=status                       where it stands, the quota and the last probe, touching nothing.
+//   /api/jobs?tiingo=plan&name=starter|power|commercial   which plan's stated limits the caps are 80% of (Starter until set).
+//   /api/jobs?tiingo=retry-empty                  puts tickers written down as empty or failed back in the queue.
 // Every call needs CRON_SECRET as a bearer token, as /api/collect does; without the secret it only runs in development.
 const LANES = ["grade", "stocks", "feeds", "bets", "house"] as const;
 
@@ -49,6 +56,35 @@ export const Route = createFileRoute("/api/jobs")({
             const [{ getSql }, { setMissingRule }] = await Promise.all([import("@/lib/db"), import("@/lib/revgrowth-history.server")]);
             const state = await setMissingRule(await getSql(), modeArg === "revgrowth-allow-missing" ? "allow" : "retry");
             return Response.json({ ok: true, revgrowth: { stage: state.stage, missing: state.missing, allowMissing: state.allowMissing === true } });
+          }
+          if (modeArg === "tiingo-on" || modeArg === "tiingo-off") {
+            const [{ getSql }, { setTiingoMode }] = await Promise.all([import("@/lib/db"), import("@/lib/tiingo-research.server")]);
+            const state = await setTiingoMode(await getSql(), modeArg === "tiingo-on");
+            return Response.json({ ok: true, tiingo: { on: state.on, stage: state.stage, plan: state.plan } });
+          }
+          const tg = params.get("tiingo");
+          if (tg) {
+            const started = Date.now();
+            const [{ getSql }, t, { progressText }, { TICK_MS }] = await Promise.all([import("@/lib/db"), import("@/lib/tiingo-research.server"), import("@/lib/tiingo-research"), import("@/lib/function-limits")]);
+            const sql = await getSql();
+            const flush = async () => void (await (await import("@/lib/net-meter")).flushNetMeter(sql).catch(() => 0));
+            if (tg === "probe") {
+              const probe = await t.probeTiingo(sql);
+              await flush();
+              return Response.json({ ok: probe.steps.some((x) => x.ok), probe, ms: Date.now() - started });
+            }
+            if (tg === "run") {
+              const run = await t.runTiingoHistory(sql, { until: started + TICK_MS, source: "jobs route", maxTickers: 30 });
+              await flush();
+              return Response.json({ ok: !/ failed|stopped/.test(run.note), note: run.note, text: progressText(run.state), ms: Date.now() - started });
+            }
+            if (tg === "status") return Response.json({ ok: true, ...(await t.tiingoHealth(sql)) });
+            if (tg === "plan") {
+              const state = await t.setTiingoPlan(sql, params.get("name") ?? "");
+              return state ? Response.json({ ok: true, plan: state.plan, quota: await t.quotaNow(sql, state.plan) }) : Response.json({ ok: false, error: "name is one of starter, power, commercial" }, { status: 400 });
+            }
+            if (tg === "retry-empty") return Response.json({ ok: true, note: await t.retryEmpty(sql) });
+            return Response.json({ ok: false, error: "tiingo is one of probe, run, status, plan, retry-empty" }, { status: 400 });
           }
           const rg = params.get("revgrowth");
           if (rg) {

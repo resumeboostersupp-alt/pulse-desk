@@ -1393,6 +1393,10 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     // until /api/jobs?mode=revgrowth-on. Last, so it never takes time from another step: one quarterly SEC data-set
     // file a pass (one request to www.sec.gov), only with 45 s left; its scoring waits for a call of its own.
     "revgrowth history": async (until) => (await (await import("@/lib/revgrowth-history.server")).runRevgrowthHistory(sql, { until, source: "collector", maxFiles: 1 })).note,
+    // Tiingo, research only (tiingo-research.server.ts, 2026-12-09): off until /api/jobs?mode=tiingo-on. Daily bars for
+    // a fixed random sample of US stocks including those that no longer trade, three tickers a pass at most, inside
+    // 80% of the plan's stated limits. Stored for the registered tests only; shown on no page (Tiingo's licence).
+    "tiingo history": async (until) => (await (await import("@/lib/tiingo-research.server")).runTiingoHistory(sql, { until, source: "collector", maxTickers: 3 })).note,
   };
   // Idle checks for the heavy steps (collector-budget.ts, round 2026-12-08): each returns the step's own note when it
   // has no work due this run, else null. With less than a heavy floor left, a step whose check says idle is written

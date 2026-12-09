@@ -17,7 +17,9 @@ export const ENV_ALIASES: Record<string, string[]> = {
   TMDB_API_KEY: ["MOVIEDB_DATA"],
   CFBD_API_KEY: ["COLLEGESPORTS_DATA"],
   NASS_API_KEY: ["Quickstats_DATA"],
-  TIINGO_API_TOKEN: ["Tiingo_MARKETDATA"],
+  // Tiingo round (2026-12-09): the host's integration may have saved the key under any of these (the research step's
+  // own lookup, tiingo-research.ts TIINGO_KEY_NAMES, holds the same list and reports only "key found: yes/no").
+  TIINGO_API_TOKEN: ["Tiingo_MARKETDATA", "TIINGO_API_KEY", "TIINGO_TOKEN", "TIINGO_KEY", "TIINGO_DATA"],
   // Sources round 4 (2026-12-08). The owner said the basketball and airport-weather keys are already saved, under
   // names not known here, so each reader looks under its documented names and the owner's usual "<thing>_DATA" style.
   // The health block (sources4/catalog.ts keyHealth) says only which names were looked for and "key found: yes/no".

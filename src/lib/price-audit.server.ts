@@ -115,7 +115,7 @@ export async function collectPriceAudit(sql: Sql, opts: { now?: number; deps?: A
     if (held(host)) return null;
     let res: Response;
     try {
-      res = await f(url, { headers: { "User-Agent": UA, Accept: "application/json" }, signal: AbortSignal.timeout(10_000) });
+      res = await f(url, { headers: { "User-Agent": UA, Accept: "application/json" }, signal: AbortSignal.timeout(host === "data-api.ecb.europa.eu" ? 25_000 : 10_000) }); // the ECB takes about 12 s on a slow day (round 5)
     } catch {
       return null;
     }

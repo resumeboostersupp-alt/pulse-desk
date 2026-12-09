@@ -171,9 +171,16 @@ export function buildBankRead(args: { match: BankMatch; data: BankData; now: num
 
 const HEADERS = (accept: string) => ({ "User-Agent": "PulseDesk/1.0", Accept: accept });
 
-async function get(url: string, accept: string, as: "json" | "text"): Promise<unknown> {
+/**
+ * The ECB's data service answers in about 12 seconds on a slow day (measured 2026-12-09: two requests, 11.6 and 12.0 s,
+ * both 200). With the 8 s limit every reader shared, and two ECB requests started at once but served one at a time,
+ * 44 of 54 reads failed in a day (feed audit round 5). ECB reads now get their own limit and go one after the other.
+ */
+export const ECB_TIMEOUT_MS = 25_000;
+
+async function get(url: string, accept: string, as: "json" | "text", timeoutMs = 8000): Promise<unknown> {
   try {
-    const res = await politeFetch(url, { headers: HEADERS(accept), signal: AbortSignal.timeout(8000) });
+    const res = await politeFetch(url, { headers: HEADERS(accept), signal: AbortSignal.timeout(timeoutMs), timeoutMs });
     if (res.status !== 200) return null;
     const text = await res.text();
     if (as === "text") return text;
@@ -192,10 +199,9 @@ export async function fetchBank(match: BankMatch, now: number): Promise<BankData
     if (match.bank === "boc") return parseValet(await get(`https://www.bankofcanada.ca/valet/observations/V39079,AVG.INTWO/json?start_date=${start}`, "application/json", "json"));
     if (match.bank === "ecb") {
       const key = match.ecbRate === "mrr" ? "D.U2.EUR.4F.KR.MRR_FR.LEV" : "D.U2.EUR.4F.KR.DFR.LEV";
-      const [p, e] = await Promise.all([
-        get(`https://data-api.ecb.europa.eu/service/data/FM/${key}?startPeriod=${start}&format=jsondata&detail=dataonly`, "application/json", "json"),
-        get("https://data-api.ecb.europa.eu/service/data/EST/B.EU000A2X2A25.WT?lastNObservations=5&format=jsondata&detail=dataonly", "application/json", "json"),
-      ]);
+      const p = await get(`https://data-api.ecb.europa.eu/service/data/FM/${key}?startPeriod=${start}&format=jsondata&detail=dataonly`, "application/json", "json", ECB_TIMEOUT_MS);
+      // The overnight rate is only asked for once the policy rate has answered: without it the answer is dropped anyway.
+      const e = p == null ? null : await get("https://data-api.ecb.europa.eu/service/data/EST/B.EU000A2X2A25.WT?lastNObservations=5&format=jsondata&detail=dataonly", "application/json", "json", ECB_TIMEOUT_MS);
       const policy = parseEcbSeries(p, today);
       return policy ? { policy, overnight: parseEcbSeries(e, today) ?? [] } : null;
     }
