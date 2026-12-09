@@ -206,7 +206,7 @@ export function yahooSymbol(symbol: string): string {
  * The symbols the wider scan measures: every listed common stock and ADR (kind codes s and a) not already in the
  * $1B+ scan, in symbol order, in Yahoo's form. Symbols with "$" (preferreds) or test-like shapes are left out.
  */
-export function wideScanCandidates(rows: readonly ListedRow[], inMainScan: ReadonlySet<string>): string[] {
+export function wideScanCandidates(rows: readonly ListedRow[], inMainScan: ReadonlySet<string>, first?: ReadonlySet<string>): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
   for (const r of rows) {
@@ -216,7 +216,9 @@ export function wideScanCandidates(rows: readonly ListedRow[], inMainScan: Reado
     seen.add(id);
     out.push(id);
   }
-  return out;
+  // Movers round (2026-12-08): the symbols in `first` (the site's $100M list) are read before the rest, each group in
+  // symbol order, so the day's listing has every list stock after the first few runs of a pass (day-listing.ts).
+  return first?.size ? [...out.filter((s) => first.has(s)), ...out.filter((s) => !first.has(s))] : out;
 }
 
 /** Symbols measured per collector run, and the spark read's batch shape (20 a request, 5 at a time, as the main scan). */

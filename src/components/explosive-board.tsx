@@ -36,7 +36,7 @@ import { fmtPct, toneOfText } from "@/components/ui/format";
 // confirmation side by side with business health and sentiment, and coins, commodities and currencies with their
 // supply-and-demand readings. One kv read per page view, precomputed by the collector (src/lib/explosive-board.server.ts);
 // a saved copy (public/snapshots/explosive.json) when the database does not answer. Register
-// 2026-12-06-explosive-board-forward. No buy or sell words, no sizing, no orders.
+// 2026-12-08-explosive-board-forward-v2 (the first version, 2026-12-06-explosive-board-forward, is paused). No buy or sell words, no sizing, no orders.
 
 type Open = (m: { id: string; name: string; kind: "equity" | "crypto" | "futures" }) => void;
 
@@ -217,7 +217,7 @@ function StockTable({ rows, onOpen }: { rows: BoardRow[]; onOpen?: Open }) {
             <th className={th} title="Open against the previous close (from the daily chart).">Gap</th>
             <th className={th} title="Volume against its 50-session average (chart), or against the stored listing volumes (marked s).">Rel. vol</th>
             <th className={th}>Setup</th>
-            <th className={th} title="Days to cover from FINRA's short interest; Reg SHO threshold list; earnings date from Nasdaq's calendar.">Short · Reg SHO · earnings</th>
+            <th className={th} title="Days to cover from FINRA's short interest; Reg SHO threshold list; earnings date from the site's stored earnings calendar.">Short · Reg SHO · earnings</th>
             <th className={th} title="Revenue growth on the year, quarters of the last steps that rose, cash runway at the latest quarter's operating burn.">Business health</th>
             <th className={th} title="OCC call share percentile on the session; Yahoo headlines' tone and attention.">Sentiment</th>
           </tr>
@@ -367,7 +367,7 @@ function Method({ board }: { board: Board | null }) {
   return (
     <div className="space-y-2 text-sm">
       <p>
-        <b>Universe.</b> The site's US common stocks worth $100 million or more at any price, with its $1 billion list. A stock is eligible on a session when its last sale is ${BOARD.minPrice} or more and last sale times volume is ${(BOARD.minDollarVolume / 1e6).toFixed(0)} million or more (Nasdaq's stock screener, read once after each close). Bands: {BANDS.map((b) => BAND_WORDS[b]).join(", ")}.
+        <b>Universe.</b> The site's US common stocks worth $100 million or more at any price, with its $1 billion list. A stock is eligible on a session when its last sale is ${BOARD.minPrice} or more and last sale times volume is ${(BOARD.minDollarVolume / 1e6).toFixed(0)} million or more. The day's last sale, change and volume come from the listing master (every US listing, Nasdaq Trader) and the nightly Yahoo scans: the regular-session close and the volume on every exchange, built once after each close. Nasdaq's own screener stopped answering this site on 2026-12-08 and is no longer asked; market value and sector are the site's stored lists'. Bands: {BANDS.map((b) => BAND_WORDS[b]).join(", ")}.
       </p>
       <p>
         <b>Shortlist.</b> In each band the {BOARD.perBand} stocks with the most ingredients visible without a chart (days to cover, Reg SHO, earnings, options top fifth, stored relative volume, a 5% day) get a two-year daily chart from Yahoo. Other stocks show only what the listing and the stored feeds give; their gap, 52-week high and chart setups show "{dash}".
@@ -387,7 +387,7 @@ function Method({ board }: { board: Board | null }) {
       <p className="text-muted">Labels: EXPLODE_1D — {LABEL_WORDS.EXPLODE_1D} EXPLODE_RUN — {LABEL_WORDS.EXPLODE_RUN}</p>
       {board && (
         <p className="text-xs text-muted">
-          Sources for session {board.day ?? dash}: listing {short(board.sources.listingAt)}{board.sources.listingNote ? ` (${board.sources.listingNote})` : ""}; earnings {board.sources.earningsFrom ?? dash} to {board.sources.earningsTo ?? dash}{board.sources.earningsNote ? ` (${board.sources.earningsNote})` : ""}; OCC day {board.sources.occDay ?? dash}; short interest {board.sources.siDate ?? dash}; Reg SHO {board.sources.regShoDay ?? dash}{board.sources.yahooNote ? `; ${board.sources.yahooNote}` : ""}{board.sources.newsNote ? `; ${board.sources.newsNote}` : ""}.
+          Sources for session {board.day ?? dash}: listing: {board.sources.listingSource ?? (board.version === "board-v1" ? "Nasdaq's stock screener (the last session read before that host refused the site)" : dash)}, as of {short(board.sources.listingAt)}{board.sources.listingNote ? ` (${board.sources.listingNote})` : ""}{board.sources.listingCheck ? `; ${board.sources.listingCheck}` : ""}; earnings {board.sources.earningsFrom ?? dash} to {board.sources.earningsTo ?? dash}{board.sources.earningsSource ? `, ${board.sources.earningsSource}` : ""}{board.sources.earningsNote ? ` (${board.sources.earningsNote})` : ""}; OCC day {board.sources.occDay ?? dash}; short interest {board.sources.siDate ?? dash}; Reg SHO {board.sources.regShoDay ?? dash}{board.sources.yahooNote ? `; ${board.sources.yahooNote}` : ""}{board.sources.newsNote ? `; ${board.sources.newsNote}` : ""}.
         </p>
       )}
       <p className="text-xs text-muted">{NOT_ADVICE}</p>
@@ -434,7 +434,7 @@ function Tally({ tally }: { tally: BoardTally | null }) {
         Register {BOARD.registerId}: each session the charted stocks with all three parts are written down after the close and before the next open, and graded {BOARD.horizon} sessions later against a fixed one-in-{BOARD.panelMod} sample of every eligible stock in the same price band. It passes only if the arm's EXPLODE_1D rate beats its band by a Newey-West t of {BOARD.passT} or more with both halves positive, judged at {BOARD.minArmStockSessions} arm stock-sessions over {BOARD.minSessions} counted sessions or on {BOARD.endDay}; a {BOARD.placeboDraws}-draw shuffle placebo voids it if more than {Math.round(BOARD.placeboVoid * 100)}% of draws pass.
       </p>
       {!tally ? (
-        <p className="text-muted">No session has been graded yet. The first record is session {BOARD.firstSession}.</p>
+        <p className="text-muted">No session has been graded yet. The first record is session {BOARD.firstSession}. An earlier version of this record ({BOARD.pausedRegisterId}) read Nasdaq's listing; it wrote one session, 2026-12-07, and is paused since that host refused the site. Its session is not counted here.</p>
       ) : (
         <>
           <p>

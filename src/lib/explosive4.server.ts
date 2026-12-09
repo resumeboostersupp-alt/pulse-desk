@@ -81,7 +81,7 @@ function groupOf(h: typeof explosive4Stocks, g: E4Group) {
 export function earningsParts(day: string, lite: Lite | undefined, boardDate: string | null | undefined): { ahead: number | null; since: number | null; date: string | null; what: string | null } {
   const dates: Array<{ d: string; what: string }> = [];
   if (lite?.e?.[0]) dates.push({ d: lite.e[0], what: lite.e[2] ? "earnings (confirmed)" : "earnings (estimated)" });
-  if (boardDate) dates.push({ d: boardDate, what: "earnings (Nasdaq calendar)" });
+  if (boardDate) dates.push({ d: boardDate, what: "earnings (stored calendar)" });
   let ahead: number | null = null;
   let since: number | null = null;
   let date: string | null = null;
@@ -184,7 +184,7 @@ export function stockRows(args: { stage: StageLite | null; board: BoardLite | nu
       p: sc.p,
       movePct: E4.stockMove * 100,
       reasons: topReasons(STOCK_FEATURES, STOCK_FEATURE_WORDS, sc.contrib, x, frozen.w),
-      catalyst: e.date && e.what ? { what: e.what, date: e.date, source: e.what.includes("Nasdaq") ? "Nasdaq earnings calendar" : "stored catalysts" } : null,
+      catalyst: e.date && e.what ? { what: e.what, date: e.date, source: e.what.includes("stored calendar") ? "the site's stored earnings calendar" : "stored catalysts" } : null,
       implied: impliedFromChain(args.chains?.[s], day),
       context,
     });

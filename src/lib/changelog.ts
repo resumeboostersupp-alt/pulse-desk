@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-09",
+    title: "The Explosive board runs again, on a day's listing that does not come from Nasdaq",
+    changes: [
+      { kind: "data", text: "Explosive stocks & assets builds each session again. It stopped on 2026-12-08 when Nasdaq's site refused this site: the board took every stock's last sale, day change and volume from Nasdaq's stock screener and could not start a session without it. Those three figures now come from the list of every US listing (Nasdaq Trader's symbol files) and the nightly Yahoo scans the site already runs: the regular-session close, the change from the close before, and the volume on all exchanges. Nasdaq's site is not asked. The board is expected about two hours after the close (it waits for the scans to read the site's list stocks), and its sources line names where the listing came from and when." },
+      { kind: "data", text: "With the board back, the lists that are built from it run again on the next session: \"Most likely to move big\" for stocks, the short squeeze watch, the drivers record and the Under $10 business-health reads for stocks on the board." },
+      { kind: "fix", text: "Found while checking the new listing against the old one: the last Nasdaq listing the board stored, for the session of 2026-12-07, held the figures of the session before (2026-12-04). It was read 28 minutes after the close, before Nasdaq had updated it. So that board's eligibility, price bands and day changes for rows without a chart were a session old. The new listing dates every figure and takes a volume only when its source's own time stamp is on the session, so a stale day cannot be stored as today's." },
+      { kind: "model", text: "The board's forward test starts again as a new record from the 2026-12-09 session (same rules, new listing), written down before its first session. The first record is paused with its one session (2026-12-07) left as written and not counted in the new one. The squeeze watch, drivers and \"move big\" records carry a dated note that the board they draw from changed its listing source; none of their rules changed." },
+      { kind: "data", text: "Changed on the board: market value and sector are the site's stored lists' (as of the day each list was built), so a listed stock outside those lists shows neither; funds are left out of the rows outside the lists; and \"volume against its stored sessions\" starts again from empty, so it shows for rows without a chart after ten sessions. Earnings dates in the board's window come from the site's stored earnings calendar (Alpha Vantage)." },
+      { kind: "data", text: "Alpaca's IEX prices and volumes are read once a session as a cross-check of the listing, shown in the board's sources line. IEX is one exchange of sixteen and carries a few percent of a stock's volume, a different share for every stock, so no rule uses IEX volume." },
+    ],
+  },
+  {
+    date: "2026-12-09",
     title: "Under $10 growth cards: will revenue growth continue?",
     changes: [
       { kind: "feature", text: "Every growth card on Under $10 now opens with a line that answers \"will revenue growth continue?\" from the company's own quarters: what the next quarter has to beat (the same quarter a year earlier) against the latest quarter, whether that comparison is getting harder, how many quarters in a row it has grown, whether the pace is slowing, and how long the cash lasts. Each reason is a fact from the card's figures, marked as supporting or warning." },

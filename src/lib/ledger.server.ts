@@ -287,7 +287,7 @@ async function collectEntries(sql: Sql, force: boolean): Promise<string> {
 }
 
 /** Daily closes and their dates, for many symbols at once. No batch starts after `until`, so a slow host cannot spend the run. */
-async function recentBars(symbols: string[], until = Infinity): Promise<Map<string, { closes: number[]; days: string[]; day: string }>> {
+async function recentBars(symbols: string[], until = Infinity, onAnswer?: (json: unknown) => void): Promise<Map<string, { closes: number[]; days: string[]; day: string }>> {
   const out = new Map<string, { closes: number[]; days: string[]; day: string }>();
   const chunks: string[][] = [];
   for (let i = 0; i < symbols.length; i += 20) chunks.push(symbols.slice(i, i + 20));
@@ -298,6 +298,8 @@ async function recentBars(symbols: string[], until = Infinity): Promise<Map<stri
       try {
         const url = `https://query1.finance.yahoo.com/v7/finance/spark?symbols=${chunk.map(encodeURIComponent).join(",")}&range=6mo&interval=1d`;
         const data = (await getJson(url, 20000)) as { spark?: { result?: Array<{ symbol?: string; response?: Array<{ timestamp?: number[]; indicators?: { quote?: Array<{ close?: Array<number | null> }> } }> }> } };
+        // The day's listing keeps each answer's close and session volume (day-listing.server.ts); no extra request.
+        onAnswer?.(data);
         for (const row of data.spark?.result ?? []) {
           const stamps = row.response?.[0]?.timestamp ?? [];
           const raw = row.response?.[0]?.indicators?.quote?.[0]?.close ?? [];
@@ -342,7 +344,11 @@ async function collectScreen(sql: Sql, force: boolean, until = Infinity): Promis
     if (Number(tried?.n)) return "scan waits: tried within the hour";
   }
   await sql`insert into kv (key, value, at) values ('scan-tried', ${JSON.stringify({ day: want })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
-  const bars = await recentBars(universe.markets.map((m) => m.s), until);
+  // The same answers feed the day's listing (kv "day-quotes"): close, previous close and all-exchange volume for `want`.
+  const { collectQuotes, noteDayQuotes } = await import("@/lib/day-listing.server");
+  const quotes = new Map<string, [number, number | null, number | null]>();
+  const bars = await recentBars(universe.markets.map((m) => m.s), until, (json) => collectQuotes(quotes, json, want));
+  await noteDayQuotes(sql, want, quotes).catch(() => undefined);
   const rows: unknown[][] = [];
   const backfill: unknown[][] = [];
   for (const [symbol, { closes, days }] of bars) {
@@ -1138,6 +1144,8 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
         afterClose: settled,
         mainDone: scanDone(Number(have?.n ?? 0), universe.markets.length),
         mainSymbols: new Set(universe.markets.map((m) => m.s.toUpperCase())),
+        // The $100M list's stocks first, so the day's listing (day-listing.server.ts) is whole for the site's lists early in the pass.
+        first: !open && settled ? new Set((await import("@/lib/cheap-universe-data")).cheapUniverse.markets.map((m) => m.s.toUpperCase())) : undefined,
       });
     },
     premarket: async () => (await import("@/lib/premarket.server")).collectPremarket(sql),

@@ -1,16 +1,24 @@
 // "Explosive stocks & assets": the collector step, the grader and the loader. The arithmetic is in explosive-board.ts.
-// Register entry 2026-12-06-explosive-board-forward.
+// Register entry 2026-12-08-explosive-board-forward-v2 (board-v2). Its first version, 2026-12-06-explosive-board-forward
+// (board-v1), is paused: it named Nasdaq's listing feed and earnings calendar, and api.nasdaq.com refused the site on
+// 2026-12-08 and is gated. board-v1 records stay in the table and are never graded into the board-v2 tally.
 //
 // NEVER READ ON A PAGE VIEW. The page reads one kv row ("explosive-board", with the tally beside it) in one query. The
 // board is rebuilt by the collector from what is stored, and the last good board is kept until a new one is built.
 //
 // WHO IS READ, AND WHEN (collector step "explosive board", time-budgeted, resumable through kv "explosive-board-stage";
 // only between 20 minutes after a session's close and 13:30 UTC on the next session):
-//  - api.nasdaq.com, once per session: the listing feed (api/screener/stocks, every US-listed stock's last sale, change,
-//    volume, value, sector in one answer of about 2 MB) and the earnings calendar for the session before D, D and the
-//    next five sessions (api/calendar/earnings?date=, seven requests), 300 ms apart. Stops on any refusal on record for
-//    the host (growth-any.server.ts nasdaqStop); a refusal met here is written to kv "explosive-board-nasdaq-refusal"
-//    and to the shared "cheap-growth-refusal" record.
+//  - THE LISTING, once per session, through ONE function: day-listing.server.ts dayListing(). It is built from what
+//    the nightly scan and the wider scan already kept of Yahoo's spark feed (regular-session close, the close before
+//    it, all-exchange volume: kv "day-quotes") joined with the listing master (Nasdaq Trader's symbol files) and the
+//    site's two stock lists (sector, industry, market value). It waits for the wider scan to page through the listing
+//    master (several collector runs after the close), or for 04:00 UTC, and is used only when 90% of the site's lists
+//    have a close and a volume for the session. Of its own it asks Yahoo for the few list symbols neither scan reads
+//    (at most 15 spark requests) and, as a cross-check no rule reads, Alpaca's IEX snapshots (at most 80 requests).
+//    api.nasdaq.com is never asked.
+//  - THE EARNINGS CALENDAR: from the store only. The catalysts step keeps the whole-market calendar (kv
+//    "catalysts-calendar"; Alpha Vantage's EARNINGS_CALENDAR since 2026-12-08); this step copies its days into kv
+//    "explosive-board-earnings" on every pass so the session before D is still at hand after the store moves on.
 //  - query1.finance.yahoo.com: one daily chart (range 2y) for each stock on the shortlist (50 per price band), one
 //    request at a time with a 1.5 s pause, at most the step's budget a pass. A 403, 418, 429, 451 or a web page stops
 //    the step's Yahoo reads for 24 hours (kv "explosive-board-yahoo-refusal"); the refusals other readers of the host
@@ -37,7 +45,9 @@ import { listingMarkets } from "./explosive-board.ts";
 import { stockBarFeatures } from "./explosive4.ts";
 import { loadReported } from "./financials-fresh.server.ts";
 import { newerReported, reportedOf, type Reported } from "./financials-fresh.ts";
-import { figuresFor, growthCoverage, nasdaqJson, nasdaqStop, noteNasdaqRefusal, NasdaqRefused } from "./growth-any.server.ts";
+import { figuresFor, growthCoverage } from "./growth-any.server.ts";
+import { checkAgainstIex, dayListing } from "./day-listing.server.ts";
+import { earningsFromKept, iexCheckText, keepEarnings, type EarningsKept } from "./day-listing.ts";
 import {
   ASSETS,
   BANDS,
@@ -48,7 +58,6 @@ import {
   boardRow,
   boardTally,
   buildAssets,
-  calendarSymbols,
   dueAt,
   earningsDays,
   eligible,
@@ -56,7 +65,6 @@ import {
   inPanel,
   keepRows,
   labelsAfter,
-  parseListing,
   shortlist,
   siteSymbol,
   storedRelVol,
@@ -82,9 +90,15 @@ export const BOARD_KEY = "explosive-board";
 export const TALLY_KEY = "explosive-board-tally";
 export const STAGE_KEY = "explosive-board-stage";
 export const LISTING_KEY = "explosive-board-listing";
-export const VOLS_KEY = "explosive-board-vols";
+/**
+ * The listing's volumes for the last 25 sessions. A new key from board-v2: the volumes board-v1 stored under
+ * "explosive-board-vols" are not carried over, because the one Nasdaq read that could be checked (stored as session
+ * 2026-12-07, read 28 minutes after that close) held the session BEFORE's figures (research/movers-parity.md).
+ */
+export const VOLS_KEY = "explosive-board-vols-v2";
 export const GRADE_STAGE_KEY = "explosive-board-grade-stage";
-export const NASDAQ_REFUSAL_KEY = "explosive-board-nasdaq-refusal";
+export const EARNINGS_KEY = "explosive-board-earnings";
+const CALENDAR_KEY = "catalysts-calendar";
 export const YAHOO_REFUSAL_KEY = "explosive-board-yahoo-refusal";
 export const NEWS_PREFIX = "explosive-news:";
 export const DAY_KIND = "explosive-board-day";
@@ -94,14 +108,12 @@ const OTHER_YAHOO_REFUSALS = ["cheap-refusal", "explosive-forward-refusal", "bre
 const SHARED_REFUSAL_KEY = "cheap-growth-refusal";
 const YAHOO = "query1.finance.yahoo.com";
 const RSS = "feeds.finance.yahoo.com";
-const NASDAQ = "api.nasdaq.com";
 const YAHOO_HEADERS = { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" };
 const RSS_HEADERS = { Accept: "application/rss+xml, application/xml, text/xml", "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" };
 const REFUSED = new Set([403, 418, 429, 451]);
 const DAY_MS = 86400_000;
 const CHART_PAUSE_MS = 1500;
 const NEWS_PAUSE_MS = 1000;
-const NASDAQ_PAUSE_MS = 300;
 const MAX_NEWS = 25;
 const REBUILD_MS = 3 * 3600_000;
 /** The window for session D's reads shuts at 13:30 UTC on the next session (before any US open of the year). */
@@ -118,6 +130,11 @@ export type BoardDeps = {
   shortReadings?: (symbols: readonly string[]) => Promise<Map<string, { daysToCover: number | null; date: string; change: number | null }>>;
   perBand?: number;
   minListingRows?: number;
+  /** The listing master's rows and the nightly scan's symbols (tests hand in small ones; default: the stored ones). */
+  directory?: ReadonlyArray<readonly [string, string, string, string, 0 | 1]>;
+  mainScan?: ReadonlySet<string>;
+  /** The Alpaca cross-check's keys and fetch (tests; default: the server's keys, null when unset). */
+  iex?: { fetch?: typeof fetch; keys?: { id: string; secret: string } | null };
 };
 
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
@@ -189,7 +206,8 @@ async function noteRssRefusal(sql: Sql, status: number, at: string): Promise<voi
 
 // ------------------------------------------------------------------ the stage
 
-type Listing = { day: string; readAt: string; rows: Record<string, [price: number, chg: number | null, vol: number | null, cap: number | null, sec: string, ind: string]> };
+/** The stored listing. `source` and the seventh cell (the listing's own name) are there from board-v2 (2026-12-08). */
+type Listing = { day: string; readAt: string; source?: string; rows: Record<string, [price: number, chg: number | null, vol: number | null, cap: number | null, sec: string, ind: string, name?: string]> };
 
 type Stage = {
   day: string;
@@ -198,6 +216,12 @@ type Stage = {
   listingAt: string | null;
   listingTries: number;
   listingNote: string | null;
+  /** Where the listing came from, in words, and the Alpaca (IEX) cross-check's sentence (board-v2). */
+  listingSource?: string | null;
+  listingCheck?: string | null;
+  /** False while stocks outside the site's lists are still to be added (the wider scan has not finished). */
+  listingWhole?: boolean;
+  earningsSource?: string | null;
   earnings: Record<string, string> | null;
   earningsNote: string | null;
   list: string[];
@@ -221,38 +245,74 @@ export function sessionWindow(nowMs: number): { day: string; shutsAt: string } |
   return nowMs < Date.parse(shutsAt) ? { day, shutsAt } : null;
 }
 
-async function readListing(sql: Sql, fetcher: Fetcher, day: string, now: Date, minRows?: number): Promise<{ ok: boolean; note: string | null; rows: Map<string, ListingRow> | null }> {
+/**
+ * Session D's listing through dayListing() (day-listing.server.ts), kept in kv in the shape every reader of
+ * "explosive-board-listing" already takes. `ready: false` means it only waits for the nightly scans: not a failed try.
+ */
+const listingDeps = (fetcher: Fetcher, deps: BoardDeps, yahooStopped: string | null) => ({ fetch: fetcher, pauseMs: deps.pauseMs, markets: deps.markets, directory: deps.directory, mainScan: deps.mainScan, yahooStop: yahooStopped, minRows: deps.minListingRows });
+const sourceLine = (got: { source: string; counts: { rows: number; listHave: number; listWant: number } }, rows: number) => `${got.source}; ${rows.toLocaleString("en-US")} stocks, ${got.counts.listHave.toLocaleString("en-US")} of the site's ${got.counts.listWant.toLocaleString("en-US")} list stocks`;
+const compactRow = (r: ListingRow): Listing["rows"][string] => [r.price, r.chg, r.vol, r.cap, r.sec, r.ind, r.name.slice(0, 80)];
+
+async function readListing(sql: Sql, fetcher: Fetcher, day: string, now: Date, deps: BoardDeps, yahooStopped: string | null): Promise<{ ok: boolean; ready: boolean; whole: boolean; note: string | null; source: string; rows: Map<string, ListingRow> | null }> {
   try {
-    const json = await nasdaqJson(fetcher, `https://${NASDAQ}/api/screener/stocks?tableonly=true&limit=25&offset=0&download=true`, 40_000);
-    const rows = parseListing(json, minRows);
-    if (!rows) return { ok: false, note: "the listing feed answered without enough rows", rows: null };
-    const compact: Listing = { day, readAt: now.toISOString(), rows: {} };
-    for (const [s, r] of rows) compact.rows[s] = [r.price, r.chg, r.vol, r.cap, r.sec, r.ind];
+    const got = await dayListing(sql, day, now, listingDeps(fetcher, deps, yahooStopped));
+    if (!got.ok || !got.rows) return { ok: false, ready: got.ready, whole: got.whole, note: got.note ?? "the listing was not built", source: got.source, rows: null };
+    const compact: Listing = { day, readAt: now.toISOString(), source: got.source, rows: {} };
+    for (const [s, r] of got.rows) compact.rows[s] = compactRow(r);
     await kvSet(sql, LISTING_KEY, compact);
-    return { ok: true, note: null, rows };
+    return { ok: true, ready: true, whole: got.whole, note: got.note, source: sourceLine(got, got.rows.size), rows: got.rows };
   } catch (e) {
-    if (e instanceof NasdaqRefused) {
-      await noteNasdaqRefusal(sql, NASDAQ_REFUSAL_KEY, e.status, now);
-      return { ok: false, note: e.message, rows: null };
-    }
-    return { ok: false, note: `listing feed failed: ${e instanceof Error ? e.message : "unknown"}`, rows: null };
+    return { ok: false, ready: true, whole: true, note: `listing failed: ${e instanceof Error ? e.message : "unknown"}`, source: "", rows: null };
   }
 }
 
-async function readEarnings(sql: Sql, fetcher: Fetcher, day: string, now: Date, pauseMs: number): Promise<{ dates: Record<string, string> | null; note: string | null }> {
-  const out: Record<string, string> = {};
-  for (const d of earningsDays(day)) {
-    try {
-      const syms = calendarSymbols(await nasdaqJson(fetcher, `https://${NASDAQ}/api/calendar/earnings?date=${d}`));
-      if (syms == null) return { dates: null, note: `the earnings calendar for ${d} did not read` };
-      for (const s of syms) if (!out[s] || Math.abs(Date.parse(d) - Date.parse(day)) < Math.abs(Date.parse(out[s]) - Date.parse(day))) out[s] = d;
-    } catch (e) {
-      if (e instanceof NasdaqRefused) await noteNasdaqRefusal(sql, NASDAQ_REFUSAL_KEY, e.status, now);
-      return { dates: null, note: e instanceof Error ? e.message : "calendar failed" };
+/**
+ * A listing built as soon as the site's list stocks were in (day-listing.ts readiness) is topped up once the wider
+ * scan has finished: stocks OUTSIDE what is stored are added (display rows only). A stored row is never changed, so
+ * the figures the shortlist and the record were drawn from stay as they were first read.
+ */
+async function topUpListing(sql: Sql, fetcher: Fetcher, stage: Stage, now: Date, deps: BoardDeps): Promise<string | null> {
+  try {
+    const got = await dayListing(sql, stage.day, now, listingDeps(fetcher, deps, "the top-up asks nobody"));
+    if (!got.whole) return null;
+    stage.listingWhole = true;
+    const stored = await kvGet<Listing>(sql, LISTING_KEY);
+    if (!got.ok || !got.rows || stored?.day !== stage.day) return null;
+    let added = 0;
+    for (const [s, r] of got.rows) {
+      if (stored.rows[s]) continue;
+      stored.rows[s] = compactRow(r);
+      added++;
     }
-    await sleep(pauseMs);
+    if (added) await kvSet(sql, LISTING_KEY, stored);
+    stage.listingSource = sourceLine(got, Object.keys(stored.rows).length);
+    stage.listingNote = null;
+    return `listing topped up: ${added} stocks outside the lists added`;
+  } catch {
+    return null;
   }
-  return { dates: out, note: null };
+}
+
+/** The stored whole-market earnings calendar's days, copied into this step's own kept row (no outside read). */
+async function keepCalendar(sql: Sql, now: Date): Promise<EarningsKept | null> {
+  try {
+    const [store, kept] = await Promise.all([kvGet<{ days?: Record<string, { ok?: boolean; rows?: unknown[] }>; source?: string }>(sql, CALENDAR_KEY), kvGet<EarningsKept>(sql, EARNINGS_KEY)]);
+    if (!store && !kept) return null;
+    const next = keepEarnings(kept, store, now.toISOString().slice(0, 10), now.toISOString());
+    if (JSON.stringify(next.days) !== JSON.stringify(kept?.days ?? null)) await kvSet(sql, EARNINGS_KEY, next);
+    return next;
+  } catch {
+    return null;
+  }
+}
+
+/** Report days for session D from the kept calendar: D's previous session through the fifth session after D. */
+function readEarnings(kept: EarningsKept | null, day: string): { dates: Record<string, string> | null; note: string | null; source: string | null } {
+  const want = earningsDays(day);
+  const got = earningsFromKept(kept, want, day);
+  const source = kept?.source ?? (kept ? "Nasdaq earnings calendar (stored before 2026-12-08)" : null);
+  if (!got.have) return { dates: null, note: "no stored earnings calendar covers this session", source };
+  return { dates: got.dates, note: got.missing.length ? `the stored calendar has no read for ${got.missing.join(", ")}` : null, source };
 }
 
 // ------------------------------------------------------------------ stored reads for every row
@@ -384,6 +444,10 @@ export type ExplosiveBoard = {
   sources: {
     listingAt: string | null;
     listingNote: string | null;
+    /** Where the listing came from and the Alpaca (IEX) cross-check, in words (board-v2; absent on older boards). */
+    listingSource?: string | null;
+    listingCheck?: string | null;
+    earningsSource?: string | null;
     earningsFrom: string | null;
     earningsTo: string | null;
     earningsNote: string | null;
@@ -462,6 +526,9 @@ async function buildBoard(sql: Sql, stage: Stage, listing: Map<string, ListingRo
     sources: {
       listingAt: stage.listingAt,
       listingNote: stage.listingNote,
+      listingSource: stage.listingSource ?? null,
+      listingCheck: stage.listingCheck ?? null,
+      earningsSource: stage.earningsSource ?? null,
       earningsFrom: stage.earnings ? days[0] : null,
       earningsTo: stage.earnings ? days[days.length - 1] : null,
       earningsNote: stage.earningsNote,
@@ -500,7 +567,7 @@ function preOf(s: string, l: ListingRow, short: ShortMap, regSho: Set<string> | 
 function listingFrom(stored: Listing | null): Map<string, ListingRow> | null {
   if (!stored?.rows) return null;
   const out = new Map<string, ListingRow>();
-  for (const [s, r] of Object.entries(stored.rows)) out.set(s, { s, price: r[0], chg: r[1], vol: r[2], cap: r[3], sec: r[4] ?? "", ind: r[5] ?? "", name: "" });
+  for (const [s, r] of Object.entries(stored.rows)) out.set(s, { s, price: r[0], chg: r[1], vol: r[2], cap: r[3], sec: r[4] ?? "", ind: r[5] ?? "", name: r[6] ?? "" });
   return out;
 }
 
@@ -565,40 +632,50 @@ export async function collectExplosiveBoard(sql: Sql, opts: { now?: Date; budget
   }
 
   if (!stage || stage.day !== win.day) {
-    stage = { day: win.day, shutsAt: win.shutsAt, listingOk: false, listingAt: null, listingTries: 0, listingNote: null, earnings: null, earningsNote: null, list: [], cursor: 0, bars: {}, failed: [], yahooNote: null, newsCursor: 0, newsNote: null, built: false, recordNote: null };
+    stage = { day: win.day, shutsAt: win.shutsAt, listingOk: false, listingAt: null, listingTries: 0, listingNote: null, listingSource: null, listingCheck: null, earningsSource: null, earnings: null, earningsNote: null, list: [], cursor: 0, bars: {}, failed: [], yahooNote: null, newsCursor: 0, newsNote: null, built: false, recordNote: null };
     await kvSet(sql, STAGE_KEY, stage);
   }
 
-  // 1. The listing and the earnings calendar, once per session.
+  // The stored earnings calendar's days are copied on every pass (no outside read), so D's previous session is kept.
+  const calendar = await keepCalendar(sql, now);
+
+  // 1. The listing (dayListing) and the earnings dates, once per session.
   let listing: Map<string, ListingRow> | null = null;
   if (!stage.listingOk && stage.listingTries < 4) {
-    const stop = await nasdaqStop(sql, nowMs);
-    if (stop) stage.listingNote = `listing not read: ${stop}`;
-    else {
-      stage.listingTries++;
-      const got = await readListing(sql, fetcher, stage.day, now, deps.minListingRows);
-      stage.listingOk = got.ok;
-      stage.listingAt = got.ok ? now.toISOString() : null;
-      stage.listingNote = got.note;
-      listing = got.rows;
-      if (got.ok && listing) {
-        const vols = new Map<string, number | null>();
-        // Only the site's stocks are kept, to hold the stored volumes small.
-        const keep = new Set((deps.markets ?? (await siteMarkets())).map((m) => siteSymbol(m.s)));
-        for (const [s, r] of listing) if (keep.has(s)) vols.set(s, r.vol);
-        await kvSet(sql, VOLS_KEY, addVolumes(await kvGet<VolStore>(sql, VOLS_KEY), stage.day, vols));
-        const e = await readEarnings(sql, fetcher, stage.day, now, pause ?? NASDAQ_PAUSE_MS);
-        stage.earnings = e.dates;
-        stage.earningsNote = e.note;
-      }
+    const got = await readListing(sql, fetcher, stage.day, now, deps, await yahooStop(sql, nowMs));
+    // Waiting for the nightly scans is not a try; a listing that came back short is.
+    if (got.ready) stage.listingTries++;
+    stage.listingOk = got.ok;
+    stage.listingAt = got.ok ? now.toISOString() : null;
+    stage.listingNote = got.note;
+    stage.listingSource = got.ok ? got.source : null;
+    stage.listingWhole = got.ok ? got.whole : undefined;
+    listing = got.rows;
+    if (got.ok && listing) {
+      const vols = new Map<string, number | null>();
+      // Only the site's stocks are kept, to hold the stored volumes small.
+      const keep = new Set((deps.markets ?? (await siteMarkets())).map((m) => siteSymbol(m.s)));
+      for (const [s, r] of listing) if (keep.has(s)) vols.set(s, r.vol);
+      await kvSet(sql, VOLS_KEY, addVolumes(await kvGet<VolStore>(sql, VOLS_KEY), stage.day, vols));
+      const e = readEarnings(calendar, stage.day);
+      stage.earnings = e.dates;
+      stage.earningsNote = e.note;
+      stage.earningsSource = e.source;
+      // The Alpaca (IEX) cross-check: a description kept with the listing; never holds the board back.
+      stage.listingCheck = iexCheckText(await checkAgainstIex(sql, listing, stage.day, now, { ...(deps.iex ?? {}), until }));
     }
     await kvSet(sql, STAGE_KEY, stage);
-    notes.push(stage.listingOk ? `listing read for ${stage.day}` : `listing: ${stage.listingNote}`);
+    notes.push(stage.listingOk ? `listing built for ${stage.day}` : `listing: ${stage.listingNote}`);
   }
   if (!stage.listingOk) {
     // Without this session's listing nothing new is built: the last good board stays as it is.
     await kvSet(sql, STAGE_KEY, stage);
     return `explosive board ${stage.day}: ${notes.join("; ") || stage.listingNote || "listing not read"}; the last good board is kept`;
+  }
+  if (!listing && stage.listingWhole === false) {
+    const topped = await topUpListing(sql, fetcher, stage, now, deps);
+    if (topped) notes.push(topped);
+    if (stage.listingWhole) await kvSet(sql, STAGE_KEY, stage);
   }
   listing ??= listingFrom(await kvGet<Listing>(sql, LISTING_KEY));
   const listingFresh = listing != null;
@@ -816,10 +893,13 @@ export async function gradeExplosiveBoard(sql: Sql, opts: { now?: Date; budgetMs
 
 export async function refreshTally(sql: Sql, now: Date): Promise<BoardTally> {
   const rows = await sql<{ detail: unknown; outcome: unknown }>`select detail, outcome from estimates where kind = ${DAY_KIND} order by slot`;
-  const days = rows.map((r) => {
-    const o = r.outcome == null ? null : asJson<DayOutcome & { noPrice?: boolean }>(r.outcome);
-    return { rec: asJson<BoardDay>(r.detail), out: o && !o.noPrice ? o : null };
-  });
+  // Only this version's records: board-v1 sessions (Nasdaq's listing) belong to the paused first entry and are not mixed in.
+  const days = rows
+    .map((r) => {
+      const o = r.outcome == null ? null : asJson<DayOutcome & { noPrice?: boolean }>(r.outcome);
+      return { rec: asJson<BoardDay>(r.detail), out: o && !o.noPrice ? o : null };
+    })
+    .filter((d) => d.rec.version === BOARD.version);
   const tally = boardTally(days, now.toISOString().slice(0, 10));
   await kvSet(sql, TALLY_KEY, tally);
   return tally;
@@ -843,4 +923,4 @@ export async function loadExplosiveBoard(): Promise<BoardLoad> {
   return readExplosiveBoard(await getSql());
 }
 
-export const EXPLOSIVE_BOARD_HOSTS = { listing: NASDAQ, charts: YAHOO, headlines: RSS } as const;
+export const EXPLOSIVE_BOARD_HOSTS = { listing: YAHOO, charts: YAHOO, headlines: RSS } as const;

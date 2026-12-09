@@ -8,6 +8,10 @@
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
+// api.nasdaq.com refused the site on 2026-12-08 and is on the refused list (src/lib/ingest/refused-hosts.ts): it is never
+// contacted, from the server or from a builder's machine. This script stops here until the list is rebuilt from the
+// listing master and SEC figures (the universe2 brief), or the owner reopens the host.
+if (new URL("https://api.nasdaq.com/").host === "api.nasdaq.com") throw new Error("api.nasdaq.com is on the refused list (2026-12-08): this build is stopped and the stored list is kept.");
 const res = await fetch("https://api.nasdaq.com/api/screener/stocks?tableonly=true&limit=25&offset=0&download=true", {
   headers: {
     "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",

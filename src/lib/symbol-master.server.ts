@@ -165,7 +165,7 @@ class YahooRefused extends Error {
 }
 
 /** Daily closes (6 months) for up to 20 symbols from Yahoo's spark feed. Throws YahooRefused on a refusal. */
-export async function sparkCloses(symbols: string[], fetcher: Fetcher = fetch): Promise<Map<string, Bars>> {
+export async function sparkCloses(symbols: string[], fetcher: Fetcher = fetch, onAnswer?: (json: unknown) => void): Promise<Map<string, Bars>> {
   const out = new Map<string, Bars>();
   const url = `https://${YAHOO_HOST}/v7/finance/spark?symbols=${symbols.map(encodeURIComponent).join(",")}&range=6mo&interval=1d`;
   const res = await fetcher(url, { headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" }, signal: AbortSignal.timeout(15_000) });
@@ -179,6 +179,7 @@ export async function sparkCloses(symbols: string[], fetcher: Fetcher = fetch): 
     return out;
   }
   const data = (await res.json()) as { spark?: { result?: Array<{ symbol?: string; response?: Array<{ timestamp?: number[]; indicators?: { quote?: Array<{ close?: Array<number | null> }> } }> }> } };
+  onAnswer?.(data);
   for (const row of data?.spark?.result ?? []) {
     const stamps = row.response?.[0]?.timestamp ?? [];
     const raw = row.response?.[0]?.indicators?.quote?.[0]?.close ?? [];
@@ -208,6 +209,8 @@ export type WideDeps = {
   mainDone: boolean;
   /** Symbols in the main $1B+ scan, in Yahoo's form. */
   mainSymbols: ReadonlySet<string>;
+  /** Symbols to read before the rest of the pass (the site's $100M list, for the day's listing). */
+  first?: ReadonlySet<string>;
   fetcher?: Fetcher;
   now?: () => number;
 };
@@ -225,7 +228,7 @@ export async function collectWideScan(sql: Sql, until: number, deps: WideDeps): 
   // A finished pass for this session needs no list read.
   if (kept?.value?.day === deps.day && kept.value.done) return `scan wide done for ${deps.day}: ${kept.value.measured} of ${kept.value.total} measured`;
   const dir = await readDirectory(sql);
-  const candidates = wideScanCandidates(dir.rows, deps.mainSymbols);
+  const candidates = wideScanCandidates(dir.rows, deps.mainSymbols, deps.first);
   // A pause from an earlier day is not carried forward.
   const { pausedDay: _day, pausedWhy: _why, ...earlier } = kept?.value ?? ({} as WideStored);
   void _day;
@@ -234,16 +237,20 @@ export async function collectWideScan(sql: Sql, until: number, deps: WideDeps): 
   if (state.done) return `scan wide done for ${state.day}: ${state.measured} of ${state.total} measured`;
   const slice = nextSlice(state, candidates);
   let refused: YahooRefused | null = null;
+  // The same answers feed the day's listing (day-listing.server.ts, kv "day-quotes"): no extra request.
+  const { collectQuotes, noteDayQuotes } = await import("./day-listing.server.ts");
+  const quotes = new Map<string, [number, number | null, number | null]>();
   const read = async (batch: string[]) => {
     if (refused) return new Map<string, Bars>();
     try {
-      return await sparkCloses(batch, deps.fetcher ?? fetch);
+      return await sparkCloses(batch, deps.fetcher ?? fetch, (json) => collectQuotes(quotes, json, deps.day));
     } catch (e) {
       if (e instanceof YahooRefused) refused = e;
       throw e;
     }
   };
   const { asked, got } = await readInRounds(slice, until, read, clock);
+  await noteDayQuotes(sql, deps.day, quotes, at).catch(() => undefined);
   if (refused) {
     const stopped: WideStored = { ...state, pausedDay: nyDay, pausedWhy: `${YAHOO_HOST} answered ${(refused as YahooRefused).status}`, updatedAt: at };
     await writeKv(sql, WIDE_KEY, stopped);

@@ -3,8 +3,9 @@
 // stocks or assets will explode - lets factor in assets too - look at supply and demand for that also as a variable").
 // Pure: the listing parser, the universe and price bands, the shortlist, each row's readings and ingredients, the
 // asset supply-and-demand reads, and the arithmetic of the forward test registered as
-// 2026-12-06-explosive-board-forward. No network, no database, no clock. The collector, grader and loader are in
-// explosive-board.server.ts.
+// 2026-12-08-explosive-board-forward-v2 (board-v2: the same rules as the paused 2026-12-06-explosive-board-forward,
+// on a listing and an earnings calendar that do not come from api.nasdaq.com). No network, no database, no clock.
+// The collector, grader and loader are in explosive-board.server.ts; the listing is built in day-listing.ts.
 //
 // Nothing here is a forecast or advice. The ingredients (fuel, spark, confirmation) are descriptions with fixed
 // thresholds, untested as a set; the only tested signals named are the options calls-heavy top fifth (passed on
@@ -24,9 +25,11 @@ export type { Ingredient } from "./explosion-ingredients.ts";
 
 /** The fixed numbers of the board and of its registered forward test. Any change to a test number is a new entry. */
 export const BOARD = Object.freeze({
-  registerId: "2026-12-06-explosive-board-forward",
-  version: "board-v1",
-  firstSession: "2026-12-07",
+  registerId: "2026-12-08-explosive-board-forward-v2",
+  version: "board-v2",
+  /** The first version (board-v1, Nasdaq's listing feed) wrote one session, 2026-12-07, and is paused. */
+  pausedRegisterId: "2026-12-06-explosive-board-forward",
+  firstSession: "2026-12-09",
   endDay: "2027-12-31",
   /** Eligible: last sale at least $1 and that session's dollar volume at least $1 million. */
   minPrice: 1,
@@ -79,7 +82,11 @@ export function bandOf(price: number): Band | null {
 
 // ------------------------------------------------------------------ the listing feed
 
-/** One stock on Nasdaq's listing feed (api.nasdaq.com/api/screener/stocks, every US-listed stock in one answer). */
+/**
+ * One stock on the day's listing. Until 2026-12-08 a row of Nasdaq's listing feed (api.nasdaq.com/api/screener/stocks);
+ * that host refused the site and is gated, so the rows are now built by day-listing.ts (listing master + the nightly
+ * Yahoo scans' regular-session close and all-exchange volume + the site's stock lists for sector and market value).
+ */
 export type ListingRow = { s: string; price: number; chg: number | null; vol: number | null; cap: number | null; sec: string; ind: string; name: string };
 
 const money = (x: unknown): number | null => {
@@ -90,7 +97,11 @@ const money = (x: unknown): number | null => {
 /** The site's spelling: a share class with a dash (BRK-B); Nasdaq's feed writes BRK/B. */
 export const siteSymbol = (raw: string) => raw.trim().toUpperCase().replace(/[/. ]/g, "-");
 
-/** The listing feed's rows by site symbol. Null when the answer is not that shape or has too few rows to be whole. */
+/**
+ * Nasdaq's listing feed rows by site symbol. Null when the answer is not that shape or has too few rows to be whole.
+ * NOT CALLED by any collector since 2026-12-08 (the host is gated): kept for the parser tests and the parity report
+ * of the old listing against the new one (research/movers-parity.md).
+ */
 export function parseListing(json: unknown, minRows = 3000): Map<string, ListingRow> | null {
   const rows = (json as { data?: { rows?: unknown } } | null)?.data?.rows;
   if (!Array.isArray(rows) || rows.length < minRows) return null;

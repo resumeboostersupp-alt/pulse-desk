@@ -4,7 +4,7 @@ import type { BoardLoad } from "@/lib/explosive-board.server";
 export type { BoardLoad, ExplosiveBoard } from "@/lib/explosive-board.server";
 
 /**
- * The "Explosive stocks & assets" board (register 2026-12-06-explosive-board-forward): one kv read per page view, the
+ * The "Explosive stocks & assets" board (register 2026-12-08-explosive-board-forward-v2; its first version 2026-12-06-explosive-board-forward is paused): one kv read per page view, the
  * board and its forward tally, both precomputed by the collector. No outside host is asked on a page view. No
  * database: the reason is returned, and the page falls back to the saved copy (public/snapshots/explosive.json).
  */
