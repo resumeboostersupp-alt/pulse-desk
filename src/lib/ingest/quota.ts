@@ -12,7 +12,10 @@ export const STOP_SHARE = 0.8;
 
 export const QUOTA_RULES: Readonly<Record<string, QuotaRule>> = {
   "the-odds-api": { id: "the-odds-api", name: "The Odds API", perDay: 15, perMonth: 400, providerLimit: 500 },
-  "alpha-vantage": { id: "alpha-vantage", name: "Alpha Vantage", perDay: 20 },
+  "alpha-vantage": { id: "alpha-vantage", name: "Alpha Vantage", perDay: 20, providerLimit: 25 },
+  // Unlock round (2026-12-09): the per-question record reader's share of those 20, so six a day are always left for
+  // the collector's one earnings-calendar request and its retries.
+  "alpha-vantage-reader": { id: "alpha-vantage-reader", name: "Alpha Vantage (record reader)", perDay: 14 },
   gnews: { id: "gnews", name: "GNews", perDay: 80 },
   "coingecko-demo": { id: "coingecko-demo", name: "CoinGecko demo key", perMonth: 8000 },
   // Sources round 4 (2026-12-08): each cap is 80% of the provider's stated free limit (research/sources4-verdicts.md).
@@ -26,6 +29,19 @@ export const QUOTA_RULES: Readonly<Record<string, QuotaRule>> = {
   "visual-crossing": { id: "visual-crossing", name: "Visual Crossing", perDay: 40 },
   marketstack: { id: "marketstack", name: "Marketstack", perDay: 3, perMonth: 80, providerLimit: 100 },
   "gold-api": { id: "gold-api", name: "Gold-API", perMinute: 8, perDay: 120 },
+  // Unlock round (2026-12-09; research/unlock-verdicts.md): 80% of each stated free limit or less.
+  // Tomorrow.io publishes no free numbers on the pages that could be read (second-hand: 500 a day, 25 an hour): the
+  // reader needs 18 a day, 9 in one run.
+  "tomorrow-io": { id: "tomorrow-io", name: "Tomorrow.io", perDay: 40, perMonth: 1200 },
+  xweather: { id: "xweather", name: "Xweather", perMinute: 60, perDay: 40, perMonth: 1200, providerLimit: 15_000 },
+  // MySportsFeeds publishes no request limit; the site's own cap.
+  mysportsfeeds: { id: "mysportsfeeds", name: "MySportsFeeds", perMinute: 6, perDay: 24, perMonth: 600 },
+  // GridIron Data: 250 a month on its pages, 50 by a reported change log: 40 is 80% of the smaller figure.
+  gridiron: { id: "gridiron", name: "GridIron Data", perMinute: 8, perDay: 2, perMonth: 40, providerLimit: 50 },
+  massive: { id: "massive", name: "Massive", perMinute: 4, perDay: 16, providerLimit: 5 },
+  eodhd: { id: "eodhd", name: "EODHD", perMinute: 16, perDay: 16, providerLimit: 20 },
+  "api-ninjas": { id: "api-ninjas", name: "API-Ninjas", perDay: 8, perMonth: 2400, providerLimit: 3000 },
+  thesportsdb: { id: "thesportsdb", name: "TheSportsDB", perMinute: 24, perDay: 8 },
 };
 
 /** The UTC day and month a time falls in. */

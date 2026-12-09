@@ -45,7 +45,8 @@ test("catalog: every provider named in the brief has one row, a verdict and its 
     if (s.quota) assert.ok(QUOTA_RULES[s.quota], `${s.id} quota rule`);
   }
   // Holds the owner must decide; never built.
-  for (const id of ["fmp", "nasdaq-data-link", "mysportsfeeds", "sportsdataio", "benzinga"]) assert.equal(S4_SOURCES.find((s) => s.id === id)!.verdict, "hold", id);
+  // (MySportsFeeds left this list on 2026-12-09: the owner's answer "Personal non commercial" allows its personal access; unlock.test.ts.)
+  for (const id of ["fmp", "nasdaq-data-link", "sportsdataio", "benzinga", "api-sports", "tradier", "oilpriceapi"]) assert.equal(S4_SOURCES.find((s) => s.id === id)!.verdict, "hold", id);
   // Internal-only data is never marked displayable.
   assert.equal(S4_SOURCES.find((s) => s.id === "synoptic")!.display, "internal");
 });
@@ -67,10 +68,12 @@ test("health block: says only 'key found: yes/no' and the names looked for; no v
   assert.equal(by("balldontlie").keyFound, true);
   assert.match(by("balldontlie").line, /^key found: yes; looked for BALLDONTLIE_API_KEY, BALLDONTLIE_KEY, BDL_API_KEY, /);
   assert.equal(by("synoptic").keyFound, true, "case does not matter");
-  assert.equal(by("marketstack").line, "key found: no; looked for MARKETSTACK_API_KEY, MARKETSTACK_ACCESS_KEY");
+  assert.equal(by("marketstack").line, "key found: no; looked for MARKETSTACK_API_KEY, MARKETSTACK_ACCESS_KEY, MARKETSTACK_DATA");
   assert.equal(by("xweather").keyFound, false, "both of its credentials are needed");
   assert.equal(by("gold-api").line, "no key needed");
-  assert.match(by("tomorrow-io").line, /no reader: on hold/);
+  assert.match(by("tradier").line, /no reader: on hold/);
+  assert.equal(by("tomorrow-io").line, "key found: no; looked for TOMORROW_API_KEY, TOMORROWIO_API_KEY, Tomorrow_DATA");
+  assert.equal(keyHealth({ tomorrow_data: "tmrw_TESTONLY_12345" }).find((x) => x.id === "tomorrow-io")!.keyFound, true, "the owner's saved name, in any case");
   const text = JSON.stringify(h);
   for (const v of Object.values(env)) {
     assert.ok(!text.includes(v), "no value");
@@ -378,7 +381,8 @@ test("the collector job: off readers ask nothing, a reader without room for its 
   const on = await loadExtraForecast("openweathermap", { env: { OPENWEATHER_API_KEY: SECRET }, sql, now: NOW, gapMs: 0, fetch: fakeFetch([[/openweathermap/, { list: Array.from({ length: 8 }, (_, i) => ({ dt: Date.parse("2026-12-09T05:00:00Z") / 1000 + i * 10800, main: { temp_max: 50, temp_min: 40 } })) }]]).fetch, record: async () => 0 });
   assert.equal(on.data?.rows.length, 9, "with a key the marker does not hold the reader back: nine stations read");
   // One reader per host among this round's readers (the BALLDONTLIE pair and the funding trio aside, which share a quota or a venue each).
-  assert.equal(S4_JOBS.length, 16);
+  // Sixteen from round 4 and nine from the unlock round (2026-12-09).
+  assert.equal(S4_JOBS.length, 25);
 });
 
 test("health: with no key set, every keyed reader says off and no outside request is made", async () => {

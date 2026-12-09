@@ -41,6 +41,21 @@ import { ensureEnvAliases } from "./env-alias.ts";
 import { matchEarnings } from "./earnings-calendar.ts";
 import type { OutsideRead, OutsideReader } from "./types.ts";
 import { stampReaderLater } from "../reader-stamp.ts";
+import { SITE_NONCOMMERCIAL } from "../site-terms.ts";
+// Unlock round (2026-12-09). The owner's answer ("Personal non commercial") settles the licence question above: the
+// key is used under its personal-use terms, and with SITE_NONCOMMERCIAL=0 nothing is asked.
+// Why the earnings calendar was "not read" with the key found (health counted 7 answered requests to this host in a
+// day, none refused, none failed, so the answers were 200s that were not the calendar):
+//  1. The daily count below lived only in each server instance's memory. The per-question record reader may take 20 a
+//     day PER INSTANCE, so a handful of instances could spend the provider's real 25 before the collector's one
+//     calendar request, which then got the "Information" answer (over the allowance) and set the stop switch.
+//  2. The collector kept no memory of a failed calendar read, so every run on a new instance asked again: up to 3 an
+//     hour, by itself more than 25 a day once the first one failed.
+//  3. The failure was reported as one sentence covering three causes, so nobody could tell which.
+// Now: the count is shared through the database (ingest/quota.ts: 20 a day in all, of which the record reader may take
+// 14, so six are always left for the calendar); a failed calendar read is retried after six hours (catalysts.server.ts);
+// and every outcome has its own plain reason (lastOutcome). The provider's "Information" text is never kept or shown:
+// it can quote the key back.
 
 export const ALPHA_VANTAGE_ENV = "ALPHA_VANTAGE_API_KEY";
 const API = "https://www.alphavantage.co/query";
@@ -158,7 +173,23 @@ export function buildRecordRead(symbol: string, quarters: Quarter[], now: number
   };
 }
 
-// ---- requests: budget, cache and the stop switch, all in memory ----
+// ---- requests: budget, cache and the stop switch ----
+/** Why the last call under a cache key gave nothing (or "read"). Plain words; never a key, an address or the provider's own message. */
+const outcomes = new Map<string, string>();
+export const lastOutcome = (cacheKey: string): string | null => outcomes.get(cacheKey) ?? null;
+/** The database-wide count (ingest/quota.ts). True when a request may be made; true with no database (tests, a local run). */
+async function takeShared(now: number, forReader: boolean): Promise<boolean> {
+  if (typeof process === "undefined" || !process.env?.DATABASE_URL) return true;
+  try {
+    const [{ getSql }, q] = await Promise.all([import("../db.ts"), import("../ingest/quota.server.ts")]);
+    const sql = await getSql();
+    if (forReader && !(await q.takeQuota(sql, "alpha-vantage-reader", now)).ok) return false;
+    return (await q.takeQuota(sql, "alpha-vantage", now)).ok;
+  } catch {
+    // A database that does not answer must not stop the read: the in-memory count below still holds.
+    return true;
+  }
+}
 let stopped = false;
 let counted = { day: "", reader: 0, total: 0 };
 const cache = new Map<string, { at: number; value: Promise<unknown | null>; failed?: boolean }>();
@@ -169,6 +200,7 @@ export function resetAlphaVantage(): void {
   stopped = false;
   counted = { day: "", reader: 0, total: 0 };
   cache.clear();
+  outcomes.clear();
 }
 
 function take(now: number, forReader: boolean): boolean {
@@ -183,11 +215,18 @@ function take(now: number, forReader: boolean): boolean {
 /** One call. `params` never holds the key; it is added here and the URL is never kept. */
 async function call(cacheKey: string, params: Record<string, string>, keepMs: number, now: number, forReader: boolean, csv: boolean): Promise<unknown | null> {
   ensureEnvAliases();
+  const say = (why: string) => {
+    outcomes.set(cacheKey, why);
+    return null;
+  };
+  if (!SITE_NONCOMMERCIAL) return say("switched off: the site is marked commercial (SITE_NONCOMMERCIAL=0) and the key is for personal use");
   const key = process.env[ALPHA_VANTAGE_ENV];
-  if (!key || stopped) return null;
+  if (!key) return say("no key found");
+  if (stopped) return say("stopped earlier in this server process (the provider said the allowance was spent, or refused)");
   const hit = cache.get(cacheKey);
   if (hit && now - hit.at < (hit.failed ? FAILED_KEEP_MS : keepMs)) return hit.value;
-  if (!take(now, forReader)) return null;
+  if (!take(now, forReader)) return say("this server's own count for the day is used up");
+  if (!(await takeShared(now, forReader))) return say("the site's shared count for the day (20 of the provider's 25) is used up");
   const value = (async () => {
     try {
       const res = await politeFetch(`${API}?${new URLSearchParams({ ...params, apikey: key })}`, {
@@ -196,24 +235,30 @@ async function call(cacheKey: string, params: Record<string, string>, keepMs: nu
       });
       if (res.status === 401 || res.status === 403 || res.status === 429) {
         stopped = true;
-        return null;
+        return say(`the provider refused the request (${res.status})`);
       }
-      if (res.status !== 200) return null;
-      const text = await res.text();
+      if (res.status !== 200) return say(`the provider answered ${res.status}`);
+      // A byte-order mark before the first column name would make the header check fail.
+      const text = (await res.text()).replace(/^\uFEFF/, "");
       if (/^\s*\{/.test(text)) {
         const j = JSON.parse(text) as Record<string, unknown>;
         if ("Information" in j || "Note" in j) {
           stopped = true;
-          return null;
+          // The message itself is not kept: it can quote the key back.
+          return say("the provider answered with a notice instead of data: the day's 25 requests are spent, or the call needs a paid plan");
         }
-        if ("Error Message" in j) return null;
+        if ("Error Message" in j) return say("the provider said the call was not valid");
+        if (csv) return say("the provider answered JSON where a CSV file was expected");
         stampReaderLater("alpha-vantage");
-        return csv ? null : j;
+        outcomes.set(cacheKey, "read");
+        return j;
       }
-      if (csv) stampReaderLater("alpha-vantage");
-      return csv ? text : null;
-    } catch {
-      return null;
+      if (!csv) return say("the provider's answer was not JSON");
+      stampReaderLater("alpha-vantage");
+      outcomes.set(cacheKey, "read");
+      return text;
+    } catch (e) {
+      return say((e as { name?: string } | null)?.name === "TimeoutError" || (e as { name?: string } | null)?.name === "AbortError" ? "no answer within 15 seconds" : "the request failed before an answer");
     }
   })();
   const entry: { at: number; value: Promise<unknown | null>; failed?: boolean } = { at: now, value };
@@ -258,12 +303,21 @@ export async function delistedAsOf(date?: string, now = Date.now()): Promise<Del
  * or when the answer is not the calendar; [] is never returned for a failed read.
  */
 export async function earningsCalendar(now = Date.now()): Promise<CalendarEntry[] | null> {
+  return (await earningsCalendarRead(now)).rows;
+}
+const CAL_KEY = "EARNINGS_CALENDAR:3month";
+/** The calendar with the plain reason when it could not be read (never a key or the provider's own message). */
+export async function earningsCalendarRead(now = Date.now()): Promise<{ rows: CalendarEntry[] | null; why: string | null }> {
   try {
-    const csv = await call("EARNINGS_CALENDAR:3month", { function: "EARNINGS_CALENDAR", horizon: "3month" }, 20 * 3600_000, now, false, true);
+    const csv = await call(CAL_KEY, { function: "EARNINGS_CALENDAR", horizon: "3month" }, 20 * 3600_000, now, false, true);
+    if (typeof csv !== "string") return { rows: null, why: lastOutcome(CAL_KEY) ?? "no answer" };
     const rows = parseEarningsCalendar(csv);
-    return rows.length ? rows : null;
+    if (rows.length) return { rows, why: null };
+    // The column names are the provider's public header, safe to show: they say how the file differed.
+    const head = (csv.split("\n")[0] ?? "").replace(/[^A-Za-z,_ ]/g, "").slice(0, 80);
+    return { rows: null, why: `the file was not the calendar (its first line: "${head}")` };
   } catch {
-    return null;
+    return { rows: null, why: "the read failed" };
   }
 }
 

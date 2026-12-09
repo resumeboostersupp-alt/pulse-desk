@@ -4934,6 +4934,33 @@
       "runsWhere": "RUNS ON THE DEPLOYED SERVER, once, through /api/jobs (as revgrowth2 did: src/lib/revgrowth-history.server.ts is the pattern; GitHub Actions has no Tiingo key): a scoring step that reads tiingo_bars, refuses to start until every frame position 0 to 2,399 is 'stored', 'empty' or 'failed', refuses if this entry's SHA-256 changed since the store's first pass, writes its results once to kv (insert, never update) and gives them out as the text of a results file for the normal patch route. VOID if more than 120 of the 2,400 (5%) are 'failed' (asked three times and never readable).",
       "display": "Tests tab through src/lib/test-ledger.ts: verdict and totals only. No ticker, price or chart from Tiingo's data.",
       "barNote": "Registered at 2026-12-09T02:37Z by the tiingo builder, before any Tiingo API request was made by anyone, before the supported-tickers file was read and before the scoring step was written. The only outcomes seen are explosive4's published verdicts on today's listings."
+    },
+    {
+      "id": "2026-12-09-unlock-tomorrow-forecast",
+      "registered": "2026-12-09",
+      "registeredAt": "2026-12-09T03:29Z",
+      "planItem": "Unlock round (owner 2026-12-09: 'Personal non commercial'); briefs/unlock-brief.md section 2; research/unlock-verdicts.md",
+      "family": "unlock-2026-12-09",
+      "claim": "Adding Tomorrow.io's day-ahead forecast of the daily high to the site's station-corrected forecast lowers its squared error for the nine settlement stations.",
+      "why": "The owner's Tomorrow.io key is saved and the reader is now on. The entry 2026-12-08-s4-extra-forecasts names three providers (OpenWeatherMap, WeatherAPI.com, Visual Crossing) and is not widened after the fact, so a fourth provider gets its own entry with the same fixed procedure.",
+      "howItDiffers": "Same procedure, weights and pass bar as 2026-12-08-s4-extra-forecasts; a different provider, registered on its own so that entry's family and bars stay as written.",
+      "data": "Forward only, from the first day the recorder below exists. Tomorrow.io's terms (8.1.14) bar storing its unaltered feed, so the forecast itself is held one day at most as a working copy (kv feed:s4-tomorrow-forecast, purged after 24 hours) and is never written to the long store. What is kept per station-day is one derived number: the forecast high made the day before minus the settled NWS CLI high, and the same for the site's corrected forecast. That recorder is NOT built yet; no station-day counts until it is, and nothing read before it exists is used.",
+      "universe": "The nine settlement stations; days with Tomorrow.io's day-ahead forecast (the daily high of its hourly temperatures over the station's standard-time day, at least 20 of 24 hours present), the site's corrected forecast and the label.",
+      "labels": "NWS CLI daily maximum, °F.",
+      "procedure": "blend = 0.75 x the site's corrected forecast + 0.25 x Tomorrow.io's forecast (weights fixed now, not fitted). Squared error of the blend against the corrected forecast alone, per station-day.",
+      "baseline": "The site's station-corrected forecast alone.",
+      "costs": "None (a forecast-error test).",
+      "passRule": "PASS: mean squared-error gain > 0 with t >= 2 (clustered by date) in each half by date, n >= 300 station-days per half.",
+      "power": "About 270 station-days a month once the recorder exists: the bar's 600 station-days take a little over two months.",
+      "placebo": "Use Tomorrow.io's forecast for a different station on the same date, re-centred. More than 7% of 200 placebo paths at |t| > 2 in a half: VOID.",
+      "kill": "No recorder by 2027-03-31, or fewer than 300 station-days per half by 2027-09-30: TOO FEW TO TELL. The key removed, or the site marked commercial (SITE_NONCOMMERCIAL=0), before the bar is reached: TOO FEW TO TELL.",
+      "display": "Until scored: 'being collected; not used in any figure'. After: the registered verdict in the site's fixed words, with n. No Tomorrow.io figure is shown on any page.",
+      "mustAlsoReport": [
+        "Tomorrow.io's own mean error and bias by station",
+        "the same for daily lows"
+      ],
+      "multipleTesting": "Family unlock-2026-12-09 (1 entry). Also reported beside the three arms of 2026-12-08-s4-extra-forecasts: if any of those is scored first, this entry's p-value is additionally shown after Benjamini-Hochberg at q = 0.10 across the four provider arms, and it is called PASS only if it survives that as well.",
+      "barNote": "Registered 2026-12-09 by the unlock builder before the Tomorrow.io reader had run anywhere (no request to Tomorrow.io was made from the builder's machine, and the reader was not yet deployed) and before any outcome for it existed. The source feeds no model until this entry passes."
     }
   ]
 }

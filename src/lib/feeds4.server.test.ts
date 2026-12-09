@@ -184,3 +184,23 @@ test("with Nasdaq on hold the catalysts step dates stocks from Alpha Vantage's c
   await collectCatalysts(sql, { now: now + 3600_000, fetch: f as never, gapMs: 0, listed: ["AAPL", "MSFT"], finnhubKey: null, avCalendar, budgetMs: 15_000 });
   assert.equal(avReads, 1, "not read again inside 20 hours");
 });
+
+// Unlock round (2026-12-09): a failed Alpha Vantage calendar read is remembered with its reason and not asked again
+// for six hours. Before, every collector run asked again (up to three an hour against 25 a day).
+test("a failed Alpha Vantage calendar read is asked again only after six hours, and the note says why and when", async () => {
+  const sql = await memoryDb();
+  const now = Date.parse("2026-12-08T22:00:00Z");
+  await sql`insert into kv (key, value, at) values ('catalysts-refusal', ${JSON.stringify({ host: "api.nasdaq.com", status: 403, at: "2026-12-08T19:00:00Z" })}::jsonb, now())`;
+  const f = async () => new Response("{}", { status: 200, headers: { "content-type": "application/json" } });
+  let avReads = 0;
+  let answer: Array<{ symbol: string; reportDate: string; fiscalDateEnding: string | null; estimate: number | null; currency: string; timing: "a" }> | null = null;
+  const avCalendar = async () => { avReads++; return answer; };
+  const run = (at: number) => collectCatalysts(sql, { now: at, fetch: f as never, gapMs: 0, listed: ["AAPL"], finnhubKey: null, avCalendar, budgetMs: 15_000 });
+  assert.match(await run(now), /Alpha Vantage's earnings calendar was not read: no answer; asked again in 6 h/);
+  assert.match(await run(now + 30 * 60_000), /was not read 30 min ago \(no answer\); asked again 6 h from now/);
+  assert.match(await run(now + 5 * 3600_000), /was not read 300 min ago/);
+  assert.equal(avReads, 1, "three collector runs inside six hours made one request, not three");
+  answer = [{ symbol: "AAPL", reportDate: "2026-12-10", fiscalDateEnding: "2026-09-30", estimate: 1.62, currency: "USD", timing: "a" }];
+  assert.match(await run(now + 6 * 3600_000 + 1000), /earnings calendar from Alpha Vantage \(1 companies\)/);
+  assert.equal(avReads, 2);
+});

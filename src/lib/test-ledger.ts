@@ -1123,6 +1123,8 @@ export const LEDGER: Record<string, LedgerSource> = {
   "2026-12-08-s4-eia-retail-gasoline": { ...notYetRun("2026-12-08-s4-eia-retail-gasoline"), name: "Whether EIA's weekly gasoline price beats the exchange price on gas-price questions" },
   "2026-12-08-s4-global-temperature": { ...notYetRun("2026-12-08-s4-global-temperature"), name: "Whether daily global temperature (ERA5) beats the exchange price on NASA monthly-temperature questions" },
   "2026-12-08-s4-cfb-reference": { ...notYetRun("2026-12-08-s4-cfb-reference"), name: "Whether the bookmakers' consensus beats the exchange price on college football winners" },
+  // Unlock round (family unlock-2026-12-09): Tomorrow.io as a fourth forecast, its own entry; forward only, not scored.
+  "2026-12-09-unlock-tomorrow-forecast": { ...notYetRun("2026-12-09-unlock-tomorrow-forecast"), name: "Whether Tomorrow.io's forecast improves the station-corrected forecast" },
   "2026-12-08-sig-15-vol-managed-exposure": familyResult("2026-12-08-sig-15-vol-managed-exposure", "sig15Results", "Whether holding less stock when recent swings are high gives a better return for the risk"),
   "2026-12-08-sig-16-implied-borrow": { ...notYetRun("2026-12-08-sig-16-implied-borrow"), name: "Whether stocks that options say are costly to borrow do worse" },
   "2026-12-08-sig-17-fx-carry": models4Signal("sig-17", "Whether high-interest currencies beat low-interest ones after costs"),

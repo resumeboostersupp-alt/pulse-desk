@@ -28,9 +28,12 @@ export const ENV_ALIASES: Record<string, string[]> = {
   OPENWEATHERMAP_API_KEY: ["OPENWEATHER_API_KEY"],
   WEATHERAPI_KEY: ["WEATHERAPI_API_KEY"],
   VISUALCROSSING_API_KEY: ["VISUAL_CROSSING_API_KEY"],
-  MARKETSTACK_API_KEY: ["MARKETSTACK_ACCESS_KEY"],
-  // Names reserved for sources on hold or built off this round: no reader uses them until an owner decision.
-  TOMORROW_API_KEY: ["TOMORROWIO_API_KEY"],
+  // The owner saved a paid-plan key as "MARKETSTACK_DATA" (2026-12-09).
+  MARKETSTACK_API_KEY: ["MARKETSTACK_ACCESS_KEY", "MARKETSTACK_DATA"],
+  // Unlock round (2026-12-09): the owner's Tomorrow.io key is saved as "Tomorrow_DATA" (names are matched without
+  // regard to case).
+  TOMORROW_API_KEY: ["TOMORROWIO_API_KEY", "Tomorrow_DATA"],
+  // Names reserved for sources on hold: no reader uses them until an owner decision.
   OILPRICEAPI_KEY: ["OIL_PRICE_API_KEY"],
   MASSIVE_API_KEY: ["POLYGON_API_KEY"],
   SIFTING_API_KEY: ["SIFTINGIO_API_KEY"],

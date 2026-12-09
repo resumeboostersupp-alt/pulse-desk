@@ -51,7 +51,11 @@ export async function networkBlock(sql: Sql) {
   const list = [...hosts.values()]
     .map((h) => ({ host: h.host, lastHour: { requests: h.hour.requests, refusals: h.hour.refusals, failures: h.hour.failures }, lastDay: { requests: h.day.requests, refusals: h.day.refusals, failures: h.day.failures }, cacheHitRateDay: rate(h.day.cache_hits, h.day.cache_misses) }))
     .sort((a, b) => b.lastDay.requests - a.lastDay.requests);
-  const quotas = judgeQuotas(counts, (env) => env.some((name) => !!process.env[name]), meter.quotas);
+  // Unlock round (2026-12-09): the owner's keys are saved under names of their own in mixed case, copied to the
+  // proper names the first time any reader looks (env-alias.ts). On an instance where no reader had looked yet this
+  // line said "no key set" for keys that are set (health showed it for 15 of 17 sources).
+  (await import("./outside/env-alias.ts")).ensureEnvAliases();
+  const quotas = judgeQuotas(counts, (env) => env.some((name) => !!process.env[name]?.trim()), meter.quotas);
   const watches = quotas.filter((q) => q.level === "amber").map((q) => q.text);
   const sum = (k: "requests" | "refusals" | "failures") => list.reduce((a, h) => a + h.lastDay[k], 0);
   return {

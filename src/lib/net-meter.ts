@@ -18,9 +18,15 @@
 
 import { REFUSAL_STATUSES, hostOf, isChallenge } from "./polite-fetch.ts";
 import { gatedHost } from "./ingest/refused-hosts.ts";
+import { personalHost } from "./sources4/catalog.ts";
 
 /** The header on an answer the gate made itself: no request left the server (feeds round 4). */
 export const GATE_HEADER = "x-pulse-gate";
+/**
+ * The same answer as site-terms.ts SITE_NONCOMMERCIAL, read at request time and without importing that file: this
+ * module is also loaded where there is no process object.
+ */
+export const siteMarkedCommercial = (env: Record<string, string | undefined> | undefined = typeof process !== "undefined" ? process.env : undefined): boolean => env?.SITE_NONCOMMERCIAL === "0";
 
 export type Tally = { requests: number; refusals: number; failures: number; cacheHits: number; cacheMisses: number };
 const zero = (): Tally => ({ requests: 0, refusals: 0, failures: 0, cacheHits: 0, cacheMisses: 0 });
@@ -122,6 +128,12 @@ export function meteredFetch(inner: typeof fetch, meter: NetMeter): typeof fetch
     if (host && gatedHost(host)) {
       meter.gated.set(host, (meter.gated.get(host) ?? 0) + 1);
       return Promise.resolve(new Response("", { status: 403, headers: { [GATE_HEADER]: "refused-host", "content-type": "text/plain" } }));
+    }
+    // Unlock round (2026-12-09): the sources read under personal-use terms (Open-Meteo, Alpha Vantage, TMDB and the
+    // rest: sources4/catalog.ts PERSONAL_HOSTS) are stopped here, all at once, while the site is marked commercial.
+    if (host && siteMarkedCommercial() && personalHost(host)) {
+      meter.gated.set(host, (meter.gated.get(host) ?? 0) + 1);
+      return Promise.resolve(new Response("", { status: 403, headers: { [GATE_HEADER]: "personal-use-terms", "content-type": "text/plain" } }));
     }
     const p = inner(input, init);
     if (!host) return p;

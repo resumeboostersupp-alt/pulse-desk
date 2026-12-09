@@ -20,6 +20,7 @@ import { coinCatalysts, halvingCountdown, type CoinCatalyst } from "./coin-catal
 import { parseSupply, supplyView, coinExtras, type CoinExtra, type SupplyRow, type SupplyView } from "./coin-desk.ts";
 import { FORWARD_ID, KEEP_DAYS, RECORD_KIND, VERSION, HORIZONS, candleWindows, gradeRecord, hourToWrite, scores, tallyHorizon, verdictOf, type FlowRecord, type GradedRow, type HorizonTally, type Verdict } from "./coin-flow-forward.ts";
 import { DERIBIT_API } from "./outside/deribit-vol.ts";
+import { ensureEnvAliases } from "./outside/env-alias.ts";
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -61,8 +62,11 @@ export function loadHistory(coin: string, deps: FeedDeps = {}): Promise<FeedView
 }
 
 export function loadSupply(deps: FeedDeps & { env?: Record<string, string | undefined> } = {}): Promise<FeedView<Record<string, SupplyRow>>> {
+  // Unlock round (2026-12-09): the owner's key is saved as "Coingecko_Test_API"; without this line an instance where no
+  // other reader had looked yet reported the supply figures as switched off with the key set.
+  if (!deps.env) ensureEnvAliases();
   const env = deps.env ?? process.env;
-  const key = env.COINGECKO_DEMO_API_KEY;
+  const key = env.COINGECKO_DEMO_API_KEY?.trim();
   return loadFeed<Record<string, SupplyRow>>({
     key: "feed:coin-supply", source: "CoinGecko", refreshMs: 6 * HOUR,
     off: key ? null : "Set COINGECKO_DEMO_API_KEY in Vercel to switch on supply figures (free Demo key at coingecko.com/en/api).",

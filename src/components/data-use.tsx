@@ -3,12 +3,12 @@
 // nothing does. Store only: one server read, no outside request.
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { loadDataUseView, type DataUseView } from "@/lib/sources4.functions";
-import { S4_SOURCES, type S4Source } from "@/lib/sources4/catalog";
+import { loadDataUseView, loadPersonalUseView, type DataUseView, type PersonalUseView } from "@/lib/sources4.functions";
+import { PERSONAL_SENTENCE, personalSources, S4_SOURCES, type S4Source } from "@/lib/sources4/catalog";
 import { Fold } from "@/components/ui/fold";
 
 const STATE_STYLE: Record<string, string> = { used: "border-up/50 text-up", candidate: "border-primary/50 text-primary", "context only": "border-border text-muted", "collected but unused": "border-down/50 text-down" };
-const VERDICT: Record<S4Source["verdict"], string> = { built: "Read", off: "Built, off until a key is saved", hold: "On hold: owner decision", skipped: "Not built", already: "Already read" };
+const VERDICT: Record<S4Source["verdict"], string> = { built: "Read", off: "Built, off until a key is saved", hold: "On hold", skipped: "Not built", already: "Already read" };
 
 export function DataUseBlock() {
   const fetchView = useServerFn(loadDataUseView);
@@ -23,6 +23,20 @@ export function DataUseBlock() {
       on = false;
     };
   }, [fetchView]);
+  // Unlock round (owner 2026-12-09: "Personal non commercial"). The sentence is shown from the catalog at once; the
+  // server's answer replaces it only if the site has been marked commercial (SITE_NONCOMMERCIAL=0).
+  const fetchPersonal = useServerFn(loadPersonalUseView);
+  const [personal, setPersonal] = useState<PersonalUseView | null>(null);
+  useEffect(() => {
+    let on = true;
+    fetchPersonal()
+      .then((v) => on && setPersonal(v))
+      .catch(() => undefined);
+    return () => {
+      on = false;
+    };
+  }, [fetchPersonal]);
+  const personalList = personalSources();
   const rows = view ? view.rows.filter((r) => only === "all" || r.state === "collected but unused") : [];
   return (
     <section id="data-use" className="scroll-mt-28 rounded-xl border border-border bg-surface">
@@ -78,6 +92,20 @@ export function DataUseBlock() {
           </div>
         </>
       )}
+      <div id="personal-use" className="scroll-mt-28 border-t border-border px-4 py-3">
+        <h3 className="text-sm font-medium">Personal-use sources</h3>
+        <p className="mt-1 text-sm">{personal ? personal.sentence : `${PERSONAL_SENTENCE}.`}</p>
+        <ul className="mt-2 space-y-1 text-xs text-muted">
+          {personalList.map((s) => (
+            <li key={s.id} className="min-w-0 break-words">
+              <span className="font-medium">{s.name}</span>: {s.verdict === "off" ? "built, waits for its key" : "read"}
+              {s.display === "internal" ? "; kept for the site's own tests and models, shown on no page" : s.credit ? `; credit: ${s.credit}` : ""}
+              {s.keep ? `; kept at most ${s.keep}` : ""}.
+            </li>
+          ))}
+        </ul>
+        <p className="mt-2 text-xs text-muted">The site takes no payment, shows no advertising and has no paying users. If that ever changes, one switch turns all of these off together.</p>
+      </div>
       <Fold summary="The free APIs asked for on 2026-12-08, one by one" hint={`${S4_SOURCES.length} providers: what each one's own terms allow`} className="m-3" inset>
         <ul className="-mx-4 -my-3 divide-y divide-border">
           {S4_SOURCES.map((s) => (
@@ -89,6 +117,7 @@ export function DataUseBlock() {
               <p className="mt-0.5 text-xs text-muted">Limit: {s.limit}.</p>
               <p className="mt-0.5 text-xs">Adds: {s.adds}.</p>
               {s.why && <p className="mt-0.5 text-xs text-muted">{s.why}.</p>}
+              {s.keep && <p className="mt-0.5 text-xs text-muted">Storage limit: {s.keep}.</p>}
               {s.credit && s.display !== "no" && <p className="mt-0.5 text-xs text-muted">Credit: {s.credit}</p>}
             </li>
           ))}

@@ -472,6 +472,17 @@ export const FEED_MAX_AGE_HOURS: Record<string, number> = {
   "feed:s4-weatherapi-forecast": 48,
   "feed:s4-vc-forecast": 48,
   "feed:s4-marketstack-eod": 96,
+  // Unlock round (2026-12-09): a few times each read cadence. The three forecasts whose terms limit storage are
+  // dropped after 24 hours by the job's purge, so their own limit here is only ever met by a live reader.
+  "feed:s4-tomorrow-forecast": 48,
+  "feed:s4-xweather-forecast": 48,
+  "feed:s4-msf-games": 48,
+  "feed:s4-msf-injuries": 72,
+  "feed:s4-gridiron-players": 96,
+  "feed:s4-massive-minutes": 96,
+  "feed:s4-eodhd-eod": 96,
+  "feed:s4-apininjas-nfl": 72,
+  "feed:s4-thesportsdb-events": 96,
   // politicians' trades (2026-12-07): the House index is read daily but reports arrive in bursts, so three days; the
   // members and seats file daily, ten days before it is called stale
   "feed:congress-house-index": H72, "feed:congress-legislators": D10,

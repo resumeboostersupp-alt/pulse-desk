@@ -11,3 +11,14 @@ export const loadDataUseView = createServerFn({ method: "GET" }).handler(async (
     return null;
   }
 });
+
+// Unlock round (2026-12-09): the Sources page's personal-use sentence and the sources it covers. The switch lives on
+// the server (site-terms.ts reads the environment), so the page asks for it. No outside request; null on any failure.
+export type PersonalUseView = { nonCommercial: boolean; sentence: string; sources: string[]; storageLimits: Record<string, number> };
+export const loadPersonalUseView = createServerFn({ method: "GET" }).handler(async (): Promise<PersonalUseView | null> => {
+  try {
+    return (await import("@/lib/sources4.server")).personalUseView();
+  } catch {
+    return null;
+  }
+});

@@ -9,6 +9,20 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-09",
+    title: "The site is personal and non-commercial: sources whose free plans need that are now read, each under its own terms",
+    changes: [
+      { kind: "data", text: "The owner confirmed on 2026-12-09 that this site is personal and non-commercial: no payment, no advertising, no paying users. The Sources tab now says so in one sentence and lists every source read under personal-use terms. One switch turns all of them off together if that ever changes." },
+      { kind: "data", text: "Tomorrow.io's forecast for the nine weather stations is now read, with the key already saved. It is kept one day at most and shown on no page, because its terms bar storing the feed and do not say a free account may show it in public. A test of whether it improves the site's forecast was written down before the first read." },
+      { kind: "data", text: "Built and waiting for a key: MySportsFeeds (NFL box scores and injuries), GridIron Data (player injury status), Massive (one-minute bars, kept as a daily summary), EODHD, API-Ninjas, TheSportsDB and Xweather. Marketstack's free plan is now allowed and waits only for its key. Most of these bar passing their data on, so they are kept for the site's own tests and models and shown on no page." },
+      { kind: "data", text: "Unchanged by the decision: Tiingo and Synoptic data are still shown nowhere, and hosts that refused the site (Financial Modeling Prep, Nasdaq, AP and others) are still not asked." },
+      { kind: "fix", text: "Storage limits in providers' terms are now enforced by the site, not only promised: WeatherAPI.com, Tomorrow.io and Xweather forecasts are dropped after 24 hours and TMDB film lists after six months if their reader ever stops refreshing them." },
+      { kind: "fix", text: "Earnings calendar: the Alpha Vantage read was failing with its key in place. The site counted its 25 requests a day separately on each server, so the daily allowance could be spent before the one calendar request, and a failed read was retried on every collector run. The count is now shared, six requests a day are kept for the calendar, a failed read waits six hours, and the collector's note gives the exact reason." },
+      { kind: "fix", text: "Sources added on 2026-12-08: eight of the new feeds (global temperature, two funding histories, the forecast percentiles and four switched-off readers) had never been read, because the job always started from the top of its list and ran out of time. Each reader now gets its turn, and a switched-off reader is always accounted for." },
+      { kind: "fix", text: "Health page: the request-allowance lines said \"no key set\" for 15 sources whose keys are set. The check now looks the keys up the same way the readers do." },
+    ],
+  },
+  {
+    date: "2026-12-09",
     title: "The \"On this page\" buttons jump every time",
     changes: [
       { kind: "fix", text: "On every tab, the row of section buttons under the header now takes you straight to the section you press and holds it there while the page finishes loading. Before, the page scrolled smoothly towards it, the marker and the address changed for every section passed on the way, and that could stop the scroll part-way, so a press often moved the page a little or not at all. A section inside a closed fold is opened first. The phone's section list works the same way." },

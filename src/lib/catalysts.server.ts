@@ -392,6 +392,12 @@ export const CALENDAR_SOURCE_AV = "Alpha Vantage earnings calendar";
 const CALENDAR_SOURCES: readonly string[] = [CALENDAR_SOURCE, CALENDAR_SOURCE_AV];
 const fromCalendar = (sources: readonly string[] | undefined) => !!sources?.some((x) => CALENDAR_SOURCES.includes(x));
 const AV_EVERY_MS = 20 * 3600_000;
+/**
+ * Unlock round (2026-12-09): a calendar read that failed is remembered here with its plain reason and asked again only
+ * after CAL_FAIL_MS. Before, nothing was remembered, so every collector run on a new server instance asked again: up to
+ * three requests an hour against an allowance of 25 a day.
+ */
+export const AV_TRY_KEY = "catalysts-calendar-av-try";
 export type AvCalendarRow = { symbol: string; reportDate: string; fiscalDateEnding: string | null; estimate: number | null; currency: string; timing: "b" | "a" | "-" };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -574,15 +580,31 @@ export async function collectCatalysts(sql: Sql, opts: CollectOptions = {}): Pro
   let avNote = "";
   if (refusal) {
     const lastAv = cal.source === CALENDAR_SOURCE_AV && cal.readAt ? Date.parse(cal.readAt) : NaN;
-    if (!(now - lastAv < AV_EVERY_MS)) {
-      const read = opts.avCalendar ?? (async (t: number) => (await import("./outside/alpha-vantage.ts")).earningsCalendar(t));
-      const rows = await read(now).catch(() => null);
+    const lastTry = (await kvGet<{ at: string; why: string }>(sql, AV_TRY_KEY)) ?? null;
+    const triedAgo = lastTry ? now - Date.parse(lastTry.at) : NaN;
+    if (now - lastAv < AV_EVERY_MS) {
+      /* the kept calendar is fresh */
+    } else if (triedAgo >= 0 && triedAgo < CAL_FAIL_MS) {
+      avNote = `; Alpha Vantage's earnings calendar was not read ${Math.round(triedAgo / 60_000)} min ago (${lastTry!.why}); asked again ${Math.max(1, Math.round((CAL_FAIL_MS - triedAgo) / 3600_000))} h from now`;
+    } else {
+      let why: string | null = null;
+      let rows: AvCalendarRow[] | null = null;
+      if (opts.avCalendar) rows = await opts.avCalendar(now).catch(() => null);
+      else {
+        const r = await (await import("./outside/alpha-vantage.ts")).earningsCalendarRead(now).catch(() => ({ rows: null, why: "the read failed" }));
+        rows = r.rows;
+        why = r.why;
+      }
       if (rows && rows.length) {
         cal = calendarFromAlphaVantage(rows, today, new Date(now).toISOString());
         await kvSet(sql, CALENDAR_KEY, cal);
         calReads = 1;
         avNote = `; earnings calendar from Alpha Vantage (${rows.length} companies)`;
-      } else avNote = "; Alpha Vantage's earnings calendar was not read (no key, over its daily allowance, or no answer)";
+      } else {
+        why = why ?? "no answer";
+        await kvSet(sql, AV_TRY_KEY, { at: new Date(now).toISOString(), why });
+        avNote = `; Alpha Vantage's earnings calendar was not read: ${why}; asked again in ${CAL_FAIL_MS / 3600_000} h`;
+      }
     }
   }
   const calSource = cal.source ?? CALENDAR_SOURCE;

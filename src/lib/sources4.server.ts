@@ -15,6 +15,12 @@
 //   Gold-API 4 an hour | GISTEMP 1 a day | Climate Pulse 1 a day | EIA retail 1 every 12 h
 //   funding history ≤6 a run while backfilling, then 0 | NBP ≤4 listings + ~9 small ranges every 6 h
 //   OpenWeatherMap / WeatherAPI / Visual Crossing 9 a day each (one per station) | Marketstack 2 a day
+//
+// The unlock round (owner 2026-12-09: "Personal non commercial"; site-terms.ts): a source marked `personal` in the
+// catalog is read only while SITE_NONCOMMERCIAL holds. New readers: Tomorrow.io 18 a day (ON: its key is saved);
+// OFF until a key is found: Xweather 18 a day | MySportsFeeds ≤12 a day | GridIron Data 1 a day | Massive 8 a day |
+// EODHD 8 a day | API-Ninjas 4 a day | TheSportsDB 4 a day. Storage limits that still apply are enforced by
+// purgeLimited (sources4/unlock.ts KEEP_LIMIT_HOURS) on every run of the job.
 import { FeedRefused, FEED_UA, keyOffText, safeFeed, type FeedDeps, type FeedView } from "./feed-cache.server.ts";
 import { checks, runReader, type ReaderOut, type ReaderSpec } from "./ingest/reader.ts";
 import { politeRequest } from "./polite-fetch.ts";
@@ -22,7 +28,7 @@ import { readSecret } from "./outside/keyed-sources.ts";
 import { NBM_BUCKET, NBM_WINDOW, nbmFileUrl, nextRange, type Probe } from "./outside/nbm-text.ts";
 import { STATIONS } from "./outside/nws.ts";
 import { lagRuleKnownAt, type KnownBasis, type Reading, type SeriesSpec } from "./store/pit.ts";
-import { keyHealth, s4ById, S4_SOURCES, type KeyHealth } from "./sources4/catalog.ts";
+import { keyHealth, personalSources, PERSONAL_SENTENCE, s4ById, S4_SOURCES, type KeyHealth } from "./sources4/catalog.ts";
 import {
   BDL_HOST, BDL_LADDER, bdlDays, bdlGamesUrl, bdlHeaders, bdlNextRungs, bdlTierLine, parseBdlGames, type BdlGame, type BdlTier,
   CFBD_HOST, cfbdLinesUrl, cfbdRatingsUrl, cfbdWpUrl, cfbReference, parseCfbdAllLines, parseCfbdRatings, parseCfbdWp, type CfbRef,
@@ -36,6 +42,17 @@ import {
   MARKETSTACK_HOST, MS_SYMBOLS, MS_CALLS_PER_DAY, marketstackBatch, marketstackBudget, marketstackEodUrl, parseMarketstackEod, type EodRow,
 } from "./sources4/parse.ts";
 import { cfbdSeason, type CfbdWeek } from "./outside/keyed-sources.ts";
+import { SITE_NONCOMMERCIAL } from "./site-terms.ts";
+import {
+  KEEP_LIMIT_HOURS, overLimit,
+  TOMORROW_HOST, tomorrowUrl, parseTomorrow, XWEATHER_HOST, xweatherUrl, parseXweather,
+  MSF_HOST, msfBoxDue, msfBoxUrl, msfGamesUrl, msfHeaders, msfInjuriesUrl, msfMerge, parseMsfBox, parseMsfGames, parseMsfInjuries, type MsfGame, type MsfInjury,
+  GRIDIRON_HOST, gridironHeaders, gridironPlayersUrl, parseGridPlayers, type GridPlayer,
+  MASSIVE_HOST, lastWeekday, massiveBatch, massiveHeaders, massiveMinuteUrl, parseMassiveMinutes, type MinuteDay,
+  EODHD_HOST, eodhdBatch, eodhdUrl, parseEodhd, type EodCheck,
+  NINJAS_HOST, ninjasGamesUrl, ninjasHeaders, parseNinjaGames, type NinjaGame,
+  TSDB_HOST, TSDB_LEAGUES, tsdbPastUrl, parseTsdbEvents, type TsdbEvent,
+} from "./sources4/unlock.ts";
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -46,21 +63,31 @@ const pause = (ms: number) => (ms > 0 ? new Promise((r) => setTimeout(r, ms)) : 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 /** A store write: the series and its readings. Tests hand in their own; the default writes to the database's store. */
 export type Record4 = (spec: SeriesSpec, readings: Reading[], fetchedAt: string, opts?: { basis?: KnownBasis; knownAt?: (r: Reading) => string }) => Promise<number>;
-export type S4Deps = FeedDeps & { env?: Record<string, string | undefined>; gapMs?: number; record?: Record4 };
+export type S4Deps = FeedDeps & { env?: Record<string, string | undefined>; gapMs?: number; record?: Record4; /** Tests only: stands in for site-terms.ts SITE_NONCOMMERCIAL. */ nonCommercial?: boolean };
 
 export const S4_STATIONS: readonly S4Station[] = STATIONS.map((s) => ({ id: s.id, lat: s.lat, lon: s.lon, tz: s.tz }));
 
-const keyOf = (id: string, deps: S4Deps): string | null => {
-  for (const name of s4ById(id)?.env ?? []) {
-    const v = readSecret(name, deps.env);
+/** A source read under personal-use terms is off the moment the site is marked commercial (SITE_NONCOMMERCIAL=0). */
+const termsOff = (id: string, deps: S4Deps) => !!s4ById(id)?.personal && !(deps.nonCommercial ?? SITE_NONCOMMERCIAL);
+const firstSecret = (names: readonly string[], deps: S4Deps): string | null => {
+  for (const name of names) {
+    // The owner's saved names mix cases ("Tomorrow_DATA"): a handed-in environment is searched without regard to case.
+    const real = deps.env ? Object.keys(deps.env).find((k) => k.toLowerCase() === name.toLowerCase()) ?? name : name;
+    const v = readSecret(real, deps.env);
     if (v) return v;
   }
   return null;
 };
+const keyOf = (id: string, deps: S4Deps): string | null => (termsOff(id, deps) ? null : firstSecret(s4ById(id)?.env ?? [], deps));
+/** The second credential of a source that needs two (Xweather's secret). */
+const alsoKeyOf = (id: string, deps: S4Deps): string | null => (termsOff(id, deps) ? null : firstSecret(s4ById(id)?.envAlso ?? [], deps));
+export const TERMS_OFF_TEXT = "Off: this source is read under personal, non-commercial terms and the site is marked commercial (SITE_NONCOMMERCIAL=0).";
 /** The switched-off text of a keyed reader: which names were looked for. Never a value. */
-const offText = (id: string) => {
+const offText = (id: string, deps: S4Deps = {}) => {
   const s = s4ById(id)!;
-  return `No key found under ${s.env.join(", ")}. ${keyOffText([s.env[0]], s.signup ?? s.name)}`;
+  if (termsOff(id, deps)) return TERMS_OFF_TEXT;
+  const names = [...s.env, ...(s.envAlso ?? [])];
+  return `No key found under ${names.join(", ")}. ${keyOffText([s.env[0]], s.signup ?? s.name)}`;
 };
 
 async function defaultRecord(sqlIn: Sql | undefined): Promise<Record4> {
@@ -494,28 +521,33 @@ export async function loadNbp(deps: S4Deps = {}): Promise<View<NbpRow>> {
 }
 
 // ------------------------------------------------------------------ three extra forecasts (keyed, OFF until a key is found)
-type FcId = "openweathermap" | "weatherapi" | "visual-crossing";
-const FC: Record<FcId, { key: string; source: string; host: string; url: (s: S4Station) => string; withKey: (url: string, key: string) => string; parse: (json: unknown, s: S4Station) => DayForecast[]; store: string | null }> = {
+type FcId = "openweathermap" | "weatherapi" | "visual-crossing" | "tomorrow-io" | "xweather";
+const FC: Record<FcId, { key: string; source: string; host: string; url: (s: S4Station) => string; withKey: (url: string, key: string, also: string | null) => string; parse: (json: unknown, s: S4Station) => DayForecast[]; store: string | null; two?: boolean }> = {
+  // Unlock round. Tomorrow.io bars storing its unaltered feed and Xweather bars caching past the answer's own cache
+  // headers: neither is written to the store, and purgeLimited drops their working copies after 24 hours.
+  "tomorrow-io": { key: "feed:s4-tomorrow-forecast", source: "Tomorrow.io", host: TOMORROW_HOST, url: tomorrowUrl, withKey: (u, k) => `${u}&apikey=${encodeURIComponent(k)}`, parse: parseTomorrow, store: null },
+  xweather: { key: "feed:s4-xweather-forecast", source: "Xweather", host: XWEATHER_HOST, url: xweatherUrl, withKey: (u, k, also) => `${u}&client_id=${encodeURIComponent(k)}&client_secret=${encodeURIComponent(also ?? "")}`, parse: parseXweather, store: null, two: true },
   openweathermap: { key: "feed:s4-owm-forecast", source: "OpenWeatherMap", host: OWM_HOST, url: owmUrl, withKey: (u, k) => `${u}&appid=${encodeURIComponent(k)}`, parse: parseOwm, store: "owm" },
   // WeatherAPI.com allows a forecast to be kept 24 hours at most: nothing of it is written to the store.
   weatherapi: { key: "feed:s4-weatherapi-forecast", source: "WeatherAPI.com", host: WEATHERAPI_HOST, url: weatherApiUrl, withKey: (u, k) => `${u}&key=${encodeURIComponent(k)}`, parse: parseWeatherApi, store: null },
   "visual-crossing": { key: "feed:s4-vc-forecast", source: "Visual Crossing", host: VC_HOST, url: vcUrl, withKey: (u, k) => `${u}&key=${encodeURIComponent(k)}`, parse: parseVc, store: "vc" },
 };
 export async function loadExtraForecast(id: FcId, deps: S4Deps = {}): Promise<View<DayForecast>> {
-  const key = keyOf(id, deps);
   const f = FC[id];
+  const also = f.two ? alsoKeyOf(id, deps) : null;
+  const key = f.two && !also ? null : keyOf(id, deps);
   const at = deps.now ?? Date.now();
   const gap = Math.max(0, deps.gapMs ?? 1300);
   const v = await runReader<Array<[S4Station, unknown]>, DayForecast>({
     id: `${id}:forecast`, key: f.key, source: f.source, host: f.host, lane: "feeds", cadenceMs: 12 * HOUR, budgetMs: 25_000, timeoutMs: 6000,
-    off: key ? null : offText(id),
+    off: key ? null : offText(id, deps),
     read: async (get, now) => {
       const out: Array<[S4Station, unknown]> = [];
       for (const s of S4_STATIONS) {
         // One request per station, each taken from the quota first; a spent quota ends the run with what was read.
         if (!(await another(deps, id, now))) break;
         if (out.length) await pause(gap);
-        const json = await get(f.withKey(f.url(s), key as string));
+        const json = await get(f.withKey(f.url(s), key as string, also));
         if (json != null) out.push([s, json]);
       }
       return out.length ? out : null;
@@ -543,7 +575,7 @@ export async function loadExtraForecast(id: FcId, deps: S4Deps = {}): Promise<Vi
 export type MsRow = EodRow & { readAt: string };
 export async function loadMarketstack(deps: S4Deps = {}): Promise<View<MsRow>> {
   const key = keyOf("marketstack", deps);
-  const base = { id: "marketstack:eod", key: "feed:s4-marketstack-eod", source: "Marketstack, end of day", host: MARKETSTACK_HOST, lane: "feeds" as const, cadenceMs: Math.floor(DAY / MS_CALLS_PER_DAY), quota: "marketstack", budgetMs: 15_000, timeoutMs: 12_000, off: key ? null : offText("marketstack") };
+  const base = { id: "marketstack:eod", key: "feed:s4-marketstack-eod", source: "Marketstack, end of day", host: MARKETSTACK_HOST, lane: "feeds" as const, cadenceMs: Math.floor(DAY / MS_CALLS_PER_DAY), quota: "marketstack", budgetMs: 15_000, timeoutMs: 12_000, off: key ? null : offText("marketstack", deps) };
   const old = key ? await keptRows<MsRow>({ ...base, read: async () => null, parse: () => [] }, deps) : [];
   return runReader<unknown, MsRow>({
     ...base,
@@ -555,6 +587,151 @@ export async function loadMarketstack(deps: S4Deps = {}): Promise<View<MsRow>> {
     },
     checks: [checks.nonEmpty<MsRow>(), checks.uniqueBy<MsRow>((r) => r.symbol, "listings")],
   }, deps);
+}
+
+
+// ================================================================== the unlock round (owner 2026-12-09: "Personal non commercial")
+// Every reader below keeps its rows for the site's own models and research and is shown on no page (the catalog's
+// display is "internal"): each provider's terms allow personal use and bar passing the data on, or say nothing of it.
+
+// ------------------------------------------------------------------ MySportsFeeds: NFL games with box scores, and injuries
+const MSF_BOX_PER_RUN = 3;
+/**
+ * One request for the nine days of games, then up to three box scores of finished games not kept yet (oldest first),
+ * each taken from the quota first. A box score, once kept, is never asked again. Read every 6 hours: at most 16
+ * requests a day, 12 on a usual one.
+ */
+export async function loadMsfGames(deps: S4Deps = {}): Promise<View<MsfGame>> {
+  const key = keyOf("mysportsfeeds", deps);
+  const base = { id: "mysportsfeeds:games", key: "feed:s4-msf-games", source: "MySportsFeeds", host: MSF_HOST, lane: "feeds" as const, cadenceMs: 6 * HOUR, quota: "mysportsfeeds", budgetMs: 24_000, timeoutMs: 6000, off: key ? null : offText("mysportsfeeds", deps) };
+  const old = key ? await keptRows<MsfGame>({ ...base, read: async () => null, parse: () => [] }, deps) : [];
+  const gap = Math.max(0, deps.gapMs ?? 1500);
+  return runReader<MsfGame[], MsfGame>({
+    ...base,
+    read: async (get, now) => {
+      const headers = msfHeaders(key as string);
+      const json = await get(msfGamesUrl(now), { headers });
+      if (json == null) return null;
+      const games = msfMerge(parseMsfGames(json), old);
+      if (!games.length) return null;
+      for (const g of msfBoxDue(games, MSF_BOX_PER_RUN)) {
+        if (!(await another(deps, "mysportsfeeds", now))) break;
+        await pause(gap);
+        g.box = parseMsfBox(await get(msfBoxUrl(g.key), { headers }), g, new Date(now).toISOString());
+      }
+      return games;
+    },
+    parse: (raw) => raw,
+    checks: [checks.nonEmpty<MsfGame>(), checks.uniqueBy<MsfGame>((g) => String(g.id), "games"), checks.range<MsfGame>((g) => g.homeScore, 0, 100, "home scores"), checks.range<MsfGame>((g) => g.awayScore, 0, 100, "away scores")],
+  }, deps);
+}
+export async function loadMsfInjuries(deps: S4Deps = {}): Promise<View<MsfInjury>> {
+  const key = keyOf("mysportsfeeds", deps);
+  return runReader<unknown, MsfInjury>({
+    id: "mysportsfeeds:injuries", key: "feed:s4-msf-injuries", source: "MySportsFeeds (injuries)", host: MSF_HOST, lane: "feeds", cadenceMs: 12 * HOUR, quota: "mysportsfeeds", budgetMs: 10_000, timeoutMs: 8000,
+    off: key ? null : offText("mysportsfeeds", deps),
+    read: async (get) => get(msfInjuriesUrl(), { headers: msfHeaders(key as string) }),
+    parse: (raw) => parseMsfInjuries(raw),
+    checks: [checks.nonEmpty<MsfInjury>(), checks.uniqueBy<MsfInjury>((p) => String(p.id), "players")],
+  }, deps);
+}
+
+// ------------------------------------------------------------------ GridIron Data: each player's injury status, once a day
+export async function loadGridiron(deps: S4Deps = {}): Promise<View<GridPlayer>> {
+  const key = keyOf("gridiron", deps);
+  return runReader<unknown, GridPlayer>({
+    id: "gridiron:players", key: "feed:s4-gridiron-players", source: "GridIron Data", host: GRIDIRON_HOST, lane: "feeds", cadenceMs: DAY, quota: "gridiron", budgetMs: 12_000, timeoutMs: 10_000,
+    off: key ? null : offText("gridiron", deps),
+    read: async (get) => get(gridironPlayersUrl(), { headers: gridironHeaders(key as string) }),
+    parse: (raw) => parseGridPlayers(raw),
+    checks: [checks.nonEmpty<GridPlayer>(), checks.uniqueBy<GridPlayer>((p) => p.id, "players")],
+  }, deps);
+}
+
+/** A reader that asks a few names a run in rotation and keeps the newest row per name beside the older ones. */
+async function rotating<Row>(id: string, deps: S4Deps, spec: { readerId: string; key: string; source: string; host: string; cadenceMs: number; names: (runIndex: number) => string[]; ask: (get: Parameters<ReaderSpec<unknown, Row>["read"]>[0], name: string, now: number, key: string) => Promise<Row[]>; rowKey: (r: Row) => string; keep: number; gapMs: number }): Promise<View<Row>> {
+  const key = keyOf(id, deps);
+  const base = { id: spec.readerId, key: spec.key, source: spec.source, host: spec.host, lane: "feeds" as const, cadenceMs: spec.cadenceMs, quota: id, budgetMs: 24_000, timeoutMs: 6000, off: key ? null : offText(id, deps) };
+  const old = key ? await keptRows<Row>({ ...base, read: async () => null, parse: () => [] }, deps) : [];
+  const gap = Math.max(0, deps.gapMs ?? spec.gapMs);
+  return runReader<Row[], Row>({
+    ...base,
+    read: async (get, now) => {
+      const got: Row[] = [];
+      let asked = 0;
+      for (const name of spec.names(Math.floor(now / spec.cadenceMs))) {
+        // runReader took the first request from the quota; each further one is taken here.
+        if (asked && !(await another(deps, id, now))) break;
+        if (asked++) await pause(gap);
+        got.push(...(await spec.ask(get, name, now, key as string)));
+      }
+      if (!got.length) return null;
+      // One row per key: the later answer wins (a game listed on two days), then the kept rows not read this time.
+      const fresh = [...new Map(got.map((r) => [spec.rowKey(r), r])).values()];
+      const seen = new Set(fresh.map(spec.rowKey));
+      return [...fresh, ...old.filter((o) => !seen.has(spec.rowKey(o)))].slice(0, spec.keep);
+    },
+    parse: (raw) => raw,
+    checks: [checks.nonEmpty<Row>(), checks.uniqueBy<Row>(spec.rowKey, "rows")],
+  }, deps);
+}
+
+// ------------------------------------------------------------------ Massive: minute bars as one summary a session (research only)
+export type MinuteRow = MinuteDay & { readAt: string };
+/** Four ticker-days a run, four seconds apart (inside its 5 calls a minute), twice a day: 8 requests a day. */
+export const loadMassive = (deps: S4Deps = {}): Promise<View<MinuteRow>> =>
+  rotating<MinuteRow>("massive", deps, {
+    readerId: "massive:minutes", key: "feed:s4-massive-minutes", source: "Massive (minute bars, research only)", host: MASSIVE_HOST, cadenceMs: 12 * HOUR, names: (i) => massiveBatch(i), rowKey: (r) => `${r.ticker}:${r.day}`, keep: 400, gapMs: 4000,
+    ask: async (get, ticker, now, key) => {
+      const day = lastWeekday(now);
+      const row = parseMassiveMinutes(await get(massiveMinuteUrl(ticker, day), { headers: massiveHeaders(key) }), ticker, day);
+      return row ? [{ ...row, readAt: new Date(now).toISOString() }] : [];
+    },
+  });
+
+// ------------------------------------------------------------------ EODHD: the latest close of a few foreign listings (research only)
+export type EodCheckRow = EodCheck & { readAt: string };
+export const loadEodhd = (deps: S4Deps = {}): Promise<View<EodCheckRow>> =>
+  rotating<EodCheckRow>("eodhd", deps, {
+    readerId: "eodhd:eod", key: "feed:s4-eodhd-eod", source: "EODHD (spot checks, research only)", host: EODHD_HOST, cadenceMs: 12 * HOUR, names: (i) => eodhdBatch(i), rowKey: (r) => r.symbol, keep: 60, gapMs: 1500,
+    ask: async (get, symbol, now, key) => {
+      const row = parseEodhd(await get(`${eodhdUrl(symbol, now)}&api_token=${encodeURIComponent(key)}`), symbol);
+      return row ? [{ ...row, readAt: new Date(now).toISOString() }] : [];
+    },
+  });
+
+// ------------------------------------------------------------------ API-Ninjas: NFL scores for yesterday and today (cross-check only)
+export const loadNinjasNfl = (deps: S4Deps = {}): Promise<View<NinjaGame>> =>
+  rotating<NinjaGame>("api-ninjas", deps, {
+    readerId: "api-ninjas:nfl", key: "feed:s4-apininjas-nfl", source: "API-Ninjas (NFL games)", host: NINJAS_HOST, cadenceMs: 12 * HOUR, names: () => ["-1", "0"], rowKey: (r) => r.id, keep: 80, gapMs: 1500,
+    ask: async (get, back, now, key) => parseNinjaGames(await get(ninjasGamesUrl(isoDay(now + Number(back) * DAY)), { headers: ninjasHeaders(key) })),
+  });
+
+// ------------------------------------------------------------------ TheSportsDB: each league's last result (cross-check only)
+export const loadTsdb = (deps: S4Deps = {}): Promise<View<TsdbEvent>> =>
+  rotating<TsdbEvent>("thesportsdb", deps, {
+    readerId: "thesportsdb:events", key: "feed:s4-thesportsdb-events", source: "TheSportsDB", host: TSDB_HOST, cadenceMs: DAY, names: () => TSDB_LEAGUES.map((l) => l.league), rowKey: (r) => `${r.league}:${r.id}`, keep: 80, gapMs: 2500,
+    ask: async (get, league, _now, key) => parseTsdbEvents(await get(tsdbPastUrl(key, TSDB_LEAGUES.find((l) => l.league === league)!.id)), league),
+  });
+
+// ------------------------------------------------------------------ storage limits that still apply under personal use
+/**
+ * Drops every kept copy that has outlived its provider's limit (sources4/unlock.ts KEEP_LIMIT_HOURS: WeatherAPI.com,
+ * Tomorrow.io and Xweather forecasts 24 hours, TMDB 6 months, Massive 30 days). A live reader rewrites its copy well
+ * inside the limit, so this only ever removes the copy of a reader that has stopped. Returns the keys dropped.
+ */
+export async function purgeLimited(deps: S4Deps = {}, now: number = deps.now ?? Date.now()): Promise<string[]> {
+  try {
+    const sql = deps.sql ?? (await (await import("./db.ts")).getSql());
+    const keys = Object.keys(KEEP_LIMIT_HOURS);
+    const rows = await sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${keys}::text[])`;
+    const withData = rows.map((r) => ({ key: r.key, v: (typeof r.value === "string" ? JSON.parse(r.value) : r.value) as { at?: number; data?: unknown } | null })).filter((r) => r.v?.data != null);
+    const gone = overLimit(withData.map((r) => ({ key: r.key, atMs: Number(r.v?.at) })), now);
+    for (const key of gone) await sql`delete from kv where key = ${key}`;
+    return gone;
+  } catch {
+    return [];
+  }
 }
 
 // ------------------------------------------------------------------ the collector's job (feeds lane, warm step "sources4")
@@ -577,6 +754,16 @@ export const S4_JOBS: readonly Job[] = [
   { name: "WeatherAPI.com forecast", key: "feed:s4-weatherapi-forecast", everyMs: 12 * HOUR, id: "weatherapi", budgetMs: 26_000, run: (d) => u(loadExtraForecast("weatherapi", d)) },
   { name: "Visual Crossing forecast", key: "feed:s4-vc-forecast", everyMs: 12 * HOUR, id: "visual-crossing", budgetMs: 26_000, run: (d) => u(loadExtraForecast("visual-crossing", d)) },
   { name: "Marketstack end of day", key: "feed:s4-marketstack-eod", everyMs: 12 * HOUR, id: "marketstack", budgetMs: 16_000, run: (d) => u(loadMarketstack(d)) },
+  // Unlock round (2026-12-09): read under personal-use terms. Tomorrow.io's key is saved; the rest wait for theirs.
+  { name: "Tomorrow.io forecast", key: "feed:s4-tomorrow-forecast", everyMs: 12 * HOUR, id: "tomorrow-io", budgetMs: 26_000, run: (d) => u(loadExtraForecast("tomorrow-io", d)) },
+  { name: "Xweather forecast", key: "feed:s4-xweather-forecast", everyMs: 12 * HOUR, id: "xweather", budgetMs: 26_000, run: (d) => u(loadExtraForecast("xweather", d)) },
+  { name: "MySportsFeeds NFL games and box scores", key: "feed:s4-msf-games", everyMs: 6 * HOUR, id: "mysportsfeeds", budgetMs: 25_000, run: (d) => u(loadMsfGames(d)) },
+  { name: "MySportsFeeds NFL injuries", key: "feed:s4-msf-injuries", everyMs: 12 * HOUR, id: "mysportsfeeds", budgetMs: 11_000, run: (d) => u(loadMsfInjuries(d)) },
+  { name: "GridIron Data players", key: "feed:s4-gridiron-players", everyMs: DAY, id: "gridiron", budgetMs: 13_000, run: (d) => u(loadGridiron(d)) },
+  { name: "Massive minute bars", key: "feed:s4-massive-minutes", everyMs: 12 * HOUR, id: "massive", budgetMs: 25_000, run: (d) => u(loadMassive(d)) },
+  { name: "EODHD spot checks", key: "feed:s4-eodhd-eod", everyMs: 12 * HOUR, id: "eodhd", budgetMs: 25_000, run: (d) => u(loadEodhd(d)) },
+  { name: "API-Ninjas NFL games", key: "feed:s4-apininjas-nfl", everyMs: 12 * HOUR, id: "api-ninjas", budgetMs: 25_000, run: (d) => u(loadNinjasNfl(d)) },
+  { name: "TheSportsDB last results", key: "feed:s4-thesportsdb-events", everyMs: DAY, id: "thesportsdb", budgetMs: 25_000, run: (d) => u(loadTsdb(d)) },
 ];
 
 /**
@@ -591,8 +778,9 @@ async function markOff(job: Job, deps: S4Deps, at: number): Promise<void> {
     const sql = deps.sql ?? (await (await import("./db.ts")).getSql());
     const [row] = await sql<{ value: unknown }>`select value from kv where key = ${job.key}`;
     const kept = row ? (typeof row.value === "string" ? JSON.parse(row.value) : row.value) as { data?: unknown } : null;
-    if (kept?.data != null) return;
-    await sql`insert into kv (key, value, at) values (${job.key}, ${JSON.stringify({ at, data: null, off: "no key found", every: job.everyMs ?? DAY })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+    // Unlock round: a copy held under personal-use terms is dropped, not kept, once the site is marked commercial.
+    if (kept?.data != null && !termsOff(job.id, deps)) return;
+    await sql`insert into kv (key, value, at) values (${job.key}, ${JSON.stringify({ at, data: null, off: termsOff(job.id, deps) ? "site marked commercial" : "no key found", every: job.everyMs ?? DAY })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
   } catch {
     /* the marker is a convenience for the feed check; a database that does not answer changes nothing */
   }
@@ -606,9 +794,23 @@ async function markOff(job: Job, deps: S4Deps, at: number): Promise<void> {
 export async function warmSources4(until: number, deps: S4Deps = {}, jobs: readonly Job[] = S4_JOBS): Promise<string> {
   const parts: string[] = [];
   let short = false;
-  for (const job of jobs) {
+  // Storage limits first (a few rows of the site's own database, no outside request).
+  const gone = deps.sql || (typeof process !== "undefined" && process.env?.DATABASE_URL) ? await purgeLimited(deps) : [];
+  if (gone.length) parts.push(`dropped past their storage limit: ${gone.join(", ")}`);
+  // Unlock round (2026-12-09). Health showed eight of this job's feeds "never read yet" a day after it shipped: jobs
+  // ran in list order, each needing its whole budget free, so the ones at the end (and every switched-off reader with
+  // a 26-second budget) never got a turn. Now a switched-off reader, which asks nothing, is always visited; the others
+  // start from a different place each run (the 10-minute count), so every reader comes to the front in turn.
+  const isOff = (job: Job) => {
+    const src = s4ById(job.id);
+    return !!src && src.env.length > 0 && (keyOf(job.id, deps) == null || (!!src.envAlso && alsoKeyOf(job.id, deps) == null));
+  };
+  const on = jobs.filter((j) => !isOff(j));
+  const from = on.length ? Math.floor((deps.now ?? Date.now()) / (10 * MIN)) % on.length : 0;
+  const ordered = jobs === S4_JOBS ? [...jobs.filter(isOff), ...on.slice(from), ...on.slice(0, from)] : jobs;
+  for (const job of ordered) {
     const started = Date.now();
-    if (until - started < job.budgetMs + 2000) {
+    if (!isOff(job) && until - started < job.budgetMs + 2000) {
       parts.push(`${job.name} waits its turn`);
       short = true;
       continue;
@@ -616,7 +818,7 @@ export async function warmSources4(until: number, deps: S4Deps = {}, jobs: reado
     const at = deps.now ?? started;
     const v = await safeFeed(job.run(deps), job.name);
     if (v.off) {
-      parts.push(`${job.name} off (no key)`);
+      parts.push(`${job.name} off (${termsOff(job.id, deps) ? "site marked commercial" : "no key"})`);
       await markOff(job, deps, at);
     }
     else if (v.note && /turned a request down/.test(v.note)) parts.push(`${job.name} paused after a refusal`);
@@ -629,7 +831,7 @@ export async function warmSources4(until: number, deps: S4Deps = {}, jobs: reado
 }
 
 // ------------------------------------------------------------------ health and the Sources page (kept copies only)
-export type S4Health = { keys: KeyHealth[]; readers: Array<{ name: string; state: string; readAt: string | null }>; balldontlieTier: string; marketstack: string; note: string };
+export type S4Health = { keys: KeyHealth[]; readers: Array<{ name: string; state: string; readAt: string | null }>; balldontlieTier: string; marketstack: string; note: string; /** Unlock round: the switch (site-terms.ts) and the sources read under personal-use terms. */ personalUse: { nonCommercial: boolean; sentence: string; sources: string[]; storageLimits: Record<string, number> } };
 /** Names and yes/no only. No key value, length or fragment is read into the answer. */
 export async function sources4Health(deps: S4Deps = {}): Promise<S4Health> {
   const { ensureEnvAliases } = await import("./outside/env-alias.ts");
@@ -639,7 +841,7 @@ export async function sources4Health(deps: S4Deps = {}): Promise<S4Health> {
   const readers: S4Health["readers"] = [];
   for (const job of S4_JOBS) {
     const v = await safeFeed(job.run(d), job.name);
-    readers.push({ name: job.name, state: v.off ? "off: no key found" : v.note ? v.note : v.readAt ? "read" : "not read yet", readAt: v.readAt });
+    readers.push({ name: job.name, state: v.off ? (termsOff(job.id, d) ? "off: site marked commercial" : "off: no key found") : v.note ? v.note : v.readAt ? "read" : "not read yet", readAt: v.readAt });
   }
   const tier = await safeFeed(loadBdlTier(d), "BALLDONTLIE");
   return {
@@ -648,9 +850,15 @@ export async function sources4Health(deps: S4Deps = {}): Promise<S4Health> {
     balldontlieTier: tier.off ? "off: no key found" : bdlTierLine(tier.data ? bdlTierFromRows(tier.data.rows) : null),
     marketstack: marketstackBudget(),
     note: "Synoptic observations are kept for research only and shown on no page (its terms limit public data to internal use). The BALLDONTLIE ladder lists which paid endpoints the key returned.",
+    personalUse: personalUseView(deps),
   };
 }
 export { BDL_LADDER };
+/** The Sources page's personal-use block: the switch, the sentence and the sources it covers. No request, no key. */
+export function personalUseView(deps: S4Deps = {}) {
+  const nonCommercial = deps.nonCommercial ?? SITE_NONCOMMERCIAL;
+  return { nonCommercial, sentence: nonCommercial ? `${PERSONAL_SENTENCE}.` : "The site is marked commercial (SITE_NONCOMMERCIAL=0): every source read under personal-use terms is switched off.", sources: personalSources().map((s) => s.name), storageLimits: { ...KEEP_LIMIT_HOURS } };
+}
 
 /** The Sources page's "Data use" table (sources4/catalog.ts dataUseRows) from the store's coverage. */
 export async function loadDataUse(sqlIn?: Sql, now: number = Date.now()) {
