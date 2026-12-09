@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-09",
+    title: "Revenue growth test: read on the site's own server; evidence on every Under $10 card",
+    changes: [
+      { kind: "model", text: "The four tests behind \"will revenue growth continue?\" are now read and scored on the site's own server, which is where the SEC connection already is. It reads the SEC's quarterly data sets one file at a time (59 files, 2012 to now, one request each), keeps each company's revenue as it stood in every filing, and scores the four tests once when every file is in. Nothing about the tests changed: the same rules, the same model and the same pass marks written down on 8 December, and a check that the server's way of reading the files gives exactly the same figures as the original one. Until it has finished, the cards still show facts and no chance." },
+      { kind: "feature", text: "You can see how far it has got: the note above the Under $10 lists, the four tests' rows on the Tests tab, and the health page (detail view) each say how many of the files are stored, then how many groups of companies are worked out, then that it is scored. The verdicts appear on the Tests tab, and the chance, the range and the base-rate sentence on every growth card, when the results file is added to the site." },
+      { kind: "data", text: "\"Evidence from the latest report\" was empty on the Under $10 cards because the step that reads each company's SEC figures and the step that worked out the evidence each waited for the other. The Under $10 companies are now read first, and the evidence (deferred revenue, contracted work, receivables and inventory against sales, margin, acquisitions, one-off revenue) is worked out from the same file in the same read, with no extra request. The cards fill in over the next few runs." },
+      { kind: "fix", text: "The step that reads company figures from the SEC could spend its whole turn waiting on one slow file. Each read now has only the time the turn has left, and the run log says how long the turn had and how long its slowest read took." },
+    ],
+  },
+  {
+    date: "2026-12-09",
     title: "What to buy and bet on: every market ranked by the best model we have, each list labelled untested or passed",
     changes: [
       { kind: "feature", text: "New page at the top of the menu, \"What to buy and bet on\", and a card on Today. It ranks bets, big movers, monthly stocks and coins from the best model the site has for each. Every list carries a badge with its live record. None of the four has passed a test yet, so every row reads \"Our lean … (untested)\"; firm buy or bet wording appears only after a list's own registered test passes. No stake, number of shares or order anywhere." },

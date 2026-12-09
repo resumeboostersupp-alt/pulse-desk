@@ -63,10 +63,12 @@ type Fetch = typeof fetch;
  * One sec.gov request with the declared contact. Null without a contact (nothing is requested) or on any answer
  * other than 200; a 403 or 429 throws SecRefused so the caller can stop asking.
  */
-export async function secRequest(url: string, fetchImpl: Fetch = fetch, ms = 15_000, accept?: string): Promise<Response | null> {
+export async function secRequest(url: string, fetchImpl: Fetch = fetch, ms = 15_000, accept?: string, seen?: { status?: number }): Promise<Response | null> {
   const headers = secHeaders(accept);
   if (!headers) return null;
   const res = await fetchImpl(url, { headers, signal: AbortSignal.timeout(ms) });
+  // A caller that must tell "not published" (404) from "did not answer" reads the status here.
+  if (seen) seen.status = res.status;
   if (res.status === 403 || res.status === 429) {
     await res.body?.cancel().catch(() => undefined);
     throw new SecRefused(res.status);
@@ -95,8 +97,8 @@ export const fetchCompanyFacts = async (cik: string, fetchImpl: Fetch = fetch): 
 };
 
 /** The whole facts file as the SEC sends it, for a caller that reads more than revenue from the one request. */
-export const fetchCompanyFactsJson = async (cik: string, fetchImpl: Fetch = fetch): Promise<unknown | null> =>
-  get(`https://data.sec.gov/api/xbrl/companyfacts/CIK${cik}.json`, fetchImpl, 20_000);
+export const fetchCompanyFactsJson = async (cik: string, fetchImpl: Fetch = fetch, ms = 20_000): Promise<unknown | null> =>
+  get(`https://data.sec.gov/api/xbrl/companyfacts/CIK${cik}.json`, fetchImpl, ms);
 
 export type SecView = { end: string; revenue: number; yearAgo: number | null; yoy: number | null; filed: string | null; ageDays: number };
 

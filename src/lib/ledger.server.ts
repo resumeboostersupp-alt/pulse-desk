@@ -1386,6 +1386,10 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     // The news coverage engine (coverage.ts): distinct stories per company, coin, sector and topic against their own
     // 30-day usual, from the kept headlines only (no outside request); after 21:00 UTC also the day's forward record.
     "news coverage": async () => (await import("@/lib/coverage.server")).collectCoverage(sql),
+    // The revenue-growth history test, run where the SEC contact is (revgrowth-history.server.ts, 2026-12-09): off
+    // until /api/jobs?mode=revgrowth-on. Last, so it never takes time from another step: one quarterly SEC data-set
+    // file a pass (one request to www.sec.gov), only with 45 s left; its scoring waits for a call of its own.
+    "revgrowth history": async (until) => (await (await import("@/lib/revgrowth-history.server")).runRevgrowthHistory(sql, { until, source: "collector", maxFiles: 1 })).note,
   };
   // Idle checks for the heavy steps (collector-budget.ts, round 2026-12-08): each returns the step's own note when it
   // has no work due this run, else null. With less than a heavy floor left, a step whose check says idle is written

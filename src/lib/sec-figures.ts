@@ -99,14 +99,39 @@ export const SEC_FIGS_REREAD_DAYS = 7;
  * then never read, then oldest read first. Only companies due (never read, or read over SEC_FIGS_REREAD_DAYS ago;
  * a failed read after a day) are returned.
  */
-export function secFigsOrder(onLists: readonly string[], universe: readonly string[], readAt: ReadonlyMap<string, { at: number; ok: boolean }>, nowMs: number): string[] {
+export function secFigsOrder(onLists: readonly string[], universe: readonly string[], readAt: ReadonlyMap<string, { at: number; ok: boolean }>, nowMs: number, cards: CardsFirst | null = null): string[] {
+  // An Under $10 card with no "evidence from the latest report" yet (revgrowth2, 2026-12-09): the evidence is worked
+  // out from the very file this step fetches, so the card's company goes first, and is due as soon as the reader will
+  // fetch again (a kept copy under a day old is answered from the store, with no file to read the evidence from).
+  const wantsEvidence = (s: string) => {
+    if (!cards || !cards.cheap.has(s) || cards.settled.has(s)) return false;
+    const e = readAt.get(s);
+    return !e || nowMs - e.at > 86_400_000;
+  };
   const due = (s: string) => {
+    if (wantsEvidence(s)) return true;
     const e = readAt.get(s);
     if (!e) return true;
     return nowMs - e.at > (e.ok ? SEC_FIGS_REREAD_DAYS : 1) * 86_400_000;
   };
   const all = [...new Set([...onLists, ...universe])].filter(due);
   const first = new Set(onLists);
-  const rank = (s: string) => (first.has(s) ? 0 : readAt.has(s) ? 2 : 1);
+  const rank = (s: string) => (wantsEvidence(s) ? -1 : first.has(s) ? 0 : readAt.has(s) ? 2 : 1);
   return all.sort((a, b) => rank(a) - rank(b) || (readAt.get(a)?.at ?? 0) - (readAt.get(b)?.at ?? 0) || (a < b ? -1 : 1));
+}
+
+/** The Under $10 companies (the growth cards), and those whose evidence is already kept or was tried in the last week. */
+export type CardsFirst = { cheap: ReadonlySet<string>; settled: ReadonlySet<string> };
+/** Where the step notes the cards it tried and found nothing to keep for (so they do not stay first for ever). */
+export const EVIDENCE_TRIED_KEY = "revgrowth-evidence-tried";
+
+/** A read's own time limit: the SEC reader's 20 s, cut to what the pass has left (never under 5 s), so one slow file cannot take the pass past its end. */
+export function readTimeoutMs(leftMs: number): number {
+  return Math.max(5_000, Math.min(20_000, Math.round(leftMs) + 2_000));
+}
+
+/** The pass's own account of its time, for the run log: how long it had, and its slowest read. */
+export function passTiming(budgetMs: number, slowestMs: number, reads: number): string {
+  const s = (ms: number) => `${(ms / 1000).toFixed(ms < 10_000 ? 1 : 0)} s`;
+  return reads ? `had ${s(budgetMs)}, slowest read ${s(slowestMs)}` : `had ${s(budgetMs)}`;
 }

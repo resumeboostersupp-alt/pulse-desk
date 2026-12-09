@@ -151,3 +151,59 @@ filing date; "no guidance given" is said when none is found.
 
 Each estimate shown is written once per company and reported quarter and graded automatically when the next quarter
 (a, b, c) and the fourth quarter on (d) are on file (2026-12-08-revgrowth-forward).
+
+## 9. Where the history test runs (revgrowth2, written 2026-12-09 before any file was read or any outcome computed)
+
+Sections 1 to 8 planned the run on the GitHub Actions runner. The runner has no SEC contact to declare (the repository
+holds no SEC_CONTACT secret) and the deployed server does (owner, 2026-12-08: "SEC is already connected"), so the
+history is read and scored on the DEPLOYED SERVER. The register entries name both places ("RUNNER ONLY (GitHub Actions
+or the deployed server ...)"). Nothing below changes a register entry, a feature, the model, a split, a baseline or a
+pass bar. No data-set file has been read anywhere and no row, score or verdict exists as this is written.
+
+Route: (a) the quarterly Financial Statement Data Sets, the registered source. One zip a request (59 files, 2012q1 to
+2026q3; about 60 MB each), read into memory, sub.txt and num.txt inflated as a stream and passed line by line through
+the registered parser (parseSub, parseNum). The XBRL "frames" route was not taken: it gives the latest value per
+period, not what each filing said, so it would not be point in time.
+
+What is the same, and how that is known:
+- The parser, the vintages, the decision rows, the labels and the scoring are the same functions
+  (src/lib/revgrowth-fsds.ts, src/lib/revgrowth-score.ts), imported by both drivers. The script's fold was moved,
+  statement for statement, into src/lib/revgrowth-history.ts (foldFile, panelRows) and the script now calls it there.
+- The server cannot hold every file's facts at once, so it keeps each file as compact packs and folds them one group of
+  companies at a time (32 groups by a hash of the company number). src/lib/revgrowth-history.test.ts shows, on made-up
+  files with restated comparatives, amended filings, two filings accepted in the same second, a repeated accession
+  number, two revenue tags in one filing and tags outside the revenue list, that this gives the same decision rows in
+  the same order, bit for bit, and the same results file to the character, as the script's fold.
+
+Differences from the script as registered, each written here before any outcome. None changes what is measured:
+1. WHERE: the collector step "revgrowth history" and the call /api/jobs?revgrowth=run on the deployed server, instead
+   of scripts/backtest-revgrowth.mjs on the runner. "Judged once, on the first complete run" now means the first
+   complete run of that step: the results are written only if none exist, and the step never scores again.
+2. WHAT IS KEPT OF A FILE: every filing of a kept form (10-Q, 10-K, their amendments, 10-QT, 10-KT) with its company
+   number, period, form, acceptance time and filer status, and the revenue facts the parser stages for it. Not kept:
+   the company's name and SIC code (no rule in entries a to d reads them) and the tags outside the revenue list. The
+   script kept those tags for the extras entry (2026-12-08-revgrowth-extras-history), which no code scores yet; that
+   entry stays "not yet run" and will need its own pass over the same files.
+3. THE FILE LIST is fixed when the step first runs (2012q1 to the newest quarter that has ended then). The script
+   worked it out each time it ran; a run spread over days must not gain a file half way.
+4. A FILE THAT DOES NOT ANSWER: the script lists any answer but 200 (other than a refusal) as "not published" and goes
+   on without it. The server lists a file as not published only on a 404; a timeout or a 5xx is tried again on a later
+   pass, and the scoring does not start until every file is stored or 404. A 404 for any file but the newest two
+   (which may simply not be published yet) stops the run before scoring until someone has looked at it and either
+   asked for the files again or accepted the gap, which the results file then lists. This can only make the history
+   more complete, and a test that is judged once is not spent on a history with a hole nobody saw.
+5. UNZIPPING: Node's zlib from the zip's own directory instead of the `unzip` program; lines are split by the same
+   readline call. The same bytes become the same lines.
+6. THE CHANGED-REGISTER GUARD keeps its hashes in the database (kv "revgrowth-history") instead of a file on disk.
+7. TIME: the files are read over several passes rather than in one sitting; the newest acceptance time in the files
+   ("panelEnd", which decides attrition) is taken over all of them, as before.
+8. IF THE SERVER CANNOT FINISH THE SCORING inside its 300-second limit (it cannot be resumed part way), the decision
+   rows it kept are downloaded from the site and scored by the registered script on the runner
+   (`scripts/backtest-revgrowth.mjs score-rows`), still once. The rows and the scoring code are the same either way.
+
+A difference that DID change what is measured would be a new register entry, not a line here. There is none.
+
+Pace: one request per file to www.sec.gov, one file at a time, at least a second apart (in practice one every 10 to 40
+seconds), with the server's declared contact; a 403 or 429 stops every SEC read on the site for a day. The "sec
+figures" step asks data.sec.gov at most twice a second. Together at most 3 requests a second against the SEC's stated
+limit of 10. 59 requests in all (plus one for each file that has to be read again).

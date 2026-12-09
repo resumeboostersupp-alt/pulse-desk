@@ -134,7 +134,10 @@ export const Route = createFileRoute("/api/health")({
           // The long store of daily closes the swing ranking reads (closes-daily.ts): one kept row, never part of "ok".
           const closesStats = await (await import("@/lib/closes-daily.server")).readStats(sql);
           const dailyCloses = { text: (await import("@/lib/closes-daily")).closesLine(closesStats), ...(closesStats ?? {}) };
-          const body = { ok, dailyCloses, checks: health.checks, bets: { level: worst(findings), exchanges, findings, ...(detail ? { picture } : {}) }, quality, ...(database ? { database } : {}), ...(feeds ? { feeds } : {}), ...(network ? { network } : {}), ...(jobs ? { jobs } : {}), ...(listing ? { listing } : {}), ...(featureStore !== undefined ? { featureStore } : {}) };
+          // The revenue-growth history test's progress on the deployed server (revgrowth-history.server.ts): files stored,
+          // groups worked out, scored or not. Detail only, never part of "ok"; null until the step has been switched on.
+          const revgrowthHistory = detail ? await (await import("@/lib/revgrowth-history.server")).revgrowthProgress(sql).catch(() => null) : undefined;
+          const body = { ok, dailyCloses, ...(revgrowthHistory !== undefined ? { revgrowthHistory } : {}), checks: health.checks, bets: { level: worst(findings), exchanges, findings, ...(detail ? { picture } : {}) }, quality, ...(database ? { database } : {}), ...(feeds ? { feeds } : {}), ...(network ? { network } : {}), ...(jobs ? { jobs } : {}), ...(listing ? { listing } : {}), ...(featureStore !== undefined ? { featureStore } : {}) };
           // As of: the newest of the collector's last run and the newest stored price the checks read.
           const asOf = [run?.age, price?.age].filter((a): a is number => a != null).map((a) => new Date(now.getTime() - Number(a) * 60_000).toISOString()).sort().pop() ?? null;
           return apiJson(request, "/api/health", body, { status: ok ? 200 : 503, cache: "no-store", asOf, source: "the site's own database (collector runs, prices, scans, bets, kept feeds)" });

@@ -862,9 +862,11 @@ export async function loadCheapGrowth(now: Date = new Date()): Promise<GrowthBoa
     evidenceItems: Object.fromEntries((["deferred", "rpo", "receivables", "inventory", "margin", "acquired", "oneOff"] as const).map((k) => [k, shownRows.filter((r) => r.evidence?.items.some((i) => i.key === k)).length])),
   };
   const revgrowthForward = revgrowthResults.status === "scored" ? await (await import("@/lib/revgrowth-forward.server")).readRevgrowthForward(sql).then((t) => t.words).catch(() => null) : null;
+  // Until the results file is on the site, the note says where the history run stands on the server (revgrowth-history.server.ts).
+  const revgrowthProgressText = revgrowthResults.status === "scored" ? null : await (await import("@/lib/revgrowth-history.server")).revgrowthProgress(sql).then((p) => (p ? (p.stage === "scored" ? "Scored on the deployed server; the chances show on the cards when the results file is added to the site." : p.text) : null)).catch(() => null);
   return {
     accel,
-    revgrowth: { status: revgrowthResults.status, headline: revgrowthResults.headline, lines: revgrowthResults.status === "scored" ? [revgrowthA, revgrowthB, revgrowthC, revgrowthD].map((x) => x.headline) : [], forward: revgrowthForward },
+    revgrowth: { status: revgrowthResults.status, headline: revgrowthProgressText ?? revgrowthResults.headline, lines: revgrowthResults.status === "scored" ? [revgrowthA, revgrowthB, revgrowthC, revgrowthD].map((x) => x.headline) : [], forward: revgrowthForward },
     rowCoverage,
     registerId: GROWTH_RULE.registerId,
     day: latestRow?.slot ?? null,

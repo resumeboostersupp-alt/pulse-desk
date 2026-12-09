@@ -486,7 +486,7 @@ const NAMES: Record<"a" | "b" | "c" | "d", string> = { a: "Whether a company's r
 /** One plain sentence per entry: rows, the model against the base rate, and both verdicts. */
 export function entryLine(key: "a" | "b" | "c" | "d", s: Scored | null): EntryLine {
   const registerId = REVGROWTH_IDS[key];
-  if (!s) return { registerId, status: "not run", verdict: null, smallVerdict: null, headline: "Written down in advance; not yet run. It reads SEC filings, which only the GitHub Actions runner or the deployed server may fetch." };
+  if (!s) return { registerId, status: "not run", verdict: null, smallVerdict: null, headline: "Written down in advance; not yet run. It reads SEC filings on the deployed server, one quarterly file at a time, and is scored once when every file is read." };
   const e = s.entries[key];
   const part = (g: GroupReport, who: string) => `${who}: ${g.rows.toLocaleString("en-US")} scored company-quarters, ${g.verdict}${g.verdict === "passed" ? "" : ` (${g.why})`}`;
   const extra = e.kind === "chance" && e.all.auc != null ? ` Ranking skill (AUC) ${e.all.auc.toFixed(2)}; largest decile miss ${pct(e.all.maxDecileGap, 1)}.` : e.all.coverage ? ` The 80% range held ${pct(e.all.coverage.pooled, 0)} of outcomes.` : "";

@@ -1,10 +1,13 @@
 name: Revenue growth history test
 
-# "Will revenue growth continue?" (register family revgrowth-2026-12-08; research/revgrowth-design.md). Reads the SEC's
-# Financial Statement Data Sets (one zip per quarter from 2012) with the declared SEC contact, one file at a time, and
-# scores the four registered tests once. sec.gov is never contacted from a builder's machine (owner decision D1), so
-# this is the only place the history is read. Run by hand only. Needs the repository secret SEC_CONTACT (a name and a
-# contact email, as the SEC asks of automated readers); without it the job requests nothing and stops.
+# "Will revenue growth continue?" (register family revgrowth-2026-12-08; research/revgrowth-design.md section 9).
+# The history is the SEC's Financial Statement Data Sets (one zip per quarter from 2012). It is read and scored on the
+# DEPLOYED SERVER, which already declares the SEC contact; this job contacts no SEC host and needs no SEC secret. It
+# only drives the site's own step (src/lib/revgrowth-history.server.ts) with the CRON_SECRET the Watch already uses:
+# switch the step on, call /api/jobs?revgrowth=run until it answers "scored" (each call reads as many files as fit in
+# one server call, then works out the companies' quarters, then scores once), and fetch the generated results file.
+# If the server cannot finish the scoring inside its time limit, the decision rows it kept are downloaded and scored
+# here by the registered script instead (still once). Run by hand only.
 # The results file is always kept as an artifact; it is committed (which redeploys the site) only when asked.
 on:
   workflow_dispatch:
@@ -26,25 +29,57 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 240
     env:
-      SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      SITE: https://pulse-desk-kappa-two.vercel.app
     steps:
-      - name: Stop without the SEC contact
-        run: |
-          if [ -z "$SEC_CONTACT" ]; then echo "SEC_CONTACT is not set for this repository; nothing is requested."; exit 1; fi
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Keep the files already fetched
-        uses: actions/cache@v4
-        with:
-          path: data/cache/fsds
-          key: fsds-${{ github.run_id }}
-          restore-keys: fsds-
-      - name: Fetch the data sets (one at a time; a refusal stops the run)
-        run: node --experimental-strip-types scripts/backtest-revgrowth.mjs fetch
-      - name: Score the registered tests (once)
-        run: node --experimental-strip-types --max-old-space-size=6000 scripts/backtest-revgrowth.mjs score
+      - name: Switch the step on
+        run: |
+          curl -fsS --max-time 60 -H "Authorization: Bearer $CRON_SECRET" "$SITE/api/jobs?mode=revgrowth-on"; echo
+      - name: Run the step until it is scored (a refusal by the SEC stops the job)
+        id: run
+        run: |
+          ready=0
+          stage=unknown
+          for i in $(seq 1 80); do
+            curl -sS --max-time 320 -H "Authorization: Bearer $CRON_SECRET" "$SITE/api/jobs?revgrowth=run" -o run.json || true
+            head -c 700 run.json 2>/dev/null; echo
+            curl -sS --max-time 60 -H "Authorization: Bearer $CRON_SECRET" "$SITE/api/jobs?revgrowth=status" -o state.json || true
+            stage=$(jq -r '.stage // "unknown"' state.json 2>/dev/null || echo unknown)
+            note=$(jq -r '.note // ""' run.json 2>/dev/null || echo "")
+            echo "pass $i: stage $stage"
+            if [ "$stage" = "scored" ]; then break; fi
+            case "$note" in
+              *"stopped:"*|*"paused:"*|*"no SEC contact"*|*"revgrowth history off"*) echo "The step cannot go on: $note"; exit 1 ;;
+              *"another pass holds it"*) sleep 60; continue ;;
+            esac
+            if [ "$stage" = "ready" ]; then
+              ready=$((ready + 1))
+              if [ "$ready" -ge 3 ]; then echo "The server did not finish the scoring; scoring the stored rows here."; break; fi
+            fi
+            sleep 5
+          done
+          echo "stage=$stage" >> "$GITHUB_OUTPUT"
+          if [ "$stage" != "scored" ] && [ "$stage" != "ready" ]; then echo "Not finished (stage $stage). Run this workflow again: it carries on from where it stopped."; exit 1; fi
+      - name: Fetch the results file the server wrote
+        if: steps.run.outputs.stage == 'scored'
+        run: |
+          curl -fsS --max-time 60 -H "Authorization: Bearer $CRON_SECRET" "$SITE/api/jobs?revgrowth=results" -o src/lib/revgrowth-results.ts
+          grep -q '"status": "scored"' src/lib/revgrowth-results.ts
+      - name: Score the stored rows here (only when the server could not finish)
+        if: steps.run.outputs.stage == 'ready'
+        run: |
+          mkdir -p revgrowth-rows
+          cp state.json revgrowth-rows/state.json
+          parts=$(jq -r '.state.parts' state.json)
+          for p in $(seq 0 $((parts - 1))); do
+            curl -fsS --max-time 120 -H "Authorization: Bearer $CRON_SECRET" "$SITE/api/jobs?revgrowth=rows&part=$p" -o "revgrowth-rows/rows-$p.json.gz"
+          done
+          node --experimental-strip-types --max-old-space-size=6000 scripts/backtest-revgrowth.mjs score-rows revgrowth-rows
+          grep -q '"status": "scored"' src/lib/revgrowth-results.ts
       - uses: actions/upload-artifact@v4
         with:
           name: revgrowth-results

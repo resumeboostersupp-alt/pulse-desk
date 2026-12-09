@@ -5,9 +5,23 @@
 // ("sec-fundamentals:<SYMBOL>"), the same shared refusal record ("sec-refusal": a 403 or 429 stops every SEC read on
 // the site for a day) and the same rule that nothing is asked without the declared contact (SEC_CONTACT, set on the
 // deployed server only: owner decision D1; never from a builder's machine). No second reader, no second store.
-// PACE. One company at a time, a 500 ms pause, at most 25 companies and 20 seconds a pass.
+// PACE. One company at a time, a 500 ms pause, at most 25 companies and 20 seconds a pass: at most 2 requests a
+// second to data.sec.gov. The other SEC step in a run, "revgrowth history" (revgrowth-history.server.ts), asks
+// www.sec.gov for one file at a time, at most one a second, and runs last in the run with time of its own, so the two
+// never ask together inside a run and, at worst (a separate call), come to 3 requests a second against the SEC's 10.
+//
+// WHY A PASS CAN READ FEW (seen live 2026-12-08: 25 companies on the first pass, 3 on a later one). The pass gets
+// min(20 s, what the run has left less 3 s), so late in a crowded run it has a few seconds; and one read could take the
+// reader's whole 20 s timeout, which is the whole pass. Since 2026-12-09 each read's own limit is cut to what the pass
+// has left (readTimeoutMs), and the note says how long the pass had and its slowest read, so the run log shows which.
+//
+// EVIDENCE FOR THE GROWTH CARDS (revgrowth2, 2026-12-09). The Under $10 companies go first (secFigsOrder CardsFirst),
+// and the facts file this step fetches for one of them is also read for "evidence from the latest report"
+// (revgrowth-evidence.ts, kv "revgrowth-evidence:<SYMBOL>"): no extra request. Before this the only writer was the
+// Under $10 context's SEC read, which found this step's copy fresh, fetched nothing, and so wrote nothing.
 import type { Sql } from "./db.ts";
-import { SEC_FIGS_GAP_MS, SEC_FIGS_PASS_MS, SEC_FIGS_PER_PASS, secFigsOrder, storedFromKept, type SecStoredFigs } from "./sec-figures.ts";
+import { EVIDENCE_TRIED_KEY, SEC_FIGS_GAP_MS, SEC_FIGS_PASS_MS, SEC_FIGS_PER_PASS, passTiming, readTimeoutMs, secFigsOrder, storedFromKept, type SecStoredFigs } from "./sec-figures.ts";
+import { EVIDENCE_PREFIX, evidenceFromFacts } from "./revgrowth-evidence.ts";
 
 const PREFIX = "sec-fundamentals:";
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
@@ -31,25 +45,45 @@ export async function secFiguresFor(sql: Sql, symbols: readonly string[]): Promi
 }
 
 export type SecFigsDeps = {
-  /** Reads one company (default: company-fundamentals loadFundamentals). Resolves to whether the SEC is paused. */
-  read?: (symbol: string, nowMs: number) => Promise<{ paused: boolean; status: string }>;
+  /** Reads one company (default: company-fundamentals loadFundamentals). Resolves to whether the SEC is paused, and the facts file when this read fetched it. */
+  read?: (symbol: string, nowMs: number, timeoutMs: number) => Promise<{ paused: boolean; status: string; raw?: unknown }>;
   onLists?: readonly string[];
+  /** The Under $10 companies (default: the newest Under $10 session's members). */
+  cheap?: readonly string[];
   universe?: readonly string[];
   pauseMs?: number;
   contact?: boolean;
 };
 
-async function listsNow(sql: Sql): Promise<string[]> {
+async function listsNow(sql: Sql): Promise<{ all: string[]; cheap: string[] }> {
   const out: string[] = [];
+  const cheap: string[] = [];
   try {
     const [board] = await sql<{ value: unknown }>`select value from kv where key = 'explosive-board'`;
     for (const r of asJson<{ rows?: Array<{ s?: string }> }>(board?.value ?? {})?.rows ?? []) if (typeof r.s === "string") out.push(r.s);
   } catch { /* no board yet */ }
   try {
     const [row] = await sql<{ detail: unknown }>`select detail from estimates where kind = 'cheap-base' order by slot desc limit 1`;
-    for (const m of asJson<{ members?: Array<[string, number]> }>(row?.detail ?? {})?.members ?? []) out.push(m[0]);
+    for (const m of asJson<{ members?: Array<[string, number]> }>(row?.detail ?? {})?.members ?? []) { out.push(m[0]); cheap.push(m[0]); }
   } catch { /* no Under $10 session yet */ }
-  return out;
+  return { all: out, cheap };
+}
+
+/** The Under $10 companies whose evidence is kept, or was tried in the last week and had none to keep. */
+async function evidenceSettled(sql: Sql, cheap: readonly string[], now: number): Promise<{ settled: Set<string>; tried: Record<string, number> }> {
+  const settled = new Set<string>();
+  let tried: Record<string, number> = {};
+  if (!cheap.length) return { settled, tried };
+  try {
+    const rows = await sql<{ key: string }>`select key from kv where key = any(${cheap.map((s) => EVIDENCE_PREFIX + s)}::text[])`;
+    for (const r of rows) settled.add(r.key.slice(EVIDENCE_PREFIX.length));
+    const [row] = await sql<{ value: unknown }>`select value from kv where key = ${EVIDENCE_TRIED_KEY}`;
+    const kept = asJson<Record<string, number> | null>(row?.value ?? null) ?? {};
+    // Tried in the last week: not first again until the ordinary re-read.
+    tried = Object.fromEntries(Object.entries(kept).filter(([, at]) => typeof at === "number" && now - at < 7 * 86_400_000));
+    for (const s of Object.keys(tried)) settled.add(s);
+  } catch { /* nothing kept yet */ }
+  return { settled, tried };
 }
 
 async function siteUniverse(): Promise<string[]> {
@@ -67,7 +101,11 @@ export async function collectSecFigures(sql: Sql, opts: { now?: number; budgetMs
   if (!contact) return "sec figures not run: no SEC contact is declared on this server, so nothing is asked of the SEC";
   const { loadFundamentals, secPausedAt } = await import("./company-fundamentals.server.ts");
   if (!deps.read && (await secPausedAt(sql, now)) != null) return "sec figures paused: the SEC turned a request down in the last day";
-  const onLists = deps.onLists ?? (await listsNow(sql));
+  const lists = deps.onLists && deps.cheap ? null : await listsNow(sql);
+  const onLists = deps.onLists ?? lists!.all;
+  const cheapList = deps.cheap ?? lists?.cheap ?? [];
+  const cheap = new Set(cheapList);
+  const { settled, tried } = await evidenceSettled(sql, cheapList, now);
   const universe = deps.universe ?? (await siteUniverse());
   const rows = await sql<{ key: string; at: string | null; ok: string | null }>`select key, value->>'at' as at, value->>'ok' as ok from kv where key like ${`${PREFIX}%`}`;
   const readAt = new Map<string, { at: number; ok: boolean }>();
@@ -78,28 +116,53 @@ export async function collectSecFigures(sql: Sql, opts: { now?: number; budgetMs
     const e = readAt.get(secSym(s));
     if (e) seen.set(s, e);
   }
-  const order = secFigsOrder(onLists, universe, seen, now);
-  const read = deps.read ?? (async (symbol: string, t: number) => {
-    const v = await loadFundamentals(symbol, null, t, { sql });
-    return { paused: v.paused, status: v.status };
+  const order = secFigsOrder(onLists, universe, seen, now, { cheap, settled });
+  const read = deps.read ?? (async (symbol: string, t: number, timeoutMs: number) => {
+    // The one reader, with the file it fetched handed back too (nothing is fetched twice).
+    let raw: unknown = null;
+    const { fetchCompanyFactsJson } = await import("./outside/sec-facts.ts");
+    const v = await loadFundamentals(symbol, null, t, { sql, factsJson: async (cik) => { raw = await fetchCompanyFactsJson(cik, fetch, timeoutMs); return raw; } });
+    return { paused: v.paused, status: v.status, raw };
   });
-  const until = Date.now() + Math.max(0, Math.min(opts.budgetMs ?? SEC_FIGS_PASS_MS, SEC_FIGS_PASS_MS));
+  const budget = Math.max(0, Math.min(opts.budgetMs ?? SEC_FIGS_PASS_MS, SEC_FIGS_PASS_MS));
+  const until = Date.now() + budget;
   let ok = 0;
   let none = 0;
   let failed = 0;
+  let slowest = 0;
+  let evidenceKept = 0;
+  let triedNew = 0;
+  const done = async (note: string) => {
+    if (triedNew) await sql`insert into kv (key, value, at) values (${EVIDENCE_TRIED_KEY}, ${JSON.stringify(tried)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`.catch(() => undefined);
+    return note;
+  };
   for (const s of order) {
     if (Date.now() >= until || ok + none + failed >= SEC_FIGS_PER_PASS) break;
+    const t0 = Date.now();
     try {
-      const got = await read(s, now);
-      if (got.paused) return `sec figures stopped: the SEC turned a request down after ${ok + none} read; no SEC read for a day`;
+      const got = await read(s, now, readTimeoutMs(until - t0));
+      if (got.paused) return done(`sec figures stopped: the SEC turned a request down after ${ok + none} read; no SEC read for a day`);
       if (got.status === "ok") ok++;
       else if (got.status === "none") none++;
       else failed++;
+      if (cheap.has(s) && !settled.has(s) && (got.raw != null || got.status === "none")) {
+        const evidence = got.raw != null ? evidenceFromFacts(got.raw) : null;
+        if (evidence) {
+          await sql`insert into kv (key, value, at) values (${EVIDENCE_PREFIX + s}, ${JSON.stringify({ ...evidence, notRead: [] })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`.catch(() => undefined);
+          evidenceKept++;
+        } else {
+          tried[s] = now;
+          triedNew++;
+        }
+      }
     } catch {
       failed++;
     }
+    slowest = Math.max(slowest, Date.now() - t0);
     await sleep(deps.pauseMs ?? SEC_FIGS_GAP_MS);
   }
-  const left = Math.max(0, order.length - ok - none - failed);
-  return `sec figures read ${ok} with figures, ${none} without${failed ? `, ${failed} not answered` : ""}; ${left} due`;
+  const reads = ok + none + failed;
+  const left = Math.max(0, order.length - reads);
+  const waiting = [...cheap].filter((s) => !settled.has(s)).length - evidenceKept - triedNew;
+  return done(`sec figures read ${ok} with figures, ${none} without${failed ? `, ${failed} not answered` : ""}; ${left} due${cheap.size ? `; evidence kept for ${evidenceKept} Under $10 card${evidenceKept === 1 ? "" : "s"}, ${Math.max(0, waiting)} still to read` : ""} (${passTiming(budget, slowest, reads)})`);
 }

@@ -14,6 +14,13 @@
 //   node --experimental-strip-types --max-old-space-size=6000 scripts/backtest-revgrowth.mjs fetch   (runner)
 //   node --experimental-strip-types --max-old-space-size=6000 scripts/backtest-revgrowth.mjs score   (reads the files fetched)
 //   node --experimental-strip-types scripts/backtest-revgrowth.mjs all
+//   node --experimental-strip-types --max-old-space-size=6000 scripts/backtest-revgrowth.mjs score-rows <dir>
+//
+// SINCE 2026-12-09 the history is gathered on the DEPLOYED SERVER, where the SEC contact is set (the runner has none):
+// src/lib/revgrowth-history.server.ts reads the same files through the same parser and scores once with the same
+// scorePanel (research/revgrowth-design.md section 9). `score-rows` scores, here, the decision rows that step kept,
+// for the case where the server cannot finish scoring inside its time limit. fetch/score/all stay for a machine that
+// has the contact.
 //
 // Every rule is in the register entries, research/revgrowth-design.md and src/lib/revgrowth*.ts (imported, never
 // copied). Choices the entries left to the script, fixed here before any file was read:
@@ -30,8 +37,11 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { secHeaders } from "../src/lib/outside/sec-contact.ts";
-import { addFact, addFiling, commit, decisionsOf, headerOf, newCompany, parseNum, parseSub } from "../src/lib/revgrowth-fsds.ts";
-import { REVGROWTH_IDS, entryLine, scorePanel } from "../src/lib/revgrowth-score.ts";
+import { gunzipSync } from "node:zlib";
+import { fileNames, foldFile, mergeRows, newPanel, panelRows, rowsFromJson, scoreAndWrite } from "../src/lib/revgrowth-history.ts";
+import { REVGROWTH_IDS } from "../src/lib/revgrowth-score.ts";
+
+export { fileNames };
 
 const at = (p) => fileURLToPath(new URL(p, import.meta.url));
 const CACHE = process.env.PULSE_CACHE ?? at("../data/cache/");
@@ -41,15 +51,6 @@ const HOST = "https://www.sec.gov/files/dera/data/financial-statement-data-sets/
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const onRunner = () => process.env.GITHUB_ACTIONS === "true" || !!process.env.VERCEL;
-
-/** 2012q1 .. the newest calendar quarter that has ended. */
-export function fileNames(today = new Date()) {
-  const out = [];
-  const y1 = today.getUTCFullYear();
-  const q1 = Math.floor(today.getUTCMonth() / 3); // quarters fully ended this year
-  for (let y = 2012; y <= y1; y++) for (let q = 1; q <= 4; q++) if (y < y1 || q <= q1) out.push(`${y}q${q}`);
-  return out;
-}
 
 function guard() {
   const reg = JSON.parse(readFileSync(at("../research/register.json"), "utf8")).entries;
@@ -104,93 +105,51 @@ async function* linesOf(zip, member) {
 }
 
 async function build() {
-  const companies = new Map();
-  const files = [];
+  const panel = newPanel();
   const missing = existsSync(`${DIR}missing.json`) ? JSON.parse(readFileSync(`${DIR}missing.json`, "utf8")) : [];
-  let panelEnd = "";
   for (const name of fileNames()) {
     const zip = `${DIR}${name}.zip`;
     if (!existsSync(zip)) {
       if (!missing.includes(name)) missing.push(name);
       continue;
     }
-    const byAdsh = new Map();
-    let header = null;
-    for await (const line of linesOf(zip, "sub.txt")) {
-      if (!header) { header = headerOf(line); continue; }
-      const f = parseSub(header, line);
-      if (!f) continue;
-      const c = companies.get(f.cik) ?? companies.set(f.cik, newCompany(f.cik, f.name)).get(f.cik);
-      c.name = f.name;
-      addFiling(c, f);
-      byAdsh.set(f.adsh, c);
-      if (f.accepted > panelEnd) panelEnd = f.accepted;
-    }
-    if (!header || !header.has("adsh") || !header.has("accepted") || !header.has("form") || !header.has("period")) throw new Error(`${name}: sub.txt does not have the expected columns (adsh, form, period, accepted)`);
-    let nh = null;
-    let kept = 0;
-    for await (const line of linesOf(zip, "num.txt")) {
-      if (!nh) { nh = headerOf(line); continue; }
-      const f = parseNum(nh, line, (a) => byAdsh.has(a));
-      if (!f) continue;
-      addFact(byAdsh.get(f.adsh), f);
-      kept++;
-    }
-    if (!nh || !["adsh", "tag", "version", "ddate", "qtrs", "uom", "value"].every((k) => nh.has(k))) throw new Error(`${name}: num.txt does not have the expected columns`);
-    for (const c of new Set(byAdsh.values())) commit(c);
-    files.push(name);
-    log(`${name}: ${byAdsh.size} filings, ${kept} facts kept, ${companies.size} companies so far`);
+    // The fold itself is src/lib/revgrowth-history.ts foldFile (moved there unchanged, so the deployed server's step
+    // and this script run the same statements).
+    const f = await foldFile(panel, name, linesOf(zip, "sub.txt"), linesOf(zip, "num.txt"));
+    log(`${name}: ${f.filings} filings, ${f.kept} facts kept, ${panel.companies.size} companies so far`);
   }
+  const files = panel.files;
   if (!files.length) throw new Error("no data-set file is on disk; run the fetch stage on the runner first");
-  const rows = [];
-  let stopped = 0;
-  let withRows = 0;
-  const endMs = Date.parse(panelEnd);
-  for (const c of companies.values()) {
-    const r = decisionsOf(c, panelEnd);
-    if (!r.length) continue;
-    withRows++;
-    let newest = "";
-    for (const f of c.filings.values()) if ((f.form === "10-Q" || f.form === "10-K") && f.period > newest) newest = f.period;
-    if (newest && endMs - Date.parse(`${newest}T00:00:00Z`) > 485 * 86_400_000) stopped++;
-    for (const x of r) rows.push(x);
-  }
-  log(`${rows.length} decisions from ${withRows} companies (${stopped} stopped filing); files ${files[0]}..${files[files.length - 1]}; missing ${missing.join(", ") || "none"}`);
-  return { rows, files, missing, companies: withRows, stopped, panelEnd };
+  const r = panelRows(panel);
+  log(`${r.rows.length} decisions from ${r.companies} companies (${r.stopped} stopped filing); files ${files[0]}..${files[files.length - 1]}; missing ${missing.join(", ") || "none"}`);
+  return { rows: r.rows, files, missing, companies: r.companies, stopped: r.stopped, panelEnd: panel.panelEnd };
 }
 
-const round = (v) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v * 1e6) / 1e6 : v);
-const tidy = (o) => JSON.parse(JSON.stringify(o, (_k, v) => (typeof v === "number" ? (Number.isFinite(v) ? round(v) : null) : v)));
+/**
+ * The decision rows the deployed server worked out and kept (src/lib/revgrowth-history.server.ts), downloaded from
+ * the site into a directory: state.json (/api/jobs?revgrowth=status) and rows-<N>.json.gz (/api/jobs?revgrowth=rows).
+ * Used only when the server could not finish the scoring inside its own time limit; no SEC host is contacted.
+ */
+function stored(dir) {
+  const state = JSON.parse(readFileSync(`${dir}/state.json`, "utf8")).state;
+  if (!state || state.stage !== "ready") throw new Error(`the server's history is not ready to score (stage ${state?.stage ?? "unknown"})`);
+  const groups = [];
+  for (let part = 0; part < state.parts; part++) groups.push(rowsFromJson(gunzipSync(readFileSync(`${dir}/rows-${part}.json.gz`)).toString("utf8")));
+  const m = mergeRows(groups);
+  const files = state.files.filter((f) => state.done[f]);
+  log(`${m.rows.length} decisions from ${m.companies} companies (${m.stopped} stopped filing), worked out on the deployed server; files ${files[0]}..${files[files.length - 1]}; missing ${state.missing.join(", ") || "none"}`);
+  return { rows: m.rows, files, missing: state.missing, companies: m.companies, stopped: m.stopped };
+}
 
-async function score() {
+async function score(fromDir) {
   guard();
   if (existsSync(OUT) && /status: "scored"|"status": "scored"/.test(readFileSync(OUT, "utf8"))) {
     log("already judged (src/lib/revgrowth-results.ts says scored); judged once, not recomputed");
     return;
   }
-  const b = await build();
+  const b = fromDir ? stored(fromDir) : await build();
   const scoredAt = new Date().toISOString();
-  const s = scorePanel(b.rows, scoredAt);
-  const lines = { a: entryLine("a", s), b: entryLine("b", s), c: entryLine("c", s), d: entryLine("d", s) };
-  const results = {
-    family: "revgrowth-2026-12-08",
-    status: "scored",
-    scoredAt,
-    headline: `Scored on ${s.counts.ok.toLocaleString("en-US")} company-quarters from ${b.companies.toLocaleString("en-US")} SEC filers (${b.stopped.toLocaleString("en-US")} of them later stopped filing), ${b.files[0]} to ${b.files[b.files.length - 1]}. Keeps growing: ${s.entries.a.all.verdict} (small filers: ${s.entries.a.small.verdict}).`,
-    coverage: { files: b.files, missingFiles: b.missing, companies: b.companies, stoppedFiling: b.stopped, decisions: s.counts.decisions, ok: s.counts.ok, lumpy: s.counts.lumpy, small: s.counts.small, firstDecision: s.counts.firstDecision, lastDecision: s.counts.lastDecision },
-    scored: s,
-  };
-  const text = `// GENERATED by scripts/backtest-revgrowth.mjs (register family revgrowth-2026-12-08). Do not edit by hand.
-// Scored ${scoredAt} on the SEC's Financial Statement Data Sets (${b.files[0]} to ${b.files[b.files.length - 1]}), read on the runner.
-import type { EntryLine, RevgrowthResults } from "./revgrowth-score.ts";
-
-export const revgrowthResults = ${JSON.stringify(tidy(results), null, 1)} as unknown as RevgrowthResults;
-
-export const revgrowthA: EntryLine = ${JSON.stringify(lines.a)};
-export const revgrowthB: EntryLine = ${JSON.stringify(lines.b)};
-export const revgrowthC: EntryLine = ${JSON.stringify(lines.c)};
-export const revgrowthD: EntryLine = ${JSON.stringify(lines.d)};
-`;
+  const { text, lines, scored: s } = scoreAndWrite(b, scoredAt, fromDir ? "on the deployed server (scored on the runner)" : "on the runner");
   writeFileSync(OUT, text);
   for (const k of ["a", "b", "c", "d"]) log(lines[k].headline);
   log(`attrition: ${s.attrition.rows} rows (${((s.attrition.share ?? 0) * 100).toFixed(1)}%; small filers ${((s.attrition.smallShare ?? 0) * 100).toFixed(1)}%); with attrition as did-not-grow: ${s.attrition.aAsFailure?.verdict ?? "–"}`);
@@ -202,6 +161,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   try {
     if (stage === "fetch" || stage === "all") await fetchAll();
     if (stage === "score" || stage === "all") await score();
+    if (stage === "score-rows") await score(process.argv[3] ?? "revgrowth-rows");
   } catch (e) {
     console.error(e instanceof Error ? e.message : e);
     process.exit(1);

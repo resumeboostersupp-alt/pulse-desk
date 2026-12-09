@@ -71,11 +71,31 @@ export async function registeredTests(): Promise<RegisteredTest[]> {
 /** Every registered test, its one-line claim and its verdict from its results file; null if the register cannot be read. */
 export const loadRegister = createServerFn({ method: "GET" }).handler(async (): Promise<RegisteredTest[] | null> => {
   try {
-    return await registeredTests();
+    return await withRevgrowthProgress(await registeredTests());
   } catch {
     return null;
   }
 });
+
+/**
+ * The four revenue-growth history tests are gathered and scored on the deployed server over several passes
+ * (revgrowth-history.server.ts). Until their results file is on the site their rows say "not yet run"; this adds
+ * where the run stands (files stored, groups worked out, scored and waiting for the file). The verdict itself is never
+ * taken from here: it comes from the results file, like every other test's. Never throws.
+ */
+async function withRevgrowthProgress(tests: RegisteredTest[]): Promise<RegisteredTest[]> {
+  const mine = (t: RegisteredTest) => /^2026-12-08-revgrowth-[abcd]-.*-history$/.test(t.id) && t.verdict === "not yet run";
+  if (!tests.some(mine)) return tests;
+  try {
+    const [{ getSql }, { revgrowthProgress }] = await Promise.all([import("@/lib/db"), import("@/lib/revgrowth-history.server")]);
+    const p = await revgrowthProgress(await getSql());
+    if (!p) return tests;
+    const said = p.stage === "scored" ? "Scored on the deployed server; the verdict shows here when its results file is added to the site." : p.text;
+    return tests.map((t) => (mine(t) ? { ...t, said } : t));
+  } catch {
+    return tests;
+  }
+}
 
 export type { ConnReport } from "@/lib/connections";
 export type { SourceWatch } from "@/lib/source-watch";
