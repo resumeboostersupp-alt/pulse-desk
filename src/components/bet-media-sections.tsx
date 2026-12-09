@@ -6,15 +6,22 @@
 // Two separate readings, never one number, then one neutral sentence setting them side by side. Both are context: the
 // forward test 2026-12-08-bet-media-forward decides whether either says anything the price does not. Everything is
 // read from stored rows by the page's one request; nothing here asks an outside host.
+//
+// Round 2 (betsmedia2, 2026-12-09): section 4 has TWO TIERS so it is never just empty: "About this question" (the
+// strict matcher) and "Background: about the people and topic in it" (labelled, at most three, never counted). When
+// both are empty it says what was searched and which sources would cover the question. Section 5 opens with "What
+// outside sources say" (the same question on other venues, labelled proxies, or why nothing prices it). The bet's own
+// page shows the SAME two components (MediaSection here, OutsideStored in bet-outside-stored.tsx).
 import type { CardReading } from "@/lib/bet-media/media.server";
-import type { MediaRead, ShownArticle } from "@/lib/bet-media/read";
+import type { BackgroundArticle, MediaRead, Searched, ShownArticle } from "@/lib/bet-media/read";
+import { OutsideStored } from "@/components/bet-outside-stored";
 import { mediaChip } from "@/lib/bet-media/read";
 import { marketChip } from "@/lib/bet-media/sentiment";
 import { tierTitle } from "@/lib/bet-media/quality";
 import { fmtSigned } from "@/components/ui/format";
 import { Fold } from "@/components/ui/fold";
 
-const TEST_NOTE = "Context only: whether coverage or its tone says anything the price does not is being recorded forward (test 2026-12-08-bet-media-forward) and has not been judged.";
+const TEST_NOTE = "Context only: whether coverage or its tone says anything the price does not is being recorded forward (tests 2026-12-08-bet-media-forward and 2026-12-09-bet-media-forward-v2) and has not been judged.";
 const when = (iso: string) => {
   const t = Date.parse(iso);
   if (!Number.isFinite(t)) return "time not given";
@@ -52,18 +59,74 @@ function Headline({ a }: { a: ShownArticle }) {
   );
 }
 
-/** Section 4: what the media is saying about this event. */
+function BackgroundLine({ a }: { a: BackgroundArticle }) {
+  return (
+    <li className="py-1.5">
+      <a href={a.url} target="_blank" rel="noreferrer" className="block leading-snug hover:text-primary hover:underline">
+        <span className="mr-1.5 inline-block rounded border border-border px-1 py-px align-[1px] text-[10px] font-medium uppercase tracking-wide text-muted">Background</span>
+        {a.title} <span aria-hidden="true" className="text-xs text-muted">↗</span>
+      </a>
+      <p className="mt-0.5 text-[12px] text-muted" suppressHydrationWarning>
+        {a.outlet} · {when(a.at)} · about {a.entity}; not about this bet
+      </p>
+    </li>
+  );
+}
+
+/** Tier 2: stories about the people and topic in the question, labelled, never counted. */
+function Background({ list }: { list: BackgroundArticle[] }) {
+  if (!list.length) return null;
+  return (
+    <div className="mt-2">
+      <p className="text-[12px] font-medium text-muted">Background: about the people and topic in it (not about this bet)</p>
+      <ul className="divide-y divide-border">
+        {list.map((a) => (
+          <BackgroundLine key={a.url} a={a} />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** The empty state: why there is nothing, what was searched, and which sources would cover it. */
+function SearchedNote({ s, notNews }: { s: Searched | undefined; notNews: boolean }) {
+  if (!s) return null;
+  const off = s.off.slice(0, 6);
+  return (
+    <div className="mt-1 text-[12px] text-muted">
+      {!notNews && (
+        <p>
+          Searched {s.headlines > 0 ? `${s.headlines.toLocaleString("en-US")} stored headlines` : "the stored headlines"} of the last {s.days} days for {s.names.length ? s.names.slice(0, 5).join(", ") : "this question's subject"}
+          {s.question ? ` and ${s.question}` : ""}: none is about this question.
+        </p>
+      )}
+      <p>Read now: {s.on.slice(0, 12).join(", ")}{s.on.length > 12 ? ` and ${s.on.length - 12} more` : ""}.</p>
+      {off.length > 0 && <p>Sources that would cover this and are not read: {off.map((o) => `${o.name} (${o.why})`).join("; ")}.</p>}
+    </div>
+  );
+}
+
+/**
+ * Section 4: what the media is saying about this event. ONE component for the event cards and the bet's own page:
+ * tier 1 "About this question", tier 2 labelled background, and an empty state that says what was searched.
+ */
 export function MediaSection({ media: m, heading = true }: { media: MediaRead | null | undefined; heading?: boolean }) {
+  const background = m?.background ?? [];
   return (
     <section aria-label="What the media is saying">
       {heading && <p className="text-xs font-semibold uppercase tracking-wider text-muted">4 · What the media is saying</p>}
       {!m ? (
         <p className="mt-0.5 text-[13px] text-muted">The stored coverage could not be read just now.</p>
       ) : m.state === "not-news" || m.state === "none" ? (
-        <p className="mt-0.5 text-[13px] text-muted">{m.summary}</p>
+        <>
+          <p className="mt-0.5 text-[13px] text-muted">{m.summary}</p>
+          <Background list={background} />
+          <SearchedNote s={m.searched} notNews={m.state === "not-news"} />
+        </>
       ) : (
         <>
           <p className="mt-0.5 text-[13px]">{m.summary}</p>
+          {m.state === "coverage" && <p className="mt-1 text-[12px] font-medium text-muted">About this question</p>}
           {m.state === "coverage" && (
             <p className="mt-0.5 text-[12px] text-muted">
               {m.spike ? "A spike against this event's own usual" : `This event's usual is ${m.usual == null ? "not known yet" : `${m.usual.toFixed(1)} a day`}`}. Tone is the wording of the headlines, not the truth of anything.
@@ -83,8 +146,10 @@ export function MediaSection({ media: m, heading = true }: { media: MediaRead | 
               </ul>
             </Fold>
           )}
+          <Background list={background} />
+          {m.state === "older" && <SearchedNote s={m.searched} notNews={false} />}
           <p className="mt-1 text-[11px] text-muted" suppressHydrationWarning>
-            Headlines the site already stores, matched by naming this event's subject and its question; read {when(m.at)}. {TEST_NOTE}
+            Headlines the site already stores, matched by naming this event's subject and its question; read {when(m.at)}. Background stories are never counted. {TEST_NOTE}
           </p>
         </>
       )}
@@ -100,6 +165,11 @@ export function SentimentSection({ reading }: { reading: CardReading | undefined
     <section aria-label="Market sentiment">
       <p className="text-xs font-semibold uppercase tracking-wider text-muted">5 · Market sentiment</p>
       <p className="mt-0.5 text-[13px]">{s.line}</p>
+      {reading?.outside && (
+        <div className="mt-2 rounded-md border border-border px-2 py-1.5">
+          <OutsideStored outside={reading.outside} compact heading="What outside sources say" priceOf={(id) => s.rows.find((r) => r.id === id)?.price ?? null} />
+        </div>
+      )}
       {s.rows.length > 0 && (
         <div className="-mx-4 mt-1 overflow-x-auto">
           <table className="w-full min-w-[20rem] text-left text-[12px] tabular-nums">

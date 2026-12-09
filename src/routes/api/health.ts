@@ -146,7 +146,16 @@ export const Route = createFileRoute("/api/health")({
           // Tiingo, research only (tiingo-research.server.ts): "key found: yes/no; looked for NAMES" (never a value), the
           // licence line, the quota and the store's counts. Detail only, never part of "ok"; no outside request.
           const tiingo = detail ? await (await import("@/lib/tiingo-research.server")).tiingoHealth(sql).catch(() => null) : undefined;
-          const body = { ok, dailyCloses, ...(tiingo !== undefined ? { tiingo } : {}), ...(revgrowthHistory !== undefined ? { revgrowthHistory } : {}), checks: health.checks, bets: { level: worst(findings), exchanges, findings, ...(detail ? { picture } : {}) }, quality, ...(database ? { database } : {}), ...(feeds ? { feeds } : {}), ...(network ? { network } : {}), ...(jobs ? { jobs } : {}), ...(listing ? { listing } : {}), ...(sources4 ? { sources4 } : {}), ...(featureStore !== undefined ? { featureStore } : {}) };
+          // Bet media and outside sources (bet-media/media.server.ts, bet-outside/outside.server.ts): coverage by subject and
+          // by kind of question, the labelled check behind what is shown, each source's last good read and any gone
+          // quiet, the crowd lists and any held host. Detail only, never part of "ok"; no outside request.
+          const betMedia = detail
+            ? await (async () => {
+                const [m, o] = await Promise.all([(await import("@/lib/bet-media/media.server")).mediaHealth(sql), (await import("@/lib/bet-outside/outside.server")).outsideHealth(sql)]);
+                return { media: m, outside: o };
+              })().catch(() => null)
+            : undefined;
+          const body = { ok, dailyCloses, ...(tiingo !== undefined ? { tiingo } : {}), ...(revgrowthHistory !== undefined ? { revgrowthHistory } : {}), ...(betMedia ? { betMedia } : {}), checks: health.checks, bets: { level: worst(findings), exchanges, findings, ...(detail ? { picture } : {}) }, quality, ...(database ? { database } : {}), ...(feeds ? { feeds } : {}), ...(network ? { network } : {}), ...(jobs ? { jobs } : {}), ...(listing ? { listing } : {}), ...(sources4 ? { sources4 } : {}), ...(featureStore !== undefined ? { featureStore } : {}) };
           // As of: the newest of the collector's last run and the newest stored price the checks read.
           const asOf = [run?.age, price?.age].filter((a): a is number => a != null).map((a) => new Date(now.getTime() - Number(a) * 60_000).toISOString()).sort().pop() ?? null;
           return apiJson(request, "/api/health", body, { status: ok ? 200 : 503, cache: "no-store", asOf, source: "the site's own database (collector runs, prices, scans, bets, kept feeds)" });

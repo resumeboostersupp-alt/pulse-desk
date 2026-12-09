@@ -14,6 +14,13 @@
 //      (2026-12-08-bet-media-forward): never rewritten.
 // It asks neither exchange anything.
 //
+// ROUND 2 (betsmedia2, 2026-12-09). The step now runs in this order, each part inside the time it is given: (a) the
+// readings (matcher version 2; every event's first forty outcomes, not the card's six; a second tier of labelled
+// background; what was searched, for the empty state); (b) "bet outside" (bet-outside/outside.server.ts: the same
+// question on other venues); (c) the feeds, a research-only licensed feed and at most two per-event searches
+// (search.server.ts); (d) once a day, the forward record and the review sample (bet_media_log). kv "bet-media-summary"
+// also keeps coverage by kind of question, which sources are read, and how many events have background only.
+//
 // PAGE VIEW (cardReadings): reads bet_media for the cards on screen, the leading outcomes' daily marks of a week ago
 // (bet_marks) and the event's last forward record, and works out the market sentiment from those and the price paths
 // the page already holds. No outside request.
@@ -23,11 +30,24 @@ import type { Sql } from "../db.ts";
 import { parseRss, refusalOf } from "../news-pipeline.ts";
 import { MATCH_VERSION, indexWords, profileOf, retrievalWords, type EventIn } from "./relevance.ts";
 import { QUALITY_VERSION } from "./quality.ts";
-import { TONE_VERSION, readMedia, type Article, type MediaRead } from "./read.ts";
+import { TONE_VERSION, readMedia, type Article, type MediaRead, type Searched } from "./read.ts";
 import { juxtapose, marketSentiment, type MarketSentiment, type SentimentOutcome } from "./sentiment.ts";
-import { enabledSources, type BetNewsSource } from "./sources.ts";
+import { BET_NEWS_READERS, BET_NEWS_SOURCES, enabledSources, offSourcesFor, type BetNewsSource } from "./sources.ts";
+import type { OutsideSummary } from "../bet-outside/outside-read.ts";
 
-export const BET_MEDIA_TEST_ID = "2026-12-08-bet-media-forward";
+/** Version 1's marks belong to 2026-12-08-bet-media-forward; marks written under matcher version 2 to the entry below (each row carries its versions). */
+export const BET_MEDIA_TEST_ID = "2026-12-09-bet-media-forward-v2";
+export const BET_MEDIA_TEST_ID_V1 = "2026-12-08-bet-media-forward";
+/**
+ * The labelled check behind what is shown, for the health page (the regression tests assert these are what the
+ * fixtures give). Version 1 out of sample: 0.61. Version 2's figures are in-sample for both sets; the next
+ * out-of-sample record is bet_media_log.
+ */
+export const LABELLED_CHECK = Object.freeze({
+  date: "2026-12-09",
+  media: { pairs: 1216, shown: 284, shownRight: 282, precision: 0.993, recall: 0.732, holdoutV1: { shown: 297, right: 181, precision: 0.609 } },
+  outside: { pairs: 483, sameShown: 92, sameRight: 92, precision: 1, recall: 0.836, holdoutV1: { shown: 6, right: 6, found: 6, of: 22 } },
+});
 export const STATE_KEY = "bet-news-state";
 export const REFUSALS_KEY = "bet-news-refusals";
 export const SUMMARY_KEY = "bet-media-summary";
@@ -35,7 +55,7 @@ const UA = "PulseDesk/1.0";
 const FETCH_MS = 10_000;
 const MAX_BYTES = 3_000_000;
 const KEEP_DAYS = 90;
-const READS_PER_RUN = 3;
+const READS_PER_RUN = 2;
 const MATCH_EVERY_MS = 30 * 60_000;
 export const VERSIONS = `match ${MATCH_VERSION} quality ${QUALITY_VERSION} tone ${TONE_VERSION}`;
 
@@ -86,7 +106,7 @@ export async function collectBetNews(sql: Sql, deps: NewsDeps = {}): Promise<str
   const now = deps.now ?? Date.now();
   const f = deps.fetch ?? fetch;
   try {
-    const on = deps.sources ?? enabledSources(deps.env ?? (typeof process !== "undefined" ? process.env?.BET_NEWS_ON : undefined));
+    const on = deps.sources ?? enabledSources(deps.env ?? (typeof process !== "undefined" ? process.env?.BET_NEWS_ON : undefined), { off: typeof process !== "undefined" ? process.env?.BET_NEWS_OFF : undefined });
     const state = (await kvGet<State>(sql, STATE_KEY)) ?? {};
     const refusals = (await kvGet<Refusals>(sql, REFUSALS_KEY)) ?? {};
     const hosts = new Set<string>();
@@ -125,13 +145,13 @@ export async function collectBetNews(sql: Sql, deps: NewsDeps = {}): Promise<str
         const rows = parseRss(text)
           .filter((x) => x.title && /^https?:\/\//.test(x.url))
           .slice(0, 200)
-          .map((x) => ({ id: newsId(x.url), source: s.id, outlet: s.outlet, url: x.url, title: x.title.slice(0, 400), published: x.published && Number.isFinite(Date.parse(x.published)) && Date.parse(x.published) <= now + 3600_000 ? x.published : null }));
+          .map((x) => ({ id: newsId(x.url), source: s.id, outlet: s.outlet, lane: s.official ? "official" : "feed", url: x.url, title: x.title.slice(0, 400), published: x.published && Number.isFinite(Date.parse(x.published)) && Date.parse(x.published) <= now + 3600_000 ? x.published : null }));
         const unique = [...new Map(rows.map((r2) => [r2.id, r2])).values()];
         const inserted = unique.length
           ? ((await sql.query(
-              `insert into bet_news (id, source, outlet, url, title, published, fetched)
-               select x.id, x.source, x.outlet, x.url, x.title, x.published::timestamptz, $2::timestamptz
-               from jsonb_to_recordset($1::jsonb) as x(id text, source text, outlet text, url text, title text, published text)
+              `insert into bet_news (id, source, outlet, url, title, published, fetched, lane)
+               select x.id, x.source, x.outlet, x.url, x.title, x.published::timestamptz, $2::timestamptz, x.lane
+               from jsonb_to_recordset($1::jsonb) as x(id text, source text, outlet text, url text, title text, published text, lane text)
                on conflict (id) do nothing returning id`,
               [JSON.stringify(unique), new Date(now).toISOString()],
             )) as unknown[])
@@ -159,18 +179,20 @@ const STORE_OUTLET: Record<string, string> = { benzinga: "Benzinga", "nasdaq-tic
 export async function storedArticles(sql: Sql, now = Date.now()): Promise<Article[]> {
   const since = new Date(now - 60 * 86400_000).toISOString();
   const out: Article[] = [];
-  const own = (await sql.query(`select id, source, outlet, url, title, coalesce(published, fetched) as at from bet_news where fetched > $1::timestamptz order by coalesce(published, fetched) desc limit 20000`, [since]).catch(() => [])) as Array<{ id: string; source: string; outlet: string; url: string; title: string; at: string }>;
-  for (const r of own) out.push({ id: r.id, title: r.title, outlet: r.outlet, source: r.source, url: r.url, at: new Date(r.at).toISOString() });
+  const own = (await sql.query(`select id, source, outlet, url, title, lane, coalesce(published, fetched) as at from bet_news where fetched > $1::timestamptz order by coalesce(published, fetched) desc limit 30000`, [since]).catch(() => [])) as Array<{ id: string; source: string; outlet: string; url: string; title: string; lane: string; at: string }>;
+  // A research-only row is matched and counted and never listed (read.ts `hidden`).
+  for (const r of own) out.push({ id: r.id, title: r.title, outlet: r.outlet, source: r.source, url: r.url, at: new Date(r.at).toISOString(), ...(r.lane === "research" ? { hidden: true } : {}) });
   // One row per story: news_items groups syndicated copies in a cluster; the first seen stands for it.
-  const kept = (await sql.query(`select distinct on (cluster) id, source, url, title, coalesce(published, fetched) as at from news_items where fetched > $1::timestamptz and lane in ('markets', 'crypto', 'regulator') order by cluster, coalesce(published, fetched) asc limit 40000`, [since]).catch(() => [])) as Array<{ id: string; source: string; url: string; title: string; at: string }>;
+  const kept = (await sql.query(`select distinct on (cluster) id, source, url, title, coalesce(published, fetched) as at from news_items where fetched > $1::timestamptz and lane <> 'press' order by cluster, coalesce(published, fetched) asc limit 40000`, [since]).catch(() => [])) as Array<{ id: string; source: string; url: string; title: string; at: string }>;
   for (const r of kept) out.push({ id: r.id, title: r.title, outlet: STORE_OUTLET[r.source] ?? r.source, source: r.source, url: r.url, at: new Date(r.at).toISOString() });
   return out;
 }
 
 export type EventForMedia = EventIn & { venue: string; eventId: string; lead: Array<{ id: string; label: string }> };
+type ReadRow = { venue: string; eventId: string; subject: string; read: MediaRead };
 
 /** Every event's reading from the stored headlines, using an index of headline words for retrieval. Pure but for time. */
-export function readAll(events: readonly EventForMedia[], articles: readonly Article[], now: number, deadline = Infinity): { reads: Array<{ venue: string; eventId: string; subject: string; read: MediaRead }>; done: number } {
+export function readAll(events: readonly EventForMedia[], articles: readonly Article[], now: number, deadline = Infinity): { reads: ReadRow[]; done: number } {
   const index = new Map<string, number[]>();
   articles.forEach((a, i) => {
     for (const w of indexWords(a.title)) {
@@ -179,16 +201,14 @@ export function readAll(events: readonly EventForMedia[], articles: readonly Art
       else index.set(w, [i]);
     }
   });
-  const reads: Array<{ venue: string; eventId: string; subject: string; read: MediaRead }> = [];
+  const reads: ReadRow[] = [];
   let done = 0;
   for (const e of events) {
     if (Date.now() > deadline) break;
     done++;
     const p = profileOf(e);
-    if (p.none) {
-      reads.push({ venue: e.venue, eventId: e.eventId, subject: e.subject, read: readMedia(e, [], now, e.lead, p) });
-      continue;
-    }
+    // Retrieval is by the first word of every spelling of every name, which serves both tiers: an on-question story
+    // and a background story each name one of them. An event that is not a news question may still have background.
     const ids = new Set<number>();
     for (const w of retrievalWords(p)) for (const i of index.get(w) ?? []) ids.add(i);
     const cand = [...ids].sort((a, b) => a - b).map((i) => articles[i]);
@@ -197,20 +217,53 @@ export function readAll(events: readonly EventForMedia[], articles: readonly Art
   return { reads, done };
 }
 
-export type MediaSummary = { at: string; events: number; done: number; covered: number; older: number; notNews: number; articles: number; bySubject: Record<string, { events: number; covered: number }>; tiers: { official: number; tier1: number; tier2: number; tier3: number }; versions: string };
+export type SubjectCounts = { events: number; covered: number; background: number };
+export type MediaSummary = {
+  at: string;
+  events: number;
+  done: number;
+  covered: number;
+  older: number;
+  notNews: number;
+  articles: number;
+  bySubject: Record<string, SubjectCounts>;
+  tiers: { official: number; tier1: number; tier2: number; tier3: number };
+  versions: string;
+  /** Round 2: events with labelled background and no on-question story; headlines that may not be shown; the sources read. */
+  backgroundOnly?: number;
+  hidden?: number;
+  sourcesOn?: string[];
+  readersOn?: string[];
+};
 
-/** The open events as the cards group them, most traded first, with their leading outcomes. */
-export async function openEvents(sql: Sql, now: number): Promise<{ events: EventForMedia[]; cards: Array<{ venue: string; eventId: string; subject: string; dollarsDay: number; openInterest: number | null; lead: { id: string; price: number | null; bid: number | null; ask: number | null; feeRate: number | null } | null }> }> {
+type CardRow = { venue: string; eventId: string; subject: string; dollarsDay: number; openInterest: number | null; lead: { id: string; price: number | null; bid: number | null; ask: number | null; feeRate: number | null } | null };
+
+/**
+ * The open events as the cards group them, most traded first: each with its first forty outcomes (the matcher reads
+ * every candidate of a field, not the six a card shows) and its three leading ones.
+ */
+export async function openEvents(sql: Sql, now: number): Promise<{ events: EventForMedia[]; cards: CardRow[] }> {
   const [{ storedBoard }, { buildCards }] = await Promise.all([import("../bets-board.server.ts"), import("../bet-value.ts")]);
   const s = await storedBoard(sql, now);
   const rows = s.rows as Parameters<typeof buildCards>[0];
   const fee = new Map(rows.map((r) => [`${r.venue}|${r.id}`, r.feeRate]));
+  const all = new Map<string, Array<{ id: string; label: string; price: number }>>();
+  for (const r of rows) {
+    if (r.price == null || (r.closesAt && Date.parse(r.closesAt) <= now)) continue;
+    const k = `${r.venue}|${r.eventId || r.id}`;
+    const list = all.get(k);
+    const o = { id: r.id, label: r.outcome || r.event, price: r.price };
+    if (list) list.push(o);
+    else all.set(k, [o]);
+  }
   const events: EventForMedia[] = [];
-  const cards: Awaited<ReturnType<typeof openEvents>>["cards"] = [];
+  const cards: CardRow[] = [];
   for (const venue of ["kalshi", "polymarket"] as const) {
     for (const c of buildCards(rows, { venue, matched: s.matched, cells: [], rules: [], locks: [], now })) {
       const lead = c.outcomes.slice(0, 3).map((o) => ({ id: o.id, label: o.label }));
-      events.push({ venue: c.venue, eventId: c.eventId, title: c.title, subject: c.subject, closesAt: c.closesAt, outcomes: c.outcomes.map((o) => ({ id: o.id, label: o.label })), lead });
+      const shown = new Set(c.outcomes.map((o) => o.id));
+      const rest = (all.get(`${c.venue}|${c.eventId}`) ?? []).filter((o) => !shown.has(o.id)).sort((a, b) => b.price - a.price).slice(0, 40 - c.outcomes.length);
+      events.push({ venue: c.venue, eventId: c.eventId, title: c.title, subject: c.subject, closesAt: c.closesAt, outcomes: [...c.outcomes.map((o) => ({ id: o.id, label: o.label })), ...rest.map((o) => ({ id: o.id, label: o.label }))], lead });
       const o = c.outcomes[0];
       cards.push({ venue: c.venue, eventId: c.eventId, subject: c.subject, dollarsDay: c.dollarsDay, openInterest: c.openInterest, lead: o ? { id: o.id, price: o.price, bid: o.bid, ask: o.ask, feeRate: fee.get(`${c.venue}|${o.id}`) ?? null } : null });
     }
@@ -218,8 +271,28 @@ export async function openEvents(sql: Sql, now: number): Promise<{ events: Event
   return { events, cards };
 }
 
-/** Step 2 and 3. Never throws. */
-export async function matchBetMedia(sql: Sql, deps: { now?: number; deadline?: number; force?: boolean; open?: typeof openEvents } = {}): Promise<string> {
+/** The feeds and keyed readers that are read now, by name: for the summary, the empty card and the health page. */
+export function sourcesNow(env: Record<string, string | undefined> = typeof process !== "undefined" ? process.env : {}): { on: BetNewsSource[]; readersOn: string[] } {
+  const on = enabledSources(env.BET_NEWS_ON, { off: env.BET_NEWS_OFF, noncommercial: env.SITE_NONCOMMERCIAL !== "0" });
+  const has = (names: string[]) => names.some((n) => Object.keys(env).some((k) => k.toLowerCase() === n.toLowerCase() && String(env[k] ?? "").trim().length >= 8));
+  const readersOn = BET_NEWS_READERS.filter((r) => has(r.env) && (r.needs === "key" || env.SITE_NONCOMMERCIAL !== "0") && (r.id === "gnews-events" || r.id === "alpaca-news")).map((r) => r.id);
+  return { on, readersOn };
+}
+/** Outlets of the stored lanes (news_items), as the empty card names them. */
+const STORED_NAMES = ["Benzinga", "Nasdaq.com", "CNBC earnings", "CoinDesk", "The Block", "Decrypt", "FDA", "Justice Department", "NASA", "European Central Bank"];
+
+/** What was searched for one event, for the empty state. */
+export function searchedFor(e: EventIn, summary: Pick<MediaSummary, "articles" | "sourcesOn" | "readersOn"> | null): Searched {
+  const p = profileOf(e);
+  const names = [...new Set(p.entities.filter((x) => x.kind !== "party").map((x) => x.name))].slice(0, 6);
+  const onIds = new Set(summary?.sourcesOn ?? []);
+  const readersOn = new Set(summary?.readersOn ?? []);
+  const on = [...BET_NEWS_SOURCES.filter((x) => onIds.has(x.id)).map((x) => x.outlet), ...BET_NEWS_READERS.filter((r) => readersOn.has(r.id) && r.show).map((r) => r.outlet), ...STORED_NAMES];
+  return { names, question: p.none ? "" : p.askLabel, days: 14, headlines: summary?.articles ?? 0, on, off: offSourcesFor(e.subject, onIds, readersOn) };
+}
+
+/** Step 2 and 3. Never throws. `out.uncovered` is filled with the events that have no on-question story, most traded first, for the per-event search. */
+export async function matchBetMedia(sql: Sql, deps: { now?: number; deadline?: number; force?: boolean; open?: typeof openEvents; out?: { uncovered: EventForMedia[] } } = {}): Promise<string> {
   const now = deps.now ?? Date.now();
   try {
     // One caller in thirty minutes does the matching; a forced run takes the turn too.
@@ -227,13 +300,14 @@ export async function matchBetMedia(sql: Sql, deps: { now?: number; deadline?: n
     if (!turn.length) return "bet media: matched recently";
     const [{ events, cards }, articles] = await Promise.all([(deps.open ?? openEvents)(sql, now), storedArticles(sql, now)]);
     const { reads, done } = readAll(events, articles, now, deps.deadline ?? Date.now() + 12_000);
-    const keep = reads.filter((r) => r.read.state === "coverage" || r.read.state === "older");
-    const payload = keep.map((r) => ({ venue: r.venue, event_id: r.eventId, read: r.read }));
+    const hasBackground = (r: MediaRead) => (r.background?.length ?? 0) > 0;
+    const keep = reads.filter((r) => r.read.state === "coverage" || r.read.state === "older" || hasBackground(r.read));
+    const payload = keep.map((r) => ({ venue: r.venue, event_id: r.eventId, read: r.read, background: r.read.state !== "coverage" && r.read.state !== "older" }));
     for (let i = 0; i < payload.length; i += 300) {
       await sql.query(
-        `insert into bet_media (venue, event_id, at, read)
-         select x.venue, x.event_id, $2::timestamptz, x.read from jsonb_to_recordset($1::jsonb) as x(venue text, event_id text, read jsonb)
-         on conflict (venue, event_id) do update set at = excluded.at, read = excluded.read`,
+        `insert into bet_media (venue, event_id, at, read, background)
+         select x.venue, x.event_id, $2::timestamptz, x.read, x.background from jsonb_to_recordset($1::jsonb) as x(venue text, event_id text, read jsonb, background boolean)
+         on conflict (venue, event_id) do update set at = excluded.at, read = excluded.read, background = excluded.background`,
         [JSON.stringify(payload.slice(i, i + 300)), new Date(now).toISOString()],
       );
     }
@@ -242,20 +316,77 @@ export async function matchBetMedia(sql: Sql, deps: { now?: number; deadline?: n
     const bySubject: MediaSummary["bySubject"] = {};
     const tiers = { official: 0, tier1: 0, tier2: 0, tier3: 0 };
     for (const r of reads) {
-      const s = (bySubject[r.subject] ??= { events: 0, covered: 0 });
-      s.events++;
+      const c = (bySubject[r.subject] ??= { events: 0, covered: 0, background: 0 });
+      c.events++;
       if (r.read.state === "coverage") {
-        s.covered++;
+        c.covered++;
         for (const a of r.read.shown) tiers[a.official ? "official" : a.tier === 1 ? "tier1" : a.tier === 2 ? "tier2" : "tier3"]++;
-      }
+      } else if (hasBackground(r.read)) c.background++;
     }
-    const summary: MediaSummary = { at: new Date(now).toISOString(), events: events.length, done, covered: reads.filter((r) => r.read.state === "coverage").length, older: reads.filter((r) => r.read.state === "older").length, notNews: reads.filter((r) => r.read.state === "not-news").length, articles: articles.length, bySubject, tiers, versions: VERSIONS };
+    const src = sourcesNow();
+    const summary: MediaSummary = { at: new Date(now).toISOString(), events: events.length, done, covered: reads.filter((r) => r.read.state === "coverage").length, older: reads.filter((r) => r.read.state === "older").length, notNews: reads.filter((r) => r.read.state === "not-news").length, articles: articles.length, bySubject, tiers, versions: VERSIONS, backgroundOnly: reads.filter((r) => r.read.state !== "coverage" && hasBackground(r.read)).length, hidden: articles.filter((a) => a.hidden).length, sourcesOn: src.on.map((x) => x.id), readersOn: src.readersOn };
     await kvSet(sql, SUMMARY_KEY, summary);
+    if (deps.out) {
+      const byKey = new Map(reads.map((r) => [`${r.venue}|${r.eventId}`, r.read.state]));
+      deps.out.uncovered = events.filter((e) => byKey.get(`${e.venue}|${e.eventId}`) === "none");
+    }
     const marks = await writeMarks(sql, reads, cards, now).catch((e) => `marks failed: ${e instanceof Error ? e.message : "unknown"}`);
-    return `bet media: ${summary.covered} of ${done} events with coverage (${articles.length} headlines${done < events.length ? `; ${events.length - done} left for the next run` : ""}); ${marks}`;
+    const sample = await writeSample(sql, reads, now).catch((e) => `sample failed: ${e instanceof Error ? e.message : "unknown"}`);
+    return `bet media: ${summary.covered} of ${done} events with coverage, ${summary.backgroundOnly} more with background only (${articles.length} headlines${done < events.length ? `; ${events.length - done} left for the next run` : ""}); ${marks}; ${sample}`;
   } catch (e) {
     return `bet media failed: ${e instanceof Error ? e.message : "unknown"}`;
   }
+}
+
+/** A stable pseudo-random order for a day's sample: FNV-1a of the day and the key. */
+function sampleRank(day: string, key: string): number {
+  let h = 0x811c9dc5;
+  for (const ch of `${day}|${key}`) {
+    h ^= ch.charCodeAt(0);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h;
+}
+export const SAMPLE_RULE = Object.freeze({ media: 30, background: 10, outside: 20 });
+
+/**
+ * The nightly review sample (part D): once a UTC day, at the first run at or after 12:00, up to 30 shown (event,
+ * headline) pairs, 10 background pairs and 20 shown outside pairs are written to bet_media_log, picked by a hash of
+ * the day so the choice does not favour any subject. Rows are never rewritten; a person labels them later, and that is
+ * the matchers' out-of-sample record.
+ */
+export async function writeSample(sql: Sql, reads: readonly ReadRow[], now: number): Promise<string> {
+  const d = new Date(now);
+  if (d.getUTCHours() < 12) return "sample waits for 12:00 UTC";
+  const day = d.toISOString().slice(0, 10);
+  const [{ n }] = (await sql.query(`select count(*)::int as n from bet_media_log where day = $1::date`, [day])) as Array<{ n: number }>;
+  if (n > 0) return "sample written today";
+  type Row = { kind: string; venue: string; event_id: string; item: string; subject: string; family: string; payload: unknown };
+  const media: Row[] = [];
+  const background: Row[] = [];
+  for (const r of reads) {
+    if (r.read.state === "coverage") for (const a of r.read.shown) media.push({ kind: "media", venue: r.venue, event_id: r.eventId, item: a.url.slice(0, 400), subject: r.subject, family: r.read.kind, payload: { title: a.title, outlet: a.outlet, at: a.at, tier: a.tier, official: a.official, reason: a.reason } });
+    for (const b of r.read.background ?? []) background.push({ kind: "background", venue: r.venue, event_id: r.eventId, item: b.url.slice(0, 400), subject: r.subject, family: r.read.kind, payload: { title: b.title, outlet: b.outlet, at: b.at, entity: b.entity } });
+  }
+  const outsideRows = (await sql.query(`select venue, event_id, read from bet_outside`).catch(() => [])) as Array<{ venue: string; event_id: string; read: unknown }>;
+  const outside: Row[] = [];
+  for (const o of outsideRows) {
+    const read = asJson<OutsideSummary>(o.read);
+    for (const x of read?.rows ?? []) if (x.kind === "crowd") outside.push({ kind: "outside", venue: o.venue, event_id: o.event_id, item: x.url.slice(0, 400), subject: "", family: read?.family ?? "", payload: { source: x.source, relation: x.relation, question: x.question, why: x.why, pairs: x.pairs.slice(0, 4) } });
+  }
+  const pick = (rows: Row[], k: number) => [...rows].sort((a, b) => sampleRank(day, `${a.venue}|${a.event_id}|${a.item}`) - sampleRank(day, `${b.venue}|${b.event_id}|${b.item}`)).slice(0, k);
+  const rows = [...pick(media, SAMPLE_RULE.media), ...pick(background, SAMPLE_RULE.background), ...pick(outside, SAMPLE_RULE.outside)];
+  if (!rows.length) return "nothing to sample";
+  // The event's own wording is not in the reading: it is read from the stored list so a label can be given later.
+  const titles = new Map(((await sql.query(`select distinct on (b.venue, b.event_id) b.venue, b.event_id, b.event from bets b join unnest($1::text[], $2::text[]) as k(venue, event_id) on b.venue = k.venue and b.event_id = k.event_id`, [rows.map((r) => r.venue), rows.map((r) => r.event_id)]).catch(() => [])) as Array<{ venue: string; event_id: string; event: string }>).map((t) => [`${t.venue}|${t.event_id}`, t.event]));
+  const inserted = (await sql.query(
+    `insert into bet_media_log (day, kind, venue, event_id, item, subject, family, payload, versions)
+     select $2::date, x.kind, x.venue, x.event_id, x.item, x.subject, x.family, x.payload, $3
+     from jsonb_to_recordset($1::jsonb) as x(kind text, venue text, event_id text, item text, subject text, family text, payload jsonb)
+     on conflict do nothing returning item`,
+    [JSON.stringify(rows.map((r) => ({ ...r, payload: { event: titles.get(`${r.venue}|${r.event_id}`) ?? null, ...(r.payload as object) } }))), day, VERSIONS],
+  )) as unknown[];
+  return `${inserted.length} pairs logged for review`;
 }
 
 /** Step 3: the day's forward record, once, at the first run at or after 12:00 UTC. Rows are never rewritten. */
@@ -281,16 +412,28 @@ export async function writeMarks(sql: Sql, reads: ReadonlyArray<{ venue: string;
   return `${inserted.length} forward marks for ${day}`;
 }
 
-/** The bets run's step: feeds, then readings and the day's marks. Never throws. */
+/**
+ * The bets run's step. Never throws. Order: the readings and the outside readings from stored rows first (the cards
+ * need them), then whatever reading of outside hosts the remaining time allows.
+ */
 export async function runBetMedia(sql: Sql, deadline = Date.now() + 15_000): Promise<string> {
-  const news = await collectBetNews(sql).catch((e) => `bet news failed: ${e instanceof Error ? e.message : "unknown"}`);
-  const media = await matchBetMedia(sql, { deadline }).catch((e) => `bet media failed: ${e instanceof Error ? e.message : "unknown"}`);
-  return `${news}; ${media}`;
+  const failed = (what: string) => (e: unknown) => `${what} failed: ${e instanceof Error ? e.message : "unknown"}`;
+  const left = () => deadline - Date.now();
+  const out = { uncovered: [] as EventForMedia[] };
+  const media = await matchBetMedia(sql, { deadline: Date.now() + Math.min(8000, Math.max(1000, left() - 4000)), out }).catch(failed("bet media"));
+  const outside = left() < 3000 ? "bet outside skipped: out of time" : await import("../bet-outside/outside.server.ts").then((m) => m.runBetOutside(sql, Date.now() + Math.min(6000, left() - 1500))).catch(failed("bet outside"));
+  const news = left() < 4000 ? "bet news skipped: out of time" : await collectBetNews(sql).catch(failed("bet news"));
+  const more = left() < 4000 ? "" : await import("./search.server.ts").then(async (m) => {
+    const licensed = await m.collectAlpacaNews(sql).catch(failed("licensed news"));
+    const search = left() < 3000 || !out.uncovered.length ? "event search: nothing to ask this run" : await m.searchEvents(sql, out.uncovered.slice(0, 400)).catch(failed("event search"));
+    return `; ${licensed}; ${search}`;
+  }).catch(failed("bet news readers"));
+  return `${media}; ${outside}; ${news}${more}`;
 }
 
 // ------------------------------------------------------------------ the page
 
-export type CardReading = { media: MediaRead; market: MarketSentiment; beside: string };
+export type CardReading = { media: MediaRead; market: MarketSentiment; beside: string; /** "What outside sources say", from stored rows (bet-outside). */ outside?: OutsideSummary };
 export type CardForReading = { key: string; venue: string; eventId: string; title: string; subject: string; closesAt: string | null; dollarsDay: number; openInterest: number | null; outcomes: ReadonlyArray<SentimentOutcome> };
 
 /** Both indicators for the cards on screen, from stored rows only. A card with no stored reading gets the empty state its profile gives. */
@@ -309,12 +452,18 @@ export async function cardReadings(sql: Sql, cards: readonly CardForReading[], p
     kvGet<MediaSummary>(sql, SUMMARY_KEY).catch(() => null),
   ]);
   const readOf = new Map(stored.map((r) => [`${r.venue}|${r.event_id}`, asJson<MediaRead>(r.read)]));
+  const outsideOf = await import("../bet-outside/outside.server.ts")
+    .then((m) => m.outsideForEvents(sql, cards.map((c) => ({ venue: c.venue, eventId: c.eventId, title: c.title, subject: c.subject, closesAt: c.closesAt, outcomes: c.outcomes.map((o) => ({ id: o.id, label: o.label })) })), now))
+    .catch(() => ({}) as Record<string, OutsideSummary>);
   const beforeOf = new Map(before.map((r) => [`${r.venue}|${r.event_id}`, r]));
   const weekOf = new Map(week.map((r) => [`${r.venue}|${r.id}`, Number(r.price)]));
   const num = (x: unknown) => (x == null || !Number.isFinite(Number(x)) ? null : Number(x));
   for (const c of cards) {
     const kept = readOf.get(`${c.venue}|${c.eventId}`);
-    const media = kept && kept.v === 1 ? kept : readMedia({ title: c.title, subject: c.subject, closesAt: c.closesAt, outcomes: c.outcomes.map((o) => ({ id: o.id, label: o.label })) }, [], now);
+    const event = { title: c.title, subject: c.subject, closesAt: c.closesAt, outcomes: c.outcomes.map((o) => ({ id: o.id, label: o.label })) };
+    const base = kept && kept.v === 1 ? kept : readMedia(event, [], now);
+    // An empty reading says what was searched and which sources would cover it (the stored one has no need to).
+    const media = base.state === "coverage" ? base : { ...base, searched: searchedFor(event, summary) };
     const weekAgo: Record<string, number> = {};
     for (const o of c.outcomes.slice(0, 3)) {
       const p = weekOf.get(`${c.venue}|${o.id}`);
@@ -322,7 +471,7 @@ export async function cardReadings(sql: Sql, cards: readonly CardForReading[], p
     }
     const b = beforeOf.get(`${c.venue}|${c.eventId}`);
     const market = marketSentiment({ venue: c.venue, outcomes: c.outcomes.map((o) => ({ ...o, ...(sizes.get(`${c.venue}|${o.id}`) ?? {}) })), dollarsDay: c.dollarsDay, openInterest: c.openInterest, paths, weekAgo, before: b ? { day: b.day, dollarsDay: num(b.dollars_day), openInterest: num(b.open_interest) } : null, now }, media);
-    readings[c.key] = { media, market, beside: juxtapose(media, market) };
+    readings[c.key] = { media, market, beside: juxtapose(media, market), outside: outsideOf[`${c.venue}|${c.eventId}`] };
   }
   return { readings, summary };
 }
@@ -340,4 +489,26 @@ export async function storedReads(sql: Sql, events: ReadonlyArray<{ venue: strin
     if (read && read.v === 1) out[`${r.venue}|${r.event_id}`] = read;
   }
   return out;
+}
+
+/**
+ * What the health page says about the media step (part D): coverage by subject, the labelled check behind what is
+ * shown, each source's last good read, and any source gone QUIET (no good read in three of its intervals, or two days).
+ */
+export async function mediaHealth(sql: Sql, now = Date.now()): Promise<{ summary: MediaSummary | null; check: typeof LABELLED_CHECK; sources: Array<{ id: string; outlet: string; state: string; lastOk: string | null; note: string | null; quiet: boolean }>; refusals: string[]; logged: { days: number; pairs: number; last: string | null } }> {
+  const [summary, state, refusals, log] = await Promise.all([
+    kvGet<MediaSummary>(sql, SUMMARY_KEY).catch(() => null),
+    kvGet<State>(sql, STATE_KEY).catch(() => null),
+    kvGet<Refusals>(sql, REFUSALS_KEY).catch(() => null),
+    sql.query(`select count(distinct day)::int as days, count(*)::int as pairs, max(day)::text as last from bet_media_log`).catch(() => []) as Promise<Array<{ days: number; pairs: number; last: string | null }>>,
+  ]);
+  const on = new Set(sourcesNow().on.map((x) => x.id));
+  const sources = BET_NEWS_SOURCES.map((x) => {
+    const st = state?.[x.id];
+    const ok = Date.parse(st?.lastOk ?? "");
+    const tried = Number.isFinite(Date.parse(st?.lastTry ?? ""));
+    const quiet = on.has(x.id) && tried && (!Number.isFinite(ok) || now - ok > Math.max(3 * x.everyMin * 60_000, 48 * 3600_000));
+    return { id: x.id, outlet: x.outlet, state: on.has(x.id) ? "on" : x.state === "noncommercial" ? "off (commercial setting)" : "off", lastOk: st?.lastOk ?? null, note: st?.note ?? null, quiet };
+  });
+  return { summary, check: LABELLED_CHECK, sources, refusals: Object.keys(refusals ?? {}), logged: log[0] ?? { days: 0, pairs: 0, last: null } };
 }

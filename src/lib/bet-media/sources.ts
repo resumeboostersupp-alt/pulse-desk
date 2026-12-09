@@ -3,13 +3,17 @@
 // research/betsmedia-sources.md. Public RSS only, one feed per host per run, a refusal pauses the host until a person
 // clears it. Headline, outlet, time and link are kept; nothing else.
 //
-// `on: false` sources are built but NOT read: their terms could not be read from here, or allow a feed reader to show
-// headlines but restrict other use, so switching them on is an owner step. The owner switches one on by adding its id to
-// the BET_NEWS_ON environment variable (comma separated); nothing in the code or a page can.
+// Round 2 (betsmedia2, 2026-12-09): the owner said the site is personal and non-commercial, so sources whose terms
+// allow that use are read while site-terms.ts SITE_NONCOMMERCIAL holds; setting SITE_NONCOMMERCIAL=0 stops them all.
+// `state: "off"` sources are built but NOT read: their terms could not be read from here, or forbid what the site
+// does with a headline. The owner switches one on by adding its id to the BET_NEWS_ON environment variable (comma
+// separated), or any source off with BET_NEWS_OFF; nothing in the code or a page can.
 //
 // The company, crypto and regulator headlines the site already stores (news_items: Benzinga, CoinDesk, The Block,
 // Decrypt, Nasdaq.com, the CNBC earnings feed, FDA, Justice Department, Federal Register, ECB, NASA) are read by the
 // matcher as they are; this list only adds what those feeds lack.
+
+import { SITE_NONCOMMERCIAL } from "../site-terms.ts";
 
 export type BetNewsSource = {
   id: string;
@@ -18,26 +22,55 @@ export type BetNewsSource = {
   url: string;
   /** Least minutes between two reads. */
   everyMin: number;
-  on: boolean;
+  /** on: read. noncommercial: read while the site is personal and non-commercial (site-terms.ts). off: built, never read until the owner names it in BET_NEWS_ON. */
+  state: "on" | "noncommercial" | "off";
+  /** The subjects it mostly covers, for the "sources that would cover this" line of an empty card. */
+  covers: string[];
+  /** An official body's own feed (always displayable: a US government work, or the body's own terms). */
+  official?: true;
   /** What the terms and robots.txt said, in a sentence. */
   terms: string;
 };
 
 export const BET_NEWS_SOURCES: readonly BetNewsSource[] = [
-  { id: "whitehouse", outlet: "The White House", host: "www.whitehouse.gov", url: "https://www.whitehouse.gov/news/feed/", everyMin: 60, on: true, terms: "robots.txt allows every path; a US government work. Official source for appointments, signings, vetoes and orders." },
-  { id: "fed-press", outlet: "Federal Reserve", host: "www.federalreserve.gov", url: "https://www.federalreserve.gov/feeds/press_all.xml", everyMin: 120, on: false, terms: "A US government work and the feed is offered publicly; OFF because the host already has readers (the FOMC calendar and H.4.1) and the site keeps one reader per host: an owner or integrator step to route it through them." },
-  { id: "npr-politics", outlet: "NPR", host: "feeds.npr.org", url: "https://feeds.npr.org/1014/rss.xml", everyMin: 60, on: false, terms: "The feed answers; NPR's terms page refused this machine (403), so the terms are unread. Off until the owner reads them." },
-  { id: "politico", outlet: "Politico", host: "rss.politico.com", url: "https://rss.politico.com/politics-news.xml", everyMin: 60, on: false, terms: "The feed answers; Politico's terms page refused this machine (403), so the terms are unread. Off until the owner reads them." },
-  { id: "thehill", outlet: "The Hill", host: "thehill.com", url: "https://thehill.com/homenews/feed/", everyMin: 60, on: false, terms: "robots.txt allows the feed for an ordinary reader but names news aggregators and AI crawlers as disallowed; the terms page refused this machine (403). Off until the owner reads them." },
-  { id: "yahoo-sports", outlet: "Yahoo Sports", host: "sports.yahoo.com", url: "https://sports.yahoo.com/rss/", everyMin: 60, on: false, terms: "Yahoo's terms allow showing a Yahoo RSS feed's content unmodified with attribution and a link, and separately forbid collecting data by automated means without permission. Off: the owner decides whether a headline reader falls under the first sentence." },
-  { id: "variety", outlet: "Variety", host: "variety.com", url: "https://variety.com/feed/", everyMin: 120, on: false, terms: "PMC's terms offer the feeds to visitors who use feed aggregators, headline and link unmodified, for personal non-commercial use, and forbid tools that aggregate or analyse the services. Off: owner decision." },
-  { id: "deadline", outlet: "Deadline", host: "deadline.com", url: "https://deadline.com/feed/", everyMin: 120, on: false, terms: "PMC's terms (as Variety). Off: owner decision." },
-  { id: "thr", outlet: "The Hollywood Reporter", host: "www.hollywoodreporter.com", url: "https://www.hollywoodreporter.com/feed/", everyMin: 120, on: false, terms: "PMC's terms (as Variety). Off: owner decision." },
+  // ---- official, public-domain feeds (US government works; robots.txt read 2026-12-09)
+  { id: "whitehouse", outlet: "The White House", host: "www.whitehouse.gov", url: "https://www.whitehouse.gov/news/feed/", everyMin: 60, state: "on", covers: ["Politics"], official: true, terms: "robots.txt allows every path; a US government work. Official source for appointments, signings, vetoes and orders." },
+  { id: "fed-press", outlet: "Federal Reserve", host: "www.federalreserve.gov", url: "https://www.federalreserve.gov/feeds/press_all.xml", everyMin: 180, state: "on", covers: ["Economy"], official: true, terms: "A US government work; the host has no robots.txt (404) and offers the feed publicly. Switched on 2026-12-09: one more address on a host the site already reads, every three hours." },
+  { id: "speaker", outlet: "Speaker of the House", host: "www.speaker.gov", url: "https://www.speaker.gov/feed/", everyMin: 180, state: "on", covers: ["Politics"], official: true, terms: "robots.txt allows the feed; a US government work. The Speaker's own press office: official for what the House schedules and passes, a party's statement on everything else." },
+  { id: "cdc-newsroom", outlet: "CDC", host: "tools.cdc.gov", url: "https://tools.cdc.gov/api/v2/resources/media/132608.rss", everyMin: 240, state: "on", covers: ["Economy", "Other", "Culture"], official: true, terms: "robots.txt allows the syndication path; a US government work (CDC's own content-syndication feed of its newsroom). Official source for outbreak and case-count questions." },
+  // ---- a personal, non-commercial site may read these (behind the one switch)
+  { id: "boe-news", outlet: "Bank of England", host: "www.bankofengland.co.uk", url: "https://www.bankofengland.co.uk/rss/news", everyMin: 240, state: "noncommercial", covers: ["Economy"], official: true, terms: "robots.txt allows the feed. Its legal page lets visitors download, display or print its material \"for personal use or internal use ... for non-commercial purposes\"; other re-use needs its permission. Behind the non-commercial switch." },
+  { id: "yahoo-sports", outlet: "Yahoo Sports", host: "sports.yahoo.com", url: "https://sports.yahoo.com/rss/", everyMin: 60, state: "noncommercial", covers: ["Sports"], terms: "robots.txt allows the feed for an ordinary reader. Yahoo's terms allow showing a Yahoo RSS feed's content as provided, with attribution and a link (\"without modification\"); a separate sentence asks permission for automated collection of data. Read as a feed reader showing headline and link, behind the non-commercial switch: the owner can take it off with BET_NEWS_OFF=yahoo-sports." },
+  // ---- built, not read
+  { id: "npr-politics", outlet: "NPR", host: "feeds.npr.org", url: "https://feeds.npr.org/1014/rss.xml", everyMin: 60, state: "off", covers: ["Politics", "Economy"], terms: "The feed answers; NPR's terms page refused this machine (403), so the terms are unread. Off until the owner reads them." },
+  { id: "politico", outlet: "Politico", host: "rss.politico.com", url: "https://rss.politico.com/politics-news.xml", everyMin: 60, state: "off", covers: ["Politics"], terms: "The feed answers; Politico's terms page refused this machine (403), so the terms are unread. Off until the owner reads them." },
+  { id: "thehill", outlet: "The Hill", host: "thehill.com", url: "https://thehill.com/homenews/feed/", everyMin: 60, state: "off", covers: ["Politics"], terms: "robots.txt allows the feed for an ordinary reader but names news aggregators and AI crawlers as disallowed; the terms page refused this machine (403). Off until the owner reads them." },
+  { id: "variety", outlet: "Variety", host: "variety.com", url: "https://variety.com/feed/", everyMin: 120, state: "off", covers: ["Culture"], terms: "PMC's terms offer the feeds to visitors who use feed aggregators, headline and link unmodified, for personal non-commercial use, and in the same terms forbid tools that aggregate or analyse the services. The site counts stories and reads their tone, which is analysis: off until the owner decides that clause." },
+  { id: "deadline", outlet: "Deadline", host: "deadline.com", url: "https://deadline.com/feed/", everyMin: 120, state: "off", covers: ["Culture"], terms: "PMC's terms (as Variety). Off: owner decision." },
+  { id: "thr", outlet: "The Hollywood Reporter", host: "www.hollywoodreporter.com", url: "https://www.hollywoodreporter.com/feed/", everyMin: 120, state: "off", covers: ["Culture"], terms: "PMC's terms (as Variety). Off: owner decision." },
+];
+
+/**
+ * Readers that are not RSS feeds, with what switches each on. Listed here so the empty card and the Sources page name
+ * them from one place.
+ */
+export const BET_NEWS_READERS: ReadonlyArray<{ id: string; outlet: string; host: string; needs: "noncommercial+key" | "key"; env: string[]; covers: string[]; show: boolean; terms: string }> = [
+  { id: "gnews-events", outlet: "GNews search (many outlets)", host: "gnews.io", needs: "noncommercial+key", env: ["GNEWS_API_KEY", "Gnews_API_Key"], covers: ["Politics", "Economy", "Sports", "Culture", "Crypto", "Other"], show: true, terms: "Free plan: 100 requests a day, \"for personal, academic, evaluation, and other non-commercial projects\", articles 12 hours late. One search per event, at most 60 a day counted in the database, most traded events first. Behind the non-commercial switch." },
+  { id: "alpaca-news", outlet: "A licensed markets news feed (Alpaca, sourced from Benzinga)", host: "data.alpaca.markets", needs: "key", env: ["ALPACA_KEY_ID", "ALPACA_SECRET_KEY", "Alpaca_Key_Marketdata", "Alpaca_secret_key"], covers: ["Economy", "Crypto"], show: false, terms: "Alpaca's terms for showing its news to the public could not be read from the builder's machine, so it is RESEARCH ONLY: its headlines are matched and counted, and no headline, outlet or link from it is ever shown. Showing them is an owner decision after reading the market-data agreement." },
+  { id: "guardian", outlet: "The Guardian (Open Platform)", host: "content.guardianapis.com", needs: "key", env: ["GUARDIAN_API_KEY"], covers: ["Politics", "Economy", "Sports", "Culture"], show: true, terms: "Keyed reader exists (outside/guardian-news.ts) and waits for a key; its developer key is free for non-commercial use." },
+  { id: "nyt", outlet: "The New York Times (API)", host: "api.nytimes.com", needs: "key", env: ["NYT_API_KEY"], covers: ["Politics", "Economy", "Culture"], show: true, terms: "Keyed reader exists (outside/nyt-news.ts) and waits for a key; its developer terms allow non-commercial use with attribution." },
 ];
 
 /** Named in the brief and NOT given a reader, with the reason (read 2026-12-09). Shown in research/betsmedia-sources.md. */
 export const BET_NEWS_NOT_ADDED: ReadonlyArray<{ name: string; host: string; status: "refused" | "robots" | "terms" | "not found" | "existing reader" | "key"; why: string }> = [
   { name: "Associated Press", host: "apnews.com", status: "refused", why: "The feed address answered 403 to this machine. Not retried, by any route." },
+  { name: "State Department, NIH, Commerce Department press feeds", host: "www.state.gov, www.nih.gov, www.commerce.gov", status: "refused", why: "robots.txt answered 403 to the builder's machine on 2026-12-09: the feeds were not asked for." },
+  { name: "Supreme Court opinions feed, EIA press feed", host: "www.supremecourt.gov, www.eia.gov", status: "robots", why: "robots.txt disallows the feed paths (/rss/ and /rss)." },
+  { name: "Congress.gov \"presented to the President\" feed", host: "www.congress.gov", status: "not found", why: "Allowed and answering, but its items are bill numbers alone (\"H.R.1155\"): nothing a headline matcher can read. The keyed Congress reader already gives bill status." },
+  { name: "Treasury (OFAC) feed, FEC updates, USTR and Homeland Security press feeds", host: "home.treasury.gov, www.fec.gov, ustr.gov, www.dhs.gov", status: "not found", why: "Treasury's feed is allowed but its newest item is from 2023; the FEC address answers a web page, not a feed; the USTR and DHS addresses answer 404." },
+  { name: "Department of War news feed, National Weather Service headline feed", host: "www.war.gov, www.weather.gov", status: "existing reader", why: "Allowed and answering, not added: feature stories and a one-line national headline, with no open question they would answer. The contracts list and the forecasts are already read." },
+  { name: "UN News", host: "news.un.org", status: "terms", why: "Its terms allow copying for personal, non-commercial use \"without any right to resell or redistribute\" or to compile: showing its headlines on a public page is redistribution. Not added." },
+  { name: "Federal Register", host: "www.federalregister.gov", status: "refused", why: "Refused: not contacted by this reader. Its stored items (read on the deployed server by an earlier reader) are still matched." },
   { name: "Reuters", host: "-", status: "not found", why: "No public headline feed is offered." },
   { name: "Axios", host: "api.axios.com", status: "robots", why: "robots.txt disallows every path for every agent." },
   { name: "CNBC politics and economy feeds", host: "search.cnbc.com", status: "robots", why: "robots.txt disallows every path for every agent but Googlebot. No feed added; the two CNBC feeds the site already reads on this host are an owner decision." },
@@ -52,13 +85,34 @@ export const BET_NEWS_NOT_ADDED: ReadonlyArray<{ name: string; host: string; sta
   { name: "PBS NewsHour", host: "www.pbs.org", status: "terms", why: "The terms say nothing either way about feed readers; not added without a clear yes." },
   { name: "NHL.com, ABC News, Sky Sports", host: "www.nhl.com, abcnews.go.com, www.skysports.com", status: "not found", why: "The feed address redirected or the terms page was not found; not followed." },
   { name: "MarketWatch, WSJ", host: "feeds.content.dowjones.io", status: "refused", why: "Already refused (news-pipeline.ts NEWS_REFUSED): robots.txt answered 403." },
-  { name: "Alpaca news", host: "data.alpaca.markets", status: "key", why: "Needs the owner's key and its news terms read; no reader is built for it here (media3 brief)." },
+  { name: "Alpaca news", host: "data.alpaca.markets", status: "key", why: "Reader built (bet-media/alpaca-news.ts), research only: matched and counted, never shown, until the owner reads its display terms." },
   { name: "GDELT, reddit, Wikimedia, GlobeNewswire's site, Bluesky search, Google Trends, ESPN, Metaculus, RealClearPolling", host: "-", status: "refused", why: "Refused hosts: never contacted by any route." },
   { name: "Google News search", host: "news.google.com", status: "refused", why: "Paused after a 429 until 2026-12-15; the event cards never use it, and the question page's old search box is replaced by the stored reading." },
 ];
 
-/** The sources switched on: the list's own `on`, plus ids the owner named in BET_NEWS_ON. */
-export function enabledSources(env: string | undefined): BetNewsSource[] {
-  const extra = new Set(String(env ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean));
-  return BET_NEWS_SOURCES.filter((s) => s.on || extra.has(s.id));
+/**
+ * The feeds read: those that are on, those behind the non-commercial switch while it is set, and any the owner named in
+ * BET_NEWS_ON; less any named in BET_NEWS_OFF (both comma separated ids).
+ */
+export function enabledSources(env: string | undefined, opts: { noncommercial?: boolean; off?: string } = {}): BetNewsSource[] {
+  const list = (v: string | undefined) => new Set(String(v ?? "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean));
+  const extra = list(env);
+  const off = list(opts.off);
+  const nc = opts.noncommercial ?? SITE_NONCOMMERCIAL;
+  return BET_NEWS_SOURCES.filter((x) => !off.has(x.id) && (x.state === "on" || (x.state === "noncommercial" && nc) || extra.has(x.id)));
+}
+
+/** The sources NOT read that would cover a subject, with why each is off, for the empty card. */
+export function offSourcesFor(subject: string, on: ReadonlySet<string>, readersOn: ReadonlySet<string>): Array<{ name: string; why: string }> {
+  const out: Array<{ name: string; why: string }> = [];
+  for (const x of BET_NEWS_SOURCES) if (!on.has(x.id) && x.covers.includes(subject)) out.push({ name: x.outlet, why: x.state === "noncommercial" ? "off: the site is set as commercial" : /terms page refused|terms are unread/.test(x.terms) ? "its terms could not be read" : "owner decision on its terms" });
+  for (const r of BET_NEWS_READERS) if (!readersOn.has(r.id) && r.covers.includes(subject) && r.show) out.push({ name: r.outlet, why: r.needs === "key" ? "needs a key" : "needs its key and the non-commercial setting" });
+  const fixed: Record<string, Array<{ name: string; why: string }>> = {
+    Politics: [{ name: "Associated Press", why: "refused this site" }, { name: "Reuters", why: "offers no public feed" }],
+    Economy: [{ name: "Associated Press", why: "refused this site" }, { name: "Reuters", why: "offers no public feed" }],
+    Sports: [{ name: "ESPN", why: "refused this site" }, { name: "league sites", why: "their terms forbid automated readers" }],
+    Culture: [{ name: "Associated Press", why: "refused this site" }],
+  };
+  out.push(...(fixed[subject] ?? []));
+  return out.slice(0, 8);
 }

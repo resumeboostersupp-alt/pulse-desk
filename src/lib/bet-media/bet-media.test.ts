@@ -14,7 +14,12 @@ import { bare, matchHeadline, namesIn, profileOf, type EventIn } from "./relevan
 import { qualityOf, sourceOf, SOURCE_TIERS } from "./quality.ts";
 import { mediaChip, readMedia, sameStory, toneOf, toneWord, type Article } from "./read.ts";
 import { halfMoveAt, juxtapose, marketChip, marketSentiment, priceAgo } from "./sentiment.ts";
-import { BET_NEWS_NOT_ADDED, BET_NEWS_SOURCES, enabledSources } from "./sources.ts";
+import { BET_NEWS_NOT_ADDED, BET_NEWS_READERS, BET_NEWS_SOURCES, enabledSources, offSourcesFor } from "./sources.ts";
+import { backgroundNames } from "./read.ts";
+import { gameSides, teamsFor, TEAMS } from "./teams.ts";
+import { MATCH_VERSION } from "./relevance.ts";
+import { QUALITY_VERSION } from "./quality.ts";
+import { LABELLED_CHECK } from "./media.server.ts";
 import { refusedHost } from "../ingest/refused-hosts.ts";
 
 const FIXTURE: EvalFile = JSON.parse(readFileSync(new URL("../../../data/fixtures/betsmedia-eval.json", import.meta.url), "utf8"));
@@ -35,6 +40,109 @@ test("the labelled set: what a card shows is relevant and at least acceptable 9 
   // Recall is reported, not gated; it must not collapse.
   assert.ok((r.all.matchRecall ?? 0) >= 0.6, `match recall ${r.all.matchRecall}`);
   for (const s of ["Politics", "Economy", "Crypto"]) assert.ok((r.by[s].shownPrecision ?? 0) >= 0.9, `${s} shown precision ${r.by[s].shownPrecision}`);
+  // The health page's figures are these (media.server.ts LABELLED_CHECK), so they cannot drift from the set.
+  assert.deepEqual([r.all.pairs, r.all.shown, r.all.shownRight, r.all.shownPrecision, r.all.shownRecall], [LABELLED_CHECK.media.pairs, LABELLED_CHECK.media.shown, LABELLED_CHECK.media.shownRight, LABELLED_CHECK.media.precision, LABELLED_CHECK.media.recall]);
+});
+
+test("the post-freeze holdout (batch H): what version 1 showed live a day later, and what version 2 shows of it", () => {
+  const h = { ...FIXTURE, pairs: FIXTURE.pairs.filter((p) => p[4] === "H") };
+  assert.equal(h.pairs.length, 297);
+  // Version 1 showed every one of these on the live site; 181 were relevant and at least acceptable (0.61).
+  const good = h.pairs.filter((p) => p[2] === 1 && p[3] !== "poor").length;
+  assert.deepEqual([good, LABELLED_CHECK.media.holdoutV1.right, LABELLED_CHECK.media.holdoutV1.shown], [181, 181, 297]);
+  const r = evaluate(h);
+  assert.ok((r.all.shownPrecision ?? 0) >= 0.95, `version 2 on the holdout: shown precision ${r.all.shownPrecision}`);
+  assert.ok((r.all.shownRecall ?? 0) >= 0.85, `version 2 keeps the good ones: ${r.all.shownRecall}`);
+  assert.deepEqual([MATCH_VERSION, QUALITY_VERSION], [2, 2]);
+});
+
+test("version 2: one word of a question is not the question, and the other misses the holdout showed", () => {
+  const visit = ev("How many states will Trump visit in Dec 2026? (in Dec 2026)", "Politics", ["At least 5"]);
+  assert.equal(hit(visit, "First Lady Melania Trump Continues Holiday Tradition with Visit to Children's National Hospital"), null);
+  const emergency = ev("Will Trump declare a national emergency? (Executive action timing)", "Politics", ["Before Jan 1, 2027"]);
+  assert.equal(hit(emergency, "First Lady Melania Trump Brings Hope and Comfort to Children and their Families at Children's National Hospital"), null);
+  assert.ok(hit(emergency, "Trump declares national emergency over port strike"));
+  // a "who will ..." question needs one of its outcomes named
+  const talk = ev("Who will Donald Trump talk to in Dec 2026? (In Dec 2026)", "Politics", ["Xi Jinping", "Narendra Modi"]);
+  assert.equal(hit(talk, "Bitcoin's drop forces Trump Media to send $25M to cover Blockchain.com margin call: Reuters"), null);
+  assert.ok(hit(talk, "Trump and Xi Jinping hold phone call on trade"));
+  // a relative's surname is not the person, and a strong question word still needs its outcome
+  const pardon = ev("Who will Trump pardon? (Before Jan 21, 2029)", "Politics", ["Barron Trump", "Sam Bankman-Fried"]);
+  assert.equal(hit(pardon, "Kevin O'Leary Says 'You Can't Pardon the Company' as Trump Weighs a Government Stake in Nvidia"), null);
+  assert.ok(hit(pardon, "Trump pardons Sam Bankman-Fried"));
+  // "hit" is a price word only before a level
+  const btc = ev("BTC price on Dec 11, 2026 at 5pm EST? (On Dec 11, 2026 at 5pm EST)", "Crypto", ["$45,000 or above"], "2026-12-11T22:00:00Z");
+  assert.equal(hit(btc, "Jack Dorsey-Backed Bitcoin Wallet Bitkey Hit by Shipping Partner Data Breach"), null);
+  assert.ok(hit(btc, "Bitcoin hits $50,000 for the first time since October"));
+  assert.ok(hit(btc, "Bitcoin slides below $46,000 as miners sell"));
+  // a coin's name beside another thing's price is not the coin's price
+  const hype = ev("HYPE price on Dec 9, 2026 at 5pm EST? (On Dec 9, 2026 at 5pm EST)", "Crypto", ["$58 or above"], "2026-12-09T22:00:00Z");
+  assert.equal(hit(hype, "Tesla ends SpaceX merger talks after failing to agree on valuation; Hyperliquid TSLA perp drops 9%"), null);
+  // a figure about the coin that is not its price is not a price question
+  assert.equal(profileOf(ev("Bitcoin mining difficulty at the end of 2027 (At the end of December 31, 2027)", "Crypto", ["Above 175.00 T"])).kind === "asset-price", false);
+  // "EPS" and "Q4" are not names
+  assert.deepEqual(namesIn("Adobe diluted EPS in Q4 2026 (Diluted EPS in Q4 2026)"), ["Adobe"]);
+  assert.equal(hit(ev("Adobe diluted EPS in Q4 2026 (Diluted EPS in Q4 2026)", "Economy", ["Above $4.68"]), "Amgen Calls 2030 EPS Target Stale, Sees Growth in MariTide and Cancer Pipeline"), null);
+  // the ECB's "other decisions" notice says itself that it is not the rate decision
+  assert.equal(hit(ev("European Central Bank rate decision in December (Dec 17, 2026 meeting)", "Economy", ["Hike 1-25bps"], "2026-12-17T13:00:00Z"), "Decisions taken by the Governing Council of the ECB (in addition to decisions setting interest rates)"), null);
+  // quality: round-ups and a less established source's question
+  assert.equal(qualityOf("Action-Packed Week Brings Inflation Data, Fed Hike: Stocks to Watch", "Nasdaq.com", "nasdaq-ticker", "https://www.nasdaq.com/a").show, false);
+  assert.equal(qualityOf("Tesla/SpaceX Break Up, Fed to Raise Rates Wednesday?", "Nasdaq.com", "nasdaq-ticker", "https://www.nasdaq.com/b").show, false);
+  assert.equal(qualityOf("Nvidia Just Missed Its 10-Q Deadline. Here's What I'm Doing With the Stock", "Nasdaq.com", "nasdaq-ticker", "https://www.nasdaq.com/c").show, false);
+});
+
+test("teams: a game's two sides are looked up together, so a city means the right league's team", () => {
+  assert.equal(TEAMS.length, 32 + 30 + 30 + 32);
+  assert.deepEqual(teamsFor("Houston").map((t) => t.nick).sort(), ["Astros", "Rockets", "Texans"]);
+  const g = gameSides("Houston", "Memphis");
+  assert.deepEqual([g?.league, g?.a.team.nick, g?.b.team.nick], ["NBA", "Rockets", "Grizzlies"]);
+  assert.equal(gameSides("New York", "Boston"), null, "two leagues fit: left as written");
+  assert.equal(gameSides("Houston", "Alabama"), null, "a college game: left as written");
+  assert.deepEqual(gameSides("Pacers", "Wizards")?.a.alts, ["pacers", "indiana pacers", "indiana"]);
+  assert.deepEqual(gameSides("Los Angeles L", "Los Angeles C")?.a.alts, ["lakers", "los angeles lakers"], "a shared city is never a spelling by itself");
+  const game = ev("Houston vs Memphis (HOU vs MEM (Dec 10))", "Sports", [], "2026-12-11T03:00:00Z");
+  assert.ok(hit(game, "Rockets edge Grizzlies in overtime as Sengun scores 34"));
+  assert.equal(hit(game, "Texans beat Titans; Grizzlies sign guard"), null, "another league's team in the same city");
+  // a team among the outcomes is its nickname, never a person's surname
+  const champ = profileOf(ev("Pro Football: 2027 Champion", "Sports", ["Buffalo Bills", "Kansas City Chiefs"]));
+  assert.deepEqual(champ.entities.find((x) => x.name === "Buffalo Bills")?.alts, ["buffalo bills", "bills"]);
+  assert.equal(champ.entities.find((x) => x.name === "Buffalo Bills")?.kind, "name");
+});
+
+test("tier 2: labelled background about the people in the question, never counted, never a common word or a relative", () => {
+  const at = (h: number) => new Date(NOW - h * 3600_000).toISOString();
+  const art = (id: string, title: string, outlet: string, source: string, hours: number, more: Partial<Article> = {}): Article => ({ id, title, outlet, source, url: `https://example.com/${id}`, at: at(hours), ...more });
+  const e = ev("Mike Waltz out as Press Secretary by...?", "Politics", ["December 31, 2026", "March 31, 2027"]);
+  const articles = [
+    art("a", "President Trump Names Decorated Green Beret and UN Ambassador Mike Waltz as White House Press Secretary", "The White House", "whitehouse", 30),
+    art("b", "Ambassador Waltz, Attorney General Blanche Take President Trump's Winning Record to the Sunday Shows", "The White House", "whitehouse", 20),
+    art("c", "Mike Waltz: 5 things to know", "Some Blog", "blog", 10),
+    art("d", "Stocks slide as yields rise", "Reuters", "reuters", 5),
+  ];
+  const r = readMedia(e, articles, NOW, e.outcomes.slice(0, 3));
+  assert.equal(r.state, "none", "none of them is about whether he leaves");
+  assert.deepEqual(r.background?.map((b) => [b.entity, b.label, b.outlet]), [["Mike Waltz", "background, not about this bet", "The White House"], ["Mike Waltz", "background, not about this bet", "The White House"]]);
+  assert.match(r.summary, /^No reliable coverage of this event found in the last 14 days\. 2 background stories about Mike Waltz are below, labelled: not about this bet\.$/);
+  assert.deepEqual([r.n14, r.tone.length, r.shown.length], [0, 0, 0], "background feeds no count and no tone");
+  assert.equal(mediaChip(r), "background only");
+  // an on-question story is never repeated as background
+  const out = readMedia(e, [...articles, art("x", "Mike Waltz to step down as press secretary, White House says", "Reuters", "reuters", 2)], NOW, e.outcomes.slice(0, 3));
+  assert.equal(out.state, "coverage");
+  assert.ok(!out.background?.some((b) => /step down/.test(b.title)));
+  // names that are no topic: an ordinary word, a relative's surname, a "person" that is no person
+  const names = (title: string, outcomes: string[] = []) => backgroundNames(profileOf(ev(title, "Politics", outcomes)), outcomes.map((label, i) => ({ id: `o${i}`, label }))).map((x) => x.name);
+  assert.deepEqual(names("Government shutdown on Dec 12, 2026? (Dec 12, 2026)"), []);
+  assert.deepEqual(names("Who will be Trump's next Press Secretary? (Before Jan 20, 2029)", ["Mike Waltz"]), ["Mike Waltz"], "the president is no topic by himself");
+  const largest = readMedia(ev("Largest Company end of December 2026?", "Economy", ["Apple"]), [art("k", "Kevin O'Leary Says 'You Can't Pardon the Company' as Trump Weighs a Government Stake", "Benzinga", "benzinga", 3)], NOW);
+  assert.equal(largest.background, undefined, "\"Largest Company\" is not a person called Company");
+  // weather and coin prices have no background
+  assert.equal(readMedia(ev("Highest temperature in Houston on Dec 9, 2026? (On Dec 9, 2026)", "Weather", ["57° to 58°"]), [art("w", "Houston mayor announces new transit plan", "Reuters", "reuters", 3)], NOW).background, undefined);
+  // a research-only headline is matched and counted and never listed
+  const btc = ev("BTC price on Dec 11, 2026 at 5pm EST? (On Dec 11, 2026 at 5pm EST)", "Crypto", ["$45,000 or above"], "2026-12-11T22:00:00Z");
+  const hid = readMedia(btc, [art("h1", "Bitcoin slides below $46,000 as miners sell", "Licensed feed (not shown)", "alpaca-news", 3, { hidden: true }), art("h2", "Bitcoin falls to $45,500 after jobs data", "CoinDesk", "coindesk", 4)], NOW);
+  assert.deepEqual([hid.n14, hid.hiddenStories, hid.shown.map((s) => s.outlet)], [2, 1, ["CoinDesk"]]);
+  assert.ok(!JSON.stringify([hid.shown, hid.more, hid.background ?? []]).includes("Licensed feed"));
+  assert.match(hid.summary, /1 of them is from a licensed feed this site may read but not show\.$/);
 });
 
 test("the set holds headline, outlet, time and link only", () => {
@@ -208,8 +316,16 @@ test("sources: no refused host, public feeds only, and only what the terms allow
     assert.equal(new URL(s.url).hostname, s.host);
     assert.ok(s.terms.length > 20);
   }
-  assert.deepEqual(enabledSources(undefined).map((s) => s.id), ["whitehouse"]);
-  assert.deepEqual(enabledSources("npr-politics, POLITICO").map((s) => s.id), ["whitehouse", "npr-politics", "politico"], "the owner switches a source on by naming it");
+  // The official public-domain feeds are on; the two whose terms allow personal, non-commercial use are on only while
+  // the site is set that way (owner 2026-12-09: "Personal non commercial"); the rest wait for the owner.
+  assert.deepEqual(enabledSources(undefined, { noncommercial: false }).map((s) => s.id), ["whitehouse", "fed-press", "speaker", "cdc-newsroom"]);
+  assert.deepEqual(enabledSources(undefined, { noncommercial: true }).map((s) => s.id), ["whitehouse", "fed-press", "speaker", "cdc-newsroom", "boe-news", "yahoo-sports"]);
+  assert.deepEqual(enabledSources("npr-politics, POLITICO", { noncommercial: false }).map((s) => s.id), ["whitehouse", "fed-press", "speaker", "cdc-newsroom", "npr-politics", "politico"], "the owner switches a source on by naming it");
+  assert.deepEqual(enabledSources(undefined, { noncommercial: true, off: "yahoo-sports, speaker" }).map((s) => s.id), ["whitehouse", "fed-press", "cdc-newsroom", "boe-news"], "and off by naming it");
+  for (const s of BET_NEWS_SOURCES.filter((x) => x.state !== "off")) assert.ok(s.official || s.state === "noncommercial", `${s.id}: only an official feed is on without the switch`);
+  for (const id of ["npr-politics", "politico", "thehill", "variety", "deadline", "thr"]) assert.equal(BET_NEWS_SOURCES.find((x) => x.id === id)?.state, "off", `${id} waits for the owner`);
+  assert.ok(BET_NEWS_READERS.find((r) => r.id === "alpaca-news")?.show === false, "the licensed feed is research only");
+  assert.ok(offSourcesFor("Politics", new Set(["whitehouse"]), new Set()).some((o) => o.name === "NPR" && /terms/.test(o.why)));
   assert.ok(BET_NEWS_NOT_ADDED.some((x) => x.host === "apnews.com" && x.status === "refused"));
   assert.ok(!BET_NEWS_SOURCES.some((s) => /google|gdelt|reddit|wikipedia|espn|bsky/.test(s.host)));
 });

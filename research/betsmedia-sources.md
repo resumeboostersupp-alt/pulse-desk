@@ -90,3 +90,66 @@ be sent to the model's provider. No call is built.
 5. Keys: Guardian Open Platform and New York Times API (readers exist, waiting), Alpaca news.
 6. Language-model summaries (above).
 7. Is the site non-commercial? Several terms above turn on it.
+
+
+---
+
+# Round 2 (betsmedia2, 2026-12-09): more lawful supply, and other crowds
+
+Owner decision 2026-12-09, in the owner's words: "Personal non commercial". The site is a personal, non-commercial
+site. `src/lib/site-terms.ts` holds the one switch (`SITE_NONCOMMERCIAL`, on unless the environment says `0`); every
+source below marked "switch" is read only while it is on. Each host's `robots.txt` and one read of its feed were asked
+for once from the builder's machine on 2026-12-09, user agent `PulseDesk/1.0`; a 403 was not asked again.
+
+## News sources now
+
+| id | Source | State | robots.txt | Terms, in a few words |
+|---|---|---|---|---|
+| `whitehouse` | White House news | ON | allows every path | US government work |
+| `fed-press` | Federal Reserve press releases | **ON (new)** | none (404) | US government work; one more address on a host already read, every 3 hours |
+| `speaker` | Speaker of the House press | **ON (new)** | allows the feed | US government work; an office-holder's own statements |
+| `cdc-newsroom` | CDC newsroom (its syndication feed) | **ON (new)** | allows the path | US government work |
+| `boe-news` | Bank of England news | **ON behind the switch (new)** | allows the feed | may be displayed "for personal use or internal use ... for non-commercial purposes" |
+| `yahoo-sports` | Yahoo Sports | **ON behind the switch** | allows the feed | a Yahoo RSS feed may be shown as provided with attribution and a link ("without modification"); a separate sentence asks permission for automated collection. Owner can switch it off: `BET_NEWS_OFF=yahoo-sports` |
+| `gnews-events` | GNews search, one per event | **ON behind the switch, needs `GNEWS_API_KEY`** | API | free plan: "personal, academic, evaluation, and other non-commercial projects"; 100 a day (the site uses at most 60, counted in the database), 12 hours late |
+| `alpaca-news` | Alpaca news (Benzinga-sourced) | **RESEARCH ONLY, needs the Alpaca keys** | API | its terms for public display could not be read (three pages tried: a redirect, a 404, a marketing page): headlines are matched and counted, never shown |
+| `npr-politics`, `politico`, `thehill` | NPR, Politico, The Hill | OFF | as round 1 | terms pages refused the builder's machine: unread |
+| `variety`, `deadline`, `thr` | PMC trade titles | OFF | as round 1 | personal non-commercial feed display is offered, but the same terms forbid tools that "aggregate or analyse": the site counts stories and reads tone. Owner decision on that clause |
+| Guardian, NYT keyed readers | | OFF until keys | API | readers exist |
+
+## Checked and not added (round 2)
+
+| Source | Why |
+|---|---|
+| State Department, NIH, Commerce press feeds | `robots.txt` answered **403** to the builder's machine: the feeds were not asked for |
+| Supreme Court opinions feed, EIA press feed | `robots.txt` disallows `/rss/` and `/rss` |
+| BEA feed | redirects to apps.bea.gov, whose robots.txt disallows every path (round 1) |
+| Congress.gov "presented to the President" | allowed and answering, but each item is a bill number alone ("H.R.1155"): nothing a headline matcher can read |
+| Treasury (OFAC) feed | allowed; its newest item is from 2023 |
+| FEC updates, USTR, Homeland Security | no feed at the address tried (a web page, 404, 404) |
+| Department of War news, NWS national headline | allowed; feature stories and a one-line headline that answer no open question |
+| UN News | terms: personal, non-commercial copying "without any right to resell or redistribute": a public page is redistribution |
+| Federal Register | refused: not contacted by this reader |
+| AP, GDELT, reddit, Wikimedia, Google News (paused to 2026-12-15), ESPN, Metaculus, RealClearPolling, betfair | refused: never contacted |
+
+## Other crowds ("What outside sources say")
+
+| Source | What is read | How often | Terms |
+|---|---|---|---|
+| Manifold | three public lists of open markets (most liquid, most traded today, most popular; 1,000 each, 20+ traders kept) and the answers of a multiple-choice market whose wording already agrees with an event | each list every 6 hours; at most 4 answer reads a run | public API, play money; already an allowed host |
+| PredictIt | the one all-markets feed | hourly | already read by the question page |
+| The other exchange | the board's own word-for-word pairing | stored | no request |
+| Stored references | bet_refs: Fed funds futures, options-implied, weather models, bookmakers' lines | stored | no request |
+
+Not read as crowds: Metaculus, betfair, RealClearPolling (refused); Smarkets, bookmakers' futures and specials (no
+stored list to match against; the question page's live reader still asks Smarkets for one question at a time).
+
+## Owner decisions (round 2)
+
+1. Alpaca news: read its market-data agreement; if it allows showing headlines publicly, one flag makes them visible.
+2. PMC (Variety, Deadline, THR): is counting stories and reading tone "analysing" their feed? If not, switch on.
+3. NPR, Politico, The Hill: read their terms (this machine is refused them).
+4. Yahoo Sports is ON under its RSS sentence; say if you read its automated-collection sentence the other way.
+5. A paid news API: `research/betsmedia2-paid-news-apis.md`.
+6. The three official hosts that refused the builder's machine (state.gov, nih.gov, commerce.gov) may answer the
+   deployed server; they were not tried from there.

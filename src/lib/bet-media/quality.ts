@@ -19,7 +19,8 @@
 //      built from the tag, never a quotation.
 // No article text is fetched or read. QUALITY_VERSION names these rules for the forward test.
 
-export const QUALITY_VERSION = 1;
+/** Version 2 (betsmedia2, 2026-12-09): week-ahead and "stocks to watch" round-ups, "here's what I'm doing" pieces and a less established source's question headline are not shown (batch H of the labelled set). */
+export const QUALITY_VERSION = 2;
 
 export type Tier = 1 | 2 | 3;
 export type SourceRule = { match: RegExp; name: string; tier: Tier | 0; official?: true; why: string };
@@ -69,6 +70,7 @@ export const SOURCE_TIERS: readonly SourceRule[] = [
   { match: /yahoo sports|sports\.yahoo/, name: "Yahoo Sports", tier: 2, why: "established sports site; mixes its own desk with team-site copy" },
   { match: /investor'?s business daily|investors\.com/, name: "Investor's Business Daily", tier: 2, why: "established markets paper" },
   { match: /decrypt/, name: "Decrypt", tier: 2, why: "specialist crypto site" },
+  { match: /alpaca-news/, name: "Licensed markets feed", tier: 2, why: "a licensed markets feed sourced from Benzinga: matched and counted for research, never shown" },
   { match: /benzinga/, name: "Benzinga", tier: 2, why: "specialist markets site; much of it templated, so the headline rules matter" },
   { match: /cbs sports|sky sports|espn|sports illustrated|bleacher/, name: "sports outlets", tier: 2, why: "established sports outlets" },
   { match: /livemint|times of india|economic times|hindustan times|nikkei|south china morning post|globe and mail|sydney morning herald/, name: "national papers abroad", tier: 2, why: "established national papers" },
@@ -106,9 +108,9 @@ const FACTS: Array<[FactKind, RegExp, string]> = [
 
 const PRICE_RESTATING = /\b(odds|polymarket|kalshi|prediction markets?|betting markets?|bettors|bets? (?:are|is) (?:high|on)|traders? (?:bet|price in|are pricing)|priced in|implied probability)\b/i;
 const TIPSTER = /\b(best bets?|picks?(?: and| &|,) predictions?|predictions? edition|parlays?|prop bets?|promo codes?|bonus codes?|sportsbooks?|odds, picks|expert picks|betting (?:tips|preview|guide|lines?)|against the spread)\b/i;
-const FILLER = /\b(how to watch|fan discussion|open thread|game thread|live updates?|live blog|watch live|what to know|everything you need to know|things to know|takeaways|most traded|year in review|quiz)\b|\bdiscussion:|^photos?:|^gallery:|^podcast:|\bpodcast\b/i;
+const FILLER = /\b(how to watch|fan discussion|open thread|game thread|live updates?|live blog|watch live|what to know|everything you need to know|things to know|takeaways|most traded|year in review|quiz|stocks to watch|week ahead|what to watch|things to watch)\b|\bdiscussion:|^photos?:|^gallery:|^podcast:|\bpodcast\b/i;
 const LISTICLE = /^\d+ (?:things|ways|reasons|stocks|takeaways|best|top|questions|numbers|charts)\b|^top \d+\b/i;
-const SERVICE = /\b(is .{2,40} a buy|should you buy|why you should buy|time to buy|here'?s why|my (?:honest )?take|what (?:it|this) (?:could|might|may) mean for your|what to expect|what does it mean for|could cost you)\b/i;
+const SERVICE = /\b(is .{2,40} a buy|should you buy|why you should buy|time to buy|here'?s why|my (?:honest )?take|what (?:it|this) (?:could|might|may) mean for your|what to expect|what does it mean for|could cost you|here'?s what i'?m doing|what i'?m doing with|could be (?:terrible|great|good|bad|big|huge) news)\b/i;
 const FORECAST = /\bcould (?:swing|soar|crash|plunge|surge|double|triple|skyrocket|explode|hit|reach|fall|drop|rise|jump)\b/i;
 const RESEARCH_RELEASE = /\bmarket (?:forecast|size|report|outlook|share)\b[^.]*\b(?:to (?:grow|reach|hit)|cagr|by 20\d\d)\b|\bcagr\b|\bprofiling\b/i;
 const FORECAST_Q = /\bto (?:crash|soar|surge|plunge|skyrocket|explode|collapse)\b[^?]*\?/i;
@@ -149,6 +151,8 @@ export function qualityOf(headline: string, outlet: string, sourceId: string, ur
     if (FORECAST.test(h)) return no("a forecast of a move, not a report");
     if (RESEARCH_RELEASE.test(h)) return no("a market-research release");
     if (/\?\s*$/.test(h.trim()) && (!fact || fact[0] === "statement" || /^(?:can|could|will|would|should|is|are|does|do|did|what|why|how|who|when|where)\b/i.test(h.trim()))) return no("a question with no reported fact");
+    // A less established source asking a question is a teaser, whatever follows the comma.
+    if (src.tier === 3 && /\?\s*$/.test(h.trim())) return no("a question headline from a less established source");
     // Shouting capitals are how releases and promotions are written.
     if (h.length > 30 && h === h.toUpperCase()) return no("written like a release");
   }

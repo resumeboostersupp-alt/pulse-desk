@@ -9,8 +9,9 @@ import { Status } from "@/components/ui/status";
 const isFailed = (x: unknown): x is Failed => x != null && typeof x === "object" && typeof (x as Failed).failed === "string";
 
 /**
- * What the media is saying about one question, on its own page: the same reading as the event cards (headlines the site
- * already stores, shown only when they are about this question and from a reliable source). It reads the database; it
+ * What the media is saying about one question, on its own page: the SAME component as the event cards (MediaSection):
+ * stories about this question, then labelled background about the people and topic in it, and when both are empty what
+ * was searched and which sources would cover it. It reads the database; it
  * no longer runs a news search when the page is opened. Reading for the visitor, not a forecast, and never part of the
  * prediction above it.
  */

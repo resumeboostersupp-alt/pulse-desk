@@ -12,14 +12,32 @@
 // When nothing in 14 days qualifies, the newest qualifying headline of the last 60 days is shown as "older
 // background"; when nothing does, the reading says so. Never filler.
 //
+// TWO TIERS (betsmedia2, 2026-12-09), so a card is never just empty:
+//   1. "About this question": the strict matcher above, unchanged in its bar.
+//   2. "Background: about the people and topic in it": stories that clear the QUALITY bar (tier 1 or 2, a reported
+//      fact) and name one of the event's people, bodies or teams, but are not about its question. At most three, the
+//      newest first, each saying which name it matched, labelled "background, not about this bet". Background never
+//      feeds the counts, the tone, the summary or the forward test.
+// When both are empty the reading carries what was SEARCHED (the names, the days, how many stored headlines, which
+// sources are read and which are not), so the empty state says why.
+//
+// RESEARCH-ONLY headlines (a licensed feed the site may read but not show) are matched and counted; they are never in
+// a shown, folded or background list. The reading says how many there were.
+//
 // Copyright: a reading holds headline, outlet, time and link only.
-import { matchHeadline, norm, profileOf, type EventIn, type Profile } from "./relevance.ts";
+import { matchHeadline, norm, plainWord, profileOf, type EventIn, type Profile } from "./relevance.ts";
 import { qualityOf, type FactKind, type Tier } from "./quality.ts";
+import { TEAMS } from "./teams.ts";
 
 export const TONE_VERSION = 1;
 export const READ_RULE = Object.freeze({ days: 14, olderDays: 60, show: 5, fold: 15, perOutlet: 2, spikeMin: 3, spikeTimes: 3, toneMin: 2 });
 
-export type Article = { id: string; title: string; outlet: string; source: string; url: string; /** ISO time the feed gave, else when the site first saw it. */ at: string };
+export type Article = { id: string; title: string; outlet: string; source: string; url: string; /** ISO time the feed gave, else when the site first saw it. */ at: string; /** True for a licensed feed the site may read but not show: matched and counted, never listed. */ hidden?: boolean };
+
+export type BackgroundArticle = { title: string; outlet: string; url: string; at: string; tier: Tier; official: boolean; /** Which of the event's names the headline uses. */ entity: string; label: "background, not about this bet" };
+/** What was looked through, for the empty state. */
+export type Searched = { names: string[]; question: string; days: number; headlines: number; on: string[]; off: Array<{ name: string; why: string }> };
+export const BACKGROUND_RULE = Object.freeze({ show: 3, perName: 2, days: 14 });
 
 export type ShownArticle = {
   title: string;
@@ -64,6 +82,12 @@ export type MediaRead = {
   summary: string;
   /** Times (ms) of the last day's stories, for the "who moved first" line beside the price path. */
   lastDay: number[];
+  /** Tier 2 (betsmedia2): stories about the event's people or topic, not its question. Never counted. */
+  background?: BackgroundArticle[];
+  /** What was searched; set by the step that knows the stored headlines and the sources. */
+  searched?: Searched;
+  /** Matched stories from a research-only feed: counted above, not listed. */
+  hiddenStories?: number;
 };
 
 // ------------------------------------------------------------------ tone
@@ -120,7 +144,7 @@ export function sameStory(a: string, b: string): boolean {
 
 // ------------------------------------------------------------------ the reading
 
-type Cand = ShownArticle & { ms: number; specific: number; opinion: boolean };
+type Cand = ShownArticle & { ms: number; specific: number; opinion: boolean; hidden: boolean };
 
 function candidates(p: Profile, e: EventIn, articles: readonly Article[], now: number, days: number): Cand[] {
   const out: Cand[] = [];
@@ -131,10 +155,11 @@ function candidates(p: Profile, e: EventIn, articles: readonly Article[], now: n
     if (!m) continue;
     const q = qualityOf(a.title, a.outlet, a.source, a.url);
     if (!q.show || q.tier === 0) continue;
-    out.push({ title: a.title, outlet: a.outlet.replace(/\s+on MSN$/i, ""), url: a.url, at: new Date(ms).toISOString(), tier: q.tier, official: q.official, label: q.label, reason: m.reason, clause: q.clause, fact: q.fact, outcomeIds: m.outcomeIds, also: [], tone: toneOf(a.title), ms, specific: m.specific, opinion: q.label === "opinion" });
+    out.push({ title: a.title, outlet: a.outlet.replace(/\s+on MSN$/i, ""), url: a.url, at: new Date(ms).toISOString(), tier: q.tier, official: q.official, label: q.label, reason: m.reason, clause: q.clause, fact: q.fact, outcomeIds: m.outcomeIds, also: [], tone: toneOf(a.title), ms, specific: m.specific, opinion: q.label === "opinion", hidden: a.hidden === true });
   }
   // One story once: the copy from the best source stands (the earliest among equals), the rest are "+N outlets".
-  out.sort((a, b) => Number(b.official) - Number(a.official) || a.tier - b.tier || a.ms - b.ms);
+  // A story the site may show stands for its copies, ahead of a research-only copy of the same story.
+  out.sort((a, b) => Number(a.hidden) - Number(b.hidden) || Number(b.official) - Number(a.official) || a.tier - b.tier || a.ms - b.ms);
   const stories: Cand[] = [];
   for (const c of out) {
     const same = stories.find((s) => s.url === c.url || sameStory(s.title, c.title));
@@ -158,16 +183,24 @@ export function readMedia(e: EventIn, articles: readonly Article[], now: number,
   const p = profile ?? profileOf(e);
   const at = new Date(now).toISOString();
   const empty: MediaRead = { v: 1, at, state: "none", why: null, kind: p.kind, n1: 0, n7: 0, n14: 0, outlets: 0, usual: null, spike: false, trend: "quiet", tone: [], shown: [], more: [], tiers: { official: 0, tier1: 0, tier2: 0, tier3: 0 }, summary: `No reliable coverage of this event found in the last ${READ_RULE.days} days.`, lastDay: [] };
-  if (p.none) return { ...empty, state: "not-news", why: p.none, summary: `No news is matched to this bet: it is ${p.none}.` };
+  /** Tier 2 is added to a reading with no on-question story in 14 days, and to one with coverage (after its own stories). */
+  const withBackground = (r: MediaRead, used: ReadonlyArray<{ url: string; title: string }> = []): MediaRead => {
+    const background = backgroundOf(p, e, articles, now, [...used, ...r.shown], lead);
+    if (!background.length) return r;
+    const names = [...new Set(background.map((b) => b.entity))];
+    const tail = ` ${background.length === 1 ? "One background story" : `${background.length} background stories`} about ${names.slice(0, 2).join(" and ")}${names.length > 2 ? " and others" : ""} ${background.length === 1 ? "is" : "are"} below, labelled: not about this bet.`;
+    return { ...r, background, summary: r.state === "coverage" ? r.summary : `${r.summary}${tail}` };
+  };
+  if (p.none) return withBackground({ ...empty, state: "not-news", why: p.none, summary: `No news is matched to this bet: it is ${p.none}.` });
   let stories = candidates(p, e, articles, now, READ_RULE.days);
   // Tier 3 only when nothing better exists.
   if (stories.some((s) => s.tier < 3)) stories = stories.filter((s) => s.tier < 3);
   if (!stories.length) {
-    const older = candidates(p, e, articles, now, READ_RULE.olderDays).filter((s) => s.tier < 3).sort((a, b) => b.ms - a.ms)[0];
-    if (!older) return empty;
-    const { ms: _ms, specific: _s, opinion: _o, ...keep } = older;
-    void _ms; void _s; void _o;
-    return { ...empty, state: "older", shown: [{ ...keep, label: "older background" }], summary: `No reliable coverage in the last ${READ_RULE.days} days; one older story is shown as background.` };
+    const older = candidates(p, e, articles, now, READ_RULE.olderDays).filter((s) => s.tier < 3 && !s.hidden).sort((a, b) => b.ms - a.ms)[0];
+    if (!older) return withBackground(empty);
+    const { ms: _ms, specific: _s, opinion: _o, hidden: _h, ...keep } = older;
+    void _ms; void _s; void _o; void _h;
+    return withBackground({ ...empty, state: "older", shown: [{ ...keep, label: "older background" }], summary: `No reliable coverage in the last ${READ_RULE.days} days; one older story is shown as background.` });
   }
   const DAY = 86400_000;
   const within = (d: number) => stories.filter((s) => now - s.ms <= d * DAY).length;
@@ -179,7 +212,8 @@ export function readMedia(e: EventIn, articles: readonly Article[], now: number,
   const prior = n14 - n7;
   const trend: MediaRead["trend"] = n14 < 3 ? "quiet" : n7 >= 3 && n7 > 1.5 * prior ? "rising" : prior >= 3 && n7 < prior / 1.5 ? "falling" : "steady";
   // Official first, then tier, then the most specific match, then the newest; an opinion piece last.
-  const ranked = [...stories].sort((a, b) => Number(a.opinion) - Number(b.opinion) || Number(b.official) - Number(a.official) || a.tier - b.tier || b.specific - a.specific || b.ms - a.ms);
+  const hiddenStories = stories.filter((s) => s.hidden).length;
+  const ranked = stories.filter((s) => !s.hidden).sort((a, b) => Number(a.opinion) - Number(b.opinion) || Number(b.official) - Number(a.official) || a.tier - b.tier || b.specific - a.specific || b.ms - a.ms);
   const perOutlet = new Map<string, number>();
   const shown: Cand[] = [];
   const rest: Cand[] = [];
@@ -191,8 +225,8 @@ export function readMedia(e: EventIn, articles: readonly Article[], now: number,
     } else rest.push(s);
   }
   const strip = (c: Cand): ShownArticle => {
-    const { ms: _ms, specific: _s, opinion: _o, ...keep } = c;
-    void _ms; void _s; void _o;
+    const { ms: _ms, specific: _s, opinion: _o, hidden: _h, ...keep } = c;
+    void _ms; void _s; void _o; void _h;
     return keep;
   };
   const toneFor = (id: string | null, label: string, rows: Cand[]): ToneRow | null => {
@@ -210,18 +244,102 @@ export function readMedia(e: EventIn, articles: readonly Article[], now: number,
     if (row) tone.push(row);
   }
   const tiers = { official: stories.filter((s) => s.official).length, tier1: stories.filter((s) => !s.official && s.tier === 1).length, tier2: stories.filter((s) => s.tier === 2).length, tier3: stories.filter((s) => s.tier === 3).length };
-  const outlets = new Set(stories.flatMap((s) => [s.outlet, ...s.also])).size;
+  const outlets = new Set(stories.flatMap((s) => (s.hidden ? [] : [s.outlet, ...s.also]))).size + (hiddenStories ? 1 : 0);
   const facts = new Map<FactKind, number>();
   for (const s of stories) if (s.fact) facts.set(s.fact, (facts.get(s.fact) ?? 0) + 1);
   const top = [...facts].sort((a, b) => b[1] - a[1])[0];
   const head = spike ? "Coverage spiked" : trend === "rising" ? "Coverage is rising" : trend === "falling" ? "Coverage is fading" : trend === "quiet" ? "Light coverage" : "Coverage is steady";
   const toneText = tone.length ? `; tone ${tone.map((t) => `toward ${t.label} ${t.word}`).join(", ")}` : "; too few headlines to read a tone";
-  const summary = `${head}: ${plural(n7, "story", "stories")} in 7 days (${n1} in the last day, ${n14} in 14) from ${plural(outlets, "outlet")}${top && top[1] * 2 > n14 ? `, mostly ${FACT_WORD[top[0]]}` : ""}${toneText}.`;
-  return { v: 1, at, state: "coverage", why: null, kind: p.kind, n1, n7, n14, outlets, usual: Math.round(usual * 100) / 100, spike, trend, tone, shown: shown.map(strip), more: rest.slice(0, READ_RULE.fold).map(strip), tiers, summary, lastDay: stories.filter((s) => now - s.ms <= DAY).map((s) => s.ms).sort((a, b) => a - b) };
+  const hiddenText = hiddenStories ? ` ${plural(hiddenStories, "of them is", "of them are")} from a licensed feed this site may read but not show.` : "";
+  const summary = `${head}: ${plural(n7, "story", "stories")} in 7 days (${n1} in the last day, ${n14} in 14) from ${plural(outlets, "outlet")}${top && top[1] * 2 > n14 ? `, mostly ${FACT_WORD[top[0]]}` : ""}${toneText}.${hiddenText}`;
+  const read: MediaRead = { v: 1, at, state: "coverage", why: null, kind: p.kind, n1, n7, n14, outlets, usual: Math.round(usual * 100) / 100, spike, trend, tone, shown: shown.map(strip), more: rest.slice(0, READ_RULE.fold).map(strip), tiers, summary, lastDay: stories.filter((s) => now - s.ms <= DAY).map((s) => s.ms).sort((a, b) => a - b), ...(hiddenStories ? { hiddenStories } : {}) };
+  // Every on-question story counts as used, shown or folded, so none comes back as background.
+  return withBackground(read, stories);
 }
 
+/**
+ * Tier 2: stories about the event's people, bodies or teams that are NOT about its question. From a tier 1 or 2
+ * source, passing the headline rules, in the last 14 days, the newest first, at most two per name and three in all.
+ * A coin, a party or a city is not a name here (every crypto headline names Bitcoin), and neither is the weather.
+ */
+export function backgroundOf(p: Profile, e: EventIn, articles: readonly Article[], now: number, used: ReadonlyArray<{ url: string; title: string }>, lead: ReadonlyArray<{ id: string; label: string }> = []): BackgroundArticle[] {
+  if (p.kind === "weather" || p.kind === "asset-price") return [];
+  // A "person" read from two capitalised words may be no person at all ("Largest Company", "New York"): one counts
+  // only when its FULL name stands in some stored headline. After that its shorter spellings count too.
+  const titles = articles.map((a) => norm(a.title));
+  const names = backgroundNames(p, lead).filter((x) => !x.full || titles.some((h) => x.full!.test(h)));
+  if (!names.length) return [];
+  const out: Array<BackgroundArticle & { ms: number }> = [];
+  const DAYMS = 86400_000;
+  for (const a of articles) {
+    if (a.hidden) continue;
+    const ms = Date.parse(a.at);
+    if (!Number.isFinite(ms) || ms > now + 3600_000 || now - ms > BACKGROUND_RULE.days * DAYMS) continue;
+    if (used.some((u) => u.url === a.url)) continue;
+    const h = norm(a.title);
+    const hit = names.find((x) => x.re.test(h));
+    if (!hit) continue;
+    const q = qualityOf(a.title, a.outlet, a.source, a.url);
+    if (!q.show || q.tier === 0 || q.tier === 3 || q.label === "opinion" || !q.fact) continue;
+    out.push({ title: a.title, outlet: a.outlet.replace(/\s+on MSN$/i, ""), url: a.url, at: new Date(ms).toISOString(), tier: q.tier, official: q.official, entity: hit.name, label: "background, not about this bet", ms });
+  }
+  out.sort((a, b) => b.ms - a.ms);
+  const kept: BackgroundArticle[] = [];
+  const perName = new Map<string, number>();
+  for (const c of out) {
+    if (kept.length >= BACKGROUND_RULE.show) break;
+    if ((perName.get(c.entity) ?? 0) >= BACKGROUND_RULE.perName) continue;
+    if (kept.some((k) => sameStory(k.title, c.title)) || used.some((u) => sameStory(u.title, c.title))) continue;
+    perName.set(c.entity, (perName.get(c.entity) ?? 0) + 1);
+    const { ms: _ms, ...keep } = c;
+    void _ms;
+    kept.push(keep);
+  }
+  return kept;
+}
+
+const escRe = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const nameRe = (alts: string[]) => new RegExp(`(?<![a-z0-9])(?:${alts.map(escRe).join("|")})(?:'s|s')?(?![a-z0-9])`, "i");
+const NICKS = new Set(TEAMS.map((x) => norm(x.nick)));
+
+/**
+ * The names background may hang on, each with the spellings that count:
+ *   - a PERSON in the title or among the leading outcomes, by the spellings the matcher already allows (a surname alone
+ *     only when it is long, uncommon and not shared with another name in the title);
+ *   - a body, company or place in the TITLE, by its full name only, when that name is not an ordinary word;
+ *   - a team of a game whose league is known, by nickname or full name, never by its city alone.
+ * Names that are a topic for everything (the president, the parties, a country) are left out.
+ */
+export function backgroundNames(p: Profile, lead: ReadonlyArray<{ id: string; label: string }> = []): Array<{ name: string; re: RegExp; /** For a person: the full name, which must be seen once before a shorter spelling counts. */ full?: RegExp }> {
+  const leadIds = new Set(lead.map((l) => l.id));
+  const out: Array<{ name: string; re: RegExp; full?: RegExp }> = [];
+  for (const x of p.entities) {
+    const full = norm(x.name).replace(/^the /, "");
+    if (full.length < 4 || BACKGROUND_NOT.test(full)) continue;
+    if (p.kind === "game") {
+      const alts = x.alts.filter((a) => NICKS.has(a) || (a.includes(" ") && [...NICKS].some((n) => a.endsWith(` ${n}`))));
+      if (alts.length) out.push({ name: x.name, re: nameRe(alts) });
+      continue;
+    }
+    if (x.kind === "person") {
+      if (x.from === "outcome" && leadIds.size && !x.outcomeIds.some((i) => leadIds.has(i))) continue;
+      const alts = x.alts.filter((a) => !BACKGROUND_NOT.test(a));
+      if (alts.length) out.push({ name: x.name, re: nameRe(alts), full: nameRe([full]) });
+      continue;
+    }
+    if (x.kind !== "name" || x.from !== "title") continue;
+    const words = full.split(/[^a-z0-9&]+/).filter(Boolean);
+    if (words.length === 1 ? plainWord(words[0]) : words.every((w) => plainWord(w))) continue;
+    out.push({ name: x.name, re: nameRe([full]) });
+  }
+  return out;
+}
+/** Names too broad to be a topic by themselves: the president, the parties, countries and markets as a whole. */
+const BACKGROUND_NOT = /^(?:new york|los angeles|chicago|houston|boston|miami|dallas|washington|london|paris|san francisco|las vegas|new jersey|new england|north carolina|south carolina|new hampshire|new mexico|north dakota|south dakota|west virginia|rhode island|us|usa|america|united states|china|russia|europe|uk|india|israel|iran|congress|senate|house|white house|supreme court|democrats?|republicans?|the fed|fed|federal reserve|nfl|nba|mlb|nhl|ncaa|ai|bitcoin|ethereum|crypto|trump|donald trump|biden|joe biden|wall street|treasury|government|google|apple|amazon|microsoft|meta|tesla|nvidia)$/;
+
 /** The compact chip's media word: "media ↑", "media ↓", "media steady", "media quiet", "no media". */
-export function mediaChip(m: Pick<MediaRead, "state" | "trend" | "spike"> | null | undefined): string {
+export function mediaChip(m: Pick<MediaRead, "state" | "trend" | "spike" | "background"> | null | undefined): string {
+  if (m && m.state !== "coverage" && m.state !== "older" && m.background?.length) return "background only";
   if (!m || m.state === "none" || m.state === "not-news") return "no media";
   if (m.state === "older") return "media quiet";
   return m.spike || m.trend === "rising" ? "media ↑" : m.trend === "falling" ? "media ↓" : m.trend === "quiet" ? "media quiet" : "media steady";

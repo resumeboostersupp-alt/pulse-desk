@@ -15,8 +15,20 @@
 // temperature bucket in a city with no storm): their profile says so and nothing is matched.
 //
 // Any change to the rules here is a new MATCH_VERSION; the forward test 2026-12-08-bet-media-forward names version 1.
+//
+// VERSION 2 (betsmedia2, 2026-12-09). Version 1 was scored on what the LIVE site showed a day after its set was frozen
+// (batch H of the fixture): 181 of 297 shown pairs were relevant and good enough (0.61), against 0.9 in-sample. The
+// misses were of a few kinds, and each is now a rule: one word of a generic question is not the question ("visit" for
+// "how many states will Trump visit", "national" for "declare a national emergency"); "hit" is a price word only
+// before a level ("hits $50k", not "hit by a data breach"); a "who will X ..." question needs one of its outcomes
+// named; a relative's surname is not the person; "EPS" and "Q4" are not names; a coin's name beside another thing's
+// price ("Hyperliquid TSLA perp drops") is not the coin's price. Recall additions: team nicknames and cities (a
+// checked-in table per league, teams.ts), tickers and more coins, name variants. Forward marks carry the version they
+// were written under; version 2's marks belong to 2026-12-09-bet-media-forward-v2.
 
-export const MATCH_VERSION = 1;
+export const MATCH_VERSION = 2;
+
+import { gameSides, teamsFor } from "./teams.ts";
 
 export type EventIn = {
   title: string;
@@ -53,7 +65,7 @@ export type Match = { reason: string; entities: string[]; outcomeIds: string[]; 
 // ------------------------------------------------------------------ text
 
 /** Lower case, accents dropped, curly quotes straightened, dots inside initials removed ("J.D." -> "jd"). */
-export function norm(s: string): string {
+function normRaw(s: string): string {
   return String(s ?? "")
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
@@ -64,6 +76,17 @@ export function norm(s: string): string {
     .toLowerCase()
     .replace(/\s+/g, " ")
     .trim();
+}
+/** Kept: the step reads each stored headline against thousands of events, and the answer for a text never changes. */
+const NORMED = new Map<string, string>();
+export function norm(s: string): string {
+  const key = String(s ?? "");
+  const kept = NORMED.get(key);
+  if (kept !== undefined) return kept;
+  const out = normRaw(key);
+  if (NORMED.size > 60_000) NORMED.clear();
+  NORMED.set(key, out);
+  return out;
 }
 /** The title without the exchange's trailing subtitle in brackets ("... (CHI vs MIA (Dec 13))"). */
 export const bare = (title: string) => (/\)\s*$/.test(title) && title.indexOf(" (") > 0 ? title.slice(0, title.indexOf(" (")) : title).trim();
@@ -79,6 +102,17 @@ const ASSETS: Array<[RegExp, string, string[]]> = [
   [/\b(xrp|ripple)\b/i, "XRP", ["xrp"]],
   [/\b(dogecoin|doge)\b/i, "Dogecoin", ["dogecoin", "doge"]],
   [/\bzec|zcash\b/i, "Zcash", ["zcash", "zec"]],
+  [/\b(bnb|binance coin)\b/i, "BNB", ["bnb", "binance coin"]],
+  [/\b(cardano|ada)\b/i, "Cardano", ["cardano", "ada"]],
+  [/\b(avalanche|avax)\b/i, "Avalanche", ["avalanche", "avax"]],
+  [/\b(chainlink|link)\b/, "Chainlink", ["chainlink"]],
+  [/\b(litecoin|ltc)\b/i, "Litecoin", ["litecoin", "ltc"]],
+  [/\b(shiba inu|shib)\b/i, "Shiba Inu", ["shiba inu", "shib"]],
+  [/\b(bitcoin cash|bch)\b/i, "Bitcoin Cash", ["bitcoin cash", "bch"]],
+  [/\b(toncoin)\b/i, "Toncoin", ["toncoin"]],
+  [/\b(polkadot)\b/i, "Polkadot", ["polkadot"]],
+  [/\b(s&p 500|s&p|spx)\b/i, "the S&P 500", ["s&p 500", "s&p", "spx"]],
+  [/\b(nasdaq 100|nasdaq-100|ndx)\b/i, "the Nasdaq 100", ["nasdaq 100", "nasdaq-100", "nasdaq"]],
   [/\bhype|hyperliquid\b/i, "Hyperliquid", ["hyperliquid", "hype"]],
   [/\bgold\b/i, "gold", ["gold"]],
   [/\bsilver\b/i, "silver", ["silver"]],
@@ -92,6 +126,23 @@ const ALIASES: Record<string, string[]> = {
   "jd vance": ["vance"],
   "robert f. kennedy jr.": ["rfk jr", "rfk"],
   nvidia: ["nvda"],
+  tesla: ["tsla"],
+  apple: ["aapl"],
+  microsoft: ["msft"],
+  amazon: ["amzn"],
+  alphabet: ["google", "googl"],
+  google: ["alphabet", "googl"],
+  meta: ["meta platforms"],
+  "donald trump": ["trump"],
+  "kamala harris": ["harris"],
+  "gavin newsom": ["newsom"],
+  "elon musk": ["musk"],
+  "jerome powell": ["powell"],
+  "benjamin netanyahu": ["netanyahu", "bibi"],
+  "volodymyr zelenskyy": ["zelensky", "zelenskyy", "zelenskiy"],
+  "volodymyr zelensky": ["zelensky", "zelenskyy", "zelenskiy"],
+  "sam bankman-fried": ["sbf", "bankman-fried"],
+  "robert f. kennedy jr": ["rfk jr", "rfk"],
   "new york city": ["nyc"],
   nyc: ["new york city", "new york"],
   "washington dc": ["washington, d.c.", "washington"],
@@ -101,7 +152,7 @@ const ALIASES: Record<string, string[]> = {
 
 /** Words that open a question or frame it, never a name. */
 const NOT_NAMES = new Set(
-  "will who what when which where how many much the a an in on of by for to at is are be before after above below between over under than and or vs next first last best most top highest lowest high low yes no other none another tie more markets market winner winners win wins price prices total points spread goals exact score half quarter game match set sets round group week month year day today tomorrow january february march april may june july august september october november december jan feb mar apr jun jul aug sep sept oct nov dec monday tuesday wednesday thursday friday saturday sunday et est edt pst utc am pm us usa united states u.s america american americans number count out up down hit hits exceed cross reach range end ends average highest: season winter spring summer fall finals final champion championship league cup open pro men women mens womens team teams"
+  "will who what when which where how many much the a an in on of by for to at is are be before after above below between over under than and or vs next first last best most top highest lowest high low yes no other none another tie more markets market winner winners win wins price prices total points spread goals exact score half quarter game match set sets round group week month year day today tomorrow january february march april may june july august september october november december jan feb mar apr jun jul aug sep sept oct nov dec monday tuesday wednesday thursday friday saturday sunday et est edt pst utc am pm us usa united states u.s america american americans number count out up down hit hits exceed cross reach range end ends average highest: season winter spring summer fall finals final champion championship league cup open pro men women mens womens team teams eps gdp cpi pce ipo etf etfs q1 q2 q3 q4 fy ath tvl fdv yoy ceo cfo usd"
     .split(" "),
 );
 /** Capitalised words that are never part of a name next to them: "New York | Democratic | Senate | nominee". */
@@ -111,13 +162,16 @@ const ORG_TAIL = /^(networks|energy|capital|prep|foods|resorts|airlines|bank|uni
 /** A person's label: two to four capitalised words, at least one of them not a common word. */
 const looksPerson = (s: string) => /^[\p{Lu}][\p{L}'.-]+(?: [\p{Lu}][\p{L}'.-]*){1,3}$/u.test(s.trim()) && !/\d/.test(s) && !/\b(Party|City|State|United|Club|County|Republic|Kingdom|Islands?|Bay|Rate|Points|Open|Cup|League|FC|AFC|Price|Above|Below|Over|Under|Before|After|Exactly|At|Least|Cuts?|Hike|Change|Other|None|No|Yes)\b/.test(s);
 
-function personEntity(label: string, from: Entity["from"], ids: string[]): Entity {
+function personEntity(label: string, from: Entity["from"], ids: string[], avoid: ReadonlySet<string> = new Set()): Entity {
   const n = norm(label);
   const parts = n.split(" ");
   const last = parts[parts.length - 1] === "jr" || parts[parts.length - 1] === "jr." ? parts[parts.length - 2] : parts[parts.length - 1];
   const alts = [n, ...(ALIASES[n] ?? [])];
+  // A three-part name is also written without its middle part ("Sarah Sanders" for Sarah Huckabee Sanders).
+  if (parts.length === 3 && parts[2] !== "jr" && parts[2] !== "jr." && parts[1].length > 1) alts.push(`${parts[0]} ${parts[2]}`);
   // A surname alone names a person in a headline when it is long enough not to be an ordinary word.
-  if (last && last.length >= 5 && !/^(smith|jones|brown|white|green|young|scott|moore|kelly|james|allen|king|wright|hill|adams|baker|price|woods|stone|rivers|banks|carter|cooper|miller|taylor|martin|lewis|clark|wilson|walker|johnson|williams|davis|thomas|jackson|harris|anderson)$/.test(last)) alts.push(last);
+  // ... and not a surname the title already uses for someone else ("Barron Trump" on a question about Trump).
+  if (last && last.length >= 5 && !avoid.has(last) && !/^(smith|jones|brown|white|green|young|scott|moore|kelly|james|allen|king|wright|hill|adams|baker|price|woods|stone|rivers|banks|carter|cooper|miller|taylor|martin|lewis|clark|wilson|walker|johnson|williams|davis|thomas|jackson|harris|anderson)$/.test(last)) alts.push(last);
   return { name: label.trim(), re: word(alts), alts, kind: "person", from, outcomeIds: ids };
 }
 
@@ -193,11 +247,20 @@ function entitiesOf(e: EventIn): Entity[] {
     if (!/\s/.test(n) && norm(n) === first && (PLAIN_FIRST.has(first) || first in SYN)) continue;
     add(x);
   }
+  const titleWords = new Set(norm(title).split(/[^a-z0-9]+/).filter(Boolean));
   for (const o of e.outcomes) {
     const label = String(o.label ?? "").replace(/\s*\([^)]*\)\s*$/, "").trim();
     if (!label || label === e.title || /^(yes|no|other|none|tie|draw|over|under|up|down|field|someone else|another .*)$/i.test(label) || /[\d$%°↑↓<>]/.test(label)) continue;
     if (/^(before|after|by|above|below|at least|exactly|between|in|on) /i.test(label)) continue;
-    add(looksPerson(label) ? personEntity(label, "outcome", [o.id]) : nameEntity(label, "outcome", [o.id]));
+    // "Buffalo Bills" is a team, not a person called Bills: its nickname stands for it, its surname does not.
+    const team = teamsFor(label);
+    if (team.length === 1) {
+      const n = norm(label);
+      const alts = [...new Set([n, norm(team[0].nick)])];
+      add({ name: label.trim(), re: word(alts), alts, kind: "name", from: "outcome", outcomeIds: [o.id] });
+      continue;
+    }
+    add(looksPerson(label) ? personEntity(label, "outcome", [o.id], titleWords) : nameEntity(label, "outcome", [o.id]));
   }
   return out;
 }
@@ -209,7 +272,9 @@ const DEPART_STRONG = /\b(resign\w*|step(s|ping|ped)? down|fired|fires|firing|ou
 const DEPART_WEAK = /\b(replac\w*|successor|reinstat\w*|reclaim\w*|exit\w*|out as|future|under pressure|calls? (for|on) .* to (resign|go))\b/i;
 const ROLE = /\b(ceo|chief executive|board|press secretary|communications director|secretary of (?:state|defense|war|treasury|commerce|labor)|attorney general|chair(?:man|woman)?|speaker|prime minister|president|head coach|coach|director|governor|leader|manager|pope)\b/i;
 const APPOINT = /\b(names?|named|appoint\w*|picks?|picked|taps?|tapped|hires?|hired|hiring|nominat\w*|choos\w*|chose|chosen|select\w*|successor|replace\w*|search|candidates?|interview\w*|conversation|rumou?rs?|shoots? down|front-?runner|finalists?|to succeed)\b/i;
-const PRICE_MOVE = "price|prices|falls?|fell|drops?|dropped|slides?|slid|sinks?|sank|plunges?|plunged|tumbles?|tumbled|crash\\w*|surges?|surged|soars?|soared|rall(?:y|ies|ied)|jumps?|jumped|climbs?|climbed|rebounds?|rises?|rose|gains?|hits?|lows?|highs?|below|above|near|holding|holds|trades?|trading|tops?|breaks?|reclaims?";
+const PRICE_MOVE = "price|prices|falls?|fell|drops?|dropped|slides?|slid|sinks?|sank|plunges?|plunged|tumbles?|tumbled|crash\\w*|surges?|surged|soars?|soared|rall(?:y|ies|ied)|jumps?|jumped|climbs?|climbed|rebounds?|rises?|rose|gains?|hits? (?=[$€£]|\\d|record|new|all[- ]time|a (?:new|record|fresh)|its|lows?|highs?|multi)|lows?|highs?|below|above|near|holding|holds|trades?|trading|tops?|breaks?|reclaims?";
+/** A word between a coin's name and a price word that makes the price someone else's ("Hyperliquid TSLA perp drops", "Bitcoin miners fall"). */
+const NOT_ITS_PRICE = "perps?|etfs?|miners?|mining|wallets?|treasur\\w+|developers?|devs|holders?|futures|options|whales?|firms?|stocks?|shares|tsla|nvda|proxy|proxies|fund|funds|bank|banks|exchange|exchanges|network|backed";
 const CENTRAL_BANKS: Array<[RegExp, string, string[]]> = [
   [/\b(fed|fomc|federal reserve)\b/i, "the Fed", ["fed", "fomc", "federal reserve", "powell", "warsh"]],
   [/\b(ecb|european central bank)\b/i, "the ECB", ["ecb", "european central bank", "lagarde"]],
@@ -282,6 +347,9 @@ const SYN: Record<string, string[]> = {
   earthquake: ["earthquake", "quake", "magnitude"],
 };
 
+/** Question words that are a question by themselves: naming the subject and one of these is about the event. */
+const STRONG_ASK = new Set("pardon arrested charged veto merge merger recession ceasefire quantum airdrop shutdown tariff tariffs invade rescheduled subpoena impeach eruption earthquake cryptography bankruptcy extradited indicted convicted resign nominated acquitted deported".split(" "));
+
 function questionWords(title: string, entities: Entity[]): string[] {
   const t = norm(bare(title));
   const out: string[] = [];
@@ -306,6 +374,9 @@ const NONE: Array<[RegExp, string]> = [
   [/odds (hit|leader|runner-up)|nomination odds/i, "a question about market odds themselves"],
 ];
 
+/** True for a word that is an ordinary word, not a name a topic could hang on ("government", "revenue", "president"). */
+export const plainWord = (w: string) => w.length < 5 || NOT_NAMES.has(w) || BREAKS.has(w) || STOP.has(w) || COMMON_ASK.has(w) || ROLE_WORDS.has(w) || PLAIN_FIRST.has(w) || COMMON_HEADS.has(w) || w in SYN;
+
 /** The event's profile. */
 export function profileOf(e: EventIn): Profile {
   const title = e.title;
@@ -324,16 +395,16 @@ export function profileOf(e: EventIn): Profile {
       const alts = bank[2].length ? bank[2] : m ? [`central bank of ${m[1].toLowerCase()}`, `${m[1].toLowerCase()}'s central bank`] : [];
       const others = CENTRAL_BANKS.filter((b) => b !== bank && b[2].length).flatMap((b) => b[2].filter((a) => a.length > 3));
       const ent: Entity = { name: bank[1], re: word(alts), alts, kind: "name", from: "title", outcomeIds: [] };
-      return { ...base, kind: "rate-decision", entities: [ent], needTitle: 1, needOutcome: false, ask: RATE_ASK, askLabel: "its rate decision", not: new RegExp(`${word([...others, "india", "rbi"]).source}|payment services|fednow|enforcement action|college fed|\\bapplication by\\b`, "i"), beforeCloseDays: 35, also: (h) => (WRAP.test(h) || new RegExp(`\\b(ahead of|before|awaits?|awaiting)\\b[^.]*${ent.re.source}`, "i").test(h) && !new RegExp(`${ent.re.source}[^.]*\\b(ahead of|before|awaits?|awaiting)\\b`, "i").test(h) ? false : null) };
+      return { ...base, kind: "rate-decision", entities: [ent], needTitle: 1, needOutcome: false, ask: RATE_ASK, askLabel: "its rate decision", not: new RegExp(`${word([...others, "india", "rbi"]).source}|payment services|fednow|enforcement action|college fed|\\bapplication by\\b|in addition to decisions setting`, "i"), beforeCloseDays: 35, also: (h) => (WRAP.test(h) || new RegExp(`\\b(ahead of|before|awaits?|awaiting)\\b[^.]*${ent.re.source}`, "i").test(h) && !new RegExp(`${ent.re.source}[^.]*\\b(ahead of|before|awaits?|awaiting)\\b`, "i").test(h) ? false : null) };
     }
   }
   // --- asset prices (coins and commodities)
   const asset = entities.find((x) => x.kind === "asset");
-  if (asset && /\b(price|above|below|hit|high|low|up or down|exceed|cross|range|get|end of)\b|\bat \d|\$\d/i.test(title) && !/\b(quantum|cryptograph|launch|token by|airdrop|fdv|signed into law|etf|broken)\b/i.test(title)) {
+  if (asset && /\b(price|above|below|hit|high|low|up or down|exceed|cross|range|get|end of)\b|\bat \d|\$\d/i.test(title) && !/\b(quantum|cryptograph|launch|token by|airdrop|fdv|signed into law|etf|broken|difficulty|hash ?rate|dominance|upgrade|supply|treasury company|reserve)\b/i.test(title)) {
     const a = asset.re.source;
     // The price word must sit beside the asset ("Bitcoin slides", "gold prices", "Bitcoin holding near $47,000"): a
     // headline that names the coin and, elsewhere, a sum of money is about something else.
-    const near = new RegExp(`${a}\\W+(?:[\\w$%.,'-]+\\W+){0,2}?(?:${PRICE_MOVE})\\b|\\b(?:price|prices) (?:of|for) ${a}|${a}\\W+(?:[\\w%.,'-]+\\W+){0,3}?\\$\\d[\\d,.]*k?(?![\\d,.])(?!\\s*(?:million|billion|trillion|m\\b|b\\b|bn))`, "i");
+    const near = new RegExp(`${a}\\W+(?:(?!(?:${NOT_ITS_PRICE})\\b)[\\w$%.,'-]+\\W+){0,2}?(?:${PRICE_MOVE})(?![a-z])|\\b(?:price|prices) (?:of|for) ${a}|${a}\\W+(?:[\\w%.,'-]+\\W+){0,3}?\\$\\d[\\d,.]*k?(?![\\d,.])(?!\\s*(?:million|billion|trillion|m\\b|b\\b|bn))`, "i");
     return { ...base, kind: "asset-price", entities: [asset], needTitle: 1, needOutcome: false, ask: near, askLabel: "its price", not: /\b(tokeniz\w*|stablecoins?|medal|olympic|awards?)\b/i, beforeCloseDays: null, also: (h) => (WRAP.test(h) ? false : null) };
   }
   // --- awards
@@ -370,7 +441,8 @@ export function profileOf(e: EventIn): Profile {
     const party = /\bdemocrat/i.test(title) ? ["democrat", "democrats", "democratic", "dem", "dems"] : /\b(republican|gop)\b/i.test(title) ? ["republican", "republicans", "gop"] : null;
     const state = new RegExp(`\\b(${STATES})\\b`, "i").exec(title)?.[1] ?? /\(([A-Z]{2})\)\s*$/.exec(title)?.[1] ?? null;
     const partyEnt: Entity[] = party ? [{ name: party[party.length - 1] === "gop" ? "Republicans" : "Democrats", re: word(party), alts: party, kind: "party", from: "title", outcomeIds: [] }] : [];
-    const people = entities.filter((x) => x.kind === "person" && x.from === "outcome");
+    // The candidates among the outcomes, and a person the title itself names ("Will Jon Ossoff announce a presidential run?").
+    const people = entities.filter((x) => x.kind === "person");
     if (/\b(primary|caucus)\b/i.test(title) && state) {
       const st = word([state.toLowerCase()]);
       return { ...base, kind: "state-primary", entities: [...people, ...partyEnt], needTitle: 0, needOutcome: false, ask: /\b(primary|caucus)\b/i, askLabel: `the ${state} primary`, also: (h) => (st.test(h) ? null : false) };
@@ -438,6 +510,15 @@ export function profileOf(e: EventIn): Profile {
     const a = side(vs[1]);
     const b = side(vs[2]);
     if (!a || !b) return none("the two sides could not be read");
+    // Teams of one league are also named by nickname and city (teams.ts): "Houston vs Memphis" is "Rockets" and "Grizzlies".
+    const known = gameSides(a.alts[0], b.alts[0]);
+    if (known) {
+      for (const [x, k] of [[a, known.a], [b, known.b]] as const) {
+        x.alts = [...new Set([...x.alts, ...k.alts])];
+        x.re = word(x.alts);
+        x.name = `${k.team.nick}`;
+      }
+    }
     return { ...base, kind: "game", entities: [a, b], needTitle: 2, needOutcome: false, ask: /\b(vs\.?|game|match|beats?|defeats?|wins?|won|loss|loses|lost|scores?|preview|injur\w*|lineup|starting|out for|questionable|playoffs?|week \d+|quarterback|goals?|points|recap|highlights|at)\b/i, askLabel: "the game", beforeCloseDays: 8 };
   }
   // --- weather
@@ -462,7 +543,25 @@ export function profileOf(e: EventIn): Profile {
   if (!telling.length) return none("the title's question is in words too common to check a headline against");
   const alts = [...new Set(telling.flatMap(stemAlts))];
   void t;
-  return { ...base, kind: "generic", ask: new RegExp(`(?<![a-z0-9])(?:${alts.map(esc).join("|")})(?:s|es|ed|d|ing)?(?![a-z0-9])`, "i"), askLabel: telling.slice(0, 3).join(", ") };
+  // One word of a question is not the question. A headline must carry TWO signs of it beyond the first subject named:
+  // two of the question's own words, or one of them and a second subject, or one word that is itself a question
+  // (STRONG_ASK: "pardon", "veto", "ceasefire"). And a "who / which / what will ..." question over named outcomes
+  // needs one of those outcomes named: "Trump" and "call" is not who he will call.
+  const wordRes = telling.map((w) => ({ w, re: new RegExp(`(?<![a-z0-9])(?:${stemAlts(w).map(esc).join("|")})(?:s|es|ed|d|ing)?(?![a-z0-9])`, "i") }));
+  const outcomeNames = entities.filter((x) => x.from === "outcome");
+  const asksWhich = /^(?:who|which|what|where)\b/i.test(bare(title).trim()) && outcomeNames.length > 0;
+  return {
+    ...base,
+    kind: "generic",
+    ask: new RegExp(`(?<![a-z0-9])(?:${alts.map(esc).join("|")})(?:s|es|ed|d|ing)?(?![a-z0-9])`, "i"),
+    askLabel: telling.slice(0, 3).join(", "),
+    also: (h, hits) => {
+      if (asksWhich && !hits.some((x) => x.from === "outcome")) return false;
+      const said = wordRes.filter((x) => x.re.test(h));
+      const signs = said.length + (said.some((x) => STRONG_ASK.has(x.w)) ? 1 : 0) + Math.max(0, hits.length - 1);
+      return signs >= 2 ? null : false;
+    },
+  };
 }
 
 // ------------------------------------------------------------------ matching

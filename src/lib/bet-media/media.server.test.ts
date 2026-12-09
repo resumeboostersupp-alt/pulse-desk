@@ -39,7 +39,7 @@ test("the feed reader stores headline, outlet, time and link only, once, and a r
   assert.match(await collectBetNews(sql, { fetch: ok.f, now: NOW, sources: WH }), /^bet news: read 1, 2 new$/);
   assert.deepEqual(ok.asked, ["https://www.whitehouse.gov/news/feed/"]);
   const rows = (await sql.query(`select * from bet_news order by published desc`)) as Array<Record<string, unknown>>;
-  assert.deepEqual(Object.keys(rows[0]).sort(), ["fetched", "id", "outlet", "published", "source", "title", "url"]);
+  assert.deepEqual(Object.keys(rows[0]).sort(), ["fetched", "id", "lane", "outlet", "published", "source", "title", "url"]);
   assert.equal(rows[0].title, "President Trump Names Mike Waltz as White House Press Secretary");
   assert.equal(rows[0].id, newsId("https://www.whitehouse.gov/briefings/waltz/"));
   assert.ok(!JSON.stringify(rows).includes("Body text"));
@@ -53,7 +53,9 @@ test("the feed reader stores headline, outlet, time and link only, once, and a r
   assert.equal(refuse.asked.length, 1);
   const off = fakeFetch(() => ({ status: 200, body: FEED }));
   await collectBetNews(sql, { fetch: off.f, now: NOW, env: "" });
-  assert.ok(off.asked.every((u) => u.startsWith("https://www.whitehouse.gov/")), "sources that are off are never asked");
+  const offHosts = BET_NEWS_SOURCES.filter((x) => x.state === "off").map((x) => x.host);
+  assert.ok(off.asked.length > 0 && off.asked.every((u) => !offHosts.includes(new URL(u).hostname)), "sources that are off are never asked");
+  assert.ok(off.asked.length <= 2, "at most two feeds a run");
 });
 
 test("matching writes the readings, the summary and the day's forward record once; the page reads stored rows only", async () => {
@@ -71,12 +73,15 @@ test("matching writes the readings, the summary and the day's forward record onc
   assert.match(reads[0].read.shown[0].reason, /names Trump and Mike Waltz and the next press secretary/);
   assert.deepEqual([reads[0].read.shown[0].official, reads[0].read.shown[0].clause], [true, "reports an announcement"]);
   const open = async () => ({ events: EVENTS, cards: CARDS });
-  assert.match(await matchBetMedia(sql, { now: NOW, force: true, open }), /^bet media: 2 of 4 events with coverage \(3 headlines\); 2 forward marks for 2026-12-09$/);
+  assert.match(await matchBetMedia(sql, { now: NOW, force: true, open }), /^bet media: 2 of 4 events with coverage, 0 more with background only \(3 headlines\); 2 forward marks for 2026-12-09; 2 pairs logged for review$/);
   assert.match(await matchBetMedia(sql, { now: NOW + 60_000, open }), /matched recently/);
-  assert.match(await matchBetMedia(sql, { now: NOW + 3600_000, force: true, open }), /0 forward marks for 2026-12-09$/, "a day's record is never rewritten");
+  assert.match(await matchBetMedia(sql, { now: NOW + 3600_000, force: true, open }), /0 forward marks for 2026-12-09; sample written today$/, "a day's record and its review sample are never rewritten");
   const marks = (await sql.query(`select event_id, outcome_id, n1, n14, versions from bet_media_marks order by event_id`)) as Array<Record<string, unknown>>;
   assert.deepEqual(marks.map((m) => [m.event_id, m.outcome_id, m.n1, m.n14]), [["KXBTC", "KXBTC-45", 1, 1], ["KXPRESS", "KXPRESS-MW", 1, 1]]);
-  assert.equal(marks[0].versions, "match 1 quality 1 tone 1");
+  assert.equal(marks[0].versions, "match 2 quality 2 tone 1");
+  const log = (await sql.query(`select kind, venue, event_id, payload, versions from bet_media_log order by event_id`)) as Array<Record<string, unknown>>;
+  assert.deepEqual(log.map((l) => [l.kind, l.event_id]), [["media", "KXBTC"], ["media", "KXPRESS"]]);
+  assert.deepEqual(Object.keys((typeof log[0].payload === "string" ? JSON.parse(log[0].payload as string) : log[0].payload) as object).sort(), ["at", "event", "official", "outlet", "reason", "tier", "title"], "the sample holds headline, outlet, time and the reason: no article text");
   assert.match(await matchBetMedia(sql, { now: Date.parse("2026-12-10T09:00:00Z"), force: true, open }), /marks wait for 12:00 UTC/);
   const [sum] = (await sql.query(`select value from kv where key = $1`, [SUMMARY_KEY])) as Array<{ value: unknown }>;
   const summary = typeof sum.value === "string" ? JSON.parse(sum.value) : (sum.value as Record<string, unknown>);
@@ -91,6 +96,14 @@ test("matching writes the readings, the summary and the day's forward record onc
   assert.equal(readings["kalshi|KXPRESS"].media.state, "coverage");
   assert.match(readings["kalshi|KXPRESS"].market.line, /\$18k traded in the last day \(up 100% on 2026-12-09\)/);
   assert.equal(readings["kalshi|KXQUIET"].media.summary, "No reliable coverage of this event found in the last 14 days.");
+  // The empty state says what was searched and which sources would cover it; the outside reading says why nothing prices it.
+  const searched = readings["kalshi|KXQUIET"].media.searched;
+  assert.deepEqual([searched?.names, searched?.days, searched?.headlines], [["Chicago", "Brandon Johnson"], 14, 3]);
+  assert.ok(searched?.on.includes("The White House") && searched.off.some((o) => o.name === "NPR"));
+  assert.equal(readings["kalshi|KXQUIET"].outside?.family, "race");
+  assert.equal(readings["kalshi|KXQUIET"].outside?.state, "none");
+  assert.match(readings["kalshi|KXQUIET"].outside?.line ?? "", /No other venue this site reads lists this exact race/);
+  assert.equal(readings["polymarket|pm-tweets"].outside?.family, "count");
   assert.equal(readings["polymarket|pm-tweets"].media.state, "not-news");
   assert.match(readings["kalshi|KXQUIET"].beside, /Both quiet/);
   assert.equal(kept?.covered, 2);

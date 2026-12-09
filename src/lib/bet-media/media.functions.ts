@@ -31,9 +31,45 @@ export const loadBetReading = createServerFn({ method: "POST" })
           if (kept?.value === value) kept = null;
         });
       }
-      const outcomes = detail.outcomes.slice(0, 30).map((o, i) => ({ id: String(i), label: o.outcome }));
-      return readMedia({ title: detail.title, subject: subjectOf(detail.category, detail.title), closesAt: detail.closesAt, outcomes }, await kept.value, now, outcomes.slice(0, 3));
+      const outcomes = detail.outcomes.slice(0, 40).map((o, i) => ({ id: String(i), label: o.outcome }));
+      const event = { title: detail.title, subject: subjectOf(detail.category, detail.title), closesAt: detail.closesAt, outcomes };
+      const read = readMedia(event, await kept.value, now, outcomes.slice(0, 3));
+      if (read.state === "coverage") return read;
+      // Nothing about the question itself: say what was searched and which sources would cover it.
+      const { searchedFor, SUMMARY_KEY } = await import("@/lib/bet-media/media.server");
+      const [row] = (await sql.query(`select value from kv where key = $1`, [SUMMARY_KEY]).catch(() => [])) as Array<{ value: unknown }>;
+      const summary = row ? ((typeof row.value === "string" ? JSON.parse(row.value) : row.value) as import("@/lib/bet-media/media.server").MediaSummary) : null;
+      return { ...read, searched: searchedFor(event, summary) };
     } catch {
       return { failed: "The stored coverage could not be read just now." };
+    }
+  });
+
+/**
+ * "What outside sources say" about one question, from stored rows: the same question on other venues, the other
+ * exchange and the site's stored references, or why nothing prices it (bet-outside). Reads the database only.
+ */
+export const loadBetOutsideStored = createServerFn({ method: "POST" })
+  .validator((input: { venue: string; key: string }) => input)
+  .handler(async ({ data }): Promise<import("@/lib/bet-outside/outside-read").OutsideSummary | null> => {
+    try {
+      const { getSql } = await import("@/lib/db");
+      const { parseKey } = await import("@/lib/bets-guard");
+      const { outsideForEvents } = await import("@/lib/bet-outside/outside.server");
+      const { subjectOf } = await import("@/lib/bets-board");
+      const sql = await getSql();
+      const venue = data?.venue === "polymarket" ? "polymarket" : "kalshi";
+      const parsed = parseKey(String(data?.key ?? ""));
+      if (!parsed) return null;
+      const rows = (await sql.query(`select id, event_id, event, outcome, category, closes_at from bets where venue = $1 and ${parsed.field ? "event_id" : "id"} = $2 order by price desc nulls last limit 1`, [venue, parsed.id])) as Array<{ id: string; event_id: string; event: string; outcome: string; category: string; closes_at: unknown }>;
+      if (!rows.length) return null;
+      const head = rows[0];
+      const eventId = head.event_id || head.id;
+      const all = (await sql.query(`select id, outcome, event from bets where venue = $1 and (event_id = $2 or id = $2) order by price desc nulls last limit 40`, [venue, eventId])) as Array<{ id: string; outcome: string; event: string }>;
+      const closes = head.closes_at == null ? null : new Date(head.closes_at as string).toISOString();
+      const event = { venue, eventId, title: head.event, subject: subjectOf(head.category, head.event), closesAt: closes, outcomes: all.map((o) => ({ id: o.id, label: o.outcome || o.event })) };
+      return (await outsideForEvents(sql, [event]))[`${venue}|${eventId}`] ?? null;
+    } catch {
+      return null;
     }
   });

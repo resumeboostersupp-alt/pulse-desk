@@ -7,6 +7,9 @@ import type { OutsideRead } from "@/lib/outside/types";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Status } from "@/components/ui/status";
 import { GROUPS, groupOf, rankReads } from "@/components/ui/read-groups";
+import { loadBetOutsideStored } from "@/lib/bet-media/media.functions";
+import type { OutsideSummary } from "@/lib/bet-outside/outside-read";
+import { OutsideStored } from "@/components/bet-outside-stored";
 
 const pts = (x: number) => (x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0);
 /** When a source's figure is from, on the visitor's clock; the source's own text when it is not a time; nothing when it gave none. */
@@ -103,6 +106,26 @@ export function BetOutside({ detail, venue, questionKey }: { detail: BetDetail; 
   const fetchOutside = useServerFn(loadBetOutside);
   const [outside, setOutside] = useState<OutsideReads | Failed | null | undefined>(undefined);
   const [attempt, setAttempt] = useState(0);
+  // The stored reading (betsmedia2): the same question on other venues, the other exchange, stored references, or why
+  // nothing prices this kind of question. It is the same component the event cards show, and it reads stored rows only.
+  const fetchStored = useServerFn(loadBetOutsideStored);
+  const [stored, setStored] = useState<OutsideSummary | null>(null);
+  useEffect(() => {
+    let live = true;
+    setStored(null);
+    fetchStored({ data: { venue, key: questionKey } })
+      .then((o) => live && setStored(o ?? null))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [fetchStored, venue, questionKey]);
+  const priceOfId = (id: string): number | null => detail.outcomes.find((o) => o.id === id)?.price ?? null;
+  const storedBlock = stored ? (
+    <div className="border-t border-border px-4 py-3 text-sm sm:px-5">
+      <OutsideStored outside={stored} heading="The same question elsewhere" priceOf={priceOfId} />
+    </div>
+  ) : null;
   useEffect(() => {
     let live = true;
     setOutside(undefined);
@@ -117,6 +140,7 @@ export function BetOutside({ detail, venue, questionKey }: { detail: BetDetail; 
   const shell = (body: ReactNode) => (
     <Panel label="What outside sources say">
       <PanelHeader as="h3" eyebrow="Outside sources" title="What outside sources say" />
+      {storedBlock}
       {body}
     </Panel>
   );
@@ -129,7 +153,11 @@ export function BetOutside({ detail, venue, questionKey }: { detail: BetDetail; 
       </div>,
     );
   const reads = Array.isArray(outside?.reads) ? outside.reads.filter((r) => r && typeof r.source === "string") : [];
-  if (!outside || reads.length === 0) return shell(<Status kind="empty">{outside ? `None of the ${outside.asked} sources this site reads has a figure for this question.` : "This question is no longer in the stored list."}</Status>);
+  if (!outside || reads.length === 0) {
+    // With a stored reading above, the family's own reason has already been given: the bare count adds nothing.
+    if (stored) return shell(stored.state === "none" ? null : <p className="border-t border-border px-4 py-3 text-xs text-muted sm:px-5">The site's other {outside?.asked ?? ""} readers (options, futures, forecasts, models) have no further figure for this question.</p>);
+    return shell(<Status kind="empty">{outside ? `None of the ${outside.asked} sources this site reads has a figure for this question.` : "This question is no longer in the stored list."}</Status>);
+  }
   // The exchange's figure beside each source is the one this panel shows: live where the exchange answered, else stored.
   const priceOf = (label: string): Quote => {
     const o = detail.outcomes.find((x) => typeof x.outcome === "string" && x.outcome.toLowerCase() === label.toLowerCase());
@@ -148,6 +176,7 @@ export function BetOutside({ detail, venue, questionKey }: { detail: BetDetail; 
           </span>
         )}
       </PanelHeader>
+      {storedBlock}
       {grouped.map((g) => (
         <Group key={g.id} title={g.title} blurb={g.blurb} reads={g.reads} quoteOf={quoteOf} />
       ))}
