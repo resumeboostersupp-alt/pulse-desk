@@ -258,7 +258,10 @@ function unfold(el: HTMLElement) {
  * page draws its chart and cards as their reads land, which pushed a reached section a screen or more down). Stops as
  * soon as the reader scrolls, clicks or types.
  */
+let stopLanding: (() => void) | null = null;
 function land(el: HTMLElement) {
+  // One jump at a time: a new jump ends the last one's hold, whatever started it (mouse, keyboard, touch or code).
+  stopLanding?.();
   unfold(el);
   el.scrollIntoView({ block: "start" });
   el.classList.add("jump-flash");
@@ -269,7 +272,9 @@ function land(el: HTMLElement) {
   const stop = () => {
     clearInterval(timer);
     for (const ev of events) window.removeEventListener(ev, stop);
+    if (stopLanding === stop) stopLanding = null;
   };
+  stopLanding = stop;
   for (const ev of events) window.addEventListener(ev, stop, { passive: true });
   const timer = setInterval(() => {
     if (++n > 16 || !el.isConnected) return stop();
