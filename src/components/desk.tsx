@@ -211,6 +211,10 @@ const OptionsExplorer = lazy(() => import("@/components/options-explorer").then(
 const OptionsCardPanel = lazy(() => import("@/components/options-unusual").then((m) => ({ default: m.OptionsCardPanel })));
 const ExploderStudy = lazy(() => import("@/components/exploder-study").then((m) => ({ default: m.ExploderStudy })));
 const SwingTab = lazy(() => import("@/components/swing-tab").then((m) => ({ default: m.SwingTab })));
+// "What to buy and bet on" (picks round, 2026-12-08): the page, its Today card and the market page's risk strip.
+const TopPicksTab = lazy(() => import("@/components/top-picks").then((m) => ({ default: m.TopPicksTab })));
+const TopPicksToday = lazy(() => import("@/components/top-picks").then((m) => ({ default: m.TopPicksToday })));
+const RiskStripFor = lazy(() => import("@/components/risk-strip").then((m) => ({ default: m.RiskStripFor })));
 const BreakoutChecklist = lazy(() => import("@/components/breakout").then((m) => ({ default: m.BreakoutChecklist })));
 const ExplosionRadar = lazy(() => import("@/components/breakout").then((m) => ({ default: m.ExplosionRadar })));
 const BreakoutWatchlist = lazy(() => import("@/components/breakout").then((m) => ({ default: m.BreakoutWatchlist })));
@@ -1347,6 +1351,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
     ([
       { tab: "today", id: "action", title: "What the tested rule says now", node: <ActionBoard portfolio={portfolio} onGo={go} /> },
       { tab: "today", id: "windows", title: "Open buying windows", node: <BuyingWindowsToday onGo={() => go("windows")} onOpen={openWindow} /> },
+      { tab: "today", id: "buybet", title: "What to buy and bet on", node: <Suspense fallback={<PartLoading name="What to buy and bet on" rows={4} />}><TopPicksToday onGo={() => go("buy")} /></Suspense> },
       { tab: "today", id: "digest", title: "Since the last close", node: <TodayDigest onGo={(t) => go(t as Tab)} onOpenSymbol={(symbol) => openMarket({ id: symbol, symbol, name: symbol, kind: "equity", price: 0, change: 0 })} /> },
       { tab: "today", id: "readings", title: "Where things stand", node: <TodayReadings portfolio={portfolio} holdings={holdings} watch={watch} board={board} plays={plays} onGo={go} onOpen={openMarket} /> },
       { tab: "equity", id: "catalysts", title: "Upcoming catalysts", span: 6, node: <>{failedNote([["catalysts", "earnings and events calendar"]])}<CatalystList rows={catalysts} /></> },
@@ -1840,6 +1845,8 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
           <WorksPage now={portfolio} onOpen={(pick) => openMarket({ id: pick.symbol, symbol: pick.symbol, name: pick.name, kind: "equity", price: 0, change: 0 })} />
         ) : tab === "swing" ? (
           <Suspense fallback={<PartLoading name="Swing candidates and setups" rows={8} />}><SwingTab /></Suspense>
+        ) : tab === "buy" ? (
+          <Suspense fallback={<PartLoading name="What to buy and bet on" rows={8} />}><TopPicksTab /></Suspense>
         ) : tab === "spikes" ? (
           <SpikesPanel onOpen={(pick) => openMarket({ id: pick.symbol, symbol: pick.symbol, name: pick.name, kind: "equity", price: 0, change: 0 })} />
         ) : tab === "challenge" ? (
@@ -2064,6 +2071,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                             />
                           </div>
                           <div className="mb-4 empty:hidden"><Suspense fallback={null}><BigMoveLine id={selected.id} /></Suspense></div>
+                          {selected.kind === "equity" && (<div className="mb-4 empty:hidden"><Suspense fallback={null}><RiskStripFor symbol={selected.symbol} /></Suspense></div>)}
                           {selected.kind !== "fx" && (<div className="mb-4"><Suspense fallback={null}><BreakoutChecklist id={selected.id} kind={selected.kind} name={selected.name} /></Suspense></div>)}
                           {status && (
                             <Fold inset summary="Where it stands against its trend line (a description, not a tested rule)" className="mt-4">
@@ -2321,6 +2329,7 @@ const DESK_HEADED: Partial<Record<Tab, string>> = {
   cheap: "US stocks from $1 to under $10: which ones tend to jump, and what is moving them.",
   exploder: "Stocks, coins and other assets flagged for likely big moves either way, and what the tests say about each flag.",
   spikes: "Stocks that traded far more than usual at the last close, and what history says about days like that.",
+  buy: "Every market's top rows from the best model the site has, ranked, each with its live record and an untested or passed badge. Firm wording only after a registered test has passed.",
   swing: "One combined ranking of swing candidates, twelve strategy families and five scored setups, each with its record after costs. None has passed a test yet: a watch list with a live record, not picks.",
   options: "Big and unusual option trades, and the option chain for any stock.",
   congress: "What House members disclosed buying and selling, and when.",

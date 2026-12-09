@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-09",
+    title: "What to buy and bet on: every market ranked by the best model we have, each list labelled untested or passed",
+    changes: [
+      { kind: "feature", text: "New page at the top of the menu, \"What to buy and bet on\", and a card on Today. It ranks bets, big movers, monthly stocks and coins from the best model the site has for each. Every list carries a badge with its live record. None of the four has passed a test yet, so every row reads \"Our lean … (untested)\"; firm buy or bet wording appears only after a list's own registered test passes. No stake, number of shares or order anywhere." },
+      { kind: "model", text: "Bets: Kalshi and Polymarket questions that have a source outside the two exchanges are ranked by what is left after the fee at the near end of the reference's own range, with the reference chance, the cost with the fee, the expected value per $1 if the reference is right, and the reasons. Each day's top ten (at most two per question) are written down before they settle and graded automatically from the exchanges' results." },
+      { kind: "feature", text: "Best price across venues: for every question listed on both exchanges, what each side costs on each venue after that venue's fee, which is cheaper and by how much, the size at the quote, and the two listings' settlement sources side by side. A gap between listings that name different sources, or that cannot be compared, is marked \"not a lock-in\"." },
+      { kind: "feature", text: "\"Before you buy or bet\": one strip on every pick row and on each stock's market page, from stored figures only: earnings or a Fed decision inside the window, a halt today, the Reg SHO threshold list, cash runway, the year's change in share count, offering papers, thin trading, and for bets the quote's width, the size at the quote and the settlement source. A figure the site does not store is listed as \"not stored\", never guessed." },
+      { kind: "feature", text: "A \"Sources agreeing\" count on each row (independent sources pointing the same way, one provider counted once) and a record section for every list: picks written, graded, hit rate against its base rate, edge promised against edge realised, and calibration." },
+      { kind: "model", text: "Four forward tests were written down before the first pick, one per list, judged together: the day's top ten bets after fees (30 June 2027), the ten likeliest big movers against the rest of the scored list, the five likeliest coins, and the monthly top ten after a 0.30% cost against the average stock. When the big-move list has no scored stock, the page says why and shows no row from an older list." },
+    ],
+  },
+  {
+    date: "2026-12-09",
     title: "The Explosive board runs again, on a day's listing that does not come from Nasdaq",
     changes: [
       { kind: "data", text: "Explosive stocks & assets builds each session again. It stopped on 2026-12-08 when Nasdaq's site refused this site: the board took every stock's last sale, day change and volume from Nasdaq's stock screener and could not start a session without it. Those three figures now come from the list of every US listing (Nasdaq Trader's symbol files) and the nightly Yahoo scans the site already runs: the regular-session close, the change from the close before, and the volume on all exchanges. Nasdaq's site is not asked. The board is expected about two hours after the close (it waits for the scans to read the site's list stocks), and its sources line names where the listing came from and when." },

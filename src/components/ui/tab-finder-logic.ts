@@ -15,6 +15,7 @@ export const FINDER_WORDS: Readonly<Record<string, string>> = {
   markets: "price chart ticker company",
   screener: "filter scan search",
   setups: "technical breakout chart patterns",
+  buy: "what to buy bet picks top best bets lean edge after fees best price line shopping risk before you buy record",
   cheap: "penny small caps under 10",
   exploder: "explosive big moves volatility",
   spikes: "volume unusual",

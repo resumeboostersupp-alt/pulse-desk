@@ -8,8 +8,8 @@ const IDS_BEFORE = "today board equity windows live markets screener setups chea
 test("every page id from before round 4 still opens its page, once", () => {
   for (const id of IDS_BEFORE) assert.ok(isTab(id), id);
   assert.equal(new Set(TAB_IDS).size, TAB_IDS.length, "no id twice");
-  // Pages added since round 4: Swing setups (2026-12-08), My desk (UI round 5, 2026-12-08).
-  const ADDED = ["swing", "desk"];
+  // Pages added since round 4: Swing setups (2026-12-08), My desk (UI round 5, 2026-12-08), What to buy and bet on (picks round, 2026-12-08).
+  const ADDED = ["swing", "desk", "buy"];
   assert.equal(TAB_IDS.length, IDS_BEFORE.length + ADDED.length, "no page added or dropped");
 });
 
@@ -89,4 +89,12 @@ test("Recent never repeats what is already on screen, the open page or a pin, an
   const out = recentToShow(["board", "options", "crypto", "today", "kalshi", "weather", "nfl", "nope"], { current: "crypto", pinned: ["kalshi"], visible: ["today", "board", "options"], max: 3 });
   assert.deepEqual(out, ["weather", "nfl"]);
   assert.deepEqual(recentToShow(["a", "b"], { current: "x", pinned: [], visible: [] }), []);
+});
+
+test("picks round: 'buy' opens What to buy and bet on, first group beside Today; the old Picks page keeps its id", () => {
+  assert.deepEqual(resolveTab("buy"), { kind: "page", tab: "buy", aliased: false });
+  assert.deepEqual(resolveTab("top picks"), { kind: "page", tab: "buy", aliased: true });
+  assert.deepEqual(resolveTab("What to buy and bet on"), { kind: "page", tab: "buy", aliased: true });
+  assert.deepEqual(resolveTab("picks"), { kind: "page", tab: "picks", aliased: false });
+  assert.deepEqual(NAV[0].items.map((i) => i.id), ["today", "buy", "board"]);
 });

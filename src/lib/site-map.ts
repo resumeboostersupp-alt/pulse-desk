@@ -6,6 +6,47 @@
 export type SiteSection = { text: string; level: 0 | 2 | 3; shows?: string };
 export const SITE_MAP_READ = "2026-12-08";
 export const SITE_MAP: Readonly<Record<string, readonly SiteSection[]>> = {
+ "buy":[
+  {
+   "text": "Bets: where an outside reference beats the price after fees",
+   "level": 2,
+   "shows": "Kalshi and Polymarket questions that have a source outside the two exchanges, ranked by what is left after the fee at the near end of the reference's own range."
+  },
+  {
+   "text": "Best price across venues, after fees",
+   "level": 2,
+   "shows": "For every question listed on both exchanges: what one share of each side costs on each venue with that venue's fee, which is cheaper, and whether the two listings settle on the same source."
+  },
+  {
+   "text": "Big movers to watch",
+   "level": 2,
+   "shows": "A size call, never a direction."
+  },
+  {
+   "text": "Stocks to own (monthly)",
+   "level": 2,
+   "shows": "One learned score per stock, re-fitted each month-end."
+  },
+  {
+   "text": "Coins",
+   "level": 2,
+   "shows": "The same kind of ranking for coins."
+  },
+  {
+   "text": "Coming next",
+   "level": 2,
+   "shows": "Lists that other builds are finishing."
+  },
+  {
+   "text": "Each list's record",
+   "level": 2,
+   "shows": "Every list this page ranks, with what it has written down, how those rows came out, the rate it is set against, and calibration."
+  },
+  {
+   "text": "Other ranked lists on the site, and where their records are",
+   "level": 0
+  }
+ ],
  "today": [
   {
    "text": "Reading the funds…",

@@ -1046,10 +1046,14 @@ export async function runBets(force = false, deadline = Date.now() + BETS_RUN_MS
     // The reference chances and mismatch flags (betsmodel 2026-12-08), from the marks just written and Deribit's option
     // chain (at most two requests, at most every ten minutes). It asks neither exchange anything.
     const models = left() < 8_000 ? "bet models skipped: out of time" : await import("@/lib/bet-models/reference.server").then((m) => m.runBetModels(sql)).catch(failed("bet models"));
+    // "What to buy and bet on" (picks round 2026-12-08): today's picks written once from the references just kept and
+    // from the stored big-move and monthly lists, open picks graded from stored results, the page's picture kept. No request.
+    // At most every ten minutes, like the references it reads.
+    const picks = left() < 6_000 ? "picks skipped: out of time" : !(await bets.claim(sql, "top-picks-run", 10)) ? "picks: ran recently" : await import("@/lib/top-picks.server").then((m) => m.runTopPicks(sql)).catch(failed("picks"));
     // The strategy view's forward tests (registered 2026-12-06): quotes and trade tapes, at most every ten minutes. Runs
     // last, with what time is left, so it never squeezes the list refresh, grading or the outside marks.
     const strategy = left() < 10_000 ? "strategy skipped: out of time" : await import("@/lib/bets-strategy.server").then((m) => m.collectStrategy(sql, share(25_000))).catch(failed("strategy"));
-    const note = `${refreshed} · ${fieldsKept} · ${listKept} · ${valueKept} · ${graded} · ${watched} · ${outside} · ${models} · ${strategy}`;
+    const note = `${refreshed} · ${fieldsKept} · ${listKept} · ${valueKept} · ${graded} · ${watched} · ${outside} · ${models} · ${picks} · ${strategy}`;
     // The last five notes are kept so the health picture can show what the bets step last said, and when.
     try {
       const [kept] = await sql<{ value: unknown }>`select value from kv where key = 'bets-notes'`;

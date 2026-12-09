@@ -10,7 +10,7 @@
  */
 
 export type Tab =
-  | "picks" | "today" | "board" | "windows" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes" | "works" | "bets" | "kalshi" | "polymarket" | "model" | "cheap" | "live" | "options" | "exploder" | "commodities" | "congress" | "sports" | "cryptodev" | "strategic" | "swing" | "desk";
+  | "buy" | "picks" | "today" | "board" | "windows" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes" | "works" | "bets" | "kalshi" | "polymarket" | "model" | "cheap" | "live" | "options" | "exploder" | "commodities" | "congress" | "sports" | "cryptodev" | "strategic" | "swing" | "desk";
 
 export type NavItem = {
   id: Tab;
@@ -23,7 +23,7 @@ export type NavItem = {
 export type NavGroup = { label: string; /** A shorter name where space is tight. */ short?: string; items: NavItem[] };
 
 export const NAV: NavGroup[] = [
-  { label: "", items: [{ id: "today", label: "Today", hint: "Start here: what the tested rule holds, open windows, what moved" }, { id: "board", label: "Today's board", hint: "Every rule's flags today, with each rule's scoreboard" }] },
+  { label: "", items: [{ id: "today", label: "Today", hint: "Start here: what the tested rule holds, open windows, what moved" }, { id: "buy", label: "What to buy and bet on", hint: "Every market's top picks, ranked, each with its record and an untested or passed badge" }, { id: "board", label: "Today's board", hint: "Every rule's flags today, with each rule's scoreboard" }] },
   {
     label: "Look up a market",
     short: "Markets",
@@ -137,6 +137,7 @@ export const TAB_ALIASES: Readonly<Record<string, Tab>> = {
   "swing-trades": "swing", "swing-trade": "swing", "swing-setups": "swing", "swing-setup": "swing", swings: "swing", "swing-trading": "swing",
   patterns: "setups", pattern: "setups", "chart-patterns": "setups", setup: "setups",
   "strongest-tenth": "plays", strongest: "plays", momentum: "plays", "top-ranked": "plays",
+  "what-to-buy": "buy", "what-to-bet": "buy", "top-picks": "buy", "best-bets": "buy", "buy-and-bet": "buy", "what-to-buy-and-bet-on": "buy", bet: "buy", "best-price": "buy", "line-shopping": "buy",
   pick: "picks", "picks-score": "picks",
   option: "options", "options-flow": "options", flow: "options", "unusual-options": "options", chain: "options", "options-chain": "options",
   politicians: "congress", "congress-trades": "congress", "politicians-trades": "congress", house: "congress", senate: "congress",
