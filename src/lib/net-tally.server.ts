@@ -19,6 +19,13 @@ export const TALLY_SQL = `
   where api_tally.hour >= least(now() - interval '24 hours', date_trunc('month', now() at time zone 'utc') at time zone 'utc') - interval '1 hour'
   group by host, w.win`;
 
+/**
+ * The tally is kept per clock hour, so "lastHour" cannot be the last 60 minutes: it is the clock hour now running plus
+ * the whole one before it (60 to 120 minutes), and "lastDay" the same way is 24 to 25 hours. Said in the block's text
+ * and in `windows` so a reader does not take 2 hours of requests for 1 (graderfix 2026-12-09).
+ */
+export const HOUR_WINDOW_NOTE = "\"lastHour\" is the clock hour now running plus the whole one before it (60 to 120 minutes); \"lastDay\" is 24 to 25 hours.";
+
 const rate = (hits: number, misses: number) => (hits + misses > 0 ? Math.round((hits / (hits + misses)) * 1000) / 1000 : null);
 
 export async function networkBlock(sql: Sql) {
@@ -50,10 +57,11 @@ export async function networkBlock(sql: Sql) {
   return {
     text: error
       ? `The request tally could not be read: ${error}`
-      : `${sum("requests").toLocaleString("en-US")} outside requests counted in the last 24 hours to ${list.length} hosts (${sum("refusals")} refused, ${sum("failures")} failed). Counts are written by the collector's calls, so they are a floor.`,
+      : `${sum("requests").toLocaleString("en-US")} outside requests counted in the last 24 hours to ${list.length} hosts (${sum("refusals")} refused, ${sum("failures")} failed). Counts are written by the collector's calls, so they are a floor. ${HOUR_WINDOW_NOTE}`,
     level: watches.length ? "amber" : "green",
     watches,
     hosts: list,
+    windows: { lastHour: "this clock hour and the one before (60 to 120 minutes)", lastDay: "24 to 25 hours" },
     quotas,
     keyedSources: KEYED_SOURCES.length,
     instance: { since: new Date(meter.startedAt).toISOString(), hosts: Object.fromEntries([...meter.instance].sort((a, b) => b[1].requests - a[1].requests).slice(0, 40)) },

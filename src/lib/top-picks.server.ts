@@ -18,6 +18,7 @@ import { FAMILIES, SPECS } from "./bet-models/types.ts";
 import { E4_DAY_KIND, E4_TALLY_KEY, E4_VIEW_KEY, type E4Day, type E4Outcome, type E4Row, type E4Tally, type E4View } from "./explosive4.ts";
 import { explosive4Assets, explosive4Stocks } from "./explosive4-results.ts";
 import { picksEngineResults } from "./picks-engine-results.ts";
+import { PAIR_FRESH_SQL } from "./bet-gap-sql.ts";
 import { priceRow, sortPriceRows, type PriceRow, type VenueQuote } from "./best-price.ts";
 import { betRisk, stockRisk, type StockFacts } from "./risk-strip.ts";
 import {
@@ -155,6 +156,7 @@ const PAIRS_SQL = `with one as (select match_key from bets where match_key <> ''
   select one.match_key, k.event, k.outcome, k.id as kid, k.url as kurl, k.bid as kbid, k.ask as kask, k.bid_size as kbs, k.ask_size as kas, k.fee_rate as kfee, k.settles as ksettles, k.closes_at as kcloses, k.seen_at as kseen,
     p.id as pid, p.url as purl, p.bid as pbid, p.ask as pask, p.bid_size as pbs, p.ask_size as pas, p.fee_rate as pfee, p.settles as psettles, p.closes_at as pcloses, p.seen_at as pseen
   from one join bets k on k.match_key = one.match_key and k.venue = 'kalshi' join bets p on p.match_key = one.match_key and p.venue = 'polymarket'
+  where ${PAIR_FRESH_SQL}
   order by (k.volume_day + p.volume_day) desc limit 400`;
 /** Sources of outside_marks that are bookmakers' lines with the margin removed (bet-models/families.ts, family sports). */
 const BOOK_SOURCES = ["the-odds-api", "football-data-pinnacle", "football-data-average", "bovada-moneyline"];
@@ -163,7 +165,7 @@ const BOOK_NAME: Record<string, string> = { "the-odds-api": "bookmakers' average
 export async function buildPrices(sql: Sql): Promise<PricesPart> {
   const rows = (await sql.query(PAIRS_SQL).catch(() => null)) as Array<Record<string, unknown>> | null;
   if (!rows) return { rows: [], pairs: 0, gaps: 0, note: "The matched questions could not be read just now." };
-  if (!rows.length) return { rows: [], pairs: 0, gaps: 0, note: "No question is listed on both exchanges right now." };
+  if (!rows.length) return { rows: [], pairs: 0, gaps: 0, note: "No question is listed on both exchanges with quotes read in the last 12 hours and within 2 hours of each other." };
   const kids = rows.map((r) => String(r.kid));
   const pids = rows.map((r) => String(r.pid));
   const books = new Map<string, { chance: number; source: string; asOf: string | null }>();

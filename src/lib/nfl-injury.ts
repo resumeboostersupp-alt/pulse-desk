@@ -32,6 +32,9 @@ export type Status = "Out" | "Doubtful" | "Questionable" | "";
 /** Reserve lists from the weekly roster file (nflverse status_description_abbr). */
 export const RESERVE_WORDS: Record<string, string> = { R01: "IR", R48: "IR, designated to return", R04: "PUP", R05: "NFI", R27: "Non-football illness" };
 export const isReserveCode = (code: string) => code in RESERVE_WORDS;
+const RESERVE_STATUS = new Set(Object.values(RESERVE_WORDS));
+/** Hours before kickoff from which a case may be written from an earlier week's report (none for the game week arrived). */
+export const REPORT_WAIT_HOURS = 24;
 
 export function statusOf(s: string | null | undefined): Status {
   const t = String(s ?? "").trim();
@@ -520,6 +523,9 @@ export type CaseDetail = {
   basis: Basis | null;
   historyThrough: number | null;
   readAt: string;
+  /** The other team of the game, and the injury-report week the status was read from (rows written from 2026-12-09). */
+  opp?: string | null;
+  reportWeek?: number | null;
 };
 
 export type CaseRow = { subject: string; dueAt: string; detail: CaseDetail };
@@ -533,6 +539,14 @@ export function caseRows(board: TeamInjuries[], season: number, week: number, hi
     if (hours < 1 || hours > 7 * 24) continue;
     for (const c of t.cases) {
       if (!c.starter.status) continue;
+      // A week's row waits for that week's injury report (graderfix 2026-12-09). Early in week N the newest report on
+      // file is still week N-1's, and a row written from it carried last week's status into this week's record; if the
+      // player then came off the report, nothing rewrote the row and it stayed. Such a case is now written only once
+      // the team's report is the game week's. If no report for the week has arrived by REPORT_WAIT_HOURS before
+      // kickoff, the newest report on file is used, as the registered rule says ("the team's newest injury-report
+      // week"); the row's detail says which week's report it was read from. A reserve-list case does not depend on
+      // the report and is written as before.
+      if (!RESERVE_STATUS.has(c.starter.status) && t.reportWeek !== week && hours > REPORT_WAIT_HOURS) continue;
       const top = c.list.find((e) => e.key === c.top);
       out.push({
         subject: `${season}|${week}|${t.team}|${c.starter.key}`,
@@ -540,12 +554,20 @@ export function caseRows(board: TeamInjuries[], season: number, week: number, hi
         detail: {
           registerId: INJ_REGISTER_ID, version: INJ_VERSION, season, week, team: t.team, gameId: t.gameId, kickoff: new Date(t.kickoff).toISOString(),
           starter: c.starter, own: c.own, ifSits: c.ifSits, list: c.list, top: c.top, depthNext: c.depthNext, basis: top?.basis ?? null,
-          historyThrough, readAt: new Date(now).toISOString(),
+          historyThrough, readAt: new Date(now).toISOString(), opp: t.opp, reportWeek: t.reportWeek,
         },
       });
     }
   }
   return out;
+}
+
+/** The other team of an nflverse game id ("2026_14_DEN_KC": away then home); null when the id is not of that form. */
+export function oppFromGameId(gameId: string, team: string): string | null {
+  const parts = String(gameId ?? "").split("_");
+  if (parts.length !== 4) return null;
+  const [away, home] = [parts[2], parts[3]];
+  return team === home ? away : team === away ? home : null;
 }
 
 export type Graded =
@@ -562,9 +584,20 @@ export function gradeCase(d: CaseDetail, hist: UsageHistory | null, now: number,
   const h = hist && hist.season === d.season ? hist.teams[d.team] : undefined;
   const reached = !!hist && hist.season === d.season && hist.throughWeek >= d.week && (hist.snapWeek ?? 0) >= d.week;
   if (!reached || !h) return now - dueAt > 21 * 86400_000 ? { kind: "ungraded", why: "the week was not in nflverse's files 21 days after the game" } : null;
+  // THE WEEK MUST BE THERE FOR BOTH TEAMS OF THE GAME (graderfix 2026-12-09). throughWeek and snapWeek are league-wide
+  // maxima: once Thursday's game is in nflverse's files they say "week N reached" while Sunday's teams have no week N
+  // row yet, and such a row was graded "team did not play" for good. A row now waits until its own team's week and
+  // its opponent's are both in the table with snap counts; only 21 days after it came due is a missing team week
+  // read as "did not play" (a postponed or cancelled game), and a missing opponent no longer holds the grade.
+  const late = now - dueAt > 21 * 86400_000;
   const tw = h.weeks.find((w) => w.w === d.week);
-  if (!tw) return { kind: "not a case", why: "team did not play" };
-  if (!tw.s) return now - dueAt > 21 * 86400_000 ? { kind: "ungraded", why: "no snap counts for the game 21 days after it" } : null;
+  if (!tw) return late ? { kind: "not a case", why: "team did not play" } : null;
+  if (!tw.s) return late ? { kind: "ungraded", why: "no snap counts for the game 21 days after it" } : null;
+  const opp = d.opp ?? oppFromGameId(d.gameId, d.team);
+  if (opp && !late) {
+    const ow = hist!.teams[opp]?.weeks.find((w) => w.w === d.week);
+    if (!ow || !ow.s) return null;
+  }
   const s = d.starter.key;
   if (playedIn(tw, s)) return { kind: "not a case", why: "he played" };
   const prev = [...h.weeks].filter((w) => w.w < d.week).pop();

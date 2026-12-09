@@ -46,12 +46,18 @@ export const LATE_ENTRY_SQL = `insert into bet_late (venue, id, event_id, catego
     and price is not null and bid is not null and ask is not null and volume_day > 0
   order by volume_day desc limit ${LATE_PER_RUN}
   on conflict do nothing`;
-/** Exit: the last stored read 1 to 4 hours before the same close (a moved close gets none). */
+/**
+ * Exit: the last stored TWO-SIDED quote read 1 to 4 hours before the same close (a moved close gets none).
+ * graderfix 2026-12-09: any read with a price used to be copied, so a read with no bid (stored as 0 or as nothing)
+ * replaced a good exit quote and was then scored as selling the favourite for nothing, a near-total loss. A read that
+ * has no bid or no ask is not a price anyone could sell at: it is "no exit price", and it never replaces a quote.
+ */
 export const LATE_EXIT_SQL = `update bet_late l set exit_at = b.seen_at, exit_price = b.price, exit_bid = b.bid, exit_ask = b.ask, exit_fee_rate = b.fee_rate
   from bets b
   where b.venue = l.venue and b.id = l.id and b.closes_at = l.closes_at
     and b.closes_at - b.seen_at between interval '1 hour' and interval '4 hours'
-    and b.price is not null and (l.exit_at is null or b.seen_at > l.exit_at)
+    and b.price is not null and b.bid is not null and b.ask is not null and b.bid > 0 and b.ask < 1 and b.ask >= b.bid
+    and (l.exit_at is null or b.seen_at > l.exit_at)
     and l.closes_at > now() - interval '1 day'`;
 
 /**

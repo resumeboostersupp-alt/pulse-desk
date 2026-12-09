@@ -9,6 +9,28 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-09",
+    title: "The \"On this page\" buttons jump every time",
+    changes: [
+      { kind: "fix", text: "On every tab, the row of section buttons under the header now takes you straight to the section you press and holds it there while the page finishes loading. Before, the page scrolled smoothly towards it, the marker and the address changed for every section passed on the way, and that could stop the scroll part-way, so a press often moved the page a little or not at all. A section inside a closed fold is opened first. The phone's section list works the same way." },
+    ],
+  },
+  {
+    date: "2026-12-09",
+    title: "The graders were checked before their first grade: seven faults fixed so no forward record loses rows or scores a price nobody could trade",
+    changes: [
+      { kind: "fix", text: "Swing setups and the swing ranking: a session's record used to be closed as soon as any one of its rows could be graded, and every row whose closes or SPY's close had not been stored yet was then counted \"no close\" for good. A session now closes only when every row is graded or settled with its reason. A row whose trade spans a recorded stock split is held, not graded: the stored closes on the two sides of a split are on different share bases, so it would have been scored as a stop at the size of the split. Nothing had been graded yet." },
+      { kind: "fix", text: "Most likely to move big, the forward record: the grader kept no place between runs, so a 150-stock session could start again from the first stock every run and keep the coin and futures records waiting behind it; a request that failed still counted as read. It now keeps its place, grades coins and futures in their own pass, and asks again for a stock whose prices did not come back (up to 5 days) before marking it missing with the reason. First records come due about 2026-12-24." },
+      { kind: "fix", text: "Bet references and picks (Fed, economy, weather, sports): the day's first stored quote was treated as live for up to 26 hours, so a flag or a pick could be written at a price read a day earlier. Each reference now uses the newest stored quote with its own time, and a quote over 30 minutes old writes no flag and no pick, the rule the coin questions already had." },
+      { kind: "fix", text: "Best price across venues and the cross-exchange gaps: two quotes are set side by side only when both were read in the last 12 hours and within 2 hours of each other, and each exchange's quote shows its own age. Before, a quote up to two days old could be paired with a fresh one, and those stale pairs looked like the widest gaps." },
+      { kind: "fix", text: "Bet results: a bet that has a written reference or flag but was never in the daily marks (most levels of a coin price ladder) was never asked about, so its flag and pick could not be graded. Those bets are now in the same grading queue, with no more requests to either exchange in a run." },
+      { kind: "fix", text: "NFL injuries: a row is graded only when the usage table holds that week for both teams of its game. Before, once Thursday's game was in the files a Sunday team's row could be graded \"team did not play\" for good. And a week's rows wait for that week's injury report (early in the week the newest report is still last week's); only if none has arrived a day before kickoff is the newest one on file used, and the row says which." },
+      { kind: "fix", text: "Late favourite drift: an exit read with no bid or no ask is \"no exit price\" and is not scored; it used to be scored as selling for nothing, a near-total loss, and could replace a good quote read earlier. The test's line now says how many bets had such a read." },
+      { kind: "fix", text: "Revenue growth, the live record: an estimate is written only while the company's next quarter is not yet on file with the SEC, checked against a copy of its filings read in the last 8 days (a company with no quarterly figures at the SEC is written as before). A row whose next quarter turns out to have been filed on or before the day it was written is closed as \"not forward\" and left out of the judgement, with what happened kept beside it." },
+      { kind: "fix", text: "Smaller: a revised figure in the feature store is dated when it was read, not at the period's first release; the feature step saves a refusal before its long database pass and waits when it is out of time; the request tally no longer counts twice after the daily check has run on an instance, and says that its \"last hour\" is the running clock hour plus the one before." },
+    ],
+  },
+  {
+    date: "2026-12-09",
     title: "Tiingo: kept for our own tests, not shown, because its licence says so",
     changes: [
       { kind: "data", text: "Tiingo's terms were read on its own pages. Every plan it sells without a separate redistribution licence, the free one included, is for internal use only: its prices may not be displayed or shared. So no Tiingo price, chart or extra stock appears on this site. Showing them would need Tiingo's redistribution licence ($250 a month by its product page); that has not been bought." },

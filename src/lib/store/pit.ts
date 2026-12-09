@@ -85,7 +85,11 @@ export function plan(
     if (r.value != null && !Number.isFinite(r.value)) continue;
     const cur = newest.get(r.periodStart);
     if (cur && sameValue(cur.value, r.value)) continue;
-    const k = opts.knownAt ? { knownAt: opts.knownAt(r), basis: opts.basis ?? "lag-rule" } : knownAtOf(r, fetchedAt);
+    // A REVISION is known when it is read (graderfix 2026-12-09). The source's release time on a reading is the
+    // period's first release: stamping a changed value with it back-dated the revision to before anyone could have
+    // seen it (look-ahead for any replay as of a time in between). A backfill that carries each vintage's own time
+    // (opts.knownAt) is unchanged.
+    const k = opts.knownAt ? { knownAt: opts.knownAt(r), basis: opts.basis ?? "lag-rule" } : cur ? { knownAt: new Date(Date.parse(fetchedAt)).toISOString(), basis: "fetched" as const } : knownAtOf(r, fetchedAt);
     const row: Observation = {
       seriesId: spec.seriesId,
       periodStart: r.periodStart,

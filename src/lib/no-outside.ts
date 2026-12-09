@@ -21,8 +21,9 @@ export class OutsideRefused extends Error {
 /** Wraps the global fetch once; outside a refusing scope it passes every call straight through. */
 export function install(): void {
   if (g.__noOutsideInstalled__ || typeof globalThis.fetch !== "function") return;
-  const original = globalThis.fetch.bind(globalThis);
-  globalThis.fetch = ((input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
+  const before = globalThis.fetch;
+  const original = before.bind(globalThis);
+  const wrapped = ((input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
     const s = scope.getStore();
     if (s) {
       s.refused++;
@@ -30,6 +31,12 @@ export function install(): void {
     }
     return original(input, init);
   }) as typeof fetch;
+  // The request meter marks the fetch it wrapped (net-meter.ts). This wrapper sits on top of it, so it carries the mark
+  // on: without it the meter saw an unmarked fetch, wrapped it a second time, and that instance counted every
+  // request twice from then on (graderfix 2026-12-09).
+  const METER = Symbol.for("pulse-desk.net-meter");
+  if ((before as unknown as Record<symbol, unknown>)[METER]) (wrapped as unknown as Record<symbol, unknown>)[METER] = true;
+  globalThis.fetch = wrapped;
   g.__noOutsideInstalled__ = true;
 }
 

@@ -298,58 +298,138 @@ export async function collectExplosive4(sql: Sql, opts: { now?: Date } = {}): Pr
 
 type GradeOpts = { now?: Date; budgetMs?: number; fetch?: (url: string, init: { headers: Record<string, string>; signal: AbortSignal }) => Promise<Response>; pauseMs?: number };
 
-/** Grade due records (one a run): read each row's closes through the board's spark reader and label it once. */
+// THE GRADER (rewritten by graderfix, 2026-12-09, before the first record was due; register amendment2).
+// What was wrong: (1) nothing was kept between runs, so a 150-stock record (8 requests of 20, a second apart, in at
+// most 12 s) started again from zero whenever a run ended first; (2) one record was taken a run, the oldest of any
+// group, so a stock record that could not finish kept every coin and futures record waiting behind it; (3) a request
+// that failed, or answered without a symbol, still counted as read, and its rows were "missing" for good.
+// Now: each due record keeps its labels and the symbols already answered in kv (E4_GRADE_KEY) and goes on from there;
+// coins and futures are graded in their own pass, before stocks, each inside its own share of the run; a symbol
+// counts as read only when its closes came back, and one that did not is asked again on later runs for up to
+// E4_GRADE_GRACE_DAYS after the record came due, then closed as missing with the reason stored. The label rule
+// (e4LabelAfter) and the reader (the board's Yahoo spark request, 20 symbols at a time) are unchanged.
+export const E4_GRADE_KEY = "explosive4-grade-stage";
+/** Requests a run: one record's pass. Stocks need 8 for a full list, so a record takes two runs at most. */
+export const E4_GRADE_CHUNKS_PER_RUN = 5;
+/** Days after a record came due before rows still without a price are closed as missing. */
+export const E4_GRADE_GRACE_DAYS = 5;
+/** Hours between two asks for a symbol that was asked and gave no label. */
+export const E4_GRADE_RETRY_HOURS = 6;
+type GradeProgress = { big: Record<string, 0 | 1>; read: string[]; asked: string[]; why: Record<string, string>; startedAt: string; retriedAt?: string };
+type GradeStage = Record<string, GradeProgress>;
+
+/** Grade due records: the oldest coin record and the oldest futures record first, then the oldest stock record. */
 export async function gradeExplosive4(sql: Sql, opts: GradeOpts = {}): Promise<string> {
   const now = opts.now ?? new Date();
-  const until = Date.now() + Math.max(0, opts.budgetMs ?? 15_000);
-  const due = await sql<{ id: number; subject: string; slot: string; detail: unknown }>`select id, subject, slot, detail from estimates where kind = ${E4_DAY_KIND} and graded_at is null and due_at < ${now.toISOString()}::timestamptz order by slot limit 1`;
-  let note = "nothing due";
-  if (due.length) {
+  const budget = Math.max(0, opts.budgetMs ?? 15_000);
+  const start = Date.now();
+  const due = await sql<{ id: number; subject: string; slot: string; due_at: string; detail: unknown }>`
+    select distinct on (subject) id, subject, slot, to_char(due_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as due_at, detail from estimates
+    where kind = ${E4_DAY_KIND} and graded_at is null and due_at < ${now.toISOString()}::timestamptz order by subject, slot`;
+  const notes: string[] = [];
+  if (!due.length) notes.push("nothing due");
+  else {
     const { spark, yahooStop, Refused, YAHOO_REFUSAL_KEY } = await import("./explosive-board.server.ts");
     const stop = await yahooStop(sql, now.getTime());
-    if (stop) note = `grading paused: ${stop}`;
+    if (stop) notes.push(`grading paused: ${stop}`);
     else {
-      const rec = asJson<E4Day>(due[0].detail);
       const fetcher = opts.fetch ?? ((url: string, init: { headers: Record<string, string>; signal: AbortSignal }) => fetch(url, init));
-      const big: Record<string, 0 | 1> = {};
-      let tried = 0;
+      const stage = (await kvGet<GradeStage>(sql, E4_GRADE_KEY)) ?? {};
+      // Progress of a record that no longer waits (graded elsewhere, or removed) is dropped.
+      const open = new Set((await sql<{ id: number }>`select id from estimates where kind = ${E4_DAY_KIND} and graded_at is null`).map((r) => String(r.id)));
+      for (const k of Object.keys(stage)) if (!open.has(k)) delete stage[k];
+      const order = ["coins", "futures", "stocks"];
+      const list = [...due].sort((x, y) => order.indexOf(x.subject) - order.indexOf(y.subject));
+      const hasStocks = list.some((d) => d.subject === "stocks");
       let refused = false;
-      const syms = [...new Set(rec.rows.map((r) => r[1]))];
-      while (tried < syms.length && Date.now() < until) {
-        const chunk = syms.slice(tried, tried + 20);
-        try {
-          const got = await spark(fetcher, chunk);
-          for (const r of rec.rows) {
-            if (!chunk.includes(r[1])) continue;
-            const ser = got.get(r[1]);
-            const l = ser ? e4LabelAfter(ser.days, ser.closes, r[5], r[4], rec.group !== "stocks") : null;
-            if (l != null) big[r[0]] = l;
-          }
-        } catch (e) {
-          if (e instanceof Refused) {
-            await kvSet(sql, YAHOO_REFUSAL_KEY, { host: "query1.finance.yahoo.com", status: e.status, at: now.toISOString() });
-            note = `grading stopped: ${e.message}`;
-            refused = true;
+      for (const d of list) {
+        if (refused) break;
+        // Coins and futures together may use at most 40% of the run when a stock record also waits; stocks the rest.
+        const until = d.subject === "stocks" || !hasStocks ? start + budget : start + budget * 0.4;
+        const rec = asJson<E4Day>(d.detail);
+        const prog: GradeProgress = stage[String(d.id)] ?? { big: {}, read: [], asked: [], why: {}, startedAt: now.toISOString() };
+        const read = new Set(prog.read);
+        const asked = new Set(prog.asked ?? []);
+        const syms = [...new Set(rec.rows.map((r) => r[1]))];
+        // Never-asked symbols first; one asked before without a label is asked again only every E4_GRADE_RETRY_HOURS.
+        let todo = syms.filter((y) => !asked.has(y));
+        const again = syms.filter((y) => asked.has(y) && !read.has(y));
+        const retryDue = !prog.retriedAt || now.getTime() - Date.parse(prog.retriedAt) >= E4_GRADE_RETRY_HOURS * 3600_000;
+        if (!todo.length && again.length && retryDue) {
+          todo = again;
+          prog.retriedAt = now.toISOString();
+        }
+        let chunks = 0;
+        let failed = 0;
+        while (todo.length && chunks < E4_GRADE_CHUNKS_PER_RUN && Date.now() < until) {
+          const chunk = todo.slice(0, 20);
+          todo = todo.slice(20);
+          if (chunks) await new Promise((r) => setTimeout(r, opts.pauseMs ?? 1000));
+          chunks++;
+          try {
+            const got = await spark(fetcher, chunk);
+            for (const y of chunk) asked.add(y);
+            for (const r of rec.rows) {
+              if (!chunk.includes(r[1])) continue;
+              const ser = got.get(r[1]);
+              if (!ser) {
+                prog.why[r[0]] = "no closes came back for it";
+                continue;
+              }
+              const l = e4LabelAfter(ser.days, ser.closes, r[5], r[4], rec.group !== "stocks");
+              if (l == null) {
+                // Answered, but its bar day or the 10 bars after it are not in the answer yet: asked again later.
+                prog.why[r[0]] = ser.days.includes(r[5]) ? "fewer than 10 closes after its day" : "its day is not in the closes read";
+                continue;
+              }
+              prog.big[r[0]] = l;
+              delete prog.why[r[0]];
+            }
+            // A symbol is done only when every row of it has a label.
+            for (const y of chunk) if (rec.rows.filter((r) => r[1] === y).every((r) => prog.big[r[0]] != null)) read.add(y);
+          } catch (e) {
+            if (e instanceof Refused) {
+              await kvSet(sql, YAHOO_REFUSAL_KEY, { host: "query1.finance.yahoo.com", status: e.status, at: now.toISOString() });
+              notes.push(`grading stopped: ${e.message}`);
+              refused = true;
+              break;
+            }
+            // A failed request reads nothing: its symbols stay to do, and this record waits for the next run.
+            failed++;
             break;
           }
         }
-        tried += chunk.length;
-        await new Promise((r) => setTimeout(r, opts.pauseMs ?? 1000));
+        prog.read = [...read];
+        prog.asked = [...asked];
+        const left = syms.filter((y) => !read.has(y));
+        const missing = rec.rows.filter((r) => prog.big[r[0]] == null);
+        const dueMs = Date.parse(d.due_at);
+        const graceOver = now.getTime() - (Number.isFinite(dueMs) ? dueMs : Date.parse(prog.startedAt)) > E4_GRADE_GRACE_DAYS * DAY_MS;
+        // Every symbol was asked at least once this pass or an earlier one when nothing is left to ask.
+        const askedAll = !refused && !failed && syms.every((y) => asked.has(y));
+        if (!left.length || (askedAll && graceOver)) {
+          const nothing = rec.rows.length > 0 && missing.length === rec.rows.length;
+          // A record with no price at all waits 30 days from its day for one, then closes.
+          if (nothing && now.getTime() - Date.parse(`${rec.day}T00:00:00Z`) <= 30 * DAY_MS) {
+            stage[String(d.id)] = prog;
+            notes.push(`${rec.group} ${rec.day}: no prices yet`);
+            continue;
+          }
+          const noLabel = Object.fromEntries(missing.map((r) => [r[0], prog.why[r[0]] ?? "no closes came back for it"]));
+          const out: E4Outcome = { gradedAt: now.toISOString(), big: prog.big, missing: missing.length, ...(missing.length ? { noLabel } : {}) };
+          await sql`update estimates set graded_at = now(), hit = ${null}, outcome = ${JSON.stringify(nothing ? { noPrice: true, noLabel } : out)}::jsonb where id = ${d.id} and graded_at is null`;
+          delete stage[String(d.id)];
+          notes.push(`${rec.group} ${rec.day} graded (${rec.rows.length - missing.length} of ${rec.rows.length} priced)`);
+        } else {
+          stage[String(d.id)] = prog;
+          if (!refused) notes.push(`${rec.group} ${rec.day}: ${syms.length - left.length} of ${syms.length} read${failed ? ", a request failed" : ""}${askedAll ? `, ${left.length} without a price asked again for up to ${E4_GRADE_GRACE_DAYS} days` : ", the rest next run"}`);
+        }
       }
-      if (!refused && tried >= syms.length) {
-        const missing = rec.rows.filter((r) => big[r[0]] == null).length;
-        const out: E4Outcome = { gradedAt: now.toISOString(), big, missing };
-        // A record with no price at all waits up to 10 days for one, then closes.
-        const nothing = rec.rows.length > 0 && missing === rec.rows.length;
-        if (!nothing || now.getTime() - Date.parse(`${rec.day}T00:00:00Z`) > 30 * DAY_MS) {
-          await sql`update estimates set graded_at = now(), hit = ${null}, outcome = ${JSON.stringify(nothing ? { noPrice: true } : out)}::jsonb where id = ${due[0].id} and graded_at is null`;
-          note = `${rec.group} ${rec.day} graded (${rec.rows.length - missing} of ${rec.rows.length} priced)`;
-        } else note = `${rec.group} ${rec.day}: no prices yet`;
-      } else if (!refused) note = `${rec.group} ${rec.day}: ${tried} of ${syms.length} read, the rest next run`;
+      await kvSet(sql, E4_GRADE_KEY, stage);
     }
   }
   const tally = await refreshE4Tally(sql, now);
-  return `explosive4 grading: ${note}; ${tally.groups.map((g) => `${g.group} ${g.graded} graded`).join(", ")}`;
+  return `explosive4 grading: ${notes.join("; ")}; ${tally.groups.map((g) => `${g.group} ${g.graded} graded`).join(", ")}`;
 }
 
 export async function refreshE4Tally(sql: Sql, now: Date): Promise<E4Tally> {

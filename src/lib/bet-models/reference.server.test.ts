@@ -193,3 +193,77 @@ test("a coin bet is never forced: no level, no stated date, a stale chain or a f
   assert.equal(fromChains([row({ outcome: "$900,000 or above" })], { BTC: chain() }, now).length, 0);
   assert.equal(fromChains([row({ seen_at: new Date(now - 2 * HOUR).toISOString() })], { BTC: chain() }, now)[0].staleQuote, true);
 });
+
+// graderfix 2026-12-09: the four families fed by the outside pass took the day's first mark as the "live" quote.
+test("a mark's quote is never taken as live once it is old: the newest stored quote is used with its own time, and a stale one writes no flag", async () => {
+  const sql = await migratedDb();
+  const far = new Date(now + 48 * HOUR).toISOString();
+  const bet = (id: string, bid: number, ask: number, seenMinsAgo: number) =>
+    sql.query(
+      `insert into bets (venue, id, event_id, event, outcome, category, price, bid, ask, volume_day, volume, closes_at, url, match_key, change_day, change_hour, fee_rate, seen_at)
+       values ('kalshi', $1, $1, 'Highest temperature in Chicago?', '40-41', 'Climate and Weather', 0.3, $2, $3, 1000, 0, $4, 'https://x', '', null, null, null, $5)`,
+      [id, bid, ask, far, new Date(now - seenMinsAgo * 60_000).toISOString()],
+    );
+  const mark = (id: string, minsAgo: number) =>
+    sql.query(
+      `insert into outside_marks (venue, id, source, day, at, event_id, event, outcome, url, chance, bid, ask, closes_at, rev, method, source_as_of)
+       values ('kalshi', $1, 'open-meteo-corrected', current_date, $2, $1, 'Highest temperature in Chicago?', '40-41', 'https://x', 0.52, 0.29, 0.31, $3, 2, 'how', $4)`,
+      [id, new Date(now - minsAgo * 60_000).toISOString(), far, new Date(now - HOUR).toISOString()],
+    );
+  // OLD: the mark was read 20 hours ago at 29/31 and the list has not seen the bet for 5 hours. Before the fix this was
+  // flagged Yes at 31 cents, a price read 20 hours earlier.
+  await mark("OLD", 20 * 60);
+  await bet("OLD", 0.29, 0.31, 5 * 60);
+  // MOVED: the same old mark, but the list read the bet 5 minutes ago at 50/52: the reference no longer beats the price.
+  await mark("MOVED", 20 * 60);
+  await bet("MOVED", 0.5, 0.52, 5);
+  // FRESH: the mark was read 5 minutes ago; the list's row is older. The mark's own quote is the newest.
+  await mark("FRESH", 5);
+  await bet("FRESH", 0.6, 0.62, 3 * 60);
+  // GONE: the mark is 2 hours old and the bet is no longer in the list at all.
+  await mark("GONE", 120);
+  const note = await runBetModels(sql, now, {});
+  assert.match(note, /4 references \(weather 4\), 4 new today, 1 flagged \(1 new\)/);
+  const flags = (await sql.query(`select id, side, price from bet_ref_flags order by id`)) as Array<Record<string, unknown>>;
+  assert.deepEqual(flags.map((f) => `${f.id}:${f.side}:${f.price}`), ["FRESH:yes:0.31"]);
+  const refs = new Map(((await sql.query(`select id, bid, ask, quote_at from bet_refs`)) as Array<Record<string, unknown>>).map((r) => [String(r.id), r]));
+  assert.equal(refs.get("OLD")!.bid, null, "a stale quote is not written beside the reference");
+  assert.equal(refs.get("GONE")!.bid, null);
+  assert.equal(Number(refs.get("MOVED")!.ask), 0.52);
+  assert.equal(Number(refs.get("FRESH")!.ask), 0.31);
+  const [kept] = (await sql.query(`select value from kv where key = 'bet-models-live'`)) as Array<{ value: any }>;
+  const live = (typeof kept.value === "string" ? JSON.parse(kept.value) : kept.value).refs as Array<{ id: string; staleQuote: boolean; quoteAt: string | null; ask: number | null }>;
+  const of = (id: string) => live.find((l) => l.id === id)!;
+  assert.equal(of("OLD").staleQuote, true);
+  assert.equal(of("GONE").staleQuote, true);
+  assert.equal(of("MOVED").staleQuote, false);
+  assert.ok(Math.abs(Date.parse(of("MOVED").quoteAt!) - (now - 5 * 60_000)) < 1000, "the quote carries the time the list read it");
+  assert.ok(Math.abs(Date.parse(of("OLD").quoteAt!) - (now - 5 * 3600_000)) < 1000, "a stale quote still shows its true age");
+  assert.equal(of("FRESH").staleQuote, false);
+  // The picks page refuses a stale quote by its own rule (top-picks.ts betRow reads staleQuote).
+  const { betRow } = await import("../top-picks.ts");
+  assert.equal(betRow(of("OLD") as never, "untested", now).unranked, "the stored quote is over 30 minutes old");
+});
+
+test("the cross-exchange gaps pair only quotes read in the last 12 hours and within 2 hours of each other, and carry each quote's time", async () => {
+  const sql = await migratedDb();
+  const far = new Date(now + 48 * HOUR).toISOString();
+  const bet = (venue: string, id: string, key: string, bid: number, ask: number, seenHoursAgo: number) =>
+    sql.query(
+      `insert into bets (venue, id, event_id, event, outcome, category, price, bid, ask, volume_day, volume, closes_at, url, match_key, fee_rate, seen_at)
+       values ($1, $2, $2, $3, 'Yes', 'Economics', 0.5, $4, $5, 1000, 0, $6, 'https://x', $3, 0, now() - make_interval(mins => $7))`,
+      [venue, id, key, bid, ask, far, Math.round(seenHoursAgo * 60)],
+    );
+  // Each pair shows the same 5-cent "gap" (Kalshi ask 0.80, Polymarket bid 0.86).
+  await bet("kalshi", "K-NOW", "both fresh", 0.79, 0.8, 0.1);
+  await bet("polymarket", "P-NOW", "both fresh", 0.86, 0.87, 0.5);
+  await bet("kalshi", "K-OLD", "one a day old", 0.79, 0.8, 0.1);
+  await bet("polymarket", "P-OLD", "one a day old", 0.86, 0.87, 30);
+  await bet("kalshi", "K-APART", "three hours apart", 0.79, 0.8, 0.1);
+  await bet("polymarket", "P-APART", "three hours apart", 0.86, 0.87, 3.5);
+  await runBetModels(sql, now, {});
+  const board = await modelBoard(sql);
+  assert.deepEqual(board.cross.map((c) => c.title), ["both fresh: Yes"], "before the fix all three were listed, the stalest first among equals");
+  assert.ok(board.cross[0].kalshiSeenAt && board.cross[0].polymarketSeenAt && board.cross[0].kalshiSeenAt > board.cross[0].polymarketSeenAt);
+  assert.equal(board.cross[0].seenAt, board.cross[0].polymarketSeenAt, "the single time is the older quote's");
+});

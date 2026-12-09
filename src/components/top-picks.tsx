@@ -193,7 +193,7 @@ function Prices({ part }: { part: PricesPart }) {
       ),
     },
     { key: "books", header: "Books (margin removed)", numeric: true, sort: (r) => r.books?.chance ?? null, cell: (r) => (r.books ? pct(r.books.chance) : "–"), title: (r) => (r.books ? `${r.books.source}, read ${ago(r.books.asOf)}. A reference for Yes, not a price that can be bought here.` : undefined), phoneHidden: true },
-    { key: "at", header: "Quotes stored", sort: (r) => r.asOf, cell: (r) => ago(r.asOf), phoneHidden: true },
+    { key: "at", header: "Quotes stored", sort: (r) => r.asOf, cell: (r) => <span>Kalshi {ago(r.kalshi.seenAt)}<span className="block">Polymarket {ago(r.polymarket.seenAt)}</span></span>, title: () => "When each exchange's quote was last read. Pairs are shown only when both were read in the last 12 hours and within 2 hours of each other.", phoneHidden: true },
   ];
   return (
     <Section

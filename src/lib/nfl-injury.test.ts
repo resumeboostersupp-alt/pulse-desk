@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  buildBoard, candidatesFor, caseRows, estimate, genericAfter, gradeCase, holm, isStarter, mergeTrail, practiceOf, profileOf, signFlipP, statusOf, tally,
+  buildBoard, candidatesFor, caseRows, estimate, genericAfter, gradeCase, holm, oppFromGameId, isStarter, mergeTrail, practiceOf, profileOf, signFlipP, statusOf, tally,
   INJ_FROM, INJ_KIND, INJ_REGISTER_ID, PRIOR_GAMES, type CaseDetail, type Chart, type GradedRow, type Shares, type Trail,
 } from "./nfl-injury.ts";
 import { historyOf, type GameLine, type TeamHistory, type UsageHistory } from "./outside/nflverse-history.ts";
@@ -216,6 +216,9 @@ test("caseRows: games 1 hour to 7 days away from INJ_FROM; practice-only starter
   assert.equal(caseRows(board, 2026, 14, 6, KICK - 8 * 24 * 3600_000).length, 0, "more than 7 days away");
 });
 
+/** The opponent's table with a week 7 row (the game of detailFor's case). */
+const DEN7 = team({ d1: ["Dee Wide", "WR"] }, [{ d1: [0.9, 9, 0] }], 7);
+
 function detailFor(): CaseDetail {
   const board = buildBoard({ season: 2026, week: 7, games: [{ id: "g", home: "KC", away: "DEN", kickoff: KICK, played: false }], report: report([{ id: "a", name: "Al Alpha", pos: "WR", status: "Out", week: 7 }]), reserve: [], chart: { KC: CHART }, history: hist(2026, { KC }), last: null, trail: {}, headlines: [] });
   return caseRows(board, 2026, 7, 6, KICK - 3600_000 * 5)[0].detail;
@@ -225,7 +228,7 @@ test("grading: a new absence is a case; D and E by hand", () => {
   const d = detailFor();
   // Week 7: a sits; b 12 targets, c 3, t 4, r 2 tgt + 20 car -> team 21 tgt + 20 car = 41.
   const week7: Record<string, GameLine> = { b: [0.95, 12, 0], c: [0.6, 3, 0], t: [0.8, 4, 0], r: [0.6, 2, 20], q: [1, 0, 0] };
-  const h7 = hist(2026, { KC: team(KC_PLAYERS, [withA, withA, withA, withoutA, withA, withA, week7]) });
+  const h7 = hist(2026, { KC: team(KC_PLAYERS, [withA, withA, withA, withoutA, withA, withA, week7]), DEN: DEN7 });
   const g = gradeCase(d, h7, KICK + 40 * 3600_000, KICK + 36 * 3600_000)!;
   assert.equal(g.kind, "case");
   if (g.kind !== "case") return;
@@ -246,16 +249,18 @@ test("grading: a new absence is a case; D and E by hand", () => {
 test("grading: he played, not a new absence, team bye, a QB case, waiting, and ungraded after 21 days", () => {
   const d = detailFor();
   const due = KICK + 36 * 3600_000;
-  const played = hist(2026, { KC: team(KC_PLAYERS, [withA, withA, withA, withoutA, withA, withA, withA]) });
+  const played = hist(2026, { KC: team(KC_PLAYERS, [withA, withA, withA, withoutA, withA, withA, withA]), DEN: DEN7 });
   assert.deepEqual(gradeCase(d, played, due + 1, due), { kind: "not a case", why: "he played" });
-  const twice = hist(2026, { KC: team(KC_PLAYERS, [withA, withA, withA, withoutA, withA, withoutA, withoutA]) });
+  const twice = hist(2026, { KC: team(KC_PLAYERS, [withA, withA, withA, withoutA, withA, withoutA, withoutA]), DEN: DEN7 });
   assert.deepEqual(gradeCase(d, twice, due + 1, due), { kind: "not a case", why: "not a new absence" });
+  // The league's files have reached week 7 but this team has no week 7 row: wait, and only after 21 days read it as not played.
   const bye = { ...hist(2026, { KC }), throughWeek: 7, snapWeek: 7 };
-  assert.deepEqual(gradeCase(d, bye, due + 1, due), { kind: "not a case", why: "team did not play" });
+  assert.equal(gradeCase(d, bye, due + 1, due), null, "before the fix this was graded 'team did not play' at once, for good");
+  assert.deepEqual(gradeCase(d, bye, due + 22 * 86400_000, due), { kind: "not a case", why: "team did not play" });
   assert.equal(gradeCase(d, hist(2026, { KC }), due + 1, due), null, "week 7 not in the table yet");
   assert.deepEqual(gradeCase(d, hist(2026, { KC }), due + 22 * 86400_000, due), { kind: "ungraded", why: "the week was not in nflverse's files 21 days after the game" });
   const qb = { ...d, starter: { ...d.starter, pos: "QB" as Pos } };
-  const sat = hist(2026, { KC: team(KC_PLAYERS, [withA, withA, withA, withoutA, withA, withA, withoutA]) });
+  const sat = hist(2026, { KC: team(KC_PLAYERS, [withA, withA, withA, withoutA, withA, withA, withoutA]), DEN: DEN7 });
   assert.equal(gradeCase(qb, sat, due + 1, due)?.kind, "qb");
 });
 
@@ -287,4 +292,49 @@ test("Holm over the two arms, the sign-flip p, and the tally's verdicts", () => 
   assert.deepEqual(t.verdict, { a: "running", b: "running" });
   const late = tally(rows, Date.parse("2027-02-20T00:00:00Z"));
   assert.deepEqual(late.verdict, { a: "too few to tell", b: "too few to tell" });
+});
+
+// graderfix 2026-12-09
+test("grading waits until the usage table carries the week for both teams of the game", () => {
+  const d = detailFor();
+  assert.equal(d.opp, "DEN");
+  const due = KICK + 36 * 3600_000;
+  const kc7 = team(KC_PLAYERS, [withA, withA, withA, withoutA, withA, withA, withoutA]);
+  // Thursday's game (two other teams) is in the files: the league-wide week is 7, KC and DEN have no week 7 yet.
+  const thursday = { ...hist(2026, { KC, NYJ: team({ n: ["Ny Jet", "WR"] }, [{ n: [0.9, 5, 0] }], 7) }), throughWeek: 7, snapWeek: 7 };
+  assert.equal(gradeCase(d, thursday, due + 1, due), null);
+  // KC's week 7 is in, DEN's is not (a half-updated table): still waiting.
+  assert.equal(gradeCase(d, hist(2026, { KC: kc7 }), due + 1, due), null);
+  // DEN's row is there but its snap counts are not.
+  const noSnaps: typeof DEN7 = { ...DEN7, weeks: DEN7.weeks.map((w) => ({ ...w, s: false })) };
+  assert.equal(gradeCase(d, hist(2026, { KC: kc7, DEN: noSnaps }), due + 1, due), null);
+  // Both in: graded.
+  assert.equal(gradeCase(d, hist(2026, { KC: kc7, DEN: DEN7 }), due + 1, due)?.kind, "case");
+  // 21 days on, a missing opponent no longer holds a row whose own team week is complete.
+  assert.equal(gradeCase(d, hist(2026, { KC: kc7 }), due + 22 * 86400_000, due)?.kind, "case");
+  // A row written before this fix has no opponent on it: it is read from the nflverse game id.
+  assert.equal(oppFromGameId("2026_07_DEN_KC", "KC"), "DEN");
+  assert.equal(oppFromGameId("2026_07_DEN_KC", "DEN"), "KC");
+  assert.equal(oppFromGameId("g", "KC"), null);
+  const old = { ...d, opp: undefined, gameId: "2026_07_DEN_KC" };
+  assert.equal(gradeCase(old, hist(2026, { KC: kc7 }), due + 1, due), null);
+  assert.equal(gradeCase(old, hist(2026, { KC: kc7, DEN: DEN7 }), due + 1, due)?.kind, "case");
+});
+
+test("a week's rows wait for that week's injury report until the last day; a reserve-list case does not wait", () => {
+  const mk = (reportWeek: number) =>
+    buildBoard({
+      season: 2026, week: 14, games,
+      report: report([{ id: "r", name: "Ray Back", pos: "RB", status: "Doubtful", week: reportWeek }]),
+      reserve: [{ team: "KC", id: "a", name: "Al Alpha", pos: "WR", code: "R01" }], chart: { KC: CHART }, history: hist(2026, { KC }), last: null, trail: {}, headlines: [],
+    });
+  // Monday of week 14: the newest report on file is week 13's. Before the fix Ray Back's week 13 status was written as a week 14 row.
+  const early = caseRows(mk(13), 2026, 14, 6, KICK - 5 * 24 * 3600_000);
+  assert.deepEqual(early.map((r) => r.subject), ["2026|14|KC|a"], "only the reserve-list case");
+  // No week 14 report ever arrives: inside the last day the newest report on file is used, as registered, and the row says so.
+  const last = caseRows(mk(13), 2026, 14, 6, KICK - 20 * 3600_000);
+  assert.deepEqual(last.map((r) => [r.subject, r.detail.reportWeek]).sort(), [["2026|14|KC|a", 13], ["2026|14|KC|r", 13]]);
+  const later = caseRows(mk(14), 2026, 14, 6, KICK - 2 * 24 * 3600_000);
+  assert.deepEqual(later.map((r) => r.subject).sort(), ["2026|14|KC|a", "2026|14|KC|r"]);
+  assert.equal(later.find((r) => r.subject.endsWith("|r"))!.detail.reportWeek, 14, "the record says which report it was read from");
 });

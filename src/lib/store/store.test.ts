@@ -42,6 +42,18 @@ test("plan: new periods are revision 0, repeats write nothing, a changed value i
   assert.deepEqual([again[0].revision, again[0].prevValue, again[0].value, again[0].knownAt], [1, 2, 2.5, "2026-01-04T00:00:00.000Z"]);
 });
 
+test("graderfix 2026-12-09: a revision is known when it is read, never at the period's first release time", () => {
+  const spec = { seriesId: "s", readerId: "r" };
+  const first = plan(spec, [], [{ periodStart: "2026-11-01", value: 1, releasedAt: "2026-12-04T13:30:00Z" }], "2026-12-04T14:00:00Z");
+  assert.deepEqual([first[0].knownAt, first[0].knownBasis], ["2026-12-04T13:30:00.000Z", "release"]);
+  // A month later the source shows a changed figure for the same period, still with the first release time on it.
+  const rev = plan(spec, first, [{ periodStart: "2026-11-01", value: 1.2, releasedAt: "2026-12-04T13:30:00Z" }], "2027-01-08T14:00:00Z");
+  assert.deepEqual([rev[0].revision, rev[0].knownAt, rev[0].knownBasis], [1, "2027-01-08T14:00:00.000Z", "fetched"], "before the fix: known 2026-12-04, a month before it existed");
+  // A backfill that carries each vintage's own time keeps it.
+  const vint = plan(spec, first, [{ periodStart: "2026-11-01", value: 1.2 }], "2027-01-08T14:00:00Z", { knownAt: () => "2026-12-20T00:00:00.000Z", basis: "lag-rule" });
+  assert.equal(vint[0].knownAt, "2026-12-20T00:00:00.000Z");
+});
+
 test("asOf: a replay sees only what was known; a later revision replaces the earlier only after it was known", () => {
   const rows = [
     { periodStart: "2026-01-01", revision: 0, knownAt: "2026-01-02T00:00:00Z", value: 1 },
@@ -141,6 +153,11 @@ test("the collector step: copies kept readings, reads once a day, honours a refu
     const syms = decodeURIComponent(new URL(url).searchParams.get("symbols") ?? "").split(",");
     return new Response(JSON.stringify({ spark: { result: syms.map((s) => ({ symbol: s, response: [{ timestamp: [t0, t0 + 86400, now / 1000], indicators: { quote: [{ close: [10, 11, 12] }] } }] })) } }), { status: 200, headers: { "content-type": "application/json" } });
   }) as typeof globalThis.fetch;
+  // graderfix 2026-12-09: with no time left nothing is asked, the feature pass waits, and the step says so.
+  const none = await collectFeatureStore(sql, { now, fetch, budgetMs: 0 });
+  assert.match(none, /feature values wait for the next run \(out of time\)/);
+  assert.equal(calls.length, 0);
+  assert.equal((await sql<{ n: number }>`select count(*)::int as n from features_daily`)[0].n, 0);
   const note = await collectFeatureStore(sql, { now, fetch, budgetMs: 60_000 });
   assert.match(note, /kept copies \d+ new rows/);
   assert.match(note, /funding: www\.deribit\.com turned a request down; paused for a day/);

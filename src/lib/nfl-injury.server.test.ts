@@ -126,7 +126,11 @@ test("grading from the stored table, the tally and the page view", async () => {
   assert.equal(await gradeNflInjury(sql, KICK + 3600_000), "grade nfl injury: nothing due");
   assert.equal(await gradeNflInjury(sql, due + 60_000), "grade nfl injury: 0 graded of 1 due", "week 14 not stored yet");
   // Week 14 lands: Al Alpha sat; Bo Beta took 11 of 22 targets plus carries... (b 11 tgt; t 4; r 3 tgt + 18 car -> 18 tgt + 18 car = 36).
-  await put(sql, HISTORY_KEY, { at: due, history: history(kcTable([{ b: [0.95, 11, 0], t: [0.85, 4, 0], r: [0.6, 3, 18] }]), 14) });
+  const kc14 = history(kcTable([{ b: [0.95, 11, 0], t: [0.85, 4, 0], r: [0.6, 3, 18] }]), 14);
+  await put(sql, HISTORY_KEY, { at: due, history: kc14 });
+  // graderfix 2026-12-09: KC's week is in but the other team of the game (DEN) is not: the table is half-updated, wait.
+  assert.equal(await gradeNflInjury(sql, due + 90_000), "grade nfl injury: 0 graded of 1 due");
+  await put(sql, HISTORY_KEY, { at: due, history: { ...kc14, teams: { ...kc14.teams, DEN: { players: { d: { name: "Dee Wide", pos: "WR" } }, weeks: [week(14, { d: [0.9, 8, 0] })] } } } });
   assert.equal(await gradeNflInjury(sql, due + 120_000), "grade nfl injury: 1 graded of 1 due");
   const [row] = await sql<{ outcome: { kind: string; d: number | null; e: number | null; actual: Record<string, { opp: number }> } }>`select outcome from estimates where kind = ${INJ_KIND}`;
   assert.equal(row.outcome.kind, "case");

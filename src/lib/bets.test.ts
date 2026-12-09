@@ -263,6 +263,39 @@ test("C1/C2: gradeBets writes only what a returned market says, voids only at th
   assert.deepEqual(got["polymarket|102"], { yes: true, reason: null });
 });
 
+test("graderfix 2026-12-09: a bet with a reference or a flag but no mark is asked about and graded", async () => {
+  const { sql, gradeBets, mark } = await grading();
+  // A coin ladder: the outside pass marked its leading level only; the model step priced all three from the live list.
+  await mark("kalshi", "KXBTC-LEAD", daysAgo(3));
+  const ref = (id: string) =>
+    sql.query(`insert into bet_refs (venue, id, family, day, p, low, high, bid, ask, closes_at, test_id) values ('kalshi', $1, 'crypto', current_date - 4, 0.4, 0.35, 0.45, 0.2, 0.22, $2, 't')`, [id, daysAgo(3)]);
+  for (const id of ["KXBTC-LEAD", "KXBTC-L2", "KXBTC-L3"]) await ref(id);
+  await sql.query(`insert into bet_ref_flags (venue, id, family, side, price, fee, cost, p, low, high, edge, edge_near, closes_at, test_id) values ('kalshi', 'KXBTC-L3', 'crypto', 'yes', 0.22, 0.02, 0.24, 0.4, 0.35, 0.45, 0.16, 0.11, $1, 't')`, [daysAgo(3)]);
+  // A reference whose bet has not closed, and one with no close on file, are not asked about.
+  await sql.query(`insert into bet_refs (venue, id, family, day, p, low, high, closes_at, test_id) values ('kalshi', 'KXBTC-OPEN', 'crypto', current_date, 0.4, 0.35, 0.45, $1, 't'), ('kalshi', 'KXBTC-NOCLOSE', 'crypto', current_date, 0.4, 0.35, 0.45, null, 't')`, [new Date(Date.now() + 86400000).toISOString()]);
+  const asked: string[] = [];
+  const real = globalThis.fetch;
+  globalThis.fetch = (async (input: string | URL) => {
+    const url = decodeURIComponent(String(input));
+    asked.push(url);
+    if (url.includes("kalshi.com")) return Response.json({ markets: ["KXBTC-LEAD", "KXBTC-L2", "KXBTC-L3"].filter((t) => url.includes(t)).map((ticker, i) => ({ ticker, result: i === 2 ? "yes" : "no", status: "finalized" })) });
+    throw new Error(`no network in this test (${url})`);
+  }) as typeof fetch;
+  try {
+    // Before the fix: "bets graded 1 of 1 closed": two of the three written levels (and the only flag) had no way to a result.
+    assert.match(await gradeBets(sql, Date.now() + 20000), /^bets graded 3 of 3 closed$/);
+  } finally {
+    globalThis.fetch = real;
+  }
+  assert.equal(asked.length, 1, "one request, the same batch: nothing more is asked of the exchange");
+  assert.ok(!asked.some((u) => /KXBTC-OPEN|KXBTC-NOCLOSE/.test(u)));
+  const got = Object.fromEntries((await sql<{ id: string; yes: boolean | null }>`select id, yes from bet_results`).map((r) => [r.id, r.yes]));
+  assert.deepEqual(got, { "KXBTC-LEAD": false, "KXBTC-L2": false, "KXBTC-L3": true });
+  // The families' record now has the flag's result.
+  const { modelRecords } = await import("./bet-models/reference.server.ts");
+  assert.ok((await modelRecords(sql)).find((r) => r.family === "crypto"));
+});
+
 test("C1: a refused or failed request writes nothing, even for bets past the ceiling", async () => {
   const { sql, gradeBets, guard, mark } = await grading();
   await mark("kalshi", "K-OLD", daysAgo(140));

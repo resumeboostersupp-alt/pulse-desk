@@ -59,6 +59,28 @@ test("installNetMeter wraps the global fetch once and never over the fetch memo'
   }
 });
 
+test("graderfix 2026-12-09: after the daily check's wrapper goes on top, the meter is not installed a second time", async () => {
+  const original = globalThis.fetch;
+  const g = globalThis as typeof globalThis & { __noOutsideInstalled__?: boolean };
+  const was = g.__noOutsideInstalled__;
+  try {
+    globalThis.fetch = (async () => answer(200)) as typeof fetch;
+    installNetMeter();
+    g.__noOutsideInstalled__ = false;
+    const { install } = await import("./no-outside.ts");
+    install();
+    const top = globalThis.fetch;
+    installNetMeter();
+    assert.equal(globalThis.fetch, top, "before the fix the meter wrapped the fetch again here");
+    const before = netMeter().instance.get("d.example")?.requests ?? 0;
+    await fetch("https://d.example/");
+    assert.equal(netMeter().instance.get("d.example")!.requests, before + 1, "one request is counted once");
+  } finally {
+    globalThis.fetch = original;
+    g.__noOutsideInstalled__ = was;
+  }
+});
+
 test("politeFetch: a 200 comes back whole; other statuses keep their status; a challenge is a 403", async () => {
   const replies: Response[] = [answer(200, { "content-type": "application/json", etag: "e1" }, '{"a":1}'), answer(404), answer(200, { "cf-mitigated": "challenge" }, "<html>")];
   const fetchFn = async () => replies.shift()!;

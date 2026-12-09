@@ -44,6 +44,29 @@ export async function secFiguresFor(sql: Sql, symbols: readonly string[]): Promi
   return out;
 }
 
+/** When the kept SEC copy was read, the newest period it holds, and the day that period's filing reached the SEC. */
+export type SecFiling = { readAt: string; status: SecStoredFigs["status"]; newestEnd: string | null; filedEnd: string | null; filed: string | null };
+
+/** For each symbol with a kept SEC copy: its read time and what it says about the newest filing (store only). */
+export async function secFilingFor(sql: Sql, symbols: readonly string[]): Promise<Map<string, SecFiling>> {
+  const out = new Map<string, SecFiling>();
+  const want = [...new Set(symbols)];
+  if (!want.length) return out;
+  const bySec = new Map(want.map((s) => [`${PREFIX}${secSym(s)}`, s]));
+  const rows = await sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${[...bySec.keys()]}::text[])`;
+  for (const r of rows) {
+    const kept = asJson<{ at?: number; ok?: boolean; cik?: string | null; data?: { latest?: { end?: string } | null; filed?: string | null } | null }>(r.value);
+    const stored = storedFromKept(kept as never);
+    const s = bySec.get(r.key);
+    if (!stored || !s) continue;
+    let newestEnd: string | null = null;
+    for (const q of stored.figures?.quarters ?? []) if (q.revenue && (!newestEnd || q.end > newestEnd)) newestEnd = q.end;
+    const filed = typeof kept?.data?.filed === "string" && /^\d{4}-\d{2}-\d{2}/.test(kept.data.filed) ? kept.data.filed.slice(0, 10) : null;
+    out.set(s, { readAt: stored.readAt, status: stored.status, newestEnd, filedEnd: typeof kept?.data?.latest?.end === "string" ? kept.data.latest.end : null, filed });
+  }
+  return out;
+}
+
 export type SecFigsDeps = {
   /** Reads one company (default: company-fundamentals loadFundamentals). Resolves to whether the SEC is paused, and the facts file when this read fetched it. */
   read?: (symbol: string, nowMs: number, timeoutMs: number) => Promise<{ paused: boolean; status: string; raw?: unknown }>;

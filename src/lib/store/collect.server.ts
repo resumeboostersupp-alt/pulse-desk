@@ -309,6 +309,11 @@ export async function collectFeatureStore(sql: Sql, deps: CollectDeps = {}): Pro
     return readYahoo(sql, top.map((r) => `${r.sym.toUpperCase()}-USD`), (s) => `yahoo:${s}:close-1d`, today, fetchedAt, deps);
   });
   await run("funding", DERIBIT, () => readDeribit(sql, now, fetchedAt, deps));
+  // The day marks and any pause are saved as soon as the reads are done (graderfix 2026-12-09): they used to be saved
+  // last, after several hundred database writes, so a run cut short there forgot a refusal and asked the host again.
+  await kvPut(sql, KV_STATE, state);
+  // The feature pass is database work only; it starts only with time left, else it waits for the next run.
+  if (Date.now() >= deadline) return `feature store: ${[...parts, "feature values wait for the next run (out of time)"].join("; ")}`;
   const feats = await computeFeatures(sql, now);
   await writeFeatures(sql, feats);
   parts.push(`${feats.length} feature values for ${today}`);

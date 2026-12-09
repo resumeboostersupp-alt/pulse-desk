@@ -28,8 +28,55 @@ export type ForwardDetail = {
   /** The baselines the registered rule compares against, as the history file gave them when the row was written. */
   base: number | null;
   persist: number | null;
+  /** When the row was written (rows from 2026-12-09; older rows use the table's own made_at). */
+  writtenAt?: string;
 };
-export type ForwardOutcome = { grew: 0 | 1; nextGrowth: number; keptPace: 0 | 1 | null; nextEnd: string; gradedOn: string } | { noReport: true; gradedOn: string };
+type Scored = { grew: 0 | 1; nextGrowth: number; keptPace: 0 | 1 | null; nextEnd: string; gradedOn: string };
+export type ForwardOutcome =
+  | Scored
+  | { noReport: true; gradedOn: string }
+  /** The next quarter is on file but has no usable year-ago quarter by the give-up day: closed, not judged. */
+  | { noYearAgo: true; nextEnd: string; gradedOn: string }
+  /**
+   * The next quarter was already filed when the estimate was written (or its filing day cannot be shown to be
+   * later): the outcome was public first, so the row is not a forward test. Kept with what happened, never judged.
+   */
+  | { notForward: true; why: string; filed: string | null; seen: Omit<Scored, "gradedOn">; gradedOn: string };
+
+/** How old the kept SEC copy may be for the writer to trust "no newer quarter is on file" (its re-read is weekly). */
+export const SEC_FRESH_DAYS = 8;
+
+/**
+ * Whether a row may be written now (graderfix 2026-12-09). The card's own figures stopped arriving on 2026-12-08
+ * (their source refused the site), while outcomes are read from SEC filings: a row written from the stopped copy
+ * could have its answer already on file. A row is written only when a kept SEC copy of the company, read within
+ * SEC_FRESH_DAYS, holds no quarter later than the card's newest. A company the SEC holds no quarterly revenue for
+ * (a foreign filer, or not on its list) is written as before: its next quarter can only arrive through the card's
+ * own figures, which is forward by the writer's rule. With no copy, a failed read or an old one, the row waits.
+ */
+export function mayWrite(slot: string, sec: { readAt: string; status: string; newestEnd: string | null } | null | undefined, today: string): { ok: true } | { ok: false; why: "next quarter already filed" | "no fresh SEC copy to check against" } {
+  if (!sec || sec.status === "error") return { ok: false, why: "no fresh SEC copy to check against" };
+  if (!sec.newestEnd) return { ok: true };
+  if (daysApart(slot, sec.newestEnd) > 10) return { ok: false, why: "next quarter already filed" };
+  if (daysApart(sec.readAt.slice(0, 10), today) > SEC_FRESH_DAYS) return { ok: false, why: "no fresh SEC copy to check against" };
+  return { ok: true };
+}
+
+/**
+ * Whether a graded row was a forward one: null when it was, else why not. `fromCard` is true when the next quarter is
+ * in the card's own figures (then the card did not show it when the row was written: that is the writer's rule).
+ * Otherwise the SEC copy must show the quarter's filing day, and that day must be after the day the row was written.
+ */
+export function notForwardWhy(nextEnd: string, writtenDay: string, fromCard: boolean, sec: { filedEnd: string | null; filed: string | null } | null | undefined): { why: string; filed: string | null } | null {
+  if (fromCard) return null;
+  // The quarter had not ended when the row was written: it cannot have been filed.
+  if (writtenDay <= nextEnd) return null;
+  const known = sec?.filed && sec.filedEnd && Math.abs(daysApart(sec.filedEnd, nextEnd)) <= 10 ? sec.filed : null;
+  if (known) return known > writtenDay ? null : { why: "the next quarter was filed on or before the day the estimate was written", filed: known };
+  // A later period is the newest on file: this quarter was filed no later than that one.
+  if (sec?.filed && sec.filedEnd && sec.filedEnd > nextEnd && sec.filed <= writtenDay) return { why: "the next quarter was filed on or before the day the estimate was written", filed: null };
+  return { why: "the next quarter's filing day is not on file, so it cannot be shown to be after the estimate", filed: null };
+}
 
 const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
@@ -51,14 +98,18 @@ export function forwardRow(quarters: readonly Q[], model: RevgrowthModel | null,
 }
 
 /** Grades a row against the quarters stored now. Null while the next quarter is not on file and the wait is not over. */
-export function gradeForward(slot: string, detail: ForwardDetail, now: readonly Q[], today: string): ForwardOutcome | null {
+export function gradeForward(slot: string, detail: ForwardDetail, now: readonly Q[], today: string): Scored | { noReport: true; gradedOn: string } | { noYearAgo: true; nextEnd: string; gradedOn: string } | null {
   const next = now.find((q) => { const g = daysApart(slot, q.end); return g >= CONSECUTIVE[0] && g <= CONSECUTIVE[1]; });
-  if (!next) return daysApart(slot, today) > 92 + GIVE_UP_DAYS ? { noReport: true, gradedOn: today } : null;
+  const over = daysApart(slot, today) > 92 + GIVE_UP_DAYS;
+  if (!next) return over ? { noReport: true, gradedOn: today } : null;
   const yearAgo = now.find((q) => { const g = daysApart(q.end, next.end); return g >= 345 && g <= 385; }) ?? detail.quarters.map(([end, val]) => ({ end, val })).find((q) => { const g = daysApart(q.end, next.end); return g >= 345 && g <= 385; });
-  if (!yearAgo) return null;
+  // No year-ago quarter (or one growth cannot be read from): wait for it, but not for ever (it used to stay open and
+  // be re-read on every pass).
+  const giveUp = over ? ({ noYearAgo: true, nextEnd: next.end, gradedOn: today } as const) : null;
+  if (!yearAgo) return giveUp;
   const R = chain(detail.quarters.map(([end, val]) => ({ end, val })));
   const o = outcomeOf(R, Math.max(0, next.val), Math.max(0, yearAgo.val));
-  if (!o) return null;
+  if (!o) return giveUp;
   return { grew: o.grew, nextGrowth: o.nextGrowth, keptPace: o.keptPace, nextEnd: next.end, gradedOn: today };
 }
 
@@ -66,6 +117,9 @@ export type ForwardTally = {
   written: number;
   graded: number;
   noReport: number;
+  /** Rows closed as not forward (the answer was on file first) and with no year-ago quarter: kept, never judged. */
+  notForward?: number;
+  noYearAgo?: number;
   /** Of graded rows with a chance: the chance was on the right side of 50%. */
   rightSide: number | null;
   brier: number | null;
@@ -80,6 +134,8 @@ export type ForwardTally = {
 export function forwardTally(rows: ReadonlyArray<{ detail: ForwardDetail; outcome: ForwardOutcome | null }>): ForwardTally {
   const graded = rows.filter((r): r is { detail: ForwardDetail; outcome: Extract<ForwardOutcome, { grew: 0 | 1 }> } => !!r.outcome && "grew" in r.outcome && r.detail.cls === "ok" && r.detail.pGrow != null);
   const noReport = rows.filter((r) => r.outcome && "noReport" in r.outcome).length;
+  const notForward = rows.filter((r) => r.outcome && "notForward" in r.outcome).length;
+  const noYearAgo = rows.filter((r) => r.outcome && "noYearAgo" in r.outcome).length;
   const n = graded.length;
   const mean = (f: (r: (typeof graded)[number]) => number) => (n ? graded.reduce((a, r) => a + f(r), 0) / n : null);
   const brier = mean((r) => ((r.detail.pGrow as number) - r.outcome.grew) ** 2);
@@ -113,7 +169,7 @@ export function forwardTally(rows: ReadonlyArray<{ detail: ForwardDetail; outcom
   const words = n === 0
     ? `Live record: ${rows.length.toLocaleString("en-US")} estimate${rows.length === 1 ? "" : "s"} written, none graded yet (each is graded at the company's next report).`
     : `Live record: ${n.toLocaleString("en-US")} graded at the next report, the chance on the right side of 50% in ${Math.round((right as number) * 100)}%${verdict === "NOT YET" ? ` (judged at ${MIN_GRADED} graded over ${MIN_MONTHS} months)` : verdict === "PASS" ? "; passed its forward rule" : "; no better than the base rate"}.`;
-  return { written: rows.length, graded: n, noReport, rightSide: right, brier, brierBase: withBase.length ? withBase.reduce((a, r) => a + ((r.detail.base as number) - r.outcome.grew) ** 2, 0) / withBase.length : null, brierPersist: withBase.length ? withBase.reduce((a, r) => a + ((r.detail.persist as number) - r.outcome.grew) ** 2, 0) / withBase.length : null, months: months.length, verdict, words };
+  return { written: rows.length, graded: n, noReport, notForward, noYearAgo, rightSide: right, brier, brierBase: withBase.length ? withBase.reduce((a, r) => a + ((r.detail.base as number) - r.outcome.grew) ** 2, 0) / withBase.length : null, brierPersist: withBase.length ? withBase.reduce((a, r) => a + ((r.detail.persist as number) - r.outcome.grew) ** 2, 0) / withBase.length : null, months: months.length, verdict, words };
 }
 
 type RangedQuarter = { end: string; revenue: { lo: number; hi: number } | null };

@@ -62,6 +62,17 @@ test("the bets run's copy: price points for the most traded, late entries a day 
     assert.match(await writeValueSnaps(sql), /1 late exits/);
     const [exit] = (await sql.query(`select exit_bid from bet_late`)) as Array<{ exit_bid: number }>;
     assert.equal(Number(exit.exit_bid), 0.8);
+    // graderfix 2026-12-09: a later read in the window with no bid (0, or nothing stored) is no exit price and never
+    // replaces the quote. Before, the 0 was copied over the 0.80 and the bet scored as sold for nothing.
+    await sql.query(`update bets set seen_at = now() + interval '10 minutes', bid = 0, ask = 0.99 where id = 'KXFED-T4'`);
+    assert.match(await writeValueSnaps(sql), /0 late exits/);
+    await sql.query(`update bets set seen_at = now() + interval '20 minutes', bid = null, ask = null where id = 'KXFED-T4'`);
+    assert.match(await writeValueSnaps(sql), /0 late exits/);
+    assert.equal(Number(((await sql.query(`select exit_bid from bet_late`)) as Array<{ exit_bid: number }>)[0].exit_bid), 0.8);
+    // A later two-sided read does replace it: the exit is the last stored quote.
+    await sql.query(`update bets set seen_at = now() + interval '30 minutes', bid = 0.84, ask = 0.86 where id = 'KXFED-T4'`);
+    assert.match(await writeValueSnaps(sql), /1 late exits/);
+    assert.equal(Number(((await sql.query(`select exit_bid from bet_late`)) as Array<{ exit_bid: number }>)[0].exit_bid), 0.84);
     assert.equal(net.calls.length, 0);
   } finally {
     net.restore();

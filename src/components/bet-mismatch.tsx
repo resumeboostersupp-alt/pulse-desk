@@ -141,7 +141,7 @@ export function BetMismatch({ venue }: { venue: "kalshi" | "polymarket" | "both"
                 <ul>
                   {board.cross.map((c) => (
                     <li key={c.kalshiUrl + c.polymarketUrl + c.title} className="border-t border-border py-1.5 first:border-t-0">
-                      {c.title}: {signed(c.afterFees)} a pair after both fees, quotes read {ago(c.seenAt)}. <a className="underline-offset-2 hover:underline" href={c.kalshiUrl} target="_blank" rel="noreferrer">Kalshi</a> · <a className="underline-offset-2 hover:underline" href={c.polymarketUrl} target="_blank" rel="noreferrer">Polymarket</a>
+                      {c.title}: {signed(c.afterFees)} a pair after both fees, quotes read {c.kalshiSeenAt || c.polymarketSeenAt ? <>Kalshi {ago(c.kalshiSeenAt ?? null)}, Polymarket {ago(c.polymarketSeenAt ?? null)}</> : ago(c.seenAt)}. <a className="underline-offset-2 hover:underline" href={c.kalshiUrl} target="_blank" rel="noreferrer">Kalshi</a> · <a className="underline-offset-2 hover:underline" href={c.polymarketUrl} target="_blank" rel="noreferrer">Polymarket</a>
                       <span className="text-muted"> The two exchanges' rules can differ; read both before treating them as the same bet.</span>
                     </li>
                   ))}

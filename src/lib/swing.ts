@@ -286,7 +286,8 @@ export type RecordRow = [string, FamilyId, number, number, string];
 export type SwingDay = { day: string; version: 1; writtenAt: string; rows: RecordRow[]; skippedOpen: number; notRead: number };
 /** A graded trade: [symbol, family, entry day, exit day, how it ended, net return, net R, SPY return, excess]. */
 export type GradedRow = [string, FamilyId, string, string, "T" | "S" | "W", number, number, number, number];
-export type SwingOutcome = { gradedAt: string; trades: GradedRow[]; missing: number };
+/** `ungraded` names each row left without a grade and why (swing-grade.ts; records closed from 2026-12-09). */
+export type SwingOutcome = { gradedAt: string; trades: GradedRow[]; missing: number; ungraded?: Array<[string, string | number, string]> };
 
 const REASON: Record<ExitReason, "T" | "S" | "W"> = { target: "T", stop: "S", time: "W" };
 

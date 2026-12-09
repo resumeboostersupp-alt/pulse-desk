@@ -59,6 +59,20 @@ export function JumpBar({ tab, onSeen }: { tab: string; onSeen?: (tab: string, h
   const [active, setActive] = useState<string | null>(null);
   const row = useRef<HTMLDivElement>(null);
   const shadows = useScrollShadows(row, `${long}|${sections.length}`);
+  // A click on a chip is a jump: until it has landed, the section-in-view marker and the address stay with the chosen
+  // section. Before this (2026-12-09, owner: "I still can't use the buttons up top") the page scrolled smoothly, the
+  // marker followed each section it passed, the address was rewritten on every one, and that rewrite could stop the
+  // scroll part-way, so the page moved a little or not at all.
+  const jumping = useRef(0);
+  const jump = (id: string) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    jumping.current = Date.now() + 1500;
+    // Straight there (no animation to interrupt), opening any fold it sits in and holding it while the page fills in.
+    land(el);
+    setActive(id);
+    markAddress(id);
+  };
   useEffect(() => {
     setSections([]);
     setActive(null);
@@ -96,6 +110,7 @@ export function JumpBar({ tab, onSeen }: { tab: string; onSeen?: (tab: string, h
     let frame = 0;
     const mark = () => {
       frame = 0;
+      if (Date.now() < jumping.current) return;
       const line = (Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--desk-head")) || 64) + 72;
       let current: string | null = null;
       for (const s of sections) {
@@ -147,7 +162,7 @@ export function JumpBar({ tab, onSeen }: { tab: string; onSeen?: (tab: string, h
     }
   }, [sections]);
   useEffect(() => {
-    if (arrived.current || !sections.length) return;
+    if (arrived.current || !sections.length || Date.now() < jumping.current) return;
     const url = new URL(window.location.href);
     // Only section addresses are managed here; another anchor (a test, a source row) stays until a section is in view.
     if (url.hash && !url.hash.startsWith("#sec-") && !active) return;
@@ -167,8 +182,11 @@ export function JumpBar({ tab, onSeen }: { tab: string; onSeen?: (tab: string, h
           value={active ?? ""}
           onChange={(e) => {
             const id = e.target.value;
-            document.getElementById(id)?.scrollIntoView({ block: "start" });
-            setActive(id || null);
+            if (id) jump(id);
+            else {
+              window.scrollTo({ top: 0 });
+              setActive(null);
+            }
           }}
           aria-label="Jump to a section of this page"
           className="min-h-9 min-w-0 flex-1 truncate rounded-md border border-border bg-surface px-2 text-sm"
@@ -198,8 +216,7 @@ export function JumpBar({ tab, onSeen }: { tab: string; onSeen?: (tab: string, h
               title={s.text}
               onClick={(e) => {
                 e.preventDefault();
-                document.getElementById(s.id)?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
-                setActive(s.id);
+                jump(s.id);
               }}
               className={`relative inline-flex min-h-10 max-w-[15rem] shrink-0 items-center px-2.5 text-[13px] after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full ${active === s.id ? "font-medium text-fg after:bg-primary" : "text-muted after:bg-transparent hover:text-fg"}`}
             >

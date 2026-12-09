@@ -287,3 +287,27 @@ test("a database with nothing stored: every section has an empty state and the r
   assert.match(view.prices.note ?? "", /No question is listed on both exchanges/);
   assert.equal(view.records.length, 4);
 });
+
+// graderfix 2026-12-09: the best-price table paired quotes with no age limit.
+test("best price: a pair is shown only when both quotes were read in the last 12 hours and within 2 hours of each other", async () => {
+  const sql = await seeded();
+  // G: Polymarket's quote is a day old. H: the two were read three hours apart.
+  await bet(sql, "kalshi", "G", { key: "q-g", settles: "Federal Reserve" });
+  await bet(sql, "polymarket", "PG", { key: "q-g", settles: "Federal Reserve", fee: 0.01 });
+  await sql.query(`update bets set seen_at = now() - interval '26 hours' where id = 'PG'`);
+  await bet(sql, "kalshi", "H", { key: "q-h", settles: "Federal Reserve" });
+  await bet(sql, "polymarket", "PH", { key: "q-h", settles: "Federal Reserve", fee: 0.01 });
+  await sql.query(`update bets set seen_at = now() - interval '3 hours' where id = 'PH'`);
+  await runTopPicks(sql, NOW);
+  const view = await readTopPicks(sql, NOW);
+  assert.deepEqual(view.prices.rows.map((r) => r.key).sort(), ["q-a", "q-f"], "before the fix q-g and q-h were listed too");
+  assert.equal(view.prices.pairs, 2);
+  const row = view.prices.rows[0];
+  assert.ok(row.kalshi.seenAt && row.polymarket.seenAt, "each quote carries the time it was read");
+  // With every pair stale the table says so instead of showing old prices.
+  await sql.query(`update bets set seen_at = now() - interval '13 hours'`);
+  await sql.query(`delete from kv where key = $1`, [VIEW_KEY]);
+  const built = await buildView(sql, NOW);
+  assert.equal(built.view.prices.rows.length, 0);
+  assert.match(built.view.prices.note ?? "", /with quotes read in the last 12 hours and within 2 hours of each other/);
+});

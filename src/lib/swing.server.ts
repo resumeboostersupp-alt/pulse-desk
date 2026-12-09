@@ -16,6 +16,8 @@ import type { Sql } from "./db.ts";
 import { nextSession } from "./nyse-calendar.ts";
 import { politeFetch } from "./polite-fetch.ts";
 import { FAMILIES, type FamilyId } from "./swing-rules.ts";
+import { GIVE_UP_DAYS, judgeRow, ungradedNote, type Ungraded } from "./swing-grade.ts";
+import { splitFactsFor } from "./swing-grade.server.ts";
 import {
   FIRST_RECORD_DAY,
   barsFromChart,
@@ -294,11 +296,18 @@ export async function collectSwing(sql: Sql, opts: Opts = {}): Promise<string> {
 /** The forward record's grader (collector step "grade swing setups"): store only. */
 export async function gradeSwing(sql: Sql, opts: { now?: Date } = {}): Promise<string> {
   const now = opts.now ?? new Date();
-  const due = await sql<{ id: number; slot: string; detail: unknown }>`select id, slot, detail from estimates where kind = ${DAY_KIND} and graded_at is null and due_at < ${now.toISOString()}::timestamptz order by slot limit 5`;
+  const due = await sql<{ id: number; slot: string; detail: unknown }>`select id, slot, detail from estimates where kind = ${DAY_KIND} and graded_at is null and due_at < ${now.toISOString()}::timestamptz order by slot limit 60`;
   const spyKept = await kvGet<{ days: string[]; closes: number[] }>(sql, SPY_KEY);
   const spy = new Map((spyKept?.days ?? []).map((d, i) => [d, spyKept!.closes[i]]));
   let graded = 0;
+  let open = 0;
+  let waiting = 0;
+  const left: Ungraded[] = [];
+  // A session kept open for a waiting row is looked at again each run, so the read is not capped at the 5 oldest
+  // (they would block every newer session); the clock bounds it instead.
+  const stopAt = Date.now() + 8_000;
   for (const d of due) {
+    if (Date.now() >= stopAt) break;
     const rec = asJson<SwingDay>(d.detail);
     const syms = [...new Set(rec.rows.map((r) => r[0]))];
     const until = new Date(Date.parse(`${rec.day}T00:00:00Z`) + 50 * 86400_000).toISOString().slice(0, 10);
@@ -306,23 +315,32 @@ export async function gradeSwing(sql: Sql, opts: { now?: Date } = {}): Promise<s
       select symbol, array_agg(day::text order by day) as d, array_agg(close order by day) as c
       from screen_days where symbol = any(${syms}::text[]) and day >= ${rec.day}::date and day <= ${until}::date group by symbol`;
     const by = new Map(series.map((r) => [r.symbol, { d: r.d.map((x) => String(x).slice(0, 10)), c: r.c.map(Number) }]));
+    const facts = await splitFactsFor(sql, syms, rec.day, until);
+    // A row waits until its own window is stored; a session closes only when no row is waiting (swing-grade.ts).
+    const pastGiveUp = now.toISOString() >= new Date(Date.parse(`${rec.day}T00:00:00Z`) + GIVE_UP_DAYS * 86400_000).toISOString();
     const trades: GradedRow[] = [];
-    let missing = 0;
+    const ungraded: Ungraded[] = [];
+    let waitingHere = 0;
     for (const row of rec.rows) {
       const ser = by.get(row[0]);
-      const g = ser && ser.d[0] === rec.day ? gradeRow(row, ser.d, ser.c, spy) : null;
+      const v = judgeRow({ recDay: rec.day, days: ser?.d ?? [], closes: ser?.c ?? [], atr: row[3], hold: FAMILIES.find((f) => f.id === row[1])?.hold, spy, facts: facts.get(row[0]), pastGiveUp });
+      const g = v.state === "graded" ? gradeRow(row, ser!.d, ser!.c, spy) : null;
       if (g) trades.push(g);
-      else missing++;
+      else if (v.state === "wait") waitingHere++;
+      else ungraded.push([row[0], row[1], v.state === "graded" ? "no grade from its stored closes" : v.why]);
     }
-    // Nothing gradable yet (the scan or SPY behind): wait up to 60 days, then close the record as it stands.
-    const giveUp = new Date(Date.parse(`${rec.day}T00:00:00Z`) + 60 * 86400_000).toISOString();
-    if (!trades.length && rec.rows.length && now.toISOString() < giveUp) continue;
-    const out: SwingOutcome = { gradedAt: now.toISOString(), trades, missing };
+    if (waitingHere) {
+      waiting += waitingHere;
+      open++;
+      continue;
+    }
+    const out: SwingOutcome = { gradedAt: now.toISOString(), trades, missing: ungraded.length, ungraded };
     await sql`update estimates set graded_at = now(), outcome = ${JSON.stringify(out)}::jsonb where id = ${d.id} and graded_at is null`;
     graded++;
+    left.push(...ungraded);
   }
   const tally = await refreshTally(sql, now);
-  return `swing setups graded ${graded} session${graded === 1 ? "" : "s"}; ${tally.graded} trades graded of ${tally.written} written`;
+  return `swing setups graded ${graded} session${graded === 1 ? "" : "s"}${open ? `; ${open} due session${open === 1 ? "" : "s"} kept open for ${waiting} row${waiting === 1 ? "" : "s"} whose window is not stored yet` : ""}${ungradedNote(left)}; ${tally.graded} trades graded of ${tally.written} written`;
 }
 
 export async function refreshTally(sql: Sql, now: Date): Promise<SwingTally> {
@@ -335,7 +353,7 @@ export async function refreshTally(sql: Sql, now: Date): Promise<SwingTally> {
 // ------------------------------------------------------------------ loaders
 
 /** One row of the track record: a written candidate and, once graded, how its trade ended. */
-export type TrackRow = { day: string; s: string; fam: FamilyId; close: number; status: "open" | "graded" | "no close"; exitDay?: string; how?: "T" | "S" | "W"; netR?: number; excess?: number };
+export type TrackRow = { day: string; s: string; fam: FamilyId; close: number; status: "open" | "graded" | "no close"; exitDay?: string; how?: "T" | "S" | "W"; netR?: number; excess?: number; /** Why a row of a closed session has no grade (records closed from 2026-12-09). */ why?: string };
 export type SwingLoad = { view: SwingView | null; tally: SwingTally | null; track: TrackRow[]; trackDays: number };
 
 /** The tab's one read: the list, the tally and the last 60 written sessions of the record. */
@@ -348,9 +366,10 @@ export async function readSwing(sql: Sql): Promise<SwingLoad> {
     const rec = asJson<SwingDay>(r.detail);
     const out = r.outcome == null ? null : asJson<SwingOutcome>(r.outcome);
     const g = new Map((out?.trades ?? []).map((t) => [`${t[0]}|${t[1]}`, t]));
+    const why = new Map((out?.ungraded ?? []).map((u) => [`${u[0]}|${u[1]}`, u[2]]));
     for (const [s, fam, close] of rec.rows) {
       const t = g.get(`${s}|${fam}`);
-      track.push(t ? { day: rec.day, s, fam, close, status: "graded", exitDay: t[3], how: t[4], netR: t[6], excess: t[8] } : { day: rec.day, s, fam, close, status: out ? "no close" : "open" });
+      track.push(t ? { day: rec.day, s, fam, close, status: "graded", exitDay: t[3], how: t[4], netR: t[6], excess: t[8] } : out ? { day: rec.day, s, fam, close, status: "no close", why: why.get(`${s}|${fam}`) } : { day: rec.day, s, fam, close, status: "open" });
     }
   }
   return { view: by.has(VIEW_KEY) ? asJson<SwingView>(by.get(VIEW_KEY)) : null, tally: by.has(TALLY_KEY) ? asJson<SwingTally>(by.get(TALLY_KEY)) : null, track, trackDays: recs.length };

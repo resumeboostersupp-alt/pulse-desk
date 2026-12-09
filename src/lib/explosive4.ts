@@ -837,7 +837,7 @@ export function stocksToKeep(prev: E4View["stocks"] | null | undefined, next: E4
 export type E4RecRow = [string, string, number, number | null, number, string];
 export type E4Day = { day: string; group: E4Group; v: string; rows: E4RecRow[] };
 /** Graded: per id, 1 if the move happened within 10 bars after barDay, 0 if not. */
-export type E4Outcome = { gradedAt: string; big: Record<string, 0 | 1>; missing: number };
+export type E4Outcome = { gradedAt: string; big: Record<string, 0 | 1>; missing: number; /** Per id left without a label: why (graded from 2026-12-09). */ noLabel?: Record<string, string> };
 
 /** The record's label from a daily close series: |move| at the threshold within h bars after `day`; null when not covered. */
 export function e4LabelAfter(days: readonly string[], closes: readonly number[], day: string, thr: number, log: boolean, h = 10): 0 | 1 | null {

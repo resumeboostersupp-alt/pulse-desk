@@ -190,6 +190,17 @@ test("test (c): the favourite bought at the entry ask and sold at the exit bid, 
   // Out of the 55-95 range, or no exit quote: not scored.
   assert.equal(driftScore({ venue: "kalshi", id: "c", question: "c", subject: "Sports", entryAt: "x", entryPrice: 0.52, entryBid: 0.51, entryAsk: 0.53, entryRate: null, exitAt: null, exitBid: 0.9, exitAsk: 0.91, exitRate: null }), null);
   assert.equal(driftScore({ venue: "kalshi", id: "d", question: "d", subject: "Sports", entryAt: "x", entryPrice: 0.7, entryBid: 0.69, entryAsk: 0.71, entryRate: null, exitAt: null, exitBid: null, exitAsk: null, exitRate: null }), null);
+  // graderfix 2026-12-09: an exit read with a side missing is no exit price. Before, the first of these scored as
+  // selling a 70-cent favourite for nothing (-0.71 and the fee).
+  const base = { venue: "kalshi", id: "e", question: "e", subject: "Sports" as const, entryAt: "x", entryPrice: 0.7, entryBid: 0.69, entryAsk: 0.71, entryRate: null, exitAt: "y", exitRate: null };
+  assert.equal(driftScore({ ...base, exitBid: 0, exitAsk: 0.99 }), null, "no bid");
+  assert.equal(driftScore({ ...base, exitBid: 0.98, exitAsk: 1 }), null, "no ask");
+  assert.equal(driftScore({ ...base, exitBid: null, exitAsk: 0.5 }), null);
+  assert.equal(driftScore({ ...base, exitBid: 0.6, exitAsk: 0.5 }), null, "crossed");
+  assert.ok(driftScore({ ...base, exitBid: 0.01, exitAsk: 0.02 })!.result < -0.6, "a real collapse with a bid is still a real loss");
+  const mixed = testC([{ ...base, exitBid: 0, exitAsk: 0.99 }, { ...base, id: "f", question: "f", exitBid: 0.8, exitAsk: 0.81 }, { ...base, id: "g", question: "g", exitAt: null, exitBid: null, exitAsk: null }], NOW);
+  assert.equal(mixed.withExit, 1);
+  assert.match(mixed.line, /3 bets entered a day before their close, 1 with a two-sided quote 1 to 4 hours before it \(1 more had a read with no bid or no ask then: no exit price, not scored\)/);
   const rows = late(800, { entry: 0.7, exitBid: 0.85, exitAsk: 0.86 });
   assert.equal(testC(rows, NOW).state, "collecting");
   const judged = testC(rows, JUDGED);

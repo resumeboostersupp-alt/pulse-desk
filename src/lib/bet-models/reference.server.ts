@@ -16,6 +16,7 @@ import type { Coin } from "@/lib/outside/deribit";
 import { cryptoReference } from "@/lib/bet-models/crypto";
 import { combine, CROWDS, emptyReference, familyOfSource, isCrowd, sourceName } from "@/lib/bet-models/families";
 import { insightFor, type Insight, type NewsLine } from "@/lib/bet-models/insight";
+import { PAIR_FRESH_SQL } from "@/lib/bet-gap-sql";
 import { crossAfterFees, flagFor, gapOf, MAX_QUOTE_AGE_MS, rank, type Flag, type Gap } from "@/lib/bet-models/mismatch";
 import { applyFamilyRule, familyRecord, type FlagRow, type RefRow } from "@/lib/bet-models/record";
 import { FAMILIES, NO_REFERENCE, SPECS, type Arm, type Family, type FamilyRecord, type Reference, type RefInput } from "@/lib/bet-models/types";
@@ -69,7 +70,7 @@ export type LiveRef = {
   insight: Insight | null;
 };
 export type Crowd = { venue: string; id: string; event: string; outcome: string; url: string; source: string; chance: number; bid: number | null; ask: number | null; at: string | null };
-export type CrossGap = { title: string; afterFees: number; kalshiUrl: string; polymarketUrl: string; seenAt: string | null };
+export type CrossGap = { title: string; afterFees: number; kalshiUrl: string; polymarketUrl: string; /** The older of the two quotes. */ seenAt: string | null; kalshiSeenAt?: string | null; polymarketSeenAt?: string | null };
 export type ModelBoard = {
   at: string | null;
   records: FamilyRecord[];
@@ -83,10 +84,10 @@ export type ModelBoard = {
 };
 type Live = ModelBoard & { refs: LiveRef[] };
 
-type MarkRow = { venue: string; id: string; source: string; day: string; at: unknown; event_id: string; event: string; outcome: string; url: string; chance: unknown; bid: unknown; ask: unknown; closes_at: unknown; source_as_of: string; fee_rate: unknown; change_day: unknown; change_hour: unknown; bid_size: unknown; ask_size: unknown };
+type MarkRow = { venue: string; id: string; source: string; day: string; at: unknown; event_id: string; event: string; outcome: string; url: string; chance: unknown; bid: unknown; ask: unknown; closes_at: unknown; source_as_of: string; fee_rate: unknown; change_day: unknown; change_hour: unknown; live_bid?: unknown; live_ask?: unknown; live_at?: unknown; bid_size: unknown; ask_size: unknown };
 
 export const MARKS_SQL = `select m.venue, m.id, m.source, m.day::text as day, m.at, m.event_id, m.event, m.outcome, m.url, m.chance, m.bid, m.ask, m.closes_at, m.source_as_of,
-    b.fee_rate, b.change_day, b.change_hour, b.bid_size, b.ask_size
+    b.fee_rate, b.change_day, b.change_hour, b.bid_size, b.ask_size, b.bid as live_bid, b.ask as live_ask, b.seen_at as live_at
   from outside_marks m left join bets b on b.venue = m.venue and b.id = m.id
   where m.at > now() - interval '26 hours' and m.rev >= 2 and (m.closes_at is null or m.closes_at > now())
   order by m.at desc`;
@@ -100,8 +101,9 @@ export const CRYPTO_SQL = `select b.venue, b.id, b.event_id, b.event, b.outcome,
   order by b.volume_day desc limit ${CRYPTO_PER_RUN}`;
 export const CROSS_SQL = `with one as (select match_key from bets where match_key <> '' and closes_at > now() group by match_key
     having count(*) filter (where venue = 'kalshi') = 1 and count(*) filter (where venue = 'polymarket') = 1 and count(*) = 2)
-  select k.event, k.outcome, k.url as kurl, k.bid as kbid, k.ask as kask, k.fee_rate as kfee, p.url as purl, p.bid as pbid, p.ask as pask, p.fee_rate as pfee, least(k.seen_at, p.seen_at) as seen
-  from one join bets k on k.match_key = one.match_key and k.venue = 'kalshi' join bets p on p.match_key = one.match_key and p.venue = 'polymarket'`;
+  select k.event, k.outcome, k.url as kurl, k.bid as kbid, k.ask as kask, k.fee_rate as kfee, p.url as purl, p.bid as pbid, p.ask as pask, p.fee_rate as pfee, least(k.seen_at, p.seen_at) as seen, k.seen_at as kseen, p.seen_at as pseen
+  from one join bets k on k.match_key = one.match_key and k.venue = 'kalshi' join bets p on p.match_key = one.match_key and p.venue = 'polymarket'
+  where ${PAIR_FRESH_SQL}`;
 export const REFS_RECORD_SQL = `select distinct on (r.venue, r.id, r.family) r.family, r.day::text as day, r.p, r.bid, r.ask, r.closes_at, x.yes
   from bet_refs r left join bet_results x on x.venue = r.venue and x.id = r.id order by r.venue, r.id, r.family, r.day`;
 export const FLAGS_RECORD_SQL = `select f.family, f.at, f.side, f.cost, f.closes_at, x.yes from bet_ref_flags f left join bet_results x on x.venue = f.venue and x.id = f.id`;
@@ -146,9 +148,18 @@ export function fromMarks(rows: MarkRow[], nowIso: string): { built: Built[]; cr
       const arms: Arm[] = [...newest.values()].map((r) => ({ id: r.source, source: sourceName(r.source), chance: Number(r.chance), asOf: r.source_as_of || iso(r.at) || "" }));
       const ref = combine(family, arms);
       if (!ref || ref.p == null || ref.low == null || ref.high == null) continue;
-      // The quote is the one read with the newest arm: the exchange's own answer of that moment.
+      // THE QUOTE (graderfix 2026-12-09). A mark is written once a UTC day with the exchange's quote of that moment, and
+      // is read here for 26 hours: taken as "live" it priced a flag or a pick at up to a day old. The quote is now the
+      // newest one stored: the mark's own, or the list's (bets.bid/ask/seen_at) when that was read later. Either way it
+      // carries its own time, and one older than MAX_QUOTE_AGE_MS is stale: no flag, no pick, no quote in bet_refs
+      // (the rule the coin family already had).
       const q = [...newest.values()][0];
-      built.push({ venue: q.venue, id: q.id, eventId: q.event_id, event: q.event, outcome: q.outcome, url: q.url, closesAt: iso(q.closes_at), family, p: ref.p, low: ref.low, high: ref.high, arms: ref.arms, inputs: ref.inputs, asOf: ref.asOf, at: nowIso, bid: num(q.bid), ask: num(q.ask), feeRate: num(q.fee_rate), quoteAt: iso(q.at), staleQuote: false, changeDay: num(q.change_day), changeHour: num(q.change_hour), bidSize: num(q.bid_size), askSize: num(q.ask_size), day: q.day });
+      const markAt = iso(q.at);
+      const listAt = iso(q.live_at);
+      const useList = listAt != null && (markAt == null || Date.parse(listAt) > Date.parse(markAt));
+      const quoteAt = useList ? listAt : markAt;
+      const staleQuote = !quoteAt || Date.parse(nowIso) - Date.parse(quoteAt) > MAX_QUOTE_AGE_MS;
+      built.push({ venue: q.venue, id: q.id, eventId: q.event_id, event: q.event, outcome: q.outcome, url: q.url, closesAt: iso(q.closes_at), family, p: ref.p, low: ref.low, high: ref.high, arms: ref.arms, inputs: ref.inputs, asOf: ref.asOf, at: nowIso, bid: num(useList ? q.live_bid : q.bid), ask: num(useList ? q.live_ask : q.ask), feeRate: num(q.fee_rate), quoteAt, staleQuote, changeDay: num(q.change_day), changeHour: num(q.change_hour), bidSize: num(q.bid_size), askSize: num(q.ask_size), day: q.day });
     }
   }
   return { built, crowds };
@@ -252,7 +263,7 @@ export async function runBetModels(sql: Sql, now = Date.now(), deps: ModelDeps =
   const cross: CrossGap[] = [];
   for (const r of (await sql.query(CROSS_SQL).catch(() => [])) as unknown as Array<Record<string, unknown>>) {
     const g = crossAfterFees({ venue: "kalshi", bid: num(r.kbid), ask: num(r.kask), feeRate: num(r.kfee) }, { venue: "polymarket", bid: num(r.pbid), ask: num(r.pask), feeRate: num(r.pfee) });
-    if (g != null && g > 0.001) cross.push({ title: r.outcome && r.outcome !== r.event ? `${r.event}: ${r.outcome}` : String(r.event), afterFees: g, kalshiUrl: String(r.kurl ?? ""), polymarketUrl: String(r.purl ?? ""), seenAt: iso(r.seen) });
+    if (g != null && g > 0.001) cross.push({ title: r.outcome && r.outcome !== r.event ? `${r.event}: ${r.outcome}` : String(r.event), afterFees: g, kalshiUrl: String(r.kurl ?? ""), polymarketUrl: String(r.purl ?? ""), seenAt: iso(r.seen), kalshiSeenAt: iso(r.kseen), polymarketSeenAt: iso(r.pseen) });
   }
   cross.sort((a, b) => b.afterFees - a.afterFees);
   const counts = FAMILIES.map((f) => ({ family: f, label: SPECS[f].label, refs: live.filter((l) => l.family === f).length, flags: flags.filter((l) => l.family === f).length }));

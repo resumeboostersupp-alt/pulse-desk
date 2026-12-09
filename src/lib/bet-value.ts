@@ -367,23 +367,29 @@ export type LateRow = {
   exitAsk: number | null;
   exitRate: number | null;
 };
+/** Whether the exit read is a two-sided quote: a bid above 0 and an ask under 1, not crossed. */
+export const exitQuoted = (r: Pick<LateRow, "exitBid" | "exitAsk">): boolean => r.exitBid != null && r.exitAsk != null && r.exitBid > 0 && r.exitAsk < 1 && r.exitAsk >= r.exitBid;
 export type DriftScore = { favourite: "yes" | "no"; chance: number; buy: number; sell: number; result: number; drift: number };
 
 /**
  * One bet scored as registered: the favourite side at entry (Yes at 0.5 or more), scored only from 0.55 to 0.95;
  * bought at the entry ask of that side and sold at the exit bid of that side, each leg paying its taker fee. The No
  * side's ask is 1 - Yes bid and its bid 1 - Yes ask. null when out of range or without both quotes.
+ * An exit with a side missing (no bid, or a bid of 0; no ask, or an ask of 1) is no exit price: the row is not scored
+ * (it was scored as a sale at 0 before 2026-12-09). Such rows are counted in testC's line.
  */
 export function driftScore(r: LateRow): DriftScore | null {
   const yesFav = r.entryPrice >= 0.5;
   const chance = yesFav ? r.entryPrice : 1 - r.entryPrice;
   if (chance < TEST_C.lo - EPS || chance > TEST_C.hi + EPS) return null;
-  if (r.exitBid == null || r.exitAsk == null) return null;
+  if (!exitQuoted(r)) return null;
+  const exitBid = r.exitBid as number;
+  const exitAsk = r.exitAsk as number;
   const buy = yesFav ? r.entryAsk : 1 - r.entryBid;
-  const sell = yesFav ? r.exitBid : 1 - r.exitAsk;
-  if (!(buy > 0 && buy < 1) || !(sell >= 0 && sell <= 1)) return null;
-  const fees = feePerShare(r.venue, buy, r.entryRate) + (sell > 0 && sell < 1 ? feePerShare(r.venue, sell, r.exitRate) : 0);
-  const midNow = yesFav ? (r.exitBid + r.exitAsk) / 2 : 1 - (r.exitBid + r.exitAsk) / 2;
+  const sell = yesFav ? exitBid : 1 - exitAsk;
+  if (!(buy > 0 && buy < 1) || !(sell > 0 && sell < 1)) return null;
+  const fees = feePerShare(r.venue, buy, r.entryRate) + feePerShare(r.venue, sell, r.exitRate);
+  const midNow = yesFav ? (exitBid + exitAsk) / 2 : 1 - (exitBid + exitAsk) / 2;
   return { favourite: yesFav ? "yes" : "no", chance, buy, sell, result: sell - buy - fees, drift: midNow - chance };
 }
 
@@ -411,11 +417,13 @@ export function testC(rows: LateRow[], now: number): CStatus {
   });
   const passed = venues.filter((v) => v.pass);
   const entered = rows.length;
-  const withExit = rows.filter((r) => r.exitBid != null && r.exitAsk != null).length;
+  const withExit = rows.filter(exitQuoted).length;
+  // Rows whose exit read exists but has a side missing: no exit price, not scored, and said so.
+  const oneSided = rows.filter((r) => r.exitAt != null && !exitQuoted(r)).length;
   const state: TestState = !due ? "collecting" : passed.length ? "passed" : eligible.length ? "did not pass" : "too few to tell";
   const line =
     state === "collecting"
-      ? `Collecting: ${entered.toLocaleString("en-US")} bets entered a day before their close, ${withExit.toLocaleString("en-US")} with a quote 1 to 4 hours before it; judged once on ${TEST_C.judgeOn}.`
+      ? `Collecting: ${entered.toLocaleString("en-US")} bets entered a day before their close, ${withExit.toLocaleString("en-US")} with a two-sided quote 1 to 4 hours before it${oneSided ? ` (${oneSided.toLocaleString("en-US")} more had a read with no bid or no ask then: no exit price, not scored)` : ""}; judged once on ${TEST_C.judgeOn}.`
       : state === "passed"
         ? `Passed on ${passed.map((v) => `${v.venue} (${fmtCents(v.mean)} a share after both fees)`).join(" and ")}.`
         : state === "did not pass"

@@ -390,6 +390,10 @@ async function markBets(sql: Sql): Promise<string> {
  * Looks up how closed bets settled, a few hundred at a time. Called on its own schedule. Each exchange is asked on
  * its own: a refusal from one stops that one and never the other.
  *
+ * The queue is every bet written to a record that needs its result: the daily marks, the outside marks, and (from
+ * 2026-12-09) the bet-model references and flags. The same 300 bets an exchange a run, the same batches and pauses:
+ * the wider queue asks no more of either exchange in a run.
+ *
  * A bet is due once its close has passed, read from the live list (`bets.closes_at`) while the bet is still stored,
  * else from the latest close written down for it (audit C2). Only bets that closed within the last 200 days are
  * asked about, in a random order per exchange so one stuck batch cannot hold the head of the queue for ever.
@@ -408,7 +412,12 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000): Promis
       from (
         select m.venue, m.id, max(m.closes_at) as marked
         from (select venue, id, closes_at from bet_marks where closes_at > now() - interval '200 days'
-              union all select venue, id, closes_at from outside_marks where closes_at > now() - interval '200 days') m
+              union all select venue, id, closes_at from outside_marks where closes_at > now() - interval '200 days'
+              -- graderfix 2026-12-09: a bet with a written reference or flag is owed a result too. Coin ladder levels
+              -- are priced straight from the live list (bet-models CRYPTO_SQL) and often sit in neither marks table,
+              -- so their references, flags and picks could never be graded (picks were voided 30 days after the close).
+              union all select venue, id, closes_at from bet_refs where closes_at > now() - interval '200 days'
+              union all select venue, id, closes_at from bet_ref_flags where closes_at > now() - interval '200 days') m
         where not exists (
           select 1 from bet_results r where r.venue = m.venue and r.id = m.id
             and not (r.yes is null and r.reason = 'ceiling' and r.checked_at < now() - interval '7 days'))

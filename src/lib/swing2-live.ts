@@ -268,7 +268,8 @@ export type Rec2Row = [string, 0 | 1, number, number, number, string, number, nu
 export type Day2 = { day: string; version: 1; writtenAt: string; model: string; rows: Rec2Row[]; notRead: number };
 /** [symbol, top (1/0), entry day, exit day, how (T target, S stop, W window end), net, SPY's return over the same days] */
 export type Graded2 = [string, 0 | 1, string, string, "T" | "S" | "W", number, number];
-export type Outcome2 = { gradedAt: string; trades: Graded2[]; missing: number };
+/** `ungraded` names each row left without a grade and why (swing-grade.ts; records closed from 2026-12-09). */
+export type Outcome2 = { gradedAt: string; trades: Graded2[]; missing: number; ungraded?: Array<[string, string | number, string]> };
 
 export const recordRows = (rows: readonly Cand2[]): Rec2Row[] => rows.map((c) => [c.s, c.top ? 1 : 0, Math.round(c.p * 1e4) / 1e4, c.close, Math.round(c.atr * 1e6) / 1e6, c.sec, c.score, Math.round(c.baseP * 1e4) / 1e4]);
 

@@ -39,3 +39,10 @@ export function strictPairsSql(limit: number): string {
       and ${ONE_KALSHI}
     order by p.volume_day desc, p.id limit ${Math.max(1, Math.trunc(limit))}`;
 }
+
+/**
+ * Two stored quotes may be set side by side only when both were read in the last 12 hours and within 2 hours of each
+ * other (the gap scanner's rule, bet-gap-sql.ts). A row stays in the list two days after it was last read, so without
+ * this the widest "gaps" are the stalest pairs (graderfix 2026-12-09).
+ */
+export const PAIR_FRESH_SQL = `k.seen_at > now() - interval '12 hours' and p.seen_at > now() - interval '12 hours' and abs(extract(epoch from (k.seen_at - p.seen_at))) < 7200`;
