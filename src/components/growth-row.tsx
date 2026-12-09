@@ -11,6 +11,10 @@ import { STAGE6_WORDS, type Stage6 } from "@/lib/explosive-lifecycle";
 import type { GrowthRow } from "@/lib/cheap-growth.functions";
 import { GROWTH_RULE } from "@/lib/cheap-growth";
 import { nextReport, UNTESTED, type RowHeadline, type RowTrend } from "@/lib/growth-row";
+import { capGrowth, outlook, type Outlook } from "@/lib/revgrowth-card";
+import type { RevgrowthResults } from "@/lib/revgrowth-score";
+import { Pill } from "@/components/ui/pill";
+import { NOT_IN_FIGURES, evidenceHint, filingLink, type Evidence } from "@/lib/revgrowth-evidence";
 import { nameForms, readHeadline, summarise, summaryWords, type HeadlineRead } from "@/lib/headline-relevance";
 import { CatalystChip, EarningsWindowChip } from "@/components/catalysts";
 import { SqueezeChips } from "@/components/squeeze-watch";
@@ -37,7 +41,7 @@ const shortQ = (end: string) => {
 const AMBER = "text-amber-700 dark:text-amber-400";
 
 /** Revenue bars for up to eight quarters; a rounded figure is drawn as a range (solid to its lowest value, faint to its highest). */
-export function RevenueBars({ t }: { t: RowTrend }) {
+export function RevenueBars({ t, notATrend }: { t: RowTrend; notATrend?: string | null }) {
   const bars = t.bars;
   if (!bars.length) return <p className="text-[11px] text-muted">Revenue: –</p>;
   const max = Math.max(...bars.map((b) => b.revenue?.hi ?? 0), 1);
@@ -46,7 +50,11 @@ export function RevenueBars({ t }: { t: RowTrend }) {
     <div>
       <div className="flex items-baseline justify-between gap-2">
         <span className="text-[11px] text-muted">Revenue, last {bars.length} quarters</span>
-        {a.state === "speeding up" ? (
+        {notATrend ? (
+          <span className={`rounded bg-amber-500/10 px-1 text-[10px] ${AMBER}`} title="A change measured against a tiny or one-off quarter is not a growth rate, so no 'speeding up' or 'slowing down' is shown and the bar labels are capped at 10x.">
+            {notATrend}
+          </span>
+        ) : a.state === "speeding up" ? (
           <span className="rounded bg-up/15 px-1 text-[10px] font-semibold text-up" title={`Year-on-year growth rose ${a.run} quarters in a row over the whole range the rounded figures allow. ${UNTESTED}; its forward test is in the record strip above.`}>
             ▲ {a.text}
           </span>
@@ -62,8 +70,10 @@ export function RevenueBars({ t }: { t: RowTrend }) {
           const hi = b.revenue ? Math.max(0, b.revenue.hi) / max : 0;
           const ranged = !!b.revenue && b.revenue.lo !== b.revenue.hi;
           const exactYoy = b.yoyLo != null && b.yoyHi != null && Number.isFinite(b.yoyHi) && Math.round(b.yoyLo * 100) === Math.round(b.yoyHi * 100);
-          const yoyText = b.fromNil ? "new" : b.yoyLo != null && b.yoyHi != null && Number.isFinite(b.yoyHi) ? (exactYoy ? pct0(b.yoyLo) : `≈${pct0((b.yoyLo + b.yoyHi) / 2)}`) : "–";
-          const yoyFull = b.yoyLo != null && b.yoyHi != null && Number.isFinite(b.yoyHi) && !exactYoy ? `${pct0(b.yoyLo)} to ${pct0(b.yoyHi)} (rounded figures)` : yoyText;
+          // A change of ten times or more is a jump from a small base, not a rate: the label is capped (owner 2026-12-08, "+4650%").
+          const capped = b.fromNil ? null : capGrowth(b.yoyLo);
+          const yoyText = b.fromNil ? "new" : capped ?? (b.yoyLo != null && b.yoyHi != null && Number.isFinite(b.yoyHi) ? (exactYoy ? pct0(b.yoyLo) : `≈${pct0((b.yoyLo + b.yoyHi) / 2)}`) : "–");
+          const yoyFull = capped ? "more than 10 times (a jump from a small or one-off quarter, not a growth rate)" : b.yoyLo != null && b.yoyHi != null && Number.isFinite(b.yoyHi) && !exactYoy ? `${pct0(b.yoyLo)} to ${pct0(b.yoyHi)} (a range: the source rounds one of the two quarters to whole millions; the label is the middle)` : yoyText;
           const tone = b.yoyLo != null && b.yoyLo > 0 ? "text-up" : b.yoyHi != null && b.yoyHi < 0 ? "text-down" : "text-muted";
           return (
             <div key={b.end} className="flex w-8 min-w-0 flex-col items-center" title={`Quarter to ${b.end}: ${b.revenue ? (ranged ? `${usd(b.revenue.lo)} to ${usd(b.revenue.hi)} (the source rounds it)` : usd(b.revenue.lo)) : "–"}; on a year earlier ${yoyFull}`}>
@@ -230,6 +240,100 @@ export function HeadlineList({ t, summary, symbol, name }: { t: RowTrend; summar
   );
 }
 
+const BADGE_LOOK: Record<Outlook["badge"], { tone: "up" | "down" | "muted"; label: string }> = {
+  passed: { tone: "up", label: "passed its test" },
+  untested: { tone: "muted", label: "untested" },
+  "did not pass": { tone: "down", label: "did not pass" },
+};
+const MARK: Record<Outlook["tone"], { mark: string; look: string; word: string }> = {
+  supports: { mark: "▲", look: "text-up", word: "supports" },
+  warns: { mark: "▼", look: "text-down", word: "warns" },
+  neutral: { mark: "•", look: "text-muted", word: "context" },
+};
+
+/**
+ * "Will revenue growth continue?" (owner 2026-12-08): one line at the top of the card, above the bars. The verdict words,
+ * the chance and the range when a scored model exists, the test badge, up to four reasons as facts, the record of past
+ * companies like it, and the next report. Colour only on a passed test; an untested estimate reads in the plain text colour.
+ */
+export function GrowthOutlookLine({ o, next, compact }: { o: Outlook; next: string | null; compact?: boolean }) {
+  const b = BADGE_LOOK[o.badge];
+  const look = o.notATrend ? AMBER : o.firm ? (o.tone === "supports" ? "text-up" : o.tone === "warns" ? "text-down" : "") : "";
+  const detail = [o.chance, o.range].filter(Boolean).join("; ");
+  return (
+    <div className="mt-1.5 rounded-md border border-border bg-surface/60 px-2 py-1.5" data-testid="growth-outlook">
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] leading-snug">
+        <span>
+          <span className="text-muted">Revenue growth: </span>
+          <span className={`font-semibold ${look}`}>{o.verdict}</span>
+          {detail && <span> ({detail})</span>}
+        </span>
+        <Pill tone={b.tone} title={o.badgeTitle}>{b.label}</Pill>
+      </p>
+      {!compact && o.yearOn && <p className="text-[11px] text-muted">A year on: {o.yearOn}.</p>}
+      {!compact && o.reasons.length > 0 && (
+        <ul className="mt-1 space-y-0.5 text-[11px] leading-snug">
+          {o.reasons.map((r) => (
+            <li key={r.text} className="flex gap-1.5">
+              <span className={`w-3 shrink-0 ${MARK[r.tone].look}`} title={MARK[r.tone].word} aria-label={MARK[r.tone].word}>{MARK[r.tone].mark}</span>
+              <span>{r.text}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {!compact && (
+        <p className="mt-1 text-[11px] text-muted">
+          {o.baseRate ?? (o.cls === "ok" || o.notATrend ? "Record of past companies like it: shown once the history of SEC filings has been scored (not run yet)." : "")}
+          {next && o.cls === "ok" ? ` The next report is the next test of this (${next}).` : ""}
+        </p>
+      )}
+    </div>
+  );
+}
+
+const EVIDENCE_LOOK: Record<Evidence["items"][number]["tone"], string> = { supports: "text-up", warns: "text-down", context: "text-muted" };
+
+/**
+ * "Evidence from the latest report" (owner 2026-12-08): what the company's own 10-Q/10-K figures beyond the revenue line
+ * say, each tagged supports / warns / context with its period and filing day and a link to the filing. Shown as
+ * evidence; none of it is in the estimate unless its own registered test passes.
+ */
+export function EvidenceFold({ e }: { e: Evidence | null | undefined }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="min-h-8 text-left text-[11px] underline decoration-border underline-offset-2 hover:decoration-fg">
+        {open ? "Hide" : "Show"} evidence from the latest report · {evidenceHint(e)}
+      </button>
+      {open && (
+        <ul className="mt-1 space-y-1 text-xs">
+          {!e && <li className="text-[11px] text-muted">Not read yet. The company's filed figures are read from the SEC on the server, a few companies a run; this fills in when its turn comes.</li>}
+          {e?.items.map((i) => {
+            const href = filingLink(e.cik, i.accn);
+            return (
+              <li key={i.key} className="flex gap-2">
+                <span className={`w-16 shrink-0 text-[10px] ${EVIDENCE_LOOK[i.tone]}`}>{i.tone}</span>
+                <span className="min-w-0">
+                  <span className="font-medium">{i.label}.</span> {i.text}
+                  <span className="text-muted"> · {i.asOf ? `quarter to ${i.asOf}` : ""}{i.filed ? `, filed ${i.filed}` : ""}{href ? " · " : ""}</span>
+                  {href && <a href={href} target="_blank" rel="noreferrer" className="text-muted underline decoration-border underline-offset-2 hover:decoration-fg">the filing</a>}
+                </span>
+              </li>
+            );
+          })}
+          {e && e.items.length === 0 && <li className="text-[11px] text-muted">The latest report tags nothing beyond the revenue line that bears on growth (no deferred revenue, contracted work, receivables or inventory figures).</li>}
+          {NOT_IN_FIGURES.map((t) => (
+            <li key={t} className="flex gap-2 text-[11px] text-muted"><span className="w-16 shrink-0 text-[10px]">not read</span><span>{t}</span></li>
+          ))}
+          <li className="text-[10px] text-muted">
+            From the company's own quarterly and annual reports at the SEC{e?.period ? ` (quarter to ${e.period}${e.filed ? `, filed ${e.filed}` : ""})` : ""}. Evidence only: none of this is in the estimate above unless its own test passes.
+          </li>
+        </ul>
+      )}
+    </div>
+  );
+}
+
 /** The figures' age with when newer ones are due, so 65 days reads as normal and a missed report reads amber. */
 export function FreshnessLine({ r, today, earnings }: { r: GrowthRow; today: string; earnings: { date: string; confirmed: boolean } | null }) {
   const f = r.facts;
@@ -279,6 +383,9 @@ export function StageChip({ symbol, stages }: { symbol: string; stages: Map<stri
   );
 }
 
+/** For a saved copy written before the outlook existed: the facts-only line (never a chance), worked out on the page. */
+const FACTS_ONLY: RevgrowthResults = { family: "revgrowth-2026-12-08", status: "not run", scoredAt: null, headline: "", coverage: null, scored: null };
+
 export type RowExtras = { earnings: { date: string; confirmed: boolean } | null; stages?: Map<string, { stage: Stage6; ranBy: number | null }> | null };
 
 /** One company: ticker, name, live price, the sentence, then the visual line. */
@@ -286,6 +393,10 @@ export function GrowthRowCard({ r, live, day, today, extras, sq, compact, childr
   const now = live?.[r.symbol];
   const fresh = now && Number.isFinite(now.price) && now.price > 0 ? now : null;
   const t = r.trend;
+  const look = useMemo(
+    () => r.outlook ?? (r.quarters?.length ? outlook({ quarters: r.quarters, results: FACTS_ONLY, facts: r.facts ? { runway: r.facts.runway, noBurn: r.facts.noBurn } : null, shareGrowth: r.trend?.dilution?.growth ?? null, rounded: r.quarters.slice(-8).some((q) => !!q.revenue && q.revenue.lo !== q.revenue.hi), bars: r.trend?.bars ?? null }) : null),
+    [r],
+  );
   const leanWords = useMemo(() => (r.lean ? (r.lean.count === 0 ? "no headlines in the 14 days to the list's day" : `${r.lean.count} in the 14 days to ${day ?? "the list's day"}, ${r.lean.lean === "positive" ? "leaning positive" : r.lean.lean === "negative" ? "leaning negative" : "no lean either way"}`) : "headlines not read for the list"), [r.lean, day]);
   return (
     <li className="rounded-lg border border-border p-3 text-sm">
@@ -304,6 +415,7 @@ export function GrowthRowCard({ r, live, day, today, extras, sq, compact, childr
           )}
         </span>
       </div>
+      {look && <GrowthOutlookLine o={look} next={r.facts ? nextReport(r.facts.latestEnd, today, extras.earnings).text : null} compact={compact} />}
       <p className="mt-1 leading-snug">{r.summary}</p>
       <FreshnessLine r={r} today={today} earnings={extras.earnings} />
       <div className="mt-1 flex flex-wrap items-center gap-1">
@@ -314,7 +426,7 @@ export function GrowthRowCard({ r, live, day, today, extras, sq, compact, childr
       {!compact && <SqueezeChips symbol={r.symbol} map={sq} />}
       {t && !compact && (
         <div className="mt-2 grid grid-cols-1 gap-x-4 gap-y-2 border-t border-border pt-2 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
-          <RevenueBars t={t} />
+          <RevenueBars t={t} notATrend={look?.notATrend ?? null} />
           <CashAndMargin t={t} />
           <div className="space-y-1.5">
             <RunwayBar t={t} />
@@ -327,6 +439,7 @@ export function GrowthRowCard({ r, live, day, today, extras, sq, compact, childr
           <HeadlineList t={t} summary={leanWords} symbol={r.symbol} name={r.name} />
         </div>
       )}
+      {!compact && look && look.cls !== "too-few" && look.cls !== "no-revenue" && <EvidenceFold e={r.evidence} />}
       {children}
     </li>
   );

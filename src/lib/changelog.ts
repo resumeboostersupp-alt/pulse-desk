@@ -8,6 +8,19 @@ export type Release = { date: string; title: string; changes: Change[] };
 
 export const CHANGELOG: Release[] = [
   {
+    date: "2026-12-09",
+    title: "Under $10 growth cards: will revenue growth continue?",
+    changes: [
+      { kind: "feature", text: "Every growth card on Under $10 now opens with a line that answers \"will revenue growth continue?\" from the company's own quarters: what the next quarter has to beat (the same quarter a year earlier) against the latest quarter, whether that comparison is getting harder, how many quarters in a row it has grown, whether the pace is slowing, and how long the cash lasts. Each reason is a fact from the card's figures, marked as supporting or warning." },
+      { kind: "model", text: "The chance and the expected range on that line are not shown yet, and the line says so (\"untested\"). Four tests were written down before any data was read: next quarter above a year ago; keeps at least half its pace; next quarter's growth with an 80% range; revenue higher a year on. They are scored on every US company's filed quarters from 2012, including companies that later delisted, against three simple yardsticks, and separately for small companies. That history can only be read from the SEC on our server, so the run is still to come. Firm wording (\"likely to continue\") will appear only if the test passes for small companies; otherwise the estimate shows with an untested or did-not-pass label and its record." },
+      { kind: "fix", text: "A jump from a tiny or one-off quarter is no longer called a trend. Alector's card showed \"speeding up: −89% → −69% → −56% → 4650%\" and a \"+4650%\" bar; it now says \"one-off jump from a very small base (one quarter holds 94% of the year); not a trend\", the bar label is capped at \">10x\", the sentence says \"more than 10 times a year ago (a jump from a small or one-off quarter, not a growth rate)\", and such companies are left out of the growth estimate." },
+      { kind: "fix", text: "The summary no longer says \"6 recent headlines, leaning positive\" above a list showing \"6 neutral\". It now gives one lean, from the closer read of the same headlines, and where the list's simpler word count disagrees it says so and why." },
+      { kind: "fix", text: "\"Revenue up 78% to 86%\" beside a bar labelled +82% now says what the range is: the source gives older quarters only to the nearest $1 million, and the bar shows the middle." },
+      { kind: "feature", text: "Each card has a new fold, \"Evidence from the latest report\": deferred revenue, contracted work not yet delivered, receivables and inventory against sales, gross margin, money paid for acquisitions (bought growth is not organic) and one-off revenue, from the company's own quarterly report, each marked supports, warns or context with its filing date and a link to the filing. It fills in as each company's filing is read. Guidance is not read yet and the fold says so." },
+      { kind: "feature", text: "The Under $10 lists can be sorted by \"Growth to continue\" (the chance, once the test has been scored; companies without one stay in list order)." },
+    ],
+  },
+  {
     date: "2026-12-08",
     title: "Shipping chokepoints: charts for each sea lane",
     changes: [

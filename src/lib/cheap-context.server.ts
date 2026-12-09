@@ -27,6 +27,7 @@ import type { Sql } from "./company-fundamentals.server.ts";
 import { cikFor, kvGet, kvSet, loadFundamentals, noteSecRefusal, secPausedAt, secSymbol, type TickerReader } from "./company-fundamentals.server.ts";
 import { loadInsiderFilings } from "./insider-filings.server.ts";
 import { SecRefused, fetchCompanyFactsJson, fetchTickers, secRequest } from "./outside/sec-facts.ts";
+import { EVIDENCE_PREFIX, evidenceFromFacts } from "./revgrowth-evidence.ts";
 import { fetchForm4, fetchSubmissions, makePacer, type Form4Doc, type Form4Ref } from "./outside/sec-form4.ts";
 import { fileUrl, parseShortFile } from "./outside/finra-short.ts";
 import type { SymbolWeeks } from "./outside/finra-ats.ts";
@@ -268,12 +269,20 @@ export async function collectCheapContext(sqlIn: Sql | null = null, until: numbe
         await pace();
         const json = await submissions(cik);
         p.filings = { at: nowMs, data: json ? digestSubmissions(json, today) : null, note: json ? null : "the filing list could not be read" };
+        // The same file also answers "what else does the latest report say about growth?" (revgrowth-evidence.ts):
+        // kept when this pass actually fetched it; no request is made for it.
+        let rawFacts: unknown = null;
         const facts = await loadFundamentals(sym, null, nowMs, { sql, tickers, factsJson: async (c) => {
           await pace();
-          return factsJson(c);
+          rawFacts = await factsJson(c);
+          return rawFacts;
         } });
         if (facts.paused) throw new Paused();
         p.shares = { at: nowMs, data: digestShares(facts.data, p.chart?.data?.splits ?? null), note: facts.data ? null : facts.note };
+        if (rawFacts != null) {
+          const evidence = evidenceFromFacts(rawFacts);
+          if (evidence) await sql`insert into kv (key, value, at) values (${EVIDENCE_PREFIX + sym}, ${JSON.stringify({ ...evidence, notRead: [] })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`.catch(() => undefined);
+        }
         if (!p.concern || nowMs - p.concern.at >= CONCERN_EVERY_MS) {
           await pace();
           const raw = await concernRead(concernSearchUrl(cik, today));

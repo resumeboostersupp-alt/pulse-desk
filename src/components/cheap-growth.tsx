@@ -125,7 +125,7 @@ function ListTable({ rows, live, day, kit, controls }: { rows: GrowthRow[]; live
   const sortable = kitShown.map((x, i) => {
     const e = earningsOf(x.r.symbol);
     const days = e ? Math.round((Date.parse(`${e.date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000) : null;
-    return { ...x, name: x.r.name, facts: x.r.facts, trend: x.r.trend ?? null, leanNet: x.r.lean?.net ?? null, leanCount: x.r.lean?.count ?? null, reportInDays: days, order: i };
+    return { ...x, name: x.r.name, facts: x.r.facts, trend: x.r.trend ?? null, leanNet: x.r.lean?.net ?? null, leanCount: x.r.lean?.count ?? null, reportInDays: days, continueKey: x.r.outlook?.sortKey ?? null, order: i };
   });
   const filtered = controls ? sortable.filter((x) => passesGrowthFilters(x, controls.filters) && matchesSearch(x, controls.search)) : sortable;
   const shown = controls ? sortGrowthRows(filtered, controls.sort) : filtered;
@@ -376,6 +376,15 @@ export function CheapGrowthLists(props: { live?: LivePrices; load?: GrowthLoad |
         {load === null && <p className="mt-3 text-sm text-muted">The growth lists did not load.</p>}
         {load && !board && <p className="mt-3 text-sm text-muted">The growth lists are not available right now: {load.unavailable}</p>}
         {board?.day && <p className="mt-2 text-xs text-muted">Lists from the {board.day} close.{board.rowCoverage ? ` ${board.rowCoverage.rows} companies listed: ${board.rowCoverage.withFigures} with revenue figures, ${board.rowCoverage.withHeadlines} with stored headlines, ${board.rowCoverage.withShares} with a share count change, ${board.rowCoverage.withMargins} with gross margins (read from the next weekly re-read on).` : ""}</p>}
+        {board?.revgrowth && (
+          <p className="mt-1 text-xs text-muted" data-testid="revgrowth-note">
+            <span className="font-medium text-fg">Will revenue growth continue?</span> Each card's top line answers from the company's own quarters.{" "}
+            {board.rowCoverage?.withOutlook != null && board.rowCoverage.rows > 0 ? `${board.rowCoverage.withOutlook} of ${board.rowCoverage.rows} listed companies have a usable revenue history; ${board.rowCoverage.notATrend ?? 0} are left out as lumpy or tiny-base (a jump from a very small quarter is not a trend); ${board.rowCoverage.withEvidence ?? 0} have evidence from the latest report read so far. ` : ""}
+            {board.revgrowth.headline}
+            {board.revgrowth.lines.length > 0 && ` ${board.revgrowth.lines.join(" ")}`}
+            {board.revgrowth.forward ? ` ${board.revgrowth.forward}` : ""}
+          </p>
+        )}
         {board && <RecordStrip board={board} />}
         {board && <GrowthControlBar c={controls} set={setControls} />}
       </div>

@@ -27,6 +27,7 @@
 // Customer counts are not in any free structured filing data; revenue stands in.
 import { compareCells, monthCells, mulberry32, placeboDraw, type Cell, type Comparison, type Obs, type Outcome } from "./cheap-screen.ts";
 import { baseCells, baseTally, closeOn, closesAfter, type BaseAggregate, type BaseRecord, type BaseTally } from "./cheap-forward.ts";
+import { headlineClause, rangeNote, type CloserRead } from "./revgrowth-card.ts";
 
 export const GROWTH_RULE = {
   registerId: "2026-12-02-cheap-growth-forward",
@@ -576,8 +577,12 @@ export const armNFlipped = (inGE: boolean, lean: Lean | null): boolean => inGE &
 
 const pct = (x: number) => `${Math.round(Math.abs(x) * 100)}%`;
 
-/** The revenue clause, the cash clause and the headline clause, as one plain sentence. */
-export function growthSummary(f: Facts | null, lean: Lean | null): string {
+/**
+ * The revenue clause, the cash clause and the headline clause, as one plain sentence. `card` (the growth cards pass it;
+ * owner 2026-12-08) says what a growth range is, never calls a jump of ten times or more a growth rate, and takes the
+ * headline clause from one rule (revgrowth-card.ts headlineClause). Without it the sentence is as it always was.
+ */
+export function growthSummary(f: Facts | null, lean: Lean | null, card?: { closer: CloserRead | null }): string {
   const parts: string[] = [];
   if (!f) parts.push("No usable revenue figures");
   else {
@@ -589,7 +594,8 @@ export function growthSummary(f: Facts | null, lean: Lean | null): string {
       // figure, the most generous end when the year-ago quarter is rounded down (ALEC showed "about 5329%" for 3972-5329%).
       const lo = f.yoyLo, hi = f.yoyHi;
       const ranged = !f.exact && lo != null && hi != null && Number.isFinite(lo) && Number.isFinite(hi) && pct(lo) !== pct(hi);
-      if (ranged && lo >= 0.005) rev = `Revenue up ${pct(lo)} to ${pct(hi)} on a year ago`;
+      if (card && lo != null && lo >= 9) rev = "Revenue more than 10 times a year ago (a jump from a small or one-off quarter, not a growth rate)";
+      else if (ranged && lo >= 0.005) rev = `Revenue up ${pct(lo)} to ${pct(hi)} on a year ago${card ? rangeNote(lo, hi) : ""}`;
       else if (ranged && hi <= -0.005) rev = `Revenue down ${pct(hi)} to ${pct(lo)} on a year ago`;
       else if (ranged) rev = `Revenue between down ${pct(lo)} and up ${pct(hi)} on a year ago`;
       else {
@@ -610,7 +616,8 @@ export function growthSummary(f: Facts | null, lean: Lean | null): string {
       parts.push(q < 1 ? "cash covers less than one quarter at the current burn" : q > 40 ? "cash covers more than 40 quarters at the current burn" : `cash covers about ${Math.round(q)} quarter${Math.round(q) === 1 ? "" : "s"} at the current burn`);
     }
   }
-  if (!lean) parts.push("headlines not read");
+  if (card) parts.push(headlineClause(lean, card.closer));
+  else if (!lean) parts.push("headlines not read");
   else if (lean.count === 0) parts.push("no headlines in the last 14 days");
   else parts.push(`${lean.count} recent headline${lean.count === 1 ? "" : "s"}, ${lean.lean === "positive" ? "leaning positive" : lean.lean === "negative" ? "leaning negative" : "with no lean either way"}`);
   return `${parts.join("; ")}.`;

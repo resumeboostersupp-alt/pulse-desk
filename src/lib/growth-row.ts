@@ -152,9 +152,10 @@ export function nextReport(latestEnd: string, today: string, earnings?: { date: 
 
 // ------------------------------------------------------------------ sorting and filters
 
-export type GrowthSort = "growth" | "accel" | "runway" | "dilution" | "headlines" | "lean" | "price" | "list";
+export type GrowthSort = "growth" | "continue" | "accel" | "runway" | "dilution" | "headlines" | "lean" | "price" | "list";
 export const GROWTH_SORTS: Array<[GrowthSort, string]> = [
   ["list", "List order"],
+  ["continue", "Growth to continue"],
   ["growth", "Revenue growth"],
   ["accel", "Acceleration"],
   ["runway", "Cash runway"],
@@ -184,6 +185,8 @@ export type SortableRow = {
   leanCount: number | null;
   /** Days from today to the next earnings date, when known. */
   reportInDays: number | null;
+  /** The chance that next quarter's revenue beats a year ago (revgrowth-card.ts sortKey); null when none is estimated. */
+  continueKey?: number | null;
   order: number;
 };
 
@@ -217,6 +220,8 @@ export function sortGrowthRows<T extends SortableRow>(rows: readonly T[], key: G
     switch (key) {
       case "growth":
         return finite(r.facts?.yoy) ? (r.facts!.yoy as number) : null;
+      case "continue":
+        return finite(r.continueKey) ? (r.continueKey as number) : null;
       case "accel":
         return r.trend ? accelRank(r) : null;
       case "runway":

@@ -1,0 +1,63 @@
+name: Revenue growth history test
+
+# "Will revenue growth continue?" (register family revgrowth-2026-12-08; research/revgrowth-design.md). Reads the SEC's
+# Financial Statement Data Sets (one zip per quarter from 2012) with the declared SEC contact, one file at a time, and
+# scores the four registered tests once. sec.gov is never contacted from a builder's machine (owner decision D1), so
+# this is the only place the history is read. Run by hand only. Needs the repository secret SEC_CONTACT (a name and a
+# contact email, as the SEC asks of automated readers); without it the job requests nothing and stops.
+# The results file is always kept as an artifact; it is committed (which redeploys the site) only when asked.
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: "Commit src/lib/revgrowth-results.ts to main when scored"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: revgrowth-history
+  cancel-in-progress: false
+
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+    steps:
+      - name: Stop without the SEC contact
+        run: |
+          if [ -z "$SEC_CONTACT" ]; then echo "SEC_CONTACT is not set for this repository; nothing is requested."; exit 1; fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Keep the files already fetched
+        uses: actions/cache@v4
+        with:
+          path: data/cache/fsds
+          key: fsds-${{ github.run_id }}
+          restore-keys: fsds-
+      - name: Fetch the data sets (one at a time; a refusal stops the run)
+        run: node --experimental-strip-types scripts/backtest-revgrowth.mjs fetch
+      - name: Score the registered tests (once)
+        run: node --experimental-strip-types --max-old-space-size=6000 scripts/backtest-revgrowth.mjs score
+      - uses: actions/upload-artifact@v4
+        with:
+          name: revgrowth-results
+          path: src/lib/revgrowth-results.ts
+      - name: Commit the results when asked
+        if: ${{ inputs.commit }}
+        run: |
+          if git diff --quiet -- src/lib/revgrowth-results.ts; then
+            echo "The results file did not change."
+            exit 0
+          fi
+          git config user.name "pulse-desk-bot"
+          git config user.email "pulse-desk-bot@users.noreply.github.com"
+          git add src/lib/revgrowth-results.ts
+          git commit -m "Score the revenue growth history tests (revgrowth)"
+          git push

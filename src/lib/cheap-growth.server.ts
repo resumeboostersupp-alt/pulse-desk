@@ -81,6 +81,9 @@ import type { Obs } from "@/lib/cheap-screen";
 import { FIGURES_PASS_MS, FIGURES_PER_PASS, SESSION_OWN_MS, figuresOrder, finishEstimate, type FinishEstimate } from "@/lib/cheap-growth-pace";
 import { gradeCheapAccelWith, loadAccelBoard, sharesFor, writeAccelSessionWith, type AccelBoard } from "@/lib/cheap-accel.server";
 import { rowTrend, type RowTrend } from "@/lib/growth-row";
+import { closerRead, outlook, type Outlook } from "@/lib/revgrowth-card";
+import { revgrowthA, revgrowthB, revgrowthC, revgrowthD, revgrowthResults } from "@/lib/revgrowth-results";
+import { EVIDENCE_PREFIX, type Evidence } from "@/lib/revgrowth-evidence";
 
 const NASDAQ = "api.nasdaq.com";
 const RSS = "feeds.finance.yahoo.com";
@@ -523,6 +526,11 @@ export async function collectCheapGrowth(sql: Sql, opts: { now?: Date; budgetMs?
     if (sessionPending) notes.push(await writeSession(sql, cheap, started + budget + SESSION_OWN_MS, now));
     // The acceleration record (2026-12-07-cheap-accel-forward) writes its own rows for a day the growth record wrote.
     notes.push(await writeAccelSessionWith(sql, now, { windowOpen: writeWindowOpen }).catch((e) => `accel failed: ${e instanceof Error ? e.message : "unknown"}`));
+    // The revenue-continuation record (2026-12-08-revgrowth-forward): one estimate per company and reported quarter, graded
+    // at its next report. Store only; silent until the history run has produced a scored model.
+    const fwd = await import("@/lib/revgrowth-forward.server");
+    notes.push(await fwd.gradeRevgrowthForward(sql, now).catch((e) => `revgrowth grading failed: ${e instanceof Error ? e.message : "unknown"}`));
+    notes.push(await fwd.writeRevgrowthForward(sql, revgrowthResults, now).catch((e) => `revgrowth forward failed: ${e instanceof Error ? e.message : "unknown"}`));
   } catch (error) {
     if (error instanceof Refused) {
       await noteRefusal(sql, error);
@@ -672,6 +680,10 @@ export type GrowthRow = {
   trend?: RowTrend;
   /** The headline lean the session stored for the row (net word score and count), for sorting. */
   lean?: Lean | null;
+  /** "Will revenue growth continue?": the card's top line (revgrowth-card.ts). Absent on copies saved before 2026-12-09. */
+  outlook?: Outlook;
+  /** What the latest report's tagged figures beyond revenue say (revgrowth-evidence.ts); null until the SEC file has been read. */
+  evidence?: Evidence | null;
 };
 
 /** One stored quarter of cash figures, as read from the source. */
@@ -727,7 +739,9 @@ export type GrowthBoard = {
   /** The revenue-acceleration record (2026-12-07-cheap-accel-forward); absent on copies saved before it existed. */
   accel?: AccelBoard;
   /** How many listed rows carry each richer part, for the coverage line. */
-  rowCoverage?: { rows: number; withFigures: number; withHeadlines: number; withShares: number; withMargins: number };
+  /** The revenue-continuation tests' state in plain words (revgrowth-results.ts), for the note above the lists. */
+  revgrowth?: { status: "not run" | "scored"; headline: string; lines: string[]; forward?: string | null };
+  rowCoverage?: { rows: number; withFigures: number; withHeadlines: number; withShares: number; withMargins: number; withOutlook?: number; notATrend?: number; withEvidence?: number; evidenceItems?: Record<string, number> };
 };
 
 export async function loadCheapGrowth(now: Date = new Date()): Promise<GrowthBoard> {
@@ -764,6 +778,7 @@ export async function loadCheapGrowth(now: Date = new Date()): Promise<GrowthBoa
   const listFigs = listed.size ? await loadPrefixed<StoredFigs>(sql, FIGS, listed) : new Map<string, StoredFigs>();
   const listNews = listed.size ? await loadPrefixed<StoredNews>(sql, NEWS, listed) : new Map<string, StoredNews>();
   const listShares = await sharesFor(sql, [...listed]);
+  const listEvidence = listed.size ? await loadPrefixed<Evidence>(sql, EVIDENCE_PREFIX, listed).catch(() => new Map<string, Evidence>()) : new Map<string, Evidence>();
   const rowCache = new Map<GrowthArm, GrowthRow[]>();
   const rowsFor = (arm: GrowthArm): GrowthRow[] => {
     if (!rowCache.has(arm)) rowCache.set(arm, buildRows(arm));
@@ -779,7 +794,11 @@ export async function loadCheapGrowth(now: Date = new Date()): Promise<GrowthBoa
       const quarters = latestRow ? (listFigs.get(s)?.figures?.quarters ?? []).filter((q) => q.end <= latestRow.slot) : [];
       const flows = latestRow ? (listFigs.get(s)?.figures?.flows ?? []).filter((q) => q.end <= latestRow.slot) : [];
       const trend = rowTrend({ quarters, flows, facts: f, shares: listShares.get(s) ?? null, news: listNews.get(s) ?? null });
-      return { symbol: s, name: todays.get(s)?.name ?? names.get(s) ?? s, close: closes.get(s) ?? NaN, summary: `${doubts.length ? `Caution, the source's figures look unreliable: ${doubts.join("; ")}. As the source shows them: ` : ""}${growthSummary(f, l)}`, ageNote: f ? ageNote(f) : null, counted: counted.has(s), facts: f, quarters, trend, lean: l };
+      const name = todays.get(s)?.name ?? names.get(s) ?? s;
+      // One lean in the summary: the closer read of the same 14 days of headlines, with the reason where the frozen word count differs.
+      const closer = closerRead(listNews.get(s) ?? null, s, name, GROWTH_RULE.nWindowDays);
+      const look = outlook({ quarters, results: revgrowthResults, small: true, facts: f ? { runway: f.runway, noBurn: f.noBurn } : null, shareGrowth: trend.dilution?.growth ?? null, rounded: quarters.slice(-8).some((q) => !!q.revenue && q.revenue.lo !== q.revenue.hi), bars: trend.bars });
+      return { symbol: s, name, close: closes.get(s) ?? NaN, summary: `${doubts.length ? `Caution, the source's figures look unreliable: ${doubts.join("; ")}. As the source shows them: ` : ""}${growthSummary(f, l, { closer })}`, ageNote: f ? ageNote(f) : null, counted: counted.has(s), facts: f, quarters, trend, lean: l, outlook: look, evidence: listEvidence.get(s) ?? null };
     });
   };
 
@@ -837,9 +856,15 @@ export async function loadCheapGrowth(now: Date = new Date()): Promise<GrowthBoa
     withHeadlines: shownRows.filter((r) => (r.trend?.headlines.length ?? 0) > 0).length,
     withShares: shownRows.filter((r) => r.trend?.dilution?.growth != null).length,
     withMargins: shownRows.filter((r) => (r.trend?.margins.length ?? 0) > 0).length,
+    withOutlook: shownRows.filter((r) => r.outlook?.cls === "ok").length,
+    notATrend: shownRows.filter((r) => !!r.outlook?.notATrend).length,
+    withEvidence: shownRows.filter((r) => (r.evidence?.items.length ?? 0) > 0).length,
+    evidenceItems: Object.fromEntries((["deferred", "rpo", "receivables", "inventory", "margin", "acquired", "oneOff"] as const).map((k) => [k, shownRows.filter((r) => r.evidence?.items.some((i) => i.key === k)).length])),
   };
+  const revgrowthForward = revgrowthResults.status === "scored" ? await (await import("@/lib/revgrowth-forward.server")).readRevgrowthForward(sql).then((t) => t.words).catch(() => null) : null;
   return {
     accel,
+    revgrowth: { status: revgrowthResults.status, headline: revgrowthResults.headline, lines: revgrowthResults.status === "scored" ? [revgrowthA, revgrowthB, revgrowthC, revgrowthD].map((x) => x.headline) : [], forward: revgrowthForward },
     rowCoverage,
     registerId: GROWTH_RULE.registerId,
     day: latestRow?.slot ?? null,

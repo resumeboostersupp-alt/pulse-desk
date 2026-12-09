@@ -1169,6 +1169,14 @@ export const LEDGER: Record<string, LedgerSource> = {
   // read their running state from the database (src/lib/bet-value.server.ts); the ledger says "running" until judged.
   "2026-12-08-favourite-longshot-bands-forward": { file: null, exportName: null, fields: [], name: "Whether buying a side in some exchange, subject and price band at the ask pays after the fee (favourite-longshot lean, forward)", read: async () => ({ registerId: "2026-12-08-favourite-longshot-bands-forward", verdict: "running", said: "A forward record that fills over time in the site's store: the daily marks written from 2026-12-09, scored at settlement in 84 cells (exchange x subject x price band of the side bought) after the taker fee. Judged once on 2027-06-30; nothing has been judged yet." }) },
   "2026-12-08-late-favourite-drift-forward": { file: null, exportName: null, fields: [], name: "Whether the favourite's price rises over the last day by more than buying it 24 hours out and selling 1 to 4 hours out costs (forward)", read: async () => ({ registerId: "2026-12-08-late-favourite-drift-forward", verdict: "running", said: "A forward record that fills over time in the site's store: each bets run copies the stored quote 20 to 28 hours and 1 to 4 hours before each close (bet_late). Judged once on 2027-06-30; nothing has been judged yet." }) },
+  // Revgrowth 2026-12-08: "will revenue growth continue?". Four history tests scored on the GitHub Actions runner from the
+  // SEC's Financial Statement Data Sets (scripts/backtest-revgrowth.mjs); "not yet run" until that run writes the file.
+  "2026-12-08-revgrowth-a-keeps-growing-history": revgrowthEntry("2026-12-08-revgrowth-a-keeps-growing-history", "revgrowthA", "Whether a company's revenue keeps growing next quarter (against the base rate, persistence and a fade)"),
+  "2026-12-08-revgrowth-b-keeps-pace-history": revgrowthEntry("2026-12-08-revgrowth-b-keeps-pace-history", "revgrowthB", "Whether a growing company keeps at least half its growth rate next quarter"),
+  "2026-12-08-revgrowth-c-next-quarter-range-history": revgrowthEntry("2026-12-08-revgrowth-c-next-quarter-range-history", "revgrowthC", "Whether next quarter's revenue growth falls in the 80% range given"),
+  "2026-12-08-revgrowth-d-year-ahead-history": revgrowthEntry("2026-12-08-revgrowth-d-year-ahead-history", "revgrowthD", "Whether revenue is higher a year on"),
+  "2026-12-08-revgrowth-extras-history": { file: null, exportName: null, fields: [], name: "Whether deferred revenue, working capital, margin, funding or industry growth add to the revenue-growth estimate", read: async () => ({ registerId: "2026-12-08-revgrowth-extras-history", verdict: "not yet run", said: "Written down in advance. The tags are collected by the history run; the five groups are scored after the core model, on the GitHub Actions runner." }) },
+  "2026-12-08-revgrowth-forward": { file: null, exportName: null, fields: [], name: "Whether the growth cards' revenue-continuation chances are right about as often as they say (forward)", read: async () => ({ registerId: "2026-12-08-revgrowth-forward", verdict: "not yet run", said: "Written down in advance. A row is written per company and reported quarter once a scored model exists, and graded at the company's next report; judged at 400 graded rows over 4 months, or on 2027-12-31." }) },
 };
 
 /** The signals family's history tests scored on this machine (scripts/backtest-signals-family.mjs); the file writes ledger words. */
@@ -1442,4 +1450,23 @@ export function claimLine(claim: string): string {
   const first = firstOf(all);
   if (/^Descriptive only\b/i.test(first) && first.length < 60 && all.length > first.length) return firstOf(all.slice(first.length)) || first;
   return first;
+}
+
+/** The four revenue-continuation history tests (scripts/backtest-revgrowth.mjs, runner only): overall and small filers are the two parts. */
+function revgrowthEntry(id: string, exportName: "revgrowthA" | "revgrowthB" | "revgrowthC" | "revgrowthD", name: string): LedgerSource {
+  return {
+    file: "src/lib/revgrowth-results.ts",
+    exportName,
+    name,
+    fields: ["registerId", "status", "verdict", "smallVerdict", "headline"],
+    read: async () => {
+      const r = (await import("./revgrowth-results.ts"))[exportName];
+      if (r.status !== "scored") return { registerId: r.registerId, verdict: "not yet run", said: r.headline };
+      const known = ["passed", "did not pass", "too few to tell"];
+      if (!known.includes(String(r.verdict)) || !known.includes(String(r.smallVerdict))) throw new Error(`revgrowth verdict "${String(r.verdict)}" is not one of the script's words`);
+      if (r.verdict === "too few to tell" && r.smallVerdict !== "passed") return { registerId: r.registerId, verdict: "too few to tell", said: r.headline };
+      const units = [{ label: "all filers", ok: r.verdict === "passed", verdict: String(r.verdict) }, { label: "small filers (where the Under $10 cards live)", ok: r.smallVerdict === "passed", verdict: String(r.smallVerdict) }];
+      return fromUnits(r.registerId, units.some((u) => u.ok), units, r.headline);
+    },
+  };
 }
