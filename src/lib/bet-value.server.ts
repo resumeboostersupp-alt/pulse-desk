@@ -274,6 +274,10 @@ export type ValueBoard = {
   paths: Record<string, Array<[number, number]>>;
   /** True when a site pick is in force anywhere (a test passed); false today. */
   anyPick: boolean;
+  /** Each card's two readings, by card key: "What the media is saying" and "Market sentiment" (src/lib/bet-media), from stored rows only. */
+  readings: Record<string, import("@/lib/bet-media/media.server").CardReading>;
+  /** How many open events have matched coverage, as the last bets run counted them; null before its first run. */
+  mediaSummary: import("@/lib/bet-media/media.server").MediaSummary | null;
 };
 
 export const VALUE_PAGE = 12;
@@ -309,6 +313,11 @@ export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now()): Pro
       (paths[`${p.venue}|${p.id}`] ??= []).push([t, v]);
     }
   }
+  // The two readings on each card (betsmedia 2026-12-08): stored rows only, never an outside request.
+  const sizes = new Map(rows.map((r) => [`${r.venue}|${r.id}`, { bidSize: r.bidSize, askSize: r.askSize }]));
+  const { readings, summary: mediaSummary } = await import("@/lib/bet-media/media.server")
+    .then((m) => m.cardReadings(sql, cards.map((c) => ({ key: c.key, venue: c.venue, eventId: c.eventId, title: c.title, subject: c.subject, closesAt: c.closesAt, dollarsDay: c.dollarsDay, openInterest: c.openInterest, outcomes: c.outcomes.map((o) => ({ id: o.id, label: o.label, price: o.price, bid: o.bid, ask: o.ask, changeDay: o.changeDay, changeHour: o.changeHour, other: o.other ? { venue: o.other.venue, price: o.other.price } : null })) })), paths, sizes, now))
+    .catch(() => ({ readings: {}, summary: null }));
   const asOf = venue === "both" ? [s.asOf.kalshi, s.asOf.polymarket].filter((x): x is string => !!x).sort()[0] ?? null : s.asOf[venue];
   return {
     venue,
@@ -327,5 +336,7 @@ export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now()): Pro
     record: { settled: rec.settled, from: rec.from, to: rec.to, at: rec.at },
     paths,
     anyPick: rules.length > 0,
+    readings,
+    mediaSummary,
   };
 }

@@ -43,6 +43,8 @@ export const REFUSED_HOSTS: readonly RefusedHost[] = [
   { host: "site.financialmodelingprep.com", scope: "everywhere", why: "refused automated reads (403); the owner judges its terms", gate: true },
   { host: "gasprices.aaa.com", scope: "everywhere", why: "AAA refused (accepted for good, feeds round 2); EIA's weekly average is the labelled fallback", gate: true },
   { host: "api.nasdaq.com", scope: "everywhere", gate: true, why: "refused the deployed server (403) on 2026-12-08; company figures come from SEC filings, the earnings calendar from Alpha Vantage (owner key), insider trades from SEC Form 4; option chains and analyst forecasts wait for an owner decision" },
+  { host: "apnews.com", scope: "everywhere", why: "AP's feed refused automated reads (403) on 2026-12-08", gate: true },
+  { host: "vlab.noaa.gov", scope: "everywhere", why: "refused (403) on 2026-12-08 (the LAMP archive page)", gate: true },
   { host: "kalshi.com", scope: "builder machine", why: "Kalshi refuses the builders' machine; the deployed exchanges lane reads its API" },
   { host: "sec.gov", scope: "builder machine", why: "never from the builders' machine; the deployed collector and the Actions runner read SEC data (owner D1)" },
 ];

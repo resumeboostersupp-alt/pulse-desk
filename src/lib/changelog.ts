@@ -16,6 +16,17 @@ export const CHANGELOG: Release[] = [
     ],
   },
   {
+    date: "2026-12-08",
+    title: "Bet cards: what the media is saying, and market sentiment",
+    changes: [
+      { kind: "feature", text: "Every event card on the Kalshi, Polymarket and Both-exchanges tabs has two new numbered sections. \"4 · What the media is saying\" lists up to five stored headlines that are about that event, each with its outlet, time, a source badge (Official, Tier 1, Tier 2) and the reason it is there (for example \"names Alexandria Ocasio-Cortez and the senate race\"), with a count of stories in the last 1, 7 and 14 days against the event's own usual and the tone of the wording toward the leading outcomes. \"5 · Market sentiment\" says what the money is doing: the leading outcomes' price change over 1 hour, 24 hours and 7 days, dollars traded, open interest, the top of the order book, and whether the other exchange agrees. One sentence then sets the two side by side. Neither is a pick." },
+      { kind: "feature", text: "A headline is shown only if it names both the event's subject and its question, and comes from a source on a checked-in list: official bodies and outlets with their own reporting desks first. Stock-pick sites, betting-tip sites, press releases, headlines that only restate the odds, \"how to watch\" filler and bare questions are left out. When nothing qualifies the card says \"No reliable coverage of this event found in the last 14 days\" rather than show a loose match. On a hand-labelled set of 919 event and headline pairs, 123 of the 126 pairs a card would show were both relevant and at least acceptable." },
+      { kind: "data", text: "Coverage is thin for now: about 1 in 25 of the most traded open events has a matched story, nearly all of them crypto, Fed and company questions, because the site's stored headlines are company, crypto and regulator news. One general source was added (the White House's own news feed). Seven more are built but switched off until their terms are read or agreed (NPR, Politico, The Hill, Yahoo Sports, Variety, Deadline, The Hollywood Reporter); the reasons for each are in research/betsmedia-sources.md." },
+      { kind: "model", text: "Both sections are labelled context. Whether a change in tone, a coverage spike or a gap between coverage and price says anything the price does not is a forward test written down before any record existed (2026-12-08-bet-media-forward), judged once on 2027-06-30." },
+      { kind: "fix", text: "A question's own page no longer runs a news search when it is opened. Its \"What the media is saying\" box now shows the same stored, checked headlines as the cards, and the \"What's driving it\" lines on Mismatches to watch use the same matcher instead of a looser word match." },
+    ],
+  },
+  {
     date: "2026-12-09",
     title: "Revenue growth test: read on the site's own server; evidence on every Under $10 card",
     changes: [

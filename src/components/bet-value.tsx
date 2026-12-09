@@ -15,6 +15,7 @@ import { Pill, type PillTone } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
 import { Status } from "@/components/ui/status";
 import { closesText } from "@/components/ui/bet-format";
+import { MediaSection, ReadingChip, SentimentSection } from "@/components/bet-media-sections";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket", both: "Both exchanges" };
 const isFailed = (x: unknown): x is Failed => x != null && typeof x === "object" && typeof (x as Failed).failed === "string";
@@ -79,7 +80,7 @@ function recordSentence(venue: string, r: { cell: RecordCell; pooled: boolean })
   return c.verdict === "beat" ? `${head} ${res}: beat the price after fees in our record. Not a tested edge.` : c.verdict === "short" ? `${head} ${res}: fell short of the price after fees.` : `${head} ${res}: about even with the price after fees.`;
 }
 
-function Card({ card, paths, onEdge, showVenue }: { card: EventCard; paths: ValueBoard["paths"]; onEdge?: () => void; showVenue: boolean }) {
+function Card({ card, paths, reading, onEdge, showVenue }: { card: EventCard; paths: ValueBoard["paths"]; reading: ValueBoard["readings"][string] | undefined; onEdge?: () => void; showVenue: boolean }) {
   const p = card.pick;
   const otherVenue = card.venue === "kalshi" ? "Polymarket" : "Kalshi";
   const anyOther = card.outcomes.some((o) => o.other);
@@ -100,6 +101,11 @@ function Card({ card, paths, onEdge, showVenue }: { card: EventCard; paths: Valu
             card.title
           )}
         </h3>
+        {reading && (
+          <p className="mt-1.5">
+            <ReadingChip reading={reading} />
+          </p>
+        )}
       </header>
       {card.money.length > 0 && (
         <div className="border-b border-border bg-up/10 px-4 py-2 text-sm">
@@ -165,6 +171,8 @@ function Card({ card, paths, onEdge, showVenue }: { card: EventCard; paths: Valu
             </p>
           )}
         </section>
+        <MediaSection media={reading?.media} />
+        <SentimentSection reading={reading} />
         <div className="-mx-4 overflow-x-auto">
           <table className="w-full min-w-[22rem] text-left text-[13px] tabular-nums">
             <caption className="sr-only">Outcomes of {card.title}</caption>
@@ -331,7 +339,7 @@ export function BetValuePage({ venue, onOpenTests }: { venue: "kalshi" | "polyma
             {board.cards.length ? (
               <div className="grid gap-3 xl:grid-cols-2">
                 {board.cards.map((c) => (
-                  <Card key={c.key} card={c} paths={board.paths} onEdge={onEdge} showVenue={venue === "both"} />
+                  <Card key={c.key} card={c} paths={board.paths} reading={board.readings?.[c.key]} onEdge={onEdge} showVenue={venue === "both"} />
                 ))}
               </div>
             ) : (

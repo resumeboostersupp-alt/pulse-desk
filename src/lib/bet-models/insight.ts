@@ -1,8 +1,10 @@
 // "What's driving it", in plain words, for one bet with a reference: how the price moved in the last day and hour,
 // how the reference moved since the day before, the two or three inputs that matter most, and headlines from the
-// site's own news store that name the question's subject. Description only: a headline beside a move is not a cause,
+// site's own news store that are about the question (the event cards' matcher). Description only: a headline beside a move is not a cause,
 // and the lines say "around the same time", never "because". Pure.
 import type { Family, RefInput } from "./types.ts";
+import { matchHeadline, profileOf } from "../bet-media/relevance.ts";
+import { qualityOf } from "../bet-media/quality.ts";
 
 export type NewsLine = { title: string; url: string; source: string; at: string | null };
 export type Insight = { lines: string[]; inputs: RefInput[]; news: NewsLine[] };
@@ -22,23 +24,17 @@ export function keyWords(title: string): string[] {
   return out.slice(0, 4);
 }
 
-const FAMILY_WORDS: Partial<Record<Family, RegExp>> = {
-  fed: /\b(fed|fomc|powell|rate cut|rate hike|federal reserve)\b/i,
-  econ: /\b(cpi|inflation|pce|consumer prices)\b/i,
-};
+const SUBJECT: Record<string, string> = { crypto: "Crypto", fed: "Economy", econ: "Economy", weather: "Weather", sports: "Sports" };
 
-/** Headlines of the last day that name the question's subject: a coin by its tag, the Fed or inflation by word, anything else by two of the title's names. */
+/**
+ * Headlines of the last day that are ABOUT the question, by the event-card matcher (src/lib/bet-media/relevance.ts: the
+ * headline must name the question's subject AND its question) and good enough to show (quality.ts). One matcher for
+ * the cards and for these lines (betsmedia 2026-12-08); the looser word match this replaced is gone.
+ */
 export function newsFor(title: string, family: Family | null, news: Array<NewsLine & { coins?: string[] }>, max = 3): NewsLine[] {
-  const coin = family === "crypto" ? (/\b(bitcoin|btc)\b/i.test(title) ? "BTC" : /\b(ethereum|ether|eth)\b/i.test(title) ? "ETH" : null) : null;
-  const re = family ? FAMILY_WORDS[family] : undefined;
-  const keys = keyWords(title);
-  const hit = (n: NewsLine & { coins?: string[] }) => {
-    if (coin) return (n.coins ?? []).includes(coin);
-    if (re) return re.test(n.title);
-    if (keys.length < 2) return false;
-    const t = n.title.toLowerCase();
-    return keys.filter((k) => t.includes(k)).length >= 2;
-  };
+  const p = profileOf({ title, subject: SUBJECT[String(family ?? "")] ?? "Other", closesAt: null, outcomes: [] });
+  // The caller hands in the last day's headlines, so no time window is applied here.
+  const hit = (n: NewsLine) => matchHeadline(p, n.title, null, 0, null) != null && qualityOf(n.title, n.source, n.source, n.url).show;
   return news.filter(hit).slice(0, max).map((n) => ({ title: n.title, url: n.url, source: n.source, at: n.at }));
 }
 

@@ -1,0 +1,97 @@
+// The event cards' media step against an in-memory Postgres with every migration applied and a fake fetch. No network.
+//   node --experimental-strip-types --test src/lib/bet-media/media.server.test.ts
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { migratedDb } from "../test-pglite.ts";
+import { REFUSALS_KEY, SUMMARY_KEY, cardReadings, collectBetNews, matchBetMedia, newsId, readAll, storedArticles, type EventForMedia } from "./media.server.ts";
+import { BET_NEWS_SOURCES } from "./sources.ts";
+
+const NOW = Date.parse("2026-12-09T13:00:00Z");
+const item = (title: string, link: string, hoursAgo: number) => `<item><title><![CDATA[${title}]]></title><link>${link}</link><pubDate>${new Date(NOW - hoursAgo * 3600_000).toUTCString()}</pubDate><description>Body text that must never be stored.</description></item>`;
+const FEED = `<?xml version="1.0"?><rss><channel>${item("President Trump Names Mike Waltz as White House Press Secretary", "https://www.whitehouse.gov/briefings/waltz/", 5)}${item("First Lady Unveils the White House Christmas", "https://www.whitehouse.gov/briefings/christmas/", 9)}</channel></rss>`;
+const WH = BET_NEWS_SOURCES.filter((s) => s.id === "whitehouse");
+
+function fakeFetch(answer: (url: string) => { status: number; body: string; type?: string }) {
+  const asked: string[] = [];
+  const f = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    asked.push(url);
+    const a = answer(url);
+    return new Response(a.body, { status: a.status, headers: { "content-type": a.type ?? "application/rss+xml" } });
+  }) as typeof fetch;
+  return { f, asked };
+}
+
+const EVENTS: EventForMedia[] = [
+  { venue: "kalshi", eventId: "KXPRESS", title: "Who will be Trump's next Press Secretary? (Before Jan 20, 2029)", subject: "Politics", closesAt: "2029-01-27T00:00:00Z", outcomes: [{ id: "KXPRESS-MW", label: "Mike Waltz" }, { id: "KXPRESS-AK", label: "Anna Kelly" }], lead: [{ id: "KXPRESS-MW", label: "Mike Waltz" }] },
+  { venue: "kalshi", eventId: "KXBTC", title: "BTC price on Dec 11, 2026 at 5pm EST? (On Dec 11, 2026 at 5pm EST)", subject: "Crypto", closesAt: "2026-12-11T22:00:00Z", outcomes: [{ id: "KXBTC-45", label: "$45,000 or above" }], lead: [{ id: "KXBTC-45", label: "$45,000 or above" }] },
+  { venue: "polymarket", eventId: "pm-tweets", title: "Elon Musk # tweets in December 2026?", subject: "Culture", closesAt: "2027-01-01T00:00:00Z", outcomes: [{ id: "t1", label: "1400+" }], lead: [{ id: "t1", label: "1400+" }] },
+  { venue: "kalshi", eventId: "KXQUIET", title: "Chicago Mayor winner? (In 2027)", subject: "Politics", closesAt: "2028-02-23T00:00:00Z", outcomes: [{ id: "q1", label: "Brandon Johnson" }], lead: [{ id: "q1", label: "Brandon Johnson" }] },
+];
+const CARDS = [
+  { venue: "kalshi", eventId: "KXPRESS", subject: "Politics", dollarsDay: 9000, openInterest: 50_000, lead: { id: "KXPRESS-MW", price: 0.9, bid: 0.89, ask: 0.91, feeRate: null } },
+  { venue: "kalshi", eventId: "KXBTC", subject: "Crypto", dollarsDay: 30_000, openInterest: 10_000, lead: { id: "KXBTC-45", price: 0.6, bid: 0.59, ask: 0.61, feeRate: null } },
+];
+
+test("the feed reader stores headline, outlet, time and link only, once, and a refusal pauses the host for good", async () => {
+  const sql = await migratedDb();
+  const ok = fakeFetch(() => ({ status: 200, body: FEED }));
+  assert.match(await collectBetNews(sql, { fetch: ok.f, now: NOW, sources: WH }), /^bet news: read 1, 2 new$/);
+  assert.deepEqual(ok.asked, ["https://www.whitehouse.gov/news/feed/"]);
+  const rows = (await sql.query(`select * from bet_news order by published desc`)) as Array<Record<string, unknown>>;
+  assert.deepEqual(Object.keys(rows[0]).sort(), ["fetched", "id", "outlet", "published", "source", "title", "url"]);
+  assert.equal(rows[0].title, "President Trump Names Mike Waltz as White House Press Secretary");
+  assert.equal(rows[0].id, newsId("https://www.whitehouse.gov/briefings/waltz/"));
+  assert.ok(!JSON.stringify(rows).includes("Body text"));
+  assert.match(await collectBetNews(sql, { fetch: ok.f, now: NOW + 5 * 60_000, sources: WH }), /nothing due/, "not asked again inside its interval");
+  assert.match(await collectBetNews(sql, { fetch: ok.f, now: NOW + 61 * 60_000, sources: WH }), /read 1, 0 new/, "a re-read is a no-op");
+  const refuse = fakeFetch(() => ({ status: 403, body: "<html>no</html>", type: "text/html" }));
+  assert.match(await collectBetNews(sql, { fetch: refuse.f, now: NOW + 3 * 3600_000, sources: WH }), /whitehouse paused: answered 403/);
+  const [kv] = (await sql.query(`select value from kv where key = $1`, [REFUSALS_KEY])) as Array<{ value: Record<string, unknown> }>;
+  assert.ok((typeof kv.value === "string" ? JSON.parse(kv.value) : kv.value)["www.whitehouse.gov"]);
+  assert.match(await collectBetNews(sql, { fetch: refuse.f, now: NOW + 30 * 3600_000, sources: WH }), /nothing due/, "never asked again until a person clears it");
+  assert.equal(refuse.asked.length, 1);
+  const off = fakeFetch(() => ({ status: 200, body: FEED }));
+  await collectBetNews(sql, { fetch: off.f, now: NOW, env: "" });
+  assert.ok(off.asked.every((u) => u.startsWith("https://www.whitehouse.gov/")), "sources that are off are never asked");
+});
+
+test("matching writes the readings, the summary and the day's forward record once; the page reads stored rows only", async () => {
+  const sql = await migratedDb();
+  await collectBetNews(sql, { fetch: fakeFetch(() => ({ status: 200, body: FEED })).f, now: NOW, sources: WH });
+  // Headlines the site already keeps: a crypto story (read) and a press release (left out).
+  const store = (id: string, source: string, lane: string, title: string, hoursAgo: number) =>
+    sql.query(`insert into news_items (id, source, lane, url, title, title_norm, published, fetched, cluster) values ($1, $2, $3, $4, $5, lower($5), $6::timestamptz, $6::timestamptz, $1)`, [id, source, lane, `https://example.com/${id}`, title, new Date(NOW - hoursAgo * 3600_000).toISOString()]);
+  await store("n1", "coindesk", "crypto", "Bitcoin slides below $46,000 as miners sell", 3);
+  await store("n2", "prnewswire", "press", "Bitcoin surges, says a company selling mining rigs", 2);
+  const articles = await storedArticles(sql, NOW);
+  assert.deepEqual(articles.map((a) => a.outlet).sort(), ["CoinDesk", "The White House", "The White House"]);
+  const { reads } = readAll(EVENTS, articles, NOW);
+  assert.deepEqual(reads.map((r) => r.read.state), ["coverage", "coverage", "not-news", "none"]);
+  assert.match(reads[0].read.shown[0].reason, /names Trump and Mike Waltz and the next press secretary/);
+  assert.deepEqual([reads[0].read.shown[0].official, reads[0].read.shown[0].clause], [true, "reports an announcement"]);
+  const open = async () => ({ events: EVENTS, cards: CARDS });
+  assert.match(await matchBetMedia(sql, { now: NOW, force: true, open }), /^bet media: 2 of 4 events with coverage \(3 headlines\); 2 forward marks for 2026-12-09$/);
+  assert.match(await matchBetMedia(sql, { now: NOW + 60_000, open }), /matched recently/);
+  assert.match(await matchBetMedia(sql, { now: NOW + 3600_000, force: true, open }), /0 forward marks for 2026-12-09$/, "a day's record is never rewritten");
+  const marks = (await sql.query(`select event_id, outcome_id, n1, n14, versions from bet_media_marks order by event_id`)) as Array<Record<string, unknown>>;
+  assert.deepEqual(marks.map((m) => [m.event_id, m.outcome_id, m.n1, m.n14]), [["KXBTC", "KXBTC-45", 1, 1], ["KXPRESS", "KXPRESS-MW", 1, 1]]);
+  assert.equal(marks[0].versions, "match 1 quality 1 tone 1");
+  assert.match(await matchBetMedia(sql, { now: Date.parse("2026-12-10T09:00:00Z"), force: true, open }), /marks wait for 12:00 UTC/);
+  const [sum] = (await sql.query(`select value from kv where key = $1`, [SUMMARY_KEY])) as Array<{ value: unknown }>;
+  const summary = typeof sum.value === "string" ? JSON.parse(sum.value) : (sum.value as Record<string, unknown>);
+  assert.deepEqual([summary.events, summary.covered, summary.notNews], [4, 2, 1]);
+  const day2 = Date.parse("2026-12-10T13:00:00Z");
+  const cards = [
+    { key: "kalshi|KXPRESS", venue: "kalshi", eventId: "KXPRESS", title: EVENTS[0].title, subject: "Politics", closesAt: EVENTS[0].closesAt, dollarsDay: 18_000, openInterest: 55_000, outcomes: [{ id: "KXPRESS-MW", label: "Mike Waltz", price: 0.9, bid: 0.89, ask: 0.91, changeDay: 0, changeHour: null }] },
+    { key: "kalshi|KXQUIET", venue: "kalshi", eventId: "KXQUIET", title: EVENTS[3].title, subject: "Politics", closesAt: EVENTS[3].closesAt, dollarsDay: 10, openInterest: null, outcomes: [{ id: "q1", label: "Brandon Johnson", price: 0.2, bid: null, ask: null, changeDay: null, changeHour: null }] },
+    { key: "polymarket|pm-tweets", venue: "polymarket", eventId: "pm-tweets", title: EVENTS[2].title, subject: "Culture", closesAt: EVENTS[2].closesAt, dollarsDay: 10, openInterest: null, outcomes: [{ id: "t1", label: "1400+", price: 0.2, bid: null, ask: null, changeDay: null, changeHour: null }] },
+  ];
+  const { readings, summary: kept } = await cardReadings(sql, cards, {}, new Map(), day2);
+  assert.equal(readings["kalshi|KXPRESS"].media.state, "coverage");
+  assert.match(readings["kalshi|KXPRESS"].market.line, /\$18k traded in the last day \(up 100% on 2026-12-09\)/);
+  assert.equal(readings["kalshi|KXQUIET"].media.summary, "No reliable coverage of this event found in the last 14 days.");
+  assert.equal(readings["polymarket|pm-tweets"].media.state, "not-news");
+  assert.match(readings["kalshi|KXQUIET"].beside, /Both quiet/);
+  assert.equal(kept?.covered, 2);
+});

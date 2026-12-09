@@ -1050,10 +1050,13 @@ export async function runBets(force = false, deadline = Date.now() + BETS_RUN_MS
     // from the stored big-move and monthly lists, open picks graded from stored results, the page's picture kept. No request.
     // At most every ten minutes, like the references it reads.
     const picks = left() < 6_000 ? "picks skipped: out of time" : !(await bets.claim(sql, "top-picks-run", 10)) ? "picks: ran recently" : await import("@/lib/top-picks.server").then((m) => m.runTopPicks(sql)).catch(failed("picks"));
+    // "What the media is saying" on the event cards (betsmedia 2026-12-08): the general-news feeds that are switched on, the
+    // match of stored headlines to open events (at most every 30 minutes) and the day's forward record. Neither exchange is asked.
+    const media = left() < 12_000 ? "bet media skipped: out of time" : await import("@/lib/bet-media/media.server").then((m) => m.runBetMedia(sql, share(15_000))).catch(failed("bet media"));
     // The strategy view's forward tests (registered 2026-12-06): quotes and trade tapes, at most every ten minutes. Runs
     // last, with what time is left, so it never squeezes the list refresh, grading or the outside marks.
     const strategy = left() < 10_000 ? "strategy skipped: out of time" : await import("@/lib/bets-strategy.server").then((m) => m.collectStrategy(sql, share(25_000))).catch(failed("strategy"));
-    const note = `${refreshed} · ${fieldsKept} · ${listKept} · ${valueKept} · ${graded} · ${watched} · ${outside} · ${models} · ${picks} · ${strategy}`;
+    const note = `${refreshed} · ${fieldsKept} · ${listKept} · ${valueKept} · ${graded} · ${watched} · ${outside} · ${models} · ${picks} · ${media} · ${strategy}`;
     // The last five notes are kept so the health picture can show what the bets step last said, and when.
     try {
       const [kept] = await sql<{ value: unknown }>`select value from kv where key = 'bets-notes'`;
