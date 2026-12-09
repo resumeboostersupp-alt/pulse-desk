@@ -246,8 +246,9 @@ export async function buildSnapshot(sql: Sql, deps: ScreenAllDeps = {}): Promise
     return { value: null, asOf: got.meta.date, rows: k, note: `settled ${got.meta.date}` };
   });
 
-  // Company figures (revenue growth, acceleration, runway): the Nasdaq figures the growth readers stored.
-  await part("company", "Company figures (Nasdaq, stored)", async () => {
+  // Company figures (revenue growth, acceleration, runway): the figures the growth readers stored, and since
+  // api.nasdaq.com stopped answering (2026-12-08) each company's own SEC filings where they are newer (sec-figures.ts).
+  await part("company", "Company figures (SEC filings and the stored Nasdaq reads)", async () => {
     const [{ figuresFor }, { computeFacts }, { accelCheck }] = await Promise.all([import("./growth-any.server.ts"), import("./cheap-growth.ts"), import("./cheap-accel.ts")]);
     const figs = await figuresFor(sql, stocks);
     let k = 0;

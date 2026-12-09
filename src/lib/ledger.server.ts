@@ -1187,6 +1187,12 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     "grade explosive direction": async () => (await import("@/lib/explosive-direction-forward.server")).gradeDirectionRecord(sql),
     "explosive forward": async (until) => (await import("@/lib/explosive-forward.server")).collectExplosiveForward(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),
     "cheap growth": async () => (await import("@/lib/cheap-growth.server")).collectCheapGrowth(sql),
+    // Splits on the stored closes (price-adjustments.server.ts, feeds round 4): suspect jumps in screen_days checked
+    // against Yahoo's split events, at most 8 stocks a run; rows go to price_adjustments, screen_days is never rewritten.
+    "price adjustments": async (until) => (await import("@/lib/price-adjustments.server")).collectPriceAdjustments(sql, { budgetMs: Math.max(0, Math.min(10_000, until - Date.now() - 3_000)) }),
+    // Company figures from SEC filings (sec-figures.server.ts, feeds round 4): the route that replaces the Nasdaq
+    // company pages since that host refused the site. data.sec.gov through the one existing companyfacts reader.
+    "sec figures": async (until) => (await import("@/lib/sec-figures.server")).collectSecFigures(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now() - 3_000)) }),
     "growth any": async (until) => (await import("@/lib/growth-any.server")).collectGrowthAny(sql, { budgetMs: Math.max(0, Math.min(30_000, until - Date.now())) }),
     "explosive board": async (until) => (await import("@/lib/explosive-board.server")).collectExplosiveBoard(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),
     "grade explosive board": async (until) => (await import("@/lib/explosive-board.server")).gradeExplosiveBoard(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),
@@ -1321,6 +1327,9 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     // The point-in-time feature store (store/collect.server.ts, models4 2026-12-08): copies the kept OFR, BIS, CFTC and
     // CoinGecko readings into observations (vintages, never overwritten), reads its own fund, coin and funding closes at
     // most once a day (7 requests), and writes the day's features for the signals family (sig-02/03/04/15/17/19/21/25).
+    // Macro vintages (store/alfred.server.ts, feeds round 4): ALFRED's first prints and revisions for 14 headline
+    // series into the point-in-time store, 3 series a run, each at most once every 20 hours (owner's FRED key).
+    "macro vintages": async (until) => (until - Date.now() < 8_000 ? "macro vintages skipped: out of time" : (await import("@/lib/store/alfred.server")).collectVintages(sql, { budgetMs: Math.max(0, Math.min(15_000, until - Date.now() - 3_000)) })),
     "feature store": async (until) => (until - Date.now() < 12_000 ? "feature store skipped: out of time" : (await import("@/lib/store/collect.server")).collectFeatureStore(sql, { budgetMs: Math.min(25_000, until - Date.now() - 3_000) })),
     // USDA NASS Quick Stats (nass-quickstats.server.ts, feeds round 2 2026-12-08): farm prices received, grain stocks and
     // herd counts with the owner's key, each read only when due (24 or 72 hours), about 9 requests a day; no key, no

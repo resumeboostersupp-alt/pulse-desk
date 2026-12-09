@@ -26,7 +26,7 @@ export const Route = createFileRoute("/api/feeds")({
           const sourceOf = (key: string) => FEED_SOURCES[key.replace(/^feed:/, "").split(":")[0]] ?? key.split(":")[0];
           const feeds = v.feeds
             .filter((f) => (!state || f.state === state) && (!cls || f.cls === cls))
-            .map((f) => ({ key: f.key, cls: f.cls, state: f.state, cadenceHours: f.everyHours, lastRead: f.readAt ?? null, source: sourceOf(f.key), text: f.text }));
+            .map((f) => ({ key: f.key, cls: f.cls, state: f.state, cadenceHours: f.everyHours, lastRead: f.readAt ?? null, source: sourceOf(f.key), text: f.text, status: f.status ?? null, reason: f.reason ?? null, nextTry: f.nextTry ?? null }));
           const newest = feeds.reduce<string | null>((m, f) => (f.lastRead && (!m || f.lastRead > m) ? f.lastRead : m), null);
           return apiJson(request, "/api/feeds", { ok: true, text: cad.feedsSentence(v), counts: v.counts, onView: v.onView, live: block, monitors: { text: mon.monitorsSentence(report), at: report?.at ?? null, findings: report?.findings ?? [] }, feeds }, { cache: { maxAgeS: 60, swrS: 300 }, asOf: newest, source: "the site's kept feed copies (kv)" });
         } catch {

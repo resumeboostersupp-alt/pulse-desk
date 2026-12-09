@@ -11,7 +11,8 @@
 
 import { readFrame } from "./live-feed.ts";
 import { afterClose, readCoinbaseFrame, type SocketHealth } from "./live-hub.ts";
-import { isKrakenCoin } from "./market-lists.ts";
+import { isKrakenCoin, isPolledCoin } from "./market-lists.ts";
+import { DELAY_SOURCES, addTick, emptyHist, summarise, type DelayHist, type DelaySource, type DelaySummary } from "./stream-delay.ts";
 import { PYTH_STREAM_URL, pythCoinIdFor, pythIdFor, pythSubscriptionFrames, readPythMessage } from "./pyth-feeds.ts";
 
 /** How a Coinbase coin is written in the Pyth book (a Yahoo id is written as is). */
@@ -122,6 +123,9 @@ export class StreamClient {
   watch(source: StreamSource, id: string, listener: Listener): () => void {
     // A coin read from Kraken has no Coinbase product: it rides Kraken's own public socket instead, and its ticks are
     // delivered under the coin's usual key so every row and page reads it the same way.
+    // A coin priced by a further exchange's poll (venue-coins.ts) has no product on any socket here: nothing is
+    // subscribed (asking Coinbase's socket for a product it does not have would be answered with an error).
+    if (source === "coinbase" && isPolledCoin(id)) return () => undefined;
     const via: StreamSource = source === "coinbase" && isKrakenCoin(id) ? "kraken" : source;
     const k = this.qkey(source, id);
     let set = this.listeners.get(k);
@@ -225,6 +229,7 @@ export class StreamClient {
 
   /** True when the symbol rides a socket that is open or still trying (not overflow, not a socket given up on). */
   streams(source: StreamSource, id: string): boolean {
+    if (source === "coinbase" && isPolledCoin(id)) return false;
     const via: StreamSource = source === "coinbase" && isKrakenCoin(id) ? "kraken" : source;
     const lane = this.feeds[via].lanes.find((l) => l.ids.includes(id));
     return lane != null && lane.state !== "gave up";
@@ -495,7 +500,18 @@ export class StreamClient {
     return true;
   }
 
+  /** Tick-to-screen delay per source since this page opened (stream-delay.ts). */
+  delays: Record<DelaySource, DelayHist> = { pyth: emptyHist(), yahoo: emptyHist(), coinbase: emptyHist(), kraken: emptyHist() };
+  delaySummary(): DelaySummary[] {
+    return DELAY_SOURCES.map((s) => summarise(s, this.delays[s]));
+  }
+  /** Starts the delay counts again (after a report); the time of the last tick is kept so a gap is still seen. */
+  resetDelays(): void {
+    for (const s of DELAY_SOURCES) this.delays[s] = { ...emptyHist(), lastAt: this.delays[s].lastAt };
+  }
+
   private deliver(k: string, quote: StreamQuote) {
+    addTick(this.delays[quote.source], quote.asOf, quote.receivedAt);
     const kept = newerQuote(this.quotes.get(k), quote);
     this.quotes.set(k, kept);
     if (kept === quote) for (const fn of [...(this.listeners.get(k) ?? [])]) fn(quote);

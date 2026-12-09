@@ -121,6 +121,8 @@ export const STEP_PLAN: Readonly<Record<string, { lane: Lane; hosts: readonly st
   "explosive forward": { lane: "stocks", hosts: ["api.nasdaq.com", "data.alpaca.markets", "futures.kraken.com", "query1.finance.yahoo.com", "www.deribit.com"] },
   "cheap growth": { lane: "stocks", hosts: ["api.nasdaq.com", "data.sec.gov", "feeds.finance.yahoo.com", "www.sec.gov"] },
   "growth any": { lane: "stocks", hosts: ["api.nasdaq.com"] },
+  "sec figures": { lane: "stocks", hosts: ["data.sec.gov", "www.sec.gov"] },
+  "price adjustments": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] },
   "explosive board": { lane: "stocks", hosts: ["api.nasdaq.com", "feeds.finance.yahoo.com", "query1.finance.yahoo.com"] },
   "grade explosive board": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] },
   "squeeze evidence": { lane: "stocks", hosts: ["cdn.finra.org", "www.nasdaqtrader.com", "www.nyse.com"] },
@@ -187,6 +189,7 @@ export const STEP_PLAN: Readonly<Record<string, { lane: Lane; hosts: readonly st
   "keyless feeds": { lane: "stocks", hosts: ["api.finra.org", "esmis.nal.usda.gov", "www.census.gov"] },
   "market wide feeds": { lane: "feeds", hosts: ["data.financialresearch.gov", "stats.bis.org", "www.financialresearch.gov"] },
   "feature store": { lane: "feeds", hosts: ["query1.finance.yahoo.com", "www.deribit.com"] },
+  "macro vintages": { lane: "feeds", hosts: ["api.stlouisfed.org"] },
   "nass quick stats": { lane: "feeds", hosts: ["quickstats.nass.usda.gov"] },
   "more keyless feeds": { lane: "feeds", hosts: ["api-pub.bitfinex.com", "api.coingecko.com", "api.collegefootballdata.com", "api.stlouisfed.org", "api.themoviedb.org", "crates.io", "data.cdc.gov", "noaa-nbm-grib2-pds.s3.amazonaws.com", "www.atlantafed.org", "www.deribit.com"] },
   // Feeds round 3 (feed-warm.server.ts): each lane's warm step reads only that lane's warmed feeds (feed-classes.ts

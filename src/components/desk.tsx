@@ -3392,7 +3392,7 @@ function PriceBook({
                         {kind === "crypto" && <CoinDriverStrip coin={quote.symbol} className="mt-1" />}
                       </td>
                       <td className="hidden px-3 py-1.5 font-mono text-xs sm:table-cell">{(() => {
-                        const st = rowStatus({ asOf: quote.asOf, kind: quote.kind, symbol: quote.symbol, live, streamed: quote.kind === "crypto" ? (quote.venue === "kraken" ? krakenSocket : socket) === "live" : !!quote.feed && tape === "live" && (!streamingFeeds || streamingFeeds.has(quote.feed)), now });
+                        const st = rowStatus({ asOf: quote.asOf, kind: quote.kind, symbol: quote.symbol, live, streamed: quote.kind === "crypto" ? (quote.venue === "kraken" ? krakenSocket === "live" : quote.venue ? false : socket === "live") : !!quote.feed && tape === "live" && (!streamingFeeds || streamingFeeds.has(quote.feed)), now });
                         return <span className={st.tone === "live" ? "text-primary" : st.tone === "stream" ? "text-fg" : "text-muted"}>{st.text}</span>;
                       })()}</td>
                       <td className="px-3 py-1.5 text-right font-mono">

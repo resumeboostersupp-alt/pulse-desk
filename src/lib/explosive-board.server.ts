@@ -314,7 +314,7 @@ function mediaCell(rec: MediaRecord | undefined): MediaCell | null {
   return { tone: m.tone, count: m.count, net: m.net, attention: m.attention, n24: m.n24, usual24: m.usual24, readAt: m.readAt };
 }
 
-function healthCell(symbol: string, name: string, day: string, market: { sec: string; ind: string; cap: number } | null, got: { stored: { readAt: string; status: "ok" | "none" | "error"; figures: NoteFigures | null }; from: "under-10" | "any-price" } | undefined, rep: Reported | null = null): HealthCell | null {
+function healthCell(symbol: string, name: string, day: string, market: { sec: string; ind: string; cap: number } | null, got: { stored: { readAt: string; status: "ok" | "none" | "error"; figures: NoteFigures | null }; from: "under-10" | "any-price" | "sec-filings" } | undefined, rep: Reported | null = null): HealthCell | null {
   if (!got) return null;
   const note = businessNote({ symbol, name, day, market, stored: got.stored, news: null });
   const f = got.stored.figures ? computeFacts(got.stored.figures, day) : null;

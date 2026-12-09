@@ -190,9 +190,13 @@ export async function collectGrowthAny(sql: Sql, opts: { now?: Date; budgetMs?: 
   return `growth any read ${read}${failed ? `, ${failed} not answered` : ""}, ${left} due${cheapDue ? ` (yielding: ${cheapDue} Under $10 companies due)` : ""}`;
 }
 
-/** The stored figures for each symbol: the newer of the Under $10 read and this reader's, with which one it was. */
-export async function figuresFor(sql: Sql, symbols: readonly string[]): Promise<Map<string, { stored: StoredFigs; from: "under-10" | "any-price" }>> {
-  const out = new Map<string, { stored: StoredFigs; from: "under-10" | "any-price" }>();
+/**
+ * The stored figures for each symbol: the newer of the Under $10 read and this reader's, with which one it was; and,
+ * since api.nasdaq.com stopped answering (2026-12-08, feeds round 4), the company's own SEC filings where they hold a
+ * newer quarter or the only figures (sec-figures.ts pickFigures; labelled "sec-filings").
+ */
+export async function figuresFor(sql: Sql, symbols: readonly string[]): Promise<Map<string, { stored: StoredFigs; from: "under-10" | "any-price" | "sec-filings" }>> {
+  const out = new Map<string, { stored: StoredFigs; from: "under-10" | "any-price" | "sec-filings" }>();
   const want = [...new Set(symbols)];
   if (!want.length) return out;
   const keys = want.flatMap((s) => [`${SHARED_PREFIX}${s}`, `${OWN_PREFIX}${s}`]);
@@ -204,6 +208,16 @@ export async function figuresFor(sql: Sql, symbols: readonly string[]): Promise<
     const cur = out.get(s);
     const better = !cur || (stored.figures && !cur.stored.figures) || (!!stored.figures === !!cur.stored.figures && stored.readAt > cur.stored.readAt);
     if (better) out.set(s, { stored, from: shared ? "under-10" : "any-price" });
+  }
+  try {
+    const [{ secFiguresFor }, { pickFigures }] = await Promise.all([import("./sec-figures.server.ts"), import("./sec-figures.ts")]);
+    const sec = await secFiguresFor(sql, want);
+    for (const s of want) {
+      const picked = pickFigures<StoredFigs>(out.get(s) ?? null, sec.get(s) ?? null);
+      if (picked) out.set(s, picked);
+    }
+  } catch {
+    /* the Nasdaq-era reads stand */
   }
   return out;
 }

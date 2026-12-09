@@ -361,7 +361,7 @@ export type HealthCell = {
   cautions: string[];
   readAt: string | null;
   /** Which reader's store the figures came from. */
-  from: "under-10" | "any-price" | null;
+  from: "under-10" | "any-price" | "sec-filings" | null;
   /** Cash plus short-term investments now against the quarter before and a year ago, net cash, runway (cash-pile.ts). */
   pile?: CashPile | null;
   /** The date of a report newer than the quarter shown, not yet in the source (financials-fresh.ts); null when current. */

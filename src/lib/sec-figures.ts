@@ -1,0 +1,112 @@
+// Company figures from SEC filings in the shape the growth readers store (feeds round 4, 2026-12-08).
+//
+// WHY. api.nasdaq.com refused this site on 2026-12-08 and is not asked again (ingest/refused-hosts.ts), so the two
+// company-figures readers that asked it (cheap-growth.server.ts for the Under $10 group, growth-any.server.ts for
+// every other stock) stopped. The same figures - quarterly revenue, cash, operating cash flow, debt - are in each
+// company's own 10-Q and 10-K filings, which the site already reads from data.sec.gov on the deployed server
+// (company-fundamentals.server.ts keeps one parsed copy per company under kv "sec-fundamentals:<SYMBOL>"; owner
+// decision D1). This file turns that copy into the stored-figures shape, so every page that shows business health
+// (Explosive, Screener, the daily tabs) reads SEC figures where a Nasdaq read is missing or older.
+//
+// WHAT IS DIFFERENT FROM THE NASDAQ READ, and said on the page ("SEC filings"):
+//  - revenue is the exact filed figure (Nasdaq's revenue page gave older quarters as cut ranges);
+//  - short-term investments are not split out: the SEC cash line is cash and cash equivalents only, so a cash pile
+//    worked out from these figures can be smaller than the Nasdaq one for a company holding securities;
+//  - a fourth quarter is a subtraction (year less three quarters), marked `derived` by the parser; it is kept;
+//  - companies that file as foreign issuers (20-F, 40-F) have no quarterly figures here: status "none".
+//
+// NOT CHANGED: the Under $10 record's registered arms (register 2026-12-02-cheap-growth-forward) read only
+// "cheap-growth-figs:<SYMBOL>" and never this. Feeding them SEC figures would change a registered capture: an owner
+// decision (research/feeds4-audit.md), not made here.
+import type { Fundamentals } from "./outside/sec-facts.ts";
+import type { NoteFigures, QuarterFlow } from "./business-note.ts";
+import type { QuarterFig } from "./cheap-growth.ts";
+
+export const SEC_FIGS_SOURCE = "SEC filings (10-Q, 10-K)";
+export type SecStoredFigs = { readAt: string; status: "ok" | "none" | "error"; figures: NoteFigures | null; note?: string };
+
+/** The stored-figures shape from a parsed companyfacts copy. Null when it holds no quarter with revenue or cash. */
+export function figuresFromFundamentals(f: Fundamentals | null | undefined): NoteFigures | null {
+  const qs = (f?.quarters ?? []).filter((q) => /^\d{4}-\d{2}-\d{2}$/.test(q.end)).slice().sort((a, b) => (a.end < b.end ? -1 : 1));
+  if (!qs.length) return null;
+  const quarters: QuarterFig[] = qs.map((q) => ({
+    end: q.end,
+    // Revenue below zero is not a figure a growth rate can be read from; it is kept as "not reported".
+    revenue: q.revenue != null && Number.isFinite(q.revenue) && q.revenue >= 0 ? { lo: q.revenue, hi: q.revenue } : null,
+    exact: true,
+  }));
+  const flows: QuarterFlow[] = qs.map((q) => ({ end: q.end, cash: q.cash, shortTerm: null, ocf: q.operatingCashFlow, debt: q.totalDebt, grossProfit: q.grossProfit }));
+  if (!quarters.some((q) => q.revenue) && !flows.some((x) => x.cash != null || x.ocf != null)) return null;
+  // The newest quarter that carries a balance figure (a quarter worked out by subtraction has none of its own).
+  const withBalance = [...qs].reverse().find((q) => q.cash != null || q.operatingCashFlow != null) ?? null;
+  return {
+    quarters,
+    balance: withBalance ? { end: withBalance.end, cash: withBalance.cash, shortTerm: null, ocf: withBalance.operatingCashFlow } : null,
+    // Filed figures are in dollars as tagged; there is no second page to check units against.
+    unitsChecked: null,
+    problem: null,
+    flows,
+  };
+}
+
+/** A kept companyfacts copy (company-fundamentals.server.ts `Kept`) as a stored-figures record. */
+export function storedFromKept(kept: { at?: number; ok?: boolean; cik?: string | null; data?: Fundamentals | null } | null | undefined): SecStoredFigs | null {
+  if (!kept || typeof kept.at !== "number" || !Number.isFinite(kept.at)) return null;
+  const readAt = new Date(kept.at).toISOString();
+  if (kept.cik == null) return { readAt, status: "none", figures: null, note: "not on the SEC's company list" };
+  const figures = figuresFromFundamentals(kept.data);
+  if (figures) return { readAt, status: "ok", figures };
+  return { readAt, status: kept.ok === false ? "error" : "none", figures: null };
+}
+
+/** The newest quarter end in a figures record with revenue or a balance, or null. */
+export function newestQuarter(figs: NoteFigures | null | undefined): string | null {
+  let best: string | null = null;
+  for (const q of figs?.quarters ?? []) if (q.revenue && (!best || q.end > best)) best = q.end;
+  const b = figs?.balance?.end ?? null;
+  return best && b ? (best > b ? best : b) : best ?? b;
+}
+
+export type FigChoice<T> = { stored: T; from: "under-10" | "any-price" | "sec-filings" };
+
+/**
+ * Which stored read a page shows for a company: the one holding the NEWEST filed quarter; on a tie the Nasdaq-era
+ * read is kept (its revenue ranges and short-term investments are what the stored notes were written for). A read
+ * without figures never beats one with figures.
+ */
+export function pickFigures<T extends { readAt: string; figures: NoteFigures | null }>(nasdaq: FigChoice<T> | null, sec: T | null): FigChoice<T> | null {
+  if (!sec) return nasdaq;
+  if (!nasdaq) return { stored: sec, from: "sec-filings" };
+  if (!sec.figures) return nasdaq;
+  if (!nasdaq.stored.figures) return { stored: sec, from: "sec-filings" };
+  const a = newestQuarter(nasdaq.stored.figures);
+  const b = newestQuarter(sec.figures);
+  return b != null && (a == null || b > a) ? { stored: sec, from: "sec-filings" } : nasdaq;
+}
+
+// ------------------------------------------------------------------ the refresh order
+
+/** One collector pass: at most this many companies and this long; one request at a time with this pause. */
+export const SEC_FIGS_PER_PASS = 25;
+export const SEC_FIGS_PASS_MS = 20_000;
+/** The SEC allows 10 requests a second per user; this step takes at most 2. */
+export const SEC_FIGS_GAP_MS = 500;
+/** A company's facts are read again after this long (filings come quarterly; company-fundamentals keeps a day). */
+export const SEC_FIGS_REREAD_DAYS = 7;
+
+/**
+ * The order companies are refreshed in: stocks on a list a visitor is looking at now (Explosive, the Under $10 lists),
+ * then never read, then oldest read first. Only companies due (never read, or read over SEC_FIGS_REREAD_DAYS ago;
+ * a failed read after a day) are returned.
+ */
+export function secFigsOrder(onLists: readonly string[], universe: readonly string[], readAt: ReadonlyMap<string, { at: number; ok: boolean }>, nowMs: number): string[] {
+  const due = (s: string) => {
+    const e = readAt.get(s);
+    if (!e) return true;
+    return nowMs - e.at > (e.ok ? SEC_FIGS_REREAD_DAYS : 1) * 86_400_000;
+  };
+  const all = [...new Set([...onLists, ...universe])].filter(due);
+  const first = new Set(onLists);
+  const rank = (s: string) => (first.has(s) ? 0 : readAt.has(s) ? 2 : 1);
+  return all.sort((a, b) => rank(a) - rank(b) || (readAt.get(a)?.at ?? 0) - (readAt.get(b)?.at ?? 0) || (a < b ? -1 : 1));
+}

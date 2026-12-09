@@ -19,13 +19,21 @@
 // back empty. RETIRED keys are not judged. The counts (and the header) cover warmed feeds only; on-view and unlisted
 // keys are counted beside them.
 
+import { gatedHost } from "./ingest/refused-hosts.ts";
 import { FEED_RULES, ruleFor, warmedCadenceMs, type FeedClass } from "./feed-classes.ts";
 
 export type FeedRow = { key: string; value: unknown };
 export type FeedState = "ok" | "late" | "paused" | "failing" | "empty" | "unknown";
 /** "unlisted": a kept key no rule in feed-classes.ts names (an old copy, or a reader added without a rule). */
 export type FeedCls = FeedClass | "unlisted";
-export type FeedCheck = { key: string; state: FeedState; cls: FeedCls; everyHours: number | null; ageHours: number | null; /** The last good read (ISO), or null. */ readAt?: string | null; failures: number; emptyReads: number; text: string };
+export type FeedCheck = { key: string; state: FeedState; cls: FeedCls; everyHours: number | null; ageHours: number | null; /** The last good read (ISO), or null. */ readAt?: string | null; failures: number; emptyReads: number; text: string } & Partial<FeedMonitor>;
+/**
+ * The always-live monitor's words for one feed (feeds round 4): live (on time), late (past its cadence, failing or
+ * answering empty), refused (the source turned a request down; the reader waits a day), or paused by us (its host is on
+ * the refused list, ingest/refused-hosts.ts, and is not asked until the owner clears it). With the reason in plain
+ * words and when the next read is due (ISO; null when it is "the next collector run" or never).
+ */
+export type FeedMonitor = { status: "live" | "late" | "refused" | "paused-by-us"; reason: string; nextTry: string | null };
 export type FeedVerdict = {
   /** Warmed feeds only: these are the header's figures. */
   counts: Record<FeedState, number>;
@@ -59,6 +67,29 @@ const hours = (ms: number) => Math.round((ms / HOUR) * 10) / 10;
 const span = (h: number) => (h < 1 ? `${Math.max(1, Math.round(h * 60))} minutes` : h < 48 ? `${Math.round(h)} hours` : `${Math.round(h / 24)} days`);
 
 export function judgeFeed(row: FeedRow, now: number): FeedCheck {
+  return { ...judgeBase(row, now), ...monitorOf(row, now) };
+}
+
+/** The monitor's status, reason and next try for one kept feed (see FeedMonitor). */
+export function monitorOf(row: FeedRow, now: number): FeedMonitor {
+  const c = judgeBase(row, now);
+  const rule = ruleFor(row.key);
+  const v = asObject(row.value) ?? {};
+  const at = num(v.at);
+  const pausedAt = num(v.pausedAt);
+  const everyMs = c.everyHours != null ? c.everyHours * HOUR : null;
+  const due = at != null && at > 0 && everyMs != null ? at + everyMs : null;
+  const iso = (ms: number | null) => (ms != null && ms > now ? new Date(ms).toISOString() : null);
+  const hosts = rule?.hosts ?? [];
+  const gated = hosts.filter((h) => gatedHost(h) != null);
+  if (hosts.length > 0 && gated.length === hosts.length) return { status: "paused-by-us", reason: `${gated.join(", ")} refused this site and is on the refused list; no request is made until the owner clears it.`, nextTry: null };
+  if (c.state === "paused") return { status: "refused", reason: "The source turned a request down; the reader waits a day and then asks once.", nextTry: iso(pausedAt != null ? pausedAt + DAY : null) };
+  if (c.state === "ok") return { status: "live", reason: c.cls === "on-view" ? "Read when a page asks for it." : c.cls === "retired" ? "Retired: no longer read." : "Read within its cadence.", nextTry: c.cls === "warmed" ? iso(due) : null };
+  const why = c.state === "failing" ? `Its last ${c.failures} reads failed.` : c.state === "empty" ? `Its last ${c.emptyReads} reads answered with nothing.` : c.state === "unknown" ? "No cadence has been recorded for it yet." : c.ageHours == null ? "It has never been read successfully." : `Last read ${span(c.ageHours)} ago, past twice its ${c.everyHours != null ? span(c.everyHours) : "set"} cadence.`;
+  return { status: "late", reason: `${why} It is read again on the next collector run.`, nextTry: null };
+}
+
+function judgeBase(row: FeedRow, now: number): FeedCheck {
   const v = asObject(row.value) ?? {};
   const rule = ruleFor(row.key);
   const cls: FeedCls = rule ? rule.cls : "unlisted";

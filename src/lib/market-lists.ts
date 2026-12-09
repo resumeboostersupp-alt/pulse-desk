@@ -7,6 +7,8 @@
 // text, so nothing here may be named after them.
 
 import { KRAKEN_COINS, MORE_COINBASE_COINS } from "./more-coins-data.ts";
+import { VENUE_COINS } from "./venue-coins-data.ts";
+import { VENUE_NAME, type CoinVenue } from "./venue-coins.ts";
 
 export type BoardKind = "equity" | "crypto" | "fx" | "futures";
 
@@ -79,10 +81,17 @@ export const COINBASE_ONLY_COINS = new Set([...ADDED_COINS.map((c) => c.symbol).
  * daily candles on the chart). The Kraken ones are priced by Kraken's ticker on the board's 15-second poll (Kraken has
  * no socket on this site) and charted from Kraken's daily bars; their change is since 00:00 UTC, Kraken's day open.
  */
-export const MORE_COIN_ITEMS: Array<{ symbol: string; label: string; name: string; venue: "coinbase" | "kraken" }> = [
+export const MORE_COIN_ITEMS: Array<{ symbol: string; label: string; name: string; venue: "coinbase" | "kraken" | CoinVenue }> = [
   ...MORE_COINBASE_COINS.map(([symbol, label, name]) => ({ symbol, label, name, venue: "coinbase" as const })),
   ...KRAKEN_COINS.map(([symbol, label, name]) => ({ symbol, label, name: name === label ? `${label} (Kraken)` : `${name} (Kraken)`, venue: "kraken" as const })),
+  // Feeds round 4 (2026-12-08): coins neither Coinbase nor Kraken carries here, from five further exchanges' public
+  // tickers (venue-coins.ts). The venue is in the name; a USDT market says so (its price is in USDT, not converted).
+  ...VENUE_COINS.map(([symbol, label, name, venue, , quote]) => ({ symbol, label, name: `${name} (${VENUE_NAME[venue]}${quote === "USDT" ? ", in USDT" : ""})`, venue })),
 ];
+/** Coins read from one of the further exchanges by board id: the venue, its pair name and the quote currency. Polled only (no socket). */
+export const VENUE_PAIRS: ReadonlyMap<string, { venue: CoinVenue; pair: string; quote: "USD" | "USDT" }> = new Map(VENUE_COINS.map(([id, , , venue, pair, quote]) => [id, { venue, pair, quote }]));
+/** Whether a coin id is priced by a further exchange's poll (no Coinbase product, no socket of any kind). */
+export const isPolledCoin = (id: string | null | undefined): boolean => VENUE_PAIRS.has(String(id ?? ""));
 /** Kraken coins by board id: the Kraken pair name (for its bars) and ticker key (for its prices). */
 export const KRAKEN_PAIRS: ReadonlyMap<string, { pair: string; key: string }> = new Map(KRAKEN_COINS.map(([id, , , pair, key]) => [id, { pair, key }]));
 /** Whether a coin id is read from Kraken (no Coinbase product, no socket). */

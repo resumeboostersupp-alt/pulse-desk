@@ -10,6 +10,16 @@ export type FeedsLiveView = {
   monitors: { text: string; findings: MonitorFinding[] };
   warmed: number;
   onView: number;
+  /** Feeds round 4: every kept feed that is not live now, with the monitor's status, the reason and the next try (ISO or null). */
+  notLive?: Array<{ key: string; status: "late" | "refused" | "paused-by-us"; reason: string; nextTry: string | null }>;
+  /** Hosts the site does not ask by any route (the refused-host gate), with why. */
+  gated?: Array<{ host: string; why: string }>;
+  /** The price check's kept disagreements over the last day (price-consensus.ts); null before the table exists. */
+  priceChecks?: { rows: number; markets: number; rejected: number; bySource: Record<string, number> } | null;
+  /** Tick-to-screen delay the browsers reported over the last day, per live source (stream-delay.ts). */
+  delays?: import("@/lib/stream-delay").DelaySummary[];
+  /** Splits recorded against the stored closes (price-adjustments.ts), newest first. */
+  adjustments?: Array<{ symbol: string; effective: string; ratio: string }>;
 };
 
 /**
@@ -33,6 +43,12 @@ export const loadFeedsLive = createServerFn({ method: "GET" }).handler(async ():
       monitors: { text: mon.monitorsSentence(report), findings: (report?.findings ?? []).filter((f) => f.level === "amber") },
       warmed: v.total,
       onView: v.onView.total,
+      // Kept copies no reader rule names have no cadence to be late against; they are counted apart (the sentence above).
+      notLive: v.feeds.filter((f) => (f.cls === "warmed" || f.cls === "on-view") && f.status && f.status !== "live").map((f) => ({ key: f.key, status: f.status as "late" | "refused" | "paused-by-us", reason: f.reason ?? f.text, nextTry: f.nextTry ?? null })).slice(0, 60),
+      gated: (await import("@/lib/ingest/refused-hosts")).REFUSED_HOSTS.filter((r) => r.gate).map((r) => ({ host: r.host, why: r.why })),
+      priceChecks: await (await import("@/lib/price-consensus.server")).priceCheckDay(sql).catch(() => null),
+      delays: await (await import("@/lib/stream-delay.server")).readDelays(sql).catch(() => []),
+      adjustments: (await (await import("@/lib/price-adjustments.server")).adjustmentsFor(sql).catch(() => [])).slice(0, 20).map((a) => ({ symbol: a.symbol, effective: a.effective, ratio: a.ratio })),
     };
   } catch {
     return null;

@@ -381,7 +381,39 @@ const CAL_NEAR_MS = 20 * 3600_000;
 const CAL_FAR_MS = 72 * 3600_000;
 const CAL_FAIL_MS = 6 * 3600_000;
 export const CALENDAR_SOURCE = "Nasdaq earnings calendar (Zacks)";
+/**
+ * The replacement route (feeds round 4, 2026-12-08): api.nasdaq.com refused this site and is not asked again, so the
+ * whole-market calendar comes from Alpha Vantage's EARNINGS_CALENDAR (owner's key, ONE request for three months, at
+ * most once every 20 hours: outside/alpha-vantage.ts). It carries the expected day, the fiscal quarter end and the
+ * EPS estimate; before/after the bell only where the answer says. Dividends, splits and IPO dates were Nasdaq's and
+ * have no replacement here (splits: price-adjustments.ts reads them from the price history).
+ */
+export const CALENDAR_SOURCE_AV = "Alpha Vantage earnings calendar";
+const CALENDAR_SOURCES: readonly string[] = [CALENDAR_SOURCE, CALENDAR_SOURCE_AV];
+const fromCalendar = (sources: readonly string[] | undefined) => !!sources?.some((x) => CALENDAR_SOURCES.includes(x));
+const AV_EVERY_MS = 20 * 3600_000;
+export type AvCalendarRow = { symbol: string; reportDate: string; fiscalDateEnding: string | null; estimate: number | null; currency: string; timing: "b" | "a" | "-" };
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** Alpha Vantage's calendar as the day-keyed store: every weekday in the window gets a parsed read (an empty one too). */
+export function calendarFromAlphaVantage(rows: readonly AvCalendarRow[], today: string, nowIso: string): CalendarStore {
+  const days: CalendarStore["days"] = {};
+  for (const d of calendarDays(today)) days[d] = { at: nowIso, ok: true, rows: [] };
+  for (const r of rows) {
+    const day = days[r.reportDate];
+    // Dollar reporters only (the estimate is shown as dollars a share); a weekend or holiday date is outside the store.
+    if (!day || r.currency !== "USD") continue;
+    const sym = r.symbol.trim().toUpperCase().replace(/[/\- ]/g, ".");
+    if (!/^[A-Z]{1,6}(\.[A-Z]{1,2})?$/.test(sym) || day.rows.some((x) => x[0] === sym)) continue;
+    const m = r.fiscalDateEnding?.match(/^(\d{4})-(\d{2})-\d{2}$/);
+    day.rows.push([sym, r.timing, m ? `${MONTHS[Number(m[2]) - 1]} ${m[1]}` : null, r.estimate]);
+  }
+  return { days, source: CALENDAR_SOURCE_AV, readAt: nowIso };
+}
 export type CalendarStore = {
+  /** Which calendar filled the store (absent: Nasdaq's, the only one before 2026-12-08), and when it was last read whole. */
+  source?: string;
+  readAt?: string;
   /** Per weekday read: when, whether the answer parsed, and the rows (CalendarRow tuples). */
   days: Record<string, { at: string; ok: boolean; rows: CalendarRow[] }>;
 };
@@ -428,18 +460,18 @@ export function calendarHits(store: CalendarStore, today: string): Map<string, {
 }
 
 /** A stock's record with the calendar's date applied (the last report kept as per-stock reads keep it), or null when nothing changes. */
-export function applyCalendarHit(rec: CompanyRecord, hit: { date: string; row: CalendarRow }, now: number, today: string): CompanyRecord | null {
+export function applyCalendarHit(rec: CompanyRecord, hit: { date: string; row: CalendarRow }, now: number, today: string, source: string = CALENDAR_SOURCE): CompanyRecord | null {
   const [, t, fq, consensus] = hit.row;
   const timing = t === "b" ? "before the open" : t === "a" ? "after the close" : null;
   const e = rec.earnings;
-  const same = e?.date === hit.date && e.timing === timing && e.fiscalQuarter === fq && e.consensus === consensus;
+  const same = e?.date === hit.date && e.timing === timing && e.fiscalQuarter === fq && e.consensus === consensus && !!e?.sources.includes(source);
   const fresh = rec.earningsAt != null && now - Date.parse(rec.earningsAt) < CAL_NEAR_MS;
   if (same && fresh) return null;
   const out: CompanyRecord = { ...rec, earningsAt: new Date(now).toISOString() };
   if (e?.date && e.date < hit.date && e.date <= today && (!rec.lastReported || rec.lastReported.date < e.date)) out.lastReported = { date: e.date, fq: e.fiscalQuarter ?? null };
   // Finnhub's agreement is kept only while the day is unchanged.
   const confirmed = e?.date === hit.date && !!e?.confirmed;
-  const sources = [CALENDAR_SOURCE, ...(confirmed ? (e?.sources ?? []).filter((s) => s === "Finnhub") : [])];
+  const sources = [source, ...(confirmed ? (e?.sources ?? []).filter((s) => s === "Finnhub") : [])];
   out.earnings = { date: hit.date, timing, fiscalQuarter: fq, consensus, confirmed, sources };
   return out;
 }
@@ -490,7 +522,7 @@ export async function coverageList(): Promise<string[]> {
 
 // ------------------------------------------------------------------ the collector step
 
-export type CollectOptions = { budgetMs?: number; fetch?: Fetcher; now?: number; gapMs?: number; listed?: string[]; finnhubKey?: string | null };
+export type CollectOptions = { budgetMs?: number; fetch?: Fetcher; now?: number; gapMs?: number; listed?: string[]; finnhubKey?: string | null; /** Alpha Vantage's whole-market calendar (tests hand in a fake). */ avCalendar?: (now: number) => Promise<AvCalendarRow[] | null> };
 
 export async function collectCatalysts(sql: Sql, opts: CollectOptions = {}): Promise<string> {
   const started = Date.now();
@@ -537,6 +569,23 @@ export async function collectCatalysts(sql: Sql, opts: CollectOptions = {}): Pro
       refusal = { host: NASDAQ_HOST, status: r.refused.status, at: new Date(now).toISOString() };
     }
   }
+  // Nasdaq on hold (it is on the refused list): the whole-market calendar from Alpha Vantage, one request, at most
+  // once every 20 hours (the stamp is in the store, so a new server instance does not ask again).
+  let avNote = "";
+  if (refusal) {
+    const lastAv = cal.source === CALENDAR_SOURCE_AV && cal.readAt ? Date.parse(cal.readAt) : NaN;
+    if (!(now - lastAv < AV_EVERY_MS)) {
+      const read = opts.avCalendar ?? (async (t: number) => (await import("./outside/alpha-vantage.ts")).earningsCalendar(t));
+      const rows = await read(now).catch(() => null);
+      if (rows && rows.length) {
+        cal = calendarFromAlphaVantage(rows, today, new Date(now).toISOString());
+        await kvSet(sql, CALENDAR_KEY, cal);
+        calReads = 1;
+        avNote = `; earnings calendar from Alpha Vantage (${rows.length} companies)`;
+      } else avNote = "; Alpha Vantage's earnings calendar was not read (no key, over its daily allowance, or no answer)";
+    }
+  }
+  const calSource = cal.source ?? CALENDAR_SOURCE;
   const hits = calendarHits(cal, today);
   const calWrites: Array<{ key: string; value: CompanyRecord }> = [];
   for (const s of order) {
@@ -546,14 +595,14 @@ export async function collectCatalysts(sql: Sql, opts: CollectOptions = {}): Pro
       const rec = stored.get(s);
       const d = rec?.earnings?.date;
       const day = d ? cal.days[d] : undefined;
-      if (rec?.earnings?.sources.includes(CALENDAR_SOURCE) && d && d >= today && day?.ok && rec.earningsAt && day.at > rec.earningsAt) {
+      if (fromCalendar(rec?.earnings?.sources) && d && d >= today && day?.ok && rec.earningsAt && day.at > rec.earningsAt) {
         const cleared: CompanyRecord = { ...rec, earnings: null, earningsAt: null };
         stored.set(s, cleared);
         calWrites.push({ key: `${RECORD_PREFIX}${s}`, value: cleared });
       }
       continue;
     }
-    const next = applyCalendarHit(stored.get(s) ?? emptyRecord(s), hit, now, today);
+    const next = applyCalendarHit(stored.get(s) ?? emptyRecord(s), hit, now, today, calSource);
     if (!next) continue;
     stored.set(s, next);
     calWrites.push({ key: `${RECORD_PREFIX}${s}`, value: next });
@@ -587,7 +636,7 @@ export async function collectCatalysts(sql: Sql, opts: CollectOptions = {}): Pro
   for (const s of order) {
     const rec = stored.get(s);
     if (hits.has(s)) next.calendarHits!++;
-    if (rec?.earningsAt && !rec.earnings?.sources.includes(CALENDAR_SOURCE)) next.ownReads!++;
+    if (rec?.earningsAt && !fromCalendar(rec.earnings?.sources)) next.ownReads!++;
     if (rec?.earningsAt || calendarCovers) next.read.push(s);
     if (!rec) continue;
     const withMarket: CompanyRecord = { ...rec, split: rec.split ?? (macro.splits[s] ? macro.splits[s] : null), ipoDate: rec.ipoDate ?? macro.ipos[s] ?? null };
@@ -607,7 +656,7 @@ export async function collectCatalysts(sql: Sql, opts: CollectOptions = {}): Pro
   }
   if (reportedChanged) await kvSet(sql, REPORTED_KEY, reported);
   const covered = next.read.length;
-  const calNote = `; calendar: ${calReads} days read, through ${through ?? "–"}, ${next.calendarHits} stocks dated`;
+  const calNote = `; calendar: ${calReads} ${cal.source === CALENDAR_SOURCE_AV ? "whole read" : "days read"}, through ${through ?? "–"}, ${next.calendarHits} stocks dated${avNote}`;
   const paused = Object.keys(macro.paused).length ? `; paused today: ${Object.keys(macro.paused).join(", ")}` : "";
   if (refusal && !stopNote) return `catalysts: ${NASDAQ_HOST} is on hold after a refusal recorded ${refusal.at.slice(0, 10)}; ${covered} of ${order.length} stocks have a stored read${calNote}; ${macro.releases.length} agency dates${paused}`;
   return `catalysts: read ${readStocks} stocks (${reads} requests)${stopNote}; ${covered} of ${order.length} stocks have a stored read${calNote}; ${macro.releases.length} agency dates${paused}`;

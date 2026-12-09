@@ -57,5 +57,7 @@ export async function networkBlock(sql: Sql) {
     quotas,
     keyedSources: KEYED_SOURCES.length,
     instance: { since: new Date(meter.startedAt).toISOString(), hosts: Object.fromEntries([...meter.instance].sort((a, b) => b[1].requests - a[1].requests).slice(0, 40)) },
+    // Requests the refused-host gate stopped in this instance (never sent): host -> count (feeds round 4).
+    gated: Object.fromEntries(meter.gated),
   };
 }

@@ -1,0 +1,171 @@
+[
+ {
+  "id": "btc-bitcoin",
+  "name": "Bitcoin",
+  "symbol": "BTC",
+  "rank": 1,
+  "quotes": {
+   "USD": {
+    "price": 47447.05431057232,
+    "volume_24h": 22093164706.735157,
+    "market_cap": 954772471527
+   }
+  }
+ },
+ {
+  "id": "eth-ethereum",
+  "name": "Ethereum",
+  "symbol": "ETH",
+  "rank": 2,
+  "quotes": {
+   "USD": {
+    "price": 1434.1122700605188,
+    "volume_24h": 7261986909.313816,
+    "market_cap": 175370622588
+   }
+  }
+ },
+ {
+  "id": "usdc-usd-coin",
+  "name": "USDC",
+  "symbol": "USDC",
+  "rank": 4,
+  "quotes": {
+   "USD": {
+    "price": 1.0001250554518644,
+    "volume_24h": 14497671133.777824,
+    "market_cap": 69407747670
+   }
+  }
+ },
+ {
+  "id": "cro-cryptocom-chain",
+  "name": "Cronos",
+  "symbol": "CRO",
+  "rank": 43,
+  "quotes": {
+   "USD": {
+    "price": 0.034857807633651844,
+    "volume_24h": 2871195.124160176,
+    "market_cap": 1812080659
+   }
+  }
+ },
+ {
+  "id": "okb-okb",
+  "name": "OKB",
+  "symbol": "OKB",
+  "rank": 44,
+  "quotes": {
+   "USD": {
+    "price": 79.00681060114447,
+    "volume_24h": 22068107.39999888,
+    "market_cap": 1659143022
+   }
+  }
+ },
+ {
+  "id": "gt-gatechain-token",
+  "name": "GateToken",
+  "symbol": "GT",
+  "rank": 78,
+  "quotes": {
+   "USD": {
+    "price": 6.096968495233508,
+    "volume_24h": 14547980.52103893,
+    "market_cap": 728251712
+   }
+  }
+ },
+ {
+  "id": "aster-aster",
+  "name": "Aster",
+  "symbol": "ASTER",
+  "rank": 87,
+  "quotes": {
+   "USD": {
+    "price": 0.39008291254895777,
+    "volume_24h": 30307609.891715128,
+    "market_cap": 646640444
+   }
+  }
+ },
+ {
+  "id": "lit-lighter",
+  "name": "Lighter",
+  "symbol": "LIT",
+  "rank": 100,
+  "quotes": {
+   "USD": {
+    "price": 1.858859506558445,
+    "volume_24h": 37227140.5244416,
+    "market_cap": 464714876
+   }
+  }
+ },
+ {
+  "id": "skyai-skyai",
+  "name": "SKYAI",
+  "symbol": "SKYAI",
+  "rank": 349,
+  "quotes": {
+   "USD": {
+    "price": 0.03711261069768296,
+    "volume_24h": 9342534.919148594,
+    "market_cap": 37112610
+   }
+  }
+ },
+ {
+  "id": "usdc-ccip-bridged-usdc-ronin",
+  "name": "CCIP Bridged USDC (Ronin)",
+  "symbol": "USDC",
+  "rank": 501,
+  "quotes": {
+   "USD": {
+    "price": 0.9991764407714786,
+    "volume_24h": 135468.03687131836,
+    "market_cap": 19195749
+   }
+  }
+ },
+ {
+  "id": "h-humanity",
+  "name": "Humanity",
+  "symbol": "H",
+  "rank": 721,
+  "quotes": {
+   "USD": {
+    "price": 0.00475960649989262,
+    "volume_24h": 5886598.308162923,
+    "market_cap": 8686281
+   }
+  }
+ },
+ {
+  "id": "usdc-usdc-wormhole-sui",
+  "name": "USDC (Wormhole) SUI",
+  "symbol": "USDC",
+  "rank": 1015,
+  "quotes": {
+   "USD": {
+    "price": 1.0003011710970424,
+    "volume_24h": 36786.37515674132,
+    "market_cap": 2980786
+   }
+  }
+ },
+ {
+  "id": "lit-timeless",
+  "name": "Timeless",
+  "symbol": "LIT",
+  "rank": 1701,
+  "quotes": {
+   "USD": {
+    "price": 0.0004548838385948156,
+    "volume_24h": 20121.67357948995,
+    "market_cap": 79447
+   }
+  }
+ }
+]

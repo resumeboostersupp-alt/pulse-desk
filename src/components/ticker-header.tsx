@@ -3,6 +3,7 @@
 // trust it (register 2026-12-07-ticker-header-readings-history), then the live price, the day's and the year's range,
 // volume against its usual, size, dates ahead and the listing facts. Every figure names its source and day; "–" when
 // missing. Arithmetic on figures the page already reads, plus one store-only read (loadTickerProfile). Not advice.
+import { PriceCheck } from "@/components/price-check";
 import { useEffect, useMemo, useState, type ReactElement } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Link2, Plus, X } from "lucide-react";
@@ -110,6 +111,8 @@ export function TickerPrice({ market, fallback, change, lastClose }: { market: M
           {fallback.price != null && change != null && Number.isFinite(change) ? pctTxt(change) : DASH}
         </span>
       </p>
+      {/* Which source the price came from and whether the other live sources agree (feeds round 4, price-consensus.ts). */}
+      <PriceCheck id={market.id} kind={market.kind} stream={quote} />
       {session && quote && lastClose ? (
         <p className="text-xs text-muted" title="A trade outside regular hours (9:30 AM–4:00 PM ET), against the newest regular-session close.">
           {session}: <span className="font-mono">{priceTxt(quote.price)}</span> <span className={quote.price >= lastClose ? "text-up" : "text-down"}>{pctTxt(quote.price / lastClose - 1)}</span> from the close {priceTxt(lastClose)}

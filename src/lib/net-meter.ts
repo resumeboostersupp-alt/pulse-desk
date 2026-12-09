@@ -17,6 +17,10 @@
 // Pure apart from the global fetch it wraps and the clock; net-meter.test.ts pins the counting rules down.
 
 import { REFUSAL_STATUSES, hostOf, isChallenge } from "./polite-fetch.ts";
+import { gatedHost } from "./ingest/refused-hosts.ts";
+
+/** The header on an answer the gate made itself: no request left the server (feeds round 4). */
+export const GATE_HEADER = "x-pulse-gate";
 
 export type Tally = { requests: number; refusals: number; failures: number; cacheHits: number; cacheMisses: number };
 const zero = (): Tally => ({ requests: 0, refusals: 0, failures: 0, cacheHits: 0, cacheMisses: 0 });
@@ -39,6 +43,8 @@ export class NetMeter {
   readonly quotas = new Map<string, ProviderQuota>();
   /** The last refusal seen per host (status, challenge page or not, when): the lanes' host_state reads it (jobs/host-state.server.ts). */
   readonly lastRefusal = new Map<string, { status: number | null; challenge: boolean; at: number }>();
+  /** Requests the gate stopped (a refused host, ingest/refused-hosts.ts): host -> count since this instance started. Never sent, so never in the tally. */
+  readonly gated = new Map<string, number>();
   readonly startedAt: number;
   private readonly clock: () => number;
   constructor(clock: () => number = Date.now) {
@@ -112,6 +118,11 @@ export function meteredFetch(inner: typeof fetch, meter: NetMeter): typeof fetch
   return function meteredFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : (input as Request).url;
     const host = /^https?:\/\//i.test(url) ? hostOf(url) : "";
+    // A refused host is never contacted, by any route: the caller gets a refusal it already knows how to honour.
+    if (host && gatedHost(host)) {
+      meter.gated.set(host, (meter.gated.get(host) ?? 0) + 1);
+      return Promise.resolve(new Response("", { status: 403, headers: { [GATE_HEADER]: "refused-host", "content-type": "text/plain" } }));
+    }
     const p = inner(input, init);
     if (!host) return p;
     return p.then(

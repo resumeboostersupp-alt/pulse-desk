@@ -281,7 +281,7 @@ function Health({ r }: { r: BoardRow }) {
       </div>
       <CashPileLine pile={h.pile} compact className="mt-0.5" />
       <div className="mt-0.5 line-clamp-2 text-muted" title={[h.note, ...h.cautions].join(" ")}>{h.note || dash}</div>
-      <div className="text-[10px] text-muted">{h.quarterEnd ? `Quarter to ${h.quarterEnd}` : dash}{num(h.ageDays) ? `, ${h.ageDays} days old` : ""} · {h.from === "under-10" ? "Under $10 reader" : "any-price reader"}</div>
+      <div className="text-[10px] text-muted">{h.quarterEnd ? `Quarter to ${h.quarterEnd}` : dash}{num(h.ageDays) ? `, ${h.ageDays} days old` : ""} · {h.from === "sec-filings" ? "SEC filings" : h.from === "under-10" ? "Under $10 reader" : "any-price reader"}</div>
       <NewerQuarterLabel date={h.newerReported} />
     </div>
   );

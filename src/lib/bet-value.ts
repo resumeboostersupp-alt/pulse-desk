@@ -597,6 +597,8 @@ export function moneyFor(card: Pick<EventCard, "venue" | "title" | "url" | "seen
   for (const l of locks) {
     const venueOk = l.venue === card.venue || l.venue === "both";
     if (!venueOk || !l.legs.some((g) => g.event === card.title)) continue;
+    // Nothing standing at the quote: a lock-in that rounds to $0.00 is not money on the table.
+    if (!(l.profit >= 0.005) || !(l.outlay >= 0.005)) continue;
     out.push({ kind: "lock-in set", text: `${l.kind === "cross" ? "A pair across the two exchanges" : "A set of this question's outcomes"} locks in ${usd(l.profit)} on ${usd(l.outlay)} after fees`, profit: l.profit, checkedAt: l.checkedAt, url: l.url || null });
   }
   for (const o of outcomes) {

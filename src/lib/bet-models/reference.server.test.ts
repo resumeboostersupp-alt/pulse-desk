@@ -160,15 +160,20 @@ test("the record grades itself from settled bets, and only rows from the record'
   await runBetModels(sql, now, { chain: async () => chain() });
   await sql.query(`insert into bet_results (venue, id, yes) values ('kalshi', 'KXHIGH-A', true), ('kalshi', 'KXBTC-B', false), ('kalshi', 'KXFED-A', null)`);
   const recs = await modelRecords(sql, now);
-  const today = new Date(now).toISOString().slice(0, 10);
-  const counted = today >= "2026-12-09";
+  // The references carry the database's own day (current_date) and the flags the UTC day of their write. The live
+  // database keeps UTC, so the two agree there; this in-memory one keeps the machine's zone, so between midnight UTC
+  // and local midnight the flag counts a day before its reference does. Each is checked on its own basis.
+  const dbDay = String(((await sql.query(`select current_date::text as d`)) as unknown as Array<{ d: string }>)[0].d);
+  const flagDay = new Date(now).toISOString().slice(0, 10);
+  const counted = flagDay >= "2026-12-09" && dbDay >= "2026-12-09";
+  if (flagDay >= "2026-12-09" && !counted) return;
   const w = recs.find((r) => r.family === "weather")!;
   assert.equal(w.flags, counted ? 1 : 0);
   if (counted) {
     assert.equal(w.graded, 1);
     assert.equal(w.won, 1);
     assert.ok(Math.abs(w.result! - (1 - 0.325)) < 1e-9);
-    assert.ok(Math.abs(w.logLossRef! + Math.log(0.49)) < 1e-9 && Math.abs(w.logLossMid! + Math.log(0.3)) < 1e-9);
+assert.ok(Math.abs(w.logLossRef! + Math.log(0.49)) < 1e-9 && Math.abs(w.logLossMid! + Math.log(0.3)) < 1e-9);
     const c = recs.find((r) => r.family === "crypto")!;
     assert.equal(c.won, 0);
     assert.equal(c.refs, 3);

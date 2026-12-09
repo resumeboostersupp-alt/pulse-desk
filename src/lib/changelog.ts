@@ -8,6 +8,28 @@ export type Release = { date: string; title: string; changes: Change[] };
 
 export const CHANGELOG: Release[] = [
   {
+    date: "2026-12-09",
+    title: "Bet cards: no empty lock-ins",
+    changes: [
+      { kind: "fix", text: "Kalshi and Polymarket cards: \"Money on the table\" listed pairs that \"lock in $0.00 on $0.00 after fees\" when no size was standing at the quote. A lock-in that rounds to nothing is no longer listed." },
+    ],
+  },
+  {
+    date: "2026-12-08",
+    title: "Crisper data: a price check on every market page, 71 more coins, company figures from SEC filings, and no request ever sent to a host that refused the site",
+    changes: [
+      { kind: "feature", text: "Market pages for stocks and coins now say where the price came from. Under the big price a \"Price check\" line names the source shown (for a US stock Alpaca's IEX feed, Yahoo or Pyth; for a coin its exchange, Kraken or Pyth) and whether the other live sources agree; hover for each source's own print and the reason this one was chosen. One source's own print is shown, never an average. A print that two other sources both contradict is left out; when only one source is fresh the line says so (\"IEX only\")." },
+      { kind: "feature", text: "71 more coins on the Crypto board, search and coin pages, from five further exchanges (OKX 29, KuCoin 26, Gate.io 15, Bitstamp 1; Crypto.com had none that passed). A coin is added only with $500,000 or more traded in a day on that exchange and a CoinPaprika listing of the same ticker within 3% of its price, so a different token that shares a ticker is left out. No dollar pegs, wrapped copies, leveraged tokens or tokenised stocks. Each row names its exchange and says when the market is in USDT. These rows are polled, not streamed. The board went from 111 coins to 182." },
+      { kind: "feature", text: "Company figures (revenue growth, cash, runway) on Explosive, the Screener and the daily tabs now come from each company's own SEC filings where the stored Nasdaq read is missing or older, labelled \"SEC filings\". Nasdaq's site stopped answering this site on 2026-12-08." },
+      { kind: "feature", text: "The earnings calendar is read from Alpha Vantage (one request for the next three months) while Nasdaq's is not available. Dates and EPS estimates are back on the catalyst chips; before or after the bell shows only where the source says." },
+      { kind: "feature", text: "The list of every US listing now keeps each day's changes: new listings, delistings, renames, exchange moves and ticker changes (the old and new symbols are linked). It also carries when-issued and Nasdaq's deficient and delinquent flags. On 2026-12-08: 13,274 listings, 359 flagged deficient, 38 delinquent, 2 when-issued, 38 test issues left out." },
+      { kind: "feature", text: "Splits on stored closes: when a stored daily close jumps by the size of a split and the price source reports a matching split, the site records it and can put earlier closes on today's share basis. Stored closes are never rewritten." },
+      { kind: "feature", text: "Macro figures keep their history of revisions: for 14 headline series (payrolls, unemployment, CPI, PCE prices, GDP, retail sales and others) the first print and every later revision are stored with the day each became known, from ALFRED." },
+      { kind: "feature", text: "Sources page, \"Feeds always live\": every feed that is not live now says whether it is late, refused by its source, or paused by us, with the reason and the next try. The same panel lists the hosts the site does not ask, the price check's disagreements over the last day, the splits recorded, and the live streams' tick-to-screen delay as visitors' browsers measured it (also in the header's Live chip on hover)." },
+      { kind: "fix", text: "A host that has refused the site is now never contacted, by any reader, check or retry. Before this, Nasdaq's site was still probed by the connection check and each reader's hold lifted itself after a week \"for one more try\". The Wikipedia poll-table reader is stopped by the same rule (Wikimedia refused automated reads)." },
+    ],
+  },
+  {
     date: "2026-12-08",
     title: "Kalshi and Polymarket: an outside reference chance per kind of question, and mismatches to watch (all untested)",
     changes: [

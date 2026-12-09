@@ -100,10 +100,32 @@ export async function collectListings(sql: Sql, now: Date = new Date(), fetcher:
   }
   const dir = buildDirectory(files[0], files[1], now.toISOString());
   if (dir.total < MIN_DIRECTORY_ROWS) return `listings failed: only ${dir.total} rows, the files look cut off; the kept list stays`;
+  // Feeds round 4: the flags (when-issued, Nasdaq's financial status) from the same two texts, and the day's changes
+  // against the list stored before (listing-history.ts; table listing_events, migration 0074). No extra request.
+  const { listingFlags, diffListings, diffNote } = await import("./listing-history.ts");
+  const fl = listingFlags(files[0], files[1]);
+  dir.flags = fl.flags;
+  dir.testIssues = fl.testIssues;
+  let changes = "";
+  const before = kept ? storedDirectory(kept.value) : null;
+  if (before) {
+    const d = diffListings(before.rows, dir.rows);
+    changes = `; ${diffNote(d)}`;
+    if (d.events.length) {
+      try {
+        const day = now.toISOString().slice(0, 10);
+        await sql`insert into listing_events (day, symbol, event, detail)
+          select ${day}::date, x.symbol, x.event, x.detail from jsonb_to_recordset(${JSON.stringify(d.events)}::jsonb) as x(symbol text, event text, detail jsonb)
+          on conflict (day, symbol, event) do nothing`;
+      } catch (error) {
+        changes += ` (not stored: ${error instanceof Error ? error.message.slice(0, 80) : "error"})`;
+      }
+    }
+  }
   await writeKv(sql, DIRECTORY_KEY, dir);
   directoryMemo = { at: Date.now(), dir };
   const k = dir.byKind;
-  return `listings stored ${dir.total} (${k.s ?? 0} stocks, ${k.a ?? 0} ADRs, ${k.f ?? 0} funds, ${k.p ?? 0} preferred, ${k.w ?? 0} warrants, ${k.u ?? 0} units, ${k.r ?? 0} rights, ${k.n ?? 0} notes)`;
+  return `listings stored ${dir.total} (${k.s ?? 0} stocks, ${k.a ?? 0} ADRs, ${k.f ?? 0} funds, ${k.p ?? 0} preferred, ${k.w ?? 0} warrants, ${k.u ?? 0} units, ${k.r ?? 0} rights, ${k.n ?? 0} notes; ${fl.whenIssued} when-issued, ${fl.deficient + fl.delinquent + fl.bankrupt} with a Nasdaq status flag, ${fl.testIssues} test issues left out)${changes}`;
 }
 
 let directoryMemo: { at: number; dir: Directory } | null = null;

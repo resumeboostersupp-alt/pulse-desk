@@ -4,6 +4,7 @@
 // last day (a source that keeps flapping), when a collector has held itself off a source for a day or more and will
 // not start again by itself, or when a reader that pauses itself for a day has done so on 3 of the last 5 days.
 // Anything newer, and any key not set, is listed as WATCH and raises no alarm.
+import { gatedHost } from "./ingest/refused-hosts.ts";
 import type { ConnReport, ConnState } from "./connections.ts";
 
 export type SourceHistoryEntry = {
@@ -215,6 +216,8 @@ export type Pause = {
   connections: string[];
   /** The hosts a host-keyed record holds off (accepted refusals left out); empty when the record is not host-keyed. */
   hosts?: string[];
+  /** Every host this pause holds off is on the refused-host gate (ingest/refused-hosts.ts): never lifted, never an alarm. */
+  gated?: boolean;
 };
 
 /**
@@ -240,7 +243,12 @@ export function readPauses(rows: Array<{ key: string; value: unknown; at: string
     const active = times.until != null ? times.until > now : rule === "manual" ? true : hours < 24;
     const hosts = hostKeys(value);
     const connections = hosts.length ? def.connections.filter((id) => { const h = hostOf(id); return h == null || hosts.includes(h); }) : def.connections;
+    // A hold on a gated host is never lifted for "one more try": the gate would stop the request anyway, and a refused
+    // host is not asked again until the owner clears it (feeds round 4).
+    const heldHosts = hosts.length ? hosts : [...new Set(connections.map((id) => hostOf(id)).filter((h): h is string => !!h))];
+    const gated = heldHosts.length > 0 && heldHosts.every((h) => gatedHost(h) != null);
     out.push({
+      ...(gated ? { gated: true } : {}),
       key: row.key,
       source: def.source,
       rule,
@@ -248,7 +256,7 @@ export function readPauses(rows: Array<{ key: string; value: unknown; at: string
       until: times.until != null ? new Date(times.until).toISOString() : null,
       hours,
       active,
-      retry: rule === "manual" && times.until == null && hours >= RETRY_DAYS * 24,
+      retry: !gated && rule === "manual" && times.until == null && hours >= RETRY_DAYS * 24,
       connections,
       hosts,
     });
@@ -347,6 +355,11 @@ export function judgeSources(history: SourceHistory, pauses: Pause[], now: numbe
     const times = recurCount(pauseDays[p.key], now);
     // A host-keyed record holds off only the hosts it names; the reader's other hosts keep being read.
     const who = p.hosts?.length ? ` (${p.hosts.join(", ")} only; its other hosts are still read)` : "";
+    if (p.gated) {
+      // Paused by us: the host refused this site and is on the gate, so nothing is sent to it. Amber, never an alarm.
+      watch.push({ id: p.key, name: p.source, text: `${p.source}${who}: paused by us. The host refused this site ${span(p.hours)} ago and is on the refused list, so no request is made to it by any route until the owner clears it.` });
+      continue;
+    }
     const base = p.until
       ? `${p.source}${who}: the reader stopped itself after a refusal ${span(p.hours)} ago and starts again by itself after ${utc(p.until)}.`
       : p.rule === "manual"

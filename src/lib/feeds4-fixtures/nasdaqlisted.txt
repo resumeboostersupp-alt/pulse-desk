@@ -1,0 +1,18 @@
+Symbol|Security Name|Market Category|Test Issue|Financial Status|Round Lot Size|ETF|NextShares
+AAAP|Pacer Barings CLO Market Flex ETF|G|N|N|100|Y|N
+AACG|ATA Creativity Global - American Depositary Shares, each representing two common shares|S|N|D|100|N|N
+AACI|Armada Acquisition Corp. III - Class A Ordinary Share|G|N|N|100|N|N
+AACIU|Armada Acquisition Corp. III - Units|G|N|N|100|N|N
+AACIW|Armada Acquisition Corp. III - Warrant|G|N|N|100|N|N
+AACO|Abony Acquisition Corp. I - Class A Ordinary Share|G|N|N|100|N|N
+AACG|ATA Creativity Global - American Depositary Shares, each representing two common shares|S|N|D|100|N|N
+AAME|Atlantic American Corporation - Common Stock|G|N|E|100|N|N
+ACTU|Actuate Therapeutics, Inc. - Common stock|G|N|D|100|N|N
+ADBT|Advasa Holdings, Inc. - Common stock|G|N|D|100|N|N
+ADGM|Adagio Medical Holdings, Inc - Common Stock|S|N|D|100|N|N
+AEI|Alset Inc. - Common Stock|S|N|D|100|N|N
+ZAZZT|Tick Pilot Test Stock Class A Common Stock|G|Y|N|100|N|N
+ZBZZT|Test Pilot Test Stock Class B Common Stock|G|Y|N|100|N|N
+CEG|Constellation Energy Corporation - Common Stock When-Issued|Q|N|N|40|N|N
+SNDK|Sandisk Corporation - Common Stock When-Issued|Q|N|N|10|N|N
+File Creation Time: 1208202618:01|||||||

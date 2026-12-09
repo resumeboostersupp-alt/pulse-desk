@@ -5,6 +5,7 @@ import { CHIP_HELP, feedChip, feedLineWords, sourceRowFor, type ChipTone, type H
 import { FEED_SOURCES } from "@/lib/feed-sources";
 import { SiteLink } from "@/components/ui/site-link";
 import { sourceAnchor } from "@/lib/palette";
+import { useStreamDelay } from "@/lib/use-stream-delay";
 
 /**
  * The app shell's pieces (UI/UX round 3, 2026-12-07: "look like an enterprise grade platform"): the header's status
@@ -84,6 +85,8 @@ export function HeaderStatus({ checkedAt, streaming, connecting, health, feedTot
     };
   }, [open]);
   const loaded = health.length >= feedTotal;
+  // Tick-to-screen delay of the live streams on this page (feeds round 4, stream-delay.ts), for the chip's hover text.
+  const delay = useStreamDelay();
   // The Sources page's row names, read the first time the list opens, so each late feed links to its source's row.
   const [rows, setRows] = useState<string[]>([]);
   useEffect(() => {
@@ -97,7 +100,7 @@ export function HeaderStatus({ checkedAt, streaming, connecting, health, feedTot
         <span className="font-medium text-fg">{clock.open ? "Open" : "Closed"}</span>
         <span className="hidden xl:inline">· {clock.detail}</span>
       </span>
-      <span className="status-chip" title={checkedAt ? `Feeds last read ${new Date(checkedAt).toLocaleTimeString("en-US")}` : "Feeds not read yet"} suppressHydrationWarning>
+      <span className="status-chip" title={`${checkedAt ? `Feeds last read ${new Date(checkedAt).toLocaleTimeString("en-US")}` : "Feeds not read yet"}${delay ? `. ${delay}` : ""}`} suppressHydrationWarning>
         <span aria-hidden="true" className={`h-2 w-2 rounded-full ${streaming ? "bg-up motion-safe:animate-pulse" : checkedAt ? "bg-info" : "bg-muted"}`} />
         {streaming ? (
           <span>

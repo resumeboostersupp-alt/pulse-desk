@@ -147,7 +147,13 @@ export function parseOtherListed(text: unknown): ListedRow[] {
   return rows;
 }
 
-export type Directory = { builtAt: string; total: number; byKind: Record<string, number>; byExchange: Record<string, number>; rows: ListedRow[] };
+export type Directory = {
+  builtAt: string; total: number; byKind: Record<string, number>; byExchange: Record<string, number>; rows: ListedRow[];
+  /** Flag letters for flagged symbols only (listing-history.ts: w when-issued, D deficient, E delinquent, Q bankrupt); absent on reads before 2026-12-08. */
+  flags?: Record<string, string>;
+  /** Test issues the files listed and the list left out. */
+  testIssues?: number;
+};
 
 /** Both files' rows, one per symbol (Nasdaq's own file first), sorted by symbol, with counts by kind and exchange code. */
 export function buildDirectory(nasdaqText: unknown, otherText: unknown, builtAt: string): Directory {
@@ -174,7 +180,9 @@ export function storedDirectory(value: unknown): Directory | null {
   if (!v || typeof v !== "object" || !Array.isArray(v.rows) || typeof v.builtAt !== "string" || !Number.isFinite(Date.parse(v.builtAt))) return null;
   if (v.rows.length < MIN_DIRECTORY_ROWS) return null;
   for (const r of v.rows.slice(0, 50)) if (!Array.isArray(r) || r.length !== 5 || typeof r[0] !== "string" || typeof r[1] !== "string") return null;
-  return { builtAt: v.builtAt, total: v.rows.length, byKind: v.byKind ?? {}, byExchange: v.byExchange ?? {}, rows: v.rows as ListedRow[] };
+  const flags = v.flags && typeof v.flags === "object" && !Array.isArray(v.flags) ? { flags: v.flags } : {};
+  const tests = typeof v.testIssues === "number" && Number.isFinite(v.testIssues) ? { testIssues: v.testIssues } : {};
+  return { builtAt: v.builtAt, total: v.rows.length, byKind: v.byKind ?? {}, byExchange: v.byExchange ?? {}, rows: v.rows as ListedRow[], ...flags, ...tests };
 }
 
 /** The answer of a read, in words: a refusal (403, 418, 429, 451, a redirect, or a web page in place of the file) pauses the host. */

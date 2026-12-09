@@ -100,6 +100,39 @@ export function parseListing(csv: unknown): Delisted[] {
   return out;
 }
 
+export type CalendarEntry = { symbol: string; reportDate: string; fiscalDateEnding: string | null; estimate: number | null; currency: string; timing: "b" | "a" | "-" };
+
+/**
+ * The EARNINGS_CALENDAR CSV (feeds round 4): every company expected to report in the next three months, in ONE
+ * request. Documented header: symbol,name,reportDate,fiscalDateEnding,estimate,currency (newer answers add
+ * timeOfTheDay: "pre-market" / "post-market"). Columns are found by header name, so an added column is harmless;
+ * [] unless symbol and reportDate are both there. Names can hold commas, so fields are taken from the right.
+ */
+export function parseEarningsCalendar(csv: unknown): CalendarEntry[] {
+  if (typeof csv !== "string") return [];
+  const lines = csv.replace(/\r/g, "").split("\n").filter((l) => l.trim());
+  const head = (lines[0] ?? "").split(",").map((h) => h.trim());
+  if (head[0] !== "symbol" || head[1] !== "name" || !head.includes("reportDate")) return [];
+  const fromRight = (name: string) => { const i = head.indexOf(name); return i < 0 ? null : head.length - i; };
+  const at = { reportDate: fromRight("reportDate"), fiscal: fromRight("fiscalDateEnding"), estimate: fromRight("estimate"), currency: fromRight("currency"), time: fromRight("timeOfTheDay") };
+  const out: CalendarEntry[] = [];
+  const seen = new Set<string>();
+  for (const line of lines.slice(1)) {
+    const parts = line.split(",");
+    if (parts.length < head.length) continue;
+    const pick = (k: number | null) => (k == null ? "" : (parts[parts.length - k] ?? "").trim());
+    const symbol = parts[0].trim().toUpperCase();
+    const reportDate = pick(at.reportDate);
+    if (!symbol || !isDay(reportDate)) continue;
+    // A company's first listed date is kept (the calendar can list a later, tentative one too).
+    if (seen.has(symbol)) continue;
+    seen.add(symbol);
+    const t = pick(at.time).toLowerCase();
+    out.push({ symbol, reportDate, fiscalDateEnding: isDay(pick(at.fiscal)) ? pick(at.fiscal) : null, estimate: n(pick(at.estimate)), currency: pick(at.currency) || "USD", timing: /pre/.test(t) ? "b" : /post|after/.test(t) ? "a" : "-" });
+  }
+  return out.sort((a, b) => (a.reportDate < b.reportDate ? -1 : a.reportDate > b.reportDate ? 1 : a.symbol < b.symbol ? -1 : 1));
+}
+
 const times = (k: number) => (k === 1 ? "once" : `${k} times`);
 
 /** The long-run record read. Null with fewer than eight quarters (four is already shown by other readers). Pure. */
@@ -216,6 +249,21 @@ export async function delistedAsOf(date?: string, now = Date.now()): Promise<Del
     return parseListing(await call(`LISTING:${date ?? "latest"}`, params, 7 * 86_400_000, now, false, true));
   } catch {
     return [];
+  }
+}
+
+/**
+ * Every company expected to report in the next three months (one request; kept 20 hours in this process, and the
+ * caller keeps its own stamp so a new server instance does not ask again). Null with no key, on failure, over budget
+ * or when the answer is not the calendar; [] is never returned for a failed read.
+ */
+export async function earningsCalendar(now = Date.now()): Promise<CalendarEntry[] | null> {
+  try {
+    const csv = await call("EARNINGS_CALENDAR:3month", { function: "EARNINGS_CALENDAR", horizon: "3month" }, 20 * 3600_000, now, false, true);
+    const rows = parseEarningsCalendar(csv);
+    return rows.length ? rows : null;
+  } catch {
+    return null;
   }
 }
 
