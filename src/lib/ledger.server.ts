@@ -1017,10 +1017,13 @@ export async function runBets(force = false, deadline = Date.now() + BETS_RUN_MS
     const watched = await bets.watchGaps(sql, share(LIMITS.BETS_SHARES.gaps)).catch(failed("gap check"));
     // The forward record of outside sources: as many questions as its share of the run allows, each once a day.
     const outside = await import("@/lib/outside-ledger.server").then((m) => m.markOutside(sql, end)).catch(failed("outside marks"));
+    // The reference chances and mismatch flags (betsmodel 2026-12-08), from the marks just written and Deribit's option
+    // chain (at most two requests, at most every ten minutes). It asks neither exchange anything.
+    const models = left() < 8_000 ? "bet models skipped: out of time" : await import("@/lib/bet-models/reference.server").then((m) => m.runBetModels(sql)).catch(failed("bet models"));
     // The strategy view's forward tests (registered 2026-12-06): quotes and trade tapes, at most every ten minutes. Runs
     // last, with what time is left, so it never squeezes the list refresh, grading or the outside marks.
     const strategy = left() < 10_000 ? "strategy skipped: out of time" : await import("@/lib/bets-strategy.server").then((m) => m.collectStrategy(sql, share(25_000))).catch(failed("strategy"));
-    const note = `${refreshed} · ${fieldsKept} · ${listKept} · ${valueKept} · ${graded} · ${watched} · ${outside} · ${strategy}`;
+    const note = `${refreshed} · ${fieldsKept} · ${listKept} · ${valueKept} · ${graded} · ${watched} · ${outside} · ${models} · ${strategy}`;
     // The last five notes are kept so the health picture can show what the bets step last said, and when.
     try {
       const [kept] = await sql<{ value: unknown }>`select value from kv where key = 'bets-notes'`;

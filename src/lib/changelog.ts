@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-08",
+    title: "Kalshi and Polymarket: an outside reference chance per kind of question, and mismatches to watch (all untested)",
+    changes: [
+      { kind: "model", text: "For five kinds of question the site now works out its own reference chance from a source outside the two exchanges, each with a range: coin prices from Deribit's option chain (with implied variance cut by 15%, as registered; the older bell curve that failed its test is not used), Fed decisions from fed funds futures, inflation releases from the Cleveland Fed nowcast's own past misses, daily temperature from corrected weather models and ensemble runs, and game winners from bookmakers' lines with the margin removed. Politics, culture and most company questions have no independent source: the page says so and lists other crowds (Manifold, PredictIt, Smarkets) as context only." },
+      { kind: "feature", text: "New folded section on the Kalshi, Polymarket and Both-exchanges tabs, \"Mismatches to watch\": a bet is flagged only when the reference's whole range sits beyond the asking price by more than the fee and two more cents. Each row shows the lean, the reference and its range, the cost with the fee, what is left after fees, the source's time, and in plain words what moved (the price over 24 hours and the last hour, how the reference changed since the day before, the inputs that matter most, and headlines from the site's own news store). Every row is labelled untested." },
+      { kind: "model", text: "Five forward tests were written down before the first flag (one per kind of question, judged together on 30 June 2027): does acting on a flagged mismatch at the real asking price make money after fees? Until a test passes, nothing here is a site pick. Each reference and each bet's first flag is written once and never edited, and graded automatically when the bet settles; the running record is shown beside each source." },
+      { kind: "data", text: "No new request to Kalshi or Polymarket: quotes come from the stored list and the collector's existing paced reads. One new outside read: Deribit's public option summary, at most twice per ten minutes. The Odds API stays inside its monthly quota (none is read once 80% is used)." },
+    ],
+  },
+  {
+    date: "2026-12-08",
     title: "Crypto dev ranking: a clearer, livelier chart",
     changes: [
       { kind: "feature", text: "Crypto dev ranking: each coin's bar is now filled in the site's lime and grows from zero when the page opens or the measure changes; the top three get a numbered badge, a raised row and a soft glow; every row shows a small chart of commits per week over 12 weeks and its commits, people, work done and releases as chips. \"Fastest growing\" draws bars out from a centre line: right and green for coding that sped up, left and red for coding that slowed." },
