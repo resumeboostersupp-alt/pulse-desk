@@ -1,6 +1,6 @@
 // Politicians' trades (House): the Markets tab, the Today card, the stock page's Politicians panel and the chip on
 // stock rows. Every row is a disclosed fact. Nothing here is a signal: the registered history test did not pass, and
-// the five later tests (clusters, fast filers, sells, members' records, self-directed buys) did not either; only a
+// the six later tests (clusters, fast filers, sells, members' records, self-directed buys, the tab's own score) did not either; only a
 // PASSED part could be called an indicator, and even then buying windows, picks and scores do not read these rows.
 // Non-commercial (5 U.S.C. 13107(c)): the CSV is for the reader's own use and carries the law line.
 // Round 3 (owner 2026-12-07 "Upgrade the politicians tab"): the whole 2022-2026 record (buys and sales), "Stocks only"
@@ -15,13 +15,19 @@ import { Fold } from "@/components/ui/fold";
 import {
   loadCongressActivity,
   loadCongressForward,
+  loadCongressLean,
   loadCongressMember,
   loadCongressStock,
   loadCongressSummary,
   loadCongressTrades,
   type CongressFilters,
+  type CongressLeanLoad,
   type CongressLoad,
   type CongressMember,
+  type LeanBrief,
+  type LeanFilters,
+  type MemberLean,
+  type StockLean,
   type CongressStockLoad,
   type CongressSummaryLoad,
   type StockActivity,
@@ -37,6 +43,8 @@ import { congressTradesResults } from "@/lib/congress-trades-results";
 import { congressClustersResults, congressFastFilersResults, congressMemberRecord, congressPersistenceResults, congressSellsResults } from "@/lib/congress-signals-results";
 import { congressSelfDirectedResults } from "@/lib/congress-self-directed-results";
 import { useLivePrices, type LivePrice } from "@/lib/use-live-prices";
+import { LEAN_FORWARD_ID, LEAN_HISTORY_ID, leanBadge, leanLabel, type LeanResults } from "@/lib/congress-lean";
+import { congressLeanResults } from "@/lib/congress-lean-results";
 
 const DASH = "–";
 const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
@@ -61,6 +69,7 @@ const TESTS: Array<{ id: string; name: string; r: Scored }> = [
   { id: congressSellsResults.registerId, name: "Disclosed sales as a warning", r: congressSellsResults as Scored },
   { id: congressPersistenceResults.registerId, name: "Members who did well before doing well again", r: congressPersistenceResults as Scored },
   { id: congressSelfDirectedResults.registerId, name: "Buys the members chose themselves (not managed accounts)", r: congressSelfDirectedResults as Scored },
+  { id: congressLeanResults.registerId, name: "This tab's own score: the 10 stocks recent trades lean to most, and the 10 they lean away from", r: congressLeanResults as Scored },
 ];
 const verdictWord = (r: Scored) => (r.status !== "scored" ? "not yet scored" : r.verdict === "void" ? "void" : /^too few/i.test(r.headline ?? "") ? "too few to tell" : r.verdict === "did not pass" ? "no edge" : r.verdict === "passed" ? "passed" : "passed in part");
 const anyPassed = TESTS.some((t) => t.r.status === "scored" && (t.r.verdict === "passed" || t.r.verdict === "passed in part"));
@@ -108,6 +117,273 @@ function LeadBlock({ compact = false }: { compact?: boolean }) {
   );
 }
 
+// ------------------------------------------------------------------ what recent trades point to (congress-lean.ts)
+
+/** The score's own registered test (2026-12-12-congress-lean-history), as scripts/backtest-congress-lean.mjs scored it: every reading carries its verdict. */
+const LEAN_RESULTS: LeanResults = congressLeanResults;
+const LEAN_BADGE = leanBadge(LEAN_RESULTS);
+/** "this ranking ..." in a sentence. */
+const LEAN_SAID = LEAN_BADGE.word === "untested" ? "is untested" : LEAN_BADGE.word === "void" ? "has no valid test" : LEAN_BADGE.word;
+const LEAN_HOW = "A score from the stock trades made public in the last 90 days: members buying minus members selling (each counted once), weighted by size, how recent, how fast the disclosure followed the trade, who chose it, committee overlap and first-time buys. A ranking of the public record, not advice: no order, no size.";
+const shortName = (asset: string) => asset.replace(/\s+-\s+(Common Stock|Ordinary Shares|Class [A-Z] (Common Stock|Ordinary Shares)|Series [A-Z] Common Stock|American Depositary Shares).*$/i, "").replace(/\s+Common Stock$/i, "").trim();
+const leanTone = (l: { lean: string }) => (/buying/.test(l.lean) ? "text-up" : /selling/.test(l.lean) ? "text-down" : "text-fg");
+
+/** The badge beside every reading: what the score's own test says about it. */
+function LeanBadgeTag() {
+  return (
+    <span className="whitespace-nowrap rounded border border-border px-1 text-[11px] text-muted" title={LEAN_BADGE.line}>
+      {LEAN_BADGE.word}
+    </span>
+  );
+}
+
+/** One line: "Members' recent trades in NVDA: net buying (4 buyers, 1 seller, 90 days) · untested · as of Dec 12". */
+const asOfDay = (day: string) => fmtDay(day, Number(day.slice(0, 4)));
+function LeanField({ lean, asOf, ticker, className = "" }: { lean: LeanBrief | null | undefined; asOf: string; ticker?: string | null; className?: string }) {
+  if (!lean) return null;
+  return (
+    <span className={className} title={`${lean.words}. ${LEAN_HOW} As of ${fmtDay(asOf)}, from disclosures up to ${fmtDay(lean.newest)}. ${LEAN_BADGE.line}`}>
+      Members' recent trades{ticker ? ` in ${ticker}` : ""}: <span className={leanTone(lean)}>{lean.short}</span> · <LeanBadgeTag /> <span className="text-muted">· as of {asOfDay(asOf)}</span>
+    </span>
+  );
+}
+
+/** A member's own recent trades in words, with the tickers clickable. */
+function MemberLeanLine({ recent, asOf, onTicker }: { recent: MemberLean | null | undefined; asOf?: string; onTicker?: (t: string) => void }) {
+  if (!recent) return <span className="text-muted">No stock trade made public in the last 90 days</span>;
+  const list = (rows: MemberLean["buying"], max = 3) => (
+    <>
+      {rows.slice(0, max).map((r, i) => (
+        <span key={r.ticker}>
+          {i ? ", " : ""}
+          {onTicker ? (
+            <button type="button" className="font-mono underline decoration-dotted" title={`${rangeOf(r.lo, r.hi, false)}, newest made public ${fmtDay(r.newest)}`} onClick={() => onTicker(r.ticker)}>
+              {r.ticker}
+            </button>
+          ) : (
+            <span className="font-mono">{r.ticker}</span>
+          )}
+        </span>
+      ))}
+      {rows.length > max ? ` and ${rows.length - max} more` : ""}
+    </>
+  );
+  return (
+    <span title={`${recent.words}. This member's own stock trades made public in the last 90 days${asOf ? `, as of ${fmtDay(asOf)}` : ""}; each stock on the side of their net dollars. ${LEAN_BADGE.line}`}>
+      {recent.buying.length > 0 && (
+        <>
+          <span className="text-up">buying</span> {list(recent.buying)}
+        </>
+      )}
+      {recent.buying.length > 0 && recent.selling.length > 0 ? "; " : ""}
+      {recent.selling.length > 0 && (
+        <>
+          <span className="text-down">selling</span> {list(recent.selling)}
+        </>
+      )}{" "}
+      <LeanBadgeTag />
+    </span>
+  );
+}
+
+const LEAN_AMOUNTS: Array<[string, number | null]> = [["any amount", null], ["$15K and up", 15000], ["$50K and up", 50000], ["$100K and up", 100000], ["$250K and up", 250000], ["$1M and up", 1000000]];
+
+/** One ranked stock: the lean in words, the score's parts as chips, and the price since the first of those disclosures against the S&P 500. */
+function LeanItem({ s, rank, live, spy, thisYear, onTicker }: { s: StockLean; rank: number; live: LivePrice | null; spy: LivePrice | null; thisYear: number; onTicker: (t: string) => void }) {
+  const since = changeSince(s.pxFirst, live?.price ?? null);
+  const spySince = changeSince(s.spyFirst, spy?.price ?? null);
+  const vs = ok(since) && ok(spySince) ? since - spySince : null;
+  const people = s.score < 0 ? s.sellerNames : s.buyerNames;
+  return (
+    <li className="border-t border-border py-2 first:border-t-0">
+      <p className="text-sm">
+        <span className="text-muted">{rank}.</span>{" "}
+        <button type="button" className="font-mono font-medium underline decoration-dotted" onClick={() => onTicker(s.ticker)} title={`${s.asset}: every member who traded it`}>
+          {s.ticker}
+        </button>{" "}
+        <span className="text-xs text-muted" title={s.asset}>
+          {s.asset !== s.ticker ? shortName(s.asset) : ""}
+        </span>
+      </p>
+      <p className="text-sm">
+        <span className={`font-medium ${leanTone(s)}`}>{leanLabel(s, LEAN_BADGE)}.</span>{" "}
+        <span title={`${s.score < 0 ? "Selling" : "Buying"}: ${people.join(", ") || DASH}`}>
+          {s.words.replace(/^[^:]+: /, "").replace(/, newest disclosure .*$/, "")}, newest disclosure {fmtDay(s.newest, thisYear)}.
+        </span>
+      </p>
+      <p className="mt-1 flex flex-wrap gap-1">
+        {s.chips.map((c) => (
+          <span key={c.key} className="rounded border border-border px-1.5 py-0.5 text-[11px] text-muted" title={c.title}>
+            {c.label}
+          </span>
+        ))}
+        <span className="rounded border border-border px-1.5 py-0.5 font-mono text-[11px] text-muted" title="Buyers' weights minus sellers' weights, plus or minus 1 for a group of 3 or more. At +1 or more the reading is net buying; at -1 or less net selling.">
+          score {s.score > 0 ? "+" : s.score < 0 ? "−" : ""}
+          {Math.abs(s.score).toFixed(2)}
+        </span>
+      </p>
+      <p className="mt-0.5 text-xs text-muted" title={`From the stored close after the first of these disclosures${s.pxFirstDay ? ` (${fmtDay(s.pxFirstDay)})` : ""} to the live price; the S&P 500 is SPY over the same span. No cost taken off. What happened, not a forecast.`}>
+        Since the first of these disclosures ({fmtDay(s.first, thisYear)}):{" "}
+        {ok(since) ? (
+          <>
+            <span className={tone(since)}>{fmtPct(since)}</span>
+            {ok(vs) ? (
+              <>
+                , <span className={tone(vs)}>{Math.abs(vs * 100).toFixed(1)} points {vs >= 0 ? "better" : "worse"}</span> than the S&P 500
+              </>
+            ) : (
+              " (the S&P 500 comparison is missing)"
+            )}
+            {ok(live?.price) ? ` · ${fmtPrice(live!.price)} now (${clock(live?.asOf ?? null)})` : ""}
+          </>
+        ) : (
+          `${DASH} (${s.pxFirst == null ? "the close after it is not stored yet" : "no live price here"})`
+        )}
+      </p>
+    </li>
+  );
+}
+
+/** The field at the top of the tab: the ten stocks members' recent trades lean to most, and the ten they lean away from. */
+function LeanBlock({ committees, onTicker }: { committees: Array<{ code: string; name: string; short: string }>; onTicker: (t: string) => void }) {
+  const fetchLean = useServerFn(loadCongressLean);
+  const [f, setF] = useState<LeanFilters>({});
+  const [load, setLoad] = useState<CongressLeanLoad | null>(null);
+  const [all, setAll] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    fetchLean({ data: f })
+      .then((l) => alive && setLoad(l))
+      .catch(() => alive && setLoad({ lean: null, unavailable: "did not load" }));
+    return () => {
+      alive = false;
+    };
+  }, [fetchLean, f]);
+  const lean = load?.lean ?? null;
+  const tickers = useMemo(() => (lean ? [...new Set([...lean.bought, ...lean.sold].map((s) => s.ticker)), "SPY"] : []), [lean]);
+  const live = useLivePrices(tickers, []);
+  const spy = live.prices.get("SPY") ?? null;
+  const set = (patch: Partial<LeanFilters>) => setF((cur) => ({ ...cur, ...patch }));
+  const n = all ? 10 : 5;
+  const active = !!(f.party || f.committee || f.ownOnly || f.minMembers || f.minDollars || f.sector);
+  return (
+    <section className="mt-3 rounded-lg border border-border bg-bg p-3" aria-label="What recent trades point to">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-base font-semibold">What recent trades point to</h3>
+        <Pill tone={LEAN_BADGE.tone} title={LEAN_BADGE.line}>
+          {LEAN_BADGE.word}
+        </Pill>
+      </div>
+      <p className="mt-1 text-xs text-muted" title={LEAN_BADGE.line}>
+        {LEAN_HOW} {LEAN_BADGE.brief}
+      </p>
+      {!load && <p className="mt-2 text-sm text-muted">Loading…</p>}
+      {load?.unavailable && <p className="mt-2 text-sm text-muted">This did not load ({load.unavailable}).</p>}
+      {lean && (
+        <>
+          <p className="mt-1 text-xs text-muted">
+            As of {fmtDay(lean.asOf, lean.thisYear)}: {plural(lean.scored, "stock", "stocks")} {lean.filtered ? "in this filtered view" : `scored from ${plural(lean.rows, "stock trade", "stock trades")} made public in the last 90 days`}; the newest disclosure on file is {lean.newest ? fmtDay(lean.newest, lean.thisYear) : DASH}. House only.
+            {lean.filtered ? " Filtered view: the score's test is of the unfiltered list." : ""}
+          </p>
+          <Fold summary={active ? "Filter (on)" : "Filter"} hint="party, committee, own choice, members, dollars, sector" className="mt-2" inset>
+            <div className="flex flex-wrap items-end gap-2">
+              <Field label="Chamber">
+                <select className={sel} value="house" disabled title="House only until the owner decides on the Senate.">
+                  <option value="house">House</option>
+                </select>
+              </Field>
+              <Field label="Party">
+                <select className={sel} value={f.party ?? ""} onChange={(e) => set({ party: e.target.value || null })}>
+                  <option value="">any party</option>
+                  <option value="D">Democrats</option>
+                  <option value="R">Republicans</option>
+                  <option value="I">Independents</option>
+                </select>
+              </Field>
+              <Field label="Committee">
+                <select className={`${sel} max-w-[14rem]`} value={f.committee ?? ""} onChange={(e) => set({ committee: e.target.value || null })}>
+                  <option value="">any committee</option>
+                  {committees.map((c) => (
+                    <option key={c.code} value={c.code} title={c.name}>
+                      {c.short}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Sector">
+                <select className={`${sel} max-w-[14rem]`} value={f.sector ?? ""} onChange={(e) => set({ sector: e.target.value || null })}>
+                  <option value="">any sector</option>
+                  {lean.sectors.map((x) => (
+                    <option key={x} value={x}>
+                      {x}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Members on that side">
+                <select className={sel} value={f.minMembers ?? 1} onChange={(e) => set({ minMembers: Number(e.target.value) > 1 ? Number(e.target.value) : null })}>
+                  {[1, 2, 3, 5].map((k) => (
+                    <option key={k} value={k}>
+                      {k === 1 ? "any number" : `${k} or more`}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Dollars (band midpoints)">
+                <select className={sel} value={f.minDollars ?? ""} onChange={(e) => set({ minDollars: e.target.value ? Number(e.target.value) : null })}>
+                  {LEAN_AMOUNTS.map(([label, v]) => (
+                    <option key={label} value={v ?? ""}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <label className="flex min-h-11 items-center gap-1.5 text-xs">
+                <input type="checkbox" checked={f.ownOnly === true} onChange={(e) => set({ ownOnly: e.target.checked })} />
+                own choice only (no managed accounts)
+              </label>
+              {active && (
+                <button type="button" className="min-h-11 text-xs underline" onClick={() => setF({})}>
+                  clear
+                </button>
+              )}
+            </div>
+          </Fold>
+          <div className="mt-2 grid gap-4 md:grid-cols-2">
+            {(["bought", "sold"] as const).map((k) => (
+              <div key={k}>
+                <h4 className="text-sm font-medium">{k === "bought" ? "Most bought by House members lately" : "Most sold lately (a caution list)"}</h4>
+                <p className="text-xs text-muted">
+                  {k === "bought"
+                    ? `Copying disclosed buys has not beaten the market (tested: ${verdictWord(congressTradesResults as Scored)}); this ranking ${LEAN_SAID}.`
+                    : `Disclosed sales were tested as a warning: ${verdictWord(congressSellsResults as Scored)}; this ranking ${LEAN_SAID}.`}
+                </p>
+                {lean[k].length === 0 ? (
+                  <p className="mt-1 text-sm text-muted">{active ? "Nothing matches these filters." : `No stock leans to ${k === "bought" ? "buying" : "selling"} on the trades made public in the last 90 days.`}</p>
+                ) : (
+                  <ol className="mt-1">
+                    {lean[k].slice(0, n).map((s, i) => (
+                      <LeanItem key={s.ticker} s={s} rank={i + 1} live={live.prices.get(s.ticker) ?? null} spy={spy} thisYear={lean.thisYear} onTicker={onTicker} />
+                    ))}
+                  </ol>
+                )}
+              </div>
+            ))}
+          </div>
+          {(lean.bought.length > 5 || lean.sold.length > 5) && (
+            <button type="button" className="mt-1 min-h-11 text-xs underline" onClick={() => setAll((x) => !x)}>
+              {all ? "Show the top 5" : "Show the top 10"}
+            </button>
+          )}
+          <p className="mt-1 text-xs text-muted">
+            The rule and its test were written down before any result (register {LEAN_HISTORY_ID}; forward record {LEAN_FORWARD_ID}, which has no rows yet). Amounts are the ranges the law asks for. Prices now are the site's live feed (SPY {spy ? `${fmtPrice(spy.price)} at ${clock(spy.asOf)}` : "not streaming yet"}); the close after the first disclosure is a stored close. Not advice.
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
+
 /** "Who chose: member's own 120 · spouse 80 · managed account 12" with the meaning on hover. */
 function SplitLine({ split, lead = "Who chose these trades" }: { split: WhoSplit; lead?: string }) {
   return (
@@ -145,7 +421,7 @@ function moves(v: TradeView, live: LivePrice | null, spy: LivePrice | null) {
 const PUBLIC_TITLE = (v: TradeView) => `From the first close after the disclosure${v.pxDisclosedDay ? ` (${fmtDay(v.pxDisclosedDay)})` : ""} to the live price: what a reader could have caught. The S&P 500 is SPY over the same span. No cost taken off.`;
 
 /** One trade as a sentence, then its moves, then who chose it, the committees and the report. Phones and desktops alike. */
-function TradeItem({ v, live, spy, thisYear, onMember, onTicker, onOpen }: { v: TradeView; live: LivePrice | null; spy: LivePrice | null; thisYear: number; onMember?: (b: string) => void; onTicker?: (t: string) => void; onOpen?: (symbol: string) => void }) {
+function TradeItem({ v, live, spy, thisYear, lean, leanAsOf, onMember, onTicker, onOpen }: { v: TradeView; live: LivePrice | null; spy: LivePrice | null; thisYear: number; lean?: LeanBrief | null; leanAsOf?: string; onMember?: (b: string) => void; onTicker?: (t: string) => void; onOpen?: (symbol: string) => void }) {
   const p = sentenceParts(v, thisYear);
   const m = moves(v, live, spy);
   const txTone = v.tx === "buy" ? "text-up" : isSell(v.tx) ? "text-down" : "";
@@ -187,6 +463,11 @@ function TradeItem({ v, live, spy, thisYear, onMember, onTicker, onOpen }: { v: 
           )}
         </p>
       )}
+      {v.ticker && lean && leanAsOf && (
+        <p className="text-xs">
+          <LeanField lean={lean} asOf={leanAsOf} ticker={v.ticker} />
+        </p>
+      )}
       <p className="mt-0.5 text-xs text-muted">
         <WhoTag v={v} />
         {v.committees ? (
@@ -218,7 +499,7 @@ function TradeItem({ v, live, spy, thisYear, onMember, onTicker, onOpen }: { v: 
 }
 
 /** Rows as sentences; the live prices for their tickers and SPY. */
-function TradeList({ rows, thisYear, onMember, onTicker, onOpen }: { rows: TradeView[]; thisYear: number; onMember?: (b: string) => void; onTicker?: (t: string) => void; onOpen?: (symbol: string) => void }) {
+function TradeList({ rows, thisYear, leans, leanAsOf, onMember, onTicker, onOpen }: { rows: TradeView[]; thisYear: number; leans?: Record<string, LeanBrief>; leanAsOf?: string; onMember?: (b: string) => void; onTicker?: (t: string) => void; onOpen?: (symbol: string) => void }) {
   const tickers = useMemo(() => [...new Set(rows.map((r) => r.ticker).filter((t): t is string => !!t)), "SPY"], [rows]);
   const live = useLivePrices(tickers, []);
   const get = (t: string | null) => (t ? live.prices.get(t) ?? null : null);
@@ -228,7 +509,7 @@ function TradeList({ rows, thisYear, onMember, onTicker, onOpen }: { rows: Trade
     <>
       <ul className="mt-2">
         {rows.map((v) => (
-          <TradeItem key={v.key} v={v} live={get(v.ticker)} spy={spy} thisYear={thisYear} onMember={onMember} onTicker={onTicker} onOpen={onOpen} />
+          <TradeItem key={v.key} v={v} live={get(v.ticker)} spy={spy} thisYear={thisYear} lean={v.ticker ? leans?.[v.ticker] ?? null : null} leanAsOf={leanAsOf} onMember={onMember} onTicker={onTicker} onOpen={onOpen} />
         ))}
       </ul>
       {anyTicker && (
@@ -568,6 +849,18 @@ function StockDetail({ ticker, onMember, onOpen, onClose }: { ticker: string; on
             {plural(s.members.length, "member", "members")} disclosed {plural(s.total, "trade", "trades")} in {ticker} from {fmtDay(s.first)} to {fmtDay(s.last)}: {plural(s.buys, "buy", "buys")} and {plural(s.sells, "sale", "sales")}. {shortLabel()}.
           </p>
           <SplitLine split={s.split} />
+          <p className="mt-1 text-sm">
+            {s.lean ? <LeanField lean={s.lean} asOf={s.leanAsOf} /> : <span className="text-muted">Members' recent trades: none in {ticker} was made public in the last 90 days (as of {asOfDay(s.leanAsOf)}).</span>}
+          </p>
+          {s.lean && (
+            <p className="mt-1 flex flex-wrap gap-1">
+              {s.lean.chips.map((c) => (
+                <span key={c.key} className="rounded border border-border px-1.5 py-0.5 text-[11px] text-muted" title={c.title}>
+                  {c.label}
+                </span>
+              ))}
+            </p>
+          )}
           <StockChart ticker={ticker} marks={s.marks} />
           <div className="mt-3 overflow-x-auto">
             <table className="w-full min-w-[520px] text-left text-sm">
@@ -670,6 +963,10 @@ function MemberDetail({ bioguide, onTicker, onOpen, onClose }: { bioguide: strin
             {card.late ? `${plural(card.late, "trade was", "trades were")} disclosed past the ${LEGAL_DAYS}-day limit (${fmtPct(card.lateShare, 0).replace("+", "")} of dated trades)` : `none past the ${LEGAL_DAYS}-day limit`}. {card.managedShare ? `${fmtPct(card.managedShare, 0).replace("+", "")} came from managed accounts the member says someone else runs.` : "None from a managed account the filing names."}
           </p>
           <SplitLine split={card.split} />
+          <p className="mt-1 text-sm">
+            <span className="font-medium">What their recent trades point to: </span>
+            <MemberLeanLine recent={card.recent} asOf={card.recentAsOf} onTicker={onTicker} /> <span className="text-xs text-muted">· as of {asOfDay(card.recentAsOf)}</span>
+          </p>
           <p className="mt-1 text-xs text-muted" title={card.committees.map((c) => `${c.name}${c.title ? ` (${c.title})` : ""}`).join("; ")}>
             Committees{card.seatsAsOf ? ` (list of ${fmtDay(card.seatsAsOf)})` : ""}: {card.committees.length ? card.committees.map((c) => `${c.short}${c.title && c.title !== "Member" ? ` (${c.title})` : ""}`).join(", ") : "none on file"}.
           </p>
@@ -692,7 +989,7 @@ function MemberDetail({ bioguide, onTicker, onOpen, onClose }: { bioguide: strin
       {page && page.total > 0 && (
         <>
           <h4 className="mt-3 text-sm font-medium">Full history, newest first ({fmtInt(page.total)} trades, every asset)</h4>
-          <TradeList rows={page.rows} thisYear={page.thisYear} onTicker={onTicker} onOpen={onOpen} />
+          <TradeList rows={page.rows} thisYear={page.thisYear} leans={page.leans} leanAsOf={page.leanAsOf} onTicker={onTicker} onOpen={onOpen} />
           <Pager f={f} setF={setF} total={page.total} shown={page.rows.length} />
         </>
       )}
@@ -736,12 +1033,12 @@ function Names({ list, max = 4 }: { list: string[]; max?: number }) {
 
 const rangeOf = (lo: number, hi: number, open: boolean) => (lo === hi ? money(lo) : `${money(lo)}–${money(hi)}${open ? "+" : ""}`);
 
-function StockTable({ rows, onTicker }: { rows: StockSum[]; onTicker: (t: string) => void }) {
+function StockTable({ rows, leans, asOf, onTicker }: { rows: StockSum[]; leans: Record<string, LeanBrief>; asOf: string; onTicker: (t: string) => void }) {
   if (!rows.length) return <p className="mt-2 text-sm text-muted">No disclosed stock trade in this window.</p>;
   const anyCluster = rows.some((r) => r.cluster);
   return (
     <div className="mt-2 overflow-x-auto">
-      <table className="w-full min-w-[640px] text-left text-sm">
+      <table className="w-full min-w-[820px] text-left text-sm">
         <thead className="text-xs text-muted">
           <tr>
             <th className="py-1 pr-2 font-normal">Stock</th>
@@ -750,6 +1047,9 @@ function StockTable({ rows, onTicker }: { rows: StockSum[]; onTicker: (t: string
             <th className="py-1 pr-2 text-right font-normal" title="Members buying minus members selling">Net members</th>
             <th className="py-1 pr-2 text-right font-normal" title="The amount ranges added up, low ends to high ends">Amount ranges</th>
             <th className="py-1 pr-2 font-normal">Newest</th>
+            <th className="py-1 pr-2 font-normal" title={`${LEAN_HOW} As of ${fmtDay(asOf)}. ${LEAN_BADGE.line}`}>
+              What recent trades point to <LeanBadgeTag />
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -780,6 +1080,17 @@ function StockTable({ rows, onTicker }: { rows: StockSum[]; onTicker: (t: string
                 {s.sells ? <span className="block text-down">{rangeOf(s.sellFloor, s.sellCeil, s.openCeil)} sold</span> : null}
               </td>
               <td className="whitespace-nowrap py-1.5 pr-2 text-xs">{fmtDay(s.last)}</td>
+              <td className="py-1.5 pr-2 text-xs">
+                {leans[s.ticker] ? (
+                  <span className={leanTone(leans[s.ticker])} title={`${leans[s.ticker].words}. As of ${fmtDay(asOf)}. ${LEAN_BADGE.line}`}>
+                    {leans[s.ticker].short}
+                  </span>
+                ) : (
+                  <span className="text-muted" title="No trade in it was made public in the last 90 days.">
+                    nothing in 90 days
+                  </span>
+                )}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -905,7 +1216,7 @@ function SummaryViews({ view, ticker, member, onTicker, onMember, onOpen, onClos
             </select>
           </Field>
         </div>
-        <StockTable rows={s.stocks.rows} onTicker={onTicker} />
+        <StockTable rows={s.stocks.rows} leans={s.leans} asOf={s.asOf} onTicker={onTicker} />
         {s.clusters.length > 0 && (
           <Fold summary={`Groups of 3 or more members buying the same stock, last 12 months (${s.clusters.length})`} hint="no edge in the 2022-2026 test" className="mt-3" inset>
             <ul className="space-y-1 text-xs">
@@ -938,7 +1249,7 @@ function SummaryViews({ view, ticker, member, onTicker, onMember, onOpen, onClos
           </Field>
         </div>
         <div className="mt-2 overflow-x-auto">
-          <table className="w-full min-w-[720px] text-left text-sm">
+          <table className="w-full min-w-[920px] text-left text-sm">
             <thead className="text-xs text-muted">
               <tr>
                 <th className="py-1 pr-2 font-normal">Member</th>
@@ -946,6 +1257,9 @@ function SummaryViews({ view, ticker, member, onTicker, onMember, onOpen, onClos
                 <th className="py-1 pr-2 text-right font-normal">Buys / sales</th>
                 <th className="py-1 pr-2 text-right font-normal" title={`Median days from trade to disclosure; and how many were past the ${LEGAL_DAYS}-day limit`}>Days to disclose</th>
                 <th className="py-1 pr-2 text-right font-normal" title="Trades from accounts the filing says someone else runs">Managed</th>
+                <th className="py-1 pr-2 font-normal" title={`Each member's own stock trades made public in the 90 days to ${fmtDay(s.asOf)}; each stock on the side of their net dollars, largest first. ${LEAN_BADGE.line}`}>
+                  What their recent trades point to
+                </th>
                 <th className="py-1 pr-2 font-normal">Record after disclosure (n, middle one vs SPY)</th>
               </tr>
             </thead>
@@ -976,6 +1290,7 @@ function SummaryViews({ view, ticker, member, onTicker, onMember, onOpen, onClos
                       {m.late ? <span className="block text-muted">{fmtInt(m.late)} late</span> : null}
                     </td>
                     <td className="py-1.5 pr-2 text-right font-mono text-xs">{m.managed ? `${Math.round((m.managed / m.trades) * 100)}%` : DASH}</td>
+                    <td className="max-w-[18rem] py-1.5 pr-2 text-xs">{m.recent ? <MemberLeanLine recent={m.recent} asOf={s.asOf} onTicker={onTicker} /> : <span className="text-muted" title="No stock trade of theirs was made public in the last 90 days.">nothing in 90 days</span>}</td>
                     <td className="py-1.5 pr-2 text-xs">
                       {r && r.n ? (
                         <>
@@ -1150,6 +1465,7 @@ export function CongressTradesTab({ onOpen }: { onOpen?: (symbol: string) => voi
       <div className="mt-2">
         <LeadBlock />
       </div>
+      <LeanBlock committees={opts.committees} onTicker={showTicker} />
       <p className="mt-2 text-sm text-muted">
         {tot && tot.rows
           ? `Every trade House members disclosed from ${fmtDay(tot.from)} to ${fmtDay(tot.to)}: ${fmtInt(tot.rows)} rows (${fmtInt(tot.buys)} buys, ${fmtInt(tot.sales)} sales), with who chose each trade, the committees the member sat on at the trade date, how long it took to be made public, and how the stock moved since. `
@@ -1198,7 +1514,7 @@ export function CongressTradesTab({ onOpen }: { onOpen?: (symbol: string) => voi
           {page && page.total > 0 && (
             <>
               <SplitLine split={page.split} />
-              <TradeList rows={page.rows} thisYear={page.thisYear} onMember={showMember} onTicker={showTicker} onOpen={onOpen} />
+              <TradeList rows={page.rows} thisYear={page.thisYear} leans={page.leans} leanAsOf={page.leanAsOf} onMember={showMember} onTicker={showTicker} onOpen={onOpen} />
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                 <Pager f={f} setF={setF} total={page.total} shown={page.rows.length} />
                 <CsvButton rows={page.rows} />
@@ -1349,6 +1665,9 @@ export function CongressLine({ symbol }: { symbol: string }) {
           <p className="mt-1 text-sm">
             {line ?? `No member bought or sold ${symbol} in the last 90 days`} <span className="text-muted">({shortLabel()}).</span>
             {a?.cluster ? <span className="ml-1 text-xs text-muted">Three or more members bought it within 30 days: tested on 2022-2026, groups like this had no edge.</span> : null}
+          </p>
+          <p className="text-sm">
+            {page.leans[symbol.toUpperCase()] ? <LeanField lean={page.leans[symbol.toUpperCase()]} asOf={page.leanAsOf} /> : <span className="text-xs text-muted">Members' recent trades: none in {symbol} was made public in the last 90 days (as of {asOfDay(page.leanAsOf)}).</span>}
           </p>
           <p className="text-xs text-muted">
             {plural(page.total, "disclosed trade", "disclosed trades")} in {symbol} since 2022 ({page.rows.filter((r) => r.tx === "buy").length} buys and {page.rows.filter((r) => isSell(r.tx)).length} sales among the newest {page.rows.length}).

@@ -61,6 +61,7 @@ import { nextSession } from "./nyse-calendar.ts";
 import { FAST_DAYS, groupSums, median, memberSums, mostTraded, stockActivity, stockSums, type Cluster, type GroupSum, type MemberSum, type StockActivity, type StockSum } from "./congress-signals.ts";
 import { historyRecords, historySeats, type HistoryData, type HistoryRecord } from "./congress-history.ts";
 import { LEGAL_DAYS, WHO_ORDER, committeeShort, daysLate, emptySplit, whoChose, type Who, type WhoSplit } from "./congress-who.ts";
+import { LEAN_VERSION, LEAN_WINDOW, leanBrief, leanLists, leanScores, memberLeans, type LeanBrief, type LeanTrade, type MemberLean, type StockLean } from "./congress-lean.ts";
 
 // ------------------------------------------------------------------ the shipped record
 
@@ -625,6 +626,10 @@ export type CongressPage = {
   members: Array<{ bioguide: string; name: string; party: string; state: string; trades: number }>;
   committees: Array<{ code: string; name: string; short: string }>;
   scanned: ScannedView[];
+  /** What members' recent trades point to for each stock on this page of rows (congress-lean.ts); a stock with no trade made public in 90 days has none. */
+  leans: Record<string, LeanBrief>;
+  /** The day those readings are as of (today in New York). */
+  leanAsOf: string;
 };
 
 type Built = { at: number; meta: CongressMeta; views: TradeView[]; scanned: ScannedView[] };
@@ -810,6 +815,90 @@ export async function buildViews(sql: Sql, now = Date.now()): Promise<Built> {
 export function forgetViews(): void {
   built = null;
   summaryKept.clear();
+  leanKept = null;
+}
+
+// ------------------------------------------------------------------ what recent trades point to (congress-lean.ts)
+
+/** The rows the score reads: buys and sales of stocks that carry a ticker (the "Stocks only" rows), each with its member key. */
+export function leanRows(views: TradeView[]): LeanTrade[] {
+  const out: LeanTrade[] = [];
+  for (const v of views) {
+    if (!v.ticker || v.assetType !== "stock" || !(v.tx === "buy" || v.tx === "sell" || v.tx === "partial sale")) continue;
+    out.push({ member: v.bioguide ?? `${v.member}|${v.district}`, name: `${v.member} (${v.party})`, party: v.party, ticker: v.ticker, tx: v.tx, disclosed: v.disclosed, lagDays: v.lagDays, amountLo: v.amountLo, amountHi: v.amountHi, who: v.who, overlap: v.overlap, asset: v.asset, sector: v.sector, pxDisclosed: v.pxDisclosed, pxDisclosedDay: v.pxDisclosedDay, spyDisclosed: v.spyDisclosed });
+  }
+  return out;
+}
+
+type LeanBuilt = { built: number; asOf: string; all: StockLean[]; by: Map<string, StockLean>; members: Map<string, MemberLean>; rows: number };
+let leanKept: LeanBuilt | null = null;
+
+/** Every stock's score and every member's own reading as of today (New York), kept with the rows they came from. */
+function leanOf(b: Built, now: number): LeanBuilt {
+  const asOf = nyDay(now);
+  if (leanKept && leanKept.built === b.at && leanKept.asOf === asOf) return leanKept;
+  const rows = leanRows(b.views);
+  const all = leanScores(rows, asOf);
+  const from = minusDays(asOf, LEAN_WINDOW);
+  leanKept = { built: b.at, asOf, all, by: new Map(all.map((s) => [s.ticker, s])), members: memberLeans(rows, asOf), rows: rows.filter((r) => r.disclosed > from && r.disclosed <= asOf).length };
+  return leanKept;
+}
+
+export type LeanFilters = {
+  party?: string | null;
+  /** A full committee's code: only members with a seat on it (or one of its subcommittees) at the trade date. */
+  committee?: string | null;
+  /** Only trades the member, the spouse or both chose (no managed accounts, no dependent children). */
+  ownOnly?: boolean;
+  /** At least this many members on the list's side in the 90 days. */
+  minMembers?: number | null;
+  /** At least this many dollars (band midpoints) on the list's side in the 90 days. */
+  minDollars?: number | null;
+  sector?: string | null;
+};
+
+export type CongressLean = {
+  /** The day the windows end on (today in New York) and when the rows were last put together. */
+  asOf: string;
+  builtAt: string;
+  thisYear: number;
+  version: number;
+  /** Stocks with a score, and the rows made public in the 90 days that were counted. */
+  scored: number;
+  rows: number;
+  /** The newest disclosure in the stored rows (how fresh the record is). */
+  newest: string | null;
+  /** True when a filter is on: the lists are then a filtered view, not the tested ranking. */
+  filtered: boolean;
+  bought: StockLean[];
+  sold: StockLean[];
+  sectors: string[];
+};
+
+/** "Most bought by House members lately" and "most sold lately": the top 10 of each by the score, optionally on a filtered view. */
+export async function loadCongressLeanFrom(sql: Sql, f: LeanFilters = {}, now = Date.now()): Promise<CongressLean> {
+  const b = await buildViews(sql, now);
+  const base = leanOf(b, now);
+  const cut = !!(f.party || f.committee || f.ownOnly);
+  const views = cut ? b.views.filter((v) => (!f.party || v.party === f.party) && (!f.committee || v.seats.some((s) => s.code === f.committee || s.code.slice(0, 4) === f.committee)) && (!f.ownOnly || v.who === "own" || v.who === "spouse" || v.who === "joint")) : b.views;
+  const all = cut ? leanScores(leanRows(views), base.asOf) : base.all;
+  const minM = f.minMembers != null && f.minMembers > 1 ? f.minMembers : 0;
+  const minD = f.minDollars != null && f.minDollars > 0 ? f.minDollars : 0;
+  const inSector = all.filter((s) => !f.sector || s.sector === f.sector);
+  const lists = leanLists(inSector.filter((s) => (s.score > 0 ? s.buyers >= minM && s.buyMid >= minD : s.sellers >= minM && s.sellMid >= minD)), 10);
+  return {
+    asOf: base.asOf,
+    builtAt: b.meta.at,
+    thisYear: nyYear(now),
+    version: LEAN_VERSION,
+    scored: all.length,
+    rows: base.rows,
+    newest: b.meta.total.to,
+    filtered: cut || !!minM || !!minD || !!f.sector,
+    bought: lists.bought,
+    sold: lists.sold,
+    sectors: [...new Set(base.all.map((s) => s.sector).filter((x): x is string => !!x))].sort(),
+  };
 }
 
 const isSale = (tx: string) => tx === "sell" || tx === "partial sale";
@@ -865,9 +954,10 @@ export async function loadCongressPageFrom(sql: Sql, f: CongressFilters, now = D
   }
   const committees = new Map<string, string>();
   for (const v of b.views) for (const s of v.seats) if (s.code.length === 4) committees.set(s.code, s.name);
+  const rows = hits.slice(offset, offset + limit);
   return {
     meta: b.meta,
-    rows: hits.slice(offset, offset + limit),
+    rows,
     total: hits.length,
     hidden,
     split: whoSplit(hits),
@@ -875,7 +965,18 @@ export async function loadCongressPageFrom(sql: Sql, f: CongressFilters, now = D
     members: [...byMember.values()].sort((a, c) => a.name.localeCompare(c.name)),
     committees: [...committees].map(([code, name]) => ({ code, name, short: committeeShort(code, name) })).sort((a, c) => a.short.localeCompare(c.short)),
     scanned: b.scanned.slice(0, 40),
+    leans: briefsFor(leanOf(b, now), rows.map((v) => v.ticker)),
+    leanAsOf: nyDay(now),
   };
+}
+
+function briefsFor(base: LeanBuilt, tickers: Array<string | null>): Record<string, LeanBrief> {
+  const out: Record<string, LeanBrief> = {};
+  for (const t of tickers) {
+    const s = t ? base.by.get(t) : null;
+    if (t && s) out[t] = leanBrief(s);
+  }
+  return out;
 }
 
 // ------------------------------------------------------------------ one stock, one member
@@ -898,6 +999,9 @@ export type CongressStock = {
   marks: Array<{ day: string; buys: number; sells: number }>;
   rows: TradeView[];
   thisYear: number;
+  /** What members' recent trades point to in this stock (null: none made public in the last 90 days), and its as-of day. */
+  lean: StockLean | null;
+  leanAsOf: string;
 };
 
 /** Every member who traded one stock: net buys and sales, first and last disclosure, and the marks for its chart. */
@@ -940,6 +1044,8 @@ export async function loadCongressStockFrom(sql: Sql, ticker: string, now = Date
     marks: [...marks.values()].sort((a, c) => (a.day < c.day ? -1 : 1)),
     rows: rows.slice(0, 300),
     thisYear: nyYear(now),
+    lean: leanOf(b, now).by.get(t) ?? null,
+    leanAsOf: nyDay(now),
   };
 }
 
@@ -965,6 +1071,9 @@ export type CongressMember = {
   first: string | null;
   last: string | null;
   tickers: number;
+  /** What this member's own trades made public in the last 90 days point to (null: none), and its as-of day. */
+  recent: MemberLean | null;
+  recentAsOf: string;
 };
 
 /** One member's profile card from every stored trade. Null when the member has none. */
@@ -995,6 +1104,8 @@ export async function loadCongressMemberFrom(sql: Sql, bioguide: string, now = D
     first: rows[rows.length - 1].disclosed,
     last: top.disclosed,
     tickers: new Set(rows.map((v) => v.ticker).filter(Boolean)).size,
+    recent: leanOf(b, now).members.get(bioguide) ?? null,
+    recentAsOf: nyDay(now),
   };
 }
 
@@ -1035,7 +1146,7 @@ export type MostTraded = {
   byAmount: { bought: StockSum[]; sold: StockSum[] };
 };
 
-export type MemberRow = MemberSum & { state: string; late: number; maxLate: number | null; lateShare: number | null; managed: number; split: WhoSplit };
+export type MemberRow = MemberSum & { state: string; late: number; maxLate: number | null; lateShare: number | null; managed: number; split: WhoSplit; /** Their own trades made public in the last 90 days (null: none). */ recent: MemberLean | null };
 
 export type LateRow = { key: string; bioguide: string | null; name: string; party: string; district: string; late: number; trades: number; medianLate: number | null; maxLate: number; newest: string };
 
@@ -1055,6 +1166,8 @@ export type CongressSummary = {
   sectors: GroupSum[];
   clusters: Cluster[];
   late: { rows: LateRow[]; trades: number; dated: number; members: number };
+  /** What members' recent trades point to, for the stocks in `stocks.rows` (a stock with nothing in 90 days has none). */
+  leans: Record<string, LeanBrief>;
 };
 
 const minusDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) - n * DAY_MS).toISOString().slice(0, 10);
@@ -1075,6 +1188,7 @@ export async function loadCongressSummaryFrom(sql: Sql, opts: { days?: number; n
   const kept = summaryKept.get(cacheKey);
   if (kept && kept.built === b.at && now - kept.at < BUILD_MS) return kept.s;
   const asOf = nyDay(now);
+  const lean = leanOf(b, now);
   const from = minusDays(asOf, days);
   const stocks = sumsFrom(b.views, from).sort((a, c) => c.buys + c.sells - (a.buys + a.sells) || (a.last < c.last ? 1 : -1));
   const windows: MostTraded[] = [30, 90].map((w) => {
@@ -1111,7 +1225,7 @@ export async function loadCongressSummaryFrom(sql: Sql, opts: { days?: number; n
   const members: MemberRow[] = memberSums(b.views)
     .map((m) => {
       const e = extra.get(m.key)!;
-      return { ...m, state: e.state, late: e.late.length, maxLate: e.late.length ? Math.max(...e.late) : null, lateShare: e.dated ? e.late.length / e.dated : null, managed: e.split.managed, split: e.split };
+      return { ...m, state: e.state, late: e.late.length, maxLate: e.late.length ? Math.max(...e.late) : null, lateShare: e.dated ? e.late.length / e.dated : null, managed: e.split.managed, split: e.split, recent: lean.members.get(m.key) ?? null };
     })
     .sort((a, c) => c.trades - a.trades || a.name.localeCompare(c.name));
   const late: LateRow[] = members
@@ -1134,6 +1248,7 @@ export async function loadCongressSummaryFrom(sql: Sql, opts: { days?: number; n
     sectors: groupSums(b.views, "sector"),
     clusters: clusters.slice(0, 30),
     late: { rows: late, trades: b.views.filter((v) => v.late != null).length, dated: b.views.filter((v) => v.lagDays != null && v.lagDays >= 0).length, members: late.length },
+    leans: briefsFor(lean, stocks.slice(0, 80).map((x) => x.ticker)),
   };
   summaryKept.set(cacheKey, { at: now, built: b.at, s });
   return s;

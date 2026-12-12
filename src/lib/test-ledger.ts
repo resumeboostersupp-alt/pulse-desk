@@ -1201,6 +1201,25 @@ export const LEDGER: Record<string, LedgerSource> = {
   "2026-12-08-revgrowth-d-year-ahead-history": revgrowthEntry("2026-12-08-revgrowth-d-year-ahead-history", "revgrowthD", "Whether revenue is higher a year on"),
   "2026-12-08-revgrowth-extras-history": { file: null, exportName: null, fields: [], name: "Whether deferred revenue, working capital, margin, funding or industry growth add to the revenue-growth estimate", read: async () => ({ registerId: "2026-12-08-revgrowth-extras-history", verdict: "not yet run", said: "Written down in advance; not yet run. The history run on the deployed server keeps the revenue figures only, so the five groups need their own pass over the same SEC files after the core model is scored." }) },
   "2026-12-08-revgrowth-forward": { file: null, exportName: null, fields: [], name: "Whether the growth cards' revenue-continuation chances are right about as often as they say (forward)", read: async () => ({ registerId: "2026-12-08-revgrowth-forward", verdict: "not yet run", said: "Written down in advance. A row is written per company and reported quarter once a scored model exists, and graded at the company's next report; judged at 400 graded rows over 4 months, or on 2027-12-31." }) },
+  // Politicians' trades round 4 (congress4, family congress4-lean-2026-12-12): the "what recent trades point to" score.
+  // The history entry is scored by scripts/backtest-congress-lean.mjs; the forward record waits for its weekly writer.
+  "2026-12-12-congress-lean-history": {
+    file: "src/lib/congress-lean-results.ts",
+    exportName: "congressLeanResults",
+    name: "Whether the 10 stocks House members' recent trades lean to most (the tab's score) beat SPY and the average disclosed stock over 1, 3 and 6 months, and whether the 10 most sold trail SPY",
+    fields: ["registerId", "verdict", "headline", "parts.*.label", "parts.*.ok", "parts.*.verdict"],
+    read: async () => {
+      const r = (await import("./congress-lean-results.ts")).congressLeanResults;
+      const words = ["PASSED", "NO EDGE", "TOO FEW TO TELL"];
+      for (const p of r.parts) if (!words.includes(p.verdict)) throw new Error(`congressLeanResults part verdict "${String(p.verdict)}" is not one of the script's words`);
+      const v: string = r.verdict;
+      if (v === "void") return { registerId: r.registerId, verdict: "void", said: r.headline };
+      if (!["passed", "passed in part", "did not pass"].includes(v)) throw new Error(`congressLeanResults verdict "${v}" is not one of the script's words`);
+      const units = r.parts.map((p) => ({ label: p.label as string, ok: p.ok as boolean, verdict: (p.verdict as string).toLowerCase() }));
+      return fromUnits(r.registerId, v !== "did not pass", units, r.headline);
+    },
+  },
+  "2026-12-12-congress-lean-forward": { file: null, exportName: null, fields: [], name: "Whether each week's 10 most-bought and 10 most-sold stocks by the same score, written down before the outcome, beat or trail SPY (forward)", read: async () => ({ registerId: "2026-12-12-congress-lean-forward", verdict: "not yet run", said: "Written down in advance; the weekly writer is not built yet, so the record has no rows." }) },
 };
 
 /** The signals family's history tests scored on this machine (scripts/backtest-signals-family.mjs); the file writes ledger words. */

@@ -15,7 +15,10 @@ import {
   congressBuysFrom,
   filterViews,
   forgetViews,
+  loadCongressLeanFrom,
+  loadCongressMemberFrom,
   loadCongressPageFrom,
+  loadCongressStockFrom,
   loadCongressSummaryFrom,
   senateReader,
   useHistory,
@@ -243,5 +246,76 @@ test("upgrade: SPY at the trade date, sells and kind filters, the summary views 
   assert.equal(act.GEHC?.sellers, 1);
   assert.equal(act.GEHC?.buyers, 0);
   assert.equal(act.AAPL, null);
+  forgetViews();
+});
+
+test("congress4: what recent trades point to, on the lists, each trade row, each stock and each member, with its as-of day", async () => {
+  const sql = await migratedDb();
+  const { f } = fakeFetch();
+  const { spark } = fakeSpark();
+  forgetViews();
+  await collectCongressTrades(sql, { fetchImpl: f, spark, gapMs: 0, budgetMs: 120_000, now: () => NOW });
+  forgetViews();
+  const JULY = Date.parse("2026-07-01T15:00:00Z");
+  const lean = await loadCongressLeanFrom(sql, {}, JULY);
+  assert.equal(lean.asOf, "2026-07-01");
+  assert.equal(lean.version, 1);
+  assert.equal(lean.filtered, false);
+  // The fixtures hold Sewell's two stock sales (made public 2026-04-21) and Pelosi's two option buys (2026-06-23).
+  const gehc = lean.sold.find((s) => s.ticker === "GEHC")!;
+  const tpr = lean.sold.find((s) => s.ticker === "TPR")!;
+  assert.ok(gehc && tpr, "a disclosed stock sale leans to selling");
+  assert.deepEqual(lean.sold.map((s) => s.ticker), ["TPR", "GEHC"], "the larger sale ranks first");
+  // GEHC: one member, lowest band (0.5), made public 71 days ago (x 0.5), a full sale (x 1.1).
+  assert.equal(gehc.score, -0.28);
+  assert.equal(gehc.lean, "light selling");
+  assert.equal(gehc.short, "light selling (0 buyers, 1 seller, 90 days)");
+  assert.equal(gehc.words, "A little selling: 0 buyers, 1 seller in 90 days (none in the last 30), about $1K–$15K sold, newest disclosure Apr 21");
+  assert.equal(gehc.first, "2026-04-21");
+  assert.ok(gehc.pxFirst != null && gehc.spyFirst != null, "the stored close after the first disclosure rides along");
+  assert.ok(gehc.chips.some((c) => c.key === "who") && gehc.chips.some((c) => c.key === "recent"));
+  assert.equal(lean.bought.length, 0, "option rows are not counted: an option's direction is not in the row");
+  assert.ok(lean.sold.every((s) => s.score < 0));
+  assert.equal(lean.rows, 2);
+  assert.equal(lean.scored, 2);
+
+  // Each trade row's stock carries the same reading, and so do the stock's own panel and the By stock table.
+  const page = await loadCongressPageFrom(sql, {}, JULY);
+  assert.equal(page.leanAsOf, "2026-07-01");
+  assert.equal(page.leans.GEHC.short, gehc.short);
+  assert.equal(page.leans.TPR.lean, tpr.lean);
+  assert.equal(page.leans.INTC, undefined, "no reading where only options were traded");
+  const stock = await loadCongressStockFrom(sql, "GEHC", JULY);
+  assert.equal(stock.lean?.score, gehc.score);
+  assert.equal(stock.leanAsOf, "2026-07-01");
+  assert.equal((await loadCongressStockFrom(sql, "INTC", JULY)).lean, null);
+  const sum = await loadCongressSummaryFrom(sql, { days: 365, now: JULY });
+  assert.equal(sum.leans.GEHC.short, gehc.short);
+
+  // Each member's row: what their own recent trades point to.
+  const sewell = sum.members.find((m) => m.bioguide === "S001185")!;
+  assert.deepEqual(sewell.recent?.selling.map((x) => x.ticker), ["TPR", "GEHC"]);
+  assert.equal(sewell.recent?.words, "Selling TPR, GEHC (90 days, newest Apr 21)");
+  assert.equal(sum.members.find((m) => m.bioguide === "P000197")!.recent, null, "option buys are not counted");
+  const card = await loadCongressMemberFrom(sql, "S001185", JULY);
+  assert.deepEqual(card?.recent, sewell.recent);
+  assert.equal(card?.recentAsOf, "2026-07-01");
+
+  // Filters make a labelled filtered view; a bar no stock clears empties the lists.
+  const none = await loadCongressLeanFrom(sql, { minMembers: 5 }, JULY);
+  assert.equal(none.filtered, true);
+  assert.equal(none.bought.length + none.sold.length, 0);
+  const own = await loadCongressLeanFrom(sql, { ownOnly: true }, JULY);
+  assert.equal(own.filtered, true);
+  assert.ok(own.scored <= lean.scored);
+  assert.equal((await loadCongressLeanFrom(sql, { party: "D" }, JULY)).scored, 2);
+  assert.equal((await loadCongressLeanFrom(sql, { party: "R" }, JULY)).scored, 0);
+  assert.equal((await loadCongressLeanFrom(sql, { minDollars: 15000 }, JULY)).sold.length, 1);
+
+  // Long after the last disclosure nothing is "recent": no list, no reading on a row.
+  forgetViews();
+  const later = await loadCongressLeanFrom(sql, {}, Date.parse("2027-06-01T15:00:00Z"));
+  assert.equal(later.bought.length + later.sold.length, 0);
+  assert.deepEqual((await loadCongressPageFrom(sql, {}, Date.parse("2027-06-01T15:00:00Z"))).leans, {});
   forgetViews();
 });

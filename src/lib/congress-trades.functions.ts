@@ -1,9 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
-import type { CongressBuy, CongressFilters, CongressMember, CongressPage, CongressStock, CongressSummary } from "@/lib/congress-trades.server";
+import type { CongressBuy, CongressFilters, CongressLean, CongressMember, CongressPage, CongressStock, CongressSummary, LeanFilters } from "@/lib/congress-trades.server";
 import type { StockActivity } from "@/lib/congress-signals";
 
 export type { CongressBuy, CongressFilters, CongressPage, CongressSummary, TradeView, SeatView, ScannedView, CongressMeta, CongressStock, CongressMember, MostTraded, MemberRow, LateRow, StockMemberRow } from "@/lib/congress-trades.server";
 export type { StockActivity, StockSum, MemberSum, GroupSum, Cluster } from "@/lib/congress-signals";
+export type { CongressLean, LeanFilters } from "@/lib/congress-trades.server";
+export type { StockLean, LeanBrief, MemberLean } from "@/lib/congress-lean";
 
 /**
  * Politicians' trades (House): the stored rows, filtered on the server (congress-trades.server.ts). Never reads the
@@ -124,5 +126,27 @@ export const loadCongressMember = createServerFn({ method: "GET" })
       return await loadCongressMemberFrom(await getSql(), data.bioguide);
     } catch {
       return null;
+    }
+  });
+
+export type CongressLeanLoad = { lean: CongressLean; unavailable: null } | { lean: null; unavailable: string };
+
+/** What recent trades point to: the 10 most bought and the 10 most sold stocks by the score (congress-lean.ts), optionally on a filtered view. */
+export const loadCongressLean = createServerFn({ method: "GET" })
+  .validator((input: LeanFilters | undefined): LeanFilters => ({
+    party: str(input?.party, 2),
+    committee: str(input?.committee, 12),
+    ownOnly: input?.ownOnly === true,
+    minMembers: typeof input?.minMembers === "number" && Number.isFinite(input.minMembers) ? Math.min(50, Math.max(1, Math.trunc(input.minMembers))) : null,
+    minDollars: typeof input?.minDollars === "number" && Number.isFinite(input.minDollars) ? Math.max(0, input.minDollars) : null,
+    sector: str(input?.sector, 60),
+  }))
+  .handler(async ({ data }): Promise<CongressLeanLoad> => {
+    try {
+      const { getSql } = await import("@/lib/db");
+      const { loadCongressLeanFrom } = await import("@/lib/congress-trades.server");
+      return { lean: await loadCongressLeanFrom(await getSql(), data), unavailable: null };
+    } catch (error) {
+      return { lean: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
     }
   });

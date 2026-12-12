@@ -56,6 +56,7 @@ export const RESULTS_FILES: Record<string, () => Promise<Record<string, unknown>
   "src/lib/congress-trades-results.ts": () => import("./congress-trades-results.ts"),
   "src/lib/congress-signals-results.ts": () => import("./congress-signals-results.ts"),
   "src/lib/congress-self-directed-results.ts": () => import("./congress-self-directed-results.ts"),
+  "src/lib/congress-lean-results.ts": () => import("./congress-lean-results.ts"),
   "src/lib/ticker-header-results.ts": () => import("./ticker-header-results.ts"),
   "src/lib/explosive-lifecycle-results.ts": () => import("./explosive-lifecycle-results.ts"),
   "src/lib/explosive-v3-results.ts": () => import("./explosive-v3-results.ts"),
