@@ -1,5 +1,6 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PartLoading, TabShell } from "@/components/tab-shell";
+import { withTick } from "@/lib/kpi";
 import { CopyNote } from "@/components/ui/stored-copy";
 import { useUrlText } from "@/components/ui/use-url-state";
 import { CsvButton } from "@/components/ui/csv-button";
@@ -556,9 +557,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
     }
     setBoard(rows.map((row) => {
       const tick = liveTicks.current.get(row.id);
-      if (!tick || (row.asOf != null && tick.asOf < row.asOf)) return row;
-      const prev = priorClose.current.get(row.id);
-      return prev ? { ...row, price: tick.price, asOf: tick.asOf, change: tick.price / prev - 1 } : { ...row, price: tick.price, asOf: tick.asOf };
+      return withTick(row, tick, priorClose.current.get(row.id));
     }));
     setCheckedAt(Date.now());
     setLiveIds(freshIds());
@@ -992,9 +991,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
   paintTicks.current = () => {
     setBoard((cur) => (cur ? cur.map((row) => {
       const tick = liveTicks.current.get(row.id);
-      if (!tick || (row.asOf != null && tick.asOf < row.asOf)) return row;
-      const prev = priorClose.current.get(row.id);
-      return prev ? { ...row, price: tick.price, asOf: tick.asOf, change: tick.price / prev - 1 } : { ...row, price: tick.price, asOf: tick.asOf };
+      return withTick(row, tick, priorClose.current.get(row.id));
     }) : cur));
     setLiveIds(freshIds());
   };
@@ -2053,6 +2050,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                     bars={seriesHere?.bars ?? []}
                     meta={seriesHere?.meta}
                     livePrice={livePrice}
+                    liveAt={board?.find((q) => q.id === selected.id)?.asOf ?? (seriesHere ? seriesHere.asOf : null)}
                     profile={tickerProfile}
                     compare={compare?.id ?? null}
                     onCompare={(typed) => {

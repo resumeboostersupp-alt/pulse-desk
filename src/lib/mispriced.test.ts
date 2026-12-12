@@ -318,3 +318,16 @@ describe("review: a field is only money when every outcome that can win is in th
     assert.equal(fieldComplete(["a", "b", "other"], [...live, { id: "person-q", open: true }], false), "missing");
   });
 });
+
+// dataaudit M2 (2026-12-12): a race to a date can end with nobody winning; "yes" on every outcome is then no lock.
+import { fieldMayEndWithNoWinner } from "./mispriced.ts";
+import { test as plainTest } from "node:test";
+plainTest("a one-winner field that can end with no winner is not a locked set", () => {
+  assert.equal(fieldMayEndWithNoWinner("Which AI will be the first to hit 1550 on Text Arena? (Before 2027)", ["Gemini", "Claude", "GPT", "Other"]), true);
+  assert.equal(fieldMayEndWithNoWinner("Which company reaches a $6T value by December 31?", ["Nvidia", "Apple", "Another company"]), true);
+  assert.equal(fieldMayEndWithNoWinner("Which company reaches a $6T value by December 31?", ["Nvidia", "Apple", "None of the above"]), false, "an outcome says nobody does");
+  assert.equal(fieldMayEndWithNoWinner("Who will win the 2028 presidential election?", ["A", "B", "Other"]), false);
+  assert.equal(fieldMayEndWithNoWinner("Which party wins the House in 2026?", ["Democrats", "Republicans"]), false);
+  const f = { venue: "kalshi", eventId: "KXARENA", event: "Which AI will be the first to hit 1550 on Text Arena? (Before 2027)", url: "u", closesAt: "2027-01-01T00:00:00Z", outcomes: [{ label: "Gemini", ask: 0.25 }, { label: "Other", ask: 0.2 }] } as unknown as Parameters<typeof fieldLocked>[0];
+  assert.equal(fieldLocked(f, [{ ask: 0.25, size: 1000, rate: 0, roundUp: false }, { ask: 0.2, size: 1000, rate: 0, roundUp: false }], "2026-12-12T20:32:00Z", Date.parse("2026-12-12T20:32:00Z")), null, "read: locks in $1,106 on $777");
+});

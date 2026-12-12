@@ -10,6 +10,7 @@
 // Which signal qualifies is board.ts's job (from the ledger's verdicts); this file only reads the lists and records.
 import { edgeForSignal, isPick, type EdgeLedger } from "./edge-ledger.ts";
 import type { Sql } from "./db.ts";
+import { closeText } from "./display-text.ts";
 import {
   BOARD_LINE,
   SIGNALS,
@@ -291,7 +292,7 @@ async function readLists(sql: Sql, kv: Map<string, { value: unknown; at: string 
     lists[key] = {
       firings: hit.slice(0, KEEP_PER_SIGNAL).map((r) => {
         const fire = r.fires?.[def.arg!.rule!];
-        return { symbol: r.id, name: r.name, kind: r.kind === "futures" ? ("future" as const) : r.kind === "crypto" ? ("coin" as const) : ("stock" as const), detail: `close ${r.close}${fire ? ` · broke out ${fire.day}` : ""}${r.rsPercentile != null ? ` · strength rank ${Math.round(r.rsPercentile)}` : ""}`, watchable: true };
+        return { symbol: r.id, name: r.name, kind: r.kind === "futures" ? ("future" as const) : r.kind === "crypto" ? ("coin" as const) : ("stock" as const), detail: `close ${closeText(r.close)}${fire ? ` · broke out ${fire.day}` : ""}${r.rsPercentile != null ? ` · strength rank ${Math.round(r.rsPercentile)}` : ""}`, watchable: true };
       }),
       total: hit.length,
       asOf: radar.day ?? null,

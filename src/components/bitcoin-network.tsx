@@ -1,5 +1,6 @@
 import { useServerFn } from "@tanstack/react-start";
 import { FeedBlock, Panel, Table, day, num, pct, tone, usd, useFeed, when } from "@/components/feed-panel";
+import { dollarPrice } from "@/lib/display-text";
 import { Fold } from "@/components/ui/fold";
 import { loadBitcoinPanelView } from "@/lib/bitcoin-network.functions";
 
@@ -30,7 +31,7 @@ export function BitcoinNetwork() {
                 <Table
                   head={["Day", "Net flow", "Bitcoin price", "Largest moves"]}
                   min={560}
-                  rows={d.days.map((x) => [day(x.date), <span className={tone(x.net)}>{usd(x.net)}</span>, usd(x.btc), x.funds.slice(0, 3).map((g) => `${g.fund} ${usd(g.usd)}`).join(", ") || "–"])}
+                  rows={d.days.map((x) => [day(x.date), <span className={tone(x.net)}>{usd(x.net)}</span>, dollarPrice(x.btc), x.funds.slice(0, 3).map((g) => `${g.fund} ${usd(g.usd)}`).join(", ") || "–"])}
                 />
               </div>
             </Fold>

@@ -29,7 +29,7 @@ type Col = { key: string; label: string; numeric: boolean; value: (r: WideRow) =
 
 const runwayValue = (r: WideRow): SortValue => (r.noBurn ? Number.MAX_SAFE_INTEGER : r.runway);
 const runwayWords = (r: WideRow) => (r.st !== "ok" ? "–" : r.noBurn ? "no burn" : r.runway == null ? "–" : r.runway < 1 ? "under 1 quarter" : r.runway > 40 ? "40+ quarters" : `~${Math.round(r.runway)} quarter${Math.round(r.runway) === 1 ? "" : "s"}`);
-const sharesWords = (r: WideRow) => (r.shares == null ? "–" : Math.abs(r.shares) < 0.005 ? "unchanged" : fmtPct(r.shares, 0));
+const sharesWords = (r: WideRow) => (r.sharesOdd ? "not comparable" : r.shares == null ? "–" : Math.abs(r.shares) < 0.005 ? "unchanged" : fmtPct(r.shares, 0));
 const rangeWords = (r: WideRow) => (r.lo == null || r.hi == null ? "–" : `${fmtPct(r.lo, 0)} to ${fmtPct(r.hi, 0)}`);
 
 export function Under10Wide() {
@@ -163,7 +163,7 @@ export function Under10Wide() {
                       </td>
                       <td className="max-w-[14rem] truncate py-1.5 pr-3 text-muted" title={`${r.n}${r.sec ? ` · ${r.sec}` : ""}`}>{r.n}</td>
                       <td className="whitespace-nowrap py-1.5 pr-3 text-right font-mono">{money(r.p)}</td>
-                      <td className={`whitespace-nowrap py-1.5 pr-3 text-right font-mono ${r.chg == null ? "text-muted" : r.chg > 0 ? "text-up" : r.chg < 0 ? "text-down" : ""}`}>{r.chg == null ? "–" : fmtPct(r.chg, 1)}</td>
+                      <td className={`whitespace-nowrap py-1.5 pr-3 text-right font-mono ${r.chg == null ? "text-muted" : r.chg > 0 ? "text-up" : r.chg < 0 ? "text-down" : ""}`}>{r.chgOdd ? <span title="The close is five times the close before it or more, or a fifth of it or less: a share split or a bad prior close, so no day change is shown.">split?</span> : r.chg == null ? "–" : fmtPct(r.chg, 1)}</td>
                       <td className="whitespace-nowrap py-1.5 pr-3 text-right font-mono">{r.dv == null ? "–" : fmtUsd(r.dv, 1)}</td>
                       {r.st !== "ok" ? (
                         <td colSpan={5} className={`py-1.5 pr-3 ${r.st === "unread" ? AMBER : "text-muted"}`} title={r.why ?? undefined}>

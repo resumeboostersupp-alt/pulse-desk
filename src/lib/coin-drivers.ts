@@ -158,7 +158,9 @@ export type DriverInputs = {
 export const pctPts = (x: number | null | undefined, d = 1) => (x == null || !Number.isFinite(x) ? DASH : `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x).toFixed(d)}%`);
 const pct = (x: number | null | undefined, d = 1) => fmtSignedPct(x, d, DASH);
 const logPct = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? null : Math.exp(x) - 1);
-const usdShort = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? DASH : Math.abs(x) >= 1e9 ? `$${(x / 1e9).toFixed(2)}B` : Math.abs(x) >= 1e6 ? `$${(x / 1e6).toFixed(1)}M` : Math.abs(x) >= 1e3 ? `$${(x / 1e3).toFixed(0)}k` : `$${x.toFixed(0)}`);
+// A fall is written with the minus in front of the dollar sign (dataaudit W14).
+const usdShort = (x: number | null | undefined): string => (x != null && Number.isFinite(x) && x < 0 ? `−${usdShortAbs(-x)}` : usdShortAbs(x));
+const usdShortAbs = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? DASH : Math.abs(x) >= 1e9 ? `$${(x / 1e9).toFixed(2)}B` : Math.abs(x) >= 1e6 ? `$${(x / 1e6).toFixed(1)}M` : Math.abs(x) >= 1e3 ? `$${(x / 1e3).toFixed(0)}k` : `$${x.toFixed(0)}`);
 const r = (label: string, value: string, source: string, at: string | null | undefined, missing?: string): Reading => ({ label, value: value === DASH && missing ? `${DASH} ${missing}` : value, source, at: at ?? null, ...(value === DASH && missing ? { missing } : {}) });
 
 const UNTESTED: Tag = { word: "untested", registerId: null, note: CONTEXT };

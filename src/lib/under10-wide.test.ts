@@ -194,3 +194,25 @@ test("a row built from a stale-quarter card carries no figure for a sort or a fi
   assert.equal(passesWide(r, { ...NO_FILTERS, hasRevenue: true }), false);
   assert.equal(passesWide(r, { ...NO_FILTERS, runway: "noBurn" }), false);
 });
+
+// dataaudit W1, W2 (2026-12-12): "+1995.2%" day and "Shares in a year +4999989600%".
+import { comparableShares } from "./under10-wide.ts";
+test("a split-like day change and an impossible share-count change are not printed as figures", () => {
+  assert.equal(comparableShares(49_999_896), null);
+  assert.equal(comparableShares(0.3), 0.3);
+  assert.equal(comparableShares(9.5), 9.5);
+  assert.equal(comparableShares(-1), null);
+  assert.equal(comparableShares(null), null);
+  const st = run([[D0, [q("MADE", 4.2, 2e6, 19.952)]]]);
+  const c = card([40e6, 42e6, 44e6, 46e6, 48e6, 50e6, 53e6, 56e6]);
+  const odd = wideRow("MADE", st.members.MADE, st, c, true);
+  assert.equal(odd.chg, null);
+  assert.equal(odd.chgOdd, true);
+  assert.equal(odd.shares, 0.3);
+  assert.equal(odd.sharesOdd, undefined);
+  const dilution = (c.row as unknown as { trend: { dilution: { growth: number } } }).trend.dilution;
+  dilution.growth = 49_999_896;
+  const bad = wideRow("MADE", st.members.MADE, st, c, true);
+  assert.equal(bad.shares, null);
+  assert.equal(bad.sharesOdd, true);
+});

@@ -32,3 +32,31 @@ test("words and spark", () => {
   assert.deepEqual(sparkOf([{ c: 1 }, { c: Number.NaN }, { c: 3 }], 2), [3]);
   assert.deepEqual(sparkOf(null), []);
 });
+
+// dataaudit W5, W7 (2026-12-12).
+import { freshQuotes, withTick } from "./kpi.ts";
+test("a streamed tick with no stored prior close still moves the change with the price", () => {
+  // QQQ: regular close 650.10, +1.26% on the day; an after-hours tick at 642.32 kept "+1.26%".
+  const row = { id: "QQQ", price: 650.1, change: 0.0126, asOf: 1_000 };
+  const t = withTick(row, { price: 642.32, asOf: 2_000 }, undefined);
+  assert.equal(t.price, 642.32);
+  assert.ok(Math.abs(t.change - (642.32 / (650.1 / 1.0126) - 1)) < 1e-12);
+  assert.ok(t.change < 0.001 && t.change > 0, "+0.05%, not +1.26%");
+  assert.ok(Math.abs(withTick(row, { price: 642.32, asOf: 2_000 }, 640).change - (642.32 / 640 - 1)) < 1e-12, "a stored prior close wins");
+  assert.equal(withTick(row, { price: 1, asOf: 500 }, 640), row, "an older tick is ignored");
+  assert.equal(withTick(row, null, 640), row);
+});
+test("the glance counts only rows printed in the newest session", () => {
+  const H = 3600_000;
+  const now = Date.parse("2026-12-12T20:00:00Z");
+  const rows = [
+    { id: "A", symbol: "A", name: "A", price: 1, change: 0.01, asOf: now },
+    { id: "B", symbol: "B", name: "B", price: 1, change: -0.01, asOf: now - 2 * H },
+    { id: "OLD", symbol: "OLD", name: "Old", price: 1, change: 0.5, asOf: now - 8 * 24 * H },
+    { id: "NONE", symbol: "NONE", name: "None", price: 1, change: 0.5 },
+  ];
+  assert.deepEqual(freshQuotes(rows).map((r) => r.id), ["A", "B"]);
+  const b = breadthOf(freshQuotes(rows));
+  assert.deepEqual([b.up, b.down], [1, 1]);
+  assert.equal(freshQuotes<{ id: string; asOf?: number }>([{ id: "X" }, { id: "Y" }]).length, 2, "no print times at all: the list is kept whole");
+});

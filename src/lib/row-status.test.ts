@@ -24,3 +24,18 @@ test("US cash indexes are real time, everything else in the futures table is exc
   assert.equal(exchangeDelayed("futures", "CL=F"), true);
   assert.equal(exchangeDelayed("equity", "AAPL"), false);
 });
+
+// dataaudit W8 (2026-12-12): cocoa's Dec 4 print read "Streaming · last trade Dec 4" on Dec 12.
+import { stalePrint } from "./row-status.ts";
+test("a print days old says stale, whatever carries the row", () => {
+  const now = Date.parse("2026-12-12T20:00:00Z");
+  const old = Date.parse("2026-12-04T18:00:00Z");
+  for (const [kind, symbol] of [["fx", "AED"], ["crypto", "BTC-USD"], ["futures", "CC=F"], ["equity", "AAPL"]] as const) {
+    const st = rowStatus({ asOf: old, kind, symbol, live: false, streamed: true, now });
+    if (st.tone !== "closed") assert.match(st.text, /^Stale · last trade /, `${symbol}: ${st.text}`);
+    assert.doesNotMatch(st.text, /^Streaming|^Delayed/);
+  }
+  assert.equal(stalePrint(old, now), true);
+  assert.equal(stalePrint(Date.parse("2026-12-11T21:00:00Z"), Date.parse("2026-12-14T14:00:00Z")), false, "Friday's close on Monday morning is not stale");
+  assert.equal(stalePrint(null, now), false);
+});

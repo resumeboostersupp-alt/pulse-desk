@@ -9,6 +9,10 @@ import { CONNECTIONS } from "@/lib/connections";
 import { countsSentence } from "@/lib/source-watch";
 import { loadSourceWatchView, type SourceWatch } from "@/lib/model.functions";
 import { Fold } from "@/components/ui/fold";
+import { ageWords, olderThan } from "@/lib/display-text";
+
+/** The source watch is written once a day; a verdict older than this has missed a run. */
+const WATCH_FRESH_HOURS = 30;
 import { CoverageCard } from "@/components/coverage";
 import { FeedsLiveBlock } from "@/components/feeds-live";
 import { DataUseBlock } from "@/components/data-use";
@@ -49,10 +53,18 @@ export function SourceWatchBlock({ className = "" }: { className?: string }) {
   const watching = Array.isArray(watch.watch) ? watch.watch : [];
   const lifted = Array.isArray(watch.lifted) ? watch.lifted : [];
   const c = watch.counts;
+  // The verdict's sentences carry spans ("refused 5 hours ago") measured when it was written. Past a day and a bit the
+  // daily job has missed a run, and those spans are no longer true: say how old the verdict is (dataaudit W10).
+  const old = olderThan(watch.at, WATCH_FRESH_HOURS, Date.now());
   return (
     <div className={box}>
+      {old && (
+        <p className="mb-1 font-medium text-down">
+          This verdict is {ageWords(watch.at, Date.now())} old: the daily check has not written a newer one. Every length of time below (&quot;for 5 hours&quot;, &quot;2 days ago&quot;) was measured when it was written, so add that age to it.
+        </p>
+      )}
       <p className="font-medium">
-        {alarms.length ? `Source watch: ${alarms.length} need${alarms.length === 1 ? "s" : ""} a person` : "Source watch: nothing has been down for a day or more"}
+        {alarms.length ? `Source watch: ${alarms.length} need${alarms.length === 1 ? "s" : ""} a person` : old ? "Source watch: nothing had been down for a day or more when this was written" : "Source watch: nothing has been down for a day or more"}
         <span className="font-normal text-muted"> · checked {String(watch.at ?? "").slice(0, 16).replace("T", " ") || "–"} UTC. Every source is rechecked through the day, and a daily job emails the owner if any stays down for a day.</span>
       </p>
       <p className="mt-1 text-xs text-muted">

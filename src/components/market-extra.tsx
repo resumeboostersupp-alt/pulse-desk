@@ -145,6 +145,7 @@ export function ExtraTable({ rows, groups, extra, hideCot = false, name = "extra
                         <span className="font-medium">{r.symbol}</span> <span className="text-xs text-muted">{r.name}</span>
                       </>
                     )}
+                    {r.changes.barOff && <span className="block text-xs text-muted" title="The newest daily bar for this market is more than 2% from the live price, so the changes that rest on the bars are not shown.">daily bar disagrees with the live price</span>}
                   </td>
                   <td className="py-1.5 pr-3 text-right font-mono">{levelText(r.changes.price)}</td>
                   {[r.changes.d1, r.changes.w1, r.changes.m1, r.changes.y1].map((x, i) => (

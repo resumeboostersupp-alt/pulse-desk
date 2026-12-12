@@ -137,13 +137,26 @@ export type HeaderFigures = {
   day: string | null;
 };
 
+/** "Today's range" only when the newest bar is today's (New York or UTC date); else the bar's own day is named. */
+export function dayRangeLabel(barDay: string | null, now: number): string {
+  if (!barDay) return "Today's range";
+  const ny = new Date(now).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  const utc = new Date(now).toISOString().slice(0, 10);
+  if (barDay === ny || barDay === utc) return "Today's range";
+  return `Range on ${new Date(`${barDay}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" })}`;
+}
+
 /**
  * The header's figures from daily bars plus an optional live price. The live price moves the day's change, the day's
  * high and low (when it is outside them) and both range positions; the volumes stay the newest bar's.
  */
-export function headerFigures(bars: readonly HeaderBar[], live: number | null = null, yearN = 252): HeaderFigures {
+export function headerFigures(bars: readonly HeaderBar[], liveIn: number | null = null, yearN = 252, liveAt: number | null = null): HeaderFigures {
   const rows = bars.filter((b) => fin(b.c) && b.c > 0);
   const n = rows.length;
+  // A live print from more than a day BEFORE the newest daily bar is older than that bar's own close: it is not
+  // today's price and must not move the day's change or stretch the day's range (dataaudit W8: cocoa's Dec 4 print
+  // under a Dec 11 bar). The day of margin covers feeds that stamp a bar with its last trade.
+  const live = n && fin(liveAt) && liveAt > 0 && liveAt < rows[n - 1].t - 86_400_000 ? null : liveIn;
   const empty: HeaderFigures = { price: fin(live) && live > 0 ? live : null, prevClose: null, dayChange: null, dayHigh: null, dayLow: null, dayRange: null, yearHigh: null, yearLow: null, yearRange: null, yearBars: 0, volume: null, avgVolume30: null, volVsAvg: null, ytd: null, day: null };
   if (!n) return empty;
   const last = rows[n - 1];

@@ -88,3 +88,14 @@ test("one plain line per row for a phone, and the sorts", () => {
   assert.ok(sortValue("ratio", row({ openInterest: 100 }), null) < sortValue("ratio", row({ openInterest: 1000 }), null));
   assert.ok(sortValue("days", row({ daysLeft: 2 }), null) < sortValue("days", row({ daysLeft: 20 }), null));
 });
+
+// dataaudit W4 (2026-12-12): a print flagged on an earlier day read "2851% of the stock's option volume today".
+import { volumeShare } from "./options-flow-detail.ts";
+test("a contract's share of its stock's option volume is never above 100%", () => {
+  assert.equal(volumeShare(4210, null, 11_000), 4210 / 11_000);
+  assert.equal(volumeShare(4210, null, 148), null, "the total is another day's: no share");
+  assert.equal(volumeShare(4210, 28.51, null), null);
+  assert.equal(volumeShare(4210, null, null), null);
+  assert.ok(!flagReasons(row(), null, 148).some((r) => /of the stock's option volume/.test(r.text)));
+  assert.ok(flagReasons(row(), null, 11_000).some((r) => /^38% of the stock's option volume today$/.test(r.text)));
+});

@@ -42,6 +42,22 @@ export const IEX_PARALLEL = 4;
 export const IEX_MAX_REQUESTS = 80;
 
 const fin = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
+
+/**
+ * A one-day change no ordinary session makes: the price is five times the close before it or more, or a fifth of it or
+ * less. That is the mark of a share split (1-for-20 reads as +1,900%) or a bad prior close, not of a day's trading, so
+ * no change, flag or ranking is drawn from it (dataaudit W1: HPAI's 1-for-20 on 2026-12-11 read "+1995.2%").
+ */
+export function splitLikeMove(change: number | null | undefined): boolean {
+  return typeof change === "number" && Number.isFinite(change) && (change >= 4 || change <= -0.8);
+}
+
+/** The session's change against the close before it; null with no prior close or when the move is split-like. */
+export function dayChange(price: number, prev: number | null): number | null {
+  if (prev == null || !(prev > 0) || !(price > 0)) return null;
+  const change = price / prev - 1;
+  return splitLikeMove(change) ? null : change;
+}
 const utcDay = (sec: number) => new Date(sec * 1000).toISOString().slice(0, 10);
 
 /** The site's spelling of a symbol (BRK-B), from Yahoo's (BRK-B), Nasdaq Trader's (BRK.B) or Alpaca's (BRK.B). */
@@ -115,7 +131,7 @@ export function buildDayListing(quotes: DayQuotes, names: ReadonlyMap<string, Li
     out.set(s, {
       s,
       price,
-      chg: prev != null && prev > 0 ? price / prev - 1 : null,
+      chg: dayChange(price, prev),
       vol: vol != null && vol >= 0 ? vol : null,
       // The lists keep market value in $ millions as of their build; the Nasdaq row carried dollars.
       cap: m && m.cap > 0 ? m.cap * 1e6 : null,

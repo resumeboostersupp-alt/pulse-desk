@@ -61,6 +61,17 @@ export type Reason = { text: string; title: string };
 /** The price a contract is estimated at: premium / volume / 100. */
 export const unitPrice = (r: Pick<DetailRow, "premium" | "volume">) => (ok(r.premium) && r.volume > 0 ? r.premium / r.volume / 100 : null);
 
+/**
+ * One contract's share of its stock's option volume, 0 to 1, or null. `stockVolume` must be the same day's total: pass
+ * null for a print flagged on an earlier day. A share above 1 cannot happen on one day (the total includes the
+ * contract), so it means the two figures are from different days and none is given (dataaudit W4: "2851% of the
+ * stock's option volume today").
+ */
+export function volumeShare(volume: number, matched: number | null, stockVolume: number | null): number | null {
+  const share = matched ?? (stockVolume != null && stockVolume > 0 ? volume / stockVolume : null);
+  return share != null && Number.isFinite(share) && share >= 0 && share <= 1 ? share : null;
+}
+
 export function flagReasons(r: DetailRow, m: PrintMatch | null, stockVolume: number | null): Reason[] {
   const out: Reason[] = [];
   if (r.flags.includes("vol-oi")) {
@@ -78,7 +89,7 @@ export function flagReasons(r: DetailRow, m: PrintMatch | null, stockVolume: num
   }
   // Context reasons (not flags): only when the figures exist.
   if (m?.ownMean != null && m.ownMean > 0) out.push({ text: `${(r.volume / m.ownMean).toFixed(1)}x this contract's usual daily volume`, title: `Today's volume against the contract's own mean daily volume over its stored days (at least ${UNUSUAL_RULE.ownAvgMinDays}). Context, not a flag.` });
-  const share = m?.share ?? (stockVolume != null && stockVolume > 0 ? r.volume / stockVolume : null);
+  const share = volumeShare(r.volume, m?.share ?? null, stockVolume);
   if (share != null) out.push({ text: `${pctText(share, 0)} of the stock's option volume today`, title: "This contract's volume over every option contract of the stock read today. Context, not a flag." });
   if (!r.flags.includes("short-burst") && r.daysLeft <= FLOW_RULE.shortDays) out.push({ text: `expires in ${r.daysLeft} day${r.daysLeft === 1 ? "" : "s"}`, title: "Calendar days to expiry. Context, not a flag." });
   return out;

@@ -14,6 +14,7 @@
 //   4. money on the table: sets that lock in money, cross-exchange gaps after fees, and Yes+No under $1 after fees.
 // Never sizing, orders or "buy" wording.
 import { kalshiOrderFee, sureSide } from "./bets.ts";
+import { fieldMayEndWithNoWinner } from "./mispriced.ts";
 import { polymarketFee } from "./bets-strategy.ts";
 import { dollarsDay, subjectOf, type BoardBet, type OtherSide, type Subject } from "./bets-board.ts";
 
@@ -93,6 +94,42 @@ export function pairAfterFees(here: { venue: string; bid: number | null; ask: nu
     if (best == null || pays > best) best = pays;
   }
   return best;
+}
+
+/** The widest gap a matched pair can show and still be read as one bet priced twice (in dollars a pair, after fees). */
+export const PAIR_GAP_CEILING = 0.25;
+
+/**
+ * The pair's gap as the page may show it, or null when it is held back (dataaudit M3). Held back when either listing
+ * has no bid (a one-sided book is not a market: nobody is buying there, so its ask is not a price), and when the gap
+ * is wider than PAIR_GAP_CEILING: two listings that far apart are different bets or a dead book, not money on the
+ * table. The Victoria third-place pair (Kalshi bid 0, ask 15¢; Polymarket 96¢) read "+79.7¢ a pair".
+ */
+export function pairGapShown(here: { venue: string; bid: number | null; ask: number | null; feeRate: number | null }, there: { venue: string; bid: number | null; ask: number | null; feeRate?: number | null }): number | null {
+  if (!(here.bid != null && here.bid > 0) || !(there.bid != null && there.bid > 0)) return null;
+  const g = pairAfterFees(here, there);
+  return g != null && g <= PAIR_GAP_CEILING ? g : null;
+}
+
+/**
+ * A stored time as an ISO instant. The regular check keeps some times as "2026-12-12 20:32" (UTC with no zone), which
+ * Date.parse reads as the reader's own local time: a New York reader saw "checked 8:32 PM ET" at 3:53 PM (dataaudit
+ * W3). A string that already names its zone is returned as it is.
+ */
+export function utcStamp(at: string | null | undefined): string {
+  const s = String(at ?? "").trim();
+  const m = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})(:\d{2}(?:\.\d+)?)?$/.exec(s);
+  return m ? `${m[1]}T${m[2]}${m[3] ?? ":00"}Z` : s;
+}
+
+/**
+ * The kept sets the page may call a lock (dataaudit M2). A set that buys "yes" on every listed outcome pays only if
+ * one of them happens; a question such as "which will be first to … before 2027" can end with none, so that set
+ * locks in nothing and is left out (it read "locks in $1,106 on $777"); mispriced.ts fieldLocked no longer makes such
+ * a row, and this drops one kept from before. Every time is made an ISO instant.
+ */
+export function provenLocks<T extends { kind: string; title: string; checkedAt: string; labels?: string[] }>(locks: readonly T[]): T[] {
+  return locks.filter((l) => !(l.kind === "field-yes" && fieldMayEndWithNoWinner(l.title, l.labels ?? []))).map((l) => ({ ...l, checkedAt: utcStamp(l.checkedAt) }));
 }
 
 /**
@@ -593,7 +630,7 @@ export function sitePick(card: Pick<EventCard, "venue" | "subject" | "title" | "
 }
 
 /** A set that locks in money, as the regular check keeps it (mispriced.ts LockedRow, the fields the cards read). */
-export type KeptLock = { kind: string; venue: string; title: string; legs: Array<{ event: string; url: string }>; profit: number; outlay: number; checkedAt: string; url: string };
+export type KeptLock = { kind: string; venue: string; title: string; legs: Array<{ event: string; url: string }>; profit: number; outlay: number; checkedAt: string; url: string; /** The outcomes' names, for a one-winner field. */ labels?: string[] };
 
 /**
  * Money on the table for one card: kept lock-in sets whose legs name this event on this exchange; cross-exchange gaps
@@ -663,7 +700,7 @@ export function buildCards(rows: CardBet[], opts: { venue: "kalshi" | "polymarke
     const sorted = [...list].sort((a, b) => (exclusive ? (b.price ?? -1) - (a.price ?? -1) : dollarsDay(b) - dollarsDay(a)) || a.outcome.localeCompare(b.outcome, "en"));
     const outcomes: CardOutcome[] = sorted.slice(0, CARD_OUTCOMES).map((r) => {
       const there = otherFor(r);
-      return { id: r.id, label: r.outcome || r.event, price: r.price, bid: r.bid, ask: r.ask, volumeDay: r.volumeDay, changeDay: r.changeDay, changeHour: r.changeHour, other: there ? { ...there, afterFees: pairAfterFees(r, there) } : null };
+      return { id: r.id, label: r.outcome || r.event, price: r.price, bid: r.bid, ask: r.ask, volumeDay: r.volumeDay, changeDay: r.changeDay, changeHour: r.changeHour, other: there ? { ...there, afterFees: pairGapShown(r, there) } : null };
     });
     const onBoth = list.some((r) => otherFor(r) != null);
     if (opts.venue === "both" && head.venue === "kalshi" && onBoth) {
@@ -738,7 +775,7 @@ export function opportunities(input: {
     if (r.venue !== "kalshi") continue;
     const t = otherFor(r);
     if (!t) continue;
-    const g = pairAfterFees(r, t);
+    const g = pairGapShown(r, t);
     if (g != null && g > EPS) gaps.push({ kind: "cross gap", title: r.outcome && r.outcome !== r.event ? `${r.event}: ${r.outcome}` : r.event, detail: `${fmtCents(g)} a pair after fees at the stored quotes; the two exchanges' rules may differ`, venue: "both", url: r.url || null, at: r.seenAt, value: g });
   }
   out.push(...gaps.sort((a, b) => b.value - a.value).slice(0, per));

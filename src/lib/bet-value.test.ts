@@ -309,3 +309,32 @@ test("today's opportunities: lock-ins, cross gaps, bands that beat the price, th
   // One exchange's tab keeps its own and the pairs.
   assert.ok(opportunities({ rows, matched: new Set(["fed"]), cells, locks: [], hourAgo: new Map(), venue: "polymarket", now: NOW }).every((o) => o.venue === "polymarket" || o.venue === "both"));
 });
+
+// dataaudit W3, M2, M3 (2026-12-12).
+import { PAIR_GAP_CEILING, pairGapShown, provenLocks, utcStamp } from "./bet-value.ts";
+test("a zone-less stored time is read as UTC, not as the reader's local time", () => {
+  assert.equal(utcStamp("2026-12-12 20:32"), "2026-12-12T20:32:00Z");
+  assert.equal(utcStamp("2026-12-12T20:32:10"), "2026-12-12T20:32:10Z");
+  assert.equal(utcStamp("2026-12-12T20:32:10Z"), "2026-12-12T20:32:10Z");
+  assert.equal(utcStamp("2026-12-12T15:32:10-05:00"), "2026-12-12T15:32:10-05:00");
+  assert.equal(utcStamp(null), "");
+  assert.equal(new Date(Date.parse(utcStamp("2026-12-12 20:32"))).toLocaleString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }), "3:32 PM", "was shown as 8:32 PM ET");
+});
+test("a set that pays only if one of its listed outcomes happens is not called a lock", () => {
+  const kept = [
+    { kind: "field-yes", venue: "polymarket", title: "Which will be first on Text Arena before 2027?", legs: [], profit: 1106, outlay: 777, checkedAt: "2026-12-12 20:32", url: "" },
+    { kind: "cross", venue: "both", title: "Fed", legs: [], profit: 1, outlay: 50, checkedAt: "2026-12-12 20:32", url: "" },
+    { kind: "ladder", venue: "kalshi", title: "CPI", legs: [], profit: 2, outlay: 80, checkedAt: "2026-12-12T20:32:00Z", url: "" },
+  ];
+  const shown = provenLocks([...kept, { kind: "field-yes", venue: "kalshi", title: "Who will win the 2028 election?", legs: [], labels: ["A", "B", "Other"], profit: 3, outlay: 90, checkedAt: "c", url: "" }]);
+  assert.deepEqual(shown.map((l) => l.kind), ["cross", "ladder", "field-yes"], "a field that must have a winner stays");
+  assert.equal(shown[0].checkedAt, "2026-12-12T20:32:00Z");
+});
+test("a pair is held back when one book has no bid or the gap is too wide to be one bet priced twice", () => {
+  // Victoria third place: Kalshi bid 0, ask 15c; Polymarket 96c bid. Read "+79.7c a pair".
+  assert.equal(pairGapShown({ venue: "kalshi", bid: 0, ask: 0.15, feeRate: null }, { venue: "polymarket", bid: 0.96, ask: 0.97, feeRate: null }), null);
+  assert.equal(pairGapShown({ venue: "kalshi", bid: null, ask: 0.15, feeRate: null }, { venue: "polymarket", bid: 0.96, ask: 0.97, feeRate: null }), null);
+  assert.equal(pairGapShown({ venue: "kalshi", bid: 0.14, ask: 0.15, feeRate: null }, { venue: "polymarket", bid: 0.96, ask: 0.97, feeRate: null }), null, "past the ceiling");
+  const g = pairGapShown({ venue: "kalshi", bid: 0.44, ask: 0.45, feeRate: null }, { venue: "polymarket", bid: 0.52, ask: 0.53, feeRate: 0 });
+  assert.ok(g != null && g > 0 && g <= PAIR_GAP_CEILING, "an ordinary gap still shows");
+});

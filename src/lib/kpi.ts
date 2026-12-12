@@ -26,6 +26,32 @@ const usable = (q: KpiQuote) => Number.isFinite(q.price) && q.price > 0 && Numbe
  * Breadth of a set of quotes. A day move past ±90% is left out of best/worst (a bad print or a split, not a move a
  * reader should see headlined) but still counts as up or down.
  */
+/**
+ * A board row with a newer streamed print laid over it. The change is always measured from one prior close: the stored
+ * one when there is one, else the prior close the row's own price and change imply. Before, a tick with no stored
+ * prior replaced the price and kept the poll's change, so QQQ read an after-hours 642.32 beside the regular session's
+ * +1.26% (dataaudit W5). A tick older than the row, or a row with no usable price, is left as it is.
+ */
+export function withTick<T extends { price: number; change: number; asOf?: number | null }>(row: T, tick: { price: number; asOf: number } | null | undefined, storedPrior: number | null | undefined): T {
+  if (!tick || (row.asOf != null && tick.asOf < row.asOf)) return row;
+  const implied = row.price > 0 && Number.isFinite(row.change) && row.change > -1 ? row.price / (1 + row.change) : null;
+  const prior = storedPrior != null && storedPrior > 0 ? storedPrior : implied;
+  return prior != null && prior > 0 ? { ...row, price: tick.price, asOf: tick.asOf, change: tick.price / prior - 1 } : { ...row, price: tick.price, asOf: tick.asOf };
+}
+
+/**
+ * The rows whose print belongs to the newest session on the list: those printed within `hours` of the newest print.
+ * The "at a glance" counts read "60 up · 72 down of 134 today" on a Saturday when 6 rows had a print from the last
+ * session and the rest were days old (dataaudit W7); the lead line above it already used this window. A list with no
+ * print times is returned whole.
+ */
+export function freshQuotes<T extends { asOf?: number | null }>(quotes: readonly T[], hours = 20): T[] {
+  const times = quotes.map((q) => q.asOf).filter((t): t is number => typeof t === "number" && Number.isFinite(t) && t > 0);
+  if (!times.length) return [...quotes];
+  const since = Math.max(...times) - hours * 3600_000;
+  return quotes.filter((q) => typeof q.asOf === "number" && q.asOf >= since);
+}
+
 export function breadthOf(quotes: readonly KpiQuote[]): Breadth {
   const ok = quotes.filter(usable);
   const moves = ok.map((q) => q.change).sort((a, b) => a - b);

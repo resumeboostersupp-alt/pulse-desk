@@ -26,12 +26,23 @@ export function exchangeDelayed(kind: PriceKind, symbol: string): boolean {
   return true;
 }
 
+/** Longest gap an open-again market leaves between two prints: Friday's close to the Tuesday after a Monday holiday. */
+export const STALE_PRINT_HOURS = 96;
+
+/** True when a row's last print is older than STALE_PRINT_HOURS: it is not today's price and must not be counted as today's. */
+export function stalePrint(asOf: number | null | undefined, now: number): boolean {
+  return asOf != null && Number.isFinite(asOf) && asOf > 0 && now - asOf > STALE_PRINT_HOURS * 3600_000;
+}
+
 export function rowStatus(input: { asOf: number | null | undefined; kind: PriceKind; symbol: string; live: boolean; streamed: boolean; now: number }): { tone: RowTone; text: string } {
   const { asOf, kind, symbol, live, streamed, now } = input;
   if (asOf == null || !Number.isFinite(asOf) || asOf <= 0) return { tone: "none", text: "No print yet" };
   if (live) return { tone: "live", text: `Live · ${Math.max(0, Math.round((now - asOf) / 1000))}s` };
   const age = priceAge(asOf, kind, now, symbol);
   const when = nyTime(asOf, now);
+  // A print older than any weekend or holiday gap is stale whatever carries the row: a futures contract that last
+  // traded eight days ago read "Streaming · last trade Dec 4" (dataaudit W8).
+  if (stalePrint(asOf, now)) return { tone: "poll", text: `Stale · last trade ${when}` };
   if (age.state === "closed") return { tone: "closed", text: `Closed · last ${when}` };
   if (exchangeDelayed(kind, symbol)) return { tone: "delayed", text: `Delayed by the exchange · ${when}` };
   if (streamed) return { tone: "stream", text: `Streaming · last trade ${when}` };

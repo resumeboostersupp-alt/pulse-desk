@@ -3,6 +3,7 @@ import { FeedBlock, Panel, Table, num, pct, tone, usd, useFeed } from "@/compone
 import { loadCryptoDerivativesView, type CryptoDerivatives as CryptoDerivativesData } from "@/lib/crypto-derivatives.functions";
 import { OpenInterestBlocks } from "@/components/sources3-panels";
 import { fmtSigned } from "@/components/ui/format";
+import { dollarPrice } from "@/lib/display-text";
 
 const vol = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${x.toFixed(1)}%`);
 /** Funding on an 8-hour footing, shown in hundredths of a percent with a plain sign. */
@@ -68,7 +69,7 @@ export function CryptoDerivatives() {
             <Table
               head={["Coin", "Mark price", "24h change", "Open bets", "24h traded", "Funding per 8h", "Predicted next"]}
               min={680}
-              rows={d.perps.map((p) => [p.coin, usd(p.mark), <span className={tone(p.change24h)}>{pct(p.change24h)}</span>, usd(p.openInterestUsd), usd(p.volumeUsd24h), <span className={tone(p.funding8h)}>{fund(p.funding8h)}</span>, fund(p.predicted8h)])}
+              rows={d.perps.map((p) => [p.coin, dollarPrice(p.mark), <span className={tone(p.change24h)}>{pct(p.change24h)}</span>, usd(p.openInterestUsd), usd(p.volumeUsd24h), <span className={tone(p.funding8h)}>{fund(p.funding8h)}</span>, fund(p.predicted8h)])}
             />
             <p className="mt-1 text-xs text-muted">Bitcoin perpetual funding per 8 hours, averaged: last day {fund(d.btcFundingDay)}, last week {fund(d.btcFundingWeek)}.</p>
           </>

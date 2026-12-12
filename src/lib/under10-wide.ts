@@ -15,6 +15,16 @@
 //                               Back under $10 inside that time: on the list again, new since that day.
 //   - no close that session     kept as it was; dropped after GONE_SESSIONS sessions without one (delisted or halted).
 import type { CardRow, CardStatus } from "./growth-card.ts";
+import { splitLikeMove } from "./day-listing.ts";
+
+/**
+ * A year's change in the filed share count, or null when it is not a change a company can make by issuing shares:
+ * more than ten times the count (+1,000%), or not a finite number. Such a figure comes from a reverse split or a
+ * change of units between two filings (dataaudit W2: QVCG read "+4999989600%").
+ */
+export function comparableShares(growth: number | null | undefined): number | null {
+  return typeof growth === "number" && Number.isFinite(growth) && growth <= 10 && growth > -1 ? growth : null;
+}
 
 export const WIDE_KEY = "under10-wide";
 export const WIDE_VIEW_KEY = "under10-wide-view";
@@ -122,6 +132,8 @@ export type WideRow = {
   sec: string;
   p: number;
   chg: number | null;
+  /** The stored day change was split-like (a split or a bad prior close) and is not shown. */
+  chgOdd?: boolean;
   dv: number | null;
   since: string | null;
   isNew: boolean;
@@ -148,6 +160,8 @@ export type WideRow = {
   runway: number | null;
   noBurn: boolean;
   shares: number | null;
+  /** The filed share counts are not comparable across the year (a split or a change of units): no figure is shown. */
+  sharesOdd?: boolean;
   /** A usable revenue history, an outlook, and the latest report's evidence read (kept, or read and found to hold none). */
   complete: boolean;
 };
@@ -158,7 +172,7 @@ export function wideRow(s: string, m: WideMember, state: Pick<WideState, "sessio
   const f = r?.facts ?? null;
   const next = o?.estimate?.next ?? null;
   return {
-    s, n: m.name, sec: m.sec, p: m.p, chg: m.chg, dv: m.dv, since: m.since, isNew: isNew(m, state), above: m.above?.since ?? null,
+    s, n: m.name, sec: m.sec, p: m.p, chg: splitLikeMove(m.chg) ? null : m.chg, chgOdd: splitLikeMove(m.chg) || undefined, dv: m.dv, since: m.since, isNew: isNew(m, state), above: m.above?.since ?? null,
     st: card?.status ?? "unread",
     why: r ? null : card?.why ?? null,
     hasRev: !!f && f.revenue > 0,
@@ -175,7 +189,8 @@ export function wideRow(s: string, m: WideMember, state: Pick<WideState, "sessio
     clash: !!o?.conflict,
     runway: f?.runway ?? r?.trend?.runway?.quarters ?? null,
     noBurn: f?.noBurn ?? r?.trend?.runway?.noBurn ?? false,
-    shares: r?.trend?.dilution?.growth ?? null,
+    shares: comparableShares(r?.trend?.dilution?.growth ?? null),
+    sharesOdd: (r?.trend?.dilution?.growth ?? null) != null && comparableShares(r?.trend?.dilution?.growth ?? null) == null ? true : undefined,
     complete: !!r && o?.cls === "ok" && evidenceSettled,
   };
 }

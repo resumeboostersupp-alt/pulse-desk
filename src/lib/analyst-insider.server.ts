@@ -35,6 +35,8 @@
 // This module imports only relative files and types at load time, so its test can run it with an in-memory
 // database and a fake fetch; the loader imports "@/lib/db" lazily.
 import type { Sql } from "@/lib/db";
+import { gatedHost } from "./ingest/refused-hosts.ts";
+import { GATE_HEADER } from "./net-meter.ts";
 import {
   addDays,
   buildSnapshot,
@@ -75,10 +77,25 @@ type RefusalRecord = { host: string; status: number; at: string };
 
 export class NasdaqRefused extends Error {
   readonly status: number;
-  constructor(status: number) {
-    super(`${NASDAQ_HOST} refused (${status})`);
+  /** The answer was made by this site's own refused-host gate: no request left the server, so it is not a new refusal. */
+  readonly gated: boolean;
+  constructor(status: number, gated = false) {
+    super(gated ? `${NASDAQ_HOST} is on this site's refused list, nothing was asked` : `${NASDAQ_HOST} refused (${status})`);
     this.status = status;
+    this.gated = gated;
   }
+}
+
+/**
+ * The refusal a page should state: the EARLIEST of the records, and never later than the day the refused-host list
+ * gives. Each run that met the site's own gate wrote today's date over the record, so the Stocks page said Nasdaq
+ * turned the site away "on Dec 12" when it was Dec 8 (dataaudit W9).
+ */
+export function refusalInForce(records: Array<RefusalRecord | null | undefined>, since: string | null | undefined): RefusalRecord | null {
+  const real = records.filter((r): r is RefusalRecord => !!r && typeof r.at === "string" && r.at.length >= 10).sort((a, b) => a.at.localeCompare(b.at));
+  const first = real[0] ?? null;
+  if (!first) return null;
+  return since && /^\d{4}-\d{2}-\d{2}$/.test(since) && since < first.at.slice(0, 10) ? { ...first, at: `${since}T00:00:00.000Z` } : first;
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -96,10 +113,9 @@ async function writeKv(sql: Sql, key: string, value: unknown): Promise<void> {
 /** The refusal in force for api.nasdaq.com, from this file's record or cheap-growth's. */
 export async function nasdaqRefusal(sql: Sql): Promise<RefusalRecord | null> {
   const own = await readKv<RefusalRecord>(sql, REFUSAL_KEY);
-  if (own && own.host === NASDAQ_HOST) return own;
   const shared = (await readKv<Record<string, { status: number; at: string }>>(sql, SHARED_REFUSAL_KEY)) ?? {};
   const s = shared[NASDAQ_HOST];
-  return s ? { host: NASDAQ_HOST, status: s.status, at: s.at } : null;
+  return refusalInForce([own && own.host === NASDAQ_HOST ? own : null, s ? { host: NASDAQ_HOST, status: s.status, at: s.at } : null], gatedHost(NASDAQ_HOST)?.since);
 }
 
 async function noteRefusal(sql: Sql, status: number, now: Date): Promise<void> {
@@ -120,7 +136,7 @@ async function getJson(url: string, fetchImpl: Fetcher, ms: number): Promise<unk
   const type = res.headers.get("content-type") ?? "";
   if (res.status === 403 || res.status === 429 || /text\/html/i.test(type)) {
     await res.body?.cancel().catch(() => undefined);
-    throw new NasdaqRefused(res.status);
+    throw new NasdaqRefused(res.status, res.headers.get(GATE_HEADER) != null);
   }
   if (res.status !== 200) {
     await res.body?.cancel().catch(() => undefined);
@@ -251,7 +267,8 @@ export async function collectAnalystInsider(sql: Sql, now: Date = new Date(), fe
       if (insiderJson === "late") break;
     } catch (error) {
       if (error instanceof NasdaqRefused) {
-        await noteRefusal(sql, error.status, now);
+        // The site's own gate answered: nothing was asked, so no new refusal (and no new date) is written.
+        if (!error.gated) await noteRefusal(sql, error.status, now);
         stopped = `, stopped: ${error.message}; not asked again until a person clears it`;
         break;
       }

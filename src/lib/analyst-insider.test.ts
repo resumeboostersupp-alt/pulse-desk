@@ -313,3 +313,19 @@ test("review: every reader-facing sentence avoids advice and prediction words", 
   }
   assert.match(texts[1], /reported no purchases or sales in the last three months/);
 });
+
+// dataaudit W9 (2026-12-12): the site's own gate answer was written down as a new refusal, dated that day.
+import { refusalInForce } from "./analyst-insider.server.ts";
+test("the refusal a page states is the earliest one, and the gate's own answer writes no new record", async () => {
+  const rec = (at: string) => ({ host: "api.nasdaq.com", status: 403, at });
+  assert.equal(refusalInForce([rec("2026-12-12T13:07:00.000Z"), rec("2026-12-08T14:00:00.000Z")], null)?.at.slice(0, 10), "2026-12-08");
+  assert.equal(refusalInForce([rec("2026-12-12T13:07:00.000Z"), null], "2026-12-08")?.at.slice(0, 10), "2026-12-08", "was Dec 12");
+  assert.equal(refusalInForce([rec("2026-12-01T00:00:00Z")], "2026-12-08")?.at.slice(0, 10), "2026-12-01");
+  assert.equal(refusalInForce([null, undefined], "2026-12-08"), null);
+  const sql = await memoryDb();
+  const gate = (async () => new Response("{}", { status: 403, headers: { "content-type": "application/json", "x-pulse-gate": "refused-host" } })) as unknown as typeof fetch;
+  const note = await collectAnalystInsider(sql, new Date("2026-12-12T13:07:00Z"), gate, { symbols: ["AAPL"], gapMs: 0 });
+  assert.match(note, /on this site's refused list, nothing was asked/);
+  const rows = await sql<{ key: string }>`select key from kv where key in (${REFUSAL_KEY}, ${SHARED_REFUSAL_KEY})`;
+  assert.equal(rows.length, 0, "no refusal record, so no new date");
+});

@@ -300,3 +300,15 @@ test("wider scan: waits for the close and the main scan, reads one slice, stores
   assert.equal(refused.calls.length, calls, "not asked again the same day");
   assert.equal((await readWideScan(sql))?.asked, WIDE_SLICE, "a refused run keeps the progress already made");
 });
+
+// dataaudit W1: a split-like bar is not a surge.
+test("the wide scan raises no flag on a split-like bar", () => {
+  const days = Array.from({ length: 80 }, (_, i) => new Date(Date.UTC(2026, 8, 1 + i)).toISOString().slice(0, 10));
+  const flat = days.map((_, i) => 0.4 + (i % 2) * 0.01);
+  const split = [...flat.slice(0, -1), 8.59];
+  const m = measureOn(split, days, days[days.length - 1])!;
+  assert.ok(m.ret1 > 4);
+  assert.deepEqual(m.flags, [], "was flagged a surge at +1995%");
+  const real = [...flat.slice(0, -1), 0.62];
+  assert.ok(measureOn(real, days, days[days.length - 1])!.flags.includes("surge"), "a real +50% day is still flagged");
+});

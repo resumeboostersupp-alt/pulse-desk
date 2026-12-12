@@ -19,7 +19,25 @@ export type Changes = {
   place52: number | null;
   /** Number of daily closes the figures rest on. */
   closes: number;
+  /** The newest daily bar is more than BAR_OFF_LIMIT from the live price: the bars are wrong for this market and no change is given. */
+  barOff?: boolean;
 };
+
+/** How far the newest daily bar may sit from the live price before the bars are not believed (a fraction). */
+export const BAR_OFF_LIMIT = 0.02;
+
+/**
+ * One basis per row (dataaudit W6). The table's close and its changes all come from the daily bars, so the 1-day
+ * change is the bars' own: the live list's change is never laid beside a bar's close (ALL read a bar close of 82.89
+ * with the list's −1.19% when the bar's own day was +3.7%). A market whose newest bar is more than BAR_OFF_LIMIT from
+ * the live price (BND 1.2507 against 1.2962) is marked and shows no change at all, because every change on the row
+ * would rest on that bar.
+ */
+export function barBasis(changes: Changes, livePrice: number | null | undefined): Changes {
+  if (changes.price == null || !(changes.price > 0) || livePrice == null || !Number.isFinite(livePrice) || !(livePrice > 0)) return changes;
+  if (Math.abs(changes.price / livePrice - 1) <= BAR_OFF_LIMIT) return changes;
+  return { ...changes, d1: null, w1: null, m1: null, y1: null, barOff: true };
+}
 
 const DAY = 86400_000;
 const finite = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);

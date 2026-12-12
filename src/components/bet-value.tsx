@@ -9,7 +9,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadValueBoard, type Failed } from "@/lib/bet-value.functions";
 import type { ValueBoard } from "@/lib/bet-value.server";
 import { fmtSigned } from "@/components/ui/format";
-import { bandText, fmtCents, type EventCard, type Opportunity, type RecordCell } from "@/lib/bet-value";
+import { bandText, fmtCents, utcStamp, type EventCard, type Opportunity, type RecordCell } from "@/lib/bet-value";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
@@ -33,7 +33,7 @@ const cents1 = (x: number | null | undefined) => (x == null || !Number.isFinite(
 const usd = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : x >= 1e6 ? `$${(x / 1e6).toFixed(1)}M` : x >= 1e3 ? `$${(x / 1e3).toFixed(x >= 1e4 ? 0 : 1)}K` : `$${Math.round(x)}`);
 const count = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : x >= 1e6 ? `${(x / 1e6).toFixed(1)}M` : x >= 1e3 ? `${(x / 1e3).toFixed(1)}K` : `${Math.round(x)}`);
 const et = (iso: string | null | undefined) => {
-  const t = iso ? Date.parse(iso) : NaN;
+  const t = iso ? Date.parse(utcStamp(iso)) : NaN;
   return Number.isFinite(t) ? `${new Date(t).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} ET` : "–";
 };
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);

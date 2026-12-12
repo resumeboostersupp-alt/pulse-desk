@@ -1,4 +1,5 @@
 import { fmtSigned } from "@/components/ui/format";
+import { dollarPrice } from "@/lib/display-text";
 import type { ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Table, UNTESTED, day, num, tone, usd, useFeed, when } from "@/components/feed-panel";
@@ -265,7 +266,7 @@ export function FuturesSweep2Card() {
             {d.map((b) => (
               <div key={b.coin}>
                 <p className="text-sm">
-                  {b.coin} index <span className="font-mono">{usd(b.index)}</span>; perpetual {signed(b.perpPremium, 2, "%")} to it.
+                  {b.coin} index <span className="font-mono">{dollarPrice(b.index)}</span>; perpetual {signed(b.perpPremium, 2, "%")} to it.
                 </p>
                 <Table head={["Expiry", "Days", "Price", "Premium", "Annualised", "Open interest"]} rows={b.curve.map((c) => [day(c.expiry), fix(c.days, 1), num(c.mark, 0), signed(c.basis, 2, "%"), signed(c.annualised, 1, "%"), usd(c.openInterestUsd)])} min={480} />
               </div>

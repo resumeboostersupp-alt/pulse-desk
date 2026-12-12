@@ -16,7 +16,7 @@ test("coin pages: TFTC ETF flows are dollars, shown as $B/$M, never multiplied b
   const i: DriverInputs = { coin: "BTC", today: "2026-12-07", etf: { sum5: -1_234_000_000, sum20: 3_456_700_000, through: "2026-12-04" }, etfAt: "2026-12-05T00:00:00Z" };
   const card = driverCards(i, null).find((c) => c.id === "institutional")!;
   const r = card.readings.find((x) => x.label === "US spot ETF flows, 5 and 20 days")!;
-  assert.equal(r.value, "$-1.23B · $3.46B (through 2026-12-04)", "was $-1234000000M · $3456700000M");
+  assert.equal(r.value, "−$1.23B · $3.46B (through 2026-12-04)", "was $-1234000000M · $3456700000M, then $-1.23B (dataaudit W14)");
   assert.ok(card.bearish.includes("Spot ETFs lost $1.23B over 5 days"), `got ${card.bearish.join(" | ")}`);
 });
 

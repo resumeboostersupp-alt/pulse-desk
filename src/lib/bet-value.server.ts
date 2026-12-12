@@ -20,6 +20,7 @@ import {
   type EventCard,
   type GradedMark,
   type KeptLock,
+  provenLocks,
   type LateRow,
   type Opportunity,
   type PickRule,
@@ -180,7 +181,7 @@ export async function keptLocks(sql: Sql): Promise<KeptLock[]> {
       const profit = num(r.profit);
       const outlay = num(r.outlay);
       if (profit == null || outlay == null) continue;
-      out.push({ kind: String(r.kind ?? ""), venue: String(r.venue ?? ""), title: String(r.title ?? ""), legs, profit, outlay, checkedAt: String(r.checkedAt ?? ""), url: String(r.url ?? "") });
+      out.push({ kind: String(r.kind ?? ""), venue: String(r.venue ?? ""), title: String(r.title ?? ""), legs, labels: Array.isArray(r.legs) ? (r.legs as Array<Record<string, unknown>>).map((g) => String(g.label ?? "")) : [], profit, outlay, checkedAt: String(r.checkedAt ?? ""), url: String(r.url ?? "") });
     }
   }
   const gaps = (await kvValue(sql, "bet-gaps-last", 2 * 3600_000)) as { cross?: unknown; liveAt?: unknown } | null;
@@ -292,7 +293,9 @@ export const VALUE_PAGE = 12;
 export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now()): Promise<ValueBoard> {
   const venue = q.venue === "kalshi" || q.venue === "polymarket" ? q.venue : "both";
   const { storedBoard } = await import("@/lib/bets-board.server");
-  const [s, rec, locks, lead] = await Promise.all([storedBoard(sql, now), valueRecord(sql), keptLocks(sql), leadLine(sql)]);
+  const [s, rec, keptAll, lead] = await Promise.all([storedBoard(sql, now), valueRecord(sql), keptLocks(sql), leadLine(sql)]);
+  // Only sets that lock in money whatever happens, with their times as instants (dataaudit M2, W3).
+  const locks = provenLocks(keptAll);
   const rows = s.rows as CardBet[];
   const rules = await pickRules(rec);
   const all = buildCards(rows, { venue, matched: s.matched, cells: rec.cells, rules, locks, now });

@@ -157,3 +157,15 @@ test("everything failing gives empty parts, never a throw", async () => {
   assert.equal(x.rows.length, 0);
   assert.equal(x.rates, null);
 });
+
+// dataaudit W6 (2026-12-12): one basis per row; a daily bar far from the live price shows no change.
+import { BAR_OFF_LIMIT, barBasis } from "./tab-extras.ts";
+test("the context table keeps the bars' own changes, and holds them back when the bar disagrees with the live price", () => {
+  const c = { price: 82.89, lastAt: 1, d1: 0.037, w1: 0.01, m1: 0.02, y1: 0.03, lo52: 80, hi52: 95, place52: 0.2, closes: 260 };
+  assert.equal(barBasis(c, 83.1), c, "within 2%: the bars' own figures, untouched (never the list's change)");
+  assert.equal(barBasis(c, null), c);
+  const bnd = barBasis({ ...c, price: 1.2507 }, 1.2962);
+  assert.deepEqual([bnd.d1, bnd.w1, bnd.m1, bnd.y1, bnd.barOff], [null, null, null, null, true]);
+  assert.equal(bnd.price, 1.2507);
+  assert.equal(BAR_OFF_LIMIT, 0.02);
+});

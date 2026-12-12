@@ -21,6 +21,7 @@
 // pages through the list across collector runs (WIDE_SLICE symbols a run, never past the step's deadline), so the
 // nightly run is not made longer. For browsing only: nothing scored, ranked or graded reads it.
 import { metricsAt, SCREENS, type ScreenId } from "./screens.ts";
+import { splitLikeMove } from "./day-listing.ts";
 import { quoteCheck, sourceTime } from "./price-quality.ts";
 
 export type ListedRow = [symbol: string, name: string, exchange: string, kind: string, etf: 0 | 1];
@@ -301,7 +302,8 @@ export function measureOn(closes: readonly number[], days: readonly string[], da
   if (end < 0 || days[end] !== day) return null;
   const m = metricsAt(closes as number[], end);
   if (!m) return null;
-  return { close: m.close, ret1: m.ret1, z: m.z, flags: SCREENS.filter((s) => s.flag(m)).map((s) => s.id) };
+  // A split-like bar (five times the close before, or a fifth of it) is a split or a bad print, not a move: no flag.
+  return { close: m.close, ret1: m.ret1, z: m.z, flags: splitLikeMove(m.ret1) ? [] : SCREENS.filter((s) => s.flag(m)).map((s) => s.id) };
 }
 
 /** Most flagged rows kept in one session's state (the largest moves first when there are more). */
@@ -351,7 +353,7 @@ export type WideScanSummary = {
 };
 
 export const wideSummary = (s: WideScanState | null): WideScanSummary | null =>
-  s ? { day: s.day, total: s.total, asked: Math.min(s.cursor, s.total), measured: s.measured, atOrAboveOne: s.atOrAboveOne, done: s.done, updatedAt: s.updatedAt, flagged: s.flagged } : null;
+  s ? { day: s.day, total: s.total, asked: Math.min(s.cursor, s.total), measured: s.measured, atOrAboveOne: s.atOrAboveOne, done: s.done, updatedAt: s.updatedAt, flagged: s.flagged.filter((f) => !splitLikeMove(f.ret1)) } : null;
 
 // ------------------------------------------------------------------ quotes for any listing
 

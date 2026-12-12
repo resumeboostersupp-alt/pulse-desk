@@ -303,3 +303,18 @@ test("the wider scan keeps what its spark answers held: the listing costs no ext
   assert.equal(Object.keys(row.value.rows).length, 400);
   assert.deepEqual(Object.values(row.value.rows)[0], [11, 10, 123_456]);
 });
+
+// dataaudit W1 (2026-12-12): HPAI's 1-for-20 reverse split read "+1995.2%" on Stocks under $10 and in "Flagged in the wide scan".
+import { dayChange, splitLikeMove } from "./day-listing.ts";
+test("a split-like close (five times the close before it, or a fifth) gives no day change", () => {
+  assert.equal(splitLikeMove(19.952), true);
+  assert.equal(splitLikeMove(-0.95), true);
+  assert.equal(splitLikeMove(3.2), false, "a real +320% day is kept");
+  assert.equal(splitLikeMove(-0.6), false);
+  assert.equal(splitLikeMove(null), false);
+  assert.equal(dayChange(8.59, 0.41), null);
+  assert.ok(Math.abs((dayChange(10.1, 10) as number) - 0.01) < 1e-9);
+  const names = new Map<string, ListingName>([["HPAI", { name: "Helport AI Ordinary Shares", kind: "s", etf: false }]]);
+  const row = buildDayListing({ day: DAY, rows: { HPAI: [8.59, 0.41, 900_000] } }, names, new Map()).get("HPAI")!;
+  assert.equal(row.chg, null, "was +1995.2%");
+});

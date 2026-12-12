@@ -111,3 +111,20 @@ test("listing facts from Yahoo's chart meta, missing fields stay null", () => {
   assert.equal(seriesMetaOf({}), null);
   assert.equal(seriesMetaOf(null), null);
 });
+
+// dataaudit W8 (2026-12-12): a print older than the newest daily bar does not move the day's figures.
+import { dayRangeLabel } from "./ticker-header.ts";
+test("a stale live print does not stretch the day's range or move the day's change", () => {
+  const D = 86_400_000;
+  const t0 = Date.parse("2026-12-10T00:00:00Z");
+  const bars = [{ t: t0, c: 5200, h: 5250, l: 5150 }, { t: t0 + D, c: 5109, h: 5180, l: 5060 }];
+  const stale = headerFigures(bars, 5805, 252, Date.parse("2026-12-04T18:00:00Z"));
+  assert.deepEqual([stale.price, stale.dayHigh, stale.dayLow], [5109, 5180, 5060]);
+  const fresh = headerFigures(bars, 5200, 252, t0 + D + 3600_000);
+  assert.deepEqual([fresh.price, fresh.dayHigh], [5200, 5200]);
+  assert.equal(headerFigures(bars, 5200).price, 5200, "no print time given: as before");
+  const now = Date.parse("2026-12-12T20:00:00Z");
+  assert.equal(dayRangeLabel("2026-12-12", now), "Today's range");
+  assert.equal(dayRangeLabel("2026-12-11", now), "Range on Dec 11");
+  assert.equal(dayRangeLabel(null, now), "Today's range");
+});

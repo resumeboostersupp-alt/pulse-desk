@@ -262,13 +262,15 @@ export function BigCallsToday() {
   const liveSymbols = useMemo(() => [...new Set([...rawRows, ...(confirmed?.rows ?? [])].map((r) => r.symbol))].slice(0, 60), [rawRows, confirmed]);
   const live = useLivePrices(liveSymbols, []);
   const stockVolume = useMemo(() => new Map(entries.map((e) => [e.symbol, e.callVolume + e.putVolume])), [entries]);
-  const shape = (list: FlowRow[]) =>
+  // `sameDay` false for prints flagged on an earlier day: today's totals are not theirs, so no share is worked out.
+  const noVolume = useMemo(() => new Map<string, number>(), []);
+  const shape = (list: FlowRow[], sameDay = true) =>
     list
-      .map((r) => work(r, view?.context, live.prices, stockVolume))
+      .map((r) => work(r, view?.context, live.prices, sameDay ? stockVolume : noVolume))
       .filter((w) => (typeOnly === "all" ? true : typeOnly === "directional" ? w.types[0]?.directional : !w.types[0]?.directional) && (sideOnly === "all" ? true : sideOnly === "ask" ? w.side.bought : w.side.pos != null))
       .sort((a, b) => sortValue(sort, a.r, a.needs) - sortValue(sort, b.r, b.needs) || (b.r.premium ?? 0) - (a.r.premium ?? 0));
   const rows = shape(rawRows);
-  const confirmedRows = shape((confirmed?.rows ?? []).filter(keep));
+  const confirmedRows = shape((confirmed?.rows ?? []).filter(keep), false);
   const read = entries.filter((e) => e.day === latestDay);
   const stamp = read.map((e) => e.readAt).sort().pop() ?? null;
   const intraday = read.some((e) => e.kind === "intraday");

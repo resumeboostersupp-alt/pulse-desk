@@ -17,7 +17,7 @@ import { loadTickerProfile, type TickerProfile } from "@/lib/ticker-profile.func
 import { loadCompanyFundamentals, type FundamentalsView } from "@/lib/company-fundamentals.functions";
 import { sessionLabel } from "@/lib/stream-hub";
 import { streamSourceOf, useStreamPrice } from "@/lib/use-stream-price";
-import { READING_WORDS, bigWords, bucketReadings, bucketsOf, volumeSoFar, headerFigures, headerLead, shareUrl, type HeaderBar, type ReadingId } from "@/lib/ticker-header";
+import { READING_WORDS, bigWords, bucketReadings, bucketsOf, volumeSoFar, dayRangeLabel, headerFigures, headerLead, shareUrl, type HeaderBar, type ReadingId } from "@/lib/ticker-header";
 import { tickerHeaderResults } from "@/lib/ticker-header-results";
 
 type Kind = "equity" | "crypto" | "fx" | "futures";
@@ -156,18 +156,20 @@ const KIND_WORD: Record<Kind, string> = { equity: "Stock", crypto: "Coin", fx: "
  * The header strip: the plain up-or-down answer first, then the ranges, volume, size, dates ahead, listing facts,
  * compare-with and the share link. `bars` are the open chart's daily bars (empty while loading).
  */
-export function TickerStrip({ market, bars, meta, livePrice, profile, compare, onCompare, compareState }: {
+export function TickerStrip({ market, bars, meta, livePrice, liveAt, profile, compare, onCompare, compareState }: {
   market: Market;
   bars: readonly HeaderBar[];
   meta: SeriesMeta | null | undefined;
   livePrice: number | null;
+  /** When the live price was printed (ms); a print older than the newest daily bar is not used. */
+  liveAt?: number | null;
   profile: TickerProfile | null | undefined;
   compare: string | null;
   onCompare: (typed: string | null) => void;
   compareState: { loading: boolean; error: string | null };
 }) {
   const yearN = market.kind === "crypto" ? 365 : market.kind === "fx" ? 260 : 252;
-  const f = useMemo(() => headerFigures(bars, livePrice, yearN), [bars, livePrice, yearN]);
+  const f = useMemo(() => headerFigures(bars, livePrice, yearN, liveAt ?? null), [bars, livePrice, yearN, liveAt]);
   const isStock = market.kind === "equity";
   const isFund = (meta?.type ?? "").toUpperCase() === "ETF";
   // The test scored stocks only; other kinds get no up-or-down line from it.
@@ -200,7 +202,7 @@ export function TickerStrip({ market, bars, meta, livePrice, profile, compare, o
   const asOf = f.day ? `daily bars to ${dayTxt(f.day)}${livePrice != null ? ", moved by the live price" : ""}` : "waiting for the chart's bars";
   const volNote = f.avgVolume30 != null ? `usual: ${bigWords(f.avgVolume30)} a day (30 sessions)` : "no 30-session average";
   const cells: ReactElement[] = [
-    <RangeBar key="day" label="Today's range" hover={READING_WORDS.dayRange.hover + " The day's low and high so far, from the newest daily bar (Yahoo; a coin: Coinbase or Yahoo)."} low={f.dayLow} high={f.dayHigh} pos={f.dayRange} note={f.dayHigh == null ? "no high and low for this bar" : "low to high"} />,
+    <RangeBar key="day" label={dayRangeLabel(f.day, Date.now())} hover={READING_WORDS.dayRange.hover + " The day's low and high so far, from the newest daily bar (Yahoo; a coin: Coinbase or Yahoo)."} low={f.dayLow} high={f.dayHigh} pos={f.dayRange} note={f.dayHigh == null ? "no high and low for this bar" : "low to high"} />,
     <RangeBar key="year" label={f.yearBars >= yearN ? "52-week range (intraday)" : `${f.yearBars}-bar range (intraday)`} hover={READING_WORDS.yearRange.hover + " Lowest intraday low and highest intraday high of the loaded daily bars, so it can be wider than the 52-week high and low of closes shown below the chart."} low={f.yearLow} high={f.yearHigh} pos={f.yearRange} note={f.yearBars >= yearN ? "a year of daily bars" : "less than a year of history"} />,
   ];
   if (f.volVsAvg != null || f.volume != null)

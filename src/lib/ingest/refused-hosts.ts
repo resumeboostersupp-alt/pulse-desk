@@ -17,7 +17,7 @@
 // asked in the last day of the request tally. NOT gated, though listed: mesonet.agron.iastate.edu, cdn.cboe.com and
 // theocc.com still had requests from existing readers on 2026-12-08 (backend plan D7: an owner decision, see
 // research/feeds4-audit.md), and wikimedia/wikipedia sit behind page code removed on 2026-12-08 (gated).
-export type RefusedHost = { host: string; scope: "everywhere" | "builder machine"; why: string; gate?: boolean };
+export type RefusedHost = { host: string; scope: "everywhere" | "builder machine"; why: string; gate?: boolean; /** The day the host refused (YYYY-MM-DD), where a page states it. */ since?: string };
 
 export const REFUSED_HOSTS: readonly RefusedHost[] = [
   { host: "gdeltproject.org", scope: "everywhere", why: "GDELT refused this site; coverage and tone come from the site's own news counts instead", gate: true },
@@ -42,7 +42,7 @@ export const REFUSED_HOSTS: readonly RefusedHost[] = [
   { host: "trends.google.com", scope: "everywhere", why: "Google Trends refused", gate: true },
   { host: "site.financialmodelingprep.com", scope: "everywhere", why: "refused automated reads (403); the owner judges its terms", gate: true },
   { host: "gasprices.aaa.com", scope: "everywhere", why: "AAA refused (accepted for good, feeds round 2); EIA's weekly average is the labelled fallback", gate: true },
-  { host: "api.nasdaq.com", scope: "everywhere", gate: true, why: "refused the deployed server (403) on 2026-12-08; company figures come from SEC filings, the earnings calendar from Alpha Vantage (owner key), insider trades from SEC Form 4; option chains and analyst forecasts wait for an owner decision" },
+  { host: "api.nasdaq.com", scope: "everywhere", gate: true, since: "2026-12-08", why: "refused the deployed server (403) on 2026-12-08; company figures come from SEC filings, the earnings calendar from Alpha Vantage (owner key), insider trades from SEC Form 4; option chains and analyst forecasts wait for an owner decision" },
   { host: "apnews.com", scope: "everywhere", why: "AP's feed refused automated reads (403) on 2026-12-08", gate: true },
   { host: "vlab.noaa.gov", scope: "everywhere", why: "refused (403) on 2026-12-08 (the LAMP archive page)", gate: true },
   { host: "kalshi.com", scope: "builder machine", why: "Kalshi refuses the builders' machine; the deployed exchanges lane reads its API" },

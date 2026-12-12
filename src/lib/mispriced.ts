@@ -385,8 +385,26 @@ export function pairLocked(c: PairCandidate, yesLevels: Level[], noLevels: Level
   };
 }
 
-/** A field asked of the exchange again. null when the live asks no longer add to under a dollar after fees. */
+const NO_WINNER_OUTCOME = /^(none of the above|none of these|none|no one|nobody|no winner|neither|no)\b/i;
+const RACE_TO_A_DATE = /\b(first to|before|until|by (?:the )?(?:end of |year[- ]end|eoy|q[1-4]|\d{4}|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*))/i;
+
+/**
+ * True when a one-winner question can end with NO listed outcome winning: a race to something by a date ("which will
+ * be first to … before 2027") with no outcome that says nobody does. A catch-all such as "Other" covers a winner who
+ * is not named; it does not cover nobody winning, so a "yes" on every outcome is not a lock there (dataaudit M2:
+ * a Text Arena field read "locks in $1,106 on $777").
+ */
+export function fieldMayEndWithNoWinner(title: string, labels: readonly string[]): boolean {
+  if (labels.some((l) => NO_WINNER_OUTCOME.test(String(l).trim()))) return false;
+  return RACE_TO_A_DATE.test(String(title));
+}
+
+/**
+ * A field asked of the exchange again. null when the live asks no longer add to under a dollar after fees, and null
+ * when the question can end with no listed outcome winning (the set then pays nothing, so it locks in nothing).
+ */
 export function fieldLocked(f: FieldCandidate, legs: FieldLeg[], checkedAt: string, now: number): LockedRow | null {
+  if (fieldMayEndWithNoWinner(f.event, f.outcomes.map((o) => o.label))) return null;
   const set = fieldYesSet(legs);
   if (!set || !(set.profit > 0)) return null;
   return {

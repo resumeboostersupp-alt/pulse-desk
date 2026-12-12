@@ -1,6 +1,6 @@
 import { fmtPct, fmtPrice, fundLabel } from "@/components/ui/format";
 import type { Kpi } from "@/components/ui/kpi-row";
-import { breadthLine, breadthOf } from "@/lib/kpi";
+import { breadthLine, breadthOf, freshQuotes } from "@/lib/kpi";
 import type { Quote } from "@/lib/market.functions";
 
 /**
@@ -35,7 +35,8 @@ export function boardKpis(kind: Quote["kind"], board: readonly Quote[] | null, o
     if (!q) continue;
     out.push({ key: id, label, value: q.price > 0 ? fmtPrice(q.price) : "–", change: q.price > 0 ? q.change : null, spark, at: q.asOf ?? null, onClick: () => onOpen(q), title: `${fundLabel(q.symbol, q.name)}: open its market page` });
   }
-  const b = breadthOf(mine);
+  // Only rows printed in the newest session count as today's (the lead line's own 20-hour window).
+  const b = breadthOf(freshQuotes(mine));
   if (b.priced) {
     out.push({ key: "breadth", label: kind === "crypto" ? "Coins up / down today" : "Names up / down today", value: `${b.up.toLocaleString("en-US")} up · ${b.down.toLocaleString("en-US")} down`, sub: breadthLine(b), title: `${b.up} up, ${b.down} down, ${b.flat} unchanged of ${b.priced} priced on this page${kind === "crypto" ? " (since 00:00 UTC)" : " (against the prior close)"}.` });
     out.push({ key: "median", label: "Middle move", value: fmtPct(b.median, 2), sub: "half moved more, half less", title: "The median day move of every priced row: one wild mover does not drag it, as it would an average." });

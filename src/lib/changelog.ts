@@ -19,6 +19,25 @@ export const CHANGELOG: Release[] = [
     ],
   },
   {
+    date: "2026-12-08",
+    title: "Data audit, first fixes: splits read as moves, wrong times and shares, stale prints shown as live, and sets that were not locks",
+    changes: [
+      { kind: "fix", text: "Stocks under $10 and the wide scan: a share split no longer reads as a day's move. HPAI's 1-for-20 reverse split on December 11 showed \"+1995.2%\" and a surge flag; a close five times the close before it or more, or a fifth of it or less, now shows no day change (\"split?\") and raises no flag." },
+      { kind: "fix", text: "Stocks under $10, \"Shares in a year\": a share count that cannot be compared across the year (QVCG read \"+4999989600%\"; eleven rows were over +500% from a split or a change of units between two filings) now says \"not comparable\" and carries no figure for a sort or a filter." },
+      { kind: "fix", text: "Bets, Opportunities: the time beside a set that locks in money was five hours ahead for a reader in New York (\"checked 8:32 PM ET\" at 3:53 PM). The stored time has no zone and was read as local time; it is now read as UTC." },
+      { kind: "fix", text: "Bets: a set that buys \"yes\" on every outcome of a race to a date (\"which will be first to … before 2027\") is no longer called a lock, on Opportunities or on Mispriced. Nobody may get there in time, and then the set pays nothing; one read \"locks in $1,106 on $777\". A field with an outcome that says nobody does is still shown." },
+      { kind: "fix", text: "Bets, gaps across the two exchanges: a pair is held back when either listing has no bid, or when the gap is over 25¢ a pair, which is two different bets or a dead book rather than money on the table. One pair read \"+79.7¢ a pair\" from a Kalshi listing nobody was bidding on." },
+      { kind: "fix", text: "Options, unusual trades: \"share of the stock's option volume today\" could read 2851%. Prints flagged on an earlier day were divided by today's total; they now show no share, and a share above 100% is never printed." },
+      { kind: "fix", text: "Stocks, Futures, Crypto and Currencies lists: after the close a row could show an after-hours price beside the regular session's change (QQQ: 642.32 with +1.26%). The change now always moves with the price shown." },
+      { kind: "fix", text: "Currencies in context: each row mixed two bases, a daily bar's close beside the live list's change. Every figure on a row is now from the daily bars, and a pair whose newest bar is more than 2% from the live price says \"daily bar disagrees with the live price\" and shows no change." },
+      { kind: "fix", text: "At a glance, on every price list: \"up / down today\" counted every row, including prints days old (\"60 up · 72 down\" on a Saturday when six rows had traded in the last session). Only rows printed in the newest session are counted." },
+      { kind: "fix", text: "Price lists and market pages: a print more than four days old now says \"Stale · last trade\" instead of \"Streaming\" or \"Delayed\" (cocoa showed a December 4 print as streaming on December 12), and a print older than the newest daily bar no longer moves the header's change or stretches its range. The range is labelled with its own day when that day is not today." },
+      { kind: "fix", text: "Stocks, analyst and insider figures: the page said Nasdaq turned this site away \"on Dec 12\"; it was December 8. Each later run met the site's own block on that host and wrote that day's date over the record. The first refusal's date is now the one shown, and the block's own answer writes nothing." },
+      { kind: "fix", text: "Sources, source watch: when the daily check has missed a run, the page now says how old its verdict is. Its sentences (\"refused 5 hours ago\") were written on December 9 and were still being shown as current three days later." },
+      { kind: "fix", text: "Number formats: Stocks › Signals printed a raw close (\"close 92.38999938964844\"), now \"close 92.39\"; crypto index, perpetual and Bitcoin prices were rounded to thousands (\"$1K\" for 1,465), now written out; and a fall in ETF flows read \"$-4.85B\", now \"−$4.85B\"." },
+    ],
+  },
+  {
     date: "2026-12-12",
     title: "What changed since the last session: the largest changes in the site's own readings, each linked to its evidence",
     changes: [

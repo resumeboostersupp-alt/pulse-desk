@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import type { Quote } from "@/lib/market.functions";
 import { loadFxExtraView, type FxExtra as Extra } from "@/lib/tab-extras.functions";
-import { RATE_GAP_NOTE, ptsText } from "@/lib/tab-extras";
+import { RATE_GAP_NOTE, barBasis, ptsText } from "@/lib/tab-extras";
 import { ExtraTable, SourcesLine, useBoardItems } from "@/components/market-extra";
 import { MorePages, usePagedExtra } from "@/components/extra-pages";
 import { ReadAt } from "@/components/ui/read-at";
@@ -23,10 +23,12 @@ export function FxExtra({ board, onOpen }: { board: Quote[] | null | undefined; 
   const rates = data?.rates?.value ?? {};
   // One basis for the day move on this tab (feeds round 2, 2026-12-08): the list above moves each pair against Yahoo's
   // previous close, and this table used Yahoo's last two daily bars, so AUD showed -0.20% above and -0.28% here. The
-  // table's 1-day column now takes the list's figure; a pair the list has no price for shows "–" rather than the other basis.
+  // table's 1-day column then took the list's figure.
   const tableRows = useMemo(() => {
-    const live = new Map((board ?? []).filter((q) => q.kind === "fx" && Number.isFinite(q.change) && Number.isFinite(q.price) && q.price > 0).map((q) => [q.id, q.change]));
-    return (data?.rows ?? []).map((r) => ({ ...r, changes: { ...r.changes, d1: live.get(r.id) ?? null } }));
+    // dataaudit W6 (2026-12-12): that mixed two bases on one row (a bar's close beside the list's change). Each row is
+    // now the bars' own close and the bars' own changes; a pair whose bar is over 2% from the live price says so.
+    const live = new Map((board ?? []).filter((q) => q.kind === "fx" && Number.isFinite(q.price) && q.price > 0).map((q) => [q.id, q.price]));
+    return (data?.rows ?? []).map((r) => ({ ...r, changes: barBasis(r.changes, live.get(r.id)) }));
   }, [board, data?.rows]);
   return (
     <section className="mt-4 rounded-xl border border-border bg-surface p-4">
@@ -77,7 +79,7 @@ export function FxExtra({ board, onOpen }: { board: Quote[] | null | undefined; 
           />
           <MorePages shown={paged.shown} total={paged.total} noun="pairs" loading={paged.loading} more={paged.more} all={paged.all} />
           <SourcesLine pricesAt={data.pricesAt} cotAt={data.cotAt} missing={data.missing}>
-            {" "}The 1-day column is the price now against the previous close, the same figure as the list above; the week, month and year columns and the last close are from Yahoo&apos;s daily closes. A pair&apos;s price is the second currency per one of the first (USD/JPY is yen per dollar), so a rise is the first currency gaining. Positioning in this table is the legacy report&apos;s large speculators for the euro and the yen; the section below has leveraged funds for eight currency futures and the dollar index.
+            {" "}Every figure on a row is from Yahoo&apos;s daily closes: the last close, and the day, week, month and year changes measured from it, so the 1-day figure here can differ a little from the list above, which measures the price now. A pair whose newest daily close is more than 2% from the live price is marked and shows no change. A pair&apos;s price is the second currency per one of the first (USD/JPY is yen per dollar), so a rise is the first currency gaining. Positioning in this table is the legacy report&apos;s large speculators for the euro and the yen; the section below has leveraged funds for eight currency futures and the dollar index.
           </SourcesLine>
           <FxMacro rates={data.rates} />
         </>
