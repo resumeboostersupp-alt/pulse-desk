@@ -4,7 +4,7 @@
 // freshness stamp, "–" for anything missing and its method in a closed fold. Display only: nothing here changes a
 // registered list or a score. Prices come from the live feeds the tab already streams; the stored figures from one
 // server call every five minutes (loadLiveNowFn); crypto from the Crypto tab's existing kept reads.
-import { View } from "@/components/ui/page-views";
+import { Boxed, View, usePageView } from "@/components/ui/page-views";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { allBlank } from "@/lib/table-columns";
 import { useServerFn } from "@tanstack/react-start";
@@ -101,7 +101,7 @@ function SessionLead({ now, data, universe, prices, betMoves }: { now: number; d
             <th className="px-4 py-1 font-medium sm:px-5">Stock</th>
             <th className="px-2 py-1 text-right font-medium">Price</th>
             <th className="px-2 py-1 text-right font-medium">{gapWord}</th>
-            {showVol && <th className="px-2 py-1 text-right font-medium">Rel. vol</th>}
+            {showVol && <th className="px-2 py-1 text-right font-medium">Volume vs usual</th>}
             <th className="px-2 py-1 font-medium">Next catalyst</th>
           </tr>
         </thead>
@@ -239,6 +239,7 @@ function WhatChanged({ now, data, snaps, current, minutesOpen }: { now: number; 
       }
     >
       <p className="px-4 pt-2 text-xs text-muted sm:px-5">{(["move", "halt", "flow", "squeeze", "release", "alert"] as const).map((k) => `${k === "squeeze" ? "Squeeze watch" : `${TIMELINE_WORD[k]}s`} ${counts[k] ?? 0}`).join(" · ")}</p>
+      <Boxed label="What changed, newest first" max={50}>
       <ul className="divide-y divide-border">
         {items.length ? (
           items.slice(0, 24).map((i, n) => (
@@ -252,6 +253,7 @@ function WhatChanged({ now, data, snaps, current, minutesOpen }: { now: number; 
           <li className="px-4 py-2 text-sm text-muted sm:px-5">– Nothing in the last {win} minutes.</li>
         )}
       </ul>
+      </Boxed>
     </Block>
   );
 }
@@ -398,14 +400,14 @@ function LiveStrip({ now, data, prices }: { now: number; data: LiveNow | null; p
       method={
         <>
           <p>The first 40 rows of the explosive board and the newest Under $10 lists (both arms), priced live from the same stream as the monitor and sorted by the size of today's move. A stock on both lists says so.</p>
-          <p>Rel. vol is each list's own figure for the day it was built: the explosive board's day volume against its 50-session average, or the Under $10 list's volume multiple. Squeeze is the short-squeeze watch's stage chips: how many of its five stages are on and the furthest one (accumulation, supply constraint, catalyst, initiation, acceleration), and whether the stock is on the watch; – when the watch has no row for it. Untested as shown here, in no score. Next catalyst from the catalyst store. The lists are what their registered tests say they are; this strip only re-sorts them by today's move and changes nothing in them.</p>
+          <p>Volume vs usual is each list's own figure for the day it was built: the explosive board's day volume against its 50-session average, or the Under $10 list's volume multiple. Squeeze is the short-squeeze watch's stage chips: how many of its five stages are on and the furthest one (accumulation, supply constraint, catalyst, initiation, acceleration), and whether the stock is on the watch; – when the watch has no row for it. Untested as shown here, in no score. Next catalyst from the catalyst store. The lists are what their registered tests say they are; this strip only re-sorts them by today's move and changes nothing in them.</p>
         </>
       }
     >
       <div className="overflow-x-auto">
         <table className="w-full min-w-[360px] text-sm">
           <thead className="text-left text-[11px] uppercase tracking-wider text-muted">
-            <tr><th className="px-4 py-1 font-medium sm:px-5">Stock</th><th className="px-2 py-1 text-right font-medium">Price</th><th className="px-2 py-1 text-right font-medium">Day</th><th className="px-2 py-1 text-right font-medium">Rel. vol</th><th className="px-2 py-1 font-medium">Squeeze</th><th className="px-2 py-1 font-medium">Next catalyst</th></tr>
+            <tr><th className="px-4 py-1 font-medium sm:px-5">Stock</th><th className="px-2 py-1 text-right font-medium">Price</th><th className="px-2 py-1 text-right font-medium">Day</th><th className="px-2 py-1 text-right font-medium">Volume vs usual</th><th className="px-2 py-1 font-medium">Squeeze</th><th className="px-2 py-1 font-medium">Next catalyst</th></tr>
           </thead>
           <tbody className="divide-y divide-border">
             {rows.length ? rows.map((r) => (
@@ -507,17 +509,20 @@ export function LiveNowBlocks({ now, data, unavailable, prices, universe, betMov
       .map((c) => ({ at: catalystAt(c.date, c.time), title: c.title }))
       .filter((x): x is { at: number; title: string } => x.at != null);
   }, [load]);
+  const { all } = usePageView();
   return (
     <div className="space-y-4">
       {unavailable && <p className="text-sm text-down">{unavailable}</p>}
       <View k="now" className="space-y-4">
       <SessionLead now={now} data={data} universe={universe} prices={prices} betMoves={betMoves} />
-      <div className="grid gap-4 lg:grid-cols-2">
-        <WhatChanged now={now} data={data} snaps={snaps.current} current={current} minutesOpen={Math.round((now - opened.current) / 60_000)} />
-        <Internals now={now} data={data} universe={universe} prices={prices} />
+      </View>
+      {/* nav2c: "Right now" keeps the lead and what changed; the internals open with the charts. On Everything the two sit side by side as before. */}
+      <View k="now tape">
+      <div className={all ? "grid gap-4 lg:grid-cols-2" : undefined}>
+        <View k="now"><WhatChanged now={now} data={data} snaps={snaps.current} current={current} minutesOpen={Math.round((now - opened.current) / 60_000)} /></View>
+        <View k="tape"><Internals now={now} data={data} universe={universe} prices={prices} /></View>
       </div>
       </View>
-      {/* nav2b: the day's charts and the two live strips are their own sub-tab; "Right now" keeps the lead, what changed and the internals. */}
       <View k="tape" className="space-y-4">
       <IntradayCharts now={now} data={data} releases={releases} />
       <div className="grid gap-4 lg:grid-cols-2">

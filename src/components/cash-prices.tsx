@@ -4,6 +4,7 @@ import type { CommoditiesView } from "@/lib/commodities.functions";
 import type { CommodityDef } from "@/lib/outside/commodities";
 import { DATAMART_GUIDE, basisCentsLb, basisFuture, type SteerPrice } from "@/lib/mars-cash";
 import type { Curve } from "@/lib/outside/commodities";
+import { Fold } from "@/components/ui/fold";
 
 // USDA cash prices beside the livestock and dairy futures (2026-12-07), from the keyless USDA AMS Livestock Mandatory
 // Reporting data mart (mars-cash.ts). Context only: no lean, no score.
@@ -121,9 +122,14 @@ export function CashPrices({ def, v, future }: { def: CommodityDef; v: Commoditi
       <h4 className="text-xs font-medium uppercase tracking-wide text-muted">Cash market (USDA)</h4>
       <div className="mt-1">{body}</div>
       {(def.id === "LE" || def.id === "HE") && d && (
-        <p className="mt-1 text-[11px] text-muted">
-          USDA quotes dollars per hundredweight (100 lb), which is the same number as cents a pound, the futures&apos; unit, so the basis is the cash figure minus the future&apos;s last close as they stand. The future is the nearest contract month that has not expired (lean hogs stop trading on the 10th business day of the month, live cattle on the last), named beside the figure; it meets cash only near expiry, so a gap is normal. Source: USDA AMS Livestock Mandatory Reporting (<a href={DATAMART_GUIDE} {...ext}>data mart</a>). Context only, in no score.
+        <>
+        <Fold summary="How this is worked out" hint="units, which future is used and the source" className="mt-2" inset>
+        <p className="text-[11px] text-muted">
+          USDA quotes dollars per hundredweight (100 lb), which is the same number as cents a pound, the futures&apos; unit, so the basis is the cash figure minus the future&apos;s last close as they stand. The future is the nearest contract month that has not expired (lean hogs stop trading on the 10th business day of the month, live cattle on the last), named beside the figure; it meets cash only near expiry, so a gap is normal. Source: USDA AMS Livestock Mandatory Reporting (<a href={DATAMART_GUIDE} {...ext}>data mart</a>).
         </p>
+        </Fold>
+        <p className="mt-1 text-[11px] text-muted">Context only, in no score.</p>
+        </>
       )}
     </section>
   );

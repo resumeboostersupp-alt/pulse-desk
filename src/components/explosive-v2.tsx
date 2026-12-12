@@ -218,7 +218,7 @@ function MetricsTable() {
   return (
     <div className="overflow-x-auto text-xs">
       <table className="w-full min-w-[620px]">
-        <thead className="text-left text-muted"><tr><th>Target</th><th>Model</th><th>Precision @10</th><th>@20</th><th>Recall @20</th><th>PR-AUC</th><th>Top 10 after costs (10 sessions, vs all)</th><th>Worst drawdown</th></tr></thead>
+        <thead className="text-left text-muted"><tr><th>Target</th><th>Model</th><th>Precision @10</th><th>@20</th><th>Recall @20</th><th>PR-AUC</th><th>Top 10 after costs (10 sessions, vs all)</th><th>Worst fall</th></tr></thead>
         <tbody>
           {LR.metrics.flatMap((m) => (["v1", "v2"] as const).map((k) => (
             <tr key={`${m.target}-${k}`} className="border-t border-border/60">

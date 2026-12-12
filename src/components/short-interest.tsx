@@ -45,7 +45,7 @@ function Table({ rows, caption, kind }: { rows: Reading[]; caption: string; kind
             <th className="px-2 py-2 text-right font-medium">Report before</th>
             <th className="px-2 py-2 text-right font-medium">Change</th>
             <th className="px-2 py-2 text-right font-medium">Shares traded on a usual day</th>
-            <th className="px-4 py-2 text-right font-medium sm:pr-5">Days to buy back</th>
+            <th className="px-4 py-2 text-right font-medium sm:pr-5">Days to cover</th>
           </tr>
         </thead>
         <tbody>
@@ -74,7 +74,7 @@ function Table({ rows, caption, kind }: { rows: Reading[]; caption: string; kind
   );
 }
 
-/** The short-interest section: highest days to buy back and the biggest rises, for the newest fully read report. */
+/** The short-interest section: highest days to cover and the biggest rises, for the newest fully read report. */
 export function ShortInterestSection() {
   const fetchBoard = useServerFn(loadShortInterestBoard);
   const [result, setResult] = useState<ShortInterestResult | null | undefined>(undefined);
@@ -120,7 +120,7 @@ export function ShortInterestSection() {
           <Table rows={board.highest} kind="days" caption="Most days of trading needed to buy back the shares sold short" />
           <Table rows={board.rises} kind="rise" caption={`Biggest rises in shares sold short since the report before (stocks that had at least ${RISE_MIN_PREVIOUS.toLocaleString("en-US")} shares short then)`} />
           <p className="px-4 pt-2 text-xs text-muted sm:px-5">
-            "Report before" is the shares short FINRA gives for the previous count. "Shares traded on a usual day" is FINRA's own average daily volume figure, the one the days to buy back are worked out from. "Revised" marks a figure FINRA changed after first publishing it; "split" means the share count changed between the two reports, so no change is given. As above, none of this has been tested here as a sign of where prices go next.
+            "Report before" is the shares short FINRA gives for the previous count. "Shares traded on a usual day" is FINRA's own average daily volume figure, the one the days to cover are worked out from. "Revised" marks a figure FINRA changed after first publishing it; "split" means the share count changed between the two reports, so no change is given. As above, none of this has been tested here as a sign of where prices go next.
           </p>
         </>
       )}

@@ -2,6 +2,7 @@
 // options strip, the per-stock options card with its unusual trades (asset panel), and the compact chain readings the
 // Sentiment card shows. Display only: every reading here is untested or collecting, and none feeds a pick or a score.
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { UntestedChip } from "@/components/ui/untested-chip";
 import { useServerFn } from "@tanstack/react-start";
 import { Bar, BarChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Fold } from "@/components/ui/fold";
@@ -121,7 +122,7 @@ function WhyRow({ r }: { r: UnusualRow }) {
         </div>
       ))}
       <p className="text-muted sm:col-span-2">
-        Score {r.score.toFixed(1)} of 100 = the sum of the points. {RANKING_NOTE} {UNTESTED}
+        Score {r.score.toFixed(1)} of 100 = the sum of the points. {RANKING_NOTE} <UntestedChip />
       </p>
     </div>
   );
@@ -653,7 +654,7 @@ export function OptionsCardPanel({ symbol }: { symbol: string }) {
           </span>
         )}
       </div>
-      <p className="mt-1 text-xs text-muted">Implied volatility and greeks are our own Black-Scholes estimates from the quoted mid (Nasdaq gives no IV); a stale or wide quote gives a poor estimate. {UNTESTED}</p>
+      <p className="mt-1 text-xs text-muted">Implied volatility and greeks are our own Black-Scholes estimates from the quoted mid (Nasdaq gives no IV); a stale or wide quote gives a poor estimate. <UntestedChip /></p>
       {view === undefined && <p className="mt-2 text-sm text-muted">Reading the card…</p>}
       {view === null && <p className="mt-2 text-sm text-muted">The options card did not load.</p>}
       {view?.note && <p className="mt-2 text-sm text-muted">{view.note}</p>}

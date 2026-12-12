@@ -74,7 +74,7 @@ function RowsTable({ rows, eventLabel }: { rows: HRow[]; eventLabel: string }) {
             <th className="py-1 pr-3 font-medium">Excess (t)</th>
             <th className="py-1 pr-3 font-medium">Mean after costs</th>
             <th className="py-1 pr-3 font-medium">Median after costs</th>
-            <th className="py-1 pr-3 font-medium">Worst drawdown</th>
+            <th className="py-1 pr-3 font-medium">Worst fall</th>
           </tr>
         </thead>
         <tbody>

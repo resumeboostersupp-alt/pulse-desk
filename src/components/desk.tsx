@@ -88,6 +88,8 @@ import { loadPlays, type PlaysResult } from "@/lib/plays.functions";
 import { addHolding as addHoldingTo, parseHoldings, type Holding } from "@/lib/holdings";
 import { HoldingsPage } from "@/components/holdings";
 import { ChangelogPage } from "@/components/changelog";
+import { CHANGELOG } from "@/lib/changelog";
+import { BADGE_EVENT, navBadges, nyDay, type AlertsToday } from "@/lib/nav-badges";
 import { ChallengePage } from "@/components/challenge";
 import { SourcesPage } from "@/components/sources";
 import { ModelPage } from "@/components/model-page";
@@ -1297,9 +1299,26 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
     setFinderOpen(true);
   };
   const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  // nav2c: "new today" marks, drawn only from what the browser already holds (the watchlist's stored alerts the
+  // poller reads, and the changelog's own dates), and only when that fact is dated today in New York.
+  const [alertsToday, setAlertsToday] = useState<AlertsToday | null>(null);
+  const [nyToday, setNyToday] = useState("");
+  useEffect(() => {
+    const tick = () => setNyToday(nyDay(Date.now()));
+    tick();
+    const timer = window.setInterval(tick, 10 * 60_000);
+    const onAlerts = (event: Event) => setAlertsToday((event as CustomEvent<AlertsToday>).detail ?? null);
+    window.addEventListener(BADGE_EVENT, onAlerts);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener(BADGE_EVENT, onAlerts);
+    };
+  }, []);
+  const badges = useMemo(() => navBadges({ today: nyToday, alerts: alertsToday, releases: CHANGELOG }), [nyToday, alertsToday]);
   /** One page in the side column: the page button, and a pin that shows on hover (always, once pinned). */
   const navEntry = (item: FinderItem, withHint: boolean) => {
     const pinned = pins.includes(item.id);
+    const badge = badges[item.id as Tab];
     return (
       <div key={item.id} className="group/nav relative">
         {/* Round 3: the nav is label only; the page's line is its tooltip (and the finder's text), so the column is not a wall of words. */}
@@ -1311,6 +1330,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
           className="nav-item pr-8"
         >
           <span className="min-w-0 truncate">{item.label}</span>
+          {badge && <span className="nav-badge" title={badge.why}><span aria-hidden="true">{badge.count}</span><span className="sr-only">, {badge.why}</span></span>}
           {withHint && <span className="sr-only">: {item.hint}</span>}
         </button>
         <button
@@ -1583,6 +1603,8 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                         <Icon size={15} aria-hidden="true" className={`shrink-0 ${current ? "text-primary" : ""}`} />
                         <span className="flex-1">{group.label}</span>
                         {current && <span className="sr-only">, you are here</span>}
+                        {/* nav2c: a closed group shows the sum of its pages' "new today" marks, so a mark is not hidden by the fold. */}
+                        {!open && (() => { const n = group.items.reduce((sum, item) => sum + (badges[item.id as Tab]?.count ?? 0), 0); return n ? <span className="nav-badge" title={`${n} new today on the pages in this group`}><span aria-hidden="true">{n}</span><span className="sr-only">, {n} new today on the pages in this group</span></span> : null; })()}
                         <ChevronRight size={13} aria-hidden="true" className={`shrink-0 transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`} />
                       </button>
                     )}

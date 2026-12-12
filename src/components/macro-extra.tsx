@@ -306,9 +306,11 @@ export function MacroExtraSection() {
                     <p className="mt-1 text-xs text-muted">The Treasury's dataset can run weeks behind its auction calendar; these sales were announced and their day has passed.</p>
                   </Fold>
                 )}
-                <p className="mt-2 text-xs text-muted">
+                <Fold summary="How this is worked out" hint="the rate, bid-to-cover and who the bidders are" className="mt-2" inset>
+                <p className="text-xs text-muted">
                   The rate is the highest one the Treasury accepted: a yield for notes and bonds, a discount rate for bills (with the same rate as a yearly yield beside it), and for floating-rate notes the margin paid over the 13-week bill rate. Bid-to-cover is the dollars bid for each dollar sold: 2.5× means buyers asked for two and a half times what was on offer, so a higher number means more demand. Indirect bidders are mostly foreign central banks and funds bidding through a dealer; primary dealers are the banks that must bid at every auction; direct bidders bid for themselves. Their shares are of the amount sold to competitive bidders.
                 </p>
+                </Fold>
               </>
             ) : (
               <NotRead what="The Treasury's auction data" />

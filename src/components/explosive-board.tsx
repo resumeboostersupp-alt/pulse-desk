@@ -1,4 +1,5 @@
 import { pctPlace } from "@/lib/ordinal";
+import { UntestedChip } from "@/components/ui/untested-chip";
 import { useEffect, useMemo, useState } from "react";
 import { CashPileLine, NewerQuarterLabel } from "@/components/cash-pile";
 import { TiltChip } from "@/components/tilt-chip";
@@ -215,7 +216,7 @@ function StockTable({ rows, onOpen }: { rows: BoardRow[]; onOpen?: Open }) {
             <th className={th}>Price</th>
             <th className={th}>Day</th>
             <th className={th} title="Open against the previous close (from the daily chart).">Gap</th>
-            <th className={th} title="Volume against its 50-session average (chart), or against the stored listing volumes (marked s).">Rel. vol</th>
+            <th className={th} title="Volume against its 50-session average (chart), or against the stored listing volumes (marked s).">Volume vs usual</th>
             <th className={th}>Setup</th>
             <th className={th} title="Days to cover from FINRA's short interest; Reg SHO threshold list; earnings date from the site's stored earnings calendar.">Short · Reg SHO · earnings</th>
             <th className={th} title="Revenue growth on the year, quarters of the last steps that rose, cash runway at the latest quarter's operating burn.">Business health</th>
@@ -376,13 +377,13 @@ function Method({ board }: { board: Board | null }) {
         <b>Parts.</b> From the chart, the radar's own lines: fuel is {L.daysToCover} or more days to cover, a short share of {Math.round(L.shortShare * 100)}% or more, or a chart setup forming; spark is a breakout from one in the last five sessions or a close within {Math.round((1 - L.nearHigh) * 100)}% of the 52-week high; confirmation is volume {L.rvol}x or more its 50-session average or more buying days than selling. Relative strength is not ranked on this board. Added on this board: on the Reg SHO threshold list (fuel); an earnings report from the session before to {BOARD.earningsAhead} sessions after (spark); an open {Math.round(BOARD.gap * 100)}% or more above the previous close, or options calls-heavy in the top fifth (confirmation). "Ingredients lined up" sorts by how many of the three parts are present.
       </p>
       <p>
-        <b>Business health.</b> Revenue and cash from Nasdaq's company pages, as the Under $10 page reads them; stocks outside that page are read by a separate any-price reader that never takes turns from the Under $10 group. Revenue growth is the latest quarter against the same quarter a year before; cash runway is cash over the latest quarter's operating cash burn. {UNTESTED}
+        <b>Business health.</b> Revenue and cash from Nasdaq's company pages, as the Under $10 page reads them; stocks outside that page are read by a separate any-price reader that never takes turns from the Under $10 group. Revenue growth is the latest quarter against the same quarter a year before; cash runway is cash over the latest quarter's operating cash burn. <UntestedChip />
       </p>
       <p>
-        <b>Sentiment.</b> Options: OCC's daily volume per underlying, ranked by call share. {OPTIONS_TESTED} Media tone and attention: Yahoo's company headlines, the same word lists as the Sentiment read. {UNTESTED}
+        <b>Sentiment.</b> Options: OCC's daily volume per underlying, ranked by call share. {OPTIONS_TESTED} Media tone and attention: Yahoo's company headlines, the same word lists as the Sentiment read. <UntestedChip />
       </p>
       <p>
-        <b>Assets.</b> CFTC positioning (managed money for commodities, leveraged funds for currencies), open interest, funding, liquidations, ETF flows, stablecoin supply, EIA storage and USDA crop figures, each with its own date. A reading leans "tighter" by fixed lines (open interest up {Math.round(ASSET_LINES.oiBuild * 100)}% on the week, liquidations {ASSET_LINES.liqRatio}x one side, positioning in the top or bottom fifth of its year, funding {(ASSET_LINES.crowdedFunding * 100).toFixed(2)}% a period). "Tight" means {ASSET_LINES.tightTilt} or more readings lean that way, net. {UNTESTED}
+        <b>Assets.</b> CFTC positioning (managed money for commodities, leveraged funds for currencies), open interest, funding, liquidations, ETF flows, stablecoin supply, EIA storage and USDA crop figures, each with its own date. A reading leans "tighter" by fixed lines (open interest up {Math.round(ASSET_LINES.oiBuild * 100)}% on the week, liquidations {ASSET_LINES.liqRatio}x one side, positioning in the top or bottom fifth of its year, funding {(ASSET_LINES.crowdedFunding * 100).toFixed(2)}% a period). "Tight" means {ASSET_LINES.tightTilt} or more readings lean that way, net. <UntestedChip />
       </p>
       <p className="text-muted">Labels: EXPLODE_1D — {LABEL_WORDS.EXPLODE_1D} EXPLODE_RUN — {LABEL_WORDS.EXPLODE_RUN}</p>
       {board && (

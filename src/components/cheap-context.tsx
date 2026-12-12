@@ -299,7 +299,7 @@ export function RunningFlags({ view, live, outcomes }: { view: CheapContextView;
             <table className={`w-full text-sm ${outcomes ? "min-w-[52rem]" : "min-w-[44rem]"}`}>
               <thead>
                 <tr className="text-left text-xs uppercase tracking-wider text-muted">
-                  <th className="sticky left-0 z-10 bg-surface py-1 pr-3 font-medium">Symbol</th>
+                  <th className="sticky left-0 z-10 bg-surface py-1 pr-3 font-medium">Stock</th>
                   <th className="py-1 pr-3 font-medium">List</th>
                   <th className="py-1 pr-3 font-medium">Flagged</th>
                   <th className="py-1 pr-3 text-right font-medium">Flag close</th>

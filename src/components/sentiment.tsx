@@ -1,6 +1,7 @@
 // Sentiment, read as separate factors: options activity, media and short interest, each with its own test status.
 // Display only: nothing here feeds a pick, a score or a list. Not advice.
 import { useEffect, useMemo, useState } from "react";
+import { UntestedChip } from "@/components/ui/untested-chip";
 import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
 import { pctPlace } from "@/lib/ordinal";
@@ -43,7 +44,7 @@ export function SentimentMethod({ evidence }: { evidence: SentimentEvidence | nu
           <span className="font-medium">Media.</span> The company's headlines on Yahoo's per-company feed from the {SENTIMENT_RULE.windowDays} days before the read, scored with fixed lists of good and bad business words (the lists frozen for the Under $10 growth record). At least {SENTIMENT_RULE.minHeadlines} headlines are needed: net good words lean good, net bad words lean bad, otherwise mixed. Coverage compares the headlines of the last 24 hours with the stock's own average over at least {USUAL_MIN_DAYS} earlier days read. The feed carries many headlines that are not about the company (market roundups, other tickers), and the word count does not see negation or which company a word is about. {UNTESTED}
         </p>
         <p>
-          <span className="font-medium">Short interest.</span> FINRA's twice-monthly report: shares sold short divided by usual daily volume (days to cover). {HEAVY_DTC} days or more reads heavily shorted, under {LIGHT_DTC} lightly. It cuts both ways: pressure from sellers, or fuel for a squeeze, so it is not part of the agreement line. {UNTESTED}
+          <span className="font-medium">Short interest.</span> FINRA's twice-monthly report: shares sold short divided by usual daily volume (days to cover). {HEAVY_DTC} days or more reads heavily shorted, under {LIGHT_DTC} lightly. It cuts both ways: pressure from sellers, or fuel for a squeeze, so it is not part of the agreement line. <UntestedChip />
         </p>
         <p>
           <span className="font-medium">Agreement.</span> "Factors agree bullish" when options are calls-heavy and headlines lean good; "agree bearish" when options are puts-heavy and headlines lean bad; otherwise "Mixed". Whether good headlines add anything to heavy call buying is a forward test written down before any outcome ({SENTIMENT_TEST_ID}): from the {day(SENTIMENT_RULE.firstDay)} session, the top fifth with good headlines against the whole top fifth over 20 sessions, judged once at {SENTIMENT_RULE.decideAt} counted sessions or on {day(SENTIMENT_RULE.endDay)}.{" "}

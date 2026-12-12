@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-12",
+    title: "Shorter pages, round three; one name for the same thing; marks in the sidebar for what is new today",
+    changes: [
+      { kind: "feature", text: "More long lists scroll inside their own box while a sub-tab is open, with every row still there: the after-hours and pre-market movers and the \"What changed\" timeline on Live movers, the model portfolio's holdings and the stocks passed over for the sector cap, the Strategic materials companies, the nine funds on What passed a test, and the table on Crypto developer activity. On Live movers the breadth, fear curve and put/call panel now opens with the charts, under \"Internals, charts and strips\"." },
+      { kind: "feature", text: "The sidebar marks a page with a small count when something on it is dated today in New York. Two facts feed it and nothing else: the stored alerts for the names on your watchlist (on Today's board, Live movers, Options flow and Explosive stocks, whichever lists that kind of alert) and the changelog's own dates. A page with no such fact has no mark. Hover the count to see what it counts." },
+      { kind: "fix", text: "One name for the same thing in table headings: \"Volume vs usual\" (was also \"Rel. vol\"), \"Days to cover\" (was also \"Days to buy back\"), \"Worst fall\" (was also \"Worst drawdown\"), \"Open interest\" (was also \"Open int.\") and \"Stock\" (was also \"Symbol\" on the Under $10 and Explosive record tables). The option tables say their volume and open interest are in contracts." },
+      { kind: "fix", text: "Six long explanations of method now sit in a closed \"How this is worked out\" fold under the figures they explain: the listings directory, Treasury auctions, the commodities table, cash cattle and hog prices, the option chain and the policy-rate table. Where a paragraph ended with a caution (\"Not advice and not a trade signal\", \"has not been tested here as a signal\"), the caution stays in view outside the fold." },
+      { kind: "fix", text: "Where one file of a page repeats \"Untested — shown as context, not used in any score.\" under several cards, the first says it in full and later ones are a small \"Untested\" chip that shows the whole sentence on hover or tap (15 places, on Options flow, Explosive stocks, Chart patterns, the squeeze watch, sentiment, catalysts and Macro)." },
+      { kind: "fix", text: "Commodities: \"Every market at a glance\" is now a second-level heading, so screen readers no longer meet a skipped heading level." },
+    ],
+  },
+  {
+    date: "2026-12-12",
     title: "Shorter pages, round two: lists scroll inside themselves, six more pages get sub-tabs",
     changes: [
       { kind: "feature", text: "Long lists inside a sub-tab now scroll inside their own box instead of stretching the page: the open buying windows, each group of headlines on News, the NHL games still to play, this month's candidates on What to buy and bet on, and on a phone the Futures, Currencies and Crypto price lists. Nothing is cut: every row is still there, and the \"Everything\" sub-tab shows the lists at full length as before." },

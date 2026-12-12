@@ -124,7 +124,7 @@ function FlagTable({ arm, rows, live, day, kit }: { arm: ArmId; rows: CheapRow[]
           <thead>
             <tr className="text-left text-xs uppercase tracking-wider text-muted">
               <th className="py-1 pr-3 text-right font-medium" title="Place in this list on the flag day, by the measure the rule ranks on, and the move since the list before">#</th>
-              <th className="sticky left-0 z-10 bg-surface py-1 pr-3 font-medium">Symbol</th>
+              <th className="sticky left-0 z-10 bg-surface py-1 pr-3 font-medium">Stock</th>
               <th className="py-1 pr-3 font-medium">Name</th>
               <th className="py-1 pr-3 text-right font-medium">Price</th>
               <th className="py-1 pr-3 text-right font-medium">20-session change</th>

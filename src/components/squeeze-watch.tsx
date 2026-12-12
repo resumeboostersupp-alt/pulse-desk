@@ -1,4 +1,5 @@
 import { pctPlace } from "@/lib/ordinal";
+import { UntestedChip } from "@/components/ui/untested-chip";
 import { WideTable } from "@/components/ui/wide-table";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -539,7 +540,7 @@ function Method() {
         <strong className="text-fg">Missing on purpose:</strong> {MISSING_WHY.siFloat} {MISSING_WHY.borrow} {MISSING_WHY.utilization} {MISSING_WHY.ftd} {MISSING_WHY.options}
       </p>
       <p>
-        <strong className="text-fg">Labels:</strong> short interest is FINRA's reported figure by settlement date (published about a week later; the date this site first saw it is shown). The short-sale volume share is FINRA's daily trading-flow file, not shorts held. {UNTESTED}
+        <strong className="text-fg">Labels:</strong> short interest is FINRA's reported figure by settlement date (published about a week later; the date this site first saw it is shown). The short-sale volume share is FINRA's daily trading-flow file, not shorts held. <UntestedChip />
       </p>
     </div>
   );

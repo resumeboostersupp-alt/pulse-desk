@@ -249,8 +249,8 @@ export function OptionsChain({ symbol: fixed, pickable = false }: { symbol?: str
                   <thead>
                     <tr className="text-muted">
                       <th className="text-left font-normal">Contract</th>
-                      <th className="text-right font-normal">Volume</th>
-                      <th className="text-right font-normal">Open int.</th>
+                      <th className="text-right font-normal">Volume (contracts)</th>
+                      <th className="text-right font-normal">Open interest (contracts)</th>
                       <th className="text-right font-normal">Vol/OI</th>
                       <th className="text-right font-normal">Premium</th>
                       <th className="text-right font-normal">Last trade</th>

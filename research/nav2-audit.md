@@ -707,3 +707,38 @@ from 7 colour-contrast failures to none; Commodities from aria-prohibited-attr 3
 either (one heading-order note is left, a card heading that skips a level); Screener is clean at 1440 dark and at
 390 light (was aria-allowed-role 6, aria-required-children 14, colour-contrast 5). Volume spikes and Sources at 1440,
 and Futures and News on a phone (pages with the new scrolling boxes), report no failing rule.
+
+## Stage 3 (2026-12-12): the last tabs over target, labels, folds, sidebar marks
+
+Measured as in stage 2 (patched build on a local server reading the live site's data, default sub-tab, markets shut).
+
+| Tab | 1440: after stage 2 | after stage 3 | phone: after stage 2 | after stage 3 | What changed |
+|---|---|---|---|---|---|
+| Live movers (`live`) | 4.3 | 2.9 | 8.2 | 4.2 | The after-hours movers and the "What changed" timeline scroll inside a box; the internals panel opens with the charts ("Internals, charts and strips") |
+| Model portfolio (`portfolio`) | 3.8 | 2.4 | 8.4 | 3.6 | The holdings and the "passed over for the sector cap" list scroll inside a box |
+| Strategic materials (`strategic`) | 2.5 | – | 7.0 | 1.8 | The companies table scrolls inside a box |
+| What passed a test (`works`) | 3.0 | – | 6.6 | 5.6 | The nine-fund table scrolls inside a box |
+| Crypto developer activity (`cryptodev`) | 3.3 (live) | 3.0 | 11.8 (live) | 4.4 | The ranking and the per-coin table scroll inside a box |
+
+Crypto developer activity has one section, so it has no sub-tab bar; its two lists are boxed on the page itself
+(`Boxed always`), and at full length on the Crypto prices page's "Everything".
+
+One label for the same thing (table headings): "Volume vs usual" (was also "Rel. vol"), "Days to cover" (was also
+"Days to buy back"), "Worst fall" (was also "Worst drawdown"), "Open interest" (was also "Open int."), "Stock" (was
+also "Symbol" on the Under $10 and Explosive record tables). Units added to headings whose cells are bare numbers:
+option volume and open interest "(contracts)". Left alone on purpose: "× usual" on the screener history (its cell is
+the size of the move against usual, not volume), "Symbol" where the table holds funds or mixed assets, and the Swing
+tables' "Ticker" (another builder is in those files).
+
+Method paragraphs moved into a closed "How this is worked out" fold: the listings directory, Treasury auctions,
+the commodities table, cash cattle and hog prices, the option chain, the policy-rate table. A closing caution in a
+paragraph stays in view outside the fold. Paragraphs that state a test's result were not folded.
+
+Repeated note as a chip: in a file that repeats "Untested — shown as context, not used in any score." under several
+cards, the first mention stays in full and 15 later ones are an "Untested" chip (whole sentence on hover, focus and
+for screen readers).
+
+Sidebar marks: a count beside a page when a fact the browser already holds is dated today in New York: the
+watchlist's stored alerts the alerts poller already reads (by kind: Today's board, Live movers, Options flow,
+Explosive stocks) and the changelog's dated entries. No other page has such a fact in the browser without a new
+read, so no other page is marked. A closed group shows the sum for its pages.

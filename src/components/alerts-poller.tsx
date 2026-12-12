@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadAlertsView } from "@/lib/board.functions";
 import { kindOn, toNotify, type AlertKind } from "@/lib/board";
+import { BADGE_EVENT, type AlertsToday } from "@/lib/nav-badges";
 import { readWatch, WATCH_EVENT } from "@/components/watch-star";
 
 export const SHOWN_KEY = "pulse-desk-alerts-shown";
@@ -62,6 +63,8 @@ export function AlertsPoller() {
       try {
         const view = await fetchAlerts({ data: { symbols, others: 0 } });
         if (!view?.day) return;
+        // nav2c: the sidebar marks the tabs that list these stored events (only while the list's session is today in New York).
+        window.dispatchEvent(new CustomEvent<AlertsToday>(BADGE_EVENT, { detail: { day: view.day, kinds: view.watched.map((e) => e.kind) } }));
         const before = readShown();
         // The first look of a day only notes what is already there when notifications are off; with them on, it alerts.
         const shown = new Set(before.day === view.day ? before.ids : []);

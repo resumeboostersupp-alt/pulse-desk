@@ -3,6 +3,7 @@
 // read of the index row (useCatalystIndex). Context only: nothing here changes a score, a range or a list. Since
 // 2026-12-07 every earnings date carries its expected size (catalyst-size.ts), and the calendar ranks by it.
 import { useEffect, useMemo, useState } from "react";
+import { UntestedChip } from "@/components/ui/untested-chip";
 import { useServerFn } from "@tanstack/react-start";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Fold } from "@/components/ui/fold";
@@ -475,7 +476,7 @@ export function CatalystCalendar({ days = 7, symbols, title = "Catalysts this we
           )}
         </div>
       )}
-      <p className="px-4 pb-2 pt-1 text-xs text-muted sm:px-5">Consensus figures for economic releases are not free to read and show as –. {UNTESTED}</p>
+      <p className="px-4 pb-2 pt-1 text-xs text-muted sm:px-5">Consensus figures for economic releases are not free to read and show as –. <UntestedChip /></p>
       <MethodFold />
     </Panel>
   );

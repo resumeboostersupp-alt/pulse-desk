@@ -1,4 +1,5 @@
 import { pctPlace } from "@/lib/ordinal";
+import { UntestedChip } from "@/components/ui/untested-chip";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis, Bar, BarChart, Cell } from "recharts";
@@ -254,7 +255,7 @@ export function FxMacro({ rates }: { rates: FxExtra["rates"] | null | undefined 
   return (
     <section className="mt-4 rounded-xl border border-border bg-surface p-4">
       <h2 className="text-lg font-semibold">Carry, positioning and central-bank days</h2>
-      <p className="text-sm text-muted">Each currency&apos;s policy rate against the dollar&apos;s, ranked; the next announcement day from the bank&apos;s own calendar; and the CFTC positioning in its future. {UNTESTED}</p>
+      <p className="text-sm text-muted">Each currency&apos;s policy rate against the dollar&apos;s, ranked; the next announcement day from the bank&apos;s own calendar; and the CFTC positioning in its future. <UntestedChip /></p>
       <div className="mt-3 overflow-x-auto">
         <table className="w-full min-w-[640px] text-sm">
           <thead>
@@ -293,9 +294,12 @@ export function FxMacro({ rates }: { rates: FxExtra["rates"] | null | undefined 
           </tbody>
         </table>
       </div>
-      <p className="mt-1 text-xs text-muted">
-        Policy rates: the Fed&apos;s target range from the New York Fed (middle used), the ECB deposit facility rate, Bank Rate, the Bank of Canada&apos;s target, the SNB policy rate, Norges Bank&apos;s key policy rate, the Riksbank&apos;s policy rate and the RBA cash rate target, each from the bank&apos;s own data service <ReadAt at={rates?.at} every="1 day" />. No free reader is wired for the yen or the New Zealand dollar: “–”. A rate dated before the bank&apos;s latest announcement day is shown but left out of the ranking. Earning the rate gap (carry) has historically come with sharp reversals; the gap has not been tested here as a signal.
+      <Fold summary="How this is worked out" hint="where each rate comes from and which are left out" className="mt-2" inset>
+      <p className="text-xs text-muted">
+        Policy rates: the Fed&apos;s target range from the New York Fed (middle used), the ECB deposit facility rate, Bank Rate, the Bank of Canada&apos;s target, the SNB policy rate, Norges Bank&apos;s key policy rate, the Riksbank&apos;s policy rate and the RBA cash rate target, each from the bank&apos;s own data service <ReadAt at={rates?.at} every="1 day" />. No free reader is wired for the yen or the New Zealand dollar: “–”. A rate dated before the bank&apos;s latest announcement day is shown but left out of the ranking.
       </p>
+      </Fold>
+      <p className="mt-1 text-xs text-muted">Earning the rate gap (carry) has historically come with sharp reversals; the gap has not been tested here as a signal.</p>
 
       <h3 className="mt-4 text-sm font-medium">CFTC positioning in the currency futures</h3>
       {v === undefined && <p className="mt-1 text-sm text-muted">Reading the CFTC report…</p>}
@@ -445,7 +449,7 @@ export function WhatMoves({ id, kind, feed }: { id: string; kind: Quote["kind"];
   return (
     <section className="rounded-xl border border-border bg-surface p-4">
       <h3 className="font-semibold">What moves this</h3>
-      <p className="text-xs text-muted">The readings the site has for this market, each with its source and date. {UNTESTED}</p>
+      <p className="text-xs text-muted">The readings the site has for this market, each with its source and date. <UntestedChip /></p>
       {v === undefined && <p className="mt-2 text-sm text-muted">Reading…</p>}
       <ul className="mt-2 space-y-2">
         <Line2 label="Session" source="New York time; exchange holidays are not known here">{s.text}</Line2>

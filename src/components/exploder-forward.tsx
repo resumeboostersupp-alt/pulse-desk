@@ -155,7 +155,7 @@ function GradedWeekFold({ w }: { w: GradedWeek }) {
             <thead>
               <tr className="text-left uppercase tracking-wider text-muted">
                 <th className="py-1 pr-3 font-medium">#</th>
-                <th className="py-1 pr-3 font-medium">Symbol</th>
+                <th className="py-1 pr-3 font-medium">Stock</th>
                 <th className="py-1 pr-3 font-medium">Name</th>
                 <th className="py-1 pr-3 text-right font-medium">Close at the list</th>
                 <th className="py-1 pr-3 text-right font-medium">After {WINDOW}</th>
@@ -243,7 +243,7 @@ export function ExploderForward() {
                   <thead>
                     <tr className="text-left text-xs uppercase tracking-wider text-muted">
                       <th className="py-1 pr-3 font-medium">#</th>
-                      <th className="py-1 pr-3 font-medium">Symbol</th>
+                      <th className="py-1 pr-3 font-medium">Stock</th>
                       <th className="py-1 pr-3 font-medium">Name</th>
                       <th className="py-1 pr-3 text-right font-medium">Close {board.day}</th>
                       <th className="py-1 pr-3 text-right font-medium">Since{since?.day ? ` (to ${since.day})` : ""}</th>

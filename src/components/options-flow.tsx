@@ -1,6 +1,7 @@
 // "Big and unusual calls today" (the Options tab's lead), the per-stock "Options flow" card, big crypto option trades,
 // and the options data-quality line for the Sources tab. Display only: every flag is untested and in no score.
 import { useEffect, useMemo, useState } from "react";
+import { UntestedChip } from "@/components/ui/untested-chip";
 import { useServerFn } from "@tanstack/react-start";
 import { Bar, BarChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Fold } from "@/components/ui/fold";
@@ -122,7 +123,7 @@ function FlowTable({ rows, showConfirm, empty, noDeltaWhy }: { rows: Worked[]; s
           </li>
         ))}
       </ul>
-      <div className="mt-2 hidden overflow-x-auto sm:block">
+      <div className="mt-2 hidden overflow-x-auto sm:block" role="region" aria-label="Option trades, scrolls sideways" tabIndex={0}>
         <table className="w-full min-w-[1280px] text-left text-sm">
           <thead className="text-xs text-muted">
             <tr>
@@ -278,7 +279,7 @@ export function BigCallsToday() {
     <section className="mb-4 rounded-xl border border-border bg-surface p-4">
       <h2 className="text-lg font-semibold">Big and unusual calls today</h2>
       <p className="mt-1 text-xs text-muted">
-        Single option contracts that traded far beyond their open interest, carried an estimated premium of $250k or more, or burst out of a quiet short-dated strike. Read from Nasdaq's delayed option chains for a focus list of up to about 60 stocks a day (the day's unusual and busiest stocks on OCC's file, and a fixed liquid list). {UNTESTED}
+        Single option contracts that traded far beyond their open interest, carried an estimated premium of $250k or more, or burst out of a quiet short-dated strike. Read from Nasdaq's delayed option chains for a focus list of up to about 60 stocks a day (the day's unusual and busiest stocks on OCC's file, and a fixed liquid list). <UntestedChip />
       </p>
       {view === undefined && <p className="mt-2 text-sm text-muted">Reading the stored chains…</p>}
       {view === null && <p className="mt-2 text-sm text-muted">The stored chains did not load.</p>}
@@ -417,7 +418,7 @@ export function CryptoBigTrades() {
   const trades = feed?.data ?? [];
   return (
     <Fold summary="Big crypto options trades" hint={feed?.readAt ? `Deribit, read ${when(feed.readAt)}` : "Deribit public tape"} className="mt-2" inset>
-      <p className="text-xs text-muted">BTC and ETH option trades on Deribit of $100k or more in premium (amount x price x index), and every block trade, from the last 1,000 trades per coin (a few hours). Deribit publishes the taker's side, so "buy" or "sell" is the side that crossed the spread. {UNTESTED}</p>
+      <p className="text-xs text-muted">BTC and ETH option trades on Deribit of $100k or more in premium (amount x price x index), and every block trade, from the last 1,000 trades per coin (a few hours). Deribit publishes the taker's side, so "buy" or "sell" is the side that crossed the spread. <UntestedChip /></p>
       {feed === undefined && <p className="mt-2 text-sm text-muted">Reading Deribit…</p>}
       {feed === null && <p className="mt-2 text-sm text-muted">Deribit did not load.</p>}
       {feed?.note && <p className="mt-2 text-xs text-muted">{feed.note}</p>}
@@ -475,7 +476,7 @@ export function OptionsFlowCard({ symbol }: { symbol: string }) {
   return (
     <section className="mb-4 rounded-xl border border-border bg-surface p-4">
       <h2 className="text-lg font-semibold">Options flow</h2>
-      <p className="mt-1 text-xs text-muted">The day's biggest contracts by estimated premium, where open interest sits around the price, and what the nearest straddle leaves room for. {UNTESTED}</p>
+      <p className="mt-1 text-xs text-muted">The day's biggest contracts by estimated premium, where open interest sits around the price, and what the nearest straddle leaves room for. <UntestedChip /></p>
       {view === undefined && <p className="mt-2 text-sm text-muted">Reading the option chain…</p>}
       {view === null && <p className="mt-2 text-sm text-muted">The option chain did not load.</p>}
       {view?.note && <p className="mt-2 text-xs text-muted">{view.note}</p>}
@@ -537,8 +538,8 @@ export function OptionsFlowCard({ symbol }: { symbol: string }) {
                 <thead className="text-xs text-muted">
                   <tr>
                     <th className="py-1 pr-2 font-normal">Biggest contracts</th>
-                    <th className="py-1 pr-2 text-right font-normal">Volume</th>
-                    <th className="py-1 pr-2 text-right font-normal">Open int.</th>
+                    <th className="py-1 pr-2 text-right font-normal">Volume (contracts)</th>
+                    <th className="py-1 pr-2 text-right font-normal">Open interest (contracts)</th>
                     <th className="py-1 pr-2 text-right font-normal">Est. premium</th>
                     <th className="py-1 pr-2 text-right font-normal">IV (est.)</th>
                     <th className="py-1 pr-2 font-normal">Side guess</th>

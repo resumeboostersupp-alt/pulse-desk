@@ -1,6 +1,7 @@
 import { fmtSigned } from "@/components/ui/format";
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { WideTable } from "@/components/ui/wide-table";
+import { Boxed } from "@/components/ui/page-views";
 import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
 import { loadCoinDevView, loadCryptoDevView, loadCryptoGlanceView, type CoinDevRow, type CoinDevView, type CryptoDevView, type CryptoGlance } from "@/lib/crypto-dev.functions";
@@ -226,7 +227,8 @@ function DevRanking({ rows }: { rows: CoinDevRow[] }) {
       <p className="mt-1 text-sm">
         <span className="font-semibold">{top.name}</span> ranks first of {ranked.length} by {m.what}: {m.show(top)}.
       </p>
-      <ol className="mt-3 space-y-1.5">
+      <Boxed always label="Ranking of coins by coding work" max={52} className="mt-3">
+      <ol className="space-y-1.5">
         {shown.map((r, i) => {
           const v = m.get(r)!;
           const share = Math.max(0.02, Math.abs(v) / max);
@@ -270,6 +272,7 @@ function DevRanking({ rows }: { rows: CoinDevRow[] }) {
           );
         })}
       </ol>
+      </Boxed>
       {ranked.length > 10 && (
         <button type="button" onClick={() => setAll((x) => !x)} className="mt-2 min-h-9 rounded-lg border border-border px-3 text-xs text-muted hover:text-fg">
           {all ? "Show the top 10" : `Show all ${ranked.length}`}
@@ -346,7 +349,8 @@ export function CryptoDevTable() {
               </label>
             </div>
           </Fold>
-          <WideTable full className="mt-3 overflow-x-auto">
+          <Boxed always label="Every coin's developer figures" max={70} className="mt-3">
+          <WideTable full className="overflow-x-auto">
             <table className="w-full min-w-[1200px] text-left text-sm">
               <thead className="text-xs text-muted">
                 <tr>
@@ -396,6 +400,7 @@ export function CryptoDevTable() {
               </tbody>
             </table>
           </WideTable>
+          </Boxed>
           {waiting.length > 0 && (
             <p className="mt-2 text-sm text-muted">
               Still being read from GitHub ({waiting.length} {waiting.length === 1 ? "coin" : "coins"}): {waiting.map((r) => r.coin).join(", ")}. GitHub lets a reader without a key ask about 60 times an hour, so the site reads a few coins each run and fills these in over the next few hours; nothing is guessed meanwhile.

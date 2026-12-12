@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useLivePrices } from "@/lib/use-live-prices";
 import { Fold } from "@/components/ui/fold";
+import { Boxed } from "@/components/ui/page-views";
 import { loadModelBoard, type LiveBuy, type LiveSell, type ModelBoard, type ModelLoad } from "@/lib/model-portfolio.functions";
 import { MODEL_RULE, type Block, type ModelPortfolioResults } from "@/lib/model-portfolio";
 import { PAPER_START, paperComparison, paperNow, type PaperAccount } from "@/lib/paper-account";
@@ -276,6 +277,7 @@ function Changes({ sells, buys, skipped, asOf, first, turnover, cost }: { sells:
       {skipped.length > 0 && (
         <div className="mt-2">
           <p className="text-xs uppercase tracking-wider text-muted">Passed over for the sector cap</p>
+          <Boxed label="Passed over for the sector cap" max={40}>
           <ul className="mt-1 space-y-1 text-sm">
             {skipped.map((b) => (
               <li key={b.symbol}>
@@ -283,6 +285,7 @@ function Changes({ sells, buys, skipped, asOf, first, turnover, cost }: { sells:
               </li>
             ))}
           </ul>
+          </Boxed>
         </div>
       )}
       {(sells.length > 0 || buys.length > 0) && <p className="mt-2 text-xs text-muted">When a slot changes hands every holding is brought back to an equal amount, and 0.10% of each amount traded is counted as cost.</p>}
@@ -526,14 +529,18 @@ export function ModelPortfolio({ live }: { live?: LivePrices }) {
               Holdings as of the {monthName(liveBoard.asOf!)} month-end{liveBoard.updatedAt ? `, set ${liveBoard.updatedAt.slice(0, 10)}` : ""}.
               {liveBoard.refusal ? ` The price feed refused a request (${liveBoard.refusal.status}), so reads are paused for a day.` : ""}
             </p>
+            <Boxed label="The rule's holdings" max={56}>
             <HoldingsTable rows={rows} live={liveMap} topTenth={liveBoard.topTenth} topFifth={liveBoard.topFifth} asOf={liveBoard.asOf} paper={liveBoard.paper} />
+            </Boxed>
           </>
         ) : load && history && rows.length ? (
           <>
             <p className="mt-3 text-xs text-muted">
               {board ? "The live portfolio has not been set yet." : `No live portfolio on this host: ${load.unavailable}.`} Shown instead: the {rows.length} stocks the rule held where its history run ended ({history.to ? `the month to ${monthName(history.to)}` : "the last month"}), with the month each was bought.
             </p>
+            <Boxed label="The rule's holdings" max={56}>
             <HoldingsTable rows={rows} live={liveMap} topTenth={0} topFifth={0} asOf={null} />
+            </Boxed>
           </>
         ) : null}
       </section>

@@ -1,5 +1,5 @@
 import { levelsFill } from "@/lib/levels-fill-results";
-import { View, ViewBar } from "@/components/ui/page-views";
+import { Boxed, View, ViewBar } from "@/components/ui/page-views";
 import { levelsWait } from "@/lib/levels-wait-results";
 import { outsideCheck } from "@/lib/outside-check";
 import { RULES } from "@/lib/portfolio";
@@ -99,6 +99,7 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
           </div>
         )}
         {now && (
+          <Boxed label="The nine funds and the rule's reading" max={60}>
           <WideTable className="overflow-x-auto" ariaLabel="The nine funds and the uptrend rule's reading">
             <table className="w-full text-left text-sm">
               <thead className="text-[11px] uppercase tracking-wider text-muted">
@@ -145,6 +146,7 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
               </tbody>
             </table>
           </WideTable>
+          </Boxed>
         )}
         {now && (
           <div className="border-t border-border px-4 py-3 text-xs">

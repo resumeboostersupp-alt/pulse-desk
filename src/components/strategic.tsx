@@ -1,5 +1,5 @@
 import { PageHeader } from "@/components/ui/page-header";
-import { View, ViewBar } from "@/components/ui/page-views";
+import { Boxed, View, ViewBar } from "@/components/ui/page-views";
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { WideTable } from "@/components/ui/wide-table";
@@ -339,7 +339,7 @@ export function StrategicMaterials() {
         </div>
         {view === null && <p className="mt-2 text-xs text-muted">The stored closes and award check could not be read just now; the list and live prices still show.</p>}
         {view?.awards.note && <p className="mt-2 text-xs text-muted">{view.awards.note}</p>}
-        <div className="mt-2">
+        <Boxed label="Companies the US government is backing" max={64} className="mt-2">
           <WideTable ariaLabel="Companies the US government is backing" className="sm:overflow-x-auto sm:rounded-xl sm:border sm:border-border sm:bg-surface sm:px-2">
             <table className="w-full text-sm">
               <thead>
@@ -373,7 +373,7 @@ export function StrategicMaterials() {
               </tbody>
             </table>
           </WideTable>
-        </div>
+        </Boxed>
         {!shown.length && <p className="mt-2 text-sm text-muted">No company on the list matches both filters.</p>}
       </section>
       </View>

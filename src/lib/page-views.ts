@@ -206,8 +206,8 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
   live: {
     fallback: "now",
     views: [
-      { key: "now", label: "Right now", hint: "The session lead, what changed in the last 15 minutes, breadth, the fear curve, put/call and rotation", words: "now changed 15 minutes breadth fear curve put call rotation" },
-      { key: "tape", label: "Charts and live strips", hint: "SPY and QQQ today with VWAP; Explosive and Under $10 names moving now; Bitcoin and ether funding, open interest and forced closes", words: "spy qqq vwap intraday chart explosive under 10 moving bitcoin ether funding open interest" },
+      { key: "now", label: "Right now", hint: "The session lead and what changed in the last 15 minutes", words: "now session lead changed 15 minutes" },
+      { key: "tape", label: "Internals, charts and strips", hint: "Breadth, the fear curve, put/call and rotation; SPY and QQQ today with VWAP; Explosive and Under $10 names moving now; Bitcoin and ether funding, open interest and forced closes", words: "breadth fear curve put call rotation internals spy qqq vwap intraday chart explosive under 10 moving bitcoin ether funding open interest" },
       { key: "movers", label: "Movers and sectors", hint: "Today's catalysts, movers that matter, today's trading halts, sector heat", words: "movers catalysts halts sector heat watchlist" },
       { key: "news", label: "Bets, headlines, the week", hint: "Prediction markets moving most, headlines for your names, catalysts this week", words: "prediction markets headlines catalysts week" },
       { key: "monitor", label: "Every market, live", hint: "Every market we watch, live: the full price grid; forced closes on OKX", words: "monitor every market price grid forced closes okx" },

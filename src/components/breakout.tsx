@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { UntestedChip } from "@/components/ui/untested-chip";
 import { allBlank } from "@/lib/table-columns";
 import { ingredientsOf, partsPresent, type Ingredient } from "@/lib/explosion-ingredients";
 import { useServerFn } from "@tanstack/react-start";
@@ -109,7 +110,7 @@ export function BreakoutChecklist({ id, kind, name }: { id: string; kind: string
             </ul>
             {k === "equity" && row.extras && (
               <p className="text-xs text-muted">
-                Growth (SEC filings, newest quarter {row.extras.growth?.newestEnd ?? dash}): EPS {signedPct(row.extras.growth?.epsYoy[0])}, {signedPct(row.extras.growth?.epsYoy[1])}, {signedPct(row.extras.growth?.epsYoy[2])} on a year ago; sales {signedPct(row.extras.growth?.salesYoy[0])}, {signedPct(row.extras.growth?.salesYoy[1])}, {signedPct(row.extras.growth?.salesYoy[2])}. Days to cover {row.extras.daysToCover == null ? dash : row.extras.daysToCover.toFixed(1)}{row.extras.shortDate ? ` (FINRA, ${row.extras.shortDate})` : ""}. {UNTESTED}
+                Growth (SEC filings, newest quarter {row.extras.growth?.newestEnd ?? dash}): EPS {signedPct(row.extras.growth?.epsYoy[0])}, {signedPct(row.extras.growth?.epsYoy[1])}, {signedPct(row.extras.growth?.epsYoy[2])} on a year ago; sales {signedPct(row.extras.growth?.salesYoy[0])}, {signedPct(row.extras.growth?.salesYoy[1])}, {signedPct(row.extras.growth?.salesYoy[2])}. Days to cover {row.extras.daysToCover == null ? dash : row.extras.daysToCover.toFixed(1)}{row.extras.shortDate ? ` (FINRA, ${row.extras.shortDate})` : ""}. <UntestedChip />
               </p>
             )}
           </>
@@ -366,7 +367,7 @@ export function BreakoutWatchlist({ onOpen }: { onOpen?: (row: { id: string; nam
         <Fold summary="How this list works" hint="its record and what is untested" inset>
           <div className="space-y-2">
             <RatesLine s={s} />
-            <p className="text-xs text-muted">The growth leg (sales up 20% or EPS up 25%) has no free history here. {UNTESTED}</p>
+            <p className="text-xs text-muted">The growth leg (sales up 20% or EPS up 25%) has no free history here. <UntestedChip /></p>
           </div>
         </Fold>
       </div>

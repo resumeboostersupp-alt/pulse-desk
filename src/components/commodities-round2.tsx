@@ -12,6 +12,7 @@ import { easternWhen, nextReleases } from "@/lib/commodity-calendar";
 import { FAO_CREDIT, FAO_PAGE, PINK_CREDIT, PINK_PAGE, monthWords, type WorldSeries } from "@/lib/outside/world-prices";
 import { USDM_PAGE } from "@/lib/outside/weather-sweep";
 import { CPC_PAGE_610, CPC_PAGE_814 } from "@/lib/outside/cpc-outlooks";
+import { Fold } from "@/components/ui/fold";
 
 // Commodities tab, round 2 (2026-12-07): the overview table, the release strip, world prices (monthly), spot against
 // future for gold and silver, and weather for crops and gas demand. Every figure names its source and date; nothing
@@ -97,7 +98,7 @@ export function CommodityOverview({ v, onPick }: { v: CommoditiesView; onPick?: 
   const monthName = new Date(now).toLocaleDateString("en-US", { month: "long", timeZone: "UTC" });
   return (
     <section className="rounded-xl border border-border bg-surface p-3">
-      <h3 className="text-sm font-medium">Every market at a glance</h3>
+      <h2 className="text-sm font-medium">Every market at a glance</h2>
       <DayLead rows={rows} readAt={v.prices.readAt} />
       <p className="text-xs text-muted">
         Click a heading to sort, a row to jump to its card. Colour shows each column&apos;s biggest moves (green up, red down). Prices follow the live stream while a market trades; the changes are from daily closes.
@@ -140,9 +141,11 @@ export function CommodityOverview({ v, onPick }: { v: CommoditiesView; onPick?: 
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-[11px] text-muted">
+      <Fold summary="How this is worked out" hint="sources, read times and what each column is" className="mt-2" inset>
+      <p className="text-[11px] text-muted">
         Changes from Yahoo Finance daily closes of each front-month future ({v.prices.readAt ? `read ${when(v.prices.readAt)}` : "not read yet"}); curve from the listed months ({v.curves.readAt ? `read ${when(v.curves.readAt)}` : "not read yet"}); roll yield = (front ÷ the month about a year later − 1), scaled to a year. Fund percentile: the share of CFTC weekly reports over three years with a lower managed-money net ({v.cot.readAt ? `read ${when(v.cot.readAt)}` : "not read yet"}). Past-years column: the median of up to ten past {monthName}s, a description, not a prediction. Missing figures show {DASH}.
       </p>
+      </Fold>
     </section>
   );
 }

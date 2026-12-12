@@ -171,9 +171,12 @@ export function OptionsExplorer({ initial }: { initial?: string }) {
           )}
         </form>
       </div>
-      <p className="mt-1 text-xs text-muted">
-        Nasdaq's delayed option chain, read by the site's one Nasdaq option reader (at most once an hour per stock, never faster than its pacing). Implied volatility is our own estimate from each quote's mid with early exercise priced in ({style === "european" ? "European-style index options: Black-Scholes" : "American-style: a 200-step binomial tree"}; no dividend yield, which the site does not hold), and delta and gamma are Black-Scholes at that volatility; Nasdaq gives none. Rate {pct(view?.rate.value, 2)}: {view?.rate.source ?? "–"}{view?.rate.asOf ? `, ${day(view.rate.asOf)}` : ""}. Not advice and not a trade signal.
+      <Fold summary="How this is worked out" hint="the source, how volatility and the Greeks are estimated, the rate used" className="mt-2" inset>
+      <p className="text-xs text-muted">
+        Nasdaq's delayed option chain, read by the site's one Nasdaq option reader (at most once an hour per stock, never faster than its pacing). Implied volatility is our own estimate from each quote's mid with early exercise priced in ({style === "european" ? "European-style index options: Black-Scholes" : "American-style: a 200-step binomial tree"}; no dividend yield, which the site does not hold), and delta and gamma are Black-Scholes at that volatility; Nasdaq gives none. Rate {pct(view?.rate.value, 2)}: {view?.rate.source ?? "–"}{view?.rate.asOf ? `, ${day(view.rate.asOf)}` : ""}.
       </p>
+      </Fold>
+      <p className="mt-1 text-xs text-muted">Not advice and not a trade signal.</p>
 
       {view === undefined && <p className="mt-3 text-sm text-muted">{busy ? `Reading ${symbol}… a chain not stored in the last hour is read now, which can take a few seconds.` : "Loading…"}</p>}
       {view === null && <p className="mt-3 text-sm text-muted">The explorer did not load (the database or the server did not answer). Try again shortly.</p>}

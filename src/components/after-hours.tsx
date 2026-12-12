@@ -32,6 +32,7 @@ import { KINDS_EVENT, readKinds, setKind } from "@/components/alerts-poller";
 import type { LivePrice } from "@/lib/use-live-prices";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Fold } from "@/components/ui/fold";
+import { Boxed } from "@/components/ui/page-views";
 import { Pill } from "@/components/ui/pill";
 import { fmtSignedPct as signedPct } from "@/components/ui/format";
 
@@ -265,7 +266,7 @@ export function AfterHoursLeadView({ now, prices, load, loading }: { now: number
             </label>
             <AlertSwitch />
           </div>
-          <div className="overflow-x-auto">
+          <Boxed label="After hours and pre-market movers" max={56} className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-sm">
               <thead className="text-left text-[11px] uppercase tracking-wider text-muted">
                 <tr>
@@ -303,7 +304,7 @@ export function AfterHoursLeadView({ now, prices, load, loading }: { now: number
               </tbody>
             </table>
             {rows.length > shownN ? <p className="px-4 py-1 text-xs text-muted sm:px-5">First {shownN} of {rows.length} shown; sort or filter to see others.</p> : null}
-          </div>
+          </Boxed>
         </>
       ) : null}
       <Fold summary="How after-hours moves are read and tested" hint="method, sources, verdicts">

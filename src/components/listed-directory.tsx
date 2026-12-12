@@ -6,6 +6,7 @@ import type { ListingQuote } from "@/lib/symbol-master";
 import { nyTime, priceAge } from "@/lib/feed-freshness";
 import { LiveQuote } from "@/components/ui/live-quote";
 import { fmtSignedPct, toneOfText } from "@/components/ui/format";
+import { Fold } from "@/components/ui/fold";
 
 // Labels are repeated here (not imported from listed-directory.ts) so the page's first load carries none of the
 // directory code; the rows themselves arrive from the server a page at a time.
@@ -142,9 +143,11 @@ export function ListedDirectory({ onOpen }: { onOpen?: (row: DirectoryRow) => vo
               : "Wider nightly scan of the other listed stocks and ADRs: – (no session stored yet)."}
           </p>
         )}
-        <p className="mt-1 text-xs text-muted">
+        <Fold summary="How this is worked out" hint="what the tags mean, where prices and kinds come from" className="mt-2" inset>
+        <p className="text-xs text-muted">
           Rows tagged "scanned daily" are in the site's daily scan of US stocks worth $1 billion or more; "wider scan" rows are common stocks and ADRs measured by the same flags each night, for browsing only. Every listing has its own page with prices, and filing facts where the company files them; none outside the $1B+ list is in any tested list. Prices are for the rows on screen only: each rides Yahoo's live stream while it is on screen (marked Live when a trade is under a minute old; the stream has room for these 50 rows ahead of the board's) and is otherwise Yahoo's latest from the page's one-minute poll, with the trade time Yahoo gives; "–" where Yahoo gave none. The day's change is the poll's. Kinds come from the exchange's symbol and the security's name; funds without an ETF flag (closed-end funds) are recognised by name and a few may be labelled as stocks.
         </p>
+        </Fold>
         <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
           <input
             value={text}
