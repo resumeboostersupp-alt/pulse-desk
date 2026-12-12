@@ -206,7 +206,8 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
   live: {
     fallback: "now",
     views: [
-      { key: "now", label: "Right now", hint: "What changed in the last 15 minutes, breadth, SPY and QQQ with VWAP, what is moving, Bitcoin and ether", words: "now changed 15 minutes breadth vwap moving funding" },
+      { key: "now", label: "Right now", hint: "The session lead, what changed in the last 15 minutes, breadth, the fear curve, put/call and rotation", words: "now changed 15 minutes breadth fear curve put call rotation" },
+      { key: "tape", label: "Charts and live strips", hint: "SPY and QQQ today with VWAP; Explosive and Under $10 names moving now; Bitcoin and ether funding, open interest and forced closes", words: "spy qqq vwap intraday chart explosive under 10 moving bitcoin ether funding open interest" },
       { key: "movers", label: "Movers and sectors", hint: "Today's catalysts, movers that matter, today's trading halts, sector heat", words: "movers catalysts halts sector heat watchlist" },
       { key: "news", label: "Bets, headlines, the week", hint: "Prediction markets moving most, headlines for your names, catalysts this week", words: "prediction markets headlines catalysts week" },
       { key: "monitor", label: "Every market, live", hint: "Every market we watch, live: the full price grid; forced closes on OKX", words: "monitor every market price grid forced closes okx" },
@@ -273,6 +274,54 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
       { key: "list", label: "This month's list", hint: "This month's candidates: the strongest tenth by 12-month return", words: "candidates month strongest tenth momentum list" },
       { key: "others", label: "Dropped and other rules", hint: "Names that dropped off this month, and names under the other rules", words: "dropped other rules" },
       { key: "tests", label: "How it was tested", hint: "Complete data, every rule and variable, holding periods", words: "tested complete data variables holding rules" },
+    ],
+  },
+  portfolio: {
+    fallback: "stock",
+    views: [
+      { key: "stock", label: "Stock portfolio", hint: "The model stock portfolio: what the rule holds now, its changes and its record", words: "model stock portfolio holds now record" },
+      { key: "rules", label: "What each rule holds", hint: "What each of the five fund rules holds now, across nine funds", words: "five rules funds hold now" },
+      { key: "scored", label: "The rules, scored", hint: "The five rules, scored month by month", words: "rules scored returns drawdown" },
+    ],
+  },
+  spikes: {
+    fallback: "today",
+    views: [
+      { key: "today", label: "Heavy-volume days", hint: "Stocks that traded far more than usual at the last close", words: "heavy volume days spikes last close" },
+      { key: "previous", label: "One session on", hint: "The previous list, one session on", words: "previous list one session on" },
+      { key: "research", label: "Research", hint: "What stored spikes went on to do, and whether a spike holds or is a fake", words: "research hold fake follow" },
+    ],
+  },
+  strategic: {
+    fallback: "companies",
+    views: [
+      { key: "companies", label: "Companies", hint: "The mines and companies the US government is backing, sortable", words: "companies mines government money" },
+      { key: "materials", label: "By material", hint: "The same list by material", words: "material lithium rare earths copper graphite" },
+      { key: "actions", label: "Federal actions and method", hint: "Federal actions, and how this list was made", words: "federal actions method" },
+    ],
+  },
+  challenge: {
+    fallback: "account",
+    views: [
+      { key: "account", label: "The account", hint: "What the pretend account holds and what it has done", words: "account holds done pretend money" },
+      { key: "days", label: "Day by day", hint: "The account day by day", words: "day by day history" },
+      { key: "long", label: "How long, and the backtest", hint: "How long this should take, honestly, and more aggressive versions scored on history", words: "how long backtest aggressive versions" },
+    ],
+  },
+  props: {
+    fallback: "week",
+    views: [
+      { key: "week", label: "This week's props", hint: "This week's player props: the crowd's pick against the site's, every stat", words: "props week player receptions yards" },
+      { key: "model", label: "How the model scored", hint: "How the site's props model has scored", words: "props model score record" },
+    ],
+  },
+  sources: {
+    fallback: "watch",
+    views: [
+      { key: "watch", label: "Coverage and watch", hint: "What the site covers, which sources are answering now, and the live feeds", words: "coverage watch answering alarms feeds", anchors: ["source-watch"] },
+      { key: "use", label: "Data use and quality", hint: "Each provider's terms and how its data is used; data quality checks; options data quality", words: "data use terms licence quality options" },
+      { key: "list", label: "Every source", hint: "Every source by area, with a filter", words: "every source list filter", anchors: ["src-*"] },
+      { key: "missing", label: "Not used yet", hint: "Free sources not used yet", words: "free sources not used missing" },
     ],
   },
   equity: {

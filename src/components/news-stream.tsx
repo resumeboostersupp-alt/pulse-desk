@@ -1,6 +1,7 @@
 // The news pipeline on screen (media round 2, 2026-12-07): the News tab's unified stream (press releases and filings
 // apart from commentary), its filters, the sources table, and one asset's news on its panel. Reading only: nothing here
 // is scored, and the event chips are fixed word rules whose forward test has judged nothing yet.
+import { Boxed } from "@/components/ui/page-views";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadAssetNewsFn, loadNewsStreamFn, type AssetNewsContext, type NewsStream as Stream, type StreamItem } from "@/lib/news-pipeline.functions";
@@ -222,9 +223,11 @@ export function NewsStream() {
                   </h3>
                   <p className="text-xs text-muted">{g.note}</p>
                   {g.items.length === 0 && items.length > 0 && <p className="mt-2 text-xs text-muted">Nothing matches these filters.</p>}
-                  <ul className="mt-1 divide-y divide-border">
+                  <Boxed label={g.title} max={60} className="mt-1">
+                  <ul className="divide-y divide-border">
                     {list.map((i) => <Row key={i.id} item={i} now={now} />)}
                   </ul>
+                  </Boxed>
                   {g.items.length > list.length && (
                     <button type="button" className="mt-1 text-xs text-primary hover:underline" onClick={() => setMore((m) => ({ ...m, [g.id]: true }))}>
                       Show all {g.items.length}

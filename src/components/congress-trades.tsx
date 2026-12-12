@@ -1157,7 +1157,7 @@ export function CongressTradesTab({ onOpen }: { onOpen?: (symbol: string) => voi
         House only: the Senate waits for the owner's decision.
       </p>
 
-      <div className="mt-3 flex flex-wrap gap-1" role="tablist" aria-label="Views">
+      <div className="sticky top-[var(--desk-head,56px)] z-10 -mx-1 mt-3 flex flex-wrap gap-1 bg-surface/95 px-1 py-1 backdrop-blur" role="tablist" aria-label="Views">
         {VIEWS.map(([k, label]) => (
           <button
             key={k}

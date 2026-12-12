@@ -75,6 +75,7 @@ is the old long view. The list of every tab's sub-tabs is `src/lib/page-views.ts
 | `usePageView().all` | page-views.tsx | True on Everything (and on a page with no sub-tabs): a part with a compact form draws its long one. |
 | `openPanel(key)`, `requestView(tab, key)` | page-views.tsx | Open a sub-tab from a button, or from a link to another tab. |
 | `RowList`, `DetailDrawer` | detail-drawer.tsx | One line per item over a right-hand panel with the whole card. Esc closes, ↑ ↓ (j k) move between items. |
+| `Boxed` | page-views.tsx | A long list that scrolls inside its own box (a labelled, focusable region) while a sub-tab is open; a plain div on Everything and on pages without sub-tabs. `max` is its height in vh. |
 | `BackToTop` | page-views.tsx | The "Top" button, drawn once by the desk. |
 
 Adding sub-tabs to a tab: list them in `PAGE_VIEWS` (default first choice = the tab's most wanted part), wrap each

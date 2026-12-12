@@ -101,6 +101,19 @@ test("the search lists every sub-tab of every tab, and finds one by its page and
   assert.equal(top("under $10 everything")?.view, ALL_VIEW);
 });
 
+test("the second batch of tabs: each opens on its first section and old anchors still land", () => {
+  for (const tab of ["portfolio", "spikes", "strategic", "challenge", "props", "sources"] as const satisfies readonly Tab[]) {
+    const page = viewsOf(tab);
+    assert.ok(page, `${tab} has sub-tabs`);
+    assert.equal(resolveView(tab, null, null), page!.views[0].key, `${tab} opens on its first sub-tab`);
+    assert.equal(resolveView(tab, "nope", null), page!.views[0].key);
+    assert.equal(resolveView(tab, ALL_VIEW, null), ALL_VIEW);
+  }
+  assert.equal(viewForAnchor("sources", "source-watch"), "watch");
+  assert.equal(viewForAnchor("sources", "src-yahoo"), "list");
+  assert.ok(viewsOf("live")!.views.some((v) => v.key === "tape"));
+});
+
 test("the drawer's next and previous stop at the ends", () => {
   assert.equal(stepRow(0, 3, 1), 1);
   assert.equal(stepRow(2, 3, 1), null);

@@ -37,7 +37,7 @@ export function PageTabs<K extends string>({ tabs, param, fallback, label, panel
         ref={bar}
         role="tablist"
         aria-label={label}
-        className="no-scrollbar -mx-4 mb-4 flex gap-1 overflow-x-auto border-b border-border px-4"
+        className="no-scrollbar sticky top-[var(--desk-head,56px)] z-10 -mx-4 mb-4 flex gap-1 overflow-x-auto border-b border-border bg-bg/95 px-4 backdrop-blur"
         onKeyDown={(e) => {
           if (e.key === "ArrowRight") move(1);
           else if (e.key === "ArrowLeft") move(-1);

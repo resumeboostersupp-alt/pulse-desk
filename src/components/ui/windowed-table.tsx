@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useRowWindow } from "@/components/ui/use-row-window";
+import { usePageView } from "@/components/ui/page-views";
 
 /**
  * A table whose body is windowed past 300 rows (see useRowWindow). The box scrolls inside itself with the header pinned
@@ -8,8 +9,11 @@ import { useRowWindow } from "@/components/ui/use-row-window";
  */
 export function WindowedTable<R>({ rows, head, renderRow, colSpan, tableClass = "w-full text-sm", boxClass = "overflow-x-auto md:max-h-[80vh] md:overflow-y-auto", label }: { rows: readonly R[]; head: ReactNode; renderRow: (row: R, index: number) => ReactNode; colSpan: number; tableClass?: string; boxClass?: string; label?: string }) {
   const win = useRowWindow(rows.length);
+  // nav2b: in a sub-tab a list of more than 25 rows scrolls inside its box on a phone too (the Futures, Currencies and
+  // Crypto price lists ran 11 to 17 screens); "Everything" keeps the page-length list.
+  const boxed = !win.on && rows.length > 25 && !usePageView().all;
   return (
-    <div ref={win.box} className={win.on ? "max-h-[80vh] overflow-auto" : boxClass} tabIndex={win.on ? 0 : undefined} aria-label={win.on ? `${label ?? "Table"}: ${rows.length.toLocaleString("en-US")} rows, scrolls` : undefined}>
+    <div ref={win.box} className={win.on ? "max-h-[80vh] overflow-auto" : boxed ? "max-h-[72vh] overflow-auto" : boxClass} tabIndex={win.on || boxed ? 0 : undefined} aria-label={win.on ? `${label ?? "Table"}: ${rows.length.toLocaleString("en-US")} rows, scrolls` : undefined}>
       <table className={tableClass}>
         {head}
         <tbody>

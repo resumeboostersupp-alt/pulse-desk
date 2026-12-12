@@ -23,7 +23,7 @@ const ROW_H = 44;
 const CARD_H = 96;
 const VIEW_H = 520;
 const SCREEN_WORDS: Record<string, string> = Object.fromEntries(screenResults.rows.map((r) => [r.id, r.verdict]));
-const toneClass = (t: "up" | "warn" | "muted" | "down") => (t === "up" ? "text-up" : t === "down" ? "text-down" : t === "warn" ? "text-amber-500" : "text-muted");
+const toneClass = (t: "up" | "warn" | "muted" | "down") => (t === "up" ? "text-up" : t === "down" ? "text-down" : t === "warn" ? "text-warn" : "text-muted");
 const signTone = (v: number | null) => (v == null ? "text-muted" : v > 0 ? "text-up" : v < 0 ? "text-down" : "");
 
 function useNarrow(): boolean {
@@ -388,13 +388,15 @@ export function ScreenAll({ onOpen }: { onOpen: (row: SnapRow) => void }) {
         {!narrow && (
           <div role="row" className="sticky top-0 z-10 grid min-w-max gap-2 border-b border-border bg-surface px-3 py-1.5 text-left text-xs text-muted" style={{ gridTemplateColumns: grid }}>
             <span role="columnheader" title="The plain answer for this row, and what test it rests on">Up or down?</span>
-            <button role="columnheader" type="button" className="text-left hover:text-fg" onClick={() => setSortKey("symbol")}>Name{sort.key === "symbol" ? (sort.dir === 1 ? " ▲" : " ▼") : ""}</button>
+            <span role="columnheader"><button type="button" className="text-left hover:text-fg" onClick={() => setSortKey("symbol")}>Name{sort.key === "symbol" ? (sort.dir === 1 ? " ▲" : " ▼") : ""}</button></span>
             <span role="columnheader" title="From the shared price stream while the row is on screen">Price now</span>
             <span role="columnheader" title="Today's change from the stream (coins: 24 hours)">Today</span>
             {colsShown.map((c) => (
-              <button key={c} role="columnheader" type="button" className="text-left hover:text-fg" title={`${FIELD_BY_ID[c].hover} Click to sort.`} onClick={() => setSortKey(c)}>
-                {FIELD_BY_ID[c].label}{sort.key === c ? (sort.dir === 1 ? " ▲" : " ▼") : ""}
-              </button>
+              <span key={c} role="columnheader">
+                <button type="button" className="text-left hover:text-fg" title={`${FIELD_BY_ID[c].hover} Click to sort.`} onClick={() => setSortKey(c)}>
+                  {FIELD_BY_ID[c].label}{sort.key === c ? (sort.dir === 1 ? " ▲" : " ▼") : ""}
+                </button>
+              </span>
             ))}
           </div>
         )}
@@ -411,6 +413,7 @@ export function ScreenAll({ onOpen }: { onOpen: (row: SnapRow) => void }) {
           if (narrow) {
             return (
               <div key={`${r.pk}:${r.id ?? r.s}`} role="row" aria-rowindex={i + 1} aria-selected={focus} onClick={() => setCursor(i)} className={`overflow-hidden border-b border-border px-3 py-2 text-xs ${focus ? "bg-surface-2" : ""}`} style={{ height: CARD_H }}>
+                <div role="cell">
                 <p className={`font-medium ${toneClass(ans.tone)}`} title={ans.why}>{ans.text}</p>
                 <div className="mt-0.5 flex items-baseline justify-between gap-2">
                   <span className="min-w-0 flex-1">{nameCell}</span>
@@ -419,6 +422,7 @@ export function ScreenAll({ onOpen }: { onOpen: (row: SnapRow) => void }) {
                 <p className="mt-1 line-clamp-2 text-[11px] text-muted">
                   {colsShown.slice(0, 6).map((c) => `${FIELD_BY_ID[c].label} ${formatValue(value(r, c), FIELD_BY_ID[c].unit)}`).join(" · ") || (r.sec || KINDS.find((k) => k.id === r.k)?.label)}
                 </p>
+                </div>
               </div>
             );
           }

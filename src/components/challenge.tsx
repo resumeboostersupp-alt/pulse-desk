@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { View, ViewBar } from "@/components/ui/page-views";
 import { useServerFn } from "@tanstack/react-start";
 import { CHALLENGE_COST, CHALLENGE_GOAL, CHALLENGE_RULE, CHALLENGE_START, yearsTo } from "@/lib/challenge";
 import { fundTrendResults } from "@/lib/fund-trend-results";
@@ -113,6 +114,7 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
   const holdingsTotal = (result?.holdings ?? []).reduce((sum, h) => sum + (Number.isFinite(h.value) ? h.value : 0), 0) + (account?.cash ?? 0);
   return (
     <div className="space-y-4">
+      <ViewBar />
       <section className="rounded-xl border border-primary/40 bg-surface px-5 py-5">
         <p className="text-xs uppercase tracking-wider text-muted">The challenge · pretend money</p>
         <h1 className="mt-1 text-2xl font-semibold">{money(CHALLENGE_START, 0)} to {money(CHALLENGE_GOAL, 0)}, using only what this site has scored</h1>
@@ -198,6 +200,7 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
         {result && !result.unavailable && !account && <p className="mt-3 text-sm text-muted">The account opens on the collector's next run after a ranking and a stored session both exist.</p>}
       </section>
 
+      <View k="account" className="space-y-4">
       {account && (
         <section className="rounded-xl border border-border bg-surface">
           <div className="flex flex-wrap items-end justify-between gap-2 border-b border-border px-4 py-3">
@@ -310,7 +313,9 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
           </Fold>
         </section>
       )}
+      </View>
 
+      <View k="days" className="space-y-4">
       {history.length > 1 && (
         <section className="rounded-xl border border-border bg-surface">
           <div className="border-b border-border px-4 py-3">
@@ -376,7 +381,9 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
           )}
         </section>
       )}
+      </View>
 
+      <View k="long" className="space-y-4">
       <Fold summary="How long this could take, and the backtest" hint="years to the goal, narrower versions" className="rounded-xl border border-border bg-surface">
         <div className="space-y-4">
       <section className="rounded-xl border border-border bg-surface">
@@ -515,6 +522,7 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
       </p>
         </div>
       </Fold>
+      </View>
     </div>
   );
 }

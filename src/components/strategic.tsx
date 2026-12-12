@@ -1,4 +1,5 @@
 import { PageHeader } from "@/components/ui/page-header";
+import { View, ViewBar } from "@/components/ui/page-views";
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { WideTable } from "@/components/ui/wide-table";
@@ -296,6 +297,8 @@ export function StrategicMaterials() {
         <p className="mt-1 text-xs">List checked by hand on {STRATEGIC_CHECKED}; prices live; first-action closes read {pricesAt ? pricesAt.slice(0, 10) : "once the daily step runs"}.</p>
       </PageHeader>
 
+      <ViewBar />
+      <View k="companies" className="space-y-4">
       <section>
         <div className="flex flex-wrap items-end gap-3 text-sm">
           <label className="flex flex-col gap-1">
@@ -373,7 +376,9 @@ export function StrategicMaterials() {
         </div>
         {!shown.length && <p className="mt-2 text-sm text-muted">No company on the list matches both filters.</p>}
       </section>
+      </View>
 
+      <View k="materials" className="space-y-4">
       <section>
         <h3 className="text-base font-semibold">By material</h3>
         <p className="text-xs text-muted">Ranked by how much of the material the US imports (USGS, 2025). A company working two materials counts under both, so the money does not add up to the total above.</p>
@@ -432,7 +437,9 @@ export function StrategicMaterials() {
           . Checked {IMPORTANCE_CHECKED}.
         </p>
       </section>
+      </View>
 
+      <View k="actions" className="space-y-4">
       <FederalActions />
 
       <Fold summary="How this list was made" hint={`checked ${STRATEGIC_CHECKED}`}>
@@ -464,6 +471,7 @@ export function StrategicMaterials() {
           </p>
         </div>
       </Fold>
+      </View>
     </div>
   );
 }

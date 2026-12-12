@@ -53,7 +53,7 @@ function RangeBar({ lo, hi, place, dp }: { lo: number | null; hi: number | null;
         <span>52-week range</span>
         <span>{fix(hi, dp)}</span>
       </div>
-      <div className="relative mt-1 h-1.5 rounded-full bg-surface-2" aria-label={`${Math.round(place * 100)}% of the way from the 52-week low to the high`}>
+      <div role="img" className="relative mt-1 h-1.5 rounded-full bg-surface-2" aria-label={`${Math.round(place * 100)}% of the way from the 52-week low to the high`}>
         <span className="absolute top-1/2 h-3 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-sm bg-primary" style={{ left: `${Math.min(100, Math.max(0, place * 100))}%` }} />
       </div>
     </div>

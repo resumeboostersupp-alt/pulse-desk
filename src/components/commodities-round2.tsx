@@ -22,7 +22,7 @@ const ext = { target: "_blank", rel: "noreferrer", className: "underline underli
 const fix = (x: number | null | undefined, d = 2) => (ok(x) ? x.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }) : DASH);
 
 // Literal class names so the stylesheet keeps them.
-const HEAT: Record<number, string> = { [-3]: "bg-down/40", [-2]: "bg-down/25", [-1]: "bg-down/10", 0: "", 1: "bg-up/10", 2: "bg-up/25", 3: "bg-up/40" };
+const HEAT: Record<number, string> = { [-3]: "bg-down/40 [&_.text-down]:text-fg", [-2]: "bg-down/25 [&_.text-down]:text-fg", [-1]: "bg-down/10", 0: "", 1: "bg-up/10", 2: "bg-up/25 [&_.text-up]:text-fg", 3: "bg-up/40 [&_.text-up]:text-fg" };
 
 // ---------------------------------------------------------------- overview
 
@@ -45,7 +45,7 @@ function Cell({ r, k, max, centre }: { r: OverviewRow; k: Exclude<SortKey, "name
   if (k === "place52")
     body = ok(r.place52) ? (
       <span className="inline-flex items-center gap-1" title={`52-week range ${fix(r.lo52, r.dp)}–${fix(r.hi52, r.dp)}`}>
-        <span className="relative inline-block h-1.5 w-14 rounded-full bg-surface-2" aria-label={`${Math.round(r.place52 * 100)}% of the way from the 52-week low to the high`}>
+        <span role="img" className="relative inline-block h-1.5 w-14 rounded-full bg-surface-2" aria-label={`${Math.round(r.place52 * 100)}% of the way from the 52-week low to the high`}>
           <span className="absolute top-1/2 h-2.5 w-1 -translate-x-1/2 -translate-y-1/2 rounded-sm bg-primary" style={{ left: `${Math.min(100, Math.max(0, r.place52 * 100))}%` }} />
         </span>
         <span>{Math.round(r.place52 * 100)}%</span>

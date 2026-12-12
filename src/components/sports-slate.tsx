@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { View, ViewBar } from "@/components/ui/page-views";
+import { Boxed, View, ViewBar } from "@/components/ui/page-views";
 import { useServerFn } from "@tanstack/react-start";
 import { DfsSalaries } from "@/components/dfs-salaries";
 import { Fold } from "@/components/ui/fold";
@@ -121,7 +121,7 @@ function NhlWeek({ view }: { view: SportsSlateView }) {
         <p className="mt-2 text-sm text-muted">{season === false ? "The NHL is in its off-season: no games are scheduled this week." : "No NHL games are scheduled in this week (a break in the schedule)."}</p>
       ) : (
         <div className="mt-1">
-          {ahead.map(dayBlock)}
+          <Boxed label="NHL games still to play" max={60}>{ahead.map(dayBlock)}</Boxed>
           {past.length > 0 && (
             <Fold summary="Earlier this week" hint={`${past.reduce((n, d) => n + d.games.length, 0)} finished games, with the favourite where a price was stored`} className="mt-3 rounded-xl border border-border">
               {past.map(dayBlock)}

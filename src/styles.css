@@ -1025,3 +1025,14 @@ main p:not([class*="flex"]):not([class*="max-w"]):not([class*="truncate"]):not([
 main :is(td, th, li, summary, button, a, label) p {
   max-width: none;
 }
+
+/* A list that scrolls inside itself in a sub-tab (nav2b; ui/page-views.tsx Boxed). The page carries on scrolling at its end. */
+.scroll-box {
+  overflow: auto;
+  border-radius: var(--radius-card);
+  box-shadow: inset 0 -10px 10px -10px rgb(0 0 0 / 0.3);
+}
+.scroll-box:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}

@@ -229,7 +229,7 @@ export function LiveTopBlocks({ universe = [], children }: { universe?: readonly
       </Panel>
 
       <ViewBar />
-      <View k="now"><LiveNowBlocks now={now} data={liveNow?.now ?? null} unavailable={liveNow?.unavailable ?? null} prices={live.prices} universe={universe} betMoves={top?.top?.betMoves ?? []} /></View>
+      <View k="now tape"><LiveNowBlocks now={now} data={liveNow?.now ?? null} unavailable={liveNow?.unavailable ?? null} prices={live.prices} universe={universe} betMoves={top?.top?.betMoves ?? []} /></View>
 
       <View k="movers" className="space-y-4">
       <div className="grid gap-4 lg:grid-cols-2">

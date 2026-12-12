@@ -320,6 +320,22 @@ export function View({ k, children, className = "", lazy = false }: { k: string;
   );
 }
 
+/**
+ * A long list that scrolls inside itself while a sub-tab is open (nav2b: "lists scroll inside themselves"), so the
+ * page stays a few screens tall; every row is kept. On "Everything", and on a page with no sub-tabs, it is a plain
+ * block and the list runs the page's length as before. `max` is the box's height in viewport-height units.
+ */
+export function Boxed({ label, children, className = "", max = 68, always = false }: { label: string; children: ReactNode; className?: string; max?: number; /** Box it on a page with no sub-tabs too. */ always?: boolean }) {
+  const { views, all } = usePageView();
+  const on = always ? !(views.length > 0 && all) : !all;
+  if (!on) return <div className={className}>{children}</div>;
+  return (
+    <div role="region" aria-label={`${label}, scrolls`} tabIndex={0} className={`scroll-box ${className}`} style={{ maxHeight: `${max}vh` }}>
+      {children}
+    </div>
+  );
+}
+
 /** Whether a card of the dashboard grid belongs to the open sub-tab (cards are assigned in src/lib/page-views.ts). */
 export function useCardShown(tab: string, card: string): { shown: boolean; view: string | null } {
   const { tab: here, views, active } = usePageView();

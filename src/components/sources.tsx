@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { View, ViewBar } from "@/components/ui/page-views";
 import { sourceAnchor } from "@/lib/palette";
 import { OptionsDataQuality } from "@/components/options-flow";
 import { DataQualityBlock } from "@/components/data-quality";
@@ -115,6 +116,8 @@ export function SourcesPage() {
         </Fold>
       </section>
 
+      <ViewBar />
+      <View k="watch" className="space-y-4">
       <CoverageCard />
 
       <div id="source-watch" className="scroll-mt-28">
@@ -122,13 +125,17 @@ export function SourcesPage() {
       </div>
 
       <FeedsLiveBlock />
+      </View>
 
+      <View k="use" className="space-y-4">
       <DataUseBlock />
 
       <DataQualityBlock />
 
       <OptionsDataQuality />
+      </View>
 
+      <View k="list" className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Filter sources, e.g. weather, Fed, key" aria-label="Filter sources" className="min-h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm sm:w-80" />
         {(["all", "next", "key", "hard"] as const).map((id) => (
@@ -153,7 +160,9 @@ export function SourcesPage() {
           </ul>
         </Fold>
       ))}
+      </View>
 
+      <View k="missing" className="space-y-4">
       <section className="rounded-xl border border-primary/40 bg-surface">
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-sm font-medium">Free sources not used yet</h2>
@@ -176,6 +185,7 @@ export function SourcesPage() {
           Not free, so not on this list: complete single-stock price history that includes failed companies, real-time options and order-flow feeds, analyst estimate histories, and earnings-call transcripts. The first of those is the one that would matter most here.
         </p>
       </section>
+      </View>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { Fold } from "@/components/ui/fold";
+import { Boxed, View } from "@/components/ui/page-views";
 import { AnswerLine } from "@/components/ui/answer-line";
 import { useEffect, useRef, useState } from "react";
 import { CopyNote, useStoredRead } from "@/components/ui/stored-copy";
@@ -158,6 +159,7 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
   const biggest = [...allRows].sort((a, b) => b.volumeRatio - a.volumeRatio)[0];
   return (
     <div className="space-y-4">
+      <View k="today" className="space-y-4">
       <CopyNote at={stored.copyAt} failed={stored.failed} />
       {result?.day && (
         <AnswerLine
@@ -205,18 +207,22 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
         {result?.unavailable && <ErrorState className="m-4" title={`The list could not be read: ${result.unavailable}`} />}
         {result && !result.unavailable && !result.day && <EmptyState className="m-4" title="Nothing stored yet" reason="The list is built on the collector's next run after a session is scanned." />}
         {result?.day && !allRows.length && <p className="px-4 py-6 text-sm text-muted">No stock met both tests in that session.</p>}
+        <Boxed label="Heavy-volume days" max={62}>
         <ul className="grid grid-cols-1 lg:grid-cols-2">
           {rows.slice(0, more ? 200 : 10).map((item) => (
             <SpikeCard key={item.symbol} item={item} onOpen={onOpen} studyFloor={result?.studyFloor ?? null} follow={follow} />
           ))}
         </ul>
+        </Boxed>
         {rows.length > 10 && (
           <button type="button" onClick={() => setMore((open) => !open)} className="w-full px-4 py-2 text-left text-xs text-primary hover:bg-surface-2">
             {more ? "Show the first 10" : `Show all ${rows.length}`}
           </button>
         )}
       </section>
+      </View>
 
+      <View k="previous" className="space-y-4">
       {result?.previous && result.previous.rows.length > 0 && (
         <section className="rounded-xl border border-border bg-surface">
           <div className="border-b border-border px-4 py-3">
@@ -242,9 +248,11 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
           )}
         </section>
       )}
+      </View>
 
       {/* Owner 2026-12-07 ("don't care about this stuff"): what stored spikes went on to do and the hold-or-fake study
           sit in one closed fold. */}
+      <View k="research" className="space-y-4">
       <Fold summary="Research behind this tab" hint="what past spikes went on to do, and whether a spike holds" className="rounded-xl border border-border bg-surface">
         <div className="space-y-4">
       <SpikeFollowTable follow={follow} />
@@ -314,6 +322,7 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
       </section>
         </div>
       </Fold>
+      </View>
     </div>
   );
 }

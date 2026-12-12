@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-12",
+    title: "Shorter pages, round two: lists scroll inside themselves, six more pages get sub-tabs",
+    changes: [
+      { kind: "feature", text: "Long lists inside a sub-tab now scroll inside their own box instead of stretching the page: the open buying windows, each group of headlines on News, the NHL games still to play, this month's candidates on What to buy and bet on, and on a phone the Futures, Currencies and Crypto price lists. Nothing is cut: every row is still there, and the \"Everything\" sub-tab shows the lists at full length as before." },
+      { kind: "feature", text: "Model portfolio, Volume spikes, Strategic materials, $1K challenge, NFL props and Sources are split into sub-tabs like the other pages. Live movers has a second sub-tab, \"Charts and tape\", so the page opens on what is moving now." },
+      { kind: "feature", text: "The sidebar starts with \"Start here\": Today, What to buy and bet on and My desk. They are shortcuts; all three are still in their usual places." },
+      { kind: "fix", text: "On Weather, Economic calendar, Politics and Macro tests the row of sub-tabs stopped following you part-way down the page. It now stays under the header to the end. The tab rows on a market page and on Politicians' trades follow you down the page too." },
+      { kind: "fix", text: "Easier to read: the counts on the Kalshi and exchange subject chips, the coloured cells of the Commodities heat table and the Screener's amber notes were too faint against their backgrounds and now meet the contrast standard. The Screener's sortable column headers and the Commodities range bars are announced properly by screen readers." },
+    ],
+  },
+  {
+    date: "2026-12-12",
     title: "Growth card: an old quarter is no longer called the latest, and the range says what it measures",
     changes: [
       { kind: "fix", text: "A company whose newest quarter on file is more than about 200 days old no longer gets a \"latest quarter\" reading. Alibaba showed revenue and \"no cash burn\" from a quarter that ended in June 2014, the one quarter in its listing papers; it has filed yearly since. Such a company now reads \"No recent quarterly figures: the last quarter on file ended ...\", says where it files yearly, and shows no revenue growth, cash burn or runway from that quarter, on its page, in the full card and in the All stocks under $10 table (where it no longer takes part in the sorts and filters)." },

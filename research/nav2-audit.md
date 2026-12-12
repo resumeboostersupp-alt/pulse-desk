@@ -664,3 +664,46 @@ elements after is a sub-tab bar, a compact row or the drawer. The before column 
 - The shared table with a column chooser on the hand-made tables, and boilerplate notes as one chip per page, are not
   built. Parts drawn by the desk under a page's own component (the weather ladders against readings, the bets tests
   panel on Weather, Economy and Politics) sit below the column the sub-tab bar sticks to, so the bar scrolls away there.
+
+## Stage 2 (2026-12-12): the tabs still over target, six more splits, the sticky bar
+
+Measured the same way as above: the patched build on a local server reading the live site's data, default sub-tab,
+1440x900 dark and 390x844 light. Measured on a Saturday with markets shut, so the lists are a different day's
+from the first crawl; the "after stage 1" column is the 12-09 measurement in the table above.
+
+| Tab | 1440: live before | after stage 1 | after stage 2 | phone: live before | after stage 1 | after stage 2 | What changed |
+|---|---|---|---|---|---|---|---|
+| Live movers (`live`) | 11.9 | 6.3 | 4.3 | 21.8 | 11.4 | 8.2 | The charts and live strips moved to their own sub-tab, "Charts and live strips" |
+| News (`events`) | 14.3 | 4.6 | 1.7 | 28.2 | 11.1 | 3.5 | Each group of headlines scrolls inside its own box |
+| Other sports (`sports`) | 13.5 | 4.0 | 1.6 | 23.1 | 7.8 | 2.4 | The NHL games still to play scroll inside a box |
+| Buying windows (`windows`) | 17.4 | 4.7 | 1.7 | 42.3 | 6.3 | 2.3 | The list of open windows scrolls inside a box |
+| Top-ranked stocks (`plays`) | 4.8 | 3.9 | 1.8 | 8.2 | 6.4 | 2.7 | This month's candidates scroll inside a box |
+| Futures prices (`futures`) | 14.5 | 2.0 | – | 29.7 | 11.0 | 2.7 | On a phone the price list scrolls inside itself |
+| Currencies (`fx`) | 8.8 | 2.0 | – | 28.9 | 17.0 | 2.6 | Same |
+| Crypto prices (`crypto`) | 5.4 | 2.0 | – | 19.2 | 13.2 | 2.7 | Same |
+| Model portfolio (`portfolio`) | 6.1 | not split | 3.8 | 13.9 | not split | 8.4 | Sub-tabs: Stock portfolio, What each rule holds, The rules scored |
+| Volume spikes (`spikes`) | 3.4 | not split | 1.4 | 7.2 | not split | 1.9 | Sub-tabs: Heavy-volume days, One session on, Research; the cards scroll inside a box |
+| Strategic materials (`strategic`) | 4.3 | not split | 2.5 | 10.4 | not split | 7.0 | Sub-tabs: Companies, By material, Federal actions and method |
+| $1K challenge (`challenge`) | 2.7 | not split | 1.9 | 5.1 | not split | 3.9 | Sub-tabs: The account, Day by day, How long and the backtest |
+| NFL props (`props`) | 3.8 | not split | 2.5 | 6.7 | not split | 4.8 | Sub-tabs: This week's props, How the model scored |
+| Sources (`sources`) | 3.4 | not split | 1.7 | 7.8 | not split | 3.1 | Sub-tabs: Coverage and watch, Data use and quality, Every source, Not used yet |
+
+Every boxed list holds every row it held before (the box scrolls; nothing is cut), is a labelled region a keyboard
+can reach, and is at full length again on "Everything".
+
+Still over target after stage 2: Live movers (4.3 at 1440, 8.2 on a phone: the pulse strip, the session lead, what
+changed and the breadth panel are all "right now"), Model portfolio on a phone (8.4), Strategic materials on a phone
+(7.0), What passed a test on a phone (6.6, not touched in this stage).
+
+The sticky bar: on Weather, Economic calendar, Politics and Macro tests the sub-tabs added by the desk sat outside the
+page's own column, so the bar stopped following part-way down. They now render inside the column. Checked by
+scrolling to the end of a long sub-tab: Weather "Ladders" (9.3 screens), Economic calendar "Release cards" (5.8),
+Politics "Every question" (3.4) and Macro tests: the bar is under the header (57 px from the top) at the end of each.
+The tab rows on a market page and on Politicians' trades are sticky too. On "Everything" the sub-tab bar is not
+sticky by design: the "On this page" row has that place there.
+
+Accessibility (axe-core, WCAG 2 A and AA plus best practice, 12-12, same build): Kalshi "Events" at 1440 dark went
+from 7 colour-contrast failures to none; Commodities from aria-prohibited-attr 34 and colour-contrast 42 to none of
+either (one heading-order note is left, a card heading that skips a level); Screener is clean at 1440 dark and at
+390 light (was aria-allowed-role 6, aria-required-children 14, colour-contrast 5). Volume spikes and Sources at 1440,
+and Futures and News on a phone (pages with the new scrolling boxes), report no failing rule.

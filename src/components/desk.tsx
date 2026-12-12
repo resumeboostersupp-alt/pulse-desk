@@ -113,7 +113,7 @@ import { WATCH_EVENT } from "@/components/watch-star";
 import { BetsPage } from "@/components/bets";
 import { Panel, PanelLink } from "@/components/ui/panel";
 import { PageHeader } from "@/components/ui/page-header";
-import { BackToTop, PageViewsProvider, View, ViewBar, ViewCrumb, requestView, usePageView } from "@/components/ui/page-views";
+import { BackToTop, Boxed, PageViewsProvider, View, ViewBar, ViewCrumb, requestView, usePageView } from "@/components/ui/page-views";
 import { viewsOf } from "@/lib/page-views";
 import { Pill } from "@/components/ui/pill";
 import { marketStatus } from "@/lib/status";
@@ -1549,6 +1549,11 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
         <nav aria-label="Sections" className="flex flex-1 flex-col gap-px overflow-y-auto px-3 pb-3">
           {(
             <>
+              {/* nav2b: three shortcuts at the top. They link to pages that also stay where they were in the groups below. */}
+              <div className="pb-2">
+                <p className="t-label flex items-center gap-1.5 px-2.5 pb-1 pt-1"><Sun size={12} aria-hidden="true" />Start here</p>
+                {(["today", "buy", "desk"] as const).map((id) => finderById.get(id)).filter((item): item is FinderItem => !!item).map((item) => navEntry(item, false))}
+              </div>
               {pinnedItems.length > 0 && (
                 <div className="pb-2">
                   <p className="t-label flex items-center gap-1.5 px-2.5 pb-1 pt-1"><Pin size={12} aria-hidden="true" />Pinned</p>
@@ -1754,7 +1759,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
             </View>
           </div>
         ) : tab === "macro" ? (
-          <>{failedNote([["macro", "macro readings"]])}<Macro readings={macro} /><View k="activity" className="mt-4"><MacroSweep2Card /></View></>
+          <>{failedNote([["macro", "macro readings"]])}<Macro readings={macro} after={<View k="activity"><MacroSweep2Card /></View>} /></>
         ) : tab === "nfl" ? (
           <>
             <NflDesk />
@@ -1785,26 +1790,29 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
         ) : tab === "weather" ? (
           <>
             {failedNote([["weather", "weather contracts and forecasts"]])}
-            <WeatherPage cities={weather} />
-            <View k="ladders" className="mt-4"><WeatherToday cities={weather} /></View>
-            <View k="record" className="mt-4"><BetsStrategy tab="weather" onOpenTests={() => go("report")} /></View>
+            <WeatherPage cities={weather} after={<>
+              <View k="ladders"><WeatherToday cities={weather} /></View>
+              <View k="record"><BetsStrategy tab="weather" onOpenTests={() => go("report")} /></View>
+            </>} />
           </>
         ) : tab === "sports" ? (
           <SportsSlate />
         ) : tab === "props" ? (
           <>
-            <PropsWeek board={props} />
-            <div className="mt-4"><PropsPage board={props} /></div>
+            <ViewBar />
+            <View k="week"><PropsWeek board={props} /></View>
+            <View k="model" className="mt-4"><PropsPage board={props} /></View>
           </>
         ) : tab === "econ" ? (
           <>
             {failedNote([["economy", "economic calendar"], ["events", "headline feed"]])}
-            <Economy events={economy} />
-            <View k="calendar" className="mt-4"><EconCalendar events={economy} /></View>
-            <View k="record" className="mt-4"><BetsStrategy tab="economy" onOpenTests={() => go("report")} /></View>
+            <Economy events={economy} after={<>
+              <View k="calendar"><EconCalendar events={economy} /></View>
+              <View k="record"><BetsStrategy tab="economy" onOpenTests={() => go("report")} /></View>
+            </>} />
           </>
         ) : tab === "politics" ? (
-          <>{failedNote([["politics", "politics markets"]])}<PoliticsPage data={politics} /><View k="questions" className="mt-4"><PoliticsGroups data={politics} /></View><View k="money" className="mt-4"><PoliticsSweepCard /></View><View k="money" className="mt-4"><PoliticsSweep2Card /></View><View k="record" className="mt-4"><BetsStrategy tab="politics" onOpenTests={() => go("report")} /></View></>
+          <>{failedNote([["politics", "politics markets"]])}<PoliticsPage data={politics} after={<><View k="questions"><PoliticsGroups data={politics} /></View><View k="money"><PoliticsSweepCard /></View><View k="money"><PoliticsSweep2Card /></View><View k="record"><BetsStrategy tab="politics" onOpenTests={() => go("report")} /></View></>} /></>
         ) : tab === "picks" ? (
           <>
             <BackdropStrip />
@@ -2377,7 +2385,7 @@ const PRIMARY: Array<{ id: Tab; label: string; Icon: typeof Sun }> = [
  * is not listed here.
  */
 /** Pages where the desk itself draws the sub-tab bar (nav2), right under the page header; the others place it inside their own component. */
-const DESK_BAR: ReadonlySet<Tab> = new Set<Tab>(["cheap", "exploder", "options", "events", "swing", "buy"]);
+const DESK_BAR: ReadonlySet<Tab> = new Set<Tab>(["cheap", "exploder", "options", "events", "swing", "buy", "spikes"]);
 const DESK_HEADED: Partial<Record<Tab, string>> = {
   cheap: "US stocks from $1 to under $10: which ones tend to jump, and what is moving them.",
   exploder: "Stocks, coins and other assets flagged for likely big moves either way, and what the tests say about each flag.",
@@ -4409,6 +4417,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
         {result?.unavailable && <p className="px-4 py-6 text-sm text-down">The stored rankings could not be read: {result.unavailable}</p>}
         {result && !result.unavailable && !all.length && <p className="px-4 py-6 text-sm text-muted">No ranking stored yet. The first arrives with the next run after the US close.</p>}
         {all.length > 0 && !list.length && <p className="px-4 py-6 text-sm text-muted">No candidate matches those filters.</p>}
+        <Boxed label="This month's candidates">
         <ul className="grid grid-cols-1 lg:grid-cols-2">
           {list.slice(0, more ? 400 : 30).map((pick) => (
             <li key={pick.symbol} className="border-b border-border lg:border-r">
@@ -4444,6 +4453,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
             </li>
           ))}
         </ul>
+        </Boxed>
         {list.length > 30 && (
           <button type="button" onClick={() => setMore((open) => !open)} className="w-full px-4 py-2 text-left text-xs text-primary hover:bg-surface-2">
             {more ? "Show the first 30" : `Show all ${list.length}`}
@@ -4967,7 +4977,11 @@ function PortfolioPage({ now, onOpen }: { now: PortfolioNow | null | undefined; 
   const better = r.rows.filter((row) => row.verdict.startsWith("better"));
   return (
     <div className="space-y-4">
+      <ViewBar />
+      <View k="stock" className="space-y-4">
       <ModelPortfolio />
+      </View>
+      <View k="rules" className="space-y-4">
       <section className="rounded-xl border border-border bg-surface">
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-sm font-medium">What each rule holds now</h2>
@@ -5082,7 +5096,9 @@ function PortfolioPage({ now, onOpen }: { now: PortfolioNow | null | undefined; 
           </p>
         </Fold>
       </section>
+      </View>
 
+      <View k="scored" className="space-y-4">
       <section className="rounded-xl border border-border bg-surface">
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-sm font-medium">The five rules, scored</h2>
@@ -5155,6 +5171,7 @@ function PortfolioPage({ now, onOpen }: { now: PortfolioNow | null | undefined; 
         </Fold>
         <p className="border-t border-border px-4 py-3 text-xs text-muted">Cash earns nothing here and no trading cost is charged. Re-run with <span className="font-mono">npm run backtest:portfolio</span>.</p>
       </section>
+      </View>
     </div>
   );
 }
@@ -5171,7 +5188,7 @@ const pickPast = (() => {
   return { days: sum((h) => h.days).toLocaleString("en-US"), ours: sum((h) => h.oursRight).toLocaleString("en-US"), crowd: sum((h) => h.crowdRight).toLocaleString("en-US"), span };
 })();
 
-function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
+function WeatherPage({ cities, after }: { cities: WeatherCity[] | null; /** Parts the desk adds to this page; drawn inside the page's column so the sub-tab bar keeps following (nav2b). */ after?: ReactNode }) {
   const c = crowdResults.corrected;
   const blend = crowdResults.sourceTest;
   const blendScore = blend.sources.find((x) => x.id === blend.source)?.ours ?? c.ours;
@@ -5351,6 +5368,7 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
         </div>
       </Fold>
       </View>
+      {after}
     </div>
   );
 }
@@ -5411,7 +5429,7 @@ function OddsBar({ label, p, note }: { label: string; p: number; note?: string }
   );
 }
 
-function Economy({ events }: { events: EconEvent[] | null }) {
+function Economy({ events, after }: { events: EconEvent[] | null; /** Parts the desk adds to this page; drawn inside the page's column so the sub-tab bar keeps following (nav2b). */ after?: ReactNode }) {
   const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }) : "Time not posted");
   const now = useNow();
   const [week, setWeek] = useState(false);
@@ -5506,6 +5524,7 @@ function Economy({ events }: { events: EconEvent[] | null }) {
       <EconomySweep2Card />
       </View>
       <View k="world"><WorldEconomyCard /></View>
+      {after}
     </div>
   );
 }
@@ -5754,8 +5773,8 @@ function FieldCard({ field }: { field: Field }) {
   );
 }
 
-function PoliticsPage({ data }: { data: Politics | null }) {
-  if (!data) return <p className="text-sm text-muted">Loading political markets from two venues…</p>;
+function PoliticsPage({ data, after }: { data: Politics | null; /** Parts the desk adds to this page; drawn inside the page's column so the sub-tab bar keeps following (nav2b). */ after?: ReactNode }) {
+  if (!data) return <><p className="text-sm text-muted">Loading political markets from two venues…</p>{after}</>;
   return (
     <div className="space-y-4">
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
@@ -5843,6 +5862,7 @@ function PoliticsPage({ data }: { data: Politics | null }) {
       </div>
       </View>
       <View k="record"><PickScore group="Politics" /></View>
+      {after}
     </div>
   );
 }
@@ -6530,7 +6550,7 @@ function Nfl({ board, error }: { board: NflBoard | null; error: string | null })
   );
 }
 
-function Macro({ readings }: { readings: MacroReading[] | null }) {
+function Macro({ readings, after }: { readings: MacroReading[] | null; /** Parts the desk adds to this page; drawn inside the page's column so the sub-tab bar keeps following (nav2b). */ after?: ReactNode }) {
   const byKey = new Map<string, MacroRow>(macroResults.rows.map((row) => [`${row.state}|${row.target}`, row]));
   const kept = macroResults.rows.filter((row) => row.verdict.includes("both halves"));
   const onNow = new Set((readings ?? []).flatMap((reading) => reading.states.filter((state) => state.on).map((state) => state.id)));
@@ -6720,6 +6740,7 @@ function Macro({ readings }: { readings: MacroReading[] | null }) {
       <ActivityIndex />
       <CensusIndicators />
       </View>
+      {after}
     </div>
   );
 }

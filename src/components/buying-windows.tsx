@@ -62,7 +62,7 @@ import { Pill, type PillTone } from "@/components/ui/pill";
 import { WatchStar, type WatchKind } from "@/components/watch-star";
 import { EarningsWindowChip, useCatalystIndex } from "@/components/catalysts";
 import { macroCatalysts } from "@/lib/catalysts";
-import { View as Sub, ViewBar, usePageView } from "@/components/ui/page-views";
+import { Boxed, View as Sub, ViewBar, usePageView } from "@/components/ui/page-views";
 
 export type WindowZone = { low: number; top: number; past: number; anchor: number; label: string };
 export type OpenWindow = (symbol: string, name: string | null, kind: WatchKind, zone: WindowZone | null) => void;
@@ -371,7 +371,7 @@ function ListView({ cards, today, prices, store, sort, onSort, onOpen }: { cards
   const anyMany = rows.some((c) => c.legs.length > 1);
   return (
     <Panel>
-      <div className="overflow-x-auto px-4 py-3 sm:px-5">
+      <Boxed label="Open buying windows" className="overflow-x-auto px-4 py-3 sm:px-5">
         <table className="w-full min-w-[640px] text-left text-sm">
           <thead className="text-xs text-muted">
             <tr>
@@ -413,7 +413,7 @@ function ListView({ cards, today, prices, store, sort, onSort, onOpen }: { cards
             })}
           </tbody>
         </table>
-      </div>
+      </Boxed>
     </Panel>
   );
 }

@@ -372,11 +372,11 @@ export function BetValuePage({ venue, onOpenTests }: { venue: "kalshi" | "polyma
           <div className={`space-y-3 px-3 py-3 sm:px-5 ${busy ? "opacity-70" : ""}`}>
             <div role="group" aria-label="Subject" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 py-1">
               <button type="button" aria-pressed={!subject} onClick={() => { setSubject(""); setOffset(0); }} className={chip(!subject)}>
-                All <span className="ml-1 font-mono text-xs opacity-70">{allN.toLocaleString("en-US")}</span>
+                All <span className="ml-1 font-mono text-xs">{allN.toLocaleString("en-US")}</span>
               </button>
               {board.subjects.map((s) => (
                 <button key={s.subject} type="button" aria-pressed={subject === s.subject} onClick={() => { setSubject(s.subject); setOffset(0); }} className={chip(subject === s.subject)}>
-                  {s.subject} <span className="ml-1 font-mono text-xs opacity-70">{s.n.toLocaleString("en-US")}</span>
+                  {s.subject} <span className="ml-1 font-mono text-xs">{s.n.toLocaleString("en-US")}</span>
                 </button>
               ))}
             </div>

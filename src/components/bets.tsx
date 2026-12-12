@@ -437,7 +437,7 @@ export function BetsPage({ only, onOpenTests }: { only?: "kalshi" | "polymarket"
           {["", ...names.slice(0, 14)].map((name) => (
             <button key={name || "all"} type="button" aria-pressed={category === name} onClick={() => reset(setCategory)(name)} className={`min-h-11 shrink-0 whitespace-nowrap rounded-full border px-3.5 text-sm ${category === name ? "border-primary bg-primary/10 font-medium text-primary" : "border-border text-muted hover:text-fg"}`}>
               {name || "Every subject"}
-              {name && subjectBets.has(name) ? <span className="ml-1 font-mono text-xs opacity-70" title="Bets stored under this subject (a bet is one outcome that can be bought; a question can hold several)">{subjectBets.get(name)!.toLocaleString("en-US")}</span> : null}
+              {name && subjectBets.has(name) ? <span className="ml-1 font-mono text-xs" title="Bets stored under this subject (a bet is one outcome that can be bought; a question can hold several)">{subjectBets.get(name)!.toLocaleString("en-US")}</span> : null}
             </button>
           ))}
         </div>

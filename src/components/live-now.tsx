@@ -4,6 +4,7 @@
 // freshness stamp, "–" for anything missing and its method in a closed fold. Display only: nothing here changes a
 // registered list or a score. Prices come from the live feeds the tab already streams; the stored figures from one
 // server call every five minutes (loadLiveNowFn); crypto from the Crypto tab's existing kept reads.
+import { View } from "@/components/ui/page-views";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { allBlank } from "@/lib/table-columns";
 import { useServerFn } from "@tanstack/react-start";
@@ -509,16 +510,21 @@ export function LiveNowBlocks({ now, data, unavailable, prices, universe, betMov
   return (
     <div className="space-y-4">
       {unavailable && <p className="text-sm text-down">{unavailable}</p>}
+      <View k="now" className="space-y-4">
       <SessionLead now={now} data={data} universe={universe} prices={prices} betMoves={betMoves} />
       <div className="grid gap-4 lg:grid-cols-2">
         <WhatChanged now={now} data={data} snaps={snaps.current} current={current} minutesOpen={Math.round((now - opened.current) / 60_000)} />
         <Internals now={now} data={data} universe={universe} prices={prices} />
       </div>
+      </View>
+      {/* nav2b: the day's charts and the two live strips are their own sub-tab; "Right now" keeps the lead, what changed and the internals. */}
+      <View k="tape" className="space-y-4">
       <IntradayCharts now={now} data={data} releases={releases} />
       <div className="grid gap-4 lg:grid-cols-2">
         <LiveStrip now={now} data={data} prices={prices} />
         <CryptoLive now={now} prices={prices} moves15={moves15} />
       </div>
+      </View>
     </div>
   );
 }
