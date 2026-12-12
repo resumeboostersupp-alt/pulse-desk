@@ -30,7 +30,11 @@ import type { Sql } from "../db.ts";
 import { parseRss, refusalOf } from "../news-pipeline.ts";
 import { MATCH_VERSION, indexWords, profileOf, retrievalWords, type EventIn } from "./relevance.ts";
 import { QUALITY_VERSION } from "./quality.ts";
-import { TONE_VERSION, readMedia, type Article, type MediaRead, type Searched } from "./read.ts";
+import { TONE_VERSION, readMedia, stanceFromListed, type Article, type MediaRead, type Searched } from "./read.ts";
+import { stanceOf, type StanceBalance } from "./stance.ts";
+import { sentimentPort } from "./sentiment-port.ts";
+import { voicesOf, type Voices } from "../bet-outside/voices.ts";
+import { focusOf, outsideView, type OutsideView } from "../bet-outside/outside-view.ts";
 import { juxtapose, marketSentiment, type MarketSentiment, type SentimentOutcome } from "./sentiment.ts";
 import { BET_NEWS_READERS, BET_NEWS_SOURCES, enabledSources, offSourcesFor, type BetNewsSource } from "./sources.ts";
 import type { OutsideSummary } from "../bet-outside/outside-read.ts";
@@ -433,7 +437,38 @@ export async function runBetMedia(sql: Sql, deadline = Date.now() + 15_000): Pro
 
 // ------------------------------------------------------------------ the page
 
-export type CardReading = { media: MediaRead; market: MarketSentiment; beside: string; /** "What outside sources say", from stored rows (bet-outside). */ outside?: OutsideSummary };
+export type CardReading = { media: MediaRead; market: MarketSentiment; beside: string; /** "What outside sources say", from stored rows (bet-outside). */ outside?: OutsideSummary; /** The outside view of the card's focus outcome and whether it matches the market (bet-outside/outside-view.ts). */ view?: OutsideView; /** The same evidence split by who is speaking: experts beside public and media (bet-outside/voices.ts). */ voices?: Voices };
+
+/** Experts beside public and media for one card, about the outside view's focus outcome. Pure. */
+export function voicesFor(c: Parameters<typeof viewFor>[0], media: MediaRead | null | undefined, view: OutsideView | undefined, now: number): Voices | undefined {
+  if (!view) return undefined;
+  const focus = c.outcomes.find((o) => o.id === view.outcomeId);
+  if (!focus) return undefined;
+  const e = { title: c.title, subject: c.subject, closesAt: c.closesAt, outcomes: c.outcomes.map((o) => ({ id: o.id, label: o.label })) };
+  const p = profileOf(e);
+  const listed = media && media.state === "coverage" ? [...media.shown, ...media.more].filter((a) => a.label !== "older background") : [];
+  const stories = listed.map((a) => {
+    const kept = a.stance?.find((x) => x.o === focus.id);
+    const st = kept ? { stance: kept.s, cue: kept.cue, why: kept.why } : stanceOf(e, { id: focus.id, label: focus.label }, a.title, p);
+    return { title: a.title, outlet: a.outlet, url: a.url, at: a.at, tier: a.tier, official: a.official, opinion: a.label === "opinion", stance: st.stance, cue: st.cue, why: st.why };
+  });
+  return voicesOf(c.venue, { id: focus.id, label: focus.label, price: focus.price, bid: focus.bid, ask: focus.ask }, view, stories, view.media, now, sentimentPort);
+}
+
+/**
+ * The outside view for one card from its two stored readings: the focus outcome (the first of the card's outcomes an
+ * outside source prices, else its leading one), the stance balance toward that outcome, and the comparison with the
+ * market. Pure.
+ */
+export function viewFor(c: { venue: string; title: string; subject: string; closesAt: string | null; outcomes: ReadonlyArray<{ id: string; label: string; price: number | null; bid: number | null; ask: number | null }> }, media: MediaRead | null | undefined, outside: OutsideSummary | null | undefined, now: number): OutsideView | undefined {
+  const focus = focusOf(c.outcomes, outside);
+  if (!focus) return undefined;
+  let balance: StanceBalance | null = null;
+  if (media && media.state === "coverage") {
+    balance = media.stance?.find((x) => x.outcomeId === focus.id)?.balance ?? (c.outcomes.length <= 1 ? media.stance?.find((x) => x.outcomeId == null)?.balance : undefined) ?? stanceFromListed({ title: c.title, subject: c.subject, closesAt: c.closesAt, outcomes: c.outcomes.map((o) => ({ id: o.id, label: o.label })) }, { id: focus.id, label: focus.label }, media, now);
+  }
+  return outsideView(c.venue, { id: focus.id, label: focus.label, price: focus.price, bid: focus.bid, ask: focus.ask }, outside, balance, now);
+}
 export type CardForReading = { key: string; venue: string; eventId: string; title: string; subject: string; closesAt: string | null; dollarsDay: number; openInterest: number | null; outcomes: ReadonlyArray<SentimentOutcome> };
 
 /** Both indicators for the cards on screen, from stored rows only. A card with no stored reading gets the empty state its profile gives. */
@@ -471,7 +506,9 @@ export async function cardReadings(sql: Sql, cards: readonly CardForReading[], p
     }
     const b = beforeOf.get(`${c.venue}|${c.eventId}`);
     const market = marketSentiment({ venue: c.venue, outcomes: c.outcomes.map((o) => ({ ...o, ...(sizes.get(`${c.venue}|${o.id}`) ?? {}) })), dollarsDay: c.dollarsDay, openInterest: c.openInterest, paths, weekAgo, before: b ? { day: b.day, dollarsDay: num(b.dollars_day), openInterest: num(b.open_interest) } : null, now }, media);
-    readings[c.key] = { media, market, beside: juxtapose(media, market), outside: outsideOf[`${c.venue}|${c.eventId}`] };
+    const outside = outsideOf[`${c.venue}|${c.eventId}`];
+    const view = viewFor(c, media, outside, now);
+    readings[c.key] = { media, market, beside: juxtapose(media, market), outside, view, voices: voicesFor(c, media, view, now) };
   }
   return { readings, summary };
 }

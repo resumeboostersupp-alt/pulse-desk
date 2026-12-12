@@ -7,7 +7,10 @@ import type { OutsideRead } from "@/lib/outside/types";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Status } from "@/components/ui/status";
 import { GROUPS, groupOf, rankReads } from "@/components/ui/read-groups";
-import { loadBetOutsideStored } from "@/lib/bet-media/media.functions";
+import { loadBetOutsideStored, loadBetView } from "@/lib/bet-media/media.functions";
+import type { OutsideView } from "@/lib/bet-outside/outside-view";
+import type { Voices } from "@/lib/bet-outside/voices";
+import { OutsideViewSection } from "@/components/bet-outside-view";
 import type { OutsideSummary } from "@/lib/bet-outside/outside-read";
 import { OutsideStored } from "@/components/bet-outside-stored";
 
@@ -110,21 +113,37 @@ export function BetOutside({ detail, venue, questionKey }: { detail: BetDetail; 
   // nothing prices this kind of question. It is the same component the event cards show, and it reads stored rows only.
   const fetchStored = useServerFn(loadBetOutsideStored);
   const [stored, setStored] = useState<OutsideSummary | null>(null);
+  // The outside view against the market (betsmedia3): the same reading the event card shows, from the same stored rows.
+  const fetchView = useServerFn(loadBetView);
+  const [view, setView] = useState<{ view: OutsideView; voices: Voices | null } | null>(null);
   useEffect(() => {
     let live = true;
     setStored(null);
+    setView(null);
     fetchStored({ data: { venue, key: questionKey } })
       .then((o) => live && setStored(o ?? null))
+      .catch(() => undefined);
+    fetchView({ data: { venue, key: questionKey } })
+      .then((v) => live && setView(v ?? null))
       .catch(() => undefined);
     return () => {
       live = false;
     };
-  }, [fetchStored, venue, questionKey]);
+  }, [fetchStored, fetchView, venue, questionKey]);
   const priceOfId = (id: string): number | null => detail.outcomes.find((o) => o.id === id)?.price ?? null;
-  const storedBlock = stored ? (
-    <div className="border-t border-border px-4 py-3 text-sm sm:px-5">
-      <OutsideStored outside={stored} heading="The same question elsewhere" priceOf={priceOfId} />
-    </div>
+  const storedBlock = stored || view ? (
+    <>
+      {stored && (
+        <div className="border-t border-border px-4 py-3 text-sm sm:px-5">
+          <OutsideStored outside={stored} heading="The same question elsewhere" priceOf={priceOfId} />
+        </div>
+      )}
+      {view && (
+        <div className="border-t border-border px-4 py-3 text-sm sm:px-5">
+          <OutsideViewSection view={view.view} voices={view.voices} />
+        </div>
+      )}
+    </>
   ) : null;
   useEffect(() => {
     let live = true;

@@ -28,6 +28,7 @@
 import { matchHeadline, norm, plainWord, profileOf, type EventIn, type Profile } from "./relevance.ts";
 import { qualityOf, type FactKind, type Tier } from "./quality.ts";
 import { TEAMS } from "./teams.ts";
+import { balanceOf, stanceOf, stanceReliable, type Stance, type StanceBalance } from "./stance.ts";
 
 export const TONE_VERSION = 1;
 export const READ_RULE = Object.freeze({ days: 14, olderDays: 60, show: 5, fold: 15, perOutlet: 2, spikeMin: 3, spikeTimes: 3, toneMin: 2 });
@@ -56,7 +57,12 @@ export type ShownArticle = {
   /** Other outlets that carried the same story. */
   also: string[];
   tone: number;
+  /** Stance toward YES on each of the card's leading outcomes (stance.ts), with the words that decided it. */
+  stance?: ArticleStance[];
 };
+/** `o` is the outcome's id (null for a question with no listed outcome, read as its Yes). */
+export type ArticleStance = { o: string | null; s: Stance; cue: string | null; why: string };
+export type OutcomeStance = { outcomeId: string | null; label: string; balance: StanceBalance };
 
 export type ToneRow = { outcomeId: string | null; label: string; n: number; score: number; word: ToneWord };
 export type ToneWord = "positive" | "slightly positive" | "neutral" | "slightly negative" | "negative";
@@ -88,6 +94,8 @@ export type MediaRead = {
   searched?: Searched;
   /** Matched stories from a research-only feed: counted above, not listed. */
   hiddenStories?: number;
+  /** The balance of stance toward each leading outcome over 7 days and the 7 before (betsmedia3). Absent on a reading written before it. */
+  stance?: OutcomeStance[];
 };
 
 // ------------------------------------------------------------------ tone
@@ -145,6 +153,19 @@ export function sameStory(a: string, b: string): boolean {
 // ------------------------------------------------------------------ the reading
 
 type Cand = ShownArticle & { ms: number; specific: number; opinion: boolean; hidden: boolean };
+
+/** The outcomes a reading's stance is read toward: the card's leading three, or the question's own Yes. */
+export const stanceTargets = (lead: ReadonlyArray<{ id: string; label: string }>): Array<{ id: string; label: string }> => (lead.length ? lead.slice(0, 3).map((l) => ({ id: l.id, label: l.label })) : [{ id: "", label: "Yes" }]);
+
+/**
+ * The stance balance toward one outcome from a reading's listed stories: for a reading stored before stance was
+ * written, or an outcome outside its leading three. Only the listed stories (at most twenty) are counted, which the
+ * caller says.
+ */
+export function stanceFromListed(e: EventIn, target: { id: string; label: string }, m: Pick<MediaRead, "shown" | "more">, now: number): StanceBalance {
+  const p = profileOf(e);
+  return balanceOf([...m.shown, ...m.more].filter((a) => a.label !== "older background" && !a.official).map((a) => ({ ms: Date.parse(a.at), outlet: a.outlet, stance: stanceOf(e, target, a.title, p).stance })).filter((x) => Number.isFinite(x.ms)), now);
+}
 
 function candidates(p: Profile, e: EventIn, articles: readonly Article[], now: number, days: number): Cand[] {
   const out: Cand[] = [];
@@ -224,10 +245,17 @@ export function readMedia(e: EventIn, articles: readonly Article[], now: number,
       perOutlet.set(s.outlet, n + 1);
     } else rest.push(s);
   }
+  // Stance toward each leading outcome, per story and as a balance (stance.ts). Read from the headline alone. An
+  // official source or a party's own release is its own voice: it carries a stance tag and is not counted as media.
+  const targets = stanceTargets(lead);
+  const stanceOfStory = new Map<Cand, ArticleStance[]>();
+  for (const s of stories) stanceOfStory.set(s, targets.map((t) => ({ o: t.id || null, ...(({ stance: st, cue, why }) => ({ s: st, cue, why }))(stanceOf(e, t, s.title, p)) })));
+  const reliable = stanceReliable();
+  const stance: OutcomeStance[] = targets.map((t, i) => ({ outcomeId: t.id || null, label: t.label, balance: balanceOf(stories.filter((s) => !s.official).map((s) => ({ ms: s.ms, outlet: s.outlet, stance: stanceOfStory.get(s)![i].s })), now, reliable) }));
   const strip = (c: Cand): ShownArticle => {
     const { ms: _ms, specific: _s, opinion: _o, hidden: _h, ...keep } = c;
     void _ms; void _s; void _o; void _h;
-    return keep;
+    return { ...keep, stance: stanceOfStory.get(c) };
   };
   const toneFor = (id: string | null, label: string, rows: Cand[]): ToneRow | null => {
     if (rows.length < READ_RULE.toneMin) return null;
@@ -252,7 +280,7 @@ export function readMedia(e: EventIn, articles: readonly Article[], now: number,
   const toneText = tone.length ? `; tone ${tone.map((t) => `toward ${t.label} ${t.word}`).join(", ")}` : "; too few headlines to read a tone";
   const hiddenText = hiddenStories ? ` ${plural(hiddenStories, "of them is", "of them are")} from a licensed feed this site may read but not show.` : "";
   const summary = `${head}: ${plural(n7, "story", "stories")} in 7 days (${n1} in the last day, ${n14} in 14) from ${plural(outlets, "outlet")}${top && top[1] * 2 > n14 ? `, mostly ${FACT_WORD[top[0]]}` : ""}${toneText}.${hiddenText}`;
-  const read: MediaRead = { v: 1, at, state: "coverage", why: null, kind: p.kind, n1, n7, n14, outlets, usual: Math.round(usual * 100) / 100, spike, trend, tone, shown: shown.map(strip), more: rest.slice(0, READ_RULE.fold).map(strip), tiers, summary, lastDay: stories.filter((s) => now - s.ms <= DAY).map((s) => s.ms).sort((a, b) => a - b), ...(hiddenStories ? { hiddenStories } : {}) };
+  const read: MediaRead = { v: 1, at, state: "coverage", why: null, kind: p.kind, n1, n7, n14, outlets, usual: Math.round(usual * 100) / 100, spike, trend, tone, shown: shown.map(strip), more: rest.slice(0, READ_RULE.fold).map(strip), tiers, summary, lastDay: stories.filter((s) => now - s.ms <= DAY).map((s) => s.ms).sort((a, b) => a - b), ...(hiddenStories ? { hiddenStories } : {}), stance };
   // Every on-question story counts as used, shown or folded, so none comes back as background.
   return withBackground(read, stories);
 }

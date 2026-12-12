@@ -73,3 +73,45 @@ export const loadBetOutsideStored = createServerFn({ method: "POST" })
       return null;
     }
   });
+
+/**
+ * "Does the outside view match the market?" for one question's own page (betsmedia3): the same reading as its event
+ * card, from the same stored rows (the stored outside sources, the stored media reading, the stored price, bid and
+ * ask). Reads the database only.
+ */
+export const loadBetView = createServerFn({ method: "POST" })
+  .validator((input: { venue: string; key: string }) => input)
+  .handler(async ({ data }): Promise<{ view: import("@/lib/bet-outside/outside-view").OutsideView; voices: import("@/lib/bet-outside/voices").Voices | null } | null> => {
+    try {
+      const { getSql } = await import("@/lib/db");
+      const { parseKey } = await import("@/lib/bets-guard");
+      const { outsideForEvents } = await import("@/lib/bet-outside/outside.server");
+      const { viewFor, voicesFor } = await import("@/lib/bet-media/media.server");
+      const { subjectOf } = await import("@/lib/bets-board");
+      const sql = await getSql();
+      const venue = data?.venue === "polymarket" ? "polymarket" : "kalshi";
+      const parsed = parseKey(String(data?.key ?? ""));
+      if (!parsed) return null;
+      const rows = (await sql.query(`select id, event_id, event, category, closes_at from bets where venue = $1 and ${parsed.field ? "event_id" : "id"} = $2 order by price desc nulls last limit 1`, [venue, parsed.id])) as Array<{ id: string; event_id: string; event: string; category: string; closes_at: unknown }>;
+      if (!rows.length) return null;
+      const head = rows[0];
+      const eventId = head.event_id || head.id;
+      const all = (await sql.query(`select id, outcome, event, price, bid, ask from bets where venue = $1 and (event_id = $2 or id = $2) order by price desc nulls last, id limit 40`, [venue, eventId])) as Array<{ id: string; outcome: string; event: string; price: unknown; bid: unknown; ask: unknown }>;
+      const num = (x: unknown) => (x == null || !Number.isFinite(Number(x)) ? null : Number(x));
+      const closes = head.closes_at == null ? null : new Date(head.closes_at as string).toISOString();
+      const subject = subjectOf(head.category, head.event);
+      const outcomes = all.map((o) => ({ id: o.id, label: o.outcome || o.event, price: num(o.price), bid: num(o.bid), ask: num(o.ask) }));
+      const now = Date.now();
+      const [outside, stored] = await Promise.all([
+        outsideForEvents(sql, [{ venue, eventId, title: head.event, subject, closesAt: closes, outcomes: outcomes.map((o) => ({ id: o.id, label: o.label })) }], now).then((m) => m[`${venue}|${eventId}`] ?? null),
+        sql.query(`select read from bet_media where venue = $1 and event_id = $2`, [venue, eventId]).catch(() => []) as Promise<Array<{ read: unknown }>>,
+      ]);
+      const read = stored[0] ? ((typeof stored[0].read === "string" ? JSON.parse(stored[0].read) : stored[0].read) as MediaRead) : null;
+      const card = { venue, title: head.event, subject, closesAt: closes, outcomes };
+      const media = read && read.v === 1 ? read : null;
+      const view = viewFor(card, media, outside, now);
+      return view ? { view, voices: voicesFor(card, media, view, now) ?? null } : null;
+    } catch {
+      return null;
+    }
+  });

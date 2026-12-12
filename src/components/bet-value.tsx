@@ -16,6 +16,7 @@ import { Fold } from "@/components/ui/fold";
 import { Status } from "@/components/ui/status";
 import { closesText } from "@/components/ui/bet-format";
 import { MediaSection, ReadingChip, SentimentSection } from "@/components/bet-media-sections";
+import { ViewChip } from "@/components/bet-outside-view";
 import { RowList } from "@/components/ui/detail-drawer";
 import { View, usePageView } from "@/components/ui/page-views";
 
@@ -104,8 +105,9 @@ function Card({ card, paths, reading, onEdge, showVenue }: { card: EventCard; pa
           )}
         </h3>
         {reading && (
-          <p className="mt-1.5">
+          <p className="mt-1.5 flex flex-wrap items-center gap-1.5">
             <ReadingChip reading={reading} />
+            <ViewChip view={reading.view} />
           </p>
         )}
       </header>
@@ -173,7 +175,7 @@ function Card({ card, paths, reading, onEdge, showVenue }: { card: EventCard; pa
             </p>
           )}
         </section>
-        <MediaSection media={reading?.media} />
+        <MediaSection media={reading?.media} focusId={reading?.view?.outcomeId} />
         <SentimentSection reading={reading} />
         <div className="-mx-4 overflow-x-auto">
           <table className="w-full min-w-[22rem] text-left text-[13px] tabular-nums">
@@ -226,6 +228,7 @@ function EventLine({ card, reading, showVenue }: { card: EventCard; reading: Val
           </span>
           {card.money.length > 0 && <span className="shrink-0 rounded-full border border-up/50 px-1.5 text-[11px] font-medium text-up" title="A set of bets on this event paid more than it cost at the last check; open the card for the figures."><span aria-hidden="true">● </span>money on the table</span>}
           {card.site.state === "pick" && <span className="shrink-0 rounded-full border border-up/50 px-1.5 text-[11px] font-medium text-up" title="A registered test passed for this kind of question; open the card for the pick and its test.">site pick</span>}
+          {reading?.view && reading.view.verdict !== "thin" && <span className="hidden shrink-0 lg:inline"><ViewChip view={reading.view} /></span>}
           {reading && <span className="hidden shrink-0 min-[1700px]:inline"><ReadingChip reading={reading} /></span>}
         </span>
       </span>

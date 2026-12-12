@@ -20,6 +20,8 @@ import { marketChip } from "@/lib/bet-media/sentiment";
 import { tierTitle } from "@/lib/bet-media/quality";
 import { fmtSigned } from "@/components/ui/format";
 import { Fold } from "@/components/ui/fold";
+import { OutsideViewSection } from "@/components/bet-outside-view";
+import { STANCE_BAR, STANCE_MEASURED } from "@/lib/bet-media/stance";
 
 const TEST_NOTE = "Context only: whether coverage or its tone says anything the price does not is being recorded forward (tests 2026-12-08-bet-media-forward and 2026-12-09-bet-media-forward-v2) and has not been judged.";
 const when = (iso: string) => {
@@ -42,7 +44,24 @@ function Badge({ a }: { a: ShownArticle }) {
   );
 }
 
-function Headline({ a }: { a: ShownArticle }) {
+const STANCE_WORD = { yes: "supports yes", no: "supports no", neutral: "neutral" } as const;
+const STANCE_TONE = { yes: "border-up/50 text-up", no: "border-down/50 text-down", neutral: "border-border text-muted" } as const;
+const STANCE_CHECK = `Read from the headline alone by fixed rules; on ${STANCE_MEASURED.holdout.pairs} hand-labelled pairs the rules were not written from, they were right ${Math.round(STANCE_MEASURED.holdout.accuracy * 100)} times in 100 (a "supports yes" call ${Math.round((STANCE_MEASURED.holdout.yes.precision ?? 0) * 100)} in 100, a "supports no" call ${Math.round((STANCE_MEASURED.holdout.no.precision ?? 0) * 100)} in 100).`;
+
+/** One story's stance toward the outcome in focus, with the words that decided it on hover. "Unclear" when the rules' measured accuracy is under the bar. `focusId` undefined = no stance to show. */
+function StanceTag({ a, focusId, reliable }: { a: ShownArticle; focusId: string | null | undefined; reliable: boolean }) {
+  if (focusId === undefined) return null;
+  const st = a.stance?.find((x) => x.o === focusId);
+  if (!st) return null;
+  if (!reliable) return <span title={`Unclear: the stance rules did not reach ${Math.round(STANCE_BAR * 100)} in 100 on the labelled check, so no story is called for or against.`} className="ml-1.5 inline-block rounded border border-border px-1 py-px align-[1px] text-[10px] font-medium uppercase tracking-wide text-muted">unclear</span>;
+  return (
+    <span title={`${st.cue ? `"${st.cue}": ` : ""}${st.why}. ${STANCE_CHECK}`} className={`ml-1.5 inline-block rounded border px-1 py-px align-[1px] text-[10px] font-medium uppercase tracking-wide ${STANCE_TONE[st.s]}`}>
+      {STANCE_WORD[st.s]}
+    </span>
+  );
+}
+
+function Headline({ a, focusId, reliable = true }: { a: ShownArticle; focusId?: string | null; reliable?: boolean }) {
   return (
     <li className="py-1.5">
       <a href={a.url} target="_blank" rel="noreferrer" className="block leading-snug hover:text-primary hover:underline">
@@ -51,6 +70,7 @@ function Headline({ a }: { a: ShownArticle }) {
       </a>
       <p className="mt-0.5 text-[12px] text-muted" suppressHydrationWarning>
         {a.outlet} · {when(a.at)}
+        <StanceTag a={a} focusId={focusId} reliable={reliable} />
         {a.also.length > 0 && <span title={a.also.join(", ")}> · +{a.also.length} {a.also.length === 1 ? "outlet" : "outlets"}</span>}
         {a.label && <span> · {a.label}</span>} · {a.reason}
         {a.clause ? `; ${a.clause}` : ""}
@@ -110,8 +130,11 @@ function SearchedNote({ s, notNews }: { s: Searched | undefined; notNews: boolea
  * Section 4: what the media is saying about this event. ONE component for the event cards and the bet's own page:
  * tier 1 "About this question", tier 2 labelled background, and an empty state that says what was searched.
  */
-export function MediaSection({ media: m, heading = true }: { media: MediaRead | null | undefined; heading?: boolean }) {
+export function MediaSection({ media: m, heading = true, focusId }: { media: MediaRead | null | undefined; heading?: boolean; /** The outcome the card's outside view is about: stance is shown toward it. Left out: the reading's first. */ focusId?: string | null }) {
   const background = m?.background ?? [];
+  const stance = (focusId !== undefined ? m?.stance?.find((x) => x.outcomeId === focusId) : undefined) ?? m?.stance?.[0];
+  const reliable = stance?.balance.reliable ?? true;
+  const tagFor = stance ? stance.outcomeId : undefined;
   return (
     <section aria-label="What the media is saying">
       {heading && <p className="text-xs font-semibold uppercase tracking-wider text-muted">4 · What the media is saying</p>}
@@ -132,16 +155,21 @@ export function MediaSection({ media: m, heading = true }: { media: MediaRead | 
               {m.spike ? "A spike against this event's own usual" : `This event's usual is ${m.usual == null ? "not known yet" : `${m.usual.toFixed(1)} a day`}`}. Tone is the wording of the headlines, not the truth of anything.
             </p>
           )}
+          {m.state === "coverage" && stance && (
+            <p className="mt-1 rounded-md bg-surface-2 px-2 py-1 text-[12px]" title={STANCE_CHECK}>
+              <span className="font-medium">Stance toward {stance.outcomeId == null ? "Yes" : `"${stance.label}"`}:</span> {stance.balance.line} <span className="text-muted">Stance is whether a headline's report supports yes or no on this outcome, not its tone; hover a tag for the words that decided it.</span>
+            </p>
+          )}
           <ul className="mt-1 divide-y divide-border">
             {m.shown.map((a) => (
-              <Headline key={a.url} a={a} />
+              <Headline key={a.url} a={a} focusId={tagFor} reliable={reliable} />
             ))}
           </ul>
           {m.more.length > 0 && (
             <Fold summary={`${m.more.length} more matched ${m.more.length === 1 ? "story" : "stories"}`} className="-mx-4">
               <ul className="divide-y divide-border px-4 pb-2">
                 {m.more.map((a) => (
-                  <Headline key={a.url} a={a} />
+                  <Headline key={a.url} a={a} focusId={tagFor} reliable={reliable} />
                 ))}
               </ul>
             </Fold>
@@ -168,6 +196,11 @@ export function SentimentSection({ reading }: { reading: CardReading | undefined
       {reading?.outside && (
         <div className="mt-2 rounded-md border border-border px-2 py-1.5">
           <OutsideStored outside={reading.outside} compact heading="What outside sources say" priceOf={(id) => s.rows.find((r) => r.id === id)?.price ?? null} />
+        </div>
+      )}
+      {reading?.view && (
+        <div className="mt-2 rounded-md border border-border px-2 py-1.5">
+          <OutsideViewSection view={reading.view} voices={reading.voices} compact />
         </div>
       )}
       {s.rows.length > 0 && (
