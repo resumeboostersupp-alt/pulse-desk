@@ -155,7 +155,10 @@ export const Route = createFileRoute("/api/health")({
                 return { media: m, outside: o };
               })().catch(() => null)
             : undefined;
-          const body = { ok, dailyCloses, ...(tiingo !== undefined ? { tiingo } : {}), ...(revgrowthHistory !== undefined ? { revgrowthHistory } : {}), ...(betMedia ? { betMedia } : {}), checks: health.checks, bets: { level: worst(findings), exchanges, findings, ...(detail ? { picture } : {}) }, quality, ...(database ? { database } : {}), ...(feeds ? { feeds } : {}), ...(network ? { network } : {}), ...(jobs ? { jobs } : {}), ...(listing ? { listing } : {}), ...(sources4 ? { sources4 } : {}), ...(featureStore !== undefined ? { featureStore } : {}) };
+          // Marketstack on the paid plan (marketstack.server.ts): key found yes/no, requests used / allowed this month, the
+          // lanes, listings covered, the accuracy comparison and what may be shown. Detail only; no outside request.
+          const marketstack = detail ? await (await import("@/lib/marketstack.server")).marketstackHealth(sql).catch(() => null) : undefined;
+          const body = { ok, dailyCloses, ...(marketstack !== undefined ? { marketstack } : {}), ...(tiingo !== undefined ? { tiingo } : {}), ...(revgrowthHistory !== undefined ? { revgrowthHistory } : {}), ...(betMedia ? { betMedia } : {}), checks: health.checks, bets: { level: worst(findings), exchanges, findings, ...(detail ? { picture } : {}) }, quality, ...(database ? { database } : {}), ...(feeds ? { feeds } : {}), ...(network ? { network } : {}), ...(jobs ? { jobs } : {}), ...(listing ? { listing } : {}), ...(sources4 ? { sources4 } : {}), ...(featureStore !== undefined ? { featureStore } : {}) };
           // As of: the newest of the collector's last run and the newest stored price the checks read.
           const asOf = [run?.age, price?.age].filter((a): a is number => a != null).map((a) => new Date(now.getTime() - Number(a) * 60_000).toISOString()).sort().pop() ?? null;
           return apiJson(request, "/api/health", body, { status: ok ? 200 : 503, cache: "no-store", asOf, source: "the site's own database (collector runs, prices, scans, bets, kept feeds)" });

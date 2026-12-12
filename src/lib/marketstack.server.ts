@@ -1,0 +1,895 @@
+// Marketstack on the deployed server (marketstack2 round, 2026-12-09; rules, budget and licence reading in
+// marketstack.ts and research/marketstack-terms.md). Everything is behind /api/jobs (CRON_SECRET) and off until asked:
+//
+//   probe      /api/jobs?marketstack=probe: at most 8 requests that say what the key can do. Facts only are kept.
+//   the step   the collector step "marketstack" (and /api/jobs?marketstack=run), in this order each pass:
+//              directory (exchanges and tickers, once a month), end-of-day rows (the most traded names after every
+//              session, the rest in turn), 15-year history (one ticker at a time, most traded first, with its splits
+//              and dividends), the later tabs' stores (indexes, bonds, commodities, fund holdings), the accuracy
+//              comparison, and, once that has passed and the switch is on, missing rows of closes_daily.
+//   loaders    what pages and other steps may call (bottom of this file). Each answers shown: false with the reason
+//              until the accuracy comparison has passed for its field.
+//
+// THE COUNT COMES FIRST. Every request is taken from api_quota BEFORE it is made (takeUnits): the month's row for id
+// "marketstack" only ever grows while it stays at or under HARD_STOP (80,000), in one statement, so no two passes can
+// both spend the last one. A database that does not answer means NO request. A pass also has a ceiling on requests of
+// its own, a 401 stops the step, a 429 or a challenge pauses it for a day, and a 403 (Marketstack's "not on your
+// plan") writes the endpoint down as never to be asked again. No loop here asks twice for the same thing: each turn
+// either moves a stored cursor or ends the loop.
+//
+// THE KEY is read from the environment at the moment of a request and added to that request's address (Marketstack
+// takes it no other way). The address is never logged, stored or put in a note: notes name endpoints and symbols only.
+import { gunzipSync, gzipSync } from "node:zlib";
+import type { Sql } from "./db.ts";
+import { periods, providerStops } from "./ingest/quota.ts";
+import { addDays, lastClosedSession, previousSession, sessionsBetween } from "./nyse-calendar.ts";
+import { politeFetch } from "./polite-fetch.ts";
+import { claimRun, finishRun, holderName } from "./run-lock.ts";
+import {
+  COMMODITIES, EMPTY_RUN_STOP, FIELDS, HARD_STOP, HISTORY_TRIES, INDEX_WANTED, LANES, MAX_FUNDS_A_MONTH, MAX_INDEXES, MAX_ROWS, MAX_SYMBOLS, MS_HOST, MS_LABEL, MS_LICENCE, PLANS, PLAN_REFUSAL_PAUSE_MS, REFUSAL_PAUSE_MS, REQUEST_GAP_MS, SAMPLE_DAYS, SAMPLE_TICKERS, STEPS, WORLD_BONDS,
+  accuracyTable, benchmarkNames, capsFor, cleanSymbol, compareTicker, findMarketstackKey, gate, judge, keyLine, laneDayCap, mergeState, miscRows, newState, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, planBudget, progressText, rankQueue, sampleKey, splitAdjusted, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
+  type Accuracy, type Bar, type Budget, type Caps, type CostModel, type Dividend, type Endpoint, type Field, type LaneId, type OtherSeries, type Pack, type PlanId, type QueueSeed, type Shown, type Split, type State, type StepId, type TickerCheck,
+} from "./marketstack.ts";
+
+export const STATE_KEY = "marketstack-state";
+export const PROBE_KEY = "marketstack-probe";
+export const ACCURACY_KEY = "marketstack-accuracy";
+export const CLAIM_KEY = "marketstack-claim";
+/** The collector's share of a pass, and a call of its own. */
+export const COLLECTOR_REQUESTS = 14;
+export const ROUTE_REQUESTS = 150;
+export const PROBE_REQUESTS = 8;
+const STEP_FLOOR_MS = 15_000;
+const HISTORY_FLOOR_MS = 40_000;
+const MAX_BODY_BYTES = 6 * 1024 * 1024;
+
+type FetchLike = (url: string, init: { headers?: Record<string, string>; timeoutMs?: number }) => Promise<Response>;
+export type MsDeps = {
+  /** Default: politeFetch. Tests pass a stub; nothing here calls the global fetch directly. */
+  fetch?: FetchLike;
+  env?: Record<string, string | undefined>;
+  now?: () => number;
+  gapMs?: number;
+  /** The site's listing master as [symbol, kind code, etf]. Default: symbol-master.server readDirectory. */
+  master?: () => Promise<Array<{ symbol: string; kind: string; etf: boolean }>>;
+  /** Foreign listings always asked for (default: sources4's list). */
+  world?: readonly string[];
+  /** Yahoo's year of daily closes, splits and dividends for one ticker; "refused" pauses the comparison for a day. */
+  yahoo?: (symbol: string) => Promise<OtherSeries | "refused" | null>;
+  /** Alpaca's IEX daily closes for a few tickers; null when there are no keys or it does not answer. */
+  alpaca?: (symbols: readonly string[], from: string, to: string) => Promise<Map<string, Array<{ day: string; close: number }>> | null>;
+};
+
+const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
+const sleep = (ms: number) => (ms > 0 ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve());
+const envOf = (deps: MsDeps) => deps.env ?? (typeof process !== "undefined" ? process.env : {});
+const getter = (deps: MsDeps): FetchLike => deps.fetch ?? ((url, init) => politeFetch(url, init));
+const dayOf = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+export async function readState(sql: Sql): Promise<State | null> {
+  const [row] = await sql<{ value: unknown }>`select value from kv where key = ${STATE_KEY}`;
+  return row ? mergeState(asJson<Partial<State>>(row.value)) : null;
+}
+async function saveState(sql: Sql, s: State, now: number): Promise<void> {
+  s.updatedAt = new Date(now).toISOString();
+  await sql`insert into kv (key, value, at) values (${STATE_KEY}, ${JSON.stringify(s)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+}
+async function keep(sql: Sql, key: string, value: unknown): Promise<void> {
+  await sql`insert into kv (key, value, at) values (${key}, ${JSON.stringify(value)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+}
+
+// ---------------------------------------------------------------- switches (all through /api/jobs)
+async function change(sql: Sql, now: number, fn: (s: State) => void): Promise<State> {
+  const s = (await readState(sql)) ?? newState();
+  fn(s);
+  await saveState(sql, s, now);
+  return s;
+}
+/** The whole step on or off (/api/jobs?mode=marketstack-on|marketstack-off). Switching on clears a key refusal. */
+export const setMarketstackMode = (sql: Sql, on: boolean, now: number = Date.now()) => change(sql, now, (s) => { s.on = on; if (on) s.keyRefused = false; });
+/** One part on or off (/api/jobs?marketstack=step&name=...&on=1|0). */
+export async function setMarketstackStep(sql: Sql, name: string, on: boolean, now: number = Date.now()): Promise<State | null> {
+  if (!(STEPS as readonly string[]).includes(name)) return null;
+  return change(sql, now, (s) => { s.steps[name as StepId] = on; if (on && name === "history") s.history.emptyRun = 0; });
+}
+/** Which plan's limit the cap is 80% of, never above HARD_STOP (/api/jobs?marketstack=plan&name=...). */
+export async function setMarketstackPlan(sql: Sql, plan: string, now: number = Date.now()): Promise<State | null> {
+  if (!(plan in PLANS)) return null;
+  return change(sql, now, (s) => { s.plan = plan as PlanId; });
+}
+/** How a multi-symbol request is counted (/api/jobs?marketstack=cost&name=symbol|request). */
+export async function setMarketstackCost(sql: Sql, cost: string, now: number = Date.now()): Promise<State | null> {
+  if (cost !== "symbol" && cost !== "request") return null;
+  return change(sql, now, (s) => { s.cost = cost as CostModel; });
+}
+/** Whether stored figures may be shown once they pass (/api/jobs?marketstack=display&name=on|research). */
+export async function setMarketstackDisplay(sql: Sql, display: string, now: number = Date.now()): Promise<State | null> {
+  if (display !== "on" && display !== "research") return null;
+  return change(sql, now, (s) => { s.display = display as "on" | "research"; });
+}
+/** Forgets the endpoints written down as not on the plan and any pause (after a plan change). */
+export const clearMarketstackRefusals = (sql: Sql, now: number = Date.now()) => change(sql, now, (s) => { s.restricted = {}; s.pausedUntil = null; s.pauseWhy = null; s.misc.bad = []; });
+
+// ---------------------------------------------------------------- the count (api_quota, migration 0052)
+export type Take = { ok: boolean; why: string | null };
+const laneRow = (lane: LaneId) => `marketstack:${lane}`;
+
+/**
+ * Takes `units` from the month's, the day's and the lane's counts and one request from the minute's. Nothing is
+ * taken when any cap would be passed. The month's row is the hard stop: one statement that only succeeds while the
+ * total stays at or under the cap, and the cap can never be above HARD_STOP whatever is passed in.
+ */
+export async function takeUnits(sql: Sql, a: { caps: Caps; plan: PlanId; lane: LaneId; laneMonth: number; units: number; now: number }): Promise<Take> {
+  const units = Math.max(1, Math.ceil(Number(a.units) || 1));
+  const monthCap = Math.max(0, Math.min(HARD_STOP, Math.floor(a.caps.perMonth)));
+  const dayCap = Math.min(monthCap, Math.floor(a.caps.perDay));
+  const laneMonth = Math.min(monthCap, Math.max(0, Math.floor(a.laneMonth)));
+  // The probe is eight requests asked at once: its month's share is also its day's.
+  const laneDay = a.lane === "probe" ? laneMonth : laneDayCap(laneMonth);
+  const p = periods(a.now);
+  const lane = laneRow(a.lane);
+  const no = (why: string): Take => ({ ok: false, why });
+  try {
+    const [rep] = await sql<{ provider_used: number | null; provider_limit: number | null; provider_remaining: number | null; reported_at: string }>`select provider_used, provider_limit, provider_remaining, reported_at::text as reported_at from api_quota_provider where id = 'marketstack'`;
+    if (rep && providerStops({ id: "marketstack", name: "Marketstack", providerLimit: PLANS[a.plan].perMonth }, { used: rep.provider_used, limit: rep.provider_limit, remaining: rep.provider_remaining, reportedAt: Date.parse(rep.reported_at) }, a.now)) return no("Marketstack's own count says 80% of the plan is used this month");
+    const rows = await sql<{ id: string; win: string; used: number }>`select id, win, used from api_quota where (id = 'marketstack' and ((win = 'minute' and period = ${p.minute}) or (win = 'day' and period = ${p.day}) or (win = 'month' and period = ${p.month}))) or (id = ${lane} and ((win = 'day' and period = ${p.day}) or (win = 'month' and period = ${p.month})))`;
+    const of = (id: string, win: string) => Number(rows.find((r) => r.id === id && r.win === win)?.used ?? 0);
+    if (of("marketstack", "month") + units > monthCap) return no(`this month's stop of ${monthCap.toLocaleString("en-US")} is reached (${of("marketstack", "month").toLocaleString("en-US")} used)`);
+    if (of("marketstack", "day") + units > dayCap) return no(`today's cap of ${dayCap.toLocaleString("en-US")} is reached`);
+    if (of("marketstack", "minute") + 1 > a.caps.perMinute) return no(`this minute's cap of ${a.caps.perMinute} requests is reached`);
+    if (of(lane, "month") + units > laneMonth) return no(`the ${a.lane} share of the month (${laneMonth.toLocaleString("en-US")}) is spent`);
+    if (of(lane, "day") + units > laneDay) return no(`the ${a.lane} share of today (${laneDay.toLocaleString("en-US")}) is spent`);
+    const got = await sql<{ used: number }>`
+      insert into api_quota (id, win, period, used, cap) values ('marketstack', 'month', ${p.month}, ${units}, ${monthCap})
+      on conflict (id, win, period) do update set used = api_quota.used + ${units}, cap = ${monthCap}, updated_at = now()
+        where api_quota.used + ${units} <= ${monthCap}
+      returning used`;
+    if (!got.length || Number(got[0].used) > monthCap) return no(`this month's stop of ${monthCap.toLocaleString("en-US")} is reached`);
+    await sql`delete from api_quota where id = 'marketstack' and win = 'minute' and period < ${new Date(a.now - 3600_000).toISOString().slice(0, 16)}`;
+    await sql`insert into api_quota (id, win, period, used, cap) values ('marketstack', 'day', ${p.day}, ${units}, ${dayCap}) on conflict (id, win, period) do update set used = api_quota.used + ${units}, cap = excluded.cap, updated_at = now()`;
+    await sql`insert into api_quota (id, win, period, used, cap) values ('marketstack', 'minute', ${p.minute}, 1, ${a.caps.perMinute}) on conflict (id, win, period) do update set used = api_quota.used + 1, cap = excluded.cap, updated_at = now()`;
+    await sql`insert into api_quota (id, win, period, used, cap) values (${lane}, 'month', ${p.month}, ${units}, ${laneMonth}) on conflict (id, win, period) do update set used = api_quota.used + ${units}, cap = excluded.cap, updated_at = now()`;
+    await sql`insert into api_quota (id, win, period, used, cap) values (${lane}, 'day', ${p.day}, ${units}, ${laneDay}) on conflict (id, win, period) do update set used = api_quota.used + ${units}, cap = excluded.cap, updated_at = now()`;
+    return { ok: true, why: null };
+  } catch {
+    return no("the quota table did not answer, so nothing was asked");
+  }
+}
+
+export type QuotaNow = { plan: string; cap: number; month: number; day: number; dayCap: number; lanes: Record<string, { month: number; cap: number }>; text: string };
+export async function quotaNow(sql: Sql, s: State | null, budget: Budget, now: number = Date.now()): Promise<QuotaNow> {
+  const p = periods(now);
+  const caps = capsFor(s?.plan);
+  const rows = await sql<{ id: string; win: string; used: number }>`select id, win, used from api_quota where (id = 'marketstack' or id like 'marketstack:%') and ((win = 'day' and period = ${p.day}) or (win = 'month' and period = ${p.month}))`.catch(() => []);
+  const of = (id: string, win: string) => Number(rows.find((r) => r.id === id && r.win === win)?.used ?? 0);
+  const month = of("marketstack", "month");
+  const lanes = Object.fromEntries(LANES.map((l) => [l, { month: of(laneRow(l), "month"), cap: budget.lanes[l] }]));
+  return { plan: PLANS[s?.plan ?? "professional"].name, cap: caps.perMonth, month, day: of("marketstack", "day"), dayCap: caps.perDay, lanes, text: `${month.toLocaleString("en-US")} of ${caps.perMonth.toLocaleString("en-US")} used this month (the plan allows ${PLANS[s?.plan ?? "professional"].perMonth.toLocaleString("en-US")}); ${of("marketstack", "day").toLocaleString("en-US")} of ${caps.perDay.toLocaleString("en-US")} today` };
+}
+
+// ---------------------------------------------------------------- one request
+type Got =
+  | { kind: "ok"; json: unknown; bytes: number; headers: Headers }
+  | { kind: "restricted" }
+  | { kind: "refused"; status: number }
+  | { kind: "key" }
+  | { kind: "missing"; status: number }
+  | { kind: "failed"; why: string }
+  | { kind: "quota"; why: string }
+  | { kind: "limit" };
+type Ctx = { sql: Sql; s: State; deps: MsDeps; budget: Budget; made: number; units: number; max: number; lastAt: number; rateHeaders: Record<string, string> };
+const stopText = (g: Got): string =>
+  g.kind === "quota" ? `waits: ${g.why}` : g.kind === "limit" ? "this pass's request ceiling is reached" : g.kind === "refused" ? (g.status ? `stopped: Marketstack answered ${g.status}; no request for a day` : "paused") : g.kind === "key" ? "stopped: the key was not accepted (401)" : g.kind === "restricted" ? "not on this plan" : g.kind === "missing" ? `answered ${g.status}` : g.kind === "failed" ? g.why : "ok";
+
+/** One request to Marketstack, counted first. Never throws. Nothing it returns or writes holds the request's address. */
+async function ask(c: Ctx, endpoint: Endpoint, lane: LaneId, url: string, symbols = 1, timeoutMs = 20_000): Promise<Got> {
+  const { s, deps, sql } = c;
+  const now = (deps.now ?? Date.now)();
+  if (s.restricted[endpoint]) return { kind: "restricted" };
+  if (s.keyRefused) return { kind: "key" };
+  if (s.pausedUntil && Date.parse(s.pausedUntil) > now) return { kind: "refused", status: 0 };
+  if (c.made >= c.max) return { kind: "limit" };
+  const key = findMarketstackKey(envOf(deps));
+  if (!key) return { kind: "failed", why: "no key found" };
+  const units = unitsFor(endpoint, symbols, s.cost);
+  const take = await takeUnits(sql, { caps: capsFor(s.plan), plan: s.plan, lane, laneMonth: c.budget.lanes[lane], units, now });
+  if (!take.ok) return { kind: "quota", why: take.why ?? "quota" };
+  c.made++;
+  c.units += units;
+  const gap = deps.gapMs ?? REQUEST_GAP_MS;
+  if (c.lastAt && gap > 0) await sleep(c.lastAt + gap - Date.now());
+  c.lastAt = Date.now();
+  let res: Response;
+  try {
+    res = await getter(deps)(withKey(url, key), { headers: { Accept: "application/json", "User-Agent": "PulseDesk/1.0" }, timeoutMs });
+  } catch (e) {
+    return { kind: "failed", why: e instanceof Error && /abort|timeout|timed out/i.test(e.name) ? "timed out" : "did not answer" };
+  }
+  if (res.status === 401) {
+    s.keyRefused = true;
+    s.note = "Marketstack answered 401: the key was not accepted";
+    return { kind: "key" };
+  }
+  if (res.status === 403 && (res.headers.get("cf-mitigated") ?? "") !== "challenge") {
+    // Marketstack's documented 403 is "function_access_restricted": the endpoint is not on the plan.
+    s.restricted[endpoint] = dayOf(now);
+    s.pausedUntil = new Date(now + PLAN_REFUSAL_PAUSE_MS).toISOString();
+    s.pauseWhy = `${endpoint} answered 403 (not on this plan); the host is rested for an hour`;
+    return { kind: "restricted" };
+  }
+  if (res.status === 403 || res.status === 418 || res.status === 429 || res.status === 451) {
+    s.pausedUntil = new Date(now + REFUSAL_PAUSE_MS).toISOString();
+    s.pauseWhy = `Marketstack answered ${res.status}`;
+    return { kind: "refused", status: res.status };
+  }
+  if (res.status === 404 || res.status === 406 || res.status === 422) return { kind: "missing", status: res.status };
+  if (res.status !== 200) return { kind: "failed", why: `answered ${res.status}` };
+  let body: Buffer;
+  try {
+    body = Buffer.from(await res.arrayBuffer());
+  } catch {
+    return { kind: "failed", why: "the answer broke off" };
+  }
+  const use = usageFromHeaders(res.headers);
+  Object.assign(c.rateHeaders, use.seen);
+  if (use.remaining != null && use.limit != null) await (await import("./ingest/quota.server.ts")).noteProviderQuota(sql, "marketstack", { used: Math.max(0, use.limit - use.remaining), limit: use.limit, remaining: use.remaining });
+  if (body.length > MAX_BODY_BYTES) return { kind: "failed", why: "the answer is larger than this step reads" };
+  try {
+    const json = JSON.parse(body.toString("utf8")) as unknown;
+    if (json && typeof json === "object" && !Array.isArray(json) && "error" in json && !("data" in json)) return { kind: "failed", why: "answered an error" };
+    return { kind: "ok", json, bytes: body.length, headers: res.headers };
+  } catch {
+    return { kind: "failed", why: "answered something that is not JSON" };
+  }
+}
+
+// ---------------------------------------------------------------- the directory and the queue
+async function masterRows(deps: MsDeps, sql: Sql): Promise<Array<{ symbol: string; kind: string; etf: boolean }>> {
+  if (deps.master) return deps.master();
+  const { readDirectory } = await import("./symbol-master.server.ts");
+  const dir = await readDirectory(sql);
+  return dir.rows.map((r) => ({ symbol: r[0], kind: r[3], etf: r[4] === 1 }));
+}
+async function worldSymbols(deps: MsDeps): Promise<readonly string[]> {
+  return deps.world ?? (await import("./sources4/parse.ts")).MS_SYMBOLS;
+}
+
+/** The work list from the site's listing master and the foreign listings: rebuilt each month, ranks only ever re-ordered. */
+export async function buildQueue(sql: Sql, s: State, deps: MsDeps = {}): Promise<string> {
+  const now = (deps.now ?? Date.now)();
+  const master = await masterRows(deps, sql);
+  const site = new Set((await sql<{ symbol: string }>`select distinct symbol from screen_days where day > (select max(day) from screen_days) - 10`.catch(() => [])).map((r) => toMs(r.symbol)));
+  const kept = new Map((await sql<{ symbol: string; dollar_volume: number | null }>`select symbol, dollar_volume from marketstack_queue where scope = 'us'`).map((r) => [r.symbol, r.dollar_volume == null ? null : Number(r.dollar_volume)]));
+  const seeds: QueueSeed[] = [];
+  const seen = new Set<string>();
+  let left = 0;
+  for (const m of master) {
+    const symbol = toMs(m.symbol);
+    if (!cleanSymbol(symbol) || seen.has(symbol)) { left++; continue; }
+    seen.add(symbol);
+    seeds.push({ symbol, kind: m.kind, etf: m.etf, site: site.has(symbol), dollarVolume: kept.get(symbol) ?? null });
+  }
+  const ranked = rankQueue(seeds).map((r, i) => ({ symbol: r.symbol, ms: r.symbol, scope: "us", kind: r.kind, etf: r.etf, site: r.site, rank: i + 1 }));
+  const world = (await worldSymbols(deps)).map((w) => w.toUpperCase()).filter((w) => cleanSymbol(w)).map((w) => ({ symbol: w, ms: w, scope: "world", kind: "s", etf: false, site: true, rank: 0 }));
+  const all = [...world, ...ranked];
+  for (let i = 0; i < all.length; i += 2000) {
+    await sql`
+      insert into marketstack_queue (symbol, ms_symbol, scope, kind, etf, site, rank)
+      select r.symbol, r.ms, r.scope, r.kind, r.etf, r.site, r.rank from jsonb_to_recordset(${JSON.stringify(all.slice(i, i + 2000))}::jsonb) as r(symbol text, ms text, scope text, kind text, etf boolean, site boolean, rank int)
+      on conflict (symbol) do update set ms_symbol = excluded.ms_symbol, scope = excluded.scope, kind = excluded.kind, etf = excluded.etf, site = excluded.site, rank = excluded.rank`;
+  }
+  // A listing that left the master keeps its stored rows; it only stops being asked about.
+  await sql`update marketstack_queue set rank = 1000000 + rank where scope = 'us' and rank < 1000000 and not (symbol = any(${ranked.map((r) => r.symbol)}::text[]))`;
+  if (ranked.length) await sql`update marketstack_tickers t set in_master = exists (select 1 from marketstack_queue q where q.symbol = t.symbol and q.scope = 'us' and q.rank < 1000000) where t.us`;
+  s.queue = { builtAt: new Date(now).toISOString(), us: ranked.length, world: world.length, rankedAt: [...kept.values()].some((v) => v != null) ? new Date(now).toISOString() : s.queue.rankedAt };
+  return `work list built: ${ranked.length} US listings (${ranked.filter((r) => r.site).length} the site already scans; ${left} left out as not a plain symbol) and ${world.length} foreign listings`;
+}
+
+async function stepDirectory(c: Ctx, until: number): Promise<string | null> {
+  const { s, sql, deps } = c;
+  const now = deps.now ?? Date.now;
+  const month = dayOf(now()).slice(0, 7);
+  if (s.dir.month === month && s.dir.stage === "done") return s.queue.builtAt ? null : await buildQueue(sql, s, deps);
+  if (s.dir.month !== month) s.dir = { month, stage: "exchanges", offset: 0, tickers: 0, us: 0, exchanges: 0 };
+  let pages = 0;
+  let stop: string | null = null;
+  const wasDone = s.dir.stage === "done";
+  while (s.dir.stage !== "done" && until - now() >= STEP_FLOOR_MS) {
+    const stage = s.dir.stage;
+    const got = await ask(c, stage === "exchanges" ? "exchanges" : "tickerslist", "directory", stage === "exchanges" ? urls.exchanges(s.dir.offset) : urls.tickers(s.dir.offset));
+    if (got.kind === "restricted" || got.kind === "missing") {
+      // Not offered: the list is left as it is and the step goes on to the next part.
+      if (stage === "exchanges") { s.dir.stage = "tickers"; s.dir.offset = 0; continue; }
+      s.dir.stage = "done";
+      break;
+    }
+    if (got.kind !== "ok") { stop = stopText(got); break; }
+    pages++;
+    const page = pagination(got.json);
+    if (stage === "exchanges") {
+      const rows = parseExchanges(got.json);
+      if (rows.length) {
+        await sql`
+          insert into marketstack_exchanges (mic, name, acronym, country, country_code, city, website, status)
+          select r.mic, r.name, r.acronym, r.country, r."countryCode", r.city, r.website, r.status from jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) as r(mic text, name text, acronym text, country text, "countryCode" text, city text, website text, status text)
+          on conflict (mic) do update set name = excluded.name, acronym = excluded.acronym, country = excluded.country, country_code = excluded.country_code, city = excluded.city, website = excluded.website, status = excluded.status, seen_at = now()`;
+      }
+      s.dir.exchanges += rows.length;
+      s.dir.offset += page?.count ?? rows.length;
+      if (!rows.length || !page || s.dir.offset >= page.total || s.dir.offset >= 10 * MAX_ROWS) { s.dir.stage = "tickers"; s.dir.offset = 0; }
+    } else {
+      const rows = parseTickers(got.json);
+      const unique = [...new Map(rows.map((r) => [`${r.symbol}|${r.mic}`, r])).values()];
+      if (unique.length) {
+        await sql`
+          insert into marketstack_tickers (symbol, mic, name, country_code, has_eod, has_intraday, us)
+          select r.symbol, r.mic, r.name, r."countryCode", r."hasEod", r."hasIntraday", r.us from jsonb_to_recordset(${JSON.stringify(unique)}::jsonb) as r(symbol text, mic text, name text, "countryCode" text, "hasEod" boolean, "hasIntraday" boolean, us boolean)
+          on conflict (symbol, mic) do update set name = excluded.name, country_code = excluded.country_code, has_eod = excluded.has_eod, has_intraday = excluded.has_intraday, us = excluded.us, last_seen = current_date`;
+      }
+      s.dir.tickers += unique.length;
+      s.dir.us += unique.filter((r) => r.us).length;
+      s.dir.offset += page?.count ?? rows.length;
+      if (!rows.length || !page || s.dir.offset >= page.total || s.dir.offset >= 600 * MAX_ROWS) s.dir.stage = "done";
+    }
+    await saveState(sql, s, now());
+  }
+  const notes = [`directory: ${pages} page${pages === 1 ? "" : "s"} read (${s.dir.exchanges} exchanges, ${s.dir.tickers} tickers so far)${stop ? `; ${stop}` : ""}`];
+  if ((s.dir.stage === "done" && !wasDone) || !s.queue.builtAt) notes.push(await buildQueue(sql, s, deps));
+  return notes.join("; ");
+}
+
+// ---------------------------------------------------------------- end-of-day rows after each session
+async function storeEod(sql: Sql, bars: readonly Bar[]): Promise<void> {
+  for (let i = 0; i < bars.length; i += 2000) {
+    await sql`
+      insert into marketstack_eod (symbol, day, open, high, low, close, volume, adj_close, split_factor, dividend)
+      select r.symbol, r.day::date, r.open, r.high, r.low, r.close, r.volume, r."adjClose", r."splitFactor", r.dividend
+      from jsonb_to_recordset(${JSON.stringify(bars.slice(i, i + 2000))}::jsonb) as r(symbol text, day text, open float8, high float8, low float8, close float8, volume float8, "adjClose" float8, "splitFactor" float8, dividend float8)
+      on conflict (symbol, day) do update set open = excluded.open, high = excluded.high, low = excluded.low, close = excluded.close, volume = excluded.volume, adj_close = excluded.adj_close, split_factor = excluded.split_factor, dividend = excluded.dividend, read_at = now()`;
+  }
+}
+const stepBack = (day: string, sessions: number): string => {
+  let d = day;
+  for (let i = 0; i < sessions; i++) d = previousSession(d);
+  return d;
+};
+
+async function eodLane(c: Ctx, until: number, lane: "daily" | "catchup", target: string): Promise<{ asked: number; rows: number; stop: string | null }> {
+  const { s, sql, deps, budget } = c;
+  const now = deps.now ?? Date.now;
+  const every = lane === "daily" ? 1 : Math.max(1, budget.catchupEverySessions ?? 1);
+  const cutoff = lane === "daily" ? stepBack(target, 1) : stepBack(target, every);
+  let asked = 0;
+  let stored = 0;
+  let stop: string | null = null;
+  while (until - now() >= STEP_FLOOR_MS) {
+    const due = lane === "daily"
+      ? await sql<{ symbol: string; ms_symbol: string; eod_day: string | null }>`select symbol, ms_symbol, eod_day::text as eod_day from marketstack_queue where (scope = 'world' or (scope = 'us' and rank <= ${budget.dailyNames})) and (eod_asked is null or eod_asked <= ${cutoff}::date) order by rank, symbol limit ${MAX_SYMBOLS}`
+      : await sql<{ symbol: string; ms_symbol: string; eod_day: string | null }>`select symbol, ms_symbol, eod_day::text as eod_day from marketstack_queue where scope = 'us' and rank > ${budget.dailyNames} and rank < 1000000 and (eod_asked is null or eod_asked <= ${cutoff}::date) order by eod_asked nulls first, rank limit ${MAX_SYMBOLS}`;
+    if (!due.length) break;
+    // The window: back to the oldest stored day among them, never more than 7 sessions (daily) or the lane's turn.
+    const oldest = due.map((d) => d.eod_day?.slice(0, 10)).filter((d): d is string => !!d).sort()[0];
+    const sessions = Math.max(1, Math.min(lane === "daily" ? 7 : Math.max(every, 5), oldest ? sessionsBetween(oldest, target) : lane === "daily" ? 5 : every));
+    const batch = due.slice(0, Math.max(1, Math.min(MAX_SYMBOLS, Math.floor(MAX_ROWS / (sessions + 1)))));
+    const from = stepBack(target, sessions - 1);
+    const got = await ask(c, "eod", lane, urls.eod(batch.map((b) => b.ms_symbol), from, addDays(target, 1)), batch.length);
+    if (got.kind !== "ok" && got.kind !== "missing") { stop = stopText(got); break; }
+    asked += batch.length;
+    const bySymbol = new Map(batch.map((b) => [b.ms_symbol.toUpperCase(), b.symbol]));
+    const bars = got.kind === "ok" ? parseEod(got.json).flatMap((b) => { const mine = bySymbol.get(b.symbol) ?? (b.exchange ? bySymbol.get(`${b.symbol}.${b.exchange.toUpperCase()}`) : undefined); return mine ? [{ ...b, symbol: mine }] : []; }) : [];
+    if (bars.length) {
+      await storeEod(sql, bars);
+      stored += bars.length;
+      const newest = new Map<string, Bar>();
+      for (const b of bars) if (!newest.has(b.symbol) || newest.get(b.symbol)!.day < b.day) newest.set(b.symbol, b);
+      await sql`
+        update marketstack_queue q set eod_day = greatest(coalesce(q.eod_day, r.day::date), r.day::date), dollar_volume = coalesce(r.dv, q.dollar_volume)
+        from jsonb_to_recordset(${JSON.stringify([...newest.values()].map((b) => ({ symbol: b.symbol, day: b.day, dv: b.volume != null ? b.close * b.volume : null })))}::jsonb) as r(symbol text, day text, dv float8)
+        where q.symbol = r.symbol`;
+    }
+    // Asked for this session whether or not a row came back: a name is never asked twice for one session.
+    await sql`update marketstack_queue set eod_asked = ${target}::date where symbol = any(${batch.map((b) => b.symbol)}::text[])`;
+    await saveState(sql, s, now());
+  }
+  return { asked, rows: stored, stop };
+}
+
+async function stepEod(c: Ctx, until: number): Promise<string | null> {
+  if (!c.s.queue.builtAt) return null;
+  // Six hours after the close: the provider's end-of-day rows are in, and a row asked for is the finished session's.
+  const target = lastClosedSession((c.deps.now ?? Date.now)(), 360);
+  const a = await eodLane(c, until, "daily", target);
+  const b = a.stop || !c.budget.catchupNames ? { asked: 0, rows: 0, stop: null } : await eodLane(c, until, "catchup", target);
+  if (!a.asked && !b.asked && !a.stop && !b.stop) return null;
+  return `end of day ${target}: ${a.asked} most-traded and foreign names asked (${a.rows} rows)${b.asked ? `, ${b.asked} others in turn (${b.rows} rows)` : ""}${a.stop || b.stop ? `; ${a.stop ?? b.stop}` : ""}`;
+}
+
+// ---------------------------------------------------------------- 15 years of history, one ticker at a time
+async function storePack(sql: Sql, symbol: string, bars: readonly Bar[], bytes: number): Promise<void> {
+  const pack = packBars(symbol, bars);
+  const body = gzipSync(Buffer.from(JSON.stringify(pack), "utf8")).toString("base64");
+  await sql`
+    insert into marketstack_bars (symbol, first_day, last_day, n, body, bytes)
+    values (${symbol}, ${pack.d[0]}::date, ${pack.d[pack.d.length - 1]}::date, ${pack.d.length}, decode(${body}, 'base64'), ${bytes})
+    on conflict (symbol) do update set first_day = excluded.first_day, last_day = excluded.last_day, n = excluded.n, body = excluded.body, bytes = excluded.bytes, fetched_at = now()`;
+}
+async function storeEvents(sql: Sql, symbol: string, splits: readonly Split[], dividends: readonly Dividend[]): Promise<void> {
+  const sp = [...new Map(splits.map((x) => [x.day, { ...x, symbol }])).values()];
+  const dv = [...new Map(dividends.map((x) => [x.exDay, { ...x, symbol }])).values()];
+  if (sp.length) await sql`insert into marketstack_splits (symbol, day, factor, ratio) select r.symbol, r.day::date, r.factor, r.ratio from jsonb_to_recordset(${JSON.stringify(sp)}::jsonb) as r(symbol text, day text, factor float8, ratio text) on conflict (symbol, day) do update set factor = excluded.factor, ratio = excluded.ratio, read_at = now()`;
+  if (dv.length) await sql`insert into marketstack_dividends (symbol, ex_day, amount, pay_day, record_day, declared_day, frequency) select r.symbol, r."exDay"::date, r.amount, r."payDay"::date, r."recordDay"::date, r."declaredDay"::date, r.frequency from jsonb_to_recordset(${JSON.stringify(dv)}::jsonb) as r(symbol text, "exDay" text, amount float8, "payDay" text, "recordDay" text, "declaredDay" text, frequency text) on conflict (symbol, ex_day) do update set amount = excluded.amount, pay_day = excluded.pay_day, record_day = excluded.record_day, declared_day = excluded.declared_day, frequency = excluded.frequency, read_at = now()`;
+}
+
+async function stepHistory(c: Ctx, until: number, maxTickers: number): Promise<string | null> {
+  const { s, sql, deps } = c;
+  const now = deps.now ?? Date.now;
+  if (!s.queue.builtAt) return null;
+  const today = dayOf(now());
+  const from = addDays(today, -Math.round(365.25 * PLANS[s.plan].historyYears));
+  let done = 0;
+  let stop: string | null = null;
+  while (done < maxTickers && until - now() >= HISTORY_FLOOR_MS) {
+    const [row] = await sql<{ symbol: string; ms_symbol: string; hist_tries: number }>`select symbol, ms_symbol, hist_tries from marketstack_queue where hist_status = 'todo' and rank < 1000000 order by rank, symbol limit 1`;
+    if (!row) break;
+    const bars: Bar[] = [];
+    let bytes = 0;
+    let bad: Got | null = null;
+    let missing = false;
+    // Oldest first, a thousand rows a page; five pages hold 19 years, so the page count has a ceiling of its own.
+    for (let page = 0; page < 5; page++) {
+      const got = await ask(c, "eod", "history", urls.eod([row.ms_symbol], from, addDays(today, 1), page * MAX_ROWS, "ASC"), 1, 25_000);
+      if (got.kind === "missing") { missing = true; break; }
+      if (got.kind !== "ok") { bad = got; break; }
+      const rows = parseEod(got.json);
+      bytes += got.bytes;
+      bars.push(...rows.map((b) => ({ ...b, symbol: row.symbol })));
+      const p = pagination(got.json);
+      if (!rows.length || !p || p.offset + p.count >= p.total) break;
+    }
+    if (bad && (bad.kind === "quota" || bad.kind === "limit" || bad.kind === "refused" || bad.kind === "key" || bad.kind === "restricted")) { stop = stopText(bad); break; }
+    if (bad) {
+      const tries = Number(row.hist_tries) + 1;
+      const failed = tries >= HISTORY_TRIES;
+      await sql`update marketstack_queue set hist_tries = ${tries}, hist_status = ${failed ? "failed" : "todo"}, hist_at = now() where symbol = ${row.symbol}`;
+      if (failed) s.history.failed++;
+      stop = `partial: ${row.symbol} ${stopText(bad)}`;
+      break;
+    }
+    done++;
+    if (missing || !bars.length) {
+      await sql`update marketstack_queue set hist_status = 'empty', hist_at = now() where symbol = ${row.symbol}`;
+      s.history.empty++;
+      s.history.emptyRun++;
+      if (s.history.emptyRun >= EMPTY_RUN_STOP) {
+        s.steps.history = false;
+        s.note = `${EMPTY_RUN_STOP} tickers in a row had no history`;
+        stop = `the history part switched itself off: ${s.note}; look at /api/jobs?marketstack=status, then marketstack=step&name=history&on=1`;
+        break;
+      }
+      await saveState(sql, s, now());
+      continue;
+    }
+    await storePack(sql, row.symbol, bars, bytes);
+    // The two event lists, one request each; a list that is not offered or does not answer leaves the daily rows' own factors.
+    const sp = await ask(c, "splits", "history", urls.splits(row.ms_symbol, from));
+    const dv = sp.kind === "ok" || sp.kind === "missing" || sp.kind === "restricted" ? await ask(c, "dividends", "history", urls.dividends(row.ms_symbol, from)) : sp;
+    await storeEvents(sql, row.symbol, sp.kind === "ok" ? parseSplits(sp.json) : [], dv.kind === "ok" ? parseDividends(dv.json) : []);
+    const last = bars.reduce((a, b) => (a.day > b.day ? a : b));
+    await sql`update marketstack_queue set hist_status = 'stored', hist_first = ${bars.reduce((a, b) => (a.day < b.day ? a : b)).day}::date, hist_at = now(), eod_day = greatest(coalesce(eod_day, ${last.day}::date), ${last.day}::date), dollar_volume = coalesce(${last.volume != null ? last.close * last.volume : null}::float8, dollar_volume) where symbol = ${row.symbol}`;
+    s.history.stored++;
+    s.history.emptyRun = 0;
+    await saveState(sql, s, now());
+    const halted = [sp, dv].find((g) => g.kind === "quota" || g.kind === "limit" || g.kind === "refused" || g.kind === "key");
+    if (halted) { stop = stopText(halted); break; }
+  }
+  if (!done && !stop) return null;
+  return `history: ${done} ticker${done === 1 ? "" : "s"} read this pass; ${s.history.stored} stored, ${s.history.empty} empty, ${s.history.failed} failed${stop ? `; ${stop}` : ""}`;
+}
+
+// ---------------------------------------------------------------- stores for later tabs (indexes, bonds, commodities, fund holdings)
+async function storeMisc(sql: Sql, kind: string, id: string, day: string, json: unknown): Promise<number> {
+  const rows = miscRows(json);
+  if (!rows.length) return 0;
+  await sql`insert into marketstack_misc (kind, id, day, body) values (${kind}, ${id}, ${day}::date, ${JSON.stringify(rows)}::jsonb) on conflict (kind, id, day) do update set body = excluded.body, read_at = now()`;
+  return rows.length;
+}
+
+async function stepMisc(c: Ctx, until: number): Promise<string | null> {
+  const { s, sql, deps } = c;
+  const now = deps.now ?? Date.now;
+  const today = dayOf(now());
+  const month = today.slice(0, 7);
+  const done: string[] = [];
+  let stop: string | null = null;
+  const bad = new Set(s.misc.bad);
+  /** One item: asked once a period, written down when it is not offered so it is never asked again. */
+  const item = async (mark: string, period: string, endpoint: Endpoint, url: string, kind: string, id: string): Promise<boolean> => {
+    if (stop || s.misc.day[mark] === period || bad.has(mark) || s.restricted[endpoint] || until - now() < STEP_FLOOR_MS) return false;
+    const got = await ask(c, endpoint, "misc", url);
+    if (got.kind === "missing") { bad.add(mark); s.misc.bad = [...bad]; return false; }
+    if (got.kind === "restricted") return false;
+    if (got.kind !== "ok") { stop = stopText(got); return false; }
+    s.misc.day[mark] = period;
+    const n = await storeMisc(sql, kind, id, today, got.json);
+    if (n) done.push(mark);
+    await saveState(sql, s, now());
+    return n > 0;
+  };
+  await item("index-list", month, "indexlist", urls.indexList(), "index-list", "all");
+  const [list] = await sql<{ body: unknown }>`select body from marketstack_misc where kind = 'index-list' and id = 'all' order by day desc limit 1`;
+  const names = list ? benchmarkNames({ data: asJson<unknown>(list.body) }).filter((n) => INDEX_WANTED.test(n)).slice(0, MAX_INDEXES) : [];
+  for (const n of names) await item(`index:${n}`, today, "indexinfo", urls.indexInfo(n), "index", n);
+  for (const country of WORLD_BONDS) await item(`bond:${country}`, today, "bond", urls.bond(country), "bond", country);
+  // Commodities: the provider allows one request a minute on these two endpoints, so one a pass at most.
+  if (!stop && now() - s.misc.commodityAt >= 65_000) {
+    const next = COMMODITIES.find((n) => s.misc.day[`commodity:${n}`] !== today && !bad.has(`commodity:${n}`));
+    if (next) {
+      s.misc.commodityAt = now();
+      await item(`commodity:${next}`, today, "commodities", urls.commodity(next), "commodity", next);
+    } else if (s.misc.histCursor < COMMODITIES.length * PLANS[s.plan].historyYears) {
+      // History, a year a request (the provider's own advice), newest year first, once.
+      const name = COMMODITIES[s.misc.histCursor % COMMODITIES.length];
+      const back = Math.floor(s.misc.histCursor / COMMODITIES.length);
+      const to = addDays(today, -365 * back);
+      s.misc.commodityAt = now();
+      s.misc.histCursor++;
+      if (!bad.has(`commodity:${name}`)) await item(`commodity-history:${name}:${back}`, "once", "commoditieshistory", urls.commodityHistory(name, addDays(to, -364), to), "commodity-history", `${name}:${to.slice(0, 4)}`);
+      await saveState(sql, s, now());
+    }
+  }
+  // Fund holdings: 20 units a fund, so the most traded funds only, each once a month.
+  if (!stop && !s.restricted.etfholdings && until - now() >= STEP_FLOOR_MS) {
+    const [{ n }] = await sql<{ n: number }>`select count(*)::int as n from marketstack_queue where holdings_month = ${month}`;
+    if (Number(n) < MAX_FUNDS_A_MONTH) {
+      const [fund] = await sql<{ symbol: string; ms_symbol: string }>`select symbol, ms_symbol from marketstack_queue where etf and scope = 'us' and rank < 1000000 and (holdings_month is null or holdings_month < ${month}) order by rank limit 1`;
+      if (fund) {
+        const got = await ask(c, "etfholdings", "misc", urls.etfHoldings(fund.ms_symbol));
+        if (got.kind === "ok" || got.kind === "missing") {
+          await sql`update marketstack_queue set holdings_month = ${month} where symbol = ${fund.symbol}`;
+          if (got.kind === "ok" && (await storeMisc(sql, "etf-holdings", fund.symbol, today, got.json))) done.push(`holdings:${fund.symbol}`);
+        } else if (got.kind !== "restricted") stop = stopText(got);
+      }
+    }
+  }
+  if (!done.length && !stop) return null;
+  return `later tabs' stores: ${done.length} read (${done.slice(0, 4).join(", ")}${done.length > 4 ? ", ..." : ""})${stop ? `; ${stop}` : ""}`;
+}
+
+// ---------------------------------------------------------------- stored bars (pack and daily rows, one series)
+async function barsOf(sql: Sql, symbol: string): Promise<Bar[]> {
+  const [pack] = await sql<{ body: unknown }>`select body from marketstack_bars where symbol = ${symbol}`;
+  const byDay = new Map<string, Bar>();
+  if (pack) for (const b of unpackBars(JSON.parse(gunzipSync(Buffer.from(pack.body as Uint8Array)).toString("utf8")) as Pack)) byDay.set(b.day, b);
+  const rows = await sql<{ day: string; open: number | null; high: number | null; low: number | null; close: number; volume: number | null; adj_close: number | null; split_factor: number; dividend: number }>`select day::text as day, open, high, low, close, volume, adj_close, split_factor, dividend from marketstack_eod where symbol = ${symbol}`;
+  for (const r of rows) byDay.set(String(r.day).slice(0, 10), { symbol, day: String(r.day).slice(0, 10), open: r.open, high: r.high, low: r.low, close: Number(r.close), volume: r.volume, adjClose: r.adj_close, splitFactor: Number(r.split_factor) || 1, dividend: Number(r.dividend) || 0, exchange: null, currency: null });
+  return [...byDay.values()].sort((a, b) => (a.day < b.day ? -1 : 1));
+}
+
+// ---------------------------------------------------------------- the accuracy comparison (gates display)
+const YAHOO_UA = { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" };
+async function yahooYear(symbol: string): Promise<OtherSeries | "refused" | null> {
+  const { parseYahooDaily } = await import("./price-quality.ts");
+  const { yahooSymbol } = await import("./symbol-master.ts");
+  let res: Response;
+  try {
+    res = await politeFetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSymbol(symbol))}?interval=1d&range=1y&events=div%2Csplit`, { headers: YAHOO_UA, timeoutMs: 10_000 });
+  } catch {
+    return null;
+  }
+  if ([403, 418, 429, 451].includes(res.status)) return "refused";
+  if (res.status !== 200) return null;
+  const parsed = parseYahooDaily(await res.json().catch(() => null));
+  if (!parsed) return null;
+  // Yahoo stamps a daily bar and an event with the session's opening second: the New York calendar day.
+  const ny = (t: number) => new Date(t - 5 * 3600_000).toISOString().slice(0, 10);
+  return { closes: parsed.bars.map((b) => ({ day: ny(b.t), close: b.c })), splits: parsed.events.splits.map((x) => ({ day: ny(x.t), factor: x.ratio })), dividends: parsed.events.dividends.map((x) => ({ day: ny(x.t), amount: x.amount })) };
+}
+async function alpacaDaily(symbols: readonly string[], from: string, to: string, env: Record<string, string | undefined>): Promise<Map<string, Array<{ day: string; close: number }>> | null> {
+  const { alpacaKeys, ALPACA_HOST } = await import("./outside/alpaca.ts");
+  const keys = alpacaKeys(env);
+  const plain = symbols.filter((x) => /^[A-Z]{1,5}$/.test(x));
+  if (!keys || !plain.length) return null;
+  try {
+    const res = await politeFetch(`https://${ALPACA_HOST}/v2/stocks/bars?symbols=${plain.join(",")}&timeframe=1Day&start=${from}&end=${to}&limit=10000&adjustment=split&feed=iex`, { headers: { Accept: "application/json", "APCA-API-KEY-ID": keys.id, "APCA-API-SECRET-KEY": keys.secret }, timeoutMs: 12_000 });
+    if (res.status !== 200) return null;
+    const bars = ((await res.json()) as { bars?: Record<string, Array<{ t?: string; c?: number }>> }).bars ?? {};
+    return new Map(Object.entries(bars).map(([k, v]) => [k, (v ?? []).flatMap((b) => (typeof b.t === "string" && typeof b.c === "number" && b.c > 0 ? [{ day: b.t.slice(0, 10), close: b.c }] : []))]));
+  } catch {
+    return null;
+  }
+}
+
+export async function readAccuracy(sql: Sql): Promise<Accuracy | null> {
+  const [row] = await sql<{ value: unknown }>`select value from kv where key = ${ACCURACY_KEY}`.catch(() => []);
+  return row ? asJson<Accuracy>(row.value) : null;
+}
+
+/** Ten sample tickers a pass against Yahoo (and Alpaca); the verdict is written once the whole sample is in. No Marketstack request. */
+async function stepAccuracy(c: Ctx, until: number): Promise<string | null> {
+  const { s, sql, deps } = c;
+  const now = deps.now ?? Date.now;
+  if (s.acc.at || (s.acc.pausedUntil && Date.parse(s.acc.pausedUntil) > now())) return null;
+  const stored = await sql<{ symbol: string }>`select symbol from marketstack_queue where scope = 'us' and hist_status = 'stored'`;
+  if (stored.length < SAMPLE_TICKERS) return null;
+  const sample = stored.map((r) => r.symbol).sort((a, b) => sampleKey(a) - sampleKey(b) || (a < b ? -1 : 1)).slice(0, SAMPLE_TICKERS);
+  const to = lastClosedSession(now(), 360);
+  const window = { from: stepBack(to, SAMPLE_DAYS - 1), to };
+  const todo = sample.slice(s.acc.pos, s.acc.pos + 10);
+  let did = 0;
+  if (todo.length && until - now() >= STEP_FLOOR_MS) {
+    const alpaca = await (deps.alpaca ? deps.alpaca(todo, window.from, window.to) : alpacaDaily(todo, window.from, window.to, envOf(deps)));
+    for (const symbol of todo) {
+      if (until - now() < 8_000) break;
+      const y = await (deps.yahoo ? deps.yahoo(symbol) : yahooYear(symbol));
+      if (y === "refused") {
+        s.acc.pausedUntil = new Date(now() + REFUSAL_PAUSE_MS).toISOString();
+        await saveState(sql, s, now());
+        return `accuracy comparison paused for a day: Yahoo refused (${s.acc.pos} of ${SAMPLE_TICKERS} compared)`;
+      }
+      // A ticker Yahoo has nothing for is written down as compared on nothing: it adds no rows either way.
+      const check = compareTicker(symbol, await barsOf(sql, symbol), y ?? { closes: [], splits: [], dividends: [] }, alpaca?.get(symbol) ?? null, window);
+      await sql`insert into marketstack_misc (kind, id, day, body) values ('accuracy', ${symbol}, ${to}::date, ${JSON.stringify(check)}::jsonb) on conflict (kind, id, day) do update set body = excluded.body, read_at = now()`;
+      s.acc.pos++;
+      did++;
+      await saveState(sql, s, now());
+    }
+  }
+  if (s.acc.pos < sample.length) return did ? `accuracy comparison: ${s.acc.pos} of ${SAMPLE_TICKERS} tickers compared` : null;
+  const rows = await sql<{ body: unknown }>`select distinct on (id) body from marketstack_misc where kind = 'accuracy' and id = any(${sample}::text[]) order by id, day desc`;
+  const verdict = judge(rows.map((r) => asJson<TickerCheck>(r.body)), window, new Date(now()).toISOString());
+  await keep(sql, ACCURACY_KEY, verdict);
+  s.acc.at = verdict.at;
+  await saveState(sql, s, now());
+  return `accuracy comparison done: ${FIELDS.map((f) => `${f} ${verdict.fields[f].pass ? "passed" : "not passed"}`).join(", ")}`;
+}
+/** Runs the comparison again from the start (/api/jobs?marketstack=accuracy-again). The old verdict stands until the new one is written. */
+export const restartAccuracy = (sql: Sql, now: number = Date.now()) => change(sql, now, (s) => { s.acc = { pos: 0, pausedUntil: null, at: null }; });
+
+// ---------------------------------------------------------------- consumer: closes_daily rows the Yahoo read does not hold
+export const FILL_SOURCE = "marketstack-eod";
+/**
+ * Adds, for a few stored tickers a pass, the sessions closes_daily lacks in its readers' window, on today's share
+ * basis. It never changes a row another reader wrote (on conflict do nothing), so Yahoo stays the basis wherever
+ * Yahoo has the day, and grading (screen_days alone) is not touched. Only once closes have passed the comparison.
+ */
+async function stepFill(c: Ctx, until: number): Promise<string | null> {
+  const { s, sql, deps } = c;
+  const now = deps.now ?? Date.now;
+  const ok = gate("close", s.display, await readAccuracy(sql));
+  if (!ok.shown) return null;
+  const from = addDays(dayOf(now()), -430);
+  let added = 0;
+  let tickers = 0;
+  while (tickers < 40 && until - now() >= STEP_FLOOR_MS) {
+    const [row] = await sql<{ symbol: string; rank: number }>`select symbol, rank from marketstack_queue where scope = 'us' and rank > ${s.fill.cursor} and rank < 1000000 and (hist_status = 'stored' or eod_day is not null) order by rank limit 1`;
+    if (!row) { s.fill.cursor = 0; break; }
+    s.fill.cursor = Number(row.rank);
+    tickers++;
+    const closes = splitAdjusted(await barsOf(sql, row.symbol)).filter((r) => r.day >= from);
+    if (!closes.length) continue;
+    const got = await sql.query<{ day: string }>(
+      `insert into closes_daily (symbol, day, close, volume, adj_factor, source, read_at)
+       select $1, t.d::date, t.c, null, 1, $4, now() from unnest($2::text[], $3::float8[]) as t(d, c)
+       on conflict (symbol, day) do nothing returning day::text as day`,
+      [row.symbol, closes.map((r) => r.day), closes.map((r) => r.close), FILL_SOURCE],
+    );
+    added += got.length;
+  }
+  s.fill.rows += added;
+  s.fill.at = new Date(now()).toISOString();
+  await saveState(sql, s, now());
+  return tickers ? `closes_daily: ${added} missing sessions added for ${tickers} stocks (${MS_LABEL}; rows another reader wrote are never changed)` : null;
+}
+
+// ---------------------------------------------------------------- one pass
+export type MsRun = { note: string; state: State | null; requests: number };
+
+/** One pass of the step. `until` is when it must end; `maxRequests` is the pass's own ceiling on requests. */
+export async function runMarketstack(sql: Sql, opts: { until: number; source: string; maxRequests?: number; maxHistory?: number; deps?: MsDeps }): Promise<MsRun> {
+  const deps = opts.deps ?? {};
+  const now = deps.now ?? Date.now;
+  const s = await readState(sql);
+  if (!s || !s.on) return { note: "marketstack off (switch on with /api/jobs?mode=marketstack-on)", state: s, requests: 0 };
+  if (s.keyRefused) return { note: "marketstack stopped: the key was not accepted (401); switch on again once the key is right", state: s, requests: 0 };
+  if (!findMarketstackKey(envOf(deps))) return { note: `marketstack not run: ${keyLine(envOf(deps)).text}`, state: s, requests: 0 };
+  const holder = holderName(`marketstack ${opts.source}`, now());
+  if (!(await claimRun(sql, { key: CLAIM_KEY, holder, staleMinutes: 7 }))) return { note: "marketstack waits: another pass holds it", state: s, requests: 0 };
+  const c: Ctx = { sql, s, deps, budget: planBudget(s.plan, s.cost, s.queue), made: 0, units: 0, max: Math.max(0, opts.maxRequests ?? COLLECTOR_REQUESTS), lastAt: 0, rateHeaders: {} };
+  const notes: string[] = [];
+  try {
+    const paused = s.pausedUntil && Date.parse(s.pausedUntil) > now();
+    const part = async (id: StepId, run: () => Promise<string | null>) => {
+      if (!s.steps[id] || opts.until - now() < STEP_FLOOR_MS) return;
+      const note = await run();
+      // The budget follows the work list as it is built.
+      c.budget = planBudget(s.plan, s.cost, s.queue);
+      if (note) notes.push(note);
+    };
+    if (!paused) {
+      await part("directory", () => stepDirectory(c, opts.until));
+      await part("eod", () => stepEod(c, opts.until));
+      await part("history", () => stepHistory(c, opts.until, opts.maxHistory ?? 2));
+      await part("misc", () => stepMisc(c, opts.until));
+    } else notes.push(`paused until ${s.pausedUntil?.slice(0, 16)}Z (${s.pauseWhy ?? "refused"})`);
+    await part("accuracy", () => stepAccuracy(c, opts.until));
+    await part("fill", () => stepFill(c, opts.until));
+    await saveState(sql, s, now());
+    return { note: `marketstack: ${notes.length ? notes.join("; ") : "nothing due"} (${c.made} request${c.made === 1 ? "" : "s"}, counted as ${c.units})`, state: s, requests: c.made };
+  } catch (e) {
+    s.note = e instanceof Error ? e.message.replace(/access_key=[^&\s"']+/gi, "access_key=…").slice(0, 200) : "unknown";
+    await saveState(sql, s, now()).catch(() => undefined);
+    return { note: `marketstack failed: ${s.note}`, state: s, requests: c.made };
+  } finally {
+    await finishRun(sql, holder, CLAIM_KEY).catch(() => undefined);
+  }
+}
+
+// ---------------------------------------------------------------- the probe (at most 8 requests)
+export type ProbeStep = { id: string; what: string; ok: boolean; verdict: string; found: Record<string, string | number | boolean | null> };
+export type Probe = { at: string; key: { found: boolean; lookedFor: readonly string[] }; steps: ProbeStep[]; requests: number; rateHeaders: Record<string, string>; onPlan: string[]; notOnPlan: string[]; summary: string };
+
+/**
+ * What the key can do, from the deployed server: one request each, eight at most, the ones most likely to be refused
+ * last (a 403 rests the host for an hour). Facts only are kept: field names, dates, counts. No price and no key.
+ * Runs whether or not the step is on; it is counted in the same quota and honours the same pauses.
+ */
+export async function probeMarketstack(sql: Sql, deps: MsDeps = {}): Promise<Probe> {
+  const now = deps.now ?? Date.now;
+  const key = keyLine(envOf(deps));
+  const s = (await readState(sql)) ?? newState();
+  const c: Ctx = { sql, s, deps, budget: planBudget(s.plan, s.cost, s.queue), made: 0, units: 0, max: PROBE_REQUESTS, lastAt: 0, rateHeaders: {} };
+  const steps: ProbeStep[] = [];
+  let halted: string | null = key.found ? null : key.text;
+  const today = dayOf(now());
+  const week = addDays(today, -9);
+  const step = async (id: string, what: string, endpoint: Endpoint, url: string, symbols: number, read: (json: unknown) => Record<string, string | number | boolean | null>) => {
+    if (halted) return;
+    const got = await ask(c, endpoint, "probe", url, symbols);
+    if (got.kind === "ok") {
+      let found: Record<string, string | number | boolean | null> = {};
+      let verdict = "on this plan";
+      try { found = read(got.json); } catch { verdict = "answered, but not in the documented shape"; }
+      steps.push({ id, what, ok: true, verdict, found });
+      return;
+    }
+    if (got.kind === "restricted") halted = `${id} is not on this plan (403); the host is rested for an hour, so the rest was not asked`;
+    else if (got.kind !== "missing" && got.kind !== "failed") halted = stopText(got);
+    steps.push({ id, what, ok: false, verdict: got.kind === "restricted" ? "not on this plan (never asked again)" : stopText(got), found: {} });
+  };
+  const data = (j: unknown) => (Array.isArray((j as { data?: unknown } | null)?.data) ? ((j as { data: Array<Record<string, unknown>> }).data) : []);
+  await step("eod", "a week of daily rows for two symbols in one request", "eod", urls.eod(["AAPL", "MSFT"], week, today), 2, (j) => {
+    const rows = parseEod(j);
+    return { rows: rows.length, symbols: new Set(rows.map((r) => r.symbol)).size, fields: Object.keys(data(j)[0] ?? {}).join(","), newest: rows.map((r) => r.day).sort().pop() ?? null, splitFactor: "split_factor" in (data(j)[0] ?? {}), adjClose: "adj_close" in (data(j)[0] ?? {}) };
+  });
+  await step("depth", "how far back one old ticker goes", "eod", `${urls.eod(["IBM"], "1990-01-01", today, 0, "ASC").replace(`limit=${MAX_ROWS}`, "limit=1")}`, 1, (j) => ({ first: parseEod(j)[0]?.day ?? null, total: pagination(j)?.total ?? null }));
+  await step("delisted", "a ticker that no longer trades (Lehman Brothers, 2008)", "eod", `${urls.eod(["LEH"], "2008-08-01", "2008-09-30", 0, "ASC").replace(`limit=${MAX_ROWS}`, "limit=5")}`, 1, (j) => ({ rows: parseEod(j).length, total: pagination(j)?.total ?? null, first: parseEod(j)[0]?.day ?? null }));
+  await step("tickers", "the tickers directory, one page", "tickerslist", urls.tickers(0), 1, (j) => ({ rows: parseTickers(j).length, total: pagination(j)?.total ?? null, us: parseTickers(j).filter((r) => r.us).length, fields: Object.keys(data(j)[0] ?? {}).join(",") }));
+  await step("dividends", "one ticker's dividends", "dividends", urls.dividends("AAPL", addDays(today, -800)), 1, (j) => ({ rows: parseDividends(j).length, fields: Object.keys(data(j)[0] ?? {}).join(",") }));
+  await step("splits", "one ticker's splits", "splits", urls.splits("AAPL"), 1, (j) => ({ rows: parseSplits(j).length, total: pagination(j)?.total ?? null }));
+  await step("stockprice", "the real-time price endpoint (design note only: nothing is built on it)", "stockprice", urls.stockPrice("AAPL"), 1, (j) => ({ rows: data(j).length, fields: Object.keys(data(j)[0] ?? {}).join(","), tradeTime: typeof data(j)[0]?.trade_last === "string" ? String(data(j)[0].trade_last).slice(0, 19) : null }));
+  await step("edgar", "an EDGAR endpoint (company search)", "edgar", urls.edgarCik("NVIDIA"), 1, (j) => ({ rows: data(j).length, fields: Object.keys(data(j)[0] ?? {}).join(",") }));
+  const onPlan = steps.filter((x) => x.ok).map((x) => x.id);
+  const notOnPlan = Object.keys(s.restricted);
+  const two = steps.find((x) => x.id === "eod")?.found.symbols;
+  const summary = !key.found
+    ? `Not probed: ${key.text}.`
+    : `${onPlan.length} of ${steps.length} probe requests answered (${onPlan.join(", ") || "none"})${notOnPlan.length ? `; not on this plan: ${notOnPlan.join(", ")}` : ""}${halted ? `; stopped: ${halted}` : ""}. ${two === 2 ? "Two symbols came back from one request." : ""} Whether a request for several symbols is counted once or once a symbol is not in the answers${Object.keys(c.rateHeaders).length ? " (the headers kept below may say)" : " and no usage header was sent"}: ${c.made} request${c.made === 1 ? "" : "s"} were made here and the site counted ${c.units}. If the dashboard's count rose by ${c.made}, a request is one whatever it carries: set /api/jobs?marketstack=cost&name=request.`;
+  const probe: Probe = { at: new Date(now()).toISOString(), key: { found: key.found, lookedFor: key.lookedFor }, steps, requests: c.made, rateHeaders: c.rateHeaders, onPlan, notOnPlan, summary };
+  await saveState(sql, s, now());
+  await keep(sql, PROBE_KEY, probe);
+  return probe;
+}
+export async function readProbe(sql: Sql): Promise<Probe | null> {
+  const [row] = await sql<{ value: unknown }>`select value from kv where key = ${PROBE_KEY}`.catch(() => []);
+  return row ? asJson<Probe>(row.value) : null;
+}
+
+// ---------------------------------------------------------------- counts and health
+export type ListingCounts = { exchanges: number; tickers: number; usTickers: number; master: number; masterInMarketstack: number; masterWithPrice: number; masterWithHistory: number; foreignWithPrice: number; siteScan: number; text: string };
+/** Tickers covered before and after: the site's own scan against the listings Marketstack now holds a close or a history for. */
+export async function marketstackListingCounts(sql: Sql): Promise<ListingCounts> {
+  const one = async (q: Promise<Array<{ n: number }>>) => Number((await q.catch(() => [{ n: 0 }]))[0]?.n ?? 0);
+  const [exchanges, tickers, usTickers, master, inMs, withPrice, withHistory, foreign, siteScan] = await Promise.all([
+    one(sql<{ n: number }>`select count(*)::int as n from marketstack_exchanges`),
+    one(sql<{ n: number }>`select count(*)::int as n from marketstack_tickers`),
+    one(sql<{ n: number }>`select count(*)::int as n from marketstack_tickers where us`),
+    one(sql<{ n: number }>`select count(*)::int as n from marketstack_queue where scope = 'us' and rank < 1000000`),
+    one(sql<{ n: number }>`select count(distinct symbol)::int as n from marketstack_tickers where us and in_master`),
+    one(sql<{ n: number }>`select count(*)::int as n from marketstack_queue where scope = 'us' and rank < 1000000 and eod_day is not null`),
+    one(sql<{ n: number }>`select count(*)::int as n from marketstack_queue where scope = 'us' and hist_status = 'stored'`),
+    one(sql<{ n: number }>`select count(*)::int as n from marketstack_queue where scope = 'world' and eod_day is not null`),
+    one(sql<{ n: number }>`select count(*)::int as n from marketstack_queue where scope = 'us' and site and rank < 1000000`),
+  ]);
+  const text = `Before: ${siteScan.toLocaleString("en-US")} US stocks in the site's own scan. Now: ${withPrice.toLocaleString("en-US")} of ${master.toLocaleString("en-US")} US listings have a stored end-of-day price, ${withHistory.toLocaleString("en-US")} have 15 years of history, and ${foreign} foreign listings have a price. Marketstack's directory: ${tickers.toLocaleString("en-US")} tickers on ${exchanges.toLocaleString("en-US")} exchanges.`;
+  return { exchanges, tickers, usTickers, master, masterInMarketstack: inMs, masterWithPrice: withPrice, masterWithHistory: withHistory, foreignWithPrice: foreign, siteScan, text };
+}
+
+/** The Marketstack block of /api/health?detail=1. Counts and words only: no price, no key, no outside request. Never throws. */
+export async function marketstackHealth(sql: Sql, deps: MsDeps = {}): Promise<Record<string, unknown>> {
+  const now = (deps.now ?? Date.now)();
+  const key = keyLine(envOf(deps));
+  try {
+    const s = await readState(sql);
+    const budget = planBudget(s?.plan, s?.cost ?? "symbol", s?.queue ?? { us: 0, world: 0 });
+    const [quota, probe, accuracy, counts] = await Promise.all([quotaNow(sql, s, budget, now), readProbe(sql), readAccuracy(sql), marketstackListingCounts(sql)]);
+    const display = s?.display ?? "on";
+    return {
+      key: { found: key.found, lookedFor: key.lookedFor },
+      licence: MS_LICENCE.line,
+      plan: quota.plan,
+      on: s?.on ?? false,
+      steps: s?.steps ?? newState().steps,
+      text: `Marketstack: ${key.text}. ${progressText(s)}`,
+      used: quota.text,
+      quota: { usedThisMonth: quota.month, allowedThisMonth: quota.cap, hardStop: HARD_STOP, usedToday: quota.day, allowedToday: quota.dayCap, countedPer: s?.cost ?? "symbol", lanes: quota.lanes },
+      budget: budget.text,
+      notOnThisPlan: s?.restricted ?? {},
+      pausedUntil: s?.pausedUntil ?? null,
+      listings: counts,
+      display: { setting: display, ...Object.fromEntries(FIELDS.map((f) => [f, gate(f, display, accuracy)])) },
+      accuracy: accuracy ? { at: accuracy.at, tickers: accuracy.tickers, fields: accuracy.fields, alpaca: accuracy.alpaca, table: accuracyTable(accuracy) } : { text: `not run yet: it starts once ${SAMPLE_TICKERS} tickers have their history stored (${s?.history.stored ?? 0} so far)`, compared: s?.acc.pos ?? 0 },
+      closesFill: s ? { on: s.steps.fill, rowsAdded: s.fill.rows, at: s.fill.at } : null,
+      probe: probe ? { at: probe.at, summary: probe.summary, steps: probe.steps, rateHeaders: probe.rateHeaders } : null,
+      note: s?.note ?? null,
+    };
+  } catch {
+    return { key: { found: key.found, lookedFor: key.lookedFor }, licence: MS_LICENCE.line, text: `Marketstack: ${key.text}. The store is not set up yet (migration marketstack_store).` };
+  }
+}
+
+// ---------------------------------------------------------------- loaders for pages and other steps (no outside request)
+// Every loader answers with the label, whether the figures may be shown, and the reason when they may not. Rows are
+// empty unless shown; `research: true` is for the site's own tests and steps only, never for a page.
+export type Loaded<Row> = Shown & { source: typeof MS_LABEL; rows: Row[] };
+async function shownFor(sql: Sql, field: Field): Promise<Shown> {
+  const s = await readState(sql).catch(() => null);
+  return gate(field, s?.display ?? "on", await readAccuracy(sql));
+}
+const loaded = <Row,>(g: Shown, research: boolean | undefined, rows: () => Promise<Row[]>): Promise<Loaded<Row>> =>
+  g.shown || research ? rows().then((r) => ({ ...g, source: MS_LABEL, rows: r })) : Promise.resolve({ ...g, source: MS_LABEL, rows: [] });
+
+/** One listing's daily closes, oldest first: `close` as traded, `closeAdj` on today's share basis (splits undone, dividends left in). For charts (charts2) and the Stocks tab (universe2). */
+export async function marketstackCloses(sql: Sql, symbol: string, opts: { from?: string; research?: boolean } = {}): Promise<Loaded<{ day: string; close: number; closeAdj: number; volume: number | null }>> {
+  const sym = toMs(symbol);
+  return loaded(await shownFor(sql, "close"), opts.research, async () => {
+    const bars = await barsOf(sql, sym);
+    const adj = new Map(splitAdjusted(bars).map((r) => [r.day, r.close]));
+    return bars.filter((b) => !opts.from || b.day >= opts.from).map((b) => ({ day: b.day, close: b.close, closeAdj: adj.get(b.day) ?? b.close, volume: b.volume }));
+  });
+}
+/** The newest stored close of each listing asked for (the listing universe's "end-of-day price"). */
+export async function marketstackLatest(sql: Sql, symbols: readonly string[], opts: { research?: boolean } = {}): Promise<Loaded<{ symbol: string; day: string; close: number; volume: number | null }>> {
+  const want = [...new Set(symbols.map(toMs))].slice(0, 2000);
+  return loaded(await shownFor(sql, "close"), opts.research, async () => (await sql<{ symbol: string; day: string; close: number; volume: number | null }>`select distinct on (symbol) symbol, day::text as day, close, volume from marketstack_eod where symbol = any(${want}::text[]) order by symbol, day desc`).map((r) => ({ symbol: r.symbol, day: String(r.day).slice(0, 10), close: Number(r.close), volume: r.volume == null ? null : Number(r.volume) })));
+}
+/** One listing's dividends, newest first: the one loader the Dividends tab calls. */
+export async function marketstackDividends(sql: Sql, symbol: string, opts: { research?: boolean } = {}): Promise<Loaded<{ exDay: string; amount: number; payDay: string | null; recordDay: string | null; declaredDay: string | null; frequency: string | null }>> {
+  const sym = toMs(symbol);
+  return loaded(await shownFor(sql, "dividend"), opts.research, async () => (await sql<{ ex_day: string; amount: number; pay_day: string | null; record_day: string | null; declared_day: string | null; frequency: string | null }>`select ex_day::text as ex_day, amount, pay_day::text as pay_day, record_day::text as record_day, declared_day::text as declared_day, frequency from marketstack_dividends where symbol = ${sym} order by ex_day desc`).map((r) => ({ exDay: String(r.ex_day).slice(0, 10), amount: Number(r.amount), payDay: r.pay_day?.slice(0, 10) ?? null, recordDay: r.record_day?.slice(0, 10) ?? null, declaredDay: r.declared_day?.slice(0, 10) ?? null, frequency: r.frequency })));
+}
+/** One listing's splits, newest first, beside feeds4's own (price_adjustments) for a cross-check. */
+export async function marketstackSplits(sql: Sql, symbol: string, opts: { research?: boolean } = {}): Promise<Loaded<{ day: string; factor: number; ratio: string }>> {
+  const sym = toMs(symbol);
+  return loaded(await shownFor(sql, "split"), opts.research, async () => (await sql<{ day: string; factor: number; ratio: string }>`select day::text as day, factor, ratio from marketstack_splits where symbol = ${sym} order by day desc`).map((r) => ({ day: String(r.day).slice(0, 10), factor: Number(r.factor), ratio: r.ratio })));
+}
+/** The newest stored body of a later tab's store: kind 'index', 'bond', 'commodity', 'commodity-history' or 'etf-holdings'. Research until its tab has a comparison of its own. */
+export async function marketstackMisc(sql: Sql, kind: string, id: string): Promise<{ source: typeof MS_LABEL; shown: false; why: string; day: string | null; body: unknown }> {
+  const [row] = await sql<{ day: string; body: unknown }>`select day::text as day, body from marketstack_misc where kind = ${kind} and id = ${id} order by day desc limit 1`.catch(() => []);
+  return { source: MS_LABEL, shown: false, why: "kept for a later tab: not compared with a second source yet", day: row ? String(row.day).slice(0, 10) : null, body: row ? asJson<unknown>(row.body) : null };
+}
+/**
+ * The price check's third source for a US stock when the market is closed: Marketstack's stored close for the last
+ * finished session. Null unless closes have passed the comparison and the row is that session's.
+ */
+export async function marketstackClosePrint(sql: Sql, symbol: string, now: number = Date.now()): Promise<{ source: string; price: number; asOf: number | null; readAt: number } | null> {
+  try {
+    if (!(await shownFor(sql, "close")).shown) return null;
+    const session = lastClosedSession(now);
+    const [row] = await sql<{ close: number; read_at: string }>`select close, read_at::text as read_at from marketstack_eod where symbol = ${toMs(symbol)} and day = ${session}::date`;
+    if (!row) return null;
+    // The session's closing auction: 16:00 New York, 21:00 UTC in winter (the print's age is not judged when closed).
+    return { source: "Marketstack (end of day)", price: Number(row.close), asOf: Date.parse(`${session}T21:00:00Z`), readAt: Date.parse(row.read_at) || now };
+  } catch {
+    return null;
+  }
+}

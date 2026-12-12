@@ -1,0 +1,545 @@
+// Marketstack on the owner's paid plan (marketstack2 round, 2026-12-09; owner: "I'm on the 49.99 plan"). Pure: the
+// plan table, the budget, the request addresses (never with a key), the parsers, the accuracy comparison and the
+// display gate. marketstack.server.ts makes the requests and keeps the store. Terms, quoted: research/marketstack-terms.md.
+//
+// THE ONE RULE THAT MATTERS MOST. The plan allows 100,000 requests a month and bills every request past that
+// (about $0.002 each), so the site stops at HARD_STOP = 80,000, counted in the database BEFORE each request
+// (api_quota id "marketstack", window month). Nothing in this file or the server file can raise that number: a plan
+// setting only ever lowers the cap (capsFor takes the smaller of 80% of the plan and HARD_STOP).
+//
+// WHAT A REQUEST COSTS. Marketstack's v1 documentation says of the `symbols` parameter: "Each symbol consumes one API
+// request. Maximum: 100 symbols", and its v2 definition says "ETF API endpoints apply a call-count multiplier of 20
+// toward your usage quota". The v2 pages do not repeat the per-symbol line, so the site counts the dearer reading
+// (cost model "symbol": a request for 100 symbols is counted as 100) until the probe or the owner's dashboard shows a
+// request is one whatever it carries; then /api/jobs?marketstack=cost&name=request switches the count, and the
+// budget (planBudget) re-sizes itself: every US listing each session becomes affordable.
+//
+// DISPLAY. A Marketstack figure is shown only when (1) the display switch is "on" (the terms reading allows figures
+// and charts on the site's own pages, never a bulk download), and (2) the accuracy comparison has passed for that
+// field (closes, splits, dividends: compareTicker, judge). Until then every loader answers "not shown" with the reason.
+
+export const MS_HOST = "api.marketstack.com";
+export const MS_BASE = `https://${MS_HOST}/v2`;
+/** The label every shown figure carries. */
+export const MS_LABEL = "Marketstack, end of day";
+export const MS_KEY_NAMES = ["MARKETSTACK_API_KEY", "MARKETSTACK_ACCESS_KEY", "MARKETSTACK_DATA"] as const;
+
+/** The key under any of its names (any case). Null when none is set or the value could not be a key. Never logged. */
+export function findMarketstackKey(env: Record<string, string | undefined>): string | null {
+  const want = new Set(MS_KEY_NAMES.map((n) => n.toLowerCase()));
+  for (const [name, value] of Object.entries(env)) {
+    if (!want.has(name.toLowerCase())) continue;
+    const v = (value ?? "").trim();
+    if (v.length >= 8 && !/\s/.test(v)) return v;
+  }
+  return null;
+}
+/** Names only: nothing about the value (not its length, not a character). */
+export function keyLine(env: Record<string, string | undefined>): { found: boolean; lookedFor: readonly string[]; text: string } {
+  const found = findMarketstackKey(env) != null;
+  return { found, lookedFor: MS_KEY_NAMES, text: `key found: ${found ? "yes" : "no"}; looked for ${MS_KEY_NAMES.join(", ")}` };
+}
+
+// ------------------------------------------------------------------ the licence reading (research/marketstack-terms.md)
+export const MS_LICENCE = {
+  plan: "Professional ($49.99 a month)",
+  commercialUse: true,
+  /** Figures and charts on the site's own pages. */
+  display: true,
+  /** No download, CSV or API of Marketstack rows: the agreement grants use, and nowhere grants passing the data on. */
+  redistribute: false,
+  attributionRequired: false,
+  line: "Professional plan: \"Commercial Use\" (pricing page); the documentation says the API is for \"financial applications, market dashboards\" and \"any platform, application, or website\". The subscription agreement grants a right \"to access and use\" and has no clause on showing, storing or crediting the data, and none that grants passing it on: figures and charts are shown with the source named; no bulk download is offered.",
+} as const;
+
+// ------------------------------------------------------------------ plans and caps
+export type PlanId = "free" | "basic" | "professional" | "business";
+export type Plan = { name: string; price: string; perMonth: number; overage: number | null; historyYears: number; intraday: boolean; realtime: boolean; commodities: boolean; indexBondEtf: boolean; edgar: boolean };
+/** As listed on marketstack.com/pricing, read 2026-12-09. */
+export const PLANS: Readonly<Record<PlanId, Plan>> = {
+  free: { name: "Free", price: "$0", perMonth: 100, overage: null, historyYears: 1, intraday: false, realtime: false, commodities: false, indexBondEtf: false, edgar: false },
+  basic: { name: "Basic", price: "$9.99", perMonth: 10_000, overage: 0.003996, historyYears: 10, intraday: true, realtime: false, commodities: false, indexBondEtf: true, edgar: false },
+  professional: { name: "Professional", price: "$49.99", perMonth: 100_000, overage: 0.0019996, historyYears: 15, intraday: true, realtime: true, commodities: true, indexBondEtf: true, edgar: false },
+  business: { name: "Business", price: "$149.99", perMonth: 500_000, overage: 0.00119992, historyYears: 15, intraday: true, realtime: true, commodities: true, indexBondEtf: true, edgar: true },
+};
+export const DEFAULT_PLAN: PlanId = "professional";
+/** The owner's rule: never past this in a month, whatever plan is set. */
+export const HARD_STOP = 80_000;
+/** Requests (not units) in one UTC minute. The provider allows 5 a second; the step asks about one a second. */
+export const PER_MINUTE = 40;
+export const REQUEST_GAP_MS = 1_200;
+export type Caps = { perMonth: number; perDay: number; perMinute: number };
+export const planOf = (plan: string | null | undefined): PlanId => (plan && plan in PLANS ? (plan as PlanId) : DEFAULT_PLAN);
+export function capsFor(plan: string | null | undefined): Caps {
+  const p = PLANS[planOf(plan)];
+  const perMonth = Math.min(HARD_STOP, Math.floor(p.perMonth * 0.8));
+  return { perMonth, perDay: Math.max(1, Math.min(perMonth, Math.floor(p.perMonth / 30))), perMinute: PER_MINUTE };
+}
+
+// ------------------------------------------------------------------ what a request costs
+export type CostModel = "symbol" | "request";
+export type Endpoint = "eod" | "splits" | "dividends" | "tickerslist" | "exchanges" | "indexlist" | "indexinfo" | "bondlist" | "bond" | "commodities" | "commoditieshistory" | "etflist" | "etfholdings" | "stockprice" | "intraday" | "edgar";
+export const ETF_MULTIPLIER = 20;
+export const MAX_SYMBOLS = 100;
+export const MAX_ROWS = 1000;
+/** Quota units one request is counted as. Never less than 1. */
+export function unitsFor(endpoint: Endpoint, symbols: number, model: CostModel): number {
+  if (endpoint === "etflist" || endpoint === "etfholdings") return ETF_MULTIPLIER;
+  const n = Math.max(1, Math.floor(symbols) || 1);
+  if (endpoint === "eod" || endpoint === "splits" || endpoint === "dividends" || endpoint === "intraday") return model === "symbol" ? n : 1;
+  return 1;
+}
+
+// ------------------------------------------------------------------ the month's budget, lane by lane
+export type LaneId = "directory" | "daily" | "catchup" | "history" | "misc" | "probe";
+export const LANES: readonly LaneId[] = ["directory", "daily", "catchup", "history", "misc", "probe"];
+export const SESSIONS_A_MONTH = 22;
+/** One ticker's 15 years: about 3,780 sessions at 1,000 rows a page is 4 requests, plus one each for splits and dividends. */
+export const HISTORY_UNITS = 6;
+export type Budget = {
+  cap: number;
+  model: CostModel;
+  lanes: Record<LaneId, number>;
+  /** Names whose close is asked for after every session (most traded first), and how often the rest come round. */
+  dailyNames: number;
+  catchupNames: number;
+  catchupEverySessions: number | null;
+  historyTickersAMonth: number;
+  reserve: number;
+  text: string;
+};
+/**
+ * How the month's cap is spent. `us`: US listings in the queue; `world`: foreign listings (always daily).
+ * Cost model "symbol": the daily lane buys cap*0.41/22 names a session and the rest of the US list comes round every
+ * N sessions inside 31% of the cap. Cost model "request": every listing every session costs us/100 requests a day.
+ */
+export function planBudget(plan: string | null | undefined, model: CostModel, counts: { us: number; world: number }): Budget {
+  const cap = capsFor(plan).perMonth;
+  const us = Math.max(0, Math.floor(counts.us));
+  const world = Math.max(0, Math.floor(counts.world));
+  const lanes: Record<LaneId, number> = { directory: Math.floor(cap * 0.01), misc: Math.floor(cap * 0.04), probe: Math.min(16, cap), daily: 0, catchup: 0, history: 0 };
+  let dailyNames: number;
+  let catchupNames = 0;
+  let every: number | null = null;
+  if (model === "request") {
+    lanes.daily = Math.min(Math.floor(cap * 0.41), Math.ceil((us + world) / MAX_SYMBOLS) * SESSIONS_A_MONTH + SESSIONS_A_MONTH);
+    dailyNames = Math.min(us, Math.floor(lanes.daily / SESSIONS_A_MONTH) * MAX_SYMBOLS - world);
+    dailyNames = Math.max(0, dailyNames);
+    lanes.history = Math.floor(cap * 0.5);
+  } else {
+    lanes.daily = Math.floor(cap * 0.41);
+    dailyNames = Math.max(0, Math.min(us, Math.floor(lanes.daily / SESSIONS_A_MONTH) - world));
+    catchupNames = us - dailyNames;
+    lanes.catchup = catchupNames ? Math.floor(cap * 0.31) : 0;
+    // Each name costs one unit a refresh; N sessions between refreshes needs catchupNames * 22 / N units a month.
+    every = catchupNames ? Math.min(SESSIONS_A_MONTH, Math.max(1, Math.ceil((catchupNames * SESSIONS_A_MONTH) / Math.max(1, lanes.catchup)))) : null;
+    lanes.history = Math.floor(cap * 0.15);
+  }
+  const spent = LANES.reduce((a, l) => a + lanes[l], 0);
+  const reserve = Math.max(0, cap - spent);
+  const historyTickersAMonth = Math.floor(lanes.history / (model === "symbol" ? HISTORY_UNITS : HISTORY_UNITS));
+  const text =
+    `The site stops at ${cap.toLocaleString("en-US")} a month (the plan allows ${PLANS[planOf(plan)].perMonth.toLocaleString("en-US")}; past that each request is billed). ` +
+    (model === "symbol"
+      ? `Counted one per symbol asked for: ${dailyNames.toLocaleString("en-US")} US names and ${world} foreign listings after every session (${lanes.daily.toLocaleString("en-US")}), the other ${catchupNames.toLocaleString("en-US")} US listings every ${every ?? 0} sessions (${lanes.catchup.toLocaleString("en-US")}), `
+      : `Counted one per request: all ${us.toLocaleString("en-US")} US listings and ${world} foreign listings after every session (${lanes.daily.toLocaleString("en-US")}), `) +
+    `15-year history for ${historyTickersAMonth.toLocaleString("en-US")} tickers a month (${lanes.history.toLocaleString("en-US")}), the directory ${lanes.directory.toLocaleString("en-US")}, indexes, bonds, commodities and fund holdings ${lanes.misc.toLocaleString("en-US")}, ${reserve.toLocaleString("en-US")} left unspent.`;
+  return { cap, model, lanes, dailyNames, catchupNames, catchupEverySessions: every, historyTickersAMonth, reserve, text };
+}
+/** A lane's share of one day: a twentieth of its month (so a month's lane cannot be spent in a day by a fault). */
+export const laneDayCap = (laneMonth: number): number => Math.max(1, Math.ceil(laneMonth / 20));
+
+/** A provider's own count from its answer headers, when it sends one (names differ by gateway: matched loosely). */
+export function usageFromHeaders(headers: { forEach: (fn: (value: string, key: string) => void) => void }): { limit: number | null; remaining: number | null; seen: Record<string, string> } {
+  let limit: number | null = null;
+  let remaining: number | null = null;
+  const seen: Record<string, string> = {};
+  headers.forEach((value, key) => {
+    const k = key.toLowerCase();
+    if (!/rate|limit|remaining|quota|retry-after/.test(k)) return;
+    seen[k] = String(value).slice(0, 80);
+    const n = Number(value);
+    if (!Number.isFinite(n) || !/month|quota/.test(k)) return;
+    if (/remaining/.test(k)) remaining = n;
+    else if (/limit/.test(k)) limit = n;
+  });
+  return { limit, remaining, seen };
+}
+
+// ------------------------------------------------------------------ symbols
+/** The site's symbol in Marketstack's form: upper case, class shares with a dot ("BRK-B" and "BRK/B" are "BRK.B"). */
+export const toMs = (symbol: string): string => String(symbol ?? "").trim().toUpperCase().replace(/[-/ ]+/g, ".");
+export const cleanSymbol = (s: string): string | null => (/^[A-Z0-9][A-Z0-9.\-]{0,19}$/.test(s) ? s : null);
+/** US venues by MIC as Marketstack names them (the EOD endpoint's own list: NASDAQ, NYSE, NYSE ARCA, BATS, PINK, OTCQB). */
+export const US_MICS: ReadonlySet<string> = new Set(["XNAS", "XNYS", "ARCX", "XASE", "BATS", "IEXG", "OTCM", "PINX", "OTCB", "OTCQ", "PINC", "PSGM", "EXPM", "XNGS", "XNCM", "XNMS", "OOTC"]);
+
+// ------------------------------------------------------------------ request addresses (the key is added by the server, last)
+const q = (params: Record<string, string | number | null | undefined>) =>
+  Object.entries(params)
+    .filter(([, v]) => v != null && v !== "")
+    .map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`)
+    .join("&");
+const syms = (symbols: readonly string[]) => symbols.map((s) => encodeURIComponent(s)).join(",");
+export const urls = {
+  eod: (symbols: readonly string[], from: string, to: string, offset = 0, sort: "ASC" | "DESC" = "DESC") => `${MS_BASE}/eod?symbols=${syms(symbols)}&${q({ date_from: from, date_to: to, limit: MAX_ROWS, offset, sort })}`,
+  splits: (symbol: string, from?: string) => `${MS_BASE}/splits?symbols=${syms([symbol])}&${q({ date_from: from, limit: MAX_ROWS })}`,
+  dividends: (symbol: string, from?: string) => `${MS_BASE}/dividends?symbols=${syms([symbol])}&${q({ date_from: from, limit: MAX_ROWS })}`,
+  tickers: (offset: number) => `${MS_BASE}/tickerslist?${q({ limit: MAX_ROWS, offset })}`,
+  exchanges: (offset: number) => `${MS_BASE}/exchanges?${q({ limit: MAX_ROWS, offset })}`,
+  indexList: () => `${MS_BASE}/indexlist?${q({ limit: MAX_ROWS })}`,
+  indexInfo: (index: string) => `${MS_BASE}/indexinfo?${q({ index })}`,
+  bondList: () => `${MS_BASE}/bondlist?${q({ limit: MAX_ROWS })}`,
+  bond: (country: string) => `${MS_BASE}/bond?${q({ country })}`,
+  commodity: (name: string) => `${MS_BASE}/commodities?${q({ commodity_name: name })}`,
+  commodityHistory: (name: string, from: string, to: string) => `${MS_BASE}/commoditieshistory?${q({ commodity_name: name, date_from: from, date_to: to, frequency: "daily" })}`,
+  etfHoldings: (ticker: string) => `${MS_BASE}/etfholdings?${q({ ticker })}`,
+  stockPrice: (ticker: string) => `${MS_BASE}/stockprice?${q({ ticker })}`,
+  intradayLatest: (symbol: string) => `${MS_BASE}/intraday/latest?symbols=${syms([symbol])}&${q({ interval: "15min", limit: 1 })}`,
+  edgarCik: (name: string) => `${MS_BASE}/cik_code?${q({ company_name: name })}`,
+} as const;
+/** The key goes on last, by the server, in the one place a request is made. Nothing else ever holds the full address. */
+export const withKey = (url: string, key: string): string => `${url}${url.includes("?") ? "&" : "?"}access_key=${encodeURIComponent(key)}`;
+
+// ------------------------------------------------------------------ parsers (shapes: Marketstack's published v2 definition)
+type Rec = Record<string, unknown>;
+const arr = (v: unknown): Rec[] => (Array.isArray(v) ? (v.filter((x) => x && typeof x === "object") as Rec[]) : []);
+const str = (v: unknown): string | null => (typeof v === "string" && v.trim() !== "" ? v.trim() : null);
+const num = (v: unknown): number | null => {
+  const n = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v.replace(/,/g, "")) : NaN;
+  return Number.isFinite(n) ? n : null;
+};
+const day = (v: unknown): string | null => {
+  const s = str(v)?.slice(0, 10) ?? null;
+  return s && /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(`${s}T00:00:00Z`)) ? s : null;
+};
+export type Pagination = { limit: number; offset: number; count: number; total: number };
+export function pagination(json: unknown): Pagination | null {
+  const p = (json as { pagination?: Rec } | null)?.pagination;
+  if (!p) return null;
+  const [limit, offset, count, total] = [num(p.limit), num(p.offset), num(p.count), num(p.total)];
+  return limit == null || count == null ? null : { limit, offset: offset ?? 0, count, total: total ?? count };
+}
+
+export type Bar = { symbol: string; day: string; open: number | null; high: number | null; low: number | null; close: number; volume: number | null; adjClose: number | null; splitFactor: number; dividend: number; exchange: string | null; currency: string | null };
+/** End-of-day rows. A row without a symbol, a day or a positive close is dropped; a split factor that is not a positive number reads as 1. */
+export function parseEod(json: unknown): Bar[] {
+  const out: Bar[] = [];
+  for (const r of arr((json as { data?: unknown } | null)?.data)) {
+    const symbol = str(r.symbol)?.toUpperCase();
+    const d = day(r.date);
+    const close = num(r.close);
+    if (!symbol || !d || close == null || !(close > 0)) continue;
+    const sf = num(r.split_factor);
+    const dv = num(r.dividend);
+    const pos = (x: number | null) => (x != null && x > 0 ? x : null);
+    out.push({ symbol, day: d, open: pos(num(r.open)), high: pos(num(r.high)), low: pos(num(r.low)), close, volume: (() => { const v = num(r.volume); return v != null && v >= 0 ? v : null; })(), adjClose: pos(num(r.adj_close)), splitFactor: sf != null && sf > 0 ? sf : 1, dividend: dv != null && dv > 0 ? dv : 0, exchange: str(r.exchange) ?? str(r.exchange_code), currency: str(r.price_currency) });
+  }
+  return out;
+}
+export type Split = { symbol: string; day: string; factor: number; ratio: string };
+export function parseSplits(json: unknown): Split[] {
+  const out: Split[] = [];
+  for (const r of arr((json as { data?: unknown } | null)?.data)) {
+    const symbol = str(r.symbol)?.toUpperCase();
+    const d = day(r.date);
+    const factor = num(r.split_factor);
+    if (!symbol || !d || factor == null || !(factor > 0) || factor === 1) continue;
+    out.push({ symbol, day: d, factor, ratio: str(r.stock_split) ?? "" });
+  }
+  return out;
+}
+export type Dividend = { symbol: string; exDay: string; amount: number; payDay: string | null; recordDay: string | null; declaredDay: string | null; frequency: string | null };
+export function parseDividends(json: unknown): Dividend[] {
+  const out: Dividend[] = [];
+  for (const r of arr((json as { data?: unknown } | null)?.data)) {
+    const symbol = str(r.symbol)?.toUpperCase();
+    const d = day(r.date);
+    const amount = num(r.dividend);
+    if (!symbol || !d || amount == null || !(amount > 0)) continue;
+    out.push({ symbol, exDay: d, amount, payDay: day(r.payment_date), recordDay: day(r.record_date), declaredDay: day(r.declaration_date), frequency: str(r.distr_freq) });
+  }
+  return out;
+}
+export type DirTicker = { symbol: string; name: string; mic: string; countryCode: string | null; hasEod: boolean | null; hasIntraday: boolean | null; us: boolean };
+export function parseTickers(json: unknown): DirTicker[] {
+  const out: DirTicker[] = [];
+  for (const r of arr((json as { data?: unknown } | null)?.data)) {
+    const symbol = (str(r.ticker) ?? str(r.symbol))?.toUpperCase();
+    const ex = (r.stock_exchange && typeof r.stock_exchange === "object" ? r.stock_exchange : {}) as Rec;
+    const mic = str(ex.mic)?.toUpperCase() ?? "";
+    if (!symbol || symbol.length > 24) continue;
+    const cc = str(ex.country_code)?.toUpperCase() ?? null;
+    const bool = (v: unknown) => (typeof v === "boolean" ? v : null);
+    out.push({ symbol, name: (str(r.name) ?? "").slice(0, 160), mic, countryCode: cc, hasEod: bool(r.has_eod), hasIntraday: bool(r.has_intraday), us: US_MICS.has(mic) || (cc === "US" && !symbol.includes(".")) });
+  }
+  return out;
+}
+export type DirExchange = { mic: string; name: string; acronym: string | null; country: string | null; countryCode: string | null; city: string | null; website: string | null; status: string | null };
+export function parseExchanges(json: unknown): DirExchange[] {
+  const out: DirExchange[] = [];
+  for (const r of arr((json as { data?: unknown } | null)?.data)) {
+    const mic = str(r.mic)?.toUpperCase();
+    if (!mic || mic.length > 12) continue;
+    out.push({ mic, name: (str(r.name) ?? "").slice(0, 160), acronym: str(r.acronym), country: str(r.country), countryCode: str(r.country_code)?.toUpperCase() ?? null, city: str(r.city), website: str(r.website), status: str(r.exchange_status) });
+  }
+  return out;
+}
+/** Any answer's rows, as stored for the later tabs (indexes, bonds, commodities, fund holdings): the documented containers, in order. */
+export function miscRows(json: unknown): Rec[] {
+  if (Array.isArray(json)) return arr(json);
+  const j = (json ?? {}) as Rec;
+  if (Array.isArray(j.data)) return arr(j.data);
+  const result = j.result as Rec | undefined;
+  if (result && Array.isArray(result.data)) return arr(result.data);
+  const output = j.output as Rec | undefined;
+  if (output && Array.isArray(output.holdings)) return [{ basics: j.basics ?? null, attributes: output.attributes ?? null, holdings: arr(output.holdings).slice(0, 5000) }];
+  if (j.data && typeof j.data === "object") return [j.data as Rec];
+  return [];
+}
+export const benchmarkNames = (json: unknown): string[] => arr((json as { data?: unknown } | null)?.data).map((r) => str(r.benchmark)).filter((x): x is string => x != null);
+
+// ------------------------------------------------------------------ closes on today's share basis
+/**
+ * Closes with every later split undone (what Yahoo's chart shows and closes_daily stores): close divided by the
+ * product of the split factors that took effect AFTER that day. Marketstack's split_factor sits on the split's
+ * effective day (a 4-for-1 is 4). Dividends are left in: this is not a total-return series. `bars` in any order.
+ */
+export function splitAdjusted(bars: ReadonlyArray<Pick<Bar, "day" | "close" | "splitFactor">>): Array<{ day: string; close: number }> {
+  const sorted = bars.slice().sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
+  const out: Array<{ day: string; close: number }> = new Array(sorted.length);
+  let later = 1;
+  for (let i = sorted.length - 1; i >= 0; i--) {
+    out[i] = { day: sorted[i].day, close: sorted[i].close / later };
+    const f = sorted[i].splitFactor;
+    if (Number.isFinite(f) && f > 0 && f !== 1) later *= f;
+  }
+  return out;
+}
+/** Splits and dividends as the daily rows themselves carry them (a cross-check on the two event endpoints). */
+export function eventsFromBars(bars: readonly Bar[]): { splits: Array<{ day: string; factor: number }>; dividends: Array<{ day: string; amount: number }> } {
+  const splits: Array<{ day: string; factor: number }> = [];
+  const dividends: Array<{ day: string; amount: number }> = [];
+  for (const b of bars) {
+    if (b.splitFactor !== 1) splits.push({ day: b.day, factor: b.splitFactor });
+    if (b.dividend > 0) dividends.push({ day: b.day, amount: b.dividend });
+  }
+  return { splits, dividends };
+}
+
+// ------------------------------------------------------------------ the stored pack (one row a ticker)
+export type Pack = { v: 1; symbol: string; d: string[]; o: Array<number | null>; h: Array<number | null>; l: Array<number | null>; c: number[]; vol: Array<number | null>; a: Array<number | null>; sf: number[]; dv: number[] };
+export function packBars(symbol: string, bars: readonly Bar[]): Pack {
+  const byDay = new Map<string, Bar>();
+  for (const b of bars) byDay.set(b.day, b);
+  const s = [...byDay.values()].sort((x, y) => (x.day < y.day ? -1 : 1));
+  return { v: 1, symbol, d: s.map((b) => b.day), o: s.map((b) => b.open), h: s.map((b) => b.high), l: s.map((b) => b.low), c: s.map((b) => b.close), vol: s.map((b) => b.volume), a: s.map((b) => b.adjClose), sf: s.map((b) => b.splitFactor), dv: s.map((b) => b.dividend) };
+}
+export function unpackBars(p: Pack): Bar[] {
+  return p.d.map((d, i) => ({ symbol: p.symbol, day: d, open: p.o[i] ?? null, high: p.h[i] ?? null, low: p.l[i] ?? null, close: p.c[i], volume: p.vol[i] ?? null, adjClose: p.a[i] ?? null, splitFactor: p.sf[i] ?? 1, dividend: p.dv[i] ?? 0, exchange: null, currency: null }));
+}
+
+// ------------------------------------------------------------------ the accuracy comparison and the gate
+// Written before any Marketstack row was read (2026-12-09). The bands are the price check's own (price-consensus.ts):
+// 0.5% for a close of $5 or more, 2% under $5. A field passes when the comparison is large enough and the share of
+// disagreements is at or under its bar; a field that has not been compared, or was compared on too little, is not shown.
+export type Field = "close" | "split" | "dividend";
+export const FIELDS: readonly Field[] = ["close", "split", "dividend"];
+export const SAMPLE_TICKERS = 200;
+export const SAMPLE_DAYS = 250;
+export const PASS = {
+  close: { minN: 20_000, minTickers: 150, maxDisagree: 0.01 },
+  split: { minN: 10, minTickers: 150, maxDisagree: 0.05 },
+  dividend: { minN: 200, minTickers: 150, maxDisagree: 0.05 },
+} as const;
+export const closeBand = (price: number): number => (price < 5 ? 0.02 : 0.005);
+const dayGap = (a: string, b: string) => Math.abs(Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86_400_000;
+export type Tally = { n: number; disagree: number; examples: string[] };
+const tally = (): Tally => ({ n: 0, disagree: 0, examples: [] });
+const miss = (t: Tally, text: string) => {
+  t.disagree++;
+  if (t.examples.length < 3) t.examples.push(text);
+};
+export type TickerCheck = { symbol: string; close: Tally; split: Tally; dividend: Tally; alpaca: Tally };
+export type OtherSeries = { closes: ReadonlyArray<{ day: string; close: number }>; splits: ReadonlyArray<{ day: string; factor: number }>; dividends: ReadonlyArray<{ day: string; amount: number }> };
+/**
+ * One ticker: Marketstack against Yahoo (closes on today's share basis, splits, dividends) and, for closes only,
+ * against Alpaca's IEX daily bar (a witness: IEX is one exchange, so its last trade is not the official close, and it
+ * does not gate). Days are compared only where both sources have one, inside the window; an event counts as matched
+ * when the other source has one within 4 days with the same size (2%, or half a cent for a dividend).
+ */
+export function compareTicker(symbol: string, ms: readonly Bar[], yahoo: OtherSeries, alpaca: ReadonlyArray<{ day: string; close: number }> | null, window: { from: string; to: string }): TickerCheck {
+  const out: TickerCheck = { symbol, close: tally(), split: tally(), dividend: tally(), alpaca: tally() };
+  const inWin = (d: string) => d >= window.from && d <= window.to;
+  const adj = new Map(splitAdjusted(ms).map((r) => [r.day, r.close]));
+  for (const y of yahoo.closes) {
+    const m = adj.get(y.day);
+    if (m == null || !inWin(y.day) || !(y.close > 0)) continue;
+    out.close.n++;
+    if (Math.abs(m / y.close - 1) > closeBand(y.close)) miss(out.close, `${symbol} ${y.day}: Marketstack ${m.toFixed(4)}, Yahoo ${y.close.toFixed(4)}`);
+  }
+  if (alpaca) {
+    for (const a of alpaca) {
+      const m = adj.get(a.day);
+      if (m == null || !inWin(a.day) || !(a.close > 0)) continue;
+      out.alpaca.n++;
+      if (Math.abs(m / a.close - 1) > 2 * closeBand(a.close)) miss(out.alpaca, `${symbol} ${a.day}: Marketstack ${m.toFixed(4)}, Alpaca (IEX) ${a.close.toFixed(4)}`);
+    }
+  }
+  const ev = eventsFromBars(ms.filter((b) => inWin(b.day)));
+  const ySplits = yahoo.splits.filter((s) => inWin(s.day));
+  const yDivs = yahoo.dividends.filter((d) => inWin(d.day));
+  const both = <A extends { day: string }, B extends { day: string }>(t: Tally, mine: readonly A[], theirs: readonly B[], same: (a: A, b: B) => boolean, text: (side: string, x: { day: string }) => string) => {
+    const used = new Set<number>();
+    for (const a of mine) {
+      t.n++;
+      const i = theirs.findIndex((b, k) => !used.has(k) && dayGap(a.day, b.day) <= 4 && same(a, b));
+      if (i < 0) miss(t, text("only Marketstack", a));
+      else used.add(i);
+    }
+    theirs.forEach((b, k) => {
+      if (used.has(k)) return;
+      t.n++;
+      miss(t, text("only Yahoo", b));
+    });
+  };
+  both(out.split, ev.splits, ySplits, (a, b) => Math.abs(a.factor / b.factor - 1) <= 0.02, (side, x) => `${symbol} split near ${x.day}: ${side}`);
+  both(out.dividend, ev.dividends, yDivs, (a, b) => Math.abs(a.amount - b.amount) <= Math.max(0.005, 0.02 * b.amount), (side, x) => `${symbol} dividend near ${x.day}: ${side}`);
+  return out;
+}
+export type FieldResult = { n: number; tickers: number; disagree: number; rate: number | null; pass: boolean; why: string; examples: string[] };
+export type Accuracy = { at: string; window: { from: string; to: string }; tickers: number; fields: Record<Field, FieldResult>; alpaca: { n: number; disagree: number; rate: number | null; note: string } };
+/** The sample's totals and the verdict for each field. */
+export function judge(checks: readonly TickerCheck[], window: { from: string; to: string }, at: string): Accuracy {
+  const field = (f: Field): FieldResult => {
+    const bar = PASS[f];
+    const n = checks.reduce((a, c) => a + c[f].n, 0);
+    const disagree = checks.reduce((a, c) => a + c[f].disagree, 0);
+    const tickers = checks.length;
+    const rate = n ? disagree / n : null;
+    const enough = n >= bar.minN && tickers >= bar.minTickers;
+    const pass = enough && rate != null && rate <= bar.maxDisagree;
+    const why = !enough ? `not enough compared yet: ${n} of ${bar.minN} needed across ${tickers} of ${bar.minTickers} tickers` : pass ? `${(100 * (rate ?? 0)).toFixed(2)}% disagree, at or under the ${(100 * bar.maxDisagree).toFixed(0)}% bar` : `${(100 * (rate ?? 0)).toFixed(2)}% disagree, over the ${(100 * bar.maxDisagree).toFixed(0)}% bar`;
+    return { n, tickers, disagree, rate, pass, why, examples: checks.flatMap((c) => c[f].examples).slice(0, 8) };
+  };
+  const an = checks.reduce((a, c) => a + c.alpaca.n, 0);
+  const ad = checks.reduce((a, c) => a + c.alpaca.disagree, 0);
+  return { at, window, tickers: checks.length, fields: { close: field("close"), split: field("split"), dividend: field("dividend") }, alpaca: { n: an, disagree: ad, rate: an ? ad / an : null, note: "Alpaca's daily bar is IEX only (one exchange): a witness at twice the band, not part of the gate" } };
+}
+export type Shown = { shown: boolean; why: string | null };
+/** May a Marketstack figure of this kind be put on a page? */
+export function gate(field: Field, display: "on" | "research", accuracy: Accuracy | null): Shown {
+  if (display !== "on") return { shown: false, why: "Marketstack is set to research only" };
+  const f = accuracy?.fields[field];
+  if (!f) return { shown: false, why: "not shown yet: the comparison with Yahoo and Alpaca has not been run" };
+  return f.pass ? { shown: true, why: null } : { shown: false, why: `not shown: ${f.why}` };
+}
+/** The accuracy table, for the research file and the health page. */
+export function accuracyTable(a: Accuracy | null): string {
+  if (!a) return "The comparison has not been run yet.";
+  const row = (name: string, n: number, d: number, rate: number | null, verdict: string) => `| ${name} | ${n.toLocaleString("en-US")} | ${d.toLocaleString("en-US")} | ${rate == null ? "n/a" : `${(100 * rate).toFixed(2)}%`} | ${verdict} |`;
+  return [
+    `Compared ${a.at.slice(0, 10)}: ${a.tickers} US tickers, ${a.window.from} to ${a.window.to}.`,
+    "",
+    "| Field | Compared | Disagree | Rate | Verdict |",
+    "|---|---|---|---|---|",
+    ...FIELDS.map((f) => row(`${f === "close" ? "Closes" : f === "split" ? "Splits" : "Dividends"} vs Yahoo`, a.fields[f].n, a.fields[f].disagree, a.fields[f].rate, a.fields[f].pass ? "passed: may be shown" : a.fields[f].why)),
+    row("Closes vs Alpaca (IEX), witness", a.alpaca.n, a.alpaca.disagree, a.alpaca.rate, "not part of the gate"),
+  ].join("\n");
+}
+/** A fixed pseudo-random order for the sample (FNV-1a of the symbol with a fixed salt): any prefix is a fair sample. */
+export function sampleKey(symbol: string): number {
+  let h = 0x811c9dc5;
+  for (const ch of `ms2|${symbol}`) {
+    h ^= ch.charCodeAt(0);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h;
+}
+
+// ------------------------------------------------------------------ the step's kept state
+export type StepId = "directory" | "eod" | "history" | "misc" | "accuracy" | "fill";
+export const STEPS: readonly StepId[] = ["directory", "eod", "history", "misc", "accuracy", "fill"];
+export type State = {
+  on: boolean;
+  plan: PlanId;
+  cost: CostModel;
+  display: "on" | "research";
+  steps: Record<StepId, boolean>;
+  keyRefused: boolean;
+  pausedUntil: string | null;
+  pauseWhy: string | null;
+  /** Endpoints the plan refused (403): written down with the day, never asked again. */
+  restricted: Record<string, string>;
+  dir: { month: string | null; stage: "exchanges" | "tickers" | "done"; offset: number; tickers: number; us: number; exchanges: number };
+  queue: { builtAt: string | null; us: number; world: number; rankedAt: string | null };
+  history: { stored: number; empty: number; failed: number; emptyRun: number };
+  misc: { day: Record<string, string>; bad: string[]; commodityAt: number; histCursor: number };
+  acc: { pos: number; pausedUntil: string | null; at: string | null };
+  fill: { cursor: number; rows: number; at: string | null };
+  note: string | null;
+  updatedAt: string | null;
+};
+export const newState = (): State => ({
+  on: false,
+  plan: DEFAULT_PLAN,
+  cost: "symbol",
+  display: "on",
+  // Stage A (2026-12-12): the store parts are on once the step is; the comparison with Yahoo and Alpaca and the
+  // closes_daily fill stay off until they are switched on by name (/api/jobs?marketstack=step&name=accuracy&on=1).
+  steps: { directory: true, eod: true, history: true, misc: true, accuracy: false, fill: false },
+  keyRefused: false,
+  pausedUntil: null,
+  pauseWhy: null,
+  restricted: {},
+  dir: { month: null, stage: "exchanges", offset: 0, tickers: 0, us: 0, exchanges: 0 },
+  queue: { builtAt: null, us: 0, world: 0, rankedAt: null },
+  history: { stored: 0, empty: 0, failed: 0, emptyRun: 0 },
+  misc: { day: {}, bad: [], commodityAt: 0, histCursor: 0 },
+  acc: { pos: 0, pausedUntil: null, at: null },
+  fill: { cursor: 0, rows: 0, at: null },
+  note: null,
+  updatedAt: null,
+});
+/** A stored state with any missing part filled from a new one (an older row never breaks a newer build). */
+export function mergeState(kept: Partial<State> | null | undefined): State {
+  const d = newState();
+  const k = kept ?? {};
+  return { ...d, ...k, plan: planOf(k.plan), cost: k.cost === "request" ? "request" : "symbol", display: k.display === "research" ? "research" : "on", steps: { ...d.steps, ...(k.steps ?? {}) }, restricted: { ...(k.restricted ?? {}) }, dir: { ...d.dir, ...(k.dir ?? {}) }, queue: { ...d.queue, ...(k.queue ?? {}) }, history: { ...d.history, ...(k.history ?? {}) }, misc: { ...d.misc, ...(k.misc ?? {}) }, acc: { ...d.acc, ...(k.acc ?? {}) }, fill: { ...d.fill, ...(k.fill ?? {}) } };
+}
+/** A run of tickers with no history that switches the history step off (a wrong symbol form must not spend the month). */
+export const EMPTY_RUN_STOP = 25;
+export const HISTORY_TRIES = 3;
+export const REFUSAL_PAUSE_MS = 24 * 3600_000;
+/** A plan refusal (403) holds the host for an hour for every reader (polite-fetch.ts): the step waits it out. */
+export const PLAN_REFUSAL_PAUSE_MS = 65 * 60_000;
+
+// ------------------------------------------------------------------ what the later tabs' stores ask for
+export const WORLD_BONDS: readonly string[] = ["united states", "germany", "united kingdom", "japan", "france", "italy", "canada", "australia", "china", "india"];
+export const COMMODITIES: readonly string[] = ["gold", "silver", "copper", "platinum", "aluminum", "crude oil", "brent", "natural gas", "gasoline", "heating oil", "corn", "wheat", "soybeans", "coffee", "sugar", "cotton", "live cattle", "lean hogs"];
+export const INDEX_WANTED = /s&p 500|dow jones|nasdaq|russell 2000|ftse 100|dax|cac 40|nikkei 225|hang seng|euro stoxx 50|tsx|asx 200|sensex|kospi|shanghai/i;
+export const MAX_INDEXES = 15;
+export const MAX_FUNDS_A_MONTH = 30;
+
+/** The queue's order: names with a measured dollar volume first (largest first), then the site's own stocks, then by kind, then by symbol. */
+export type QueueSeed = { symbol: string; kind: string; etf: boolean; site: boolean; dollarVolume: number | null };
+const KIND_ORDER: Record<string, number> = { s: 0, a: 1, f: 2, p: 3, n: 4, u: 5, w: 6, r: 7 };
+export function rankQueue(rows: readonly QueueSeed[]): QueueSeed[] {
+  return rows.slice().sort((a, b) => {
+    const av = a.dollarVolume != null && a.dollarVolume > 0 ? a.dollarVolume : -1;
+    const bv = b.dollarVolume != null && b.dollarVolume > 0 ? b.dollarVolume : -1;
+    if (av !== bv) return bv - av;
+    if (a.site !== b.site) return a.site ? -1 : 1;
+    const ak = KIND_ORDER[a.kind] ?? 9;
+    const bk = KIND_ORDER[b.kind] ?? 9;
+    return ak - bk || (a.symbol < b.symbol ? -1 : a.symbol > b.symbol ? 1 : 0);
+  });
+}
+
+export function progressText(s: State | null): string {
+  if (!s) return "Marketstack: never switched on.";
+  if (!s.on) return "Marketstack: off (switch on with /api/jobs?mode=marketstack-on).";
+  if (s.keyRefused) return "Marketstack: stopped, the key was not accepted (401).";
+  const parts = [`plan ${PLANS[s.plan].name}`, `counted per ${s.cost}`, `directory ${s.dir.stage === "done" ? `read (${s.dir.tickers.toLocaleString("en-US")} tickers, ${s.dir.us.toLocaleString("en-US")} on US venues)` : `being read (${s.dir.tickers.toLocaleString("en-US")} so far)`}`, `queue ${s.queue.us.toLocaleString("en-US")} US and ${s.queue.world} foreign listings`, `15-year history stored for ${s.history.stored.toLocaleString("en-US")} (${s.history.empty} empty, ${s.history.failed} failed)`];
+  if (s.pausedUntil) parts.push(`paused until ${s.pausedUntil.slice(0, 16)}Z (${s.pauseWhy ?? "refused"})`);
+  return `Marketstack: ${parts.join("; ")}.`;
+}

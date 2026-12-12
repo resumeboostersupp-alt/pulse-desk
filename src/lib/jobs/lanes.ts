@@ -204,6 +204,8 @@ export const STEP_PLAN: Readonly<Record<string, { lane: Lane; hosts: readonly st
   "revgrowth history": { lane: "stocks", hosts: ["www.sec.gov"] },
   // Tiingo, research only (tiingo-research.server.ts): the public ticker list once, then one ticker's bars a request.
   "tiingo history": { lane: "stocks", hosts: ["api.tiingo.com", "apimedia.tiingo.com"] },
+  // Marketstack on the paid plan (marketstack.server.ts): its own host, and Yahoo and Alpaca for the accuracy comparison.
+  "marketstack": { lane: "stocks", hosts: ["api.marketstack.com", "data.alpaca.markets", "query1.finance.yahoo.com"] },
   "bets": { lane: "bets", hosts: ["@readers", "api.elections.kalshi.com", "api.fiscaldata.treasury.gov"] },
 };
 
@@ -233,6 +235,9 @@ export const SHARED_HOSTS: Readonly<Record<string, { owner: Lane; lanes: readonl
   "apps.bea.gov": { owner: "stocks", lanes: ["bets", "feeds", "stocks"], why: "reached by the bets lane's question answers; read by feeds' warm step (feeds round 3)" },
   "cdn.cboe.com": { owner: "stocks", lanes: ["bets", "stocks"], why: "reached by the bets lane's question answers" },
   "data-api.ecb.europa.eu": { owner: "house", lanes: ["bets", "house"], why: "reached by the bets lane's question answers" },
+  // Only the stocks lane's Marketstack step asks this host (every request counted against the month's stop); the feeds
+  // lane's kept copy of foreign closes is filled from that step's store and makes no request of its own.
+  "api.marketstack.com": { owner: "stocks", lanes: ["feeds", "stocks"], why: "asked by the stocks lane's Marketstack step only; the feeds lane's copy is filled from its store" },
   "data.alpaca.markets": { owner: "stocks", lanes: ["house", "stocks"], why: "read directly by house (1 step)" },
   "data.cdc.gov": { owner: "feeds", lanes: ["bets", "feeds"], why: "reached by the bets lane's question answers" },
   "earthquake.usgs.gov": { owner: "feeds", lanes: ["bets", "feeds"], why: "read by feeds' warm step (feeds round 3); reached by the bets lane's question answers" },

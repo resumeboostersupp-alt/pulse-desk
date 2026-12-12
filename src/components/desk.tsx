@@ -97,6 +97,7 @@ import { StatusStrip } from "@/components/status-strip";
 import { ActionBoard } from "@/components/action-board";
 import { MarketCard } from "@/components/market-card";
 import { PriceChart, spanBarsOf, type Span } from "@/components/price-chart";
+import { CATALYST_ONLY_PARAM, CATALYST_PARAM } from "@/lib/chart-catalysts";
 import { KeyStats, RelatedTickers, TickerPrice, TickerStrip, compareIdOf, profileFlags, useCompareBars, useTickerProfile } from "@/components/ticker-header";
 import { DaySpark } from "@/components/day-spark";
 import { CoinDesk } from "@/components/coin-desk";
@@ -823,6 +824,11 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
     const cur = new URLSearchParams(window.location.search);
     const curView = cur.get("v");
     if (curView && (cur.get("tab") ?? (cur.has("s") ? "markets" : "today")) === tab) params.set("v", curView);
+    // The price chart's catalyst chips live in the address too (chart-catalysts.ts): another market keeps them.
+    if (tab === "markets") {
+      const had = new URLSearchParams(window.location.search);
+      for (const name of [CATALYST_PARAM, CATALYST_ONLY_PARAM]) if (had.get(name)) params.set(name, had.get(name) as string);
+    }
     const query = params.toString();
     const next = `${window.location.pathname}${query ? `?${query}` : ""}`;
     if (next !== `${window.location.pathname}${window.location.search}`) window.history.pushState(null, "", next);

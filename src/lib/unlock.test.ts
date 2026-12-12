@@ -54,11 +54,11 @@ test("verdicts: the holds that were held only for being non-commercial are built
   for (const id of ["tomorrow-io", "massive", "eodhd", "api-ninjas", "gridiron", "mysportsfeeds", "thesportsdb", "synoptic"]) assert.equal(by(id).display, "internal", id);
   // Every source read under personal-use terms says so, and the page lists them under the brief's sentence.
   const personal = personalSources().map((s) => s.id).sort();
-  assert.deepEqual(personal, ["alpha-vantage", "api-ninjas", "eodhd", "gridiron", "marketstack", "massive", "mysportsfeeds", "open-meteo", "thesportsdb", "tmdb", "tomorrow-io", "xweather"]);
+  assert.deepEqual(personal, ["alpha-vantage", "api-ninjas", "eodhd", "gridiron", "massive", "mysportsfeeds", "open-meteo", "thesportsdb", "tmdb", "tomorrow-io", "xweather"]);
   assert.equal(PERSONAL_SENTENCE, "This site is personal and non-commercial; these sources are used under their personal-use terms");
   const v = personalUseView({ nonCommercial: true });
   assert.equal(v.sentence, `${PERSONAL_SENTENCE}.`);
-  assert.equal(v.sources.length, 12);
+  assert.equal(v.sources.length, 11);
   assert.match(personalUseView({ nonCommercial: false }).sentence, /marked commercial .*switched off/);
 });
 
@@ -89,8 +89,9 @@ test("the owner's saved name Tomorrow_DATA is found whatever its case", () => {
 });
 
 test("the one gate: with SITE_NONCOMMERCIAL=0 no request reaches a personal-use host by any route (Open-Meteo, Alpha Vantage, TMDB included); other hosts pass", async () => {
-  for (const h of ["api.open-meteo.com", "archive-api.open-meteo.com", "www.alphavantage.co", "api.themoviedb.org", "api.tomorrow.io", "api.mysportsfeeds.com", "api.marketstack.com"]) assert.ok(personalHost(h), h);
-  for (const h of ["api.weather.gov", "api.openweathermap.org", "notopen-meteo.com", "api.balldontlie.io"]) assert.ok(!personalHost(h), h);
+  for (const h of ["api.open-meteo.com", "archive-api.open-meteo.com", "www.alphavantage.co", "api.themoviedb.org", "api.tomorrow.io", "api.mysportsfeeds.com"]) assert.ok(personalHost(h), h);
+  // Marketstack left the list on 2026-12-09: the owner bought a plan whose terms allow commercial use.
+  for (const h of ["api.weather.gov", "api.openweathermap.org", "notopen-meteo.com", "api.balldontlie.io", "api.marketstack.com"]) assert.ok(!personalHost(h), h);
   assert.equal(siteMarkedCommercial({ SITE_NONCOMMERCIAL: "0" }), true);
   assert.equal(siteMarkedCommercial({}), false);
   assert.equal(siteMarkedCommercial({ SITE_NONCOMMERCIAL: "1" }), false);
@@ -199,7 +200,7 @@ test("the switch off: every reader of a personal-use source is off with its key 
   const { fetch, calls } = fakeFetch([[/./, hourlyFor()]]);
   const env = { Tomorrow_DATA: SECRET, MARKETSTACK_API_KEY: SECRET, MYSPORTSFEEDS_API_KEY: SECRET, MASSIVE_API_KEY: SECRET, OPENWEATHERMAP_API_KEY: SECRET };
   const d = { env, sql, now: NOW, gapMs: 0, fetch, nonCommercial: false };
-  for (const v of [await loadExtraForecast("tomorrow-io", d), await loadMarketstack(d), await loadMsfGames(d), await loadMsfInjuries(d), await loadMassive(d)]) assert.equal(v.off, TERMS_OFF_TEXT);
+  for (const v of [await loadExtraForecast("tomorrow-io", d), await loadMsfGames(d), await loadMsfInjuries(d), await loadMassive(d)]) assert.equal(v.off, TERMS_OFF_TEXT);
   assert.equal(calls.length, 0);
   // OpenWeatherMap's licence allows commercial use: the switch does not touch it.
   const owm = S4_SOURCES.find((s) => s.id === "openweathermap")!;

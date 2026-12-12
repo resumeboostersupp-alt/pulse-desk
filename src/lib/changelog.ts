@@ -20,6 +20,27 @@ export const CHANGELOG: Release[] = [
     ],
   },
   {
+    date: "2026-12-08",
+    title: "Charts: a Catalysts filter on every stock and asset chart",
+    changes: [
+      { kind: "feature", text: "The price chart has a fourth group of chips, \"Catalysts\", beside Averages, Bands and Levels. Each chip switches a layer of flags on or off: for a stock, earnings (past reports with beat or miss where stored, and the next date), filings (the newest 8-K with its items, and 10-Q and 10-K days), share sales and splits, dividends, insider and politician trades, FDA and trials, contracts, halts, news spikes, big-move days, short interest reports, index and analyst events, and the Fed, CPI and jobs days. \"All\" and \"None\" are there too, and your choice is remembered in this browser and kept in the address." },
+      { kind: "feature", text: "Coins, futures, commodities and currencies get their own chips instead of a stock's: network upgrades, expiries, funding extremes and ETF flow days for coins; EIA and USDA report days, central-bank decisions, trader-positioning extremes and supply headlines for futures and currencies." },
+      { kind: "feature", text: "Hover or tap a flag to see what happened, where it came from, how the price moved that session and over the next five sessions, and a link where one is stored; click to pin the card. Several events at one place share one flag with a count. Past events sit on the price line with a ring; events ahead sit in the shaded next 30 days." },
+      { kind: "feature", text: "Under the chart, \"Catalysts in this window\" lists the flags on screen. It sorts by date or by either move and downloads as a CSV. \"Show only days with a catalyst\" dims the price everywhere else." },
+      { kind: "data", text: "Every flag comes from what the site has already stored; opening a chart sends no new request to any outside source. Where nothing is stored for an asset the chip is greyed out and says why when you hover or tap it (\"No filings read yet (queued)\"). Most records are short: the newest 8-K only, the newest 12 Form 4 filings, 60 days of halts, six short interest reports, 180 days of headlines. Each chip's hover text says what its record covers, so an empty stretch is not mistaken for a quiet history." },
+      { kind: "data", text: "The split, dividend and news marks the chart used to draw on their own are now layers of this filter (\"Share sales and splits\", \"Dividends\", \"News spikes\"), switched on by default so the chart opens looking as it did. Flags are context: what happened when. They are not signals, and no typical move for a kind of event is shown, because no registered study of them exists yet." },
+    ],
+  },
+  {
+    date: "2026-12-08",
+    title: "Marketstack on the paid plan: a store of end-of-day prices and 15 years of history, built and waiting to be switched on",
+    changes: [
+      { kind: "data", text: "The owner bought Marketstack's Professional plan. The site can now keep an end-of-day price for US listings its own scan does not cover and for 60 foreign listings, 15 years of daily history, and each company's dividends and splits. Nothing is read until the step is switched on, and no figure is shown yet." },
+      { kind: "data", text: "The plan allows 100,000 requests a month and bills each one past that, so the site counts every request before making it and stops at 80,000. The health page shows how many are used and allowed." },
+      { kind: "data", text: "A Marketstack figure will be shown only after its closes, splits and dividends have been compared with Yahoo and Alpaca on 200 stocks over a year and found to agree. Each will be labelled \"Marketstack, end of day\". No download of the data is offered." },
+    ],
+  },
+  {
     date: "2026-12-12",
     title: "Health check: two false alarms removed",
     changes: [

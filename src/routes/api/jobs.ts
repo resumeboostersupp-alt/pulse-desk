@@ -24,6 +24,17 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?tiingo=status                       where it stands, the quota and the last probe, touching nothing.
 //   /api/jobs?tiingo=plan&name=starter|power|commercial   which plan's stated limits the caps are 80% of (Starter until set).
 //   /api/jobs?tiingo=retry-empty                  puts tickers written down as empty or failed back in the queue.
+//   /api/jobs?mode=marketstack-on|marketstack-off switches the Marketstack step (marketstack.server.ts; paid plan, hard
+//                                                  stop at 80,000 requests a month counted in api_quota).
+//   /api/jobs?marketstack=probe                   at most 8 requests that say what the key can do; facts only kept.
+//   /api/jobs?marketstack=run                     one pass with a call to itself (up to 150 requests, 20 histories).
+//   /api/jobs?marketstack=status                  the health block: used / allowed, lanes, listings, accuracy, probe.
+//   /api/jobs?marketstack=plan&name=basic|professional|business   which plan the cap is 80% of (never above 80,000).
+//   /api/jobs?marketstack=cost&name=symbol|request                 how a request for several symbols is counted.
+//   /api/jobs?marketstack=step&name=directory|eod|history|misc|accuracy|fill&on=1|0   one part on or off.
+//   /api/jobs?marketstack=display&name=on|research                 whether passed figures may be shown.
+//   /api/jobs?marketstack=clear                   forgets "not on this plan" marks and pauses (after a plan change).
+//   /api/jobs?marketstack=accuracy-again          runs the accuracy comparison again from the start.
 // Every call needs CRON_SECRET as a bearer token, as /api/collect does; without the secret it only runs in development.
 const LANES = ["grade", "stocks", "feeds", "bets", "house"] as const;
 
@@ -61,6 +72,38 @@ export const Route = createFileRoute("/api/jobs")({
             const [{ getSql }, { setTiingoMode }] = await Promise.all([import("@/lib/db"), import("@/lib/tiingo-research.server")]);
             const state = await setTiingoMode(await getSql(), modeArg === "tiingo-on");
             return Response.json({ ok: true, tiingo: { on: state.on, stage: state.stage, plan: state.plan } });
+          }
+          if (modeArg === "marketstack-on" || modeArg === "marketstack-off") {
+            const [{ getSql }, { setMarketstackMode }] = await Promise.all([import("@/lib/db"), import("@/lib/marketstack.server")]);
+            const state = await setMarketstackMode(await getSql(), modeArg === "marketstack-on");
+            return Response.json({ ok: true, marketstack: { on: state.on, plan: state.plan, countedPer: state.cost, steps: state.steps } });
+          }
+          const ms = params.get("marketstack");
+          if (ms) {
+            const started = Date.now();
+            const [{ getSql }, m, { TICK_MS }] = await Promise.all([import("@/lib/db"), import("@/lib/marketstack.server"), import("@/lib/function-limits")]);
+            const sql = await getSql();
+            const flush = async () => void (await (await import("@/lib/net-meter")).flushNetMeter(sql).catch(() => 0));
+            const name = params.get("name") ?? "";
+            const set = (state: { plan: string; cost: string; display: string; steps: Record<string, boolean> } | null, error: string) => (state ? Response.json({ ok: true, plan: state.plan, countedPer: state.cost, display: state.display, steps: state.steps }) : Response.json({ ok: false, error }, { status: 400 }));
+            if (ms === "probe") {
+              const probe = await m.probeMarketstack(sql);
+              await flush();
+              return Response.json({ ok: probe.steps.some((x) => x.ok), probe, ms: Date.now() - started });
+            }
+            if (ms === "run") {
+              const run = await m.runMarketstack(sql, { until: started + TICK_MS, source: "jobs route", maxRequests: m.ROUTE_REQUESTS, maxHistory: 20 });
+              await flush();
+              return Response.json({ ok: !/ failed|stopped/.test(run.note), note: run.note, requests: run.requests, ms: Date.now() - started });
+            }
+            if (ms === "status") return Response.json({ ok: true, ...(await m.marketstackHealth(sql)) });
+            if (ms === "plan") return set(await m.setMarketstackPlan(sql, name), "name is one of free, basic, professional, business");
+            if (ms === "cost") return set(await m.setMarketstackCost(sql, name), "name is symbol or request");
+            if (ms === "display") return set(await m.setMarketstackDisplay(sql, name), "name is on or research");
+            if (ms === "step") return set(await m.setMarketstackStep(sql, name, params.get("on") !== "0"), "name is one of directory, eod, history, misc, accuracy, fill");
+            if (ms === "clear") return set(await m.clearMarketstackRefusals(sql), "");
+            if (ms === "accuracy-again") return set(await m.restartAccuracy(sql), "");
+            return Response.json({ ok: false, error: "marketstack is one of probe, run, status, plan, cost, step, display, clear, accuracy-again" }, { status: 400 });
           }
           const tg = params.get("tiingo");
           if (tg) {

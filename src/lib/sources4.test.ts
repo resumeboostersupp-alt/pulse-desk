@@ -85,14 +85,12 @@ test("health block: says only 'key found: yes/no' and the names looked for; no v
 test("quota rules: each cap is at or under 80% of the provider's stated limit; minutes are counted per UTC minute", () => {
   assert.equal(STOP_SHARE, 0.8);
   assert.equal(QUOTA_RULES.balldontlie.perMinute, 4); // 5 a minute stated
-  assert.equal(QUOTA_RULES.marketstack.perMonth, 80); // 100 a month stated
-  assert.ok(P.MS_CALLS_PER_DAY * 31 <= QUOTA_RULES.marketstack.perMonth!);
+  assert.equal(QUOTA_RULES.marketstack.perMonth, 80_000); // the Professional plan's 100,000 a month; past it each request is billed
   assert.ok(QUOTA_RULES.cfbd.perMonth! + 180 <= 800); // 1,000 a month stated; the older reader spends about 180
   assert.ok(QUOTA_RULES.weatherapi.perMonth! <= 0.8 * 100_000);
   assert.ok(S4_STATIONS.length * 2 <= QUOTA_RULES.openweathermap.perDay! && S4_STATIONS.length * 2 <= QUOTA_RULES["visual-crossing"].perDay!);
   assert.ok(96 <= QUOTA_RULES.synoptic.perDay!); // one read every 15 minutes
   assert.deepEqual(periods(Date.parse("2026-12-08T21:30:45Z")), { minute: "2026-12-08T21:30", day: "2026-12-08", month: "2026-12" });
-  assert.match(P.marketstackBudget(), /stops at 80\. 60 listings at up to 100 a request is 1 request a round; at 1 a day that is about 31 a month.*at most 200 listings fresh daily, or 8000 once a month/);
 });
 
 // ------------------------------------------------------------------ parsers
@@ -356,12 +354,13 @@ test("funding backfill: one window per book per run, whole days to the store dat
   assert.equal(calls.length, 4);
 });
 
-test("Marketstack end to end: one request, the key only in that request's address, the listing merged into the kept rows", async () => {
+test("Marketstack end to end: NO request (the paid plan's step owns every request); the kept copy is filled from that step's store", async () => {
   const sql = await memory();
-  const { fetch, calls } = fakeFetch([[/marketstack/, { data: [{ symbol: "SHEL.XLON", exchange: "XLON", date: "2026-12-08T00:00:00+0000", close: 2711.5, volume: 5 }] }]]);
+  await (sql as never as (s: TemplateStringsArray) => Promise<unknown>)`create table marketstack_eod (symbol text, day date, close float8, volume float8)`;
+  await (sql as never as (s: TemplateStringsArray) => Promise<unknown>)`insert into marketstack_eod (symbol, day, close, volume) values ('SHEL.XLON', '2026-12-07', 2700, 4), ('SHEL.XLON', '2026-12-08', 2711.5, 5)`;
+  const { fetch, calls } = fakeFetch([[/marketstack/, { data: [] }]]);
   const v = await loadMarketstack({ env: { MARKETSTACK_ACCESS_KEY: SECRET }, fetch, sql, now: NOW });
-  assert.equal(calls.length, 1);
-  assert.match(calls[0].url, /^https:\/\/api\.marketstack\.com\/v2\/eod\/latest\?symbols=SHEL\.XLON%2C|^https:\/\/api\.marketstack\.com\/v2\/eod\/latest\?symbols=SHEL\.XLON,/);
+  assert.equal(calls.length, 0);
   assert.deepEqual(v.data?.rows.map((r) => [r.symbol, r.close, r.date]), [["SHEL.XLON", 2711.5, "2026-12-08"]]);
   assert.ok(!JSON.stringify(v).includes(SECRET));
 });
@@ -393,7 +392,7 @@ test("health: with no key set, every keyed reader says off and no outside reques
   assert.equal(h.readers.find((r) => r.name === "Synoptic observations")!.state, "off: no key found");
   assert.equal(h.readers.find((r) => r.name === "GISTEMP")!.state.includes("not been read yet") || h.readers.find((r) => r.name === "GISTEMP")!.state === "not read yet", true);
   assert.equal(h.balldontlieTier, "off: no key found");
-  assert.match(h.marketstack, /100 requests a month/);
+  assert.match(h.marketstack, /hard stop at 80,000/);
   assert.equal(h.keys.find((k) => k.id === "balldontlie")!.keyFound, false);
 });
 

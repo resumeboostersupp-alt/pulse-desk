@@ -39,7 +39,7 @@ import {
   eiaRetailUrl, parseEiaRetail, EIA_RETAIL, type RetailWeek,
   GISTEMP_URL, parseGistemp, type MonthValue, ERA5_URL, parseEra5, type Era5Day,
   FUNDING_BOOKS, deribitFundingUrl, HL_INFO, hlFundingBody, krakenFundingUrl, parseFunding, wholeDayMeans, nextBackfillWindow,
-  MARKETSTACK_HOST, MS_SYMBOLS, MS_CALLS_PER_DAY, marketstackBatch, marketstackBudget, marketstackEodUrl, parseMarketstackEod, type EodRow,
+  MARKETSTACK_HOST, MS_SYMBOLS, MS_CALLS_PER_DAY, parseMarketstackEod, type EodRow,
 } from "./sources4/parse.ts";
 import { cfbdSeason, type CfbdWeek } from "./outside/keyed-sources.ts";
 import { SITE_NONCOMMERCIAL } from "./site-terms.ts";
@@ -571,21 +571,28 @@ export async function loadExtraForecast(id: FcId, deps: S4Deps = {}): Promise<Vi
   return v;
 }
 
-// ------------------------------------------------------------------ Marketstack (100 requests a month; OFF until a key is found)
+// ------------------------------------------------------------------ Marketstack (paid plan since 2026-12-09)
+// This reader no longer asks Marketstack anything: the foreign listings are in the Marketstack step's own work list
+// (marketstack.server.ts), where every request is counted against the month's hard stop. Here the kept copy is filled
+// from that step's store, so the page that reads this copy is unchanged and no request escapes the count.
 export type MsRow = EodRow & { readAt: string };
 export async function loadMarketstack(deps: S4Deps = {}): Promise<View<MsRow>> {
   const key = keyOf("marketstack", deps);
-  const base = { id: "marketstack:eod", key: "feed:s4-marketstack-eod", source: "Marketstack, end of day", host: MARKETSTACK_HOST, lane: "feeds" as const, cadenceMs: Math.floor(DAY / MS_CALLS_PER_DAY), quota: "marketstack", budgetMs: 15_000, timeoutMs: 12_000, off: key ? null : offText("marketstack", deps) };
+  const base = { id: "marketstack:eod", key: "feed:s4-marketstack-eod", source: "Marketstack, end of day", host: MARKETSTACK_HOST, lane: "feeds" as const, cadenceMs: Math.floor(DAY / MS_CALLS_PER_DAY), budgetMs: 15_000, timeoutMs: 12_000, off: key ? null : offText("marketstack", deps) };
   const old = key ? await keptRows<MsRow>({ ...base, read: async () => null, parse: () => [] }, deps) : [];
   return runReader<unknown, MsRow>({
     ...base,
     // The call index is the half-day count since the epoch: every listing comes round before any repeats.
-    read: async (get, now) => get(`${marketstackEodUrl(marketstackBatch(MS_SYMBOLS, Math.floor(now / base.cadenceMs)))}&access_key=${encodeURIComponent(key as string)}`),
+    read: async () => {
+      const sql = deps.sql ?? (await (await import("./db.ts")).getSql());
+      const rows = await sql<{ symbol: string; date: string; close: number; volume: number | null }>`select distinct on (symbol) symbol, day::text as date, close, volume from marketstack_eod where symbol = any(${[...MS_SYMBOLS]}::text[]) order by symbol, day desc`.catch(() => []);
+      return { data: rows.map((r) => ({ ...r, exchange: r.symbol.split(".")[1] ?? null })) };
+    },
     parse: (raw, now) => {
       const got = parseMarketstackEod(raw).map((r) => ({ ...r, readAt: new Date(now).toISOString() }));
       return [...old.filter((o) => !got.some((g) => g.symbol === o.symbol)), ...got].sort((a, b) => a.symbol.localeCompare(b.symbol));
     },
-    checks: [checks.nonEmpty<MsRow>(), checks.uniqueBy<MsRow>((r) => r.symbol, "listings")],
+    checks: [checks.uniqueBy<MsRow>((r) => r.symbol, "listings")],
   }, deps);
 }
 
@@ -848,7 +855,7 @@ export async function sources4Health(deps: S4Deps = {}): Promise<S4Health> {
     keys: keyHealth(env, S4_SOURCES),
     readers,
     balldontlieTier: tier.off ? "off: no key found" : bdlTierLine(tier.data ? bdlTierFromRows(tier.data.rows) : null),
-    marketstack: marketstackBudget(),
+    marketstack: "Paid plan since 2026-12-09: requests used and allowed this month are in the marketstack block of this page (hard stop at 80,000).",
     note: "Synoptic observations are kept for research only and shown on no page (its terms limit public data to internal use). The BALLDONTLIE ladder lists which paid endpoints the key returned.",
     personalUse: personalUseView(deps),
   };

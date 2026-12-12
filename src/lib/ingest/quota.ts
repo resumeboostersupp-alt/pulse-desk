@@ -27,7 +27,10 @@ export const QUOTA_RULES: Readonly<Record<string, QuotaRule>> = {
   openweathermap: { id: "openweathermap", name: "OpenWeatherMap", perMinute: 48, perDay: 40 },
   weatherapi: { id: "weatherapi", name: "WeatherAPI.com", perDay: 40, perMonth: 80_000, providerLimit: 100_000 },
   "visual-crossing": { id: "visual-crossing", name: "Visual Crossing", perDay: 40 },
-  marketstack: { id: "marketstack", name: "Marketstack", perDay: 3, perMonth: 80, providerLimit: 100 },
+  // Marketstack, the owner's Professional plan (marketstack2, 2026-12-09): 100,000 a month, billed past that, so the
+  // site stops at 80,000. The count itself is taken by marketstack.server.ts takeUnits (one statement that cannot pass
+  // the stop); these figures are the same caps, for the health page's lines.
+  marketstack: { id: "marketstack", name: "Marketstack", perDay: 3333, perMonth: 80_000, providerLimit: 100_000 },
   "gold-api": { id: "gold-api", name: "Gold-API", perMinute: 8, perDay: 120 },
   // Unlock round (2026-12-09; research/unlock-verdicts.md): 80% of each stated free limit or less.
   // Tomorrow.io publishes no free numbers on the pages that could be read (second-hand: 500 a day, 25 an hour): the

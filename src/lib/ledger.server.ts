@@ -1397,6 +1397,11 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     // a fixed random sample of US stocks including those that no longer trade, three tickers a pass at most, inside
     // 80% of the plan's stated limits. Stored for the registered tests only; shown on no page (Tiingo's licence).
     "tiingo history": async (until) => (await (await import("@/lib/tiingo-research.server")).runTiingoHistory(sql, { until, source: "collector", maxTickers: 3 })).note,
+    // Marketstack on the owner's paid plan (marketstack.server.ts, 2026-12-09): off until /api/jobs?mode=marketstack-on.
+    // The directory, end-of-day rows, 15-year history, later tabs' stores and the accuracy comparison, 14 requests a
+    // pass at most, every one counted in api_quota first (hard stop at 80,000 a month: past the plan's 100,000 each
+    // request is billed).
+    "marketstack": async (until) => (await (await import("@/lib/marketstack.server")).runMarketstack(sql, { until, source: "collector" })).note,
   };
   // Idle checks for the heavy steps (collector-budget.ts, round 2026-12-08): each returns the step's own note when it
   // has no work due this run, else null. With less than a heavy floor left, a step whose check says idle is written

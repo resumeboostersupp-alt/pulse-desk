@@ -1,0 +1,178 @@
+# Marketstack: the plan that was bought, its terms, and what the site may do with it
+
+Read 2026-12-09 (marketstack2 round). Owner, 2026-12-09: "I put in the marketstack api key I bought a plan so it has a
+lot of data" and "I'm on the 49.99 plan". Every quote below is from the provider's own pages, read without a key. No
+keyed request was made from a builder's machine; what the key can really do is settled by the probe on the deployed
+server (`/api/jobs?marketstack=probe`, section 6).
+
+## 1. Pages read
+
+| Page | Answer |
+|---|---|
+| https://marketstack.com/pricing | 200 |
+| https://marketstack.com/faq | 200 |
+| https://marketstack.com/billing-overages-documentation | 200 |
+| https://marketstack.com/edgar | 200 |
+| https://marketstack.com/documentation (redirects to docs.apilayer.com, "API Endpoints v1 (legacy)") | 200 |
+| https://docs.apilayer.com/marketstack/docs/api-documentation | 200 |
+| https://docs.apilayer.com/marketstack/docs/getting-started.md | 200 |
+| The published v2 API definition (OpenAPI 3.0, "Marketstack" version 2.0.0, linked from the "API Endpoints v2" page) | 200 |
+| https://www.ideracorp.com/legal/APILayer (the legal hub marketstack.com/terms redirects to) | 200 |
+| "Apilayer Master Software as a Service Subscription Agreement" (PDF, version 082523ns, 6 pages, from that hub) | 200 |
+| https://www.ideracorp.com/Legal/APILayer/Marketplace-Terms-of-Use | 200 |
+
+## 2. The plans, as listed on the pricing page
+
+| | Free | Basic | Professional (bought) | Business |
+|---|---|---|---|---|
+| Price a month | "$0" | "$9.99" | "$49.99" | "$149.99" |
+| Requests a month | "100 Requests / mo" | "10,000 Requests / mo" | "100,000 Requests / mo" | "500,000 Requests / mo" |
+| Each request past that | none | "+ 0.003996 each" | "+ 0.0019996 each" | "+ 0.00119992 each" |
+| History | "1 Year History" | "10 Years History" | "15+ Years History" | "15+ Years History" |
+| Use | "Non-Commercial Use" | "Commercial Use" | "Commercial Use" | "Commercial Use" |
+| End-of-Day Data, Splits & Dividends, Stock Tickers Info, 2700+ Stock Exchanges Info, Currencies & Timezones, HTTPS Encryption | yes | yes | yes | yes |
+| IEX Intraday Data (US), Stock Market Index, Bonds, ETF Holding | no | yes | yes | yes |
+| Real-Time Updates, Real-time Stock Market Prices, Commodity Prices, Commodities History Prices | no | no | yes | yes |
+| Company Ratings, Company Statements, Company Details, Company Concepts, Company Facts | no | no | no | yes |
+
+"Real-Time Updates: Intraday data with data frequency intervals below 15 minutes (15min), like 1min, 5min, 10min."
+
+### Overage: why the site stops at 80,000
+
+The overage page: "When you reach your API calls limit, we will charge you a small amount for each new API call", and
+"it is your responsibility to review and monitor for the plan's usage limitations. You are required to keep track of
+your quota usage to prevent overages." Notices go out "at 75%, 90% and 100% of your monthly quota". The provider does
+not cut the key off at the limit: it bills. So the site counts every request in its own database before making it and
+stops at 80,000 in a calendar month (`src/lib/marketstack.ts` HARD_STOP; `marketstack.server.ts` takeUnits).
+
+### What one request costs
+
+- v1 documentation, the `symbols` parameter: "Each symbol consumes one API request. Maximum: 100 symbols".
+- v2 definition, both fund endpoints: "ETF API endpoints apply a call-count multiplier of 20 toward your usage quota".
+- v2 "Getting Started": "The API allows up to 5 requests per second"; pagination "defaults to 100 results per page
+  (max: 1,000)". The v2 pages do not repeat the per-symbol line and state no maximum number of symbols.
+- Commodities endpoints: "Rate limit for 1 API call per minute is enforced on this endpoint."
+
+The owner's brief assumed 100 symbols for one request. The provider's own (older) page says otherwise, so the site
+counts the dearer reading (one a symbol) until the probe and the dashboard show which is true. Under that count every
+US listing after every session (about 13,000 x 22 = 286,000 a month) does NOT fit the plan; the budget in section 7
+is sized for it. If a request turns out to be one whatever it carries, one call switches the count and the whole US
+list fits (about 130 requests a session).
+
+## 3. The licence
+
+### What the pages say
+
+- Pricing page, Professional: **"Commercial Use"**. (Free: "Non-Commercial Use".)
+- Documentation overview: "Built for developers creating financial applications, market dashboards, analytics tools,
+  and trading platforms that need reliable access to global market data."
+- FAQ: "This universal format allows for easy integration into any platform, application, or website that can make
+  HTTP GET requests."
+- FAQ, on where the data comes from: "Stock market data provided by the marketstack API is licensed and sourced from
+  multiple high-authority market data providers around the world. Stock market data from United States exchanges is
+  licensed and sourced from Tiingo, Inc. out of New York City, USA."
+- Master SaaS Subscription Agreement, section 2(a): Apilayer grants "a limited, non-exclusive and non-transferable ...
+  right and license during the Subscription Term to access and use the Licensed Material".
+- Section 1(e): "'Licensed Data' means data made available to the Customer via the Licensed Software."
+- Section 6(f), the only clause about the data: "Customer acknowledges that Apilayer is not responsible for the
+  availability of, content of, or accuracy of Licensed Data."
+- Section 5(a): "Customer shall not reproduce the SaaS Services or the Licensed Material ... except as provided in
+  this Agreement." ("Licensed Material" is defined as the software and its documentation, not the data.)
+- Section 2(a), third parties: use "shall extend to use by third parties under a written agreement with Customer to
+  provide outsourcing services for Customer's own internal business operations".
+- Section 10, on ending: the customer must "cease access to and use of the SaaS Service and purge any Licensed
+  Software ... destroy the Licensed Documentation". Stored data is not named.
+- Section 9(a): "In no event will Customer publish or disclose the results of any testing or performance
+  specifications of the SaaS Services without Apilayer's express prior written consent."
+
+### What the pages do not say
+
+No clause was found, in any page read, that: allows or forbids showing prices on a public site; grants or forbids
+passing the data on (redistribution, sublicensing of data, bulk export); requires a credit line or a link; limits how
+long data may be stored; or passes on a condition from Tiingo or an exchange.
+
+### The reading the build follows
+
+| Question | Reading | Why |
+|---|---|---|
+| Commercial use | Allowed | The plan's own label. The site no longer depends on being non-commercial for this source. |
+| **Showing figures and charts on the site's pages** | **Allowed, with the source named** | The plan is for commercial use, the documentation names "market dashboards" and "any platform, application, or website" as the purpose, and the agreement has no clause against it. It is not spelled out as a right in the agreement: see the owner decision below. |
+| Passing the data on (a download, a CSV, an API of Marketstack rows) | **Not offered** | Nothing grants it; the licence is to "use", is "non-transferable", and third-party use is limited to outsourcers for the customer's own operations. |
+| Storage | Allowed while subscribed | No limit is stated. If the plan is ever cancelled, stop showing and ask the provider before keeping the store. |
+| Credit | Not required; given anyway | Every shown figure is labelled "Marketstack, end of day". |
+| Real-time or intraday prices on a page | **Not built** | Exchanges and IEX set their own display rules for real-time prices, and nothing here passes those rights on. Design note in section 8. |
+| Publishing an accuracy table that names Marketstack | Internal for now | Section 9(a) bars publishing "the results of any testing" of the service without consent. The accuracy totals go to the owner's health page and this research folder, not to a public page. |
+
+**Owner decision 1.** The display reading rests on the plan's label and the documentation's stated purpose, not on a
+sentence that says "you may display". One email to Marketstack support settles it for good: "We are on the
+Professional plan. May we show end-of-day prices, charts, dividends and splits from the API on our public website,
+labelled with your name? May we keep the history we have stored?" Until then the build shows figures (after the
+accuracy gate) and offers no download. If the owner would rather wait for the answer: `/api/jobs?marketstack=display&name=research`
+makes everything research-only with one call.
+
+## 4. Endpoints in the v2 definition and where each stands
+
+| Endpoint | Plan (pricing page / definition) | Used for |
+|---|---|---|
+| `/v2/eod` (`symbols` required, `date_from`, `date_to`, `limit` up to 1000, `offset`, `sort`) | all | daily rows after each session; 15-year history |
+| `/v2/splits`, `/v2/dividends` | all | stored with each history |
+| `/v2/tickerslist`, `/v2/exchanges` | all | the directory, once a month |
+| `/v2/indexlist`, `/v2/indexinfo`, `/v2/bondlist`, `/v2/bond` | Basic and up | stored for later tabs |
+| `/v2/etflist`, `/v2/etfholdings` | Basic and up; counted 20 each | 30 funds a month, stored for a later tab |
+| `/v2/commodities`, `/v2/commoditieshistory` | Professional and up; one request a minute | stored for later tabs |
+| `/v2/stockprice` ("Real-Time Stock Price ... Availability: Professional plan and above ... not a streaming endpoint; poll it") | Professional and up | probe only; design note |
+| `/v2/intraday*` (IEX; intervals under 15 minutes "only supported if you are subscribed to the Professional Plan or higher") | Basic and up | not used |
+| `/v2/companyratings` | Business | not on this plan |
+| EDGAR: `/v2/cik_code`, `/v2/company_name`, `/v2/submissions`, `/v2/company_facts`, `/v2/concept/...`, `/v2/frames/...` | The pricing page lists "Company Details", "Company Concepts", "Company Facts" under Business only | the probe asks `/v2/cik_code` once, last, to see; a 403 writes it down as not on the plan |
+
+Errors (Getting Started): 401 `unauthorized`; 403 `function_access_restricted` "Endpoint not available on your current
+plan"; 404; 406 `data_not_available`; 429 `too_many_requests` "Monthly request quota exceeded" and `rate_limit_reached`.
+
+History depth: the definition says of the ticker endpoint "Data is available from 2000 onwards for most major tickers";
+the plan says "15+ Years History". The site asks for 15 years.
+
+Tickers that no longer trade: no page read says whether they are served. The EOD endpoint's note says it covers
+"over 500,000 tickers" and names NASDAQ, PINK, NYSE, NYSE ARCA, OTCQB and BATS, and US data comes from Tiingo, whose
+own store keeps delisted tickers. The probe asks for one (Lehman Brothers, 2008) and records the answer. If it comes
+back, a survivor-free history that may be SHOWN becomes possible, which Tiingo's own licence does not allow.
+
+## 5. What is not on the Professional plan
+
+Company Ratings and the company/EDGAR data (Business, $149.99). A larger plan would add those and 500,000 requests a
+month, which is what "every US listing after every session" needs if requests are counted per symbol.
+
+## 6. The probe
+
+`/api/jobs?marketstack=probe` makes at most eight requests, counted like any other: a week of rows for two symbols in
+one request; how far back one old ticker goes; a delisted ticker; one page of the tickers directory; one ticker's
+dividends; its splits; the real-time price endpoint; one EDGAR endpoint (last, because a refusal rests the host for an
+hour). It keeps facts only (field names, dates, counts, the usage headers the provider sent), never a price and never
+the key, and its summary says how to settle the per-symbol question against the dashboard's count.
+
+## 7. The month's budget (Professional; stop at 80,000)
+
+Counted one a symbol (the default until shown otherwise), with about 13,000 US listings and 60 foreign listings:
+
+| Lane | A month | What it buys |
+|---|---|---|
+| Daily | 32,800 | about 1,430 most-traded US names and the 60 foreign listings after every session |
+| Catch-up | 24,800 | the other 11,500 US listings every 11 sessions (each read brings every session since the last) |
+| History | 12,000 | 15 years of daily rows, splits and dividends for about 2,000 tickers a month, most traded first |
+| Later tabs | 3,200 | indexes, bonds and commodities daily; commodity history once; 30 funds' holdings a month |
+| Directory | 800 | exchanges and tickers once a month |
+| Probe | 16 | |
+| Unspent | 6,384 | |
+
+Counted one a request: all 13,000 US listings after every session (about 2,900 a month) and half the cap for history
+(about 6,600 tickers a month).
+
+Besides the month's stop: 3,333 a day, 40 requests a minute, a twentieth of each lane's month a day, 14 requests a
+collector pass, and the provider's own count is believed over the site's if its headers carry one.
+
+## 8. Real-time quote: design note only
+
+`/v2/stockprice?ticker=` returns one last trade ("price", "trade_last", "currency") per request. As a fourth live
+source for the price check it would be asked only for the name on screen, at most once a minute a name, from a lane of
+its own (a few thousand a month), never polled across a list. Not built: showing a real-time price needs the
+exchange's or IEX's display terms, which the pages read do not pass on, and Alpaca's IEX feed already covers it under
+the owner's key.

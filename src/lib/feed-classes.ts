@@ -196,7 +196,7 @@ export const FEED_RULES: readonly FeedRule[] = [
   w("feed:s4-owm-forecast", 12 * HOUR, "sources4", ["api.openweathermap.org"], "feeds", "read by the sources round 4 job"),
   w("feed:s4-weatherapi-forecast", 12 * HOUR, "sources4", ["api.weatherapi.com"], "feeds", "read by the sources round 4 job"),
   w("feed:s4-vc-forecast", 12 * HOUR, "sources4", ["weather.visualcrossing.com"], "feeds", "read by the sources round 4 job"),
-  w("feed:s4-marketstack-eod", 12 * HOUR, "sources4", ["api.marketstack.com"], "feeds", "read by the sources round 4 job"),
+  w("feed:s4-marketstack-eod", 12 * HOUR, "sources4", ["api.marketstack.com"], "feeds", "filled by the sources round 4 job from the Marketstack step's own store: no request of its own"),
   // ---- unlock round (2026-12-09): read under personal-use terms by the same job; Tomorrow.io is on, the rest wait for keys
   w("feed:s4-tomorrow-forecast", 12 * HOUR, "sources4", ["api.tomorrow.io"], "feeds", "read by the sources round 4 job"),
   w("feed:s4-xweather-forecast", 12 * HOUR, "sources4", ["data.api.xweather.com"], "feeds", "read by the sources round 4 job"),

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Area, Bar, Cell, ComposedChart, Customized, Line, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Fold } from "@/components/ui/fold";
@@ -11,11 +11,13 @@ import { priceTargetResults as PT } from "@/lib/price-target-results";
 import { indicatorDirection as ID } from "@/lib/indicator-direction-results";
 import { wordIs } from "@/lib/verdict-words";
 import type { BarEvents } from "@/lib/price-quality";
-import { catalystMarkers, useStockCatalystList } from "@/components/catalysts";
-import { CONFIDENCE_WORD, KIND_WORD, type Catalyst, type CatalystKind } from "@/lib/catalysts";
+import { useStockCatalystList } from "@/components/catalysts";
+import { KIND_WORD } from "@/lib/catalysts";
 import { useCoinDesk } from "@/components/coin-desk";
 import { COIN_KIND_WORD } from "@/lib/coin-catalysts";
-import { coinChartCatalysts, coinPaneRows } from "@/lib/coin-chart";
+import { coinPaneRows } from "@/lib/coin-chart";
+import { CatalystCard, CatalystChips, CatalystMarks, CatalystTable, useCatalystFilter } from "@/components/chart-catalysts";
+import { COIN_KIND_GROUP, GROUPS, STOCK_KIND_GROUP, aheadRows, catalystSessions, dayOfT, eventOfCatalyst, eventOfCoinCatalyst, placeIntraday, stackRows, type ChartEvent, type EventRow, type EventStack } from "@/lib/chart-catalysts";
 import { INTRADAY_SPANS, SESSION_NAME, SPAN_SPEC, SPAN_STORE_KEY, barWordOf, dayStarts, initialSpan, liveBadge, sessionBands, zoneFor, type IntradaySpan } from "@/lib/intraday";
 import { useIntraday } from "@/lib/use-intraday";
 import { ytdBars } from "@/lib/ticker-header";
@@ -30,7 +32,10 @@ import { fmtSignedPct } from "@/components/ui/format";
 // 2026-12-06-indicator-direction-baselines tested it and what it found. Nothing here is advice.
 // Intraday spans (1D, 5D, 1M; owner 2026-12-07 "We also need live charts") read src/lib/intraday.functions.ts and, on
 // 1D and 5D, move the newest bar with every streamed tick (src/lib/use-intraday.ts); indicators are then computed on
-// those bars, and lines that need daily history (52-week, the tested range, catalysts, splits) are hidden.
+// those bars, and lines that need daily history (52-week, the tested range) are hidden.
+// Catalysts (owner 2026-12-09): a fourth chip group beside Averages / Bands / Levels. Each chip is a marker layer over
+// events the site already has stored (src/lib/chart-catalysts.ts and .server.ts; no outside request on a page view);
+// splits, dividends and news days, once drawn by their own marks, are now layers of it. Flags are context, not signals.
 
 /** Daily spans in bars; YTD_SPAN (-1) is the bars since the year began, worked out from the bars (ticker-header.ts ytdBars). */
 export type Span = -1 | 60 | 120 | 250 | 500 | 1260 | 2520;
@@ -42,7 +47,7 @@ export function spanBarsOf(span: Span, bars: ReadonlyArray<{ t: number }>): numb
   return span === YTD_SPAN ? ytdBars(bars) : span;
 }
 
-type OverlayId = "sma20" | "sma50" | "sma100" | "sma200" | "ema9" | "ema21" | "ema50" | "ema200" | "bollinger" | "donchian" | "vwap" | "ichimoku" | "pivots" | "fib" | "hl52" | "vprofile" | "catalysts";
+type OverlayId = "sma20" | "sma50" | "sma100" | "sma200" | "ema9" | "ema21" | "ema50" | "ema200" | "bollinger" | "donchian" | "vwap" | "ichimoku" | "pivots" | "fib" | "hl52" | "vprofile";
 type PaneId = "rsi" | "stochRsi" | "macd" | "atr" | "adx" | "obv" | CoinPaneId;
 type CoinPaneId = "cvd" | "funding" | "oi" | "etf";
 
@@ -56,7 +61,6 @@ const OVERLAYS: ReadonlyArray<{ id: OverlayId; label: string; group: "Averages" 
   { id: "bollinger", label: "Bollinger 20, 2", group: "Bands", color: "#c9a14a", first: true },
   { id: "vwap", label: "VWAP (window)", group: "Bands", color: "#b07cc6", first: true },
   { id: "hl52", label: "52-week high/low", group: "Levels", color: "var(--color-muted)", first: true },
-  { id: "catalysts", label: "Catalysts", group: "Levels", color: "var(--color-primary)", first: true },
   { id: "sma100", label: "SMA 100", group: "Averages", color: "#8aa37a" },
   { id: "ema9", label: "EMA 9", group: "Averages", color: "#e0b25a" },
   { id: "ema21", label: "EMA 21", group: "Averages", color: "#d98a5f" },
@@ -89,37 +93,18 @@ const COIN_PANES: ReadonlyArray<{ id: CoinPaneId; label: string; btcOnly?: boole
 const LINE_KEY: Partial<Record<OverlayId, string>> = { sma20: "sma20", sma50: "sma50", sma100: "sma100", sma200: "sma200", ema9: "ema9", ema21: "ema21", ema50: "ema50", ema200: "ema200", vwap: "vwap" };
 
 const UNTESTED = "Untested — shown as context, not used in any score.";
+/** "Thu, Dec 17 Earnings · Wed, Dec 16 Fed decision + CPI": the flags ahead in words, one entry per day. */
+function aheadWords(ahead: readonly EventRow[]): string {
+  const byDay = new Map<string, string[]>();
+  for (const r of ahead) byDay.set(r.date, [...(byDay.get(r.date) ?? []), (KIND_WORD as Record<string, string>)[r.type] ?? (COIN_KIND_WORD as Record<string, string>)[r.type] ?? GROUPS[r.group].label]);
+  return [...byDay.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([d, w]) => `${shortDay(d)} ${[...new Set(w)].join(" + ")}`).join(" · ");
+}
 const DASH = "–";
 
-/** Catalyst kinds drawn on the chart: the stock's own dates and the biggest market-wide days. Claims, auctions and the rest stay on the catalysts card. */
-const CHART_KINDS = new Set<CatalystKind>(["earnings", "ex-dividend", "split", "lockup", "fomc", "cpi", "jobs"]);
 const DAY_MS = 86400_000;
 const AHEAD_DAYS = 30;
 const catDay = (date: string) => Date.parse(`${date}T12:00:00Z`);
 const shortDay = (date: string) => new Date(catDay(date)).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" });
-
-export type ChartCatalyst = { t: number; date: string; company: boolean; items: Catalyst[] };
-/** One flag on the chart, stock or coin: its day, whether it is the asset's own (coloured), the hover text and the footer words. */
-type Flag = { t: number; date: string; company: boolean; tip: string; words: string };
-
-/** The catalysts a price chart draws: the chart kinds, after the last bar and within the next 30 days, one entry per day. Pure. */
-export function chartCatalysts(list: readonly Catalyst[], lastBarT: number, today: string | null): ChartCatalyst[] {
-  if (!today || !Number.isFinite(lastBarT)) return [];
-  const end = catDay(today) + AHEAD_DAYS * DAY_MS;
-  const shown = list.filter((c) => CHART_KINDS.has(c.kind));
-  // catalystMarkers (catalysts.tsx) is the shared marker shape; it keeps the list's order, so index i is item i.
-  const marks = catalystMarkers(shown);
-  const byDay = new Map<string, ChartCatalyst>();
-  shown.forEach((c, i) => {
-    const t = catDay(c.date);
-    if (!(t > lastBarT && t <= end)) return;
-    const cur = byDay.get(c.date) ?? { t, date: c.date, company: false, items: [] };
-    cur.items.push(c);
-    cur.company = cur.company || marks[i]?.company === true;
-    byDay.set(c.date, cur);
-  });
-  return [...byDay.values()].sort((a, b) => a.t - b.t);
-}
 
 /** The chip's test words, read from the results file. */
 function testWords(id: OverlayId | PaneId): string | null {
@@ -188,7 +173,7 @@ export function PriceChart({
   /** Another market laid over the daily spans (the header's compare-with), started level with this price. Not a signal. */
   compare?: { bars: readonly ChartBar[]; label: string } | null;
 }) {
-  const [on, setOn] = useState<Set<OverlayId>>(() => new Set<OverlayId>(["sma20", "sma50", "catalysts"]));
+  const [on, setOn] = useState<Set<OverlayId>>(() => new Set<OverlayId>(["sma20", "sma50"]));
   const span = spanBarsOf(spanIn, bars);
   const [pane, setPane] = useState<PaneId | null>(kind === "crypto" ? "cvd" : null);
   const [log, setLog] = useState(false);
@@ -197,7 +182,6 @@ export function PriceChart({
   // The 12-month range would squeeze a short window into a corner, so it starts shown from 2-year windows up; the chip overrides.
   const [fanChoice, setFanChoice] = useState<boolean | null>(null);
   const showFan = fanChoice ?? span >= 500;
-  const [showEvents, setShowEvents] = useState(true);
 
   // Intraday span (null = a daily span). Opens on the viewer's last choice; else 1D for coins, currencies and futures
   // always and for stocks while US stocks trade; else the page's daily default.
@@ -337,47 +321,48 @@ export function PriceChart({
   }, [rows, rel, cmp, showFan, own, coinRows, ibars]);
 
   const visibleLines = OVERLAYS.filter((o) => on.has(o.id) && LINE_KEY[o.id]);
-  const flagDay = isCoin ? coin?.today ?? null : cat.day;
-  const ahead = useMemo((): Flag[] => {
-    if (!on.has("catalysts") || !rows.length || intra) return [];
-    const lastT = rows[rows.length - 1].t;
-    if (isCoin)
-      return coinChartCatalysts(coin?.catalysts ?? [], lastT, coin?.today ?? null).map((m) => ({
-        t: m.t,
-        date: m.date,
-        company: m.network,
-        tip: m.items.map((c) => `${c.title}${c.time ? `, ${c.time}` : ""} (${c.scope === "market-wide" ? "market-wide" : CONFIDENCE_WORD[c.confidence]}; ${c.source})`).join("; "),
-        words: m.items.map((c) => COIN_KIND_WORD[c.kind]).join(" + "),
-      }));
-    return chartCatalysts(cat.list, lastT, cat.day).map((m) => ({
-      t: m.t,
-      date: m.date,
-      company: m.company,
-      tip: m.items.map((c) => `${c.title}${c.time ? `, ${c.time}` : ""} (${c.scope === "company" ? CONFIDENCE_WORD[c.confidence] : "market-wide"})`).join("; "),
-      words: m.items.map((c) => KIND_WORD[c.kind]).join(" + "),
-    }));
-  }, [on, rows, cat.list, cat.day, isCoin, coin, intra]);
+  // Catalysts: events the page already holds (its catalyst list, the loaded series' splits and dividends, the stored
+  // news days) merged with the one stored read; the chips pick which layers are drawn.
+  const pageEvents = useMemo((): ChartEvent[] => {
+    const out: ChartEvent[] = [];
+    if (isCoin) for (const c of coin?.catalysts ?? []) if (COIN_KIND_GROUP[c.kind]) out.push(eventOfCoinCatalyst(c, COIN_KIND_GROUP[c.kind]!));
+    if (kind === "equity") for (const c of cat.list) if (STOCK_KIND_GROUP[c.kind]) out.push(eventOfCatalyst(c, STOCK_KIND_GROUP[c.kind]!));
+    for (const sp of events?.splits ?? []) out.push({ id: `split:${dayOfT(sp.t)}`, group: "shares", type: sp.ratio >= 1 ? "split" : "reverse-split", date: dayOfT(sp.t), title: `Split ${sp.ratio >= 1 ? `${num(sp.ratio, sp.ratio % 1 ? 2 : 0)} for 1` : `1 for ${num(1 / sp.ratio, 0)}`}`, source: "The loaded price series", url: null, own: true, sign: null });
+    for (const d of events?.dividends ?? []) out.push({ id: `ex-dividend:${dayOfT(d.t)}`, group: "dividends", type: "ex-dividend", date: dayOfT(d.t), title: `Ex-dividend ${num(d.amount, d.amount < 1 ? 3 : 2)}`, source: "The loaded price series", url: null, own: true, sign: null });
+    for (const f of newsFlags ?? []) out.push({ id: `newsflag:${dayOfT(f.t)}`, group: "news", type: "news day", date: dayOfT(f.t), title: f.text, detail: "Labels from word rules, not signals.", source: "The site's stored news", url: null, own: true, sign: null });
+    return out;
+  }, [isCoin, coin, kind, cat.list, events, newsFlags]);
+  const filter = useCatalystFilter({ kind, symbol: kind === "equity" ? symbol : (market?.id ?? symbol), bars, extra: pageEvents });
+  const flagDay = (isCoin ? coin?.today : cat.day) ?? (filter.load?.day || null);
+  // Flags after the last daily bar, inside the next 30 days (the shaded area); none on the intraday spans.
+  const ahead = useMemo((): EventRow[] => (intra || !rows.length ? [] : aheadRows(filter.shown, flagDay, AHEAD_DAYS)), [filter.shown, flagDay, intra, rows.length]);
+  // Past flags inside the drawn window; on an intraday span a day's events sit on that day's first bar.
+  const pastMarks = useMemo((): EventRow[] => {
+    if (!rows.length) return [];
+    const a = rows[0].t;
+    const b = rows[rows.length - 1].t;
+    const past = filter.shown.filter((r) => !r.future);
+    return (ibars ? placeIntraday(past, ibars, zone.tz) : past).filter((r) => r.t >= a - DAY_MS / 2 && r.t <= b + DAY_MS / 2);
+  }, [filter.shown, rows, ibars, zone.tz]);
+  const catRows = useMemo(() => [...pastMarks, ...ahead], [pastMarks, ahead]);
+  const onlySessions = useMemo(() => (filter.only && !intra ? catalystSessions(pastMarks) : null), [filter.only, intra, pastMarks]);
   // The x-axis runs into the next 30 days only when there is a catalyst to draw there.
   const xDomain: [number, number] | null = data.length ? [data[0].t, Math.max(data[data.length - 1].t, ahead.length && flagDay ? catDay(flagDay) + AHEAD_DAYS * DAY_MS : 0)] : null;
   // Forced closes (OKX, the last 100 or so, minutes old) are marked on the newest bar.
   const liqMark = isCoin ? coin?.liq.data?.find((l) => l.coin === coin.coin) ?? null : null;
-
-  const marks = useMemo(() => {
-    if (!showEvents || !events || !rows.length || intra) return [] as Array<{ t: number; kind: "split" | "dividend"; text: string }>;
-    const a = rows[0].t;
-    const b = rows[rows.length - 1].t + 86400_000;
-    return [
-      ...events.splits.filter((s) => s.t >= a && s.t <= b).map((s) => ({ t: s.t, kind: "split" as const, text: `Split ${s.ratio >= 1 ? `${num(s.ratio, s.ratio % 1 ? 2 : 0)} for 1` : `1 for ${num(1 / s.ratio, 0)}`}` })),
-      ...events.dividends.filter((d) => d.t >= a && d.t <= b).map((d) => ({ t: d.t, kind: "dividend" as const, text: `Ex-dividend ${num(d.amount, d.amount < 1 ? 3 : 2)}` })),
-    ];
-  }, [events, rows, showEvents, intra]);
-  // News flags on the daily spans only, inside the drawn window.
-  const newsMarks = useMemo(() => {
-    if (!showEvents || !newsFlags?.length || !rows.length || intra) return [] as Array<{ t: number; text: string }>;
-    const a = rows[0].t;
-    const b = rows[rows.length - 1].t + 86400_000;
-    return newsFlags.filter((f) => f.t >= a && f.t <= b);
-  }, [newsFlags, rows, showEvents, intra]);
+  // The flag under the pointer and the pinned one (a click or tap pins; the card then takes clicks and shows its link).
+  const [catHover, setCatHover] = useState<EventStack | null>(null);
+  const [catPin, setCatPin] = useState<EventStack | null>(null);
+  const plotRef = useRef<HTMLDivElement | null>(null);
+  // The flags take the pointer, so their layer must keep one identity across renders (a component made afresh each
+  // render is unmounted and remounted, and a click that straddles a render is lost). The newest drawing code is kept
+  // in a ref and called through one stable component.
+  const layerDraw = useRef<(props: unknown) => ReactNode>(() => null);
+  const CatalystLayerStable = useMemo(() => (props: unknown) => layerDraw.current(props), []);
+  useEffect(() => {
+    setCatHover(null);
+    setCatPin(null);
+  }, [symbol, spanIn, intra, filter.selected]);
   const barMs = spec?.barMs ?? null;
   const bands = useMemo(() => (ibars && barMs && intraday.series?.sessions ? sessionBands(ibars, barMs) : []), [ibars, barMs, intraday.series?.sessions]);
   const separators = useMemo(() => (ibars && intra === "5D" ? dayStarts(ibars, zone.tz) : []), [ibars, intra, zone.tz]);
@@ -417,8 +402,8 @@ export function PriceChart({
   if (!rows.length) return <p className="text-sm text-muted">No daily history came back for this symbol.</p>;
 
   const digits = priceDigits(last?.c ?? 1);
-  // On intraday bars the 52-week lines and the 30-day catalyst flags mean nothing; they are hidden.
-  const shownFirst = OVERLAYS.filter((o) => o.first && !(intra && (o.id === "hl52" || o.id === "catalysts")));
+  // On intraday bars the 52-week lines mean nothing; they are hidden.
+  const shownFirst = OVERLAYS.filter((o) => o.first && !(intra && o.id === "hl52"));
   const shownMore = OVERLAYS.filter((o) => !o.first);
   const barWords = spec ? `on ${spec.barWord} bars` : null;
   const moreOn = shownMore.filter((o) => on.has(o.id)).length;
@@ -493,7 +478,7 @@ export function PriceChart({
           const top = s.y(Math.max(r.o ?? r.c, r.c));
           const bot = s.y(Math.min(r.o ?? r.c, r.c));
           return (
-            <g key={r.t}>
+            <g key={r.t} opacity={onlySessions && !onlySessions.has(dayOfT(r.t)) ? 0.22 : 1}>
               {r.h != null && r.l != null && <line x1={x} x2={x} y1={s.y(r.h)} y2={s.y(r.l)} stroke={color} strokeWidth={1} />}
               <rect x={x - w / 2} y={top} width={w} height={Math.max(1, bot - top)} fill={color} />
             </g>
@@ -523,63 +508,39 @@ export function PriceChart({
     );
   };
 
-  /** Split and ex-dividend marks along the bottom edge. */
-  const Marks = (props: unknown) => {
+  /**
+   * The catalyst layers: the shaded "next 30 days" with the flags ahead, the past flags with a ring on the price line,
+   * and (with "only days with a catalyst" on a line chart) the day's own stretch of the line redrawn at full strength.
+   */
+  const closeAt = new Map(rows.map((r, i) => [r.t, i]));
+  layerDraw.current = (props: unknown) => {
     const s = scalesOf(props);
-    if (!s || !marks.length) return null;
-    const y = s.top + s.height - 6;
-    return (
-      <g>
-        {marks.map((m) => (
-          <g key={`${m.kind}${m.t}`}>
-            <title>{`${m.text} · ${dayLabel(m.t)}`}</title>
-            {m.kind === "split" ? <rect x={s.x(m.t) - 4} y={y - 4} width={8} height={8} fill="var(--color-primary)" /> : <circle cx={s.x(m.t)} cy={y} r={3.5} fill="#b07cc6" />}
-          </g>
-        ))}
-      </g>
-    );
-  };
-
-  /** Days with stored news of an event kind: a small triangle along the top edge, the kinds in its tooltip. */
-  const NewsMarks = (props: unknown) => {
-    const s = scalesOf(props);
-    if (!s || !newsMarks.length) return null;
-    const y = s.top + 4;
-    return (
-      <g>
-        {newsMarks.map((m) => (
-          <g key={`news${m.t}`}>
-            <title>{`${m.text} · ${dayLabel(m.t)}`}</title>
-            <path d={`M ${s.x(m.t) - 4} ${y - 3} L ${s.x(m.t) + 4} ${y - 3} L ${s.x(m.t)} ${y + 4} Z`} fill="var(--color-accent)" opacity={0.85} />
-          </g>
-        ))}
-      </g>
-    );
-  };
-
-  /** Upcoming catalysts: a dashed vertical line and a flag per day, shaded from the last bar into the next 30 days. */
-  const CatalystFlags = (props: unknown) => {
-    const s = scalesOf(props);
-    if (!s || !ahead.length || !rows.length) return null;
+    if (!s || !rows.length) return null;
     const x0 = s.x(rows[rows.length - 1].t);
     const x1 = s.left + s.width;
+    const stacks = stackRows(catRows, s.x);
+    const active = (catPin ?? catHover)?.t ?? null;
     return (
       <g>
-        {x1 > x0 && <rect x={x0} y={s.top} width={x1 - x0} height={s.height} fill="var(--color-primary)" opacity={0.04} aria-hidden="true" />}
-        {x1 - x0 > 60 && <text x={x1 - 4} y={s.top + s.height - 4} textAnchor="end" fontSize={9} fill="var(--color-muted)">next {AHEAD_DAYS} days</text>}
-        {ahead.map((m) => {
-          const x = s.x(m.t);
-          if (!Number.isFinite(x)) return null;
-          const color = m.company ? "var(--color-primary)" : "var(--color-muted)";
-          return (
-            <g key={m.date}>
-              <title>{`${shortDay(m.date)}: ${m.tip}. ${UNTESTED}`}</title>
-              <line x1={x} x2={x} y1={s.top + 12} y2={s.top + s.height} stroke={color} strokeDasharray="3 3" strokeWidth={1} />
-              <path d={`M${x},${s.top + 2} h9 l-3,4 l3,4 h-9 z`} fill={color} />
-              <rect x={x - 6} y={s.top} width={18} height={s.height} fill="transparent" />
-            </g>
-          );
-        })}
+        {ahead.length > 0 && x1 > x0 && <rect x={x0} y={s.top} width={x1 - x0} height={s.height} fill="var(--color-primary)" opacity={0.04} aria-hidden="true" />}
+        {ahead.length > 0 && x1 - x0 > 60 && <text x={x1 - 4} y={s.top + 10} textAnchor="end" fontSize={9} fill="var(--color-muted)">next {AHEAD_DAYS} days</text>}
+        {onlySessions && !drawCandles && (
+          <g aria-hidden="true">
+            {rows.map((r, i) => (i > 0 && onlySessions.has(dayOfT(r.t)) ? <line key={r.t} x1={s.x(rows[i - 1].t)} y1={s.y(rows[i - 1].c)} x2={s.x(r.t)} y2={s.y(r.c)} stroke="var(--color-fg)" strokeWidth={2.25} strokeLinecap="round" /> : null))}
+          </g>
+        )}
+        <CatalystMarks
+          stacks={stacks}
+          top={s.top}
+          height={s.height}
+          yOf={(st) => {
+            const i = closeAt.get(st.t);
+            return i == null ? null : s.y(rows[i].c);
+          }}
+          active={active}
+          onHover={(st) => setCatHover(st)}
+          onPin={(st) => setCatPin((cur) => (cur && cur.t === st.t && cur.future === st.future ? null : st))}
+        />
       </g>
     );
   };
@@ -674,11 +635,6 @@ export function PriceChart({
             Tested 12-month range
           </button>
         )}
-        {events && !intra && (events.splits.length > 0 || events.dividends.length > 0) && (
-          <button type="button" onClick={() => setShowEvents((v) => !v)} aria-pressed={showEvents} className={chipClass(showEvents)}>
-            Splits, dividends
-          </button>
-        )}
       </div>
 
       <div className="mb-2 flex flex-wrap gap-2">{shownFirst.map(chip)}</div>
@@ -690,13 +646,15 @@ export function PriceChart({
           </div>
         ))}
       </Fold>
+      <CatalystChips filter={filter} inWindow={catRows.length} className="mb-2" note={intra ? "On this intraday span a day's events sit on that day's first bar; the moves are still measured on daily closes." : null} />
 
-      <div className="h-72 w-full">
+      <div className="relative h-72 w-full" ref={plotRef}>
+        {(catPin ?? catHover) && <CatalystCard stack={(catPin ?? catHover) as EventStack} left={(catPin ?? catHover)!.x} width={plotRef.current?.clientWidth ?? 320} pinned={!!catPin} onClose={() => setCatPin(null)} />}
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={data} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} syncId="price-chart" syncMethod="value">
             {xAxis(!vol && !pane)}
             <YAxis scale={log ? "log" : "linear"} domain={["auto", "auto"]} allowDataOverflow={false} orientation="right" width={52} tick={{ fontSize: 10, fill: "var(--color-muted)" }} tickFormatter={(v: number) => num(v, v >= 1000 ? 0 : v >= 10 ? 0 : 2)} />
-            <Tooltip content={tip} {...tipStyle} />
+            <Tooltip content={tip} {...tipStyle} wrapperStyle={catPin || catHover ? { visibility: "hidden" } : undefined} />
             {bands.map((b) => (
               <ReferenceArea key={b.from} x1={b.from} x2={b.to} ifOverflow="hidden" fill={b.s === "pre" ? "#5f9fd9" : b.s === "post" ? "#b07cc6" : "#6f8f9a"} fillOpacity={b.s === "overnight" ? 0.12 : 0.08} stroke="none" label={{ value: SESSION_NAME[b.s], position: "insideTopLeft", fontSize: 9, fill: "var(--color-muted)" }} />
             ))}
@@ -719,16 +677,14 @@ export function PriceChart({
             {/* Invisible high and low lines give the price axis its range when candles (drawn by hand) replace the line. */}
             {drawCandles && <Line dataKey="h" stroke="transparent" dot={false} activeDot={false} isAnimationActive={false} />}
             {drawCandles && <Line dataKey="l" stroke="transparent" dot={false} activeDot={false} isAnimationActive={false} />}
-            {drawCandles ? <Customized component={Candles} /> :<Line dataKey="c" stroke="var(--color-fg)" dot={false} strokeWidth={1.75} isAnimationActive={false} />}
+            {drawCandles ? <Customized component={Candles} /> :<Line dataKey="c" stroke="var(--color-fg)" strokeOpacity={onlySessions ? 0.25 : 1} dot={false} strokeWidth={1.75} isAnimationActive={false} />}
             {windowZone && !intra && <ReferenceArea y1={windowZone.low} y2={windowZone.past} ifOverflow="extendDomain" fill="var(--color-up)" fillOpacity={0.1} stroke="none" label={{ value: `${windowZone.label}: ${num(windowZone.low, digits)}–${num(windowZone.past, digits)}`, position: "insideTopRight", fontSize: 10, fill: "var(--color-muted)" }} />}
             {windowZone && !intra && <ReferenceLine y={windowZone.anchor} stroke="var(--color-up)" strokeOpacity={0.6} strokeDasharray="4 3" />}
             {on.has("hl52") && hl52 && !intra && <ReferenceLine y={hl52.high} stroke="var(--color-up)" strokeDasharray="2 4" label={{ value: `${yearTag} high ${num(hl52.high, digits)}`, position: "insideTopLeft", fontSize: 10, fill: "var(--color-muted)" }} />}
             {on.has("hl52") && hl52 && !intra && <ReferenceLine y={hl52.low} stroke="var(--color-down)" strokeDasharray="2 4" label={{ value: `${yearTag} low ${num(hl52.low, digits)}`, position: "insideBottomLeft", fontSize: 10, fill: "var(--color-muted)" }} />}
             {on.has("pivots") && pivots && (["r2", "r1", "p", "s1", "s2"] as const).map((k) => <ReferenceLine key={k} y={pivots[k]} stroke="#c98a6a" strokeOpacity={k === "p" ? 0.9 : 0.5} strokeDasharray="1 3" label={{ value: `${k.toUpperCase()} ${num(pivots[k], digits)}`, position: "insideRight", fontSize: 9, fill: "var(--color-muted)" }} />)}
             {on.has("fib") && fibs.map((f) => <ReferenceLine key={f.level} y={f.price} stroke="#9a8f6f" strokeOpacity={0.6} strokeDasharray="6 4" label={{ value: `${(f.level * 100).toFixed(1)}%`, position: "insideLeft", fontSize: 9, fill: "var(--color-muted)" }} />)}
-            {marks.length > 0 && <Customized component={Marks} />}
-            {newsMarks.length > 0 && <Customized component={NewsMarks} />}
-            {ahead.length > 0 && <Customized component={CatalystFlags} />}
+            {(catRows.length > 0 || ahead.length > 0) && <Customized component={CatalystLayerStable} />}
             {liqMark && <Customized component={LiqMark} />}
           </ComposedChart>
         </ResponsiveContainer>
@@ -819,9 +775,8 @@ export function PriceChart({
         {separators.length ? " · dotted lines: day boundaries" : ""}
         {cmp && compare ? ` · orange: ${compare.label}, started level with the price (${compare.label} ${cmp.them >= 0 ? "+" : ""}${(cmp.them * 100).toFixed(1)}% against ${(cmp.own >= 0 ? "+" : "") + (cmp.own * 100).toFixed(1)}% over the shared days; a description, not a signal)` : ""}
         {showRel && rel ? ` · dashed purple: price relative to ${benchName ?? "the benchmark"}, started level with the price (rising means it did better)` : ""}
-        {marks.some((m) => m.kind === "split") ? " · square: split" : ""}
-        {marks.some((m) => m.kind === "dividend") ? " · dot: ex-dividend" : ""}
-        {newsMarks.length ? " · triangle at the top: a day with stored news of an event kind (hover for the kinds; labels from word rules, not signals)" : ""}
+        {catRows.length ? ` · flags on the date axis: ${catRows.length} catalyst${catRows.length === 1 ? "" : "s"} in this window (a letter is the layer, a number several at one place; hover or tap for what happened; context, not signals)` : ""}
+        {onlySessions ? " · the price is dimmed except on days with a switched-on catalyst" : ""}
         {liqMark ? ` · triangle on the last bar: forced closes on OKX in the last ${liqMark.minutes} minutes (red down: longs closed more, green up: shorts)` : ""}
         {candles && ohlc && rows.length > 400 ? (intra ? " · candles when the window has 400 bars or fewer" : " · candles from 1Y and shorter windows") : ""}. {intra ? "Last" : "Last close"} {num(last?.c, digits)}
         {intra
@@ -829,17 +784,16 @@ export function PriceChart({
           : `${prevBar ? ` (${pctTxt(last?.chg, 2)} on the day)` : ""}. Ten years of daily bars are loaded.`}
       </p>
       {showFan && fanNote && <p className="mt-1 text-xs text-muted">{fanNote}</p>}
-      {on.has("catalysts") && (
+      {!intra && (
         <p className="mt-1 text-xs text-muted">
           {!isCoin && cat.loading
             ? "Catalysts: loading…"
             : ahead.length
-              ? <>Flags ahead (next {AHEAD_DAYS} days{kind === "equity" || isCoin ? "" : ", market-wide only"}): {ahead.map((m) => `${shortDay(m.date)} ${m.words}`).join(" · ")}. {isCoin ? "Coloured flags are the network's own events (upgrades, the halving); grey are expiries and market-wide days." : "Coloured flags are this company's own dates."} {UNTESTED}</>
-              : isCoin
-                ? `Catalysts: no network upgrade, halving, quarterly or CME expiry, Fed or CPI day in the next ${AHEAD_DAYS} days${coin === undefined ? " (reading…)" : coin ? "" : " (the coin figures could not be read)"}.`
-                : `Catalysts: none of earnings, ex-dividend, split, lock-up, Fed, CPI or jobs days in the next ${AHEAD_DAYS} days${cat.day ? "" : " (the catalyst store could not be read)"}.`}
+              ? <>Flags ahead (next {AHEAD_DAYS} days{kind === "equity" || isCoin ? "" : ", market-wide and calendar days only"}): {aheadWords(ahead)}. {isCoin ? "Coloured flags are the network's own events (upgrades, the halving); grey are expiries and market-wide days." : kind === "equity" ? "Coloured flags are this company's own dates." : "Grey flags are market-wide days."} {UNTESTED}</>
+              : `Catalysts: no switched-on catalyst in the next ${AHEAD_DAYS} days${isCoin ? (coin === undefined ? " (reading…)" : coin ? "" : " (the coin figures could not be read)") : kind === "equity" && !cat.day ? " (the catalyst store could not be read)" : ""}.`}
         </p>
       )}
+      <CatalystTable rows={catRows} symbol={symbol} windowWords={intra ? `${intra} span` : undefined} className="mt-2" />
 
       <Fold summary="How these lines are drawn, and what was tested" hint="method" className="mt-2" inset>
         <ul className="list-disc space-y-1 pl-5 text-xs">
@@ -860,6 +814,9 @@ export function PriceChart({
           )}
           <li>
             Intraday spans: 1D is 1-minute bars (stocks and funds include pre-market from 4:00 AM and after hours to 8:00 PM ET, shaded; Yahoo gives no overnight bars, so overnight trades appear only as they stream), 5D is 5-minute bars, 1M is 30-minute bars (hourly for coins: Coinbase has no 30-minute candles). Stocks, funds, futures and currencies read Yahoo; coins read Coinbase's candles, in UTC. On 1D and 5D each streamed trade (Yahoo, Coinbase or Pyth, whichever is newer) moves the newest bar's high, low and close, and a trade past the bar's end starts the next bar; a trade older than the newest bar is ignored, and a price five times or a fifth of the last close is treated as a bad print. The bars are read again every minute on 1D (every two on 5D) and the fresh read replaces the built ones. Averages, bands, VWAP (from the window's first bar) and the lower panes are computed on the intraday bars themselves; the 52-week lines, the tested range and catalyst flags need daily history and are hidden. The register's tests were run on daily bars, so none of them applies here.
+          </li>
+          <li>
+            Catalysts: each chip is a layer of dated events read from what the site already has stored (no request leaves the site when this page opens). A chip with nothing stored for this asset is drawn disabled and says why. Most stores are short or partial (the newest 8-K only, the newest 12 Form 4 filings, 60 days of halts, six short interest reports, 180 days of headlines), so an empty stretch is not a quiet history; each live chip's hover text says what its record covers. Big-move days are computed from the bars on this chart: a close at least twice the root-mean-square of the prior 60 daily moves. A flag's two moves are what followed that one event; no typical move per event type is shown, because no registered study of them exists yet. Flags are context, not signals.
           </li>
           <li>Not advice: no line here says to buy, sell or how much.</li>
         </ul>
