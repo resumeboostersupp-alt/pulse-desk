@@ -22,6 +22,7 @@ import { ScreenAll } from "@/components/screen-all";
 import type { SnapRow } from "@/lib/screen-all";
 import { TodayDigest } from "@/components/today-digest";
 import { HistoryTodayLines } from "@/components/history-today";
+import { WhatChangedToday } from "@/components/what-changed";
 import { useServerFn } from "@tanstack/react-start";
 import { Activity, ChevronRight, Clock, Gauge, LayoutGrid, Menu, Newspaper, PanelLeftClose, PanelLeftOpen, Pin, RefreshCw, Search, Star, Sun, Target, Wallet, X } from "lucide-react";
 import { AppFooter, GROUP_ICON, HeaderStatus } from "@/components/app-shell";
@@ -1401,6 +1402,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
       { tab: "today", id: "action", title: "What the tested rule says now", node: <ActionBoard portfolio={portfolio} onGo={go} /> },
       { tab: "today", id: "windows", title: "Open buying windows", node: <BuyingWindowsToday onGo={() => go("windows")} onOpen={openWindow} /> },
       { tab: "today", id: "buybet", title: "What to buy and bet on", node: <Suspense fallback={<PartLoading name="What to buy and bet on" rows={4} />}><TopPicksToday onGo={() => go("buy")} /></Suspense> },
+      { tab: "today", id: "changed", title: "What changed since the last session", node: <WhatChangedToday /> },
       { tab: "today", id: "digest", title: "Since the last close", node: <><HistoryTodayLines spyBars={spyBars} /><TodayDigest onGo={(t) => go(t as Tab)} onOpenSymbol={(symbol) => openMarket({ id: symbol, symbol, name: symbol, kind: "equity", price: 0, change: 0 })} /></> },
       { tab: "today", id: "readings", title: "Where things stand", node: <TodayReadings portfolio={portfolio} holdings={holdings} watch={watch} board={board} plays={plays} onGo={go} onOpen={openMarket} /> },
       { tab: "equity", id: "catalysts", title: "Upcoming catalysts", span: 6, node: <>{failedNote([["catalysts", "earnings and events calendar"]])}<CatalystList rows={catalysts} /></> },

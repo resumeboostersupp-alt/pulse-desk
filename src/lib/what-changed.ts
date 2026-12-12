@@ -1,0 +1,196 @@
+// "What changed" on Today (insights round, stage C, 2026-12-12): the largest changes in the site's OWN readings
+// between the last two sessions it has stored, each with a link to where the evidence is. Everything is a difference
+// between two stored snapshots that other steps already keep; nothing is fetched and nothing is scored here.
+//
+//   evidence    the forward record of "What the evidence says" (estimates kind "confluence-day"): stocks that newly
+//               have three or more families active, or whose active families newly agree;
+//   price       the nightly scan (screen_days): flags on the last session that were not there the session before;
+//   picks       the written-down lists of What to buy and bet on (estimates kind "pick"): new names and rank moves
+//               between each list's two newest snapshots;
+//   bets        the exchange prices written down each day (estimates kind "crowd"): the largest moves in a price
+//               between the two newest days;
+//   filings     House members' trades filed since the session before (congress_trades);
+//   tests       registered tests whose verdict changed, kept by the collector's "verdict snapshot" step.
+//
+// A change is NOT a call. Each group carries the standing of the reading it is a change IN (its test and verdict),
+// and a group with fewer than two snapshots says so instead of showing nothing.
+// Pure: no database, no clock. what-changed.server.ts reads the rows.
+import { EVIDENCE_RULE, FAMILY_IDS, confluenceOf, unpackLeans, CONFLUENCE_ID } from "./evidence.ts";
+import { TEST_ID, SECTION_LABEL, type Section } from "./top-picks.ts";
+import type { Tab } from "./nav.ts";
+
+export type ChangeGroupId = "evidence" | "price" | "picks" | "bets" | "filings" | "tests";
+export type ChangeItem = {
+  /** Stable within its group. */
+  key: string;
+  title: string;
+  text: string;
+  /** Where the evidence is: a stock's page, a tab, or a registered test. */
+  link: { symbol?: string; tab?: Tab; test?: string };
+  tone: "up" | "down" | "muted";
+};
+export type ChangeGroup = {
+  id: ChangeGroupId;
+  title: string;
+  /** The two snapshots compared ("2026-12-10 to 2026-12-11"), or null when there are not two. */
+  span: string | null;
+  /** How many changes there were in all; `items` holds the largest. */
+  total: number;
+  items: ChangeItem[];
+  /** One line when there is nothing to show: why. */
+  empty: string | null;
+  /** The standing of the reading these are changes in. */
+  standing: string;
+  testId: string | null;
+  tab: Tab;
+};
+
+export const TOP_N = 6;
+const pct = (x: number, d = 1) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(d)}%`;
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+// ------------------------------------------------------------------ evidence
+
+export type ConfluenceSnap = { day: string; rows: ReadonlyArray<readonly [string, string]> };
+
+export function evidenceChanges(now: ConfluenceSnap | null, prev: ConfluenceSnap | null): ChangeGroup {
+  const base = { id: "evidence" as const, title: "Evidence families: newly active together", standing: "Untested: whether agreement between families means anything is a forward test still filling in.", testId: CONFLUENCE_ID, tab: "markets" as Tab };
+  if (!now) return { ...base, span: null, total: 0, items: [], empty: "No session of the evidence record is written yet." };
+  if (!prev) return { ...base, span: null, total: 0, items: [], empty: `One session is written (${now.day}). The comparison starts with the next.` };
+  const before = new Map(prev.rows.map(([s, p]) => [s, confluenceOf(unpackLeans(p))]));
+  const quiet = confluenceOf(FAMILY_IDS.map(() => "quiet" as const));
+  const found: Array<{ item: ChangeItem; size: number }> = [];
+  for (const [symbol, packed] of now.rows) {
+    const c = confluenceOf(unpackLeans(packed));
+    const b = before.get(symbol) ?? quiet;
+    const newlyBig = c.big && !b.big;
+    const newlyAgree = !!c.agree && c.agree !== b.agree;
+    if (!newlyBig && !newlyAgree) continue;
+    const parts = [newlyBig ? `${c.active} families active (was ${b.active})` : `${c.active} families active`, c.agree ? `${c.agree === "up" ? c.up : c.down} point ${c.agree}, none the other way${newlyAgree ? " (new)" : ""}` : `${c.up} up, ${c.down} down`];
+    found.push({ size: (newlyBig ? 10 : 0) + c.active * 2 + (newlyAgree ? 1 : 0) + (c.active - b.active), item: { key: symbol, title: symbol, text: `${parts.join("; ")}.`, link: { symbol }, tone: c.agree === "up" ? "up" : c.agree === "down" ? "down" : "muted" } });
+  }
+  found.sort((a, b) => b.size - a.size || a.item.key.localeCompare(b.item.key));
+  return { ...base, span: `${prev.day} to ${now.day}`, total: found.length, items: found.slice(0, TOP_N).map((f) => f.item), empty: found.length ? null : `No stock newly reached ${EVIDENCE_RULE.activeMin} active families or a new agreement.` };
+}
+
+// ------------------------------------------------------------------ price flags
+
+export type FlagRow = { symbol: string; ret1: number | null; now: { surge: boolean; plunge: boolean; high63: boolean; low63: boolean }; prev: { surge: boolean; plunge: boolean; high63: boolean; low63: boolean } | null };
+const FLAG_WORDS = { surge: "an unusually large one-day rise", plunge: "an unusually large one-day fall", high63: "a new 63-session high", low63: "a new 63-session low" } as const;
+
+export function priceChanges(rows: readonly FlagRow[], day: string | null, prevDay: string | null): ChangeGroup {
+  const base = { id: "price" as const, title: "Price flags that were not there the session before", standing: "Chart readings did not tell direction in the site's test (did not pass): a flag is a fact about the last session, not a forecast.", testId: "2026-12-06-indicator-direction-baselines", tab: "swing" as Tab };
+  if (!day || !prevDay) return { ...base, span: null, total: 0, items: [], empty: "The nightly scan holds fewer than two sessions." };
+  const found: Array<{ item: ChangeItem; size: number }> = [];
+  for (const r of rows) {
+    const fresh = (Object.keys(FLAG_WORDS) as Array<keyof typeof FLAG_WORDS>).filter((k) => r.now[k] && !(r.prev?.[k] ?? false));
+    if (!fresh.length) continue;
+    const up = fresh.some((k) => k === "surge" || k === "high63");
+    const down = fresh.some((k) => k === "plunge" || k === "low63");
+    found.push({ size: Math.abs(r.ret1 ?? 0) + fresh.length * 0.001, item: { key: r.symbol, title: r.symbol, text: `${fresh.map((k) => FLAG_WORDS[k]).join(" and ")}${r.ret1 != null ? ` (${pct(r.ret1)} on the day)` : ""}.`.replace(/^./, (c) => c.toUpperCase()), link: { symbol: r.symbol }, tone: up && !down ? "up" : down && !up ? "down" : "muted" } });
+  }
+  found.sort((a, b) => b.size - a.size || a.item.key.localeCompare(b.item.key));
+  return { ...base, span: `${prevDay} to ${day}`, total: found.length, items: found.slice(0, TOP_N).map((f) => f.item), empty: found.length ? null : "No new flag on the last session." };
+}
+
+// ------------------------------------------------------------------ picks
+
+export type PickSnapRow = { section: Section; slot: string; key: string; rank: number; label: string };
+
+export function pickChanges(rows: readonly PickSnapRow[]): ChangeGroup {
+  const base = { id: "picks" as const, title: "What to buy and bet on: new names and rank moves", standing: "Every list is ranked and labelled untested until its own forward test has an outcome; a new name is a change in a ranking, not a recommendation.", testId: null, tab: "buy" as Tab };
+  const found: Array<{ item: ChangeItem; size: number }> = [];
+  const spans: string[] = [];
+  const waiting: string[] = [];
+  for (const section of Object.keys(SECTION_LABEL) as Section[]) {
+    const mine = rows.filter((r) => r.section === section);
+    const slots = [...new Set(mine.map((r) => r.slot))].sort().reverse();
+    if (slots.length < 2) {
+      waiting.push(SECTION_LABEL[section]);
+      continue;
+    }
+    spans.push(`${SECTION_LABEL[section]}: ${slots[1]} to ${slots[0]}`);
+    const was = new Map(mine.filter((r) => r.slot === slots[1]).map((r) => [r.key, r]));
+    const is = mine.filter((r) => r.slot === slots[0]);
+    const link = section === "stocks" || section === "movers" ? (r: PickSnapRow) => ({ symbol: r.key }) : () => ({ tab: "buy" as Tab });
+    for (const r of is) {
+      const b = was.get(r.key);
+      if (!b) found.push({ size: 100 - r.rank, item: { key: `${section}:${r.key}`, title: r.label, text: `New on ${SECTION_LABEL[section]} at rank ${r.rank}.`, link: link(r), tone: "muted" } });
+      else if (b.rank !== r.rank && Math.abs(b.rank - r.rank) >= 2) found.push({ size: Math.abs(b.rank - r.rank) * 5 - r.rank * 0.01, item: { key: `${section}:${r.key}`, title: r.label, text: `${SECTION_LABEL[section]}: rank ${b.rank} to ${r.rank}.`, link: link(r), tone: r.rank < b.rank ? "up" : "down" } });
+    }
+    const nowKeys = new Set(is.map((r) => r.key));
+    for (const b of was.values()) if (!nowKeys.has(b.key)) found.push({ size: 50 - b.rank, item: { key: `${section}:${b.key}:off`, title: b.label, text: `No longer on ${SECTION_LABEL[section]} (was rank ${b.rank}).`, link: link(b), tone: "muted" } });
+  }
+  found.sort((a, b) => b.size - a.size || a.item.key.localeCompare(b.item.key));
+  const wait = waiting.length ? `${waiting.join(", ")}: fewer than two written lists, so nothing to compare.` : null;
+  return { ...base, testId: found.length ? TEST_ID[found[0].item.key.split(":")[0] as Section] ?? null : null, span: spans.join("; ") || null, total: found.length, items: found.slice(0, TOP_N).map((f) => f.item), empty: found.length ? null : wait ?? "The same names in the same order on every list." };
+}
+
+// ------------------------------------------------------------------ bets
+
+export type CrowdMove = { ticker: string; now: number; prev: number; group: string | null; title: string | null; label: string | null };
+const GROUP_TAB: Record<string, Tab> = { Economy: "econ", Politics: "politics", Weather: "weather", Props: "props" };
+/** Moves smaller than this many points are not listed. */
+export const MIN_BET_MOVE = 0.05;
+
+export function betChanges(rows: readonly CrowdMove[], day: string | null, prevDay: string | null): ChangeGroup {
+  const base = { id: "bets" as const, title: "Bets whose price moved most", standing: "The exchange's price is the market's own chance, not the site's forecast. A move says the market changed its mind, not that it is wrong.", testId: null, tab: "bets" as Tab };
+  if (!day || !prevDay) return { ...base, span: null, total: 0, items: [], empty: "Exchange prices are written down for fewer than two days." };
+  const moved = rows.filter((r) => Number.isFinite(r.now) && Number.isFinite(r.prev) && Math.abs(r.now - r.prev) >= MIN_BET_MOVE).sort((a, b) => Math.abs(b.now - b.prev) - Math.abs(a.now - a.prev) || a.ticker.localeCompare(b.ticker));
+  const items = moved.slice(0, TOP_N).map((r): ChangeItem => {
+    const d = Math.round((r.now - r.prev) * 100);
+    return { key: r.ticker, title: [r.title, r.label].filter(Boolean).join(": ") || r.ticker, text: `${Math.round(r.prev * 100)}% to ${Math.round(r.now * 100)}% (${d > 0 ? "+" : "−"}${Math.abs(d)} points).`, link: { tab: GROUP_TAB[r.group ?? ""] ?? "bets" }, tone: d > 0 ? "up" : "down" };
+  });
+  return { ...base, span: `${prevDay} to ${day}`, total: moved.length, items, empty: moved.length ? null : `No written-down price moved ${Math.round(MIN_BET_MOVE * 100)} points or more.` };
+}
+
+// ------------------------------------------------------------------ filings
+
+export type FilingRow = { ticker: string; trades: number; members: number; buys: number; sells: number; newest: string | null };
+
+export function filingChanges(rows: readonly FilingRow[], since: string | null): ChangeGroup {
+  const base = { id: "filings" as const, title: "House members' trades filed since then", standing: "The site's score built from these trades did not pass its test: the filings are a record of who traded what, not a signal.", testId: "2026-12-12-congress-lean-history", tab: "congress" as Tab };
+  if (!since) return { ...base, span: null, total: 0, items: [], empty: "No earlier session to count from." };
+  const sorted = [...rows].filter((r) => r.trades > 0).sort((a, b) => b.members - a.members || b.trades - a.trades || a.ticker.localeCompare(b.ticker));
+  const items = sorted.slice(0, TOP_N).map((r): ChangeItem => ({ key: r.ticker, title: r.ticker, text: `${plural(r.trades, "trade")} by ${plural(r.members, "member")} (${plural(r.buys, "purchase")}, ${plural(r.sells, "sale")})${r.newest ? `, newest filed ${r.newest}` : ""}.`, link: { symbol: r.ticker }, tone: r.buys > r.sells ? "up" : r.sells > r.buys ? "down" : "muted" }));
+  return { ...base, span: `filed after ${since}`, total: sorted.length, items, empty: sorted.length ? null : `No trade in a listed stock was filed after ${since}.` };
+}
+
+// ------------------------------------------------------------------ registered tests
+
+export type VerdictSnapshot = { at: string; verdicts: Record<string, string> };
+export type VerdictFlip = { id: string; from: string | null; to: string; at: string };
+export const FLIPS_KEPT = 60;
+export const FLIP_DAYS = 7;
+
+/** The flips between a kept snapshot and the verdicts now. A first snapshot (none kept) records no flip. */
+export function verdictFlips(kept: VerdictSnapshot | null, now: Record<string, string>, at: string): VerdictFlip[] {
+  if (!kept) return [];
+  const out: VerdictFlip[] = [];
+  for (const [id, to] of Object.entries(now)) {
+    const from = kept.verdicts[id];
+    if (from === undefined) out.push({ id, from: null, to, at });
+    else if (from !== to) out.push({ id, from, to, at });
+  }
+  return out.sort((a, b) => a.id.localeCompare(b.id));
+}
+
+export function testChanges(flips: readonly VerdictFlip[], snapshotAt: string | null, nowMs: number, names: Readonly<Record<string, string>> = {}): ChangeGroup {
+  const base = { id: "tests" as const, title: "Registered tests: new, or a verdict that changed", standing: "A verdict comes from a test's own rule, written down before its result; this list only reports that it changed.", testId: null, tab: "model" as Tab };
+  if (!snapshotAt) return { ...base, span: null, total: 0, items: [], empty: "No snapshot of the verdicts is kept yet; the collector keeps one on its next run." };
+  const recent = flips.filter((f) => nowMs - Date.parse(f.at) <= FLIP_DAYS * 86400_000).sort((a, b) => Number(b.from !== null) - Number(a.from !== null) || b.at.localeCompare(a.at) || a.id.localeCompare(b.id));
+  const items = recent.slice(0, TOP_N).map((f): ChangeItem => ({ key: `${f.id}:${f.at}`, title: names[f.id] ?? f.id, text: f.from === null ? `Newly registered: ${f.to}.` : `Verdict changed from "${f.from}" to "${f.to}" (seen ${f.at.slice(0, 10)}).`, link: { test: f.id }, tone: f.to === "passed" ? "up" : f.to === "did not pass" ? "down" : "muted" }));
+  return { ...base, span: `last ${FLIP_DAYS} days`, total: recent.length, items, empty: recent.length ? null : `No test was registered and no verdict changed in the last ${FLIP_DAYS} days.` };
+}
+
+// ------------------------------------------------------------------ the whole
+
+export type WhatChanged = { at: string; day: string | null; prevDay: string | null; groups: ChangeGroup[]; headline: string; notes: string[] };
+
+export function changedHeadline(groups: readonly ChangeGroup[], day: string | null, prevDay: string | null): string {
+  const n = groups.reduce((s, g) => s + g.total, 0);
+  if (!day || !prevDay) return "The stores hold fewer than two sessions, so there is nothing to compare yet.";
+  if (!n) return `Nothing in the site's own readings changed between the ${prevDay} and ${day} sessions.`;
+  const parts = groups.filter((g) => g.total > 0).map((g) => `${g.total} ${{ evidence: "in the evidence families", price: "new price flags", picks: "on the pick lists", bets: "bet prices", filings: "stocks with new House filings", tests: "registered tests" }[g.id]}`);
+  return `Since the ${prevDay} session: ${parts.join(", ")}. The largest of each are below.`;
+}

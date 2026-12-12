@@ -103,7 +103,7 @@ export function CallScorecardView({ card }: { card: CallScorecard }) {
         <p className="t-label text-muted">How our calls are doing</p>
         <p className="mt-1 text-base font-medium">{card.headline}</p>
         <p className="mt-1 max-w-3xl text-xs text-muted">
-          From stored grades only: what each record said before its outcome existed, and how it came out. Nothing here is re-scored, and a registered test's verdict comes from its own rule, not from this table. Read {card.at.slice(0, 16).replace("T", " ")} UTC.
+          From stored grades only: what each record said before its outcome existed, and how it came out. Nothing here is re-scored, and a registered test's verdict comes from its own rule, not from this table. Read {card.at.slice(0, 16).replace("T", " ")} UTC, refreshed every 10 minutes.
         </p>
         {card.notes.map((n) => <p key={n} className="mt-1 text-xs text-warn">{n}</p>)}
       </header>

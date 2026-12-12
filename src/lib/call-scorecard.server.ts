@@ -48,6 +48,16 @@ export type CallScorecard = {
   notes: string[];
 };
 
+// The record counts group the whole estimates table, so the page's read is kept for 10 minutes (stage C, 2026-12-12).
+let cached: { at: number; value: CallScorecard } | null = null;
+export const SCORECARD_CACHE_MS = 10 * 60_000;
+export async function callScorecardCached(sql: Sql, now = Date.now()): Promise<CallScorecard> {
+  if (cached && now >= cached.at && now - cached.at < SCORECARD_CACHE_MS) return cached.value;
+  const value = await callScorecard(sql, now);
+  if (!value.notes.length) cached = { at: now, value };
+  return value;
+}
+
 export async function callScorecard(sql: Sql, now = Date.now()): Promise<CallScorecard> {
   const nowIso = new Date(now).toISOString();
   const { OVERDUE_GRACE_DAYS } = await import("./call-scorecard.ts");

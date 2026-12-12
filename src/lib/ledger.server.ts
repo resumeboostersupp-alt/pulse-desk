@@ -1393,6 +1393,9 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     // only, no outside request. Writes the last closed session's family counts once for every scanned stock, grades
     // records whose outcome close is stored, and keeps the running tally (kv "confluence-tally").
     "confluence record": async () => (await import("@/lib/evidence.server")).runConfluence(sql),
+    // "What changed" on Today (insights stage C): keeps every registered test's verdict and notes when one changes.
+    // Register and results files only, no outside request; looks again at most every 6 hours.
+    "verdict snapshot": async () => (await import("@/lib/what-changed.server")).runVerdictSnapshot(sql),
     // The revenue-growth history test, run where the SEC contact is (revgrowth-history.server.ts, 2026-12-09): off
     // until /api/jobs?mode=revgrowth-on. Last, so it never takes time from another step: one quarterly SEC data-set
     // file a pass (one request to www.sec.gov), only with 45 s left; its scoring waits for a call of its own.

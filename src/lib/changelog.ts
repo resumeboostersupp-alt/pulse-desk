@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-12",
+    title: "What changed since the last session: the largest changes in the site's own readings, each linked to its evidence",
+    changes: [
+      { kind: "feature", text: "Today has a new card, \"What changed since the last session\". It lists the largest changes in the site's own readings between the two newest sessions it has stored, by kind: stocks whose evidence families newly became active together or newly agree, price flags that were not there the session before, new names and rank moves on the What to buy and bet on lists, bets whose written-down price moved 5 points or more, House members' trades filed since, and registered tests that are new or whose verdict changed. Every line links to the stock's page, the tab or the test where the evidence is." },
+      { kind: "feature", text: "Each kind of change says what the reading it belongs to is worth: untested, did not pass, or the market's own price. A change is not a call, and a kind with fewer than two stored snapshots says so instead of showing nothing (the evidence record has one session so far, so its comparison starts with the next)." },
+      { kind: "data", text: "The collector keeps a snapshot of every registered test's verdict and notes when one changes or a new test appears; it reads the register and results files only and asks no outside source. The first snapshot is a baseline, so no change is listed until a later one differs." },
+      { kind: "fix", text: "Track record: \"How our calls are doing\" is now kept for 10 minutes on the server, since its counts read the whole table of estimates." },
+    ],
+  },
+  {
+    date: "2026-12-12",
     title: "How our calls are doing: said against happened, which records are not grading and why, and the full list of what passed",
     changes: [
       { kind: "feature", text: "Track record opens with a new section, \"How our calls are doing\". For the five records whose stored figure is a chance (exchange prices, the Bitcoin 15-minute questions, NFL games, the earnings-beat chance and the revenue-growth call) it sets what was said against what happened, in bands, with the number of rows and the miss score beside the score of always saying the overall rate; under 50 graded rows it says \"too few to read\". It is built from stored grades only and re-scores nothing." },

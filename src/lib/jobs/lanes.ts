@@ -202,6 +202,7 @@ export const STEP_PLAN: Readonly<Record<string, { lane: Lane; hosts: readonly st
   "news coverage": { lane: "feeds", hosts: [] },
   // The evidence block's forward record (evidence.server.ts): reads and writes the store only.
   "confluence record": { lane: "feeds", hosts: [] },
+  "verdict snapshot": { lane: "feeds", hosts: [] },
   // The revenue-growth history test (revgrowth-history.server.ts): the SEC's quarterly data-set zips, one a pass.
   "revgrowth history": { lane: "stocks", hosts: ["www.sec.gov"] },
   // Tiingo, research only (tiingo-research.server.ts): the public ticker list once, then one ticker's bars a request.
