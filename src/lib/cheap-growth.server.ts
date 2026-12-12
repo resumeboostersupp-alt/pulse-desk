@@ -80,8 +80,7 @@ import type { BaseRecord, BaseTally } from "@/lib/cheap-forward";
 import type { Obs } from "@/lib/cheap-screen";
 import { FIGURES_PASS_MS, FIGURES_PER_PASS, SESSION_OWN_MS, figuresOrder, finishEstimate, type FinishEstimate } from "@/lib/cheap-growth-pace";
 import { gradeCheapAccelWith, loadAccelBoard, sharesFor, writeAccelSessionWith, type AccelBoard } from "@/lib/cheap-accel.server";
-import { rowTrend, type RowTrend } from "@/lib/growth-row";
-import { closerRead, outlook, type Outlook } from "@/lib/revgrowth-card";
+import { cardRow, type CardRow } from "@/lib/growth-card";
 import { revgrowthA, revgrowthB, revgrowthC, revgrowthD, revgrowthResults } from "@/lib/revgrowth-results";
 import { EVIDENCE_PREFIX, type Evidence } from "@/lib/revgrowth-evidence";
 
@@ -664,27 +663,8 @@ async function judgeDue(sql: Sql, now: Date): Promise<string> {
 
 // ------------------------------------------------------------------ the page
 
-export type GrowthRow = {
-  symbol: string;
-  name: string;
-  close: number;
-  summary: string;
-  ageNote: string | null;
-  counted: boolean;
-  /** The figures the rule read for this company on the list's day, as stored with the session. Display only. */
-  facts: Facts | null;
-  /** The quarters on file for the company up to the list's day, oldest first. Display only. */
-  quarters: QuarterFig[];
-  /** Revenue bars with year-on-year change and acceleration, margins, cash from the business, runway, share count change
-   * and the scored headlines (growth-row.ts). Display only; absent on copies saved before 2026-12-07. */
-  trend?: RowTrend;
-  /** The headline lean the session stored for the row (net word score and count), for sorting. */
-  lean?: Lean | null;
-  /** "Will revenue growth continue?": the card's top line (revgrowth-card.ts). Absent on copies saved before 2026-12-09. */
-  outlook?: Outlook;
-  /** What the latest report's tagged figures beyond revenue say (revgrowth-evidence.ts); null until the SEC file has been read. */
-  evidence?: Evidence | null;
-};
+/** One company's card row. The one builder is growth-card.ts cardRow (the any-stock loader uses it too). */
+export type GrowthRow = CardRow;
 
 /** One stored quarter of cash figures, as read from the source. */
 export type GrowthFlow = { end: string; cash: number | null; shortTerm: number | null; ocf: number | null };
@@ -793,12 +773,9 @@ export async function loadCheapGrowth(now: Date = new Date()): Promise<GrowthBoa
       const doubts = latestRow && listFigs.get(s)?.figures ? figureDoubts(listFigs.get(s)!.figures!, latestRow.slot) : [];
       const quarters = latestRow ? (listFigs.get(s)?.figures?.quarters ?? []).filter((q) => q.end <= latestRow.slot) : [];
       const flows = latestRow ? (listFigs.get(s)?.figures?.flows ?? []).filter((q) => q.end <= latestRow.slot) : [];
-      const trend = rowTrend({ quarters, flows, facts: f, shares: listShares.get(s) ?? null, news: listNews.get(s) ?? null });
       const name = todays.get(s)?.name ?? names.get(s) ?? s;
-      // One lean in the summary: the closer read of the same 14 days of headlines, with the reason where the frozen word count differs.
-      const closer = closerRead(listNews.get(s) ?? null, s, name, GROWTH_RULE.nWindowDays);
-      const look = outlook({ quarters, results: revgrowthResults, small: true, facts: f ? { runway: f.runway, noBurn: f.noBurn } : null, shareGrowth: trend.dilution?.growth ?? null, rounded: quarters.slice(-8).some((q) => !!q.revenue && q.revenue.lo !== q.revenue.hi), bars: trend.bars });
-      return { symbol: s, name, close: closes.get(s) ?? NaN, summary: `${doubts.length ? `Caution, the source's figures look unreliable: ${doubts.join("; ")}. As the source shows them: ` : ""}${growthSummary(f, l, { closer })}`, ageNote: f ? ageNote(f) : null, counted: counted.has(s), facts: f, quarters, trend, lean: l, outlook: look, evidence: listEvidence.get(s) ?? null };
+      // The one card builder (growth-card.ts): the session's own stored facts and lean go in, as before.
+      return cardRow({ symbol: s, name, close: closes.get(s) ?? NaN, counted: counted.has(s), facts: f, lean: l, quarters, flows, shares: listShares.get(s) ?? null, news: listNews.get(s) ?? null, evidence: listEvidence.get(s) ?? null, doubts, results: revgrowthResults, small: true });
     });
   };
 

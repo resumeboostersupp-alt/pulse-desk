@@ -18,6 +18,17 @@ export const CHANGELOG: Release[] = [
     ],
   },
   {
+    date: "2026-12-08",
+    title: "The growth card on every stock's page",
+    changes: [
+      { kind: "feature", text: "Every stock's page now shows the Under $10 growth card, whatever the price. Two lines sit under the key figures, visible without changing tab: whether revenue growth is expected to continue (with its test badges), then the latest quarter's revenue against a year ago, how long the cash lasts and the change in the share count. The whole card is in the Company and events tab: revenue bars for up to eight quarters, gross margin, cash from the business, the cash runway, shares in a year, the squeeze line, catalyst chips, headlines and the evidence from the latest report." },
+      { kind: "data", text: "The card is built from the company's own quarterly and annual reports at the SEC, as the site has stored them. Nothing is fetched when you open a page. A company that has not been read yet says \"figures being fetched\" and is put first in line for the server's next SEC read, which runs twice an hour." },
+      { kind: "feature", text: "A stock with no usable quarters says why in one line: a fund, a warrant or unit, a company the SEC does not list under that symbol, a foreign company that files yearly figures only (forms 20-F and 40-F), or a new listing with no quarterly report yet." },
+      { kind: "fix", text: "Growth cards: the expected range for next quarter's growth now carries its own badge. That range passed its test; the chance that revenue keeps growing did not. One badge used to cover both, so \"did not pass\" sat beside a range that had passed. The two now read \"chance: did not pass\" and \"range: passed its test\", each with its own explanation." },
+      { kind: "data", text: "A card for a stock priced at $10 or more with over $100 million of yearly revenue is read against the test's results for all companies; every other card against the results for small companies, as the Under $10 cards are. The labels are the same in both groups today." },
+    ],
+  },
+  {
     date: "2026-12-12",
     title: "Every tab is shorter: sections are now sub-tabs under the page's header",
     changes: [

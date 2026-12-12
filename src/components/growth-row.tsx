@@ -38,7 +38,7 @@ const shortQ = (end: string) => {
   const [y, m] = end.split("-");
   return `Q${Math.ceil(Number(m) / 3)} '${y.slice(2)}`;
 };
-const AMBER = "text-amber-700 dark:text-amber-400";
+export const AMBER = "text-amber-700 dark:text-amber-400";
 
 /** Revenue bars for up to eight quarters; a rounded figure is drawn as a range (solid to its lowest value, faint to its highest). */
 export function RevenueBars({ t, notATrend }: { t: RowTrend; notATrend?: string | null }) {
@@ -240,7 +240,7 @@ export function HeadlineList({ t, summary, symbol, name }: { t: RowTrend; summar
   );
 }
 
-const BADGE_LOOK: Record<Outlook["badge"], { tone: "up" | "down" | "muted"; label: string }> = {
+export const BADGE_LOOK: Record<Outlook["badge"], { tone: "up" | "down" | "muted"; label: string }> = {
   passed: { tone: "up", label: "passed its test" },
   untested: { tone: "muted", label: "untested" },
   "did not pass": { tone: "down", label: "did not pass" },
@@ -259,7 +259,12 @@ const MARK: Record<Outlook["tone"], { mark: string; look: string; word: string }
 export function GrowthOutlookLine({ o, next, compact }: { o: Outlook; next: string | null; compact?: boolean }) {
   const b = BADGE_LOOK[o.badge];
   const look = o.notATrend ? AMBER : o.firm ? (o.tone === "supports" ? "text-up" : o.tone === "warns" ? "text-down" : "") : "";
-  const detail = [o.chance, o.range].filter(Boolean).join("; ");
+  // The chance (register entry a) and the range (entry c) were judged separately, so each carries its own badge
+  // (under10all, 2026-12-12: one badge for the line read "did not pass" beside a range that had passed). A copy saved
+  // before the range had its own badge keeps the single badge for the whole line.
+  const split = !!o.range && o.rangeBadge != null;
+  const rb = split ? BADGE_LOOK[o.rangeBadge as Outlook["badge"]] : null;
+  const detail = [o.chance, split ? null : o.range].filter(Boolean).join("; ");
   return (
     <div className="mt-1.5 rounded-md border border-border bg-surface/60 px-2 py-1.5" data-testid="growth-outlook">
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] leading-snug">
@@ -268,8 +273,18 @@ export function GrowthOutlookLine({ o, next, compact }: { o: Outlook; next: stri
           <span className={`font-semibold ${look}`}>{o.verdict}</span>
           {detail && <span> ({detail})</span>}
         </span>
-        <Pill tone={b.tone} title={o.badgeTitle}>{b.label}</Pill>
+        <Pill tone={b.tone} title={o.badgeTitle}>{split && o.chance ? `chance: ${b.label}` : b.label}</Pill>
       </p>
+      {split && rb && (
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] leading-snug" data-testid="growth-range">
+          <span>
+            <span className="text-muted">Next quarter on a year ago: </span>
+            <span className={o.rangeBadge === "passed" ? "font-semibold" : ""}>{o.range}</span>
+            <span className="text-muted">{o.rangeBadge === "passed" ? " (on history, 8 in 10 outcomes fell inside a range drawn this way)" : " (a range meant to hold 8 in 10 outcomes)"}</span>
+          </span>
+          <Pill tone={rb.tone} title={o.rangeBadgeTitle ?? undefined}>range: {rb.label}</Pill>
+        </p>
+      )}
       {!compact && o.yearOn && <p className="text-[11px] text-muted">A year on: {o.yearOn}.</p>}
       {!compact && o.reasons.length > 0 && (
         <ul className="mt-1 space-y-0.5 text-[11px] leading-snug">

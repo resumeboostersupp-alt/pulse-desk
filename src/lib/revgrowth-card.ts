@@ -30,6 +30,13 @@ export type Outlook = {
   chance: string | null;
   /** "expected +55% to +95% on a year ago (8 in 10 past cases fell in a range this wide)". */
   range: string | null;
+  /**
+   * The range's OWN test badge (under10all, 2026-12-12): the next-quarter range is register entry c and the chance is
+   * entry a, each judged on its own, so one badge for the line put "did not pass" (the chance) beside a range that had
+   * passed. Null when no range is shown; absent on copies saved before this existed (the card then shows one badge).
+   */
+  rangeBadge?: Badge | null;
+  rangeBadgeTitle?: string | null;
   yearOn: string | null;
   reasons: Reason[];
   /** The factual record of past companies like it; null until the history has been scored. */
@@ -272,7 +279,17 @@ export function outlook(args: { quarters: readonly CardQuarter[]; results: Revgr
   // A part whose own test did not pass on these companies is still shown, and says so.
   const tag = (v: Verdict | null) => (v === "passed" ? "" : v === "did not pass" ? " (this part did not pass its test)" : " (untested)");
   if (e.pPace != null && words.includes("slow sharply")) base.chance += `; ${Math.round(e.pPace * 100)} in 100 that it keeps half its pace${tag(vB)}`;
-  if (e.next) base.range = `expected ${pct0(e.next[0])} to ${pct0(e.next[2])}${tag(vC)}`;
+  if (e.next) {
+    base.range = `expected ${pct0(e.next[0])} to ${pct0(e.next[2])}${tag(vC)}`;
+    base.rangeBadge = badgeOf(res.status, vC);
+    const c = scored.entries.c[group];
+    base.rangeBadgeTitle =
+      base.rangeBadge === "passed"
+        ? `The expected range passed its own registered test on ${small ? "small companies" : "all companies"} (${c.why}): on history, 8 in 10 next-quarter growth rates fell inside a range drawn this way. It is a range for the growth RATE; the chance beside it is a separate test with its own badge.`
+        : base.rangeBadge === "did not pass"
+          ? `The expected range did not pass its registered test on ${small ? "small companies" : "all companies"} (${c.why}).`
+          : `The expected range is untested on ${small ? "small companies" : "all companies"}: ${c.why}.`;
+  }
   if (e.pYear != null) base.yearOn = `${Math.round(e.pYear * 100)} in 100 that revenue is higher a year on${tag(vD)}`;
   base.text = `Revenue growth: ${base.verdict} (${[base.chance, base.range].filter(Boolean).join("; ")}).${rounded}`;
   return base;

@@ -1,7 +1,8 @@
 import { newYorkNow } from "@/lib/nyse-calendar";
 import { useEffect, useState } from "react";
 import { useCatalystIndex } from "@/components/catalysts";
-import { GrowthRowCard, GrowthRowLine, useExplosiveStages } from "@/components/growth-row";
+import { GrowthRowLine, useExplosiveStages } from "@/components/growth-row";
+import { GrowthCard } from "@/components/growth-card";
 import { RowList } from "@/components/ui/detail-drawer";
 import { View, usePageView } from "@/components/ui/page-views";
 import { useSqueezeMap } from "@/components/squeeze-watch";
@@ -137,7 +138,7 @@ function ListTable({ rows, live, day, kit, controls }: { rows: GrowthRow[]; live
   const shown = controls ? sortGrowthRows(filtered, controls.sort) : filtered;
   const compact = kit?.compact ?? false;
   const card = ({ r, ctx }: (typeof shown)[number], full: boolean) => (
-    <GrowthRowCard key={r.symbol} r={r} live={live} day={day} today={today} extras={{ earnings: earningsOf(r.symbol), stages }} sq={sq} compact={full ? false : compact}>
+    <GrowthCard key={r.symbol} row={r} live={live} day={day} today={today} extras={{ earnings: earningsOf(r.symbol), stages }} sq={sq} compact={full ? false : compact}>
       {kit && (
         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
           <span className="flex items-center gap-1"><span className="text-muted">Options</span><LeanCell symbol={r.symbol} kit={kit} /></span>
@@ -146,7 +147,7 @@ function ListTable({ rows, live, day, kit, controls }: { rows: GrowthRow[]; live
       )}
       {(full || !compact) && kit && <ContextFigures c={ctx ?? undefined} />}
       {(full || !compact) && kit && <ContextLines c={ctx ?? undefined} today={today} />}
-    </GrowthRowCard>
+    </GrowthCard>
   );
   return (
     <div className="mt-3">

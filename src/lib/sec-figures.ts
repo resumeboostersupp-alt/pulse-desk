@@ -99,7 +99,7 @@ export const SEC_FIGS_REREAD_DAYS = 7;
  * then never read, then oldest read first. Only companies due (never read, or read over SEC_FIGS_REREAD_DAYS ago;
  * a failed read after a day) are returned.
  */
-export function secFigsOrder(onLists: readonly string[], universe: readonly string[], readAt: ReadonlyMap<string, { at: number; ok: boolean }>, nowMs: number, cards: CardsFirst | null = null): string[] {
+export function secFigsOrder(onLists: readonly string[], universe: readonly string[], readAt: ReadonlyMap<string, { at: number; ok: boolean }>, nowMs: number, cards: CardsFirst | null = null, asked: ReadonlySet<string> | null = null): string[] {
   // An Under $10 card with no "evidence from the latest report" yet (revgrowth2, 2026-12-09): the evidence is worked
   // out from the very file this step fetches, so the card's company goes first, and is due as soon as the reader will
   // fetch again (a kept copy under a day old is answered from the store, with no file to read the evidence from).
@@ -116,8 +116,12 @@ export function secFigsOrder(onLists: readonly string[], universe: readonly stri
   };
   const all = [...new Set([...onLists, ...universe])].filter(due);
   const first = new Set(onLists);
-  const rank = (s: string) => (wantsEvidence(s) ? -1 : first.has(s) ? 0 : readAt.has(s) ? 2 : 1);
-  return all.sort((a, b) => rank(a) - rank(b) || (readAt.get(a)?.at ?? 0) - (readAt.get(b)?.at ?? 0) || (a < b ? -1 : 1));
+  // A company a visitor's card asked for (under10all, 2026-12-12; kv "growth-card-queue") goes before everything,
+  // in the order asked (onLists carries the asks first, oldest first).
+  const askedAt = new Map<string, number>();
+  if (asked) for (const s of onLists) if (asked.has(s) && !askedAt.has(s)) askedAt.set(s, askedAt.size);
+  const rank = (s: string) => (askedAt.has(s) ? -2 : wantsEvidence(s) ? -1 : first.has(s) ? 0 : readAt.has(s) ? 2 : 1);
+  return all.sort((a, b) => rank(a) - rank(b) || (askedAt.get(a) ?? 0) - (askedAt.get(b) ?? 0) || (readAt.get(a)?.at ?? 0) - (readAt.get(b)?.at ?? 0) || (a < b ? -1 : 1));
 }
 
 /** The Under $10 companies (the growth cards), and those whose evidence is already kept or was tried in the last week. */

@@ -209,6 +209,8 @@ import { PropsWeek } from "@/components/props-week";
 import { loadRecordExtra, type RecordExtra } from "@/lib/record-extra.functions";
 
 // The exploder study is large and only read when its tab opens (audit L15).
+const GrowthCardFor = lazy(() => import("@/components/growth-card").then((m) => ({ default: m.GrowthCardFor })));
+const GrowthCardSummary = lazy(() => import("@/components/growth-card").then((m) => ({ default: m.GrowthCardSummary })));
 const OptionsChain = lazy(() => import("@/components/options-chain").then((m) => ({ default: m.OptionsChain })));
 const UnusualOptions = lazy(() => import("@/components/options-unusual").then((m) => ({ default: m.UnusualOptions })));
 const OptionsExplorer = lazy(() => import("@/components/options-explorer").then((m) => ({ default: m.OptionsExplorer })));
@@ -2073,6 +2075,12 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                   <div className="mb-4">
                     <KeyStats market={selected} price={headPrice} isFund={(seriesHere?.meta?.type ?? "").toUpperCase() === "ETF"} />
                   </div>
+                  {/* under10all: the growth card's top line and one line of figures, visible without changing tab (stocks only; a fund has no revenue). */}
+                  {selected.kind === "equity" && !fundHere && (
+                    <div className="mb-4">
+                      <Suspense fallback={null}><GrowthCardSummary symbol={selected.symbol} name={selected.name} /></Suspense>
+                    </div>
+                  )}
                   {selected.kind === "equity" && tickerProfile && (tickerProfile.peers.length > 0 || tickerProfile.sectorFund) && (
                     <div className="mb-4">
                       <RelatedTickers profile={tickerProfile} onOpen={(m) => openMarket({ ...m, price: 0, change: 0 })} />
@@ -2147,6 +2155,12 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                             </>
                           ) : (
                             fundHere ? null : <div className="mb-4">{selected.kind === "equity" ? <EarningsOutlook symbol={selected.symbol} /> : <NoEarnings kind={selected.kind} />}</div>
+                          )}
+                          {/* under10all: the whole growth card (the Under $10 card) for any stock with SEC quarters. */}
+                          {selected.kind === "equity" && !fundHere && (
+                            <div className="mb-4">
+                              <Suspense fallback={null}><GrowthCardFor symbol={selected.symbol} name={selected.name} price={headPrice} /></Suspense>
+                            </div>
                           )}
                           {selected.kind === "equity" && !fundHere && (
                             <div className="mb-4">

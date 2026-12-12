@@ -19,9 +19,15 @@
 // and the facts file this step fetches for one of them is also read for "evidence from the latest report"
 // (revgrowth-evidence.ts, kv "revgrowth-evidence:<SYMBOL>"): no extra request. Before this the only writer was the
 // Under $10 context's SEC read, which found this step's copy fresh, fetched nothing, and so wrote nothing.
+//
+// COMPANIES A VISITOR ASKED FOR (under10all, 2026-12-12). A growth card opened for a company whose SEC copy or
+// evidence has not been read puts it in kv "growth-card-queue" (growth-card.server.ts). Those companies are read
+// before everything else here, oldest ask first, with the same pace and limits, and are treated as cards for the
+// evidence. An ask leaves the queue once the company has been read (or was found to need no read).
 import type { Sql } from "./db.ts";
 import { EVIDENCE_TRIED_KEY, SEC_FIGS_GAP_MS, SEC_FIGS_PASS_MS, SEC_FIGS_PER_PASS, passTiming, readTimeoutMs, secFigsOrder, storedFromKept, type SecStoredFigs } from "./sec-figures.ts";
 import { EVIDENCE_PREFIX, evidenceFromFacts } from "./revgrowth-evidence.ts";
+import { CARD_QUEUE_KEY, cleanQueue, queueOrder, type CardQueue } from "./growth-card.ts";
 
 const PREFIX = "sec-fundamentals:";
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
@@ -73,6 +79,8 @@ export type SecFigsDeps = {
   onLists?: readonly string[];
   /** The Under $10 companies (default: the newest Under $10 session's members). */
   cheap?: readonly string[];
+  /** Companies a visitor's card asked for (default: kv "growth-card-queue"), oldest ask first. */
+  asked?: readonly string[];
   universe?: readonly string[];
   pauseMs?: number;
   contact?: boolean;
@@ -125,8 +133,13 @@ export async function collectSecFigures(sql: Sql, opts: { now?: number; budgetMs
   const { loadFundamentals, secPausedAt } = await import("./company-fundamentals.server.ts");
   if (!deps.read && (await secPausedAt(sql, now)) != null) return "sec figures paused: the SEC turned a request down in the last day";
   const lists = deps.onLists && deps.cheap ? null : await listsNow(sql);
-  const onLists = deps.onLists ?? lists!.all;
-  const cheapList = deps.cheap ?? lists?.cheap ?? [];
+  // Asked-for companies first: they join the lists a visitor is looking at, and the cards whose evidence is wanted.
+  let queue: CardQueue = {};
+  if (!deps.asked) queue = cleanQueue(await sql<{ value: unknown }>`select value from kv where key = ${CARD_QUEUE_KEY}`.then((r) => (r[0] ? asJson<unknown>(r[0].value) : null)).catch(() => null), now);
+  const asked = deps.asked ?? queueOrder(queue);
+  const askedSet = new Set(asked);
+  const onLists = [...asked, ...(deps.onLists ?? lists!.all)];
+  const cheapList = [...new Set([...(deps.cheap ?? lists?.cheap ?? []), ...asked])];
   const cheap = new Set(cheapList);
   const { settled, tried } = await evidenceSettled(sql, cheapList, now);
   const universe = deps.universe ?? (await siteUniverse());
@@ -139,7 +152,11 @@ export async function collectSecFigures(sql: Sql, opts: { now?: number; budgetMs
     const e = readAt.get(secSym(s));
     if (e) seen.set(s, e);
   }
-  const order = secFigsOrder(onLists, universe, seen, now, { cheap, settled });
+  const order = secFigsOrder(onLists, universe, seen, now, { cheap, settled }, askedSet);
+  // An ask the order does not hold needs no read (its copy is fresh and its evidence settled): it leaves the queue.
+  // (One whose copy is under a day old but whose evidence is still wanted stays asked until the reader will fetch again.)
+  const inOrder = new Set(order);
+  const served = new Set(asked.filter((s) => !inOrder.has(s) && (settled.has(s) || !seen.get(s)?.ok)));
   const read = deps.read ?? (async (symbol: string, t: number, timeoutMs: number) => {
     // The one reader, with the file it fetched handed back too (nothing is fetched twice).
     let raw: unknown = null;
@@ -157,7 +174,10 @@ export async function collectSecFigures(sql: Sql, opts: { now?: number; budgetMs
   let triedNew = 0;
   const done = async (note: string) => {
     if (triedNew) await sql`insert into kv (key, value, at) values (${EVIDENCE_TRIED_KEY}, ${JSON.stringify(tried)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`.catch(() => undefined);
-    return note;
+    // Served asks are taken out of the stored queue one by one, in the database, so an ask added while this pass ran is kept.
+    if (!deps.asked && served.size) await sql`update kv set value = value - ${[...served]}::text[], at = now() where key = ${CARD_QUEUE_KEY}`.catch(() => undefined);
+    const left = asked.length - served.size;
+    return asked.length ? `${note}; ${served.size} asked-for compan${served.size === 1 ? "y" : "ies"} served, ${left} waiting` : note;
   };
   for (const s of order) {
     if (Date.now() >= until || ok + none + failed >= SEC_FIGS_PER_PASS) break;
@@ -168,6 +188,8 @@ export async function collectSecFigures(sql: Sql, opts: { now?: number; budgetMs
       if (got.status === "ok") ok++;
       else if (got.status === "none") none++;
       else failed++;
+      // Read (with figures or with none to read): the ask is served. A read that did not answer stays asked.
+      if (askedSet.has(s) && (got.status === "ok" || got.status === "none")) served.add(s);
       if (cheap.has(s) && !settled.has(s) && (got.raw != null || got.status === "none")) {
         const evidence = got.raw != null ? evidenceFromFacts(got.raw) : null;
         if (evidence) {
