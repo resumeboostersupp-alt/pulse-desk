@@ -246,7 +246,29 @@ export type Fundamentals = {
   filed: string | null;
   /** Which tag each figure was read from first. */
   tags: Record<string, string | null>;
+  /**
+   * Cash handed to shareholders (dividends round, 2026-12-12): per fiscal year, oldest first, at most the last six, and
+   * the newest four quarters added up where four in a row are on file. Absent on a copy parsed before that day (the
+   * next weekly read of the company's file fills it); present with empty `years` for a company that reports none.
+   */
+  payouts?: Payouts;
 };
+/** One period's cash to shareholders. Money figures are positive dollars as filed; per-share as filed (not adjusted for a later split). */
+export type PayoutPeriod = {
+  end: string;
+  /** Dividends declared per common share (falls back to cash paid per share where only that is filed). */
+  dividendsPerShare: number | null;
+  /** Cash paid as dividends (cash-flow statement). */
+  dividendsPaid: number | null;
+  /** Cash paid to buy back the company's own shares (cash-flow statement). */
+  buybacks: number | null;
+};
+export type Payouts = { years: PayoutPeriod[]; ttm: (PayoutPeriod & { basis: "four quarters" | "fiscal year" }) | null };
+export const PAYOUT_TAGS = {
+  dividendsPerShare: ["CommonStockDividendsPerShareDeclared", "CommonStockDividendsPerShareCashPaid"],
+  dividendsPaid: ["PaymentsOfDividendsCommonStock", "PaymentsOfDividends", "PaymentsOfOrdinaryDividends"],
+  buybacks: ["PaymentsForRepurchaseOfCommonStock", "PaymentsForRepurchaseOfEquity"],
+} as const;
 
 const DURATION_TAGS = {
   revenue: REVENUE_TAGS,
@@ -424,11 +446,39 @@ export function parseFundamentals(json: unknown): Fundamentals {
       if (c?.filed && (!filed || c.filed < filed)) filed = c.filed;
     }
   }
+  // Cash to shareholders (dividends round): three figures per fiscal year, and the newest four quarters added up when
+  // the four are in a row (cash-flow items are filed year to date, so a quarter is a subtraction, as above).
+  const pay = {
+    dividendsPerShare: ranked("dividendsPerShare", PAYOUT_TAGS.dividendsPerShare, "USD/shares", true),
+    dividendsPaid: ranked("dividendsPaid", PAYOUT_TAGS.dividendsPaid, "USD", true),
+    buybacks: ranked("buybacks", PAYOUT_TAGS.buybacks, "USD", true),
+  };
+  const payAt = (kind: "q" | "y", end: string): PayoutPeriod => {
+    const v = (series: Series[]) => { const c = at(series, kind, end); return c ? Math.abs(c.val) : null; };
+    return { end, dividendsPerShare: v(pay.dividendsPerShare), dividendsPaid: v(pay.dividendsPaid), buybacks: v(pay.buybacks) };
+  };
+  const payEnds = (kind: "q" | "y", keep: number): string[] => {
+    const ends = new Set<string>();
+    for (const list of Object.values(pay)) for (const s of list) for (const end of s[kind].keys()) ends.add(end);
+    return [...ends].sort().slice(-keep);
+  };
+  const payYears = payEnds("y", 6).map((end) => payAt("y", end));
+  const payQ = payEnds("q", 4).map((end) => payAt("q", end));
+  const payRow = payQ.length === 4 && payQ.every((p, i) => i === 0 || between(daysBetween(payQ[i - 1].end, p.end), 80, 100));
+  const lastPayY = payYears[payYears.length - 1];
+  let payTtm: Payouts["ttm"] = null;
+  if (payRow && (!lastPayY || payQ[3].end > lastPayY.end)) {
+    // A figure missing in any of the four quarters is "not known" for the twelve months, never a partial sum.
+    const add = (key: "dividendsPerShare" | "dividendsPaid" | "buybacks"): number | null => (payQ.every((p) => p[key] != null) ? payQ.reduce((t, p) => t + (p[key] as number), 0) : null);
+    payTtm = { end: payQ[3].end, basis: "four quarters", dividendsPerShare: add("dividendsPerShare"), dividendsPaid: add("dividendsPaid"), buybacks: add("buybacks") };
+  } else if (lastPayY) payTtm = { ...lastPayY, basis: "fiscal year" };
+
   return {
     entity: typeof root.entityName === "string" ? root.entityName.slice(0, 120) : null,
     quarters, years, ttm, shares,
     latest: newest ? { end: newest.end, cash: newest.cash, totalDebt: newest.totalDebt, netDebt: newest.netDebt, equity: newest.equity, totalAssets: newest.totalAssets } : null,
     filed, tags,
+    payouts: { years: payYears, ttm: payTtm },
   };
 }
 

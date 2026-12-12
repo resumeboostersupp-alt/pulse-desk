@@ -1228,6 +1228,10 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     // Company figures from SEC filings (sec-figures.server.ts, feeds round 4): the route that replaces the Nasdaq
     // company pages since that host refused the site. data.sec.gov through the one existing companyfacts reader.
     "sec figures": async (until) => (await import("@/lib/sec-figures.server")).collectSecFigures(sql, { budgetMs: Math.max(0, Math.min(30_000, until - Date.now() - 3_000)) }), // 30 s only while a backlog waits (sec-figures.ts passPlan); 20 s otherwise
+    // The Dividends tab's store (dividends.server.ts, 2026-12-12): one Yahoo monthly chart with dividend events per
+    // listing, at most 16 a pass and 12 seconds, through politeFetch; summaries are re-worked from the store when the
+    // "sec figures" step above has read a company again, and the page's table is rebuilt. No registered record reads it.
+    "dividends": async (until) => (await import("@/lib/dividends.server")).collectDividends(sql, { budgetMs: Math.max(0, Math.min(12_000, until - Date.now() - 3_000)) }),
     "growth any": async (until) => (await import("@/lib/growth-any.server")).collectGrowthAny(sql, { budgetMs: Math.max(0, Math.min(30_000, until - Date.now())) }),
     "explosive board": async (until) => (await import("@/lib/explosive-board.server")).collectExplosiveBoard(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),
     "grade explosive board": async (until) => (await import("@/lib/explosive-board.server")).gradeExplosiveBoard(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),

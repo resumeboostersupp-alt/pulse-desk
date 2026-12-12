@@ -8,8 +8,8 @@ const IDS_BEFORE = "today board equity windows live markets screener setups chea
 test("every page id from before round 4 still opens its page, once", () => {
   for (const id of IDS_BEFORE) assert.ok(isTab(id), id);
   assert.equal(new Set(TAB_IDS).size, TAB_IDS.length, "no id twice");
-  // Pages added since round 4: Swing setups (2026-12-08), My desk (UI round 5, 2026-12-08), What to buy and bet on (picks round, 2026-12-08).
-  const ADDED = ["swing", "desk", "buy"];
+  // Pages added since round 4: Swing setups (2026-12-08), My desk (UI round 5, 2026-12-08), What to buy and bet on (picks round, 2026-12-08), Dividends (2026-12-12).
+  const ADDED = ["swing", "desk", "buy", "dividends"];
   assert.equal(TAB_IDS.length, IDS_BEFORE.length + ADDED.length, "no page added or dropped");
 });
 
@@ -35,6 +35,13 @@ test("swing round: 'swing' and 'swing trades' open Swing setups, in the Find sto
   assert.deepEqual(resolveTab("swing trades"), { kind: "page", tab: "swing", aliased: true });
   assert.deepEqual(resolveTab("Swing setups"), { kind: "page", tab: "swing", aliased: true });
   assert.ok(NAV.find((g) => g.label === "Find stocks")?.items.some((i) => i.id === "swing"));
+});
+
+test("dividends round: 'dividends', 'dividend' and 'high yield' open Dividends, in the Find stocks group", () => {
+  assert.deepEqual(resolveTab("dividends"), { kind: "page", tab: "dividends", aliased: false });
+  assert.deepEqual(resolveTab("dividend"), { kind: "page", tab: "dividends", aliased: true });
+  assert.deepEqual(resolveTab("High yield"), { kind: "page", tab: "dividends", aliased: true });
+  assert.ok(NAV.find((g) => g.label === "Find stocks")?.items.some((i) => i.id === "dividends"));
 });
 
 test("a real id is not an alias; nothing asked opens Today", () => {

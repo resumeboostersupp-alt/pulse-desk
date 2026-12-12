@@ -1,0 +1,234 @@
+// The Dividends tab, server side (rules and reasons in dividends.ts).
+//
+// "dividends" (collector step, stocks lane): for up to PER_PASS listings a pass, ONE Yahoo chart request each
+//   (query1.finance.yahoo.com, monthly bars over about twelve years with dividend and split events) through politeFetch
+//   (Yahoo's shared two lanes), at most PASS_MS in all. The answer is kept whole in dividend_profiles and worked into
+//   the listing's summary with the company's stored SEC figures (kv "sec-fundamentals:<SYMBOL>", written by the
+//   "sec figures" step; nothing is asked of the SEC here). A refusal (403, 418, 429, 451 or a challenge) stops the step
+//   for a day (kv "dividends:state"); nothing else is tried. Then, with no request: summaries whose SEC figures are newer
+//   than the summary are worked again, and the page's table (kv "dividends-view") is rebuilt when anything changed, the
+//   day's stored closes moved on, or it is over six hours old.
+//
+// WHICH LISTINGS. Those with a stored close in the day's listing (kv "day-quotes": the nightly scans' closes), the most
+// traded first. Prices on the page are that stored close. Nothing is asked of Marketstack: its request budget is counted
+// per symbol and is fully allocated (marketstack.ts). Its stored dividend rows are shown, for the one listing opened,
+// only through its own gated loader (marketstackDividends: "not shown" until its accuracy comparison passes).
+import type { Sql } from "./db.ts";
+import { politeFetch } from "./polite-fetch.ts";
+import {
+  PASS_MS, PER_PASS, RETRY_FAILED_DAYS, SOURCE_YAHOO, VIEW_KEY, buildRow, chartUrl, dividendsNote, parseChart, readOrder, rhythm, summarise, viewCounts,
+  type DivEvent, type DivRow, type DivSummary, type DivView, type ListingInfo, type MonthBar, type Payment, type ReadState, type SecInput, type Structure,
+} from "./dividends.ts";
+
+const STATE_KEY = "dividends:state";
+const SEC = "sec-fundamentals:";
+const REFUSED = new Set([403, 418, 429, 451]);
+const HEADERS = { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" };
+/** `tried`: listings whose last request did not answer, and when (not asked again for RETRY_FAILED_DAYS). */
+type State = { pausedAt?: number; pausedWhy?: string; tried?: Record<string, number> };
+type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
+type Quotes = { day: string; at?: string; rows: Record<string, [number, number | null, number | null]> };
+const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
+const dayOf = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+async function kvGet<T>(sql: Sql, key: string): Promise<T | null> {
+  const [row] = await sql<{ value: unknown }>`select value from kv where key = ${key}`;
+  return row ? asJson<T>(row.value) : null;
+}
+async function kvSet(sql: Sql, key: string, value: unknown): Promise<void> {
+  await sql`insert into kv (key, value, at) values (${key}, ${JSON.stringify(value)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+}
+
+export type DividendDeps = {
+  fetch?: Fetch; now?: number; budgetMs?: number; perPass?: number;
+  /** Name, sector and structure per listing (default: the listing master and the site's two stock lists). */
+  listings?: () => Promise<Map<string, ListingInfo>>;
+};
+
+async function listingsDefault(sql: Sql): Promise<Map<string, ListingInfo>> {
+  const [{ readDirectory }, { listingSymbol }, { universe }, { cheapUniverse }] = await Promise.all([import("./symbol-master.server.ts"), import("./day-listing.ts"), import("./universe-data.ts"), import("./cheap-universe-data.ts")]);
+  const out = new Map<string, ListingInfo>();
+  for (const r of (await readDirectory(sql)).rows) {
+    const kind: Structure = r[4] === 1 || r[3] === "f" ? "Fund" : r[3] === "a" ? "ADR" : "Stock";
+    out.set(listingSymbol(r[0]), { name: r[1], sector: "", kind });
+  }
+  for (const m of [...cheapUniverse.markets, ...universe.markets]) {
+    const s = listingSymbol(m.s);
+    const had = out.get(s);
+    out.set(s, { name: had?.name || m.n, sector: m.sec || had?.sector || "", kind: had?.kind ?? "Stock" });
+  }
+  return out;
+}
+
+/** The kept SEC figures of these companies, as far as the summary reads them. */
+async function secFor(sql: Sql, symbols: readonly string[]): Promise<Map<string, SecInput>> {
+  const out = new Map<string, SecInput>();
+  if (!symbols.length) return out;
+  const rows = await sql<{ key: string; data: unknown }>`select key, value->'data' as data from kv where key = any(${symbols.map((s) => `${SEC}${s}`)}::text[])`.catch(() => []);
+  for (const r of rows) {
+    const d = r.data == null ? null : asJson<SecInput | null>(r.data);
+    if (d) out.set(r.key.slice(SEC.length), d);
+  }
+  return out;
+}
+
+type Profile = { symbol: string; months: MonthBar[]; events: DivEvent[]; splits: Array<{ day: string; ratio: number }> };
+
+async function writeSummary(sql: Sql, symbol: string, summary: DivSummary): Promise<void> {
+  await sql`update dividend_profiles set summary = ${JSON.stringify(summary)}::jsonb, payer = ${summary.payer}, summed_at = now() where symbol = ${symbol}`;
+}
+
+/** Summaries whose company's SEC figures were read after the summary was worked: worked again from the stored read. No request. */
+export async function resummarise(sql: Sql, limit = 60): Promise<number> {
+  const rows = await sql<{ symbol: string; months: unknown; events: unknown; splits: unknown; read_day: string }>`
+    select p.symbol, p.months, p.events, p.splits, to_char(p.read_at at time zone 'UTC', 'YYYY-MM-DD') as read_day
+    from dividend_profiles p join kv k on k.key = ${SEC} || p.symbol
+    where p.ok and p.payer and (p.summed_at is null or k.at > p.summed_at) order by p.summed_at nulls first limit ${limit}`.catch(() => []);
+  if (!rows.length) return 0;
+  const sec = await secFor(sql, rows.map((r) => r.symbol));
+  for (const r of rows) {
+    const p: Profile = { symbol: r.symbol, months: asJson<MonthBar[]>(r.months), events: asJson<DivEvent[]>(r.events), splits: asJson<Array<{ day: string; ratio: number }>>(r.splits) };
+    // The read day stays the summary's as-of: its payments and closes are from that day, whatever day it is worked again.
+    await writeSummary(sql, r.symbol, summarise({ months: p.months, events: p.events, splits: p.splits, today: r.read_day, sec: sec.get(r.symbol) ?? null }));
+  }
+  return rows.length;
+}
+
+/** The page's table from every payer's summary and the day's stored closes. Kept in kv for the page's one read. */
+export async function buildDividendsView(sql: Sql, nowMs: number = Date.now(), deps: Pick<DividendDeps, "listings"> = {}): Promise<DivView | null> {
+  const quotes = await kvGet<Quotes>(sql, "day-quotes").catch(() => null);
+  if (!quotes?.day || !quotes.rows) return null;
+  const info = await (deps.listings ?? (() => listingsDefault(sql)))().catch(() => new Map<string, ListingInfo>());
+  const [tot] = await sql<{ lo: number | null; hi: number | null }>`select (extract(epoch from min(read_at)) * 1000)::float8 as lo, (extract(epoch from max(read_at)) * 1000)::float8 as hi from dividend_profiles where ok`;
+  // "Read" counts listings that still have a stored close (a listing that left the day's closes is not one of the N listed).
+  const read = (await sql<{ symbol: string }>`select symbol from dividend_profiles where ok`).filter((r) => quotes.rows[r.symbol]).length;
+  const payers = await sql<{ symbol: string; summary: unknown }>`select symbol, summary from dividend_profiles where ok and payer and summary is not null`;
+  const rows: DivRow[] = [];
+  for (const p of payers) {
+    const q = quotes.rows[p.symbol];
+    if (!q || !(q[0] > 0)) continue;
+    const i = info.get(p.symbol) ?? { name: p.symbol, sector: "", kind: "Stock" as Structure };
+    rows.push(buildRow(p.symbol, asJson<DivSummary>(p.summary), i, { close: q[0], day: quotes.day }));
+  }
+  rows.sort((a, b) => (b.yT ?? -1) - (a.yT ?? -1) || (a.s < b.s ? -1 : 1));
+  const iso = (t: number | null) => (t != null && Number.isFinite(Number(t)) ? new Date(Number(t)).toISOString() : null);
+  const view: DivView = { at: new Date(nowMs).toISOString(), day: quotes.day, rows, counts: viewCounts(rows, Object.keys(quotes.rows).length, read), oldestRead: iso(tot?.lo ?? null), newestRead: iso(tot?.hi ?? null) };
+  await kvSet(sql, VIEW_KEY, view);
+  return view;
+}
+
+/** The collector step. Returns one line for the run log. */
+export async function collectDividends(sql: Sql, deps: DividendDeps = {}): Promise<string> {
+  const now = deps.now ?? Date.now();
+  const state = (await kvGet<State>(sql, STATE_KEY).catch(() => null)) ?? {};
+  const quotes = await kvGet<Quotes>(sql, "day-quotes").catch(() => null);
+  if (!quotes?.rows || !Object.keys(quotes.rows).length) return "dividends: waiting for the first day's stored closes";
+  // Most traded first: close times the session's volume.
+  const universe = Object.entries(quotes.rows).filter(([, q]) => q && q[0] > 0).sort((a, b) => b[1][0] * (b[1][2] ?? 0) - a[1][0] * (a[1][2] ?? 0) || (a[0] < b[0] ? -1 : 1)).map(([s]) => s);
+  const haveRows = await sql<{ symbol: string; at: number; payer: boolean }>`select symbol, (extract(epoch from read_at) * 1000)::float8 as at, payer from dividend_profiles where ok`;
+  const have = new Map<string, ReadState>(haveRows.map((r) => [r.symbol, { at: Number(r.at), ok: true, payer: r.payer }]));
+  const tried: Record<string, number> = Object.fromEntries(Object.entries(state.tried ?? {}).filter(([, at]) => now - at < RETRY_FAILED_DAYS * 86_400_000));
+  const order = readOrder(universe, have, now).filter((s) => tried[s] == null);
+  const paused = state.pausedAt != null && now - state.pausedAt < 86_400_000;
+  const until = Date.now() + Math.max(0, Math.min(deps.budgetMs ?? PASS_MS, PASS_MS));
+  const today = dayOf(now);
+  let read = 0;
+  let paying = 0;
+  let failed = 0;
+  let asked = 0;
+  if (!paused) {
+    const batch = order.slice(0, deps.perPass ?? PER_PASS);
+    const sec = await secFor(sql, batch);
+    for (const symbol of batch) {
+      if (Date.now() >= until) break;
+      asked++;
+      let chart = null as ReturnType<typeof parseChart>;
+      let answered = false;
+      try {
+        const res = await politeFetch(chartUrl(symbol, now), { headers: HEADERS, timeoutMs: 8000 }, deps.fetch ? { fetchFn: deps.fetch, shareHolds: false } : {});
+        if (REFUSED.has(res.status)) {
+          state.pausedAt = now;
+          state.pausedWhy = `query1.finance.yahoo.com answered ${res.status}`;
+          asked--;
+          break;
+        }
+        // 404: Yahoo does not carry the symbol. That is an answer (kept as "not a payer", asked again in two months).
+        answered = res.status === 200 || res.status === 404;
+        chart = res.status === 200 ? parseChart(await res.json()) : null;
+      } catch {
+        answered = false;
+      }
+      if (!answered) {
+        failed++;
+        // Remembered so the listing does not stay at the head of the queue; a kept read is left exactly as it is.
+        tried[symbol] = now;
+        continue;
+      }
+      const months = chart?.months ?? [];
+      const events = chart?.events ?? [];
+      const splits = chart?.splits ?? [];
+      const summary = summarise({ months, events, splits, today, sec: sec.get(symbol) ?? null });
+      await sql`
+        insert into dividend_profiles (symbol, read_at, ok, payer, source, currency, months, events, splits, summary, summed_at)
+        values (${symbol}, ${new Date(now).toISOString()}::timestamptz, true, ${summary.payer}, ${SOURCE_YAHOO}, ${chart?.currency ?? null}, ${JSON.stringify(months)}::jsonb, ${JSON.stringify(events)}::jsonb, ${JSON.stringify(splits)}::jsonb, ${JSON.stringify(summary)}::jsonb, now())
+        on conflict (symbol) do update set read_at = excluded.read_at, ok = true, payer = excluded.payer, source = excluded.source, currency = excluded.currency, months = excluded.months, events = excluded.events, splits = excluded.splits, summary = excluded.summary, summed_at = excluded.summed_at`;
+      read++;
+      if (summary.payer) paying++;
+    }
+    await kvSet(sql, STATE_KEY, { ...state, tried });
+  }
+  const reworked = await resummarise(sql).catch(() => 0);
+  const head = await sql<{ day: string | null; at: string | null }>`select value->>'day' as day, value->>'at' as at from kv where key = ${VIEW_KEY}`.catch(() => []);
+  // Stale: no table yet, another session's closes, closes re-kept since it was built, or over six hours old.
+  const stale = !head[0]?.at || head[0].day !== quotes.day || (!!quotes.at && quotes.at > head[0].at) || now - Date.parse(head[0].at) > 6 * 3600_000;
+  const listed = new Set(universe);
+  let totals = { read: [...have.keys()].filter((s) => listed.has(s)).length + read, listed: universe.length, payers: [...have].filter(([s, h]) => h.payer && listed.has(s)).length };
+  if (read || reworked || stale) {
+    const view = await buildDividendsView(sql, now, deps);
+    if (view) totals = { read: view.counts.read, listed: view.counts.listed, payers: view.counts.payers };
+  }
+  const left = Math.max(0, order.length - asked);
+  if (paused || state.pausedAt === now) return `dividends paused: ${state.pausedWhy ?? "Yahoo refused"}; not asked for a day (${totals.read} of ${totals.listed} listings read, ${totals.payers} payers)`;
+  return dividendsNote(read, paying, failed, totals, left);
+}
+
+/** The page's read: the kept table, or null before the first one. */
+export async function loadDividendsView(sqlIn?: Sql): Promise<DivView | null> {
+  const sql = sqlIn ?? (await (await import("./db.ts")).getSql());
+  return kvGet<DivView>(sql, VIEW_KEY);
+}
+
+export type MarketstackDividends = { source: string; shown: boolean; why: string | null; rows: Array<{ exDay: string; amount: number; payDay: string | null; recordDay: string | null; declaredDay: string | null; frequency: string | null }> };
+export type DividendDetail = {
+  symbol: string; readAt: string | null; source: string; currency: string | null;
+  events: DivEvent[]; splits: Array<{ day: string; ratio: number }>;
+  /** The newest sixteen payments, newest first, each marked regular or one-off (dividends.ts rhythm). */
+  payments: Payment[];
+  summary: DivSummary | null;
+  /** Each complete year's last close, for the yield in that year. */
+  yearEnd: Array<{ year: number; close: number }>;
+  /** Marketstack's stored rows for this listing, through its own gate: `shown: false` with the reason until its comparison passes. */
+  marketstack: MarketstackDividends;
+};
+
+/** One listing's stored payments and worked figures, for the row's drawer. Store only: no host is contacted. */
+export async function loadDividendDetail(symbolIn: string, sqlIn?: Sql): Promise<DividendDetail | null> {
+  const symbol = String(symbolIn ?? "").trim().toUpperCase().slice(0, 20);
+  if (!symbol) return null;
+  const sql = sqlIn ?? (await (await import("./db.ts")).getSql());
+  const [row] = await sql<{ read_at: number; source: string; currency: string | null; months: unknown; events: unknown; splits: unknown; summary: unknown }>`
+    select (extract(epoch from read_at) * 1000)::float8 as read_at, source, currency, months, events, splits, summary from dividend_profiles where symbol = ${symbol} and ok`;
+  // The gate is Marketstack's own: this asks its loader and shows what it allows, nothing more.
+  let marketstack: MarketstackDividends = { source: "Marketstack, end of day", shown: false, why: "not available", rows: [] };
+  try {
+    const m = await (await import("./marketstack.server.ts")).marketstackDividends(sql, symbol);
+    marketstack = { source: m.source, shown: m.shown, why: m.why ?? null, rows: m.shown ? m.rows : [] };
+  } catch {
+    /* the reason above stands */
+  }
+  if (!row) return { symbol, readAt: null, source: SOURCE_YAHOO, currency: null, events: [], splits: [], payments: [], summary: null, yearEnd: [], marketstack };
+  const months = asJson<MonthBar[]>(row.months);
+  const yearEnd = months.filter((b) => b.m.endsWith("-12")).map((b) => ({ year: Number(b.m.slice(0, 4)), close: b.close }));
+  const events = asJson<DivEvent[]>(row.events);
+  return { symbol, readAt: new Date(Number(row.read_at)).toISOString(), source: row.source, currency: row.currency, events, payments: rhythm(events).payments.slice(-16).reverse(), splits: asJson<Array<{ day: string; ratio: number }>>(row.splits), summary: row.summary ? asJson<DivSummary>(row.summary) : null, yearEnd, marketstack };
+}

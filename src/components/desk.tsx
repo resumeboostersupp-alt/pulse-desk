@@ -223,6 +223,7 @@ const OptionsExplorer = lazy(() => import("@/components/options-explorer").then(
 const OptionsCardPanel = lazy(() => import("@/components/options-unusual").then((m) => ({ default: m.OptionsCardPanel })));
 const ExploderStudy = lazy(() => import("@/components/exploder-study").then((m) => ({ default: m.ExploderStudy })));
 const SwingTab = lazy(() => import("@/components/swing-tab").then((m) => ({ default: m.SwingTab })));
+const DividendsTab = lazy(() => import("@/components/dividends-tab").then((m) => ({ default: m.DividendsTab })));
 // "What to buy and bet on" (picks round, 2026-12-08): the page, its Today card and the market page's risk strip.
 const TopPicksTab = lazy(() => import("@/components/top-picks").then((m) => ({ default: m.TopPicksTab })));
 const TopPicksToday = lazy(() => import("@/components/top-picks").then((m) => ({ default: m.TopPicksToday })));
@@ -1913,6 +1914,8 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
           </>
         ) : tab === "works" ? (
           <WorksPage now={portfolio} onOpen={(pick) => openMarket({ id: pick.symbol, symbol: pick.symbol, name: pick.name, kind: "equity", price: 0, change: 0 })} />
+        ) : tab === "dividends" ? (
+          <Suspense fallback={<PartLoading name="Dividends" rows={8} />}><DividendsTab /></Suspense>
         ) : tab === "swing" ? (
           <Suspense fallback={<PartLoading name="Swing candidates and setups" rows={8} />}><SwingTab /></Suspense>
         ) : tab === "buy" ? (
@@ -2411,12 +2414,13 @@ const PRIMARY: Array<{ id: Tab; label: string; Icon: typeof Sun }> = [
  * is not listed here.
  */
 /** Pages where the desk itself draws the sub-tab bar (nav2), right under the page header; the others place it inside their own component. */
-const DESK_BAR: ReadonlySet<Tab> = new Set<Tab>(["cheap", "exploder", "options", "events", "swing", "buy", "spikes"]);
+const DESK_BAR: ReadonlySet<Tab> = new Set<Tab>(["cheap", "exploder", "options", "events", "swing", "buy", "spikes", "dividends"]);
 const DESK_HEADED: Partial<Record<Tab, string>> = {
   cheap: "US stocks from $1 to under $10: which ones tend to jump, and what is moving them.",
   exploder: "Stocks, coins and other assets flagged for likely big moves either way, and what the tests say about each flag.",
   spikes: "Stocks that traded far more than usual at the last close, and what history says about days like that.",
   buy: "Every market's top rows from the best model the site has, ranked, each with its live record and an untested or passed badge. Firm wording only after a registered test has passed.",
+  dividends: "Which stocks and funds pay the most in dividends, and which have made their holders the most money. Past payments and prices, described: not a tested signal, and not advice.",
   swing: "One combined ranking of swing candidates, twelve strategy families and five scored setups, each with its record after costs. None has passed a test yet: a watch list with a live record, not picks.",
   options: "Big and unusual option trades, and the option chain for any stock.",
   congress: "What House members disclosed buying and selling, and when.",

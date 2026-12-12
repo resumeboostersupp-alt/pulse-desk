@@ -1403,6 +1403,38 @@ export const SITE_MAP: Readonly<Record<string, readonly SiteSection[]>> = {
    "shows": "Nothing scored here tells a lasting move from a fake one on the day it happens."
   }
  ],
+ "dividends": [
+  {
+   "text": "Dividends at a glance",
+   "level": 2,
+   "shows": "How many listings pay, the middle yield, and how many carry a yield-trap flag."
+  },
+  {
+   "text": "Highest yield now",
+   "level": 2,
+   "shows": "Trailing and forward yield on the latest stored close, with traps flagged."
+  },
+  {
+   "text": "Most money made for holders",
+   "level": 2,
+   "shows": "Total return with dividends reinvested beside price alone, over several spans."
+  },
+  {
+   "text": "Biggest payers in dollars",
+   "level": 2,
+   "shows": "Cash paid as dividends and, separately, on buybacks, from SEC filings."
+  },
+  {
+   "text": "Dividend growers",
+   "level": 2,
+   "shows": "Years of increases in a row, growth rates and the last raise."
+  },
+  {
+   "text": "Next ex-dividend days (estimated)",
+   "level": 2,
+   "shows": "Estimated next ex-dividend days from each payer's own rhythm."
+  }
+ ],
  "swing": [
   {
    "text": "How each setup has done",
