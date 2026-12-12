@@ -61,7 +61,7 @@ export function krakenPrint(raw: unknown, readAt: number): SourcePrint | null {
   return price == null ? null : { source: "Kraken", price, asOf: null, readAt };
 }
 
-export type PriceCheckDeps = { fetch?: Fetch; now?: () => number; alpaca?: (symbol: string) => Promise<SourcePrint | null>; open?: boolean; sql?: { query: (text: string, params: unknown[]) => Promise<unknown> } | null };
+export type PriceCheckDeps = { fetch?: Fetch; now?: () => number; alpaca?: (symbol: string) => Promise<SourcePrint | null>; /** Marketstack's stored close for the last finished session (marketstack.server.ts marketstackClosePrint). Tests pass their own; with a test fetch and none given, it is not read. */ marketstack?: (symbol: string) => Promise<SourcePrint | null>; open?: boolean; sql?: { query: (text: string, params: unknown[]) => Promise<unknown> } | null };
 
 async function alpacaPrint(symbol: string, readAt: number): Promise<SourcePrint | null> {
   try {
@@ -97,6 +97,13 @@ export async function readPriceCheck(id: string, kind: string, deps: PriceCheckD
     if (a) prints.push(a);
     const yp = yahooPrint(y, clock());
     if (yp) prints.push(yp);
+    // A third source when the market is closed (marketstack2, 2026-12-12): Marketstack's end-of-day close, only once
+    // its closes have passed the accuracy comparison, and only as a like-for-like witness: when another source's print
+    // is from after the close (an after-hours trade), the close is left out, so it can never get that print rejected.
+    if (!open && prints.length) {
+      const m = await (deps.marketstack ? deps.marketstack(sym) : deps.fetch ? Promise.resolve(null) : import("./marketstack.server.ts").then(async (x) => x.marketstackClosePrint(await (await import("@/lib/db")).getSql(), sym, clock()))).catch(() => null);
+      if (m && m.asOf != null && prints.every((p) => (p.asOf ?? p.readAt) <= (m.asOf as number) + 5 * 60_000)) prints.push(m);
+    }
   } else {
     const { isKrakenCoin, isPolledCoin, KRAKEN_PAIRS } = await import("./market-lists.ts");
     if (!/^[A-Z0-9]{1,12}-USD$/.test(sym) || isPolledCoin(sym)) return null;

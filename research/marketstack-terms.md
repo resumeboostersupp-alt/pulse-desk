@@ -176,3 +176,38 @@ source for the price check it would be asked only for the name on screen, at mos
 its own (a few thousand a month), never polled across a list. Not built: showing a real-time price needs the
 exchange's or IEX's display terms, which the pages read do not pass on, and Alpaca's IEX feed already covers it under
 the owner's key.
+
+## 9. Live findings, 2026-12-12 (the first probe on the deployed server, 8 requests)
+
+| Asked | Answer |
+|---|---|
+| A week of daily rows, two symbols in one request | on the plan: 14 rows; fields include `adj_close`, `split_factor`, `dividend` |
+| How far back one old ticker goes | first row 1996-12-12, 7,547 rows: about 30 years, more than the plan's "15+" |
+| Tickers directory | on the plan: 683,580 tickers in all; a page of 1,000 held 829 on US venues |
+| Dividends, splits | on the plan; dividends carry payment, record and declaration dates and `distr_freq` |
+| "Real-Time Stock Price" (`/v2/stockprice`) | answered, but its `trade_last` was 2026-05-08 17:00: seven months stale. **Nothing is built on it and it is no longer asked.** Section 8's design note is withdrawn. |
+| A ticker that no longer trades (Lehman Brothers, 2008) | 422: **not served.** Marketstack gives no survivor-free history; Tiingo's research sample (shown nowhere) stays the only survivor-free source. |
+| An EDGAR endpoint | 403: **not on this plan** (Business only, as the pricing page lists). No longer asked. |
+
+Headers on every answer: `x-quota-limit: 100000`, `x-quota-remaining` (99,573 after the probe), `x-ratelimit-limit-second: 5`.
+The provider's count runs by the plan's billing month, not the calendar month. The site keeps `x-quota-remaining` from
+every answer, shows it on health beside its own count, and stops when the provider's count reaches 80% of the plan,
+whatever its own count says.
+
+Per symbol or per request: the first probe could not tell. The probe now asks one single-symbol request and then two
+requests for three and four symbols; a drop of one each time in `x-quota-remaining` switches the count to "request"
+by itself, a drop of three and four keeps "symbol", and the evidence is kept on health (`countedPer`).
+
+### What went wrong on the first run, and the fix
+
+The reader went through the site's shared polite queue, which rests a host for an hour after any 403 and answers
+later requests itself. EDGAR's real 403 (one endpoint not on the plan) therefore stopped everything, and the reader
+read the queue's own answers as Marketstack's: it wrote "exchanges" and then "eod" down as not on the plan and counted
+requests that never left the server. Fixed 2026-12-12:
+
+- Marketstack is asked directly, one request at a time, by its one reader. A 403 is read: only a body that says
+  `function_access_restricted` marks an endpoint, and it marks that endpoint alone, with no pause. Any other 403
+  (a firewall, an empty body) marks nothing and rests the step for a day.
+- Nothing is counted unless a request is about to leave; a resting or refused step counts nothing.
+- A state kept by the first build has its marks and pause dropped once, by itself; `/api/jobs?marketstack=clear`
+  does the same by hand. There is no longer a host hold to lift.

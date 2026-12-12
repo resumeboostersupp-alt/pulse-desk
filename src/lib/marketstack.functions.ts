@@ -1,0 +1,72 @@
+import { createServerFn } from "@tanstack/react-start";
+
+// Marketstack's stored figures, for pages (marketstack.server.ts; marketstack2 round, 2026-12-12). One listing a call,
+// no outside request, and nothing is returned until the accuracy comparison has passed for that kind of figure: the
+// answer then says `shown: false` and why. Every answer carries the label to print: "Marketstack, end of day".
+// There is deliberately no call that returns many listings' history at once: the plan's terms grant use, not passing
+// the data on (research/marketstack-terms.md), so no page offers a download of these rows.
+const symbolOf = (input: { symbol: string } | undefined) => ({ symbol: String(input?.symbol ?? "").trim().toUpperCase().slice(0, 20) });
+const held = (why: string) => ({ source: "Marketstack, end of day" as const, shown: false, why, rows: [] });
+
+export type MarketstackCloseRow = { day: string; close: number; closeAdj: number; volume: number | null };
+export type MarketstackDividendRow = { exDay: string; amount: number; payDay: string | null; recordDay: string | null; declaredDay: string | null; frequency: string | null };
+export type MarketstackSplitRow = { day: string; factor: number; ratio: string };
+export type MarketstackView<Row> = { source: "Marketstack, end of day"; shown: boolean; why: string | null; rows: Row[] };
+
+/** One listing's daily closes, oldest first, up to 15 years (charts2's long charts, universe2's listings). `from`: an optional first day. */
+export const loadMarketstackCloses = createServerFn({ method: "POST" })
+  .validator((input: { symbol: string; from?: string }) => ({ ...symbolOf(input), from: /^\d{4}-\d{2}-\d{2}$/.test(String(input?.from ?? "")) ? String(input.from) : undefined }))
+  .handler(async ({ data }): Promise<MarketstackView<MarketstackCloseRow>> => {
+    try {
+      const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/marketstack.server")]);
+      return await m.marketstackCloses(await getSql(), data.symbol, { from: data.from });
+    } catch {
+      return held("not available");
+    }
+  });
+
+/** One listing's dividends, newest first: the Dividends tab's one loader. */
+export const loadMarketstackDividends = createServerFn({ method: "POST" })
+  .validator(symbolOf)
+  .handler(async ({ data }): Promise<MarketstackView<MarketstackDividendRow>> => {
+    try {
+      const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/marketstack.server")]);
+      return await m.marketstackDividends(await getSql(), data.symbol);
+    } catch {
+      return held("not available");
+    }
+  });
+
+/** One listing's splits, newest first. */
+export const loadMarketstackSplits = createServerFn({ method: "POST" })
+  .validator(symbolOf)
+  .handler(async ({ data }): Promise<MarketstackView<MarketstackSplitRow>> => {
+    try {
+      const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/marketstack.server")]);
+      return await m.marketstackSplits(await getSql(), data.symbol);
+    } catch {
+      return held("not available");
+    }
+  });
+
+/** The newest stored close of up to 200 listings (a page of the Stocks tab). */
+export const loadMarketstackLatest = createServerFn({ method: "POST" })
+  .validator((input: { symbols: string[] }) => ({ symbols: (Array.isArray(input?.symbols) ? input.symbols : []).slice(0, 200).map((s) => String(s).trim().toUpperCase().slice(0, 20)) }))
+  .handler(async ({ data }): Promise<MarketstackView<{ symbol: string; day: string; close: number; volume: number | null }>> => {
+    try {
+      const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/marketstack.server")]);
+      return await m.marketstackLatest(await getSql(), data.symbols);
+    } catch {
+      return held("not available");
+    }
+  });
+
+/** How many listings Marketstack's store covers, beside the site's own scan (the listing counts). Counts only. */
+export const loadMarketstackCounts = createServerFn({ method: "GET" }).handler(async () => {
+  try {
+    const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/marketstack.server")]);
+    return await m.marketstackListingCounts(await getSql());
+  } catch {
+    return null;
+  }
+});

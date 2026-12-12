@@ -5,10 +5,10 @@ import { test } from "node:test";
 import type { Sql } from "./db.ts";
 import { migratedDb } from "./test-pglite.ts";
 import {
-  HARD_STOP, LANES, MS_KEY_NAMES, MS_LICENCE, PLANS, accuracyTable, capsFor, compareTicker, findMarketstackKey, gate, judge, keyLine, mergeState, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, planBudget, rankQueue, splitAdjusted, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
+  HARD_STOP, LANES, MS_KEY_NAMES, MS_LICENCE, PLANS, accuracyTable, capsFor, compareTicker, costFromDrop, findMarketstackKey, gate, judge, keyLine, mergeState, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, planBudget, rankQueue, refusalOf, settleCost, splitAdjusted, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
   type Bar, type TickerCheck,
 } from "./marketstack.ts";
-import { PROBE_REQUESTS, marketstackCloses, marketstackDividends, marketstackHealth, marketstackListingCounts, probeMarketstack, readState, runMarketstack, setMarketstackCost, setMarketstackMode, setMarketstackPlan, setMarketstackStep, takeUnits, type MsDeps } from "./marketstack.server.ts";
+import { PROBE_REQUESTS, clearMarketstackRefusals, marketstackCloses, marketstackDividends, marketstackHealth, marketstackListingCounts, probeMarketstack, readState, runMarketstack, setMarketstackCost, setMarketstackMode, setMarketstackPlan, setMarketstackStep, takeUnits, type MsDeps } from "./marketstack.server.ts";
 
 const FAKE = "madeUpKey0123456789abcdef";
 const NOW = Date.parse("2026-12-10T12:00:00Z"); // a Thursday; the last session closed six hours ago is 2026-12-09
@@ -150,7 +150,7 @@ function stub(answer: (path: string, params: URLSearchParams) => Answer) {
     u.searchParams.delete("access_key");
     calls.push({ path: u.pathname, params: u.searchParams, keyed });
     const a = answer(u.pathname, u.searchParams);
-    return new Response(a.status === 200 ? JSON.stringify(a.body ?? {}) : null, { status: a.status, headers: a.headers });
+    return new Response(a.status === 200 || a.body !== undefined ? JSON.stringify(a.body ?? {}) : null, { status: a.status, headers: a.headers });
   };
   return { calls, fetch };
 }
@@ -254,7 +254,7 @@ test("a pass has a ceiling of its own on requests", async () => {
   assert.match(run.note, /this pass's request ceiling is reached/);
 });
 
-test("refusals: a 401 stops the step, a 429 pauses it for a day, a 403 writes the endpoint down and it is never asked again", async () => {
+test("refusals: a 401 stops the step, a 429 pauses it for a day", async () => {
   for (const [status, expect] of [[401, /stopped: the key was not accepted/], [429, /Marketstack answered 429; no request for a day/]] as const) {
     const sql = await migratedDb();
     const s = stub(() => ({ status }));
@@ -264,31 +264,118 @@ test("refusals: a 401 stops the step, a 429 pauses it for a day, a 403 writes th
     for (let i = 0; i < 3; i++) await pass(sql, s);
     assert.equal(s.calls.length, 1, `${status}: one request, then none`);
   }
+});
+
+const NOT_ON_PLAN = { error: { code: "function_access_restricted", message: "Endpoint not available on your current plan" } };
+
+test("a 403 that says 'not on your plan' stops that ONE endpoint: it is written down, never asked again, and everything else goes on", async () => {
   const sql = await migratedDb();
-  const s = stub((path, params) => (path === "/v2/exchanges" ? { status: 403 } : world(path, params)));
+  const answer = (path: string, params: URLSearchParams): Answer => (path === "/v2/exchanges" ? { status: 403, body: NOT_ON_PLAN } : world(path, params));
+  const s = stub(answer);
   await setMarketstackMode(sql, true, NOW);
   await onlyStore(sql);
-  await pass(sql, s);
-  assert.equal(s.calls.length, 1, "after a 403 the host is rested: nothing else is asked this pass");
-  assert.deepEqual(Object.keys((await readState(sql))!.restricted), ["exchanges"]);
-  // Two hours on: the step goes on with the tickers and never asks the refused endpoint again.
-  const later = stub((path, params) => (path === "/v2/exchanges" ? { status: 403 } : world(path, params)));
-  await runMarketstack(sql, { until: NOW + 2 * 3600_000 + 200_000, source: "test", maxRequests: 150, deps: depsOf(later, { now: () => NOW + 2 * 3600_000 }) });
-  assert.ok(later.calls.length > 0);
+  const run = await pass(sql, s, {}, { maxRequests: 150, maxHistory: 20 });
+  const state = (await readState(sql))!;
+  assert.deepEqual(state.restricted, { exchanges: "2026-12-10" });
+  assert.equal(state.pausedUntil, null, "no pause: the host is not rested for one endpoint's plan refusal");
+  assert.deepEqual(s.calls.map((c) => c.path).slice(0, 3), ["/v2/exchanges", "/v2/tickerslist", "/v2/eod"], "the same pass goes straight on");
+  assert.match(run.note, /history: 4 tickers read this pass; 3 stored/);
+  assert.equal(s.calls.filter((c) => c.path === "/v2/exchanges").length, 1);
+  // A month later the directory is due again: the refused endpoint is still not asked.
+  const later = stub(answer);
+  const t1 = Date.parse("2027-01-11T12:00:00Z");
+  await runMarketstack(sql, { until: t1 + 200_000, source: "test", maxRequests: 150, deps: depsOf(later, { now: () => t1 }) });
+  assert.ok(later.calls.some((c) => c.path === "/v2/tickerslist"));
   assert.ok(later.calls.every((c) => c.path !== "/v2/exchanges"));
 });
 
-test("the probe: eight requests at most, facts only, and the plan and count settings", async () => {
+test("a 403 that does NOT say so (a firewall, a hold, an empty body) marks no endpoint: the step rests a day and counts nothing while it rests", async () => {
+  for (const body of [undefined, { error: { code: "forbidden" } }, "<html>blocked</html>"] as const) {
+    const sql = await migratedDb();
+    const s = stub(() => ({ status: 403, body }));
+    await setMarketstackMode(sql, true, NOW);
+    await onlyStore(sql);
+    assert.match((await pass(sql, s)).note, /Marketstack answered 403; no request for a day/);
+    const used = await monthUsed(sql);
+    for (let i = 0; i < 3; i++) await pass(sql, s);
+    const state = (await readState(sql))!;
+    assert.deepEqual(state.restricted, {}, "nothing is written down as not on the plan");
+    assert.equal(s.calls.length, 1, "one request, then none while it rests");
+    assert.equal(await monthUsed(sql), used, "a pass that asks nothing counts nothing");
+    assert.equal(used, 1, "only the request that left was counted");
+  }
+  assert.deepEqual(refusalOf(403, JSON.stringify(NOT_ON_PLAN)), { kind: "plan", code: "function_access_restricted" });
+  assert.deepEqual(refusalOf(403, JSON.stringify({ success: false, error: { code: 105, type: "function_access_restricted" } })).kind, "plan");
+  assert.equal(refusalOf(403, "").kind, "refused");
+  assert.equal(refusalOf(429, JSON.stringify({ error: { code: "rate_limit_reached" } })).kind, "pace");
+  assert.equal(refusalOf(429, JSON.stringify({ error: { code: "too_many_requests" } })).kind, "month");
+  assert.equal(refusalOf(401, "").kind, "key");
+});
+
+test("a state kept by the first build (which mis-read refusals) has its marks and pause dropped once; `clear` drops them by hand", async () => {
+  const old = mergeState({ on: true, restricted: { edgar: "2026-12-12", exchanges: "2026-12-12", eod: "2026-12-12" }, pausedUntil: "2026-12-12T20:00:00.000Z", pauseWhy: "eod answered 403" } as never);
+  assert.deepEqual([old.restricted, old.pausedUntil, old.v, old.on], [{}, null, 2, true]);
+  const kept = mergeState({ v: 2, restricted: { etfholdings: "2026-12-13" } } as never);
+  assert.deepEqual(kept.restricted, { etfholdings: "2026-12-13" }, "marks made after the fix are kept");
   const sql = await migratedDb();
-  const s = stub((path, params) => (path === "/v2/cik_code" ? { status: 403 } : path === "/v2/stockprice" ? { status: 200, body: { data: [{ ticker: "AAPL", price: "201.11", trade_last: "2026-12-10 11:59:58" }] } } : world(path, params)));
+  const s = stub((path, params) => (path === "/v2/tickerslist" ? { status: 403, body: NOT_ON_PLAN } : world(path, params)));
+  await setMarketstackMode(sql, true, NOW);
+  await onlyStore(sql);
+  await pass(sql, s);
+  assert.deepEqual(Object.keys((await readState(sql))!.restricted), ["tickerslist"]);
+  assert.deepEqual((await clearMarketstackRefusals(sql, NOW)).restricted, {});
+});
+
+test("how requests are counted is settled from the provider's own count: a drop of one a request, twice, switches to 'request'; a drop of one a symbol keeps 'symbol'", async () => {
+  for (const [perSymbol, expect] of [[false, "request"], [true, "symbol"]] as const) {
+    const sql = await migratedDb();
+    let remaining = 99_573;
+    const s = stub((path, params) => {
+      remaining -= perSymbol && path === "/v2/eod" ? (params.get("symbols") ?? "").split(",").length : 1;
+      const a = path === "/v2/indexlist" ? { status: 200, body: page([{ benchmark: "S&P 500" }]) } : path === "/v2/commodities" ? { status: 200, body: { data: [{ commodity_name: "gold" }] } } : world(path, params);
+      return { ...a, headers: { "x-quota-limit": "100000", "x-quota-remaining": String(remaining), "x-ratelimit-limit-second": "5", "x-rate-limit": "1", "x-rate-limit-remaining": "0" } };
+    });
+    const probe = await probeMarketstack(sql, depsOf(s));
+    const state = (await readState(sql))!;
+    assert.equal(state.cost, expect);
+    assert.deepEqual(state.costEvidence.map((e) => [e.symbols, e.drop, e.says]), perSymbol ? [[3, 3, "symbol"], [4, 4, "symbol"]] : [[3, 1, "request"], [4, 1, "request"]]);
+    assert.match(state.costWhy ?? "", perSymbol ? /"symbol" confirmed on 2026-12-10: a request for 3 symbols took 3/ : /set to "request" on 2026-12-10: a request for 4 symbols took 1/);
+    assert.deepEqual(state.usage && [state.usage.limit, state.usage.remaining], [100_000, remaining]);
+    assert.match(probe.summary, new RegExp(`The provider's own count: ${remaining.toLocaleString("en-US")} left of 100,000\\. Requests are counted per ${expect}`));
+    const health = (await marketstackHealth(sql, depsOf(s))) as { providerCount: { used: number }; countedPer: { now: string } };
+    assert.deepEqual([health.providerCount.used, health.countedPer.now], [100_000 - remaining, expect]);
+  }
+  assert.equal(costFromDrop(100, 37), null, "another program used the key in between: no reading");
+  assert.equal(costFromDrop(1, 1), null);
+  assert.equal(settleCost([{ at: "", symbols: 3, drop: 1, says: "request" }]), null, "one cheap reading is not enough");
+  assert.equal(settleCost([{ at: "", symbols: 3, drop: 1, says: "request" }, { at: "", symbols: 3, drop: 3, says: "symbol" }, { at: "", symbols: 4, drop: 1, says: "request" }]), "symbol", "any dear reading wins");
+});
+
+test("the provider's own count stops the reader at 80% of the plan, whatever the site's own count says", async () => {
+  const sql = await migratedDb();
+  const s = stub((path, params) => ({ ...world(path, params), headers: { "x-quota-limit": "100000", "x-quota-remaining": "19999" } }));
+  await setMarketstackMode(sql, true, NOW);
+  await onlyStore(sql);
+  const first = await pass(sql, s, {}, { maxRequests: 150, maxHistory: 20 });
+  assert.equal(s.calls.length, 1, "the first answer carried the provider's count; nothing was asked after it");
+  assert.match(first.note, /Marketstack's own count says 80% of the plan is used this month/);
+  for (let i = 0; i < 3; i++) await pass(sql, s, {}, { maxRequests: 150 });
+  assert.equal(s.calls.length, 1);
+});
+
+test("the probe: eight requests at most, facts only, nothing that is known to be refused, and the plan and count settings", async () => {
+  const sql = await migratedDb();
+  const s = stub((path, params) => (path === "/v2/indexlist" ? { status: 403, body: NOT_ON_PLAN } : path === "/v2/commodities" ? { status: 200, body: { data: [{ commodity_name: "gold", commodity_price: "4321.5" }] } } : world(path, params)));
   const probe = await probeMarketstack(sql, depsOf(s));
   assert.ok(s.calls.length <= PROBE_REQUESTS);
   assert.equal(probe.requests, 8);
-  assert.deepEqual(probe.onPlan, ["eod", "depth", "delisted", "tickers", "dividends", "splits", "stockprice"]);
-  assert.deepEqual(probe.notOnPlan, ["edgar"]);
+  assert.deepEqual(probe.steps.map((x) => [x.id, x.ok]), [["depth", true], ["eod", true], ["eod-again", true], ["tickers", true], ["dividends", true], ["splits", true], ["indexes", false], ["commodities", true]]);
+  assert.deepEqual(probe.notOnPlan, ["indexlist"], "a plan refusal in the probe is written down and the probe goes on");
+  assert.ok(s.calls.every((c) => !/cik_code|company|submissions|stockprice/.test(c.path)), "EDGAR and the stale real-time endpoint are never asked");
+  assert.equal((await readState(sql))!.pausedUntil, null, "and it leaves no pause behind: the step can run straight after");
   assert.ok(!JSON.stringify(probe).includes(FAKE));
-  assert.ok(!JSON.stringify(probe).includes("201.11"), "no price is kept by the probe");
-  assert.match(probe.summary, /8 requests were made here and the site counted 9/);
+  assert.ok(!JSON.stringify(probe).includes("4321.5"), "no price is kept by the probe");
+  assert.match(probe.summary, /8 requests made, counted here as 13\. The provider sent no count of its own\. Requests are counted per symbol/);
   assert.equal(await setMarketstackPlan(sql, "platinum", NOW), null);
   assert.equal((await setMarketstackPlan(sql, "basic", NOW))?.plan, "basic");
   assert.equal((await setMarketstackCost(sql, "request", NOW))?.cost, "request");
@@ -314,4 +401,162 @@ test("the gate: a field is shown only after a large enough comparison at or unde
   assert.match(gate("close", "on", bad).why ?? "", /2\.00% disagree, over the 1% bar/);
   assert.equal(judge(many({}).slice(0, 20), win, "x").fields.close.pass, false, "too small a sample never passes");
   assert.match(accuracyTable(good), /Closes vs Yahoo \| 50,000 \| 0 \| 0\.00% \| passed: may be shown/);
+});
+
+// ------------------------------------------------------------------ stage B: the comparison, the fill, the third print, the later tabs
+const weekdays = (from: string, to: string): string[] => {
+  const out: string[] = [];
+  for (let t = Date.parse(`${from}T00:00:00Z`); t <= Date.parse(`${to}T00:00:00Z`); t += 86_400_000) if ([1, 2, 3, 4, 5].includes(new Date(t).getUTCDay())) out.push(new Date(t).toISOString().slice(0, 10));
+  return out;
+};
+const DAYS = weekdays("2026-06-01", "2026-12-09");
+const SPLIT_DAY = "2026-09-01";
+const DIV_DAYS = ["2026-08-14", "2026-11-13"];
+const idOf = (symbol: string) => Number(symbol.slice(1));
+/** 200 stored tickers S1..S200: a flat close of 10 + i, two dividends each, and a 2-for-1 split for the first 20. */
+async function seedSample(sql: Sql): Promise<void> {
+  await sql`insert into marketstack_queue (symbol, ms_symbol, rank, hist_status) select 'S' || i, 'S' || i, i, 'stored' from generate_series(1, 200) i`;
+  await sql`
+    insert into marketstack_eod (symbol, day, close, volume, split_factor, dividend)
+    select 'S' || i, d::date, 10 + i, 1000, case when i <= 20 and d::date = ${SPLIT_DAY}::date then 2 else 1 end, case when d::date = any(${DIV_DAYS}::date[]) then 0.5 else 0 end
+    from generate_series(1, 200) i, unnest(${DAYS}::text[]) d`;
+}
+/** What Yahoo would show for the same ticker: closes on today's share basis, the same events. `wrong` shifts every close by 3%. */
+const yahooFor = (symbol: string, wrong = false) => {
+  const i = idOf(symbol);
+  return {
+    closes: DAYS.map((day) => ({ day, close: ((10 + i) / (i <= 20 && day < SPLIT_DAY ? 2 : 1)) * (wrong ? 1.03 : 1) })),
+    splits: i <= 20 ? [{ day: SPLIT_DAY, factor: 2 }] : [],
+    dividends: DIV_DAYS.map((day) => ({ day, amount: 0.5 })),
+  };
+};
+const noRequests = stub(() => { throw new Error("no Marketstack request is expected here"); });
+async function accuracyOnly(sql: Sql): Promise<void> {
+  await setMarketstackMode(sql, true, NOW);
+  for (const st of ["directory", "eod", "history", "misc"]) await setMarketstackStep(sql, st, false, NOW);
+}
+
+test("the accuracy step: ten tickers a pass against Yahoo and Alpaca, no Marketstack request, then the verdict opens the loaders", async () => {
+  const sql = await migratedDb();
+  await seedSample(sql);
+  await accuracyOnly(sql);
+  assert.equal((await readState(sql))!.steps.accuracy, true, "on by default once the step is on");
+  const asked: string[] = [];
+  const alpacaAsked: number[] = [];
+  const deps = { yahoo: async (s: string) => { asked.push(s); return yahooFor(s); }, alpaca: async (ss: readonly string[]) => { alpacaAsked.push(ss.length); return new Map(ss.map((s) => [s, [{ day: "2026-12-09", close: 10 + idOf(s) }]])); } };
+  const one = await pass(sql, noRequests, deps);
+  assert.match(one.note, /accuracy comparison: 10 of 200 tickers compared \(0 requests/);
+  assert.equal((await marketstackCloses(sql, "S1")).shown, false, "nothing is shown while the comparison runs");
+  let last = one.note;
+  for (let i = 0; i < 19; i++) last = (await pass(sql, noRequests, deps)).note;
+  assert.match(last, /accuracy comparison done: close passed, split passed, dividend passed/);
+  assert.equal(new Set(asked).size, 200);
+  assert.equal(asked.length, 200, "each ticker asked of Yahoo once");
+  assert.deepEqual(alpacaAsked, Array.from({ length: 20 }, () => 10));
+  const health = (await marketstackHealth(sql, depsOf(noRequests))) as { accuracy: { fields: Record<string, { n: number; disagree: number; pass: boolean }>; alpaca: { n: number }; table: string }; display: Record<string, { shown: boolean }> };
+  assert.deepEqual([health.accuracy.fields.close.n, health.accuracy.fields.close.disagree], [200 * DAYS.length, 0]);
+  assert.deepEqual([health.accuracy.fields.split.n, health.accuracy.fields.dividend.n, health.accuracy.alpaca.n], [20, 400, 200]);
+  assert.deepEqual([health.display.close.shown, health.display.split.shown, health.display.dividend.shown], [true, true, true]);
+  assert.ok(health.accuracy.table.includes(`| Closes vs Yahoo | ${(200 * DAYS.length).toLocaleString("en-US")} | 0 | 0.00% | passed: may be shown |`));
+  // Now a page may have the figures, labelled.
+  const shown = await marketstackCloses(sql, "S1", { from: "2026-08-31" });
+  assert.deepEqual([shown.shown, shown.source, shown.rows[0]], [true, "Marketstack, end of day", { day: "2026-08-31", close: 11, closeAdj: 5.5, volume: 1000 }]);
+  // Done once: later passes ask nothing more.
+  await pass(sql, noRequests, deps);
+  assert.equal(asked.length, 200);
+});
+
+test("the accuracy step: a source that disagrees keeps its field hidden; a Yahoo refusal pauses the comparison for a day", async () => {
+  const sql = await migratedDb();
+  await seedSample(sql);
+  await accuracyOnly(sql);
+  let calls = 0;
+  const refused = { yahoo: async () => { calls++; return "refused" as const; }, alpaca: async () => null };
+  assert.match((await pass(sql, noRequests, refused)).note, /accuracy comparison paused for a day: Yahoo refused \(0 of 200 compared\)/);
+  for (let i = 0; i < 3; i++) await pass(sql, noRequests, refused);
+  assert.equal(calls, 1, "one refusal, then no Yahoo request for a day");
+  const later = () => NOW + 25 * 3600_000;
+  const wrong = { yahoo: async (s: string) => yahooFor(s, true), alpaca: async () => null, now: later };
+  let last = "";
+  for (let i = 0; i < 20; i++) last = (await runMarketstack(sql, { until: later() + 200_000, source: "test", deps: depsOf(noRequests, wrong) })).note;
+  assert.match(last, /accuracy comparison done: close not passed, split passed, dividend passed/);
+  const closes = await marketstackCloses(sql, "S1");
+  assert.equal(closes.shown, false);
+  assert.match(closes.why ?? "", /not shown: 100\.00% disagree, over the 1% bar/);
+  assert.equal((await marketstackDividends(sql, "S1")).shown, true, "each field has its own verdict");
+});
+
+test("the closes_daily fill: only after closes pass and the switch is on; it adds missing sessions and never changes another reader's row", async () => {
+  const sql = await migratedDb();
+  await seedSample(sql);
+  await accuracyOnly(sql);
+  await setMarketstackStep(sql, "fill", true, NOW);
+  await sql`insert into closes_daily (symbol, day, close, source) values ('S1', '2026-12-09', 999, 'yahoo-spark')`;
+  const deps = { yahoo: async (s: string) => yahooFor(s), alpaca: async () => null };
+  await pass(sql, noRequests, deps);
+  assert.equal((await sql<{ n: number }>`select count(*)::int as n from closes_daily`)[0].n, 1, "nothing is added before the comparison has passed");
+  let last = "";
+  for (let i = 0; i < 19; i++) last = (await pass(sql, noRequests, deps)).note;
+  assert.match(last, /closes_daily: \d+ missing sessions added for 40 stocks \(Marketstack, end of day/);
+  const s1 = await sql<{ day: string; close: number; source: string }>`select day::text as day, close, source from closes_daily where symbol = 'S1' order by day`;
+  assert.equal(s1.length, DAYS.length);
+  assert.deepEqual([s1[s1.length - 1].close, s1[s1.length - 1].source], [999, "yahoo-spark"], "the row Yahoo wrote is untouched");
+  assert.deepEqual([s1[0].close, s1[0].source], [5.5, "marketstack-eod"], "added on today's share basis");
+  // With the switch off nothing more is added.
+  await setMarketstackStep(sql, "fill", false, NOW);
+  const before = (await sql<{ n: number }>`select count(*)::int as n from closes_daily`)[0].n;
+  await pass(sql, noRequests, deps);
+  assert.equal((await sql<{ n: number }>`select count(*)::int as n from closes_daily`)[0].n, before);
+});
+
+test("the price check's third source: the stored close of the last session, only when closed, passed, and like for like", async () => {
+  const { marketstackClosePrint } = await import("./marketstack.server.ts");
+  const { readPriceCheck } = await import("./price-consensus.server.ts");
+  const sql = await migratedDb();
+  await seedSample(sql);
+  assert.equal(await marketstackClosePrint(sql, "S7", NOW), null, "nothing before the comparison has passed");
+  await accuracyOnly(sql);
+  for (let i = 0; i < 20; i++) await pass(sql, noRequests, { yahoo: async (s: string) => yahooFor(s), alpaca: async () => null });
+  const print = await marketstackClosePrint(sql, "S7", NOW);
+  assert.deepEqual([print?.source, print?.price, print?.asOf], ["Marketstack (end of day)", 17, Date.parse("2026-12-09T21:00:00Z")]);
+  assert.equal((await marketstackClosePrint(sql, "S7", Date.parse("2026-07-02T12:00:00Z")))?.asOf, Date.parse("2026-07-01T20:00:00Z"), "summer time: the close is 20:00 UTC");
+  assert.equal(await marketstackClosePrint(sql, "NOPE", NOW), null);
+  const close = Date.parse("2026-12-09T21:00:00Z");
+  const yahoo = (async () => new Response(JSON.stringify({ chart: { result: [{ meta: { regularMarketPrice: 17, regularMarketTime: close / 1000 } }] } }), { status: 200 })) as unknown as typeof fetch;
+  const base = { fetch: yahoo, now: () => NOW, sql: null, marketstack: async () => print };
+  const atClose = await readPriceCheck("ZZA", "equity", { ...base, open: false, alpaca: async () => ({ source: "Alpaca (IEX)", price: 17.01, asOf: close - 1000, readAt: NOW }) });
+  assert.deepEqual(atClose?.prints.map((p) => p.source), ["Alpaca (IEX)", "Yahoo", "Marketstack (end of day)"]);
+  const afterHours = await readPriceCheck("ZZB", "equity", { ...base, open: false, alpaca: async () => ({ source: "Alpaca (IEX)", price: 19, asOf: close + 2 * 3600_000, readAt: NOW }) });
+  assert.deepEqual(afterHours?.prints.map((p) => p.source), ["Alpaca (IEX)", "Yahoo"], "an after-hours print is never judged against the close");
+  const inSession = await readPriceCheck("ZZC", "equity", { ...base, open: true, alpaca: async () => ({ source: "Alpaca (IEX)", price: 17, asOf: NOW, readAt: NOW }) });
+  assert.ok(!inSession?.prints.some((p) => p.source.startsWith("Marketstack")), "never while the market is open");
+});
+
+test("the later tabs' stores: indexes and bonds once a day, one commodity a pass, a fund counted as 20, an unknown name never asked twice", async () => {
+  const sql = await migratedDb();
+  const answer = (path: string, params: URLSearchParams): Answer => {
+    if (path === "/v2/indexlist") return { status: 200, body: page([{ benchmark: "S&P 500" }, { benchmark: "Obscure Index" }]) };
+    if (path === "/v2/indexinfo") return { status: 200, body: [{ benchmark: params.get("index"), price: "6000", date: "2026-12-09" }] };
+    if (path === "/v2/bond") return params.get("country") === "india" ? { status: 404 } : { status: 200, body: page([{ country: params.get("country"), yield: "4.1", date: "2026-12-09" }]) };
+    if (path === "/v2/commodities") return { status: 200, body: { data: [{ commodity_name: params.get("commodity_name"), commodity_price: "4000" }] } };
+    if (path === "/v2/etfholdings") return { status: 200, body: { basics: { fund_name: "SPY" }, output: { attributes: { ticker: "SPY" }, holdings: [{ investment_security: { name: "Apple", pct_val: "7" } }] } } };
+    return world(path, params);
+  };
+  const s = stub(answer);
+  await setMarketstackMode(sql, true, NOW);
+  for (const st of ["eod", "history", "accuracy"]) await setMarketstackStep(sql, st, false, NOW);
+  const first = await pass(sql, s, {}, { maxRequests: 150 });
+  assert.match(first.note, /later tabs' stores: 13 read/);
+  const paths = (list: typeof s.calls) => list.map((c) => c.path.replace("/v2/", ""));
+  assert.deepEqual(paths(s.calls).filter((p) => !["exchanges", "tickerslist"].includes(p)), ["indexlist", "indexinfo", ...Array.from({ length: 10 }, () => "bond"), "commodities", "etfholdings"]);
+  // 2 directory pages + 12 single requests + one commodity + one fund at 20.
+  assert.equal(await monthUsed(sql), 2 + 12 + 1 + 20);
+  assert.deepEqual((await sql<{ kind: string; n: number }>`select kind, count(*)::int as n from marketstack_misc group by kind order by kind`).map((r) => [r.kind, r.n]), [["bond", 9], ["commodity", 1], ["etf-holdings", 1], ["index", 1], ["index-list", 1]]);
+  const { marketstackMisc } = await import("./marketstack.server.ts");
+  const held = await marketstackMisc(sql, "etf-holdings", "SPY");
+  assert.deepEqual([held.shown, held.day], [false, "2026-12-10"], "kept under the day it was read, and not shown");
+  // Two minutes later, the same day: only the next commodity (one a minute at most); India's bond is not asked again.
+  const second = stub(answer);
+  await runMarketstack(sql, { until: NOW + 120_000 + 200_000, source: "test", maxRequests: 150, deps: depsOf(second, { now: () => NOW + 120_000 }) });
+  assert.deepEqual(second.calls.map((c) => [c.path, c.params.get("commodity_name")]), [["/v2/commodities", "silver"]]);
 });

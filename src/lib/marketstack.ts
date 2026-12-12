@@ -149,6 +149,47 @@ export function planBudget(plan: string | null | undefined, model: CostModel, co
 /** A lane's share of one day: a twentieth of its month (so a month's lane cannot be spent in a day by a fault). */
 export const laneDayCap = (laneMonth: number): number => Math.max(1, Math.ceil(laneMonth / 20));
 
+/**
+ * What a refusal means, from its status and body (fix of 2026-12-12: the first live run read every 403 as "not on
+ * this plan"). Marketstack's documented error codes: 403 function_access_restricted (and https_access_restricted) is
+ * ONE endpoint the plan does not include; 429 rate_limit_reached is its five-a-second pace; 429 too_many_requests
+ * (usage_limit_reached) is the month's quota; 401 is the key. A 403 or 429 whose body does not say so (a firewall's
+ * page, a challenge) is a refusal of the reader: nothing is written down about the endpoint and the step rests a day.
+ */
+export type Refusal = { kind: "plan" | "pace" | "month" | "key" | "refused"; code: string | null };
+export function refusalOf(status: number, body: string): Refusal {
+  let code: string | null = null;
+  try {
+    const e = (JSON.parse(body) as { error?: { code?: unknown; type?: unknown } } | null)?.error;
+    code = typeof e?.code === "string" ? e.code : typeof e?.type === "string" ? e.type : null;
+  } catch {
+    code = null;
+  }
+  const c = (code ?? "").toLowerCase().slice(0, 60);
+  if (status === 401) return { kind: "key", code: c || null };
+  if (status === 403 && /access_restricted/.test(c)) return { kind: "plan", code: c };
+  if (status === 429 && /rate_limit/.test(c)) return { kind: "pace", code: c };
+  if (status === 429 && /too_many_requests|usage_limit|quota/.test(c)) return { kind: "month", code: c };
+  return { kind: "refused", code: c || null };
+}
+
+/**
+ * Which way the provider counts, from its own x-quota-remaining before and after ONE request for several symbols:
+ * a drop of 1 is "request", a drop equal to the symbols is "symbol", anything else says nothing (another program
+ * used the key in between).
+ */
+export function costFromDrop(symbols: number, drop: number): CostModel | null {
+  if (!(symbols >= 2) || !Number.isFinite(drop)) return null;
+  return drop === 1 ? "request" : drop === symbols ? "symbol" : null;
+}
+export type CostEvidence = { at: string; symbols: number; drop: number; says: CostModel | null };
+/** The count the evidence supports: one "symbol" reading is enough to count the dear way; the cheap way needs two agreeing readings and none against. */
+export function settleCost(evidence: readonly CostEvidence[]): CostModel | null {
+  const said = evidence.slice(-6).map((e) => e.says).filter((x): x is CostModel => x != null);
+  if (said.includes("symbol")) return "symbol";
+  return said.filter((x) => x === "request").length >= 2 ? "request" : null;
+}
+
 /** A provider's own count from its answer headers, when it sends one (names differ by gateway: matched loosely). */
 export function usageFromHeaders(headers: { forEach: (fn: (value: string, key: string) => void) => void }): { limit: number | null; remaining: number | null; seen: Record<string, string> } {
   let limit: number | null = null;
@@ -460,6 +501,12 @@ export function sampleKey(symbol: string): number {
 export type StepId = "directory" | "eod" | "history" | "misc" | "accuracy" | "fill";
 export const STEPS: readonly StepId[] = ["directory", "eod", "history", "misc", "accuracy", "fill"];
 export type State = {
+  /** 2: the refusal reading was fixed (2026-12-12); a row kept by the build before it has its marks and pause dropped once. */
+  v: number;
+  /** The provider's own count from its last real answer (x-quota-limit, x-quota-remaining). */
+  usage: { limit: number | null; remaining: number; at: string } | null;
+  costEvidence: CostEvidence[];
+  costWhy: string | null;
   on: boolean;
   plan: PlanId;
   cost: CostModel;
@@ -480,13 +527,17 @@ export type State = {
   updatedAt: string | null;
 };
 export const newState = (): State => ({
+  v: 2,
+  usage: null,
+  costEvidence: [],
+  costWhy: null,
   on: false,
   plan: DEFAULT_PLAN,
   cost: "symbol",
   display: "on",
-  // Stage A (2026-12-12): the store parts are on once the step is; the comparison with Yahoo and Alpaca and the
-  // closes_daily fill stay off until they are switched on by name (/api/jobs?marketstack=step&name=accuracy&on=1).
-  steps: { directory: true, eod: true, history: true, misc: true, accuracy: false, fill: false },
+  // The closes_daily fill changes what the swing ranking reads, so it stays off until switched on by name
+  // (/api/jobs?marketstack=step&name=fill&on=1); it does nothing until closes have passed the comparison anyway.
+  steps: { directory: true, eod: true, history: true, misc: true, accuracy: true, fill: false },
   keyRefused: false,
   pausedUntil: null,
   pauseWhy: null,
@@ -503,15 +554,22 @@ export const newState = (): State => ({
 /** A stored state with any missing part filled from a new one (an older row never breaks a newer build). */
 export function mergeState(kept: Partial<State> | null | undefined): State {
   const d = newState();
-  const k = kept ?? {};
-  return { ...d, ...k, plan: planOf(k.plan), cost: k.cost === "request" ? "request" : "symbol", display: k.display === "research" ? "research" : "on", steps: { ...d.steps, ...(k.steps ?? {}) }, restricted: { ...(k.restricted ?? {}) }, dir: { ...d.dir, ...(k.dir ?? {}) }, queue: { ...d.queue, ...(k.queue ?? {}) }, history: { ...d.history, ...(k.history ?? {}) }, misc: { ...d.misc, ...(k.misc ?? {}) }, acc: { ...d.acc, ...(k.acc ?? {}) }, fill: { ...d.fill, ...(k.fill ?? {}) } };
+  const k: Partial<State> = { ...(kept ?? {}) };
+  if ((k.v ?? 1) < 2) {
+    // Marks and pauses written by the first build are not trusted: it read polite-fetch's local refusals as Marketstack's.
+    k.restricted = {};
+    k.pausedUntil = null;
+    k.pauseWhy = null;
+    k.v = 2;
+  }
+  return { ...d, ...k, costEvidence: Array.isArray(k.costEvidence) ? k.costEvidence.slice(-6) : [], plan: planOf(k.plan), cost: k.cost === "request" ? "request" : "symbol", display: k.display === "research" ? "research" : "on", steps: { ...d.steps, ...(k.steps ?? {}) }, restricted: { ...(k.restricted ?? {}) }, dir: { ...d.dir, ...(k.dir ?? {}) }, queue: { ...d.queue, ...(k.queue ?? {}) }, history: { ...d.history, ...(k.history ?? {}) }, misc: { ...d.misc, ...(k.misc ?? {}) }, acc: { ...d.acc, ...(k.acc ?? {}) }, fill: { ...d.fill, ...(k.fill ?? {}) } };
 }
 /** A run of tickers with no history that switches the history step off (a wrong symbol form must not spend the month). */
 export const EMPTY_RUN_STOP = 25;
 export const HISTORY_TRIES = 3;
 export const REFUSAL_PAUSE_MS = 24 * 3600_000;
-/** A plan refusal (403) holds the host for an hour for every reader (polite-fetch.ts): the step waits it out. */
-export const PLAN_REFUSAL_PAUSE_MS = 65 * 60_000;
+/** The provider's pace limit (five a second) was hit: a short rest, not a day's. */
+export const PACE_PAUSE_MS = 10 * 60_000;
 
 // ------------------------------------------------------------------ what the later tabs' stores ask for
 export const WORLD_BONDS: readonly string[] = ["united states", "germany", "united kingdom", "japan", "france", "italy", "canada", "australia", "china", "india"];

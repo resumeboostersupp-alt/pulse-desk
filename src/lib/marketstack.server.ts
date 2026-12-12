@@ -22,12 +22,12 @@
 import { gunzipSync, gzipSync } from "node:zlib";
 import type { Sql } from "./db.ts";
 import { periods, providerStops } from "./ingest/quota.ts";
-import { addDays, lastClosedSession, previousSession, sessionsBetween } from "./nyse-calendar.ts";
+import { addDays, closeMinuteOf, lastClosedSession, newYorkNow, previousSession, sessionsBetween } from "./nyse-calendar.ts";
 import { politeFetch } from "./polite-fetch.ts";
 import { claimRun, finishRun, holderName } from "./run-lock.ts";
 import {
-  COMMODITIES, EMPTY_RUN_STOP, FIELDS, HARD_STOP, HISTORY_TRIES, INDEX_WANTED, LANES, MAX_FUNDS_A_MONTH, MAX_INDEXES, MAX_ROWS, MAX_SYMBOLS, MS_HOST, MS_LABEL, MS_LICENCE, PLANS, PLAN_REFUSAL_PAUSE_MS, REFUSAL_PAUSE_MS, REQUEST_GAP_MS, SAMPLE_DAYS, SAMPLE_TICKERS, STEPS, WORLD_BONDS,
-  accuracyTable, benchmarkNames, capsFor, cleanSymbol, compareTicker, findMarketstackKey, gate, judge, keyLine, laneDayCap, mergeState, miscRows, newState, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, planBudget, progressText, rankQueue, sampleKey, splitAdjusted, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
+  COMMODITIES, EMPTY_RUN_STOP, FIELDS, HARD_STOP, HISTORY_TRIES, INDEX_WANTED, LANES, MAX_FUNDS_A_MONTH, MAX_INDEXES, MAX_ROWS, MAX_SYMBOLS, MS_HOST, MS_LABEL, MS_LICENCE, PACE_PAUSE_MS, PLANS, REFUSAL_PAUSE_MS, REQUEST_GAP_MS, SAMPLE_DAYS, SAMPLE_TICKERS, STEPS, WORLD_BONDS,
+  accuracyTable, benchmarkNames, capsFor, cleanSymbol, compareTicker, costFromDrop, findMarketstackKey, gate, judge, keyLine, laneDayCap, mergeState, miscRows, newState, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, planBudget, progressText, rankQueue, refusalOf, sampleKey, settleCost, splitAdjusted, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
   type Accuracy, type Bar, type Budget, type Caps, type CostModel, type Dividend, type Endpoint, type Field, type LaneId, type OtherSeries, type Pack, type PlanId, type QueueSeed, type Shown, type Split, type State, type StepId, type TickerCheck,
 } from "./marketstack.ts";
 
@@ -45,7 +45,7 @@ const MAX_BODY_BYTES = 6 * 1024 * 1024;
 
 type FetchLike = (url: string, init: { headers?: Record<string, string>; timeoutMs?: number }) => Promise<Response>;
 export type MsDeps = {
-  /** Default: politeFetch. Tests pass a stub; nothing here calls the global fetch directly. */
+  /** Default: one plain request (see `direct` below). Tests pass a stub. */
   fetch?: FetchLike;
   env?: Record<string, string | undefined>;
   now?: () => number;
@@ -63,7 +63,15 @@ export type MsDeps = {
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
 const sleep = (ms: number) => (ms > 0 ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve());
 const envOf = (deps: MsDeps) => deps.env ?? (typeof process !== "undefined" ? process.env : {});
-const getter = (deps: MsDeps): FetchLike => deps.fetch ?? ((url, init) => politeFetch(url, init));
+/**
+ * The one place a request to Marketstack is made. NOT through politeFetch (fix of 2026-12-12): politeFetch holds a
+ * host for an hour after any 403 and answers every later request itself, without the body. Marketstack's 403 means
+ * "this one endpoint is not on your plan", which must stop that endpoint only, and the body is what says so. This
+ * step is the host's only reader, runs one pass at a time (its claim), one request at a time with a gap, and keeps
+ * its own pauses, so it paces itself. The global fetch is looked up on each call, so the request tally still sees it.
+ */
+const direct: FetchLike = (url, init) => fetch(url, { headers: init.headers, signal: AbortSignal.timeout(Math.max(1000, init.timeoutMs ?? 20_000)) });
+const getter = (deps: MsDeps): FetchLike => deps.fetch ?? direct;
 const dayOf = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
 export async function readState(sql: Sql): Promise<State | null> {
@@ -100,14 +108,14 @@ export async function setMarketstackPlan(sql: Sql, plan: string, now: number = D
 /** How a multi-symbol request is counted (/api/jobs?marketstack=cost&name=symbol|request). */
 export async function setMarketstackCost(sql: Sql, cost: string, now: number = Date.now()): Promise<State | null> {
   if (cost !== "symbol" && cost !== "request") return null;
-  return change(sql, now, (s) => { s.cost = cost as CostModel; });
+  return change(sql, now, (s) => { s.cost = cost as CostModel; s.costEvidence = []; s.costWhy = `set by hand to "${cost}" on ${dayOf(now)}`; });
 }
 /** Whether stored figures may be shown once they pass (/api/jobs?marketstack=display&name=on|research). */
 export async function setMarketstackDisplay(sql: Sql, display: string, now: number = Date.now()): Promise<State | null> {
   if (display !== "on" && display !== "research") return null;
   return change(sql, now, (s) => { s.display = display as "on" | "research"; });
 }
-/** Forgets the endpoints written down as not on the plan and any pause (after a plan change). */
+/** Forgets the endpoints written down as not on the plan and any pause (after a plan change, or a wrong mark). There is no host hold to lift: this step does not go through politeFetch. */
 export const clearMarketstackRefusals = (sql: Sql, now: number = Date.now()) => change(sql, now, (s) => { s.restricted = {}; s.pausedUntil = null; s.pauseWhy = null; s.misc.bad = []; });
 
 // ---------------------------------------------------------------- the count (api_quota, migration 0052)
@@ -177,7 +185,7 @@ type Got =
   | { kind: "failed"; why: string }
   | { kind: "quota"; why: string }
   | { kind: "limit" };
-type Ctx = { sql: Sql; s: State; deps: MsDeps; budget: Budget; made: number; units: number; max: number; lastAt: number; rateHeaders: Record<string, string> };
+type Ctx = { sql: Sql; s: State; deps: MsDeps; budget: Budget; made: number; units: number; max: number; lastAt: number; rateHeaders: Record<string, string>; };
 const stopText = (g: Got): string =>
   g.kind === "quota" ? `waits: ${g.why}` : g.kind === "limit" ? "this pass's request ceiling is reached" : g.kind === "refused" ? (g.status ? `stopped: Marketstack answered ${g.status}; no request for a day` : "paused") : g.kind === "key" ? "stopped: the key was not accepted (401)" : g.kind === "restricted" ? "not on this plan" : g.kind === "missing" ? `answered ${g.status}` : g.kind === "failed" ? g.why : "ok";
 
@@ -205,34 +213,52 @@ async function ask(c: Ctx, endpoint: Endpoint, lane: LaneId, url: string, symbol
   } catch (e) {
     return { kind: "failed", why: e instanceof Error && /abort|timeout|timed out/i.test(e.name) ? "timed out" : "did not answer" };
   }
-  if (res.status === 401) {
-    s.keyRefused = true;
-    s.note = "Marketstack answered 401: the key was not accepted";
-    return { kind: "key" };
-  }
-  if (res.status === 403 && (res.headers.get("cf-mitigated") ?? "") !== "challenge") {
-    // Marketstack's documented 403 is "function_access_restricted": the endpoint is not on the plan.
-    s.restricted[endpoint] = dayOf(now);
-    s.pausedUntil = new Date(now + PLAN_REFUSAL_PAUSE_MS).toISOString();
-    s.pauseWhy = `${endpoint} answered 403 (not on this plan); the host is rested for an hour`;
-    return { kind: "restricted" };
-  }
-  if (res.status === 403 || res.status === 418 || res.status === 429 || res.status === 451) {
-    s.pausedUntil = new Date(now + REFUSAL_PAUSE_MS).toISOString();
-    s.pauseWhy = `Marketstack answered ${res.status}`;
-    return { kind: "refused", status: res.status };
-  }
-  if (res.status === 404 || res.status === 406 || res.status === 422) return { kind: "missing", status: res.status };
-  if (res.status !== 200) return { kind: "failed", why: `answered ${res.status}` };
   let body: Buffer;
   try {
     body = Buffer.from(await res.arrayBuffer());
   } catch {
     return { kind: "failed", why: "the answer broke off" };
   }
+  // The provider's own count, from every real answer (refusals included): kept, shown on health, and used to tell
+  // which way it counts a request for several symbols.
   const use = usageFromHeaders(res.headers);
   Object.assign(c.rateHeaders, use.seen);
-  if (use.remaining != null && use.limit != null) await (await import("./ingest/quota.server.ts")).noteProviderQuota(sql, "marketstack", { used: Math.max(0, use.limit - use.remaining), limit: use.limit, remaining: use.remaining });
+  if (use.remaining != null) {
+    const before = s.usage;
+    if (res.status === 200 && before && symbols >= 2 && (endpoint === "eod" || endpoint === "splits" || endpoint === "dividends")) {
+      // The reading before this one is the last real answer's, kept in the state. Only an exact drop of 1 or of the
+      // number of symbols says anything, so another program using the key in between gives no reading, not a wrong one.
+      const drop = before.remaining - use.remaining;
+      const says = costFromDrop(symbols, drop);
+      s.costEvidence = [...s.costEvidence, { at: new Date(now).toISOString(), symbols, drop, says }].slice(-6);
+      const settled = settleCost(s.costEvidence);
+      if (settled && settled !== s.cost) {
+        s.cost = settled;
+        s.costWhy = `set to "${settled}" on ${dayOf(now)}: a request for ${symbols} symbols took ${drop} from the provider's own count`;
+      } else if (settled && !s.costWhy) s.costWhy = `"${settled}" confirmed on ${dayOf(now)}: a request for ${symbols} symbols took ${drop} from the provider's own count`;
+    }
+    s.usage = { limit: use.limit ?? before?.limit ?? null, remaining: use.remaining, at: new Date(now).toISOString() };
+    const limit = s.usage.limit;
+    if (limit != null) await (await import("./ingest/quota.server.ts")).noteProviderQuota(sql, "marketstack", { used: Math.max(0, limit - use.remaining), limit, remaining: use.remaining });
+  }
+  if (res.status === 401 || res.status === 403 || res.status === 418 || res.status === 429 || res.status === 451) {
+    const r = refusalOf(res.status, body.toString("utf8").slice(0, 4000));
+    if (r.kind === "key") {
+      s.keyRefused = true;
+      s.note = "Marketstack answered 401: the key was not accepted";
+      return { kind: "key" };
+    }
+    if (r.kind === "plan") {
+      // ONE endpoint is not on the plan: written down, never asked again; every other endpoint goes on as before.
+      s.restricted[endpoint] = dayOf(now);
+      return { kind: "restricted" };
+    }
+    s.pausedUntil = new Date(now + (r.kind === "pace" ? PACE_PAUSE_MS : REFUSAL_PAUSE_MS)).toISOString();
+    s.pauseWhy = r.kind === "month" ? "Marketstack says the month's quota is used up (429)" : r.kind === "pace" ? "Marketstack's pace limit was hit (429)" : `Marketstack answered ${res.status}${r.code ? ` (${r.code})` : ""}`;
+    return { kind: "refused", status: res.status };
+  }
+  if (res.status === 404 || res.status === 406 || res.status === 422) return { kind: "missing", status: res.status };
+  if (res.status !== 200) return { kind: "failed", why: `answered ${res.status}` };
   if (body.length > MAX_BODY_BYTES) return { kind: "failed", why: "the answer is larger than this step reads" };
   try {
     const json = JSON.parse(body.toString("utf8")) as unknown;
@@ -752,28 +778,33 @@ export async function probeMarketstack(sql: Sql, deps: MsDeps = {}): Promise<Pro
       steps.push({ id, what, ok: true, verdict, found });
       return;
     }
-    if (got.kind === "restricted") halted = `${id} is not on this plan (403); the host is rested for an hour, so the rest was not asked`;
-    else if (got.kind !== "missing" && got.kind !== "failed") halted = stopText(got);
+    // An endpoint the plan does not include stops nothing else: the probe goes on to the next one.
+    if (got.kind !== "restricted" && got.kind !== "missing" && got.kind !== "failed") halted = stopText(got);
     steps.push({ id, what, ok: false, verdict: got.kind === "restricted" ? "not on this plan (never asked again)" : stopText(got), found: {} });
   };
   const data = (j: unknown) => (Array.isArray((j as { data?: unknown } | null)?.data) ? ((j as { data: Array<Record<string, unknown>> }).data) : []);
-  await step("eod", "a week of daily rows for two symbols in one request", "eod", urls.eod(["AAPL", "MSFT"], week, today), 2, (j) => {
-    const rows = parseEod(j);
-    return { rows: rows.length, symbols: new Set(rows.map((r) => r.symbol)).size, fields: Object.keys(data(j)[0] ?? {}).join(","), newest: rows.map((r) => r.day).sort().pop() ?? null, splitFactor: "split_factor" in (data(j)[0] ?? {}), adjClose: "adj_close" in (data(j)[0] ?? {}) };
-  });
+  // Order matters for the count: one single-symbol request first (it leaves the provider's own remaining count in
+  // the state), then two requests for several symbols, whose drops say whether a request is counted once or once a symbol.
   await step("depth", "how far back one old ticker goes", "eod", `${urls.eod(["IBM"], "1990-01-01", today, 0, "ASC").replace(`limit=${MAX_ROWS}`, "limit=1")}`, 1, (j) => ({ first: parseEod(j)[0]?.day ?? null, total: pagination(j)?.total ?? null }));
-  await step("delisted", "a ticker that no longer trades (Lehman Brothers, 2008)", "eod", `${urls.eod(["LEH"], "2008-08-01", "2008-09-30", 0, "ASC").replace(`limit=${MAX_ROWS}`, "limit=5")}`, 1, (j) => ({ rows: parseEod(j).length, total: pagination(j)?.total ?? null, first: parseEod(j)[0]?.day ?? null }));
+  const several = (j: unknown) => {
+    const rows = parseEod(j);
+    return { rows: rows.length, symbols: new Set(rows.map((r) => r.symbol)).size, fields: Object.keys(data(j)[0] ?? {}).join(","), newest: rows.map((r) => r.day).sort().pop() ?? null, providerRemaining: s.usage?.remaining ?? null, dropSays: s.costEvidence[s.costEvidence.length - 1]?.says ?? null };
+  };
+  await step("eod", "a week of daily rows for three symbols in one request", "eod", urls.eod(["AAPL", "MSFT", "NVDA"], week, today), 3, several);
+  await step("eod-again", "the same for four symbols (a second reading of how requests are counted)", "eod", urls.eod(["AMZN", "GOOGL", "META", "TSLA"], week, today), 4, several);
   await step("tickers", "the tickers directory, one page", "tickerslist", urls.tickers(0), 1, (j) => ({ rows: parseTickers(j).length, total: pagination(j)?.total ?? null, us: parseTickers(j).filter((r) => r.us).length, fields: Object.keys(data(j)[0] ?? {}).join(",") }));
   await step("dividends", "one ticker's dividends", "dividends", urls.dividends("AAPL", addDays(today, -800)), 1, (j) => ({ rows: parseDividends(j).length, fields: Object.keys(data(j)[0] ?? {}).join(",") }));
   await step("splits", "one ticker's splits", "splits", urls.splits("AAPL"), 1, (j) => ({ rows: parseSplits(j).length, total: pagination(j)?.total ?? null }));
-  await step("stockprice", "the real-time price endpoint (design note only: nothing is built on it)", "stockprice", urls.stockPrice("AAPL"), 1, (j) => ({ rows: data(j).length, fields: Object.keys(data(j)[0] ?? {}).join(","), tradeTime: typeof data(j)[0]?.trade_last === "string" ? String(data(j)[0].trade_last).slice(0, 19) : null }));
-  await step("edgar", "an EDGAR endpoint (company search)", "edgar", urls.edgarCik("NVIDIA"), 1, (j) => ({ rows: data(j).length, fields: Object.keys(data(j)[0] ?? {}).join(",") }));
+  await step("indexes", "the list of market indexes (a later tab's store)", "indexlist", urls.indexList(), 1, (j) => ({ rows: benchmarkNames(j).length, wanted: benchmarkNames(j).filter((n) => INDEX_WANTED.test(n)).length }));
+  await step("commodities", "one commodity (a later tab's store)", "commodities", urls.commodity(COMMODITIES[0]), 1, (j) => ({ rows: miscRows(j).length, fields: Object.keys(miscRows(j)[0] ?? {}).slice(0, 12).join(",") }));
+  // Not asked, on purpose (live findings of 2026-12-12, research/marketstack-terms.md section 9): the EDGAR endpoints
+  // (403: not on this plan), the "real-time price" endpoint (it answered with a trade seven months old) and a
+  // delisted ticker (422: not served).
   const onPlan = steps.filter((x) => x.ok).map((x) => x.id);
   const notOnPlan = Object.keys(s.restricted);
-  const two = steps.find((x) => x.id === "eod")?.found.symbols;
   const summary = !key.found
     ? `Not probed: ${key.text}.`
-    : `${onPlan.length} of ${steps.length} probe requests answered (${onPlan.join(", ") || "none"})${notOnPlan.length ? `; not on this plan: ${notOnPlan.join(", ")}` : ""}${halted ? `; stopped: ${halted}` : ""}. ${two === 2 ? "Two symbols came back from one request." : ""} Whether a request for several symbols is counted once or once a symbol is not in the answers${Object.keys(c.rateHeaders).length ? " (the headers kept below may say)" : " and no usage header was sent"}: ${c.made} request${c.made === 1 ? "" : "s"} were made here and the site counted ${c.units}. If the dashboard's count rose by ${c.made}, a request is one whatever it carries: set /api/jobs?marketstack=cost&name=request.`;
+    : `${onPlan.length} of ${steps.length} probe requests answered (${onPlan.join(", ") || "none"})${notOnPlan.length ? `; not on this plan: ${notOnPlan.join(", ")}` : ""}${halted ? `; stopped: ${halted}` : ""}. ${c.made} request${c.made === 1 ? "" : "s"} made, counted here as ${c.units}. ${s.usage ? `The provider's own count: ${s.usage.remaining.toLocaleString("en-US")} left${s.usage.limit != null ? ` of ${s.usage.limit.toLocaleString("en-US")}` : ""}.` : "The provider sent no count of its own."} Requests are counted per ${s.cost}${s.costWhy ? ` (${s.costWhy})` : s.costEvidence.length ? " (the provider's count did not settle it: see the evidence on health)" : ""}.`;
   const probe: Probe = { at: new Date(now()).toISOString(), key: { found: key.found, lookedFor: key.lookedFor }, steps, requests: c.made, rateHeaders: c.rateHeaders, onPlan, notOnPlan, summary };
   await saveState(sql, s, now());
   await keep(sql, PROBE_KEY, probe);
@@ -821,6 +852,8 @@ export async function marketstackHealth(sql: Sql, deps: MsDeps = {}): Promise<Re
       steps: s?.steps ?? newState().steps,
       text: `Marketstack: ${key.text}. ${progressText(s)}`,
       used: quota.text,
+      providerCount: s?.usage ? { remaining: s.usage.remaining, limit: s.usage.limit, used: s.usage.limit != null ? s.usage.limit - s.usage.remaining : null, at: s.usage.at, text: `Marketstack's own count: ${s.usage.limit != null ? `${(s.usage.limit - s.usage.remaining).toLocaleString("en-US")} of ${s.usage.limit.toLocaleString("en-US")} used` : `${s.usage.remaining.toLocaleString("en-US")} left`} (as of ${s.usage.at.slice(0, 16)}Z). It runs by the plan's billing month, not the calendar month, and the site stops at 80% of it too.` } : null,
+      countedPer: { now: s?.cost ?? "symbol", why: s?.costWhy ?? "the dearer reading, until the provider's own count shows which", evidence: s?.costEvidence ?? [] },
       quota: { usedThisMonth: quota.month, allowedThisMonth: quota.cap, hardStop: HARD_STOP, usedToday: quota.day, allowedToday: quota.dayCap, countedPer: s?.cost ?? "symbol", lanes: quota.lanes },
       budget: budget.text,
       notOnThisPlan: s?.restricted ?? {},
@@ -887,8 +920,10 @@ export async function marketstackClosePrint(sql: Sql, symbol: string, now: numbe
     const session = lastClosedSession(now);
     const [row] = await sql<{ close: number; read_at: string }>`select close, read_at::text as read_at from marketstack_eod where symbol = ${toMs(symbol)} and day = ${session}::date`;
     if (!row) return null;
-    // The session's closing auction: 16:00 New York, 21:00 UTC in winter (the print's age is not judged when closed).
-    return { source: "Marketstack (end of day)", price: Number(row.close), asOf: Date.parse(`${session}T21:00:00Z`), readAt: Date.parse(row.read_at) || now };
+    // The session's close in New York time (16:00, or 13:00 on a half day), daylight saving included.
+    const close = closeMinuteOf(session);
+    const asOf = [17, 18, 20, 21].map((h) => Date.parse(`${session}T${h}:00:00Z`)).find((t) => newYorkNow(t).minute === close) ?? Date.parse(`${session}T21:00:00Z`);
+    return { source: "Marketstack (end of day)", price: Number(row.close), asOf, readAt: Date.parse(row.read_at) || now };
   } catch {
     return null;
   }

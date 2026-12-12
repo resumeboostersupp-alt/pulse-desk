@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-12",
+    title: "Marketstack: the reader stopped itself on its first run; fixed, and the comparison that gates its figures is built",
+    changes: [
+      { kind: "fix", text: "On its first run the Marketstack reader took one refusal (a kind of data the plan does not include) as a refusal of everything, marked two kinds of data it does have as missing, and counted requests that were never sent. It now reads what a refusal says: only the one kind of data is set aside, and nothing is counted unless a request is really made. The wrong marks clear themselves." },
+      { kind: "data", text: "Marketstack reports how many requests are left on the plan with every answer. The site now keeps that figure, shows it on the health page beside its own count, and stops at 80% of the plan by either count. It also works out from that figure whether a request for many companies is counted once or once per company." },
+      { kind: "data", text: "Found on the first run: Marketstack does not serve companies that no longer trade, its \"real-time price\" answer was seven months old, and company filings are not on the plan. None of the three is used." },
+      { kind: "data", text: "Built, and waiting for the stored history: the comparison of Marketstack's closes, splits and dividends with Yahoo and Alpaca on 200 stocks. Until a kind of figure passes, no page shows it." },
+    ],
+  },
+  {
+    date: "2026-12-12",
     title: "Every tab is shorter: sections are now sub-tabs under the page's header",
     changes: [
       { kind: "feature", text: "Long pages were measured first, on the live site: Under $10 ran to 107 screens on a computer, the model page to 39, Commodities and NFL to 35, Kalshi, Polymarket and both exchanges to about 26 each. 32 pages now open on one section at a time, with the page's other sections as a row of sub-tabs under its header. The row follows you down the page. The last sub-tab, \"Everything\", is the old long page, unchanged, so nothing was removed." },
