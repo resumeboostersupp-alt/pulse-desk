@@ -14,7 +14,8 @@ test("every asset type has its chips; every group has a label, a glyph and a the
   for (const kind of ["equity", "crypto", "fx", "futures", "bet"] as CatalystAsset[]) {
     const groups = groupsFor(kind);
     assert.ok(groups.length >= 4, kind);
-    assert.ok(groups.includes("bigmove") && groups.includes("macro"), kind);
+    assert.ok(groups.includes("macro"), kind);
+    assert.equal(groups.includes("bigmove"), kind !== "bet", `${kind}: a bet's price is a chance, so no "twice its usual swing" layer`);
     for (const g of defaultGroups(kind)) assert.ok(groups.includes(g), `${kind} default ${g}`);
     for (const g of groups) {
       assert.ok(GROUPS[g].label && GROUPS[g].glyph.length <= 2);
@@ -64,6 +65,17 @@ test("moves: the day's move and the next five sessions come from the bars passed
   assert.equal(first.dayMove, null, "the first bar has no close before it");
   const bad = withMoves([ev({ date: "2026-11-03" })], bars([["2026-11-02", 0], ["2026-11-03", 5]]))[0];
   assert.equal(bad.dayMove, null, "a zero close is not a base");
+});
+
+test("a bet's moves are points of chance, not a percent of the price", () => {
+  const b = bars([["2026-12-01", 0.5], ["2026-12-02", 0.62], ["2026-12-03", 0.6], ["2026-12-04", 0.6], ["2026-12-05", 0.61], ["2026-12-06", 0.6], ["2026-12-07", 0.66], ["2026-12-08", 0]]);
+  const [r, toZero] = withMoves([ev({ date: "2026-12-02", group: "betnews" }), ev({ date: "2026-12-08", id: "z", group: "betnews" })], b, "points");
+  assert.ok(Math.abs((r.dayMove as number) - 0.12) < 1e-12);
+  assert.ok(Math.abs((r.next5 as number) - 0.04) < 1e-12);
+  assert.equal(moveText(r.dayMove, "points"), "+12.0 pts");
+  assert.equal(moveText(-0.004, "points"), "−0.4 pts");
+  assert.ok(Math.abs((toZero.dayMove as number) + 0.66) < 1e-12, "a chance can fall to zero; that is a move, not a missing figure");
+  assert.ok(Math.abs((withMoves([ev({ date: "2026-12-02" })], b)[0].dayMove as number) - 0.24) < 1e-12, "the same bars as a price: +24%");
 });
 
 test("big-move days: twice the root-mean-square of the prior moves, measured before the day itself", () => {

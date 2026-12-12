@@ -576,7 +576,8 @@ const betSource: EventSource = {
     const venue = cut > 0 ? c.symbol.slice(0, cut).toLowerCase() : "";
     const eventId = cut > 0 ? c.symbol.slice(cut + 1) : "";
     if (!venue || !eventId) return { events: [], notes: { betnews: { reason: "This chart was opened without the event's id, so no matched news can be read." } } };
-    const [row] = await c.sql<{ read: unknown }>`select read from bet_media where lower(venue) = ${venue} and (event_id = ${eventId} or upper(event_id) = ${eventId.toUpperCase()}) limit 1`.catch(() => []);
+    // The key is the event's id, or one of its outcomes' ids (bet_mark_events maps an outcome to its event).
+    const [row] = await c.sql<{ read: unknown }>`select m.read from bet_media m where lower(m.venue) = ${venue} and (m.event_id = ${eventId} or upper(m.event_id) = ${eventId.toUpperCase()} or m.event_id in (select e.event_id from bet_mark_events e where lower(e.venue) = ${venue} and e.id = ${eventId})) limit 1`.catch(() => []);
     const read = row?.read ? asJson<{ shown?: ShownArticle[]; more?: ShownArticle[] }>(row.read) : null;
     const byDay = new Map<string, ShownArticle[]>();
     for (const a of [...(read?.shown ?? []), ...(read?.more ?? [])]) {

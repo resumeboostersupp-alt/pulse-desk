@@ -789,7 +789,7 @@ export function PriceChart({
           {!isCoin && cat.loading
             ? "Catalysts: loading…"
             : ahead.length
-              ? <>Flags ahead (next {AHEAD_DAYS} days{kind === "equity" || isCoin ? "" : ", market-wide and calendar days only"}): {aheadWords(ahead)}. {isCoin ? "Coloured flags are the network's own events (upgrades, the halving); grey are expiries and market-wide days." : kind === "equity" ? "Coloured flags are this company's own dates." : "Grey flags are market-wide days."} {UNTESTED}</>
+              ? <>Flags ahead (next {AHEAD_DAYS} days{kind === "equity" || isCoin ? "" : ", market-wide and calendar days only"}): {aheadWords(ahead)}. {isCoin ? "Coloured flags are the network's own events (upgrades, the halving); grey are expiries and market-wide days." : kind === "equity" ? "Coloured flags are this company's own dates." : "Coloured flags are this market's own report and decision days; grey are market-wide days."} {UNTESTED}</>
               : `Catalysts: no switched-on catalyst in the next ${AHEAD_DAYS} days${isCoin ? (coin === undefined ? " (reading…)" : coin ? "" : " (the coin figures could not be read)") : kind === "equity" && !cat.day ? " (the catalyst store could not be read)" : ""}.`}
         </p>
       )}

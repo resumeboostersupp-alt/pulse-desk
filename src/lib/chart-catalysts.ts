@@ -73,7 +73,8 @@ const STOCK_GROUPS: CatalystGroup[] = ["earnings", "filings", "shares", "dividen
 const COIN_GROUPS: CatalystGroup[] = ["network", "expiries", "listings", "unlocks", "funding", "liquidations", "etf", "news", "bigmove", "macro"];
 const FUTURES_GROUPS: CatalystGroup[] = ["inventory", "opec", "banks", "cot", "chokepoints", "supply", "bigmove", "macro"];
 const FX_GROUPS: CatalystGroup[] = ["banks", "cot", "bigmove", "macro"];
-const BET_GROUPS: CatalystGroup[] = ["betnews", "othervenue", "releases", "bigmove", "macro"];
+// A bet's price is a chance out of 100: its moves are differences in points, and "twice its usual swing" is not drawn.
+const BET_GROUPS: CatalystGroup[] = ["betnews", "othervenue", "releases", "macro"];
 
 /** The chips an asset type shows, in order. */
 export function groupsFor(kind: CatalystAsset): CatalystGroup[] {
@@ -202,13 +203,17 @@ export type EventRow = ChartEvent & {
 };
 
 const ratio = (a: number | undefined, b: number | undefined): number | null => (typeof a === "number" && typeof b === "number" && Number.isFinite(a) && Number.isFinite(b) && b > 0 && a > 0 ? a / b - 1 : null);
+const diff = (a: number | undefined, b: number | undefined): number | null => (typeof a === "number" && typeof b === "number" && Number.isFinite(a) && Number.isFinite(b) ? a - b : null);
+/** How a move is measured: "ratio" is a price's percent change; "points" is a chance's change (0.62 to 0.66 is +0.04, four points). */
+export type MoveUnit = "ratio" | "points";
 
 /**
  * Each event with its place on the axis and the two moves, from the daily bars the chart already holds. The reaction
  * session is the event's own day; for news stamped after the close, or a day with no bar (a weekend filing), it is the
  * next session. An event after the last bar is "future": it has a place and no moves.
  */
-export function withMoves(events: readonly ChartEvent[], bars: readonly CatalystBar[]): EventRow[] {
+export function withMoves(events: readonly ChartEvent[], bars: readonly CatalystBar[], unit: MoveUnit = "ratio"): EventRow[] {
+  const move = unit === "points" ? diff : ratio;
   const lastDay = bars.length ? dayOfT(bars[bars.length - 1].t) : null;
   return events.map((e) => {
     if (!lastDay || e.date > lastDay) return { ...e, t: noonOf(e.date), future: true, session: null, dayMove: null, next5: null };
@@ -217,7 +222,7 @@ export function withMoves(events: readonly ChartEvent[], bars: readonly Catalyst
     const t = onDay ? bars[i].t : noonOf(e.date);
     if (onDay && e.afterClose) i = i + 1 < bars.length ? i + 1 : -1;
     if (i < 0) return { ...e, t, future: false, session: null, dayMove: null, next5: null };
-    return { ...e, t, future: false, session: dayOfT(bars[i].t), dayMove: i > 0 ? ratio(bars[i].c, bars[i - 1].c) : null, next5: i + 5 < bars.length ? ratio(bars[i + 5].c, bars[i].c) : null };
+    return { ...e, t, future: false, session: dayOfT(bars[i].t), dayMove: i > 0 ? move(bars[i].c, bars[i - 1].c) : null, next5: i + 5 < bars.length ? move(bars[i + 5].c, bars[i].c) : null };
   });
 }
 
@@ -340,18 +345,20 @@ export function sortRows(rows: readonly EventRow[], key: SortKey, dir: "asc" | "
 }
 
 export const CSV_HEADER = ["date", "time", "group", "type", "what happened", "own or market-wide", "source", "link", "reaction session", "move that session %", "next 5 sessions %"] as const;
+/** The same columns for a bet, whose moves are points of chance. */
+export const CSV_HEADER_POINTS = [...CSV_HEADER.slice(0, 9), "move that session (points)", "next 5 sessions (points)"] as const;
 const pct2 = (x: number | null) => (x == null ? "" : (x * 100).toFixed(2));
 
-/** The table's rows for the CSV button, in the order shown. */
+/** The table's rows for the CSV button, in the order shown. A fraction is written times 100: a percent, or points of chance. */
 export function csvRows(rows: readonly EventRow[]): Array<Array<string>> {
   return rows.map((r) => [r.date, r.time ?? "", GROUPS[r.group].label, r.type, r.detail ? `${r.title}. ${r.detail}` : r.title, r.own ? "own" : "market-wide", r.source, r.url ?? "", r.session ?? "", pct2(r.dayMove), pct2(r.next5)]);
 }
 
-/** "+3.1%" / "−0.4%" / "–". */
-export function moveText(x: number | null | undefined): string {
+/** "+3.1%" / "−0.4%" / "–"; for a bet "+4.0 pts". */
+export function moveText(x: number | null | undefined, unit: MoveUnit = "ratio"): string {
   if (x == null || !Number.isFinite(x)) return "–";
   const v = Math.abs(x) * 100;
-  return `${x < 0 ? "−" : "+"}${v.toFixed(v >= 100 ? 0 : 1)}%`;
+  return `${x < 0 ? "−" : "+"}${v.toFixed(v >= 100 ? 0 : 1)}${unit === "points" ? " pts" : "%"}`;
 }
 
 /** The chip states for an asset: every group in order, with the loader's count and reason, plus the client-side groups' own counts. */

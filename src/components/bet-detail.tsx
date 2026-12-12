@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useMemo, useEffect, useState } from "react";
+import { CatalystChips, CatalystOverlay, CatalystTable, useCatalystFilter } from "@/components/chart-catalysts";
 import { useServerFn } from "@tanstack/react-start";
 import { isFailed, loadBetDetail, type Failed } from "@/lib/bets.functions";
 import { Prediction } from "@/components/bet-prediction";
@@ -31,8 +32,17 @@ export function Move({ change }: { change: number | null }) {
 }
 
 /** The leader's price over the last month as a line, with the scale it is drawn on. */
-function History({ points: all, label }: { points: Array<{ t: number; p: number }>; label: string }) {
-  const points = (Array.isArray(all) ? all : []).filter((x) => x && Number.isFinite(x.t) && Number.isFinite(x.p)).sort((a, b) => a.t - b.t);
+function History({ points: all, label, venue, questionKey }: { points: Array<{ t: number; p: number }>; label: string; venue: string; questionKey: string }) {
+  const points = useMemo(() => (Array.isArray(all) ? all : []).filter((x) => x && Number.isFinite(x.t) && Number.isFinite(x.p)).sort((a, b) => a.t - b.t), [all]);
+  // Catalysts (owner 2026-12-09): the stored events for this question (matched news, the Fed, CPI and jobs days). The
+  // moves are measured on each UTC day's last price here, in points of chance.
+  const bars = useMemo(() => {
+    const byDay = new Map<string, { t: number; c: number }>();
+    for (const x of points) byDay.set(new Date(x.t * 1000).toISOString().slice(0, 10), { t: x.t * 1000, c: x.p });
+    return [...byDay.values()];
+  }, [points]);
+  const filter = useCatalystFilter({ kind: "bet", symbol: points.length >= 3 ? `${venue}:${questionKey}` : "", bars });
+  const drawn = useMemo(() => filter.shown.filter((r) => !r.future && bars.length > 0 && r.t >= bars[0].t - 43_200_000), [filter.shown, bars]);
   if (points.length < 3) return <p className="text-xs text-muted">The exchange gave too little price history to draw.</p>;
   const w = 560;
   const h = 96;
@@ -52,13 +62,18 @@ function History({ points: all, label }: { points: Array<{ t: number; p: number 
         </span>
         <span className="font-mono">scale {(lo * 100).toFixed(0)} to {(hi * 100).toFixed(0)}</span>
       </figcaption>
-      <svg viewBox={`0 0 ${w} ${h}`} className="mt-1 h-24 w-full" preserveAspectRatio="none" role="img" aria-label={`Price of ${label} over the last month, from ${(first * 100).toFixed(0)} to ${(last * 100).toFixed(0)} in 100`}>
-        <polyline points={points.map(xy).join(" ")} fill="none" stroke="var(--color-primary)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-      </svg>
+      <div className="relative mt-1">
+        <svg viewBox={`0 0 ${w} ${h}`} className="h-24 w-full" preserveAspectRatio="none" role="img" aria-label={`Price of ${label} over the last month, from ${(first * 100).toFixed(0)} to ${(last * 100).toFixed(0)} in 100`}>
+          <polyline points={points.map(xy).join(" ")} fill="none" stroke="var(--color-primary)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+        </svg>
+        <CatalystOverlay rows={drawn} xFrac={(r) => (r.t / 1000 - t0) / span} unit="points" />
+      </div>
       <div className="flex justify-between font-mono text-xs text-muted">
         <span>{day(points[0].t)}</span>
         <span>{day(points.at(-1)!.t)}</span>
       </div>
+      <CatalystChips filter={filter} inWindow={drawn.length} className="mt-2" />
+      <CatalystTable rows={drawn} symbol={`${venue}-${questionKey}`} unit="points" className="mt-2" />
     </figure>
   );
 }
@@ -238,7 +253,7 @@ export function BetDetailPanel({ venue, questionKey }: { venue: string; question
           {detail.live ? "Live from the exchange" : "Stored quotes"}; scroll the table sideways on a narrow screen.
         </PanelHeader>
         <div className="border-b border-border px-4 py-3 sm:px-5">
-          <History points={detail.history} label={detail.historyOf} />
+          <History points={detail.history} label={detail.historyOf} venue={venue} questionKey={questionKey} />
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[30rem] text-left text-sm">

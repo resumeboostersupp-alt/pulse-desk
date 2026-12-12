@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { View } from "@/components/ui/page-views";
+import { CatalystChips, CatalystOverlay, CatalystTable, useCatalystFilter } from "@/components/chart-catalysts";
+import { noonOf } from "@/lib/chart-catalysts";
 import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
 import { Section } from "@/components/ui/section";
@@ -249,9 +251,18 @@ function CandidatesTable({ rows, onOpen }: { rows: Candidate[]; onOpen: (c: Cand
   );
 }
 
-/** The last 90 stored closes with the setup drawn on: reference entry, stop and target. */
+/**
+ * The last 90 stored closes with the setup drawn on: reference entry, stop and target. Its catalysts filter (owner
+ * 2026-12-09) reads the same stored events as the market page's chart; the two moves are measured on these closes.
+ */
 function SetupChart({ data, c }: { data: SwingFor; c: Candidate }) {
   const xs = data.closes;
+  const bars = useMemo(() => data.days.map((d, i) => ({ t: noonOf(d), c: data.closes[i] })), [data]);
+  const filter = useCatalystFilter({ kind: "equity", symbol: c.s, bars });
+  const first = bars[0]?.t ?? 0;
+  const drawn = useMemo(() => filter.shown.filter((r) => !r.future && r.t >= first), [filter.shown, first]);
+  const listed = useMemo(() => filter.shown.filter((r) => r.future || r.t >= first), [filter.shown, first]);
+  const place = useMemo(() => new Map(bars.map((b, i) => [b.t, i])), [bars]);
   if (xs.length < 2) return <p className="text-sm text-muted">No stored closes for this stock yet.</p>;
   const W = 560;
   const H = 200;
@@ -266,13 +277,25 @@ function SetupChart({ data, c }: { data: SwingFor; c: Candidate }) {
       <text x={W - 66} y={y(v) + 4} className="fill-current text-[10px]">{label} {fmtPrice(v)}</text>
     </g>
   );
+  // A flag sits over its day's close: the close's place across the drawing, as a share of its width.
+  const xFrac = (r: { t: number }) => {
+    const i = place.get(r.t);
+    return i == null ? null : x(i) / W;
+  };
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full text-muted" role="img" aria-label={`${c.s}: last ${xs.length} closes with the reference entry ${fmtPrice(c.close)}, stop ${fmtPrice(c.stop)} and target ${fmtPrice(c.target)}`}>
-      <polyline fill="none" className="stroke-fg" strokeWidth={1.5} points={xs.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ")} />
-      {line(c.target, "stroke-up", "target")}
-      {line(c.close, "stroke-primary", "entry")}
-      {line(c.stop, "stroke-down", "stop")}
-    </svg>
+    <div>
+      <div className="relative">
+        <svg viewBox={`0 0 ${W} ${H}`} className="w-full text-muted" role="img" aria-label={`${c.s}: last ${xs.length} closes with the reference entry ${fmtPrice(c.close)}, stop ${fmtPrice(c.stop)} and target ${fmtPrice(c.target)}`}>
+          <polyline fill="none" className="stroke-fg" strokeWidth={1.5} points={xs.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ")} />
+          {line(c.target, "stroke-up", "target")}
+          {line(c.close, "stroke-primary", "entry")}
+          {line(c.stop, "stroke-down", "stop")}
+        </svg>
+        <CatalystOverlay rows={drawn} xFrac={xFrac} />
+      </div>
+      <CatalystChips filter={filter} inWindow={listed.length} className="mt-2" note="Events after the last close are listed in the table below, not drawn." />
+      <CatalystTable rows={listed} symbol={c.s} windowWords={`${xs.length} stored closes and what is ahead`} className="mt-2" />
+    </div>
   );
 }
 

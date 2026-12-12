@@ -2,7 +2,7 @@
 // hover/tap card and the "Catalysts in this window" table. One read of the stored events per asset
 // (chart-catalysts.functions.ts); switching chips or windows redraws from that answer and asks nothing again.
 // Markers are labelled context ("what happened when"), never a signal, and no typical move per event type is shown.
-import { useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
 import { CsvButton } from "@/components/ui/csv-button";
@@ -12,6 +12,7 @@ import {
   CATALYST_ONLY_PARAM,
   CATALYST_PARAM,
   CSV_HEADER,
+  CSV_HEADER_POINTS,
   GROUPS,
   TONE_VAR,
   bigMoveDays,
@@ -25,6 +26,7 @@ import {
   moveText,
   selectionText,
   sortRows,
+  stackRows,
   stackTone,
   withMoves,
   type CatalystAsset,
@@ -35,6 +37,7 @@ import {
   type EventRow,
   type EventStack,
   type GroupStatus,
+  type MoveUnit,
   type SortKey,
 } from "@/lib/chart-catalysts";
 
@@ -61,6 +64,8 @@ export type CatalystFilter = {
   shown: EventRow[];
   load: ChartCatalystsLoad | null;
   loading: boolean;
+  /** Percent moves for a price; points of chance for a bet. */
+  unit: MoveUnit;
 };
 
 /** The viewer's chips for an asset type: the address first, then this browser's stored choice, then the default. Written back to both. */
@@ -138,9 +143,9 @@ export function useCatalystFilter({ kind, symbol, bars, extra }: { kind: Catalys
   }, [ask, kind, symbol]);
 
   const sel = useSelection(kind);
-  const label = kind === "bet" ? "The price" : symbol;
-  const events = useMemo(() => mergeEvents(extra ?? [], load?.events ?? [], bigMoveDays(bars, label)).filter((e) => groupsFor(kind).includes(e.group)), [extra, load, bars, label, kind]);
-  const rows = useMemo(() => withMoves(events, bars), [events, bars]);
+  const unit: MoveUnit = kind === "bet" ? "points" : "ratio";
+  const events = useMemo(() => mergeEvents(extra ?? [], load?.events ?? [], kind === "bet" ? [] : bigMoveDays(bars, symbol)).filter((e) => groupsFor(kind).includes(e.group)), [extra, load, bars, symbol, kind]);
+  const rows = useMemo(() => withMoves(events, bars, unit), [events, bars, unit]);
   const states = useMemo(() => chipStates(kind, load?.groups ?? null, events, loading || (!!symbol && !load), load?.unavailable ?? null), [kind, load, events, loading, symbol]);
   const selected = useMemo(() => new Set(sel.selected), [sel.selected]);
   const shown = useMemo(() => rows.filter((r) => selected.has(r.group)), [rows, selected]);
@@ -160,6 +165,7 @@ export function useCatalystFilter({ kind, symbol, bars, extra }: { kind: Catalys
     shown,
     load,
     loading,
+    unit,
   };
 }
 
@@ -171,12 +177,12 @@ const chipClass = (on: boolean, off = false) => `min-h-11 rounded-md border px-2
  */
 export function CatalystChips({ filter, inWindow, note, className = "" }: { filter: CatalystFilter; inWindow?: number; note?: ReactNode; className?: string }) {
   const [why, setWhy] = useState<{ group: CatalystGroup; text: string } | null>(null);
-  const [open, setOpen] = useState(true);
+  // Closed until the reader opens it (the chart comes first; owner 2026-12-12), and it remembers their choice.
+  const [open, setOpen] = useState(false);
   const key = "pulse-desk-chart-catalysts:open";
   useEffect(() => {
     try {
-      const stored = window.localStorage.getItem(key);
-      setOpen(stored ? stored === "1" : window.innerWidth >= 640);
+      setOpen(window.localStorage.getItem(key) === "1");
     } catch { /* storage off */ }
   }, []);
   const on = filter.states.filter((s) => s.count > 0 && filter.selected.has(s.group)).length;
@@ -184,7 +190,7 @@ export function CatalystChips({ filter, inWindow, note, className = "" }: { filt
   return (
     <Fold
       summary="Catalysts"
-      hint={`${on} of ${live} on${inWindow != null ? ` · ${inWindow} in this window` : ""}${filter.states.length > live ? ` · ${filter.states.length - live} with nothing stored` : ""}`}
+      hint={`${inWindow != null ? `${inWindow} shown · ` : ""}${on} of ${live} layers on${filter.states.length > live ? ` · ${filter.states.length - live} with nothing stored` : ""}`}
       className={className}
       inset
       open={open}
@@ -276,12 +282,12 @@ export function CatalystMarks({ stacks, top, height, yOf, active, onHover, onPin
 }
 
 /** The card for one flag: what happened, the source and time, the move that session and over the next five, and a link. Hover shows it; a click or tap pins it. */
-export function CatalystCard({ stack, left, width, pinned, onClose }: { stack: EventStack; left: number; width: number; pinned: boolean; onClose: () => void }) {
+export function CatalystCard({ stack, left, width, pinned, onClose, unit = "ratio" }: { stack: EventStack; left: number; width: number; pinned: boolean; onClose: () => void; unit?: MoveUnit }) {
   const cardWidth = Math.min(300, Math.max(200, width - 8));
   const x = Math.max(4, Math.min(left - cardWidth / 2, width - cardWidth - 4));
   const list = stack.rows.slice(0, 4);
   return (
-    <div role={pinned ? "dialog" : "tooltip"} aria-label="Catalyst details" className={`absolute top-5 z-20 max-h-64 overflow-y-auto rounded-lg border bg-surface px-2.5 py-2 text-[11px] shadow ${pinned ? "border-primary" : "pointer-events-none border-border-strong"}`} style={{ left: x, width: cardWidth }}>
+    <div role={pinned ? "dialog" : "tooltip"} aria-label="Catalyst details" className={`absolute top-5 z-20 max-h-64 overflow-y-auto rounded-lg border bg-surface px-2.5 py-2 text-[11px] shadow ${pinned ? "pointer-events-auto border-primary" : "pointer-events-none border-border-strong"}`} style={{ left: x, width: cardWidth }}>
       <div className="mb-1 flex items-baseline justify-between gap-2">
         <span className="font-medium text-fg">{stack.rows.length > 1 ? `${stack.rows.length} events` : GROUPS[stack.rows[0].group].label}{stack.future ? " · ahead" : ""}</span>
         {pinned ? (
@@ -303,9 +309,9 @@ export function CatalystCard({ stack, left, width, pinned, onClose }: { stack: E
           ) : (
             <dl className="mt-0.5 grid grid-cols-[auto_1fr] gap-x-2 font-mono">
               <dt className="text-muted">Move that session{r.session && r.session !== r.date ? ` (${r.session})` : ""}</dt>
-              <dd className={`text-right ${r.dayMove == null ? "text-muted" : r.dayMove >= 0 ? "text-up" : "text-down"}`}>{moveText(r.dayMove)}</dd>
+              <dd className={`text-right ${r.dayMove == null ? "text-muted" : r.dayMove >= 0 ? "text-up" : "text-down"}`}>{moveText(r.dayMove, unit)}</dd>
               <dt className="text-muted">Next 5 sessions</dt>
-              <dd className={`text-right ${r.next5 == null ? "text-muted" : r.next5 >= 0 ? "text-up" : "text-down"}`}>{moveText(r.next5)}</dd>
+              <dd className={`text-right ${r.next5 == null ? "text-muted" : r.next5 >= 0 ? "text-up" : "text-down"}`}>{moveText(r.next5, unit)}</dd>
             </dl>
           )}
           <div className="text-muted">
@@ -323,10 +329,10 @@ export function CatalystCard({ stack, left, width, pinned, onClose }: { stack: E
 const HEAD: Array<{ key: SortKey | null; label: string; right?: boolean }> = [{ key: "date", label: "Date" }, { key: null, label: "What happened" }, { key: "dayMove", label: "Move that session", right: true }, { key: "next5", label: "Next 5 sessions", right: true }];
 
 /** "Catalysts in this window": the visible events, sortable by date or by either move, with the CSV button. */
-export function CatalystTable({ rows, symbol, windowWords, className = "" }: { rows: readonly EventRow[]; symbol: string; windowWords?: string; className?: string }) {
+export function CatalystTable({ rows, symbol, windowWords, className = "", unit = "ratio" }: { rows: readonly EventRow[]; symbol: string; windowWords?: string; className?: string; unit?: MoveUnit }) {
   const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({ key: "date", dir: "desc" });
   const sorted = useMemo(() => sortRows(rows, sort.key, sort.dir), [rows, sort]);
-  const moveCell = (x: number | null, future: boolean) => <td className={`whitespace-nowrap px-2 py-1 text-right font-mono tabular-nums ${x == null ? "text-muted" : x >= 0 ? "text-up" : "text-down"}`}>{future ? "ahead" : moveText(x)}</td>;
+  const moveCell = (x: number | null, future: boolean) => <td className={`whitespace-nowrap px-2 py-1 text-right font-mono tabular-nums ${x == null ? "text-muted" : x >= 0 ? "text-up" : "text-down"}`}>{future ? "ahead" : moveText(x, unit)}</td>;
   return (
     <Fold summary="Catalysts in this window" hint={`${rows.length} event${rows.length === 1 ? "" : "s"}${windowWords ? ` · ${windowWords}` : ""}`} className={className} inset>
       {rows.length === 0 ? (
@@ -335,7 +341,7 @@ export function CatalystTable({ rows, symbol, windowWords, className = "" }: { r
         <>
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-muted">The events drawn on the chart, as a list. Sort by a column's heading.</p>
-            <CsvButton name={`${symbol.replace(/[^A-Za-z0-9._-]+/g, "-")}-catalysts`} header={CSV_HEADER} rows={csvRows(sorted)} />
+            <CsvButton name={`${symbol.replace(/[^A-Za-z0-9._-]+/g, "-")}-catalysts`} header={unit === "points" ? CSV_HEADER_POINTS : CSV_HEADER} rows={csvRows(sorted)} />
           </div>
           <div className="max-h-80 overflow-auto rounded-md border border-border">
             <table className="w-full min-w-[30rem] border-collapse text-xs">
@@ -370,10 +376,77 @@ export function CatalystTable({ rows, symbol, windowWords, className = "" }: { r
             </table>
           </div>
           <p className="mt-2 text-xs text-muted">
-            Move that session: the close against the close before it, on the event's own day (the next session for news after the close and for days with no trading). Next 5 sessions: the close five sessions later against that session's close; blank until five sessions have passed. These say what followed each event, once. They are not a typical move for the event type and not a forecast.
+            {unit === "points" ? "Moves are in points of chance (62 to 66 in 100 is +4.0 pts). " : ""}Move that session: the close against the close before it, on the event's own day (the next session for news after the close and for days with no trading). Next 5 sessions: the close five sessions later against that session's close; blank until five sessions have passed. These say what followed each event, once. They are not a typical move for the event type and not a forecast.
           </p>
         </>
       )}
     </Fold>
+  );
+}
+
+/**
+ * The flags laid over a small hand-drawn chart (the Swing drawer's setup chart, a bet's price history): put it inside
+ * a `relative` box that holds the chart. `xFrac` gives a row's place across that box (0 left edge, 1 right edge) or
+ * null when the row is not on the chart. The flags are real buttons along the bottom edge, each with a faint line up
+ * the chart; hover shows the card and a click or tap pins it.
+ */
+export function CatalystOverlay({ rows, xFrac, unit = "ratio" }: { rows: readonly EventRow[]; xFrac: (r: EventRow) => number | null; unit?: MoveUnit }) {
+  const box = useRef<HTMLDivElement | null>(null);
+  const [width, setWidth] = useState(0);
+  const [hover, setHover] = useState<EventStack | null>(null);
+  const [pin, setPin] = useState<EventStack | null>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const measure = () => setWidth(el.clientWidth);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const stacks = useMemo(() => {
+    if (!width) return [];
+    const place = new Map<number, number>();
+    const on = rows.filter((r) => {
+      const f = xFrac(r);
+      if (f == null || !Number.isFinite(f) || f < 0 || f > 1) return false;
+      place.set(r.t, f * width);
+      return true;
+    });
+    return stackRows(on, (t) => place.get(t) ?? Number.NaN);
+  }, [rows, xFrac, width]);
+  useEffect(() => {
+    setHover(null);
+    setPin(null);
+  }, [rows]);
+  const shown = pin ?? hover;
+  return (
+    <div ref={box} className="pointer-events-none absolute inset-0">
+      {stacks.map((s) => {
+        const color = TONE_VAR[stackTone(s)];
+        const text = s.rows.length > 1 ? String(s.rows.length) : GROUPS[s.rows[0].group].glyph;
+        const on = shown?.t === s.t;
+        return (
+          <div key={s.t} className="absolute inset-y-0" style={{ left: s.x }}>
+            <span className="absolute bottom-3 top-0 w-px" style={{ background: color, opacity: on ? 0.9 : 0.35 }} aria-hidden="true" />
+            <button
+              type="button"
+              aria-label={`${s.rows.length} catalyst${s.rows.length === 1 ? "" : "s"} on ${longDay(s.rows[0].date)}: ${s.rows.slice(0, 3).map((r) => r.title).join("; ")}`}
+              aria-pressed={pin?.t === s.t}
+              onMouseEnter={() => setHover(s)}
+              onMouseLeave={() => setHover(null)}
+              onFocus={() => setHover(s)}
+              onBlur={() => setHover(null)}
+              onClick={() => setPin((cur) => (cur?.t === s.t ? null : s))}
+              className="pointer-events-auto absolute bottom-0 flex h-6 w-6 -translate-x-1/2 items-end justify-center"
+            >
+              <span className={`flex h-3 min-w-3.5 items-center justify-center rounded-sm px-0.5 text-[9px] font-bold leading-none text-bg ${on ? "ring-1 ring-fg" : ""}`} style={{ background: color }}>{text}</span>
+            </button>
+          </div>
+        );
+      })}
+      {shown && <CatalystCard stack={shown} left={shown.x} width={width || 320} pinned={!!pin} onClose={() => setPin(null)} unit={unit} />}
+    </div>
   );
 }
