@@ -9,7 +9,7 @@
 // read DRatings' pages for those sports in the same format.
 import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
-import { easternDate, fairPair, gameDateInText, leagueOf, looksLikeGame, rulesAreGameWinner, titleSides } from "./espn.ts";
+import { easternDate, fairPair, powerBeside, gameDateInText, leagueOf, looksLikeGame, rulesAreGameWinner, titleSides } from "./espn.ts";
 
 export const DRATINGS = "https://www.dratings.com";
 
@@ -255,7 +255,7 @@ export function buildTeamModelRead(args: { q: OutsideQuestion; m: TeamMatch; tea
     })
     .join("");
   const fair = g.mlA && g.mlB ? fairPair(g.mlA, g.mlB) : null;
-  const book = fair ? ` The sportsbook moneylines DRatings shows (${full(m.teamA)} ${g.mlA}, ${full(m.teamB)} ${g.mlB}) work out to ${full(m.teamA)} ${pct(fair[0])} with the bookmaker's cut taken out.` : "";
+  const book = fair ? ` The sportsbook moneylines DRatings shows (${full(m.teamA)} ${g.mlA}, ${full(m.teamB)} ${g.mlB}) work out to ${full(m.teamA)} ${pct(fair[0])} with the bookmaker's cut taken out.${powerBeside(g.mlA, g.mlB, full(m.teamA), 0, pct)}` : "";
   const score = g.scoreA != null && g.scoreB != null ? ` Its projected score: ${full(m.teamA)} ${g.scoreA}, ${full(m.teamB)} ${g.scoreB}.` : "";
   const rulesNote = rulesAreGameWinner(q.rules ?? "") ? "" : " This question's rules settle on something other than the plain winner (a margin, a total or part of the game), so the figure does not answer it directly.";
   return {

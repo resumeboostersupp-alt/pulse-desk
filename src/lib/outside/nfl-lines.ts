@@ -8,7 +8,7 @@
 // read is context only. ESPN's reader (espn.ts) already shows ESPN's model and a sportsbook's live moneyline.
 import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
-import { easternDate, fairPair, gameDateInText, leagueOf, looksLikeGame, rulesAreGameWinner, titleSides } from "./espn.ts";
+import { easternDate, fairPair, powerBeside, gameDateInText, leagueOf, looksLikeGame, rulesAreGameWinner, titleSides } from "./espn.ts";
 import { easternWallToUtc } from "./tennis-elo.ts";
 
 export const GAMES_URL = "https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv";
@@ -210,7 +210,7 @@ export function buildNflRead(q: OutsideQuestion, g: NflGame, games: NflGame[], n
   const fair = g.homeMl != null && g.awayMl != null ? fairPair(g.homeMl, g.awayMl) : null;
   // Said for the favourite (the home team in a pick'em), so the two lines read the same way round.
   const homeSide = !(g.spread < 0);
-  const mlLine = fair ? ` The moneylines on file (${away} ${ml(g.awayMl as number)}, ${home} ${ml(g.homeMl as number)}) work out to ${homeSide ? home : away} ${pct(homeSide ? fair[0] : fair[1])} once the bookmaker's cut is taken out.` : "";
+  const mlLine = fair ? ` The moneylines on file (${away} ${ml(g.awayMl as number)}, ${home} ${ml(g.homeMl as number)}) work out to ${homeSide ? home : away} ${pct(homeSide ? fair[0] : fair[1])} once the bookmaker's cut is taken out.${homeSide ? powerBeside(g.homeMl, g.awayMl, home, 0, pct) : powerBeside(g.homeMl, g.awayMl, away, 1, pct)}` : "";
   const totalLine = g.total != null ? ` The total on file is ${fmtPts(g.total)} points.` : "";
   const limits = " nflverse updates the line through the week, so the figure on file can lag the live line; it is a bookmakers' figure, not this site's.";
   if (g.spread === 0) {

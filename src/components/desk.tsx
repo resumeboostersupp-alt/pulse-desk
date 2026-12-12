@@ -21,6 +21,7 @@ import { ScreenerTable } from "@/components/screener-table";
 import { ScreenAll } from "@/components/screen-all";
 import type { SnapRow } from "@/lib/screen-all";
 import { TodayDigest } from "@/components/today-digest";
+import { HistoryTodayLines } from "@/components/history-today";
 import { useServerFn } from "@tanstack/react-start";
 import { Activity, ChevronRight, Clock, Gauge, LayoutGrid, Menu, Newspaper, PanelLeftClose, PanelLeftOpen, Pin, RefreshCw, Search, Star, Sun, Target, Wallet, X } from "lucide-react";
 import { AppFooter, GROUP_ICON, HeaderStatus } from "@/components/app-shell";
@@ -225,6 +226,7 @@ const TopPicksTab = lazy(() => import("@/components/top-picks").then((m) => ({ d
 const TopPicksToday = lazy(() => import("@/components/top-picks").then((m) => ({ default: m.TopPicksToday })));
 const RiskStripFor = lazy(() => import("@/components/risk-strip").then((m) => ({ default: m.RiskStripFor })));
 const EvidenceBlock = lazy(() => import("@/components/evidence-block").then((m) => ({ default: m.EvidenceBlock })));
+const CallScorecardPanel = lazy(() => import("@/components/call-scorecard").then((m) => ({ default: m.CallScorecardPanel })));
 const BreakoutChecklist = lazy(() => import("@/components/breakout").then((m) => ({ default: m.BreakoutChecklist })));
 const ExplosionRadar = lazy(() => import("@/components/breakout").then((m) => ({ default: m.ExplosionRadar })));
 const BreakoutWatchlist = lazy(() => import("@/components/breakout").then((m) => ({ default: m.BreakoutWatchlist })));
@@ -1399,7 +1401,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
       { tab: "today", id: "action", title: "What the tested rule says now", node: <ActionBoard portfolio={portfolio} onGo={go} /> },
       { tab: "today", id: "windows", title: "Open buying windows", node: <BuyingWindowsToday onGo={() => go("windows")} onOpen={openWindow} /> },
       { tab: "today", id: "buybet", title: "What to buy and bet on", node: <Suspense fallback={<PartLoading name="What to buy and bet on" rows={4} />}><TopPicksToday onGo={() => go("buy")} /></Suspense> },
-      { tab: "today", id: "digest", title: "Since the last close", node: <TodayDigest onGo={(t) => go(t as Tab)} onOpenSymbol={(symbol) => openMarket({ id: symbol, symbol, name: symbol, kind: "equity", price: 0, change: 0 })} /> },
+      { tab: "today", id: "digest", title: "Since the last close", node: <><HistoryTodayLines spyBars={spyBars} /><TodayDigest onGo={(t) => go(t as Tab)} onOpenSymbol={(symbol) => openMarket({ id: symbol, symbol, name: symbol, kind: "equity", price: 0, change: 0 })} /></> },
       { tab: "today", id: "readings", title: "Where things stand", node: <TodayReadings portfolio={portfolio} holdings={holdings} watch={watch} board={board} plays={plays} onGo={go} onOpen={openMarket} /> },
       { tab: "equity", id: "catalysts", title: "Upcoming catalysts", span: 6, node: <>{failedNote([["catalysts", "earnings and events calendar"]])}<CatalystList rows={catalysts} /></> },
       { tab: "equity", id: "sweep2", title: "More stock readings", span: 6, node: <StocksSweep2Card /> },
@@ -6106,6 +6108,7 @@ function RecordPage({ record: result }: { record: RecordResult | null }) {
   const voided = kinds.reduce((sum, row) => sum + row.voided, 0);
   return (
     <div className="space-y-4">
+      <Suspense fallback={null}><CallScorecardPanel /></Suspense>
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
         <p className="text-xs uppercase tracking-wider text-muted">Record</p>
         <h1 className="mt-1 text-2xl font-semibold">{graded.toLocaleString("en-US")} estimates graded, {waiting.toLocaleString("en-US")} waiting on their outcome</h1>

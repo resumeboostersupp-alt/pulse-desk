@@ -6,7 +6,7 @@
 // model, so it adds nothing here. DRatings' figure is a rating model, not a market, so no chance is set: the read is
 // context, shown beside the exchange's price.
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
-import { easternDate, fairPair, gameDateInText } from "./espn.ts";
+import { easternDate, fairPair, powerBeside, gameDateInText } from "./espn.ts";
 import { loadDRatingsDay, normName, type DrGame, type DrPage } from "./basketball-model.ts";
 
 /** Anything about a fight other than who wins it: method, rounds, distance, props, futures. */
@@ -103,7 +103,7 @@ export function buildFightRead(q: OutsideQuestion, pair: [string, string], m: Fi
     })
     .join("");
   const fair = ml1 && ml2 ? fairPair(ml1, ml2) : null;
-  const book = fair ? ` The sportsbook moneylines DRatings shows (${first} ${ml1}, ${second} ${ml2}) work out to ${first} ${pct(fair[0])} with the bookmaker's cut taken out.` : "";
+  const book = fair ? ` The sportsbook moneylines DRatings shows (${first} ${ml1}, ${second} ${ml2}) work out to ${first} ${pct(fair[0])} with the bookmaker's cut taken out.${powerBeside(ml1, ml2, first, 0, pct)}` : "";
   const spelled = [f.a, f.b].some((n) => !pair.some((p) => nameMatch(p, n) === "full")) ? ` DRatings spells the card as ${f.a} vs ${f.b}.` : "";
   return {
     id: "dratings-ufc",

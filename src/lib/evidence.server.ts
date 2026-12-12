@@ -12,7 +12,7 @@
 // Each run the step (1) writes the last closed session's record once (estimates kind "confluence-day", subject
 // "stocks", slot = the session; on conflict do nothing: a row is never edited except to record its outcome),
 // (2) grades records whose outcome close is stored, (3) keeps the running tally in kv "confluence-tally".
-import { CONFLUENCE_ID, CONFLUENCE_KIND, CONFLUENCE_TALLY_KEY, EVIDENCE_RULE, FAMILIES, FAMILY_IDS, catalystFamily, confluenceOf, gradeDay, growthFamily, headline, insidersFamily, newsFamily, ownSigma, packLeans, positioningFamily, priceFamily, tallyOf, unpackLeans, whatWouldChange, type Confluence, type ConfluenceTally, type DayDetail, type DayOutcome, type FamilyMeta, type FamilyReading, type GrowthIn, type InsidersIn, type NewsIn, type PositioningIn, type PriceIn, type RecRow, type StockOutcome } from "./evidence.ts";
+import { CONFLUENCE_ID, CONFLUENCE_KIND, CONFLUENCE_TALLY_KEY, EVIDENCE_RULE, FAMILIES, FAMILY_IDS, catalystFamily, confluenceOf, gradeDay, growthBeside, growthFamily, type GrowthCardSays, headline, insidersFamily, newsFamily, ownSigma, packLeans, positioningFamily, priceFamily, tallyOf, unpackLeans, whatWouldChange, type Confluence, type ConfluenceTally, type DayDetail, type DayOutcome, type FamilyMeta, type FamilyReading, type GrowthIn, type InsidersIn, type NewsIn, type PositioningIn, type PriceIn, type RecRow, type StockOutcome } from "./evidence.ts";
 import { neweyWestT } from "./harness.ts";
 import { lastClosedSession, nextSession } from "./nyse-calendar.ts";
 import { mediaFactor, rankDay, type DayRank, type MediaRecord } from "./sentiment.ts";
@@ -214,6 +214,18 @@ async function besideFor(sql: Sql, symbol: string): Promise<BesideLine[]> {
   return out;
 }
 
+/** What the growth card on the same page reads, through its one loader. Display only; never throws. */
+async function growthCardSays(sql: Sql, symbol: string): Promise<GrowthCardSays | null> {
+  try {
+    const card = await (await import("./growth-card.server.ts")).growthCardFor(symbol, { sql: sql as never });
+    if (!card) return null;
+    const o = card.row?.outlook ?? null;
+    return { verdict: o?.verdict ?? null, chance: o?.chance ?? null, range: o?.range ?? null, why: card.row ? null : card.why, readAt: card.readAt };
+  } catch {
+    return null;
+  }
+}
+
 export async function readTally(sql: Sql): Promise<ConfluenceTally | null> {
   const rows = await safe(sql<{ value: unknown }>`select value from kv where key = ${CONFLUENCE_TALLY_KEY}`, []);
   return rows[0] ? asJson<ConfluenceTally>(rows[0].value) : null;
@@ -231,9 +243,12 @@ export async function evidenceFor(sql: Sql, symbolIn: string, now = Date.now(), 
   const day = await evidenceDay(sql, now);
   const empty = confluenceOf(FAMILY_IDS.map(() => "unread" as const));
   if (!day) return { symbol, day: null, inUniverse: false, families: [], confluence: empty, headline: "The nightly scan has stored no session yet.", wouldChange: [], beside: [], tally: null, testId: CONFLUENCE_ID };
-  const [shared, per, verdicts, beside, tally] = await Promise.all([readShared(sql, day, now), readPerStock(sql, [symbol], day, now), familyVerdicts(register).catch(() => new Map<string, string>()), besideFor(sql, symbol).catch(() => []), readTally(sql)]);
+  const [shared, per, verdicts, beside, tally, card] = await Promise.all([readShared(sql, day, now), readPerStock(sql, [symbol], day, now), familyVerdicts(register).catch(() => new Map<string, string>()), besideFor(sql, symbol).catch(() => []), readTally(sql), growthCardSays(sql, symbol)]);
+  // The leans, the count and the headline are rule confluence-v1's, exactly as the recorder reads them. Only the
+  // growth family's WORDS are set beside the growth card's (growthBeside): the lean is untouched.
   const readings = readingsFor(symbol, shared, per);
-  const families: FamilyRow[] = readings.map((r) => {
+  const families: FamilyRow[] = readings.map((r0) => {
+    const r = growthBeside(r0, card);
     const m = FAMILIES[r.id];
     return { ...r, label: m.label, reads: m.reads, record: m.record, tab: m.tab, testId: m.registerIds[0], verdict: verdicts.get(m.registerIds[0]) ?? "see results file" };
   });

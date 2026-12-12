@@ -17,6 +17,7 @@ import { WideTable } from "@/components/ui/wide-table";
 import { WorksLead } from "@/components/proof-tabs";
 import { EdgeSummary } from "@/components/edge-summary";
 import { ModelAuditFold } from "@/components/model-audit-fold";
+import { PassedTablePanel } from "@/components/passed-table";
 import { FactorReturnsCard } from "@/components/fed-money";
 import { ModelSourcesSection } from "@/components/model-sources";
 import { lastClosedSession, sessionsBetween } from "@/lib/nyse-calendar";
@@ -75,6 +76,8 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
 
       <ViewBar />
       <View k="holds" className="space-y-4">
+      <PassedTablePanel />
+
       <WorksLead now={now} />
 
       <EdgeSummary />

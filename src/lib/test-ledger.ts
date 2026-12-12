@@ -1116,6 +1116,7 @@ export const LEDGER: Record<string, LedgerSource> = {
   "2026-12-08-sig-06-iv-spread": { ...notYetRun("2026-12-08-sig-06-iv-spread"), name: "Whether stocks whose call options are dear against their puts beat those where puts are dear" },
   "2026-12-08-sig-08-longshot-by-category-horizon": { ...notYetRun("2026-12-08-sig-08-longshot-by-category-horizon"), name: "Whether correcting Kalshi prices for long-shot bias, by category and horizon, beats the raw price" },
   "2026-12-08-sig-09-pre2001-osap-composite": models4Signal("sig-09", "Whether a composite of stock factors that held before 2001 still beats the market after"),
+  "2026-12-12-devig-two-way-history": { ...notYetRun("2026-12-12-devig-two-way-history"), name: "Whether the power method of removing a bookmaker's margin beats plain scaling on two-way NFL moneylines" },
   "2026-12-08-sig-11-opportunistic-insider-buys": { ...notYetRun("2026-12-08-sig-11-opportunistic-insider-buys"), name: "Whether insiders' out-of-routine buys are followed by higher returns" },
   "2026-12-08-sig-13-weather-intraday-observed": { ...notYetRun("2026-12-08-sig-13-weather-intraday-observed"), name: "Whether the day's observed temperatures so far beat the Kalshi price late in the day" },
   // Sources round 4 (family sources4-2026-12-08): forward only, written down before any outcome; none is scored yet.

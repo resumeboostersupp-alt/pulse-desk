@@ -3,6 +3,7 @@
 // bookmaker's cut taken out. Both are for the same game the question is about, so a chance is set for the
 // outcome that names a team.
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
+import { power } from "../bet-models/devig.ts";
 
 export type League = {
   key: string;
@@ -178,6 +179,29 @@ export function fairPair(a: string | number | null | undefined, b: string | numb
   const y = americanToChance(b);
   if (x == null || y == null || x + y <= 0) return null;
   return [x / (x + y), y / (x + y)];
+}
+
+/** The register entry that will decide whether the power method replaces plain scaling on two-way lines. */
+export const DEVIG_TWO_WAY_TEST = "2026-12-12-devig-two-way-history";
+
+/**
+ * The same two moneylines by the power method (bet-models/devig.ts), shown BESIDE the plain-scaling figure the site
+ * scores, never in place of it: the power method passed the site's test on three-way soccer odds only
+ * (2026-12-02-devig-method), and its test on two-way lines (DEVIG_TWO_WAY_TEST) is written down and not yet run.
+ * Null when either line is unreadable or the book's margin is outside 0 to 25%.
+ */
+export function fairPairPower(a: string | number | null | undefined, b: string | number | null | undefined): [number, number] | null {
+  const x = americanToChance(a);
+  const y = americanToChance(b);
+  if (x == null || y == null || !(x > 0) || !(y > 0) || x >= 1 || y >= 1) return null;
+  const p = power([1 / x, 1 / y]);
+  return p ? [p[0], p[1]] : null;
+}
+
+/** The sentence the two-way readers add after their plain-scaling figure; "" when the power figure cannot be worked out. */
+export function powerBeside(a: string | number | null | undefined, b: string | number | null | undefined, name: string, side: 0 | 1, pct: (x: number) => string): string {
+  const p = fairPairPower(a, b);
+  return p ? ` By the power method the same lines give ${name} ${pct(p[side])}; that method passed the site's test on three-way soccer odds only, and its test on two-way lines like these is written down and not yet run, so the first figure is the one the site scores.` : "";
 }
 
 /** Win chances (0 to 1) for home and away from a core-API predictor body, after checking which team is which. */

@@ -1,0 +1,195 @@
+// "How our calls are doing" (insights round, stage B): the forward scorecard on the Track record page. Everything is
+// read from stored rows by src/lib/call-scorecard.server.ts; the rules and every sentence's figures are in
+// src/lib/call-scorecard.ts. Nothing is scored here.
+import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { loadCallScorecard, type CallScorecard } from "@/lib/call-scorecard.functions";
+import { MIN_FOR_BANDS, OVERDUE_GRACE_DAYS, type Calibration, type RecordLine, type RecordState } from "@/lib/call-scorecard";
+import { SECTION_LABEL } from "@/lib/top-picks";
+import { Fold } from "@/components/ui/fold";
+import { Pill, type PillTone } from "@/components/ui/pill";
+import { TestLink } from "@/components/ui/site-link";
+import { WideTable } from "@/components/ui/wide-table";
+
+const pct = (x: number | null, d = 0) => (x == null || !Number.isFinite(x) ? "–" : `${(x * 100).toFixed(d)}%`);
+const int = (n: number) => n.toLocaleString("en-US");
+const dayOf = (iso: string | null) => (iso ? iso.slice(0, 10) : "–");
+const TONE: Record<RecordState, PillTone> = { grading: "up", behind: "accent", "not grading": "down", waiting: "muted", stopped: "muted" };
+
+function CalibrationCard({ c }: { c: Calibration }) {
+  return (
+    <li className="border-t border-border px-4 py-3 first:border-t-0" data-calibration={c.kind}>
+      <p className="text-sm font-medium">
+        {c.name} <span className="font-normal text-muted">· {c.whose}{c.registerId ? <> · <TestLink id={c.registerId}>its test</TestLink></> : null}</span>
+      </p>
+      <p className="mt-0.5 text-sm">{c.line}</p>
+      {c.n >= MIN_FOR_BANDS && (
+        <WideTable className="mt-2 overflow-x-auto" ariaLabel={`Said versus happened: ${c.name}`}>
+          <table className="w-full text-left text-xs">
+            <thead className="uppercase tracking-wider text-muted">
+              <tr>
+                <th className="py-1 pr-3 font-medium">Chance said</th>
+                <th className="py-1 pr-3 text-right font-medium">Rows</th>
+                <th className="py-1 pr-3 text-right font-medium">Said (mean)</th>
+                <th className="py-1 pr-3 text-right font-medium">Happened</th>
+                <th className="py-1 text-right font-medium">Gap</th>
+              </tr>
+            </thead>
+            <tbody className="font-mono">
+              {c.bands.filter((b) => b.n > 0).map((b) => (
+                <tr key={b.lo} className="border-t border-border">
+                  <td className="py-1 pr-3">{pct(b.lo)} to {pct(b.hi)}</td>
+                  <td className="py-1 pr-3 text-right">{int(b.n)}</td>
+                  <td className="py-1 pr-3 text-right">{pct(b.said, 1)}</td>
+                  <td className="py-1 pr-3 text-right">{b.thin ? "too few" : pct(b.happened, 1)}</td>
+                  <td className="py-1 text-right">{b.thin || b.gap == null ? "–" : `${b.gap > 0 ? "+" : b.gap < 0 ? "−" : ""}${Math.abs(b.gap * 100).toFixed(1)} pts`}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </WideTable>
+      )}
+      <p className="mt-1 text-xs text-muted">The chance is of {c.of}. A well-set chance has "happened" close to "said" in every band.</p>
+    </li>
+  );
+}
+
+function RecordRow({ r }: { r: RecordLine }) {
+  return (
+    <tr className="border-t border-border align-top" data-record-state={r.state}>
+      <td className="py-1.5 pr-3">
+        <span className="font-mono">{r.kind}</span>
+        {r.name && <span className="block text-muted">{r.name}</span>}
+        {r.why && <span className="mt-0.5 block max-w-xl whitespace-normal font-sans text-muted">{r.why}</span>}
+      </td>
+      <td className="py-1.5 pr-3"><Pill tone={TONE[r.state]}>{r.stateWords}</Pill></td>
+      <td className="py-1.5 pr-3 text-right font-mono">{int(r.written)}</td>
+      <td className="py-1.5 pr-3 text-right font-mono">{int(r.closed)}</td>
+      <td className="py-1.5 pr-3 text-right font-mono">{r.scored ? `${int(r.hits)} of ${int(r.scored)}` : "–"}</td>
+      <td className="py-1.5 pr-3 text-right font-mono">{int(r.waiting)}</td>
+      <td className={`py-1.5 pr-3 text-right font-mono ${r.overdue ? "text-down" : ""}`}>{int(r.overdue)}</td>
+      <td className="py-1.5 pr-3 text-right font-mono">{dayOf(r.lastWritten)}</td>
+      <td className="py-1.5 text-right font-mono">{dayOf(r.lastGraded)}</td>
+    </tr>
+  );
+}
+
+export function CallScorecardView({ card }: { card: CallScorecard }) {
+  const stalled = card.records.filter((r) => r.state === "not grading" || r.state === "behind" || r.state === "stopped");
+  const rest = card.records.filter((r) => !stalled.includes(r));
+  const table = (rows: RecordLine[], label: string) => (
+    <WideTable className="overflow-x-auto" ariaLabel={label}>
+      <table className="w-full text-left text-xs">
+        <thead className="uppercase tracking-wider text-muted">
+          <tr>
+            <th className="py-1 pr-3 font-medium">Record</th>
+            <th className="py-1 pr-3 font-medium">State</th>
+            <th className="py-1 pr-3 text-right font-medium">Written</th>
+            <th className="py-1 pr-3 text-right font-medium">Outcomes in</th>
+            <th className="py-1 pr-3 text-right font-medium">Happened</th>
+            <th className="py-1 pr-3 text-right font-medium">Waiting</th>
+            <th className="py-1 pr-3 text-right font-medium">Overdue</th>
+            <th className="py-1 pr-3 text-right font-medium">Last written</th>
+            <th className="py-1 text-right font-medium">Last graded</th>
+          </tr>
+        </thead>
+        <tbody>{rows.map((r) => <RecordRow key={r.kind} r={r} />)}</tbody>
+      </table>
+    </WideTable>
+  );
+  return (
+    <section className="rounded-xl border border-border bg-surface" data-call-scorecard aria-label="How our calls are doing">
+      <header className="px-4 pt-4">
+        <p className="t-label text-muted">How our calls are doing</p>
+        <p className="mt-1 text-base font-medium">{card.headline}</p>
+        <p className="mt-1 max-w-3xl text-xs text-muted">
+          From stored grades only: what each record said before its outcome existed, and how it came out. Nothing here is re-scored, and a registered test's verdict comes from its own rule, not from this table. Read {card.at.slice(0, 16).replace("T", " ")} UTC.
+        </p>
+        {card.notes.map((n) => <p key={n} className="mt-1 text-xs text-warn">{n}</p>)}
+      </header>
+
+      <div className="mt-3 border-t border-border">
+        <p className="px-4 pt-3 text-sm font-medium">Said versus happened</p>
+        <p className="px-4 text-xs text-muted">Only the records whose stored figure is a chance. Every other record keeps its score on its own page.</p>
+        <ul className="mt-1">{card.calibrations.map((c) => <CalibrationCard key={c.kind} c={c} />)}</ul>
+      </div>
+
+      <div className="border-t border-border px-4 py-3">
+        <p className="text-sm font-medium">Not grading, behind or stopped: {stalled.length}</p>
+        {stalled.length ? (
+          <>
+            <p className="mb-2 text-xs text-muted">Overdue means due more than {OVERDUE_GRACE_DAYS} days ago with no outcome recorded. The reason under each name is what the database holds; where it holds none, the line says so.</p>
+            {table(stalled, "Records not grading, behind or stopped")}
+          </>
+        ) : (
+          <p className="text-xs text-muted">Every record with rows due has graded them.</p>
+        )}
+      </div>
+
+      {card.collector && (
+        <div className="border-t border-border px-4 py-3 text-sm">
+          <p className="font-medium">Steps the collector did not reach</p>
+          <p className="mt-0.5 text-muted">
+            In the last {card.collector.windowDays} days, {int(card.collector.starved)} of {int(card.collector.runs)} finished runs skipped at least one step for want of time{card.collector.gradingSkipped ? `; grading steps were skipped ${int(card.collector.gradingSkipped)} times` : "; no grading step was skipped"}.
+          </p>
+          {card.collector.skipped.length > 0 && (
+            <p className="mt-1 text-xs text-muted">Most often skipped: {card.collector.skipped.map((s) => `${s.step} (${s.times})`).join(", ")}.</p>
+          )}
+        </div>
+      )}
+
+      {card.pauses.length > 0 && (
+        <div className="border-t border-border px-4 py-3 text-sm">
+          <p className="font-medium">Sources held off now: {card.pauses.length}</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs text-muted">{card.pauses.map((p) => <li key={p.key}>{p.source}, since {dayOf(p.at)}</li>)}</ul>
+        </div>
+      )}
+
+      {card.afterCost.length > 0 && (
+        <div className="border-t border-border px-4 py-3 text-sm">
+          <p className="font-medium">After costs: the four lists on What to buy and bet on</p>
+          <ul className="mt-1 space-y-1.5">
+            {card.afterCost.map((a) => (
+              <li key={a.section}>
+                <span className="font-medium">{SECTION_LABEL[a.section]}</span> <span className="text-muted">· {int(a.written)} written, {int(a.graded)} graded · <TestLink id={a.testId}>its test</TestLink></span>
+                <span className="block text-muted">{a.line}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <Fold summary={`Every other record (${rest.length})`} className="border-t border-border">
+        <div className="px-4 pb-3">{table(rest, "Records grading or waiting")}</div>
+      </Fold>
+
+      <Fold summary={`Shown on the site with no forward record (${card.noRecord.length})`} className="border-t border-border">
+        <ul className="list-disc space-y-1 px-8 pb-3 text-sm">
+          {card.noRecord.map((n) => (
+            <li key={n.reading}>
+              <span className="font-medium">{n.reading}</span> <span className="text-muted">({n.where}): {n.history}.</span>
+            </li>
+          ))}
+        </ul>
+      </Fold>
+    </section>
+  );
+}
+
+/** The scorecard on the Track record page: one stored read. */
+export function CallScorecardPanel() {
+  const read = useServerFn(loadCallScorecard);
+  const [state, setState] = useState<{ card: CallScorecard | null; unavailable: string | null } | null>(null);
+  useEffect(() => {
+    let live = true;
+    read()
+      .then((r) => live && setState(r))
+      .catch(() => live && setState({ card: null, unavailable: "The scorecard did not load." }));
+    return () => {
+      live = false;
+    };
+  }, [read]);
+  if (!state) return <p className="text-sm text-muted" role="status">Reading how the calls are doing…</p>;
+  if (!state.card) return <p className="text-sm text-muted">How our calls are doing could not be read{state.unavailable ? `: ${state.unavailable}` : "."}</p>;
+  return <CallScorecardView card={state.card} />;
+}

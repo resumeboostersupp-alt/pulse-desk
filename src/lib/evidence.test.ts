@@ -343,3 +343,39 @@ test("market card: a stock reporting within 7 days gets the earnings-week note w
   assert.deepEqual(move({ date: "2027-02-01", confirmed: true }).caption, [stockRanges.site.wording.card]);
   assert.deepEqual(move({ date: "2026-12-16", confirmed: true }).caption, [stockRanges.site.wording.card, earningsWeekNote(today, { date: "2026-12-16", confirmed: true })]);
 });
+
+// ---- after the first live check (2026-12-12): the growth family beside the growth card, display only ----
+
+test("growth beside the card: the words change, the lean never does", async () => {
+  const { growthBeside, growthFamily, confluenceOf } = await import("./evidence.ts");
+  const day = "2026-12-11";
+  const none = growthFamily(null, day);
+  assert.equal(none.lean, "unread");
+  const card = { verdict: "likely to continue", chance: "84 in 100 that next quarter beats a year ago", range: "expected +10% to +20% on a year ago", why: null, readAt: "2026-12-10T12:00:00.000Z" };
+  const shown = growthBeside(none, card);
+  assert.equal(shown.lean, "unread", "rule confluence-v1 counts only a written-down estimate");
+  assert.match(shown.text, /^Not counted: no written-down growth estimate is stored for this company, so this family stays out of the count above and out of the forward record\. The growth card on this page, worked from the company's stored quarterly figures, reads: likely to continue \(84 in 100 that next quarter beats a year ago\); expected \+10% to \+20% on a year ago\.$/);
+  assert.equal(shown.asOf, "2026-12-10");
+  assert.deepEqual(confluenceOf([shown.lean]), confluenceOf([none.lean]));
+  // No card row: the card's own reason is said.
+  assert.equal(growthBeside(none, { verdict: null, chance: null, range: null, why: "Figures not read yet.", readAt: null }).text, "No growth estimate is stored for this company: Figures not read yet.");
+  assert.equal(growthBeside(none, null), none);
+  // A stored estimate that the card agrees with is left alone; one it differs from gets the card's words added.
+  const est = growthFamily({ slot: "2026-09-30", madeAt: "2026-11-20T00:00:00.000Z", cls: "ok", growthNow: 0.3, pGrow: 0.94, pPace: 0.7 }, day);
+  assert.equal(est.lean, "up");
+  assert.equal(growthBeside(est, card), est);
+  const differs = growthBeside(est, { ...card, verdict: "at risk of turning negative" });
+  assert.equal(differs.lean, "up");
+  assert.match(differs.text, /The growth card on this page, worked from the newest stored figures, now reads: at risk of turning negative .*; the count above uses the written-down estimate\.$/);
+  // Other families are never touched.
+  const price = { ...none, id: "price" as const };
+  assert.equal(growthBeside(price, card), price);
+});
+
+test("the block is always drawn: reading, failed, nothing stored", () => {
+  const src = readFileSync(new URL("../components/evidence-block.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /if \(!view \|\| !view\.day\) return null/);
+  assert.match(src, /if \(!state\) return <Shell busy>/);
+  assert.match(src, /Could not be read just now/);
+  assert.match(src, /if \(!state\.view\.day\) return <Shell>/);
+});

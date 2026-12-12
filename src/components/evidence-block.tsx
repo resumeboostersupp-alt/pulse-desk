@@ -3,7 +3,7 @@
 // own test's verdict and its as-of; how many are active and agree; what would change that. Rules in
 // src/lib/evidence.ts. Labelled context: whether agreement predicts anything is the registered forward test
 // 2026-12-12-confluence-forward, and nothing here says it does.
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadEvidence, loadEvidenceCounts, type EvidenceCount, type EvidenceView, type FamilyRow } from "@/lib/evidence.functions";
 import { CONFLUENCE_ID, CONTEXT_LABEL, CONTEXT_LINE, EVIDENCE_RULE, FAMILY_IDS, type Lean } from "@/lib/evidence";
@@ -81,22 +81,49 @@ export function EvidenceBlockView({ view }: { view: EvidenceView }) {
   );
 }
 
-/** The block for one stock on its market page: one stored read; draws nothing until it has an answer. */
+function Shell({ children, busy = false }: { children: ReactNode; busy?: boolean }) {
+  return (
+    <section className="rounded-xl border border-border bg-surface px-4 py-3" data-evidence-block="" aria-label="What the evidence says" aria-busy={busy || undefined}>
+      <h3 className="t-label text-muted">What the evidence says</h3>
+      <div className="mt-1 text-sm text-muted">{children}</div>
+    </section>
+  );
+}
+
+/**
+ * The block for one stock on its market page: one stored read. A stock's page ALWAYS shows it (first live check,
+ * 2026-12-12: a slow or failed first read left no trace on the page): a line while it reads, the reason when the read
+ * fails (after one retry), and the plain reason when there is nothing to read.
+ */
 export function EvidenceBlock({ symbol }: { symbol: string }) {
   const read = useServerFn(loadEvidence);
-  const [view, setView] = useState<EvidenceView | null>(null);
+  const [state, setState] = useState<{ view: EvidenceView | null; unavailable: string | null } | null>(null);
   useEffect(() => {
     let live = true;
-    setView(null);
-    read({ data: { symbol } })
-      .then((r) => live && setView(r.view))
-      .catch(() => live && setView(null));
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    setState(null);
+    const go = (left: number) =>
+      read({ data: { symbol } })
+        .then((r) => {
+          if (!live) return;
+          if (!r.view && r.unavailable && left > 0) timer = setTimeout(() => go(left - 1), 3000);
+          else setState(r);
+        })
+        .catch(() => {
+          if (!live) return;
+          if (left > 0) timer = setTimeout(() => go(left - 1), 3000);
+          else setState({ view: null, unavailable: "the read did not come back" });
+        });
+    void go(1);
     return () => {
       live = false;
+      if (timer) clearTimeout(timer);
     };
   }, [symbol, read]);
-  if (!view || !view.day) return null;
-  return <EvidenceBlockView view={view} />;
+  if (!state) return <Shell busy><span role="status">Reading the six families of evidence stored for {symbol}…</span></Shell>;
+  if (!state.view) return <Shell>{state.unavailable ? `Could not be read just now (${state.unavailable}). Nothing is assumed: no family is counted until the read works.` : `No evidence is read for ${symbol}: the symbol is not one the stores are keyed by.`}</Shell>;
+  if (!state.view.day) return <Shell>{state.view.headline} Every family reads "nothing stored" until the first nightly scan is kept.</Shell>;
+  return <EvidenceBlockView view={state.view} />;
 }
 
 // ---- pick rows: one line per stock, one request for every row on the page ----

@@ -175,6 +175,27 @@ const GROWTH_DOWN: readonly string[] = ["at risk of turning negative", "likely t
 
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to.slice(0, 10)}T00:00:00Z`) - Date.parse(`${from.slice(0, 10)}T00:00:00Z`)) / 86400_000);
 
+/** What the growth card on the same page reads now (growth-card.server.ts growthCardFor), for the display only. */
+export type GrowthCardSays = { verdict: string | null; chance: string | null; range: string | null; why: string | null; readAt: string | null };
+
+/**
+ * DISPLAY ONLY (2026-12-12, after the first live check): the family's reading beside what the growth card on the same
+ * page says, so the two never disagree in silence. The lean is NOT changed: rule confluence-v1 counts only a
+ * written-down 'revgrowth-est' estimate, and the forward record keeps counting exactly that. When no estimate is
+ * stored the line now says so, says the family is out of the count, and quotes the card; when one is stored and the
+ * card (worked from the newest stored figures) reads differently, the card's words are added.
+ */
+export function growthBeside(r: FamilyReading, card: GrowthCardSays | null): FamilyReading {
+  if (r.id !== "fundamentals" || !card) return r;
+  const says = card.verdict ? `${card.verdict}${card.chance ? ` (${card.chance})` : ""}${card.range ? `; ${card.range}` : ""}` : null;
+  if (r.lean === "unread") {
+    if (!says) return card.why ? { ...r, text: `${r.text.replace(/\.$/, "")}: ${card.why.replace(/\.$/, "")}.` } : r;
+    return { ...r, text: `Not counted: no written-down growth estimate is stored for this company, so this family stays out of the count above and out of the forward record. The growth card on this page, worked from the company's stored quarterly figures, reads: ${says}.`, wouldChange: "A written-down estimate for this company (they are written for companies in the revenue-growth forward test), or a new version of this record's rule that counts the growth card's own reading.", asOf: card.readAt?.slice(0, 10) ?? r.asOf };
+  }
+  if (says && card.verdict && !r.text.includes(card.verdict)) return { ...r, text: `${r.text} The growth card on this page, worked from the newest stored figures, now reads: ${says}; the count above uses the written-down estimate.` };
+  return r;
+}
+
 export function growthFamily(g: GrowthIn, day: string): FamilyReading {
   const source = "the growth card's estimate (SEC quarterly revenue)";
   const none = (text: string): FamilyReading => ({ id: "fundamentals", lean: "unread", text, wouldChange: "A stored estimate from the company's own quarterly figures.", source, asOf: g?.madeAt?.slice(0, 10) ?? null });
