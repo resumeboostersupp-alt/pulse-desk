@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-12",
+    title: "What the evidence says: every stock page now lists each independent family of evidence, its direction and its test",
+    changes: [
+      { kind: "feature", text: "A stock's page has a new block, \"What the evidence says\". It lists six independent families of evidence the site already stores (price and volume, revenue growth, options and short positioning, insiders and politicians, news and coverage, a catalyst ahead), and for each one: what it reads now, whether it points up, down or only to a bigger move, the verdict of the test that judged it, and its as-of date. Above them is a count of how many are active and how many point the same way, and a fold says what would change the reading. The big-move model and the market backdrop are shown beside the families and not counted, because the first is built from the same inputs and the second is the same for every stock. Stock rows on What to buy and bet on show the count in one line." },
+      { kind: "model", text: "Whether agreement between families means anything is a new forward test, written down before any record existed (2026-12-12-confluence-forward): after each close the count is recorded for every scanned stock and graded 10 sessions later, for the size of the move and, where families agree, for direction after a 0.5% round trip. Nothing is judged before 120 counted sessions. Until then the block is labelled \"context, not a call\", and no sentence on the site says agreement predicts anything." },
+      { kind: "fix", text: "Signals firing: a signal that is a forecast of how big a move is, and whose test passed, read \"not yet testable\", which hid the pass. The big-move chance and the catalyst size score now read \"passed: size, not direction\", with a note that a size forecast is not a trade and a pass is no reason to buy or sell. Nothing else on the strip changed." },
+      { kind: "feature", text: "On a stock's page, \"How far might it move this week?\" now says when an earnings report is dated within the next 7 days, with the tested finding beside it: on 44 large US stocks the usual 80-in-100 weekly range held 57 in 100 in earnings weeks against 83 in 100 in other weeks (passed in part). It says a larger move is likelier, never which way." },
+    ],
+  },
+  {
+    date: "2026-12-12",
     title: "Shorter pages, round three; one name for the same thing; marks in the sidebar for what is new today",
     changes: [
       { kind: "feature", text: "More long lists scroll inside their own box while a sub-tab is open, with every row still there: the after-hours and pre-market movers and the \"What changed\" timeline on Live movers, the model portfolio's holdings and the stocks passed over for the sector cap, the Strategic materials companies, the nine funds on What passed a test, and the table on Crypto developer activity. On Live movers the breadth, fear curve and put/call panel now opens with the charts, under \"Internals, charts and strips\"." },

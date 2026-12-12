@@ -3,6 +3,7 @@ import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadRanges, type RangesNow } from "@/lib/ranges.functions";
 import { loadFundRanges, type FundRangesNow } from "@/lib/stock-ranges-live.functions";
+import { loadEarningsAhead } from "@/lib/evidence.functions";
 import { marketFor } from "@/lib/ranges";
 import type { PortfolioNow } from "@/lib/portfolio.functions";
 import { stockFundRange } from "@/lib/stock-fund-range-results";
@@ -200,7 +201,19 @@ export function MarketCard({ market, variant, frame = "framed", as = "h2", held 
   const ranges = useShared<RangesNow>(needsRanges, "ranges", () => fetchRanges());
   const fundRanges = useShared<FundRangesNow>(needsFund, "fund", () => fetchFund());
   const today = newYorkNow(Date.now()).day; // the New York day: a UTC day turns over at 7-8 p.m. ET
-  const lines = cardLines({ market, today, held, portfolio, ranges: needsRanges ? ranges : null, fundRanges: needsFund ? fundRanges : null });
+  // The stock's next stored earnings date (market page only: one stored read), for the earnings-week note on the move line.
+  const fetchEarnings = useServerFn(loadEarningsAhead);
+  const wantEarnings = variant === "full" && market.kind === "equity" && !needsRanges && !needsFund;
+  const [earnings, setEarnings] = useState<{ symbol: string; date: string; confirmed: boolean } | null>(null);
+  useEffect(() => {
+    if (!wantEarnings) return;
+    let live = true;
+    fetchEarnings({ data: { symbol: market.symbol } })
+      .then((r) => { if (live) setEarnings(r.earnings ? { symbol: market.symbol, ...r.earnings } : null); })
+      .catch(() => { if (live) setEarnings(null); });
+    return () => { live = false; };
+  }, [wantEarnings, market.symbol, fetchEarnings]);
+  const lines = cardLines({ market, today, held, portfolio, ranges: needsRanges ? ranges : null, fundRanges: needsFund ? fundRanges : null, earnings: wantEarnings && earnings?.symbol === market.symbol ? earnings : null });
   const rows = useMemo(() => testedAbout(market, { held, holdingNote }), [market, held, holdingNote]);
   const shownAsOf = [asOf, (NINE as readonly string[]).includes(key) ? portfolio?.asOf ?? null : null].filter((x): x is string => !!x).sort().pop() ?? null;
 

@@ -12,6 +12,7 @@ import { rangeCalibration } from "./range-calibration-results.ts";
 import { classFacts, marketFor, type ClassFacts, type IssuedRange } from "./ranges.ts";
 import { stockFundRange } from "./stock-fund-range-results.ts";
 import { stockRanges } from "./stock-ranges-results.ts";
+import { catalystRangeResults } from "./catalyst-range-results.ts";
 import { levelsFill } from "./levels-fill-results.ts";
 import { levelsWait } from "./levels-wait-results.ts";
 import { swingSize } from "./swing-size-results.ts";
@@ -61,7 +62,25 @@ export type CardInput = {
   portfolio: PortfolioLike | null | undefined;
   ranges: RangesLike | null | undefined;
   fundRanges: FundRangesLike | null | undefined;
+  /** The stock's next stored earnings date, when the host has read one (insights round): the move line says so when it falls in the next 7 days. */
+  earnings?: { date: string; confirmed: boolean } | null;
 };
+
+/** Days ahead of `today` an earnings date counts as "this week" on the move line. */
+export const EARNINGS_NOTE_DAYS = 7;
+
+/**
+ * The earnings-week note (register 2026-12-07-catalyst-range-coverage, passed in part): every figure is the results
+ * file's own. Null when no date is stored or it is outside the next EARNINGS_NOTE_DAYS days. Size, never direction.
+ */
+export function earningsWeekNote(today: string, earnings: { date: string; confirmed: boolean } | null | undefined): string | null {
+  if (!earnings || !/^\d{4}-\d{2}-\d{2}$/.test(earnings.date)) return null;
+  const days = Math.round((Date.parse(`${earnings.date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000);
+  if (!(days >= 0 && days <= EARNINGS_NOTE_DAYS)) return null;
+  const r = catalystRangeResults;
+  const names = Object.keys(r.medianMoveByName).length;
+  return `Earnings report ${earnings.date}${earnings.confirmed ? "" : " (date not confirmed by the company)"}: expect a larger move than a usual week, either way. On ${names} large US stocks (${r.weeks.from.slice(0, 4)}-${r.weeks.to.slice(0, 4)}) the usual 80-in-100 weekly range held ${in100(r.coverage.event.cov80)} in 100 in earnings weeks against ${in100(r.coverage.clean.cov80)} in 100 in other weeks. Passed in part: the gap held in both halves; the widening that was tested did not repair it, so no widened range is shown. Register entry ${r.registerId}.`;
+}
 
 export const QUESTIONS: Record<LineId, string> = {
   hold: "Hold or not?",
@@ -318,7 +337,7 @@ export function moveLine(input: CardInput): CardLine {
       state: "not-calibrated",
       pill: { tone: "muted", text: "No range" },
       answer: ["No range shown."],
-      caption: [stockRanges.site.wording.card],
+      caption: [stockRanges.site.wording.card, ...(earningsWeekNote(input.today, input.earnings) ? [earningsWeekNote(input.today, input.earnings)!] : [])],
       evidence: [
         ...(LARGE_US.has(market.symbol) ? [] : [{ kind: "text" as const, text: `${stockRanges.site.scope.otherHolding} The test did not cover small or fast-moving stocks, or funds outside the nine.` }]),
         { kind: "text", text: `${SAME_FOR_ALL} Register entry ${stockRanges.registerId}.` },

@@ -12,6 +12,7 @@ import { COMING, SECTION_LABEL, TEST_ID, TOP_N, wording, type Agreement, type Be
 import type { PriceRow, SideCost } from "@/lib/best-price";
 import { SPECS, type FamilyRecord } from "@/lib/bet-models/types";
 import { RiskStrip } from "@/components/risk-strip";
+import { EvidenceCountLine } from "@/components/evidence-block";
 import { Section } from "@/components/ui/section";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
@@ -247,6 +248,7 @@ function MoverLine({ r, section, record, show }: { r: MoverRow; section: "movers
         <Sources s={r.sources} />
       </div>
       {r.risk.length > 0 && <div className="mt-1.5"><RiskStrip items={r.risk} label="Before you buy" /></div>}
+      {section === "movers" && <EvidenceCountLine symbol={r.id} />}
     </li>
   );
 }
@@ -288,6 +290,7 @@ function StockLine({ r, record }: { r: StockRow; record: SectionRecord | null })
         <span className="text-muted">Sources agreeing: <span className="num text-fg">1 of 1</span> (the score only)</span>
       </div>
       {r.risk.length > 0 && <div className="mt-1.5"><RiskStrip items={r.risk} label="Before you buy" /></div>}
+      <EvidenceCountLine symbol={r.symbol} />
     </li>
   );
 }

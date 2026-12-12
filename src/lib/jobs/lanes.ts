@@ -200,6 +200,8 @@ export const STEP_PLAN: Readonly<Record<string, { lane: Lane; hosts: readonly st
   "warm exchange feeds": { lane: "bets", hosts: ["clob.polymarket.com", "data-api.polymarket.com", "gamma-api.polymarket.com", "github.com"] },
   "warm stock feeds": { lane: "stocks", hosts: ["api.finra.org", "esmis.nal.usda.gov", "www.census.gov", "www.nasdaqtrader.com"] },
   "news coverage": { lane: "feeds", hosts: [] },
+  // The evidence block's forward record (evidence.server.ts): reads and writes the store only.
+  "confluence record": { lane: "feeds", hosts: [] },
   // The revenue-growth history test (revgrowth-history.server.ts): the SEC's quarterly data-set zips, one a pass.
   "revgrowth history": { lane: "stocks", hosts: ["www.sec.gov"] },
   // Tiingo, research only (tiingo-research.server.ts): the public ticker list once, then one ticker's bars a request.

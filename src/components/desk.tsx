@@ -224,6 +224,7 @@ const SwingTab = lazy(() => import("@/components/swing-tab").then((m) => ({ defa
 const TopPicksTab = lazy(() => import("@/components/top-picks").then((m) => ({ default: m.TopPicksTab })));
 const TopPicksToday = lazy(() => import("@/components/top-picks").then((m) => ({ default: m.TopPicksToday })));
 const RiskStripFor = lazy(() => import("@/components/risk-strip").then((m) => ({ default: m.RiskStripFor })));
+const EvidenceBlock = lazy(() => import("@/components/evidence-block").then((m) => ({ default: m.EvidenceBlock })));
 const BreakoutChecklist = lazy(() => import("@/components/breakout").then((m) => ({ default: m.BreakoutChecklist })));
 const ExplosionRadar = lazy(() => import("@/components/breakout").then((m) => ({ default: m.ExplosionRadar })));
 const BreakoutWatchlist = lazy(() => import("@/components/breakout").then((m) => ({ default: m.BreakoutWatchlist })));
@@ -2146,6 +2147,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                           </div>
                           <div className="mb-4 empty:hidden"><Suspense fallback={null}><BigMoveLine id={selected.id} /></Suspense></div>
                           {selected.kind === "equity" && (<div className="mb-4 empty:hidden"><Suspense fallback={null}><RiskStripFor symbol={selected.symbol} /></Suspense></div>)}
+                          {selected.kind === "equity" && (<div className="mb-4 empty:hidden"><Suspense fallback={null}><EvidenceBlock symbol={selected.symbol} /></Suspense></div>)}
                           {selected.kind !== "fx" && (<div className="mb-4"><Suspense fallback={null}><BreakoutChecklist id={selected.id} kind={selected.kind} name={selected.name} /></Suspense></div>)}
                           {status && (
                             <Fold inset summary="Where it stands against its trend line (a description, not a tested rule)" className="mt-4">

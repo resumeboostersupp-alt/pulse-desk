@@ -44,7 +44,7 @@ export type StripDeps = { readBoard: () => Promise<BoardLite | null>; register: 
 export async function stripFor(tab: StripTab, deps: StripDeps): Promise<StripView> {
   const { readBoard } = deps;
   const sigs = signalsForTab(tab);
-  const needTests = sigs.filter((s) => !s.edgeRowId).map((s) => s.registerIds[0]);
+  const needTests = sigs.filter((s) => !s.edgeRowId || s.forecast === "size").map((s) => s.registerIds[0]);
   const [states, board] = await Promise.all([testStates(needTests, deps.register), sigs.some((s) => s.firing.kind === "board") ? readBoard().catch(() => null) : Promise.resolve(null)]);
   const rows: StripRow[] = sigs.map((s) => {
     const v = signalVerdict(s, edgeLedger, (id) => states.get(id) ?? null);

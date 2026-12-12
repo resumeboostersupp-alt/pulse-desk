@@ -41,6 +41,12 @@ export type SiteSignal = {
   firing: FiringSource;
   /** Where its data's as-of date comes from. */
   asOf: string;
+  /**
+   * "size": the signal is a forecast of HOW BIG a move is, not which way, and not a trade. When its first registered
+   * test passed, the chip reads "passed: size, not direction" (insights round, 2026-12-12): "not yet testable" hid a
+   * pass, since a size forecast has no after-cost trade to test. The verdict used for ordering is unchanged.
+   */
+  forecast?: "size";
 };
 
 const FAMILY_NONE = (owner: string, input: string): FiringSource => ({ kind: "none", why: `Written down in advance, not yet run. Missing input: ${input} (owner: ${owner}).` });
@@ -63,10 +69,10 @@ export const SIGNALS_REGISTRY: readonly SiteSignal[] = [
   // ---------------------------------------------------------------- other signals the site computes
   { id: "squeeze-explosive", name: "Squeeze and explosive scores", firesOn: "stocks the squeeze or explosive score calls likely to move 25% in 10 sessions", horizon: "10 sessions", registerIds: ["2026-12-07-squeeze-rebuilt-history", "2026-12-07-squeeze-v2-history", "2026-12-07-explosive-v3-history", "2026-12-07-squeeze-v2-forward"], edgeRowId: "squeeze-explosive", family: null, tabs: ["exploder", "cheap", "markets"], firing: { kind: "page" }, asOf: "the squeeze view's session (FINRA report 8 sessions after settlement)" },
   { id: "squeeze-v3-direction", name: "Squeeze-v3: if it moves 25%, which way", firesOn: "every stock the squeeze view scores with all sixteen parts read", horizon: "10 sessions", registerIds: ["2026-12-08-squeeze-v3-direction-history", "2026-12-08-squeeze-v3-forward"], edgeRowId: null, family: null, tabs: ["exploder", "cheap", "markets"], firing: { kind: "page" }, asOf: "the squeeze view's session" },
-  { id: "explosive4-big-move", name: "Most likely to move big (calibrated chance, either way)", firesOn: "every stock, coin and future with a full read, ranked by its chance of a big move either way", horizon: "10 sessions", registerIds: ["2026-12-08-explosive4-stocks-history", "2026-12-08-explosive4-assets-history", "2026-12-08-explosive4-coins-vs-implied-history", "2026-12-08-explosive4-forward", "2026-12-08-explosive4-implied-forward"], edgeRowId: null, family: null, tabs: ["exploder", "cheap", "crypto", "futures", "fx", "commodities", "markets"], firing: { kind: "page" }, asOf: "the explosive board's session (stocks) and the breakout reader's session (coins, futures)" },
+  { id: "explosive4-big-move", name: "Most likely to move big (calibrated chance, either way)", firesOn: "every stock, coin and future with a full read, ranked by its chance of a big move either way", horizon: "10 sessions", registerIds: ["2026-12-08-explosive4-stocks-history", "2026-12-08-explosive4-assets-history", "2026-12-08-explosive4-coins-vs-implied-history", "2026-12-08-explosive4-forward", "2026-12-08-explosive4-implied-forward"], edgeRowId: null, family: null, tabs: ["exploder", "cheap", "crypto", "futures", "fx", "commodities", "markets"], firing: { kind: "page" }, asOf: "the explosive board's session (stocks) and the breakout reader's session (coins, futures)", forecast: "size" },
   { id: "commodity-direction-10", name: "Walk-forward direction model, commodities", firesOn: "commodity futures after an unusual move (Up or Down)", horizon: "10 sessions", registerIds: ["2026-12-07-explosive-direction-logit-history", "2026-12-07-explosive-direction-commodity-forward"], edgeRowId: "commodity-direction-10", family: null, tabs: ["commodities", "futures", "exploder"], firing: { kind: "page" }, asOf: "the Explosive assets list's session" },
   { id: "options-flow", name: "Unusual options flow, skew, IV rank, dealer gamma", firesOn: "stocks with bought-side unusual call clusters and extreme skew or IV rank", horizon: "1 to 22 sessions", registerIds: ["2026-12-07-unusual-clusters-forward", "2026-12-07-options-ivrank-forward", "2026-12-07-options-skew-forward"], edgeRowId: "options-flow", family: null, tabs: ["options", "markets"], firing: { kind: "page" }, asOf: "the options flow collector's session" },
-  { id: "catalysts", name: "Catalyst size score (earnings move size)", firesOn: "dated earnings reports, ranked by expected move size", horizon: "the report's two sessions", registerIds: ["2026-12-07-catalyst-size-history", "2026-12-08-catalyst-size-vs-implied-forward"], edgeRowId: "catalysts", family: null, tabs: ["live", "markets"], firing: { kind: "page" }, asOf: "the catalyst calendar's read" },
+  { id: "catalysts", name: "Catalyst size score (earnings move size)", firesOn: "dated earnings reports, ranked by expected move size", horizon: "the report's two sessions", registerIds: ["2026-12-07-catalyst-size-history", "2026-12-08-catalyst-size-vs-implied-forward"], edgeRowId: "catalysts", family: null, tabs: ["live", "markets"], firing: { kind: "page" }, asOf: "the catalyst calendar's read", forecast: "size" },
   { id: "congress", name: "Politicians' disclosed trades", firesOn: "stocks House members disclosed buying or selling", horizon: "60 sessions", registerIds: ["2026-12-07-congress-trades-history"], edgeRowId: "congress", family: null, tabs: ["congress", "markets"], firing: { kind: "page" }, asOf: "the disclosure date" },
   { id: "crypto-dev", name: "Coins with fast-growing developer activity", firesOn: "coins whose code activity grew fastest", horizon: "30 and 90 days", registerIds: ["2026-12-07-crypto-dev-history", "2026-12-07-crypto-dev-forward"], edgeRowId: "crypto-dev", family: null, tabs: ["crypto"], firing: { kind: "page" }, asOf: "the developer read's week" },
   { id: "crypto-drivers", name: "Coin drivers (funding, flows, open interest)", firesOn: "coins whose drivers lean one way", horizon: "1 to 7 days", registerIds: ["2026-12-07-crypto-drivers-history", "2026-12-07-crypto-drivers-forward"], edgeRowId: null, family: null, tabs: ["crypto"], firing: { kind: "page" }, asOf: "the coin desk's read" },
@@ -115,7 +121,11 @@ export const CHIP_WORDS: Record<EdgeVerdict, string> = {
   "no edge": "no edge",
 };
 
-export type SignalVerdict = { verdict: EdgeVerdict; line: string; from: "edge ledger" | "registered test" };
+/** `chip`: words shown on the chip in place of the verdict's own (only ever for a passed size forecast); else null. */
+export type SignalVerdict = { verdict: EdgeVerdict; line: string; from: "edge ledger" | "registered test"; chip: string | null };
+
+export const SIZE_PASS_CHIP = "passed: size, not direction";
+const SIZE_PASS_LINE = "Its registered test passed as a forecast of how big the move is, not which way. It is not a trade, so it has no after-cost verdict: a pass here is no reason to buy or sell.";
 
 /**
  * A signal's after-cost verdict. The edge ledger's row when it has one; otherwise its first registered test's state:
@@ -123,15 +133,19 @@ export type SignalVerdict = { verdict: EdgeVerdict; line: string; from: "edge le
  * testable" (math audit 3: a void shown as "no edge" claimed a result the test never gave); anything that passed, or is still open, is "not yet testable" (a pass alone has
  * not been checked after costs, and the ledger alone may say "real edge"). Never "real edge after costs" from a test.
  */
-export function signalVerdict(sig: Pick<SiteSignal, "edgeRowId" | "registerIds">, ledger: Pick<EdgeLedger, "rows">, testState: (registerId: string) => { state: VerdictState; word: string } | null): SignalVerdict {
+export function signalVerdict(sig: Pick<SiteSignal, "edgeRowId" | "registerIds" | "forecast">, ledger: Pick<EdgeLedger, "rows">, testState: (registerId: string) => { state: VerdictState; word: string } | null): SignalVerdict {
   const row: EdgeRow | null = sig.edgeRowId ? ledger.rows.find((r) => r.id === sig.edgeRowId) ?? null : null;
-  if (row) return { verdict: row.verdict, line: row.line, from: "edge ledger" };
+  // A size forecast whose test passed in full, where the ledger has no trade verdict for it: say what passed.
+  const sizePass = sig.forecast === "size" && (!row || row.verdict === "not yet testable") && testState(sig.registerIds[0])?.state === "pass";
+  if (row) return { verdict: row.verdict, line: sizePass ? `${SIZE_PASS_LINE} ${row.line}` : row.line, from: "edge ledger", chip: sizePass ? SIZE_PASS_CHIP : null };
+  const none = { from: "registered test" as const, chip: null };
   const t = testState(sig.registerIds[0]);
-  if (!t) return { verdict: "not yet testable", line: "Its registered test has no verdict yet.", from: "registered test" };
-  if (t.state === "void") return { verdict: "not yet testable", line: "Its registered test was void (its placebo reached the void line), so it decides nothing either way.", from: "registered test" };
-  if (t.state === "fail") return { verdict: "no edge", line: `Its registered test ${t.word}.`, from: "registered test" };
-  if (t.state === "pass" || t.state === "part") return { verdict: "not yet testable", line: `Its registered test ${t.word}, but it has not been checked after trading costs.`, from: "registered test" };
-  return { verdict: "not yet testable", line: t.word === "not yet run" ? "Written down in advance; not yet run." : `Its registered test is ${t.word}.`, from: "registered test" };
+  if (!t) return { verdict: "not yet testable", line: "Its registered test has no verdict yet.", ...none };
+  if (t.state === "void") return { verdict: "not yet testable", line: "Its registered test was void (its placebo reached the void line), so it decides nothing either way.", ...none };
+  if (t.state === "fail") return { verdict: "no edge", line: `Its registered test ${t.word}.`, ...none };
+  if (sizePass) return { verdict: "not yet testable", line: SIZE_PASS_LINE, from: "registered test", chip: SIZE_PASS_CHIP };
+  if (t.state === "pass" || t.state === "part") return { verdict: "not yet testable", line: `Its registered test ${t.word}, but it has not been checked after trading costs.`, ...none };
+  return { verdict: "not yet testable", line: t.word === "not yet run" ? "Written down in advance; not yet run." : `Its registered test is ${t.word}.`, ...none };
 }
 
 /** The signals shown on a tab: listed first by verdict (real edge, before costs only, not yet testable), "no edge" last. */

@@ -1389,6 +1389,10 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     // The news coverage engine (coverage.ts): distinct stories per company, coin, sector and topic against their own
     // 30-day usual, from the kept headlines only (no outside request); after 21:00 UTC also the day's forward record.
     "news coverage": async () => (await import("@/lib/coverage.server")).collectCoverage(sql),
+    // "What the evidence says" forward record (evidence.server.ts; register 2026-12-12-confluence-forward): store
+    // only, no outside request. Writes the last closed session's family counts once for every scanned stock, grades
+    // records whose outcome close is stored, and keeps the running tally (kv "confluence-tally").
+    "confluence record": async () => (await import("@/lib/evidence.server")).runConfluence(sql),
     // The revenue-growth history test, run where the SEC contact is (revgrowth-history.server.ts, 2026-12-09): off
     // until /api/jobs?mode=revgrowth-on. Last, so it never takes time from another step: one quarterly SEC data-set
     // file a pass (one request to www.sec.gov), only with 45 s left; its scoring waits for a call of its own.

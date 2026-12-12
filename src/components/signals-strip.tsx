@@ -15,10 +15,10 @@ import { TestLink } from "@/components/ui/site-link";
 const TONE: Record<EdgeVerdict, PillTone> = { "real edge after costs": "up", "edge before costs only": "accent", "not yet testable": "muted", "no edge": "muted" };
 const SHOW = 8;
 
-export function VerdictChip({ verdict, title }: { verdict: EdgeVerdict; title?: string }) {
+export function VerdictChip({ verdict, title, chip }: { verdict: EdgeVerdict; title?: string; /** Words in place of the verdict's own: a passed size forecast. */ chip?: string | null }) {
   return (
-    <Pill tone={TONE[verdict]} dot={verdict === "real edge after costs"} title={title ?? `After trading costs: ${verdict}`}>
-      {CHIP_WORDS[verdict]}
+    <Pill tone={chip ? "accent" : TONE[verdict]} dot={verdict === "real edge after costs"} title={title ?? `After trading costs: ${verdict}`}>
+      {chip ?? CHIP_WORDS[verdict]}
     </Pill>
   );
 }
@@ -37,7 +37,7 @@ function Row({ r, shown, page }: { r: StripRow; shown: ReadonlySet<string> | nul
   const syms = hit?.symbols ?? (pageHit ? [...pageHit] : null);
   return (
     <li className="flex flex-col gap-1 border-b border-border py-2 last:border-b-0 sm:flex-row sm:items-start sm:gap-3">
-      <div className="shrink-0 sm:w-36"><VerdictChip verdict={r.verdict} title={r.line} /></div>
+      <div className={`shrink-0 ${r.chip ? "sm:w-52" : "sm:w-36"}`}><VerdictChip verdict={r.verdict} title={r.line} chip={r.chip} /></div>
       <div className="min-w-0 flex-1 text-sm">
         <p>
           <span className="font-medium">{r.name}</span>
