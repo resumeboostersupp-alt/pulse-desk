@@ -338,9 +338,10 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
       { key: "movers", label: "Most likely to move", hint: "Under $10: most likely to move big", words: "big move ranked" },
       { key: "drivers", label: "What's pushing them", hint: "What's pushing these stocks", words: "drivers why moving" },
       { key: "squeeze", label: "Squeeze watch", hint: "Short squeeze watch", words: "short squeeze" },
+      { key: "wide", label: "All stocks under $10", hint: "Every US stock under $10 with its growth card: a wider list than the tested ones, sortable, with CSV", words: "all every stock under 10 wide list table growth card new csv" },
       { key: "more", label: "More readings and trials", hint: "More readings on cheap stocks; late-stage drug trials finishing soon", words: "trials fda readings reg sho delivery failures" },
     ],
-    cards: { lists: "growing early news price", bigmove: "movers", drivers: "drivers", squeeze: "squeeze", sweep: "more", trials: "more" },
+    cards: { lists: "growing early news price", bigmove: "movers", drivers: "drivers", squeeze: "squeeze", wide: "wide", sweep: "more", trials: "more" },
   },
   options: {
     fallback: "unusual",

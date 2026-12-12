@@ -7,9 +7,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { CARD_QUEUE_DAYS, CARD_QUEUE_MAX, businessLine, cardRow, cardSymbol, cleanQueue, queueAdd, queueOrder, smallFor, whyNoCard, type CardRow } from "./growth-card.ts";
+import { CARD_QUEUE_DAYS, CARD_QUEUE_MAX, STALE_QUARTER_DAYS, isStaleQuarter, quarterAgeDays, whyStale, businessLine, cardRow, cardSymbol, cleanQueue, queueAdd, queueOrder, smallFor, whyNoCard, type CardRow } from "./growth-card.ts";
 import { computeFacts, type Facts, type QuarterFig } from "./cheap-growth.ts";
-import { outlook } from "./revgrowth-card.ts";
+import { conflictNote, outlook, readingsDisagree } from "./revgrowth-card.ts";
 import { revgrowthResults, revgrowthA, revgrowthC } from "./revgrowth-results.ts";
 import { revgrowthNotRun } from "./revgrowth-not-run.fixture.ts";
 import { secFigsOrder } from "./sec-figures.ts";
@@ -72,7 +72,8 @@ test("the range has its own badge: passed, while the chance keeps did not pass",
   assert.match(o.verdict, /^model leans: /, "no firm words without a pass");
   assert.equal(o.firm, false);
   assert.ok(o.chance && /in 100 that next quarter beats a year ago/.test(o.chance));
-  assert.ok(o.range && /^expected [+−]?\d+% to [+−]?\d+%$/.test(o.range), o.range ?? "");
+  assert.ok(o.range && /^next quarter's revenue against the same quarter a year ago: [+−]?\d+% to [+−]?\d+%$/.test(o.range), o.range ?? "");
+  assert.equal(o.conflict ?? null, null, "a steady grower's chance and range agree");
   assert.equal(o.rangeBadge, "passed");
   assert.match(o.rangeBadgeTitle ?? "", /passed its own registered test on small companies/);
   // Read against all filers the labels are the all-filer verdicts, the same two.
@@ -158,4 +159,40 @@ test("asked-for companies are read before the cards, the lists and the rest, in 
   assert.deepEqual(secFigsOrder([...asked, "CHEAP", "LISTED"], ["BIG"], readAt, now, cards, new Set(asked)), ["NEVER", "OLDASK", "CHEAP", "LISTED", "BIG"]);
   // Without asks the order is as it was.
   assert.deepEqual(secFigsOrder(["CHEAP", "LISTED"], ["BIG"], readAt, now, { cheap: new Set(["CHEAP"]), settled: new Set<string>() }), ["CHEAP", "LISTED", "BIG"]);
+});
+
+test("a seasonal company whose chance and range point opposite ways is told so, with the basis and which one passed", () => {
+  // Apple's shape (owner 2026-12-12): a holiday quarter far above the others, about 8% up on a year ago.
+  const seasonal = quarters([119.6e9, 90.8e9, 85.8e9, 94.9e9, 124.3e9, 95.4e9, 94.0e9, 102.5e9]);
+  const o = outlook({ quarters: seasonal, results: revgrowthResults, small: false });
+  assert.equal(o.cls, "ok");
+  const e = o.estimate;
+  assert.ok(e.pGrow != null && e.pGrow >= 0.6 && e.next && e.next[1] < 0, "the two models disagree on this shape: that is the case being labelled");
+  assert.equal(readingsDisagree(e), true);
+  // Both are on one basis, and each says so.
+  assert.match(o.chance ?? "", /in 100 that next quarter beats a year ago/);
+  assert.match(o.range ?? "", /^next quarter's revenue against the same quarter a year ago: −\d+% to \+\d+%$/);
+  assert.match(o.conflict ?? "", /^These two readings disagree: the chance says next quarter is more likely than not above the same quarter a year ago, while the middle of the range \(−\d+%\) is below it\. They are two separate estimates of the same thing, each with its own test\. The range passed its test and the chance did not, so the range is the better-tested of the two\./);
+  assert.match(o.conflict ?? "", /pulled down by the latest quarter being \d+% below the quarter next quarter is compared with/);
+  // No figure moved: the note is words only.
+  assert.deepEqual(outlook({ quarters: seasonal, results: revgrowthResults, small: false }).estimate.next, e.next);
+  // Agreement, a missing part, or a hair's difference gets no note.
+  assert.equal(conflictNote({ pGrow: 0.84, next: [0.02, 0.08, 0.15], x: null }, "did not pass", "passed"), null);
+  assert.equal(conflictNote({ pGrow: 0.55, next: [-0.1, -0.01, 0.1], x: null }, "did not pass", "passed"), null);
+  assert.equal(conflictNote({ pGrow: null, next: [-0.1, -0.05, 0.1], x: null }, "untested", "passed"), null);
+  assert.match(conflictNote({ pGrow: 0.3, next: [-0.02, 0.06, 0.2], x: null }, "passed", "did not pass") ?? "", /more likely than not below .* is above it\. .* The chance passed its test and the range did not/);
+  assert.match(conflictNote({ pGrow: 0.3, next: [-0.02, 0.06, 0.2], x: null }, "untested", "untested") ?? "", /Neither has passed its test\.$/);
+});
+
+test("a quarter older than about 200 days is never the latest quarter", () => {
+  assert.equal(STALE_QUARTER_DAYS, 200);
+  assert.equal(quarterAgeDays("2026-09-30", "2026-12-12"), 73);
+  assert.equal(isStaleQuarter("2026-09-30", "2026-12-12"), false);
+  // A September quarter is still a quarterly filer's newest in late March, before its yearly report.
+  assert.equal(isStaleQuarter("2026-09-30", "2027-03-31"), false);
+  assert.equal(isStaleQuarter("2026-03-31", "2026-12-12"), true);
+  assert.equal(isStaleQuarter("2014-06-30", "2026-12-12"), true);
+  assert.equal(isStaleQuarter(null, "2026-12-12"), false);
+  assert.equal(whyStale("2014-06-30", true), "No recent quarterly figures: the last quarter on file ended 2014-06-30; this company files yearly (a foreign company on form 20-F or 40-F reports no quarters to the SEC). Its yearly figures are under Company figures. No revenue growth, cash burn or runway is read from a quarter that old.");
+  assert.match(whyStale("2025-06-30", false), /ended 2025-06-30; nothing newer has been filed with the SEC in a form the site reads\. No revenue growth, cash burn or runway/);
 });

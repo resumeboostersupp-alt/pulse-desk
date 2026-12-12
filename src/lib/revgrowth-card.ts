@@ -37,6 +37,13 @@ export type Outlook = {
    */
   rangeBadge?: Badge | null;
   rangeBadgeTitle?: string | null;
+  /**
+   * Said under the two readings when they point opposite ways (owner 2026-12-12: Apple read "84 in 100 that next
+   * quarter beats a year ago" beside a range of -11% to +5%). Both are estimates of the SAME thing, next quarter's
+   * revenue against the same quarter a year earlier, from two separately fitted and separately tested models; the
+   * note says so and which of the two passed its test. Null when they agree or either is missing.
+   */
+  conflict?: string | null;
   yearOn: string | null;
   reasons: Reason[];
   /** The factual record of past companies like it; null until the history has been scored. */
@@ -201,6 +208,35 @@ export function baseRateWords(b: BaseRate | null | undefined, band: number | nul
   return `Of ${nfmt(b.n)} past ${who}, ${bits.join("; ")}.`;
 }
 
+/** The chance and the middle of the range point opposite ways by more than a hair. */
+export function readingsDisagree(e: Pick<Estimate, "pGrow" | "next">): boolean {
+  if (e.pGrow == null || !e.next) return false;
+  return (e.pGrow >= 0.6 && e.next[1] < 0) || (e.pGrow <= 0.4 && e.next[1] > 0);
+}
+
+/**
+ * The plain note for a card whose chance and range disagree. They are two models of one outcome (the chance is a
+ * yes/no fit, register entry a; the range is a fit of the growth rate with the spread of its past misses, entry c),
+ * so they can disagree; the reader is told, and told which one passed its test. No figure is changed.
+ */
+export function conflictNote(e: Pick<Estimate, "pGrow" | "next" | "x">, chanceBadge: Badge, rangeBadge: Badge | null): string | null {
+  if (!readingsDisagree(e) || e.pGrow == null || !e.next) return null;
+  const up = e.pGrow >= 0.5;
+  const which =
+    rangeBadge === "passed" && chanceBadge !== "passed"
+      ? "The range passed its test and the chance did not, so the range is the better-tested of the two."
+      : chanceBadge === "passed" && rangeBadge !== "passed"
+        ? "The chance passed its test and the range did not, so the chance is the better-tested of the two."
+        : chanceBadge === "passed"
+          ? "Both passed their tests; neither is the firmer."
+          : "Neither has passed its test.";
+  // The range leans hardest on the latest quarter against the quarter next quarter is compared with; a seasonal
+  // business (a holiday quarter) has that gap every year, and the reader should know it is what moved the range.
+  const run = e.x ? e.x[FEATURES.indexOf("runrate")] : null;
+  const season = up && run != null && run <= -0.1 ? ` The range is pulled down by the latest quarter being ${plainPct(Math.exp(run) - 1)} below the quarter next quarter is compared with; for a business with a strong season that gap comes every year.` : "";
+  return `These two readings disagree: the chance says next quarter is ${up ? "more likely than not above" : "more likely than not below"} the same quarter a year ago, while the middle of the range (${pct0(e.next[1])}) is ${up ? "below" : "above"} it. They are two separate estimates of the same thing, each with its own test. ${which}${season}`;
+}
+
 const badgeOf = (status: RevgrowthResults["status"], small: Verdict | null | undefined): Badge => (status !== "scored" ? "untested" : small === "passed" ? "passed" : small === "did not pass" ? "did not pass" : "untested");
 
 /**
@@ -280,7 +316,8 @@ export function outlook(args: { quarters: readonly CardQuarter[]; results: Revgr
   const tag = (v: Verdict | null) => (v === "passed" ? "" : v === "did not pass" ? " (this part did not pass its test)" : " (untested)");
   if (e.pPace != null && words.includes("slow sharply")) base.chance += `; ${Math.round(e.pPace * 100)} in 100 that it keeps half its pace${tag(vB)}`;
   if (e.next) {
-    base.range = `expected ${pct0(e.next[0])} to ${pct0(e.next[2])}${tag(vC)}`;
+    // The basis is in the words themselves: the range is for the same thing the chance is about.
+    base.range = `next quarter's revenue against the same quarter a year ago: ${pct0(e.next[0])} to ${pct0(e.next[2])}${tag(vC)}`;
     base.rangeBadge = badgeOf(res.status, vC);
     const c = scored.entries.c[group];
     base.rangeBadgeTitle =
@@ -290,6 +327,7 @@ export function outlook(args: { quarters: readonly CardQuarter[]; results: Revgr
           ? `The expected range did not pass its registered test on ${small ? "small companies" : "all companies"} (${c.why}).`
           : `The expected range is untested on ${small ? "small companies" : "all companies"}: ${c.why}.`;
   }
+  base.conflict = conflictNote(e, base.badge, base.rangeBadge ?? null);
   if (e.pYear != null) base.yearOn = `${Math.round(e.pYear * 100)} in 100 that revenue is higher a year on${tag(vD)}`;
   base.text = `Revenue growth: ${base.verdict} (${[base.chance, base.range].filter(Boolean).join("; ")}).${rounded}`;
   return base;

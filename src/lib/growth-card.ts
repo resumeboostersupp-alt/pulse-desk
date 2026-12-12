@@ -121,6 +121,36 @@ export function whyNoCard(a: { symbol: string; listed: ListedAs; kept: { read: b
   return { status: "no-quarters", why: "The SEC holds no quarterly figures in US dollars for this company: a new listing that has not filed a quarterly report yet, or a foreign company on forms 20-F and 6-K." };
 }
 
+// ------------------------------------------------------------------ a last quarter too old to be called "latest"
+
+/**
+ * A quarterly filer's newest quarter is at most about six months old even just before its yearly report (a September
+ * quarter is still its newest in late March). Past this many days the newest stored quarter is not "the latest
+ * quarter" of anything: owner 2026-12-12, Alibaba read "Latest quarter (to 2014-06-30) revenue $2.5B ... no cash burn"
+ * from the one quarter in its 2014 listing papers, twelve years on. Such a company gets no revenue, burn, runway or
+ * growth reading from that quarter; the card says what is on file and stops.
+ */
+export const STALE_QUARTER_DAYS = 200;
+
+/** Whole days from a quarter's end to today (both YYYY-MM-DD); null when either is not a date. */
+export function quarterAgeDays(end: string | null | undefined, today: string): number | null {
+  const a = Date.parse(`${end ?? ""}T00:00:00Z`), b = Date.parse(`${today}T00:00:00Z`);
+  return Number.isFinite(a) && Number.isFinite(b) ? Math.round((b - a) / 86_400_000) : null;
+}
+
+export const isStaleQuarter = (end: string | null | undefined, today: string): boolean => {
+  const d = quarterAgeDays(end, today);
+  return d != null && d > STALE_QUARTER_DAYS;
+};
+
+/**
+ * The line for a company whose newest stored quarter is stale. `yearlySince`: the SEC copy holds a fiscal year that
+ * ended after that quarter (a foreign company that reports to the SEC once a year).
+ */
+export function whyStale(lastEnd: string, yearlySince: boolean): string {
+  return `No recent quarterly figures: the last quarter on file ended ${lastEnd}${yearlySince ? "; this company files yearly (a foreign company on form 20-F or 40-F reports no quarters to the SEC). Its yearly figures are under Company figures" : "; nothing newer has been filed with the SEC in a form the site reads"}. No revenue growth, cash burn or runway is read from a quarter that old.`;
+}
+
 // ------------------------------------------------------------------ the two-line summary
 
 const pct0 = (x: number) => fmtPct(x, 0);

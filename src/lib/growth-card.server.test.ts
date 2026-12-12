@@ -137,9 +137,36 @@ test("the sec figures step reads asked-for companies first, keeps their evidence
     deps: { contact: true, onLists: ["BOARD", "CARD"], cheap: ["CARD"], universe: ["BIG"], pauseMs: 0, read: async (s) => { asked.push(s); return s === "ASKED" ? { paused: false, status: "ok", raw: facts } : s === "LATER" ? { paused: false, status: "error" } : { paused: false, status: "ok" }; } },
   });
   assert.deepEqual(asked, ["ASKED", "LATER", "CARD", "BOARD", "BIG"], "the asks first, oldest first");
-  assert.match(note, /; 1 asked-for company served, 1 waiting$/);
+  assert.match(note, /; 1 asked-for company served, 1 waiting; wide list waits for the first day.s listing$/);
   const [kept] = await sql<{ value: { period: string } }>`select value from kv where key = 'revgrowth-evidence:ASKED'`;
   assert.equal(kept.value.period, "2026-09-30");
   const [left] = await sql<{ value: Record<string, number> }>`select value from kv where key = ${CARD_QUEUE_KEY}`;
   assert.deepEqual(Object.keys(left.value), ["LATER"], "a read that did not answer stays asked");
+});
+
+test("a company whose only quarter is twelve years old gets no latest-quarter reading, on its page or in a table", async () => {
+  // Alibaba's shape (owner 2026-12-12): one quarter from its 2014 listing papers, yearly reports (20-F) ever since.
+  const sql = await migratedDb();
+  const old = period("2014-06-30", 2.5e9, { operatingCashFlow: 1e9, cash: 9e9, form: "F-1" });
+  const data = { ...funds([]), entity: "Yearly Filer Ltd", quarters: [old], years: [period("2025-03-31", 130e9, { form: "20-F" }), period("2026-03-31", 140e9, { form: "20-F" })] };
+  await keep(sql, "sec-fundamentals:YRLY", { at: NOW - 3600_000, ok: true, cik: "0001577552", data });
+  await keep(sql, "day-quotes", { day: "2026-12-11", at: "2026-12-11T22:00:00Z", rows: { YRLY: [8.4, 8.1, 900000] } });
+  const card = await growthCardFor("YRLY", { sql, deps: deps({ kind: "a", etf: false, name: "Yearly Filer Ltd - ADS" }) });
+  assert.ok(card);
+  assert.equal(card.status, "no-quarters");
+  assert.equal(card.row, null, "no revenue, burn, runway or growth reading from that quarter");
+  assert.equal(card.business, null);
+  assert.equal(card.queued, false, "there is nothing newer for the SEC step to read");
+  assert.match(card.why ?? "", /^No recent quarterly figures: the last quarter on file ended 2014-06-30; this company files yearly \(a foreign company on form 20-F or 40-F/);
+  assert.doesNotMatch(JSON.stringify(card), /Latest quarter|no cash burn/);
+  // The table loader assembles the same way.
+  const { growthCardsFor } = await import("./growth-card.server.ts");
+  const many = await growthCardsFor(sql, [{ symbol: "YRLY", name: "Yearly Filer Ltd" }], { now: NOW });
+  assert.equal(many.get("YRLY")?.card.row, null);
+  assert.match(many.get("YRLY")?.card.why ?? "", /^No recent quarterly figures/);
+  // A quarterly filer whose newest quarter is two quarters back keeps its card.
+  await keep(sql, "sec-fundamentals:LATE", { at: NOW - 3600_000, ok: true, cik: "0001000001", data: { ...funds([20e6, 21e6, 22e6, 23e6, 25e6, 27e6, 29e6, null]) } });
+  const late = await growthCardFor("LATE", { sql, deps: deps() });
+  assert.equal(late?.status, "ok");
+  assert.equal(late?.row?.facts?.latestEnd, "2026-06-30");
 });

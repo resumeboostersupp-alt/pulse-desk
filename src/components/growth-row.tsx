@@ -256,6 +256,8 @@ const MARK: Record<Outlook["tone"], { mark: string; look: string; word: string }
  * the chance and the range when a scored model exists, the test badge, up to four reasons as facts, the record of past
  * companies like it, and the next report. Colour only on a passed test; an untested estimate reads in the plain text colour.
  */
+const capFirst = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : t);
+
 export function GrowthOutlookLine({ o, next, compact }: { o: Outlook; next: string | null; compact?: boolean }) {
   const b = BADGE_LOOK[o.badge];
   const look = o.notATrend ? AMBER : o.firm ? (o.tone === "supports" ? "text-up" : o.tone === "warns" ? "text-down" : "") : "";
@@ -278,13 +280,15 @@ export function GrowthOutlookLine({ o, next, compact }: { o: Outlook; next: stri
       {split && rb && (
         <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] leading-snug" data-testid="growth-range">
           <span>
-            <span className="text-muted">Next quarter on a year ago: </span>
-            <span className={o.rangeBadge === "passed" ? "font-semibold" : ""}>{o.range}</span>
-            <span className="text-muted">{o.rangeBadge === "passed" ? " (on history, 8 in 10 outcomes fell inside a range drawn this way)" : " (a range meant to hold 8 in 10 outcomes)"}</span>
+            {/* A copy saved before the range named its own basis reads "expected ..." and keeps the lead-in. */}
+            {o.range?.startsWith("expected") && <span className="text-muted">Next quarter's revenue against the same quarter a year ago: </span>}
+            <span className={o.rangeBadge === "passed" ? "font-semibold" : ""}>{o.range?.startsWith("expected") ? o.range : capFirst(o.range ?? "")}</span>
+            <span className="text-muted">{o.rangeBadge === "passed" ? " (8 in 10 past cases landed inside a range drawn this way)" : " (a range meant to hold 8 in 10 cases)"}</span>
           </span>
           <Pill tone={rb.tone} title={o.rangeBadgeTitle ?? undefined}>range: {rb.label}</Pill>
         </p>
       )}
+      {o.conflict && <p className={`mt-1 text-[12px] leading-snug ${AMBER}`} data-testid="growth-conflict">{o.conflict}</p>}
       {!compact && o.yearOn && <p className="text-[11px] text-muted">A year on: {o.yearOn}.</p>}
       {!compact && o.reasons.length > 0 && (
         <ul className="mt-1 space-y-0.5 text-[11px] leading-snug">

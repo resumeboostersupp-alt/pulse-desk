@@ -20,7 +20,7 @@ import type { Sql } from "./db.ts";
 import { computeFacts, newsLean, type NewsItem } from "./cheap-growth.ts";
 import { figureDoubts } from "./business-note.ts";
 import { digestShares } from "./cheap-context.ts";
-import { CARD_QUEUE_KEY, businessLine, cardRow, cardSymbol, cleanQueue, queueAdd, smallFor, whyNoCard, type CardQueue, type CardRow, type CardStatus, type ListedAs } from "./growth-card.ts";
+import { CARD_QUEUE_KEY, businessLine, cardRow, cardSymbol, cleanQueue, isStaleQuarter, queueAdd, smallFor, whyNoCard, whyStale, type CardQueue, type CardRow, type CardStatus, type ListedAs } from "./growth-card.ts";
 import { EVIDENCE_PREFIX, type Evidence } from "./revgrowth-evidence.ts";
 import { EVIDENCE_TRIED_KEY, SEC_FIGS_SOURCE } from "./sec-figures.ts";
 import type { Fundamentals } from "./outside/sec-facts.ts";
@@ -109,6 +109,54 @@ export async function queueCard(sql: Sql, symbol: string, nowMs: number): Promis
   }
 }
 
+type Parts = {
+  symbol: string;
+  givenName: string | null;
+  picked: { stored: { readAt: string; figures: import("./business-note.ts").NoteFigures | null }; from: keyof typeof SOURCE_WORDS } | null;
+  kept: Kept | null;
+  close: { close: number; day: string; source: string } | null;
+  listed: (ListedAs & { name?: string }) | null;
+  evidence: Evidence | null;
+  news: { readAt: string; items: NewsItem[] } | null;
+  ctxShares: SharesLike;
+  results: RevgrowthResults;
+  today: string;
+};
+
+/** A card from its stored parts (no query, no queue): the one place a card is put together, for one company or many. */
+function assemble(p: Parts): GrowthCard {
+  const { symbol, kept, close, listed } = p;
+  const keptRead = !!kept && typeof kept.at === "number";
+  // The page's own name for the company, unless it is only the ticker again; then the listing master's, then the SEC's.
+  const given = (p.givenName ?? "").trim().slice(0, 80);
+  const name = (given && given.toUpperCase() !== symbol ? given : "") || listed?.name || kept?.data?.entity || symbol;
+  const figures = p.picked?.stored.figures ?? null;
+  const quartersOnFile = (figures?.quarters ?? []).filter((q) => q.revenue).length;
+  const base = { symbol, name, row: null, business: null, source: null, readAt: p.picked?.stored.readAt ?? null, closeDay: close?.day ?? null, closeSource: close?.source ?? null, small: true, quartersOnFile, queued: false } as const;
+  const hasAnything = !!figures && ((figures.quarters ?? []).some((q) => q.revenue) || (figures.flows ?? []).some((f) => f.cash != null || f.ocf != null));
+  if (!hasAnything) {
+    const w = whyNoCard({ symbol, listed: listed ?? null, kept: { read: keptRead, onSecList: kept?.cik != null, ok: kept?.ok !== false, quarters: kept?.data?.quarters?.length ?? 0, years: kept?.data?.years?.length ?? 0 } });
+    return { ...base, status: w.status, why: w.why };
+  }
+  const quarters = (figures!.quarters ?? []).filter((q) => q.end <= p.today);
+  const flows = (figures!.flows ?? (figures!.balance ? [figures!.balance] : [])).filter((f) => f.end <= p.today);
+  // A newest quarter older than about 200 days is not "the latest quarter": no reading is made from it.
+  const lastEnd = [...quarters.filter((q) => q.revenue).map((q) => q.end), ...flows.filter((f) => f.cash != null || f.ocf != null).map((f) => f.end)].sort().pop() ?? null;
+  if (lastEnd && isStaleQuarter(lastEnd, p.today)) {
+    const yearlySince = (kept?.data?.years ?? []).some((y) => y.end > lastEnd);
+    return { ...base, status: "no-quarters", why: whyStale(lastEnd, yearlySince) };
+  }
+  const facts = computeFacts(figures!, p.today);
+  const lean = p.news ? newsLean(p.news.items, p.news.readAt) : null;
+  const shares: SharesLike = p.ctxShares ?? (kept?.data ? digestShares(kept.data) : null);
+  const small = smallFor(close?.close ?? null, facts?.ttm ?? null);
+  const row = cardRow({ symbol, name, close: close?.close ?? NaN, counted: true, facts, lean, quarters, flows, shares, news: p.news, evidence: p.evidence, doubts: figureDoubts(figures!, p.today), results: p.results, small });
+  return { ...base, status: "ok", why: null, row, business: businessLine(row), source: p.picked ? SOURCE_WORDS[p.picked.from] : null, small };
+}
+
+/** True when a card's "evidence from the latest report" is worth asking the SEC step for. */
+const wantsEvidence = (card: GrowthCard): boolean => !!card.row?.outlook && card.row.outlook.cls !== "too-few" && card.row.outlook.cls !== "no-revenue";
+
 /** One company's growth card from the store. Null only for a symbol that cannot be a US stock's. */
 export async function growthCardFor(symbolIn: string, opts: { sql?: Sql; name?: string | null; deps?: GrowthCardDeps } = {}): Promise<GrowthCard | null> {
   const symbol = cardSymbol(symbolIn);
@@ -130,42 +178,61 @@ export async function growthCardFor(symbolIn: string, opts: { sql?: Sql; name?: 
     sharesFor(sql, [symbol]).then((m) => m.get(symbol) ?? null).catch(() => null),
   ]);
   const kept = keptRow?.value ?? null;
-  const keptRead = !!kept && typeof kept.at === "number";
-  // The page's own name for the company, unless it is only the ticker again; then the listing master's, then the SEC's.
-  const given = (opts.name ?? "").trim().slice(0, 80);
-  const name = (given && given.toUpperCase() !== symbol ? given : "") || listed?.name || kept?.data?.entity || symbol;
-  const figures = picked?.stored.figures ?? null;
-  const quartersOnFile = (figures?.quarters ?? []).filter((q) => q.revenue).length;
-  const base = { symbol, name, row: null, business: null, source: null, readAt: picked?.stored.readAt ?? null, closeDay: close?.day ?? null, closeSource: close?.source ?? null, small: true, quartersOnFile } as const;
-
-  const hasAnything = !!figures && ((figures.quarters ?? []).some((q) => q.revenue) || (figures.flows ?? []).some((f) => f.cash != null || f.ocf != null));
-  if (!hasAnything) {
-    const w = whyNoCard({ symbol, listed: listed ?? null, kept: { read: keptRead, onSecList: kept?.cik != null, ok: kept?.ok !== false, quarters: kept?.data?.quarters?.length ?? 0, years: kept?.data?.years?.length ?? 0 } });
-    // Only a company the SEC step could still read is queued: never a fund or a symbol the SEC's list does not hold.
-    const queued = w.status === "unread" ? await queueCard(sql, symbol, now) : false;
-    return { ...base, status: w.status, why: queued || w.status !== "unread" || keptRead ? w.why : "Figures not read yet: nothing has been read from the SEC for this company, and the queue for the next reads is full just now. It is read when its turn comes.", queued };
-  }
-
-  const quarters = (figures!.quarters ?? []).filter((q) => q.end <= today);
-  const flows = (figures!.flows ?? (figures!.balance ? [figures!.balance] : [])).filter((f) => f.end <= today);
-  const facts = computeFacts(figures!, today);
   // Headlines: the Under $10 feed's stored copy when there is one, else the news store's stories tagged with the ticker.
   let news: { readAt: string; items: NewsItem[] } | null = storedNews?.value && Array.isArray(storedNews.value.items) ? storedNews.value : null;
-  if (!news) {
+  if (!news && picked?.stored.figures) {
     const stories = await (deps.stories ?? (async (s: string) => (await (await import("./news-pipeline.server.ts")).loadAssetNews(s, "equity", sql, now)).map((i) => ({ title: i.title, url: i.url, date: i.at }))))(symbol).catch(() => null);
     if (stories) news = { readAt: new Date(now).toISOString(), items: stories.filter((i) => Date.parse(i.date) > now - 14 * 86_400_000).slice(0, 20) };
   }
-  const lean = news ? newsLean(news.items, news.readAt) : null;
-  const shares: SharesLike = ctxShares ?? (kept?.data ? digestShares(kept.data) : null);
-  const small = smallFor(close?.close ?? null, facts?.ttm ?? null);
-  const row = cardRow({ symbol, name, close: close?.close ?? NaN, counted: true, facts, lean, quarters, flows, shares, news, evidence: evidenceRow?.value ?? null, doubts: figureDoubts(figures!, today), results, small });
-
+  const card = assemble({ symbol, givenName: opts.name ?? null, picked, kept, close, listed: listed ?? null, evidence: evidenceRow?.value ?? null, news, ctxShares, results, today });
+  if (!card.row) {
+    // Only a company the SEC step could still read is queued: never a fund or a symbol the SEC's list does not hold.
+    const queued = card.status === "unread" ? await queueCard(sql, symbol, now) : false;
+    const neverRead = !(kept && typeof kept.at === "number");
+    return { ...card, queued, why: card.status === "unread" && neverRead && !queued ? "Figures not read yet: nothing has been read from the SEC for this company, and the queue for the next reads is full just now. It is read when its turn comes." : card.why };
+  }
   // Evidence is read from the same SEC file by the "sec figures" step; a card without it waits in the queue once
   // (the step notes a company it tried and found nothing to keep for, so it does not wait for ever).
   let queued = false;
-  if (!evidenceRow && row.outlook && row.outlook.cls !== "too-few" && row.outlook.cls !== "no-revenue") {
+  if (!evidenceRow && wantsEvidence(card)) {
     const tried = (await kv<Record<string, number>>(sql, EVIDENCE_TRIED_KEY).catch(() => null))?.value ?? {};
     if (!(typeof tried[symbol] === "number" && now - tried[symbol] < 7 * 86_400_000)) queued = await queueCard(sql, symbol, now);
   }
-  return { ...base, status: "ok", why: null, queued, row, business: businessLine(row), source: picked ? SOURCE_WORDS[picked.from] : null, small };
+  return { ...card, queued };
+}
+
+/** What the wide list hands in for each company: its name, close and what the listing master says it is. */
+export type CardAsk = { symbol: string; name?: string | null; close?: { close: number; day: string; source: string } | null; listed?: (ListedAs & { name?: string }) | null };
+
+/**
+ * Many companies' cards in a handful of queries (the "All stocks under $10" table): the same parts and the same
+ * assembly as growthCardFor, without headlines (a table row shows none) and without queueing (the SEC step orders the
+ * wide list itself). `evidenceSettled` says whether a card's evidence is kept or was tried and had none.
+ */
+export async function growthCardsFor(sql: Sql, asks: readonly CardAsk[], opts: { now?: number; results?: RevgrowthResults } = {}): Promise<Map<string, { card: GrowthCard; evidenceSettled: boolean }>> {
+  const out = new Map<string, { card: GrowthCard; evidenceSettled: boolean }>();
+  const now = opts.now ?? Date.now();
+  const symbols = [...new Set(asks.map((a) => a.symbol))];
+  if (!symbols.length) return out;
+  const results = opts.results ?? (await import("./revgrowth-results.ts")).revgrowthResults;
+  const today = (await import("./nyse-calendar.ts")).newYorkNow(now).day;
+  const [{ figuresFor }, { sharesFor }] = await Promise.all([import("./growth-any.server.ts"), import("./cheap-accel.server.ts")]);
+  const keys = (prefix: string) => symbols.map((s) => `${prefix}${s}`);
+  const [picked, keptRows, evidenceRows, ctxShares, triedRow] = await Promise.all([
+    figuresFor(sql, symbols),
+    sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${keys(SEC)}::text[])`,
+    sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${keys(EVIDENCE_PREFIX)}::text[])`.catch(() => []),
+    sharesFor(sql, symbols).catch(() => new Map()),
+    kv<Record<string, number>>(sql, EVIDENCE_TRIED_KEY).catch(() => null),
+  ]);
+  const kept = new Map(keptRows.map((r) => [r.key.slice(SEC.length), asJson<Kept>(r.value)]));
+  const evidence = new Map(evidenceRows.map((r) => [r.key.slice(EVIDENCE_PREFIX.length), asJson<Evidence>(r.value)]));
+  const tried = triedRow?.value ?? {};
+  for (const a of asks) {
+    if (out.has(a.symbol)) continue;
+    const card = assemble({ symbol: a.symbol, givenName: a.name ?? null, picked: picked.get(a.symbol) ?? null, kept: kept.get(a.symbol) ?? null, close: a.close ?? null, listed: a.listed ?? null, evidence: evidence.get(a.symbol) ?? null, news: null, ctxShares: ctxShares.get(a.symbol) ?? null, results, today });
+    const settled = evidence.has(a.symbol) || (typeof tried[a.symbol] === "number" && now - tried[a.symbol] < 7 * 86_400_000) || !wantsEvidence(card);
+    out.set(a.symbol, { card, evidenceSettled: settled });
+  }
+  return out;
 }

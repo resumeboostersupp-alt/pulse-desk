@@ -209,6 +209,7 @@ import { PropsWeek } from "@/components/props-week";
 import { loadRecordExtra, type RecordExtra } from "@/lib/record-extra.functions";
 
 // The exploder study is large and only read when its tab opens (audit L15).
+const Under10Wide = lazy(() => import("@/components/under10-wide").then((m) => ({ default: m.Under10Wide })));
 const GrowthCardFor = lazy(() => import("@/components/growth-card").then((m) => ({ default: m.GrowthCardFor })));
 const GrowthCardSummary = lazy(() => import("@/components/growth-card").then((m) => ({ default: m.GrowthCardSummary })));
 const OptionsChain = lazy(() => import("@/components/options-chain").then((m) => ({ default: m.OptionsChain })));
@@ -1438,6 +1439,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
       { tab: "cheap", id: "bigmove", title: "Under $10: most likely to move big", cap: true, node: <Suspense fallback={<PartLoading name="Under $10: most likely to move big" rows={8} />}><BigMoveList groups={["stocks"]} band="under10" onOpenStock={openBreakout} /></Suspense> },
       { tab: "cheap", id: "drivers", title: "What's pushing these stocks", cap: true, node: <Suspense fallback={<PartLoading name="What's pushing these stocks" />}><DriversBoard list="under10" onOpen={openBreakout} /></Suspense> },
       { tab: "cheap", id: "squeeze", title: "Short squeeze watch", cap: true, node: <Suspense fallback={<PartLoading name="Short squeeze watch" />}><SqueezeWatch list="under10" onOpen={openBreakout} /></Suspense> },
+      { tab: "cheap", id: "wide", title: "All stocks under $10", node: <Suspense fallback={<PartLoading name="All stocks under $10" rows={8} />}><Under10Wide /></Suspense> },
       { tab: "cheap", id: "sweep", title: "More readings on cheap stocks", span: 6, node: <CheapSweepCard /> },
       { tab: "cheap", id: "trials", title: "Late-stage drug trials finishing soon", span: 6, cap: true, node: <TrialsSweep2Card /> },
       { tab: "options", id: "unusual", title: "Unusual options", cap: true, node: <Suspense fallback={<PartLoading name="Unusual options" rows={8} />}><UnusualOptions /></Suspense> },

@@ -91,6 +91,20 @@ export const SEC_FIGS_PER_PASS = 25;
 export const SEC_FIGS_PASS_MS = 20_000;
 /** The SEC allows 10 requests a second per user; this step takes at most 2. */
 export const SEC_FIGS_GAP_MS = 500;
+/**
+ * While a backlog waits (more companies due than an ordinary pass reads; under10all 2026-12-12, the wide Under $10
+ * list): up to 40 companies and 30 seconds a pass with a 300 ms pause, about 3 requests a second against the SEC's 10.
+ * With no backlog the ordinary limits above apply, so the step takes no extra time when nothing is due.
+ */
+export const SEC_FIGS_BACKLOG_PER_PASS = 40;
+export const SEC_FIGS_BACKLOG_MS = 30_000;
+export const SEC_FIGS_BACKLOG_GAP_MS = 300;
+
+/** One pass's limits for `due` companies waiting. */
+export function passPlan(due: number): { backlog: boolean; perPass: number; maxMs: number; gapMs: number } {
+  return due > SEC_FIGS_PER_PASS ? { backlog: true, perPass: SEC_FIGS_BACKLOG_PER_PASS, maxMs: SEC_FIGS_BACKLOG_MS, gapMs: SEC_FIGS_BACKLOG_GAP_MS } : { backlog: false, perPass: SEC_FIGS_PER_PASS, maxMs: SEC_FIGS_PASS_MS, gapMs: SEC_FIGS_GAP_MS };
+}
+
 /** A company's facts are read again after this long (filings come quarterly; company-fundamentals keeps a day). */
 export const SEC_FIGS_REREAD_DAYS = 7;
 
@@ -99,7 +113,7 @@ export const SEC_FIGS_REREAD_DAYS = 7;
  * then never read, then oldest read first. Only companies due (never read, or read over SEC_FIGS_REREAD_DAYS ago;
  * a failed read after a day) are returned.
  */
-export function secFigsOrder(onLists: readonly string[], universe: readonly string[], readAt: ReadonlyMap<string, { at: number; ok: boolean }>, nowMs: number, cards: CardsFirst | null = null, asked: ReadonlySet<string> | null = null): string[] {
+export function secFigsOrder(onLists: readonly string[], universe: readonly string[], readAt: ReadonlyMap<string, { at: number; ok: boolean }>, nowMs: number, cards: CardsFirst | null = null, asked: ReadonlySet<string> | null = null, wide: readonly string[] | null = null): string[] {
   // An Under $10 card with no "evidence from the latest report" yet (revgrowth2, 2026-12-09): the evidence is worked
   // out from the very file this step fetches, so the card's company goes first, and is due as soon as the reader will
   // fetch again (a kept copy under a day old is answered from the store, with no file to read the evidence from).
@@ -114,14 +128,27 @@ export function secFigsOrder(onLists: readonly string[], universe: readonly stri
     if (!e) return true;
     return nowMs - e.at > (e.ok ? SEC_FIGS_REREAD_DAYS : 1) * 86_400_000;
   };
-  const all = [...new Set([...onLists, ...universe])].filter(due);
+  // The wide Under $10 list (under10all stage B): after the asks, the cards and the lists a visitor is looking at,
+  // before the rest of the universe, in the order given (most traded first).
+  const wideAt = new Map<string, number>();
+  for (const s of wide ?? []) if (!wideAt.has(s)) wideAt.set(s, wideAt.size);
+  // A wide-list company whose evidence is not kept yet is due as soon as the reader will fetch its file again (a day
+  // after its last read), so its card is completed in days, not at the weekly re-read. It keeps its place in the wide
+  // list's order: it is not put ahead of the lists.
+  const wideEvidence = (s: string) => {
+    if (!cards || !wideAt.has(s) || cards.settled.has(s)) return false;
+    const e = readAt.get(s);
+    return !!e && e.ok && nowMs - e.at > 86_400_000;
+  };
+  const all = [...new Set([...onLists, ...(wide ?? []), ...universe])].filter((s) => due(s) || wideEvidence(s));
   const first = new Set(onLists);
   // A company a visitor's card asked for (under10all, 2026-12-12; kv "growth-card-queue") goes before everything,
   // in the order asked (onLists carries the asks first, oldest first).
   const askedAt = new Map<string, number>();
   if (asked) for (const s of onLists) if (asked.has(s) && !askedAt.has(s)) askedAt.set(s, askedAt.size);
-  const rank = (s: string) => (askedAt.has(s) ? -2 : wantsEvidence(s) ? -1 : first.has(s) ? 0 : readAt.has(s) ? 2 : 1);
-  return all.sort((a, b) => rank(a) - rank(b) || (askedAt.get(a) ?? 0) - (askedAt.get(b) ?? 0) || (readAt.get(a)?.at ?? 0) - (readAt.get(b)?.at ?? 0) || (a < b ? -1 : 1));
+  const rank = (s: string) => (askedAt.has(s) ? -2 : wantsEvidence(s) ? -1 : first.has(s) ? 0 : wideAt.has(s) ? 0.5 : readAt.has(s) ? 2 : 1);
+  const place = (s: string) => askedAt.get(s) ?? (first.has(s) ? 0 : wideAt.get(s) ?? 0);
+  return all.sort((a, b) => rank(a) - rank(b) || place(a) - place(b) || (readAt.get(a)?.at ?? 0) - (readAt.get(b)?.at ?? 0) || (a < b ? -1 : 1));
 }
 
 /** The Under $10 companies (the growth cards), and those whose evidence is already kept or was tried in the last week. */

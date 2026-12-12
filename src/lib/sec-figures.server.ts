@@ -24,8 +24,16 @@
 // evidence has not been read puts it in kv "growth-card-queue" (growth-card.server.ts). Those companies are read
 // before everything else here, oldest ask first, with the same pace and limits, and are treated as cards for the
 // evidence. An ask leaves the queue once the company has been read (or was found to need no read).
+//
+// THE WIDE UNDER $10 LIST (under10all stage B, 2026-12-12; rules in under10-wide.ts). This step also keeps "All stocks
+// under $10": before its reads it moves the list on to the newest whole listing (store only), it reads the list's
+// companies after the asks, the cards and the lists (most traded first), keeps their evidence from the same file, and
+// after its reads rebuilds the table the page shows. While more companies are due than an ordinary pass reads, a pass
+// takes up to 40 companies, 30 seconds and a 300 ms pause (about 3 requests a second against the SEC's 10); with no
+// backlog the ordinary 25 / 20 s / 500 ms apply (sec-figures.ts passPlan).
 import type { Sql } from "./db.ts";
-import { EVIDENCE_TRIED_KEY, SEC_FIGS_GAP_MS, SEC_FIGS_PASS_MS, SEC_FIGS_PER_PASS, passTiming, readTimeoutMs, secFigsOrder, storedFromKept, type SecStoredFigs } from "./sec-figures.ts";
+import { EVIDENCE_TRIED_KEY, SEC_FIGS_BACKLOG_MS, passPlan, passTiming, readTimeoutMs, secFigsOrder, storedFromKept, type SecStoredFigs } from "./sec-figures.ts";
+import { wideOrder, type WideState } from "./under10-wide.ts";
 import { EVIDENCE_PREFIX, evidenceFromFacts } from "./revgrowth-evidence.ts";
 import { CARD_QUEUE_KEY, cleanQueue, queueOrder, type CardQueue } from "./growth-card.ts";
 
@@ -79,6 +87,10 @@ export type SecFigsDeps = {
   onLists?: readonly string[];
   /** The Under $10 companies (default: the newest Under $10 session's members). */
   cheap?: readonly string[];
+  /** The wide Under $10 list, most traded first (default: kept by this step from the day's listing). null = none. */
+  wide?: readonly string[] | null;
+  /** The wide list's own inputs, for tests. */
+  wideDeps?: import("./under10-wide.server.ts").WideDeps;
   /** Companies a visitor's card asked for (default: kv "growth-card-queue"), oldest ask first. */
   asked?: readonly string[];
   universe?: readonly string[];
@@ -128,10 +140,31 @@ async function siteUniverse(): Promise<string[]> {
 export async function collectSecFigures(sql: Sql, opts: { now?: number; budgetMs?: number; deps?: SecFigsDeps } = {}): Promise<string> {
   const now = opts.now ?? Date.now();
   const deps = opts.deps ?? {};
+  // The wide Under $10 list moves on from the stored listing first: no host is asked, so it does not wait for the SEC.
+  let wideState: WideState | null = null;
+  let wideMoved = false;
+  let wideNoteFirst: string | null = null;
+  if (deps.wide === undefined) {
+    try {
+      const w = await (await import("./under10-wide.server.ts")).advanceWideList(sql, new Date(now), deps.wideDeps);
+      wideState = w.state;
+      wideMoved = w.changed;
+      wideNoteFirst = w.note;
+    } catch { /* the reads below do not depend on the wide list */ }
+  }
+  const wide = deps.wide === undefined ? wideOrder(wideState) : deps.wide ?? [];
+  const wideSet = new Set(wide);
+  const stepUntil = Date.now() + Math.max(0, opts.budgetMs ?? SEC_FIGS_BACKLOG_MS) + 2_500;
+  /** The wide list's table, rebuilt after the reads (or when the list moved), and its line for the run log. */
+  const withWide = async (note: string, read: number): Promise<string> => {
+    if (!wideState) return wideNoteFirst ? `${note}; ${wideNoteFirst}` : note;
+    const line = await (await import("./under10-wide.server.ts")).refreshWideView(sql, wideState, { moved: wideMoved, read, nowMs: now, until: stepUntil, deps: deps.wideDeps }).catch(() => null);
+    return [note, wideNoteFirst, line].filter(Boolean).join("; ");
+  };
   const contact = deps.contact ?? (await import("./outside/sec-contact.ts")).secContact() != null;
-  if (!contact) return "sec figures not run: no SEC contact is declared on this server, so nothing is asked of the SEC";
+  if (!contact) return withWide("sec figures not run: no SEC contact is declared on this server, so nothing is asked of the SEC", 0);
   const { loadFundamentals, secPausedAt } = await import("./company-fundamentals.server.ts");
-  if (!deps.read && (await secPausedAt(sql, now)) != null) return "sec figures paused: the SEC turned a request down in the last day";
+  if (!deps.read && (await secPausedAt(sql, now)) != null) return withWide("sec figures paused: the SEC turned a request down in the last day", 0);
   const lists = deps.onLists && deps.cheap ? null : await listsNow(sql);
   // Asked-for companies first: they join the lists a visitor is looking at, and the cards whose evidence is wanted.
   let queue: CardQueue = {};
@@ -141,18 +174,18 @@ export async function collectSecFigures(sql: Sql, opts: { now?: number; budgetMs
   const onLists = [...asked, ...(deps.onLists ?? lists!.all)];
   const cheapList = [...new Set([...(deps.cheap ?? lists?.cheap ?? []), ...asked])];
   const cheap = new Set(cheapList);
-  const { settled, tried } = await evidenceSettled(sql, cheapList, now);
+  const { settled, tried } = await evidenceSettled(sql, [...new Set([...cheapList, ...wide])], now);
   const universe = deps.universe ?? (await siteUniverse());
   const rows = await sql<{ key: string; at: string | null; ok: string | null }>`select key, value->>'at' as at, value->>'ok' as ok from kv where key like ${`${PREFIX}%`}`;
   const readAt = new Map<string, { at: number; ok: boolean }>();
   for (const r of rows) if (Number.isFinite(Number(r.at))) readAt.set(r.key.slice(PREFIX.length), { at: Number(r.at), ok: r.ok !== "false" });
   // The kept copies are keyed in the SEC's spelling; the lists use the site's.
   const seen = new Map<string, { at: number; ok: boolean }>();
-  for (const s of new Set([...onLists, ...universe])) {
+  for (const s of new Set([...onLists, ...wide, ...universe])) {
     const e = readAt.get(secSym(s));
     if (e) seen.set(s, e);
   }
-  const order = secFigsOrder(onLists, universe, seen, now, { cheap, settled }, askedSet);
+  const order = secFigsOrder(onLists, universe, seen, now, { cheap, settled }, askedSet, wide);
   // An ask the order does not hold needs no read (its copy is fresh and its evidence settled): it leaves the queue.
   // (One whose copy is under a day old but whose evidence is still wanted stays asked until the reader will fetch again.)
   const inOrder = new Set(order);
@@ -164,7 +197,9 @@ export async function collectSecFigures(sql: Sql, opts: { now?: number; budgetMs
     const v = await loadFundamentals(symbol, null, t, { sql, factsJson: async (cik) => { raw = await fetchCompanyFactsJson(cik, fetch, timeoutMs); return raw; } });
     return { paused: v.paused, status: v.status, raw };
   });
-  const budget = Math.max(0, Math.min(opts.budgetMs ?? SEC_FIGS_PASS_MS, SEC_FIGS_PASS_MS));
+  // More due than an ordinary pass reads: the backlog limits (40 companies, 30 s, 300 ms); otherwise the ordinary ones.
+  const plan = passPlan(order.length);
+  const budget = Math.max(0, Math.min(opts.budgetMs ?? plan.maxMs, plan.maxMs));
   const until = Date.now() + budget;
   let ok = 0;
   let none = 0;
@@ -177,10 +212,10 @@ export async function collectSecFigures(sql: Sql, opts: { now?: number; budgetMs
     // Served asks are taken out of the stored queue one by one, in the database, so an ask added while this pass ran is kept.
     if (!deps.asked && served.size) await sql`update kv set value = value - ${[...served]}::text[], at = now() where key = ${CARD_QUEUE_KEY}`.catch(() => undefined);
     const left = asked.length - served.size;
-    return asked.length ? `${note}; ${served.size} asked-for compan${served.size === 1 ? "y" : "ies"} served, ${left} waiting` : note;
+    return withWide(asked.length ? `${note}; ${served.size} asked-for compan${served.size === 1 ? "y" : "ies"} served, ${left} waiting` : note, ok + none);
   };
   for (const s of order) {
-    if (Date.now() >= until || ok + none + failed >= SEC_FIGS_PER_PASS) break;
+    if (Date.now() >= until || ok + none + failed >= plan.perPass) break;
     const t0 = Date.now();
     try {
       const got = await read(s, now, readTimeoutMs(until - t0));
@@ -190,7 +225,8 @@ export async function collectSecFigures(sql: Sql, opts: { now?: number; budgetMs
       else failed++;
       // Read (with figures or with none to read): the ask is served. A read that did not answer stays asked.
       if (askedSet.has(s) && (got.status === "ok" || got.status === "none")) served.add(s);
-      if (cheap.has(s) && !settled.has(s) && (got.raw != null || got.status === "none")) {
+      // A wide-list company's evidence is kept from the same file too (no extra request); it is not put first for it.
+      if ((cheap.has(s) || wideSet.has(s)) && !settled.has(s) && (got.raw != null || got.status === "none")) {
         const evidence = got.raw != null ? evidenceFromFacts(got.raw) : null;
         if (evidence) {
           await sql`insert into kv (key, value, at) values (${EVIDENCE_PREFIX + s}, ${JSON.stringify({ ...evidence, notRead: [] })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`.catch(() => undefined);
@@ -204,7 +240,7 @@ export async function collectSecFigures(sql: Sql, opts: { now?: number; budgetMs
       failed++;
     }
     slowest = Math.max(slowest, Date.now() - t0);
-    await sleep(deps.pauseMs ?? SEC_FIGS_GAP_MS);
+    await sleep(deps.pauseMs ?? plan.gapMs);
   }
   const reads = ok + none + failed;
   const left = Math.max(0, order.length - reads);

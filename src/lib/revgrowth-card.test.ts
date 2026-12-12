@@ -103,7 +103,7 @@ test("firm words only after a pass on small filers; otherwise 'model leans' with
   assert.equal(pass.firm, true);
   assert.ok(Object.keys({ "likely to continue": 1, "likely to keep growing but slow sharply": 1, "likely to keep growing, pace uncertain": 1 }).includes(pass.verdict), pass.verdict);
   assert.match(pass.chance as string, /^\d+ in 100 that next quarter beats a year ago/);
-  assert.match(pass.range as string, /^expected [+−]\d+% to \+\d+%$/);
+  assert.match(pass.range as string, /^next quarter's revenue against the same quarter a year ago: [+−]\d+% to \+\d+%$/);
   assert.match(pass.text, /^Revenue growth: likely to /);
   assert.equal(pass.baseRate, "Of 1,240 past small companies growing 60-100% with slowing pace, 91% were above the year-ago quarter the next quarter; their middle growth rate then was +48%; 62% kept at least half their pace.");
   assert.ok((pass.sortKey as number) > 0.5);

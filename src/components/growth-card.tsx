@@ -171,10 +171,14 @@ export function GrowthCardSummary({ symbol, name, panel = "company" }: { symbol:
                 <Pill tone={b.tone} title={o.badgeTitle}>{split && o.chance ? `chance: ${b.label}` : b.label}</Pill>
                 {split && rb && (
                   <>
-                    <span>{o.range}</span>
+                    <span>
+                      {o.range?.startsWith("expected") ? `next quarter's revenue against the same quarter a year ago: ${o.range}` : o.range}
+                      <span className="text-muted">{o.rangeBadge === "passed" ? " (8 in 10 past cases landed inside)" : ""}</span>
+                    </span>
                     <Pill tone={rb.tone} title={o.rangeBadgeTitle ?? undefined}>range: {rb.label}</Pill>
                   </>
                 )}
+                {o.conflict && <span className={`basis-full text-xs ${AMBER}`} data-testid="growth-summary-conflict">{o.conflict}</span>}
               </>
             ) : (
               <span className="text-muted">Revenue growth: no reading for this company.</span>

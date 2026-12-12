@@ -9,6 +9,25 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-12",
+    title: "Growth card: an old quarter is no longer called the latest, and the range says what it measures",
+    changes: [
+      { kind: "fix", text: "A company whose newest quarter on file is more than about 200 days old no longer gets a \"latest quarter\" reading. Alibaba showed revenue and \"no cash burn\" from a quarter that ended in June 2014, the one quarter in its listing papers; it has filed yearly since. Such a company now reads \"No recent quarterly figures: the last quarter on file ended ...\", says where it files yearly, and shows no revenue growth, cash burn or runway from that quarter, on its page, in the full card and in the All stocks under $10 table (where it no longer takes part in the sorts and filters)." },
+      { kind: "fix", text: "The expected range now says what it measures in the line itself: next quarter's revenue against the same quarter a year ago, with \"8 in 10 past cases landed inside\" beside it where the range passed its test. That is the same thing the chance is about." },
+      { kind: "fix", text: "Where the chance and the range point opposite ways, the card now says so. Apple read \"84 in 100 that next quarter beats a year ago\" beside a range of -11% to +5%. Both figures are as the two models give them: they are two separate estimates of the same outcome, each with its own test, and they can disagree, most often for a business with a strong season. The card now says they disagree, which of the two passed its test (the range did; the chance did not), and what pulled the range down. No figure and no test result changed." },
+    ],
+  },
+  {
+    date: "2026-12-12",
+    title: "Under $10: a growth card for every stock under $10",
+    changes: [
+      { kind: "feature", text: "Under $10 has a new sub-tab, \"All stocks under $10\": every US common stock and ADR whose last close is under $10, one row each, with price, the day's change, dollar volume, revenue growth on a year ago, whether growth is expected to continue and the expected range (each with its own test badge), cash runway, the change in the share count, the squeeze reading and the next report. Press a row for the company's whole growth card. The table sorts by any column, filters by sector, has revenue, growth band, runway and new this week, and downloads as a CSV." },
+      { kind: "feature", text: "A stock that falls under $10 joins the list that session and carries a \"new under $10 since\" mark for a trading week. One that rises to $10 or more stays for 20 sessions marked \"now above $10\", then leaves. Funds, warrants, units and rights are left out." },
+      { kind: "data", text: "This is a separate, wider list. The tested lists (Growing revenue, Early revenue, With good news, Price flags) keep their own rules, companies and records exactly as they were, and this list feeds none of them. No live record is kept for the wider list's growth readings yet, and each row says so." },
+      { kind: "data", text: "The companies are read from the SEC on the server, the most traded first. While companies are waiting, a read takes up to 40 companies and 30 seconds, twice an hour, at about 3 requests a second against the SEC's limit of 10; when none are waiting it goes back to 25 companies and 20 seconds. A row whose figures have not been read yet says \"figures not read yet (queued)\"." },
+    ],
+  },
+  {
+    date: "2026-12-12",
     title: "Marketstack: the reader stopped itself on its first run; fixed, and the comparison that gates its figures is built",
     changes: [
       { kind: "fix", text: "On its first run the Marketstack reader took one refusal (a kind of data the plan does not include) as a refusal of everything, marked two kinds of data it does have as missing, and counted requests that were never sent. It now reads what a refusal says: only the one kind of data is set aside, and nothing is counted unless a request is really made. The wrong marks clear themselves." },
