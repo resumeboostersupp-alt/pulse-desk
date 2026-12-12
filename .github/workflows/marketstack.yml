@@ -1,0 +1,27 @@
+name: marketstack
+# Nine times a day, asks the site to run its Marketstack reader once (/api/jobs?marketstack=run: at most 150
+# requests, about 20 price histories). The half-hourly collector alone reads about two histories a pass, which is
+# about half the pace the 15-year backfill needs. The site keeps its own count and its hard stop (80,000 a month,
+# counted per symbol); when a share is spent the call answers "waits" and costs nothing. About 1 minute a run.
+on:
+  schedule:
+    - cron: "23 1,4,7,9,12,15,18,20,22 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: marketstack
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - name: Run the Marketstack reader once
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl -sS -o out.json -w "%{http_code}\n" --max-time 300 -A "github-actions-watch" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://pulse-desk-kappa-two.vercel.app/api/jobs?marketstack=run" || echo "no answer"
+          head -c 1500 out.json || true
