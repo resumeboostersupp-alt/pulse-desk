@@ -130,6 +130,11 @@ export type NoteState = "ok" | "degraded" | "failed";
 
 export function noteState(note: string): NoteState {
   if (typeof note !== "string" || !note) return "ok";
+  // A count of nothing is not a fault: "311 picks ... (3899 read, 0 unknown to the feed, 0 failed)" was read as a failed
+  // step (2026-12-12). And a source that could not be read "just now" while the last figures stay on screen is a step
+  // cut short, not a failed one.
+  note = note.replace(/\b0 (failed|refused|stopped|unreadable)\b/gi, "none");
+  if (/could not be read just now/i.test(note) && !FAILED_NOTE.test(note.replace(/could not be read just now/gi, ""))) return "degraded";
   // "entries 0" after the close: every market's history failed to load (weekend runs still write the coins).
   if (FAILED_NOTE.test(note) || /^entries 0$/.test(note.trim())) return "failed";
   // "partial" and "too little time" are a step cut short even when the note also says what "waits for the next run"

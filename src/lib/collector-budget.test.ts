@@ -111,3 +111,10 @@ test("the earnings grader's note for a gated host is a standing refusal, not a n
   assert.deepEqual(s.fresh, []);
   assert.deepEqual(s.standing, [{ step: "grade earnings beat", host: "api.nasdaq.com" }]);
 });
+
+test("a count of zero failures is not a failure, and a source missed just now with its last figures kept is degraded (2026-12-12)", () => {
+  assert.equal(noteState("exploder-forward wrote 2026-12-11: 311 picks of 3116 eligible (3899 read, 0 unknown to the feed, 0 failed) (3.3 s)"), "ok");
+  assert.equal(noteState("strategic materials: prices up to date; awards: USAspending.gov could not be read just now; the figures below are the last ones read. (1.0 s)"), "degraded");
+  assert.equal(noteState("exploder-forward wrote 2026-12-11: 311 picks (3899 read, 12 failed)"), "failed");
+  assert.equal(noteState("the listing could not be read just now and the scan failed"), "failed");
+});

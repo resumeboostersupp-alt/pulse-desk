@@ -8,6 +8,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 
 export const CHANGELOG: Release[] = [
   {
+    date: "2026-12-12",
+    title: "Health check: two false alarms removed",
+    changes: [
+      { kind: "fix", text: "The health check counted a step as failed when its note said \"0 failed\", and counted a source that could not be read for a moment (with its last figures still shown) as a failure. The first now reads as fine and the second as a step cut short, so the header shows a failure only when something has really failed." },
+    ],
+  },
+  {
     date: "2026-12-09",
     title: "Bets: what outside sources say and what the media is saying now fill, and say why when they cannot",
     changes: [
