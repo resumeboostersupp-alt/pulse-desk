@@ -105,15 +105,25 @@ export type Budget = {
   catchupNames: number;
   catchupEverySessions: number | null;
   historyTickersAMonth: number;
+  /** "backfill" while more history is waiting than the small lane could read in a month; "steady" after. */
+  phase: "backfill" | "steady";
   reserve: number;
   text: string;
+  /** One plain sentence: how many US listings get every session's close, and how often the rest come round. */
+  plain: string;
 };
 /**
  * How the month's cap is spent. `us`: US listings in the queue; `world`: foreign listings (always daily).
  * Cost model "symbol": the daily lane buys cap*0.41/22 names a session and the rest of the US list comes round every
  * N sessions inside 31% of the cap. Cost model "request": every listing every session costs us/100 requests a day.
  */
-export function planBudget(plan: string | null | undefined, model: CostModel, counts: { us: number; world: number }): Budget {
+export const SHARES = {
+  /** While the 15-year history is being fetched: it is a one-off, so it gets the largest share until it is done. */
+  backfill: { daily: 0.3, catchup: 0.2, history: 0.4 },
+  /** After: the history lane only reads new listings, and its share goes to fresher closes. */
+  steady: { daily: 0.55, catchup: 0.33, history: 0.02 },
+} as const;
+export function planBudget(plan: string | null | undefined, model: CostModel, counts: { us: number; world: number; histTodo?: number | null }): Budget {
   const cap = capsFor(plan).perMonth;
   const us = Math.max(0, Math.floor(counts.us));
   const world = Math.max(0, Math.floor(counts.world));
@@ -121,30 +131,47 @@ export function planBudget(plan: string | null | undefined, model: CostModel, co
   let dailyNames: number;
   let catchupNames = 0;
   let every: number | null = null;
+  // Per-symbol counting is settled (2026-12-12: 83 symbols took 83 from the provider's own count), so the lanes are
+  // sized for it in two phases. Not yet counted (null) is read as "still to fetch".
+  const steadyHistory = Math.floor((cap * SHARES.steady.history) / HISTORY_UNITS);
+  const phase: "backfill" | "steady" = counts.histTodo == null || counts.histTodo > steadyHistory ? "backfill" : "steady";
+  const share = SHARES[phase];
   if (model === "request") {
     lanes.daily = Math.min(Math.floor(cap * 0.41), Math.ceil((us + world) / MAX_SYMBOLS) * SESSIONS_A_MONTH + SESSIONS_A_MONTH);
     dailyNames = Math.min(us, Math.floor(lanes.daily / SESSIONS_A_MONTH) * MAX_SYMBOLS - world);
     dailyNames = Math.max(0, dailyNames);
     lanes.history = Math.floor(cap * 0.5);
   } else {
-    lanes.daily = Math.floor(cap * 0.41);
+    lanes.daily = Math.floor(cap * share.daily);
     dailyNames = Math.max(0, Math.min(us, Math.floor(lanes.daily / SESSIONS_A_MONTH) - world));
     catchupNames = us - dailyNames;
-    lanes.catchup = catchupNames ? Math.floor(cap * 0.31) : 0;
+    lanes.catchup = catchupNames ? Math.floor(cap * share.catchup) : 0;
     // Each name costs one unit a refresh; N sessions between refreshes needs catchupNames * 22 / N units a month.
     every = catchupNames ? Math.min(SESSIONS_A_MONTH, Math.max(1, Math.ceil((catchupNames * SESSIONS_A_MONTH) / Math.max(1, lanes.catchup)))) : null;
-    lanes.history = Math.floor(cap * 0.15);
+    lanes.history = Math.floor(cap * share.history);
   }
   const spent = LANES.reduce((a, l) => a + lanes[l], 0);
   const reserve = Math.max(0, cap - spent);
   const historyTickersAMonth = Math.floor(lanes.history / (model === "symbol" ? HISTORY_UNITS : HISTORY_UNITS));
+  const n = (x: number) => x.toLocaleString("en-US");
+  const todo = counts.histTodo;
+  const months = todo != null && historyTickersAMonth > 0 ? Math.ceil(todo / historyTickersAMonth) : null;
+  const plain =
+    model === "symbol"
+      ? !us
+        ? "The work list is not built yet, so no US listing is updated."
+        : catchupNames
+          ? `${n(dailyNames)} of ${n(us)} US listings (the most traded) and all ${world} foreign listings get a new end-of-day price after every session; the other ${n(catchupNames)} US listings are updated in rotation, each about once every ${every} sessions` +
+            (phase === "backfill" ? `. That is the split while the 15-year history is still being fetched (${todo == null ? "not counted yet" : `${n(todo)} tickers to go, about ${months} month${months === 1 ? "" : "s"} at ${n(historyTickersAMonth)} a month`}); once it is done the daily group grows to about ${n(Math.max(0, Math.min(us, Math.floor((cap * SHARES.steady.daily) / SESSIONS_A_MONTH) - world)))}.` : ".")
+          : `All ${n(us)} US listings and all ${world} foreign listings get a new end-of-day price after every session.`
+      : `All ${n(us)} US listings and ${world} foreign listings get a new end-of-day price after every session.`;
   const text =
     `The site stops at ${cap.toLocaleString("en-US")} a month (the plan allows ${PLANS[planOf(plan)].perMonth.toLocaleString("en-US")}; past that each request is billed). ` +
     (model === "symbol"
       ? `Counted one per symbol asked for: ${dailyNames.toLocaleString("en-US")} US names and ${world} foreign listings after every session (${lanes.daily.toLocaleString("en-US")}), the other ${catchupNames.toLocaleString("en-US")} US listings every ${every ?? 0} sessions (${lanes.catchup.toLocaleString("en-US")}), `
       : `Counted one per request: all ${us.toLocaleString("en-US")} US listings and ${world} foreign listings after every session (${lanes.daily.toLocaleString("en-US")}), `) +
     `15-year history for ${historyTickersAMonth.toLocaleString("en-US")} tickers a month (${lanes.history.toLocaleString("en-US")}), the directory ${lanes.directory.toLocaleString("en-US")}, indexes, bonds, commodities and fund holdings ${lanes.misc.toLocaleString("en-US")}, ${reserve.toLocaleString("en-US")} left unspent.`;
-  return { cap, model, lanes, dailyNames, catchupNames, catchupEverySessions: every, historyTickersAMonth, reserve, text };
+  return { cap, model, lanes, dailyNames, catchupNames, catchupEverySessions: every, historyTickersAMonth, phase, reserve, text, plain };
 }
 /** A lane's share of one day: a twentieth of its month (so a month's lane cannot be spent in a day by a fault). */
 export const laneDayCap = (laneMonth: number): number => Math.max(1, Math.ceil(laneMonth / 20));
@@ -210,6 +237,39 @@ export function usageFromHeaders(headers: { forEach: (fn: (value: string, key: s
 // ------------------------------------------------------------------ symbols
 /** The site's symbol in Marketstack's form: upper case, class shares with a dot ("BRK-B" and "BRK/B" are "BRK.B"). */
 export const toMs = (symbol: string): string => String(symbol ?? "").trim().toUpperCase().replace(/[-/ ]+/g, ".");
+/**
+ * How a listing is ASKED for (fix of 2026-12-12, from Marketstack's own published ticker lists, read that day:
+ * supported_tickers_2.csv and v2_eod_tickers_finnworlds_tiingo.xlsx). Version 2 does not spell a foreign listing
+ * "SYMBOL.MIC" as version 1 did: 34,662 of London's 36,628 tickers end ".L", Frankfurt's Xetra ".DE", Paris ".PA",
+ * Tokyo ".T", and so on; only 10 of the site's 60 foreign listings exist at all in the old form. A US class share,
+ * preferred or warrant is spelled with a hyphen ("BRK-B", "BAC-PQ"): 11,099 US tickers carry one and none a dot.
+ * The first form is the one asked; the others are tried, one request each, only when the first has no rows.
+ */
+export const WORLD_SUFFIX: Readonly<Record<string, string>> = {
+  XLON: "L", XETRA: "DE", XETR: "DE", XPAR: "PA", XAMS: "AS", XSWX: "SW", XTKS: "T", XJPX: "T", XHKG: "HK", XKRX: "KS", XTAI: "TW",
+  XNSE: "NS", XASX: "AX", XTSE: "TO", XCSE: "CO", XOSL: "OL", XSTO: "ST", XMAD: "MC", XMIL: "MI",
+};
+export function askForms(symbol: string, scope: string): string[] {
+  const s = String(symbol ?? "").trim().toUpperCase();
+  if (scope === "world") {
+    const i = s.lastIndexOf(".");
+    const suffix = i > 0 ? WORLD_SUFFIX[s.slice(i + 1)] : undefined;
+    return suffix ? [`${s.slice(0, i)}.${suffix}`, s] : [s];
+  }
+  const hyphen = s.replace(/\./g, "-");
+  return hyphen === s ? [s] : [hyphen, s];
+}
+/** A request's address without the host: what a note or the health page may show (the key is never part of it). */
+export const shapeOf = (url: string): string => (url.startsWith(MS_BASE) ? url.slice(MS_BASE.length) : url).replace(/access_key=[^&]*/gi, "access_key=…").slice(0, 200);
+/** The error code in an answer's body, when it has one ({"error":{"code":"validation_error"}}). */
+export function errorCodeOf(body: string): string | null {
+  try {
+    const e = (JSON.parse(body) as { error?: { code?: unknown; type?: unknown } } | null)?.error;
+    return typeof e?.code === "string" ? e.code.slice(0, 60) : typeof e?.type === "string" ? e.type.slice(0, 60) : null;
+  } catch {
+    return null;
+  }
+}
 export const cleanSymbol = (s: string): string | null => (/^[A-Z0-9][A-Z0-9.\-]{0,19}$/.test(s) ? s : null);
 /** US venues by MIC as Marketstack names them (the EOD endpoint's own list: NASDAQ, NYSE, NYSE ARCA, BATS, PINK, OTCQB). */
 export const US_MICS: ReadonlySet<string> = new Set(["XNAS", "XNYS", "ARCX", "XASE", "BATS", "IEXG", "OTCM", "PINX", "OTCB", "OTCQ", "PINC", "PSGM", "EXPM", "XNGS", "XNCM", "XNMS", "OOTC"]);
@@ -222,7 +282,7 @@ const q = (params: Record<string, string | number | null | undefined>) =>
     .join("&");
 const syms = (symbols: readonly string[]) => symbols.map((s) => encodeURIComponent(s)).join(",");
 export const urls = {
-  eod: (symbols: readonly string[], from: string, to: string, offset = 0, sort: "ASC" | "DESC" = "DESC") => `${MS_BASE}/eod?symbols=${syms(symbols)}&${q({ date_from: from, date_to: to, limit: MAX_ROWS, offset, sort })}`,
+  eod: (symbols: readonly string[], from: string | null, to: string | null, offset = 0, sort: "ASC" | "DESC" = "DESC") => `${MS_BASE}/eod?symbols=${syms(symbols)}&${q({ date_from: from, date_to: to, limit: MAX_ROWS, offset, sort })}`,
   splits: (symbol: string, from?: string) => `${MS_BASE}/splits?symbols=${syms([symbol])}&${q({ date_from: from, limit: MAX_ROWS })}`,
   dividends: (symbol: string, from?: string) => `${MS_BASE}/dividends?symbols=${syms([symbol])}&${q({ date_from: from, limit: MAX_ROWS })}`,
   tickers: (offset: number) => `${MS_BASE}/tickerslist?${q({ limit: MAX_ROWS, offset })}`,
@@ -517,9 +577,9 @@ export type State = {
   pauseWhy: string | null;
   /** Endpoints the plan refused (403): written down with the day, never asked again. */
   restricted: Record<string, string>;
-  dir: { month: string | null; stage: "exchanges" | "tickers" | "done"; offset: number; tickers: number; us: number; exchanges: number };
-  queue: { builtAt: string | null; us: number; world: number; rankedAt: string | null };
-  history: { stored: number; empty: number; failed: number; emptyRun: number };
+  dir: { month: string | null; stage: "exchanges" | "tickers" | "done"; offset: number; tickers: number; us: number; exchanges: number; exRetry: string | null; exNote: string | null };
+  queue: { builtAt: string | null; us: number; world: number; rankedAt: string | null; histTodo: number | null };
+  history: { stored: number; empty: number; failed: number; emptyRun: number; retried: number };
   misc: { day: Record<string, string>; bad: string[]; commodityAt: number; histCursor: number };
   acc: { pos: number; pausedUntil: string | null; at: string | null };
   fill: { cursor: number; rows: number; at: string | null };
@@ -527,7 +587,7 @@ export type State = {
   updatedAt: string | null;
 };
 export const newState = (): State => ({
-  v: 2,
+  v: 3,
   usage: null,
   costEvidence: [],
   costWhy: null,
@@ -542,9 +602,9 @@ export const newState = (): State => ({
   pausedUntil: null,
   pauseWhy: null,
   restricted: {},
-  dir: { month: null, stage: "exchanges", offset: 0, tickers: 0, us: 0, exchanges: 0 },
-  queue: { builtAt: null, us: 0, world: 0, rankedAt: null },
-  history: { stored: 0, empty: 0, failed: 0, emptyRun: 0 },
+  dir: { month: null, stage: "exchanges", offset: 0, tickers: 0, us: 0, exchanges: 0, exRetry: null, exNote: null },
+  queue: { builtAt: null, us: 0, world: 0, rankedAt: null, histTodo: null },
+  history: { stored: 0, empty: 0, failed: 0, emptyRun: 0, retried: 0 },
   misc: { day: {}, bad: [], commodityAt: 0, histCursor: 0 },
   acc: { pos: 0, pausedUntil: null, at: null },
   fill: { cursor: 0, rows: 0, at: null },
@@ -561,6 +621,19 @@ export function mergeState(kept: Partial<State> | null | undefined): State {
     k.pausedUntil = null;
     k.pauseWhy = null;
     k.v = 2;
+  }
+  if ((k.v ?? 1) < 3) {
+    // The second build asked for foreign listings and class shares in spellings version 2 does not use, so its
+    // "empty" verdicts are not trusted: the work list is rebuilt with the right spellings on the next pass (which
+    // puts those tickers back in the queue), the run of empties starts again, and a history part that switched
+    // itself off over them is switched back on.
+    if (k.queue) k.queue = { ...k.queue, builtAt: null };
+    if (k.history) k.history = { ...k.history, emptyRun: 0 };
+    if (k.steps && k.steps.history === false && /had no history/.test(k.note ?? "")) {
+      k.steps = { ...k.steps, history: true };
+      k.note = null;
+    }
+    k.v = 3;
   }
   return { ...d, ...k, costEvidence: Array.isArray(k.costEvidence) ? k.costEvidence.slice(-6) : [], plan: planOf(k.plan), cost: k.cost === "request" ? "request" : "symbol", display: k.display === "research" ? "research" : "on", steps: { ...d.steps, ...(k.steps ?? {}) }, restricted: { ...(k.restricted ?? {}) }, dir: { ...d.dir, ...(k.dir ?? {}) }, queue: { ...d.queue, ...(k.queue ?? {}) }, history: { ...d.history, ...(k.history ?? {}) }, misc: { ...d.misc, ...(k.misc ?? {}) }, acc: { ...d.acc, ...(k.acc ?? {}) }, fill: { ...d.fill, ...(k.fill ?? {}) } };
 }
@@ -597,7 +670,7 @@ export function progressText(s: State | null): string {
   if (!s) return "Marketstack: never switched on.";
   if (!s.on) return "Marketstack: off (switch on with /api/jobs?mode=marketstack-on).";
   if (s.keyRefused) return "Marketstack: stopped, the key was not accepted (401).";
-  const parts = [`plan ${PLANS[s.plan].name}`, `counted per ${s.cost}`, `directory ${s.dir.stage === "done" ? `read (${s.dir.tickers.toLocaleString("en-US")} tickers, ${s.dir.us.toLocaleString("en-US")} on US venues)` : `being read (${s.dir.tickers.toLocaleString("en-US")} so far)`}`, `queue ${s.queue.us.toLocaleString("en-US")} US and ${s.queue.world} foreign listings`, `15-year history stored for ${s.history.stored.toLocaleString("en-US")} (${s.history.empty} empty, ${s.history.failed} failed)`];
+  const parts = [`plan ${PLANS[s.plan].name}`, `counted per ${s.cost}`, `directory ${s.dir.stage === "done" ? `read (${s.dir.tickers.toLocaleString("en-US")} tickers, ${s.dir.us.toLocaleString("en-US")} on US venues)` : `being read (${s.dir.tickers.toLocaleString("en-US")} so far)`}`, `queue ${s.queue.us.toLocaleString("en-US")} US and ${s.queue.world} foreign listings`, `15-year history stored for ${s.history.stored.toLocaleString("en-US")} (${s.history.empty} empty, ${s.history.failed} failed${s.history.retried ? `, ${s.history.retried} only on a second spelling or a plainer request` : ""})`];
   if (s.pausedUntil) parts.push(`paused until ${s.pausedUntil.slice(0, 16)}Z (${s.pauseWhy ?? "refused"})`);
-  return `Marketstack: ${parts.join("; ")}.`;
+  return `Marketstack: ${parts.join("; ")}. ${planBudget(s.plan, s.cost, s.queue).plain}`;
 }

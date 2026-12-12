@@ -27,14 +27,16 @@ import { politeFetch } from "./polite-fetch.ts";
 import { claimRun, finishRun, holderName } from "./run-lock.ts";
 import {
   COMMODITIES, EMPTY_RUN_STOP, FIELDS, HARD_STOP, HISTORY_TRIES, INDEX_WANTED, LANES, MAX_FUNDS_A_MONTH, MAX_INDEXES, MAX_ROWS, MAX_SYMBOLS, MS_HOST, MS_LABEL, MS_LICENCE, PACE_PAUSE_MS, PLANS, REFUSAL_PAUSE_MS, REQUEST_GAP_MS, SAMPLE_DAYS, SAMPLE_TICKERS, STEPS, WORLD_BONDS,
-  accuracyTable, benchmarkNames, capsFor, cleanSymbol, compareTicker, costFromDrop, findMarketstackKey, gate, judge, keyLine, laneDayCap, mergeState, miscRows, newState, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, planBudget, progressText, rankQueue, refusalOf, sampleKey, settleCost, splitAdjusted, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
-  type Accuracy, type Bar, type Budget, type Caps, type CostModel, type Dividend, type Endpoint, type Field, type LaneId, type OtherSeries, type Pack, type PlanId, type QueueSeed, type Shown, type Split, type State, type StepId, type TickerCheck,
+  accuracyTable, askForms, benchmarkNames, capsFor, cleanSymbol, compareTicker, costFromDrop, errorCodeOf, findMarketstackKey, gate, judge, keyLine, laneDayCap, mergeState, miscRows, newState, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, shapeOf, planBudget, progressText, rankQueue, refusalOf, sampleKey, settleCost, splitAdjusted, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
+  type Accuracy, type Bar, type DirExchange, type Budget, type Caps, type CostModel, type Dividend, type Endpoint, type Field, type LaneId, type OtherSeries, type Pack, type PlanId, type QueueSeed, type Shown, type Split, type State, type StepId, type TickerCheck,
 } from "./marketstack.ts";
 
 export const STATE_KEY = "marketstack-state";
 export const PROBE_KEY = "marketstack-probe";
 export const ACCURACY_KEY = "marketstack-accuracy";
 export const CLAIM_KEY = "marketstack-claim";
+/** Why history reads came back empty: every request made for the latest of them (no key, no price). */
+export const HISTORY_WHY_KEY = "marketstack-history-why";
 /** The collector's share of a pass, and a call of its own. */
 export const COLLECTOR_REQUESTS = 14;
 export const ROUTE_REQUESTS = 150;
@@ -185,7 +187,7 @@ type Got =
   | { kind: "failed"; why: string }
   | { kind: "quota"; why: string }
   | { kind: "limit" };
-type Ctx = { sql: Sql; s: State; deps: MsDeps; budget: Budget; made: number; units: number; max: number; lastAt: number; rateHeaders: Record<string, string>; };
+type Ctx = { sql: Sql; s: State; deps: MsDeps; budget: Budget; made: number; units: number; max: number; lastAt: number; rateHeaders: Record<string, string>; /** The last real answer's status and error code (null: none came). */ last?: { status: number | null; code: string | null } };
 const stopText = (g: Got): string =>
   g.kind === "quota" ? `waits: ${g.why}` : g.kind === "limit" ? "this pass's request ceiling is reached" : g.kind === "refused" ? (g.status ? `stopped: Marketstack answered ${g.status}; no request for a day` : "paused") : g.kind === "key" ? "stopped: the key was not accepted (401)" : g.kind === "restricted" ? "not on this plan" : g.kind === "missing" ? `answered ${g.status}` : g.kind === "failed" ? g.why : "ok";
 
@@ -207,6 +209,7 @@ async function ask(c: Ctx, endpoint: Endpoint, lane: LaneId, url: string, symbol
   const gap = deps.gapMs ?? REQUEST_GAP_MS;
   if (c.lastAt && gap > 0) await sleep(c.lastAt + gap - Date.now());
   c.lastAt = Date.now();
+  c.last = { status: null, code: null };
   let res: Response;
   try {
     res = await getter(deps)(withKey(url, key), { headers: { Accept: "application/json", "User-Agent": "PulseDesk/1.0" }, timeoutMs });
@@ -221,6 +224,7 @@ async function ask(c: Ctx, endpoint: Endpoint, lane: LaneId, url: string, symbol
   }
   // The provider's own count, from every real answer (refusals included): kept, shown on health, and used to tell
   // which way it counts a request for several symbols.
+  c.last = { status: res.status, code: res.status === 200 ? null : errorCodeOf(body.toString("utf8").slice(0, 4000)) };
   const use = usageFromHeaders(res.headers);
   Object.assign(c.rateHeaders, use.seen);
   if (use.remaining != null) {
@@ -262,7 +266,10 @@ async function ask(c: Ctx, endpoint: Endpoint, lane: LaneId, url: string, symbol
   if (body.length > MAX_BODY_BYTES) return { kind: "failed", why: "the answer is larger than this step reads" };
   try {
     const json = JSON.parse(body.toString("utf8")) as unknown;
-    if (json && typeof json === "object" && !Array.isArray(json) && "error" in json && !("data" in json)) return { kind: "failed", why: "answered an error" };
+    if (json && typeof json === "object" && !Array.isArray(json) && "error" in json && !("data" in json)) {
+      c.last = { status: 200, code: errorCodeOf(body.toString("utf8").slice(0, 4000)) ?? "error" };
+      return { kind: "failed", why: "answered an error" };
+    }
     return { kind: "ok", json, bytes: body.length, headers: res.headers };
   } catch {
     return { kind: "failed", why: "answered something that is not JSON" };
@@ -280,6 +287,17 @@ async function worldSymbols(deps: MsDeps): Promise<readonly string[]> {
   return deps.world ?? (await import("./sources4/parse.ts")).MS_SYMBOLS;
 }
 
+/** The history counters, from the table itself (a reset or a rebuilt list changes them; a running tally would drift). */
+async function recount(sql: Sql, s: State): Promise<void> {
+  const [r] = await sql<{ todo: number; stored: number; empty: number; failed: number }>`
+    select count(*) filter (where hist_status = 'todo')::int as todo, count(*) filter (where hist_status = 'stored')::int as stored,
+           count(*) filter (where hist_status = 'empty')::int as empty, count(*) filter (where hist_status = 'failed')::int as failed
+    from marketstack_queue where rank < 1000000`;
+  if (!r) return;
+  s.queue.histTodo = Number(r.todo);
+  s.history = { ...s.history, stored: Number(r.stored), empty: Number(r.empty), failed: Number(r.failed) };
+}
+
 /** The work list from the site's listing master and the foreign listings: rebuilt each month, ranks only ever re-ordered. */
 export async function buildQueue(sql: Sql, s: State, deps: MsDeps = {}): Promise<string> {
   const now = (deps.now ?? Date.now)();
@@ -295,37 +313,90 @@ export async function buildQueue(sql: Sql, s: State, deps: MsDeps = {}): Promise
     seen.add(symbol);
     seeds.push({ symbol, kind: m.kind, etf: m.etf, site: site.has(symbol), dollarVolume: kept.get(symbol) ?? null });
   }
-  const ranked = rankQueue(seeds).map((r, i) => ({ symbol: r.symbol, ms: r.symbol, scope: "us", kind: r.kind, etf: r.etf, site: r.site, rank: i + 1 }));
-  const world = (await worldSymbols(deps)).map((w) => w.toUpperCase()).filter((w) => cleanSymbol(w)).map((w) => ({ symbol: w, ms: w, scope: "world", kind: "s", etf: false, site: true, rank: 0 }));
+  // `ms` is the spelling asked for (askForms: "BRK-B", "SHEL.L"); `symbol` stays the site's own name for the listing.
+  const ranked = rankQueue(seeds).map((r, i) => ({ symbol: r.symbol, ms: askForms(r.symbol, "us")[0], scope: "us", kind: r.kind, etf: r.etf, site: r.site, rank: i + 1 }));
+  const world = (await worldSymbols(deps)).map((w) => w.toUpperCase()).filter((w) => cleanSymbol(w)).map((w) => ({ symbol: w, ms: askForms(w, "world")[0], scope: "world", kind: "s", etf: false, site: true, rank: 0 }));
   const all = [...world, ...ranked];
+  // In the statement below: a spelling that already brought a history is kept. A changed spelling takes back an
+  // "empty" or "failed" verdict reached under the old one, and lets a listing with no price yet be asked for again.
   for (let i = 0; i < all.length; i += 2000) {
     await sql`
       insert into marketstack_queue (symbol, ms_symbol, scope, kind, etf, site, rank)
       select r.symbol, r.ms, r.scope, r.kind, r.etf, r.site, r.rank from jsonb_to_recordset(${JSON.stringify(all.slice(i, i + 2000))}::jsonb) as r(symbol text, ms text, scope text, kind text, etf boolean, site boolean, rank int)
-      on conflict (symbol) do update set ms_symbol = excluded.ms_symbol, scope = excluded.scope, kind = excluded.kind, etf = excluded.etf, site = excluded.site, rank = excluded.rank`;
+      on conflict (symbol) do update set
+        ms_symbol = case when marketstack_queue.hist_status = 'stored' then marketstack_queue.ms_symbol else excluded.ms_symbol end,
+        hist_status = case when marketstack_queue.hist_status in ('empty', 'failed') and marketstack_queue.ms_symbol is distinct from excluded.ms_symbol then 'todo' else marketstack_queue.hist_status end,
+        hist_tries = case when marketstack_queue.hist_status in ('empty', 'failed') and marketstack_queue.ms_symbol is distinct from excluded.ms_symbol then 0 else marketstack_queue.hist_tries end,
+        eod_asked = case when marketstack_queue.hist_status <> 'stored' and marketstack_queue.eod_day is null and marketstack_queue.ms_symbol is distinct from excluded.ms_symbol then null else marketstack_queue.eod_asked end,
+        scope = excluded.scope, kind = excluded.kind, etf = excluded.etf, site = excluded.site, rank = excluded.rank`;
   }
   // A listing that left the master keeps its stored rows; it only stops being asked about.
   await sql`update marketstack_queue set rank = 1000000 + rank where scope = 'us' and rank < 1000000 and not (symbol = any(${ranked.map((r) => r.symbol)}::text[]))`;
   if (ranked.length) await sql`update marketstack_tickers t set in_master = exists (select 1 from marketstack_queue q where q.symbol = t.symbol and q.scope = 'us' and q.rank < 1000000) where t.us`;
-  s.queue = { builtAt: new Date(now).toISOString(), us: ranked.length, world: world.length, rankedAt: [...kept.values()].some((v) => v != null) ? new Date(now).toISOString() : s.queue.rankedAt };
+  s.queue = { builtAt: new Date(now).toISOString(), us: ranked.length, world: world.length, rankedAt: [...kept.values()].some((v) => v != null) ? new Date(now).toISOString() : s.queue.rankedAt, histTodo: s.queue.histTodo };
+  await recount(sql, s);
   return `work list built: ${ranked.length} US listings (${ranked.filter((r) => r.site).length} the site already scans; ${left} left out as not a plain symbol) and ${world.length} foreign listings`;
+}
+
+/** One page of exchanges into the table. When rows came but none could be read, the row's field NAMES are kept as the note. */
+async function storeExchanges(sql: Sql, s: State, json: unknown): Promise<DirExchange[]> {
+  const rows = [...new Map(parseExchanges(json).map((r) => [r.mic, r])).values()];
+  if (rows.length) {
+    await sql`
+      insert into marketstack_exchanges (mic, name, acronym, country, country_code, city, website, status)
+      select r.mic, r.name, r.acronym, r.country, r."countryCode", r.city, r.website, r.status from jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) as r(mic text, name text, acronym text, country text, "countryCode" text, city text, website text, status text)
+      on conflict (mic) do update set name = excluded.name, acronym = excluded.acronym, country = excluded.country, country_code = excluded.country_code, city = excluded.city, website = excluded.website, status = excluded.status, seen_at = now()`;
+    s.dir.exNote = null;
+  } else {
+    const data = (json as { data?: unknown } | null)?.data;
+    const first = Array.isArray(data) ? data[0] : data;
+    s.dir.exNote = Array.isArray(data) && !data.length ? "the exchange list answered with no rows" : `the exchange list's rows have no "mic"; their fields: ${first && typeof first === "object" ? Object.keys(first as object).slice(0, 14).join(", ") : typeof first}`;
+  }
+  return rows;
+}
+/** The exchange list on its own (at most 5 pages), for a month whose pass went past it with nothing stored. Tried once a month. */
+async function exchangesAgain(c: Ctx, until: number, month: string): Promise<string | null> {
+  const { s, sql, deps } = c;
+  const now = deps.now ?? Date.now;
+  let offset = 0;
+  let read = 0;
+  let stop: string | null = null;
+  for (let page = 0; page < 5 && until - now() >= STEP_FLOOR_MS; page++) {
+    const got = await ask(c, "exchanges", "directory", urls.exchanges(offset));
+    if (got.kind === "quota" || got.kind === "limit" || got.kind === "refused" || got.kind === "key") { stop = stopText(got); break; }
+    if (got.kind !== "ok") { s.dir.exNote = `the exchange list ${stopText(got)}${c.last?.code ? ` (${c.last.code})` : ""}`; s.dir.exRetry = month; break; }
+    const rows = await storeExchanges(sql, s, got.json);
+    read += rows.length;
+    s.dir.exchanges += rows.length;
+    const p = pagination(got.json);
+    offset += p?.count ?? rows.length;
+    if (!rows.length || !p || offset >= p.total) { s.dir.exRetry = month; break; }
+  }
+  await saveState(sql, s, now());
+  if (stop) return `exchange list: ${stop}`;
+  return `exchange list read again: ${read} exchanges${s.dir.exNote ? ` (${s.dir.exNote})` : ""}`;
 }
 
 async function stepDirectory(c: Ctx, until: number): Promise<string | null> {
   const { s, sql, deps } = c;
   const now = deps.now ?? Date.now;
   const month = dayOf(now()).slice(0, 7);
-  if (s.dir.month === month && s.dir.stage === "done") return s.queue.builtAt ? null : await buildQueue(sql, s, deps);
-  if (s.dir.month !== month) s.dir = { month, stage: "exchanges", offset: 0, tickers: 0, us: 0, exchanges: 0 };
+  // The first build's first run skipped the exchange list (it read a local refusal as "not on this plan") and went on
+  // to the tickers, so the month shows 0 exchanges. Once a month, a list that is still empty is read again here.
+  let again: string | null = null;
+  if (s.dir.month === month && s.dir.stage !== "exchanges" && !s.dir.exchanges && s.dir.exRetry !== month && !s.restricted.exchanges) again = await exchangesAgain(c, until, month);
+  if (s.dir.month === month && s.dir.stage === "done") return s.queue.builtAt ? again : [again, await buildQueue(sql, s, deps)].filter(Boolean).join("; ");
+  if (s.dir.month !== month) s.dir = { month, stage: "exchanges", offset: 0, tickers: 0, us: 0, exchanges: 0, exRetry: null, exNote: null };
   let pages = 0;
   let stop: string | null = null;
+  const notes0: string[] = [];
   const wasDone = s.dir.stage === "done";
   while (s.dir.stage !== "done" && until - now() >= STEP_FLOOR_MS) {
     const stage = s.dir.stage;
     const got = await ask(c, stage === "exchanges" ? "exchanges" : "tickerslist", "directory", stage === "exchanges" ? urls.exchanges(s.dir.offset) : urls.tickers(s.dir.offset));
     if (got.kind === "restricted" || got.kind === "missing") {
       // Not offered: the list is left as it is and the step goes on to the next part.
-      if (stage === "exchanges") { s.dir.stage = "tickers"; s.dir.offset = 0; continue; }
+      if (stage === "exchanges") { s.dir.exNote = `the exchange list ${stopText(got)}${c.last?.code ? ` (${c.last.code})` : ""}`; s.dir.stage = "tickers"; s.dir.offset = 0; continue; }
       s.dir.stage = "done";
       break;
     }
@@ -333,13 +404,7 @@ async function stepDirectory(c: Ctx, until: number): Promise<string | null> {
     pages++;
     const page = pagination(got.json);
     if (stage === "exchanges") {
-      const rows = parseExchanges(got.json);
-      if (rows.length) {
-        await sql`
-          insert into marketstack_exchanges (mic, name, acronym, country, country_code, city, website, status)
-          select r.mic, r.name, r.acronym, r.country, r."countryCode", r.city, r.website, r.status from jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) as r(mic text, name text, acronym text, country text, "countryCode" text, city text, website text, status text)
-          on conflict (mic) do update set name = excluded.name, acronym = excluded.acronym, country = excluded.country, country_code = excluded.country_code, city = excluded.city, website = excluded.website, status = excluded.status, seen_at = now()`;
-      }
+      const rows = await storeExchanges(sql, s, got.json);
       s.dir.exchanges += rows.length;
       s.dir.offset += page?.count ?? rows.length;
       if (!rows.length || !page || s.dir.offset >= page.total || s.dir.offset >= 10 * MAX_ROWS) { s.dir.stage = "tickers"; s.dir.offset = 0; }
@@ -359,7 +424,8 @@ async function stepDirectory(c: Ctx, until: number): Promise<string | null> {
     }
     await saveState(sql, s, now());
   }
-  const notes = [`directory: ${pages} page${pages === 1 ? "" : "s"} read (${s.dir.exchanges} exchanges, ${s.dir.tickers} tickers so far)${stop ? `; ${stop}` : ""}`];
+  if (again) notes0.push(again);
+  const notes = [...notes0, `directory: ${pages} page${pages === 1 ? "" : "s"} read (${s.dir.exchanges} exchanges, ${s.dir.tickers} tickers so far)${stop ? `; ${stop}` : ""}`];
   if ((s.dir.stage === "done" && !wasDone) || !s.queue.builtAt) notes.push(await buildQueue(sql, s, deps));
   return notes.join("; ");
 }
@@ -380,6 +446,27 @@ const stepBack = (day: string, sessions: number): string => {
   return d;
 };
 
+/**
+ * Which listing an answer row belongs to. The answer may spell a symbol as it was asked ("BRK-B", "SHEL.L"), with a
+ * dot for the hyphen, as the site's own name, or (foreign listings) as the bare symbol with the exchange beside it.
+ * The bare-symbol reading is used only in a request of foreign listings alone, and only when one listing has it.
+ */
+function matcher(batch: ReadonlyArray<{ symbol: string; ms_symbol: string }>, foreign: boolean): (symbol: string, exchange: string | null) => string | undefined {
+  const exact = new Map<string, string>();
+  const bare = new Map<string, string | null>();
+  for (const b of batch) {
+    for (const k of [b.ms_symbol.toUpperCase(), toMs(b.ms_symbol), b.symbol.toUpperCase()]) if (!exact.has(k)) exact.set(k, b.symbol);
+    if (foreign) {
+      const base = b.ms_symbol.toUpperCase().split(".")[0];
+      bare.set(base, bare.has(base) ? null : b.symbol);
+    }
+  }
+  return (symbol, exchange) => {
+    const s = symbol.toUpperCase();
+    return exact.get(s) ?? exact.get(toMs(s)) ?? (exchange ? exact.get(`${s}.${exchange.toUpperCase()}`) : undefined) ?? (foreign ? (bare.get(s) ?? undefined) : undefined);
+  };
+}
+
 async function eodLane(c: Ctx, until: number, lane: "daily" | "catchup", target: string): Promise<{ asked: number; rows: number; stop: string | null }> {
   const { s, sql, deps, budget } = c;
   const now = deps.now ?? Date.now;
@@ -390,19 +477,21 @@ async function eodLane(c: Ctx, until: number, lane: "daily" | "catchup", target:
   let stop: string | null = null;
   while (until - now() >= STEP_FLOOR_MS) {
     const due = lane === "daily"
-      ? await sql<{ symbol: string; ms_symbol: string; eod_day: string | null }>`select symbol, ms_symbol, eod_day::text as eod_day from marketstack_queue where (scope = 'world' or (scope = 'us' and rank <= ${budget.dailyNames})) and (eod_asked is null or eod_asked <= ${cutoff}::date) order by rank, symbol limit ${MAX_SYMBOLS}`
-      : await sql<{ symbol: string; ms_symbol: string; eod_day: string | null }>`select symbol, ms_symbol, eod_day::text as eod_day from marketstack_queue where scope = 'us' and rank > ${budget.dailyNames} and rank < 1000000 and (eod_asked is null or eod_asked <= ${cutoff}::date) order by eod_asked nulls first, rank limit ${MAX_SYMBOLS}`;
+      ? await sql<{ symbol: string; ms_symbol: string; eod_day: string | null; scope?: string }>`select symbol, ms_symbol, scope, eod_day::text as eod_day from marketstack_queue where (scope = 'world' or (scope = 'us' and rank <= ${budget.dailyNames})) and (eod_asked is null or eod_asked <= ${cutoff}::date) order by rank, symbol limit ${MAX_SYMBOLS}`
+      : await sql<{ symbol: string; ms_symbol: string; eod_day: string | null; scope?: string }>`select symbol, ms_symbol, scope, eod_day::text as eod_day from marketstack_queue where scope = 'us' and rank > ${budget.dailyNames} and rank < 1000000 and (eod_asked is null or eod_asked <= ${cutoff}::date) order by eod_asked nulls first, rank limit ${MAX_SYMBOLS}`;
     if (!due.length) break;
     // The window: back to the oldest stored day among them, never more than 7 sessions (daily) or the lane's turn.
     const oldest = due.map((d) => d.eod_day?.slice(0, 10)).filter((d): d is string => !!d).sort()[0];
     const sessions = Math.max(1, Math.min(lane === "daily" ? 7 : Math.max(every, 5), oldest ? sessionsBetween(oldest, target) : lane === "daily" ? 5 : every));
-    const batch = due.slice(0, Math.max(1, Math.min(MAX_SYMBOLS, Math.floor(MAX_ROWS / (sessions + 1)))));
+    // Foreign listings go in a request of their own: an answer row that names only "SAP" must never be read as the US listing.
+    const foreign = due[0].scope === "world";
+    const batch = due.filter((d) => (d.scope === "world") === foreign).slice(0, Math.max(1, Math.min(MAX_SYMBOLS, Math.floor(MAX_ROWS / (sessions + 1)))));
     const from = stepBack(target, sessions - 1);
     const got = await ask(c, "eod", lane, urls.eod(batch.map((b) => b.ms_symbol), from, addDays(target, 1)), batch.length);
     if (got.kind !== "ok" && got.kind !== "missing") { stop = stopText(got); break; }
     asked += batch.length;
-    const bySymbol = new Map(batch.map((b) => [b.ms_symbol.toUpperCase(), b.symbol]));
-    const bars = got.kind === "ok" ? parseEod(got.json).flatMap((b) => { const mine = bySymbol.get(b.symbol) ?? (b.exchange ? bySymbol.get(`${b.symbol}.${b.exchange.toUpperCase()}`) : undefined); return mine ? [{ ...b, symbol: mine }] : []; }) : [];
+    const mineOf = matcher(batch, foreign);
+    const bars = got.kind === "ok" ? parseEod(got.json).flatMap((b) => { const mine = mineOf(b.symbol, b.exchange); return mine ? [{ ...b, symbol: mine }] : []; }) : [];
     if (bars.length) {
       await storeEod(sql, bars);
       stored += bars.length;
@@ -446,6 +535,58 @@ async function storeEvents(sql: Sql, symbol: string, splits: readonly Split[], d
   if (dv.length) await sql`insert into marketstack_dividends (symbol, ex_day, amount, pay_day, record_day, declared_day, frequency) select r.symbol, r."exDay"::date, r.amount, r."payDay"::date, r."recordDay"::date, r."declaredDay"::date, r.frequency from jsonb_to_recordset(${JSON.stringify(dv)}::jsonb) as r(symbol text, "exDay" text, amount float8, "payDay" text, "recordDay" text, "declaredDay" text, frequency text) on conflict (symbol, ex_day) do update set amount = excluded.amount, pay_day = excluded.pay_day, record_day = excluded.record_day, declared_day = excluded.declared_day, frequency = excluded.frequency, read_at = now()`;
 }
 
+/** One request of a history read, as kept for the health page: what was asked (no key), and what came back. */
+export type HistoryTry = { how: "window" | "newest"; asked: string; shape: string; status: number | null; code: string | null; rows: number; total: number | null };
+export type HistoryWhy = {
+  at: string;
+  /** How many tickers ended empty, by what the LAST request for them answered ("200, 0 rows", "422 validation_error"). */
+  reasons: Record<string, number>;
+  /** The latest tickers called empty, newest first, each with every request made for it. */
+  empties: Array<{ symbol: string; at: string; tries: HistoryTry[] }>;
+  /** The latest tickers that only answered on a second spelling or a plainer request. */
+  rescued: Array<{ symbol: string; at: string; tries: HistoryTry[] }>;
+};
+export async function readHistoryWhy(sql: Sql): Promise<HistoryWhy | null> {
+  const [row] = await sql<{ value: unknown }>`select value from kv where key = ${HISTORY_WHY_KEY}`.catch(() => [] as Array<{ value: unknown }>);
+  return row ? asJson<HistoryWhy>(row.value) : null;
+}
+const reasonOf = (t: HistoryTry | undefined): string => (!t ? "nothing asked" : t.status == null ? "no answer" : `${t.status}${t.code ? ` ${t.code}` : ""}, ${t.rows} row${t.rows === 1 ? "" : "s"}`);
+
+type HistoryRead = { bars: Bar[]; bytes: number; asked: string | null; tries: HistoryTry[]; bad: Got | null };
+/**
+ * One ticker's history, in at most three kinds of request, each tried only when the one before had no rows on its
+ * first page: (1) the window, oldest first; (2) the plainest request there is (no dates, newest first), paged
+ * backwards until the window's start; (3) the same plain request in the other spelling. Every first page is written
+ * down. An answer that is not about the ticker (quota, pause, key, the pass's ceiling, no answer at all) ends the
+ * read as `bad`; so does a later page that fails, so half a history is never stored as a whole one.
+ */
+async function readHistory(c: Ctx, forms: readonly string[], from: string, today: string): Promise<HistoryRead> {
+  const plans: Array<{ form: string; how: "window" | "newest" }> = [{ form: forms[0], how: "window" }, { form: forms[0], how: "newest" }, ...forms.slice(1, 2).map((form) => ({ form, how: "newest" as const }))];
+  const tries: HistoryTry[] = [];
+  for (const plan of plans) {
+    const byDay = new Map<string, Bar>();
+    let bytes = 0;
+    // A thousand rows a page; five pages hold 19 years, so the page count has a ceiling of its own.
+    for (let page = 0; page < 5; page++) {
+      const url = plan.how === "window" ? urls.eod([plan.form], from, addDays(today, 1), page * MAX_ROWS, "ASC") : urls.eod([plan.form], null, null, page * MAX_ROWS, "DESC");
+      const got = await ask(c, "eod", "history", url, 1, 25_000);
+      const rows = got.kind === "ok" ? parseEod(got.json) : [];
+      const p = got.kind === "ok" ? pagination(got.json) : null;
+      if (page === 0) tries.push({ how: plan.how, asked: plan.form, shape: shapeOf(url), status: c.last?.status ?? null, code: c.last?.code ?? null, rows: rows.length, total: p?.total ?? null });
+      // Not on offer for this ticker in this form: a 404/406/422, or a 200 whose body is an error. The next form is tried.
+      const noSuch = got.kind === "missing" || (got.kind === "failed" && c.last?.status === 200);
+      if (noSuch && page === 0) break;
+      if (got.kind !== "ok") return { bars: [], bytes: 0, asked: null, tries, bad: got };
+      bytes += got.bytes;
+      for (const b of rows) if (b.day >= from) byDay.set(b.day, b);
+      if (!rows.length || !p || p.offset + p.count >= p.total) break;
+      if (plan.how === "newest" && rows.some((b) => b.day < from)) break;
+    }
+    if (byDay.size) return { bars: [...byDay.values()].sort((a, b) => (a.day < b.day ? -1 : 1)), bytes, asked: plan.form, tries, bad: null };
+  }
+  return { bars: [], bytes: 0, asked: null, tries, bad: null };
+}
+
 async function stepHistory(c: Ctx, until: number, maxTickers: number): Promise<string | null> {
   const { s, sql, deps } = c;
   const now = deps.now ?? Date.now;
@@ -453,63 +594,94 @@ async function stepHistory(c: Ctx, until: number, maxTickers: number): Promise<s
   const today = dayOf(now());
   const from = addDays(today, -Math.round(365.25 * PLANS[s.plan].historyYears));
   let done = 0;
+  let stored = 0;
+  let empty = 0;
   let stop: string | null = null;
+  const empties: HistoryWhy["empties"] = [];
+  const rescued: HistoryWhy["rescued"] = [];
+  const stops = (g: Got) => g.kind === "quota" || g.kind === "limit" || g.kind === "refused" || g.kind === "key" || g.kind === "restricted";
   while (done < maxTickers && until - now() >= HISTORY_FLOOR_MS) {
-    const [row] = await sql<{ symbol: string; ms_symbol: string; hist_tries: number }>`select symbol, ms_symbol, hist_tries from marketstack_queue where hist_status = 'todo' and rank < 1000000 order by rank, symbol limit 1`;
+    const [row] = await sql<{ symbol: string; ms_symbol: string; scope: string; hist_tries: number }>`select symbol, ms_symbol, scope, hist_tries from marketstack_queue where hist_status = 'todo' and rank < 1000000 order by rank, symbol limit 1`;
     if (!row) break;
-    const bars: Bar[] = [];
-    let bytes = 0;
-    let bad: Got | null = null;
-    let missing = false;
-    // Oldest first, a thousand rows a page; five pages hold 19 years, so the page count has a ceiling of its own.
-    for (let page = 0; page < 5; page++) {
-      const got = await ask(c, "eod", "history", urls.eod([row.ms_symbol], from, addDays(today, 1), page * MAX_ROWS, "ASC"), 1, 25_000);
-      if (got.kind === "missing") { missing = true; break; }
-      if (got.kind !== "ok") { bad = got; break; }
-      const rows = parseEod(got.json);
-      bytes += got.bytes;
-      bars.push(...rows.map((b) => ({ ...b, symbol: row.symbol })));
-      const p = pagination(got.json);
-      if (!rows.length || !p || p.offset + p.count >= p.total) break;
-    }
-    if (bad && (bad.kind === "quota" || bad.kind === "limit" || bad.kind === "refused" || bad.kind === "key" || bad.kind === "restricted")) { stop = stopText(bad); break; }
-    if (bad) {
+    // The stored spelling first, then the others this kind of listing can have.
+    const forms = [...new Set([row.ms_symbol.toUpperCase(), ...askForms(row.symbol, row.scope)])];
+    const read = await readHistory(c, forms, from, today);
+    const at = new Date(now()).toISOString();
+    if (read.bad && stops(read.bad)) { stop = stopText(read.bad); break; }
+    if (read.bad) {
       const tries = Number(row.hist_tries) + 1;
       const failed = tries >= HISTORY_TRIES;
       await sql`update marketstack_queue set hist_tries = ${tries}, hist_status = ${failed ? "failed" : "todo"}, hist_at = now() where symbol = ${row.symbol}`;
       if (failed) s.history.failed++;
-      stop = `partial: ${row.symbol} ${stopText(bad)}`;
+      stop = `partial: ${row.symbol} ${stopText(read.bad)}`;
       break;
     }
     done++;
-    if (missing || !bars.length) {
+    if (!read.bars.length || !read.asked) {
       await sql`update marketstack_queue set hist_status = 'empty', hist_at = now() where symbol = ${row.symbol}`;
+      empty++;
+      empties.push({ symbol: row.symbol, at, tries: read.tries });
       s.history.empty++;
       s.history.emptyRun++;
       if (s.history.emptyRun >= EMPTY_RUN_STOP) {
         s.steps.history = false;
         s.note = `${EMPTY_RUN_STOP} tickers in a row had no history`;
-        stop = `the history part switched itself off: ${s.note}; look at /api/jobs?marketstack=status, then marketstack=step&name=history&on=1`;
+        stop = `the history part switched itself off: ${s.note}; the reasons are under history on /api/jobs?marketstack=status; then marketstack=history-again`;
         break;
       }
       await saveState(sql, s, now());
       continue;
     }
-    await storePack(sql, row.symbol, bars, bytes);
+    const bars = read.bars.map((b) => ({ ...b, symbol: row.symbol }));
+    await storePack(sql, row.symbol, bars, read.bytes);
     // The two event lists, one request each; a list that is not offered or does not answer leaves the daily rows' own factors.
-    const sp = await ask(c, "splits", "history", urls.splits(row.ms_symbol, from));
-    const dv = sp.kind === "ok" || sp.kind === "missing" || sp.kind === "restricted" ? await ask(c, "dividends", "history", urls.dividends(row.ms_symbol, from)) : sp;
+    const sp = await ask(c, "splits", "history", urls.splits(read.asked, from));
+    const dv = sp.kind === "ok" || sp.kind === "missing" || sp.kind === "restricted" ? await ask(c, "dividends", "history", urls.dividends(read.asked, from)) : sp;
     await storeEvents(sql, row.symbol, sp.kind === "ok" ? parseSplits(sp.json) : [], dv.kind === "ok" ? parseDividends(dv.json) : []);
-    const last = bars.reduce((a, b) => (a.day > b.day ? a : b));
-    await sql`update marketstack_queue set hist_status = 'stored', hist_first = ${bars.reduce((a, b) => (a.day < b.day ? a : b)).day}::date, hist_at = now(), eod_day = greatest(coalesce(eod_day, ${last.day}::date), ${last.day}::date), dollar_volume = coalesce(${last.volume != null ? last.close * last.volume : null}::float8, dollar_volume) where symbol = ${row.symbol}`;
+    const last = bars[bars.length - 1];
+    // The spelling that answered is the one the daily requests use from now on.
+    await sql`update marketstack_queue set hist_status = 'stored', ms_symbol = ${read.asked}, hist_first = ${bars[0].day}::date, hist_at = now(), eod_day = greatest(coalesce(eod_day, ${last.day}::date), ${last.day}::date), dollar_volume = coalesce(${last.volume != null ? last.close * last.volume : null}::float8, dollar_volume) where symbol = ${row.symbol}`;
+    stored++;
     s.history.stored++;
     s.history.emptyRun = 0;
+    if (read.tries.length > 1) {
+      s.history.retried++;
+      rescued.push({ symbol: row.symbol, at, tries: read.tries });
+    }
     await saveState(sql, s, now());
     const halted = [sp, dv].find((g) => g.kind === "quota" || g.kind === "limit" || g.kind === "refused" || g.kind === "key");
     if (halted) { stop = stopText(halted); break; }
   }
   if (!done && !stop) return null;
-  return `history: ${done} ticker${done === 1 ? "" : "s"} read this pass; ${s.history.stored} stored, ${s.history.empty} empty, ${s.history.failed} failed${stop ? `; ${stop}` : ""}`;
+  if (empties.length || rescued.length) {
+    const was = (await readHistoryWhy(sql)) ?? { at: "", reasons: {}, empties: [], rescued: [] };
+    const reasons = { ...(was.reasons ?? {}) };
+    for (const e of empties) { const k = reasonOf(e.tries[e.tries.length - 1]); reasons[k] = (reasons[k] ?? 0) + 1; }
+    await keep(sql, HISTORY_WHY_KEY, { at: new Date(now()).toISOString(), reasons, empties: [...empties.reverse(), ...(was.empties ?? [])].slice(0, 40), rescued: [...rescued.reverse(), ...(was.rescued ?? [])].slice(0, 20) } satisfies HistoryWhy);
+  }
+  if (done) await recount(sql, s);
+  const first = empties[0];
+  return `history: ${done} ticker${done === 1 ? "" : "s"} read this pass (${stored} stored, ${empty} empty); in all ${s.history.stored} stored, ${s.history.empty} empty, ${s.history.failed} failed${first ? `; e.g. ${first.symbol} empty: ${first.tries.map((t) => `${t.asked} ${reasonOf(t)}`).join(", then ")}` : ""}${stop ? `; ${stop}` : ""}`;
+}
+
+/** Puts every ticker called empty or failed back in the history queue, in today's spelling (/api/jobs?marketstack=history-again). */
+export async function resetMarketstackHistory(sql: Sql, now: number = Date.now()): Promise<{ reset: number; state: State | null }> {
+  const s = await readState(sql);
+  if (!s) return { reset: 0, state: null };
+  const rows = await sql<{ symbol: string; scope: string }>`select symbol, scope from marketstack_queue where hist_status in ('empty', 'failed')`;
+  const fresh = rows.map((r) => ({ symbol: r.symbol, ms: askForms(r.symbol, r.scope)[0] }));
+  for (let i = 0; i < fresh.length; i += 2000) {
+    await sql`
+      update marketstack_queue q set hist_status = 'todo', hist_tries = 0, ms_symbol = r.ms, eod_asked = case when q.eod_day is null then null else q.eod_asked end
+      from jsonb_to_recordset(${JSON.stringify(fresh.slice(i, i + 2000))}::jsonb) as r(symbol text, ms text)
+      where q.symbol = r.symbol and q.hist_status in ('empty', 'failed')`;
+  }
+  s.history.emptyRun = 0;
+  if (!s.steps.history && /had no history/.test(s.note ?? "")) { s.steps.history = true; s.note = null; }
+  await recount(sql, s);
+  await sql`delete from kv where key = ${HISTORY_WHY_KEY}`.catch(() => undefined);
+  await saveState(sql, s, now);
+  return { reset: fresh.length, state: s };
 }
 
 // ---------------------------------------------------------------- stores for later tabs (indexes, bonds, commodities, fund holdings)
@@ -731,6 +903,12 @@ export async function runMarketstack(sql: Sql, opts: { until: number; source: st
       c.budget = planBudget(s.plan, s.cost, s.queue);
       if (note) notes.push(note);
     };
+    // A work list that was built before and is marked for rebuilding (new spellings) is rebuilt here, whatever parts
+    // are switched on: it asks nothing of Marketstack.
+    if (!s.queue.builtAt && s.queue.us + s.queue.world > 0) {
+      notes.push(await buildQueue(sql, s, deps));
+      c.budget = planBudget(s.plan, s.cost, s.queue);
+    }
     if (!paused) {
       await part("directory", () => stepDirectory(c, opts.until));
       await part("eod", () => stepEod(c, opts.until));
@@ -841,8 +1019,8 @@ export async function marketstackHealth(sql: Sql, deps: MsDeps = {}): Promise<Re
   const key = keyLine(envOf(deps));
   try {
     const s = await readState(sql);
-    const budget = planBudget(s?.plan, s?.cost ?? "symbol", s?.queue ?? { us: 0, world: 0 });
-    const [quota, probe, accuracy, counts] = await Promise.all([quotaNow(sql, s, budget, now), readProbe(sql), readAccuracy(sql), marketstackListingCounts(sql)]);
+    const budget = planBudget(s?.plan, s?.cost ?? "symbol", s?.queue ?? { us: 0, world: 0, histTodo: null });
+    const [quota, probe, accuracy, counts, why] = await Promise.all([quotaNow(sql, s, budget, now), readProbe(sql), readAccuracy(sql), marketstackListingCounts(sql), readHistoryWhy(sql)]);
     const display = s?.display ?? "on";
     return {
       key: { found: key.found, lookedFor: key.lookedFor },
@@ -851,6 +1029,14 @@ export async function marketstackHealth(sql: Sql, deps: MsDeps = {}): Promise<Re
       on: s?.on ?? false,
       steps: s?.steps ?? newState().steps,
       text: `Marketstack: ${key.text}. ${progressText(s)}`,
+      updates: budget.plain,
+      history: {
+        stored: s?.history.stored ?? 0, empty: s?.history.empty ?? 0, failed: s?.history.failed ?? 0, storedOnlyAfterARetry: s?.history.retried ?? 0, toRead: s?.queue.histTodo ?? null, emptyInARow: s?.history.emptyRun ?? 0,
+        // Why reads came back empty: every request made for the latest of them (address without the key; no price).
+        whyEmpty: why ? { at: why.at, reasons: why.reasons, latest: why.empties.slice(0, 12), storedAfterARetry: why.rescued.slice(0, 6) } : null,
+        again: "/api/jobs?marketstack=history-again puts every empty or failed ticker back in the queue",
+      },
+      directory: { stage: s?.dir.stage ?? null, tickers: s?.dir.tickers ?? 0, exchanges: s?.dir.exchanges ?? 0, exchangeNote: s?.dir.exNote ?? null },
       used: quota.text,
       providerCount: s?.usage ? { remaining: s.usage.remaining, limit: s.usage.limit, used: s.usage.limit != null ? s.usage.limit - s.usage.remaining : null, at: s.usage.at, text: `Marketstack's own count: ${s.usage.limit != null ? `${(s.usage.limit - s.usage.remaining).toLocaleString("en-US")} of ${s.usage.limit.toLocaleString("en-US")} used` : `${s.usage.remaining.toLocaleString("en-US")} left`} (as of ${s.usage.at.slice(0, 16)}Z). It runs by the plan's billing month, not the calendar month, and the site stops at 80% of it too.` } : null,
       countedPer: { now: s?.cost ?? "symbol", why: s?.costWhy ?? "the dearer reading, until the provider's own count shows which", evidence: s?.costEvidence ?? [] },

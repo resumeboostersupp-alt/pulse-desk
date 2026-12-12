@@ -27,6 +27,15 @@ export const CHANGELOG: Release[] = [
     ],
   },
   {
+    date: "2026-12-08",
+    title: "Marketstack: foreign listings and share classes are asked for under the right names",
+    changes: [
+      { kind: "fix", text: "The Marketstack reader asked for foreign listings and for share classes such as BRK.B under names Marketstack's current service does not use, so 56 of the 60 foreign listings had no price and their 15-year history came back empty. It now uses the names in Marketstack's own published list (for example SHEL.L and BRK-B)." },
+      { kind: "fix", text: "A history that comes back empty is asked for again in a plainer way before the stock is recorded as having none, and the health page now shows exactly what was asked and what came back." },
+      { kind: "data", text: "The month's 80,000 requests are re-divided now that Marketstack is known to count one per stock: while the 15-year history is being fetched (about two and a half months), about 1,030 of the most traded US listings get every day's close and the rest are updated about every 17 trading days; afterwards about 1,940 daily and the rest about every 10." },
+    ],
+  },
+  {
     date: "2026-12-12",
     title: "Marketstack: the reader stopped itself on its first run; fixed, and the comparison that gates its figures is built",
     changes: [

@@ -3,12 +3,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Sql } from "./db.ts";
+import { MS_SYMBOLS } from "./sources4/parse.ts";
 import { migratedDb } from "./test-pglite.ts";
 import {
-  HARD_STOP, LANES, MS_KEY_NAMES, MS_LICENCE, PLANS, accuracyTable, capsFor, compareTicker, costFromDrop, findMarketstackKey, gate, judge, keyLine, mergeState, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, planBudget, rankQueue, refusalOf, settleCost, splitAdjusted, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
+  HARD_STOP, LANES, MS_KEY_NAMES, MS_LICENCE, PLANS, accuracyTable, askForms, capsFor, compareTicker, costFromDrop, errorCodeOf, findMarketstackKey, gate, judge, keyLine, mergeState, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, planBudget, rankQueue, refusalOf, settleCost, shapeOf, splitAdjusted, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
   type Bar, type TickerCheck,
 } from "./marketstack.ts";
-import { PROBE_REQUESTS, clearMarketstackRefusals, marketstackCloses, marketstackDividends, marketstackHealth, marketstackListingCounts, probeMarketstack, readState, runMarketstack, setMarketstackCost, setMarketstackMode, setMarketstackPlan, setMarketstackStep, takeUnits, type MsDeps } from "./marketstack.server.ts";
+import { PROBE_REQUESTS, clearMarketstackRefusals, marketstackCloses, marketstackDividends, marketstackHealth, marketstackListingCounts, probeMarketstack, readHistoryWhy, readState, resetMarketstackHistory, runMarketstack, setMarketstackCost, setMarketstackMode, setMarketstackPlan, setMarketstackStep, takeUnits, type MsDeps } from "./marketstack.server.ts";
 
 const FAKE = "madeUpKey0123456789abcdef";
 const NOW = Date.parse("2026-12-10T12:00:00Z"); // a Thursday; the last session closed six hours ago is 2026-12-09
@@ -60,7 +61,16 @@ test("the month's budget never adds up to more than the cap, on either count", (
     }
   }
   const s = planBudget("professional", "symbol", { us: 13_000, world: 60 });
-  assert.equal(s.dailyNames, Math.floor(32_800 / 22) - 60);
+  assert.equal(s.phase, "backfill", "history not yet counted is read as still to fetch");
+  assert.deepEqual([s.lanes.daily, s.lanes.catchup, s.lanes.history], [24_000, 16_000, 32_000]);
+  assert.equal(s.dailyNames, Math.floor(24_000 / 22) - 60);
+  assert.equal(s.historyTickersAMonth, 5_333);
+  assert.match(s.plain, /^1,030 of 13,000 US listings \(the most traded\) and all 60 foreign listings get a new end-of-day price after every session; the other 11,970 US listings are updated in rotation, each about once every 17 sessions\./);
+  const after = planBudget("professional", "symbol", { us: 13_000, world: 60, histTodo: 0 });
+  assert.equal(after.phase, "steady");
+  assert.deepEqual([after.lanes.daily, after.lanes.catchup, after.lanes.history, after.dailyNames, after.catchupEverySessions], [44_000, 26_400, 1_600, 1_940, 10]);
+  assert.match(after.plain, /^1,940 of 13,000 US listings .* the other 11,060 US listings are updated in rotation, each about once every 10 sessions\.$/);
+  assert.match(planBudget("professional", "symbol", { us: 13_000, world: 60, histTodo: 9_000 }).plain, /9,000 tickers to go, about 2 months at 5,333 a month\); once it is done the daily group grows to about 1,940\.$/);
   assert.equal(s.catchupNames, 13_000 - s.dailyNames);
   assert.ok((s.catchupNames * 22) / (s.catchupEverySessions ?? 1) <= s.lanes.catchup, "the rest of the list fits its share");
   assert.match(s.text, /stops at 80,000 a month \(the plan allows 100,000/);
@@ -163,7 +173,8 @@ const world = (path: string, params: URLSearchParams): Answer => {
   if (path === "/v2/eod") {
     const symbols = (params.get("symbols") ?? "").split(",");
     if (params.get("sort") === "ASC") return { status: 200, body: page(symbols[0] === "SPY" ? [] : [eodRow(symbols[0], "2011-12-12", 50), eodRow(symbols[0], "2020-08-31", 25, { split_factor: 2 }), eodRow(symbols[0], "2026-12-09", 30, { dividend: 0.5 })]) };
-    return { status: 200, body: page(symbols.filter((s) => s !== "SPY").map((s) => (s.includes(".X") ? eodRow(s.split(".")[0], "2026-12-09", 30, { exchange: s.split(".")[1] }) : eodRow(s, "2026-12-09", 30)))) };
+    // A foreign listing answers as its bare symbol with the exchange beside it; a class share as it was asked.
+    return { status: 200, body: page(symbols.filter((s) => s !== "SPY").map((s) => (s.endsWith(".L") ? eodRow(s.split(".")[0], "2026-12-09", 30, { exchange: "XLON" }) : eodRow(s, "2026-12-09", 30)))) };
   }
   if (path === "/v2/splits") return { status: 200, body: page([{ date: "2020-08-31", split_factor: 2, stock_split: "2-for-1", symbol: params.get("symbols") }]) };
   if (path === "/v2/dividends") return { status: 200, body: page([{ date: "2026-12-09", dividend: 0.5, payment_date: "2026-12-20", symbol: params.get("symbols") }]) };
@@ -208,20 +219,22 @@ test("the step: directory, work list, end-of-day rows, history with its splits a
   assert.match(first.note, /directory: 2 pages read \(2 exchanges, 3 tickers so far\)/);
   assert.match(first.note, /work list built: 3 US listings \(0 the site already scans; 1 left out as not a plain symbol\) and 1 foreign listings/);
   assert.match(first.note, /end of day 2026-12-09: 4 most-traded and foreign names asked \(3 rows\)/);
-  assert.match(first.note, /history: 4 tickers read this pass; 3 stored, 1 empty, 0 failed/);
+  assert.match(first.note, /history: 4 tickers read this pass \(3 stored, 1 empty\); in all 3 stored, 1 empty, 0 failed; e\.g\. SPY empty: SPY 200, 0 rows, then SPY 200, 0 rows/);
   assert.ok(s.calls.every((c) => c.keyed), "every request carried the key, in its address only");
-  const eod = s.calls.find((c) => c.path === "/v2/eod" && c.params.get("sort") === "DESC");
-  assert.deepEqual(eod?.params.get("symbols")?.split(",").sort(), ["AAPL", "BRK.B", "SHEL.XLON", "SPY"]);
-  assert.equal(eod?.params.get("limit"), "1000");
+  // Asked in version 2's spellings, the foreign listing in a request of its own; stored under the site's own names.
+  const eod = s.calls.filter((c) => c.path === "/v2/eod" && c.params.get("sort") === "DESC" && c.params.get("date_from"));
+  assert.deepEqual(eod.map((c) => c.params.get("symbols")), ["SHEL.L", "AAPL,BRK-B,SPY"]);
+  assert.equal(eod[0].params.get("limit"), "1000");
   // What is stored.
   assert.deepEqual((await sql<{ symbol: string; in_master: boolean }>`select symbol, in_master from marketstack_tickers where us order by symbol`).map((r) => [r.symbol, r.in_master]), [["AAPL", true], ["GONE", false]]);
   assert.deepEqual((await sql<{ symbol: string; d: string }>`select symbol, day::text as d from marketstack_eod order by symbol`).map((r) => [r.symbol, r.d.slice(0, 10)]), [["AAPL", "2026-12-09"], ["BRK.B", "2026-12-09"], ["SHEL.XLON", "2026-12-09"]]);
   assert.deepEqual((await sql<{ symbol: string; hist_status: string; n: number | null }>`select q.symbol, q.hist_status, b.n from marketstack_queue q left join marketstack_bars b using (symbol) order by q.symbol`).map((r) => [r.symbol, r.hist_status, r.n]), [["AAPL", "stored", 3], ["BRK.B", "stored", 3], ["SHEL.XLON", "stored", 3], ["SPY", "empty", null]]);
   assert.equal((await sql<{ n: number }>`select count(*)::int as n from marketstack_splits`)[0].n, 3);
   assert.equal((await sql<{ n: number }>`select count(*)::int as n from marketstack_dividends`)[0].n, 3);
-  // Counted: 2 directory pages, 4 symbols in one end-of-day request, 4 history reads and 3 x 2 event lists.
-  assert.equal(await monthUsed(sql), 2 + 4 + 4 + 6);
-  assert.equal(first.requests, 2 + 1 + 4 + 6);
+  // Counted: 2 directory pages, 4 symbols in two end-of-day requests, 4 history reads (and one plainer second
+  // request for the empty one) and 3 x 2 event lists.
+  assert.equal(await monthUsed(sql), 2 + 4 + 5 + 6);
+  assert.equal(first.requests, 2 + 2 + 5 + 6);
   // The key is nowhere in what was kept.
   const kept = JSON.stringify([await sql`select key, value from kv`, await sql`select * from api_quota`, await sql`select * from marketstack_queue`, first]);
   assert.ok(!kept.includes(FAKE));
@@ -241,7 +254,7 @@ test("the step: directory, work list, end-of-day rows, history with its splits a
   assert.deepEqual([counts.master, counts.masterWithPrice, counts.masterWithHistory, counts.foreignWithPrice, counts.tickers, counts.exchanges], [3, 2, 2, 1, 3, 2]);
   const health = await marketstackHealth(sql, depsOf(s));
   assert.ok(!JSON.stringify(health).includes(FAKE));
-  assert.match(String(health.used), /^16 of 80,000 used this month \(the plan allows 100,000\)/);
+  assert.match(String(health.used), /^17 of 80,000 used this month \(the plan allows 100,000\)/);
 });
 
 test("a pass has a ceiling of its own on requests", async () => {
@@ -279,7 +292,7 @@ test("a 403 that says 'not on your plan' stops that ONE endpoint: it is written 
   assert.deepEqual(state.restricted, { exchanges: "2026-12-10" });
   assert.equal(state.pausedUntil, null, "no pause: the host is not rested for one endpoint's plan refusal");
   assert.deepEqual(s.calls.map((c) => c.path).slice(0, 3), ["/v2/exchanges", "/v2/tickerslist", "/v2/eod"], "the same pass goes straight on");
-  assert.match(run.note, /history: 4 tickers read this pass; 3 stored/);
+  assert.match(run.note, /history: 4 tickers read this pass \(3 stored, 1 empty\)/);
   assert.equal(s.calls.filter((c) => c.path === "/v2/exchanges").length, 1);
   // A month later the directory is due again: the refused endpoint is still not asked.
   const later = stub(answer);
@@ -314,7 +327,7 @@ test("a 403 that does NOT say so (a firewall, a hold, an empty body) marks no en
 
 test("a state kept by the first build (which mis-read refusals) has its marks and pause dropped once; `clear` drops them by hand", async () => {
   const old = mergeState({ on: true, restricted: { edgar: "2026-12-12", exchanges: "2026-12-12", eod: "2026-12-12" }, pausedUntil: "2026-12-12T20:00:00.000Z", pauseWhy: "eod answered 403" } as never);
-  assert.deepEqual([old.restricted, old.pausedUntil, old.v, old.on], [{}, null, 2, true]);
+  assert.deepEqual([old.restricted, old.pausedUntil, old.v, old.on], [{}, null, 3, true]);
   const kept = mergeState({ v: 2, restricted: { etfholdings: "2026-12-13" } } as never);
   assert.deepEqual(kept.restricted, { etfholdings: "2026-12-13" }, "marks made after the fix are kept");
   const sql = await migratedDb();
@@ -559,4 +572,164 @@ test("the later tabs' stores: indexes and bonds once a day, one commodity a pass
   const second = stub(answer);
   await runMarketstack(sql, { until: NOW + 120_000 + 200_000, source: "test", maxRequests: 150, deps: depsOf(second, { now: () => NOW + 120_000 }) });
   assert.deepEqual(second.calls.map((c) => [c.path, c.params.get("commodity_name")]), [["/v2/commodities", "silver"]]);
+});
+
+// ------------------------------------------------------------------ marketstack2c (2026-12-12): spellings, empty history reads, the exchange list
+test("spellings: a foreign listing is asked with its exchange's suffix, a class share with a hyphen; the old form is only the fallback", () => {
+  assert.deepEqual(askForms("SHEL.XLON", "world"), ["SHEL.L", "SHEL.XLON"]);
+  assert.deepEqual(askForms("sap.xetra", "world"), ["SAP.DE", "SAP.XETRA"]);
+  assert.deepEqual(askForms("7203.XTKS", "world"), ["7203.T", "7203.XTKS"]);
+  assert.deepEqual(askForms("NOVO-B.XCSE", "world"), ["NOVO-B.CO", "NOVO-B.XCSE"]);
+  assert.deepEqual(askForms("ABC.XXXX", "world"), ["ABC.XXXX"], "an exchange with no known suffix is asked as it is");
+  assert.deepEqual(askForms("BRK.B", "us"), ["BRK-B", "BRK.B"]);
+  assert.deepEqual(askForms("AAPL", "us"), ["AAPL"]);
+  // Every foreign listing the site asks for has a suffix form.
+  for (const w of MS_SYMBOLS) assert.equal(askForms(w, "world").length, 2, w);
+  assert.equal(shapeOf(withKey(urls.eod(["BRK-B"], null, null, 0, "DESC"), FAKE)), "/eod?symbols=BRK-B&limit=1000&offset=0&sort=DESC&access_key=…");
+  assert.equal(errorCodeOf(JSON.stringify({ error: { code: "validation_error", message: "x" } })), "validation_error");
+  assert.equal(errorCodeOf("<html>"), null);
+});
+
+const VALIDATION = { error: { code: "validation_error", message: "Request failed with validation error" } };
+/** A Marketstack where: OLD answers only the plain newest-first request, BRK only in its dotted spelling, NIL never. */
+const picky = (path: string, params: URLSearchParams): Answer => {
+  if (path !== "/v2/eod") return world(path, params);
+  const symbols = (params.get("symbols") ?? "").split(",");
+  const windowed = params.get("date_from") != null;
+  if (symbols.length > 1 || (windowed && params.get("sort") === "DESC")) return { status: 200, body: page([]) };
+  const sym = symbols[0];
+  if (sym === "OLD") return windowed ? { status: 422, body: VALIDATION } : { status: 200, body: page([eodRow("OLD", "2026-12-09", 9), eodRow("OLD", "2026-12-08", 8), eodRow("OLD", "2001-01-02", 1)]) };
+  if (sym === "BRK.B" && !windowed) return { status: 200, body: page([eodRow("BRK.B", "2026-12-09", 500)]) };
+  if (sym === "NIL") return windowed ? { status: 200, body: page([]) } : { status: 404, body: { error: { code: "not_found_error" } } };
+  return { status: 200, body: page([]) };
+};
+const PICKY_MASTER = [{ symbol: "BRK-B", kind: "s", etf: false }, { symbol: "NIL", kind: "s", etf: false }, { symbol: "OLD", kind: "s", etf: false }];
+async function pickyDb() {
+  const sql = await migratedDb();
+  await setMarketstackMode(sql, true, NOW);
+  await onlyStore(sql);
+  await setMarketstackStep(sql, "eod", false, NOW);
+  return sql;
+}
+
+test("an empty history read is tried again, plainer and then in the other spelling, before the ticker is called empty; every request is written down", async () => {
+  const sql = await pickyDb();
+  const s = stub(picky);
+  const run = await pass(sql, s, { master: async () => PICKY_MASTER, world: [] }, { maxRequests: 150, maxHistory: 20 });
+  assert.match(run.note, /history: 3 tickers read this pass \(2 stored, 1 empty\); in all 2 stored, 1 empty, 0 failed; e\.g\. NIL empty: NIL 200, 0 rows, then NIL 404 not_found_error, 0 rows/);
+  const hist = s.calls.filter((c) => c.path === "/v2/eod").map((c) => `${c.params.get("symbols")} ${c.params.get("date_from") ? "window" : "newest"} ${c.params.get("sort")}`);
+  assert.deepEqual(hist, ["BRK-B window ASC", "BRK-B newest DESC", "BRK.B newest DESC", "NIL window ASC", "NIL newest DESC", "OLD window ASC", "OLD newest DESC"]);
+  const q = await sql<{ symbol: string; ms_symbol: string; hist_status: string; n: number | null; first: string | null }>`select q.symbol, q.ms_symbol, q.hist_status, b.n, b.first_day::text as first from marketstack_queue q left join marketstack_bars b using (symbol) order by q.symbol`;
+  // The spelling that answered is kept for the daily requests; rows older than the window are not stored.
+  assert.deepEqual(q.map((r) => [r.symbol, r.ms_symbol, r.hist_status, r.n, r.first?.slice(0, 10) ?? null]), [["BRK.B", "BRK.B", "stored", 1, "2026-12-09"], ["NIL", "NIL", "empty", null, null], ["OLD", "OLD", "stored", 2, "2026-12-08"]]);
+  // Counted: every one of the seven history requests and the two event lists of each stored ticker; 3 directory pages.
+  assert.equal(await monthUsed(sql), 2 + 7 + 4);
+  const why = (await readHistoryWhy(sql))!;
+  assert.deepEqual(why.reasons, { "404 not_found_error, 0 rows": 1 });
+  assert.deepEqual(why.empties.map((e) => [e.symbol, e.tries.map((x) => [x.how, x.asked, x.status, x.code, x.rows, x.shape])]), [["NIL", [["window", "NIL", 200, null, 0, "/eod?symbols=NIL&date_from=2011-12-10&date_to=2026-12-11&limit=1000&offset=0&sort=ASC"], ["newest", "NIL", 404, "not_found_error", 0, "/eod?symbols=NIL&limit=1000&offset=0&sort=DESC"]]]]);
+  assert.deepEqual(why.rescued.map((e) => [e.symbol, e.tries.map((x) => `${x.asked} ${x.status} ${x.code ?? ""} ${x.rows}`)]), [["OLD", ["OLD 422 validation_error 0", "OLD 200  3"]], ["BRK.B", ["BRK-B 200  0", "BRK-B 200  0", "BRK.B 200  1"]]]);
+  const state = (await readState(sql))!;
+  assert.deepEqual([state.history.stored, state.history.empty, state.history.retried, state.queue.histTodo], [2, 1, 2, 0]);
+  const health = (await marketstackHealth(sql, depsOf(s))) as { history: { empty: number; whyEmpty: { reasons: Record<string, number>; latest: unknown[] } }; text: string; updates: string };
+  assert.equal(health.history.empty, 1);
+  assert.equal(health.history.whyEmpty.latest.length, 1);
+  assert.match(health.text, /2 only on a second spelling or a plainer request/);
+  assert.match(health.updates, /^All 3 US listings and all 0 foreign listings get a new end-of-day price after every session\.$/);
+  assert.ok(!JSON.stringify([health, why, run]).includes(FAKE));
+});
+
+test("history-again puts empty and failed tickers back in the queue, and the retries can never pass the month's stop", async () => {
+  const sql = await pickyDb();
+  const s = stub(picky);
+  const deps = { master: async () => PICKY_MASTER, world: [] as string[] };
+  await pass(sql, s, deps, { maxRequests: 150, maxHistory: 20 });
+  await sql`update marketstack_queue set hist_status = 'failed', hist_tries = 3 where symbol = 'OLD'`;
+  const r = await resetMarketstackHistory(sql, NOW);
+  assert.deepEqual([r.reset, r.state?.queue.histTodo, r.state?.history.empty, r.state?.history.failed, r.state?.history.emptyRun], [2, 2, 0, 0, 0]);
+  assert.equal(await readHistoryWhy(sql), null, "the reasons kept under the old verdicts are cleared");
+  assert.deepEqual((await sql<{ symbol: string; hist_status: string; hist_tries: number }>`select symbol, hist_status, hist_tries from marketstack_queue order by symbol`).map((x) => [x.symbol, x.hist_status, Number(x.hist_tries)]), [["BRK.B", "stored", 0], ["NIL", "todo", 0], ["OLD", "todo", 0]]);
+  // One unit left in the month: the first request for NIL is made, its retry is not, and NIL is NOT called empty.
+  await setUsed(sql, HARD_STOP - 1);
+  const before = s.calls.length;
+  const run = await pass(sql, s, deps, { maxRequests: 150, maxHistory: 20 });
+  assert.equal(s.calls.length, before + 1);
+  assert.equal(await monthUsed(sql), HARD_STOP);
+  assert.match(run.note, /waits: /);
+  assert.equal((await sql<{ hist_status: string }>`select hist_status from marketstack_queue where symbol = 'NIL'`)[0].hist_status, "todo");
+  // A history part that switched itself off over a run of empties is switched back on by the reset.
+  await sql`update marketstack_queue set hist_status = 'empty' where symbol = 'NIL'`;
+  await setMarketstackStep(sql, "history", false, NOW);
+  await sql`update kv set value = jsonb_set(value::jsonb, '{note}', '"25 tickers in a row had no history"') where key = 'marketstack-state'`;
+  assert.equal((await resetMarketstackHistory(sql, NOW)).state?.steps.history, true);
+});
+
+test("a state kept by the second build: the work list is rebuilt in the new spellings and verdicts reached under the old ones are taken back", async () => {
+  const healed = mergeState({ v: 2, on: true, steps: { history: false }, note: "25 tickers in a row had no history", queue: { builtAt: "2026-12-12T10:00:00.000Z", us: 3, world: 1, rankedAt: null }, history: { stored: 1, empty: 19, failed: 0, emptyRun: 19 } } as never);
+  assert.deepEqual([healed.v, healed.queue.builtAt, healed.history.emptyRun, healed.steps.history, healed.note, healed.queue.us], [3, null, 0, true, null, 3]);
+  assert.equal(mergeState({ v: 2, steps: { history: false }, note: null } as never).steps.history, false, "a part switched off by hand stays off");
+  assert.equal(mergeState({ v: 3, queue: { builtAt: "x" } } as never).queue.builtAt, "x");
+  const sql = await migratedDb();
+  const s = stub(world);
+  await setMarketstackMode(sql, true, NOW);
+  await onlyStore(sql);
+  await pass(sql, s, {}, { maxRequests: 150, maxHistory: 20 });
+  // As the second build left it: the old spellings, the foreign listing and the class share called empty, no price.
+  await sql`update marketstack_queue set ms_symbol = symbol, hist_status = 'empty', eod_day = null where symbol in ('SHEL.XLON', 'BRK.B')`;
+  await sql`update kv set value = (value::jsonb - 'v') || '{"v":2}'::jsonb where key = 'marketstack-state'`;
+  await sql`update marketstack_queue set eod_asked = '2026-12-09'`;
+  const before = s.calls.length;
+  const run = await pass(sql, s, {}, { maxRequests: 150, maxHistory: 20 });
+  assert.match(run.note, /work list built: 3 US listings/);
+  assert.match(run.note, /end of day 2026-12-09: 2 most-traded and foreign names asked \(2 rows\)/, "the two with no price are asked for again in the new spelling, the others are not");
+  assert.deepEqual(s.calls.slice(before).filter((c) => c.path === "/v2/eod" && c.params.get("sort") === "ASC").map((c) => c.params.get("symbols")), ["SHEL.L", "BRK-B"]);
+  assert.deepEqual((await sql<{ symbol: string; ms_symbol: string; hist_status: string }>`select symbol, ms_symbol, hist_status from marketstack_queue order by symbol`).map((x) => [x.symbol, x.ms_symbol, x.hist_status]), [["AAPL", "AAPL", "stored"], ["BRK.B", "BRK-B", "stored"], ["SHEL.XLON", "SHEL.L", "stored"], ["SPY", "SPY", "empty"]]);
+});
+
+test("a foreign listing's row is never read as the US listing of the same symbol", async () => {
+  const sql = await migratedDb();
+  const s = stub((path, params) => {
+    if (path !== "/v2/eod") return world(path, params);
+    const symbols = (params.get("symbols") ?? "").split(",");
+    // The provider names the Frankfurt listing by its bare symbol.
+    return { status: 200, body: page(symbols.map((x) => (x === "SAP.DE" ? eodRow("SAP", "2026-12-09", 200, { exchange: "XETR" }) : eodRow(x, "2026-12-09", 250)))) };
+  });
+  await setMarketstackMode(sql, true, NOW);
+  await onlyStore(sql);
+  await setMarketstackStep(sql, "history", false, NOW);
+  await pass(sql, s, { master: async () => [{ symbol: "SAP", kind: "s", etf: false }], world: ["SAP.XETRA"] }, { maxRequests: 150 });
+  assert.deepEqual(s.calls.filter((c) => c.path === "/v2/eod").map((c) => c.params.get("symbols")), ["SAP.DE", "SAP"]);
+  assert.deepEqual((await sql<{ symbol: string; close: number }>`select symbol, close from marketstack_eod order by symbol`).map((r) => [r.symbol, Number(r.close)]), [["SAP", 250], ["SAP.XETRA", 200]]);
+});
+
+test("the exchange list: a month whose pass went past it with nothing stored reads it again once, and says why when it cannot be read", async () => {
+  const sql = await migratedDb();
+  let shape: "ok" | "nomic" = "nomic";
+  const s = stub((path, params) => (path === "/v2/exchanges" && shape === "nomic" ? { status: 200, body: page([{ name: "NASDAQ", exchange_mic: "XNAS", acronym: "NASDAQ" }]) } : world(path, params)));
+  await setMarketstackMode(sql, true, NOW);
+  await onlyStore(sql);
+  await setMarketstackStep(sql, "history", false, NOW);
+  await setMarketstackStep(sql, "eod", false, NOW);
+  // First pass: the list's rows cannot be read; the reason names the fields that did come.
+  const first = await pass(sql, s);
+  assert.match(first.note, /directory: 2 pages read \(0 exchanges, 3 tickers so far\)/);
+  assert.equal((await readState(sql))!.dir.exNote, `the exchange list's rows have no "mic"; their fields: name, exchange_mic, acronym`);
+  // Next pass, same month: the list is asked for again, once.
+  shape = "ok";
+  const second = await pass(sql, s);
+  assert.match(second.note, /exchange list read again: 2 exchanges/);
+  assert.deepEqual([(await readState(sql))!.dir.exchanges, (await readState(sql))!.dir.exNote, (await marketstackListingCounts(sql)).exchanges], [2, null, 2]);
+  const before = s.calls.length;
+  await pass(sql, s);
+  assert.equal(s.calls.length, before, "nothing more is asked");
+  // A list that stays unreadable is tried once a month, not every pass.
+  const sql2 = await migratedDb();
+  const never = stub((path, params) => (path === "/v2/exchanges" ? { status: 200, body: page([]) } : world(path, params)));
+  await setMarketstackMode(sql2, true, NOW);
+  for (const st of ["misc", "accuracy", "fill", "history", "eod"]) await setMarketstackStep(sql2, st, false, NOW);
+  await pass(sql2, never);
+  await pass(sql2, never);
+  await pass(sql2, never);
+  assert.equal(never.calls.filter((c) => c.path === "/v2/exchanges").length, 2);
+  const health = (await marketstackHealth(sql2, depsOf(never))) as { directory: { exchanges: number; exchangeNote: string } };
+  assert.deepEqual([health.directory.exchanges, health.directory.exchangeNote], [0, "the exchange list answered with no rows"]);
 });

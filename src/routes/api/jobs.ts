@@ -35,6 +35,7 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?marketstack=display&name=on|research                 whether passed figures may be shown.
 //   /api/jobs?marketstack=clear                   forgets "not on this plan" marks and pauses (after a plan change).
 //   /api/jobs?marketstack=accuracy-again          runs the accuracy comparison again from the start.
+//   /api/jobs?marketstack=history-again           puts every ticker whose history read came back empty or failed back in the queue.
 // Every call needs CRON_SECRET as a bearer token, as /api/collect does; without the secret it only runs in development.
 const LANES = ["grade", "stocks", "feeds", "bets", "house"] as const;
 
@@ -103,7 +104,11 @@ export const Route = createFileRoute("/api/jobs")({
             if (ms === "step") return set(await m.setMarketstackStep(sql, name, params.get("on") !== "0"), "name is one of directory, eod, history, misc, accuracy, fill");
             if (ms === "clear") return set(await m.clearMarketstackRefusals(sql), "");
             if (ms === "accuracy-again") return set(await m.restartAccuracy(sql), "");
-            return Response.json({ ok: false, error: "marketstack is one of probe, run, status, plan, cost, step, display, clear, accuracy-again" }, { status: 400 });
+            if (ms === "history-again") {
+              const r = await m.resetMarketstackHistory(sql);
+              return Response.json({ ok: !!r.state, reset: r.reset, toRead: r.state?.queue.histTodo ?? null, steps: r.state?.steps ?? null, text: r.state ? `${r.reset} tickers called empty or failed are back in the history queue, in today's spelling; the reasons kept so far are cleared` : "never switched on" });
+            }
+            return Response.json({ ok: false, error: "marketstack is one of probe, run, status, plan, cost, step, display, clear, accuracy-again, history-again" }, { status: 400 });
           }
           const tg = params.get("tiingo");
           if (tg) {

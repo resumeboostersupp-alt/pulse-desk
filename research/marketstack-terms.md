@@ -151,17 +151,24 @@ the key, and its summary says how to settle the per-symbol question against the 
 
 ## 7. The month's budget (Professional; stop at 80,000)
 
-Counted one a symbol (the default until shown otherwise), with about 13,000 US listings and 60 foreign listings:
+Counted one a symbol (confirmed on 2026-12-12: a request for 83 symbols took 83 from Marketstack's own count), with
+about 13,000 US listings and 60 foreign listings. The 15-year history is a one-off, so the lanes have two sizes
+(re-sized 2026-12-12; the first sizes were 32,800 / 24,800 / 12,000, which would have taken six and a half months
+to fetch the history):
 
-| Lane | A month | What it buys |
+| Lane | While the history is being fetched | After |
 |---|---|---|
-| Daily | 32,800 | about 1,430 most-traded US names and the 60 foreign listings after every session |
-| Catch-up | 24,800 | the other 11,500 US listings every 11 sessions (each read brings every session since the last) |
-| History | 12,000 | 15 years of daily rows, splits and dividends for about 2,000 tickers a month, most traded first |
-| Later tabs | 3,200 | indexes, bonds and commodities daily; commodity history once; 30 funds' holdings a month |
-| Directory | 800 | exchanges and tickers once a month |
-| Probe | 16 | |
-| Unspent | 6,384 | |
+| Daily | 24,000: about 1,030 most-traded US names and the 60 foreign listings after every session | 44,000: about 1,940 US names and the 60 |
+| Catch-up | 16,000: the other 11,970 US listings every 17 sessions (each read brings every session since the last) | 26,400: the other 11,060 every 10 sessions |
+| History | 32,000: 15 years of daily rows, splits and dividends for about 5,333 tickers a month, most traded first (about two and a half months for the whole list) | 1,600: new listings only |
+| Later tabs | 3,200 | 3,200 |
+| Directory | 800 | 800 |
+| Probe | 16 | 16 |
+| Unspent | 3,984 | 3,984 |
+
+The switch is made by itself: "after" begins when fewer tickers wait for a history than the small lane reads in a
+month (266). The health page says in one sentence how many US listings get every session's close and how often the
+rest come round (`updates`).
 
 Counted one a request: all 13,000 US listings after every session (about 2,900 a month) and half the cap for history
 (about 6,600 tickers a month).
@@ -211,3 +218,46 @@ requests that never left the server. Fixed 2026-12-12:
 - Nothing is counted unless a request is about to leave; a resting or refused step counts nothing.
 - A state kept by the first build has its marks and pause dropped once, by itself; `/api/jobs?marketstack=clear`
   does the same by hand. There is no longer a host hold to lift.
+
+## 10. Second live run, 2026-12-12: empty histories, foreign listings, exchanges
+
+What the run showed: 20 history reads, 1 stored and 19 empty; 4 of the 60 foreign listings priced; "0 exchanges".
+
+### The cause of the first two: the spelling of a symbol
+
+Found from Marketstack's own two published ticker lists (linked from its end-of-day documentation, read on
+2026-12-12, no key): `supported_tickers_2.csv` (120,406 rows) and `v2_eod_tickers_finnworlds_tiingo.xlsx`
+(512,378 rows of ticker and exchange MIC).
+
+- Version 2 does not spell a foreign listing `SYMBOL.MIC` as version 1 did. Of London's 36,628 tickers 34,662 end
+  `.L` and 254 end `.XLON`; Xetra is `.DE`, Paris `.PA`, Amsterdam `.AS`, Zurich `.SW`, Tokyo `.T`, Hong Kong
+  `.HK`, Korea `.KS`, Taiwan `.TW`, India's NSE `.NS`, Australia `.AX`, Toronto `.TO`, Copenhagen `.CO`, Oslo
+  `.OL`, Stockholm `.ST`, Madrid `.MC`, Milan `.MI`. Only 10 of the site's 60 foreign listings exist at all in the
+  old form (which is why 4 had a price); all 60 exist in the suffix form.
+- The history queue starts with the 60 foreign listings (they sort first), so the 20 tickers read were all foreign:
+  the empties were the wrong spelling, not a fault in the dates or the paging. No US listing's history had been
+  asked for yet.
+- A US class share, preferred or warrant is spelled with a hyphen: `BRK-B`, `BF-B`, `BAC-PQ`. 11,099 US tickers
+  in the list carry a hyphen and none a dot. The build asked for `BRK.B`.
+
+### The fix
+
+- Listings are asked for in the listed spelling (`askForms`): suffix for foreign, hyphen for US; the site's own
+  name for the listing is unchanged. The old spelling is kept as a fallback only.
+- A history read whose first page has no rows (or answers 404, 406, 422, or an error body) is tried again before
+  the ticker is called empty: the plainest request there is (no dates, newest first, paged backwards to the start
+  of the window), then that request in the other spelling. Each try is one counted request; a quota or pause in
+  between leaves the ticker in the queue, never "empty".
+- Every request of an empty read is kept (asked spelling, the address without host or key, status, error code,
+  row count) and shown on health under `history.whyEmpty`, with a tally of reasons.
+- The work list is rebuilt once by itself in the new spellings, which takes back "empty" and "failed" verdicts
+  reached under an old spelling. `/api/jobs?marketstack=history-again` does that for every empty or failed ticker.
+- Foreign listings are asked for in a request of their own, so an answer row that names only `SAP` cannot be read
+  as the US listing.
+
+### "0 exchanges"
+
+Left over from the first run's fault: the exchange list was skipped as "not on this plan" and the month's cursor
+had already moved on to the tickers when that mark was dropped. A month that has passed the list with nothing
+stored now reads it again, once; if rows come that cannot be read, the note says which fields they had
+(`directory.exchangeNote` on health).
