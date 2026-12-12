@@ -1,0 +1,437 @@
+/**
+ * Every tab's sub-tabs (nav2, 2026-12-08; owner: "We need to make all tabs easier to navigate - have to scroll too
+ * much"). A tab's long stack of sections becomes a row of sub-tabs under its header, one on screen at a time; the last
+ * sub-tab, "Everything", is the old long view, so nothing is removed. This file is the one list of them: the page
+ * (ui/page-views.tsx), the search (Ctrl K lists every sub-tab) and the breadcrumb all read it.
+ *
+ * Rules, tested in page-views.test.ts:
+ *  - the open sub-tab is in the address as ?v=key; the default sub-tab writes nothing, so old links are unchanged;
+ *  - a tab remembers its last sub-tab in this browser; the address wins over the memory;
+ *  - an old #anchor (or a card id) that now sits inside a sub-tab opens that sub-tab;
+ *  - keys 1 to 9 open the first nine sub-tabs, 0 opens Everything.
+ *
+ * Navigation only: no figure, verdict or wording is decided here.
+ */
+import { NAV_ITEMS, type Tab } from "./nav.ts";
+
+export type ViewDef = {
+  key: string;
+  label: string;
+  /** What is in it, in a few words (tooltip, search text). */
+  hint?: string;
+  /** Extra words the search finds it by. */
+  words?: string;
+  /** Element ids that live in this sub-tab (old #links). A trailing * matches a prefix. */
+  anchors?: readonly string[];
+};
+export type TabViews = {
+  views: readonly ViewDef[];
+  /** The sub-tab a first visit opens: the tab's most wanted part. */
+  fallback: string;
+  /** Dashboard-grid cards (desk.tsx card ids) and the sub-tab each sits in; "a b" puts a card in two. */
+  cards?: Readonly<Record<string, string>>;
+};
+
+export const ALL_VIEW = "all";
+export const VIEW_PARAM = "v";
+export const VIEWS_KEY = "pulse-desk-views";
+
+const PRICE_VIEWS = (what: string): readonly ViewDef[] => [
+  { key: "prices", label: "Prices", hint: `Live ${what} prices: the whole list, sortable`, words: "live quotes list table" },
+];
+
+
+const BET_VIEWS: TabViews = {
+  fallback: "opportunities",
+  views: [
+    { key: "opportunities", label: "Opportunities", hint: "Today's opportunities: money that locks in, cross-exchange gaps, big moves, closing near even", words: "today value lock in gap moved closing" },
+    { key: "events", label: "Events", hint: "Every event on one line: the market's pick, its chance and the day's move; press for the whole card", words: "event cards market pick site pick media sentiment" },
+    { key: "markets", label: "Movers and markets", hint: "Each exchange's markets one per contract: movers, new, closing, most traded; the likeliest winners", words: "movers new closing most traded favourites likeliest winners board" },
+    { key: "mismatches", label: "Mismatches", hint: "Where an outside source disagrees with the price (research, untested)", words: "mismatch outside source disagree research" },
+    { key: "questions", label: "Every question", hint: "Every open question: search, order, subjects, filters", words: "search every open question watching starred" },
+    { key: "record", label: "Record and proof", hint: "Is the market wrong? The proof, the record, the tests and each exchange's status", words: "record proof wrong gaps tests strategy status history", anchors: ["bet-extras", "bet-gaps"] },
+  ],
+};
+
+export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
+  kalshi: BET_VIEWS,
+  polymarket: BET_VIEWS,
+  bets: BET_VIEWS,
+  nfl: {
+    fallback: "week",
+    views: [
+      { key: "week", label: "This week", hint: "The week at a glance: every game's favourite and chance, and how far to trust each number", words: "week glance favourite chance trust" },
+      { key: "games", label: "Game cards", hint: "One card per game: the market's favourite, weather, injuries, the model", words: "matchups games cards weather" },
+      { key: "news", label: "Role and injury news", hint: "This week's role news; injury news and who gains", words: "injury injuries role depth chart news" },
+      { key: "players", label: "Best players", hint: "Likely best back, receiver and tight end in each game", words: "running back receiver tight end top pick players" },
+      { key: "standings", label: "Standings and ratings", hint: "Standings and the playoff picture, what moved this week, power ratings", words: "standings playoff fpi power ratings moved" },
+      { key: "model", label: "Model record", hint: "The model's record against the betting market", words: "record model market accuracy" },
+      { key: "more", label: "Fantasy and more data", hint: "Daily-fantasy slate, player usage, college football, quarterback ratings", words: "dfs fantasy salaries usage college qbr" },
+    ],
+  },
+  weather: {
+    fallback: "stations",
+    views: [
+      { key: "stations", label: "Stations at a glance", hint: "One line per station: the next open day, the crowd's favourite range and ours", words: "station next day crowd ours glance" },
+      { key: "ladders", label: "Ladders", hint: "Each station's full ladder of ranges with the crowd's odds and ours; today's ladders against readings so far", words: "ladder ranges odds chicago miami austin boston new york los angeles washington" },
+      { key: "record", label: "Record and tests", hint: "How our pick has done, model against market, the forward record, what has been tested", words: "record tested score forward calibration" },
+      { key: "more", label: "More weather data", hint: "Normals, live readings, hazards, alerts, outlooks, Pacific temperatures and drought", words: "normals hazards alerts outlooks snow enso drought settlement stations" },
+    ],
+  },
+  econ: {
+    fallback: "next",
+    views: [
+      { key: "next", label: "Next releases", hint: "The next releases at a glance: when each comes out and what the crowd expects", words: "next releases glance cpi jobs fed gdp" },
+      { key: "releases", label: "Release cards", hint: "One card per release: the crowd's pick and ours, every range", words: "release cards crowd pick ours cpi pce unemployment gdp gas" },
+      { key: "calendar", label: "Calendar", hint: "Release calendar: the next 14 days", words: "calendar 14 days schedule" },
+      { key: "money", label: "Fed, banks and households", hint: "Fed and money markets, financial conditions, wages and prices, banks, how households feel", words: "fed money markets repo reserves banks failures sentiment wages tax receipts" },
+      { key: "world", label: "World economy", hint: "World economy", words: "world global imf oecd" },
+      { key: "record", label: "Record and tests", hint: "Our picks against the crowd's; what has been tested and how each market looks", words: "record tested score" },
+    ],
+  },
+  politics: {
+    fallback: "same",
+    views: [
+      { key: "same", label: "On both exchanges", hint: "Same names on both venues: what Kalshi and Polymarket pay on the same contests", words: "same names both venues compare" },
+      { key: "busiest", label: "Busiest questions", hint: "Kalshi's and Polymarket's busiest political questions over the last 24 hours", words: "busiest 24 hours nomination election" },
+      { key: "questions", label: "Every question", hint: "Every listed question, by race or topic", words: "every listed question race topic" },
+      { key: "money", label: "Big money and Congress", hint: "Big money moving on Polymarket politics; on the House floor this week", words: "big money whales house floor bills congress" },
+      { key: "record", label: "Record and tests", hint: "Our picks against the crowd's; what has been tested and how each market looks", words: "record tested score" },
+    ],
+  },
+  events: {
+    fallback: "stream",
+    views: [
+      { key: "stream", label: "News stream", hint: "Press releases, regulators, markets and crypto news as they land", words: "stream press releases regulators latest" },
+      { key: "company", label: "By company", hint: "Headlines by company and market", words: "company ticker headlines" },
+      { key: "readers", label: "Every reader", hint: "News from every reader the site has", words: "every reader sources feeds" },
+      { key: "themes", label: "AI, health and films", hint: "AI models: attention and releases; drug approvals, recalls and wastewater; films", words: "ai models health fda recalls wastewater films tmdb" },
+    ],
+  },
+  macro: {
+    fallback: "now",
+    views: [
+      { key: "now", label: "States now", hint: "Where each indicator is now, and any state that held in both halves", words: "indicator now state held" },
+      { key: "tests", label: "Every test", hint: "Every state against every market, with every test in figures", words: "state market test figures" },
+      { key: "published", label: "Published figures", hint: "Published figures from outside sources: the Fed's next decision, yields, auctions, inflation estimate, jobs, claims, central banks, mortgage, gasoline, energy", words: "fed decision yields auctions nowcast cpi jobs claims central banks mortgage gasoline tsa oil storage energy" },
+      { key: "money", label: "Money markets and stress", hint: "Money markets, Treasury cash and auctions; market-wide stress, money funds, world policy rates", words: "money markets treasury cash stress money funds policy rates" },
+      { key: "activity", label: "Activity, housing and debt", hint: "Weekly activity gauges, Census retail sales and housing, what the national debt costs", words: "job postings weekly economic index census retail housing national debt interest" },
+    ],
+  },
+  record: {
+    fallback: "calls",
+    views: [
+      { key: "calls", label: "Calls graded", hint: "Entry levels, exit levels, NFL top picks and games: every call and how it came out", words: "entry exit levels nfl games graded calls" },
+      { key: "edge", label: "Do we have an edge?", hint: "Every test, including the ones that failed", words: "edge tests failed passed polymarket", anchors: ["pm-edge"] },
+      { key: "events", label: "Event contracts", hint: "Event contracts: the crowd's price against what happened", words: "event contracts crowd price calibration" },
+      { key: "marks", label: "Price marks", hint: "Stored price marks", words: "price marks stored" },
+      { key: "collector", label: "Collector", hint: "Every collector run: when, how long, the result and its note", words: "collector runs health background failures" },
+    ],
+  },
+  report: {
+    fallback: "register",
+    views: [
+      { key: "register", label: "Registered tests", hint: "Every registered test and its verdict", words: "register verdict passed failed tests" },
+      { key: "health", label: "Is the data current?", hint: "The daily check and the data checks: which feeds are fresh, which are late", words: "health daily check fresh late feeds current", anchors: ["daily-check"] },
+      { key: "scoreboard", label: "Scoreboard", hint: "The forward scoreboard: every rule's live record", words: "scoreboard forward live record rules" },
+      { key: "market", label: "Model against market", hint: "Model against market: NFL games, weather, economy", words: "model market nfl weather economy" },
+      { key: "timing", label: "When to buy", hint: "When to buy: the registered timing tests (open or close, spread, earnings, entry levels)", words: "when to buy open close spread earnings entry levels timing" },
+      { key: "other", label: "Crowd, props and trend tests", hint: "Crowd prices, NFL props, trend tests and how the statistics are read", words: "crowd props trend statistics context" },
+    ],
+  },
+  model: {
+    fallback: "scorecard",
+    views: [
+      { key: "scorecard", label: "Scorecard", hint: "The model scorecard and the register's headline counts", words: "scorecard register counts passed failed", anchors: ["model-scorecard"] },
+      { key: "how", label: "How it's made", hint: "How a prediction is made, step by step, and the four confidence levels", words: "how prediction made confidence levels", anchors: ["model-how"] },
+      { key: "cards", label: "Model cards", hint: "One card per model: what it predicts, on what, and how it scored", words: "model cards", anchors: ["model-cards"] },
+      { key: "accuracy", label: "Accuracy", hint: "How accurate the price has been; our weekly mortgage and gas models against the crowd", words: "accuracy brier log loss calibration mortgage gas", anchors: ["model-accuracy"] },
+      { key: "tests", label: "Every test", hint: "What has passed, and what has not: every registered test", words: "tests passed failed registered every", anchors: ["model-tests", "test-*"] },
+      { key: "sources", label: "Sources' record", hint: "Every source's track record", words: "sources track record", anchors: ["model-sources"] },
+      { key: "forward", label: "Paper record", hint: "The forward paper record", words: "forward paper record", anchors: ["model-forward"] },
+      { key: "data", label: "Data", hint: "What is being collected and what is missing", words: "data collected missing", anchors: ["model-data"] },
+    ],
+  },
+  commodities: {
+    fallback: "overview",
+    views: [
+      { key: "overview", label: "Overview", hint: "Every commodity on one table: price, curve, stocks, positioning; the next releases; spreads and ratios", words: "overview table spreads ratios releases crack crush" },
+      { key: "cards", label: "By commodity", hint: "One card per commodity, by group: energy, metals, grains, softs, livestock", words: "cards energy metals grains softs livestock oil gold copper wheat corn cattle hogs", anchors: ["commod-*"] },
+      { key: "shock", label: "Supply-shock watch", hint: "What the news says about supply this week, by commodity", words: "supply shock strike outage export ban drought headlines", anchors: ["supply-shock"] },
+      { key: "weather", label: "Weather and crops", hint: "Drought, El Niño, crop condition and progress (USDA)", words: "weather drought nino crop condition progress usda", anchors: ["weather-crops"] },
+      { key: "lanes", label: "Shipping chokepoints", hint: "Shipping chokepoints (IMF PortWatch): a card and chart for each sea lane", words: "chokepoints suez hormuz panama malacca portwatch shipping lanes", anchors: ["chokepoints"] },
+      { key: "world", label: "World prices", hint: "World Bank and FAO monthly prices", words: "world bank pink sheet fao monthly" },
+      { key: "movers", label: "Most likely to move", hint: "Commodities most likely to move big", words: "big move ranked" },
+      { key: "sources", label: "Method and sources", hint: "How each figure is worked out, every source and what is not read", words: "method sources not read" },
+    ],
+  },
+  setups: {
+    fallback: "status",
+    views: [
+      { key: "status", label: "Where the patterns stand", hint: "What the tests found, the stock pullback status and the crypto status", words: "pullback status base rate crypto conviction" },
+      { key: "lists", label: "Trend breaks and stand-asides", hint: "Every scored name: trend break or stand aside, one line each", words: "trend break stand aside names list" },
+      { key: "revenue", label: "Revenue jumped, price did not", hint: "Companies whose revenue jumped and whose price did not", words: "revenue jumped lag" },
+      { key: "tests", label: "Tests", hint: "The two pattern tests in figures and how the statistics are read", words: "tests figures statistics" },
+    ],
+  },
+  screener: {
+    fallback: "screen",
+    views: [
+      { key: "screen", label: "Screen everything", hint: "Screen every instrument: filters, sort, columns", words: "screen filter every instrument up or down" },
+      { key: "unusual", label: "Unusual moves", hint: "Stocks that made an unusual move at the last close; large up and down days, new 3-month highs and lows; the wider scan", words: "unusual move large up down day new high low wider scan" },
+      { key: "breakout", label: "Breakout watchlist", hint: "The breakout watchlist", words: "breakout watchlist" },
+      { key: "premarket", label: "Before the open and halts", hint: "Before the open: pre-market movers; today's trading halts", words: "premarket before open halts halted" },
+      { key: "short", label: "Shares sold short", hint: "Shares sold short: short interest and short volume", words: "short interest short volume" },
+      { key: "analysts", label: "Analysts and insiders", hint: "Analysts' forecasts and insiders' trades", words: "analysts forecasts insiders form 4 targets" },
+      { key: "history", label: "Scan history", hint: "Everything the scan stored", words: "history stored sessions" },
+    ],
+  },
+  windows: {
+    fallback: "open",
+    views: [
+      { key: "open", label: "Open windows", hint: "Every open buying window: list, cards or timeline, with filters", words: "open windows list cards timeline filters" },
+      { key: "record", label: "Has this worked?", hint: "Has this worked so far? The page's own record", words: "record worked results" },
+      { key: "method", label: "Inputs and method", hint: "Past windows, every input and its test, how windows are made", words: "inputs tested method history how made" },
+    ],
+  },
+  sports: {
+    fallback: "nhl",
+    views: [
+      { key: "nhl", label: "NHL this week", hint: "NHL: this week's games and who the exchanges favour", words: "nhl hockey games favourite" },
+      { key: "slate", label: "Every other game", hint: "Every other game the exchanges price, next three days", words: "nba mlb soccer college games slate three days" },
+      { key: "fantasy", label: "Fantasy slate", hint: "The current daily-fantasy slate: salaries and one site's projections", words: "dfs fantasy salaries projections" },
+      { key: "record", label: "Record and sources", hint: "How far to trust an exchange favourite: the NHL record; where the figures come from", words: "record trust favourite sources" },
+    ],
+  },
+  live: {
+    fallback: "now",
+    views: [
+      { key: "now", label: "Right now", hint: "What changed in the last 15 minutes, breadth, SPY and QQQ with VWAP, what is moving, Bitcoin and ether", words: "now changed 15 minutes breadth vwap moving funding" },
+      { key: "movers", label: "Movers and sectors", hint: "Today's catalysts, movers that matter, today's trading halts, sector heat", words: "movers catalysts halts sector heat watchlist" },
+      { key: "news", label: "Bets, headlines, the week", hint: "Prediction markets moving most, headlines for your names, catalysts this week", words: "prediction markets headlines catalysts week" },
+      { key: "monitor", label: "Every market, live", hint: "Every market we watch, live: the full price grid; forced closes on OKX", words: "monitor every market price grid forced closes okx" },
+    ],
+  },
+  board: {
+    fallback: "signals",
+    views: [
+      { key: "signals", label: "Signals today", hint: "The signals that passed a test and what each names today", words: "signals flags picks context today" },
+      { key: "events", label: "Today's events", hint: "Today's events and alerts", words: "events alerts today" },
+      { key: "scoreboard", label: "Scoreboard", hint: "Every rule's scoreboard", words: "scoreboard rules record" },
+    ],
+  },
+  picks: {
+    fallback: "lists",
+    views: [
+      { key: "lists", label: "The lists", hint: "What the model ranks highest and lowest this month", words: "highest lowest ranked lists month" },
+      { key: "rules", label: "Buy and sell rules", hint: "Buy and sell rules, tested together", words: "buy sell rules stops balances" },
+      { key: "research", label: "Record and research", hint: "The live record, calibration, model tests, history and the rule sweep", words: "record calibration history rule sweep research" },
+    ],
+  },
+  swing: {
+    fallback: "ranking",
+    views: [
+      { key: "ranking", label: "Ranking", hint: "The swing desk at a glance and the candidates by the combined model", words: "ranking combined model candidates desk" },
+      { key: "setups", label: "Setups firing", hint: "Today's setups, the five scored setups, candidates that passed a test, and the untested watch list", words: "setups firing five scored passed watching untested pullback breakout gap" },
+      { key: "families", label: "Strategy families", hint: "The twelve strategy families, each as an exact rule with its record after costs", words: "twelve strategy families rules" },
+      { key: "record", label: "Record", hint: "How the ranking has done on history, and the track record of every candidate", words: "record history track graded" },
+      { key: "more", label: "Risk and what was left out", hint: "Reference stops and risk; registered tests not yet run and families left out", words: "risk stops considered left out" },
+    ],
+  },
+  buy: {
+    fallback: "bets",
+    views: [
+      { key: "bets", label: "Bets", hint: "Bets where an outside reference beats the price after fees; the best price across venues", words: "bets reference fees best price venues line shopping", anchors: ["bets", "best-price"] },
+      { key: "stocks", label: "Stocks", hint: "Big movers to watch and the stocks to own (monthly)", words: "stocks movers own monthly picks engine", anchors: ["stocks", "movers"] },
+      { key: "coins", label: "Coins", hint: "Coins most likely to make a big move, either way", words: "coins crypto big move", anchors: ["coins"] },
+      { key: "record", label: "Records and what is next", hint: "Each list's record, and the lists that are coming next", words: "record coming next", anchors: ["records", "coming"] },
+    ],
+  },
+  works: {
+    fallback: "holds",
+    views: [
+      { key: "holds", label: "What it holds now", hint: "What actually works after costs, and what the tested rule holds today", words: "holds now funds uptrend edge after costs" },
+      { key: "rule", label: "The rule", hint: "What to hold: broad funds, each only while it is in an uptrend, and its record", words: "rule uptrend broad funds record" },
+      { key: "history", label: "Market history", hint: "Market history: what a century of prices says", words: "century history prices" },
+      { key: "research", label: "Research and what failed", hint: "Stress test, timing tests, signals that did not pass, common beliefs, factor returns, data behind the models", words: "stress test timing beliefs factor returns fama french did not pass sources" },
+    ],
+  },
+  today: {
+    fallback: "now",
+    views: [
+      { key: "now", label: "Start here", hint: "What the tested rule says now, open buying windows, what to buy and bet on", words: "start rule holds buying windows buy bet" },
+      { key: "since", label: "Since the close", hint: "Since the last close: futures and world markets, after-hours movers, squeeze watch, new explosive entries, coin drivers, catalysts, biggest bet moves", words: "since close overnight after hours premarket futures catalysts" },
+      { key: "stand", label: "Where things stand", hint: "Where things stand: your holdings, watchlist and the model's readings", words: "where things stand readings holdings" },
+      { key: "around", label: "Around the desk", hint: "Track record, Bitcoin this 15 minutes, your watchlist, biggest moves, unusual days, next games, macro states, coming up", words: "around desk track record bitcoin watchlist movers unusual games macro coming up" },
+      { key: "more", label: "More from the site", hint: "Catalysts this week, politicians' newest buys, strongest tenth, outside readings, sentiment gauges, weather and rates", words: "more catalysts politicians sentiment gauges outside readings" },
+    ],
+    cards: { action: "now", windows: "now", buybet: "now", digest: "since", readings: "stand", record: "around", btc15: "around", watchlist: "around", movers: "around", unusual: "around", games: "around", macro: "around", coming: "around" },
+  },
+  plays: {
+    fallback: "list",
+    views: [
+      { key: "list", label: "This month's list", hint: "This month's candidates: the strongest tenth by 12-month return", words: "candidates month strongest tenth momentum list" },
+      { key: "others", label: "Dropped and other rules", hint: "Names that dropped off this month, and names under the other rules", words: "dropped other rules" },
+      { key: "tests", label: "How it was tested", hint: "Complete data, every rule and variable, holding periods", words: "tested complete data variables holding rules" },
+    ],
+  },
+  equity: {
+    fallback: "prices",
+    views: [
+      ...PRICE_VIEWS("stock"),
+      { key: "catalysts", label: "Catalysts", hint: "Upcoming earnings and events, and more stock readings", words: "earnings events calendar readings" },
+      { key: "directory", label: "Every listed name", hint: "Every US-listed stock, ADR and fund", words: "directory adr fund listed" },
+      { key: "darkpool", label: "Dark pool", hint: "Dark-pool volume by stock (FINRA)", words: "finra otc ats off exchange" },
+    ],
+    cards: { catalysts: "catalysts", sweep2: "catalysts", directory: "directory", finra: "darkpool" },
+  },
+  crypto: {
+    fallback: "prices",
+    views: [
+      ...PRICE_VIEWS("coin"),
+      { key: "movers", label: "Big movers and mood", hint: "Coins most likely to move big, crypto mood, fund flows, Bitcoin this 15 minutes", words: "move big mood etf flows bitcoin fear greed" },
+      { key: "dev", label: "Developers", hint: "Crypto developer activity at a glance", words: "github commits developer" },
+      { key: "coins", label: "Every coin", hint: "Every coin on Coinbase and Binance", words: "coinbase binance all coins" },
+      { key: "more", label: "Network and derivatives", hint: "More crypto readings: network, derivatives, the whole market", words: "funding open interest network stablecoins derivatives" },
+    ],
+    cards: { bigmove: "movers", mood: "movers", btc: "movers", glance: "dev", coins: "coins", sweep2: "more", more: "more" },
+  },
+  futures: {
+    fallback: "prices",
+    views: [
+      ...PRICE_VIEWS("futures"),
+      { key: "movers", label: "Big movers", hint: "Futures most likely to move big", words: "move big" },
+      { key: "context", label: "Context and the economy", hint: "Futures in context; futures and the economy", words: "curve term structure economy macro" },
+      { key: "more", label: "Crops and positioning", hint: "More futures readings: crops, positioning", words: "cot positioning crop condition usda" },
+    ],
+    cards: { bigmove: "movers", context: "context", macro: "context", sweep2: "more", more: "more" },
+  },
+  fx: {
+    fallback: "prices",
+    views: [
+      ...PRICE_VIEWS("currency"),
+      { key: "movers", label: "Big movers", hint: "Currencies most likely to move big", words: "move big" },
+      { key: "context", label: "Context, carry and central banks", hint: "Currencies in context, central banks and carry, more readings", words: "carry central bank rates" },
+    ],
+    cards: { bigmove: "movers", context: "context", sweep2: "context", sweep: "context" },
+  },
+  exploder: {
+    fallback: "top",
+    views: [
+      { key: "top", label: "Most likely to move", hint: "Most likely to move big: the ranked list", words: "big move ranked list" },
+      { key: "board", label: "Explosive board", hint: "Explosive stocks & assets: today's flags, and this week's stock list", words: "flags today week list" },
+      { key: "assets", label: "Coins and other assets", hint: "Coins and other assets: going up or down?", words: "crypto coins futures direction" },
+      { key: "drivers", label: "What's pushing them", hint: "What's pushing these stocks", words: "drivers why moving" },
+      { key: "squeeze", label: "Squeeze watch", hint: "Short squeeze watch", words: "short squeeze interest borrow" },
+      { key: "breakout", label: "Breakout rules", hint: "What trips the breakout rules today", words: "breakout radar rules" },
+      { key: "research", label: "Research and trials", hint: "Research behind this tab; late-stage drug trials finishing soon", words: "research study lifecycle trials fda" },
+    ],
+    cards: { bigmove: "top", board: "board", week: "board", assets: "assets", drivers: "drivers", squeeze: "squeeze", radar: "breakout", research: "research", trials: "research" },
+  },
+  cheap: {
+    fallback: "growing",
+    views: [
+      { key: "growing", label: "Growing revenue", hint: "Under $10: is the business growing? The growing-revenue list, every company on one line", words: "growing revenue cheap growth list business" },
+      { key: "early", label: "Early revenue", hint: "Early revenue, with cash to get there", words: "early revenue cash runway young company" },
+      { key: "news", label: "With good news", hint: "Either of those lists, with good news; the flipped check list", words: "good news headlines flipped" },
+      { key: "price", label: "Price flags", hint: "Stocks under $10: which ones tend to jump. Breakout on heavy volume, strongest 20-session run, the business behind today's flags", words: "jump breakout heavy volume strongest run flags price rules" },
+      { key: "movers", label: "Most likely to move", hint: "Under $10: most likely to move big", words: "big move ranked" },
+      { key: "drivers", label: "What's pushing them", hint: "What's pushing these stocks", words: "drivers why moving" },
+      { key: "squeeze", label: "Squeeze watch", hint: "Short squeeze watch", words: "short squeeze" },
+      { key: "more", label: "More readings and trials", hint: "More readings on cheap stocks; late-stage drug trials finishing soon", words: "trials fda readings reg sho delivery failures" },
+    ],
+    cards: { lists: "growing early news price", bigmove: "movers", drivers: "drivers", squeeze: "squeeze", sweep: "more", trials: "more" },
+  },
+  options: {
+    fallback: "unusual",
+    views: [
+      { key: "unusual", label: "Unusual and big trades", hint: "Unusual options; big and unusual calls today", words: "unusual sweeps flow big calls" },
+      { key: "chains", label: "Chains", hint: "Chain explorer and the option chain for any stock", words: "chain strikes expiries explorer" },
+      { key: "activity", label: "Activity", hint: "Options activity", words: "volume open interest activity" },
+      { key: "sentiment", label: "Sentiment", hint: "Market sentiment today and the sentiment gauges", words: "fear greed put call vix sentiment" },
+      { key: "more", label: "More readings and research", hint: "More options readings, other sources, research behind this tab", words: "research other sources" },
+    ],
+    cards: { unusual: "unusual", bigcalls: "unusual", explorer: "chains", chain: "chains", activity: "activity", sentiment: "sentiment", gauges: "sentiment", sweep: "more", sweep2: "more", research: "more" },
+  },
+};
+
+export const viewsOf = (tab: Tab | string | null | undefined): TabViews | null => (tab && (PAGE_VIEWS as Record<string, TabViews | undefined>)[tab]) || null;
+
+/** The sub-tab to open: the address's (when it names one of this tab's), else the remembered one, else the default. */
+export function resolveView(tab: Tab, fromAddress: string | null | undefined, remembered: string | null | undefined): string {
+  const def = viewsOf(tab);
+  if (!def) return ALL_VIEW;
+  const ok = (k: string | null | undefined): k is string => !!k && (k === ALL_VIEW || def.views.some((v) => v.key === k));
+  const typed = fromAddress?.trim().toLowerCase();
+  if (ok(typed)) return typed;
+  if (ok(remembered)) return remembered;
+  return def.fallback;
+}
+
+/** The sub-tab an element id lives in, when the list above names it; null leaves the open sub-tab alone. */
+export function viewForAnchor(tab: Tab, id: string): string | null {
+  const def = viewsOf(tab);
+  if (!def || !id) return null;
+  for (const v of def.views) for (const a of v.anchors ?? []) if (a.endsWith("*") ? id.startsWith(a.slice(0, -1)) : a === id) return v.key;
+  return null;
+}
+
+/** The sub-tab (or sub-tabs, space-separated) a dashboard card sits in; null: the card shows in every sub-tab. */
+export function viewForCard(tab: Tab, card: string): string | null {
+  return viewsOf(tab)?.cards?.[card] ?? null;
+}
+
+/** Keys 1 to 9: the nth sub-tab; 0: Everything. Null for any other key or a tab with no sub-tabs. */
+export function digitView(tab: Tab, key: string): string | null {
+  const def = viewsOf(tab);
+  if (!def || !/^[0-9]$/.test(key)) return null;
+  if (key === "0") return ALL_VIEW;
+  return def.views[Number(key) - 1]?.key ?? null;
+}
+
+/** The remembered sub-tab per tab, as stored; anything malformed reads as empty. */
+export function readRemembered(raw: string | null | undefined): Record<string, string> {
+  try {
+    const parsed: unknown = raw ? JSON.parse(raw) : {};
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    const out: Record<string, string> = {};
+    for (const [tab, key] of Object.entries(parsed as Record<string, unknown>)) {
+      const def = viewsOf(tab);
+      if (def && typeof key === "string" && (key === ALL_VIEW || def.views.some((v) => v.key === key))) out[tab] = key;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/** The memory with one tab's choice set; choosing the default forgets it. */
+export function withRemembered(was: Readonly<Record<string, string>>, tab: Tab, key: string): Record<string, string> {
+  const next = { ...was };
+  if (key === viewsOf(tab)?.fallback) delete next[tab];
+  else next[tab] = key;
+  return next;
+}
+
+/** The address of a sub-tab (for links and the search): the default sub-tab is the tab's plain address. */
+export function viewHref(tab: Tab, key: string): string {
+  const p = new URLSearchParams();
+  if (tab !== "today") p.set("tab", tab);
+  if (key !== viewsOf(tab)?.fallback) p.set(VIEW_PARAM, key);
+  const q = p.toString();
+  return `/${q ? `?${q}` : ""}`;
+}
+
+export type ViewEntry = { tab: Tab; page: string; key: string; label: string; hint: string; words: string };
+
+/** Every sub-tab of every tab, for the search: "Kalshi › Record", found by its name, its hint and its words. */
+export function viewEntries(): ViewEntry[] {
+  const out: ViewEntry[] = [];
+  for (const item of NAV_ITEMS) {
+    const def = viewsOf(item.id);
+    if (!def) continue;
+    for (const v of def.views) out.push({ tab: item.id, page: item.label, key: v.key, label: v.label, hint: v.hint ?? "", words: v.words ?? "" });
+    out.push({ tab: item.id, page: item.label, key: ALL_VIEW, label: "Everything", hint: "The whole page in one long view", words: "all long full everything" });
+  }
+  return out;
+}

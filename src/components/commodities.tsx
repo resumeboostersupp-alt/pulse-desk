@@ -1,4 +1,5 @@
 import { PageHeader } from "@/components/ui/page-header";
+import { View, ViewBar, openPanel } from "@/components/ui/page-views";
 import { SegmentedControl } from "@/components/ui/segmented";
 import { useMemo, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -438,7 +439,7 @@ function Details({ v }: { v: CommoditiesView }) {
 }
 
 /** The Commodities tab. */
-export function Commodities() {
+export function Commodities({ movers }: { /** The "most likely to move big" card, drawn by the desk; it sits in its own sub-tab (nav2). */ movers?: ReactNode } = {}) {
   const v = useFeed(useServerFn(loadCommoditiesView), 10 * 60_000);
   const [group, setGroup] = useState<CommodityGroup | "All">("All");
   const groups: CommodityGroup[] = group === "All" ? COMMODITY_GROUPS : [group];
@@ -463,19 +464,25 @@ export function Commodities() {
   else
     body = (
       <>
-        {group !== "All" && cards}
-        <SupplyShockWatch only={group === "All" ? undefined : group} />
+        {group !== "All" && <View k="cards" className="space-y-4">{cards}</View>}
+        <View k="shock"><SupplyShockWatch only={group === "All" ? undefined : group} /></View>
+        <View k="overview" className="space-y-4">
         <ReleaseStrip now={Date.parse(v.at) || Date.now()} />
         <CommodityOverview
           v={v}
           onPick={(id) => {
             setGroup("All");
+            openPanel("cards");
             window.setTimeout(() => document.getElementById(`commod-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
           }}
         />
+        </View>
+        <View k="weather">
         <div id="weather-crops" className="scroll-mt-20">
           <WeatherAndCrops v={v} />
         </div>
+        </View>
+        <View k="overview" className="space-y-4">
         {v.prices.data?.spreads.length ? (
           <section>
             <h3 className="text-sm font-medium">Spreads and ratios</h3>
@@ -487,12 +494,15 @@ export function Commodities() {
           </section>
         ) : null}
         {v.prices.note && <p className="text-xs text-muted">{v.prices.note}</p>}
-        {group === "All" && cards}
-        <WorldPrices v={v} />
+        </View>
+        {group === "All" && <View k="cards" className="space-y-4">{cards}</View>}
+        <View k="world"><WorldPrices v={v} /></View>
+        <View k="lanes">
         <div id="chokepoints" className="scroll-mt-20">
           <ChokepointsCard />
         </div>
-        <Details v={v} />
+        </View>
+        <View k="sources"><Details v={v} /></View>
       </>
     );
   return (
@@ -504,12 +514,17 @@ export function Commodities() {
         every="10 min"
         className="!mb-4"
       />
+      <ViewBar />
+      {/* The group chips narrow the cards and the supply-shock watch, so they show on those two sub-tabs. */}
+      <View k="cards shock">
       <SegmentedControl
         label="Commodity groups"
         value={group}
         onChange={(g) => setGroup(g)}
         options={(["All", ...COMMODITY_GROUPS] as const).map((g) => ({ value: g, label: g }))}
       />
+      </View>
+      {movers && <View k="movers">{movers}</View>}
       {body}
     </section>
   );

@@ -62,6 +62,7 @@ import { Pill, type PillTone } from "@/components/ui/pill";
 import { WatchStar, type WatchKind } from "@/components/watch-star";
 import { EarningsWindowChip, useCatalystIndex } from "@/components/catalysts";
 import { macroCatalysts } from "@/lib/catalysts";
+import { View as Sub, ViewBar, usePageView } from "@/components/ui/page-views";
 
 export type WindowZone = { low: number; top: number; past: number; anchor: number; label: string };
 export type OpenWindow = (symbol: string, name: string | null, kind: WatchKind, zone: WindowZone | null) => void;
@@ -657,7 +658,10 @@ export function BuyingWindowsTab({ onOpen }: { onOpen?: OpenWindow }) {
   const store = load?.store ?? null;
   const [f, setF] = useState<Filters>(NO_FILTERS);
   const [shown, setShown] = useState(PAGE);
-  const [view, setView] = useState<View>("cards");
+  // nav2: inside a sub-tab the windows open as the list (one line each, summary first); the cards are one press away.
+  // "Everything", the long view, opens on the cards as before. The reader's own choice wins either way.
+  const [pickedView, setView] = useState<View | null>(null);
+  const view: View = pickedView ?? (usePageView().all ? "cards" : "list");
   const [sort, setSort] = useState<SortBy>("tier");
   const today = store?.day ?? new Date().toISOString().slice(0, 10);
   const all = useMemo(() => (store ? cardsOf(store.legs, store.evidence) : []), [store]);
@@ -700,6 +704,8 @@ export function BuyingWindowsTab({ onOpen }: { onOpen?: OpenWindow }) {
         )}
       </Panel>
 
+      <ViewBar />
+      <Sub k="open" className="space-y-4">
       {store && all.length > 0 && (
         <Panel>
           <div className="flex flex-wrap items-center gap-2 px-4 py-3 sm:px-5">
@@ -759,10 +765,12 @@ export function BuyingWindowsTab({ onOpen }: { onOpen?: OpenWindow }) {
       ) : load !== undefined ? (
         <WhyEmpty store={store} />
       ) : null}
+      </Sub>
 
-      {store && <RecordPanel store={store} />}
+      {store && <Sub k="record"><RecordPanel store={store} /></Sub>}
 
       {store && (
+        <Sub k="method">
         <Panel>
           <HistoryFold rows={store.history ?? []} evidence={store.evidence} />
           <Fold summary="Every input and its test" hint="what may open a window, and what is context only">
@@ -820,6 +828,7 @@ export function BuyingWindowsTab({ onOpen }: { onOpen?: OpenWindow }) {
             {store.notes.length > 0 && <p className="mt-2 text-xs text-muted">Last run: {store.notes.join("; ")}.</p>}
           </Fold>
         </Panel>
+        </Sub>
       )}
     </div>
   );

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { View } from "@/components/ui/page-views";
 import { WideTable } from "@/components/ui/wide-table";
 import { AnswerLine } from "@/components/ui/answer-line";
 import { CatalystChip, EarningsWindowChip } from "@/components/catalysts";
@@ -370,6 +371,7 @@ export function CheapStocks({ live, afterGrowth }: { live?: LivePrices; afterGro
       {/* Owner 2026-12-07: "is the business growing?" leads the Under $10 tab. */}
       <CheapGrowthLists live={liveMap} load={growth} kit={kit} />
       {afterGrowth}
+      <View k="price">
       <div className="rounded-xl border border-border bg-surface p-4">
         <h2 className="text-lg font-semibold">Stocks under $10: which ones tend to jump</h2>
         <p className="mt-1 text-sm text-muted">Today's flagged US stocks from $1 to under $10. A few jump, most drift down.</p>
@@ -412,7 +414,10 @@ export function CheapStocks({ live, afterGrowth }: { live?: LivePrices; afterGro
           </p>
         )}
       </div>
-      {board && <ContextControls kit={kit} setFilters={setFilters} setSort={setSort} setCompact={setCompact} />}
+      </View>
+      {/* The filters, sort and row mode act on the growth lists too, so they show on every list's sub-tab. */}
+      {board && <View k="growing early news price"><ContextControls kit={kit} setFilters={setFilters} setSort={setSort} setCompact={setCompact} /></View>}
+      <View k="price" className="space-y-4">
       {ctxLoad && !ctxView && <p className="text-xs text-muted">The extra columns did not load: {ctxLoad.unavailable}</p>}
       {history &&
         ARMS.map((arm) => {
@@ -427,6 +432,7 @@ export function CheapStocks({ live, afterGrowth }: { live?: LivePrices; afterGro
           Test registered {history.registerId.slice(0, 10)} before any cheap-stock history was read. History: {history.listed.toLocaleString("en-US")} listed stocks, {history.noHistory.toLocaleString("en-US")} with no usable history; {history.source}. Run {history.generatedAt.slice(0, 10)}.
         </p>
       )}
+      </View>
     </div>
   );
 }

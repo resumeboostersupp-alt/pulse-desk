@@ -296,7 +296,7 @@ test("storage limits: WeatherAPI.com, Tomorrow.io and Xweather copies go after 2
   assert.deepEqual(left, ["feed:s4-owm-forecast", "feed:s4-tomorrow-forecast", "feed:s4-xweather-forecast"]);
   // The job runs the purge first and says what it dropped.
   await put("feed:s4-weatherapi-forecast", Date.now() - 30 * 3600_000, { rows: [1] });
-  assert.match(await warmSources4(Date.now() + 60_000, { sql }, []), /dropped past their storage limit: feed:s4-weatherapi-forecast/);
+  assert.match(await warmSources4(Date.now() + 60_000, { sql }, []), /dropped past their storage limit: [^.]*feed:s4-weatherapi-forecast/);
 });
 
 test("the job: a switched-off reader is always visited (and marked), however little time is left", async () => {

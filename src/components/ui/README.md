@@ -61,3 +61,22 @@ market / freshness / feed-health chips, daily check, refresh), the "On this page
 | `useTableKeys` | table-keys.ts | One listener on `<main>`: j/k/↑/↓ between rows of any table, Home/End, Enter opens the row's first link or button. |
 | `PageTabs` | page-tabs.tsx | Tabs inside a page (the market page); panels stay mounted; open tab in the address; a jump to a heading in a closed tab opens it. |
 | Density | `DensityToggle` in ../my-desk.tsx | `html[data-density]` compact / comfortable (row padding and grid gap). |
+
+## Page pattern: sub-tabs, compact rows, the detail drawer (nav2, 2026-12-09)
+
+Owner: "have to scroll too much". A tab's sections are sub-tabs under its header, one on screen at a time; "Everything"
+is the old long view. The list of every tab's sub-tabs is `src/lib/page-views.ts` (tested in page-views.test.ts).
+
+| Piece | File | Use |
+| --- | --- | --- |
+| `PageViewsProvider` | page-views.tsx | Once, in ../desk.tsx. Holds the open sub-tab: `?v=` in the address, remembered per tab (`pulse-desk-views`), keys 1–9 and 0, old `#anchors`. |
+| `ViewBar` | page-views.tsx | The sticky sub-tab row. Put it right under the page's header, as a direct child of the page's tall column (else it cannot stick). |
+| `View k="key"` | page-views.tsx | A section. Mounted always, shown when its sub-tab or Everything is open. `k="a b"` shows it on two sub-tabs. |
+| `usePageView().all` | page-views.tsx | True on Everything (and on a page with no sub-tabs): a part with a compact form draws its long one. |
+| `openPanel(key)`, `requestView(tab, key)` | page-views.tsx | Open a sub-tab from a button, or from a link to another tab. |
+| `RowList`, `DetailDrawer` | detail-drawer.tsx | One line per item over a right-hand panel with the whole card. Esc closes, ↑ ↓ (j k) move between items. |
+| `BackToTop` | page-views.tsx | The "Top" button, drawn once by the desk. |
+
+Adding sub-tabs to a tab: list them in `PAGE_VIEWS` (default first choice = the tab's most wanted part), wrap each
+section in `<View>`, place `<ViewBar />`, and for a dashboard-grid tab map its cards under `cards`. Never use the key
+`all`. An element id that old links point at goes under the sub-tab's `anchors`.

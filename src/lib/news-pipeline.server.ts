@@ -120,7 +120,11 @@ export async function storeRows(sql: Sql, rows: NewsRow[]): Promise<string[]> {
   if (!rows.length) return [];
   const unique = [...new Map(rows.map((r) => [r.id, r])).values()];
   const norms = [...new Set(unique.map((r) => r.titleNorm))];
-  const existing = await sql<{ id: string; title_norm: string; cluster: string; at: string }>`select id, title_norm, cluster, coalesce(published, fetched) as at from news_items where title_norm = any(${norms}::text[]) and fetched > now() - interval '3 days'`;
+  // Copies are looked for in the three days before these rows were fetched (their own time, not the clock: the same
+  // rows group the same way whenever they are stored; live rows are fetched now, so nothing changes there).
+  const times = unique.map((r) => Date.parse(r.fetched)).filter((t) => Number.isFinite(t));
+  const since = new Date(times.length ? Math.min(...times) : Date.now()).toISOString();
+  const existing = await sql<{ id: string; title_norm: string; cluster: string; at: string }>`select id, title_norm, cluster, coalesce(published, fetched) as at from news_items where title_norm = any(${norms}::text[]) and fetched > ${since}::timestamptz - interval '3 days'`;
   const stored = new Set(existing.map((e) => e.id));
   const fresh = unique.filter((r) => !stored.has(r.id));
   if (!fresh.length) return [];

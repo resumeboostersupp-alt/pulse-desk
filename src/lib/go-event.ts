@@ -9,7 +9,7 @@ import { sourceAnchor, testAnchor } from "./palette.ts";
 export const GO_EVENT = "pulse-desk-go";
 /** Sent while the site looks for an element id it was asked to open, so a page that shows only part of a list (the changelog) can show more. */
 export const WANT_EVENT = "pulse-desk-want";
-export type GoDetail = { tab: Tab; anchor?: string; section?: string; market?: { id: string; symbol: string; name: string; kind: "equity" | "crypto" | "futures" | "fx" } };
+export type GoDetail = { tab: Tab; anchor?: string; section?: string; /** A sub-tab of the page (nav2). */ view?: string; market?: { id: string; symbol: string; name: string; kind: "equity" | "crypto" | "futures" | "fx" } };
 
 /** The address a link shows: the page, the market and the place. */
 export function hrefOf(d: GoDetail): string {
@@ -21,6 +21,7 @@ export function hrefOf(d: GoDetail): string {
     if (d.market.symbol !== d.market.id) p.set("sym", d.market.symbol);
     if (d.market.name && d.market.name !== d.market.id) p.set("n", d.market.name);
   }
+  if (d.view) p.set("v", d.view);
   const q = p.toString();
   return `/${q ? `?${q}` : ""}${d.anchor ? `#${d.anchor}` : ""}`;
 }

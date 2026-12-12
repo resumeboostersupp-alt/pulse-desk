@@ -1,6 +1,7 @@
 import { fmtSigned } from "@/components/ui/format";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { testAnchor } from "@/lib/palette";
+import { View, ViewBar, usePageView } from "@/components/ui/page-views";
 import { ModelCards } from "@/components/picks-models";
 import { ModelScorecard } from "@/components/model-scorecard";
 import { useServerFn } from "@tanstack/react-start";
@@ -154,6 +155,7 @@ export function ModelPage() {
   const tests = Array.isArray(register) ? register : null;
   const poly = accuracy.polymarket;
 
+  const { all: longView } = usePageView();
   return (
     <div className="min-w-0 space-y-4">
       <Panel tone="accent" label="The model">
@@ -172,7 +174,8 @@ export function ModelPage() {
               ? `; on ${whole(KALSHI_RECORD.rows)} Kalshi price-and-outcome rows from its own trade history (bets dated ${KALSHI_RECORD.from.slice(0, 7)} to ${KALSHI_RECORD.to.slice(0, 7)}), ${num(KALSHI_RECORD.brier)}.`
               : "; Kalshi's prices are not yet audited."}
         </Fold>
-        <nav aria-label="Sections" className="flex flex-wrap gap-x-1 px-2 py-1 text-sm sm:px-3">
+        {/* nav2: the sub-tab bar under this header replaces these links; they stay on "Everything", the long view. */}
+        <nav aria-label="Sections" hidden={!longView} className={longView ? "flex flex-wrap gap-x-1 px-2 py-1 text-sm sm:px-3" : undefined}>
           {[
             ["model-how", "How it's made"],
             ["model-scorecard", "Scorecard"],
@@ -190,16 +193,19 @@ export function ModelPage() {
         </nav>
       </Panel>
 
-      {register !== undefined && <RegisterLead forModel given={register} />}
-      <HowSection />
-      <ModelScorecard tests={tests} />
-      <ModelCards tests={tests} />
+      <ViewBar />
+      {register !== undefined && <View k="scorecard"><RegisterLead forModel given={register} /></View>}
+      <View k="how"><HowSection /></View>
+      <View k="scorecard"><ModelScorecard tests={tests} /></View>
+      <View k="cards"><ModelCards tests={tests} /></View>
+      <View k="accuracy" className="space-y-4">
       <AccuracySection tests={tests} />
       <ExamSection />
-      <TestsSection register={register} onRetry={retryRegister} />
-      <TrackSection model={model} onRetry={retryModel} />
-      <ForwardSection forward={forward} onRetry={retryForward} />
-      <DataSection />
+      </View>
+      <View k="tests"><TestsSection register={register} onRetry={retryRegister} /></View>
+      <View k="sources"><TrackSection model={model} onRetry={retryModel} /></View>
+      <View k="forward"><ForwardSection forward={forward} onRetry={retryForward} /></View>
+      <View k="data"><DataSection /></View>
 
       <p className="px-1 text-xs text-muted">The site gives no personal advice and places no trades. Every figure on this page is read from a results file, the register of tests, or the database.</p>
     </div>

@@ -4,7 +4,7 @@ import { CornerDownLeft, FileText, FlaskConical, History, LayoutGrid, LineChart,
 import { searchUniverse, type Found } from "@/lib/screener.functions";
 import { loadRegister } from "@/lib/model.functions";
 import { navItem, type Tab } from "@/lib/nav";
-import { changeAnchor, flatten, marketSectionEntries, norm, rankPalette, sectionEntries, sourceAnchor, splitSymbolQuery, testAnchor, type PaletteEntry, type PaletteGroup } from "@/lib/palette";
+import { changeAnchor, flatten, marketSectionEntries, norm, rankPalette, sectionEntries, sourceAnchor, subTabEntries, splitSymbolQuery, testAnchor, type PaletteEntry, type PaletteGroup } from "@/lib/palette";
 
 /**
  * The command palette (UI/UX round 4, 2026-12-08; owner: "Info is still hard to find"). Cmd/Ctrl-K, "/" or the
@@ -141,7 +141,8 @@ export function CommandPalette({
   }, [open, marketWord, search]);
 
   const groups: PaletteGroup[] = useMemo(() => {
-    const secs = sectionEntries(sections);
+    // nav2: a page's sub-tabs lead its sections (they are the shorter way in).
+    const secs = [...subTabEntries(), ...sectionEntries(sections)];
     const q = query.trim();
     const markets: PaletteEntry[] = [];
     if (q) {

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { View, ViewBar, usePageView } from "@/components/ui/page-views";
 import { OptionsLeanBadge, useOptionsLeanBadges } from "@/components/options-lean";
 import { useServerFn } from "@tanstack/react-start";
 import { CopyNote, useStoredRead } from "@/components/ui/stored-copy";
@@ -259,6 +260,9 @@ const NotLiveRow = ({ e, side, verdict, onOpen }: { e: ListEntry; side: "buy" | 
   );
 
 function NotLiveLists({ r, onOpen }: { r: PicksResults; onOpen?: (pick: { symbol: string; name: string }) => void }) {
+  // nav2: in a sub-tab each list scrolls inside its column (every name kept); "Everything" runs them full length.
+  const dense = !usePageView().all;
+  const boxed = dense ? "mt-1 max-h-[65vh] overflow-auto rounded-lg border border-border px-2" : "mt-1";
   return (
     <section className="rounded-xl border border-border bg-surface p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -282,7 +286,7 @@ function NotLiveLists({ r, onOpen }: { r: PicksResults; onOpen?: (pick: { symbol
       <div className="mt-3 grid gap-4 md:grid-cols-2">
         <div>
           <h4 className="text-sm font-semibold">{r.buyHeading}</h4>
-          <ul className="mt-1">
+          <ul className={boxed} tabIndex={dense ? 0 : undefined} aria-label={dense ? `${r.buyHeading}, scrolls` : undefined}>
             {r.lastLists.buy.map((e) => (
               <NotLiveRow key={e.symbol} e={e} side="buy" verdict={r.verdicts.buy} onOpen={onOpen} />
             ))}
@@ -290,7 +294,7 @@ function NotLiveLists({ r, onOpen }: { r: PicksResults; onOpen?: (pick: { symbol
         </div>
         <div>
           <h4 className="text-sm font-semibold">What the model ranks lowest</h4>
-          <ul className="mt-1">
+          <ul className={boxed} tabIndex={dense ? 0 : undefined} aria-label={dense ? "What the model ranks lowest, scrolls" : undefined}>
             {r.lastLists.avoid.map((e) => (
               <NotLiveRow key={e.symbol} e={e} side="avoid" verdict={r.verdicts.avoid} onOpen={onOpen} />
             ))}
@@ -703,6 +707,8 @@ export function PicksView({ load, onOpen }: { load: PicksLoad | null | undefined
         ) : null}
       </section>
 
+      <ViewBar />
+      <View k="lists" className="space-y-4">
       {board?.takenDown ? (
         <section className="rounded-xl border border-border bg-surface p-4 text-sm">
           The forward record was judged with no edge and the highest-ranked list behind the average stock, so, as the rule written in advance says, the lists have come down. The record below stays.
@@ -829,8 +835,10 @@ export function PicksView({ load, onOpen }: { load: PicksLoad | null | undefined
       ) : (
         <NotLiveLists r={history} onOpen={onOpen} />
       )}
+      </View>
 
-      <Balances plain={board?.plain ?? null} stops={board?.stops ?? null} />
+      <View k="rules"><Balances plain={board?.plain ?? null} stops={board?.stops ?? null} /></View>
+      <View k="research">
       {/* Owner 2026-12-07 ("hide anything similar"): the record, calibration charts and model tests sit in one closed fold. */}
       <Fold summary="Research behind this tab" hint="live record, calibration, model tests, history and rule sweep" className="rounded-xl border border-border bg-surface">
         <div className="space-y-4">
@@ -843,6 +851,7 @@ export function PicksView({ load, onOpen }: { load: PicksLoad | null | undefined
           <RuleSweepTable />
         </div>
       </Fold>
+      </View>
     </div>
   );
 }

@@ -112,6 +112,8 @@ import { WATCH_EVENT } from "@/components/watch-star";
 import { BetsPage } from "@/components/bets";
 import { Panel, PanelLink } from "@/components/ui/panel";
 import { PageHeader } from "@/components/ui/page-header";
+import { BackToTop, PageViewsProvider, View, ViewBar, ViewCrumb, requestView, usePageView } from "@/components/ui/page-views";
+import { viewsOf } from "@/lib/page-views";
 import { Pill } from "@/components/ui/pill";
 import { marketStatus } from "@/lib/status";
 import { CombineNote } from "@/components/combine-note";
@@ -458,6 +460,14 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
       } else if (event.key === "/" && !typing && !event.metaKey && !event.ctrlKey && !event.altKey) {
         event.preventDefault();
         setFinderOpen(true);
+      } else if ((event.key === "[" || event.key === "]") && !typing && !event.metaKey && !event.ctrlKey && !event.altKey && !(event.target instanceof HTMLElement && event.target.closest("[role=dialog]"))) {
+        // nav2: [ and ] step to the previous and next page in the menu's order.
+        event.preventDefault();
+        setTab((cur) => {
+          const at = TAB_IDS.indexOf(cur);
+          return TAB_IDS[(at + (event.key === "]" ? 1 : -1) + TAB_IDS.length) % TAB_IDS.length];
+        });
+        window.scrollTo({ top: 0 });
       }
     };
     window.addEventListener("keydown", key);
@@ -809,6 +819,10 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
       if (selected.symbol !== selected.id) params.set("sym", selected.symbol);
       if (selected.name !== selected.id) params.set("n", selected.name);
     }
+    // nav2: the open sub-tab (?v=) stays in the address while the page it belongs to stays open.
+    const cur = new URLSearchParams(window.location.search);
+    const curView = cur.get("v");
+    if (curView && (cur.get("tab") ?? (cur.has("s") ? "markets" : "today")) === tab) params.set("v", curView);
     const query = params.toString();
     const next = `${window.location.pathname}${query ? `?${query}` : ""}`;
     if (next !== `${window.location.pathname}${window.location.search}`) window.history.pushState(null, "", next);
@@ -1213,8 +1227,10 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
   /** Open a page and, for a section the finder found, scroll to that heading once the page has drawn it. */
   const stopJump = useRef<(() => void) | null>(null);
   /** Open what the palette (or a link anywhere on the site) points at: a page, a market, and a place inside it. */
-  const pickEntry = (e: Pick<PaletteEntry, "tab" | "section" | "anchor" | "market">) => {
+  const pickEntry = (e: Pick<PaletteEntry, "tab" | "section" | "anchor" | "market" | "view">) => {
     setPaletteSeed(null);
+    // nav2: a search hit or link that names a sub-tab opens it (kept until the page is up when it is another tab's).
+    if (e.view) requestView(e.tab, e.view);
     if (e.market) openMarket({ ...e.market, price: 0, change: 0 });
     else go(e.tab);
     stopJump.current?.();
@@ -1226,7 +1242,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
   useEffect(() => {
     const onGo = (event: Event) => {
       const d = (event as CustomEvent<GoDetail>).detail;
-      if (d && typeof d.tab === "string") pickRef.current({ tab: d.tab, anchor: d.anchor, section: d.section, market: d.market });
+      if (d && typeof d.tab === "string") pickRef.current({ tab: d.tab, anchor: d.anchor, section: d.section, market: d.market, view: d.view });
     };
     window.addEventListener(GO_EVENT, onGo);
     return () => window.removeEventListener(GO_EVENT, onGo);
@@ -1439,6 +1455,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
   const groupLabel = groupOf(tab);
   return (
     <DeskLayoutProvider>
+    <PageViewsProvider tab={tab}>
     <div className="shell min-h-screen bg-bg text-fg" data-rail={rail ? "true" : "false"}>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-ink">
         Skip to the page
@@ -1578,6 +1595,8 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
               <span className="text-muted">{groupLabel}</span>
               <ChevronRight size={13} aria-hidden="true" className="shrink-0 text-muted" />
               <span className="truncate font-medium text-fg" aria-current="page">{tabLabel}</span>
+              {/* nav2: tab › sub-tab. */}
+              <ViewCrumb>{(label) => (<span className="hidden min-w-0 items-center gap-1.5 min-[1680px]:flex"><ChevronRight size={13} aria-hidden="true" className="shrink-0 text-muted" /><span className="truncate text-muted">{label}</span></span>)}</ViewCrumb>
             </nav>
             <div className="min-w-0 flex-1 lg:mx-auto lg:max-w-md">
               {/* Round 4: the header's box and ⌘K open one palette: markets, pages, sections, tests, sources, changes. */}
@@ -1633,6 +1652,8 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
             />
           </Suspense>
         ) : null}
+        {/* nav2: the sub-tab bar sits under the header band on pages whose header the desk draws. */}
+        {DESK_BAR.has(tab) && viewsOf(tab) ? <ViewBar /> : null}
         {tab === "today" && (
           <Today
             board={board}
@@ -1665,6 +1686,8 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
           <>
             {/* UI round 5: the page's figures at a glance, from the board this page already loads. */}
             <KpiRow className="mb-4" label={`${assetPage[tab].title} at a glance`} items={boardKpis(tab, board, openMarket)} at={boardAt} every="1 min" live={tab === "crypto" && socket === "live"} />
+            <ViewBar />
+            <View k="prices">
             <PriceBook
               title={assetPage[tab].title}
               blurb={assetPage[tab].blurb}
@@ -1690,6 +1713,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                 setTab("markets");
               }}
             />
+            </View>
             {/* UI round 5: the page's other cards on the dashboard grid (widen, fold or pin each). */}
             <DeskGrid tab={tab}>{cardsOf(tab)}</DeskGrid>
           </>
@@ -1703,37 +1727,40 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
           </section>
         ) : tab === "commodities" ? (
           <>
-            <DeskGrid tab="commodities">{cardsOf("commodities")}</DeskGrid>
-            <Commodities />
+            <Commodities movers={<DeskGrid tab="commodities">{cardsOf("commodities")}</DeskGrid>} />
           </>
         ) : tab === "strategic" ? (
           <StrategicMaterials />
         ) : tab === "events" ? (
           <div className="space-y-4">
             {failedNote([["events", "headline feed"]])}
-            <NewsStream />
-            <NewsByTicker onOpen={(symbol) => openMarket({ id: symbol, symbol, name: symbol, kind: "equity", price: 0, change: 0 })} />
-            <NewsBoard />
+            <View k="stream"><NewsStream /></View>
+            <View k="company"><NewsByTicker onOpen={(symbol) => openMarket({ id: symbol, symbol, name: symbol, kind: "equity", price: 0, change: 0 })} /></View>
+            <View k="readers"><NewsBoard /></View>
+            <View k="themes" className="space-y-4">
             <AiAttention />
             <HealthSignals />
             <FilmCalendar />
+            </View>
           </div>
         ) : tab === "macro" ? (
-          <>{failedNote([["macro", "macro readings"]])}<Macro readings={macro} /><div className="mt-4"><MacroSweep2Card /></div></>
+          <>{failedNote([["macro", "macro readings"]])}<Macro readings={macro} /><View k="activity" className="mt-4"><MacroSweep2Card /></View></>
         ) : tab === "nfl" ? (
           <>
             <NflDesk />
-            <div className="mt-4">
+            <View k="players" className="mt-4">
               <Nfl board={nfl} error={nflError} />
-            </div>
-            <div className="mt-4"><NflSweep2Card /></div>
-            <Fold summary="More data" hint="player usage, college football, quarterback ratings" className="mt-4 rounded-xl border border-border bg-surface">
+            </View>
+            <View k="standings" className="mt-4"><NflSweep2Card /></View>
+            <View k="more" className="mt-4">
+            <Fold summary="More data" hint="player usage, college football, quarterback ratings" className="rounded-xl border border-border bg-surface">
               <div className="space-y-4">
                 <NflverseUsage />
                 <CollegeFootball />
                 <NflSweepCard />
               </div>
             </Fold>
+            </View>
           </>
         ) : tab === "plays" ? (
           <>
@@ -1749,8 +1776,8 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
           <>
             {failedNote([["weather", "weather contracts and forecasts"]])}
             <WeatherPage cities={weather} />
-            <div className="mt-4"><WeatherToday cities={weather} /></div>
-            <div className="mt-4"><BetsStrategy tab="weather" onOpenTests={() => go("report")} /></div>
+            <View k="ladders" className="mt-4"><WeatherToday cities={weather} /></View>
+            <View k="record" className="mt-4"><BetsStrategy tab="weather" onOpenTests={() => go("report")} /></View>
           </>
         ) : tab === "sports" ? (
           <SportsSlate />
@@ -1763,11 +1790,11 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
           <>
             {failedNote([["economy", "economic calendar"], ["events", "headline feed"]])}
             <Economy events={economy} />
-            <div className="mt-4"><EconCalendar events={economy} /></div>
-            <div className="mt-4"><BetsStrategy tab="economy" onOpenTests={() => go("report")} /></div>
+            <View k="calendar" className="mt-4"><EconCalendar events={economy} /></View>
+            <View k="record" className="mt-4"><BetsStrategy tab="economy" onOpenTests={() => go("report")} /></View>
           </>
         ) : tab === "politics" ? (
-          <>{failedNote([["politics", "politics markets"]])}<PoliticsPage data={politics} /><div className="mt-4"><PoliticsGroups data={politics} /></div><div className="mt-4"><PoliticsSweepCard /></div><div className="mt-4"><PoliticsSweep2Card /></div><div className="mt-4"><BetsStrategy tab="politics" onOpenTests={() => go("report")} /></div></>
+          <>{failedNote([["politics", "politics markets"]])}<PoliticsPage data={politics} /><View k="questions" className="mt-4"><PoliticsGroups data={politics} /></View><View k="money" className="mt-4"><PoliticsSweepCard /></View><View k="money" className="mt-4"><PoliticsSweep2Card /></View><View k="record" className="mt-4"><BetsStrategy tab="politics" onOpenTests={() => go("report")} /></View></>
         ) : tab === "picks" ? (
           <>
             <BackdropStrip />
@@ -1792,8 +1819,8 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
           <>
           <BackdropStrip />
           <div className="mb-2"><CopyNote at={copies.screener ?? null} /></div>
-          <div className="mb-4"><Suspense fallback={<PartLoading name="Breakout watchlist" />}><BreakoutWatchlist onOpen={openBreakout} /></Suspense></div>
           <Screener
+            breakout={<Suspense fallback={<PartLoading name="Breakout watchlist" />}><BreakoutWatchlist onOpen={openBreakout} /></Suspense>}
             result={screener}
             onOpen={(market, price, change) => {
               // The stored close is not the price now: the header shows "–" until the series or board has one (audit M3).
@@ -1838,9 +1865,9 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
         ) : tab === "polymarket" ? (
           <>
             <BetsPage key="polymarket" only="polymarket" onOpenTests={() => go("report")} />
-            <div className="mt-4">
+            <View k="record" className="mt-4">
               <PolymarketHistory />
-            </div>
+            </View>
           </>
         ) : tab === "works" ? (
           <WorksPage now={portfolio} onOpen={(pick) => openMarket({ id: pick.symbol, symbol: pick.symbol, name: pick.name, kind: "equity", price: 0, change: 0 })} />
@@ -2200,10 +2227,10 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
         {/* Live stays mounted once opened, hidden on other tabs, so its connections survive a tab switch (audit M23). */}
         {liveSeen && (
           <div hidden={tab !== "live" || shell}>
-            <LiveMonitorPage onOpen={openFromLive} />
-            <div className="mt-4"><LiveSweep2Card /></div>
+            <LiveMonitorPage onOpen={openFromLive} after={<LiveSweep2Card />} />
           </div>
         )}
+        <BackToTop />
         </main>
         <AppFooter onSources={() => go("sources")} />
       </div>
@@ -2291,6 +2318,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
         </div>
       )}
     </div>
+    </PageViewsProvider>
     </DeskLayoutProvider>
   );
 }
@@ -2326,6 +2354,8 @@ const PRIMARY: Array<{ id: Tab; label: string; Icon: typeof Sun }> = [
  * for them (UI/UX round 2, 2026-12-07), with one plain line on what the page shows. A page that draws its own title
  * is not listed here.
  */
+/** Pages where the desk itself draws the sub-tab bar (nav2), right under the page header; the others place it inside their own component. */
+const DESK_BAR: ReadonlySet<Tab> = new Set<Tab>(["cheap", "exploder", "options", "events", "swing", "buy"]);
 const DESK_HEADED: Partial<Record<Tab, string>> = {
   cheap: "US stocks from $1 to under $10: which ones tend to jump, and what is moving them.",
   exploder: "Stocks, coins and other assets flagged for likely big moves either way, and what the tests say about each flag.",
@@ -2531,13 +2561,14 @@ function Today({
         })}
       </ul>
 
+      <ViewBar />
       <DeskGrid tab="today">
       {top}
 
-      <div className="desk-full pt-2">
+      <View k="around" className="desk-full pt-2">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">Around the desk</h2>
         <p className="mt-0.5 text-sm text-muted">A green badge means a figure was scored on history it was not built on; grey means it was scored and showed nothing.</p>
-      </div>
+      </View>
         <DeskCard tab="today" id="record" title="Track record" span={4} pinnable={false}>
         <Card title="Track record" badge={<Badge tone={graded ? "scored" : "pending"}>{graded ? "Graded live" : "Filling in"}</Badge>} action="See the full record" onAction={() => onGo("record")}>
           {!record && <p className="text-sm text-muted">Loading…</p>}
@@ -2691,7 +2722,7 @@ function Today({
         </DeskCard>
       </DeskGrid>
 
-      <TodayMore rows={more} onGo={onGo} />
+      <View k="more"><TodayMore rows={more} onGo={onGo} /></View>
     </div>
   );
 }
@@ -3726,11 +3757,15 @@ function Report({ record, screener, nfl, checkedAt }: { record: RecordResult | n
           Every table here is written by a script in this project and can be run again. Nothing on this page was typed in by hand. The Record tab shows what the same methods have done since they went live.
         </p>
       </section>
-      <RegisterLead />
+      <ViewBar />
+      <View k="register"><RegisterLead /></View>
+      <View k="health" className="space-y-4">
       <HealthPanel />
       <DataChecks record={record} screener={screener} nfl={nfl} checkedAt={checkedAt} />
-      <ForwardScoreboard />
-      <ModelVsMarketPanel />
+      </View>
+      <View k="scoreboard"><ForwardScoreboard /></View>
+      <View k="market"><ModelVsMarketPanel /></View>
+      <View k="timing" className="space-y-4">
       <section className="rounded-xl border border-border bg-surface px-5 py-4">
         <h2 className="text-base font-semibold">When to buy: three registered tests</h2>
         <p className="mt-1 text-sm text-muted">Each rule was written down before its data was read. Short answers: the time of day made no clear difference for stocks and funds; going in all at once beat spreading it over months only for single stocks, though spreading softened the bad cases; and the day after a big earnings move was no better an entry than any other day.</p>
@@ -3739,10 +3774,13 @@ function Report({ record, screener, nfl, checkedAt }: { record: RecordResult | n
       <EntrySpread />
       <EntryEarnings />
       <EntryTests />
+      </View>
+      <View k="other" className="space-y-4">
       <CrowdTests />
       <PropsTests />
       <TrendTests />
       <StatsContext />
+      </View>
     </div>
   );
 }
@@ -3850,7 +3888,7 @@ function PremarketSection({ premarket, names, onOpen }: { premarket: ScreenerRes
 }
 
 type ScreenSort = "size" | "z" | "d1" | "d5" | "d20" | "volume";
-function Screener({ result, onOpen, onOpenAny }: { result: ScreenerResult | null; onOpen: (market: Found, price: number, change: number) => void; onOpenAny: (row: SnapRow) => void }) {
+function Screener({ result, onOpen, onOpenAny, breakout }: { result: ScreenerResult | null; onOpen: (market: Found, price: number, change: number) => void; onOpenAny: (row: SnapRow) => void; /** The breakout watchlist, drawn by the desk; it sits in its own sub-tab (nav2). */ breakout?: ReactNode }) {
   const [order, setOrder] = useState<ScreenSort>("size");
   // The heavy-volume list for the same session, so a flagged row can show its volume against usual (one stored read).
   const fetchSpikes = useServerFn(loadSpikes);
@@ -3862,7 +3900,7 @@ function Screener({ result, onOpen, onOpenAny }: { result: ScreenerResult | null
       alive = false;
     };
   }, [fetchSpikes]);
-  if (!result) return <p className="text-sm text-muted">Loading the latest scan…</p>;
+  if (!result) return <>{breakout}<p className="mt-4 text-sm text-muted">Loading the latest scan…</p></>;
   const board = result.board;
   const volumeOf = new Map(spikes?.day && spikes.day === board?.day ? spikes.rows.map((r) => [r.symbol, r.volumeRatio]) : []);
   const sortRow = (a: ScreenRow, b: ScreenRow) => {
@@ -3926,14 +3964,20 @@ function Screener({ result, onOpen, onOpenAny }: { result: ScreenerResult | null
         {order === "volume" && !volumeOf.size && <p className="mt-2 text-xs text-muted">No heavy-volume list is stored for this session yet, so the volume order has nothing to sort by.</p>}
       </section>
 
-      <ScreenAll onOpen={onOpenAny} />
+      <ViewBar />
+      <View k="screen"><ScreenAll onOpen={onOpenAny} /></View>
 
-      <ScreenerTable result={result} onOpen={(market) => onOpen(market, 0, 0)} />
+      {breakout && <View k="breakout">{breakout}</View>}
 
+      <View k="unusual"><ScreenerTable result={result} onOpen={(market) => onOpen(market, 0, 0)} /></View>
+
+      <View k="premarket" className="space-y-4">
       <PremarketSection premarket={result.premarket} names={result.names} onOpen={onOpen} />
 
       <Halts />
+      </View>
 
+      <View k="unusual" className="space-y-4">
       {board && board.day && (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           {SCREENS.map((screen) => {
@@ -4014,12 +4058,13 @@ function Screener({ result, onOpen, onOpenAny }: { result: ScreenerResult | null
       )}
 
       <WideScanSection wide={result.wide} onOpen={(symbol, name) => onOpen({ s: symbol, n: name, sec: "", ind: "", cap: 0 }, 0, 0)} />
+      </View>
 
-      <ShortInterestSection />
+      <View k="short"><ShortInterestSection /></View>
 
-      <AnalystInsider />
+      <View k="analysts"><AnalystInsider /></View>
 
-      <ScreenHistory />
+      <View k="history"><ScreenHistory /></View>
 
       <p className="text-xs text-muted">
         {board?.days ? `${board.days} session${board.days === 1 ? "" : "s"} stored so far. ` : ""}The scan runs once a day after the US close. Refresh the list of stocks with <span className="font-mono">npm run universe:update</span>, and re-score the screens with <span className="font-mono">npm run backtest:screens</span>.
@@ -4281,6 +4326,8 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
         </Fold>
       </section>
 
+      <ViewBar />
+      <View k="list">
       <section className="rounded-xl border border-border bg-surface">
         <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border px-4 py-3">
           <div>
@@ -4381,7 +4428,9 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
           </button>
         )}
       </section>
+      </View>
 
+      <View k="others" className="space-y-4">
       {left.length > 0 && (
         <section className="rounded-xl border border-border bg-surface">
           <div className="border-b border-border px-4 py-3">
@@ -4465,7 +4514,9 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
           </Fold>
         )}
       </section>
+      </View>
 
+      <View k="tests">
       <Fold summary="How this was tested" hint="complete data, every rule and variable, holding periods" className="rounded-xl border border-border bg-surface">
         <div className="space-y-4">
           <section className="rounded-xl border border-border bg-surface">
@@ -4874,6 +4925,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
           </section>
         </div>
       </Fold>
+      </View>
     </div>
   );
 }
@@ -5123,6 +5175,8 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
           <CombineNote result={crowdResults.combine} ours="this site's forecast" unit="contracts" />
         </Fold>
       </section>
+      <ViewBar />
+      <View k="record" className="space-y-4">
       <Fold summary="How our pick has done" hint="tested on the past" inset>
         <p className="text-sm text-muted">
           Tested on the past: on {pickPast.days} station-days from {pickPast.span}, each priced a day and a half ahead, our forecast's likeliest range was right {pickPast.ours} times and the crowd's favourite {pickPast.crowd}. It was behind at every station and in every month. Our pick below is still our own forecast, as that is what the pick means; this is how it has done.
@@ -5131,6 +5185,8 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
       <Fold summary="Charts: model against market" hint="calibration and the running log-loss gap" inset>
         <WeatherModelVsMarket />
       </Fold>
+      </View>
+      <View k="stations ladders" className="space-y-4">
       {!cities && <p className="text-sm text-muted">Loading forecasts and contracts for seven stations…</p>}
       {cities && !cities.some((city) => city.days.length) && (
         <p className="rounded-xl border border-border bg-surface px-4 py-3 text-sm text-muted">
@@ -5142,6 +5198,8 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
           Prices <ReadAt at={cities[0]?.readAt} every="10 min" />
         </p>
       )}
+      </View>
+      <View k="stations">
       {cities && cities.some((city) => city.days.length) && (
         <section className="rounded-xl border border-border bg-surface">
           <h2 className="border-b border-border px-4 py-2 text-xs font-semibold uppercase tracking-wider text-muted">One line per station: the next open day</h2>
@@ -5165,6 +5223,8 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
           </ul>
         </section>
       )}
+      </View>
+      <View k="ladders">
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {(cities ?? []).map((city) => (
           <section key={city.series} className="rounded-xl border border-border bg-surface">
@@ -5251,9 +5311,13 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
           </section>
         ))}
       </div>
+      </View>
+      <View k="record" className="space-y-4">
       <PickScore group="Weather" />
       <WeatherForwardRecord />
       <WeatherPickTables />
+      </View>
+      <View k="more" className="space-y-4">
       <WeatherSweep2Card />
       <Fold summary="More data" hint="normals, live readings, hazards, outlooks" className="rounded-xl border border-border bg-surface">
         <div className="space-y-4">
@@ -5264,6 +5328,7 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
           <WeatherSweepCard />
         </div>
       </Fold>
+      </View>
     </div>
   );
 }
@@ -5361,7 +5426,9 @@ function Economy({ events }: { events: EconEvent[] | null }) {
           <EconModelVsMarket />
         </Fold>
       </section>
-      <EconLead events={events} />
+      <ViewBar />
+      <View k="next"><EconLead events={events} /></View>
+      <View k="releases" className="space-y-4">
       {events && events.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
           <span>
@@ -5407,13 +5474,16 @@ function Economy({ events }: { events: EconEvent[] | null }) {
         ))}
       </div>
       {week && !findWords.length && events && events.length > 0 && !shown.length && <p className="text-sm text-muted">No release with a posted time falls in the next seven days.</p>}
-      <PickScore group="Economy" />
-      <EconomyExtras />
+      </View>
+      <View k="record"><PickScore group="Economy" /></View>
+      <View k="money" className="space-y-4">
       <FedMoneyCard />
+      <EconomyExtras />
       <EconomySweepCard />
       <Sweep3EconomyCard />
       <EconomySweep2Card />
-      <WorldEconomyCard />
+      </View>
+      <View k="world"><WorldEconomyCard /></View>
     </div>
   );
 }
@@ -5686,6 +5756,8 @@ function PoliticsPage({ data }: { data: Politics | null }) {
         </p>
       )}
 
+      <ViewBar />
+      <View k="same">
       <section className="rounded-xl border border-primary/40 bg-surface">
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-sm font-medium">Same names on both venues</h2>
@@ -5724,7 +5796,9 @@ function PoliticsPage({ data }: { data: Politics | null }) {
           ))}
         </div>
       </section>
+      </View>
 
+      <View k="busiest">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="space-y-3">
           <h2 className="text-xs uppercase tracking-wider text-muted">Kalshi, busiest over the last 24 hours</h2>
@@ -5745,7 +5819,8 @@ function PoliticsPage({ data }: { data: Politics | null }) {
           ))}
         </div>
       </div>
-      <PickScore group="Politics" />
+      </View>
+      <View k="record"><PickScore group="Politics" /></View>
     </div>
   );
 }
@@ -6010,8 +6085,10 @@ function RecordPage({ record: result }: { record: RecordResult | null }) {
           </p>
         )}
       </section>
-      <PmEdgeTable />
+      <ViewBar />
+      <View k="edge"><PmEdgeTable /></View>
 
+      <View k="calls" className="space-y-4">
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Metric
           label="Price points stored"
@@ -6056,7 +6133,9 @@ function RecordPage({ record: result }: { record: RecordResult | null }) {
         </div>
         {record.nfl.length ? <RecordTable rows={record.nfl} quotedHead="Claim" /> : <p className="px-4 py-6 text-sm text-muted">None written yet.</p>}
       </section>
+      </View>
 
+      <View k="events">
       <section className="rounded-xl border border-border bg-surface">
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-sm font-medium">Event contracts: the crowd's price against what happened</h2>
@@ -6118,7 +6197,9 @@ function RecordPage({ record: result }: { record: RecordResult | null }) {
         )}
         <CrowdDetail />
       </section>
+      </View>
 
+      <View k="calls">
       <section className="rounded-xl border border-border bg-surface px-4 py-3">
         <h2 className="text-sm font-medium">Games: the betting line's favorite</h2>
         <p className="mt-1 text-sm">
@@ -6128,10 +6209,11 @@ function RecordPage({ record: result }: { record: RecordResult | null }) {
           <span className="text-muted">{record.games.pending} waiting.</span>
         </p>
       </section>
+      </View>
 
-      <PriceMarks />
+      <View k="marks"><PriceMarks /></View>
 
-      <CollectorRuns runs={record.runs} />
+      <View k="collector"><CollectorRuns runs={record.runs} /></View>
     </div>
   );
 }
@@ -6142,6 +6224,10 @@ function CollectorRuns({ runs }: { runs: NonNullable<RecordResult["record"]>["ru
   const lastRun = runs[0];
   const bad = (run: (typeof runs)[number]) => !run.ok || /fail|refus|error|skipp|timed out|paused/i.test(run.note ?? "");
   const shown = problems ? runs.filter(bad) : runs;
+  // nav2: the runs as a table that scrolls inside itself (it was a wall of notes about ten screens long); a long note
+  // shows two lines until pressed. "Everything" shows every note in full, as before.
+  const { all: longView } = usePageView();
+  const [wide, setWide] = useState<ReadonlySet<string | number>>(new Set());
   return (
     <section className="rounded-xl border border-border bg-surface">
       <div className="flex flex-wrap items-end justify-between gap-2 border-b border-border px-4 py-3">
@@ -6154,13 +6240,39 @@ function CollectorRuns({ runs }: { runs: NonNullable<RecordResult["record"]>["ru
         </button>
       </div>
       {problems && !shown.length && <p className="px-4 py-3 text-xs text-muted">None of the {runs.length} runs shown failed or noted a failure.</p>}
-      <ul className="divide-y divide-border">
-        {shown.map((run) => (
-          <li key={run.id} className={`px-4 py-2 font-mono text-xs ${bad(run) ? "bg-down/5" : ""}`}>
-            <span className={run.ok ? "text-muted" : "text-down"}>{run.at.slice(0, 16)}</span> · <span className="text-muted">took {Number.isFinite(run.ms) ? `${(run.ms / 1000).toFixed(1)}s` : "–"}{run.ok ? "" : runFailureLabel(run.note)}</span> · {run.note}
-          </li>
-        ))}
-      </ul>
+      <div className={longView ? "overflow-x-auto" : "max-h-[70vh] overflow-auto"} tabIndex={longView ? undefined : 0} role={longView ? undefined : "region"} aria-label={longView ? undefined : "Collector runs, scrolls"}>
+        <table className="w-full text-left font-mono text-xs">
+          <thead className="sticky top-0 z-[1] bg-surface text-[11px] uppercase tracking-wider text-muted shadow-[inset_0_-1px_0_var(--color-border)]">
+            <tr>
+              <th scope="col" className="whitespace-nowrap px-4 py-2 font-medium">Ran (UTC)</th>
+              <th scope="col" className="whitespace-nowrap px-2 py-2 text-right font-medium">Took</th>
+              <th scope="col" className="whitespace-nowrap px-2 py-2 font-medium">Result</th>
+              <th scope="col" className="px-4 py-2 font-medium">Note</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((run) => {
+              const open = longView || wide.has(run.id);
+              const long = (run.note ?? "").length > 220;
+              return (
+                <tr key={run.id} className={`border-t border-border align-top ${bad(run) ? "bg-down/5" : ""}`}>
+                  <td className={`whitespace-nowrap px-4 py-1.5 ${run.ok ? "text-muted" : "text-down"}`}>{run.at.slice(0, 16)}</td>
+                  <td className="whitespace-nowrap px-2 py-1.5 text-right text-muted">{Number.isFinite(run.ms) ? `${(run.ms / 1000).toFixed(1)}s` : "–"}</td>
+                  <td className={`px-2 py-1.5 ${run.ok ? "whitespace-nowrap text-muted" : "min-w-[9rem] text-down"}`}>{run.ok ? "ok" : runFailureLabel(run.note).replace(/^, /, "")}</td>
+                  <td className="min-w-[18rem] px-4 py-1.5">
+                    <span className={open ? "" : "line-clamp-2"}>{run.note}</span>
+                    {long && !longView && (
+                      <button type="button" onClick={() => setWide((was) => { const next = new Set(was); if (next.has(run.id)) next.delete(run.id); else next.add(run.id); return next; })} aria-expanded={open} className="ml-1 font-sans text-primary hover:underline">
+                        {open ? "less" : "whole note"}
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }
@@ -6425,6 +6537,8 @@ function Macro({ readings }: { readings: MacroReading[] | null }) {
         </Fold>
       </section>
 
+      <ViewBar />
+      <View k="now" className="space-y-4">
       <MacroLead readings={readings} kept={kept.length} keptStates={[...new Set(kept.map((row) => row.state))]} states={MACRO_STATES.length} />
 
       <section className="rounded-xl border border-border bg-surface">
@@ -6489,7 +6603,9 @@ function Macro({ readings }: { readings: MacroReading[] | null }) {
           </ul>
         </section>
       )}
+      </View>
 
+      <View k="tests">
       <section className="rounded-xl border border-border bg-surface">
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-sm font-medium">Every state against every market</h2>
@@ -6571,12 +6687,17 @@ function Macro({ readings }: { readings: MacroReading[] | null }) {
           Blocks are {macroResults.horizon} sessions apart so no two cases share a day. Sectors move together, so one macro state is closer to one bet than to {MACRO_TARGETS.length}. Re-run with <span className="font-mono">npm run backtest:macro</span>. To try an idea, add a state to <span className="font-mono">src/lib/macro.ts</span> and score it before it is shown.
         </p>
       </section>
+      </View>
 
-      <MacroExtraSection />
+      <View k="published"><MacroExtraSection /></View>
+      <View k="money" className="space-y-4">
       <RatesExtra />
       <MarketWide />
+      </View>
+      <View k="activity" className="space-y-4">
       <ActivityIndex />
       <CensusIndicators />
+      </View>
     </div>
   );
 }
@@ -6743,6 +6864,8 @@ function Setups({
           asOf={(() => { const d = (setups ?? []).map((s) => s.day).filter((x): x is string => !!x).sort().pop(); return d ? `the ${d} close` : null; })()}
         />
       )}
+      <ViewBar />
+      <View k="status" className="space-y-4">
       <Conviction />
       <BuyStatus market={market} failed={spyFailed} blocked={blocked} onOpen={onOpen} />
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
@@ -6774,10 +6897,12 @@ function Setups({
           </>
         )}
       </section>
+      </View>
       {!setups && !error && (
         <p className="text-sm text-muted">Scoring the full list on ten years of daily prices. This pass takes a couple of minutes.</p>
       )}
       {error && <p className="text-sm text-down">{error}</p>}
+    <View k="lists" className="space-y-4">
     <div className="space-y-3">
       <p className="font-mono text-xs text-muted">{(setups ?? []).length} names scored. No name here is a buy or a sell.</p>
       <div className="flex gap-1.5 overflow-x-auto" role="group" aria-label="Kind of market">
@@ -6802,14 +6927,17 @@ function Setups({
           Under each name is what the scan stored for it. The sentence is the scan's own reason. "Checklist" is points out of 6 for trend conditions being met: 1 for a close above the 50-day average, 2 for a rising 20-day average above the 50-day, 3 for a pullback to the 20-day or 2 for a close through the prior 20-day high; for a trend break it is counted the other way round. The two bands are the last close minus 1.5 and plus 2.2 of the market's average daily moves: they show how far the price usually swings, and are not a tested stop or a price target. "Higher five sessions later" is how often this market closed higher five sessions after sitting above its 50-day average, on the later part of its own history; it is left off a row when that rate did not clear the any-day rate.
         </p>
       </Fold>
+    </View>
+      <View k="tests" className="space-y-4">
       {setups && (
         <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <TestMetric id="pullTarget" label="Pullback: up 2.2 moves before down 1.5" />
           <TestMetric id="breakDrop" label="Trend break: down 1 move before up 1.2" />
         </section>
       )}
-      <RevenueLag />
-      <StatsContext />
+      </View>
+      <View k="revenue"><RevenueLag /></View>
+      <View k="tests"><StatsContext /></View>
     </div>
     </PatternThumbs>
   );
@@ -6826,6 +6954,8 @@ function SetupGroup({
   rows: Setup[];
   onOpen: (s: Setup) => void;
 }) {
+  const dense = !usePageView().all;
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   if (!rows.length) {
     return (
       <section className="rounded-xl border border-border bg-surface">
@@ -6841,15 +6971,16 @@ function SetupGroup({
     <section className="rounded-xl border border-border bg-surface">
       <div className="border-b border-border px-4 py-3">
         <h2 className="text-sm font-medium">{title}</h2>
-        <p className="text-xs text-muted">{hint}</p>
+        <p className="text-xs text-muted">{hint}{dense ? " One line a name; “Facts” opens what the scan stored for it." : ""}</p>
       </div>
-      <ul>
+      {/* nav2: in a sub-tab the list scrolls inside its card, one line a name (every name kept); "Everything" is the long list with each name's facts open. */}
+      <ul className={dense ? "max-h-[72vh] divide-y divide-border overflow-auto" : undefined} tabIndex={dense ? 0 : undefined} aria-label={dense ? `${title}, scrolls` : undefined}>
         {rows.map((s) => (
-          <li key={s.id}>
+          <li key={s.id} className={dense ? "relative" : undefined}>
             <button
               type="button"
               onClick={() => onOpen(s)}
-              className="grid w-full grid-cols-[1fr_auto] items-center gap-3 px-4 py-3 text-left hover:bg-surface-2"
+              className={`grid w-full grid-cols-[1fr_auto] items-center gap-3 px-4 text-left hover:bg-surface-2 ${dense ? "py-2 pr-20" : "py-3"}`}
             >
               <span className="min-w-0">
                 <span className="flex items-baseline gap-2">
@@ -6869,8 +7000,13 @@ function SetupGroup({
                 </span>
               </span>
             </button>
-            <SetupFacts s={s} className="px-4 pb-3" />
-            {s.kind === "equity" && <TiltChip symbol={s.symbol} className="mx-4 mb-3" />}
+            {dense && (
+              <button type="button" onClick={() => setOpen((was) => { const next = new Set(was); if (next.has(s.id)) next.delete(s.id); else next.add(s.id); return next; })} aria-expanded={open.has(s.id)} aria-label={`${s.symbol}: what the scan stored`} className="absolute right-2 top-2 min-h-8 rounded-md border border-border px-2 text-xs text-muted hover:border-border-strong hover:text-fg">
+                {open.has(s.id) ? "Hide" : "Facts"}
+              </button>
+            )}
+            {(!dense || open.has(s.id)) && <SetupFacts s={s} className="px-4 pb-3" />}
+            {(!dense || open.has(s.id)) && s.kind === "equity" && <TiltChip symbol={s.symbol} className="mx-4 mb-3" />}
           </li>
         ))}
       </ul>

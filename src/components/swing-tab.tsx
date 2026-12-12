@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { View } from "@/components/ui/page-views";
 import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
 import { Section } from "@/components/ui/section";
@@ -435,8 +436,9 @@ export function SwingTab() {
   return (
     <div className="space-y-4">
       {/* Swing round 2: the KPI row and the one ranking from all engines, above everything else. */}
-      <Swing2Top oldFamiliesFiring={new Set(all.map((c) => c.fam)).size} />
+      <View k="ranking"><Swing2Top oldFamiliesFiring={new Set(all.map((c) => c.fam)).size} /></View>
       {/* The top line: how many fired, in which families, the backdrop, as of when; and the plain verdict. */}
+      <View k="setups">
       <section className="card p-4" aria-live="polite">
         {firstLoad ? (
           <Skeleton rows={2} label="Loading today's swing setups" />
@@ -454,15 +456,21 @@ export function SwingTab() {
         <CopyNote at={copyAt} failed={failed} />
         {value?.unavailable && <p className="mt-2 text-sm text-down">{value.unavailable}</p>}
       </section>
+      </View>
 
+      <View k="record">
       <Section title="How the ranking has done" what={<>The combined model's after-cost record on history (<TestLink id={ENSEMBLE_ID}>{ENSEMBLE_ID}</TestLink>); its forward record (<TestLink id={ENSEMBLE_FORWARD_ID}>{ENSEMBLE_FORWARD_ID}</TestLink>) is under Track record.</>} flush>
         <Swing2Record />
       </Section>
+      </View>
 
+      <View k="families">
       <Section title="The twelve strategy families" what="Each family of the strategy list as an exact rule, scored as trades after costs against the average stock entered the same day." flush>
         <Swing2Families />
       </Section>
+      </View>
 
+      <View k="setups" className="space-y-4">
       <Section title="The five scored setups" what={<>Every family's history after costs (<TestLink id={HISTORY_ID}>{HISTORY_ID}</TestLink>, today's listings only, {swingHistory.data.from} to {swingHistory.data.cutoff}) and its forward record (<TestLink id={FORWARD_ID}>{FORWARD_ID}</TestLink>).</>} flush>
         <FamiliesTable tally={value?.tally?.families ?? null} />
         <div className="space-y-1 px-4 py-3 text-xs text-muted">
@@ -513,14 +521,18 @@ export function SwingTab() {
           )}
         </Fold>
       </section>
+      </View>
 
+      <View k="record">
       <Section title="Track record" what={<>Every candidate since the list started, graded automatically at the end of its window from stored closes (<TestLink id={FORWARD_ID}>forward record</TestLink>).</>} flush>
         <h3 className="t-h3 px-4 pt-3">The ranking's top 20</h3>
         <Swing2Track />
         <h3 className="t-h3 px-4 pt-3">The five scored setups</h3>
         <TrackRecord answer={value} loading={firstLoad} />
       </Section>
+      </View>
 
+      <View k="more" className="space-y-4">
       <RiskFold />
 
       <Fold summary="What else was considered" hint="registered tests not yet run, and families left out" className="rounded-xl border border-border bg-surface">
@@ -534,6 +546,7 @@ export function SwingTab() {
           <li>Funds and coins: the ranking covers US stocks only. A fund model and a coin model (with funding, open interest and liquidations) need their own written-down tests and are not built yet.</li>
         </ul>
       </Fold>
+      </View>
       {open && <Drawer c={open} sectors={view?.sectors ?? {}} median20={view?.regime.median20 ?? null} onClose={close} />}
     </div>
   );

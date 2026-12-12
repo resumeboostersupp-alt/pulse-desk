@@ -1,6 +1,7 @@
 // The "Under $10" page's context pieces: the filter bar, a stock's context lines, its place on the list, the options
 // lean column and the flags still inside their 20 sessions. Everything here is display only: none of it feeds any
 // list, rule, grade or verdict, and none of it has been tested as a sign of where a price goes.
+import { usePageView } from "@/components/ui/page-views";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadCheapContextBoard, type CheapContextView, type ContextLoad } from "@/lib/cheap-context.functions";
@@ -74,7 +75,10 @@ export type ContextKit = {
 export function useContextKit(view: CheapContextView | null, symbols: string[]) {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [sort, setSort] = useState<SortKey>("rank");
-  const [compact, setCompact] = useState(false);
+  // nav2: in a sub-tab the tables open on one line a stock (summary first; untick for the full rows); "Everything",
+  // the long view, opens on the full rows as before. The reader's own tick wins either way.
+  const [picked, setCompact] = useState<boolean | null>(null);
+  const compact = picked ?? !usePageView().all;
   const leanSet = useOptionsLeanBadges(symbols);
   const sentiment = useSentimentBadges(symbols);
   const lists = useMemo(() => {

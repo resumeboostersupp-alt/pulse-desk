@@ -4,6 +4,7 @@ import { scrollRow, useScrollShadows } from "@/components/ui/scroll-shadows";
 import { usableHeading } from "@/components/ui/tab-finder-logic";
 import { WANT_EVENT } from "@/lib/go-event";
 import { sectionSlug } from "@/lib/palette";
+import { usePageView } from "@/components/ui/page-views";
 
 /**
  * "On this page" (UI/UX round 2, 2026-12-07; owner: "people are having a hard time finding things"). A long page (the
@@ -15,6 +16,20 @@ import { sectionSlug } from "@/lib/palette";
 type Section = { id: string; text: string };
 
 const slug = sectionSlug;
+
+/** Headings inside a closed sub-tab (nav2): not on screen, but the search should still offer them. */
+function hiddenHeadings(): string[] {
+  const main = document.getElementById("main");
+  if (!main) return [];
+  const out: string[] = [];
+  for (const el of main.querySelectorAll<HTMLElement>("[data-view][hidden] h2")) {
+    // Not a heading in a closed fold, nor one in a part hidden for another reason (the Live page stays mounted, hidden, on other tabs).
+    if (el.closest("details:not([open]), [role=dialog], [hidden]:not([data-view])")) continue;
+    const text = (el.textContent ?? "").replace(/\s+/g, " ").trim();
+    if (text && !out.includes(text)) out.push(text);
+  }
+  return out;
+}
 
 /** The page's section headings, each given an id to jump to. Re-read as the page fills in. */
 function readSections(): Section[] {
@@ -55,6 +70,9 @@ export function loadSeenSections(): Record<string, string[]> {
 
 export function JumpBar({ tab, onSeen }: { tab: string; onSeen?: (tab: string, headings: string[]) => void }) {
   const [sections, setSections] = useState<Section[]>([]);
+  // nav2: on a page with sub-tabs the sub-tab bar replaces this row; it returns on "Everything", the long view.
+  const view = usePageView();
+  const subTabs = view.views.length > 0 && !view.all;
   const [long, setLong] = useState(false);
   const [active, setActive] = useState<string | null>(null);
   const row = useRef<HTMLDivElement>(null);
@@ -87,7 +105,7 @@ export function JumpBar({ tab, onSeen }: { tab: string; onSeen?: (tab: string, h
       const found = readSections();
       setSections((was) => (JSON.stringify(was) === JSON.stringify(found) ? was : found));
       setLong(main.scrollHeight > window.innerHeight * 2.5);
-      const keep = found.map((s) => s.text).filter(usableHeading);
+      const keep = [...new Set([...found.map((s) => s.text), ...hiddenHeadings()])].filter(usableHeading);
       const key = keep.join("|");
       if (key && key !== saved) {
         saved = key;
@@ -98,7 +116,7 @@ export function JumpBar({ tab, onSeen }: { tab: string; onSeen?: (tab: string, h
     const watch = new MutationObserver(() => {
       if (!timer) timer = setTimeout(read, 500);
     });
-    watch.observe(main, { childList: true, subtree: true });
+    watch.observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
     read();
     return () => {
       watch.disconnect();
@@ -170,11 +188,11 @@ export function JumpBar({ tab, onSeen }: { tab: string; onSeen?: (tab: string, h
     if (url.hash === next) return;
     window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${next}`);
   }, [active, sections.length]);
-  if (!long || sections.length < 4) return null;
+  if (!long || sections.length < 4 || subTabs) return null;
   // Round 3: an in-page tab bar. A row too long for the screen fades at the cut edge and gets ‹ › buttons, so the
   // sections past the edge read as "more", not as the end.
   return (
-    <nav aria-label="On this page" data-jump-bar="" className="sticky top-[var(--desk-head,56px)] z-10 -mx-4 -mt-6 mb-5 border-b border-border bg-bg/95 px-4 backdrop-blur lg:-mx-8 lg:px-8">
+    <nav aria-label="On this page" data-jump-bar="" className="sticky top-[var(--desk-head,56px)] z-[11] -mx-4 -mt-6 mb-5 border-b border-border bg-bg/95 px-4 backdrop-blur lg:-mx-8 lg:px-8">
       {/* Phone: one dropdown of the sections (round 4), so the whole list is one tap away. */}
       <label className="flex min-h-11 items-center gap-2 sm:hidden">
         <span className="t-label shrink-0">On this page</span>
@@ -248,8 +266,9 @@ export function findHeading(root: ParentNode, text: string): HTMLElement | null 
 function unfold(el: HTMLElement) {
   if (el instanceof HTMLDetailsElement && !el.open) el.open = true;
   // UI round 5: a heading inside a closed in-page tab (page-tabs.tsx) opens that tab first.
-  const panel = el.closest<HTMLElement>("[data-panel][hidden]");
-  if (panel) window.dispatchEvent(new CustomEvent("pulse-desk:open-panel", { detail: panel.dataset.panel }));
+  // nav2: the same for a page's sub-tabs (page-views.tsx); a heading can sit in a closed tab inside a closed sub-tab.
+  for (let panel = el.closest<HTMLElement>("[data-panel][hidden]"); panel; panel = panel.parentElement?.closest<HTMLElement>("[data-panel][hidden]") ?? null)
+    window.dispatchEvent(new CustomEvent("pulse-desk:open-panel", { detail: panel.dataset.panel }));
   for (let fold = el.closest("details"); fold; fold = fold.parentElement?.closest("details") ?? null) if (!fold.open) fold.open = true;
 }
 

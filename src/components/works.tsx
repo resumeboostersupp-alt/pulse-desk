@@ -1,4 +1,5 @@
 import { levelsFill } from "@/lib/levels-fill-results";
+import { View, ViewBar } from "@/components/ui/page-views";
 import { levelsWait } from "@/lib/levels-wait-results";
 import { outsideCheck } from "@/lib/outside-check";
 import { RULES } from "@/lib/portfolio";
@@ -71,6 +72,8 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
         </Fold>
       </section>
 
+      <ViewBar />
+      <View k="holds" className="space-y-4">
       <WorksLead now={now} />
 
       <EdgeSummary />
@@ -161,7 +164,9 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
           </div>
         )}
       </section>
+      </View>
 
+      <View k="rule">
       <section className="rounded-xl border border-border bg-surface">
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-sm font-medium">1. What to hold: broad funds, each only while it is in an uptrend{(() => {
@@ -205,9 +210,11 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
         </p>
         </Fold>
       </section>
+      </View>
 
-      <MarketHistorySection />
+      <View k="history"><MarketHistorySection /></View>
 
+      <View k="research" className="space-y-4">
       <Fold summary="Research behind this tab" hint="how this was tested and what did not pass: stress test, timing, signals, market history" className="bg-surface rounded-xl border border-border">
         <div className="space-y-4">
       <MarketHistoryResearch />
@@ -440,6 +447,7 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
       </Fold>
       <FactorReturnsCard />
       <ModelSourcesSection />
+      </View>
     </div>
   );
 }

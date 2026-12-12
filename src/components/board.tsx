@@ -2,6 +2,7 @@
 // then today's alert events (watched symbols first) and the forward-test scoreboard. Everything is read from the
 // kv rows the collector's "board" step keeps (src/lib/board.server.ts); this page works nothing out. Method details
 // sit in closed folds. No advice, no sizing, no orders.
+import { View, ViewBar } from "@/components/ui/page-views";
 import { TestLink } from "@/components/ui/site-link";
 import { useEffect, useState } from "react";
 import { allBlank } from "@/lib/table-columns";
@@ -308,6 +309,8 @@ export function BoardTab({ onOpen }: { onOpen?: (symbol: string, name: string | 
         </p>
         <p className="mt-1 text-xs">{board ? `Worked out ${when(board.at)}.` : load === undefined ? "Loading…" : load?.unavailable ? `Not available: ${load.unavailable}` : "The board has not been worked out yet."}</p>
       </PageHeader>
+      <ViewBar />
+      <View k="signals" className="space-y-4">
       {board && !board.signals.length && <p className="text-sm text-muted">No signal is on the board today.</p>}
       {board && board.signals.length > 0 && (() => {
         // Edge audit 2026-12-08: only a signal with a real edge after realistic costs is shown as a pick; the others
@@ -348,8 +351,9 @@ export function BoardTab({ onOpen }: { onOpen?: (symbol: string, name: string | 
           </Fold>
         </Panel>
       )}
-      <AlertsSection />
-      <ScoreboardTable rows={board?.scoreboard ?? null} loading={load === undefined} />
+      </View>
+      <View k="events"><AlertsSection /></View>
+      <View k="scoreboard"><ScoreboardTable rows={board?.scoreboard ?? null} loading={load === undefined} /></View>
     </div>
   );
 }

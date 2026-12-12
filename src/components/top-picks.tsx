@@ -3,6 +3,7 @@
 // or bet wording only after the section's registered test passed (src/lib/top-picks.ts wording). The page consumes
 // other rounds' models and one stored picture (src/lib/top-picks.server.ts); a page view asks no exchange and no
 // outside source anything. No stake, number of shares or order anywhere. Design: research/picks-design.md.
+import { View } from "@/components/ui/page-views";
 import { useEffect, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadTopPicks, type TopPicksLoad } from "@/lib/top-picks.functions";
@@ -417,11 +418,16 @@ export function TopPicksPage({ view: v }: { view: TopPicksView }) {
         </p>
         <p className="mt-1 text-xs text-muted">A general list for every reader, not advice for you: no stake, no number of shares and no order anywhere. Worked out {ago(v.builtAt)} from stored figures.</p>
       </div>
+      <View k="bets" className="space-y-4">
       <Bets part={v.bets} record={recordOf(v, "bets")} />
       <Prices part={v.prices} />
+      </View>
+      <View k="stocks" className="space-y-4">
       <Movers part={v.movers} section="movers" record={recordOf(v, "movers")} />
       <Stocks part={v.stocks} record={recordOf(v, "stocks")} />
-      <Movers part={v.coins} section="coins" record={recordOf(v, "coins")} />
+      </View>
+      <View k="coins"><Movers part={v.coins} section="coins" record={recordOf(v, "coins")} /></View>
+      <View k="record" className="space-y-4">
       <Section id="coming" title="Coming next" what="Lists that other builds are finishing. Each will arrive with its own record and badge; nothing is shown for them until then.">
         <ul className="grid gap-2 sm:grid-cols-2">
           {COMING.map((c) => (
@@ -433,6 +439,7 @@ export function TopPicksPage({ view: v }: { view: TopPicksView }) {
         </ul>
       </Section>
       <Records view={v} />
+      </View>
     </div>
   );
 }

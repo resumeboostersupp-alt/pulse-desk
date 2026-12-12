@@ -388,15 +388,60 @@ const FACTS_ONLY: RevgrowthResults = { family: "revgrowth-2026-12-08", status: "
 
 export type RowExtras = { earnings: { date: string; confirmed: boolean } | null; stages?: Map<string, { stage: Stage6; ranBy: number | null }> | null };
 
+/** The row's "will revenue growth continue?" reading: the stored one, else worked out from its quarters (a saved copy from before the outlook existed). */
+function outlookOf(r: GrowthRow): Outlook | null {
+  return r.outlook ?? (r.quarters?.length ? outlook({ quarters: r.quarters, results: FACTS_ONLY, facts: r.facts ? { runway: r.facts.runway, noBurn: r.facts.noBurn } : null, shareGrowth: r.trend?.dilution?.growth ?? null, rounded: r.quarters.slice(-8).some((q) => !!q.revenue && q.revenue.lo !== q.revenue.hi), bars: r.trend?.bars ?? null }) : null);
+}
+
+/**
+ * One company on a single line (nav2, 2026-12-08: the Under $10 cards were a screen tall each): ticker, name, the
+ * card's own top line ("Revenue growth: …" with its test badge), the start of its sentence, and the price. Every word
+ * and figure is the card's; pressing the line opens the whole card. No row is dropped from a list.
+ */
+export function GrowthRowLine({ r, live, day }: { r: GrowthRow; live?: LivePrices; day: string | null }) {
+  const now = live?.[r.symbol];
+  const fresh = now && Number.isFinite(now.price) && now.price > 0 ? now : null;
+  const o = useMemo(() => outlookOf(r), [r]);
+  const b = o ? BADGE_LOOK[o.badge] : null;
+  const look = o ? (o.notATrend ? AMBER : o.firm ? (o.tone === "supports" ? "text-up" : o.tone === "warns" ? "text-down" : "") : "") : "";
+  return (
+    <span className="flex min-w-0 items-center gap-3">
+      <span className="min-w-0 flex-1">
+        <span className="flex min-w-0 items-baseline gap-2">
+          <span className="shrink-0 font-mono font-semibold text-fg">{r.symbol}</span>
+          <span className="truncate text-xs text-muted">{r.name}</span>
+        </span>
+        {o ? (
+          <span className="block truncate text-xs" title={`${o.text} ${r.summary}`}>
+            <span className="text-muted">Revenue growth: </span>
+            <span className={`font-medium ${look}`}>{o.verdict}</span>
+          </span>
+        ) : (
+          <span className="block truncate text-xs text-muted" title={r.summary}>{r.summary}</span>
+        )}
+      </span>
+      <span className="flex shrink-0 flex-col items-end gap-0.5 sm:flex-row sm:items-center sm:gap-3">
+        {o && b && <Pill tone={b.tone} title={o.badgeTitle}>{b.label}</Pill>}
+        <span className="whitespace-nowrap text-right font-mono text-fg sm:w-[7.5rem]">
+          {fresh ? (
+            <span title={`Live. Close on ${day} was ${money(r.close)}.`}>
+              {money(fresh.price)} {Number.isFinite(r.close) && r.close > 0 && <span className={`text-xs ${fresh.price >= r.close ? "text-up" : "text-down"}`}>{signed(fresh.price / r.close - 1)}</span>}
+            </span>
+          ) : (
+            <span title={`Close on ${day}`}>{money(r.close)}</span>
+          )}
+        </span>
+      </span>
+    </span>
+  );
+}
+
 /** One company: ticker, name, live price, the sentence, then the visual line. */
 export function GrowthRowCard({ r, live, day, today, extras, sq, compact, children }: { r: GrowthRow; live?: LivePrices; day: string | null; today: string; extras: RowExtras; sq: Map<string, SqueezeViewRow> | null; compact: boolean; children?: React.ReactNode }) {
   const now = live?.[r.symbol];
   const fresh = now && Number.isFinite(now.price) && now.price > 0 ? now : null;
   const t = r.trend;
-  const look = useMemo(
-    () => r.outlook ?? (r.quarters?.length ? outlook({ quarters: r.quarters, results: FACTS_ONLY, facts: r.facts ? { runway: r.facts.runway, noBurn: r.facts.noBurn } : null, shareGrowth: r.trend?.dilution?.growth ?? null, rounded: r.quarters.slice(-8).some((q) => !!q.revenue && q.revenue.lo !== q.revenue.hi), bars: r.trend?.bars ?? null }) : null),
-    [r],
-  );
+  const look = useMemo(() => outlookOf(r), [r]);
   const leanWords = useMemo(() => (r.lean ? (r.lean.count === 0 ? "no headlines in the 14 days to the list's day" : `${r.lean.count} in the 14 days to ${day ?? "the list's day"}, ${r.lean.lean === "positive" ? "leaning positive" : r.lean.lean === "negative" ? "leaning negative" : "no lean either way"}`) : "headlines not read for the list"), [r.lean, day]);
   return (
     <li className="rounded-lg border border-border p-3 text-sm">

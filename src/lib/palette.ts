@@ -6,6 +6,7 @@
  * that carries the figure. Pure functions, tested in node (palette.test.ts). Navigation only: no figure is read here.
  */
 import { NAV, type Tab } from "./nav.ts";
+import { ALL_VIEW, viewEntries } from "./page-views.ts";
 
 export type PaletteKind = "page" | "section" | "market" | "market-section" | "test" | "source" | "change";
 
@@ -24,6 +25,8 @@ export type PaletteEntry = {
   section?: string;
   /** An element id inside the page to scroll to (#test-..., #src-..., #log-...). */
   anchor?: string;
+  /** A sub-tab of the page to open (nav2; src/lib/page-views.ts). */
+  view?: string;
   /** A market to open (kind "market" and "market-section"). */
   market?: { id: string; symbol: string; name: string; kind: "equity" | "crypto" | "futures" | "fx" };
   /** A short tag on the right (a verdict, a date, a group). */
@@ -216,6 +219,23 @@ export function sectionEntries(sections: Readonly<Record<string, readonly string
     out.push({ kind: "section", key: `section:${k}`, title: a.section, sub: `Section on ${labels.get(a.tab) ?? a.tab}`, words: a.words, tab: a.tab, section: a.section });
   }
   return out;
+}
+
+/**
+ * Every sub-tab of every page (nav2, 2026-12-08), so "kalshi record" or "squeeze" opens the sub-tab itself. They sit
+ * in the Sections group; "Everything" is offered only when the page is named too (its words carry the page's name).
+ */
+export function subTabEntries(): PaletteEntry[] {
+  return viewEntries().map((v) => ({
+    kind: "section" as const,
+    key: `view:${v.tab}|${v.key}`,
+    title: v.key === ALL_VIEW ? `${v.page}: everything on one page` : v.label,
+    sub: `Sub-tab of ${v.page}${v.hint && v.key !== ALL_VIEW ? ` · ${v.hint}` : ""}`,
+    words: v.key === ALL_VIEW ? v.words : `${v.words} ${v.hint}`,
+    tab: v.tab,
+    view: v.key,
+    tag: "sub-tab",
+  }));
 }
 
 /**

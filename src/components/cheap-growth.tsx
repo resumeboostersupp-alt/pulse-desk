@@ -1,7 +1,9 @@
 import { newYorkNow } from "@/lib/nyse-calendar";
 import { useEffect, useState } from "react";
 import { useCatalystIndex } from "@/components/catalysts";
-import { GrowthRowCard, useExplosiveStages } from "@/components/growth-row";
+import { GrowthRowCard, GrowthRowLine, useExplosiveStages } from "@/components/growth-row";
+import { RowList } from "@/components/ui/detail-drawer";
+import { View, usePageView } from "@/components/ui/page-views";
 import { useSqueezeMap } from "@/components/squeeze-watch";
 import { GROWTH_FILTERS, GROWTH_SORTS, UNTESTED, matchesSearch, passesGrowthFilters, sortGrowthRows, type GrowthFilter, type GrowthSort } from "@/lib/growth-row";
 import { StockFactsFor } from "@/components/stock-facts";
@@ -17,6 +19,9 @@ import { Fold } from "@/components/ui/fold";
 import { readSavedUnder10, savedLabel } from "@/lib/saved-under-10";
 import { ContextFigures, ContextLines, Hidden, LeanCell, OPTIONS_LEAN_LABEL, SentimentCellFor, SENTIMENT_LABEL, type ContextKit } from "@/components/cheap-context";
 import { passes, sortRows, type Filterable } from "@/lib/cheap-context";
+
+/** The Under $10 page's sub-tab for each list (src/lib/page-views.ts, tab "cheap"). */
+const LIST_VIEW: Record<string, string> = { G: "growing", E: "early", N: "news" };
 
 /** Matches LivePrices in cheap-stocks.tsx. */
 type LivePrices = Record<string, { price: number; asOf: number | null }>;
@@ -105,6 +110,7 @@ function RecordLine({ t, base }: { t: GrowthTally; base: BaseTally }) {
 export type GrowthControls = { sort: GrowthSort; filters: Set<GrowthFilter>; search: string };
 
 function ListTable({ rows, live, day, kit, controls }: { rows: GrowthRow[]; live?: LivePrices; day: string | null; kit?: ContextKit; controls?: GrowthControls }) {
+  const rowMode = !usePageView().all;
   const idx = useCatalystIndex()?.index ?? null;
   const sq = useSqueezeMap();
   const stages = useExplosiveStages();
@@ -130,23 +136,42 @@ function ListTable({ rows, live, day, kit, controls }: { rows: GrowthRow[]; live
   const filtered = controls ? sortable.filter((x) => passesGrowthFilters(x, controls.filters) && matchesSearch(x, controls.search)) : sortable;
   const shown = controls ? sortGrowthRows(filtered, controls.sort) : filtered;
   const compact = kit?.compact ?? false;
+  const card = ({ r, ctx }: (typeof shown)[number], full: boolean) => (
+    <GrowthRowCard key={r.symbol} r={r} live={live} day={day} today={today} extras={{ earnings: earningsOf(r.symbol), stages }} sq={sq} compact={full ? false : compact}>
+      {kit && (
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+          <span className="flex items-center gap-1"><span className="text-muted">Options</span><LeanCell symbol={r.symbol} kit={kit} /></span>
+          <span className="flex items-center gap-1"><span className="text-muted">Sentiment</span><SentimentCellFor symbol={r.symbol} kit={kit} /></span>
+        </div>
+      )}
+      {(full || !compact) && kit && <ContextFigures c={ctx ?? undefined} />}
+      {(full || !compact) && kit && <ContextLines c={ctx ?? undefined} today={today} />}
+    </GrowthRowCard>
+  );
   return (
     <div className="mt-3">
       {shown.length === 0 && <p className="text-sm text-muted">No stock in this list matches the filters or search.</p>}
+      {/* nav2: one line per company, its whole card in a drawer (every row kept); "Everything" draws every card, as before. */}
+      {rowMode ? (
+        shown.length > 0 && (
+          <>
+            <p className="mb-1.5 text-xs text-muted">{shown.length.toLocaleString("en-US")} {shown.length === 1 ? "company" : "companies"}, one line each. Press a line for the whole card (revenue bars, cash, runway, headlines, evidence); the arrow keys move between companies, Esc closes.</p>
+            <RowList
+              label="Companies in this list"
+              columns={2}
+              rows={shown}
+              rowKey={(x) => x.r.symbol}
+              title={(x) => `${x.r.symbol} · ${x.r.name}`}
+              summary={(x) => <GrowthRowLine r={x.r} live={live} day={day} />}
+              detail={(x) => <ul className="grid grid-cols-1 gap-2">{card(x, true)}</ul>}
+            />
+          </>
+        )
+      ) : (
       <ul className="grid grid-cols-1 gap-2 2xl:grid-cols-2">
-        {shown.map(({ r, ctx }) => (
-          <GrowthRowCard key={r.symbol} r={r} live={live} day={day} today={today} extras={{ earnings: earningsOf(r.symbol), stages }} sq={sq} compact={compact}>
-            {kit && (
-              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                <span className="flex items-center gap-1"><span className="text-muted">Options</span><LeanCell symbol={r.symbol} kit={kit} /></span>
-                <span className="flex items-center gap-1"><span className="text-muted">Sentiment</span><SentimentCellFor symbol={r.symbol} kit={kit} /></span>
-              </div>
-            )}
-            {!compact && kit && <ContextFigures c={ctx ?? undefined} />}
-            {!compact && kit && <ContextLines c={ctx ?? undefined} today={today} />}
-          </GrowthRowCard>
-        ))}
+        {shown.map((x) => card(x, false))}
       </ul>
+      )}
       {(kit || controls) && <Hidden shown={shown.length} total={rows.length} />}
       {kit && <p className="mt-1 text-xs text-muted">{OPTIONS_LEAN_LABEL}. {SENTIMENT_LABEL}. The lines under each stock are filed facts read for context; none is used by these lists' rules or records.</p>}
       <p className="mt-1 text-xs text-muted">
@@ -337,12 +362,14 @@ export function CheapGrowthLists(props: { live?: LivePrices; load?: GrowthLoad |
   const own = useCheapGrowth(!external);
   const load = external ? props.load : own;
   const board = load?.board ?? null;
+  const rowMode = !usePageView().all;
   const anyPassed = board?.lists.some((l) => l.forward.verdict === "PASS") ?? false;
   const notes = board ? Object.values(board.notes) : [];
   const complete = notes.filter((n) => n.status !== "unread" && n.status !== "error").length;
 
   return (
     <div className="space-y-4">
+      <View k="growing early news">
       <div className="rounded-xl border border-border bg-surface p-4">
         <h2 className="text-lg font-semibold">Under $10: is the business growing?</h2>
         <p className="mt-1 text-sm text-muted">Cheap stocks whose business is growing: revenue rising quarter after quarter, or a young company with the cash to reach revenue.</p>
@@ -381,16 +408,32 @@ export function CheapGrowthLists(props: { live?: LivePrices; load?: GrowthLoad |
             <span className="font-medium text-fg">Will revenue growth continue?</span> Each card's top line answers from the company's own quarters.{" "}
             {board.rowCoverage?.withOutlook != null && board.rowCoverage.rows > 0 ? `${board.rowCoverage.withOutlook} of ${board.rowCoverage.rows} listed companies have a usable revenue history; ${board.rowCoverage.notATrend ?? 0} are left out as lumpy or tiny-base (a jump from a very small quarter is not a trend); ${board.rowCoverage.withEvidence ?? 0} have evidence from the latest report read so far. ` : ""}
             {board.revgrowth.headline}
-            {board.revgrowth.lines.length > 0 && ` ${board.revgrowth.lines.join(" ")}`}
-            {board.revgrowth.forward ? ` ${board.revgrowth.forward}` : ""}
+            {!rowMode && board.revgrowth.lines.length > 0 && ` ${board.revgrowth.lines.join(" ")}`}
+            {!rowMode && board.revgrowth.forward ? ` ${board.revgrowth.forward}` : ""}
           </p>
         )}
-        {board && <RecordStrip board={board} />}
+        {/* nav2: in a sub-tab the headline verdict stays in view and the part-by-part figures and the record strip fold (summary first); the long view shows them in full. */}
+        {rowMode && board?.revgrowth && (board.revgrowth.lines.length > 0 || board.revgrowth.forward) && (
+          <Fold summary="The revenue-growth test, part by part" hint="every part's figures and the live record" className="mt-2" inset>
+            <p className="text-xs text-muted">
+              {board.revgrowth.lines.join(" ")}
+              {board.revgrowth.forward ? ` ${board.revgrowth.forward}` : ""}
+            </p>
+          </Fold>
+        )}
+        {board && rowMode && (
+          <Fold summary="How these records are doing" hint="each list's forward record so far" className="mt-2" inset>
+            <RecordStrip board={board} />
+          </Fold>
+        )}
+        {board && !rowMode && <RecordStrip board={board} />}
         {board && <GrowthControlBar c={controls} set={setControls} />}
       </div>
+      </View>
       {board &&
         board.lists.map((l) => (
-          <section key={l.id} className="rounded-xl border border-border bg-surface p-4">
+          <View key={l.id} k={LIST_VIEW[l.id] ?? "growing"}>
+          <section className="rounded-xl border border-border bg-surface p-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h3 className="text-base font-semibold">{l.label}</h3>
               <Pill tone={l.forward.verdict === "PASS" ? "up" : "muted"} dot>
@@ -427,8 +470,10 @@ export function CheapGrowthLists(props: { live?: LivePrices; load?: GrowthLoad |
               </Fold>
             )}
           </section>
+          </View>
         ))}
       {board && notes.length > 0 && (
+        <View k="price">
         <section className="rounded-xl border border-border bg-surface p-4">
           <h3 className="text-base font-semibold">The business behind today's price flags</h3>
           <p className="mt-1 text-sm text-muted">
@@ -493,6 +538,7 @@ export function CheapGrowthLists(props: { live?: LivePrices; load?: GrowthLoad |
             })}
           </ul>
         </section>
+        </View>
       )}
       {board && <p className="text-xs text-muted">Test registered {board.registerId.slice(0, 10)}, forward only, before any company figure or headline was read for it. Figures from Nasdaq's public company pages; headlines from Yahoo Finance's company feed.</p>}
     </div>

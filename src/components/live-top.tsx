@@ -4,6 +4,8 @@
 // markets moving most in the last hour, and headlines for watched names. Each block has a freshness stamp, "–" for
 // anything missing, and its method in a closed fold. No new host: prices from the same live feeds as the monitor,
 // everything else from the site's own store or existing loaders.
+import type { ReactNode } from "react";
+import { View, ViewBar } from "@/components/ui/page-views";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Panel, PanelHeader } from "@/components/ui/panel";
@@ -147,7 +149,7 @@ function TodayCatalysts({ now, symbols }: { now: number; symbols: readonly strin
   );
 }
 
-export function LiveTopBlocks({ universe = [] }: { universe?: readonly Px[] }) {
+export function LiveTopBlocks({ universe = [], children }: { universe?: readonly Px[]; /** The full monitor, drawn by the page; it sits in its own sub-tab (nav2). */ children?: ReactNode }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 1_000);
@@ -226,8 +228,10 @@ export function LiveTopBlocks({ universe = [] }: { universe?: readonly Px[] }) {
         </Fold>
       </Panel>
 
-      <LiveNowBlocks now={now} data={liveNow?.now ?? null} unavailable={liveNow?.unavailable ?? null} prices={live.prices} universe={universe} betMoves={top?.top?.betMoves ?? []} />
+      <ViewBar />
+      <View k="now"><LiveNowBlocks now={now} data={liveNow?.now ?? null} unavailable={liveNow?.unavailable ?? null} prices={live.prices} universe={universe} betMoves={top?.top?.betMoves ?? []} /></View>
 
+      <View k="movers" className="space-y-4">
       <div className="grid gap-4 lg:grid-cols-2">
         <TodayCatalysts now={now} symbols={movers} />
         <Panel label="Movers that matter">
@@ -283,7 +287,9 @@ export function LiveTopBlocks({ universe = [] }: { universe?: readonly Px[] }) {
         </div>
         <p className="px-4 py-1 text-xs text-muted sm:px-5">The eleven Select Sector SPDR funds' day change, live from the same feed.</p>
       </Panel>
+      </View>
 
+      <View k="news" className="space-y-4">
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel label="Prediction markets moving">
           <PanelHeader eyebrow="Last hour" title="Prediction markets moving most">
@@ -323,6 +329,8 @@ export function LiveTopBlocks({ universe = [] }: { universe?: readonly Px[] }) {
       </div>
 
       <CatalystCalendar symbols={movers} />
+      </View>
+      {children}
     </div>
   );
 }

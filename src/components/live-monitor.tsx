@@ -1,4 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { View } from "@/components/ui/page-views";
 import { useServerFn } from "@tanstack/react-start";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Fold } from "@/components/ui/fold";
@@ -127,7 +129,7 @@ function SortButton({ id, label, sort, onSort, className = "" }: { id: SortKey; 
  * The Live page: every market the site watches, with how fresh each price is. extra adds symbols to watch (the
  * cheap-stock list); they get a streaming socket ahead of the universe's long tail.
  */
-export function LiveMonitorPage({ extra, onOpen }: { extra?: Extra[]; onOpen?: (row: GridRow) => void }) {
+export function LiveMonitorPage({ extra, onOpen, after }: { extra?: Extra[]; onOpen?: (row: GridRow) => void; /** A card the desk adds under the monitor (it joins the monitor's sub-tab). */ after?: ReactNode }) {
   const fetchList = useServerFn(loadMonitorList);
   const fetchCoins = useServerFn(loadCoinProducts);
   const extraKey = JSON.stringify(extra ?? []);
@@ -231,7 +233,8 @@ export function LiveMonitorPage({ extra, onOpen }: { extra?: Extra[]; onOpen?: (
   return (
     <div className="space-y-4">
       {/* The information that matters most first (owner 2026-12-06); the full monitor follows. */}
-      <LiveTopBlocks universe={universe} />
+      <LiveTopBlocks universe={universe}>
+      <View k="monitor" className="space-y-4">
       <Panel label="Live prices">
         <PanelHeader eyebrow="Every market" title="Every market we watch, live">
           {loading ? (
@@ -359,6 +362,9 @@ export function LiveMonitorPage({ extra, onOpen }: { extra?: Extra[]; onOpen?: (
           </div>
         )}
       </Panel>
+      {after}
+      </View>
+      </LiveTopBlocks>
 
       <p className="px-1 text-xs text-muted">This page shows prices only. It gives no advice and places no trades.</p>
     </div>

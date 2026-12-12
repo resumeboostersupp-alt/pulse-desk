@@ -16,6 +16,8 @@ import { Fold } from "@/components/ui/fold";
 import { Status } from "@/components/ui/status";
 import { closesText } from "@/components/ui/bet-format";
 import { MediaSection, ReadingChip, SentimentSection } from "@/components/bet-media-sections";
+import { RowList } from "@/components/ui/detail-drawer";
+import { View, usePageView } from "@/components/ui/page-views";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket", both: "Both exchanges" };
 const isFailed = (x: unknown): x is Failed => x != null && typeof x === "object" && typeof (x as Failed).failed === "string";
@@ -205,6 +207,43 @@ function Card({ card, paths, reading, onEdge, showVenue }: { card: EventCard; pa
   );
 }
 
+/**
+ * One event as a single line (nav2, 2026-12-08): the question, the market's pick and its chance, the pick's move over
+ * the day, and chips for what the full card leads with (money on the table, a site pick, the reading). Every figure
+ * is the card's own; pressing the line opens the whole card.
+ */
+function EventLine({ card, reading, showVenue }: { card: EventCard; reading: ValueBoard["readings"][string] | undefined; showVenue: boolean }) {
+  const p = card.pick;
+  const move = p ? card.outcomes.find((o) => o.label === p.label)?.changeDay : null;
+  return (
+    <span className="flex min-w-0 items-center gap-3">
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-medium text-fg" title={card.title}>{card.title}</span>
+        <span className="flex min-w-0 items-center gap-x-2 text-xs text-muted" suppressHydrationWarning>
+          <span className="min-w-0 truncate">
+            {card.subject}
+            {showVenue ? ` · ${VENUE[card.venue]}` : ""} · {lower(closesText(card.closesAt))} · {usd(card.dollarsDay)} today
+          </span>
+          {card.money.length > 0 && <span className="shrink-0 rounded-full border border-up/50 px-1.5 text-[11px] font-medium text-up" title="A set of bets on this event paid more than it cost at the last check; open the card for the figures."><span aria-hidden="true">● </span>money on the table</span>}
+          {card.site.state === "pick" && <span className="shrink-0 rounded-full border border-up/50 px-1.5 text-[11px] font-medium text-up" title="A registered test passed for this kind of question; open the card for the pick and its test.">site pick</span>}
+          {reading && <span className="hidden shrink-0 min-[1700px]:inline"><ReadingChip reading={reading} /></span>}
+        </span>
+      </span>
+      <span className="flex shrink-0 flex-col items-end gap-0.5 sm:flex-row sm:items-baseline sm:gap-2">
+        {p ? (
+          <span className="inline-flex items-baseline gap-1.5 whitespace-nowrap" title="The market's pick: the outcome the price puts first. Not an edge.">
+            <span className="max-w-[9rem] truncate text-fg sm:max-w-[11rem]">{p.label}</span>
+            <span className="font-mono text-fg">{pct(p.chance)}</span>
+          </span>
+        ) : (
+          <span className="whitespace-nowrap text-muted">no price</span>
+        )}
+        <span className={`w-9 text-right font-mono text-xs sm:text-[13px] ${dayTone(move)}`} title="The pick's move over the last day, in points">{move == null ? "–" : fmtSigned(move * 100, 0)}</span>
+      </span>
+    </span>
+  );
+}
+
 function OpportunityList({ kind, items }: { kind: Opportunity["kind"]; items: Opportunity[] }) {
   const head = KIND_HEAD[kind];
   return (
@@ -280,8 +319,11 @@ export function BetValuePage({ venue, onOpenTests }: { venue: "kalshi" | "polyma
   const chip = (on: boolean) => `min-h-11 shrink-0 whitespace-nowrap rounded-full border px-3.5 text-sm ${on ? "border-primary bg-primary/15 text-fg" : "border-border text-muted hover:text-fg"}`;
   const byKind = (k: Opportunity["kind"]) => (board?.opportunities ?? []).filter((o) => o.kind === k);
   const allN = board?.subjects.reduce((s, c) => s + c.n, 0) ?? 0;
+  // nav2: one line per event with its card in a drawer; "Everything" keeps every card open in the long view.
+  const { all: longView } = usePageView();
   return (
     <div className="space-y-4">
+      <View k="opportunities">
       <Panel tone="accent" label="Today's opportunities">
         <PanelHeader tone="accent" eyebrow={`${name} · stored list ${board ? et(board.asOf) : "…"}`} title="Today's opportunities">
           Where there may be value right now, from the stored list and the site's own record. Money that locks in comes first; the rest is context. Nothing here is a tested edge unless it says so, and nothing here places an order.
@@ -319,7 +361,9 @@ export function BetValuePage({ venue, onOpenTests }: { venue: "kalshi" | "polyma
           </div>
         )}
       </Panel>
+      </View>
 
+      <View k="events">
       <Panel label="Every event, one card each">
         <PanelHeader eyebrow={`${name} · ${board ? `${board.total.toLocaleString("en-US")} open events` : "…"}`} title="Every event, one card each">
           Each card gives the market's pick and what it costs after the fee, how sides priced like it have settled in our own record, and the site's pick only where a registered test passed after fees. {board && !board.anyPick ? "Today no test has, so no card names a site pick." : ""}
@@ -336,7 +380,21 @@ export function BetValuePage({ venue, onOpenTests }: { venue: "kalshi" | "polyma
                 </button>
               ))}
             </div>
-            {board.cards.length ? (
+            {board.cards.length && !longView ? (
+              <>
+                <p className="px-1 text-xs text-muted">One line per event: the market&apos;s pick, its chance and its move over the day. Press a line for the whole card; the arrow keys move between events, Esc closes.</p>
+                <RowList
+                  label="Events"
+                  columns={2}
+                  rows={board.cards}
+                  rowKey={(c) => c.key}
+                  title={(c) => c.title}
+                  eyebrow={(c) => `${c.subject} · ${VENUE[c.venue]}`}
+                  summary={(c) => <EventLine card={c} reading={board.readings?.[c.key]} showVenue={venue === "both"} />}
+                  detail={(c) => <Card card={c} paths={board.paths} reading={board.readings?.[c.key]} onEdge={onEdge} showVenue={venue === "both"} />}
+                />
+              </>
+            ) : board.cards.length ? (
               <div className="grid gap-3 xl:grid-cols-2">
                 {board.cards.map((c) => (
                   <Card key={c.key} card={c} paths={board.paths} reading={board.readings?.[c.key]} onEdge={onEdge} showVenue={venue === "both"} />
@@ -366,6 +424,7 @@ export function BetValuePage({ venue, onOpenTests }: { venue: "kalshi" | "polyma
           </div>
         )}
       </Panel>
+      </View>
     </div>
   );
 }

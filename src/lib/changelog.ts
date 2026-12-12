@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-12",
+    title: "Every tab is shorter: sections are now sub-tabs under the page's header",
+    changes: [
+      { kind: "feature", text: "Long pages were measured first, on the live site: Under $10 ran to 107 screens on a computer, the model page to 39, Commodities and NFL to 35, Kalshi, Polymarket and both exchanges to about 26 each. 32 pages now open on one section at a time, with the page's other sections as a row of sub-tabs under its header. The row follows you down the page. The last sub-tab, \"Everything\", is the old long page, unchanged, so nothing was removed." },
+      { kind: "feature", text: "Kalshi, Polymarket and Kalshi vs Polymarket: Opportunities, Events, Movers and markets, Mismatches, Every question, Record and proof. The event cards, each about a screen tall, are now one line per event with the market's pick, its chance and its move over the day. Pressing a line opens the whole card in a panel on the right (the full screen on a phone); the up and down arrows move to the next and previous event, and Esc closes it." },
+      { kind: "feature", text: "Under $10: each list has its own sub-tab, and every company is one line with the card's own \"Revenue growth\" reading, its test badge and the price. Pressing a line opens the whole card. No company was dropped from any list. The price-flag tables open on one line a stock inside a sub-tab; untick \"One line a stock\" for the full rows." },
+      { kind: "feature", text: "Also split into sub-tabs: Today, Today's board, the four price pages, Commodities, Live movers, Buying windows (it opens on the list; the cards are one press away), Screener, Explosive, Swing setups, Chart patterns, Top-ranked stocks, Model picks, Options, News, Weather, Politics, NFL, Other sports, Economic calendar, Macro tests, What passed a test, Tests, Track record and How the model works. On Track record the collector's runs are a table that scrolls inside itself instead of a wall of notes about ten screens long." },
+      { kind: "feature", text: "The open sub-tab is part of the page's address (for example ?tab=kalshi&v=record), so it can be linked to and Back returns to it, and each page remembers the sub-tab you last used in this browser. Keys 1 to 9 open a page's sub-tabs and 0 opens Everything; [ and ] go to the previous and next page. Search (Ctrl or ⌘ K) lists every sub-tab. Old links still work: a page's plain address opens its first sub-tab, and a link to a section, a test or a source opens the sub-tab it now sits in." },
+      { kind: "feature", text: "Changelog: each update is one line with its title and how many changes it holds. Press it to read them; the newest update, a search or \"Open every update\" opens them. A \"Top\" button appears on any page once you are a screen and a half down." },
+    ],
+  },
+  {
+    date: "2026-12-12",
     title: "Health check: two false alarms removed",
     changes: [
       { kind: "fix", text: "The health check counted a step as failed when its note said \"0 failed\", and counted a source that could not be read for a moment (with its last figures still shown) as a failure. The first now reads as fine and the second as a step cut short, so the header shows a failure only when something has really failed." },

@@ -22,6 +22,7 @@ import {
   type Span,
 } from "@/lib/desk-layout";
 import { cycleMs } from "@/components/ui/read-at-text";
+import { useCardShown } from "@/components/ui/page-views";
 
 /**
  * The dashboard grid (UI round 5, 2026-12-08). From 1280 px a tab's cards sit on 12 columns; each card can be widened,
@@ -228,8 +229,10 @@ export function DeskCard({
     return () => ro.disconnect();
   }, [cap, folded]);
   const capped = cap && tall && !all;
+  // nav2: a card belongs to one of its page's sub-tabs (src/lib/page-views.ts); it stays mounted while another is open.
+  const inView = useCardShown(tab, id);
   return (
-    <div className="desk-card" style={{ ["--span" as string]: width }} data-card={`${tab}:${id}`}>
+    <div className="desk-card" style={{ ["--span" as string]: width }} data-card={`${tab}:${id}`} data-view={inView.view?.split(" ")[0]} data-panel={inView.view?.split(" ")[0]} hidden={!inView.shown}>
       <div className="desk-rail">
         <div className="flex min-w-0 items-center gap-2">
           {(folded || origin) && <span className="truncate text-xs font-medium text-fg">{title}</span>}

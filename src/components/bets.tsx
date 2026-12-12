@@ -23,6 +23,7 @@ import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Chance } from "@/components/ui/chance";
 import { Status } from "@/components/ui/status";
 import { Fold } from "@/components/ui/fold";
+import { View, ViewBar, openPanel } from "@/components/ui/page-views";
 import { chancePct, closesText, moveBesideLive, storedWhen } from "@/components/ui/bet-format";
 import { WrongRecord } from "@/components/bet-accuracy";
 import { LiveQuote } from "@/components/ui/live-quote";
@@ -314,6 +315,7 @@ export function BetsPage({ only, onOpenTests }: { only?: "kalshi" | "polymarket"
   const openGaps = () => {
     setGaps(undefined);
     setGapsOpen(true);
+    openPanel("record");
     window.setTimeout(() => document.getElementById("bet-gaps")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
   };
   const select = "min-h-11 rounded-lg border border-border bg-bg px-2 text-sm";
@@ -396,16 +398,20 @@ export function BetsPage({ only, onOpenTests }: { only?: "kalshi" | "polymarket"
 
       {/* The decision page leads (betsvalue 2026-12-08): today's opportunities and one card per event with the market's pick,
          our record at that price and the site's pick only where a test passed (bet-value.tsx). */}
+      <ViewBar />
       <BetValuePage venue={only ?? "both"} onOpenTests={onOpenTests} />
 
       {/* Folded research (betsmodel 2026-12-08): outside references against the price, untested until their registered tests pass (bet-mismatch.tsx). */}
-      <BetMismatch venue={only ?? "both"} />
+      <View k="mismatches"><BetMismatch venue={only ?? "both"} /></View>
 
       {/* Then each exchange's markets one per contract: movers, new, closing, most traded, subjects and filters (bet-board.tsx). */}
+      <View k="markets" className="space-y-4">
       <MarketBoard venue={only ?? "both"} />
 
       <BetPicks only={only} />
+      </View>
 
+      <View k="questions">
       <Panel label="Every open question">
         <div className="border-b border-border px-4 pt-3 sm:px-5">
           <h2 className="text-lg font-semibold tracking-tight">Every open question</h2>
@@ -579,7 +585,9 @@ export function BetsPage({ only, onOpenTests }: { only?: "kalshi" | "polymarket"
           </div>
         )}
       </Panel>
+      </View>
 
+      <View k="record" className="space-y-4">
       <BetsStrategy venue={only} onOpenTests={onOpenTests} />
 
       <Panel id="bet-extras" label="Is the market wrong?">
@@ -717,6 +725,7 @@ export function BetsPage({ only, onOpenTests }: { only?: "kalshi" | "polymarket"
         </div>
       </Panel>
       {only ? <BetsStatus venue={only} /> : (<><BetsStatus venue="kalshi" /><BetsStatus venue="polymarket" /></>)}
+      </View>
     </div>
   );
 }

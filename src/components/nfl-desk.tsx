@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { View, ViewBar } from "@/components/ui/page-views";
 import { AnswerLine } from "@/components/ui/answer-line";
 import { DfsSalaries } from "@/components/dfs-salaries";
 import { useServerFn } from "@tanstack/react-start";
@@ -747,31 +748,41 @@ export function NflDesk() {
         )}
       </section>
 
-      {core && team && <NflTeamPage core={core} team={team} onClose={() => openTeam(null)} onTeam={openTeam} onGame={openGame} />}
+      {/* nav2: the week's parts as sub-tabs (src/lib/page-views.ts); a team's or a game's own page shows under the first four. */}
+      <ViewBar />
+      {core && team && <View k="week games news standings"><NflTeamPage core={core} team={team} onClose={() => openTeam(null)} onTeam={openTeam} onGame={openGame} /></View>}
 
       {core && game && !team && (() => {
         const m = core.matchups.find((x) => x.id === game);
-        return m ? <NflGamePage view={view} m={m} onBack={() => openGame(null)} onTeam={openTeam} /> : <p className="text-sm text-muted">That game is no longer on this week's schedule.</p>;
+        return <View k="week games news standings">{m ? <NflGamePage view={view} m={m} onBack={() => openGame(null)} onTeam={openTeam} /> : <p className="text-sm text-muted">That game is no longer on this week's schedule.</p>}</View>;
       })()}
 
       {core && !team && !game && (
         <>
+          <View k="week" className="space-y-4">
           <WeekView core={core} onGame={openGame} />
+          <TrustCard view={view} />
+          </View>
+          <View k="news" className="space-y-4">
           <RoleNewsWeek />
           <InjuryNews />
-          <TrustCard view={view} />
+          </View>
+          <View k="games" className="space-y-4">
           {!core.matchups.length && <p className="text-sm text-muted">No games are on this week's schedule.</p>}
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             {core.matchups.map((m) => (
               <MatchupCard key={m.id} m={m} weather={view.weather.data?.[m.id]} prices={view.exchanges.data?.[m.id] ?? undefined} anchored={view.anchored?.[m.id]} anchoredTally={view.anchoredForward} onTeam={openTeam} onGame={openGame} />
             ))}
           </div>
+          </View>
+          <View k="standings" className="space-y-4">
           <NflStandings core={core} readAt={view.core.readAt} onTeam={openTeam} />
           <Moved view={view} />
-          <DfsSalaries sports={["nfl"]} />
+          </View>
+          <View k="more"><DfsSalaries sports={["nfl"]} /></View>
         </>
       )}
-      <Record view={view} />
+      <View k="model"><Record view={view} /></View>
     </div>
   );
 }

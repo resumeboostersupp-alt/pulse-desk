@@ -19,6 +19,7 @@ export function ChangelogPage() {
   const [only, setOnly] = useState<ChangeKind | "all">("all");
   const [find, setFind] = useState("");
   const [limit, setLimit] = useState(SHOWN);
+  const [openAll, setOpenAll] = useState(false);
   // Round 4: a link to an older entry (from the search) shows enough of the list to include it.
   useEffect(() => {
     const want = (event: Event) => {
@@ -46,6 +47,8 @@ export function ChangelogPage() {
     shown.push({ ...d, releases: d.releases.slice(0, left) });
     left -= d.releases.length;
   }
+  const searching = find.trim() !== "" || only !== "all";
+  const newestRelease = shown[0]?.releases[0] ?? null;
   const newest = CHANGELOG.map((r) => r.date).sort().at(-1) ?? "–";
   const newestCount = CHANGELOG.filter((r) => r.date === newest).reduce((n, r) => n + r.changes.length, 0);
   const pill = (on: boolean) => `min-h-9 rounded-full border px-3 py-1 text-xs ${on ? "border-primary text-primary" : "border-border text-muted hover:bg-surface-2"}`;
@@ -76,6 +79,9 @@ export function ChangelogPage() {
             </button>
           ))}
         </div>
+        <p className="mt-2">
+          <button type="button" onClick={() => setOpenAll((on) => !on)} aria-pressed={openAll} className={pill(openAll)}>{openAll ? "One line per update" : "Open every update"}</button>
+        </p>
         <p className="mt-2 text-xs text-muted">
           {changes.toLocaleString("en-US")} change{changes === 1 ? "" : "s"} in {updates.toLocaleString("en-US")} update{updates === 1 ? "" : "s"} over {all.length} day{all.length === 1 ? "" : "s"}{find.trim() || only !== "all" ? " match" : ""}; showing the newest {Math.min(limit, updates)}.
         </p>
@@ -90,11 +96,15 @@ export function ChangelogPage() {
         <div key={day.date} className="space-y-2">
           <h2 className="px-1 font-mono text-xs text-muted">{day.date} · {all.find((d) => d.date === day.date)?.releases.length ?? day.releases.length} update{(all.find((d) => d.date === day.date)?.releases.length ?? 0) === 1 ? "" : "s"}, {day.changes} change{day.changes === 1 ? "" : "s"}</h2>
           {day.releases.map((release) => (
-            <section key={`${release.date}-${release.title}`} id={changeAnchor(release.date, release.title)} className="scroll-mt-28 rounded-xl border border-border bg-surface">
-              <div className="border-b border-border px-4 py-3">
-                <h3 className="text-sm font-medium">{release.title}</h3>
-              </div>
-              <ul className="divide-y divide-border">
+            // nav2: one line per update (its title and how many changes); pressing it opens its changes in place. The newest
+            // update, a search and "Open every update" open them; a link to an update (#log-…) opens that one.
+            <details key={`${release.date}-${release.title}`} id={changeAnchor(release.date, release.title)} open={openAll || searching || release === newestRelease} className="scroll-mt-28 rounded-xl border border-border bg-surface">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-2 [&::-webkit-details-marker]:hidden">
+                <span className="fold-chev text-muted" aria-hidden="true">›</span>
+                <h3 className="min-w-0 flex-1 text-sm font-medium">{release.title}</h3>
+                <span className="shrink-0 whitespace-nowrap text-xs text-muted">{release.changes.length} change{release.changes.length === 1 ? "" : "s"}</span>
+              </summary>
+              <ul className="divide-y divide-border border-t border-border">
                 {release.changes.map((change) => (
                   <li key={change.text} className="flex gap-3 px-4 py-3 text-sm">
                     <span className={`mt-0.5 h-fit shrink-0 rounded-full border px-2 py-0.5 text-[11px] uppercase tracking-wider ${KIND[change.kind as ChangeKind]?.style ?? ""}`}>{KIND[change.kind as ChangeKind]?.label ?? change.kind}</span>
@@ -102,7 +112,7 @@ export function ChangelogPage() {
                   </li>
                 ))}
               </ul>
-            </section>
+            </details>
           ))}
         </div>
       ))}

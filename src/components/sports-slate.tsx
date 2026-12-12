@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { View, ViewBar } from "@/components/ui/page-views";
 import { useServerFn } from "@tanstack/react-start";
 import { DfsSalaries } from "@/components/dfs-salaries";
 import { Fold } from "@/components/ui/fold";
@@ -338,10 +339,12 @@ export function SportsSlate() {
         </p>
         <SportsLead view={view} />
       </section>
-      <NhlWeek view={view} />
-      <RecordCard view={view} />
-      <Slate view={view} />
-      <DfsSalaries sports={["nhl", "nba", "mlb"]} />
+      <ViewBar />
+      <View k="nhl"><NhlWeek view={view} /></View>
+      <View k="record"><RecordCard view={view} /></View>
+      <View k="slate"><Slate view={view} /></View>
+      <View k="fantasy"><DfsSalaries sports={["nhl", "nba", "mlb"]} /></View>
+      <View k="record">
       <Fold summary="Where these figures come from" hint="sources and what was left out" className="rounded-xl border border-border bg-surface">
         <div className="space-y-1 text-xs text-muted">
           <p>NHL schedule and scores: api-web.nhle.com (the NHL's public site, no key), one request for the week from yesterday, at most every 30 minutes; its robots file allows reading. A refusal pauses it for a day.</p>
@@ -350,6 +353,7 @@ export function SportsSlate() {
           <p>Nothing on this tab is advice, and no stake size is suggested.</p>
         </div>
       </Fold>
+      </View>
     </div>
   );
 }
