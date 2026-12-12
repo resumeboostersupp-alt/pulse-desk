@@ -15,6 +15,7 @@ import { fmtPrice, fmtSigned, fmtSignedPct } from "@/components/ui/format";
 import { loadSwing, loadSwingFor, type SwingAnswer } from "@/lib/swing.functions";
 import { RiskFold, Swing2Families, Swing2Record, Swing2Top, Swing2Track } from "@/components/swing2-panel";
 import { ENSEMBLE_FORWARD_ID, ENSEMBLE_ID } from "@/lib/swing2";
+import { linesOf, narrowNote } from "@/lib/swing2-lines";
 import type { SwingFor } from "@/lib/swing.server";
 import { swingHistory } from "@/lib/swing-results";
 import { FAMILIES, RULES, familyOf, type FamilyId } from "@/lib/swing-rules";
@@ -112,7 +113,7 @@ function cellOf(c: Candidate, k: ColId): ReactNode {
     case "stop": return <span>{fmtPrice(c.stop, rowDigits(c.close))} <span className="text-muted">({pct(stopDistance(c), 1)})</span></span>;
     case "target": return fmtPrice(c.target, rowDigits(c.close));
     case "rr": return `${c.rr.toFixed(1)}`;
-    case "atr": return <span>{c.atr.toFixed(c.atr < 1 ? 3 : 2)} <span className="text-muted">({pct(c.atr / c.close)})</span></span>;
+    case "atr": return <span>{c.atr.toFixed(c.atr < 1 ? 3 : 2)} <span className="text-muted">({pct(c.atr / c.close)})</span>{linesOf(c)?.narrow ? <span className="block text-xs text-warn" title={narrowNote(linesOf(c)!) ?? undefined}>narrow range</span> : null}</span>;
     case "dv": return money(c.dv);
     case "earn": return c.earn ? <span className="text-warn">⚠ {c.earn}</span> : c.earnRead ? "none on file" : <span className="text-muted">not read</span>;
     case "sector": return c.sec || "–";

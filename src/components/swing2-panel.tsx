@@ -15,6 +15,9 @@ import { swingHistory } from "@/lib/swing-results";
 import { CHECKLIST_ID, ENGINES, ENSEMBLE_FORWARD_ID, ENSEMBLE_ID, FAMILIES2, FAMILIES_ID, FEATURES, FLAGSHIP_ID, HORIZONS_ID, HORIZON_TARGETS, R2, checklistBand, family2Of, type Family2Id } from "@/lib/swing2";
 import { JUDGE_SESSIONS, regimeWords, type Cand2, type Tally2 } from "@/lib/swing2-live";
 import { armLine, badgeOf, engineChips, horizonNote, realizedFor, verdictWords, type ArmSummary } from "@/lib/swing2-words";
+import { atrWords, linesOf, narrowNote, narrowSummary, rewardToRiskWords } from "@/lib/swing2-lines";
+import { ENSEMBLE_FORWARD_V2_ID, v2Line } from "@/lib/swing2-v2";
+import { KnownWeaknesses } from "@/components/model-audit-fold";
 
 /**
  * Swing round 2 on the Swing setups tab (2026-12-08; owner: "use our current data to suggest stocks we think are about
@@ -97,6 +100,8 @@ export function Swing2Top({ oldFamiliesFiring }: { oldFamiliesFiring: number }) 
     return m;
   }, [top]);
   const firing = new Set(all.flatMap((c) => c.firing));
+  // Stocks pinned in a tiny range (often an agreed takeover): the lines are right but sit inside the round trip's cost.
+  const narrowLine = narrowSummary(top, `the top ${R2.top}`);
   const firstLoad = loading && !value;
   const L = ENS.L as unknown as ArmSummary;
   return (
@@ -125,6 +130,8 @@ export function Swing2Top({ oldFamiliesFiring }: { oldFamiliesFiring: number }) 
           <p className="rounded-md border border-warn/40 bg-warn/5 px-3 py-2 text-sm">
             <strong>{WORDS.head}</strong> {armLine(L)} {WORDS.tail} The stop and target are reference lines, not orders; nothing here is advice or a position size.
           </p>
+          {narrowLine && <p className="rounded-md border border-warn/40 bg-warn/5 px-3 py-2 text-sm" data-testid="swing2-narrow">{narrowLine}</p>}
+          <KnownWeaknesses id="swing2" />
           <div className="flex flex-wrap items-end gap-3">
             <Select label="Show" value={show} options={SHOW_FILTER} onChange={setShow} names={{ top: `Top ${R2.top}`, all: "Every stock read" }} />
             <Select label="Engine" value={engine} options={ENGINE_FILTER} onChange={setEngine} names={{ any: "Any", ...Object.fromEntries(ENGINES.map((e) => [e.id, e.name])) }} />
@@ -186,7 +193,7 @@ export function Swing2Top({ oldFamiliesFiring }: { oldFamiliesFiring: number }) 
                       <td className="num text-right">{pct(c.horizons.hit5)}</td>
                       <td className="num text-right">{pct(c.horizons.dd5)}</td>
                       <td className="num text-right">{c.swing20 == null ? "–" : `±${(c.swing20 * 100).toFixed(1)}%`}</td>
-                      <td className="num whitespace-nowrap text-right">{fmtPrice(c.stop)} / {fmtPrice(c.target)}</td>
+                      <td className="num whitespace-nowrap text-right">{fmtPrice(c.stop)} / {fmtPrice(c.target)}{linesOf(c)?.narrow ? <span className="block text-xs text-warn" title={narrowNote(linesOf(c)!, c.reasons.includes("a quiet stock")) ?? undefined}>narrow range</span> : null}</td>
                       <td className="whitespace-nowrap">{c.earn ? <span className={c.earnIn ? "text-warn" : ""}>{c.earnIn ? "⚠ " : ""}{c.earn}</span> : c.earnRead ? <span className="text-muted">none on file</span> : <span className="text-muted">not read</span>}</td>
                       <td className="whitespace-nowrap">{c.sec || "–"}{c.top && n >= 4 ? <span className="ml-1 text-xs text-warn" title={`${n} of the top ${R2.top} are in this sector: they tend to move together, so they are closer to one bet than ${n}`}>×{n}</span> : null}</td>
                     </tr>
@@ -228,6 +235,7 @@ function Detail({ c, sectorN, view, onClose }: { c: Cand2; sectorN: number; view
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+  const lines = linesOf(c);
   const show = (v: number | null, kind: string) => (v == null ? "not read" : kind === "pct" ? fmtSignedPct(v, 2) : kind === "flag" ? (v ? "yes" : "no") : String(Math.round(v * 1000) / 1000).replace("-", "−"));
   const asOfOf = (src: string, id: string) => (src === "V" ? c.barsTo : id === "dtc" || id === "si_chg" ? (view?.asOf.shortInterest ?? "not read") : id.startsWith("earn") ? (view?.asOf.earnings?.slice(0, 10) ?? "not read") : src === "X" ? (view?.asOf.context ?? "–") : c.day);
   return (
@@ -257,12 +265,14 @@ function Detail({ c, sectorN, view, onClose }: { c: Cand2; sectorN: number; view
         </div>
 
         <h3 className="t-h3 mb-1 mt-4">Reference lines (descriptive, not orders)</h3>
+        {lines?.narrow && <p className="mb-2 rounded-md border border-warn/40 bg-warn/5 px-3 py-2 text-sm">{narrowNote(lines, c.reasons.includes("a quiet stock"))}</p>}
         <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
           <div><dt className="text-xs text-muted">Last close</dt><dd className="num">{fmtPrice(c.close)}</dd></div>
+          <div><dt className="text-xs text-muted" title="Average true range over 14 sessions (Wilder), in dollars a share: the usual size of one day's range. The lines are 2 and 3 of it from the close.">ATR (14 sessions)</dt><dd className="num">{lines ? atrWords(lines) : "–"}</dd></div>
           <div><dt className="text-xs text-muted">Stop line (2 ATR)</dt><dd className="num">{fmtPrice(c.stop)} <span className="text-xs text-muted">({pct((c.close - c.stop) / c.close, 1)})</span></dd></div>
           <div><dt className="text-xs text-muted">Target line (3 ATR)</dt><dd className="num">{fmtPrice(c.target)} <span className="text-xs text-muted">({pct((c.target - c.close) / c.close, 1)})</span></dd></div>
-          <div><dt className="text-xs text-muted">Reward to risk</dt><dd className="num">1.5 to 1</dd></div>
         </dl>
+        <p className="mt-1 text-sm">Reward to risk: <span className="num">{lines ? rewardToRiskWords(lines) : "1.5 to 1 before costs"}</span>.</p>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
           <li>{c.earn ? (c.earnIn ? <span className="text-warn">Earnings on {c.earn}, inside the 20-session window: a report can carry the stock past either line in one session.</span> : `Next earnings on file: ${c.earn}, after the 20-session window.`) : c.earnRead ? "No earnings date on file." : "The earnings date was not read for this stock, so a report inside the window cannot be ruled out."}</li>
           <li>{sectorN >= 4 ? <span className="text-warn">{sectorN} of the top {R2.top} are {c.sec} stocks. They tend to move together, so they are closer to one bet than {sectorN}.</span> : `${sectorN || "No other"} of the top ${R2.top} ${sectorN === 1 ? "is" : "are"} in ${c.sec || "this sector"}.`}</li>
@@ -474,6 +484,7 @@ export function Swing2Track() {
           {t.sessions} session{t.sessions === 1 ? "" : "s"} written since {t.firstDay}; {t.gradedSessions} graded{t.picks ? `: ${pct(t.hitRate)} reached the target, ${pct(t.stopRate)} the stop, ${signed(t.meanNet, 2)} a trade after costs, ${signed(t.vsSpy.mean, 2)} against SPY (t ${tFmt(t.vsSpy.t)})${t.vsOthers.mean != null ? `, ${signed(t.vsOthers.mean, 2)} against the other stocks read` : ""}` : ""}. {t.verdict === "running" ? `Judged at ${JUDGE_SESSIONS} graded sessions.` : `Verdict: ${t.verdict}.`}
         </p>
       )}
+      <p className="px-4 pt-2 text-sm text-muted">{v2Line(value?.tallyV2)} <TestLink id={ENSEMBLE_FORWARD_V2_ID}>{ENSEMBLE_FORWARD_V2_ID}</TestLink></p>
       <div className="overflow-auto" style={{ maxHeight: "50vh" }}>
         <table className="dt">
           <caption className="sr-only">Every written pick of the ranking and how it ended</caption>

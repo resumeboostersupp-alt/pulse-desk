@@ -16,6 +16,7 @@ import { Fold } from "@/components/ui/fold";
 import { WideTable } from "@/components/ui/wide-table";
 import { WorksLead } from "@/components/proof-tabs";
 import { EdgeSummary } from "@/components/edge-summary";
+import { ModelAuditFold } from "@/components/model-audit-fold";
 import { FactorReturnsCard } from "@/components/fed-money";
 import { ModelSourcesSection } from "@/components/model-sources";
 import { lastClosedSession, sessionsBetween } from "@/lib/nyse-calendar";
@@ -77,6 +78,8 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
       <WorksLead now={now} />
 
       <EdgeSummary />
+
+      <ModelAuditFold />
 
       <section className="rounded-xl border border-border bg-surface">
         <div className="border-b border-border px-4 py-3">

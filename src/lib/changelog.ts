@@ -19,6 +19,16 @@ export const CHANGELOG: Release[] = [
     ],
   },
   {
+    date: "2026-12-08",
+    title: "Swing ranking: a stop and target a fraction of a percent from the price are now explained",
+    changes: [
+      { kind: "fix", text: "Swing setups, the ranking's drawer: a stock could show a stop line 0.4% under its close and a target line 0.6% over it, with \"Reward to risk 1.5 to 1\" and nothing else, which read as a broken figure. The lines were computed correctly: they are 2 and 3 times the stock's average daily range (ATR), and that stock (MarketAxess, which jumped 29% in one session in July and has traded in a range of about 30 cents a day since) really does move that little. The drawer now shows the ATR itself in dollars and as a share of the price, and gives reward to risk both before costs and after the 0.5% round trip the test charges." },
+      { kind: "model", text: "A second record now runs beside the swing ranking's first (test 2026-12-12-sw2-ensemble-forward-v2, written down before any session was graded): the same daily lists with narrow-range stocks left out and the next-ranked stocks moved up, judged by the same rule. The table on screen changes only if that record passes. Its running line is in the ranking's record." },
+      { kind: "feature", text: "What passed a test: a new \"Model audit\" fold lists each model's known weaknesses in plain words (what is weak, the evidence, the fix, and when it was last examined) beside the test that holds its verdict. The swing ranking shows its own one-line summary above the table. The full table is research/model-audit-2026-12-08.md." },
+      { kind: "fix", text: "A stock whose ATR is under 1% of its price is marked \"narrow range\" in the ranking and in the setups table, with a plain explanation: after the round trip, reaching its target line pays less than reaching its stop line loses, such stocks are often takeover targets held near a deal price, and the model's chance and expected return were fitted on ordinary stocks. A line above the ranking counts and names them. The ranking, the recorded list and the test are unchanged." },
+    ],
+  },
+  {
     date: "2026-12-12",
     title: "Growth card: an old quarter is no longer called the latest, and the range says what it measures",
     changes: [
