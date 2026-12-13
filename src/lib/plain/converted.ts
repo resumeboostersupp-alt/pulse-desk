@@ -31,4 +31,6 @@ export const CONVERTED = [
   "top-picks.tsx",
   "what-changed.tsx",
   "works.tsx",
+  // sentiment3 (2026-12-13): "What people are saying" on every market page.
+  "saying-block.tsx",
 ] as const;

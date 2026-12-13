@@ -1,0 +1,36 @@
+import { createFileRoute } from "@tanstack/react-router";
+
+// "What people are saying" as JSON (sentiment3, 2026-12-12). Store only: never asks an outside host.
+//   /api/sentiment3?part=coverage                  how much of the news store each column can stand on, and the
+//                                                  measured accuracy of the reading rules
+//   /api/sentiment3?symbol=AAPL&kind=equity        one asset's view, as its market page shows it
+const KINDS = "equity|crypto|futures|fx";
+export const Route = createFileRoute("/api/sentiment3")({
+  server: {
+    handlers: {
+      GET: async ({ request }) => {
+        const { apiJson, apiError, checkQuery, limitOutside } = await import("@/lib/api-http");
+        const limited = limitOutside(request, "/api/sentiment3");
+        if (limited) return limited;
+        const url = new URL(request.url);
+        const bad = checkQuery(url, { part: { pattern: /^coverage$/, says: "coverage" }, symbol: { pattern: /^[A-Za-z0-9^][A-Za-z0-9.=^-]{0,14}$/, says: "a symbol such as AAPL, BTC-USD, CL=F or EURUSD=X" }, kind: { pattern: new RegExp(`^(${KINDS})$`), says: KINDS.split("|").join(", ") } });
+        if (bad) return apiError("/api/sentiment3", 400, "bad_query", bad);
+        try {
+          const [{ getSql }, s3] = await Promise.all([import("@/lib/db"), import("@/lib/sentiment3.server")]);
+          const sql = await getSql();
+          const symbol = url.searchParams.get("symbol");
+          if (url.searchParams.get("part") === "coverage" || !symbol) {
+            const coverage = await s3.sentiment3Coverage(sql);
+            return apiJson(request, "/api/sentiment3", { ok: true, part: "coverage", coverage }, { cache: { maxAgeS: 300, swrS: 900 }, asOf: coverage.at, source: "the site's own news store (news_items, kv)" });
+          }
+          const kind = (url.searchParams.get("kind") ?? "equity") as "equity" | "crypto" | "futures" | "fx";
+          const view = await s3.sentiment3For(sql, { symbol, kind });
+          if (!view) return apiError("/api/sentiment3", 404, "unknown_asset", "No such asset.");
+          return apiJson(request, "/api/sentiment3", { ok: true, part: "asset", view }, { cache: { maxAgeS: 120, swrS: 600 }, asOf: view.at, source: "the site's own stores (news_items, kv, estimates)" });
+        } catch {
+          return apiError("/api/sentiment3", 503, "store_unavailable", "The database did not answer.");
+        }
+      },
+    },
+  },
+});

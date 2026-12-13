@@ -17,6 +17,7 @@ import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ApiJobsRouteImport } from './routes/api/jobs'
 import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as ApiPythTokenRouteImport } from './routes/api/pyth-token'
+import { Route as ApiSentiment3RouteImport } from './routes/api/sentiment3'
 import { Route as ApiSnapshotRouteImport } from './routes/api/snapshot'
 import { Route as ApiSourcesRouteImport } from './routes/api/sources'
 import { Route as ApiTickRouteImport } from './routes/api/tick'
@@ -64,6 +65,11 @@ const ApiPythTokenRoute = ApiPythTokenRouteImport.update({
   path: '/api/pyth-token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSentiment3Route = ApiSentiment3RouteImport.update({
+  id: '/api/sentiment3',
+  path: '/api/sentiment3',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiSnapshotRoute = ApiSnapshotRouteImport.update({
   id: '/api/snapshot',
   path: '/api/snapshot',
@@ -103,6 +109,7 @@ export interface FileRoutesByFullPath {
   '/api/jobs': typeof ApiJobsRoute
   '/api/mcp': typeof ApiMcpRoute
   '/api/pyth-token': typeof ApiPythTokenRoute
+  '/api/sentiment3': typeof ApiSentiment3Route
   '/api/snapshot': typeof ApiSnapshotRoute
   '/api/sources': typeof ApiSourcesRoute
   '/api/tick': typeof ApiTickRoute
@@ -119,6 +126,7 @@ export interface FileRoutesByTo {
   '/api/jobs': typeof ApiJobsRoute
   '/api/mcp': typeof ApiMcpRoute
   '/api/pyth-token': typeof ApiPythTokenRoute
+  '/api/sentiment3': typeof ApiSentiment3Route
   '/api/snapshot': typeof ApiSnapshotRoute
   '/api/sources': typeof ApiSourcesRoute
   '/api/tick': typeof ApiTickRoute
@@ -136,6 +144,7 @@ export interface FileRoutesById {
   '/api/jobs': typeof ApiJobsRoute
   '/api/mcp': typeof ApiMcpRoute
   '/api/pyth-token': typeof ApiPythTokenRoute
+  '/api/sentiment3': typeof ApiSentiment3Route
   '/api/snapshot': typeof ApiSnapshotRoute
   '/api/sources': typeof ApiSourcesRoute
   '/api/tick': typeof ApiTickRoute
@@ -154,6 +163,7 @@ export interface FileRouteTypes {
     | '/api/jobs'
     | '/api/mcp'
     | '/api/pyth-token'
+    | '/api/sentiment3'
     | '/api/snapshot'
     | '/api/sources'
     | '/api/tick'
@@ -170,6 +180,7 @@ export interface FileRouteTypes {
     | '/api/jobs'
     | '/api/mcp'
     | '/api/pyth-token'
+    | '/api/sentiment3'
     | '/api/snapshot'
     | '/api/sources'
     | '/api/tick'
@@ -186,6 +197,7 @@ export interface FileRouteTypes {
     | '/api/jobs'
     | '/api/mcp'
     | '/api/pyth-token'
+    | '/api/sentiment3'
     | '/api/snapshot'
     | '/api/sources'
     | '/api/tick'
@@ -203,6 +215,7 @@ export interface RootRouteChildren {
   ApiJobsRoute: typeof ApiJobsRoute
   ApiMcpRoute: typeof ApiMcpRoute
   ApiPythTokenRoute: typeof ApiPythTokenRoute
+  ApiSentiment3Route: typeof ApiSentiment3Route
   ApiSnapshotRoute: typeof ApiSnapshotRoute
   ApiSourcesRoute: typeof ApiSourcesRoute
   ApiTickRoute: typeof ApiTickRoute
@@ -267,6 +280,13 @@ declare module '@tanstack/react-router' {
       path: '/api/pyth-token'
       fullPath: '/api/pyth-token'
       preLoaderRoute: typeof ApiPythTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/sentiment3': {
+      id: '/api/sentiment3'
+      path: '/api/sentiment3'
+      fullPath: '/api/sentiment3'
+      preLoaderRoute: typeof ApiSentiment3RouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/snapshot': {
@@ -334,6 +354,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiJobsRoute: ApiJobsRoute,
   ApiMcpRoute: ApiMcpRoute,
   ApiPythTokenRoute: ApiPythTokenRoute,
+  ApiSentiment3Route: ApiSentiment3Route,
   ApiSnapshotRoute: ApiSnapshotRoute,
   ApiSourcesRoute: ApiSourcesRoute,
   ApiTickRoute: ApiTickRoute,

@@ -1,0 +1,18 @@
+import { createServerFn } from "@tanstack/react-start";
+import type { S3View } from "@/lib/sentiment3";
+
+export type { S3View, S3Item } from "@/lib/sentiment3";
+
+/** "What people are saying" for one market page: stored reads only (no outside host). */
+export const loadSentiment3 = createServerFn({ method: "POST" })
+  .validator((input: { symbol: string; kind: string; name?: string | null }) => input)
+  .handler(async ({ data }): Promise<{ view: S3View | null; unavailable: string | null }> => {
+    try {
+      const kind = String(data?.kind ?? "");
+      if (kind !== "equity" && kind !== "crypto" && kind !== "futures" && kind !== "fx") return { view: null, unavailable: null };
+      const [{ getSql }, { sentiment3For }] = await Promise.all([import("@/lib/db"), import("@/lib/sentiment3.server")]);
+      return { view: await sentiment3For(await getSql(), { symbol: String(data?.symbol ?? ""), kind, name: data?.name ?? null }), unavailable: null };
+    } catch (error) {
+      return { view: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    }
+  });

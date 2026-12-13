@@ -1,0 +1,42 @@
+// sentiment-core / measured: what the rules scored against hand labels, as constants the pages read (sentiment3,
+// 2026-12-12). sentiment-core.test.ts recomputes every figure marked "fresh" from data/fixtures/sentiment3-pairs.json
+// and fails if one moves, so a change to the rules cannot leave a stale claim on the page.
+//
+// HOW IT WAS MEASURED. 754 stored headline-and-asset pairs from the live store, labelled by hand by one labeller.
+//   dev (283)      the rules were written against these.
+//   holdout (331)  scored ONCE untouched: stance was right on 104 of 186 (56%): it missed most leans (it called a
+//                  lean on 40% of the headlines that had one) and called the wrong direction on 4. That half was then
+//                  read and the word lists widened, so it stopped being a clean test.
+//   fresh (140)    drawn after the rules were final and labelled before the rules ran on them: stocks and coins only
+//                  (no commodity, index or currency headlines were left in the harvest). THE FIGURES BELOW.
+// Commodities, indexes and currencies therefore have no clean test of the final rules; their first-pass holdout
+// figure is kept, and all three stay under the bar or under the minimum count.
+import { classGate, type Gate } from "./evaluate.ts";
+import type { AssetClass } from "./relevance.ts";
+
+export type Measured = { pairs: number; accuracy: number | null; wrongWay: number; leanCalls: number; leanRight: number; from: "fresh" | "holdout first pass" | "none" };
+
+/** Stance: of headlines ABOUT the asset, how often the rule's positive / negative / neutral matched the hand label. */
+export const STANCE_MEASURED: Record<AssetClass, Measured> = {
+  equity: { pairs: 30, accuracy: 0.667, wrongWay: 0, leanCalls: 5, leanRight: 3, from: "fresh" },
+  crypto: { pairs: 29, accuracy: 0.724, wrongWay: 0, leanCalls: 13, leanRight: 10, from: "fresh" },
+  commodity: { pairs: 38, accuracy: 0.684, wrongWay: 0, leanCalls: 27, leanRight: 21, from: "holdout first pass" },
+  index: { pairs: 5, accuracy: 0, wrongWay: 0, leanCalls: 0, leanRight: 0, from: "holdout first pass" },
+  fx: { pairs: 5, accuracy: 0.2, wrongWay: 0, leanCalls: 0, leanRight: 0, from: "holdout first pass" },
+  rates: { pairs: 0, accuracy: null, wrongWay: 0, leanCalls: 0, leanRight: 0, from: "none" },
+};
+
+/** Relevance: precision and recall of "about" on the fresh pairs (stocks, coins); first-pass holdout for the rest. */
+export const RELEVANCE_MEASURED: Record<AssetClass, { pairs: number; precision: number | null; recall: number | null; from: Measured["from"] }> = {
+  equity: { pairs: 95, precision: 0.966, recall: 0.933, from: "fresh" },
+  crypto: { pairs: 45, precision: 0.824, recall: 0.966, from: "fresh" },
+  commodity: { pairs: 48, precision: 0.974, recall: 1, from: "holdout first pass" },
+  index: { pairs: 11, precision: 0.833, recall: 1, from: "holdout first pass" },
+  fx: { pairs: 10, precision: 1, recall: 1, from: "holdout first pass" },
+  rates: { pairs: 0, precision: null, recall: null, from: "none" },
+};
+
+/** Whether a class's media lean is shown as a lean, and the sentence that says why. */
+export function stanceGate(cls: AssetClass): Gate {
+  return classGate(STANCE_MEASURED[cls]);
+}

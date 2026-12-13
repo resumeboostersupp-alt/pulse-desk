@@ -243,6 +243,7 @@ const TopPicksTab = lazy(() => import("@/components/top-picks").then((m) => ({ d
 const TopPicksToday = lazy(() => import("@/components/top-picks").then((m) => ({ default: m.TopPicksToday })));
 const RiskStripFor = lazy(() => import("@/components/risk-strip").then((m) => ({ default: m.RiskStripFor })));
 const EvidenceBlock = lazy(() => import("@/components/evidence-block").then((m) => ({ default: m.EvidenceBlock })));
+const SayingBlock = lazy(() => import("@/components/saying-block").then((m) => ({ default: m.SayingBlock })));
 const CallScorecardPanel = lazy(() => import("@/components/call-scorecard").then((m) => ({ default: m.CallScorecardPanel })));
 const HeadingBlock = lazy(() => import("@/components/heading-block").then((m) => ({ default: m.HeadingBlock })));
 const BtcTestLine = lazy(() => import("@/components/models5-lines").then((m) => ({ default: m.BtcTestLine })));
@@ -2213,6 +2214,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                           {selected.kind === "equity" && (<div className="mb-4 empty:hidden"><Suspense fallback={null}><RiskStripFor symbol={selected.symbol} /></Suspense></div>)}
                           {selected.kind === "equity" && (<div className="mb-4 empty:hidden"><Suspense fallback={null}><EvidenceBlock symbol={selected.symbol} /></Suspense></div>)}
                           {selected.kind === "equity" && <StockCatalystIds symbol={selected.symbol} />}
+                          <div className="mb-4 empty:hidden"><Suspense fallback={null}><SayingBlock symbol={selected.symbol} kind={selected.kind} name={selected.name} /></Suspense></div>
                           {selected.kind !== "fx" && (<div className="mb-4"><Suspense fallback={null}><BreakoutChecklist id={selected.id} kind={selected.kind} name={selected.name} /></Suspense></div>)}
                           {status && (
                             <Fold inset summary="Where it stands against its trend line (a description, not a tested rule)" className="mt-4">
