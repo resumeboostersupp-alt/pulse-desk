@@ -888,3 +888,11 @@ export function priceLine(r: Pick<BestBet, "setLegs" | "cost" | "payoff" | "leg"
   return `The whole set: ${usd(r.cost)} for every leg at the sizes the check found, paying ${usd(pays)} whichever way it settles · checked ${agoWords(r.leg.ageMin)}`;
 }
 
+/**
+ * What the Today card says a row costs: a kept set's whole outlay in dollars, any other row one contract's cost in
+ * cents with its side and venue. A set drawn as one contract read "Yes on Kalshi 2513788.6¢ after the fee" (debug2).
+ */
+export function glanceCost(r: Pick<BestBet, "setLegs" | "cost" | "leg">, venueName: (v: string) => string): string {
+  if (r.setLegs.length) return `the whole set ${usd(r.cost)} with fees`;
+  return `${r.leg.side === "yes" ? "Yes" : "No"} on ${venueName(r.leg.venue)} ${(r.leg.cost * 100).toFixed(1)}¢ after the fee`;
+}

@@ -7,7 +7,7 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadBestBetDrawer, type BestBetDrawer } from "@/lib/best-bets.functions";
-import { BEST_BETS_RULE, REASON_LABEL, REASON_WHAT, groupByEvent, priceLine, rankingText, type BestBet, type BestBetsPart, type Leg, type ReasonType, type RuleSide, type SetAside } from "@/lib/best-bets";
+import { BEST_BETS_RULE, REASON_LABEL, REASON_WHAT, glanceCost, groupByEvent, priceLine, rankingText, type BestBet, type BestBetsPart, type Leg, type ReasonType, type RuleSide, type SetAside } from "@/lib/best-bets";
 import { Section } from "@/components/ui/section";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
@@ -287,7 +287,7 @@ export function BestBetsToday({ part }: { part: BestBetsPart | undefined }) {
         <ul>
           {top.map((r) => (
             <li key={r.key} className="py-0.5" title={r.reason.sentence}>
-              <span className="num text-muted">#{r.rank}</span> <strong>{r.reason.label}</strong> · {r.name} · {r.leg.side === "yes" ? "Yes" : "No"} on {VENUE[r.leg.venue]} <span className="num">{cents(r.leg.cost)}</span> after the fee <span className="text-muted">({r.tested.badge.toLowerCase()})</span>
+              <span className="num text-muted">#{r.rank}</span> <strong>{r.reason.label}</strong> · {r.name} · <span className="num">{glanceCost(r, (v) => VENUE[v] ?? v)}</span> <span className="text-muted">({r.tested.badge.toLowerCase()})</span>
             </li>
           ))}
         </ul>

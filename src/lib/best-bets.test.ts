@@ -3,7 +3,7 @@
 //   node --experimental-strip-types --test src/lib/best-bets.test.ts
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BEST_BETS_RULE, SERIES_RULE, priceLine, ageMove, seriesDue, seriesOf, seriesSourceText, withSeriesSource, type SeriesSources, buildBestBets, comparable, emptyBestBets, fieldCoverage, freshness, fullName, groupByEvent, outcomeLabel, payoff, rankingText, ruleSide, setAsideOf, sideName, type BestBetsInput, type Fact, type PairIn } from "./best-bets.ts";
+import { BEST_BETS_RULE, SERIES_RULE, glanceCost, priceLine, ageMove, seriesDue, seriesOf, seriesSourceText, withSeriesSource, type SeriesSources, buildBestBets, comparable, emptyBestBets, fieldCoverage, freshness, fullName, groupByEvent, outcomeLabel, payoff, rankingText, ruleSide, setAsideOf, sideName, type BestBetsInput, type Fact, type PairIn } from "./best-bets.ts";
 import type { BetRow } from "./top-picks.ts";
 import type { OutsideRow } from "./bet-outside/outside-read.ts";
 
@@ -390,4 +390,14 @@ test("debug2: a kept set's price line gives the whole set's cost in dollars, nev
   assert.doesNotMatch(line, /¢/);
   // An ordinary row keeps its per-contract line.
   assert.equal(priceLine({ ...r, setLegs: [] }) , null);
+});
+
+// debug2 (2026-12-13): the Today card's top three read "Sarah Huckabee Sanders · Yes on Kalshi 2513788.6¢ after the fee".
+test("debug2: the Today card gives a kept set's cost in dollars for the whole set, and a contract's in cents", () => {
+  const locks = [{ kind: "cross", venue: "kalshi", title: "2028 Republican presidential nominee (In 2028): Sarah Huckabee Sanders", legs: [{ event: "a", url: "u1" }, { event: "b", url: "u2" }], labels: [], profit: 120.5, outlay: 25137.89, checkedAt: iso(NOW - 1 * MIN), url: "u1" }];
+  const r = buildBestBets(input({ locks }), NOW).rows[0];
+  const name = (v: string) => (v === "kalshi" ? "Kalshi" : "Polymarket");
+  assert.equal(glanceCost(r, name), "the whole set $25,137.89 with fees");
+  const one = { ...r, setLegs: [], leg: { ...r.leg, side: "no" as const, cost: 0.423 } };
+  assert.equal(glanceCost(one, name), "No on Kalshi 42.3¢ after the fee");
 });
