@@ -8,7 +8,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 
 export const CHANGELOG: Release[] = [
   {
-    date: "2026-12-12",
+    date: "2026-12-13",
+    title: "Under $10, all stocks: six stated setup parts per stock, risk flags, one-click screens and a one-screen summary",
+    changes: [
+      { kind: "feature", text: "Every stock on the \"All stocks under $10\" list now has a Setup column: six parts, each read as for, against, neutral or not read by a rule written down first. Business (revenue on a year ago and cash runway), share count (dilution over a year), price trend (against its 50-day and 200-day averages, from a year of stored closes), squeeze fuel (the squeeze watch's own score), a report due within 28 days, and insider buying on the market. The column shows the count (\"3 for, 1 against\"), never a blended score, and sorts by parts for minus parts against. Hover a cell for each part's fact." },
+      { kind: "feature", text: "Risk flags are first-class: a heavy share-count rise is named as regular or serial dilution, under two or four quarters of cash, going-concern doubt, an exchange listing notice, share-offering papers, a reverse split, and how many sessions in a row the stock has closed under $1. The four that make up the \"avoid\" flag show in amber on the row." },
+      { kind: "feature", text: "Six one-click screens above the table, each with its count and how many stocks it could not judge: Growing and funded, Squeeze candidates, Report inside 20 sessions, Breaking out (a 61-session closing high above the 50-day average; volume history is not stored for most stocks, so it does not say \"on volume\"), Beaten down with insiders buying, and Avoid: heavy diluters or going concern. Screens are filters, not tested lists. The CSV now carries the setup counts, the avoid flag and the risk flags." },
+      { kind: "feature", text: "A row's drawer opens on a one-screen summary: the company and sector, its three strongest facts, its three biggest risks, the next report, and the six parts with their rules, above the full growth card." },
+      { kind: "model", text: "A forward record starts with the December 14 session (register 2026-12-13-under10-setup-forward, written down before any code): each session, every wide-list stock's six parts and avoid flag are stored, and graded on stored closes 20 and 60 sessions later. It tests whether the top fifth by count beats the rest after costs, and whether avoid-flagged stocks fall 25% more often, at the stricter bar for signed claims (t above 3). Until it is judged, every part, count and screen says untested." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Explosive tab: Today's 10, with what could sink each stock, whether it trades, and a scorecard against the most volatile stocks",
     changes: [
       { kind: "feature", text: "Explosive stocks & assets now opens on \"Today's 10\": the ten stocks with the highest chance of a 25% move either way within 10 trading days. Each row gives the size chance and, on its own line, the direction: not known, because no up-or-down test has passed. Under that: why the stock is on the list, the facts on file (short interest, short-sale share, a coverage spike, an earnings date), what could sink it (share-offering papers, going-concern doubt, a reverse split, an exchange listing notice, a rising share count, under four quarters of cash, thin trading), and whether it can be traded (dollars changing hands a day, and what one cent is as a share of the price). A stock whose filings the site has not read says so instead of reading clean." },
@@ -266,17 +277,6 @@ export const CHANGELOG: Release[] = [
       { kind: "feature", text: "What passed a test, Tests and How the model works are one Proof tab. Track record stays its own tab." },
       { kind: "feature", text: "Economic calendar and Macro tests are one Economy tab; NFL props is a part of NFL; Crypto developer activity is a part of Crypto prices; My holdings is a part of My desk." },
       { kind: "feature", text: "Nothing was removed. Every old link, pinned page, pinned card, remembered sub-tab and search result opens the same page as before, now with its merged tab's row on top. A merged tab in the menu opens the part you used last. The phone's bottom bar now shows Today, Buy, Bets and My desk." },
-    ],
-  },
-  {
-    date: "2026-12-13",
-    title: "Under $10, all stocks: six stated setup parts per stock, risk flags, one-click screens and a one-screen summary",
-    changes: [
-      { kind: "feature", text: "Every stock on the \"All stocks under $10\" list now has a Setup column: six parts, each read as for, against, neutral or not read by a rule written down first. Business (revenue on a year ago and cash runway), share count (dilution over a year), price trend (against its 50-day and 200-day averages, from a year of stored closes), squeeze fuel (the squeeze watch's own score), a report due within 28 days, and insider buying on the market. The column shows the count (\"3 for, 1 against\"), never a blended score, and sorts by parts for minus parts against. Hover a cell for each part's fact." },
-      { kind: "feature", text: "Risk flags are first-class: a heavy share-count rise is named as regular or serial dilution, under two or four quarters of cash, going-concern doubt, an exchange listing notice, share-offering papers, a reverse split, and how many sessions in a row the stock has closed under $1. The four that make up the \"avoid\" flag show in amber on the row." },
-      { kind: "feature", text: "Six one-click screens above the table, each with its count and how many stocks it could not judge: Growing and funded, Squeeze candidates, Report inside 20 sessions, Breaking out (a 61-session closing high above the 50-day average; volume history is not stored for most stocks, so it does not say \"on volume\"), Beaten down with insiders buying, and Avoid: heavy diluters or going concern. Screens are filters, not tested lists. The CSV now carries the setup counts, the avoid flag and the risk flags." },
-      { kind: "feature", text: "A row's drawer opens on a one-screen summary: the company and sector, its three strongest facts, its three biggest risks, the next report, and the six parts with their rules, above the full growth card." },
-      { kind: "model", text: "A forward record starts with the December 14 session (register 2026-12-13-under10-setup-forward, written down before any code): each session, every wide-list stock's six parts and avoid flag are stored, and graded on stored closes 20 and 60 sessions later. It tests whether the top fifth by count beats the rest after costs, and whether avoid-flagged stocks fall 25% more often, at the stricter bar for signed claims (t above 3). Until it is judged, every part, count and screen says untested." },
     ],
   },
   {
