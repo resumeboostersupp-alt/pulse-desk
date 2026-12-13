@@ -139,6 +139,7 @@ export const STEP_PLAN: Readonly<Record<string, { lane: Lane; hosts: readonly st
   "grade squeeze v3": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] },
   explosive4: { lane: "stocks", hosts: [] },
   "explosive today": { lane: "stocks", hosts: [] },
+  "under10 setup": { lane: "stocks", hosts: [] },
   "grade explosive4": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] },
   "drivers record": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] },
   "drivers views": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] },

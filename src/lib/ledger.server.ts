@@ -1275,6 +1275,10 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     // (explosive4's view, the board's bar readings, the Under $10 context store, stored closes); writes the forward record
     // 2026-12-12-explosive-top10-forward once per finished session from 2026-12-14 and grades it from explosive4's own labels.
     "explosive today": async () => (await import("@/lib/explosive-today.server")).collectExplosiveToday(sql),
+    // u10explode stage B (under10-setup.server.ts, 2026-12-13): the wide Under $10 list's six setup parts and risk facts,
+    // from the store only (the wide view, stored closes, the squeeze watch, the catalyst index, the Under $10 context store);
+    // writes the forward record 2026-12-13-under10-setup-forward once per session from 2026-12-14 and grades it at 20 and 60 sessions.
+    "under10 setup": async () => (await import("@/lib/under10-setup.server")).collectUnder10Setup(sql),
     "grade explosive4": async (until) => (await import("@/lib/explosive4.server")).gradeExplosive4(sql, { budgetMs: Math.max(0, Math.min(12_000, until - Date.now() - 2_000)) }),
     // The drivers ensemble's forward record (drivers.server.ts, register 2026-12-07-drivers-ensemble-forward): from the
     // store only, after the board; graded 5 sessions later through the Explosive board's Yahoo spark reader.
