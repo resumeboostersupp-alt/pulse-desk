@@ -145,7 +145,7 @@ export const PAUSE_KEYS: Record<string, PauseDef> = {
   // The news pipeline (news-pipeline.server.ts): host-keyed; a refused host is never asked again until a person clears it.
   "news-sources-refusals": { source: "News pipeline feeds (press releases, regulators, markets and crypto news)", rule: "manual", connections: ["globenewswire", "prnewswire", "fda-rss", "ftc-rss", "doj-rss", "war-contracts", "nasa-rss", "federal-register", "ecb-press", "nasdaq-rss", "benzinga", "cnbc", "coindesk", "theblock", "decrypt"] },
   // The event cards' general-news feeds (bet-media/media.server.ts): host-keyed; a refused host is never asked again until a person clears it.
-  "bet-news-refusals": { source: "Event-card news feeds (What the media is saying)", rule: "manual", connections: ["whitehouse-rss", "fed-press-rss", "speaker-rss", "cdc-newsroom-rss", "boe-news-rss", "yahoo-sports-rss"] },
+  "bet-news-refusals": { source: "Event-card news feeds (What the media is saying)", rule: "manual", connections: ["whitehouse-rss", "fed-press-rss", "speaker-rss", "cdc-newsroom-rss", "boe-news-rss", "yahoo-sports-rss", "globalvoices-rss"] },
   // Crypto developer activity (crypto-dev.server.ts): host-keyed; a refused host is not asked again for a day.
   "crypto-dev-refusals": { source: "Crypto developer activity (GitHub and npm)", rule: "day", connections: ["github-api", "npm-downloads"] },
   // The Commodities supply-shock watch (supply-shock.server.ts): host-keyed; a refusal stops its Google News searches.

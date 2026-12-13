@@ -165,3 +165,17 @@ function safe<T>(f: () => T[]): T[] {
     return [];
   }
 }
+
+/**
+ * One Bing News search, for the per-question search of the event cards (bet-media/search.server.ts). It goes through
+ * the same polite fetch as moreHeadlines above, so this host has one reader: one request at a time, and a refusal is
+ * shared. The answer's status and feed text; a refusal's status comes back for the caller's own hold. Never throws.
+ */
+export async function bingNewsSearch(query: string): Promise<{ status: number | null; xml: string }> {
+  try {
+    const r = await politeFetch(`https://www.bing.com/news/search?q=${encodeURIComponent(query)}&format=rss`, { headers: HEADERS, signal: AbortSignal.timeout(6000) });
+    return { status: r.status, xml: r.status === 200 ? await r.text() : "" };
+  } catch {
+    return { status: null, xml: "" };
+  }
+}

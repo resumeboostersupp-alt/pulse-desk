@@ -19,6 +19,17 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-12",
+    title: "Bet cards: a news search for each question that has no coverage",
+    changes: [
+      { kind: "feature", text: "Bet cards with no news now get their own search. Until now a card could only match headlines the site had already stored, which are mostly company releases and finance wires, so most questions showed nothing. Each run, a few questions with no coverage are searched by name (those whose price moved 5 points in a day first, then the most traded) through every news search the site is allowed to use: Bing News and, for technology and crypto questions, Hacker News stories that link to an article. What comes back is kept as headline, outlet, time and link and must pass the same relevance and quality rules as every other headline before a card shows it: a result is never shown because it was searched for." },
+      { kind: "feature", text: "A card that still has no coverage now says what was searched for it: which reader, on which day, with which words, and whether nothing came back or headlines came back and none passed the rules. A question not yet searched says so." },
+      { kind: "data", text: "Coverage as measured on 12 December 2026 before this change, by subject (open events with at least one on-question story): Politics 21 of 573, Sports 412 of 2,989, Economy 18 of 651, Culture 1 of 274, Weather 13 of 198, Crypto 74 of 120; 552 of 4,838 in all. The search is rationed (Bing 120 questions a day, each question again after three days), so it reaches the most traded questions first and cannot reach all of them." },
+      { kind: "data", text: "The Guardian and The New York Times search readers now switch on by themselves the day their key is set, and until then an empty card says \"waiting for a key\" with the key's name. Google News stays paused until 15 December after it refused the site, and a refusal from any search reader holds that reader until a person clears it. Global Voices (world politics, Creative Commons licence) is a new feed. ProPublica and The Conversation are built and off until the owner decides their terms." },
+      { kind: "fix", text: "A card could say \"Outside sources agree with the market\" and two lines later give the experts' gap as \"more than it costs to act\". When the outside view as a whole does not lean, one side's gap is now described as that side alone and \"not a lean\"." },
+    ],
+  },
+  {
+    date: "2026-12-12",
     title: "New tab: Dividends",
     changes: [
       { kind: "feature", text: "A new Dividends tab under Find stocks answers two questions: which stocks and funds pay the most, and which have actually made their holders the most money. It has five lists over one table. Highest yield: the last twelve months' payments, and the latest regular payment annualised, each over the latest stored close. Most money made: total return with dividends reinvested over 1, 3, 5 and 10 years beside the return on price alone, and what $10,000 of shares bought 5 or 10 years ago paid over the last year. Biggest payers: dollars paid as dividends and, separately, on buybacks. Growers: years of raises in a row, growth rates and the last raise. Next ex-dates: estimated from each payer's own rhythm. Every list sorts by any column, filters by sector, stock or fund, how often it pays, yield and years of raises, and downloads as a file. Press a row for its dividend history year by year, its last payments, what covered them, and the company's growth card." },

@@ -238,6 +238,8 @@ export type MediaSummary = {
   hidden?: number;
   sourcesOn?: string[];
   readersOn?: string[];
+  /** The most traded open events with no on-question story (state "none"), most traded first: at most fifty (betsmedia3). */
+  uncoveredTop?: Array<{ venue: string; eventId: string; title: string; subject: string }>;
 };
 
 type CardRow = { venue: string; eventId: string; subject: string; dollarsDay: number; openInterest: number | null; lead: { id: string; price: number | null; bid: number | null; ask: number | null; feeRate: number | null } | null };
@@ -279,7 +281,10 @@ export async function openEvents(sql: Sql, now: number): Promise<{ events: Event
 export function sourcesNow(env: Record<string, string | undefined> = typeof process !== "undefined" ? process.env : {}): { on: BetNewsSource[]; readersOn: string[] } {
   const on = enabledSources(env.BET_NEWS_ON, { off: env.BET_NEWS_OFF, noncommercial: env.SITE_NONCOMMERCIAL !== "0" });
   const has = (names: string[]) => names.some((n) => Object.keys(env).some((k) => k.toLowerCase() === n.toLowerCase() && String(env[k] ?? "").trim().length >= 8));
-  const readersOn = BET_NEWS_READERS.filter((r) => has(r.env) && (r.needs === "key" || env.SITE_NONCOMMERCIAL !== "0") && (r.id === "gnews-events" || r.id === "alpaca-news")).map((r) => r.id);
+  const nc = env.SITE_NONCOMMERCIAL !== "0";
+  // A keyed reader is on the moment its key is present; the keyless search readers while the site is non-commercial;
+  // a dated one from its date. (A host held after a refusal is not known here: the health page's reader list says so.)
+  const readersOn = BET_NEWS_READERS.filter((r) => (r.needs === "key" ? has(r.env) : r.needs === "noncommercial+key" ? nc && has(r.env) : r.needs === "noncommercial" ? nc : nc && Date.now() >= Date.parse(r.notBefore ?? "9999-01-01"))).map((r) => r.id);
   return { on, readersOn };
 }
 /** Outlets of the stored lanes (news_items), as the empty card names them. */
@@ -293,6 +298,17 @@ export function searchedFor(e: EventIn, summary: Pick<MediaSummary, "articles" |
   const readersOn = new Set(summary?.readersOn ?? []);
   const on = [...BET_NEWS_SOURCES.filter((x) => onIds.has(x.id)).map((x) => x.outlet), ...BET_NEWS_READERS.filter((r) => readersOn.has(r.id) && r.show).map((r) => r.outlet), ...STORED_NAMES];
   return { names, question: p.none ? "" : p.askLabel, days: 14, headlines: summary?.articles ?? 0, on, off: offSourcesFor(e.subject, onIds, readersOn) };
+}
+
+const ASK_READER: Record<string, string> = { gnews: "GNews", "event:bing": "Bing News", "event:hn": "Hacker News", "event:guardian": "The Guardian", "event:nyt": "The New York Times", "event:google": "Google News" };
+
+/** The searches made for these questions in the last 14 days, by "venue|eventId", newest first. Reads only. */
+export async function searchAsksFor(sql: Sql, events: ReadonlyArray<{ venue: string; eventId: string }>): Promise<Record<string, import("./read.ts").SearchAsk[]>> {
+  const out: Record<string, import("./read.ts").SearchAsk[]> = {};
+  if (!events.length) return out;
+  const rows = (await sql.query(`select a.source, a.venue, a.event_id, a.day::text as day, a.query, a.status, a.items from bet_news_asks a join unnest($1::text[], $2::text[]) as k(venue, event_id) on a.venue = k.venue and a.event_id = k.event_id where a.day > current_date - 14 order by a.day desc, a.source`, [events.map((e) => e.venue), events.map((e) => e.eventId)]).catch(() => [])) as Array<{ source: string; venue: string; event_id: string; day: string; query: string; status: unknown; items: unknown }>;
+  for (const r of rows) (out[`${r.venue}|${r.event_id}`] ??= []).push({ reader: ASK_READER[r.source] ?? r.source, day: r.day, query: String(r.query ?? "").slice(0, 200), found: Number(r.items) || 0, status: r.status == null ? null : Number(r.status) });
+  return out;
 }
 
 /** Step 2 and 3. Never throws. `out.uncovered` is filled with the events that have no on-question story, most traded first, for the per-event search. */
@@ -328,7 +344,10 @@ export async function matchBetMedia(sql: Sql, deps: { now?: number; deadline?: n
       } else if (hasBackground(r.read)) c.background++;
     }
     const src = sourcesNow();
-    const summary: MediaSummary = { at: new Date(now).toISOString(), events: events.length, done, covered: reads.filter((r) => r.read.state === "coverage").length, older: reads.filter((r) => r.read.state === "older").length, notNews: reads.filter((r) => r.read.state === "not-news").length, articles: articles.length, bySubject, tiers, versions: VERSIONS, backgroundOnly: reads.filter((r) => r.read.state !== "coverage" && hasBackground(r.read)).length, hidden: articles.filter((a) => a.hidden).length, sourcesOn: src.on.map((x) => x.id), readersOn: src.readersOn };
+    // A search reader held after a refusal is not "read now": the empty card must not name it as read.
+    const heldOff = await import("./search.server.ts").then((m) => m.eventReadersNow(sql, { now })).then((l) => new Set(l.filter((x) => !x.on).map((x) => x.listId))).catch(() => new Set<string>());
+    src.readersOn = src.readersOn.filter((id) => !heldOff.has(id));
+    const summary: MediaSummary = { at: new Date(now).toISOString(), events: events.length, done, covered: reads.filter((r) => r.read.state === "coverage").length, older: reads.filter((r) => r.read.state === "older").length, notNews: reads.filter((r) => r.read.state === "not-news").length, articles: articles.length, bySubject, tiers, versions: VERSIONS, backgroundOnly: reads.filter((r) => r.read.state !== "coverage" && hasBackground(r.read)).length, hidden: articles.filter((a) => a.hidden).length, sourcesOn: src.on.map((x) => x.id), readersOn: src.readersOn, uncoveredTop: done === events.length ? (() => { const state = new Map(reads.map((r) => [`${r.venue}|${r.eventId}`, r.read.state])); return events.filter((e) => state.get(`${e.venue}|${e.eventId}`) === "none").slice(0, 50).map((e) => ({ venue: e.venue, eventId: e.eventId, title: e.title.slice(0, 160), subject: e.subject })); })() : undefined };
     await kvSet(sql, SUMMARY_KEY, summary);
     if (deps.out) {
       const byKey = new Map(reads.map((r) => [`${r.venue}|${r.eventId}`, r.read.state]));
@@ -430,7 +449,9 @@ export async function runBetMedia(sql: Sql, deadline = Date.now() + 15_000): Pro
   const more = left() < 4000 ? "" : await import("./search.server.ts").then(async (m) => {
     const licensed = await m.collectAlpacaNews(sql).catch(failed("licensed news"));
     const search = left() < 3000 || !out.uncovered.length ? "event search: nothing to ask this run" : await m.searchEvents(sql, out.uncovered.slice(0, 400)).catch(failed("event search"));
-    return `; ${licensed}; ${search}`;
+    // Every other allowed per-question reader (Bing News, Hacker News, the keyed ones once their key is set).
+    const wide = left() < 3500 || !out.uncovered.length ? "question search: nothing to ask this run" : await m.searchEventsWide(sql, out.uncovered.slice(0, 600), { deadline: Date.now() + Math.min(11_000, left() - 1500) }).catch(failed("question search"));
+    return `; ${licensed}; ${search}; ${wide}`;
   }).catch(failed("bet news readers"));
   return `${media}; ${outside}; ${news}${more}`;
 }
@@ -490,6 +511,7 @@ export async function cardReadings(sql: Sql, cards: readonly CardForReading[], p
   const outsideOf = await import("../bet-outside/outside.server.ts")
     .then((m) => m.outsideForEvents(sql, cards.map((c) => ({ venue: c.venue, eventId: c.eventId, title: c.title, subject: c.subject, closesAt: c.closesAt, outcomes: c.outcomes.map((o) => ({ id: o.id, label: o.label })) })), now))
     .catch(() => ({}) as Record<string, OutsideSummary>);
+  const asksOf = await searchAsksFor(sql, cards.filter((c) => readOf.get(`${c.venue}|${c.eventId}`)?.state !== "coverage").map((c) => ({ venue: c.venue, eventId: c.eventId })));
   const beforeOf = new Map(before.map((r) => [`${r.venue}|${r.event_id}`, r]));
   const weekOf = new Map(week.map((r) => [`${r.venue}|${r.id}`, Number(r.price)]));
   const num = (x: unknown) => (x == null || !Number.isFinite(Number(x)) ? null : Number(x));
@@ -498,7 +520,7 @@ export async function cardReadings(sql: Sql, cards: readonly CardForReading[], p
     const event = { title: c.title, subject: c.subject, closesAt: c.closesAt, outcomes: c.outcomes.map((o) => ({ id: o.id, label: o.label })) };
     const base = kept && kept.v === 1 ? kept : readMedia(event, [], now);
     // An empty reading says what was searched and which sources would cover it (the stored one has no need to).
-    const media = base.state === "coverage" ? base : { ...base, searched: searchedFor(event, summary) };
+    const media = base.state === "coverage" ? base : { ...base, searched: { ...searchedFor(event, summary), asks: (asksOf[`${c.venue}|${c.eventId}`] ?? []).slice(0, 6) } };
     const weekAgo: Record<string, number> = {};
     for (const o of c.outcomes.slice(0, 3)) {
       const p = weekOf.get(`${c.venue}|${o.id}`);

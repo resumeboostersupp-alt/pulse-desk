@@ -319,9 +319,9 @@ test("sources: no refused host, public feeds only, and only what the terms allow
   // The official public-domain feeds are on; the two whose terms allow personal, non-commercial use are on only while
   // the site is set that way (owner 2026-12-09: "Personal non commercial"); the rest wait for the owner.
   assert.deepEqual(enabledSources(undefined, { noncommercial: false }).map((s) => s.id), ["whitehouse", "fed-press", "speaker", "cdc-newsroom"]);
-  assert.deepEqual(enabledSources(undefined, { noncommercial: true }).map((s) => s.id), ["whitehouse", "fed-press", "speaker", "cdc-newsroom", "boe-news", "yahoo-sports"]);
+  assert.deepEqual(enabledSources(undefined, { noncommercial: true }).map((s) => s.id), ["whitehouse", "fed-press", "speaker", "cdc-newsroom", "boe-news", "yahoo-sports", "globalvoices"]);
   assert.deepEqual(enabledSources("npr-politics, POLITICO", { noncommercial: false }).map((s) => s.id), ["whitehouse", "fed-press", "speaker", "cdc-newsroom", "npr-politics", "politico"], "the owner switches a source on by naming it");
-  assert.deepEqual(enabledSources(undefined, { noncommercial: true, off: "yahoo-sports, speaker" }).map((s) => s.id), ["whitehouse", "fed-press", "cdc-newsroom", "boe-news"], "and off by naming it");
+  assert.deepEqual(enabledSources(undefined, { noncommercial: true, off: "yahoo-sports, speaker" }).map((s) => s.id), ["whitehouse", "fed-press", "cdc-newsroom", "boe-news", "globalvoices"], "and off by naming it");
   for (const s of BET_NEWS_SOURCES.filter((x) => x.state !== "off")) assert.ok(s.official || s.state === "noncommercial", `${s.id}: only an official feed is on without the switch`);
   for (const id of ["npr-politics", "politico", "thehill", "variety", "deadline", "thr"]) assert.equal(BET_NEWS_SOURCES.find((x) => x.id === id)?.state, "off", `${id} waits for the owner`);
   assert.ok(BET_NEWS_READERS.find((r) => r.id === "alpaca-news")?.show === false, "the licensed feed is research only");

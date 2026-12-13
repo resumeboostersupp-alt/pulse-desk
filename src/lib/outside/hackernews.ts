@@ -148,3 +148,21 @@ async function search(names: string[], now: number): Promise<{ total: number; hi
 }
 
 export default hackerNews;
+
+/**
+ * One story search by words, for the per-question search of the event cards (bet-media/search.server.ts): this
+ * module is the site's reader for this host. The answer's status and parsed body; never throws.
+ */
+export async function hnStorySearch(query: string, now: number): Promise<{ status: number | null; body: unknown }> {
+  try {
+    const since = Math.floor(now / 1000) - DAYS * 86400;
+    const r = await fetch(`https://hn.algolia.com/api/v1/search_by_date?query=${encodeURIComponent(query)}&tags=story&numericFilters=${encodeURIComponent(`created_at_i>${since}`)}&restrictSearchableAttributes=title&typoTolerance=false&hitsPerPage=30`, { headers: HEADERS, signal: AbortSignal.timeout(6000) });
+    if (r.status !== 200) {
+      await r.body?.cancel().catch(() => undefined);
+      return { status: r.status, body: null };
+    }
+    return { status: 200, body: await r.json().catch(() => null) };
+  } catch {
+    return { status: null, body: null };
+  }
+}

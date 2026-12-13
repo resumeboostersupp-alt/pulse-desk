@@ -91,3 +91,99 @@ test("the licensed feed is research only: stored without its outlet, matched as 
   assert.equal(refuse.asked.length, 1);
   assert.deepEqual(parseAlpacaNews({ news: [{ headline: "", url: "https://x" }, { headline: "t", url: "nope" }] }, NOW), []);
 });
+
+// ------------------------------------------------------------------ the per-question readers (betsmedia3)
+
+import { EVENT_READER_RULE, GOOGLE_NEWS_NOT_BEFORE, eventReadersNow, parseBingEvent, parseGoogleEvent, parseHnEvent, plainEventQuery, searchEventsWide } from "./search.server.ts";
+import { BET_NEWS_READERS, offSourcesFor } from "./sources.ts";
+import { sourcesNow, searchAsksFor } from "./media.server.ts";
+
+const BING = `<?xml version="1.0"?><rss xmlns:News="https://www.bing.com/news/search"><channel>
+<item><title>Vance widens lead in new 2028 Republican primary poll</title><link>http://www.bing.com/news/apiclick.aspx?ref=FexRss&amp;url=https%3a%2f%2fwww.example-paper.com%2fvance-poll&amp;c=1</link><pubDate>Tue, 08 Dec 2026 10:00:00 GMT</pubDate><News:Source>Example Paper</News:Source><description>Body text that must not be kept</description></item>
+<item><title>No outlet named</title><link>https://www.example.com/x</link><pubDate>Tue, 08 Dec 2026 10:00:00 GMT</pubDate></item>
+<item><title>Still on Bing</title><link>https://www.bing.com/news/whatever</link><pubDate>Tue, 08 Dec 2026 10:00:00 GMT</pubDate><News:Source>Bing</News:Source></item>
+</channel></rss>`;
+
+function textFetch(answer: (url: string) => { status: number; body: string; headers?: Record<string, string> }) {
+  const asked: string[] = [];
+  const f = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    asked.push(url);
+    const a = answer(url);
+    return new Response(a.body, { status: a.status, headers: a.headers ?? {} });
+  }) as typeof fetch;
+  return { f, asked };
+}
+
+test("the per-question parsers keep headline, outlet, time and the article's own link, and drop what cannot be judged", () => {
+  const b = parseBingEvent(BING, NOW);
+  assert.equal(b.length, 1, "no outlet, or a link that stays on Bing, is dropped");
+  assert.deepEqual({ ...b[0], id: "" }, { id: "", source: "bing", outlet: "Example Paper", url: "https://www.example-paper.com/vance-poll", title: "Vance widens lead in new 2028 Republican primary poll", published: "2026-12-08T10:00:00.000Z" });
+  assert.ok(!JSON.stringify(b).includes("Body text"));
+  const g = parseGoogleEvent(`<rss><channel><item><title>Vance leads 2028 field - Example Paper</title><link>https://news.google.com/rss/articles/abc</link><pubDate>Tue, 08 Dec 2026 10:00:00 GMT</pubDate><source url="https://www.example-paper.com">Example Paper</source></item></channel></rss>`, NOW);
+  assert.deepEqual([g[0].title, g[0].outlet, g[0].source], ["Vance leads 2028 field", "Example Paper", "google-news"]);
+  const h = parseHnEvent({ hits: [{ title: "OpenAI ships a new model", url: "https://www.theverge.com/x", created_at: "2026-12-08T10:00:00Z" }, { title: "Ask HN: what model?", url: "https://news.ycombinator.com/item?id=1", created_at: "2026-12-08T10:00:00Z" }, { title: "No link", url: null, created_at: "2026-12-08T10:00:00Z" }] }, NOW);
+  assert.deepEqual(h.map((x) => [x.title, x.outlet]), [["OpenAI ships a new model", "theverge.com"]]);
+  assert.equal(plainEventQuery(ev("k", "b", "Pete Hegseth out as Secretary of Defense? (Before Jan 1, 2029)", "Politics", ["Before Apr 1, 2027"])), '"pete hegseth" resign');
+  assert.equal(plainEventQuery(ev("k", "f", "Highest temperature in Houston on Dec 9, 2026? (On Dec 9, 2026)", "Weather", ["57° to 58°"])), null, "a question no search can help is not searched");
+});
+
+test("the wide search: keyless readers read, keyed ones wait for their key and switch on with it, Google waits for its date, budgets are counted, a refusal holds one reader", async () => {
+  const sql = await migratedDb();
+  const events = [
+    ev("kalshi", "KXREP", "2028 Republican presidential nominee (In 2028)", "Politics", ["J.D. Vance"]),
+    ev("kalshi", "KXHEG", "Pete Hegseth out as Secretary of Defense? (Before Jan 1, 2029)", "Politics", ["Before Apr 1, 2027"]),
+    ev("kalshi", "KXTIME", "TIME's Person of the Year for 2027 (In 2027)", "Culture", ["Pope Leo XIV"]),
+    ev("kalshi", "KXTEMP", "Highest temperature in Houston on Dec 9, 2026? (On Dec 9, 2026)", "Weather", ["57° to 58°"]),
+  ];
+  const ok = textFetch((url) => (url.includes("bing.com") ? { status: 200, body: BING } : { status: 200, body: "{}" }));
+  // No key, before Google's date: only Bing asks (Hacker News does not apply to these questions).
+  const note = await searchEventsWide(sql, events, { fetch: ok.f, now: NOW, env: {}, noncommercial: true });
+  assert.match(note, /^question search: bing 2 asked, 1 new; hn 0 asked, 0 new; guardian waiting for a key \(GUARDIAN_API_KEY\); nyt waiting for a key \(NYT_API_KEY\); google paused until 2026-12-15/);
+  assert.equal(ok.asked.length, EVENT_READER_RULE.bing.perRun);
+  assert.ok(ok.asked.every((u) => u.startsWith("https://www.bing.com/news/search?q=") && u.endsWith("&format=rss")));
+  assert.ok(NOW < GOOGLE_NEWS_NOT_BEFORE);
+  // The same two events are not asked again inside three days; the next two are (the weather one never).
+  const again = await searchEventsWide(sql, events, { fetch: ok.f, now: NOW + 3600_000, env: {}, noncommercial: true });
+  assert.match(again, /bing 1 asked/);
+  assert.equal(ok.asked.length, 3);
+  const asks = await searchAsksFor(sql, [{ venue: "kalshi", eventId: "KXREP" }, { venue: "kalshi", eventId: "KXTEMP" }]);
+  assert.deepEqual(Object.keys(asks), ["kalshi|KXREP"]);
+  assert.equal(asks["kalshi|KXREP"][0].reader, "Bing News");
+  assert.equal(asks["kalshi|KXREP"][0].status, 200);
+  // What was stored is a headline row in the search lane; it is not shown unless it passes the matcher like any other.
+  const [row] = (await sql.query(`select source, outlet, lane, title from bet_news where source = 'bing'`)) as Array<Record<string, string>>;
+  assert.deepEqual([row.source, row.outlet, row.lane], ["bing", "Example Paper", "search"]);
+  // The commercial setting stops all of it.
+  assert.match(await searchEventsWide(sql, events, { fetch: ok.f, now: NOW, env: {}, noncommercial: false }), /off: the site is set as commercial/);
+  // The readers' state, for the sources line.
+  const state = await eventReadersNow(sql, { now: NOW, env: {}, noncommercial: true });
+  assert.deepEqual(state.map((s) => [s.id, s.on]), [["bing", true], ["hn", true], ["guardian", false], ["nyt", false], ["google", false]]);
+  assert.equal((await eventReadersNow(sql, { now: NOW, env: { GUARDIAN_API_KEY: "g-key-0123456789" }, noncommercial: true })).find((s) => s.id === "guardian")!.on, true, "on the moment its key appears");
+  assert.equal((await eventReadersNow(sql, { now: GOOGLE_NEWS_NOT_BEFORE + 1, env: {}, noncommercial: true })).find((s) => s.id === "google")!.on, true);
+  // A refusal: that reader is held and nobody else is asked in its place.
+  const sql2 = await migratedDb();
+  const refuse = textFetch((url) => (url.includes("bing.com") ? { status: 429, body: "slow down" } : { status: 200, body: "{}" }));
+  assert.match(await searchEventsWide(sql2, events, { fetch: refuse.f, now: NOW, env: {}, noncommercial: true }), /bing refused \(429\): held, 1 asked/);
+  assert.equal(refuse.asked.length, 1);
+  assert.match(await searchEventsWide(sql2, events, { fetch: refuse.f, now: NOW + 5 * 86400_000, env: {}, noncommercial: true }), /bing held \(answered 429\)/);
+  assert.equal(refuse.asked.length, 1, "a held reader is not asked five days later");
+  assert.match((await eventReadersNow(sql2, { now: NOW + 86400_000, env: {}, noncommercial: true }))[0].why ?? "", /held after it answered 429/);
+  // A challenge page counts as a refusal.
+  const sql3 = await migratedDb();
+  const challenge = textFetch(() => ({ status: 200, body: "<html>", headers: { "cf-mitigated": "challenge" } }));
+  assert.match(await searchEventsWide(sql3, events, { fetch: challenge.f, now: NOW, env: {}, noncommercial: true }), /bing refused \(403\)/);
+});
+
+test("the sources line: a keyed reader says which key it waits for, and the keyless search readers are named as read", () => {
+  const on = sourcesNow({ SITE_NONCOMMERCIAL: "1" });
+  assert.ok(on.readersOn.includes("bing-events") && on.readersOn.includes("hn-events"));
+  assert.ok(!on.readersOn.includes("guardian") && !on.readersOn.includes("nyt") && !on.readersOn.includes("gnews-events"));
+  assert.ok(sourcesNow({ SITE_NONCOMMERCIAL: "1", GUARDIAN_API_KEY: "g-key-0123456789" }).readersOn.includes("guardian"));
+  assert.ok(!sourcesNow({ SITE_NONCOMMERCIAL: "0" }).readersOn.includes("bing-events"));
+  const off = offSourcesFor("Politics", new Set(), new Set(on.readersOn));
+  assert.ok(off.some((o) => o.name.startsWith("The Guardian") && o.why === "waiting for a key (GUARDIAN_API_KEY)"));
+  assert.ok(off.some((o) => o.name.startsWith("GNews") && o.why === "waiting for a key (GNEWS_API_KEY)"));
+  for (const r of BET_NEWS_READERS) if (r.needs === "key" || r.needs === "noncommercial+key") assert.ok(r.env.length > 0, `${r.id} names its key`);
+  assert.ok(BET_NEWS_READERS.filter((r) => r.show && r.env.length).every((r) => r.id === "gnews-events" || /^https:\/\//.test(r.signup ?? "")), "each keyed reader gives the owner its sign-up page");
+});

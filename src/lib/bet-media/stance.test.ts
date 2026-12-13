@@ -291,6 +291,14 @@ test("experts and the public are two sides: each with its own number, items and 
   assert.match(v.match, /Experts 38% against the market's 30%.*higher/);
   assert.match(v.match, /play-money crowd 22% against the market's 30%.*lower/);
   assert.ok(!/\bbet (yes|no)\b|\bbuy\b|\bsell\b/i.test(JSON.stringify(v)));
+  // The wording clash seen live (2026-12-12): the card says "agree with the market" and the experts' line must not
+  // then read as a signal. Two sources 8 points apart, one each side of the price: the whole view is "agree".
+  const split = outsideView("kalshi", { ...focus, price: 0.34, bid: 0.335, ask: 0.345 }, { rows: [row("polymarket", "exchange", 0.28), row("manifold", "crowd", 0.36, { traders: 400 })], state: "same" }, null, NOW);
+  assert.equal(split.verdict, "agree");
+  const sv = voicesOf("kalshi", { ...focus, price: 0.34, bid: 0.335, ask: 0.345 }, split, [], null, NOW);
+  assert.match(sv.experts.vsMarket, /Experts 28% against the market's 34%: 6 points lower on this side alone\. Taken together the outside sources agree with the market/);
+  assert.match(sv.experts.vsMarket, /Not a lean\.$/);
+  assert.ok(!/more than the [\d.]+ points? it costs to act/.test(sv.match), "no cost comparison beside an 'agree'");
   // Nothing on either side says so, on both sides.
   const none = voicesOf("kalshi", focus, outsideView("kalshi", focus, { rows: [], state: "none" }, null, NOW), [], null, NOW);
   assert.equal(none.experts.chance, null);

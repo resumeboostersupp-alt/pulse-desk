@@ -120,6 +120,13 @@ function SearchedNote({ s, notNews }: { s: Searched | undefined; notNews: boolea
           {s.question ? ` and ${s.question}` : ""}: none is about this question.
         </p>
       )}
+      {s.asks && (
+        <p>
+          {s.asks.length
+            ? `This question's own searches: ${s.asks.slice(0, 4).map((a) => `${a.reader} on ${a.day.slice(5)} for ${a.query} (${a.status != null && a.status !== 200 ? `answered ${a.status}` : a.found === 0 ? "nothing came back" : `${a.found} ${a.found === 1 ? "headline" : "headlines"} came back; none has passed the relevance and quality rules so far`})`).join("; ")}.`
+            : "This question has not had its own search yet: questions with no coverage are searched a few each run, price jumps and the most traded first."}
+        </p>
+      )}
       <p>Read now: {s.on.slice(0, 12).join(", ")}{s.on.length > 12 ? ` and ${s.on.length - 12} more` : ""}.</p>
       {off.length > 0 && <p>Sources that would cover this and are not read: {off.map((o) => `${o.name} (${o.why})`).join("; ")}.</p>}
     </div>

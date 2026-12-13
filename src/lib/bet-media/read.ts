@@ -37,7 +37,8 @@ export type Article = { id: string; title: string; outlet: string; source: strin
 
 export type BackgroundArticle = { title: string; outlet: string; url: string; at: string; tier: Tier; official: boolean; /** Which of the event's names the headline uses. */ entity: string; label: "background, not about this bet" };
 /** What was looked through, for the empty state. */
-export type Searched = { names: string[]; question: string; days: number; headlines: number; on: string[]; off: Array<{ name: string; why: string }> };
+export type Searched = { names: string[]; question: string; days: number; headlines: number; on: string[]; off: Array<{ name: string; why: string }>; /** The searches made for THIS question in the last 14 days, newest first (betsmedia3): which reader, when, the words, and how many headlines came back. Empty: none yet. */ asks?: SearchAsk[] };
+export type SearchAsk = { reader: string; day: string; query: string; found: number; status: number | null };
 export const BACKGROUND_RULE = Object.freeze({ show: 3, perName: 2, days: 14 });
 
 export type ShownArticle = {

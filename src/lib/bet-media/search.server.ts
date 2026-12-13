@@ -252,3 +252,310 @@ export async function collectAlpacaNews(sql: Sql, deps: SearchDeps = {}): Promis
     return `licensed news failed: ${e instanceof Error ? e.name : "unknown"}`;
   }
 }
+
+// ------------------------------------------------------------------ the per-question readers (betsmedia3, 2026-12-12)
+//
+// Owner, 2026-12-12: "There's no media on any of the bets and these are popular topics as they are bets." The shared
+// store is mostly company releases and finance wires, so most questions match nothing. A shared feed cannot fix that:
+// a question about one person, one game or one award needs a search for THAT question. This is the same idea as the
+// GNews search above, run through every search reader the site is allowed and already has:
+//
+//   bing     Bing News search RSS (keyless; the question page has read it on page views since round 1). Any event.
+//   hn       Hacker News story search (keyless, hn.algolia.com; already read by the outside readers). Technology,
+//            crypto and company questions only; a story is kept only when it links to an article, and the outlet is
+//            that article's site.
+//   guardian The Guardian Open Platform (GUARDIAN_API_KEY). Waits for its key; the day the key is set it reads.
+//            Its rows are removed after 24 hours (the Open Platform terms are quoted as "you must not keep any OP
+//            Content for longer than 24 hours").
+//   nyt      The New York Times Article Search (NYT_API_KEY). Waits for its key.
+//   google   Google News search RSS. PAUSED: it answered 429 and is not asked before 2026-12-15 00:00 UTC; from then
+//            it is asked once a run at most, and ANY refusal holds it until a person clears the hold.
+//
+// Rules, the same for all: only events with NO on-question story are searched, the ones whose price jumped 5 points
+// in a day first and then the most traded; one host is asked by one reader, one request at a time; each reader has a
+// per-run and a per-day allowance counted in the database (bet_news_asks); an event is not searched again by the same
+// reader for three days (one day after a price jump); a 403, 418, 429 or 451, or a challenge page, holds the reader
+// for 30 days and is written down (a person clears it; no other host or client is tried). What comes back is stored as
+// headline, outlet, time and link (lane 'search') and then passes the SAME relevance and quality rules as every other
+// headline: a result is never shown because it was searched for, and a card with nothing keeps saying so.
+
+export type EventReaderId = "bing" | "hn" | "guardian" | "nyt" | "google";
+export const EVENT_READER_RULE: Readonly<Record<EventReaderId, { perRun: number; perDay: number; againDays: number; jumpDays: number }>> = Object.freeze({
+  bing: { perRun: 2, perDay: 120, againDays: 3, jumpDays: 1 },
+  hn: { perRun: 1, perDay: 40, againDays: 3, jumpDays: 1 },
+  guardian: { perRun: 2, perDay: 100, againDays: 3, jumpDays: 1 },
+  nyt: { perRun: 1, perDay: 50, againDays: 3, jumpDays: 1 },
+  google: { perRun: 1, perDay: 30, againDays: 3, jumpDays: 1 },
+});
+export const GOOGLE_NEWS_NOT_BEFORE = Date.parse("2026-12-15T00:00:00Z");
+export const EVENT_JUMP = 0.05;
+const REFUSALS = new Set([403, 418, 429, 451]);
+const REFUSAL_HOLD_MS = 30 * 86400_000;
+
+/** The search as plain words for a reader with no AND/OR: the main name in quotes, then one more name or word. */
+export function plainEventQuery(e: EventIn, p: Profile = profileOf(e)): string | null {
+  const q = searchQueryFor(e, p);
+  if (!q) return null;
+  return q.replace(/ AND \(([^)]+)\)/g, (_m, g: string) => ` ${g.split(" OR ")[0]}`).replace(/ AND /g, " ").replace(/\s+/g, " ").trim();
+}
+
+const feedText = (s: string) => s.replace(/<!\[CDATA\[(.*?)\]\]>/gs, "$1").replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+const tag = (block: string, name: string) => feedText(block.match(new RegExp(`<${name.replace(/:/g, "\\:")}(?:\\s[^>]*)?>(.*?)</${name.replace(/:/g, "\\:")}>`, "s"))?.[1] ?? "");
+const hostOf = (url: string) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+};
+
+/** A Bing News search feed as rows. The link is unwrapped from Bing's redirect; the outlet is the feed's own <News:Source>. */
+export function parseBingEvent(xml: string, now: number): SearchItem[] {
+  const out: SearchItem[] = [];
+  for (const m of xml.matchAll(/<item>(.*?)<\/item>/gs)) {
+    const title = tag(m[1], "title").slice(0, 400);
+    let url = tag(m[1], "link");
+    try {
+      const u = new URL(url);
+      const real = /(^|\.)bing\.com$/i.test(u.hostname) ? u.searchParams.get("url") : null;
+      if (real && /^https?:\/\//i.test(real)) url = real;
+    } catch {
+      url = "";
+    }
+    const t = Date.parse(tag(m[1], "pubDate"));
+    const outlet = tag(m[1], "News:Source").slice(0, 80);
+    // Without the outlet's name or an article link of its own, the quality rules have nothing to judge: dropped.
+    if (!title || !outlet || !/^https?:\/\//.test(url) || /(^|\.)bing\.com$/i.test(hostOf(url)) || !Number.isFinite(t)) continue;
+    out.push({ id: newsId(url), source: "bing", outlet, url: url.replace(/^http:\/\//, "https://"), title, published: t <= now + 3600_000 ? new Date(t).toISOString() : null });
+  }
+  return [...new Map(out.map((x) => [x.id, x])).values()];
+}
+
+/** A Google News search feed as rows: the title loses its " - Outlet" tail; the outlet is <source>. The link is Google's own redirect to the article. */
+export function parseGoogleEvent(xml: string, now: number): SearchItem[] {
+  const out: SearchItem[] = [];
+  for (const m of xml.matchAll(/<item>(.*?)<\/item>/gs)) {
+    const outlet = tag(m[1], "source").slice(0, 80);
+    let title = tag(m[1], "title");
+    if (outlet && title.endsWith(` - ${outlet}`)) title = title.slice(0, -(outlet.length + 3));
+    const url = tag(m[1], "link");
+    const t = Date.parse(tag(m[1], "pubDate"));
+    if (!title || !outlet || !/^https:\/\//.test(url) || !Number.isFinite(t)) continue;
+    out.push({ id: newsId(url), source: "google-news", outlet, url, title: title.slice(0, 400), published: t <= now + 3600_000 ? new Date(t).toISOString() : null });
+  }
+  return [...new Map(out.map((x) => [x.id, x])).values()];
+}
+
+/** Hacker News stories as rows: only a story that links to an article, under that article's site. */
+export function parseHnEvent(body: unknown, now: number): SearchItem[] {
+  const hits = (body as { hits?: unknown } | null)?.hits;
+  if (!Array.isArray(hits)) return [];
+  const out: SearchItem[] = [];
+  for (const h of hits as Array<Record<string, unknown>>) {
+    const title = typeof h?.title === "string" ? h.title.replace(/\s+/g, " ").trim().slice(0, 400) : "";
+    const url = typeof h?.url === "string" && /^https:\/\//.test(h.url) ? h.url : "";
+    const t = typeof h?.created_at === "string" ? Date.parse(h.created_at) : NaN;
+    const host = hostOf(url);
+    if (!title || !url || !host || /(^|\.)ycombinator\.com$/.test(host) || !Number.isFinite(t) || /^(show|ask|tell) hn\b/i.test(title)) continue;
+    out.push({ id: newsId(url), source: "hn", outlet: host, url, title, published: t <= now + 3600_000 ? new Date(t).toISOString() : null });
+  }
+  return [...new Map(out.map((x) => [x.id, x])).values()];
+}
+
+const TECH = /\b(ai|openai|anthropic|gpt|llm|model|nvidia|gpu|h100|chip|semiconductor|spacex|tesla|apple|google|microsoft|meta|amazon|bitcoin|btc|ethereum|crypto|quantum|software|startup|ipo|launch|arena|benchmark)\b/i;
+
+type ReaderAnswer = { status: number | null; items: SearchItem[] };
+type EventReader = {
+  id: EventReaderId;
+  /** The id of this reader in BET_NEWS_READERS, for the sources line. */
+  listId: string;
+  host: string;
+  applies: (e: SearchEvent) => boolean;
+  query: (e: SearchEvent) => string | null;
+  /** Null when it may read now; else why not, in a few words. */
+  blocked: (env: Record<string, string | undefined>, now: number) => string | null;
+  /** `fetch` is given by tests only. Without it each reader asks through the site's ONE reader for its host. */
+  read: (q: string, ctx: { fetch?: typeof fetch; env: Record<string, string | undefined>; now: number }) => Promise<ReaderAnswer>;
+};
+
+const rss = async (f: typeof fetch, url: string, parse: (xml: string, now: number) => SearchItem[], now: number): Promise<ReaderAnswer> => {
+  const res = await f(url, { headers: { "User-Agent": UA, Accept: "application/rss+xml, application/xml, text/xml" }, redirect: "manual", signal: AbortSignal.timeout(5000) });
+  if (res.headers.get("cf-mitigated") === "challenge") return { status: 403, items: [] };
+  if (res.status !== 200) {
+    await res.body?.cancel().catch(() => undefined);
+    return { status: res.status, items: [] };
+  }
+  return { status: 200, items: parse(await res.text(), now) };
+};
+
+export const EVENT_READERS: readonly EventReader[] = [
+  {
+    id: "bing",
+    listId: "bing-events",
+    host: "www.bing.com",
+    applies: () => true,
+    query: (e) => plainEventQuery(e),
+    blocked: () => null,
+    read: async (q, c) => {
+      if (c.fetch) return rss(c.fetch, `https://www.bing.com/news/search?q=${encodeURIComponent(q)}&format=rss`, parseBingEvent, c.now);
+      // The site's one Bing reader (outside/news-feeds.ts): the same polite fetch, turn and hold as the page reader.
+      const a = await (await import("../outside/news-feeds.ts")).bingNewsSearch(q);
+      return { status: a.status, items: a.status === 200 ? parseBingEvent(a.xml, c.now) : [] };
+    },
+  },
+  {
+    id: "hn",
+    listId: "hn-events",
+    host: "hn.algolia.com",
+    applies: (e) => (e.subject === "Economy" || e.subject === "Crypto" || e.subject === "Other") && TECH.test(e.title),
+    query: (e) => plainEventQuery(e)?.replace(/"/g, "") ?? null,
+    blocked: () => null,
+    read: async (q, c) => {
+      if (c.fetch) {
+        const res = await c.fetch(`https://hn.algolia.com/api/v1/search_by_date?query=${encodeURIComponent(q)}&tags=story&hitsPerPage=30`, { headers: { "User-Agent": UA, Accept: "application/json" }, redirect: "manual", signal: AbortSignal.timeout(5000) });
+        return { status: res.status, items: res.status === 200 ? parseHnEvent(await res.json().catch(() => null), c.now) : [] };
+      }
+      // The site's one Hacker News reader (outside/hackernews.ts).
+      const a = await (await import("../outside/hackernews.ts")).hnStorySearch(q, c.now);
+      return { status: a.status, items: a.status === 200 ? parseHnEvent(a.body, c.now) : [] };
+    },
+  },
+  {
+    id: "guardian",
+    listId: "guardian",
+    host: "content.guardianapis.com",
+    applies: (e) => e.subject !== "Crypto" && e.subject !== "Weather",
+    query: (e) => plainEventQuery(e),
+    blocked: (env) => ((env.GUARDIAN_API_KEY ?? "").trim() ? null : "waiting for a key (GUARDIAN_API_KEY)"),
+    read: async (q, c) => {
+      const { guardianHeadlines, guardianGate } = await import("../outside/guardian-news.ts");
+      const items = await guardianHeadlines(q.replace(/"/g, ""), c.now, { fetch: c.fetch ?? fetch, env: c.env });
+      return { status: guardianGate.state().off ? 403 : 200, items: items.map((i) => ({ id: newsId(i.url), source: "guardian", outlet: "The Guardian", url: i.url, title: i.title.slice(0, 400), published: i.date })) };
+    },
+  },
+  {
+    id: "nyt",
+    listId: "nyt",
+    host: "api.nytimes.com",
+    applies: (e) => e.subject === "Politics" || e.subject === "Economy" || e.subject === "Culture",
+    query: (e) => plainEventQuery(e),
+    blocked: (env) => ((env.NYT_API_KEY ?? "").trim() ? null : "waiting for a key (NYT_API_KEY)"),
+    read: async (q, c) => {
+      const { nytHeadlines, nytGate } = await import("../outside/nyt-news.ts");
+      const items = await nytHeadlines(q.replace(/"/g, ""), c.now, { fetch: c.fetch ?? fetch, env: c.env });
+      return { status: nytGate.state().off ? 403 : 200, items: items.map((i) => ({ id: newsId(i.url), source: "nyt", outlet: "The New York Times", url: i.url, title: i.title.slice(0, 400), published: i.date })) };
+    },
+  },
+  {
+    id: "google",
+    listId: "google-news-events",
+    host: "news.google.com",
+    applies: () => true,
+    query: (e) => plainEventQuery(e),
+    blocked: (_env, now) => (now < GOOGLE_NEWS_NOT_BEFORE ? "paused until 2026-12-15 after it answered 429" : null),
+    read: async (q, c) => {
+      if (c.fetch) return rss(c.fetch, `https://news.google.com/rss/search?q=${encodeURIComponent(`${q} when:14d`)}&hl=en-US&gl=US&ceid=US:en`, parseGoogleEvent, c.now);
+      // The site's one Google News reader (bet-media.server.ts googleNewsSearch).
+      const res = await (await import("@/lib/bet-media.server")).googleNewsSearch(q, 14);
+      if (!res) return { status: null, items: [] };
+      if (res.status !== 200 || res.headers.get("cf-mitigated") === "challenge") {
+        await res.body?.cancel().catch(() => undefined);
+        return { status: res.status === 200 ? 403 : res.status, items: [] };
+      }
+      return { status: 200, items: parseGoogleEvent(await res.text(), c.now) };
+    },
+  },
+];
+
+/** Which per-question readers can read now, and why each of the others cannot: for the sources line and the health page. */
+export async function eventReadersNow(sql: Sql, deps: SearchDeps = {}): Promise<Array<{ id: EventReaderId; listId: string; on: boolean; why: string | null }>> {
+  const now = deps.now ?? Date.now();
+  if (!deps.env) ensureEnvAliases();
+  const env = deps.env ?? process.env;
+  const held = await holds(sql).catch(() => ({}) as Hold);
+  return EVENT_READERS.map((r) => {
+    const h = held[`event:${r.id}`];
+    const why = !(deps.noncommercial ?? SITE_NONCOMMERCIAL) ? "off: the site is set as commercial" : h && Date.parse(h.until) > now ? `held after it answered ${h.status ?? "a refusal"} on ${String(h.lastTry ?? "").slice(0, 10)}; a person clears it` : r.blocked(env, now);
+    return { id: r.id, listId: r.listId, on: !why, why };
+  });
+}
+
+/**
+ * Step: every allowed per-question reader searches for a few of the given events (those with no on-question story,
+ * most traded first; the caller's order). One reader per host, the readers side by side. Never throws; one note.
+ */
+export async function searchEventsWide(sql: Sql, events: readonly SearchEvent[], deps: SearchDeps & { deadline?: number } = {}): Promise<string> {
+  const now = deps.now ?? Date.now();
+  try {
+    if (!(deps.noncommercial ?? SITE_NONCOMMERCIAL)) return "question search off: the site is set as commercial";
+    if (!events.length) return "question search: nothing to ask";
+    if (!deps.env) ensureEnvAliases();
+    const env = deps.env ?? process.env;
+    const f = deps.fetch;
+    const day = new Date(now).toISOString().slice(0, 10);
+    const ids = EVENT_READERS.map((r) => `event:${r.id}`);
+    const [held, used, recent, jumps] = await Promise.all([
+      holds(sql),
+      sql.query(`select source, count(*)::int as n from bet_news_asks where source = any($1::text[]) and day = $2::date group by source`, [ids, day]) as Promise<Array<{ source: string; n: number }>>,
+      sql.query(`select source, venue, event_id, query, day::text as day from bet_news_asks where source = any($1::text[]) and day > $2::date - 3`, [ids, day]) as Promise<Array<{ source: string; venue: string; event_id: string; query: string; day: string }>>,
+      sql.query(`select distinct venue, coalesce(nullif(event_id, ''), id) as event_id from bets where abs(change_day) >= $1`, [EVENT_JUMP]).catch(() => []) as Promise<Array<{ venue: string; event_id: string }>>,
+    ]);
+    const jumped = new Set(jumps.map((j) => `${j.venue}|${j.event_id}`));
+    // The events whose price jumped come first; within each group the caller's order (most traded first) is kept.
+    const order = [...events.filter((e) => jumped.has(`${e.venue}|${e.eventId}`)), ...events.filter((e) => !jumped.has(`${e.venue}|${e.eventId}`))];
+    const usedOf = new Map(used.map((u) => [u.source, u.n]));
+    // Guardian content is not kept past a day (its terms, as quoted in outside/guardian-news.ts).
+    await sql.query(`delete from bet_news where source = 'guardian' and fetched < $1::timestamptz`, [new Date(now - 86400_000).toISOString()]).catch(() => undefined);
+    const notes = await Promise.all(
+      EVENT_READERS.map(async (r) => {
+        const src = `event:${r.id}`;
+        const rule = EVENT_READER_RULE[r.id];
+        const h = held[src];
+        if (h && Date.parse(h.until) > now) return `${r.id} held (answered ${h.status ?? "a refusal"})`;
+        const why = r.blocked(env, now);
+        if (why) return `${r.id} ${why}`;
+        let n = usedOf.get(src) ?? 0;
+        if (n >= rule.perDay) return `${r.id}: the day's ${rule.perDay} are used`;
+        const mine = recent.filter((x) => x.source === src);
+        const lastAsk = new Map<string, string>();
+        for (const x of mine) if (!lastAsk.has(`${x.venue}|${x.event_id}`) || x.day > lastAsk.get(`${x.venue}|${x.event_id}`)!) lastAsk.set(`${x.venue}|${x.event_id}`, x.day);
+        const askedQueries = new Set(mine.map((x) => x.query));
+        let asked = 0;
+        let added = 0;
+        for (const e of order) {
+          if (asked >= rule.perRun || n >= rule.perDay || (deps.deadline != null && Date.now() > deps.deadline)) break;
+          if (!r.applies(e)) continue;
+          const k = `${e.venue}|${e.eventId}`;
+          const last = lastAsk.get(k);
+          const wait = jumped.has(k) ? rule.jumpDays : rule.againDays;
+          if (last && (Date.parse(day) - Date.parse(last)) / 86400_000 < wait) continue;
+          const q = r.query(e);
+          if (!q || (askedQueries.has(q) && !jumped.has(k))) continue;
+          // Written BEFORE the request: two instances cannot both spend the same search.
+          const claimed = (await sql.query(`insert into bet_news_asks (source, day, venue, event_id, query) values ($1, $2::date, $3, $4, $5) on conflict do nothing returning event_id`, [src, day, e.venue, e.eventId, q])) as unknown[];
+          if (!claimed.length) continue;
+          askedQueries.add(q);
+          asked++;
+          n++;
+          let ans: ReaderAnswer = { status: null, items: [] };
+          try {
+            ans = await r.read(q, { fetch: f, env, now });
+          } catch {
+            ans = { status: null, items: [] };
+          }
+          const stored = await storeItems(sql, ans.items.slice(0, 30), "search", now);
+          added += stored;
+          await sql.query(`update bet_news_asks set status = $5, items = $6 where source = $1 and day = $2::date and venue = $3 and event_id = $4`, [src, day, e.venue, e.eventId, ans.status, ans.items.length]);
+          if (ans.status != null && REFUSALS.has(ans.status)) {
+            await setHold(sql, { [src]: { until: new Date(now + REFUSAL_HOLD_MS).toISOString(), status: ans.status, lastTry: new Date(now).toISOString(), note: `${r.host} refused; not asked again until a person clears this` } });
+            return `${r.id} refused (${ans.status}): held, ${asked} asked`;
+          }
+        }
+        return `${r.id} ${asked} asked, ${added} new`;
+      }),
+    );
+    return `question search: ${notes.join("; ")}`;
+  } catch (e) {
+    return `question search failed: ${e instanceof Error ? e.message : "unknown"}`;
+  }
+}

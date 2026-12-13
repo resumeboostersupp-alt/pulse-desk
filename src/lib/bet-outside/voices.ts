@@ -72,19 +72,25 @@ const isPlay = (s: ViewSource) => s.kind === "crowd" && s.parts.kind === OUTSIDE
 const tagOf = (s: ViewSource) => (s.kind === "exchange" ? "traders with money on it" : s.kind === "reference" ? "forecast or model" : isPlay(s) ? "play-money crowd" : "real-money crowd");
 
 /** One side's chance against the market: inside the cost to act, or which way. */
-function against(venue: string, focus: ViewFocus, chance: number | null, who: string): { word: "agree" | "higher" | "lower" | "none"; text: string } {
+function against(venue: string, focus: ViewFocus, chance: number | null, who: string, whole: { verdict?: OutsideView["verdict"]; spread?: number | null } = {}): { word: "agree" | "higher" | "lower" | "none"; text: string } {
   if (chance == null || focus.price == null) return { word: "none", text: chance == null ? `${who}: no chance for this outcome to set against the market.` : `${who}: no market price is stored to set it against.` };
   const gap = chance - focus.price;
   const cost = costOf(venue, focus, gap >= 0 ? 1 : -1).cost ?? 0;
   if (Math.abs(gap) <= cost) return { word: "agree", text: `${who} ${pct(chance)} against the market's ${pct(focus.price)}: within the ${pts(cost)} it costs to act here.` };
-  return { word: gap > 0 ? "higher" : "lower", text: `${who} ${pct(chance)} against the market's ${pct(focus.price)}: ${pts(gap)} ${gap > 0 ? "higher" : "lower"}, more than the ${pts(cost)} it costs to act here.` };
+  // One side of the sources can sit away from the market while the outside view as a whole does not lean: the sources
+  // are further from each other than the whole is from the market. That is said as it is, and never as a signal.
+  if (whole.verdict === "agree" || whole.verdict === "disagree" || whole.verdict === "thin")
+    return { word: "agree", text: `${who} ${pct(chance)} against the market's ${pct(focus.price)}: ${pts(gap)} ${gap > 0 ? "higher" : "lower"} on this side alone. ${whole.verdict === "thin" ? "There is too little outside evidence in all to read that as a lean." : whole.verdict === "disagree" ? `The outside sources disagree with each other${whole.spread != null ? ` (${pts(whole.spread)} apart)` : ""}, so this is one side of a disagreement, not a lean.` : `Taken together the outside sources agree with the market${whole.spread != null ? `: they are ${pts(whole.spread)} apart from each other, which is more than the whole view is from the price` : ""}. Not a lean.`}` };
+  const way = gap > 0 ? "higher" : "lower";
+  const other = (whole.verdict === "higher" || whole.verdict === "lower") && whole.verdict !== way;
+  return { word: other ? "agree" : way, text: `${who} ${pct(chance)} against the market's ${pct(focus.price)}: ${pts(gap)} ${way}, more than the ${pts(cost)} it costs to act here.${other ? ` The outside view as a whole leans ${whole.verdict}, the other way.` : ""}` };
 }
 
 /**
  * The two sides for one card. `stories` are the reading's listed stories (syndicated copies already folded), each with
  * its stance toward the focus outcome; `balance` is the card's stance balance over all its counted stories.
  */
-export function voicesOf(venue: string, focus: ViewFocus, view: Pick<OutsideView, "sources" | "outcomeId" | "label">, stories: readonly VoiceStory[], balance: StanceBalance | null, now: number, port?: Pick<SentimentPort, "outlet">): Voices {
+export function voicesOf(venue: string, focus: ViewFocus, view: Pick<OutsideView, "sources" | "outcomeId" | "label"> & Partial<Pick<OutsideView, "verdict" | "spread">>, stories: readonly VoiceStory[], balance: StanceBalance | null, now: number, port?: Pick<SentimentPort, "outlet">): Voices {
   const tierOf = (s: VoiceStory): { tier: 0 | 1 | 2 | 3; official: boolean } => (port && s.sourceId != null ? port.outlet(s.outlet, s.sourceId, s.url) : { tier: s.tier, official: s.official });
   const DAY = 86400_000;
   const recent = stories.filter((s) => {
@@ -105,7 +111,8 @@ export function voicesOf(venue: string, focus: ViewFocus, view: Pick<OutsideView
   const eChance = mean(expertSources);
   const eItems = [...expertSources.map(sourceItem), ...quoted.map((s) => storyItem(s, `quoted forecast · Tier ${tierOf(s).tier} press`, false))];
   const qCount = { yes: quoted.filter((s) => s.stance === "yes").length, no: quoted.filter((s) => s.stance === "no").length, neutral: quoted.filter((s) => s.stance === "neutral").length, n: quoted.length };
-  const eVs = against(venue, focus, eChance, "Experts");
+  const whole = { verdict: view.verdict, spread: view.spread };
+  const eVs = against(venue, focus, eChance, "Experts", whole);
   const experts: VoiceSide = {
     chance: eChance,
     n: expertSources.length,
@@ -132,7 +139,7 @@ export function voicesOf(venue: string, focus: ViewFocus, view: Pick<OutsideView
     const of = media.filter((s) => tierOf(s).tier === t);
     return { tier: `Tier ${t}`, yes: of.filter((s) => s.stance === "yes").length, no: of.filter((s) => s.stance === "no").length, neutral: of.filter((s) => s.stance === "neutral").length };
   }).filter((r) => r.yes + r.no + r.neutral > 0);
-  const pVs = against(venue, focus, pChance, "The play-money crowd");
+  const pVs = against(venue, focus, pChance, "The play-money crowd", whole);
   const lean = balance?.reliable ? balance.word : null;
   const pub: VoiceSide = {
     chance: pChance,
