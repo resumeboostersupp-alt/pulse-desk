@@ -56,6 +56,8 @@ export const HEAVY_STEPS: Record<string, { floorMs: number; ceilingMs: number }>
   // The daily health check when GitHub Actions has not run it for 26 hours (data-status/run.server.ts). Its idle check
   // (one kv read) answers on every other run, so the floor applies only on the day it is due.
   "daily check": { floorMs: 45_000, ceilingMs: 150_000 },
+  // The daily sentiment record (sentiment3-day.server.ts): store reads only, once a session; every other run returns at once.
+  "sentiment3 day": { floorMs: 20_000, ceilingMs: 45_000 },
 };
 
 /**

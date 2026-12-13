@@ -1,0 +1,204 @@
+// The Sentiment sub-tab of Stock prices, Under $10, Crypto, Futures and Currencies, and the market-wide summary on
+// Today (sentiment3 stage B, 2026-12-13). Both read the newest daily record (src/lib/sentiment3-day.server.ts):
+// nothing is computed on a page view. Every figure is untested: each column names the forward test that will judge it.
+import { useEffect, useMemo, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { loadSentiment3Board, type S3BoardView } from "@/lib/sentiment3.functions";
+import { S3_RULE, S3_TESTS, type LeanShare, type S3Class } from "@/lib/sentiment3-day";
+import { Pill, type PillTone } from "@/components/ui/pill";
+import { Fold } from "@/components/ui/fold";
+
+type Load = { board: S3BoardView | null; unavailable: string | null };
+let shared: Promise<Load> | null = null;
+let sharedAt = 0;
+
+function useBoard(): Load | null {
+  const load = useServerFn(loadSentiment3Board);
+  const [state, setState] = useState<Load | null>(null);
+  useEffect(() => {
+    let live = true;
+    if (!shared || Date.now() - sharedAt > 10 * 60_000) {
+      sharedAt = Date.now();
+      shared = load().catch(() => ({ board: null, unavailable: "The page could not reach the server." }));
+    }
+    void shared.then((r) => live && setState(r));
+    return () => {
+      live = false;
+    };
+  }, [load]);
+  return state;
+}
+
+const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n)}`;
+const tone = (n: number | null): PillTone => (n == null ? "muted" : n >= S3_RULE.high ? "up" : n <= S3_RULE.low ? "down" : "muted");
+const day = (iso: string | null) => (iso ? new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : "–");
+const KIND: Record<S3Class, string> = { e: "equity", c: "crypto", f: "futures", x: "fx" };
+const CLASS_WORD: Record<S3Class, string> = { e: "Stocks and funds", c: "Coins", f: "Futures and commodities", x: "Currencies" };
+
+export type BoardList = "stocks" | "under10" | "crypto" | "futures" | "fx";
+type Filter = "all" | "turning" | "disagree" | "spike";
+type Sort = "expert" | "media" | "change" | "coverage";
+
+const EMPTY_NOTE = "The first daily record is written after the first session close once this update is live (from the Dec 14 session); until then there is nothing to rank.";
+
+export function SentimentBoard({ list, onOpen }: { list: BoardList; onOpen?: (symbol: string, kind: string, name: string) => void }) {
+  const state = useBoard();
+  const [filter, setFilter] = useState<Filter>("all");
+  const [sort, setSort] = useState<Sort>("expert");
+  const [query, setQuery] = useState("");
+  const [all, setAll] = useState(false);
+  const rows = useMemo(() => {
+    const b = state?.board;
+    if (!b) return [];
+    const mine = b.rows.filter((r) => (list === "stocks" ? r.cls === "e" : list === "under10" ? r.cls === "e" && r.under10 : list === "crypto" ? r.cls === "c" : list === "futures" ? r.cls === "f" : r.cls === "x"));
+    const q = query.trim().toLowerCase();
+    const shown = mine.filter((r) => (filter === "turning" ? r.turningPositive : filter === "disagree" ? r.disagree === true : filter === "spike" ? r.spike : true)).filter((r) => !q || r.symbol.toLowerCase().includes(q) || r.name.toLowerCase().includes(q));
+    const key = (r: (typeof shown)[number]) => (sort === "expert" ? r.expert : sort === "media" ? (r.mediaShown ? r.media : null) : sort === "change" ? r.expertChange : r.counted);
+    return [...shown].sort((a, b) => {
+      const ka = key(a);
+      const kb = key(b);
+      if (ka == null && kb == null) return b.counted - a.counted || a.symbol.localeCompare(b.symbol);
+      if (ka == null) return 1;
+      if (kb == null) return -1;
+      return kb - ka || a.symbol.localeCompare(b.symbol);
+    });
+  }, [state, list, filter, sort, query]);
+  if (!state) return <p className="text-sm text-muted">Loading what people are saying…</p>;
+  if (state.unavailable) return <p className="text-sm text-muted">Sentiment: not available just now ({state.unavailable}).</p>;
+  const b = state.board;
+  if (!b) return <p className="text-sm text-muted" data-s3-board-empty>{EMPTY_NOTE}</p>;
+  const mediaShown = rows.some((r) => r.mediaShown);
+  const total = b.rows.filter((r) => (list === "stocks" ? r.cls === "e" : list === "under10" ? r.cls === "e" && r.under10 : r.cls === (list === "crypto" ? "c" : list === "futures" ? "f" : "x"))).length;
+  const visible = all ? rows : rows.slice(0, 100);
+  return (
+    <section className="rounded-xl border border-border bg-surface" data-s3-board={list}>
+      <header className="px-4 pt-3">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h3 className="t-label text-muted">What people are saying</h3>
+          <Pill tone="muted" title="No score here has a passed test. Each is a registered forward test; until one passes these are descriptions, not signals.">untested</Pill>
+          <span className="text-xs text-muted">record of the {day(b.day)} session{b.earlierDay ? `, change against ${day(b.earlierDay)}` : ", no earlier record to compare yet"}</span>
+        </div>
+        <p className="mt-1 text-xs text-muted">
+          Experts: the plain mean of what option traders, short sellers, insiders, analysts in headlines and funds in the futures report did, each −100 to +100. Public and media: what independent outlets wrote; {mediaShown ? "shown as a lean" : "not worded as a lean, because the stance rule has not cleared 70% on hand-labelled headlines for this kind of asset, so only the story counts are shown"}. Social posts are not read.
+        </p>
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+          <select value={filter} onChange={(e) => setFilter(e.target.value as Filter)} aria-label="Filter" className="min-h-8 rounded-md border border-border bg-surface px-1.5">
+            <option value="all">All {total.toLocaleString("en-US")}</option>
+            <option value="turning">Experts turning positive</option>
+            <option value="disagree">Public and experts disagree</option>
+            <option value="spike">Coverage spike</option>
+          </select>
+          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort" className="min-h-8 rounded-md border border-border bg-surface px-1.5">
+            <option value="expert">Sort: experts</option>
+            <option value="media">Sort: public and media</option>
+            <option value="change">Sort: experts' change</option>
+            <option value="coverage">Sort: coverage</option>
+          </select>
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a name" aria-label="Find a name" className="min-h-8 w-40 rounded-md border border-border bg-surface px-2" />
+          <span className="text-xs text-muted">{rows.length.toLocaleString("en-US")} shown</span>
+        </div>
+        {filter === "disagree" && !mediaShown && <p className="mt-1 text-xs text-muted" data-s3-not-judged>Not judged for this list: the media lean is not worded yet, so no disagreement is called.</p>}
+        {filter === "turning" && <p className="mt-1 text-xs text-muted">Experts at +{S3_RULE.turnLevel} or more, up {S3_RULE.turnChange} or more on the record five sessions earlier.</p>}
+        {filter === "spike" && <p className="mt-1 text-xs text-muted">{S3_RULE.spikeMin} or more counted stories in 7 days, and at least {S3_RULE.spikeTimes} times the weekly rate of the 30 days before.</p>}
+      </header>
+      <div className="mt-2 overflow-x-auto">
+        <table className="w-full text-sm tabular-nums">
+          <thead className="text-left text-xs text-muted">
+            <tr>
+              <th className="px-4 py-1 font-medium">Name</th>
+              <th className="px-2 py-1 font-medium" title={`Untested: ${S3_TESTS.blend}`}>Experts</th>
+              <th className="px-2 py-1 font-medium" title="Change on the record five sessions earlier">Change</th>
+              <th className="px-2 py-1 font-medium" title={`Untested: ${S3_TESTS.media}`}>Public and media</th>
+              <th className="px-2 py-1 font-medium" title="Counted independent stories, 37 days (7 days)">Coverage</th>
+              <th className="px-2 py-1 font-medium" title={`Untested: ${S3_TESTS.disagree}`}>Flags</th>
+            </tr>
+          </thead>
+          <tbody>
+            {visible.map((r) => (
+              <tr key={r.symbol} className="border-t border-border" data-s3-row={r.symbol}>
+                <td className="px-4 py-1.5">
+                  {onOpen ? (
+                    <button type="button" className="text-left underline-offset-2 hover:underline" onClick={() => onOpen(r.symbol, KIND[r.cls], r.name)}>
+                      <span className="font-medium">{r.symbol}</span> <span className="text-xs text-muted">{r.name}</span>
+                    </button>
+                  ) : (
+                    <>
+                      <span className="font-medium">{r.symbol}</span> <span className="text-xs text-muted">{r.name}</span>
+                    </>
+                  )}
+                </td>
+                <td className="px-2 py-1.5">{r.expert == null ? <span className="text-xs text-muted">{r.parts === 1 ? "one reading" : "none"}</span> : <Pill tone={tone(r.expert)} title={`${r.parts} readings blended`}>{signed(r.expert)}</Pill>}</td>
+                <td className="px-2 py-1.5 text-xs">{r.expertChange == null ? <span className="text-muted">–</span> : signed(r.expertChange)}</td>
+                <td className="px-2 py-1.5">{r.media == null ? <span className="text-xs text-muted">{r.counted ? "too few" : "no coverage"}</span> : r.mediaShown ? <Pill tone={tone(r.media)}>{signed(r.media)}</Pill> : <span className="text-xs text-muted" title={`Raw reading ${signed(r.media)}, not worded: the stance rule is under the bar for this kind of asset`}>unclear</span>}</td>
+                <td className="px-2 py-1.5 text-xs">{r.counted} <span className="text-muted">({r.last7})</span></td>
+                <td className="px-2 py-1.5 text-xs">
+                  {[r.turningPositive ? "experts turning positive" : null, r.disagree ? "disagree" : null, r.spike ? "coverage spike" : null, r.under10 && list === "stocks" ? "under $10" : null].filter(Boolean).join(" · ")}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {rows.length > 100 && !all && (
+        <button type="button" onClick={() => setAll(true)} className="mx-4 my-2 text-sm text-primary underline-offset-2 hover:underline">
+          Show all {rows.length.toLocaleString("en-US")}
+        </button>
+      )}
+      {b.notes.length > 0 && <p className="border-t border-border px-4 py-2 text-xs text-warn">{b.notes.join(" · ")}</p>}
+      <p className="border-t border-border px-4 py-2 text-xs text-muted">
+        Stored reads only. Each name's page has the full block: the parts behind the experts' number, the stories behind the media column, and what was looked for. Forward tests, judged once on 2027-06-30: {Object.values(S3_TESTS).join(", ")}.
+      </p>
+    </section>
+  );
+}
+
+function Lean({ s, was }: { s: LeanShare; was: LeanShare | null }) {
+  const pct = (n: number, of: number) => (of ? Math.round((100 * n) / of) : 0);
+  const now = pct(s.positive, s.scored) - pct(s.negative, s.scored);
+  const before = was && was.scored ? pct(was.positive, was.scored) - pct(was.negative, was.scored) : null;
+  return (
+    <span>
+      <span className="text-up">{pct(s.positive, s.scored)}% positive</span>, <span className="text-down">{pct(s.negative, s.scored)}% negative</span>, {pct(s.mixed, s.scored)}% mixed
+      <span className="text-muted"> of {s.scored.toLocaleString("en-US")}</span>
+      {before != null && <span className="text-muted"> · net {signed(now)} against {signed(before)} five sessions earlier</span>}
+    </span>
+  );
+}
+
+/** Today: what share of covered names the experts lean which way, by class and stock sector, against five sessions earlier. */
+export function TodaySentiment() {
+  const state = useBoard();
+  if (!state) return null;
+  if (state.unavailable) return <p className="text-sm text-muted">Sentiment: not available just now ({state.unavailable}).</p>;
+  const b = state.board;
+  if (!b) return <p className="text-sm text-muted">{EMPTY_NOTE}</p>;
+  const s = b.summary;
+  return (
+    <div className="text-sm" data-s3-today>
+      <p className="text-xs text-muted">
+        Experts' lean across every covered name, record of the {day(s.day)} session. Untested ({S3_TESTS.blend}). The media side is shown as story counts only while its stance rule is under the bar.
+      </p>
+      <ul className="mt-2 space-y-1">
+        {s.byClass.filter((c) => c.experts.scored > 0 || c.mediaCounted > 0).map((c) => (
+          <li key={c.cls}>
+            <span className="font-medium">{CLASS_WORD[c.cls]}: </span>
+            {c.experts.scored ? <Lean s={c.experts} was={c.expertsBefore} /> : <span className="text-muted">no expert reading</span>}
+            <span className="text-xs text-muted"> · {c.mediaCounted.toLocaleString("en-US")} with independent stories{c.spikes ? `, ${c.spikes} with a coverage spike` : ""}</span>
+          </li>
+        ))}
+      </ul>
+      {s.bySector.length > 0 && (
+        <Fold summary={`Stocks by sector (${s.bySector.length})`} className="mt-2">
+          <ul className="space-y-1 text-xs">
+            {s.bySector.map((x) => (
+              <li key={x.sector}>
+                <span className="font-medium">{x.sector}: </span>
+                <Lean s={x.experts} was={x.expertsBefore} />
+              </li>
+            ))}
+          </ul>
+        </Fold>
+      )}
+    </div>
+  );
+}

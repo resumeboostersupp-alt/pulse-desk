@@ -1318,6 +1318,10 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     // sentiment gauges (sentiment-gauges.server.ts: put/call from stored OCC days, the gauge feeds when stale, a daily snapshot).
     "sentiment v2": async () => (await import("@/lib/sentiment-v2.server")).collectSentimentV2(sql),
     "grade sentiment v2": async () => (await import("@/lib/sentiment-v2.server")).gradeSentimentV2(sql),
+    // What people are saying (sentiment3-day.server.ts, store only): one record a session for the Sentiment boards,
+    // the Today summary and five forward tests; written after the close and before the next open, graded at 20 sessions.
+    "sentiment3 day": async (until) => (await import("@/lib/sentiment3-day.server")).collectSentiment3Day(sql, { budgetMs: Math.max(0, Math.min(40_000, until - Date.now())) }),
+    "grade sentiment3": async () => (await import("@/lib/sentiment3-day.server")).gradeSentiment3Day(sql),
     "sentiment gauges": async (until) => (await import("@/lib/sentiment-gauges.server")).collectSentimentGauges(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),
     "short interest": async () => (await import("@/lib/short-interest.server")).collectShortInterest(sql),
     // Commodities tab feeds (kv only; each asks its host only when its kept copy is stale).

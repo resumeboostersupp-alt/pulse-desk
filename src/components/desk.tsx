@@ -244,6 +244,8 @@ const TopPicksToday = lazy(() => import("@/components/top-picks").then((m) => ({
 const RiskStripFor = lazy(() => import("@/components/risk-strip").then((m) => ({ default: m.RiskStripFor })));
 const EvidenceBlock = lazy(() => import("@/components/evidence-block").then((m) => ({ default: m.EvidenceBlock })));
 const SayingBlock = lazy(() => import("@/components/saying-block").then((m) => ({ default: m.SayingBlock })));
+const SentimentBoard = lazy(() => import("@/components/sentiment-board").then((m) => ({ default: m.SentimentBoard })));
+const TodaySentiment = lazy(() => import("@/components/sentiment-board").then((m) => ({ default: m.TodaySentiment })));
 const CallScorecardPanel = lazy(() => import("@/components/call-scorecard").then((m) => ({ default: m.CallScorecardPanel })));
 const HeadingBlock = lazy(() => import("@/components/heading-block").then((m) => ({ default: m.HeadingBlock })));
 const BtcTestLine = lazy(() => import("@/components/models5-lines").then((m) => ({ default: m.BtcTestLine })));
@@ -935,6 +937,13 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
   };
   const openBreakout = (m: { id: string; name: string; kind: "equity" | "crypto" | "futures" }) =>
     openMarket({ id: m.id, symbol: m.kind === "crypto" ? m.id.replace(/-USD$/, "") : m.id, name: m.name, kind: m.kind, price: 0, change: 0 });
+  // Sentiment boards (sentiment3): a row opens the asset's own page, the board's quote when the desk has one.
+  const openSentiment = (symbol: string, kind: string, name: string) => {
+    const row = findBoardRow(board, symbol);
+    if (row) return openMarket(row);
+    const k = (kind === "futures" || kind === "crypto" || kind === "fx" ? kind : "equity") as Quote["kind"];
+    openMarket({ id: symbol, symbol: k === "crypto" ? symbol.replace(/-USD$/, "") : symbol, name, kind: k, price: 0, change: 0 });
+  };
 
   // Open pages no longer nudge the collector (2026-12-05): each nudge woke the database, and open tabs kept it awake
   // until the free compute quota ran out. The timed pinger and the scheduled jobs keep the collector on time.
@@ -1436,6 +1445,11 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
       { tab: "today", id: "changed", title: "What changed since the last session", node: <WhatChangedToday /> },
       { tab: "today", id: "digest", title: "Since the last close", node: <><HistoryTodayLines spyBars={spyBars} /><TodayDigest onGo={(t) => go(t as Tab)} onOpenSymbol={(symbol) => openMarket({ id: symbol, symbol, name: symbol, kind: "equity", price: 0, change: 0 })} /></> },
       { tab: "today", id: "readings", title: "Where things stand", node: <TodayReadings portfolio={portfolio} holdings={holdings} watch={watch} board={board} plays={plays} onGo={go} onOpen={openMarket} /> },
+      { tab: "equity", id: "sentiment", title: "What people are saying", cap: true, node: <Suspense fallback={<PartLoading name="What people are saying" rows={8} />}><SentimentBoard list="stocks" onOpen={openSentiment} /></Suspense> },
+      { tab: "crypto", id: "sentiment", title: "What people are saying", cap: true, node: <Suspense fallback={<PartLoading name="What people are saying" rows={8} />}><SentimentBoard list="crypto" onOpen={openSentiment} /></Suspense> },
+      { tab: "futures", id: "sentiment", title: "What people are saying", cap: true, node: <Suspense fallback={<PartLoading name="What people are saying" rows={8} />}><SentimentBoard list="futures" onOpen={openSentiment} /></Suspense> },
+      { tab: "fx", id: "sentiment", title: "What people are saying", cap: true, node: <Suspense fallback={<PartLoading name="What people are saying" rows={8} />}><SentimentBoard list="fx" onOpen={openSentiment} /></Suspense> },
+      { tab: "cheap", id: "sentiment", title: "What people are saying (under $10)", cap: true, node: <Suspense fallback={<PartLoading name="What people are saying" rows={8} />}><SentimentBoard list="under10" onOpen={openSentiment} /></Suspense> },
       { tab: "equity", id: "catalysts", title: "Upcoming catalysts", span: 6, node: <>{failedNote([["catalysts", "earnings and events calendar"]])}<CatalystList rows={catalysts} /></> },
       { tab: "equity", id: "sweep2", title: "More stock readings", span: 6, node: <StocksSweep2Card /> },
       { tab: "equity", id: "directory", title: "Every US-listed stock, ADR and fund", cap: true, node: <ListedDirectory onOpen={(row) => openMarket({ id: row.id, symbol: row.symbol, name: row.name, kind: "equity", price: 0, change: 0 })} /> },
@@ -1763,6 +1777,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
               { title: "Past-year strongest tenth (not confirmed)", line: "The month's top-ranked stocks, not confirmed on complete data", tab: "plays", body: <OpportunityStrip plays={plays} onGo={go} onOpen={openMarket} /> },
               { title: "Outside readings", line: "Consumer sentiment, Arctic Oscillation, snow cover, stablecoins, Treasury interest", tab: "econ", body: <TodaySweep2Card /> },
               { title: "Market sentiment gauges", line: "Fear and greed, put/call and other gauges, untested", tab: "options", body: <SentimentGauges compact /> },
+              { title: "What the experts and the media are saying", line: "Share of covered names leaning each way, by class and sector, against five sessions earlier; untested", tab: "equity", body: <Suspense fallback={null}><TodaySentiment /></Suspense> },
               { title: "Weather, pump gasoline and rates", line: "Context cards", tab: "macro", body: <ContextStrip cards={context} /> },
             ]}
           />

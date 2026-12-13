@@ -4,6 +4,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/sentiment3?part=coverage                  how much of the news store each column can stand on, and the
 //                                                  measured accuracy of the reading rules
 //   /api/sentiment3?symbol=AAPL&kind=equity        one asset's view, as its market page shows it
+//   /api/sentiment3?part=board                     the newest daily record as the Sentiment boards read it, the
+//                                                  market-wide summary, and the forward tests' running tallies
 const KINDS = "equity|crypto|futures|fx";
 export const Route = createFileRoute("/api/sentiment3")({
   server: {
@@ -13,12 +15,17 @@ export const Route = createFileRoute("/api/sentiment3")({
         const limited = limitOutside(request, "/api/sentiment3");
         if (limited) return limited;
         const url = new URL(request.url);
-        const bad = checkQuery(url, { part: { pattern: /^coverage$/, says: "coverage" }, symbol: { pattern: /^[A-Za-z0-9^][A-Za-z0-9.=^-]{0,14}$/, says: "a symbol such as AAPL, BTC-USD, CL=F or EURUSD=X" }, kind: { pattern: new RegExp(`^(${KINDS})$`), says: KINDS.split("|").join(", ") } });
+        const bad = checkQuery(url, { part: { pattern: /^(coverage|board)$/, says: "coverage or board" }, symbol: { pattern: /^[A-Za-z0-9^][A-Za-z0-9.=^-]{0,14}$/, says: "a symbol such as AAPL, BTC-USD, CL=F or EURUSD=X" }, kind: { pattern: new RegExp(`^(${KINDS})$`), says: KINDS.split("|").join(", ") } });
         if (bad) return apiError("/api/sentiment3", 400, "bad_query", bad);
         try {
           const [{ getSql }, s3] = await Promise.all([import("@/lib/db"), import("@/lib/sentiment3.server")]);
           const sql = await getSql();
           const symbol = url.searchParams.get("symbol");
+          if (url.searchParams.get("part") === "board") {
+            const { loadSentimentBoard } = await import("@/lib/sentiment3-day.server");
+            const board = await loadSentimentBoard(sql);
+            return apiJson(request, "/api/sentiment3", { ok: true, part: "board", board }, { cache: { maxAgeS: 300, swrS: 900 }, asOf: board?.writtenAt ?? null, source: "the site's daily sentiment record (estimates kind sentiment3-day)" });
+          }
           if (url.searchParams.get("part") === "coverage" || !symbol) {
             const coverage = await s3.sentiment3Coverage(sql);
             return apiJson(request, "/api/sentiment3", { ok: true, part: "coverage", coverage }, { cache: { maxAgeS: 300, swrS: 900 }, asOf: coverage.at, source: "the site's own news store (news_items, kv)" });

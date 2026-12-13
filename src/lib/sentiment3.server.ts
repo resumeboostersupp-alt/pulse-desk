@@ -10,7 +10,7 @@
 // A reader that is stale or has nothing is named with its age on the block; it is never silently dropped.
 import type { Sql } from "@/lib/db";
 import { macroId, macroWords, outletOf, STANCE_MEASURED, RELEVANCE_MEASURED, type ExpertPart } from "./sentiment-core/index.ts";
-import { buildView, classOf, type StoreMix, cotPart, entityFor, etfPart, fundingPart, insiderPart, optionsPart, shortPart, type RawHeadline, type ReaderState, type S3Kind, type S3View } from "./sentiment3.ts";
+import { buildView, classOf, type BuildIn, type StoreMix, cotPart, entityFor, etfPart, fundingPart, insiderPart, optionsPart, shortPart, type RawHeadline, type ReaderState, type S3Kind, type S3View } from "./sentiment3.ts";
 
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
 const safe = async <T,>(p: Promise<T>, d: T): Promise<T> => p.catch(() => d);
@@ -66,57 +66,14 @@ export async function sentiment3For(sql: Sql, ask: S3Ask, now = Date.now()): Pro
   readers.push(reader("News store (the site's own feed readers)", newest[0]?.at ? new Date(newest[0].at).toISOString() : null, now, 6, "press wires, Nasdaq.com by ticker, Benzinga, CNBC, crypto trade press, agencies"));
 
   if (kind === "equity") {
-    const sym = symbol.replace(/-/g, ".");
-    const [rows, yahoo, si, form4, dayRow] = await Promise.all([
-      safe(sql<NewsRow>`select source, url, title, left(snippet, 300) as snippet, coalesce(published, fetched)::text as at from news_items where tickers @> array[${symbol}]::text[] and fetched > ${since}::timestamptz order by coalesce(published, fetched) desc limit 200`, []),
-      safe(sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${[`sentiment-news:${symbol}`, `cheap-growth-news:${symbol}`]}::text[])`, []),
-      safe(import("./short-interest.server.ts").then((m) => m.readingsFor([symbol])), new Map()),
-      kvGet<{ at?: number; ok?: boolean; refs?: Array<{ accession: string; filed: string }>; docs?: Record<string, { plan: boolean | null; transactions: unknown[] } | null> }>(sql, `sec-form4:${symbol}`),
-      safe(import("./evidence.server.ts").then(async (m) => ({ m, day: await m.evidenceDay(sql, now) })), null),
-    ]);
-    raw.push(...toRaw(rows, names));
-    let yahooAt: string | null = null;
-    for (const r of yahoo) {
-      const rec = asJson<{ readAt?: string; items?: Array<{ title: string; url: string; date: string }> }>(r.value);
-      if (!rec?.readAt || !Array.isArray(rec.items)) continue;
-      if (!yahooAt || rec.readAt > yahooAt) yahooAt = rec.readAt;
-      for (const i of rec.items) if (i?.title && i.url && Number.isFinite(Date.parse(i.date)) && now - Date.parse(i.date) <= WINDOW_DAYS * DAY) raw.push({ title: i.title, snippet: "", url: i.url, at: new Date(i.date).toISOString(), outlet: hostOf(i.url), source: "yahoo-company" });
-    }
-    readers.push(reader("Yahoo company feed (stored by the sentiment card)", yahooAt, now, 48, yahooAt ? "read when this stock's sentiment card is opened, and for the lists the collector walks" : "never read for this stock: it is read when the stock's sentiment card is opened"));
+    const store = await loadEquityStore(sql, [symbol], since, now);
     // The page may only know the ticker: the listing files give the company's name, which the matching needs.
     if (!name || name.toUpperCase() === symbol) {
+      const sym = symbol.replace(/-/g, ".");
       const listed = await safe(import("./news-pipeline.server.ts").then((m) => m.listingIndex()), null);
-      name = listed?.index.info.get(symbol)?.name ?? listed?.index.info.get(sym)?.name ?? (si.get(symbol)?.name as string | undefined) ?? name ?? symbol;
+      name = listed?.index.info.get(symbol)?.name ?? listed?.index.info.get(sym)?.name ?? (store.si.get(symbol)?.name as string | undefined) ?? name ?? symbol;
     }
-    // Options
-    let opt: ExpertPart = optionsPart(null, null, now);
-    if (dayRow?.day) {
-      const shared = await safe(dayRow.m.readShared(sql, dayRow.day, now), null);
-      const r = shared?.options?.rank.get(sym) ?? shared?.options?.rank.get(symbol) ?? null;
-      opt = optionsPart(r ? { calls: r.calls, puts: r.puts, pct: r.pct } : null, shared?.options?.day ?? null, now);
-    }
-    experts.push(opt);
-    const s = si.get(symbol) as { date: string; change: number | null; daysToCover: number | null; daysToCoverBefore: number | null; split: boolean } | undefined;
-    experts.push(shortPart(s ?? null, now));
-    // Insiders: stored Form 4 documents, open-market buys and sells in 91 days, planned sales left out.
-    let ins: Parameters<typeof insiderPart>[0] = null;
-    if (form4?.value?.ok && form4.value.at) {
-      const { insiderTotals } = await import("./outside/sec-form4.ts");
-      type F = Parameters<typeof insiderTotals>[0][number];
-      const filings: F[] = [];
-      for (const ref of form4.value.refs ?? []) {
-        const d = form4.value.docs?.[ref.accession];
-        if (d) filings.push({ ...(d as object), accession: ref.accession, filed: ref.filed, page: null } as F);
-      }
-      const today = new Date(now).toISOString().slice(0, 10);
-      const allT = insiderTotals(filings, today).m3;
-      const free = insiderTotals(filings.filter((f) => f.plan !== true), today).m3;
-      ins = { bought: allT.bought.dollars, sold: free.sold.dollars, boughtTrades: allT.bought.trades, soldTrades: free.sold.trades, planSales: allT.sold.trades - free.sold.trades, readAt: new Date(form4.value.at).toISOString() };
-    }
-    experts.push(insiderPart(ins, now));
-    notRead.push("Analyst consensus, estimate revisions and price-target averages: not read. Nasdaq's analyst pages refused on Dec 8 and no other source is cleared; only actions that reach a headline are shown.");
-    notRead.push("13F holders and borrow fees: not read.");
-    lookedFor = `Stories the news store tagged ${symbol} in the last ${WINDOW_DAYS} days, and the Yahoo company-feed headlines stored for it, each checked for naming ${name}.`;
+    return buildView(await assembleEquity(symbol, name, store, names, readers, now, mix));
   } else if (kind === "crypto") {
     const coin = symbol.replace(/^X:/, "").replace(/[-/]?(USD|USDT|USDC)$/, "");
     const [rows, funding, etf, okx, tff] = await Promise.all([
@@ -192,6 +149,109 @@ async function storeMix(sql: Sql, since: string, names: Map<string, string>): Pr
     else if (o.voice === "media") media += n;
   }
   return { stories, own, media, windowDays: WINDOW_DAYS };
+}
+
+// ---------------------------------------------------------------- stocks: one store read for one stock or thousands
+
+type SiRow = { date: string; change: number | null; daysToCover: number | null; daysToCoverBefore: number | null; split: boolean; name?: string | null };
+type Form4Rec = { at?: number; ok?: boolean; refs?: Array<{ accession: string; filed: string }>; docs?: Record<string, { plan: boolean | null; transactions: unknown[] } | null> };
+export type EquityStore = {
+  news: Map<string, NewsRow[]>;
+  yahoo: Map<string, Array<{ value: unknown }>>;
+  si: Map<string, SiRow & Record<string, unknown>>;
+  form4: Map<string, Form4Rec>;
+  options: { day: string | null; rank: Map<string, { calls: number; puts: number; pct: number }> | null };
+};
+
+/** Everything the EXPERTS and PUBLIC columns of a stock read, for a list of stocks, in a handful of queries. */
+export async function loadEquityStore(sql: Sql, symbols: readonly string[], since: string, now: number): Promise<EquityStore> {
+  const want = [...new Set(symbols.map((s) => s.toUpperCase()))];
+  const [rows, yahoo, si, form4, dayRow] = await Promise.all([
+    safe(sql<NewsRow & { tickers: string[] }>`select source, url, title, left(snippet, 300) as snippet, coalesce(published, fetched)::text as at, tickers from news_items where tickers && ${want}::text[] and fetched > ${since}::timestamptz order by coalesce(published, fetched) desc limit ${Math.max(200, want.length * 60)}`, []),
+    safe(sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${want.flatMap((s) => [`sentiment-news:${s}`, `cheap-growth-news:${s}`])}::text[])`, []),
+    safe(import("./short-interest.server.ts").then((m) => m.readingsFor(want)), new Map()),
+    safe(sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${want.map((s) => `sec-form4:${s}`)}::text[])`, []),
+    safe(import("./evidence.server.ts").then(async (m) => ({ m, day: await m.evidenceDay(sql, now) })), null),
+  ]);
+  const wanted = new Set(want);
+  const news = new Map<string, NewsRow[]>();
+  for (const r of rows) {
+    for (const t of r.tickers ?? []) {
+      if (!wanted.has(t)) continue;
+      const l = news.get(t) ?? [];
+      if (l.length < 200) l.push(r);
+      news.set(t, l);
+    }
+  }
+  const ys = new Map<string, Array<{ value: unknown }>>();
+  for (const r of yahoo) {
+    const s = r.key.slice(r.key.indexOf(":") + 1);
+    ys.set(s, [...(ys.get(s) ?? []), { value: r.value }]);
+  }
+  const f4 = new Map<string, Form4Rec>();
+  for (const r of form4) f4.set(r.key.slice("sec-form4:".length), asJson<Form4Rec>(r.value));
+  let options: EquityStore["options"] = { day: null, rank: null };
+  if (dayRow?.day) {
+    const shared = await safe(dayRow.m.readShared(sql, dayRow.day, now), null);
+    options = { day: shared?.options?.day ?? null, rank: (shared?.options?.rank as EquityStore["options"]["rank"]) ?? null };
+  }
+  return { news, yahoo: ys, si: si as EquityStore["si"], form4: f4, options };
+}
+
+/** One stock's inputs to buildView from the shared store read. */
+export async function assembleEquity(symbol: string, name: string, store: EquityStore, names: Map<string, string>, readersIn: ReaderState[], now: number, mix: StoreMix | null): Promise<BuildIn> {
+  const sym = symbol.replace(/-/g, ".");
+  const raw: RawHeadline[] = toRaw(store.news.get(symbol) ?? [], names);
+  const readers = [...readersIn];
+  const experts: ExpertPart[] = [];
+  const notRead: string[] = [];
+  let yahooAt: string | null = null;
+  for (const r of store.yahoo.get(symbol) ?? []) {
+    const rec = asJson<{ readAt?: string; items?: Array<{ title: string; url: string; date: string }> }>(r.value);
+    if (!rec?.readAt || !Array.isArray(rec.items)) continue;
+    if (!yahooAt || rec.readAt > yahooAt) yahooAt = rec.readAt;
+    for (const i of rec.items) if (i?.title && i.url && Number.isFinite(Date.parse(i.date)) && now - Date.parse(i.date) <= WINDOW_DAYS * DAY) raw.push({ title: i.title, snippet: "", url: i.url, at: new Date(i.date).toISOString(), outlet: hostOf(i.url), source: "yahoo-company" });
+  }
+  readers.push(reader("Yahoo company feed (stored by the sentiment card)", yahooAt, now, 48, yahooAt ? "read when this stock's sentiment card is opened, and for the lists the collector walks" : "never read for this stock: it is read when the stock's sentiment card is opened"));
+  const r = store.options.rank?.get(sym) ?? store.options.rank?.get(symbol) ?? null;
+  experts.push(optionsPart(r ? { calls: r.calls, puts: r.puts, pct: r.pct } : null, store.options.day, now));
+  experts.push(shortPart((store.si.get(symbol) as SiRow | undefined) ?? null, now));
+  // Insiders: stored Form 4 documents, open-market buys and sells in 91 days, planned sales left out.
+  let ins: Parameters<typeof insiderPart>[0] = null;
+  const form4 = store.form4.get(symbol);
+  if (form4?.ok && form4.at) {
+    const { insiderTotals } = await import("./outside/sec-form4.ts");
+    type F = Parameters<typeof insiderTotals>[0][number];
+    const filings: F[] = [];
+    for (const ref of form4.refs ?? []) {
+      const d = form4.docs?.[ref.accession];
+      if (d) filings.push({ ...(d as object), accession: ref.accession, filed: ref.filed, page: null } as F);
+    }
+    const today = new Date(now).toISOString().slice(0, 10);
+    const allT = insiderTotals(filings, today).m3;
+    const free = insiderTotals(filings.filter((f) => f.plan !== true), today).m3;
+    ins = { bought: allT.bought.dollars, sold: free.sold.dollars, boughtTrades: allT.bought.trades, soldTrades: free.sold.trades, planSales: allT.sold.trades - free.sold.trades, readAt: new Date(form4.at).toISOString() };
+  }
+  experts.push(insiderPart(ins, now));
+  notRead.push("Analyst consensus, estimate revisions and price-target averages: not read. Nasdaq's analyst pages refused on Dec 8 and no other source is cleared; only actions that reach a headline are shown.");
+  notRead.push("13F holders and borrow fees: not read.");
+  const lookedFor = `Stories the news store tagged ${symbol} in the last ${WINDOW_DAYS} days, and the Yahoo company-feed headlines stored for it, each checked for naming ${name}.`;
+  return { symbol, kind: "equity", name, raw, experts, crowd: [], notRead, readers, lookedFor, now, mix };
+}
+
+/** Many stocks at once (the daily record): one store read, then one view per stock. Names come from the caller. */
+export async function equityViews(sql: Sql, list: ReadonlyArray<{ symbol: string; name: string }>, now = Date.now()): Promise<S3View[]> {
+  const since = new Date(now - WINDOW_DAYS * DAY).toISOString();
+  const names = await sourceNames();
+  const [newest, mix, store] = await Promise.all([
+    safe(sql<{ at: string | null }>`select max(fetched)::text as at from news_items`, []),
+    storeMix(sql, since, names),
+    loadEquityStore(sql, list.map((l) => l.symbol), since, now),
+  ]);
+  const readers = [reader("News store (the site's own feed readers)", newest[0]?.at ? new Date(newest[0].at).toISOString() : null, now, 6, "press wires, Nasdaq.com by ticker, Benzinga, CNBC, crypto trade press, agencies")];
+  const out: S3View[] = [];
+  for (const l of list) out.push(buildView(await assembleEquity(l.symbol.toUpperCase(), l.name || l.symbol, store, names, readers, now, mix)));
+  return out;
 }
 
 // ---------------------------------------------------------------- whole-store coverage (/api/sentiment3?part=coverage)

@@ -164,6 +164,8 @@ export const STEP_PLAN: Readonly<Record<string, { lane: Lane; hosts: readonly st
   "grade sentiment": { lane: "grade", hosts: [] },
   "sentiment v2": { lane: "grade", hosts: [] },
   "grade sentiment v2": { lane: "grade", hosts: [] },
+  "sentiment3 day": { lane: "grade", hosts: [] },
+  "grade sentiment3": { lane: "grade", hosts: [] },
   "sentiment gauges": { lane: "feeds", hosts: ["api.alternative.me", "mastodon.social", "publicreporting.cftc.gov", "query1.finance.yahoo.com", "stablecoins.llama.fi", "www.deribit.com", "www.newyorkfed.org", "www.sca.isr.umich.edu"] },
   "short interest": { lane: "stocks", hosts: ["api.finra.org"] },
   "commodities": { lane: "feeds", hosts: ["home.treasury.gov", "ir.eia.gov", "mpr.datamart.ams.usda.gov", "publicreporting.cftc.gov", "query1.finance.yahoo.com", "thedocs.worldbank.org", "usda.library.cornell.edu", "www.eia.gov", "www.fao.org", "www.worldbank.org"] },
@@ -373,7 +375,7 @@ export const GRADE_MAX_MS: Readonly<Record<string, number>> = {
   "grade explosive board": 20_000, "grade squeeze watch": 15_000, "grade catalyst explode": 5_000, "grade squeeze v2": 10_000, "grade swing setups": 5_000, "grade swing candidates": 5_000, "grade squeeze v3": 10_000, "grade explosive4": 12_000,
   "grade drivers record": 15_000, "grade drivers readings": 10_000, "grade cheap growth": 15_000,
   "grade catalyst forward": 5_000, "grade catalyst size": 5_000, "grade options": 15_000, "grade options flow": 15_000,
-  "grade options cards": 15_000, "grade sentiment": 5_000, "grade sentiment v2": 5_000, "grade model portfolio": 5_000,
+  "grade options cards": 15_000, "grade sentiment": 5_000, "grade sentiment v2": 5_000, "grade sentiment3": 15_000, "grade model portfolio": 5_000,
   "grade picks": 5_000, "grade earnings beat": 15_000, "grade plays": 60_000, "grade coin flow": 20_000,
   "grade coin drivers": 15_000,
 };

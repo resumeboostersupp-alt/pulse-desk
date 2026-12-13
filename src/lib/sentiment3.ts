@@ -61,7 +61,7 @@ export type S3View = {
     word: string;
     picks: S3Item[];
     all: S3Item[];
-    counts: { stored: number; about: number; mention: number; unrelated: number; company: number; promoter: number; notCounted: number; independent: number };
+    counts: { stored: number; about: number; mention: number; unrelated: number; company: number; promoter: number; notCounted: number; independent: number; /** Counted stories in the last 7 days. */ last7: number };
     /** "Mostly the company's own releases; independent coverage: 3." or null. */
     ownVoiceLine: string | null;
     lookedFor: string;
@@ -201,7 +201,7 @@ export function buildView(input: BuildIn): S3View {
       word: score.score == null ? (score.counted === 0 ? "no independent coverage" : "too few to score") : gate.shown ? leanWord(score.score) : "unclear",
       picks: pickInformative(counted.length ? counted : about.filter((i) => i.voice === "media"), 5),
       all: inWindow.slice(0, 60),
-      counts: { stored: inWindow.length, about: about.length, mention: inWindow.filter((i) => i.level === "mention").length, unrelated: inWindow.filter((i) => i.level === "unrelated").length, company: company.length, promoter: promoter.length, notCounted, independent: counted.length },
+      counts: { stored: inWindow.length, about: about.length, mention: inWindow.filter((i) => i.level === "mention").length, unrelated: inWindow.filter((i) => i.level === "unrelated").length, company: company.length, promoter: promoter.length, notCounted, independent: counted.length, last7: counted.filter((i) => now - Date.parse(i.at) <= WEIGHTS.recentDays * 86_400_000).length },
       ownVoiceLine,
       lookedFor: input.lookedFor,
       publicNote: PUBLIC_NOTE,

@@ -16,3 +16,15 @@ export const loadSentiment3 = createServerFn({ method: "POST" })
       return { view: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
     }
   });
+
+export type { S3BoardView } from "@/lib/sentiment3-day.server";
+
+/** The Sentiment boards and the Today summary: the newest daily record (store only). */
+export const loadSentiment3Board = createServerFn({ method: "GET" }).handler(async (): Promise<{ board: import("@/lib/sentiment3-day.server").S3BoardView | null; unavailable: string | null }> => {
+  try {
+    const [{ getSql }, { loadSentimentBoard }] = await Promise.all([import("@/lib/db"), import("@/lib/sentiment3-day.server")]);
+    return { board: await loadSentimentBoard(await getSql()), unavailable: null };
+  } catch (error) {
+    return { board: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+  }
+});

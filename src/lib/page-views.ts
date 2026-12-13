@@ -355,41 +355,45 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
     fallback: "prices",
     views: [
       ...PRICE_VIEWS("stock"),
+      { key: "sentiment", label: "Sentiment", hint: "What the experts and the media are saying about each name: scores, change, disagreement, coverage spikes", words: "sentiment experts media public analysts insiders options short news coverage disagree" },
       { key: "catalysts", label: "Catalysts", hint: "Upcoming earnings and events, and more stock readings", words: "earnings events calendar readings" },
       { key: "directory", label: "Every listed name", hint: "Every US-listed stock, ADR and fund", words: "directory adr fund listed" },
       { key: "darkpool", label: "Dark pool", hint: "Dark-pool volume by stock (FINRA)", words: "finra otc ats off exchange" },
     ],
-    cards: { catalysts: "catalysts", sweep2: "catalysts", directory: "directory", finra: "darkpool" },
+    cards: { sentiment: "sentiment", catalysts: "catalysts", sweep2: "catalysts", directory: "directory", finra: "darkpool" },
   },
   crypto: {
     fallback: "prices",
     views: [
       ...PRICE_VIEWS("coin"),
+      { key: "sentiment", label: "Sentiment", hint: "What the experts and the media are saying about each name: scores, change, disagreement, coverage spikes", words: "sentiment experts media public analysts insiders options short news coverage disagree" },
       { key: "movers", label: "Big movers and mood", hint: "Coins most likely to move big, crypto mood, fund flows, Bitcoin this 15 minutes", words: "move big mood etf flows bitcoin fear greed" },
       { key: "dev", label: "Developers", hint: "Crypto developer activity at a glance", words: "github commits developer" },
       { key: "coins", label: "Every coin", hint: "Every coin on Coinbase and Binance", words: "coinbase binance all coins" },
       { key: "more", label: "Network and derivatives", hint: "More crypto readings: network, derivatives, the whole market", words: "funding open interest network stablecoins derivatives" },
     ],
-    cards: { bigmove: "movers", mood: "movers", btc: "movers", glance: "dev", coins: "coins", sweep2: "more", more: "more" },
+    cards: { sentiment: "sentiment", bigmove: "movers", mood: "movers", btc: "movers", glance: "dev", coins: "coins", sweep2: "more", more: "more" },
   },
   futures: {
     fallback: "prices",
     views: [
       ...PRICE_VIEWS("futures"),
+      { key: "sentiment", label: "Sentiment", hint: "What the experts and the media are saying about each name: scores, change, disagreement, coverage spikes", words: "sentiment experts media public analysts insiders options short news coverage disagree" },
       { key: "movers", label: "Big movers", hint: "Futures most likely to move big", words: "move big" },
       { key: "context", label: "Context and the economy", hint: "Futures in context; futures and the economy", words: "curve term structure economy macro" },
       { key: "more", label: "Crops and positioning", hint: "More futures readings: crops, positioning", words: "cot positioning crop condition usda" },
     ],
-    cards: { bigmove: "movers", context: "context", macro: "context", sweep2: "more", more: "more" },
+    cards: { sentiment: "sentiment", bigmove: "movers", context: "context", macro: "context", sweep2: "more", more: "more" },
   },
   fx: {
     fallback: "prices",
     views: [
       ...PRICE_VIEWS("currency"),
+      { key: "sentiment", label: "Sentiment", hint: "What the experts and the media are saying about each name: scores, change, disagreement, coverage spikes", words: "sentiment experts media public analysts insiders options short news coverage disagree" },
       { key: "movers", label: "Big movers", hint: "Currencies most likely to move big", words: "move big" },
       { key: "context", label: "Context, carry and central banks", hint: "Currencies in context, central banks and carry, more readings", words: "carry central bank rates" },
     ],
-    cards: { bigmove: "movers", context: "context", sweep2: "context", sweep: "context" },
+    cards: { sentiment: "sentiment", bigmove: "movers", context: "context", sweep2: "context", sweep: "context" },
   },
   exploder: {
     fallback: "top",
@@ -409,7 +413,7 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
     views: [
       { key: "growing", label: "Growing revenue", hint: "Under $10: is the business growing? The growing-revenue list, every company on one line", words: "growing revenue cheap growth list business" },
       { key: "early", label: "Early revenue", hint: "Early revenue, with cash to get there", words: "early revenue cash runway young company" },
-      { key: "news", label: "With good news", hint: "Either of those lists, with good news; the flipped check list", words: "good news headlines flipped" },
+      { key: "news", label: "With good news", hint: "Either of those lists, with good news; the flipped check list; what the experts and the media are saying about every name under $10", words: "good news headlines flipped sentiment experts media disagree coverage" },
       { key: "price", label: "Price flags", hint: "Stocks under $10: which ones tend to jump. Breakout on heavy volume, strongest 20-session run, the business behind today's flags", words: "jump breakout heavy volume strongest run flags price rules" },
       { key: "movers", label: "Most likely to move", hint: "Under $10: most likely to move big", words: "big move ranked" },
       { key: "drivers", label: "What's pushing them", hint: "What's pushing these stocks", words: "drivers why moving" },
@@ -417,7 +421,7 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
       { key: "wide", label: "All stocks under $10", hint: "Every US stock under $10 with its growth card: a wider list than the tested ones, sortable, with CSV", words: "all every stock under 10 wide list table growth card new csv" },
       { key: "more", label: "More readings and trials", hint: "More readings on cheap stocks; late-stage drug trials finishing soon", words: "trials fda readings reg sho delivery failures" },
     ],
-    cards: { lists: "growing early news price", bigmove: "movers", drivers: "drivers", squeeze: "squeeze", wide: "wide", sweep: "more", trials: "more" },
+    cards: { sentiment: "news", lists: "growing early news price", bigmove: "movers", drivers: "drivers", squeeze: "squeeze", wide: "wide", sweep: "more", trials: "more" },
   },
   options: {
     fallback: "unusual",
