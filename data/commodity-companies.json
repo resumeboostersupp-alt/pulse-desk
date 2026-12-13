@@ -1,0 +1,2902 @@
+{
+ "about": "Which listed companies are tied to each commodity, by role. Hand-made and dated. 'basis' is one line on the company's principal business; it has NOT been checked against the company's own 10-K (filing: null), no SIC code is typed by hand (sic: null) and no revenue share is given unless a filing states one (revenueShare: null). Roles: producer, services, royalty, shipper, substitute, fund, hurt (a heavy buyer). Purity: pure, mostly, diversified. Not advice.",
+ "checked": "2026-12-12",
+ "benchmarkFunds": {
+  "XLE": "Energy Select Sector SPDR Fund",
+  "XME": "SPDR S&P Metals & Mining ETF",
+  "MOO": "VanEck Agribusiness ETF",
+  "WOOD": "iShares Global Timber & Forestry ETF",
+  "XLB": "Materials Select Sector SPDR Fund"
+ },
+ "groups": [
+  {
+   "id": "crude",
+   "name": "Crude oil",
+   "rows": [
+    "CL",
+    "BZ"
+   ],
+   "series": {
+    "symbol": "CL=F",
+    "label": "WTI crude front-month future"
+   },
+   "benchmark": "XLE",
+   "links": [
+    {
+     "ticker": "XOM",
+     "role": "producer",
+     "purity": "diversified",
+     "basis": "integrated oil and gas: production, refining and chemicals",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "CVX",
+     "role": "producer",
+     "purity": "diversified",
+     "basis": "integrated oil and gas: production and refining",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "COP",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "oil and gas exploration and production, no refining",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "OXY",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "oil and gas production, with a chemicals arm",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "EOG",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "US shale oil and gas producer",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "DVN",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "US shale oil and gas producer",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "FANG",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "Permian Basin oil producer",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "PR",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "Permian Basin oil producer",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "MTDR",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "Permian Basin oil producer",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "CHRD",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "Williston Basin oil producer",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "APA",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "oil and gas producer, US and abroad",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "OVV",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "oil and gas producer, US and Canada",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "MUR",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "oil and gas producer, onshore and offshore",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "SHEL",
+     "role": "producer",
+     "purity": "diversified",
+     "basis": "integrated oil and gas, large LNG business",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "BP",
+     "role": "producer",
+     "purity": "diversified",
+     "basis": "integrated oil and gas",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "TTE",
+     "role": "producer",
+     "purity": "diversified",
+     "basis": "integrated oil, gas and power",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "EQNR",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "Norwegian oil and gas producer",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "PBR",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "Brazil's state-controlled oil producer",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "SU",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "Canadian oil sands producer and refiner",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "CNQ",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "Canadian oil and gas producer",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "CVE",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "Canadian oil sands producer and refiner",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "TPL",
+     "role": "royalty",
+     "purity": "mostly",
+     "basis": "Permian land owner paid oil and gas royalties and water fees",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "VNOM",
+     "role": "royalty",
+     "purity": "pure",
+     "basis": "owner of oil and gas mineral and royalty interests in the Permian",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "SLB",
+     "role": "services",
+     "purity": "mostly",
+     "basis": "oilfield services and equipment",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "HAL",
+     "role": "services",
+     "purity": "mostly",
+     "basis": "oilfield services, largest in US pressure pumping",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "BKR",
+     "role": "services",
+     "purity": "diversified",
+     "basis": "oilfield services and energy equipment",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "NOV",
+     "role": "services",
+     "purity": "mostly",
+     "basis": "drilling and oilfield equipment maker",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "FTI",
+     "role": "services",
+     "purity": "mostly",
+     "basis": "subsea and surface oilfield equipment",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "HP",
+     "role": "services",
+     "purity": "pure",
+     "basis": "land drilling contractor",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "PTEN",
+     "role": "services",
+     "purity": "pure",
+     "basis": "land drilling and pressure pumping",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "RIG",
+     "role": "services",
+     "purity": "pure",
+     "basis": "offshore drilling contractor",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "NE",
+     "role": "services",
+     "purity": "pure",
+     "basis": "offshore drilling contractor",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "LBRT",
+     "role": "services",
+     "purity": "pure",
+     "basis": "US pressure pumping",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "FRO",
+     "role": "shipper",
+     "purity": "pure",
+     "basis": "crude oil tanker owner",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "DHT",
+     "role": "shipper",
+     "purity": "pure",
+     "basis": "crude oil tanker owner",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "INSW",
+     "role": "shipper",
+     "purity": "pure",
+     "basis": "crude and product tanker owner",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "TNK",
+     "role": "shipper",
+     "purity": "pure",
+     "basis": "mid-size crude tanker owner",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "EPD",
+     "role": "shipper",
+     "purity": "diversified",
+     "basis": "pipelines, storage and export docks for oil, gas liquids and gas",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "ENB",
+     "role": "shipper",
+     "purity": "diversified",
+     "basis": "North America's largest crude pipeline network, plus gas",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "USO",
+     "role": "fund",
+     "purity": "pure",
+     "basis": "holds near-month WTI crude futures",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "fundOf": "the commodity or its futures",
+     "name": "United States Oil Fund"
+    },
+    {
+     "ticker": "BNO",
+     "role": "fund",
+     "purity": "pure",
+     "basis": "holds near-month Brent crude futures",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "fundOf": "the commodity or its futures",
+     "name": "United States Brent Oil Fund"
+    },
+    {
+     "ticker": "DAL",
+     "role": "hurt",
+     "purity": "mostly",
+     "basis": "airline; jet fuel is one of its two largest costs",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "UAL",
+     "role": "hurt",
+     "purity": "mostly",
+     "basis": "airline; jet fuel is one of its two largest costs",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "AAL",
+     "role": "hurt",
+     "purity": "mostly",
+     "basis": "airline; jet fuel is one of its two largest costs",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "LUV",
+     "role": "hurt",
+     "purity": "mostly",
+     "basis": "airline; jet fuel is one of its two largest costs",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "JBLU",
+     "role": "hurt",
+     "purity": "mostly",
+     "basis": "airline; jet fuel is one of its two largest costs",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "ALK",
+     "role": "hurt",
+     "purity": "mostly",
+     "basis": "airline; jet fuel is one of its two largest costs",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "FDX",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "air and ground parcel carrier; fuel is a large cost, partly passed on in surcharges",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "UPS",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "parcel carrier; fuel is a large cost, partly passed on in surcharges",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "CCL",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "cruise line; ship fuel is a large cost",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "RCL",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "cruise line; ship fuel is a large cost",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    }
+   ]
+  },
+  {
+   "id": "natgas",
+   "name": "Natural gas (US)",
+   "rows": [
+    "NG"
+   ],
+   "series": {
+    "symbol": "NG=F",
+    "label": "Henry Hub front-month future"
+   },
+   "benchmark": "XLE",
+   "links": [
+    {
+     "ticker": "EQT",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "largest US natural gas producer (Appalachia)",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "EXE",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "US natural gas producer (Haynesville and Appalachia)",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "AR",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "Appalachian gas and gas-liquids producer",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "RRC",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "Appalachian gas and gas-liquids producer",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "CNX",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "Appalachian gas producer",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "CRK",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "Haynesville gas producer",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "GPOR",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "Appalachian and Oklahoma gas producer",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "LNG",
+     "role": "shipper",
+     "purity": "pure",
+     "basis": "largest US exporter of liquefied natural gas; paid mostly fixed fees",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "NEXT",
+     "role": "shipper",
+     "purity": "pure",
+     "basis": "LNG export developer",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "GLNG",
+     "role": "shipper",
+     "purity": "pure",
+     "basis": "floating LNG production owner",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "FLNG",
+     "role": "shipper",
+     "purity": "pure",
+     "basis": "LNG carrier owner",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "KMI",
+     "role": "shipper",
+     "purity": "mostly",
+     "basis": "gas pipelines and storage; paid mostly on volume",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "WMB",
+     "role": "shipper",
+     "purity": "pure",
+     "basis": "gas pipelines (Transco); paid mostly on volume",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "DTM",
+     "role": "shipper",
+     "purity": "pure",
+     "basis": "gas pipelines and storage",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "AM",
+     "role": "shipper",
+     "purity": "pure",
+     "basis": "gas gathering and processing in Appalachia",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "UNG",
+     "role": "fund",
+     "purity": "pure",
+     "basis": "holds near-month Henry Hub futures",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "fundOf": "the commodity or its futures",
+     "name": "United States Natural Gas Fund"
+    },
+    {
+     "ticker": "CF",
+     "role": "hurt",
+     "purity": "mostly",
+     "basis": "nitrogen fertiliser maker; natural gas is its main feedstock",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "LXU",
+     "role": "hurt",
+     "purity": "mostly",
+     "basis": "nitrogen chemicals maker; natural gas is its main feedstock",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "VST",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "power producer with a large gas-fired fleet; gas is fuel, power prices often follow it",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    }
+   ]
+  },
+  {
+   "id": "products",
+   "name": "Gasoline and diesel",
+   "rows": [
+    "RB",
+    "HO"
+   ],
+   "series": {
+    "symbol": "HO=F",
+    "label": "heating oil (diesel) front-month future"
+   },
+   "benchmark": "XLE",
+   "note": "Refiners earn the margin between crude and fuel, not the fuel price itself: a fuel shortage with cheap crude helps them, dear crude hurts.",
+   "links": [
+    {
+     "ticker": "MPC",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "largest US refiner",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "VLO",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "US refiner, with renewable diesel",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "PSX",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "refiner with pipelines and chemicals",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "DINO",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "US refiner",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "PBF",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "US refiner",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "DK",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "US refiner",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "PARR",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "US refiner (Hawaii, Rockies, Northwest)",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "CVI",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "US refiner, with a nitrogen fertiliser arm",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "STNG",
+     "role": "shipper",
+     "purity": "pure",
+     "basis": "refined-product tanker owner",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "HAFN",
+     "role": "shipper",
+     "purity": "pure",
+     "basis": "refined-product tanker owner",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "UGA",
+     "role": "fund",
+     "purity": "pure",
+     "basis": "holds near-month gasoline futures",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "fundOf": "the commodity or its futures",
+     "name": "United States Gasoline Fund"
+    },
+    {
+     "ticker": "DAL",
+     "role": "hurt",
+     "purity": "mostly",
+     "basis": "airline; jet fuel is a distillate priced off diesel",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "UAL",
+     "role": "hurt",
+     "purity": "mostly",
+     "basis": "airline; jet fuel is a distillate priced off diesel",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "AAL",
+     "role": "hurt",
+     "purity": "mostly",
+     "basis": "airline; jet fuel is a distillate priced off diesel",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "LUV",
+     "role": "hurt",
+     "purity": "mostly",
+     "basis": "airline; jet fuel is a distillate priced off diesel",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "JBLU",
+     "role": "hurt",
+     "purity": "mostly",
+     "basis": "airline; jet fuel is a distillate priced off diesel",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "ALK",
+     "role": "hurt",
+     "purity": "mostly",
+     "basis": "airline; jet fuel is a distillate priced off diesel",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "UNP",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "railroad; diesel is a large cost, partly passed on in surcharges",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "CSX",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "railroad; diesel is a large cost, partly passed on in surcharges",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    }
+   ]
+  },
+  {
+   "id": "gold",
+   "name": "Gold",
+   "rows": [
+    "GC"
+   ],
+   "series": {
+    "symbol": "GC=F",
+    "label": "gold front-month future"
+   },
+   "benchmark": "XME",
+   "links": [
+    {
+     "ticker": "NEM",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "largest gold miner, with copper by-product",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "B",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "gold and copper miner (Barrick)",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "AEM",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "gold miner, mostly Canada",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "KGC",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "gold miner",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "AU",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "gold miner, Africa, Australia and the Americas",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "GFI",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "South African-based gold miner",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "HMY",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "South African gold miner",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "BTG",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "gold miner",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "EGO",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "gold miner",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "SSRM",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "gold and silver miner",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "FNV",
+     "role": "royalty",
+     "purity": "mostly",
+     "basis": "gold-focused royalty and streaming company",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "WPM",
+     "role": "royalty",
+     "purity": "mostly",
+     "basis": "gold and silver streaming company",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "RGLD",
+     "role": "royalty",
+     "purity": "mostly",
+     "basis": "gold royalty and streaming company",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "OR",
+     "role": "royalty",
+     "purity": "mostly",
+     "basis": "gold royalty company",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "TFPM",
+     "role": "royalty",
+     "purity": "mostly",
+     "basis": "gold and silver streaming and royalty company",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "GLD",
+     "role": "fund",
+     "purity": "pure",
+     "basis": "holds gold bars",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "fundOf": "the commodity or its futures",
+     "name": "SPDR Gold Shares"
+    },
+    {
+     "ticker": "GDX",
+     "role": "fund",
+     "purity": "pure",
+     "basis": "holds shares of gold miners",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "fundOf": "shares of producers",
+     "name": "VanEck Gold Miners ETF"
+    }
+   ]
+  },
+  {
+   "id": "silver",
+   "name": "Silver",
+   "rows": [
+    "SI"
+   ],
+   "series": {
+    "symbol": "SI=F",
+    "label": "silver front-month future"
+   },
+   "benchmark": "XME",
+   "links": [
+    {
+     "ticker": "PAAS",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "silver and gold miner in the Americas",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "AG",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "silver and gold miner in Mexico",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "HL",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "largest US silver miner, with gold, lead and zinc",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "CDE",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "silver and gold miner",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "WPM",
+     "role": "royalty",
+     "purity": "diversified",
+     "basis": "streaming company; silver is its second metal after gold",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "SLV",
+     "role": "fund",
+     "purity": "pure",
+     "basis": "holds silver bars",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "fundOf": "the commodity or its futures",
+     "name": "iShares Silver Trust"
+    }
+   ]
+  },
+  {
+   "id": "copper",
+   "name": "Copper",
+   "rows": [
+    "HG",
+    "mineral:copper"
+   ],
+   "series": {
+    "symbol": "HG=F",
+    "label": "copper front-month future"
+   },
+   "benchmark": "XME",
+   "links": [
+    {
+     "ticker": "FCX",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "copper miner (US, Indonesia, South America), with gold and molybdenum",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "SCCO",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "copper miner in Mexico and Peru",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "HBM",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "copper miner in Peru, Canada and the US",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "ERO",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "copper miner in Brazil",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "TECK",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "copper and zinc miner",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "BHP",
+     "role": "producer",
+     "purity": "diversified",
+     "basis": "iron ore, copper and coal miner",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "RIO",
+     "role": "producer",
+     "purity": "diversified",
+     "basis": "iron ore, aluminium and copper miner",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "IE",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "copper developer (no production yet)",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "CPER",
+     "role": "fund",
+     "purity": "pure",
+     "basis": "holds copper futures",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "fundOf": "the commodity or its futures",
+     "name": "United States Copper Index Fund"
+    },
+    {
+     "ticker": "COPX",
+     "role": "fund",
+     "purity": "pure",
+     "basis": "holds shares of copper miners",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "fundOf": "shares of producers",
+     "name": "Global X Copper Miners ETF"
+    },
+    {
+     "ticker": "MLI",
+     "role": "hurt",
+     "purity": "mostly",
+     "basis": "copper tube and fittings maker; copper is its main input, largely passed on",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    }
+   ]
+  },
+  {
+   "id": "pgm",
+   "name": "Platinum and palladium",
+   "rows": [
+    "PL",
+    "PA"
+   ],
+   "series": {
+    "symbol": "PL=F",
+    "label": "platinum front-month future"
+   },
+   "benchmark": "XME",
+   "links": [
+    {
+     "ticker": "SBSW",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "platinum-group metals and gold miner (South Africa, Montana)",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "PLG",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "palladium and platinum developer (no production yet)",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "PPLT",
+     "role": "fund",
+     "purity": "pure",
+     "basis": "holds platinum bars",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "fundOf": "the commodity or its futures",
+     "name": "abrdn Physical Platinum Shares"
+    },
+    {
+     "ticker": "PALL",
+     "role": "fund",
+     "purity": "pure",
+     "basis": "holds palladium bars",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "fundOf": "the commodity or its futures",
+     "name": "abrdn Physical Palladium Shares"
+    },
+    {
+     "ticker": "GM",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "carmaker; platinum-group metals go into exhaust catalysts",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "F",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "carmaker; platinum-group metals go into exhaust catalysts",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    }
+   ]
+  },
+  {
+   "id": "aluminium",
+   "name": "Aluminium",
+   "rows": [
+    "ALI"
+   ],
+   "series": {
+    "symbol": "ALI=F",
+    "label": "COMEX aluminium front-month future"
+   },
+   "benchmark": "XME",
+   "links": [
+    {
+     "ticker": "AA",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "bauxite, alumina and aluminium producer",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "CENX",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "US and Iceland aluminium smelter",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "RIO",
+     "role": "producer",
+     "purity": "diversified",
+     "basis": "iron ore, aluminium and copper miner",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "KALU",
+     "role": "hurt",
+     "purity": "mostly",
+     "basis": "aluminium rolled-products maker; buys metal, largely passed on",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "BALL",
+     "role": "hurt",
+     "purity": "mostly",
+     "basis": "drinks-can maker; aluminium is its main input, largely passed on",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "CCK",
+     "role": "hurt",
+     "purity": "mostly",
+     "basis": "can maker; aluminium and steel are its main inputs, largely passed on",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    }
+   ]
+  },
+  {
+   "id": "steel",
+   "name": "Steel",
+   "rows": [
+    "HRC"
+   ],
+   "series": {
+    "symbol": "HRC=F",
+    "label": "US hot-rolled coil front-month future"
+   },
+   "benchmark": "XME",
+   "links": [
+    {
+     "ticker": "NUE",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "largest US steelmaker (scrap-fed mini-mills)",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "STLD",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "US steelmaker (mini-mills), with an aluminium mill",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "CLF",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "US flat-rolled steelmaker and iron ore miner",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "CMC",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "US rebar and long-steel maker",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "MT",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "world steelmaker with its own iron ore",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "TX",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "Latin American flat-steel maker",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "PKX",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "Korean steelmaker, with battery materials",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "GGB",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "Brazilian long-steel maker",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "HCC",
+     "role": "services",
+     "purity": "pure",
+     "basis": "steelmaking (metallurgical) coal miner",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "AMR",
+     "role": "services",
+     "purity": "pure",
+     "basis": "steelmaking (metallurgical) coal miner",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "METC",
+     "role": "services",
+     "purity": "mostly",
+     "basis": "steelmaking coal miner, with a rare-earth project",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "SXC",
+     "role": "services",
+     "purity": "pure",
+     "basis": "coke maker for blast furnaces",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "GM",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "carmaker; steel is a main input",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "F",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "carmaker; steel is a main input",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "WHR",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "appliance maker; steel is a main input",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "CAT",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "machinery maker; steel is a main input",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "DE",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "farm machinery maker; steel is a main input",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    }
+   ]
+  },
+  {
+   "id": "corn",
+   "name": "Corn",
+   "rows": [
+    "ZC"
+   ],
+   "series": {
+    "symbol": "ZC=F",
+    "label": "corn front-month future"
+   },
+   "benchmark": "MOO",
+   "note": "Farms that grow corn are not listed. The companies that gain when corn is dear sell to farmers; the ones hurt buy grain.",
+   "links": [
+    {
+     "ticker": "CTVA",
+     "role": "services",
+     "purity": "mostly",
+     "basis": "seed and crop-protection maker; farm income drives its sales",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "DE",
+     "role": "services",
+     "purity": "mostly",
+     "basis": "farm machinery maker; farm income drives its sales",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "AGCO",
+     "role": "services",
+     "purity": "pure",
+     "basis": "farm machinery maker",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "NTR",
+     "role": "services",
+     "purity": "mostly",
+     "basis": "fertiliser producer and farm retailer",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "MOS",
+     "role": "services",
+     "purity": "pure",
+     "basis": "phosphate and potash producer",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "CF",
+     "role": "services",
+     "purity": "pure",
+     "basis": "nitrogen fertiliser producer; corn is the largest user of nitrogen",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "ADM",
+     "role": "shipper",
+     "purity": "diversified",
+     "basis": "grain handler and processor; paid on volume and margins",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "BG",
+     "role": "shipper",
+     "purity": "diversified",
+     "basis": "grain handler and oilseed processor; paid on volume and margins",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "CORN",
+     "role": "fund",
+     "purity": "pure",
+     "basis": "holds corn futures",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "fundOf": "the commodity or its futures",
+     "name": "Teucrium Corn Fund"
+    },
+    {
+     "ticker": "TSN",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "meat producer; corn is the main chicken and hog feed",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "PPC",
+     "role": "hurt",
+     "purity": "mostly",
+     "basis": "chicken producer; corn and soybean meal are its main costs",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "CALM",
+     "role": "hurt",
+     "purity": "mostly",
+     "basis": "egg producer; corn and soybean meal are its main costs",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "HRL",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "meat and food maker; feed grain raises hog and turkey costs",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "GPRE",
+     "role": "hurt",
+     "purity": "pure",
+     "basis": "ethanol maker; corn is its feedstock",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "REX",
+     "role": "hurt",
+     "purity": "pure",
+     "basis": "ethanol maker; corn is its feedstock",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "INGR",
+     "role": "hurt",
+     "purity": "mostly",
+     "basis": "corn refiner (sweeteners and starches); corn is its feedstock, partly passed on",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    }
+   ]
+  },
+  {
+   "id": "soybeans",
+   "name": "Soybeans, meal and oil",
+   "rows": [
+    "ZS",
+    "ZM",
+    "ZL"
+   ],
+   "series": {
+    "symbol": "ZS=F",
+    "label": "soybean front-month future"
+   },
+   "benchmark": "MOO",
+   "links": [
+    {
+     "ticker": "BG",
+     "role": "shipper",
+     "purity": "mostly",
+     "basis": "largest oilseed crusher; earns the crush margin, not the bean price",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "ADM",
+     "role": "shipper",
+     "purity": "diversified",
+     "basis": "oilseed crusher and grain handler; earns the crush margin",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "CTVA",
+     "role": "services",
+     "purity": "mostly",
+     "basis": "seed and crop-protection maker",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "DE",
+     "role": "services",
+     "purity": "mostly",
+     "basis": "farm machinery maker",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "SOYB",
+     "role": "fund",
+     "purity": "pure",
+     "basis": "holds soybean futures",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "fundOf": "the commodity or its futures",
+     "name": "Teucrium Soybean Fund"
+    },
+    {
+     "ticker": "DAR",
+     "role": "substitute",
+     "purity": "mostly",
+     "basis": "renders fats and used cooking oil into renewable-diesel feedstock, which competes with soybean oil",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "PPC",
+     "role": "hurt",
+     "purity": "mostly",
+     "basis": "chicken producer; soybean meal is a main feed",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "TSN",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "meat producer; soybean meal is a main feed",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "CALM",
+     "role": "hurt",
+     "purity": "mostly",
+     "basis": "egg producer; soybean meal is a main feed",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    }
+   ]
+  },
+  {
+   "id": "wheat",
+   "name": "Wheat",
+   "rows": [
+    "ZW",
+    "KE"
+   ],
+   "series": {
+    "symbol": "ZW=F",
+    "label": "Chicago wheat front-month future"
+   },
+   "benchmark": "MOO",
+   "links": [
+    {
+     "ticker": "NTR",
+     "role": "services",
+     "purity": "mostly",
+     "basis": "fertiliser producer and farm retailer",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "MOS",
+     "role": "services",
+     "purity": "pure",
+     "basis": "phosphate and potash producer",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "DE",
+     "role": "services",
+     "purity": "mostly",
+     "basis": "farm machinery maker",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "ADM",
+     "role": "shipper",
+     "purity": "diversified",
+     "basis": "grain handler and miller",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "BG",
+     "role": "shipper",
+     "purity": "diversified",
+     "basis": "grain handler and miller",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "WEAT",
+     "role": "fund",
+     "purity": "pure",
+     "basis": "holds wheat futures",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "fundOf": "the commodity or its futures",
+     "name": "Teucrium Wheat Fund"
+    },
+    {
+     "ticker": "GIS",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "cereal and flour maker; wheat is a main ingredient",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "CPB",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "soup, cracker and snack maker; wheat is a main ingredient",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "CAG",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "packaged-food maker; grains are a main ingredient",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "KHC",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "packaged-food maker; grains are one input among many",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "POST",
+     "role": "hurt",
+     "purity": "mostly",
+     "basis": "cereal maker; grains are a main ingredient",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "JJSF",
+     "role": "hurt",
+     "purity": "mostly",
+     "basis": "pretzel and snack maker; flour is a main ingredient",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "DPZ",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "pizza chain; flour and cheese are main food costs",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    }
+   ]
+  },
+  {
+   "id": "coffee",
+   "name": "Coffee",
+   "rows": [
+    "KC"
+   ],
+   "series": {
+    "symbol": "KC=F",
+    "label": "arabica front-month future"
+   },
+   "benchmark": "MOO",
+   "note": "No coffee grower is listed in the US, so there is no producer to show. The listed companies are buyers.",
+   "links": [
+    {
+     "ticker": "SBUX",
+     "role": "hurt",
+     "purity": "mostly",
+     "basis": "coffee chain; buys arabica beans, hedged a year or more ahead",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "KDP",
+     "role": "hurt",
+     "purity": "mostly",
+     "basis": "coffee pods and soft drinks; green coffee is a main input",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "SJM",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "food maker; Folgers coffee is its largest business",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    }
+   ]
+  },
+  {
+   "id": "cocoa-sugar",
+   "name": "Cocoa and sugar",
+   "rows": [
+    "CC",
+    "SB"
+   ],
+   "series": {
+    "symbol": "CC=F",
+    "label": "cocoa front-month future"
+   },
+   "benchmark": "MOO",
+   "note": "No cocoa grower or world-market sugar producer is listed in the US. The listed companies are buyers.",
+   "links": [
+    {
+     "ticker": "CANE",
+     "role": "fund",
+     "purity": "pure",
+     "basis": "holds sugar futures",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "fundOf": "the commodity or its futures",
+     "name": "Teucrium Sugar Fund"
+    },
+    {
+     "ticker": "HSY",
+     "role": "hurt",
+     "purity": "mostly",
+     "basis": "chocolate maker; cocoa and sugar are its main ingredients",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "MDLZ",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "chocolate and biscuit maker; cocoa is a main ingredient",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "TR",
+     "role": "hurt",
+     "purity": "mostly",
+     "basis": "confectioner; sugar and cocoa are its main ingredients",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "KO",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "soft drinks; sweeteners are one input among many",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "PEP",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "soft drinks and snacks; sweeteners are one input among many",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    }
+   ]
+  },
+  {
+   "id": "cotton",
+   "name": "Cotton",
+   "rows": [
+    "CT"
+   ],
+   "series": {
+    "symbol": "CT=F",
+    "label": "cotton front-month future"
+   },
+   "benchmark": "MOO",
+   "note": "No cotton grower is listed. The listed companies are clothing makers that buy cotton fabric.",
+   "links": [
+    {
+     "ticker": "GIL",
+     "role": "hurt",
+     "purity": "mostly",
+     "basis": "T-shirt and basics maker that spins its own cotton yarn",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "LEVI",
+     "role": "hurt",
+     "purity": "mostly",
+     "basis": "denim maker; cotton is its main fibre",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "PVH",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "clothing brands; cotton is a main fibre, a small part of the shelf price",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "RL",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "clothing brands; cotton is a main fibre, a small part of the shelf price",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    }
+   ]
+  },
+  {
+   "id": "cattle-hogs",
+   "name": "Cattle and hogs",
+   "rows": [
+    "LE",
+    "GF",
+    "HE"
+   ],
+   "series": {
+    "symbol": "LE=F",
+    "label": "live cattle front-month future"
+   },
+   "benchmark": "MOO",
+   "note": "Ranches and most hog farms are not listed. Packers buy animals, so dear cattle squeeze them unless meat prices follow.",
+   "links": [
+    {
+     "ticker": "SFD",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "largest US hog producer and pork packer; raises about half its own hogs",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "PPC",
+     "role": "substitute",
+     "purity": "mostly",
+     "basis": "chicken producer; buyers switch to chicken when beef and pork are dear",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "TSN",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "largest US beef packer; buys cattle",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "JBS",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "world's largest meat packer; buys cattle and hogs",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "HRL",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "pork and turkey products; buys hogs and pork",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "MCD",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "burger chain; beef is its largest food cost",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "WEN",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "burger chain; beef is its largest food cost",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "TXRH",
+     "role": "hurt",
+     "purity": "mostly",
+     "basis": "steakhouse chain; beef is its largest food cost",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "CMG",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "restaurant chain; beef and chicken are large food costs",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    }
+   ]
+  },
+  {
+   "id": "lumber",
+   "name": "Lumber",
+   "rows": [
+    "LBR"
+   ],
+   "series": {
+    "symbol": "LBR=F",
+    "label": "lumber front-month future"
+   },
+   "benchmark": "WOOD",
+   "links": [
+    {
+     "ticker": "WFG",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "largest North American lumber and panel maker",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "WY",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "timberland owner and lumber maker",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "LPX",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "siding and oriented-strand-board maker",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "RYN",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "timberland owner; sells logs",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "BCC",
+     "role": "producer",
+     "purity": "diversified",
+     "basis": "plywood and engineered-wood maker and distributor",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "WOOD",
+     "role": "fund",
+     "purity": "pure",
+     "basis": "holds shares of timber and forestry companies",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "fundOf": "shares of producers",
+     "name": "iShares Global Timber & Forestry ETF"
+    },
+    {
+     "ticker": "TREX",
+     "role": "substitute",
+     "purity": "pure",
+     "basis": "composite decking maker; competes with wood decking",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "UFPI",
+     "role": "hurt",
+     "purity": "mostly",
+     "basis": "buys lumber to make treated wood, trusses and pallets; largely passed on",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "BLDR",
+     "role": "hurt",
+     "purity": "mostly",
+     "basis": "building-materials distributor; lumber prices move its sales and margins both ways",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "DHI",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "homebuilder; framing lumber is a main material",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "LEN",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "homebuilder; framing lumber is a main material",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "PHM",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "homebuilder; framing lumber is a main material",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "TOL",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "homebuilder; framing lumber is a main material",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "KBH",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "homebuilder; framing lumber is a main material",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    }
+   ]
+  },
+  {
+   "id": "fertiliser",
+   "name": "Fertiliser",
+   "rows": [
+    "FERT"
+   ],
+   "series": {
+    "symbol": "MOS",
+    "label": "Mosaic's shares (no fertiliser future is read)"
+   },
+   "benchmark": "MOO",
+   "note": "No fertiliser future is read, so there is no price series to measure against; sensitivity here is against Mosaic's shares and says little. Farms, the buyers, are not listed.",
+   "links": [
+    {
+     "ticker": "CF",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "nitrogen fertiliser producer",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "NTR",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "potash, nitrogen and phosphate producer and farm retailer",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "MOS",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "phosphate and potash producer",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "IPI",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "US potash producer",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "ICL",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "potash, phosphate and specialty minerals producer",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "LXU",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "nitrogen chemicals producer",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "CVI",
+     "role": "producer",
+     "purity": "diversified",
+     "basis": "refiner with a nitrogen fertiliser arm",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    }
+   ]
+  },
+  {
+   "id": "uranium",
+   "name": "Uranium",
+   "rows": [
+    "mineral:uranium"
+   ],
+   "series": {
+    "symbol": "URNM",
+    "label": "a uranium miners' fund (no uranium price is free to read)"
+   },
+   "benchmark": "XME",
+   "note": "No uranium price is free to read (spot and term prices are licensed), so sensitivity is measured against a fund of uranium miners: it shows which shares move with the sector, not with the metal.",
+   "links": [
+    {
+     "ticker": "CCJ",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "one of the two largest uranium miners, with fuel services and a stake in Westinghouse",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "UEC",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "US uranium miner",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "URG",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "US uranium miner (Wyoming)",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "UUUU",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "US uranium miner and rare-earth processor",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "NXE",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "uranium developer in Canada (no production yet)",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "DNN",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "uranium developer in Canada",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "LEU",
+     "role": "services",
+     "purity": "pure",
+     "basis": "uranium enrichment supplier",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "BWXT",
+     "role": "services",
+     "purity": "diversified",
+     "basis": "nuclear components and fuel maker",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "URNM",
+     "role": "fund",
+     "purity": "pure",
+     "basis": "holds shares of uranium miners and physical uranium trusts",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "fundOf": "shares of producers",
+     "name": "Sprott Uranium Miners ETF"
+    },
+    {
+     "ticker": "URA",
+     "role": "fund",
+     "purity": "pure",
+     "basis": "holds shares of uranium miners and nuclear suppliers",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "fundOf": "shares of producers",
+     "name": "Global X Uranium ETF"
+    },
+    {
+     "ticker": "CEG",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "largest US nuclear plant owner; fuel is a small share of its costs, bought years ahead",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "VST",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "power producer with nuclear plants; fuel is a small share of its costs",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    }
+   ]
+  },
+  {
+   "id": "lithium",
+   "name": "Lithium",
+   "rows": [
+    "mineral:lithium"
+   ],
+   "series": {
+    "symbol": "LIT",
+    "label": "a lithium and battery fund (no lithium price is free to read)"
+   },
+   "benchmark": "XME",
+   "note": "No lithium price is free to read, so sensitivity is measured against a fund of lithium and battery companies.",
+   "links": [
+    {
+     "ticker": "ALB",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "largest US-listed lithium producer, with bromine",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "SQM",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "Chilean lithium, iodine and potash producer",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "SGML",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "lithium miner in Brazil",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "LAC",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "lithium developer in Nevada (no production yet)",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "LIT",
+     "role": "fund",
+     "purity": "pure",
+     "basis": "holds shares of lithium miners and battery makers",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "fundOf": "shares of producers",
+     "name": "Global X Lithium & Battery Tech ETF"
+    },
+    {
+     "ticker": "TSLA",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "electric-car maker; lithium is a main battery material",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "GM",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "carmaker; lithium is a main battery material for its electric cars",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "ENS",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "industrial battery maker",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    }
+   ]
+  },
+  {
+   "id": "rare-earths",
+   "name": "Rare earths",
+   "rows": [
+    "mineral:rare-earths"
+   ],
+   "series": {
+    "symbol": "REMX",
+    "label": "a rare-earth and strategic metals fund (no rare-earth price is free to read)"
+   },
+   "benchmark": "XME",
+   "note": "No rare-earth price is free to read, so sensitivity is measured against a fund of rare-earth and strategic-metal miners.",
+   "links": [
+    {
+     "ticker": "MP",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "owner of the only operating US rare-earth mine (Mountain Pass)",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "UUUU",
+     "role": "producer",
+     "purity": "diversified",
+     "basis": "uranium miner that also separates rare earths",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "USAR",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "rare-earth magnet and mine developer (no production yet)",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "CRML",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "rare-earth developer in Greenland (no production yet)",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "NB",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "niobium, scandium and rare-earth developer in Nebraska (no production yet)",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "REMX",
+     "role": "fund",
+     "purity": "pure",
+     "basis": "holds shares of rare-earth and strategic-metal miners",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "fundOf": "shares of producers",
+     "name": "VanEck Rare Earth and Strategic Metals ETF"
+    },
+    {
+     "ticker": "GM",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "carmaker; rare-earth magnets go into motors",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "F",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "carmaker; rare-earth magnets go into motors",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "TSLA",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "electric-car maker; rare-earth magnets go into motors",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    }
+   ]
+  },
+  {
+   "id": "antimony-graphite",
+   "name": "Antimony and graphite",
+   "rows": [
+    "mineral:antimony",
+    "mineral:graphite"
+   ],
+   "series": {
+    "symbol": "REMX",
+    "label": "a rare-earth and strategic metals fund (no antimony or graphite price is free to read)"
+   },
+   "benchmark": "XME",
+   "note": "No antimony or graphite price is free to read.",
+   "links": [
+    {
+     "ticker": "UAMY",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "US antimony smelter",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "PPTA",
+     "role": "producer",
+     "purity": "mostly",
+     "basis": "gold and antimony developer in Idaho (no production yet)",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "NMG",
+     "role": "producer",
+     "purity": "pure",
+     "basis": "graphite developer in Quebec (no production yet)",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    }
+   ]
+  },
+  {
+   "id": "rare-gases",
+   "name": "Helium and neon",
+   "rows": [],
+   "series": {
+    "symbol": "LIN",
+    "label": "Linde's shares (no helium or neon price exists in public)"
+   },
+   "benchmark": "XLB",
+   "note": "No public price exists for helium, neon or the other rare gases, and no tightness score is made for them. The map is kept for when a shortage is in the news.",
+   "links": [
+    {
+     "ticker": "LIN",
+     "role": "producer",
+     "purity": "diversified",
+     "basis": "industrial gases, including helium and rare gases",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "APD",
+     "role": "producer",
+     "purity": "diversified",
+     "basis": "industrial gases, one of the largest helium suppliers",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "INTC",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "chipmaker; neon is used in lithography lasers, helium in cooling",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "TSM",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "chipmaker; neon is used in lithography lasers, helium in cooling",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    },
+    {
+     "ticker": "MU",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "memory-chip maker; neon and helium are process gases",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "GFS",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "chipmaker; neon and helium are process gases",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "TXN",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "chipmaker; neon and helium are process gases",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null
+    },
+    {
+     "ticker": "ASML",
+     "role": "hurt",
+     "purity": "diversified",
+     "basis": "lithography machine maker; its lasers use neon",
+     "revenueShare": null,
+     "filing": null,
+     "sic": null,
+     "foreign": true
+    }
+   ]
+  }
+ ]
+}

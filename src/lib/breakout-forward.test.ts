@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FLAG_ORDER, NEED, dayRecord, forwardTally, gradeFrom, keepJudged, packFlags, radarRows, readMarket, unpackFlag, type DayRecord, type GradedDay, type RadarRow } from "./breakout-forward.ts";
+import { FLAG_ORDER, NEED, dayRecord, forwardTally, gradeFrom, growthLine, keepJudged, packFlags, radarRows, readMarket, unpackFlag, type DayRecord, type GradedDay, type RadarRow } from "./breakout-forward.ts";
 import { breakoutCount, passedRules, ruleStatus, tripped } from "./breakout-status.ts";
 import { breakoutResults } from "./breakout-results.ts";
 import type { BreakoutBars } from "./breakout-rules.ts";
@@ -99,4 +99,17 @@ test("status words come from the results file; only passed rules count; no NaN a
   // A rule judged NO EDGE forward leaves the count.
   const tally = { at: "2028-02-01", daysGraded: 1, firstDay: null, lastDay: null, rules: passedRules("equity").map((id) => ({ id, kind: "equity" as const, compare: {} as never, placeboP95: null, placeboClears: null, verdict: "NO EDGE" as const, judgedOn: "2028-01-31" })) };
   assert.deepEqual(passedRules("equity", tally), []);
+});
+
+// dataaudit M12 (2026-12-12): the growth line read "EPS –, –, – … sales –, –, –" with no reason.
+test("the growth line says why a figure is missing", () => {
+  const f = (v: number | null | undefined) => (v == null ? "–" : `${v > 0 ? "+" : ""}${(v * 100).toFixed(1)}%`);
+  assert.match(growthLine(null, f), /not read for this stock yet; the quarters are read for 6 stocks a run/);
+  assert.match(growthLine({ growth: null, growthAt: null }, f), /not read for this stock yet/);
+  assert.equal(growthLine({ growth: null, growthAt: Date.parse("2026-12-10T05:00:00Z") }, f), "Growth (SEC filings): read 2026-12-10, no usable quarters came back for this stock.");
+  const g = { epsYoy: [0.3, null, 0.1], salesYoy: [0.2, 0.15, 0.1], epsAccelerating: null, salesAccelerating: true, canslim: true, newestEnd: "2026-09-30" };
+  const line = growthLine({ growth: g, growthAt: 1 }, f);
+  assert.match(line, /newest quarter 2026-09-30\): EPS \+30\.0%, –, \+10\.0% on a year ago; sales \+20\.0%, \+15\.0%, \+10\.0%\./);
+  assert.match(line, /year-ago figure is missing or not positive/);
+  assert.doesNotMatch(growthLine({ growth: { ...g, epsYoy: [0.3, 0.2, 0.1] }, growthAt: 1 }, f), /year-ago/);
 });

@@ -3,7 +3,7 @@
 //   node --experimental-strip-types --test src/lib/display-text.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ageWords, closeText, dollarPrice, olderThan, signedDollars } from "./display-text.ts";
+import { ageWords, closeText, dollarPrice, olderThan, signedDollars, summedRun, dayCloseAt } from "./display-text.ts";
 
 test("a stored close is rounded for a sentence, never the raw float", () => {
   assert.equal(closeText(92.38999938964844), "92.39");
@@ -44,4 +44,20 @@ test("our same-day temperature says when it was worked out and that it is a fore
   assert.equal(forecastIssueNote("2026-12-12T15:40:00Z", "2026-12-13", "2026-12-12"), "worked out Dec 12, 10:40 AM ET");
   assert.match(forecastIssueNote("2026-12-12T15:40:00Z", "2026-12-12", "2026-12-12"), /^worked out Dec 12, 10:40 AM ET; a forecast, not a reading: the day is under way/);
   assert.equal(forecastIssueNote(null, "2026-12-13", "2026-12-12"), "time not stored");
+});
+
+// dataaudit M19 (2026-12-12): "Worst run −125%" read as a loss beyond everything; it is a sum of trade returns.
+test("a worst run past −100% says it is summed", () => {
+  assert.equal(summedRun("−125%", -1.25), "−125% summed");
+  assert.equal(summedRun("−40%", -0.4), "−40%");
+  assert.equal(summedRun("–", null), "–");
+});
+
+// dataaudit M30 (2026-12-12): a stored close shown with no time beside a live price.
+test("a stored daily close gets its closing time", () => {
+  assert.equal(new Date(dayCloseAt("2026-12-11", "equity")!).toISOString(), "2026-12-11T21:00:00.000Z");
+  assert.equal(new Date(dayCloseAt("2026-07-10", "equity")!).toISOString(), "2026-07-10T20:00:00.000Z");
+  assert.equal(new Date(dayCloseAt("2026-12-11", "crypto")!).toISOString(), "2026-12-11T23:59:59.000Z");
+  assert.equal(dayCloseAt("", "crypto"), null);
+  assert.equal(dayCloseAt("Dec 11", "equity"), null);
 });

@@ -45,8 +45,11 @@ export type CallScorecard = {
   collector: CollectorLite | null;
   afterCost: AfterCost[];
   noRecord: typeof NO_FORWARD_RECORD;
+  /** Forward records kept outside the estimates table (Potential shortages, stage C): their state and one line each. */
+  kvRecords: KvRecord[];
   notes: string[];
 };
+export type KvRecord = { name: string; testId: string; state: string; line: string };
 
 // The record counts group the whole estimates table, so the page's read is kept for 10 minutes (stage C, 2026-12-12).
 let cached: { at: number; value: CallScorecard } | null = null;
@@ -64,12 +67,13 @@ export async function callScorecard(sql: Sql, now = Date.now()): Promise<CallSco
   const notes: string[] = [];
   const kinds = CHANCE_KINDS.map((c) => c.kind);
   const sides = CHANCE_KINDS.filter((c) => c.basis === "side").map((c) => c.kind);
-  const [kindRows, bandRows, pauseRows, runRows, picks] = await Promise.all([
+  const [kindRows, bandRows, pauseRows, runRows, picks, grades] = await Promise.all([
     sql.query<Record<string, unknown>>(KIND_ROWS_SQL, [nowIso, OVERDUE_GRACE_DAYS]),
     safe(sql.query<Record<string, unknown>>(BANDS_SQL, [kinds, sides]), null),
     safe(sql.query<{ key: string; value: unknown; at: string | null }>(`select key, value, at::text as at from kv where key = any($1::text[])`, [Object.keys(PAUSE_KEYS)]), null),
     safe(sql.query<RunRow>(COLLECTOR_ROWS_SQL, []), null),
     safe((async () => (await import("./top-picks.server.ts")).sectionRecords(sql, now))(), null),
+    safe(sql.query<{ value: unknown }>(`select value from kv where key = 'shortages:grade'`, []), null),
   ]);
   if (!bandRows) notes.push("The said-versus-happened bands could not be read.");
   if (!pauseRows) notes.push("The stored source pauses could not be read, so no pause is named as a reason.");
@@ -82,5 +86,17 @@ export async function callScorecard(sql: Sql, now = Date.now()): Promise<CallSco
   const collector: CollectorLite | null = stats ? { runs: stats.runs, starved: stats.starved, gradingSkipped: stats.gradingSkipped, skipped: stats.skipped.map((s) => ({ step: s.step, times: s.times })), windowDays: 7 } : null;
   const records = recordLines(rows, pauses, collector?.skipped ?? [], collector?.runs ?? 0, now);
   const afterCost: AfterCost[] = (picks ?? []).map((p) => ({ section: p.section, testId: p.testId, state: p.state, written: p.written, graded: p.graded, picksGraded: p.picksGraded, hits: p.hits, hitRate: p.hitRate, baseRate: p.baseRate, baseWords: p.baseWords, perDollar: p.perDollar, gap: p.gap, gapT: p.gapT, line: p.line }));
-  return { at: nowIso, headline: scorecardHeadline(records), calibrations: CHANCE_KINDS.map((c) => calibrationOf(c, bands)), records, pauses, collector, afterCost, noRecord: NO_FORWARD_RECORD, notes };
+  const kvRecords = await shortageRecords(grades?.[0]?.value ?? null);
+  return { at: nowIso, headline: scorecardHeadline(records), calibrations: CHANCE_KINDS.map((c) => calibrationOf(c, bands)), records, pauses, collector, afterCost, noRecord: NO_FORWARD_RECORD, kvRecords, notes };
+}
+
+/** The two Potential shortages records, from their stored grading (kv "shortages:grade"). */
+export async function shortageRecords(value: unknown): Promise<KvRecord[]> {
+  const { producersLine, tightnessLine } = await import("./shortage-grade.ts");
+  const g = (typeof value === "string" ? JSON.parse(value) : value) as import("./shortage-grade.ts").ShortageGrades | null;
+  const state = (s: { state: string; verdict: string | null } | undefined) => (!s ? "not graded yet" : s.state === "judged" ? (s.verdict ?? "judged") : "running");
+  return [
+    { name: "Potential shortages: does a higher tightness score sort the next 20 and 60 sessions?", testId: "2026-12-12-shortage-tightness-forward", state: state(g?.tightness), line: g ? tightnessLine(g.tightness) : "The shortages step has not graded the record yet." },
+    { name: "Potential shortages: do producers beat their sector fund after a commodity first reads Tight?", testId: "2026-12-12-shortage-producers-forward", state: state(g?.producers), line: g ? producersLine(g.producers) : "The shortages step has not graded the record yet." },
+  ];
 }

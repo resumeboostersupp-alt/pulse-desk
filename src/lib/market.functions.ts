@@ -1,3 +1,4 @@
+import { withCalendarGaps } from "@/lib/catalyst-gaps";
 import { createServerFn } from "@tanstack/react-start";
 import { analyze, finishedBars as finishedDailyBars, type Bar, type Pattern } from "@/lib/signals";
 import { seriesMetaOf, type SeriesMeta } from "@/lib/series-meta";
@@ -1454,7 +1455,8 @@ async function earningsOn(iso: string): Promise<Catalyst[]> {
     headers: { "User-Agent": "Mozilla/5.0", Accept: "text/html" },
     signal: AbortSignal.timeout(12000),
   });
-  if (!res.ok) return [];
+  // A refused or failed day is a failure, not "no earnings that day" (debugall C1): readCatalysts names it.
+  if (!res.ok) throw new Error(`earnings calendar answered ${res.status}`);
   const html = await res.text();
   const body = html.split("<tbody>")[1]?.split("</tbody>")[0] ?? "";
   const out: Catalyst[] = [];
@@ -1510,7 +1512,8 @@ export const catalystsAnswer = {
   name: "catalysts",
   refreshMs: 30 * 60 * 1000,
   compute: () => readCatalysts(),
-  keep: (rows: Catalyst[]) => rows.length > 0,
+  // A read that is only the "not read" note is not stored over a good copy (debugall C1).
+  keep: (rows: Catalyst[]) => rows.some((row) => row.when !== ""),
 };
 
 export const loadCatalysts = createServerFn({ method: "GET" }).handler(async (): Promise<Catalyst[]> => {
@@ -1528,10 +1531,12 @@ async function readCatalysts(): Promise<Catalyst[]> {
   const rows: Catalyst[] = [];
   const fomc = await nextFomc().catch(() => null);
   if (fomc) rows.push(fomc);
+  const read: Array<{ day: string; rows: Catalyst[] | null }> = [];
   for (let i = 0; i < days.length; i += 4) {
-    const chunk = await Promise.all(days.slice(i, i + 4).map((iso) => earningsOn(iso).catch(() => [])));
-    rows.push(...chunk.flat());
+    read.push(...(await Promise.all(days.slice(i, i + 4).map(async (iso) => ({ day: iso, rows: await earningsOn(iso).catch(() => null) })))));
   }
+  // The days whose calendar could not be read are named in one undated row (debugall C1).
+  rows.push(...withCalendarGaps(read));
   return rows;
 }
 

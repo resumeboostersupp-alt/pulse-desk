@@ -42,6 +42,25 @@ export function inSeason(code: string, now: number): boolean | null {
   return months.includes(m);
 }
 
+/**
+ * The leagues with nothing stored, said in two short lines (tabs1 stage A): those out of season, and those in season
+ * (or of unknown season) with no game in the window. Either is null when it has no league.
+ */
+export function emptyLeagueLines(codes: readonly string[], now: number): { offSeason: string | null; noGames: string | null } {
+  const off = codes.filter((c) => inSeason(c, now) === false).map(leagueName);
+  const quiet = codes.filter((c) => inSeason(c, now) !== false).map(leagueName);
+  return {
+    offSeason: off.length ? `Out of season: ${off.join(", ")}.` : null,
+    noGames: quiet.length ? `No game markets stored in the next three days for: ${quiet.join(", ")}.` : null,
+  };
+}
+
+/** The fantasy slates worth a tab now: those in season (or of unknown season); the rest are named in one line. */
+export function inSeasonSports<T extends string>(sports: readonly T[], now: number): { shown: T[]; off: T[] } {
+  const shown = sports.filter((s) => inSeason(s.toUpperCase(), now) !== false);
+  return { shown: shown.length ? shown : [...sports], off: shown.length ? sports.filter((s) => !shown.includes(s)) : [] };
+}
+
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
 /** A Kalshi game market id, KXNBAGAME-26DEC07LALBOS-LAL: the league code, the Eastern day, the pair and the side's code. */

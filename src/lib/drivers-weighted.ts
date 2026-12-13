@@ -132,6 +132,18 @@ export function driversCall(x: WFacts | null, h: Pick<WeightedHistory, "status" 
   return { word, testedH, trust, s5: l5.s, s20: l20.s, fired: l.fired };
 }
 
+/**
+ * The plain count beside the weighted lean. The lean weighs each reading by its own record; the count gives every
+ * independent signal the same weight, so the two can point opposite ways ("lean up" beside "0 up, 6 down"). The
+ * line names the count as unweighted and says so when they disagree.
+ */
+export function countLine(word: DriversCall["word"] | null | undefined, up: number, down: number): string {
+  const base = `plain count: ${up} up, ${down} down`;
+  const countSide = up > down ? "up" : down > up ? "down" : null;
+  const leanSide = word === "lean up" ? "up" : word === "lean down" ? "down" : null;
+  return leanSide && countSide && leanSide !== countSide ? `${base} (unweighted; the lean weighs each reading by its record, so the two differ)` : `${base} (unweighted)`;
+}
+
 /** The live readings of one row (drivers.server.ts's DriverInput), in the history test's terms. */
 export function wFactsOf(d: DriverInput): WFacts {
   const b = (x: { v: boolean } | null | undefined): 0 | 1 | null => (x ? (x.v ? 1 : 0) : null);

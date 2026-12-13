@@ -39,6 +39,8 @@ export type Field = {
   outcomes: Outcome[];
   /** The question's own rules, used only to ask outside sources; not sent to the page. */
   rules?: string;
+  /** Set when the prices come from the site's stored exchange lists, not this read: when they were stored (debugall A5). */
+  storedAt?: string;
   /**
    * Whether exactly one outcome can win, as the venue says (Kalshi's mutually_exclusive). false: a set of separate
    * yes/no questions, which names no crowd pick and no pick of ours. Missing where the venue does not say (audit C4).

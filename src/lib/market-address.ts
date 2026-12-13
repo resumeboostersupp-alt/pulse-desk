@@ -15,7 +15,39 @@ export function askedMarket(search: string, pathname = ""): AskedMarket | null {
   id = id.trim();
   if (!ID.test(id)) return null;
   const k = params.get("k");
-  return { id, symbol: params.get("sym") ?? id, name: params.get("n") ?? id, kind: k === "crypto" || k === "fx" || k === "futures" ? k : "equity", price: 0, change: 0 };
+  return { id, symbol: params.get("sym") ?? id, name: params.get("n") ?? id, kind: k === "crypto" || k === "fx" || k === "futures" || k === "equity" ? k : kindOfSymbol(id), price: 0, change: 0 };
+}
+
+/**
+ * A market's kind from its symbol's own shape, for an address that does not say (debugall B2): Yahoo's "=F" is a
+ * future, "=X" a currency pair, "-USD" a coin; anything else (stocks, funds, "^" indexes) opens as a stock page.
+ */
+export function kindOfSymbol(id: string): AskedMarket["kind"] {
+  const s = id.toUpperCase();
+  if (s.endsWith("=F")) return "futures";
+  if (s.endsWith("=X")) return "fx";
+  if (s.endsWith("-USD")) return "crypto";
+  return "equity";
+}
+
+/**
+ * The address of a market's page: always the long form with its kind (debugall B1). A /s/^GSPC path answered 307 to
+ * itself forever (the router re-encodes "^"), so the site never builds a /s/ link.
+ */
+export function marketHref(id: string, kind: AskedMarket["kind"] = kindOfSymbol(id)): string {
+  return `/?tab=markets&s=${encodeURIComponent(id)}&k=${kind}`;
+}
+
+/** Where a typed short address (/s/SYMBOL) sends the reader: the long address, or the home page for an empty one. */
+export function shortAddressTarget(raw: string): string {
+  let sym = raw;
+  try {
+    sym = decodeURIComponent(raw);
+  } catch {
+    /* a lone % stays as typed */
+  }
+  sym = sym.trim().toUpperCase().replace(/[^A-Z0-9.^=-]/g, "").slice(0, 20);
+  return sym ? marketHref(sym) : "/";
 }
 
 /** True when the open market is the one the address asks for, or the address asks for none. */

@@ -7,6 +7,10 @@ import { fmtPrice, fundLabel } from "@/components/ui/format";
 import type { Span } from "@/lib/desk-layout";
 import { WATCHLISTS_KEY, addSymbols, boardIdFor, createList, deleteList, parseSymbols, readWatchlists, removeSymbol, renameList, type Watchlist } from "@/lib/watchlists";
 import { navItem, type Tab } from "@/lib/nav";
+import { useServerFn } from "@tanstack/react-start";
+import { closeDayLabel, deskPrice, storedCloseSymbols, type StoredClose } from "@/lib/stored-closes";
+import { loadStoredCloses } from "@/lib/stored-closes.functions";
+import { marketHref } from "@/lib/market-address";
 
 /** One card the desk can draw on its own tab and on My desk (UI round 5, 2026-12-08). */
 export type DeskCardDef = {
@@ -137,14 +141,30 @@ function Watchlists({ board, starred, onOpen }: { board: readonly BoardRow[]; st
   };
   const list = lists.find((l) => l.id === current);
   const symbols = list ? list.symbols : starred.map((s) => s.id);
+  // tabs1 stage A: a symbol the live board does not carry shows the last close the nightly scan stored, with its date.
+  const readCloses = useServerFn(loadStoredCloses);
+  const [closes, setCloses] = useState<Record<string, StoredClose>>({});
+  const missing = useMemo(() => storedCloseSymbols(symbols.filter((sym) => !(boardIdFor(board, sym)?.price ?? 0))), [symbols, board]);
+  const missingKey = missing.filter((sym) => !(sym in closes)).join(",");
+  useEffect(() => {
+    if (!missingKey) return;
+    let cancel = false;
+    readCloses({ data: { symbols: missingKey.split(",") } })
+      .then((res) => !cancel && setCloses((cur) => ({ ...cur, ...res.rows })))
+      .catch(() => { /* the row keeps its dash */ });
+    return () => {
+      cancel = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missingKey]);
   const rows = useMemo(
     () =>
       symbols.map((sym) => {
         const q = boardIdFor(board, sym);
         const star = starred.find((s) => s.id === sym);
-        return { sym, q, name: q?.name ?? star?.name ?? "" };
+        return { sym, q, name: q?.name ?? star?.name ?? "", shown: deskPrice(q, closes[sym.toUpperCase()]) };
       }),
-    [symbols, board, starred],
+    [symbols, board, starred, closes],
   );
   const add = () => {
     const parsed = parseSymbols(typed);
@@ -169,10 +189,10 @@ function Watchlists({ board, starred, onOpen }: { board: readonly BoardRow[]; st
       <header className="card-head">
         <div className="min-w-0 flex-1 basis-64">
           <h2 id="watchlists-h" className="t-h3">Watchlists</h2>
-          <p className="mt-0.5 text-xs text-muted">Live prices from the site&apos;s board; a symbol the board does not carry shows its name and a dash. Open any row for its market page.</p>
+          <p className="mt-0.5 text-xs text-muted">Live prices from the site&apos;s board; a symbol the board does not carry shows its last stored close, dated, or a dash when none is stored. Open any row for its market page.</p>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <CsvButton name={`watchlist-${(list?.name ?? "starred").toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} header={["symbol", "name", "price", "change_vs_prior_close"]} rows={rows.map((r) => [r.sym, r.name, r.q && r.q.price > 0 ? r.q.price : null, r.q && r.q.price > 0 ? Number(r.q.change.toFixed(4)) : null])} />
+          <CsvButton name={`watchlist-${(list?.name ?? "starred").toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} header={["symbol", "name", "price", "change_vs_prior_close", "price_from", "close_date"]} rows={rows.map((r) => [r.sym, r.name, r.shown.price, r.shown.change == null ? null : Number(r.shown.change.toFixed(4)), r.shown.from, r.shown.day])} />
         </div>
       </header>
       <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
@@ -250,18 +270,21 @@ function Watchlists({ board, starred, onOpen }: { board: readonly BoardRow[]; st
               </tr>
             </thead>
             <tbody>
-              {rows.map(({ sym, q, name }) => (
+              {rows.map(({ sym, q, name, shown }) => (
                 <tr key={sym} className="border-b border-border last:border-0 hover:bg-surface-2">
                   <td className="px-4 py-1.5">
                     {q ? (
                       <button type="button" onClick={() => onOpen(q)} className="min-h-9 font-mono font-medium hover:text-primary">{q.symbol}</button>
                     ) : (
-                      <a href={`/s/${encodeURIComponent(sym)}`} className="font-mono font-medium hover:text-primary">{sym}</a>
+                      <a href={marketHref(sym)} className="font-mono font-medium hover:text-primary">{sym}</a>
                     )}
                   </td>
                   <td className="hidden max-w-[20rem] truncate px-3 py-1.5 text-muted sm:table-cell" title={name}>{name ? fundLabel(q?.symbol ?? sym, name) : "–"}</td>
-                  <td className="num px-3 py-1.5 text-right">{q && q.price > 0 ? fmtPrice(q.price) : "–"}</td>
-                  <td className="px-3 py-1.5 text-right">{q && q.price > 0 ? <Delta value={q.change} /> : <span className="text-muted">–</span>}</td>
+                  <td className="num px-3 py-1.5 text-right">
+                    {shown.price != null ? fmtPrice(shown.price) : "–"}
+                    {shown.from === "close" && shown.day ? <span className="block text-[11px] text-muted" title="Not live: the last close the nightly scan stored">{closeDayLabel(shown.day)}</span> : null}
+                  </td>
+                  <td className="px-3 py-1.5 text-right">{shown.change != null ? <Delta value={shown.change} /> : <span className="text-muted">–</span>}</td>
                   {list && (
                     <td className="px-2 py-1.5 text-right">
                       <button type="button" onClick={() => save(removeSymbol(lists, list.id, sym))} aria-label={`Remove ${sym} from ${list.name}`} className="grid h-8 w-8 place-items-center rounded-md text-muted hover:text-down">

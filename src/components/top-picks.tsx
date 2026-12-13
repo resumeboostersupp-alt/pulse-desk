@@ -7,10 +7,10 @@ import { View } from "@/components/ui/page-views";
 import { useEffect, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadTopPicks, type TopPicksLoad } from "@/lib/top-picks.functions";
-import type { BetsPart, ListPart, PricesPart, StocksPart, TopPicksView } from "@/lib/top-picks.server";
+import type { BetsPart, ListPart, StocksPart, TopPicksView } from "@/lib/top-picks.server";
 import { COMING, SECTION_LABEL, TEST_ID, TOP_N, wording, type Agreement, type BetRow, type MoverRow, type RiskItem, type Section as PickSection, type SectionRecord, type StockRow } from "@/lib/top-picks";
-import type { PriceRow, SideCost } from "@/lib/best-price";
 import { SPECS, type FamilyRecord } from "@/lib/bet-models/types";
+import { BestBets, BestBetsToday } from "@/components/best-bets";
 import { RiskStrip } from "@/components/risk-strip";
 import { EvidenceCountLine } from "@/components/evidence-block";
 import { Section } from "@/components/ui/section";
@@ -18,7 +18,6 @@ import { Pill, type PillTone } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
 import { Status } from "@/components/ui/status";
 import { Tooltip } from "@/components/ui/tooltip";
-import { DataTable, type Column } from "@/components/ui/data-table";
 import { SiteLink, TestLink, TickerLink } from "@/components/ui/site-link";
 import { closesText } from "@/components/ui/bet-format";
 import { fmtPrice, fmtSigned, fmtSignedPct } from "@/components/ui/format";
@@ -151,71 +150,6 @@ function Bets({ part, record }: { part: BetsPart; record: SectionRecord | null }
   );
 }
 
-// ------------------------------------------------------------------ best price
-
-/** One side's cheapest venue after fees, with the other venue's cost and what choosing saves. */
-function Cheapest({ side, k, p, best, saving }: { side: "Yes" | "No"; k: SideCost | null; p: SideCost | null; best: "kalshi" | "polymarket" | null; saving: number | null }) {
-  const here = best === "kalshi" ? k : best === "polymarket" ? p : null;
-  const other = best === "kalshi" ? p : best === "polymarket" ? k : null;
-  if (!here || !best) return <span className="text-muted">no quote</span>;
-  const tip = (c: SideCost) => `${VENUE[c.venue]}: price ${cents(c.price)} + fee ${cents(c.fee)}${c.size != null ? `; about ${Math.round(c.size).toLocaleString("en-US")} shares at that price` : "; size not stored"}`;
-  return (
-    <span title={other ? `${tip(here)}. ${tip(other)}.` : `${tip(here)}. The other exchange has no quote for this side.`}>
-      <span className="text-xs text-muted sm:hidden">Cheapest {side}: </span>
-      <span className="font-semibold">{VENUE[best]} <span className="num">{cents(here.cost)}</span></span>
-      {other ? <span className="block text-xs text-muted">{VENUE[other.venue]} <span className="num">{cents(other.cost)}</span>{saving != null && saving > 0.0005 ? <>, saves <span className="num text-up">{cents(saving)}</span></> : ", the same"}</span> : <span className="block text-xs text-muted">only venue quoted</span>}
-    </span>
-  );
-}
-
-function Prices({ part }: { part: PricesPart }) {
-  const cols: Column<PriceRow>[] = [
-    { key: "q", header: "Question", width: "17rem", cell: (r) => r.title, title: (r) => r.title, sort: (r) => r.title },
-    { key: "yes", header: "Cheapest Yes, after fees", cell: (r) => <Cheapest side="Yes" k={r.yes.kalshi} p={r.yes.polymarket} best={r.yes.best} saving={r.yes.saving} />, sort: (r) => r.yes.saving ?? -1 },
-    { key: "no", header: "Cheapest No, after fees", cell: (r) => <Cheapest side="No" k={r.no.kalshi} p={r.no.polymarket} best={r.no.best} saving={r.no.saving} />, sort: (r) => r.no.saving ?? -1 },
-    {
-      key: "pair",
-      header: "Yes on one + No on the other",
-      numeric: true,
-      sort: (r) => r.pairAfterFees,
-      title: (r) => (r.sightings ? `A gap on this pair was sighted in ${r.sightings.spells} earlier ${r.sightings.spells === 1 ? "spell" : "spells"}, last ${r.sightings.lastSeen?.slice(0, 16).replace("T", " ") ?? "time not known"} UTC.` : undefined),
-      cell: (r) => (r.pairAfterFees == null ? "–" : <span className={r.gapLabel === "none" ? "text-muted" : ""}><span className="font-sans text-xs text-muted sm:hidden">Yes on one + No on the other: </span>{signedC(r.pairAfterFees)}{r.gapLabel !== "none" ? <span className={`block font-sans text-xs ${r.gapLabel.startsWith("not") ? "text-down" : "text-warn"}`}>{r.gapLabel}</span> : null}</span>),
-    },
-    {
-      key: "rules",
-      header: "Settles on",
-      sort: (r) => r.rules.source,
-      title: (r) => [`Kalshi: ${r.kalshi.settles || "no source named"}. Polymarket: ${r.polymarket.settles || "no source named"}.`, ...r.rules.notes].join(" "),
-      cell: (r) => (
-        <span>
-          <span className={r.rules.source === "same" ? "text-muted" : r.rules.source === "different" ? "font-semibold text-down" : "text-warn"}>{r.rules.source === "same" ? "Same source" : r.rules.source === "different" ? "Different sources" : "Not comparable"}</span>
-          <span className="block text-xs text-muted">Kalshi: {r.kalshi.settles || "none named"}</span>
-          <span className="block text-xs text-muted">Polymarket: {r.polymarket.settles || "none named"}{r.rules.closeGapHours != null && r.rules.closeGapHours > 24 ? " · closes differ by over a day" : ""}</span>
-        </span>
-      ),
-    },
-    { key: "books", header: "Books (margin removed)", numeric: true, sort: (r) => r.books?.chance ?? null, cell: (r) => (r.books ? pct(r.books.chance) : "–"), title: (r) => (r.books ? `${r.books.source}, read ${ago(r.books.asOf)}. A reference for Yes, not a price that can be bought here.` : undefined), phoneHidden: true },
-    { key: "at", header: "Quotes stored", sort: (r) => r.asOf, cell: (r) => <span>Kalshi {ago(r.kalshi.seenAt)}<span className="block">Polymarket {ago(r.polymarket.seenAt)}</span></span>, title: () => "When each exchange's quote was last read. Pairs are shown only when both were read in the last 12 hours and within 2 hours of each other.", phoneHidden: true },
-  ];
-  return (
-    <Section
-      id="best-price"
-      flush
-      title="Best price across venues, after fees"
-      what={<>For every question listed on both exchanges: what one share of each side costs on each venue with that venue's fee, which is cheaper, and whether the two listings settle on the same source. Arithmetic on stored quotes, not a forecast: paying less is worth the difference whatever happens. A price gap between two listings that settle differently is not a lock-in.</>}
-    >
-      {part.note ? (
-        <Status kind="empty">{part.note}</Status>
-      ) : (
-        <>
-          <p className="px-4 pt-3 text-xs text-muted">{part.pairs} matched {part.pairs === 1 ? "question" : "questions"}; {part.gaps} where Yes on one venue plus No on the other costs under $1 after both fees. Costs are per share, price plus fee (Kalshi's fee on a 100-contract order; Polymarket's listed rate, 5% where none is stored). Hover a cost for its price, fee and size.</p>
-          <DataTable rows={part.rows} columns={cols} rowKey={(r) => r.key} caption="Best price across venues after fees" maxHeight="32rem" empty="No matched question has a quote on both exchanges right now." />
-        </>
-      )}
-    </Section>
-  );
-}
-
 // ------------------------------------------------------------------ movers, coins, stocks
 
 function ModelLine({ model }: { model: { verdict: string; testId: string; headline: string } }) {
@@ -226,8 +160,8 @@ function ModelLine({ model }: { model: { verdict: string; testId: string; headli
   );
 }
 
-function MoverLine({ r, section, record, show }: { r: MoverRow; section: "movers" | "coins"; record: SectionRecord | null; show: boolean }) {
-  const w = wording(section, record?.state ?? "collecting", r);
+function MoverLine({ r, section, record, show, modelPassed }: { r: MoverRow; section: "movers" | "coins"; record: SectionRecord | null; show: boolean; modelPassed: boolean }) {
+  const w = wording(section, record?.state ?? "collecting", { ...r, modelPassed });
   return (
     <li className="border-t border-border px-4 py-3 first:border-t-0">
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
@@ -264,7 +198,7 @@ function Movers({ part, section, record }: { part: ListPart; section: "movers" |
       actions={<Badge section={section} record={record} />}
     >
       <ModelLine model={part.model} />
-      {part.rows.length ? <ol className="mt-2">{part.rows.map((r) => <MoverLine key={r.id} r={r} section={section} record={record} show={part.model.showNumber} />)}</ol> : <Status kind="empty">{part.note ?? "No rows right now."}</Status>}
+      {part.rows.length ? <ol className="mt-2">{part.rows.map((r) => <MoverLine key={r.id} r={r} section={section} record={record} show={part.model.showNumber} modelPassed={part.model.showNumber && part.model.verdict === "passed"} />)}</ol> : <Status kind="empty">{part.note ?? "No rows right now."}</Status>}
       {part.rows.length > 0 && <p className="border-t border-border px-4 py-2 text-xs text-muted">{part.scored} scored at the {part.day} close; the full list is on <SiteLink to={{ tab: "exploder" }}>Explosive stocks &amp; assets</SiteLink>.</p>}
     </Section>
   );
@@ -417,13 +351,13 @@ export function TopPicksPage({ view: v }: { view: TopPicksView }) {
     <div className="space-y-4">
       <div className="card px-4 py-3 text-sm">
         <p>
-          <strong>How to read this page.</strong> Every market is ranked by the best model the site has, and every list says how far to trust it. {passed === 0 ? "None of the four lists has passed its test yet" : `${passed} of the four lists ${passed === 1 ? "has" : "have"} passed`}, so {passed === 0 ? "every row reads \"Our lean … (untested)\"" : "only those rows use firm wording"}. The site's own tests say size and risk can be forecast and direction mostly cannot, so the strongest things here are the best price after fees, the big-move list (size, either way) and the warnings on each row.
+          <strong>How to read this page.</strong> Every market is ranked by the best model the site has, and every list says how far to trust it. {passed === 0 ? "None of the four lists has passed its test yet" : `${passed} of the four lists ${passed === 1 ? "has" : "have"} passed`}, so {passed === 0 ? "every row reads \"Our lean … (untested)\"" : "only those rows use firm wording"}. The site's own tests say size and risk can be forecast and direction mostly cannot, so the strongest things here are the reasons on each bet (a lock-in or a price saving is arithmetic, not a forecast), the big-move list (size, either way) and the warnings on each row.
         </p>
         <p className="mt-1 text-xs text-muted">A general list for every reader, not advice for you: no stake, no number of shares and no order anywhere. Worked out {ago(v.builtAt)} from stored figures.</p>
       </div>
       <View k="bets" className="space-y-4">
+      <BestBets part={v.best} />
       <Bets part={v.bets} record={recordOf(v, "bets")} />
-      <Prices part={v.prices} />
       </View>
       <View k="stocks" className="space-y-4">
       <Movers part={v.movers} section="movers" record={recordOf(v, "movers")} />
@@ -455,9 +389,7 @@ export function TopPicksToday({ onGo }: { onGo: () => void }) {
 
 export function TopPicksTodayCard({ load, onGo }: { load: TopPicksLoad | null; onGo: () => void }) {
   const v = load?.view ?? null;
-  const bets = v ? v.bets.rows.filter((r) => r.band === "A").slice(0, 3) : [];
   const movers = v ? v.movers.rows.slice(0, 3) : [];
-  const betState = v ? (recordOf(v, "bets")?.state ?? "collecting") : "collecting";
   return (
     <div className="text-sm">
       {!load ? (
@@ -467,12 +399,8 @@ export function TopPicksTodayCard({ load, onGo }: { load: TopPicksLoad | null; o
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <p className="t-label text-muted">Bets ({v.bets.candidates} clear their reference's range)</p>
-            {bets.length ? (
-              <ul>{bets.map((r) => <li key={r.key} className="truncate py-0.5" title={`${r.title}: ${signedC(r.nearEdge)} a share left after fees at the reference's near end`}><strong>{wording("bets", betState, r).text}</strong> <span className="num text-muted">{signedC(r.nearEdge)}</span> · {r.title}</li>)}</ul>
-            ) : (
-              <p className="text-muted">{v.bets.note ?? "Nothing clears its reference's range after fees right now."}</p>
-            )}
+            <p className="t-label text-muted">Best bets right now</p>
+            <BestBetsToday part={v.best} />
           </div>
           <div>
             <p className="t-label text-muted">Big movers, either way</p>

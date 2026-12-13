@@ -27,6 +27,8 @@ export type SentimentIn = {
   weekAgo: Record<string, number>;
   /** The last daily record kept for this event before today: dollars traded that day and open interest. */
   before: { day: string; dollarsDay: number | null; openInterest: number | null } | null;
+  /** The event's own usual: mean dollars traded a day over its earlier daily records (up to 14), and how many there are. */
+  usual?: { dollarsDay: number; days: number } | null;
   now: number;
 };
 
@@ -39,7 +41,11 @@ export type MarketSentiment = {
   openInterest: number | null;
   openInterestChange: number | null;
   beforeDay: string | null;
-  book: { bidSize: number; askSize: number; lean: "more waiting to buy" | "more waiting to sell" | "balanced" } | null;
+  book: { bidSize: number; askSize: number; lean: "more waiting to buy" | "more waiting to sell" | "balanced"; /** (to buy - to sell) / (both): +1 all waiting to buy, -1 all waiting to sell. Top level only. */ imbalance: number } | null;
+  /** Today's dollars traded against the event's own usual day; null until at least 3 earlier daily records exist. */
+  volume: { ratio: number; usual: number; days: number; word: "far above usual" | "above usual" | "about usual" | "below usual" } | null;
+  /** The leading outcome's day move against the day's FIRST matched story: hours from the story to the half-way point of the move (negative: the price was there first). Null unless the price moved 3 points and a story is dated in the day. */
+  news: { firstStoryAt: string; halfMoveAt: string; hours: number; word: "the price moved before the first story" | "the price moved after the first story" | "the price moved with the first story" } | null;
   cross: { venue: string; gap: number; agree: boolean } | null;
   /** The leading outcome's direction over the day and the week (3 points or more is a move over a week, 2 over a day). */
   day: Move | null;
@@ -48,7 +54,7 @@ export type MarketSentiment = {
   line: string;
 };
 
-export const SENTIMENT_RULE = Object.freeze({ dayMove: 0.02, weekMove: 0.03, agree: 0.03, timingMove: 0.03, timingStories: 3, timingHours: 2 });
+export const SENTIMENT_RULE = Object.freeze({ dayMove: 0.02, weekMove: 0.03, agree: 0.03, timingMove: 0.03, timingStories: 3, timingHours: 2, usualDays: 3, volumeFar: 3, volumeAbove: 1.5, volumeBelow: 0.5, newsHours: 1 });
 
 const cents = (p: number | null) => (p == null ? "–" : `${Math.round(p * 100)}¢`);
 const pts = (x: number) => `${Math.abs(Math.round(x * 100))}`;
@@ -98,7 +104,10 @@ export function marketSentiment(x: SentimentIn, media?: Pick<MediaRead, "lastDay
   const openInterestChange = x.before?.openInterest != null && x.before.openInterest > 0 && x.openInterest != null ? x.openInterest / x.before.openInterest - 1 : null;
   const bs = leadIn?.bidSize;
   const as = leadIn?.askSize;
-  const book = bs != null && as != null && bs + as > 0 ? { bidSize: bs, askSize: as, lean: bs > 1.5 * as ? ("more waiting to buy" as const) : as > 1.5 * bs ? ("more waiting to sell" as const) : ("balanced" as const) } : null;
+  const book = bs != null && as != null && bs + as > 0 ? { bidSize: bs, askSize: as, lean: bs > 1.5 * as ? ("more waiting to buy" as const) : as > 1.5 * bs ? ("more waiting to sell" as const) : ("balanced" as const), imbalance: Math.round(((bs - as) / (bs + as)) * 100) / 100 } : null;
+  const u = x.usual && x.usual.days >= SENTIMENT_RULE.usualDays && x.usual.dollarsDay > 0 ? x.usual : null;
+  const ratio = u ? x.dollarsDay / u.dollarsDay : null;
+  const volume: MarketSentiment["volume"] = u && ratio != null ? { ratio: Math.round(ratio * 100) / 100, usual: u.dollarsDay, days: u.days, word: ratio >= SENTIMENT_RULE.volumeFar ? "far above usual" : ratio >= SENTIMENT_RULE.volumeAbove ? "above usual" : ratio <= SENTIMENT_RULE.volumeBelow ? "below usual" : "about usual" } : null;
   const other = leadIn?.other;
   const cross = other && other.price != null && lead?.price != null ? { venue: other.venue, gap: other.price - lead.price, agree: Math.abs(other.price - lead.price) <= SENTIMENT_RULE.agree } : null;
   let timing: MarketSentiment["timing"] = null;
@@ -109,19 +118,26 @@ export function marketSentiment(x: SentimentIn, media?: Pick<MediaRead, "lastDay
     const gap = (moved - mid) / 3600_000;
     timing = Math.abs(gap) <= SENTIMENT_RULE.timingHours ? "together" : gap < 0 ? "price moved first" : "coverage moved first";
   }
+  // Against the day's first matched story (one story is enough): was the price already there?
+  let news: MarketSentiment["news"] = null;
+  const first = stories.filter((t) => Number.isFinite(t) && t >= x.now - 86400_000).sort((a, b) => a - b)[0];
+  if (moved != null && first != null) {
+    const hours = Math.round(((moved - first) / 3600_000) * 10) / 10;
+    news = { firstStoryAt: new Date(first).toISOString(), halfMoveAt: new Date(moved).toISOString(), hours, word: Math.abs(hours) <= SENTIMENT_RULE.newsHours ? "the price moved with the first story" : hours < 0 ? "the price moved before the first story" : "the price moved after the first story" };
+  }
   const parts: string[] = [];
   if (lead) {
     const d = lead.day == null ? "no day move stored" : day === "flat" ? "flat on the day" : `${day} ${pts(lead.day)} on the day`;
     const w = lead.week == null ? null : week === "flat" ? "flat on the week" : `${week} ${pts(lead.week)} in a week`;
     parts.push(`${lead.label} ${cents(lead.price)}, ${d}${w ? `, ${w}` : ""}`);
   }
-  parts.push(`${money(x.dollarsDay)} traded in the last day${dollarsChange != null ? ` (${dollarsChange >= 0 ? "up" : "down"} ${Math.abs(Math.round(dollarsChange * 100))}% on ${x.before!.day})` : ""}`);
+  parts.push(`${money(x.dollarsDay)} traded in the last day${volume ? ` (${volume.word}: ${volume.ratio >= 10 ? Math.round(volume.ratio) : volume.ratio.toFixed(1)} times its ${money(volume.usual)} a day over ${volume.days} days)` : dollarsChange != null ? ` (${dollarsChange >= 0 ? "up" : "down"} ${Math.abs(Math.round(dollarsChange * 100))}% on ${x.before!.day})` : ""}`);
   if (cross) {
     const who = cross.venue === "kalshi" ? "Kalshi" : cross.venue === "polymarket" ? "Polymarket" : cross.venue;
     parts.push(cross.agree ? `${who} agrees (within ${pts(SENTIMENT_RULE.agree)}¢)` : `${who} ${pts(cross.gap)}¢ ${cross.gap > 0 ? "higher" : "lower"}`);
   }
   if (book && book.lean !== "balanced") parts.push(`${book.lean} at the top of the book`);
-  return { rows, dollarsDay: x.dollarsDay, dollarsChange, openInterest: x.openInterest, openInterestChange, beforeDay: x.before?.day ?? null, book, cross, day, week, timing, line: `Market: ${parts.join("; ")}.` };
+  return { rows, dollarsDay: x.dollarsDay, dollarsChange, openInterest: x.openInterest, openInterestChange, beforeDay: x.before?.day ?? null, book, volume, news, cross, day, week, timing, line: `Market: ${parts.join("; ")}.` };
 }
 
 /** One neutral sentence setting the two readings side by side. Never a pick. */

@@ -11,7 +11,7 @@ import { loadSavedOutcome, loadScreenAll, type ScreenAllLoad, type SavedOutcomeL
 import {
   DASH, DEFAULT_COLUMNS, EMPTY_SCREEN, FIELDS, FIELD_BY_ID, KINDS, MEMBERS_MAX, PRESETS, SAVED_KEY, TRUST_TONE,
   activePresets, coverage as coverageOf, decodeShared, encodeShared, facetValues, formatValue, leadAnswer, parseBound, parseSaved, passesScreen,
-  presetScreen, presetTrust, rowAnswer, ruleWords, savedOutcome, screenCsv, snapValue, sortRows, upsertSaved, visibleColumns, windowRows,
+  presetEmptyFields, presetScreen, presetTrust, rowAnswer, ruleWords, savedOutcome, screenCsv, snapValue, sortRows, upsertSaved, visibleColumns, windowRows,
   type FieldId, type Preset, type Rule, type SavedScreen, type Screen, type SnapRow, type Snapshot, type SortKey, type ValueOf,
 } from "@/lib/screen-all";
 
@@ -295,9 +295,12 @@ export function ScreenAll({ onOpen }: { onOpen: (row: SnapRow) => void }) {
           <div className="mt-1 flex flex-wrap gap-1.5">
             {trusted.map((t) => {
               const on = active.some((a) => a.preset.id === t.preset.id);
+              // A screen resting on a field no row has yet can only return nothing: it is greyed and says why.
+              const missing = presetEmptyFields(t.preset, cover);
               return (
-                <button key={t.preset.id} type="button" aria-pressed={on} onClick={() => applyPreset(t.preset)} className={`min-h-11 rounded-lg border px-2.5 py-1 text-left text-xs ${on ? "border-primary" : "border-border"}`} title={`${t.preset.note}${t.preset.registerId ? ` Register ${t.preset.registerId}.` : ""}`}>
+                <button key={t.preset.id} type="button" aria-pressed={on} disabled={missing.length > 0 && !on} onClick={() => applyPreset(t.preset)} className={`min-h-11 rounded-lg border px-2.5 py-1 text-left text-xs disabled:opacity-60 ${on ? "border-primary" : "border-border"}`} title={`${missing.length ? `Not usable yet: no stock has ${missing.join(" or ")} stored. ` : ""}${t.preset.note}${t.preset.registerId ? ` Register ${t.preset.registerId}.` : ""}`}>
                   <span className="font-medium">{t.preset.label}</span>
+                  {missing.length > 0 && <span className="block text-[11px] text-muted">no stock has {missing[0]} stored yet</span>}
                   <span className={`block text-[11px] ${toneClass(TRUST_TONE[t.trust])}`}>{t.label}</span>
                 </button>
               );

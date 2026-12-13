@@ -35,6 +35,18 @@ export type BusinessNote = {
   check: string | null;
 };
 
+/**
+ * How closely the SEC's revenue agrees with the shown figure. "Matches" only when the two are within half a percent;
+ * otherwise "within N%" with both figures (dataaudit M14: "the revenue figure matches" for $21.7M against $21.0M).
+ */
+export function agreementWords(secRevenue: number, shown: number): string {
+  const gap = Math.abs(secRevenue / shown - 1) * 100;
+  if (gap < 0.5) return "the revenue figure matches.";
+  // One decimal more than dollars() gives, or the two figures can read the same while 3% apart.
+  const fine = (x: number) => (Math.abs(x) >= 1e9 ? `$${(x / 1e9).toFixed(2)} billion` : Math.abs(x) >= 1e6 ? `$${(x / 1e6).toFixed(1)} million` : dollars(x));
+  return `the revenue figure agrees within ${gap.toFixed(1)}% (${fine(secRevenue)} filed, ${fine(shown)} shown here).`;
+}
+
 export function dollars(x: number): string {
   const a = Math.abs(x);
   const sign = x < 0 ? "−" : "";
@@ -208,7 +220,7 @@ export function businessNote(input: NoteInput): BusinessNote {
   if (f && sec && Math.abs(daysBetween(sec.end, f.latestEnd)) <= 10 && f.revenue > 0 && sec.revenue > 0) {
     // Nasdaq cuts large figures to the million, so a figure is taken to match within 3% or within its cut.
     const agrees = Math.abs(sec.revenue / f.revenue - 1) <= 0.03 || (!f.exact && Math.abs(sec.revenue - f.revenue) <= 1e6);
-    if (agrees) check = `Checked against the company's own filing with the SEC${sec.filed ? `, filed ${sec.filed}` : ""}: the revenue figure matches.`;
+    if (agrees) check = `Checked against the company's own filing with the SEC${sec.filed ? `, filed ${sec.filed}` : ""}: ${agreementWords(sec.revenue, f.revenue)}`;
     else {
       status = "doubt";
       cautions.push(`the company's own filing with the SEC shows ${dollars(sec.revenue)} for this quarter, not ${dollars(f.revenue)}`);

@@ -6,6 +6,7 @@ import { E4, STOCKS_ID, ASSETS_ID, COINS_IMPLIED_ID, FORWARD_ID, IMPLIED_FORWARD
 import { CopyNote, useStoredRead } from "@/components/ui/stored-copy";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
+import { dayCloseAt } from "@/lib/display-text";
 import { LiveQuote } from "@/components/ui/live-quote";
 import { EmptyState, Skeleton } from "@/components/ui/states";
 
@@ -76,7 +77,7 @@ function Row({ row, rank, show, chip, onOpenStock, onOpenBoard }: { row: E4Row; 
           {row.id.replace(/-USD$/, "")}
           <span className="ml-1.5 font-normal text-muted">{row.name !== row.id ? row.name : ""}</span>
         </button>
-        <LiveQuote id={row.id} kind={kind} fallback={{ price: row.price, asOf: null }} prefix={row.group === "stocks" ? "$" : ""} digits={row.price < 1 ? 4 : 2} staleAge={false} className="text-xs" />
+        <LiveQuote id={row.id} kind={kind} fallback={{ price: row.price, asOf: dayCloseAt(row.barDay, kind) }} prefix={row.group === "stocks" ? "$" : ""} digits={row.price < 1 ? 4 : 2} className="text-xs" />
         {show ? <b className="tabular-nums" title={`Calibrated chance of ${GROUP_WORDS[row.group].move}`}>{inHundred(row.p)}</b> : null}
         <Pill tone={chip.tone} dot title={chip.title}>{chip.chip}</Pill>
         <Pill tone="muted" title="No direction test was registered for this list, so it says only how big, not which way.">either way</Pill>

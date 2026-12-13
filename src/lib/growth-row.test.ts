@@ -6,7 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { computeFacts, mergeFigures, parseRevenuePage, parseStatements, type NewsItem } from "./cheap-growth.ts";
-import { dilutionOf, matchesSearch, nextQuarterEnd, nextReport, passesGrowthFilters, rowTrend, scoredHeadlines, sortGrowthRows, type GrowthFilter, type SortableRow } from "./growth-row.ts";
+import { dilutionOf, marginSeries, marginsWhy, matchesSearch, nextQuarterEnd, nextReport, passesGrowthFilters, rowTrend, scoredHeadlines, sortGrowthRows, type GrowthFilter, type SortableRow } from "./growth-row.ts";
 
 const fixture = (name: string): unknown => JSON.parse(readFileSync(new URL(`./cheap-growth-fixtures/${name}`, import.meta.url), "utf8"));
 const statements = (s: string) => parseStatements(fixture(`nasdaq-statements-${s}.json`))!;
@@ -111,4 +111,19 @@ test("sorting: highest first, price lowest first, missing last, ties keep the li
   assert.deepEqual(sortGrowthRows(rows, "growth").map((r) => r.symbol), ["B", "D", "A", "C"]);
   assert.deepEqual(sortGrowthRows(rows, "price").map((r) => r.symbol), ["C", "B", "A", "D"]);
   assert.deepEqual(sortGrowthRows(rows, "list").map((r) => r.symbol), ["A", "B", "C", "D"]);
+});
+
+// dataaudit M24 (2026-12-12): ECVT's card read "Gross margin –" while the SEC table on the same page gave 19.0%.
+test("gross margin from a finely rounded revenue, marked approximate, and a reason when there is none", () => {
+  const q = (end: string, lo: number, hi: number) => ({ end, revenue: { lo, hi } }) as unknown as Parameters<typeof marginSeries>[0][number];
+  const flows = [{ end: "2026-09-30", cash: null, shortTerm: null, ocf: null, grossProfit: 20.9e6 }];
+  const m = marginSeries([q("2026-09-30", 109.5e6, 110.5e6)], flows);
+  assert.equal(m.length, 1);
+  assert.equal(m[0].approx, true);
+  assert.ok(Math.abs(m[0].margin - 0.19) < 1e-9);
+  assert.deepEqual(marginSeries([q("2026-09-30", 110e6, 110e6)], flows), [{ end: "2026-09-30", margin: 20.9e6 / 110e6 }]);
+  assert.deepEqual(marginSeries([q("2026-09-30", 2.5e6, 3.5e6)], flows), [], "a $3M quarter rounded to the million is too coarse");
+  assert.equal(marginsWhy([q("2026-09-30", 2.5e6, 3.5e6)], flows), "the stored revenue is rounded too coarsely to work the margin out");
+  assert.equal(marginsWhy([q("2026-09-30", 110e6, 110e6)], [{ end: "2026-09-30", cash: null, shortTerm: null, ocf: null }]), "no gross profit figure in the stored statements");
+  assert.equal(marginsWhy([q("2026-09-30", 110e6, 110e6)], flows), null);
 });

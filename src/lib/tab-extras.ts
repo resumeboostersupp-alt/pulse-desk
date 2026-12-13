@@ -142,7 +142,38 @@ export function cotLine(plain: string, weeks: CotWeekLite[]): CotLine | null {
 
 /** Currencies whose policy rate the site reads (central-banks.ts for CAD, EUR, GBP; macro-markets.server.ts for USD from the New York Fed, and CHF, NOK, SEK, AUD). */
 export type RateCcy = "USD" | "EUR" | "GBP" | "CAD" | "CHF" | "NOK" | "SEK" | "AUD";
-export type PolicyRate = { ccy: RateCcy; bank: string; rate: number; label: string; date: string; source: string; url: string };
+export type PolicyRate = {
+  ccy: RateCcy;
+  bank: string;
+  rate: number;
+  label: string;
+  /** The newest observation's date: for a daily level series (the ECB's, the Bank of Canada's) a day the rate was in force, not the day it was set. */
+  date: string;
+  source: string;
+  url: string;
+  /** The day the rate last changed, where the series shows it. */
+  since?: string | null;
+};
+
+/**
+ * Where a policy rate's date comes from, in words. A daily level series repeats the rate every day, so its newest
+ * date is the read day ("EUR policy rate … as of Dec 12, 2026", a Saturday; dataaudit M31): the day it was set is
+ * the date that belongs to the rate.
+ */
+export function rateDateWords(r: Pick<PolicyRate, "bank" | "date" | "since">, day: (d: string) => string): string {
+  return r.since ? `${r.bank}, set ${day(r.since)}; in force ${day(r.date)}` : `${r.bank}, as of ${day(r.date)}`;
+}
+
+/**
+ * Why a context row is all dashes, or null when it has figures. SR3=F and MCL=F read "–" in every column while the
+ * live list above priced them, with no reason given (dataaudit M17).
+ */
+export function emptyRowNote(c: Pick<Changes, "price" | "closes" | "d1" | "w1" | "m1" | "y1"> & { barOff?: boolean }): string | null {
+  if (c.barOff) return null;
+  if (c.price == null) return c.closes > 0 ? "daily closes stored but none usable" : "no daily closes stored for this market yet (the live list prices it)";
+  if (c.d1 == null && c.w1 == null && c.m1 == null && c.y1 == null) return `only ${c.closes} daily close${c.closes === 1 ? "" : "s"} stored, too few for a change`;
+  return null;
+}
 
 /** The two currencies of a board pair from its Yahoo symbol: "EURUSD=X" is EUR/USD, "JPY=X" is USD/JPY. */
 export function pairOf(feed: string): { base: string; quote: string } | null {

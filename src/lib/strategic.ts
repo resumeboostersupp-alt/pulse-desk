@@ -205,16 +205,30 @@ export const AWARD_GROUPS: Array<{ label: string; codes: string[]; sort: string;
 /** Every listed recipient name, once. */
 export const allRecipients = (rows: readonly StrategicRow[] = STRATEGIC): string[] => [...new Set(rows.flatMap((r) => r.recipients))];
 
-/** One search body: awards with any action from the list's check date to `today`, for the listed recipients. */
-export function newAwardBody(group: (typeof AWARD_GROUPS)[number], today: string, rows: readonly StrategicRow[] = STRATEGIC): string {
+/**
+ * Recipient names per search. USAspending answers 503 to a search naming more than about 10 recipients (2026-12-13:
+ * 8 names 200; 12, 16, 22 and the whole list of 29 names 503), so the list is asked in groups (debugall A4).
+ */
+export const AWARD_NAMES_PER_SEARCH = 8;
+
+/** One search body: awards with any action from the list's check date to `today`, for the given recipients. */
+export function newAwardBody(group: (typeof AWARD_GROUPS)[number], today: string, rows: readonly StrategicRow[] = STRATEGIC, names: readonly string[] = allRecipients(rows)): string {
   return JSON.stringify({
-    filters: { award_type_codes: group.codes, recipient_search_text: allRecipients(rows), time_period: [{ start_date: STRATEGIC_CHECKED, end_date: today }] },
+    filters: { award_type_codes: group.codes, recipient_search_text: names, time_period: [{ start_date: STRATEGIC_CHECKED, end_date: today }] },
     fields: ["Award ID", "Recipient Name", group.amountField, "Awarding Agency", group.dateField, "Description", "generated_internal_id"],
     sort: group.sort,
     order: "desc",
     limit: 100,
     page: 1,
   });
+}
+
+/** Every search body for one award group: the listed recipients in groups of AWARD_NAMES_PER_SEARCH, in list order. */
+export function newAwardBodies(group: (typeof AWARD_GROUPS)[number], today: string, rows: readonly StrategicRow[] = STRATEGIC): string[] {
+  const names = allRecipients(rows);
+  const out: string[] = [];
+  for (let i = 0; i < names.length; i += AWARD_NAMES_PER_SEARCH) out.push(newAwardBody(group, today, rows, names.slice(i, i + AWARD_NAMES_PER_SEARCH)));
+  return out;
 }
 
 // ------------------------------------------------------------------ words

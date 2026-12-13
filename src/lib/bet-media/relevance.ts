@@ -25,8 +25,10 @@
 // price ("Hyperliquid TSLA perp drops") is not the coin's price. Recall additions: team nicknames and cities (a
 // checked-in table per league, teams.ts), tickers and more coins, name variants. Forward marks carry the version they
 // were written under; version 2's marks belong to 2026-12-09-bet-media-forward-v2.
+// Version 3 (2026-12-13, betsmedia3 stage C) changes weather questions only: whole weather words, and a weather word
+// in the title is not a place. Its marks belong to 2026-12-13-bet-media-forward-v3.
 
-export const MATCH_VERSION = 2;
+export const MATCH_VERSION = 3;
 
 import { gameSides, teamsFor } from "./teams.ts";
 
@@ -305,7 +307,10 @@ const AWARDS: Array<[RegExp, string, RegExp]> = [
   [/\bmvp\b/i, "MVP", /\bmvp\b/i],
 ];
 const STATES = "alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|florida|georgia|hawaii|idaho|illinois|indiana|iowa|kansas|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|new hampshire|new jersey|new mexico|new york|north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|rhode island|south carolina|south dakota|tennessee|texas|utah|vermont|virginia|washington|west virginia|wisconsin|wyoming|district of columbia";
-const WEATHER_ASK = /\b(temperatures?|heat\w*|cold|freez\w*|frost|snow\w*|rain\w*|storm\w*|forecast|record (?:high|low)|degrees|winds?|gusts?|blizzard|flood\w*|hurricane|tornado\w*)\b/i;
+// Version 3 (2026-12-13): whole weather words only. Version 2 took "heat\w*", "snow\w*" and "rain\w*", so "Miami Heat"
+// and Austin Reaves' "Snowtime" sweater were read as Miami's and Austin's weather (betsmedia3-relevance-live.json: every
+// one of the 13 weather pairs the live cards showed on 2026-12-12 was about something else). "Heat" alone is a team.
+const WEATHER_ASK = /\b(weather|temperatures?|heat ?waves?|heat index|heat advisory|extreme heat|record heat|cold|freeze|freezing|frost|snow|snowfall|snowstorms?|snowy|snowing|rain|rains|rainfall|rainy|raining|rainstorms?|storms?|stormy|forecasts?|record (?:high|low)s?|degrees|winds?|gusts?|blizzards?|floods?|flooding|flooded|hurricanes?|tornado(?:es|s)?)\b/i;
 const STOP = new Set(
   "will who what when which where how many much the a an in on of by for to at is are be been was were before after above below between over under than and or vs with from into their his her its this that these those any all some each next first last new get gets have has had do does did not than then there here end ends ending during say says said hit hits reach reaches least most more less another again officially official announced"
     .split(" "),
@@ -523,7 +528,10 @@ export function profileOf(e: EventIn): Profile {
   }
   // --- weather
   if (e.subject === "Weather" && /\b(temperature|rain|snow|wind|hurricane|storm)\b/i.test(title)) {
-    return { ...base, kind: "weather", needTitle: Math.min(1, titleEnts.length), needOutcome: titleEnts.length === 0, ask: WEATHER_ASK, askLabel: "the weather there", beforeCloseDays: 7 };
+    // A weather word taken from the title ("Rain in Dallas") is not a place: the headline must name the place (version 3).
+    const places = entities.filter((x) => !(x.from === "title" && WEATHER_ASK.test(x.name)));
+    const placeTitle = places.filter((x) => x.from === "title");
+    return { ...base, entities: places, kind: "weather", needTitle: Math.min(1, placeTitle.length), needOutcome: placeTitle.length === 0, ask: WEATHER_ASK, askLabel: "the weather there", beforeCloseDays: 7 };
   }
   // --- box office
   if (/\b(box office|opening weekend|domestic gross|weekend gross)\b/i.test(title)) {

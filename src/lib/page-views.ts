@@ -23,6 +23,11 @@ export type ViewDef = {
   words?: string;
   /** Element ids that live in this sub-tab (old #links). A trailing * matches a prefix. */
   anchors?: readonly string[];
+  /**
+   * Off the sub-tab row (tabs1, proposal 11): still opened by its address (?v=), the memory, the search and keys, and
+   * still inside Everything; the row shows it only while it is the open one. Nothing is deleted.
+   */
+  offBar?: boolean;
 };
 export type TabViews = {
   views: readonly ViewDef[];
@@ -30,6 +35,11 @@ export type TabViews = {
   fallback: string;
   /** Dashboard-grid cards (desk.tsx card ids) and the sub-tab each sits in; "a b" puts a card in two. */
   cards?: Readonly<Record<string, string>>;
+  /**
+   * The sub-tab a first visit opens instead, when the page says its default has nothing in it today (tabs1 stage A:
+   * Politics opened on "No question is paired on both exchanges right now"). Never overrides an address or a memory.
+   */
+  whenEmpty?: string;
 };
 
 export const ALL_VIEW = "all";
@@ -91,6 +101,7 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
   },
   politics: {
     fallback: "same",
+    whenEmpty: "busiest",
     views: [
       { key: "same", label: "On both exchanges", hint: "Same names on both venues: what Kalshi and Polymarket pay on the same contests", words: "same names both venues compare" },
       { key: "busiest", label: "Busiest questions", hint: "Kalshi's and Polymarket's busiest political questions over the last 24 hours", words: "busiest 24 hours nomination election" },
@@ -105,7 +116,8 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
       { key: "stream", label: "News stream", hint: "Press releases, regulators, markets and crypto news as they land", words: "stream press releases regulators latest" },
       { key: "company", label: "By company", hint: "Headlines by company and market", words: "company ticker headlines" },
       { key: "readers", label: "Every reader", hint: "News from every reader the site has", words: "every reader sources feeds" },
-      { key: "themes", label: "AI, health and films", hint: "AI models: attention and releases; drug approvals, recalls and wastewater; films", words: "ai models health fda recalls wastewater films tmdb" },
+      // tabs1 proposal 11 (owner: yes): film dates and wastewater are not trading news, so this part left the row.
+      { key: "themes", label: "AI, health and films", hint: "AI models: attention and releases; drug approvals, recalls and wastewater; films", words: "ai models health fda recalls wastewater films tmdb", offBar: true },
     ],
   },
   macro: {
@@ -157,6 +169,7 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
     views: [
       { key: "overview", label: "Overview", hint: "Every commodity on one table: price, curve, stocks, positioning; the next releases; spreads and ratios", words: "overview table spreads ratios releases crack crush" },
       { key: "cards", label: "By commodity", hint: "One card per commodity, by group: energy, metals, grains, softs, livestock", words: "cards energy metals grains softs livestock oil gold copper wheat corn cattle hogs", anchors: ["commod-*"] },
+      { key: "shortages", label: "Potential shortages", hint: "Which commodities read tight: stocks, the futures curve, price, positioning and supply shocks, ranked, each with its figure and date; then the companies tied to each and how their shares have moved with it", words: "shortage shortages tight tightness scarce inventories stocks backwardation deficit companies benefit producers miners exposed exposure hurt royalty", anchors: ["shortages", "shortage-*", "companies", "companies-*"] },
       { key: "shock", label: "Supply-shock watch", hint: "What the news says about supply this week, by commodity", words: "supply shock strike outage export ban drought headlines", anchors: ["supply-shock"] },
       { key: "weather", label: "Weather and crops", hint: "Drought, El Niño, crop condition and progress (USDA)", words: "weather drought nino crop condition progress usda", anchors: ["weather-crops"] },
       { key: "lanes", label: "Shipping chokepoints", hint: "Shipping chokepoints (IMF PortWatch): a card and chart for each sea lane", words: "chokepoints suez hormuz panama malacca portwatch shipping lanes", anchors: ["chokepoints"] },
@@ -205,6 +218,8 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
   },
   live: {
     fallback: "now",
+    // tabs1 stage A: with the market shut, "Right now" has nothing to say; open on catalysts and movers instead.
+    whenEmpty: "movers",
     views: [
       { key: "now", label: "Right now", hint: "The session lead and what changed in the last 15 minutes", words: "now session lead changed 15 minutes" },
       { key: "tape", label: "Internals, charts and strips", hint: "Breadth, the fear curve, put/call and rotation; SPY and QQQ today with VWAP; Explosive and Under $10 names moving now; Bitcoin and ether funding, open interest and forced closes", words: "breadth fear curve put call rotation internals spy qqq vwap intraday chart explosive under 10 moving bitcoin ether funding open interest" },
@@ -253,7 +268,7 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
   buy: {
     fallback: "bets",
     views: [
-      { key: "bets", label: "Bets", hint: "Bets where an outside reference beats the price after fees; the best price across venues", words: "bets reference fees best price venues line shopping", anchors: ["bets", "best-price"] },
+      { key: "bets", label: "Bets", hint: "Best bets right now, each with its reason; bets where an outside reference beats the price after fees", words: "best bets reason why lock-in outside view reference fees best price venues line shopping", anchors: ["best-bets", "bets", "best-price"] },
       { key: "stocks", label: "Stocks", hint: "Big movers to watch and the stocks to own (monthly)", words: "stocks movers own monthly picks engine", anchors: ["stocks", "movers"] },
       { key: "coins", label: "Coins", hint: "Coins most likely to make a big move, either way", words: "coins crypto big move", anchors: ["coins"] },
       { key: "record", label: "Records and what is next", hint: "Each list's record, and the lists that are coming next", words: "record coming next", anchors: ["records", "coming"] },
@@ -429,6 +444,24 @@ export function resolveView(tab: Tab, fromAddress: string | null | undefined, re
   return def.fallback;
 }
 
+/** Whether a tab opened on its default only because nothing named a sub-tab (no valid address, link or memory). */
+export function openedByDefault(tab: Tab, asked: string | null | undefined, remembered: string | null | undefined): boolean {
+  const def = viewsOf(tab);
+  if (!def) return false;
+  const valid = (k: string | null | undefined) => !!k && (k.trim().toLowerCase() === ALL_VIEW || def.views.some((v) => v.key === k.trim().toLowerCase()));
+  return !valid(asked) && !valid(remembered);
+}
+
+/**
+ * The sub-tab to switch to because the default is empty today, or null to stay: only when the open sub-tab is the
+ * default and it was opened as the default (not asked for by the address, the memory, a link or the reader).
+ */
+export function viewWhenDefaultEmpty(tab: Tab, opts: { active: string; byDefault: boolean; empty: boolean }): string | null {
+  const def = viewsOf(tab);
+  if (!def?.whenEmpty || !opts.empty || !opts.byDefault || opts.active !== def.fallback) return null;
+  return def.views.some((v) => v.key === def.whenEmpty) ? def.whenEmpty : null;
+}
+
 /** The sub-tab an element id lives in, when the list above names it; null leaves the open sub-tab alone. */
 export function viewForAnchor(tab: Tab, id: string): string | null {
   const def = viewsOf(tab);
@@ -447,7 +480,8 @@ export function digitView(tab: Tab, key: string): string | null {
   const def = viewsOf(tab);
   if (!def || !/^[0-9]$/.test(key)) return null;
   if (key === "0") return ALL_VIEW;
-  return def.views[Number(key) - 1]?.key ?? null;
+  // Numbered as the row shows them (a sub-tab off the row has no number).
+  return def.views.filter((v) => !v.offBar)[Number(key) - 1]?.key ?? null;
 }
 
 /** The remembered sub-tab per tab, as stored; anything malformed reads as empty. */

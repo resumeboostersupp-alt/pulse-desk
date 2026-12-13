@@ -17,6 +17,10 @@ import { Status } from "@/components/ui/status";
 import { closesText } from "@/components/ui/bet-format";
 import { MediaSection, ReadingChip, SentimentSection } from "@/components/bet-media-sections";
 import { ViewChip } from "@/components/bet-outside-view";
+import { SORT_WORD, VIEW_SORTS, type ViewRow, type ViewSort } from "@/lib/bet-outside/view-board";
+import { OUTSIDE_VIEW_TESTS } from "@/lib/bet-outside/outside-view";
+import { STANCE_MEASURED } from "@/lib/bet-media/stance";
+import { READING_STALE_HOURS } from "@/lib/bet-media/read";
 import { RowList } from "@/components/ui/detail-drawer";
 import { View, usePageView } from "@/components/ui/page-views";
 
@@ -149,7 +153,7 @@ function Card({ card, paths, reading, onEdge, showVenue }: { card: EventCard; pa
               </p>
             </>
           ) : (
-            <p className="mt-0.5 text-muted">No price for any outcome right now.</p>
+            <p className="mt-0.5 text-muted">{card.partial ? card.partial.line : "No price for any outcome right now."}</p>
           )}
         </section>
         <section aria-label="Our record at this price">
@@ -214,7 +218,30 @@ function Card({ card, paths, reading, onEdge, showVenue }: { card: EventCard; pa
  * the day, and chips for what the full card leads with (money on the table, a site pick, the reading). Every figure
  * is the card's own; pressing the line opens the whole card.
  */
-function EventLine({ card, reading, showVenue }: { card: EventCard; reading: ValueBoard["readings"][string] | undefined; showVenue: boolean }) {
+/** The board's outside-view columns for one event, from its stored row: the figures the board sorts and filters by. */
+function ViewColumns({ row }: { row: ViewRow | undefined }) {
+  if (!row) return <span className="hidden shrink-0 text-[11px] text-muted lg:inline" title="No other venue or stored forecast prices this question, no related question was found elsewhere, and no matched story is stored.">no outside evidence</span>;
+  const has = row.chance != null && row.sources > 0;
+  const gap = row.gap == null ? null : Math.round(row.gap * 100);
+  return (
+    <span className="hidden shrink-0 items-center gap-1.5 text-[11px] lg:inline-flex">
+      {has ? (
+        <span className={`rounded-full border px-1.5 ${row.beyond ? "border-primary/50 text-primary" : "border-border text-muted"}`} title={`Outside view of "${row.label}": ${Math.round((row.chance ?? 0) * 100)}% from ${row.sources} ${row.sources === 1 ? "source" : "sources"} against the market's ${row.market == null ? "–" : `${Math.round(row.market * 100)}%`}; cost to act ${row.cost == null ? "–" : `${(row.cost * 100).toFixed(1)} points`}${row.spread != null ? `; sources ${(row.spread * 100).toFixed(1)} points apart` : ""}. ${row.beyond ? "The gap is larger than fees and spread." : "The gap is within fees or the sources' spread."} Untested (${OUTSIDE_VIEW_TESTS.forward}).`}>
+          outside {Math.round((row.chance ?? 0) * 100)}% · {gap == null ? "–" : `${gap > 0 ? "+" : gap < 0 ? "−" : ""}${Math.abs(gap)}`} · {row.sources} src
+        </span>
+      ) : row.proxies > 0 ? (
+        <span className="rounded-full border border-border px-1.5 text-muted" title="Only a related question elsewhere (a proxy): shown on the card, never counted as an outside view.">proxy only</span>
+      ) : null}
+      {row.coverage7 > 0 && (
+        <span className="rounded-full border border-border px-1.5 text-muted" title={`${row.coverage7} matched ${row.coverage7 === 1 ? "story" : "stories"} in 7 days. Stance toward "${row.label}", one outlet counted at most twice: ${row.stanceYes} support yes, ${row.stanceNo} support no, ${row.stanceNeutral} neutral (${row.stanceWord}).`}>
+          media {row.stanceYes}y/{row.stanceNo}n · {row.coverage7}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function EventLine({ card, reading, row, showVenue }: { card: EventCard; reading: ValueBoard["readings"][string] | undefined; row?: ViewRow; showVenue: boolean }) {
   const p = card.pick;
   const move = p ? card.outcomes.find((o) => o.label === p.label)?.changeDay : null;
   return (
@@ -228,7 +255,7 @@ function EventLine({ card, reading, showVenue }: { card: EventCard; reading: Val
           </span>
           {card.money.length > 0 && <span className="shrink-0 rounded-full border border-up/50 px-1.5 text-[11px] font-medium text-up" title="A set of bets on this event paid more than it cost at the last check; open the card for the figures."><span aria-hidden="true">● </span>money on the table</span>}
           {card.site.state === "pick" && <span className="shrink-0 rounded-full border border-up/50 px-1.5 text-[11px] font-medium text-up" title="A registered test passed for this kind of question; open the card for the pick and its test.">site pick</span>}
-          {reading?.view && reading.view.verdict !== "thin" && <span className="hidden shrink-0 lg:inline"><ViewChip view={reading.view} /></span>}
+          <ViewColumns row={row} />
           {reading && <span className="hidden shrink-0 min-[1700px]:inline"><ReadingChip reading={reading} /></span>}
         </span>
       </span>
@@ -239,7 +266,7 @@ function EventLine({ card, reading, showVenue }: { card: EventCard; reading: Val
             <span className="font-mono text-fg">{pct(p.chance)}</span>
           </span>
         ) : (
-          <span className="whitespace-nowrap text-muted">no price</span>
+          <span className="whitespace-nowrap text-muted" title={card.partial?.line || undefined}>{card.partial ? "partial list" : "no price"}</span>
         )}
         <span className={`w-9 text-right font-mono text-xs sm:text-[13px] ${dayTone(move)}`} title="The pick's move over the last day, in points">{move == null ? "–" : fmtSigned(move * 100, 0)}</span>
       </span>
@@ -290,6 +317,11 @@ export function BetValuePage({ venue, onOpenTests }: { venue: "kalshi" | "polyma
   const read = useServerFn(loadValueBoard);
   const [subject, setSubject] = useState("");
   const [offset, setOffset] = useState(0);
+  // The outside-view columns (betsmedia3): board order and the three evidence filters, all off by default.
+  const [sort, setSort] = useState<ViewSort>("default");
+  const [hasView, setHasView] = useState(false);
+  const [hasMedia, setHasMedia] = useState(false);
+  const [beyond, setBeyond] = useState(false);
   const [board, setBoard] = useState<ValueBoard | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -297,7 +329,7 @@ export function BetValuePage({ venue, onOpenTests }: { venue: "kalshi" | "polyma
   useEffect(() => {
     let live = true;
     setBusy(true);
-    read({ data: { venue, subject, offset } })
+    read({ data: { venue, subject, offset, sort, hasView, hasMedia, beyond } })
       .then((b) => {
         if (!live) return;
         if (isFailed(b)) setFailed(b.failed);
@@ -311,7 +343,7 @@ export function BetValuePage({ venue, onOpenTests }: { venue: "kalshi" | "polyma
     return () => {
       live = false;
     };
-  }, [read, venue, subject, offset, attempt]);
+  }, [read, venue, subject, offset, sort, hasView, hasMedia, beyond, attempt]);
   const name = VENUE[venue];
   const onEdge = onOpenTests
     ? () => {
@@ -383,6 +415,56 @@ export function BetValuePage({ venue, onOpenTests }: { venue: "kalshi" | "polyma
                 </button>
               ))}
             </div>
+            {board.viewSummary && (
+              <div className="rounded-xl border border-border px-3 py-2 sm:px-4" role="group" aria-label="Outside evidence">
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted">What outside sources say, across {subject || "every subject"}</p>
+                <dl className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1 text-[12px] sm:grid-cols-5">
+                  {([
+                    ["Open events", board.viewSummary.events, "Open events in the exchange and subject chosen."],
+                    ["With an outside view", board.viewSummary.withView, "Another venue or a stored forecast prices the same outcome."],
+                    ["With media coverage", board.viewSummary.withMedia, "At least one matched story in the last 7 days."],
+                    ["Gap beyond fees and spread", board.viewSummary.beyond, "The outside view differs from the market by more than the cost to act and than the sources' own spread. Untested."],
+                    ["No outside evidence", board.viewSummary.none, "No same-question source, no related question elsewhere and no matched coverage."],
+                  ] as Array<[string, number, string]>).map(([k, v, t]) => (
+                    <div key={k} title={t}>
+                      <dt className="text-muted">{k}</dt>
+                      <dd className="font-mono text-sm tabular-nums">{v.toLocaleString("en-US")}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="mt-1 text-[12px] text-muted" suppressHydrationWarning>
+                  {board.viewSummary.line}
+                  {board.viewSummary.meanGap != null ? ` The average gap where there is an outside view is ${(board.viewSummary.meanGap * 100).toFixed(1)} points.` : ""}
+                  {board.viewSummary.at ? ` Stored ${et(board.viewSummary.at)}${Date.now() - Date.parse(board.viewSummary.at) > READING_STALE_HOURS * 3600_000 ? ` (stale: ${Math.round((Date.now() - Date.parse(board.viewSummary.at)) / 3600_000)} hours old; the bets run normally rewrites it every half hour)` : ""}.` : ""} Every gap is untested (test <span className="font-mono">{OUTSIDE_VIEW_TESTS.forward}</span>); none is a pick.
+                </p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  <label className="flex min-h-11 items-center gap-1.5 text-sm text-muted">
+                    Order
+                    <select value={sort} onChange={(e) => { setSort(e.target.value as ViewSort); setOffset(0); }} className="min-h-11 rounded-md border border-border bg-surface px-2 text-sm text-fg">
+                      {VIEW_SORTS.map((s) => (
+                        <option key={s} value={s}>{SORT_WORD[s]}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <button type="button" aria-pressed={hasView} onClick={() => { setHasView(!hasView); setOffset(0); }} className={chip(hasView)}>
+                    Has an outside view <span className="ml-1 font-mono text-xs">{board.viewSummary.withView.toLocaleString("en-US")}</span>
+                  </button>
+                  <button type="button" aria-pressed={hasMedia} onClick={() => { setHasMedia(!hasMedia); setOffset(0); }} className={chip(hasMedia)}>
+                    Has media coverage <span className="ml-1 font-mono text-xs">{board.viewSummary.withMedia.toLocaleString("en-US")}</span>
+                  </button>
+                  <button type="button" aria-pressed={beyond} onClick={() => { setBeyond(!beyond); setOffset(0); }} className={chip(beyond)}>
+                    Gap larger than fees and spread <span className="ml-1 font-mono text-xs">{board.viewSummary.beyond.toLocaleString("en-US")}</span>
+                  </button>
+                </div>
+                <Fold inset summary="How the outside columns are made" hint="weights, stance check, what is untested">
+                  <div className="space-y-2 text-xs text-muted">
+                    <p>Outside view: a weighted average of the sources that price the SAME outcome (the other exchange 1.0; a stored forecast or model 0.6, or 1.0 once its own test has passed; a real-money crowd such as PredictIt 0.7; a play-money crowd such as Manifold 0.4; each cut for an old figure or few traders). A related but different question (a proxy) is shown on the card and never counted. The gap is the outside view minus the market's stored chance; "larger than fees and spread" means larger than the distance to the stored ask or bid plus the exchange's fee, and, with two or more sources, larger than how far apart the sources are.</p>
+                    <p>Media stance: each matched headline is read by fixed rules as supporting yes, supporting no or neutral toward the card's outcome. On a held-out sample of {STANCE_MEASURED.holdout.pairs} hand-labelled pairs the rules were right {Math.round(STANCE_MEASURED.holdout.accuracy * 100)} times in 100; "supports yes" was right about {Math.round((STANCE_MEASURED.holdout.yes.precision ?? 0) * 10)} times in 10 on {STANCE_MEASURED.holdout.yes.called} calls, "supports no" about {Math.round((STANCE_MEASURED.holdout.no.precision ?? 0) * 10)} times in 10 on {STANCE_MEASURED.holdout.no.called}. One person labelled every pair and both samples come from the same weeks of news, so expect less on other weeks. One outlet counts at most twice; an official source or a party's own release is not counted as media.</p>
+                    <p>The columns come from a record rewritten by each bets run (about every half hour), so a card opened a little later can show a slightly different figure than its line. A card with no same-question source, no proxy and no matched story reads "no outside evidence": that is most of the board, and it means nothing was found, not that the market is right.</p>
+                  </div>
+                </Fold>
+              </div>
+            )}
             {board.cards.length && !longView ? (
               <>
                 <p className="px-1 text-xs text-muted">One line per event: the market&apos;s pick, its chance and its move over the day. Press a line for the whole card; the arrow keys move between events, Esc closes.</p>
@@ -393,7 +475,7 @@ export function BetValuePage({ venue, onOpenTests }: { venue: "kalshi" | "polyma
                   rowKey={(c) => c.key}
                   title={(c) => c.title}
                   eyebrow={(c) => `${c.subject} · ${VENUE[c.venue]}`}
-                  summary={(c) => <EventLine card={c} reading={board.readings?.[c.key]} showVenue={venue === "both"} />}
+                  summary={(c) => <EventLine card={c} reading={board.readings?.[c.key]} row={board.viewRows?.[c.key]} showVenue={venue === "both"} />}
                   detail={(c) => <Card card={c} paths={board.paths} reading={board.readings?.[c.key]} onEdge={onEdge} showVenue={venue === "both"} />}
                 />
               </>
@@ -404,11 +486,15 @@ export function BetValuePage({ venue, onOpenTests }: { venue: "kalshi" | "polyma
                 ))}
               </div>
             ) : (
-              <p className="px-1 py-3 text-sm text-muted">– No open event here.</p>
+              <p className="px-1 py-3 text-sm text-muted">
+                {hasView || hasMedia || beyond
+                  ? `– No open event here passes the ${[hasView && "outside view", hasMedia && "media coverage", beyond && "gap larger than fees and spread"].filter(Boolean).join(" and ")} filter. Of ${board.viewSummary.events.toLocaleString("en-US")} events in ${subject || "all subjects"}, ${board.viewSummary.withView.toLocaleString("en-US")} have an outside view, ${board.viewSummary.withMedia.toLocaleString("en-US")} have matched coverage and ${board.viewSummary.beyond.toLocaleString("en-US")} have a gap larger than fees and spread. Sources read: the other exchange, Manifold, PredictIt and the site's stored forecasts; turn a filter off to see every event.`
+                  : "– No open event here."}
+              </p>
             )}
             {board.total > board.pageSize && (
               <div className="flex items-center justify-between gap-2 border-t border-border pt-1 text-sm text-muted">
-                <span>{(board.offset + 1).toLocaleString("en-US")}–{Math.min(board.offset + board.pageSize, board.total).toLocaleString("en-US")} of {board.total.toLocaleString("en-US")}, money on the table first, then the most traded</span>
+                <span>{(board.offset + 1).toLocaleString("en-US")}–{Math.min(board.offset + board.pageSize, board.total).toLocaleString("en-US")} of {board.total.toLocaleString("en-US")}{board.scope != null && board.scope !== board.total ? ` (filtered from ${board.scope.toLocaleString("en-US")})` : ""}, {board.sort && board.sort !== "default" ? `${SORT_WORD[board.sort].toLowerCase()} first; events without that figure follow in the usual order` : "money on the table first, then the most traded"}</span>
                 <span className="flex gap-3">
                   <button type="button" disabled={board.offset === 0} onClick={() => setOffset(Math.max(0, board.offset - board.pageSize))} className="min-h-11 px-2 text-primary disabled:text-muted">← Earlier</button>
                   <button type="button" disabled={board.offset + board.pageSize >= board.total} onClick={() => setOffset(board.offset + board.pageSize)} className="min-h-11 px-2 text-primary disabled:text-muted">More →</button>

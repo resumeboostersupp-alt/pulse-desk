@@ -319,3 +319,12 @@ test("the port binds outlet tiers, the syndication fold and the cue helpers in o
   assert.deepEqual(sentimentPort.cues.hits("bitcoin fails to rise", sentimentPort.cues.lex(["rise"], []), null).map((h) => h.dir), [-1], "negation turns a cue round");
   assert.equal(sentimentPort.cues.clauses("Will it rise? Bitcoin falls").length, 2);
 });
+
+test("a stored reading older than three hours is marked stale with its age; an unreadable time is stale too (item 7)", async () => {
+  const { staleReading } = await import("./read.ts");
+  const now = Date.parse("2026-12-13T12:00:00Z");
+  assert.equal(staleReading("2026-12-13T10:00:00Z", now), null);
+  assert.match(staleReading("2026-12-13T05:00:00Z", now)!, /^Stale: this reading is 7 hours old/);
+  assert.match(staleReading("2026-12-10T12:00:00Z", now)!, /3 days old/);
+  assert.match(staleReading("", now)!, /no time/);
+});

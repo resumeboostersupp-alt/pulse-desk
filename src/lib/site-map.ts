@@ -8,14 +8,14 @@ export const SITE_MAP_READ = "2026-12-08";
 export const SITE_MAP: Readonly<Record<string, readonly SiteSection[]>> = {
  "buy":[
   {
+   "text": "Best bets right now",
+   "level": 2,
+   "shows": "One ranked list across Kalshi and Polymarket."
+  },
+  {
    "text": "Bets: where an outside reference beats the price after fees",
    "level": 2,
    "shows": "Kalshi and Polymarket questions that have a source outside the two exchanges, ranked by what is left after the fee at the near end of the reference's own range."
-  },
-  {
-   "text": "Best price across venues, after fees",
-   "level": 2,
-   "shows": "For every question listed on both exchanges: what one share of each side costs on each venue with that venue's fee, which is cheaper, and whether the two listings settle on the same source."
   },
   {
    "text": "Big movers to watch",

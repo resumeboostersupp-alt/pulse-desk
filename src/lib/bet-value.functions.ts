@@ -14,7 +14,7 @@ export const loadValueBoard = createServerFn({ method: "POST" })
     try {
       const { getSql } = await import("@/lib/db");
       const { valueBoard } = await import("@/lib/bet-value.server");
-      return await valueBoard(await getSql(), { venue: String(data?.venue ?? ""), subject: String(data?.subject ?? ""), offset: Number(data?.offset ?? 0) });
+      return await valueBoard(await getSql(), { venue: String(data?.venue ?? ""), subject: String(data?.subject ?? ""), offset: Number(data?.offset ?? 0), sort: String(data?.sort ?? ""), hasView: data?.hasView === true, hasMedia: data?.hasMedia === true, beyond: data?.beyond === true });
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
       return { failed: /timeout|timed out|abort/i.test(message) ? "The event cards took too long to answer." : "The event cards could not be read just now." };

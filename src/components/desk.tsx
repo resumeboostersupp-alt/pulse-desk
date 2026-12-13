@@ -3,7 +3,7 @@ import { PartLoading, TabShell } from "@/components/tab-shell";
 import { afterPaint } from "@/lib/after-paint";
 import { TAB_SWITCH_EVENT } from "@/lib/version-check";
 import { withTick } from "@/lib/kpi";
-import { askedMarket } from "@/lib/market-address";
+import { askedMarket, kindOfSymbol, type AskedMarket } from "@/lib/market-address";
 import { forecastIssueNote } from "@/lib/display-text";
 import { CopyNote } from "@/components/ui/stored-copy";
 import { useUrlText } from "@/components/ui/use-url-state";
@@ -17,6 +17,7 @@ import { useTableKeys } from "@/components/ui/table-keys";
 import { PageTabs } from "@/components/ui/page-tabs";
 import { useCatalystIndex } from "@/components/catalysts";
 import { recordOfLite } from "@/lib/catalysts";
+import { newerPrint } from "@/lib/kpi";
 import { browserStore, readCopy, writeCopy } from "@/lib/stored-copy";
 import { arrowOf } from "@/components/ui/answer-line-text";
 import { AnswerLine } from "@/components/ui/answer-line";
@@ -35,7 +36,8 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { fundLabel, marketClock, fmtSigned, fmtSignedPct, toneOfText } from "@/components/ui/format";
 import { CommandPalette, marketEntry, suggestionEntries, type BoardQuote } from "@/components/ui/command-palette";
 import { groupOpen, parseIds, pushRecent, togglePin, type FinderItem } from "@/components/ui/tab-finder-logic";
-import { NAV, TAB_IDS, groupOf, navItem, recentToShow, resolveTab, type Tab } from "@/lib/nav";
+import { MENU, NAV, TAB_IDS, familyOf, familyTarget, groupOf, menuIdOf, navItem, pageTitle, recentToShow, resolveTab, type Tab } from "@/lib/nav";
+import { FamilyBar } from "@/components/ui/family-bar";
 import { runFailureLabel } from "@/lib/collector-budget";
 import { isStripTab } from "@/lib/signals/registry";
 import { pageEntries, pushRecentKey, type PaletteEntry } from "@/lib/palette";
@@ -54,7 +56,7 @@ import { entryResults } from "@/lib/entry-results";
 import { bandLabel } from "@/lib/events";
 import { loadRecord, type RecordResult, type RecordRow } from "@/lib/ledger.functions";
 import { loadPickRecord, type PickTally } from "@/lib/ledger.functions";
-import { betterPick } from "@/lib/pick-record";
+import { betterPick, betterPickRuleLine } from "@/lib/pick-record";
 import { WeatherForwardRecord } from "@/components/weather-forward-record";
 import { ModelPortfolio } from "@/components/model-portfolio";
 import { Picks } from "@/components/picks";
@@ -122,7 +124,7 @@ import { WATCH_EVENT } from "@/components/watch-star";
 import { BetsPage } from "@/components/bets";
 import { Panel, PanelLink } from "@/components/ui/panel";
 import { PageHeader } from "@/components/ui/page-header";
-import { BackToTop, Boxed, PageViewsProvider, View, ViewBar, ViewCrumb, requestView, usePageView } from "@/components/ui/page-views";
+import { BackToTop, Boxed, DefaultIsEmpty, PageViewsProvider, View, ViewBar, ViewCrumb, requestView, usePageView } from "@/components/ui/page-views";
 import { viewsOf } from "@/lib/page-views";
 import { Pill } from "@/components/ui/pill";
 import { marketStatus } from "@/lib/status";
@@ -134,6 +136,8 @@ import { recommendEvent, type Recommendation } from "@/lib/recommend";
 import { loadProps, type PropBoard } from "@/lib/props.functions";
 import { propsResults } from "@/lib/props-results";
 import { loadWeather, type WeatherCity } from "@/lib/weather.functions";
+import { decidedLine, leadDay, splitDecided } from "@/lib/weather-days";
+import { quietCards, quietLine } from "@/lib/quiet-today";
 import { SCREENS } from "@/lib/screens";
 import { screenResults } from "@/lib/screen-results";
 import { nyClock, PREMARKET_MULTIPLE } from "@/lib/premarket";
@@ -221,6 +225,7 @@ import { loadRecordExtra, type RecordExtra } from "@/lib/record-extra.functions"
 const Under10Wide = lazy(() => import("@/components/under10-wide").then((m) => ({ default: m.Under10Wide })));
 const GrowthCardFor = lazy(() => import("@/components/growth-card").then((m) => ({ default: m.GrowthCardFor })));
 const GrowthCardSummary = lazy(() => import("@/components/growth-card").then((m) => ({ default: m.GrowthCardSummary })));
+const CommodityExposure = lazy(() => import("@/components/commodity-companies").then((m) => ({ default: m.CommodityExposure })));
 const OptionsChain = lazy(() => import("@/components/options-chain").then((m) => ({ default: m.OptionsChain })));
 const UnusualOptions = lazy(() => import("@/components/options-unusual").then((m) => ({ default: m.UnusualOptions })));
 const OptionsExplorer = lazy(() => import("@/components/options-explorer").then((m) => ({ default: m.OptionsExplorer })));
@@ -804,7 +809,9 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
       }
       const kind = params.get("k");
       if (id) {
-        setSelected((cur) => (cur?.id === id ? cur : { id, symbol: params.get("sym") ?? id, name: params.get("n") ?? id, kind: kind === "crypto" || kind === "fx" || kind === "futures" ? kind : "equity", price: 0, change: 0 }));
+        // The kind from ?k=, else from the symbol's shape; a new kind for the same id is taken too (debugall B2).
+        const k: AskedMarket["kind"] = kind === "crypto" || kind === "fx" || kind === "futures" || kind === "equity" ? kind : kindOfSymbol(id);
+        setSelected((cur) => (cur?.id === id && cur.kind === k ? cur : { id, symbol: params.get("sym") ?? id, name: params.get("n") ?? id, kind: k, price: 0, change: 0 }));
       }
     };
     read();
@@ -1159,7 +1166,9 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
   // The live price for the open chart: the tape when it is streaming, else the last print.
   // The loaded chart, only while it is the open market's: another market's series is never read for this page (W15).
   const seriesHere = series && selected && series.id === selected.id ? series : null;
-  const livePrice = selected ? (board?.find((row) => row.id === selected.id)?.price ?? seriesHere?.price ?? null) : null;
+  // The newer of the list's print and the chart's own (dataaudit M25): a thin stock's row can hold a morning print.
+  const headPrint = selected ? newerPrint(board?.find((row) => row.id === selected.id) ?? null, seriesHere) : null;
+  const livePrice = headPrint?.price ?? null;
   // The header follows the board as it streams; before anything is known it shows "–", never 0.00 (audit M1, M2).
   const headPrice = livePrice != null && livePrice > 0 ? livePrice : selected && selected.price > 0 ? selected.price : null;
   // The open chart's daily closes, for a stock's or fund's factor tilt on its backdrop (undefined while the chart loads).
@@ -1172,7 +1181,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
   // The chart's daily volumes and split days, for FINRA's week-matched dark-pool share (finra-ats.ts).
   const chartVolumes = useMemo(() => (selected && selected.kind === "equity" && series && series.id === selected.id ? series.bars.filter((b) => typeof b.v === "number" && Number.isFinite(b.v)).slice(-80).map((b) => [new Date(b.t).toISOString().slice(0, 10), b.v as number] as const) : null), [selected, series]);
   const chartSplitDays = useMemo(() => (series?.events?.splits ?? []).map((sp) => new Date(sp.t).toISOString().slice(0, 10)), [series]);
-  const headChange = selected ? (board?.find((row) => row.id === selected.id)?.change ?? seriesHere?.change ?? (selected.price > 0 ? selected.change : null)) : null;
+  const headChange = selected ? (headPrint?.change ?? (selected.price > 0 ? selected.change : null)) : null;
   const status = useMemo(() => {
     if (!series || !selected || series.id !== selected.id) return null;
     const bars = series.bars.filter((bar) => Number.isFinite(bar.c) && bar.c > 0);
@@ -1268,7 +1277,10 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
     window.addEventListener("keydown", shut);
     return () => window.removeEventListener("keydown", shut);
   }, [moreOpen]);
-  const here = NAV.find((group) => group.items.some((item) => item.id === tab));
+  // tabs1: a part of a merged tab sits where its family's entry sits (Model lists' $1K challenge: Find stocks, not Yours).
+  const here = NAV.find((group) => group.items.some((item) => item.id === menuIdOf(tab)));
+  // The same group as the menu draws it (tabs1: one entry per merged tab).
+  const hereMenu = here ? MENU.find((group) => group.label === here.label) : undefined;
   // Each page names itself in the browser tab and history ("Pulse Desk · Crypto"; the Chart page carries its symbol).
   useEffect(() => {
     const item = navItem(tab);
@@ -1284,12 +1296,15 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
     el.classList.add("page-in");
   }, [tab]);
   // Every page as the finder sees it: name, line and group (the Chart page carries the open market's symbol).
-  const finderItems: FinderItem[] = NAV.flatMap((group) => group.items.map((item) => ({ id: item.id, label: item.id === "markets" && selected ? `${selected.symbol} page` : item.label, hint: item.hint, group: group.label || "Start" })));
+  // tabs1: a part of a merged tab is listed on its own (pins, recents) as "Bets › Polymarket".
+  const finderItems: FinderItem[] = NAV.flatMap((group) => group.items.map((item) => ({ id: item.id, label: item.id === "markets" && selected ? `${selected.symbol} page` : familyOf(item.id) ? pageTitle(item.id) : item.label, hint: item.hint, group: group.label || "Start" })));
+  // The menu's own entries: one per family (under the family's name), so the side column and the phone's sheet are shorter.
+  const menuById = new Map(MENU.flatMap((group) => group.items.map((item) => [item.id, { id: item.id, label: item.id === "markets" && selected ? `${selected.symbol} page` : item.label, hint: item.hint, group: group.label || "Start" } as FinderItem] as const)));
   const finderById = new Map(finderItems.map((item) => [item.id, item]));
   const pinnedItems = pins.map((id) => finderById.get(id)).filter((item): item is FinderItem => !!item);
   // Recent leaves out what is already on screen: the open page, pins, and every page of a group shown open (round 4).
   const hereLabel = here ? here.label || "Start" : undefined;
-  const visibleIds = NAV.filter((group) => !group.label || groupOpen(group.label, hereLabel, openGroups, false)).flatMap((group) => group.items.map((item) => item.id));
+  const visibleIds = MENU.filter((group) => !group.label || groupOpen(group.label, hereLabel, openGroups, false)).flatMap((group) => group.items.map((item) => item.id));
   const recentItems = recentToShow(recent, { current: tab, pinned: pins, visible: visibleIds, max: 4 }).map((id) => finderById.get(id)).filter((item): item is FinderItem => !!item);
   const recentPhone = recent.filter((id) => id !== tab && !pins.includes(id)).slice(0, 4).map((id) => finderById.get(id)).filter((item): item is FinderItem => !!item);
   const paletteRef = useRef<{ selected: string | null; pages: PaletteEntry[] }>({ selected: null, pages: [] });
@@ -1320,16 +1335,21 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
   }, []);
   const badges = useMemo(() => navBadges({ today: nyToday, alerts: alertsToday, releases: CHANGELOG }), [nyToday, alertsToday]);
   /** One page in the side column: the page button, and a pin that shows on hover (always, once pinned). */
-  const navEntry = (item: FinderItem, withHint: boolean) => {
+  /** `asMenu`: the entry stands for its whole family (tabs1): it opens the part used last and is current on any part. */
+  const navEntry = (item: FinderItem, withHint: boolean, asMenu = false) => {
     const pinned = pins.includes(item.id);
-    const badge = badges[item.id as Tab];
+    const fam = asMenu ? familyOf(item.id) : null;
+    const family = fam && fam.host === item.id ? fam : null;
+    const familyCount = family ? family.parts.reduce((sum, p) => sum + (badges[p.tab]?.count ?? 0), 0) : 0;
+    const badge = family ? (familyCount ? { count: familyCount, why: `${familyCount} new today in ${family.label}` } : undefined) : badges[item.id as Tab];
+    const current = family ? menuIdOf(tab) === item.id : tab === item.id;
     return (
       <div key={item.id} className="group/nav relative">
         {/* Round 3: the nav is label only; the page's line is its tooltip (and the finder's text), so the column is not a wall of words. */}
         <button
           type="button"
-          onClick={() => go(item.id as Tab)}
-          aria-current={tab === item.id ? "page" : undefined}
+          onClick={() => go(family ? familyTarget(item.id as Tab, recent) : (item.id as Tab))}
+          aria-current={current ? "page" : undefined}
           title={item.hint}
           className="nav-item pr-8"
         >
@@ -1487,7 +1507,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
   const boardAt = checkedAt;
 
   const tabLabel = tab === "markets" && selected ? marketTitle(selected) : navItem(tab)?.label ?? "Today";
-  const groupLabel = groupOf(tab);
+  const groupLabel = groupOf(menuIdOf(tab));
   return (
     <DeskLayoutProvider>
     <PageViewsProvider tab={tab}>
@@ -1536,10 +1556,10 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
             <button type="button" onClick={openPalette} aria-label="Search the site" title={`Search pages, sections, markets, tests (${isMac ? "⌘K" : "Ctrl K"})`} className="mb-2 grid h-9 w-9 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-fg">
               <Search size={16} aria-hidden="true" />
             </button>
-            {NAV.map((group) => {
+            {MENU.map((group) => {
               const label = group.label || "Start";
               const Icon = GROUP_ICON[label] ?? LayoutGrid;
-              const current = here === group;
+              const current = here?.label === group.label;
               return (
                 <Tooltip key={label} tip={label} side="right">
                   <button
@@ -1577,7 +1597,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
               {/* nav2b: three shortcuts at the top. They link to pages that also stay where they were in the groups below. */}
               <div className="pb-2">
                 <p className="t-label flex items-center gap-1.5 px-2.5 pb-1 pt-1"><Sun size={12} aria-hidden="true" />Start here</p>
-                {(["today", "buy", "desk"] as const).map((id) => finderById.get(id)).filter((item): item is FinderItem => !!item).map((item) => navEntry(item, false))}
+                {(["today", "buy", "desk"] as const).map((id) => menuById.get(id)).filter((item): item is FinderItem => !!item).map((item) => navEntry(item, false, true))}
               </div>
               {pinnedItems.length > 0 && (
                 <div className="pb-2">
@@ -1591,9 +1611,9 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                   {recentItems.map((item) => navEntry(item, false))}
                 </div>
               )}
-              {NAV.map((group) => {
+              {MENU.map((group) => {
                 const label = group.label || "Start";
-                const current = here === group;
+                const current = here?.label === group.label;
                 const open = groupOpen(label, here ? here.label || "Start" : undefined, openGroups, false);
                 const Icon = GROUP_ICON[label] ?? LayoutGrid;
                 return (
@@ -1609,11 +1629,11 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                         <span className="flex-1">{group.label}</span>
                         {current && <span className="sr-only">, you are here</span>}
                         {/* nav2c: a closed group shows the sum of its pages' "new today" marks, so a mark is not hidden by the fold. */}
-                        {!open && (() => { const n = group.items.reduce((sum, item) => sum + (badges[item.id as Tab]?.count ?? 0), 0); return n ? <span className="nav-badge" title={`${n} new today on the pages in this group`}><span aria-hidden="true">{n}</span><span className="sr-only">, {n} new today on the pages in this group</span></span> : null; })()}
+                        {!open && (() => { const n = (NAV.find((g) => g.label === group.label)?.items ?? group.items).reduce((sum, item) => sum + (badges[item.id as Tab]?.count ?? 0), 0); return n ? <span className="nav-badge" title={`${n} new today on the pages in this group`}><span aria-hidden="true">{n}</span><span className="sr-only">, {n} new today on the pages in this group</span></span> : null; })()}
                         <ChevronRight size={13} aria-hidden="true" className={`shrink-0 transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`} />
                       </button>
                     )}
-                    {open && <div className={group.label ? "ml-[1.0625rem] border-l border-border pb-1 pl-2" : "pb-1"}>{group.items.map((item) => navEntry(finderById.get(item.id)!, false))}</div>}
+                    {open && <div className={group.label ? "ml-[1.0625rem] border-l border-border pb-1 pl-2" : "pb-1"}>{group.items.map((item) => navEntry(menuById.get(item.id)!, false, true))}</div>}
                   </div>
                 );
               })}
@@ -1636,6 +1656,8 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
             <nav aria-label="Breadcrumb" className="crumb hidden lg:flex">
               <span className="text-muted">{groupLabel}</span>
               <ChevronRight size={13} aria-hidden="true" className="shrink-0 text-muted" />
+              {/* tabs1: group › family › part, for a part of a merged tab. */}
+              {familyOf(tab) ? (<><span className="text-muted">{familyOf(tab)!.label}</span><ChevronRight size={13} aria-hidden="true" className="shrink-0 text-muted" /></>) : null}
               <span className="truncate font-medium text-fg" aria-current="page">{tabLabel}</span>
               {/* nav2: tab › sub-tab. */}
               <ViewCrumb>{(label) => (<span className="hidden min-w-0 items-center gap-1.5 min-[1680px]:flex"><ChevronRight size={13} aria-hidden="true" className="shrink-0 text-muted" /><span className="truncate text-muted">{label}</span></span>)}</ViewCrumb>
@@ -1660,16 +1682,16 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
             </button>
           </div>
           {/* Where you are, and the pages beside it, for any page that is not on the bottom bar. */}
-          {!PRIMARY.some((item) => item.id === tab) && here && here.items.length > 1 && (
-            <nav aria-label={here.label || "Pages"} className="no-scrollbar flex items-center gap-1 overflow-x-auto border-t border-border px-3 py-1.5 lg:hidden">
-              <span className="t-label shrink-0 pr-1">{here.short ?? here.label}</span>
-              {here.items.map((item) => (
+          {!PRIMARY.some((item) => item.id === menuIdOf(tab)) && hereMenu && hereMenu.items.length > 1 && (
+            <nav aria-label={hereMenu.label || "Pages"} className="no-scrollbar flex items-center gap-1 overflow-x-auto border-t border-border px-3 py-1.5 lg:hidden">
+              <span className="t-label shrink-0 pr-1">{hereMenu.short ?? hereMenu.label}</span>
+              {hereMenu.items.map((item) => (
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => go(item.id)}
-                  aria-current={tab === item.id ? "page" : undefined}
-                  className={`min-h-11 shrink-0 whitespace-nowrap rounded-md px-3 text-sm ${tab === item.id ? "bg-surface-3 font-medium text-fg shadow-[inset_0_-2px_0_var(--color-primary)]" : "text-muted hover:text-fg"}`}
+                  onClick={() => go(familyTarget(item.id, recent))}
+                  aria-current={menuIdOf(tab) === item.id ? "page" : undefined}
+                  className={`min-h-11 shrink-0 whitespace-nowrap rounded-md px-3 text-sm ${menuIdOf(tab) === item.id ? "bg-surface-3 font-medium text-fg shadow-[inset_0_-2px_0_var(--color-primary)]" : "text-muted hover:text-fg"}`}
                 >
                   {item.id === "markets" && selected ? `${selected.symbol} page` : item.label}
                 </button>
@@ -1681,6 +1703,8 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
         <AlertsPoller />
         {/* Long pages get a row of their sections to jump between (round 2: findability first). */}
         <JumpBar tab={tab} onSeen={onSeenSections} />
+        {/* tabs1: a part of a merged tab shows its family's parts above it (Bets: Kalshi, Polymarket, Both exchanges). */}
+        <FamilyBar tab={tab} onGo={go} />
         {/* Pages whose own content starts with a card get the shared page header (round 2): name, one line, group. */}
         {shell ? <TabShell tab={tab} label={tabLabel} /> : (<>
         {DESK_HEADED[tab] && (
@@ -1839,7 +1863,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
             </>} />
           </>
         ) : tab === "politics" ? (
-          <>{failedNote([["politics", "politics markets"]])}<PoliticsPage data={politics} after={<><View k="questions"><PoliticsGroups data={politics} /></View><View k="money"><PoliticsSweepCard /></View><View k="money"><PoliticsSweep2Card /></View><View k="record"><BetsStrategy tab="politics" onOpenTests={() => go("report")} /></View></>} /></>
+          <>{failedNote([["politics", "politics markets"]])}{/* tabs1 stage A: nothing paired on both exchanges: open on Busiest questions. */}<DefaultIsEmpty tab="politics" empty={politics ? politics.matches.length === 0 : null} /><PoliticsPage data={politics} after={<><View k="questions"><PoliticsGroups data={politics} /></View><View k="money"><PoliticsSweepCard /></View><View k="money"><PoliticsSweep2Card /></View><View k="record"><BetsStrategy tab="politics" onOpenTests={() => go("report")} /></View></>} /></>
         ) : tab === "picks" ? (
           <>
             <BackdropStrip />
@@ -2048,14 +2072,20 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                         )}
                       </h1>
                     </div>
-                    <TickerPrice market={selected} fallback={{ price: headPrice, asOf: board?.find((q) => q.id === selected.id)?.asOf ?? (seriesHere ? seriesHere.asOf : null) }} change={headPrice != null ? headChange : null} lastClose={seriesHere?.bars.at(-1)?.c ?? null} />
+                    <TickerPrice market={selected} fallback={{ price: headPrice, asOf: headPrint?.asOf ?? null }} change={headPrice != null ? headChange : null} lastClose={seriesHere?.bars.at(-1)?.c ?? null} />
                   </div>
+                  {/* dataaudit M27: an id no source knows drew a page of dashes and "Upstream 404". */}
+                  {seriesError && /\b404\b/.test(seriesError) && !seriesHere && !board?.some((q) => q.id === selected.id) && (
+                    <p className="mt-2 rounded-md border border-border bg-surface-2 px-3 py-2 text-sm">
+                      No market called <span className="font-mono">{selected.id}</span> was found: no source has prices for it, so the figures below are empty. Check the symbol, or use the search to find the market (a currency pair is written EURUSD).
+                    </p>
+                  )}
                   <TickerStrip
                     market={selected}
                     bars={seriesHere?.bars ?? []}
                     meta={seriesHere?.meta}
                     livePrice={livePrice}
-                    liveAt={board?.find((q) => q.id === selected.id)?.asOf ?? (seriesHere ? seriesHere.asOf : null)}
+                    liveAt={headPrint?.asOf ?? null}
                     profile={tickerProfile}
                     compare={compare?.id ?? null}
                     onCompare={(typed) => {
@@ -2208,6 +2238,10 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                               <StockFactsCard symbol={selected.symbol} />
                             </div>
                           )}
+                          {/* shortages B: the commodities this company (or fund) is listed under, with how its shares have moved with each; nothing when it is in no list. */}
+                          {selected.kind === "equity" && (
+                            <Suspense fallback={null}><div className="mb-4 empty:hidden"><CommodityExposure symbol={selected.symbol} /></div></Suspense>
+                          )}
                           {selected.kind === "equity" && (
                             <>
                               {!fundHere && (
@@ -2300,10 +2334,10 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
         <ul className="mx-auto grid max-w-lg grid-cols-5">
           {PRIMARY.map(({ id, label, Icon }) => {
-            const on = tab === id && !moreOpen;
+            const on = menuIdOf(tab) === id && !moreOpen;
             return (
               <li key={id}>
-                <button type="button" onClick={() => go(id)} aria-current={on ? "page" : undefined} className={`flex h-16 w-full flex-col items-center justify-center gap-1 text-xs ${on ? "font-semibold text-primary" : "text-muted hover:text-fg"}`}>
+                <button type="button" onClick={() => go(familyTarget(id, recent))} aria-current={on ? "page" : undefined} className={`flex h-16 w-full flex-col items-center justify-center gap-1 text-xs ${on ? "font-semibold text-primary" : "text-muted hover:text-fg"}`}>
                   <span className={`grid h-7 w-12 place-items-center rounded-full ${on ? "bg-primary/15" : ""}`}><Icon size={19} aria-hidden="true" /></span>
                   {label}
                 </button>
@@ -2311,9 +2345,9 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
             );
           })}
           <li>
-            <button type="button" onClick={() => setMoreOpen((open) => !open)} aria-expanded={moreOpen} aria-controls="more-sheet" className={`flex h-16 w-full flex-col items-center justify-center gap-1 text-xs ${moreOpen || !PRIMARY.some((item) => item.id === tab) ? "font-semibold text-primary" : "text-muted hover:text-fg"}`}>
-              <span className={`grid h-7 w-12 place-items-center rounded-full ${moreOpen || !PRIMARY.some((item) => item.id === tab) ? "bg-primary/15" : ""}`}>{moreOpen ? <X size={19} aria-hidden="true" /> : <LayoutGrid size={19} aria-hidden="true" />}</span>
-              {!moreOpen && !PRIMARY.some((item) => item.id === tab) ? <span className="max-w-full truncate px-1">{NAV.flatMap((group) => group.items).find((item) => item.id === tab)?.label ?? "More"}</span> : "More"}
+            <button type="button" onClick={() => setMoreOpen((open) => !open)} aria-expanded={moreOpen} aria-controls="more-sheet" className={`flex h-16 w-full flex-col items-center justify-center gap-1 text-xs ${moreOpen || !PRIMARY.some((item) => item.id === menuIdOf(tab)) ? "font-semibold text-primary" : "text-muted hover:text-fg"}`}>
+              <span className={`grid h-7 w-12 place-items-center rounded-full ${moreOpen || !PRIMARY.some((item) => item.id === menuIdOf(tab)) ? "bg-primary/15" : ""}`}>{moreOpen ? <X size={19} aria-hidden="true" /> : <LayoutGrid size={19} aria-hidden="true" />}</span>
+              {!moreOpen && !PRIMARY.some((item) => item.id === menuIdOf(tab)) ? <span className="max-w-full truncate px-1">{NAV.flatMap((group) => group.items).find((item) => item.id === tab)?.label ?? "More"}</span> : "More"}
             </button>
           </li>
         </ul>
@@ -2339,7 +2373,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                 </div>
               )}
             </div>
-            {(NAV.map((group) => ({ ...group, label: group.label || "Start" })) as Array<{ label: string; items: Array<{ id: Tab; label: string; hint: string; section?: string }> }>).map((group) => (
+            {(MENU.map((group) => ({ ...group, label: group.label || "Start" })) as Array<{ label: string; items: Array<{ id: Tab; label: string; hint: string; section?: string }> }>).map((group) => (
               <section key={group.label} className="py-2">
                 <h2 className={`px-1 pb-1.5 text-sm font-semibold ${here && (here.label || "Start") === group.label ? "text-primary" : "text-fg/90"}`}>{group.label}</h2>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -2347,12 +2381,12 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                     <button
                       key={`${item.id}|${item.section ?? ""}`}
                       type="button"
-                      onClick={() => go(item.id)}
-                      aria-current={tab === item.id && !item.section ? "page" : undefined}
-                      className={`min-h-14 rounded-xl border px-3 py-2 text-left ${tab === item.id && !item.section ? "border-2 border-primary bg-primary/10" : "border-border bg-bg hover:bg-surface-2"}`}
+                      onClick={() => go(familyTarget(item.id, recent))}
+                      aria-current={menuIdOf(tab) === item.id && !item.section ? "page" : undefined}
+                      className={`min-h-14 rounded-xl border px-3 py-2 text-left ${menuIdOf(tab) === item.id && !item.section ? "border-2 border-primary bg-primary/10" : "border-border bg-bg hover:bg-surface-2"}`}
                     >
-                      <span className={`block text-sm ${tab === item.id && !item.section ? "font-semibold text-primary" : "font-medium"}`}>
-                        {tab === item.id && !item.section ? <span className="sr-only">Current page: </span> : null}
+                      <span className={`block text-sm ${menuIdOf(tab) === item.id && !item.section ? "font-semibold text-primary" : "font-medium"}`}>
+                        {menuIdOf(tab) === item.id && !item.section ? <span className="sr-only">Current page: </span> : null}
                         {item.id === "markets" && selected && !item.section ? `${selected.symbol} page` : item.label}
                       </span>
                       <span className="block text-xs leading-snug text-muted">{item.hint}</span>
@@ -2404,11 +2438,13 @@ function loadWatch(): WatchItem[] {
 
 // The pages and their groups live in src/lib/nav.ts (round 4), with the aliases old and guessed addresses route by.
 /** The phone's bottom bar. Everything else is under More. */
+// tabs1: Kalshi and Polymarket are one Bets tab and Holdings is part of My desk, so the bar shows the families and the
+// "Start here" trio (Today, What to buy, My desk); each entry is current on any part of its family.
 const PRIMARY: Array<{ id: Tab; label: string; Icon: typeof Sun }> = [
   { id: "today", label: "Today", Icon: Sun },
-  { id: "kalshi", label: "Kalshi", Icon: Target },
-  { id: "polymarket", label: "Polymarket", Icon: Gauge },
-  { id: "holdings", label: "Holdings", Icon: Wallet },
+  { id: "buy", label: "Buy", Icon: Gauge },
+  { id: "kalshi", label: "Bets", Icon: Target },
+  { id: "desk", label: "My desk", Icon: Wallet },
 ];
 /**
  * Pages whose own component opens straight into a card, without a page title: the desk draws the shared PageHeader
@@ -2592,6 +2628,10 @@ function Today({
   const games = (nfl?.games ?? []).filter((game) => game.state === "pre").slice(0, 3);
   const statesOn = (macro ?? []).flatMap((reading) => reading.states.filter((state) => state.on).map((state) => state.label));
   const soon = (catalysts ?? []).slice(0, 5);
+  // tabs1 stage A: cards with nothing to say today fold into one "Quiet today" line (src/lib/quiet-today.ts).
+  const quiet = quietCards({ watch: watch.length, games: nfl ? games.length : null, statesOn: macro ? statesOn.length : null, soon: catalysts ? soon.length : null });
+  const [showQuiet, setShowQuiet] = useState(false);
+  const isQuiet = (id: string) => !showQuiet && quiet.some((c) => c.id === id);
 
   return (
     <div className="space-y-4">
@@ -2630,6 +2670,14 @@ function Today({
       <View k="around" className="desk-full pt-2">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">Around the desk</h2>
         <p className="mt-0.5 text-sm text-muted">A green badge means a figure was scored on history it was not built on; grey means it was scored and showed nothing.</p>
+        {quietLine(quiet) ? (
+          <p className="mt-2 text-sm text-muted">
+            {showQuiet ? `${quiet.length} quiet card${quiet.length === 1 ? "" : "s"} shown below.` : quietLine(quiet)}{" "}
+            <button type="button" onClick={() => setShowQuiet((v) => !v)} className="min-h-11 text-primary underline underline-offset-2 sm:min-h-0">
+              {showQuiet ? "Fold them again" : "Show them"}
+            </button>
+          </p>
+        ) : null}
       </View>
         <DeskCard tab="today" id="record" title="Track record" span={4} pinnable={false}>
         <Card title="Track record" badge={<Badge tone={graded ? "scored" : "pending"}>{graded ? "Graded live" : "Filling in"}</Badge>} action="See the full record" onAction={() => onGo("record")}>
@@ -2669,7 +2717,7 @@ function Today({
 
         </DeskCard>
 
-        <DeskCard tab="today" id="watchlist" title="Your watchlist" span={4} pinnable={false}>
+        <DeskCard tab="today" id="watchlist" quiet={isQuiet("watchlist")} title="Your watchlist" span={4} pinnable={false}>
         <Card title="Your watchlist" action={watch.length ? undefined : "Find a market"} onAction={() => onGo("screener")}>
           {!watch.length && <p className="text-sm text-muted">Nothing starred yet. Open any market's chart and press the star to keep it here.</p>}
           <ul className="divide-y divide-border">
@@ -2732,7 +2780,7 @@ function Today({
 
         </DeskCard>
 
-        <DeskCard tab="today" id="games" title="Next games" span={4} pinnable={false}>
+        <DeskCard tab="today" id="games" quiet={isQuiet("games")} title="Next games" span={4} pinnable={false}>
         <Card title="Next games" badge={<Badge tone="scored">Picks scored</Badge>} action="All games" onAction={() => onGo("nfl")}>
           {!nfl && <p className="text-sm text-muted">Loading games…</p>}
           {nfl && !games.length && <p className="text-sm text-muted">No games left to kick off this week.</p>}
@@ -2755,7 +2803,7 @@ function Today({
 
         </DeskCard>
 
-        <DeskCard tab="today" id="macro" title="Macro states on now" span={4} pinnable={false}>
+        <DeskCard tab="today" id="macro" quiet={isQuiet("macro")} title="Macro states on now" span={4} pinnable={false}>
         <Card title="Macro states on now" badge={<Badge tone="none">No edge on history</Badge>} action="Open macro" onAction={() => onGo("macro")}>
           {!macro && <p className="text-sm text-muted">Loading readings…</p>}
           {macro && !statesOn.length && <p className="text-sm text-muted">None of the thirteen states is on.</p>}
@@ -2768,7 +2816,7 @@ function Today({
 
         </DeskCard>
 
-        <DeskCard tab="today" id="coming" title="Coming up" span={4} pinnable={false}>
+        <DeskCard tab="today" id="coming" quiet={isQuiet("coming")} title="Coming up" span={4} pinnable={false}>
         <Card title="Coming up" action="Earnings and the Fed" onAction={() => onGo("equity")}>
           {!catalysts && <p className="text-sm text-muted">Loading the calendar…</p>}
           {catalysts && !soon.length && <p className="text-sm text-muted">Nothing scheduled for the names on this desk in the next eight sessions.</p>}
@@ -5274,9 +5322,11 @@ function WeatherPage({ cities, after }: { cities: WeatherCity[] | null; /** Part
       {cities && cities.some((city) => city.days.length) && (
         <section className="rounded-xl border border-border bg-surface">
           <h2 className="border-b border-border px-4 py-2 text-xs font-semibold uppercase tracking-wider text-muted">One line per station: the next open day</h2>
+          {/* tabs1 stage A: lead with the day still open; decided days are named once, not once per station. */}
+          {decidedLine(cities) ? <p className="border-b border-border px-4 py-2 text-xs text-muted">{decidedLine(cities)}</p> : null}
           <ul className="divide-y divide-border text-xs">
             {cities.filter((city) => city.days.length).map((city) => {
-              const d = city.days[0];
+              const d = leadDay(city.days)!;
               const fav = d.rows.filter((row) => !row.loose).sort((a, b) => b.crowd - a.crowd)[0];
               const shut = d.closes ? Date.parse(d.closes) : NaN;
               const left = Number.isFinite(shut) ? Math.round((shut - Date.now()) / 60_000) : null;
@@ -5296,6 +5346,7 @@ function WeatherPage({ cities, after }: { cities: WeatherCity[] | null; /** Part
       )}
       </View>
       <View k="ladders">
+      {cities?.some((city) => city.days.length) ? <BetterPickRule group="Weather" /> : null}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {(cities ?? []).map((city) => (
           <section key={city.series} className="rounded-xl border border-border bg-surface">
@@ -5310,7 +5361,8 @@ function WeatherPage({ cities, after }: { cities: WeatherCity[] | null; /** Part
             </div>
             {city.failed && <p className="px-4 pt-3 text-sm text-down">Kalshi was not read for this station just now, so some of its contracts may be missing. It is asked again on the next refresh.</p>}
             {!city.days.length && !city.failed && <p className="px-4 py-6 text-sm text-muted">No open contracts with a tight quote right now.</p>}
-            {city.days.map((forecast) => {
+            {(() => {
+            const dayBlock = (forecast: WeatherCity["days"][number]) => {
               // A loose range (bid and ask far apart) is shown in the table but never picked (audit H5).
               const crowdTop = forecast.rows.filter((row) => !row.loose).sort((a, b) => b.crowd - a.crowd)[0];
               const oursTop = forecast.rows.filter((row) => !row.loose && row.ours != null).sort((a, b) => (b.ours ?? 0) - (a.ours ?? 0))[0];
@@ -5378,7 +5430,20 @@ function WeatherPage({ cities, after }: { cities: WeatherCity[] | null; /** Part
                   />
                 </div>
               );
-            })}
+            };
+            // tabs1 stage A: days still open first; a decided day folds into one line (its ladder is inside).
+            const split = splitDecided(city.days);
+            return (
+              <>
+                {split.open.map(dayBlock)}
+                {split.decided.map((forecast) => (
+                  <Fold key={forecast.eventId} summary={`${forecast.day}: all but decided`} hint="the crowd can see the thermometer; nothing left to forecast" className="border-b border-border px-4 py-2 last:border-0">
+                    {dayBlock(forecast)}
+                  </Fold>
+                ))}
+              </>
+            );
+            })()}
           </section>
         ))}
       </div>
@@ -5521,6 +5586,7 @@ function Economy({ events, after }: { events: EconEvent[] | null; /** Parts the 
       )}
       {!events && <p className="text-sm text-muted">Loading the next releases…</p>}
       {events && !events.length && <p className="text-sm text-muted">No economic release is open for trading right now, or the calendar did not load (a note above says so when it failed).</p>}
+      {shown.length > 0 ? <BetterPickRule group="Economy" /> : null}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {shown.map((event) => (
           <section key={event.id} className="rounded-xl border border-border bg-surface">
@@ -5586,18 +5652,29 @@ function usePickTallies(): PickTally[] | null {
   return tallies;
 }
 
-/** The third line on a card: whichever of the two picks has done better on this page so far (register: our-pick-rule, amendment 2). */
+/**
+ * The third line on a card: whichever of the two picks has done better on this page so far (register: our-pick-rule,
+ * amendment 2). tabs1 stage A: the reason is the same on every card of a page, so it is said once, above the cards
+ * (BetterPickRule), and each card names only the pick and whose it is; the reason stays in the card's tooltip.
+ */
 function BetterPick({ group, crowd, ours }: { group: string; crowd: ReactNode; ours: ReactNode }) {
   const tallies = usePickTallies();
   if (!tallies) return null;
   const better = betterPick(group, tallies.find((x) => x.group === group));
   return (
-    <p className="mt-2 rounded-lg border border-border px-3 py-2 text-xs text-muted">
+    <p className="mt-2 rounded-lg border border-border px-3 py-2 text-xs text-muted" title={`${better.side === "ours" ? "Ours" : "The crowd's"}: ${better.why}.`}>
       <span className="uppercase tracking-wider">Pick with the better record</span>{" "}
       <span className="font-mono text-sm text-fg">{better.side === "ours" ? ours : crowd}</span>{" "}
-      <span>({better.side === "ours" ? "ours" : "the crowd's"}: {better.why}.)</span>
+      <span>({better.side === "ours" ? "ours" : "the crowd's"}; why: above the cards)</span>
     </p>
   );
+}
+
+/** Said once above a page's cards: which pick the "better record" line names, and why (tabs1 stage A). */
+function BetterPickRule({ group }: { group: string }) {
+  const tallies = usePickTallies();
+  if (!tallies) return null;
+  return <p className="rounded-lg border border-border bg-surface px-3 py-2 text-xs text-muted">{betterPickRuleLine(betterPick(group, tallies.find((x) => x.group === group)))}</p>;
 }
 
 function PickScore({ group }: { group: string }) {
@@ -5843,6 +5920,11 @@ function PoliticsPage({ data, after }: { data: Politics | null; /** Parts the de
             <div key={`${match.kalshi.id}-${match.poly.id}`} className="border-b border-border px-4 py-3">
               <p className="text-sm font-medium">{match.kalshi.title}</p>
               <p className="text-xs text-muted">Polymarket: {match.poly.title}</p>
+              {[match.kalshi, match.poly].filter((f) => f.storedAt).map((f) => (
+                <p key={f.venue} className="text-xs text-muted">
+                  {f.venue} prices from the site&apos;s stored list, <ReadAt at={f.storedAt} every="30 min" /> (this event was not in the live read)
+                </p>
+              ))}
               <div className="overflow-x-auto">
                 <table className="mt-2 w-full text-left text-sm">
                   <thead className="text-xs uppercase tracking-wider text-muted">
@@ -5871,7 +5953,8 @@ function PoliticsPage({ data, after }: { data: Politics | null; /** Parts the de
       </section>
       </View>
 
-      <View k="busiest">
+      <View k="busiest" className="space-y-3">
+      <BetterPickRule group="Politics" />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="space-y-3">
           <h2 className="text-xs uppercase tracking-wider text-muted">Kalshi, busiest over the last 24 hours</h2>
@@ -6419,6 +6502,7 @@ function Nfl({ board, error }: { board: NflBoard | null; error: string | null })
       </section>
 
       {!board.games.length && <p className="text-sm text-muted">No games are on this week's schedule.</p>}
+      {board.games.length > 0 ? <BetterPickRule group="NFL" /> : null}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {board.games.map((game) => (
           <section key={game.id} className="rounded-xl border border-border bg-surface">

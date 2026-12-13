@@ -192,3 +192,11 @@ test("price readings take their own verdict from the per-reading history test, w
   // A label a test already gave is never replaced.
   assert.equal(settleTag({ ...rev, tag: TESTED.momentum }, "technical", "equity").tag, TESTED.momentum);
 });
+
+// dataaudit M28 (2026-12-12): two "from the year's high" figures on one page (−5.5% on closes, −6.1% on intraday
+// highs) under one label. The driver reading names its basis.
+test("the distance from the 52-week high names its basis", () => {
+  const tech = (src: string) => engineCards(stock({ fromHigh: S(-0.061, src) }), macro).find((c) => c.id === "technical")!.readings.find((r) => r.key === "fromHigh")!;
+  assert.equal(tech("Yahoo daily chart (Explosive board)").label, "From the 52-week high (intraday highs)");
+  assert.equal(tech("Under $10 context (closes)").label, "From the 52-week high (closes)");
+});

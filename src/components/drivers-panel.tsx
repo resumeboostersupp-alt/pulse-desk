@@ -4,7 +4,7 @@ import { loadDriversForStock, loadDriversView, unpackDriversLoad, type DriversLo
 import { loadMacro, type MacroReading } from "@/lib/macro.functions";
 import { driversHistory } from "@/lib/drivers-results";
 import { driversWeightedHistory } from "@/lib/drivers-weighted-results";
-import { WEIGHTED_ID, driversCall, wFactsOf, type DriversCall, type WeightedHistory } from "@/lib/drivers-weighted";
+import { WEIGHTED_ID, countLine, driversCall, wFactsOf, type DriversCall, type WeightedHistory } from "@/lib/drivers-weighted";
 import { ENGINES, FEATURES, HISTORY_ID, FORWARD_ID, NOT_ADVICE, NO_EDGE_WORDS, UNTESTED, barFeatures, dash, type DriversHistory, type FeatureId } from "@/lib/drivers";
 import {
   FILTER_WORDS,
@@ -608,7 +608,7 @@ function RowView({ r, under10, open, onToggle, onOpen, macro, ranks }: { r: Row;
         </td>
         <td className="py-1.5 pr-3">
           <LeanText c={r.s.call} />
-          <div className="text-muted">signals: {r.s.bull} up, {r.s.bear} down</div>
+          <div className="text-muted">{countLine(r.s.call?.word, r.s.bull, r.s.bear)}</div>
         </td>
         <td className="py-1.5 pr-3">{r.s.nextCatalyst ? <span>{r.s.nextCatalyst.what}<div className="text-muted">{r.s.nextCatalyst.date} · {r.s.nextCatalyst.days} days</div></span> : <span className="text-muted">{dash}</span>}</td>
         <td className="py-1.5 pr-3 tabular-nums">{r.s.squeezeScore != null ? r.s.squeezeScore.toFixed(1) : dash}<div className="text-muted">{r.s.squeezeStage != null ? `${r.s.squeezeStage}/5 stages` : dash}</div></td>

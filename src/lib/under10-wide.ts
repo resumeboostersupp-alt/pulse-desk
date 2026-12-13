@@ -124,6 +124,24 @@ export function wideOrder(state: WideState | null): string[] {
   return Object.keys(state.members).sort((a, b) => (state.members[b].dv ?? -1) - (state.members[a].dv ?? -1) || (a < b ? -1 : 1));
 }
 
+/**
+ * A Nasdaq symbol of five letters whose fifth is W, R or U, and whose four-letter root is a listed stock, is that
+ * stock's warrant, right or unit (SQFTW at $0.0052, GENVR a contingent value right; dataaudit M23). The listing master
+ * spells these with a suffix ("SQFT-WT"), so they were not found there and were kept as stocks.
+ */
+export function nasdaqSuffixKind(symbol: string, rootIsStock: (root: string) => boolean): "warrant" | "right" | "unit" | null {
+  const m = /^([A-Z]{4})([WRU])$/.exec(symbol);
+  if (!m || !rootIsStock(m[1])) return null;
+  return m[2] === "W" ? "warrant" : m[2] === "R" ? "right" : "unit";
+}
+
+/** The reason a card has no usable quarters, short enough for a table cell: its first clause, never cut mid-word. */
+export function whyShort(why: string | null | undefined): string | null {
+  if (!why) return null;
+  const first = why.split(/(?<=[a-z0-9)])[:.;] /i)[0].replace(/[.:;]$/, "");
+  return first.length <= 90 ? first : `${first.slice(0, first.lastIndexOf(" ", 86))}…`;
+}
+
 // ------------------------------------------------------------------ the table's row
 
 export type WideRow = {
@@ -228,8 +246,21 @@ export const NO_FILTERS: WideFilters = { sector: "", hasRevenue: false, growth: 
 export const GROWTH_BANDS: Array<[GrowthBand, string]> = [["any", "Any growth"], ["shrinking", "Shrinking"], ["0-25", "Up 0-25%"], ["25-60", "Up 25-60%"], ["60+", "Up 60% or more"]];
 export const RUNWAY_BANDS: Array<[RunwayBand, string]> = [["any", "Any runway"], ["noBurn", "No cash burn"], ["under4", "Under 4 quarters"], ["4plus", "4 quarters or more"]];
 
+/** The sector choice for rows with no sector on file (about half the list had none, and no choice could show them). */
+export const NO_SECTOR = "(none)";
+
+/**
+ * The Next report cell. A report whose due date has passed reads "overdue", not "~2025-06-29" as if still to come
+ * (rows whose filings stopped; dataaudit M23).
+ */
+export function reportCell(rep: { date: string; late: boolean; basis: string } | null): string {
+  if (!rep) return "–";
+  if (rep.late) return `overdue (due ${rep.date})`;
+  return `${rep.basis === "earnings date (confirmed)" ? "" : "~"}${rep.date}`;
+}
+
 export function passesWide(r: WideRow, f: WideFilters): boolean {
-  if (f.sector && r.sec !== f.sector) return false;
+  if (f.sector === NO_SECTOR ? !!r.sec : f.sector && r.sec !== f.sector) return false;
   if (f.hasRevenue && !r.hasRev) return false;
   if (f.newOnly && !r.isNew) return false;
   if (f.growth !== "any") {

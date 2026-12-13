@@ -269,7 +269,7 @@ function technical(d: DriverInput): Reading[] {
   const src = d.price?.src ?? "daily chart";
   if (d.ret20) out.push({ key: "ret20", label: "20-session change", value: pct(d.ret20.v), src: d.ret20.src, at: d.ret20.at, lean: d.ret20.v >= LINES.momentumUp ? 1 : d.ret20.v <= LINES.momentumDown ? -1 : 0, tag: TESTED.momentum, feature: "ret20" });
   if (d.above20) out.push({ key: "above20", label: "Close vs its 20-session average", value: d.above20.v ? "above" : "below", src: d.above20.src, at: d.above20.at, lean: d.above20.v ? 1 : -1, tag: TESTED.trend, feature: "above20" });
-  if (d.fromHigh) out.push({ key: "fromHigh", label: "From the 52-week high", value: pct(d.fromHigh.v), src: d.fromHigh.src, at: d.fromHigh.at, lean: d.fromHigh.v >= LINES.nearHigh ? 1 : d.fromHigh.v <= LINES.farFromHigh ? -1 : 0, tag: untested(), feature: "fromHigh" });
+  if (d.fromHigh) out.push({ key: "fromHigh", label: `From the 52-week high (${/closes/i.test(d.fromHigh.src) ? "closes" : "intraday highs"})`, value: pct(d.fromHigh.v), src: d.fromHigh.src, at: d.fromHigh.at, lean: d.fromHigh.v >= LINES.nearHigh ? 1 : d.fromHigh.v <= LINES.farFromHigh ? -1 : 0, tag: untested(), feature: "fromHigh" });
   if (d.up5?.v) out.push({ key: "up5", label: "Up 10% or more in 5 sessions", value: "yes", src: d.up5.src, at: d.up5.at, lean: 1, tag: untested(), feature: "up5" });
   if (d.highTightFlag?.v) out.push({ key: "htf", label: "High tight flag", value: "forming or fired", src: d.highTightFlag.src, at: d.highTightFlag.at, lean: 1, tag: TESTED.highTightFlag, feature: null });
   if (d.chg) out.push({ key: "chg", label: "Session change", value: pct(d.chg.v), src: d.chg.src ?? src, at: d.chg.at, lean: 0, tag: untested(), feature: "ret1" });

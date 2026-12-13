@@ -62,3 +62,27 @@ export function forecastIssueNote(readAt: string | null | undefined, day: string
   const issued = at ? `worked out ${at}` : "time not stored";
   return day <= stationToday ? `${issued}; a forecast, not a reading: the day is under way and the crowd can see the thermometer` : issued;
 }
+
+/**
+ * A worst run that is a running SUM of trade returns, not an account balance, so it can pass −100%. A figure past
+ * −100% carries "summed" so it does not read as an impossible loss ("Worst run −125%", dataaudit M19).
+ */
+export function summedRun(text: string, fall: number | null | undefined): string {
+  return ok(fall) && fall < -1 ? `${text} summed` : text;
+}
+
+/**
+ * When a stored daily bar closed, for a price taken from it: coins at the end of the UTC day, everything else at
+ * 4:00 PM New York time. A stored close shown with no time read as a live price beside a live one on the same page
+ * (ETH 1,448.63 beside 1,463.94; dataaudit M30). Null for a malformed day.
+ */
+export function dayCloseAt(day: string | null | undefined, kind: string): number | null {
+  if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  const midnight = Date.parse(`${day}T00:00:00Z`);
+  if (!Number.isFinite(midnight)) return null;
+  if (kind === "crypto") return midnight + 86_400_000 - 1000;
+  // 16:00 in New York is 21:00 UTC in winter and 20:00 UTC in summer.
+  const winter = midnight + 21 * 3_600_000;
+  const nyHour = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" }).format(new Date(winter)));
+  return nyHour === 17 ? winter - 3_600_000 : winter;
+}

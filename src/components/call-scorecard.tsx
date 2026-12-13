@@ -159,6 +159,20 @@ export function CallScorecardView({ card }: { card: CallScorecard }) {
         </div>
       )}
 
+      {(card.kvRecords?.length ?? 0) > 0 && (
+        <div className="border-t border-border px-4 py-3 text-sm">
+          <p className="font-medium">Forward records kept outside the table above</p>
+          <ul className="mt-1 space-y-1.5">
+            {card.kvRecords.map((r) => (
+              <li key={r.testId}>
+                <span className="font-medium">{r.name}</span> <span className="text-muted">· {r.state} · <TestLink id={r.testId}>its test</TestLink></span>
+                <span className="block text-muted">{r.line}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <Fold summary={`Every other record (${rest.length})`} className="border-t border-border">
         <div className="px-4 pb-3">{table(rest, "Records grading or waiting")}</div>
       </Fold>

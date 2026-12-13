@@ -198,6 +198,11 @@ export function splitFailures(runNote: string): FailureSplit {
 /** The Record tab's words for a run stored as not ok: new failures, or only steps held by a standing refusal. */
 export function runFailureLabel(runNote: string): string {
   const s = splitFailures(runNote);
-  if (s.fresh.length || !s.standing.length) return ", with a failure";
+  // The failing steps by name (dataaudit M13: "with a failure" and nothing to say which step).
+  if (s.fresh.length) {
+    const names = [...new Set(s.fresh.map((x) => x.step))];
+    return `, with a failure in ${names.slice(0, 3).join(", ")}${names.length > 3 ? ` and ${names.length - 3} more` : ""}`;
+  }
+  if (!s.standing.length) return ", with a failure (its note names no failing step)";
   return `, no new failure (${s.standing.length} ${s.standing.length === 1 ? "step" : "steps"} held by a standing refusal)`;
 }

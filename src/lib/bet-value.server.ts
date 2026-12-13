@@ -264,7 +264,7 @@ export async function pickRules(rec: ValueRecord): Promise<PickRule[]> {
 
 // ------------------------------------------------------------------ the page
 
-export type ValueQuery = { venue?: string; subject?: string; offset?: number };
+export type ValueQuery = { venue?: string; subject?: string; offset?: number; /** Board order (bet-outside/view-board.ts VIEW_SORTS); anything else is the default. */ sort?: string; /** Only events with an outside view. */ hasView?: boolean; /** Only events with matched media coverage in 7 days. */ hasMedia?: boolean; /** Only events whose gap is larger than fees and spread. */ beyond?: boolean };
 export type ValueBoard = {
   venue: "kalshi" | "polymarket" | "both";
   asOf: string | null;
@@ -285,6 +285,14 @@ export type ValueBoard = {
   readings: Record<string, import("@/lib/bet-media/media.server").CardReading>;
   /** How many open events have matched coverage, as the last bets run counted them; null before its first run. */
   mediaSummary: import("@/lib/bet-media/media.server").MediaSummary | null;
+  /** The outside view across the whole board in scope (exchange and subject), before the evidence filters: counts and the header line. */
+  viewSummary: import("@/lib/bet-outside/view-board").BoardViewSummary;
+  /** The stored outside-view row of each card on the page that has one, by card key: the figures the board sorts and filters by. */
+  viewRows: Record<string, import("@/lib/bet-outside/view-board").ViewRow>;
+  sort: import("@/lib/bet-outside/view-board").ViewSort;
+  filter: import("@/lib/bet-outside/view-board").ViewFilter;
+  /** Events in scope before the evidence filters (total is after them). */
+  scope: number;
 };
 
 export const VALUE_PAGE = 12;
@@ -302,7 +310,14 @@ export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now()): Pro
   const subjects = new Map<string, number>();
   for (const c of all) subjects.set(c.subject, (subjects.get(c.subject) ?? 0) + 1);
   const subject = typeof q.subject === "string" ? q.subject : "";
-  const kept = subject ? all.filter((c) => c.subject === subject) : all;
+  const inScope = subject ? all.filter((c) => c.subject === subject) : all;
+  // The outside view per event (betsmedia3): stored rows, so the board can sort and filter across every page.
+  const [{ viewRows: readViewRows }, vb] = await Promise.all([import("@/lib/bet-outside/view.server"), import("@/lib/bet-outside/view-board")]);
+  const stored = await readViewRows(sql, venue === "both" ? undefined : venue).catch(() => new Map<string, import("@/lib/bet-outside/view-board").ViewRow>());
+  const sort = (vb.VIEW_SORTS as readonly string[]).includes(String(q.sort)) ? (q.sort as import("@/lib/bet-outside/view-board").ViewSort) : "default";
+  const filter = { view: q.hasView === true, media: q.hasMedia === true, beyond: q.beyond === true };
+  const viewSummary = vb.summarise(inScope.map((c) => c.key), stored);
+  const kept = vb.sortCards(filter.view || filter.media || filter.beyond ? inScope.filter((c) => vb.passes(stored.get(c.key), filter)) : inScope, stored, sort);
   const offset = Math.max(0, Math.min(Math.floor(Number(q.offset) || 0), Math.max(0, kept.length - 1)));
   const cards = kept.slice(offset, offset + VALUE_PAGE);
   // The hour-ago price from the site's own path (Kalshi gives no hour move), and the cards' 24-hour paths.
@@ -347,5 +362,10 @@ export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now()): Pro
     anyPick: rules.length > 0,
     readings,
     mediaSummary,
+    viewSummary,
+    viewRows: Object.fromEntries(cards.flatMap((c) => (stored.has(c.key) ? [[c.key, stored.get(c.key)!]] : []))),
+    sort,
+    filter,
+    scope: inScope.length,
   };
 }

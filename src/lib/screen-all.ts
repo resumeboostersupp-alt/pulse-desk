@@ -516,3 +516,11 @@ export function windowRows(total: number, scrollTop: number, viewport: number, r
   const end = Math.min(total, Math.ceil((scrollTop + viewport) / rowHeight) + overscan);
   return { start, end, before: start * rowHeight, after: Math.max(0, (total - end) * rowHeight) };
 }
+
+/**
+ * The fields a ready-made screen rests on that no row has yet (dataaudit M10: "Options priced high (rank 80+)" was
+ * offered while 0 of 2,463 rows carried the field, so it could only return nothing). Empty when every field has rows.
+ */
+export function presetEmptyFields(p: Preset, cover: Partial<Record<FieldId, number>>): string[] {
+  return [...new Set(p.screen.rules.filter((r) => (cover[r.field] ?? 0) === 0).map((r) => FIELD_BY_ID[r.field]?.label ?? r.field))];
+}

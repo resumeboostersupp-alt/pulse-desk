@@ -12,7 +12,7 @@
 // (Its loaders answer shown:false until their accuracy gate passes; using them for the missing closes is a later step.)
 // Nothing is written to a registered record or its inputs, and no forward estimate is written for this list.
 import type { Sql } from "./db.ts";
-import { WIDE_KEY, WIDE_VIEW_KEY, advanceWide, wideCounts, wideNote, wideRow, type WideQuote, type WideRow, type WideState, type WideView } from "./under10-wide.ts";
+import { WIDE_KEY, WIDE_VIEW_KEY, advanceWide, nasdaqSuffixKind, wideCounts, wideNote, wideRow, type WideQuote, type WideRow, type WideState, type WideView } from "./under10-wide.ts";
 
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
 async function kvGet<T>(sql: Sql, key: string): Promise<T | null> {
@@ -58,9 +58,14 @@ export async function advanceWideList(sql: Sql, now: Date = new Date(), deps: Wi
   const kinds = await (deps.kinds ?? (() => kindsDefault(sql)))().catch(() => new Map<string, { kind: string; etf: boolean; name: string }>());
   // Common stocks and ADRs only. A symbol the listing master does not hold is kept (the listing itself only carries
   // stocks on the site's lists or common stocks and ADRs); one it calls a fund or another kind is left out.
+  const stockRoot = (root: string) => {
+    const k = kinds.get(root);
+    return !!k && !k.etf && (k.kind === "s" || k.kind === "a");
+  };
   const rows = listing.rows.filter((r) => {
     const k = kinds.get(r.s);
-    return !k || (!k.etf && (k.kind === "s" || k.kind === "a"));
+    if (k) return !k.etf && (k.kind === "s" || k.kind === "a");
+    return nasdaqSuffixKind(r.s, stockRoot) == null;
   });
   const next = advanceWide(prev, rows, q.day, q.at ?? now.toISOString());
   if (next.changed) await kvSet(sql, WIDE_KEY, next.state);

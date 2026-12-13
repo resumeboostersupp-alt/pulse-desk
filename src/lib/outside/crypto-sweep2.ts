@@ -82,7 +82,12 @@ export type DexView = {
   total30d: number | null;
   change30dOver30d: number | null;
   top: Array<{ name: string; volume24h: number; change7d: number | null }>;
+  /** Prediction markets DefiLlama counts among DEXs (Kalshi): kept out of `top`, still inside its totals. */
+  prediction?: { names: string[]; volume24h: number };
 };
+
+/** DefiLlama files prediction markets (Kalshi) under DEX volume; they are not exchanges of coins (dataaudit M30). */
+const isPrediction = (p: Record<string, unknown>) => /prediction/i.test(String(p.category ?? ""));
 
 /** DEX volume totals and the five busiest exchanges in the last day. Pure. */
 export function parseDexs(json: unknown): DexView | null {
@@ -97,7 +102,12 @@ export function parseDexs(json: unknown): DexView | null {
     change7dOver7d: num(j.change_7dover7d),
     total30d: num(j.total30d),
     change30dOver30d: num(j.change_30dover30d),
+    prediction: (() => {
+      const pm = ps.filter(isPrediction).map((p) => ({ name: String(p.displayName ?? p.name ?? ""), v: num(p.total24h) ?? 0 })).filter((p) => p.name && p.v > 0);
+      return { names: pm.map((p) => p.name), volume24h: pm.reduce((a, p) => a + p.v, 0) };
+    })(),
     top: ps
+      .filter((p) => !isPrediction(p))
       .map((p) => ({ name: String(p.displayName ?? p.name ?? ""), volume24h: num(p.total24h) ?? 0, change7d: num(p.change_7d) }))
       .filter((p) => p.name && p.volume24h > 0)
       .sort((a, b) => b.volume24h - a.volume24h)

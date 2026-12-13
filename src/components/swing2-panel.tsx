@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
+import { summedRun } from "@/lib/display-text";
 import { Section } from "@/components/ui/section";
 import { Pill } from "@/components/ui/pill";
 import { KpiRow } from "@/components/ui/kpi-row";
@@ -357,7 +358,7 @@ export function Swing2Families() {
               <th scope="col" className="text-right" title="Per trade: mean net return minus SPY's over the same days (the five older families' yardstick)">vs SPY, a trade</th>
               <th scope="col" className="text-right" title="Newey-West t on weekly cohorts against the average stock, first half / second half">t (halves)</th>
               <th scope="col" className="text-right" title="Share of 200 random-entry draws that did as well">Random p</th>
-              <th scope="col" className="text-right" title="The deepest fall in the running sum of each week's average excess return, and the longest run of losing weeks">Worst run</th>
+              <th scope="col" className="text-right" title="The deepest fall in the running sum of each week's average excess return, and the longest run of losing weeks. A sum of returns, not an account balance, so it can pass −100%.">Worst run (summed)</th>
             </tr>
           </thead>
           <tbody>
@@ -372,7 +373,7 @@ export function Swing2Families() {
                 <td className="num text-right">{signed(f.full.meanExcessSpy, 2)}</td>
                 <td className="num text-right">{f.halves.map((h) => tFmt(h.nw?.t)).join(" / ")}</td>
                 <td className="num text-right">{f.random.pRandom == null ? "–" : f.random.pRandom.toFixed(2)}</td>
-                <td className="num whitespace-nowrap text-right">{pct(f.full.worstFall, 0)}; {f.full.longestLosingWeeks ?? "–"} wk</td>
+                <td className="num whitespace-nowrap text-right">{summedRun(pct(f.full.worstFall, 0), f.full.worstFall)}; {f.full.longestLosingWeeks ?? "–"} wk</td>
               </tr>
             ))}
             <tr>
@@ -433,7 +434,7 @@ export function Swing2Record() {
       <td className="num text-right">{a.pRandom?.toFixed(2) ?? "–"}</td>
       <td className="num text-right">{signed(a.holdout.vsUniverse.mean, 2)}</td>
       <td className="num text-right">{pct(a.hitRate)}</td>
-      <td className="num whitespace-nowrap text-right">{pct(a.worstFall, 0)}; {a.longestLosingDates} dates</td>
+      <td className="num whitespace-nowrap text-right">{summedRun(pct(a.worstFall, 0), a.worstFall)}; {a.longestLosingDates} dates</td>
     </tr>
   );
   const engines = ENS.engines as unknown as Array<{ id: string; aucUsed: number | null; monthsTrees: number; months: number }>;
@@ -456,7 +457,7 @@ export function Swing2Record() {
               <th scope="col" className="text-right">Random p</th>
               <th scope="col" className="text-right" title={`Dates from ${ENS.holdoutFrom}, held out`}>Last 12 months</th>
               <th scope="col" className="text-right">Target reached</th>
-              <th scope="col" className="text-right">Worst run</th>
+              <th scope="col" className="text-right" title="The deepest fall in the running sum of each date's average return against the average stock. A sum of returns, not an account balance, so it can pass −100%.">Worst run (summed)</th>
             </tr>
           </thead>
           <tbody>

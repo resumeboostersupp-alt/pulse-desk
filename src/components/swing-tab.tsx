@@ -4,6 +4,7 @@ import { CatalystChips, CatalystOverlay, CatalystTable, useCatalystFilter } from
 import { noonOf } from "@/lib/chart-catalysts";
 import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
+import { summedRun } from "@/lib/display-text";
 import { Section } from "@/components/ui/section";
 import { Pill } from "@/components/ui/pill";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
@@ -119,7 +120,7 @@ function cellOf(c: Candidate, k: ColId): ReactNode {
     case "sector": return c.sec || "–";
     case "hit": return pct(h?.full.winRate);
     case "avgR": return rFmt(h?.full.meanNetR);
-    case "worst": return h ? `${signed(h.full.worstFall, 0)} (${h.full.trades.toLocaleString("en-US")})` : "–";
+    case "worst": return h ? `${summedRun(signed(h.full.worstFall, 0), h.full.worstFall)} (${h.full.trades.toLocaleString("en-US")})` : "–";
     case "test": return <TestLink id={HISTORY_ID}>history</TestLink>;
   }
 }
@@ -420,7 +421,7 @@ function FamiliesTable({ tally }: { tally: FamilyTally[] | null }) {
                 <td className="num text-right">{signed(h?.full.meanExcess, 2)}</td>
                 <td className="num text-right whitespace-nowrap">{h ? `${signed(h.nwMean, 2)} vs ${signed(h.random.mean, 2)}` : "–"}</td>
                 <td className="num text-right">{h ? h.halves.map((x) => tFmt(x.nw?.t)).join(" / ") : "–"}</td>
-                <td className="num text-right">{signed(h?.full.worstFall, 0)}</td>
+                <td className="num text-right">{summedRun(signed(h?.full.worstFall, 0), h?.full.worstFall)}</td>
                 <td className="num text-right whitespace-nowrap">{fw ? `${fw.graded} graded, ${fw.open} open${fw.meanNetR != null ? `; ${rFmt(fw.meanNetR)}` : ""}` : "not started"}</td>
               </tr>
             );

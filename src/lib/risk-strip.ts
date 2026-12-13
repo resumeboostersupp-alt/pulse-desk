@@ -81,7 +81,10 @@ export function stockRisk(f: StockFacts, fed: FedDays = []): RiskItem[] {
   if (f.earnings === undefined) out.push(item("earnings", "unread", "Earnings", "No earnings date is stored for this stock.", "stored catalysts"));
   else if (stale && !inside) out.push(item("earnings", "unread", "Earnings", `The stored earnings calendar was last read on ${String(f.earningsAt).slice(0, 10)}, too long ago to say no report falls inside the window.`, "stored catalysts", f.earningsAt ?? null));
   else if (f.earnings && f.earnings.date > f.day && f.earnings.date <= end) out.push(item("earnings", "warn", "Earnings inside the window", `Reports on ${f.earnings.date}${f.earnings.confirmed ? "" : " (estimated date)"}, inside the ${f.windowSessions}-session window. Report weeks break the usual range far more often.`, "stored catalysts", f.earningsAt ?? null));
-  else out.push(item("earnings", "clear", "Earnings", f.earnings ? `Next report ${f.earnings.date}, after the window.` : "No report date inside the window.", "stored catalysts", f.earningsAt ?? null));
+  // No date on file is not "clear": the stored calendar covers a minority of stocks, so an absent date says nothing
+  // about the window (dataaudit M11: "3 checked, clear: No report date inside the window" with no date stored).
+  else if (!f.earnings) out.push(item("earnings", "unread", "Earnings", "No report date is on file for this stock, so a report inside the window cannot be ruled out.", "stored catalysts", f.earningsAt ?? null));
+  else out.push(item("earnings", "clear", "Earnings", `Next report ${f.earnings.date}, after the window.`, "stored catalysts", f.earningsAt ?? null));
   const fedDay = fed.find((d) => d > f.day && d <= end);
   if (fedDay) out.push(item("fed", "note", "Fed decision inside the window", `The Fed decides on ${fedDay}.`, "the Fed's meeting calendar"));
   if (f.haltsToday === undefined) out.push(item("halt", "unread", "Halts", "The halts list was not read.", "Nasdaq's halt list"));

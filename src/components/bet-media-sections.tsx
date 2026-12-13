@@ -15,7 +15,7 @@
 import type { CardReading } from "@/lib/bet-media/media.server";
 import type { BackgroundArticle, MediaRead, Searched, ShownArticle } from "@/lib/bet-media/read";
 import { OutsideStored } from "@/components/bet-outside-stored";
-import { mediaChip } from "@/lib/bet-media/read";
+import { mediaChip, staleReading } from "@/lib/bet-media/read";
 import { marketChip } from "@/lib/bet-media/sentiment";
 import { tierTitle } from "@/lib/bet-media/quality";
 import { fmtSigned } from "@/components/ui/format";
@@ -23,7 +23,7 @@ import { Fold } from "@/components/ui/fold";
 import { OutsideViewSection } from "@/components/bet-outside-view";
 import { STANCE_BAR, STANCE_MEASURED } from "@/lib/bet-media/stance";
 
-const TEST_NOTE = "Context only: whether coverage or its tone says anything the price does not is being recorded forward (tests 2026-12-08-bet-media-forward and 2026-12-09-bet-media-forward-v2) and has not been judged.";
+const TEST_NOTE = "Context only: whether coverage or its tone says anything the price does not is being recorded forward (tests 2026-12-08-bet-media-forward, 2026-12-09-bet-media-forward-v2 and 2026-12-13-bet-media-forward-v3, one per matcher version) and has not been judged.";
 const when = (iso: string) => {
   const t = Date.parse(iso);
   if (!Number.isFinite(t)) return "time not given";
@@ -46,7 +46,7 @@ function Badge({ a }: { a: ShownArticle }) {
 
 const STANCE_WORD = { yes: "supports yes", no: "supports no", neutral: "neutral" } as const;
 const STANCE_TONE = { yes: "border-up/50 text-up", no: "border-down/50 text-down", neutral: "border-border text-muted" } as const;
-const STANCE_CHECK = `Read from the headline alone by fixed rules; on ${STANCE_MEASURED.holdout.pairs} hand-labelled pairs the rules were not written from, they were right ${Math.round(STANCE_MEASURED.holdout.accuracy * 100)} times in 100 (a "supports yes" call ${Math.round((STANCE_MEASURED.holdout.yes.precision ?? 0) * 100)} in 100, a "supports no" call ${Math.round((STANCE_MEASURED.holdout.no.precision ?? 0) * 100)} in 100).`;
+const STANCE_CHECK = `Read from the headline alone by fixed rules; on ${STANCE_MEASURED.holdout.pairs} hand-labelled pairs the rules were not written from, they were right ${Math.round(STANCE_MEASURED.holdout.accuracy * 100)} times in 100 ("supports yes" was right about ${Math.round((STANCE_MEASURED.holdout.yes.precision ?? 0) * 10)} times in 10 on a held-out sample of ${STANCE_MEASURED.holdout.yes.called} such calls, "supports no" about ${Math.round((STANCE_MEASURED.holdout.no.precision ?? 0) * 10)} times in 10 on ${STANCE_MEASURED.holdout.no.called}). One person labelled the sample.`;
 
 /** One story's stance toward the outcome in focus, with the words that decided it on hover. "Unclear" when the rules' measured accuracy is under the bar. `focusId` undefined = no stance to show. */
 function StanceTag({ a, focusId, reliable }: { a: ShownArticle; focusId: string | null | undefined; reliable: boolean }) {
@@ -142,9 +142,15 @@ export function MediaSection({ media: m, heading = true, focusId }: { media: Med
   const stance = (focusId !== undefined ? m?.stance?.find((x) => x.outcomeId === focusId) : undefined) ?? m?.stance?.[0];
   const reliable = stance?.balance.reliable ?? true;
   const tagFor = stance ? stance.outcomeId : undefined;
+  const stale = m ? staleReading(m.at, Date.now()) : null;
   return (
     <section aria-label="What the media is saying">
       {heading && <p className="text-xs font-semibold uppercase tracking-wider text-muted">4 · What the media is saying</p>}
+      {stale && (
+        <p className="mt-0.5 text-[12px] font-medium text-muted" suppressHydrationWarning>
+          {stale}
+        </p>
+      )}
       {!m ? (
         <p className="mt-0.5 text-[13px] text-muted">The stored coverage could not be read just now.</p>
       ) : m.state === "not-news" || m.state === "none" ? (
@@ -238,7 +244,9 @@ export function SentimentSection({ reading }: { reading: CardReading | undefined
       <p className="mt-1 text-[12px] text-muted">
         {s.openInterest != null ? `Open interest ${Math.round(s.openInterest).toLocaleString("en-US")}${s.openInterestChange != null ? ` (${s.openInterestChange >= 0 ? "up" : "down"} ${Math.abs(Math.round(s.openInterestChange * 100))}% on ${s.beforeDay})` : ""}. ` : ""}
         {s.dollarsChange == null ? "Volume and open-interest changes show once the site has an earlier daily record of this event. " : ""}
-        {s.book ? `Top of the book: ${Math.round(s.book.bidSize).toLocaleString("en-US")} to buy, ${Math.round(s.book.askSize).toLocaleString("en-US")} to sell (one level only). ` : ""}
+        {s.volume ? `Volume against usual: ${s.volume.ratio >= 10 ? Math.round(s.volume.ratio) : s.volume.ratio.toFixed(1)} times this event's own usual day (${s.volume.word}; mean of ${s.volume.days} earlier daily records). ` : "Volume against usual: not known yet (fewer than 3 earlier daily records of this event). "}
+        {s.book ? `Top of the book: ${Math.round(s.book.bidSize).toLocaleString("en-US")} to buy, ${Math.round(s.book.askSize).toLocaleString("en-US")} to sell, an imbalance of ${s.book.imbalance > 0 ? "+" : ""}${s.book.imbalance.toFixed(2)} on a scale from −1 (all selling) to +1 (all buying); one level only. ` : "Order book: no resting sizes are stored for the leading outcome. "}
+        {s.news ? `Price and news: ${s.news.word} (half of the day's move was made ${Math.abs(s.news.hours) < 0.05 ? "at the same time as" : `${Math.abs(s.news.hours).toFixed(1)} h ${s.news.hours < 0 ? "before" : "after"}`} the day's first matched story). ` : "Price and news: nothing to compare (the price did not move 3 points in the day, or no matched story is dated in it). "}
         Changes are in points of chance, from the site's stored quotes.
       </p>
       {reading && <p className="mt-1.5 rounded-md bg-surface-2 px-2 py-1 text-[13px]">{reading.beside}</p>}

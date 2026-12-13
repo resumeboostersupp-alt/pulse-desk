@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { LINES, type DriverInput } from "./drivers-live.ts";
-import { WEIGHTED_ID, W_HORIZONS, W_RULES, clipT, driversCall, leanOf, wFactsOf, type WFacts, type WeightedHistory } from "./drivers-weighted.ts";
+import { WEIGHTED_ID, W_HORIZONS, W_RULES, clipT, countLine, driversCall, leanOf, wFactsOf, type WFacts, type WeightedHistory } from "./drivers-weighted.ts";
 import { driversWeightedHistory } from "./drivers-weighted-results.ts";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -71,4 +71,12 @@ test("the results file belongs to the register entry and carries both horizons' 
   const passedAny = h.horizons.some((x) => x.verdict === "passed");
   const c = driversCall({ ...none, ret20: 0.2 }, h);
   assert.equal(c.testedH != null, passedAny && h.horizons.find((x) => x.h === (c.testedH ?? 0))?.verdict === "passed");
+});
+
+test("the plain count beside the lean is named unweighted and says when the two point opposite ways (data audit M8)", () => {
+  assert.equal(countLine("lean up", 0, 6), "plain count: 0 up, 6 down (unweighted; the lean weighs each reading by its record, so the two differ)");
+  assert.equal(countLine("lean down", 1, 0), "plain count: 1 up, 0 down (unweighted; the lean weighs each reading by its record, so the two differ)");
+  assert.equal(countLine("lean up", 3, 1), "plain count: 3 up, 1 down (unweighted)");
+  assert.equal(countLine("mixed", 2, 2), "plain count: 2 up, 2 down (unweighted)");
+  assert.equal(countLine(null, 0, 0), "plain count: 0 up, 0 down (unweighted)");
 });

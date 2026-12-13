@@ -20,6 +20,7 @@ export const ALERT_TAB: Record<AlertKind, Tab> = {
   sentiment: "options",
   "squeeze-watch": "exploder",
   "momentum-confirmed": "exploder",
+  "shortage-level": "commodities",
 };
 
 const KIND_WORDS: Record<AlertKind, string> = {
@@ -29,6 +30,7 @@ const KIND_WORDS: Record<AlertKind, string> = {
   sentiment: "options and media flip",
   "squeeze-watch": "squeeze watch",
   "momentum-confirmed": "momentum confirmed",
+  "shortage-level": "commodity supply level",
 };
 
 /** The calendar day in New York, as YYYY-MM-DD. */

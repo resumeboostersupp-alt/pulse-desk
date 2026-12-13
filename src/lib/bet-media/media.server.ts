@@ -40,7 +40,8 @@ import { BET_NEWS_READERS, BET_NEWS_SOURCES, enabledSources, offSourcesFor, type
 import type { OutsideSummary } from "../bet-outside/outside-read.ts";
 
 /** Version 1's marks belong to 2026-12-08-bet-media-forward; marks written under matcher version 2 to the entry below (each row carries its versions). */
-export const BET_MEDIA_TEST_ID = "2026-12-09-bet-media-forward-v2";
+export const BET_MEDIA_TEST_ID = "2026-12-13-bet-media-forward-v3";
+export const BET_MEDIA_TEST_ID_V2 = "2026-12-09-bet-media-forward-v2";
 export const BET_MEDIA_TEST_ID_V1 = "2026-12-08-bet-media-forward";
 /**
  * The labelled check behind what is shown, for the health page (the regression tests assert these are what the
@@ -453,7 +454,11 @@ export async function runBetMedia(sql: Sql, deadline = Date.now() + 15_000): Pro
     const wide = left() < 3500 || !out.uncovered.length ? "question search: nothing to ask this run" : await m.searchEventsWide(sql, out.uncovered.slice(0, 600), { deadline: Date.now() + Math.min(11_000, left() - 1500) }).catch(failed("question search"));
     return `; ${licensed}; ${search}; ${wide}`;
   }).catch(failed("bet news readers"));
-  return `${media}; ${outside}; ${news}${more}`;
+  // The outside view per event, for the boards' sort, filters and header (betsmedia3): from the rows just written.
+  const views = left() < 1500 ? "outside views skipped: out of time" : await import("../bet-outside/view.server.ts").then((m) => m.writeOutsideViews(sql)).catch(failed("outside views"));
+  // The registered judgements of the outside view (betsmedia3 stage C): once each, on or after their dates.
+  const judged = left() < 1000 ? "" : `; ${await import("../bet-outside/view.server.ts").then((m) => m.judgeViewTests(sql)).catch(failed("view tests"))}`;
+  return `${media}; ${outside}; ${news}${more}; ${views}${judged}`;
 }
 
 // ------------------------------------------------------------------ the page
@@ -498,6 +503,10 @@ export async function cardReadings(sql: Sql, cards: readonly CardForReading[], p
   if (!cards.length) return { readings, summary: null };
   const venues = cards.map((c) => c.venue);
   const eventIds = cards.map((c) => c.eventId);
+  const today = new Date(now).toISOString().slice(0, 10);
+  // The event's own usual day of trading: its earlier daily records, up to 14 (betsmedia3, "volume vs usual").
+  const usualRows = (await sql.query(`select m.venue, m.event_id, avg(m.dollars_day) as mean, count(*)::int as days from bet_media_marks m join unnest($1::text[], $2::text[]) as k(venue, event_id) on m.venue = k.venue and m.event_id = k.event_id where m.day < $3::date and m.day >= $3::date - 14 and m.dollars_day is not null group by m.venue, m.event_id`, [venues, eventIds, today]).catch(() => [])) as Array<{ venue: string; event_id: string; mean: unknown; days: unknown }>;
+  const usualOf = new Map(usualRows.map((r) => [`${r.venue}|${r.event_id}`, { dollarsDay: Number(r.mean), days: Number(r.days) }]));
   const [stored, before, week, summary] = await Promise.all([
     sql.query(`select m.venue, m.event_id, m.read from bet_media m join unnest($1::text[], $2::text[]) as k(venue, event_id) on m.venue = k.venue and m.event_id = k.event_id`, [venues, eventIds]).catch(() => []) as Promise<Array<{ venue: string; event_id: string; read: unknown }>>,
     sql.query(`select distinct on (m.venue, m.event_id) m.venue, m.event_id, m.day::text as day, m.dollars_day, m.open_interest from bet_media_marks m join unnest($1::text[], $2::text[]) as k(venue, event_id) on m.venue = k.venue and m.event_id = k.event_id where m.day < $3::date order by m.venue, m.event_id, m.day desc`, [venues, eventIds, new Date(now).toISOString().slice(0, 10)]).catch(() => []) as Promise<Array<{ venue: string; event_id: string; day: string; dollars_day: unknown; open_interest: unknown }>>,
@@ -527,7 +536,7 @@ export async function cardReadings(sql: Sql, cards: readonly CardForReading[], p
       if (p != null && Number.isFinite(p)) weekAgo[o.id] = p;
     }
     const b = beforeOf.get(`${c.venue}|${c.eventId}`);
-    const market = marketSentiment({ venue: c.venue, outcomes: c.outcomes.map((o) => ({ ...o, ...(sizes.get(`${c.venue}|${o.id}`) ?? {}) })), dollarsDay: c.dollarsDay, openInterest: c.openInterest, paths, weekAgo, before: b ? { day: b.day, dollarsDay: num(b.dollars_day), openInterest: num(b.open_interest) } : null, now }, media);
+    const market = marketSentiment({ venue: c.venue, outcomes: c.outcomes.map((o) => ({ ...o, ...(sizes.get(`${c.venue}|${o.id}`) ?? {}) })), dollarsDay: c.dollarsDay, openInterest: c.openInterest, paths, weekAgo, before: b ? { day: b.day, dollarsDay: num(b.dollars_day), openInterest: num(b.open_interest) } : null, usual: usualOf.get(`${c.venue}|${c.eventId}`) ?? null, now }, media);
     const outside = outsideOf[`${c.venue}|${c.eventId}`];
     const view = viewFor(c, media, outside, now);
     readings[c.key] = { media, market, beside: juxtapose(media, market), outside, view, voices: voicesFor(c, media, view, now) };

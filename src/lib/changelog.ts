@@ -9,6 +9,121 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-13",
+    title: "Potential shortages: level alerts, a Today line, minerals' federal support, and both records on How our calls are doing",
+    changes: [
+      { kind: "feature", text: "A commodity whose supply moves into Tight or Shortage signals, or back below Tight, is now an alert. It is off until switched on (the switch is in Potential shortages), because the level is untested, and like the other alerts it covers starred markets only." },
+      { kind: "feature", text: "Today's \"What changed\" has a new group: commodity supply levels that changed in the last seven days, with moves into or out of Tight first and a link to the Commodities tab." },
+      { kind: "feature", text: "Each critical mineral in Potential shortages now shows the federal support on file from the Strategic materials list: which listed companies work it, how many government actions and how many dollars (each counted once), and any new USAspending award found since the list was checked. It sits beside the reading and is not part of the score." },
+      { kind: "model", text: "Both Potential shortages records are now graded by the collector each day from what is kept (the daily scores, the logged front-future closes and the producers' events), exactly as written in the register, and shown on How our calls are doing with how many days and events have outcomes so far. Neither can be judged before its count or its date (31 December 2027) is reached, and a judged verdict is kept as first judged." },
+    ],
+  },
+  {
+    date: "2026-12-13",
+    title: "Commodities: which companies are tied to each commodity, and how their shares have moved with it",
+    changes: [
+      { kind: "feature", text: "The Commodities tab has a new sub-tab, \"Who has moved with it\". For each commodity (crude oil, natural gas, fuels, gold, silver, copper, platinum and palladium, aluminium, steel, the grains, coffee, cocoa and sugar, cotton, cattle and hogs, lumber, fertiliser, uranium, lithium, rare earths, antimony and graphite, rare gases) it lists the US-listed companies tied to it by what they do: producers and miners, equipment and services, royalty and streaming, shippers, storage and processors, substitutes and funds that hold the commodity; and, separately, the heavy buyers a higher price costs, such as airlines for jet fuel and food makers for grain. ADRs and funds are flagged." },
+      { kind: "feature", text: "Each company shows its last close, market value, a one-line basis, how much of its business the commodity is (nearly all, the largest part, or one part of a wider business) and how its shares have moved with the commodity: the slope and correlation of daily moves over the last 250 and 60 sessions, with the number of sessions, the dates and the correlation once the S&P 500's own move is taken out. Each side is ranked by how much of the business the commodity is times that correlation; the weights are in the method note. Each row in Potential shortages links to its commodity's list." },
+      { kind: "feature", text: "A company's own page now says which commodities it is listed under, with its role and how its shares have moved with each (for example: crude oil, producer, correlation over 250 sessions)." },
+      { kind: "model", text: "Worded \"has moved with\", never \"will benefit\": the figures describe a past window. A test was written down before any result: when a commodity first reads Tight, does an equal-weight basket of its producers beat its sector fund over the next 20 and 60 sessions after costs? Each crossing is recorded from 14 December with the basket and fund as listed that day, before any later price. Nothing has been judged, and the list says so." },
+      { kind: "data", text: "New daily read: Yahoo Finance closes for the companies, funds and futures in the list, about thirteen requests once a day on the host the Commodities tab already reads. The list is made by hand; each link's basis has not yet been checked against the company's own annual report, and the page says so on every row." },
+    ],
+  },
+  {
+    date: "2026-12-13",
+    title: "Data audit, third fixes: the newer price in the header, no \"clear\" without a date, failures that name their step, and figures that say their basis",
+    changes: [
+      { kind: "fix", text: "Market pages: the header now shows the newer of the list's print and the chart's own. A thin stock could show a print from the morning of the last session (\"late: last trade Dec 11, 9:30 AM ET\") while that day's close was stored." },
+      { kind: "fix", text: "Market pages: an address naming a market no source knows now says \"No market called …\" instead of a page of dashes and \"Upstream 404\"." },
+      { kind: "fix", text: "Before you buy: a stock with no earnings date on file no longer reads \"clear: No report date inside the window\". The stored calendar covers a minority of stocks, so it now says no date is on file and a report inside the window cannot be ruled out." },
+      { kind: "fix", text: "Find stocks, Screen: a ready-made screen that rests on a field no stock has stored yet (\"Options priced high\" with 0 rows carrying the field) is greyed and says which field is missing, instead of returning nothing." },
+      { kind: "fix", text: "Tests & sources, Record: a collector run stored as failed now names the failing steps (\"with a failure in scan, sec figures\"), or says its note names none." },
+      { kind: "fix", text: "Squeeze readings: a change under 1% is written with one decimal. \"Shares short up +0% (rising)\" hid the change that lit the stage." },
+      { kind: "fix", text: "Price chart, Catalysts: \"0 shown\" on a one-day span now reads \"none inside this span (a longer span shows more)\"." },
+      { kind: "fix", text: "Bet cards: \"Market's pick\" is no longer named from a part of a question. Where the stored outcomes of a one-winner question add to less than half (\"Nationals 3.0%\" when the stored outcomes added to 5%), the card says only part is stored and names no favourite." },
+      { kind: "fix", text: "Under $10, What's pushing them: the count beside each lean is now called a plain, unweighted count, and the row says when it points the other way from the lean (\"lean up\" beside \"0 up, 6 down\"), because the lean weighs each reading by its own record." },
+      { kind: "fix", text: "What to buy and bet on, big movers: a row whose model passed its history test now says so and that this list's own live check is pending, matching the model's own page, instead of \"(untested)\"." },
+      { kind: "fix", text: "Breakout checklist: the growth line says why a figure is missing (not read for this stock yet, no usable quarters, or no positive year-ago figure) instead of a row of dashes." },
+      { kind: "fix", text: "Under $10 cards: the two runways name their basis (the latest quarter's burn, or the average of the last quarters), so \"about 7 quarters\" and \"about 7.5 quarters\" on one card no longer look like a contradiction; the SEC check says \"matches\" only within half a percent and otherwise how close, with both figures." },
+      { kind: "fix", text: "Swing: a worst run past −100% now reads \"summed\": it is a running sum of trade returns, not an account balance." },
+      { kind: "fix", text: "Distance from the year's high names its basis: the breakout checklist and the drivers say \"intraday high\" (or \"closes\"), the price header already says closes; the two figures on one page differed for that reason." },
+      { kind: "fix", text: "Currencies: a policy rate shows the day it was set and the day it is in force; \"as of Dec 12\" (a Saturday) was the day the daily series was read." },
+      { kind: "fix", text: "Crypto: DefiLlama counts Kalshi among decentralised exchanges; it is a prediction market and is left out of the exchange table (the note says the totals include it). A big-move row priced from a stored close now shows that close's time instead of a bare number beside live ones." },
+      { kind: "fix", text: "All stocks under $10: warrants and rights (SQFTW, GENVR) are no longer listed as stocks; a report past its due date reads \"overdue\" instead of \"~2025-06-29\"; a missing-figures reason is no longer cut mid-word; and a \"No sector on file\" choice shows the rows with none." },
+      { kind: "fix", text: "Futures and currencies in context, Strategic materials: a row of dashes says why (no daily closes stored yet, too few closes, or a first action older than the closes read)." },
+      { kind: "fix", text: "Growth cards: gross margin is worked out from revenue that is rounded finely (to the million on a quarter over $50 million), marked \"≈\", and a missing margin says why." },
+    ],
+  },
+  {
+    date: "2026-12-13",
+    title: "Search finds currency pairs; the earnings calendar says when it could not be read",
+    changes: [
+      { kind: "fix", text: "Search: a currency is found by its pair as people write it. \"EUR/USD\", \"eur usd\" and \"EURUSD=X\" (the form in the site's own addresses) answered \"Nothing matches\"; they now open the euro, and the same holds for every currency." },
+      { kind: "fix", text: "Coming up and the catalysts list: a day whose earnings calendar could not be read used to look like a day with no earnings. The list now opens with a line naming the days that were not read, so an empty day is never taken for a quiet one." },
+      { kind: "fix", text: "Behind the scenes: three page parts (Buying windows, Under $10 tables, long tables) read the page's view in a way that could stop them following it; they now read it on every draw. Nothing a visitor sees changes." },
+    ],
+  },
+  {
+    date: "2026-12-13",
+    title: "Politics pairs both exchanges again; market links that looped or opened the wrong kind of page",
+    changes: [
+      { kind: "fix", text: "Politics bets, \"On both exchanges\": the page's first view said \"No question is paired on both exchanges right now\" while the same events were paired in the bet cards. The page read only part of Kalshi's list live, so the big political events were rarely in hand on both sides. It now also pairs from the site's stored lists of both exchanges (the 200 busiest open political events of each); a pair priced from the stored list says when those prices were stored." },
+      { kind: "fix", text: "A pinned index on My desk (the S&P 500, the VIX) linked to an address that sent the browser round in a loop until it gave up. Every market link the site builds now uses the page's full address with the kind of market in it." },
+      { kind: "fix", text: "Short addresses for futures and currencies (/s/CL=F, /s/EURUSD=X) opened them as stock pages, with an empty earnings line. They now open as a futures or currency page, and going back or forward between two kinds of the same symbol keeps the right one." },
+    ],
+  },
+  {
+    date: "2026-12-13",
+    title: "Strategic materials: the daily award check works again",
+    changes: [
+      { kind: "fix", text: "Strategic materials: the daily check for new government contracts, grants and loans to the listed companies had failed on every run (\"USAspending.gov could not be read just now\"). USAspending turns away a search that names more than about ten companies, and the check named all 29 in one search. It now asks in groups of at most eight, twelve small searches a day, and the same award found twice is counted once." },
+      { kind: "fix", text: "Behind the scenes: the site's automatic checks run again. The test that judged the exchanges' forward record failed only on a server clock set to UTC, a time limit on outside requests could let a short-lived process stop before it fired, and the whole check needed more than its 20 minutes; all three are fixed. Nothing a visitor sees changes." },
+    ],
+  },
+  {
+    date: "2026-12-13",
+    title: "Bet cards: weather cards stop showing basketball news, and the outside view starts a daily record that will be graded",
+    changes: [
+      { kind: "fix", text: "Weather cards were showing sports stories: \"Miami Heat\" read as Miami's heat, and a Lakers player named Austin wearing a \"Snowtime\" sweater read as snow in Austin. On 300 headline-and-card pairs the live cards showed on 12 December, labelled by hand afterwards, all 13 on weather cards were about something else. Weather cards now need a whole weather word (rain, snow, temperature, forecast and so on; \"heat\" only as heat wave, heat index or the like) and the place itself named." },
+      { kind: "data", text: "How often a story shown on a bet card is really about its question, measured again on those 300 pairs: 271 were about the question (90 in 100) and 245 were about it and of some use (82 in 100); sports cards 78 in 100, crypto 98 in 100. Weighted to every pair shown that day, where one Bitcoin headline sat on many Bitcoin cards, it is 93 in 100. With the weather change the same pairs score 85 in 100, but that figure was measured on the sample the change was written from, so it flatters it. One person labelled the pairs." },
+      { kind: "model", text: "Each day from 12:00 UTC the site now writes down, once, every event that another venue or a stored forecast prices as the same question: the outcome, its price, bid, ask and fee, the outside view of that moment, the gap and the card's wording. These records are graded when the bets settle, by rules written down beforehand (registered test 2026-12-12-bet-outside-view-forward, judged on 30 June 2027). A second, earlier look uses outside readings the site had already stored from 2 to 13 December beside the exchange's quote (2026-12-12-bet-outside-view-history, judged once on 31 December 2026). Until a test passes, every gap stays untested." },
+      { kind: "model", text: "Because the story matcher changed, the forward test of whether coverage or tone says anything the price does not starts a third record (2026-12-13-bet-media-forward-v3); earlier records keep the marks written under the earlier rules." },
+      { kind: "fix", text: "A media reading or a board summary that has not been rewritten for more than three hours now says it is stale and how old it is, instead of looking current." },
+    ],
+  },
+  {
+    date: "2026-12-13",
+    title: "Tabs that opened on nothing now open on something",
+    changes: [
+      { kind: "feature", text: "My desk: a watchlist symbol the live board does not carry (most small stocks) showed a dash. It now shows the last close the nightly scan stored for it, with that close's date under the price; live prices still come first." },
+      { kind: "feature", text: "Politics bets opens on Busiest questions on a day when no question is paired on both exchanges. A link to a sub-tab, or the one you chose last, still opens that one." },
+      { kind: "feature", text: "Weather bets: each station's line leads with its next day still open; days the crowd has all but decided are named once and fold into one line on the ladders." },
+      { kind: "feature", text: "Live movers: on a weekend, a holiday or overnight it opens on today's dated events and the movers, with the big markets' last prices folded, instead of tiles that read \"closed\"." },
+      { kind: "feature", text: "Today's board shows every signal on one line (what it names today, what passed, the result after costs) above its folded cards. Today folds its quiet cards (nothing starred, no games left, no macro state on, nothing scheduled) into one line with a button to show them." },
+      { kind: "feature", text: "On Economy, Politics, Weather and NFL cards, the reason behind \"Pick with the better record\" is said once above the cards instead of on every card. Other sports names its leagues out of season in one line." },
+    ],
+  },
+  {
+    date: "2026-12-13",
+    title: "Fewer tabs, second step: Model lists, Buying windows with Today's board, Screener with Chart patterns (the menu is down to 32 entries)",
+    changes: [
+      { kind: "feature", text: "Top-ranked stocks, Model picks score, Model portfolio and the $1K challenge are one Model lists tab, headed on every part: none of these four lists has passed a registered test, so each is shown with its record, not as a pick." },
+      { kind: "feature", text: "Today's board is now a part of Buying windows (both show only signals that passed a test), and Chart patterns is a part of the Screener." },
+      { kind: "feature", text: "On News, the \"AI, health and films\" sub-tab left the row of sub-tabs: film release dates and wastewater readings are not trading news. Nothing was removed: its old link still opens it, and it is still in Everything and in the search." },
+      { kind: "feature", text: "As before, every old link, pin, remembered sub-tab and search result opens the same page. Strategic materials stays its own tab for now; it joins Commodities once the work on supply shortages lands." },
+    ],
+  },
+  {
+    date: "2026-12-13",
+    title: "Fewer tabs: fourteen pages now sit inside six merged tabs (the menu goes from 45 entries to 37)",
+    changes: [
+      { kind: "feature", text: "Kalshi, Polymarket and Kalshi vs Polymarket are one Bets tab, with a row across the top to switch between Kalshi, Polymarket and Both exchanges." },
+      { kind: "feature", text: "What passed a test, Tests and How the model works are one Proof tab. Track record stays its own tab." },
+      { kind: "feature", text: "Economic calendar and Macro tests are one Economy tab; NFL props is a part of NFL; Crypto developer activity is a part of Crypto prices; My holdings is a part of My desk." },
+      { kind: "feature", text: "Nothing was removed. Every old link, pinned page, pinned card, remembered sub-tab and search result opens the same page as before, now with its merged tab's row on top. A merged tab in the menu opens the part you used last. The phone's bottom bar now shows Today, Buy, Bets and My desk." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Live prices reconnect on their own: no stream is ever given up on",
     changes: [
       { kind: "fix", text: "The live price streams (Yahoo for stocks, funds, futures and currencies; Coinbase and Kraken for coins; Pyth where the site has its key) could all read \"down, reconnecting\" and stay that way until the page was reloaded: after six refusals in a row a stream was given up on for good, and nothing brought it back when the network returned or the computer woke. Now a stream is never given up on. After the quick retries it is tried again every 30 seconds, growing to about 5 minutes, with a little randomness so many open pages do not all knock at once." },
@@ -28,6 +143,17 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-12",
+    title: "Kalshi and Polymarket boards: find the cards with outside evidence, sort by the gap to the market, and see how many have none",
+    changes: [
+      { kind: "feature", text: "Above the event list on the Kalshi, Polymarket and both-exchanges boards there is now a summary of what outside sources say across the whole board (or the subject chosen): how many open events have an outside view, how many have matched media coverage, how many gaps are larger than fees and spread, and how many have no outside evidence at all. That last number is most of the board, and the summary says so." },
+      { kind: "feature", text: "Three filters, all off until pressed, each with its count: \"Has an outside view\", \"Has media coverage\" and \"Gap larger than fees and spread\". An order menu sorts every page of the board, not just the one on screen: largest gap to the market, highest outside view, most outside sources, strongest media lean, most coverage in 7 days. Events without the figure follow in the usual order and are never ranked above one that has it. A filter that leaves nothing says what was looked for and how many events have each kind of evidence." },
+      { kind: "feature", text: "Each event's line shows the columns the board sorts by: the outside view, the gap in points and the number of sources; the stance count of its matched headlines and how many there were in 7 days; \"proxy only\" where just a related question was found; \"no outside evidence\" where nothing was. Every gap carries its test's name on hover and is untested." },
+      { kind: "feature", text: "Market sentiment on each card adds three stored-data readings: today's dollars traded against the event's own usual day (shown once three earlier daily records exist), the top of the order book as one imbalance figure from −1 to +1, and whether half of the day's price move came before or after the day's first matched story. Where one cannot be worked out the card says why." },
+      { kind: "data", text: "The board's columns come from a new stored record, one row per event with any outside evidence, rewritten by each bets run from rows the site already holds. Nothing new is asked of any outside source. A card opened a little after the record was written can show a slightly different figure than its line. The stance tags' hover now gives the size of the held-out sample behind each figure and says one person labelled it." },
+    ],
+  },
+  {
+    date: "2026-12-12",
     title: "Bet cards: a news search for each question that has no coverage",
     changes: [
       { kind: "feature", text: "Bet cards with no news now get their own search. Until now a card could only match headlines the site had already stored, which are mostly company releases and finance wires, so most questions showed nothing. Each run, a few questions with no coverage are searched by name (those whose price moved 5 points in a day first, then the most traded) through every news search the site is allowed to use: Bing News and, for technology and crypto questions, Hacker News stories that link to an article. What comes back is kept as headline, outlet, time and link and must pass the same relevance and quality rules as every other headline before a card shows it: a result is never shown because it was searched for." },
@@ -35,6 +161,41 @@ export const CHANGELOG: Release[] = [
       { kind: "data", text: "Coverage as measured on 12 December 2026 before this change, by subject (open events with at least one on-question story): Politics 21 of 573, Sports 412 of 2,989, Economy 18 of 651, Culture 1 of 274, Weather 13 of 198, Crypto 74 of 120; 552 of 4,838 in all. The search is rationed (Bing 120 questions a day, each question again after three days), so it reaches the most traded questions first and cannot reach all of them." },
       { kind: "data", text: "The Guardian and The New York Times search readers now switch on by themselves the day their key is set, and until then an empty card says \"waiting for a key\" with the key's name. Google News stays paused until 15 December after it refused the site, and a refusal from any search reader holds that reader until a person clears it. Global Voices (world politics, Creative Commons licence) is a new feed. ProPublica and The Conversation are built and off until the owner decides their terms." },
       { kind: "fix", text: "A card could say \"Outside sources agree with the market\" and two lines later give the experts' gap as \"more than it costs to act\". When the outside view as a whole does not lean, one side's gap is now described as that side alone and \"not a lean\"." },
+    ],
+  },
+  {
+    date: "2026-12-12",
+    title: "Commodities: potential shortages, ranked, with every part's figure, date and source",
+    changes: [
+      { kind: "feature", text: "The Commodities tab has a new section, \"Potential shortages\". Each commodity gets a tightness score from 0 to 100 (50 is normal) built from stated parts: stocks against the same week's five-year average and days of supply (crude, gasoline, distillate, natural gas), stocks against use from USDA's balance sheets (corn, soybeans, wheat, cotton) or forecast production (beef, pork), the futures curve (how much more buyers pay for prompt delivery), price against its 52-week range, who holds the contracts, supply-disruption headlines on file and US drought. Rows are ranked, each with a level word (Normal, Tightening, Tight, Shortage signals), one sentence saying why, what would ease it, and every part's figure, date, source and age. A stale or missing part is left out of the score and named." },
+      { kind: "feature", text: "Critical minerals (lithium, rare earths, antimony, graphite, uranium, nickel, cobalt, copper, zinc, boron) and fertiliser have their own list: how much the US imports, who mines it, export controls on file and a monthly world price where one is free. They are not ranked beside the futures, and the list says why: no free stock figure or price exists for most of them." },
+      { kind: "model", text: "The score describes today; it is not a forecast. Two tests were written down before any result: one on ten years of history for the parts that have a history (stocks, price, positioning), and a forward record of the whole score, written each weekday from 2026-12-14 and compared with each commodity's move 20 and 60 sessions later. The history test has been run and did not pass: on 465 Fridays from December 2017, the third of commodities with the highest score did not rise more than the lowest third (over 20 sessions they did 1.28% worse after costs), and their moves were not reliably larger. So the section says plainly that a high score has not come before a rise, and the whole score stays marked untested until the forward record is judged. Price and positioning only say the market already agrees, so a row where nothing else reads high is held at Tightening." },
+      { kind: "data", text: "New read: EIA's weekly days of supply for crude oil, gasoline and distillate (three more pages on the EIA site the tab already reads, every six hours at most). The site also starts keeping each market's curve once a session, because past curves cannot be had free; the 20-session change in the curve appears once 20 sessions are kept. Not read, and said so on the page: exchange warehouse stocks, freight indices, and prices for uranium, lithium, rare earths and rare gases, which are licensed or paid." },
+    ],
+  },
+  {
+    date: "2026-12-13",
+    title: "Best bets right now: each reason now keeps a record, written down daily and graded when the bets settle",
+    changes: [
+      { kind: "model", text: "Five tests of the \"Best bets right now\" list were written down before any row was recorded, one for each reason a bet can be listed: true lock-ins, outside-view gaps, model flags, price savings, and news and price apart. From 2026-12-13 the top 20 rows of the list as it stood are written down once a day and never edited. A row is graded when every listing it names has settled: a lock-in by whether the pair paid at least $1, a price saving by whether the two listings settled the same way, the others by whether the listed side won, each less what it cost with the fee. All five are judged once, on 2027-06-30." },
+      { kind: "feature", text: "Every row on the list now carries its own reason's record in place of \"no record yet\": \"Bets listed for this reason have so far: N written down, M settled, K won, so many cents a share after fees\", with the Brier score of the implied chance beside the price's where the reason implies a chance. A new fold, \"The record so far, by reason\", shows all five with a link to each test. Every reason stays labelled Untested until its own test passes; firm wording appears only then." },
+      { kind: "data", text: "No history test was possible, and the page says so: the facts the list is built from (each exchange's rule, the outside readings, the price path) were not stored before the list existed, so no earlier day's list can be rebuilt. Model leans, where the reference's own range reaches the price, are recorded apart from model flags and never count toward the flags' verdict." },
+      { kind: "fix", text: "The step that asks the exchanges for settled results now also asks about every listing a recorded row names, including both legs of a lock-in and the other exchange's listing of a price saving, so a recorded row cannot go ungraded for want of a result." },
+    ],
+  },
+  {
+    date: "2026-12-12",
+    title: "Best bets right now: one ranked list of outcomes, each with the best price after fees and the reason why",
+    changes: [
+      { kind: "feature", text: "What to buy and bet on, under Bets, now opens with \"Best bets right now\" in place of the \"Best price across venues\" table. It is one ranked list across Kalshi and Polymarket. Every row is a single outcome named in full under its question's heading (the old table showed three rows that all read \"TIME's Person of the Year for 2027 (in…\"), with the side and exchange that has the best price after fees, the price, the fee, the size at that price where it is stored, and the quote's age." },
+      { kind: "feature", text: "Every row gives the reason it is listed, in one sentence built only from stored figures, from five fixed kinds, strongest first: a true lock-in (Yes on one exchange plus No on the other under $1 after both fees, both listings naming the same settlement source and closing within a day of each other, both books two-sided); the outside view differing from the price by more than its own spread, the cost to act and the quote's age; the site's own reference clearing its whole range after the fee; the same contract cheaper on the other exchange (a saving, not an edge); and news and price apart. Each row also says what a share pays if it is right (and a yearly rate only when it settles in a week to a year), what would make it wrong, and how each exchange settles it." },
+      { kind: "feature", text: "The header answers the question at a glance: how many true lock-ins there are now (often none, and it says so), how many outside-view gaps beyond cost, how many model flags, how many matched questions were set aside, and when the quotes were read. \"How this is ranked\" prints the fixed order and every weight. Every reason is labelled untested until a registered test of it passes; the forward record of each day's list comes with the next build." },
+      { kind: "fix", text: "Matched questions that are not the same bet no longer lead the page. A pair whose rules differ, whose rules cannot be compared, where one book has no bid or no ask, or whose prices are more than 25¢ a pair apart is never ranked: it sits in a closed fold, \"Matched questions that are not the same bet\", with the specific reason. \"Kalshi: none named\" is gone: a rule the site does not hold now reads \"rule not stored\" and says what that means." },
+      { kind: "fix", text: "A price gap smaller than what the quotes' age can move is no longer listed as a gap. The allowance is the largest move the market's own stored price path made over a span as long as the quote's age, or one cent for each hour of age (at most six) where no path is stored. A quote read more than an hour ago is marked stale and ranked lower." },
+      { kind: "data", text: "The bets run now keeps the first 400 characters of the rule of every bet listed on both exchanges, from the answer it already reads (no extra request), so each exchange's own rule is shown beside the comparison. It fills in from the next reading of the list." },
+      { kind: "data", text: "Kalshi names most settlement sources on a series of questions rather than in each market's rule, which is why the old table read \"Kalshi: none named\" on nearly every row. The bets run now reads the sources Kalshi lists for the series of questions also on Polymarket, a few series a run, and keeps them for a week; a row whose Kalshi source came from its series says so." },
+      { kind: "fix", text: "A matched pair where either listing is past its close or had no trade in a day (an election already held, a book nobody trades) is set aside, never ranked. Event cards on the bet boards no longer name a market's pick when the stored outcomes of a one-winner question are only part of it (for example outcomes totalling 5%); the card says how many are stored and what they total, and the drawer of a best-bets row says the same." },
+      { kind: "feature", text: "Each row opens a drawer with the outside view of that outcome (not only the question's leading one), experts beside the public and media, and the stored coverage. Today's card now shows the same list's top rows with their reason." },
     ],
   },
   {

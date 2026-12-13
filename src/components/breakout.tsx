@@ -7,7 +7,7 @@ import { loadBreakoutChecklistFor, loadBreakoutRadarBoard, type BreakoutRadarVie
 import { loadExploderForwardBoard, type ExploderForwardLoad } from "@/lib/exploder-forward.functions";
 import { breakoutResults } from "@/lib/breakout-results";
 import { NOT_A_FORECAST, RULES, STAGE_WORDS, UNTESTED, dash, pctText, signedPct, timesText, type RuleId } from "@/lib/breakout-rules";
-import { UNTESTED_FLAGS, UNTESTED_WORDS, VOLUME_NOTE, type FlagId, type ListKind, type RadarRow } from "@/lib/breakout-forward";
+import { UNTESTED_FLAGS, UNTESTED_WORDS, VOLUME_NOTE, growthLine, type FlagId, type ListKind, type RadarRow } from "@/lib/breakout-forward";
 import { KIND_WORDS, RULE_VERSION, breakoutCount, passedRules, ruleStatus, sharpWords, tripped, type RuleStatus } from "@/lib/breakout-status";
 import { exploderResults } from "@/lib/exploder-results";
 import { Panel, PanelHeader } from "@/components/ui/panel";
@@ -79,7 +79,7 @@ export function BreakoutChecklist({ id, kind, name }: { id: string; kind: string
           <>
             <p>
               <span className="font-medium">{row.stage ? STAGE_WORDS[row.stage] : `Stage: ${dash}`}</span>
-              <span className="text-muted"> · relative strength {row.rsPercentile == null ? dash : `${Math.round(row.rsPercentile)} of 100`}{load?.view?.rankedAgainstList ? " (ranked against the board's list)" : ""} · {pctText(row.high252 && row.close ? row.close / row.high252 - 1 : null)} from the year's high · daily range {pctText(row.atrPct)}{row.rvol != null ? ` · volume ${timesText(row.rvol)} its 50-session average` : ""}</span>
+              <span className="text-muted"> · relative strength {row.rsPercentile == null ? dash : `${Math.round(row.rsPercentile)} of 100`}{load?.view?.rankedAgainstList ? " (ranked against the board's list)" : ""} · {pctText(row.high252 && row.close ? row.close / row.high252 - 1 : null)} from the year's intraday high · daily range {pctText(row.atrPct)}{row.rvol != null ? ` · volume ${timesText(row.rvol)} its 50-session average` : ""}</span>
             </p>
             {passed.length ? (
               <p className="text-sm">
@@ -110,7 +110,7 @@ export function BreakoutChecklist({ id, kind, name }: { id: string; kind: string
             </ul>
             {k === "equity" && row.extras && (
               <p className="text-xs text-muted">
-                Growth (SEC filings, newest quarter {row.extras.growth?.newestEnd ?? dash}): EPS {signedPct(row.extras.growth?.epsYoy[0])}, {signedPct(row.extras.growth?.epsYoy[1])}, {signedPct(row.extras.growth?.epsYoy[2])} on a year ago; sales {signedPct(row.extras.growth?.salesYoy[0])}, {signedPct(row.extras.growth?.salesYoy[1])}, {signedPct(row.extras.growth?.salesYoy[2])}. Days to cover {row.extras.daysToCover == null ? dash : row.extras.daysToCover.toFixed(1)}{row.extras.shortDate ? ` (FINRA, ${row.extras.shortDate})` : ""}. <UntestedChip />
+                {growthLine(row.extras, signedPct)} Days to cover {row.extras.daysToCover == null ? dash : row.extras.daysToCover.toFixed(1)}{row.extras.shortDate ? ` (FINRA, ${row.extras.shortDate})` : ""}. <UntestedChip />
               </p>
             )}
           </>
@@ -337,7 +337,7 @@ export function BreakoutWatchlist({ onOpen }: { onOpen?: (row: { id: string; nam
                 <tr>
                   <th className="py-1 pr-3 font-medium">Stock</th>
                   <th className="py-1 pr-3 font-medium">Close</th>
-                  <th className="py-1 pr-3 font-medium">From year's high</th>
+                  <th className="py-1 pr-3 font-medium" title="Last close against the highest intraday high of the past 252 sessions">From year's intraday high</th>
                   <th className="py-1 pr-3 font-medium">Strength rank</th>
                   {!noEps && <th className="py-1 pr-3 font-medium">EPS on a year ago</th>}
                   {!noSales && <th className="py-1 pr-3 font-medium">Sales on a year ago</th>}

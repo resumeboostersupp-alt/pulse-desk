@@ -190,7 +190,7 @@ export function CatalystChips({ filter, inWindow, note, className = "" }: { filt
   return (
     <Fold
       summary="Catalysts"
-      hint={`${inWindow != null ? `${inWindow} shown · ` : ""}${on} of ${live} layers on${filter.states.length > live ? ` · ${filter.states.length - live} with nothing stored` : ""}`}
+      hint={`${inWindow != null ? (inWindow === 0 ? "none inside this span (a longer span shows more) · " : `${inWindow} shown · `) : ""}${on} of ${live} layers on${filter.states.length > live ? ` · ${filter.states.length - live} with nothing stored` : ""}`}
       className={className}
       inset
       open={open}

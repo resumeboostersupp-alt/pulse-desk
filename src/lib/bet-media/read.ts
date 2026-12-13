@@ -373,3 +373,18 @@ export function mediaChip(m: Pick<MediaRead, "state" | "trend" | "spike" | "back
   if (m.state === "older") return "media quiet";
   return m.spike || m.trend === "rising" ? "media ↑" : m.trend === "falling" ? "media ↓" : m.trend === "quiet" ? "media quiet" : "media steady";
 }
+
+/** A reading older than this is marked stale on the card: the bets run rewrites every reading about every half hour. */
+export const READING_STALE_HOURS = 3;
+/**
+ * The stale line for a stored reading (betsmedia3 stage C, item 7: a failing or stale step shows its age, never a silent
+ * blank). Null while fresh; an unreadable time is stale too.
+ */
+export function staleReading(at: string | null | undefined, now: number): string | null {
+  const t = at ? Date.parse(at) : NaN;
+  if (!Number.isFinite(t)) return "Stale: this reading has no time, so how old it is cannot be said.";
+  const h = (now - t) / 3600_000;
+  if (h <= READING_STALE_HOURS) return null;
+  const age = h < 48 ? `${Math.round(h)} hours` : `${Math.round(h / 24)} days`;
+  return `Stale: this reading is ${age} old; the matching step normally rewrites it every half hour, so newer stories may be missing.`;
+}

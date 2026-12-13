@@ -31,7 +31,9 @@ export type RowTrend = {
   bars: YoyPoint[];
   accel: Accel;
   /** Gross margin per statement quarter that has both figures, oldest first. */
-  margins: Array<{ end: string; margin: number }>;
+  margins: Array<{ end: string; margin: number; approx?: boolean }>;
+  /** Why no margin is shown, when none is (the card read "Gross margin –" beside an SEC table with 19.0%; dataaudit M24). */
+  marginsWhy?: string | null;
   /** Operating cash flow per stored quarter, oldest first. */
   ocf: Array<{ end: string; ocf: number }>;
   runway: { quarters: number | null; noBurn: boolean; cash: number | null } | null;
@@ -66,15 +68,30 @@ export function scoredHeadlines(items: readonly NewsItem[] | null | undefined, m
 }
 
 /** Gross margin for each stored quarter with gross profit and an exact, positive revenue figure for the same quarter. */
-export function marginSeries(quarters: readonly QuarterFig[], flows: readonly FlowLike[]): Array<{ end: string; margin: number }> {
-  const out: Array<{ end: string; margin: number }> = [];
+/** A rounded revenue whose range is within this share of its middle still gives a margin, marked approximate. */
+export const MARGIN_ROUNDING_OK = 0.02;
+
+export function marginSeries(quarters: readonly QuarterFig[], flows: readonly FlowLike[]): Array<{ end: string; margin: number; approx?: boolean }> {
+  const out: Array<{ end: string; margin: number; approx?: boolean }> = [];
   for (const f of flows) {
     if (!finite(f.grossProfit)) continue;
     const q = quarters.find((x) => Math.abs(daysBetween(x.end, f.end)) <= SAME_DAYS);
-    if (!q?.revenue || q.revenue.lo !== q.revenue.hi || !(q.revenue.lo > 0)) continue;
-    out.push({ end: f.end, margin: f.grossProfit / q.revenue.lo });
+    if (!q?.revenue || !(q.revenue.lo > 0)) continue;
+    if (q.revenue.lo === q.revenue.hi) out.push({ end: f.end, margin: f.grossProfit / q.revenue.lo });
+    else {
+      // A source that rounds revenue to the million: on a large quarter the margin is still good to about a point.
+      const mid = (q.revenue.lo + q.revenue.hi) / 2;
+      if ((q.revenue.hi - q.revenue.lo) / mid <= MARGIN_ROUNDING_OK) out.push({ end: f.end, margin: f.grossProfit / mid, approx: true });
+    }
   }
   return out.sort((a, b) => (a.end < b.end ? -1 : 1));
+}
+
+/** Why the margin line is empty, or null when it has figures. */
+export function marginsWhy(quarters: readonly QuarterFig[], flows: readonly FlowLike[]): string | null {
+  if (marginSeries(quarters, flows).length) return null;
+  if (!flows.some((f) => finite(f.grossProfit))) return "no gross profit figure in the stored statements";
+  return "the stored revenue is rounded too coarsely to work the margin out";
 }
 
 /** "shares +38% in a year". A count that fell by half or more is almost always a reverse split and is not a change. */
@@ -96,6 +113,7 @@ export function rowTrend(args: { quarters: readonly QuarterFig[]; flows?: readon
     bars: all.slice(-8),
     accel: revenueAcceleration(all),
     margins: marginSeries(args.quarters, flows),
+    marginsWhy: marginsWhy(args.quarters, flows),
     ocf: flows.filter((x) => finite(x.ocf)).map((x) => ({ end: x.end, ocf: x.ocf as number })),
     runway: f ? { quarters: f.runway, noBurn: f.noBurn, cash: f.cash } : null,
     dilution: dilutionOf(args.shares ?? null),

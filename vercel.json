@@ -10,5 +10,12 @@
       "path": "/api/collect",
       "schedule": "15 12 * * *"
     }
+  ],
+  "redirects": [
+    {
+      "source": "/s/(\\^|%5[Ee])(.+)",
+      "destination": "/?tab=markets&s=%5E$2&k=equity",
+      "permanent": false
+    }
   ]
 }

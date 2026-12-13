@@ -11,8 +11,10 @@ import {
   buildCards,
   driftScore,
   feePerShare,
+  fieldCoverage,
   groupedMean,
   marketPick,
+  partialField,
   moneyFor,
   opportunities,
   otherIndex,
@@ -348,4 +350,41 @@ test("a pair with a closed or untraded listing is held back", () => {
   assert.equal(pairGapShown(k, { ...p, closesAt: "2026-11-28T00:00:00Z" }, now), null, "the event is over");
   assert.equal(pairGapShown({ ...k, volumeDay: 0 }, p, now), null, "no trade in a day");
   assert.ok((pairGapShown({ ...k, volumeDay: undefined }, { ...p, closesAt: null }, now) as number) > 0, "unknown is not held back");
+});
+
+test("the market's pick: none from a field of which only a part is stored (data audit M4)", () => {
+  const none = () => null;
+  // Kalshi stored two outcomes of a baseball field adding to 5%: the top one is not the market's favourite.
+  const part = [bet({ id: "N", outcome: "Nationals", price: 0.03, bid: 0.02, ask: 0.04, exclusive: true }), bet({ id: "O", outcome: "Orioles", price: 0.02, exclusive: true })];
+  assert.equal(marketPick(part, true, none), null);
+  near(partialField(part)!, 0.05, 1e-12);
+  // One stored outcome of a race (Gemini 24%): "No on Gemini 76%" is not the question's pick either.
+  const one = [bet({ id: "G", event: "Which AI will be first?", outcome: "Gemini", price: 0.24, bid: 0.23, ask: 0.25, exclusive: true })];
+  assert.equal(marketPick(one, false, none), null);
+  // A whole field and a plain yes-or-no question are untouched.
+  const whole = [bet({ id: "A", outcome: "Alice", price: 0.55, exclusive: true }), bet({ id: "B", outcome: "Bob", price: 0.4, exclusive: true })];
+  assert.equal(partialField(whole), null);
+  assert.equal(marketPick(whole, true, none)!.label, "Alice");
+  assert.equal(partialField([bet({ id: "S", outcome: "Yes", price: 0.1 })]), null);
+});
+
+test("M4: a one-winner question whose stored outcomes are only part of it names no market's pick", () => {
+  // "Market's pick: Nationals 3.0%" from stored outcomes totalling 5%; "No on Gemini 76%" from one stored outcome.
+  const rows = [
+    bet({ id: "N1", eventId: "WS", event: "World Series winner", outcome: "Nationals", exclusive: true, price: 0.03 }),
+    bet({ id: "N2", eventId: "WS", event: "World Series winner", outcome: "Rockies", exclusive: true, price: 0.02 }),
+    bet({ id: "AI", eventId: "ARENA", event: "First AI to 1550 on Text Arena?", outcome: "Gemini", exclusive: true, price: 0.24, bid: 0.23, ask: 0.25 }),
+    bet({ id: "G1", eventId: "GAME", event: "Lakers vs Celtics", outcome: "Lakers", exclusive: true, price: 0.6 }),
+    bet({ id: "G2", eventId: "GAME", event: "Lakers vs Celtics", outcome: "Celtics", exclusive: true, price: 0.38 }),
+  ];
+  const cards = buildCards(rows, { venue: "kalshi", matched: new Set(), cells: [], rules: [], locks: [], now: NOW });
+  const by = (k: string) => cards.find((c) => c.key === k)!;
+  assert.equal(by("kalshi|WS").pick, null);
+  assert.match(by("kalshi|WS").partial!.line, /Only 2 of this question's outcomes are stored, totalling 5%/);
+  assert.equal(by("kalshi|ARENA").pick, null);
+  assert.equal(by("kalshi|ARENA").partial?.n, 1);
+  assert.equal(by("kalshi|GAME").pick?.label, "Lakers");
+  assert.equal(by("kalshi|GAME").partial, null);
+  assert.equal(fieldCoverage([{ price: 0.5, exclusive: false }]), null);
+  assert.equal(fieldCoverage([{ price: 0.6, exclusive: true }, { price: 0.25, exclusive: true }])?.whole, true);
 });

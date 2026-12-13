@@ -60,3 +60,17 @@ test("the glance counts only rows printed in the newest session", () => {
   assert.deepEqual([b.up, b.down], [1, 1]);
   assert.equal(freshQuotes<{ id: string; asOf?: number }>([{ id: "X" }, { id: "Y" }]).length, 2, "no print times at all: the list is kept whole");
 });
+
+// dataaudit M25 (2026-12-12): the header showed a morning print while the day's close was stored.
+import { newerPrint } from "./kpi.ts";
+test("the header takes the newer of the list's print and the chart's", () => {
+  const morning = { price: 9.34, change: 0, asOf: Date.parse("2026-12-11T14:30:00Z") };
+  const close = { price: 9.29, change: -0.0054, asOf: Date.parse("2026-12-11T21:00:00Z") };
+  assert.equal(newerPrint(morning, close), close);
+  assert.equal(newerPrint(close, morning), close);
+  assert.equal(newerPrint(morning, { ...close, asOf: morning.asOf + 60_000 }), morning, "within the margin the list's print stays");
+  assert.equal(newerPrint(null, close), close);
+  assert.equal(newerPrint(morning, null), morning);
+  assert.equal(newerPrint<{ price: number; asOf?: number | null }>({ price: 9.3, asOf: null }, close)?.price, 9.3, "an unknown time is not overruled");
+  assert.equal(newerPrint({ price: 0, asOf: 1 }, null), null);
+});

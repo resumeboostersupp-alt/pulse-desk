@@ -123,7 +123,7 @@ test("a stock without usable quarters says why in one line", () => {
 });
 
 test("the summary's second line: the latest quarter, the runway and the share count", () => {
-  assert.equal(businessLine(row()), "Latest quarter (to 2026-09-30) revenue $56M, up 22% on a year ago · cash covers about 6 quarters · shares +12% in a year.");
+  assert.equal(businessLine(row()), "Latest quarter (to 2026-09-30) revenue $56M, up 22% on a year ago · cash covers about 6 quarters at the latest quarter's burn · shares +12% in a year.");
   const jump = row(quarters([1.2e6, 1.2e6, 1.2e6, 1.2e6, 1.2e6, 1.2e6, 1.2e6, 40e6]));
   assert.match(businessLine(jump), /more than 10 times a year ago/);
   assert.equal(businessLine({ facts: null, trend: undefined }), "No revenue figure on file.");

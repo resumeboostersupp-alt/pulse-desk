@@ -104,7 +104,97 @@ Shared code: `src/lib/bet-media/sentiment-port.ts` is the one seam to the shared
 builder is writing: outlet tiers, the syndication fold, and the cue helpers (`cues.ts`: word lists on word boundaries,
 clause splitting, negation). The stance-toward-YES rules stay here; they are question-specific.
 
+## 3c. The boards (stage B)
+
+`bet_outside_view` (migration 0082, additive): one row per exchange and open event with ANY outside evidence (a
+same-question source, a proxy, or matched coverage), rewritten by the bets run after the media and outside steps
+(`writeOutsideViews`, `src/lib/bet-outside/view.server.ts`) from stored rows only. Figures only, no headline text. An
+event with no row reads "no outside evidence". The board (`valueBoard`) reads every row (a few hundred) and applies the
+pure rules in `view-board.ts`: three filters, all off by default (has an outside view; has media coverage; gap larger
+than fees and spread), five orders besides the default (gap, outside view, sources, media lean, coverage), and the
+header summary, which counts the whole scope before the filters and states how many events have nothing. A sort puts
+the cards that have the figure first and leaves the rest in the default order.
+
+Known seam: the stored row is computed over an event's first forty outcomes, the card over the six it lists; where the
+only outcome an outside source prices is beyond the sixth, the line shows an outside view and the opened card says
+"not enough outside evidence" for its leading outcome.
+
+Market sentiment (item 4), added to what round 1 already had (1 h, 24 h and 7 d changes, the other exchange): volume
+against the event's own usual (mean of its earlier daily records in `bet_media_marks`, at least 3 of the last 14 days;
+only events that have had matched coverage have such records), the top-of-book imbalance as a number, and the half-way
+point of the day's move against the day's first matched story (within 1 hour is "with").
+
 ## 4. What is not tested
 
 Whether any gap means anything: forward test `2026-12-12-bet-outside-view-forward`, registered before its recorder
 exists. Every gap says "Untested". Stance is not tested as a signal at all; it is a description of headlines.
+
+## 5. Stage C (2026-12-13)
+
+### The forward record (`bet_view_marks`, migration 0083)
+
+`writeViewMarks` (`src/lib/bet-outside/view.server.ts`) runs inside the stage B step: once per UTC day, at the first
+bets run at or after 12:00 UTC, one row per event with at least one same-question source; `on conflict do nothing`, so a
+row is never rewritten. Columns as registered in `2026-12-12-bet-outside-view-forward`: the focus outcome, its stored
+price, bid, ask and fee rate, the consensus chance, n, spread, weight, cost, gap, wording, and each source's chance,
+weight and age. The registered focus is "the first outcome in stored PRICE order that a same-question source prices";
+the card orders a field that is not one-winner by money traded, so for those the mark's view is computed a second time
+over price order and can differ from the card's (pinned by a test).
+
+### The grader and the two judgements
+
+`gradeViewMarks` (`view-grade.ts`, pure) is the registered scorer: V1 Brier(price) − Brier(outside), V2 the same for the
+half-and-half blend, V3 the return to settlement of buying the leaned side at the stored quote with the taker fee
+(`feePerShare`, as the cards use it). One event once per cell, at its first qualifying mark; pass = mean above zero by
+2.4 SE, both halves above zero, minimum counts (300 / 150), no subject above 70%. `judgeViewTests` runs each judgement
+ONCE on the first bets run on or after its date and writes the grade to kv (`bet-view-grade-history`,
+`bet-view-grade-forward`); it never recomputes.
+
+History (`2026-12-12-bet-outside-view-history`, registered 2026-12-13 before any query): the outside view rebuilt by the
+cards' own `outsideView()` from rows stored at the time, `bet_refs` (family references, 0.6) and PredictIt in
+`outside_marks` (0.7), 2 to 13 December, market = middle of the stored quote (`view-history.ts`). The other exchange and
+Manifold are not rebuilt (no point-in-time row), so it is thinner than a card's view. **The count of usable settled
+events is not known**: this machine cannot reach the site's database. It is the first line of the grade, written to kv
+on the first run on or after 2026-12-31. Expected: too few to tell.
+
+### Relevance of what the cards showed, re-measured (`data/fixtures/betsmedia3-relevance-live.json`)
+
+300 (card, headline) pairs from what the live cards listed on 2026-12-12 21:33 UTC under matcher version 2 (frozen
+2026-12-09, so out of sample). Draw fixed and committed before any label: sha1 order of "card key|link", at most 4 pairs
+per headline (a cap of 3 was committed first and gave only 278 pairs; changed before labelling, both commits kept). One
+labeller. Scored by `scoreShownLive` (`src/lib/bet-media/shown-eval.ts`), pinned by `shown-eval.test.ts`.
+
+| | pairs | about the question | about it and good or acceptable |
+|---|---|---|---|
+| version 2, all | 300 | 271 (0.903) | 245 (**0.817**) |
+| weighted to the 1,130 pairs shown | | 0.951 | 0.926 |
+| Sports | 111 | 0.973 | 0.775 (22 "poor": where-to-watch, fantasy start/sit, uniforms) |
+| Crypto | 94 | 0.979 | 0.979 |
+| Economy | 47 | 0.851 | 0.851 (Bitcoin stories that mention the Fed, on Fed cards) |
+| Politics | 27 | 0.963 | 0.815 |
+| Weather | 13 | **0** | 0 (Miami Heat, Austin Reaves' "Snowtime" sweater, Seattle rain on a Dallas card) |
+| version 3 on the same pairs (in sample) | 287 kept | 0.944 | 0.854 |
+
+Round 1 measured 0.61 for version 1 on its holdout; version 2 is 0.82 on a later day's cards. Version 3
+(`MATCH_VERSION 3`) changes weather questions only: whole weather words (`heat` only in heat wave / heat index /
+advisory / extreme or record heat; no `snow\w*`, `rain\w*`), and a weather word taken from the title ("Rain" in "Rain in
+Dallas") is not a place. It drops the 13 weather pairs and no relevant pair; the eval fixture's pinned figures are
+unchanged. Because the matcher version changed, the media forward test continues as `2026-12-13-bet-media-forward-v3`
+(registered before any version 3 mark) and `BET_MEDIA_TEST_ID` points to it. Remaining miss kinds not fixed (each under
+6 pairs): a Bitcoin story naming the Fed on a Fed card; the same city's other-sport game (a women's game on a men's
+card); "Satoshi-era" coins on a Satoshi card.
+
+### Robustness
+
+A media reading older than 3 hours, and a board record older than 3 hours, now say "stale" with their age
+(`staleReading`, `READING_STALE_HOURS`). Already in place from stages A and B: outside sources older than 72 hours are
+marked stale with their age; syndicated copies are folded once; one outlet counts at most twice in the stance balance.
+
+### Not done in stage C
+
+- The second stance batch from LATER weeks: every stored headline in a local fixture is from 5 to 12 December, the same
+  weeks as the stance holdout. It needs headlines from 2026-12-20 or later, drawn from `bet_media_log` on the server
+  (the nightly sample) by the stage A rules (at most three pairs per headline, each on a differently framed question),
+  labelled before scoring. Until then the stance accuracy (0.900 on 221 holdout pairs) is from the same weeks it was
+  written in.
+- The history count (see above) and anything that needs the site's database.

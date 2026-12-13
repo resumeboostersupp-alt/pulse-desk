@@ -17,7 +17,7 @@
 import { CFTC_LEGACY_DATASET, CFTC_PAGE, marketFor, parseCotRows } from "./outside/cftc.ts";
 import { cleanBars } from "./price-quality.ts";
 import { fetchYieldYear, mergeRows, nyDay } from "./outside/treasury-yields.ts";
-import { BANK_NAME, fetchBank, type BankData } from "./outside/central-banks.ts";
+import { BANK_NAME, fetchBank, lastChange, type BankData } from "./outside/central-banks.ts";
 import { cftcKey, changesFrom, cotLine, futuresGroup, parseCboeCloses, rateGap, yieldCards, type Changes, type Close, type CotLine, type PolicyRate, type RateGap, type YieldCard } from "./tab-extras.ts";
 import { realizedVol } from "./macro-markets.ts";
 import { histReadings, type HistReadings } from "./explosive-history.ts";
@@ -380,7 +380,7 @@ export async function loadFxExtra(input: { items: unknown }, deps: Deps = {}): P
         const last = data?.policy?.[data.policy.length - 1];
         // A series that stopped updating more than ten days ago says nothing about the rate today.
         if (!last || !Number.isFinite(last.value) || (today - Date.parse(`${last.date}T00:00:00Z`)) / 86400_000 > 10) return;
-        out[ccy] = { ccy, bank: BANK_NAME[key], rate: last.value, label, date: last.date, source: BANK_NAME[key], url };
+        out[ccy] = { ccy, bank: BANK_NAME[key], rate: last.value, label, date: last.date, source: BANK_NAME[key], url, since: lastChange(data!.policy)?.date ?? null };
       };
       put("CAD", "boc", boc, "target for the overnight rate", "https://www.bankofcanada.ca/rates/interest-rates/");
       put("EUR", "ecb", ecb, "deposit facility rate", "https://data.ecb.europa.eu/");

@@ -97,6 +97,7 @@ export const RESULTS_FILES: Record<string, () => Promise<Record<string, unknown>
   "src/lib/indicator-direction-results.ts": () => import("./indicator-direction-results.ts"),
   "src/lib/catalyst-range-results.ts": () => import("./catalyst-range-results.ts"),
   "src/lib/catalyst-size-results.ts": () => import("./catalyst-size-results.ts"),
+  "src/lib/shortage-results.ts": () => import("./shortage-results.ts"),
   "src/lib/squeeze-results.ts": () => import("./squeeze-results.ts"),
   "src/lib/squeeze-v2-results.ts": () => import("./squeeze-v2-results.ts"),
   "src/lib/squeeze-rebuilt-results.ts": () => import("./squeeze-rebuilt-results.ts"),

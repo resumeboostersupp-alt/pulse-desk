@@ -37,6 +37,7 @@ import {
   keepJudged,
   radarRows,
   readMarket,
+  GROWTH_PER_RUN,
   type DayRecord,
   type Extras,
   type ForwardTally,
@@ -46,6 +47,7 @@ import {
   type MarketRead,
   type RadarRow,
 } from "./breakout-forward.ts";
+export { GROWTH_PER_RUN };
 import { lastClosedSession, nextSession, previousSession } from "./nyse-calendar.ts";
 import { ASSET_READINGS_KEY, assetGroup, assetRowsOf, readingFromBars, type AssetStore } from "./explosive-v3.ts";
 import { E4_ASSETS_KEY, assetE4FromBars } from "./explosive4.ts";
@@ -66,7 +68,6 @@ const EXPLODER_STAGE_KEY = "exploder-forward-stage";
 const COOL_OFF_MS = 24 * 3600_000;
 const PAUSE_MS = 400;
 const MAX_TRIES = 3;
-export const GROWTH_PER_RUN = 6;
 const GROWTH_EVERY_MS = 7 * 24 * 3600_000;
 const REFUSAL_STATUS = new Set([403, 418, 429, 451]);
 
@@ -367,7 +368,7 @@ async function extrasFor(sql: Sql, symbols: readonly string[], nowMs: number, un
   const out = new Map<string, Extras>();
   for (const s of symbols) {
     const r = shorts.get(s.replace(/[./ ]/g, "-").toUpperCase());
-    out.set(s, { growth: store[s]?.growth ?? null, daysToCover: r?.daysToCover ?? null, shortShare: null, shortDate: r?.date ?? null });
+    out.set(s, { growth: store[s]?.growth ?? null, growthAt: store[s]?.at ?? null, daysToCover: r?.daysToCover ?? null, shortShare: null, shortDate: r?.date ?? null });
   }
   return out;
 }

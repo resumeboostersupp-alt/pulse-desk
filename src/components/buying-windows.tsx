@@ -661,7 +661,8 @@ export function BuyingWindowsTab({ onOpen }: { onOpen?: OpenWindow }) {
   // nav2: inside a sub-tab the windows open as the list (one line each, summary first); the cards are one press away.
   // "Everything", the long view, opens on the cards as before. The reader's own choice wins either way.
   const [pickedView, setView] = useState<View | null>(null);
-  const view: View = pickedView ?? (usePageView().all ? "cards" : "list");
+  const pageView = usePageView(); // called on every render: a hook never sits behind ?? or && (debugall C2)
+  const view: View = pickedView ?? (pageView.all ? "cards" : "list");
   const [sort, setSort] = useState<SortBy>("tier");
   const today = store?.day ?? new Date().toISOString().slice(0, 10);
   const all = useMemo(() => (store ? cardsOf(store.legs, store.evidence) : []), [store]);

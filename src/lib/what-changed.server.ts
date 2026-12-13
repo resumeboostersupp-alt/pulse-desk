@@ -1,6 +1,6 @@
 // "What changed" on Today: the reads (rules in what-changed.ts) and the collector's "verdict snapshot" step.
 // Store only: screen_days, estimates (kinds "confluence-day", "pick", "crowd"), congress_trades, kv. No outside host.
-import { betChanges, changedHeadline, evidenceChanges, filingChanges, pickChanges, priceChanges, testChanges, verdictFlips, FLIPS_KEPT, type ConfluenceSnap, type CrowdMove, type FilingRow, type FlagRow, type PickSnapRow, type VerdictFlip, type VerdictSnapshot, type WhatChanged } from "./what-changed.ts";
+import { betChanges, changedHeadline, evidenceChanges, filingChanges, pickChanges, priceChanges, shortageChanges, testChanges, verdictFlips, FLIPS_KEPT, type ShortageLevelChange, type ConfluenceSnap, type CrowdMove, type FilingRow, type FlagRow, type PickSnapRow, type VerdictFlip, type VerdictSnapshot, type WhatChanged } from "./what-changed.ts";
 import { CONFLUENCE_KIND } from "./evidence.ts";
 import { PICK_KIND, type Section } from "./top-picks.ts";
 import type { RegisterEntry } from "./test-ledger.ts";
@@ -22,7 +22,7 @@ export async function whatChanged(sql: Sql, now = Date.now(), fresh = false): Pr
   const days = await read("The nightly scan's sessions", sql.query<{ day: string }>(`select distinct day::text as day from screen_days order by day desc limit 2`), []);
   const day = days[0]?.day?.slice(0, 10) ?? null;
   const prevDay = days[1]?.day?.slice(0, 10) ?? null;
-  const [flags, conf, picks, crowdDays, filings, snap, flips] = await Promise.all([
+  const [flags, conf, picks, crowdDays, filings, snap, flips, levelRows] = await Promise.all([
     day && prevDay
       ? read("The price flags", sql.query<Record<string, unknown>>(`select a.symbol, a.ret1, a.surge, a.plunge, a.high63, a.low63, b.symbol as had, b.surge as psurge, b.plunge as pplunge, b.high63 as phigh63, b.low63 as plow63 from screen_days a left join screen_days b on b.symbol = a.symbol and b.day = $2::date where a.day = $1::date and (a.surge or a.plunge or a.high63 or a.low63)`, [day, prevDay]), [])
       : Promise.resolve([]),
@@ -43,6 +43,7 @@ export async function whatChanged(sql: Sql, now = Date.now(), fresh = false): Pr
       : Promise.resolve([]),
     read("The verdict snapshot", sql.query<{ value: unknown }>(`select value from kv where key = $1`, [VERDICT_SNAPSHOT_KEY]), []),
     read("The verdict changes", sql.query<{ value: unknown }>(`select value from kv where key = $1`, [VERDICT_FLIPS_KEY]), []),
+    read("The commodity supply levels", sql.query<{ value: unknown }>(`select value from kv where key = 'shortages:levels'`), []),
   ]);
   const crowdNow = crowdDays[0]?.slot ?? null;
   const crowdPrev = crowdDays[1]?.slot ?? null;
@@ -59,8 +60,10 @@ export async function whatChanged(sql: Sql, now = Date.now(), fresh = false): Pr
   const filed: FilingRow[] = filings.map((r) => ({ ticker: String(r.ticker), trades: Number(r.trades) || 0, members: Number(r.members) || 0, buys: Number(r.buys) || 0, sells: Number(r.sells) || 0, newest: (r.newest as string | null)?.slice(0, 10) ?? null }));
   const kept = snap[0] ? asJson<VerdictSnapshot>(snap[0].value) : null;
   const flipList = flips[0] ? asJson<VerdictFlip[]>(flips[0].value) ?? [] : [];
+  const levelStore = levelRows[0] ? asJson<{ changes?: ShortageLevelChange[] }>(levelRows[0].value) : null;
+  const levelChangesKept = Array.isArray(levelStore?.changes) ? levelStore.changes.filter((c) => c && typeof c.id === "string" && typeof c.day === "string") : [];
 
-  const groups = [evidenceChanges(snapOf(conf[0]), snapOf(conf[1])), priceChanges(flagRows, day, prevDay), pickChanges(pickRows), betChanges(crowd, crowdNow, crowdPrev), filingChanges(filed, prevDay), testChanges(Array.isArray(flipList) ? flipList : [], kept?.at ?? null, now)];
+  const groups = [evidenceChanges(snapOf(conf[0]), snapOf(conf[1])), priceChanges(flagRows, day, prevDay), pickChanges(pickRows), betChanges(crowd, crowdNow, crowdPrev), filingChanges(filed, prevDay), testChanges(Array.isArray(flipList) ? flipList : [], kept?.at ?? null, now), shortageChanges(levelChangesKept, now)];
   const value: WhatChanged = { at: new Date(now).toISOString(), day, prevDay, groups, headline: changedHeadline(groups, day, prevDay), notes };
   if (!notes.length) cache = { at: now, value };
   return value;

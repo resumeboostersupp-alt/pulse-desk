@@ -8,7 +8,7 @@ import { nyTime } from "@/lib/feed-freshness";
 import { Pill } from "@/components/ui/pill";
 import { ReadAt } from "@/components/ui/read-at";
 import { loadSportsSlateView, type FavScore, type FavTally, type NhlPrices, type NhlWeekGame, type SlateGame, type SportsSlateView } from "@/lib/sports-slate.functions";
-import { bandFor, inSeason, LEAGUES, leagueName, nhlFinal, nhlLive } from "@/lib/sports-slate";
+import { bandFor, emptyLeagueLines, inSeason, inSeasonSports, LEAGUES, leagueName, nhlFinal, nhlLive } from "@/lib/sports-slate";
 
 const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
 const pct = (x: number | null | undefined) => (ok(x) ? `${Math.round(x * 100)}%` : "–");
@@ -164,6 +164,8 @@ function Slate({ view }: { view: SportsSlateView }) {
   const poly = view.slate.filter((g) => g.venue === "polymarket");
   const leagues = [...new Set([...LEAGUES.map((l) => l.code), ...kalshi.map((g) => g.league)])].filter((c) => c !== "NHL");
   const empty = leagues.filter((c) => !kalshi.some((g) => g.league === c) && inSeason(c, view.now) != null);
+  // tabs1 stage A: leagues out of season are named in one short line of their own, apart from those with no games.
+  const emptyLines = emptyLeagueLines(empty, view.now);
   return (
     <section className="rounded-xl border border-border bg-surface px-4 py-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -193,11 +195,8 @@ function Slate({ view }: { view: SportsSlateView }) {
           <ul>{poly.map((g) => <SlateRow key={g.key} g={g} />)}</ul>
         </Fold>
       )}
-      {empty.length > 0 && (
-        <p className="mt-2 text-xs text-muted">
-          No game markets stored in the next three days for: {empty.map((c) => `${leagueName(c)}${inSeason(c, view.now) === false ? " (off-season)" : ""}`).join(", ")}.
-        </p>
-      )}
+      {emptyLines.noGames && <p className="mt-2 text-xs text-muted">{emptyLines.noGames}</p>}
+      {emptyLines.offSeason && <p className="mt-1 text-xs text-muted">{emptyLines.offSeason}</p>}
     </section>
   );
 }
@@ -343,7 +342,18 @@ export function SportsSlate() {
       <View k="nhl"><NhlWeek view={view} /></View>
       <View k="record"><RecordCard view={view} /></View>
       <View k="slate"><Slate view={view} /></View>
-      <View k="fantasy"><DfsSalaries sports={["nhl", "nba", "mlb"]} /></View>
+      <View k="fantasy">
+        {/* tabs1 stage A: a slate out of season is named in one line, not opened as an empty tab. */}
+        {(() => {
+          const dfs = inSeasonSports(["nhl", "nba", "mlb"] as const, view.now);
+          return (
+            <>
+              <DfsSalaries sports={dfs.shown} />
+              {dfs.off.length ? <p className="mt-2 text-xs text-muted">Out of season, so not shown: {dfs.off.map((s) => s.toUpperCase()).join(", ")}.</p> : null}
+            </>
+          );
+        })()}
+      </View>
       <View k="record">
       <Fold summary="Where these figures come from" hint="sources and what was left out" className="rounded-xl border border-border bg-surface">
         <div className="space-y-1 text-xs text-muted">

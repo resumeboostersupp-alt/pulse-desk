@@ -21,6 +21,7 @@ import { picksEngineResults } from "./picks-engine-results.ts";
 import { PAIR_FRESH_SQL } from "./bet-gap-sql.ts";
 import { priceRow, sortPriceRows, type PriceRow, type VenueQuote } from "./best-price.ts";
 import { betRisk, stockRisk, type StockFacts } from "./risk-strip.ts";
+import type { BestBetsPart } from "./best-bets.ts";
 import {
   MONTHLY_COST,
   PICK_KIND,
@@ -92,6 +93,8 @@ export type TopPicksView = {
   v: 1;
   builtAt: string;
   bets: BetsPart;
+  /** "Best bets right now": one ranked list of outcomes with the reason for each (best-bets.ts). Absent on a picture kept before it. */
+  best?: BestBetsPart;
   prices: PricesPart;
   movers: ListPart;
   coins: ListPart;
@@ -477,9 +480,10 @@ export async function buildView(sql: Sql, now: number): Promise<{ view: TopPicks
     sectionRecords(sql, now).catch(() => [] as SectionRecord[]),
     kvGet<E4Tally>(sql, E4_TALLY_KEY).catch(() => null),
   ]);
+  const best = await import("./best-bets.server.ts").then(async (m) => m.withRecords(await m.buildBest(sql, bets.ranked, now), await m.bestRecords(sql, now).catch(() => []))).catch(async () => (await import("./best-bets.ts")).emptyBestBets(now, "The best-bets list could not be worked out just now."));
   const today = new Date(now).toISOString().slice(0, 10);
   const written = ((await sql.query(`select subject from estimates where kind = $1 and slot = $2 and subject like 'bets:%'`, [PICK_KIND, today]).catch(() => [])) as Array<{ subject: string }>).map((r) => r.subject.slice(5));
-  const view: TopPicksView = { v: 1, builtAt: new Date(now).toISOString(), bets: { ...bets.part, writtenToday: written }, prices, movers, coins: buildCoins(e4), stocks, records, others: { families: bets.families, e4: tally?.value ?? null } };
+  const view: TopPicksView = { v: 1, builtAt: new Date(now).toISOString(), bets: { ...bets.part, writtenToday: written }, best, prices, movers, coins: buildCoins(e4), stocks, records, others: { families: bets.families, e4: tally?.value ?? null } };
   return { view, ranked: bets.ranked, pictureAt: bets.pictureAt };
 }
 
@@ -490,8 +494,12 @@ export async function runTopPicks(sql: Sql, now = Date.now()): Promise<string> {
   const wroteLists = await writeListPicks(sql, now).catch(() => 0);
   const wroteStocks = await writeStockPicks(sql, now).catch(() => 0);
   const graded = await gradeTopPicks(sql).catch(() => ({ bets: 0, lists: 0, stocks: 0 }));
+  // Best bets right now: the day's list as shown is written once, and written rows are graded as their bets settle.
+  const bestMod = await import("./best-bets.server.ts");
+  const wroteBest = await bestMod.writeBestPicks(sql, first.view.best, now).catch(() => ({ wrote: 0, day: null }));
+  const gradedBest = await bestMod.gradeBestPicks(sql).catch(() => 0);
   // The picture is rebuilt only when something it shows changed; otherwise the first build is kept.
-  const changed = wroteBets.wrote + wroteLists + wroteStocks + graded.bets + graded.lists + graded.stocks > 0;
+  const changed = wroteBets.wrote + wroteLists + wroteStocks + graded.bets + graded.lists + graded.stocks + wroteBest.wrote + gradedBest > 0;
   const view = changed ? (await buildView(sql, now)).view : first.view;
   await kvSet(sql, VIEW_KEY, view);
   return `picks: ${view.bets.candidates} bet candidates of ${view.bets.ranked} ranked, ${view.prices.pairs} matched questions, ${view.movers.rows.length} movers, ${view.stocks.rows.length} monthly stocks, ${view.coins.rows.length} coins; wrote ${wroteBets.wrote} bets${wroteBets.day ? ` (snapshot ${wroteBets.day})` : ""}, ${wroteLists} list, ${wroteStocks} monthly; graded ${graded.bets + graded.lists + graded.stocks}`;
@@ -500,7 +508,7 @@ export async function runTopPicks(sql: Sql, now = Date.now()): Promise<string> {
 /** The page's read: the kept picture; built on the spot (nothing written) when none is kept yet or it is over an hour old. */
 export async function readTopPicks(sql: Sql, now = Date.now()): Promise<TopPicksView> {
   const kept = await kvGet<TopPicksView>(sql, VIEW_KEY).catch(() => null);
-  if (kept?.value?.v === 1 && kept.at && now - Date.parse(kept.at) < 3600_000) return kept.value;
+  if (kept?.value?.v === 1 && kept.value.best && kept.at && now - Date.parse(kept.at) < 3600_000) return kept.value;
   return (await buildView(sql, now)).view;
 }
 

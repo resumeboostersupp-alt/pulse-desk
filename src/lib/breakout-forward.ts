@@ -47,7 +47,33 @@ export const UNTESTED_WORDS: Record<UntestedFlag, string> = {
   watchlistGrowth: "Breakout watchlist with its growth leg (price part and the CAN SLIM growth filter)",
 };
 
-export type Extras = { growth: Growth | null; daysToCover: number | null; shortShare: number | null; shortDate: string | null };
+export type Extras = {
+  growth: Growth | null;
+  daysToCover: number | null;
+  shortShare: number | null;
+  shortDate: string | null;
+  /** When the SEC quarters were last asked for this stock (ms); null or absent: not yet asked. */
+  growthAt?: number | null;
+};
+
+/** How many stocks a run asks the SEC quarters for (breakout-forward.server.ts reads this). */
+export const GROWTH_PER_RUN = 6;
+
+/**
+ * The growth line under a stock's checklist. A missing figure says why instead of a bare dash (dataaudit M12: EPS,
+ * sales and growth all "–" with no reason): not asked yet (a few stocks a run), asked and no usable quarters, or a
+ * year-ago figure missing or not positive for that quarter.
+ */
+export function growthLine(x: Pick<Extras, "growth" | "growthAt"> | null | undefined, fmt: (v: number | null | undefined) => string): string {
+  if (!x || !x.growth) {
+    if (!x || x.growthAt == null) return `Growth (SEC filings): not read for this stock yet; the quarters are read for ${GROWTH_PER_RUN} stocks a run, oldest first.`;
+    return `Growth (SEC filings): read ${new Date(x.growthAt).toISOString().slice(0, 10)}, no usable quarters came back for this stock.`;
+  }
+  const g = x.growth;
+  const three = (xs: Array<number | null>) => [0, 1, 2].map((i) => fmt(xs[i])).join(", ");
+  const gap = [...g.epsYoy.slice(0, 3), ...g.salesYoy.slice(0, 3)].some((v) => v == null) ? " A dash: the year-ago figure is missing or not positive, so no growth rate can be worked out." : "";
+  return `Growth (SEC filings, newest quarter ${g.newestEnd ?? "–"}): EPS ${three(g.epsYoy)} on a year ago; sales ${three(g.salesYoy)}.${gap}`;
+}
 
 /** One market's reading for session D, before the class ranks. */
 export type MarketRead = {

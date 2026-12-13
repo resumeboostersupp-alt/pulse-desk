@@ -344,6 +344,7 @@ export function CryptoSweep2Card() {
             {d.dexs && (
               <p className="text-sm">
                 DEX volume in 24 hours <span className="font-mono font-semibold">{usd(d.dexs.total24h)}</span> ({signed(d.dexs.change1d, 1, "%")} on the day before); last 7 days {usd(d.dexs.total7d)} ({signed(d.dexs.change7dOver7d, 1, "%")} on the 7 before); last 30 days {usd(d.dexs.total30d)} ({signed(d.dexs.change30dOver30d, 1, "%")}).
+                {d.dexs.prediction && d.dexs.prediction.volume24h > 0 ? <> DefiLlama counts {d.dexs.prediction.names.join(" and ")} (prediction market{d.dexs.prediction.names.length === 1 ? "" : "s"}, {usd(d.dexs.prediction.volume24h)} in 24 hours) inside these totals; {d.dexs.prediction.names.length === 1 ? "it is" : "they are"} not an exchange of coins and {d.dexs.prediction.names.length === 1 ? "is" : "are"} left out of the table.</> : null}
               </p>
             )}
             <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">

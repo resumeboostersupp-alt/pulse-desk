@@ -1,4 +1,5 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import { shortAddressTarget } from "@/lib/market-address";
 
 /**
  * A short address for a market's page (UI/UX round 4, 2026-12-08): /s/AAPL opens the same page as
@@ -6,7 +7,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
  */
 export const Route = createFileRoute("/s/$sym")({
   beforeLoad: ({ params }) => {
-    const sym = decodeURIComponent(params.sym ?? "").trim().toUpperCase().replace(/[^A-Z0-9.^=-]/g, "").slice(0, 20);
-    throw redirect({ href: sym ? `/?tab=markets&s=${encodeURIComponent(sym)}${sym.endsWith("-USD") ? "&k=crypto" : ""}` : "/", statusCode: 302 });
+    // The kind comes from the symbol's shape (debugall B2): /s/CL=F opens a futures page, /s/EURUSD=X a currency.
+    throw redirect({ href: shortAddressTarget(params.sym ?? ""), statusCode: 302 });
   },
 });

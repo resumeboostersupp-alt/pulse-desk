@@ -326,7 +326,8 @@ test("the stock strip: earnings inside the window, a halt, the threshold list, s
   assert.equal(old.find((i) => i.id === "earnings")?.level, "unread");
   assert.match(old.find((i) => i.id === "earnings")!.text, /last read on 2026-12-08/);
   assert.equal(stockRisk({ symbol: "OLD", day, windowSessions: 10, earnings: { date: "2027-01-14", confirmed: true }, earningsAt: "2026-12-08T12:00:00Z" }).find((i) => i.id === "earnings")?.level, "warn");
-  assert.equal(stockRisk({ symbol: "NEW", day, windowSessions: 10, earnings: null, earningsAt: "2027-01-11T12:00:00Z" }).find((i) => i.id === "earnings")?.level, "clear");
+  // dataaudit M11: a fresh calendar with no date for the stock is "not on file", not "clear" (the calendar covers a minority of stocks).
+  assert.equal(stockRisk({ symbol: "NEW", day, windowSessions: 10, earnings: null, earningsAt: "2027-01-11T12:00:00Z" }).find((i) => i.id === "earnings")?.level, "unread");
 });
 
 test("the bet strip: a wide or one-sided quote, little size, a Fed day before the close and differing settlement sources", () => {
@@ -373,4 +374,25 @@ test("the four section tests are registered with the constants this file uses, a
   assert.ok(coins.includes("the 5 rows with the highest chance") && coins.includes("at least 4 of the 5 picks and at least 10 other coins"));
   const stocks = `${by.get(TEST_ID.stocks)!.test} ${by.get(TEST_ID.stocks)!.passRule}`;
   assert.ok(stocks.includes("0.0030") && stocks.includes(`${MONTHLY_BAR.months} counted months`) && stocks.includes(MONTHLY_BAR.judgeOn) && stocks.includes("at least 8 of the 10"));
+});
+
+// dataaudit M11 (2026-12-12): no earnings date on file is "not stored", never "clear".
+test("a stock with no report date on file is not called clear on earnings", () => {
+  const none = stockRisk({ symbol: "NODT", day: "2026-12-11", windowSessions: 10, earnings: null, earningsAt: "2026-12-10T00:00:00Z" } as unknown as Parameters<typeof stockRisk>[0]).find((i) => i.id === "earnings")!;
+  assert.equal(none.level, "unread");
+  assert.match(none.text, /No report date is on file/);
+  const later = stockRisk({ symbol: "LATE", day: "2026-12-11", windowSessions: 10, earnings: { date: "2027-03-01", confirmed: true }, earningsAt: "2026-12-10T00:00:00Z" } as unknown as Parameters<typeof stockRisk>[0]).find((i) => i.id === "earnings")!;
+  assert.equal(later.level, "clear");
+});
+
+// dataaudit M9 (2026-12-12): the movers list said "(untested)" while the model's own page said "passed on history ·
+// live check pending". A row whose model passed on history says so, and that this list's own check is pending.
+test("a movers row whose model passed on history says so, never plain untested", () => {
+  const w = wording("movers", "collecting", { modelPassed: true });
+  assert.equal(w.firm, false);
+  assert.match(w.text, /passed on history/);
+  assert.match(w.text, /live check is pending/);
+  assert.doesNotMatch(w.text, /\(untested\)/);
+  assert.match(wording("movers", "collecting", { modelPassed: false }).text, /\(untested\)/);
+  assert.equal(wording("movers", "passed", { modelPassed: true }).text, "Likely to move 25%+ within 10 sessions, either way");
 });

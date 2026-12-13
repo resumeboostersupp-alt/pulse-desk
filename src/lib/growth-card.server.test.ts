@@ -56,7 +56,7 @@ test("a stock on no list gets the whole card from its SEC-filed quarters", async
   assert.equal(r.outlook?.badge, "did not pass");
   assert.equal(r.outlook?.rangeBadge, "passed");
   assert.match(r.summary, /^Revenue up 39% on a year ago/);
-  assert.match(card.business ?? "", /^Latest quarter \(to 2026-09-30\) revenue \$32M, up 39% on a year ago · cash covers about 8 quarters · shares \+25% in a year\.$/);
+  assert.match(card.business ?? "", /^Latest quarter \(to 2026-09-30\) revenue \$32M, up 39% on a year ago · cash covers about 8 quarters at the latest quarter's burn · shares \+25% in a year\.$/);
   // The latest report's evidence has not been read: the company waits in the queue for it.
   assert.equal(card.queued, true);
   const [q] = await sql<{ value: Record<string, number> }>`select value from kv where key = ${CARD_QUEUE_KEY}`;

@@ -1,0 +1,5210 @@
+{
+"about": "Relevance of what the live cards SHOWED (betsmedia3 stage C, 2026-12-13): 300 (card, headline) pairs drawn from data/fixtures/betsmedia3-live-shown-2026-12-12.json (what the live Kalshi and Polymarket cards listed under 'What the media is saying' on 2026-12-12 21:33 UTC, matcher MATCH_VERSION 2 / QUALITY_VERSION 2, frozen 2026-12-09, so these pairs are out of sample for it). DRAW, fixed and committed before any label was given: every listed pair (1,131 on 176 cards) ordered by sha1 of 'card key|headline link', taken in that order, skipping a pair whose headline already has 4 pairs taken (a cap of 3 was written first and gives only 278 pairs, since the population has 136 distinct headlines; changed to 4 in the next commit, still before any label) (840 of the 1,131 pairs are Bitcoin-price headlines repeated across Bitcoin cards), until 300. LABELS, by one labeller (the betsmedia3 builder, stage C), from the card's title and outcomes and the headline only, with the guideline of betsmedia-eval.json: relevant = 1 when the headline is about the event's own question (the same thing the card asks about: the same asset's price on a price card, the same game, the same race, the same decision; not the same name in another matter), else 0; quality, for relevant pairs only: good (reports a fact or a forecast that bears on the answer), acceptable (on the question but thin: a preview, a recap, a market wrap), poor (on the question in name only: a promotional or listicle item, a price ticker repeated with no news). Measured: precision = relevant and at least acceptable, out of the pairs shown (the same figure as round 2's 0.61 for version 1), also relevant alone, by subject, and re-weighted to the 1,131 pairs (each sampled pair weighted by its headline's pairs in the population over its pairs in the sample). Headline, outlet, time and link only: no article body.",
+"drawnAt": "2026-12-13",
+"population": 1131,
+"cards": [
+{
+"key": "kalshi|KXBTC2026200-27JAN01",
+"title": "Will Bitcoin be above $200k by 2027? (Before 2027)",
+"subject": "Crypto",
+"outcomes": [
+"Above $200000"
+]
+},
+{
+"key": "kalshi|KXBTC25VS100-BTC-27DEC31",
+"title": "Will BTC hit $25,000 before $100,000? (Before Dec 31, 2027 at 11:59 PM ET)",
+"subject": "Crypto",
+"outcomes": [
+"25,000 first"
+]
+},
+{
+"key": "kalshi|KXBTCMINMON-BTC-26DEC31",
+"title": "How low will BTC get in December? (December)",
+"subject": "Crypto",
+"outcomes": [
+"Below $40,000.00",
+"Below $37,500.00",
+"Below $35,000.00",
+"Below $25,000.00",
+"Below $30,000.00",
+"Below $17,500.00"
+]
+},
+{
+"key": "polymarket|89502",
+"title": "What price will Bitcoin hit in 2026?",
+"subject": "Crypto",
+"outcomes": [
+"↓ 45,000",
+"↓ 35,000",
+"↓ 40,000",
+"↑ 90,000",
+"↑ 95,000",
+"↓ 30,000"
+]
+},
+{
+"key": "polymarket|1540370",
+"title": "Bitcoin above ___ on December 17?",
+"subject": "Crypto",
+"outcomes": [
+"42,000",
+"48,000",
+"54,000",
+"40,000",
+"38,000",
+"46,000"
+]
+},
+{
+"key": "kalshi|KXBTCHITBY-01JAN280000-10000000",
+"title": "Will Bitcoin exceed $100,000 before 2028? (After listing · before Jan 1, 2028 at 12:00 AM EST)",
+"subject": "Crypto",
+"outcomes": [
+"Above $100,000"
+]
+},
+{
+"key": "kalshi|KXBTCHITBY-25DEC260000-7500000",
+"title": "Will Bitcoin exceed $75,000 before Christmas? (After listing · before Dec 25, 2026 at 12:00 AM EST)",
+"subject": "Crypto",
+"outcomes": [
+"Above $75,000"
+]
+},
+{
+"key": "kalshi|KXBTC-26DEC1817",
+"title": "BTC price range on Dec 18, 2026 at 5pm EST? (On Dec 18, 2026 at 5pm EST)",
+"subject": "Crypto",
+"outcomes": [
+"$47,000 to 47,499.99",
+"$47,500 to 47,999.99",
+"$48,000 to 48,499.99",
+"$48,500 to 48,999.99",
+"$49,000 to 49,499.99",
+"$46,500 to 46,999.99"
+]
+},
+{
+"key": "polymarket|1520951",
+"title": "What price will Bitcoin hit December 7-13?",
+"subject": "Crypto",
+"outcomes": [
+"↓ 44,000",
+"↓ 46,000",
+"↓ 42,000",
+"↑ 52,000",
+"↑ 50,000",
+"↓ 40,000"
+]
+},
+{
+"key": "polymarket|1471619",
+"title": "Timberwolves vs. Suns",
+"subject": "Sports",
+"outcomes": [
+"Timberwolves",
+"Over",
+"Over",
+"Timberwolves",
+"Over",
+"Terrence Shannon Jr.: Points O/U 14.5"
+]
+},
+{
+"key": "polymarket|1545479",
+"title": "Bitcoin Up or Down on December 13?",
+"subject": "Crypto",
+"outcomes": [
+"Up"
+]
+},
+{
+"key": "kalshi|KXBTCMINY-27JAN01",
+"title": "How low will Bitcoin get in 2026? (In 2026)",
+"subject": "Crypto",
+"outcomes": [
+"Below $40,000.00",
+"Below $35,000",
+"Below $25,000",
+"Below $30,000",
+"Below $20,000",
+"Below $10,000"
+]
+},
+{
+"key": "kalshi|KXBTCD-26DEC1817",
+"title": "BTC price on Dec 18, 2026 at 5pm EST? (On Dec 18, 2026 at 5pm EST)",
+"subject": "Crypto",
+"outcomes": [
+"$44,000 or above",
+"$43,000 or above",
+"$47,000 or above",
+"$39,000 or above",
+"$48,000 or above",
+"$34,500 or above"
+]
+},
+{
+"key": "kalshi|KXBTCHIT95K-01JAN270000-9500000",
+"title": "Will Bitcoin exceed $95,000 before 2027? (After listing · before Jan 1, 2027 at 12:00 AM EST)",
+"subject": "Crypto",
+"outcomes": [
+"Above $95,000"
+]
+},
+{
+"key": "polymarket|51456",
+"title": "How many Fed rate cuts in 2026?",
+"subject": "Economy",
+"outcomes": [
+"0 (0 bps)",
+"1 (25 bps)",
+"2 (50 bps)",
+"3 (75 bps)",
+"4 (100 bps)"
+]
+},
+{
+"key": "kalshi|KXBTCPRICE-25000",
+"title": "When will Bitcoin fall below $25k? (When will Bitcoin cross $25k?)",
+"subject": "Crypto",
+"outcomes": [
+"By May 31, 2027",
+"By Dec 20, 2026",
+"By Jan 3, 2027"
+]
+},
+{
+"key": "polymarket|1511793",
+"title": "Arsenal FC vs. AFC Bournemouth - More Markets: Arsenal FC (-1.5)",
+"subject": "Sports",
+"outcomes": [
+"Arsenal FC",
+"AFC Bournemouth",
+"Over",
+"Over",
+"Over",
+"Both Teams to Score"
+]
+},
+{
+"key": "kalshi|KXBTCD-26DEC1217",
+"title": "BTC price on Dec 12, 2026 at 5pm EST? (On Dec 12, 2026 at 5pm EST)",
+"subject": "Crypto",
+"outcomes": [
+"$47,500 or above",
+"$47,000 or above",
+"$48,000 or above",
+"$47,250 or above",
+"$46,000 or above",
+"$46,750 or above"
+]
+},
+{
+"key": "kalshi|KXBTCD-26DEC1317",
+"title": "BTC price on Dec 13, 2026 at 5pm EST? (On Dec 13, 2026 at 5pm EST)",
+"subject": "Crypto",
+"outcomes": [
+"$47,750 or above",
+"$46,000 or above",
+"$48,000 or above",
+"$48,750 or above",
+"$49,500 or above"
+]
+},
+{
+"key": "polymarket|1529426",
+"title": "Bitcoin above ___ on December 15?",
+"subject": "Crypto",
+"outcomes": [
+"44,000",
+"48,000",
+"46,000",
+"40,000",
+"52,000",
+"54,000"
+]
+},
+{
+"key": "polymarket|1477106",
+"title": "Texans vs. Commanders: O/U 46.5",
+"subject": "Sports",
+"outcomes": [
+"Over",
+"Texans",
+"Commanders",
+"Texans",
+"Texans",
+"Texans"
+]
+},
+{
+"key": "kalshi|KXBTCHIT90K-01JAN270000-9000000",
+"title": "Will Bitcoin exceed $90,000 before 2027? (After listing · before Jan 1, 2027 at 12:00 AM EST)",
+"subject": "Crypto",
+"outcomes": [
+"Above $90,000"
+]
+},
+{
+"key": "polymarket|778992",
+"title": "NCAA Football: 2026 Heisman Award Winner",
+"subject": "Other",
+"outcomes": [
+"Jeremiah Smith",
+"Devon Dampier",
+"Darian Mensah"
+]
+},
+{
+"key": "polymarket|1545443",
+"title": "Bitcoin above ___ on December 18?",
+"subject": "Crypto",
+"outcomes": [
+"38,000",
+"48,000",
+"56,000",
+"42,000",
+"36,000",
+"54,000"
+]
+},
+{
+"key": "kalshi|KXBTCMAXY-26DEC31",
+"title": "How high will Bitcoin get in 2026? (Before Dec 31, 2026 at 11:59 PM ET)",
+"subject": "Crypto",
+"outcomes": [
+"Above $99,999.99",
+"Above $109,999.99"
+]
+},
+{
+"key": "polymarket|1477109",
+"title": "Giants vs. Seahawks: O/U 40.5",
+"subject": "Sports",
+"outcomes": [
+"Over",
+"Over",
+"Giants",
+"Seahawks",
+"Over",
+"Over"
+]
+},
+{
+"key": "polymarket|1534920",
+"title": "Bitcoin above ___ on December 16?",
+"subject": "Crypto",
+"outcomes": [
+"42,000",
+"46,000",
+"44,000",
+"56,000",
+"52,000",
+"40,000"
+]
+},
+{
+"key": "kalshi|KXBTCPRICE-130000",
+"title": "When will Bitcoin cross $130k? (When will Bitcoin cross $130k?)",
+"subject": "Crypto",
+"outcomes": [
+"By Jul 8, 2027",
+"By Jun 10, 2027",
+"By Mar 18, 2027",
+"By May 13, 2027",
+"By Apr 15, 2027",
+"By Feb 18, 2027"
+]
+},
+{
+"key": "kalshi|KXNCAAMBTOTAL-26DEC12UCFIND",
+"title": "UCF vs Indiana: Point Total (UCF vs IND (Dec 12))",
+"subject": "Sports",
+"outcomes": [
+"Over 156.5 points",
+"Over 153.5 points",
+"Over 159.5 points",
+"Over 145.5 points",
+"Over 132.5 points",
+"Over 150.5 points"
+]
+},
+{
+"key": "kalshi|KXBTCEVENT-15DEC260930",
+"title": "Bitcoin at 9:30am ET · US PPI (Dec 15, 2026 · 9:30am EST · US PPI)",
+"subject": "Crypto",
+"outcomes": [
+"Above $55000"
+]
+},
+{
+"key": "kalshi|KXXRPD-26DEC1217",
+"title": "XRP price at Dec 12, 2026 at 5pm EST? (On Dec 12, 2026 at 5pm EST)",
+"subject": "Crypto",
+"outcomes": [
+"$0.75991 or above",
+"$0.77991 or above",
+"$0.71991 or above",
+"$0.73991 or above",
+"$0.79991 or above",
+"$0.69991 or above"
+]
+},
+{
+"key": "polymarket|1547842",
+"title": "What price will Bitcoin hit on December 12?",
+"subject": "Crypto",
+"outcomes": [
+"↓ 47,000",
+"↓ 46,000",
+"↑ 50,000",
+"↑ 49,000",
+"↓ 45,000",
+"↑ 51,000"
+]
+},
+{
+"key": "kalshi|KXBTCY-27JAN0100",
+"title": "Bitcoin price at the end of 2026 (On Jan 1, 2027 at 12am EST)",
+"subject": "Crypto",
+"outcomes": [
+"45,000 to 49,999.99",
+"50,000 to 54,999.99",
+"40,000 to 44,999.99",
+"55,000 to 59,999.99",
+"35,000 to 39,999.99",
+"30,000 to 34,999.99"
+]
+},
+{
+"key": "polymarket|1448088",
+"title": "Jensen Huang out as NVIDIA CEO again by...?",
+"subject": "Economy",
+"outcomes": [
+"December 31, 2026",
+"December 31, 2027",
+"March 31, 2027",
+"June 30, 2027"
+]
+},
+{
+"key": "polymarket|1523642",
+"title": "Bitcoin above ___ on December 14?",
+"subject": "Crypto",
+"outcomes": [
+"44,000",
+"42,000",
+"46,000",
+"50,000",
+"48,000",
+"52,000"
+]
+},
+{
+"key": "kalshi|KXSENATENYD-28",
+"title": "New York Democratic Senate nominee in 2028? (In 2028)",
+"subject": "Politics",
+"outcomes": [
+"Alexandria Ocasio-Cortez",
+"Letitia James",
+"Chuck Schumer",
+"Andrew Cuomo",
+"Zohran Mamdani",
+"Alex Bores"
+]
+},
+{
+"key": "kalshi|KXBTC2026250-27JAN01",
+"title": "Will Bitcoin be above $250k by 2027? (Before 2027)",
+"subject": "Crypto",
+"outcomes": [
+"Above $250000"
+]
+},
+{
+"key": "kalshi|KXBTCPRICE-40000",
+"title": "When will Bitcoin fall below $40k? (When will Bitcoin cross $40k?)",
+"subject": "Crypto",
+"outcomes": [
+"By Dec 13, 2026",
+"By Dec 20, 2026",
+"By Jan 3, 2027"
+]
+},
+{
+"key": "kalshi|KXBTCMAX100-26",
+"title": "When will Bitcoin cross $100k again? (2026)",
+"subject": "Crypto",
+"outcomes": [
+"Before January 2027"
+]
+},
+{
+"key": "polymarket|1477099",
+"title": "Saints vs. Panthers: Spread -5.5",
+"subject": "Sports",
+"outcomes": [
+"Panthers",
+"Over",
+"Saints",
+"Panthers"
+]
+},
+{
+"key": "kalshi|KXFRPRESADVANCE-26APR18",
+"title": "French presidential election: who will advance? (Apr 18, 2026)",
+"subject": "Politics",
+"outcomes": [
+"David Lisnard"
+]
+},
+{
+"key": "polymarket|1517890",
+"title": "Ethereum price on December 13?",
+"subject": "Crypto",
+"outcomes": [
+"1,400-1,500",
+"1,500-1,600",
+"1,300-1,400",
+"1,600-1,700"
+]
+},
+{
+"key": "kalshi|KXBTC40VS50-BTC-27DEC30",
+"title": "Will BTC hit $40,000 before $50,000? (Before Dec 30, 2027 at 11:59 PM ET)",
+"subject": "Crypto",
+"outcomes": [
+"40,000 first"
+]
+},
+{
+"key": "kalshi|KXNCAAMBGAME-26DEC12LOUUK",
+"title": "Louisville vs Kentucky (LOU vs UK (Dec 12))",
+"subject": "Sports",
+"outcomes": [
+"Louisville",
+"Kentucky"
+]
+},
+{
+"key": "polymarket|1526328",
+"title": "UFC 335: King Green vs. Jared Gordon (Catch Weight, Main Card): King Green vs. Jared Gordon",
+"subject": "Sports",
+"outcomes": [
+"King Green",
+"Over"
+]
+},
+{
+"key": "kalshi|KXXRPD-26DEC1817",
+"title": "XRP price at Dec 18, 2026 at 5pm EST? (On Dec 18, 2026 at 5pm EST)",
+"subject": "Crypto",
+"outcomes": [
+"$0.75991 or above",
+"$1.17991 or above",
+"$0.85991 or above"
+]
+},
+{
+"key": "kalshi|KXEPLBTTS-26DEC12MCICFC",
+"title": "Manchester City vs Chelsea: BTTS (MCI vs CFC (Dec 12))",
+"subject": "Sports",
+"outcomes": [
+"Both Teams To Score"
+]
+},
+{
+"key": "kalshi|KXNFLGAME-26DEC13TENDET",
+"title": "Tennessee vs Detroit (TEN vs DET (Dec 13))",
+"subject": "Sports",
+"outcomes": [
+"Detroit",
+"Tennessee"
+]
+},
+{
+"key": "polymarket|1517891",
+"title": "Bitcoin above ___ on December 13?",
+"subject": "Crypto",
+"outcomes": [
+"46,000",
+"44,000",
+"50,000",
+"48,000",
+"42,000",
+"38,000"
+]
+},
+{
+"key": "kalshi|KXBTC45VS50-BTC-27DEC30",
+"title": "Will BTC hit $45,000 before $50,000? (Before Dec 30, 2027 at 11:59 PM ET)",
+"subject": "Crypto",
+"outcomes": [
+"45,000 first"
+]
+},
+{
+"key": "kalshi|KXBTCMAXMON-BTC-26DEC31",
+"title": "How high will BTC get in December? (December)",
+"subject": "Crypto",
+"outcomes": [
+"Above $65,000.00",
+"Above $67,500.00",
+"Above $75,000.00",
+"Above $82,500.00",
+"Above $72,500.00",
+"Above $70,000.00"
+]
+},
+{
+"key": "kalshi|KXETHD-26DEC1817",
+"title": "ETH price on Dec 18, 2026 at 5pm EST? (On Dec 18, 2026 at 5pm EST)",
+"subject": "Crypto",
+"outcomes": [
+"$1,490 or above",
+"$1,370 or above",
+"$1,570 or above",
+"$1,530 or above",
+"$1,450 or above",
+"$1,410 or above"
+]
+},
+{
+"key": "kalshi|KXBTCEVENT-07JAN270930",
+"title": "Bitcoin at 9:30am ET · US trade balance (Jan 7, 2027 · 9:30am EST · 60 minutes after the scheduled 8:)",
+"subject": "Crypto",
+"outcomes": [
+"Above $52000",
+"Above $49500"
+]
+},
+{
+"key": "polymarket|1513012",
+"title": "Dmitry Bivol vs. Callum Smith",
+"subject": "Sports",
+"outcomes": [
+"Dmitry Bivol"
+]
+},
+{
+"key": "polymarket|1488034",
+"title": "What price will Bitcoin hit in December?",
+"subject": "Crypto",
+"outcomes": [
+"↓ 45,000",
+"↓ 35,000",
+"↑ 55,000",
+"↓ 40,000",
+"↑ 65,000",
+"↓ 42,500"
+]
+},
+{
+"key": "polymarket|1529858",
+"title": "Buccaneers vs. Ravens - Player Props: Rashod Bateman: Receptions O/U 1.5",
+"subject": "Sports",
+"outcomes": [
+"Over",
+"Over"
+]
+},
+{
+"key": "polymarket|1525762",
+"title": "Golden Knights vs. Maple Leafs",
+"subject": "Sports",
+"outcomes": [
+"Golden Knights",
+"Maple Leafs",
+"Maple Leafs",
+"Over",
+"Golden Knights"
+]
+},
+{
+"key": "kalshi|KXNCAAMBSPREAD-26DEC12UCFIND",
+"title": "UCF vs Indiana: Spread (UCF vs IND (Dec 12))",
+"subject": "Sports",
+"outcomes": [
+"Indiana wins by over 12.5 points",
+"Indiana wins by over 15.5 points",
+"Indiana wins by over 6.5 points",
+"Indiana wins by over 9.5 points",
+"Indiana wins by over 2.5 points",
+"Indiana wins by over 32.5 points"
+]
+},
+{
+"key": "kalshi|KXCOMPANYACTIONMERGER-27",
+"title": "When will Tesla and SpaceX merge? (Corporate announcement)",
+"subject": "Economy",
+"outcomes": [
+"Before 2028",
+"Before May 1, 2027",
+"Before Mar 1, 2027",
+"Before Apr 1, 2027",
+"Before Jan 1, 2027",
+"Before Feb 1, 2027"
+]
+},
+{
+"key": "kalshi|KXNCAAMBSPREAD-26DEC12KUCONN",
+"title": "Kansas vs UConn: Spread (KU vs CONN (Dec 12))",
+"subject": "Sports",
+"outcomes": [
+"UConn wins by over 4.5 points",
+"UConn wins by over 2.5 points",
+"Kansas wins by over 1.5 points",
+"UConn wins by over 7.5 points",
+"UConn wins by over 1.5 points",
+"Kansas wins by over 2.5 points"
+]
+},
+{
+"key": "polymarket|192787",
+"title": "What will Gold (GC) hit__ by end of December?",
+"subject": "Economy",
+"outcomes": [
+"↑ $7,000",
+"↑ $5,000",
+"↑ $6,000",
+"↑ $15,000",
+"↓ $3,000",
+"↓ $3,500"
+]
+},
+{
+"key": "kalshi|KXRAIN-26DEC13",
+"title": "Where will it rain on Dec 13, 2026? (On Dec 13, 2026)",
+"subject": "Weather",
+"outcomes": [
+"Indianapolis",
+"Tampa",
+"Springfield",
+"Detroit",
+"Oklahoma City",
+"West Palm Beach"
+]
+},
+{
+"key": "kalshi|KXNFLGAME-26DEC13BUFGB",
+"title": "Buffalo vs Green Bay (BUF vs GB (Dec 13))",
+"subject": "Sports",
+"outcomes": [
+"Buffalo",
+"Green Bay"
+]
+},
+{
+"key": "kalshi|KXETHMINMON-ETH-26DEC31",
+"title": "How low will ETH get in December? (December)",
+"subject": "Crypto",
+"outcomes": [
+"Below $1,250.00",
+"Below $750.00",
+"Below $250.00"
+]
+},
+{
+"key": "polymarket|1548285",
+"title": "Highest temperature in Miami on December 14?",
+"subject": "Weather",
+"outcomes": [
+"84-85°F",
+"86-87°F",
+"82-83°F",
+"88-89°F",
+"80-81°F",
+"77°F or below"
+]
+},
+{
+"key": "kalshi|KXFRENCHPRES-27",
+"title": "Next French presidential election winner? (In 2027)",
+"subject": "Politics",
+"outcomes": [
+"Marine Le Pen",
+"David Lisnard",
+"Jean-Luc Mélenchon",
+"Jordan Bardella",
+"Raphaël Glucksmann",
+"Gérald Darmanin"
+]
+},
+{
+"key": "kalshi|KXNFLGAME-26DEC13NOCAR",
+"title": "New Orleans vs Carolina (NO vs CAR (Dec 13))",
+"subject": "Sports",
+"outcomes": [
+"Carolina",
+"New Orleans"
+]
+},
+{
+"key": "kalshi|KXBTCMAX150-25",
+"title": "When will Bitcoin hit $150k? (In 2025)",
+"subject": "Crypto",
+"outcomes": [
+"Before January 2027"
+]
+},
+{
+"key": "kalshi|KXXRPMAXMON-XRP-26DEC31",
+"title": "How high will XRP get in December? (December)",
+"subject": "Crypto",
+"outcomes": [
+"Above $1.00",
+"Above $1.10",
+"Above $1.70",
+"Above $1.40",
+"Above $1.30",
+"Above $1.20"
+]
+},
+{
+"key": "kalshi|KXBTCEVENT-18DEC260330",
+"title": "Bitcoin at 3:30am ET · Deribit weekly options expiry (Dec 18, 2026 · 3:30am EST · 30 minutes after BTC options exp)",
+"subject": "Crypto",
+"outcomes": [
+"Above $45000",
+"Above $51500"
+]
+},
+{
+"key": "kalshi|KXFRPRES1R1ST-27-1",
+"title": "Next French presidential election: 1st place (1st round) (On Apr 18, 2027)",
+"subject": "Politics",
+"outcomes": [
+"Marine Le Pen"
+]
+},
+{
+"key": "kalshi|KXTRUMPPARDON-27JAN01",
+"title": "Who will Trump pardon in 2026? (Before Jan 1, 2027)",
+"subject": "Politics",
+"outcomes": [
+"Jensen Huang",
+"Donald Trump",
+"Michael Cohen",
+"Sean Combs",
+"Keonne Rodriguez",
+"Jared Kushner"
+]
+},
+{
+"key": "kalshi|KXNFLGAME-26DEC14PITJAC",
+"title": "Pittsburgh vs Jacksonville (PIT vs JAC (Dec 14))",
+"subject": "Sports",
+"outcomes": [
+"Jacksonville",
+"Pittsburgh"
+]
+},
+{
+"key": "kalshi|KXLARGECUT-26",
+"title": "Will the Fed do a rate cut greater than 25bps this year? (In 2026)",
+"subject": "Economy",
+"outcomes": [
+"In 2026"
+]
+},
+{
+"key": "kalshi|KXNFLSPREAD-26DEC13LARSF",
+"title": "Los Angeles R vs San Francisco: Spread (LAR vs SF (Dec 13))",
+"subject": "Sports",
+"outcomes": [
+"San Francisco wins by over 5.5 points",
+"San Francisco wins by over 7.5 points",
+"San Francisco wins by over 6.5 points",
+"San Francisco wins by over 4.5 points",
+"San Francisco wins by over 3.5 points",
+"San Francisco wins by over 9.5 points"
+]
+},
+{
+"key": "kalshi|KXPRESSSECTENURE-29JAN20",
+"title": "How long will Trump's next Press Secretary last? (Before Jan 20, 2029)",
+"subject": "Politics",
+"outcomes": [
+"At least 30 days"
+]
+},
+{
+"key": "kalshi|KXBTC-26DEC1217",
+"title": "BTC price range on Dec 12, 2026 at 5pm EST? (On Dec 12, 2026 at 5pm EST)",
+"subject": "Crypto",
+"outcomes": [
+"$48,000 to 48,249.99",
+"$47,750 to 47,999.99",
+"$48,250 to 48,499.99",
+"$47,500 to 47,749.99",
+"$48,500 to 48,749.99",
+"$47,250 to 47,499.99"
+]
+},
+{
+"key": "polymarket|531333",
+"title": "Next French Presidential Election: who will advance to the 2nd round?",
+"subject": "Politics",
+"outcomes": [
+"David Lisnard",
+"Michel Barnier",
+"Dominique de Villepin",
+"Gabriel Attal",
+"Raphaël Glucksmann",
+"Édouard Philippe"
+]
+},
+{
+"key": "polymarket|1520581",
+"title": "Bitcoin's cryptography broken by...?",
+"subject": "Economy",
+"outcomes": [
+"December 31, 2028",
+"June 30, 2027"
+]
+},
+{
+"key": "kalshi|KXTOKENUSE-26DEC14",
+"title": "OpenRouter token usage in Dec 7–13, 2026 (Dec 7–13, 2026)",
+"subject": "Economy",
+"outcomes": [
+"Above 230T tokens",
+"Above 237T tokens",
+"Above 242T tokens",
+"Above 247T tokens",
+"Above 252T tokens",
+"Above 283T tokens"
+]
+},
+{
+"key": "kalshi|KXORCLREV-27Q2",
+"title": "Oracle revenue in Q2 2027 (Total revenue in Q2 2027)",
+"subject": "Economy",
+"outcomes": [
+"Above $21.42 billion"
+]
+},
+{
+"key": "polymarket|1520958",
+"title": "What price will XRP hit December 7-13?",
+"subject": "Crypto",
+"outcomes": [
+"↑ 0.80",
+"↑ 0.90",
+"↓ 0.70"
+]
+},
+{
+"key": "kalshi|KXHEISMAN-27",
+"title": "Heisman Trophy Winner (2026-27 season)",
+"subject": "Sports",
+"outcomes": [
+"Jeremiah Smith",
+"Devon Dampier",
+"Darian Mensah",
+"Gio Lopez"
+]
+},
+{
+"key": "kalshi|KXRAINWKND-26DEC12",
+"title": "Where will it rain this weekend (Dec 12 - Dec 13)? (Dec 12 – Dec 13, 2026)",
+"subject": "Weather",
+"outcomes": [
+"Chicago",
+"Springfield",
+"Milwaukee",
+"Houston",
+"Tampa",
+"Detroit"
+]
+},
+{
+"key": "kalshi|KXNBATOTAL-26DEC12MINPHX",
+"title": "Minnesota vs Phoenix: Total Points (MIN vs PHX (Dec 12))",
+"subject": "Sports",
+"outcomes": [
+"Over 220.5 points",
+"Over 218.5 points",
+"Over 216.5 points",
+"Over 222.5 points",
+"Over 214.5 points",
+"Over 200.5 points"
+]
+},
+{
+"key": "polymarket|1477101",
+"title": "Titans vs. Lions",
+"subject": "Sports",
+"outcomes": [
+"Titans",
+"Over",
+"Lions",
+"Lions",
+"Over"
+]
+},
+{
+"key": "polymarket|1525408",
+"title": "\\\"The Hunger Games: Sunrise on the Reaping\\\" 4th Weekend Box Office",
+"subject": "Culture",
+"outcomes": [
+"11m-14m",
+"14m-17m",
+"8m-11m",
+"\\x3C8m"
+]
+},
+{
+"key": "polymarket|1510691",
+"title": "Big Bash League: Melbourne Renegades vs Perth Scorchers",
+"subject": "Sports",
+"outcomes": [
+"Melbourne Renegades"
+]
+},
+{
+"key": "kalshi|KXNCAAMBGAME-26DEC12KUCONN",
+"title": "Kansas vs UConn (KU vs CONN (Dec 12))",
+"subject": "Sports",
+"outcomes": [
+"UConn",
+"Kansas"
+]
+},
+{
+"key": "kalshi|KXNFLGAME-26DEC13INDPHI",
+"title": "Indianapolis vs Philadelphia (IND vs PHI (Dec 13))",
+"subject": "Sports",
+"outcomes": [
+"Philadelphia",
+"Indianapolis"
+]
+},
+{
+"key": "polymarket|1543366",
+"title": "Highest temperature in Miami on December 13?",
+"subject": "Weather",
+"outcomes": [
+"80-81°F",
+"82-83°F",
+"78-79°F",
+"84-85°F",
+"86-87°F",
+"76-77°F"
+]
+},
+{
+"key": "kalshi|KXEPLGAME-26DEC13ARSBOU",
+"title": "Arsenal vs Bournemouth (ARS vs BOU (Dec 13))",
+"subject": "Sports",
+"outcomes": [
+"Arsenal",
+"Tie",
+"Bournemouth"
+]
+},
+{
+"key": "kalshi|KXORCLEPS-27Q2",
+"title": "Oracle diluted EPS in Q2 2027 (Diluted EPS in Q2 2027)",
+"subject": "Economy",
+"outcomes": [
+"Above $1.40"
+]
+},
+{
+"key": "polymarket|1508525",
+"title": "NVIDIA Q1 FY2028 revenue guidance?",
+"subject": "Economy",
+"outcomes": [
+"Above $147.5B",
+"Above $137.5B",
+"Above $157.5B",
+"Above $152.5B"
+]
+},
+{
+"key": "kalshi|KXEPLGAME-26DEC12MCICFC",
+"title": "Manchester City vs Chelsea (MCI vs CFC (Dec 12))",
+"subject": "Sports",
+"outcomes": [
+"Manchester City",
+"Tie",
+"Chelsea"
+]
+},
+{
+"key": "polymarket|1477100",
+"title": "Falcons vs. Browns: Falcons O/U 20.5",
+"subject": "Sports",
+"outcomes": [
+"Over",
+"Over",
+"Falcons",
+"Browns",
+"Over",
+"Falcons"
+]
+},
+{
+"key": "kalshi|KXRAIN-26DEC12",
+"title": "Where will it rain on Dec 12, 2026? (On Dec 12, 2026)",
+"subject": "Weather",
+"outcomes": [
+"Houston",
+"Chicago",
+"Milwaukee",
+"St. Louis",
+"Louisville",
+"Minneapolis"
+]
+},
+{
+"key": "kalshi|KXLOWTAUS-26DEC12",
+"title": "Lowest temperature in Austin on Dec 12, 2026? (On Dec 12, 2026)",
+"subject": "Weather",
+"outcomes": [
+"46° or below",
+"47° to 48°",
+"49° to 50°",
+"51° to 52°",
+"53° to 54°",
+"55° or above"
+]
+},
+{
+"key": "kalshi|KXNFLMVP-27",
+"title": "MVP Winner? (2026-27 season)",
+"subject": "Sports",
+"outcomes": [
+"Brock Purdy",
+"Joe Burrow",
+"Patrick Mahomes",
+"Jahmyr Gibbs",
+"Josh Allen",
+"Caleb Williams"
+]
+},
+{
+"key": "kalshi|KXNHLGAME-26DEC12NJBOS",
+"title": "New Jersey vs Boston (NJ vs BOS (Dec 12))",
+"subject": "Sports",
+"outcomes": [
+"New Jersey",
+"Boston"
+]
+},
+{
+"key": "kalshi|KXDOGED-26DEC1217",
+"title": "Dogecoin price on Dec 12, 2026 at 5pm EST? (On Dec 12, 2026 at 5pm EST)",
+"subject": "Crypto",
+"outcomes": [
+"$0.05 or above"
+]
+},
+{
+"key": "kalshi|KXHIGHMIA-26DEC13",
+"title": "Highest temperature in Miami on Dec 13, 2026? (On Dec 13, 2026)",
+"subject": "Weather",
+"outcomes": [
+"81° to 82°",
+"83° to 84°",
+"79° to 80°",
+"85° to 86°",
+"87° or above"
+]
+},
+{
+"key": "kalshi|KXOSSOFFRUN-28",
+"title": "Will Jon Ossoff announce a presidential run? (2028 President of the United States race)",
+"subject": "Politics",
+"outcomes": [
+"Before Jul 1, 2027",
+"Before Oct 1, 2027",
+"Before Jun 1, 2027",
+"Before Apr 1, 2027",
+"Before May 1, 2027",
+"Before Mar 1, 2027"
+]
+},
+{
+"key": "kalshi|KXLOWTMIA-26DEC12",
+"title": "Lowest temperature in Miami on Dec 12, 2026? (On Dec 12, 2026)",
+"subject": "Weather",
+"outcomes": [
+"57° to 58°",
+"52° or below",
+"53° to 54°",
+"55° to 56°",
+"59° to 60°",
+"61° or above"
+]
+},
+{
+"key": "kalshi|KXSENDEMNEITHER-27JAN03",
+"title": "How many votes will be cast for neither Schumer nor Van Hollen for leader? (Senate Democratic leader election)",
+"subject": "Politics",
+"outcomes": [
+"At least 2",
+"At least 3"
+]
+},
+{
+"key": "polymarket|1547877",
+"title": "What price will XRP hit on December 12?",
+"subject": "Crypto",
+"outcomes": [
+"↓ 0.75",
+"↑ 0.80"
+]
+},
+{
+"key": "kalshi|KXGOLDD-26DEC1417",
+"title": "Gold price on Dec 14, 2026 at 5:00 PM EST? (Dec 14, 2026 at 5:00 PM EST)",
+"subject": "Other",
+"outcomes": [
+"Above $3731",
+"Above $3721",
+"Above $3741",
+"Above $3701",
+"Above $3711",
+"Above $3641"
+]
+},
+{
+"key": "kalshi|KXNFLRECYDS-26DEC13NOCAR",
+"title": "New Orleans vs Carolina: Receiving Yards (NO vs CAR (Dec 13))",
+"subject": "Sports",
+"outcomes": [
+"Chris Olave: 60+",
+"Tetairoa McMillan: 65+",
+"Chuba Hubbard: 20+",
+"Alvin Kamara: 10+",
+"Tetairoa McMillan: 70+",
+"Juwan Johnson: 25+"
+]
+},
+{
+"key": "polymarket|192962",
+"title": "Tesla and SpaceX merger officially announced by...?",
+"subject": "Economy",
+"outcomes": [
+"December 31, 2026",
+"January 31, 2027",
+"February 28, 2027",
+"June 30, 2027",
+"December 31, 2027"
+]
+},
+{
+"key": "kalshi|KXRATECUT-26DEC31",
+"title": "Fed rate cut before 2027? (Before 2027)",
+"subject": "Economy",
+"outcomes": [
+"Cuts"
+]
+},
+{
+"key": "kalshi|KXADBEREV-27Q1",
+"title": "Adobe revenue in Q1 2027 (Total revenue in Q1 2027)",
+"subject": "Economy",
+"outcomes": [
+"Above $7.39 billion"
+]
+},
+{
+"key": "kalshi|KXGOVTSHUTLENGTH-27JAN01",
+"title": "Government shutdown in 2027? (In 2027)",
+"subject": "Politics",
+"outcomes": [
+"Yes"
+]
+},
+{
+"key": "kalshi|KXGOLDDIRY-26DEC31H1700",
+"title": "Gold price at year end? (On December 31, 2026 at 05:00 PM EST)",
+"subject": "Other",
+"outcomes": [
+"3,600 or above",
+"3,800 or above",
+"3,700 or above",
+"4,000 or above",
+"3,500 or above",
+"4,500 or above"
+]
+},
+{
+"key": "kalshi|KXJENSENOUT-26",
+"title": "Jensen out as NVIDIA CEO? (In 2026)",
+"subject": "Economy",
+"outcomes": [
+"Before Mar 1, 2027",
+"In 2026",
+"Before Jul 1, 2027",
+"Before Jan 1, 2028"
+]
+},
+{
+"key": "kalshi|KXRAINDDAL-261213",
+"title": "Rain in Dallas on Dec 13, 2026? (On Dec 13, 2026)",
+"subject": "Weather",
+"outcomes": [
+"Above 0 inches"
+]
+},
+{
+"key": "polymarket|1477097",
+"title": "Buccaneers vs. Ravens: Spread -5.5",
+"subject": "Sports",
+"outcomes": [
+"Ravens",
+"Ravens",
+"Buccaneers",
+"Over",
+"Ravens",
+"Buccaneers"
+]
+},
+{
+"key": "polymarket|798125",
+"title": "Who will announce Presidential run before 2028?",
+"subject": "Politics",
+"outcomes": [
+"Jon Ossoff",
+"Jasmine Crockett",
+"Gavin Newsom",
+"Raphael Warnock",
+"Kamala Harris",
+"Nikki Haley"
+]
+},
+{
+"key": "kalshi|KXHIGHAUS-26DEC13",
+"title": "Highest temperature in Austin on Dec 13, 2026? (On Dec 13, 2026)",
+"subject": "Weather",
+"outcomes": [
+"62° to 63°",
+"64° to 65°",
+"59° or below",
+"66° to 67°"
+]
+},
+{
+"key": "kalshi|KXNCAAFTEAMTOTAL-26DEC12NAVYARMY",
+"title": "Navy vs Army: Team Total (NAVY vs ARMY (Dec 12))",
+"subject": "Sports",
+"outcomes": [
+"Navy over 6.5 points",
+"Navy over 19.5 points",
+"Navy over 20.5 points",
+"Army over 16.5 points",
+"Army over 19.5 points",
+"Navy over 27.5 points"
+]
+},
+{
+"key": "polymarket|1477102",
+"title": "Bears vs. Dolphins: Spread -16.5",
+"subject": "Sports",
+"outcomes": [
+"Bears",
+"Bears",
+"Over",
+"Bears",
+"Bears",
+"Over"
+]
+},
+{
+"key": "kalshi|KXNFLSPREAD-26DEC14PITJAC",
+"title": "Pittsburgh vs Jacksonville: Spread (PIT vs JAC (Dec 14))",
+"subject": "Sports",
+"outcomes": [
+"Jacksonville wins by over 4.5 points",
+"Jacksonville wins by over 6.5 points",
+"Jacksonville wins by over 5.5 points",
+"Jacksonville wins by over 3.5 points",
+"Jacksonville wins by over 7.5 points",
+"Pittsburgh wins by over 6.5 points"
+]
+},
+{
+"key": "kalshi|KXPRESNOMD-28",
+"title": "2028 Democratic presidential nominee (In 2028)",
+"subject": "Politics",
+"outcomes": [
+"Jon Ossoff",
+"Gavin Newsom",
+"Pete Buttigieg",
+"Kamala Harris",
+"Josh Shapiro",
+"Raphael Warnock"
+]
+},
+{
+"key": "polymarket|1477103",
+"title": "Broncos vs. Jets: Spread -4.5",
+"subject": "Sports",
+"outcomes": [
+"Broncos",
+"Broncos",
+"Broncos",
+"Broncos",
+"Over"
+]
+},
+{
+"key": "kalshi|KX2028DRUN-28",
+"title": "Who will run for the Democratic presidential nomination in 2028? (For the 2028 election)",
+"subject": "Politics",
+"outcomes": [
+"Jon Ossoff",
+"Kamala Harris",
+"Gavin Newsom",
+"Raphael Warnock",
+"Cory Booker",
+"Ruben Gallego"
+]
+},
+{
+"key": "kalshi|KXNCAAFSPREAD-26DEC12NAVYARMY",
+"title": "Navy vs Army: Spread (NAVY vs ARMY (Dec 12))",
+"subject": "Sports",
+"outcomes": [
+"Navy wins by over 2.5 points",
+"Navy wins by over 3.5 points",
+"Navy wins by over 1.5 points",
+"Navy wins by over 4.5 points",
+"Navy wins by over 6.5 points",
+"Army wins by over 4.5 points"
+]
+},
+{
+"key": "kalshi|KXNFLGAME-26DEC13ATLCLE",
+"title": "Atlanta vs Cleveland (ATL vs CLE (Dec 13))",
+"subject": "Sports",
+"outcomes": [
+"Cleveland",
+"Atlanta"
+]
+},
+{
+"key": "kalshi|KXNFLSPREAD-26DEC13TENDET",
+"title": "Tennessee vs Detroit: Spread (TEN vs DET (Dec 13))",
+"subject": "Sports",
+"outcomes": [
+"Detroit wins by over 9.5 points",
+"Detroit wins by over 6.5 points",
+"Detroit wins by over 10.5 points",
+"Detroit wins by over 2.5 points",
+"Detroit wins by over 13.5 points",
+"Detroit wins by over 5.5 points"
+]
+},
+{
+"key": "kalshi|KXNFLSPREAD-26DEC13ATLCLE",
+"title": "Atlanta vs Cleveland: Spread (ATL vs CLE (Dec 13))",
+"subject": "Sports",
+"outcomes": [
+"Cleveland wins by over 3.5 points",
+"Cleveland wins by over 1.5 points",
+"Cleveland wins by over 2.5 points",
+"Cleveland wins by over 6.5 points",
+"Cleveland wins by over 5.5 points",
+"Cleveland wins by over 4.5 points"
+]
+},
+{
+"key": "kalshi|KXPARDONSTRUMP-26DEC",
+"title": "How many people will Trump pardon in Dec 2026? (Dec 2026)",
+"subject": "Politics",
+"outcomes": [
+"At least 100"
+]
+},
+{
+"key": "kalshi|KXODIMATCH-26DEC130330SRIIND",
+"title": "India vs Sri Lanka (IND vs SRI (Dec 13))",
+"subject": "Sports",
+"outcomes": [
+"India",
+"Sri Lanka"
+]
+},
+{
+"key": "kalshi|KXNFLGAME-26DEC13LARSF",
+"title": "Los Angeles R vs San Francisco (LAR vs SF (Dec 13))",
+"subject": "Sports",
+"outcomes": [
+"San Francisco",
+"Los Angeles R"
+]
+},
+{
+"key": "kalshi|KXNBAGAME-26DEC12MINPHX",
+"title": "Minnesota vs Phoenix (MIN vs PHX (Dec 12))",
+"subject": "Sports",
+"outcomes": [
+"Minnesota",
+"Phoenix"
+]
+},
+{
+"key": "kalshi|KXNCAAFTOTAL-26DEC12NAVYARMY",
+"title": "Navy vs Army: Total Points (NAVY vs ARMY (Dec 12))",
+"subject": "Sports",
+"outcomes": [
+"Over 37.5 points",
+"Over 36.5 points",
+"Over 38.5 points",
+"Over 39.5 points",
+"Over 40.5 points",
+"Over 33.5 points"
+]
+},
+{
+"key": "kalshi|KXNEXTPRESSECPERM-29JAN20",
+"title": "Who will be Trump's next Press Secretary? (Before Jan 20, 2029)",
+"subject": "Politics",
+"outcomes": [
+"Mike Waltz",
+"Ari Fleischer",
+"Kaylee McGhee White",
+"No new person"
+]
+},
+{
+"key": "kalshi|KXNCAAMBGAME-26DEC12UCFIND",
+"title": "UCF vs Indiana (UCF vs IND (Dec 12))",
+"subject": "Sports",
+"outcomes": [
+"Indiana",
+"UCF"
+]
+},
+{
+"key": "polymarket|1477107",
+"title": "Chargers vs. Raiders: Spread -2.5",
+"subject": "Sports",
+"outcomes": [
+"Raiders",
+"Over",
+"Chargers",
+"Over",
+"Chargers",
+"Raiders"
+]
+},
+{
+"key": "kalshi|KXNBAPTS-26DEC12MINPHX",
+"title": "Minnesota vs Phoenix: Points (MIN vs PHX (Dec 12))",
+"subject": "Sports",
+"outcomes": [
+"Bones Hyland: 15+",
+"Dillon Brooks: 20+",
+"Bones Hyland: 25+",
+"Bones Hyland: 10+",
+"Rudy Gobert: 10+",
+"Devin Booker: 30+"
+]
+},
+{
+"key": "kalshi|KXSATOSHIBTCYEAR-27",
+"title": "Will Satoshi move any Bitcoin before 2027? (Before 2027)",
+"subject": "Crypto",
+"outcomes": [
+"Before 2027"
+]
+},
+{
+"key": "polymarket|153719",
+"title": "Will Satoshi move any Bitcoin by...?",
+"subject": "Crypto",
+"outcomes": [
+"December 31, 2026",
+"June 30, 2027",
+"December 31, 2027"
+]
+},
+{
+"key": "kalshi|KXEPLTOTAL-26DEC12MCICFC",
+"title": "Manchester City vs Chelsea: Total Goals (MCI vs CFC (Dec 12))",
+"subject": "Sports",
+"outcomes": [
+"Over 2.5 goals scored",
+"Over 1.5 goals scored",
+"Over 3.5 goals scored",
+"Over 4.5 goals scored",
+"Over 0.5 goals scored",
+"Over 5.5 goals scored"
+]
+},
+{
+"key": "polymarket|1274082",
+"title": "Government shutdown by...?",
+"subject": "Politics",
+"outcomes": [
+"December 12",
+"December 31",
+"March 20, 2027",
+"December 31, 2027"
+]
+},
+{
+"key": "polymarket|1511728",
+"title": "Arsenal FC vs. AFC Bournemouth",
+"subject": "Sports",
+"outcomes": [
+"Arsenal FC",
+"Draw (Arsenal FC vs. AFC Bournemouth)",
+"AFC Bournemouth"
+]
+},
+{
+"key": "kalshi|KXT20MATCH-26DEC121100BANSA",
+"title": "South Africa vs Bangladesh (SA vs BAN (Dec 12))",
+"subject": "Sports",
+"outcomes": [
+"South Africa",
+"Bangladesh"
+]
+},
+{
+"key": "kalshi|KXDOGEMINY-DOGE-26DEC31",
+"title": "How low will DOGE get in 2026? (2026)",
+"subject": "Crypto",
+"outcomes": [
+"Below $0.04",
+"Below $0.03"
+]
+},
+{
+"key": "polymarket|1485634",
+"title": "UFC 335: Sergei Pavlovich vs. Alex Pereira (Heavyweight, Main Card): Sergei Pavlovich vs. Alex Pereira",
+"subject": "Sports",
+"outcomes": [
+"Sergei Pavlovich",
+"Over",
+"Pereira to win by KO/TKO?",
+"Fight to Go the Distance?",
+"Pavlovich to win by KO/TKO?",
+"Pavlovich in Round 1"
+]
+},
+{
+"key": "kalshi|KXUFCFIGHT-26DEC12GREGOR",
+"title": "335: King Green vs Jared Gordon (Green vs Gordon (Dec 12))",
+"subject": "Sports",
+"outcomes": [
+"King Green",
+"Jared Gordon"
+]
+}
+],
+"pairs": [
+{
+"card": "kalshi|KXBTC2026200-27JAN01",
+"title": "Bitcoin long liquidations near $10 billion in Q4, second-highest on record",
+"outlet": "The Block",
+"url": "https://www.theblock.co/news/markets/2026-12-10-bitcoin-long-liquidations-near-10-billion-q4-second-highest-on-record-454274",
+"at": "2026-12-10T18:57:02.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXBTC25VS100-BTC-27DEC31",
+"title": "GameStop empties bitcoin treasury, selling 3,858 BTC at $85,200 per coin",
+"outlet": "The Block",
+"url": "https://www.theblock.co/news/business/2026-12-08-gamestop-exits-bitcoin-treasury-452545",
+"at": "2026-12-09T04:14:28.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXBTCMINMON-BTC-26DEC31",
+"title": "Bitcoin crash prompted four firms to sell or hand over 1,100 BTC to repay loans",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/markets/2026/12/08/bitcoin-crash-prompted-four-firms-to-sell-or-hand-over-1-100-btc-to-repay-loans",
+"at": "2026-12-08T05:21:11.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "polymarket|89502",
+"title": "Bitcoin drops nearly 5% to $46,700 as AI fears hammer Asian tech stocks",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/markets/2026/12/11/bitcoin-drops-nearly-5-to-usd46-700-as-ai-fears-hammer-asian-tech-stocks",
+"at": "2026-12-11T05:50:37.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1540370",
+"title": "Live updates: Bitcoin holding near $47,000 as quantum upgrade proposal gets debated",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/tech/2026/12/08/live-updates-bitcoin-holding-near-usd47-000-as-quantum-upgrade-proposal-gets-debated",
+"at": "2026-12-08T12:44:07.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXBTCHITBY-01JAN280000-10000000",
+"title": "Bitcoin falls back to $49,000 ahead of U.S. CPI inflation report",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/markets/2026/12/10/bitcoin-falls-back-to-usd49-000-ahead-of-u-s-cpi-inflation-report",
+"at": "2026-12-10T04:48:57.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXBTCHITBY-25DEC260000-7500000",
+"title": "Bitcoin crash prompted four firms to sell or hand over 1,100 BTC to repay loans",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/markets/2026/12/08/bitcoin-crash-prompted-four-firms-to-sell-or-hand-over-1-100-btc-to-repay-loans",
+"at": "2026-12-08T05:21:11.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXBTC2026200-27JAN01",
+"title": "Bitcoin drops nearly 5% to $46,700 as AI fears hammer Asian tech stocks",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/markets/2026/12/11/bitcoin-drops-nearly-5-to-usd46-700-as-ai-fears-hammer-asian-tech-stocks",
+"at": "2026-12-11T05:50:37.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXBTC-26DEC1817",
+"title": "TD Cowen cuts year-end 2027 bitcoin forecast to $104,000, lowers crypto treasury stock targets after quantum selloff",
+"outlet": "The Block",
+"url": "https://www.theblock.co/news/markets/2026-12-11-td-cowen-cuts-year-end-2027-bitcoin-forecast-to-104000-lowers-crypto-treasury-stock-targets-after-quantum-selloff-454733",
+"at": "2026-12-11T15:39:24.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1520951",
+"title": "Bitcoin crash prompted four firms to sell or hand over 1,100 BTC to repay loans",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/markets/2026/12/08/bitcoin-crash-prompted-four-firms-to-sell-or-hand-over-1-100-btc-to-repay-loans",
+"at": "2026-12-08T05:21:11.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "polymarket|1471619",
+"title": "Where to watch Timberwolves vs. Suns today: Channel, live stream, time, TV schedule for Saturday NBA game",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nba/articles/where-watch-timberwolves-vs-suns-095001794.html",
+"at": "2026-12-12T09:50:01.000Z",
+"tier": 2,
+"reason": "names Timberwolves and Suns and the game",
+"popPairs": 4,
+"relevant": 1,
+"quality": "poor"
+},
+{
+"card": "polymarket|1520951",
+"title": "GameStop empties bitcoin treasury, selling 3,858 BTC at $85,200 per coin",
+"outlet": "The Block",
+"url": "https://www.theblock.co/news/business/2026-12-08-gamestop-exits-bitcoin-treasury-452545",
+"at": "2026-12-09T04:14:28.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "polymarket|1545479",
+"title": "Live updates: Bitcoin slips under $48,000 as traders brace for CPI after Fed hike",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/business/2026/12/10/live-updates-bitcoin-slips-under-usd48-000-as-traders-brace-for-cpi-after-fed-hike",
+"at": "2026-12-10T09:52:39.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 45,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXBTCMINY-27JAN01",
+"title": "Bitcoin long liquidations near $10 billion in Q4, second-highest on record",
+"outlet": "The Block",
+"url": "https://www.theblock.co/news/markets/2026-12-10-bitcoin-long-liquidations-near-10-billion-q4-second-highest-on-record-454274",
+"at": "2026-12-10T18:57:02.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXBTCD-26DEC1817",
+"title": "Bitcoin’s price crash may be nearing bottom as it drops through key Fibonacci level",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/daybook-us/2026/12/07/bitcoin-s-price-crash-may-be-nearing-bottom-as-it-drops-through-key-fibonacci-level",
+"at": "2026-12-07T12:27:04.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXBTCHITBY-01JAN280000-10000000",
+"title": "Bitcoin crash prompted four firms to sell or hand over 1,100 BTC to repay loans",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/markets/2026/12/08/bitcoin-crash-prompted-four-firms-to-sell-or-hand-over-1-100-btc-to-repay-loans",
+"at": "2026-12-08T05:21:11.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXBTCHIT95K-01JAN270000-9500000",
+"title": "Bitwise CIO sees path to new crypto highs as bitcoin Christmas crash bets fall",
+"outlet": "The Block",
+"url": "https://www.theblock.co/news/markets/2026-12-10-bitwise-sees-path-new-crypto-highs-bitcoin-christmas-crash-bets-ease-453364",
+"at": "2026-12-10T15:01:13.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXBTCMINMON-BTC-26DEC31",
+"title": "Peak fear: Bitcoin VIX surged way past its peak during the FTX collapse",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/markets/2026/12/06/peak-fear-bitcoin-vix-surged-way-past-its-peak-during-the-ftx-collapse-this-week",
+"at": "2026-12-06T16:31:23.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|51456",
+"title": "Live updates: Bitcoin slips under $48,000 as traders brace for CPI after Fed hike",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/business/2026/12/10/live-updates-bitcoin-slips-under-usd48-000-as-traders-brace-for-cpi-after-fed-hike",
+"at": "2026-12-10T09:52:39.000Z",
+"tier": 1,
+"reason": "names the Fed and its rate decision",
+"popPairs": 45,
+"relevant": 0,
+"quality": null
+},
+{
+"card": "kalshi|KXBTCPRICE-25000",
+"title": "Live updates: Bitcoin holding near $47,000 as quantum upgrade proposal gets debated",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/tech/2026/12/08/live-updates-bitcoin-holding-near-usd47-000-as-quantum-upgrade-proposal-gets-debated",
+"at": "2026-12-08T12:44:07.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1511793",
+"title": "Havertz To Lead The Line | 4-2-3-1 Arsenal Predicted Lineup Vs Bournemouth",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/soccer/articles/havertz-lead-line-4-2-190000690.html",
+"at": "2026-12-11T19:00:00.000Z",
+"tier": 2,
+"reason": "names Arsenal FC and AFC Bournemouth and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXBTCD-26DEC1217",
+"title": "Bitcoin falls back to $49,000 ahead of U.S. CPI inflation report",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/markets/2026/12/10/bitcoin-falls-back-to-usd49-000-ahead-of-u-s-cpi-inflation-report",
+"at": "2026-12-10T04:48:57.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXBTCD-26DEC1317",
+"title": "CryptoQuant says bitcoin’s price outlook depends on progress toward quantum resistance",
+"outlet": "The Block",
+"url": "https://www.theblock.co/news/markets/2026-12-09-cryptoquant-bitcoin-price-outlook-depends-progress-toward-quantum-resistance-452685",
+"at": "2026-12-09T19:41:09.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1529426",
+"title": "Live updates: Bitcoin challenges $50,000 ahead of Fed rate hike",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/tech/2026/12/09/live-updates-bitcoin-challenges-usd50-000-ahead-of-fed-rate-hike",
+"at": "2026-12-09T13:02:02.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1477106",
+"title": "Everything Texans HC DeMeco Ryans said ahead of Week 14 vs. Commanders",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/everything-texans-hc-demeco-ryans-233626276.html",
+"at": "2026-12-09T23:36:26.000Z",
+"tier": 2,
+"reason": "names Texans and Commanders and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "polymarket|1520951",
+"title": "Bitcoin drops nearly 5% to $46,700 as AI fears hammer Asian tech stocks",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/markets/2026/12/11/bitcoin-drops-nearly-5-to-usd46-700-as-ai-fears-hammer-asian-tech-stocks",
+"at": "2026-12-11T05:50:37.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXBTCHIT90K-01JAN270000-9000000",
+"title": "Bitcoin long liquidations near $10 billion in Q4, dormant BTC whale moves $28 million after 15 years, and more",
+"outlet": "The Block",
+"url": "https://www.theblock.co/newsletters/the-daily/2026-12-11-bitcoin-long-liquidations-near-10-billion-in-q4-dormant-btc-whale-moves-28-million-after-15-years-and-more-454665",
+"at": "2026-12-11T05:35:00.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "polymarket|778992",
+"title": "Behind Ohio State's campaign to push Jeremiah Smith for the Heisman Trophy",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/college-football/articles/behind-ohio-states-campaign-push-100746798.html",
+"at": "2026-12-11T10:07:46.000Z",
+"tier": 2,
+"reason": "names Jeremiah Smith and the Heisman",
+"popPairs": 2,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXBTC25VS100-BTC-27DEC31",
+"title": "Live updates: Bitcoin slips under $48,000 as traders brace for CPI after Fed hike",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/business/2026/12/10/live-updates-bitcoin-slips-under-usd48-000-as-traders-brace-for-cpi-after-fed-hike",
+"at": "2026-12-10T09:52:39.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 45,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1545443",
+"title": "GameStop empties bitcoin treasury, selling 3,858 BTC at $85,200 per coin",
+"outlet": "The Block",
+"url": "https://www.theblock.co/news/business/2026-12-08-gamestop-exits-bitcoin-treasury-452545",
+"at": "2026-12-09T04:14:28.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXBTCMAXY-26DEC31",
+"title": "Will Bitcoin Retest $40,000? 2018 Bear Market Echoes Say 'Maybe'",
+"outlet": "Benzinga",
+"url": "https://www.benzinga.com/crypto/cryptocurrency/26/12/64095045/will-bitcoin-retest-40000-2018-bear-market-echoes-say-maybe",
+"at": "2026-12-11T20:11:05.000Z",
+"tier": 2,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "polymarket|1477109",
+"title": "Giants Week 14 injury report vs. Seahawks: Abdul Carter, Malik Nabers, Cam Skattebo all banged up",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/general/articles/giants-week-14-injury-report-152612050.html",
+"at": "2026-12-11T15:26:12.000Z",
+"tier": 2,
+"reason": "names Giants and Seahawks and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1534920",
+"title": "Bitcoin jumps 2% after steepest weekly slide since Three Arrows' collapse",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/markets/2026/12/07/bitcoin-jumps-2-after-steepest-weekly-slide-since-three-arrows-collapse",
+"at": "2026-12-07T05:27:16.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXBTCHITBY-25DEC260000-7500000",
+"title": "Peak fear: Bitcoin VIX surged way past its peak during the FTX collapse",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/markets/2026/12/06/peak-fear-bitcoin-vix-surged-way-past-its-peak-during-the-ftx-collapse-this-week",
+"at": "2026-12-06T16:31:23.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXBTCPRICE-130000",
+"title": "GameStop empties bitcoin treasury, selling 3,858 BTC at $85,200 per coin",
+"outlet": "The Block",
+"url": "https://www.theblock.co/news/business/2026-12-08-gamestop-exits-bitcoin-treasury-452545",
+"at": "2026-12-09T04:14:28.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXBTCHITBY-25DEC260000-7500000",
+"title": "Will Bitcoin Retest $40,000? 2018 Bear Market Echoes Say 'Maybe'",
+"outlet": "Benzinga",
+"url": "https://www.benzinga.com/crypto/cryptocurrency/26/12/64095045/will-bitcoin-retest-40000-2018-bear-market-echoes-say-maybe",
+"at": "2026-12-11T20:11:05.000Z",
+"tier": 2,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXBTCD-26DEC1317",
+"title": "Fed is about to make a big mistake, experts say. Bitcoin tops $48,000",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/markets/2026/12/09/fed-is-about-to-make-a-big-mistake-experts-say-bitcoin-tops-usd48-000",
+"at": "2026-12-09T10:19:09.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXNCAAMBTOTAL-26DEC12UCFIND",
+"title": "UCF-Indiana basketball score today: Where to watch, live player stats, radio",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/mens-college-basketball/articles/ucf-indiana-basketball-score-today-140119943.html",
+"at": "2026-12-12T14:01:19.000Z",
+"tier": 2,
+"reason": "names UCF and Indiana and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "poor"
+},
+{
+"card": "kalshi|KXBTC25VS100-BTC-27DEC31",
+"title": "Bitcoin rebounds as OpenAI, Anthropic downplay encryption threat",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/markets/2026/12/05/bitcoin-rebounds-to-usd44-600-as-openai-anthropic-downplay-encryption-threat",
+"at": "2026-12-05T17:56:00.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXBTCEVENT-15DEC260930",
+"title": "CryptoQuant says bitcoin’s price outlook depends on progress toward quantum resistance",
+"outlet": "The Block",
+"url": "https://www.theblock.co/news/markets/2026-12-09-cryptoquant-bitcoin-price-outlook-depends-progress-toward-quantum-resistance-452685",
+"at": "2026-12-09T19:41:09.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXBTCD-26DEC1217",
+"title": "CryptoQuant says bitcoin’s price outlook depends on progress toward quantum resistance",
+"outlet": "The Block",
+"url": "https://www.theblock.co/news/markets/2026-12-09-cryptoquant-bitcoin-price-outlook-depends-progress-toward-quantum-resistance-452685",
+"at": "2026-12-09T19:41:09.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXXRPD-26DEC1217",
+"title": "XRP Drops 5% as Whale Deposits Decline: What Is Going On?",
+"outlet": "Benzinga",
+"url": "https://www.benzinga.com/crypto/cryptocurrency/26/12/64074658/xrp-drops-5-as-whale-deposits-decline-what-is-going-on",
+"at": "2026-12-11T15:06:36.000Z",
+"tier": 2,
+"reason": "names XRP and its price",
+"popPairs": 10,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXBTCHITBY-25DEC260000-7500000",
+"title": "Bitcoin rebounds as OpenAI, Anthropic downplay encryption threat",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/markets/2026/12/05/bitcoin-rebounds-to-usd44-600-as-openai-anthropic-downplay-encryption-threat",
+"at": "2026-12-05T17:56:00.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXBTCPRICE-130000",
+"title": "TD Cowen cuts year-end 2027 bitcoin forecast to $104,000, lowers crypto treasury stock targets after quantum selloff",
+"outlet": "The Block",
+"url": "https://www.theblock.co/news/markets/2026-12-11-td-cowen-cuts-year-end-2027-bitcoin-forecast-to-104000-lowers-crypto-treasury-stock-targets-after-quantum-selloff-454733",
+"at": "2026-12-11T15:39:24.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1547842",
+"title": "Will Bitcoin Retest $40,000? 2018 Bear Market Echoes Say 'Maybe'",
+"outlet": "Benzinga",
+"url": "https://www.benzinga.com/crypto/cryptocurrency/26/12/64095045/will-bitcoin-retest-40000-2018-bear-market-echoes-say-maybe",
+"at": "2026-12-11T20:11:05.000Z",
+"tier": 2,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXBTCY-27JAN0100",
+"title": "Bitcoin jumps 2% after steepest weekly slide since Three Arrows' collapse",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/markets/2026/12/07/bitcoin-jumps-2-after-steepest-weekly-slide-since-three-arrows-collapse",
+"at": "2026-12-07T05:27:16.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1448088",
+"title": "Kevin O’Leary Says ‘You Can’t Pardon the Company’ as Trump Weighs a Government Stake in Nvidia After Helping Jensen Huang Reclaim His CEO Job",
+"outlet": "Benzinga",
+"url": "https://www.benzinga.com/news/26/12/63954880/kevin-oleary-says-you-cant-pardon-the-company-as-trump-weighs-a-government-stake-in-nvidia-after-helping-jensen-huang-reclaim-his-ceo-job",
+"at": "2026-12-08T15:15:10.000Z",
+"tier": 2,
+"reason": "names Jensen Huang and leaving as ceo",
+"popPairs": 5,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "polymarket|1534920",
+"title": "Will Bitcoin Retest $40,000? 2018 Bear Market Echoes Say 'Maybe'",
+"outlet": "Benzinga",
+"url": "https://www.benzinga.com/crypto/cryptocurrency/26/12/64095045/will-bitcoin-retest-40000-2018-bear-market-echoes-say-maybe",
+"at": "2026-12-11T20:11:05.000Z",
+"tier": 2,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "polymarket|1523642",
+"title": "Bitcoin’s drop forces Trump Media to send $25M to cover Blockchain.com margin call: Reuters",
+"outlet": "The Block",
+"url": "https://www.theblock.co/news/business/2026-12-04-trump-media-25-million-margin-call-blockchain-com-bitcoin-loan-450761",
+"at": "2026-12-05T01:48:30.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXSENATENYD-28",
+"title": "Jon Ossoff raises eyebrows after skipping Schumer Senate vote as Dem may be ‘calculating’ 2028 run",
+"outlet": "New York Post",
+"url": "https://nypost.com/2026/12/01/us-news/jon-ossoff-raises-eyebrows-after-skipping-schumer-senate-vote-as-dem-may-be-calculating-2028-run/",
+"at": "2026-12-01T23:11:44.000Z",
+"tier": 3,
+"reason": "names Chuck Schumer and the senate race",
+"popPairs": 2,
+"relevant": 0,
+"quality": null
+},
+{
+"card": "polymarket|1540370",
+"title": "CryptoQuant says bitcoin’s price outlook depends on progress toward quantum resistance",
+"outlet": "The Block",
+"url": "https://www.theblock.co/news/markets/2026-12-09-cryptoquant-bitcoin-price-outlook-depends-progress-toward-quantum-resistance-452685",
+"at": "2026-12-09T19:41:09.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXBTC2026200-27JAN01",
+"title": "Bitcoin’s drop forces Trump Media to send $25M to cover Blockchain.com margin call: Reuters",
+"outlet": "The Block",
+"url": "https://www.theblock.co/news/business/2026-12-04-trump-media-25-million-margin-call-blockchain-com-bitcoin-loan-450761",
+"at": "2026-12-05T01:48:30.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXBTC2026250-27JAN01",
+"title": "Peak fear: Bitcoin VIX surged way past its peak during the FTX collapse",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/markets/2026/12/06/peak-fear-bitcoin-vix-surged-way-past-its-peak-during-the-ftx-collapse-this-week",
+"at": "2026-12-06T16:31:23.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXBTCPRICE-40000",
+"title": "Live updates: Bitcoin challenges $50,000 ahead of Fed rate hike",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/tech/2026/12/09/live-updates-bitcoin-challenges-usd50-000-ahead-of-fed-rate-hike",
+"at": "2026-12-09T13:02:02.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXBTCMAX100-26",
+"title": "Live updates: Bitcoin challenges $50,000 ahead of Fed rate hike",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/tech/2026/12/09/live-updates-bitcoin-challenges-usd50-000-ahead-of-fed-rate-hike",
+"at": "2026-12-09T13:02:02.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXBTCEVENT-15DEC260930",
+"title": "StanChart slashes bitcoin price targets, Metaplanet could sell $320 million of its BTC, and more",
+"outlet": "The Block",
+"url": "https://www.theblock.co/newsletters/the-daily/2026-12-04-stanchart-bitcoin-price-targets-metaplanet-btc-more-crypto-news-450718",
+"at": "2026-12-05T04:31:00.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1477099",
+"title": "A Week 14 loss to Panthers would eliminate Saints from playoffs race",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/week-14-loss-panthers-eliminate-151650754.html",
+"at": "2026-12-09T15:16:50.000Z",
+"tier": 2,
+"reason": "names Saints and Panthers and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "polymarket|1534920",
+"title": "Peak fear: Bitcoin VIX surged way past its peak during the FTX collapse",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/markets/2026/12/06/peak-fear-bitcoin-vix-surged-way-past-its-peak-during-the-ftx-collapse-this-week",
+"at": "2026-12-06T16:31:23.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXFRPRESADVANCE-26APR18",
+"title": "2027 Presidential election: Lisnard neck and neck with Mélenchon in the first round, tied with Le Pen in the second in the event of qualification",
+"outlet": "EUROPE SAYS",
+"url": "https://www.europesays.com/3425219/",
+"at": "2026-12-06T14:12:15.000Z",
+"tier": 3,
+"reason": "names David Lisnard and the presidential election",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1517890",
+"title": "Bitcoin Tops $50,000 as ETH, XRP Rally Ahead of Expected Fed Rate Hike",
+"outlet": "Benzinga",
+"url": "https://www.benzinga.com/crypto/cryptocurrency/26/12/63999780/bitcoin-tops-50000-as-eth-xrp-rally-ahead-of-expected-fed-rate-hike",
+"at": "2026-12-09T16:09:21.000Z",
+"tier": 2,
+"reason": "names Ethereum and its price",
+"popPairs": 27,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXBTC40VS50-BTC-27DEC30",
+"title": "Live updates: Bitcoin slips under $48,000 as traders brace for CPI after Fed hike",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/business/2026/12/10/live-updates-bitcoin-slips-under-usd48-000-as-traders-brace-for-cpi-after-fed-hike",
+"at": "2026-12-10T09:52:39.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 45,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXBTCHITBY-01JAN280000-10000000",
+"title": "Bitcoin long liquidations near $10 billion in Q4, second-highest on record",
+"outlet": "The Block",
+"url": "https://www.theblock.co/news/markets/2026-12-10-bitcoin-long-liquidations-near-10-billion-q4-second-highest-on-record-454274",
+"at": "2026-12-10T18:57:02.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXBTC40VS50-BTC-27DEC30",
+"title": "Bitcoin long liquidations near $10 billion in Q4, dormant BTC whale moves $28 million after 15 years, and more",
+"outlet": "The Block",
+"url": "https://www.theblock.co/newsletters/the-daily/2026-12-11-bitcoin-long-liquidations-near-10-billion-in-q4-dormant-btc-whale-moves-28-million-after-15-years-and-more-454665",
+"at": "2026-12-11T05:35:00.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXNCAAMBGAME-26DEC12LOUUK",
+"title": "Louisville-Kentucky basketball: What's at stake, score predictions",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/mens-college-basketball/articles/louisville-kentucky-basketball-whats-stake-101007696.html",
+"at": "2026-12-11T10:10:07.000Z",
+"tier": 2,
+"reason": "names Louisville and Kentucky and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1547842",
+"title": "Bitwise CIO sees path to new crypto highs as bitcoin Christmas crash bets fall",
+"outlet": "The Block",
+"url": "https://www.theblock.co/news/markets/2026-12-10-bitwise-sees-path-new-crypto-highs-bitcoin-christmas-crash-bets-ease-453364",
+"at": "2026-12-10T15:01:13.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXNCAAMBTOTAL-26DEC12UCFIND",
+"title": "UCF basketball makes 1st trip to Indiana: Score predictions, TV channel",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/mens-college-basketball/articles/ucf-basketball-makes-1st-trip-050131351.html",
+"at": "2026-12-12T05:01:31.000Z",
+"tier": 2,
+"reason": "names UCF and Indiana and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1526328",
+"title": "King Green ready to 'make it right' vs. Jared Gordon in UFC 335 rematch",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/mma/articles/king-green-ready-vs-jared-230103804.html",
+"at": "2026-12-10T23:01:03.000Z",
+"tier": 2,
+"reason": "names King Green and Jared Gordon and the game",
+"popPairs": 2,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXBTC2026200-27JAN01",
+"title": "Bitwise CIO sees path to new crypto highs as bitcoin Christmas crash bets fall",
+"outlet": "The Block",
+"url": "https://www.theblock.co/news/markets/2026-12-10-bitwise-sees-path-new-crypto-highs-bitcoin-christmas-crash-bets-ease-453364",
+"at": "2026-12-10T15:01:13.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXXRPD-26DEC1817",
+"title": "XRP Drops 5% as Whale Deposits Decline: What Is Going On?",
+"outlet": "Benzinga",
+"url": "https://www.benzinga.com/crypto/cryptocurrency/26/12/64074658/xrp-drops-5-as-whale-deposits-decline-what-is-going-on",
+"at": "2026-12-11T15:06:36.000Z",
+"tier": 2,
+"reason": "names XRP and its price",
+"popPairs": 10,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXEPLBTTS-26DEC12MCICFC",
+"title": "Manchester City vs Chelsea – Predicted lineup and team news",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/soccer/articles/manchester-city-vs-chelsea-predicted-050000721.html",
+"at": "2026-12-12T05:00:00.000Z",
+"tier": 2,
+"reason": "names Manchester City and Chelsea and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXBTCMAX100-26",
+"title": "Bitcoin’s drop forces Trump Media to send $25M to cover Blockchain.com margin call: Reuters",
+"outlet": "The Block",
+"url": "https://www.theblock.co/news/business/2026-12-04-trump-media-25-million-margin-call-blockchain-com-bitcoin-loan-450761",
+"at": "2026-12-05T01:48:30.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXBTCD-26DEC1217",
+"title": "StanChart slashes bitcoin price targets, Metaplanet could sell $320 million of its BTC, and more",
+"outlet": "The Block",
+"url": "https://www.theblock.co/newsletters/the-daily/2026-12-04-stanchart-bitcoin-price-targets-metaplanet-btc-more-crypto-news-450718",
+"at": "2026-12-05T04:31:00.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXNFLGAME-26DEC13TENDET",
+"title": "Titans vs. Lions: 5 storylines to watch in Week 14",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/titans-vs-lions-5-storylines-110723618.html",
+"at": "2026-12-10T11:07:23.000Z",
+"tier": 2,
+"reason": "names Titans and Lions and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "polymarket|1517891",
+"title": "Fed is about to make a big mistake, experts say. Bitcoin tops $48,000",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/markets/2026/12/09/fed-is-about-to-make-a-big-mistake-experts-say-bitcoin-tops-usd48-000",
+"at": "2026-12-09T10:19:09.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|51456",
+"title": "Federal Reserve Board and Federal Open Market Committee release economic projections from the December 8-9 FOMC meeting",
+"outlet": "Federal Reserve",
+"url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209b.htm",
+"at": "2026-12-09T19:00:00.000Z",
+"tier": 1,
+"reason": "names the Fed and its rate decision",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXBTC45VS50-BTC-27DEC30",
+"title": "Bitcoin’s drop forces Trump Media to send $25M to cover Blockchain.com margin call: Reuters",
+"outlet": "The Block",
+"url": "https://www.theblock.co/news/business/2026-12-04-trump-media-25-million-margin-call-blockchain-com-bitcoin-loan-450761",
+"at": "2026-12-05T01:48:30.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXBTCMAXMON-BTC-26DEC31",
+"title": "Live updates: Bitcoin holding near $47,000 as quantum upgrade proposal gets debated",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/tech/2026/12/08/live-updates-bitcoin-holding-near-usd47-000-as-quantum-upgrade-proposal-gets-debated",
+"at": "2026-12-08T12:44:07.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXETHD-26DEC1817",
+"title": "Bitcoin, ether walk back gains as Fed raises rates despite Trump demands for cuts",
+"outlet": "The Block",
+"url": "https://www.theblock.co/news/markets/2026-12-09-bitcoin-ether-walk-back-gains-fed-raises-rates-despite-trump-demands-cuts-452807",
+"at": "2026-12-09T20:23:39.000Z",
+"tier": 1,
+"reason": "names Ethereum and its price",
+"popPairs": 20,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXBTCEVENT-07JAN270930",
+"title": "Bitcoin drops nearly 5% to $46,700 as AI fears hammer Asian tech stocks",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/markets/2026/12/11/bitcoin-drops-nearly-5-to-usd46-700-as-ai-fears-hammer-asian-tech-stocks",
+"at": "2026-12-11T05:50:37.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXBTCHITBY-25DEC260000-7500000",
+"title": "Bitcoin jumps 2% after steepest weekly slide since Three Arrows' collapse",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/markets/2026/12/07/bitcoin-jumps-2-after-steepest-weekly-slide-since-three-arrows-collapse",
+"at": "2026-12-07T05:27:16.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1513012",
+"title": "Where to watch Dmitry Bivol vs. Callum Smith: Live stream, start time & more for 2026 boxing fight",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/boxing/articles/where-watch-dmitry-bivol-vs-050001909.html",
+"at": "2026-12-12T05:00:01.000Z",
+"tier": 2,
+"reason": "names Dmitry Bivol and Callum Smith and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "poor"
+},
+{
+"card": "polymarket|1488034",
+"title": "Live updates: Bitcoin challenges $50,000 ahead of Fed rate hike",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/tech/2026/12/09/live-updates-bitcoin-challenges-usd50-000-ahead-of-fed-rate-hike",
+"at": "2026-12-09T13:02:02.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXBTC2026250-27JAN01",
+"title": "TD Cowen cuts year-end 2027 bitcoin forecast to $104,000, lowers crypto treasury stock targets after quantum selloff",
+"outlet": "The Block",
+"url": "https://www.theblock.co/news/markets/2026-12-11-td-cowen-cuts-year-end-2027-bitcoin-forecast-to-104000-lowers-crypto-treasury-stock-targets-after-quantum-selloff-454733",
+"at": "2026-12-11T15:39:24.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXBTCD-26DEC1317",
+"title": "Bitcoin’s price crash may be nearing bottom as it drops through key Fibonacci level",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/daybook-us/2026/12/07/bitcoin-s-price-crash-may-be-nearing-bottom-as-it-drops-through-key-fibonacci-level",
+"at": "2026-12-07T12:27:04.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1529858",
+"title": "Buccaneers Rule 2 Out, 2 Questionable; Ravens Without Star Defender",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/buccaneers-rule-2-2-questionable-080943878.html",
+"at": "2026-12-12T08:09:43.000Z",
+"tier": 2,
+"reason": "names Buccaneers and Ravens and the game",
+"popPairs": 2,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "polymarket|1534920",
+"title": "Bitcoin’s price crash may be nearing bottom as it drops through key Fibonacci level",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/daybook-us/2026/12/07/bitcoin-s-price-crash-may-be-nearing-bottom-as-it-drops-through-key-fibonacci-level",
+"at": "2026-12-07T12:27:04.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1525762",
+"title": "Maple Leafs prospect Ben Danford could make NHL debut vs. Golden Knights",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nhl/articles/maple-leafs-prospect-ben-danford-094016448.html",
+"at": "2026-12-12T09:40:16.000Z",
+"tier": 2,
+"reason": "names Golden Knights and Maple Leafs and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXNCAAMBSPREAD-26DEC12UCFIND",
+"title": "UCF-Indiana basketball score today: Where to watch, live player stats, radio",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/mens-college-basketball/articles/ucf-indiana-basketball-score-today-140119943.html",
+"at": "2026-12-12T14:01:19.000Z",
+"tier": 2,
+"reason": "names UCF and Indiana and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "poor"
+},
+{
+"card": "kalshi|KXCOMPANYACTIONMERGER-27",
+"title": "Tesla Stock Crashes as SpaceX Merger Talks End—What Happens to Their $1.4 Billion in Bitcoin?",
+"outlet": "Decrypt",
+"url": "https://decrypt.co/384723/tesla-stock-crashes-spacex-merger-talks-end-what-happens-bitcoin",
+"at": "2026-12-07T18:16:03.000Z",
+"tier": 2,
+"reason": "names Tesla and SpaceX and merge",
+"popPairs": 2,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXNCAAMBSPREAD-26DEC12KUCONN",
+"title": "No. 20 UConn men’s basketball vs. No. 5 Kansas | 8:00 p.m., FOX",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/mens-college-basketball/articles/no-20-uconn-men-basketball-122600183.html",
+"at": "2026-12-12T12:26:00.000Z",
+"tier": 2,
+"reason": "names Kansas and UConn and the game",
+"popPairs": 2,
+"relevant": 1,
+"quality": "poor"
+},
+{
+"card": "kalshi|KXBTC2026250-27JAN01",
+"title": "Bitcoin rebounds as OpenAI, Anthropic downplay encryption threat",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/markets/2026/12/05/bitcoin-rebounds-to-usd44-600-as-openai-anthropic-downplay-encryption-threat",
+"at": "2026-12-05T17:56:00.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXBTC25VS100-BTC-27DEC31",
+"title": "Live updates: Bitcoin holding near $47,000 as quantum upgrade proposal gets debated",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/tech/2026/12/08/live-updates-bitcoin-holding-near-usd47-000-as-quantum-upgrade-proposal-gets-debated",
+"at": "2026-12-08T12:44:07.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXBTCEVENT-15DEC260930",
+"title": "Bitcoin’s price crash may be nearing bottom as it drops through key Fibonacci level",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/daybook-us/2026/12/07/bitcoin-s-price-crash-may-be-nearing-bottom-as-it-drops-through-key-fibonacci-level",
+"at": "2026-12-07T12:27:04.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|778992",
+"title": "Geno Smith compliments cousin Jeremiah Smith as Heisman ceremony nears",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/college-football/articles/geno-smith-compliments-cousin-jeremiah-124541979.html",
+"at": "2026-12-10T12:45:41.000Z",
+"tier": 2,
+"reason": "names Jeremiah Smith and the Heisman",
+"popPairs": 2,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "polymarket|192787",
+"title": "Google’s Top Stories, Searches for 2026: SpaceX IPO, Jensen Huang, Gold Top Financial Terms",
+"outlet": "Benzinga",
+"url": "https://www.benzinga.com/news/entertainment/26/12/64002945/googles-top-stories-searches-for-2026-spacex-ipo-jensen-huang-gold-top-financial-terms",
+"at": "2026-12-09T16:57:22.000Z",
+"tier": 2,
+"reason": "names gold and its price",
+"popPairs": 3,
+"relevant": 0,
+"quality": null
+},
+{
+"card": "kalshi|KXRAIN-26DEC13",
+"title": "The Miami Heat are 'one of the top two teams in the Eastern Conference', says Stephen A. Smith",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nba/articles/miami-heat-one-top-two-190500058.html",
+"at": "2026-12-11T19:05:00.000Z",
+"tier": 2,
+"reason": "names Miami and the weather there",
+"popPairs": 9,
+"relevant": 0,
+"quality": null
+},
+{
+"card": "polymarket|1517890",
+"title": "Bitcoin, ether walk back gains as Fed raises rates despite Trump demands for cuts",
+"outlet": "The Block",
+"url": "https://www.theblock.co/news/markets/2026-12-09-bitcoin-ether-walk-back-gains-fed-raises-rates-despite-trump-demands-cuts-452807",
+"at": "2026-12-09T20:23:39.000Z",
+"tier": 1,
+"reason": "names Ethereum and its price",
+"popPairs": 20,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXNFLGAME-26DEC13BUFGB",
+"title": "Bills at Packers: Final injury reports for both teams",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/bills-packers-final-injury-reports-124525213.html",
+"at": "2026-12-12T12:45:25.000Z",
+"tier": 2,
+"reason": "names Bills and Packers and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1529426",
+"title": "Bitcoin falls back to $49,000 ahead of U.S. CPI inflation report",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/markets/2026/12/10/bitcoin-falls-back-to-usd49-000-ahead-of-u-s-cpi-inflation-report",
+"at": "2026-12-10T04:48:57.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXBTCEVENT-15DEC260930",
+"title": "TD Cowen cuts year-end 2027 bitcoin forecast to $104,000, lowers crypto treasury stock targets after quantum selloff",
+"outlet": "The Block",
+"url": "https://www.theblock.co/news/markets/2026-12-11-td-cowen-cuts-year-end-2027-bitcoin-forecast-to-104000-lowers-crypto-treasury-stock-targets-after-quantum-selloff-454733",
+"at": "2026-12-11T15:39:24.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXETHMINMON-ETH-26DEC31",
+"title": "Bitcoin, ether walk back gains as Fed raises rates despite Trump demands for cuts",
+"outlet": "The Block",
+"url": "https://www.theblock.co/news/markets/2026-12-09-bitcoin-ether-walk-back-gains-fed-raises-rates-despite-trump-demands-cuts-452807",
+"at": "2026-12-09T20:23:39.000Z",
+"tier": 1,
+"reason": "names Ethereum and its price",
+"popPairs": 20,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "polymarket|1548285",
+"title": "Stephen A. Smith Is Right About Miami Heat Rank",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nba/articles/stephen-smith-miami-heat-rank-001000857.html",
+"at": "2026-12-12T00:10:00.000Z",
+"tier": 2,
+"reason": "names Miami and the weather there",
+"popPairs": 9,
+"relevant": 0,
+"quality": null
+},
+{
+"card": "kalshi|KXFRENCHPRES-27",
+"title": "2027 presidential election: the French first trust Marine Le Pen, David Lisnard and Édouard Philippe for the defense of the country",
+"outlet": "EUROPE SAYS",
+"url": "https://www.europesays.com/3429950/",
+"at": "2026-12-08T21:21:12.000Z",
+"tier": 3,
+"reason": "names Marine Le Pen and David Lisnard and the presidential election",
+"popPairs": 4,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXNFLGAME-26DEC13NOCAR",
+"title": "Carolina Panthers Get Concerning Darren Waller News Before Saints Game",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/carolina-panthers-concerning-darren-waller-001423774.html",
+"at": "2026-12-12T00:14:23.000Z",
+"tier": 2,
+"reason": "names Saints and Panthers and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXBTCMAX150-25",
+"title": "Bitcoin rebounds as OpenAI, Anthropic downplay encryption threat",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/markets/2026/12/05/bitcoin-rebounds-to-usd44-600-as-openai-anthropic-downplay-encryption-threat",
+"at": "2026-12-05T17:56:00.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|51456",
+"title": "Bitcoin, ether walk back gains as Fed raises rates despite Trump demands for cuts",
+"outlet": "The Block",
+"url": "https://www.theblock.co/news/markets/2026-12-09-bitcoin-ether-walk-back-gains-fed-raises-rates-despite-trump-demands-cuts-452807",
+"at": "2026-12-09T20:23:39.000Z",
+"tier": 1,
+"reason": "names the Fed and its rate decision",
+"popPairs": 20,
+"relevant": 0,
+"quality": null
+},
+{
+"card": "kalshi|KXXRPMAXMON-XRP-26DEC31",
+"title": "Bitcoin Tops $50,000 as ETH, XRP Rally Ahead of Expected Fed Rate Hike",
+"outlet": "Benzinga",
+"url": "https://www.benzinga.com/crypto/cryptocurrency/26/12/63999780/bitcoin-tops-50000-as-eth-xrp-rally-ahead-of-expected-fed-rate-hike",
+"at": "2026-12-09T16:09:21.000Z",
+"tier": 2,
+"reason": "names XRP and its price",
+"popPairs": 27,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXXRPD-26DEC1817",
+"title": "Bitcoin Tops $50,000 as ETH, XRP Rally Ahead of Expected Fed Rate Hike",
+"outlet": "Benzinga",
+"url": "https://www.benzinga.com/crypto/cryptocurrency/26/12/63999780/bitcoin-tops-50000-as-eth-xrp-rally-ahead-of-expected-fed-rate-hike",
+"at": "2026-12-09T16:09:21.000Z",
+"tier": 2,
+"reason": "names XRP and its price",
+"popPairs": 27,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "polymarket|51456",
+"title": "Inflation Holds Firm at 3.7% in November, Vindicating Fed's Rate Hike",
+"outlet": "Benzinga",
+"url": "https://www.benzinga.com/markets/economic-data/26/12/64028873/november-inflation-cpi-data",
+"at": "2026-12-10T13:46:42.000Z",
+"tier": 2,
+"reason": "names the Fed and its rate decision",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXBTCPRICE-40000",
+"title": "Bitcoin falls back to $49,000 ahead of U.S. CPI inflation report",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/markets/2026/12/10/bitcoin-falls-back-to-usd49-000-ahead-of-u-s-cpi-inflation-report",
+"at": "2026-12-10T04:48:57.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXBTCEVENT-18DEC260330",
+"title": "Bitcoin jumps 2% after steepest weekly slide since Three Arrows' collapse",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/markets/2026/12/07/bitcoin-jumps-2-after-steepest-weekly-slide-since-three-arrows-collapse",
+"at": "2026-12-07T05:27:16.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXBTCEVENT-07JAN270930",
+"title": "Bitwise CIO sees path to new crypto highs as bitcoin Christmas crash bets fall",
+"outlet": "The Block",
+"url": "https://www.theblock.co/news/markets/2026-12-10-bitwise-sees-path-new-crypto-highs-bitcoin-christmas-crash-bets-ease-453364",
+"at": "2026-12-10T15:01:13.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXFRPRES1R1ST-27-1",
+"title": "2027 Presidential election: a new poll gives David Lisnard the winner in the second round against Marine Le Pen",
+"outlet": "EUROPE SAYS",
+"url": "https://www.europesays.com/3428745/",
+"at": "2026-12-08T09:13:12.000Z",
+"tier": 3,
+"reason": "names Marine Le Pen and the presidential election",
+"popPairs": 4,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXBTCMAX150-25",
+"title": "StanChart slashes bitcoin price targets, Metaplanet could sell $320 million of its BTC, and more",
+"outlet": "The Block",
+"url": "https://www.theblock.co/newsletters/the-daily/2026-12-04-stanchart-bitcoin-price-targets-metaplanet-btc-more-crypto-news-450718",
+"at": "2026-12-05T04:31:00.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXTRUMPPARDON-27JAN01",
+"title": "Kevin O’Leary Says ‘You Can’t Pardon the Company’ as Trump Weighs a Government Stake in Nvidia After Helping Jensen Huang Reclaim His CEO Job",
+"outlet": "Benzinga",
+"url": "https://www.benzinga.com/news/26/12/63954880/kevin-oleary-says-you-cant-pardon-the-company-as-trump-weighs-a-government-stake-in-nvidia-after-helping-jensen-huang-reclaim-his-ceo-job",
+"at": "2026-12-08T15:15:10.000Z",
+"tier": 2,
+"reason": "names Trump, Jensen Huang and 1 more and pardon",
+"popPairs": 5,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXNFLGAME-26DEC14PITJAC",
+"title": "Jaguars wearing throwback uniforms for Monday Night game v. Steelers",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/jaguars-wearing-throwback-uniforms-monday-121744596.html",
+"at": "2026-12-11T12:17:44.000Z",
+"tier": 2,
+"reason": "names Steelers and Jaguars and the game",
+"popPairs": 2,
+"relevant": 1,
+"quality": "poor"
+},
+{
+"card": "kalshi|KXNFLGAME-26DEC13NOCAR",
+"title": "A Week 14 loss to Panthers would eliminate Saints from playoffs race",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/week-14-loss-panthers-eliminate-151650754.html",
+"at": "2026-12-09T15:16:50.000Z",
+"tier": 2,
+"reason": "names Saints and Panthers and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXBTCPRICE-130000",
+"title": "StanChart slashes bitcoin price targets, Metaplanet could sell $320 million of its BTC, and more",
+"outlet": "The Block",
+"url": "https://www.theblock.co/newsletters/the-daily/2026-12-04-stanchart-bitcoin-price-targets-metaplanet-btc-more-crypto-news-450718",
+"at": "2026-12-05T04:31:00.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXCOMPANYACTIONMERGER-27",
+"title": "Tesla, SpaceX Merger Collapse Exposes the Risks of Elon Musk-Linked Stock ETFs",
+"outlet": "Benzinga",
+"url": "https://www.benzinga.com/etfs/sector-etfs/26/12/63938014/tesla-spacex-merger-collapse-exposes-the-risks-of-elon-musk-linked-stock-etfs",
+"at": "2026-12-07T21:09:06.000Z",
+"tier": 2,
+"reason": "names Tesla and SpaceX and merge",
+"popPairs": 2,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXLARGECUT-26",
+"title": "Inflation Holds Firm at 3.7% in November, Vindicating Fed's Rate Hike",
+"outlet": "Benzinga",
+"url": "https://www.benzinga.com/markets/economic-data/26/12/64028873/november-inflation-cpi-data",
+"at": "2026-12-10T13:46:42.000Z",
+"tier": 2,
+"reason": "names the Fed and its rate decision",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|51456",
+"title": "Fed raises benchmark interest rates by 25 basis points, as expected",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/markets/2026/12/09/fed-raises-benchmark-interest-rates-by-25-basis-points-as-expected",
+"at": "2026-12-09T18:59:39.000Z",
+"tier": 1,
+"reason": "names the Fed and its rate decision",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXNFLSPREAD-26DEC13LARSF",
+"title": "Where to watch San Francisco 49ers vs. Los Angeles Rams in Week 14",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/where-watch-san-francisco-49ers-161302735.html",
+"at": "2026-12-09T16:13:02.000Z",
+"tier": 2,
+"reason": "names Los Angeles R and San Francisco and the game",
+"popPairs": 2,
+"relevant": 1,
+"quality": "poor"
+},
+{
+"card": "kalshi|KXPRESSSECTENURE-29JAN20",
+"title": "President Trump Names Decorated Green Beret and UN Ambassador Mike Waltz as White House Press Secretary",
+"outlet": "The White House",
+"url": "https://www.whitehouse.gov/releases/2026/12/president-trump-names-decorated-green-beret-and-un-ambassador-mike-waltz-as-white-house-press-secretary/",
+"at": "2026-12-07T21:49:31.000Z",
+"tier": 1,
+"reason": "names Trump and the next press secretary",
+"popPairs": 2,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|51456",
+"title": "AI Productivity Gains Won’t Prevent More Rate Hikes, Fed Chair Says",
+"outlet": "Decrypt",
+"url": "https://decrypt.co/384925/ai-productivity-gains-rate-hikes-fed",
+"at": "2026-12-09T21:36:02.000Z",
+"tier": 2,
+"reason": "names the Fed and its rate decision",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXBTC-26DEC1217",
+"title": "Bitcoin long liquidations near $10 billion in Q4, dormant BTC whale moves $28 million after 15 years, and more",
+"outlet": "The Block",
+"url": "https://www.theblock.co/newsletters/the-daily/2026-12-11-bitcoin-long-liquidations-near-10-billion-in-q4-dormant-btc-whale-moves-28-million-after-15-years-and-more-454665",
+"at": "2026-12-11T05:35:00.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "polymarket|531333",
+"title": "2027 presidential election: the French first trust Marine Le Pen, David Lisnard and Édouard Philippe for the defense of the country",
+"outlet": "EUROPE SAYS",
+"url": "https://www.europesays.com/3429950/",
+"at": "2026-12-08T21:21:12.000Z",
+"tier": 3,
+"reason": "names David Lisnard and Édouard Philippe and the presidential election",
+"popPairs": 4,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "polymarket|1520581",
+"title": "Bitcoin developers propose new security upgrade as cryptography fears rock markets",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/business/2026/12/07/bitcoin-developers-propose-new-security-upgrade-as-cryptography-fears-rock-markets",
+"at": "2026-12-08T01:27:08.000Z",
+"tier": 1,
+"reason": "names Bitcoin and cryptography, broken",
+"popPairs": 1,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXTOKENUSE-26DEC14",
+"title": "AI Agents Now Drive Nearly 80% of Token Usage on OpenRouter",
+"outlet": "Decrypt",
+"url": "https://decrypt.co/384910/ai-agents-now-drive-nearly-80-token-usage-openrouter",
+"at": "2026-12-09T18:15:03.000Z",
+"tier": 2,
+"reason": "names OpenRouter and token, usage",
+"popPairs": 1,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXORCLREV-27Q2",
+"title": "Oracle Stock Has Lost About Half Its Value in 2026. History Says What It Usually Does After Its December Earnings Report.",
+"outlet": "Nasdaq.com",
+"url": "https://www.nasdaq.com/articles/oracle-stock-has-lost-about-half-its-value-2026-history-says-what-it-usually-does-after",
+"at": "2026-12-10T08:53:01.000Z",
+"tier": 3,
+"reason": "names Oracle and its results",
+"popPairs": 2,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXBTC45VS50-BTC-27DEC30",
+"title": "Bitcoin long liquidations near $10 billion in Q4, second-highest on record",
+"outlet": "The Block",
+"url": "https://www.theblock.co/news/markets/2026-12-10-bitcoin-long-liquidations-near-10-billion-q4-second-highest-on-record-454274",
+"at": "2026-12-10T18:57:02.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXBTC2026200-27JAN01",
+"title": "Bitcoin long liquidations near $10 billion in Q4, dormant BTC whale moves $28 million after 15 years, and more",
+"outlet": "The Block",
+"url": "https://www.theblock.co/newsletters/the-daily/2026-12-11-bitcoin-long-liquidations-near-10-billion-in-q4-dormant-btc-whale-moves-28-million-after-15-years-and-more-454665",
+"at": "2026-12-11T05:35:00.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "polymarket|1520958",
+"title": "Bitcoin Tops $50,000 as ETH, XRP Rally Ahead of Expected Fed Rate Hike",
+"outlet": "Benzinga",
+"url": "https://www.benzinga.com/crypto/cryptocurrency/26/12/63999780/bitcoin-tops-50000-as-eth-xrp-rally-ahead-of-expected-fed-rate-hike",
+"at": "2026-12-09T16:09:21.000Z",
+"tier": 2,
+"reason": "names XRP and its price",
+"popPairs": 27,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXHEISMAN-27",
+"title": "Geno Smith compliments cousin Jeremiah Smith as Heisman ceremony nears",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/college-football/articles/geno-smith-compliments-cousin-jeremiah-124541979.html",
+"at": "2026-12-10T12:45:41.000Z",
+"tier": 2,
+"reason": "names Jeremiah Smith and the Heisman",
+"popPairs": 2,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXRAINWKND-26DEC12",
+"title": "Austin Reaves’ ‘Snowtime’ sweater says the quiet part out loud as Lakers keep rolling",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nba/articles/austin-reaves-snowtime-sweater-says-042026279.html",
+"at": "2026-12-11T04:20:26.000Z",
+"tier": 2,
+"reason": "names Austin and the weather there",
+"popPairs": 6,
+"relevant": 0,
+"quality": null
+},
+{
+"card": "polymarket|1545443",
+"title": "Fed is about to make a big mistake, experts say. Bitcoin tops $48,000",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/markets/2026/12/09/fed-is-about-to-make-a-big-mistake-experts-say-bitcoin-tops-usd48-000",
+"at": "2026-12-09T10:19:09.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|778992",
+"title": "Heisman finalists stats comparison: Breaking down Jeremiah Smith, Devon Dampier, Gio Lopez and Darian Mensah",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/college-football/articles/heisman-finalists-stats-comparison-breaking-072001955.html",
+"at": "2026-12-11T07:20:01.000Z",
+"tier": 2,
+"reason": "names Jeremiah Smith, Devon Dampier and 1 more and the Heisman",
+"popPairs": 2,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXNBATOTAL-26DEC12MINPHX",
+"title": "Where to watch Timberwolves vs. Suns today: Channel, live stream, time, TV schedule for Saturday NBA game",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nba/articles/where-watch-timberwolves-vs-suns-095001794.html",
+"at": "2026-12-12T09:50:01.000Z",
+"tier": 2,
+"reason": "names Timberwolves and Suns and the game",
+"popPairs": 4,
+"relevant": 1,
+"quality": "poor"
+},
+{
+"card": "kalshi|KXLARGECUT-26",
+"title": "Federal Reserve Board and Federal Open Market Committee release economic projections from the December 8-9 FOMC meeting",
+"outlet": "Federal Reserve",
+"url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209b.htm",
+"at": "2026-12-09T19:00:00.000Z",
+"tier": 1,
+"reason": "names the Fed and its rate decision",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1477101",
+"title": "Predictions: Lions vs. Tennessee Titans",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/predictions-lions-vs-tennessee-titans-050139999.html",
+"at": "2026-12-12T05:01:39.000Z",
+"tier": 2,
+"reason": "names Titans and Lions and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXBTCPRICE-130000",
+"title": "Fed is about to make a big mistake, experts say. Bitcoin tops $48,000",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/markets/2026/12/09/fed-is-about-to-make-a-big-mistake-experts-say-bitcoin-tops-usd48-000",
+"at": "2026-12-09T10:19:09.000Z",
+"tier": 1,
+"reason": "names Bitcoin and its price",
+"popPairs": 42,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXLARGECUT-26",
+"title": "Morning Minute: The Fed Hikes, Provides Forward Guidance",
+"outlet": "Decrypt",
+"url": "https://decrypt.co/384934/morning-minute-the-fed-hikes-provides-forward-guidance",
+"at": "2026-12-10T14:11:40.000Z",
+"tier": 2,
+"reason": "names the Fed and its rate decision",
+"popPairs": 3,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXNFLGAME-26DEC13TENDET",
+"title": "Titans vs. Lions: 5 players to start/sit in fantasy football for Week 14",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/fantasy/articles/titans-vs-lions-5-players-190830059.html",
+"at": "2026-12-11T19:08:30.000Z",
+"tier": 2,
+"reason": "names Titans and Lions and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "poor"
+},
+{
+"card": "kalshi|KXRAIN-26DEC13",
+"title": "Austin Reaves’ ‘Snowtime’ sweater says the quiet part out loud as Lakers keep rolling",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nba/articles/austin-reaves-snowtime-sweater-says-042026279.html",
+"at": "2026-12-11T04:20:26.000Z",
+"tier": 2,
+"reason": "names Austin and the weather there",
+"popPairs": 6,
+"relevant": 0,
+"quality": null
+},
+{
+"card": "polymarket|1525408",
+"title": "Five football games you won't want to miss this weekend",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/soccer/articles/five-football-games-wont-want-080000010.html",
+"at": "2026-12-12T08:00:00.000Z",
+"tier": 2,
+"reason": "names Hunger Games and its box office",
+"popPairs": 1,
+"relevant": 0,
+"quality": null
+},
+{
+"card": "polymarket|1477106",
+"title": "Commanders’ Charles Omenihu suddenly ruled out for Texans clash after suffering injury at practice",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/commanders-charles-omenihu-suddenly-ruled-190914324.html",
+"at": "2026-12-11T19:09:14.000Z",
+"tier": 2,
+"reason": "names Texans and Commanders and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1529858",
+"title": "Buccaneers WR Chris Godwin returns to practice with ankle injury before Ravens game",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/buccaneers-wr-chris-godwin-returns-010701690.html",
+"at": "2026-12-11T01:07:01.000Z",
+"tier": 2,
+"reason": "names Buccaneers and Ravens and the game",
+"popPairs": 2,
+"relevant": 0,
+"quality": null
+},
+{
+"card": "polymarket|1477101",
+"title": "Detroit Lions Release Concerning Thursday Injury Report Ahead of Titans Matchup",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/detroit-lions-release-concerning-thursday-211600397.html",
+"at": "2026-12-10T21:16:00.000Z",
+"tier": 2,
+"reason": "names Titans and Lions and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1510691",
+"title": "Perth Scorchers vs Melbourne Renegades BBL live score, toss winner, winning probability, result and highlights from Chennai",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/cricket/articles/perth-scorchers-vs-melbourne-renegades-092500099.html",
+"at": "2026-12-12T09:40:00.000Z",
+"tier": 2,
+"reason": "names Melbourne Renegades and Perth Scorchers and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXNCAAMBGAME-26DEC12KUCONN",
+"title": "No. 20 UConn men’s basketball vs. No. 5 Kansas | 8:00 p.m., FOX",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/mens-college-basketball/articles/no-20-uconn-men-basketball-122600183.html",
+"at": "2026-12-12T12:26:00.000Z",
+"tier": 2,
+"reason": "names Kansas and UConn and the game",
+"popPairs": 2,
+"relevant": 1,
+"quality": "poor"
+},
+{
+"card": "kalshi|KXNFLGAME-26DEC13BUFGB",
+"title": "Bills vs. Packers injury update: Buffalo star pass rusher misses practice with knee injury",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/bills-vs-packers-injury-buffalo-233839257.html",
+"at": "2026-12-09T23:38:39.000Z",
+"tier": 2,
+"reason": "names Bills and Packers and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXNFLGAME-26DEC13INDPHI",
+"title": "Eagles vs. Colts: Six important matchups to watch in Week 14",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/eagles-vs-colts-six-important-111824753.html",
+"at": "2026-12-10T11:18:24.000Z",
+"tier": 2,
+"reason": "names Colts and Eagles and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "polymarket|1543366",
+"title": "The Miami Heat are 'one of the top two teams in the Eastern Conference', says Stephen A. Smith",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nba/articles/miami-heat-one-top-two-190500058.html",
+"at": "2026-12-11T19:05:00.000Z",
+"tier": 2,
+"reason": "names Miami and the weather there",
+"popPairs": 9,
+"relevant": 0,
+"quality": null
+},
+{
+"card": "kalshi|KXNFLGAME-26DEC13NOCAR",
+"title": "Final Saints vs. Panthers Injury Report: RB CJ Donaldson ruled out",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/final-saints-vs-panthers-injury-190845912.html",
+"at": "2026-12-11T19:08:45.000Z",
+"tier": 2,
+"reason": "names Saints and Panthers and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXEPLGAME-26DEC13ARSBOU",
+"title": "Havertz To Lead The Line | 4-2-3-1 Arsenal Predicted Lineup Vs Bournemouth",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/soccer/articles/havertz-lead-line-4-2-190000690.html",
+"at": "2026-12-11T19:00:00.000Z",
+"tier": 2,
+"reason": "names Arsenal and Bournemouth and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXORCLEPS-27Q2",
+"title": "Oracle Stock Has Lost About Half Its Value in 2026. History Says What It Usually Does After Its December Earnings Report.",
+"outlet": "Nasdaq.com",
+"url": "https://www.nasdaq.com/articles/oracle-stock-has-lost-about-half-its-value-2026-history-says-what-it-usually-does-after",
+"at": "2026-12-10T08:53:01.000Z",
+"tier": 3,
+"reason": "names Oracle and its results",
+"popPairs": 2,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "polymarket|1508525",
+"title": "Nvidia Cuts Jensen Huang's Pay to $1, Warns of Possible 'Material' Fines Over Taiwan Deliveries",
+"outlet": "Decrypt",
+"url": "https://decrypt.co/384927/nvidia-cuts-jensen-huangs-pay-to-1-warns-of-material-fines-over-taiwan-deliveries",
+"at": "2026-12-10T10:39:26.000Z",
+"tier": 2,
+"reason": "names NVIDIA Q1 FY2028 and its results",
+"popPairs": 1,
+"relevant": 0,
+"quality": null
+},
+{
+"card": "kalshi|KXEPLGAME-26DEC12MCICFC",
+"title": "Chelsea predicted lineup vs. Manchester City: Projected XI, team news",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/soccer/articles/chelsea-predicted-lineup-vs-manchester-123028996.html",
+"at": "2026-12-12T12:30:28.000Z",
+"tier": 2,
+"reason": "names Manchester City and Chelsea and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXNFLGAME-26DEC13INDPHI",
+"title": "Eagles issue estimated injury report ahead of Colts game",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/eagles-issue-estimated-injury-report-014742431.html",
+"at": "2026-12-10T01:47:42.000Z",
+"tier": 2,
+"reason": "names Colts and Eagles and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1477100",
+"title": "Cleveland Browns, Atlanta Falcons update injury reports on Thursday",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/cleveland-browns-atlanta-falcons-injury-231018669.html",
+"at": "2026-12-10T23:10:18.000Z",
+"tier": 2,
+"reason": "names Falcons and Browns and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXRAIN-26DEC12",
+"title": "The Miami Heat are 'one of the top two teams in the Eastern Conference', says Stephen A. Smith",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nba/articles/miami-heat-one-top-two-190500058.html",
+"at": "2026-12-11T19:05:00.000Z",
+"tier": 2,
+"reason": "names Miami and the weather there",
+"popPairs": 9,
+"relevant": 0,
+"quality": null
+},
+{
+"card": "kalshi|KXRAIN-26DEC13",
+"title": "Stephen A. Smith Is Right About Miami Heat Rank",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nba/articles/stephen-smith-miami-heat-rank-001000857.html",
+"at": "2026-12-12T00:10:00.000Z",
+"tier": 2,
+"reason": "names Miami and the weather there",
+"popPairs": 9,
+"relevant": 0,
+"quality": null
+},
+{
+"card": "polymarket|1477109",
+"title": "Giants look to get their running game going against the Seahawks with the NFL's best defense",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/giants-look-running-game-going-233535442.html",
+"at": "2026-12-09T23:35:35.000Z",
+"tier": 2,
+"reason": "names Giants and Seahawks and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXLOWTAUS-26DEC12",
+"title": "Austin Reaves’ ‘Snowtime’ sweater says the quiet part out loud as Lakers keep rolling",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nba/articles/austin-reaves-snowtime-sweater-says-042026279.html",
+"at": "2026-12-11T04:20:26.000Z",
+"tier": 2,
+"reason": "names Austin and the weather there",
+"popPairs": 6,
+"relevant": 0,
+"quality": null
+},
+{
+"card": "kalshi|KXNFLMVP-27",
+"title": "NFL Gross Quarterback Rankings: Joe Burrow and Trevor Lawrence shrink from MVP race",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/nfl-gross-quarterback-rankings-joe-130155901.html",
+"at": "2026-12-09T13:01:55.000Z",
+"tier": 2,
+"reason": "names Joe Burrow and MVP",
+"popPairs": 1,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXNHLGAME-26DEC12NJBOS",
+"title": "Game Preview #33: New Jersey Devils @ Boston Bruins",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nhl/articles/game-preview-33-jersey-devils-124133987.html",
+"at": "2026-12-12T12:41:33.000Z",
+"tier": 2,
+"reason": "names Devils and Bruins and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXDOGED-26DEC1217",
+"title": "Dogecoin Hits Lows Not Seen Since 2022: What Is Going On With DOGE?",
+"outlet": "Benzinga",
+"url": "https://www.benzinga.com/crypto/cryptocurrency/26/12/63966504/dogecoin-hits-lows-not-seen-since-2022-what-is-going-on-with-doge",
+"at": "2026-12-08T17:45:07.000Z",
+"tier": 2,
+"reason": "names Dogecoin and its price",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXHIGHMIA-26DEC13",
+"title": "Stephen A. Smith Is Right About Miami Heat Rank",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nba/articles/stephen-smith-miami-heat-rank-001000857.html",
+"at": "2026-12-12T00:10:00.000Z",
+"tier": 2,
+"reason": "names Miami and the weather there",
+"popPairs": 9,
+"relevant": 0,
+"quality": null
+},
+{
+"card": "kalshi|KXOSSOFFRUN-28",
+"title": "Ossoff remains favorite for 2028 bid. Could outside pressure work?",
+"outlet": "USA TODAY",
+"url": "https://www.usatoday.com/story/news/state/georgia/atlanta/2026/11/30/could-outside-pressure-change-ossoffs-mind-on-2028-presidential-bid/92858686007/",
+"at": "2026-11-30T20:13:19.000Z",
+"tier": 2,
+"reason": "names Jon Ossoff and the 2028 presidential nomination",
+"popPairs": 4,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXLOWTMIA-26DEC12",
+"title": "Stephen A. Smith Is Right About Miami Heat Rank",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nba/articles/stephen-smith-miami-heat-rank-001000857.html",
+"at": "2026-12-12T00:10:00.000Z",
+"tier": 2,
+"reason": "names Miami and the weather there",
+"popPairs": 9,
+"relevant": 0,
+"quality": null
+},
+{
+"card": "kalshi|KXSENDEMNEITHER-27JAN03",
+"title": "Jon Ossoff raises eyebrows after skipping Schumer Senate vote as Dem may be ‘calculating’ 2028 run",
+"outlet": "New York Post",
+"url": "https://nypost.com/2026/12/01/us-news/jon-ossoff-raises-eyebrows-after-skipping-schumer-senate-vote-as-dem-may-be-calculating-2028-run/",
+"at": "2026-12-01T23:11:44.000Z",
+"tier": 3,
+"reason": "names Schumer and the senate race",
+"popPairs": 2,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "polymarket|1547877",
+"title": "XRP Drops 5% as Whale Deposits Decline: What Is Going On?",
+"outlet": "Benzinga",
+"url": "https://www.benzinga.com/crypto/cryptocurrency/26/12/64074658/xrp-drops-5-as-whale-deposits-decline-what-is-going-on",
+"at": "2026-12-11T15:06:36.000Z",
+"tier": 2,
+"reason": "names XRP and its price",
+"popPairs": 10,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1548285",
+"title": "The Miami Heat are 'one of the top two teams in the Eastern Conference', says Stephen A. Smith",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nba/articles/miami-heat-one-top-two-190500058.html",
+"at": "2026-12-11T19:05:00.000Z",
+"tier": 2,
+"reason": "names Miami and the weather there",
+"popPairs": 9,
+"relevant": 0,
+"quality": null
+},
+{
+"card": "kalshi|KXGOLDD-26DEC1417",
+"title": "Google’s Top Stories, Searches for 2026: SpaceX IPO, Jensen Huang, Gold Top Financial Terms",
+"outlet": "Benzinga",
+"url": "https://www.benzinga.com/news/entertainment/26/12/64002945/googles-top-stories-searches-for-2026-spacex-ipo-jensen-huang-gold-top-financial-terms",
+"at": "2026-12-09T16:57:22.000Z",
+"tier": 2,
+"reason": "names gold and its price",
+"popPairs": 3,
+"relevant": 0,
+"quality": null
+},
+{
+"card": "kalshi|KXNFLGAME-26DEC13INDPHI",
+"title": "Eagles' updated 53-man roster vs. Colts: News and notes for Week 14",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/eagles-updated-53-man-roster-162312385.html",
+"at": "2026-12-10T16:23:12.000Z",
+"tier": 2,
+"reason": "names Colts and Eagles and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXNFLRECYDS-26DEC13NOCAR",
+"title": "Carolina Panthers Get Concerning Darren Waller News Before Saints Game",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/carolina-panthers-concerning-darren-waller-001423774.html",
+"at": "2026-12-12T00:14:23.000Z",
+"tier": 2,
+"reason": "names Saints and Panthers and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXXRPMAXMON-XRP-26DEC31",
+"title": "XRP Drops 5% as Whale Deposits Decline: What Is Going On?",
+"outlet": "Benzinga",
+"url": "https://www.benzinga.com/crypto/cryptocurrency/26/12/64074658/xrp-drops-5-as-whale-deposits-decline-what-is-going-on",
+"at": "2026-12-11T15:06:36.000Z",
+"tier": 2,
+"reason": "names XRP and its price",
+"popPairs": 10,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|192962",
+"title": "Tesla ends SpaceX merger talks after failing to agree on valuation; Hyperliquid TSLA perp drops 9%",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/markets/2026/12/07/tesla-ends-spacex-merger-talks-after-failing-to-agree-on-valuation-hyperliquid-tsla-perp-drops-9",
+"at": "2026-12-07T12:00:36.000Z",
+"tier": 1,
+"reason": "names Tesla and SpaceX and merger",
+"popPairs": 2,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXRATECUT-26DEC31",
+"title": "Bitcoin Slides Under $46K as Dollar Strength and Fed Rate Hikes Weigh on Crypto",
+"outlet": "Decrypt",
+"url": "https://decrypt.co/385009/bitcoin-slides-under-46k-as-dollar-strength-and-fed-rate-hikes-weigh-on-crypto",
+"at": "2026-12-11T15:03:37.000Z",
+"tier": 2,
+"reason": "names the Fed and its rate decision",
+"popPairs": 3,
+"relevant": 0,
+"quality": null
+},
+{
+"card": "kalshi|KXADBEREV-27Q1",
+"title": "Adobe Stock Slumps Despite AI Revenue Surge: Michael Burry Sees an Opportunity",
+"outlet": "Benzinga",
+"url": "https://www.benzinga.com/etfs/sector-etfs/26/12/64049481/adobe-stock-slumps-despite-ai-revenue-surge-michael-burry-sees-an-opportunity",
+"at": "2026-12-10T18:05:53.000Z",
+"tier": 2,
+"reason": "names Adobe and its results",
+"popPairs": 1,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "polymarket|1477101",
+"title": "Titans vs. Lions: 5 players to start/sit in fantasy football for Week 14",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/fantasy/articles/titans-vs-lions-5-players-190830059.html",
+"at": "2026-12-11T19:08:30.000Z",
+"tier": 2,
+"reason": "names Titans and Lions and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "poor"
+},
+{
+"card": "kalshi|KXGOVTSHUTLENGTH-27JAN01",
+"title": "Speaker Johnson: The House Will Act Responsibly to Prevent Another Government Shutdown",
+"outlet": "Speaker of the House",
+"url": "https://www.speaker.gov/2026/12/09/speaker-johnson-the-house-will-act-responsibly-to-prevent-another-government-shutdown/",
+"at": "2026-12-09T18:31:21.000Z",
+"tier": 3,
+"reason": "names Government and shutdown",
+"popPairs": 2,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXNFLRECYDS-26DEC13NOCAR",
+"title": "A Week 14 loss to Panthers would eliminate Saints from playoffs race",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/week-14-loss-panthers-eliminate-151650754.html",
+"at": "2026-12-09T15:16:50.000Z",
+"tier": 2,
+"reason": "names Saints and Panthers and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXGOLDDIRY-26DEC31H1700",
+"title": "Google’s Top Stories, Searches for 2026: SpaceX IPO, Jensen Huang, Gold Top Financial Terms",
+"outlet": "Benzinga",
+"url": "https://www.benzinga.com/news/entertainment/26/12/64002945/googles-top-stories-searches-for-2026-spacex-ipo-jensen-huang-gold-top-financial-terms",
+"at": "2026-12-09T16:57:22.000Z",
+"tier": 2,
+"reason": "names gold and its price",
+"popPairs": 3,
+"relevant": 0,
+"quality": null
+},
+{
+"card": "kalshi|KXNCAAMBSPREAD-26DEC12UCFIND",
+"title": "UCF basketball makes 1st trip to Indiana: Score predictions, TV channel",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/mens-college-basketball/articles/ucf-basketball-makes-1st-trip-050131351.html",
+"at": "2026-12-12T05:01:31.000Z",
+"tier": 2,
+"reason": "names UCF and Indiana and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1520581",
+"title": "Anthropic bars Claude from cryptography-breaking work, Bitcoin developers outline post-quantum plan, and more",
+"outlet": "The Block",
+"url": "https://www.theblock.co/newsletters/the-daily/2026-12-09-anthropic-claude-cryptography-bitcoin-developers-outline-post-quantum-plan-more-crypto-news-451620",
+"at": "2026-12-09T05:25:00.000Z",
+"tier": 1,
+"reason": "names Bitcoin and cryptography, broken",
+"popPairs": 1,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXJENSENOUT-26",
+"title": "Kevin O’Leary Says ‘You Can’t Pardon the Company’ as Trump Weighs a Government Stake in Nvidia After Helping Jensen Huang Reclaim His CEO Job",
+"outlet": "Benzinga",
+"url": "https://www.benzinga.com/news/26/12/63954880/kevin-oleary-says-you-cant-pardon-the-company-as-trump-weighs-a-government-stake-in-nvidia-after-helping-jensen-huang-reclaim-his-ceo-job",
+"at": "2026-12-08T15:15:10.000Z",
+"tier": 2,
+"reason": "names Jensen and NVIDIA and leaving as ceo",
+"popPairs": 5,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXRAINDDAL-261213",
+"title": "Giants vs Seahawks weather forecast: Will rain be a factor on Sunday?",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/giants-vs-seahawks-weather-forecast-110435420.html",
+"at": "2026-12-10T11:04:35.000Z",
+"tier": 2,
+"reason": "names Rain and the weather there",
+"popPairs": 2,
+"relevant": 0,
+"quality": null
+},
+{
+"card": "polymarket|1477097",
+"title": "Ravens’ 53-man roster vs. Buccaneers: Week 14 roster moves and notes",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/ravens-53-man-roster-vs-162700379.html",
+"at": "2026-12-10T16:27:00.000Z",
+"tier": 2,
+"reason": "names Buccaneers and Ravens and the game",
+"popPairs": 2,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXRATECUT-26DEC31",
+"title": "Fed Raises Interest Rates by 25 Basis Points as Bitcoin Again Trades Above $50K",
+"outlet": "Decrypt",
+"url": "https://decrypt.co/384918/fed-raises-interest-rates-25-basis-points-bitcoin-price",
+"at": "2026-12-09T19:10:07.000Z",
+"tier": 2,
+"reason": "names the Fed and its rate decision",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1510691",
+"title": "BBL opener in Chennai: How the Chepauk crowd is turning up for historic Melbourne Renegades vs Perth Scorchers clash",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/cricket/articles/bbl-opener-chennai-chepauk-crowd-093206214.html",
+"at": "2026-12-12T09:32:06.000Z",
+"tier": 2,
+"reason": "names Melbourne Renegades and Perth Scorchers and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "poor"
+},
+{
+"card": "polymarket|798125",
+"title": "Ossoff remains favorite for 2028 bid. Could outside pressure work?",
+"outlet": "USA TODAY",
+"url": "https://www.usatoday.com/story/news/state/georgia/atlanta/2026/11/30/could-outside-pressure-change-ossoffs-mind-on-2028-presidential-bid/92858686007/",
+"at": "2026-11-30T20:13:19.000Z",
+"tier": 2,
+"reason": "names Jon Ossoff and the 2028 presidential nomination",
+"popPairs": 4,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1477097",
+"title": "Buccaneers Rule 2 Out, 2 Questionable; Ravens Without Star Defender",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/buccaneers-rule-2-2-questionable-080943878.html",
+"at": "2026-12-12T08:09:43.000Z",
+"tier": 2,
+"reason": "names Buccaneers and Ravens and the game",
+"popPairs": 2,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "polymarket|192962",
+"title": "Tesla Stock Crashes as SpaceX Merger Talks End—What Happens to Their $1.4 Billion in Bitcoin?",
+"outlet": "Decrypt",
+"url": "https://decrypt.co/384723/tesla-stock-crashes-spacex-merger-talks-end-what-happens-bitcoin",
+"at": "2026-12-07T18:16:03.000Z",
+"tier": 2,
+"reason": "names Tesla and SpaceX and merger",
+"popPairs": 2,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXNFLGAME-26DEC13BUFGB",
+"title": "Bills in trouble after latest injury news ahead of Packers matchup in Week 14",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/bills-trouble-latest-injury-news-125024866.html",
+"at": "2026-12-12T12:50:24.000Z",
+"tier": 2,
+"reason": "names Bills and Packers and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXHIGHAUS-26DEC13",
+"title": "Austin Reaves’ ‘Snowtime’ sweater says the quiet part out loud as Lakers keep rolling",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nba/articles/austin-reaves-snowtime-sweater-says-042026279.html",
+"at": "2026-12-11T04:20:26.000Z",
+"tier": 2,
+"reason": "names Austin and the weather there",
+"popPairs": 6,
+"relevant": 0,
+"quality": null
+},
+{
+"card": "kalshi|KXHEISMAN-27",
+"title": "Heisman finalists stats comparison: Breaking down Jeremiah Smith, Devon Dampier, Gio Lopez and Darian Mensah",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/college-football/articles/heisman-finalists-stats-comparison-breaking-072001955.html",
+"at": "2026-12-11T07:20:01.000Z",
+"tier": 2,
+"reason": "names Jeremiah Smith, Devon Dampier and 2 more and the Heisman",
+"popPairs": 2,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXNCAAFTEAMTOTAL-26DEC12NAVYARMY",
+"title": "College football has lost its soul. Army-Navy reminds us where to find it",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/college-football/articles/college-football-lost-soul-army-100724581.html",
+"at": "2026-12-11T10:07:24.000Z",
+"tier": 2,
+"reason": "names Navy and Army and the game",
+"popPairs": 4,
+"relevant": 1,
+"quality": "poor"
+},
+{
+"card": "kalshi|KXEPLBTTS-26DEC12MCICFC",
+"title": "Chelsea predicted lineup vs. Manchester City: Projected XI, team news",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/soccer/articles/chelsea-predicted-lineup-vs-manchester-123028996.html",
+"at": "2026-12-12T12:30:28.000Z",
+"tier": 2,
+"reason": "names Manchester City and Chelsea and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXNFLGAME-26DEC13BUFGB",
+"title": "Examining biggest Packers tendencies before Week 14’s game vs. Bills",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/examining-biggest-packers-tendencies-week-141018240.html",
+"at": "2026-12-09T14:10:18.000Z",
+"tier": 2,
+"reason": "names Bills and Packers and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXHEISMAN-27",
+"title": "Behind Ohio State's campaign to push Jeremiah Smith for the Heisman Trophy",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/college-football/articles/behind-ohio-states-campaign-push-100746798.html",
+"at": "2026-12-11T10:07:46.000Z",
+"tier": 2,
+"reason": "names Jeremiah Smith and the Heisman",
+"popPairs": 2,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXORCLEPS-27Q2",
+"title": "Oracle Stock Just Closed Below $100 for the First Time Since 2023. Here's the 1 Number to Watch During Earnings on Dec. 14",
+"outlet": "Nasdaq.com",
+"url": "https://www.nasdaq.com/articles/oracle-stock-just-closed-below-100-first-time-2023-heres-1-number-watch-during-earnings",
+"at": "2026-12-04T22:06:35.000Z",
+"tier": 3,
+"reason": "names Oracle and its results",
+"popPairs": 2,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXRATECUT-26DEC31",
+"title": "Fed Raises Rates by a Quarter Point Despite Trump Pressure, Lifting Benchmark to 4%-4.25%",
+"outlet": "Benzinga",
+"url": "https://www.benzinga.com/markets/economic-data/26/12/64009838/fed-interest-rate-decision",
+"at": "2026-12-09T19:05:48.000Z",
+"tier": 2,
+"reason": "names the Fed and its rate decision",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXFRPRESADVANCE-26APR18",
+"title": "Luc Mélenchon, jackpot from David Lisnard... the financing of the French presidential election turns into a headache",
+"outlet": "EUROPE SAYS",
+"url": "https://www.europesays.com/3424653/",
+"at": "2026-12-06T07:37:07.000Z",
+"tier": 3,
+"reason": "names David Lisnard and the presidential election",
+"popPairs": 3,
+"relevant": 1,
+"quality": "poor"
+},
+{
+"card": "polymarket|1477102",
+"title": "Where to watch Miami Dolphins vs. Chicago Bears in Week 14",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/where-watch-miami-dolphins-vs-195034195.html",
+"at": "2026-12-09T19:50:34.000Z",
+"tier": 2,
+"reason": "names Bears and Dolphins and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "poor"
+},
+{
+"card": "kalshi|KXFRENCHPRES-27",
+"title": "2027 Presidential election: Lisnard neck and neck with Mélenchon in the first round, tied with Le Pen in the second in the event of qualification",
+"outlet": "EUROPE SAYS",
+"url": "https://www.europesays.com/3425219/",
+"at": "2026-12-06T14:12:15.000Z",
+"tier": 3,
+"reason": "names David Lisnard and Jean-Luc Mélenchon and the presidential election",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1477100",
+"title": "Browns running back Quinshon Judkins out for Sunday's game vs. Falcons because of a concussion",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/browns-running-back-quinshon-judkins-011121788.html",
+"at": "2026-12-12T01:11:21.000Z",
+"tier": 2,
+"reason": "names Falcons and Browns and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXNFLSPREAD-26DEC14PITJAC",
+"title": "Jaguars wearing throwback uniforms for Monday Night game v. Steelers",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/jaguars-wearing-throwback-uniforms-monday-121744596.html",
+"at": "2026-12-11T12:17:44.000Z",
+"tier": 2,
+"reason": "names Steelers and Jaguars and the game",
+"popPairs": 2,
+"relevant": 1,
+"quality": "poor"
+},
+{
+"card": "kalshi|KXPRESNOMD-28",
+"title": "Ossoff remains favorite for 2028 bid. Could outside pressure work?",
+"outlet": "USA TODAY",
+"url": "https://www.usatoday.com/story/news/state/georgia/atlanta/2026/11/30/could-outside-pressure-change-ossoffs-mind-on-2028-presidential-bid/92858686007/",
+"at": "2026-11-30T20:13:19.000Z",
+"tier": 2,
+"reason": "names Jon Ossoff and the 2028 presidential nomination",
+"popPairs": 4,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1477103",
+"title": "Jets vs. Broncos: Final injury reports for both teams",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/jets-vs-broncos-final-injury-124533363.html",
+"at": "2026-12-12T12:45:33.000Z",
+"tier": 2,
+"reason": "names Broncos and Jets and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXNCAAMBSPREAD-26DEC12KUCONN",
+"title": "UConn Men's Basketball: Huskies Score Big Win as No. 5 Kansas Looms",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/mens-college-basketball/articles/uconn-mens-basketball-huskies-score-043605522.html",
+"at": "2026-12-09T04:36:05.000Z",
+"tier": 2,
+"reason": "names Kansas and UConn and the game",
+"popPairs": 2,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXLARGECUT-26",
+"title": "Fed Raises Rates by a Quarter Point Despite Trump Pressure, Lifting Benchmark to 4%-4.25%",
+"outlet": "Benzinga",
+"url": "https://www.benzinga.com/markets/economic-data/26/12/64009838/fed-interest-rate-decision",
+"at": "2026-12-09T19:05:48.000Z",
+"tier": 2,
+"reason": "names the Fed and its rate decision",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KX2028DRUN-28",
+"title": "Ossoff remains favorite for 2028 bid. Could outside pressure work?",
+"outlet": "USA TODAY",
+"url": "https://www.usatoday.com/story/news/state/georgia/atlanta/2026/11/30/could-outside-pressure-change-ossoffs-mind-on-2028-presidential-bid/92858686007/",
+"at": "2026-11-30T20:13:19.000Z",
+"tier": 2,
+"reason": "names Jon Ossoff and the 2028 presidential nomination",
+"popPairs": 4,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXNFLGAME-26DEC13INDPHI",
+"title": "Eagles to waive veteran pass rusher A.J. Epenesa ahead of game vs. Colts",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/eagles-waive-veteran-pass-rusher-180721220.html",
+"at": "2026-12-12T18:07:21.000Z",
+"tier": 2,
+"reason": "names Colts and Eagles and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXNFLGAME-26DEC13TENDET",
+"title": "Predictions: Lions vs. Tennessee Titans",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/predictions-lions-vs-tennessee-titans-050139999.html",
+"at": "2026-12-12T05:01:39.000Z",
+"tier": 2,
+"reason": "names Titans and Lions and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1477097",
+"title": "Buccaneers WR Chris Godwin returns to practice with ankle injury before Ravens game",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/buccaneers-wr-chris-godwin-returns-010701690.html",
+"at": "2026-12-11T01:07:01.000Z",
+"tier": 2,
+"reason": "names Buccaneers and Ravens and the game",
+"popPairs": 2,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXNFLGAME-26DEC13TENDET",
+"title": "Detroit Lions Release Concerning Thursday Injury Report Ahead of Titans Matchup",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/detroit-lions-release-concerning-thursday-211600397.html",
+"at": "2026-12-10T21:16:00.000Z",
+"tier": 2,
+"reason": "names Titans and Lions and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXNCAAFSPREAD-26DEC12NAVYARMY",
+"title": "College football has lost its soul. Army-Navy reminds us where to find it",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/college-football/articles/college-football-lost-soul-army-100724581.html",
+"at": "2026-12-11T10:07:24.000Z",
+"tier": 2,
+"reason": "names Navy and Army and the game",
+"popPairs": 4,
+"relevant": 1,
+"quality": "poor"
+},
+{
+"card": "kalshi|KXNFLGAME-26DEC13ATLCLE",
+"title": "Cleveland Browns, Atlanta Falcons update injury reports on Thursday",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/cleveland-browns-atlanta-falcons-injury-231018669.html",
+"at": "2026-12-10T23:10:18.000Z",
+"tier": 2,
+"reason": "names Atlanta and Cleveland and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXNFLSPREAD-26DEC13TENDET",
+"title": "Titans vs. Lions: 5 storylines to watch in Week 14",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/titans-vs-lions-5-storylines-110723618.html",
+"at": "2026-12-10T11:07:23.000Z",
+"tier": 2,
+"reason": "names Titans and Lions and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "polymarket|51456",
+"title": "Fed Raises Interest Rates by 25 Basis Points as Bitcoin Again Trades Above $50K",
+"outlet": "Decrypt",
+"url": "https://decrypt.co/384918/fed-raises-interest-rates-25-basis-points-bitcoin-price",
+"at": "2026-12-09T19:10:07.000Z",
+"tier": 2,
+"reason": "names the Fed and its rate decision",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1477100",
+"title": "Falcons vs. Browns Week 14 picks: Cleveland favored to finish off home stretch strong",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/falcons-vs-browns-week-14-182326281.html",
+"at": "2026-12-11T18:23:26.000Z",
+"tier": 2,
+"reason": "names Falcons and Browns and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXFRENCHPRES-27",
+"title": "Free-market Lisnard gains in French presidential race, Le Pen still ahead, poll shows",
+"outlet": "ThePrint",
+"url": "https://theprint.in/world/free-market-lisnard-gains-in-french-presidential-race-le-pen-still-ahead-poll-shows/3119414/",
+"at": "2026-12-06T20:00:29.000Z",
+"tier": 3,
+"reason": "names David Lisnard and the presidential election",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXFRPRES1R1ST-27-1",
+"title": "2027 presidential election: the French first trust Marine Le Pen, David Lisnard and Édouard Philippe for the defense of the country",
+"outlet": "EUROPE SAYS",
+"url": "https://www.europesays.com/3429950/",
+"at": "2026-12-08T21:21:12.000Z",
+"tier": 3,
+"reason": "names Marine Le Pen and the presidential election",
+"popPairs": 4,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "polymarket|51456",
+"title": "Fed Raises Rates by a Quarter Point Despite Trump Pressure, Lifting Benchmark to 4%-4.25%",
+"outlet": "Benzinga",
+"url": "https://www.benzinga.com/markets/economic-data/26/12/64009838/fed-interest-rate-decision",
+"at": "2026-12-09T19:05:48.000Z",
+"tier": 2,
+"reason": "names the Fed and its rate decision",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1477100",
+"title": "Browns vs. Falcons could see 4 new starters in Week 14 due to injuries",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/browns-vs-falcons-could-see-124609340.html",
+"at": "2026-12-12T12:46:09.000Z",
+"tier": 2,
+"reason": "names Falcons and Browns and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXFRENCHPRES-27",
+"title": "2027 Presidential election: a new poll gives David Lisnard the winner in the second round against Marine Le Pen",
+"outlet": "EUROPE SAYS",
+"url": "https://www.europesays.com/3428745/",
+"at": "2026-12-08T09:13:12.000Z",
+"tier": 3,
+"reason": "names Marine Le Pen and David Lisnard and the presidential election",
+"popPairs": 4,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXLARGECUT-26",
+"title": "AI Productivity Gains Won’t Prevent More Rate Hikes, Fed Chair Says",
+"outlet": "Decrypt",
+"url": "https://decrypt.co/384925/ai-productivity-gains-rate-hikes-fed",
+"at": "2026-12-09T21:36:02.000Z",
+"tier": 2,
+"reason": "names the Fed and its rate decision",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXRATECUT-26DEC31",
+"title": "AI Productivity Gains Won’t Prevent More Rate Hikes, Fed Chair Says",
+"outlet": "Decrypt",
+"url": "https://decrypt.co/384925/ai-productivity-gains-rate-hikes-fed",
+"at": "2026-12-09T21:36:02.000Z",
+"tier": 2,
+"reason": "names the Fed and its rate decision",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXNFLSPREAD-26DEC13ATLCLE",
+"title": "Cleveland Browns, Atlanta Falcons update injury reports on Thursday",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/cleveland-browns-atlanta-falcons-injury-231018669.html",
+"at": "2026-12-10T23:10:18.000Z",
+"tier": 2,
+"reason": "names Atlanta and Cleveland and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXORCLREV-27Q2",
+"title": "Oracle Stock Just Closed Below $100 for the First Time Since 2023. Here's the 1 Number to Watch During Earnings on Dec. 14",
+"outlet": "Nasdaq.com",
+"url": "https://www.nasdaq.com/articles/oracle-stock-just-closed-below-100-first-time-2023-heres-1-number-watch-during-earnings",
+"at": "2026-12-04T22:06:35.000Z",
+"tier": 3,
+"reason": "names Oracle and its results",
+"popPairs": 2,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXLARGECUT-26",
+"title": "Fed raises benchmark interest rates by 25 basis points, as expected",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/markets/2026/12/09/fed-raises-benchmark-interest-rates-by-25-basis-points-as-expected",
+"at": "2026-12-09T18:59:39.000Z",
+"tier": 1,
+"reason": "names the Fed and its rate decision",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|531333",
+"title": "2027 Presidential election: Lisnard neck and neck with Mélenchon in the first round, tied with Le Pen in the second in the event of qualification",
+"outlet": "EUROPE SAYS",
+"url": "https://www.europesays.com/3425219/",
+"at": "2026-12-06T14:12:15.000Z",
+"tier": 3,
+"reason": "names David Lisnard and the presidential election",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXPARDONSTRUMP-26DEC",
+"title": "Kevin O’Leary Says ‘You Can’t Pardon the Company’ as Trump Weighs a Government Stake in Nvidia After Helping Jensen Huang Reclaim His CEO Job",
+"outlet": "Benzinga",
+"url": "https://www.benzinga.com/news/26/12/63954880/kevin-oleary-says-you-cant-pardon-the-company-as-trump-weighs-a-government-stake-in-nvidia-after-helping-jensen-huang-reclaim-his-ceo-job",
+"at": "2026-12-08T15:15:10.000Z",
+"tier": 2,
+"reason": "names Trump and pardon",
+"popPairs": 5,
+"relevant": 1,
+"quality": "poor"
+},
+{
+"card": "kalshi|KXODIMATCH-26DEC130330SRIIND",
+"title": "A frosty handshake between Virat Kohli and Gautam Gambhir: Fans speculate after video emerges ahead of India vs Sri Lanka ODI series",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/cricket/articles/frosty-handshake-between-virat-kohli-040503576.html",
+"at": "2026-12-11T04:05:03.000Z",
+"tier": 2,
+"reason": "names India and Sri Lanka and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "poor"
+},
+{
+"card": "kalshi|KXNFLGAME-26DEC13LARSF",
+"title": "Where to watch San Francisco 49ers vs. Los Angeles Rams in Week 14",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/where-watch-san-francisco-49ers-161302735.html",
+"at": "2026-12-09T16:13:02.000Z",
+"tier": 2,
+"reason": "names Los Angeles R and San Francisco and the game",
+"popPairs": 2,
+"relevant": 1,
+"quality": "poor"
+},
+{
+"card": "polymarket|1477106",
+"title": "Houston Texans at Washington Commanders, Week 14: The Chronicle's sports staff makes its picks",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/betting/articles/houston-texans-washington-commanders-week-191111628.html",
+"at": "2026-12-11T19:11:11.000Z",
+"tier": 2,
+"reason": "names Texans and Commanders and the game",
+"popPairs": 2,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXNBAGAME-26DEC12MINPHX",
+"title": "Where to watch Timberwolves vs. Suns today: Channel, live stream, time, TV schedule for Saturday NBA game",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nba/articles/where-watch-timberwolves-vs-suns-095001794.html",
+"at": "2026-12-12T09:50:01.000Z",
+"tier": 2,
+"reason": "names Timberwolves and Suns and the game",
+"popPairs": 4,
+"relevant": 1,
+"quality": "poor"
+},
+{
+"card": "kalshi|KXNCAAFTOTAL-26DEC12NAVYARMY",
+"title": "College football has lost its soul. Army-Navy reminds us where to find it",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/college-football/articles/college-football-lost-soul-army-100724581.html",
+"at": "2026-12-11T10:07:24.000Z",
+"tier": 2,
+"reason": "names Navy and Army and the game",
+"popPairs": 4,
+"relevant": 1,
+"quality": "poor"
+},
+{
+"card": "kalshi|KXNEXTPRESSECPERM-29JAN20",
+"title": "President Trump Names Decorated Green Beret and UN Ambassador Mike Waltz as White House Press Secretary",
+"outlet": "The White House",
+"url": "https://www.whitehouse.gov/releases/2026/12/president-trump-names-decorated-green-beret-and-un-ambassador-mike-waltz-as-white-house-press-secretary/",
+"at": "2026-12-07T21:49:31.000Z",
+"tier": 1,
+"reason": "names Trump and Mike Waltz and the next press secretary",
+"popPairs": 2,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|51456",
+"title": "Bitcoin Slides Under $46K as Dollar Strength and Fed Rate Hikes Weigh on Crypto",
+"outlet": "Decrypt",
+"url": "https://decrypt.co/385009/bitcoin-slides-under-46k-as-dollar-strength-and-fed-rate-hikes-weigh-on-crypto",
+"at": "2026-12-11T15:03:37.000Z",
+"tier": 2,
+"reason": "names the Fed and its rate decision",
+"popPairs": 3,
+"relevant": 0,
+"quality": null
+},
+{
+"card": "polymarket|1477099",
+"title": "Final Saints vs. Panthers Injury Report: RB CJ Donaldson ruled out",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/final-saints-vs-panthers-injury-190845912.html",
+"at": "2026-12-11T19:08:45.000Z",
+"tier": 2,
+"reason": "names Saints and Panthers and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXNFLGAME-26DEC13INDPHI",
+"title": "5 Eagles who could create or build on momentum in Week 14 vs. Colts",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/5-eagles-could-create-build-184646041.html",
+"at": "2026-12-09T18:46:46.000Z",
+"tier": 2,
+"reason": "names Colts and Eagles and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXNFLGAME-26DEC13BUFGB",
+"title": "Packers – Bills Injury Report: Greg Rousseau misses another practice",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/packers-bills-injury-report-greg-231756110.html",
+"at": "2026-12-10T23:17:56.000Z",
+"tier": 2,
+"reason": "names Bills and Packers and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1520581",
+"title": "Google to Block Certain Elliptic Curve Cryptography Certificates: What It Means for Bitcoin",
+"outlet": "Decrypt",
+"url": "https://decrypt.co/384555/google-block-elliptic-curve-cryptography-what-means-bitcoin",
+"at": "2026-12-04T16:57:10.000Z",
+"tier": 2,
+"reason": "names Bitcoin and cryptography, broken",
+"popPairs": 1,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXFRENCHPRES-27",
+"title": "Luc Mélenchon, jackpot from David Lisnard... the financing of the French presidential election turns into a headache",
+"outlet": "EUROPE SAYS",
+"url": "https://www.europesays.com/3424653/",
+"at": "2026-12-06T07:37:07.000Z",
+"tier": 3,
+"reason": "names David Lisnard and Jean-Luc Mélenchon and the presidential election",
+"popPairs": 3,
+"relevant": 1,
+"quality": "poor"
+},
+{
+"card": "kalshi|KXNCAAMBGAME-26DEC12KUCONN",
+"title": "UConn Men's Basketball: Huskies Score Big Win as No. 5 Kansas Looms",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/mens-college-basketball/articles/uconn-mens-basketball-huskies-score-043605522.html",
+"at": "2026-12-09T04:36:05.000Z",
+"tier": 2,
+"reason": "names Kansas and UConn and the game",
+"popPairs": 2,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXNCAAMBGAME-26DEC12UCFIND",
+"title": "UCF basketball makes 1st trip to Indiana: Score predictions, TV channel",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/mens-college-basketball/articles/ucf-basketball-makes-1st-trip-050131351.html",
+"at": "2026-12-12T05:01:31.000Z",
+"tier": 2,
+"reason": "names UCF and Indiana and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXLARGECUT-26",
+"title": "Fed Raises Interest Rates by 25 Basis Points as Bitcoin Again Trades Above $50K",
+"outlet": "Decrypt",
+"url": "https://decrypt.co/384918/fed-raises-interest-rates-25-basis-points-bitcoin-price",
+"at": "2026-12-09T19:10:07.000Z",
+"tier": 2,
+"reason": "names the Fed and its rate decision",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1477107",
+"title": "Raiders Thursday Week 14 injury report vs Chargers: Maxx Crosby (back) back",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/raiders-thursday-week-14-injury-230325559.html",
+"at": "2026-12-10T23:03:25.000Z",
+"tier": 2,
+"reason": "names Chargers and Raiders and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|778992",
+"title": "Brian Kelly explains why he ‘flipped’ on Jeremiah Smith in the Heisman Trophy race",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/college-football/articles/brian-kelly-explains-why-flipped-151411548.html",
+"at": "2026-12-09T15:14:11.000Z",
+"tier": 2,
+"reason": "names Jeremiah Smith and the Heisman",
+"popPairs": 2,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|778992",
+"title": "‘Maybe the best player ever’: Michigan legend has bold words on Jeremiah Smith ahead of Heisman ceremony",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/college-football/articles/maybe-best-player-ever-michigan-123028773.html",
+"at": "2026-12-12T12:30:28.000Z",
+"tier": 2,
+"reason": "names Jeremiah Smith and the Heisman",
+"popPairs": 2,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXNBAPTS-26DEC12MINPHX",
+"title": "Where to watch Timberwolves vs. Suns today: Channel, live stream, time, TV schedule for Saturday NBA game",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nba/articles/where-watch-timberwolves-vs-suns-095001794.html",
+"at": "2026-12-12T09:50:01.000Z",
+"tier": 2,
+"reason": "names Timberwolves and Suns and the game",
+"popPairs": 4,
+"relevant": 1,
+"quality": "poor"
+},
+{
+"card": "kalshi|KXNFLMVP-27",
+"title": "Brock Purdy could make MVP history as Adam Schefter praises his performances for the 49ers",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/brock-purdy-could-mvp-history-044444993.html",
+"at": "2026-12-09T04:44:44.000Z",
+"tier": 2,
+"reason": "names Brock Purdy and MVP",
+"popPairs": 1,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXRATECUT-26DEC31",
+"title": "Fed raises benchmark interest rates by 25 basis points, as expected",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/markets/2026/12/09/fed-raises-benchmark-interest-rates-by-25-basis-points-as-expected",
+"at": "2026-12-09T18:59:39.000Z",
+"tier": 1,
+"reason": "names the Fed and its rate decision",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|51456",
+"title": "Morning Minute: The Fed Hikes, Provides Forward Guidance",
+"outlet": "Decrypt",
+"url": "https://decrypt.co/384934/morning-minute-the-fed-hikes-provides-forward-guidance",
+"at": "2026-12-10T14:11:40.000Z",
+"tier": 2,
+"reason": "names the Fed and its rate decision",
+"popPairs": 3,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "polymarket|192962",
+"title": "Elon Musk says Bitcoin has ‘plenty of time’ to address cryptographic threats as Tesla-SpaceX merger talks end",
+"outlet": "The Block",
+"url": "https://www.theblock.co/news/ecosystems/2026-12-07-elon-musk-bitcoin-plenty-of-time-to-address-cryptographic-threats-tesla-spacex-merger-end-451105",
+"at": "2026-12-07T15:38:54.000Z",
+"tier": 1,
+"reason": "names Tesla and SpaceX and merger",
+"popPairs": 2,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "polymarket|1529858",
+"title": "Ravens’ 53-man roster vs. Buccaneers: Week 14 roster moves and notes",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/ravens-53-man-roster-vs-162700379.html",
+"at": "2026-12-10T16:27:00.000Z",
+"tier": 2,
+"reason": "names Buccaneers and Ravens and the game",
+"popPairs": 2,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXNFLRECYDS-26DEC13NOCAR",
+"title": "Final Saints vs. Panthers Injury Report: RB CJ Donaldson ruled out",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/final-saints-vs-panthers-injury-190845912.html",
+"at": "2026-12-11T19:08:45.000Z",
+"tier": 2,
+"reason": "names Saints and Panthers and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXHEISMAN-27",
+"title": "‘Maybe the best player ever’: Michigan legend has bold words on Jeremiah Smith ahead of Heisman ceremony",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/college-football/articles/maybe-best-player-ever-michigan-123028773.html",
+"at": "2026-12-12T12:30:28.000Z",
+"tier": 2,
+"reason": "names Jeremiah Smith and the Heisman",
+"popPairs": 2,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "polymarket|1477099",
+"title": "Carolina Panthers Get Concerning Darren Waller News Before Saints Game",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/carolina-panthers-concerning-darren-waller-001423774.html",
+"at": "2026-12-12T00:14:23.000Z",
+"tier": 2,
+"reason": "names Saints and Panthers and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1477106",
+"title": "Everything Texans OC Nick Caley said ahead of Week 14 vs Commanders",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/everything-texans-oc-nick-caley-181440923.html",
+"at": "2026-12-11T18:14:40.000Z",
+"tier": 2,
+"reason": "names Texans and Commanders and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXEPLGAME-26DEC12MCICFC",
+"title": "Manchester City vs Chelsea – Predicted lineup and team news",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/soccer/articles/manchester-city-vs-chelsea-predicted-050000721.html",
+"at": "2026-12-12T05:00:00.000Z",
+"tier": 2,
+"reason": "names Manchester City and Chelsea and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXSATOSHIBTCYEAR-27",
+"title": "Satoshi-Era Bitcoin Stirs: Oldest-Ever Dormant Coins Move as Market Panics",
+"outlet": "Decrypt",
+"url": "https://decrypt.co/384507/satoshi-era-bitcoin-stirs-oldest-ever-dormant-coins-move",
+"at": "2026-12-03T18:04:54.000Z",
+"tier": 2,
+"reason": "names Bitcoin and Satoshi and move",
+"popPairs": 2,
+"relevant": 0,
+"quality": null
+},
+{
+"card": "polymarket|153719",
+"title": "Satoshi-Era Bitcoin Stirs: Oldest-Ever Dormant Coins Move as Market Panics",
+"outlet": "Decrypt",
+"url": "https://decrypt.co/384507/satoshi-era-bitcoin-stirs-oldest-ever-dormant-coins-move",
+"at": "2026-12-03T18:04:54.000Z",
+"tier": 2,
+"reason": "names Bitcoin and Satoshi and move",
+"popPairs": 2,
+"relevant": 0,
+"quality": null
+},
+{
+"card": "kalshi|KXNFLGAME-26DEC13BUFGB",
+"title": "Bills to be without star pass rusher for game vs. Packers",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/bills-without-star-pass-rusher-181451570.html",
+"at": "2026-12-11T18:14:51.000Z",
+"tier": 2,
+"reason": "names Bills and Packers and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXNFLMVP-27",
+"title": "49ers' Brock Purdy mastered the art of blind throws. It's made him an MVP favorite",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/49ers-brock-purdy-mastered-art-020047759.html",
+"at": "2026-12-10T02:00:47.000Z",
+"tier": 2,
+"reason": "names Brock Purdy and MVP",
+"popPairs": 1,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXNFLSPREAD-26DEC13TENDET",
+"title": "Titans vs. Lions: 5 players to start/sit in fantasy football for Week 14",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/fantasy/articles/titans-vs-lions-5-players-190830059.html",
+"at": "2026-12-11T19:08:30.000Z",
+"tier": 2,
+"reason": "names Titans and Lions and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "poor"
+},
+{
+"card": "kalshi|KXEPLTOTAL-26DEC12MCICFC",
+"title": "Manchester City vs Chelsea – Predicted lineup and team news",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/soccer/articles/manchester-city-vs-chelsea-predicted-050000721.html",
+"at": "2026-12-12T05:00:00.000Z",
+"tier": 2,
+"reason": "names Manchester City and Chelsea and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "polymarket|1274082",
+"title": "Speaker Johnson: The House Will Act Responsibly to Prevent Another Government Shutdown",
+"outlet": "Speaker of the House",
+"url": "https://www.speaker.gov/2026/12/09/speaker-johnson-the-house-will-act-responsibly-to-prevent-another-government-shutdown/",
+"at": "2026-12-09T18:31:21.000Z",
+"tier": 3,
+"reason": "names Government and shutdown",
+"popPairs": 2,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXRATECUT-26DEC31",
+"title": "Inflation Holds Firm at 3.7% in November, Vindicating Fed's Rate Hike",
+"outlet": "Benzinga",
+"url": "https://www.benzinga.com/markets/economic-data/26/12/64028873/november-inflation-cpi-data",
+"at": "2026-12-10T13:46:42.000Z",
+"tier": 2,
+"reason": "names the Fed and its rate decision",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|531333",
+"title": "Free-market Lisnard gains in French presidential race, Le Pen still ahead, poll shows",
+"outlet": "ThePrint",
+"url": "https://theprint.in/world/free-market-lisnard-gains-in-french-presidential-race-le-pen-still-ahead-poll-shows/3119414/",
+"at": "2026-12-06T20:00:29.000Z",
+"tier": 3,
+"reason": "names David Lisnard and the presidential election",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXEPLTOTAL-26DEC12MCICFC",
+"title": "Chelsea predicted lineup vs. Manchester City: Projected XI, team news",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/soccer/articles/chelsea-predicted-lineup-vs-manchester-123028996.html",
+"at": "2026-12-12T12:30:28.000Z",
+"tier": 2,
+"reason": "names Manchester City and Chelsea and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "polymarket|192962",
+"title": "Tesla, SpaceX Merger Collapse Exposes the Risks of Elon Musk-Linked Stock ETFs",
+"outlet": "Benzinga",
+"url": "https://www.benzinga.com/etfs/sector-etfs/26/12/63938014/tesla-spacex-merger-collapse-exposes-the-risks-of-elon-musk-linked-stock-etfs",
+"at": "2026-12-07T21:09:06.000Z",
+"tier": 2,
+"reason": "names Tesla and SpaceX and merger",
+"popPairs": 2,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXCOMPANYACTIONMERGER-27",
+"title": "Tesla ends SpaceX merger talks after failing to agree on valuation; Hyperliquid TSLA perp drops 9%",
+"outlet": "CoinDesk",
+"url": "https://www.coindesk.com/markets/2026/12/07/tesla-ends-spacex-merger-talks-after-failing-to-agree-on-valuation-hyperliquid-tsla-perp-drops-9",
+"at": "2026-12-07T12:00:36.000Z",
+"tier": 1,
+"reason": "names Tesla and SpaceX and merge",
+"popPairs": 2,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1477101",
+"title": "Titans vs. Lions: 5 storylines to watch in Week 14",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/titans-vs-lions-5-storylines-110723618.html",
+"at": "2026-12-10T11:07:23.000Z",
+"tier": 2,
+"reason": "names Titans and Lions and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXNCAAMBGAME-26DEC12LOUUK",
+"title": "No. 11 Kentucky WBB beats No. 5 Louisville in Rupp Arena thriller",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/womens-college-basketball/articles/no-11-kentucky-wbb-beats-042733612.html",
+"at": "2026-12-10T04:27:33.000Z",
+"tier": 2,
+"reason": "names Louisville and Kentucky and the game",
+"popPairs": 1,
+"relevant": 0,
+"quality": null
+},
+{
+"card": "kalshi|KXLARGECUT-26",
+"title": "Bitcoin Slides Under $46K as Dollar Strength and Fed Rate Hikes Weigh on Crypto",
+"outlet": "Decrypt",
+"url": "https://decrypt.co/385009/bitcoin-slides-under-46k-as-dollar-strength-and-fed-rate-hikes-weigh-on-crypto",
+"at": "2026-12-11T15:03:37.000Z",
+"tier": 2,
+"reason": "names the Fed and its rate decision",
+"popPairs": 3,
+"relevant": 0,
+"quality": null
+},
+{
+"card": "kalshi|KXRATECUT-26DEC31",
+"title": "Morning Minute: The Fed Hikes, Provides Forward Guidance",
+"outlet": "Decrypt",
+"url": "https://decrypt.co/384934/morning-minute-the-fed-hikes-provides-forward-guidance",
+"at": "2026-12-10T14:11:40.000Z",
+"tier": 2,
+"reason": "names the Fed and its rate decision",
+"popPairs": 3,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "polymarket|1511728",
+"title": "Havertz To Lead The Line | 4-2-3-1 Arsenal Predicted Lineup Vs Bournemouth",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/soccer/articles/havertz-lead-line-4-2-190000690.html",
+"at": "2026-12-11T19:00:00.000Z",
+"tier": 2,
+"reason": "names Arsenal FC and AFC Bournemouth and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXT20MATCH-26DEC121100BANSA",
+"title": "South Africa vs. Bangladesh 1st T20I prediction, lineups and Diamond Oval pitch report — who will win?",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/cricket/articles/south-africa-vs-bangladesh-1st-075511312.html",
+"at": "2026-12-10T07:55:11.000Z",
+"tier": 2,
+"reason": "names South Africa and Bangladesh and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|531333",
+"title": "2027 Presidential election: a new poll gives David Lisnard the winner in the second round against Marine Le Pen",
+"outlet": "EUROPE SAYS",
+"url": "https://www.europesays.com/3428745/",
+"at": "2026-12-08T09:13:12.000Z",
+"tier": 3,
+"reason": "names David Lisnard and the presidential election",
+"popPairs": 4,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXDOGEMINY-DOGE-26DEC31",
+"title": "Dogecoin Hits Lows Not Seen Since 2022: What Is Going On With DOGE?",
+"outlet": "Benzinga",
+"url": "https://www.benzinga.com/crypto/cryptocurrency/26/12/63966504/dogecoin-hits-lows-not-seen-since-2022-what-is-going-on-with-doge",
+"at": "2026-12-08T17:45:07.000Z",
+"tier": 2,
+"reason": "names Dogecoin and its price",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXNCAAMBGAME-26DEC12LOUUK",
+"title": "Where to watch Kentucky WBB vs Louisville today: Time, channel",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/womens-college-basketball/articles/where-watch-kentucky-wbb-vs-101030495.html",
+"at": "2026-12-09T10:10:30.000Z",
+"tier": 2,
+"reason": "names Louisville and Kentucky and the game",
+"popPairs": 1,
+"relevant": 0,
+"quality": null
+},
+{
+"card": "kalshi|KXNFLGAME-26DEC13BUFGB",
+"title": "Bills-Packers injury report: All eyes on Greg Rousseau as Week 14 practices begin",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/bills-packers-injury-report-eyes-224706745.html",
+"at": "2026-12-09T22:47:06.000Z",
+"tier": 2,
+"reason": "names Bills and Packers and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXNFLGAME-26DEC13BUFGB",
+"title": "Packers Wire staff predictions: Week 14 vs. Bills",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/packers-wire-staff-predictions-week-122709558.html",
+"at": "2026-12-12T12:27:09.000Z",
+"tier": 2,
+"reason": "names Bills and Packers and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXNFLGAME-26DEC13BUFGB",
+"title": "Bills vs. Packers weather forecast: Will snow affect Sunday's game?",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/bills-vs-packers-weather-forecast-091211283.html",
+"at": "2026-12-09T09:12:11.000Z",
+"tier": 2,
+"reason": "names Bills and Packers and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1477109",
+"title": "Giants vs Seahawks weather forecast: Will rain be a factor on Sunday?",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/giants-vs-seahawks-weather-forecast-110435420.html",
+"at": "2026-12-10T11:04:35.000Z",
+"tier": 2,
+"reason": "names Giants and Seahawks and the game",
+"popPairs": 2,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXORCLREV-27Q2",
+"title": "Stock Market Today, Dec. 4: Oracle Falls After Report OpenAI Revenue Stalled Near $50 Billion",
+"outlet": "Nasdaq.com",
+"url": "https://www.nasdaq.com/articles/stock-market-today-dec-4-oracle-falls-after-report-openai-revenue-stalled-near-50-billion",
+"at": "2026-12-04T22:17:19.000Z",
+"tier": 3,
+"reason": "names Oracle and its results",
+"popPairs": 2,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXNFLSPREAD-26DEC13TENDET",
+"title": "Detroit Lions Release Concerning Thursday Injury Report Ahead of Titans Matchup",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/detroit-lions-release-concerning-thursday-211600397.html",
+"at": "2026-12-10T21:16:00.000Z",
+"tier": 2,
+"reason": "names Titans and Lions and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1485634",
+"title": "Ex-champ: Sergei Pavlovich 'too fast, hits too hard,' beats Alex Pereira at UFC 335",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/mma/articles/ex-champ-sergei-pavlovich-too-162019478.html",
+"at": "2026-12-10T16:20:19.000Z",
+"tier": 2,
+"reason": "names Sergei Pavlovich and Alex Pereira and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1477109",
+"title": "Seahawks Week 14 injury report vs. Giants: Quenton Nelson set to play on Sunday",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/seahawks-week-14-injury-report-180316353.html",
+"at": "2026-12-12T18:03:16.000Z",
+"tier": 2,
+"reason": "names Giants and Seahawks and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXFRPRESADVANCE-26APR18",
+"title": "2027 presidential election: the French first trust Marine Le Pen, David Lisnard and Édouard Philippe for the defense of the country",
+"outlet": "EUROPE SAYS",
+"url": "https://www.europesays.com/3429950/",
+"at": "2026-12-08T21:21:12.000Z",
+"tier": 3,
+"reason": "names David Lisnard and the presidential election",
+"popPairs": 4,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "polymarket|531333",
+"title": "Luc Mélenchon, jackpot from David Lisnard... the financing of the French presidential election turns into a headache",
+"outlet": "EUROPE SAYS",
+"url": "https://www.europesays.com/3424653/",
+"at": "2026-12-06T07:37:07.000Z",
+"tier": 3,
+"reason": "names David Lisnard and the presidential election",
+"popPairs": 3,
+"relevant": 1,
+"quality": "poor"
+},
+{
+"card": "kalshi|KXNFLSPREAD-26DEC13TENDET",
+"title": "Predictions: Lions vs. Tennessee Titans",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/predictions-lions-vs-tennessee-titans-050139999.html",
+"at": "2026-12-12T05:01:39.000Z",
+"tier": 2,
+"reason": "names Titans and Lions and the game",
+"popPairs": 3,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "kalshi|KXUFCFIGHT-26DEC12GREGOR",
+"title": "King Green ready to 'make it right' vs. Jared Gordon in UFC 335 rematch",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/mma/articles/king-green-ready-vs-jared-230103804.html",
+"at": "2026-12-10T23:01:03.000Z",
+"tier": 2,
+"reason": "names King Green and Jared Gordon and the game",
+"popPairs": 2,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "polymarket|1477106",
+"title": "4 keys to a Commanders victory over Texans in Week 14",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/4-keys-commanders-victory-over-140128938.html",
+"at": "2026-12-12T14:01:28.000Z",
+"tier": 2,
+"reason": "names Texans and Commanders and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "polymarket|1477107",
+"title": "What Raiders’ Klint Kubiak said about Chargers firing Mike McDaniel right before Week 14 clash",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/raiders-klint-kubiak-said-chargers-075326375.html",
+"at": "2026-12-10T07:53:26.000Z",
+"tier": 2,
+"reason": "names Chargers and Raiders and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXNFLGAME-26DEC13BUFGB",
+"title": "Bills get unfortunate news on Greg Rousseau for primetime game vs. Packers",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/bills-unfortunate-news-greg-rousseau-190735073.html",
+"at": "2026-12-11T19:07:35.000Z",
+"tier": 2,
+"reason": "names Bills and Packers and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "good"
+},
+{
+"card": "polymarket|1477100",
+"title": "Browns vs. Falcons Week 14 is not really about Shedeur Sanders vs. Kevin Stefanski",
+"outlet": "Yahoo Sports",
+"url": "https://sports.yahoo.com/nfl/articles/browns-vs-falcons-week-14-151258875.html",
+"at": "2026-12-11T15:12:58.000Z",
+"tier": 2,
+"reason": "names Falcons and Browns and the game",
+"popPairs": 1,
+"relevant": 1,
+"quality": "acceptable"
+},
+{
+"card": "kalshi|KXORCLEPS-27Q2",
+"title": "Stock Market Today, Dec. 4: Oracle Falls After Report OpenAI Revenue Stalled Near $50 Billion",
+"outlet": "Nasdaq.com",
+"url": "https://www.nasdaq.com/articles/stock-market-today-dec-4-oracle-falls-after-report-openai-revenue-stalled-near-50-billion",
+"at": "2026-12-04T22:17:19.000Z",
+"tier": 3,
+"reason": "names Oracle and its results",
+"popPairs": 2,
+"relevant": 1,
+"quality": "acceptable"
+}
+],
+"labelledAt": "2026-12-13"
+}

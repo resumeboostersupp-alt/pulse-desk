@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { changeAnchor, flatten, marketSectionEntries, pageEntries, pushRecentKey, rankPalette, scoreEntry, sectionEntries, sourceAnchor, splitSymbolQuery, testAnchor, type PaletteEntry } from "./palette.ts";
+import { changeAnchor, flatten, marketSectionEntries, marketWords, pageEntries, pushRecentKey, rankPalette, scoreEntry, sectionEntries, sourceAnchor, splitSymbolQuery, testAnchor, type PaletteEntry } from "./palette.ts";
 
 const pages = pageEntries();
 const sections = sectionEntries({
@@ -93,4 +93,12 @@ test("anchors are stable and safe as element ids", () => {
 test("recent keys: newest first, no repeats, capped", () => {
   assert.deepEqual(pushRecentKey(["a", "b", "c"], "b"), ["b", "a", "c"]);
   assert.deepEqual(pushRecentKey(["a", "b"], "c", 2), ["c", "a"]);
+});
+
+test("a currency is found by its pair as people write it: eur/usd, EURUSD=X, eur usd (debugall B3)", () => {
+  // "eur/usd" and "EURUSD=X" (the id the site's own addresses use) answered "Nothing matches".
+  const eur: PaletteEntry = { kind: "market", key: "market:EUR", title: "EUR · Euro", sub: "Currency", words: marketWords({ id: "EUR", symbol: "EUR", name: "Euro", kind: "fx" }), tab: "markets", market: { id: "EUR", symbol: "EUR", name: "Euro", kind: "fx" } };
+  for (const q of ["eur/usd", "EURUSD=X", "eur usd", "eurusd", "euro", "EUR"]) assert.ok(scoreEntry(eur, q) > 0, `"${q}" finds the euro`);
+  assert.equal(scoreEntry(eur, "gbp/usd"), 0);
+  assert.equal(marketWords({ id: "AAPL", symbol: "AAPL", name: "Apple Inc.", kind: "equity" }), "AAPL AAPL Apple Inc.", "other kinds as before");
 });

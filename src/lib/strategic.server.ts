@@ -1,11 +1,12 @@
 // The Strategic materials tab's one collector step and its page read.
 //
-// The step ("strategic materials" in the /api/collect rotation) runs at most once a day and costs four requests:
+// The step ("strategic materials" in the /api/collect rotation) runs at most once a day and costs one price read plus twelve small searches:
 //  - one Yahoo spark read (the Explosive board's reader, query1.finance.yahoo.com /v7/finance/spark, 5 years of daily
 //    closes for the listed tickers, at most 20 a request), so each row can show its close on the day of the first
 //    government action. It honours the shared Yahoo refusal records (yahooStop) and keeps its own for a day after a
 //    refusal; it never switches host or client.
-//  - three USAspending searches (api.usaspending.gov, keyless, the same feed-cache reader and refusal rule as the
+//  - USAspending searches (api.usaspending.gov, keyless; three award groups, each asked in searches of at most 8
+//    recipient names because a longer one answers 503, the same feed-cache reader and refusal rule as the
 //    Stocks tab's award card): contracts, grants and loans to the listed recipients with any action since the list
 //    was checked. An award not already on its row shows as "new award found since the list was checked". The
 //    hand-checked table (strategic-data.ts) is never edited by this step.
@@ -14,7 +15,7 @@
 
 import type { Sql } from "./db.ts";
 import { STRATEGIC, STRATEGIC_CHECKED } from "./strategic-data.ts";
-import { AWARD_GROUPS, closeOnOrAfter, newAwardBody, newAwardsFrom, type NewAward } from "./strategic.ts";
+import { AWARD_GROUPS, closeOnOrAfter, newAwardBodies, newAwardsFrom, type NewAward } from "./strategic.ts";
 import { loadFeed, type FeedDeps, type FeedView } from "./feed-cache.server.ts";
 import { USASPENDING_URL } from "./outside/stocks-sweep2.ts";
 
@@ -101,14 +102,17 @@ export function loadNewAwards(deps: FeedDeps = {}): Promise<FeedView<AwardsStore
       key: AWARDS_KEY,
       source: "USAspending.gov",
       refreshMs: DAY_MS - 30 * 60_000,
-      budgetMs: 20_000,
+      budgetMs: 40_000,
       timeoutMs: 15_000,
       read: async (get) => {
         const answers: unknown[] = [];
+        // Three award groups, each in searches of at most AWARD_NAMES_PER_SEARCH recipients (a longer one answers 503).
         for (const g of AWARD_GROUPS) {
-          const a = await get(USASPENDING_URL, { method: "POST", body: newAwardBody(g, today) });
-          if (a == null) return null;
-          answers.push(a);
+          for (const body of newAwardBodies(g, today)) {
+            const a = await get(USASPENDING_URL, { method: "POST", body });
+            if (a == null) return null;
+            answers.push(a);
+          }
         }
         return { byTicker: newAwardsFrom(answers), asked: answers.length };
       },
@@ -117,7 +121,7 @@ export function loadNewAwards(deps: FeedDeps = {}): Promise<FeedView<AwardsStore
   );
 }
 
-/** The collector step: at most once a day, four requests in all. Never throws. */
+/** The collector step: at most once a day, a price read and twelve small award searches (three groups, four name groups). Never throws. */
 export async function collectStrategic(sql: Sql, opts: { now?: number; budgetMs?: number; spark?: SparkFn; fetch?: typeof fetch } = {}): Promise<string> {
   const now = opts.now ?? Date.now();
   const until = Date.now() + Math.max(0, opts.budgetMs ?? 20_000);

@@ -4,7 +4,7 @@ import { CornerDownLeft, FileText, FlaskConical, History, LayoutGrid, LineChart,
 import { searchUniverse, type Found } from "@/lib/screener.functions";
 import { loadRegister } from "@/lib/model.functions";
 import { navItem, type Tab } from "@/lib/nav";
-import { changeAnchor, flatten, marketSectionEntries, norm, rankPalette, sectionEntries, sourceAnchor, subTabEntries, splitSymbolQuery, testAnchor, type PaletteEntry, type PaletteGroup } from "@/lib/palette";
+import { changeAnchor, flatten, marketSectionEntries, marketWords, norm, rankPalette, sectionEntries, sourceAnchor, subTabEntries, splitSymbolQuery, testAnchor, type PaletteEntry, type PaletteGroup } from "@/lib/palette";
 
 /**
  * The command palette (UI/UX round 4, 2026-12-08; owner: "Info is still hard to find"). Cmd/Ctrl-K, "/" or the
@@ -32,7 +32,7 @@ export function marketEntry(q: BoardQuote, boost = 0, sector?: string): PaletteE
     key: `market:${q.id}`,
     title: `${q.symbol} · ${q.name}`,
     sub: `${sector || (q.group === "World stock indexes" || q.group === "Treasury yields" ? q.group : KIND_WORD[q.kind])} · open its page: chart, signals, events, flows, news`,
-    words: `${q.symbol} ${q.id} ${q.name}`,
+    words: marketWords(q),
     tab: "markets",
     market: { id: q.id, symbol: q.symbol, name: q.name, kind: q.kind },
     boost,

@@ -5,7 +5,7 @@
  * when nothing is typed. Plain-word aliases ("dark pool", "cash cattle", "earnings", "insiders") reach the section
  * that carries the figure. Pure functions, tested in node (palette.test.ts). Navigation only: no figure is read here.
  */
-import { NAV, type Tab } from "./nav.ts";
+import { NAV, familyOf, type Tab } from "./nav.ts";
 import { ALL_VIEW, viewEntries } from "./page-views.ts";
 
 export type PaletteKind = "page" | "section" | "market" | "market-section" | "test" | "source" | "change";
@@ -121,6 +121,17 @@ export const MARKET_SECTIONS: ReadonlyArray<{ section: string; title: string; wo
 
 const wordsOf = (s: string) => norm(s).split(" ").filter(Boolean);
 
+/**
+ * The words a market is found by: its symbol, id and name; a currency also by its pair against the dollar as people
+ * write it ("EUR/USD", "EURUSD", "EURUSD=X"), which found nothing before (debugall B3).
+ */
+export function marketWords(m: { id: string; symbol: string; name: string; kind: string }): string {
+  const base = `${m.symbol} ${m.id} ${m.name}`;
+  if (m.kind !== "fx") return base;
+  const code = m.symbol.replace(/(USD)?=X$/i, "").slice(0, 3).toUpperCase();
+  return `${base} ${code} USD ${code}USD ${code}USD=X`;
+}
+
 /** How well an entry matches the typed words: 0 for none. Title first, then its plain-word aliases, then its line. */
 export function scoreEntry(e: Pick<PaletteEntry, "title" | "sub" | "words" | "kind">, query: string): number {
   const q = norm(query);
@@ -185,8 +196,9 @@ export function pageEntries(label: (id: Tab, plain: string) => string = (_, p) =
       kind: "page" as const,
       key: `page:${item.id}`,
       title: label(item.id, item.label),
-      sub: `${g.label || "Start"} · ${item.hint}`,
-      words: [item.id, ...(item.was ?? []), wordsFor(item.id)].join(" "),
+      // tabs1: a part of a merged tab says which tab it is part of, and is found by that tab's name too.
+      sub: `${familyOf(item.id) ? `${familyOf(item.id)!.label} › ` : ""}${g.label || "Start"} · ${item.hint}`,
+      words: [item.id, ...(item.was ?? []), familyOf(item.id)?.label ?? "", wordsFor(item.id)].filter(Boolean).join(" "),
       tab: item.id,
       tag: item.was?.length ? `was ${item.was[0]}` : undefined,
     })),

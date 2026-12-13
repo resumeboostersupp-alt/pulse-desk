@@ -50,6 +50,8 @@ export type Bet = {
   feeRate?: number | null;
   /** The settlement source the listing names, "" when none (settlementSourceOf below). */
   settles?: string;
+  /** The start of the listing's own rule text (ruleExcerpt below), kept only for a bet that has a match key; "" when the listing gave none. */
+  rules?: string;
   /** When the market opened for trading (Kalshi open_time; Polymarket startDate, else createdAt). null when not given. */
   listedAt?: string | null;
   /** The price now less the price an hour ago, where the exchange gives it (Polymarket only). null otherwise. */
@@ -190,6 +192,17 @@ export function settlementSourceOf(rules: string | null | undefined, resolutionS
   return url ? url[1].replace(/^www\./, "").slice(0, 80) : "";
 }
 
+/** How much of a listing's rule text is kept (bet_rules): enough for the sentence that says how it settles. */
+export const RULE_EXCERPT = 400;
+
+/** The start of a listing's rule text, on one line, cut at a word; "" when there is none. Pure. */
+export function ruleExcerpt(text: string | null | undefined, max = RULE_EXCERPT): string {
+  const t = (typeof text === "string" ? text : "").replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), max - 40)).trimEnd()}…`;
+}
+
 
 type KalshiMarket = Record<string, unknown>;
 type KalshiEvent = { event_ticker?: string; series_ticker?: string; title?: string; sub_title?: string; category?: string; mutually_exclusive?: boolean; markets?: KalshiMarket[] };
@@ -233,6 +246,7 @@ export function fromKalshi(event: KalshiEvent): Bet[] {
       askSize: ask != null && ask < 1 ? num(m.yes_ask_size_fp) : null,
       feeRate: null,
       settles: settlementSourceOf(typeof m.rules_primary === "string" ? m.rules_primary : ""),
+      rules: matchKey(title, label) ? ruleExcerpt(typeof m.rules_primary === "string" ? m.rules_primary : "") : "",
       listedAt: when(m.open_time),
       changeHour: null,
       openInterest: (() => {
@@ -312,6 +326,7 @@ export function fromPolymarket(event: PolyEvent): Bet[] {
       askSize: null,
       feeRate: polymarketFeeRate(m),
       settles: settlementSourceOf(typeof m.description === "string" ? m.description : "", typeof m.resolutionSource === "string" ? m.resolutionSource : ""),
+      rules: named || label === title ? "" : ruleExcerpt(typeof m.description === "string" ? m.description : ""),
       listedAt: when(m.startDate) ?? when(m.createdAt),
       changeHour: (() => {
         const change = num(m.oneHourPriceChange);

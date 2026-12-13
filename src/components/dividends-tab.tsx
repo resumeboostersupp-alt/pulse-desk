@@ -15,6 +15,7 @@ import { Pill } from "@/components/ui/pill";
 import { nextSort, sortRows, type SortDir, type SortValue } from "@/components/ui/data-table-sort";
 import { fmtPct, fmtUsd } from "@/components/ui/format";
 import { GrowthCardFor } from "@/components/growth-card";
+import { marketHref } from "@/lib/market-address";
 
 const n0 = (x: number) => x.toLocaleString("en-US");
 const money = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `$${x.toFixed(x < 2 ? 3 : 2)}`);
@@ -260,7 +261,7 @@ function Detail({ row }: { row: DivRow }) {
         </section>
       )}
       <p className="text-xs text-muted">
-        <a href={`/s/${encodeURIComponent(row.s)}`} className="underline decoration-border underline-offset-2 hover:text-fg hover:decoration-fg">Open {row.s}&apos;s page</a> for its chart (the Catalysts filter there has a Dividends layer), filings, options and news. No advice.
+        <a href={marketHref(row.s)} className="underline decoration-border underline-offset-2 hover:text-fg hover:decoration-fg">Open {row.s}&apos;s page</a> for its chart (the Catalysts filter there has a Dividends layer), filings, options and news. No advice.
       </p>
     </div>
   );

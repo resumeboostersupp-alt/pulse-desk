@@ -1317,6 +1317,9 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     "short interest": async () => (await import("@/lib/short-interest.server")).collectShortInterest(sql),
     // Commodities tab feeds (kv only; each asks its host only when its kept copy is stale).
     commodities: async (until) => (await import("@/lib/commodities.server")).collectCommodities(sql, { budgetMs: Math.max(0, Math.min(30_000, until - Date.now())) }),
+    // Potential shortages (shortages.server.ts, 2026-12-12): three more EIA weekly pages when stale (days of supply), the
+    // curve log, level changes and the forward record 2026-12-12-shortage-tightness-forward; everything else is kept copies.
+    shortages: async (until) => (await import("@/lib/shortages.server")).collectShortages(sql, { budgetMs: Math.max(0, Math.min(25_000, until - Date.now() - 2_000)) }),
     // Strategic materials tab (strategic.server.ts, 2026-12-07): once a day, one Yahoo spark read for the listed tickers' first-action
     // closes and three USAspending searches for awards to the listed recipients since the hand-checked list's date (kv only).
     "strategic materials": async (until) => (await import("@/lib/strategic.server")).collectStrategic(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now() - 2_000)) }),

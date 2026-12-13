@@ -28,6 +28,8 @@ export type CashPile = {
   net: { now: number; prior: number | null; change: number | null } | null;
   /** Average quarterly operating cash flow over the quarters on file (negative = burning). */
   avgOcf: number | null;
+  /** How many quarters the average burn is taken over (up to four). */
+  ocfQuarters?: number;
   burning: boolean | null;
   runwayQtrs: number | null;
 };
@@ -86,6 +88,7 @@ export function cashPile(flows: readonly FlowQuarter[] | null | undefined, day: 
     yearAgo: step(yearQ),
     net: netNow == null ? null : { now: netNow, prior: netPrior, change: netPrior == null ? null : netNow - netPrior },
     avgOcf,
+    ocfQuarters: ocfs.length,
     burning,
     runwayQtrs: burning && avgOcf != null && avgOcf < 0 ? now / -avgOcf : null,
   };
@@ -125,6 +128,9 @@ export function cashPileLines(cp: CashPile | null): { pile: string; net: string;
   const pile = `Cash pile ${shortMoney(cp.now)} · ${arrowPct(cp.prior?.pct)} vs prior qtr · ${arrowPct(cp.yearAgo?.pct)} vs a year ago`;
   const netDir = cp.net?.change == null ? "" : cp.net.change > 0 ? " ▲ on the quarter" : cp.net.change < 0 ? " ▼ on the quarter" : " ▶ flat";
   const net = cp.net ? `Net cash ${shortMoney(cp.net.now)}${netDir}` : "Net cash –";
-  const runway = cp.burning ? `burning ${shortMoney(-(cp.avgOcf ?? 0))}/qtr, about ${cp.runwayQtrs == null ? "–" : cp.runwayQtrs > 40 ? "40+" : cp.runwayQtrs.toFixed(1)} quarters of runway` : cp.burning === false ? "not burning cash" : "";
+  // The basis is named: this runway is on the average burn, the growth card's on the latest quarter's alone, and one
+  // card showed both ("about 7 quarters" and "about 7.5 quarters of runway", dataaudit M14).
+  const over = cp.ocfQuarters && cp.ocfQuarters > 1 ? ` (average of the last ${cp.ocfQuarters} quarters)` : cp.ocfQuarters === 1 ? " (one quarter on file)" : "";
+  const runway = cp.burning ? `burning ${shortMoney(-(cp.avgOcf ?? 0))}/qtr${over}, about ${cp.runwayQtrs == null ? "–" : cp.runwayQtrs > 40 ? "40+" : cp.runwayQtrs.toFixed(1)} quarters of runway at that average` : cp.burning === false ? "not burning cash" : "";
   return { pile, net, runway, source: `Nasdaq quarterly balance sheet, quarter to ${cp.end}` };
 }

@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import type { Quote } from "@/lib/market.functions";
 import { loadFxExtraView, type FxExtra as Extra } from "@/lib/tab-extras.functions";
-import { RATE_GAP_NOTE, barBasis, ptsText } from "@/lib/tab-extras";
+import { RATE_GAP_NOTE, barBasis, ptsText, rateDateWords } from "@/lib/tab-extras";
 import { ExtraTable, SourcesLine, useBoardItems } from "@/components/market-extra";
 import { MorePages, usePagedExtra } from "@/components/extra-pages";
 import { ReadAt } from "@/components/ui/read-at";
@@ -45,7 +45,7 @@ export function FxExtra({ board, onOpen }: { board: Quote[] | null | undefined; 
                 <div key={c} className="rounded-lg border border-border px-3 py-2" title={r ? `${r.bank}, ${r.label}; source ${r.source}` : undefined}>
                   <p className="text-xs text-muted">{c} policy rate</p>
                   <p className="font-mono text-base">{r ? `${r.rate.toFixed(2)}%` : "–"}</p>
-                  <p className="text-xs text-muted">{r ? `${r.bank}, as of ${day(r.date)}` : c === "JPY" || c === "NZD" ? "no free reader wired" : "not read just now"}</p>
+                  <p className="text-xs text-muted">{r ? rateDateWords(r, day) : c === "JPY" || c === "NZD" ? "no free reader wired" : "not read just now"}</p>
                 </div>
               );
             })}

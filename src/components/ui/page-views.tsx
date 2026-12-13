@@ -3,7 +3,7 @@ import { ArrowUp, ChevronLeft, ChevronRight } from "lucide-react";
 import { scrollRow, useScrollShadows } from "@/components/ui/scroll-shadows";
 import { WANT_EVENT } from "@/lib/go-event";
 import type { Tab } from "@/lib/nav";
-import { ALL_VIEW, VIEWS_KEY, VIEW_PARAM, digitView, readRemembered, resolveView, viewForAnchor, viewForCard, viewsOf, withRemembered, type ViewDef } from "@/lib/page-views";
+import { ALL_VIEW, VIEWS_KEY, VIEW_PARAM, digitView, readRemembered, resolveView, viewForAnchor, viewForCard, viewWhenDefaultEmpty, viewsOf, openedByDefault, withRemembered, type ViewDef } from "@/lib/page-views";
 import { sectionSlug } from "@/lib/palette";
 
 /**
@@ -43,8 +43,10 @@ type Ctx = {
   /** True on "Everything": parts that have a compact form draw their long one. */
   all: boolean;
   setActive: (key: string) => void;
+  /** The page says whether its default sub-tab has anything today (tabs1: see DefaultIsEmpty). */
+  defaultEmpty: (empty: boolean) => void;
 };
-const none: Ctx = { tab: null, views: [], active: ALL_VIEW, all: true, setActive: () => {} };
+const none: Ctx = { tab: null, views: [], active: ALL_VIEW, all: true, setActive: () => {}, defaultEmpty: () => {} };
 const ViewCtx = createContext<Ctx>(none);
 
 /** The open sub-tab of the page (outside a provider: Everything, so every part draws in full). */
@@ -62,10 +64,17 @@ export function PageViewsProvider({ tab, children, onChange }: { tab: Tab; child
   const def = viewsOf(tab);
   const views = def?.views ?? [];
   const [state, setState] = useState<{ tab: Tab; key: string }>({ tab, key: def?.fallback ?? ALL_VIEW });
+  // Whether the open sub-tab is there only because it is the default (nothing asked for it): only then may an empty
+  // default give way to the tab's `whenEmpty` sub-tab.
+  const byDefault = useRef(true);
+  // What the page last said about its default (a page's effects run before this provider's, so it is kept here and
+  // read again once the opening sub-tab is known).
+  const lastEmpty = useRef<{ tab: Tab; empty: boolean } | null>(null);
   // A tab change draws the new tab's default at once (never the last tab's sub-tab), then the effect reads the address.
   const active = state.tab === tab ? state.key : def?.fallback ?? ALL_VIEW;
   const write = useCallback(
     (key: string, remember: boolean) => {
+      byDefault.current = false;
       setState({ tab, key });
       if (!def) return;
       try {
@@ -103,8 +112,18 @@ export function PageViewsProvider({ tab, children, onChange }: { tab: Tab; child
     const fromHash = forThis && hash ? viewForAnchor(tab, hash) : null;
     const asked = pendingView?.tab === tab ? pendingView.key : null;
     if (asked) pendingView = null;
-    const key = resolveView(tab, asked ?? (forThis ? url.searchParams.get(VIEW_PARAM) : null), fromHash ?? readRemembered(storeGet())[tab] ?? null);
+    const chosen = asked ?? (forThis ? url.searchParams.get(VIEW_PARAM) : null);
+    const remembered = fromHash ?? readRemembered(storeGet())[tab] ?? null;
+    const key = resolveView(tab, chosen, remembered);
     write(key, false);
+    byDefault.current = openedByDefault(tab, chosen, remembered);
+    if (lastEmpty.current?.tab === tab) {
+      const to = viewWhenDefaultEmpty(tab, { active: key, byDefault: byDefault.current, empty: lastEmpty.current.empty });
+      if (to) {
+        byDefault.current = false;
+        setState({ tab, key: to });
+      }
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);
   const activeRef = useRef(active);
@@ -204,7 +223,19 @@ export function PageViewsProvider({ tab, children, onChange }: { tab: Tab; child
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, active]);
   const setActive = useCallback((key: string) => write(key, true), [write]);
-  const value = useMemo<Ctx>(() => ({ tab, views, active, all: active === ALL_VIEW, setActive }), [tab, views, active, setActive]);
+  const defaultEmpty = useCallback(
+    (empty: boolean) => {
+      lastEmpty.current = { tab, empty };
+      const to = viewWhenDefaultEmpty(tab, { active: activeRef.current, byDefault: byDefault.current, empty });
+      // Not remembered and not written into the address: tomorrow, with pairs again, the default opens as before.
+      if (to) {
+        byDefault.current = false;
+        setState({ tab, key: to });
+      }
+    },
+    [tab],
+  );
+  const value = useMemo<Ctx>(() => ({ tab, views, active, all: active === ALL_VIEW, setActive, defaultEmpty }), [tab, views, active, setActive, defaultEmpty]);
   return <ViewCtx.Provider value={value}>{children}</ViewCtx.Provider>;
 }
 
@@ -226,7 +257,8 @@ export function ViewBar({ className = "", counts }: { className?: string; /** A 
     else if (right > strip.scrollLeft + strip.clientWidth) strip.scrollTo({ left: right - strip.clientWidth + 24 });
   }, [active]);
   if (!tab || !views.length) return null;
-  const all: ViewDef[] = [...views, { key: ALL_VIEW, label: "Everything", hint: "The whole page in one long view, as it was" }];
+  // A sub-tab off the row (tabs1) shows only while it is the open one, so its reader is never left without a tab lit.
+  const all: ViewDef[] = [...views.filter((v) => !v.offBar || v.key === active), { key: ALL_VIEW, label: "Everything", hint: "The whole page in one long view, as it was" }];
   const pick = (key: string) => {
     setActive(key);
     // A sub-tab opens at its top: if the bar has stuck, bring the page back so the bar sits just under the header.
@@ -296,6 +328,18 @@ export function ViewBar({ className = "", counts }: { className?: string; /** A 
  * sub-tabs ("events opportunities") for a part that belongs on more than one. Outside a page with sub-tabs it is a
  * plain block.
  */
+/**
+ * Placed by a page beside its default sub-tab: tells the bar whether that sub-tab has anything today. When it is empty
+ * and nothing asked for it, the tab's `whenEmpty` sub-tab opens instead (src/lib/page-views.ts). Draws nothing.
+ */
+export function DefaultIsEmpty({ tab: of, empty }: { /** The page saying it: a page kept mounted while another is open (Live) must not speak for that one. */ tab: Tab; empty: boolean | null }) {
+  const { tab, defaultEmpty } = usePageView();
+  useEffect(() => {
+    if (empty != null && tab === of) defaultEmpty(empty);
+  }, [empty, tab, of, defaultEmpty]);
+  return null;
+}
+
 export function View({ k, children, className = "", lazy = false }: { k: string; children: ReactNode; className?: string; /** Mount only once first shown (a heavy part nobody may open). */ lazy?: boolean }) {
   const { views, active } = usePageView();
   const keys = k.split(" ");

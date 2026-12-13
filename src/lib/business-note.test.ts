@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { mergeFigures, parseRevenuePage, parseStatements, type Figures } from "./cheap-growth.ts";
-import { businessNote, dollars, figureDoubts, namesCompany, noteSentence, type NoteFigures } from "./business-note.ts";
+import { agreementWords, businessNote, dollars, figureDoubts, namesCompany, noteSentence, type NoteFigures } from "./business-note.ts";
 
 const fixture = (name: string): unknown => JSON.parse(readFileSync(new URL(`./cheap-growth-fixtures/${name}`, import.meta.url), "utf8"));
 /** Figures as the server stores them: merged, plus every statement quarter's cash and cash flow. */
@@ -121,4 +121,10 @@ test("naming a company: ticker in capitals, or the distinctive start of its name
   assert.equal(namesCompany("AN2 Therapeutics Announces Pricing", "ANTX", "AN2 Therapeutics Inc."), true);
   assert.equal(namesCompany("New Fortress Energy update", "NFE", "New Fortress Energy Inc."), true);
   assert.equal(namesCompany("New rules for banks", "NFE", "New Fortress Energy Inc."), false);
+});
+
+// dataaudit M14 (2026-12-12): "the revenue figure matches" was printed for $21.7M against the SEC's $21.0M.
+test("the SEC check says matches only within half a percent, otherwise how close with both figures", () => {
+  assert.equal(agreementWords(21_000_000, 21_050_000), "the revenue figure matches.");
+  assert.equal(agreementWords(21_000_000, 21_700_000), "the revenue figure agrees within 3.2% ($21.0 million filed, $21.7 million shown here).");
 });

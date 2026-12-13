@@ -81,7 +81,8 @@ test("a new failure beside the standing refusals is still a failure", () => {
   const s = splitFailures(`${NASDAQ_RUN} · scan stored 0 of 2488 (41 s) · sec figures failed: connect timeout (3.0 s)`);
   assert.deepEqual(s.fresh.map((x) => x.step), ["scan", "sec figures"]);
   assert.equal(s.standing.length, 4);
-  assert.equal(runFailureLabel(`${NASDAQ_RUN} · scan stored 0 of 2488 (41 s)`), ", with a failure");
+  assert.equal(runFailureLabel(`${NASDAQ_RUN} · scan stored 0 of 2488 (41 s)`), ", with a failure in scan");
+  assert.equal(runFailureLabel(`${NASDAQ_RUN} · scan stored 0 of 2488 (41 s) · sec figures failed: connect timeout (3.0 s)`), ", with a failure in scan, sec figures");
 });
 
 test("a refusal by a host that is not gated, or a real failure in the same note as a gated one, is new", () => {
@@ -93,7 +94,7 @@ test("a refusal by a host that is not gated, or a real failure in the same note 
   assert.equal(mixed.standing.length, 0);
   // A run with nothing failed splits to nothing, and the label falls back to the plain words.
   assert.deepEqual(splitFailures("prices 247 (0.5 s) · scan done today (0.0 s)"), { fresh: [], standing: [] });
-  assert.equal(runFailureLabel("prices 247"), ", with a failure");
+  assert.equal(runFailureLabel("prices 247"), ", with a failure (its note names no failing step)");
   assert.equal(stepOfNote("grade squeeze v2 failed: boom"), "grade squeeze v2");
 });
 

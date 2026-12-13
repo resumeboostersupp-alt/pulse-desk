@@ -11,7 +11,8 @@ export function WindowedTable<R>({ rows, head, renderRow, colSpan, tableClass = 
   const win = useRowWindow(rows.length);
   // nav2b: in a sub-tab a list of more than 25 rows scrolls inside its box on a phone too (the Futures, Currencies and
   // Crypto price lists ran 11 to 17 screens); "Everything" keeps the page-length list.
-  const boxed = !win.on && rows.length > 25 && !usePageView().all;
+  const pageView = usePageView(); // called on every render (debugall C2)
+  const boxed = !win.on && rows.length > 25 && !pageView.all;
   return (
     <div ref={win.box} className={win.on ? "max-h-[80vh] overflow-auto" : boxed ? "max-h-[72vh] overflow-auto" : boxClass} tabIndex={win.on || boxed ? 0 : undefined} aria-label={win.on ? `${label ?? "Table"}: ${rows.length.toLocaleString("en-US")} rows, scrolls` : undefined}>
       <table className={tableClass}>

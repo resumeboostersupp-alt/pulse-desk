@@ -1,0 +1,877 @@
+// "Best bets right now" (owner 2026-12-12, looking at "Best price across venues, after fees": "Can we upgrade this.
+// We need the best bets and the reason why."). One ranked list of single OUTCOMES, each named in full, with the best
+// price after fees, a plain reason built only from stored facts, that reason's tested status, what would make it
+// wrong, and each venue's settlement rule. Matched questions that are not the same bet never appear in the list: they
+// are set aside with the specific reason and shown only on request.
+//
+// Five fixed reason types, strongest first (BEST_BETS_RULE.order). The order and every weight below were written down
+// before any outcome was read; a change is a new version, never an edit:
+//   1 lock-in        Yes on one venue plus No on the other costs under $1 after both fees AND both listings name the
+//                    same settlement source and close within a day of each other AND both books are two-sided and the
+//                    gap is no wider than 25 cents (a wider one is a different bet or a dead book: dataaudit M3); or a
+//                    set the regular check kept at live prices that pays whatever happens (never a set that can end
+//                    with no winner: dataaudit M2). Ranked by return after fees.
+//   2 outside view   the outside view (bet-outside/outside-view.ts: other exchange, real-money crowd, reference
+//                    models) differs from this price by more than its own spread PLUS the cost to act PLUS what the
+//                    quote's age can move. Ranked by the gap left over, weighted by the number of independent sources
+//                    and the quote's freshness.
+//   3 model flag     the site's own reference for this kind of market clears its whole range after the fee
+//                    (bet-models; top-picks.ts band A). Ranked by what is left at the range's near end.
+//   4 price saving   the same contract costs less on the other venue after both fees: a saving, not an edge. Ranked
+//                    by the saving left after the age allowance.
+//   5 divergence     the price moved 5 points or more in a day with no matched story stored, or the stance of matched
+//                    headlines moved and the price did not. Untested; ranked last.
+// Every row is labelled untested until a registered test of its reason type passes (owner decision "Rank all, label
+// honestly"). No stake, size of a position, order or advice anywhere. Pure: no database, no network.
+import { FIELD_WHOLE, PAIR_GAP_CEILING } from "./bet-value.ts";
+import { compareRules, sideCost, type VenueQuote } from "./best-price.ts";
+import { outsideView, type OutsideView } from "./bet-outside/outside-view.ts";
+import type { OutsideSummary } from "./bet-outside/outside-read.ts";
+import type { StanceBalance } from "./bet-media/stance.ts";
+import type { BetRow } from "./top-picks.ts";
+import { SPECS } from "./bet-models/types.ts";
+
+export const BEST_BETS_VERSION = 1;
+export type ReasonType = "lock-in" | "outside-view" | "model-flag" | "price-saving" | "divergence";
+export type VenueId = "kalshi" | "polymarket";
+
+export const BEST_BETS_RULE = Object.freeze({
+  order: Object.freeze(["lock-in", "outside-view", "model-flag", "price-saving", "divergence"] as const),
+  /** A quote older than this many minutes is called stale on its row and down-weighted. */
+  staleMinutes: 60,
+  /** Freshness weight by the age of the older quote behind a row: [up to minutes, weight]; older still gets `freshOld`. */
+  fresh: Object.freeze([
+    [30, 1],
+    [120, 0.75],
+    [360, 0.5],
+  ] as ReadonlyArray<readonly [number, number]>),
+  freshOld: 0.25,
+  /** Weight by the number of independent same-question sources behind an outside view. */
+  sources: Object.freeze([0.5, 0.75, 1] as const),
+  /**
+   * What a quote's age can move, where the site holds no price path for the market: one cent for each hour of age,
+   * at most six cents. A written-down allowance, not a measurement. Where a path is stored (bet_snaps, 30 hours) the
+   * largest move that path made over a span as long as the quote's age is used instead.
+   */
+  agePerHour: 0.01,
+  ageCap: 0.06,
+  /** A day's move this large with no matched story stored is a divergence. */
+  moveNoNews: 0.05,
+  /** "The price has not moved": under this in a day while the headlines' stance moved. */
+  flat: 0.01,
+  /** A divergence needs this many dollars traded in the day and a quote no wider than this. */
+  minDollars: 1000,
+  maxSpread: 0.1,
+  /** Rows shown, and most rows from one event. */
+  top: 40,
+  perEvent: 4,
+  /** Stored outcomes of a one-winner question totalling under this are not the whole question (dataaudit M4). */
+  wholeField: FIELD_WHOLE,
+});
+
+export const REASON_LABEL: Record<ReasonType, string> = {
+  "lock-in": "Lock-in",
+  "outside-view": "Outside view differs",
+  "model-flag": "Model flag",
+  "price-saving": "Cheaper on one venue",
+  divergence: "News and price apart",
+};
+export const REASON_WHAT: Record<ReasonType, string> = {
+  "lock-in": "Both sides of one question bought across the two exchanges for under $1 after fees, or a kept set that pays whatever happens.",
+  "outside-view": "Sources outside this exchange price the same outcome differently by more than their own spread, the cost to act and the quote's age.",
+  "model-flag": "The site's own reference for this kind of market clears its whole range after the fee.",
+  "price-saving": "The same contract costs less on the other exchange after both fees. A saving, not an edge.",
+  divergence: "The price moved with no matched story stored, or the headlines' stance moved and the price did not.",
+};
+
+// ------------------------------------------------------------------ names, ages, returns
+
+const isYesNo = (s: string) => /^(yes|no)$/i.test(s.trim());
+
+/** The outcome of an event as its own words: "" when the listing's outcome only repeats the question or says Yes. */
+export function outcomeLabel(event: string, outcome: string): string {
+  const o = (outcome ?? "").trim();
+  return !o || o === event.trim() || isYesNo(o) ? "" : o;
+}
+
+/** An outcome named in full: the event's title and the outcome or strike. Never a title alone when the event has several outcomes. */
+export function fullName(event: string, outcome: string): string {
+  const o = outcomeLabel(event, outcome);
+  return o ? `${event.trim()}: ${o}` : event.trim();
+}
+
+/** "Yes on Sam Altman", or "Yes" for a plain yes-or-no question. */
+export function sideName(side: "yes" | "no", event: string, outcome: string): string {
+  const o = outcomeLabel(event, outcome);
+  const s = side === "yes" ? "Yes" : "No";
+  return o ? `${s} on ${o}` : s;
+}
+
+export const ageMinutes = (at: string | null | undefined, now: number): number | null => {
+  const t = at ? Date.parse(at) : NaN;
+  return Number.isFinite(t) ? Math.max(0, (now - t) / 60000) : null;
+};
+
+/** The freshness weight of a quote of this age; an unknown age is treated as the oldest. */
+export function freshness(ageMin: number | null): number {
+  if (ageMin == null) return BEST_BETS_RULE.freshOld;
+  return BEST_BETS_RULE.fresh.find(([m]) => ageMin <= m)?.[1] ?? BEST_BETS_RULE.freshOld;
+}
+
+/**
+ * What a quote of this age can have moved since it was read, in dollars a share. With a stored price path of four or
+ * more points: the largest move the path made over any span no longer than the age. Without one: the written-down
+ * allowance (a cent an hour, at most six). An unknown age gets the cap.
+ */
+export function ageMove(ageMin: number | null, path?: ReadonlyArray<readonly [number, number]> | null): { move: number; measured: boolean } {
+  const R = BEST_BETS_RULE;
+  if (ageMin == null) return { move: R.ageCap, measured: false };
+  if (path && path.length >= 4) {
+    const span = ageMin * 60000;
+    let most = 0;
+    for (let i = 0; i < path.length; i++) for (let j = i + 1; j < path.length && path[j][0] - path[i][0] <= span; j++) most = Math.max(most, Math.abs(path[j][1] - path[i][1]));
+    return { move: Math.round(most * 10000) / 10000, measured: true };
+  }
+  return { move: Math.min(R.ageCap, Math.round((ageMin / 60) * R.agePerHour * 10000) / 10000), measured: false };
+}
+
+export type Payoff = { days: number | null; perShare: number; pct: number; annual: number | null; line: string };
+
+/**
+ * What a share pays if the bet is right: $1 less the cost with the fee, per share and as a share of the cost; and the
+ * same as a simple yearly rate only when it settles in 7 to 365 days (shorter, a yearly rate misleads; longer, it is
+ * not a yearly rate at all).
+ */
+export function payoff(cost: number, closesAt: string | null, now: number): Payoff {
+  const perShare = 1 - cost;
+  const pct = cost > 0 ? perShare / cost : 0;
+  const t = closesAt ? Date.parse(closesAt) : NaN;
+  const days = Number.isFinite(t) ? Math.max(0, (t - now) / 86400_000) : null;
+  const annual = days != null && days >= 7 && days < 365 ? pct * (365 / days) : null;
+  const when = days == null ? "no close time is stored" : days < 1 ? "closes within a day" : `closes in ${Math.round(days)} ${Math.round(days) === 1 ? "day" : "days"}`;
+  const tied = days == null ? "The money is tied up until it settles." : `The money is tied up until it settles (${when}; settlement can come later than the close).`;
+  const yearly = annual != null ? ` That is ${(annual * 100).toFixed(0)}% a year at a simple rate.` : days != null && days >= 365 ? " Over a year away: no yearly rate is shown." : days != null ? " Under a week away: a yearly rate would mislead, so none is shown." : "";
+  return { days, perShare, pct, annual, line: `If right, a share pays $1 for ${cents(cost)}: ${cents(perShare)} a share, ${(pct * 100).toFixed(pct < 0.1 ? 1 : 0)}% on the cost, after the fee.${yearly} ${tied}` };
+}
+
+const cents = (x: number) => `${(x * 100).toFixed(1)}¢`;
+const pctOf = (x: number) => (x < 0.005 ? "under 1%" : x > 0.995 ? "over 99%" : `${Math.round(x * 100)}%`);
+const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
+const agoWords = (m: number | null) => (m == null ? "at a time not stored" : m < 60 ? `${Math.round(m)} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`);
+
+// ------------------------------------------------------------------ the stored facts of one listing, and its rule
+
+/** One listing as stored (bets, with the rule text of bet_rules where kept). */
+export type Fact = {
+  venue: VenueId;
+  id: string;
+  eventId: string;
+  event: string;
+  outcome: string;
+  exclusive: boolean;
+  price: number | null;
+  bid: number | null;
+  ask: number | null;
+  bidSize: number | null;
+  askSize: number | null;
+  feeRate: number | null;
+  /** The settlement source the listing names ("" when none), and the start of its rule text ("" when not stored). */
+  settles: string;
+  rule: string;
+  closesAt: string | null;
+  seenAt: string | null;
+  url: string;
+  changeDay: number | null;
+  dollarsDay: number;
+  /** Where `settles` came from: the listing's own rule (absent) or, for Kalshi, the sources Kalshi lists for its series. */
+  settlesFrom?: "rule" | "series";
+  /** Contracts (Kalshi) or dollars (Polymarket) traded in the last day as stored; null or absent when not given. */
+  volumeDay?: number | null;
+};
+
+export type RuleSide = { venue: VenueId; source: string; rule: string; closesAt: string | null; url: string; stored: "rule and source" | "rule only" | "source only" | "none"; words: string };
+
+/** What the site holds about how one listing settles, in words, never as a bare "none named". */
+export function ruleSide(f: Pick<Fact, "venue" | "settles" | "rule" | "closesAt" | "url" | "settlesFrom">): RuleSide {
+  const source = (f.settles ?? "").trim();
+  const rule = (f.rule ?? "").trim();
+  const stored: RuleSide["stored"] = source && rule ? "rule and source" : rule ? "rule only" : source ? "source only" : "none";
+  const v = VENUE[f.venue];
+  const words =
+    stored === "rule and source"
+      ? `${v} settles on ${source}${f.settlesFrom === "series" ? " (the source Kalshi lists for this series of questions; the listing's own rule text does not name it)" : ""}.`
+      : stored === "rule only"
+        ? `${v}'s rule is stored but names no outside source in words the site can read: read the rule itself.`
+        : stored === "source only"
+          ? `${v} names ${source}${f.settlesFrom === "series" ? " for this series of questions" : ""}; the rule's own text is not stored yet (it is kept from the next reading of the list).`
+          : `${v}: rule not stored. The site keeps the source a listing's rule names and, for questions on both exchanges, the start of the rule; this listing's rule named no source${f.venue === "kalshi" ? ", no source is stored yet for its series (a few series are read each run)," : ""} and its text has not been kept yet. It does not mean the listing has no rule: read it on ${v}'s own page. Until both listings' sources are stored, the two cannot be shown to be the same bet, so the pair is never ranked.`;
+  return { venue: f.venue, source, rule, closesAt: f.closesAt, url: f.url, stored, words };
+}
+
+export type Comparable = { verdict: "same" | "differ" | "not comparable"; words: string; differences: string[] };
+
+/**
+ * Whether two listings of "the same" question are the same bet, as far as stored facts can show. "same" needs both
+ * to name a source, the two names to be one source, and the closes within a day. Anything else names the specific
+ * difference. A verdict of "same" is the strongest the stored text allows, and the rule texts are shown beside it.
+ */
+export function comparable(k: Pick<Fact, "settles" | "closesAt">, p: Pick<Fact, "settles" | "closesAt">): Comparable {
+  const r = compareRules(k, p);
+  const differences: string[] = [];
+  const ks = (k.settles ?? "").trim();
+  const ps = (p.settles ?? "").trim();
+  if (r.source === "different") differences.push(`Kalshi settles on "${ks}", Polymarket on "${ps}"`);
+  if (r.source === "unknown") differences.push(!ks && !ps ? "neither listing's stored rule names its settlement source" : `${!ks ? "Kalshi's" : "Polymarket's"} stored rule names no settlement source (${!ks ? "Polymarket" : "Kalshi"} names "${ks || ps}")`);
+  const gap = r.closeGapHours;
+  if (gap != null && gap > 24) differences.push(`the two close ${gap >= 48 ? `${Math.round(gap / 24)} days` : `${Math.round(gap)} hours`} apart`);
+  if (gap == null) differences.push("one listing has no close time stored");
+  const verdict: Comparable["verdict"] = r.source === "different" || (gap != null && gap > 24) ? "differ" : r.source === "unknown" || gap == null ? "not comparable" : "same";
+  const words = verdict === "same" ? `Same bet as far as the stored rules show: both name ${ks}, and the two close ${gap! < 1 ? "within the hour" : `${Math.round(gap!)} hours apart`}. Read both rules before relying on it.` : verdict === "differ" ? `Not the same bet: ${differences.join("; ")}.` : `Cannot be shown to be the same bet: ${differences.join("; ")}.`;
+  return { verdict, words, differences };
+}
+
+/** Whether a one-winner question's stored outcomes are the whole question (dataaudit M4): shared with the event cards. */
+export { fieldCoverage } from "./bet-value.ts";
+
+// ------------------------------------------------------------------ Kalshi's series settlement sources
+
+/**
+ * Kalshi names a market's settlement source on its SERIES (GET /series/{ticker}: settlement_sources [{name, url}]),
+ * rarely in the market's own rule text, so "Kalshi: none named" was the usual reading (owner's photo, 2026-12-12).
+ * The bets run reads the series of questions also listed on Polymarket, a few a run, and keeps them here (kv).
+ */
+export const SERIES_SOURCES_KEY = "kalshi-series-sources";
+export const SERIES_RULE = Object.freeze({ perRun: 8, maxAgeDays: 7, keep: 2000 });
+export type SeriesSources = Record<string, { s: string; at: string }>;
+
+/** The series ticker of a Kalshi listing: the event ticker's first part ("KXTIMEPOY-27" -> "KXTIMEPOY"). */
+export const seriesOf = (eventId: string, id: string): string => String(eventId || id || "").split("-")[0].trim().toUpperCase();
+
+/** One line for a series' sources: "TIME (time.com)", several joined with " / ". "" when none is listed. */
+export function seriesSourceText(list: ReadonlyArray<{ name: string; url: string }>): string {
+  const host = (u: string) => {
+    try {
+      return new URL(u).hostname.replace(/^www\./, "");
+    } catch {
+      return "";
+    }
+  };
+  return list
+    .map((x) => {
+      const h = x.url ? host(x.url) : "";
+      const n = (x.name ?? "").trim();
+      return n && h && !n.toLowerCase().includes(h.toLowerCase()) ? `${n} (${h})` : n || h;
+    })
+    .filter(Boolean)
+    .join(" / ")
+    .slice(0, 160);
+}
+
+/** Which series to read this run: never read first, then the oldest past maxAgeDays; at most perRun. Pure. */
+export function seriesDue(kept: SeriesSources | null | undefined, wanted: readonly string[], now: number): string[] {
+  const R = SERIES_RULE;
+  const age = (k: string) => {
+    const t = kept?.[k]?.at ? Date.parse(kept[k].at) : NaN;
+    return Number.isFinite(t) ? now - t : Infinity;
+  };
+  return [...new Set(wanted.filter(Boolean))]
+    .filter((k) => age(k) > R.maxAgeDays * 86400_000)
+    .sort((a, b) => (age(a) === age(b) ? (a < b ? -1 : 1) : age(b) > age(a) ? 1 : -1))
+    .slice(0, R.perRun);
+}
+
+/** A Kalshi listing whose own rule named no source takes its series' sources, marked as such. Pure. */
+export function withSeriesSource<F extends Pick<Fact, "venue" | "eventId" | "id" | "settles" | "settlesFrom">>(f: F, kept: SeriesSources | null | undefined): F {
+  if (f.venue !== "kalshi" || (f.settles ?? "").trim()) return f;
+  const s = kept?.[seriesOf(f.eventId, f.id)]?.s ?? "";
+  return s ? { ...f, settles: s, settlesFrom: "series" } : f;
+}
+
+// ------------------------------------------------------------------ rows
+
+export type Tested = { badge: "Untested" | "Passed" | "Did not pass" | "Too few to tell"; testId: string | null; record: string };
+export type Leg = { venue: VenueId; side: "yes" | "no"; id: string; url: string; price: number; fee: number; cost: number; size: number | null; quoteAt: string | null; ageMin: number | null };
+
+export type BestBet = {
+  key: string;
+  /** True for a model row whose reference only leans this way: its own range reaches the price. Ranked under every flag. */
+  lean?: boolean;
+  rank: number;
+  score: number;
+  /** How the score was made, in words. */
+  scoreLine: string;
+  eventKey: string;
+  eventTitle: string;
+  /** The outcome or strike in its own words; "" for a plain yes-or-no question. */
+  outcome: string;
+  name: string;
+  /** The side and venue with the best price after fees. A lock-in has a second leg. */
+  leg: Leg;
+  second: Leg | null;
+  /** The same side's cost on the other venue, where the two listings are the same bet. */
+  other: { venue: VenueId; id: string; cost: number } | null;
+  /** The listed side's chance according to the reason, where the reason implies one (outside view, model). */
+  implied?: number | null;
+  cost: number;
+  stale: boolean;
+  staleLine: string | null;
+  lead: string;
+  reason: { type: ReasonType; label: string; sentence: string };
+  /** Weaker reasons that also hold for this outcome and side. */
+  also: Array<{ type: ReasonType; label: string; sentence: string }>;
+  tested: Tested;
+  wrongIf: string;
+  closesAt: string | null;
+  payoff: Payoff;
+  rules: RuleSide[];
+  comparable: Comparable | null;
+  /** A kept set's legs, for a lock-in the regular check found on one exchange. */
+  setLegs: string[];
+  /** The listing the bet drawer opens. */
+  drawer: { venue: VenueId; id: string };
+};
+
+export type SetAside = {
+  key: string;
+  eventTitle: string;
+  outcome: string;
+  name: string;
+  why: "rules differ" | "rules not comparable" | "dead book or too wide" | "no winner possible";
+  reason: string;
+  /** Yes on one venue plus No on the other, after fees, as stored: shown so the reader sees what was set aside. */
+  pairAfterFees: number | null;
+  kalshi: { yes: number | null; no: number | null; ageMin: number | null; url: string };
+  polymarket: { yes: number | null; no: number | null; ageMin: number | null; url: string };
+  rules: RuleSide[];
+};
+
+export type BestBetsHeader = {
+  lockIns: number;
+  outsideGaps: number;
+  modelFlags: number;
+  /** Model rows where the reference leans one way but its own range reaches the price: listed under the flags, never counted as one. */
+  modelLeans: number;
+  savings: number;
+  divergences: number;
+  /** Matched questions read, and how many of them were set aside, by why. */
+  pairs: number;
+  setAside: number;
+  setAsideWhy: Array<{ why: SetAside["why"]; n: number }>;
+  /** Pairs whose stored quotes sum under $1 after fees before any check: the figure the old table led with. */
+  rawUnderDollar: number;
+  /** A gap that was real on paper but smaller than what its quotes' age can move. */
+  belowNoise: number;
+  quotesFrom: string | null;
+  quotesTo: string | null;
+  line: string;
+};
+
+/** One reason's forward record as the page shows it (best-bets-record.ts ReasonRecord, kept loose here so this file imports nothing from it). */
+export type ReasonRecordView = { type: ReasonType; testId: string; state: "collecting" | "passed" | "no edge" | "too few"; judgeOn: string; written: number; first: number; graded: number; voided: number; hits: number; hitRate: number | null; mean: number | null; se: number | null; line: string };
+export type BestBetsPart = { v: 1; at: string; rows: BestBet[]; total: number; setAside: SetAside[]; header: BestBetsHeader; note: string | null; records?: ReasonRecordView[] };
+
+type Cand = Omit<BestBet, "rank" | "also" | "tested" | "lead"> & { merge: string };
+
+const untested = (type: ReasonType, testId: string | null, extra = ""): Tested => ({
+  badge: "Untested",
+  testId,
+  record: `Untested: no registered test of bets listed for this reason has passed.${extra ? ` ${extra}` : ""} A forward record of each day's list starts with its registered test.`.replace(/\s+/g, " "),
+});
+/** What a model row is called when its reference's own range reaches the price. */
+export const MODEL_LEAN_LABEL = "Model lean";
+const signedCents = (x: number) => `${x < 0 ? "−" : "+"}${(Math.abs(x) * 100).toFixed(1)}¢`;
+export const REASON_TESTS: Record<ReasonType, string | null> = { "lock-in": null, "outside-view": "2026-12-12-bet-outside-view-forward", "model-flag": "2026-12-08-picks-bets-forward", "price-saving": null, divergence: null };
+
+const legOf = (f: Fact, side: "yes" | "no", now: number): Leg | null => {
+  const c = sideCost(quoteOf(f), side);
+  return c ? { venue: f.venue, side, id: f.id, url: f.url, price: c.price, fee: c.fee, cost: c.cost, size: c.size, quoteAt: f.seenAt, ageMin: ageMinutes(f.seenAt, now) } : null;
+};
+const quoteOf = (f: Fact): VenueQuote => ({ venue: f.venue, id: f.id, url: f.url, bid: f.bid, ask: f.ask, bidSize: f.bidSize, askSize: f.askSize, feeRate: f.feeRate, settles: f.settles, closesAt: f.closesAt, seenAt: f.seenAt });
+const twoSided = (f: Fact) => f.bid != null && f.ask != null && f.bid > 0 && f.ask < 1 && f.ask > f.bid;
+const older = (a: number | null, b: number | null) => (a == null || b == null ? null : Math.max(a, b));
+const staleLine = (ageMin: number | null) => (ageMin == null ? "The quote's time is not stored: treat the price as stale." : ageMin > BEST_BETS_RULE.staleMinutes ? `Stale: the quote was read ${agoWords(ageMin)}, so this row is ranked lower and the price may be gone.` : null);
+const sizeWords = (l: Leg) => (l.size != null ? `about ${Math.round(l.size).toLocaleString("en-US")} shares at that price` : "size at that price not stored");
+
+export type PairIn = { key: string; kalshi: Fact; polymarket: Fact };
+export type OutsideIn = { venue: VenueId; eventId: string; read: Pick<OutsideSummary, "rows" | "state"> };
+export type MediaIn = { state: string; n7: number; stance: Array<{ outcomeId: string | null; balance: StanceBalance }> };
+export type LockIn = { kind: string; venue: string; title: string; legs: Array<{ event: string; url: string }>; labels?: string[]; profit: number; outlay: number; checkedAt: string; url: string };
+export type Paths = ReadonlyMap<string, ReadonlyArray<readonly [number, number]>>;
+
+export type BestBetsInput = {
+  pairs: readonly PairIn[];
+  /** Ranked reference rows (top-picks.ts rankBets); band A rows are model flags. */
+  flags: readonly BetRow[];
+  outside: readonly OutsideIn[];
+  /** Listings with a large day move or a stored stance, and the media reading of each one's event by `${venue}|${eventId}`. */
+  moved: readonly Fact[];
+  media: ReadonlyMap<string, MediaIn>;
+  locks: readonly LockIn[];
+  /** Every listing a candidate may name, by `${venue}|${id}`. */
+  facts: ReadonlyMap<string, Fact>;
+  paths: Paths;
+};
+
+const fk = (venue: string, id: string) => `${venue}|${id}`;
+
+/** A matched pair that may not be listed, with the specific reason; null when the two are the same bet with live books. */
+export function setAsideOf(p: PairIn, now: number): SetAside | null {
+  const { kalshi: k, polymarket: q } = p;
+  const cmp = comparable(k, q);
+  const ky = sideCost(quoteOf(k), "yes");
+  const kn = sideCost(quoteOf(k), "no");
+  const py = sideCost(quoteOf(q), "yes");
+  const pn = sideCost(quoteOf(q), "no");
+  const ways = [ky && pn ? 1 - (ky.cost + pn.cost) : null, py && kn ? 1 - (py.cost + kn.cost) : null].filter((x): x is number => x != null);
+  const pair = ways.length ? Math.max(...ways) : null;
+  const dead = !twoSided(k) || !twoSided(q);
+  // dataaudit patch B's rule (bet-value.ts pairGapShown): a listing past its close, or known to have had no trade in a
+  // day, is what was left behind, not a live book (the Victoria third-place pair, an election already held).
+  const over = (f: Fact) => !!f.closesAt && Number.isFinite(Date.parse(f.closesAt)) && Date.parse(f.closesAt) <= now;
+  const idle = (f: Fact) => f.volumeDay != null && Number.isFinite(f.volumeDay) && f.volumeDay <= 0;
+  const gone = over(k) || over(q) || idle(k) || idle(q);
+  const wide = pair != null && pair > PAIR_GAP_CEILING;
+  let why: SetAside["why"] | null = null;
+  let reason = "";
+  if (dead || gone || wide) {
+    why = "dead book or too wide";
+    const who = (bad: (f: Fact) => boolean) => (bad(k) && bad(q) ? "Both exchanges" : bad(k) ? "Kalshi" : "Polymarket");
+    reason = dead
+      ? `${!twoSided(k) ? "Kalshi" : "Polymarket"} has no two-sided quote for it (no bid, or no ask), so its price is not a price anyone can trade at: a finished question or an empty book.`
+      : over(k) || over(q)
+        ? `${who(over)} ${over(k) && over(q) ? "list" : "lists"} it as closed already: the event has happened or the listing has ended, and the quotes left are what was left behind, not a price.`
+        : idle(k) || idle(q)
+          ? `${who(idle)} stored no trade in it in the last day: a quote nobody trades at is not a price two listings can be compared on.`
+          : `The two prices are ${cents(pair as number)} a pair apart, more than the ${Math.round(PAIR_GAP_CEILING * 100)}¢ at which two listings can still be one bet: they are different outcomes joined by their wording, or one book has stopped trading.`;
+  } else if (cmp.verdict !== "same") {
+    why = cmp.verdict === "differ" ? "rules differ" : "rules not comparable";
+    reason = cmp.words;
+  }
+  if (!why) return null;
+  return {
+    key: p.key,
+    eventTitle: k.event,
+    outcome: outcomeLabel(k.event, k.outcome),
+    name: fullName(k.event, k.outcome),
+    why,
+    reason,
+    pairAfterFees: pair,
+    kalshi: { yes: ky?.cost ?? null, no: kn?.cost ?? null, ageMin: ageMinutes(k.seenAt, now), url: k.url },
+    polymarket: { yes: py?.cost ?? null, no: pn?.cost ?? null, ageMin: ageMinutes(q.seenAt, now), url: q.url },
+    rules: [ruleSide(k), ruleSide(q)],
+  };
+}
+
+const base = (f: Fact, leg: Leg, now: number, head?: { key: string; title: string }) => ({
+  eventKey: head?.key ?? fk(f.venue, f.eventId || f.id),
+  eventTitle: head?.title ?? f.event,
+  outcome: outcomeLabel(f.event, f.outcome),
+  name: fullName(f.event, f.outcome),
+  leg,
+  cost: leg.cost,
+  closesAt: f.closesAt,
+  payoff: payoff(leg.cost, f.closesAt, now),
+  drawer: { venue: f.venue, id: f.id },
+  setLegs: [] as string[],
+});
+
+/**
+ * Every candidate row from the stored facts, the matched pairs set aside, and the header's counts. A row's own
+ * figures (price, fee, cost, size, quote time) are the cheaper venue's when the two listings are the same bet.
+ */
+export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
+  const R = BEST_BETS_RULE;
+  const cands: Cand[] = [];
+  const setAside: SetAside[] = [];
+  let rawUnderDollar = 0;
+  let belowNoise = 0;
+  const sameBet = new Map<string, Fact>(); // venue|id -> the same bet on the other venue
+  const canon = new Map<string, string>(); // venue|id -> the merge key of its pair
+  const badPair = new Set<string>(); // listings whose pair was set aside
+  // One heading for a question listed on both exchanges: Kalshi's event stands for the pair.
+  const headOf = new Map<string, { key: string; title: string }>();
+  const head = (f: Fact) => headOf.get(fk(f.venue, f.id));
+  const pathOf = (f: Fact) => input.paths.get(fk(f.venue, f.id)) ?? null;
+  const noise = (f: Fact) => ageMove(ageMinutes(f.seenAt, now), pathOf(f)).move;
+
+  // ---- matched pairs: lock-ins, savings, and the pairs that are not the same bet
+  for (const p of input.pairs) {
+    const { kalshi: k, polymarket: q } = p;
+    const aside = setAsideOf(p, now);
+    const raw = aside ? aside.pairAfterFees : null;
+    if (aside) {
+      if (raw != null && raw > 0.001) rawUnderDollar += 1;
+      setAside.push(aside);
+      badPair.add(fk(k.venue, k.id));
+      badPair.add(fk(q.venue, q.id));
+      continue;
+    }
+    sameBet.set(fk(k.venue, k.id), q);
+    sameBet.set(fk(q.venue, q.id), k);
+    canon.set(fk(k.venue, k.id), `pair|${p.key}`);
+    canon.set(fk(q.venue, q.id), `pair|${p.key}`);
+    const pairHead = { key: fk(k.venue, k.eventId || k.id), title: k.event };
+    headOf.set(fk(k.venue, k.id), pairHead);
+    headOf.set(fk(q.venue, q.id), pairHead);
+    const cmp = comparable(k, q);
+    const rules = [ruleSide(k), ruleSide(q)];
+    const allow = noise(k) + noise(q);
+    const age = older(ageMinutes(k.seenAt, now), ageMinutes(q.seenAt, now));
+    // Lock-in: Yes on one plus No on the other under $1 after both fees, by more than the quotes' age can move.
+    const ways = (
+      [
+        [legOf(k, "yes", now), legOf(q, "no", now)],
+        [legOf(q, "yes", now), legOf(k, "no", now)],
+      ] as Array<[Leg | null, Leg | null]>
+    )
+      .filter((w): w is [Leg, Leg] => !!w[0] && !!w[1])
+      .map(([y, n]) => ({ y, n, left: 1 - (y.cost + n.cost) }))
+      .sort((a, b) => b.left - a.left);
+    const best = ways[0];
+    if (best && best.left > 0.001) {
+      rawUnderDollar += 1;
+      if (best.left > allow) {
+        const outlay = best.y.cost + best.n.cost;
+        const ret = best.left / outlay;
+        const f = best.y.venue === "kalshi" ? k : q;
+        cands.push({
+          ...base(f, best.y, now, pairHead),
+          key: `lock-in:${p.key}`,
+          merge: `pair|${p.key}|lock`,
+          second: best.n,
+          other: null,
+          cost: outlay,
+          payoff: payoff(outlay, [k.closesAt, q.closesAt].filter((x): x is string => !!x).sort().pop() ?? null, now),
+          score: ret * freshness(age),
+          scoreLine: `return after both fees ${(ret * 100).toFixed(1)}% × freshness ${freshness(age)} (older quote ${agoWords(age)})`,
+          stale: age == null || age > R.staleMinutes,
+          staleLine: staleLine(age),
+          reason: {
+            type: "lock-in",
+            label: REASON_LABEL["lock-in"],
+            sentence: `Yes on ${VENUE[best.y.venue]} at ${cents(best.y.price)} plus No on ${VENUE[best.n.venue]} at ${cents(best.n.price)} costs ${cents(outlay)} with both fees (${cents(best.y.fee)} and ${cents(best.n.fee)}) and pays $1 whichever way it settles: ${cents(best.left)} a pair, more than the ${cents(allow)} these quotes' age can move. Both listings name ${k.settles} and close within a day of each other. ${sizeWords(best.y)} on the Yes leg, ${sizeWords(best.n)} on the No leg.`,
+          },
+          wrongIf: "It is wrong if the two listings settle differently after all (a void on one, a different reading of the source, an early close), or if either quote is gone or smaller than shown before both legs fill: a pair needs both.",
+          rules,
+          comparable: cmp,
+        });
+      } else belowNoise += 1;
+    }
+    // Saving: the same side cheaper on one venue after both fees.
+    for (const side of ["yes", "no"] as const) {
+      const a = legOf(k, side, now);
+      const b = legOf(q, side, now);
+      if (!a || !b) continue;
+      const [cheap, dear] = a.cost <= b.cost ? [a, b] : [b, a];
+      const saving = dear.cost - cheap.cost;
+      if (saving <= 0.001) continue;
+      if (saving <= allow) {
+        belowNoise += 1;
+        continue;
+      }
+      const f = cheap.venue === "kalshi" ? k : q;
+      cands.push({
+        ...base(f, cheap, now, pairHead),
+        key: `price-saving:${p.key}:${side}`,
+        merge: `pair|${p.key}|${side}`,
+        second: null,
+        other: { venue: dear.venue, id: dear.id, cost: dear.cost },
+        score: (saving - allow) * freshness(age),
+        scoreLine: `saving ${cents(saving)} less ${cents(allow)} for the quotes' age × freshness ${freshness(age)}`,
+        stale: age == null || age > R.staleMinutes,
+        staleLine: staleLine(age),
+        reason: {
+          type: "price-saving",
+          label: REASON_LABEL["price-saving"],
+          sentence: `${sideName(side, f.event, f.outcome)} costs ${cents(cheap.cost)} with the fee on ${VENUE[cheap.venue]} against ${cents(dear.cost)} on ${VENUE[dear.venue]}: ${cents(saving)} less for the same contract (${sizeWords(cheap)}). A saving on a bet you already want, not an edge: it says nothing about whether ${side === "yes" ? "Yes" : "No"} is right.`,
+        },
+        wrongIf: "It is wrong if the two listings are not the same contract after all (read both rules), or the cheaper quote is gone by the time you look.",
+        rules,
+        comparable: cmp,
+      });
+    }
+  }
+
+  // ---- kept sets that pay whatever happens (the regular check's live prices)
+  for (const l of input.locks) {
+    if (!(l.profit >= 0.005) || !(l.outlay >= 0.005)) continue;
+    const age = ageMinutes(l.checkedAt, now);
+    const ret = l.profit / l.outlay;
+    const venue: VenueId = l.venue === "polymarket" ? "polymarket" : "kalshi";
+    const labels = (l.labels ?? []).filter(Boolean);
+    const leg: Leg = { venue, side: "yes", id: "", url: l.url, price: l.outlay, fee: 0, cost: l.outlay, size: null, quoteAt: l.checkedAt, ageMin: age };
+    cands.push({
+      key: `lock-in:set:${l.kind}:${l.title}`,
+      merge: `set|${l.kind}|${l.title}`,
+      eventKey: `set|${l.title}`,
+      eventTitle: l.title,
+      outcome: "",
+      name: l.title,
+      leg,
+      second: null,
+      other: null,
+      cost: l.outlay,
+      closesAt: null,
+      payoff: { days: null, perShare: l.profit, pct: ret, annual: null, line: `The set costs $${l.outlay.toFixed(2)} and pays $${(l.outlay + l.profit).toFixed(2)} whichever way it settles: ${(ret * 100).toFixed(1)}% after fees, at the sizes the check found. The money is tied up until every leg settles.` },
+      drawer: { venue, id: "" },
+      setLegs: l.legs.map((g, i) => `${labels[i] ? `${labels[i]}: ` : ""}${g.event}`),
+      score: ret * freshness(age),
+      scoreLine: `return after fees ${(ret * 100).toFixed(1)}% × freshness ${freshness(age)} (checked ${agoWords(age)})`,
+      stale: age == null || age > R.staleMinutes,
+      staleLine: age != null && age > R.staleMinutes ? `Stale: the check ran ${agoWords(age)}; these prices move fast and may be gone.` : null,
+      reason: {
+        type: "lock-in",
+        label: REASON_LABEL["lock-in"],
+        sentence: `${l.kind === "cross" ? "A pair across the two exchanges" : `A set of ${l.legs.length} bets on ${VENUE[venue] ?? "one exchange"}`} cost $${l.outlay.toFixed(2)} and pays $${(l.outlay + l.profit).toFixed(2)} whichever way it settles, at the live prices and sizes the regular check read ${agoWords(age)}: $${l.profit.toFixed(2)} after fees.`,
+      },
+      wrongIf: "It is wrong if a leg's price or size is gone before every leg fills, or a leg is voided: the set pays only when all of it is held.",
+      rules: [],
+      comparable: null,
+    });
+  }
+
+  // ---- the outside view differs by more than its spread, the cost to act and the quote's age
+  let viewsRead = 0;
+  for (const o of input.outside) {
+    if (o.read.state !== "same") continue;
+    const ids = new Set(o.read.rows.filter((r) => r.relation === "same").flatMap((r) => r.pairs.map((x) => x.outcomeId)));
+    for (const id of ids) {
+      const f = input.facts.get(fk(o.venue, id));
+      if (!f || f.price == null || !twoSided(f)) continue;
+      // The other exchange's price counts only when the two listings are the same bet.
+      const rows = badPair.has(fk(f.venue, f.id)) || !sameBet.has(fk(f.venue, f.id)) ? o.read.rows.filter((r) => r.kind !== "exchange") : o.read.rows;
+      const view: OutsideView = outsideView(f.venue, { id: f.id, label: outcomeLabel(f.event, f.outcome) || f.event, price: f.price, bid: f.bid, ask: f.ask, feeRate: f.feeRate }, { rows, state: o.read.state }, null, now);
+      viewsRead += 1;
+      if (!view.beyond || view.gap == null || view.cost == null || view.chance == null) continue;
+      const side = view.gap > 0 ? "yes" : "no";
+      const here = legOf(f, side, now);
+      if (!here) continue;
+      const allow = noise(f);
+      const left = Math.abs(view.gap) - view.cost - (view.spread ?? 0) - allow;
+      if (!(left > 0)) {
+        if (Math.abs(view.gap) - view.cost - (view.spread ?? 0) > 0) belowNoise += 1;
+        continue;
+      }
+      // The best price for that side: the other venue's when it is the same bet and cheaper.
+      const there = sameBet.get(fk(f.venue, f.id));
+      const thereLeg = there ? legOf(there, side, now) : null;
+      const useThere = !!(there && thereLeg && thereLeg.cost < here.cost);
+      const leg = useThere ? (thereLeg as Leg) : here;
+      const lf = useThere ? (there as Fact) : f;
+      const srcW = R.sources[Math.min(view.n, R.sources.length) - 1];
+      const fr = freshness(leg.ageMin);
+      const sideChance = side === "yes" ? view.chance : 1 - view.chance;
+      cands.push({
+        ...base(lf, leg, now, head(f)),
+        key: `outside-view:${f.venue}:${f.id}:${side}`,
+        merge: `${canon.get(fk(f.venue, f.id)) ?? fk(f.venue, f.id)}|${side}`,
+        second: null,
+        other: there && thereLeg ? { venue: useThere ? f.venue : there.venue, id: useThere ? f.id : there.id, cost: useThere ? here.cost : thereLeg.cost } : null,
+        implied: sideChance,
+        score: left * srcW * fr,
+        scoreLine: `gap ${cents(Math.abs(view.gap))} less cost ${cents(view.cost)}, spread ${cents(view.spread ?? 0)} and age ${cents(allow)} = ${cents(left)} × ${srcW} for ${view.n} ${view.n === 1 ? "source" : "sources"} × freshness ${fr}`,
+        stale: leg.ageMin == null || leg.ageMin > R.staleMinutes,
+        staleLine: staleLine(leg.ageMin),
+        reason: {
+          type: "outside-view",
+          label: REASON_LABEL["outside-view"],
+          sentence: `${view.n === 1 ? "One outside source puts" : `${view.n} independent outside sources put`} ${side === "yes" ? "Yes" : "No"} at ${pctOf(sideChance)} (${view.sources.map((s) => `${s.name} ${pctOf(side === "yes" ? s.chance : 1 - s.chance)}`).join(", ")}) against ${cents(leg.cost)} here with the fee: ${cents(Math.abs(view.gap))} from the market's ${pctOf(view.market as number)}, more than the cost to act (${cents(view.cost)})${view.spread != null ? `, the sources' own spread (${cents(view.spread)})` : ""} and what the quote's age can move (${cents(allow)}) together.${view.n === 1 ? " It rests on one source." : ""}`,
+        },
+        wrongIf: `It is wrong if the outside ${view.n === 1 ? "source is" : "sources are"} off and the market is right: whether such a gap says anything the price does not is exactly what its test measures, and it has not been judged. ${view.change}`,
+        rules: there && sameBet.has(fk(f.venue, f.id)) ? [ruleSide(f.venue === "kalshi" ? f : there), ruleSide(f.venue === "kalshi" ? there : f)] : [ruleSide(f)],
+        comparable: there ? comparable(f.venue === "kalshi" ? f : there, f.venue === "kalshi" ? there : f) : null,
+      });
+    }
+  }
+
+  // ---- the site's own reference clears its whole range after the fee
+  for (const r of input.flags) {
+    if ((r.band !== "A" && r.band !== "B") || !r.side || r.cost == null || r.price == null || r.fee == null || r.nearEdge == null || r.centreEdge == null || r.chance == null || r.near == null || r.far == null) continue;
+    // Band B: the reference's centre beats the cost but its own range reaches the price. A lean, listed under every flag.
+    const lean = r.band === "B";
+    if (lean && !(r.centreEdge > 0)) continue;
+    const venue: VenueId = r.venue === "polymarket" ? "polymarket" : "kalshi";
+    const f = input.facts.get(fk(venue, r.id));
+    const event = f?.event ?? r.title;
+    const outcome = f?.outcome ?? "";
+    const age = ageMinutes(r.quoteAt, now);
+    const leg: Leg = { venue, side: r.side, id: r.id, url: r.url, price: r.price, fee: r.fee, cost: r.cost, size: r.size, quoteAt: r.quoteAt, ageMin: age };
+    const fam = SPECS[r.family];
+    const rel = r.familyState === "passed" ? 1 : 0.25;
+    const there = sameBet.get(fk(venue, r.id));
+    cands.push({
+      eventKey: (f && head(f)?.key) || fk(venue, r.eventId || r.id),
+      eventTitle: (f && head(f)?.title) || event,
+      outcome: outcomeLabel(event, outcome),
+      name: f ? fullName(event, outcome) : r.title,
+      leg,
+      cost: r.cost,
+      closesAt: r.closesAt,
+      payoff: payoff(r.cost, r.closesAt, now),
+      drawer: { venue, id: r.id },
+      setLegs: [],
+      key: `model-flag:${venue}:${r.id}:${r.side}`,
+      implied: r.chance,
+      ...(lean ? { lean: true } : {}),
+      merge: `${canon.get(fk(venue, r.id)) ?? fk(venue, r.id)}|${r.side}`,
+      second: null,
+      other: null,
+      score: lean ? r.centreEdge * rel * freshness(age) : r.nearEdge * rel * freshness(age),
+      scoreLine: `${lean ? `a lean, under every flag: ${cents(r.centreEdge)} left at the reference's centre` : `${cents(r.nearEdge)} left at the range's near end`} × ${rel} (${r.familyState === "passed" ? "its reference passed its test" : "its reference is untested"}) × freshness ${freshness(age)}`,
+      stale: age == null || age > R.staleMinutes,
+      staleLine: staleLine(age),
+      reason: {
+        type: "model-flag",
+        label: lean ? MODEL_LEAN_LABEL : REASON_LABEL["model-flag"],
+        sentence: `The site's ${fam.label.toLowerCase()} reference puts ${r.side === "yes" ? "Yes" : "No"} at ${pctOf(r.chance)} (its own range ${pctOf(Math.min(r.near, r.far))} to ${pctOf(Math.max(r.near, r.far))}) against a cost of ${cents(r.cost)} with the fee: ${lean ? `${cents(r.centreEdge)} a share is left if the reference is exactly right, but its own range reaches the price (${signedCents(r.nearEdge)} at the near end), so this is a lean, not a flag.` : `${cents(r.nearEdge)} a share is left even at the range's near end.`}${r.reasons.length ? ` From ${r.reasons.join("; ")}.` : ""} That kind of reference is ${r.familyState === "passed" ? "tested and passed" : r.familyState === "no edge" ? "tested and did not pass" : "untested"}.`,
+      },
+      wrongIf: `It is wrong if the reference is off by more than its own range (the true chance of ${r.side === "yes" ? "Yes" : "No"} under ${pctOf(r.cost)}), or the quote has moved since it was read.`,
+      rules: f ? (there ? [ruleSide(venue === "kalshi" ? f : there), ruleSide(venue === "kalshi" ? there : f)] : [ruleSide(f)]) : [],
+      comparable: f && there ? comparable(venue === "kalshi" ? f : there, venue === "kalshi" ? there : f) : null,
+    });
+  }
+
+  // ---- news and price apart (untested)
+  for (const f of input.moved) {
+    if (f.price == null || !twoSided(f) || (f.ask as number) - (f.bid as number) > R.maxSpread || f.dollarsDay < R.minDollars) continue;
+    const m = input.media.get(fk(f.venue, f.eventId || f.id));
+    if (!m) continue; // No reading stored for the event: "no news" cannot be told from "not looked".
+    const move = f.changeDay;
+    const st = m.stance.find((s) => s.outcomeId === f.id)?.balance ?? null;
+    let side: "yes" | "no" | null = null;
+    let sentence = "";
+    let wrongIf = "";
+    let value = 0;
+    if (move != null && Math.abs(move) >= R.moveNoNews && m.n7 === 0 && (m.state === "none" || m.state === "older")) {
+      // The price moved with no matched story in 7 days: the lean is back toward where it was.
+      side = move > 0 ? "no" : "yes";
+      value = Math.abs(move);
+      sentence = `The price moved ${move > 0 ? "up" : "down"} ${Math.round(Math.abs(move) * 100)} points in a day to ${pctOf(f.price)}, and no story matched to this question is stored from the last 7 days. A move with no news the site can find sometimes fades; the lean is back toward where it was. Untested.`;
+      wrongIf = "It is wrong if the move had a cause the site's news sources did not carry (most do): the market usually knows first.";
+    } else if (st && st.reliable && (st.trend === "more toward yes" || st.trend === "more toward no") && move != null && Math.abs(move) < R.flat) {
+      side = st.trend === "more toward yes" ? "yes" : "no";
+      value = (st.now.yes + st.now.no) / 100;
+      sentence = `Matched headlines moved ${st.trend === "more toward yes" ? "toward yes" : "toward no"} (${st.now.yes} for yes, ${st.now.no} for no, ${st.now.neutral} neither in 7 days; ${st.prior.yes}, ${st.prior.no}, ${st.prior.neutral} the week before) while the price moved under a point in a day (${pctOf(f.price)}). Untested: a count of headlines is not a chance.`;
+      wrongIf = "It is wrong if the price already holds what the headlines say (the usual case), or the stance reading misjudged the headlines.";
+    }
+    if (!side) continue;
+    const leg = legOf(f, side, now);
+    if (!leg) continue;
+    cands.push({
+      ...base(f, leg, now, head(f)),
+      key: `divergence:${f.venue}:${f.id}:${side}`,
+      merge: `${canon.get(fk(f.venue, f.id)) ?? fk(f.venue, f.id)}|${side}`,
+      second: null,
+      other: null,
+      score: value * freshness(leg.ageMin),
+      scoreLine: `size of the divergence ${value.toFixed(2)} × freshness ${freshness(leg.ageMin)}; ranked after every other reason`,
+      stale: leg.ageMin == null || leg.ageMin > R.staleMinutes,
+      staleLine: staleLine(leg.ageMin),
+      reason: { type: "divergence", label: REASON_LABEL.divergence, sentence },
+      wrongIf,
+      rules: [ruleSide(f)],
+      comparable: null,
+    });
+  }
+
+  // ---- one row per outcome and side: the strongest reason stands, the others are listed under it
+  const tier = (t: ReasonType) => R.order.indexOf(t);
+  const sorted = [...cands].sort((a, b) => tier(a.reason.type) - tier(b.reason.type) || Number(!!a.lean) - Number(!!b.lean) || b.score - a.score || (a.key < b.key ? -1 : 1));
+  const seen = new Map<string, BestBet>();
+  const kept: BestBet[] = [];
+  const perEvent = new Map<string, number>();
+  const counts: Record<ReasonType, number> = { "lock-in": 0, "outside-view": 0, "model-flag": 0, "price-saving": 0, divergence: 0 };
+  let leans = 0;
+  for (const c of sorted) {
+    const had = seen.get(c.merge);
+    if (had) {
+      had.also.push(c.reason);
+      continue;
+    }
+    if (c.lean) leans += 1;
+    else counts[c.reason.type] += 1;
+    const { merge: _merge, ...rest } = c;
+    const row: BestBet = { ...rest, rank: 0, also: [], tested: testedOf(c), lead: leadOf(c) };
+    seen.set(c.merge, row);
+    const n = perEvent.get(c.eventKey) ?? 0;
+    if (n >= R.perEvent) continue;
+    perEvent.set(c.eventKey, n + 1);
+    kept.push(row);
+  }
+  const rows = kept.slice(0, R.top).map((r, i) => ({ ...r, rank: i + 1 }));
+
+  const whyN = new Map<SetAside["why"], number>();
+  for (const s of setAside) whyN.set(s.why, (whyN.get(s.why) ?? 0) + 1);
+  const times = [...input.pairs.flatMap((p) => [p.kalshi.seenAt, p.polymarket.seenAt]), ...rows.map((r) => r.leg.quoteAt)].filter((x): x is string => !!x).sort();
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const header: BestBetsHeader = {
+    lockIns: counts["lock-in"],
+    outsideGaps: counts["outside-view"],
+    modelFlags: counts["model-flag"],
+    modelLeans: leans,
+    savings: counts["price-saving"],
+    divergences: counts.divergence,
+    pairs: input.pairs.length,
+    setAside: setAside.length,
+    setAsideWhy: [...whyN].map(([why, n]) => ({ why, n })).sort((a, b) => b.n - a.n),
+    rawUnderDollar,
+    belowNoise,
+    quotesFrom: times[0] ?? null,
+    quotesTo: times[times.length - 1] ?? null,
+    line: `${counts["lock-in"] === 0 ? "No true lock-in right now" : plural(counts["lock-in"], "true lock-in", "true lock-ins")}; ${plural(counts["outside-view"], "outside-view gap", "outside-view gaps")} beyond cost (${viewsRead} outcomes had an outside source); ${plural(counts["model-flag"], "model flag", "model flags")}${leans ? ` and ${plural(leans, "weaker model lean", "weaker model leans")}` : ""}; ${plural(counts["price-saving"], "price saving", "price savings")}; ${plural(counts.divergence, "news-and-price divergence", "news-and-price divergences")}. ${setAside.length} of ${input.pairs.length} matched questions set aside as not the same bet.`,
+  };
+  return { v: 1, at: new Date(now).toISOString(), rows, total: kept.length, setAside: [...setAside].sort((a, b) => (b.pairAfterFees ?? -1) - (a.pairAfterFees ?? -1) || (a.key < b.key ? -1 : 1)), header, note: null };
+}
+
+/** The part with nothing in it and a line saying why, for a picture built when the stored rows could not be read. */
+export function emptyBestBets(now: number, note: string): BestBetsPart {
+  return { ...buildBestBets({ pairs: [], flags: [], outside: [], moved: [], media: new Map(), locks: [], facts: new Map(), paths: new Map() }, now), note };
+}
+
+function testedOf(c: Cand): Tested {
+  const t = c.reason.type;
+  if (t === "lock-in") return untested(t, REASON_TESTS[t], "The sum is arithmetic on quotes; whether lock-ins listed here could be filled and settled as one bet is not yet recorded.");
+  if (t === "outside-view") return untested(t, REASON_TESTS[t], "The outside view's own forward test is judged once on 2027-06-30.");
+  if (t === "model-flag") return untested(t, REASON_TESTS[t], "Each day's top reference picks are written down and graded; that test is judged on 2027-06-30.");
+  if (t === "price-saving") return untested(t, null, "Paying less for the same contract needs no forecast, but that the two listings settled the same way is not yet recorded.");
+  return untested(t, null);
+}
+
+/** What the row may say first. Firm wording only once its reason's test has passed; today none has. */
+function leadOf(c: Cand): string {
+  if (c.reason.type === "lock-in") return "Lock-in as listed (untested)";
+  if (c.reason.type === "price-saving") return `Cheapest ${c.leg.side === "yes" ? "Yes" : "No"}: ${VENUE[c.leg.venue]}`;
+  return `Our lean: ${c.leg.side === "yes" ? "Yes" : "No"} (untested)`;
+}
+
+/** Rows grouped under their event's heading, events in the order of their best row. Ranks stay the list's own. */
+export function groupByEvent(rows: readonly BestBet[]): Array<{ eventKey: string; title: string; rows: BestBet[] }> {
+  const out: Array<{ eventKey: string; title: string; rows: BestBet[] }> = [];
+  const at = new Map<string, number>();
+  for (const r of rows) {
+    const i = at.get(r.eventKey);
+    if (i == null) {
+      at.set(r.eventKey, out.length);
+      out.push({ eventKey: r.eventKey, title: r.eventTitle, rows: [r] });
+    } else out[i].rows.push(r);
+  }
+  return out;
+}
+
+/** "How this is ranked", as the page prints it: the fixed order and every weight. */
+export function rankingText(): string[] {
+  const R = BEST_BETS_RULE;
+  const fresh = `${R.fresh.map(([m, w]) => `${w} up to ${m >= 60 ? `${m / 60} h` : `${m} min`}`).join(", ")}, ${R.freshOld} older`;
+  return [
+    `Rows are ordered by reason type first, always in this order: lock-ins, outside-view gaps, model flags, price savings, news-and-price divergences. A weaker reason never outranks a stronger one.`,
+    `Lock-ins: by the return after both fees (what is left of $1, over what the pair costs), times a freshness weight for the older of the two quotes (${fresh}).`,
+    `Outside-view gaps: the gap between the outside view and the market, less the cost to act, the outside sources' own spread and what the quote's age can move; times ${R.sources[0]} for one source, ${R.sources[1]} for two, ${R.sources[2]} for three or more; times the same freshness weight.`,
+    `Model flags: what is left after the fee at the near end of the reference's own range, times 1 if that kind of reference passed its test and 0.25 while it is untested, times freshness. A model lean (the reference's centre beats the cost but its own range reaches the price) is listed under every flag, by what is left at the centre, and is never counted as a flag.`,
+    `Price savings: the saving after both fees less what the two quotes' age can move, times freshness.`,
+    `Divergences: by the size of the day's move (or the number of headlines taking a side), last of all.`,
+    `What a quote's age can move: where the site holds a price path for the market, the largest move that path made over a span as long as the quote's age; otherwise ${(R.agePerHour * 100).toFixed(0)}¢ for each hour of age, at most ${(R.ageCap * 100).toFixed(0)}¢ (a written-down allowance, not a measurement). A gap no larger than that is not listed as a gap.`,
+    `A quote read more than ${R.staleMinutes} minutes ago is marked stale. At most ${R.perEvent} rows from one question, ${R.top} rows in all. An outcome with two reasons is one row: the stronger reason stands and the other is listed under it.`,
+    `A matched pair is the same bet only when both listings name the same settlement source, close within a day of each other, both have a bid and an ask, and are no more than ${Math.round(PAIR_GAP_CEILING * 100)}¢ a pair apart, and neither is past its close or untraded for a day. Kalshi names most sources on the series rather than in a market's rule: where its rule names none, the source Kalshi lists for the series is used, and the row says so. Every other pair is set aside and never ranked.`,
+  ];
+}
+

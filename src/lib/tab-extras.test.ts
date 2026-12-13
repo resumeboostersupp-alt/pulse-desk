@@ -2,7 +2,7 @@
 //   node --experimental-strip-types --test src/lib/tab-extras.test.ts
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cftcKey, changesFrom, cotLine, futuresGroup, pairOf, parseCboeCloses, rateGap, yieldCards, pctText, levelText, type Close } from "./tab-extras.ts";
+import { cftcKey, changesFrom, cotLine, futuresGroup, pairOf, parseCboeCloses, rateGap, yieldCards, pctText, levelText, rateDateWords, emptyRowNote, type Close } from "./tab-extras.ts";
 import { forgetTabExtras, loadFuturesExtra, loadFxExtra, yahooCloses } from "./tab-extras.server.ts";
 
 const DAY = 86400_000;
@@ -168,4 +168,20 @@ test("the context table keeps the bars' own changes, and holds them back when th
   assert.deepEqual([bnd.d1, bnd.w1, bnd.m1, bnd.y1, bnd.barOff], [null, null, null, null, true]);
   assert.equal(bnd.price, 1.2507);
   assert.equal(BAR_OFF_LIMIT, 0.02);
+});
+
+// dataaudit M31 (2026-12-12): "EUR policy rate … as of Dec 12, 2026" (a Saturday, the read day of a daily level series).
+test("a policy rate names the day it was set when the series shows it", () => {
+  const day = (d: string) => d;
+  assert.equal(rateDateWords({ bank: "European Central Bank", date: "2026-12-12", since: "2026-06-11" }, day), "European Central Bank, set 2026-06-11; in force 2026-12-12");
+  assert.equal(rateDateWords({ bank: "Swiss National Bank", date: "2026-09-25", since: null }, day), "Swiss National Bank, as of 2026-09-25");
+});
+
+// dataaudit M17 (2026-12-12): a context row of dashes with no reason.
+test("a context row with no figures says why", () => {
+  const none = { price: null, closes: 0, d1: null, w1: null, m1: null, y1: null };
+  assert.equal(emptyRowNote(none), "no daily closes stored for this market yet (the live list prices it)");
+  assert.equal(emptyRowNote({ ...none, price: 4.1, closes: 1 }), "only 1 daily close stored, too few for a change");
+  assert.equal(emptyRowNote({ ...none, price: 4.1, closes: 30, d1: 0.01 }), null);
+  assert.equal(emptyRowNote({ ...none, barOff: true }), null);
 });

@@ -551,7 +551,10 @@ export async function computeBoard(sql: Sql, opts: { now?: Date; until?: number;
   // The after-hours mover kind (after-hours.server.ts writes it each extended-hours read; off in browsers until switched on).
   const [ah] = await sql<{ value: unknown }>`select value from kv where key = 'after-hours-alerts'`;
   const ahEvents = ((ah ? asJson<{ events?: AlertEvent[] }>(ah.value) : null)?.events ?? []).filter((e) => e && typeof e.id === "string" && e.kind === "after-hours-mover");
-  const groups = [firings.flatMap((f) => boardEvents(f.asOf, [f])), moveEvents(spikes?.day ?? day, moves), sentimentEvents(sToday, sBefore), sqEvents, ahEvents];
+  // A commodity crossing the Tight line in Potential shortages (shortages.server.ts writes it; off in browsers until switched on).
+  const [sh] = await sql<{ value: unknown }>`select value from kv where key = 'shortages-alerts'`;
+  const shEvents = ((sh ? asJson<{ events?: AlertEvent[] }>(sh.value) : null)?.events ?? []).filter((e) => e && typeof e.id === "string" && e.kind === "shortage-level");
+  const groups = [firings.flatMap((f) => boardEvents(f.asOf, [f])), moveEvents(spikes?.day ?? day, moves), sentimentEvents(sToday, sBefore), sqEvents, ahEvents, shEvents];
   const events = mergeEvents(groups, KEEP_EVENTS);
   const alerts: AlertStore = {
     at: now.toISOString(),

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Quote } from "@/lib/market.functions";
 import type { ExtraRow } from "@/lib/tab-extras.functions";
-import { countText, levelText, pctText } from "@/lib/tab-extras";
+import { countText, emptyRowNote, levelText, pctText } from "@/lib/tab-extras";
 import { ReadAt } from "@/components/ui/read-at";
 import { useSavedView } from "@/components/tabs-upgrade";
 import { sortBy } from "@/lib/tabs-upgrade";
@@ -146,6 +146,7 @@ export function ExtraTable({ rows, groups, extra, hideCot = false, name = "extra
                       </>
                     )}
                     {r.changes.barOff && <span className="block text-xs text-muted" title="The newest daily bar for this market is more than 2% from the live price, so the changes that rest on the bars are not shown.">daily bar disagrees with the live price</span>}
+                    {emptyRowNote(r.changes) && <span className="block text-xs text-muted">{emptyRowNote(r.changes)}</span>}
                   </td>
                   <td className="py-1.5 pr-3 text-right font-mono">{levelText(r.changes.price)}</td>
                   {[r.changes.d1, r.changes.w1, r.changes.m1, r.changes.y1].map((x, i) => (

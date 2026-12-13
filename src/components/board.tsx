@@ -16,6 +16,8 @@ import { EDGE_WORD, edgeForSignal, splitByEdge, type EdgeRow } from "@/lib/edge-
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { PageHeader } from "@/components/ui/page-header";
 import { Fold } from "@/components/ui/fold";
+import { SiteLink } from "@/components/ui/site-link";
+import { boardSummaryRows } from "@/lib/board-summary";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { WatchStar, readWatch, useWatchSymbols, WATCH_EVENT, type WatchKind } from "@/components/watch-star";
 
@@ -324,6 +326,39 @@ export function BoardTab({ onOpen }: { onOpen?: (symbol: string, name: string | 
               </div>
             ) : (
               <p className="text-sm text-muted">No signal on the board has shown an edge after realistic trading costs yet, so none is shown as a pick. The {context.length} that passed a test are below as context, each with what it showed after costs.</p>
+            )}
+            {/* tabs1 stage A: the folded signals, one open line each, so the first view is not one closed fold. */}
+            {context.length > 0 && (
+              <Panel label="Every signal on the board, one line each">
+                <PanelHeader eyebrow="At a glance" title="Every signal that passed a test, one line each">
+                  <p>What each names today and what it showed after realistic trading costs. Its full card, with every name and its forward record, is in the fold below.</p>
+                </PanelHeader>
+                <div className="overflow-x-auto px-4 pb-3 sm:px-5">
+                  <table className="w-full text-left text-sm">
+                    <thead className="text-xs text-muted">
+                      <tr className="border-b border-border">
+                        <th className="py-1.5 pr-3 font-medium">Signal</th>
+                        <th className="py-1.5 pr-3 font-medium">Names today</th>
+                        <th className="py-1.5 pr-3 font-medium">Passed</th>
+                        <th className="py-1.5 font-medium">After costs</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {boardSummaryRows([...picks, ...context], (id) => { const e = edgeForSignal(edgeLedger, id); return e ? EDGE_WORD[e.verdict] : null; }).map((r) => (
+                        <tr key={r.id} className="border-b border-border last:border-0 align-top">
+                          <td className="py-1.5 pr-3">{r.name}</td>
+                          <td className="py-1.5 pr-3 text-xs text-muted">{r.names}</td>
+                          <td className="py-1.5 pr-3 text-xs">{r.passed}</td>
+                          <td className="py-1.5 text-xs">{r.afterCosts}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <p className="mt-2 text-xs text-muted">
+                    Today's open buying windows, with why each is open: <SiteLink to={{ tab: "windows" }} className="underline underline-offset-2">Open windows</SiteLink>.
+                  </p>
+                </div>
+              </Panel>
             )}
             {context.length > 0 && (
               <Panel>

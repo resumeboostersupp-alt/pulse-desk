@@ -86,3 +86,16 @@ test("a change that rounds to zero is written without a sign (bug sweep 3: \"▶
   assert.equal(arrowPct(0), "▶ 0.0%");
   assert.equal(arrowPct(-0.002), "▶ −0.2%");
 });
+
+// dataaudit M14 (2026-12-12): one card read "about 7 quarters" (latest quarter's burn) and "about 7.5 quarters of
+// runway" (the average burn): the average's line names its basis.
+test("the runway line names the quarters its average burn is taken over", () => {
+  const flows: FlowQuarter[] = [
+    { end: "2026-03-31", cash: 100, shortTerm: 0, ocf: -10 },
+    { end: "2026-06-30", cash: 90, shortTerm: 0, ocf: -12 },
+    { end: "2026-09-30", cash: 80, shortTerm: 0, ocf: -8 },
+  ];
+  const cp = cashPile(flows, "2026-12-01")!;
+  assert.equal(cp.ocfQuarters, 3);
+  assert.match(cashPileLines(cp).runway, /\/qtr \(average of the last 3 quarters\), about 8\.0 quarters of runway at that average$/);
+});

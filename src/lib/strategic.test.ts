@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { STRATEGIC, STRATEGIC_CHECKED, STRATEGIC_DROPPED, type StrategicRow } from "./strategic-data.ts";
 import { IMPORTANCE, MATERIAL_IDS } from "./strategic-importance.ts";
-import { allRecipients, biggestAction, byMaterial, capNow, closeOnOrAfter, firstAction, moveSince, newAwardBody, newAwardsFrom, passes, shareOfCap, sortRows, tableRow, totalOf, usdShort, AWARD_GROUPS } from "./strategic.ts";
+import { allRecipients, biggestAction, byMaterial, capNow, closeOnOrAfter, firstAction, moveSince, newAwardBodies, newAwardsFrom, passes, shareOfCap, sortRows, tableRow, totalOf, usdShort, AWARD_GROUPS, AWARD_NAMES_PER_SEARCH } from "./strategic.ts";
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -130,14 +130,23 @@ test("new awards: exact recipient match, known awards and strangers ignored, eac
   assert.match(out.UAMY[0].link, /^https:\/\/www\.usaspending\.gov\/award\//);
 });
 
-test("the search bodies ask each award group for every listed recipient since the check date", () => {
+test("the search bodies ask each award group for every listed recipient since the check date, at most 8 names a search", () => {
+  // USAspending answers 503 to a search naming more than about 10 recipients (2026-12-13: 8 names 200; 12, 16, 22
+  // and all 29 names 503), so every collector run since the list grew failed its award check (debugall A4).
   assert.equal(AWARD_GROUPS.length, 3);
+  assert.ok(AWARD_NAMES_PER_SEARCH <= 8);
   for (const g of AWARD_GROUPS) {
-    const b = JSON.parse(newAwardBody(g, "2026-12-20"));
-    assert.deepEqual(b.filters.award_type_codes, g.codes);
-    assert.deepEqual(b.filters.time_period, [{ start_date: STRATEGIC_CHECKED, end_date: "2026-12-20" }]);
-    assert.equal(b.filters.recipient_search_text.length, allRecipients().length);
-    assert.ok(b.fields.includes(g.amountField) && b.fields.includes("generated_internal_id"));
+    const bodies = newAwardBodies(g, "2026-12-20").map((x) => JSON.parse(x));
+    assert.equal(bodies.length, Math.ceil(allRecipients().length / AWARD_NAMES_PER_SEARCH));
+    const names: string[] = [];
+    for (const b of bodies) {
+      assert.ok(b.filters.recipient_search_text.length >= 1 && b.filters.recipient_search_text.length <= AWARD_NAMES_PER_SEARCH, `${b.filters.recipient_search_text.length} names in one search`);
+      assert.deepEqual(b.filters.award_type_codes, g.codes);
+      assert.deepEqual(b.filters.time_period, [{ start_date: STRATEGIC_CHECKED, end_date: "2026-12-20" }]);
+      assert.ok(b.fields.includes(g.amountField) && b.fields.includes("generated_internal_id"));
+      names.push(...b.filters.recipient_search_text);
+    }
+    assert.deepEqual(names, allRecipients(), "every listed recipient once, in order");
   }
 });
 

@@ -2,6 +2,7 @@ import { cardReads } from "@/lib/card-reads";
 import { createServerFn } from "@tanstack/react-start";
 import { eventKey } from "@/lib/feed-math";
 import { impliedMiddle, matchFields, withCursor, type CardReadFull, type Field, type FieldMatch, type Outcome } from "@/lib/odds";
+import { matchInputs } from "@/lib/politics-stored";
 import { crowdPick, ourPick, type CrowdPick, type OurPick, type PickOutcome } from "@/lib/econ-pick";
 
 export type { CardReadFull, Field, FieldMatch, Outcome } from "@/lib/odds";
@@ -321,8 +322,14 @@ async function readPolitics(): Promise<Politics> {
   ]);
   if (kalshiRead.partial) failed.unshift("Kalshi");
   const kalshiAll = kalshiRead.fields;
-  // Matching looks at every event; the page then shows the busiest few from each venue.
-  const matches = matchFields(kalshiAll, polyAll).slice(0, 8);
+  // Matching looks at every event read live AND the busiest 200 stored political events of each venue (debugall A5):
+  // the live read covers only part of Kalshi's list, so the big events were rarely both in hand and no pair was found.
+  // A pair priced from the store says when its prices were stored. The page then shows the busiest few from each venue.
+  const stored = await (async () => {
+    const [{ getSql }, { storedPoliticsFields }] = await Promise.all([import("@/lib/db"), import("@/lib/politics-stored.server")]);
+    return storedPoliticsFields(await getSql());
+  })().catch(() => ({ kalshi: [] as Field[], poly: [] as Field[], failed: true }));
+  const matches = matchFields(matchInputs(kalshiAll, stored.kalshi), matchInputs(polyAll, stored.poly)).slice(0, 8);
   const trim = (field: Field): Field => ({ ...field, rules: undefined, outcomes: field.outcomes.slice(0, 5) });
   // Each shown question gets the crowd's pick and ours. All of them are asked at once and the whole round is given
   // twenty seconds: a question whose sources have not answered by then shows the crowd's pick as ours.

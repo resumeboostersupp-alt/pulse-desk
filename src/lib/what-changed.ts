@@ -10,7 +10,9 @@
 //   bets        the exchange prices written down each day (estimates kind "crowd"): the largest moves in a price
 //               between the two newest days;
 //   filings     House members' trades filed since the session before (congress_trades);
-//   tests       registered tests whose verdict changed, kept by the collector's "verdict snapshot" step.
+//   tests       registered tests whose verdict changed, kept by the collector's "verdict snapshot" step;
+//   commodities level changes in Potential shortages (kv "shortages:levels", kept by the shortages step), moves into
+//               or out of Tight first.
 //
 // A change is NOT a call. Each group carries the standing of the reading it is a change IN (its test and verdict),
 // and a group with fewer than two snapshots says so instead of showing nothing.
@@ -19,7 +21,7 @@ import { EVIDENCE_RULE, FAMILY_IDS, confluenceOf, unpackLeans, CONFLUENCE_ID } f
 import { TEST_ID, SECTION_LABEL, type Section } from "./top-picks.ts";
 import type { Tab } from "./nav.ts";
 
-export type ChangeGroupId = "evidence" | "price" | "picks" | "bets" | "filings" | "tests";
+export type ChangeGroupId = "evidence" | "price" | "picks" | "bets" | "filings" | "tests" | "commodities";
 export type ChangeItem = {
   /** Stable within its group. */
   key: string;
@@ -208,6 +210,25 @@ export function testChanges(flips: readonly VerdictFlip[], snapshotAt: string | 
   return { ...base, span: `last ${FLIP_DAYS} days`, total: recent.length, items, empty: recent.length ? null : `No test was registered and no verdict changed in the last ${FLIP_DAYS} days.` };
 }
 
+// ------------------------------------------------------------------ commodity supply levels
+
+export type ShortageLevelChange = { id: string; name: string; from: string | null; to: string | null; day: string; score: number | null };
+export const SHORTAGE_DAYS = 7;
+const TIGHT_WORDS = ["Tight", "Shortage signals"];
+const LEVEL_ORDER = ["Normal", "Tightening", "Tight", "Shortage signals"];
+
+export function shortageChanges(changes: readonly ShortageLevelChange[], nowMs: number): ChangeGroup {
+  const base = { id: "commodities" as const, title: "Commodity supply levels that changed", standing: "The tightness score describes today's stocks, curve and prices; the part with a history showed no edge on price, and the whole score is untested.", testId: "2026-12-12-shortage-tightness-forward", tab: "commodities" as Tab };
+  const recent = changes.filter((c) => nowMs - Date.parse(`${c.day}T00:00:00Z`) <= SHORTAGE_DAYS * 86400_000);
+  const crosses = (c: ShortageLevelChange) => TIGHT_WORDS.includes(c.to ?? "") !== TIGHT_WORDS.includes(c.from ?? "");
+  const sorted = [...recent].sort((a, b) => Number(crosses(b)) - Number(crosses(a)) || b.day.localeCompare(a.day) || a.name.localeCompare(b.name));
+  const items = sorted.slice(0, TOP_N).map((c): ChangeItem => {
+    const up = LEVEL_ORDER.indexOf(c.to ?? "") > LEVEL_ORDER.indexOf(c.from ?? "");
+    return { key: `${c.id}:${c.day}:${c.to}`, title: c.name, text: `${c.from ?? "Too little to say"} to ${c.to ?? "too little to say"} on ${c.day}${c.score != null ? ` (score ${Math.round(c.score)} of 100)` : ""}${TIGHT_WORDS.includes(c.to ?? "") && !TIGHT_WORDS.includes(c.from ?? "") ? ": now reads tight." : "."}`, link: { tab: "commodities" }, tone: up ? "up" : "down" };
+  });
+  return { ...base, span: `last ${SHORTAGE_DAYS} days`, total: recent.length, items, empty: recent.length ? null : `No commodity's supply level changed in the last ${SHORTAGE_DAYS} days.` };
+}
+
 // ------------------------------------------------------------------ the whole
 
 export type WhatChanged = { at: string; day: string | null; prevDay: string | null; groups: ChangeGroup[]; headline: string; notes: string[] };
@@ -216,6 +237,6 @@ export function changedHeadline(groups: readonly ChangeGroup[], day: string | nu
   const n = groups.reduce((s, g) => s + g.total, 0);
   if (!day || !prevDay) return "The stores hold fewer than two sessions, so there is nothing to compare yet.";
   if (!n) return `Nothing in the site's own readings changed between the ${prevDay} and ${day} sessions.`;
-  const parts = groups.filter((g) => g.total > 0).map((g) => `${g.total} ${{ evidence: "in the evidence families", price: "new price flags", picks: "on the pick lists", bets: "bet prices", filings: "stocks with new House filings", tests: "registered tests" }[g.id]}`);
+  const parts = groups.filter((g) => g.total > 0).map((g) => `${g.total} ${{ evidence: "in the evidence families", price: "new price flags", picks: "on the pick lists", bets: "bet prices", filings: "stocks with new House filings", tests: "registered tests", commodities: "commodity supply levels" }[g.id]}`);
   return `Since the ${prevDay} session: ${parts.join(", ")}. The largest of each are below.`;
 }

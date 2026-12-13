@@ -544,6 +544,8 @@ export type EventCard = {
   onBoth: boolean;
   seenAt: string | null;
   pick: MarketPick | null;
+  /** Set when the event is a one-winner question whose stored outcomes are not the whole of it (audit M4): no pick is named. */
+  partial?: FieldCoverage | null;
   record: { cell: RecordCell; pooled: boolean } | null;
   site: SitePick;
   money: MoneyItem[];
@@ -557,15 +559,49 @@ const sideCost = (side: "yes" | "no", q: { bid: number | null; ask: number | nul
   return c != null && c > 0 && c < 1 ? c : null;
 };
 
+/** Stored outcomes of a one-winner question whose Yes prices total under this are not the whole question (audit M4). */
+export const FIELD_WHOLE = 0.85;
+export type FieldCoverage = { total: number; n: number; whole: boolean; line: string };
+
+/**
+ * Whether the stored outcomes of a one-winner question are the whole question: their Yes prices should total about
+ * 100%. Under FIELD_WHOLE the list is partial and no outcome may be called the favourite or the field complete (audit
+ * M4: "Market's pick: Nationals 3.0%" from outcomes totalling 5%). null when no outcome is part of a one-winner
+ * question or nothing is priced. Pure.
+ */
+export function fieldCoverage(outcomes: ReadonlyArray<{ price: number | null; exclusive: boolean }>): FieldCoverage | null {
+  if (!outcomes.some((o) => o.exclusive)) return null;
+  const priced = outcomes.filter((o) => o.price != null && Number.isFinite(o.price));
+  if (!priced.length) return null;
+  const total = priced.reduce((s, o) => s + (o.price as number), 0);
+  const whole = total >= FIELD_WHOLE;
+  return { total, n: priced.length, whole, line: whole ? "" : `Only ${priced.length} of this question's outcomes ${priced.length === 1 ? "is" : "are"} stored, totalling ${Math.round(total * 100)}%: not the whole question, so no favourite is named from them.` };
+}
+
 /**
  * The market's pick for an event. A field (one outcome must win, two or more priced): the highest-priced outcome, Yes
  * on it (ties by name). A single bet: the likelier side, named when the listing names both sides. Several separate
  * lines (a ladder or a list of yes-or-no questions): the most traded line's likelier side, named with its line. The
  * chance is the stored price's; the break-even is the ask plus the taker fee (Kalshi on a 100-contract order).
  */
+/**
+ * A field (one outcome must win) of which only a part is stored: its stored outcomes' prices add to less than half.
+ * Returns that total, or null when the stored list can stand for the whole question. The top-priced outcome of a
+ * part is not the market's favourite ("Market's pick: Nationals 3.0%" when the stored outcomes added to 5%).
+ */
+export const PARTIAL_FIELD_BELOW = 0.5;
+export function partialField(rows: Pick<CardBet, "price" | "exclusive">[]): number | null {
+  if (!rows.some((r) => r.exclusive)) return null;
+  const priced = rows.filter((r) => r.price != null && Number.isFinite(r.price));
+  if (!priced.length) return null;
+  const total = priced.reduce((s, r) => s + (r.price as number), 0);
+  return total < PARTIAL_FIELD_BELOW ? total : null;
+}
+
 export function marketPick(rows: CardBet[], exclusive: boolean, otherFor: (r: CardBet) => OtherSide | null): MarketPick | null {
   const priced = rows.filter((r) => r.price != null);
   if (!priced.length) return null;
+  if (partialField(rows) != null) return null;
   let from: CardBet;
   let side: "yes" | "no";
   let label: string;
@@ -720,7 +756,10 @@ export function buildCards(rows: CardBet[], opts: { venue: "kalshi" | "polymarke
     const closes = list.map((r) => r.closesAt).filter((x): x is string => !!x).sort()[0] ?? null;
     const seen = list.map((r) => r.seenAt).filter((x): x is string => !!x).sort();
     const subject = subjectOf(head.category, head.event);
-    const pick = marketPick(list, exclusive, otherFor);
+    // A one-winner question whose stored outcomes are only part of it names no pick (audit M4).
+    const cover = fieldCoverage(list);
+    const partial = cover && !cover.whole ? cover : null;
+    const pick = partial ? null : marketPick(list, exclusive, otherFor);
     const oi = list.map((r) => r.openInterest).filter((x): x is number => x != null && Number.isFinite(x));
     const card: EventCard = {
       key,
@@ -738,6 +777,7 @@ export function buildCards(rows: CardBet[], opts: { venue: "kalshi" | "polymarke
       onBoth,
       seenAt: seen[seen.length - 1] ?? null,
       pick,
+      partial,
       record: pick ? recordFor(opts.cells, head.venue, subject, pick.chance) : null,
       site: { state: "none" },
       money: [],

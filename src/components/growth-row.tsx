@@ -105,12 +105,15 @@ export function CashAndMargin({ t }: { t: RowTrend }) {
             {m.map((x, i) => (
               <span key={x.end} title={`Quarter to ${x.end}`} className={i > 0 ? (x.margin > m[i - 1].margin + 0.005 ? "text-up" : x.margin < m[i - 1].margin - 0.005 ? "text-down" : "") : ""}>
                 {i > 0 ? " → " : ""}
+                {x.approx ? "≈" : ""}
                 {Math.round(x.margin * 100)}%
               </span>
             ))}
           </span>
         ) : (
-          <span className="font-mono">–</span>
+          <span className="font-mono" title={t.marginsWhy ?? undefined}>
+            –{t.marginsWhy ? <span className="font-sans text-muted"> ({t.marginsWhy})</span> : null}
+          </span>
         )}
       </p>
       <div>

@@ -115,7 +115,7 @@ test("the read and the snapshot step, on stored rows only", async () => {
   const w = await whatChanged(sql, NOW);
   assert.deepEqual([w.day, w.prevDay, w.notes], ["2026-12-14", "2026-12-11", []]);
   const by = Object.fromEntries(w.groups.map((g) => [g.id, g]));
-  assert.deepEqual(w.groups.map((g) => g.id), ["evidence", "price", "picks", "bets", "filings", "tests"]);
+  assert.deepEqual(w.groups.map((g) => g.id), ["evidence", "price", "picks", "bets", "filings", "tests", "commodities"]);
   assert.deepEqual(by.evidence.items.map((i) => i.key), ["AAA"]);
   assert.deepEqual(by.price.items.map((i) => i.key), ["AAA"], "BBB's high was already there");
   assert.deepEqual(by.picks.items.map((i) => i.text), ["New on Big movers to watch at rank 1."], "a one-place move is not listed; the 12-01 list is older than the two compared");

@@ -26,6 +26,15 @@ export function marketClock(ms: number): MarketClock {
   return { session, next, halfDay, holiday, day };
 }
 
+/**
+ * Whether the Live tab should open in its closed-market view (tabs1 stage A): a weekend, a holiday or the overnight
+ * hours, when "Right now" can only say "closed" and "nothing in the last 15 minutes". Pre-market and after hours
+ * still trade, so they keep the live view.
+ */
+export function marketShut(c: Pick<MarketClock, "session">): boolean {
+  return c.session === "closed" || c.session === "overnight";
+}
+
 /** "3 h 12 min", "45 min", "2 d 4 h". */
 export function countdown(ms: number): string {
   if (!(ms > 0)) return "now";

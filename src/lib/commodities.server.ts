@@ -102,7 +102,7 @@ async function getJson(get: Getter, url: string, headers?: Record<string, string
 const yahoo = { "User-Agent": YAHOO_UA };
 
 /** Spark answers for many symbols, twenty a request, two requests at a time. */
-async function sparkAll(get: Getter, symbols: string[], range: "5d" | "2y" | "10y", interval: "1d"): Promise<Map<string, Close[]>> {
+export async function sparkAll(get: Getter, symbols: string[], range: "5d" | "2y" | "10y", interval: "1d"): Promise<Map<string, Close[]>> {
   const out = new Map<string, Close[]>();
   const parts = chunks(symbols);
   for (let i = 0; i < parts.length; i += 2) {

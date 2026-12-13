@@ -157,6 +157,8 @@ export const TAB_ALIASES: Readonly<Record<string, Tab>> = {
   "model-portfolio": "portfolio",
   "1k": "challenge", "1k-challenge": "challenge",
   "what-works": "works", passed: "works", "what-passed": "works",
+  // tabs1 merges: the families' own names.
+  proof: "works", "proof-and-tests": "works", "prediction-markets": "kalshi", exchanges: "kalshi", "event-bets": "kalshi",
   tests: "report", test: "report", verdicts: "report", register: "report", health: "report", "daily-check": "report",
   "track-record": "record", collector: "record",
   "how-the-model-works": "model", method: "model", scorecard: "model",
@@ -231,4 +233,79 @@ export function recentToShow(recent: readonly string[], opts: { current: string;
   const out: string[] = [];
   for (const id of recent) if (!hide.has(id) && !out.includes(id) && isTab(id)) out.push(id);
   return out.slice(0, opts.max ?? 4);
+}
+
+/**
+ * Merged tabs (tabs1, owner 2026-12-13: "Yes merge all the tabs"; proposals in research/tabs1-review.md section 5).
+ * A merged tab is a family: one entry in the menu, and a row of parts across the top of each of its pages. Nothing is
+ * deleted: every part keeps its own id, address (?tab=), sub-tabs (?v=, remembered per id), pinned cards ("tab:id"),
+ * pins, recents and search entries, so every old link lands on the same page, now shown as a part of its family.
+ * The menu shows the host's entry under the family's name; choosing it opens the part used last (else the host).
+ */
+export type TabFamily = {
+  /** The part the menu entry stands in for: its place in the menu is the family's place. */
+  host: Tab;
+  label: string;
+  hint: string;
+  /** In the order the part row shows them; the host first. */
+  parts: ReadonlyArray<{ tab: Tab; label: string }>;
+  /** Which proposal of the review this is (1 to 11). */
+  proposal: number;
+  /** A plain line the part row carries on every part (proposal 4: "none of these passed"). */
+  note?: string;
+};
+
+export const TAB_FAMILIES: readonly TabFamily[] = [
+  { proposal: 1, host: "kalshi", label: "Bets", hint: "Event bets and their prices on Kalshi, on Polymarket, and the same bet on both", parts: [{ tab: "kalshi", label: "Kalshi" }, { tab: "polymarket", label: "Polymarket" }, { tab: "bets", label: "Both exchanges" }] },
+  { proposal: 2, host: "works", label: "Proof", hint: "What passed a test, every registered test and its verdict, and how the model works", parts: [{ tab: "works", label: "What passed" }, { tab: "report", label: "Tests" }, { tab: "model", label: "How the model works" }] },
+  { proposal: 3, host: "econ", label: "Economy", hint: "The economic calendar, the Fed and money markets, and the macro tests", parts: [{ tab: "econ", label: "Calendar" }, { tab: "macro", label: "Macro tests" }] },
+  { proposal: 5, host: "crypto", label: "Crypto prices", hint: "Coins live, fund flows, derivatives, and developer activity", parts: [{ tab: "crypto", label: "Prices and flows" }, { tab: "cryptodev", label: "Developer activity" }] },
+  { proposal: 6, host: "desk", label: "My desk", hint: "Your watchlists, the cards you pinned from any page, and what you own", parts: [{ tab: "desk", label: "Watchlists and pins" }, { tab: "holdings", label: "Holdings" }] },
+  { proposal: 4, host: "plays", label: "Model lists", hint: "The month's top-ranked stocks, the model picks score, the model portfolio and the $1K challenge; none has passed a test", note: "None of these four lists has passed a registered test: each is shown with its record, not as a pick.", parts: [{ tab: "plays", label: "Top-ranked (monthly)" }, { tab: "picks", label: "Model picks score" }, { tab: "portfolio", label: "Model portfolio" }, { tab: "challenge", label: "$1K challenge" }] },
+  { proposal: 7, host: "windows", label: "Buying windows", hint: "Only signals that passed a test: the open windows, and today's board of every rule's flags", parts: [{ tab: "windows", label: "Open windows" }, { tab: "board", label: "Today's board" }] },
+  { proposal: 8, host: "nfl", label: "NFL", hint: "Games, lines and the model; player props and usage", parts: [{ tab: "nfl", label: "Games" }, { tab: "props", label: "Player props" }] },
+  { proposal: 10, host: "screener", label: "Screener", hint: "Filter every instrument; chart patterns and revenue jumps; tested, nothing held", parts: [{ tab: "screener", label: "Screener" }, { tab: "setups", label: "Chart patterns" }] },
+];
+
+/** The family a page belongs to, or null for a page on its own. */
+export function familyOf(tab: string | null | undefined): TabFamily | null {
+  if (!tab) return null;
+  return TAB_FAMILIES.find((f) => f.parts.some((p) => p.tab === tab)) ?? null;
+}
+
+/** The menu entry a page sits under: its family's host, or the page itself. */
+export const menuIdOf = (tab: Tab): Tab => familyOf(tab)?.host ?? tab;
+
+/** The name of a page wherever it is listed on its own (pins, recents, search): "Bets › Polymarket", or its label. */
+export function pageTitle(tab: Tab): string {
+  const f = familyOf(tab);
+  const part = f?.parts.find((p) => p.tab === tab);
+  if (f && part) return `${f.label} › ${part.label}`;
+  return navItem(tab)?.label ?? tab;
+}
+
+/**
+ * The menu as drawn: every group, with each family shown once (at its host's place, under the family's name) and its
+ * other parts reached through the family's part row. NAV itself keeps every page, so every lookup by id still works.
+ */
+export const MENU: NavGroup[] = NAV.map((g) => ({
+  ...g,
+  items: g.items.flatMap((item) => {
+    const f = familyOf(item.id);
+    if (!f) return [item];
+    if (f.host !== item.id) return [];
+    return [{ ...item, label: f.label, hint: f.hint, was: [...(item.was ?? []), item.label] }];
+  }),
+})).filter((g) => g.items.length > 0);
+export const MENU_ITEMS: NavItem[] = MENU.flatMap((g) => g.items);
+
+/** The page a family's menu entry opens: the part used last (newest first in `recent`), else the host. */
+export function familyTarget(host: Tab, recent: readonly string[]): Tab {
+  const f = familyOf(host);
+  if (!f || f.host !== host) return host;
+  for (const id of recent) {
+    const part = f.parts.find((p) => p.tab === id);
+    if (part) return part.tab;
+  }
+  return host;
 }

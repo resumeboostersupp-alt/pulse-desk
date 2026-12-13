@@ -5,7 +5,7 @@
 // anything missing, and its method in a closed fold. No new host: prices from the same live feeds as the monitor,
 // everything else from the site's own store or existing loaders.
 import type { ReactNode } from "react";
-import { View, ViewBar } from "@/components/ui/page-views";
+import { DefaultIsEmpty, View, ViewBar } from "@/components/ui/page-views";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Panel, PanelHeader } from "@/components/ui/panel";
@@ -16,7 +16,7 @@ import { readWatch } from "@/components/watch-star";
 import { fmt, pct } from "@/lib/signals";
 import { ageText, type LiveKind } from "@/lib/live-hub";
 import { useLivePrices, type LivePrice } from "@/lib/use-live-prices";
-import { countdown, marketClock, PULSE, SECTORS, sparkPath, yieldChangeBp } from "@/lib/live-top";
+import { countdown, marketClock, marketShut, PULSE, SECTORS, sparkPath, yieldChangeBp } from "@/lib/live-top";
 import { SESSION_WORD } from "@/lib/desk-figures";
 import { loadLiveTopFn, type LiveTop } from "@/lib/live-top.functions";
 import { loadNewsBoard, type NewsBoard } from "@/lib/news-board.functions";
@@ -155,6 +155,7 @@ export function LiveTopBlocks({ universe = [], children }: { universe?: readonly
     const id = window.setInterval(() => setNow(Date.now()), 1_000);
     return () => window.clearInterval(id);
   }, []);
+  const shut = marketShut(marketClock(now));
   const [watch, setWatch] = useState<string[]>([]);
   useEffect(() => {
     const read = () => setWatch(readWatch().map((w) => w.symbol.toUpperCase()));
@@ -218,16 +219,30 @@ export function LiveTopBlocks({ universe = [], children }: { universe?: readonly
           The clock, the big markets, today's dated events and the names you follow, first. The full monitor of every market is below.
         </PanelHeader>
         <ClockLine now={now} />
-        <div className="grid grid-cols-2 gap-px border-t border-border bg-border sm:grid-cols-3 lg:grid-cols-5">
-          {PULSE.map((p) => (
-            <Tile key={p.id} id={p.id} label={p.label} p={live.prices.get(p.id)} trail={(day?.sparks[p.id]?.closes.length ?? 0) > 1 ? day?.sparks[p.id]?.closes : trail.get(p.id)} now={now} />
-          ))}
-        </div>
+        {(() => {
+          const tiles = (
+            <div className="grid grid-cols-2 gap-px border-t border-border bg-border sm:grid-cols-3 lg:grid-cols-5">
+              {PULSE.map((p) => (
+                <Tile key={p.id} id={p.id} label={p.label} p={live.prices.get(p.id)} trail={(day?.sparks[p.id]?.closes.length ?? 0) > 1 ? day?.sparks[p.id]?.closes : trail.get(p.id)} now={now} />
+              ))}
+            </div>
+          );
+          // tabs1 stage A: with the market shut the tiles mostly read "closed", so they fold and the page opens on
+          // today's dated events and the movers (the "Movers and sectors" sub-tab) instead of "Right now".
+          return shut ? (
+            <Fold summary="The big markets' last prices" hint="US stocks are shut; coins and some futures still trade" className="border-t border-border">
+              {tiles}
+            </Fold>
+          ) : (
+            tiles
+          );
+        })()}
         <Fold summary="How the pulse strip is read" hint="feeds and sparklines" className="border-t border-border">
           <p className="text-sm text-muted">Prices come from the same free feeds as the monitor below (Yahoo's stream and poll; Coinbase for coins). Day change is from the previous close; for coins, over 24 hours; for spot gold (Pyth), from Pyth's 5 PM ET close (its daily break, New York time), shown – until one is stored; the 10-year yield's change is in basis points. Futures are delayed 10 minutes by the exchange and Cboe's VIX and 10-year index 15 minutes, so their tiles say Delayed. The sparkline is today's chart in 5-minute closes from one batched Yahoo read a minute (for futures and coins, the trading day so far as Yahoo counts it); where Yahoo has none (spot gold), it is the prices seen since you opened this page, one point every 30 seconds.{day?.error ? ` The day read failed: ${day.error}.` : ""} A tile with no price shows –.</p>
         </Fold>
       </Panel>
 
+      <DefaultIsEmpty tab="live" empty={shut} />
       <ViewBar />
       <View k="now tape"><LiveNowBlocks now={now} data={liveNow?.now ?? null} unavailable={liveNow?.unavailable ?? null} prices={live.prices} universe={universe} betMoves={top?.top?.betMoves ?? []} /></View>
 

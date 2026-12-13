@@ -167,7 +167,7 @@ export function businessLine(r: Pick<CardRow, "facts" | "trend">): string {
     const yoy = f.yoy != null && Number.isFinite(f.yoy) ? (capped ? "more than 10 times a year ago" : Math.abs(f.yoy) < 0.005 ? "flat on a year ago" : `${f.yoy > 0 ? "up" : "down"} ${f.exact ? "" : "about "}${pct0(Math.abs(f.yoy)).replace(/^\+/, "")} on a year ago`) : f.yearAgo === 0 ? "up from nil a year ago" : "no year-ago quarter to compare";
     parts.push(f.revenue > 0 ? `Latest quarter (to ${f.latestEnd}) revenue ${fmtUsd(f.revenue, 1)}, ${yoy}` : `No revenue in the latest quarter (to ${f.latestEnd})`);
     if (f.noBurn) parts.push("no cash burn");
-    else if (f.runway != null) parts.push(f.runway < 1 ? "cash covers less than a quarter" : f.runway > 40 ? "cash covers more than 40 quarters" : `cash covers about ${Math.round(f.runway)} quarter${Math.round(f.runway) === 1 ? "" : "s"}`);
+    else if (f.runway != null) parts.push(`${f.runway < 1 ? "cash covers less than a quarter" : f.runway > 40 ? "cash covers more than 40 quarters" : `cash covers about ${Math.round(f.runway)} quarter${Math.round(f.runway) === 1 ? "" : "s"}`} at the latest quarter's burn`);
   } else {
     const r0 = r.trend?.runway;
     parts.push("No revenue figure on file");

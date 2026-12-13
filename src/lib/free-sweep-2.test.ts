@@ -130,6 +130,10 @@ test("DefiLlama: stablecoin supply and changes; chains; DEX volume", () => {
   assert.ok(d.total24h > 1e10);
   assert.equal(d.change1d, 1.93);
   assert.ok(d.top.length === 5 && d.top[0].volume24h >= d.top[1].volume24h);
+  // dataaudit M30: Kalshi (DefiLlama category "Prediction Market") is not a decentralised exchange of coins.
+  assert.ok(!d.top.some((x) => x.name === "Kalshi"));
+  assert.deepEqual(d.prediction?.names, ["Kalshi"]);
+  assert.ok(d.prediction!.volume24h > 0);
   assert.equal(parseStables({}), null);
   assert.equal(parseDexs({ total24h: 0 }), null);
 });

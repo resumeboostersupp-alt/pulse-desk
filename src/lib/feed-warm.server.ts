@@ -62,6 +62,11 @@ export const WARM_JOBS: Readonly<Record<string, WarmJob>> = {
       return ALL([m.loadCommodityPrices(d), m.loadCommodityCurves(d), m.loadCommoditySeasons(d), m.loadCommodityCot(d), m.loadPetroleum(d), m.loadGasStorage(d), m.loadWasde(d), m.loadRealYields(d), m.loadWorldPrices(d), m.loadFaoFood(d), cash.loadCashPrices(d)]);
     },
   },
+  // EIA weekly days of supply (shortages.server.ts): three pages on www.eia.gov, one at a time, when over six hours old.
+  shortages: { budgetMs: 22_000, run: async (d) => (await import("./shortages.server.ts")).loadEiaDays(d) },
+  // Daily closes of the companies, funds and futures in the commodity companies list (commodity-companies.server.ts):
+  // Yahoo spark, twenty symbols a request, two at a time, about thirteen requests once in 20 hours.
+  "commodity companies": { budgetMs: 40_000, run: async (d) => (await import("./commodity-companies.server.ts")).loadCommoditySensitivity(d) },
   keyless: { budgetMs: 33_000, run: async (d) => (await import("./keyed-sources.server.ts")).warmKeylessFeeds(d.until, { sql: d.sql }) },
   "crypto derivatives": { budgetMs: 14_000, run: async (d) => { const m = await import("./crypto-derivatives.server.ts"); return ALL([m.loadDeribitVol(d), m.loadCrossFunding(d), m.loadOkxPositioning(d), m.loadKrakenFutures(d), m.loadBitfinexMargin(d)]); } },
   "crypto options": { budgetMs: 12_000, run: async (d) => { const m = await import("./options-flow-crypto.server.ts"); return ALL([m.loadDeribitBigTrades(d), m.loadDeribitOptionsSummary(d)]); } },

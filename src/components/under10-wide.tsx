@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadUnder10Wide, type WideLoad, type WideRow } from "@/lib/under10-wide.functions";
-import { ABOVE_SESSIONS, GROWTH_BANDS, NO_FILTERS, RUNWAY_BANDS, passesWide, type GrowthBand, type RunwayBand, type WideFilters } from "@/lib/under10-wide";
+import { ABOVE_SESSIONS, GROWTH_BANDS, NO_FILTERS, NO_SECTOR, RUNWAY_BANDS, passesWide, reportCell, whyShort, type GrowthBand, type RunwayBand, type WideFilters } from "@/lib/under10-wide";
 import { nextReport } from "@/lib/growth-row";
 import { newYorkNow } from "@/lib/nyse-calendar";
 import { View } from "@/components/ui/page-views";
@@ -18,6 +18,7 @@ import { AMBER, BADGE_LOOK } from "@/components/growth-row";
 import { GrowthCardFor } from "@/components/growth-card";
 import { useCatalystIndex } from "@/components/catalysts";
 import { SqueezeChips, useSqueezeMap } from "@/components/squeeze-watch";
+import { marketHref } from "@/lib/market-address";
 
 const money = (x: number) => (Number.isFinite(x) ? `$${x.toFixed(x < 2 ? 3 : 2)}` : "–");
 const pct0 = (x: number | null) => (x == null || !Number.isFinite(x) ? "–" : x >= 9 ? ">10x" : fmtPct(x, 0));
@@ -107,6 +108,7 @@ export function Under10Wide() {
               <select value={filters.sector} onChange={(e) => set({ sector: e.target.value })} aria-label="Sector" className="min-h-8 rounded-md border border-border bg-surface px-1.5">
                 <option value="">Every sector</option>
                 {sectors.map((s) => (<option key={s} value={s}>{s}</option>))}
+                {(view?.rows ?? []).some((r) => !r.sec) && <option value={NO_SECTOR}>No sector on file ({n((view?.rows ?? []).filter((r) => !r.sec).length)})</option>}
               </select>
               <select value={filters.growth} onChange={(e) => set({ growth: e.target.value as GrowthBand })} aria-label="Revenue growth" className="min-h-8 rounded-md border border-border bg-surface px-1.5">
                 {GROWTH_BANDS.map(([k, label]) => (<option key={k} value={k}>{label}</option>))}
@@ -168,7 +170,7 @@ export function Under10Wide() {
                       {r.st !== "ok" ? (
                         <td colSpan={5} className={`py-1.5 pr-3 ${r.st === "unread" ? AMBER : "text-muted"}`} title={r.why ?? undefined}>
                           {r.st === "unread" ? QUEUED : r.why?.startsWith("No recent quarterly figures") ? r.why.split(". ")[0] : "no usable quarters on file"}
-                          {r.st !== "unread" && r.why && !r.why.startsWith("No recent quarterly figures") ? <span className="text-muted">: {r.why.length > 90 ? `${r.why.slice(0, 88)}…` : r.why}</span> : null}
+                          {r.st !== "unread" && r.why && !r.why.startsWith("No recent quarterly figures") ? <span className="text-muted">: {whyShort(r.why)}</span> : null}
                         </td>
                       ) : (
                         <>
@@ -192,7 +194,7 @@ export function Under10Wide() {
                         </>
                       )}
                       <td className="py-1.5 pr-3" onClick={(e) => e.stopPropagation()}><SqueezeChips symbol={r.s} map={sq} /></td>
-                      <td className={`whitespace-nowrap py-1.5 pr-3 ${rep?.late ? AMBER : "text-muted"}`} title={rep ? `${rep.text} (${rep.basis})` : undefined}>{rep ? `${rep.basis === "earnings date (confirmed)" ? "" : "~"}${rep.date}` : "–"}</td>
+                      <td className={`whitespace-nowrap py-1.5 pr-3 ${rep?.late ? AMBER : "text-muted"}`} title={rep ? `${rep.text} (${rep.basis})` : undefined}>{reportCell(rep)}</td>
                     </tr>
                   );
                 }}
@@ -214,7 +216,7 @@ export function Under10Wide() {
           >
             <GrowthCardFor key={openRow.s} symbol={openRow.s} name={openRow.n} heading={false} />
             <p className="mt-2 text-xs text-muted">
-              <a href={`/s/${encodeURIComponent(openRow.s)}`} className="underline decoration-border underline-offset-2 hover:text-fg hover:decoration-fg">Open {openRow.s}&apos;s page</a> for its chart, filings, options and news. {NO_LIVE_RECORD[0].toUpperCase()}{NO_LIVE_RECORD.slice(1)}.
+              <a href={marketHref(openRow.s)} className="underline decoration-border underline-offset-2 hover:text-fg hover:decoration-fg">Open {openRow.s}&apos;s page</a> for its chart, filings, options and news. {NO_LIVE_RECORD[0].toUpperCase()}{NO_LIVE_RECORD.slice(1)}.
             </p>
           </DetailDrawer>
         )}

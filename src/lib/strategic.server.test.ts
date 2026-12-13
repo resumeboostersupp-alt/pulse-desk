@@ -6,6 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Sql } from "./db.ts";
 import { aliasImports, DB_STUB, migratedDb } from "./test-pglite.ts";
+import { allRecipients } from "./strategic.ts";
 
 aliasImports({ "@/lib/db": DB_STUB });
 const S = await import("./strategic.server.ts");
@@ -55,7 +56,11 @@ test("the step stores first-action closes and new awards, then says up to date o
   assert.match(note, /^strategic materials: prices for 18 of 18 tickers; awards checked/);
   assert.match(note, /1 new since 2026-12-07/);
   assert.ok(sparkCalls.every((c) => c.length <= 20), "at most 20 symbols a spark request");
-  assert.equal(usa.length, 3, "contracts, grants, loans: one request each");
+  // Contracts, grants and loans, each in searches of at most 8 recipient names (a longer one answers 503: debugall A4);
+  // the same award coming back from two searches is counted once ("1 new" above).
+  const perGroup = Math.ceil(allRecipients().length / 8);
+  assert.equal(usa.length, 3 * perGroup, "three award groups, each in name groups of at most 8");
+  assert.ok(usa.every((c) => JSON.parse(c.body).filters.recipient_search_text.length <= 8));
   assert.ok(usa.every((c) => c.url === "https://api.usaspending.gov/api/v2/search/spending_by_award/"));
 
   const prices = await kv<{ day: string; rows: Record<string, { base: { day: string; close: number } | null; last: { close: number } | null }> }>(sql, S.PRICES_KEY);
@@ -75,7 +80,7 @@ test("the step stores first-action closes and new awards, then says up to date o
 
   const again = await S.collectStrategic(sql, { now: NOW + 60_000, spark: fakeSpark(sparkCalls), fetch: fakeUsaSpending(usa) });
   assert.match(again, /prices up to date/);
-  assert.equal(usa.length, 3, "no second USAspending read within the day");
+  assert.equal(usa.length, 3 * perGroup, "no second USAspending read within the day");
 });
 
 test("a Yahoo refusal pauses prices for a day without stopping the award check", async () => {

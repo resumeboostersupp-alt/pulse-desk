@@ -175,3 +175,14 @@ test("every field has a plain label and a hover", () => {
     assert.doesNotMatch(f.label.replace(/\([^)]*\)/g, ""), /\b(RSI|ATR|DTC|IV|YTD)\b/, `${f.id}: jargon in the column name`);
   }
 });
+
+// dataaudit M10 (2026-12-12): a ready-made screen resting on a field no row has is not offered as usable.
+import { PRESETS as PRESETS_M10, presetEmptyFields } from "./screen-all.ts";
+test("a ready-made screen names the fields no stock has yet", () => {
+  const p = PRESETS_M10.find((x) => x.screen.rules.length > 0)!;
+  assert.ok(presetEmptyFields(p, {}).length > 0, "nothing stored: every field is missing");
+  const full = Object.fromEntries(p.screen.rules.map((r) => [r.field, 5]));
+  assert.deepEqual(presetEmptyFields(p, full), []);
+  const first = p.screen.rules[0].field;
+  assert.equal(presetEmptyFields(p, { ...full, [first]: 0 }).length, 1);
+});

@@ -20,6 +20,8 @@ import { ChokepointsCard, JodiOilBlock } from "@/components/global-macro";
 import { CommodityOverview, GasWeather, ReleaseStrip, SpotBasis, WeatherAndCrops, WorldPrices } from "@/components/commodities-round2";
 import { FAO_PAGE, PINK_PAGE } from "@/lib/outside/world-prices";
 import { SupplyShockWatch } from "@/components/supply-shock-watch";
+import { Shortages } from "@/components/shortages";
+import { CommodityCompanies } from "@/components/commodity-companies";
 import { CASH_CARDS, CashPrices } from "@/components/cash-prices";
 import { DATAMART_GUIDE } from "@/lib/mars-cash";
 
@@ -465,6 +467,7 @@ export function Commodities({ movers }: { /** The "most likely to move big" card
     body = (
       <>
         {group !== "All" && <View k="cards" className="space-y-4">{cards}</View>}
+        <View k="shortages" className="space-y-4"><Shortages /><CommodityCompanies /></View>
         <View k="shock"><SupplyShockWatch only={group === "All" ? undefined : group} /></View>
         <View k="overview" className="space-y-4">
         <ReleaseStrip now={Date.parse(v.at) || Date.now()} />

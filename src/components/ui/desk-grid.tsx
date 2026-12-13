@@ -192,6 +192,7 @@ export function DeskCard({
   pinnable = true,
   origin,
   onOrigin,
+  quiet = false,
   children,
 }: {
   tab: string;
@@ -206,6 +207,8 @@ export function DeskCard({
   pinnable?: boolean;
   origin?: string;
   onOrigin?: () => void;
+  /** Nothing to say today (tabs1): kept mounted but not drawn; the page names it in its "Quiet today" line. */
+  quiet?: boolean;
   children: ReactNode;
 }) {
   const { layout, setPref, pins, pin, move } = useDeskLayout();
@@ -232,7 +235,7 @@ export function DeskCard({
   // nav2: a card belongs to one of its page's sub-tabs (src/lib/page-views.ts); it stays mounted while another is open.
   const inView = useCardShown(tab, id);
   return (
-    <div className="desk-card" style={{ ["--span" as string]: width }} data-card={`${tab}:${id}`} data-view={inView.view?.split(" ")[0]} data-panel={inView.view?.split(" ")[0]} hidden={!inView.shown}>
+    <div className="desk-card" style={{ ["--span" as string]: width }} data-card={`${tab}:${id}`} data-view={inView.view?.split(" ")[0]} data-panel={inView.view?.split(" ")[0]} data-quiet={quiet ? "true" : undefined} hidden={!inView.shown || quiet}>
       <div className="desk-rail">
         <div className="flex min-w-0 items-center gap-2">
           {(folded || origin) && <span className="truncate text-xs font-medium text-fg">{title}</span>}

@@ -165,6 +165,7 @@ export const STEP_PLAN: Readonly<Record<string, { lane: Lane; hosts: readonly st
   "sentiment gauges": { lane: "feeds", hosts: ["api.alternative.me", "mastodon.social", "publicreporting.cftc.gov", "query1.finance.yahoo.com", "stablecoins.llama.fi", "www.deribit.com", "www.newyorkfed.org", "www.sca.isr.umich.edu"] },
   "short interest": { lane: "stocks", hosts: ["api.finra.org"] },
   "commodities": { lane: "feeds", hosts: ["home.treasury.gov", "ir.eia.gov", "mpr.datamart.ams.usda.gov", "publicreporting.cftc.gov", "query1.finance.yahoo.com", "thedocs.worldbank.org", "usda.library.cornell.edu", "www.eia.gov", "www.fao.org", "www.worldbank.org"] },
+  "shortages": { lane: "feeds", hosts: ["www.eia.gov"] },
   "strategic materials": { lane: "feeds", hosts: ["api.usaspending.gov", "query1.finance.yahoo.com"] },
   "govinfo": { lane: "feeds", hosts: ["api.govinfo.gov"] },
   "macro markets": { lane: "feeds", hosts: ["api.riksbank.se", "data.norges-bank.no", "data.snb.ch", "home.treasury.gov", "markets.newyorkfed.org", "publicreporting.cftc.gov", "query1.finance.yahoo.com", "www.rba.gov.au"] },

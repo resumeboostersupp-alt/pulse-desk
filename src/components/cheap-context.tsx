@@ -78,7 +78,8 @@ export function useContextKit(view: CheapContextView | null, symbols: string[]) 
   // nav2: in a sub-tab the tables open on one line a stock (summary first; untick for the full rows); "Everything",
   // the long view, opens on the full rows as before. The reader's own tick wins either way.
   const [picked, setCompact] = useState<boolean | null>(null);
-  const compact = picked ?? !usePageView().all;
+  const pageView = usePageView(); // called on every render (debugall C2)
+  const compact = picked ?? !pageView.all;
   const leanSet = useOptionsLeanBadges(symbols);
   const sentiment = useSentimentBadges(symbols);
   const lists = useMemo(() => {

@@ -178,6 +178,7 @@ export async function politeRequest<T>(fetchFn: FetchFn, url: string, init: Poli
     }
     const release = await takeTurn(s, HOST_LANES[host] ?? 1, init.deadline, clock);
     if (!release) return tries ? last : { kind: "failed", status: null, reason: "out of time waiting for its turn", tries };
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       // The host's published pace (HOST_MIN_GAP_MS): wait out the gap since the last start, inside the turn.
       const gap = HOST_MIN_GAP_MS[host] ?? 0;
@@ -194,7 +195,12 @@ export async function politeRequest<T>(fetchFn: FetchFn, url: string, init: Poli
       tries++;
       let res: Response;
       try {
-        const own = AbortSignal.timeout(Math.max(250, Math.min(init.timeoutMs, left)));
+        // A ref'd timer, cleared when this attempt ends (body read included): AbortSignal.timeout's own timer is
+        // unref'd, so a request waiting on nothing else let Node's event loop run dry (debugall A2: CI's net-meter test).
+        const ctl = new AbortController();
+        const ms = Math.max(250, Math.min(init.timeoutMs, left));
+        timer = setTimeout(() => ctl.abort(new DOMException(`${host} timed out after ${ms} ms`, "TimeoutError")), ms);
+        const own = ctl.signal;
         res = await fetchFn(url, { method: init.method ?? "GET", body: init.body, headers, signal: init.signal ? AbortSignal.any([own, init.signal]) : own });
       } catch (e) {
         if (isTimeout(e)) return { kind: "failed", status: null, reason: "timed out", tries };
@@ -229,6 +235,7 @@ export async function politeRequest<T>(fetchFn: FetchFn, url: string, init: Poli
         return { kind: "failed", status: 200, reason: isTimeout(e) ? "timed out" : "unreadable", tries };
       }
     } finally {
+      clearTimeout(timer);
       release();
     }
   }

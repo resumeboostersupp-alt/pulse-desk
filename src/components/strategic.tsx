@@ -254,7 +254,13 @@ export function StrategicMaterials() {
         const stored = view?.prices?.rows[r.row.ticker];
         if (!b || r.move == null) {
           const why = !view?.prices ? "Prices for this column are read once a day by the collector; none stored yet." : stored?.historyFrom && firstDate && firstDate < stored.historyFrom ? `The first action (${firstDate}) is older than the five years of closes read.` : "No close stored for that day.";
-          return <span title={why} className="text-muted">{dash}</span>;
+          // The reason was only in the hover text; LEU and MP read a bare "–" (dataaudit M17).
+          return (
+            <span title={why} className="text-muted">
+              {dash}
+              <span className="block max-w-[14rem] text-xs">{why}</span>
+            </span>
+          );
         }
         return (
           <span title={`From the ${b.day} close of ${money(b.close)} (first action: ${r.first?.what}, ${firstDate}) to now. Closes: Yahoo, read ${pricesAt?.slice(0, 10) ?? dash}.`}>

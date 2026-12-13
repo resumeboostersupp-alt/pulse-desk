@@ -383,7 +383,8 @@ export function shortVolTrend(sym: string, st: ShortVolStore | null): { r5: numb
 /** One evidence line on screen: what, the reading, its source and as-of, and whether it is in the v2 score. */
 export type EvidenceLine = { key: string; label: string; value: string; tone: "for" | "against" | "neutral" | "missing"; source: string; asOf: string | null; inScore: boolean };
 
-const pctS = (x: number, d = 0) => `${x >= 0 ? "+" : ""}${(x * 100).toFixed(d)}%`;
+// One decimal under 1%: "+0% … (rising)" hid the change it described (dataaudit M29).
+const pctS = (x: number, d = 0) => `${x >= 0 ? "+" : ""}${(x * 100).toFixed(d === 0 && x !== 0 && Math.abs(x) < 0.01 ? 1 : d)}%`;
 
 export type V2Facts = {
   parts: V2Parts;

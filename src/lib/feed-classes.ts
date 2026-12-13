@@ -131,6 +131,8 @@ export const FEED_RULES: readonly FeedRule[] = [
   w("feed:commod-season", DAY, "commodities", YAHOO, "feeds", "read by the commodities step"),
   w("feed:commod-cftc", 12 * HOUR, "commodities", ["publicreporting.cftc.gov"], "feeds", "read by the commodities step"),
   w("feed:commod-eia-petroleum", 6 * HOUR, "commodities", ["ir.eia.gov"], "feeds", "read by the commodities step"),
+  w("feed:commod-eia-days", 6 * HOUR, "shortages", ["www.eia.gov"], "feeds", "read by the shortages step"),
+  w("feed:commod-sensitivity", 20 * HOUR, "commodity companies", YAHOO, "feeds", "daily closes for the commodity companies list"),
   w("feed:commod-eia-gas", 6 * HOUR, "commodities", ["ir.eia.gov"], "feeds", "read by the commodities step"),
   w("feed:commod-wasde", 12 * HOUR, "commodities", ["usda.library.cornell.edu"], "feeds", "read by the commodities step"),
   w("feed:commod-real-yields", 6 * HOUR, "commodities", ["home.treasury.gov"], "feeds", "read by the commodities step"),

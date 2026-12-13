@@ -216,3 +216,27 @@ test("a split-like day change and an impossible share-count change are not print
   assert.equal(bad.shares, null);
   assert.equal(bad.sharesOdd, true);
 });
+
+// dataaudit M23 (2026-12-12): warrants and rights kept as stocks, a reason cut mid-word, "~2025-06-29" for a report
+// long overdue, and no sector choice for the half of the list with none.
+import { NO_SECTOR, nasdaqSuffixKind, reportCell, whyShort } from "./under10-wide.ts";
+test("the wide list: warrants and rights by Nasdaq's fifth letter, short reasons, overdue reports, rows with no sector", () => {
+  const stocks = new Set(["SQFT", "GENV", "AAPL"]);
+  const has = (r: string) => stocks.has(r);
+  assert.equal(nasdaqSuffixKind("SQFTW", has), "warrant");
+  assert.equal(nasdaqSuffixKind("GENVR", has), "right");
+  assert.equal(nasdaqSuffixKind("ABCDU", has), null, "no listed root: kept");
+  assert.equal(nasdaqSuffixKind("AAPL", has), null);
+  assert.equal(nasdaqSuffixKind("SQFTX", has), null);
+  const nok = "The SEC holds no quarterly figures in US dollars for this company: a new listing that has not filed a quarterly report yet, or a foreign company on forms 20-F and 6-K.";
+  assert.equal(whyShort(nok), "The SEC holds no quarterly figures in US dollars for this company");
+  assert.equal(whyShort(null), null);
+  assert.equal(reportCell({ date: "2025-06-29", late: true, basis: "usual filing time" }), "overdue (due 2025-06-29)");
+  assert.equal(reportCell({ date: "2027-02-14", late: false, basis: "usual filing time" }), "~2027-02-14");
+  assert.equal(reportCell({ date: "2027-02-14", late: false, basis: "earnings date (confirmed)" }), "2027-02-14");
+  assert.equal(reportCell(null), "–");
+  const row = { s: "N", n: "No Sector Co", sec: "", p: 2, chg: 0, dv: 1, since: null, isNew: false, above: null, st: "ok", why: null, hasRev: false, yoy: null, end: null, verdict: null, tone: null, firm: false, badge: null, pGrow: null, lo: null, hi: null, rangeBadge: null, runway: null, noBurn: false, shares: null, complete: false } as WideRow;
+  assert.equal(passesWide(row, { ...NO_FILTERS, sector: NO_SECTOR }), true);
+  assert.equal(passesWide({ ...row, sec: "Technology" }, { ...NO_FILTERS, sector: NO_SECTOR }), false);
+  assert.equal(passesWide({ ...row, sec: "Technology" }, { ...NO_FILTERS, sector: "Technology" }), true);
+});

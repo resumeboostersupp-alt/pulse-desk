@@ -407,7 +407,7 @@ export const FEED_MAX_AGE_HOURS: Record<string, number> = {
   "feed:sweep2-deribit-basis": H48, "feed:sweep2-okx-liq": H48,
   "feed:fed-path": H48, "feed:news-moves": H48, "feed:politics-history": H48,
   // every few hours
-  "feed:commod-curve": H72, "feed:commod-prices": H72, "feed:cpc-outlooks": H72, "feed:nhc-two": H72,
+  "feed:commod-curve": H72, "feed:commod-prices": H72, "feed:commod-sensitivity": H72, "feed:cpc-outlooks": H72, "feed:nhc-two": H72,
   "feed:sweep-kraken-oi": H72, "feed:sweep-okx-putcall": H72, "feed:sweep2-house-floor": H72, "feed:tftc-etf-flows": H72,
   "feed:sweep2-llama-defi": H72, "feed:sweep2-llama-stables": H72, "feed:openfda": H72,
   "feed:coin-drivers-fng": H72, "feed:coin-drivers-stables": H72, "feed:coin-drivers-macro": H72, "feed:coin-eth-supply": H72,
@@ -423,7 +423,7 @@ export const FEED_MAX_AGE_HOURS: Record<string, number> = {
   "feed:econ-calendar": D4, "feed:listed-directory": D4, "feed:votehub-polls": H72, "feed:cfbd": D4, "feed:tmdb-films": D4, "feed:nass-crops": D10,
   "feed:macro-tsy-curve": D4, "feed:macro-rate-usd": D4, "feed:macro-rate-chf": D4, "feed:macro-rate-nok": D4, "feed:macro-rate-sek": D4, "feed:macro-rate-aud": D4,
   // weekly releases
-  "feed:commod-cftc": D10, "feed:commod-eia-gas": D10, "feed:commod-eia-petroleum": D10, "feed:eia-weekly": D10,
+  "feed:commod-cftc": D10, "feed:commod-eia-gas": D10, "feed:commod-eia-petroleum": D10, "feed:commod-eia-days": D10, "feed:eia-weekly": D10,
   "feed:sweep-cftc-mm": D10, "feed:sweep-cpc-nino": D10, "feed:sweep-h10": D10, "feed:sweep-nyfed-pd": D10,
   "feed:sweep-usdm": D10, "feed:sweep2-tff": D10, "feed:cdc-nwss": D10, "feed:finra-otc-weekly": D10,
   "feed:sweep-qbr": D10, "feed:epoch-models": D10, "feed:macro-cftc-tff": D10,

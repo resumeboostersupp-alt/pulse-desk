@@ -201,3 +201,25 @@ test("loadFeed: an empty answer is stored but counted; a conditional feed's 304 
   assert.equal(second.readAt, new Date(NOW + 2 * HOUR).toISOString(), "a 304 means the copy is current now");
   assert.equal(second.note, null);
 });
+
+test("a request's time limit keeps Node running until it fires, and lets go once the request ends (debugall A2)", async () => {
+  // In a fresh process, nothing but the time limit is pending: AbortSignal.timeout's unref'd timer let the event loop
+  // run dry and the process exit (13: unsettled await) before the TimeoutError, which is how CI's net-meter test died.
+  const { spawnSync } = await import("node:child_process");
+  const mod = new URL("./polite-fetch.ts", import.meta.url).href;
+  const script = `
+    const { politeFetch } = await import(${JSON.stringify(mod)});
+    const hang = (_u, init) => new Promise((_r, reject) => init.signal.addEventListener("abort", () => reject(init.signal.reason)));
+    const t0 = Date.now();
+    const e = await politeFetch("https://hang.example/", { timeoutMs: 300 }, { fetchFn: hang, shareHolds: false }).catch((x) => x);
+    const quick = await politeFetch("https://quick.example/", { timeoutMs: 60000 }, { fetchFn: async () => new Response("ok"), shareHolds: false });
+    console.log(JSON.stringify({ name: e && e.name, ms: Date.now() - t0, status: quick.status }));`;
+  const t0 = Date.now();
+  const run = spawnSync(process.execPath, ["--experimental-strip-types", "--no-warnings", "--input-type=module", "-e", script], { encoding: "utf8", timeout: 30_000 });
+  assert.equal(run.status, 0, `exit ${run.status}: ${run.stderr.slice(0, 300)}`);
+  const out = JSON.parse(run.stdout.trim().split("\n").pop() ?? "{}");
+  assert.equal(out.name, "TimeoutError");
+  assert.ok(out.ms >= 250 && out.ms < 5000, `${out.ms} ms`);
+  assert.equal(out.status, 200);
+  assert.ok(Date.now() - t0 < 20_000, "a finished request's 60 s limit does not keep the process alive");
+});

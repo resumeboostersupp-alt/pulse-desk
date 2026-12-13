@@ -123,6 +123,62 @@ async function sweepClosedListed(sql: Sql, since: string | null, deadline: numbe
   return gone;
 }
 
+/**
+ * Keeps the start of the rule text of every bet just read whose match key is also held on the other exchange, and
+ * drops rules of bets no longer stored. One statement a thousand rows; no request to anyone. Returns the rows kept.
+ */
+export async function writeBetRules(sql: Sql, all: ReadonlyArray<{ venue: string; id: string; matchKey: string; rules?: string }>): Promise<number> {
+  const rows = all.filter((b) => b.matchKey && b.rules).map((b) => ({ venue: b.venue, id: b.id, match_key: b.matchKey, rule: b.rules }));
+  let kept = 0;
+  for (let i = 0; i < rows.length; i += 1000) {
+    const got = (await sql.query(
+      `insert into bet_rules (venue, id, rule, at)
+       select x.venue, x.id, x.rule, now() from jsonb_to_recordset($1::jsonb) as x(venue text, id text, match_key text, rule text)
+       where exists (select 1 from bets o where o.match_key <> '' and o.match_key = x.match_key and o.venue <> x.venue)
+       on conflict (venue, id) do update set rule = excluded.rule, at = excluded.at returning id`,
+      [JSON.stringify(rows.slice(i, i + 1000))],
+    )) as unknown[];
+    kept += got.length;
+  }
+  await sql.query(`delete from bet_rules r where not exists (select 1 from bets b where b.venue = r.venue and b.id = r.id)`);
+  return kept;
+}
+
+/**
+ * Reads the settlement sources Kalshi lists for the series of questions also held on Polymarket whose own rule names
+ * none (bestbets 2026-12-13: "Kalshi: none named" on nearly every matched pair), a few series a run (SERIES_RULE.perRun),
+ * each kept for a week in kv. Through the paced Kalshi reader like every other Kalshi read; a refusal stops the step at
+ * once. Returns how many series were read. Never throws.
+ */
+export async function readSeriesSources(sql: Sql, deadline: number): Promise<number> {
+  try {
+    const { SERIES_SOURCES_KEY, SERIES_RULE, seriesDue, seriesOf, seriesSourceText } = await import("@/lib/best-bets");
+    const { parseSettlementSources } = await import("@/lib/bets-board");
+    const rows = (await sql.query(
+      `select distinct k.event_id, k.id from bets k where k.venue = 'kalshi' and k.match_key <> '' and coalesce(k.settles, '') = '' and (k.closes_at is null or k.closes_at > now())
+         and exists (select 1 from bets p where p.venue = 'polymarket' and p.match_key = k.match_key) limit 600`,
+    )) as Array<{ event_id: string | null; id: string }>;
+    const [row] = await sql<{ value: unknown }>`select value from kv where key = ${SERIES_SOURCES_KEY}`;
+    const kept = (parseKept(row?.value, (x): x is Record<string, { s: string; at: string }> => x != null && typeof x === "object" && !Array.isArray(x)) ?? {}) as Record<string, { s: string; at: string }>;
+    const due = seriesDue(kept, rows.map((r) => seriesOf(String(r.event_id ?? ""), String(r.id))), Date.now());
+    let read = 0;
+    for (const series of due) {
+      if (timeLeft(deadline) < 4000) break;
+      const got = await getJson(`${KALSHI}/series/${encodeURIComponent(series)}`, 8000, "other");
+      if (isRefusal(got.status)) break;
+      if (got.status !== 200 || !got.body) continue;
+      kept[series] = { s: seriesSourceText(parseSettlementSources(got.body)), at: new Date().toISOString() };
+      read += 1;
+    }
+    if (!read) return 0;
+    const trimmed = Object.fromEntries(Object.entries(kept).sort((a, b) => (b[1].at < a[1].at ? -1 : 1)).slice(0, SERIES_RULE.keep));
+    await sql`insert into kv (key, value, at) values (${SERIES_SOURCES_KEY}, ${JSON.stringify(trimmed)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+    return read;
+  } catch {
+    return 0;
+  }
+}
+
 /** Refreshes the stored bets when the last refresh is old enough. Returns a line for the collector's log. */
 export async function refreshBets(sql: Sql, force = false, deadline = Date.now() + BUDGET_MS + 10000): Promise<string> {
   if (!force) {
@@ -168,6 +224,9 @@ export async function refreshBets(sql: Sql, force = false, deadline = Date.now()
       [JSON.stringify(chunk)],
     );
   }
+  // The rule text of bets listed on both exchanges (bestbets 2026-12-12): the page that sets two listings side by side
+  // shows each one's own rule, from the answer already read. Never fails the refresh (the table arrives by migration).
+  await writeBetRules(sql, all).catch(() => 0);
   // The place in Kalshi's list moves on only once what was read up to it is stored.
   await saveCursor();
   // Within an event read just now, a bet that was not in the answer has closed or settled: the exchanges list only
@@ -204,8 +263,10 @@ export async function refreshBets(sql: Sql, force = false, deadline = Date.now()
   // no longer trade. Five requests at most a refresh (2026-12-08: 14,466 such bets were still listed).
   const swept = await sweepClosedListed(sql, startedAt?.at ?? null, deadline);
   closed += swept;
+  // Kalshi's own settlement sources for the series of matched questions, a few a run (bestbets).
+  const series = await readSeriesSources(sql, deadline);
   const note = `${kalshi.bets.length} Kalshi (${kalshi.pages} pages${kalshi.whole ? ", all" : ", partial"}) and ${poly.bets.length} Polymarket (${poly.pages * 50} most traded events)`;
-  return `bets stored ${note}${kalshi.refused || poly.refused ? "; an exchange refused a request" : ""}${closed ? `; ${closed} closed bets taken off` : ""} in ${Math.round((Date.now() - started) / 1000)}s; ${marked}`;
+  return `bets stored ${note}${kalshi.refused || poly.refused ? "; an exchange refused a request" : ""}${closed ? `; ${closed} closed bets taken off` : ""}${series ? `; ${series} Kalshi series sources read` : ""} in ${Math.round((Date.now() - started) / 1000)}s; ${marked}`;
 }
 
 export type BetRow = { venue: string; id: string; event: string; outcome: string; category: string; price: number | null; bid: number | null; ask: number | null; volumeDay: number; volume: number; closesAt: string | null; url: string };
@@ -417,7 +478,12 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000): Promis
               -- are priced straight from the live list (bet-models CRYPTO_SQL) and often sit in neither marks table,
               -- so their references, flags and picks could never be graded (picks were voided 30 days after the close).
               union all select venue, id, closes_at from bet_refs where closes_at > now() - interval '200 days'
-              union all select venue, id, closes_at from bet_ref_flags where closes_at > now() - interval '200 days') m
+              union all select venue, id, closes_at from bet_ref_flags where closes_at > now() - interval '200 days'
+              -- bestbets 2026-12-12: every listing a written "Best bets right now" row names is owed a result too
+              -- (both legs of a lock-in, and the other exchange's listing of a price saving), or the row could never be graded.
+              union all select l.venue, l.id, e.due_at from estimates e
+                cross join lateral jsonb_to_recordset(coalesce(e.detail->'legs', '[]'::jsonb) || case when e.detail->'other' is null or jsonb_typeof(e.detail->'other') <> 'object' then '[]'::jsonb else jsonb_build_array(e.detail->'other') end) as l(venue text, id text)
+                where e.kind = 'best-bet' and e.graded_at is null and e.due_at > now() - interval '200 days' and l.id <> '') m
         where not exists (
           select 1 from bet_results r where r.venue = m.venue and r.id = m.id
             and not (r.yes is null and r.reason = 'ceiling' and r.checked_at < now() - interval '7 days'))

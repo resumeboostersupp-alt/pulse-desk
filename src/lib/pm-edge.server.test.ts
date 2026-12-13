@@ -26,7 +26,9 @@ test("the edge table: every listed test with a ledger verdict, and the forward t
       [id, source, iso(at), chance, o.bid === undefined ? 0.4 : o.bid, o.ask === undefined ? 0.45 : o.ask, iso(o.closes ?? close)],
     );
   await obs("A", "jobless-claims", close - 24 * 3600e3, 0.7); // in the window
-  await obs("A", "jobless-claims", close - 40 * 3600e3 + 86400e3 * 0, 0.6, { closes: close }); // 40 h before: outside
+  // 48 h before: outside the 12-36 h window. A whole day before the 24-hour row, so the two never share the key's
+  // (venue, id, source, day) in any time zone: at 40 h they fell on one day in UTC and CI failed (debugall A2).
+  await obs("A", "jobless-claims", close - 48 * 3600e3, 0.6, { closes: close });
   await obs("B", "cboe-vix1d", close - 20 * 3600e3, 0.2);
   await obs("OLD", "fed-futures", Date.parse("2026-12-07T12:00:00Z"), 0.9, { closes: Date.parse("2026-12-08T12:00:00Z") }); // before the start
   await sql.query(`insert into bet_results (venue, id, yes) values ('kalshi', 'A', true), ('kalshi', 'OLD', true)`);
@@ -37,7 +39,7 @@ test("the edge table: every listed test with a ledger verdict, and the forward t
   assert.ok(["failed", "passed", "passed in part", "too few to tell", "void"].includes(ladder.word));
   assert.equal(view.rows.find((r) => r.id === "2026-12-07-pm-source-vs-mid-forward")!.word, "still collecting");
   assert.equal(view.forward.failed, null);
-  assert.equal(view.forward.rows, 2, "the 40-hour row and the row from before 2026-12-08 are not read");
+  assert.equal(view.forward.rows, 2, "the 48-hour row and the row from before 2026-12-08 are not read");
   const jobless = view.forward.families.find((f) => f.family === "jobless")!;
   assert.equal(jobless.settled, 1);
   assert.equal(jobless.verdict, "filling in");

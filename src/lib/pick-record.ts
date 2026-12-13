@@ -155,6 +155,11 @@ export const LOST_TESTS: Record<string, string> = { Weather: "2026-12-02-weather
 export type Better = { side: "ours" | "crowd"; why: string };
 
 /** Which of the two picks has the better record on a page so far. A statement about the record, never a promise. */
+/** The line said once above a page's cards (tabs1 stage A): the pick the cards name and the reason, in one sentence. */
+export function betterPickRuleLine(b: Better): string {
+  return `On every card below, "Pick with the better record" names ${b.side === "ours" ? "our own pick" : "the crowd's pick"}: ${b.why}.`;
+}
+
 export function betterPick(group: string, t: PickTally | undefined): Better {
   const n = t?.differed ?? 0;
   const c = t?.crowdRightWhenDiffered ?? 0;

@@ -90,3 +90,17 @@ export function sparkOf(bars: ReadonlyArray<{ c: number }> | null | undefined, n
   if (!bars?.length) return [];
   return bars.slice(-n).map((b) => b.c).filter((c) => Number.isFinite(c));
 }
+
+/**
+ * Of two prints of one market, the one to show: the newer by its own trade time. A thin stock's list row can carry a
+ * print from early in the last session ("late: last trade Dec 11, 9:30 AM ET") while the chart's read has that
+ * session's close; the header showed the older one (dataaudit M25). `first` wins a tie or an unknown time, as before.
+ */
+export function newerPrint<T extends { price: number; asOf?: number | null }>(first: T | null | undefined, second: T | null | undefined, marginMs = 15 * 60_000): T | null {
+  const ok = (p: T | null | undefined): p is T => !!p && Number.isFinite(p.price) && p.price > 0;
+  if (!ok(first)) return ok(second) ? second : null;
+  if (!ok(second)) return first;
+  const a = first.asOf;
+  const b = second.asOf;
+  return typeof a === "number" && typeof b === "number" && a > 0 && b > a + marginMs ? second : first;
+}

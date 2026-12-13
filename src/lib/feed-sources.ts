@@ -19,6 +19,8 @@ export const FEED_SOURCES: Readonly<Record<string, string>> = {
  "coin-tape": "Coinbase Exchange",
  "commod-cftc": "CFTC Commitments of Traders (Disaggregated, futures only)",
  "commod-curve": "Yahoo Finance (listed contract months)",
+ "commod-eia-days": "US Energy Information Administration (weekly days of supply)",
+ "commod-sensitivity": "Yahoo Finance (daily closes of the listed companies, funds and futures)",
  "commod-eia-gas": "US Energy Information Administration (weekly natural gas storage)",
  "commod-eia-petroleum": "US Energy Information Administration (weekly petroleum)",
  "commod-fao": "FAO Food Price Index",

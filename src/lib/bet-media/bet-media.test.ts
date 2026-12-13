@@ -53,7 +53,7 @@ test("the post-freeze holdout (batch H): what version 1 showed live a day later,
   const r = evaluate(h);
   assert.ok((r.all.shownPrecision ?? 0) >= 0.95, `version 2 on the holdout: shown precision ${r.all.shownPrecision}`);
   assert.ok((r.all.shownRecall ?? 0) >= 0.85, `version 2 keeps the good ones: ${r.all.shownRecall}`);
-  assert.deepEqual([MATCH_VERSION, QUALITY_VERSION], [2, 2]);
+  assert.deepEqual([MATCH_VERSION, QUALITY_VERSION], [3, 2]);
 });
 
 test("version 2: one word of a question is not the question, and the other misses the holdout showed", () => {
