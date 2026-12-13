@@ -132,15 +132,39 @@ export function spellingTwin(key: string, keys: Iterable<string>): string | null
   return hits.length === 1 ? hits[0] : null;
 }
 
+/**
+ * The largest median gap, in chance, over the shared names a venue lists at 5% or more, at which two events can still
+ * be one question (debug2, 2026-12-13). Two different questions that list the same people ("Who will run for the
+ * nomination" against "Election winner", or one pardon question to 2029 against one to 2027) are priced tens of
+ * points apart on most names; one question on two venues is within a few points on most names.
+ */
+export const PAIR_MEDIAN_GAP_MAX = 0.15;
+
+function median(xs: number[]): number {
+  const s = [...xs].sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+
+/** The median gap over the names either venue prices at 5% or more (all names when none is). */
+export function pairMedianGap(shared: readonly SharedName[]): number {
+  const priced = shared.filter((s) => Math.max(s.kalshi, s.poly) >= 0.05);
+  const use = priced.length ? priced : shared;
+  return use.length ? median(use.map((s) => Math.abs(s.gap))) : 0;
+}
+
 export function matchFields(kalshi: Field[], poly: Field[], minShared = 3): FieldMatch[] {
-  const found: FieldMatch[] = [];
+  const found: Array<FieldMatch & { overlap: number }> = [];
   for (const k of kalshi) {
     const kNames = new Map(k.outcomes.map((o) => [nameKey(o.name), o]));
     const kTopic = topicWords(k.title);
     for (const p of poly) {
       let common = 0;
-      for (const word of topicWords(p.title)) if (kTopic.has(word)) common += 1;
+      const pTopic = topicWords(p.title);
+      for (const word of pTopic) if (kTopic.has(word)) common += 1;
       if (common < 2) continue;
+      // How alike the two titles are (shared topic words over all of them): the closest titles pair first.
+      const overlap = common / (kTopic.size + pTopic.size - common);
       const shared: SharedName[] = [];
       for (const o of p.outcomes) {
         const key = nameKey(o.name);
@@ -148,10 +172,13 @@ export function matchFields(kalshi: Field[], poly: Field[], minShared = 3): Fiel
         const twin = key && !GENERIC.has(key) ? kNames.get(key) ?? (near ? kNames.get(near) : undefined) : undefined;
         if (twin) shared.push({ name: o.name, kalshi: twin.p, poly: o.p, gap: twin.p - o.p });
       }
-      if (shared.length >= minShared) found.push({ kalshi: k, poly: p, shared: shared.sort((a, b) => Math.max(b.kalshi, b.poly) - Math.max(a.kalshi, a.poly)) });
+      if (shared.length < minShared || pairMedianGap(shared) > PAIR_MEDIAN_GAP_MAX) continue;
+      found.push({ kalshi: k, poly: p, overlap, shared: shared.sort((a, b) => Math.max(b.kalshi, b.poly) - Math.max(a.kalshi, a.poly)) });
     }
   }
-  found.sort((a, b) => b.shared.length - a.shared.length);
+  // Closest titles first, then the most shared names: a big field of names (an election winner) shares more names
+  // with a neighbouring question (who will run) than that question's own twin does, so names alone paired them wrong.
+  found.sort((a, b) => b.overlap - a.overlap || b.shared.length - a.shared.length);
   const usedK = new Set<string>();
   const usedP = new Set<string>();
   return found.filter((match) => {
@@ -159,7 +186,7 @@ export function matchFields(kalshi: Field[], poly: Field[], minShared = 3): Fiel
     usedK.add(match.kalshi.id);
     usedP.add(match.poly.id);
     return true;
-  });
+  }).map(({ kalshi: k, poly: p, shared }) => ({ kalshi: k, poly: p, shared }));
 }
 
 /** A list path with Kalshi's place-in-the-list added, encoded (audit M7): a raw "+", "/" or "=" in it broke the next page. */

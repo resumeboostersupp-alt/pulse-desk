@@ -73,3 +73,22 @@ test("the same person spelled one letter apart on the two venues is paired; a di
   assert.equal(spellingTwin("john smith", ["jane smith"]), null, "a different first name is a different person");
   assert.equal(spellingTwin("mark kellys", ["mark kelly", "mark kellyx"]), null, "two near names: neither is taken");
 });
+
+// debug2 (2026-12-13): live, Politics "On both exchanges" paired Kalshi's "Who will run for the Democratic
+// presidential nomination in 2028?" with Polymarket's "Presidential Election Winner 2028" (Ro Khanna 94% against 1%)
+// because that pair shared the most names, and so left Kalshi's own election-winner event to pair with "Who will
+// announce Presidential run before 2028?" (J.B. Pritzker 3% against 94%). Both false pairs led the page.
+test("debug2: the closest titles pair first, and two questions priced far apart on most shared names are not one", () => {
+  const many: Array<[string, number]> = [["Ro Khanna", 0.01], ["Rahm Emanuel", 0.01], ["Pete Buttigieg", 0.05], ["Andy Beshear", 0.02], ["Josh Shapiro", 0.03]];
+  const runK = field("Kalshi", "run", [["Ro Khanna", 0.94], ["Rahm Emanuel", 0.92], ["Pete Buttigieg", 0.95], ["Andy Beshear", 0.92], ["Josh Shapiro", 0.91]], "Who will run for the Democratic presidential nomination in 2028? (For the 2028 election)");
+  const winK = field("Kalshi", "win", [["Ro Khanna", 0.01], ["Rahm Emanuel", 0.01], ["Pete Buttigieg", 0.05], ["J.B. Pritzker", 0.03]], "2028 U.S. Presidential Election winner? (In 2028)");
+  const winP = field("Polymarket", "pwin", [...many, ["J.B. Pritzker", 0.02]], "Presidential Election Winner 2028");
+  const announceP = field("Polymarket", "pann", [["J.B. Pritzker", 0.94], ["Ro Khanna", 0.92], ["Rahm Emanuel", 0.9], ["Pete Buttigieg", 0.92]], "Who will announce Presidential run before 2028?");
+  const matches = matchFields([runK, winK], [winP, announceP]);
+  const pairs = matches.map((m) => `${m.kalshi.id}~${m.poly.id}`).sort();
+  assert.deepEqual(pairs, ["run~pann", "win~pwin"]);
+  // The same names on two questions with different horizons, priced tens of points apart, are not one question.
+  const pardonK = field("Kalshi", "pk", [["Howard Lutnick", 0.68], ["Jensen Huang", 0.61], ["Elon Musk", 0.5], ["Steve Bannon", 0.38]], "Who will Trump pardon? (Before Jan 21, 2029)");
+  const pardonP = field("Polymarket", "pp", [["Howard Lutnick", 0.01], ["Jensen Huang", 0.03], ["Elon Musk", 0.01], ["Steve Bannon", 0.03]], "Who will Trump pardon before 2027?");
+  assert.equal(matchFields([pardonK], [pardonP]).length, 0);
+});
