@@ -1083,3 +1083,125 @@ main :is(td, th, li, summary, button, a, label) p {
   line-height: 1.35;
   white-space: normal;
 }
+
+/* ---- Plain reading (2026-12-12): Simple / Detailed, terms, the scale bar, the three-part line ---- */
+/* What Simple hides stays in the page; the switch (html[data-reading]) only changes what is drawn. */
+html[data-reading="simple"] .detail-only,
+html:not([data-reading]) .detail-only {
+  display: none !important;
+}
+html[data-reading="detailed"] .simple-only {
+  display: none !important;
+}
+/* Stage B: a wide table shows five columns in Simple (six in Detailed, as before) until "More columns" is pressed. */
+html[data-reading="simple"] .wt-capped:not(.wt-full) table tr > :nth-child(6),
+html:not([data-reading]) .wt-capped:not(.wt-full) table tr > :nth-child(6) {
+  display: none;
+}
+.term {
+  text-decoration: underline dotted var(--color-border-strong);
+  text-underline-offset: 3px;
+  cursor: help;
+  border-radius: 2px;
+}
+.term:hover,
+.term:focus-visible {
+  text-decoration-color: var(--color-primary);
+}
+.term:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+.term-tip {
+  position: fixed;
+  z-index: 60;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  background: var(--color-bg);
+  color: var(--color-fg);
+  box-shadow: var(--shadow-pop);
+  font-family: var(--font-sans, inherit);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.35;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: normal;
+  cursor: default;
+}
+.plain {
+  display: grid;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+.plain > div {
+  display: grid;
+  gap: 0.125rem 0.75rem;
+}
+@media (min-width: 640px) {
+  .plain > div {
+    grid-template-columns: 9.5rem minmax(0, 1fr);
+  }
+}
+.plain dd {
+  margin: 0;
+  min-width: 0;
+}
+.plain-k {
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+li > .plain-k {
+  margin-right: 0.375rem;
+}
+.plain-compact {
+  gap: 0.125rem;
+  font-size: 0.8125rem;
+}
+.scale-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 22rem;
+}
+.scale-track {
+  position: relative;
+  flex: 1 1 6rem;
+  min-width: 5rem;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-surface-3);
+  border: 1px solid var(--color-border);
+}
+.scale-mark {
+  position: absolute;
+  top: 50%;
+  width: 4px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--color-fg);
+  transform: translate(-50%, -50%);
+}
+.scale-usual {
+  position: absolute;
+  top: 50%;
+  width: 0;
+  height: 12px;
+  border-left: 2px dotted var(--color-muted);
+  transform: translate(-50%, -50%);
+}
+.scale-words {
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+/* The unusual-options table is 12 columns wide in Detailed and 5 in Simple, so only Detailed needs the wide floor. */
+html[data-reading="detailed"] .unusual-table {
+  min-width: 1100px;
+}

@@ -240,7 +240,7 @@ export function TodayDigest({ onGo, onOpenSymbol }: { onGo: (tab: string) => voi
                 <ul>
                   {upcoming.market.slice(0, 8).map((c, i) => <li key={i} className="py-0.5">{chipText(c, idx!.day)} <span className="text-xs text-muted">· {c.title}</span></li>)}
                 </ul>
-              ) : <Empty>No market-wide event in the next two sessions.</Empty>}
+              ) : <Empty>No market-wide event in the next two trading days.</Empty>}
               {big.list.length ? (
                 <div className="mt-2">
                   <p className="text-xs font-semibold uppercase tracking-wider text-muted">Next big catalysts (largest expected earnings moves, 3 days)</p>

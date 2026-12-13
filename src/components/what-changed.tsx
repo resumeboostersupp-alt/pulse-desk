@@ -62,7 +62,7 @@ export function WhatChangedToday() {
       live = false;
     };
   }, [read]);
-  if (!state) return <p className="text-sm text-muted" role="status">Reading what changed since the last session…</p>;
+  if (!state) return <p className="text-sm text-muted" role="status">Reading what changed since the last trading day…</p>;
   if (!state.changed) return <p className="text-sm text-muted">What changed could not be read{state.unavailable ? ` (${state.unavailable})` : ""}.</p>;
   return <WhatChangedView changed={state.changed} />;
 }

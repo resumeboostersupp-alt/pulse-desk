@@ -68,7 +68,7 @@ export function SpikeFollowTable({ follow }: { follow: SpikeFollowLoad | null })
           <tr className="border-b border-border text-left text-muted">
             <th scope="col" className="px-4 py-2 font-medium">Kind</th>
             <th scope="col" className="px-2 py-2 font-medium">Graded</th>
-            <th scope="col" className="px-2 py-2 font-medium">Rose over 5 sessions</th>
+            <th scope="col" className="px-2 py-2 font-medium">Rose over 5 trading days</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border">

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { sameColumns, type SameColumn } from "@/components/ui/same-columns";
+import { useReadingMode } from "@/components/plain/reading";
+import { SIMPLE_MAX_COLUMNS } from "@/lib/plain/reading-mode";
 
 /**
  * Columns shown by default: six on a computer; on a phone card, a table of five columns or fewer shows them all, a
@@ -71,7 +73,9 @@ export function WideTable({ children, className = "", ariaLabel, full = false, k
     return () => watch.disconnect();
   }, [keepSame]);
   const shownCols = cols - same.length;
-  const extraDesktop = full ? 0 : Math.max(0, shownCols - KEEP_DESKTOP);
+  // Plain reading (stage B): Simple keeps five columns, Detailed six as before (styles.css hides the sixth in Simple).
+  const keepDesktop = useReadingMode() === "simple" ? SIMPLE_MAX_COLUMNS : KEEP_DESKTOP;
+  const extraDesktop = full ? 0 : Math.max(0, shownCols - keepDesktop);
   const extraPhone = shownCols > PHONE_ALL_UP_TO ? shownCols - KEEP_PHONE : 0;
   return (
     <div ref={ref} aria-label={ariaLabel} className={`wt-cards ${full || extraDesktop === 0 ? "wt-full" : ""} ${all ? "" : "wt-capped"} ${extraPhone ? "wt-many" : ""} ${tall ? "wt-tall" : ""} ${className}`}>

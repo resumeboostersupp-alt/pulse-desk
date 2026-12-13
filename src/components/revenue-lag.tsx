@@ -125,7 +125,7 @@ export function RevenueLag() {
                         <th className="py-1 pr-2 text-right font-normal">Revenue</th>
                         <th className="py-1 pr-2 text-right font-normal">On the quarter before</th>
                         <th className="py-1 pr-2 text-right font-normal">On a year earlier</th>
-                        <th className="py-1 pr-2 text-right font-normal">Price, 63 sessions</th>
+                        <th className="py-1 pr-2 text-right font-normal">Price, 63 trading days</th>
                         <th className="py-1 pr-2 text-right font-normal">Price since filing</th>
                         <th className="py-1 pr-2 text-right font-normal">Price trails by</th>
                         <th className="py-1 text-right font-normal">Flagged</th>

@@ -16,8 +16,8 @@ const TRUST_LOOK: Record<AnswerTrust, string> = {
 
 /**
  * The one answer line at the top of a tab that shows a reading: the direction word (Up / Down / No clear lean, each
- * with a shape so colour is never the only signal), how far to trust it as a badge (Passed a test / Tested, no edge /
- * Untested), one plain sentence in the tab's own words, and the source with its as-of ("–" when missing). A direction
+ * with a shape so colour is never the only signal), how far to trust it as a badge (Tested and passed / Tested, did not pass /
+ * Not tested yet), one plain sentence in the tab's own words, and the source with its as-of ("–" when missing). A direction
  * is shown only when its test passed (shownLean), so the line never implies a call the tests do not support.
  */
 export function AnswerLine({

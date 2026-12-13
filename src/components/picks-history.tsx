@@ -222,7 +222,7 @@ export function PicksHistory({ results = picksEngineResults }: { results?: Picks
   return (
     <div className="space-y-4">
       <section className="rounded-xl border border-border bg-surface p-4">
-        <h2 className="text-lg font-semibold">The picks model's record on history</h2>
+        <h2 className="text-lg font-semibold">The picks model's record on past data</h2>
         <p className="mt-1 text-sm font-semibold">{VERDICT_WORDS.buy[r.verdicts.buy]}</p>
         <p className="mt-1 text-sm text-muted">
           One fixed procedure, written down before it was run. Each month-end it scores every stock in the site's list (US stocks worth $1 billion or more) from nine readings of its past prices, using weights learned only from earlier months, and names the {PICKS_RULE.slots} highest and the {PICKS_RULE.slots} lowest scores, at most {PICKS_RULE.maxPerSector} from one sector, leaving out stocks under ${PICKS_RULE.minPrice}. A stock stays on a list while its score stays in the top or bottom fifth.

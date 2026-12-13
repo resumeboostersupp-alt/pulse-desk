@@ -129,7 +129,7 @@ export function CalibrationCharts() {
   return (
     <section className="rounded-xl border border-border bg-surface p-4">
       <h3 className="text-base font-semibold">When the model said more, did more happen?</h3>
-      <p className="mt-1 text-sm text-muted">Two checks on history, out of sample. Read them as: a model worth trusting has bars that climb from left to right.</p>
+      <p className="mt-1 text-sm text-muted">Two checks on past data, out of sample. Read them as: a model worth trusting has bars that climb from left to right.</p>
       <div className="mt-3 grid gap-4 md:grid-cols-2">
         <figure className="min-w-0">
           <figcaption className="text-sm font-medium">Picks score: share of stocks that beat the average stock next month, by score group (1 = lowest tenth, 10 = highest)</figcaption>
@@ -154,7 +154,7 @@ export function CalibrationCharts() {
           </p>
         </figure>
         <figure className="min-w-0">
-          <figcaption className="text-sm font-medium">Combined model: when it said X% for a 25% jump within 10 sessions, how often it happened (ten groups)</figcaption>
+          <figcaption className="text-sm font-medium">Combined model: when it said X% for a 25% jump within 10 trading days, how often it happened (ten groups)</figcaption>
           {buckets.length ? (
             <div className="mt-2 h-48">
               <ResponsiveContainer width="100%" height="100%">

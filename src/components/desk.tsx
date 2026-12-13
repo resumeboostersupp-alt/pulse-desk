@@ -98,6 +98,10 @@ import { loadPlays, type PlaysResult } from "@/lib/plays.functions";
 import { addHolding as addHoldingTo, parseHoldings, type Holding } from "@/lib/holdings";
 import { HoldingsPage } from "@/components/holdings";
 import { ChangelogPage } from "@/components/changelog";
+import { GlossaryPage } from "@/components/plain/glossary-page";
+import { HowToRead } from "@/components/plain/plain";
+import { NewHere } from "@/components/plain/new-here";
+import { ReadingModeRoot, ReadingSwitch } from "@/components/plain/reading";
 import { CHANGELOG } from "@/lib/changelog";
 import { BADGE_EVENT, navBadges, nyDay, type AlertsToday } from "@/lib/nav-badges";
 import { ChallengePage } from "@/components/challenge";
@@ -1681,6 +1685,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
             </div>
             <HeaderStatus checkedAt={checkedAt} streaming={liveIds.length} connecting={!liveIds.length && stocksOpen && tape !== "down"} health={health} feedTotal={feedTotal} />
             <span className="hidden sm:block"><HealthDot onOpen={() => pickEntry({ tab: "report", anchor: "daily-check" })} /></span>
+            <ReadingSwitch className="hidden xl:inline-flex" />
             <DensityToggle />
             <button type="button" onClick={() => void refresh()} aria-label="Refresh every feed" title="Refresh every feed" className="hidden h-9 w-9 shrink-0 place-items-center rounded-md border border-border bg-surface text-muted hover:border-border-strong hover:text-fg sm:grid">
               <RefreshCw size={15} className={busy ? "animate-spin" : ""} />
@@ -1710,10 +1715,13 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
         </header>
         <main ref={mainRef} id="main" data-tab={tab} tabIndex={-1} className="mx-auto w-full max-w-[var(--page-max)] flex-1 px-4 py-6 outline-none lg:px-8">
         <AlertsPoller />
+        <ReadingModeRoot />
         {/* Long pages get a row of their sections to jump between (round 2: findability first). */}
         <JumpBar tab={tab} onSeen={onSeenSections} />
         {/* tabs1: a part of a merged tab shows its family's parts above it (Bets: Kalshi, Polymarket, Both exchanges). */}
         <FamilyBar tab={tab} onGo={go} />
+        {/* Plain reading: three sentences on how to read the page, the Simple / Detailed switch and the glossary, on every tab. */}
+        <HowToRead tab={tab} />
         {/* Pages whose own content starts with a card get the shared page header (round 2): name, one line, group. */}
         {shell ? <TabShell tab={tab} label={tabLabel} /> : (<>
         {DESK_HEADED[tab] && (
@@ -1729,6 +1737,8 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
         ) : null}
         {/* nav2: the sub-tab bar sits under the header band on pages whose header the desk draws. */}
         {DESK_BAR.has(tab) && viewsOf(tab) ? <ViewBar /> : null}
+        {/* Plain reading stage C: a five-step guide for a first visit, closed for good with one click. */}
+        {tab === "today" && <NewHere />}
         {tab === "today" && (
           <Today
             board={board}
@@ -1932,6 +1942,8 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
           <MyDesk cards={deskCards} board={board ?? []} starred={watch} onOpen={(q) => openMarket(q as Quote)} onGo={go} />
         ) : tab === "changelog" ? (
           <ChangelogPage />
+        ) : tab === "glossary" ? (
+          <GlossaryPage />
         ) : tab === "model" ? (
           <ModelPage />
         ) : tab === "sources" ? (
@@ -2324,7 +2336,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                     }}
                   />
                   {selected.kind === "fx" && (
-                    <p className="mt-3 text-xs text-muted">FX quotes are spot levels. Change may be session-only.</p>
+                    <p className="mt-3 text-xs text-muted">FX quotes are spot levels. Change may cover only the current trading day.</p>
                   )}
                   {selected.kind === "futures" && (
                     <p className="mt-3 text-xs text-muted">{futuresPageNote(selected.id)}</p>
@@ -2754,7 +2766,7 @@ function Today({
               <button key={label} type="button" role="tab" aria-selected={moverKind === k} onClick={() => setMoverKind(k)} className={`min-h-9 shrink-0 rounded-full border px-2.5 text-xs ${moverKind === k ? "border-primary text-primary" : "border-border text-muted"}`}>{label}</button>
             ))}
           </div>
-          {board && !moverGroups[moverKind][1].length && <p className="text-sm text-muted">No move from the current session yet. Stocks count only once their session has printed.</p>}
+          {board && !moverGroups[moverKind][1].length && <p className="text-sm text-muted">No move from the current trading day yet. Stocks count only once their day has traded.</p>}
           <ul className="divide-y divide-border">
             {moverGroups[moverKind][1].map((quote) => (
               <QuoteRow key={quote.id} symbol={quote.symbol} name={quote.name} price={quote.price} change={quote.change} asOf={quote.asOf ?? null} now={now} onClick={() => onOpen(quote)} />
@@ -2767,7 +2779,7 @@ function Today({
         <DeskCard tab="today" id="unusual" title="Unusual days" span={4} pinnable={false}>
         <Card
           title={scan?.day ? `Unusual days, ${scan.day}` : "Unusual days"}
-          badge={<Badge tone="none">No edge on history</Badge>}
+          badge={<Badge tone="none">Tested, did not pass</Badge>}
           action={scan ? `All ${scan.scanned.toLocaleString("en-US")} stocks scanned` : "Open the screener"}
           onAction={() => onGo("screener")}
         >
@@ -2820,7 +2832,7 @@ function Today({
         </DeskCard>
 
         <DeskCard tab="today" id="macro" quiet={isQuiet("macro")} title="Macro states on now" span={4} pinnable={false}>
-        <Card title="Macro states on now" badge={<Badge tone="none">No edge on history</Badge>} action="Open macro" onAction={() => onGo("macro")}>
+        <Card title="Macro states on now" badge={<Badge tone="none">Tested, did not pass</Badge>} action="Open macro" onAction={() => onGo("macro")}>
           {!macro && <p className="text-sm text-muted">Loading readings…</p>}
           {macro && !statesOn.length && <p className="text-sm text-muted">None of the thirteen states is on.</p>}
           <ul className="space-y-1.5 text-sm">
@@ -2835,7 +2847,7 @@ function Today({
         <DeskCard tab="today" id="coming" quiet={isQuiet("coming")} title="Coming up" span={4} pinnable={false}>
         <Card title="Coming up" action="Earnings and the Fed" onAction={() => onGo("equity")}>
           {!catalysts && <p className="text-sm text-muted">Loading the calendar…</p>}
-          {catalysts && !soon.length && <p className="text-sm text-muted">Nothing scheduled for the names on this desk in the next eight sessions.</p>}
+          {catalysts && !soon.length && <p className="text-sm text-muted">Nothing scheduled for the names on this desk in the next eight trading days.</p>}
           <ul className="space-y-2">
             {soon.map((row) => (
               <li key={`${row.when}-${row.name}`} className="flex items-baseline justify-between gap-3 text-sm">
@@ -3602,7 +3614,7 @@ function CatalystList({ rows }: { rows: Catalyst[] | null }) {
         <p className="text-xs text-muted">Report dates and the next Fed meeting for names on this desk. An earnings beat is not predicted.</p>
       </div>
       {!rows && <p className="px-4 py-4 text-sm text-muted">Reading the public calendar…</p>}
-      {rows && !rows.length && <p className="px-4 py-4 text-sm text-muted">No covered company reports in the next eight sessions, and the Fed date did not load.</p>}
+      {rows && !rows.length && <p className="px-4 py-4 text-sm text-muted">No covered company reports in the next eight trading days, and the Fed date did not load.</p>}
       <ul>
         {(rows ?? []).map((row) => (
           <li key={`${row.when}-${row.name}`} className="border-b border-border px-4 py-3 last:border-0">
@@ -4088,7 +4100,7 @@ function Screener({ result, onOpen, onOpenAny, breakout }: { result: ScreenerRes
             ))}
           </div>
         )}
-        {order === "volume" && !volumeOf.size && <p className="mt-2 text-xs text-muted">No heavy-volume list is stored for this session yet, so the volume order has nothing to sort by.</p>}
+        {order === "volume" && !volumeOf.size && <p className="mt-2 text-xs text-muted">No heavy-volume list is stored for this trading day yet, so the volume order has nothing to sort by.</p>}
       </section>
 
       <ViewBar />
@@ -5093,7 +5105,7 @@ function PortfolioPage({ now, onOpen }: { now: PortfolioNow | null | undefined; 
                   <th className="px-2 py-2 font-medium">Trend</th>
                   <th className="px-2 py-2 text-right font-medium">Room to check level</th>
                   <th className="px-2 py-2 font-medium">If the month ended today</th>
-                  <th className="px-2 py-2 text-right font-medium">Past 60 sessions' swing</th>
+                  <th className="px-2 py-2 text-right font-medium">Past 60 trading days' swing</th>
                   <th className="px-2 py-2 text-right font-medium">Last close</th>
                   <th className="px-2 py-2 text-right font-medium">Ten-month average</th>
                   <th className="px-2 py-2 text-right font-medium">Next check level</th>
@@ -5141,7 +5153,7 @@ function PortfolioPage({ now, onOpen }: { now: PortfolioNow | null | undefined; 
                   ))}
                 </tr>
                 <tr className="border-t border-border text-primary">
-                  <td className="px-4 py-2 font-sans" colSpan={9}>Swing over the past 60 trading sessions, as a yearly figure (a description, not a forecast)</td>
+                  <td className="px-4 py-2 font-sans" colSpan={9}>Swing over the past 60 trading days, as a yearly figure (a description, not a forecast)</td>
                   {now.rules.map((rule) => (
                     <td key={rule.id} className="px-2 py-2 text-right">{pc(rule.yearlySwing, 0)}</td>
                   ))}
@@ -6288,7 +6300,7 @@ function RecordPage({ record: result }: { record: RecordResult | null }) {
       <section className="rounded-xl border border-border bg-surface">
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-sm font-medium">Entry levels</h2>
-          <p className="text-xs text-muted">Written once a day after the US close for every market on the board, graded five sessions later against each session's low. "Happened" should match "Quoted".</p>
+          <p className="text-xs text-muted">Written once a day after the US close for every market on the board, graded five trading days later against each day's low. "Happened" should match "Quoted".</p>
         </div>
         {record.entry.length ? <RecordTable rows={record.entry} quotedHead="Quoted" /> : <p className="px-4 py-6 text-sm text-muted">None written yet.</p>}
       </section>
@@ -6296,7 +6308,7 @@ function RecordPage({ record: result }: { record: RecordResult | null }) {
       <section className="rounded-xl border border-border bg-surface">
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-sm font-medium">Exit levels</h2>
-          <p className="text-xs text-muted">The sell-side mirror, graded five sessions later against each session's high.</p>
+          <p className="text-xs text-muted">The sell-side mirror, graded five trading days later against each day's high.</p>
         </div>
         {record.exit.length ? <RecordTable rows={record.exit} quotedHead="Quoted" /> : <p className="px-4 py-6 text-sm text-muted">None written yet.</p>}
       </section>
@@ -6705,7 +6717,7 @@ function Macro({ readings, after }: { readings: MacroReading[] | null; /** Parts
         <h1 className="mt-1 text-2xl font-semibold">
           {kept.length ? `${kept.length} macro ${kept.length === 1 ? "state" : "states"} held up` : "No macro state has earned an entry."}
         </h1>
-        <p className="mt-2 max-w-3xl text-sm text-muted">Economic conditions that are on now, and whether any has moved markets on history.</p>
+        <p className="mt-2 max-w-3xl text-sm text-muted">Economic conditions that are on now, and whether any has moved markets on past data.</p>
         <Fold summary="How this was tested" hint="states, markets and the bar" className="mt-3" inset>
           <p className="text-sm text-muted">
             {MACRO_STATES.length} states were written down first, then each was scored on {MACRO_TARGETS.length} markets: was the market higher {macroResults.horizon} sessions later more often than on any day? That is {macroResults.tests} tests. {macroResults.scored} had enough cases to judge and {tooFew} did not. A row counts only if it shows in both halves of history, because with this many tests one lucky half is expected. Chance alone would pass about {macroResults.expectedByChance}. Scored {macroResults.generatedAt.slice(0, 10)}.

@@ -1,4 +1,7 @@
 import { CongressChip } from "@/components/congress-trades";
+import { Plain, TrustLine } from "@/components/plain/plain";
+import { plainWindow } from "@/lib/plain/say";
+import { trustFor, type TrustKind } from "@/lib/plain/trust";
 import { allBlank } from "@/lib/table-columns";
 // Buying windows: one card per instrument with an open window from a signal whose registered test passed (tier rule
 // v2: never from a failed, untested or cost-failed input). Every card and table leads with the plain answer to "will
@@ -159,13 +162,22 @@ function AnswerPills({ a, e }: { a: Answer; e?: Evidence }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
       <Pill tone={LEAN_TONE[a.lean]} dot title={a.detail}>{a.head}</Pill>
-      <Pill tone={TRUST_TONE[a.trust]} title={`${TRUST_HOVER[a.trust]}${e ? ` Register ${e.registerId}, read through the site's test ledger.` : ""}`}>{e ? statusLabel(e) : TRUST_WORDS[a.trust]}</Pill>
+      <span className="text-xs" title={`${e ? statusLabel(e) : TRUST_WORDS[a.trust]}. ${TRUST_HOVER[a.trust]}${e ? ` Register ${e.registerId}, read through the site's test ledger.` : ""}`}><TrustLine trust={windowTrust(a.trust, a.lean)} compact /></span>
     </span>
   );
 }
 
-function TrustPill({ t }: { t: Trust }) {
-  return <Pill tone={TRUST_TONE[t]} title={TRUST_HOVER[t]}>{TRUST_WORDS[t]}</Pill>;
+/**
+ * Plain reading (2026-12-12): this tab's three trust words as the site's seven fixed phrases. "Passed" here means the
+ * registered test passed on past data with the forward record still the final word (TRUST_HOVER), and the phrase
+ * names what passed: a lean up, or only bigger swings.
+ */
+const WINDOW_KIND: Record<Trust, TrustKind> = { passed: "passed-past", "no edge": "failed", untested: "untested" };
+export const WINDOW_WHAT: Record<Answer["lean"], string> = { up: "for a higher average return after the test's cost, not for any single pick", swings: "for bigger swings, either way, not for direction", none: "" };
+const windowTrust = (t: Trust, lean: Answer["lean"] | null) => trustFor(WINDOW_KIND[t], { what: lean ? WINDOW_WHAT[lean] : "" });
+
+function TrustPill({ t, lean = null }: { t: Trust; lean?: Answer["lean"] | null }) {
+  return <span className="text-xs" title={`${TRUST_WORDS[t]}. ${TRUST_HOVER[t]}`}><TrustLine trust={windowTrust(t, lean)} compact /></span>;
 }
 
 function EvidenceLine({ e }: { e: Evidence | undefined }) {
@@ -401,7 +413,7 @@ function ListView({ cards, today, prices, store, sort, onSort, onOpen }: { cards
                     </button>
                   </td>
                   <td className="py-2 pr-3"><Pill tone={LEAN_TONE[a.lean]} dot title={a.detail}>{a.head}</Pill></td>
-                  <td className="py-2 pr-3"><TrustPill t={a.trust} /></td>
+                  <td className="py-2 pr-3"><TrustPill t={a.trust} lean={a.lean} /></td>
                   <td className="py-2 pr-3 font-mono">{money(price ?? head.last)}<span className="block text-[11px] text-muted">{price != null ? "live" : `close ${shortDate(head.lastDay)}`}</span></td>
                   <td className="py-2 pr-3 text-muted">{pos ? POS_WORDS[pos] : MISSING}</td>
                   <td className="py-2 pr-3">{Math.max(0, sessionsBetween(today, head.endsOn))}<span className="block text-[11px] text-muted">ends {shortDate(head.endsOn)}</span></td>
@@ -795,7 +807,7 @@ export function BuyingWindowsTab({ onOpen }: { onOpen?: OpenWindow }) {
                       <tr key={s.id} className="align-top">
                         <td className="py-1.5 pr-2">{s.name}{e && <span className="block text-muted" title={`Register ${e.registerId}`}>{e.verdict}{e.strength != null ? ` (weaker half t ${e.strength.toFixed(1)}, ${e.cases?.toLocaleString("en-US") ?? MISSING} cases)` : ""}</span>}</td>
                         <td className="py-1.5 pr-2">{s.on ? <span title={e ? TIER_HOVER[e.tier] : undefined}>{e ? TIER_NAME[e.tier] : MISSING}</span> : <span className="text-muted">{a.head}</span>}</td>
-                        <td className="py-1.5 pr-2">{e ? <Pill tone={TRUST_TONE[a.trust]} title={TRUST_HOVER[a.trust]}>{statusLabel(e)}</Pill> : <TrustPill t={a.trust} />}</td>
+                        <td className="py-1.5 pr-2">{e ? <span className="text-xs" title={`${statusLabel(e)}. ${TRUST_HOVER[a.trust]}`}><TrustLine trust={windowTrust(a.trust, a.lean)} compact /></span> : <TrustPill t={a.trust} lean={a.lean} />}</td>
                         <td className="py-1.5 pr-2 text-muted">{e?.horizonWords ?? MISSING}</td>
                         <td className="py-1.5 text-muted">{s.on ? "Yes" : `No: ${s.why}`}</td>
                       </tr>
@@ -849,6 +861,17 @@ export function BuyingWindowsToday({ onGo, onOpen }: { onGo: () => void; onOpen?
       <PanelHeader eyebrow="Tested signals only · not advice" title="Open buying windows" aside={<span className="text-sm text-muted">{store ? `${all.length} open` : MISSING}</span>}>
         Each says whether its test supports "leans up" or only "bigger swings", and how far to trust it. Past results do not promise future ones.
       </PanelHeader>
+      {top.length ? (() => {
+        // Plain reading: the first open window read out in the three parts, as the pattern for the rows under it.
+        const h0 = top[0].legs[0];
+        const a0 = answerOf(store?.evidence[h0.signalId]);
+        return (
+          <div className="simple-only border-b border-border px-4 py-2 sm:px-5" data-testid="windows-plain">
+            <p className="mb-1 text-xs text-muted">How to read a row, using the first one.</p>
+            <Plain line={{ ...plainWindow({ symbol: top[0].symbol, lean: a0.lean, head: a0.head, detail: a0.detail, since: h0.opened, leftWords: timeLeftWords(today, h0.endsOn), verdictLabel: "" }), trust: windowTrust(a0.trust, a0.lean) }} />
+          </div>
+        );
+      })() : null}
       {top.length ? (
         <ul className="divide-y divide-border">
           {top.map((c) => {
@@ -861,7 +884,7 @@ export function BuyingWindowsToday({ onGo, onOpen }: { onGo: () => void; onOpen?
                   <span className="min-w-0 flex-1">
                     <span className="font-mono text-sm font-semibold">{c.symbol}</span>
                     <span className="ml-2 text-xs">{answerOf(store?.evidence[head.signalId]).head}</span>
-                    <span className="ml-1 text-[11px] text-muted">· {TRUST_WORDS[answerOf(store?.evidence[head.signalId]).trust].toLowerCase()}</span>
+                    <span className="ml-1 text-[11px]">· <TrustLine trust={windowTrust(answerOf(store?.evidence[head.signalId]).trust, answerOf(store?.evidence[head.signalId]).lean)} compact /></span>
                     <span className="block text-xs text-muted">Open since {shortDate(head.opened)} · {timeLeftWords(today, head.endsOn)}</span>
                   </span>
                   <span className="w-24 shrink-0">

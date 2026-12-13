@@ -9,6 +9,11 @@ import { Fold } from "@/components/ui/fold";
 import { dayCloseAt } from "@/lib/display-text";
 import { LiveQuote } from "@/components/ui/live-quote";
 import { EmptyState, Skeleton } from "@/components/ui/states";
+import { Day, Plain, TrustLine } from "@/components/plain/plain";
+import { Terms } from "@/components/plain/term";
+import { BIG_MOVE_WHAT, plainBigMove } from "@/lib/plain/say";
+import { trustFor, trustKindOfLabel, type TrustKind } from "@/lib/plain/trust";
+import { dayWords } from "@/lib/plain/dates";
 
 // Explosive round 4 (2026-12-08): "Most likely to move big". One calibrated chance per row of a big move EITHER WAY
 // (stocks: 25% within 10 sessions; coins and futures: two of their own yearly-typical moves within 10 bars), ranked.
@@ -25,6 +30,11 @@ const GROUP_WORDS: Record<E4Group, { title: string; move: string; ru: string }> 
   coins: { title: "Coins", move: "a move of twice its usual 10-day size, either way, within 10 days", ru: "coins" },
   futures: { title: "Futures, currencies, indexes", move: "a move of twice its usual 10-day size, either way, within 10 sessions", ru: "futures" },
 };
+
+/** The move in the words the plain line uses: "25% or more", or the asset's own size with its percent. */
+const moveWords = (row: Pick<E4Row, "group" | "movePct">) => (row.group === "stocks" ? "25% or more" : `twice its usual 10-day size (about ${row.movePct.toFixed(row.movePct < 10 ? 1 : 0)}%) or more`);
+/** The group's chip, as one of the seven fixed trust kinds (plain reading, 2026-12-12). */
+export const trustKindOfGroup = (group: E4Group): TrustKind => trustKindOfLabel(verdictOf(group).chip);
 
 const CLS_WORDS: Record<"stock" | AssetClass, string> = { stock: "stock", coin: "coin", commodity: "commodity", currency: "currency", index: "index", rates: "rates" };
 
@@ -66,7 +76,9 @@ function ImpliedLine({ row, show }: { row: E4Row; show: boolean }) {
 
 const E4_FIRST = "2026-12-09";
 
-function Row({ row, rank, show, chip, onOpenStock, onOpenBoard }: { row: E4Row; rank: number; show: boolean; chip: ReturnType<typeof verdictOf>; onOpenStock?: OpenStock; onOpenBoard?: (id: string) => void }) {
+function Row({ row, rank, show, chip, graded, onOpenStock, onOpenBoard }: { row: E4Row; rank: number; show: boolean; chip: ReturnType<typeof verdictOf>; graded: number | null; onOpenStock?: OpenStock; onOpenBoard?: (id: string) => void }) {
+  const kindOfTrust = trustKindOfLabel(chip.chip);
+  const line = plainBigMove({ name: row.id.replace(/-USD$/, ""), p: row.p, showNumber: show, move: moveWords(row), days: 10, dayUnit: row.group === "coins" ? "days" : "trading days", reasons: row.reasons, kind: kindOfTrust, graded, testId: row.group === "stocks" ? STOCKS_ID : ASSETS_ID });
   const open = () => (row.group === "stocks" ? onOpenStock?.({ id: row.id, name: row.name, kind: "equity" }) : onOpenBoard?.(row.id));
   const kind = row.group === "stocks" ? "equity" : row.group === "coins" ? "crypto" : row.cls === "currency" ? "fx" : "futures";
   return (
@@ -79,11 +91,13 @@ function Row({ row, rank, show, chip, onOpenStock, onOpenBoard }: { row: E4Row; 
         </button>
         <LiveQuote id={row.id} kind={kind} fallback={{ price: row.price, asOf: dayCloseAt(row.barDay, kind) }} prefix={row.group === "stocks" ? "$" : ""} digits={row.price < 1 ? 4 : 2} className="text-xs" />
         {show ? <b className="tabular-nums" title={`Calibrated chance of ${GROUP_WORDS[row.group].move}`}>{inHundred(row.p)}</b> : null}
-        <Pill tone={chip.tone} dot title={chip.title}>{chip.chip}</Pill>
         <Pill tone="muted" title="No direction test was registered for this list, so it says only how big, not which way.">either way</Pill>
-        <span className="text-xs text-muted" title={GROUP_WORDS[row.group].move}>±{row.movePct.toFixed(row.movePct < 10 ? 1 : 0)}%</span>
+        <span className="text-xs text-muted" title={dayWords(GROUP_WORDS[row.group].move)}>±{row.movePct.toFixed(row.movePct < 10 ? 1 : 0)}%</span>
+        <span className="detail-only text-xs" title={chip.title}><TrustLine trust={line.trust} compact /></span>
       </div>
-      <div className="ml-9 mt-1 space-y-0.5 text-xs">
+      {/* Simple: the three-part plain line. Detailed: the row's own lines, as before. */}
+      <Plain line={line} compact className="simple-only ml-9 mt-1" />
+      <div className="detail-only ml-9 mt-1 space-y-0.5 text-xs">
         {row.catalyst ? (
           <div title={`Source: ${row.catalyst.source}`}>
             <span className="text-muted">Next: </span>
@@ -96,7 +110,7 @@ function Row({ row, rank, show, chip, onOpenStock, onOpenBoard }: { row: E4Row; 
           <div className="flex flex-wrap gap-1.5 pt-0.5">
             {row.context.map((c) => (
               <span key={c.label} className="rounded border border-border px-1.5 text-[11px] text-muted" title={`Source: ${c.source}${c.asOf ? `, as of ${c.asOf}` : ""}`}>
-                {c.label}: {c.value}
+                <Terms text={`${c.label}: ${c.value}`} />
               </span>
             ))}
           </div>
@@ -139,12 +153,15 @@ export function BigMoveList({ groups = ["stocks", "coins", "futures"], classes, 
               <span className="text-xs text-muted" title={`Built ${load.view!.builtAt}`}>{day ? `bars to ${day}` : "no bars yet"}</span>
             </div>
             <p className="text-xs text-muted">
-              {chip.show ? `Chance of ${GROUP_WORDS[g].move}.` : `Ranked by the model's score for ${GROUP_WORDS[g].move}; the score failed its history test, so no chance is shown.`}
+              {chip.show ? `Chance of ${dayWords(GROUP_WORDS[g].move)}.` : `Ranked by the model's score for ${dayWords(GROUP_WORDS[g].move)}; the score did not pass its test on past data, so no chance is shown.`}
+            </p>
+            <p className="mt-0.5 text-xs" title={chip.title} data-list-trust={g}>
+              <TrustLine trust={trustFor(trustKindOfGroup(g), { what: BIG_MOVE_WHAT, testId: g === "stocks" ? STOCKS_ID : ASSETS_ID })} />
             </p>
             {note ? <p className="text-xs text-muted">{note}</p> : null}
             {rows.length ? (
               <ol className="mt-1">
-                {shown.map((row, i) => <Row key={row.id} row={row} rank={i + 1} show={chip.show} chip={chip} onOpenStock={onOpenStock} onOpenBoard={onOpenBoard} />)}
+                {shown.map((row, i) => <Row key={row.id} row={row} rank={i + 1} show={chip.show} chip={chip} graded={t ? t.graded : null} onOpenStock={onOpenStock} onOpenBoard={onOpenBoard} />)}
               </ol>
             ) : (
               <p className="mt-1 text-xs text-muted">No rows for this list yet.</p>
@@ -155,7 +172,7 @@ export function BigMoveList({ groups = ["stocks", "coins", "futures"], classes, 
               </button>
             ) : null}
             <p className="mt-1 text-[11px] text-muted" title={`Register ${FORWARD_ID}`}>
-              Forward record from {E4_FIRST}: {t && t.graded ? `${t.graded} graded rows, ${t.big} big moves (${t.rate != null ? inHundred(t.rate) : "–"}), top-ranked ${t.topRate != null ? inHundred(t.topRate) : "–"} of ${t.topN}` : "nothing graded yet"}.
+              Live record from <Day at={E4_FIRST} />: {t && t.graded ? `${t.graded} graded rows, ${t.big} big moves (${t.rate != null ? inHundred(t.rate) : "–"}), top-ranked ${t.topRate != null ? inHundred(t.topRate) : "–"} of ${t.topN}` : "nothing graded yet"}.
             </p>
           </section>
         );
@@ -196,11 +213,11 @@ export function BigMoveLine({ id }: { id: string }) {
         <b>Big-move list:</b>
         <span>
           #{rank} of {list.length} {GROUP_WORDS[row.group].ru}
-          {chip.show ? `, ${inHundred(row.p)} chance` : ""} of {GROUP_WORDS[row.group].move}
+          {chip.show ? `, ${inHundred(row.p)} chance` : ""} of {dayWords(GROUP_WORDS[row.group].move)}
         </span>
-        <Pill tone={chip.tone} dot title={chip.title}>{chip.chip}</Pill>
         <Pill tone="muted">either way</Pill>
       </div>
+      <p className="mt-1 text-xs" title={chip.title}><TrustLine trust={trustFor(trustKindOfGroup(row.group), { what: BIG_MOVE_WHAT, testId: row.group === "stocks" ? STOCKS_ID : ASSETS_ID })} /></p>
       <div className="mt-1 space-y-0.5 text-xs">
         {row.catalyst ? <div title={`Source: ${row.catalyst.source}`}><span className="text-muted">Next: </span>{row.catalyst.what} <span className="text-muted">{row.catalyst.date}</span></div> : null}
         {row.reasons.length ? <div><span className="text-muted">Why: </span>{row.reasons.slice(0, 3).join("; ")}</div> : null}

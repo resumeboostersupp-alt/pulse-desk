@@ -13,6 +13,9 @@ import { exploderResults } from "@/lib/exploder-results";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
+import { Day, Plain, TrustLine } from "@/components/plain/plain";
+import { plainChecklist } from "@/lib/plain/say";
+import { trustFor, type TrustKind } from "@/lib/plain/trust";
 
 // Breakout checklist (each market page), Breakout watchlist (a preset) and Explosion radar (stocks, coins, futures):
 // register entries 2026-12-05-breakout-rules-history and -forward. Every rate shown is read from
@@ -22,13 +25,14 @@ import { Fold } from "@/components/ui/fold";
 const count = (x: number) => x.toLocaleString("en-US");
 const money = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? dash : `$${x >= 100 ? x.toFixed(2) : x >= 1 ? x.toFixed(2) : x.toPrecision(3)}`);
 
+/** A rule's state as one of the seven fixed trust kinds (plain reading, 2026-12-12); "not read" is not a test result. */
+const RULE_TRUST: Record<Exclude<RuleStatus["state"], "not-read">, TrustKind> = { pass: "passed-past", "no-edge": "failed", "too-few": "too-few", void: "void", untested: "untested" };
+/** What a passed breakout rule passed for: coming before sharp rises, and whether it also beat the average return. */
+const ruleWhat = (s: RuleStatus) => (s.beatAverage ? "for coming before sharp rises more often than similar stocks" : "for coming before sharp rises more often than similar stocks, not for beating the average return");
+
 function StatusPill({ s }: { s: RuleStatus }) {
-  const text = s.state === "pass" ? "Passed on history" : s.state === "no-edge" ? "No edge on history" : s.state === "too-few" ? "Too few to judge" : s.state === "void" ? "Test void" : s.state === "untested" ? "Untested" : "Not read here";
-  return (
-    <Pill tone={s.state === "pass" ? "accent" : "muted"} dot={s.state === "pass"} title={s.statusText}>
-      {text}
-    </Pill>
-  );
+  if (s.state === "not-read") return <Pill tone="muted" title={s.statusText}>Not read here</Pill>;
+  return <span className="text-xs" title={s.statusText}><TrustLine trust={trustFor(RULE_TRUST[s.state], { what: ruleWhat(s) })} compact /></span>;
 }
 
 /** "Before past sharp rises: 25% (any stock 7%); no sharp rise 75% of the time." */
@@ -67,7 +71,7 @@ export function BreakoutChecklist({ id, kind, name }: { id: string; kind: string
   const bc = row ? breakoutCount(row) : null;
   return (
     <Panel label="Breakout checklist">
-      <PanelHeader eyebrow="Breakout checklist" title={`Breakout conditions for ${name}`} aside={row ? <span className="text-xs text-muted">Bars to {row.barDay}</span> : null}>
+      <PanelHeader eyebrow="Breakout checklist" title={`Breakout conditions for ${name}`} aside={row ? <span className="text-xs text-muted">Prices to <Day at={row.barDay} /></span> : null}>
         Which breakout conditions this market meets now. Not a prediction, and no advice.
       </PanelHeader>
       <div className="space-y-3 px-4 py-3 text-sm sm:px-5">
@@ -75,28 +79,34 @@ export function BreakoutChecklist({ id, kind, name }: { id: string; kind: string
         {load === null && <p className="text-muted">The checklist did not load.</p>}
         {load?.unavailable && <p className="text-muted">{load.unavailable}</p>}
         {load?.view && !row && <p className="text-muted">{load.view.note ?? "Nothing could be read for this market."}</p>}
+        {row && (() => {
+          const shown = CHECK_ORDER.filter((fid) => !(row.flags[fid] == null && (ruleStatus(fid, k).state === "not-read" || fid === "episodicPivot")));
+          const met = shown.filter((fid) => row.flags[fid]);
+          const isPass = (fid: FlagId) => ruleStatus(fid, k).state === "pass";
+          return <Plain line={plainChecklist({ symbol: name, total: shown.length, met: met.length, passedTotal: shown.filter(isPass).length, passedMet: met.filter(isPass).length })} className="rounded-md border border-border bg-surface px-3 py-2" />;
+        })()}
         {row && (
           <>
-            <p>
+            <p className="detail-only">
               <span className="font-medium">{row.stage ? STAGE_WORDS[row.stage] : `Stage: ${dash}`}</span>
               <span className="text-muted"> · relative strength {row.rsPercentile == null ? dash : `${Math.round(row.rsPercentile)} of 100`}{load?.view?.rankedAgainstList ? " (ranked against the board's list)" : ""} · {pctText(row.high252 && row.close ? row.close / row.high252 - 1 : null)} from the year's intraday high · daily range {pctText(row.atrPct)}{row.rvol != null ? ` · volume ${timesText(row.rvol)} its 50-session average` : ""}</span>
             </p>
             {passed.length ? (
-              <p className="text-sm">
+              <p className="detail-only text-sm">
                 <span className="font-medium">{RULE_VERSION}: </span>
                 {bc?.count == null ? dash : `${bc.count} of ${bc.of}`} passed {passed.length === 1 ? "rule" : "rules"} tripped now. <span className="text-muted">Shown beside the frozen exploder score, never blended into it.</span>
               </p>
             ) : (
               <p className="text-xs text-muted">No breakout rule passed its history test for {KIND_WORDS[k].toLowerCase()}, so none counts toward any score here.</p>
             )}
-            <ul className="divide-y divide-border rounded-lg border border-border">
+            <ul className={`divide-y divide-border rounded-lg border border-border ${CHECK_ORDER.some((fid) => row.flags[fid]) ? "" : "detail-only"}`}>
               {CHECK_ORDER.map((fid) => {
                 const v = row.flags[fid];
                 const s = ruleStatus(fid, k);
                 if (v == null && (s.state === "not-read" || fid === "episodicPivot")) return null;
                 const setup = (row.setups as Record<string, boolean | null | undefined>)[fid];
                 return (
-                  <li key={fid} className="space-y-1 px-3 py-2">
+                  <li key={fid} className={`space-y-1 px-3 py-2 ${v ? "" : "detail-only"}`}>
                     <div className="flex flex-wrap items-center gap-2">
                       <span aria-hidden="true" className={v ? "text-primary" : "text-muted"}>{v == null ? "–" : v ? "●" : "○"}</span>
                       <span className="font-medium">{s.label}</span>
@@ -108,6 +118,7 @@ export function BreakoutChecklist({ id, kind, name }: { id: string; kind: string
                 );
               })}
             </ul>
+            <p className="simple-only text-xs text-muted">Simple lists only the conditions met now. Detailed lists every condition with its own test result.</p>
             {k === "equity" && row.extras && (
               <p className="text-xs text-muted">
                 {growthLine(row.extras, signedPct)} Days to cover {row.extras.daysToCover == null ? dash : row.extras.daysToCover.toFixed(1)}{row.extras.shortDate ? ` (FINRA, ${row.extras.shortDate})` : ""}. <UntestedChip />
@@ -206,7 +217,7 @@ export function ExplosionRadar({ onOpen }: { onOpen?: (row: { id: string; name: 
   return (
     <Panel label="Explosion radar">
       <PanelHeader eyebrow="Explosion radar" title="What trips the breakout rules today" aside={v?.radar ? <span className="text-xs text-muted">Session {v.radar.day}</span> : null}>
-        Markets that trip a breakout rule this session. Not predictions, and no advice.
+        Markets that trip a breakout rule this trading day. Not predictions, and no advice.
       </PanelHeader>
       <div className="space-y-3 px-4 py-3 text-sm sm:px-5">
         <div className="flex flex-wrap items-center gap-2">
@@ -222,10 +233,10 @@ export function ExplosionRadar({ onOpen }: { onOpen?: (row: { id: string; name: 
             <input type="checkbox" checked={byIngredients} onChange={(e) => setByIngredients(e.target.checked)} /> Most ingredients first
           </label>
         </div>
-        {load === undefined && <p className="text-muted">Reading the stored session…</p>}
+        {load === undefined && <p className="text-muted">Reading the stored trading day…</p>}
         {(load === null || load?.unavailable) && <p className="text-muted">{load?.unavailable ?? "The radar did not load."}</p>}
         {v && !v.radar && <p className="text-muted">No session has been written yet. The first is the session of {v.firstDay}, read after that day's close.</p>}
-        {v?.radar && !shown.length && <p className="text-muted">Nothing on the list trips {onlyPassed ? "a passed rule" : "any rule"} for {KIND_WORDS[kind].toLowerCase()} this session.</p>}
+        {v?.radar && !shown.length && <p className="text-muted">Nothing on the list trips {onlyPassed ? "a passed rule" : "any rule"} for {KIND_WORDS[kind].toLowerCase()} this trading day.</p>}
         {shown.length > 0 && (
           <ul className="divide-y divide-border rounded-lg border border-border">
             {shown.map(({ r, trips, bc, ing }) => (
@@ -326,10 +337,10 @@ export function BreakoutWatchlist({ onOpen }: { onOpen?: (row: { id: string; nam
         {s.words} Growth leg: {UNTESTED_WORDS.canslim.toLowerCase()}.
       </PanelHeader>
       <div className="space-y-3 px-4 py-3 text-sm sm:px-5">
-        {load === undefined && <p className="text-muted">Reading the stored session…</p>}
+        {load === undefined && <p className="text-muted">Reading the stored trading day…</p>}
         {(load === null || load?.unavailable) && <p className="text-muted">{load?.unavailable ?? "The watchlist did not load."}</p>}
         {v && !v.radar && <p className="text-muted">No session has been written yet; the first is {v.firstDay}.</p>}
-        {v?.radar && !rows.length && <p className="text-muted">No stock on the board passes the price part this session.</p>}
+        {v?.radar && !rows.length && <p className="text-muted">No stock on the board passes the price part this trading day.</p>}
         {rows.length > 0 && (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">

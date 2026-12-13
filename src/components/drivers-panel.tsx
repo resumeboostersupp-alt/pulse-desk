@@ -280,7 +280,7 @@ function DriversInfo({ s }: { s: Strip }) {
           {s.dilution90 === true ? <span className="text-down">an offering or a 20%+ rise in shares seen</span> : s.dilution90 === false ? "none seen" : dash}
         </div>
         <div>
-          <span className="text-muted">Chance of a higher close in 5 sessions: </span>
+          <span className="text-muted">Chance of a higher close in 5 trading days: </span>
           {s.outlook5 ? s.outlook5.words : dash}
         </div>
       </div>

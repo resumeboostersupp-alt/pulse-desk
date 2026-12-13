@@ -10,7 +10,7 @@
  */
 
 export type Tab =
-  | "buy" | "picks" | "today" | "board" | "windows" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes" | "works" | "bets" | "kalshi" | "polymarket" | "model" | "cheap" | "live" | "options" | "exploder" | "commodities" | "congress" | "sports" | "cryptodev" | "strategic" | "swing" | "desk" | "dividends";
+  | "buy" | "picks" | "today" | "board" | "windows" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes" | "works" | "bets" | "kalshi" | "polymarket" | "model" | "cheap" | "live" | "options" | "exploder" | "commodities" | "congress" | "sports" | "cryptodev" | "strategic" | "swing" | "desk" | "dividends" | "glossary";
 
 export type NavItem = {
   id: Tab;
@@ -103,6 +103,7 @@ export const NAV: NavGroup[] = [
       { id: "record", label: "Track record", hint: "Every call and how it came out; the collector", was: ["Record"] },
       { id: "model", label: "How the model works", hint: "How the model is built, scorecards, accuracy", was: ["Model"] },
       { id: "sources", label: "Sources", hint: "Where each figure comes from" },
+      { id: "glossary", label: "Glossary", hint: "Every special word on the site, in plain language", was: ["Dictionary", "Terms"] },
       { id: "changelog", label: "Changelog", hint: "What changed, by day" },
     ],
   },
@@ -163,6 +164,7 @@ export const TAB_ALIASES: Readonly<Record<string, Tab>> = {
   "track-record": "record", collector: "record",
   "how-the-model-works": "model", method: "model", scorecard: "model",
   source: "sources", feeds: "sources", data: "sources",
+  terms: "glossary", dictionary: "glossary", definitions: "glossary", words: "glossary", jargon: "glossary", meaning: "glossary",
   changes: "changelog", "whats-new": "changelog", updates: "changelog", log: "changelog",
 };
 

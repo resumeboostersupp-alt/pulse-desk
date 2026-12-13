@@ -393,7 +393,7 @@ export function BigCallsToday() {
                 {view.tally.written} stock-days written; graded: {view.tally.events} confirmed, {view.tally.notConfirmed} not confirmed; 20-session spread {pct(view.tally.primary.mean, 2)} (t {ok(view.tally.primary.t) ? view.tally.primary.t.toFixed(2) : "–"}) over {view.tally.primary.sessions} sessions; confirmed minus not confirmed {pct(view.tally.control.mean20, 2)} over {view.tally.control.sessions} sessions.
               </p>
             ) : (
-              <p className="mt-1 text-xs text-muted">Nothing graded yet: the first outcomes are due about 21 sessions after 2026-12-07.</p>
+              <p className="mt-1 text-xs text-muted">Nothing graded yet: the first outcomes are due about 21 trading days after 2026-12-07.</p>
             )}
             <p className="mt-1 text-xs text-muted">Related verdicts: OCC's call share in the top fifth passed on 20 sessions of history (2026-12-05-options-lean-history); the unusual one-sided day forward test (2026-12-02-options-unusual-forward) is running. No advice, sizing or orders.</p>
           </Fold>

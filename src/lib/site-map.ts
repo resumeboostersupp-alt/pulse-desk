@@ -3574,6 +3574,52 @@ export const SITE_MAP: Readonly<Record<string, readonly SiteSection[]>> = {
    "shows": "In rough order of how much each is likely to add."
   }
  ],
+ "glossary": [
+  {
+   "text": "The basics",
+   "level": 2
+  },
+  {
+   "text": "Trust and testing",
+   "level": 2
+  },
+  {
+   "text": "Price and volume",
+   "level": 2
+  },
+  {
+   "text": "Short selling",
+   "level": 2
+  },
+  {
+   "text": "Options",
+   "level": 2
+  },
+  {
+   "text": "Bets and odds",
+   "level": 2
+  },
+  {
+   "text": "Companies and filings",
+   "level": 2
+  },
+  {
+   "text": "Crypto",
+   "level": 2
+  },
+  {
+   "text": "This site's words",
+   "level": 2
+  },
+  {
+   "text": "How much to trust a reading: the seven phrases",
+   "level": 2
+  },
+  {
+   "text": "How the scale words are chosen",
+   "level": 2
+  }
+ ],
  "changelog": [
   {
    "text": "Census retail sales and housing, and USDA crop progress, now shown with no key",

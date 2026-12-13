@@ -8,6 +8,8 @@ import { tightnessLine } from "@/lib/shortage-grade";
 import { ALERT_KIND_WORDS, kindOn } from "@/lib/board";
 import { KINDS_EVENT, readKinds, setKind } from "@/components/alerts-poller";
 import { useEffect, useState } from "react";
+import { Plain } from "@/components/plain/plain";
+import { plainShortage } from "@/lib/plain/say-b";
 import { LEVELS, LEVEL_CUTS, MARKET_ONLY, PART_LABELS, REGISTER_FORWARD, REGISTER_HISTORY, type Level, type Part, type PartId, type ShortageRow } from "@/lib/shortages";
 
 // The Commodities tab's "Potential shortages" (2026-12-12; owner: "add any potential shortages in the commodities
@@ -114,6 +116,9 @@ function Row({ row, rank, weights, anchor, depth }: { row: ShortageRow; rank: nu
           <LevelBadge level={row.level} />
         </span>
       </div>
+      {/* Plain reading (stage B): Simple leads with what the score says, what it means and how far to trust it. */}
+      <Plain line={plainShortage({ name: row.name, score: row.score, level: row.level, reason: row.reason, eases: row.level && row.level !== "Normal" ? row.ease : null, parts: { scored: row.read, of: row.of } })} compact className="simple-only" />
+      <div className="detail-only space-y-2">
       <ScoreBar score={row.score} level={row.level} />
       <p className="text-sm">{row.reason}</p>
       {row.level && row.level !== "Normal" && (
@@ -129,6 +134,7 @@ function Row({ row, rank, weights, anchor, depth }: { row: ShortageRow; rank: nu
         {row.capped ? " · held at Tightening: only price and positioning read high, and they say the market agrees, not that supply is short" : ""}
         {row.level == null && row.score != null ? " · a level needs three parts, or two with a stock figure among them" : ""}
       </p>
+      </div>
       {companiesOf(row.id) && (
         <p className="text-xs">
           <a href={`#companies-${companiesOf(row.id)}`} className="underline">

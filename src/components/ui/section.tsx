@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Freshness } from "@/components/ui/page-header";
+import { Terms } from "@/components/plain/term";
 
 /**
  * A card with the one section header (UI/UX round 3): title, an optional line under it, an as-of time with its
@@ -39,7 +40,8 @@ export function Section({
       <header className="card-head">
         <div className="min-w-0 flex-1 basis-64">
           <h2 className="t-h3">{title}</h2>
-          {what && <p className="mt-0.5 max-w-[70ch] text-xs text-muted">{what}</p>}
+          {/* Plain reading (stage B): a card's one-line description links its terms of art to the glossary. */}
+          {what && <p className="mt-0.5 max-w-[70ch] text-xs text-muted">{typeof what === "string" ? <Terms text={what} /> : what}</p>}
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           {at != null && <Freshness at={at} every={every} />}

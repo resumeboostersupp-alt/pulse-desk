@@ -9,6 +9,30 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-13",
+    title: "Plain reading, part two: best bets, shortages, dividends and the outside view in plain words, and a guide for a first visit",
+    changes: [
+      { kind: "feature", text: "Best bets, Potential shortages and the bets' \"Does the outside view match the market?\" now lead, in Simple, with the same three short lines as the other converted cards: what it says, what it means and how much to trust it. Detailed shows every figure and line as before." },
+      { kind: "feature", text: "Today opens with \"New here? Start with these five things\": read how much to trust a reading first, look up one stock, read a bet price as a chance, check the track record, and look up any word. One click closes it for good in this browser." },
+      { kind: "feature", text: "Wide tables show five columns in Simple (six in Detailed, as before) until \"More columns\" is pressed. The Dividends lists show their five key columns in Simple." },
+      { kind: "fix", text: "One phrase for one state on more tabs: the answer line's badge, the record badges on What to buy and bet on and the \"Untested\" chip now read Tested and passed, Tested, did not pass, Too little data or Not tested yet. No verdict changed. On eighteen more tabs \"session\" reads \"trading day\"." },
+      { kind: "feature", text: "The glossary gains ten words (dividend yield, ex-dividend day, payout ratio, buyback, total return, yield trap, tightness score, stocks-to-use, outside view, proxy), and every card's one-line description underlines the words it defines." },
+    ],
+  },
+  {
+    date: "2026-12-13",
+    title: "Plain reading: what each insight says, what it means and how much to trust it, a glossary, and a Simple or Detailed switch",
+    changes: [
+      { kind: "feature", text: "A Simple or Detailed switch now sits at the top of every page and is remembered in your browser. Simple is the default: each converted card leads with three short lines (what it says, what it means, how much to trust it) and its tables keep at most five columns. Detailed is the site exactly as it was. Nothing was removed and no figure, rule, ranking or test changed." },
+      { kind: "feature", text: "Converted so far: the Explosive big-move list, the Swing ranking and its drawer, the breakout checklist, unusual options trades, \"What the evidence says\" on stock pages, \"Said versus happened\" on Track record, Today's tested rule and open buying windows, the Buying windows trust column, and the price-gap list on Kalshi and Polymarket. The other tabs follow." },
+      { kind: "feature", text: "How far to trust a reading is now said the same way everywhere it was converted, in one of seven fixed phrases, each with a mark so it never rests on colour: tested and passed; passed on past data with the live check still running; passed in part; did not pass (treat as a description only); not tested yet; too little data; test could not be judged. A phrase that says \"passed\" always names what passed: the Explosive list, for example, passed for the size of a move, not for its direction." },
+      { kind: "feature", text: "A new Glossary page (under Tests & sources, and in search) explains 76 special words in 20 words or fewer each, with one worked example. On converted cards those words carry a dotted underline: hover, tap or tab to one for its meaning." },
+      { kind: "feature", text: "Every tab now opens with a \"How to read this page\" fold of three sentences: what the page is for, a good way to use it, and what it cannot tell you." },
+      { kind: "feature", text: "Where the site stores a usual level, a small bar shows where a figure sits against it, with a word (well below, below, about usual, above, well above). Where it stores none, the card says \"no usual level stored\" instead of guessing." },
+      { kind: "fix", text: "On converted cards \"session\" now reads \"trading day\", dates read like \"Fri Dec 11\" with the exact date on hover, and a list badge no longer shows a hit rate from fewer than 50 results: it says there are too few to read one." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "What moves stocks most, and which upcoming reports are most likely to move a stock 25%",
     changes: [
       { kind: "data", text: "A new \"What moves stocks most\" table on the Explosive tab, from 73,815 stored earnings reports (2010 to November 2026, stocks still listed today). Over the two sessions around a report, stocks under $10 moved 25% or more 6.6% of the time against 0.6% on ordinary days; the most traded stocks 1.5% against 0.1%. In 10 of the 12 groups with enough reports, earnings moved stocks 25%+ at least 1.5 times as often as an ordinary day: the registered test passed for those 10 and not for the other 2. Beat and miss are only about a year deep. Every other kind of catalyst has no dated history stored yet, and the table says so by name." },

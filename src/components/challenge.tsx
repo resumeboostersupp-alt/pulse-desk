@@ -197,7 +197,7 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
           <div className="h-full bg-primary" style={{ width: `${Math.min(100, (done / doublings) * 100)}%` }} />
         </div>
         {result?.unavailable && <p className="mt-3 text-sm text-down">The account could not be read: {result.unavailable}</p>}
-        {result && !result.unavailable && !account && <p className="mt-3 text-sm text-muted">The account opens on the collector's next run after a ranking and a stored session both exist.</p>}
+        {result && !result.unavailable && !account && <p className="mt-3 text-sm text-muted">The account opens on the collector's next run after a ranking and a stored trading day both exist.</p>}
       </section>
 
       <View k="account" className="space-y-4">
@@ -254,7 +254,7 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
         <section className="rounded-xl border border-border bg-surface">
           <div className="border-b border-border px-4 py-3">
             <h2 className="text-sm font-medium">What the account has done</h2>
-            <p className="text-xs text-muted">Written by the collector as it acts. It checks after every stored session, and re-sets the holdings as soon as a month has ended and a new ranking exists.</p>
+            <p className="text-xs text-muted">Written by the collector as it acts. It checks after every stored trading day, and re-sets the holdings as soon as a month has ended and a new ranking exists.</p>
           </div>
           <ul className="divide-y divide-border text-sm">
             {[...(account.log?.length ? account.log : [{ day: account.opened, text: `Opened with ${money(CHALLENGE_START, 0)} on the ${account.asOf} ranking.` }])].reverse().slice(0, 24).map((entry) => (

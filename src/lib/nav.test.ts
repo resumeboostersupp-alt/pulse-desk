@@ -8,8 +8,9 @@ const IDS_BEFORE = "today board equity windows live markets screener setups chea
 test("every page id from before round 4 still opens its page, once", () => {
   for (const id of IDS_BEFORE) assert.ok(isTab(id), id);
   assert.equal(new Set(TAB_IDS).size, TAB_IDS.length, "no id twice");
-  // Pages added since round 4: Swing setups (2026-12-08), My desk (UI round 5, 2026-12-08), What to buy and bet on (picks round, 2026-12-08), Dividends (2026-12-12).
-  const ADDED = ["swing", "desk", "buy", "dividends"];
+  // Pages added since round 4: Swing setups (2026-12-08), My desk (UI round 5, 2026-12-08), What to buy and bet on (picks round, 2026-12-08), Dividends (2026-12-12),
+  // Glossary (plain reading, 2026-12-12).
+  const ADDED = ["swing", "desk", "buy", "dividends", "glossary"];
   assert.equal(TAB_IDS.length, IDS_BEFORE.length + ADDED.length, "no page added or dropped");
 });
 
@@ -104,4 +105,11 @@ test("picks round: 'buy' opens What to buy and bet on, first group beside Today;
   assert.deepEqual(resolveTab("What to buy and bet on"), { kind: "page", tab: "buy", aliased: true });
   assert.deepEqual(resolveTab("picks"), { kind: "page", tab: "picks", aliased: false });
   assert.deepEqual(NAV[0].items.map((i) => i.id), ["today", "buy", "board"]);
+});
+
+test("plain reading: 'glossary', 'terms' and 'jargon' open the Glossary, in the Tests & sources group", () => {
+  assert.deepEqual(resolveTab("glossary"), { kind: "page", tab: "glossary", aliased: false });
+  assert.deepEqual(resolveTab("terms"), { kind: "page", tab: "glossary", aliased: true });
+  assert.deepEqual(resolveTab("Dictionary"), { kind: "page", tab: "glossary", aliased: true });
+  assert.ok(NAV.find((g) => g.label === "Tests & sources")?.items.some((i) => i.id === "glossary"));
 });

@@ -4,6 +4,10 @@
 // is any), the market's pick, our record at this price, the site's pick (only where a registered test passed), and the
 // outcomes with both exchanges side by side and the day's price path. Every rule is in src/lib/bet-value.ts.
 // Display only: nothing here places an order, sizes a stake or advises anyone; a pick is "the outcome we'd expect".
+import { Plain } from "@/components/plain/plain";
+import { Terms } from "@/components/plain/term";
+import { plainCrossGap } from "@/lib/plain/say";
+import { agoWords } from "@/lib/plain/dates";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadValueBoard, type Failed } from "@/lib/bet-value.functions";
@@ -281,6 +285,13 @@ function OpportunityList({ kind, items }: { kind: Opportunity["kind"]; items: Op
       <p className="border-b border-border px-3 py-2 sm:px-4">
         <span className="text-sm font-semibold">{head.title}</span> <span className="text-xs text-muted">· {head.hint}</span>
       </p>
+      {/* Plain reading: the first price gap read out in the three parts (Simple). The rows below are unchanged. */}
+      {kind === "cross gap" && items[0] && (
+        <div className="simple-only border-b border-border px-3 py-2 sm:px-4" data-testid="cross-gap-plain">
+          <p className="mb-1 text-xs text-muted">How to read a row, using the first one.</p>
+          <Plain compact line={plainCrossGap({ cents: items[0].value * 100, sameRules: null, ageWords: items[0].at ? agoWords(Date.parse(items[0].at), Date.now()) : null })} />
+        </div>
+      )}
       {items.length ? (
         <ul className="divide-y divide-border">
           {items.map((o, i) => (
@@ -296,7 +307,7 @@ function OpportunityList({ kind, items }: { kind: Opportunity["kind"]; items: Op
               </span>
               <span className="mt-0.5 block text-xs text-muted" suppressHydrationWarning>
                 {o.venue !== "both" ? `${VENUE[o.venue] ?? o.venue} · ` : ""}
-                {o.detail}
+                <Terms text={o.detail} only={["lock-in", "points", "cents-price"]} />
                 {o.at && kind !== "beat the price" ? ` · ${kind === "closing near even" ? "closes" : kind === "lock-in set" ? "checked" : "stored"} ${et(o.at)}` : ""}
               </span>
             </li>

@@ -159,7 +159,7 @@ function PickCard({ p, asOf, hit, ranked, now, engineVerdict, onOpen }: { p: Buy
           {now ? price(now.last) : "–"}
           <span className="block font-sans text-xs text-muted">{now ? `${now.day}: ${now.vsEntry == null ? "–" : signedPct(now.vsEntry)} vs entry, ${now.toStop == null ? "no stop" : `${pct(now.toStop, 1)} ${now.toStop >= 0 ? "above" : "below"} the stop`}` : "not stored yet"}</span>
         </dd>
-        <dt className="text-muted">Usual 20-session move at entry</dt>
+        <dt className="text-muted">Usual 20-trading-day move at entry</dt>
         <dd className="text-right font-mono">{p.move == null || !Number.isFinite(p.move) ? "–" : pct(p.move, 1)}</dd>
         <dt className="text-muted">Size</dt>
         <dd className="text-right">
@@ -613,7 +613,7 @@ function MonthDetail({ state, part }: { state: NonNullable<PicksBoard["state"]>;
           </table>
         </div>
         {noStop.length > 0 && <p className="mt-2 text-xs text-muted">No stop could be set for {noStop.join(", ")}: too few daily prices to measure the usual move.</p>}
-        <p className="mt-2 text-xs text-muted">These weights are how the model ranks, not a finding: the highest-ranked list did not beat the average stock on history.</p>
+        <p className="mt-2 text-xs text-muted">These weights are how the model ranks, not a finding: the highest-ranked list did not beat the average stock on past data.</p>
       </Fold>
     </>
   );

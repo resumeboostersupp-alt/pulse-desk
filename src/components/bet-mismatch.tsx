@@ -14,6 +14,7 @@ import { Fold } from "@/components/ui/fold";
 import { Status } from "@/components/ui/status";
 import { closesText } from "@/components/ui/bet-format";
 import { fmtSigned, fmtSignedPct } from "@/components/ui/format";
+import { trustBadgeOfState } from "@/lib/plain/trust";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 const isFailed = (x: unknown): x is Failed => x != null && typeof x === "object" && typeof (x as Failed).failed === "string";
@@ -74,7 +75,7 @@ function Row({ r, passed }: { r: LiveRef; passed: boolean }) {
 
 function RecordLine({ r, refs }: { r: FamilyRecord; refs: number }) {
   const tone = r.state === "passed" ? "up" : r.state === "no edge" ? "down" : "muted";
-  const word = r.state === "passed" ? "Passed" : r.state === "no edge" ? "Did not pass" : r.state === "too few to tell" ? "Too few to tell" : "Untested";
+  const word = trustBadgeOfState(r.state);
   return (
     <li className="border-t border-border py-1.5 first:border-t-0">
       <span className="font-medium">{SPECS[r.family].label}</span> <Pill tone={tone}>{word}</Pill> <span className="text-muted">{refs} priced now.</span> {r.line}

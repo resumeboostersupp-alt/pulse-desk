@@ -1,0 +1,175 @@
+// Plain lines for the blocks other rounds landed after stage A (plain reading stage B, 2026-12-13): Best bets,
+// Potential shortages, Dividends. Same rules as say.ts: each builder takes the figures its card already holds and
+// only words them. It never computes a new figure, never ranks and never says what to do. Pure.
+import { inHundredWords, placeOnly } from "./scale.ts";
+import { trustFor, type Trust, type TrustKind } from "./trust.ts";
+import type { PlainLine } from "./say.ts";
+
+const fin = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
+const stop = (s: string) => (/[.!?]$/.test(s.trim()) ? s.trim() : `${s.trim()}.`);
+const cents = (x: number) => `${(x * 100).toFixed(1)}¢`;
+
+// ------------------------------------------------------------------ Best bets right now
+
+/** Best bets' four badge words, as trust kinds. Anything else reads "Not tested yet" (never upgraded). */
+export function trustKindOfBadge(badge: string): TrustKind {
+  return badge === "Passed" ? "passed" : badge === "Did not pass" ? "failed" : badge === "Too few to tell" ? "too-few" : "untested";
+}
+
+export type BestBetIn = {
+  /** The outcome in full, e.g. "Fed cuts in January: Yes". */
+  name: string;
+  side: "yes" | "no";
+  venue: string;
+  /** Cost per share with the fee, 0 to 1. For a lock-in: both legs together. */
+  cost: number;
+  /** A lock-in's second leg, by venue and side. */
+  second: { venue: string; side: "yes" | "no" } | null;
+  /** The listed side's chance by the reason (outside view, model), where it implies one. */
+  implied: number | null;
+  reasonLabel: string;
+  reasonSentence: string;
+  /** What the reason type is, in the list's own words (REASON_WHAT). */
+  reasonWhat: string;
+  badge: string;
+  record: string;
+  testId: string | null;
+  stale: boolean;
+};
+
+export function plainBestBet(b: BestBetIn): PlainLine {
+  const kind = trustKindOfBadge(b.badge);
+  const sideWord = b.side === "yes" ? "Yes" : "No";
+  if (b.second) {
+    const other = b.second.side === "yes" ? "Yes" : "No";
+    return {
+      says: `Buying ${sideWord} on ${b.venue} and ${other} on ${b.second.venue} costs ${cents(b.cost)} in all after fees, and one of the two pays $1 when it settles.`,
+      means: `That leaves ${cents(1 - b.cost)} a pair, but only if both exchanges settle the question the same way and both prices are still there.${b.stale ? " These prices are old: check both exchanges first." : ""}`,
+      scale: null,
+      scaleLabel: null,
+      trust: trustFor(kind, { what: `for ${b.reasonLabel.toLowerCase()} rows`, record: stop(b.record), testId: b.testId }),
+    };
+  }
+  const market = inHundredWords(b.cost);
+  const own = fin(b.implied) ? inHundredWords(b.implied) : null;
+  return {
+    says: `${sideWord} on ${b.venue} costs ${cents(b.cost)} a share after the fee. A share pays $1 if ${b.side === "yes" ? "it happens" : "it does not happen"}, and nothing otherwise.`,
+    means: `${market ? `A price of ${cents(b.cost)} is the market saying about ${market}. ` : ""}${own ? `The reason it is listed puts it at ${own}. ` : ""}Why it is listed: ${stop(b.reasonSentence)}${b.stale ? " This price is old: check the exchange first." : ""}`,
+    scale: placeOnly(b.cost, 0, 1, `price from 0¢ (left) to $1 (right)${own ? "; the tick is the reason's own estimate" : ""}`, fin(b.implied) ? b.implied : null),
+    scaleLabel: `costs ${cents(b.cost)}`,
+    trust: trustFor(kind, { what: `for ${b.reasonLabel.toLowerCase()} rows`, record: stop(b.record), testId: b.testId }),
+  };
+}
+
+// ------------------------------------------------------------------ Potential shortages (Commodities)
+
+export type ShortageIn = {
+  name: string;
+  /** Tightness 0 to 100, 50 normal; null when no fresh part could be scored. */
+  score: number | null;
+  /** The level word the card prints ("Normal", "Tightening", "Tight", "Shortage signals"), or null. */
+  level: string | null;
+  /** The card's one sentence of reason. */
+  reason: string | null;
+  /** What would ease it, the card's own words. */
+  eases: string | null;
+  /** How many parts were scored, of how many listed. */
+  parts: { scored: number; of: number };
+};
+
+const LEVEL_MEANS: Record<string, string> = {
+  Normal: "about usual",
+  Tightening: "a little tighter than usual",
+  Tight: "tighter than usual",
+  "Shortage signals": "much tighter than usual",
+};
+
+/** The whole score is untested as a forecast, and its parts with a history showed no edge on price: never softened. */
+export const SHORTAGE_TRUST_RECORD = "The parts of the score that have a history showed no edge on price, and the whole score has no judged test yet.";
+
+export function plainShortage(s: ShortageIn): PlainLine {
+  const trust = trustFor("untested", { what: "", record: SHORTAGE_TRUST_RECORD });
+  if (!fin(s.score)) {
+    return {
+      says: `There is too little fresh data to score how tight supply of ${s.name} is.`,
+      means: `${s.parts.scored} of ${s.parts.of} parts had a fresh figure. No level is given rather than a guess.`,
+      scale: null,
+      scaleLabel: null,
+      trust,
+    };
+  }
+  const read = s.level ? LEVEL_MEANS[s.level] ?? null : null;
+  return {
+    says: `Supply of ${s.name} scores ${Math.round(s.score)} of 100 for tightness, where 50 is normal${s.level ? ` (${s.level.toLowerCase()})` : ""}.`,
+    means: `${read ? `Supply reads ${read}, from ${s.parts.scored} of ${s.parts.of} parts. ` : `From ${s.parts.scored} of ${s.parts.of} parts. `}${s.reason ? stop(s.reason) : ""}${s.eases ? ` What would ease it: ${stop(s.eases.replace(/^[A-Z]/, (c) => c.toLowerCase()))}` : ""} It describes today; it is not a price forecast.`.replace(/\s+/g, " ").trim(),
+    scale: placeOnly(s.score, 0, 100, "from 0 (loose, left) to 100 (tight, right); the tick is 50, normal", 50),
+    scaleLabel: `${Math.round(s.score)} of 100`,
+    trust,
+  };
+}
+
+// ------------------------------------------------------------------ Dividends
+
+export const DIVIDEND_TRUST_RECORD = "No test here says a high yield or a run of raises predicts the next payment or the price.";
+
+export function dividendTrust(): Trust {
+  return trustFor("untested", { what: "", record: DIVIDEND_TRUST_RECORD });
+}
+
+// ------------------------------------------------------------------ Bets: does the outside view match the market?
+
+export type OutsideViewIn = {
+  label: string;
+  /** The outside consensus chance, 0 to 1, or null when nothing prices the same question. */
+  chance: number | null;
+  /** This exchange's own chance. */
+  market: number | null;
+  /** Outside minus market, in chance units (0.05 = 5 points). */
+  gap: number | null;
+  /** What it costs here to act on the gap, in chance units. */
+  cost: number | null;
+  /** Highest minus lowest outside chance. */
+  spread: number | null;
+  n: number;
+  beyond: boolean;
+  change: string;
+  /** The registered forward test for gaps, when known. */
+  testId: string | null;
+};
+
+const pts1 = (x: number) => {
+  const p = Math.round(Math.abs(x) * 1000) / 10;
+  return p < 9.95 ? p.toFixed(1).replace(/\.0$/, "") : String(Math.round(p));
+};
+
+/** Gaps are being recorded forward and are not judged: never softened, never upgraded. */
+export const OUTSIDE_TRUST_RECORD = "Whether a gap like this says anything the price does not is being recorded forward and has not been judged.";
+
+export function plainOutsideView(v: OutsideViewIn): PlainLine {
+  const trust = trustFor("untested", { what: "", record: OUTSIDE_TRUST_RECORD, testId: v.testId });
+  const mkt = inHundredWords(v.market);
+  const out = inHundredWords(v.chance);
+  if (!out) {
+    return {
+      says: `No source outside this exchange prices the same question${mkt ? `; this exchange's price says ${mkt}` : ""}.`,
+      means: "There is nothing to compare the price with, so the card makes no comparison.",
+      scale: null,
+      scaleLabel: null,
+      trust,
+    };
+  }
+  const apart = fin(v.gap) ? (Math.abs(v.gap) < 0.005 ? "They agree to within a point." : `The outside view is ${pts1(v.gap)} points ${v.gap > 0 ? "higher" : "lower"}.`) : "";
+  const cost = fin(v.cost) ? ` Acting on it here costs about ${pts1(v.cost)} points.` : "";
+  const verdict = v.beyond
+    ? " The gap is bigger than that cost and bigger than how far the outside sources disagree with each other."
+    : fin(v.gap) && Math.abs(v.gap) >= 0.005
+      ? " The gap is not bigger than both that cost and how far the outside sources disagree with each other, so it may be noise."
+      : "";
+  return {
+    says: `${v.n === 1 ? "One source" : `${v.n} sources`} outside this exchange ${v.n === 1 ? "puts" : "put"} "${v.label}" at ${out}${mkt ? `; this exchange's price says ${mkt}` : ""}.`,
+    means: `${apart}${cost}${verdict} What would change it: ${stop(v.change.replace(/^[A-Z]/, (c) => c.toLowerCase()))}`.trim(),
+    scale: fin(v.market) ? placeOnly(v.market, 0, 1, "the market's chance from 0 (left) to 100 in 100 (right); the tick is the outside view", v.chance) : null,
+    scaleLabel: mkt ? `market ${mkt}` : null,
+    trust,
+  };
+}

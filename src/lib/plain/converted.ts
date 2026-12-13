@@ -1,0 +1,34 @@
+// The components the plain-reading round has converted. The guards read each one's source: plain-guard.test.ts
+// (no bare jargon) and plain-read.test.ts (sentence length and reading grade). A card joins when it is converted.
+/** Stage A's ten cards first, then stage B's. */
+export const CONVERTED = [
+  "explosive4.tsx",
+  "swing2-panel.tsx",
+  "breakout.tsx",
+  "options-unusual.tsx",
+  "evidence-block.tsx",
+  "call-scorecard.tsx",
+  "action-board.tsx",
+  // Stage B (2026-12-13): the blocks other rounds landed, and the tabs whose visible text was put in plain words.
+  "best-bets.tsx",
+  "shortages.tsx",
+  "dividends-tab.tsx",
+  "bet-outside-view.tsx",
+  "desk.tsx",
+  "options-activity.tsx",
+  "squeeze-watch.tsx",
+  "live-now.tsx",
+  "challenge.tsx",
+  "picks-models.tsx",
+  "picks.tsx",
+  "picks-history.tsx",
+  "spikes.tsx",
+  "spikes-extra.tsx",
+  "drivers-panel.tsx",
+  "options-flow.tsx",
+  "revenue-lag.tsx",
+  "today-digest.tsx",
+  "top-picks.tsx",
+  "what-changed.tsx",
+  "works.tsx",
+] as const;

@@ -1,4 +1,7 @@
 import type { PortfolioNow } from "@/lib/portfolio.functions";
+import { Day, Plain } from "@/components/plain/plain";
+import { Term } from "@/components/plain/term";
+import { plainRule } from "@/lib/plain/say";
 import { Fragment, useState, type ReactNode } from "react";
 import { betsBacktest } from "@/lib/bets-backtest";
 import { Panel, PanelHeader } from "@/components/ui/panel";
@@ -64,7 +67,7 @@ export function ActionBoard({ portfolio, onGo }: { portfolio: PortfolioNow | nul
     </div>
   );
 
-  const ruleSays = (hold: boolean) => <Pill tone={hold ? "up" : "muted"} dot>{hold ? "Rule: in" : "Rule: out"}</Pill>;
+  const ruleSays = (hold: boolean) => <Pill tone={hold ? "up" : "muted"} dot><Term id="rule-in-out">{hold ? "Rule: in" : "Rule: out"}</Term></Pill>;
 
   return (
     <Panel tone="accent" label="What the tested rule says now">
@@ -73,13 +76,16 @@ export function ActionBoard({ portfolio, onGo }: { portfolio: PortfolioNow | nul
         eyebrow="What the tested rule says now"
         title={portfolio ? `The rule holds ${held.length} of ${funds.length} funds, ${out.length} in cash` : portfolio === null ? "Fund prices did not load" : "Reading the funds…"}
       >
-        {portfolio && <span className="font-mono text-xs">as of the {portfolio.asOf} close · checked at each month-end</span>}
+        {portfolio && <span className="font-mono text-xs">as of the <Day at={portfolio.asOf} /> close · checked at each month-end</span>}
       </PanelHeader>
 
       {portfolio === null && <Status kind="error">Fund prices did not load. The refresh button at the top tries again.</Status>}
 
       {portfolio && (
         <>
+          <div className="border-b border-border px-4 py-3 sm:px-5" data-testid="rule-plain">
+            <Plain line={plainRule({ holds: held.length, of: funds.length, asOf: portfolio.asOf, near: close.map((row) => row.fund.symbol) })} />
+          </div>
           {close.length > 0 && (
             <p className="border-b border-border bg-primary/10 px-4 py-3 text-sm sm:px-5">
               <span className="font-semibold text-primary">Watch at month end: </span>
@@ -123,7 +129,7 @@ export function ActionBoard({ portfolio, onGo }: { portfolio: PortfolioNow | nul
                   <th className="px-5 py-2 font-medium">Fund</th>
                   <th className="px-2 py-2 font-medium">The rule says</th>
                   <th className="px-2 py-2 text-right font-medium">Last close</th>
-                  <th className="px-2 py-2 text-right font-medium">Level at the next check</th>
+                  <th className="px-2 py-2 text-right font-medium" title="The fund's own ten-month average: the average of its last nine month-end closes and, at the check, the new one"><Term id="moving-average">Level at the next check</Term></th>
                   <th className="px-2 py-2 font-medium">Distance from that level</th>
                   <th className="px-2 py-2 font-medium">What would change it</th>
                   <th className="px-5 py-2 font-medium"><span className="sr-only">Tested readings</span></th>

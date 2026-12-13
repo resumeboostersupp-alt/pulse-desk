@@ -9,7 +9,9 @@ export type AnswerTrust = "passed" | "no edge" | "untested";
 export const LEAN_WORDS: Record<AnswerLean, string> = { up: "Up", down: "Down", none: "No clear lean" };
 /** A shape beside each direction word, so the direction never rests on colour alone. */
 export const LEAN_MARKS: Record<AnswerLean, string> = { up: "▲", down: "▼", none: "–" };
-export const TRUST_BADGE: Record<AnswerTrust, string> = { passed: "Passed a test", "no edge": "Tested, no edge", untested: "Untested" };
+// Plain reading (stage B, 2026-12-13): the badge uses the site's fixed trust phrases (src/lib/plain/trust.ts), so one
+// state reads the same on every tab. The line beside the badge says what was tested.
+export const TRUST_BADGE: Record<AnswerTrust, string> = { passed: "Tested and passed", "no edge": "Tested, did not pass", untested: "Not tested yet" };
 export const TRUST_TITLE: Record<AnswerTrust, string> = {
   passed: "A test written down before its data was looked at found this on past data. Past results do not promise future ones.",
   "no edge": "A registered test looked and found no edge after costs: this cannot tell you which way the price goes.",

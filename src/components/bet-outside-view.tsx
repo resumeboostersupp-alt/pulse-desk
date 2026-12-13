@@ -8,6 +8,8 @@ import type { OutsideView, ViewSource } from "@/lib/bet-outside/outside-view";
 import { OUTSIDE_VIEW_RULE, OUTSIDE_VIEW_TESTS, viewChip } from "@/lib/bet-outside/outside-view";
 import type { VoiceItem, VoiceSide, Voices } from "@/lib/bet-outside/voices";
 import { Fold } from "@/components/ui/fold";
+import { Plain } from "@/components/plain/plain";
+import { plainOutsideView } from "@/lib/plain/say-b";
 
 const pct = (x: number | null) => (x == null ? "–" : x < 0.005 ? "<1%" : x > 0.995 ? ">99%" : `${Math.round(x * 100)}%`);
 const pts = (x: number | null, signed = false) => {
@@ -155,9 +157,12 @@ export function OutsideViewSection({ view: v, voices, heading = "Does the outsid
       {heading && <p className="text-xs font-semibold uppercase tracking-wider text-muted">{heading}</p>}
       <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className={`inline-block rounded-md border px-2 py-0.5 text-[13px] font-semibold ${VERDICT_TONE[v.verdict]}`}>{v.words[0].toUpperCase() + v.words.slice(1)}</span>
-        <span className="rounded border border-border px-1 py-px text-[10px] font-medium uppercase tracking-wide text-muted" title={UNTESTED}>Untested</span>
+        <span className="rounded border border-border px-1 py-px text-[10px] font-medium uppercase tracking-wide text-muted" title={UNTESTED}>Not tested yet</span>
         <span className="text-[12px] text-muted">about "{v.label}"</span>
       </p>
+      {/* Plain reading (stage B): Simple says it in three parts; Detailed keeps the six figures and the card's own lines. */}
+      <Plain line={plainOutsideView({ label: v.label, chance: v.chance, market: v.market, gap: v.gap, cost: v.cost, spread: v.spread, n: v.n, beyond: v.beyond, change: v.change, testId: OUTSIDE_VIEW_TESTS.forward })} compact className="simple-only mt-1.5" />
+      <div className="detail-only">
       <dl className="mt-1.5 grid grid-cols-3 gap-x-3 gap-y-1 text-[12px] sm:grid-cols-6">
         {figures.map(([k, val, title]) => (
           <div key={k} title={title}>
@@ -168,6 +173,7 @@ export function OutsideViewSection({ view: v, voices, heading = "Does the outsid
       </dl>
       <p className="mt-1.5 text-[13px]">{v.line}</p>
       <p className="mt-0.5 text-[12px] text-muted">What would change it: {v.change}</p>
+      </div>
       {voices && <VoicesBlock voices={voices} reliable={v.media?.reliable ?? true} />}
       {v.stale.length > 0 && <p className="mt-0.5 text-[12px] text-muted">Stale: {v.stale.join("; ")}. A stale figure counts for little ({OUTSIDE_VIEW_RULE.recencyOld} of its weight) and is marked.</p>}
       {v.media && <p className="mt-1 text-[12px]">{v.media.line}{v.mediaBeside ? ` ${v.mediaBeside}` : ""} <span className="text-muted">Stance is counted beside the number, never inside it.</span></p>}

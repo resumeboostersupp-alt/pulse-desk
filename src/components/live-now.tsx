@@ -140,7 +140,7 @@ function SessionLead({ now, data, universe, prices, betMoves }: { now: number; d
           <p>The small "2.6x" mark is the collector's before-the-open scan (Alpaca, IEX trades only, from 8:00 ET): the gap against the stock's own usual daily move. Pre-market volume is not carried by any feed read here and shows –.</p>
           <p>Relative volume is the explosive board's figure for the day it was built (day volume against the 50-session average), not same-time-of-day volume, which the site does not store; – for any stock not on that board.</p>
           <p>Earnings dates are the catalyst store's (company and vendor dates, with their confidence). Nothing here is a pick or a forecast.</p>
-          <p>Outside the regular session the lead also carries the after-hours and pre-market block: each stock's last extended trade against the close (Yahoo's five-minute bars from the close to 20:00 and 04:00 to the open, read by the collector), in units of its usual daily move, with IEX volume where read, the overnight backdrop and the futures-implied open for SPY and QQQ. Its own fold has the method and the history test.</p>
+          <p>Outside regular trading hours the lead also carries the after-hours and pre-market block: each stock's last extended trade against the close (Yahoo's five-minute bars from the close to 20:00 and 04:00 to the open, read by the collector), in units of its usual daily move, with IEX volume where read, the overnight backdrop and the futures-implied open for SPY and QQQ. Its own fold has the method and the history test.</p>
         </>
       }
     >
@@ -154,7 +154,7 @@ function SessionLead({ now, data, universe, prices, betMoves }: { now: number; d
       {lead === "closed" ? (
         <div className="grid gap-px bg-border sm:grid-cols-2">
           <div className="bg-surface px-4 py-2 sm:px-5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted">Next session's market-wide dates</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted">Next trading day's market-wide dates</p>
             <ul className="mt-1 space-y-0.5 text-sm">
               {nextCats.length ? nextCats.slice(0, 8).map((c, i) => <li key={i}><span className="text-muted tabular-nums">{c.time ?? "–"}</span> {c.title}</li>) : <li className="text-muted">{load ? "– Nothing market-wide scheduled." : "Loading…"}</li>}
             </ul>
@@ -183,7 +183,7 @@ function SessionLead({ now, data, universe, prices, betMoves }: { now: number; d
 function EarningsList({ rows, day, loading, bare = false }: { rows: ReadonlyArray<Catalyst & { who: string }>; day: string; loading: boolean; bare?: boolean }) {
   return (
     <div className={bare ? "mt-2" : "border-t border-border px-4 py-2 sm:px-5"}>
-      <p className="text-xs font-semibold uppercase tracking-wider text-muted">Tonight's and next session's earnings</p>
+      <p className="text-xs font-semibold uppercase tracking-wider text-muted">Tonight's and next trading day's earnings</p>
       <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-sm">
         {rows.length ? rows.map((r) => <li key={`${r.who}-${r.date}`}><strong className="font-mono">{r.who}</strong> <span className="text-muted">{r.date === day ? "tonight" : r.date} {r.time === "before the open" ? "before the open" : r.time === "after the close" ? "after the close" : ""} · {r.confidence}</span></li>) : <li className="text-muted">{loading ? "Loading…" : "– None stored."}</li>}
       </ul>
@@ -312,7 +312,7 @@ function Internals({ now, data, universe, prices }: { now: number; data: LiveNow
       <div className="overflow-x-auto border-t border-border">
         <table className="w-full min-w-[320px] text-sm">
           <thead className="text-left text-[11px] uppercase tracking-wider text-muted">
-            <tr><th className="px-4 py-1 font-medium sm:px-5">Sector vs SPY</th><th className="px-2 py-1 text-right font-medium" title="Today while the market trades; the last session's when it is shut">Day</th><th className="px-2 py-1 text-right font-medium">5 sessions</th></tr>
+            <tr><th className="px-4 py-1 font-medium sm:px-5">Sector vs SPY</th><th className="px-2 py-1 text-right font-medium" title="Today while the market trades; the last session's when it is shut">Day</th><th className="px-2 py-1 text-right font-medium">5 trading days</th></tr>
           </thead>
           <tbody className="divide-y divide-border">
             {rot.map((r) => (

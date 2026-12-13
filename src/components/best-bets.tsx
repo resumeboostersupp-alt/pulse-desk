@@ -17,6 +17,10 @@ import { TestLink } from "@/components/ui/site-link";
 import { MediaSection } from "@/components/bet-media-sections";
 import { OutsideViewSection } from "@/components/bet-outside-view";
 import { stepRow } from "@/lib/row-step";
+import { Plain } from "@/components/plain/plain";
+import { Terms } from "@/components/plain/term";
+import { plainBestBet } from "@/lib/plain/say-b";
+import { trustBadgeOfState } from "@/lib/plain/trust";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 const cents = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${(x * 100).toFixed(1)}¢`);
@@ -115,6 +119,10 @@ function RowBody({ r }: { r: BestBet }) {
   );
 }
 
+/** Plain reading (stage B): the row's three-part line, from the figures the row already holds. */
+const plainOf = (r: BestBet) =>
+  plainBestBet({ name: r.name, side: r.leg.side, venue: VENUE[r.leg.venue], cost: r.cost, second: r.second ? { venue: VENUE[r.second.venue], side: r.second.side } : null, implied: r.implied ?? null, reasonLabel: r.reason.label, reasonSentence: r.reason.sentence, reasonWhat: REASON_WHAT[r.reason.type], badge: r.tested.badge, record: r.tested.record, testId: r.tested.testId, stale: r.stale });
+
 function Row({ r, onOpen }: { r: BestBet; onOpen: () => void }) {
   return (
     <li className="border-t border-border px-4 py-3 first:border-t-0">
@@ -123,10 +131,15 @@ function Row({ r, onOpen }: { r: BestBet; onOpen: () => void }) {
         <Pill tone={REASON_TONE[r.reason.type]} title={REASON_WHAT[r.reason.type]}>{r.reason.label}</Pill>
         <strong>{r.lead}</strong>
         <span className="font-medium">{r.outcome || (r.setLegs.length ? "the whole set" : "this question, yes or no")}</span>
-        <Pill tone={r.tested.badge === "Passed" ? "up" : r.tested.badge === "Did not pass" ? "down" : "muted"} dot title={r.tested.record}>{r.tested.badge}</Pill>
+        <span className="detail-only"><Pill tone={r.tested.badge === "Passed" ? "up" : r.tested.badge === "Did not pass" ? "down" : "muted"} dot title={r.tested.record}>{r.tested.badge}</Pill></span>
         {r.stale && <span className="rounded-full border border-warn/50 px-2 py-0.5 text-xs font-medium text-warn">stale quote</span>}
       </div>
-      <div className="mt-1 space-y-1">
+      {/* Simple: what it says, what it means, how much to trust it, and what would make it wrong. Detailed: every line, as before. */}
+      <div className="simple-only mt-1 space-y-1">
+        <Plain line={plainOf(r)} compact />
+        <p className="text-xs"><span className="font-medium">What would make it wrong:</span> <Terms text={r.wrongIf} /></p>
+      </div>
+      <div className="detail-only mt-1 space-y-1">
         <RowBody r={r} />
       </div>
       <button type="button" data-best={r.key} aria-haspopup="dialog" onClick={onOpen} className="mt-1 min-h-11 text-xs text-primary hover:underline sm:min-h-8">
@@ -237,7 +250,7 @@ export function BestBets({ part }: { part: BestBetsPart | undefined }) {
           <ul className="space-y-2 px-4 pb-3 text-xs">
             {part.records.map((r) => (
               <li key={r.type}>
-                <span className="font-medium">{REASON_LABEL[r.type]}</span> <Pill tone={r.state === "passed" ? "up" : r.state === "no edge" ? "down" : "muted"} dot>{r.state === "passed" ? "Passed" : r.state === "no edge" ? "Did not pass" : r.state === "too few" ? "Too few to tell" : "Untested"}</Pill>{" "}
+                <span className="font-medium">{REASON_LABEL[r.type]}</span> <Pill tone={r.state === "passed" ? "up" : r.state === "no edge" ? "down" : "muted"} dot>{trustBadgeOfState(r.state)}</Pill>{" "}
                 <span className="text-muted">{r.line}</span> <TestLink id={r.testId}>its test</TestLink>
               </li>
             ))}

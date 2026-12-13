@@ -206,7 +206,7 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
         {!result && <Skeleton rows={6} label="Loading the heavy-volume days" />}
         {result?.unavailable && <ErrorState className="m-4" title={`The list could not be read: ${result.unavailable}`} />}
         {result && !result.unavailable && !result.day && <EmptyState className="m-4" title="Nothing stored yet" reason="The list is built on the collector's next run after a session is scanned." />}
-        {result?.day && !allRows.length && <p className="px-4 py-6 text-sm text-muted">No stock met both tests in that session.</p>}
+        {result?.day && !allRows.length && <p className="px-4 py-6 text-sm text-muted">No stock met both tests on that trading day.</p>}
         <Boxed label="Heavy-volume days" max={62}>
         <ul className="grid grid-cols-1 lg:grid-cols-2">
           {rows.slice(0, more ? 200 : 10).map((item) => (
@@ -227,7 +227,7 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
         <section className="rounded-xl border border-border bg-surface">
           <div className="border-b border-border px-4 py-3">
             <h2 className="text-sm font-medium">The {result.previous.day} list, one session on</h2>
-            <p className="text-xs text-muted">Each name's move on the spike day and over the next stored session, from the daily scan. A description of what happened, not a tested pattern: the table below is what was scored.</p>
+            <p className="text-xs text-muted">Each name's move on the spike day and over the next stored trading day, from the daily scan. A description of what happened, not a tested pattern: the table below is what was scored.</p>
           </div>
           <ul className="divide-y divide-border font-mono text-xs">
             {(allPrevious ? result.previous.rows : result.previous.rows.slice(0, 30)).map((r) => (

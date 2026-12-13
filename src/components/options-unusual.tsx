@@ -16,6 +16,9 @@ import { applyFilters, CLUSTER_TEST, EXCLUSION_WORDS, PAID_TAPES, RANKING_NOTE, 
 import { CARD_TESTS, TEST_IDS } from "@/lib/options-tests";
 import { fmtSigned as signedNum, fmtSignedPct as signedPctText, fmtUsd } from "@/components/ui/format";
 import { allBlank } from "@/lib/table-columns";
+import { Plain } from "@/components/plain/plain";
+import { Term } from "@/components/plain/term";
+import { plainOptionPrint } from "@/lib/plain/say";
 import { decodePrefs, encodePrefs, whyParts, AFTER_SESSIONS, type FeedPrefs } from "@/lib/options-explorer";
 import { loadUnusualAfter, type PastView } from "@/lib/options-explorer.functions";
 import { loadCryptoOptionsMarket, loadOptionsCard, loadUnusualOptions, type StockCardView, type TestsTally, type UnusualView } from "@/lib/options-unusual.functions";
@@ -49,8 +52,8 @@ const verdictTone = (v: string | undefined) => (v === "PASS" ? "up" : v === "NO 
 
 function SideCell({ r }: { r: UnusualRow }) {
   const quote = `Last ${price(r.last)}, bid ${price(r.bid)}, ask ${price(r.ask)}. ${SIDE_NOTE}`;
-  if (r.side === "bought") return <Pill tone="up" title={quote}>Bought (hint)</Pill>;
-  if (r.side === "sold") return <Pill tone="down" title={quote}>Sold (hint)</Pill>;
+  if (r.side === "bought") return <Pill tone="up" title={quote}><Term id="side-hint">Bought (a guess)</Term></Pill>;
+  if (r.side === "sold") return <Pill tone="down" title={quote}><Term id="side-hint">Sold (a guess)</Term></Pill>;
   return <span className="text-xs text-muted" title={quote}>Unknown</span>;
 }
 
@@ -128,7 +131,15 @@ function WhyRow({ r }: { r: UnusualRow }) {
   );
 }
 
-function UnusualTable({ rows, view, live, sortBy, fresh, onName }: { rows: UnusualRow[]; view: UnusualView; live: ReadonlyMap<string, number>; sortBy: "time" | "score"; fresh?: string | null; onName?: (symbol: string) => void }) {
+/** One print as the three-part plain line. `readAt` is when the list was last read; a day or more old and the row says stale. */
+const plainOfPrint = (r: UnusualRow, readAt: string | null | undefined, nowMs: number) => {
+  const at = readAt ? Date.parse(readAt) : NaN;
+  const staleDays = Number.isFinite(at) ? Math.floor((nowMs - at) / 86_400_000) : null;
+  return plainOptionPrint({ symbol: r.symbol, type: r.type, strike: r.strike, expiry: r.expiry, at: r.to, dte: r.dte, premium: r.premium, spot: ok(r.spot) ? r.spot : null, volOi: r.volOi, dayVolume: r.dayVolume, ownMean: ok(r.ownMean) && r.ownMean > 0 ? r.ownMean : null, side: r.side, staleDays: staleDays != null && staleDays >= 1 ? staleDays : null, nowMs });
+};
+
+function UnusualTable({ rows, view, live, sortBy, fresh, onName, readAt, lead = false }: { rows: UnusualRow[]; view: UnusualView; live: ReadonlyMap<string, number>; sortBy: "time" | "score"; fresh?: string | null; onName?: (symbol: string) => void; readAt?: string | null; /** Draw the first row read out in plain words above the table (Simple). */ lead?: boolean }) {
+  const [nowMs] = useState(() => Date.now());
   const sorted = useMemo(() => [...rows].sort((a, b) => (sortBy === "time" ? b.to.localeCompare(a.to) || b.score - a.score : b.score - a.score || b.premium - a.premium)), [rows, sortBy]);
   const [open, setOpen] = useState<string | null>(null);
   // "vs own avg" needs UNUSUAL_RULE.ownAvgMinDays stored days of a contract's volume; until any shown row has them the column is left out with a line.
@@ -137,22 +148,28 @@ function UnusualTable({ rows, view, live, sortBy, fresh, onName }: { rows: Unusu
   if (!sorted.length) return <p className="mt-2 text-sm text-muted">No print passes these filters.</p>;
   return (
     <div className="mt-2 overflow-x-auto">
-      <table className="w-full min-w-[1100px] text-left text-sm">
+      {lead && (
+        <div className="simple-only mb-2 rounded-md border border-border bg-surface px-3 py-2" data-testid="unusual-plain">
+          <p className="mb-1 text-xs text-muted">How to read a row, using the first one. Click any row for the same reading of that trade.</p>
+          <Plain line={plainOfPrint(sorted[0], readAt, nowMs)} terms={["put", "call", "open-interest"]} />
+        </div>
+      )}
+      <table className="unusual-table w-full text-left text-sm">
         <thead className="text-xs text-muted">
           <tr>
-            <th className="py-1 pr-2 font-normal" title="The window between two snapshots of the chain; a window from the open has no start">Window (ET)</th>
+            <th className="py-1 pr-2 font-normal" title="The time between two reads of the option prices, New York time; a stretch from the open has no start">When (New York time)</th>
             <th className="py-1 pr-2 font-normal">Stock</th>
-            <th className="py-1 pr-2 text-right font-normal" title="Live price from the shared stream; the price at read time beneath">Price</th>
+            <th className="detail-only py-1 pr-2 text-right font-normal" title="Live price from the shared stream; the price at read time beneath">Price</th>
             <th className="py-1 pr-2 font-normal">Contract</th>
-            <th className="py-1 pr-2 text-right font-normal" title="Contracts added in the window">Print</th>
-            <th className="py-1 pr-2 text-right font-normal" title="Print x mid (or last) x 100: an estimate, not traded value">Est. premium</th>
-            <th className="py-1 pr-2 text-right font-normal">Vol / OI</th>
-            {!noOwnAvg && <th className="py-1 pr-2 text-right font-normal" title="Today's volume over the contract's own mean daily volume">vs own avg</th>}
-            <th className="py-1 pr-2 text-right font-normal">Days</th>
-            <th className="py-1 pr-2 text-right font-normal">OTM</th>
+            <th className="detail-only py-1 pr-2 text-right font-normal" title="Contracts added in the window"><Term id="print">Trade size (contracts)</Term></th>
+            <th className="py-1 pr-2 text-right font-normal" title="Contracts x mid (or last) price x 100: an estimate, not traded value"><Term id="premium">Money paid (est.)</Term></th>
+            <th className="detail-only py-1 pr-2 text-right font-normal" title="Today's volume divided by the contracts already open"><Term id="open-interest">Volume ÷ already open</Term></th>
+            {!noOwnAvg && <th className="detail-only py-1 pr-2 text-right font-normal" title="Today's volume over the contract's own mean daily volume">vs its usual day</th>}
+            <th className="detail-only py-1 pr-2 text-right font-normal" title="Calendar days until the option runs out">Days left</th>
+            <th className="detail-only py-1 pr-2 text-right font-normal" title="How far the stock must still move to reach the strike price; ITM means it is already past it"><Term id="otm">Move still needed</Term></th>
             <th className="py-1 pr-2 font-normal">Side</th>
-            <th className="py-1 pr-2 text-right font-normal" title={`${RANKING_NOTE} Click a row for why.`}>Rank score</th>
-            <th className="py-1 pr-2 font-normal">Chips</th>
+            <th className="detail-only py-1 pr-2 text-right font-normal" title={`${RANKING_NOTE} Click a row for why.`}>Rank score (of 100)</th>
+            <th className="detail-only py-1 pr-2 font-normal">Also on</th>
           </tr>
         </thead>
         <tbody>
@@ -181,24 +198,24 @@ function UnusualTable({ rows, view, live, sortBy, fresh, onName }: { rows: Unusu
                     </button>
                     {view.names[r.symbol] && <span className="ml-1 text-xs text-muted">{view.names[r.symbol].length > 20 ? `${view.names[r.symbol].slice(0, 20)}…` : view.names[r.symbol]}</span>}
                   </td>
-                  <td className="py-1 pr-2 text-right font-mono">
+                  <td className="detail-only py-1 pr-2 text-right font-mono">
                     {price(live.get(r.symbol) ?? null)}
                     <div className="text-[11px] text-muted">{price(r.spot)} at read</div>
                   </td>
                   <td className="py-1 pr-2 whitespace-nowrap">{contractText(r)}</td>
-                  <td className="py-1 pr-2 text-right font-mono">{whole(r.print)}</td>
+                  <td className="detail-only py-1 pr-2 text-right font-mono">{whole(r.print)}</td>
                   <td className="py-1 pr-2 text-right font-mono">{money(r.premium)}</td>
-                  <td className="py-1 pr-2 text-right font-mono">{ratio(r.volOi, 1)}</td>
-                  {!noOwnAvg && <td className="py-1 pr-2 text-right font-mono">{ok(r.ownMean) && r.ownMean > 0 ? `${(r.dayVolume / r.ownMean).toFixed(1)}x` : "–"}</td>}
-                  <td className="py-1 pr-2 text-right font-mono">{r.dte}</td>
-                  <td className="py-1 pr-2 text-right font-mono">{ok(r.otm) ? (r.otm >= 0 ? pct(r.otm, 0) : `ITM ${pct(-r.otm, 0)}`) : "–"}</td>
+                  <td className="detail-only py-1 pr-2 text-right font-mono">{ratio(r.volOi, 1)}</td>
+                  {!noOwnAvg && <td className="detail-only py-1 pr-2 text-right font-mono">{ok(r.ownMean) && r.ownMean > 0 ? `${(r.dayVolume / r.ownMean).toFixed(1)}x` : "–"}</td>}
+                  <td className="detail-only py-1 pr-2 text-right font-mono">{r.dte}</td>
+                  <td className="detail-only py-1 pr-2 text-right font-mono">{ok(r.otm) ? (r.otm >= 0 ? pct(r.otm, 0) : `ITM ${pct(-r.otm, 0)}`) : "–"}</td>
                   <td className="py-1 pr-2">
                     <SideCell r={r} />
                   </td>
-                  <td className="py-1 pr-2 text-right font-mono" title={partsTitle(r)}>
+                  <td className="detail-only py-1 pr-2 text-right font-mono" title={partsTitle(r)}>
                     {r.score.toFixed(1)} <span className="text-muted">{open === key ? "▴" : "▾"}</span>
                   </td>
-                  <td className="py-1 pr-2">
+                  <td className="detail-only py-1 pr-2">
                     {r.excluded ? (
                       <Pill tone="muted" title={r.why ?? ""}>
                         {EXCLUSION_WORDS[r.excluded]}
@@ -211,7 +228,9 @@ function UnusualTable({ rows, view, live, sortBy, fresh, onName }: { rows: Unusu
                 {open === key && (
                   <tr className="border-t border-border/50 bg-bg">
                     <td colSpan={cols} className="px-2">
-                      <WhyRow r={r} />
+                      <Plain line={plainOfPrint(r, readAt, nowMs)} compact className="py-2" terms={["put", "call", "open-interest"]} />
+                      <p className="simple-only pb-2 text-xs text-muted">Why it ranks where it does is in Detailed.</p>
+                      <div className="detail-only"><WhyRow r={r} /></div>
                     </td>
                   </tr>
                 )}
@@ -444,10 +463,10 @@ export function UnusualOptions() {
               <p className="mt-1 text-muted">{(view.chips[prefs.symbol] ?? []).join(" · ") || "No other list on the site names this stock now."}</p>
             </div>
           )}
-          <UnusualTable rows={rows} view={view} live={livePrices} sortBy={sortBy} fresh={showPrev ? null : fresh} onName={(s) => setF((x) => ({ ...x, symbol: s }))} />
+          <UnusualTable rows={rows} view={view} live={livePrices} sortBy={sortBy} fresh={showPrev ? null : fresh} onName={(s) => setF((x) => ({ ...x, symbol: s }))} readAt={agg?.at ?? null} lead />
           <Fold summary={`Set aside (${excluded.length})`} hint="likely spreads, closes, rolls, dividend plays — shown, not hidden" className="mt-3" inset>
             <p className="text-xs text-muted">Each line says why it was set aside; hover the label. These are left out of the ranking and the clusters, not deleted.</p>
-            <UnusualTable rows={excluded} view={view} live={livePrices} sortBy="score" onName={(s) => setF((x) => ({ ...x, symbol: s }))} />
+            <UnusualTable rows={excluded} view={view} live={livePrices} sortBy="score" onName={(s) => setF((x) => ({ ...x, symbol: s }))} readAt={agg?.at ?? null} />
           </Fold>
           <AfterFold prefs={prefs} />
         </>

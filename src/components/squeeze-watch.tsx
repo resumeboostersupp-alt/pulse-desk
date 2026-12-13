@@ -1,4 +1,5 @@
 import { pctPlace } from "@/lib/ordinal";
+import { Term } from "@/components/plain/term";
 import { UntestedChip } from "@/components/ui/untested-chip";
 import { WideTable } from "@/components/ui/wide-table";
 import { useEffect, useMemo, useState } from "react";
@@ -344,7 +345,7 @@ export function SqueezeWatch({ list, onOpen }: { list: ListId; onOpen?: Open }) 
         {loading ? (
           <p className="text-sm text-muted">Loading the squeeze watch…</p>
         ) : !view ? (
-          <p className="text-sm text-muted">The squeeze watch has not been built yet{problem ? ` (${problem})` : ""}. It is built after each session's close, after the Explosive board.</p>
+          <p className="text-sm text-muted">The squeeze watch has not been built yet{problem ? ` (${problem})` : ""}. It is built after each trading day's close, after the Explosive board.</p>
         ) : (
           <>
             <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -429,7 +430,7 @@ function AlertSwitches() {
 }
 
 function SqueezeTable({ rows, list, onOpen, sources }: { rows: SqueezeViewRow[]; list: ListId; onOpen?: Open; sources: SqueezeView["sources"] | null }) {
-  if (!rows.length) return <p className="mt-3 text-sm text-muted">No stock on this list is on the squeeze watch this session.</p>;
+  if (!rows.length) return <p className="mt-3 text-sm text-muted">No stock on this list is on the squeeze watch this trading day.</p>;
   const th = "py-1 pr-3 font-medium align-bottom";
   return (
     <div className="mt-3 overflow-x-auto">
@@ -558,7 +559,7 @@ function HistoryFindings() {
           <thead className="text-muted">
             <tr>
               <th className="py-1 pr-3">Arm · target</th>
-              <th className="py-1 pr-3">Brier: score · base rate · days to cover</th>
+              <th className="py-1 pr-3" title="Brier score: 0 is perfect, lower is better"><Term id="miss-score">Miss score</Term>: score · base rate · days to cover</th>
               <th className="py-1 pr-3">Gain vs base (t)</th>
               <th className="py-1 pr-3">Gain vs days to cover (t)</th>
               <th className="py-1 pr-3">BH p</th>
@@ -593,7 +594,7 @@ function HistoryFindings() {
               ))}
               <th className="py-1 pr-3">SQUEEZE in 10</th>
               <th className="py-1 pr-3">Best / worst close in 10 (median)</th>
-              <th className="py-1 pr-3">10-session excess after costs (t)</th>
+              <th className="py-1 pr-3">10-trading-day excess after costs (t)</th>
             </tr>
           </thead>
           <tbody>
@@ -649,7 +650,7 @@ function V2Findings() {
           <thead className="text-muted">
             <tr>
               <th className="py-1 pr-3">Target</th>
-              <th className="py-1 pr-3">Brier: v2 · v1 · base rate</th>
+              <th className="py-1 pr-3" title="Brier score: 0 is perfect, lower is better"><Term id="miss-score">Miss score</Term>: v2 · v1 · base rate</th>
               <th className="py-1 pr-3">Gain vs v1 (t)</th>
               <th className="py-1 pr-3">Gain vs base (t)</th>
               <th className="py-1 pr-3">BH p</th>
@@ -761,7 +762,7 @@ export function StockSqueezeCard({ symbol }: { symbol: string }) {
               <V2Chances r={r} />
               {(() => {
                 const f = v2FactsOf(r, null);
-                return f ? <div className="overflow-x-auto"><EvidenceTable lines={evidenceLines(f)} /></div> : <p className="text-xs text-muted">Squeeze-v2 has not read this stock yet (it is built after each session's close).</p>;
+                return f ? <div className="overflow-x-auto"><EvidenceTable lines={evidenceLines(f)} /></div> : <p className="text-xs text-muted">Squeeze-v2 has not read this stock yet (it is built after each trading day's close).</p>;
               })()}
             </div>
             <div className="space-y-1 border-t border-border pt-2 text-xs">
@@ -799,7 +800,7 @@ function Pain({ r }: { r: SqueezeViewRow }) {
   return (
     <div>
       <p className="font-medium">Short-seller pain scenarios</p>
-      <p className="text-muted">If shorts entered at the volume-weighted average price of the last 20, 50 or 100 sessions — scenarios, not their actual positions:</p>
+      <p className="text-muted">If shorts entered at the volume-weighted average price of the last 20, 50 or 100 trading days — scenarios, not their actual positions:</p>
       <ul className="text-muted">
         {ws.map((w, k) => {
           const v = r.vwap[k];

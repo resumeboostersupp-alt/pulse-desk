@@ -3,6 +3,8 @@
 // or bet wording only after the section's registered test passed (src/lib/top-picks.ts wording). The page consumes
 // other rounds' models and one stored picture (src/lib/top-picks.server.ts); a page view asks no exchange and no
 // outside source anything. No stake, number of shares or order anywhere. Design: research/picks-design.md.
+import { recordCountWords } from "@/lib/plain/say";
+import { MIN_FOR_BANDS } from "@/lib/call-scorecard";
 import { View } from "@/components/ui/page-views";
 import { useEffect, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -21,6 +23,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { SiteLink, TestLink, TickerLink } from "@/components/ui/site-link";
 import { closesText } from "@/components/ui/bet-format";
 import { fmtPrice, fmtSigned, fmtSignedPct } from "@/components/ui/format";
+import { trustBadgeOfState } from "@/lib/plain/trust";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 const pct = (x: number | null | undefined, d?: number) => (x == null || !Number.isFinite(x) ? "–" : `${(x * 100).toFixed(d ?? (x < 0.1 || x > 0.9 ? 1 : 0))}%`);
@@ -33,15 +36,18 @@ const ago = (iso: string | null | undefined, now = Date.now()) => {
   return m < 60 ? `${m} min ago` : m < 48 * 60 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
 };
 const recordOf = (view: TopPicksView, s: PickSection) => view.records.find((r) => r.section === s) ?? null;
-const BADGE_TONE: Record<string, PillTone> = { Passed: "up", Untested: "muted", "Did not pass": "down", "Too few to tell": "muted" };
+/** Plain reading (stage B): the section badge in the site's fixed trust words; the rule that picks it is unchanged. */
+const SHOWN_BADGE: Record<string, string> = { Passed: "Tested and passed", Untested: "Not tested yet", "Did not pass": "Tested, did not pass", "Too few to tell": "Too little data" };
+const BADGE_TONE: Record<string, PillTone> = { Passed: "up", Untested: "muted", "Did not pass": "down", "Too few to tell": "muted", "Tested and passed": "up", "Tested, did not pass": "down", "Too little data": "muted", "Not tested yet": "muted" };
 
 /** The section's badge: its registered test's state and live record, linked to the record section below. */
 function Badge({ section, record }: { section: PickSection; record: SectionRecord | null }) {
   const w = wording(section, record?.state ?? "collecting");
-  const live = record ? (record.picksGraded ? `${record.picksGraded} graded, ${pct(record.hitRate, 0)} hit` : `${record.written} written, 0 graded`) : "no record yet";
+  // Plain reading: one result is not a hit rate. Below the site's own floor for reading a rate the badge says so.
+  const live = record ? recordCountWords(record.picksGraded, record.written, record.hitRate, MIN_FOR_BANDS) : "no record yet";
   return (
     <a href={`#record-${section}`} className="no-underline" title={`${record?.line ?? "No pick written yet."} Test ${TEST_ID[section]}.`}>
-      <Pill tone={BADGE_TONE[w.badge]} dot>{w.badge}: {live}</Pill>
+      <Pill tone={BADGE_TONE[w.badge]} dot>{SHOWN_BADGE[w.badge] ?? w.badge}: {live}</Pill>
     </a>
   );
 }
@@ -254,7 +260,7 @@ function RecordCard({ r }: { r: SectionRecord }) {
   return (
     <section id={`record-${r.section}`} className="border-t border-border px-4 py-3 first:border-t-0">
       <h3 className="flex flex-wrap items-center gap-2 font-semibold">
-        {SECTION_LABEL[r.section]} <Pill tone={BADGE_TONE[w.badge]} dot>{w.badge}</Pill>
+        {SECTION_LABEL[r.section]} <Pill tone={BADGE_TONE[w.badge]} dot>{SHOWN_BADGE[w.badge] ?? w.badge}</Pill>
         <span className="text-xs font-normal text-muted"><TestLink id={r.testId} /> · judged {bets ? `on ${r.judgeOn}` : `by ${r.judgeOn}`}</span>
       </h3>
       <p className="mt-1 text-sm">{r.line}</p>
@@ -284,7 +290,7 @@ function RecordCard({ r }: { r: SectionRecord }) {
 }
 
 function FamilyLine({ r }: { r: FamilyRecord }) {
-  const word = r.state === "passed" ? "Passed" : r.state === "no edge" ? "Did not pass" : r.state === "too few to tell" ? "Too few to tell" : "Untested";
+  const word = trustBadgeOfState(r.state);
   return (
     <li className="border-t border-border py-1.5 first:border-t-0">
       <span className="font-medium">{SPECS[r.family].label}</span> <Pill tone={BADGE_TONE[word]}>{word}</Pill> {r.line} <TestLink id={r.testId}>test</TestLink>
@@ -308,7 +314,7 @@ function Records({ view }: { view: TopPicksView }) {
             {e4 && e4.groups.some((g) => g.graded) ? (
               <ul>{e4.groups.map((g) => <li key={g.group} className="border-t border-border py-1.5 first:border-t-0">{g.group}: {g.sessions} sessions graded, {g.graded} rows, {pct(g.rate, 1)} moved big against a stated {pct(g.meanP, 1)}; the top ten a session: {pct(g.topRate, 0)} of {g.topN}.</li>)}</ul>
             ) : (
-              <p className="text-muted">Nothing graded yet: the first lists are graded 10 sessions after they are written.</p>
+              <p className="text-muted">Nothing graded yet: the first lists are graded 10 trading days after they are written.</p>
             )}
             <p className="text-xs text-muted">Full record on <SiteLink to={{ tab: "exploder" }}>Explosive stocks &amp; assets</SiteLink>.</p>
           </div>

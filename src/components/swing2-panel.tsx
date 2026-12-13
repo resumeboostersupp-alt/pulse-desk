@@ -24,6 +24,10 @@ import { historyLine, tableMap, type TableRow } from "@/lib/chance-table";
 import { NO_DIRECTION, readingFor } from "@/lib/chance-reading";
 import { SaysMeansTrust } from "@/components/models5-scorecard";
 import { LiveChanceNote, LiveRangeNote, StockRangeLine } from "@/components/models5-lines";
+import { Plain } from "@/components/plain/plain";
+import { Term } from "@/components/plain/term";
+import { plainSwing, swingRecord } from "@/lib/plain/say";
+import type { TrustKind } from "@/lib/plain/trust";
 
 /**
  * Swing round 2 on the Swing setups tab (2026-12-08; owner: "use our current data to suggest stocks we think are about
@@ -46,6 +50,12 @@ const PASSED = ENS.L.verdict === "passed";
 const CAL = ENS.calibration as unknown as Array<{ meanP: number; rate: number; gap: number }>;
 /** What stocks the model scored like this really did on history (shown beside its own figure). */
 const realized = (p: number) => realizedFor(p, CAL);
+/** The ranking's trust kind: a pass on past data is only "passed" once the live record has passed too; anything else did not pass. */
+const swingTrustKind = (forward: string): TrustKind => (PASSED ? (forward === "passed" ? "passed" : "passed-past") : "failed");
+const plainOf = (c: Cand2, forward: string) => {
+  const L0 = (ENS.L as unknown as ArmSummary).full;
+  return plainSwing({ symbol: c.s, rank: c.rank, p: c.p, realized: ENS.calibrated ? null : realized(c.p), baseRate: R.data.baseRate ?? null, stop: c.stop, target: c.target, days: R2.hold, narrow: !!linesOf(c)?.narrow, kind: swingTrustKind(forward), record: swingRecord({ dates: L0.dates, net: L0.meanNet, universe: L0.meanUniverse }), testId: ENSEMBLE_ID });
+};
 const HORIZON_ARMS = R.horizons.arms as unknown as Array<{ id: string; label: string; kind: string; verdict: string; passed: boolean; baseRate?: number | null; auc?: number | null; gain?: { full: { t: number | null }; halves: Array<{ t: number | null }> }; halves?: Array<{ coverage: number }>; relMse?: number | null }>;
 const horizonArm = (id: string) => HORIZON_ARMS.find((a) => a.id === id);
 // models5 stage A: the ranking chance read through its own registered history table. The table is flat (every tenth saw
@@ -132,14 +142,22 @@ export function Swing2Top({ oldFamiliesFiring }: { oldFamiliesFiring: number }) 
 
       <Section
         title={PASSED ? "Top swing candidates" : "Swing candidates by the combined model (did not pass its test)"}
-        what={<>One ranking from five engines (trend, momentum, reversal, breakout, catalyst) on {FEATURES.length} readings. The chance is the model's estimate that the 3-ATR reference target is reached before the 2-ATR stop within {R2.hold} sessions.</>}
+        what={<>One ranking from five <Term id="engine">engines</Term> (trend, momentum, reversal, breakout, catalyst) on {FEATURES.length} readings. The chance is the model's estimate that the upper reference line (3 times the stock's <Term id="atr">usual daily range</Term> above the last close) is reached before the lower one (2 times below) within {R2.hold} <Term id="trading-day">trading days</Term>.</>}
         at={view?.builtAt ?? null}
         actions={<StatusPill tally={value?.tally ?? null} />}
         tone={ENS.L.verdict === "passed" ? "accent" : "plain"}
         flush
       >
         <div className="space-y-2 px-4 pt-3">
-          <p className="rounded-md border border-warn/40 bg-warn/5 px-3 py-2 text-sm">
+          {/* Simple: today's first row read out in the three parts, as the pattern for every row. Detailed: the full record line. */}
+          {rows[0] && (
+            <div className="simple-only rounded-md border border-warn/40 bg-warn/5 px-3 py-2" data-testid="swing2-plain">
+              <p className="mb-1 text-xs text-muted">How to read a row, using today's first one. Every row on this list carries the same trust line.</p>
+              <Plain line={plainOf(rows[0], value?.tally?.verdict ?? "running")} />
+              <p className="mt-1 text-xs text-muted">The two lines are reference lines, not orders; nothing here is advice or a position size.</p>
+            </div>
+          )}
+          <p className={`rounded-md border border-warn/40 bg-warn/5 px-3 py-2 text-sm ${rows[0] ? "detail-only" : ""}`}>
             <strong>{WORDS.head}</strong> {armLine(L)} {WORDS.tail} The stop and target are reference lines, not orders; nothing here is advice or a position size.
           </p>
           {narrowLine && <p className="rounded-md border border-warn/40 bg-warn/5 px-3 py-2 text-sm" data-testid="swing2-narrow">{narrowLine}</p>}
@@ -173,15 +191,15 @@ export function Swing2Top({ oldFamiliesFiring }: { oldFamiliesFiring: number }) 
                   <th scope="col">#</th>
                   <th scope="col">Ticker</th>
                   <th scope="col" className="text-right" title="The ensemble's calibrated estimate that the 3-ATR target is reached before the 2-ATR stop within 20 sessions">Model's chance</th>
-                  <th scope="col" className="text-right" title="Fixed weights, not fitted: 19 items of 5 points; 95 at most (options readings are not scored)">Checklist</th>
-                  <th scope="col">Engines and families</th>
+                  <th scope="col" className="detail-only text-right" title="Fixed weights, not fitted: 19 items of 5 points; 95 at most (options readings are not scored)">Checklist (of 95)</th>
+                  <th scope="col" className="detail-only">Engines and families</th>
                   <th scope="col">Three strongest reasons</th>
-                  <th scope="col" className="text-right" title="Chance of a close 5% or more above the entry within 20 sessions">P(+5%)</th>
-                  <th scope="col" className="text-right" title="Chance of a close 5% or more below the entry within 20 sessions">P(−5%)</th>
-                  <th scope="col" className="text-right" title="Expected 20-session swing (one standard deviation, from HAR)">Expected move</th>
-                  <th scope="col" className="text-right" title="Reference lines: 2 ATR under and 3 ATR over the last close. Not orders.">Stop / target</th>
-                  <th scope="col">Next catalyst</th>
-                  <th scope="col">Sector</th>
+                  <th scope="col" className="detail-only text-right" title="Chance of a close 5% or more above the entry within 20 trading days">Chance of +5%</th>
+                  <th scope="col" className="detail-only text-right" title="Chance of a close 5% or more below the entry within 20 trading days">Chance of −5%</th>
+                  <th scope="col" className="detail-only text-right" title="Expected 20-trading-day swing (one standard deviation, from the standard volatility model, HAR)">Expected move</th>
+                  <th scope="col" className="text-right" title="Reference lines: 2 times the usual daily range (ATR) under and 3 times over the last close. Not orders.">Lower / upper line</th>
+                  <th scope="col" className="detail-only">Next catalyst</th>
+                  <th scope="col" className="detail-only">Sector</th>
                 </tr>
               </thead>
               <tbody>
@@ -193,8 +211,8 @@ export function Swing2Top({ oldFamiliesFiring }: { oldFamiliesFiring: number }) 
                       <td className="num text-muted">{c.rank}</td>
                       <td className="whitespace-nowrap"><span onClick={(e) => e.stopPropagation()}><TickerLink symbol={c.s} name={c.n} /></span> <span className="num text-xs text-muted">{fmtPrice(c.close)}</span></td>
                       <td className="num whitespace-nowrap text-right">{sReading(c.p).lead === "group rate" ? <><span className="block text-xs text-muted" title={sReading(c.p).means}>{NO_DIRECTION}</span><span className="font-medium" title="How often stocks the model ranked reached the target first on history, whatever their rank">{pct(tableMap(S_TABLE)?.rate)} all ranked</span></> : <><span className="font-medium">{pct(c.p)}</span>{!ENS.calibrated && <span className="block text-xs text-muted" title="The share of past stocks the model scored like this that reached the target first">{pct(realized(c.p))} on history</span>}</>}</td>
-                      <td className="num text-right" title={checklistBand(c.score)}>{c.score}</td>
-                      <td className="min-w-48">
+                      <td className="detail-only num text-right" title={checklistBand(c.score)}>{c.score}</td>
+                      <td className="detail-only min-w-48">
                         <span className="flex flex-wrap gap-1">
                           {chips.map((id) => <Pill key={id} tone="accent">{ENGINES.find((e) => e.id === id)?.name}</Pill>)}
                           {c.firing.map((id) => <Pill key={id} title={family2Of(id)?.rule}>{id === "FLAG" ? "Combination" : family2Of(id)?.name}</Pill>)}
@@ -202,12 +220,12 @@ export function Swing2Top({ oldFamiliesFiring }: { oldFamiliesFiring: number }) 
                         </span>
                       </td>
                       <td className="min-w-64 text-sm">{c.reasons.length ? c.reasons.join(", ") : <span className="text-muted">no reading stands out</span>}</td>
-                      <td className="num text-right">{pct(c.horizons.hit5)}</td>
-                      <td className="num text-right">{pct(c.horizons.dd5)}</td>
-                      <td className="num text-right">{c.swing20 == null ? "–" : `±${(c.swing20 * 100).toFixed(1)}%`}</td>
+                      <td className="detail-only num text-right">{pct(c.horizons.hit5)}</td>
+                      <td className="detail-only num text-right">{pct(c.horizons.dd5)}</td>
+                      <td className="detail-only num text-right">{c.swing20 == null ? "–" : `±${(c.swing20 * 100).toFixed(1)}%`}</td>
                       <td className="num whitespace-nowrap text-right">{fmtPrice(c.stop)} / {fmtPrice(c.target)}{linesOf(c)?.narrow ? <span className="block text-xs text-warn" title={narrowNote(linesOf(c)!, c.reasons.includes("a quiet stock")) ?? undefined}>narrow range</span> : null}</td>
-                      <td className="whitespace-nowrap">{c.earn ? <span className={c.earnIn ? "text-warn" : ""}>{c.earnIn ? "⚠ " : ""}{c.earn}</span> : c.earnRead ? <span className="text-muted">none on file</span> : <span className="text-muted">not read</span>}</td>
-                      <td className="whitespace-nowrap">{c.sec || "–"}{c.top && n >= 4 ? <span className="ml-1 text-xs text-warn" title={`${n} of the top ${R2.top} are in this sector: they tend to move together, so they are closer to one bet than ${n}`}>×{n}</span> : null}</td>
+                      <td className="detail-only whitespace-nowrap">{c.earn ? <span className={c.earnIn ? "text-warn" : ""}>{c.earnIn ? "⚠ " : ""}{c.earn}</span> : c.earnRead ? <span className="text-muted">none on file</span> : <span className="text-muted">not read</span>}</td>
+                      <td className="detail-only whitespace-nowrap">{c.sec || "–"}{c.top && n >= 4 ? <span className="ml-1 text-xs text-warn" title={`${n} of the top ${R2.top} are in this sector: they tend to move together, so they are closer to one bet than ${n}`}>×{n}</span> : null}</td>
                     </tr>
                   );
                 })}
@@ -217,9 +235,10 @@ export function Swing2Top({ oldFamiliesFiring }: { oldFamiliesFiring: number }) 
         ) : (
           <div className="p-4"><EmptyState title={all.length ? "No candidate matches these filters." : `No stock read after the close of ${view.day} qualified.`} reason={all.length ? "Clear a filter to see the rest." : `${view.read} charts were read.`} /></div>
         )}
+        <p className="simple-only px-4 pt-2 text-xs text-muted">Simple shows 5 of this table's 12 columns. Switch to Detailed at the top of the page for the checklist score, the engines, the ±5% chances, the expected move, the next catalyst and the sector. Click a row for its full detail.</p>
         <div className="space-y-1 px-4 py-3 text-xs text-muted">
           {!ENS.calibrated && <p>The model's chances were not accurate on history: the tenth of stocks it rated highest (average estimate {pct(CAL[CAL.length - 1]?.meanP)}) reached the target first {pct(CAL[CAL.length - 1]?.rate)} of the time, and the tenth it rated lowest ({pct(CAL[0]?.meanP)}) {pct(CAL[0]?.rate)}; all stocks {pct(R.data.baseRate)}. Each row shows that measured figure under the model's own.</p>}
-          <p>P(+5%) and P(−5%): {horizonNote(horizonArm("hit5")?.verdict ?? "")} and {horizonNote(horizonArm("dd5")?.verdict ?? "")} on history ({pct(horizonArm("hit5")?.baseRate)} and {pct(horizonArm("dd5")?.baseRate)} of all stocks). Expected move: the standard volatility model (HAR), which {horizonArm("har")?.passed ? "beat" : "did not beat"} the naive forecast on history.</p>
+          <p className="detail-only">Chance of +5% and of −5%: {horizonNote(horizonArm("hit5")?.verdict ?? "")} and {horizonNote(horizonArm("dd5")?.verdict ?? "")} on history ({pct(horizonArm("hit5")?.baseRate)} and {pct(horizonArm("dd5")?.baseRate)} of all stocks). Expected move: the standard volatility model (HAR), which {horizonArm("har")?.passed ? "beat" : "did not beat"} the naive forecast on history.</p>
           {view && (
             <p>
               {view.scanned.toLocaleString("en-US")} stocks scanned; {view.eligible.toLocaleString("en-US")} at $5 or more with a year of closes were ranked by the close-only baseline; charts were read for the {view.read} highest{view.notRead ? ` (${view.notRead} not read)` : ""}; {view.qualified} trade $20M a day or more. Model fitted through {view.modelThrough}. As of: closes {view.asOf.closes ?? "–"}, context {view.asOf.context ?? "–"}, short interest {view.asOf.shortInterest ?? "not read"}. {view.notes.join(" ")}
@@ -232,12 +251,12 @@ export function Swing2Top({ oldFamiliesFiring }: { oldFamiliesFiring: number }) 
           {value?.unavailable && <p className="text-down">{value.unavailable}</p>}
         </div>
       </Section>
-      {open && <Detail c={open} sectorN={sectorCount.get(open.sec) ?? 0} view={view} onClose={() => setOpen(null)} />}
+      {open && <Detail c={open} sectorN={sectorCount.get(open.sec) ?? 0} view={view} forward={value?.tally?.verdict ?? "running"} onClose={() => setOpen(null)} />}
     </div>
   );
 }
 
-function Detail({ c, sectorN, view, onClose }: { c: Cand2; sectorN: number; view: Swing2Answer["view"]; onClose: () => void }) {
+function Detail({ c, sectorN, view, forward, onClose }: { c: Cand2; sectorN: number; view: Swing2Answer["view"]; forward: string; onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     closeRef.current?.focus();
@@ -262,6 +281,7 @@ function Detail({ c, sectorN, view, onClose }: { c: Cand2; sectorN: number; view
         </div>
         <p className="mb-3 rounded-md border border-border bg-surface px-3 py-2 text-xs text-muted">{WORDS.head} The figures below are the model's estimates and reference levels that describe the tested rule. They are not orders, sizes or advice.</p>
 
+        <Plain line={plainOf(c, forward)} className="mb-3 rounded-md border border-border bg-surface px-3 py-2" />
         <h3 className="t-h3 mb-1">The model's estimate</h3>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
           {sReading(c.p).lead === "group rate" ? (
@@ -271,7 +291,7 @@ function Detail({ c, sectorN, view, onClose }: { c: Cand2; sectorN: number; view
           )}
           <div><dt className="text-xs text-muted">Close-only baseline</dt><dd className="num">{pct(c.baseP)}</dd></div>
           <div><dt className="text-xs text-muted">Checklist (fixed weights)</dt><dd className="num">{c.score} of 95</dd></div>
-          <div><dt className="text-xs text-muted">Expected 20-session swing</dt><dd className="num">{c.swing20 == null ? "–" : `±${(c.swing20 * 100).toFixed(1)}%`}</dd></div>
+          <div><dt className="text-xs text-muted">Expected 20-trading-day swing</dt><dd className="num">{c.swing20 == null ? "–" : `±${(c.swing20 * 100).toFixed(1)}%`}</dd></div>
         </dl>
         <p className="mt-2 text-xs text-muted">{!ENS.calibrated ? `On history, stocks the model scored like this reached the target first ${pct(realized(c.p))} of the time; ` : "On history "}all stocks {pct(R.data.baseRate)}.</p>
         {sReading(c.p).lead === "group rate" && (
@@ -290,9 +310,9 @@ function Detail({ c, sectorN, view, onClose }: { c: Cand2; sectorN: number; view
         {lines?.narrow && <p className="mb-2 rounded-md border border-warn/40 bg-warn/5 px-3 py-2 text-sm">{narrowNote(lines, c.reasons.includes("a quiet stock"))}</p>}
         <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
           <div><dt className="text-xs text-muted">Last close</dt><dd className="num">{fmtPrice(c.close)}</dd></div>
-          <div><dt className="text-xs text-muted" title="Average true range over 14 sessions (Wilder), in dollars a share: the usual size of one day's range. The lines are 2 and 3 of it from the close.">ATR (14 sessions)</dt><dd className="num">{lines ? atrWords(lines) : "–"}</dd></div>
-          <div><dt className="text-xs text-muted">Stop line (2 ATR)</dt><dd className="num">{fmtPrice(c.stop)} <span className="text-xs text-muted">({pct((c.close - c.stop) / c.close, 1)})</span></dd></div>
-          <div><dt className="text-xs text-muted">Target line (3 ATR)</dt><dd className="num">{fmtPrice(c.target)} <span className="text-xs text-muted">({pct((c.target - c.close) / c.close, 1)})</span></dd></div>
+          <div><dt className="text-xs text-muted" title="Average true range over 14 sessions (Wilder), in dollars a share: the usual size of one day's range. The lines are 2 and 3 of it from the close."><Term id="atr">Usual daily range (14 trading days)</Term></dt><dd className="num">{lines ? atrWords(lines) : "–"}</dd></div>
+          <div><dt className="text-xs text-muted">Lower line (2 usual daily ranges under)</dt><dd className="num">{fmtPrice(c.stop)} <span className="text-xs text-muted">({pct((c.close - c.stop) / c.close, 1)})</span></dd></div>
+          <div><dt className="text-xs text-muted">Upper line (3 usual daily ranges over)</dt><dd className="num">{fmtPrice(c.target)} <span className="text-xs text-muted">({pct((c.target - c.close) / c.close, 1)})</span></dd></div>
         </dl>
         <p className="mt-1 text-sm">Reward to risk: <span className="num">{lines ? rewardToRiskWords(lines) : "1.5 to 1 before costs"}</span>.</p>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
@@ -303,7 +323,7 @@ function Detail({ c, sectorN, view, onClose }: { c: Cand2; sectorN: number; view
 
         <h3 className="t-h3 mb-1 mt-4">Chances over several horizons</h3>
         <table className="dt">
-          <thead><tr><th scope="col">From the next close</th><th scope="col" className="text-right">Model</th><th scope="col" className="text-right">All stocks</th><th scope="col">Record on history</th></tr></thead>
+          <thead><tr><th scope="col">From the next close</th><th scope="col" className="text-right">Model</th><th scope="col" className="text-right">All stocks</th><th scope="col">Record on past data</th></tr></thead>
           <tbody>
             {HORIZON_TARGETS.map((h) => {
               const arm = horizonArm(h.id);
@@ -470,7 +490,7 @@ export function Swing2Record() {
     <div>
       <div className="overflow-x-auto">
         <table className="dt">
-          <caption className="sr-only">The combined model's record on history</caption>
+          <caption className="sr-only">The combined model's record on past data</caption>
           <thead>
             <tr>
               <th scope="col">List</th>
@@ -523,7 +543,7 @@ export function Swing2Track() {
       <div className="overflow-auto" style={{ maxHeight: "50vh" }}>
         <table className="dt">
           <caption className="sr-only">Every written pick of the ranking and how it ended</caption>
-          <thead><tr><th scope="col">Session</th><th scope="col">Ticker</th><th scope="col" className="text-right">Model's chance</th><th scope="col" className="text-right">Close then</th><th scope="col">Status</th><th scope="col" className="text-right">Net</th><th scope="col" className="text-right">SPY, same days</th></tr></thead>
+          <thead><tr><th scope="col">Trading day</th><th scope="col">Ticker</th><th scope="col" className="text-right">Model's chance</th><th scope="col" className="text-right">Close then</th><th scope="col">Status</th><th scope="col" className="text-right">Net</th><th scope="col" className="text-right">SPY, same days</th></tr></thead>
           <tbody>
             {track.map((r) => (
               <tr key={`${r.day}-${r.s}`}>
@@ -553,7 +573,7 @@ export function RiskFold() {
       <p className="mb-2 text-sm">General education, not advice and not a recommendation for any account. This page does not know your finances and offers no sizing tool.</p>
       <ul className="list-disc space-y-1 pl-5 text-sm">
         <li>Textbooks commonly cap the loss on one trade at 0.5% to 1% of an account: the distance from entry to stop, times the number of shares, is kept under that.</li>
-        <li>A common floor for reward to risk is 2 to 1. Every row on this page uses reference lines of 3 ATR over and 2 ATR under the entry, which is 1.5 to 1: below that floor.</li>
+        <li>A common floor for reward to risk is 2 to 1. Every row on this page uses reference lines 3 usual daily ranges over and 2 under the entry, which is 1.5 to 1: below that floor.</li>
         <li>A trailing stop moves the stop up as the price rises and never down. The tests here use a fixed stop line checked on closes only.</li>
         <li>Positions in one sector tend to fall together. The table marks a sector that holds four or more of the top {R2.top}: closer to one bet than several.</li>
         <li>Plan for the worst run, not the average trade. Measured on this page's history (weekly sums of average excess returns, after costs): {arms.map((f) => `${f.id === "FLAG" ? "the combination" : f.name.toLowerCase()} ${pct(f.full.worstFall, 0)} with ${f.full.longestLosingWeeks ?? "–"} losing weeks in a row`).join("; ")}. The ranking's list: {pct(L.worstFall, 0)} at worst against the average stock, {L.longestLosingDates} losing dates in a row, and {pct(L.stopRate)} of its trades ended at the stop line.</li>

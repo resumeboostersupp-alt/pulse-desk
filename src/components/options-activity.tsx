@@ -86,8 +86,8 @@ function StockTable({ rows, label, empty, showMultiple }: { rows: BoardRow[]; la
                 {head("total", "Contracts")}
                 <th className="py-1 pr-3 text-right font-medium">Calls</th>
                 <th className="py-1 pr-3 text-right font-medium">Puts</th>
-                {showMultiple && <th className="py-1 pr-3 text-right font-medium">Usual a session</th>}
-                {showMultiple && <th className="py-1 pr-3 text-right font-medium">Sessions on record</th>}
+                {showMultiple && <th className="py-1 pr-3 text-right font-medium">Usual a trading day</th>}
+                {showMultiple && <th className="py-1 pr-3 text-right font-medium">Trading days on record</th>}
                 {showMultiple && head("multiple", "Times usual")}
                 {head("callShare", "Calls vs puts", false)}
                 <th className="py-1 font-medium">Lean</th>
@@ -116,7 +116,7 @@ function StockTable({ rows, label, empty, showMultiple }: { rows: BoardRow[]; la
               ))}
             </tbody>
           </table>
-          {showMultiple && <p className="mt-1 text-xs text-muted">"Usual a session" is the stock's own average number of contracts over its earlier recorded sessions, and "Sessions on record" is how many of those there are. A call is a contract that gains if the price rises; a put gains if it falls.</p>}
+          {showMultiple && <p className="mt-1 text-xs text-muted">"Usual a trading day" is the stock's own average number of contracts over its earlier recorded trading days, and "Trading days on record" is how many of those there are. A call is a contract that gains if the price rises; a put gains if it falls.</p>}
         </div>
       )}
     </div>
@@ -147,14 +147,14 @@ function FlagsFold({ flags, stored }: { flags: FlagRow[]; stored: number }) {
             <table className="w-full min-w-[52rem] text-xs">
               <thead>
                 <tr className="text-left uppercase tracking-wider text-muted">
-                  <th className="py-1 pr-3 font-medium">Session</th>
+                  <th className="py-1 pr-3 font-medium">Trading day</th>
                   <th className="py-1 pr-3 font-medium">Stock</th>
                   <th className="py-1 pr-3 font-medium">Side</th>
                   <th className="py-1 pr-3 text-right font-medium">Calls</th>
                   <th className="py-1 pr-3 text-right font-medium">Puts</th>
-                  <th className="py-1 pr-3 text-right font-medium">Usual a session</th>
+                  <th className="py-1 pr-3 text-right font-medium">Usual a trading day</th>
                   <th className="py-1 pr-3 text-right font-medium">Times usual</th>
-                  <th className="py-1 pr-3 text-right font-medium">5 sessions later</th>
+                  <th className="py-1 pr-3 text-right font-medium">5 trading days later</th>
                   <th className="py-1 pr-3 text-right font-medium">All optionable stocks</th>
                   <th className="py-1 pr-3 text-right font-medium">Difference</th>
                   <th className="py-1 font-medium">Earnings day?</th>
@@ -183,7 +183,7 @@ function FlagsFold({ flags, stored }: { flags: FlagRow[]; stored: number }) {
             </table>
           </div>
           <p className="mt-2 text-xs text-muted">
-            "Usual a session" shows the stock's own average contracts and, after the slash, how many earlier sessions it is drawn from. "5 sessions later" is the stock's price change over the five sessions after the flag; the next column is the average change of every stock with options over the same days. One flag's outcome means nothing by itself: the test above is judged once, on all of them together, and has not decided anything.
+            "Usual a trading day" shows the stock's own average contracts and, after the slash, how many earlier trading days it is drawn from. "5 trading days later" is the stock's price change over the five trading days after the flag; the next column is the average change of every stock with options over the same days. One flag's outcome means nothing by itself: the test above is judged once, on all of them together, and has not decided anything.
           </p>
         </>
       )}
@@ -286,7 +286,7 @@ export function OptionsActivity() {
     <div className="space-y-4">
       <div className="rounded-xl border border-border bg-surface p-4">
         <h2 className="text-lg font-semibold">Options activity</h2>
-        <p className="mt-1 text-sm text-muted">Stocks whose options traded far more than usual, and the most active, from the latest session.</p>
+        <p className="mt-1 text-sm text-muted">Stocks whose options traded far more than usual, and the most active, from the latest trading day.</p>
         {load === undefined && <p className="mt-3 text-sm text-muted">Loading…</p>}
         {load === null && <p className="mt-3 text-sm text-muted">The page did not load.</p>}
         {load && !data && <p className="mt-3 text-sm text-muted">No options record on this host: {load.unavailable}</p>}

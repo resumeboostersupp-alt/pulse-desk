@@ -1,4 +1,5 @@
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
+import { DEFAULT_READING_MODE } from "@/lib/plain/config";
 import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import { FamilyBadge } from "@/components/family-badge";
@@ -32,7 +33,7 @@ export const Route = createRootRoute({
     ],
   }),
   component: () => (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" data-reading={DEFAULT_READING_MODE} suppressHydrationWarning>
       <head>
         {/* First in the head, so it is listening before any site script is asked for (src/lib/stale-build.ts). */}
         <script dangerouslySetInnerHTML={{ __html: STALE_BUILD_HEAD_SCRIPT }} />

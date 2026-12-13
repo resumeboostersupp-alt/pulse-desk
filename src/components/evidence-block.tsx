@@ -10,6 +10,10 @@ import { CONFLUENCE_ID, CONTEXT_LABEL, CONTEXT_LINE, EVIDENCE_RULE, FAMILY_IDS, 
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
 import { SiteLink, TestLink } from "@/components/ui/site-link";
+import { Day, Plain, TrustLine } from "@/components/plain/plain";
+import { Term } from "@/components/plain/term";
+import { plainEvidence } from "@/lib/plain/say";
+import { dayWords } from "@/lib/plain/dates";
 
 const LEAN: Record<Lean, { word: string; mark: string; cls: string }> = {
   up: { word: "points up", mark: "▲", cls: "text-up" },
@@ -26,17 +30,23 @@ const badgeWord = (verdict: string) => (verdict === "running" || verdict === "no
 
 function FamilyLine({ f }: { f: FamilyRow }) {
   const look = LEAN[f.lean];
+  // Plain reading: this block's own sentences, set out as says / means / trust. Nothing is re-derived: the reading is
+  // f.text, the record is f.record, and the trust phrase is the family's own test verdict through the one mapping.
+  const line = plainEvidence({ label: f.label, lean: f.lean, text: f.text, verdict: f.verdict, record: f.record, testId: f.testId });
   return (
     <li className="border-t border-border px-4 py-2.5 first:border-t-0" data-evidence-family={f.id}>
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         <span className="font-medium">{f.label}</span>
         <span className={`text-sm ${look.cls}`}><span aria-hidden="true">{look.mark} </span>{look.word}</span>
-        <span className="ml-auto"><Pill tone={badgeTone(f.verdict)} title={f.record}>{badgeWord(f.verdict)}</Pill></span>
+        <span className="detail-only ml-auto text-xs" title={`${badgeWord(f.verdict)}. ${f.record}`} data-badge-tone={badgeTone(f.verdict)}><TrustLine trust={{ ...line.trust, testId: null }} compact /></span>
       </div>
-      <p className="mt-0.5 text-sm">{f.text}</p>
+      <Plain line={line} compact className="simple-only mt-1" />
+      <p className="detail-only mt-0.5 text-sm">{dayWords(f.text)}</p>
+      <p className="detail-only mt-0.5 text-xs text-muted">
+        Record: {dayWords(f.record)} <TestLink id={f.testId}>its test</TestLink>
+      </p>
       <p className="mt-0.5 text-xs text-muted">
-        Record: {f.record} <TestLink id={f.testId}>its test</TestLink>
-        {f.asOf ? ` · as of ${f.asOf}` : ""} · <SiteLink to={{ tab: f.tab }}>detail</SiteLink>
+        {f.asOf ? <>As of <Day at={f.asOf} /> · </> : null}<SiteLink to={{ tab: f.tab }}>detail</SiteLink>
       </p>
     </li>
   );
@@ -51,9 +61,10 @@ export function EvidenceBlockView({ view }: { view: EvidenceView }) {
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h3 className="t-label text-muted">What the evidence says</h3>
           <Pill tone="muted" title={CONTEXT_LINE}>context, not a call</Pill>
-          {view.day && <span className="text-xs text-muted">after the {view.day} close</span>}
+          {view.day && <span className="text-xs text-muted">after the <Day at={view.day} /> close</span>}
         </div>
         <p className="mt-1 text-base font-medium">{view.headline}</p>
+        <p className="simple-only mt-0.5 text-sm text-muted">A <Term id="family">kind of evidence</Term> is "active" when it shows something out of the ordinary. Whether several agreeing means anything has not been tested yet.</p>
         {c.agree && <p className="mt-0.5 text-sm">{c.agree === "up" ? c.up : c.down} families point {c.agree} and none points the other way.</p>}
         {!view.inUniverse && view.day && <p className="mt-0.5 text-xs text-muted">This stock is not in the nightly scan, so the price family has nothing stored and it is not in the forward record.</p>}
       </header>
@@ -74,8 +85,8 @@ export function EvidenceBlockView({ view }: { view: EvidenceView }) {
         </Fold>
       )}
       <p className="border-t border-border px-4 py-2 text-xs text-muted">
-        <strong>{CONTEXT_LABEL}.</strong> Whether more active families come before larger moves, and whether agreeing families tell direction, is written down as a forward test (<TestLink id={CONFLUENCE_ID} />): the count is recorded after each close and graded {EVIDENCE_RULE.horizon} sessions later.{" "}
-        {t ? `${t.written} ${t.written === 1 ? "session" : "sessions"} written, ${t.graded} graded; nothing is judged before ${EVIDENCE_RULE.judgeAt} counted sessions.` : "No session has been recorded yet."} Each family's badge is its own test's verdict. Not advice.
+        <strong>{CONTEXT_LABEL}.</strong> Whether more active families come before larger moves, and whether agreeing families tell direction, is written down as a forward test (<TestLink id={CONFLUENCE_ID} />): the count is recorded after each close and graded {EVIDENCE_RULE.horizon} trading days later.{" "}
+        {t ? `${t.written} ${t.written === 1 ? "trading day" : "trading days"} written, ${t.graded} graded; nothing is judged before ${EVIDENCE_RULE.judgeAt} counted trading days.` : "No trading day has been recorded yet."} Each family's badge is its own test's verdict. Not advice.
       </p>
     </section>
   );

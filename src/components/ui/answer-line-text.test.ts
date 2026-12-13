@@ -12,7 +12,7 @@ test("a direction shows only when its test passed", () => {
 });
 
 test("the three badges and directions in the owner's words", () => {
-  assert.deepEqual(Object.values(TRUST_BADGE), ["Passed a test", "Tested, no edge", "Untested"]);
+  assert.deepEqual(Object.values(TRUST_BADGE), ["Tested and passed", "Tested, did not pass", "Not tested yet"]);
   assert.deepEqual(Object.values(LEAN_WORDS), ["Up", "Down", "No clear lean"]);
 });
 

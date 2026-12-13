@@ -320,7 +320,7 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
               <tr>
                 <th className="px-4 py-2 font-medium">Sample</th>
                 <th className="px-2 py-2 font-medium">Pullback days</th>
-                <th className="px-2 py-2 font-medium">Next 20 sessions</th>
+                <th className="px-2 py-2 font-medium">Next 20 trading days</th>
                 <th className="px-2 py-2 font-medium">Any uptrend day</th>
                 <th className="px-2 py-2 font-medium">Gap</th>
                 <th className="px-2 py-2 font-medium">Could have detected</th>

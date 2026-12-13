@@ -16,6 +16,9 @@ import { nextSort, sortRows, type SortDir, type SortValue } from "@/components/u
 import { fmtPct, fmtUsd } from "@/components/ui/format";
 import { GrowthCardFor } from "@/components/growth-card";
 import { marketHref } from "@/lib/market-address";
+import { TrustLine } from "@/components/plain/plain";
+import { dividendTrust } from "@/lib/plain/say-b";
+import { simpleColumns } from "@/lib/plain/reading-mode";
 
 const n0 = (x: number) => x.toLocaleString("en-US");
 const money = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `$${x.toFixed(x < 2 ? 3 : 2)}`);
@@ -77,10 +80,13 @@ const C: Record<string, Col> = {
 };
 const cols = (keys: string) => keys.split(" ").map((k) => C[k]);
 
-type ViewDef = { k: string; title: string; what: ReactNode; cols: Col[]; sort: { key: string; dir: SortDir }; only?: (r: DivRow) => boolean; foot: ReactNode };
+type ViewDef = { k: string; title: string; what: ReactNode; cols: Col[]; sort: { key: string; dir: SortDir }; only?: (r: DivRow) => boolean; foot: ReactNode; /** Plain reading: the five columns Simple shows; the rest are in Detailed. */ simple: string };
 
 function Table({ def, rows, onOpen, day }: { def: ViewDef; rows: readonly DivRow[]; onOpen: (s: string, list: readonly DivRow[]) => void; day: string }) {
   const [sort, setSort] = useState(def.sort);
+  const keep = useMemo(() => simpleColumns(def.cols.map((c) => c.key), def.simple.split(" ")), [def]);
+  /** Simple shows the view's key columns; Detailed shows every column (CSS only, nothing taken out of the page). */
+  const hide = (key: string) => (keep.has(key) ? "" : "detail-only");
   const shown = useMemo(() => {
     const col = def.cols.find((c) => c.key === sort.key) ?? def.cols[0];
     return sortRows(def.only ? rows.filter(def.only) : rows, col.value, sort.dir);
@@ -89,8 +95,9 @@ function Table({ def, rows, onOpen, day }: { def: ViewDef; rows: readonly DivRow
     <section className="rounded-xl border border-border bg-surface p-4" data-testid={`dividends-${def.k}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg font-semibold">{def.title}</h2>
-        <Pill tone="muted" title={DESCRIPTIVE}>{UNTESTED}</Pill>
+        <span className="detail-only"><Pill tone="muted" title={DESCRIPTIVE}>{UNTESTED}</Pill></span>
       </div>
+      <p className="simple-only mt-1 text-xs" title={DESCRIPTIVE}><TrustLine trust={dividendTrust()} /></p>
       <div className="mt-1 text-sm text-muted">{def.what}</div>
       <div className="mt-2 flex items-center justify-end gap-2 text-xs">
         <span className="text-muted">{n0(shown.length)} shown</span>
@@ -106,7 +113,7 @@ function Table({ def, rows, onOpen, day }: { def: ViewDef; rows: readonly DivRow
             <thead className="sticky top-0 z-10 bg-surface">
               <tr className="text-left text-muted">
                 {def.cols.map((col) => (
-                  <th key={col.key} scope="col" aria-sort={sort.key === col.key ? (sort.dir === "asc" ? "ascending" : "descending") : "none"} className={`whitespace-nowrap border-b border-border py-1 pr-3 font-medium ${col.right ? "text-right" : ""}`}>
+                  <th key={col.key} scope="col" aria-sort={sort.key === col.key ? (sort.dir === "asc" ? "ascending" : "descending") : "none"} className={`whitespace-nowrap border-b border-border py-1 pr-3 font-medium ${col.right ? "text-right" : ""} ${hide(col.key)}`}>
                     <button type="button" title={col.title} onClick={() => setSort((s) => nextSort(s, col.key, col.numeric))} className="min-h-8 hover:text-fg">
                       {col.label}{sort.key === col.key ? (sort.dir === "asc" ? " ▲" : " ▼") : ""}
                     </button>
@@ -124,7 +131,7 @@ function Table({ def, rows, onOpen, day }: { def: ViewDef; rows: readonly DivRow
                     {r.kind !== "Stock" && <span className="ml-1 rounded bg-primary/15 px-1 text-[10px] text-fg">{r.kind}</span>}
                   </td>
                 ) : (
-                  <td key={col.key} className={`py-1.5 pr-3 ${col.right ? "whitespace-nowrap text-right font-mono" : ""}`}>{col.cell(r)}</td>
+                  <td key={col.key} className={`py-1.5 pr-3 ${col.right ? "whitespace-nowrap text-right font-mono" : ""} ${hide(col.key)}`}>{col.cell(r)}</td>
                 ),
               )}
             </tr>
@@ -306,31 +313,31 @@ export function DividendsTab() {
 
   const defs: ViewDef[] = [
     {
-      k: "yield", title: "Highest yield now", sort: { key: "yT", dir: "desc" },
+      k: "yield", simple: "s n p yT flags", title: "Highest yield now", sort: { key: "yT", dir: "desc" },
       cols: cols("s n p yT yF ttm freq last po streak tr5 flags"),
       what: <>The dividend as a share of today&apos;s price. A high yield is as often a warning as a reward: it rises when the price falls, and it counts payments that may not repeat. Flags say which; a flagged row is never hidden. Press a row for its history.</>,
       foot: <>Trailing yield: every payment with an ex-dividend day in the 365 days to the day the listing was read, over the {day} close. Forward yield: the latest regular payment annualised at the payer&apos;s usual rhythm, one-off payments left out (* marks a twelve months that includes one). {DESCRIPTIVE}</>,
     },
     {
-      k: "money", title: "Most money made for holders", sort: { key: "tr5", dir: "desc" }, only: (r) => r.tr1 != null || r.tr5 != null,
+      k: "money", simple: "s n tr5 pr5 flags", title: "Most money made for holders", sort: { key: "tr5", dir: "desc" }, only: (r) => r.tr1 != null || r.tr5 != null,
       cols: cols("s n tr1 tr3 tr5 tr10 pr5 dv5 inc5 inc10 yT flags"),
       what: <>What a holder actually made: the change in price plus the dividends, put back into the stock. Beside it, the price alone, and what the dividends added. Only listings that pay a dividend are here, so this is not a ranking of all stocks.</>,
       foot: <>{TR_CONVENTION} &quot;Income on $10,000&quot; is what $10,000 of shares bought then paid over the last twelve months with dividends taken as cash: an illustration of the past, not a projection. Listings that stopped trading are not in the store, so long spans leave out the companies that failed (survivorship): past returns here look better than a holder choosing at the time would have got. {DESCRIPTIVE}</>,
     },
     {
-      k: "payers", title: "Biggest payers in dollars", sort: { key: "paid", dir: "desc" }, only: (r) => r.secEnd != null,
+      k: "payers", simple: "s n paid buy flags", title: "Biggest payers in dollars", sort: { key: "paid", dir: "desc" }, only: (r) => r.secEnd != null,
       cols: cols("s n paid buy both po secEnd yT check flags"),
       what: <>Total cash handed to shareholders over twelve months, from each company&apos;s own filings with the SEC: dividends, and separately the money spent buying back its own shares. Size, not yield: the largest companies lead.</>,
       foot: <>From the cash-flow statement in the company&apos;s 10-Q and 10-K filings as the site has stored them: the newest four quarters added up, or the last fiscal year where four quarters in a row are not on file. Funds and foreign companies that file yearly forms have no figures here. Companies are read again each week, so a row appears once its company&apos;s file has been read since this tab was added. {DESCRIPTIVE}</>,
     },
     {
-      k: "growers", title: "Dividend growers", sort: { key: "streak", dir: "desc" }, only: (r) => r.streak > 0 || r.g1 != null,
+      k: "growers", simple: "s n streak g5 flags", title: "Dividend growers", sort: { key: "streak", dir: "desc" }, only: (r) => r.streak > 0 || r.g1 != null,
       cols: cols("s n streak noCut g1 g3 g5 g10 raise yT yF flags"),
       what: <>Payers that have raised the dividend year after year, how fast it has grown, and the last raise. The store holds about twelve years of payments, so the longest run it can show is about ten years, written &quot;10+&quot;.</>,
       foot: <>A year&apos;s dividend is the regular payments with an ex-dividend day in that calendar year; a quarterly or monthly payer with one payment more or fewer than usual in a year is put on its usual count. A raise is over 0.1% above the year before; a cut is over 2% below. Growth rates are a year, compounded. A past run of raises says nothing tested about the next one. {DESCRIPTIVE}</>,
     },
     {
-      k: "calendar", title: "Next ex-dividend days (estimated)", sort: { key: "next", dir: "asc" }, only: (r) => r.nextEst != null && r.nextEst <= horizon,
+      k: "calendar", simple: "s n next yT flags", title: "Next ex-dividend days (estimated)", sort: { key: "next", dir: "asc" }, only: (r) => r.nextEst != null && r.nextEst <= horizon,
       cols: cols("s n next last freq ttm yT p flags"),
       what: <>{EX_DAY_NOTE} The dates here are estimates for the next 60 days: each payer&apos;s last regular ex-day plus its usual gap. They are not announcements.</>,
       foot: <>An estimated date can be off by days or weeks, and a company can change or stop a payment. Announced ex-days, record days and payment days come from Marketstack and are shown in a row&apos;s drawer once that source has passed its accuracy comparison; until then no announced date is on file. {DESCRIPTIVE}</>,

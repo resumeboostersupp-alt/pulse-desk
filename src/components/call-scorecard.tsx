@@ -11,6 +11,9 @@ import { Pill, type PillTone } from "@/components/ui/pill";
 import { TestLink } from "@/components/ui/site-link";
 import { WideTable } from "@/components/ui/wide-table";
 import { ModelLeaderboard, Models5Scorecard } from "@/components/models5-scorecard";
+import { Plain } from "@/components/plain/plain";
+import { Term } from "@/components/plain/term";
+import { plainCalibration } from "@/lib/plain/say";
 
 const pct = (x: number | null, d = 0) => (x == null || !Number.isFinite(x) ? "–" : `${(x * 100).toFixed(d)}%`);
 const int = (n: number) => n.toLocaleString("en-US");
@@ -23,17 +26,19 @@ function CalibrationCard({ c }: { c: Calibration }) {
       <p className="text-sm font-medium">
         {c.name} <span className="font-normal text-muted">· {c.whose}{c.registerId ? <> · <TestLink id={c.registerId}>its test</TestLink></> : null}</span>
       </p>
-      <p className="mt-0.5 text-sm">{c.line}</p>
+      {/* Simple: the same figures in the three parts, with the miss score on its scale. Detailed: the line as it was. */}
+      <Plain className="simple-only mt-1" line={plainCalibration({ n: c.n, said: c.said, happened: c.happened, worstGap: c.worstGap, miss: c.brier, baseMiss: c.baseBrier, whose: c.whose, minForBands: MIN_FOR_BANDS, testId: c.registerId })} />
+      <p className="detail-only mt-0.5 text-sm">{c.line}</p>
       {c.n >= MIN_FOR_BANDS && (
         <WideTable className="mt-2 overflow-x-auto" ariaLabel={`Said versus happened: ${c.name}`}>
           <table className="w-full text-left text-xs">
             <thead className="uppercase tracking-wider text-muted">
               <tr>
                 <th className="py-1 pr-3 font-medium">Chance said</th>
-                <th className="py-1 pr-3 text-right font-medium">Rows</th>
-                <th className="py-1 pr-3 text-right font-medium">Said (mean)</th>
+                <th className="py-1 pr-3 text-right font-medium">How many calls</th>
+                <th className="py-1 pr-3 text-right font-medium">Said (average)</th>
                 <th className="py-1 pr-3 text-right font-medium">Happened</th>
-                <th className="py-1 text-right font-medium">Gap</th>
+                <th className="py-1 text-right font-medium">Gap, in <Term id="points">points</Term></th>
               </tr>
             </thead>
             <tbody className="font-mono">
@@ -43,14 +48,14 @@ function CalibrationCard({ c }: { c: Calibration }) {
                   <td className="py-1 pr-3 text-right">{int(b.n)}</td>
                   <td className="py-1 pr-3 text-right">{pct(b.said, 1)}</td>
                   <td className="py-1 pr-3 text-right">{b.thin ? "too few" : pct(b.happened, 1)}</td>
-                  <td className="py-1 text-right">{b.thin || b.gap == null ? "–" : `${b.gap > 0 ? "+" : b.gap < 0 ? "−" : ""}${Math.abs(b.gap * 100).toFixed(1)} pts`}</td>
+                  <td className="py-1 text-right">{b.thin || b.gap == null ? "–" : `${b.gap > 0 ? "+" : b.gap < 0 ? "−" : ""}${Math.abs(b.gap * 100).toFixed(1)}`}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </WideTable>
       )}
-      <p className="mt-1 text-xs text-muted">The chance is of {c.of}. A well-set chance has "happened" close to "said" in every band.</p>
+      <p className="mt-1 text-xs text-muted">The chance is of {c.of}. A <Term id="calibrated">well-set</Term> chance has "happened" close to "said" in every row of the table.</p>
     </li>
   );
 }
