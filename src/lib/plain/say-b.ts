@@ -35,11 +35,25 @@ export type BestBetIn = {
   record: string;
   testId: string | null;
   stale: boolean;
+  /** A kept set (bets that pay whatever happens): the whole set's cost and pay-out in dollars (debug2). */
+  set?: { outlay: number; pays: number } | null;
 };
+
+const usd = (x: number) => `$${x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export function plainBestBet(b: BestBetIn): PlainLine {
   const kind = trustKindOfBadge(b.badge);
   const sideWord = b.side === "yes" ? "Yes" : "No";
+  // A kept set's cost is dollars for the whole set, not one share's price: drawn as a share it read "2513788.6¢ a share".
+  if (b.set) {
+    return {
+      says: `Buying every leg of this set costs ${usd(b.set.outlay)} after fees, at the sizes the check found, and it pays ${usd(b.set.pays)} whichever way it settles.`,
+      means: `That leaves ${usd(b.set.pays - b.set.outlay)}, but only if every leg fills at those prices and none is voided.${b.stale ? " These prices are old: check the exchanges first." : ""}`,
+      scale: null,
+      scaleLabel: null,
+      trust: trustFor(kind, { what: `for ${b.reasonLabel.toLowerCase()} rows`, record: stop(b.record), testId: b.testId }),
+    };
+  }
   if (b.second) {
     const other = b.second.side === "yes" ? "Yes" : "No";
     return {

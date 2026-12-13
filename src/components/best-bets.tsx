@@ -121,7 +121,7 @@ function RowBody({ r }: { r: BestBet }) {
 
 /** Plain reading (stage B): the row's three-part line, from the figures the row already holds. */
 const plainOf = (r: BestBet) =>
-  plainBestBet({ name: r.name, side: r.leg.side, venue: VENUE[r.leg.venue], cost: r.cost, second: r.second ? { venue: VENUE[r.second.venue], side: r.second.side } : null, implied: r.implied ?? null, reasonLabel: r.reason.label, reasonSentence: r.reason.sentence, reasonWhat: REASON_WHAT[r.reason.type], badge: r.tested.badge, record: r.tested.record, testId: r.tested.testId, stale: r.stale });
+  plainBestBet({ name: r.name, side: r.leg.side, venue: VENUE[r.leg.venue], cost: r.cost, second: r.second ? { venue: VENUE[r.second.venue], side: r.second.side } : null, implied: r.implied ?? null, reasonLabel: r.reason.label, reasonSentence: r.reason.sentence, reasonWhat: REASON_WHAT[r.reason.type], badge: r.tested.badge, record: r.tested.record, testId: r.tested.testId, stale: r.stale, set: r.setLegs.length ? { outlay: r.cost, pays: r.cost + (r.payoff.perShare ?? 0) } : null });
 
 function Row({ r, onOpen }: { r: BestBet; onOpen: () => void }) {
   return (

@@ -127,3 +127,13 @@ test("a list record's state reads in the fixed trust words, and an unknown state
   assert.equal(trustBadgeOfState("Pass"), "Not tested yet");
   assert.equal(trustBadgeOfState(null), "Not tested yet");
 });
+
+// debug2 (2026-12-13): a kept set's whole cost in dollars was read as one share's price ("2513788.6¢ a share").
+test("debug2: a kept set reads as the whole set's cost and pay-out in dollars, never a share price in cents", () => {
+  const l = plainBestBet({ ...bet(), set: { outlay: 25137.89, pays: 25258.39 } });
+  assert.match(l.says, /\$25,137\.89/);
+  assert.match(l.says, /\$25,258\.39/);
+  assert.match(l.means, /\$120\.50/);
+  assert.doesNotMatch(`${l.says} ${l.means}`, /¢/);
+  assert.equal(l.scale, null);
+});
