@@ -6,8 +6,9 @@ import {
   MIN_NAMES_10, NO_TODAY_FILTERS, RULES_ID, SPARK_FIRST_DAY, SPARK_ID, THIN_DOLLARS, TOP_FIRST_DAY, TOP_ID,
   gradeSpark, sparkLine, sparkRecord, sparkTally,
   dollarsFromLn, gradeTop, hashOf, largestMove, listMoves, neweyWestT, passesToday, placesBy, riskFacts, sdFromLn, shareWords, shortlistLine,
-  tallyLine, tickShare, topRecord, topTally, twoChancesLine, volShare,
+  plainTally, tallyLine, tickShare, todayIntroLine, topRecord, topTally, twoChancesLine, volShare,
 } from "./explosive-today.ts";
+import { longestSentence, readingGrade } from "./plain/readability.ts";
 import { explosive4Stocks } from "./explosive4-results.ts";
 import type { ContextRow } from "./cheap-context.ts";
 
@@ -214,4 +215,17 @@ test("fuel and spark: registered before its first session; the top tenth with an
   assert.match(sparkLine(t), /Too few to tell \(1 of 30 sessions count so far\)/);
   assert.match(sparkLine(t), /reporting within 10 sessions: 4 of 4 moved 25% against 2 expected/);
   assert.match(sparkLine(null), new RegExp(`starts with the ${SPARK_FIRST_DAY} session`));
+});
+
+test("the plain lines: what the ten are, which way is not known, trust names what passed", () => {
+  const l = todayIntroLine({ day: "2026-12-14", shown: true, volWords: "about two thirds", tally: null, testId: "reg" });
+  assert.match(l.says, /10 stocks .* 25% or more in the next 10 trading days, from the 2026-12-14 close\./);
+  assert.match(l.means, /Which way is not known\. About two thirds of the model's edge/);
+  assert.equal(l.trust.kind, "passed-past");
+  assert.match(l.trust.phrase, /for the size of the move, not the direction/);
+  assert.match(l.trust.line, new RegExp(`starts with the ${TOP_FIRST_DAY} close`));
+  assert.equal(todayIntroLine({ day: null, shown: false, volWords: null, tally: null, testId: "reg" }).trust.kind, "failed");
+  for (const t of [l.says, l.means]) assert.ok(longestSentence(t).words <= 25, t);
+  assert.ok(readingGrade(`${l.says} ${l.means}`) <= 8.5, String(readingGrade(`${l.says} ${l.means}`)));
+  assert.match(plainTally(null), /starts with/);
 });

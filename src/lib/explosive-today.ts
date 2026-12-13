@@ -12,6 +12,8 @@
 // Size, not direction: nothing here says up or down.
 import type { ContextRow } from "./cheap-context.ts";
 import type { E4Chip } from "./explosive4.ts";
+import { BIG_MOVE_WHAT, type PlainLine } from "./plain/say.ts";
+import { trustFor } from "./plain/trust.ts";
 
 export const RULES_ID = "2026-12-12-u10explode-ground-rules";
 export const TOP_ID = "2026-12-12-explosive-top10-forward";
@@ -484,4 +486,26 @@ export function twoChancesLine(bigMove: number, squeezeUp: number | null | undef
   const a = Math.round(bigMove * 100);
   const b = Math.round(squeezeUp * 100);
   return `Two different tests: the big-move model says ${a} in 100 for a 25% move either way; the squeeze watch says ${b} in 100 for a 25% rise. They were fitted on different samples with different inputs and cannot be subtracted: ${a} minus ${b} is not the chance of a fall.`;
+}
+
+// ------------------------------------------------------------------ the plain three-part lines (plain-reading kit)
+
+/** The plain record line: counts only until 30 graded rows, in trading days. */
+export function plainTally(t: TopTally | null): string {
+  if (!t || !t.written) return `Live check: starts with the ${TOP_FIRST_DAY} close.`;
+  if (!t.graded || !t.model10.rows) return `Live check: ${t.written} day${t.written === 1 ? "" : "s"} written, none graded yet.`;
+  const m = t.model10;
+  const v = t.swings10;
+  return `Live check so far: ${m.big} of ${m.rows} top-10 picks moved 25%, against ${v.big} of ${v.rows} for the 10 most volatile stocks.${m.rows < 30 ? " Too few to tell yet." : ""}`;
+}
+
+/** The card's Simple line: what the ten are, what that means, how much to trust it. */
+export function todayIntroLine(a: { day: string | null; shown: boolean; volWords: string | null; tally: TopTally | null; testId: string }): PlainLine {
+  return {
+    says: `These are the 10 stocks the model rates most likely to move 25% or more in the next 10 trading days${a.day ? `, from the ${a.day} close` : ""}.`,
+    means: `A big move is more likely here than in other stocks. Which way is not known.${a.volWords ? ` ${a.volWords.replace(/^./, (c) => c.toUpperCase())} of the model's edge is that jumpy stocks stay jumpy.` : ""}`,
+    scale: null,
+    scaleLabel: null,
+    trust: trustFor(a.shown ? "passed-past" : "failed", { what: BIG_MOVE_WHAT, record: plainTally(a.tally), testId: a.testId }),
+  };
 }

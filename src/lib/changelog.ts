@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-13",
+    title: "Explosive and Under $10: tight ranges tested and dropped as a reason, a report-in-the-window record, catalyst chips, plain reading",
+    changes: [
+      { kind: "model", text: "Do tight trading ranges before a move help the big-move model? A registered test (2026-12-13-explosive4-contraction-ablation, written down first) re-ran the model's history test with and without its three tight-range inputs. Removing them changed nothing measurable: AUC 0.8613 with them, 0.8593 without; miss score 0.041891 with, 0.041903 without; t 0.26 over 35 dates, and the two halves of the dates disagree. So Today's 10 no longer gives \"bands at their narrowest\" or \"ranges squeezed tight\" as a reason; the method fold says why. The model itself and its list are unchanged." },
+      { kind: "model", text: "A new forward record starts with the December 15 close (register 2026-12-13-explosive-fuel-spark-forward, written down first): each day's top tenth by big-move chance, split by whether the stock reports earnings within 10 trading days, graded on the big-move record's own label. It asks whether a report adds to the chance beyond what the chance already counts. One line on the Today's 10 scorecard; too few to tell for months." },
+      { kind: "feature", text: "Today's 10 rows and the Under $10 drawer's next-report line now carry the identified-catalyst chip (what kind of event the stock's latest news or filing was). The Explosive tab now runs: Today's 10, Most likely to explode next, Just happened, then the full lists; the research fold stays last." },
+      { kind: "feature", text: "Simple reading: Today's 10 and the Under $10 setup column, drawer summary and table note now read in three parts (what it says, what it means, how much to trust it). Detailed keeps every line as before." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Explosive tab: how much of the big-move chance is just volatility, and an audit of its history test",
     changes: [
       { kind: "model", text: "Today's 10 now says how much of the big-move chance is timing and how much is simply how volatile a stock already is, from a re-run of the model's own history test (register 2026-12-13-explosive4-audit-and-volatility-rescore, written down first; the re-run matched the stored result exactly). Compared only with stocks swinging about as much, the model still ranked the big movers first with an AUC of 0.76 (recent swings alone 0.54). On the same history its 10 highest chances a date moved 25% 57 times in 100, the 10 most volatile stocks 45 in 100. Judged instead on a move of twice each stock's own usual size, the model scored 0.51, about a coin toss: it finds stocks likely to move 25%, not stocks about to move more than their own usual." },

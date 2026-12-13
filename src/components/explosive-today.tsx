@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadExplosiveToday, type TodayLoad } from "@/lib/explosive-today.functions";
 import {
   DOLLAR_FLOORS, NO_TODAY_FILTERS, PRICE_FLOORS, RULES_ID, TOP_FIRST_DAY, TOP_ID,
-  SPARK_ID, passesToday, shareWords, shortlistLine, sparkLine, tallyLine, twoChancesLine, volShare,
+  SPARK_ID, passesToday, shareWords, shortlistLine, sparkLine, tallyLine, todayIntroLine, twoChancesLine, volShare,
   type TodayFilters, type TodayRow, type TodayView,
 } from "@/lib/explosive-today";
 import { explosive4Stocks } from "@/lib/explosive4-results";
@@ -21,6 +21,8 @@ import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
 import { LiveQuote } from "@/components/ui/live-quote";
 import { EmptyState, Skeleton } from "@/components/ui/states";
+import { Plain } from "@/components/plain/plain";
+import { plainBigMove } from "@/lib/plain/say";
 
 // "Today's 10" (u10explode stage A, 2026-12-12). The frozen explosive4 chances, read as a trader with ten minutes
 // needs them: the size chance and, apart from it, what is known about direction (nothing tested); why the name is
@@ -57,9 +59,11 @@ function Part({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function Row({ row, onOpen, squeezeUp }: { row: TodayRow; onOpen?: OpenStock; squeezeUp: number | null }) {
+function Row({ row, onOpen, squeezeUp, graded }: { row: TodayRow; onOpen?: OpenStock; squeezeUp: number | null; graded: number | null }) {
   const two = twoChancesLine(row.p, squeezeUp);
   const moved = row.rankWas == null ? null : row.rankWas - row.rank;
+  const reasons = reasonsShown(row.reasons, CONTRACTION);
+  const line = plainBigMove({ name: row.id, p: row.p, showNumber: SHOWN, move: "25% or more", days: 10, dayUnit: "trading days", reasons, kind: SHOWN ? "passed-past" : "failed", graded, testId: STOCKS_ID });
   return (
     <li className="border-b border-border py-3 last:border-b-0" data-testid="today-row">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -73,7 +77,10 @@ function Row({ row, onOpen, squeezeUp }: { row: TodayRow; onOpen?: OpenStock; sq
         <SymbolCatalystTypeChip symbol={row.id} price={row.price} />
         {row.isNew ? <Pill tone="accent" title="Not on the list the session before">new today</Pill> : moved != null && Math.abs(moved) >= 10 ? <Pill tone="muted" title={`Place ${row.rankWas} the session before`}>{moved > 0 ? `up ${moved} places` : `down ${-moved} places`}</Pill> : null}
       </div>
-      <div className="ml-0 mt-1 grid gap-x-6 gap-y-1 text-xs sm:ml-9 sm:grid-cols-2">
+      {/* Simple: the three-part plain line, then the risks on file. Detailed: the row's own lines, as before. */}
+      <Plain line={line} compact className="simple-only mt-1 sm:ml-9" />
+      {row.risks.length ? <p className="simple-only mt-1 text-xs sm:ml-9"><span className="font-semibold">What could sink it: </span>{row.risks.slice(0, 3).join(" · ")}</p> : null}
+      <div className="detail-only ml-0 mt-1 grid gap-x-6 gap-y-1 text-xs sm:ml-9 sm:grid-cols-2">
         <div>
           <span className="text-muted">Big move (25% either way, 10 trading days): </span>
           {SHOWN ? <b className="tabular-nums">{inHundred(row.p)}</b> : <span>ranked #{row.rank}; no chance shown</span>}
@@ -86,7 +93,7 @@ function Row({ row, onOpen, squeezeUp }: { row: TodayRow; onOpen?: OpenStock; sq
         </div>
         <div className="sm:col-span-2">
           <span className="text-muted">Why it is here: </span>
-          {(() => { const rs = reasonsShown(row.reasons, CONTRACTION); return rs.length ? rs.slice(0, 3).join("; ") : "the model's other inputs together (no single one stands out)"; })()}
+          {reasons.length ? reasons.slice(0, 3).join("; ") : "the model's other inputs together (no single one stands out)"}
           {row.swingsRank != null ? <span className="text-muted"> · #{row.swingsRank} by recent swings alone</span> : null}
         </div>
         {row.catalyst || row.context.length || row.helps.length ? (
@@ -138,7 +145,8 @@ export function ExplosiveToday({ onOpen }: { onOpen?: OpenStock }) {
   return (
     <section className="space-y-3" aria-label="Today's 10" data-testid="explosive-today">
       <CopyNote at={copyAt} failed={failed} />
-      <div className="space-y-1.5 rounded-xl border border-border bg-surface p-3">
+      <Plain line={todayIntroLine({ day: view.day, shown: SHOWN, volWords: VOL ? shareWords(VOL.share) : null, tally: view.tally, testId: STOCKS_ID })} className="simple-only rounded-xl border border-border bg-surface p-3" />
+      <div className="detail-only space-y-1.5 rounded-xl border border-border bg-surface p-3">
         <Part label="What it says.">
           These are the stocks the model gives the highest chance of moving 25% or more, up or down, within the next 10 trading days{view.day ? `, from the ${view.day} close` : ""}.
         </Part>
@@ -180,7 +188,7 @@ export function ExplosiveToday({ onOpen }: { onOpen?: OpenStock }) {
         {!filtered ? <p className="text-xs text-muted">{under10} of the 10 trade under $10. Low-priced, thinly traded stocks reach a 25% move most easily and cost the most to trade.</p> : null}
         {rows.length ? (
           <ol className="mt-1">
-            {shown.map((r) => <Row key={r.id} row={r} onOpen={onOpen} squeezeUp={squeezeUp(r.id)} />)}
+            {shown.map((r) => <Row key={r.id} row={r} onOpen={onOpen} squeezeUp={squeezeUp(r.id)} graded={view.tally?.model10.rows ?? null} />)}
           </ol>
         ) : (
           <p className="mt-1 text-xs text-muted">No stock passes these filters. A stock with no dollar figure stored is hidden by a trading floor.</p>
@@ -206,10 +214,10 @@ export function ExplosiveToday({ onOpen }: { onOpen?: OpenStock }) {
               {view.left.length ? view.left.slice(0, 30).join(", ") : "none"}
               {view.left.length > 30 ? ` and ${view.left.length - 30} more` : ""}
             </p>
-            <p className="text-muted">A stock joins or leaves when the site's chart shortlist changes as well as when its chance does, so a change here is not by itself news about the stock.</p>
+            <p className="text-muted">A stock can join or leave because the site's chart shortlist changed. So a change here is not news about the stock by itself.</p>
           </div>
         ) : (
-          <p className="mt-1 text-muted">No earlier session's list is stored yet to compare with.</p>
+          <p className="mt-1 text-muted">No earlier day's list is stored yet to compare with.</p>
         )}
       </div>
 

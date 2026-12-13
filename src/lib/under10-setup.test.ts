@@ -5,8 +5,9 @@ import assert from "node:assert/strict";
 import {
   PART_KEYS, SCREENS, armGroups, avoidGroups, businessPart, compactOf, countLine, dilutionPart, dilutionWord, gradeH20, gradeH60,
   inputsOf, insiderPart, labelOf, reportPart, riskFlags, screenCounts, setupOf, setupRecord, setupTally, setupTallyLine, squeezePart,
-  summaryOf, trendFacts, trendPart, type NameLabel, type SetupInputs,
+  setupLine, setupNoteLine, summaryOf, trendFacts, trendPart, type NameLabel, type SetupInputs,
 } from "./under10-setup.ts";
+import { longestSentence, readingGrade } from "./plain/readability.ts";
 
 const row = (o: Partial<{ st: CardStatus; yoy: number | null; hasRev: boolean; runway: number | null; noBurn: boolean; shares: number | null; sharesOdd: boolean; above: string | null }> = {}) => ({
   st: "ok" as CardStatus, yoy: 0.2 as number | null, hasRev: true, runway: 6 as number | null, noBurn: false, shares: 0.01 as number | null, sharesOdd: undefined as boolean | undefined, above: null as string | null, ...o,
@@ -166,4 +167,18 @@ test("grades and the tally: no rate before 30 graded sessions", () => {
 test("risk flags say under $1 runs from closes as traded", () => {
   const f = riskFlags(row(), { ...NONE, trend: { n: 252, day: D, last: 0.8, m50: 1, m200: 1, hi252: 2, hi60: 1, under1: 12 } });
   assert.deepEqual(f.map((x) => x.text), ["closed under $1 for 12 sessions in a row"]);
+});
+
+test("the plain lines: three parts, untested, short sentences at about grade 8", () => {
+  const x: SetupInputs = { ...NONE, filings: { concern: "2026-11-10", listingNotice: null, offerings365: 2, reverseSplit: null } };
+  const s = setupOf(row({ shares: 0.8, runway: 1.5 }), x, D);
+  const l = setupLine("ABCD", s, null, "reg-id");
+  assert.match(l.says, /^ABCD: 0 of 6 parts read in its favour and 2 against; 4 not read\.$/);
+  assert.match(l.means, /not a score\. Biggest risk: .*serial diluter.*avoid flag/);
+  assert.equal(l.trust.kind, "untested");
+  assert.equal(l.trust.testId, "reg-id");
+  assert.match(l.trust.line, /record starts with the 2026-12-14 close/);
+  const note = setupNoteLine({ day: D, read: { trend: 10, squeeze: 1, report: 2, insider: 3, filings: 4, members: 20 }, tally: null }, "reg-id");
+  for (const t of [l.says, l.means, note.says, note.means]) assert.ok(longestSentence(t).words <= 25, t);
+  assert.ok(readingGrade(`${note.says} ${note.means}`) <= 8.5, String(readingGrade(`${note.says} ${note.means}`)));
 });

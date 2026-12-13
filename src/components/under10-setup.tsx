@@ -7,7 +7,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadUnder10Setup, type SetupLoad } from "@/lib/under10-setup.functions";
 import {
   PART_LABEL, PART_RULE, SCREENS, SENTIMENT_SLOT, SETUP_FIRST_DAY, SETUP_ID, SETUP_RULES_ID,
-  countLine, inputsOf, screenCounts, setupOf, setupTallyLine, summaryOf,
+  countLine, inputsOf, screenCounts, setupLine, setupNoteLine, setupOf, setupTallyLine, summaryOf,
   type ScreenKey, type ScreenRow, type Setup, type SetupView,
 } from "@/lib/under10-setup";
 import type { WideRow } from "@/lib/under10-wide";
@@ -15,6 +15,7 @@ import { useStoredRead } from "@/components/ui/stored-copy";
 import { Pill } from "@/components/ui/pill";
 import { SymbolCatalystTypeChip } from "@/components/catalyst-id-chips";
 import { AMBER } from "@/components/growth-row";
+import { Plain } from "@/components/plain/plain";
 
 export function useSetupView(): { view: SetupView | null; loading: boolean; unavailable: string | null } {
   const ask = useServerFn(loadUnder10Setup);
@@ -101,6 +102,8 @@ export function SetupSummary({ row, x, view }: { row: WideRow; x: ScreenRow | un
   const report = s.parts.find((p) => p.key === "report")!;
   return (
     <section className="mb-3 rounded-lg border border-border p-3 text-sm" data-testid="under10-setup-summary">
+      {/* Simple: the three-part plain line. Detailed keeps the six-part table and the record line. */}
+      <Plain line={setupLine(row.s, s, view.tally, SETUP_ID)} compact className="simple-only mb-2" />
       <p className="text-xs text-muted">{row.n}{row.sec ? ` · ${row.sec}` : " · sector not on file"}. The SEC industry line is not stored for this list yet.</p>
       <div className="mt-2 grid gap-3 sm:grid-cols-2">
         <div>
@@ -113,7 +116,7 @@ export function SetupSummary({ row, x, view }: { row: WideRow; x: ScreenRow | un
         </div>
       </div>
       <p className="mt-2 text-xs"><span className="font-semibold">Next report: </span>{report.state === "unread" ? "not known" : report.fact} <SymbolCatalystTypeChip symbol={row.s} price={row.p} className="ml-1" /></p>
-      <details className="mt-2 text-xs">
+      <details className="detail-only mt-2 text-xs">
         <summary className="cursor-pointer text-muted">The six parts ({countLine(s)})</summary>
         <table className="mt-1 w-full text-left">
           <tbody>
@@ -128,7 +131,7 @@ export function SetupSummary({ row, x, view }: { row: WideRow; x: ScreenRow | un
         </table>
         <p className="mt-1 text-muted">{SENTIMENT_SLOT}.</p>
       </details>
-      <p className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
+      <p className="detail-only mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
         <Pill tone="muted" title={`Register ${SETUP_ID}; rules ${SETUP_RULES_ID}`}>untested</Pill>
         A count of stated parts, not a score and not advice. Whether the count means anything is being recorded from {SETUP_FIRST_DAY}: {setupTallyLine(view.tally)}
       </p>
@@ -142,8 +145,11 @@ export function SetupNote({ view }: { view: SetupView | null }) {
   const r = view.read;
   const n = (x: number) => x.toLocaleString("en-US");
   return (
-    <p className="mt-2 text-xs text-muted" data-testid="under10-setup-note">
-      <span className="font-semibold text-fg">Setup: </span>six parts, each for, against, neutral or not read by a rule written down before any outcome (business, share count, price trend, squeeze fuel, report ahead, insider buying), shown as a count, never blended into one number. Read on {view.day}: price trend for {n(r.trend)} of {n(r.members)} stocks (a year of stored closes), squeeze fuel for {n(r.squeeze)}, a report date or quarter for {n(r.report)}, insider filings for {n(r.insider)}, filing risks for {n(r.filings)}. Volume history is not stored for most stocks, so nothing here says &quot;on volume&quot;. <Pill tone="muted" title={`Register ${SETUP_ID}`}>untested</Pill> {setupTallyLine(view.tally)}
-    </p>
+    <>
+      <Plain line={setupNoteLine(view, SETUP_ID)} compact className="simple-only mt-2" />
+      <p className="detail-only mt-2 text-xs text-muted" data-testid="under10-setup-note">
+        <span className="font-semibold text-fg">Setup: </span>six parts, each for, against, neutral or not read by a rule written down before any outcome (business, share count, price trend, squeeze fuel, report ahead, insider buying), shown as a count, never blended into one number. Read on {view.day}: price trend for {n(r.trend)} of {n(r.members)} stocks (a year of stored closes), squeeze fuel for {n(r.squeeze)}, a report date or quarter for {n(r.report)}, insider filings for {n(r.insider)}, filing risks for {n(r.filings)}. Volume history is not stored for most stocks, so nothing here says &quot;on volume&quot;. <Pill tone="muted" title={`Register ${SETUP_ID}`}>untested</Pill> {setupTallyLine(view.tally)}
+      </p>
+    </>
   );
 }

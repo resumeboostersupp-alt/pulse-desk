@@ -31,6 +31,9 @@ export const CONVERTED = [
   "top-picks.tsx",
   "what-changed.tsx",
   "works.tsx",
+  // u10explode (2026-12-13): Today's 10 on Explosive and the Under $10 setup column, screens and drawer summary.
+  "explosive-today.tsx",
+  "under10-setup.tsx",
   // sentiment3 (2026-12-13): "What people are saying" on every market page.
   "saying-block.tsx",
 ] as const;

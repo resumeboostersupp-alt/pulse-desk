@@ -15,6 +15,8 @@
 //     watch's list, the catalyst index, the Under $10 context store), so many rows read "not read".
 import { comparableShares, type WideRow } from "./under10-wide.ts";
 import { neweyWestT } from "./explosive-today.ts";
+import type { PlainLine } from "./plain/say.ts";
+import { trustFor } from "./plain/trust.ts";
 
 export const SETUP_ID = "2026-12-13-under10-setup-forward";
 export const SETUP_RULES_ID = "2026-12-12-u10explode-ground-rules";
@@ -522,4 +524,40 @@ export function setupTallyLine(t: SetupTally | null): string {
   if (a.sessions < 30) return `${t.written} session${t.written === 1 ? "" : "s"} written since ${t.firstDay}; ${a.sessions} graded at 20 sessions. Too few to tell.`;
   const p = (x: number | null) => (x == null ? "–" : `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)}%`);
   return `${a.sessions} sessions graded at 20 sessions: the top fifth by count returned ${p(a.meanA)} after costs, the rest ${p(a.meanB)} (t ${a.t == null ? "–" : a.t.toFixed(1)}). Not judged until 60 sessions; the bar is t above 3.`;
+}
+
+// ------------------------------------------------------------------ the plain three-part lines (plain-reading kit)
+
+/** The plain record line, in trading days. */
+export function plainSetupTally(t: SetupTally | null): string {
+  if (!t || !t.written) return `The record starts with the ${SETUP_FIRST_DAY} close.`;
+  if (t.a20.sessions < 30) return `${t.written} day${t.written === 1 ? "" : "s"} written so far. Too few to tell.`;
+  return `${t.a20.sessions} days graded so far. Not judged until 60.`;
+}
+
+/** The drawer's Simple line for one stock. */
+export function setupLine(name: string, s: Setup, tally: SetupTally | null, testId: string): PlainLine {
+  const unread = PART_KEYS.length - s.nRead;
+  const sum = summaryOf(s);
+  const best = sum.strong[0] ? ` Strongest: ${sum.strong[0]}.` : "";
+  const worst = sum.risks[0] ? ` Biggest risk: ${sum.risks[0]}.` : "";
+  return {
+    says: `${name}: ${s.nFor} of 6 parts read in its favour and ${s.nAgainst} against${unread ? `; ${unread} not read` : ""}.`,
+    means: `It is a count of plain facts, not a score.${best}${worst}${s.avoid ? " It carries an avoid flag." : ""}`,
+    scale: null,
+    scaleLabel: null,
+    trust: trustFor("untested", { what: "", record: plainSetupTally(tally), testId }),
+  };
+}
+
+/** The line under the table, for Simple. */
+export function setupNoteLine(view: Pick<SetupView, "day" | "read" | "tally">, testId: string): PlainLine {
+  const n = (x: number) => x.toLocaleString("en-US");
+  return {
+    says: `Each stock gets six parts: business, share count, price trend, short sellers, report ahead and insider buying.`,
+    means: `Each part reads for, against, neutral or not read, by a fixed rule. The parts are counted, never blended. Price trend was read for ${n(view.read.trend)} of ${n(view.read.members)} stocks on ${view.day}.`,
+    scale: null,
+    scaleLabel: null,
+    trust: trustFor("untested", { what: "", record: plainSetupTally(view.tally), testId }),
+  };
 }
