@@ -5826,7 +5826,7 @@
     {
       "id": "2026-12-13-explosive4-audit-and-volatility-rescore",
       "registered": "2026-12-13",
-      "registeredAt": "2026-12-13T19:20Z",
+      "registeredAt": "2026-12-13T18:36Z",
       "family": "u10explode-2026-12-12",
       "planItem": "owner 2026-12-12: \"lets also try to upgrade our stocks under 10 and our explosive tab\" (brief u10explode-brief.md, Explosive candidate 1: 'label/input audit (adjusted prices and splits, earnings-date timestamps, survivorship quantified); own-volatility re-score shown plainly'; plan research/u10explode-plan.md items 16 and 17). Rules of the family: 2026-12-12-u10explode-ground-rules.",
       "claim": "None: a descriptive audit and diagnostic of the frozen explosive4 stock model's history test (2026-12-08-explosive4-stocks-history). It does not change that entry's verdict, bars, model or record, and it is not one of the family's three model tries (nothing new is fitted: the same estimator, features, rows, months and walk-forward are re-run to get the same held-out predictions back).",
@@ -5836,7 +5836,7 @@
       "passRule": "None: descriptive, published either way. Wording rule fixed now: if the model's within-tenth mean AUC is under 0.60 the page says 'most of the chance is how volatile the stock already is'; from 0.60 to under 0.70 'some of it is timing beyond volatility'; 0.70 or more 'a good part of it is timing beyond volatility'. If the re-run does not reproduce the stored AUC and Brier to 3 decimals, none of it is shown.",
       "kill": "No re-run with other tenths, labels or months after the first outcome is read: any change is a new entry.",
       "display": "Explosive tab, Today's 10 'how much of this is just volatility' block: the within-tenth AUCs, the relative-label AUCs and the top-10/50 history hit rates beside the stored arms, labelled 'diagnostic, published either way', with this entry's id; the audit counts in the method fold.",
-      "barNote": "Registered 2026-12-13T19:20Z by the u10explode builder (stage C), saved as ~/.config/pulse-desk/patches/u10explode-c-register.patch, before the audit script existed and before the walk-forward was re-run. The only figures known are those in src/lib/explosive4-results.ts (overall AUC, Brier, top tenth, p20 of each arm); no within-tenth, relative-label or top-10 figure has been computed by anyone."
+      "barNote": "Registered 2026-12-13T18:36Z by the u10explode builder (stage C), saved as ~/.config/pulse-desk/patches/u10explode-c-register.patch, before the audit script existed and before the walk-forward was re-run. The only figures known are those in src/lib/explosive4-results.ts (overall AUC, Brier, top tenth, p20 of each arm); no within-tenth, relative-label or top-10 figure has been computed by anyone."
     }
   ]
 }
