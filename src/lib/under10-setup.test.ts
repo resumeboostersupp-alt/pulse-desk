@@ -1,5 +1,6 @@
 // Under $10 setup parts, flags, screens and the forward record's arithmetic (register 2026-12-13-under10-setup-forward).
 import { test } from "node:test";
+import type { CardStatus } from "./growth-card.ts";
 import assert from "node:assert/strict";
 import {
   PART_KEYS, SCREENS, armGroups, avoidGroups, businessPart, compactOf, countLine, dilutionPart, dilutionWord, gradeH20, gradeH60,
@@ -7,8 +8,8 @@ import {
   summaryOf, trendFacts, trendPart, type NameLabel, type SetupInputs,
 } from "./under10-setup.ts";
 
-const row = (o: Partial<{ st: "ok" | "none" | "unread"; yoy: number | null; hasRev: boolean; runway: number | null; noBurn: boolean; shares: number | null; sharesOdd: boolean; above: string | null }> = {}) => ({
-  st: "ok" as const, yoy: 0.2, hasRev: true, runway: 6, noBurn: false, shares: 0.01, sharesOdd: undefined, above: null, ...o,
+const row = (o: Partial<{ st: CardStatus; yoy: number | null; hasRev: boolean; runway: number | null; noBurn: boolean; shares: number | null; sharesOdd: boolean; above: string | null }> = {}) => ({
+  st: "ok" as CardStatus, yoy: 0.2 as number | null, hasRev: true, runway: 6 as number | null, noBurn: false, shares: 0.01 as number | null, sharesOdd: undefined as boolean | undefined, above: null as string | null, ...o,
 });
 const NONE: SetupInputs = { trend: null, squeeze: undefined, report: null, reportRead: false, insider: null, filings: null };
 const D = "2026-12-14";
