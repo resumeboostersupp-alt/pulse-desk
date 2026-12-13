@@ -139,6 +139,8 @@ export type SetupView = {
   rows: Record<string, SetupCompact>;
   /** How many rows each source covered, for the page's "what was read" line. */
   read: { trend: number; squeeze: number; report: number; insider: number; filings: number; members: number };
+  tally: SetupTally | null;
+};
 
 // ------------------------------------------------------------------ the six parts
 

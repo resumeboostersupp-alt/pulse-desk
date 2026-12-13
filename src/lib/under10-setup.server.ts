@@ -29,8 +29,6 @@ async function kvSet(sql: Sql, key: string, value: unknown): Promise<void> {
   await sql`insert into kv (key, value, at) values (${key}, ${JSON.stringify(value)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
 }
 
-  tally: SetupTally | null;
-};
 
 type SqueezeLite = { rows?: Array<{ s: string; score: number | null }> };
 type NextLite = { recs?: Record<string, { e?: [string, string, 0 | 1] }> };
