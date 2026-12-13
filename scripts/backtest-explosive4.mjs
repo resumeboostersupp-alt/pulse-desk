@@ -88,7 +88,7 @@ function nwT(xs, lags = L.nwLags) {
 }
 
 /** AUC (ties half) over rows {p, y} pre-sorted by p, with optional integer weights per row. */
-function aucSorted(sorted, w) {
+export function aucSorted(sorted, w) {
   let negW = 0;
   let sum = 0;
   let pos = 0;
@@ -127,7 +127,7 @@ function avgPrecision(rows) {
   return ap / P;
 }
 
-function armStats(rows) {
+export function armStats(rows) {
   const n = rows.length;
   if (!n) return { n: 0, brier: null, logLoss: null, auc: null, meanP: null, rate: null, top10Rate: null, p20: null, prAuc: null };
   const sorted = rows.slice().sort((a, b) => a.p - b.p);
@@ -242,7 +242,7 @@ const barMet = (g) => g.mean != null && g.mean > 0 && g.t != null && g.t >= L.pa
  * out-of-sample raw predictions with exits < cut(M). Returns raw and calibrated chances, the base rate per row, and
  * the last month's fit and map.
  */
-function walk(rows, xs, ys, months, firstIdx, cut, opts) {
+export function walk(rows, xs, ys, months, firstIdx, cut, opts) {
   const n = rows.length;
   const raw = new Float64Array(n).fill(NaN);
   const cal = new Float64Array(n).fill(NaN);
@@ -304,7 +304,7 @@ function walk(rows, xs, ys, months, firstIdx, cut, opts) {
   return { raw, cal, base, last };
 }
 
-function firstMonthIdx(rows, months, cut, minMonths) {
+export function firstMonthIdx(rows, months, cut, minMonths) {
   for (let mi = 0; mi < months.length; mi++) {
     const c = cut(months[mi]);
     const set = new Set(rows.filter((r) => r.month < months[mi] && r.exit < c).map((r) => r.month));
@@ -432,7 +432,7 @@ function prevDays(t, n) {
   return out;
 }
 
-function stockRows() {
+export function stockRows() {
   const reports = readdirSync(FINRA_DIR).filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().map((f) => JSON.parse(readFileSync(FINRA_DIR + f, "utf8")));
   for (const r of reports) r.rows = Object.fromEntries(Object.entries(r.rows).map(([k, v]) => [norm(k), v]));
   const { byDay: sv, files } = loadSv();
@@ -521,7 +521,7 @@ function stockRows() {
   return { rows, formations };
 }
 
-function stockCut(M) {
+export function stockCut(M) {
   let d = `${M}-01`;
   for (let k = 0; k < L.embargo; k++) d = previousSession(d);
   return d;
