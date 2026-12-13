@@ -1489,8 +1489,10 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
       { tab: "fx", id: "context", title: "Currencies in context", node: <FxExtra board={board} onOpen={openBoardId} /> },
       { tab: "fx", id: "sweep2", title: "More currency readings", span: 6, node: <FxSweep2Card /> },
       { tab: "fx", id: "sweep", title: "Central banks and carry", span: 6, node: <FxSweepCard /> },
-      // u10explode stage A (2026-12-12): "Today's 10" leads the tab; the full stock list follows; the coin and futures lists (whose score failed its test) sit in the "Coins and other assets" sub-tab. Nothing is removed.
+      // u10explode (2026-12-13, after catalysts4 landed): Today's 10 leads; catalysts4's "Most likely to explode next" and "Just happened" follow it (a different question: which names have an event behind them, not which move most); then the full lists; "What moves stocks most" and the trials card before the research fold, which stays last. Nothing is removed.
       { tab: "exploder", id: "today", title: "Today's 10", node: <Suspense fallback={<PartLoading name="Today's 10" rows={8} />}><ExplosiveToday onOpen={openBreakout} /></Suspense> },
+      { tab: "exploder", id: "explodenext", title: "Most likely to explode next", cap: true, node: <Suspense fallback={<PartLoading name="Most likely to explode next" rows={8} />}><ExplodeNext onOpen={(s) => openBreakout({ id: s, name: s, kind: "equity" })} /></Suspense> },
+      { tab: "exploder", id: "justhappened", title: "Just happened", cap: true, node: <Suspense fallback={<PartLoading name="Just happened" rows={6} />}><JustHappened onOpen={(s) => openBreakout({ id: s, name: s, kind: "equity" })} /></Suspense> },
       { tab: "exploder", id: "bigmove", title: "Every scored stock: most likely to move big", cap: true, node: <Suspense fallback={<PartLoading name="Every scored stock: most likely to move big" rows={8} />}><BigMoveList groups={["stocks"]} onOpenStock={openBreakout} onOpenBoard={openBoardId} /></Suspense> },
       { tab: "exploder", id: "bigmoveassets", title: "Coins, futures and currencies: most likely to move big", cap: true, node: <Suspense fallback={<PartLoading name="Coins, futures and currencies: most likely to move big" rows={8} />}><BigMoveList groups={["coins", "futures"]} onOpenStock={openBreakout} onOpenBoard={openBoardId} /></Suspense> },
       { tab: "exploder", id: "assets", title: "Coins and other assets: going up or down?", cap: true, node: <Suspense fallback={<PartLoading name="Coins and other assets: going up or down?" />}><ExplosiveAssets board={board} onOpenCoin={openBreakout} onOpenBoard={openBoardId} /></Suspense> },
@@ -1499,6 +1501,8 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
       { tab: "exploder", id: "drivers", title: "What's pushing these stocks", cap: true, node: <Suspense fallback={<PartLoading name="What's pushing these stocks" />}><DriversBoard list="explosive" onOpen={openBreakout} /></Suspense> },
       { tab: "exploder", id: "squeeze", title: "Short squeeze watch", cap: true, node: <Suspense fallback={<PartLoading name="Short squeeze watch" />}><SqueezeWatch list="explosive" onOpen={openBreakout} /></Suspense> },
       { tab: "exploder", id: "radar", title: "What trips the breakout rules today", cap: true, node: <Suspense fallback={<PartLoading name="What trips the breakout rules today" />}><ExplosionRadar onOpen={openBreakout} /></Suspense> },
+      { tab: "exploder", id: "trials", title: "Late-stage drug trials finishing soon", cap: true, node: <TrialsSweep2Card /> },
+      { tab: "exploder", id: "whatmoves", title: "What moves stocks most", cap: true, node: <Suspense fallback={<PartLoading name="What moves stocks most" rows={8} />}><WhatMovesStocks /></Suspense> },
       // Owner 2026-12-07 ("hide anything similar"): the research panels sit in one closed fold at the bottom.
       { tab: "exploder", id: "research", title: "Research behind this tab", pinnable: false, node: (
         <Fold summary="Research behind this tab" hint="the signals tested, the exploder study and the research map" className="rounded-xl border border-border bg-surface">
@@ -1507,10 +1511,6 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
           </Suspense>
         </Fold>
       ) },
-      { tab: "exploder", id: "trials", title: "Late-stage drug trials finishing soon", cap: true, node: <TrialsSweep2Card /> },
-      { tab: "exploder", id: "explodenext", title: "Most likely to explode next", cap: true, node: <Suspense fallback={<PartLoading name="Most likely to explode next" rows={8} />}><ExplodeNext onOpen={(s) => openBreakout({ id: s, name: s, kind: "equity" })} /></Suspense> },
-      { tab: "exploder", id: "justhappened", title: "Just happened", cap: true, node: <Suspense fallback={<PartLoading name="Just happened" rows={6} />}><JustHappened onOpen={(s) => openBreakout({ id: s, name: s, kind: "equity" })} /></Suspense> },
-      { tab: "exploder", id: "whatmoves", title: "What moves stocks most", cap: true, node: <Suspense fallback={<PartLoading name="What moves stocks most" rows={8} />}><WhatMovesStocks /></Suspense> },
       // Under $10: the lists themselves are never capped or shortened (owner); the cards under them can be.
       { tab: "cheap", id: "lists", title: "Under $10 lists", node: <CheapStocks afterGrowth={<BackdropStrip />} /> },
       { tab: "cheap", id: "bigmove", title: "Under $10: most likely to move big", cap: true, node: <Suspense fallback={<PartLoading name="Under $10: most likely to move big" rows={8} />}><BigMoveList groups={["stocks"]} band="under10" onOpenStock={openBreakout} /></Suspense> },
