@@ -13,8 +13,9 @@ import type { Sql } from "./db.ts";
 import { contextRow, type StoredContext } from "./cheap-context.ts";
 import { E4_DAY_KIND, E4_VIEW_KEY, type E4Day, type E4Outcome, type E4View } from "./explosive4.ts";
 import {
-  TODAY_VIEW_KEY, TOP_FIRST_DAY, TOP_KIND,
-  dollarsFromLn, gradeTop, largestMove, listMoves, placesBy, riskFacts, sdFromLn, tickShare, topRecord, topTally,
+  SPARK_FIRST_DAY, SPARK_KIND, TODAY_VIEW_KEY, TOP_FIRST_DAY, TOP_KIND,
+  dollarsFromLn, gradeSpark, gradeTop, sparkRecord, sparkTally, largestMove, listMoves, placesBy, riskFacts, sdFromLn, tickShare, topRecord, topTally,
+  type SparkGrade, type SparkRec, type SparkTally,
   type TodayRow, type TodayView, type TopGrade, type TopRec, type TopTally, type Universe,
 } from "./explosive-today.ts";
 
@@ -99,6 +100,27 @@ export async function readTopTally(sql: Sql, now: Date): Promise<TopTally> {
   return topTally(rows.map((r) => ({ rec: asJson<TopRec>(r.detail), grade: r.outcome == null ? null : asJson<TopGrade>(r.outcome) })), now.toISOString());
 }
 
+/** Grade every written spark session whose explosive4 record now carries labels (register 2026-12-13-explosive-fuel-spark-forward). */
+export async function gradeSparkRecords(sql: Sql, now: Date): Promise<number> {
+  const open = await sql<{ id: number; slot: string; detail: unknown }>`select id, slot, detail from estimates where kind = ${SPARK_KIND} and subject = 'stocks' and graded_at is null order by slot limit 20`;
+  let done = 0;
+  for (const o of open) {
+    const [e4] = await sql<{ outcome: unknown }>`select outcome from estimates where kind = ${E4_DAY_KIND} and subject = 'stocks' and slot = ${o.slot} and graded_at is not null`;
+    if (!e4 || e4.outcome == null) continue;
+    const out = asJson<E4Outcome & { noPrice?: boolean }>(e4.outcome);
+    if (out.noPrice || !out.big) continue;
+    const grade: SparkGrade = gradeSpark(asJson<SparkRec>(o.detail), out.big, now.toISOString());
+    await sql`update estimates set graded_at = now(), hit = ${grade.d == null ? null : grade.d > 0}, outcome = ${JSON.stringify(grade)}::jsonb where id = ${o.id} and graded_at is null`;
+    done++;
+  }
+  return done;
+}
+
+export async function readSparkTally(sql: Sql, now: Date): Promise<SparkTally> {
+  const rows = await sql<{ detail: unknown; outcome: unknown }>`select detail, outcome from estimates where kind = ${SPARK_KIND} and subject = 'stocks' and slot >= ${SPARK_FIRST_DAY} order by slot`;
+  return sparkTally(rows.map((r) => ({ rec: asJson<SparkRec>(r.detail), grade: r.outcome == null ? null : asJson<SparkGrade>(r.outcome) })), now.toISOString());
+}
+
 function dueAt(day: string): string {
   // Graded from explosive4's own labels, which come due 11 sessions on; a fortnight and a day is always after that.
   return new Date(Date.parse(`${day}T21:00:00Z`) + 16 * 86400_000).toISOString();
@@ -140,10 +162,20 @@ export async function collectExplosiveToday(sql: Sql, opts: { now?: Date } = {})
         if (res.length) notes.push(`record for ${day} written (${rec.n} names, ${rec.shared10} shared by the two top tens)`);
       }
     }
+    if (sameDay && stage?.built && day >= SPARK_FIRST_DAY) {
+      const sp = sparkRecord(day, rows.map((r) => ({ id: r.id, p: r.p, report: !!r.catalyst })));
+      if (sp) {
+        const res = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail) values (${SPARK_KIND}, 'stocks', ${day}, ${dueAt(day)}::timestamptz, ${sp.top.length}::float8, ${JSON.stringify(sp)}::jsonb) on conflict (kind, subject, slot) do nothing returning id`;
+        if (res.length) notes.push(`spark record for ${day} written (${sp.top.length} top names, ${sp.top.filter((t) => t[2] === 1).length} reporting)`);
+      }
+    }
   }
   const graded = await gradeTopRecords(sql, now).catch(() => 0);
   if (graded) notes.push(`${graded} session${graded === 1 ? "" : "s"} graded`);
+  const sparkGraded = await gradeSparkRecords(sql, now).catch(() => 0);
+  if (sparkGraded) notes.push(`${sparkGraded} spark session${sparkGraded === 1 ? "" : "s"} graded`);
   view.tally = await readTopTally(sql, now).catch(() => null);
+  view.spark = await readSparkTally(sql, now).catch(() => null);
   await kvSet(sql, TODAY_VIEW_KEY, view);
   return `explosive today: ${notes.length ? notes.join("; ") : "nothing to build yet"}`;
 }

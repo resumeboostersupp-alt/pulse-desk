@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadExplosiveToday, type TodayLoad } from "@/lib/explosive-today.functions";
 import {
   DOLLAR_FLOORS, NO_TODAY_FILTERS, PRICE_FLOORS, RULES_ID, TOP_FIRST_DAY, TOP_ID,
-  passesToday, shareWords, shortlistLine, tallyLine, twoChancesLine, volShare,
+  SPARK_ID, passesToday, shareWords, shortlistLine, sparkLine, tallyLine, twoChancesLine, volShare,
   type TodayFilters, type TodayRow, type TodayView,
 } from "@/lib/explosive-today";
 import { explosive4Stocks } from "@/lib/explosive4-results";
@@ -219,6 +219,7 @@ export function ExplosiveToday({ onOpen }: { onOpen?: OpenStock }) {
           <Pill tone="muted" title={`Register ${TOP_ID}: written down before any session it counts. Judged at 60 graded sessions.`}>filling in</Pill>
         </div>
         <p className="mt-1">{tallyLine(view.tally)}</p>
+        <p className="mt-1" title={`Register ${SPARK_ID}: does a dated report inside the window add to a top-tenth chance beyond what the chance already prices? Size only.`} data-testid="spark-line">{sparkLine(view.spark)}</p>
         <p className="mt-1 text-muted">
           Each session from {TOP_FIRST_DAY} the model's 10 and 50 highest chances are written down beside the 10 and 50 stocks that have simply been swinging the most, from the same scored stocks, before any later close exists. Ten trading days later both lists are counted the same way. If the model's list does no better than the most volatile list, the page will say so.
           {view.tally && view.tally.shared10 != null ? ` So far the two top-10 lists share ${view.tally.shared10.toFixed(1)} names a session on average.` : ""}

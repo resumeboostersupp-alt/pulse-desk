@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { aliasImports, migratedDb } from "./test-pglite.ts";
 import { nextSession } from "./nyse-calendar.ts";
 import { E4_DAY_KIND, E4_VIEW_KEY, type E4Day, type E4Outcome, type E4Row, type E4View } from "./explosive4.ts";
-import { TODAY_VIEW_KEY, TOP_KIND, type TodayView, type TopGrade, type TopRec } from "./explosive-today.ts";
+import { SPARK_KIND, TODAY_VIEW_KEY, TOP_KIND, type SparkGrade, type SparkRec, type TodayView, type TopGrade, type TopRec } from "./explosive-today.ts";
 
 aliasImports();
 const { collectExplosiveToday, readExplosiveToday, todayRows } = await import("./explosive-today.server.ts");
@@ -112,4 +112,31 @@ test("while the board reads a newer session the kept list shows no trading or sw
   const rows = todayRows({ view: { day: "2026-12-11", rows: ids.slice(0, 3).map(row), scored: 3, note: null }, stage: { day: D, bars: Object.fromEntries(ids.map((s, i) => [s, { x4: x4(i) }])) }, context: null, prev: null, today: D });
   assert.ok(rows.every((r) => r.dollarVol == null && r.sd20 == null && r.swingsRank == null));
   assert.ok(rows.every((r) => !r.isNew), "with no earlier list nothing is new");
+});
+
+test("the spark record: written once from 2026-12-15 with each top-tenth name's report flag, graded from explosive4's labels", async () => {
+  const sql = await migratedDb();
+  const day = "2026-12-15";
+  const many = Array.from({ length: 120 }, (_, i) => `M${String(i).padStart(3, "0")}`);
+  const rows = many.map((id, i): E4Row => ({ ...row(id, i), barDay: day, p: (120 - i) / 121, catalyst: i % 4 === 0 ? { what: "earnings (confirmed)", date: "2026-12-18", source: "x" } : null }));
+  await kv(sql, E4_VIEW_KEY, { v: 1, builtAt: "x", stocks: { day, rows, scored: 120, note: null }, assets: { day: null, rows: [], scored: 0, note: null } } satisfies E4View);
+  await kv(sql, "explosive-board-stage", { day, built: true, bars: Object.fromEntries(many.map((s, i) => [s, { x4: x4(i % N) }])) });
+  assert.match(await collectExplosiveToday(sql, { now: new Date(`${day}T22:30:00Z`) }), /spark record for 2026-12-15 written \(12 top names, 3 reporting\)/);
+  assert.doesNotMatch(await collectExplosiveToday(sql, { now: new Date(`${day}T23:00:00Z`) }), /spark record for/);
+  const [r] = await sql<{ detail: unknown }>`select detail from estimates where kind = ${SPARK_KIND}`;
+  const rec = asJson<SparkRec>(r.detail);
+  assert.deepEqual(rec.top.filter((t) => t[2] === 1).map((t) => t[0]), ["M000", "M004", "M008"]);
+  const e4: E4Day = { day, group: "stocks", v: "t", rows: many.map((s, i) => [s, s, (120 - i) / 121, null, 0.25, day]) };
+  const out: E4Outcome = { gradedAt: "t", big: Object.fromEntries(many.map((s, i) => [s, i < 4 ? 1 : 0])), missing: 0 };
+  await sql`insert into estimates (kind, subject, slot, due_at, quoted, detail, graded_at, outcome) values (${E4_DAY_KIND}, 'stocks', ${day}, now(), 120, ${JSON.stringify(e4)}::jsonb, now(), ${JSON.stringify(out)}::jsonb)`;
+  assert.match(await collectExplosiveToday(sql, { now: new Date("2026-12-31T02:00:00Z") }), /1 spark session graded/);
+  const [g] = await sql<{ outcome: unknown }>`select outcome from estimates where kind = ${SPARK_KIND}`;
+  const grade = asJson<SparkGrade>(g.outcome);
+  assert.equal(grade.with.n, 3);
+  assert.equal(grade.with.big, 1);
+  assert.equal(grade.without.n, 9);
+  assert.equal(grade.without.big, 3);
+  const v = (await readExplosiveToday(sql))!;
+  assert.equal(v.spark!.graded, 1);
+  assert.equal(v.spark!.counting, 1);
 });

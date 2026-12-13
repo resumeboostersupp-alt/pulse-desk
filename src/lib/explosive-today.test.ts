@@ -3,7 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  MIN_NAMES_10, NO_TODAY_FILTERS, RULES_ID, THIN_DOLLARS, TOP_FIRST_DAY, TOP_ID,
+  MIN_NAMES_10, NO_TODAY_FILTERS, RULES_ID, SPARK_FIRST_DAY, SPARK_ID, THIN_DOLLARS, TOP_FIRST_DAY, TOP_ID,
+  gradeSpark, sparkLine, sparkRecord, sparkTally,
   dollarsFromLn, gradeTop, hashOf, largestMove, listMoves, neweyWestT, passesToday, placesBy, riskFacts, sdFromLn, shareWords, shortlistLine,
   tallyLine, tickShare, topRecord, topTally, twoChancesLine, volShare,
 } from "./explosive-today.ts";
@@ -176,4 +177,41 @@ test("two chances from two tests are never to be subtracted; the shortlist is na
   assert.match(s, /scored 110 stocks/);
   assert.match(s, /150 picked from 3,722 eligible/);
   assert.match(shortlistLine({ universe: null, rows: new Array(5) }), /not every stock in the market/);
+});
+
+test("fuel and spark: registered before its first session; the top tenth with and without a report, graded on explosive4's labels", () => {
+  const e = register.find((x) => x.id === SPARK_ID);
+  assert.ok(e);
+  assert.ok(String(e!.registered) < SPARK_FIRST_DAY);
+  assert.match(String(e!.data), new RegExp(SPARK_FIRST_DAY));
+  assert.equal(sparkRecord("d", Array.from({ length: 90 }, (_, i) => ({ id: `A${i}`, p: i / 100, report: false }))), null, "under 10 top names: nothing written");
+  const scored = Array.from({ length: 120 }, (_, i) => ({ id: `S${String(i).padStart(3, "0")}`, p: (120 - i) / 200, report: i % 3 === 0 }));
+  const rec = sparkRecord("2026-12-15", scored)!;
+  assert.equal(rec.n, 120);
+  assert.equal(rec.top.length, 12);
+  assert.deepEqual(rec.top[0], ["S000", 0.6, 1]);
+  assert.equal(rec.top.filter((t) => t[2] === 1).length, 4);
+  assert.equal(rec.restWithReport, 40 - 4);
+  // Reporting names (i = 0, 3, 6, 9) all move; of the 8 others, one moves; S011 is unlabelled.
+  const big: Record<string, 0 | 1> = {};
+  for (const [id] of rec.top) big[id] = [0, 3, 6, 9].includes(Number(id.slice(1))) ? 1 : id === "S001" ? 1 : 0;
+  delete big.S011;
+  const g = gradeSpark(rec, big, "t");
+  assert.equal(g.unlabelled, 1);
+  assert.equal(g.with.n, 4);
+  assert.equal(g.with.big, 4);
+  assert.equal(g.without.n, 7);
+  assert.equal(g.without.big, 1);
+  const eWith = (4 - (0.6 + 0.585 + 0.57 + 0.555)) / 4;
+  const pWo = [1, 2, 4, 5, 7, 8, 10].reduce((a, i) => a + (120 - i) / 200, 0);
+  assert.ok(Math.abs(g.d! - (eWith - (1 - pWo) / 7)) < 1e-9);
+  assert.equal(gradeSpark({ ...rec, top: rec.top.slice(0, 2) }, big, "t").d, null, "under 3 names in a group: the session does not count");
+  const t = sparkTally([{ rec, grade: g }, { rec: { ...rec, day: "2026-12-16" }, grade: null }], "now");
+  assert.equal(t.written, 2);
+  assert.equal(t.graded, 1);
+  assert.equal(t.counting, 1);
+  assert.equal(t.with.big, 4);
+  assert.match(sparkLine(t), /Too few to tell \(1 of 30 sessions count so far\)/);
+  assert.match(sparkLine(t), /reporting within 10 sessions: 4 of 4 moved 25% against 2 expected/);
+  assert.match(sparkLine(null), new RegExp(`starts with the ${SPARK_FIRST_DAY} session`));
 });
