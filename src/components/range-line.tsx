@@ -3,6 +3,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadRanges, type RangesNow } from "@/lib/ranges.functions";
 import { marketFor, type ClassFacts } from "@/lib/ranges";
 import { Fold } from "@/components/ui/fold";
+import { LiveRangeNote } from "@/components/models5-lines";
+import { HeadingBlock } from "@/components/heading-block";
 
 // Register 2026-12-02-range-calibration on a fund row or a market page. Every figure comes from the results file
 // (held, ended below, ended above, years) or from the live range issued by src/lib/ranges.ts. The wording is the
@@ -94,6 +96,7 @@ export function RangeLine({ market, className = "" }: { market: string; classNam
             {notes}
           </div>
         </Fold>
+        <HeadingBlock market={market} className="mt-2" />
       </div>
     );
   }
@@ -131,6 +134,8 @@ export function RangeLine({ market, className = "" }: { market: string; classNam
           {notes}
         </div>
       </Fold>
+      <LiveRangeNote model="xasset" className="mt-1" />
+      <HeadingBlock market={market} className="mt-2" />
     </div>
   );
 }

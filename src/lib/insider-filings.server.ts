@@ -169,7 +169,11 @@ export async function loadInsiderFilings(symbol: string, now: number = Date.now(
       }
     }
   }
-  if (changed && kept) await kvSet(sql, key, kept).catch(() => undefined);
+  if (changed && kept) {
+    await kvSet(sql, key, kept).catch(() => undefined);
+    // datafound stage C: every parsed Form 4 transaction kept as history (insider_trades); the kv copy holds the 12 newest.
+    if (kept.cik) await (await import("./history/sec-filings.server.ts")).keepInsider(sql, sym, kept.cik, kept.refs, kept.docs).catch(() => 0);
+  }
   if (!kept) return build("unread", note ?? "Nothing has been read from the SEC for this company yet.", null, paused);
   if (kept.cik == null) return build("none", "The SEC's list of companies has no entry for this symbol, so there are no insider filings to read. Funds, coins and foreign listings are usually not on it.", kept, paused);
   if (!kept.ok && !kept.refs.length) return build("unread", note, kept, paused);

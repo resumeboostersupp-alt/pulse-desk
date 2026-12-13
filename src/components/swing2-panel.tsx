@@ -19,6 +19,11 @@ import { armLine, badgeOf, engineChips, horizonNote, realizedFor, verdictWords, 
 import { atrWords, linesOf, narrowNote, narrowSummary, rewardToRiskWords } from "@/lib/swing2-lines";
 import { ENSEMBLE_FORWARD_V2_ID, v2Line } from "@/lib/swing2-v2";
 import { KnownWeaknesses } from "@/components/model-audit-fold";
+import { asTable } from "@/lib/chance-record";
+import { historyLine, tableMap, type TableRow } from "@/lib/chance-table";
+import { NO_DIRECTION, readingFor } from "@/lib/chance-reading";
+import { SaysMeansTrust } from "@/components/models5-scorecard";
+import { LiveChanceNote, LiveRangeNote, StockRangeLine } from "@/components/models5-lines";
 
 /**
  * Swing round 2 on the Swing setups tab (2026-12-08; owner: "use our current data to suggest stocks we think are about
@@ -43,6 +48,12 @@ const CAL = ENS.calibration as unknown as Array<{ meanP: number; rate: number; g
 const realized = (p: number) => realizedFor(p, CAL);
 const HORIZON_ARMS = R.horizons.arms as unknown as Array<{ id: string; label: string; kind: string; verdict: string; passed: boolean; baseRate?: number | null; auc?: number | null; gain?: { full: { t: number | null }; halves: Array<{ t: number | null }> }; halves?: Array<{ coverage: number }>; relMse?: number | null }>;
 const horizonArm = (id: string) => HORIZON_ARMS.find((a) => a.id === id);
+// models5 stage A: the ranking chance read through its own registered history table. The table is flat (every tenth saw
+// 23 to 32 in 100), so under the one-line switch in chance-reading.ts the list leads with the group's history rate and
+// "no tested direction reading"; the model's own number stays in the drawer's detailed part with its record.
+const S_TABLE = asTable(R.ensemble.calibration as unknown as Array<{ n: number; meanP: number; rate: number }>);
+const sReading = (p: number) => readingFor({ issued: p, table: S_TABLE, what: "reach the target before the stop", testWords: "The model's ranking did not pass its history test (2026-12-08-sw2-ensemble-history)." });
+const H_TABLES: Record<string, TableRow[]> = Object.fromEntries(["hit5", "dd5"].map((id) => [id, asTable(((HORIZON_ARMS.find((a) => a.id === id) as unknown as { calibration?: Array<{ n: number; meanP: number; rate: number }> })?.calibration) ?? [])]));
 
 const ENGINE_FILTER = ["any", ...ENGINES.map((e) => e.id)] as const;
 const FAMILY_FILTER = ["any", ...FAMILIES2.map((f) => f.id)] as const;
@@ -181,7 +192,7 @@ export function Swing2Top({ oldFamiliesFiring }: { oldFamiliesFiring: number }) 
                     <tr key={c.s} className="cursor-pointer hover:bg-surface-2" tabIndex={0} onClick={() => setOpen(c)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(c); } }} aria-label={`${c.s}: open the detail`}>
                       <td className="num text-muted">{c.rank}</td>
                       <td className="whitespace-nowrap"><span onClick={(e) => e.stopPropagation()}><TickerLink symbol={c.s} name={c.n} /></span> <span className="num text-xs text-muted">{fmtPrice(c.close)}</span></td>
-                      <td className="num whitespace-nowrap text-right"><span className="font-medium">{pct(c.p)}</span>{!ENS.calibrated && <span className="block text-xs text-muted" title="The share of past stocks the model scored like this that reached the target first">{pct(realized(c.p))} on history</span>}</td>
+                      <td className="num whitespace-nowrap text-right">{sReading(c.p).lead === "group rate" ? <><span className="block text-xs text-muted" title={sReading(c.p).means}>{NO_DIRECTION}</span><span className="font-medium" title="How often stocks the model ranked reached the target first on history, whatever their rank">{pct(tableMap(S_TABLE)?.rate)} all ranked</span></> : <><span className="font-medium">{pct(c.p)}</span>{!ENS.calibrated && <span className="block text-xs text-muted" title="The share of past stocks the model scored like this that reached the target first">{pct(realized(c.p))} on history</span>}</>}</td>
                       <td className="num text-right" title={checklistBand(c.score)}>{c.score}</td>
                       <td className="min-w-48">
                         <span className="flex flex-wrap gap-1">
@@ -253,12 +264,22 @@ function Detail({ c, sectorN, view, onClose }: { c: Cand2; sectorN: number; view
 
         <h3 className="t-h3 mb-1">The model's estimate</h3>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
-          <div><dt className="text-xs text-muted">Model's chance of the target first</dt><dd className="num">{pct(c.p)}</dd></div>
+          {sReading(c.p).lead === "group rate" ? (
+            <div><dt className="text-xs text-muted">Chance of the target first</dt><dd className="num" title={sReading(c.p).means}>{pct(tableMap(S_TABLE)?.rate)} <span className="text-xs text-muted">all ranked stocks · {NO_DIRECTION.toLowerCase()}</span></dd></div>
+          ) : (
+            <div><dt className="text-xs text-muted">Model's chance of the target first</dt><dd className="num">{pct(c.p)}</dd></div>
+          )}
           <div><dt className="text-xs text-muted">Close-only baseline</dt><dd className="num">{pct(c.baseP)}</dd></div>
           <div><dt className="text-xs text-muted">Checklist (fixed weights)</dt><dd className="num">{c.score} of 95</dd></div>
           <div><dt className="text-xs text-muted">Expected 20-session swing</dt><dd className="num">{c.swing20 == null ? "–" : `±${(c.swing20 * 100).toFixed(1)}%`}</dd></div>
         </dl>
         <p className="mt-2 text-xs text-muted">{!ENS.calibrated ? `On history, stocks the model scored like this reached the target first ${pct(realized(c.p))} of the time; ` : "On history "}all stocks {pct(R.data.baseRate)}.</p>
+        {sReading(c.p).lead === "group rate" && (
+          <Fold inset summary="Detailed: the model's own number" hint="carries no information on history" className="mt-2">
+            <SaysMeansTrust says={`The model said ${pct(c.p)} for this stock.`} means={sReading(c.p).means} trust={`${sReading(c.p).history ?? ""} ${sReading(c.p).trust} Its live record: 2026-12-12-m5-chance-table-forward.`} />
+            <LiveChanceNote id="S" />
+          </Fold>
+        )}
         <p className="mt-2 text-sm">Pushing it up: {c.reasons.length ? c.reasons.join(", ") : "nothing stands out"}.{c.against.length ? ` Pulling it down: ${c.against.join(", ")}.` : ""}</p>
         <div className="mt-2 flex flex-wrap gap-1">
           {c.engines.map((e) => <Pill key={e.id} tone={e.p > (R.data.baseRate ?? 0) * 1.2 ? "accent" : "muted"}>{ENGINES.find((x) => x.id === e.id)?.name} {pct(e.p)}</Pill>)}
@@ -291,7 +312,7 @@ function Detail({ c, sectorN, view, onClose }: { c: Cand2; sectorN: number; view
                   <td>{h.label}</td>
                   <td className="num text-right">{pct(c.horizons[h.id])}</td>
                   <td className="num text-right">{pct(arm?.baseRate)}</td>
-                  <td className="text-xs">{arm ? <Pill tone={arm.passed ? "up" : "muted"} dot>{horizonNote(arm.verdict)}</Pill> : "–"}</td>
+                  <td className="text-xs">{arm ? <Pill tone={arm.passed ? "up" : "muted"} dot>{horizonNote(arm.verdict)}</Pill> : "–"}{H_TABLES[h.id] && c.horizons[h.id] != null ? <span className="mt-0.5 block text-muted">{historyLine(H_TABLES[h.id], c.horizons[h.id])}</span> : null}</td>
                 </tr>
               );
             })}
@@ -306,6 +327,11 @@ function Detail({ c, sectorN, view, onClose }: { c: Cand2; sectorN: number; view
             <p className="text-sm">Expected 20-session return{horizonArm("ret20")?.passed ? "" : " (this forecast did not pass its test)"}: {c.ret ? `${signed(c.ret.exp, 1)} (8 in 10 outcomes between ${signed(c.ret.lo, 1)} and ${signed(c.ret.hi, 1)})` : "–"}. <span className="text-xs text-muted">On history the return forecast was {horizonNote(horizonArm("ret20")?.verdict ?? "", "return")} and the range {horizonArm("interval80")?.passed ? "held its 80%" : "did not hold its 80% in both halves"}. Typical sessions to a 5% rise when one came: {R.horizons.toTarget.hit5.medianSessions ?? "–"}.</span></p>
           </Fold>
         )}
+        <LiveRangeNote model="drawer-interval" className="mt-1" />
+        <LiveRangeNote model="drawer-swing" className="mt-0.5" />
+        {/* models5 stage A: the conformal range as the CHALLENGER to the drawer's interval. The interval stays the champion
+            on screen until the owner approves a swap after the challenger's registered forward test. */}
+        <StockRangeLine symbol={c.s} compareDrawer className="mt-2" />
 
         <h3 className="t-h3 mb-1 mt-4">Checklist score (fixed weights, not fitted)</h3>
         <ul className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-sm sm:grid-cols-4">

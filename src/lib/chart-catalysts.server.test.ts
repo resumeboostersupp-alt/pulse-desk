@@ -48,8 +48,11 @@ async function seeded(): Promise<Sql> {
   await news("n2", "2026-12-03T22:30:00Z", "ABC prices $20M public offering", ["offering"], ["ABC"]);
   await news("n3", "2026-12-02T15:00:00Z", "ABC names new chief executive", ["exec"], ["ABC"]);
   await news("n4", "2026-12-02T15:00:00Z", "Untagged chatter about ABC", [], ["ABC"]);
+  await news("n6", "2026-12-07T15:00:00Z", "ABC Set to Join S&P SmallCap 600", [], ["ABC"]);
+  await news("n7", "2026-12-07T16:00:00Z", "ABC SHAREHOLDER ALERT: Law Firm Reminds Investors of Lead Plaintiff Deadline", ["legal"], ["ABC"]);
   await news("n5", "2026-12-04T09:00:00Z", "Bitcoin core developers ship release", ["launch"], [], ["BTC"]);
-  await kvSet(sql, "strategic:usaspending", { byTicker: { ABC: [{ id: "W911", recipient: "ABC CORP", amount: 40_000_000, agency: "Department of Defense", date: "2026-12-02", description: "Rare earth magnets", link: "https://www.usaspending.gov/award/W911" }] }, asked: 1 });
+  // The shape the feed cache really stores (feed-cache.server.ts Store<T>): the awards sit under `data`.
+  await kvSet(sql, "strategic:usaspending", { at: 1, data: { byTicker: { ABC: [{ id: "W911", recipient: "ABC CORP", amount: 40_000_000, agency: "Department of Defense", date: "2026-12-02", description: "Rare earth magnets", link: "https://www.usaspending.gov/award/W911" }] }, asked: 1 } });
   await kvSet(sql, "short-interest-index", { dates: [{ date: "2026-11-13" }, { date: "2026-10-30" }], probes: {} });
   await kvSet(sql, "short-interest:2026-11-13", { ABC: [1_500_000, 1_000_000, 300_000, 5, Date.parse("2026-11-24T22:00:00Z") / 1000, ""], ZZZ: [1, null, null, null, 0, ""] });
   await kvSet(sql, "short-interest:2026-10-30", { ZZZ: [1, null, null, null, 0, ""] });
@@ -98,7 +101,7 @@ test("a stock: every stored type becomes dated events on the right chip, with th
   assert.deepEqual(halt.map((e) => [e.date, e.time]), [["2026-11-24", "10:15 ET"]]);
   assert.match(halt[0].detail ?? "", /Restart posted for 10:25 ET/);
   const news = byGroup(load, "news");
-  assert.deepEqual(news.map((e) => e.id), ["headline:news:2026-12-02", "spike:2026-12-03"]);
+  assert.deepEqual(news.map((e) => e.id), ["headline:news:2026-12-02", "spike:2026-12-03", "headline:news:2026-12-07"]);
   assert.match(news[1].title, /9 stories in 24 hours, 4\.2 standard deviations/);
   assert.match(news[1].detail ?? "", /ABC prices \$20M public offering \| ABC wins \$40M Army contract/);
   const contracts = byGroup(load, "contracts");
@@ -237,4 +240,18 @@ test("pure helpers: 8-K item words, extremes, flow days, a symbol's currencies",
   assert.deepEqual(currenciesOf("EURUSD=X", "fx"), ["EUR", "USD"]);
   assert.deepEqual(currenciesOf("JPY=X", "fx"), ["USD", "JPY"]);
   assert.deepEqual(currenciesOf("CL=F", "futures"), ["USD"]);
+});
+
+test("the typed identifier's reading rides on headline markers: an index add with no old kind gets a marker, the matched words are shown", async () => {
+  const sql = await seeded();
+  const load = await chartCatalysts(sql, "ABC", FROM, TO, { kind: "equity", now: NOW });
+  const index = byGroup(load, "index").find((e) => e.id === "headline:index:2026-12-07");
+  assert.ok(index, "the S&P SmallCap 600 headline has no word-rule kind but is identified as an index change");
+  assert.match(index.type, /index change/);
+  assert.match(index.detail ?? "", /Identified as: Possible: Index change: added \(matched "Set to Join"\)/);
+  const contract = byGroup(load, "contracts").find((e) => e.id === "headline:contracts:2026-12-03");
+  assert.match(contract?.detail ?? "", /Identified as: Possible: Contract or award/);
+  assert.ok(!load.events.some((e) => /Untagged chatter/.test(e.title)), "a headline with neither reading stays off the chart");
+  const notice = load.events.find((e) => /SHAREHOLDER ALERT/.test(e.title));
+  assert.ok(notice && !/Identified as/.test(notice.detail ?? ""), "a law-firm notice is not given a company-event reading");
 });

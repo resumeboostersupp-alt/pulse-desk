@@ -1,6 +1,7 @@
 // The news pipeline on screen (media round 2, 2026-12-07): the News tab's unified stream (press releases and filings
 // apart from commentary), its filters, the sources table, and one asset's news on its panel. Reading only: nothing here
 // is scored, and the event chips are fixed word rules whose forward test has judged nothing yet.
+import { NewsTypeChip } from "@/components/catalyst-id-chips";
 import { Boxed } from "@/components/ui/page-views";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -60,6 +61,7 @@ function Row({ item, now }: { item: StreamItem; now: number }) {
         <span>· {since(item.at, now)}</span>
         {item.alsoOn.length > 0 && <span title={`Also printed by: ${item.alsoOn.join(", ")}`}>· also on {item.alsoOn.length}</span>}
         <KindChips item={item} />
+        <NewsTypeChip id={item.id} title={item.title} snippet={item.snippet} lane={item.lane} />
         {item.tags.map((t) => (
           <span key={t.symbol} title={`${t.confidence === "high" ? "High" : "Medium"} confidence: ${t.how}`} className={`rounded px-1 ${t.confidence === "high" ? "border border-primary/60 text-fg" : "border border-dashed border-border"}`}>
             {t.symbol}

@@ -33,6 +33,10 @@ test("C1: grading steps lead on every other run; the collecting steps keep their
   assert.deepEqual(stepOrder(steps, 0), ["prices", "scan", "spikes", "plays", "grade crowd", "settle weather forward", "grade plays"]);
   assert.deepEqual(stepOrder(steps, 1), ["grade crowd", "settle weather forward", "grade plays", "prices", "scan", "spikes", "plays"]);
   assert.equal(quarterHour(T0) + 1, quarterHour(T0 + 15 * 60_000));
+  // datafound stage A: the first steps lead every run, whichever group goes first.
+  const withFirst = ["prices", "grade crowd", "scan", "page answers", "daily check", "plays"];
+  assert.deepEqual(stepOrder(withFirst, 0), ["page answers", "daily check", "prices", "scan", "plays", "grade crowd"]);
+  assert.deepEqual(stepOrder(withFirst, 1), ["page answers", "daily check", "grade crowd", "prices", "scan", "plays"]);
   assert.ok(isGradingStep("grade exams") && isGradingStep("settle weather forward") && !isGradingStep("props gate"));
 });
 

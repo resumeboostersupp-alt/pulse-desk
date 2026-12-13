@@ -1226,6 +1226,8 @@ export const LEDGER: Record<string, LedgerSource> = {
   // Bets, outside view (betsmedia3, 2026-12-12): whether the weighted consensus of same-question outside sources says anything the price does not.
   "2026-12-12-bet-outside-view-forward": { file: null, exportName: null, fields: [], name: "Whether the outside view on a Kalshi or Polymarket card (the weighted consensus of other venues and references that price the same question) forecasts the outcome better than the price, alone or blended with it, and whether a gap larger than fees and the sources' own spread makes money to settlement", read: async () => ({ registerId: "2026-12-12-bet-outside-view-forward", verdict: "running", said: "A forward record that fills over time in the site's store: once a day each event that an outside source prices as the same question is written down with its focus outcome's price, bid and ask, the outside view of that moment, the gap and the card's wording, and graded when the bet settles in three cells (outside view against price, a half-and-half blend against price, and taking the side of a leaning gap after fees). Weights and wording rules were fixed before any outcome was read. Judged once on 2027-06-30; nothing has been judged yet, and every gap on the cards says untested until then." }) },
   "2026-12-12-bet-outside-view-history": { file: null, exportName: null, fields: [], name: "Whether the outside view rebuilt from rows the site stored at the time (family references and PredictIt, beside the exchange's quote, 2 to 13 December 2026) forecast the outcome better than the price, alone or blended, and whether a gap larger than fees and spread made money to settlement", read: async () => ({ registerId: "2026-12-12-bet-outside-view-history", verdict: "running", said: "A one-off look back at outside readings already stored with the exchange's bid and ask at the time (bet_refs from 8 December, PredictIt in outside_marks from 2 December, up to 13 December), scored by the same three cells as the forward record once those bets have settled. Judged once on or after 2026-12-31; the number of usable events was not known when it was registered, and too few to tell is the likely verdict." }) },
+  "2026-12-13-datafound-j1-filing-reaction": { file: null, exportName: null, fields: [], name: "Whether a results filing's stored acceptance time places it on the session that moved", read: async () => ({ registerId: "2026-12-13-datafound-j1-filing-reaction", verdict: "running", said: "A data-alignment check, not a trading test: it is scored on the deployed server from the stored SEC filings and daily closes once enough results filings are stored. Not scored yet." }) },
+  "2026-12-13-datafound-j5-halts-descriptive": { file: null, exportName: null, fields: [], name: "What followed past trading halts, by halt group (a description, not a test)", read: async () => ({ registerId: "2026-12-13-datafound-j5-halts-descriptive", verdict: "running", said: "A description only, with no pass rule: halts are stored from 2026-12-02 on, and the counts are filled in on the deployed server. It cannot pass or fail and is not evidence that a halt predicts anything." }) },
   "2026-12-12-bestbets-lockin-forward": { file: null, exportName: null, fields: [], name: "Whether rows the Best bets list calls a true lock-in pay at least $1 at settlement", read: async () => ({ registerId: "2026-12-12-bestbets-lockin-forward", verdict: "running", said: "A forward record that fills over time in the site's store: from 2026-12-13 the listed lock-ins (Yes on one exchange plus No on the other under $1 after fees, same source and close) are written down once a day and graded when both listings settle. Judged on 2027-06-30 with at least 30 graded pairs." }) },
   "2026-12-12-bestbets-outside-forward": { file: null, exportName: null, fields: [], name: "Whether Best bets rows listed for an outside-view gap make money after fees", read: async () => ({ registerId: "2026-12-12-bestbets-outside-forward", verdict: "running", said: "A forward record that fills over time in the site's store: from 2026-12-13 the listed outside-view gaps (outside sources differ from the price by more than their spread, the cost and the quote's age) are written down once a day and graded when the bets settle. Judged on 2027-06-30 with at least 200 graded first rows." }) },
   "2026-12-12-bestbets-model-forward": { file: null, exportName: null, fields: [], name: "Whether Best bets rows listed for a model flag make money after fees", read: async () => ({ registerId: "2026-12-12-bestbets-model-forward", verdict: "running", said: "A forward record that fills over time in the site's store: from 2026-12-13 the listed model flags (the site's reference beats the price after the fee at the near end of its range) are written down once a day and graded when the bets settle; model leans are kept apart. Judged on 2027-06-30 with at least 200 graded first rows." }) },
@@ -1250,7 +1252,155 @@ export const LEDGER: Record<string, LedgerSource> = {
     },
   },
   "2026-12-12-congress-lean-forward": { file: null, exportName: null, fields: [], name: "Whether each week's 10 most-bought and 10 most-sold stocks by the same score, written down before the outcome, beat or trail SPY (forward)", read: async () => ({ registerId: "2026-12-12-congress-lean-forward", verdict: "not yet run", said: "Written down in advance; the weekly writer is not built yet, so the record has no rows." }) },
+  // models5 stage A (2026-12-12/13): conformal ranges and calibration layers. History tests read their results files;
+  // forward records fill in the database (range-record.server.ts, chance-record.server.ts).
+  "2026-12-12-m5-conformal-stocks-history": m5RangeEntry("2026-12-12-m5-conformal-stocks-history", "m5Stocks", "Whether a conformal range for a US stock, with its own tables for earnings windows and swing thirds, holds 80 in 100 at 5 and 20 sessions (survivors only)"),
+  "2026-12-12-m5-conformal-assets-history": m5RangeEntry("2026-12-12-m5-conformal-assets-history", "m5Assets", "Whether a conformal range for funds, coins, currencies and futures holds 80 in 100 at 5 and 20 bars, in every class and swing third"),
+  "2026-12-12-m5-conformal-price-12m-history": m5RangeEntry("2026-12-12-m5-conformal-price-12m-history", "m5Price12m", "Whether an adaptive conformal 12-month range for a US stock holds 80 in 100, and at least 60 in its worst year (survivors only)"),
+  "2026-12-12-m5-calibration-weather-history": {
+    file: "src/lib/models5-calibration-results.ts",
+    exportName: "m5Weather",
+    name: "Whether a calibration layer fitted on earlier weather contracts makes the corrected weather chance say what happens",
+    fields: ["registerId", "status", "verdict", "headline"],
+    read: async () => {
+      const r = (await import("./models5-calibration-results.ts")).m5Weather;
+      if (r.status !== "scored") return { registerId: r.registerId, verdict: "not yet run", said: r.headline };
+      const v = String(r.verdict);
+      if (!["passed", "did not pass", "too few to tell", "void"].includes(v)) throw new Error(`m5Weather verdict "${v}" is not one of the script's words`);
+      if (v === "void") return { registerId: r.registerId, verdict: "void", said: r.headline };
+      return fromPass(r.registerId, v === "passed", r.headline);
+    },
+  },
+  "2026-12-12-m5-shown-ranges-forward": m5Forward("2026-12-12-m5-shown-ranges-forward", "Whether the ranges already on screen (weekly and monthly, stock-fund, 12-month, the swing drawer's interval and swing) hold live as often as they say", "A forward record that fills over time in the database (step 'range record'): each range the site shows is written while its period is open and graded after it. Read per model at 60 graded ranges over 12 periods; nothing has been read yet."),
+  "2026-12-12-m5-conformal-stocks-forward": m5Forward("2026-12-12-m5-conformal-stocks-forward", "Whether the conformal 5- and 20-session stock ranges hold 80 in 100 live, and more nearly than the swing drawer's interval", "A forward record that fills over time in the database: written weekly from the frozen table of its passed history test; read at 12 graded weeks with 5,000 graded ranges per horizon."),
+  "2026-12-12-m5-chance-table-forward": m5Forward("2026-12-12-m5-chance-table-forward", "Whether reading the swing ranking's chance and the revenue-growth chance through their own history tables scores better live", "A forward record that fills over time in the database (step 'chance record'): read per chance at 300 graded rows over 20 periods. Part H (the drawer's horizon chances) cannot run as written, because the swing record does not store them; it is read under 2026-12-13-m5-drawer-horizons-forward."),
+  "2026-12-12-m5-btc15-forward": m5Forward("2026-12-12-m5-btc15-forward", "Whether the Bitcoin 15-minute chance says more than the price already says", "A forward record that fills over time in the database (step 'chance record'): the estimate against the price-so-far rule, read at 1,000 graded windows."),
+  "2026-12-13-m5-drawer-horizons-forward": m5Forward("2026-12-13-m5-drawer-horizons-forward", "Whether the swing drawer's chances of a close 5% higher or lower, read through their history tables, score better live", "A forward record that fills over time in the database: the drawer's two chances are written in the weekly stock row and graded on stored closes 20 sessions later; read at 300 graded rows over 20 sessions."),
+  "2026-12-13-m5-btc15-vs-exchange-forward": m5Forward("2026-12-13-m5-btc15-vs-exchange-forward", "Whether the Bitcoin 15-minute chance beats the exchange's own price for the same window", "A forward record read from stored exchange quotes only: it pairs once the exchange's 15-minute Bitcoin market is in the stored lists, and is read at 500 paired windows. Until then the estimate is worded 'untested against the exchange price'."),
+  "2026-12-13-m5-conformal-assets-forward": m5Forward("2026-12-13-m5-conformal-assets-forward", "Whether the conformal 5- and 20-bar ranges for funds, coins and currencies hold 80 in 100 live", "A forward record that fills over time in the database (step 'range record'): read per horizon at 120 graded ranges over 12 weeks."),
+  "2026-12-13-m5-vol-panel-history": {
+    file: "src/lib/models5-b-results.ts",
+    exportName: "m5Vol",
+    name: "Whether a pooled-panel HAR forecast of a stock's swing (three nested tries) beats the EWMA swing the ranges use, at 5 and 20 sessions (survivors only)",
+    fields: ["registerId", "verdicts.V1.verdict", "verdicts.V2.verdict", "verdicts.V3.verdict", "horizons.*.qlikeEwma"],
+    read: async () => {
+      const r = (await import("./models5-b-results.ts")).m5Vol;
+      if (!r.verdicts) return { registerId: r.registerId, verdict: "not yet run", said: null };
+      const known = ["passed on survivors", "did not pass"];
+      const units = (["V1", "V2", "V3"] as const).map((v) => {
+        const w = String(r.verdicts[v].verdict);
+        if (!known.includes(w)) throw new Error(`m5Vol ${v} verdict "${w}" is not one of the script's words`);
+        return { label: { V1: "close-to-close HAR", V2: "plus high-low ranges and gaps", V3: "plus earnings and VIX" }[v], ok: w === "passed on survivors", verdict: w };
+      });
+      const H = (h: number) => r.horizons.find((x: { h: number }) => x.h === h);
+      const said = `Survivors only. QLIKE against the EWMA swing: ${H(5)?.qlikeEwma} to ${H(5)?.tries?.V3?.qlike} at 5 sessions and ${H(20)?.qlikeEwma} to ${H(20)?.tries?.V3?.qlike} at 20 for the full try; the plain close-to-close version did not pass on its own.`;
+      return fromUnits(r.registerId, units.some((u) => u.ok), units, said);
+    },
+  },
+  "2026-12-13-m5-regime-history": {
+    file: "src/lib/models5-b-results.ts",
+    exportName: "m5Regime",
+    name: "Whether a fixed calm / mixed / stressed market label separates weeks needing a wider stock range, with the range holding 80 in 100 in each (survivors only)",
+    fields: ["registerId", "verdict", "horizons.*.cells.all.held80"],
+    read: async () => {
+      const r = (await import("./models5-b-results.ts")).m5Regime;
+      const v = String(r.verdict ?? "not yet run");
+      if (v === "not yet run" || v === "not scored") return { registerId: r.registerId, verdict: "not yet run", said: r.why ?? null };
+      if (!["passed on survivors", "did not pass", "too few to tell"].includes(v)) throw new Error(`m5Regime verdict "${v}" is not one of the script's words`);
+      const said = r.horizons.map((h: { h: number; widthRatio: number; cells: Record<string, { held80: number }> }) => `${h.h} sessions: held ${["calm", "mixed", "stressed"].map((s) => `${s} ${Math.round((h.cells[s]?.held80 ?? 0) * 1000) / 10}`).join(", ")} in 100; stressed range ${h.widthRatio} times as wide as calm.`).join(" ");
+      return v === "too few to tell" ? { registerId: r.registerId, verdict: "too few to tell", said } : fromPass(r.registerId, v === "passed on survivors", said);
+    },
+  },
+  "2026-12-13-m5-ranker-history": {
+    file: "src/lib/models5-b-results.ts",
+    exportName: "m5Ranker",
+    name: "Whether ridge or gradient-boosted trees on stored inputs rank stocks well enough that the top tenth beats the bottom tenth after costs, at 5 and 20 sessions",
+    fields: ["registerId", "tries.*.verdict", "tries.*.net.mean"],
+    read: async () => {
+      const r = (await import("./models5-b-results.ts")).m5Ranker;
+      if (!r.tries) return { registerId: r.registerId, verdict: "not yet run", said: null };
+      const units = r.tries.map((x: { id: string; verdict: string }) => {
+        if (!["passed on survivors", "did not pass", "void"].includes(x.verdict)) throw new Error(`m5Ranker ${x.id} verdict "${x.verdict}" is not one of the script's words`);
+        return { label: x.id, ok: x.verdict === "passed on survivors", verdict: x.verdict };
+      });
+      if (units.every((u: { verdict: string }) => u.verdict === "void")) return { registerId: r.registerId, verdict: "void", said: null };
+      const said = r.tries.map((x: { id: string; ic: { mean: number }; net: { mean: number; t: number } }) => `${x.id}: rank correlation ${x.ic.mean}, top minus bottom tenth after costs ${(x.net.mean * 100).toFixed(2)}% (t ${x.net.t})`).join("; ");
+      return fromUnits(r.registerId, units.some((u: { ok: boolean }) => u.ok), units, said);
+    },
+  },
+  "2026-12-13-m5-commodity-hp-history": {
+    file: "src/lib/models5-b-results.ts",
+    exportName: "m5CommodityHp",
+    name: "Whether adding producers' hedging pressure to the commodity direction logistic lets it say whether an unusual move continues",
+    fields: ["registerId", "verdict", "judge.*.verdict"],
+    read: async () => {
+      const r = (await import("./models5-b-results.ts")).m5CommodityHp;
+      if (!r.judge) return { registerId: r.registerId, verdict: "not yet run", said: null };
+      const units = r.judge.map((c: { h: number; verdict: string; failed: string | null }) => {
+        if (!["PASSED", "DID NOT PASS", "TOO FEW"].includes(c.verdict)) throw new Error(`m5CommodityHp verdict "${c.verdict}" is not one of the script's words`);
+        return { label: `${c.h} sessions`, ok: c.verdict === "PASSED", verdict: c.verdict === "TOO FEW" ? "too few to tell" : c.verdict.toLowerCase() };
+      });
+      const f10 = r.finalFits?.find((f: { h: number }) => f.h === 10)?.fit?.beta?.at(-1);
+      const said = `A second look at months already judged. The 10-session cell passed its bar again, as it did without hedging pressure; hedging pressure's coefficient in the final fit is ${f10} (standardised), so it added nothing.`;
+      return fromUnits(r.registerId, units.some((u: { ok: boolean }) => u.ok), units, said);
+    },
+  },
+  "2026-12-13-m5-stage-b-forward": m5Forward("2026-12-13-m5-stage-b-forward", "Whether the stage B swing forecast and market state hold up live", "A forward record that fills over time in the database (step 'range record'): the market state is written weekly with the week's range coverage; the swing part is recorded under 2026-12-13-m5-vol-forward-pages because the store holds no highs or lows; the ranker is not recorded because no try passed."),
+  "2026-12-13-m5-vol-forward-pages": m5Forward("2026-12-13-m5-vol-forward-pages", "Whether the pooled-panel swing forecast keeps beating the EWMA swing live", "A forward record written when a stock's 'Where prices are heading' block is read, graded on stored closes 20 sessions later; read at 300 graded rows over 20 sessions per horizon."),
+  "2026-12-13-catalysts4-event-study": {
+    file: "src/lib/catalyst-study-results.ts",
+    exportName: "catalystStudy",
+    name: "Which catalysts move stocks most: whether an earnings report (any, beat, miss) moves a stock 25% or more more often than an ordinary day of a stock its size",
+    fields: ["registerId", "verdict", "headline", "cells.*.label", "cells.*.bucket", "cells.*.h1.verdict"],
+    read: async () => {
+      const r = (await import("./catalyst-study-results.ts")).catalystStudy;
+      const v: string = r.verdict;
+      if (v === "too few to tell") return { registerId: r.registerId, verdict: "too few to tell", said: r.headline };
+      if (!["passed in part", "did not pass"].includes(v)) throw new Error(`catalyst study verdict "${v}" is not one of the script's words`);
+      const units = r.cells.filter((c) => c.h1.verdict !== "too few to tell").map((c) => ({ label: `${c.label}, ${c.bucket}`, ok: c.h1.verdict === "passed", verdict: c.h1.verdict as string }));
+      return fromUnits(r.registerId, v !== "did not pass", units, r.headline);
+    },
+  },
+  "2026-12-13-catalysts4-after-the-news": {
+    file: "src/lib/catalyst-study-results.ts",
+    exportName: "catalystAfterNews",
+    name: "Whether a stock keeps moving the same way for 20 sessions after an earnings beat, miss or 10% reaction, beyond SPY and costs",
+    fields: ["registerId", "verdict", "headline", "parts.*.label", "parts.*.verdict"],
+    read: async () => {
+      const r = (await import("./catalyst-study-results.ts")).catalystAfterNews;
+      const v: string = r.verdict;
+      if (v === "too few to tell") return { registerId: r.registerId, verdict: "too few to tell", said: r.headline };
+      if (!["passed", "passed in part", "did not pass"].includes(v)) throw new Error(`after-the-news verdict "${v}" is not one of the script's words`);
+      const units = r.parts.filter((p) => p.verdict !== "too few to tell").map((p) => ({ label: `${p.id}: ${p.label}`, ok: p.verdict === "passed", verdict: p.verdict as string }));
+      return fromUnits(r.registerId, v !== "did not pass", units, r.headline);
+    },
+  },
+  "2026-12-13-catalysts4-explode-next-forward": { ...running("2026-12-13-catalysts4-explode-next-forward"), name: "Whether the 'most likely to explode next' list puts the earnings reports that move a stock 25% or more near its top (forward)" },
 };
+
+/** A models5 range history test: one part per horizon, each with the script's own verdict. */
+function m5RangeEntry(id: string, exportName: "m5Stocks" | "m5Assets" | "m5Price12m", name: string): LedgerSource {
+  return {
+    file: "src/lib/models5-ranges-results.ts",
+    exportName,
+    name,
+    fields: ["registerId", "status", "verdict", "headline", "horizons.*.verdict"],
+    read: async () => {
+      const r = (await import("./models5-ranges-results.ts"))[exportName];
+      if (r.status !== "scored") return { registerId: r.registerId, verdict: "not yet run", said: r.headline };
+      const known = ["passed", "passed in part", "did not pass", "too few to tell"];
+      for (const h of r.horizons) if (!known.includes(String(h.verdict))) throw new Error(`${exportName} horizon verdict "${String(h.verdict)}" is not one of the script's words`);
+      if (r.horizons.every((h) => h.verdict === "too few to tell")) return { registerId: r.registerId, verdict: "too few to tell", said: r.headline };
+      const units = r.horizons.map((h) => ({ label: `${h.h} ${exportName === "m5Price12m" ? "months" : exportName === "m5Assets" ? "bars" : "sessions"} ahead`, ok: h.verdict === "passed", verdict: String(h.verdict) }));
+      return fromUnits(r.registerId, units.some((u) => u.ok), units, r.headline);
+    },
+  };
+}
+
+/** A models5 forward record: fills in the database; decides nothing until its own read rule is met. */
+function m5Forward(id: string, name: string, said: string): LedgerSource {
+  return { file: null, exportName: null, fields: [], name, read: async () => ({ registerId: id, verdict: "running", said }) };
+}
 
 /** The signals family's history tests scored on this machine (scripts/backtest-signals-family.mjs); the file writes ledger words. */
 function familyResult(id: string, exportName: "sig02Results" | "sig15Results", name: string): LedgerSource {

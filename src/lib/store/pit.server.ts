@@ -50,6 +50,19 @@ export async function readSeries(sql: Sql, seriesId: string, opts: { at?: string
     .map((r) => [r.periodStart, r.value as number]);
 }
 
+/**
+ * readSeries plus the newest "known at" among the points it returns (datafound stage B, defect D8): a feature computed
+ * from these points was knowable no earlier than that time, so that, not the compute time, is the feature's known_at.
+ */
+export async function readSeriesKnown(sql: Sql, seriesId: string, opts: { at?: string; from?: string } = {}): Promise<{ points: Array<[string, number]>; knownAt: string | null }> {
+  const at = opts.at ?? new Date().toISOString();
+  const rows = await sql<{ period_start: unknown; revision: number; value: number | null; known_at: unknown }>`select period_start, revision, value, known_at from observations
+    where series_id = ${seriesId} and known_at <= ${at}::timestamptz and period_start >= ${opts.from ?? "1900-01-01"}::date`;
+  const kept = asOf(rows.map((r) => ({ periodStart: day(r.period_start), revision: Number(r.revision), knownAt: iso(r.known_at), value: r.value == null ? null : Number(r.value) })), at).filter((r) => r.value != null);
+  const knownAt = kept.reduce<string | null>((m, r) => (m == null || Date.parse(r.knownAt) > Date.parse(m) ? r.knownAt : m), null);
+  return { points: kept.map((r) => [r.periodStart, r.value as number]), knownAt };
+}
+
 export type FeatureRow = { entity: string; day: string; feature: string; value: number | null; knownAt: string };
 
 /** Writes (or replaces, for the same job version) a day's feature rows. */

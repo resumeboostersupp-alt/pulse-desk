@@ -1,4 +1,5 @@
 import { newYorkNow } from "@/lib/nyse-calendar";
+import { LiveRangeNote } from "@/components/models5-lines";
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadRanges, type RangesNow } from "@/lib/ranges.functions";
@@ -230,6 +231,7 @@ export function MarketCard({ market, variant, frame = "framed", as = "h2", held 
       <ul className="grid divide-y divide-border lg:grid-cols-2 lg:gap-px lg:divide-y-0 lg:bg-border">
         {lines.map((l) => <Row key={l.id} line={l} onGo={onGo} />)}
       </ul>
+      {needsFund && fundRanges && <LiveRangeNote model="stock-fund" className="px-4 pt-1 sm:px-5" />}
       <TestedFold rows={rows} heading={as === "h2" ? "h3" : "h4"} />
     </>
   );

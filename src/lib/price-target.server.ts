@@ -86,6 +86,9 @@ export async function loadPriceTarget(symbolIn: string, now: Date = new Date(), 
       const live = (got.json as { chart?: { result?: Array<{ meta?: { regularMarketPrice?: unknown } }> } })?.chart?.result?.[0]?.meta?.regularMarketPrice;
       view.price = typeof live === "number" && live > 0 ? live : null;
       if (!view.own) view.ownNote = "No range: it needs three full years of monthly prices with no gaps, and this stock does not have them.";
+      // The range's forward record (register 2026-12-12-m5-shown-ranges-forward, model 3): one row per stock and set month,
+      // written the first time the page is read in that month; never rewritten. Never fails the card.
+      else if (sql) await (await import("./range-record.server.ts")).writeOwnRange(sql, symbol, view.own, now).catch(() => undefined);
     }
   }
 

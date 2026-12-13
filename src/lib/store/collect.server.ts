@@ -15,7 +15,7 @@ import type { Sql } from "../db.ts";
 import { politeFetch } from "../polite-fetch.ts";
 import { FEED_UA } from "../feed-cache.server.ts";
 import { monthEnds, type Reading } from "./pit.ts";
-import { ensureSeries, readSeries, recordReadings, writeFeatures, type FeatureRow } from "./pit.server.ts";
+import { ensureSeries, readSeriesKnown, recordReadings, writeFeatures, type FeatureRow } from "./pit.server.ts";
 import {
   cftcSeries, coinCloseSeries, coinMomentum, coinVolumeSeries, countryValueMomentum, COUNTRY_FUNDS, dailyFunding, fxCarry, FX_CURRENCIES,
   hedgingPressure, monthlyRetRv, NOT_COINS, SECTOR_FUNDS, STORE_SERIES, topByMomentum, trailingPercentile, trailingZ, volManagedWeight,
@@ -187,11 +187,22 @@ export async function computeFeatures(sql: Sql, now: number): Promise<FeatureRow
   const at = new Date(now).toISOString();
   const today = at.slice(0, 10);
   const out: FeatureRow[] = [];
-  const push = (entity: string, feature: string, value: number | null, knownAt = at) => out.push({ entity, day: today, feature, value, knownAt });
+  // known_at (datafound stage B, D8): every row used to get the compute time, so the look-ahead check could never fire.
+  // Each feature group now resets `inputsKnown`, every series it reads raises it to that series' newest known-at, and
+  // its rows carry it: the time the inputs were known, never later than the compute time.
+  let inputsKnown: string | null = null;
+  const group = () => (inputsKnown = null);
+  const readSeries = async (_sql: Sql, id: string, opts: { at?: string; from?: string }) => {
+    const r = await readSeriesKnown(sql, id, opts);
+    if (r.knownAt && (inputsKnown == null || Date.parse(r.knownAt) > Date.parse(inputsKnown))) inputsKnown = r.knownAt;
+    return r.points;
+  };
+  const push = (entity: string, feature: string, value: number | null) => out.push({ entity, day: today, feature, value, knownAt: inputsKnown ?? at });
   const month = lastCompleteMonth(today);
   // sig-02 and sig-25: month-end closes known now.
   const load = async (syms: readonly string[]) => Object.fromEntries(await Promise.all(syms.map(async (s) => [s, await readSeries(sql, `yahoo:${s}:close-1d`, { at })] as const)));
   for (const [list, kind] of [[SECTOR_FUNDS, "sector"], [COUNTRY_FUNDS, "country"]] as const) {
+    group();
     const { months, closes } = alignMonthly(await load(list));
     const t = months.indexOf(month);
     if (t < 0) continue;
@@ -210,6 +221,7 @@ export async function computeFeatures(sql: Sql, now: number): Promise<FeatureRow
     }
   }
   // sig-15: SPY's weight for the month that starts after the last complete month.
+  group();
   const spy = (await readSeries(sql, "yahoo:SPY:close-1d", { at })).filter(([d]) => d.slice(0, 7) <= month);
   const months = monthlyRetRv(spy);
   if (months.length && months[months.length - 1].month === month) {
@@ -226,6 +238,7 @@ export async function computeFeatures(sql: Sql, now: number): Promise<FeatureRow
     const last = rows.filter(([d]) => d <= monthEnd).pop();
     return last ? last[1] : null;
   };
+  group();
   const rates: Record<string, number | null> = {};
   for (const c of FX_CURRENCIES) rates[c.ccy] = await rateAt(c.bis);
   const carry = fxCarry(rates, await rateAt("US"));
@@ -235,24 +248,28 @@ export async function computeFeatures(sql: Sql, now: number): Promise<FeatureRow
   }
   // sig-04: funding percentile.
   for (const coin of ["BTC", "ETH"]) {
+    group();
     const f = await readSeries(sql, `deribit:${coin}-PERPETUAL:funding-8h-1d`, { at });
     if (!f.length) continue;
     push(coin, "funding-8h", f[f.length - 1][1]);
     push(coin, "funding-pct-365", trailingPercentile(f.map(([, v]) => v)));
   }
   // sig-21: stress z.
+  group();
   const fsi = await readSeries(sql, "ofr:fsi:level-1d", { at });
   if (fsi.length) push("market", "fsi-z-260", trailingZ(fsi.map(([, v]) => v)));
   // sig-19: hedging pressure per CFTC market.
   const codes = await sql<{ series_id: string }>`select distinct series_id from observations where series_id like 'cftc:%:prod-net-1w'`;
   for (const { series_id } of codes) {
     const code = series_id.split(":")[1];
+    group();
     const net = await readSeries(sql, series_id, { at });
     const oi = new Map(await readSeries(sql, cftcSeries(code, "open-interest"), { at }));
     const hp = hedgingPressure(net.map(([d, v]) => ({ prodNet: v, oi: oi.get(d) ?? null })));
     if (hp) push(code, "hedging-pressure-pct-156", hp.pct);
   }
   // sig-03: coin momentum among the top 20 by 30-day dollar volume.
+  group();
   const volSeries = await sql<{ series_id: string }>`select distinct series_id from observations where series_id like 'coingecko:%:volume-usd-1d'`;
   const coins: Record<string, { closes: Array<number | null>; dvol30: number | null }> = {};
   const axis: string[] = [];

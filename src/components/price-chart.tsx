@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { LiveRangeNote } from "@/components/models5-lines";
+import { SURVIVOR_LIMIT } from "@/lib/models5-summary";
 import { useServerFn } from "@tanstack/react-start";
 import { Area, Bar, Cell, ComposedChart, Customized, Line, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Fold } from "@/components/ui/fold";
@@ -783,7 +785,8 @@ export function PriceChart({
           ? `${prevClose != null && last ? ` (${pctTxt(last.c / prevClose - 1, 2)} vs ${intraday.series?.prevCloseWord ?? "previous close"})` : ""}. ${rows.length} ${spec?.barWord} bars from ${intraday.series?.source ?? "the source"}, times in ${zone.label}${intraday.series ? `, read ${timeText(intraday.series.readAt)}` : ""}${intraday.series?.badPrints ? `; ${intraday.series.badPrints} bad print${intraday.series.badPrints === 1 ? "" : "s"} left out` : ""}.`
           : `${prevBar ? ` (${pctTxt(last?.chg, 2)} on the day)` : ""}. Ten years of daily bars are loaded.`}
       </p>
-      {showFan && fanNote && <p className="mt-1 text-xs text-muted">{fanNote}</p>}
+      {showFan && fanNote && <p className="mt-1 text-xs text-muted">{fanNote} {SURVIVOR_LIMIT}</p>}
+      {showFan && fanNote && <LiveRangeNote model="price-12m" />}
       {!intra && (
         <p className="mt-1 text-xs text-muted">
           {!isCoin && cat.loading

@@ -41,7 +41,7 @@ export const KEYED_SOURCES: readonly KeyedSource[] = [
   { id: "guardian", name: "The Guardian", env: ["GUARDIAN_API_KEY"], hosts: ["content.guardianapis.com"], limit: 500, window: "day", basis: "developer key: 500 calls a day" },
   { id: "nyt", name: "New York Times", env: ["NYT_API_KEY"], hosts: ["api.nytimes.com"], limit: 500, window: "day", basis: "500 requests a day, 5 a minute" },
   { id: "finnhub", name: "Finnhub", env: ["FINNHUB_API_KEY"], hosts: ["finnhub.io"], limit: 60 * 60, window: "hour", basis: "free key: 60 calls a minute" },
-  { id: "alpaca", name: "Alpaca market data", env: ["ALPACA_KEY"], hosts: ["data.alpaca.markets"], limit: 200 * 60, window: "hour", basis: "basic plan: 200 calls a minute" },
+  { id: "alpaca", name: "Alpaca market data", env: ["ALPACA_KEY_ID"], hosts: ["data.alpaca.markets"], limit: 200 * 60, window: "hour", basis: "basic plan: 200 calls a minute" },
   { id: "metaculus", name: "Metaculus", env: ["METACULUS_API_TOKEN"], hosts: ["www.metaculus.com"], limit: null, window: "day", basis: "no published limit; the reader keeps itself to 100 a day" },
 ];
 

@@ -30,7 +30,7 @@ export type ChanceKind = {
 /** Each checked against the step that writes it (file named beside it). */
 export const CHANCE_KINDS: readonly ChanceKind[] = [
   { kind: "crowd", name: "Exchange prices (Kalshi and Polymarket questions)", of: "the outcome priced", basis: "event", whose: "the exchange's price", registerId: null }, // ledger.server.ts: quoted = row.crowd
-  { kind: "btc15", name: "Bitcoin 15-minute questions: the likelier side", of: "the likelier side winning", basis: "event", whose: "the site's model", registerId: null }, // ledger.server.ts: quoted = max(pAbove, 1 - pAbove)
+  { kind: "btc15", name: "Bitcoin 15-minute questions: the likelier side", of: "the likelier side winning", basis: "event", whose: "the site's model", registerId: "2026-12-12-m5-btc15-forward" }, // ledger.server.ts: quoted = max(pAbove, 1 - pAbove); registered 2026-12-12 (models5) against the price-so-far rule; untested against the exchange price
   { kind: "game", name: "NFL games: the likelier team", of: "the likelier team winning", basis: "event", whose: "the site's model", registerId: "2026-12-05-nfl-game-model-history" }, // ledger.server.ts: quoted = max(homeWin, 1 - homeWin)
   { kind: "earnings-beat", name: "Earnings: chance of beating analysts' forecast", of: "the company beating the forecast", basis: "event", whose: "the site's model", registerId: "2026-12-02-earnings-beat" }, // earnings-outlook.server.ts: quoted = chance, hit = isBeat
   { kind: "revgrowth-est", name: "Revenue growth: will next quarter beat a year ago", of: "the likelier call (grows or not) being right", basis: "side", whose: "the site's model", registerId: "2026-12-08-revgrowth-forward" }, // revgrowth-forward.server.ts: quoted = pGrow, hit = (pGrow >= 0.5) === grew
@@ -138,6 +138,7 @@ export const KIND_LINKS: Readonly<Record<string, { pause?: string; steps?: reado
   "analyst-target": { pause: "analyst-insider-refusal" },
   "cheap-growth-base": { pause: "cheap-growth-refusal", steps: ["grade cheap growth"] },
   "squeeze-watch-day": { steps: ["grade squeeze watch"] },
+  "c4-explode": { steps: ["grade catalyst explode"], note: "Graded from closes_daily the session after each report (catalyst-explode.server.ts)." },
   "squeeze-v2-day": { steps: ["grade squeeze v2"] },
   "squeeze-v3-day": { steps: ["grade squeeze v3"] },
   "explosive4-day": { steps: ["grade explosive4"] },
@@ -147,6 +148,8 @@ export const KIND_LINKS: Readonly<Record<string, { pause?: string; steps?: reado
   "sentiment-day": { steps: ["grade sentiment"] },
   "sentiment-v2-day": { steps: ["grade sentiment v2"] },
   "confluence-day": { steps: ["confluence record"] },
+  "m5-range": { steps: ["range record"] },
+  "m5-stock-ranges-day": { steps: ["range record"] },
   "props-book": { steps: ["grade props book"] },
   "props-agree": { steps: ["grade props agree"] },
   "btc15": { steps: ["grade btc"] },
@@ -203,8 +206,6 @@ export function scorecardHeadline(lines: readonly RecordLine[]): string {
  * from the tables is not read as a clean record. Removing a line means its record now exists.
  */
 export const NO_FORWARD_RECORD: ReadonlyArray<{ reading: string; where: string; history: string }> = [
-  { reading: "Weekly and monthly 80-in-100 ranges (funds, Bitcoin, Ether, currencies)", where: "market pages and fund rows", history: "passed in part on history (2026-12-02-range-calibration); whether issued ranges hold live is not recorded" },
-  { reading: "12-month price range for a stock", where: "a stock's page", history: "passed on history (2026-12-02-price-target-12m); the issued ranges are not written down" },
   { reading: "Fear gauges at an extreme (VIX9D over VIX and the others)", where: "Options and Stock prices", history: "passed in part on history (2026-12-07-sentiment-gauges-history); no live record" },
   { reading: "The options market's implied move", where: "a stock's page and the big-move lists", history: "its history test did not pass (2026-12-02-options-implied-swing); shown as the market's figure, not recorded" },
   { reading: "Insider filings (Form 4) and the short-interest card", where: "a stock's Company tab", history: "insider buying is written down as a test and not run; neither card has a forward record of its own (the evidence block's record counts them from 2026-12-12)" },

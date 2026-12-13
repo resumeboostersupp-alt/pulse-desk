@@ -1,0 +1,30 @@
+// The keep rule of each store, as it is today and as proposed (datafound stage C). Nothing here deletes anything: a
+// rule changes only by an owner decision, carried out in its own change. The Data status view shows each dataset's
+// measured size (pg_total_relation_size of its tables) beside these words. A dataset not listed here is "kept for
+// good, no rule" and the proposal is to keep it (small, or history the site cannot rebuild).
+export type KeepRule = { now: string; proposed: string };
+
+export const KEEP_RULES: Record<string, KeepRule> = {
+  "screen-days": { now: "kept for good", proposed: "keep: the scan's own record; never rewritten (the close reader adjusts it)" },
+  "closes-daily": { now: "kept for good", proposed: "keep: proposed record of a daily close (decision B1)" },
+  "marketstack-eod": { now: "kept for good", proposed: "keep 2 years of rows; older sessions are inside the packed history" },
+  "marketstack-history": { now: "kept for good", proposed: "keep (paid data, the 15-year sample)" },
+  "tiingo-history": { now: "kept for good", proposed: "keep (the survivor-free sample; licence: internal research only)" },
+  "pit-store": { now: "kept for good", proposed: "keep: point-in-time history cannot be read again" },
+  "news": { now: "per the news store's own trim", proposed: "unchanged" },
+  "forward-ledger": { now: "kept for good", proposed: "keep: every badge is graded from it" },
+  "halts-history": { now: "kept for good (the estimates rows it copies are deleted after 60 days)", proposed: "keep" },
+  "short-interest-history": { now: "kept for good (the kv copy keeps six reports)", proposed: "keep" },
+  "sec-filings": { now: "kept for good; the backfill stops at 400 MB", proposed: "keep filings since 2019; raise the cap only by owner decision" },
+  "insider-trades": { now: "kept for good", proposed: "keep" },
+  "fails-to-deliver": { now: "kept for good; 12 months read", proposed: "keep; read further back only by owner decision" },
+  "snapshots": { now: "kept for good; a row only when the content changed", proposed: "keep; review when past 200 MB" },
+  "asset-features": { now: "off; when on, kept for good", proposed: "keep 3 years of rows (about 150,000 a session)" },
+};
+
+export const DEFAULT_RULE: KeepRule = { now: "kept for good, no rule", proposed: "keep" };
+
+export function megabytes(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} kB`;
+  return `${(bytes / 1024 / 1024).toFixed(bytes < 100 * 1024 * 1024 ? 1 : 0)} MB`;
+}

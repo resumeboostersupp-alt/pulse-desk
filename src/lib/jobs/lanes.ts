@@ -129,6 +129,8 @@ export const STEP_PLAN: Readonly<Record<string, { lane: Lane; hosts: readonly st
   "squeeze evidence": { lane: "stocks", hosts: ["cdn.finra.org", "www.nasdaqtrader.com", "www.nyse.com"] },
   "squeeze watch": { lane: "stocks", hosts: [] },
   "grade squeeze watch": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] },
+  "catalyst explode forward": { lane: "stocks", hosts: [] },
+  "grade catalyst explode": { lane: "grade", hosts: [] },
   "grade squeeze v2": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] },
   "swing setups": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] },
   "grade swing setups": { lane: "stocks", hosts: [] },
@@ -187,6 +189,20 @@ export const STEP_PLAN: Readonly<Record<string, { lane: Lane; hosts: readonly st
   "factor tilts": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] },
   "store stats": { lane: "grade", hosts: [] },
   "db upkeep": { lane: "house", hosts: [] },
+  // datafound stage A (data-status/run.server.ts): store reads only.
+  "data status": { lane: "house", hosts: [] },
+  "saved copies": { lane: "house", hosts: [] },
+  // The daily health check runs every tab's loader with outside requests refused: no host.
+  "daily check": { lane: "house", hosts: [] },
+  // datafound stage B: store reads only.
+  "security master": { lane: "house", hosts: [] },
+  "snapshots": { lane: "house", hosts: [] },
+  "features": { lane: "house", hosts: [] },
+  // datafound stage C (history/).
+  "history keep": { lane: "house", hosts: [] },
+  "filing reactions": { lane: "house", hosts: [] },
+  "sec filings": { lane: "stocks", hosts: ["data.sec.gov"] },
+  "fails to deliver": { lane: "stocks", hosts: ["www.sec.gov"] },
   "price audit": { lane: "house", hosts: ["api.exchange.coinbase.com", "data-api.ecb.europa.eu", "pyth-lazer-0.dourolabs.app", "query1.finance.yahoo.com"] },
   "metal base": { lane: "house", hosts: ["pyth-lazer-0.dourolabs.app"] },
   "page answers": { lane: "bets", hosts: ["@readers", "api.elections.kalshi.com", "finance.yahoo.com", "mesonet.agron.iastate.edu", "previous-runs-api.open-meteo.com", "www.federalreserve.gov"] },
@@ -205,6 +221,9 @@ export const STEP_PLAN: Readonly<Record<string, { lane: Lane; hosts: readonly st
   // The evidence block's forward record (evidence.server.ts): reads and writes the store only.
   "confluence record": { lane: "feeds", hosts: [] },
   "verdict snapshot": { lane: "feeds", hosts: [] },
+  // models5 stage A: the shown ranges' forward record (Yahoo's daily and monthly charts) and the chance reads (store only).
+  "range record": { lane: "grade", hosts: ["query1.finance.yahoo.com"] },
+  "chance record": { lane: "grade", hosts: [] },
   // The revenue-growth history test (revgrowth-history.server.ts): the SEC's quarterly data-set zips, one a pass.
   "revgrowth history": { lane: "stocks", hosts: ["www.sec.gov"] },
   // Tiingo, research only (tiingo-research.server.ts): the public ticker list once, then one ticker's bars a request.
@@ -351,7 +370,7 @@ export const GRADE_MAX_MS: Readonly<Record<string, number>> = {
   "grade btc": 15_000, "grade nfl": 5_000, "grade entries": 30_000, "grade dfs": 20_000, "grade nfl role news": 5_000, "grade nfl injury": 5_000,
   "grade props agree": 15_000, "grade after hours": 15_000, "grade news events": 5_000, "grade supply shock": 5_000,
   "grade cheap": 15_000, "grade exploder forward": 15_000, "grade explosive direction": 5_000,
-  "grade explosive board": 20_000, "grade squeeze watch": 15_000, "grade squeeze v2": 10_000, "grade swing setups": 5_000, "grade swing candidates": 5_000, "grade squeeze v3": 10_000, "grade explosive4": 12_000,
+  "grade explosive board": 20_000, "grade squeeze watch": 15_000, "grade catalyst explode": 5_000, "grade squeeze v2": 10_000, "grade swing setups": 5_000, "grade swing candidates": 5_000, "grade squeeze v3": 10_000, "grade explosive4": 12_000,
   "grade drivers record": 15_000, "grade drivers readings": 10_000, "grade cheap growth": 15_000,
   "grade catalyst forward": 5_000, "grade catalyst size": 5_000, "grade options": 15_000, "grade options flow": 15_000,
   "grade options cards": 15_000, "grade sentiment": 5_000, "grade sentiment v2": 5_000, "grade model portfolio": 5_000,

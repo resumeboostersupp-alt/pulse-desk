@@ -1243,6 +1243,11 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     "squeeze evidence": async (until) => (await import("@/lib/squeeze-evidence.server")).collectSqueezeEvidence(sql, { budgetMs: Math.max(0, Math.min(12_000, until - Date.now() - 5_000)) }),
     "squeeze watch": async () => (await import("@/lib/squeeze.server")).collectSqueezeWatch(sql),
     "grade squeeze watch": async (until) => (await import("@/lib/squeeze.server")).gradeSqueezeWatch(sql, { budgetMs: Math.max(0, Math.min(15_000, until - Date.now())) }),
+    // catalysts4 "most likely to explode next" (catalyst-explode.server.ts): built from the stores only (no host). Writes the
+    // forward record 2026-12-13-catalysts4-explode-next-forward once per session after 16:30 New York; graded from
+    // closes_daily the session after each report.
+    "catalyst explode forward": async () => (await import("@/lib/catalyst-explode.server")).recordExplodeForward(sql),
+    "grade catalyst explode": async () => (await import("@/lib/catalyst-explode.server")).gradeExplodeForward(sql),
     // Squeeze-v2's forward record (2026-12-07-squeeze-v2-forward), written by "squeeze watch" from 2026-12-08; graded
     // 20 sessions later through the same Yahoo spark reader.
     "grade squeeze v2": async (until) => (await import("@/lib/squeeze.server")).gradeSqueezeV2(sql, { budgetMs: Math.max(0, Math.min(10_000, until - Date.now())) }),
@@ -1356,6 +1361,30 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     // Database upkeep (database health round 2026-12-07, db-health.server.ts): at most hourly, removes page-lock rows
     // past their own expiry and re-analyses tables whose statistics are stale. Deletes nothing else.
     "db upkeep": async (until) => (await import("@/lib/db-health.server")).dbUpkeep(sql, { budgetMs: Math.max(0, Math.min(10_000, until - Date.now() - 2_000)) }),
+    // Data status (datafound stage A, data-status/run.server.ts): about once an hour, every dataset of the registry read
+    // with small probes from the store (no outside request) and its freshness, coverage and validity kept in data_status.
+    "data status": async (until) => (until - Date.now() < 8_000 ? "data status skipped: out of time" : (await import("@/lib/data-status/run.server")).runDataStatus(sql, { until: Math.min(until - 1_000, Date.now() + 15_000) })),
+    // Saved copies (datafound stage A): the Under $10 lists and the Explosive board kept in kv every 6 hours from the
+    // store, so /api/snapshot can hand the GitHub job a good copy when a live read fails.
+    "saved copies": async (until) => (await import("@/lib/data-status/run.server")).runSavedCopies(sql, Math.min(until, Date.now() + 20_000)),
+    // The daily health check when GitHub Actions has not run it for 26 hours (datafound stage A). No outside request.
+    // One of FIRST_STEPS (collector-budget.ts): its idle check answers "not due" from one kv read on every other run.
+    "daily check": async (until) => (await import("@/lib/data-status/run.server")).runDailyCheck(sql, until),
+    // datafound stage B, store reads only. The security master (security-master/): one id per security that outlives a
+    // ticker change, with dated vendor spellings; rebuilt once per new listing-master read.
+    "security master": async (until) => (await import("@/lib/security-master/master.server")).runSecurityMaster(sql, { until }),
+    // Snapshots (snapshots.server.ts): stores that are overwritten in place copied with their known-at time, only when
+    // their content changed.
+    "snapshots": async (until) => (await import("@/lib/snapshots.server")).runSnapshots(sql, Math.min(until, Date.now() + 10_000)),
+    // datafound stage C (history/): halts and short-interest reports copied out of the stores that drop them, and each
+    // results filing (8-K item 2.02) joined to its reaction session (J1). Store reads only.
+    "history keep": async () => (await import("@/lib/history/keep.server")).runHistoryKeep(sql),
+    "filing reactions": async (until) => (await import("@/lib/history/keep.server")).runFilingReactions(sql, Math.min(until, Date.now() + 10_000)),
+    // The SEC filing lists of the scan's companies (30 a run, 250 ms apart, the shared SEC pause respected) and the SEC's
+    // fails-to-deliver files (one half-month file a run, the last 12 months). Both OFF until the owner decides
+    // (/api/jobs?mode=sec-filings-on, mode=ftd-on). Nothing is asked without the contact header.
+    "sec filings": async (until) => (await import("@/lib/history/sec-filings.server")).runSecBackfill(sql, Math.min(until, Date.now() + 15_000)),
+    "fails to deliver": async (until) => (await import("@/lib/history/ftd.server")).runFtd(sql, Math.min(until, Date.now() + 40_000)),
     // The shown-price audit (price-audit.server.ts): once a US session day, Yahoo's spark against Coinbase, Pyth Pro,
     // the ECB fix and the stored Treasury curve; the daily health check lists it.
     "price audit": async () => (await import("@/lib/price-audit.server")).collectPriceAudit(sql),
@@ -1403,6 +1432,14 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     // "What changed" on Today (insights stage C): keeps every registered test's verdict and notes when one changes.
     // Register and results files only, no outside request; looks again at most every 6 hours.
     "verdict snapshot": async () => (await import("@/lib/what-changed.server")).runVerdictSnapshot(sql),
+    // models5 stage A (2026-12-13): the forward record of every shown range (register 2026-12-12-m5-shown-ranges-forward,
+    // 2026-12-12-m5-conformal-stocks-forward, 2026-12-13-m5-conformal-assets-forward, 2026-12-13-m5-drawer-horizons-forward;
+    // range-record.server.ts). Writes the open period's issued ranges at most every 6 hours (Yahoo's daily chart, the
+    // readers' own hour-long cache), the week's stock row from the store on the week's last session, grades due rows
+    // (one Yahoo read per market, a day's pause after a refusal) and keeps kv "m5-range-record".
+    "range record": async (until) => (await import("@/lib/range-record.server")).runRangeRecord(sql, until),
+    // The forward reads of the chances with a models5 entry (chance-record.server.ts): store only, at most once an hour.
+    "chance record": async () => (await import("@/lib/chance-record.server")).runChanceRecord(sql),
     // The revenue-growth history test, run where the SEC contact is (revgrowth-history.server.ts, 2026-12-09): off
     // until /api/jobs?mode=revgrowth-on. Last, so it never takes time from another step: one quarterly SEC data-set
     // file a pass (one request to www.sec.gov), only with 45 s left; its scoring waits for a call of its own.
@@ -1416,6 +1453,9 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     // pass at most, every one counted in api_quota first (hard stop at 80,000 a month: past the plan's 100,000 each
     // request is billed).
     "marketstack": async (until) => (await (await import("@/lib/marketstack.server")).runMarketstack(sql, { until, source: "collector" })).note,
+    // The shared per-asset feature table, f1 (datafound stage B, features/): off until /api/jobs?mode=features-on; once
+    // per stored session, after Marketstack so its open, high, low and volume are in. Store reads only.
+    "features": async (until) => (await import("@/lib/features/write.server")).runFeatures(sql, { until }),
   };
   // Idle checks for the heavy steps (collector-budget.ts, round 2026-12-08): each returns the step's own note when it
   // has no work due this run, else null. With less than a heavy floor left, a step whose check says idle is written
@@ -1424,6 +1464,7 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     plays: () => (options.forcePlays === true ? Promise.resolve(null) : playsIdle(sql)),
     "grade plays": async () => ((await playsReady(sql)).ready.length ? null : "plays graded 0"),
     spikes: () => spikesIdle(sql),
+    "daily check": async () => (await import("@/lib/data-status/run.server")).dailyCheckIdle(sql),
   };
   return { steps, idle };
 }

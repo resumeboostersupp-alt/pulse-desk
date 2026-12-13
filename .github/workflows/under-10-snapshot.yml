@@ -29,6 +29,8 @@ jobs:
           echo "status $code"
           if [ "$code" != "200" ]; then echo "No good copy to save."; exit 0; fi
           node -e 'const s=JSON.parse(require("fs").readFileSync("new.json","utf8")); if(!s.board?.day||!s.growth?.lists?.length) process.exit(1)'
+          # A kept copy (the site's own, answered when its live read fails) older than the saved file is not saved over it.
+          if [ -f public/snapshots/under-10.json ] && ! node -e 'const fs=require("fs"); const n=JSON.parse(fs.readFileSync("new.json","utf8")).savedAt; const o=JSON.parse(fs.readFileSync("public/snapshots/under-10.json","utf8")).savedAt; process.exit(!o || Date.parse(n) > Date.parse(o) ? 0 : 1)'; then echo "The site answered an older copy than the saved one."; exit 0; fi
           mkdir -p public/snapshots && mv new.json public/snapshots/under-10.json
       - name: Commit the copy if the lists changed
         run: |

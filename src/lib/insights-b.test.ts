@@ -67,10 +67,9 @@ test("chance kinds: each has a writer in code whose stored figure is a chance, a
 test("no-record list: the history words are each test's verdict", async () => {
   const word = async (id: string) => (await verdictFor(id, register)).verdict;
   const said = (id: string) => NO_FORWARD_RECORD.find((n) => n.history.includes(id))!.history;
-  assert.equal(await word("2026-12-02-range-calibration"), "passed in part");
-  assert.match(said("2026-12-02-range-calibration"), /^passed in part on history/);
-  assert.equal(await word("2026-12-02-price-target-12m"), "passed");
-  assert.match(said("2026-12-02-price-target-12m"), /^passed on history/);
+  // models5 stage A (2026-12-13): the weekly and monthly ranges and the 12-month range now have a forward record
+  // (2026-12-12-m5-shown-ranges-forward), so they leave the no-record list.
+  for (const id of ["2026-12-02-range-calibration", "2026-12-02-price-target-12m"]) assert.ok(!NO_FORWARD_RECORD.some((n) => n.history.includes(id)), `${id} is recorded now`);
   assert.equal(await word("2026-12-07-sentiment-gauges-history"), "passed in part");
   assert.match(said("2026-12-07-sentiment-gauges-history"), /^passed in part on history/);
   assert.equal(await word("2026-12-02-options-implied-swing"), "did not pass");

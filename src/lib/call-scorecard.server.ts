@@ -4,6 +4,9 @@ import { BANDS, CHANCE_KINDS, NO_FORWARD_RECORD, calibrationOf, recordLines, sco
 import { COLLECTOR_ROWS_SQL, collectorStats, type RunRow } from "./collector-stats.ts";
 import { PAUSE_KEYS, readPauses } from "./source-watch.ts";
 import type { SectionRecord } from "./top-picks.ts";
+import type { RangeRecord } from "./range-record.server.ts";
+import type { ChanceRecord } from "./chance-record.ts";
+import type { HistoryBlock, WeatherBlock } from "./models5-summary.ts";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 
@@ -47,9 +50,48 @@ export type CallScorecard = {
   noRecord: typeof NO_FORWARD_RECORD;
   /** Forward records kept outside the estimates table (Potential shortages, stage C): their state and one line each. */
   kvRecords: KvRecord[];
+  /** models5 stage A: the ranges' live record, the chances read through their history tables, and the history tests. */
+  models5: Models5Card;
   notes: string[];
 };
 export type KvRecord = { name: string; testId: string; state: string; line: string };
+
+export type Models5Card = { ranges: RangeRecord | null; chances: ChanceRecord | null; history: HistoryBlock[]; weather: WeatherBlock | null; stageB?: { history: import("./models5-summary.ts").StageBBlock[]; record: import("./stage-b-record.ts").StageBRecord | null }; leaderboard?: import("./leaderboard.ts").Board[] };
+
+/** The models5 part: two kept records (written by the collector's "range record" and "chance record" steps) and the history results. */
+export async function models5Card(sql: Sql, scored: Record<string, number> = {}): Promise<Models5Card> {
+  const [{ readRangeRecord }, { readChanceRecord }, results, cal, { rangeHistory, weatherHistory }] = await Promise.all([
+    import("./range-record.server.ts"),
+    import("./chance-record.server.ts"),
+    import("./models5-ranges-results.ts"),
+    import("./models5-calibration-results.ts"),
+    import("./models5-summary.ts"),
+  ]);
+  const [ranges, chances] = await Promise.all([safe(readRangeRecord(sql), null), safe(readChanceRecord(sql), null)]);
+  const [b, { readStageB }, { stageBHistory }] = await Promise.all([import("./models5-b-results.ts"), import("./stage-b.server.ts"), import("./models5-summary.ts")]);
+  const stageB = { history: stageBHistory({ vol: b.m5Vol, regime: b.m5Regime, ranker: b.m5Ranker, commodity: b.m5CommodityHp }), record: await safe(readStageB(sql), null) };
+  const leaderboard = await safe(leaderboardOf(ranges, chances, stageB.record, scored), [] as import("./leaderboard.ts").Board[]);
+  return { ranges, chances, history: rangeHistory({ stocks: results.m5Stocks, assets: results.m5Assets, price12m: results.m5Price12m }), weather: weatherHistory(cal.m5Weather), stageB, leaderboard };
+}
+
+/** Stage C: every model on one board, its history verdict from the ledger and its live skill from the kept records. */
+async function leaderboardOf(ranges: RangeRecord | null, chances: ChanceRecord | null, stageB: import("./stage-b-record.ts").StageBRecord | null, scored: Record<string, number>): Promise<import("./leaderboard.ts").Board[]> {
+  const [{ CATALOGUE, buildBoard }, { verdictFor }] = await Promise.all([import("./leaderboard.ts"), import("./test-ledger.ts")]);
+  const raw = (await import("../../research/register.json?raw")).default as string;
+  const register = ((JSON.parse(raw) as { entries?: Array<{ id: string }> }).entries ?? []).filter((e) => typeof e?.id === "string");
+  const history: Record<string, { verdict: string; said: string | null }> = {};
+  for (const id of new Set(CATALOGUE.map((c) => c.history).filter((x): x is string => !!x))) {
+    const v = await verdictFor(id, register).catch(() => null);
+    history[id] = { verdict: v?.verdict ?? "see results file", said: v?.said ?? null };
+  }
+  return buildBoard({
+    ranges: (ranges?.models ?? []).map((m) => ({ id: m.id, graded: m.graded, held: m.held, state: m.state, line: m.line })),
+    chances: (chances?.chances ?? []).map((c) => ({ id: c.id, n: c.forward.n, gain: c.forward.gain, verdict: c.forward.verdict, line: c.forward.line })),
+    btc: chances ? { n: chances.btc.n, gain: chances.btc.gain, verdict: chances.btc.verdict, line: chances.btc.line } : null,
+    vol: (stageB?.vol ?? []).map((v) => ({ h: v.h, n: v.n, gain: v.gain, verdict: v.verdict, line: v.line })),
+    scored,
+  }, history);
+}
 
 // The record counts group the whole estimates table, so the page's read is kept for 10 minutes (stage C, 2026-12-12).
 let cached: { at: number; value: CallScorecard } | null = null;
@@ -75,6 +117,7 @@ export async function callScorecard(sql: Sql, now = Date.now()): Promise<CallSco
     safe((async () => (await import("./top-picks.server.ts")).sectionRecords(sql, now))(), null),
     safe(sql.query<{ value: unknown }>(`select value from kv where key = 'shortages:grade'`, []), null),
   ]);
+  const models5 = await safe(models5Card(sql, Object.fromEntries((kindRows ?? []).map((r) => [String(r.kind), num(r.scored)]))), { ranges: null, chances: null, history: [], weather: null } as Models5Card);
   if (!bandRows) notes.push("The said-versus-happened bands could not be read.");
   if (!pauseRows) notes.push("The stored source pauses could not be read, so no pause is named as a reason.");
   if (!runRows) notes.push("The collector's run notes could not be read, so no skipped step is named as a reason.");
@@ -87,7 +130,7 @@ export async function callScorecard(sql: Sql, now = Date.now()): Promise<CallSco
   const records = recordLines(rows, pauses, collector?.skipped ?? [], collector?.runs ?? 0, now);
   const afterCost: AfterCost[] = (picks ?? []).map((p) => ({ section: p.section, testId: p.testId, state: p.state, written: p.written, graded: p.graded, picksGraded: p.picksGraded, hits: p.hits, hitRate: p.hitRate, baseRate: p.baseRate, baseWords: p.baseWords, perDollar: p.perDollar, gap: p.gap, gapT: p.gapT, line: p.line }));
   const kvRecords = await shortageRecords(grades?.[0]?.value ?? null);
-  return { at: nowIso, headline: scorecardHeadline(records), calibrations: CHANCE_KINDS.map((c) => calibrationOf(c, bands)), records, pauses, collector, afterCost, noRecord: NO_FORWARD_RECORD, kvRecords, notes };
+  return { at: nowIso, headline: scorecardHeadline(records), calibrations: CHANCE_KINDS.map((c) => calibrationOf(c, bands)), records, pauses, collector, afterCost, noRecord: NO_FORWARD_RECORD, kvRecords, models5, notes };
 }
 
 /** The two Potential shortages records, from their stored grading (kv "shortages:grade"). */

@@ -58,7 +58,7 @@ export const Route = createFileRoute("/api/health")({
         if (bad) return apiError("/api/health", 400, "bad_query", bad);
         try {
           const { getSql } = await import("@/lib/db");
-          const { judgeHealth, dailyVerdictCheck, BETS_LIMIT_MIN } = await import("@/lib/health");
+          const { judgeHealth, BETS_LIMIT_MIN } = await import("@/lib/health");
           const { lastFullMonth } = await import("@/lib/buy-window");
           const { betsPicture } = await import("@/lib/bets-health.server");
           const { judgeBets, listFresh, worst, VENUES, VENUE_NAME } = await import("@/lib/bets-health");
@@ -101,16 +101,16 @@ export const Route = createFileRoute("/api/health")({
               text: picture.error ? `${name}'s list could not be checked: ${picture.error}` : age == null ? `No open ${name} bets are stored.` : `${name}'s list was last read ${Math.round(age)} minutes ago (limit ${BETS_LIMIT_MIN}).`,
             });
           }
-          // The two once-a-day jobs' own age (dataaudit M1): a verdict past 36 hours is a fault, whatever it says.
-          const dailyAges = await sql<{ key: string; age: number | null }>`select key, extract(epoch from (now() - at)) / 3600 as age from kv where key in ('daily-health', 'source-watch')`.catch(() => [] as Array<{ key: string; age: number | null }>);
-          const ageOf = (key: string) => {
-            const row = dailyAges.find((r) => r.key === key);
-            return row?.age == null ? null : Number(row.age);
-          };
-          // Kept OUT of "ok" and the status code: collect.yml runs the collector and fails its run on any answer but
-          // 200, every half hour, and the collector cannot mend a daily job. It is its own block, false when late.
-          const dailyChecks = [dailyVerdictCheck("daily-health-age", "The daily health check", ageOf("daily-health")), dailyVerdictCheck("source-watch-age", "The daily source watch", ageOf("source-watch"))];
-          const daily = { ok: dailyChecks.every((check) => check.ok), checks: dailyChecks };
+          // Dead-man checks (dataaudit M1, widened by datafound stage A, data-status/dead-man.ts): the age of everything the
+          // site writes about itself on a schedule (the daily check, the source watch, the feed monitors, the price
+          // cross-checks, the saved copies, the Marketstack run, the macro snapshot, the data-status step), each judged by
+          // the one age helper (health.ts ageCheck). AMBER at worst, kept OUT of "ok" and the status code (owner decision
+          // A1, default "amber only"): collect.yml fails its run on any answer but 200, every half hour, and the collector
+          // cannot mend a job that runs elsewhere. "daily.ok" is false while any is late; "daily.level" says amber.
+          const { deadManBlock } = await import("@/lib/data-status/run.server");
+          const { deadManLevel } = await import("@/lib/data-status/dead-man");
+          const dailyChecks = await deadManBlock(sql).catch(() => [] as Awaited<ReturnType<typeof deadManBlock>>);
+          const daily = { ok: dailyChecks.length > 0 && dailyChecks.every((check) => check.ok), level: dailyChecks.length ? deadManLevel(dailyChecks) : "amber", checks: dailyChecks };
           const ok = health.checks.every((check) => check.ok);
           const detail = new URL(request.url).searchParams.get("detail") === "1";
           // Data-quality cross-checks (data-quality.ts): amber findings only, never part of "ok".

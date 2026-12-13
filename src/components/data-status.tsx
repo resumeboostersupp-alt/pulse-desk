@@ -1,0 +1,247 @@
+// The Sources tab's "Data status" view (datafound stage A, owner 2026-12-12: "Let's also continue upgrading our data and
+// how we use it. This is the foundation."). One row per stored dataset in plain words: fresh, late, stopped, waiting;
+// its newest date; how much of the market it covers; what on the site depends on it; what to do. Then the jobs the site
+// runs on itself (dead-man checks), every request budget on one list, and what is stored and read by nothing. Store
+// only: one server read, no outside request.
+import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { loadDataStatusView, type DataStatusView, type StatusViewRow } from "@/lib/data-status/status.functions";
+import { Fold } from "@/components/ui/fold";
+
+const STATE_STYLE: Record<string, string> = {
+  fresh: "border-up/50 text-up",
+  late: "border-primary/50 text-primary",
+  stopped: "border-down/50 text-down",
+  waiting: "border-border text-muted",
+  empty: "border-border text-muted",
+  unread: "border-down/50 text-down",
+};
+const ORDER = ["stopped", "unread", "late", "empty", "waiting", "fresh"];
+
+const when = (iso: string | null) => (iso ? `${iso.slice(0, 16).replace("T", " ")} UTC` : "–");
+const age = (h: number | null) => (h == null ? "" : h < 1 ? "under an hour ago" : h < 48 ? `${Math.round(h)} hours ago` : `${Math.round(h / 24)} days ago`);
+
+/**
+ * How collection runs, in one paragraph. Facts as of 2026-12-13: GitHub Actions starts runs again since the repository
+ * went public (2026-12-12); from 2026-12-08 to 2026-12-12 no Actions run started because of a GitHub billing failure.
+ */
+function CollectionLine({ lanes }: { lanes: boolean | null }) {
+  return (
+    <div className="rounded-lg border border-border bg-surface px-3 py-2 text-sm">
+      <p className="font-medium">How the data is collected</p>
+      <p className="mt-1 text-muted">
+        Everything is collected by one collector, <code>/api/tick</code>, which takes every step in turn inside the database's ten-minute window each half hour. GitHub Actions nudges it twice an hour (collect.yml, at 7 and 37 minutes past each hour), any open page nudges it too, and Vercel's own schedule calls it (<code>/api/collect</code>) at 12:15 and 21:45 UTC as a backstop.{" "}
+        {lanes === true ? "The five lanes are switched on: each lane runs its own steps in the same window." : lanes === false ? "The five lanes are switched off, so the single collector runs every step." : ""}
+      </p>
+      <p className="mt-1 text-muted">
+        GitHub Actions runs again since the repository went public on 12 December 2026. From 8 to 12 December no Actions run started, because of a billing failure on GitHub, so the daily health check, the source watch, the saved copies and the macro snapshot all stopped while the site still said it was healthy. The checks below now show that kind of stop within hours. The collector also runs the daily health check itself when GitHub has not run it for 26 hours, and keeps its own saved copies of the Under $10 lists and the Explosive board in the database.
+      </p>
+    </div>
+  );
+}
+
+function Row({ r }: { r: StatusViewRow }) {
+  return (
+    <li className="min-w-0 break-words px-4 py-3 text-sm">
+      <div className="flex flex-wrap items-baseline gap-2">
+        <span className={`rounded-full border px-2 py-0.5 text-[10px] uppercase tracking-wider ${STATE_STYLE[r.state] ?? "border-border text-muted"}`}>{r.stateWords}</span>
+        <span className="font-medium">{r.name}</span>
+        <span className="text-xs text-muted">
+          newest {r.newestAt ? `${when(r.newestAt)}${r.ageHours != null ? `, ${age(r.ageHours)}` : ""}` : "none"}
+          {r.lag != null ? `; ${r.lag} session${r.lag === 1 ? "" : "s"} behind` : ""}
+        </span>
+      </div>
+      <p className="mt-0.5 text-muted">{r.what}</p>
+      <p className="mt-0.5 text-xs text-muted">
+        Rule: {r.rule}. {r.coverage ? `Covers ${r.coverage}. ` : ""}Read by: {r.usedBy}. From: {r.source}.
+      </p>
+      {r.waiting && <p className="mt-0.5 text-xs text-muted">Waiting for: {r.waiting}.</p>}
+      {r.findings.length > 0 && (
+        <ul className="mt-1 list-disc pl-5 text-xs text-down">
+          {r.findings.map((f) => (
+            <li key={f.id}>{f.text}</li>
+          ))}
+        </ul>
+      )}
+      {r.state !== "fresh" && <p className="mt-0.5 text-xs">What to do: {r.action}.</p>}
+    </li>
+  );
+}
+
+export function DataStatusBlock() {
+  const fetchView = useServerFn(loadDataStatusView);
+  const [view, setView] = useState<DataStatusView | null | undefined>(undefined);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let on = true;
+    setView(undefined);
+    fetchView()
+      .then((v) => on && setView(v))
+      .catch(() => on && setView(null));
+    return () => {
+      on = false;
+    };
+  }, [fetchView, attempt]);
+  const rows = view ? [...view.rows].sort((a, b) => ORDER.indexOf(a.state) - ORDER.indexOf(b.state)) : [];
+  const needs = rows.filter((r) => r.state !== "fresh" || r.findings.length > 0);
+  const fine = rows.filter((r) => r.state === "fresh" && r.findings.length === 0);
+  const lateMen = view ? view.deadMen.filter((c) => !c.ok) : [];
+  return (
+    <section id="data-status" className="scroll-mt-28 space-y-3">
+      <div className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">Data status: is each store fresh, complete and sane?</h2>
+          <p className="mt-0.5 text-xs text-muted">
+            {view === undefined ? "Reading the store…" : view === null ? "The data status could not be read just now." : `${view.sentence} Checked ${when(view.at)}.`}
+            {view === null && (
+              <button type="button" onClick={() => setAttempt((n) => n + 1)} className="ml-2 inline-flex min-h-9 items-center rounded-md border border-border px-3 text-primary hover:bg-surface-2">
+                Try again
+              </button>
+            )}
+          </p>
+        </div>
+        {view && (
+          <>
+            {needs.length > 0 ? (
+              <ul className="divide-y divide-border">
+                {needs.map((r) => (
+                  <Row key={r.id} r={r} />
+                ))}
+              </ul>
+            ) : (
+              <p className="px-4 py-3 text-sm text-muted">Every dataset is fresh and no validity rule found anything.</p>
+            )}
+            {fine.length > 0 && (
+              <Fold summary="Fresh, nothing found" hint={`${fine.length} datasets`} className="border-t border-border" inset>
+                <ul className="-mx-4 divide-y divide-border">
+                  {fine.map((r) => (
+                    <Row key={r.id} r={r} />
+                  ))}
+                </ul>
+              </Fold>
+            )}
+            {view.changes.length > 0 && (
+              <Fold summary="Changes in the last week" hint={`${view.changes.length} times a store changed state`} className="border-t border-border" inset>
+                <ul className="space-y-0.5 text-xs text-muted">
+                  {view.changes.map((c) => (
+                    <li key={`${c.dataset}-${c.at}`}>
+                      {when(c.at)}: {view.rows.find((r) => r.id === c.dataset)?.name ?? c.dataset} went from {c.from} to {c.to}.
+                    </li>
+                  ))}
+                </ul>
+              </Fold>
+            )}
+          </>
+        )}
+      </div>
+
+      {view && <CollectionLine lanes={view.lanes} />}
+
+      {view && (
+        <div className="rounded-lg border border-border bg-surface px-3 py-2 text-sm">
+          <p className="font-medium">
+            The site's checks on itself: {lateMen.length ? `${lateMen.length} late` : "all on time"}
+          </p>
+          <p className="mt-0.5 text-xs text-muted">Each job that writes a verdict or a saved copy on a schedule, and how old its last one is. A late one shows amber on the health check; it never turns the site's status red, because a job that runs elsewhere cannot be mended by the collector.</p>
+          <ul className="mt-1 space-y-0.5 text-xs">
+            {view.deadMen.map((c) => (
+              <li key={c.id} className={c.ok ? "text-muted" : "text-primary"}>
+                {c.text}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {view && (
+        <Fold summary="Every request budget, on one list" hint={`${view.budgets.length} providers; ${view.budgets.filter((b) => b.level === "amber").length} past 80%`} className="rounded-xl border border-border bg-surface">
+          <p className="mb-2 text-xs text-muted">
+            Two counts are kept. The provider's published limit is checked against what the site counted (this enforces nothing). The site's own cap is taken before each request, so a request past it is never sent. Key names are the names looked for, never a key's value.
+          </p>
+          <div className="max-h-[28rem] overflow-auto">
+            <table className="w-full min-w-[40rem] text-left text-xs">
+              <thead className="sticky top-0 bg-surface text-muted">
+                <tr>
+                  <th className="py-1 pr-2 font-medium">Provider</th>
+                  <th className="py-1 pr-2 font-medium">Key</th>
+                  <th className="py-1 pr-2 font-medium">Published limit</th>
+                  <th className="py-1 pr-2 font-medium">Site's cap</th>
+                  <th className="py-1 font-medium">Used</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {view.budgets.map((b) => (
+                  <tr key={b.id} className={b.level === "amber" ? "text-primary" : ""}>
+                    <td className="py-1 pr-2 align-top">{b.name}</td>
+                    <td className="py-1 pr-2 align-top">{b.keyNames.length ? `${b.keyNames.join(" or ")}: ${b.keySet == null ? "–" : b.keySet ? "found" : "not set"}` : "no key"}</td>
+                    <td className="py-1 pr-2 align-top">{b.published ?? "–"}</td>
+                    <td className="py-1 pr-2 align-top">{b.siteCap ?? "none kept (the reader paces itself)"}</td>
+                    <td className="py-1 align-top">{b.used}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Fold>
+      )}
+
+      {view && view.switches.length > 0 && (
+        <div className="rounded-xl border border-border bg-surface p-3 text-sm">
+          <div className="mb-1 font-medium">Steps waiting for the owner</div>
+          <ul className="space-y-1">
+            {view.switches.map((w) => (
+              <li key={w.name}>
+                <span className="font-medium">{w.name}</span>: <span className="text-muted">{w.words}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {view && view.sizes.length > 0 && (
+        <Fold summary="Size of each store, and how long it is kept" hint={`${view.sizes.filter((r) => r.bytes > 0).length} stores measured`} className="rounded-xl border border-border bg-surface">
+          <p className="mb-2 text-xs text-muted">
+            Sizes are measured from the database itself when this page loads. Nothing is deleted by this list: a proposed rule changes only when the owner agrees, in a change of its own.
+          </p>
+          <div className="max-h-[28rem] overflow-auto">
+            <table className="w-full min-w-[40rem] text-left text-xs">
+              <thead className="sticky top-0 bg-surface text-muted">
+                <tr>
+                  <th className="py-1 pr-2 font-medium">Store</th>
+                  <th className="py-1 pr-2 font-medium">Size</th>
+                  <th className="py-1 pr-2 font-medium">Kept today</th>
+                  <th className="py-1 pr-2 font-medium">Proposed</th>
+                </tr>
+              </thead>
+              <tbody>
+                {view.sizes.map((r) => (
+                  <tr key={r.name} className="border-t border-border align-top">
+                    <td className="py-1 pr-2">{r.name}</td>
+                    <td className="py-1 pr-2 tabular-nums">
+                      {r.size}
+                      {r.projected && <div className="text-muted">{r.projected}</div>}
+                    </td>
+                    <td className="py-1 pr-2 text-muted">{r.now}</td>
+                    <td className="py-1 pr-2 text-muted">{r.proposed}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Fold>
+      )}
+
+      {view && view.unused.length > 0 && (
+        <Fold summary="Stored and read by nothing yet" hint={`${view.unused.length} datasets`} className="rounded-xl border border-border bg-surface">
+          <ul className="list-disc space-y-1 pl-5 text-sm">
+            {view.unused.map((u) => (
+              <li key={u.name}>
+                <span className="font-medium">{u.name}</span>: <span className="text-muted">{u.usedBy}</span>
+              </li>
+            ))}
+          </ul>
+        </Fold>
+      )}
+    </section>
+  );
+}

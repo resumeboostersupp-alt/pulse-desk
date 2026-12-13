@@ -17,6 +17,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?revgrowth=rows&part=N               one group's stored decision rows (gzip), for scoring on the Actions
 //                                                  runner if the server cannot finish inside its limit.
 //   /api/jobs?revgrowth=purge                     frees the stored history once the committed results file says scored.
+//   /api/jobs?mode=catalyst-filings-on|catalyst-filings-off   switches keeping the dated SEC filing history the Under $10
+//                                                  context step already reads (catalyst-filings.server.ts; catalysts4).
 //   /api/jobs?mode=tiingo-on|tiingo-off           switches the Tiingo research history step (tiingo-research.server.ts;
 //                                                  research only: nothing from Tiingo is shown on a page).
 //   /api/jobs?tiingo=probe                        at most 9 small requests that say what the key can do; facts only kept.
@@ -24,6 +26,11 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?tiingo=status                       where it stands, the quota and the last probe, touching nothing.
 //   /api/jobs?tiingo=plan&name=starter|power|commercial   which plan's stated limits the caps are 80% of (Starter until set).
 //   /api/jobs?tiingo=retry-empty                  puts tickers written down as empty or failed back in the queue.
+//   /api/jobs?mode=sec-filings-on|sec-filings-off switches the SEC filing-history backfill (history/sec-filings.server.ts; off
+//                                                  until the owner decides).
+//   /api/jobs?mode=ftd-on|ftd-off                 switches the SEC fails-to-deliver reader (history/ftd.server.ts; off until the owner decides).
+//   /api/jobs?datafound=j1|j5                     runs a registered stage C study from the store; kept in kv datafound-study:<id>.
+//   /api/jobs?mode=features-on|features-off       switches the shared feature table's nightly writer (features/write.server.ts).
 //   /api/jobs?mode=marketstack-on|marketstack-off switches the Marketstack step (marketstack.server.ts; paid plan, hard
 //                                                  stop at 80,000 requests a month counted in api_quota).
 //   /api/jobs?marketstack=probe                   at most 8 requests that say what the key can do; facts only kept.
@@ -59,6 +66,10 @@ export const Route = createFileRoute("/api/jobs")({
             return Response.json({ lanes: LANES.map((l) => ({ lane: l, role: LANE_ROLE[l], steps: laneSteps(l, order), owns: owned[l] })), shared: SHARED_HOSTS });
           }
           const modeArg = params.get("mode");
+          if (modeArg === "catalyst-filings-on" || modeArg === "catalyst-filings-off") {
+            const [{ getSql }, { setFilingsMode }] = await Promise.all([import("@/lib/db"), import("@/lib/catalyst-filings.server")]);
+            return Response.json({ catalystFilings: await setFilingsMode(await getSql(), modeArg === "catalyst-filings-on") });
+          }
           if (modeArg === "revgrowth-on" || modeArg === "revgrowth-off") {
             const [{ getSql }, { setRevgrowthMode }] = await Promise.all([import("@/lib/db"), import("@/lib/revgrowth-history.server")]);
             const state = await setRevgrowthMode(await getSql(), modeArg === "revgrowth-on");
@@ -73,6 +84,21 @@ export const Route = createFileRoute("/api/jobs")({
             const [{ getSql }, { setTiingoMode }] = await Promise.all([import("@/lib/db"), import("@/lib/tiingo-research.server")]);
             const state = await setTiingoMode(await getSql(), modeArg === "tiingo-on");
             return Response.json({ ok: true, tiingo: { on: state.on, stage: state.stage, plan: state.plan } });
+          }
+          if (modeArg === "sec-filings-on" || modeArg === "sec-filings-off" || modeArg === "ftd-on" || modeArg === "ftd-off") {
+            const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]);
+            const id = modeArg.startsWith("ftd") ? "ftd" : "sec-filings";
+            return Response.json({ ok: true, [id]: await setSwitch(await getSql(), id, modeArg.endsWith("-on")) });
+          }
+          const study = params.get("datafound");
+          if (study === "j1" || study === "j5") {
+            const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/history/studies.server")]);
+            const sql = await getSql();
+            return Response.json({ ok: true, result: study === "j1" ? await m.runJ1(sql) : await m.runJ5(sql) });
+          }
+          if (modeArg === "features-on" || modeArg === "features-off") {
+            const [{ getSql }, { setFeaturesMode }] = await Promise.all([import("@/lib/db"), import("@/lib/features/write.server")]);
+            return Response.json({ ok: true, features: await setFeaturesMode(await getSql(), modeArg === "features-on") });
           }
           if (modeArg === "marketstack-on" || modeArg === "marketstack-off") {
             const [{ getSql }, { setMarketstackMode }] = await Promise.all([import("@/lib/db"), import("@/lib/marketstack.server")]);

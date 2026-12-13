@@ -53,7 +53,23 @@ export const HEAVY_STEPS: Record<string, { floorMs: number; ceilingMs: number }>
   // The wider scan (symbol-master.server.ts): a slice of the listed stocks outside the $1B+ list each run; it starts no
   // round of reads that could pass this ceiling, and the rest waits for the next run.
   "scan wide": { floorMs: 20_000, ceilingMs: 30_000 },
+  // The daily health check when GitHub Actions has not run it for 26 hours (data-status/run.server.ts). Its idle check
+  // (one kv read) answers on every other run, so the floor applies only on the day it is due.
+  "daily check": { floorMs: 45_000, ceilingMs: 150_000 },
 };
+
+/**
+ * Steps every run takes first, in this order, before the grading and collecting groups (datafound stage A, 2026-12-13).
+ *
+ * "page answers": the Politics, Props and Weather pages answered in 8 to 13 s at the 95th percentile (debugall B4, daily
+ * check 2026-12-13 05:22 UTC) while their medians were under 50 ms. A priced answer is served only while it is younger
+ * than its refresh age (stored-answer.server.ts), and "page answers" sat near the end of about 170 steps, so on the
+ * runs that ran out of time (19.8% of a week's runs skipped a step) it never warmed them and the next visitor waited
+ * for the inline read. First, it can no longer be the step that is cut. It reads outside hosts and the store only,
+ * never another step's output of the same run (the plays answer reads the ranking a previous run stored).
+ * "daily check": answers "not due" from one kv read on every run but the one a day it is due.
+ */
+export const FIRST_STEPS: readonly string[] = ["page answers", "daily check"];
 
 /** When the collector's part of a nudge must end. `started` is when the nudge (or the direct call) began. */
 export function collectorDeadline(started: number, reserveMs = COLLECTOR_BETS_RESERVE_MS, tickMs = TICK_MS): number {
@@ -90,19 +106,21 @@ export const GRADE_BEFORE = "after hours";
 export const GRADING_RESERVE_MS = 25_000;
 
 /**
- * The steps in the order this run should take them. `runNumber` is any counter that moves by one each run (the
+ * The steps in the order this run should take them: FIRST_STEPS that are present lead every run. `runNumber` is any counter that moves by one each run (the
  * quarter-hour of the start works): on odd runs the grading steps go first; on even runs the collecting steps before
  * `gradeBefore` go first, then the grading steps, then the rest of the collecting steps (when `gradeBefore` is not a
  * step, the grading steps go last, as before). Within each group the given order is kept, so a step that depends on
  * an earlier one (spikes after scan) still follows it.
  */
-export function stepOrder<T extends string>(steps: readonly T[], runNumber: number, gradeBefore: string = GRADE_BEFORE): T[] {
-  const grading = steps.filter(isGradingStep);
-  const collecting = steps.filter((s) => !isGradingStep(s));
-  if (Math.abs(Math.trunc(runNumber)) % 2 === 1) return [...grading, ...collecting];
+export function stepOrder<T extends string>(steps: readonly T[], runNumber: number, gradeBefore: string = GRADE_BEFORE, first: readonly string[] = FIRST_STEPS): T[] {
+  const lead = first.filter((s) => steps.includes(s as T)) as T[];
+  const rest = steps.filter((s) => !lead.includes(s));
+  const grading = rest.filter(isGradingStep);
+  const collecting = rest.filter((s) => !isGradingStep(s));
+  if (Math.abs(Math.trunc(runNumber)) % 2 === 1) return [...lead, ...grading, ...collecting];
   const at = collecting.indexOf(gradeBefore as T);
   const cut = at < 0 ? collecting.length : at;
-  return [...collecting.slice(0, cut), ...grading, ...collecting.slice(cut)];
+  return [...lead, ...collecting.slice(0, cut), ...grading, ...collecting.slice(cut)];
 }
 
 /**

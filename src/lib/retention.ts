@@ -79,6 +79,7 @@ export const LOCK_GRACE_MS = 10 * 60_000;
 export const KEEP_FAMILIES: Array<{ prefix: string; bound: string }> = [
   { prefix: "feed:", bound: "One key per outside feed (about 150); each is overwritten in place." },
   { prefix: "page:", bound: "One key per page answer; overwritten in place." },
+  { prefix: "saved-copy:", bound: "Two keys (under-10, explosive), the collector's saved copies (datafound stage A); overwritten in place." },
   { prefix: "growth-any-figs:", bound: "One key per listed stock (about 800); overwritten in place." },
   { prefix: "sentiment-news:", bound: "One key per stock with news; overwritten in place." },
   { prefix: "explosive-news:", bound: "One key per stock on the Explosive board; overwritten in place." },

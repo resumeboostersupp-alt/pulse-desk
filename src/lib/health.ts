@@ -99,15 +99,33 @@ export function judgeHealth(f: HealthFacts): Health {
 /** A once-a-day verdict older than this many hours has missed a run: a fault in its own right. */
 export const DAILY_VERDICT_LIMIT_HOURS = 36;
 
+/** A length of time in words: "5 hours" under two days, else "3 days". The one age wording the age checks share. */
+export function spanWords(ageHours: number): string {
+  return ageHours < 48 ? `${Math.round(ageHours)} hours` : `${Math.round(ageHours / 24)} days`;
+}
+
+/** A dead-man check: green while young enough, amber past its limit or with nothing stored. Never a status code. */
+export type AgeCheck = HealthCheck & { level: "green" | "amber"; ageHours: number | null; limitHours: number };
+
+/**
+ * THE age helper (datafound stage A): one check on how old the last thing a job stored is. Every once-a-day job's own
+ * age in /api/health (the daily check, the source watch, the feed monitors, the quality report, the saved copies, the
+ * macro snapshot, the Marketstack run, the data-status step) goes through this, so each is judged and worded alike.
+ * `missed` is what it means when it is late, said after the age.
+ */
+export function ageCheck(id: string, name: string, ageHours: number | null, limitHours: number, missed = "the job has missed a run, and what it last said is out of date"): AgeCheck {
+  if (ageHours == null || !Number.isFinite(ageHours)) return { id, ok: false, level: "amber", ageHours: null, limitHours, text: `${name} has stored no result.` };
+  const old = ageHours > limitHours;
+  return { id, ok: !old, level: old ? "amber" : "green", ageHours, limitHours, text: `${name} last wrote a result ${spanWords(ageHours)} ago (limit ${limitHours} hours)${old ? `: ${missed}.` : "."}` };
+}
+
 /**
  * One check per once-a-day job on the AGE of what it last stored. The daily health check and the source watch wrote
  * nothing from 2026-12-09 to 2026-12-12 and /api/health still said ok: their own age was checked nowhere.
  */
 export function dailyVerdictCheck(id: string, name: string, ageHours: number | null): HealthCheck {
-  if (ageHours == null || !Number.isFinite(ageHours)) return { id, ok: false, text: `${name} has stored no result.` };
-  const old = ageHours > DAILY_VERDICT_LIMIT_HOURS;
-  const span = ageHours < 48 ? `${Math.round(ageHours)} hours` : `${Math.round(ageHours / 24)} days`;
-  return { id, ok: !old, text: `${name} last wrote a result ${span} ago (limit ${DAILY_VERDICT_LIMIT_HOURS} hours)${old ? ": the daily job has missed a run, and what it last said is out of date." : "."}` };
+  const c = ageCheck(id, name, ageHours, DAILY_VERDICT_LIMIT_HOURS, "the daily job has missed a run, and what it last said is out of date");
+  return { id: c.id, ok: c.ok, text: c.text };
 }
 
 /** The header chip's word when the daily check's result is over 30 hours old: its age, ahead of any count from it. */

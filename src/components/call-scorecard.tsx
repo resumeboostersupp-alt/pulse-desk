@@ -10,6 +10,7 @@ import { Fold } from "@/components/ui/fold";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { TestLink } from "@/components/ui/site-link";
 import { WideTable } from "@/components/ui/wide-table";
+import { ModelLeaderboard, Models5Scorecard } from "@/components/models5-scorecard";
 
 const pct = (x: number | null, d = 0) => (x == null || !Number.isFinite(x) ? "–" : `${(x * 100).toFixed(d)}%`);
 const int = (n: number) => n.toLocaleString("en-US");
@@ -113,6 +114,9 @@ export function CallScorecardView({ card }: { card: CallScorecard }) {
         <p className="px-4 text-xs text-muted">Only the records whose stored figure is a chance. Every other record keeps its score on its own page.</p>
         <ul className="mt-1">{card.calibrations.map((c) => <CalibrationCard key={c.kind} c={c} />)}</ul>
       </div>
+
+      {card.models5 && <Models5Scorecard m={card.models5} />}
+      {card.models5?.leaderboard && card.models5.leaderboard.length > 0 && <ModelLeaderboard rows={card.models5.leaderboard} />}
 
       <div className="border-t border-border px-4 py-3">
         <p className="text-sm font-medium">Not grading, behind or stopped: {stalled.length}</p>

@@ -1,6 +1,7 @@
 // "All stocks under $10" (under10all stage B, 2026-12-12): the Under $10 tab's wide list. Every US common stock and
 // ADR whose last close is under $10, one row each in the shared windowed table; a row opens the growth card (the one
 // component, growth-card.tsx) in the drawer. A separate list from the tab's tested lists: rules in src/lib/under10-wide.ts.
+import { SymbolCatalystTypeChip } from "@/components/catalyst-id-chips";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadUnder10Wide, type WideLoad, type WideRow } from "@/lib/under10-wide.functions";
@@ -160,6 +161,7 @@ export function Under10Wide() {
                     <tr key={r.s} onClick={() => setOpen(r.s)} className="cursor-pointer border-b border-border align-top hover:bg-primary/5">
                       <td className="whitespace-nowrap py-1.5 pr-3">
                         <button type="button" onClick={(e) => { e.stopPropagation(); setOpen(r.s); }} aria-label={`${r.s}: open the growth card`} className="font-mono font-semibold text-fg underline decoration-border underline-offset-2 hover:decoration-fg">{r.s}</button>
+                        <SymbolCatalystTypeChip symbol={r.s} className="ml-1" price={r.p} />
                         {r.isNew && <span className="ml-1 rounded bg-primary/15 px-1 text-[10px] text-fg" title={`First closed under $10 on ${r.since}`}>new under $10 since {r.since}</span>}
                         {r.above && <span className={`ml-1 rounded bg-amber-500/10 px-1 text-[10px] ${AMBER}`} title={`Closed at $10 or more since ${r.above}; it stays on this list for ${ABOVE_SESSIONS} sessions, then leaves.`}>now above $10</span>}
                       </td>

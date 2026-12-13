@@ -249,7 +249,7 @@ test("the probe keeps facts, not prices, and never the key", async () => {
 
 test("no page, component or server function reads the Tiingo store", () => {
   const src = fileURLToPath(new URL("../", import.meta.url));
-  const allowed = new Set(["lib/tiingo-research.ts", "lib/tiingo-research.server.ts", "lib/tiingo-research.test.ts", "lib/ledger.server.ts", "routes/api/jobs.ts", "routes/api/health.ts", "lib/outside/tiingo.ts", "lib/outside/tiingo.test.ts"]);
+  const allowed = new Set(["lib/tiingo-research.ts", "lib/tiingo-research.server.ts", "lib/tiingo-research.test.ts", "lib/ledger.server.ts", "routes/api/jobs.ts", "routes/api/health.ts", "lib/outside/tiingo.ts", "lib/outside/tiingo.test.ts", "lib/data-status/registry.ts", "lib/data-status/run.server.ts"]); // row counts only: no Tiingo figure is shown
   const hits: string[] = [];
   const walk = (dir: string) => {
     for (const name of readdirSync(dir)) {

@@ -246,6 +246,8 @@ export async function collectCheapContext(sqlIn: Sql | null = null, until: numbe
       const res = await secRequest(url, fetch, 10_000);
       return res ? res.json() : null;
     });
+    let filingsState: { on: boolean; since: string | null; updatedAt: string | null } | null = null;
+    let filingsKept = 0;
     const due = ordered.filter((s) => secSymbol(s) && (!stored.symbols[s]?.filings || nowMs - (stored.symbols[s]!.filings!.at ?? 0) >= DAY)).slice(0, SEC_PER_RUN);
     let done = 0;
     try {
@@ -268,7 +270,15 @@ export async function collectCheapContext(sqlIn: Sql | null = null, until: numbe
         }
         await pace();
         const json = await submissions(cik);
+        // datafound stage C: the same answer kept as filing history (sec_filings); no extra request.
+        if (json) await (await import("./history/sec-filings.server.ts")).keepFilings(sql, cik, json).catch(() => 0);
         p.filings = { at: nowMs, data: json ? digestSubmissions(json, today) : null, note: json ? null : "the filing list could not be read" };
+        // catalysts4: the same answer's dated filing history for the catalyst event study, kept only while that step is
+        // switched on (/api/jobs?mode=catalyst-filings-on). No request of its own; a failure here never stops this step.
+        if (json) {
+          filingsState ??= await (await import("./catalyst-filings.server.ts")).readFilingsState(sql).catch(() => ({ on: false, since: null, updatedAt: null }));
+          if (filingsState.on) filingsKept += await (await import("./catalyst-filings.server.ts")).keepFilingHistory(sql, sym, json, today, filingsState).catch(() => 0);
+        }
         // The same file also answers "what else does the latest report say about growth?" (revgrowth-evidence.ts):
         // kept when this pass actually fetched it; no request is made for it.
         let rawFacts: unknown = null;
@@ -307,6 +317,7 @@ export async function collectCheapContext(sqlIn: Sql | null = null, until: numbe
       else notes.push("an SEC read did not answer");
     }
     notes.push(`${done} companies read at the SEC`);
+    if (filingsState?.on) notes.push(`${filingsKept} filings kept for the catalyst study`);
   }
 
   // Keep the stored value to what the page can show: the tracked stocks and anything read in the last week.

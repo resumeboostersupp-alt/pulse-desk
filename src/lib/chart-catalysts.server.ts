@@ -8,6 +8,8 @@
 //
 // What each stored record covers is said on the chip ("covers"), because most stores are short or partial: the
 // newest 8-K only, the newest 12 Form 4 filings, 60 days of halts, six short-interest reports, 180 days of headlines.
+import { identify } from "./catalyst-id/identify.ts";
+import { chipWord, TYPE_WORD, type CatalystType } from "./catalyst-id/types.ts";
 import type { Sql } from "./db.ts";
 import { kvGet, secSymbol } from "./company-fundamentals.server.ts";
 import { withoutOutside } from "./no-outside.ts";
@@ -270,7 +272,11 @@ const awardsSource: EventSource = {
   name: "government awards",
   kinds: ["equity"],
   read: async (c) => {
-    const store = await kvGet<{ byTicker?: Record<string, Array<{ id: string; recipient: string; amount: number | null; agency: string; date: string | null; description: string; link: string }>> }>(c.sql, "strategic:usaspending");
+    // The feed cache stores { at, data } (feed-cache.server.ts Store<T>): the awards are under `data`. Reading the top
+    // level found nothing on the live site, so this layer never showed an award (found by catalysts4, 2026-12-12).
+    type Awards = Record<string, Array<{ id: string; recipient: string; amount: number | null; agency: string; date: string | null; description: string; link: string }>>;
+    const raw = await kvGet<{ data?: { byTicker?: Awards } | null; byTicker?: Awards }>(c.sql, "strategic:usaspending");
+    const store = { byTicker: raw?.data?.byTicker ?? raw?.byTicker };
     const events: ChartEvent[] = [];
     for (const a of store?.byTicker?.[c.symbol] ?? []) {
       if (!inside(a.date, c)) continue;
@@ -310,6 +316,11 @@ const shortSource: EventSource = {
 const NEWS_GROUP: Record<string, CatalystGroup> = { earnings: "earnings", guidance: "earnings", offering: "shares", buyback: "shares", fda: "fda", contract: "contracts", rating: "index" };
 const NEWS_WORD: Record<string, string> = { earnings: "earnings", guidance: "guidance", contract: "contract", fda: "FDA", mna: "merger or acquisition", offering: "offering", buyback: "buyback", legal: "legal", exec: "executive change", partnership: "partnership", launch: "launch", rating: "analyst rating" };
 
+type NewsRowLite = { kinds: string[]; at: unknown; title: string; snippet?: string | null; url: string; source: string };
+/** Which chart chip a typed catalyst sits on when the older word rules gave the headline no kind. */
+const ID_GROUP: Partial<Record<CatalystType, CatalystGroup>> = { earnings: "earnings", guidance: "earnings", offering: "shares", reverse_split: "shares", payout: "shares", fda: "fda", trial: "fda", abroad: "fda", contract: "contracts", index: "index", rating: "index" };
+const idWord = (k: string) => (k.startsWith("id:") ? TYPE_WORD[k.slice(3) as CatalystType]?.toLowerCase() : undefined);
+
 const newsSource: EventSource = {
   name: "stored headlines and coverage spikes",
   kinds: ["equity", "crypto"],
@@ -319,9 +330,9 @@ const newsSource: EventSource = {
     if (!/^[A-Z0-9.-]{1,12}$/.test(tag)) return { events: [] };
     const since = `${c.from}T00:00:00Z`;
     const rows = coin
-      ? await c.sql<{ kinds: string[]; at: unknown; title: string; url: string; source: string }>`select kinds, coalesce(published, fetched) as at, title, url, source from news_items where coins @> array[${tag}]::text[] and cardinality(kinds) > 0 and coalesce(published, fetched) > ${since}::timestamptz order by coalesce(published, fetched) desc limit 400`
-      : await c.sql<{ kinds: string[]; at: unknown; title: string; url: string; source: string }>`select kinds, coalesce(published, fetched) as at, title, url, source from news_items where tickers @> array[${tag}]::text[] and cardinality(kinds) > 0 and coalesce(published, fetched) > ${since}::timestamptz order by coalesce(published, fetched) desc limit 400`;
-    type Bucket = { day: string; group: CatalystGroup; kinds: Set<string>; items: Array<{ title: string; url: string; source: string }>; allLate: boolean };
+      ? await c.sql<NewsRowLite>`select kinds, coalesce(published, fetched) as at, title, snippet, url, source from news_items where coins @> array[${tag}]::text[] and cardinality(kinds) > 0 and coalesce(published, fetched) > ${since}::timestamptz order by coalesce(published, fetched) desc limit 400`
+      : await c.sql<NewsRowLite>`select kinds, coalesce(published, fetched) as at, title, snippet, url, source from news_items where tickers @> array[${tag}]::text[] and coalesce(published, fetched) > ${since}::timestamptz order by coalesce(published, fetched) desc limit 400`;
+    type Bucket = { day: string; group: CatalystGroup; kinds: Set<string>; items: Array<{ title: string; url: string; source: string }>; allLate: boolean; ids: Map<string, string> };
     const buckets = new Map<string, Bucket>();
     for (const r of rows) {
       const at = new Date(r.at as string).getTime();
@@ -329,20 +340,26 @@ const newsSource: EventSource = {
       const day = coin ? new Date(at).toISOString().slice(0, 10) : nyDay(at);
       if (!inside(day, c)) continue;
       const late = !coin && nyMinutes(at) >= 16 * 60;
-      for (const k of r.kinds ?? []) {
-        const group = coin ? "news" : (NEWS_GROUP[k] ?? "news");
+      // The typed identifier's reading of the same headline (catalysts4): shown beside the older word-rule kinds. A
+      // law-firm notice is not an event of the company's, and a headline with neither reading is left off the chart.
+      const id = coin ? null : identify({ kind: "news", id: r.url, title: r.title, snippet: r.snippet ?? "", source: r.source, lane: "press", at: null, tickers: [tag] });
+      const typed = id && id.type !== "solicitation" ? id : null;
+      const kinds = (r.kinds ?? []).length ? r.kinds : typed ? [`id:${typed.type}`] : [];
+      for (const k of kinds) {
+        const group = coin ? "news" : (NEWS_GROUP[k] ?? (typed ? ID_GROUP[typed.type] : undefined) ?? "news");
         const key = `${group}:${day}`;
-        const b = buckets.get(key) ?? { day, group, kinds: new Set<string>(), items: [], allLate: true };
+        const b = buckets.get(key) ?? { day, group, kinds: new Set<string>(), items: [], allLate: true, ids: new Map<string, string>() };
         b.kinds.add(k);
+        if (typed) b.ids.set(chipWord(typed), typed.matched[typed.matched.length - 1].text);
         if (!b.items.some((i) => i.title === r.title)) b.items.push({ title: r.title, url: r.url, source: r.source });
         b.allLate = b.allLate && late;
         buckets.set(key, b);
       }
     }
     const events: ChartEvent[] = [...buckets.values()].map((b) => ({
-      id: `headline:${b.group}:${b.day}`, group: b.group, type: `headline: ${[...b.kinds].map((k) => NEWS_WORD[k] ?? k).join(", ")}`, date: b.day, afterClose: b.allLate,
-      title: `${b.items.length} stored headline${b.items.length === 1 ? "" : "s"} (${[...b.kinds].map((k) => NEWS_WORD[k] ?? k).join(", ")}): ${b.items[b.items.length - 1].title.slice(0, 140)}`,
-      detail: [b.items.length > 1 ? `Also: ${b.items.slice(0, -1).slice(0, 2).map((i) => i.title.slice(0, 110)).join(" | ")}` : null, "Tagged by word rules; a headline's kind is a label, not a checked fact.", b.allLate ? "Published after the close: the reaction is measured on the next session." : null].filter(Boolean).join(" "),
+      id: `headline:${b.group}:${b.day}`, group: b.group, type: `headline: ${[...b.kinds].map((k) => NEWS_WORD[k] ?? idWord(k) ?? k).join(", ")}`, date: b.day, afterClose: b.allLate,
+      title: `${b.items.length} stored headline${b.items.length === 1 ? "" : "s"} (${[...b.kinds].map((k) => NEWS_WORD[k] ?? idWord(k) ?? k).join(", ")}): ${b.items[b.items.length - 1].title.slice(0, 140)}`,
+      detail: [b.items.length > 1 ? `Also: ${b.items.slice(0, -1).slice(0, 2).map((i) => i.title.slice(0, 110)).join(" | ")}` : null, b.ids.size ? `Identified as: ${[...b.ids].map(([word, text]) => `${word} (matched "${text}")`).join("; ")}.` : null, "Tagged by word rules; a headline's kind is a label, not a checked fact.", b.allLate ? "Published after the close: the reaction is measured on the next session." : null].filter(Boolean).join(" "),
       source: `${[...new Set(b.items.map((i) => i.source))].slice(0, 3).join(", ")} (the site's stored news)`, url: b.items[b.items.length - 1].url || null, own: true, sign: null,
     }));
     if (!coin) {

@@ -9,6 +9,92 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-13",
+    title: "What moves stocks most, and which upcoming reports are most likely to move a stock 25%",
+    changes: [
+      { kind: "data", text: "A new \"What moves stocks most\" table on the Explosive tab, from 73,815 stored earnings reports (2010 to November 2026, stocks still listed today). Over the two sessions around a report, stocks under $10 moved 25% or more 6.6% of the time against 0.6% on ordinary days; the most traded stocks 1.5% against 0.1%. In 10 of the 12 groups with enough reports, earnings moved stocks 25%+ at least 1.5 times as often as an ordinary day: the registered test passed for those 10 and not for the other 2. Beat and miss are only about a year deep. Every other kind of catalyst has no dated history stored yet, and the table says so by name." },
+      { kind: "data", text: "After an earnings jump of 10% or more, buying at the next close trailed SPY by about 1% over 20 sessions after costs; after a 10% drop, betting against the stock gained a little but not enough to pass. No direction claim passed, so nothing on the site says a move will continue." },
+      { kind: "feature", text: "\"Most likely to explode next\": stocks with an earnings date in the next 20 sessions, ranked by the measured chance of a 25% move for stocks at that price, the stock's own past report moves, short-interest squeeze fuel and a quiet stretch before the date. Every factor is shown, with one line of why and one of what could make it wrong (such as shares on offer that the company could sell into a jump). Untested: the score was written down before any outcome and is recorded every session from now on." },
+      { kind: "feature", text: "\"Just happened\": catalysts identified in the last two sessions, the move since, and how events of the same kind have moved stocks before. Catalyst chips now carry the same record when you point at them." },
+    ],
+  },
+  {
+    date: "2026-12-13",
+    title: "Catalysts are now identified by type: what kind of event a headline, filing or halt is, which way that kind of news usually points, and the words that decided it",
+    changes: [
+      { kind: "feature", text: "A typed catalyst chip on each stock's page, the News stream, the Under $10 wide list, the Explosive board, chart Catalysts markers and beside the evidence block. 23 types (FDA decision, trial result, merger, offering, reverse split, contract, guidance and more), each with a direction hint, any size the item states (dollars against the company's value, shares, trial phase) and the matched words on hover. Display only: no score or pick reads it." },
+      { kind: "data", text: "Measured on 440 real stored headlines labelled by hand before any rule was written. On the half the rules never saw, 96% were typed right against 75% for the earlier word rules. Only law-firm notices had enough real cases (33) to call the reading firm; every other type says \"Possible\" until more labelled cases exist." },
+      { kind: "fix", text: "Law-firm notices to shareholders are no longer read as a lawsuit against the company; they are counted apart. One event carried by a filing, a press release and news stories is shown once." },
+      { kind: "fix", text: "The chart's Contracts layer never showed a government award on the live site because it read the stored awards from the wrong place. It now reads them." },
+    ],
+  },
+  {
+    date: "2026-12-13",
+    title: "A leaderboard of every forecasting model, and a written rule for when a new version takes over",
+    changes: [
+      { kind: "feature", text: "Track record now has a model leaderboard: every model that gives a range, a chance or a size, its version, whether it is the one shown (champion) or recorded beside it (challenger), what it is measured against, its history verdict, how many of its live calls have been graded, and its live skill once its record reaches the registered read." },
+      { kind: "feature", text: "When a model's live record falls below what it is measured against, every place that shows it now says so in the same words, automatically, until the owner decides what to do. Nothing is removed by code." },
+      { kind: "data", text: "The rule is written down beside the board: a newer version replaces the one on screen only after its own registered live test has passed and the owner has agreed, and each decision is listed with its date. Six decisions are listed so far, including keeping the swing drawer's interval on screen until its challenger's live test reads." },
+    ],
+  },
+  {
+    date: "2026-12-13",
+    title: "Where prices are heading: the size of the next move, the market's state, and an honest \"no tested direction\"",
+    changes: [
+      { kind: "feature", text: "Every stock page and every ranged market now has a \"Where prices are heading\" block: which way (only if a test passed), how far (the range of December 13 with how often it held), the expected size of the move, the market's state, and for stocks the three inputs that moved the size reading most. Each line says what it says, what it means and how far to trust it." },
+      { kind: "model", text: "New version: the expected size of a stock's next move over 5 and 20 sessions comes from one forecast fitted on all stocks at once, using recent moves, daily high-to-low ranges, overnight gaps, whether an earnings report falls in the window, and the VIX. On five years of US stocks (listed today only) its error score was 25% lower than the plain recent swing's at 5 sessions and 36% lower at 20, in both halves, in earnings windows and among the wildest stocks. The version using recent moves alone did not pass. Each stock's reading is written down when its page is read and checked against what happened." },
+      { kind: "model", text: "Market state: calm, mixed or stressed, from the market fund's swing against its last three years and the share of stocks above their 50-session average, fixed in advance. On history the stock range held 78 to 83 in 100 in every state and was about 1.3 times as wide on stressed days as on calm ones. It is never used to call a direction." },
+      { kind: "data", text: "Which way prices go: four ranking models (two kinds, 5 and 20 sessions) were tried knowing they would probably fail, and they did. They ordered stocks very slightly (rank correlation 0.013 to 0.021), but the top tenth did not beat the bottom tenth even before trading costs. So the block says \"No tested direction reading\"." },
+      { kind: "data", text: "Adding producers' hedging from the CFTC report to the commodity direction model added nothing (its weight came out near zero); the 10-session commodity result passed its bar again on the same months it had already been judged on, so nothing on the Explosive tab changes." },
+    ],
+  },
+  {
+    date: "2026-12-13",
+    title: "Ranges that are right about their own uncertainty, and every shown range now written down before its outcome",
+    changes: [
+      { kind: "model", text: "New version beside the older readings: a price range for a stock 5 and 20 sessions ahead, set so the close lands inside it 8 times in 10. On five years of US stocks it held 79 in 100 at both horizons (519,749 and 501,449 cases), in both halves and in every group, including windows that hold an earnings report, where the older table held 55 to 69 in 100 and this one 79. It is tested on stocks listed today only, which can flatter it, and every stock result now says so." },
+      { kind: "model", text: "Funds, Bitcoin, Ether and the three currencies get the same kind of 5- and 20-bar range beside their older weekly and monthly range. On history it held 79 to 80 in 100 in every class and swing third. The currencies were tested on the dollar fund and currency futures and are shown on the spot rate; the card says so." },
+      { kind: "model", text: "Swing setups: the ranking's chance that the target comes before the stop is now shown as \"No tested direction reading\" with the rate for all ranked stocks. On history every tenth of the ranking saw 23 to 32 in 100 whatever the model said (its top tenth said 58 and saw 30), so the number carried no information. The model's own number stays in the stock's detail with its record, and one switch in the code brings the old display back." },
+      { kind: "model", text: "The swing drawer's \"8 in 10\" return interval did not pass its test and stays on screen as before; the new stock range is shown under it as a challenger, and both are written down every week so the forward test can compare them. Replacing the interval is the owner's decision after that test." },
+      { kind: "feature", text: "How our calls are doing, on Track record: every range the site shows (weekly and monthly, stock-fund weekly, a stock's 12-month range, the swing drawer's interval and expected swing, and the two new ranges) with what it said, how often it held on history, and how often it holds live once enough are graded. Chances read through their own history table are shown with a said-against-happened chart: the swing ranking, revenue growth, the drawer's chances of a 5% rise or fall, the Bitcoin 15-minute estimate and the weather chance." },
+      { kind: "model", text: "The Bitcoin 15-minute estimate now has a registered test against the rule \"the side the price is on wins\", and is worded \"untested against the exchange price\" until it can be compared with the exchange's own price for the same window." },
+      { kind: "data", text: "Not shown, because they did not pass their tests: an adaptive 12-month stock range (held 79 in 100 overall but 29 in 100 for ranges set in 2008), and a calibration layer for the weather chance (it narrowed the gaps between said and happened but did not lower the miss score enough)." },
+    ],
+  },
+  {
+    date: "2026-12-13",
+    title: "History the site used to lose is now kept: filings, insider trades, halts and short interest",
+    changes: [
+      { kind: "data", text: "Each company's SEC filings since 2019 are now kept with the moment each became public: results announcements, officer changes, insider forms, quarterly and annual reports and share offerings. The filing lists the site already reads are kept as they arrive. Reading the lists of the other listed companies is built but switched off until the owner decides, because it means about 4,600 new requests to the SEC." },
+      { kind: "data", text: "Every insider purchase and sale the site reads is now kept for good; before, only each company's twelve newest insider filings were held. Trading halts were deleted 60 days after they were seen and FINRA short-interest reports after six reports; both are now kept, and each insider trade can be read beside the short-interest report that came before it." },
+      { kind: "data", text: "A reader for the SEC's twice-monthly fails-to-deliver counts is built and switched off until the owner decides; the Data status view lists both switched-off readers as waiting for that decision." },
+      { kind: "data", text: "Two studies were written down before any of their data was read. One checks that a results filing is placed on the right trading session (a filing after the close must move the next day's price, not that day's); nothing may be built on the filing join until it passes. The other describes what followed past halts, and is a description, not a test." },
+      { kind: "feature", text: "The Data status view lists the size of each store, measured from the database, with how long each is kept today and a proposed rule. Nothing is deleted: a rule changes only with the owner's agreement. Marketstack's daily closes are now compared with the site's own each night, and stocks that differ by more than 2% are counted." },
+    ],
+  },
+  {
+    date: "2026-12-13",
+    title: "A data foundation: one id per security, one close reader, snapshots and a shared feature table",
+    changes: [
+      { kind: "data", text: "Every listed security now has an id of the site's own that stays the same when its ticker changes, with every ticker and vendor spelling it has had and the dates each was in use. A ticker change is now recognised by the company's SEC number as well as by its name, so a rename with a new ticker is no longer a delisting plus a new listing. The vendor spellings come from one place: before, a unit like AAC.U was spelled AAC-UN on one path and AAC-U on another." },
+      { kind: "data", text: "One reader for a stock's daily closes that says, for each day, which store the close came from and on which basis (split-adjusted to today's shares, or as first stored). Nothing on the site reads through it yet; each model moves to it through its own change." },
+      { kind: "data", text: "Stores that are overwritten in place, such as the next earnings dates, the newest short-interest report, the futures and Treasury curves, bitcoin fund flows and the listing flags, are now also kept each time they change, with the time the site first knew them, so a history test can ask what was known on a past day." },
+      { kind: "data", text: "A shared table of per-stock figures (returns, averages, RSI both ways, ATR both ways, volatility, relative volume, 52-week range and band width), each defined once and checked against the site's existing calculations. Open, high, low and volume figures are filled only where Marketstack holds the session on the same basis; otherwise they are left out, never guessed. The nightly writer is off until switched on." },
+      { kind: "fix", text: "The cross-asset feature store now records each figure as known when its inputs were known, not when it was computed, so its look-ahead check can catch a figure that used data from after its date." },
+    ],
+  },
+  {
+    date: "2026-12-13",
+    title: "Data status: every stored dataset checked for freshness, coverage and sense",
+    changes: [
+      { kind: "feature", text: "The Sources tab has a new Data status view. Every dataset the site keeps (live prices, the nightly stock scan, long daily closes, splits, listings, Marketstack and Tiingo histories, the forward-test ledger, news, short interest, the bets lists and their marks, and the site's own checks) gets one row in plain words: fresh, late, stopped, waiting or empty; its newest date; how much of the market it covers; what on the site reads it; and what to do. A store that follows the market is judged in market sessions, so a weekend is never called late." },
+      { kind: "feature", text: "A few fixed sense checks run on each dataset's newest rows: no price at or below zero, nothing dated in the future, no day move over 100% without a stored split (the kind of error behind a +1995% shown in early December), and no reading graded before it was written. Each finding is listed under its dataset. The checks run about once an hour from the store, with no outside request, and every result is kept, so the page also lists when a store went late and when it came back." },
+      { kind: "fix", text: "From 8 to 12 December GitHub started none of the site's scheduled jobs (a billing failure, now cleared: the repository went public on 12 December and the jobs run again). The daily health check, the source watch, the saved copies and the macro snapshot all stopped, and the site's health answer still said all was well. Each of those jobs now has an age check on the health answer, shown amber when it is late, and the collector runs the daily health check itself when GitHub has not run it for 26 hours. The Under $10 lists and the Explosive board are also kept as saved copies in the database every six hours." },
+      { kind: "fix", text: "The Politics, Props and Weather pages could take 8 to 13 seconds to open while usually taking a fraction of a second: the collector refreshes their stored answers, but that step was near the end of a long run and was the one cut when a run ran out of time. It now goes first on every run. That removes the slow opens caused by a cut run, not all of them: a stored answer with exchange prices is shown only while it is younger than its refresh time (10 to 15 minutes), so a visit late in a half hour can still wait for a fresh read. Their prices are never shown older than before." },
+      { kind: "data", text: "Every request budget is now on one list: the limit each provider publishes, the cap the site keeps itself to, and what was used. The Alpaca line said \"no key set\" while the key was set, because it looked for the wrong key name; it now looks for the name the Alpaca readers use." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Potential shortages: level alerts, a Today line, minerals' federal support, and both records on How our calls are doing",
     changes: [
       { kind: "feature", text: "A commodity whose supply moves into Tight or Shortage signals, or back below Tight, is now an alert. It is off until switched on (the switch is in Potential shortages), because the level is untested, and like the other alerts it covers starred markets only." },

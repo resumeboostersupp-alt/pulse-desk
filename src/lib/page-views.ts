@@ -345,6 +345,7 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
     fallback: "watch",
     views: [
       { key: "watch", label: "Coverage and watch", hint: "What the site covers, which sources are answering now, and the live feeds", words: "coverage watch answering alarms feeds", anchors: ["source-watch"] },
+      { key: "status", label: "Data status", hint: "Whether each stored dataset is fresh, complete and sane; the site's checks on itself; every request budget", words: "data status fresh late stopped stale coverage validity budgets quota dead man", anchors: ["data-status"] },
       { key: "use", label: "Data use and quality", hint: "Each provider's terms and how its data is used; data quality checks; options data quality", words: "data use terms licence quality options" },
       { key: "list", label: "Every source", hint: "Every source by area, with a filter", words: "every source list filter", anchors: ["src-*"] },
       { key: "missing", label: "Not used yet", hint: "Free sources not used yet", words: "free sources not used missing" },

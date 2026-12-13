@@ -9,7 +9,7 @@ import type { Sql } from "../db.ts";
 import { alfredToObservations, asOf, knownAtOf, lagRuleKnownAt, monthEnds, plan } from "./pit.ts";
 import { coinMomentum, countryValueMomentum, dailyFunding, fxCarry, hedgingPressure, mom12_1, monthlyRetRv, ranks01, topByMomentum, trailingPercentile, trailingZ, volManagedWeight } from "./features.ts";
 import { lookAheadRows, readSeries, recordReadings, storeCoverage } from "./pit.server.ts";
-import { cftcReleasedAt, collectFeatureStore, parseSparkDaily } from "./collect.server.ts";
+import { cftcReleasedAt, collectFeatureStore, computeFeatures, parseSparkDaily } from "./collect.server.ts";
 
 async function memoryDb(): Promise<Sql> {
   const { PGlite } = await import("@electric-sql/pglite");
@@ -178,4 +178,18 @@ test("the collector step: copies kept readings, reads once a day, honours a refu
   // A second run the same day asks nobody again (Yahoo read today; Deribit paused).
   await collectFeatureStore(sql, { now: now + 1_800_000, fetch, budgetMs: 60_000 });
   assert.equal(calls.length, yahooCalls + 1);
+});
+
+test("a feature's known_at is when its inputs were known, not when it was computed (datafound stage B, D8)", async () => {
+  const sql = await memoryDb();
+  const spec = { seriesId: "ofr:fsi:level-1d", readerId: "test" };
+  const start = Date.parse("2026-06-01T00:00:00Z");
+  const readings = Array.from({ length: 150 }, (_, k) => ({ periodStart: new Date(start + k * 86400_000).toISOString().slice(0, 10), value: Math.sin(k) }));
+  // Each day's value known the next morning; the newest is known 2026-10-29 06:00 UTC.
+  await recordReadings(sql, spec, readings, "2026-11-01T00:00:00Z", { basis: "lag-rule", knownAt: (r) => new Date(Date.parse(`${r.periodStart}T06:00:00Z`) + 86400_000).toISOString() });
+  const now = Date.parse("2026-12-10T22:00:00Z");
+  const rows = await computeFeatures(sql, now);
+  const fsi = rows.find((r) => r.feature === "fsi-z-260");
+  assert.ok(fsi, "the stress z is computed from 150 points");
+  assert.equal(fsi.knownAt, "2026-10-29T06:00:00.000Z", "before the fix this was the compute time, 2026-12-10T22:00");
 });

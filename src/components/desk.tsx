@@ -76,6 +76,7 @@ import { OptionsLeanCard, OptionsLeanTabEvidence } from "@/components/options-le
 import { SentimentCard, SentimentToday } from "@/components/sentiment";
 import { SentimentGauges } from "@/components/sentiment-gauges";
 import { CatalystCalendar, StockCatalystsCard } from "@/components/catalysts";
+import { StockCatalystIds } from "@/components/catalyst-id-chips";
 import { Halts } from "@/components/halts";
 import { ShortInterestSection } from "@/components/short-interest";
 import { AnalystInsider } from "@/components/analyst-insider";
@@ -239,6 +240,8 @@ const TopPicksToday = lazy(() => import("@/components/top-picks").then((m) => ({
 const RiskStripFor = lazy(() => import("@/components/risk-strip").then((m) => ({ default: m.RiskStripFor })));
 const EvidenceBlock = lazy(() => import("@/components/evidence-block").then((m) => ({ default: m.EvidenceBlock })));
 const CallScorecardPanel = lazy(() => import("@/components/call-scorecard").then((m) => ({ default: m.CallScorecardPanel })));
+const HeadingBlock = lazy(() => import("@/components/heading-block").then((m) => ({ default: m.HeadingBlock })));
+const BtcTestLine = lazy(() => import("@/components/models5-lines").then((m) => ({ default: m.BtcTestLine })));
 const BreakoutChecklist = lazy(() => import("@/components/breakout").then((m) => ({ default: m.BreakoutChecklist })));
 const ExplosionRadar = lazy(() => import("@/components/breakout").then((m) => ({ default: m.ExplosionRadar })));
 const BreakoutWatchlist = lazy(() => import("@/components/breakout").then((m) => ({ default: m.BreakoutWatchlist })));
@@ -249,6 +252,9 @@ const ExplosiveV3 = lazy(() => import("@/components/explosive-v3").then((m) => (
 const ExplosiveV2 = lazy(() => import("@/components/explosive-v2").then((m) => ({ default: m.ExplosiveV2 })));
 // Explosive round 4 (2026-12-08): the ranked "Most likely to move big" lists and the market page's line.
 const BigMoveList = lazy(() => import("@/components/explosive4").then((m) => ({ default: m.BigMoveList })));
+const WhatMovesStocks = lazy(() => import("@/components/catalyst-study").then((m) => ({ default: m.WhatMovesStocks })));
+const ExplodeNext = lazy(() => import("@/components/catalyst-explode").then((m) => ({ default: m.ExplodeNext })));
+const JustHappened = lazy(() => import("@/components/catalyst-explode").then((m) => ({ default: m.JustHappened })));
 const BigMoveLine = lazy(() => import("@/components/explosive4").then((m) => ({ default: m.BigMoveLine })));
 // The "Signals firing" strip (signals2, 2026-12-08): every tab that lists markets, and the stock page.
 const SignalsStrip = lazy(() => import("@/components/signals-strip").then((m) => ({ default: m.SignalsStrip })));
@@ -1479,6 +1485,9 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
         </Fold>
       ) },
       { tab: "exploder", id: "trials", title: "Late-stage drug trials finishing soon", cap: true, node: <TrialsSweep2Card /> },
+      { tab: "exploder", id: "explodenext", title: "Most likely to explode next", cap: true, node: <Suspense fallback={<PartLoading name="Most likely to explode next" rows={8} />}><ExplodeNext onOpen={(s) => openBreakout({ id: s, name: s, kind: "equity" })} /></Suspense> },
+      { tab: "exploder", id: "justhappened", title: "Just happened", cap: true, node: <Suspense fallback={<PartLoading name="Just happened" rows={6} />}><JustHappened onOpen={(s) => openBreakout({ id: s, name: s, kind: "equity" })} /></Suspense> },
+      { tab: "exploder", id: "whatmoves", title: "What moves stocks most", cap: true, node: <Suspense fallback={<PartLoading name="What moves stocks most" rows={8} />}><WhatMovesStocks /></Suspense> },
       // Under $10: the lists themselves are never capped or shortened (owner); the cards under them can be.
       { tab: "cheap", id: "lists", title: "Under $10 lists", node: <CheapStocks afterGrowth={<BackdropStrip />} /> },
       { tab: "cheap", id: "bigmove", title: "Under $10: most likely to move big", cap: true, node: <Suspense fallback={<PartLoading name="Under $10: most likely to move big" rows={8} />}><BigMoveList groups={["stocks"]} band="under10" onOpenStock={openBreakout} /></Suspense> },
@@ -2145,6 +2154,12 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                   <div className="mb-4">
                     <KeyStats market={selected} price={headPrice} isFund={(seriesHere?.meta?.type ?? "").toUpperCase() === "ETF"} />
                   </div>
+                  {/* models5 stage B: "Where prices are heading" (direction only from a passed test, the conformal range of stage A, the swing forecast, the market state). */}
+                  {selected.kind === "equity" && !fundHere && (
+                    <div className="mb-4">
+                      <Suspense fallback={null}><HeadingBlock symbol={selected.symbol} /></Suspense>
+                    </div>
+                  )}
                   {/* under10all: the growth card's top line and one line of figures, visible without changing tab (stocks only; a fund has no revenue). */}
                   {selected.kind === "equity" && !fundHere && (
                     <div className="mb-4">
@@ -2185,6 +2200,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                           <div className="mb-4 empty:hidden"><Suspense fallback={null}><BigMoveLine id={selected.id} /></Suspense></div>
                           {selected.kind === "equity" && (<div className="mb-4 empty:hidden"><Suspense fallback={null}><RiskStripFor symbol={selected.symbol} /></Suspense></div>)}
                           {selected.kind === "equity" && (<div className="mb-4 empty:hidden"><Suspense fallback={null}><EvidenceBlock symbol={selected.symbol} /></Suspense></div>)}
+                          {selected.kind === "equity" && <StockCatalystIds symbol={selected.symbol} />}
                           {selected.kind !== "fx" && (<div className="mb-4"><Suspense fallback={null}><BreakoutChecklist id={selected.id} kind={selected.kind} name={selected.name} /></Suspense></div>)}
                           {status && (
                             <Fold inset summary="Where it stands against its trend line (a description, not a tested rule)" className="mt-4">
@@ -3945,6 +3961,7 @@ function BtcCard({ price, pulse }: { price: number | null; pulse: BtcPulse | nul
               Nearly all of that comes from where price already sits against the open, which anyone trading this window can also see. It is a best estimate of the close, not an entry.
             </p>
           </Fold>
+          <Suspense fallback={null}><BtcTestLine className="mt-2" /></Suspense>
         </>
       )}
     </section>

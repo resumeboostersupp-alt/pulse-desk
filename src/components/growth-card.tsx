@@ -8,6 +8,7 @@
 //
 // One fetch per company per five minutes, shared by the three. Display only: store figures in, no figure decided here.
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { ChanceHistoryNote } from "@/components/models5-lines";
 import { useServerFn } from "@tanstack/react-start";
 import { newYorkNow } from "@/lib/nyse-calendar";
 import { loadGrowthCard, type GrowthCard as GrowthCardData, type GrowthCardLoad } from "@/lib/growth-card.functions";
@@ -179,6 +180,7 @@ export function GrowthCardSummary({ symbol, name, panel = "company" }: { symbol:
                   </>
                 )}
                 {o.conflict && <span className={`basis-full text-xs ${AMBER}`} data-testid="growth-summary-conflict">{o.conflict}</span>}
+                {o.chance && o.estimate?.pGrow != null && <span className="basis-full"><ChanceHistoryNote id="G" issued={o.estimate.pGrow} /></span>}
               </>
             ) : (
               <span className="text-muted">Revenue growth: no reading for this company.</span>

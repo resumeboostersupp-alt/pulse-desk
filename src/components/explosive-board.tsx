@@ -7,6 +7,7 @@ import { CongressChip } from "@/components/congress-trades";
 import { CoinRowExtras } from "@/components/coin-desk";
 import { CoinDriverStrip } from "@/components/coin-drivers";
 import { CatalystChip, EarningsWindowChip } from "@/components/catalysts";
+import { SymbolCatalystTypeChip } from "@/components/catalyst-id-chips";
 import { useServerFn } from "@tanstack/react-start";
 import { CopyNote, useStoredRead } from "@/components/ui/stored-copy";
 import { useUrlState } from "@/components/ui/use-url-state";
@@ -231,7 +232,7 @@ function StockTable({ rows, onOpen }: { rows: BoardRow[]; onOpen?: Open }) {
                 <button type="button" className="text-left font-semibold hover:underline" onClick={() => onOpen?.({ id: r.s, name: r.n, kind: "equity" })}>{r.s}</button>
                 <div className="max-w-[180px] truncate text-muted" title={`${r.n} · ${r.sec || dash} · ${r.ind || dash}`}>{r.n}</div>
                 <div className="text-muted">{BAND_WORDS[r.band]} · {money(r.cap)}</div>
-                <div className="mt-0.5 flex flex-wrap gap-1"><CatalystChip symbol={r.s} /><EarningsWindowChip symbol={r.s} sessions={20} /></div>
+                <div className="mt-0.5 flex flex-wrap gap-1"><CatalystChip symbol={r.s} /><EarningsWindowChip symbol={r.s} sessions={20} /><SymbolCatalystTypeChip symbol={r.s} /></div>
               </td>
               <td className="py-1.5 pr-3 tabular-nums">
                 {/* The session close, replaced by the shared stream's price (marked Live) while the row is on screen. */}

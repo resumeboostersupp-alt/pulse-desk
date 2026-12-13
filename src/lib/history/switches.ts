@@ -1,0 +1,38 @@
+// The owner's switches for the stage C steps that would make new requests to the SEC (datafound, 2026-12-13). Both are
+// OFF until the owner decides (/api/jobs?mode=sec-filings-on|off and mode=ftd-on|off). What the site's existing readers
+// already fetch is stored whatever these say.
+type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
+
+export const SWITCHES = {
+  "sec-filings": { key: "sec-filings-mode", name: "SEC filing-history backfill", step: "sec filings", why: "about 4,600 SEC filing-list reads for the listed companies not yet held" },
+  ftd: { key: "ftd-mode", name: "SEC fails-to-deliver files", step: "fails to deliver", why: "new reads of www.sec.gov, one half-month file a run" },
+} as const;
+export type SwitchId = keyof typeof SWITCHES;
+
+export const OFF_WORDS = "built, off: owner decision";
+
+/** Off unless the kv value says { on: true }: a missing row, a bad row or a failed read is off. */
+export function switchOn(value: unknown): boolean {
+  const v = typeof value === "string" ? (() => { try { return JSON.parse(value); } catch { return null; } })() : value;
+  return (v as { on?: unknown } | null)?.on === true;
+}
+
+export async function readSwitch(sql: Sql, id: SwitchId): Promise<boolean> {
+  const rows = await sql<{ value: unknown }>`select value from kv where key = ${SWITCHES[id].key}`.catch(() => []);
+  return switchOn(rows[0]?.value ?? null);
+}
+
+export async function setSwitch(sql: Sql, id: SwitchId, on: boolean): Promise<{ on: boolean }> {
+  await sql`insert into kv (key, value, at) values (${SWITCHES[id].key}, ${JSON.stringify({ on })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+  return { on };
+}
+
+/** Each switch in words for the Data status view. */
+export async function switchLines(sql: Sql): Promise<Array<{ name: string; on: boolean; words: string }>> {
+  return Promise.all(
+    (Object.keys(SWITCHES) as SwitchId[]).map(async (id) => {
+      const on = await readSwitch(sql, id);
+      return { name: SWITCHES[id].name, on, words: on ? "on (the owner switched it on)" : `${OFF_WORDS} (${SWITCHES[id].why})` };
+    }),
+  );
+}

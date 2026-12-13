@@ -211,6 +211,14 @@ async function besideFor(sql: Sql, symbol: string): Promise<BesideLine[]> {
     const words = regimeWords(market as Parameters<typeof regimeWords>[0]);
     if (words && words !== "not read") out.push({ label: "Market backdrop", text: `${words}.`, note: "The same for every stock, so it is not counted as a family. Background, not a tested call.", asOf: sw[0]?.context ?? sw[0]?.day ?? null, tab: "swing" });
   }
+  // The typed catalyst identifier's newest reading for this stock (catalysts4). Display only: confluence-v1 reads an
+  // earnings date and nothing else, and this line changes no family, lean or count.
+  try {
+    const { stockCatalystIds } = await import("./catalyst-id.server.ts");
+    const ids = await stockCatalystIds(sql, symbol);
+    const e = ids.events[0];
+    if (e) out.push({ label: "Latest identified catalyst", text: `${e.word}${e.day ? ` on ${e.day}` : ""}${e.matched ? `, decided by "${e.matched}"` : ""}.`, note: "A label from the catalyst identifier, with the usual direction of that kind of news. Not counted as evidence: no direction call from a catalyst type has passed a test.", asOf: e.day, tab: "events" });
+  } catch { /* the store could not be read: no line */ }
   return out;
 }
 

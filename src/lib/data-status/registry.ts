@@ -1,0 +1,406 @@
+// The dataset registry (datafound stage A, 2026-12-13; research/datafound-plan.md section 1 and defects D2, D3).
+//
+// One row per stored dataset: what it is in plain words, where it lives, how to read its newest time, the age it may
+// reach (in market sessions where the data follows the market, else in hours), how much of the market it covers, a few
+// fixed validity rules, who on the site reads it, and where it comes from. The collector's "data status" step
+// (run.server.ts) reads every row about once an hour and keeps what it found in the data_status table; the Sources
+// tab's "Data status" view and /api/health read that. Pure: no database, no clock (every judge is handed "now").
+//
+// Every table a migration creates is either covered by a dataset here or listed in OPS_TABLES with a reason;
+// registry.test.ts fails when a new table is neither, so a new store cannot go unwatched.
+//
+// Probes are SQL text the step runs as it is (no parameters). Each must be cheap: a max() on an indexed column, or on a
+// table small enough to read whole. A probe returns:
+//   newest:    one row with `newest` (a timestamptz or a date as text);
+//   coverage:  one row with `n` and `of` (integers; `of` may be null when the denominator is not measured);
+//   validity:  one row with `bad` (an integer: rows that break the rule).
+import { ageCheck, spanWords } from "../health.ts";
+import { lastClosedSession, newYorkNow, sessionsBetween } from "../nyse-calendar.ts";
+
+/** How old a dataset may get. `sessions`: market sessions behind the last closed one; `hours`: plain hours. */
+export type AgeRule = { kind: "sessions"; sessions: number } | { kind: "hours"; hours: number } | { kind: "none"; why: string };
+
+export type Validity = { id: string; text: string; sql: string; level?: "amber" | "red" };
+
+export type Dataset = {
+  id: string;
+  /** In plain words, for a reader who has never seen the code. */
+  name: string;
+  /** What it is for, one sentence. */
+  what: string;
+  /** Tables this row covers (each table belongs to exactly one dataset, or to OPS_TABLES). */
+  tables: readonly string[];
+  /** kv keys or key prefixes (ending in ":") this row covers, for the reader; not checked against migrations. */
+  kv?: readonly string[];
+  newest: string;
+  rule: AgeRule;
+  coverage?: { sql: string; of: string };
+  validity?: readonly Validity[];
+  /** Who on the site reads it: a card, a model, a test; "nothing yet" when stored and unused. */
+  usedBy: string;
+  source: string;
+  /** Set when the dataset is not expected to move until an owner or a key acts: shown as "waiting". */
+  waiting?: string;
+};
+
+const kvAt = (key: string) => `select at as newest from kv where key = '${key}'`;
+const kvLikeAt = (prefix: string) => `select max(at) as newest from kv where key like '${prefix}%'`;
+
+export const DATASETS: readonly Dataset[] = [
+  // ---------------------------------------------------------------- prices and listings
+  {
+    id: "live-quotes", name: "Live prices", what: "The price of every market on the board, read every half hour (coins more often).",
+    tables: ["price_points"], newest: "select max(at) as newest from price_points where symbol not like '%@coinbase'", rule: { kind: "hours", hours: 1.5 },
+    validity: [
+      { id: "non-positive", text: "prices at or below zero in the last two hours", sql: "select count(*)::int as bad from price_points where at > now() - interval '2 hours' and not (price > 0)" },
+      { id: "future", text: "prices stamped in the future", sql: "select count(*)::int as bad from price_points where at > now() + interval '10 minutes'" },
+    ],
+    usedBy: "the board, the monitors, the health check", source: "Yahoo (no fallback), Coinbase, Pyth; Alpaca IEX as a check",
+  },
+  {
+    id: "screen-days", name: "Nightly stock scan", what: "Each stock's close, returns and flags for every session since 2026-11-04.",
+    tables: ["screen_days"], newest: "select max(day)::text as newest from screen_days", rule: { kind: "sessions", sessions: 1 },
+    coverage: { sql: "select (select count(*) from screen_days where day = (select max(day) from screen_days))::int as n, (select count(distinct symbol) from screen_days where day > (select max(day) from screen_days) - 30)::int as of", of: "stocks scanned at least once in the 30 days before" },
+    validity: [
+      { id: "non-positive", text: "closes at or below zero on the newest session", sql: "select count(*)::int as bad from screen_days where day = (select max(day) from screen_days) and not (close > 0)" },
+      { id: "jump-no-split", text: "day moves over 100% with no split or basis change stored within three days", sql: "select count(*)::int as bad from screen_days s where s.day = (select max(day) from screen_days) and abs(s.ret1) > 1 and not exists (select 1 from price_adjustments a where a.symbol = s.symbol and a.effective between s.day - 3 and s.day)" },
+      { id: "future", text: "sessions dated after today", sql: "select count(*)::int as bad from screen_days where day > current_date + 1" },
+    ],
+    usedBy: "the Screener, swing and swing2, sentiment, the evidence block, catalyst size, premarket, after hours, what changed", source: "Yahoo spark",
+  },
+  {
+    id: "closes-daily", name: "Long daily closes", what: "Two years of raw daily closes with a split factor, for the swing ranking and the growth card.",
+    tables: ["closes_daily"], newest: "select max(day)::text as newest from closes_daily", rule: { kind: "sessions", sessions: 1 },
+    coverage: { sql: "select (select count(*) from closes_daily where day = (select max(day) from closes_daily))::int as n, (select count(distinct symbol) from closes_daily where day > (select max(day) from closes_daily) - 30)::int as of", of: "stocks with a close in the 30 days before" },
+    validity: [{ id: "non-positive", text: "closes or split factors at or below zero on the newest session", sql: "select count(*)::int as bad from closes_daily where day = (select max(day) from closes_daily) and not (close > 0 and coalesce(adj_factor, 1) > 0)" }],
+    usedBy: "swing and swing2 ranking, the growth card, evidence grading", source: "Yahoo spark (two years); gaps filled from Marketstack (switched off)",
+  },
+  {
+    id: "price-adjustments", name: "Splits and basis changes", what: "Splits and other basis changes found by jump checks and Yahoo's events.",
+    tables: ["price_adjustments"], newest: "select max(detected_at) as newest from price_adjustments", rule: { kind: "hours", hours: 72 },
+    validity: [{ id: "non-positive", text: "factors at or below zero", sql: "select count(*)::int as bad from price_adjustments where not (factor > 0)" }],
+    usedBy: "the swing grader, the Marketstack cross-check (the adjusted view screen_days_adj is read by nothing)", source: "the scan's own jump check and Yahoo events",
+  },
+  {
+    id: "listings", name: "Today's US listings", what: "Every US-listed stock, ADR and fund, with the session's quotes, and the day-on-day changes.",
+    tables: ["listing_events"], kv: ["feed:listed-directory", "day-quotes"], newest: kvAt("feed:listed-directory"), rule: { kind: "sessions", sessions: 1 },
+    usedBy: "the wide scan, the Under $10 wide list, movers, the directory page; listing changes: chart markers only", source: "Nasdaq Trader symbol files and the scans",
+  },
+  {
+    id: "marketstack-eod", name: "Marketstack end-of-day prices", what: "A second, paid source of daily US prices, splits and dividends.",
+    tables: ["marketstack_eod", "marketstack_tickers", "marketstack_splits", "marketstack_dividends", "marketstack_misc"], kv: ["marketstack-state"],
+    newest: "select max(day)::text as newest from marketstack_eod", rule: { kind: "sessions", sessions: 2 },
+    coverage: { sql: "select (select count(*) from marketstack_eod where day = (select max(day) from marketstack_eod))::int as n, (select count(*) from marketstack_tickers where us)::int as of", of: "US tickers in Marketstack's directory read so far" },
+    validity: [
+      { id: "non-positive", text: "closes at or below zero on the newest day", sql: "select count(*)::int as bad from marketstack_eod where day = (select max(day) from marketstack_eod) and not (close > 0)" },
+      { id: "disagrees-with-closes", level: "amber", text: "stocks whose Marketstack close differs from the site's own stored close by more than 2% on the newest day both hold (the nightly comparison of the two sources)", sql: "select count(*)::int as bad from marketstack_eod e join marketstack_queue q on q.ms_symbol = e.symbol join closes_daily c on c.symbol = q.symbol and c.day = e.day where e.day = (select max(c2.day) from closes_daily c2 where c2.day <= (select max(day) from marketstack_eod)) and abs(e.close / c.close - 1) > 0.02" },
+    ],
+    usedBy: "nothing on a page yet: its own cross-check only", source: "Marketstack (owner's paid Professional plan)",
+  },
+  {
+    id: "marketstack-history", name: "Marketstack 15-year histories", what: "Up to fifteen years of daily bars per ticker, packed one row a ticker.",
+    tables: ["marketstack_bars"], newest: "select max(fetched_at) as newest from marketstack_bars", rule: { kind: "hours", hours: 72 },
+    coverage: { sql: "select (select count(*) from marketstack_bars)::int as n, (select count(*) from marketstack_tickers where us)::int as of", of: "US tickers in Marketstack's directory read so far" },
+    usedBy: "nothing yet: the accuracy check that would allow display waits for 200 tickers", source: "Marketstack (owner's paid plan)",
+  },
+  {
+    id: "tiingo-history", name: "Tiingo research histories", what: "Daily bars for a fixed random sample that includes companies that no longer trade.",
+    tables: ["tiingo_bars", "tiingo_frame"], newest: "select max(fetched_at) as newest from tiingo_bars", rule: { kind: "hours", hours: 35 * 24 },
+    coverage: { sql: "select (select count(*) from tiingo_bars)::int as n, 2400 as of", of: "the 2,400-ticker sample two registered tests wait for" },
+    usedBy: "nothing yet: two registered tests wait for the full sample (licence: internal research only)", source: "Tiingo free plan", waiting: "400 new tickers a month on the free plan; $30 for one month finishes it (owner decision)",
+  },
+  {
+    id: "pit-store", name: "Point-in-time series", what: "Sector, country, coin and currency closes, rates, funding and positioning, each value with when it was known.",
+    tables: ["observations", "series"], newest: "select max(fetched_at) as newest from observations", rule: { kind: "hours", hours: 30 },
+    validity: [{ id: "future-known", text: "values known after they were fetched", sql: "select count(*)::int as bad from observations where known_at > fetched_at + interval '1 hour' and fetched_at > now() - interval '3 days'" }],
+    usedBy: "chart markers (funding, rate changes, COT extremes) and the feature store; the series catalogue is read by nothing", source: "Yahoo, Deribit, BIS, OFR, CFTC, FRED vintages",
+  },
+  {
+    id: "features-daily", name: "Feature store (models4)", what: "Fifteen computed cross-asset features a day.",
+    tables: ["features_daily"], newest: "select max(written_at) as newest from features_daily", rule: { kind: "hours", hours: 30 },
+    validity: [{ id: "known-at-compute", level: "amber", text: "rows on the newest day whose 'known at' is the time they were computed, not when their inputs were known, so the look-ahead check cannot fire (defect D8; the writer sets it from the inputs since stage B, so new rows pass)", sql: "select count(*)::int as bad from features_daily where day = (select max(day) from features_daily) and abs(extract(epoch from (known_at - written_at))) < 120" }],
+    usedBy: "the health route only; no model or page reads it yet", source: "computed from the point-in-time series",
+  },
+  // ---------------------------------------------------------------- datafound stage B (migration 0088)
+  {
+    id: "security-master", name: "Security master", what: "One id per security that survives a ticker change, with its dated ticker and vendor spellings.",
+    tables: ["securities", "security_ids"], newest: "select max(updated_at) as newest from securities", rule: { kind: "hours", hours: 36 },
+    coverage: { sql: "select (select count(*) from securities where active)::int as n, null::int as of", of: "active securities (the listing master's rows)" },
+    validity: [
+      { id: "two-open-tickers", text: "securities with more than one open ticker", sql: "select count(*)::int as bad from (select security_id from security_ids where scheme = 'ticker' and valid_to is null group by security_id having count(*) > 1) x" },
+      { id: "ticker-two-owners", text: "tickers open for two securities at once", sql: "select count(*)::int as bad from (select value from security_ids where scheme = 'ticker' and valid_to is null group by value having count(*) > 1) x" },
+    ],
+    usedBy: "nothing yet: model owners switch to it through their own registered change", source: "the listing master, the SEC ticker list and Marketstack's queue, already stored",
+  },
+  {
+    id: "snapshots", name: "Point-in-time snapshots", what: "Stores that are overwritten in place (earnings dates, short interest, curves, flows, listing flags), kept each time they change.",
+    tables: ["snapshots"], newest: "select max(known_at) as newest from snapshots", rule: { kind: "hours", hours: 72 },
+    usedBy: "nothing yet: history tests that need what was known on a past day", source: "copies of kv stores",
+  },
+  {
+    id: "asset-features", name: "Per-asset feature table (f1)", what: "Returns, averages, RSI, ATR, volatility, relative volume and 52-week range per stock per session, one definition each.",
+    tables: ["asset_features_daily"], newest: "select max(day)::text as newest from asset_features_daily", rule: { kind: "sessions", sessions: 2 },
+    coverage: { sql: "select (select count(distinct security_id) from asset_features_daily where day = (select max(day) from asset_features_daily))::int as n, (select count(distinct symbol) from closes_daily where day = (select max(day) from closes_daily))::int as of", of: "stocks with a close on the newest session" },
+    usedBy: "nothing yet: model owners switch to it through their own registered change", source: "computed from closes_daily, screen_days and marketstack_eod",
+    waiting: "the writer is off until the owner switches it on (/api/jobs?mode=features-on; about 30 values per stock a session)",
+  },
+  // ---------------------------------------------------------------- datafound stage C (migration 0089)
+  {
+    id: "sec-filings", name: "SEC filing history", what: "Each company's filings since 2019 (results, officer changes, insider forms, quarterly reports, offerings) with the time each became public.",
+    tables: ["sec_filings"], newest: "select max(first_seen) as newest from sec_filings", rule: { kind: "hours", hours: 72 },
+    coverage: { sql: "select (select count(distinct cik) from sec_filings)::int as n, (select count(distinct cik) from securities where active and kind in ('s', 'a') and cik is not null)::int as of", of: "listed companies with an SEC number" },
+    validity: [{ id: "accepted-before-filed", level: "amber", text: "filings whose acceptance time is more than five days from their filing day (a date or time-zone reading gone wrong)", sql: "select count(*)::int as bad from sec_filings where accepted_at is not null and abs(extract(epoch from (accepted_at - filed::timestamptz))) > 5 * 86400 and first_seen > now() - interval '7 days'" }],
+    usedBy: "the J1 filing-reaction store; nothing on a page yet", source: "SEC EDGAR filing lists the site's existing readers already fetch; the backfill of the other listed companies is built, off: owner decision",
+  },
+  {
+    id: "insider-trades", name: "Insider trade history (Form 4)", what: "Every insider purchase and sale the site has read, kept past the 12 newest per company.",
+    tables: ["insider_trades"], newest: "select max(first_seen) as newest from insider_trades", rule: { kind: "hours", hours: 72 },
+    usedBy: "the J2 join view (insider_short_join); nothing on a page yet", source: "SEC Form 4 documents, as the insider-filings reader reads them",
+  },
+  {
+    id: "halts-history", name: "Trading halt history", what: "Every halt the Nasdaq Trader feed showed, with its code and restart time, kept after the 60 days the halts store keeps.",
+    tables: ["halts"], newest: "select max(first_seen) as newest from halts", rule: { kind: "hours", hours: 96 },
+    usedBy: "the J5 halts description (registered); nothing on a page yet", source: "copied from the stored halts (Nasdaq Trader feed)",
+  },
+  {
+    id: "short-interest-history", name: "Short-interest history", what: "Every FINRA short-interest report the site read, kept after the six the short-interest store keeps.",
+    tables: ["short_interest_reports"], newest: "select max(settle_date)::text as newest from short_interest_reports", rule: { kind: "hours", hours: 24 * 21 },
+    usedBy: "the J2 join view (insider_short_join); nothing on a page yet", source: "copied from the stored FINRA reports",
+  },
+  {
+    id: "fails-to-deliver", name: "Fails to deliver", what: "The SEC's twice-monthly counts of shares not delivered on time, for the scan's stocks.",
+    tables: ["fails_to_deliver"], newest: "select max(settle_day)::text as newest from fails_to_deliver", rule: { kind: "hours", hours: 24 * 40 },
+    validity: [{ id: "negative-fails", text: "rows with a negative count", sql: "select count(*)::int as bad from fails_to_deliver where quantity < 0" }],
+    usedBy: "nothing yet: offered to the squeeze and sentiment owners", source: "SEC fails-to-deliver files (public domain), read on the deployed server only",
+    waiting: "built, off: owner decision (/api/jobs?mode=ftd-on)",
+  },
+  {
+    id: "filing-reactions", name: "Results-filing reactions (J1)", what: "Each results filing (8-K item 2.02) joined to the session its news reached the price, with that session's return and SPY's.",
+    tables: ["filing_reactions"], newest: "select max(computed_at) as newest from filing_reactions", rule: { kind: "hours", hours: 96 },
+    usedBy: "the registered J1 test only", source: "computed from sec_filings and closes_daily",
+  },
+  {
+    id: "facts", name: "Facts table", what: "A point-in-time table for single facts, created with the store and never written.",
+    tables: ["facts"], newest: "select max(fetched_at) as newest from facts", rule: { kind: "none", why: "never written by design so far" },
+    usedBy: "nothing", source: "none",
+  },
+  // ---------------------------------------------------------------- company figures and per-stock events
+  {
+    id: "forward-ledger", name: "Forward-test ledger", what: "Every reading the site wrote down before the outcome, and its grade: the source of every badge.",
+    tables: ["estimates"], newest: "select max(made_at) as newest from estimates", rule: { kind: "hours", hours: 2 },
+    validity: [{ id: "graded-before-made", text: "readings graded before they were written", sql: "select count(*)::int as bad from estimates where graded_at < made_at and made_at > now() - interval '7 days'" }],
+    usedBy: "every forward record and badge on the site", source: "the site's own models",
+  },
+  {
+    id: "congress", name: "Congress trades", what: "House members' trade disclosures since 2022.",
+    tables: ["congress_filings", "congress_trades"], newest: "select max(read_at) as newest from congress_filings", rule: { kind: "hours", hours: 72 },
+    usedBy: "the Politicians tab, the evidence block, what changed", source: "House Clerk disclosures (public)",
+  },
+  {
+    id: "news", name: "News headlines", what: "Headlines from about thirty feeds, kept 180 days.",
+    tables: ["news_items"], newest: "select max(fetched) as newest from news_items", rule: { kind: "hours", hours: 2 },
+    validity: [{ id: "future", text: "stories dated more than an hour in the future", sql: "select count(*)::int as bad from news_items where fetched > now() - interval '1 day' and published > now() + interval '1 hour'" }],
+    usedBy: "the news stream, coverage spikes, sentiment, chart markers", source: "about thirty publisher and government feeds",
+  },
+  {
+    id: "short-interest", name: "Short interest", what: "FINRA's twice-monthly short interest for every site stock.",
+    tables: [], kv: ["short-interest:"], newest: kvLikeAt("short-interest:"), rule: { kind: "hours", hours: 20 * 24 },
+    usedBy: "squeeze, explosive4, swing2, the Screener, drivers, sentiment", source: "FINRA (public)",
+  },
+  {
+    id: "earnings-calendar", name: "Earnings dates", what: "The next earnings date per company (no dated history kept).",
+    tables: [], kv: ["catalysts-calendar"], newest: kvAt("catalysts-calendar"), rule: { kind: "hours", hours: 36 },
+    usedBy: "explosive4, squeeze, catalyst size, implied move", source: "Alpha Vantage (25 a day), Yahoo",
+  },
+  {
+    id: "dividends", name: "Dividend profiles", what: "About twelve years of monthly closes and every dividend, per listing.",
+    tables: ["dividend_profiles"], newest: "select max(read_at) as newest from dividend_profiles", rule: { kind: "hours", hours: 48 },
+    usedBy: "the Dividends tab", source: "Yahoo chart events",
+  },
+  {
+    id: "revgrowth", name: "Revenue-growth research set", what: "175,088 company-quarters from SEC statements, purged once scored.",
+    tables: ["revgrowth_store"], newest: "select max(at) as newest from revgrowth_store", rule: { kind: "none", why: "a research store: filled when its test runs, then purged" },
+    usedBy: "its own registered test (did not pass)", source: "SEC financial statement data sets (public)",
+  },
+  // ---------------------------------------------------------------- bets
+  {
+    id: "bets-lists", name: "Kalshi and Polymarket lists", what: "Every open bet on both exchanges, re-read every half hour.",
+    tables: ["bets"], newest: "select max(seen_at) as newest from bets", rule: { kind: "hours", hours: 2 },
+    validity: [{ id: "price-range", text: "prices outside 0 to 1 among bets seen in the last two hours", sql: "select count(*)::int as bad from bets where seen_at > now() - interval '2 hours' and (price < 0 or price > 1)" }],
+    usedBy: "every bets page and the grading", source: "Kalshi and Polymarket public APIs",
+  },
+  {
+    id: "bet-marks", name: "Bet daily marks and results", what: "Each open bet's daily price, and how each settled.",
+    tables: ["bet_marks", "bet_results", "bet_mark_events", "bet_fields", "bet_late", "bet_snaps"], newest: "select max(checked_at) as newest from bet_results", rule: { kind: "hours", hours: 12 },
+    usedBy: "the value board, edge tests, top picks", source: "Kalshi and Polymarket",
+  },
+  {
+    id: "bet-trades", name: "Bet trades and order books", what: "Trades and top-of-book ticks on watched bets.",
+    tables: ["bet_trades", "bet_ticks"], newest: "select max(at) as newest from bet_ticks", rule: { kind: "hours", hours: 12 },
+    usedBy: "nothing yet: the trades reader has no caller (betstrades is queued)", source: "Kalshi and Polymarket",
+  },
+  {
+    id: "cross-venue", name: "Cross-exchange gaps", what: "Checks for the same question priced differently on the two exchanges.",
+    tables: ["gap_checks", "gap_log", "arb_checks", "arb_sightings"], newest: "select max(at) as newest from gap_checks", rule: { kind: "hours", hours: 2 },
+    usedBy: "Opportunities; the H10 test", source: "computed from the two lists",
+  },
+  {
+    id: "outside-views", name: "Outside views on bets", what: "Forecasts and crowd prices from outside the two exchanges on the same questions.",
+    tables: ["outside_marks", "outside_observations", "outside_seen", "crowd_markets", "bet_outside", "bet_refs", "bet_ref_flags"], newest: "select max(at) as newest from outside_observations", rule: { kind: "hours", hours: 12 },
+    usedBy: "bet cards and edge tests", source: "public forecasters and crowd sites",
+  },
+  {
+    id: "bet-media", name: "Bet news and media reads", what: "News stories matched to each bet question.",
+    tables: ["bet_media", "bet_media_marks", "bet_media_log", "bet_news", "bet_news_asks"], newest: "select max(fetched) as newest from bet_news", rule: { kind: "hours", hours: 12 },
+    usedBy: "bet cards; the daily review log is unlabelled and unused", source: "publisher and government feeds",
+  },
+  // ---------------------------------------------------------------- sports
+  {
+    id: "dfs", name: "Daily fantasy slates", what: "Player salaries and projections per slate.",
+    tables: ["dfs_snapshots", "dfs_slate_grades"], newest: "select max(read_at) as newest from dfs_snapshots", rule: { kind: "none", why: "seasonal: slates exist only in season" },
+    usedBy: "the DFS tables", source: "public slate files",
+  },
+  // ---------------------------------------------------------------- what the site keeps about itself (dead-man rows)
+  {
+    id: "daily-health", name: "The daily health check", what: "The once-a-day check of every tab, store and source.",
+    tables: [], kv: ["daily-health", "daily-health-log"], newest: kvAt("daily-health"), rule: { kind: "hours", hours: 36 },
+    usedBy: "the header dot, the Tests tab", source: "the site itself (GitHub Actions at 13:40 UTC; the collector when that has not run for 26 hours)",
+  },
+  {
+    id: "source-watch", name: "The source watch", what: "Whether each outside source answered, kept as a history.",
+    tables: [], kv: ["source-watch", "source-history"], newest: kvAt("source-watch"), rule: { kind: "hours", hours: 36 },
+    usedBy: "the Sources tab, the Model tab", source: "the site itself (GitHub Actions: collect.yml every half hour, sources.yml daily; not a collector step, see run.server.ts)",
+  },
+  {
+    id: "feed-monitors", name: "Feed monitors", what: "Per-feed shape checks (a figure that stopped moving, a value out of range).",
+    tables: [], kv: ["feed-monitors", "feed-live"], newest: kvAt("feed-monitors"), rule: { kind: "hours", hours: 3 },
+    usedBy: "/api/health, the Sources tab", source: "the collector's warm-feeds step",
+  },
+  {
+    id: "quality-report", name: "Cross-source price checks", what: "Coins, currencies and stocks compared across two sources once a day.",
+    tables: ["price_checks"], kv: ["data-quality"], newest: kvAt("data-quality"), rule: { kind: "hours", hours: 30 },
+    usedBy: "/api/health, the Sources tab", source: "Coinbase, Yahoo, the ECB, Alpaca IEX",
+  },
+  {
+    id: "saved-under-10", name: "Saved copy: Under $10", what: "The Under $10 lists kept for when the live read fails.",
+    tables: [], kv: ["saved-copy:under-10"], newest: kvAt("saved-copy:under-10"), rule: { kind: "hours", hours: 30 },
+    usedBy: "/api/snapshot (the GitHub job publishes it as the page's last-resort file)", source: "the collector's saved-copies step",
+  },
+  {
+    id: "saved-explosive", name: "Saved copy: Explosive board", what: "The Explosive board kept for when the live read fails.",
+    tables: [], kv: ["saved-copy:explosive"], newest: kvAt("saved-copy:explosive"), rule: { kind: "hours", hours: 30 },
+    usedBy: "/api/snapshot?part=explosive", source: "the collector's saved-copies step",
+  },
+  {
+    id: "coin-feeds", name: "Per-coin feed copies", what: "Each coin's tape, history, daily and network copies (four key families the age table never matched).",
+    tables: [], kv: ["feed:coin-tape:", "coin-history:", "coin-daily:", "coin-network:"], newest: "select max(at) as newest from kv where key like 'feed:coin-tape:%' or key like 'coin-history:%' or key like 'coin-daily:%' or key like 'coin-network:%'", rule: { kind: "hours", hours: 48 },
+    usedBy: "the coin pages", source: "Coinbase, CoinGecko and others",
+  },
+];
+
+/** Tables that are not datasets: the site's own bookkeeping. Each says why it is not watched as data. */
+export const OPS_TABLES: Readonly<Record<string, string>> = {
+  kv: "the key-value store itself: its copies are datasets of their own (the kv rows above)",
+  collector_runs: "the collector's run log: judged by /api/health's collector check",
+  job_runs: "the lanes' run log: judged by /api/health's jobs block",
+  host_state: "per-host pauses: judged by the source watch",
+  api_tally: "the request tally: shown as the request budgets",
+  api_quota: "quota counts: shown as the request budgets",
+  api_quota_provider: "providers' own use reports: shown as the request budgets",
+  feed_latency: "feed timing samples: judged by /api/health's feeds block",
+  data_status: "this registry's own results",
+  marketstack_queue: "Marketstack's work queue",
+  marketstack_exchanges: "Marketstack's exchange list (a lookup)",
+  tiingo_asked: "Tiingo's request log",
+  family_oauth_clients: "sign-in bookkeeping, not data",
+  family_oauth_codes: "sign-in bookkeeping, not data",
+  family_oauth_tokens: "sign-in bookkeeping, not data",
+  // Tables that landed in the same release as this registry (2026-12-13); dataaudit2 may promote each to a dataset row.
+  bet_outside_view: "the outside view per bet event, rewritten by each bets run: judged by the bets step's collector note",
+  bet_view_marks: "a forward record (2026-12-12-bet-outside-view-forward): judged on Track record",
+  bet_rules: "the start of each paired bet's settlement rule, refreshed by the bets run: shown beside the pair",
+  catalyst_filings: "the catalyst identifier's filing history; its filings step is off by default: judged by that step's collector note",
+};
+
+// ---------------------------------------------------------------- judging
+
+export type DataState = "fresh" | "late" | "stopped" | "waiting" | "empty" | "unread";
+
+/** A late dataset is "stopped" once it is this many times past its rule. */
+export const STOPPED_FACTOR = 3;
+
+export type Probed = {
+  /** The newest time as the probe returned it: an ISO time, a "YYYY-MM-DD" day, or null when the store is empty. */
+  newest: string | null;
+  /** Set when the probe itself failed (a table not there yet, a timeout). */
+  error?: string | null;
+  coverage?: { n: number | null; of: number | null } | null;
+  findings?: Array<{ id: string; level: "amber" | "red"; text: string; bad: number }>;
+};
+
+export type Judged = { id: string; state: DataState; newestAt: string | null; ageHours: number | null; lag: number | null; coverageN: number | null; coverageOf: number | null; findings: Array<{ id: string; level: "amber" | "red"; text: string }>; text: string };
+
+const isDay = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s);
+
+/** The newest time as epoch ms: a bare day is its New York close (16:00 New York is 21:00 UTC; the probe is coarse). */
+export function newestMs(newest: string | null): number | null {
+  if (!newest) return null;
+  const t = Date.parse(isDay(newest) ? `${newest}T21:00:00Z` : newest);
+  return Number.isFinite(t) ? t : null;
+}
+
+/** Sessions the newest row is behind the last closed session (New York calendar, holidays and half days included). */
+export function sessionLag(newest: string, now: number): number {
+  const day = isDay(newest) ? newest : newYorkNow(Date.parse(newest)).day;
+  return sessionsBetween(day, lastClosedSession(now, 120));
+}
+
+/** One dataset's state from what its probes found. */
+export function judgeDataset(d: Dataset, p: Probed, now: number): Judged {
+  const findings = (p.findings ?? []).filter((f) => f.bad > 0).map((f) => ({ id: f.id, level: f.level, text: `${f.bad.toLocaleString("en-US")} ${f.text}` }));
+  const coverageN = p.coverage?.n ?? null;
+  const coverageOf = p.coverage?.of ?? null;
+  const base = { id: d.id, coverageN, coverageOf, findings };
+  if (p.error) return { ...base, state: "unread", newestAt: null, ageHours: null, lag: null, text: `${d.name}: could not be read (${p.error}).` };
+  const t = newestMs(p.newest);
+  if (t == null) return { ...base, state: d.waiting ? "waiting" : "empty", newestAt: null, ageHours: null, lag: null, text: d.waiting ? `${d.name}: nothing stored yet; ${d.waiting}.` : `${d.name}: nothing stored.` };
+  const ageHours = Math.max(0, (now - t) / 3600_000);
+  const newestAt = new Date(t).toISOString();
+  if (d.rule.kind === "none") return { ...base, state: d.waiting ? "waiting" : "fresh", newestAt, ageHours, lag: null, text: `${d.name}: newest ${spanWords(ageHours)} old; no age rule (${d.rule.why}).` };
+  if (d.rule.kind === "sessions") {
+    const lag = sessionLag(p.newest!, now);
+    const state: DataState = lag > d.rule.sessions * STOPPED_FACTOR ? "stopped" : lag > d.rule.sessions ? "late" : "fresh";
+    const behind = lag === 0 ? "up to date with the last closed session" : `${lag} session${lag === 1 ? "" : "s"} behind the last closed one`;
+    return { ...base, state: state === "fresh" || !d.waiting ? state : "waiting", newestAt, ageHours, lag, text: `${d.name}: newest ${isDay(p.newest!) ? p.newest : newestAt.slice(0, 10)}, ${behind} (limit ${d.rule.sessions}).` };
+  }
+  const check = ageCheck(d.id, d.name, ageHours, d.rule.hours, "late");
+  const state: DataState = ageHours > d.rule.hours * STOPPED_FACTOR ? "stopped" : check.ok ? "fresh" : "late";
+  return { ...base, state: state === "fresh" || !d.waiting ? state : "waiting", newestAt, ageHours, lag: null, text: check.text };
+}
+
+/** Plain words for each state, as the Data status view says them. */
+export const STATE_WORDS: Record<DataState, string> = {
+  fresh: "fresh",
+  late: "late",
+  stopped: "stopped",
+  waiting: "waiting (owner step or a slow free plan)",
+  empty: "nothing stored",
+  unread: "could not be read",
+};
+
+/** What to do, in a word, for each state. */
+export const STATE_ACTION: Record<DataState, string> = {
+  fresh: "nothing",
+  late: "wait one run; if it stays late, the collector's notes on the Record tab say why",
+  stopped: "a person should look: the job that fills it is not running",
+  waiting: "an owner step (named in the row) or time",
+  empty: "nothing to read yet; a person should look if this was expected to fill",
+  unread: "a person should look: the check itself failed",
+};
+
+/** One sentence over every judged dataset. */
+export function statusSentence(rows: readonly Judged[]): string {
+  const n = (s: DataState) => rows.filter((r) => r.state === s).length;
+  const bad = rows.reduce((a, r) => a + r.findings.length, 0);
+  return `${rows.length} datasets: ${n("fresh")} fresh, ${n("late")} late, ${n("stopped")} stopped, ${n("waiting")} waiting, ${n("empty")} empty, ${n("unread")} could not be read; ${bad} validity finding${bad === 1 ? "" : "s"}.`;
+}
