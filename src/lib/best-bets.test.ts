@@ -3,7 +3,7 @@
 //   node --experimental-strip-types --test src/lib/best-bets.test.ts
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BEST_BETS_RULE, SERIES_RULE, ageMove, seriesDue, seriesOf, seriesSourceText, withSeriesSource, type SeriesSources, buildBestBets, comparable, emptyBestBets, fieldCoverage, freshness, fullName, groupByEvent, outcomeLabel, payoff, rankingText, ruleSide, setAsideOf, sideName, type BestBetsInput, type Fact, type PairIn } from "./best-bets.ts";
+import { BEST_BETS_RULE, SERIES_RULE, priceLine, ageMove, seriesDue, seriesOf, seriesSourceText, withSeriesSource, type SeriesSources, buildBestBets, comparable, emptyBestBets, fieldCoverage, freshness, fullName, groupByEvent, outcomeLabel, payoff, rankingText, ruleSide, setAsideOf, sideName, type BestBetsInput, type Fact, type PairIn } from "./best-bets.ts";
 import type { BetRow } from "./top-picks.ts";
 import type { OutsideRow } from "./bet-outside/outside-read.ts";
 
@@ -376,4 +376,18 @@ test("Kalshi's series sources stand in where a Kalshi rule names none, and make 
   assert.equal(comparable(k, fact("polymarket", "P1", { settles: "time.com" })).verdict, "same");
   assert.equal(comparable(fact("kalshi", "K", { settles: "" }), fact("polymarket", "P1", { settles: "time.com" })).verdict, "not comparable");
   assert.match(ruleSide(fact("kalshi", "K", { settles: "", rule: "" })).words, /no source is stored yet for its series/);
+});
+
+// debug2 (2026-12-13): live, the top of "Best bets right now" read "Kalshi: Yes at 452967.9¢ + 0.0¢ fee = 452967.9¢"
+// for a kept cross-exchange set: the set's whole outlay in dollars ($4,529.68 at the sizes the check found) was drawn
+// as one contract's price in cents.
+test("debug2: a kept set's price line gives the whole set's cost in dollars, never one contract's price in cents", () => {
+  const locks = [{ kind: "cross", venue: "kalshi", title: "2028 Democratic presidential nominee (In 2028): Raphael Warnock", legs: [{ event: "2028 Democratic presidential nominee (In 2028)", url: "u1" }, { event: "Democratic Presidential Nominee 2028", url: "u2" }], labels: [], profit: 39.32, outlay: 4529.68, checkedAt: iso(NOW - 1 * MIN), url: "u1" }];
+  const r = buildBestBets(input({ locks }), NOW).rows[0];
+  const line = priceLine(r);
+  assert.match(line, /\$4,529\.68/);
+  assert.match(line, /\$4,569\.00/);
+  assert.doesNotMatch(line, /¢/);
+  // An ordinary row keeps its per-contract line.
+  assert.equal(priceLine({ ...r, setLegs: [] }) , null);
 });

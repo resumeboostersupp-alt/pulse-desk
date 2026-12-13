@@ -875,3 +875,16 @@ export function rankingText(): string[] {
   ];
 }
 
+const usd = (x: number) => `$${x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/**
+ * The price line of a kept set (a lock-in the regular check found), or null for any other row, whose legs are drawn
+ * one contract at a time. A set's figures are the whole set at the sizes the check found, in dollars: drawn as one
+ * contract's price in cents they read "Yes at 452967.9¢" (debug2, 2026-12-13).
+ */
+export function priceLine(r: Pick<BestBet, "setLegs" | "cost" | "payoff" | "leg">): string | null {
+  if (!r.setLegs.length) return null;
+  const pays = r.cost + (r.payoff.perShare ?? 0);
+  return `The whole set: ${usd(r.cost)} for every leg at the sizes the check found, paying ${usd(pays)} whichever way it settles · checked ${agoWords(r.leg.ageMin)}`;
+}
+

@@ -7,7 +7,7 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadBestBetDrawer, type BestBetDrawer } from "@/lib/best-bets.functions";
-import { BEST_BETS_RULE, REASON_LABEL, REASON_WHAT, groupByEvent, rankingText, type BestBet, type BestBetsPart, type Leg, type ReasonType, type RuleSide, type SetAside } from "@/lib/best-bets";
+import { BEST_BETS_RULE, REASON_LABEL, REASON_WHAT, groupByEvent, priceLine, rankingText, type BestBet, type BestBetsPart, type Leg, type ReasonType, type RuleSide, type SetAside } from "@/lib/best-bets";
 import { Section } from "@/components/ui/section";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
@@ -96,7 +96,7 @@ function RowBody({ r }: { r: BestBet }) {
   return (
     <>
       <p className="text-[13px]">
-        <LegLine l={r.leg} />
+        {priceLine(r) ?? <LegLine l={r.leg} />}
         {r.second ? <span className="block"><LegLine l={r.second} lead="plus " /></span> : null}
         {r.other ? <span className="block text-muted">The same side on {VENUE[r.other.venue]} costs <span className="num">{cents(r.other.cost)}</span> with its fee.</span> : null}
         {r.staleLine ? <span className="block text-warn">{r.staleLine}</span> : null}
