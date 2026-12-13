@@ -7,6 +7,8 @@ import {
   type TodayFilters, type TodayRow, type TodayView,
 } from "@/lib/explosive-today";
 import { explosive4Stocks } from "@/lib/explosive4-results";
+import { AUDIT_ID, auditLines, type AuditResult } from "@/lib/explosive-audit";
+import { explosiveAudit } from "@/lib/explosive-audit-results";
 import { FORWARD_ID, STOCKS_ID, inHundred } from "@/lib/explosive4";
 import { usd } from "@/lib/cheap-context";
 import { callFromV2 } from "@/lib/squeeze-rebuilt";
@@ -29,6 +31,8 @@ type OpenStock = (m: { id: string; name: string; kind: "equity" }) => void;
 
 const stocksPrimary = explosive4Stocks.groups.find((g) => g.group === "stocks")?.primary ?? null;
 const VOL = volShare(stocksPrimary?.arms as Parameters<typeof volShare>[0]);
+// u10explode stage C: the stored audit and volatility re-score (shown only when the re-run reproduced the history test).
+const AUDIT = auditLines(explosiveAudit as AuditResult | null);
 const SHOWN = explosive4Stocks.status === "scored" && !!explosive4Stocks.groups.find((g) => g.group === "stocks")?.showNumber;
 
 const pct1 = (x: number | null) => (x == null ? "–" : `${(x * 100).toFixed(x < 0.0995 ? 1 : 0)}%`);
@@ -133,7 +137,7 @@ export function ExplosiveToday({ onOpen }: { onOpen?: OpenStock }) {
         </Part>
         <Part label="What it means.">
           A big move is more likely here than elsewhere. Which way is not known: among the big movers in the test, {judged?.up != null ? `${Math.round(judged.up * 100)} in 100 rose and ${Math.round((judged.down ?? 0) * 100)} in 100 fell` : "some rose and some fell"}, in one rising stretch of the market.{" "}
-          {VOL ? `${shareWords(VOL.share).replace(/^./, (c) => c.toUpperCase())} of the model's skill is simply that stocks which have been swinging keep swinging.` : ""}
+          {VOL ? `${shareWords(VOL.share).replace(/^./, (c) => c.toUpperCase())} of the model's skill is simply that stocks which have been swinging keep swinging.` : ""}{AUDIT ? ` ${AUDIT.volatility}` : ""}
         </Part>
         <Part label="How much to trust it.">
           {SHOWN ? "Tested and passed on past data, for the size of the move only." : "The score did not pass its test; only the order is shown."}{" "}
@@ -216,6 +220,8 @@ export function ExplosiveToday({ onOpen }: { onOpen?: OpenStock }) {
           <div className="space-y-1.5 text-xs">
             <p title={explosive4Stocks.answer}>The chance: register {STOCKS_ID}. {explosive4Stocks.headline}</p>
             {VOL ? <p>How much is volatility: the model's miss score (Brier, lower is better) was {VOL.model.toFixed(4)} against {VOL.base.toFixed(4)} for always saying the average; recent swings alone scored {VOL.vol.toFixed(4)}, which is {Math.round(VOL.share * 100)}% of the model's gain.</p> : null}
+            {AUDIT ? <p title={`Register ${AUDIT_ID}: diagnostic, published either way`}>{AUDIT.topTen} {AUDIT.relative}</p> : null}
+            {AUDIT ? <p className="text-muted">{AUDIT.audit}</p> : null}
             <p>The model's own live record: register {FORWARD_ID}. The top-10 scorecard: register {TOP_ID}. The rules every later version must follow (a fixed number of tries, new months only, stricter bars for anything signed): register {RULES_ID}.</p>
             <p className="text-muted">Tested on stocks still listed today, so companies that failed are missing from the history. Size, not direction. A list of past patterns, not advice; no orders, no sizing.</p>
           </div>
