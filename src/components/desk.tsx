@@ -1,5 +1,7 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PartLoading, TabShell } from "@/components/tab-shell";
+import { afterPaint } from "@/lib/after-paint";
+import { TAB_SWITCH_EVENT } from "@/lib/version-check";
 import { withTick } from "@/lib/kpi";
 import { askedMarket } from "@/lib/market-address";
 import { forecastIssueNote } from "@/lib/display-text";
@@ -321,31 +323,17 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
   // Today and then swaps to its own page.
   const [tab, setTab] = useState<Tab>(initialTab);
   // A page switch paints the page's shell first (title, question, sections coming, what is loading) and draws the
-  // heavy body on the next task, after that paint, so the body is never blank while a big page builds. Before the
+  // heavy body on the next task, after that paint (src/lib/after-paint.ts), so the body is never blank while a big page builds. Before the
   // first client paint, pages other than Today show their shell too (the server's HTML included). A plain timer, not a
   // React transition: the price stream's frequent updates would keep restarting a transition render.
   const [bodyTab, setBodyTab] = useState<Tab>(initialTab);
   const [painted, setPainted] = useState(false);
-  useEffect(() => {
-    let timer = 0;
-    const frame = requestAnimationFrame(() => {
-      timer = window.setTimeout(() => setPainted(true), 0);
-    });
-    return () => {
-      cancelAnimationFrame(frame);
-      window.clearTimeout(timer);
-    };
-  }, []);
+  // afterPaint does not depend on a repaint happening: a tab opened in the background (or read by a crawler) never
+  // repaints, and used to stay on the shell for ever (2026-12-12).
+  useEffect(() => afterPaint(() => setPainted(true)), []);
   useEffect(() => {
     if (bodyTab === tab) return;
-    let timer = 0;
-    const frame = requestAnimationFrame(() => {
-      timer = window.setTimeout(() => setBodyTab(tab), 0);
-    });
-    return () => {
-      cancelAnimationFrame(frame);
-      window.clearTimeout(timer);
-    };
+    return afterPaint(() => setBodyTab(tab));
   }, [tab, bodyTab]);
   const shell = (!painted && tab !== "today") || bodyTab !== tab;
   const [liveSeen, setLiveSeen] = useState(false);
@@ -849,7 +837,11 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
     }
     const query = params.toString();
     const next = `${window.location.pathname}${query ? `?${query}` : ""}`;
-    if (next !== `${window.location.pathname}${window.location.search}`) window.history.pushState(null, "", next);
+    if (next !== `${window.location.pathname}${window.location.search}`) {
+      window.history.pushState(null, "", next);
+      // An old page asks whether a new build is out before it asks for this tab's code (src/lib/version-check.ts).
+      window.dispatchEvent(new Event(TAB_SWITCH_EVENT));
+    }
   }, [tab, selected]);
 
   useEffect(() => {

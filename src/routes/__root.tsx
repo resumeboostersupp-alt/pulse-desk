@@ -4,6 +4,7 @@ import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import { FamilyBadge } from "@/components/family-badge";
 import { StaleBuildReload } from "@/components/stale-build-reload";
 import { NewVersionNotice } from "@/components/new-version-notice";
+import { STALE_BUILD_HEAD_SCRIPT } from "@/lib/stale-build";
 import appCss from "../styles.css?url";
 
 const APP_NAME = "Pulse Desk";
@@ -33,6 +34,8 @@ export const Route = createRootRoute({
   component: () => (
     <html lang="en" suppressHydrationWarning>
       <head>
+        {/* First in the head, so it is listening before any site script is asked for (src/lib/stale-build.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: STALE_BUILD_HEAD_SCRIPT }} />
         <HeadContent />
       </head>
       <body>

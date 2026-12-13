@@ -8,6 +8,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 
 export const CHANGELOG: Release[] = [
   {
+    date: "2026-12-13",
+    title: "A deploy can no longer leave a browser stuck on \"Loading…\"",
+    changes: [
+      { kind: "fix", text: "On December 12, while a new version was going out, a browser that asked for the new version's script files a moment too early was told they did not exist and to keep that answer for a year. From then on every page in that browser sat on \"Loading…\" with no message, until its cache was cleared. A script file that is not there is now answered \"not found, keep nothing\"; only a file that is there is kept for a year. If your browser is still stuck from that evening, a hard reload (Shift and reload) clears it." },
+      { kind: "fix", text: "When a script file fails to load for any reason, the page now says \"The site was updated: reload\" with a Reload button, and reloads by itself once. If the reload does not help it stays on the message; it never reloads in a loop. This works even when the very first script is the one that failed, which the earlier check could not see." },
+      { kind: "fix", text: "A page left open while a new version went out now notices it the next time you switch tabs inside it (it asks at most once a minute) and loads the new version straight onto the tab you chose, instead of asking for files that are no longer there." },
+      { kind: "fix", text: "A page opened in a background browser tab used to stay on its loading outline until the tab was brought to the front. It now fills in without waiting to be looked at." },
+    ],
+  },
+  {
     date: "2026-12-12",
     title: "New tab: Dividends",
     changes: [

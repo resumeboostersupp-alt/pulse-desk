@@ -1,34 +1,40 @@
 import { useEffect, useRef, useState } from "react";
-import { BUILD_ID, isNewerBuild } from "@/lib/build-id";
-
-const CHECK_MS = 5 * 60_000;
-/** Back after this long in another tab or app: reload straight away instead of asking. */
-const AWAY_MS = 60_000;
+import { BUILD_ID } from "@/lib/build-id";
+import { AWAY_MS, TAB_SWITCH_EVENT, VERSION_CHECK_MS, versionAction, versionCheckDue, type CheckReason } from "@/lib/version-check";
 
 /**
  * Tells an open page that the site has been updated (2026-12-07). It asks /api/version every five minutes and when
  * the page comes back into view. Coming back after a minute or more away, it reloads at once (nothing is being read
  * on screen); otherwise it shows a bar with a Reload button, so a reload never interrupts someone mid-read.
+ * 2026-12-13: a switch to another tab inside the page asks too (at most once a minute) and reloads straight onto the
+ * tab chosen when a newer build is out, before the old page asks for code the host no longer serves
+ * (src/lib/version-check.ts).
  */
 export function NewVersionNotice() {
   const [ready, setReady] = useState(false);
   const hiddenAt = useRef<number | null>(null);
+  const lastCheckAt = useRef<number | null>(null);
   useEffect(() => {
     if (BUILD_ID === "dev") return;
     let stopped = false;
-    const check = async (back: boolean) => {
+    const check = async (reason: CheckReason) => {
+      if (!versionCheckDue(reason, lastCheckAt.current, Date.now())) return;
+      lastCheckAt.current = Date.now();
       try {
         const res = await fetch("/api/version", { cache: "no-store" });
         if (!res.ok) return;
         const { build } = (await res.json()) as { build?: unknown };
-        if (stopped || !isNewerBuild(BUILD_ID, build)) return;
-        if (back) window.location.reload();
-        else setReady(true);
+        if (stopped) return;
+        const action = versionAction(BUILD_ID, build, reason);
+        if (action === "reload") window.location.reload();
+        else if (action === "notice") setReady(true);
       } catch {
         /* offline or the server is busy: try again at the next check */
       }
     };
-    const timer = window.setInterval(() => void check(false), CHECK_MS);
+    const timer = window.setInterval(() => void check("timer"), VERSION_CHECK_MS);
+    const onTabSwitch = () => void check("tab-switch");
+    window.addEventListener(TAB_SWITCH_EVENT, onTabSwitch);
     const onVisible = () => {
       if (document.visibilityState === "hidden") {
         hiddenAt.current = Date.now();
@@ -36,13 +42,14 @@ export function NewVersionNotice() {
       }
       const away = hiddenAt.current != null && Date.now() - hiddenAt.current >= AWAY_MS;
       hiddenAt.current = null;
-      void check(away);
+      void check(away ? "back" : "visible");
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       stopped = true;
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener(TAB_SWITCH_EVENT, onTabSwitch);
     };
   }, []);
   if (!ready) return null;
