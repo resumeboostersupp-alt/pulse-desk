@@ -384,7 +384,7 @@ test("Kalshi's series sources stand in where a Kalshi rule names none, and make 
 test("debug2: a kept set's price line gives the whole set's cost in dollars, never one contract's price in cents", () => {
   const locks = [{ kind: "cross", venue: "kalshi", title: "2028 Democratic presidential nominee (In 2028): Raphael Warnock", legs: [{ event: "2028 Democratic presidential nominee (In 2028)", url: "u1" }, { event: "Democratic Presidential Nominee 2028", url: "u2" }], labels: [], profit: 39.32, outlay: 4529.68, checkedAt: iso(NOW - 1 * MIN), url: "u1" }];
   const r = buildBestBets(input({ locks }), NOW).rows[0];
-  const line = priceLine(r);
+  const line = priceLine(r) ?? "";
   assert.match(line, /\$4,529\.68/);
   assert.match(line, /\$4,569\.00/);
   assert.doesNotMatch(line, /¢/);

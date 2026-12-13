@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-13",
+    title: "Politics pairs the right questions across the two exchanges, and kept sets show their cost in dollars",
+    changes: [
+      { kind: "fix", text: "Politics \"On both exchanges\" paired Kalshi's 2028 election winner with Polymarket's \"Who will announce a presidential run\" and Kalshi's \"Who will run for the Democratic nomination\" with Polymarket's election winner, so the page led with gaps of 90 points that were two different questions. Questions now pair by the closest titles first, and two questions that list the same people but price most of them more than 15 points apart are not shown as one." },
+      { kind: "fix", text: "Best bets and the Today card drew a kept set (bets that pay whatever happens) as one contract at prices like \"2513788.6¢\": that was the whole set's cost in dollars. They now say what the whole set costs and pays, in dollars." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Every market page: what the experts and the media are saying, side by side",
     changes: [
       { kind: "feature", text: "In Simple reading the block starts with three plain lines: what it says (the experts' blend and how many independent stories), what it means (the two sides are kept apart, and whether they point opposite ways), and how much to trust it: not tested yet, with a link to the record." },
