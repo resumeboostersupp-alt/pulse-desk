@@ -128,6 +128,18 @@ export function trendFacts(days: readonly string[], adj: readonly number[], raw:
   };
 }
 
+// ------------------------------------------------------------------ the page's stored view
+
+export type SetupView = {
+  v: 1;
+  /** The wide list's session and the wide view's build time this was built from. */
+  day: string;
+  wideAt: string;
+  builtAt: string;
+  rows: Record<string, SetupCompact>;
+  /** How many rows each source covered, for the page's "what was read" line. */
+  read: { trend: number; squeeze: number; report: number; insider: number; filings: number; members: number };
+
 // ------------------------------------------------------------------ the six parts
 
 export type PartState = "for" | "against" | "neutral" | "unread";

@@ -12,11 +12,12 @@ import type { Sql } from "./db.ts";
 import { contextRow, type StoredContext } from "./cheap-context.ts";
 import { nextReport } from "./growth-row.ts";
 import { nextSession, sessionsBetween } from "./nyse-calendar.ts";
+export type { SetupView } from "./under10-setup.ts";
 import { WIDE_VIEW_KEY, type WideView } from "./under10-wide.ts";
 import {
   SETUP_FIRST_DAY, SETUP_KIND, SETUP_VIEW_KEY,
   compactOf, gradeH20, gradeH60, inputsOf, labelOf, setupOf, setupRecord, setupTally, trendFacts,
-  type FilingRisks, type NameLabel, type SetupCompact, type SetupGrade, type SetupInputs, type SetupRec, type SetupTally,
+  type FilingRisks, type NameLabel, type SetupCompact, type SetupGrade, type SetupInputs, type SetupRec, type SetupTally, type SetupView,
 } from "./under10-setup.ts";
 
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
@@ -28,15 +29,6 @@ async function kvSet(sql: Sql, key: string, value: unknown): Promise<void> {
   await sql`insert into kv (key, value, at) values (${key}, ${JSON.stringify(value)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
 }
 
-export type SetupView = {
-  v: 1;
-  /** The wide list's session and the wide view's build time this was built from. */
-  day: string;
-  wideAt: string;
-  builtAt: string;
-  rows: Record<string, SetupCompact>;
-  /** How many rows each source covered, for the page's "what was read" line. */
-  read: { trend: number; squeeze: number; report: number; insider: number; filings: number; members: number };
   tally: SetupTally | null;
 };
 

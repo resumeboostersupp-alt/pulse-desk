@@ -20,6 +20,9 @@ import { GrowthCardFor } from "@/components/growth-card";
 import { useCatalystIndex } from "@/components/catalysts";
 import { SqueezeChips, useSqueezeMap } from "@/components/squeeze-watch";
 import { marketHref } from "@/lib/market-address";
+// u10explode stage B (2026-12-13): setup parts, risk flags, screens and the drawer summary (under10-setup.tsx).
+import { SetupCell, SetupNote, SetupScreens, SetupSummary, passesScreen, useSetupView, useSetups } from "@/components/under10-setup";
+import type { ScreenKey } from "@/lib/under10-setup";
 
 const money = (x: number) => (Number.isFinite(x) ? `$${x.toFixed(x < 2 ? 3 : 2)}` : "–");
 const pct0 = (x: number | null) => (x == null || !Number.isFinite(x) ? "–" : x >= 9 ? ">10x" : fmtPct(x, 0));
@@ -48,6 +51,9 @@ export function Under10Wide() {
   const [sort, setSort] = useState<{ key: string; dir: SortDir }>({ key: "dv", dir: "desc" });
   const [open, setOpen] = useState<string | null>(null);
   const sq = useSqueezeMap();
+  const setupLoad = useSetupView();
+  const setups = useSetups(load?.view?.rows, setupLoad.view);
+  const [screen, setScreen] = useState<ScreenKey | null>(null);
   const idx = useCatalystIndex()?.index ?? null;
   const today = newYorkNow(Date.now()).day;
   const view = load?.view ?? null;
@@ -67,16 +73,17 @@ export function Under10Wide() {
     { key: "hi", label: "Next quarter vs a year ago", numeric: true, value: (r) => (r.lo != null && r.hi != null ? (r.lo + r.hi) / 2 : null), title: "The range for next quarter's revenue against the same quarter a year ago (8 in 10 past cases landed inside a range drawn this way), with the range's own test badge" },
     { key: "runway", label: "Cash runway", numeric: true, value: runwayValue, title: "Cash over the latest quarter's operating outflow. Ignores debt and money the company could raise." },
     { key: "shares", label: "Shares in a year", numeric: true, right: true, value: (r) => r.shares, title: "Change in shares outstanding over about a year, from SEC filings. A change over +1,000% is a split or a change of units between two filings, not new shares: it reads \"not comparable\" and is left out of sorts and filters." },
+    { key: "setup", label: "Setup", numeric: true, value: (r) => setups.get(r.s)?.setup.net ?? null, title: "Six stated parts (business, share count, price trend, squeeze fuel, report ahead, insider buying), each for, against, neutral or not read; sorts by parts for minus parts against. Untested: a count, not a score. Avoid flags in amber." },
     { key: "sq", label: "Squeeze", numeric: true, value: (r) => sq?.get(r.s)?.score ?? null, title: "The short squeeze watch's reading, where it scored the stock this session" },
     { key: "rep", label: "Next report", numeric: false, value: (r) => reportOf(r)?.date ?? null },
   ];
   const sectors = useMemo(() => [...new Set((view?.rows ?? []).map((r) => r.sec).filter(Boolean))].sort(), [view]);
   const shown = useMemo(() => {
-    const rows = (view?.rows ?? []).filter((r) => passesWide(r, filters));
+    const rows = (view?.rows ?? []).filter((r) => passesWide(r, filters) && passesScreen(setups.get(r.s), screen));
     const col = cols.find((c) => c.key === sort.key) ?? cols[4];
     return sortRows(rows, col.value, sort.dir);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, filters, sort, sq, idx]);
+  }, [view, filters, sort, sq, idx, setups, screen]);
   const at = open ? shown.findIndex((r) => r.s === open) : -1;
   const openRow = at >= 0 ? shown[at] : null;
   const c = view?.counts ?? null;
@@ -123,16 +130,17 @@ export function Under10Wide() {
                 </button>
               ))}
               <input type="search" value={filters.search} onChange={(e) => set({ search: e.target.value })} placeholder="Search symbol or name" aria-label="Search the list" className="min-h-8 w-full rounded-md border border-border bg-surface px-2 sm:w-52" />
-              {filtered && <button type="button" onClick={() => setFilters(NO_FILTERS)} className="min-h-8 text-muted underline decoration-border underline-offset-2 hover:text-fg">Clear filters</button>}
+              {(filtered || screen) && <button type="button" onClick={() => { setFilters(NO_FILTERS); setScreen(null); }} className="min-h-8 text-muted underline decoration-border underline-offset-2 hover:text-fg">Clear filters</button>}
               <span className="ml-auto flex items-center gap-2">
                 <span className="text-muted">{n(shown.length)} of {n(view.rows.length)}</span>
                 <CsvButton
                   name={`under-10-all-${view.day}`}
-                  header={["Ticker", "Name", "Sector", "Price", "Day change", "Dollar volume", "Revenue growth (yoy)", "Latest quarter", "Growth to continue", "Chance next quarter beats a year ago", "Chance badge", "Expected low", "Expected high", "Range badge", "Runway (quarters)", "No cash burn", "Shares in a year", "Squeeze score", "Next report", "Under $10 since", "Now above $10 since", "Figures"]}
-                  rows={shown.map((r) => [r.s, r.n, r.sec, r.p, r.chg, r.dv, r.yoy, r.end, r.verdict, r.pGrow, r.badge, r.lo, r.hi, r.rangeBadge, r.runway, r.noBurn ? "yes" : "", r.shares, sq?.get(r.s)?.score ?? "", reportOf(r)?.date ?? "", r.since ?? `before ${view.started}`, r.above ?? "", r.st === "ok" ? "on file" : r.st === "unread" ? QUEUED : "no usable quarters"])}
+                  header={["Ticker", "Name", "Sector", "Price", "Day change", "Dollar volume", "Revenue growth (yoy)", "Latest quarter", "Growth to continue", "Chance next quarter beats a year ago", "Chance badge", "Expected low", "Expected high", "Range badge", "Runway (quarters)", "No cash burn", "Shares in a year", "Setup parts for", "Setup parts against", "Setup parts read", "Avoid flag", "Risk flags", "Squeeze score", "Next report", "Under $10 since", "Now above $10 since", "Figures"]}
+                  rows={shown.map((r) => [r.s, r.n, r.sec, r.p, r.chg, r.dv, r.yoy, r.end, r.verdict, r.pGrow, r.badge, r.lo, r.hi, r.rangeBadge, r.runway, r.noBurn ? "yes" : "", r.shares, setups.get(r.s)?.setup.nFor ?? "", setups.get(r.s)?.setup.nAgainst ?? "", setups.get(r.s)?.setup.nRead ?? "", setups.get(r.s)?.setup.avoid == null ? "" : setups.get(r.s)!.setup.avoid ? "yes" : "no", (setups.get(r.s)?.setup.flags ?? []).map((f) => f.text).join("; "), sq?.get(r.s)?.score ?? "", reportOf(r)?.date ?? "", r.since ?? `before ${view.started}`, r.above ?? "", r.st === "ok" ? "on file" : r.st === "unread" ? QUEUED : "no usable quarters"])}
                 />
               </span>
             </div>
+            <SetupScreens setups={setups} screen={screen} onScreen={setScreen} view={setupLoad.view} />
             <div className="mt-2">
               <WindowedTable
                 rows={shown}
@@ -195,6 +203,7 @@ export function Under10Wide() {
                           <td className={`whitespace-nowrap py-1.5 pr-3 text-right font-mono ${r.shares != null && r.shares > 0.2 ? "text-down" : ""}`}>{sharesWords(r)}</td>
                         </>
                       )}
+                      <td className="py-1.5 pr-3 text-[11px]"><SetupCell x={setups.get(r.s)} /></td>
                       <td className="py-1.5 pr-3" onClick={(e) => e.stopPropagation()}><SqueezeChips symbol={r.s} map={sq} /></td>
                       <td className={`whitespace-nowrap py-1.5 pr-3 ${rep?.late ? AMBER : "text-muted"}`} title={rep ? `${rep.text} (${rep.basis})` : undefined}>{reportCell(rep)}</td>
                     </tr>
@@ -203,6 +212,7 @@ export function Under10Wide() {
               />
               {shown.length === 0 && <p className="mt-2 text-sm text-muted">No stock on the list matches these filters.</p>}
             </div>
+            <SetupNote view={setupLoad.view} />
             <p className="mt-2 text-xs text-muted">
               Prices are the regular-session close of {view.day} from the day&apos;s listing; dollar volume is that close times the session&apos;s volume on every exchange. Revenue growth is the latest filed quarter against the same quarter a year earlier, from the company&apos;s SEC filings. &quot;Growth to continue&quot; is the card&apos;s model reading: the chance did not pass its history test and is labelled so; the expected range passed its own. Runway is cash over the latest quarter&apos;s operating outflow. A description of filed figures with labelled estimates; no advice. {NO_LIVE_RECORD[0].toUpperCase()}{NO_LIVE_RECORD.slice(1)}.
             </p>
@@ -216,6 +226,7 @@ export function Under10Wide() {
             onClose={() => setOpen(null)}
             onStep={(by) => setOpen(shown[Math.min(shown.length - 1, Math.max(0, at + by))].s)}
           >
+            <SetupSummary row={openRow} x={setups.get(openRow.s)} view={setupLoad.view} />
             <GrowthCardFor key={openRow.s} symbol={openRow.s} name={openRow.n} heading={false} />
             <p className="mt-2 text-xs text-muted">
               <a href={marketHref(openRow.s)} className="underline decoration-border underline-offset-2 hover:text-fg hover:decoration-fg">Open {openRow.s}&apos;s page</a> for its chart, filings, options and news. {NO_LIVE_RECORD[0].toUpperCase()}{NO_LIVE_RECORD.slice(1)}.

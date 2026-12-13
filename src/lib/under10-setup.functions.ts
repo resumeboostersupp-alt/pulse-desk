@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import type { SetupView } from "@/lib/under10-setup.server";
+import type { SetupView } from "@/lib/under10-setup";
 
 /**
  * The wide Under $10 list's setup parts, risk facts and forward tally: one kv read per page view, precomputed by the

@@ -270,6 +270,17 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-13",
+    title: "Under $10, all stocks: six stated setup parts per stock, risk flags, one-click screens and a one-screen summary",
+    changes: [
+      { kind: "feature", text: "Every stock on the \"All stocks under $10\" list now has a Setup column: six parts, each read as for, against, neutral or not read by a rule written down first. Business (revenue on a year ago and cash runway), share count (dilution over a year), price trend (against its 50-day and 200-day averages, from a year of stored closes), squeeze fuel (the squeeze watch's own score), a report due within 28 days, and insider buying on the market. The column shows the count (\"3 for, 1 against\"), never a blended score, and sorts by parts for minus parts against. Hover a cell for each part's fact." },
+      { kind: "feature", text: "Risk flags are first-class: a heavy share-count rise is named as regular or serial dilution, under two or four quarters of cash, going-concern doubt, an exchange listing notice, share-offering papers, a reverse split, and how many sessions in a row the stock has closed under $1. The four that make up the \"avoid\" flag show in amber on the row." },
+      { kind: "feature", text: "Six one-click screens above the table, each with its count and how many stocks it could not judge: Growing and funded, Squeeze candidates, Report inside 20 sessions, Breaking out (a 61-session closing high above the 50-day average; volume history is not stored for most stocks, so it does not say \"on volume\"), Beaten down with insiders buying, and Avoid: heavy diluters or going concern. Screens are filters, not tested lists. The CSV now carries the setup counts, the avoid flag and the risk flags." },
+      { kind: "feature", text: "A row's drawer opens on a one-screen summary: the company and sector, its three strongest facts, its three biggest risks, the next report, and the six parts with their rules, above the full growth card." },
+      { kind: "model", text: "A forward record starts with the December 14 session (register 2026-12-13-under10-setup-forward, written down before any code): each session, every wide-list stock's six parts and avoid flag are stored, and graded on stored closes 20 and 60 sessions later. It tests whether the top fifth by count beats the rest after costs, and whether avoid-flagged stocks fall 25% more often, at the stricter bar for signed claims (t above 3). Until it is judged, every part, count and screen says untested." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Live prices reconnect on their own: no stream is ever given up on",
     changes: [
       { kind: "fix", text: "The live price streams (Yahoo for stocks, funds, futures and currencies; Coinbase and Kraken for coins; Pyth where the site has its key) could all read \"down, reconnecting\" and stay that way until the page was reloaded: after six refusals in a row a stream was given up on for good, and nothing brought it back when the network returned or the computer woke. Now a stream is never given up on. After the quick retries it is tried again every 30 seconds, growing to about 5 minutes, with a little randomness so many open pages do not all knock at once." },
