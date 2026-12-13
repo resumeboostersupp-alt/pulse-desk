@@ -258,6 +258,7 @@ const ExplosiveAssets = lazy(() => import("@/components/explosive-assets").then(
 const ExplosiveV3 = lazy(() => import("@/components/explosive-v3").then((m) => ({ default: m.ExplosiveV3 })));
 const ExplosiveV2 = lazy(() => import("@/components/explosive-v2").then((m) => ({ default: m.ExplosiveV2 })));
 // Explosive round 4 (2026-12-08): the ranked "Most likely to move big" lists and the market page's line.
+const ExplosiveToday = lazy(() => import("@/components/explosive-today").then((m) => ({ default: m.ExplosiveToday })));
 const BigMoveList = lazy(() => import("@/components/explosive4").then((m) => ({ default: m.BigMoveList })));
 const WhatMovesStocks = lazy(() => import("@/components/catalyst-study").then((m) => ({ default: m.WhatMovesStocks })));
 const ExplodeNext = lazy(() => import("@/components/catalyst-explode").then((m) => ({ default: m.ExplodeNext })));
@@ -1488,7 +1489,10 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
       { tab: "fx", id: "context", title: "Currencies in context", node: <FxExtra board={board} onOpen={openBoardId} /> },
       { tab: "fx", id: "sweep2", title: "More currency readings", span: 6, node: <FxSweep2Card /> },
       { tab: "fx", id: "sweep", title: "Central banks and carry", span: 6, node: <FxSweepCard /> },
-      { tab: "exploder", id: "bigmove", title: "Most likely to move big", cap: true, node: <Suspense fallback={<PartLoading name="Most likely to move big" rows={8} />}><BigMoveList onOpenStock={openBreakout} onOpenBoard={openBoardId} /></Suspense> },
+      // u10explode stage A (2026-12-12): "Today's 10" leads the tab; the full stock list follows; the coin and futures lists (whose score failed its test) sit in the "Coins and other assets" sub-tab. Nothing is removed.
+      { tab: "exploder", id: "today", title: "Today's 10", node: <Suspense fallback={<PartLoading name="Today's 10" rows={8} />}><ExplosiveToday onOpen={openBreakout} /></Suspense> },
+      { tab: "exploder", id: "bigmove", title: "Every scored stock: most likely to move big", cap: true, node: <Suspense fallback={<PartLoading name="Every scored stock: most likely to move big" rows={8} />}><BigMoveList groups={["stocks"]} onOpenStock={openBreakout} onOpenBoard={openBoardId} /></Suspense> },
+      { tab: "exploder", id: "bigmoveassets", title: "Coins, futures and currencies: most likely to move big", cap: true, node: <Suspense fallback={<PartLoading name="Coins, futures and currencies: most likely to move big" rows={8} />}><BigMoveList groups={["coins", "futures"]} onOpenStock={openBreakout} onOpenBoard={openBoardId} /></Suspense> },
       { tab: "exploder", id: "assets", title: "Coins and other assets: going up or down?", cap: true, node: <Suspense fallback={<PartLoading name="Coins and other assets: going up or down?" />}><ExplosiveAssets board={board} onOpenCoin={openBreakout} onOpenBoard={openBoardId} /></Suspense> },
       { tab: "exploder", id: "week", title: "This week's stock list", cap: true, node: <Suspense fallback={<PartLoading name="This week's stock list" rows={8} />}><ExplosiveV2 onOpen={openBreakout} /></Suspense> },
       { tab: "exploder", id: "board", title: "Explosive stocks & assets", cap: true, node: <Suspense fallback={<PartLoading name="Explosive stocks & assets" rows={8} />}><ExplosiveBoard onOpen={openBreakout} /></Suspense> },

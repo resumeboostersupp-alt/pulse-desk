@@ -52,7 +52,7 @@ export function verdictOf(group: E4Group): { show: boolean; chip: string; tone: 
   const show = g.showNumber;
   const p = g.primary;
   const line = `Register ${id}, ${GROUP_WORDS[group].ru}: ${g.verdict.toUpperCase()}. Held-out months: Brier ${p.arms?.model?.brier?.toFixed(4) ?? "–"} vs the base rate ${p.arms?.base?.brier?.toFixed(4) ?? "–"}; ${p.judge?.big ?? "–"} big moves in ${p.judge?.rows ?? "–"} rows.`;
-  if (show) return { show: true, chip: g.verdict === "passed" ? "passed on history · live check pending" : "passed in part", tone: "up", title: `${line} Shown as a calibrated chance. The pass came after a fitting bug was fixed once the first result was known, so the live record that starts 2026-12-09 is the clean check.` };
+  if (show) return { show: true, chip: g.verdict === "passed" ? "size test passed on history · live check pending" : "passed in part", tone: "up", title: `${line} Shown as a calibrated chance. The pass came after a fitting bug was fixed once the first result was known, so the live record that starts 2026-12-09 is the clean check.` };
   return { show: false, chip: "failed its test", tone: "down", title: `${line} Not better than the base rate on later history, so only the order is shown, not a chance.` };
 }
 
@@ -91,7 +91,7 @@ function Row({ row, rank, show, chip, graded, onOpenStock, onOpenBoard }: { row:
         </button>
         <LiveQuote id={row.id} kind={kind} fallback={{ price: row.price, asOf: dayCloseAt(row.barDay, kind) }} prefix={row.group === "stocks" ? "$" : ""} digits={row.price < 1 ? 4 : 2} className="text-xs" />
         {show ? <b className="tabular-nums" title={`Calibrated chance of ${GROUP_WORDS[row.group].move}`}>{inHundred(row.p)}</b> : null}
-        <Pill tone="muted" title="No direction test was registered for this list, so it says only how big, not which way.">either way</Pill>
+        <Pill tone="muted" title="No up-or-down test has passed for this list, so it says only how big, not which way. The chance is for a move either way.">{row.group === "stocks" ? "direction not known" : "either way"}</Pill>
         <span className="text-xs text-muted" title={dayWords(GROUP_WORDS[row.group].move)}>±{row.movePct.toFixed(row.movePct < 10 ? 1 : 0)}%</span>
         <span className="detail-only text-xs" title={chip.title}><TrustLine trust={line.trust} compact /></span>
       </div>

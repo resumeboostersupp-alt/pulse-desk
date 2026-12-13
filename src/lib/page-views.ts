@@ -398,15 +398,15 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
   exploder: {
     fallback: "top",
     views: [
-      { key: "top", label: "Most likely to move", hint: "Most likely to move big: the ranked list", words: "big move ranked list" },
+      { key: "top", label: "Most likely to move", hint: "Today's 10 with reasons, risks and whether each trades; then every scored stock", words: "big move ranked list today top 10 ten scorecard new" },
       { key: "board", label: "Explosive board", hint: "Explosive stocks & assets: today's flags, and this week's stock list", words: "flags today week list" },
-      { key: "assets", label: "Coins and other assets", hint: "Coins and other assets: going up or down?", words: "crypto coins futures direction" },
+      { key: "assets", label: "Coins and other assets", hint: "Coins and other assets: going up or down? Their big-move lists", words: "crypto coins futures direction big move" },
       { key: "drivers", label: "What's pushing them", hint: "What's pushing these stocks", words: "drivers why moving" },
       { key: "squeeze", label: "Squeeze watch", hint: "Short squeeze watch", words: "short squeeze interest borrow" },
       { key: "breakout", label: "Breakout rules", hint: "What trips the breakout rules today", words: "breakout radar rules" },
       { key: "research", label: "Research and trials", hint: "Research behind this tab; late-stage drug trials finishing soon", words: "research study lifecycle trials fda" },
     ],
-    cards: { bigmove: "top", board: "board", week: "board", assets: "assets", drivers: "drivers", squeeze: "squeeze", radar: "breakout", research: "research", trials: "research" },
+    cards: { today: "top", bigmove: "top", bigmoveassets: "assets", board: "board", week: "board", assets: "assets", drivers: "drivers", squeeze: "squeeze", radar: "breakout", research: "research", trials: "research" },
   },
   cheap: {
     fallback: "growing",

@@ -8,6 +8,19 @@ export type Release = { date: string; title: string; changes: Change[] };
 
 export const CHANGELOG: Release[] = [
   {
+    date: "2026-12-12",
+    title: "Explosive tab: Today's 10, with what could sink each stock, whether it trades, and a scorecard against the most volatile stocks",
+    changes: [
+      { kind: "feature", text: "Explosive stocks & assets now opens on \"Today's 10\": the ten stocks with the highest chance of a 25% move either way within 10 trading days. Each row gives the size chance and, on its own line, the direction: not known, because no up-or-down test has passed. Under that: why the stock is on the list, the facts on file (short interest, short-sale share, a coverage spike, an earnings date), what could sink it (share-offering papers, going-concern doubt, a reverse split, an exchange listing notice, a rising share count, under four quarters of cash, thin trading), and whether it can be traded (dollars changing hands a day, and what one cent is as a share of the price). A stock whose filings the site has not read says so instead of reading clean." },
+      { kind: "feature", text: "The page now says in one line what the list is drawn from: the top of a shortlist of about 110 stocks whose charts the site read that session, picked from about 3,700 eligible, not the top of the market." },
+      { kind: "model", text: "The lead says how much of the model is plain volatility. On the stored test, recent swings alone earn about two thirds of the model's gain over always saying the average; the 20 highest chances a date moved 25% 50 in 100 times, and the 20 most volatile stocks picked with no model, 42 in 100." },
+      { kind: "model", text: "A new forward record starts with the December 14 session (register 2026-12-12-explosive-top10-forward, written down first): each day's 10 and 50 highest chances beside the 10 and 50 stocks that have simply been swinging the most, from the same scored stocks, graded 10 sessions later on the big-move record's own label. If the model's list does no better than the most volatile list, the scorecard will say so. A second entry (2026-12-12-u10explode-ground-rules) fixes the rules for any later version of the model: three tries, new months only, a stricter bar for anything signed." },
+      { kind: "feature", text: "New on the list and gone from it since the session before, and filters for a dollar-volume floor, a price floor and stocks whose filings were read. Filters change what is shown, not the record." },
+      { kind: "fix", text: "Where a row shows both the big-move chance and the squeeze watch's chance of a 25% rise (one stock read 61 in 100 and 4 in 100), a line now says they come from different tests on different samples and cannot be subtracted: the difference is not the chance of a fall. The list's badge now names its subject (\"size test passed on history\"), and stock rows read \"direction not known\"." },
+      { kind: "feature", text: "The coin, futures and currency big-move lists, whose score did not pass its test, moved from the tab's first view to its \"Coins and other assets\" view. Nothing was removed." },
+    ],
+  },
+  {
     date: "2026-12-13",
     title: "Politics pairs the right questions across the two exchanges, and kept sets show their cost in dollars",
     changes: [

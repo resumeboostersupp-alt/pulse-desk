@@ -5103,8 +5103,8 @@
       "kill": "If no cell passes, both indicators stay labelled 'context, not a signal' for good and no card names a side from them.",
       "display": "Until judged: both indicators carry 'Context only: not tested as a signal yet' with a link to this entry. A passing cell lets the card say which reading passed and its mean return after fees; it still names no order or size.",
       "barNote": "Registered 2026-12-13 by the betsmedia3 builder (stage C) with matcher version 3, before any bets run had written a mark under version 3 and before any outcome or later price of such a mark was read. Signals, thresholds, horizons, cells, pass rule, judge date and minimum counts are those of 2026-12-09-bet-media-forward-v2, unchanged; only the matcher version differs (weather questions: whole weather words, and a weather word in the title is not a place). The labelled set holds headlines and event titles only: no price path or outcome."
-      },
-      {
+    },
+    {
       "id": "2026-12-12-bestbets-lockin-forward",
       "registered": "2026-12-12",
       "registeredAt": "2026-12-13T00:30:00Z",
@@ -5235,8 +5235,8 @@
       "kill": "None.",
       "display": "Until PASS: 'Our lean: Yes/No (untested)', ranked last of the five reasons, with an 'Untested' badge carrying this record. NO EDGE: the badge reads 'Did not pass' beside the record; demoting or removing the rows is then the owner's decision, recorded as an amendment. The running record ('Bets listed for this reason have so far: N written down, M settled, ...') is shown on the list and on every row of this reason from the first written row, as description only. No stake, number of shares or order is ever shown. A changed rule is a NEW entry with a new start date; rows already written are never edited.",
       "barNote": "Registered 2026-12-12 by the bestbets builder in the same patch as the recorder, before that patch was merged or deployed and so before any row of kind 'best-bet' existed; no database was read (this machine holds no database credentials and Kalshi is never contacted from it) and no outcome of any row this entry counts was seen. The only stored data looked at was the public picks page's 36 matched pairs on 2026-12-12 22:32 UTC (quotes, not outcomes), to check that names are distinct and that every one of them is set aside under the rules. No constant here was fitted: the ranking weights are the ones printed on the page under 'How this is ranked', written down before any outcome."
-      },
-      {
+    },
+    {
       "id": "2026-12-12-shortage-tightness-history",
       "registered": "2026-12-12",
       "planItem": "owner 2026-12-12: 'add any potential shortages in the commodities tab and which companies stand to benefit' (briefs/shortages-brief.md phase 2 A; research/shortages-design.md section 6).",
@@ -5288,8 +5288,8 @@
       "kill": "No change to the list, the basket rule, the event rule, the comparison funds, costs or horizons for events already written; any change is a new entry and a new record. A pass licenses 'producers have beaten their sector after a Tight reading' with the figures, never an order, a size or advice. A fail or too-few verdict keeps the wording at 'has moved with'.",
       "display": "The Commodities tab's Potential shortages section (who has moved with it), each listed company's page (Exposed to), and the Tests tab.",
       "barNote": "Registered 2026-12-12 before the step that writes events was deployed; no forward record day exists, so no event and no outcome has been seen. The measured sensitivities on the page are descriptions of past windows and are not part of this test."
-      },
-      {
+    },
+    {
       "id": "2026-12-13-datafound-j1-filing-reaction",
       "registered": "2026-12-13",
       "planItem": "research/datafound-plan.md stage C, join J1 (filing day x price reaction), this builder.",
@@ -5313,8 +5313,8 @@
       "passRule": "None: descriptive. Reported as counts and percentiles with the dates covered.",
       "mustAlsoReport": "The date range of halts covered (starts 2026-12-02), how many halts had no listed security, and that the halt feed shows only today's halts plus those still open (halts.ts), so very short pauses on past days may be missing.",
       "display": "Not on a page until the owner asks; if shown, labelled 'what followed past halts (description, not a test)'."
-      },
-      {
+    },
+    {
       "id": "2026-12-12-m5-conformal-stocks-history",
       "registered": "2026-12-12",
       "registeredAt": "2026-12-12T23:30:00Z",
@@ -5628,8 +5628,8 @@
         "the gain against ATR is not available live (no stored highs and lows)"
       ],
       "display": "The block's expected size line and Track record: forward N and status."
-      },
-      {
+    },
+    {
       "id": "2026-12-13-catalysts4-event-study",
       "registered": "2026-12-13",
       "planItem": "owner 2026-12-08 \"Can we look at catalyst events that move stocks the most\" and 2026-12-12 \"upgrade our catalyst identifiers for the best things that will make a stock explode\" (catalysts4 brief, stage B; design research/catalysts4-design.md section 6).",
@@ -5769,6 +5769,40 @@
       "kill": "If the news store stops writing for 20 sessions running, collection pauses and the record is judged on 2027-06-30 with what was counted. A change to SENTIMENT3_VERSION, the cue tables, the outlet tiers or any line here is a new entry.",
       "display": "Until judged: the media column says nothing about whether stance leads or follows the price. IN THE PRICE would add 'stories tend to follow the move' to the column; AHEAD would be shown with the mean and sample, never as advice.",
       "barNote": "Registered 2026-12-13 by the sentiment3 builder before the recorder that writes 'sentiment3-day' was deployed, so before any record, later price or outcome could be read. Not fed to the frozen confluence-v1 rule."
+      },
+      {
+      "id": "2026-12-12-u10explode-ground-rules",
+      "registered": "2026-12-12",
+      "registeredAt": "2026-12-12T23:10Z",
+      "family": "u10explode-2026-12-12",
+      "planItem": "owner 2026-12-12: \"lets also try to upgrade our stocks under 10 and our explosive tab\" (brief u10explode-brief.md; plan research/u10explode-plan.md item 1; research/explode-research-2026-12-08.md section 7 'Before anything: one page of ground rules').",
+      "claim": "None. This entry is not a test. It fixes, before any of them is written or run, the rules that every later entry of the family u10explode-2026-12-12 (the next version of the explosive size model, its diagnostics, and the Under $10 setup parts) must follow.",
+      "why": "The frozen explosive4 model passed on history after one fitting bug was fixed once a first result was known, on a survivor-only universe. A next version tried many ways on the same months would pass by search. Writing the budget and bars down first is the only way a later pass means anything.",
+      "data": "None of its own.",
+      "test": "None. The rules: (1) TRY BUDGET: at most 3 model tries for the next version of the stock size model in this family (a try is any fitted model whose result on outcomes is read: the core close-and-volume version, the contraction ablation, and one spare); a fourth is a new family with its own entry and a stricter bar. (2) NEW MONTHS ONLY: a new version is judged only on rows whose formation session is 2026-12-01 or later; history up to 2026-11 may be used to fit and is never quoted as the new version's test. (3) BARS: any signed (up or down) claim, and anything found by search, needs t > 3.0 with date-clustered errors; a pre-named, unsigned size claim needs t >= 2.0 with the same sign in both halves. (4) MINIMUM SAMPLE: no verdict before 100 events and 30 formation sessions whose windows have closed; before that the wording is 'too few to tell'. (5) MULTIPLE TESTING: Benjamini-Hochberg at q = 0.10 across the family's entries that carry a pass rule. (6) CONTROLS: each fitted model is also run with one placebo input (a random number drawn once per stock and date from a fixed seed) and once with formation dates shuffled across stocks; a placebo that 'helps' at the entry's own bar voids the run. (7) POINT IN TIME: inputs only as stored on or before the formation session; survivorship is stated with a count wherever it cannot be removed. (8) COSTS: any 'after costs' statement uses a fixed 0.5% round trip, or 1% for a stock under $2. (9) explosive4's entries, frozen model, records and verdicts are not edited by anything in this family; a new version is shown beside it as untested and replaces it on screen only after its own registered forward test passes and the owner says so.",
+      "passRule": "None: nothing here can pass or fail. A later entry of the family that breaks one of these rules is void.",
+      "kill": "The rules are not loosened after any result of the family is read. Tightening is a new entry.",
+      "display": "Not shown as a result. The Explosive tab's method fold may link to this entry.",
+      "barNote": "Registered 2026-12-12T23:10Z by the u10explode builder, saved as ~/.config/pulse-desk/patches/u10explode-register.patch, before any script, model or recorder of this family existed and before any outcome was read for it. The only results seen are earlier rounds' published verdicts."
+    },
+    {
+      "id": "2026-12-12-explosive-top10-forward",
+      "registered": "2026-12-12",
+      "registeredAt": "2026-12-12T23:10Z",
+      "family": "u10explode-2026-12-12",
+      "planItem": "owner 2026-12-12: \"lets also try to upgrade our stocks under 10 and our explosive tab\" (brief u10explode-brief.md, Explosive candidate 5: 'a daily forward record of the top 10/50 with realised max move in the window, shown as a running scorecard vs a volatility-matched baseline'; plan research/u10explode-plan.md item 5).",
+      "claim": "Each session, the 10 (and the 50) stocks with the highest frozen explosive4 chance make a 25% move either way within 10 sessions more often than the 10 (and the 50) stocks that have simply been swinging the most, drawn from the same scored names on the same day.",
+      "why": "On history recent swings alone carried about two thirds of explosive4's gain over the base rate (Brier 0.043862 against the model's 0.041891; base rate 0.047985; the 20 highest chances a date moved big 50 in 100 times, the 20 most volatile 42 in 100). A reader looking at 'Today's 10' deserves to know whether the model's ten beat the ten anyone could pick by sorting on volatility. Expected answer: a small difference or none, because the two lists share most of their names.",
+      "data": "FORWARD ONLY, sessions on or after 2026-12-14 (the first session after this entry). Written once per session by the collector step 'explosive today' (estimates kind 'explosive-top-day', subject 'stocks', slot = the session; on conflict nothing is rewritten), only when the Explosive board has finished that session, the same condition explosive4's own stock record uses, so the scored names are the whole list for the day. Four lists of symbols, each from the SAME scored names (the stocks the frozen explosive4 model scored that session): MODEL-10 and MODEL-50, the highest frozen chances (ties by symbol, A first); SWINGS-10 and SWINGS-50, the highest 20-session standard deviation of daily log returns, which is the model's own first input as the board stored it with the chart (ties by symbol). No outside host is asked. The count of scored names and the count of names the two top-10 lists share are written with them.",
+      "test": "Label: the label explosive4's own forward record (2026-12-08-explosive4-forward) gives each stock for that session (a close at least 25% from the session's close, either way, within 10 sessions), read from that record's stored outcome once it is graded; a stock that record could not label is left out of every list and counted. Per graded session: d10 = hit rate of MODEL-10 minus hit rate of SWINGS-10; d50 likewise for the 50s (a session counts for the 10s with at least 30 scored names and for the 50s with at least 100). Mean of d over sessions with a Newey-West t (lag 9, the windows overlap).",
+      "passRule": "Judged once at 60 graded sessions or on 2027-12-31, whichever is first; fewer than 30 graded sessions then: TOO FEW TO TELL. An arm (10s; 50s) PASSES when its mean d is > 0 with t >= 2.0 over all sessions and > 0 in each half. Benjamini-Hochberg at q = 0.10 across the two arms and the family (2026-12-12-u10explode-ground-rules). Otherwise NO EDGE OVER VOLATILITY ALONE. Until then: filling in.",
+      "mustAlsoReport": "Sessions written and graded; per arm the hit rates of both lists and of all scored names; how many names MODEL-10 and SWINGS-10 share on average; the share of each list under $10 and under $2; names left unlabelled; and, as description only, the mean of each list's largest absolute close-to-close move inside the 10 sessions, from the site's stored daily closes where a stock has them (a stock without stored closes is counted, not guessed).",
+      "costs": "None: this compares two lists on the size of the move; it is not a trade and says nothing about direction.",
+      "placebo": "A third list written the same way, RANDOM-10: ten of the scored names chosen by a hash of symbol and session (fixed seed 20261212). MODEL-10 not beating RANDOM-10 at 60 sessions would mean the record or its grading is broken and voids the run.",
+      "power": "Ten names a session and windows that overlap for 10 sessions: 60 sessions hold about 6 independent windows. The two lists share many names, and shared names contribute zero to d. Only a large difference can pass; 'too few to tell' or 'no edge over volatility alone' is the likely reading for months, and it is an answer the page must show.",
+      "kill": "No other list size, baseline, label or horizon after a row is graded: any change is a new entry. A pass is about size only; it never licenses an up or down word.",
+      "display": "Explosive tab, under 'Today's 10': the running count for both lists with sessions and rows graded ('of the model's top 10, N in 100 moved 25%; of the 10 most volatile, M in 100'), marked 'filling in' until judged and 'too few' under 30 graded rows. Never a forecast from this record alone.",
+      "barNote": "Registered 2026-12-12T23:10Z by the u10explode builder, saved as ~/.config/pulse-desk/patches/u10explode-register.patch, before the recorder that writes kind 'explosive-top-day' existed and before any session it could count (the first is 2026-12-14) had opened. explosive4's forward record had 0 graded rows on the site's own tally at that time. That record's entry, lists, grader and verdict are not changed by this entry: this record only re-reads its labels."
     }
   ]
 }

@@ -1,0 +1,226 @@
+import { useMemo, useState, type ReactNode } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { loadExplosiveToday, type TodayLoad } from "@/lib/explosive-today.functions";
+import {
+  DOLLAR_FLOORS, NO_TODAY_FILTERS, PRICE_FLOORS, RULES_ID, TOP_FIRST_DAY, TOP_ID,
+  passesToday, shareWords, shortlistLine, tallyLine, twoChancesLine, volShare,
+  type TodayFilters, type TodayRow, type TodayView,
+} from "@/lib/explosive-today";
+import { explosive4Stocks } from "@/lib/explosive4-results";
+import { FORWARD_ID, STOCKS_ID, inHundred } from "@/lib/explosive4";
+import { usd } from "@/lib/cheap-context";
+import { callFromV2 } from "@/lib/squeeze-rebuilt";
+import { squeezeRebuiltHistory } from "@/lib/squeeze-rebuilt-results";
+import { useSqueezeMap } from "@/components/squeeze-watch";
+import { CopyNote, useStoredRead } from "@/components/ui/stored-copy";
+import { Pill } from "@/components/ui/pill";
+import { Fold } from "@/components/ui/fold";
+import { LiveQuote } from "@/components/ui/live-quote";
+import { EmptyState, Skeleton } from "@/components/ui/states";
+
+// "Today's 10" (u10explode stage A, 2026-12-12). The frozen explosive4 chances, read as a trader with ten minutes
+// needs them: the size chance and, apart from it, what is known about direction (nothing tested); why the name is
+// here; what could sink it; whether it trades; whether it is new. Written in three parts (what it says, what it
+// means, how much to trust it) so the plain-reading kit can wrap it. Register: 2026-12-08-explosive4-stocks-history
+// (the chance), 2026-12-12-explosive-top10-forward (the scorecard), 2026-12-12-u10explode-ground-rules.
+// Not advice: no buy or sell words, no sizing, no orders.
+
+type OpenStock = (m: { id: string; name: string; kind: "equity" }) => void;
+
+const stocksPrimary = explosive4Stocks.groups.find((g) => g.group === "stocks")?.primary ?? null;
+const VOL = volShare(stocksPrimary?.arms as Parameters<typeof volShare>[0]);
+const SHOWN = explosive4Stocks.status === "scored" && !!explosive4Stocks.groups.find((g) => g.group === "stocks")?.showNumber;
+
+const pct1 = (x: number | null) => (x == null ? "–" : `${(x * 100).toFixed(x < 0.0995 ? 1 : 0)}%`);
+
+function useToday() {
+  const ask = useServerFn(loadExplosiveToday);
+  const r = useStoredRead<TodayLoad>("explosive-today", () => ask().catch(() => ({ view: null, unavailable: "The database did not answer." }) as TodayLoad), (load) => !!load.view && !load.unavailable);
+  return { load: r.value, loading: r.loading && !r.value, copyAt: r.copyAt, failed: r.failed };
+}
+
+function Part({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <p className="text-sm">
+      <span className="font-semibold">{label} </span>
+      {children}
+    </p>
+  );
+}
+
+function Row({ row, onOpen, squeezeUp }: { row: TodayRow; onOpen?: OpenStock; squeezeUp: number | null }) {
+  const two = twoChancesLine(row.p, squeezeUp);
+  const moved = row.rankWas == null ? null : row.rankWas - row.rank;
+  return (
+    <li className="border-b border-border py-3 last:border-b-0" data-testid="today-row">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="w-6 text-right text-xs tabular-nums text-muted">{row.rank}</span>
+        <button type="button" onClick={() => onOpen?.({ id: row.id, name: row.name, kind: "equity" })} className="min-h-11 text-left font-semibold hover:underline sm:min-h-0">
+          {row.id}
+          <span className="ml-1.5 font-normal text-muted">{row.name !== row.id ? row.name : ""}</span>
+        </button>
+        <LiveQuote id={row.id} kind="equity" fallback={{ price: row.price, asOf: null }} prefix="$" digits={row.price < 1 ? 4 : 2} staleAge={false} className="text-xs" />
+        {row.isNew ? <Pill tone="accent" title="Not on the list the session before">new today</Pill> : moved != null && Math.abs(moved) >= 10 ? <Pill tone="muted" title={`Place ${row.rankWas} the session before`}>{moved > 0 ? `up ${moved} places` : `down ${-moved} places`}</Pill> : null}
+      </div>
+      <div className="ml-0 mt-1 grid gap-x-6 gap-y-1 text-xs sm:ml-9 sm:grid-cols-2">
+        <div>
+          <span className="text-muted">Big move (25% either way, 10 trading days): </span>
+          {SHOWN ? <b className="tabular-nums">{inHundred(row.p)}</b> : <span>ranked #{row.rank}; no chance shown</span>}
+          <span className="text-muted"> · {SHOWN ? "tested on past data for size; live check running" : "the score did not pass its test"}</span>
+        </div>
+        <div>
+          <span className="text-muted">Direction: </span>
+          <b>not known</b>
+          <span className="text-muted"> · no up-or-down test has passed</span>
+        </div>
+        <div className="sm:col-span-2">
+          <span className="text-muted">Why it is here: </span>
+          {row.reasons.length ? row.reasons.slice(0, 3).join("; ") : "–"}
+          {row.swingsRank != null ? <span className="text-muted"> · #{row.swingsRank} by recent swings alone</span> : null}
+        </div>
+        {row.catalyst || row.context.length || row.helps.length ? (
+          <div className="sm:col-span-2">
+            <span className="text-muted">Facts on file: </span>
+            {[
+              row.catalyst ? `${row.catalyst.what} ${row.catalyst.date}` : null,
+              ...row.context.map((c) => `${c.label}: ${c.value}`),
+              ...row.helps,
+            ].filter(Boolean).join(" · ")}
+            <span className="text-muted"> · facts, not tested as signals</span>
+          </div>
+        ) : null}
+        <div className="sm:col-span-2">
+          <span className="text-muted">What could sink it: </span>
+          {row.risks.length ? row.risks.join(" · ") : row.filingsRead ? "nothing on file among the risks the site reads" : null}
+          {!row.filingsRead ? <span className="text-muted">{row.risks.length ? " · " : ""}filings not read for this stock yet (share sales, going-concern doubt, reverse splits and listing notices are read for the Under $10 lists first)</span> : null}
+        </div>
+        <div className="sm:col-span-2">
+          <span className="text-muted">Can it be traded: </span>
+          {row.dollarVol != null ? `${usd(row.dollarVol)} changes hands a day (20-day average)` : "dollars a day not stored for this session"}
+          {row.tick != null ? <span title="US stocks quote in cents at $1 or more, so the gap between the best bid and offer cannot be smaller than this. The real gap is often wider; the site stores no bids or offers."> · one cent is {pct1(row.tick)} of the price, the least a round trip can cost in spread</span> : null}
+        </div>
+        {two ? <div className="text-muted sm:col-span-2" data-testid="two-chances">{two}</div> : null}
+      </div>
+    </li>
+  );
+}
+
+export function ExplosiveToday({ onOpen }: { onOpen?: OpenStock }) {
+  const { load, loading, copyAt, failed } = useToday();
+  const sq = useSqueezeMap();
+  const [filters, setFilters] = useState<TodayFilters>(NO_TODAY_FILTERS);
+  const [all, setAll] = useState(false);
+  const view = load?.view ?? null;
+  const rows = useMemo(() => (view?.rows ?? []).filter((r) => passesToday(r, filters)), [view, filters]);
+  if (loading) return <Skeleton rows={6} label="Loading today's list" />;
+  if (!view || !view.rows.length) return <EmptyState title="Today's list is not built yet" reason={load?.unavailable ?? view?.note ?? "The collector builds it after each session's reads."} />;
+  const filtered = filters.minDollars > 0 || filters.minPrice > 0 || filters.hideUnread;
+  const shown = all ? rows : rows.slice(0, 10);
+  const under10 = view.rows.slice(0, 10).filter((r) => r.price < 10).length;
+  const nameOf = new Map(view.rows.map((r) => [r.id, r]));
+  const squeezeUp = (id: string) => {
+    const r = sq?.get(id);
+    return r ? callFromV2(r.v2?.p ?? null, r.v2?.sv ?? null, squeezeRebuiltHistory).chance : null;
+  };
+  const set = (patch: Partial<TodayFilters>) => setFilters((f) => ({ ...f, ...patch }));
+  const judged = stocksPrimary?.judge as { rows?: number; big?: number; up?: number; down?: number } | undefined;
+  return (
+    <section className="space-y-3" aria-label="Today's 10" data-testid="explosive-today">
+      <CopyNote at={copyAt} failed={failed} />
+      <div className="space-y-1.5 rounded-xl border border-border bg-surface p-3">
+        <Part label="What it says.">
+          These are the stocks the model gives the highest chance of moving 25% or more, up or down, within the next 10 trading days{view.day ? `, from the ${view.day} close` : ""}.
+        </Part>
+        <Part label="What it means.">
+          A big move is more likely here than elsewhere. Which way is not known: among the big movers in the test, {judged?.up != null ? `${Math.round(judged.up * 100)} in 100 rose and ${Math.round((judged.down ?? 0) * 100)} in 100 fell` : "some rose and some fell"}, in one rising stretch of the market.{" "}
+          {VOL ? `${shareWords(VOL.share).replace(/^./, (c) => c.toUpperCase())} of the model's skill is simply that stocks which have been swinging keep swinging.` : ""}
+        </Part>
+        <Part label="How much to trust it.">
+          {SHOWN ? "Tested and passed on past data, for the size of the move only." : "The score did not pass its test; only the order is shown."}{" "}
+          {VOL && VOL.p20Model != null && VOL.p20Vol != null ? `In that test the 20 highest chances a date moved 25% ${inHundred(VOL.p20Model)} times; the 20 most volatile stocks, picked with no model, ${inHundred(VOL.p20Vol)}.` : ""}{" "}
+          The live check is still running: {tallyLine(view.tally)}
+        </Part>
+        <p className="text-xs text-muted" data-testid="shortlist-line">{shortlistLine(view)}</p>
+        {view.note ? <p className="text-xs text-muted">{view.note}</p> : null}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <label className="flex items-center gap-1">
+          <span className="text-muted">Trading</span>
+          <select className="min-h-11 rounded border border-border bg-surface px-2 sm:min-h-0 sm:py-1" value={filters.minDollars} onChange={(e) => set({ minDollars: Number(e.target.value) })} aria-label="Least dollars traded a day">
+            {DOLLAR_FLOORS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </select>
+        </label>
+        <label className="flex items-center gap-1">
+          <span className="text-muted">Price</span>
+          <select className="min-h-11 rounded border border-border bg-surface px-2 sm:min-h-0 sm:py-1" value={filters.minPrice} onChange={(e) => set({ minPrice: Number(e.target.value) })} aria-label="Lowest share price">
+            {PRICE_FLOORS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </select>
+        </label>
+        <label className="flex min-h-11 items-center gap-1 sm:min-h-0">
+          <input type="checkbox" checked={filters.hideUnread} onChange={(e) => set({ hideUnread: e.target.checked })} />
+          <span>Only stocks whose filings were read</span>
+        </label>
+        <span className="text-muted">{rows.length} of {view.rows.length} stocks{filtered ? " · filters change what is shown here, not the record" : ""}</span>
+      </div>
+
+      <div>
+        <h3 className="text-sm font-semibold">{filtered ? `The ${Math.min(10, rows.length)} highest that pass the filters` : "Today's 10"}</h3>
+        {!filtered ? <p className="text-xs text-muted">{under10} of the 10 trade under $10. Low-priced, thinly traded stocks reach a 25% move most easily and cost the most to trade.</p> : null}
+        {rows.length ? (
+          <ol className="mt-1">
+            {shown.map((r) => <Row key={r.id} row={r} onOpen={onOpen} squeezeUp={squeezeUp(r.id)} />)}
+          </ol>
+        ) : (
+          <p className="mt-1 text-xs text-muted">No stock passes these filters. A stock with no dollar figure stored is hidden by a trading floor.</p>
+        )}
+        {rows.length > 10 ? (
+          <button type="button" className="mt-1 min-h-11 text-xs text-primary hover:underline sm:min-h-0" onClick={() => setAll((a) => !a)}>
+            {all ? "Show the 10" : `Show all ${rows.length} with these facts`}
+          </button>
+        ) : null}
+      </div>
+
+      <div className="rounded-xl border border-border bg-surface p-3 text-xs" data-testid="today-moves">
+        <h3 className="text-sm font-semibold">New on the list and gone from it</h3>
+        {view.prevDay ? (
+          <div className="mt-1 space-y-1">
+            <p>
+              <span className="text-muted">Joined since {view.prevDay} ({view.joined.length}): </span>
+              {view.joined.length ? view.joined.slice(0, 30).map((s) => `${s}${nameOf.get(s) ? ` #${nameOf.get(s)!.rank}` : ""}`).join(", ") : "none"}
+              {view.joined.length > 30 ? ` and ${view.joined.length - 30} more` : ""}
+            </p>
+            <p>
+              <span className="text-muted">Left ({view.left.length}): </span>
+              {view.left.length ? view.left.slice(0, 30).join(", ") : "none"}
+              {view.left.length > 30 ? ` and ${view.left.length - 30} more` : ""}
+            </p>
+            <p className="text-muted">A stock joins or leaves when the site's chart shortlist changes as well as when its chance does, so a change here is not by itself news about the stock.</p>
+          </div>
+        ) : (
+          <p className="mt-1 text-muted">No earlier session's list is stored yet to compare with.</p>
+        )}
+      </div>
+
+      <div className="rounded-xl border border-border bg-surface p-3 text-xs" data-testid="today-scorecard">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="text-sm font-semibold">Has the top 10 been right?</h3>
+          <Pill tone="muted" title={`Register ${TOP_ID}: written down before any session it counts. Judged at 60 graded sessions.`}>filling in</Pill>
+        </div>
+        <p className="mt-1">{tallyLine(view.tally)}</p>
+        <p className="mt-1 text-muted">
+          Each session from {TOP_FIRST_DAY} the model's 10 and 50 highest chances are written down beside the 10 and 50 stocks that have simply been swinging the most, from the same scored stocks, before any later close exists. Ten trading days later both lists are counted the same way. If the model's list does no better than the most volatile list, the page will say so.
+          {view.tally && view.tally.shared10 != null ? ` So far the two top-10 lists share ${view.tally.shared10.toFixed(1)} names a session on average.` : ""}
+        </p>
+        <Fold summary="How this is made" hint="the tests behind the chance and the scorecard" className="mt-2 rounded-lg border border-border">
+          <div className="space-y-1.5 text-xs">
+            <p title={explosive4Stocks.answer}>The chance: register {STOCKS_ID}. {explosive4Stocks.headline}</p>
+            {VOL ? <p>How much is volatility: the model's miss score (Brier, lower is better) was {VOL.model.toFixed(4)} against {VOL.base.toFixed(4)} for always saying the average; recent swings alone scored {VOL.vol.toFixed(4)}, which is {Math.round(VOL.share * 100)}% of the model's gain.</p> : null}
+            <p>The model's own live record: register {FORWARD_ID}. The top-10 scorecard: register {TOP_ID}. The rules every later version must follow (a fixed number of tries, new months only, stricter bars for anything signed): register {RULES_ID}.</p>
+            <p className="text-muted">Tested on stocks still listed today, so companies that failed are missing from the history. Size, not direction. A list of past patterns, not advice; no orders, no sizing.</p>
+          </div>
+        </Fold>
+      </div>
+    </section>
+  );
+}

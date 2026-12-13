@@ -142,6 +142,7 @@ export const KIND_LINKS: Readonly<Record<string, { pause?: string; steps?: reado
   "squeeze-v2-day": { steps: ["grade squeeze v2"] },
   "squeeze-v3-day": { steps: ["grade squeeze v3"] },
   "explosive4-day": { steps: ["grade explosive4"] },
+  "explosive-top-day": { steps: ["explosive today"], note: "Graded from the big-move record's own labels once that record is graded (explosive-today.server.ts)." },
   "explosive-board-day": { steps: ["grade explosive board"] },
   "swing-setups-day": { steps: ["grade swing setups"] },
   "swing2-top20-day": { steps: ["grade swing candidates"] },

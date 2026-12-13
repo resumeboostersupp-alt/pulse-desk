@@ -250,3 +250,30 @@ None of `src/lib/plain/`, `src/lib/catalyst-id/` or `src/lib/sentiment-core/` is
 - The overlap between the wide list and the 2,390 stocks with 252 stored closes.
 - The real SEC pace (database not read).
 - Whether the 403 on the server-function route is a standing rule of the site or specific to a bare request.
+
+## 9. Addendum, 2026-12-12 (stage A): scoring the whole eligible universe, and its cost
+
+Asked by the coordinator after phase 1: the live list is the top of a shortlist of about 110 stocks; can the size
+model be scored over every eligible stock from stored daily closes and volume, without a chart read per stock?
+Proposed here, not built.
+
+**A correction to section 3, item 18 first.** I called the new version "close-and-volume". The stored table
+`closes_daily` has a volume column, but the reader that fills it writes no volume (`closes-daily.server.ts`
+inserts `null`); only the few rows Marketstack wrote carry one. So what is stored for about 2,390 stocks is 252 or
+more daily **closes only**. Volume history for the wide universe exists only in the Marketstack store, which has
+daily bars since about 2026-12-09 and a 15-year history arriving over about three months.
+
+| Route | What it scores | New outside requests | Is it the tested model? | Cost |
+| --- | --- | --- | --- | --- |
+| A. The frozen explosive4 on every eligible stock | About 3,700 | About 3,700 two-year chart reads a session from Yahoo, against 150 now. Yahoo already takes about half of the site's daily outside requests | Yes | Not recommended: about 25 times the chart reads, on the host the site leans on most |
+| B. The frozen explosive4 from Marketstack bars | Up to about 2,600 US listings priced there | None new (the paid plan's own daily run) | Yes, if open, high, low and volume match the chart's within tolerance: needs a check on the 110 names both have | Cannot start until each stock has 141 stored bars: the history lane's pace puts that about three months out. One collector step of a few seconds a session |
+| C. A new closes-only version | About 2,390 stocks with 252 stored closes | None | **No.** A new model: volatility forecast from closes as distance to the 25% bar, jump count, size of the 5-day and 20-day move, price, earnings in window where a date is stored. No volume inputs and no opening gaps | One fit on the local history cache (one niced run, my estimate 20 to 40 minutes of one core, one of the 3 tries in the ground rules); one collector step reading closes the swing step already reads each session (a few seconds); about 50 KB a session in the record. Untested until its own months pass: earliest verdict about mid-February 2027 |
+
+What C gives up is known only in part: on the stored test, recent swings alone scored AUC 0.816 against the full
+model's 0.861. A closes-only model sits somewhere between; where is not known until it is fitted.
+
+**My recommendation:** C in stage C as planned, shown beside the frozen list and marked untested, with one line
+saying it covers the wider universe and the frozen list does not; and B checked once the Marketstack history has
+141 bars a stock, since B would widen the tested model itself. The owner already pays for the data B needs.
+
+**Decision asked:** go ahead with C in stage C (my default), and whether B is worth a check when the history fills.
