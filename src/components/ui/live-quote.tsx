@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { PriceKind } from "@/lib/feed-freshness";
 import { isLive, pickPrice, sessionLabel, streamStatusText, type ExtraLive, type StreamSource } from "@/lib/stream-hub";
+import { sharedStreamClient } from "@/lib/stream-client";
 import { streamSourceOf, useStreamPrice, useStreamStats } from "@/lib/use-stream-price";
 import { PriceAt } from "@/components/ui/price-at";
 
@@ -77,6 +78,7 @@ export function StreamStatusLine({ extra, className = "", compact = false }: { e
         {line.problems.map((p) => (
           <p key={p} className="text-xs text-down">{p}</p>
         ))}
+        {line.retryable && <ReconnectButton />}
       </div>
     );
   }
@@ -86,7 +88,17 @@ export function StreamStatusLine({ extra, className = "", compact = false }: { e
       {line.problems.map((p) => (
         <span key={p} className="block text-xs text-down">{p}</span>
       ))}
+      {line.retryable && <ReconnectButton />}
     </span>
+  );
+}
+
+/** Retries every price stream that is down now, instead of waiting for its next try. */
+function ReconnectButton() {
+  return (
+    <button type="button" onClick={() => sharedStreamClient()?.reconnectNow("button")} className="mt-1 min-h-8 rounded border border-border px-2 text-xs text-fg hover:bg-surface-2">
+      Reconnect now
+    </button>
   );
 }
 

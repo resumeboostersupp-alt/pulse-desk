@@ -227,7 +227,7 @@ export function LiveMonitorPage({ extra, onOpen, after }: { extra?: Extra[]; onO
   const t = live.totals;
   const stockSockets = live.sockets.stocks;
   const stockUp = stockSockets.filter((s) => s === "up").length;
-  const stockGaveUp = stockSockets.filter((s) => s === "gave up").length;
+  const stockDown = stockSockets.filter((s) => s === "down" || s === "gave up").length;
   const loading = !items && !error;
 
   return (
@@ -258,8 +258,8 @@ export function LiveMonitorPage({ extra, onOpen, after }: { extra?: Extra[]; onO
             </p>
             <p>
               Stock feed: {stockUp} of {stockSockets.length || live.totals.socketsPlanned - (coinIds.length ? 1 : 0)} connections open
-              {stockGaveUp ? `; ${stockGaveUp} kept being refused, so we stopped asking until you reload` : ""}. Coin feed:{" "}
-              {live.sockets.coins === "up" ? "open" : live.sockets.coins === "gave up" ? "kept being refused, so we stopped asking until you reload or come back to this tab" : live.sockets.coins ?? "not started"}
+              {stockDown ? `; ${stockDown} down and being retried (never given up: every 30 seconds to 5 minutes after the quick retries, and at once when the network comes back or you return to this tab)` : ""}. Coin feed:{" "}
+              {live.sockets.coins === "up" ? "open" : live.sockets.coins === "down" || live.sockets.coins === "gave up" ? "down and being retried; Kraken carries the coins it lists meanwhile" : live.sockets.coins ?? "not started"}
               {coins?.error ? ` (${coins.error} Watching the board's own coins instead.)` : ""}.
             </p>
             {t.overflow > 0 && <p>{n(t.overflow)} stocks are past what the stream connections carry here; their prices come from a slower poll instead, and show as delayed when that price is over a minute old.</p>}

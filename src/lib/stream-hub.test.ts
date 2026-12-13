@@ -91,11 +91,12 @@ test("countLive counts only wanted symbols with fresh trades", () => {
 
 test("status line merges the board's sockets without double counting and names a failed feed", () => {
   const s = stats({ liveIds: { yahoo: ["AAPL", "SPY"], coinbase: ["BTC-USD"] }, newestTickAt: 9_000, wantedStocks: 2, wantedCoins: 1, feeds: { yahoo: "up", coinbase: "up", pyth: "idle" } });
-  assert.deepEqual(streamStatusText(s, 10_000, { stocks: ["SPY", "QQQ"], coins: [], newestTickAt: 8_000 }), { text: "Live: 3 stocks, 1 coin streaming · last tick 1 s ago", problems: [] });
+  assert.deepEqual(streamStatusText(s, 10_000, { stocks: ["SPY", "QQQ"], coins: [], newestTickAt: 8_000 }), { text: "Live: 3 stocks, 1 coin streaming · last tick 1 s ago", problems: [], retryable: false });
   const down = stats({ wantedStocks: 3, feeds: { yahoo: "down", coinbase: "idle", pyth: "idle" } });
   const line = streamStatusText(down, 0);
   assert.equal(line.text, "Live: nothing streaming");
   assert.deepEqual(line.problems, ["Yahoo stock stream down, reconnecting — stock prices fall back to a 15-second poll"]);
+  assert.equal(line.retryable, true);
   assert.match(streamStatusText(stats({ wantedCoins: 1, feeds: { yahoo: "idle", coinbase: "gave up", pyth: "idle" } }), 0).problems[0], /Coinbase coin stream stopped answering/);
   assert.deepEqual(streamStatusText(stats({ feeds: { yahoo: "down", coinbase: "down", pyth: "idle" } }), 0).problems, [], "a feed nobody asked for is not reported");
 });
@@ -138,4 +139,21 @@ test("the status line counts symbols past the sockets' room as on the poll, plai
   const line = streamStatusText(stats({ wantedStocks: 1300, overflow: { yahoo: 100, coinbase: 0, pyth: 0 }, feeds: { yahoo: "up", coinbase: "idle", pyth: "idle" } }), 0);
   assert.deepEqual(line.problems, []);
   assert.match(line.text, /1,200 on the live stream, 100 on the 15-second poll \(past the stream's room\)/);
+});
+
+test("a feed that is down says when it is tried next and what streams meanwhile; offline says so once; a quiet market is not a fault", () => {
+  const down = stats({ wantedStocks: 300, wantedCoins: 20, feeds: { yahoo: "down", coinbase: "down", pyth: "up", kraken: "up" }, nextTryAt: { yahoo: 12_400, coinbase: 200_000 }, fallback: { pythStocks: 40, krakenCoins: 15 } });
+  const line = streamStatusText(down, 0);
+  assert.deepEqual(line.problems, [
+    "Yahoo stock stream down, next try in 12 s — 40 of its 300 symbols stream from Pyth meanwhile, the rest fall back to a 15-second poll",
+    "Coinbase coin stream down, next try in 3 min — 15 of its 20 coins stream from Kraken meanwhile, the rest fall back to a 15-second poll",
+  ]);
+  assert.equal(line.retryable, true);
+  assert.match(streamStatusText({ ...down, nextTryAt: { yahoo: -5 } }, 0).problems[0], /next try now/);
+  const off = streamStatusText({ ...down, offline: true }, 0);
+  assert.deepEqual(off.problems, ["Offline — the price streams reconnect as soon as the network is back; prices shown keep their age"]);
+  const quiet = streamStatusText(stats({ wantedStocks: 300, feeds: { yahoo: "up", coinbase: "idle", pyth: "idle" }, marketsClosed: true }), 0);
+  assert.deepEqual(quiet, { text: "Live: connected, markets closed", problems: [], retryable: false });
+  const weekend = streamStatusText(stats({ wantedStocks: 300, wantedCoins: 5, liveIds: { yahoo: [], coinbase: ["BTC-USD"] }, feeds: { yahoo: "up", coinbase: "up", pyth: "idle" }, marketsClosed: true }), 0);
+  assert.equal(weekend.text, "Live: 1 coin streaming, stock markets closed");
 });

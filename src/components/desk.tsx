@@ -1623,7 +1623,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
         <div className="border-t border-border px-3 py-2">
           {/* The stream line used to fill eight lines here; now its first clause shows and the rest folds (round 2). */}
           <StreamStatusLine extra={boardLive} compact />
-          {(tape === "down" || socket === "down") && <p className="text-xs text-down">{tape === "down" ? "Board stock stream" : "Board coin stream"} down, reconnecting — board prices fall back to a 15-second poll</p>}
+          {/* The board rides the same shared stream as the line above, which already names a feed that is down (with its next try and a Reconnect button); a second "Board stream down" line only repeated it (2026-12-13). */}
           {!liveIds.length && tape === "live" && <p className="text-xs text-muted" suppressHydrationWarning>{tapeLine}</p>}
         </div>
           </>

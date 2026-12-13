@@ -128,7 +128,7 @@ test("a dropped socket reconnects with backoff and subscribes everything wanted 
   assert.equal(h.client.feedState("yahoo"), "down");
   assert.deepEqual(h.client.sent("yahoo"), []);
   // A close with no price is a first refusal: the wait is base x 2.
-  const wait = afterClose({ failures: 0, gaveUp: false }, { byUs: false, gotData: false }).retryInMs!;
+  const wait = afterClose({ failures: 0, slow: false }, { byUs: false, gotData: false }).retryInMs!;
   assert.equal(wait, BACKOFF.baseMs * 2);
   h.advance(wait - 1);
   assert.equal(h.sockets.length, 1, "waits before retrying");
@@ -139,22 +139,30 @@ test("a dropped socket reconnects with backoff and subscribes everything wanted 
   assert.equal(h.client.feedState("yahoo"), "up");
 });
 
-test("a feed that keeps failing without data is given up on; resume gives it a fresh start", () => {
+test("a feed that keeps failing without data is never given up on: it moves to slow retries, and resume starts it fresh", () => {
   const h = harness();
+  const cb = () => h.sockets.filter((s) => s.url === STREAM_URLS.coinbase);
   h.client.watch("coinbase", "BTC-USD", () => {});
   h.advance(FLUSH_MS);
-  for (let i = 0; i < 20 && h.client.feedState("coinbase") !== "gave up"; i++) {
-    h.sockets.at(-1)!.drop();
-    h.advance(BACKOFF.maxMs);
+  for (let i = 0; i < BACKOFF.fastTries + 2; i++) {
+    const n = cb().length;
+    cb().at(-1)!.drop();
+    while (cb().length === n) h.advance(1_000);
   }
-  assert.equal(h.client.feedState("coinbase"), "gave up");
-  const opened = h.sockets.length;
-  h.advance(10 * BACKOFF.maxMs);
-  assert.equal(h.sockets.length, opened, "no more tries");
+  assert.equal(h.client.feedState("coinbase"), "connecting", "still trying after every refusal");
+  cb().at(-1)!.drop();
+  assert.equal(h.client.feedState("coinbase"), "down");
+  const next = h.client.stats().nextTryAt?.coinbase;
+  assert.ok(next != null && next - h.at() >= BACKOFF.slowMinMs * (1 - BACKOFF.jitter), "a slow retry is scheduled and reported");
+  const opened = cb().length;
+  h.advance(next! - h.at() - 1);
+  assert.equal(cb().length, opened, "waits out the slow retry");
+  h.advance(1);
+  assert.equal(cb().length, opened + 1, "the slow retry came");
   h.client.pause();
   h.client.resume();
   h.advance(FLUSH_MS);
-  assert.equal(h.sockets.length, opened + 1);
+  assert.equal(cb().length, opened + 2);
 });
 
 test("pause closes every socket; resume reopens only what is still wanted", () => {
@@ -253,7 +261,7 @@ test("one socket of two dropping is reported as down and resubscribes only its o
   assert.equal(h.client.feedState("yahoo"), "down");
   assert.deepEqual(h.client.socketStates("yahoo"), ["up", "down"]);
   assert.equal(h.client.stats().feeds.yahoo, "down");
-  h.advance(BACKOFF.maxMs);
+  h.advance(BACKOFF.baseMs * 2);
   assert.equal(h.sockets.length, 3);
   h.sockets[2].open();
   assert.deepEqual(h.sockets[2].sent, ['{"subscribe":["C"]}']);

@@ -273,6 +273,14 @@ export type StreamStats = {
   sockets?: Record<Exclude<StreamSource, "kraken">, FeedState[]> & { kraken?: FeedState[] };
   /** Symbols asked for past what the sockets carry; the page's own poll prices them. */
   overflow?: Record<Exclude<StreamSource, "kraken">, number> & { kraken?: number };
+  /** When each feed's next retry is due (the earliest among its sockets that are down), ms; null when none is. */
+  nextTryAt?: Partial<Record<StreamSource, number | null>>;
+  /** The browser reported the network gone. */
+  offline?: boolean;
+  /** Yahoo's sockets are open and none of their symbols' markets trades now: quiet, not broken. */
+  marketsClosed?: boolean;
+  /** While a feed is down, what still streams from another: Yahoo symbols on Pyth, Coinbase coins on Kraken. */
+  fallback?: { pythStocks: number; krakenCoins: number };
 };
 
 /** Counts the live symbols per feed from the held quotes. */
@@ -304,32 +312,62 @@ function agoText(ms: number): string {
 /** Symbols streamed by the board's own sockets (desk.tsx), in feed symbols, merged into the header's counts. */
 export type ExtraLive = { stocks: readonly string[]; coins: readonly string[]; newestTickAt: number | null };
 
+/** "in 12 s", "in 3 min", or "now" for a retry due at `at`. */
+function inText(ms: number): string {
+  const s = Math.round(ms / 1000);
+  if (s <= 0) return "now";
+  if (s < 90) return `in ${s} s`;
+  return `in ${Math.round(s / 60)} min`;
+}
+
 /**
- * The header's status line, e.g. "Live: 12 stocks, 3 coins streaming · last tick 1 s ago". A feed that is down or has
- * been given up on is named, with the fallback: "Yahoo stock stream down — those prices fall back to a 15-second poll".
- * `extra` adds symbols streamed by the board's own sockets; a symbol streamed by both is counted once.
+ * The header's status line, e.g. "Live: 12 stocks, 3 coins streaming · last tick 1 s ago". A feed that is down is
+ * named with when it is tried next and where its prices come from meanwhile: "Yahoo stock stream down, next try in
+ * 12 s — 40 of its 300 symbols stream from Pyth meanwhile, the rest fall back to a 15-second poll". "Reconnecting" is
+ * said only while a retry is scheduled. Offline, one line says so instead of one per feed. A Yahoo socket that is open
+ * while every market it carries is shut says "markets closed", not a fault. `retryable` is true when a "Reconnect now"
+ * button would do something. `extra` adds symbols streamed by the board's own sockets; a symbol streamed by both is
+ * counted once.
  */
-export function streamStatusText(stats: StreamStats, now: number, extra?: ExtraLive): { text: string; problems: string[] } {
+export function streamStatusText(stats: StreamStats, now: number, extra?: ExtraLive): { text: string; problems: string[]; retryable: boolean } {
   const stocks = new Set([...stats.liveIds.yahoo, ...(extra?.stocks ?? [])]).size;
   const coins = new Set([...stats.liveIds.coinbase, ...(extra?.coins ?? [])]).size;
   const newest = Math.max(stats.newestTickAt ?? 0, extra?.newestTickAt ?? 0) || null;
   const problems: string[] = [];
+  let retryable = false;
+  const n = (x: number) => x.toLocaleString("en-US");
   for (const source of ["yahoo", "coinbase", "kraken"] as const) {
     const state = stats.feeds[source];
     if (state == null) continue;
     const asked = source === "yahoo" ? stats.wantedStocks : stats.wantedCoins;
     if (!asked) continue;
-    if (state === "down") problems.push(`${FEED_NAME[source]} down, reconnecting — ${source === "yahoo" ? "stock" : "coin"} prices fall back to a 15-second poll`);
-    if (state === "gave up") problems.push(`${FEED_NAME[source]} stopped answering — ${source === "yahoo" ? "stock" : "coin"} prices fall back to a 15-second poll`);
+    const what = source === "yahoo" ? "stock" : "coin";
+    if (state === "down") {
+      retryable = true;
+      if (stats.offline) continue;
+      const at = stats.nextTryAt?.[source];
+      const when = at != null ? `, next try ${inText(at - now)}` : ", reconnecting";
+      const viaPyth = source === "yahoo" ? (stats.fallback?.pythStocks ?? 0) : 0;
+      const viaKraken = source === "coinbase" ? (stats.fallback?.krakenCoins ?? 0) : 0;
+      const meanwhile = viaPyth
+        ? `${n(viaPyth)} of its ${n(asked)} symbols stream from Pyth meanwhile, the rest fall back to a 15-second poll`
+        : viaKraken
+          ? `${n(viaKraken)} of its ${n(asked)} coins stream from Kraken meanwhile, the rest fall back to a 15-second poll`
+          : `${what} prices fall back to a 15-second poll`;
+      problems.push(`${FEED_NAME[source]} down${when} — ${meanwhile}`);
+    }
+    if (state === "gave up") problems.push(`${FEED_NAME[source]} stopped answering — ${what} prices fall back to a 15-second poll`);
   }
+  if (stats.offline && retryable) problems.unshift("Offline — the price streams reconnect as soon as the network is back; prices shown keep their age");
   const parts: string[] = [];
   if (stocks) parts.push(`${stocks} ${stocks === 1 ? "stock" : "stocks"}`);
   if (coins) parts.push(`${coins} ${coins === 1 ? "coin" : "coins"}`);
   const viaPyth = stats.feeds.pyth === "up" && stocks > 0 ? " (Yahoo and Pyth)" : "";
-  const head = parts.length ? `Live: ${parts.join(", ")} streaming${viaPyth}` : "Live: nothing streaming";
+  const closed = stats.marketsClosed && stocks === 0;
+  const head = parts.length ? `Live: ${parts.join(", ")} streaming${viaPyth}${closed ? ", stock markets closed" : ""}` : closed ? "Live: connected, markets closed" : "Live: nothing streaming";
   const tail = newest != null ? ` · last tick ${agoText(now - newest)}` : "";
   const split = streamSplitText(stats);
-  return { text: head + (split ? ` · ${split}` : "") + tail, problems };
+  return { text: head + (split ? ` · ${split}` : "") + tail, problems, retryable };
 }
 
 /** How many wanted symbols ride a socket and how many are past the sockets' room, from the client's stats. */

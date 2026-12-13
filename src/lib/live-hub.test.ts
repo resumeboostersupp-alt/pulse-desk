@@ -125,20 +125,25 @@ test("coverage counts each market once and finds the newest streamed tick", () =
   assert.deepEqual(got, { asked: 4, live: 2, delayed: 1, closed: 0, waiting: 1, streamedLive: 1, newestTickAt: now - 900 });
 });
 
-test("backoff doubles on refusals, resets after data, ignores our own closes and gives up", () => {
-  let health = { failures: 0, gaveUp: false };
+test("backoff doubles on refusals, resets after data, ignores our own closes, and never gives up: slow retries with jitter", () => {
+  let health = { failures: 0, slow: false };
   const waits: Array<number | null> = [];
-  for (let i = 0; i < BACKOFF.giveUpAfter; i++) {
-    const next = afterClose(health, { byUs: false, gotData: false });
+  const mid = () => 0.5;
+  for (let i = 0; i < BACKOFF.fastTries + 6; i++) {
+    const next = afterClose(health, { byUs: false, gotData: false }, BACKOFF, mid);
     health = next.health;
     waits.push(next.retryInMs);
   }
-  assert.deepEqual(waits, [4_000, 8_000, 16_000, 32_000, 60_000, null]);
-  assert.equal(health.gaveUp, true);
-  assert.equal(afterClose(health, { byUs: false, gotData: true }).retryInMs, null, "once given up, stays given up");
-  const ok = afterClose({ failures: 3, gaveUp: false }, { byUs: false, gotData: true });
-  assert.deepEqual(ok, { health: { failures: 0, gaveUp: false }, retryInMs: BACKOFF.baseMs });
-  assert.deepEqual(afterClose({ failures: 2, gaveUp: false }, { byUs: true, gotData: false }), { health: { failures: 2, gaveUp: false }, retryInMs: null });
+  assert.deepEqual(waits, [4_000, 8_000, 16_000, 32_000, 60_000, 30_000, 60_000, 120_000, 240_000, 300_000, 300_000, 300_000]);
+  assert.equal(health.slow, true);
+  assert.ok(waits.every((w) => w != null), "always a next try");
+  // Jitter spreads a slow wait by at most a fifth either way.
+  const lo = afterClose({ failures: 9, slow: true }, { byUs: false, gotData: false }, BACKOFF, () => 0).retryInMs!;
+  const hi = afterClose({ failures: 9, slow: true }, { byUs: false, gotData: false }, BACKOFF, () => 1).retryInMs!;
+  assert.deepEqual([lo, hi], [240_000, 360_000]);
+  // A slow socket that delivers data is back to the fast schedule.
+  assert.deepEqual(afterClose(health, { byUs: false, gotData: true }), { health: { failures: 0, slow: false }, retryInMs: BACKOFF.baseMs });
+  assert.deepEqual(afterClose({ failures: 2, slow: false }, { byUs: true, gotData: false }), { health: { failures: 2, slow: false }, retryInMs: null });
 });
 
 test("the poll asks first for missing prices, then stale open markets, then shut ones, never live ones", () => {

@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-13",
+    title: "Live prices reconnect on their own: no stream is ever given up on",
+    changes: [
+      { kind: "fix", text: "The live price streams (Yahoo for stocks, funds, futures and currencies; Coinbase and Kraken for coins; Pyth where the site has its key) could all read \"down, reconnecting\" and stay that way until the page was reloaded: after six refusals in a row a stream was given up on for good, and nothing brought it back when the network returned or the computer woke. Now a stream is never given up on. After the quick retries it is tried again every 30 seconds, growing to about 5 minutes, with a little randomness so many open pages do not all knock at once." },
+      { kind: "fix", text: "Every stream is retried at once when the network comes back, when the computer wakes from sleep (seen as a jump in the clock), and when the tab is shown or focused. A stream that is open but has sent nothing for a minute and a half while its market trades is closed and reopened; one that never finishes opening is retried after 20 seconds. A Yahoo stream that is quiet because every market it carries is shut now reads \"connected, markets closed\", not as a fault." },
+      { kind: "feature", text: "The stream line in the side column says when a stream that is down will be tried next (\"next try in 12 s\") and has a Reconnect now button. While Coinbase is down its coins are read from Kraken's stream where Kraken lists them, and the line says how many; while Yahoo is down the line says how many of its symbols still stream from Pyth. The rest show the 15-second check with its age, as before. When the browser reports no network, one line says so instead of one per stream." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "A deploy can no longer leave a browser stuck on \"Loading…\"",
     changes: [
       { kind: "fix", text: "On December 12, while a new version was going out, a browser that asked for the new version's script files a moment too early was told they did not exist and to keep that answer for a year. From then on every page in that browser sat on \"Loading…\" with no message, until its cache was cleared. A script file that is not there is now answered \"not found, keep nothing\"; only a file that is there is kept for a year. If your browser is still stuck from that evening, a hard reload (Shift and reload) clears it." },

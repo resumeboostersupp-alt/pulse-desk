@@ -167,21 +167,30 @@ export function coverage(entries: ReadonlyArray<{ id: string; kind: LiveKind }>,
   return out;
 }
 
-export type SocketHealth = { failures: number; gaveUp: boolean };
-export const BACKOFF = { baseMs: 2_000, maxMs: 60_000, giveUpAfter: 6 };
+/** A socket's run of failures. `slow` is set once the fast retries are spent: it is then retried on the slow schedule. */
+export type SocketHealth = { failures: number; slow: boolean };
+/**
+ * Fast retries double from baseMs up to maxMs for the first fastTries refusals; after that the socket is never left
+ * for good (2026-12-13: a tab whose four feeds had all been "given up" never came back without a reload), it is retried
+ * on a slow schedule from slowMinMs doubling to slowMaxMs, each wait spread by +/- jitter so many tabs do not knock
+ * on the host at the same moment.
+ */
+export const BACKOFF = { baseMs: 2_000, maxMs: 60_000, fastTries: 6, slowMinMs: 30_000, slowMaxMs: 5 * 60_000, jitter: 0.2 };
 
 /**
  * What to do after a socket closes. A close this page asked for (tab hidden, page left) changes nothing and is not
  * retried here. A socket that delivered prices before closing starts over at the shortest wait. One that closed
- * without a single price counts as a refusal; the wait doubles each time, and after giveUpAfter refusals in a row the
- * page stops asking that host and leaves those symbols to the poll.
+ * without a single price counts as a refusal; the wait doubles each time, and after fastTries refusals in a row it
+ * moves to the slow schedule (about 30 s growing to 5 min, with jitter). There is always a next try: retryInMs is null
+ * only for a close this page asked for. `random` is injected for tests (0.5 means no jitter).
  */
-export function afterClose(health: SocketHealth, close: { byUs: boolean; gotData: boolean }, opts = BACKOFF): { health: SocketHealth; retryInMs: number | null } {
-  if (health.gaveUp) return { health, retryInMs: null };
+export function afterClose(health: SocketHealth, close: { byUs: boolean; gotData: boolean }, opts = BACKOFF, random: () => number = Math.random): { health: SocketHealth; retryInMs: number | null } {
   if (close.byUs) return { health, retryInMs: null };
   const failures = close.gotData ? 0 : health.failures + 1;
-  if (failures >= opts.giveUpAfter) return { health: { failures, gaveUp: true }, retryInMs: null };
-  return { health: { failures, gaveUp: false }, retryInMs: Math.min(opts.maxMs, opts.baseMs * 2 ** failures) };
+  if (failures < opts.fastTries) return { health: { failures, slow: false }, retryInMs: Math.min(opts.maxMs, opts.baseMs * 2 ** failures) };
+  const wait = Math.min(opts.slowMaxMs, opts.slowMinMs * 2 ** (failures - opts.fastTries));
+  const spread = 1 + opts.jitter * (2 * Math.min(1, Math.max(0, random())) - 1);
+  return { health: { failures, slow: true }, retryInMs: Math.round(wait * spread) };
 }
 
 /** How often the fallback poll re-asks for a symbol with no streamed price: while its market is open, and while shut. */

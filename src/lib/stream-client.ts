@@ -4,13 +4,20 @@
 // screen (use-stream-price.ts watches them with an IntersectionObserver); wide lists (useLivePrices) ask for their
 // whole list. The client subscribes when the first watcher asks and unsubscribes when the last one leaves, batching
 // changes every 250 ms. A dropped socket is retried with a growing wait (afterClose in live-hub.ts) and everything it
-// carried is subscribed again on reconnect. A socket that keeps failing is left alone; its rows keep the page's own
-// polled price and show its age. Symbols past every socket's room are reported as overflow and priced by the poll.
+// carried is subscribed again on reconnect. A socket is never left for good (2026-12-13: every feed read "down" and
+// nothing brought them back): after the fast retries it is retried every 30 s growing to 5 min, with jitter, and every
+// socket is retried at once when the network comes back, the tab is shown or focused, the machine wakes (a jump in the
+// clock between two checks), or the reader presses "Reconnect now". A socket that opened but stays silent while its
+// market trades is closed and reopened (the watchdog); one that never finishes opening is treated as a refusal. While
+// Coinbase is down its coins are asked of Kraken's one socket too (and of Pyth when the site has its key). While a socket
+// is down its rows keep the page's own polled price and show its age. Symbols past every socket's room are reported as
+// overflow and priced by the poll.
 //
 // The socket factory and timers are injected so the manager is tested without a network (stream-client.test.ts).
 
 import { readFrame } from "./live-feed.ts";
-import { afterClose, readCoinbaseFrame, type SocketHealth } from "./live-hub.ts";
+import { afterClose, kindOfFeedSymbol, openByClock, readCoinbaseFrame, type SocketHealth } from "./live-hub.ts";
+import { isMarketOpen } from "./nyse-calendar.ts";
 import { isKrakenCoin, isPolledCoin } from "./market-lists.ts";
 import { DELAY_SOURCES, addTick, emptyHist, summarise, type DelayHist, type DelaySource, type DelaySummary } from "./stream-delay.ts";
 import { PYTH_STREAM_URL, pythCoinIdFor, pythIdFor, pythSubscriptionFrames, readPythMessage } from "./pyth-feeds.ts";
@@ -47,6 +54,8 @@ export type ClientDeps = {
   setTimer: (fn: () => void, ms: number) => unknown;
   clearTimer: (handle: unknown) => void;
   now: () => number;
+  /** For the jitter on slow retries; Math.random when not given (tests pass a fixed value). */
+  random?: () => number;
   /** Per-feed socket limits; FEED_LIMITS when not given (tests pass small numbers). */
   limits?: Partial<Record<StreamSource, { perSocket: number; maxSockets: number }>>;
 };
@@ -58,6 +67,25 @@ export const FLUSH_MS = 250;
 export const IDLE_CLOSE_MS = 10_000;
 /** A socket that stayed open this long before closing was not refused, even if its markets were quiet. */
 const SERVED_AFTER_MS = 30_000;
+/** How often the client looks at its sockets (watchdog and wake detector). */
+export const CHECK_MS = 10_000;
+/** A check this much later than planned means the machine slept (or the tab was frozen): every socket is reopened. */
+export const WAKE_GAP_MS = 60_000;
+/** A socket still opening after this long is closed and counted as a refusal. */
+export const CONNECT_TIMEOUT_MS = 20_000;
+/**
+ * An open socket that has sent nothing for this long while its market trades is closed and reopened. Kraken sends a
+ * heartbeat every second; Yahoo and Coinbase send only trades, so theirs are longer (a full socket of trading stocks,
+ * or the board's coins, is never quiet this long). Pyth sends on every price change.
+ */
+export const SILENT_MS: Record<StreamSource, number> = { yahoo: 90_000, coinbase: 120_000, kraken: 45_000, pyth: 60_000 };
+/** After this many watchdog reopens in a row that brought no price, the socket is taken as quiet, not broken. */
+export const SILENT_RESTARTS = 2;
+/** A "reconnect now" (button, focus, network back) leaves alone a socket whose last try began this recently. */
+export const RETRY_NOW_MIN_MS = 3_000;
+
+/** Why every socket is being retried now. */
+export type ReconnectReason = "button" | "online" | "visible" | "focus" | "wake";
 
 /** One socket of a feed and the symbols assigned to it. */
 type Lane = {
@@ -69,7 +97,15 @@ type Lane = {
   sent: Set<string>;
   health: SocketHealth;
   retry: unknown;
+  /** When the scheduled retry fires, ms; null when none is scheduled. */
+  retryAt: number | null;
   openedAt: number;
+  /** When the current try began, ms. */
+  triedAt: number;
+  /** When the socket last sent anything at all (a heartbeat counts), ms. */
+  heardAt: number;
+  /** Watchdog reopens in a row with no price since. */
+  silentRestarts: number;
   gotData: boolean;
 };
 
@@ -83,7 +119,9 @@ type Feed = {
 
 type Listener = (quote: StreamQuote) => void;
 
-const newLane = (): Lane => ({ ws: null, state: "idle", ids: [], sent: new Set(), health: { failures: 0, gaveUp: false }, retry: null, openedAt: 0, gotData: false });
+const freshHealth = (): SocketHealth => ({ failures: 0, slow: false });
+const newLane = (): Lane => ({ ws: null, state: "idle", ids: [], sent: new Set(), health: freshHealth(), retry: null, retryAt: null, openedAt: 0, triedAt: 0, heardAt: 0, silentRestarts: 0, gotData: false });
+const SOURCES = ["yahoo", "coinbase", "pyth", "kraken"] as const;
 
 export class StreamClient {
   private book = new SubscriptionBook();
@@ -212,7 +250,9 @@ export class StreamClient {
 
   /** The wanted symbols in the order they claim socket room: unlisted first (as asked), then by setPriority's order. */
   private ordered(source: StreamSource): string[] {
-    const wanted = this.book.wantedInOrder(source);
+    // While Coinbase is down, Kraken's one socket is asked for the Coinbase coins too (Kraken answers "pair not
+    // supported" for the ones it lacks and keeps the socket open); their ticks reach the coins' usual watchers.
+    const wanted = source === "kraken" && this.coinFailover ? [...new Set([...this.book.wantedInOrder("kraken"), ...this.book.wantedInOrder("coinbase")])] : this.book.wantedInOrder(source);
     const rank = this.priority[source];
     if (!rank.size) return wanted;
     return wanted.map((id, i) => ({ id, i, r: rank.get(id) ?? -1 })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.id);
@@ -255,7 +295,47 @@ export class StreamClient {
       feeds: { yahoo: this.feedState("yahoo"), coinbase: this.feedState("coinbase"), pyth: this.feedState("pyth"), kraken: this.feedState("kraken") },
       sockets: { yahoo: this.socketStates("yahoo"), coinbase: this.socketStates("coinbase"), pyth: this.socketStates("pyth"), kraken: this.socketStates("kraken") },
       overflow: { yahoo: this.feeds.yahoo.overflow.length, coinbase: this.feeds.coinbase.overflow.length, pyth: 0, kraken: this.feeds.kraken.overflow.length },
+      nextTryAt: { yahoo: this.nextTryAt("yahoo"), coinbase: this.nextTryAt("coinbase"), pyth: this.nextTryAt("pyth"), kraken: this.nextTryAt("kraken") },
+      offline: this.offline,
+      marketsClosed: this.marketsClosed(),
+      fallback: this.fallbackCounts(),
     };
+  }
+
+  /** The earliest scheduled retry among a feed's sockets that are down, ms; null when none is scheduled. */
+  nextTryAt(source: StreamSource): number | null {
+    let at: number | null = null;
+    for (const lane of this.feeds[source].lanes) if (lane.state === "down" && lane.retryAt != null && (at == null || lane.retryAt < at)) at = lane.retryAt;
+    return at;
+  }
+
+  /** True when Yahoo's sockets are open and none of their symbols' markets trades now: a quiet socket is not a fault. */
+  private marketsClosed(): boolean {
+    const lanes = this.feeds.yahoo.lanes.filter((l) => l.ids.length);
+    if (!lanes.length || !lanes.every((l) => l.state === "up")) return false;
+    const now = this.deps.now();
+    return !lanes.some((l) => this.trading("yahoo", l, now));
+  }
+
+  /** While a feed is down, what still streams from another: Yahoo symbols Pyth carries, Coinbase coins on Kraken. */
+  private fallbackCounts(): { pythStocks: number; krakenCoins: number } {
+    const pythUp = this.feedState("pyth") === "up";
+    const pythSent = new Set(this.feeds.pyth.lanes.flatMap((l) => [...l.sent]));
+    const pythStocks = pythUp ? this.book.wanted("yahoo").filter((id) => pythSent.has(id)).length : 0;
+    const krakenUp = this.feedState("kraken") === "up";
+    const krakenSent = new Set(this.feeds.kraken.lanes.flatMap((l) => [...l.sent]));
+    const krakenCoins = krakenUp && this.coinFailover ? this.book.wanted("coinbase").filter((id) => krakenSent.has(id)).length : 0;
+    return { pythStocks, krakenCoins };
+  }
+
+  /** Whether a socket's symbols trade now, for the watchdog: US stocks in the regular session, others by the clock. */
+  private trading(source: StreamSource, lane: Lane, now: number): boolean {
+    if (source === "coinbase" || source === "kraken") return true;
+    return lane.ids.some((entry) => {
+      if (entry.startsWith(COIN_ENTRY)) return true;
+      const kind = kindOfFeedSymbol(entry);
+      return kind === "stock" || kind === "fund" ? isMarketOpen(now) : openByClock(kind, now);
+    });
   }
 
   onStats(fn: () => void): () => void {
@@ -264,7 +344,141 @@ export class StreamClient {
   }
 
   private emitStats() {
+    const failover = ["down", "gave up"].includes(this.feedState("coinbase"));
+    if (failover !== this.coinFailover) {
+      this.coinFailover = failover;
+      this.schedule("kraken");
+    }
     for (const fn of this.statsListeners) fn();
+  }
+
+  /** Coinbase is down: its coins ride Kraken's socket until it is back. */
+  private coinFailover = false;
+  /** The browser says the network is gone. Retries go on (they are cheap and fail at once); the panel says why. */
+  private offline = false;
+  private check: unknown = null;
+  private checkDueAt = 0;
+
+  /** Starts the watchdog and wake detector while any socket exists; it stops itself when none does. */
+  private armCheck() {
+    if (this.check != null || this.arming) return;
+    if (!SOURCES.some((s) => this.feeds[s].lanes.length)) return;
+    const armedAt = this.deps.now();
+    this.checkDueAt = armedAt + CHECK_MS;
+    // A timer that runs at once (some tests) must not re-arm itself inside setTimer.
+    this.arming = true;
+    let fired = false;
+    try {
+      const handle = this.deps.setTimer(() => {
+        fired = true;
+        this.check = null;
+        this.runCheck();
+        // Re-armed only when the clock really moved on while it waited. A caller that runs timers without moving the
+        // clock (a test draining every pending timer in a loop) would otherwise never see the queue empty: every
+        // check would schedule the next (2026-12-13: every-stock.test.ts spun at 100% CPU). A browser's clock always
+        // moves, so there the check keeps running; the next connect or sync re-arms it anyway.
+        if (this.deps.now() - armedAt >= CHECK_MS / 2) this.armCheck();
+      }, CHECK_MS);
+      if (!fired) this.check = handle;
+    } finally {
+      this.arming = false;
+    }
+  }
+  private arming = false;
+
+  /** One look at every socket: a wake reopens all; else a silent open socket or one stuck opening is retried. */
+  private runCheck() {
+    const now = this.deps.now();
+    if (this.paused) return;
+    if (now - this.checkDueAt > WAKE_GAP_MS) {
+      this.reconnectNow("wake");
+      return;
+    }
+    for (const source of SOURCES) {
+      const feed = this.feeds[source];
+      for (const lane of feed.lanes) {
+        if (!lane.ids.length) continue;
+        if (!lane.ws) {
+          // Pyth's sign-in request that never answers counts as a refusal too.
+          if (lane.state === "connecting" && lane.retry != null && lane.retryAt == null && now - lane.triedAt >= CONNECT_TIMEOUT_MS) {
+            this.drop(lane);
+            this.closed(feed, lane);
+          }
+          continue;
+        }
+        if (lane.state === "connecting" && lane.ws.readyState !== OPEN && now - lane.triedAt >= CONNECT_TIMEOUT_MS) {
+          this.drop(lane);
+          this.closed(feed, lane);
+          continue;
+        }
+        if (lane.state !== "up" || lane.silentRestarts >= SILENT_RESTARTS) continue;
+        const since = Math.max(lane.heardAt, lane.openedAt);
+        if (now - since < SILENT_MS[source] || !this.trading(source, lane, now)) continue;
+        lane.silentRestarts++;
+        this.drop(lane);
+        this.connect(feed, lane);
+      }
+    }
+  }
+
+  /** Detaches and closes a lane's socket without the close counting as anything. */
+  private drop(lane: Lane) {
+    const ws = lane.ws;
+    lane.ws = null;
+    lane.sent.clear();
+    if (lane.retry != null) this.deps.clearTimer(lane.retry);
+    lane.retry = null;
+    lane.retryAt = null;
+    if (!ws) return;
+    ws.onclose = null;
+    ws.onmessage = null;
+    ws.onopen = null;
+    try {
+      ws.close();
+    } catch {
+      // Already closed.
+    }
+  }
+
+  /**
+   * Retries sockets now instead of waiting out their backoff, with the fast schedule again. "online" and "wake" reopen
+   * every socket, open ones too (after a sleep or a network change an open-looking socket is often dead); "button",
+   * "visible" and "focus" retry only the sockets that are down or stuck opening. A socket whose try began under
+   * RETRY_NOW_MIN_MS ago is left alone, so the network coming back, the tab being shown and focused all at once makes
+   * one try, not three. Each feed keeps its own sockets: one reader per host.
+   */
+  reconnectNow(reason: ReconnectReason) {
+    if (reason === "online") this.offline = false;
+    if (this.paused) return;
+    const all = reason === "online" || reason === "wake";
+    const now = this.deps.now();
+    for (const source of SOURCES) {
+      const feed = this.feeds[source];
+      for (const lane of feed.lanes) {
+        if (!lane.ids.length) continue;
+        if (lane.state === "up" && !all) continue;
+        // An idle socket with symbols is one sync leaves closed on purpose (Pyth with nothing its plan covers).
+        if (lane.state === "idle") continue;
+        // "gave up" is left only for Pyth when the site has no key: asking again changes nothing until the network does.
+        if (lane.state === "gave up" && reason !== "online") continue;
+        if (lane.triedAt && now - lane.triedAt < RETRY_NOW_MIN_MS) continue;
+        lane.health = freshHealth();
+        lane.silentRestarts = 0;
+        this.drop(lane);
+        this.connect(feed, lane);
+      }
+      this.schedule(source);
+    }
+    this.emitStats();
+  }
+
+  /** The browser's online and offline events. */
+  setOnline(online: boolean) {
+    if (online) this.reconnectNow("online");
+    else {
+      this.offline = true;
+      this.emitStats();
+    }
   }
 
   /** Closes every socket while the tab is hidden; resume() reopens what is still wanted. */
@@ -284,8 +498,8 @@ export class StreamClient {
   resume() {
     if (!this.paused) return;
     this.paused = false;
-    // Sockets given up on get a fresh start when the tab comes back (pause dropped them).
-    for (const source of ["yahoo", "coinbase", "pyth", "kraken"] as const) this.schedule(source);
+    // Every socket gets a fresh start when the tab comes back (pause dropped them).
+    for (const source of SOURCES) this.schedule(source);
   }
 
   private schedule(source: StreamSource) {
@@ -344,7 +558,7 @@ export class StreamClient {
         return;
       }
       if (!lane.ws) {
-        if (lane.health.gaveUp || lane.retry != null) return;
+        if (lane.retry != null || lane.state === "gave up") return;
         // Pyth: once the plan is known, no socket unless a wanted symbol is covered by it.
         if (feed.source === "pyth" && this.pythAllowed && !lane.ids.some((id) => this.pythFeed(id) != null)) return;
         this.connect(feed, lane);
@@ -380,21 +594,7 @@ export class StreamClient {
   }
 
   private shut(lane: Lane, state: FeedState) {
-    if (lane.retry != null) this.deps.clearTimer(lane.retry);
-    lane.retry = null;
-    const ws = lane.ws;
-    lane.ws = null;
-    lane.sent.clear();
-    if (ws) {
-      ws.onclose = null;
-      ws.onmessage = null;
-      ws.onopen = null;
-      try {
-        ws.close();
-      } catch {
-        // Already closed.
-      }
-    }
+    this.drop(lane);
     this.setState(lane, state);
   }
 
@@ -402,6 +602,9 @@ export class StreamClient {
     lane.sent.clear();
     lane.gotData = false;
     lane.openedAt = 0;
+    lane.triedAt = this.deps.now();
+    lane.retryAt = null;
+    this.armCheck();
     if (feed.source !== "pyth") {
       this.openLane(feed, lane);
       return;
@@ -446,7 +649,11 @@ export class StreamClient {
       this.sendDiff(feed, lane, lane.ids);
     };
     ws.onmessage = (ev) => {
-      if (this.take(feed.source, String(ev.data))) lane.gotData = true;
+      lane.heardAt = this.deps.now();
+      if (this.take(feed.source, String(ev.data))) {
+        lane.gotData = true;
+        lane.silentRestarts = 0;
+      }
     };
     ws.onclose = () => {
       if (lane.ws !== ws) return;
@@ -458,18 +665,20 @@ export class StreamClient {
   private closed(feed: Feed, lane: Lane) {
     lane.sent.clear();
     const served = lane.gotData || (lane.openedAt > 0 && this.deps.now() - lane.openedAt >= SERVED_AFTER_MS);
-    const next = afterClose(lane.health, { byUs: false, gotData: served });
+    const next = afterClose(lane.health, { byUs: false, gotData: served }, undefined, this.deps.random);
     lane.health = next.health;
-    if (next.retryInMs == null) {
-      this.setState(lane, "gave up");
-      return;
-    }
-    this.setState(lane, "down");
+    // afterClose always gives a next try for a close the page did not ask for.
+    const wait = next.retryInMs ?? CHECK_MS;
+    lane.retryAt = this.deps.now() + wait;
     lane.retry = this.deps.setTimer(() => {
       lane.retry = null;
+      lane.retryAt = null;
       if (feed.lanes.includes(lane) && lane.ids.length && !this.paused) this.connect(feed, lane);
       else this.setState(lane, "idle");
-    }, next.retryInMs);
+    }, wait);
+    // Set after the retry is scheduled, so the panel's "next try in N s" is there from the first paint of "down".
+    if (lane.state === "down") this.emitStats();
+    else this.setState(lane, "down");
   }
 
   /** Reads one frame; returns true when it carried a usable price. */
@@ -570,13 +779,22 @@ export function sharedStreamClient(): StreamClient | null {
     clearTimer: (h) => window.clearTimeout(h as number),
     now: () => Date.now(),
   });
-  // Sockets close after the tab has been hidden for 15 seconds and reopen when it is shown.
+  // Sockets close after the tab has been hidden for 15 seconds and reopen when it is shown; a socket that is down is
+  // retried at once when the tab is shown or focused, and every socket when the network comes back. The wake detector
+  // (a check that fires far later than planned) is inside the client.
   let hideTimer = 0;
   document.addEventListener("visibilitychange", () => {
     window.clearTimeout(hideTimer);
     if (document.visibilityState === "hidden") hideTimer = window.setTimeout(() => client.pause(), 15_000);
-    else client.resume();
+    else {
+      client.resume();
+      client.reconnectNow("visible");
+    }
   });
+  window.addEventListener("focus", () => client.reconnectNow("focus"));
+  window.addEventListener("online", () => client.setOnline(true));
+  window.addEventListener("offline", () => client.setOnline(false));
+  if (typeof navigator !== "undefined" && navigator.onLine === false) client.setOnline(false);
   shared = client;
   return client;
 }
