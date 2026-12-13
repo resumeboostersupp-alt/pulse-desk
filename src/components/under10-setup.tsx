@@ -13,6 +13,7 @@ import {
 import type { WideRow } from "@/lib/under10-wide";
 import { useStoredRead } from "@/components/ui/stored-copy";
 import { Pill } from "@/components/ui/pill";
+import { SymbolCatalystTypeChip } from "@/components/catalyst-id-chips";
 import { AMBER } from "@/components/growth-row";
 
 export function useSetupView(): { view: SetupView | null; loading: boolean; unavailable: string | null } {
@@ -111,7 +112,7 @@ export function SetupSummary({ row, x, view }: { row: WideRow; x: ScreenRow | un
           {sum.risks.length ? <ul className={`mt-1 list-disc pl-4 text-xs ${AMBER}`}>{sum.risks.map((t) => <li key={t}>{t}</li>)}</ul> : <p className="mt-1 text-xs text-muted">None found in what was read ({s.nRead} of 6 parts; filings {x.inputs.filings ? "read" : "not read"}).</p>}
         </div>
       </div>
-      <p className="mt-2 text-xs"><span className="font-semibold">Next report: </span>{report.state === "unread" ? "not known" : report.fact}</p>
+      <p className="mt-2 text-xs"><span className="font-semibold">Next report: </span>{report.state === "unread" ? "not known" : report.fact} <SymbolCatalystTypeChip symbol={row.s} price={row.p} className="ml-1" /></p>
       <details className="mt-2 text-xs">
         <summary className="cursor-pointer text-muted">The six parts ({countLine(s)})</summary>
         <table className="mt-1 w-full text-left">

@@ -14,6 +14,7 @@ import { usd } from "@/lib/cheap-context";
 import { callFromV2 } from "@/lib/squeeze-rebuilt";
 import { squeezeRebuiltHistory } from "@/lib/squeeze-rebuilt-results";
 import { useSqueezeMap } from "@/components/squeeze-watch";
+import { SymbolCatalystTypeChip } from "@/components/catalyst-id-chips";
 import { CopyNote, useStoredRead } from "@/components/ui/stored-copy";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
@@ -64,6 +65,8 @@ function Row({ row, onOpen, squeezeUp }: { row: TodayRow; onOpen?: OpenStock; sq
           <span className="ml-1.5 font-normal text-muted">{row.name !== row.id ? row.name : ""}</span>
         </button>
         <LiveQuote id={row.id} kind="equity" fallback={{ price: row.price, asOf: null }} prefix="$" digits={row.price < 1 ? 4 : 2} staleAge={false} className="text-xs" />
+        {/* catalysts4's identified-catalyst chip (lead event of the last two weeks): a label, not a forecast. */}
+        <SymbolCatalystTypeChip symbol={row.id} price={row.price} />
         {row.isNew ? <Pill tone="accent" title="Not on the list the session before">new today</Pill> : moved != null && Math.abs(moved) >= 10 ? <Pill tone="muted" title={`Place ${row.rankWas} the session before`}>{moved > 0 ? `up ${moved} places` : `down ${-moved} places`}</Pill> : null}
       </div>
       <div className="ml-0 mt-1 grid gap-x-6 gap-y-1 text-xs sm:ml-9 sm:grid-cols-2">
