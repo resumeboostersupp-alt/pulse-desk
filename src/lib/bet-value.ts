@@ -96,6 +96,9 @@ export function pairAfterFees(here: { venue: string; bid: number | null; ask: nu
   return best;
 }
 
+/** One listing of a matched pair, as the gap check reads it. `closesAt` and `volumeDay` are used when present. */
+export type PairSide = { venue: string; bid: number | null; ask: number | null; feeRate?: number | null; closesAt?: string | null; volumeDay?: number | null };
+
 /** The widest gap a matched pair can show and still be read as one bet priced twice (in dollars a pair, after fees). */
 export const PAIR_GAP_CEILING = 0.25;
 
@@ -105,8 +108,13 @@ export const PAIR_GAP_CEILING = 0.25;
  * is wider than PAIR_GAP_CEILING: two listings that far apart are different bets or a dead book, not money on the
  * table. The Victoria third-place pair (Kalshi bid 0, ask 15¢; Polymarket 96¢) read "+79.7¢ a pair".
  */
-export function pairGapShown(here: { venue: string; bid: number | null; ask: number | null; feeRate: number | null }, there: { venue: string; bid: number | null; ask: number | null; feeRate?: number | null }): number | null {
+export function pairGapShown(here: PairSide & { feeRate: number | null }, there: PairSide, now: number | null = null): number | null {
   if (!(here.bid != null && here.bid > 0) || !(there.bid != null && there.bid > 0)) return null;
+  // Patch B: also held back when either listing's closing time has passed (the event is over and the book is what
+  // was left behind), or when either listing is known to have had no trade in the last day.
+  const over = (s: PairSide) => now != null && !!s.closesAt && Number.isFinite(Date.parse(s.closesAt)) && Date.parse(s.closesAt) <= now;
+  const idle = (s: PairSide) => s.volumeDay != null && Number.isFinite(s.volumeDay) && s.volumeDay <= 0;
+  if (over(here) || over(there) || idle(here) || idle(there)) return null;
   const g = pairAfterFees(here, there);
   return g != null && g <= PAIR_GAP_CEILING ? g : null;
 }
@@ -663,13 +671,13 @@ const usd = (x: number) => `$${x >= 100 ? Math.round(x).toLocaleString("en-US") 
 const cents = (x: number) => `${(x * 100).toFixed(1)}¢`;
 
 /** The strict cross-exchange match index: a key held by exactly one market on each exchange. */
-export function otherIndex(rows: CardBet[], matched: Set<string>): (r: CardBet) => OtherSide | null {
+export function otherIndex(rows: CardBet[], matched: Set<string>): (r: CardBet) => (OtherSide & { closesAt?: string | null; volumeDay?: number | null }) | null {
   const byKey = new Map<string, CardBet>();
   for (const x of rows) if (x.matchKey && matched.has(x.matchKey)) byKey.set(`${x.venue}|${x.matchKey}`, x);
   return (r) => {
     if (!r.matchKey || !matched.has(r.matchKey)) return null;
     const t = byKey.get(`${r.venue === "kalshi" ? "polymarket" : "kalshi"}|${r.matchKey}`);
-    return t ? { venue: t.venue, id: t.id, bid: t.bid, ask: t.ask, price: t.price, feeRate: t.feeRate, url: t.url, seenAt: t.seenAt } : null;
+    return t ? { venue: t.venue, id: t.id, bid: t.bid, ask: t.ask, price: t.price, feeRate: t.feeRate, url: t.url, seenAt: t.seenAt, closesAt: t.closesAt, volumeDay: t.volumeDay } : null;
   };
 }
 
@@ -700,7 +708,7 @@ export function buildCards(rows: CardBet[], opts: { venue: "kalshi" | "polymarke
     const sorted = [...list].sort((a, b) => (exclusive ? (b.price ?? -1) - (a.price ?? -1) : dollarsDay(b) - dollarsDay(a)) || a.outcome.localeCompare(b.outcome, "en"));
     const outcomes: CardOutcome[] = sorted.slice(0, CARD_OUTCOMES).map((r) => {
       const there = otherFor(r);
-      return { id: r.id, label: r.outcome || r.event, price: r.price, bid: r.bid, ask: r.ask, volumeDay: r.volumeDay, changeDay: r.changeDay, changeHour: r.changeHour, other: there ? { ...there, afterFees: pairGapShown(r, there) } : null };
+      return { id: r.id, label: r.outcome || r.event, price: r.price, bid: r.bid, ask: r.ask, volumeDay: r.volumeDay, changeDay: r.changeDay, changeHour: r.changeHour, other: there ? { ...there, afterFees: pairGapShown(r, there, opts.now) } : null };
     });
     const onBoth = list.some((r) => otherFor(r) != null);
     if (opts.venue === "both" && head.venue === "kalshi" && onBoth) {
@@ -775,7 +783,7 @@ export function opportunities(input: {
     if (r.venue !== "kalshi") continue;
     const t = otherFor(r);
     if (!t) continue;
-    const g = pairGapShown(r, t);
+    const g = pairGapShown(r, t, input.now);
     if (g != null && g > EPS) gaps.push({ kind: "cross gap", title: r.outcome && r.outcome !== r.event ? `${r.event}: ${r.outcome}` : r.event, detail: `${fmtCents(g)} a pair after fees at the stored quotes; the two exchanges' rules may differ`, venue: "both", url: r.url || null, at: r.seenAt, value: g });
   }
   out.push(...gaps.sort((a, b) => b.value - a.value).slice(0, per));

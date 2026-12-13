@@ -65,3 +65,16 @@ test("the read: five days, the total, plain words, no chance", () => {
   assert.equal(buildFlowsRead(parseFlows(HTML), "price", NOW + 8 * 86400000), null);
   assert.equal(buildFlowsRead([], "price", NOW), null);
 });
+
+// dataaudit M6 (2026-12-12): a newest day with funds still at 0 is not a total.
+import { unreportedFunds, wholeDays } from "./flow-days.ts";
+test("a part-reported newest day is held back from the totals", () => {
+  const day = (date: string, ibit: number, fbtc: number, gbtc: number) => ({ date, total: ibit + fbtc + gbtc, byFund: { IBIT: ibit, FBTC: fbtc, GBTC: gbtc } });
+  const days = [day("2026-12-08", 139.4, 0, 0), day("2026-12-07", 200, 50, 0), day("2026-12-04", -30, 20, 0), day("2026-12-03", 10, -5, -12), day("2026-12-02", 80, 40, 0)];
+  assert.deepEqual(unreportedFunds(days), ["FBTC"], "GBTC is often 0: not a sign");
+  assert.deepEqual(wholeDays(days).map((d) => d.date)[0], "2026-12-07");
+  const whole = [day("2026-12-08", 139.4, 12, 0), ...days.slice(1)];
+  assert.deepEqual(unreportedFunds(whole), []);
+  assert.equal(wholeDays(whole).length, 5);
+  assert.deepEqual(unreportedFunds(days.slice(0, 3)), [], "too few days to judge");
+});

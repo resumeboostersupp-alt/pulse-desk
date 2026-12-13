@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { nyTime, priceAge, type PriceKind } from "@/lib/feed-freshness";
+import { stalePrint } from "@/lib/row-status";
 
 /**
  * How fresh a price is, from the source's own trade time (never the time of the read), with the market's hours:
@@ -15,7 +16,7 @@ export function PriceAt({ asOf, kind, symbol, className = "" }: { asOf: number |
   }, []);
   const a = priceAge(asOf, kind, now, symbol);
   const text =
-    a.state === "unknown" ? "–" : a.state === "live" ? "Live" : a.state === "recent" ? `last trade ${nyTime(asOf, now)}` : a.state === "closed" ? `market closed · last trade ${nyTime(asOf, now)}` : `late: last trade ${nyTime(asOf, now)}`;
+    a.state === "unknown" ? "–" : a.state === "live" ? "Live" : a.state === "recent" ? `last trade ${nyTime(asOf, now)}` : a.state === "closed" ? `market closed · last trade ${nyTime(asOf, now)}` : stalePrint(asOf, now) ? `stale: last trade ${nyTime(asOf, now)} (${Math.round((now - (asOf as number)) / 86_400_000)} days ago)` : `late: last trade ${nyTime(asOf, now)}`;
   return (
     <span title={a.text} suppressHydrationWarning className={`text-xs ${a.state === "late" ? "font-medium text-down" : a.state === "live" ? "text-primary" : "text-muted"} ${className}`}>
       {text}

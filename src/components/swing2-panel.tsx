@@ -296,7 +296,15 @@ function Detail({ c, sectorN, view, onClose }: { c: Cand2; sectorN: number; view
             })}
           </tbody>
         </table>
-        <p className="mt-1 text-sm">Expected 20-session return: {c.ret ? `${signed(c.ret.exp, 1)} (8 in 10 outcomes between ${signed(c.ret.lo, 1)} and ${signed(c.ret.hi, 1)})` : "–"}. <span className="text-xs text-muted">On history the return forecast was {horizonNote(horizonArm("ret20")?.verdict ?? "", "return")} and the range {horizonArm("interval80")?.passed ? "held its 80%" : "did not hold its 80% in both halves"}. Typical sessions to a 5% rise when one came: {R.horizons.toTarget.hit5.medianSessions ?? "–"}.</span></p>
+        {/* dataaudit M5: the return forecast failed its history test and reads about the same for every stock, so it is
+            out of the headline reading and inside a fold, marked. The figure itself is the tested computation, unchanged. */}
+        {horizonArm("ret20")?.passed ? (
+          <p className="mt-1 text-sm">Expected 20-session return{horizonArm("ret20")?.passed ? "" : " (this forecast did not pass its test)"}: {c.ret ? `${signed(c.ret.exp, 1)} (8 in 10 outcomes between ${signed(c.ret.lo, 1)} and ${signed(c.ret.hi, 1)})` : "–"}. <span className="text-xs text-muted">On history the return forecast was {horizonNote(horizonArm("ret20")?.verdict ?? "", "return")} and the range {horizonArm("interval80")?.passed ? "held its 80%" : "did not hold its 80% in both halves"}. Typical sessions to a 5% rise when one came: {R.horizons.toTarget.hit5.medianSessions ?? "–"}.</span></p>
+        ) : (
+          <Fold inset summary="20-session return forecast" hint="did not pass its test" className="mt-2">
+            <p className="text-sm">Expected 20-session return{horizonArm("ret20")?.passed ? "" : " (this forecast did not pass its test)"}: {c.ret ? `${signed(c.ret.exp, 1)} (8 in 10 outcomes between ${signed(c.ret.lo, 1)} and ${signed(c.ret.hi, 1)})` : "–"}. <span className="text-xs text-muted">On history the return forecast was {horizonNote(horizonArm("ret20")?.verdict ?? "", "return")} and the range {horizonArm("interval80")?.passed ? "held its 80%" : "did not hold its 80% in both halves"}. Typical sessions to a 5% rise when one came: {R.horizons.toTarget.hit5.medianSessions ?? "–"}.</span></p>
+          </Fold>
+        )}
 
         <h3 className="t-h3 mb-1 mt-4">Checklist score (fixed weights, not fitted)</h3>
         <ul className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-sm sm:grid-cols-4">

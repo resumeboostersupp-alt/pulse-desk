@@ -93,3 +93,25 @@ export function judgeHealth(f: HealthFacts): Health {
   }
   return { ok: checks.every((check) => check.ok), checks };
 }
+
+// ------------------------------------------------------------------ the once-a-day jobs' own age (dataaudit M1)
+
+/** A once-a-day verdict older than this many hours has missed a run: a fault in its own right. */
+export const DAILY_VERDICT_LIMIT_HOURS = 36;
+
+/**
+ * One check per once-a-day job on the AGE of what it last stored. The daily health check and the source watch wrote
+ * nothing from 2026-12-09 to 2026-12-12 and /api/health still said ok: their own age was checked nowhere.
+ */
+export function dailyVerdictCheck(id: string, name: string, ageHours: number | null): HealthCheck {
+  if (ageHours == null || !Number.isFinite(ageHours)) return { id, ok: false, text: `${name} has stored no result.` };
+  const old = ageHours > DAILY_VERDICT_LIMIT_HOURS;
+  const span = ageHours < 48 ? `${Math.round(ageHours)} hours` : `${Math.round(ageHours / 24)} days`;
+  return { id, ok: !old, text: `${name} last wrote a result ${span} ago (limit ${DAILY_VERDICT_LIMIT_HOURS} hours)${old ? ": the daily job has missed a run, and what it last said is out of date." : "."}` };
+}
+
+/** The header chip's word when the daily check's result is over 30 hours old: its age, ahead of any count from it. */
+export function lateCheckWord(ageHours: number | null | undefined): string | null {
+  if (ageHours == null || !Number.isFinite(ageHours) || ageHours <= 30) return null;
+  return ageHours < 48 ? "Check is a day late" : `Check is ${Math.round(ageHours / 24)} days old`;
+}

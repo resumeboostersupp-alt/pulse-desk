@@ -55,3 +55,18 @@ test("a new failure beside the standing refusals fails the answer and is named",
   assert.equal(judgeHealth({ ...good, runOk: false, runNote: "prices 247" }).ok, false);
   assert.equal(judgeHealth({ ...good, runOk: true, runNote: note }).checks.length, 5);
 });
+
+// dataaudit M1 (2026-12-12): the two once-a-day jobs wrote nothing for three days and nothing said so.
+import { DAILY_VERDICT_LIMIT_HOURS, dailyVerdictCheck, lateCheckWord } from "./health.ts";
+test("a once-a-day verdict past 36 hours is a fault, and the header chip says its age", () => {
+  assert.equal(dailyVerdictCheck("daily-health-age", "The daily health check", 12).ok, true);
+  const old = dailyVerdictCheck("daily-health-age", "The daily health check", 113);
+  assert.equal(old.ok, false);
+  assert.match(old.text, /last wrote a result 5 days ago \(limit 36 hours\): the daily job has missed a run/);
+  assert.equal(dailyVerdictCheck("source-watch-age", "The daily source watch", null).ok, false);
+  assert.equal(DAILY_VERDICT_LIMIT_HOURS, 36);
+  assert.equal(lateCheckWord(12), null);
+  assert.equal(lateCheckWord(40), "Check is a day late");
+  assert.equal(lateCheckWord(113), "Check is 5 days old", "the chip said '1 to fix' from a five-day-old result");
+  assert.equal(lateCheckWord(null), null);
+});

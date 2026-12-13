@@ -64,7 +64,7 @@ export function Under10Wide() {
     { key: "pGrow", label: "Growth to continue", numeric: true, value: (r) => r.pGrow, title: "The card's reading of whether revenue growth continues, with its test badge. Sorts by the chance that next quarter beats a year ago." },
     { key: "hi", label: "Next quarter vs a year ago", numeric: true, value: (r) => (r.lo != null && r.hi != null ? (r.lo + r.hi) / 2 : null), title: "The range for next quarter's revenue against the same quarter a year ago (8 in 10 past cases landed inside a range drawn this way), with the range's own test badge" },
     { key: "runway", label: "Cash runway", numeric: true, value: runwayValue, title: "Cash over the latest quarter's operating outflow. Ignores debt and money the company could raise." },
-    { key: "shares", label: "Shares in a year", numeric: true, right: true, value: (r) => r.shares, title: "Change in shares outstanding over about a year, from SEC filings" },
+    { key: "shares", label: "Shares in a year", numeric: true, right: true, value: (r) => r.shares, title: "Change in shares outstanding over about a year, from SEC filings. A change over +1,000% is a split or a change of units between two filings, not new shares: it reads \"not comparable\" and is left out of sorts and filters." },
     { key: "sq", label: "Squeeze", numeric: true, value: (r) => sq?.get(r.s)?.score ?? null, title: "The short squeeze watch's reading, where it scored the stock this session" },
     { key: "rep", label: "Next report", numeric: false, value: (r) => reportOf(r)?.date ?? null },
   ];

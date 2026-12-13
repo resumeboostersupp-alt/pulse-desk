@@ -40,7 +40,7 @@ const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 const KIND_HEAD: Record<Opportunity["kind"], { title: string; hint: string; empty: string }> = {
   "lock-in set": { title: "Sets that lock in money", hint: "the regular check's live prices, after fees", empty: "None at the last check." },
-  "cross gap": { title: "The same question cheaper on one exchange", hint: "after both fees, at the stored quotes", empty: "No pair pays after both fees at the stored quotes." },
+  "cross gap": { title: "The same question cheaper on one exchange", hint: "after both fees, at the stored quotes; a pair is held back when a listing has no bid, has closed or did not trade in the last day, or when the gap is over 25¢ (two different bets, not one priced twice)", empty: "No pair pays after both fees at the stored quotes." },
   "beat the price": { title: "Price bands where our record beat the price", hint: "our own settled record, after fees; not a tested edge", empty: "No band and subject has beaten the price after fees by enough to tell, in our record so far." },
   "moved in the hour": { title: "Big moves in the last hour", hint: "5 points or more, $1K+ traded today", empty: "Nothing moved 5 points in the last hour on a busy question." },
   "closing near even": { title: "Closing within a day, split near 50/50", hint: "the market cannot call these", empty: "No busy question closing within a day is priced 40 to 60." },

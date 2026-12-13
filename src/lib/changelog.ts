@@ -19,6 +19,22 @@ export const CHANGELOG: Release[] = [
     ],
   },
   {
+    date: "2026-12-08",
+    title: "Data audit, second fixes: the right market for an address, bet lines that agree with themselves, and daily checks that say when they are late",
+    changes: [
+      { kind: "fix", text: "Today, \"What changed\": a bet line could pair a question with a different level (\"Will average gas prices be above $3.4350?: Above 3.4200\") or keep a blank (\"Bitcoin above ___ on December 13?: 48,000\"). Each line is now the question with its own outcome's level, and a blank is filled in." },
+      { kind: "fix", text: "Market pages: an address that names a market always opens that market. \"/?tab=markets&s=ECVT\" once drew SPY's page; the fallback to SPY now reads the address first, the address is never rewritten without the market it asked for, and the page no longer reads the previous market's chart for the price, the change, the benchmark or the trend notes while the new one loads." },
+      { kind: "fix", text: "Market pages: a price whose last trade is more than four days old now reads \"stale: last trade …, N days ago\" instead of \"late\"." },
+      { kind: "fix", text: "Daily health check and source watch: their own age is now checked. /api/health carries a \"daily\" block that is false when either has written nothing for 36 hours, and the header chip says \"Check is 5 days old\" in red instead of repeating a count from the old result. Both jobs wrote nothing from December 9 to 12 and nothing on the site said so." },
+      { kind: "fix", text: "Bets, gaps across the two exchanges: a pair is also held back when either listing's closing time has passed or it did not trade in the last day. The note beside the list now states every hold-back rule, including the 25¢ ceiling." },
+      { kind: "fix", text: "Stocks under $10, \"Shares in a year\": the column's note now states the +1,000% bound past which a change reads \"not comparable\"." },
+      { kind: "fix", text: "Swing, a stock's drawer: the 20-session return forecast did not pass its test and reads about the same for every stock (near +3.2%). It is out of the main reading and inside a fold marked \"did not pass its test\". The figure itself is unchanged." },
+      { kind: "fix", text: "Crypto, money into and out of the US bitcoin funds: a newest day on which funds that usually report still read 0 is marked \"part-reported, not totalled\" and left out of the headline and the five-day sum (December 8 read +$139.4M with FBTC at 0)." },
+      { kind: "fix", text: "Weather, one line per station: this site's own temperature now says when it was worked out, and for a day already under way that it is a forecast while the crowd can see the thermometer." },
+      { kind: "fix", text: "Smaller: Marketstack's line said \"on 0 exchanges\" before the exchange list was read, now says so; currency pages no longer show a volume tile reading \"0 today · usual: 0 a day\"; Top-ranked stocks says \"since ranked: not stored yet\" instead of a dash." },
+    ],
+  },
+  {
     date: "2026-12-12",
     title: "Kalshi and Polymarket cards: one outside-view number, whether it matches the market, and each headline's stance toward the outcome",
     changes: [

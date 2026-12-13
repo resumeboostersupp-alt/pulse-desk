@@ -128,6 +128,31 @@ export function pickChanges(rows: readonly PickSnapRow[]): ChangeGroup {
 
 // ------------------------------------------------------------------ bets
 
+const LEVEL = /\b(above|below|over|under|at least|at most|more than|less than|greater than|higher than|lower than)\s+(\$?)(\d[\d,]*(?:\.\d+)?)/i;
+const BLANK = /_{2,}/;
+
+/**
+ * One line for a bet: its question with its own outcome, never two that disagree (owner 2026-12-12, found live).
+ *  - A question with a blank in it ("Bitcoin above ___ on December 13?" + "48,000") has the blank filled.
+ *  - A question that names a level while the outcome names another ("… above $3.4350?" + "Above 3.4200": the stored
+ *    title is a neighbouring strike's) is written with the outcome's own level.
+ *  - An outcome the question already says is not repeated.
+ */
+export function betLineTitle(title: string | null | undefined, label: string | null | undefined): string {
+  const t = String(title ?? "").trim();
+  const l = String(label ?? "").trim();
+  if (!t) return l;
+  if (!l || l.toLowerCase() === t.toLowerCase()) return t.replace(BLANK, "a set level");
+  if (BLANK.test(t)) return t.replace(BLANK, l.replace(LEVEL, "$2$3"));
+  const inTitle = LEVEL.exec(t);
+  const inLabel = LEVEL.exec(l);
+  if (inTitle && inLabel && inTitle[1].toLowerCase() === inLabel[1].toLowerCase()) {
+    const same = Number(inTitle[3].replace(/,/g, "")) === Number(inLabel[3].replace(/,/g, ""));
+    return same ? t : t.replace(LEVEL, (_m, word: string, cur: string) => `${word} ${cur || inLabel[2]}${inLabel[3]}`);
+  }
+  return t.toLowerCase().includes(l.toLowerCase()) ? t : `${t}: ${l}`;
+}
+
 export type CrowdMove = { ticker: string; now: number; prev: number; group: string | null; title: string | null; label: string | null };
 const GROUP_TAB: Record<string, Tab> = { Economy: "econ", Politics: "politics", Weather: "weather", Props: "props" };
 /** Moves smaller than this many points are not listed. */
@@ -139,7 +164,7 @@ export function betChanges(rows: readonly CrowdMove[], day: string | null, prevD
   const moved = rows.filter((r) => Number.isFinite(r.now) && Number.isFinite(r.prev) && Math.abs(r.now - r.prev) >= MIN_BET_MOVE).sort((a, b) => Math.abs(b.now - b.prev) - Math.abs(a.now - a.prev) || a.ticker.localeCompare(b.ticker));
   const items = moved.slice(0, TOP_N).map((r): ChangeItem => {
     const d = Math.round((r.now - r.prev) * 100);
-    return { key: r.ticker, title: [r.title, r.label].filter(Boolean).join(": ") || r.ticker, text: `${Math.round(r.prev * 100)}% to ${Math.round(r.now * 100)}% (${d > 0 ? "+" : "−"}${Math.abs(d)} points).`, link: { tab: GROUP_TAB[r.group ?? ""] ?? "bets" }, tone: d > 0 ? "up" : "down" };
+    return { key: r.ticker, title: betLineTitle(r.title, r.label) || r.ticker, text: `${Math.round(r.prev * 100)}% to ${Math.round(r.now * 100)}% (${d > 0 ? "+" : "−"}${Math.abs(d)} points).`, link: { tab: GROUP_TAB[r.group ?? ""] ?? "bets" }, tone: d > 0 ? "up" : "down" };
   });
   return { ...base, span: `${prevDay} to ${day}`, total: moved.length, items, empty: moved.length ? null : `No written-down price moved ${Math.round(MIN_BET_MOVE * 100)} points or more.` };
 }

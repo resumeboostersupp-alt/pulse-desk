@@ -58,7 +58,7 @@ export const Route = createFileRoute("/api/health")({
         if (bad) return apiError("/api/health", 400, "bad_query", bad);
         try {
           const { getSql } = await import("@/lib/db");
-          const { judgeHealth, BETS_LIMIT_MIN } = await import("@/lib/health");
+          const { judgeHealth, dailyVerdictCheck, BETS_LIMIT_MIN } = await import("@/lib/health");
           const { lastFullMonth } = await import("@/lib/buy-window");
           const { betsPicture } = await import("@/lib/bets-health.server");
           const { judgeBets, listFresh, worst, VENUES, VENUE_NAME } = await import("@/lib/bets-health");
@@ -101,6 +101,16 @@ export const Route = createFileRoute("/api/health")({
               text: picture.error ? `${name}'s list could not be checked: ${picture.error}` : age == null ? `No open ${name} bets are stored.` : `${name}'s list was last read ${Math.round(age)} minutes ago (limit ${BETS_LIMIT_MIN}).`,
             });
           }
+          // The two once-a-day jobs' own age (dataaudit M1): a verdict past 36 hours is a fault, whatever it says.
+          const dailyAges = await sql<{ key: string; age: number | null }>`select key, extract(epoch from (now() - at)) / 3600 as age from kv where key in ('daily-health', 'source-watch')`.catch(() => [] as Array<{ key: string; age: number | null }>);
+          const ageOf = (key: string) => {
+            const row = dailyAges.find((r) => r.key === key);
+            return row?.age == null ? null : Number(row.age);
+          };
+          // Kept OUT of "ok" and the status code: collect.yml runs the collector and fails its run on any answer but
+          // 200, every half hour, and the collector cannot mend a daily job. It is its own block, false when late.
+          const dailyChecks = [dailyVerdictCheck("daily-health-age", "The daily health check", ageOf("daily-health")), dailyVerdictCheck("source-watch-age", "The daily source watch", ageOf("source-watch"))];
+          const daily = { ok: dailyChecks.every((check) => check.ok), checks: dailyChecks };
           const ok = health.checks.every((check) => check.ok);
           const detail = new URL(request.url).searchParams.get("detail") === "1";
           // Data-quality cross-checks (data-quality.ts): amber findings only, never part of "ok".
@@ -158,7 +168,7 @@ export const Route = createFileRoute("/api/health")({
           // Marketstack on the paid plan (marketstack.server.ts): key found yes/no, requests used / allowed this month, the
           // lanes, listings covered, the accuracy comparison and what may be shown. Detail only; no outside request.
           const marketstack = detail ? await (await import("@/lib/marketstack.server")).marketstackHealth(sql).catch(() => null) : undefined;
-          const body = { ok, dailyCloses, ...(marketstack !== undefined ? { marketstack } : {}), ...(tiingo !== undefined ? { tiingo } : {}), ...(revgrowthHistory !== undefined ? { revgrowthHistory } : {}), ...(betMedia ? { betMedia } : {}), checks: health.checks, bets: { level: worst(findings), exchanges, findings, ...(detail ? { picture } : {}) }, quality, ...(database ? { database } : {}), ...(feeds ? { feeds } : {}), ...(network ? { network } : {}), ...(jobs ? { jobs } : {}), ...(listing ? { listing } : {}), ...(sources4 ? { sources4 } : {}), ...(featureStore !== undefined ? { featureStore } : {}) };
+          const body = { ok, daily, dailyCloses, ...(marketstack !== undefined ? { marketstack } : {}), ...(tiingo !== undefined ? { tiingo } : {}), ...(revgrowthHistory !== undefined ? { revgrowthHistory } : {}), ...(betMedia ? { betMedia } : {}), checks: health.checks, bets: { level: worst(findings), exchanges, findings, ...(detail ? { picture } : {}) }, quality, ...(database ? { database } : {}), ...(feeds ? { feeds } : {}), ...(network ? { network } : {}), ...(jobs ? { jobs } : {}), ...(listing ? { listing } : {}), ...(sources4 ? { sources4 } : {}), ...(featureStore !== undefined ? { featureStore } : {}) };
           // As of: the newest of the collector's last run and the newest stored price the checks read.
           const asOf = [run?.age, price?.age].filter((a): a is number => a != null).map((a) => new Date(now.getTime() - Number(a) * 60_000).toISOString()).sort().pop() ?? null;
           return apiJson(request, "/api/health", body, { status: ok ? 200 : 503, cache: "no-store", asOf, source: "the site's own database (collector runs, prices, scans, bets, kept feeds)" });

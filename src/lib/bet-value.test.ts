@@ -338,3 +338,14 @@ test("a pair is held back when one book has no bid or the gap is too wide to be 
   const g = pairGapShown({ venue: "kalshi", bid: 0.44, ask: 0.45, feeRate: null }, { venue: "polymarket", bid: 0.52, ask: 0.53, feeRate: 0 });
   assert.ok(g != null && g > 0 && g <= PAIR_GAP_CEILING, "an ordinary gap still shows");
 });
+
+// Patch B, M3: a pair is also held back when a listing has closed or has not traded in a day.
+test("a pair with a closed or untraded listing is held back", () => {
+  const now = Date.parse("2026-12-12T20:00:00Z");
+  const k = { venue: "kalshi", bid: 0.44, ask: 0.45, feeRate: null, closesAt: "2027-01-01T00:00:00Z", volumeDay: 900 };
+  const p = { venue: "polymarket", bid: 0.52, ask: 0.53, feeRate: 0, closesAt: "2027-01-01T00:00:00Z", volumeDay: 5000 };
+  assert.ok((pairGapShown(k, p, now) as number) > 0);
+  assert.equal(pairGapShown(k, { ...p, closesAt: "2026-11-28T00:00:00Z" }, now), null, "the event is over");
+  assert.equal(pairGapShown({ ...k, volumeDay: 0 }, p, now), null, "no trade in a day");
+  assert.ok((pairGapShown({ ...k, volumeDay: undefined }, { ...p, closesAt: null }, now) as number) > 0, "unknown is not held back");
+});

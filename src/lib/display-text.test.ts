@@ -38,3 +38,10 @@ test("a verdict past its fresh window is old, and its age is put in words", () =
   assert.equal(ageWords("2026-12-12T15:00:00Z", now), "5 hours");
   assert.equal(ageWords("2026-12-12T19:40:00Z", now), "20 minutes");
 });
+
+test("our same-day temperature says when it was worked out and that it is a forecast", async () => {
+  const { forecastIssueNote } = await import("./display-text.ts");
+  assert.equal(forecastIssueNote("2026-12-12T15:40:00Z", "2026-12-13", "2026-12-12"), "worked out Dec 12, 10:40 AM ET");
+  assert.match(forecastIssueNote("2026-12-12T15:40:00Z", "2026-12-12", "2026-12-12"), /^worked out Dec 12, 10:40 AM ET; a forecast, not a reading: the day is under way/);
+  assert.equal(forecastIssueNote(null, "2026-12-13", "2026-12-12"), "time not stored");
+});

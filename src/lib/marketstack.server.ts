@@ -994,6 +994,10 @@ export async function readProbe(sql: Sql): Promise<Probe | null> {
 }
 
 // ---------------------------------------------------------------- counts and health
+/** " on 73 exchanges", or the plain reason when the exchange list has not been read (dataaudit M7: "on 0 exchanges"). */
+export function exchangeWords(exchanges: number): string {
+  return exchanges > 0 ? ` on ${exchanges.toLocaleString("en-US")} ${exchanges === 1 ? "exchange" : "exchanges"}` : " (the exchange list has not been read yet)";
+}
 export type ListingCounts = { exchanges: number; tickers: number; usTickers: number; master: number; masterInMarketstack: number; masterWithPrice: number; masterWithHistory: number; foreignWithPrice: number; siteScan: number; text: string };
 /** Tickers covered before and after: the site's own scan against the listings Marketstack now holds a close or a history for. */
 export async function marketstackListingCounts(sql: Sql): Promise<ListingCounts> {
@@ -1009,7 +1013,7 @@ export async function marketstackListingCounts(sql: Sql): Promise<ListingCounts>
     one(sql<{ n: number }>`select count(*)::int as n from marketstack_queue where scope = 'world' and eod_day is not null`),
     one(sql<{ n: number }>`select count(*)::int as n from marketstack_queue where scope = 'us' and site and rank < 1000000`),
   ]);
-  const text = `Before: ${siteScan.toLocaleString("en-US")} US stocks in the site's own scan. Now: ${withPrice.toLocaleString("en-US")} of ${master.toLocaleString("en-US")} US listings have a stored end-of-day price, ${withHistory.toLocaleString("en-US")} have 15 years of history, and ${foreign} foreign listings have a price. Marketstack's directory: ${tickers.toLocaleString("en-US")} tickers on ${exchanges.toLocaleString("en-US")} exchanges.`;
+  const text = `Before: ${siteScan.toLocaleString("en-US")} US stocks in the site's own scan. Now: ${withPrice.toLocaleString("en-US")} of ${master.toLocaleString("en-US")} US listings have a stored end-of-day price, ${withHistory.toLocaleString("en-US")} have 15 years of history, and ${foreign} foreign listings have a price. Marketstack's directory: ${tickers.toLocaleString("en-US")} tickers${exchangeWords(exchanges)}.`;
   return { exchanges, tickers, usTickers, master, masterInMarketstack: inMs, masterWithPrice: withPrice, masterWithHistory: withHistory, foreignWithPrice: foreign, siteScan, text };
 }
 

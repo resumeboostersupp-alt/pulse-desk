@@ -142,3 +142,17 @@ test("the read and the snapshot step, on stored rows only", async () => {
   assert.equal(after.groups.find((g) => g.id === "tests")!.total, 2, "the step clears the page's cache");
   assert.ok(STEP_PLAN["verdict snapshot"] && STEP_PLAN["verdict snapshot"].hosts.length === 0, "the step asks no outside host");
 });
+
+// Owner 2026-12-12, found live on Today: a bet line paired a question with a different strike, or kept a blank.
+import { betLineTitle } from "./what-changed.ts";
+test("a bet line never pairs a question with a different level, and never keeps a blank", () => {
+  assert.equal(betLineTitle("Will average gas prices be above $3.4350?", "Above 3.4200"), "Will average gas prices be above $3.4200?");
+  assert.equal(betLineTitle("Will average gas prices be above $3.4350?", "Above 3.4350"), "Will average gas prices be above $3.4350?");
+  assert.equal(betLineTitle("Bitcoin above ___ on December 13?", "48,000"), "Bitcoin above 48,000 on December 13?");
+  assert.equal(betLineTitle("Bitcoin above ___ on December 13?", "Above $48,000"), "Bitcoin above $48,000 on December 13?");
+  assert.equal(betLineTitle("Bitcoin above ___ on December 13?", ""), "Bitcoin above a set level on December 13?");
+  assert.equal(betLineTitle("Who wins the Super Bowl?", "Chiefs"), "Who wins the Super Bowl?: Chiefs");
+  assert.equal(betLineTitle("Will the Chiefs win?", "Chiefs"), "Will the Chiefs win?");
+  assert.equal(betLineTitle("", "Chiefs"), "Chiefs");
+  assert.equal(betLineTitle("Fed cuts in March?", null), "Fed cuts in March?");
+});

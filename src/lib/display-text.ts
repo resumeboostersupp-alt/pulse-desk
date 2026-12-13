@@ -51,3 +51,14 @@ export function ageWords(at: string | number | null | undefined, now: number): s
   const n = (x: number, w: string) => `${Math.round(x)} ${w}${Math.round(x) === 1 ? "" : "s"}`;
   return m < 90 ? n(Math.max(1, m), "minute") : m < 36 * 60 ? n(m / 60, "hour") : n(m / 1440, "day");
 }
+
+/**
+ * The note beside this site's own same-day temperature (dataaudit M20): when it was worked out, and, for a day already
+ * under way, that it is a forecast while the crowd can see the thermometer ("crowd 57° to 58° >99% · ours 58.1°F").
+ */
+export function forecastIssueNote(readAt: string | null | undefined, day: string, stationToday: string): string {
+  const t = readAt ? Date.parse(readAt) : NaN;
+  const at = Number.isFinite(t) ? new Date(t).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " ET" : null;
+  const issued = at ? `worked out ${at}` : "time not stored";
+  return day <= stationToday ? `${issued}; a forecast, not a reading: the day is under way and the crowd can see the thermometer` : issued;
+}

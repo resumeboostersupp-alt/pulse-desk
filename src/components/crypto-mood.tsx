@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
+import { unreportedFunds, wholeDays } from "@/lib/outside/flow-days";
 import { loadCryptoMoodFn, type CryptoMood as Mood } from "@/lib/macro-extra.functions";
 
 // Two outside readings the site already collects for its prediction-market cards, shown on the Crypto tab: a
@@ -36,7 +37,10 @@ export function CryptoMood() {
   const today = fng?.days[0];
   const weekAgo = today ? fng?.days.find((d) => Math.abs(today.time - d.time - 7 * 86400000) < 12 * 3600000) : undefined;
   const values = fng?.days.map((d) => d.value) ?? [];
-  const fiveDay = flows ? flows.days.slice(0, 5).reduce((sum, d) => sum + d.total, 0) : null;
+  // A newest day with funds still at 0 is part-reported: it is named and left out of the totals (dataaudit M6).
+  const flowHeld = flows ? unreportedFunds(flows.days) : [];
+  const flowDays = flows ? wholeDays(flows.days) : [];
+  const fiveDay = flows ? flowDays.slice(0, 5).reduce((sum, d) => sum + d.total, 0) : null;
 
   return (
     <section className="mb-4 rounded-xl border border-border bg-surface">
@@ -95,12 +99,17 @@ export function CryptoMood() {
             <p className="text-xs text-muted">
               Source: {flows ? <a href={flows.page} target="_blank" rel="noreferrer" className="hover:text-primary hover:underline">bitbo.io (BitcoinTreasuries.com)</a> : "bitbo.io (BitcoinTreasuries.com)"}
             </p>
-            {flows && flows.days[0] ? (
+            {flows && flowDays[0] ? (
               <>
                 <p className="mt-2">
-                  <span className={`font-mono text-lg ${flowTone(flows.days[0].total)}`}>{flow(flows.days[0].total)}</span> <span className="text-xs text-muted">net on {isoDay(flows.days[0].date)}, all funds together</span>
+                  <span className={`font-mono text-lg ${flowTone(flowDays[0].total)}`}>{flow(flowDays[0].total)}</span> <span className="text-xs text-muted">net on {isoDay(flowDays[0].date)}, all funds together (bitbo.io&apos;s table)</span>
                 </p>
-                <p className="font-mono text-xs text-muted">last {Math.min(5, flows.days.length)} trading days together {flow(fiveDay)}</p>
+                {flowHeld.length > 0 && (
+                  <p className="text-xs text-muted">
+                    {isoDay(flows.days[0].date)}: part-reported, not totalled. {flowHeld.slice(0, 4).join(", ")}{flowHeld.length > 4 ? ` and ${flowHeld.length - 4} more` : ""} {flowHeld.length === 1 ? "reads" : "read"} 0 on bitbo.io so far; the table below shows what is in.
+                  </p>
+                )}
+                <p className="font-mono text-xs text-muted">last {Math.min(5, flowDays.length)} whole trading days together {flow(fiveDay)}</p>
                 <Fold summary="By fund, day by day" hint={`${flows.days.length} trading days, ${flows.funds.length} funds`} className="mt-2" inset>
                   <div className="overflow-x-auto">
                     <table className="w-full text-left">

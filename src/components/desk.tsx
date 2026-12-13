@@ -1,6 +1,8 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PartLoading, TabShell } from "@/components/tab-shell";
 import { withTick } from "@/lib/kpi";
+import { askedMarket } from "@/lib/market-address";
+import { forecastIssueNote } from "@/lib/display-text";
 import { CopyNote } from "@/components/ui/stored-copy";
 import { useUrlText } from "@/components/ui/use-url-state";
 import { CsvButton } from "@/components/ui/csv-button";
@@ -596,7 +598,12 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
     try {
       const rows = await fetchBoard();
       takeBoard(rows);
-      setSelected((cur) => cur ?? rows.find((r) => r.symbol === "SPY") ?? rows[0] ?? null);
+      // The address's own market first (dataaudit W15): SPY is only for an address that names none.
+      setSelected((cur) => {
+        if (cur) return cur;
+        const asked = askedMarket(window.location.search, window.location.pathname);
+        return (asked ? (rows.find((r) => r.id === asked.id) ?? asked) : null) ?? rows.find((r) => r.symbol === "SPY") ?? rows[0] ?? null;
+      });
       note(`Prices ${rows.length}`);
     } catch (err) {
       setBoardError(err instanceof Error ? err.message : "Could not load markets");
@@ -821,6 +828,8 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
       linked.current = true;
       return;
     }
+    // Never rewrite the address without the market it asks for while that market is not the open one yet (W15).
+    if (tab === "markets" && !selected && askedMarket(window.location.search, window.location.pathname)) return;
     const params = new URLSearchParams();
     if (tab !== "today") params.set("tab", tab);
     if (tab === "markets" && selected) {
@@ -1145,18 +1154,20 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
 
   const signal: Signal | null = useMemo(
     () => {
-      if (!series) return null;
+      if (!series || (selected && series.id !== selected.id)) return null;
       // A coin is read against Bitcoin and a stock against the S&P, the same as the scan.
       // Futures and currencies have no benchmark here, so none is claimed.
       if (series.kind === "crypto") return analyze(series.bars, series.id === "BTC-USD" ? undefined : btcBars ?? undefined, "Bitcoin");
       if (series.kind === "equity") return analyze(series.bars, series.id === "SPY" ? undefined : spyBars ?? undefined);
       return analyze(series.bars);
     },
-    [series, spyBars, btcBars],
+    [series, selected, spyBars, btcBars],
   );
 
   // The live price for the open chart: the tape when it is streaming, else the last print.
-  const livePrice = selected ? (board?.find((row) => row.id === selected.id)?.price ?? series?.price ?? null) : null;
+  // The loaded chart, only while it is the open market's: another market's series is never read for this page (W15).
+  const seriesHere = series && selected && series.id === selected.id ? series : null;
+  const livePrice = selected ? (board?.find((row) => row.id === selected.id)?.price ?? seriesHere?.price ?? null) : null;
   // The header follows the board as it streams; before anything is known it shows "–", never 0.00 (audit M1, M2).
   const headPrice = livePrice != null && livePrice > 0 ? livePrice : selected && selected.price > 0 ? selected.price : null;
   // The open chart's daily closes, for a stock's or fund's factor tilt on its backdrop (undefined while the chart loads).
@@ -1169,7 +1180,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
   // The chart's daily volumes and split days, for FINRA's week-matched dark-pool share (finra-ats.ts).
   const chartVolumes = useMemo(() => (selected && selected.kind === "equity" && series && series.id === selected.id ? series.bars.filter((b) => typeof b.v === "number" && Number.isFinite(b.v)).slice(-80).map((b) => [new Date(b.t).toISOString().slice(0, 10), b.v as number] as const) : null), [selected, series]);
   const chartSplitDays = useMemo(() => (series?.events?.splits ?? []).map((sp) => new Date(sp.t).toISOString().slice(0, 10)), [series]);
-  const headChange = selected ? (board?.find((row) => row.id === selected.id)?.change ?? series?.change ?? (selected.price > 0 ? selected.change : null)) : null;
+  const headChange = selected ? (board?.find((row) => row.id === selected.id)?.change ?? seriesHere?.change ?? (selected.price > 0 ? selected.change : null)) : null;
   const status = useMemo(() => {
     if (!series || !selected || series.id !== selected.id) return null;
     const bars = series.bars.filter((bar) => Number.isFinite(bar.c) && bar.c > 0);
@@ -1202,19 +1213,18 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
   }, [series, selected, plays, livePrice]);
 
   // The market against its benchmark (the S&P 500 fund for stocks, Bitcoin for coins), drawn on the chart when asked.
-  const benchBars = series?.kind === "crypto" ? (series.id === "BTC-USD" ? null : btcBars) : series?.kind === "equity" ? (series.id === "SPY" ? null : spyBars) : null;
-  const benchName = series?.kind === "crypto" ? "Bitcoin" : "the S&P 500 (SPY)";
+  const benchBars = seriesHere?.kind === "crypto" ? (seriesHere.id === "BTC-USD" ? null : btcBars) : seriesHere?.kind === "equity" ? (seriesHere.id === "SPY" ? null : spyBars) : null;
+  const benchName = seriesHere?.kind === "crypto" ? "Bitcoin" : "the S&P 500 (SPY)";
   const stats = useMemo(() => (series && selected && series.id === selected.id ? rangeStats(series.bars, livePrice, yearBarsOf(series.kind)) : null), [series, selected, livePrice]);
-  const statYear = yearBarsOf(series?.kind);
-  const statUnit = series?.kind === "crypto" ? "day" : "session";
-  const relWindow = useMemo(() => (series && benchBars ? relativeChange(series.bars, benchBars, spanBarsOf(span, series.bars)) : null), [series, benchBars, span]);
+  const statYear = yearBarsOf(seriesHere?.kind);
+  const statUnit = seriesHere?.kind === "crypto" ? "day" : "session";
+  const relWindow = useMemo(() => (seriesHere && benchBars ? relativeChange(seriesHere.bars, benchBars, spanBarsOf(span, seriesHere.bars)) : null), [seriesHere, benchBars, span]);
   // The ticker header (ticker-header.tsx): one store-only profile read per stock, and the compare-with market's bars.
   const tickerProfile = useTickerProfile(selected?.symbol, selected?.kind);
   const [compare, setCompare] = useState<{ id: string; kind: Quote["kind"] } | null>(null);
   useEffect(() => setCompare(null), [selected?.id]);
   const compareSeries = useCompareBars(compare);
   const chartFlags = useMemo(() => [...newsFlags, ...profileFlags(tickerProfile)], [newsFlags, tickerProfile]);
-  const seriesHere = series && selected && series.id === selected.id ? series : null;
   /** The open market is a listed fund (Yahoo's chart answer says ETF): the company-only cards are skipped for it. */
   const fundHere = selected?.kind === "equity" && (seriesHere?.meta?.type ?? "").toUpperCase() === "ETF";
 
@@ -2094,7 +2104,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                       onSpan={setSpan}
                       benchBars={benchBars}
                       benchName={benchName}
-                      benchLabel={series?.kind === "crypto" ? "BTC" : "SPY"}
+                      benchLabel={seriesHere?.kind === "crypto" ? "BTC" : "SPY"}
                       events={series && series.id === selected.id ? series.events : null}
                       loading={loadingSeries}
                       error={seriesError}
@@ -2156,12 +2166,12 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                           {selected.kind !== "fx" && (<div className="mb-4"><Suspense fallback={null}><BreakoutChecklist id={selected.id} kind={selected.kind} name={selected.name} /></Suspense></div>)}
                           {status && (
                             <Fold inset summary="Where it stands against its trend line (a description, not a tested rule)" className="mt-4">
-                              <StatusStrip status={{ ...status, checks: status.checks.filter((check) => check.id !== "entry") }} price={livePrice ?? series?.price ?? null} format={(n) => fmt(n, n < 20 ? 4 : 2)} />
+                              <StatusStrip status={{ ...status, checks: status.checks.filter((check) => check.id !== "entry") }} price={livePrice ?? seriesHere?.price ?? null} format={(n) => fmt(n, n < 20 ? 4 : 2)} />
                             </Fold>
                           )}
-                          {series && (
+                          {seriesHere && (
                             <Fold inset summary="Trend readings (descriptions; none told direction)" className="mt-3">
-                              <TrendNote bars={series.bars} kind={series.kind} />
+                              <TrendNote bars={seriesHere.bars} kind={seriesHere.kind} />
                             </Fold>
                           )}
                         </>
@@ -4475,7 +4485,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
                   <span className="block font-mono text-xl text-up">{gainText(pick.score)}</span>
                   <span className="block text-xs uppercase tracking-wider text-muted">{(result?.plays && gainSpan(result.plays.asOf)) ?? "Ranked gain"}</span>
                   <span className={`mt-0.5 block font-mono text-xs ${toneOfText(signedPct(since?.rows[pick.symbol]?.change))}`} title={since?.day ? `From the ${rankedAt} close to the ${since.day} close, compounded from the stored daily moves` : undefined}>
-                    since ranked {signedPct(since?.rows[pick.symbol]?.change)}
+                    {since?.rows[pick.symbol]?.change == null ? "since ranked: not stored yet" : `since ranked ${signedPct(since.rows[pick.symbol].change)}`}
                   </span>
                   <span className="mt-1 block text-xs text-primary">Chart and levels →</span>
                 </span>
@@ -5283,7 +5293,7 @@ function WeatherPage({ cities, after }: { cities: WeatherCity[] | null; /** Part
                   <span className="truncate font-medium">{city.place} <span className="font-normal text-muted">{city.kind}</span></span>
                   <span className="text-right font-mono text-muted sm:text-left">{d.day}</span>
                   <span className="truncate">
-                    crowd {fav ? `${fav.label} ${crowdPct(fav.crowd)}` : "–"} · ours {temp(d.center)}{d.nws != null ? ` · NWS ${d.nws}°F` : ""}
+                    crowd {fav ? `${fav.label} ${crowdPct(fav.crowd)}` : "–"} · ours {temp(d.center)}{d.center != null ? ` (${forecastIssueNote(city.readAt, d.day, city.today)})` : ""}{d.nws != null ? ` · NWS ${d.nws}°F` : ""}
                   </span>
                   <span className="text-right font-mono text-muted" suppressHydrationWarning>{left == null ? "close –" : left <= 0 ? "closed" : left < 120 ? `closes in ${left} min` : `closes in ${Math.round(left / 60)} h`}</span>
                 </li>

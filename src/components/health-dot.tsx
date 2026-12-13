@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadDailyHealthView, type DailyHealthView } from "@/lib/health-daily.functions";
 import { GROUP_TITLE, ageText, type DailyItem, type ItemGroup, type Level } from "@/lib/health-daily";
 import { Fold } from "@/components/ui/fold";
+import { DAILY_VERDICT_LIMIT_HOURS, lateCheckWord } from "@/lib/health";
 
 // The daily health check's stored result, for the page: a status dot for the Desk header (green, amber or red, linked
 // to the Tests tab) and a panel listing every item for the Tests tab. Both read only the result the daily job stored
@@ -66,8 +67,10 @@ export function HealthDot({ onOpen, className = "" }: { onOpen?: () => void; cla
   const amber = items.filter((i) => i.level === "amber");
   const label = view === undefined ? "Daily check: reading…" : !level ? "Daily check: no result stored" : `Daily check: ${LOOK[level].word.toLowerCase()}${stale ? " (last result over a day old)" : ""}`;
   // The word on the chip says how many things are wrong, not only that something is.
-  const word = !level ? "Daily check" : red.length ? `${red.length} to fix` : amber.length ? `${amber.length} to look at` : stale ? "Check is late" : LOOK[level].word;
-  const dot = level ? LOOK[level].dot : "bg-muted";
+  const late = level ? lateCheckWord(age) : null;
+  const word = !level ? "Daily check" : late ? late : red.length ? `${red.length} to fix` : amber.length ? `${amber.length} to look at` : stale ? "Check is late" : LOOK[level].word;
+  // A result days old is a fault of its own: the dot is red whatever the old result said (dataaudit M1).
+  const dot = level ? (age != null && age > DAILY_VERDICT_LIMIT_HOURS ? LOOK.red.dot : LOOK[level].dot) : "bg-muted";
   const shown = [...red, ...amber].slice(0, 6);
   return (
     <div ref={box} className={`relative ${className}`}>
