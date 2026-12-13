@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-13",
+    title: "Explosive tab: how much of the big-move chance is just volatility, and an audit of its history test",
+    changes: [
+      { kind: "model", text: "Today's 10 now says how much of the big-move chance is timing and how much is simply how volatile a stock already is, from a re-run of the model's own history test (register 2026-12-13-explosive4-audit-and-volatility-rescore, written down first; the re-run matched the stored result exactly). Compared only with stocks swinging about as much, the model still ranked the big movers first with an AUC of 0.76 (recent swings alone 0.54). On the same history its 10 highest chances a date moved 25% 57 times in 100, the 10 most volatile stocks 45 in 100. Judged instead on a move of twice each stock's own usual size, the model scored 0.51, about a coin toss: it finds stocks likely to move 25%, not stocks about to move more than their own usual." },
+      { kind: "data", text: "An audit of that history test, shown in the method fold: 16 of its 305,274 rows had a split-like day inside the 10 days judged (all 16 counted as big moves, of 13,188), 341 had one in the 140 days read; 61,988 rows used an earnings date and the history cannot say whether each was known at the time; the test used only companies still listed, so failed companies are missing and cannot be counted. Descriptive, published either way; nothing about the model or its verdict changed." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Under $10, all stocks: six stated setup parts per stock, risk flags, one-click screens and a one-screen summary",
     changes: [
       { kind: "feature", text: "Every stock on the \"All stocks under $10\" list now has a Setup column: six parts, each read as for, against, neutral or not read by a rule written down first. Business (revenue on a year ago and cash runway), share count (dilution over a year), price trend (against its 50-day and 200-day averages, from a year of stored closes), squeeze fuel (the squeeze watch's own score), a report due within 28 days, and insider buying on the market. The column shows the count (\"3 for, 1 against\"), never a blended score, and sorts by parts for minus parts against. Hover a cell for each part's fact." },
