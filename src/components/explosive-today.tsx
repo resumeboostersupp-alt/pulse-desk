@@ -7,8 +7,9 @@ import {
   type TodayFilters, type TodayRow, type TodayView,
 } from "@/lib/explosive-today";
 import { explosive4Stocks } from "@/lib/explosive4-results";
-import { AUDIT_ID, auditLines, type AuditResult } from "@/lib/explosive-audit";
+import { AUDIT_ID, auditLines, contractionLine, reasonsShown, type AuditResult, type ContractionResult } from "@/lib/explosive-audit";
 import { explosiveAudit } from "@/lib/explosive-audit-results";
+import { explosiveContraction } from "@/lib/explosive-contraction-results";
 import { FORWARD_ID, STOCKS_ID, inHundred } from "@/lib/explosive4";
 import { usd } from "@/lib/cheap-context";
 import { callFromV2 } from "@/lib/squeeze-rebuilt";
@@ -34,6 +35,9 @@ const stocksPrimary = explosive4Stocks.groups.find((g) => g.group === "stocks")?
 const VOL = volShare(stocksPrimary?.arms as Parameters<typeof volShare>[0]);
 // u10explode stage C: the stored audit and volatility re-score (shown only when the re-run reproduced the history test).
 const AUDIT = auditLines(explosiveAudit as AuditResult | null);
+// u10explode stage D: the registered contraction ablation (no measurable help), so tight-range reasons are not given here.
+const CONTRACTION = explosiveContraction as unknown as ContractionResult;
+const CONTRACTION_LINE = contractionLine(CONTRACTION);
 const SHOWN = explosive4Stocks.status === "scored" && !!explosive4Stocks.groups.find((g) => g.group === "stocks")?.showNumber;
 
 const pct1 = (x: number | null) => (x == null ? "–" : `${(x * 100).toFixed(x < 0.0995 ? 1 : 0)}%`);
@@ -82,7 +86,7 @@ function Row({ row, onOpen, squeezeUp }: { row: TodayRow; onOpen?: OpenStock; sq
         </div>
         <div className="sm:col-span-2">
           <span className="text-muted">Why it is here: </span>
-          {row.reasons.length ? row.reasons.slice(0, 3).join("; ") : "–"}
+          {(() => { const rs = reasonsShown(row.reasons, CONTRACTION); return rs.length ? rs.slice(0, 3).join("; ") : "the model's other inputs together (no single one stands out)"; })()}
           {row.swingsRank != null ? <span className="text-muted"> · #{row.swingsRank} by recent swings alone</span> : null}
         </div>
         {row.catalyst || row.context.length || row.helps.length ? (
@@ -225,6 +229,7 @@ export function ExplosiveToday({ onOpen }: { onOpen?: OpenStock }) {
             {VOL ? <p>How much is volatility: the model's miss score (Brier, lower is better) was {VOL.model.toFixed(4)} against {VOL.base.toFixed(4)} for always saying the average; recent swings alone scored {VOL.vol.toFixed(4)}, which is {Math.round(VOL.share * 100)}% of the model's gain.</p> : null}
             {AUDIT ? <p title={`Register ${AUDIT_ID}: diagnostic, published either way`}>{AUDIT.topTen} {AUDIT.relative}</p> : null}
             {AUDIT ? <p className="text-muted">{AUDIT.audit}</p> : null}
+            {CONTRACTION_LINE ? <p>{CONTRACTION_LINE}</p> : null}
             <p>The model's own live record: register {FORWARD_ID}. The top-10 scorecard: register {TOP_ID}. The rules every later version must follow (a fixed number of tries, new months only, stricter bars for anything signed): register {RULES_ID}.</p>
             <p className="text-muted">Tested on stocks still listed today, so companies that failed are missing from the history. Size, not direction. A list of past patterns, not advice; no orders, no sizing.</p>
           </div>

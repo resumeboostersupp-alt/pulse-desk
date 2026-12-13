@@ -148,6 +148,8 @@ export type TodayView = {
   joined: string[];
   left: string[];
   tally: TopTally | null;
+  /** The fuel-and-spark record's tally (register 2026-12-13-explosive-fuel-spark-forward); absent on older views. */
+  spark?: SparkTally | null;
   note: string | null;
 };
 
@@ -376,6 +378,98 @@ export function tallyLine(t: TopTally | null): string {
   if (m.rows < 30) return `${t.graded} of ${t.written} sessions graded. Too few to tell: ${m.big} of the model's ${m.rows} top-10 rows moved 25%, and ${s.big} of the ${s.rows} most volatile.`;
   const r = (x: number | null) => (x == null ? "–" : `${Math.round(x * 100)} in 100`);
   return `${t.graded} of ${t.written} sessions graded. Of the model's top 10 each day, ${r(m.rate)} moved 25% within 10 sessions (${m.big} of ${m.rows}); of the 10 most volatile, ${r(s.rate)} (${s.big} of ${s.rows}); of every scored stock, ${r(t.all.rate)}.`;
+}
+
+// ------------------------------------------------------------------ fuel and spark (register 2026-12-13-explosive-fuel-spark-forward)
+
+export const SPARK_ID = "2026-12-13-explosive-fuel-spark-forward";
+export const SPARK_KIND = "explosive-spark-day";
+/** The first session the spark record may count (the first one a deployed recorder can write after its entry). */
+export const SPARK_FIRST_DAY = "2026-12-15";
+/** A session counts only with at least this many top-tenth names in each group. */
+export const SPARK_MIN_GROUP = 3;
+
+/** One session's written record: the top tenth by chance, each with whether a dated report falls 1 to 10 sessions ahead. */
+export type SparkRec = { day: string; n: number; top: Array<[id: string, p: number, report: 0 | 1]>; restWithReport: number };
+
+/** The record from the session's scored rows (chance and whether the row carries a dated report inside 10 sessions). Null under 10 top names. */
+export function sparkRecord(day: string, scored: ReadonlyArray<{ id: string; p: number; report: boolean }>): SparkRec | null {
+  const rows = scored.filter((r) => fin(r.p));
+  const k = Math.ceil(rows.length / 10);
+  if (k < 10) return null;
+  const sorted = rows.slice().sort((a, b) => b.p - a.p || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const top = sorted.slice(0, k);
+  return { day, n: rows.length, top: top.map((r) => [r.id, Math.round(r.p * 1e6) / 1e6, r.report ? 1 : 0]), restWithReport: sorted.slice(k).filter((r) => r.report).length };
+}
+
+export type SparkGroup = { n: number; big: number; meanP: number | null; rate: number | null };
+export type SparkGrade = { gradedAt: string; unlabelled: number; with: SparkGroup; without: SparkGroup; /** e_with - e_without, null when either group is under SPARK_MIN_GROUP. */ d: number | null };
+
+/** Grade one record on explosive4's own labels for that session. */
+export function gradeSpark(rec: SparkRec, big: Readonly<Record<string, 0 | 1>>, gradedAt: string): SparkGrade {
+  let unlabelled = 0;
+  const g = (want: 0 | 1): SparkGroup & { e: number | null } => {
+    let n = 0;
+    let b = 0;
+    let sp = 0;
+    for (const [id, p, rep] of rec.top) {
+      if (rep !== want) continue;
+      const y = big[id];
+      if (y !== 0 && y !== 1) continue;
+      n++;
+      b += y;
+      sp += p;
+    }
+    return { n, big: b, meanP: n ? sp / n : null, rate: n ? b / n : null, e: n ? (b - sp) / n : null };
+  };
+  for (const [id] of rec.top) if (big[id] !== 0 && big[id] !== 1) unlabelled++;
+  const w = g(1);
+  const wo = g(0);
+  const d = w.n >= SPARK_MIN_GROUP && wo.n >= SPARK_MIN_GROUP && w.e != null && wo.e != null ? w.e - wo.e : null;
+  const strip = ({ e: _e, ...x }: SparkGroup & { e: number | null }): SparkGroup => x;
+  return { gradedAt, unlabelled, with: strip(w), without: strip(wo), d };
+}
+
+export type SparkTally = {
+  at: string; written: number; graded: number; counting: number;
+  with: SparkGroup; without: SparkGroup;
+  d: { mean: number | null; t: number | null; first: number | null; second: number | null };
+  unlabelled: number; firstDay: string | null;
+};
+
+export function sparkTally(days: ReadonlyArray<{ rec: SparkRec; grade: SparkGrade | null }>, at: string): SparkTally {
+  const sum = (pick: (g: SparkGrade) => SparkGroup): SparkGroup => {
+    let n = 0;
+    let b = 0;
+    let sp = 0;
+    for (const { grade } of days) {
+      if (!grade) continue;
+      const x = pick(grade);
+      n += x.n;
+      b += x.big;
+      sp += (x.meanP ?? 0) * x.n;
+    }
+    return { n, big: b, meanP: n ? sp / n : null, rate: n ? b / n : null };
+  };
+  const ds = days.map((x) => x.grade?.d).filter(fin);
+  const h = Math.floor(ds.length / 2);
+  const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+  return {
+    at, written: days.length, graded: days.filter((x) => x.grade).length, counting: ds.length,
+    with: sum((g) => g.with), without: sum((g) => g.without),
+    d: { mean: mean(ds), t: neweyWestT(ds, 9), first: mean(ds.slice(0, h)), second: mean(ds.slice(h)) },
+    unlabelled: days.reduce((s, x) => s + (x.grade?.unlabelled ?? 0), 0),
+    firstDay: days[0]?.rec.day ?? null,
+  };
+}
+
+/** The scorecard's line for the spark record. Counts only until 30 counting sessions. */
+export function sparkLine(t: SparkTally | null | undefined): string {
+  if (!t || !t.written) return `Report inside the window: nothing written yet; the record starts with the ${SPARK_FIRST_DAY} session.`;
+  if (!t.graded) return `Report inside the window: ${t.written} session${t.written === 1 ? "" : "s"} written since ${t.firstDay}; none graded yet.`;
+  const r = (g: SparkGroup) => (g.n ? `${g.big} of ${g.n} moved 25% against ${Math.round((g.meanP ?? 0) * g.n)} expected from their chances` : "none yet");
+  const head = t.counting < 30 ? `Too few to tell (${t.counting} of 30 sessions count so far)` : `${t.counting} sessions count`;
+  return `Report inside the window: ${head}. Top-tenth names reporting within 10 sessions: ${r(t.with)}; without a report: ${r(t.without)}.`;
 }
 
 // ------------------------------------------------------------------ two chances that must not be subtracted
