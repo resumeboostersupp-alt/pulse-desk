@@ -6,6 +6,7 @@ import { FamilyBadge } from "@/components/family-badge";
 import { StaleBuildReload } from "@/components/stale-build-reload";
 import { NewVersionNotice } from "@/components/new-version-notice";
 import { STALE_BUILD_HEAD_SCRIPT } from "@/lib/stale-build";
+import { Analytics } from "@vercel/analytics/react";
 import appCss from "../styles.css?url";
 
 const APP_NAME = "Pulse Desk";
@@ -47,6 +48,8 @@ export const Route = createRootRoute({
           <Outlet />
         </AuthProvider>
         <FamilyBadge />
+        {/* Vercel Web Analytics (owner 2026-12-14): page views only, read in the Vercel dashboard. */}
+        <Analytics />
         <Scripts />
       </body>
     </html>
