@@ -155,7 +155,7 @@ export function CryptoBoard() {
                     {hasBinance && <td className={`py-1 pr-2 text-right font-mono ${tone(r.changeBinance)}`}>{pct(r.changeBinance)}</td>}
                     {hasBinance && <td className="py-1 pr-2 text-right font-mono">{big(r.binance?.traded)}</td>}
                     {hasBinance && <td className="py-1 pr-2 text-right font-mono">{count(r.binance?.trades)}</td>}
-                    {hasBinance && hasCoinbase && <td className="py-1 text-right font-mono">{r.gap == null && (!r.coinbase || !r.binance) ? <span className="text-xs text-muted">one exchange only</span> : pct(r.gap, 3)}</td>}
+                    {hasBinance && hasCoinbase && <td className="py-1 text-right font-mono" title={r.gapNote === "thin" ? "Not compared: one side's last print rests on under 10 trades or under $1,000 traded in 24 hours, so it may be hours old." : r.gapNote === "apart" ? "Not compared: the two prices are more than 50% apart, so they are not one coin's price (another token under the same ticker, or a market that has stopped)." : undefined}>{r.gapNote === "thin" ? <span className="font-sans text-xs text-muted">thin</span> : r.gapNote === "apart" ? <span className="font-sans text-xs text-muted">not the same market</span> : r.gap == null && (!r.coinbase || !r.binance) ? <span className="font-sans text-xs text-muted">one exchange only</span> : pct(r.gap, 3)}</td>}
                   </tr>
                 ))}
               </tbody>

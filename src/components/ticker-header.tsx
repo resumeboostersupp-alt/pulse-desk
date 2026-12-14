@@ -10,6 +10,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Link2, Plus, X } from "lucide-react";
 import { LiveQuote } from "@/components/ui/live-quote";
 import { fmtSignedPct as signedPct, toneOfText } from "@/components/ui/format";
+import { DAY_BASIS_WORDS, dayBasis } from "@/lib/day-basis";
 import { useStockCatalystList } from "@/components/catalysts";
 import { useCoinDesk } from "@/components/coin-desk";
 import { useStockFacts } from "@/components/stock-facts";
@@ -111,9 +112,9 @@ export function TickerPrice({ market, fallback, change, lastClose }: { market: M
         <LiveQuote id={streamId} kind={market.kind} fallback={fallback} flash liveAge />
         {(() => {
           // Colour from the figure as written (a change that rounds to 0.00% is not a rise), and the basis named as the
-          // row is measured: a coin read from Kraken counts its day from 00:00 UTC, the others over 24 hours (dataaudit4 M3, M6).
+          // row is measured (day-basis.ts: Yahoo and Kraken coins since 00:00 UTC, Coinbase and other exchanges over 24 hours; dataaudit4 M3, M6).
           const shown = fallback.price != null && change != null && Number.isFinite(change) ? changeText(market.id, fallback.price, change, (x) => pctTxt(x)) : DASH;
-          const basis = isTreasuryYield(market.id) ? "Change in the yield from the previous session's close, in basis points (0.01 percentage point)." : market.kind === "crypto" ? (market.venue === "kraken" ? "Change since 00:00 UTC (Kraken's day)." : "Change over the last 24 hours.") : "Change from the previous session's close.";
+          const basis = isTreasuryYield(market.id) ? "Change in the yield from the previous session's close, in basis points (0.01 percentage point)." : `Change ${DAY_BASIS_WORDS[dayBasis(market)]}.`;
           return (
             <span className={`ml-2 text-sm ${toneOfText(shown)}`} title={basis}>
               {shown}
