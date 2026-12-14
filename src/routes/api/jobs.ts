@@ -320,6 +320,26 @@ export const Route = createFileRoute("/api/jobs")({
             }
             return Response.json({ ok: false, error: "marketstack is one of probe, probe-live, run, status, plan, cost, step, display, clear, accuracy-again, history-again" }, { status: 400 });
           }
+          const backup = params.get("backup");
+          if (backup) {
+            // infra-b (2026-12-14): the weekly encrypted export reads the irreplaceable tables page by page (backup.ts).
+            const [{ getSql }, b] = await Promise.all([import("@/lib/db"), import("@/lib/backup.server")]);
+            const sql = await getSql();
+            const noStore = { headers: { "cache-control": "no-store" } };
+            if (backup === "list") return Response.json({ ok: true, tables: await b.backupList(sql) }, noStore);
+            if (backup !== "page") return Response.json({ ok: false, error: "backup is one of list, page" }, { status: 400 });
+            let after: string[] | null = null;
+            try {
+              const raw = params.get("after");
+              after = raw ? (JSON.parse(raw) as unknown[]).map(String) : null;
+            } catch {
+              return Response.json({ ok: false, error: "after is the JSON array the last page returned as next" }, { status: 400 });
+            }
+            const page = await b.backupPage(sql, params.get("table") ?? "", after, Number(params.get("limit") ?? 2000)).catch((e: unknown) => ({ error: e instanceof Error ? e.message.slice(0, 200) : "the page could not be read" }));
+            if (!page) return Response.json({ ok: false, error: "table is one of the listed backup tables (backup=list)" }, { status: 400 });
+            if ("error" in page) return Response.json({ ok: false, error: page.error }, { status: 500 });
+            return Response.json({ ok: true, ...page }, noStore);
+          }
           const infra = params.get("infra");
           if (infra) {
             // infra-a (2026-12-14): whether Yahoo has any daily history for the currencies with none stored (7 requests).
