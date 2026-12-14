@@ -11,7 +11,7 @@ import type { Quote } from "@/lib/market.functions";
 import { StockFactsFor } from "@/components/stock-facts";
 import { ReadAt } from "@/components/ui/read-at";
 
-type HoldingLike = { id: string; symbol: string; name: string; kind: string; paid: number };
+type HoldingLike = { id: string; symbol: string; name: string; kind: string; paid: number; since?: string };
 
 const price = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : x >= 1000 ? x.toLocaleString("en-US", { maximumFractionDigits: 0 }) : x >= 1 ? x.toFixed(2) : x.toPrecision(3));
 const pct = (x: number | null | undefined, d = 1) => (x == null || !Number.isFinite(x) ? "–" : fmtSignedPct(x, d));
@@ -50,7 +50,8 @@ export function HoldingsExtra({ holdings, board }: { holdings: HoldingLike[]; bo
       clearInterval(t);
     };
   }, [fetchExtra, key]);
-  const rows = useMemo(() => positionRows(holdings, board.map((q) => ({ id: q.id, price: q.price }))), [holdings, board]);
+  // dataaudit9 stage B: splits the site holds for each stock, so "since paid" survives a split.
+  const rows = useMemo(() => positionRows(holdings, board.map((q) => ({ id: q.id, price: q.price })), (sym) => extra?.rows[sym]?.splits), [holdings, board, extra]);
   // The held quote that is most behind its own market's hours (feed audit 2026-12-05): a trade time is not a read
   // time, so it is judged with the market's hours, not as "read N ago" (which went red every weekend).
   const boardAt = useMemo(() => {
