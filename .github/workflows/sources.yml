@@ -1,8 +1,11 @@
 name: Sources
 
-# Once a day, asks the live site whether its outside data sources are running. The site answers 503 when a source
-# has been not answering or refusing for a day or more, or when a reader has held itself off a source for a day or
-# more. The job then fails, and GitHub emails the repository's owner; the printed answer names each source.
+# Once a day, asks the live site to run its source watch (every outside source probed, rationed to one pass in 30
+# minutes) and prints the verdict, which the site keeps (kv "source-watch"). The site answers 503 when a source has
+# been not answering or refusing for a day or more, or a reader has held itself off a source for a day or more. This
+# job succeeds whenever the watch ran and answered, alarms or not, and fails only when it could not run. The alarms
+# reach the owner through ONE alarm path, the Health alert (health-alert.yml), which reads them from /api/health; a
+# source waiting for a key is a listed owner decision, never a failure (actionsgreen, 2026-12-14).
 on:
   schedule:
     - cron: "20 13 * * *"
@@ -16,12 +19,16 @@ jobs:
       - name: Ask the site whether its data sources are running
         run: |
           code=$(curl -sS -o sources.json -w "%{http_code}" --max-time 240 https://pulse-desk-kappa-two.vercel.app/api/sources || echo 000)
-          python3 - <<'PY'
-          import json
+          echo "HTTP $code"
+          python3 - "$code" <<'PY'
+          import json, os, sys
+          code = sys.argv[1]
           try:
               d = json.load(open("sources.json"))
           except Exception:
-              print("The site gave no readable answer."); raise SystemExit(0)
+              print(f"The site gave no readable answer (HTTP {code}): the source watch did not run."); raise SystemExit(1)
+          if code not in ("200", "503") or not isinstance(d.get("counts"), dict) or d.get("counts", {}).get("total") is None:
+              print(f"HTTP {code} without a verdict: the source watch did not run."); raise SystemExit(1)
           c = d.get("counts", {})
           print(f"Of {c.get('total')} sources: {c.get('ok')} answering, {c.get('pausedReader', 0)} answering but with a reader of it paused, {c.get('trouble')} in trouble, {c.get('needsKey')} waiting for a key, {c.get('notProbed')} not probed.")
           for title, key in (("NEEDS A PERSON", "alarms"), ("Being watched", "watch")):
@@ -29,5 +36,9 @@ jobs:
               print(f"\n{title} ({len(rows)}):")
               for r in rows: print(" -", r.get("text"))
           for line in d.get("lifted") or []: print("Lifted:", line)
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary:
+              with open(summary, "a") as f:
+                  f.write(f"# Sources: {len(d.get('alarms') or [])} alarm(s), {c.get('needsKey')} waiting for a key\n\nAlarms reach the owner through the Health alert.\n\n")
+                  for r in d.get("alarms") or []: f.write(f"- `{r.get('id')}`: {r.get('text')}\n")
           PY
-          test "$code" = "200"

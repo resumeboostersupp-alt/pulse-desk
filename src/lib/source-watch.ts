@@ -316,7 +316,7 @@ const utc = (iso: string) => `${iso.slice(0, 16).replace("T", " ")} UTC`;
 const WORD: Partial<Record<ConnState, string>> = { down: "has not answered", refusing: "has refused requests", "cooling off": "has been left alone after a refusal" };
 
 /** What a reader last stored, for sources the connection check does not probe. `hours` null: nothing stored yet. */
-export type Stored = { id: string; name: string; hours: number | null; limitHours: number };
+export type Stored = { id: string; name: string; hours: number | null; limitHours: number; hosts?: string[] };
 
 export function judgeSources(history: SourceHistory, pauses: Pause[], now: number, lifted: string[] = [], stored: Stored[] = [], pauseDays: PauseDays = {}): SourceWatch {
   const alarms: WatchItem[] = [], watch: WatchItem[] = [];
@@ -373,7 +373,11 @@ export function judgeSources(history: SourceHistory, pauses: Pause[], now: numbe
     (alarm ? alarms : watch).push({ id: p.key, name: p.source, text });
   }
   for (const s of stored) {
+    // Every host behind the store is on the refused-host gate: nothing is asked, so nothing new can be stored until the
+    // owner clears it. A listed owner decision, never an alarm (as a pause on a gated host above).
+    const gated = (s.hosts ?? []).length > 0 && (s.hosts ?? []).every((h) => gatedHost(h) != null);
     if (s.hours == null) watch.push({ id: `stored-${s.id}`, name: s.name, text: `${s.name}: nothing has been stored yet.` });
+    else if (s.hours > s.limitHours && gated) watch.push({ id: `stored-${s.id}`, name: s.name, text: `${s.name}: nothing new has been stored for ${span(s.hours)}: its source (${(s.hosts ?? []).join(", ")}) refused this site and is on the refused list, so it is not asked until the owner clears it.` });
     else if (s.hours > s.limitHours) alarms.push({ id: `stored-${s.id}`, name: s.name, text: `${s.name}: nothing new has been stored for ${span(s.hours)} (it should be no more than ${span(s.limitHours)}).` });
   }
   return { at: new Date(now).toISOString(), ok: alarms.length === 0, counts, alarms, watch, lifted };

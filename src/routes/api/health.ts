@@ -22,6 +22,25 @@ async function storedDatabase(sql: Awaited<ReturnType<typeof import("@/lib/db").
 }
 
 /**
+ * The red items of the last stored daily check (kv "daily-health", re-read against today's accepted refusals) and the
+ * source watch's alarms (kv "source-watch"), for the health alert (actionsgreen, 2026-12-14): the Daily health and
+ * Sources jobs no longer fail on them, so the one alarm path reads them here. The daily check's own "watch" item is
+ * left out: it repeats the source watch's alarms, which come one by one with their own ids. Never part of "ok".
+ */
+async function storedFindings(sql: Awaited<ReturnType<typeof import("@/lib/db").getSql>>): Promise<{ dailyAt: string | null; daily: Array<{ id: string; level: string; text: string }>; sourcesAt: string | null; sources: Array<{ id: string; text: string }> } | null> {
+  try {
+    const [{ loadDailyHealth }, { loadSourceWatch }] = await Promise.all([import("@/lib/health-daily.server"), import("@/lib/source-watch.server")]);
+    const [kept, watch] = await Promise.all([loadDailyHealth(sql).catch(() => null), loadSourceWatch(sql).catch(() => null)]);
+    const h = kept?.health ?? null;
+    const daily = (Array.isArray(h?.items) ? h.items : []).filter((i) => i.level === "red" && i.id !== "watch").map((i) => ({ id: i.id, level: i.level, text: i.text }));
+    const sources = (Array.isArray(watch?.alarms) ? watch.alarms : []).map((a) => ({ id: a.id, text: a.text }));
+    return { dailyAt: h?.at ?? null, daily, sourcesAt: watch?.at ?? null, sources };
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Every kept feed's state against its own cadence: a sentence, the WARMED feeds' counts (the header's figures), the late,
  * failing or empty ones, the on-view feeds' counts, and the always-live block (feed-live.ts: per warmed feed, the share
  * of the last 24 hours it was within its cadence; the worst one is named).
@@ -178,7 +197,8 @@ export const Route = createFileRoute("/api/health")({
           // Marketstack on the paid plan (marketstack.server.ts): key found yes/no, requests used / allowed this month, the
           // lanes, listings covered, the accuracy comparison and what may be shown. Detail only; no outside request.
           const marketstack = detail ? await (await import("@/lib/marketstack.server")).marketstackHealth(sql).catch(() => null) : undefined;
-          const body = { ok, daily, dailyCloses, ...(liveCheck ? { liveCheck } : {}), ...(marketstack !== undefined ? { marketstack } : {}), ...(tiingo !== undefined ? { tiingo } : {}), ...(revgrowthHistory !== undefined ? { revgrowthHistory } : {}), ...(betMedia ? { betMedia } : {}), checks: health.checks, bets: { level: worst(findings), exchanges, findings, ...(detail ? { picture } : {}) }, quality, ...(database ? { database } : {}), ...(feeds ? { feeds } : {}), ...(network ? { network } : {}), ...(jobs ? { jobs } : {}), ...(listing ? { listing } : {}), ...(sources4 ? { sources4 } : {}), ...(featureStore !== undefined ? { featureStore } : {}) };
+          const findings = await storedFindings(sql);
+          const body = { ok, daily, dailyCloses, ...(liveCheck ? { liveCheck } : {}), ...(findings ? { findings } : {}), ...(marketstack !== undefined ? { marketstack } : {}), ...(tiingo !== undefined ? { tiingo } : {}), ...(revgrowthHistory !== undefined ? { revgrowthHistory } : {}), ...(betMedia ? { betMedia } : {}), checks: health.checks, bets: { level: worst(findings), exchanges, findings, ...(detail ? { picture } : {}) }, quality, ...(database ? { database } : {}), ...(feeds ? { feeds } : {}), ...(network ? { network } : {}), ...(jobs ? { jobs } : {}), ...(listing ? { listing } : {}), ...(sources4 ? { sources4 } : {}), ...(featureStore !== undefined ? { featureStore } : {}) };
           // As of: the newest of the collector's last run and the newest stored price the checks read.
           const asOf = [run?.age, price?.age].filter((a): a is number => a != null).map((a) => new Date(now.getTime() - Number(a) * 60_000).toISOString()).sort().pop() ?? null;
           return apiJson(request, "/api/health", body, { status: ok ? 200 : 503, cache: "no-store", asOf, source: "the site's own database (collector runs, prices, scans, bets, kept feeds)" });

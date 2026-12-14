@@ -3,7 +3,11 @@ name: Daily health
 # Once a day, after the 12:15 collector cron, the 12:40 macro job and the 13:20 sources job, asks the live site to run
 # its standing health check (/api/health/daily): the collector's last day, the stored data against the exchange
 # calendar, every forward record, the source watch and readers' own pauses, the results files, and a smoke read of
-# each tab. The site answers 503 when any item is red; the job then fails and GitHub emails the repository's owner.
+# each tab. The site stores its result (kv "daily-health") and answers 503 when any item is red. This job's own work is
+# to have the check run and stored: it succeeds when the site answered with a stored result, red items or not, and
+# fails only when the check could not run (no answer, an unreadable one, or a refusal of the secret). The red items
+# reach the owner through ONE alarm path, the Health alert (health-alert.yml), which reads them from /api/health and
+# fails only for items that stay red and are not an acknowledged owner decision (actionsgreen, 2026-12-14).
 # The printed list names every item, red first.
 on:
   schedule:
@@ -26,12 +30,16 @@ jobs:
           code=$(curl -sS -o daily.json -w "%{http_code}" --max-time 280 \
             -H "Authorization: Bearer $CRON_SECRET" \
             https://pulse-desk-kappa-two.vercel.app/api/health/daily || echo 000)
-          python3 - <<'PY'
-          import json
+          echo "HTTP $code"
+          python3 - "$code" <<'PY'
+          import json, os, sys
+          code = sys.argv[1]
           try:
               d = json.load(open("daily.json"))
           except Exception:
-              print("The site gave no readable answer."); raise SystemExit(0)
+              print(f"The site gave no readable answer (HTTP {code}): the daily check did not run."); raise SystemExit(1)
+          if code not in ("200", "503") or not isinstance(d.get("items"), list) or not d.get("at"):
+              print(f"HTTP {code} without a stored result: the daily check did not run."); raise SystemExit(1)
           c = d.get("counts") or {}
           print(f"Overall: {d.get('level', 'unknown')} ({c.get('red', '–')} red, {c.get('amber', '–')} amber, {c.get('green', '–')} green), checked {d.get('at', '–')}.")
           since = d.get("redSince") or {}
@@ -42,6 +50,9 @@ jobs:
               for i in rows:
                   extra = f" [red since {since[i['id']]}]" if level == "red" and i.get("id") in since else ""
                   print(f" - {i.get('text')}{extra}")
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary:
+              with open(summary, "a") as f:
+                  f.write(f"# Daily health: {d.get('level')} ({c.get('red', 0)} red, {c.get('amber', 0)} amber)\n\nStored at {d.get('at')}. Red items reach the owner through the Health alert.\n\n")
+                  for i in [i for i in d.get("items") or [] if i.get("level") == "red"]: f.write(f"- RED `{i.get('id')}`: {i.get('text')}\n")
           PY
-          echo "HTTP $code"
-          test "$code" = "200"

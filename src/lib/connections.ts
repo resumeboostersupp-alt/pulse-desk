@@ -10,6 +10,18 @@
 // Keys: a source that needs one names its environment variable in `needsKey`. Nothing in this file or in any result
 // holds a key's value; the checker reads it from process.env at request time and reports only whether it is set.
 
+import { gatedHost } from "./ingest/refused-hosts.ts";
+
+/**
+ * Why a connection is not probed because its host is on the refused-host gate (ingest/refused-hosts.ts), or null. The
+ * gate says no route asks a gated host; the connection check was one that still did (Wikipedia, refused 2026-12-09, was
+ * probed every pass and alarmed daily; actionsgreen, 2026-12-14).
+ */
+export function gateNote(c: { host: string }): string | null {
+  const g = gatedHost(c.host);
+  return g ? `Not asked: ${c.host} is on the refused list (${g.why}), so no request is made to it by any route until the owner clears it.` : null;
+}
+
 export type Connection = {
   /** Stable id, kebab-case, unique. */
   id: string;

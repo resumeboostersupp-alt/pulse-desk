@@ -205,3 +205,13 @@ test("a refusal accepted for good is listed on the watch with its reason, never 
   assert.equal(both.length, 1);
   assert.equal(both[0].active, true);
 });
+
+test("actionsgreen: a store whose only source is on the refused-host gate is listed, not an alarm", () => {
+  const v = judgeSources({}, [], NOW, [], [
+    { id: "analyst-insider", name: "Analyst forecasts and insider trades (Nasdaq)", hours: 120, limitHours: 100, hosts: ["api.nasdaq.com"] },
+    { id: "halts", name: "Halts", hours: 130, limitHours: 100, hosts: ["www.nasdaqtrader.com"] },
+  ]);
+  assert.deepEqual(v.alarms.map((a) => a.id), ["stored-halts"]);
+  const w = v.watch.find((x) => x.id === "stored-analyst-insider");
+  assert.match(w?.text ?? "", /api\.nasdaq\.com\) refused this site and is on the refused list/);
+});

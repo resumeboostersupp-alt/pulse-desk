@@ -18,14 +18,16 @@ export const WATCH_KEY = "source-watch";
  * The `reader-ok:*` rows are written by stampReader (src/lib/reader-stamp.ts) once a reader has been wired to it; until a
  * reader writes its stamp the row is optional and left out, so it can never raise a false alarm.
  */
-export const STORES: Array<{ id: string; name: string; limitHours: number; kv?: string; kvLike?: string; kind?: string; optional?: true }> = [
+// `hosts`: where the store's figures come from. A store whose every host is on the refused-host gate cannot fill until
+// the owner clears the gate, so it is listed, not an alarm (actionsgreen, 2026-12-14: three Nasdaq stores alarmed daily).
+export const STORES: Array<{ id: string; name: string; limitHours: number; kv?: string; kvLike?: string; kind?: string; optional?: true; hosts?: string[] }> = [
   { id: "halts", name: "Trading halts (Nasdaq Trader)", limitHours: 100, kv: "halts-feed" },
-  { id: "analyst-insider", name: "Analyst forecasts and insider trades (Nasdaq)", limitHours: 100, kind: "analyst-insider" },
+  { id: "analyst-insider", name: "Analyst forecasts and insider trades (Nasdaq)", limitHours: 100, kind: "analyst-insider", hosts: ["api.nasdaq.com"] },
   { id: "options-chains", name: "Option chains (Alpaca, Cboe)", limitHours: 100, kv: "options-chains" },
   // Options round 2 (2026-12-07): the coverage count is rewritten on every pass that reads a chain; the card rows are
   // written once per session after the close. Optional until each has been written once.
-  { id: "options-coverage", name: "Option chain coverage and cards (Nasdaq)", limitHours: 100, kv: "options-coverage", optional: true },
-  { id: "options-card-day", name: "Options card daily readings (Nasdaq)", limitHours: 100, kind: "options-card-day", optional: true },
+  { id: "options-coverage", name: "Option chain coverage and cards (Nasdaq)", limitHours: 100, kv: "options-coverage", optional: true, hosts: ["api.nasdaq.com"] },
+  { id: "options-card-day", name: "Options card daily readings (Nasdaq)", limitHours: 100, kind: "options-card-day", optional: true, hosts: ["api.nasdaq.com"] },
   { id: "premarket", name: "The pre-market scan (Alpaca)", limitHours: 100, kv: "premarket-scan" },
   { id: "short-interest", name: "Short interest (FINRA)", limitHours: 20 * 24, kv: "short-interest-index" },
   { id: "sec-facts", name: "Company filings (SEC)", limitHours: 9 * 24, kvLike: "sec-facts:%", optional: true },
@@ -49,7 +51,7 @@ async function storedAges(sql: Sql): Promise<Stored[]> {
           : await sql<{ hours: number | null }>`select extract(epoch from (now() - max(at))) / 3600 as hours from kv where key = ${s.kv ?? ""}`;
       const hours = row?.hours == null ? null : Number(row.hours);
       if (hours == null && s.optional) continue;
-      out.push({ id: s.id, name: s.name, hours, limitHours: s.limitHours });
+      out.push({ id: s.id, name: s.name, hours, limitHours: s.limitHours, ...(s.hosts ? { hosts: s.hosts } : {}) });
     } catch {
       // A store that cannot be read is left out, not reported as stale.
     }

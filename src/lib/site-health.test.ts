@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { healthItems, worstLevel, nextSince, parseAcks, judgeAlert, alertMarkdown, AMBER_LIMIT_HOURS } from "./site-health.ts";
+import { healthItems, worstLevel, nextSince, parseAcks, judgeAlert, alertMarkdown, AMBER_LIMIT_HOURS, dbVerdictItems, problemId, DB_VERDICT_LIMIT_HOURS } from "./site-health.ts";
 
 // The shape /api/health answered with on 2026-12-13 (texts shortened), plus a live-check block.
 const BODY = {
@@ -86,4 +86,52 @@ test("summary: plain words, each failing item with how long and what to do", () 
   assert.match(md, /^# Site health: NEEDS A PERSON/);
   assert.match(md, /- \*\*AMBER\*\* for 30 hours \(`job:macro-snapshot-age`\): The macro snapshot last wrote a result 5 days ago \(limit 96 hours\)\. What to do: A scheduled job has missed its run/);
   assert.match(alertMarkdown(judgeAlert([], {}, t0), "x"), /all green[\s\S]*Every item is green/);
+});
+
+// actionsgreen (2026-12-14): the daily check's red items and the source watch's alarms reach the alert through
+// /api/health "findings", and the Database health job's verdict through its cache file; an owner decision is
+// acknowledged, the site's own checks never.
+test("findings: the daily check's red items and the source watch's alarms are red items of their own groups", () => {
+  const items = healthItems({
+    checks: [{ id: "collector", ok: true, text: "fine" }],
+    findings: {
+      daily: [{ id: "pause-analyst-insider-refusal", level: "red", text: "Nasdaq analyst forecasts: paused itself 27 hours ago (until a person clears it)." }],
+      sources: [{ id: "oecd-sdmx", text: "OECD SDMX API has not answered for 5 days." }],
+    },
+  });
+  const daily = items.find((i) => i.id === "daily:pause-analyst-insider-refusal");
+  const src = items.find((i) => i.id === "sources:oecd-sdmx");
+  assert.equal(daily?.level, "red");
+  assert.equal(daily?.group, "daily");
+  assert.equal(src?.level, "red");
+  assert.equal(src?.group, "sources");
+  // An answer from before this change (no findings block) gives no such item.
+  assert.equal(healthItems({ checks: [] }).length, 0);
+});
+
+test("acknowledgements: a red owner decision is listed, not failed; the site's own red checks still fail", () => {
+  const t0 = Date.parse("2026-12-14T04:00:00Z");
+  const items = healthItems({ checks: [{ id: "collector", ok: false, text: "The collector last ran 90 minutes ago." }], findings: { sources: [{ id: "wikipedia", text: "Wikipedia has refused requests for 5 days." }] } });
+  const acks = parseAcks({ items: [{ id: "sources:wikipedia", reason: "on the refused list; owner decides whether to accept it for good", expires: "2026-12-21" }, { id: "check:collector", reason: "would not count for a site check", expires: "2026-12-21" }] }, "2026-12-14");
+  const v = judgeAlert(items, nextSince(null, items, new Date(t0).toISOString()), t0, acks.active);
+  assert.deepEqual(v.acknowledged.map((r) => r.id), ["sources:wikipedia"]);
+  assert.deepEqual(v.failing.map((r) => r.id), ["check:collector"]);
+  assert.equal(v.fail, true);
+  // With the collector fine, the acknowledged decision alone does not fail the run.
+  const ok = healthItems({ checks: [{ id: "collector", ok: true, text: "fine" }], findings: { sources: [{ id: "wikipedia", text: "refused" }] } });
+  assert.equal(judgeAlert(ok, {}, t0, acks.active).fail, false);
+  // An expired acknowledgement counts for nothing.
+  const old = parseAcks({ items: [{ id: "sources:wikipedia", reason: "on the refused list; owner decides", expires: "2026-12-13" }] }, "2026-12-14");
+  assert.equal(judgeAlert(ok, {}, t0, old.active).fail, true);
+});
+
+test("database verdict: each problem amber (fails a day later), a stable id without figures, the verdict's own age", () => {
+  const now = Date.parse("2026-12-14T04:00:00Z");
+  const items = dbVerdictItems({ at: "2026-12-13T13:50:00Z", problems: ["grading steps were skipped for want of time 223 time(s) in the last week", "19.8% of the last week's collector runs skipped a step for want of time (72 of 364)"] }, now);
+  assert.deepEqual(items.map((i) => i.level), ["green", "amber", "amber"]);
+  assert.equal(items[1].id, "database:grading-steps-were-skipped-for-want-of-time-time-s-in-the-la");
+  assert.equal(problemId("grading steps were skipped for want of time 12 time(s) in the last week"), problemId("grading steps were skipped for want of time 223 time(s) in the last week"));
+  assert.equal(dbVerdictItems({ at: "2026-12-11T13:50:00Z", problems: [] }, now)[0].level, "amber", `older than ${DB_VERDICT_LIMIT_HOURS} hours`);
+  assert.equal(dbVerdictItems(null, now)[0].level, "amber");
+  assert.deepEqual(dbVerdictItems({ at: "2026-12-14T01:00:00Z", problems: [] }, now).map((i) => i.level), ["green"]);
 });

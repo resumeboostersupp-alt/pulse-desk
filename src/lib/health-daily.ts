@@ -326,7 +326,9 @@ export function judgeDaily(f: DailyFacts): DailyHealth {
   const tick = num(c.tickMs);
   add("collector", "collector-time", p == null || tick == null ? "green" : p > tick ? "red" : p > 0.8 * tick ? "amber" : "green", p == null ? "No run time to measure in the last day." : `95 in 100 runs took ${show(p / 1000)} s or less (the whole nudge may take ${show(tick == null ? null : tick / 1000)} s).`);
   // standing: failed only because a gated host is no longer asked (bug sweep 3): amber with the reason, never red.
-  const byStep = new Map<string, { failed: number; degraded: number; standing: number; example: string; latest: boolean }>();
+  // latestFailed: the newest run's note for the step says it FAILED (not merely stopped short). Red needs it
+  // (actionsgreen, 2026-12-14: "strategic materials" was red for one failure a day earlier and 48 short stops since).
+  const byStep = new Map<string, { failed: number; degraded: number; standing: number; example: string; latest: boolean; latestFailed: boolean }>();
   runs.forEach((r, i) => {
     for (const part of String(r.note ?? "").split(" · ")) {
       const state = noteState(part);
@@ -335,16 +337,17 @@ export function judgeDaily(f: DailyFacts): DailyHealth {
       // other notes are cut at their first verb or count (bug sweep 2026-12-07: the digit split one step into several lines).
       const named = /^([a-z][a-z0-9 -]*?) (?:skipped|failed):/i.exec(part);
       const step = (named ? named[1] : part.replace(/^([a-z][a-z0-9 -]*?)(:|\s(stored|failed|skipped|stopped|refused|paused|graded|grading|\d)).*$/i, "$1")).trim().slice(0, 40) || "a step";
-      const row = byStep.get(step) ?? { failed: 0, degraded: 0, standing: 0, example: part, latest: false };
+      const row = byStep.get(step) ?? { failed: 0, degraded: 0, standing: 0, example: part, latest: false, latestFailed: false };
       const held = state === "failed" && splitFailures(part).fresh.length === 0;
       row[held ? "standing" : state === "failed" ? "failed" : "degraded"]++;
       if (i === 0 && !held) row.latest = true;
+      if (i === 0 && !held && state === "failed") row.latestFailed = true;
       byStep.set(step, row);
     }
   });
   if (!byStep.size) add("collector", "collector-notes", "green", runs.length ? "No step said it failed, stopped or skipped in the last day." : "No finished run in the last day to read.");
   for (const [step, row] of byStep) {
-    const level: Level = row.failed && row.latest ? "red" : "amber";
+    const level: Level = row.failed && row.latestFailed ? "red" : "amber";
     const what = [row.failed ? `failed in ${plural(row.failed, "run")}` : "", row.degraded ? `stopped short in ${plural(row.degraded, "run")}` : "", row.standing ? `held by a standing refusal in ${plural(row.standing, "run")}` : ""].filter(Boolean).join(", ");
     add("collector", `step-${step.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}`, level, `${step}: ${what} in the last day${row.latest ? ", the latest run included" : ""}. Latest wording: "${row.example.slice(0, 160)}".`);
   }

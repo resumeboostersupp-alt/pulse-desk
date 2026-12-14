@@ -298,3 +298,17 @@ test("collector: a step held by a gated host's standing refusal is amber with th
   assert.ok(ids(h, "red").includes("step-scan"));
   assert.match(h.items.find((i) => i.id === "step-growth-any")!.text, /^growth any: held by a standing refusal in 2 runs in the last day\./);
 });
+
+test("collector: one failure earlier and short stops since, the latest included, is amber; a failure in the latest run is red (actionsgreen)", () => {
+  const f = healthy();
+  f.collector.runs[0] = { ...f.collector.runs[0], note: "via pinger · strategic materials: prices up to date; awards: USAspending.gov could not be read just now; the figures below are the last ones read. (2.8 s)" };
+  f.collector.runs[1] = { ...f.collector.runs[1], note: "via pinger · strategic materials: prices up to date; awards: USAspending.gov could not be read just now; the figures below are the last ones read. (2.8 s)" };
+  f.collector.runs[7] = { ...f.collector.runs[7], note: "via pinger · strategic materials: prices could not be read: fetch failed; awards checked (3.1 s)" };
+  const h = judgeDaily(f);
+  const item = h.items.find((i) => i.id === "step-strategic-materials");
+  assert.equal(item?.level, "amber", item?.text);
+  assert.match(item!.text, /failed in 1 run, stopped short in 2 runs in the last day, the latest run included/);
+  // The same failure in the newest run is red.
+  f.collector.runs[0] = { ...f.collector.runs[0], note: "via pinger · strategic materials: prices could not be read: fetch failed; awards checked (3.1 s)" };
+  assert.equal(judgeDaily(f).items.find((i) => i.id === "step-strategic-materials")?.level, "red");
+});
