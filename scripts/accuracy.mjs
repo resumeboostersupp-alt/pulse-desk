@@ -27,7 +27,7 @@ import { gzipSync } from "node:zlib";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { TAB_IDS, groupOf } from "../src/lib/nav.ts";
-import { decodeAnswer, checkAnswer, crossCheckPrices } from "../src/lib/accuracy-check.ts";
+import { decodeAnswer, checkAnswer, crossCheckPrices, crossCheckChanges } from "../src/lib/accuracy-check.ts";
 import { checkPageText, PROSE_PAGES } from "../src/lib/accuracy-dom.ts";
 import { SITE, MARKETS, hostOf } from "./smoke-lib.mjs";
 
@@ -85,6 +85,7 @@ async function checkTab(browser, tab) {
   const page = await context.newPage();
   const now = Date.now();
   const prices = new Map();
+  const changes = new Map();
   const pending = [];
   page.on("response", (r) => {
     const u = r.url();
@@ -117,7 +118,7 @@ async function checkTab(browser, tab) {
             keptBodies.add(hash);
             kept.push({ name, url: new URL(u).pathname + new URL(u).search.slice(0, 300), hash, value });
           }
-          rec.findings.push(...checkAnswer(value, now, rec.tally, prices, name, { bets: BET_GROUP(tab) }));
+          rec.findings.push(...checkAnswer(value, now, rec.tally, prices, name, { bets: BET_GROUP(tab), changes }));
         })
         .catch(() => {}),
     );
@@ -143,7 +144,7 @@ async function checkTab(browser, tab) {
     }
   }
   await Promise.all(pending);
-  rec.findings.push(...crossCheckPrices(prices));
+  rec.findings.push(...crossCheckPrices(prices), ...crossCheckChanges(changes));
   try {
     writeFileSync(join(outDir, "answers", `${tab}.json.gz`), gzipSync(JSON.stringify(kept)));
   } catch {

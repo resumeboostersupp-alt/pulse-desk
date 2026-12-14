@@ -29,6 +29,11 @@ test("page text: a value that is not a number, a chance over 100%, a negative vo
   assert.deepEqual(rules("As of Dec 20, 2026"), ["dom-date"]);
   assert.deepEqual(rules("As of Dec 15, 2026"), [], "tomorrow in New York is inside the one-day slack");
   assert.deepEqual(rules("Earnings Jan 28, 2027"), [], "a schedule is not a stamp");
+  // The 12-14 run's false alarms: a schedule later in the sentence, a release calendar, a register id.
+  assert.deepEqual(rules("none settled yet. Judged once on 2027-06-30; until then"), []);
+  assert.deepEqual(rules("Friday 3:30 p.m. ET, positions as of Tuesday 2026-12-15. Schedule"), []);
+  assert.deepEqual(rules("2026-12-06-paper-market-making the settled value"), []);
+  assert.deepEqual(rules("Read 2026-12-20"), ["dom-date"]);
   assert.deepEqual(rules("Change -0.00%"), ["dom-minus-zero"]);
   assert.deepEqual(rules("Change -0.05%"), []);
   assert.deepEqual(rules("undefined-behaviour is a word"), []);
@@ -118,4 +123,28 @@ test("consensus: a market page's sources judged again; the picked print joins th
   const f = checkAnswer(view, NOW, {}, prices);
   assert.equal(f.filter((x) => x.rule === "consensus").length, 1);
   assert.equal(prices.get("AAPL")?.length, 1);
+});
+
+import { judgeQuotas } from "./api-quotas.ts";
+
+test("M13: a keyed source counted past its limit does not say 'past 80% of the limit, watch' (Sources, GNews 185 of 100)", () => {
+  const counts = { hour: {}, day: { "gnews.io": 185 }, month: {} } as never;
+  const line = judgeQuotas(counts, () => true, new Map(), NOW).find((q) => q.id === "gnews")!;
+  assert.equal(line.used, 185);
+  assert.doesNotMatch(line.text, /past 80% of the limit, watch/);
+  assert.match(line.text, /over the limit/);
+});
+
+import { crossCheckChanges, type ChangeSeen } from "./accuracy-check.ts";
+
+test("M1 standing rule: the backdrop's day change against the board's for the same session", () => {
+  const changes = new Map<string, ChangeSeen[]>();
+  const at = Date.parse("2026-12-11T06:30:00Z");
+  checkAnswer([{ id: "^N225", symbol: "^N225", kind: "futures", price: 57564.61, change: -0.0124, asOf: at }, { id: "^N225", move: -0.0376, lastAt: at + 900_000, basis: "day change", label: "Nikkei 225" }], NOW, {}, undefined, "$", { changes });
+  const f = crossCheckChanges(changes);
+  assert.equal(f.length, 1);
+  assert.equal(f[0].rule, "cross-change");
+  // Printed on different sessions: not compared.
+  const later = new Map<string, ChangeSeen[]>([["^N225", [{ change: 0.021, at: at + 3 * 86_400_000, path: "a", basis: "board" }, { change: -0.0376, at, path: "b", basis: "day change" }]]]);
+  assert.deepEqual(crossCheckChanges(later), []);
 });

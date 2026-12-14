@@ -7,6 +7,7 @@ import { loadCallScorecard, type CallScorecard } from "@/lib/call-scorecard.func
 import { MIN_FOR_BANDS, OVERDUE_GRACE_DAYS, type Calibration, type RecordLine, type RecordState } from "@/lib/call-scorecard";
 import { SECTION_LABEL } from "@/lib/top-picks";
 import { Fold } from "@/components/ui/fold";
+import { fmtSigned } from "@/components/ui/format";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { TestLink } from "@/components/ui/site-link";
 import { WideTable } from "@/components/ui/wide-table";
@@ -48,7 +49,7 @@ function CalibrationCard({ c }: { c: Calibration }) {
                   <td className="py-1 pr-3 text-right">{int(b.n)}</td>
                   <td className="py-1 pr-3 text-right">{pct(b.said, 1)}</td>
                   <td className="py-1 pr-3 text-right">{b.thin ? "too few" : pct(b.happened, 1)}</td>
-                  <td className="py-1 text-right">{b.thin || b.gap == null ? "–" : `${b.gap > 0 ? "+" : b.gap < 0 ? "−" : ""}${Math.abs(b.gap * 100).toFixed(1)}`}</td>
+                  <td className="py-1 text-right">{b.thin || b.gap == null ? "–" : fmtSigned(b.gap * 100, 1)}</td>
                 </tr>
               ))}
             </tbody>
