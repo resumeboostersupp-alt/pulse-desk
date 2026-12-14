@@ -71,7 +71,7 @@ jobs:
             }
           } else console.log(`size ${(bytes / 1048576).toFixed(0)} MB; no earlier run kept to compare with`);
           fs.writeFileSync("db-last.json", JSON.stringify({ at: new Date().toISOString(), bytes, tables }));
-          // The verdict for the Health alert: the audit's own problems and these two.
+          // The verdict for the Health alert: the problems of the audit and these two.
           const all = [...(a.summary?.problems ?? []), ...problems];
           fs.writeFileSync("db-verdict.json", JSON.stringify({ at: new Date().toISOString(), run: process.env.GITHUB_RUN_ID ?? null, problems: all }));
           console.log(all.length ? "PROBLEMS (for the Health alert): " + all.join("; ") : "No problem found.");
