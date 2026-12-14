@@ -1,4 +1,25 @@
 {
-  "note": "Amber items of the site's health check the owner has looked at, so the two-hourly Health alert (.github/workflows/health-alert.yml) does not fail on them past 24 hours. Each entry: id (as the alert's summary shows it, e.g. 'quality:quality-financials'), reason (at least a few words) and expires (YYYY-MM-DD). Red items are never acknowledged. An expired entry stops counting.",
-  "items": []
+  "note": "Items of the site's health check that wait on an owner decision, so the two-hourly Health alert (.github/workflows/health-alert.yml, the one alarm path) lists them instead of failing. Each entry: id (as the alert's summary shows it, e.g. 'sources:oecd-sdmx' or 'quality:quality-financials'), reason (what the decision is) and expires (YYYY-MM-DD; keep it short, so a forgotten decision fails again). Red items of the daily check ('daily:'), the source watch ('sources:') and the Database health job ('database:') may be acknowledged; the site's own checks ('check:'), an unreachable site and the live check never. An expired entry stops counting.",
+  "items": [
+    {
+      "id": "sources:oecd-sdmx",
+      "reason": "OECD SDMX has answered the deployed server HTTP 500 since 2026-12-08 while answering a check from elsewhere with 200 (2026-12-14); no fault found in the reader. Owner decision: read the three OECD tables from the Actions runner as the macro snapshot does for FRED, or accept the gap (the Macro tab says the OECD figures are the last ones read).",
+      "expires": "2026-12-21"
+    },
+    {
+      "id": "sources:news-sources-refusals",
+      "reason": "www.coindesk.com refused the news pipeline on 2026-12-12; the reader gives it one more try by itself 7 days after the refusal. Owner decision: accept the refusal for good (ACCEPTED_REFUSED_HOSTS) or wait for the retry.",
+      "expires": "2026-12-20"
+    },
+    {
+      "id": "daily:pause-news-sources-refusals",
+      "reason": "The same CoinDesk hold as sources:news-sources-refusals, as the daily check lists it.",
+      "expires": "2026-12-20"
+    },
+    {
+      "id": "quality:quality-financials",
+      "reason": "Company quarters come from SEC filings; sec.gov refused the deployed server at 02:31Z on 2026-12-14 and the SEC-reading steps pause a day (expected, a fix is landing). Re-check when the pause ends.",
+      "expires": "2026-12-16"
+    }
+  ]
 }

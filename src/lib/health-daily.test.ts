@@ -312,3 +312,15 @@ test("collector: one failure earlier and short stops since, the latest included,
   f.collector.runs[0] = { ...f.collector.runs[0], note: "via pinger · strategic materials: prices could not be read: fetch failed; awards checked (3.1 s)" };
   assert.equal(judgeDaily(f).items.find((i) => i.id === "step-strategic-materials")?.level, "red");
 });
+
+test("sources: a manual hold on a host on the refused-host gate is amber, as the source watch lists it (actionsgreen)", () => {
+  const f = healthy();
+  f.sources.pauses = [
+    { key: "analyst-insider-refusal", source: "Nasdaq analyst forecasts, insider trades and analysts' targets", rule: "manual", at: minsAgo(60 * 27), until: null, hours: 27, active: true, retry: false, connections: [], hosts: ["api.nasdaq.com"], gated: true },
+    { key: "options-refusals", source: "Option chain readers (Cboe, OCC)", rule: "manual", at: minsAgo(60 * 30), until: null, hours: 30, active: true, retry: false, connections: ["occ"] },
+  ];
+  const h = judgeDaily(f);
+  assert.ok(ids(h, "amber").includes("pause-analyst-insider-refusal"));
+  assert.match(h.items.find((i) => i.id === "pause-analyst-insider-refusal")!.text, /paused by us 27 hours ago; the host is on the refused list/);
+  assert.ok(ids(h, "red").includes("pause-options-refusals"), "a hold on a host not on the gate still turns red after a day");
+});

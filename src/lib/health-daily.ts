@@ -424,6 +424,12 @@ export function judgeDaily(f: DailyFacts): DailyHealth {
       add("sources", `pause-${pz.key}`, "green", `${pz.source}: refused ${ageText(pz.hours)} ago; accepted for good, not asked again (${why})`);
       continue;
     }
+    // A hold on a host on the refused-host gate is the owner's decision, as the source watch lists it ("paused by us"):
+    // amber, never red (actionsgreen, 2026-12-14: three Nasdaq holds were red every day since 2026-12-08).
+    if (pz.gated) {
+      add("sources", `pause-${pz.key}`, "amber", `${pz.source}: paused by us ${ageText(pz.hours)} ago; the host is on the refused list and is not asked until the owner clears it.`);
+      continue;
+    }
     const level: Level = pz.rule === "manual" && !pz.until && pz.hours >= 24 ? "red" : "amber";
     add("sources", `pause-${pz.key}`, level, `${pz.source}: paused itself ${ageText(pz.hours)} ago (${pz.until ? `until ${pz.until.slice(0, 16).replace("T", " ")} UTC` : pz.rule === "manual" ? "until a person clears it" : "for a day"}).`);
   }

@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "The site's GitHub jobs: every one runs, and only one raises the alarm",
+    changes: [
+      { kind: "fix", text: "GitHub started the site's timed jobs only some of the time: in the week to Dec 14 the half-hourly watch ran 13 times by schedule instead of 336, the Marketstack job (added Dec 12) twice instead of 12, the two-hourly health alert not at all in its first hours, and the daily checks up to 16 hours late. A new upkeep job works out from each job's own timetable when it should last have run and starts any GitHub missed, a quarter of an hour after its time." },
+      { kind: "fix", text: "The daily health check, the source watch and the database check used to fail their GitHub run whenever they found a problem, so most runs were red every day. Each now fails only when its own work could not be done. What they find goes to one alarm, the health alert, which fails and emails only for a problem that stays, and lists apart any that waits on a decision of the owner (a source that refused the site, a key not set), each with its reason and an end date." },
+      { kind: "fix", text: "The connection check still asked Wikipedia, which is on the list of hosts the site no longer asks, and raised an alarm every day. It no longer asks a host on that list. Three Nasdaq stores that cannot fill while Nasdaq is on that list are listed instead of raising an alarm, and the daily check shows the Nasdaq holds as the owner's decision (amber), not as faults (red)." },
+      { kind: "fix", text: "The daily check turned a collector step red when it had failed once at any time in the day and the latest run only stopped short. A step is red now only when its latest run failed." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Small-company deals: a year of deals, partnerships and new markets, and a true status line",
     changes: [
       { kind: "fix", text: "The Small-company deals tab said its switches were off when the deal reader was on (only the labelling sample was off). It now says what is on, whether the SEC has paused the site's reads and when that pause lifts, when the reader first and last ran, how many filings it has checked, and how far back it has read. The first read stopped on a refusal from the SEC for a day's filing index that may not have existed; the reader now asks only for days the SEC's own listing names." },

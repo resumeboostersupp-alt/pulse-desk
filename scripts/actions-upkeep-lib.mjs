@@ -2,8 +2,8 @@
 // and "make sure all action jobs run and complete"). Tested in actions-upkeep-lib.test.mjs.
 //
 // Why it exists: GitHub's own scheduler fired this repository's timed workflows only a small part of the time. In the
-// week to 2026-12-14, Watch ("7,37 * * * *", 48 a day) started 13 times by schedule, marketstack (9 a day) twice,
-// Health alert (12 a day) never, and the daily jobs up to 16 hours late. GitHub documents schedules as best effort
+// week to 2026-12-14, Watch ("7,37 * * * *", 48 a day) started 13 times by schedule, marketstack (9 a day; 12 due since it was added on 12-12) twice,
+// Health alert (12 a day) not in its first hours, and the daily jobs up to 16 hours late. GitHub documents schedules as best effort
 // ("may be delayed during periods of high loads ... some queued jobs may be dropped"). So the upkeep job works out, from
 // each workflow's own cron lines, when it should last have started, and starts (workflow_dispatch) any whose last run of
 // any kind began before that. It is set off by many things (its own schedule, each CI run, each Watch run), so one late
