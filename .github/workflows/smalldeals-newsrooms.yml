@@ -1,0 +1,35 @@
+name: Small-company deals, company newsrooms
+
+# owneryes (owner 2026-12-14: "https://wallbox.com/en/newsroom/wallbox-45m-strategic-investment - look for articles this
+# and put them in the small company deals tab"). One call to the site, which reads band companies' own newsrooms and
+# press-release pages for deal phrases (/api/jobs?mode=smalldeals-newsrooms, up to 40 s). The site does the reading:
+# robots.txt honoured, one request at a time per host, each newsroom at most every 8 hours, and a 403, 418, 429, 451 or
+# bot check holds that host for good until a person clears it. The site refuses a call outside the database's write
+# window (the first ten minutes of each half hour).
+on:
+  schedule:
+    - cron: "2,32 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smalldeals-newsrooms
+  cancel-in-progress: false
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Read company newsrooms (one call, inside the write window)
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ $(( $(date -u +%M | sed 's/^0//') % 30 )) -ge 8 ]; then echo "write window closed"; exit 0; fi
+          code=$(curl -sS -o nr.json -w "%{http_code}" --max-time 55 -A "github-actions-smalldeals" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=smalldeals-newsrooms" || echo 000)
+          echo "newsrooms: HTTP $code"; head -c 1500 nr.json 2>/dev/null; echo
+          { echo "## Company newsrooms"; echo "- $(jq -r '.note // .why // "no answer"' nr.json 2>/dev/null)"; } >> "$GITHUB_STEP_SUMMARY"

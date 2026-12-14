@@ -114,6 +114,7 @@ export const NEWS_REFUSED: ReadonlyArray<{ name: string; host: string; why: stri
   { name: "Product Hunt", host: "api.producthunt.com", status: "key", why: "Its API needs a developer token." },
   { name: "USPTO", host: "developer.uspto.gov", status: "key", why: "The patent APIs need a key." },
   { name: "arXiv", host: "export.arxiv.org", status: "skipped", why: "Papers rarely map to a listed company (brief: probably skip)." },
+  { name: "Newsfile", host: "www.newsfilecorp.com", status: "skipped", why: "Asked for by the owner's deals brief (2026-12-14). Its robots.txt and feed page returned no readable content to the builder, so neither its rules nor its terms could be read; not added until a person reads both. Business Wire and Accesswire stay refused (above); GlobeNewswire is refused." },
   { name: "Google News", host: "news.google.com", status: "existing reader", why: "Already read by the question media box (bet-media.server.ts); not given a second reader here." },
 ];
 

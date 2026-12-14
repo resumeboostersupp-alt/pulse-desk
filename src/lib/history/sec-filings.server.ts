@@ -31,6 +31,9 @@ export async function keepFilings(sql: Sql, cik: string, json: unknown): Promise
     );
     n += (got as unknown[]).length;
   }
+  // owneryes (owner 2026-12-14, companies' own newsrooms): the company's website from the same record, kept once.
+  const nr = await import("../smalldeals/newsrooms.server.ts");
+  await nr.noteSite(sql, cik, nr.siteFromSubmissions(json), "sec").catch(() => undefined);
   return n;
 }
 

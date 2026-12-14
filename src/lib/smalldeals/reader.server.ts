@@ -275,6 +275,11 @@ export async function readOne(ctx: Ctx, q: QueueItem, band: BandRow | undefined,
     dealText = [s["1.01"], s["3.02"], s["8.01"], s["7.01"]].filter(Boolean).join("\n") || mainText;
   }
   const allText = [dealText, ...papers.exhibits.map((e) => e.text)].join("\n");
+  // owneryes (companies' own newsrooms): the "About" paragraph of the company's own release names its website.
+  {
+    const nr = await import("./newsrooms.server.ts");
+    await nr.noteSite(ctx.sql, q.cik, nr.siteFromText(papers.exhibits.map((e) => e.text).join("\n")) ?? null, "release", q.symbol).catch(() => undefined);
+  }
   const terms = readTerms(allText);
   // A 6-K also carries every routine notice: keep it only when its papers name shares, warrants, a convertible or an agreement.
   if (form === "6-K" && !sixKDeal(terms)) return { stored: false, why: "6-K with no deal words" };

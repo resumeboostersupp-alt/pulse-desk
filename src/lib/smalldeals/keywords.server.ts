@@ -189,6 +189,8 @@ export type LeadsView = {
   phraseByAccession: Record<string, string>;
   lastNote: string | null;
   lastRunAt: string | null;
+  /** Companies' own newsrooms (newsrooms.server.ts): sites known, newsrooms found, refused; null before migration 0142. */
+  newsrooms: import("./newsrooms.server.ts").NewsroomCounts | null;
 };
 
 const asLead = (r: Record<string, unknown>): Lead => ({
@@ -226,5 +228,6 @@ export async function loadLeads(sql: Sql): Promise<LeadsView> {
     phraseByAccession,
     lastNote: st?.lastNote ?? null,
     lastRunAt: st?.lastRunAt ?? null,
+    newsrooms: await (await import("./newsrooms.server.ts")).newsroomCounts(sql).catch(() => null),
   };
 }

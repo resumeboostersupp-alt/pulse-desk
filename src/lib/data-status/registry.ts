@@ -210,6 +210,12 @@ export const DATASETS: readonly Dataset[] = [
     usedBy: "the Small-company deals tab (keyword hits, \"From the news, awaiting the filing\") and the deal reader's queue (register 2026-12-14-smalldeals-keyword-discovery)", source: "SEC EDGAR full-text search (public domain), read on the deployed server only; the site's own stored headlines",
   },
   {
+    id: "company-newsrooms", name: "Company newsrooms", what: "Band companies' own websites, the newsroom feed or press-release listing found on each, and how reading it went (found, none, robots, refused).",
+    tables: ["company_newsrooms"], newest: "select max(coalesce(last_read_at, checked_at, first_seen)) as newest from company_newsrooms", rule: { kind: "hours", hours: 72 },
+    validity: [{ id: "unknown-status", text: "rows with a status outside pending, found, none, robots, refused, off-site", sql: "select count(*)::int as bad from company_newsrooms where status not in ('pending', 'found', 'none', 'robots', 'refused', 'off-site')" }],
+    usedBy: "the Small-company deals tab (\"From the news, awaiting the filing\")", source: "companies' own websites (robots.txt honoured), read on the deployed server only; sites from the SEC's company record and the companies' own releases",
+  },
+  {
     id: "small-deal-prices", name: "Small-company deal prices", what: "Each session's close of every recorded deal's stock and of the benchmark funds, for the deals' forward test.",
     tables: ["small_deal_prices", "small_deal_entries"], newest: "select max(day)::text as newest from small_deal_prices", rule: { kind: "sessions", sessions: 3 },
     validity: [

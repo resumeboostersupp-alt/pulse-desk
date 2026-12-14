@@ -8,7 +8,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadSmallDeals, loadSmallDealsFor, type CompanyDeals, type DealRow, type SmallDealsLoad } from "@/lib/smalldeals/deals.functions";
 import {
   BAND_WORDS, CLASS_WORDS, CLAIM_WORDS, DEAL_SORTS, DILUTION_MAXES, FORM_WORDS, NO_DEAL_FILTERS, PRICE_BANDS, SIZE_MINS,
-  companyLine, dealTrust, emptyListWhy, leadCountsLine, statusWords, passesDeal, pctWords, plainDeal, sortDeals, usdWords,
+  companyLine, dealTrust, emptyListWhy, leadCountsLine, leadSourceWords, statusWords, passesDeal, pctWords, plainDeal, sortDeals, usdWords,
   type DealFilters, type DealList, type DealSort, type FormKind, type PartnerFilter, type PriceBand,
 } from "@/lib/smalldeals/deals-view";
 import { View } from "@/components/ui/page-views";
@@ -208,6 +208,11 @@ function Leads({ load }: { load: NonNullable<SmallDealsLoad["load"]> }) {
         </details>
       )}
       <h3 className="mt-3 t-label text-muted">From the news, awaiting the filing</h3>
+      {l.newsrooms && l.newsrooms.sites > 0 && (
+        <p className="mt-1 text-xs text-muted" data-deals-newsrooms>
+          Companies&apos; own newsrooms: {n0(l.newsrooms.found)} found of {n0(l.newsrooms.sites)} company sites known. {l.newsrooms.robots + l.newsrooms.refused > 0 ? `${n0(l.newsrooms.robots + l.newsrooms.refused)} are not read because the site said no.` : ""}
+        </p>
+      )}
       {l.awaiting.length === 0 ? (
         <p className="mt-1 text-xs text-muted">No stored headline is waiting: {l.counts.newsHits ? `all ${n0(l.counts.newsHits)} news hits have a filing of the same company` : "no headline of the last 30 days names a deal phrase and a company in the band"}.</p>
       ) : (
@@ -217,7 +222,7 @@ function Leads({ load }: { load: NonNullable<SmallDealsLoad["load"]> }) {
               <span className="font-mono font-semibold">{h.symbol}</span>
               <span className="text-muted">{h.day}</span>
               <a href={h.url} target="_blank" rel="noreferrer noopener" className="underline underline-offset-2 hover:text-fg">{h.title ?? "headline"}</a>
-              <span className="text-muted">{h.source}, &ldquo;{h.phrase}&rdquo;</span>
+              <span className="text-muted">{leadSourceWords(h.source)}, &ldquo;{h.phrase}&rdquo;</span>
             </li>
           ))}
         </ul>
