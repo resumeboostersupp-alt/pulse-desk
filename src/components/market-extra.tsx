@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Quote } from "@/lib/market.functions";
 import type { ExtraRow } from "@/lib/tab-extras.functions";
-import { countText, emptyRowNote, levelText, pctText } from "@/lib/tab-extras";
+import { countText, emptyRowNote, levelText, pctText, rollJoinText } from "@/lib/tab-extras";
 import { ReadAt } from "@/components/ui/read-at";
 import { useSavedView } from "@/components/tabs-upgrade";
 import { sortBy } from "@/lib/tabs-upgrade";
@@ -147,6 +147,7 @@ export function ExtraTable({ rows, groups, extra, hideCot = false, name = "extra
                     )}
                     {r.changes.barOff && <span className="block text-xs text-muted" title="The newest daily bar for this market is more than 2% from the live price, so the changes that rest on the bars are not shown.">daily bar disagrees with the live price</span>}
                     {r.changes.d1From === "board" && <span className="block text-xs text-muted" title="The day change is the price list's own, against the exchange's previous close. The daily history jumps at its last step (a futures contract roll, or a currency history at another level than its quote), so the week, month, year and 52-week figures that rest on it are not shown.">daily history jumps: day change from the price list</span>}
+                    {rollJoinText(r.changes.rollJoin) && <span className="block text-xs text-muted" title="Yahoo's continuous future moved to the next contract at its newest daily bar. Every earlier close is scaled by the gap between the old contract's last close and the new one's previous close at the exchange, so the week, month, year and 52-week figures measure moves, not the jump between two contracts. The 52-week low and high are on that joined scale.">{rollJoinText(r.changes.rollJoin)}</span>}
                     {emptyRowNote(r.changes, r.source) && <span className="block text-xs text-muted">{emptyRowNote(r.changes, r.source)}</span>}
                   </td>
                   <td className="py-1.5 pr-3 text-right font-mono">{levelText(r.changes.price)}</td>

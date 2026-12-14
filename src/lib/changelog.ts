@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Futures and commodities: day changes across a contract roll",
+    changes: [
+      { kind: "fix", text: "Commodities tab: when a market moved to its next contract month, the day change compared two different contracts. On 2026-12-14 corn showed +4.6% and wheat +4.7% on a day the exchange had corn at +0.45%: Friday's close was the expiring December contract and Monday's price the March contract. The older closes are now joined to the new contract at the exchange's previous close. The day, week, month, year and 52-week figures then measure price moves, not the gap between two contracts. A card says when this was done and how large the gap was." },
+      { kind: "fix", text: "Futures in context: 26 of 60 rows had no week, month or year figures during the December roll week, because the newest step of the daily history was a contract roll. Those rows now show all their figures, joined at the roll the same way, with a note giving the roll day and the gap. A gap wider than 15% is not treated as a roll, and the row still shows only the price list's day change." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Catalysts: a This week view, IPOs and lock-ups, ex-dividend days, 90 days of earnings, and each stock's past report moves",
     changes: [
       { kind: "feature", text: "Catalysts opens on This week: the next five sessions day by day, with every company date (your starred stocks first) and the market-wide dates beside them. A day with nothing says why: nothing stored, or the earnings calendar not read that far yet." },

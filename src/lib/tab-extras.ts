@@ -27,7 +27,16 @@ export type Changes = {
    * given (dataaudit4 M14).
    */
   d1From?: "board";
+  /**
+   * The continuous future rolled to the next contract at its newest bar and the older closes were joined to it
+   * (joinLastRoll): every earlier close scaled by 1 + gap, the day it happened. Week, month, year and 52-week figures
+   * span the roll (commodities3).
+   */
+  rollJoin?: RollJoin;
 };
+
+/** A roll joined at the newest bar: the gap from the old contract's last close to the new one's previous close. */
+export type RollJoin = { gap: number; day: string };
 
 /** How far the newest daily bar may sit from the live price before the bars are not believed (a fraction). */
 export const BAR_OFF_LIMIT = 0.02;
@@ -60,6 +69,41 @@ export function barBasis(changes: Changes, live: number | BoardPrint | null | un
   if (changes.price == null || !(changes.price > 0) || livePrice == null || !Number.isFinite(livePrice) || !(livePrice > 0)) return changes;
   if (Math.abs(changes.price / livePrice - 1) <= BAR_OFF_LIMIT) return changes;
   return { ...changes, d1: null, w1: null, m1: null, y1: null, barOff: true };
+}
+
+/** The row's note for a joined roll: "rolled to the next contract 2026-12-14; earlier closes joined at the roll (gap +3.92%)". */
+export function rollJoinText(join: RollJoin | null | undefined): string | null {
+  if (!join || !finite(join.gap)) return null;
+  const pct = `${join.gap >= 0 ? "+" : "−"}${Math.abs(join.gap * 100).toFixed(2)}%`;
+  return `rolled to the next contract ${join.day}; earlier closes joined at the roll (gap ${pct})`;
+}
+
+/** Widest gap between two contracts that is still taken for a roll (grains spread up to ~5%, natural gas winter months more). */
+export const ROLL_JOIN_LIMIT = 0.15;
+
+/**
+ * commodities3 (dataaudit8: 26 of 60 Futures-in-context rows blank on week, month and year). Yahoo's continuous future
+ * moves to the next contract at some bar, and the bar before it is the old contract's close: on 2026-12-14 corn's
+ * Friday bar was December's 427.25 and Monday's March's 446, so the bars said +4.39% on a day the exchange had +0.45%
+ * against March's 444. When the newest bar is the board's print (within SAME_PRINT) and its step disagrees with the
+ * board's day change by more than STEP_LIMIT, the board's previous close (price / (1 + change)) is the new contract's
+ * close before today, and every older bar is scaled onto it (ratio back-adjustment, the usual way a continuous future
+ * is joined). A gap wider than ROLL_JOIN_LIMIT is not taken for a roll: the bars are left and barBasis holds them back.
+ */
+export function joinLastRoll(input: readonly Close[], print: BoardPrint | null | undefined): { bars: Close[]; join: RollJoin | null } {
+  const bars = input.filter((b) => b && finite(b.t) && finite(b.c) && b.c > 0).sort((a, b) => a.t - b.t);
+  const none = { bars, join: null };
+  const n = bars.length;
+  if (n < 3 || !print || !finite(print.price) || !(print.price > 0) || !finite(print.change) || !(print.change > -1)) return none;
+  const last = bars[n - 1];
+  const before = bars[n - 2];
+  if (Math.abs(last.c / print.price - 1) > SAME_PRINT) return none;
+  if (Math.abs(last.c / before.c - 1 - print.change) <= STEP_LIMIT) return none;
+  const prev = print.price / (1 + print.change);
+  const factor = prev / before.c;
+  if (!finite(factor) || !(factor > 0) || Math.abs(factor - 1) > ROLL_JOIN_LIMIT) return none;
+  const joined = bars.map((b, i) => (i === n - 1 ? b : { t: b.t, c: b.c * factor }));
+  return { bars: joined, join: { gap: factor - 1, day: new Date(last.t).toISOString().slice(0, 10) } };
 }
 
 const DAY = 86400_000;
