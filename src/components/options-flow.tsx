@@ -13,7 +13,7 @@ import { useLivePrices, type LivePrice } from "@/lib/use-live-prices";
 import { flagReasons, likelyTypes, needsOf, SIDE_HONESTY, sortValue, spreadSide, summaryLine, TYPE_RULES, type FlowSort, type PrintMatch } from "@/lib/options-flow-detail";
 import { greeks } from "@/lib/options-explorer";
 import { nyTime } from "@/lib/feed-freshness";
-import { eventBeforeExpiry, FLAG_WORDS, FLOW_REGISTER_ID, FLOW_RULE, FLOW_TEST, UNTESTED, type CryptoTrade, type FlowEvent } from "@/lib/options-flow";
+import { eventBeforeExpiry, FLAG_WORDS, flowIsCurrent, FLOW_REGISTER_ID, FLOW_RULE, FLOW_TEST, UNTESTED, type CryptoTrade, type FlowEvent } from "@/lib/options-flow";
 import { loadCryptoBigTrades, loadOptionsFlow, loadStockOptionsFlow, type FlowContext, type FlowRow, type FlowView, type StockFlowView } from "@/lib/options-flow.functions";
 import type { FeedView } from "@/lib/feed-cache.server";
 
@@ -186,7 +186,7 @@ function FlowTable({ rows, showConfirm, empty, noDeltaWhy }: { rows: Worked[]; s
                   </td>
                   <td className="py-1 pr-2 text-right font-mono text-xs">
                     {pct(r.iv)}
-                    <div className="text-muted" title={w.card ? `30-day IV ${pct(w.card.iv30)}; rank against ${w.card.ivDays} stored days (needs 20)` : "No options card stored for this stock"}>
+                    <div className="text-muted" title={w.card ? `30-day IV ${pct(w.card.iv30)}; rank against ${w.card.ivDays} stored days (needs 20)${w.card.day ? `; options card of ${day(w.card.day)}` : ""}` : "No options card stored for this stock"}>
                       {ok(w.card?.ivRank) ? `rank ${Math.round(w.card!.ivRank! * 100)}` : w.card ? `rank – (${w.card.ivDays}d)` : "rank –"}
                     </div>
                   </td>
@@ -279,7 +279,7 @@ export function BigCallsToday() {
   const sel = "min-h-11 max-w-full rounded-md border border-border bg-bg px-2 py-1 text-sm";
   return (
     <section className="mb-4 rounded-xl border border-border bg-surface p-4">
-      <h2 className="text-lg font-semibold">Big and unusual calls today</h2>
+      <h2 className="text-lg font-semibold">{flowIsCurrent(latestDay, Date.now()) ? "Big and unusual calls today" : `Big and unusual calls on ${day(latestDay)} (not read since)`}</h2>
       <p className="mt-1 text-xs text-muted">
         Single option contracts that traded far beyond their open interest, carried an estimated premium of $250k or more, or burst out of a quiet short-dated strike. Read from Nasdaq's delayed option chains for a focus list of up to about 60 stocks a day (the day's unusual and busiest stocks on OCC's file, and a fixed liquid list). <UntestedChip />
       </p>

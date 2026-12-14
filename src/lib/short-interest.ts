@@ -405,6 +405,8 @@ export type Reading = {
   revised: boolean;
   /** When this site first saw this row (ISO). */
   firstSeen: string;
+  /** dataaudit6 G4 (M21): the company files with the SEC as a foreign issuer (6-K, 20-F or 40-F): FINRA's count is US venues only. */
+  foreign?: boolean;
 };
 
 export function reading(symbol: string, date: string, row: CompactRow, before: CompactRow | null, previousDate: string | null, name: string | null): Reading {
@@ -456,6 +458,21 @@ export function buildBoard(meta: DateMeta, rows: DateRows, prior: { date: string
 }
 
 // ------------------------------------------------------------------ plain words
+
+/**
+ * dataaudit6 G4 (first audit M21: BIP +625%, CNQ +244%, ING +177%). FINRA's short interest counts positions its member
+ * firms (US brokers) carry. A company listed at home abroad (it files 6-K, 20-F or 40-F with the SEC) is shorted mostly
+ * there, so the US count is a slice and can swing by multiples as positions move between venues.
+ */
+export function foreignNote(foreign: boolean | undefined): string | null {
+  return foreign ? "Listed at home abroad: FINRA counts only shares sold short through US brokers, so this figure and its change leave out the home market." : null;
+}
+
+/** Marks the readings of companies that file as foreign issuers. */
+export function markForeign(board: SiBoard, foreign: ReadonlySet<string>): SiBoard {
+  const mark = (r: Reading): Reading => (foreign.has(r.symbol) ? { ...r, foreign: true } : r);
+  return { ...board, highest: board.highest.map(mark), rises: board.rises.map(mark) };
+}
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 export function longDate(date: string): string {

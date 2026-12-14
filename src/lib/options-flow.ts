@@ -681,3 +681,12 @@ export function eventBeforeExpiry(e: { date: string; timing: string | null } | n
   if (!e) return null;
   return e.date < expiry || (e.date === expiry && !/after/i.test(e.timing ?? ""));
 }
+
+/**
+ * dataaudit6 G5 (M32): the Options tab's lead says "today" only when its newest chains are from the current or last
+ * closed session; once the reader has stopped (a refusal) the rows are an older day's and the heading names that day.
+ */
+export function flowIsCurrent(latestDay: string | null | undefined, nowMs: number): boolean {
+  if (!latestDay) return true;
+  return latestDay.slice(0, 10) >= lastClosedSession(nowMs, 0);
+}
