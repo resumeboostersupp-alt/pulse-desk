@@ -50,7 +50,7 @@ export const loadReachState = createServerFn({ method: "GET" }).handler(async ()
 export const syncWatch = createServerFn({ method: "POST" })
   .validator((input: { symbols?: unknown; replace?: unknown }) => ({ symbols: Array.isArray(input?.symbols) ? input.symbols.slice(0, 400) : [], replace: input?.replace === true }))
   .handler(async ({ data }): Promise<{ signedIn: boolean; serverWatch: string[] }> => {
-    return safe<{ signedIn: boolean; serverWatch: string[] }>(async () => {
+    return safe(async (): Promise<{ signedIn: boolean; serverWatch: string[] }> => {
       const { person, sql } = await ctx();
       if (!person) return { signedIn: false, serverWatch: [] };
       const store = await import("@/lib/reach/store.server");
@@ -141,7 +141,7 @@ export const findBetsToTrack = createServerFn({ method: "POST" })
 export const trackBet = createServerFn({ method: "POST" })
   .validator((input: unknown) => input)
   .handler(async ({ data }): Promise<{ ok: boolean; why?: string }> => {
-    return safe<{ ok: boolean; why?: string }>(async () => {
+    return safe(async (): Promise<{ ok: boolean; why?: string }> => {
       const { person, sql } = await ctx();
       if (!person) return { ok: false, why: "Sign in to keep tracked bets." };
       const [{ cleanTrackedBet }, store] = await Promise.all([import("@/lib/reach/rules"), import("@/lib/reach/store.server")]);
