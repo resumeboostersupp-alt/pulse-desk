@@ -388,6 +388,7 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
       { key: "marketstack", label: "Marketstack", hint: "Every Marketstack endpoint: its last read, the rows stored and where each is shown", words: "marketstack endpoints eod intraday real-time splits dividends indexes bonds commodities funds currencies exchanges time zones", anchors: ["marketstack"] },
       { key: "msx", label: "Marketstack explorer", hint: "Every stored Marketstack figure: search all tickers, each listing's whole history, exchanges, indexes, bonds, commodities, funds, coverage, CSV", words: "marketstack explorer tickers search history chart exchanges time zones currencies indexes bonds commodities etf holdings coverage csv download", anchors: ["ms-explorer"] },
       { key: "missing", label: "Not used yet", hint: "Free sources not used yet", words: "free sources not used missing" },
+      { key: "research", label: "Research", hint: "What the models learned: the winners and losers model's held-out tests, what passed and what did not, and its live record", words: "research model winners losers rating held-out tested learned champion", anchors: ["research"] },
     ],
   },
   equity: {

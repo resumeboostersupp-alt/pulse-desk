@@ -86,11 +86,12 @@ function loadPanel() {
       if (s && id !== "SPY") series.push({ id, ...s });
     }
     log(`stocks: ${series.length} of ${files.length} files read`);
-    // SPY: the adjusted closes of xasset-yahoo-SPY.json when the cache holds it; else the cache's own SPY chart
-    // (cheap-stocks-yahoo-SPY.json, split-adjusted closes, no dividends), named in the result.
-    spy = yahooBars(`${CACHE}xasset-yahoo-SPY.json`, true);
-    SPY_SOURCE = "xasset-yahoo-SPY.json (adjusted closes)";
-    if (!spy) { spy = yahooBars(`${CACHE}cheap-stocks-yahoo-SPY.json`, true); SPY_SOURCE = "cheap-stocks-yahoo-SPY.json (adjusted closes where the file has them, else split-adjusted closes)"; }
+    // SPY: the first of these chart files the cache holds (register 2026-12-14-learn1-wl-model-history and its two
+    // addenda), adjusted closes where the file has them, else split-adjusted closes.
+    for (const f of ["xasset-yahoo-SPY.json", "cheap-stocks-yahoo-SPY.json", "below-line-swing-yahoo-SPY.json"]) {
+      spy = yahooBars(`${CACHE}${f}`, true);
+      if (spy) { SPY_SOURCE = `${f} (adjusted closes where the file has them, else split-adjusted closes)`; break; }
+    }
     if (!spy) throw new Error("no SPY chart in the cache");
     log(`SPY: ${SPY_SOURCE}, ${spy.d.length} sessions`);
   }

@@ -19,6 +19,7 @@ import { DataUseBlock } from "@/components/data-use";
 import { DataStatusBlock } from "@/components/data-status";
 import { MarketstackSourcesView } from "@/components/marketstack-views";
 import { MarketstackExplorer } from "@/components/ms-explorer";
+import { LearnResearchView } from "@/components/learn-research";
 
 /**
  * The source watch's last stored verdict, whole: whether anything needs a person, the counts, every alarm, everything
@@ -152,6 +153,10 @@ export function SourcesPage() {
 
       <View k="msx" className="space-y-4" lazy>
       <MarketstackExplorer />
+      </View>
+
+      <View k="research" className="space-y-4" lazy>
+      <LearnResearchView />
       </View>
 
       <View k="use" className="space-y-4" lazy>
