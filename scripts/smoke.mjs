@@ -42,6 +42,7 @@ import { TAB_IDS, resolveTab } from "../src/lib/nav.ts";
 import { viewsOf } from "../src/lib/page-views.ts";
 import { SITE_MAP } from "../src/lib/site-map.ts";
 import { refusedHost } from "../src/lib/ingest/refused-hosts.ts";
+import { FIGURES_PER_PAGE, SETTLE_MS, compareFigure } from "../src/lib/figure-check.ts";
 import { SITE, VIEWPORTS, LOADING_LIMIT_MS, buildTargets, swTargets, hostOf, isCancelled, parseAllowlist, summarize, forSite, markdown, buildMatches, linkProblems } from "./smoke-lib.mjs";
 
 const env = process.env;
@@ -404,6 +405,33 @@ async function clickThrough(page, rec, target) {
   }
 }
 
+/**
+ * The page's figures marked data-fig (figure-check.ts), a sample of FIGURES_PER_PAGE, each read as drawn and then asked
+ * of /api/figures at once: a mismatch beyond the rounding of what is drawn is a failure. A stored list written in the
+ * last SETTLE_MS is skipped (a server's short memo may still hold the copy before it).
+ */
+async function checkFigures(page) {
+  const marked = await page.evaluate((n) => {
+    const seen = (e) => (e.checkVisibility ? e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) : e.getClientRects().length > 0);
+    return [...document.querySelectorAll("[data-fig]")].filter(seen).slice(0, n).map((e) => ({ ref: e.getAttribute("data-fig"), scale: Number(e.getAttribute("data-fig-scale") || 1), text: (e.innerText || "").trim().slice(0, 40) }));
+  }, FIGURES_PER_PAGE);
+  if (!marked.length) return { checked: [] };
+  const r = await fetch(`${base}/api/figures?f=${encodeURIComponent(marked.map((m) => m.ref).join(","))}`, { headers: { "user-agent": "pulse-desk-live-check" }, signal: AbortSignal.timeout(20_000) });
+  if (!r.ok) return { error: `/api/figures answered HTTP ${r.status}`, checked: [] };
+  const body = await r.json();
+  const byRef = new Map((body.figures ?? []).map((f) => [f.ref, f]));
+  const now = Date.now();
+  const checked = marked.map((m) => {
+    const f = byRef.get(m.ref);
+    if (!f || !f.ok) return { ref: m.ref, text: m.text, state: "unread", why: f?.why ?? "no answer" };
+    if (f.at && now - Date.parse(f.at) < SETTLE_MS) return { ref: m.ref, text: m.text, state: "settling" };
+    const v = compareFigure(m.text, f.value, m.scale);
+    if (!v) return { ref: m.ref, text: m.text, state: "no-number" };
+    return { ref: m.ref, text: m.text, state: v.ok ? "match" : "mismatch", why: v.why };
+  });
+  return { checked };
+}
+
 async function loadOne(browser, target, vp, opts = {}) {
   const rec = { target: target.id, viewport: vp.name, path: target.path, phase: null, clicks: { steps: [], errors: [] }, status: null, navError: null, consoleErrors: [], pageErrors: [], failedRequests: [], refusedTried: [], outside429: [], socketsHeld: [], outsideHosts: {}, firstContentMs: null, loadingAfterLimit: [] };
   const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, userAgent: undefined, serviceWorkers: opts.sw ? "allow" : "block" });
@@ -509,6 +537,8 @@ async function loadOne(browser, target, vp, opts = {}) {
     // Whether the page started (React hydrated) and whether the stale bar showed. `started` is judged only where the
     // page carries the error reporter (the build that sets the mark); older builds leave it undefined.
     Object.assign(rec, (await page.evaluate(() => ({ started: window.__pdReport ? window.__pdHydrated === true : undefined, staleBar: !!document.getElementById("pd-stale"), swControlled: !!(navigator.serviceWorker && navigator.serviceWorker.controller) })).catch(() => null)) ?? {});
+    // fresh1: a sample of figures drawn from stored lists against the stored value at the same moment (figure-check.ts).
+    if (vp.name === "wide") rec.figures = await checkFigures(page).catch((e) => ({ error: String(e?.message ?? e).slice(0, 160), checked: [] }));
     rec.layout = await page.evaluate(LAYOUT).catch(() => null);
     if (vp.name === "wide") {
       const found = await page.evaluate(LINKS).catch(() => null);

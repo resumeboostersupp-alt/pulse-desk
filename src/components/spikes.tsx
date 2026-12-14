@@ -74,12 +74,12 @@ function SpikeCard({ item, onOpen, studyFloor, follow }: { item: SpikeItem; onOp
             <span className="mt-0.5 block text-[11px] text-muted">{item.sector}{item.cap ? ` · ${capText(item.cap)}` : ""}</span>
           </SiteLink>
           <span className="shrink-0 text-right">
-            <span className={`block font-mono text-xl ${toneOfText(signed(item.ret1), "")}`}>{signed(item.ret1)}</span>
+            <span className={`block font-mono text-xl ${toneOfText(signed(item.ret1), "")}`} data-fig={`spikes|rows[symbol=${item.symbol}].ret1`} data-fig-scale="100">{signed(item.ret1)}</span>
             <span className="block font-mono text-[11px] text-muted">{Number.isFinite(item.volumeRatio) ? `${item.volumeRatio.toFixed(1)}×` : "–"} usual volume</span>
             <span className="block font-mono text-[11px] text-muted" title="Shares traded that day, against the average of the 20 sessions before; and that day's dollar volume (shares × close)">
               {short(item.volume)} vs {short(item.avgVolume)} avg · {short(item.volume != null && Number.isFinite(item.close) ? item.volume * item.close : null, true)}
             </span>
-            <span className="block font-mono text-[11px] text-muted">closed at {Number.isFinite(item.close) ? `$${item.close.toFixed(item.close < 2 ? 3 : 2)}` : "–"}</span>
+            <span className="block font-mono text-[11px] text-muted">closed at <span data-fig={`spikes|rows[symbol=${item.symbol}].close`}>{Number.isFinite(item.close) ? `$${item.close.toFixed(item.close < 2 ? 3 : 2)}` : "–"}</span></span>
             <NowCell id={item.symbol} inline className="block" />
           </span>
         </div>
