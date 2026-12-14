@@ -147,7 +147,7 @@ export async function refreshMoods(sql: Sql, events: readonly Ev[], now: number)
 }
 
 /** The pending read: stamps links, refreshes moods, and returns the pairs the current model has not scored. */
-export async function pendingPairs(sql: Sql, now: number, limit: number = PENDING_RULE.limit): Promise<{ model: string; modelId: string; claimVersion: number; events: number; stamped: number; moods: number; marks: number; pairs: PendingPair[]; byCategory: Record<string, number>; waiting: number }> {
+export async function pendingPairs(sql: Sql, now: number, limit: number = PENDING_RULE.limit): Promise<{ model: string; modelId: string; revision: string | null; claimVersion: number; events: number; stamped: number; moods: number; marks: number; pairs: PendingPair[]; byCategory: Record<string, number>; waiting: number }> {
   const events = await loadEvents(sql, now);
   const stamped = await stampLinks(sql, events, now);
   const { moods, marks } = await refreshMoods(sql, events, now);
@@ -174,7 +174,7 @@ export async function pendingPairs(sql: Sql, now: number, limit: number = PENDIN
       }
     }
   }
-  return { model, modelId: MODEL_CONFIG.model, claimVersion: CLAIM_VERSION, events: events.length, stamped, moods, marks, pairs, byCategory, waiting };
+  return { model, modelId: MODEL_CONFIG.model, revision: MODEL_CONFIG.revision, claimVersion: CLAIM_VERSION, events: events.length, stamped, moods, marks, pairs, byCategory, waiting };
 }
 
 export type StoreBody = { run: string; model: string; revision: string; ms: number; failed?: number; rows: Record<string, [number, number, number | null]> };

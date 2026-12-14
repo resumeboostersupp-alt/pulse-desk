@@ -100,6 +100,8 @@ export type MediaRead = {
   searched?: Searched;
   /** Matched stories from a research-only feed: counted above, not listed. */
   hiddenStories?: number;
+  /** The coverage mood toward the card's focus outcome (sentiment4), attached by cardReadings; never stored in bet_media. */
+  mood?: import("../sentiment4/card.ts").CardMood | null;
   /** The balance of stance toward each leading outcome over 7 days and the 7 before (betsmedia3). Absent on a reading written before it. */
   stance?: OutcomeStance[];
 };

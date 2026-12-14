@@ -12,7 +12,6 @@ on:
       - .github/workflows/sentiment-eval.yml
       - scripts/sentiment4*
       - src/lib/sentiment4/claim.ts
-      - src/lib/sentiment4/model-config.ts
       - data/fixtures/betsmedia-stance.json
   workflow_dispatch:
 

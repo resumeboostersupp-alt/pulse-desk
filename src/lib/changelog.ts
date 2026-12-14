@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Kalshi and Polymarket: a coverage mood line on every opened bet, and a language-model check of headline stance",
+    changes: [
+      { kind: "feature", text: "Every opened Kalshi and Polymarket card with matched news now has one plain coverage mood line, such as \"Recent coverage leans toward Yes: 7 of 9 articles, 3 new today\", with the stories it counted and a \"not tested yet\" badge linked to its registered test. The window follows the question: hours for a game, weeks for an election; copies of one story count once and one outlet at most twice. A bet with no matched coverage says so." },
+      { kind: "feature", text: "An open language model (DeBERTa, MIT licence), run on GitHub's machines, now reads each matched headline's stance toward each bet outcome every hour and keeps it with the time the site first saw the story, so later tests never see the future. It was checked first against 221 hand-labelled pairs it had not seen: 0.891 right against 0.900 for the site's own stance rules, so the cards keep the rules and the model's reads are kept as a record only." },
+      { kind: "fix", text: "GNews: every part of the site now shares one daily count of 90 requests (the free plan allows 100); before, two readers counted apart and one counted per server copy, which asked 185 times in a day." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Buy signals audited: the Bollinger squeeze tested, the Under $10 lists re-measured from the next open",
     changes: [
       { kind: "model", text: "The two Bollinger squeeze tests written down on Dec 14 have run once. After a squeeze, moves over the next 5, 10 and 20 trading days were 26%, 28% and 31% larger than for stocks equally quiet today (held-out years). That is against each stock's own recent calm: in plain size, squeezed stocks moved about as much as other stocks, so the card says the quiet spell tends to end, not that a big move is coming. A squeeze break above the band with the trend did not beat SPY after costs." },
