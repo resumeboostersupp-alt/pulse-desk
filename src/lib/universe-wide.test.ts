@@ -161,7 +161,7 @@ test("Marketstack's work list takes the whole universe after the site's own list
   const note = await buildQueue(sql, s0, ms);
   assert.match(note, /then 4 more from the whole universe \(US OTC markets and foreign exchanges\)/);
   const q = await sql<{ symbol: string; ms_symbol: string; scope: string; rank: number }>`select symbol, ms_symbol, scope, rank from marketstack_queue order by rank, symbol`;
-  assert.deepEqual(q.map((r) => [r.symbol, r.ms_symbol, r.scope, r.rank]), [["AAPL", "AAPL", "us", 1], ["HEMP", "HEMP", "us", 2], ["TCEHY", "TCEHY", "us", 3], ["700.HK", "700.HK", "world", 4], ["SHEL.L", "SHEL.L", "world", 5]]);
+  assert.deepEqual(q.map((r) => [r.symbol, r.ms_symbol, r.scope, r.rank]), [["AAPL", "AAPL", "us", 1], ["HEMP", "HEMP", "us", 2], ["TCEHY", "TCEHY", "us", 3], ["700.HK", "700.HK", "world", 4], ["SHEL.L", "SHEL.XLON", "world", 5]]);
   // The universe step marks which listings a free source prices.
   await runUniverse(sql, { until: NOW + 200_000, deps: deps(y) });
   assert.deepEqual((await sql<{ symbol: string }>`select symbol from marketstack_queue where free_daily order by symbol`).map((r) => r.symbol), ["AAPL", "SHEL.L", "TCEHY"]);
@@ -174,7 +174,7 @@ test("Marketstack's work list takes the whole universe after the site's own list
   // AAPL is the most traded (daily lane); the rotation asks HEMP and Hong Kong, never TCEHY or SHEL.L (Yahoo prices them).
   const flat = asked.join(",").split(",");
   assert.ok(flat.includes("AAPL"));
-  assert.ok(!flat.includes("TCEHY") && !flat.includes("SHEL.L"), asked.join(" | "));
+  assert.ok(!flat.includes("TCEHY") && !flat.includes("SHEL.XLON"), asked.join(" | "));
   assert.ok(flat.includes("HEMP"), asked.join(" | "));
   assert.ok(flat.includes("700.HK"), asked.join(" | "));
 });
