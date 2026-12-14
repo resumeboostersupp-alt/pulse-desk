@@ -267,7 +267,7 @@ export function CatalystMarks({ stacks, top, height, yOf, active, onHover, onPin
         };
         return (
           <g key={`${s.t}${s.future ? "f" : ""}`} role="button" tabIndex={0} aria-label={words} className="cursor-pointer outline-none" onMouseEnter={() => onHover(s)} onMouseLeave={() => onHover(null)} onFocus={() => onHover(s)} onBlur={() => onHover(null)} onClick={() => onPin(s)} onKeyDown={key}>
-            <line x1={s.x} x2={s.x} y1={top + 2} y2={base - 13} stroke={color} strokeWidth={on ? 1.5 : 1} strokeOpacity={on ? 0.9 : 0.35} strokeDasharray={s.future ? "3 3" : undefined} />
+            <line x1={s.x} x2={s.x} y1={top + 2} y2={base - 13} stroke={color} strokeWidth={on ? 1.5 : 1} strokeOpacity={on ? 0.9 : 0.18} strokeDasharray={s.future ? "3 3" : undefined} />
             {y != null && Number.isFinite(y) && <circle cx={s.x} cy={y} r={on ? 4 : 3} fill="var(--color-bg)" stroke={color} strokeWidth={1.5} />}
             <rect x={s.x - 7} y={base - 13} width={14} height={12} rx={2} fill={color} stroke={on ? "var(--color-fg)" : "none"} strokeWidth={1} opacity={one ? 1 : 0.9} />
             <text x={s.x} y={base - 4} textAnchor="middle" fontSize={text.length > 1 ? 7.5 : 9} fontWeight={700} fill="var(--color-bg)" style={{ pointerEvents: "none" }}>{text}</text>
