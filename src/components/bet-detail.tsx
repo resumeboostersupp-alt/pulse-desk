@@ -13,8 +13,8 @@ import { breakEven, chancePct, closesText, money, orderFee, storedWhen } from "@
 import { leaderOf } from "@/lib/bets";
 import { nearSentence } from "@/lib/bets-board";
 import { whatMoved } from "@/lib/bet-moves";
-import { ChartFigure, KitLine } from "@/components/ui/chart-kit";
-import { asOfWords, chartSummary } from "@/lib/chart-kit";
+import { ChartFigure, KitLine, RangeChips } from "@/components/ui/chart-kit";
+import { asOfWords, chartSummary, fitRanges, lastSpan } from "@/lib/chart-kit";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 const cents = (x: number | null) => (x == null || !Number.isFinite(x) ? "—" : `${(x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0)}¢`);
@@ -48,30 +48,36 @@ function History({ points: all, label, venue, questionKey, near, mood, closed, e
   const drawn = useMemo(() => filter.shown.filter((r) => !r.future && bars.length > 0 && r.t >= bars[0].t - 43_200_000), [filter.shown, bars]);
   const moved = useMemo(() => whatMoved(points, filter.rows.filter((r) => !r.future)), [points, filter.rows]);
   const nearLine = near ? <p className="mt-2 text-xs text-muted">{nearSentence(near, near.of)}</p> : null;
-  const pts = useMemo(() => points.map((x) => ({ t: x.t * 1000, v: x.p })), [points]);
+  const all = useMemo(() => points.map((x) => ({ t: x.t * 1000, v: x.p })), [points]);
+  // charts-a: range chips, only for spans the history fills (1D, 5D, 1M); the whole history by default.
+  const ranges = useMemo(() => fitRanges(all).filter((r) => r.ms < 27 * 86_400_000), [all]);
+  const [range, setRange] = useState<string>("All");
+  const picked = ranges.find((r) => r.label === range) ?? null;
+  const pts = useMemo(() => (picked ? lastSpan(all, picked.ms) : all), [all, picked]);
   if (points.length < 3) return <>
     <p className="text-xs text-muted">The exchange gave too little price history to draw.</p>
     {mood}
     {nearLine}
   </>;
   const other = !closed && elsewhere && elsewhere.ask != null && Number.isFinite(elsewhere.ask) && elsewhere.ask > 0 && elsewhere.ask < 1 ? elsewhere : null;
-  const lo = Math.max(0, Math.min(...points.map((x) => x.p), ...(other ? [other.ask as number] : [])) - 0.03);
-  const hi = Math.min(1, Math.max(...points.map((x) => x.p), ...(other ? [other.ask as number] : [])) + 0.03);
-  const t0 = points[0].t;
-  const span = Math.max(1, points.at(-1)!.t - t0);
+  const lo = Math.max(0, Math.min(...pts.map((x) => x.v), ...(other ? [other.ask as number] : [])) - 0.03);
+  const hi = Math.min(1, Math.max(...pts.map((x) => x.v), ...(other ? [other.ask as number] : [])) + 0.03);
+  const t0 = pts[0].t / 1000;
+  const span = Math.max(1, (pts[pts.length - 1].t - pts[0].t) / 1000);
   const lastMs = points.at(-1)!.t * 1000;
   const pct = (v: number) => `${(v * 100).toFixed(v < 0.1 && v > 0 ? 1 : 0)}%`;
   const dayTime = (t: number) => new Date(t).toLocaleString("en-US", span < 3 * 86400 ? { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" } : { month: "short", day: "numeric" });
   // Volume bars: Kalshi's daily candles carry the contracts traded; Polymarket's price history carries none.
   const w = 560;
-  const volumes = points.filter((x) => typeof x.v === "number" && x.v >= 0);
+  const volumes = points.filter((x) => typeof x.v === "number" && x.v >= 0 && x.t >= t0);
   const vTop = Math.max(0, ...volumes.map((x) => x.v as number));
   const vh = 28;
   const barW = Math.max(2, Math.min(14, (w / Math.max(1, points.length)) * 0.6));
   const traded = volumes.reduce((sum, x) => sum + (x.v as number), 0);
   return (
     <ChartFigure
-      title={`"${label}" over the last ${Math.max(1, Math.round(span / 86400))} days`}
+      title={`"${label}" over the last ${span < 86400 ? `${Math.max(1, Math.round(span / 3600))} hours` : `${Math.round(span / 86400)} days`}`}
+      actions={ranges.length ? <RangeChips ranges={[...ranges, { label: "All", ms: Number.POSITIVE_INFINITY, title: "All the history the exchange gave" }]} value={picked ? picked.label : "All"} onChange={setRange} label="Time range of the price chart" /> : null}
       summary={chartSummary(pts, { unit: "chance" })}
       asOf={closed ? null : asOfWords(lastMs, Date.now(), 26 * 3_600_000)}
       source={`${VENUE[venue] ?? venue}'s own price history; drawn from ${(lo * 100).toFixed(0)} to ${(hi * 100).toFixed(0)} in 100, not from 0`}
