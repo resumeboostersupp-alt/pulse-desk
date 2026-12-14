@@ -60,6 +60,7 @@ import { loadCashPrices } from "./mars-cash.server.ts";
 import { CASH_SOURCE, type CashData } from "./mars-cash.ts";
 import type { CpcView } from "./weather-outlooks.server.ts";
 import type { Close } from "./tab-extras.ts";
+import { sharedAnswer } from "./shared-answer.ts";
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -299,17 +300,11 @@ export async function loadCommodities(deps: CommodityDeps = {}): Promise<Commodi
   return { at: new Date(nowOf(deps)).toISOString(), ...y, cot, petroleum, gas, wasde, realYields, pink, fao, cash, outlooks: o, weather: w };
 }
 
-// One combined answer per server for two minutes: page views between collector runs read memory, not the database.
-let kept: { at: number; p: Promise<CommoditiesView> } | null = null;
+// One combined answer per server, fresh for two minutes; after that a page gets the kept answer at once while a new
+// read runs behind it (shared-answer.ts; live check 49279023696 waited 15 s on a full re-read).
+const shared = sharedAnswer(() => loadCommodities(), 2 * MIN);
 export function loadCommoditiesShared(): Promise<CommoditiesView> {
-  const now = Date.now();
-  if (kept && now - kept.at < 2 * MIN) return kept.p;
-  const mine = { at: now, p: loadCommodities() };
-  kept = mine;
-  mine.p.catch(() => {
-    if (kept === mine) kept = null;
-  });
-  return mine.p;
+  return shared();
 }
 
 /** Collector step: brings every commodity feed up to date (each asks its host only when its copy is stale). */

@@ -12,6 +12,7 @@ import { FeedRefused, loadFeed, safeFeed, type FeedDeps, type FeedView, type Get
 import { chunks, parseSpark, sparkUrl } from "./outside/commodities.ts";
 import { looksLikeChallenge } from "./outside/commodity-supply.ts";
 import type { CommoditiesView } from "./commodities.server.ts";
+import { sharedAnswer } from "./shared-answer.ts";
 import {
   FIN_FUTURES,
   finCurveSymbols,
@@ -180,17 +181,11 @@ export async function loadMacro(deps: MacroDeps = {}): Promise<MacroView> {
   };
 }
 
-// One combined answer per server for two minutes: page views between collector runs read memory, not the database.
-let kept: { at: number; p: Promise<MacroView> } | null = null;
+// One combined answer per server, fresh for two minutes; after that a page gets the kept answer at once while a new
+// read runs behind it (shared-answer.ts; live check 49279023696 waited 15 s on a full re-read).
+const shared = sharedAnswer(() => loadMacro(), 2 * MIN);
 export function loadMacroShared(): Promise<MacroView> {
-  const now = Date.now();
-  if (kept && now - kept.at < 2 * MIN) return kept.p;
-  const mine = { at: now, p: loadMacro() };
-  kept = mine;
-  mine.p.catch(() => {
-    if (kept === mine) kept = null;
-  });
-  return mine.p;
+  return shared();
 }
 
 /** Collector step: brings these feeds up to date (each asks its host only when its copy is stale). */
