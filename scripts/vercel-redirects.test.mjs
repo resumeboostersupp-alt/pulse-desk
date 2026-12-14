@@ -1,7 +1,7 @@
 // A short address for an index (/s/^GSPC, or /s/%5EGSPC as a browser sends it) answered 307 to itself forever: the
 // router re-encodes "^" before src/routes/s.$sym.tsx runs. Vercel's own redirect sends it on before the app is asked
 // (debugall B1, 2026-12-13). Verified only after a deploy: curl -sI <site>/s/%5EGSPC must answer one redirect to
-// /?tab=markets&s=%5EGSPC&k=equity, not 307 to /s/^GSPC.
+// /?tab=markets&s=%5EGSPC&k=futures (an index files as kindOfSymbol says; dataaudit2 W2), not 307 to /s/^GSPC.
 //   node --test scripts/vercel-redirects.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -16,7 +16,7 @@ test("/s/ addresses that start with ^ or %5E go to the market page before the ap
   for (const path of ["/s/^GSPC", "/s/%5EGSPC", "/s/%5eVIX"]) {
     const m = re.exec(path);
     assert.ok(m, `${path} matches`);
-    assert.equal(r.destination.replace("$2", m[2]), `/?tab=markets&s=%5E${path.replace(/^\/s\/(\^|%5[Ee])/, "")}&k=equity`);
+    assert.equal(r.destination.replace("$2", m[2]), `/?tab=markets&s=%5E${path.replace(/^\/s\/(\^|%5[Ee])/, "")}&k=futures`);
   }
   for (const path of ["/s/AAPL", "/s/BTC-USD", "/s/CL=F"]) assert.equal(re.exec(path), null, `${path} is left to the app`);
   assert.equal(r.permanent, false, "a temporary redirect, so it can be taken back");

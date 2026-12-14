@@ -14,8 +14,13 @@
   "redirects": [
     {
       "source": "/s/(\\^|%5[Ee])(.+)",
-      "destination": "/?tab=markets&s=%5E$2&k=equity",
+      "destination": "/?tab=markets&s=%5E$2&k=futures",
       "permanent": false
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "builder/**": false
+    }
+  }
 }
