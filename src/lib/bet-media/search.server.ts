@@ -287,7 +287,7 @@ export async function collectAlpacaNews(sql: Sql, deps: SearchDeps = {}): Promis
 
 export type EventReaderId = "bing" | "hn" | "guardian" | "nyt" | "google";
 export const EVENT_READER_RULE: Readonly<Record<EventReaderId, { perRun: number; perDay: number; againDays: number; jumpDays: number }>> = Object.freeze({
-  bing: { perRun: 2, perDay: 120, againDays: 3, jumpDays: 1 },
+  bing: { perRun: 5, perDay: 400, againDays: 3, jumpDays: 1 },
   hn: { perRun: 1, perDay: 40, againDays: 3, jumpDays: 1 },
   guardian: { perRun: 2, perDay: 100, againDays: 3, jumpDays: 1 },
   nyt: { perRun: 1, perDay: 50, againDays: 3, jumpDays: 1 },

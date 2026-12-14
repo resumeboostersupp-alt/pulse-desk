@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "More news searched for bets",
+    changes: [
+      { kind: "feature", text: "Bets with no matching story are now searched on Bing's free news feed up to 400 times a day (was 120), five per run, so more popular bets get articles and a mood line." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Small-company deals: a year of deals, partnerships and new markets, and a true status line",
     changes: [
       { kind: "fix", text: "The Small-company deals tab said its switches were off when the deal reader was on (only the labelling sample was off). It now says what is on, whether the SEC has paused the site's reads and when that pause lifts, when the reader first and last ran, how many filings it has checked, and how far back it has read. The first read stopped on a refusal from the SEC for a day's filing index that may not have existed; the reader now asks only for days the SEC's own listing names." },
