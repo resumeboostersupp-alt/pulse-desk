@@ -1,4 +1,5 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ProofStrip } from "@/components/holds-up";
 import { PartLoading, TabShell } from "@/components/tab-shell";
 import { afterPaint } from "@/lib/after-paint";
 import { TAB_SWITCH_EVENT } from "@/lib/version-check";
@@ -2841,6 +2842,9 @@ function Today({
           A summary, most important first: what the tested rule holds, open buying windows, what changed since the close, then what you hold and watch. Everything else is one tap below, or a search away (<kbd className="font-mono text-xs">/</kbd>).
         </p>
       </div>
+
+      {/* nextlevel bet 1 (proof builder, 2026-12-14): the 3-line "What holds up" strip leads Today (owner yes). */}
+      <ProofStrip />
 
       <ul aria-label="Market strip" className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-card)] border border-border bg-border sm:grid-cols-3 lg:grid-cols-5 max-sm:[&>li:last-child]:col-span-2">
         {strip.map((item) => {
