@@ -8,6 +8,19 @@ export type Release = { date: string; title: string; changes: Change[] };
 
 export const CHANGELOG: Release[] = [
   {
+    date: "2026-12-19",
+    title: "Every figure says how fresh it is, in amber or red when it is late, and more of them keep up while a page is open",
+    changes: [
+      { kind: "feature", text: "Every \"as of\" line on the site is now one shared line that counts on its own (\"as of 3 min ago\"). It turns amber when the figure is older than its usual refresh time and red, \"stale\", past three of them. The page headers, the card chips, the feed cards on Weather, Economy, Macro, Crypto and the other tabs, and the source lines under each card all use it." },
+      { kind: "feature", text: "Weather, Politics, NFL, NFL props, Economy and News re-read their prices and lists just after each collector run while the page is open and shown, instead of only when the page loads. Their lines now say the real cadence (half an hour) rather than one the page never kept." },
+      { kind: "feature", text: "Bets: Today's opportunities, the event cards and the market board re-read the stored list after each collector run, so the cost after fees is worked out from the newest stored quote while the page stays open." },
+      { kind: "feature", text: "Dividends: the price and the trailing, regular and forward yields follow the live price while a row is on screen, through the same formula as the stored table; a live price a split away from the stored close is not used. The model funds' distance from their level (Today, Model portfolio) also follows the live price." },
+      { kind: "feature", text: "My desk and Explosive now take the 15-second price board refresh too. The Fed path (fed funds futures) is read every half hour instead of every two hours." },
+      { kind: "fix", text: "Bets: the coverage mood board read itself again after every answer, a loop that never stopped while the page was open. It now reads after each collector run. Several \"refreshed every 10 minutes\" lines (What changed, How our calls are doing) were read once per page load; they now re-read after each collector run and say so." },
+      { kind: "data", text: "Health (/api/health) has a per-tab freshness summary: each tab's stored sources against their own cadence, the stores written once a session judged by closes missed, so a weekend is never late. The daily live check now compares a sample of figures on each page with the stored value at the same moment and fails on a difference beyond rounding." },
+    ],
+  },
+  {
     date: "2026-12-14",
     title: "The search finds bets, and both themes pass a contrast check on every test run",
     changes: [
