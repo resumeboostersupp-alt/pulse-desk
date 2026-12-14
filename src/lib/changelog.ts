@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Kalshi and Polymarket: a clear BUY YES, BUY NO or NO BET on every market",
+    changes: [
+      { kind: "feature", text: "Every market on the Kalshi, Polymarket and Both-exchanges boards, and every question card, now shows one verdict, large and coloured: BUY YES, BUY NO or NO BET, with one line saying why (for example \"locked gap after fees 5.3¢ a pair for 2,000 contracts\" or \"history: Weather sides priced 10 to 25¢ won 34%\") and one line with the rule's tested record, which says \"not tested yet\" until it is judged." },
+      { kind: "feature", text: "Three edges are measured, each after the fee the exchange charges on the order at the market's own rate: the same question on the other exchange at the size resting on both books; the site's own graded history at this price, subject and exchange; and an outside fair value the site already stores (options, fed funds futures, the inflation nowcast, weather models, sportsbook lines), with its source and age." },
+      { kind: "feature", text: "A Bets only filter on the boards and the question list keeps the markets whose verdict is a buy, largest edge after fees first. Opening a market lists every edge found and the flags." },
+      { kind: "fix", text: "A market whose quote is over 45 minutes old, that closes within 10 minutes, whose book is one-sided or has under $10 resting at the price reads NO BET with that reason; edges pointing at opposite sides also read NO BET. Thin books, wide spreads and near closes are flagged." },
+      { kind: "model", text: "The verdict rule was written down before any verdict was shown or graded (register 2026-12-14-bets5-verdict-forward). Each buy is recorded once and graded when the market settles by its own job; the related tests' verdicts are quoted beside each edge. Judged once on 2027-06-30. Never a stake, a size or an order." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Data audit, part two: bet gaps after each market's real fee, one pair figure everywhere, and holdings tables across splits",
     changes: [
       { kind: "fix", text: "Bets, price gaps: each leg is now charged its own market's fee: Kalshi's S&P 500 and Nasdaq-100 series at half the usual rate, Polymarket at its listed rate (it was charged nothing on ladders and on its side of a cross pair), each order rounded as the exchange rounds it. A ladder gap of 4 cents on an index series that read \"nothing after fees\" now shows the 2 cents it leaves. The live re-check uses the same rule as the stored figure." },

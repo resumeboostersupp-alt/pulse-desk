@@ -91,7 +91,7 @@ export type VerdictMarket = {
   seenAt: string | null;
   volumeDay?: number | null;
 };
-export type VerdictOther = { venue: string; bid: number | null; ask: number | null; bidSize?: number | null; askSize?: number | null; feeRate: number | null; seenAt: string | null; closesAt?: string | null; volumeDay?: number | null };
+export type VerdictOther = { venue: string; id?: string; bid: number | null; ask: number | null; bidSize?: number | null; askSize?: number | null; feeRate: number | null; seenAt: string | null; closesAt?: string | null; volumeDay?: number | null };
 /** An outside fair value as bet-models keeps it (kv bet-models-live refs). */
 export type FairRef = { family: string; p: number; low: number; high: number; at: string | null; asOf: string | null; sources: string[]; testState?: string | null; testId?: string | null };
 
@@ -103,8 +103,14 @@ export type Edge = {
   /** cross only: edge as a share of the outlay, and the contracts it holds for. */
   pct?: number;
   contracts?: number | null;
-  /** The cost of the side bought here with its fee. */
+  /** The price paid for the side bought here, its fee, and the two together. */
+  price: number;
+  fee: number;
   cost: number;
+  /** cross only: the other leg (exchange, id, side bought there and its cost with the fee). */
+  other?: { venue: string; id: string; side: "yes" | "no"; price: number; cost: number } | null;
+  /** history and fair: the opposite side here at the same moment, with its fee (the registered placebo). */
+  oppositeCost?: number | null;
   reason: string;
 };
 
@@ -172,7 +178,8 @@ export function crossEdge(here: VerdictMarket, there: VerdictOther | null, now: 
     const sizes = [sizeHere, sizeThere].filter((s): s is number => s != null);
     const contracts = sizes.length ? Math.max(1, Math.floor(Math.min(...sizes))) : null;
     const n = contracts ?? VERDICT_RULE.defaultContracts;
-    const costHere = pHere + legFee(here.venue, pHere, here.feeRate, n);
+    const feeHere = legFee(here.venue, pHere, here.feeRate, n);
+    const costHere = pHere + feeHere;
     const costThere = pThere + legFee(there.venue, pThere, there.feeRate, n);
     const pays = 1 - costHere - costThere;
     if (pays > PAIR_GAP_CEILING) return; // that far apart is two different bets or a dead book, not money on the table
@@ -185,7 +192,10 @@ export function crossEdge(here: VerdictMarket, there: VerdictOther | null, now: 
       edge: pays,
       pct: pays / (costHere + costThere),
       contracts,
+      price: pHere,
+      fee: feeHere,
       cost: costHere,
+      other: { venue: there.venue, id: there.id ?? "", side: side === "yes" ? "no" : "yes", price: pThere, cost: costThere },
       reason: `locked gap after fees ${centsWord(pays)} a pair (${pctWord(pays / (costHere + costThere))}) ${sized}: ${side === "yes" ? "Yes" : "No"} here at ${centsWord(pHere)} + ${other} on ${venueName(there.venue)} at ${centsWord(pThere)}`,
     };
   };
@@ -193,6 +203,12 @@ export function crossEdge(here: VerdictMarket, there: VerdictOther | null, now: 
   tryWay("no", here.bid != null ? 1 - here.bid : null, there.ask, restingContracts(here, "no"), restingContracts(there, "yes"));
   const b = best as Edge | null;
   return b && b.edge >= VERDICT_RULE.crossMin - 1e-9 ? b : null;
+}
+
+/** The other side of a market bought at the same moment with its fee (Yes at the ask, No at one less the bid). */
+function oppositeCost(m: VerdictMarket, side: "yes" | "no"): number | null {
+  const buy = side === "yes" ? (ok(m.bid) ? 1 - m.bid : null) : ok(m.ask) ? m.ask : null;
+  return buy == null ? null : buy + feePerShare(m.venue, buy, m.feeRate);
 }
 
 // ------------------------------------------------------------------ edge 2: calibration from the site's graded history
@@ -222,7 +238,8 @@ export function historyEdge(m: VerdictMarket, cells: readonly RecordCell[]): Edg
     const buy = side === "yes" ? m.ask : 1 - m.bid;
     const got = cellFor(cells, m.venue, subject, price);
     if (!got) continue;
-    const cost = buy + feePerShare(m.venue, buy, m.feeRate);
+    const fee = feePerShare(m.venue, buy, m.feeRate);
+    const cost = buy + fee;
     const edge = got.cell.won - cost;
     if (got.cell.wonLo - cost <= 0 || edge < VERDICT_RULE.historyMin - 1e-9) continue;
     if (best && edge <= best.edge) continue;
@@ -231,7 +248,10 @@ export function historyEdge(m: VerdictMarket, cells: readonly RecordCell[]): Edg
       kind: "history",
       side,
       edge,
+      price: buy,
+      fee,
       cost,
+      oppositeCost: oppositeCost(m, side),
       reason: `history: ${who} priced ${bandText(got.cell.band)} won ${pctWord(got.cell.won)} (95%: ${pctWord(got.cell.wonLo)}–${pctWord(got.cell.wonHi)}, ${got.cell.n.toLocaleString("en-US")} sides); ${side === "yes" ? "Yes" : "No"} costs ${centsWord(cost)} with the fee`,
     };
   }
@@ -255,7 +275,10 @@ export function fairEdge(m: VerdictMarket, ref: FairRef | null | undefined, now:
     kind: "fair",
     side: flag.side,
     edge: flag.edge,
+    price: flag.price,
+    fee: flag.fee,
     cost: flag.cost,
+    oppositeCost: oppositeCost(m, flag.side),
     reason: `fair value ${pctWord(chance)} for ${flag.side === "yes" ? "Yes" : "No"} (${src}${srcAge != null ? `, ${ageWord(srcAge)} old` : ""}) vs ${centsWord(flag.cost)} with the fee: ${centsWord(flag.edge)} after fees, ${centsWord(flag.edgeNear)} at the range's near end`,
   };
 }
@@ -340,4 +363,87 @@ export function verdictFor(m: VerdictMarket, ctx: { other?: VerdictOther | null;
 /** Board order for "Bets only": the largest edge after fees first, then by money traded. */
 export function byEdge<T extends { verdict?: Pick<Verdict, "edge"> | null; dollarsDay?: number }>(rows: T[]): T[] {
   return [...rows].sort((a, b) => (b.verdict?.edge ?? -Infinity) - (a.verdict?.edge ?? -Infinity) || (b.dollarsDay ?? 0) - (a.dollarsDay ?? 0));
+}
+
+// ------------------------------------------------------------------ the forward record (register 2026-12-14-bets5-verdict-forward)
+
+export const JUDGE = { on: "2027-06-30", closesBy: "2027-06-15T23:59:59Z", minRows: 100, minDays: 20, t: 2, halfT: 1, alpha: 0.05 } as const;
+
+/** One written verdict as graded: its result after fees (null when voided), the placebo's, and the close's UTC day. */
+export type GradedVerdict = { kind: EdgeKind; result: number | null; placebo: number | null; edge: number; closeDay: string; closesAt: string };
+export type CellRecord = { kind: EdgeKind; graded: number; voided: number; days: number; mean: number | null; t: number | null; edge: number | null; early: { mean: number | null; t: number | null }; late: { mean: number | null; t: number | null }; placebo: { mean: number | null; t: number | null }; state: "collecting" | "passed" | "did not pass" | "too few to tell" | "void" };
+export type VerdictRecord = { registerId: string; judged: boolean; cells: Record<EdgeKind, CellRecord>; line: string };
+
+type StatT = { n: number; clusters: number; mean: number | null; se: number | null; t: number | null };
+function clustered(rows: Array<{ cluster: string; x: number }>): StatT {
+  const n = rows.length;
+  if (!n) return { n: 0, clusters: 0, mean: null, se: null, t: null };
+  const mean = rows.reduce((a, r) => a + r.x, 0) / n;
+  const g = new Map<string, number>();
+  for (const r of rows) g.set(r.cluster, (g.get(r.cluster) ?? 0) + (r.x - mean));
+  if (g.size < 2) return { n, clusters: g.size, mean, se: null, t: null };
+  let ss = 0;
+  for (const v of g.values()) ss += v * v;
+  const se = Math.sqrt((g.size / (g.size - 1)) * ss) / n;
+  return { n, clusters: g.size, mean, se, t: se > 0 ? mean / se : null };
+}
+/** One-sided normal p, P(Z >= t). */
+function pUpper(t: number): number {
+  const z = Math.abs(t);
+  const k = 1 / (1 + 0.2316419 * z);
+  const d = 0.3989422804014327 * Math.exp((-z * z) / 2);
+  const tail = d * k * (0.31938153 + k * (-0.356563782 + k * (1.781477937 + k * (-1.821255978 + k * 1.330274429))));
+  return t >= 0 ? tail : 1 - tail;
+}
+
+/**
+ * The record of the three cells as registered: described ("collecting") before the judge date; judged once on or after
+ * it, on verdicts whose markets close by JUDGE.closesBy. A cell passes with a mean above 0 at clustered t >= 2 (by
+ * close day), t >= 1 in each half split at its median close, at least 100 graded rows over 20 close days, a placebo
+ * that is not itself positive at t >= 2, and Holm at 0.05 across the three cells.
+ */
+export function verdictRecord(rows: readonly GradedVerdict[], now: number): VerdictRecord {
+  const due = now >= Date.parse(`${JUDGE.on}T00:00:00Z`);
+  const cells = {} as Record<EdgeKind, CellRecord>;
+  for (const kind of EDGE_KINDS) {
+    const own = rows.filter((r) => r.kind === kind && (!due || r.closesAt <= JUDGE.closesBy));
+    const graded = own.filter((r) => r.result != null);
+    const all = clustered(graded.map((r) => ({ cluster: r.closeDay, x: r.result as number })));
+    const sorted = [...graded].sort((a, b) => (a.closesAt < b.closesAt ? -1 : a.closesAt > b.closesAt ? 1 : 0));
+    const mid = sorted.length ? sorted[Math.ceil(sorted.length / 2) - 1].closesAt : "";
+    const early = clustered(sorted.filter((r) => r.closesAt <= mid).map((r) => ({ cluster: r.closeDay, x: r.result as number })));
+    const late = clustered(sorted.filter((r) => r.closesAt > mid).map((r) => ({ cluster: r.closeDay, x: r.result as number })));
+    const pl = clustered(graded.filter((r) => r.placebo != null).map((r) => ({ cluster: r.closeDay, x: r.placebo as number })));
+    cells[kind] = {
+      kind,
+      graded: graded.length,
+      voided: own.length - graded.length,
+      days: all.clusters,
+      mean: all.mean,
+      t: all.t,
+      edge: graded.length ? graded.reduce((a, r) => a + r.edge, 0) / graded.length : null,
+      early: { mean: early.mean, t: early.t },
+      late: { mean: late.mean, t: late.t },
+      placebo: { mean: pl.mean, t: pl.t },
+      state: "collecting",
+    };
+  }
+  if (due) {
+    const enough = EDGE_KINDS.filter((k) => cells[k].graded >= JUDGE.minRows && cells[k].days >= JUDGE.minDays);
+    // Holm across the three cells (those too thin count at p = 1).
+    const ps = EDGE_KINDS.map((k) => ({ k, p: enough.includes(k) && cells[k].t != null ? pUpper(cells[k].t as number) : 1 })).sort((a, b) => a.p - b.p);
+    const holm = new Set<EdgeKind>();
+    for (let i = 0; i < ps.length; i++) {
+      if (ps[i].p <= JUDGE.alpha / (ps.length - i)) holm.add(ps[i].k);
+      else break;
+    }
+    for (const k of EDGE_KINDS) {
+      const c = cells[k];
+      if (!enough.includes(k)) c.state = "too few to tell";
+      else if (c.placebo.t != null && c.placebo.mean != null && c.placebo.mean > 0 && c.placebo.t >= JUDGE.t) c.state = "void";
+      else c.state = (c.mean ?? 0) > 0 && (c.t ?? 0) >= JUDGE.t && (c.early.t ?? 0) >= JUDGE.halfT && (c.late.t ?? 0) >= JUDGE.halfT && holm.has(k) ? "passed" : "did not pass";
+    }
+  }
+  const words = EDGE_KINDS.map((k) => `${EDGE_NAMES[k].toLowerCase()} ${cells[k].state}${cells[k].graded ? ` (${cells[k].graded} graded${cells[k].mean != null ? `, ${cells[k].mean! >= 0 ? "+" : ""}${centsWord(cells[k].mean!)} a share` : ""})` : ""}`);
+  return { registerId: VERDICT_ID, judged: due, cells, line: `${due ? "Judged" : `Collecting until ${JUDGE.on}`}: ${words.join("; ")}.` };
 }

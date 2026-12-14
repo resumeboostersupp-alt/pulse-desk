@@ -1,0 +1,39 @@
+name: Bets verdicts (bets5)
+
+# bets5 (2026-12-14): the forward record of register 2026-12-14-bets5-verdict-forward. Every Kalshi and Polymarket market
+# shows one verdict (BUY YES, BUY NO or NO BET). This job calls the site's job (/api/jobs?mode=bets5-verdicts) once, twice
+# an hour, inside the database's write window (the first ten minutes of each half hour): it writes each BUY verdict the
+# board shows once (table bet_verdicts), grades the written ones whose markets have settled (bet_results, the site's own
+# grading) and keeps the record in kv. Store only: no exchange or other host is asked. It is not a collector step and
+# takes nothing from the grade lane. :05 and :35, after the bets grading job (:02 and :32) has re-read the most traded
+# quotes, and still inside the window.
+on:
+  schedule:
+    - cron: "5,35 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bets5-verdicts
+  cancel-in-progress: false
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Record and grade while the write window is open (one call)
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ $(( $(date -u +%M | sed 's/^0//') % 30 )) -ge 9 ]; then echo "write window closed: nothing done"; { echo "## Bets verdicts"; echo "Started outside the write window; nothing asked."; } >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          code=$(curl -sS -o run.json -w "%{http_code}" --max-time 60 -A "github-actions-bets5-verdicts" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=bets5-verdicts" || echo 000)
+          echo "HTTP $code"; head -c 1000 run.json 2>/dev/null; echo
+          {
+            echo "## Bets verdicts"
+            echo "- HTTP $code: $(jq -r '.note // .why // "no answer"' run.json 2>/dev/null)"
+          } >> "$GITHUB_STEP_SUMMARY"
