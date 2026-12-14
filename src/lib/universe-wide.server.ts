@@ -141,10 +141,11 @@ export async function readYahooWide(sql: Sql, s: UniverseState, until: number, d
       break;
     }
     const type = res.headers.get("content-type") ?? "";
-    if (REFUSED.has(res.status) || (res.status >= 300 && res.status < 400) || (res.status === 200 && /text\/html/i.test(type))) {
+    const challenge = (res.headers.get("cf-mitigated") ?? "").toLowerCase() === "challenge";
+    if (REFUSED.has(res.status) || challenge || (res.status >= 300 && res.status < 400) || (res.status === 200 && /text\/html/i.test(type))) {
       await res.body?.cancel().catch(() => undefined);
       s.pausedDay = nyDay;
-      s.pauseWhy = `${YAHOO_HOST} answered ${res.status}${/text\/html/i.test(type) ? " (a web page)" : ""}`;
+      s.pauseWhy = `${YAHOO_HOST} answered ${res.status}${challenge ? " (a challenge)" : /text\/html/i.test(type) ? " (a web page)" : ""}`;
       stop = `stopped for today: ${s.pauseWhy}`;
       break;
     }
