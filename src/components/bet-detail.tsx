@@ -48,12 +48,12 @@ function History({ points: all, label, venue, questionKey, near, mood, closed, e
   const drawn = useMemo(() => filter.shown.filter((r) => !r.future && bars.length > 0 && r.t >= bars[0].t - 43_200_000), [filter.shown, bars]);
   const moved = useMemo(() => whatMoved(points, filter.rows.filter((r) => !r.future)), [points, filter.rows]);
   const nearLine = near ? <p className="mt-2 text-xs text-muted">{nearSentence(near, near.of)}</p> : null;
-  const all = useMemo(() => points.map((x) => ({ t: x.t * 1000, v: x.p })), [points]);
+  const series = useMemo(() => points.map((x) => ({ t: x.t * 1000, v: x.p })), [points]);
   // charts-a: range chips, only for spans the history fills (1D, 5D, 1M); the whole history by default.
-  const ranges = useMemo(() => fitRanges(all).filter((r) => r.ms < 27 * 86_400_000), [all]);
+  const ranges = useMemo(() => fitRanges(series).filter((r) => r.ms < 27 * 86_400_000), [series]);
   const [range, setRange] = useState<string>("All");
   const picked = ranges.find((r) => r.label === range) ?? null;
-  const pts = useMemo(() => (picked ? lastSpan(all, picked.ms) : all), [all, picked]);
+  const pts = useMemo(() => (picked ? lastSpan(series, picked.ms) : series), [series, picked]);
   if (points.length < 3) return <>
     <p className="text-xs text-muted">The exchange gave too little price history to draw.</p>
     {mood}
