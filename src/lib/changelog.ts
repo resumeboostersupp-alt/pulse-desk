@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Index links open as indexes, and the live check stops flagging itself",
+    changes: [
+      { kind: "fix", text: "A short link to an index, such as /s/^GSPC, opened the S&P 500 as a stock page, with a stock's lead and range. It now opens as an index, like the rest of the site's links." },
+      { kind: "fix", text: "The \"Last live check\" line on Sources › Data status quotes the problems the last run found. The check read those quotes on the page as new problems, so after one red run it stayed red. It now leaves its own line out." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "New tab: Small-company deals",
     changes: [
       { kind: "feature", text: "A new tab under Find stocks, Small-company deals, lists the deals that US-listed companies priced $0.01 to $5 report to the SEC: a company or partner buying shares, a business agreement that comes with shares, a private sale of shares, or a new holder of 5% or more. Strategic deals are the first list. Financing from financing houses and other pure investors is a separate list, \"Financing, not strategic\", and large holders and filings the reader could not place are a third. Filters: price before the deal ($0.01 to $5, under $1, $1 to $5), kind of filing, money in, new shares, and whether the partner is a listed company. The lists sort only by date, money in and new shares: no order says which deal is better." },
