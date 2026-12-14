@@ -38,7 +38,12 @@ export const loadBetReading = createServerFn({ method: "POST" })
       const { companyArticles } = await import("@/lib/bet-media/media.server");
       const extra = await companyArticles(sql, [event], stored, now).catch(() => []);
       const read = readMedia(event, extra.length ? [...stored, ...extra] : stored, now, outcomes.slice(0, 3));
-      if (read.state === "coverage") return read;
+      if (read.state === "coverage") {
+        // media5: the same coverage mood the card shows, with its 24-hour and 7-day change.
+        const { questionMood } = await import("@/lib/bet-media/media.server");
+        const mood = await questionMood(sql, detail.venue, String(data?.key ?? ""), [...read.shown, ...read.more], now).catch(() => null);
+        return mood ? { ...read, mood } : read;
+      }
       // Nothing about the question itself: say what was searched and which sources would cover it.
       const { searchedFor, SUMMARY_KEY } = await import("@/lib/bet-media/media.server");
       const [row] = (await sql.query(`select value from kv where key = $1`, [SUMMARY_KEY]).catch(() => [])) as Array<{ value: unknown }>;

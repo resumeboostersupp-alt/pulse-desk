@@ -4,6 +4,7 @@
 import type { CardMood } from "@/lib/sentiment4/card";
 import { noMoodLine } from "@/lib/sentiment4/card";
 import { TestLink } from "@/components/ui/site-link";
+import { NS_TEST_ID, movesLine, spreadLine } from "@/lib/media5/news-sentiment";
 
 export function MoodLine({ mood, state, compact = false }: { mood: CardMood | null | undefined; state?: "coverage" | "older" | "none" | "not-news"; compact?: boolean }) {
   if (!mood) return <p className="mt-1 text-[12px] text-muted">{noMoodLine(state)}</p>;
@@ -17,6 +18,11 @@ export function MoodLine({ mood, state, compact = false }: { mood: CardMood | nu
         </span>
         {mood.buzz != null && mood.buzz >= 2 && <span className="ml-1 text-muted">Coverage today is {mood.buzz.toFixed(1)} times this question's usual day.</span>}
       </p>
+      {(mood.moves || mood.spread) && (
+        <p className="mt-0.5 text-muted" data-news-sentiment>
+          {mood.moves ? movesLine(mood.score ?? null, mood.moves) : ""} {mood.spread ? spreadLine(mood.spread) : ""} {!compact && <>Also tested: <TestLink id={NS_TEST_ID} />.</>}
+        </p>
+      )}
       {!compact && mood.evidence.length > 0 && (
         <ul className="mt-0.5 text-muted">
           {mood.evidence.map((a) => (

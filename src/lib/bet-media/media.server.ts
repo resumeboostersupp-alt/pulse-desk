@@ -631,6 +631,7 @@ export async function cardReadings(sql: Sql, cards: readonly CardForReading[], p
   const asksOf = await searchAsksFor(sql, cards.filter((c) => readOf.get(`${c.venue}|${c.eventId}`)?.state !== "coverage").map((c) => ({ venue: c.venue, eventId: c.eventId })));
   // The coverage mood of each card (sentiment4): one read of bet_media; a page view never computes one.
   const [moodOf, { cardMood }] = await Promise.all([import("../sentiment4/bets.server.ts").then((m) => m.moodsFor(sql, cards.map((c) => ({ venue: c.venue, eventId: c.eventId })))).catch(() => ({}) as Record<string, never>), import("../sentiment4/card.ts")]);
+  const [marksOf, { moodMoves }] = await Promise.all([moodMarksFor(sql, cards.map((c) => ({ venue: c.venue, eventId: c.eventId })), now), import("../media5/bet-moves.ts")]);
   const beforeOf = new Map(before.map((r) => [`${r.venue}|${r.event_id}`, r]));
   const weekOf = new Map(week.map((r) => [`${r.venue}|${r.id}`, Number(r.price)]));
   const num = (x: unknown) => (x == null || !Number.isFinite(Number(x)) ? null : Number(x));
@@ -649,7 +650,9 @@ export async function cardReadings(sql: Sql, cards: readonly CardForReading[], p
     const market = marketSentiment({ venue: c.venue, outcomes: c.outcomes.map((o) => ({ ...o, ...(sizes.get(`${c.venue}|${o.id}`) ?? {}) })), dollarsDay: c.dollarsDay, openInterest: c.openInterest, paths, weekAgo, before: b ? { day: b.day, dollarsDay: num(b.dollars_day), openInterest: num(b.open_interest) } : null, usual: usualOf.get(`${c.venue}|${c.eventId}`) ?? null, now }, media);
     const outside = outsideOf[`${c.venue}|${c.eventId}`];
     const view = viewFor(c, media, outside, now);
-    const mood = media.state === "coverage" ? cardMood(moodOf[`${c.venue}|${c.eventId}`], [...media.shown, ...media.more], newsId, view?.outcomeId) : null;
+    const mood0 = media.state === "coverage" ? cardMood(moodOf[`${c.venue}|${c.eventId}`], [...media.shown, ...media.more], newsId, view?.outcomeId) : null;
+    // media5: the mood's change since the UTC day before and seven days before, from its own forward marks.
+    const mood = mood0 ? { ...mood0, moves: moodMoves(mood0.score ?? null, mood0.outcomeId, marksOf.get(`${c.venue}|${c.eventId}`) ?? [], now) } : null;
     readings[c.key] = { media: { ...media, mood }, market, beside: juxtapose(media, market), outside, view, voices: voicesFor(c, media, view, now) };
   }
   return { readings, summary };
@@ -690,4 +693,36 @@ export async function mediaHealth(sql: Sql, now = Date.now()): Promise<{ summary
     return { id: x.id, outlet: x.outlet, state: on.has(x.id) ? "on" : x.state === "noncommercial" ? "off (commercial setting)" : "off", lastOk: st?.lastOk ?? null, note: st?.note ?? null, quiet };
   });
   return { summary, check: LABELLED_CHECK, sources, refusals: Object.keys(refusals ?? {}), logged: log[0] ?? { days: 0, pairs: 0, last: null } };
+}
+
+/**
+ * media5: each event's forward mood marks of the UTC day before and seven days before (bet_mood_marks, written once a
+ * day by sentiment4 and never edited), by "venue|eventId". Reads only; an unreachable table reads as no marks.
+ */
+export async function moodMarksFor(sql: Sql, events: ReadonlyArray<{ venue: string; eventId: string }>, now: number): Promise<Map<string, Array<{ day: string; outcomeId: string | null; score: number | null }>>> {
+  const out = new Map<string, Array<{ day: string; outcomeId: string | null; score: number | null }>>();
+  if (!events.length) return out;
+  const days = [1, 7].map((d) => new Date(now - d * 86_400_000).toISOString().slice(0, 10));
+  const rows = (await sql
+    .query(`select m.venue, m.event_id, m.outcome_id, m.day::text as day, m.mood->>'score' as score from bet_mood_marks m join unnest($1::text[], $2::text[]) as k(venue, event_id) on k.venue = m.venue and k.event_id = m.event_id where m.day = any($3::date[])`, [events.map((e) => e.venue), events.map((e) => e.eventId), days])
+    .catch(() => [])) as Array<{ venue: string; event_id: string; outcome_id: string; day: string; score: string | null }>;
+  for (const r of rows) {
+    const k = `${r.venue}|${r.event_id}`;
+    const n = r.score == null || r.score === "" ? null : Number(r.score);
+    out.set(k, [...(out.get(k) ?? []), { day: String(r.day).slice(0, 10), outcomeId: r.outcome_id === "" ? null : r.outcome_id, score: n != null && Number.isFinite(n) ? n : null }]);
+  }
+  return out;
+}
+
+/**
+ * media5: the question page's coverage mood, the same one its card shows (bet_mood, written by sentiment4's scoring
+ * job), with its 24-hour and 7-day change from the forward marks. Reads only; null when no mood is stored.
+ */
+export async function questionMood(sql: Sql, venue: string, key: string, articles: ReadonlyArray<{ title: string; outlet: string; url: string; at: string }>, now = Date.now()): Promise<import("../sentiment4/card.ts").CardMood | null> {
+  const [row] = (await sql.query(`select coalesce(nullif(event_id, ''), id) as event_id from bets where venue = $1 and (id = $2 or event_id = $2) limit 1`, [venue, key]).catch(() => [])) as Array<{ event_id: string }>;
+  if (!row?.event_id) return null;
+  const k = { venue, eventId: String(row.event_id) };
+  const [moods, marks, { cardMood }, { moodMoves }] = await Promise.all([import("../sentiment4/bets.server.ts").then((m) => m.moodsFor(sql, [k])), moodMarksFor(sql, [k], now), import("../sentiment4/card.ts"), import("../media5/bet-moves.ts")]);
+  const mood = cardMood(moods[`${venue}|${k.eventId}`], articles, newsId);
+  return mood ? { ...mood, moves: moodMoves(mood.score ?? null, mood.outcomeId, marks.get(`${venue}|${k.eventId}`) ?? [], now) } : null;
 }
