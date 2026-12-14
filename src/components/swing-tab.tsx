@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { tradeResultWord } from "@/lib/gap-words";
 import { View } from "@/components/ui/page-views";
 import { CatalystChips, CatalystOverlay, CatalystTable, useCatalystFilter } from "@/components/chart-catalysts";
 import { noonOf } from "@/lib/chart-catalysts";
@@ -606,8 +607,8 @@ function TrackRecord({ answer, loading }: { answer: SwingAnswer | null; loading:
                 <td>{familyOf(t.fam)?.name ?? t.fam}</td>
                 <td className="num text-right">{fmtPrice(t.close)}</td>
                 <td>{t.status === "graded" ? `ended ${t.exitDay} (${t.how === "T" ? "target" : t.how === "S" ? "stop" : "window end"})` : t.status === "open" ? "open" : "no close stored"}</td>
-                <td className="num text-right">{t.netR == null ? "–" : rFmt(t.netR)}</td>
-                <td className="num text-right">{t.excess == null ? "–" : signed(t.excess, 1)}</td>
+                <td className="num text-right">{t.netR == null ? tradeResultWord(t.status) : rFmt(t.netR)}</td>
+                <td className="num text-right">{t.excess == null ? tradeResultWord(t.status) : signed(t.excess, 1)}</td>
               </tr>
             ))}
           </tbody>

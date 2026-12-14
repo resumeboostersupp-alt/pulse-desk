@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { noEventWithin } from "@/lib/gap-words";
 import { LiveQuote } from "@/components/ui/live-quote";
 import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
@@ -235,14 +236,14 @@ export function ScreenerTable({ result, onOpen }: { result: ScreenerResult; onOp
                   <td className={`px-2 py-1.5 ${toneOfText(signed(l.ret1), "")}`}>{signed(l.ret1)}</td>
                   <td className={`px-2 py-1.5 ${toneOfText(signed(l.ret20, 0), "")}`}>{signed(l.ret20, 0)}</td>
                   {show("drivers") && <td className={`px-2 py-1.5 font-sans ${sig.dir === "up" ? "text-up" : sig.dir === "down" ? "text-down" : "text-muted"}`} title="The site's other readings; none has passed a test, so this is not a call.">{sig.text}</td>}
-                  {show("ah") && <td className={`px-2 py-1.5 ${toneOfText(signed(l.ahMove), "")}`}>{signed(l.ahMove)}</td>}
-                  {show("squeeze") && <td className="px-2 py-1.5">{num(l.squeezeScore) ? `${l.squeezeScore.toFixed(1)}${l.squeezeWatch ? " watch" : ""}` : DASH}</td>}
+                  {show("ah") && <td className={`px-2 py-1.5 ${toneOfText(signed(l.ahMove), "")}`}>{l.ahMove == null ? <span className="font-sans text-xs text-muted">not on the after-hours lists</span> : signed(l.ahMove)}</td>}
+                  {show("squeeze") && <td className="px-2 py-1.5">{num(l.squeezeScore) ? `${l.squeezeScore.toFixed(1)}${l.squeezeWatch ? " watch" : ""}` : <span className="font-sans text-xs text-muted">not on the squeeze watch</span>}</td>}
                   <td className={`px-2 py-1.5 font-sans ${sh.heavy ? "text-amber-500" : ""}`} title={l.dtcDate ? `FINRA, settled ${l.dtcDate}` : undefined}>{sh.text}</td>
                   <td className={`px-2 py-1.5 font-sans ${l.pile === "growing" ? "text-up" : l.pile === "shrinking" ? "text-down" : ""}`} title={l.quarterEnd ? `Quarter to ${l.quarterEnd} against the one before${l.finStale ? "; a newer report is out and not read yet" : ""}` : undefined}>
                     {cashWords(l.pile, l.pilePct)}
                     {l.finStale ? <span className="ml-1 text-[10px] text-down">older report</span> : null}
                   </td>
-                  <td className="px-2 py-1.5 font-sans" title={l.catalystText ?? undefined}>{l.catalystText ?? DASH}</td>
+                  <td className="px-2 py-1.5 font-sans" title={l.catalystText ?? undefined}>{l.catalystText ?? (cat?.index?.recs[l.symbol] ? <span className="text-xs text-muted">{noEventWithin(30)}</span> : DASH)}</td>
                 </tr>
               );
             })}

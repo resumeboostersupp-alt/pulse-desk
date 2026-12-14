@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { notOnVenue } from "@/lib/gap-words";
 import { WideTable } from "@/components/ui/wide-table";
 import { useServerFn } from "@tanstack/react-start";
 import { loadExchangeBoard, type BoardRow, type ExchangeBoard } from "@/lib/exchange-board.functions";
@@ -144,17 +145,17 @@ export function CryptoBoard() {
                         <span title="Binance only: no Coinbase dollar market, so no page of its own">{r.coin}</span>
                       )}
                     </td>
-                    {hasCoinbase && <td className="py-1 pr-2 text-right font-mono">{usd(r.coinbase?.last)}</td>}
+                    {hasCoinbase && <td className="py-1 pr-2 text-right font-mono">{r.coinbase ? usd(r.coinbase.last) : <span className="text-xs text-muted">{notOnVenue("Coinbase")}</span>}</td>}
                     {hasCoinbase && <td className={`py-1 pr-2 text-right font-mono ${tone(r.changeCoinbase)}`}>{pct(r.changeCoinbase)}</td>}
                     <td className="py-1 pr-2 text-right font-mono">{usd((r.coinbase ?? r.binance)?.low)}</td>
                     <td className="py-1 pr-2 text-right font-mono">{usd((r.coinbase ?? r.binance)?.high)}</td>
                     <td className="py-1 pr-2 text-right font-mono">{r.inRange == null ? "–" : `${Math.round(r.inRange * 100)}%`}</td>
                     {hasCoinbase && <td className="py-1 pr-2 text-right font-mono">{big(r.coinbase?.traded)}</td>}
-                    {hasBinance && <td className="py-1 pr-2 text-right font-mono">{usd(r.binance?.last)}</td>}
+                    {hasBinance && <td className="py-1 pr-2 text-right font-mono">{r.binance ? usd(r.binance.last) : <span className="text-xs text-muted">{notOnVenue("Binance")}</span>}</td>}
                     {hasBinance && <td className={`py-1 pr-2 text-right font-mono ${tone(r.changeBinance)}`}>{pct(r.changeBinance)}</td>}
                     {hasBinance && <td className="py-1 pr-2 text-right font-mono">{big(r.binance?.traded)}</td>}
                     {hasBinance && <td className="py-1 pr-2 text-right font-mono">{count(r.binance?.trades)}</td>}
-                    {hasBinance && hasCoinbase && <td className="py-1 text-right font-mono">{pct(r.gap, 3)}</td>}
+                    {hasBinance && hasCoinbase && <td className="py-1 text-right font-mono">{r.gap == null && (!r.coinbase || !r.binance) ? <span className="text-xs text-muted">one exchange only</span> : pct(r.gap, 3)}</td>}
                   </tr>
                 ))}
               </tbody>

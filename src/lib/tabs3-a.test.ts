@@ -65,3 +65,16 @@ test("A3: a currency named with Yahoo's '=X' (EURUSD=X, the address /s/EURUSD=X 
   const m = askedMarket("?tab=markets&s=EURUSD%3DX&k=fx")!;
   assert.equal(yahooFxSymbol(m.id, added), "EURUSD=X");
 });
+
+test("A4: plain words where a cell is empty for a known reason (an open trade, a coin not on a venue, no event in the window)", async () => {
+  const { tradeResultWord, notOnVenue, noEventWithin, DASH } = await import("./gap-words.ts");
+  const { isMissingCell } = await import("../../scripts/smoke-lib.mjs");
+  assert.equal(tradeResultWord("open"), "when it ends");
+  assert.equal(tradeResultWord("none"), "no close stored");
+  assert.equal(tradeResultWord("graded"), DASH);
+  assert.equal(notOnVenue("Coinbase"), "not on Coinbase");
+  assert.equal(noEventWithin(30), "none in 30 days");
+  // The live check's completeness measure reads each of these as a value given, the dash as none.
+  for (const w of [tradeResultWord("open"), tradeResultWord(null), notOnVenue("Coinbase"), noEventWithin(30)]) assert.ok(!isMissingCell(w), w);
+  assert.ok(isMissingCell(DASH));
+});
