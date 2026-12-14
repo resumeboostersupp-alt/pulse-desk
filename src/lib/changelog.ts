@@ -9,6 +9,19 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Crypto labels tokenised shares, Dividends names share classes and waits out splits, and Explosive, Report and Sources load lighter",
+    changes: [
+      { kind: "feature", text: "Crypto: Binance's tokenised shares (NVDAB tracks NVDA, GOOGLB tracks GOOGL, and so on) are labelled \"tokenised share\" with the stock they track, can be hidden with one button, and are no longer counted as coins in the board's counts, dollars traded, biggest movers, heat map or the Explosive tab's coins." },
+      { kind: "fix", text: "Dividends: Petrobras looked listed twice. It was its two share classes under one name: PBR (common) and PBR-A (preferred), each with its own price and return. Listings of one company now carry their class in the name, as do Bradesco, Cemig and US pairs such as Brown-Forman A and B." },
+      { kind: "fix", text: "Dividends: after a stock split the trailing and forward yields were off by the split factor until the payer was read again (a 2-for-1 split made 4.0% read 8.0%). When the price is a split-like ratio away from the price at the read, the row now says \"split since the read? re-reading\", shows no yield, adds nothing to the monthly record, and the listing is read again first." },
+      { kind: "fix", text: "Crypto: the order-flow forward test is judged once, on the hours before 7 March 2027, as registered; the stored verdict is not recomputed afterwards." },
+      { kind: "fix", text: "Explosive: the explosive-v2 forward test is judged on its first 26 graded weeks, as registered; later weeks are counted but do not move the verdict." },
+      { kind: "fix", text: "Explosive ran about 77,000 pixels tall on a phone: hidden screen-reader labels inside a card's scroll box stretched the page. Cards now keep them inside. The board shows its first 30 stocks (\"Show more\" adds 150), and Most likely to explode next and Just happened sit in Most likely to move rather than on every sub-tab." },
+      { kind: "fix", text: "Explosive, Report and Sources: Everything opens the default part and lists the others as one-line \"Show …\" buttons, each built when pressed. The Report scoreboard scrolls inside its box on a phone." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Crypto, Politics, Sports, Weather, Congress, Dividends, Explosive, Under $10, Deals and Sources: a new column, sort or filter each, and fewer bare dashes",
     changes: [
       { kind: "feature", text: "Crypto: a \"Day's swing\" column (the day's high to low, as a share of the low) with a sort by the widest swing." },
