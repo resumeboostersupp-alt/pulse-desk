@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Buy signals audited: the Bollinger squeeze tested, the Under $10 lists re-measured from the next open",
+    changes: [
+      { kind: "model", text: "The two Bollinger squeeze tests written down on Dec 14 have run once. After a squeeze, moves over the next 5, 10 and 20 trading days were 26%, 28% and 31% larger than for stocks equally quiet today (held-out years). That is against each stock's own recent calm: in plain size, squeezed stocks moved about as much as other stocks, so the card says the quiet spell tends to end, not that a big move is coming. A squeeze break above the band with the trend did not beat SPY after costs." },
+      { kind: "model", text: "Under $10: both lists were re-measured from the next morning's open, the first price you could get, instead of the close of the day they flagged a stock, and with a trading cost by price (2% under $5, 1% from $5 to $10). Both still found more 30% jumps than other cheap stocks (18.4% and 19.3% against 12.0%). Each list now shows that line beside its history." },
+      { kind: "fix", text: "What to buy: the four monthly rules that lead the \"Leans up\" group now read \"Leans up, on today's survivors only\". Their test used only companies that still trade, which flatters rules that pick wild or fallen stocks, and they do not survive the check across every test the site has run. A test on a history with the failed companies is written down and waits for its data." },
+      { kind: "fix", text: "Squeeze watch: the chance of a 25% rise is counted from the close of the day a stock is flagged, which also sets the score. The card now says you could act a session later at the earliest." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "The site's GitHub jobs: every one runs, and only one raises the alarm",
     changes: [
       { kind: "fix", text: "GitHub started the site's timed jobs only some of the time: in the week to Dec 14 the half-hourly watch ran 13 times by schedule instead of 336, the Marketstack job (added Dec 12) twice instead of 12, the two-hourly health alert not at all in its first hours, and the daily checks up to 16 hours late. A new upkeep job works out from each job's own timetable when it should last have run and starts any GitHub missed, a quarter of an hour after its time." },

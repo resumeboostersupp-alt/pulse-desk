@@ -189,7 +189,143 @@ export const bbExpansionResults = {
    "pHeld": 1.3322676295501878e-15
   }
  ],
- "sectors": null
+ "sectors": {
+  "dev": {
+   "Basic Materials": {
+    "squeezes": 3517,
+    "eligible": 14598,
+    "share": 0.2409
+   },
+   "Consumer Discretionary": {
+    "squeezes": 39406,
+    "eligible": 148579,
+    "share": 0.2652
+   },
+   "Consumer Staples": {
+    "squeezes": 5255,
+    "eligible": 21522,
+    "share": 0.2442
+   },
+   "Energy": {
+    "squeezes": 9428,
+    "eligible": 32224,
+    "share": 0.2926
+   },
+   "Finance": {
+    "squeezes": 22486,
+    "eligible": 87013,
+    "share": 0.2584
+   },
+   "Health Care": {
+    "squeezes": 17046,
+    "eligible": 69817,
+    "share": 0.2442
+   },
+   "Industrials": {
+    "squeezes": 25052,
+    "eligible": 97684,
+    "share": 0.2565
+   },
+   "Miscellaneous": {
+    "squeezes": 1181,
+    "eligible": 4443,
+    "share": 0.2658
+   },
+   "Other": {
+    "squeezes": 324,
+    "eligible": 966,
+    "share": 0.3354
+   },
+   "Real Estate": {
+    "squeezes": 10092,
+    "eligible": 36873,
+    "share": 0.2737
+   },
+   "Technology": {
+    "squeezes": 27116,
+    "eligible": 98247,
+    "share": 0.276
+   },
+   "Telecommunications": {
+    "squeezes": 1932,
+    "eligible": 7866,
+    "share": 0.2456
+   },
+   "Utilities": {
+    "squeezes": 8107,
+    "eligible": 31091,
+    "share": 0.2608
+   }
+  },
+  "held": {
+   "Basic Materials": {
+    "squeezes": 3827,
+    "eligible": 21796,
+    "share": 0.1756
+   },
+   "Consumer Discretionary": {
+    "squeezes": 31986,
+    "eligible": 180668,
+    "share": 0.177
+   },
+   "Consumer Staples": {
+    "squeezes": 3562,
+    "eligible": 23842,
+    "share": 0.1494
+   },
+   "Energy": {
+    "squeezes": 6215,
+    "eligible": 36068,
+    "share": 0.1723
+   },
+   "Finance": {
+    "squeezes": 25818,
+    "eligible": 123405,
+    "share": 0.2092
+   },
+   "Health Care": {
+    "squeezes": 16977,
+    "eligible": 89856,
+    "share": 0.1889
+   },
+   "Industrials": {
+    "squeezes": 20460,
+    "eligible": 122079,
+    "share": 0.1676
+   },
+   "Miscellaneous": {
+    "squeezes": 1030,
+    "eligible": 5663,
+    "share": 0.1819
+   },
+   "Other": {
+    "squeezes": 439,
+    "eligible": 2378,
+    "share": 0.1846
+   },
+   "Real Estate": {
+    "squeezes": 9179,
+    "eligible": 46211,
+    "share": 0.1986
+   },
+   "Technology": {
+    "squeezes": 18278,
+    "eligible": 116776,
+    "share": 0.1565
+   },
+   "Telecommunications": {
+    "squeezes": 1547,
+    "eligible": 10647,
+    "share": 0.1453
+   },
+   "Utilities": {
+    "squeezes": 7099,
+    "eligible": 38145,
+    "share": 0.1861
+   }
+  }
+ },
+ "reportRun": 49217371269
 };
 
 export const bbDirectionResults = {
@@ -561,7 +697,24 @@ export const bbDirectionResults = {
   },
   "pHeld": 0.9658677584537483
  },
- "earningsInsideHold": null
+ "earningsInsideHold": {
+  "calendarDays": 1484,
+  "hold": 10,
+  "dev": {
+   "trades": 5435,
+   "withReport": 932,
+   "covered": 5392,
+   "share": 0.1715
+  },
+  "held": {
+   "trades": 5080,
+   "withReport": 908,
+   "covered": 5043,
+   "share": 0.1787
+  },
+  "caveat": "A trade counts as having a report inside its hold when the saved Nasdaq calendar lists the symbol on a day from entry to exit; days the calendar was not saved count as no report, so the share is a floor."
+ },
+ "reportRun": 49217371269
 };
 
 export const bbSqueezeRegisterHash = "e5769a0c6433e5d7349f07ff5ef25c128908b334b7091f18c19476f02bf7b066";

@@ -1235,7 +1235,19 @@ export const LEDGER: Record<string, LedgerSource> = {
       return fromPass(r.registerId, pass, `Run once in GitHub Actions (run ${r.actionsRun}). Squeeze break-ups with the trend did not beat SPY after costs: on held-out years the average of ${h.trades.toLocaleString("en-US")} trades was ${sgn(h.weeklyMean)} against SPY over its 10 trading days (trades grouped by the week they started, t ${h.t == null ? "–" : h.t.toFixed(2)}), no better than the same break-ups without the trend filter.`);
     },
   },
-  "2026-12-14-m6-next-open-rescore": { ...notYetRun("2026-12-14-m6-next-open-rescore"), name: "Whether the two Under $10 lists still find more 30% jumps when measured from the next open, the first price a reader can get" },
+  "2026-12-14-m6-next-open-rescore": {
+    file: "src/lib/m6-next-open-results.ts",
+    exportName: "m6NextOpenResults",
+    fields: ["registerId", "oneX.arms.*.id", "oneX.arms.*.verdict", "oneX.arms.*.summary.flagged.jumpRate", "oneX.base.whole.jumpRate", "oneX.arms.*.summary.flagged.n"],
+    name: "Whether the two Under $10 lists still find more 30% jumps when measured from the next open, the first price a reader can get",
+    read: async () => {
+      const r = (await import("./m6-next-open-results.ts")).m6NextOpenResults;
+      const pc = (x: number | null) => (x == null ? "–" : `${(x * 100).toFixed(1)}%`);
+      const units = r.oneX.arms.map((a) => ({ label: `arm ${a.id} from the next open`, ok: readWord(a.verdict, "onHistory") === "PASS ON HISTORY", verdict: readWord(a.verdict, "onHistory") === "PASS ON HISTORY" ? "passed" : "did not pass" }));
+      const arms = r.oneX.arms.map((a) => `arm ${a.id} ${pc(a.summary.flagged.jumpRate)} jumped 30% within 20 sessions of the next open against ${pc(r.oneX.base.whole.jumpRate)} for any cheap stock (${a.summary.flagged.n.toLocaleString("en-US")} flags)`).join("; ");
+      return fromUnits(r.registerId, units.some((u) => u.ok), units, `Run once in GitHub Actions (run ${r.actionsRun}), today's listings only: ${arms}. Measured from the flag-day close (the original test): ${r.sameCloseOriginal.map((o) => `arm ${o.id} ${pc((o.first.jumps + o.second.jumps) / Math.max(1, o.first.n + o.second.n))}`).join(", ")}; the difference is the first gap, which a reader cannot get.`);
+    },
+  },
   "2026-12-08-explosive4-implied-forward": { file: null, exportName: null, fields: [], name: "Whether stocks and coins whose chance is well above the options-implied one move big more often than implied (forward)", read: async () => ({ registerId: "2026-12-08-explosive4-implied-forward", verdict: "not yet run", said: "Written down in advance. Rows with an implied chance are written with the explosive4 record; judged at 300 graded rows with 60 plays over 40 sessions, or on 2027-12-31." }) },
   // "What to buy and bet on" (picks round, 2026-12-08): one forward test per section of the page, judged together.
   "2026-12-08-picks-bets-forward": { file: null, exportName: null, fields: [], name: "Whether each day's top ten bets on the What to buy and bet on page make money after fees", read: async () => ({ registerId: "2026-12-08-picks-bets-forward", verdict: "running", said: "A forward record that fills over time in the site's store: from 2026-12-10 the day's top ten bets (an outside reference that beats the price after the fee even at the near end of its range) are written down once a day and graded when the bets settle. Judged on 2027-06-30 with at least 200 graded first picks." }) },
