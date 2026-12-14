@@ -162,6 +162,8 @@ export type V3History = {
   placebo: { auc: number | null; aucLo: number | null; gainBase: { mean: number | null; t: number | null }; early: number | null; late: number | null; passes: boolean };
   /** The last DIRECTION fit (sixteen weights in V3_PARTS order), frozen for the page and the forward record. */
   fit: { month: string; a: number; w: number[]; base: number } | null;
+  /** The last +25% CHANCE fit (squeeze-v2's parts then the v3-only parts, the order the script's xu uses); absent before the 2026-12-13 re-run. */
+  upFit?: { month: string; a: number; w: number[]; base: number } | null;
   caveats: string[];
 };
 

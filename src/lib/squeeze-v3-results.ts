@@ -6,7 +6,7 @@ import type { V3History } from "./squeeze-v3.ts";
 export const squeezeV3History: V3History = {
  "registerId": "2026-12-08-squeeze-v3-direction-history",
  "status": "scored",
- "generatedAt": "2026-12-08T20:50:39.810Z",
+ "generatedAt": "2026-12-14T00:03:53.966Z",
  "entrySha256": "322934852f549d9dea6e4a79a3caeeb741d609e4a088bd87903583cda1592dbe",
  "verdict": "passed in part",
  "headline": "Squeeze-v3, walk-forward on 326,133 stock-dates (2023-03 to 2026-11 predicted; 11,744 moved 25% either way): PASSED IN PART.",
@@ -191,6 +191,34 @@ export const squeezeV3History: V3History = {
    -0.851797
   ],
   "base": 0.636496
+ },
+ "upFit": {
+  "month": "2026-11",
+  "a": -1.961507,
+  "w": [
+   -0.022958,
+   0.048848,
+   -0.056699,
+   -0.086296,
+   0.98492,
+   -0.040523,
+   0.259452,
+   1.551935,
+   0.180005,
+   0.907102,
+   -0.234349,
+   0.297994,
+   0.038009,
+   0.782852,
+   -0.011778,
+   0.517155,
+   -3.337107,
+   0.472641,
+   -0.033459,
+   0.036896,
+   -3.376805
+  ],
+  "base": 0.027556
  },
  "caveats": [
   "Today's listings only: companies that failed or were bought are missing, so falls are understated.",

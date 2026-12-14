@@ -449,6 +449,9 @@ async function main() {
     likelyGroup,
     placebo: { auc: r3(P.auc), aucLo: r3(P.boot.lo), gainBase: { mean: r6(P.tB.mean), t: r3(P.tB.t) }, early: P.early.gainBase, late: P.late.gainBase, passes: placeboPasses },
     fit: w3.last ? { month: w3.last.month, a: r6(w3.last.a), w: w3.last.w.map((x) => r6(x)), base: r6(w3.last.base) } : null,
+    // The +25% chance's own last fit (the arm that passed). Run 1 saved only the DIRECTION fit above; the owed re-run
+    // (u10explode plan item 21, 2026-12-13) adds this one. Same walk, inputs and months: nothing about the test changes.
+    upFit: wu.last ? { month: wu.last.month, a: r6(wu.last.a), w: wu.last.w.map((x) => r6(x)), base: r6(wu.last.base) } : null,
     caveats: [
       "Today's listings only: companies that failed or were bought are missing, so falls are understated.",
       "Closes only: an intraday spike that closed lower does not count.",
@@ -470,6 +473,7 @@ async function main() {
   log("placebo", JSON.stringify(out.placebo));
   log("likely group", JSON.stringify(likelyGroup));
   log("fit", JSON.stringify(out.fit));
+  log("upFit", JSON.stringify(out.upFit));
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) await main();
