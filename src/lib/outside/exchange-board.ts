@@ -3,6 +3,7 @@
 // ticker. Kept two minutes. A host that refuses (403, 418, 429 or 451) is not asked again for a day; the other host
 // is still shown. Context only: nothing here is a forecast, and nothing here changes any prediction on the site.
 import { BINANCE_API, COINBASE_API } from "./exchange-stats.ts";
+import { EVERY_US_LISTING } from "../every-stock-data.ts";
 
 /** One exchange's last 24 hours for one coin. */
 export type Side = { last: number; open: number | null; high: number | null; low: number | null; /** money traded, in the quote currency */ traded: number | null; /** number of trades (Binance only) */ trades: number | null; /** coins traded in 30 days (Coinbase only) */ volume30d: number | null };
@@ -30,8 +31,47 @@ export type BoardRow = {
   swing?: number | null;
   /** tabs7: whose low, high, place in the range and swing the row shows: Coinbase where it trades the coin, else Binance. */
   rangeFrom?: "coinbase" | "binance" | null;
+  /**
+   * tabs7-b: the US listing a Binance tokenised share tracks ("NVDA" for NVDAB), or null for a coin. Kept on the board,
+   * labelled, and left out of every coin count and total.
+   */
+  tokenised?: string | null;
 };
-export type ExchangeBoard = { rows: BoardRow[]; notes: string[]; at: string; counts: { coinbase: number; binance: number; both: number }; totals: { coinbase: number | null; binance: number | null } };
+export type ExchangeBoard = {
+  rows: BoardRow[]; notes: string[]; at: string;
+  /** Coins only (tokenised shares left out); `coins` is the board's coin count and `tokenised` the shares beside them. */
+  counts: { coinbase: number; binance: number; both: number; coins?: number; tokenised?: number };
+  totals: { coinbase: number | null; binance: number | null };
+};
+
+const US_LISTED = new Set(EVERY_US_LISTING.map((r) => r[0]));
+
+/**
+ * tabs7-b: Binance lists tokenised shares as USDT pairs named for the share plus "B" (NVDAB, GOOGLB, MSTRB, SOXLB, SPCXB,
+ * ANTB, seen 2026-12-14). A ticker is one when Binance alone trades it (no Coinbase dollar market), it is the stem plus
+ * "B", and the stem is a US listing the site knows (EVERY_US_LISTING). Returns the stem, else null. Pure.
+ */
+export function tokenisedShare(coin: string, coinbase: Side | null, binance: Side | null): string | null {
+  if (coinbase || !binance) return null;
+  const m = /^([A-Z]{1,5})B$/.exec(coin);
+  return m && US_LISTED.has(m[1]) ? m[1] : null;
+}
+
+/** The board's counts and dollars traded, coins only: tokenised shares are counted on their own. Pure. */
+export function boardTotals(rows: readonly BoardRow[]): Pick<ExchangeBoard, "counts" | "totals"> {
+  let coinbase = 0, binance = 0, both = 0, coins = 0, tokenised = 0, cbT = 0, bnT = 0;
+  for (const r of rows) {
+    if (r.tokenised) {
+      tokenised++;
+      continue;
+    }
+    coins++;
+    if (r.coinbase) (coinbase++, (cbT += r.coinbase.traded ?? 0));
+    if (r.binance) (binance++, (bnT += r.binance.traded ?? 0));
+    if (r.coinbase && r.binance) both++;
+  }
+  return { counts: { coinbase, binance, both, coins, tokenised }, totals: { coinbase: cbT > 0 ? cbT : null, binance: bnT > 0 ? bnT : null } };
+}
 
 const pos = (x: unknown): number | null => {
   const v = Number(x);
@@ -99,6 +139,7 @@ export function boardRow(id: string, coinbase: Side | null, binance: Side | null
     ...gapOf(coinbase, binance),
     inRange, traded: sum > 0 ? sum : null,
     swing: daySwing(v), rangeFrom: coinbase ? "coinbase" : binance ? "binance" : null,
+    tokenised: tokenisedShare(id.replace(/-USD$/, ""), coinbase, binance),
   };
 }
 
@@ -140,12 +181,8 @@ export function makeExchangeBoard(fetchImpl: typeof fetch) {
       if (now - (paused.get(host) ?? -Infinity) < DAY) notes.push(`${name} refused a request, so the site is not asking it again for a day.`);
       else if (n === 0) notes.push(`${name} gave no figures just now.`);
     }
-    const total = (m: Map<string, Side>) => {
-      let s = 0;
-      for (const v of m.values()) s += v.traded ?? 0;
-      return s > 0 ? s : null;
-    };
-    const board: ExchangeBoard = { rows, notes, at: new Date(now).toISOString(), counts: { coinbase: cb.size, binance: bn.size, both: rows.filter((r) => r.coinbase && r.binance).length }, totals: { coinbase: total(cb), binance: total(bn) } };
+    // tabs7-b: counts and dollars are coins only; tokenised shares are counted beside them.
+    const board: ExchangeBoard = { rows, notes, at: new Date(now).toISOString(), ...boardTotals(rows) };
     if (rows.length) kept = { at: now, board };
     return board;
   };

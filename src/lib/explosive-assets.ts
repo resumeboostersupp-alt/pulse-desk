@@ -167,6 +167,8 @@ export function fromCoins(rows: readonly BoardRow[], strip: StripLike | null): A
   const out: AssetRow[] = [];
   for (const r of rows) {
     if (!r || !(fin(r.traded) && r.traded >= MIN_COIN_TRADED)) continue;
+    // tabs7-b: a Binance tokenised share (NVDAB) tracks a stock; it is not a coin.
+    if (r.tokenised) continue;
     // The busier venue's 24 hours (until 2026-12-07 Coinbase's always: LINEA read -28.7% on $0.17M traded there while
     // Binance, with $1.9M, read +5.2%).
     const cbT = r.coinbase?.traded ?? 0;
