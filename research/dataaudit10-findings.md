@@ -28,6 +28,21 @@ Existing expectations changed (each with a note in the test): signals/context.te
 signals/forward.test.ts (SPY seeded three sessions past H so the job gives up waiting for NOPE), under10-setup.server.test.ts
 (62 sessions for the 60-session grade).
 
+## Stage B: fixed here
+
+Tests in src/lib/model-health.test.ts; each B row's test was run on 5da8014d first and failed there.
+
+| # | Sev | Where | Fix |
+|---|---|---|---|
+| B6 | (brief item 4) | Data status › Model health (model-health.ts, .server.ts, .functions.ts, components/model-health.tsx) | One list: each shown model's history verdict against its live record (decay = live below baseline), each chance's calibration drift (worst band ≥ 10 points with n ≥ 50) and skill (Brier not better than the overall rate with n ≥ 100), each forward record's grading state, a daily writer silent > 5 days (once ≥ 20 rows written), and inputs the data-status check calls late/stopped/empty/unread. Store only. On the 2026-12-14 live scorecard: 94 rows, 3 red (earnings-beat not grading: Nasdaq pause; nfl-top open by design; options-card-day not written since 12-08: Nasdaq pause), 6 amber. |
+| B2 | medium | sec-history.ts | `readingsOn(c, D, "before")` in the scorer: a figure counts from the session after its filing date. The sample's survivors-only bias is said beside the verdicts (model-features `SURVIVORS_ONLY`). Stored verdicts change at the test's next run: a leakage fix, not a re-tune (the rules, lines and horizons are unchanged). sec-history.test.ts synth now files each figure the day before its sample date (note in the test). |
+| B3 | medium | squeeze-rebuilt.ts, squeeze-watch.tsx | `SAME_CLOSE_ENTRY` said beside every tested figure. A re-run from the next open is not done: the entry is scored and hash-guarded, so it would need its own register entry first (owner decision below). |
+| B1 | high (history verdict) | cheap-screen.ts, cheap-stocks.tsx | `ADJUSTED_BAND_CAVEAT` on the Under $10 page. The 3,899 cached responses carry no `events.splits`, so printed prices cannot be rebuilt from the cache; a printed-price re-run needs a fresh fetch with split events under a new register entry (owner decision below). |
+| B4 | medium | explosive4 | Already caveated: models9's ablation (2026-12-14-m9-explosive4-earnings-short-ablation) says on the Explosive tab that the earnings calendar was saved after the fact. Nothing changed here. |
+| B5 | medium | data-quality.ts judgeQuality, health-daily.server.ts | the stale-quarter line names the active figures pause and its start instead of "the readers ask again daily". |
+| O7 | low | leaderboard.ts (learn1/models) | weather-corrected and squeeze-v2 have `kinds: []`, so the leaderboard shows "no live record" although weather-fwd has graded rows; Model health counts them (BOARD_KINDS), the leaderboard itself is left to its owner. |
+| O8 | low (base) | data-status/registry.test.ts | on integrator a08a60a3 the table-coverage test fails: migration 0210 creates `bet_verdicts`, which is neither a dataset nor a named bookkeeping table (bets5's table; not changed here). |
+
 ## Found, for stage B or other owners (not changed in stage A)
 
 | # | Sev | Owner | Where | Evidence | Suggested fix |

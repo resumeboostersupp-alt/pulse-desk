@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Data status shows each model's health, and four history tests say where their figures lean",
+    changes: [
+      { kind: "feature", text: "Sources › Data status › Model health: every model and rule the site grades on one list, with its history test's verdict beside its live record. A model whose live record fell below its baseline is marked, as is a chance whose said-versus-happened bands drift 10 points or more, a chance with no live skill against always saying the overall rate, a daily record that stopped being written for more than five days, and a record whose input store is not fresh. Built from the stored grades; nothing is re-scored." },
+      { kind: "fix", text: "SEC company figures history test: a figure is counted only from the session after its filing date. A quarterly report filed after the close carries that day's date, and the test measures from that day's close, so it could see the figure before the market did. Its verdicts now also say the sample is today's companies only (those that delisted are missing). The stored verdicts change at the test's next run." },
+      { kind: "fix", text: "Squeeze watch: a tested \"likely\" says its history figure was measured from the signal day's own close, the close the breakout and volume were read on; buying the next session was not tested." },
+      { kind: "fix", text: "Under $10: the history note says the test's $1 to $10 band ran on split-adjusted prices, so some stocks that traded under $1 before a reverse split are in it, and the saved prices could not undo that." },
+      { kind: "fix", text: "Daily health: the stale-quarter line says the company-figures readers are paused, and since when, while they are, instead of saying they ask again daily." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Data audit: news records stop at the close, graders wait for late closes, and Data status tells switched-on stores apart",
     changes: [
       { kind: "fix", text: "News (What people are saying): each session's record is read as of that session's close. Stories published after the bell counted in that day's media score while the record was graded from that day's close; they now belong to the next session's record. The \"fresh\" stories of a session start at the previous session's real close (it was a fixed 21:00 UTC, an hour late in summer and three hours late on half days)." },
