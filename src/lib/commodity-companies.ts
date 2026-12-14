@@ -96,7 +96,8 @@ export function sensitivity(moves: ReturnType<typeof pairedMoves>, window: numbe
   return { beta: r(beta, 3), se: r(se, 3), corr: r(corr, 3), partial: partial == null ? null : r(partial, 3), n, from: moves.days[moves.days.length - n], to: moves.days[moves.days.length - 1] };
 }
 
-export type SensRow = { long: Sens | null; short: Sens | null; last: number | null; lastDay: string | null };
+/** `self`: the company IS the group's measuring series (dataaudit2 W3): it is not measured against itself. */
+export type SensRow = { long: Sens | null; short: Sens | null; last: number | null; lastDay: string | null; self?: true };
 
 export function sensRow(share: readonly DayClose[] | undefined, series: readonly DayClose[] | undefined, market: readonly DayClose[] | undefined): SensRow {
   const lastBar = share?.length ? share[share.length - 1] : null;

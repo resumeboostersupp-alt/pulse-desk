@@ -185,3 +185,26 @@ test("the step and the page views from kept copies; a company page shows only li
   assert.equal(empty.answered, 0);
   assert.ok(empty.groups.every((g) => g.benefit.every((r) => r.sens == null)));
 });
+
+test("dataaudit2 W3: the series a group is measured against is never measured against itself (beta 1.00, correlation 1.00)", () => {
+  const selfGroups = COMMODITY_COMPANIES.filter((g) => g.links.some((l) => l.ticker === g.series.symbol));
+  assert.ok(selfGroups.length >= 1, "the list holds groups whose yardstick is also a listed company (MOS, URNM, LIT, REMX, LIN)");
+  const day = (i: number) => new Date(Date.UTC(2025, 0, 1) + i * 86400_000).getTime();
+  const walk = (seed: number): Close[] => {
+    let c = 100;
+    return Array.from({ length: 300 }, (_, i) => {
+      c *= 1 + Math.sin(i * seed) * 0.01;
+      return { t: day(i), c } as Close;
+    });
+  };
+  const closes = new Map<string, Close[]>();
+  for (const g of selfGroups) closes.set(g.series.symbol, walk(1.3));
+  closes.set(MARKET_SYMBOL, walk(0.7));
+  const data = buildSensData(closes, selfGroups);
+  for (const g of selfGroups) {
+    const row = data.sens[g.id][g.series.symbol];
+    assert.equal(row.long, null, `${g.id}: no self-measured figure`);
+    assert.equal(row.short, null);
+    assert.equal(row.self, true, `${g.id}: marked as the yardstick`);
+  }
+});

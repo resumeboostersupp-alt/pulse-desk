@@ -57,7 +57,7 @@ function CompanyRows({ r, g, rank }: { r: CompanyRow; g: GroupView; rank: number
           <Flags r={r} />
         </td>
         <td className="hidden truncate py-1.5 pr-2 text-muted sm:table-cell">{ROLE_WORD[r.role]}, {PURITY_WORD[r.purity]}</td>
-        <td className="whitespace-nowrap py-1.5 pl-2 text-right font-mono tabular-nums" title={s?.long ? `Last close ${s.long.to}` : "Last close kept"}>{r.sens?.last != null ? `$${r.sens.last.toFixed(2)}` : dash}</td>
+        <td className="whitespace-nowrap py-1.5 pl-2 text-right font-mono tabular-nums" title={s?.lastDay ? `Last close ${s.lastDay}` : "Last close kept"}>{r.sens?.last != null ? `$${r.sens.last.toFixed(2)}` : dash}</td>
         <td className="hidden whitespace-nowrap py-1.5 pl-2 text-right font-mono tabular-nums text-muted sm:table-cell" title="Market value from the site's stock list (date in the method note)">{r.fundOf ? "fund" : capWords(r.capM)}</td>
         <td className="whitespace-nowrap py-1.5 pl-2 text-right font-mono tabular-nums" title={`Correlation of daily moves with the ${g.series.label}, last ${s?.long?.n ?? 0} sessions`}>{corrText(s?.long ?? null)}</td>
         <td className="hidden whitespace-nowrap py-1.5 pl-2 text-right font-mono tabular-nums text-muted md:table-cell" title={s?.short ? `Last ${s.short.n} sessions: correlation ${s.short.corr.toFixed(2)}, ${fmtSigned(s.short.beta, 2, "%")} on a 1% day.` : undefined}>{s?.short ? s.short.corr.toFixed(2) : dash}</td>
@@ -77,7 +77,7 @@ function CompanyRows({ r, g, rank }: { r: CompanyRow; g: GroupView; rank: number
               {r.filing ? `Checked against its ${r.filing.form} on ${day(r.filing.checked)}.` : "Listed by hand; the company's own filing has not been checked yet."}
               {r.industry ? <> Stock list industry: {r.industry}.</> : null}
             </p>
-            <p className="mt-1">{sensSentence(g.series.label, s?.long ?? null, r.role)}</p>
+            <p className="mt-1">{s?.self ? `This is the series the group is measured against (${g.series.symbol}), so it is not measured against itself.` : sensSentence(g.series.label, s?.long ?? null, r.role)}</p>
             {s?.short && <p>Last {s.short.n} sessions: correlation {s.short.corr.toFixed(2)}, {fmtSigned(s.short.beta, 2, "%")} on a 1% day.</p>}
           </td>
         </tr>

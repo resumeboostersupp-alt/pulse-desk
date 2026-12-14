@@ -55,7 +55,17 @@ export function buildSensData(closes: ReadonlyMap<string, Close[]>, groups: read
   for (const g of groups) {
     const series = days.get(g.series.symbol);
     sens[g.id] = {};
-    for (const l of g.links) sens[g.id][l.ticker] = sensRow(days.get(l.ticker), series, market);
+    for (const l of g.links) {
+      // A company that is itself the group's measuring series (MOS for fertiliser, URNM, LIT, REMX, LIN) read beta 1.00
+      // and correlation 1.00 against itself and ranked first (dataaudit2 W3): it keeps its close, not a measure.
+      if (l.ticker === g.series.symbol) {
+        const own = days.get(l.ticker);
+        const lastBar = own?.length ? own[own.length - 1] : null;
+        sens[g.id][l.ticker] = { long: null, short: null, last: lastBar?.c ?? null, lastDay: lastBar?.d ?? null, self: true };
+        continue;
+      }
+      sens[g.id][l.ticker] = sensRow(days.get(l.ticker), series, market);
+    }
   }
   const cal = (market ?? []).map((x) => x.d).slice(-PANEL_SESSIONS);
   const by: ClosePanel["by"] = {};
