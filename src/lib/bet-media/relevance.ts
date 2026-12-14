@@ -45,7 +45,17 @@
 // something else ("Satoshi-era coins"); "tops" and "breaks" are price words only before a level; an amount of coins
 // ("selling 3,858 BTC at ...") is not the coin's price; and a one-day price question reads only the last four days
 // before its close. Marks belong to 2026-12-14-bet-media-forward-v5.
-export const MATCH_VERSION = 5;
+// Version 6 (2026-12-14, betsnext; betsread2 items 4-6) is written from the wrong stories version 5 still showed on the
+// fresh popular set (data/fixtures/betsread-popular-b.json, now in sample) and two kinds of question that read nothing.
+// The date windows of one-day and one-week price questions are NOT changed: set b's labeller called a story four days
+// before a one-day question's day wrong, while the older labelled set (betsmedia-eval.json) calls the same stories on
+// the same kind of question relevant; one labelling standard is owed before either rule moves. A season question drops a story
+// that names another sport outright and not its own ("Kentucky volleyball ... Final Four"), an award push or a
+// feud ("called out by ...") on a title question, an unnamed "Cup final" on a league title, and a school's students.
+// A country's leader ("Venezuela leader end of 2026?") is a news question: the headline must name an outcome and a
+// word of the leadership (power, ousted, successor, transition ...). A rate decision more than 35 days out reads a story
+// that names its month, up to 60 days before. Marks belong to 2026-12-14-bet-media-forward-v6.
+export const MATCH_VERSION = 6;
 
 import { gameSides, leagueOf, sharedCity, teamAlts, teamsFor } from "./teams.ts";
 
@@ -82,6 +92,9 @@ export type Profile = {
    * many calendar days (UTC) before the reading: an older price move is not that day's.
    */
   recentDays?: number;
+  /** Version 6: a headline naming this month may be up to `monthDays` before the close, past beforeCloseDays. */
+  monthWord?: RegExp;
+  monthDays?: number;
   /** Version 5: a name's last word alone must not be the end of someone else's name ("Wake Forest", "Real Madrid"). */
   lastWordsChecked?: boolean;
   /** Extra test a kind may add (both teams of a game, an award's category). */
@@ -435,7 +448,8 @@ export function profileOf(e: EventIn, opts: { legacy?: boolean } = {}): Profile 
       const alts = bank[2].length ? bank[2] : m ? [`central bank of ${m[1].toLowerCase()}`, `${m[1].toLowerCase()}'s central bank`] : [];
       const others = CENTRAL_BANKS.filter((b) => b !== bank && b[2].length).flatMap((b) => b[2].filter((a) => a.length > 3));
       const ent: Entity = { name: bank[1], re: word(alts), alts, kind: "name", from: "title", outcomeIds: [] };
-      return { ...base, kind: "rate-decision", entities: [ent], needTitle: 1, needOutcome: false, ask: RATE_ASK, askLabel: "its rate decision", not: new RegExp(`${word([...others, "india", "rbi"]).source}|payment services|fednow|enforcement action|college fed|\\bapplication by\\b|in addition to decisions setting`, "i"), beforeCloseDays: 35, also: (h) => (WRAP.test(h) || new RegExp(`\\b(ahead of|before|awaits?|awaiting)\\b[^.]*${ent.re.source}`, "i").test(h) && !new RegExp(`${ent.re.source}[^.]*\\b(ahead of|before|awaits?|awaiting)\\b`, "i").test(h) ? false : null) };
+      const month = legacy ? null : MONTH_NAMES.find((m) => new RegExp(`\\b${m}\\b`, "i").test(title));
+      return { ...base, kind: "rate-decision", ...(month ? { monthWord: new RegExp(`\\b${month}\\b`, "i"), monthDays: 60 } : {}), entities: [ent], needTitle: 1, needOutcome: false, ask: RATE_ASK, askLabel: "its rate decision", not: new RegExp(`${word([...others, "india", "rbi"]).source}|payment services|fednow|enforcement action|college fed|\\bapplication by\\b|in addition to decisions setting`, "i"), beforeCloseDays: 35, also: (h) => (WRAP.test(h) || new RegExp(`\\b(ahead of|before|awaits?|awaiting)\\b[^.]*${ent.re.source}`, "i").test(h) && !new RegExp(`${ent.re.source}[^.]*\\b(ahead of|before|awaits?|awaiting)\\b`, "i").test(h) ? false : null) };
     }
   }
   // --- asset prices (coins and commodities)
@@ -591,6 +605,12 @@ export function profileOf(e: EventIn, opts: { legacy?: boolean } = {}): Profile 
   // --- version 4: season outcomes, conflicts, named topics, macro data (betsmedia4)
   const v4 = legacy ? null : newKinds(e, title, entities, base);
   if (v4) return v4;
+  // --- version 6: a country's leader ("Venezuela leader end of 2026?", "Next General Secretary of ..."): an outcome named
+  // and a word of the leadership in the headline.
+  const people = entities.filter((x) => x.from === "outcome" && x.kind === "person");
+  if (!legacy && LEADER_TITLE.test(title) && people.length) {
+    return { ...base, kind: "leader", entities: people, needTitle: 0, needOutcome: true, ask: LEADER_ASK, askLabel: "the leadership", beforeCloseDays: null, also: (h) => (WRAP.test(h) ? false : null) };
+  }
   // --- everything else: the title's names and its own question words
   const words = questionWords(title, entities);
   if (!words.length || (!titleEnts.length && !entities.length)) return none("the title names no subject and question a headline could be checked against");
@@ -720,6 +740,25 @@ const INDICATORS: Array<[RegExp, string, string[]]> = [
 const DATA_ASK = /\b(rises?|rose|risen|falls?|fell|fallen|jumps?|jumped|slows?|slowed|cool\w*|heat\w*|accelerat\w*|edges?|edged|climbs?|climbed|drops?|dropped|declin\w*|surges?|surged|soars?|soared|eases?|eased|steady|holds?|unchanged|report|data|figures?|forecast\w*|expected|expects|estimate\w*|record|highest|lowest|percent|%|\d+(?:\.\d+)?)\b/i;
 const MONTHS = /^(january|february|march|april|may|june|july|august|september|october|november|december|core|dec|nov|jan|q[1-4]|u3)$/;
 
+// ------------------------------------------------------------------ version 6 helpers
+const MONTH_NAMES = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+const LEADER_TITLE = /\b(leader|president|prime minister|head of state|supreme leader|general secretary|chancellor)\b.*\b(end of|by|in) \d{4}|\b(next|who will be (?:the )?)\s*(leader|president|prime minister|supreme leader|general secretary|chancellor)\b/i;
+const LEADER_ASK = /\b(leader\w*|leadership|president|prime minister|regime|oust\w*|resign\w*|step(?:s|ped)? down|succe\w*|coup|exile\w*|power|rule[sd]?|ruling|government|elect\w*|sworn|inaugurat\w*|transition|health|dies|died|death|arrest\w*|captur\w*|indict\w*|talks|negotiat\w*|sanction\w*|grip|opposition|protests?|crackdown)\b/i;
+/** A sport named outright (not by its competitions' words): a season story naming another sport and not its own is another sport's. */
+const SPORT_NAMES: Array<[string, RegExp]> = [
+  ["basketball", /\b(basketball|hoops|nba|wnba)\b/i],
+  ["football", /\b(football|nfl)\b/i],
+  ["hockey", /\b(hockey|nhl)\b/i],
+  ["baseball", /\b(baseball|mlb)\b/i],
+  ["volleyball", /\bvolleyball\b/i],
+  ["soccer", /\bsoccer\b/i],
+];
+/** Version 6: a person's season story on a title question (an award push, a "two-time champion" calling someone out). */
+const AWARD_PUSH = /\b(dpoy|opoy|droy|oroy|mvp|cpoy|roy|award\w*|of the year|all-pro|pro bowl)\b/i;
+const FEUD = /\bcalled out by\b/i;
+const CUP_FINAL = /\bcup (?:final|semi-?finals?|quarter-?finals?)\b/i;
+const SCHOOL_NOT = /\b(students?|honor code)\b/i;
+
 function newKinds(e: EventIn, title: string, entities: Entity[], base: Profile): Profile | null {
   const t = bare(title);
   const outcomesNamed = entities.filter((x) => x.from === "outcome" && x.kind !== "party");
@@ -743,7 +782,14 @@ function newKinds(e: EventIn, title: string, entities: Entity[], base: Profile):
     const others = sport ? SPORTS.filter(([k]) => k !== sport).map(([, re]) => re) : [];
     const own = sport ? SPORTS.find(([k]) => k === sport)![1] : null;
     const otherSport = (h: string) => !!own && !own.test(h) && others.some((re) => re.test(h));
-    if (usable.length) return { ...base, kind: "season", lastWordsChecked: true, entities: usable, needTitle: 0, needOutcome: true, ask: ask[1], askLabel: ask[2], not: SEASON_NOT, beforeCloseDays: null, also: (h) => (otherSport(h) || otherCompetition(norm(title), h) || (notRelegation && /\brelegat/.test(h)) ? false : null) };
+    // Version 6: another sport named outright and not this one; a person's award push or a feud ("called out") on a title
+    // question; an unnamed "Cup final" on a question that is not about a cup; a school's students.
+    const ownName = sport ? SPORT_NAMES.find(([k]) => k === sport)?.[1] ?? null : null;
+    const namedOther = (h: string) => !!sport && SPORT_NAMES.some(([k, re]) => k !== sport && re.test(h)) && !(ownName && ownName.test(h));
+    const awardQ = AWARD_PUSH.test(title);
+    const cupQ = /\bcup\b/i.test(title);
+    const v6 = (h: string) => namedOther(h) || (!awardQ && (AWARD_PUSH.test(h) || FEUD.test(h))) || (!cupQ && CUP_FINAL.test(h)) || SCHOOL_NOT.test(h);
+    if (usable.length) return { ...base, kind: "season", lastWordsChecked: true, entities: usable, needTitle: 0, needOutcome: true, ask: ask[1], askLabel: ask[2], not: SEASON_NOT, beforeCloseDays: null, also: (h) => (otherSport(h) || otherCompetition(norm(title), h) || (notRelegation && /\brelegat/.test(h)) || v6(h) ? false : null) };
   }
   // Conflicts between named countries.
   const conflict = CONFLICT.find(([re]) => re.test(title));
@@ -813,7 +859,10 @@ export function matchHeadline(p: Profile, headline: string, at: number | null, n
   if (at != null) {
     if (at > now + 3600_000 || at < now - days * 86400_000) return null;
     const close = closesAt ? Date.parse(closesAt) : NaN;
-    if (p.beforeCloseDays != null && Number.isFinite(close) && close - at > p.beforeCloseDays * 86400_000) return null;
+    if (p.beforeCloseDays != null && Number.isFinite(close) && close - at > p.beforeCloseDays * 86400_000) {
+      // Version 6: a story naming the decision's own month may be up to monthDays before the close.
+      if (!(p.monthWord && p.monthDays != null && close - at <= p.monthDays * 86400_000 && p.monthWord.test(headline))) return null;
+    }
     if (p.recentDays != null && Number.isFinite(close) && close - now <= 2 * 86400_000) {
       const day = new Date(now);
       if (at < Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate()) - p.recentDays * 86400_000) return null;

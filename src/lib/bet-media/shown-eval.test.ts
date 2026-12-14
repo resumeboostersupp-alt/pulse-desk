@@ -16,7 +16,8 @@ test("300 live pairs: version 2 out of sample, the current matcher in sample", (
   assert.equal(s.v2Weighted.precision, 0.926);
   assert.deepEqual([s.v2BySubject.Weather.shown, s.v2BySubject.Weather.relevant], [13, 0]);
   assert.equal(s.v2BySubject.Sports.precision, 0.775);
-  assert.equal(s.current.version, 5);
+  assert.equal(s.current.version, 6);
+  // Version 6 (betsnext) changes none of these 300 pairs.
   // Version 5 (betsread) drops five more of the wrong pairs and seven the earlier labeller called relevant: the GameStop
   // coin sale on four price questions (an amount of coins sold, not the price), three price stories a week older than a
   // one-day question, and "Satoshi-Era Bitcoin Stirs" on two Satoshi questions (labelled not relevant here). Precision
