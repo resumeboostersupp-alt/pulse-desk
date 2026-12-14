@@ -352,6 +352,8 @@ export async function buildQueue(sql: Sql, s: State, deps: MsDeps = {}): Promise
   // Every other listing of the site's whole universe (universe-wide.ts, marketstack3 stage b): US OTC names, then
   // foreign listings, after the site's own list, so the history of the site's own list is read first. A foreign one is
   // scope "world" with a rank above 0 (the 60 foreign listings asked every session keep rank 0).
+  // A foreign one is asked in the directory's own spelling ("SU.XPAR"): Marketstack answered 422 no_valid_symbols_provided
+  // to "SU.PA" and "MC.PA" and rows to "SU.XPAR" and "MC.XPAR" (history retries, 2026-12-12 and 12-13).
   const taken = new Set([...ranked.map((r) => r.symbol), ...world.map((w) => w.symbol)]);
   const extraRows = await sql<{ symbol: string; ms_symbol: string; venue: string }>`select symbol, ms_symbol, venue from universe_names where venue <> 'listed' order by case venue when 'otc' then 0 else 1 end, symbol`.catch(() => [] as Array<{ symbol: string; ms_symbol: string; venue: string }>);
   const extras: typeof ranked = [];
@@ -359,7 +361,7 @@ export async function buildQueue(sql: Sql, s: State, deps: MsDeps = {}): Promise
     const symbol = toMs(e.symbol);
     if (!cleanSymbol(symbol) || taken.has(symbol)) continue;
     taken.add(symbol);
-    extras.push({ symbol, ms: askForms(symbol, e.venue === "otc" ? "us" : "world")[0], scope: e.venue === "otc" ? "us" : "world", kind: "s", etf: false, site: false, rank: ranked.length + extras.length + 1 });
+    extras.push({ symbol, ms: e.venue === "otc" ? askForms(symbol, "us")[0] : e.ms_symbol.toUpperCase(), scope: e.venue === "otc" ? "us" : "world", kind: "s", etf: false, site: false, rank: ranked.length + extras.length + 1 });
   }
   const all = [...world, ...ranked, ...extras];
   // In the statement below: a spelling that already brought a history is kept. A changed spelling takes back an
