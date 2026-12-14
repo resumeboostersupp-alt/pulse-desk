@@ -33,6 +33,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=smalldeals-run                 the small-deals reader alone for up to 50 s, inside the database's write
 //                                                  window only (smalldeals-backfill.yml); every other half hour once the
 //                                                  12-month backfill is done. Same switch, pause and SEC pace as the step.
+//   /api/jobs?mode=smalldeals-keywords           deal phrases (strategic investment, partnership ...): stored headlines, then the
+//                                                  SEC's full-text search unless the SEC pause holds (smalldeals-backfill.yml; write
+//                                                  window only; keywords.server.ts).
 //   /api/jobs?mode=bets-grade                     grades closed Kalshi and Polymarket bets alone for up to 50 s, inside the
 //                                                  write window only (bets-grade.yml, betsnext 2026-12-14); the collector's own
 //                                                  grade step runs only when this has not graded for 65 minutes.
@@ -332,6 +335,19 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, why: "outside the database window" }, { status: 409 });
             const [{ getSql }, { runMachineLabels }] = await Promise.all([import("@/lib/db"), import("@/lib/smalldeals/machine-labels.server")]);
             return Response.json(await runMachineLabels(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "smalldeals-keywords") {
+            // owneryes (owner 2026-12-14: "There must be deals use strategic investments and partnerships as example key
+            // words"; register 2026-12-14-smalldeals-keyword-discovery): stored headlines scanned for deal phrases, then
+            // the SEC's full-text search through the one SEC helper, up to 40 s, unless the SEC pause holds. Write window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, why: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { runKeywordJob }] = await Promise.all([import("@/lib/db"), import("@/lib/smalldeals/keywords.server")]);
+            const started = Date.now();
+            const sql = await getSql();
+            const run = await runKeywordJob(sql, started, { until: started + 40_000 });
+            await (await import("@/lib/net-meter")).flushNetMeter(sql).catch(() => 0);
+            return Response.json(run, { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "senate-ptr") {
             // owneryes (owner accepted the Senate eFD agreement, 2026-12-14): the Senate PTR reader alone, up to 45 s,

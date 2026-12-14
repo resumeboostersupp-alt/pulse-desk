@@ -8,7 +8,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadSmallDeals, loadSmallDealsFor, type CompanyDeals, type DealRow, type SmallDealsLoad } from "@/lib/smalldeals/deals.functions";
 import {
   BAND_WORDS, CLASS_WORDS, CLAIM_WORDS, DEAL_SORTS, DILUTION_MAXES, FORM_WORDS, NO_DEAL_FILTERS, PRICE_BANDS, SIZE_MINS,
-  companyLine, dealTrust, emptyListWhy, statusWords, passesDeal, pctWords, plainDeal, sortDeals, usdWords,
+  companyLine, dealTrust, emptyListWhy, leadCountsLine, statusWords, passesDeal, pctWords, plainDeal, sortDeals, usdWords,
   type DealFilters, type DealList, type DealSort, type FormKind, type PartnerFilter, type PriceBand,
 } from "@/lib/smalldeals/deals-view";
 import { View } from "@/components/ui/page-views";
@@ -43,6 +43,7 @@ function DealLine({ r, onOpen }: { r: DealRow; onOpen: () => void }) {
         <span className="text-xs text-muted">{r.filed}</span>
         <span className="text-sm">{CLASS_WORDS[r.cls]}</span>
         <span className="text-sm">{r.counterparty ?? "buyer not named"}</span>
+        {r.phrase && <span className="text-xs text-muted" title="The deal phrase that found this filing" data-deal-phrase>&ldquo;{r.phrase}&rdquo;</span>}
         <span className="ml-auto flex flex-wrap items-baseline gap-x-3 text-xs">
           <span title={r.sizeFrom === "Form D, sold so far" ? "From the Form D: the amount sold so far" : "Money in, as the filing states it"}>{money(r)}</span>
           <span title="New shares as a share of the shares there were before">{r.dilution == null ? "–" : `+${pctWords(r.dilution)} shares`}</span>
@@ -110,6 +111,7 @@ export function DealDetail({ r }: { r: DealRow }) {
       <div className="text-xs text-muted">
         <p>
           Filed {r.filed} as {r.kind ? FORM_WORDS[r.kind] : r.form}{r.items.length ? `, items ${r.items.join(", ")}` : ""}.
+          {r.phrase && <> Found by the SEC&apos;s full-text search for &ldquo;{r.phrase}&rdquo;; the class is the reader&apos;s own reading of the papers, not the phrase.</>}
           {r.priorClose != null && <> Last close before it: ${r.priorClose}{r.priorCloseDay ? ` on ${r.priorCloseDay}` : ""}.</>}
           {" "}Compared later with {r.benchmark}{r.sector ? ` (${r.sector})` : " (no sector on file)"}.
         </p>
@@ -165,9 +167,62 @@ function Status({ load }: { load: NonNullable<SmallDealsLoad["load"]> }) {
   return (
     <section className={`rounded-xl border border-border bg-surface ${empty ? "p-4" : "px-4 py-3"}`} data-testid={empty ? "deals-empty" : "deals-status"}>
       <h2 className={empty ? "text-lg font-semibold" : "t-label text-muted"}>{e.title}</h2>
+      {empty && load.leads && <p className="mt-1 text-sm" data-deals-empty-counts>{leadCountsLine(load.leads.counts)}</p>}
       <ul className={`mt-2 list-disc space-y-1 pl-5 text-muted ${empty ? "text-sm" : "text-xs"}`}>{e.lines.map((x) => <li key={x}>{x}</li>)}</ul>
       {load.counts.status.lastNote && <p className="mt-1 text-xs text-muted" title="The reader's own note from its last run">Last note: {load.counts.status.lastNote}</p>}
       {empty && <p className="mt-2 text-xs"><TrustLine trust={dealTrust()} /></p>}
+    </section>
+  );
+}
+
+/**
+ * Deal phrases (owneryes, owner 2026-12-14: "There must be deals use strategic investments and partnerships as example
+ * key words"): the counts, band filings the SEC's full-text search found that the reader has not read yet, and stored
+ * headlines waiting for their filing. A news row leaves this list once a filing of the same company turns up.
+ */
+function Leads({ load }: { load: NonNullable<SmallDealsLoad["load"]> }) {
+  const l = load.leads;
+  if (!l) return null;
+  return (
+    <section className="rounded-xl border border-border bg-surface px-4 py-3 text-sm" data-testid="deals-leads">
+      <h2 className="t-label text-muted">Found by deal phrases</h2>
+      <p className="mt-1" data-deals-lead-counts>{leadCountsLine(l.counts)}</p>
+      <p className="mt-1 text-xs text-muted">
+        Phrases such as &ldquo;strategic investment&rdquo;, &ldquo;strategic partnership&rdquo; and &ldquo;joint venture&rdquo; find a filing; the reader then reads it and decides whether it is a deal, and which kind. {l.lastRunAt ? `Last search ${l.lastRunAt.slice(0, 16).replace("T", " ")} UTC.` : "The search has not run yet."}
+      </p>
+      {l.filingHits.length > 0 && (
+        <details className="mt-2">
+          <summary className="cursor-pointer text-xs text-muted hover:text-fg">{n0(l.counts.waitingForReader)} found filings not read yet (newest first)</summary>
+          <ul className="mt-1 space-y-0.5 text-xs" data-deals-filing-hits>
+            {l.filingHits.map((h) => (
+              <li key={h.id} className="flex flex-wrap gap-x-2">
+                <span className="font-mono font-semibold">{h.symbol}</span>
+                <span className="text-muted">{h.day}</span>
+                <span>{h.form ?? "filing"}</span>
+                <span className="text-muted">&ldquo;{h.phrase}&rdquo;</span>
+                <a href={h.url} target="_blank" rel="noreferrer noopener" className="underline underline-offset-2 hover:text-fg">filing</a>
+                {h.form && /^(S-1|424B)/.test(h.form) && <span className="text-muted">(a registration paper or prospectus: shown, not read as a deal)</span>}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      <h3 className="mt-3 t-label text-muted">From the news, awaiting the filing</h3>
+      {l.awaiting.length === 0 ? (
+        <p className="mt-1 text-xs text-muted">No stored headline is waiting: {l.counts.newsHits ? `all ${n0(l.counts.newsHits)} news hits have a filing of the same company` : "no headline of the last 30 days names a deal phrase and a company in the band"}.</p>
+      ) : (
+        <ul className="mt-1 space-y-1 text-xs" data-deals-news-awaiting>
+          {l.awaiting.map((h) => (
+            <li key={h.id} className="flex flex-wrap items-baseline gap-x-2">
+              <span className="font-mono font-semibold">{h.symbol}</span>
+              <span className="text-muted">{h.day}</span>
+              <a href={h.url} target="_blank" rel="noreferrer noopener" className="underline underline-offset-2 hover:text-fg">{h.title ?? "headline"}</a>
+              <span className="text-muted">{h.source}, &ldquo;{h.phrase}&rdquo;</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-1 text-xs text-muted">A headline is not a filing: these rows are not read or classed, and leave this list once a filing of the same company from a day before to 30 days after is found.</p>
     </section>
   );
 }
@@ -239,6 +294,7 @@ export function SmallDealsTab() {
       {data === null && <p className="text-sm text-muted">The deals did not load.</p>}
       {data && !load && <p className="rounded-xl border border-border bg-surface p-4 text-sm text-muted">The deals are not available right now: {data.unavailable}</p>}
       {load && <Status load={load} />}
+      {load && <Leads load={load} />}
       {load && load.stored > 0 && (
         <>
           <p className="text-xs text-muted" data-testid="deals-asof">
@@ -289,6 +345,7 @@ export function SmallDealsTab() {
           <ul className="mt-2 list-disc space-y-1.5 pl-5 text-muted">
             <li><span className="text-fg">Which companies.</span> US-listed companies priced {BAND_WORDS}, from the site&apos;s Under $10 list.</li>
             <li><span className="text-fg">Which filings.</span> Each day the server reads the SEC&apos;s list of new filings, and works back through the year. It reads 8-K and 6-K news filings about agreements, share sales and partnerships. It also keeps Form D private sales and 13D large-holder reports.</li>
+            <li><span className="text-fg">Deal phrases.</span> The server also asks the SEC&apos;s full-text search for phrases such as strategic investment, strategic partnership, joint venture and license agreement in the last 12 months of filings, and reads the band companies&apos; hits first. The phrase only finds a filing; the reader decides what it is. Stored headlines with the same phrases wait in their own list until the filing is found. A test written down on 14 December 2026 keeps deals found this way marked apart.</li>
             <li><span className="text-fg">Strategic or financing.</span> A deal is strategic when an operating company buys shares. It is a partnership when the company signs an agreement with no shares sold. It is financing when the money comes from a financing house or another pure investor. Each reading is marked firm or possible.</li>
             <li><span className="text-fg">Pluses and minuses.</span> Each one comes from the filing, with its sentence, or from the company&apos;s own SEC figures. The company&apos;s warnings from the Under $10 tab are added as they are. Anything missing is listed as not stated.</li>
             <li><span className="text-fg"><Term id="dilution">Dilution</Term>.</span> New shares, and shares the warrants can buy, as a share of the shares there were before.</li>

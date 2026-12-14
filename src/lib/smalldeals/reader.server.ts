@@ -75,7 +75,7 @@ export type Deps = {
   facts?: (symbol: string, price: number | null) => Promise<Pick<CompanyFacts, "sharesOut" | "sharesAsOf" | "cash" | "burnPerQuarter"> | null>;
 };
 
-type QueueItem = { cik: string; accession: string; form: string; filed: string; symbol: string; /** From the stored filing list, when known (no request needed). */ items?: string; acceptedAt?: string | null };
+type QueueItem = { cik: string; accession: string; form: string; filed: string; symbol: string; /** From the stored filing list, when known (no request needed). */ items?: string; acceptedAt?: string | null; /** "keyword" when a deal phrase found it (keywords.server.ts; register 2026-12-14-smalldeals-keyword-discovery). */ foundBy?: "keyword" };
 export type State = {
   next?: string;
   queue?: QueueItem[];
@@ -295,12 +295,12 @@ export async function readOne(ctx: Ctx, q: QueueItem, band: BandRow | undefined,
   const reading = readDeal(verdict, terms, company, { name: cp, listedSymbol, sector: null }, q.filed);
   const sector = band?.sector ?? null;
   await ctx.sql`
-    insert into small_deals (accession, symbol, cik, form, filed, accepted_at, items, cls, confidence, reasons, counterparty, terms, numbers, company, docs, prior_close, prior_close_day, sector, benchmark, rules)
+    insert into small_deals (accession, symbol, cik, form, filed, accepted_at, items, cls, confidence, reasons, counterparty, terms, numbers, company, docs, prior_close, prior_close_day, sector, benchmark, rules, found_by)
     values (${q.accession}, ${q.symbol}, ${q.cik}, ${q.form}, ${q.filed}::date, ${acceptedAt}::timestamptz, ${items.join(",")}, ${verdict.cls}, ${verdict.confidence},
       ${JSON.stringify(verdict.reasons)}::jsonb, ${cp}, ${JSON.stringify({ terms, formD, thirteen: thirteen ? { ...thirteen, purpose: thirteen.purpose?.slice(0, 600) ?? null } : null })}::jsonb,
       ${JSON.stringify({ ...reading.numbers, partnerSymbol: listedSymbol, perks: reading.perks, cons: reading.cons, notStated: reading.notStated, claim: reading.claim })}::jsonb,
       ${JSON.stringify({ ...facts, flags })}::jsonb, ${JSON.stringify([papers.main?.name, ...papers.exhibits.map((e) => e.name)].filter(Boolean))}::jsonb,
-      ${company.priorClose}, ${company.priorCloseDay}::date, ${sector}, ${benchmarkFor(sector).symbol}, ${RULES})
+      ${company.priorClose}, ${company.priorCloseDay}::date, ${sector}, ${benchmarkFor(sector).symbol}, ${RULES}, ${q.foundBy ?? null})
     on conflict (accession) do nothing`;
   return { stored: true, why: verdict.cls };
 }
@@ -455,6 +455,9 @@ async function runLeased(
       order by case when f.form ~ '^8-K' and f.items ~ '1\.01|3\.02' then 0 when f.form ~ '^(D|SC 13D|SCHEDULE 13D)' then 0 else 1 end, f.filed desc, f.accession
       limit ${deps.maxFilings ?? FILINGS_PER_RUN}`;
     const todo: QueueItem[] = [...queue];
+    // Filings a deal phrase found (keywords.server.ts), newest first, before the backfill (owner 2026-12-14).
+    const { leadQueue } = await import("./keywords.server.ts");
+    for (const l of await leadQueue(sql, deps.maxFilings ?? FILINGS_PER_RUN).catch(() => [])) if (!todo.some((x) => x.accession === l.accession)) todo.push(l);
     for (const b of back) {
       const c = String(Number(b.cik));
       if (READ_6K || !/^6-K/.test(b.form)) if (!todo.some((x) => x.accession === b.accession)) todo.push({ cik: c, accession: b.accession, form: b.form, filed: b.filed, symbol: band.byCik.get(c)!.symbol, items: b.items, acceptedAt: b.accepted_at });

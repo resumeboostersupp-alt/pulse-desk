@@ -204,6 +204,12 @@ export const DATASETS: readonly Dataset[] = [
     waiting: "built, off: owner decision (/api/jobs?mode=smalldeals-on; about 80 to 120 SEC requests a weekday)",
   },
   {
+    id: "small-deal-leads", name: "Small-company deal leads", what: "Candidates found by a deal phrase (strategic investment, strategic partnership, joint venture ...): band companies' filings from the SEC's full-text search, and stored headlines naming one, until the filing turns up.",
+    tables: ["small_deal_leads"], newest: "select max(first_seen) as newest from small_deal_leads", rule: { kind: "hours", hours: 72 },
+    validity: [{ id: "unknown-kind", text: "leads that are neither a filing nor a news item", sql: "select count(*)::int as bad from small_deal_leads where kind not in ('filing', 'news')" }],
+    usedBy: "the Small-company deals tab (keyword hits, \"From the news, awaiting the filing\") and the deal reader's queue (register 2026-12-14-smalldeals-keyword-discovery)", source: "SEC EDGAR full-text search (public domain), read on the deployed server only; the site's own stored headlines",
+  },
+  {
     id: "small-deal-prices", name: "Small-company deal prices", what: "Each session's close of every recorded deal's stock and of the benchmark funds, for the deals' forward test.",
     tables: ["small_deal_prices", "small_deal_entries"], newest: "select max(day)::text as newest from small_deal_prices", rule: { kind: "sessions", sessions: 3 },
     validity: [
