@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadSignalsStrip, type StripLoad, type StripRow } from "@/lib/signals/strip.functions";
-import { CHIP_WORDS, byVerdict, foldedAsContext, type StripTab } from "@/lib/signals/registry";
+import { CHIP_WORDS, byVerdict, type StripTab } from "@/lib/signals/registry";
+import { isRetired } from "@/lib/holds-up";
 import type { EdgeVerdict } from "@/lib/edge-ledger";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
@@ -11,6 +12,9 @@ import { TestLink } from "@/components/ui/site-link";
 // row per signal the site computes for this tab, from src/lib/signals/registry.ts. Each says what it fires on, today's
 // list where one is kept (only the rows this page shows, when the page passes them), and its after-cost verdict chip
 // with a link to its test. A signal with "no edge" is folded as context, never listed as a pick. No orders or advice.
+// Retirement rule (nextlevel bet 12, owner yes 2026-12-14; holds-up.ts isRetired): a signal whose registered test failed
+// ("no edge") is RETIRED: it sits in the "Retired" fold with its test link and shows no firing list, so it is never
+// read as a lean. Proof's "What holds up" lists every retired signal and the pages it was on.
 
 const TONE: Record<EdgeVerdict, PillTone> = { "real edge after costs": "up", "edge before costs only": "accent", "not yet testable": "muted", "no edge": "muted" };
 const SHOW = 8;
@@ -31,9 +35,9 @@ export function firingOnShown(row: Pick<StripRow, "firing">, shown: ReadonlySet<
   return { symbols: all.filter((s) => shown.has(s)), of: null };
 }
 
-function Row({ r, shown, page }: { r: StripRow; shown: ReadonlySet<string> | null; page: ReadonlyMap<string, readonly string[]> | null }) {
-  const hit = firingOnShown(r, shown);
-  const pageHit = r.pageFiring ? page?.get(r.id) ?? null : null;
+function Row({ r, shown, page, retired = false }: { r: StripRow; shown: ReadonlySet<string> | null; page: ReadonlyMap<string, readonly string[]> | null; retired?: boolean }) {
+  const hit = retired ? null : firingOnShown(r, shown);
+  const pageHit = !retired && r.pageFiring ? page?.get(r.id) ?? null : null;
   const syms = hit?.symbols ?? (pageHit ? [...pageHit] : null);
   return (
     <li className="flex flex-col gap-1 border-b border-border py-2 last:border-b-0 sm:flex-row sm:items-start sm:gap-3">
@@ -44,7 +48,9 @@ function Row({ r, shown, page }: { r: StripRow; shown: ReadonlySet<string> | nul
           <span className="text-muted"> · fires on {r.firesOn}; horizon {r.horizon}</span>
         </p>
         <p className="text-xs text-muted">
-          {syms && syms.length ? (
+          {retired ? (
+            "Retired: its registered test failed, so it is not shown as a lean on any page."
+          ) : syms && syms.length ? (
             <>
               Firing{shown ? " on rows shown" : ""}: <span className="font-mono text-fg">{syms.slice(0, SHOW).join(", ")}</span>
               {syms.length > SHOW ? ` and ${syms.length - SHOW} more` : ""}
@@ -88,8 +94,8 @@ export function SignalsStrip({ tab, symbols, page }: { tab: StripTab; symbols?: 
   }, [tab, load]);
   const shown = useMemo(() => (symbols && symbols.length ? new Set(symbols.map((s) => s.toUpperCase())) : null), [symbols]);
   const rows = state?.view ? byVerdict(state.view.rows) : [];
-  const lead = rows.filter((r) => !foldedAsContext(r.verdict));
-  const context = rows.filter((r) => foldedAsContext(r.verdict));
+  const lead = rows.filter((r) => !isRetired(r.verdict));
+  const context = rows.filter((r) => isRetired(r.verdict));
   const real = rows.filter((r) => r.verdict === "real edge after costs").length;
   return (
     <section aria-label="Signals firing" data-signals-strip={tab} className="card mb-4">
@@ -112,8 +118,8 @@ export function SignalsStrip({ tab, symbols, page }: { tab: StripTab; symbols?: 
               <p className="text-muted">No signal here is above "no edge" yet.</p>
             )}
             {context.length ? (
-              <Fold summary={`Tested, no edge after costs (${context.length})`} hint="context only, never picks" inset className="mt-2">
-                <ul>{context.map((r) => <Row key={r.id} r={r} shown={shown} page={page ?? null} />)}</ul>
+              <Fold summary={`Retired (${context.length})`} hint="failed their registered tests: no lean shown, test linked" inset className="mt-2">
+                <ul>{context.map((r) => <Row key={r.id} r={r} shown={shown} page={page ?? null} retired />)}</ul>
               </Fold>
             ) : null}
           </>
