@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "The search finds bets, and both themes pass a contrast check on every test run",
+    changes: [
+      { kind: "feature", text: "Search (Ctrl K or ⌘K): typing three letters or more also lists up to five stored bets that match, each with its exchange, its leading outcome's chance and its verdict (BUY YES, BUY NO or NO BET). Picking one opens the bet list with the question's words in its search box." },
+      { kind: "feature", text: "Bets: the list's search words stay in the address (?bq=), so a searched list can be shared or reloaded as it is." },
+      { kind: "fix", text: "Light theme: red text is a shade darker (#bf3528), so it reads at 4.6 to 1 on the light grey chips, up from 4.49. Every text colour is now checked against every background in both themes, and the chart colours against the cards, each time the tests run." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Price charts show where the verdict read BUY, step by keyboard, and compare with SPY or the sector in one tap",
     changes: [
       { kind: "feature", text: "Price chart: a band along the foot shows the BUY / NOT A BUY verdict on each day of the window (green BUY, grey NOT A BUY, red on a sell reading), with a triangle where it changed and a line counting the BUY days and changes. Each day is the indicator rule read on that day's closes only; the tested board rules are not replayed, and the rule is not tested yet. \"BUY history\" switches it off." },

@@ -1,10 +1,11 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { CornerDownLeft, FileText, FlaskConical, History, LayoutGrid, LineChart, Pin, Rows3, Search, Server, X } from "lucide-react";
+import { CornerDownLeft, FileText, FlaskConical, History, LayoutGrid, LineChart, Pin, Rows3, Search, Server, Ticket, X } from "lucide-react";
 import { searchUniverse, type Found } from "@/lib/screener.functions";
 import { loadRegister } from "@/lib/model.functions";
+import { loadQuestions } from "@/lib/bets.functions";
 import { navItem, type Tab } from "@/lib/nav";
-import { changeAnchor, flatten, marketSectionEntries, marketWords, norm, rankPalette, sectionEntries, sourceAnchor, subTabEntries, splitSymbolQuery, testAnchor, type PaletteEntry, type PaletteGroup } from "@/lib/palette";
+import { betEntry, changeAnchor, flatten, marketSectionEntries, marketWords, norm, rankPalette, sectionEntries, sourceAnchor, subTabEntries, splitSymbolQuery, testAnchor, type PaletteEntry, type PaletteGroup } from "@/lib/palette";
 
 /**
  * The command palette (UI/UX round 4, 2026-12-08; owner: "Info is still hard to find"). Cmd/Ctrl-K, "/" or the
@@ -24,7 +25,7 @@ let extrasRead: Promise<Extras> | null = null;
 
 const KIND_WORD: Record<BoardQuote["kind"], string> = { equity: "Stock or fund", crypto: "Coin", futures: "Future", fx: "Currency" };
 
-const ICON: Record<string, typeof Search> = { page: LayoutGrid, section: Rows3, market: LineChart, "market-section": LineChart, test: FlaskConical, source: Server, change: FileText, pinned: Pin, recent: History };
+const ICON: Record<string, typeof Search> = { bet: Ticket, page: LayoutGrid, section: Rows3, market: LineChart, "market-section": LineChart, test: FlaskConical, source: Server, change: FileText, pinned: Pin, recent: History };
 
 export function marketEntry(q: BoardQuote, boost = 0, sector?: string): PaletteEntry {
   return {
@@ -81,6 +82,9 @@ export function CommandPalette({
   const listId = useId();
   const search = useServerFn(searchUniverse);
   const fetchRegister = useServerFn(loadRegister);
+  // ux1: stored bets matching the words, from the site's own bet search (the store, never the exchanges), after a pause.
+  const fetchQuestions = useServerFn(loadQuestions);
+  const [bets, setBets] = useState<PaletteEntry[]>([]);
 
   useEffect(() => {
     if (!open) return;
@@ -140,6 +144,24 @@ export function CommandPalette({
     };
   }, [open, marketWord, search]);
 
+  const betWords = norm(query).length >= 3 && !split?.symbol ? query.trim().slice(0, 80) : "";
+  useEffect(() => {
+    if (!open || !betWords) {
+      setBets([]);
+      return;
+    }
+    let stale = false;
+    const timer = window.setTimeout(() => {
+      void fetchQuestions({ data: { q: betWords, sort: "volume" } })
+        .then((r) => !stale && setBets(r.unavailable ? [] : r.rows.slice(0, 5).map((row, i) => betEntry(row, i))))
+        .catch(() => !stale && setBets([]));
+    }, 320);
+    return () => {
+      stale = true;
+      window.clearTimeout(timer);
+    };
+  }, [open, betWords, fetchQuestions]);
+
   const groups: PaletteGroup[] = useMemo(() => {
     // nav2: a page's sub-tabs lead its sections (they are the shorter way in).
     const secs = [...subTabEntries(), ...sectionEntries(sections)];
@@ -177,10 +199,10 @@ export function CommandPalette({
         marketSectionEntries(target, split.rest, fund).forEach((e, i) => extra.push({ ...e, boost: 140 - i }));
       }
     }
-    const all = [...pages, ...secs, ...extra, ...recentEntries.filter((e) => !extra.some((x) => x.key === e.key)), ...(extras ? [...extras.tests, ...extras.sources, ...extras.changes] : [])];
+    const all = [...pages, ...secs, ...extra, ...bets, ...recentEntries.filter((e) => !extra.some((x) => x.key === e.key)), ...(extras ? [...extras.tests, ...extras.sources, ...extras.changes] : [])];
     return rankPalette(all, q, { pinned, recent });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, pages, sections, board, found, extras, pinned, recent, recentEntries, split?.symbol, split?.rest, marketWord]);
+  }, [query, pages, sections, board, found, extras, pinned, recent, recentEntries, split?.symbol, split?.rest, marketWord, bets]);
   const flat = flatten(groups);
   useEffect(() => setAt(0), [query]);
   useEffect(() => {
@@ -225,7 +247,7 @@ export function CommandPalette({
             aria-expanded="true"
             aria-controls={listId}
             aria-activedescendant={flat.length ? `${listId}-${at}` : undefined}
-            aria-label="Search pages, sections, markets, tests, sources and changes"
+            aria-label="Search pages, sections, markets, bets, tests, sources and changes"
             placeholder="Search: AAPL dark pool, buying windows, cattle, earnings, a test…"
             autoComplete="off"
             spellCheck={false}

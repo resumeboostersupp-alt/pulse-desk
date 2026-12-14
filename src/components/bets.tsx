@@ -26,6 +26,7 @@ import { Chance } from "@/components/ui/chance";
 import { Status } from "@/components/ui/status";
 import { Fold } from "@/components/ui/fold";
 import { View, ViewBar, openPanel, useViewLive } from "@/components/ui/page-views";
+import { BET_SEARCH_EVENT, betQueryOf, takeBetSearch, withBetQuery } from "@/lib/bet-search-request";
 import { chancePct, moveBesideLive, storedWhen } from "@/components/ui/bet-format";
 import { WrongRecord } from "@/components/bet-accuracy";
 import { LiveQuote } from "@/components/ui/live-quote";
@@ -226,6 +227,23 @@ export function BetsPage({ only, onOpenTests, eventsExtra, recordExtra }: { only
     }, 350);
     return () => window.clearTimeout(timer);
   }, [typed]);
+  // ux1: the site search's bet hits (and a shared ?bq= address) open this list with their words typed in.
+  useEffect(() => {
+    const take = () => {
+      const w = takeBetSearch();
+      if (w != null) setTyped(w);
+    };
+    const fromAddress = betQueryOf(window.location.search);
+    if (fromAddress) setTyped(fromAddress);
+    take();
+    window.addEventListener(BET_SEARCH_EVENT, take);
+    return () => window.removeEventListener(BET_SEARCH_EVENT, take);
+  }, []);
+  // The searched words stay in the address, so the list can be shared or reloaded as it is.
+  useEffect(() => {
+    const next = withBetQuery(window.location.href, q);
+    if (next && next !== `${window.location.pathname}${window.location.search}${window.location.hash}`) window.history.replaceState(window.history.state, "", next);
+  }, [q]);
   // A ranking order already keeps out what is settled, and a search or the starred list shows exactly what was asked for.
   const keepSettled = decided || watching || !!q || sort === "movers" || sort === "sure" || sort === "open" || sort === "payout";
   /** The last live read that answered, kept so the timed re-read of the stored list does not drop it (audit M10). */

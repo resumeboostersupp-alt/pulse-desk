@@ -8,7 +8,7 @@
 import { NAV, familyOf, type Tab } from "./nav.ts";
 import { ALL_VIEW, viewEntries } from "./page-views.ts";
 
-export type PaletteKind = "page" | "section" | "market" | "market-section" | "test" | "source" | "change";
+export type PaletteKind = "page" | "section" | "market" | "market-section" | "bet" | "test" | "source" | "change";
 
 export type PaletteEntry = {
   kind: PaletteKind;
@@ -29,24 +29,27 @@ export type PaletteEntry = {
   view?: string;
   /** A market to open (kind "market" and "market-section"). */
   market?: { id: string; symbol: string; name: string; kind: "equity" | "crypto" | "futures" | "fx" };
+  /** ux1: words for the bet list's search box (kind "bet"): the list opens with them typed in. */
+  betQuery?: string;
   /** A short tag on the right (a verdict, a date, a group). */
   tag?: string;
   /** A floor on its match score, for entries the caller already matched (a market found by its symbol). */
   boost?: number;
 };
 
-export const GROUP_ORDER: readonly PaletteKind[] = ["market-section", "market", "page", "section", "test", "source", "change"];
+export const GROUP_ORDER: readonly PaletteKind[] = ["market-section", "market", "page", "section", "bet", "test", "source", "change"];
 export const GROUP_LABEL: Record<PaletteKind, string> = {
   "market-section": "On a market's page",
   market: "Markets",
   page: "Pages",
   section: "Sections",
+  bet: "Bets",
   test: "Registered tests",
   source: "Sources",
   change: "Changelog",
 };
 /** How many of each group a typed search shows at most. */
-export const GROUP_CAP: Record<PaletteKind, number> = { "market-section": 4, market: 6, page: 6, section: 8, test: 5, source: 4, change: 4 };
+export const GROUP_CAP: Record<PaletteKind, number> = { "market-section": 4, market: 6, page: 6, section: 8, bet: 5, test: 5, source: 4, change: 4 };
 
 export const norm = (s: string) =>
   s
@@ -351,3 +354,28 @@ export const sectionSlug = (text: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "")
     .slice(0, 48);
+
+/** One stored question from the site's own bet search (bets.server searchQuestions), as a search hit. */
+export type BetHit = { venue: string; key: string; title: string; category: string; top: ReadonlyArray<{ outcome: string; price: number | null }>; verdict?: { call?: string; outcome?: string | null } | null };
+
+/**
+ * ux1: a bet hit opens the bet list searched for the question's own words. The site's search already matched it, so it
+ * carries a floor score that keeps it under exact page and market matches. The price is the crowd's chance, not advice.
+ */
+export function betEntry(b: BetHit, i = 0): PaletteEntry {
+  const lead = b.top[0];
+  const chance = lead && lead.price != null ? `${lead.outcome ? `${lead.outcome} ` : ""}${Math.round(lead.price * 100)}%` : "no price stored";
+  const venue = b.venue === "kalshi" ? "Kalshi" : b.venue === "polymarket" ? "Polymarket" : b.venue;
+  return {
+    kind: "bet",
+    key: `bet:${b.venue}:${b.key}`,
+    title: b.title,
+    sub: `${venue} · ${b.category || "bet"} · ${chance}`,
+    words: `${b.category} ${b.top.map((t) => t.outcome).join(" ")}`,
+    tab: "bets",
+    view: "questions",
+    betQuery: b.title.slice(0, 80),
+    tag: b.verdict?.call ? `${b.verdict.call}${b.verdict.call !== "NO BET" && b.verdict.outcome ? ` · ${b.verdict.outcome}` : ""}`.slice(0, 28) : undefined,
+    boost: Math.max(30, 70 - i * 5),
+  };
+}
