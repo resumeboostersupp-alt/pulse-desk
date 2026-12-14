@@ -13,6 +13,7 @@
 //      the edge in cents with the test's id. Where none has (today: everywhere) the card says so plainly;
 //   4. money on the table: sets that lock in money, cross-exchange gaps after fees, and Yes+No under $1 after fees.
 // Never sizing, orders or "buy" wording.
+import { gameDayOf, gameState } from "./game-day.ts";
 import { kalshiOrderFee, sureSide } from "./bets.ts";
 import { fieldMayEndWithNoWinner } from "./mispriced.ts";
 import { polymarketFee } from "./bets-strategy.ts";
@@ -740,9 +741,15 @@ export function buildCards(rows: CardBet[], opts: { venue: "kalshi" | "polymarke
     const head = list[0];
     const exclusive = list.some((r) => r.exclusive) && list.length > 1;
     const sorted = [...list].sort((a, b) => (exclusive ? (b.price ?? -1) - (a.price ?? -1) : dollarsDay(b) - dollarsDay(a)) || a.outcome.localeCompare(b.outcome, "en"));
+    // A Polymarket game's side markets (spread, totals) are stored as "<game>: <market>" with the team or "Over" as
+    // the outcome; on one card they read "Pelicans, Pelicans, Over" (betsread). The card takes the game's own title
+    // and each side market keeps its kind beside the outcome.
+    const base = list.map((r) => r.event).reduce((a, b) => (b.length < a.length ? b : a), head.event);
+    const sideOf = (r: CardBet) => (r.event !== base && r.event.startsWith(`${base}: `) ? r.event.slice(base.length + 2) : "");
     const outcomes: CardOutcome[] = sorted.slice(0, CARD_OUTCOMES).map((r) => {
       const there = otherFor(r);
-      return { id: r.id, label: r.outcome || r.event, price: r.price, bid: r.bid, ask: r.ask, volumeDay: r.volumeDay, changeDay: r.changeDay, changeHour: r.changeHour, other: there ? { ...there, afterFees: pairGapShown(r, there, opts.now) } : null };
+      const side = r.outcome ? sideOf(r) : "";
+      return { id: r.id, label: side ? `${r.outcome} (${side})` : r.outcome || r.event, price: r.price, bid: r.bid, ask: r.ask, volumeDay: r.volumeDay, changeDay: r.changeDay, changeHour: r.changeHour, other: there ? { ...there, afterFees: pairGapShown(r, there, opts.now) } : null };
     });
     const onBoth = list.some((r) => otherFor(r) != null);
     if (opts.venue === "both" && head.venue === "kalshi" && onBoth) {
@@ -763,7 +770,7 @@ export function buildCards(rows: CardBet[], opts: { venue: "kalshi" | "polymarke
       key,
       venue: head.venue,
       eventId: head.eventId || head.id,
-      title: head.event,
+      title: list.some((r) => sideOf(r)) ? base : head.event,
       subject,
       url: head.url,
       closesAt: closes,
@@ -785,8 +792,10 @@ export function buildCards(rows: CardBet[], opts: { venue: "kalshi" | "polymarke
     cards.push(card);
   }
   const kept = opts.venue === "both" ? cards.filter((c) => !pairedPoly.has(c.key)) : cards;
-  // Money on the table first, then the most traded.
-  return kept.sort((a, b) => (b.money.length ? 1 : 0) - (a.money.length ? 1 : 0) || b.dollarsDay - a.dollarsDay || a.key.localeCompare(b.key));
+  // A Kalshi game played on an earlier day (New York) waits about three days for its result: after every event still
+  // to be decided (betsread; debug2 B3). Then money on the table first, then the most traded.
+  const played = (c: EventCard) => { const d = gameDayOf(c.venue, c.eventId, c.closesAt); return d != null && gameState(d, opts.now) === "played" ? 1 : 0; };
+  return kept.sort((a, b) => played(a) - played(b) || (b.money.length ? 1 : 0) - (a.money.length ? 1 : 0) || b.dollarsDay - a.dollarsDay || a.key.localeCompare(b.key));
 }
 
 // ------------------------------------------------------------------ today's opportunities

@@ -21,6 +21,7 @@ import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Fold } from "@/components/ui/fold";
 import { Status } from "@/components/ui/status";
 import { closesText } from "@/components/ui/bet-format";
+import { gameWhenText } from "@/lib/plain/say-b";
 import { fmtSigned } from "@/components/ui/format";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket", both: "Both exchanges" };
@@ -292,7 +293,7 @@ function MarketLine({ row, open, onToggle, extra }: { row: BoardRowOut; open: bo
           <span className="block text-sm leading-snug">{label(row)}</span>
           <span className="mt-0.5 block text-xs text-muted">
             {extra ? <>{extra} · </> : null}
-            {cents(row.bid)}/{cents(row.ask)} · spread {cents(row.spread, 1)} · {volText(row)} 24h{row.openInterest != null && row.venue === "kalshi" ? ` · ${count(row.openInterest)} open` : ""}{row.changeDay != null && Math.abs(row.changeDay) >= 0.005 ? ` · ${row.changeDay > 0 ? "+" : "−"}${Math.abs(row.changeDay * 100).toFixed(0)} pts in a day` : ""} · <span suppressHydrationWarning>{closesText(row.closesAt)}</span>
+            {cents(row.bid)}/{cents(row.ask)} · spread {cents(row.spread, 1)} · {volText(row)} 24h{row.openInterest != null && row.venue === "kalshi" ? ` · ${count(row.openInterest)} open` : ""}{row.changeDay != null && Math.abs(row.changeDay) >= 0.005 ? ` · ${row.changeDay > 0 ? "+" : "−"}${Math.abs(row.changeDay * 100).toFixed(0)} pts in a day` : ""} · <span suppressHydrationWarning>{gameWhenText(row.venue, row.eventId || row.id, row.closesAt, Date.now()) ?? closesText(row.closesAt)}</span>
             {row.other ? <> · gap after fees <span className="font-mono">{row.other.afterFees == null ? "–" : fmtSigned(row.other.afterFees * 100, 1, "¢")}</span></> : null}
           </span>
           <FairLine row={row} />

@@ -20,7 +20,7 @@ import { Fold } from "@/components/ui/fold";
 import { Status } from "@/components/ui/status";
 import { closesText } from "@/components/ui/bet-format";
 import { MediaSection, ReadingChip, SentimentSection } from "@/components/bet-media-sections";
-import { FEW_SOURCES, coverageBucket, coverageWords } from "@/lib/plain/say-b";
+import { FEW_SOURCES, coverageChipText, coverageWords, gameWhenText } from "@/lib/plain/say-b";
 import { ViewChip } from "@/components/bet-outside-view";
 import { SORT_WORD, VIEW_SORTS, type ViewRow, type ViewSort } from "@/lib/bet-outside/view-board";
 import { OUTSIDE_VIEW_TESTS } from "@/lib/bet-outside/outside-view";
@@ -102,7 +102,7 @@ function Card({ card, paths, reading, onEdge, showVenue }: { card: EventCard; pa
         <p className="text-xs text-muted" suppressHydrationWarning>
           {card.subject}
           {showVenue ? ` · ${VENUE[card.venue]}` : ""}
-          {card.onBoth ? ` · also on ${otherVenue}` : ""} · {lower(closesText(card.closesAt))} · {usd(card.dollarsDay)} traded today{card.openInterest != null ? ` · ${count(card.openInterest)} open interest` : ""}
+          {card.onBoth ? ` · also on ${otherVenue}` : ""} · <span suppressHydrationWarning>{lower(gameWhenText(card.venue, card.eventId, card.closesAt, Date.now()) ?? closesText(card.closesAt))}</span> · {usd(card.dollarsDay)} traded today{card.openInterest != null ? ` · ${count(card.openInterest)} open interest` : ""}
         </p>
         <h3 className="mt-0.5 text-base font-semibold leading-snug">
           {card.url ? (
@@ -300,7 +300,7 @@ function CoverageChip({ media: m }: { media: ValueBoard["readings"][string]["med
   const n = m.state === "coverage" ? (m.nWindow ?? m.n14) : 0;
   return (
     <span className={`shrink-0 rounded-full border px-1.5 text-[11px] ${n < FEW_SOURCES ? "border-border text-muted" : "border-primary/40 text-fg"}`} title={coverageWords({ n, days: m.windowDays ?? 14, newest: m.newest ?? null, nowMs: Date.now() })}>
-      {coverageBucket(n)} {n === 1 ? "article" : "articles"}
+      {coverageChipText(n)}
     </span>
   );
 }
@@ -315,7 +315,7 @@ function EventLine({ card, reading, row, showVenue }: { card: EventCard; reading
         <span className="flex min-w-0 items-center gap-x-2 text-xs text-muted" suppressHydrationWarning>
           <span className="min-w-0 truncate">
             {card.subject}
-            {showVenue ? ` · ${VENUE[card.venue]}` : ""} · {lower(closesText(card.closesAt))} · {usd(card.dollarsDay)} today
+            {showVenue ? ` · ${VENUE[card.venue]}` : ""} · <span suppressHydrationWarning>{lower(gameWhenText(card.venue, card.eventId, card.closesAt, Date.now()) ?? closesText(card.closesAt))}</span> · {usd(card.dollarsDay)} today
           </span>
           {card.money.length > 0 && <span className="shrink-0 rounded-full border border-up/50 px-1.5 text-[11px] font-medium text-up" title="A set of bets on this event paid more than it cost at the last check; open the card for the figures."><span aria-hidden="true">● </span>money on the table</span>}
           {card.site.state === "pick" && <span className="shrink-0 rounded-full border border-up/50 px-1.5 text-[11px] font-medium text-up" title="A registered test passed for this kind of question; open the card for the pick and its test.">site pick</span>}

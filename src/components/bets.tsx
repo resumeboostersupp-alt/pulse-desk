@@ -25,6 +25,7 @@ import { Status } from "@/components/ui/status";
 import { Fold } from "@/components/ui/fold";
 import { View, ViewBar, openPanel } from "@/components/ui/page-views";
 import { chancePct, closesText, moveBesideLive, storedWhen } from "@/components/ui/bet-format";
+import { gameWhenText } from "@/lib/plain/say-b";
 import { WrongRecord } from "@/components/bet-accuracy";
 import { LiveQuote } from "@/components/ui/live-quote";
 import { betUnderlying } from "@/lib/bet-underlying";
@@ -68,7 +69,7 @@ function Question({ row, rank, open, onToggle, watched, onWatch, showVenue = tru
           <span className="min-w-0">
             <span className="block text-sm font-medium leading-snug group-hover:text-primary">{rank != null && <span className="mr-1.5 font-mono text-muted">#{rank}</span>}{row.title}</span>
             <span className="mt-1 block text-[13px] leading-snug text-muted">
-              <span className="text-fg/80" suppressHydrationWarning>{closesText(row.closesAt)}</span> · {amount(row.venue, row.volumeDay)} traded in the last day{typeof row.volume === "number" && Number.isFinite(row.volume) && row.volume > 0 ? ` · ${amount(row.venue, row.volume)} since it opened` : ""}{showVenue ? ` · ${VENUE[row.venue] ?? row.venue}` : ""}
+              <span className="text-fg/80" suppressHydrationWarning>{gameWhenText(row.venue, row.key, row.closesAt, Date.now()) ?? closesText(row.closesAt)}</span> · {amount(row.venue, row.volumeDay)} traded in the last day{typeof row.volume === "number" && Number.isFinite(row.volume) && row.volume > 0 ? ` · ${amount(row.venue, row.volume)} since it opened` : ""}{showVenue ? ` · ${VENUE[row.venue] ?? row.venue}` : ""}
               {stored ? <span className="ml-1.5 rounded bg-surface-2 px-1 text-xs text-muted" title="The exchange did not give a live price for this question just now">stored price, {stored}</span> : null}
             </span>
             {under && (

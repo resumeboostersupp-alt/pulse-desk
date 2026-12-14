@@ -4,6 +4,7 @@
 import { inHundredWords, placeOnly } from "./scale.ts";
 import { trustFor, type Trust, type TrustKind } from "./trust.ts";
 import { dayShort } from "./dates.ts";
+import { gameDayOf, gameState, dayWords } from "../game-day.ts";
 import type { PlainLine } from "./say.ts";
 
 const fin = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
@@ -207,3 +208,22 @@ export function coverageWords(c: CoverageIn): string {
 export type CoverageBucket = "0" | "1-2" | "3-5" | "6+";
 export const COVERAGE_BUCKETS: readonly CoverageBucket[] = ["0", "1-2", "3-5", "6+"];
 export const coverageBucket = (n: number | null | undefined): CoverageBucket => (!fin(n) || n <= 0 ? "0" : n <= 2 ? "1-2" : n <= 5 ? "3-5" : "6+");
+
+/** The board's coverage chip: "No articles", "1-2 articles", "3-5 articles", "6+ articles" (a bucket is never "1-2 article"). */
+export function coverageChipText(n: number | null | undefined): string {
+  const b = coverageBucket(n);
+  return b === "0" ? "No articles" : `${b} articles`;
+}
+
+/**
+ * When a Kalshi game is decided, in place of its close time (the market stays open about three days after the game):
+ * "Game on Dec 15; settles after the result", "Game today (Dec 13); …", "Played Dec 12; waiting for the official
+ * result". Null for anything that is not a game, which keeps its close time. `key` is a question key ("e:" or "b:"
+ * and the ticker) or a ticker.
+ */
+export function gameWhenText(venue: string, key: string, closesAt: string | null, nowMs: number): string | null {
+  const day = gameDayOf(venue, key.replace(/^[eb]:/, ""), closesAt);
+  if (!day) return null;
+  const state = gameState(day, nowMs);
+  return state === "played" ? `Played ${dayWords(day)}; waiting for the official result` : state === "today" ? `Game today (${dayWords(day)}); settles after the result` : `Game on ${dayWords(day)}; settles after the result`;
+}
