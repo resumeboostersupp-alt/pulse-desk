@@ -55,7 +55,7 @@ export function adjustedPrior(prevClose: number, ev: DayEvents | null | undefine
   return prevClose / s - d;
 }
 
-export function eodTruth(quotes: readonly TruthQuote[], eod: ReadonlyMap<string, ReadonlyMap<string, number>>, nowMs: number, tally: Record<string, number> = {}, events: ReadonlyMap<string, ReadonlyMap<string, DayEvents>> = new Map()): TruthFinding[] {
+export function eodTruth(quotes: readonly TruthQuote[], eod: ReadonlyMap<string, ReadonlyMap<string, number>>, nowMs: number, tally: Record<string, number> = {}, events: ReadonlyMap<string, ReadonlyMap<string, DayEvents>> = new Map(), usualDividend: ReadonlyMap<string, number> = new Map()): TruthFinding[] {
   const out: TruthFinding[] = [];
   const count = (r: string) => (tally[r] = (tally[r] ?? 0) + 1);
   const closed = lastClosedSession(nowMs);
@@ -80,11 +80,15 @@ export function eodTruth(quotes: readonly TruthQuote[], eod: ReadonlyMap<string,
       if (gap > tol) {
         // Before the session's own row is stored (it is read six hours after the close), its events may not be known
         // yet: a drop of under 3% from the stored close (a dividend's size) is a warning to look at, not a wrong figure.
-        const unknown = !ev && !days.has(d) && prior < storedPrev && prior > 0.97 * storedPrev;
+        // With no event stored for the day, a gap equal (to the tolerance) to the stock's own usual dividend is an
+        // ex-day the stores have not caught: a warning to look at, not a wrong figure.
+        const usual = usualDividend.get(sym);
+        const likeDividend = !ev && fin(usual) && usual > 0 && Math.abs(storedPrev - usual - prior) <= tol;
+        const unknown = likeDividend || (!ev && !days.has(d) && prior < storedPrev && prior > 0.97 * storedPrev);
         out.push({
           rule: "eod-prior",
           severity: unknown ? "warn" : gap > 3 * tol ? "fail" : "warn",
-          text: `${q.id} day change ${(q.change * 100).toFixed(2)}% is measured from ${prior.toFixed(4)}; Marketstack's stored close for ${prev} is ${storedPrev.toFixed(4)}${evText} (${((prior / ref - 1) * 100).toFixed(2)}% apart)${unknown ? `; ${d}'s row and events are not stored yet (an ex-dividend day would explain it)` : ""}`,
+          text: `${q.id} day change ${(q.change * 100).toFixed(2)}% is measured from ${prior.toFixed(4)}; Marketstack's stored close for ${prev} is ${storedPrev.toFixed(4)}${evText} (${((prior / ref - 1) * 100).toFixed(2)}% apart)${likeDividend ? `; the gap is its usual dividend ${usual}: an ex-dividend day on ${d} no store holds yet` : unknown ? `; ${d}'s row and events are not stored yet (an ex-dividend day would explain it)` : ""}`,
         });
       }
     }

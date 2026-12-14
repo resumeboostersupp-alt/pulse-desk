@@ -158,3 +158,14 @@ test("D10: the Crypto lead line names the day basis its coins are measured on (n
   assert.equal(basisWordsFor([{ kind: "crypto", feed: "BTC-USD" }, { kind: "crypto" }]), "each on its own basis (since 00:00 UTC or over the last 24 hours)");
   assert.equal(basisWordsFor([{ kind: "futures" }]), "from the previous session's close");
 });
+
+test("D1c: with no event stored, a gap equal to the stock's usual dividend is a warning, any other gap still fails", () => {
+  const eod = new Map([["ADP", new Map([["2026-12-10", 316.38], ["2026-12-11", 311.3]])]]);
+  const usual = new Map([["ADP", 1.9]]);
+  const f = eodTruth([q("ADP", 311.3, 314.48)], eod, NOW, {}, new Map(), usual);
+  assert.equal(f.length, 1);
+  assert.equal(f[0].severity, "warn");
+  assert.match(f[0].text, /usual dividend 1\.9/);
+  const off = eodTruth([q("ADP", 311.3, 312.0)], eod, NOW, {}, new Map(), usual);
+  assert.equal(off[0].severity, "fail");
+});
