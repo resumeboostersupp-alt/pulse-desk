@@ -5887,6 +5887,41 @@
       "kill": "If no cell passes, both indicators stay labelled 'context, not a signal' for good and no card names a side from them.",
       "display": "Until judged: both indicators carry 'Context only: not tested as a signal yet' with a link to this entry. A passing cell lets the card say which reading passed and its mean return after fees; it still names no order or size.",
       "barNote": "Registered 2026-12-14 by the betsmedia4 builder with matcher version 4, before any bets run had written a mark under version 4 and before any outcome or later price of such a mark was read. Signals, thresholds, horizons, cells, pass rule, judge date and minimum counts are those of 2026-12-13-bet-media-forward-v3, unchanged; only the matcher version differs (recall: league-aware games, season outcomes, conflicts, macro data, a 30-day window for long-dated questions). Version 4 does not ship unless its shown precision is at least 0.8 on the 300 live pairs and on the new labelled set."
+    },
+    {
+      "id": "2026-12-14-commodity-producer-next-day",
+      "registered": "2026-12-14",
+      "registeredAt": "2026-12-14T01:00Z",
+      "family": "dataaudit2-2026-12-13",
+      "planItem": "owner 2026-12-13: \"lets continue auditing our data and formulas for any advantages we can get\". research/dataaudit2-findings.md, Advantages item 3. Not a model try: nothing is fitted.",
+      "claim": "For every group of src/lib/commodity-companies-data.ts whose measuring series is a futures contract (=F) that settles at least one hour before the 16:00 ET stock close (grains, oilseeds, softs, livestock), the commodity's move on session D predicts the equal-weight next-session (D+1) return of the group's US-listed producers in excess of SPY, with the same sign.",
+      "why": "The Commodities tab shows how producers' shares HAVE moved with each commodity on the same day. Grain and soft futures settle about two hours before the stock close, so part of a late commodity move may reach the shares only the next day. If so, the same-day figures undersell the link; if not, the page says nothing new.",
+      "data": "Daily closes already read by the site's commodity-sensitivity step (two years of Yahoo daily closes for every series and link, kv 'commodity-sens'), and closes_daily for the producers; sessions from the first stored day to the scoring day, US trading days only, a day dropped when any of the three series has no close (no zero fill). Groups: every group whose series is a =F contract with a settlement before 15:00 ET (ZC, ZS, ZW, KE, ZL, ZM, ZO, KC, SB, CT, CC, OJ, LE, GF, HE); energy and metals (settle 14:30 ET for NYMEX energy, 13:30 for COMEX) are a separate, second family member reported beside it. Roll days (the =F series switching contract, from the curve symbols) are dropped.",
+      "test": "Per group and day: x = commodity log move D-1 to D; y = mean producer log return D to D+1 minus SPY's. Pooled over groups with group fixed effects: rank IC of x against y per day averaged over days, Newey-West t (lag 5). Trading read: long the producers basket after the top fifth of commodity up-moves and short after the bottom fifth, held one session, 10 basis points a side.",
+      "passRule": "Scored once, on the first day the integrator runs it on the deployed server (no outcome seen before). PASS (grains and softs family member) when mean rank IC >= 0.03 with t >= 3.0 (found by reasoning, but held to the search bar because the groups were chosen after reading the code) AND the trading read's mean after costs > 0 in both halves of the sample in time order. Energy and metals are reported with their own figures and judged by the same bar; Benjamini-Hochberg at q = 0.10 across the two members. Fewer than 250 shared days: TOO FEW TO TELL.",
+      "costs": "10 basis points a side on the producers basket and on SPY (two legs a day).",
+      "mustAlsoReport": "Days, groups and producers counted; IC by group; the same IC for D (same day) as a reference; days dropped as roll days or missing closes.",
+      "power": "About 15 groups x ~480 shared days; most groups have 2 to 6 listed producers, some foreign listings with their own closes (left out: non-US close times).",
+      "kill": "No other horizon, threshold, group list or cost after scoring; any change is a new entry. A pass licenses one line on the Commodities companies section: 'a late move in this commodity has reached its producers the next day (tested, figures)', never an order, a size or advice.",
+      "display": "Commodities tab, 'Who has moved with each commodity' method note: 'Next-day link: not yet tested' until scored, then the verdict with its figures.",
+      "barNote": "Registered by the dataaudit2 builder from code reading only (commodity-companies*.ts, the settlement times). No commodity or producer return has been computed for this question on this machine or elsewhere."
+    },
+    {
+      "id": "2026-12-14-index-yield-range-coverage",
+      "registered": "2026-12-14",
+      "registeredAt": "2026-12-14T01:00Z",
+      "family": "dataaudit2-2026-12-13",
+      "planItem": "research/dataaudit2-findings.md, Advantages item 4 (index pages open with their own kind after dataaudit2 W2). Rules: the passed conformal range entries of models5 stage A are not changed; this asks whether the same method covers indexes and Treasury yields.",
+      "claim": "The 80% 5- and 20-session conformal ranges of the models5 asset method (same calibration window, same EWMA lambda 0.94, same finite-sample ranks), applied unchanged to the site's world stock indexes and the four Treasury yields (WORLD_INDEXES and TREASURY_YIELDS of src/lib/market-lists.ts), cover 80% of the realised moves.",
+      "why": "Index and yield pages now open as their own kind and carry no range. A range is the reading that passed for stocks and assets; if its coverage holds on indexes and yields, those pages can show it with its measured coverage.",
+      "data": "Yahoo daily closes for each index and yield (range=10y, read by the site's existing series reader on the deployed server, one read per symbol), point-in-time: the range for day D uses closes up to D only. Out-of-sample from the first day with the method's full calibration window. Yields on their level changes (the range is for the level, in points), indexes on log returns.",
+      "test": "For each horizon h in {5, 20}: share of (symbol, day) where the realised move lies inside the range issued on day D, pooled, with a block bootstrap (blocks of h days) 95% interval; the same per symbol (reported).",
+      "passRule": "Scored once by the integrator on the deployed server. PASS when the pooled coverage is between 78% and 82% at both horizons and its bootstrap interval contains 80%, for indexes and yields judged separately. A member that passes may show the range with its coverage; one that fails shows none.",
+      "costs": "None: a statement about a range's accuracy, not a trade.",
+      "mustAlsoReport": "Days and symbols counted per horizon; coverage per symbol; the mean width; symbols with fewer than the calibration window.",
+      "kill": "No other lambda, window, alpha or symbol list after scoring; any change is a new entry. Never a direction word.",
+      "display": "Index and yield market pages: no range until scored; then the range with 'covers x% of N past moves' or nothing.",
+      "barNote": "Registered by the dataaudit2 builder before any index or yield range was computed."
     }
   ]
 }
