@@ -93,3 +93,14 @@ Changed. Under each ranked list (Most bought, Most sold): "Of these N with a pri
 S&P 500 since the first disclosure; the median is Y points better/worse" (aheadOfSpy in congress-trades.ts: the same
 stored close and live price as each row; median of an even count is the mean of the middle two). Test: 1.
 Insider (Form 4) figures live on the stock pages (analyst-insider), not on this tab: not changed in this round.
+
+## Dividends
+
+Found (live check dividends/yield, 53 of 413 cells "–"; dividends/safety 2 of 39): "Raises in a row" printed "–" for
+a payer with no raise in the last complete year (20 rows; a real 0), Flags printed "–" for a row with no flag (26),
+Forward yield "–" for payers whose amounts vary (9, already titled), payout "–" where no SEC dividend figures are stored
+(already titled). ORI, DDS and PGR stood near the top of "Highest yield now" on one-off payments (trailing 9.93%, 7.77%,
+6.23%; forward 3.33%, 0.26%, 0.18%). The ticker and its structure badge read as one word to a screen reader ("DXREIT").
+Changed. streakText writes 0 as "0" (dividends.test.ts updated: it pinned "–" for 0); Flags reads "none"; a space
+between ticker and badge. New column "Regular yield" on Highest yield now = (paid in 12 months − specials) / latest
+close (regularYield, dividends.ts), amber where a special is in the trailing figure; sortable like the others. Test: 1.

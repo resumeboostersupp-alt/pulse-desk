@@ -694,4 +694,10 @@ export function passes(r: DivRow, f: DivFilters): boolean {
 }
 
 /** The streak as shown: "7", or "11+" when it fills the stored window. */
-export const streakText = (n: number, plus: boolean): string => (n <= 0 ? "–" : `${n}${plus ? "+" : ""}`);
+// tabs7: a run of 0 is a figure (no raise in the last complete year), written "0", never a dash.
+export const streakText = (n: number, plus: boolean): string => (n < 0 || !Number.isFinite(n) ? "–" : `${n}${plus ? "+" : ""}`);
+
+/** tabs7: the trailing yield without the one-off payments: (paid in 12 months − specials) / price. Null without a price. */
+export function regularYield(ttm: number, special: number, price: number | null | undefined): number | null {
+  return price != null && price > 0 && Number.isFinite(ttm) && Number.isFinite(special) && ttm >= special ? (ttm - special) / price : null;
+}

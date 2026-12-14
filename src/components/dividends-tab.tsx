@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadDividendDetail, loadDividends, type DividendDetail, type DividendsLoad, type DivRow } from "@/lib/dividends.functions";
-import { CAP_BANDS, DESCRIPTIVE, FORM_LABEL, FORM_TEXT, NO_FILTERS, STREAK_BANDS, TRAP_LABEL, TR_CONVENTION, YIELD_BANDS, passes, streakText, trapText, type CapBand, type DivFilters, type Form, type Freq, type Structure, type TrapCode, type YieldBand } from "@/lib/dividends";
+import { CAP_BANDS, DESCRIPTIVE, FORM_LABEL, FORM_TEXT, NO_FILTERS, STREAK_BANDS, TRAP_LABEL, TR_CONVENTION, YIELD_BANDS, passes, regularYield, streakText, trapText, type CapBand, type DivFilters, type Form, type Freq, type Structure, type TrapCode, type YieldBand } from "@/lib/dividends";
 import { View } from "@/components/ui/page-views";
 import { WindowedTable } from "@/components/ui/windowed-table";
 import { DetailDrawer } from "@/components/ui/detail-drawer";
@@ -52,7 +52,7 @@ const payoutCell = (r: DivRow) =>
   : <span title={`Dividends paid over net income / over free cash flow, twelve months to ${r.secEnd} (SEC filings).${r.poNote === "loss" ? " A dash beside a loss: the base was zero or negative." : ""}`} className={(r.poE != null && r.poE > 1) || (r.poF != null && r.poF > 1) || r.poNote === "loss" ? "text-warn" : ""}>{r.poE == null ? (r.poNote === "loss" ? "loss" : "–") : lvl(r.poE, 0)} / {r.poF == null ? (r.poNote === "loss" ? "neg." : "–") : lvl(r.poF, 0)}</span>;
 
 function Flags({ r }: { r: DivRow }) {
-  if (!r.traps.length) return <span className="text-muted">–</span>;
+  if (!r.traps.length) return <span className="text-xs text-muted" title="No flag raised for this payer">none</span>;
   return (
     <span className="flex flex-wrap gap-1">
       {r.traps.map((t) => (<Pill key={t} tone="down" title={trapText(t, r)}>{TRAP_LABEL[t]}</Pill>))}
@@ -65,6 +65,7 @@ const C: Record<string, Col> = {
   n: { key: "n", label: "Name", numeric: false, value: (r) => r.n, cell: (r) => <span className="block max-w-[13rem] truncate text-muted" title={`${r.n}${r.sec ? ` · ${r.sec}` : ""} · ${r.kind}`}>{r.n}</span> },
   p: { key: "p", label: "Price", numeric: true, right: true, title: "The latest stored regular-session close", value: (r) => r.p, cell: (r) => money(r.p) },
   yT: { key: "yT", label: "Trailing yield", numeric: true, right: true, title: "Every payment with an ex-dividend day in the 365 days to the read day, over the latest stored close. Specials are included here and marked.", value: (r) => r.yT, cell: (r) => <span className="font-semibold">{lvl(r.yT, 2)}</span> },
+  yR: { key: "yR", label: "Regular yield", numeric: true, right: true, title: "The trailing yield without one-off (special) payments: paid in the last 12 months less the specials, over the latest stored close. Where it is far below the trailing yield, the trailing figure rests on a one-off.", value: (r) => regularYield(r.ttm, r.special, r.p), cell: (r) => { const v = regularYield(r.ttm, r.special, r.p); return v == null ? <span className="text-muted" title="No stored close for this listing">–</span> : <span className={r.special > 0 ? "text-warn" : ""}>{lvl(v, 2)}</span>; } },
   yF: { key: "yF", label: "Forward yield", numeric: true, right: true, title: "The latest regular payment times the payments in a year at the payer's usual rhythm, over the latest stored close. Specials are left out. No figure for a payer whose amounts vary, whose payment is overdue, or with no fixed rhythm.", value: (r) => r.yF, cell: (r) => (r.yF == null ? <span className="text-muted" title={r.variable ? "Amounts vary from payment to payment: no fixed rate to annualise" : "No fixed rhythm, or the payment is overdue"}>–</span> : lvl(r.yF, 2)) },
   ttm: { key: "ttm", label: "Paid in 12 months", numeric: true, right: true, title: "Cash per share over the 365 days to the read day (on today's share basis)", value: (r) => r.ttm, cell: (r) => <>{money(r.ttm)}{r.special > 0 ? <span className="ml-1 text-warn" title={`${money(r.special)} of it was one-off (special) payments`}>*</span> : null}</> },
   freq: { key: "freq", label: "Paid", numeric: false, title: "The payer's usual rhythm, from the gaps between its last twelve regular payments", value: (r) => r.freq, cell: (r) => <span className="text-muted">{r.freq}{r.variable ? ", varies" : ""}</span> },
@@ -149,7 +150,9 @@ function Table({ def, rows, onOpen, day }: { def: ViewDef; rows: readonly DivRow
                 col.key === "s" ? (
                   <td key="s" className="whitespace-nowrap py-1.5 pr-3">
                     <button type="button" onClick={(e) => { e.stopPropagation(); onOpen(r.s, shown); }} aria-label={`${r.s}: open its dividend history`} className="font-mono font-semibold text-fg underline decoration-border underline-offset-2 hover:decoration-fg">{r.s}</button>
+                    {r.kind !== "Stock" && " "}
                     {r.kind !== "Stock" && <span className="ml-1 rounded bg-primary/15 px-1 text-[10px] text-fg">{r.kind}</span>}
+                    {r.form && " "}
                     {r.form && <span className="ml-1 rounded bg-primary/15 px-1 text-[10px] text-fg" title={FORM_TEXT[r.form]}>{r.form}</span>}
                   </td>
                 ) : (
@@ -366,7 +369,7 @@ export function DividendsTab() {
   const defs: ViewDef[] = [
     {
       k: "yield", simple: "s n p yT flags", title: "Highest yield now", sort: { key: "yT", dir: "desc" },
-      cols: cols("s n p yT yF ttm freq last po streak tr5 flags"),
+      cols: cols("s n p yT yR yF ttm freq last po streak tr5 flags"),
       what: <>The dividend as a share of today&apos;s price. A high yield is as often a warning as a reward: it rises when the price falls, and it counts payments that may not repeat. Flags say which; a flagged row is never hidden. Press a row for its history.</>,
       foot: <>Trailing yield: every payment with an ex-dividend day in the 365 days to the day the listing was read, over the {day} close. Forward yield: the latest regular payment annualised at the payer&apos;s usual rhythm, one-off payments left out (* marks a twelve months that includes one). {DESCRIPTIVE}</>,
     },

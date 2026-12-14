@@ -239,3 +239,23 @@ test("congress: a list's summary counts the stocks ahead of the S&P 500 since th
   const src = readFileSync(new URL("../components/congress-trades.tsx", import.meta.url), "utf8");
   assert.match(src, /aheadOfSpy\(/);
 });
+
+// ---------------------------------------------------------------- Dividends
+// Live check dividends/yield: 53 of 413 cells "–". "Raises in a row" printed "–" for a payer with no raise last year
+// (a real 0, not a missing figure); Flags printed "–" for a clean row. ORI, DDS and PGR sat near the top of "Highest yield
+// now" on one-off payments (trailing 9.93%, 7.77%, 6.23% against forward 3.33%, 0.26%, 0.18%).
+test("dividends: the regular yield leaves the one-off payments out of the trailing twelve months", async () => {
+  const { regularYield, streakText } = await import("./dividends.ts");
+  // ORI: $3.76 paid in 12 months, $2.50 of it special, price $37.86 → 1.26 / 37.86.
+  assert.ok(Math.abs((regularYield(3.76, 2.5, 37.86) as number) - 1.26 / 37.86) < 1e-12);
+  assert.equal(regularYield(2.04, 0, 10.08), 2.04 / 10.08);
+  assert.equal(regularYield(1, 0, 0), null);
+  assert.equal(regularYield(1, 2, 10), null);
+  // A streak of 0 is a figure: no raise in the last complete year.
+  assert.equal(streakText(0, false), "0");
+  assert.equal(streakText(7, false), "7");
+  const src = readFileSync(new URL("../components/dividends-tab.tsx", import.meta.url), "utf8");
+  assert.match(src, /yR: \{ key: "yR", label: "Regular yield"/);
+  assert.match(src, /cols\("s n p yT yR yF/);
+  assert.match(src, /title="No flag raised for this payer">none/);
+});

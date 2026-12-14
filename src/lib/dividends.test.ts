@@ -314,7 +314,8 @@ test("the filters: sector, structure, rhythm, yield, streak, flags and search; t
   assert.equal(passes(row, { ...NO_FILTERS, flags: "flagged" }), false);
   assert.equal(passes(row, { ...NO_FILTERS, flags: "clean", search: "steady" }), true);
   assert.equal(passes(row, { ...NO_FILTERS, search: "zzz" }), false);
-  assert.deepEqual([streakText(0, false), streakText(7, false), streakText(10, true)], ["–", "7", "10+"]);
+  // tabs7: a run of 0 now reads "0" (a figure), not a dash.
+  assert.deepEqual([streakText(0, false), streakText(7, false), streakText(10, true)], ["0", "7", "10+"]);
   assert.deepEqual([row.streak, row.streakPlus], [10, true]);
 });
 
