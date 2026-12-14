@@ -61,3 +61,30 @@ export const loadModelRating = createServerFn({ method: "POST" })
       return { ...empty, unavailable: `The ratings could not be read (${e instanceof Error ? e.message.slice(0, 80) : "error"}).` };
     }
   });
+
+/** learn1: the Research view (Sources > Research): the shipped model's held-out report and today's live counts. */
+export type ResearchHorizon = Omit<import("./wl-results-type").WlHorizon, "final"> & { finalThrough: string };
+export type ResearchAnswer = {
+  results: { version: string; generatedAt: string; data: import("./wl-results-type").WlResults["data"]; horizons: ResearchHorizon[] } | null;
+  live: { day: string; rated: number; counts: Record<string, number>; heldBack: number; regimes: string[] } | null;
+  verdict: { verdict: string; judgedOn: string } | null;
+  unavailable: string | null;
+};
+
+export const loadResearch = createServerFn({ method: "GET" }).handler(async (): Promise<ResearchAnswer> => {
+  try {
+    const { wlResults } = await import("@/lib/learn/wl-model-results");
+    if (!wlResults || wlResults.smoke) return { results: null, live: null, verdict: null, unavailable: "The winners and losers model's history run is not in this build yet." };
+    const [{ getSql }, R, G] = await Promise.all([import("@/lib/db"), import("@/lib/learn/ratings.server"), import("@/lib/learn/wl-grade.server")]);
+    const sql = await getSql();
+    const [view, v] = await Promise.all([R.readRatings(sql).catch(() => null), G.readWlVerdict(sql).catch(() => null)]);
+    return {
+      results: { version: wlResults.version, generatedAt: wlResults.generatedAt, data: wlResults.data, horizons: wlResults.horizons.map(({ final, ...h }) => ({ ...h, finalThrough: final.through })) },
+      live: view ? { day: view.day, rated: view.rated, counts: view.counts, heldBack: view.heldBack, regimes: view.regimes } : null,
+      verdict: v ? { verdict: v.verdict, judgedOn: v.judgedOn } : null,
+      unavailable: null,
+    };
+  } catch (e) {
+    return { results: null, live: null, verdict: null, unavailable: `Could not be read (${e instanceof Error ? e.message.slice(0, 80) : "error"}).` };
+  }
+});
