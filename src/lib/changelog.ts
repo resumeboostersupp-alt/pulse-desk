@@ -13,9 +13,9 @@ export const CHANGELOG: Release[] = [
     changes: [
       { kind: "fix", text: "Every tab: a change that rounds to zero is written 0, not −0 (\"−0 pts today\" on Bets); 22 formatters now share one rule with the true minus sign." },
       { kind: "fix", text: "Buy and Model, the picks' yearly figures: each 'a year' figure names its basis (the average month × 12, not compounded) wherever it appears, including the picks history's buy and avoid headlines." },
-      { kind: "improvement", text: "Swing, Bollinger squeeze bands: Avg volume was empty on all 50 rows (stocks priced by Yahoo get no Marketstack volume). It now falls back to FINRA's average daily volume from the stored short-interest file, marked F with the file's date on hover." },
-      { kind: "improvement", text: "Cheap stocks and Squeeze watch: Next catalyst says 'none on file' when the calendar was read and holds nothing for the stock, or 'not covered' when the calendar does not reach it, instead of a dash on every row." },
-      { kind: "improvement", text: "Track record: the model leaderboard's Live skill says 'not read yet (N graded)' or 'no live record', and the ranges' Below / above says 'none graded yet', instead of a dash in every row." },
+      { kind: "feature", text: "Swing, Bollinger squeeze bands: Avg volume was empty on all 50 rows (stocks priced by Yahoo get no Marketstack volume). It now falls back to FINRA's average daily volume from the stored short-interest file, marked F with the file's date on hover." },
+      { kind: "feature", text: "Cheap stocks and Squeeze watch: Next catalyst says 'none on file' when the calendar was read and holds nothing for the stock, or 'not covered' when the calendar does not reach it, instead of a dash on every row." },
+      { kind: "feature", text: "Track record: the model leaderboard's Live skill says 'not read yet (N graded)' or 'no live record', and the ranges' Below / above says 'none graded yet', instead of a dash in every row." },
       { kind: "fix", text: "Kalshi and Bets: the favourites section ('The likeliest winners by the price, closing within a month') shows its heading while it loads and, if its read fails, a plain note with Try again, so the section no longer vanishes." },
     ],
   },
