@@ -53,7 +53,7 @@ export function EconomySweepCard() {
               x.label,
               x.unit === "%" ? `${fix(x.value, 1)}%` : x.unit === "k" ? `${num(x.value)}k` : x.unit === "$" ? `$${fix(x.value)}` : fix(x.value, 1),
               x.unit === "%" ? signed(x.mom, 1, " pts") : x.unit === "k" ? signed(x.mom, 0, "k") : signed(x.mom, 1, "%"),
-              x.unit === "%" ? "–" : signed(x.yoy, 1, "%"),
+              x.yoy == null && x.yearAgoMissing ? <span key="y" className="text-muted" title={`BLS published no figure for ${x.yearAgoMissing}`}>no {x.yearAgoMissing} figure</span> : x.unit === "%" ? signed(x.yoy, 1, " pts") : signed(x.yoy, 1, "%"),
             ])}
           />
         )}

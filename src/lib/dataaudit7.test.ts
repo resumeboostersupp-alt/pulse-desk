@@ -159,3 +159,19 @@ test("R3: round-4 fixes that had no test keep one: M5 (challenge gap needs a yar
   // B2 (found writing R3): the challenge's "The test" line said "0.00% behind" for a gap that rounds to zero.
   assert.match(ch, /gapText === "0\.00" \? "level with"/);
 });
+
+import { parseBlsExtras } from "./outside/macro-sweep.ts";
+
+test("C1: Economy 'Change on year' for a rate is in points (was a % of a rate, hidden as '–'); a missing year-ago month is named", () => {
+  const xs = parseBlsExtras(JSON.parse(readFileSync(new URL("./__fixtures__/free-feeds/sweep-bls-v1.json", import.meta.url), "utf8")))!;
+  const by = (id: string) => xs.find((x) => x.id === id)! as (typeof xs)[number] & { yearAgoMissing?: string | null };
+  // Quits rate 2.1% (Oct 2026); the fixture's Oct 2025 is 1.9%: +0.2 pts, not "+10.5%".
+  const quits = by("JTS000000000000000QUR");
+  assert.equal(quits.yoy, Math.round((quits.value - 1.9) * 10) / 10);
+  assert.equal(by("PRS85006092").yoy, Math.round((3.6 - 4.5) * 10) / 10);
+  // Import prices: BLS published no October 2025 figure (the 2025 shutdown), so there is no change on the year, and the row says which month is missing.
+  assert.equal(by("EIUIR").yoy, null);
+  assert.equal(by("EIUIR").yearAgoMissing, "October 2025");
+  const src = readFileSync(new URL("../components/free-sweep.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /x\.unit === "%" \? "–" : signed\(x\.yoy, 1, "%"\)/);
+});

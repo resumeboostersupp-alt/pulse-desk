@@ -57,8 +57,10 @@ export type BlsExtra = {
   preliminary: boolean;
   /** Change on the previous period, percent (index series) or points (rates). */
   mom: number | null;
-  /** Change on the same period a year earlier, percent. */
+  /** Change on the same period a year earlier: percent, or points for a rate (unit "%"; dataaudit7 C1). */
   yoy: number | null;
+  /** The year-earlier period BLS has no figure for ("October 2025"), when that is why `yoy` is null. */
+  yearAgoMissing?: string | null;
   prev: number | null;
 };
 
@@ -67,6 +69,15 @@ type BlsRow = { key: string; label: string; value: number; prelim: boolean };
 const r1 = (x: number) => Math.round(x * 10) / 10;
 
 /** Every extra series found in the reply, in BLS_EXTRAS order. Null when none parsed. Pure. */
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** "2025-10" → "October 2025"; "2025-Q3" → "Q3 2025". */
+function periodWords(key: string): string {
+  const q = /^(\d{4})-Q([1-4])$/.exec(key);
+  if (q) return `Q${q[2]} ${q[1]}`;
+  const m = /^(\d{4})-(\d{2})$/.exec(key);
+  return m ? `${MONTH_NAMES[Number(m[2]) - 1]} ${m[1]}` : key;
+}
+
 export function parseBlsExtras(json: unknown): BlsExtra[] | null {
   const j = json as { status?: unknown; Results?: { series?: unknown } } | null;
   if (!j || j.status !== "REQUEST_SUCCEEDED" || !Array.isArray(j.Results?.series)) return null;
@@ -94,8 +105,13 @@ export function parseBlsExtras(json: unknown): BlsExtra[] | null {
     const yearAgo = rows.find((r) => r.key === yearKey);
     const isRate = def.unit === "%" || def.unit === "k";
     const mom = prev ? (isRate ? r1(latest.value - prev.value) : r1((latest.value / prev.value - 1) * 100)) : null;
-    const yoy = yearAgo && yearAgo.value !== 0 ? r1((latest.value / yearAgo.value - 1) * 100) : null;
-    out.push({ id: def.id, name: def.name, unit: def.unit, period: latest.key, label: latest.label, value: latest.value, preliminary: latest.prelim, mom, yoy, prev: prev?.value ?? null });
+    // dataaudit7 C1: a rate's change on the year is in points, as its change on the month is (a % of a rate is not a
+    // figure anyone quotes, and the page hid it as "–").
+    const yoy = !yearAgo ? null : def.unit === "%" ? r1(latest.value - yearAgo.value) : yearAgo.value !== 0 ? r1((latest.value / yearAgo.value - 1) * 100) : null;
+    // A year-earlier period inside the rows read but absent (BLS skipped October 2025 in the shutdown) is named.
+    const oldest = rows[rows.length - 1].key;
+    const yearAgoMissing = !yearAgo && yearKey >= oldest ? periodWords(yearKey) : null;
+    out.push({ id: def.id, name: def.name, unit: def.unit, period: latest.key, label: latest.label, value: latest.value, preliminary: latest.prelim, mom, yoy, yearAgoMissing, prev: prev?.value ?? null });
   }
   return out.length ? out : null;
 }
