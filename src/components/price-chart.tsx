@@ -398,29 +398,29 @@ export function PriceChart({
     </>
   );
 
+  // charts-c: loading, failed and empty states hold the plot's own height (h-72 + the volume pane), so the page does
+  // not jump when the bars land; the words are unchanged.
+  const holder = (text: string, tone: "muted" | "down", busy = false) => (
+    <div role={busy ? "status" : tone === "down" ? "alert" : undefined} aria-live={busy ? "polite" : undefined} className={`flex h-[22rem] w-full items-center justify-center rounded-xl border border-dashed border-border px-4 text-center text-sm ${tone === "down" ? "text-down" : "text-muted"} ${busy ? "bg-surface-2/60 motion-safe:animate-pulse" : ""}`}>
+      {text}
+    </div>
+  );
   if (intra && market && (intraday.loading || intraday.error || !rows.length))
     return (
       <div>
         <div className="mb-2 flex flex-wrap gap-2">{spanButtons}</div>
-        <p className={`text-sm ${intraday.error ? "text-down" : "text-muted"}`}>{intraday.loading ? `Loading ${spec?.barWord} bars…` : intraday.error ? `${intra} chart: ${intraday.error}. The daily spans still work.` : `No ${spec?.barWord} bars came back for this symbol.`}</p>
+        {holder(intraday.loading ? `Loading ${spec?.barWord} bars…` : intraday.error ? `${intra} chart: ${intraday.error}. The daily spans still work.` : `No ${spec?.barWord} bars came back for this symbol.`, intraday.error ? "down" : "muted", intraday.loading)}
       </div>
     );
-  if (loading) return <p className="text-sm text-muted">Loading history…</p>;
-  if (error)
-    return (
-      <p className="text-sm text-down">
-        {error}
-        {onRetry && (
-          <>
-            {" "}
-            <button type="button" onClick={onRetry} className="min-h-11 rounded-md border border-border px-2 py-1 text-xs text-muted underline-offset-2 hover:underline sm:min-h-0">
-              Ask again
-            </button>
-          </>
-        )}
-      </p>
-    );
-  if (!rows.length) return <p className="text-sm text-muted">No daily history came back for this symbol.</p>;
+  const withSpans = (body: ReactNode) => (
+    <div>
+      <div className="mb-2 flex flex-wrap gap-2">{spanButtons}</div>
+      {body}
+    </div>
+  );
+  if (loading) return withSpans(holder("Loading history…", "muted", true));
+  if (error) return withSpans(holder(error, "down"));
+  if (!rows.length) return withSpans(holder("No daily history came back for this symbol.", "muted"));
 
   const digits = priceDigits(last?.c ?? 1);
   // charts-a: the one plain line under the chart, from the closes it draws (lib/chart-kit chartSummary).
