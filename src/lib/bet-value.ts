@@ -585,17 +585,15 @@ export function fieldCoverage(outcomes: ReadonlyArray<{ price: number | null; ex
  * chance is the stored price's; the break-even is the ask plus the taker fee (Kalshi on a 100-contract order).
  */
 /**
- * A field (one outcome must win) of which only a part is stored: its stored outcomes' prices add to less than half.
- * Returns that total, or null when the stored list can stand for the whole question. The top-priced outcome of a
- * part is not the market's favourite ("Market's pick: Nationals 3.0%" when the stored outcomes added to 5%).
+ * A field (one outcome must win) of which only a part is stored: its stored outcomes' prices add to less than
+ * FIELD_WHOLE (85%), the same rule as fieldCoverage on the cards (dataaudit2 M1: a second, 50% rule here never decided
+ * anything the cards had not, and let a 70% field name a pick). Returns that total, or null when the stored list can
+ * stand for the whole question. The top-priced outcome of a part is not the market's favourite ("Market's pick:
+ * Nationals 3.0%" when the stored outcomes added to 5%).
  */
-export const PARTIAL_FIELD_BELOW = 0.5;
 export function partialField(rows: Pick<CardBet, "price" | "exclusive">[]): number | null {
-  if (!rows.some((r) => r.exclusive)) return null;
-  const priced = rows.filter((r) => r.price != null && Number.isFinite(r.price));
-  if (!priced.length) return null;
-  const total = priced.reduce((s, r) => s + (r.price as number), 0);
-  return total < PARTIAL_FIELD_BELOW ? total : null;
+  const cover = fieldCoverage(rows);
+  return cover && !cover.whole ? cover.total : null;
 }
 
 export function marketPick(rows: CardBet[], exclusive: boolean, otherFor: (r: CardBet) => OtherSide | null): MarketPick | null {

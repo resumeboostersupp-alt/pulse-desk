@@ -366,6 +366,11 @@ test("the market's pick: none from a field of which only a part is stored (data 
   assert.equal(partialField(whole), null);
   assert.equal(marketPick(whole, true, none)!.label, "Alice");
   assert.equal(partialField([bet({ id: "S", outcome: "Yes", price: 0.1 })]), null);
+  // dataaudit2 M1 (debug2 C1): one rule for a partial field, the cards' 85% (FIELD_WHOLE). A field stored to 70% named a
+  // pick inside marketPick (its own rule was 50%) while the card said the list was partial.
+  const seventy = [bet({ id: "A", outcome: "Alice", price: 0.4, exclusive: true }), bet({ id: "B", outcome: "Bob", price: 0.3, exclusive: true })];
+  near(partialField(seventy)!, 0.7, 1e-12);
+  assert.equal(marketPick(seventy, true, none), null);
 });
 
 test("M4: a one-winner question whose stored outcomes are only part of it names no market's pick", () => {
