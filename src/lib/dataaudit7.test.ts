@@ -186,3 +186,10 @@ test("R4: round-5 fixes with no test keep one: D7 (strategic market value says w
   const srv = readFileSync(new URL("./tab-extras.server.ts", import.meta.url), "utf8");
   assert.match(srv, /closedVol60: full \? realizedVol\(full, 60, kind\) : null/);
 });
+
+test("B4: a currency's market page ('What moves this') gives realised vol on full days, like the Currencies table (B3)", () => {
+  const src = readFileSync(new URL("../components/macro-markets.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /20-day \{ok\(row\.vol20\) \? `\$\{\(row\.vol20 \* 100\)/);
+  assert.match(src, /row\.closed && ok\(row\.closedVol20\) \? row\.closedVol20 : row\.vol20/);
+  assert.match(src, /row\.closed && ok\(row\.closedVol60\) \? row\.closedVol60 : row\.vol60/);
+});

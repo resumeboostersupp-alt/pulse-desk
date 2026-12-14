@@ -560,7 +560,12 @@ export function WhatMoves({ id, kind, feed }: { id: string; kind: Quote["kind"];
             <Line2 label="Moves and realized volatility" source="Yahoo Finance daily closes; volatility is the annualised spread of the last 20 and 60 daily changes, a description of past moves">
               {row ? (
                 <>
-                  week <span className={`font-mono ${tone(row.changes.w1)}`}>{pctText(row.changes.w1)}</span>, month <span className={`font-mono ${tone(row.changes.m1)}`}>{pctText(row.changes.m1)}</span>; 20-day {ok(row.vol20) ? `${(row.vol20 * 100).toFixed(1)}%` : DASH}, 60-day {ok(row.vol60) ? `${(row.vol60 * 100).toFixed(1)}%` : DASH}
+                  week <span className={`font-mono ${tone(row.changes.w1)}`}>{pctText(row.changes.w1)}</span>, month <span className={`font-mono ${tone(row.changes.m1)}`}>{pctText(row.changes.m1)}</span>; {(() => {
+                    // dataaudit7 B4: on full days when today's bar is unfinished (tab-extras.server.ts `closed`), as the Currencies table.
+                    const v20 = row.closed && ok(row.closedVol20) ? row.closedVol20 : row.vol20;
+                    const v60 = row.closed && ok(row.closedVol60) ? row.closedVol60 : row.vol60;
+                    return `20-day ${ok(v20) ? `${(v20 * 100).toFixed(1)}%` : DASH}, 60-day ${ok(v60) ? `${(v60 * 100).toFixed(1)}%` : DASH}${row.closed ? " (full days)" : ""}`;
+                  })()}
                 </>
               ) : (
                 DASH
