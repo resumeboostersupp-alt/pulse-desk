@@ -53,3 +53,14 @@ test("model health: the weather and squeeze leaderboard rows count their own for
   assert.doesNotMatch(one(rows, "model:weather-corrected").flags.join(" "), /no graded live row/);
   assert.match(one(rows, "model:weather-corrected").forward, /^40 graded/);
 });
+
+// ---------------------------------------------------------------- B5: the stale-quarter line while the readers are paused
+import { judgeQuality, type QualityReport } from "./data-quality.ts";
+test("B5: the stale-quarter line names the pause when the figures readers are paused, not 'they ask again daily'", () => {
+  const r: QualityReport = { at: "2026-12-14T12:00:00Z", agreement: { rows: [], notes: [] }, splits: { rows: [], notes: [] }, staleFinancials: { stale: 55, checked: 56, symbols: ["BBW"] } };
+  const paused = judgeQuality(r, NOW, [{ key: "cheap-growth-refusal", source: "Nasdaq company figures (Under $10 business notes)", at: "2026-12-08T14:00:00Z", active: true }]).find((f) => f.id === "quality-financials")!;
+  assert.match(paused.text, /paused: Nasdaq company figures .*since 2026-12-08/);
+  assert.doesNotMatch(paused.text, /ask again daily/);
+  // An inactive record, or none, keeps the old words.
+  assert.match(judgeQuality(r, NOW, [{ key: "cheap-growth-refusal", source: "x", at: "2026-12-08T14:00:00Z", active: false }]).find((f) => f.id === "quality-financials")!.text, /ask again daily/);
+});

@@ -219,7 +219,7 @@ export async function gatherFacts(sql: Sql, deps: Deps, now: Date = new Date()):
     quality: await (async () => {
       try {
         const [{ loadQualityReport }, { judgeQuality }] = await Promise.all([import("./data-quality.server.ts"), import("./data-quality.ts")]);
-        return judgeQuality(await loadQualityReport(sql), Date.now());
+        return judgeQuality(await loadQualityReport(sql), Date.now(), pauses);
       } catch {
         return undefined;
       }

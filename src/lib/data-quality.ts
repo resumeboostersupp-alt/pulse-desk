@@ -188,7 +188,15 @@ export type QualityReport = {
 export type QualityFinding = { id: string; level: "green" | "amber"; text: string };
 
 /** The report as amber or green findings, for the Sources tab, /api/health and the daily check. */
-export function judgeQuality(r: QualityReport | null, nowMs: number): QualityFinding[] {
+/**
+ * The stored pause records that hold off the company-figures readers (cheap-growth.server.ts and growth-any.server.ts
+ * both stop on "cheap-growth-refusal"; growth-any also on "analyst-insider-refusal"). While one is active the readers
+ * do not ask again, so the stale-quarter line must not say they do (dataaudit10 B5).
+ */
+export const FIGURES_PAUSE_KEYS: readonly string[] = ["cheap-growth-refusal", "growth-any-refusal", "analyst-insider-refusal"];
+export type PauseLite = { key: string; source: string; at: string; active: boolean };
+
+export function judgeQuality(r: QualityReport | null, nowMs: number, pauses: readonly PauseLite[] = []): QualityFinding[] {
   if (!r) return [{ id: "quality-none", level: "amber", text: "Data-quality cross-checks: no report is stored yet (the collector writes one a day)." }];
   const out: QualityFinding[] = [];
   const age = (nowMs - Date.parse(r.at)) / 3600_000;
@@ -209,10 +217,11 @@ export function judgeQuality(r: QualityReport | null, nowMs: number): QualityFin
       : { id: "quality-splits", level: "green", text: `Split checks: ${done.length} passed split${done.length === 1 ? "" : "s"} adjusted in the history; ${splitRows.length - done.length} announced still to come.` },
   );
   const sf = r.staleFinancials;
+  const held = pauses.filter((p) => p.active && FIGURES_PAUSE_KEYS.includes(p.key)).sort((a, b) => a.at.localeCompare(b.at))[0];
   if (sf) {
     out.push(
       sf.stale
-        ? { id: "quality-financials", level: "amber", text: `${sf.stale} of ${sf.checked} companies show a quarter older than their last earnings report (the readers ask again daily until the new quarter appears): ${sf.symbols.slice(0, 20).join(", ")}${sf.symbols.length > 20 ? ", …" : ""}.` }
+        ? { id: "quality-financials", level: "amber", text: `${sf.stale} of ${sf.checked} companies show a quarter older than their last earnings report (${held ? `the figures readers are paused: ${held.source}, since ${held.at.slice(0, 10)}; they stay old until a person clears the pause` : "the readers ask again daily until the new quarter appears"}): ${sf.symbols.slice(0, 20).join(", ")}${sf.symbols.length > 20 ? ", …" : ""}.` }
         : { id: "quality-financials", level: "green", text: `All ${sf.checked} companies with a known last report show its quarter or a newer one.` },
     );
   }
