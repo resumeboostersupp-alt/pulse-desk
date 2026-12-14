@@ -290,7 +290,7 @@ export async function readOne(ctx: Ctx, q: QueueItem, band: BandRow | undefined,
   // The close before the filing: the wide list's stored session when it is before the filing day.
   const priorDay = band && band.day < q.filed ? band.day : null;
   const company: CompanyFacts = { ...facts, priorClose: priorDay ? price : null, priorCloseDay: priorDay, flags };
-  const reading = readDeal(verdict, terms, company, { name: cp, listedSymbol, sector: null });
+  const reading = readDeal(verdict, terms, company, { name: cp, listedSymbol, sector: null }, q.filed);
   const sector = band?.sector ?? null;
   await ctx.sql`
     insert into small_deals (accession, symbol, cik, form, filed, accepted_at, items, cls, confidence, reasons, counterparty, terms, numbers, company, docs, prior_close, prior_close_day, sector, benchmark, rules)

@@ -7,7 +7,7 @@ import { Fold } from "@/components/ui/fold";
 import { StaleBanner } from "@/components/ui/stale-banner";
 import { loadCoinDevView, loadCryptoDevView, loadCryptoGlanceView, type CoinDevRow, type CoinDevView, type CryptoDevView, type CryptoGlance } from "@/lib/crypto-dev.functions";
 import { CRYPTO_PROJECTS, SECTORS, sectorHeat, type HeatInput, type Sector } from "@/lib/crypto-repos";
-import { npmGapWords, type PlainVerdict } from "@/lib/crypto-dev";
+import { etfFlowWords, npmGapWords, type PlainVerdict } from "@/lib/crypto-dev";
 import { DevAdoptionBlocks } from "@/components/sources3-panels";
 import { phoneColClass } from "@/lib/tabs2-b";
 
@@ -532,7 +532,7 @@ export function CryptoGlanceCard() {
               <Tile label="Open futures bets" hover="The dollar value of futures positions still open on OKX, against a week ago. Rising means more borrowed money in the market, so bigger swings either way." value={g.openBets.map((o) => `${o.coin} ${big(o.usd)}`).join(" · ")} sub={g.openBets.map((o) => (ok(o.usd) && ok(o.weekAgo) && o.weekAgo > 0 ? `${o.coin} ${signedPct(o.usd / o.weekAgo - 1, 1)} in a week` : null)).filter(Boolean).join(" · ") || null} source={g.openBets[0].source} at={g.openBets[0].at} />
             )}
             {g.etf && (
-              <Tile label="US bitcoin fund flows" hover="Money into (+) or out of (−) the US spot bitcoin funds, in millions of dollars. Flows tend to follow the price as much as lead it." value={`${ok(g.etf.sum5) ? `${g.etf.sum5 > 0 ? "+" : g.etf.sum5 < 0 ? "−" : ""}$${Math.abs(g.etf.sum5).toFixed(0)}M` : DASH}`} sub={`5 trading days; 20 days ${ok(g.etf.sum20) ? `${g.etf.sum20 > 0 ? "+" : g.etf.sum20 < 0 ? "−" : ""}$${Math.abs(g.etf.sum20).toFixed(0)}M` : DASH}, through ${g.etf.through ?? DASH}`} source={g.etf.source} at={g.etf.at} />
+              <Tile label="US bitcoin fund flows" hover="Money into (+) or out of (−) the US spot bitcoin funds, in millions of dollars. Flows tend to follow the price as much as lead it." value={`${etfFlowWords(g.etf.sum5)}`} sub={`5 trading days; 20 days ${etfFlowWords(g.etf.sum20)}, through ${g.etf.through ?? DASH}`} source={g.etf.source} at={g.etf.at} />
             )}
           </div>
           <p className="mt-2 text-xs text-muted">Token unlock calendar: {g.unlocks} Each figure is the site's kept copy of an existing reader, re-read at that reader's own pace; "–" means it has not been read.</p>

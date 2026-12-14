@@ -10,7 +10,7 @@ import { dayShort } from "../plain/dates.ts";
 import { BAND, BAND_WORDS } from "./band.ts";
 import { financingHouse, type DealClass } from "./classify.ts";
 import { filingPageUrl } from "./edgar.ts";
-import type { Line } from "./perks.ts";
+import { countIsBefore, type Line } from "./perks.ts";
 
 export { BAND_WORDS };
 
@@ -99,6 +99,8 @@ export type DealRow = {
   /** Money in: stated in the paper, or for a Form D the amount sold so far. */
   size: number | null;
   sizeFrom: "paper" | "Form D, sold so far" | null;
+  /** dataaudit6 G12: the paper's figure is a ceiling ("up to"), not money received. */
+  sizeUpTo?: boolean;
   dilution: number | null;
   dilutionWithWarrants: number | null;
   vsMarket: number | null;
@@ -202,8 +204,10 @@ export function rowFromDb(r: Record<string, unknown>): DealRow | null {
     agentHouse,
     size,
     sizeFrom: stated != null ? "paper" : size != null ? "Form D, sold so far" : null,
-    dilution: num(numbers.dilution),
-    dilutionWithWarrants: num(numbers.dilutionWithWarrants),
+    sizeUpTo: stated != null && obj(t.gross).upTo === true,
+    // dataaudit6 G11: rows read before the fix kept a dilution measured on a share count dated after the filing.
+    dilution: countIsBefore(str(obj(r.company).sharesAsOf), filed) ? num(numbers.dilution) : null,
+    dilutionWithWarrants: countIsBefore(str(obj(r.company).sharesAsOf), filed) ? num(numbers.dilutionWithWarrants) : null,
     vsMarket: num(numbers.vsMarket),
     runwayAdded: num(numbers.runwayAdded),
     priorClose: num(r.prior_close),
@@ -211,7 +215,7 @@ export function rowFromDb(r: Record<string, unknown>): DealRow | null {
     sector: str(r.sector),
     benchmark: str(r.benchmark) ?? "IWM",
     perks: lines(numbers.perks),
-    cons: lines(numbers.cons),
+    cons: lines(numbers.cons).filter((l) => !/^dilution/.test(l.key) || countIsBefore(str(obj(r.company).sharesAsOf), filed)),
     notStated: arr(numbers.notStated).map(str).filter((x): x is string => !!x),
     claim: str(numbers.claim),
     newMarket: str(obj(t.newMarket).value),
@@ -292,7 +296,7 @@ const who = (r: DealRow) =>
 /** The card's three-part line: what it says, what it means, how much to trust it. */
 export function plainDeal(r: DealRow, nowMs?: number): PlainLine {
   const when = dayShort(r.filed, nowMs) ?? r.filed;
-  const money = r.size != null ? usdWords(r.size) : null;
+  const money = r.size != null ? `${r.sizeUpTo ? "up to " : ""}${usdWords(r.size)}` : null;
   const says =
     r.cls === "strategic" ? `${r.symbol} said on ${when} that ${who(r)} will invest${money ? ` ${money}` : ""} in it.`
     : r.cls === "commercial" ? `${r.symbol} said on ${when} that it signed a partnership${r.counterparty ? ` with ${who(r)}` : ""}${r.newMarket ? `: "${r.newMarket}"` : ""}.`

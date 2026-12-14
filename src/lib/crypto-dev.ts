@@ -337,7 +337,12 @@ export function coinDev(p: CoinProject, store: DevStore, nowMs: number): CoinDev
       p12 = p12 === -1 ? -1 : (p12 ?? 0) + fromWeeks.p12;
     }
   }
-  const w = c12 != null && p12 != null && p12 >= 0 ? { c12, p12 } : null;
+  // dataaudit6 G9: a capped repository's recent count is a floor (MAX_COMMIT_PAGES pages) while the 12 weeks before
+  // are a full count, so their ratio is not a trend (2,600 against 2,200 read as 2,000 / 2,200: -9% for +18%). No
+  // trend, rise or fall is shown then; the counts stay, marked "+" as floors. Display only: the registered test reads
+  // the weekly counter, not these counts.
+  const anyCapped = reads.some(([, r]) => r.commits?.v.capped);
+  const w = c12 != null && p12 != null && p12 >= 0 && !anyCapped ? { c12, p12 } : null;
   const people = new Set<string>();
   let anyPeople = false;
   for (const [, r] of reads) {
@@ -350,7 +355,7 @@ export function coinDev(p: CoinProject, store: DevStore, nowMs: number): CoinDev
   return {
     coin: p.coin,
     commits12: c12,
-    commitsPrior12: w?.p12 ?? null,
+    commitsPrior12: p12 != null && p12 >= 0 ? p12 : null,
     trend: w && w.p12 > 0 ? w.c12 / w.p12 - 1 : null,
     rising: w ? flagOf(w) : null,
     falling: w ? fallingOf(w) : null,
@@ -629,3 +634,13 @@ export function plainDevVerdict(v: { verdict: string | null; parts?: readonly Pl
 
 /** Plain words for an empty kit-downloads cell (backlog, from tabs3: a known reason, not a dash). */
 export const npmGapWords = (r: Pick<CoinDev, "npmKits">): string => (r.npmKits === 0 ? "no kit published" : "not read yet");
+
+/**
+ * dataaudit6 G8: a US spot bitcoin fund flow (stored in dollars, TFTC netFlowUsd summed) as signed millions. The
+ * Crypto tab's tile divided by nothing and wrote "−$1234000000M" for an outflow of $1.234 billion.
+ */
+export function etfFlowWords(usd: number | null | undefined): string {
+  if (usd == null || !Number.isFinite(usd)) return "–";
+  const m = Math.round(Math.abs(usd) / 1e6);
+  return `${m === 0 ? "" : usd > 0 ? "+" : "−"}$${m.toLocaleString("en-US")}M`;
+}

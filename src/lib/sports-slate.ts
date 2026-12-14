@@ -269,6 +269,19 @@ export function favWrite(rows: Record<string, FavRow>, games: NhlWeekGame[], pri
   return changed;
 }
 
+/**
+ * dataaudit6 G10: the price a FINISHED game's line quotes is the one locked before the start (the forward record's
+ * row), never the newest stored price: the exchanges keep trading during play, so the newest price of a decided game
+ * sits near 0 or 1 and every final read "favourite won". Kalshi first, then Polymarket, as on the open games; null
+ * when no price was locked before the start.
+ */
+export function lockedPrice(row: Pick<FavRow, "kalshi" | "kalshiAt" | "polymarket" | "polymarketAt"> | null | undefined): { home: number; venue: "Kalshi" | "Polymarket"; seenAt: string | null } | null {
+  if (!row) return null;
+  if (typeof row.kalshi === "number" && Number.isFinite(row.kalshi)) return { home: row.kalshi, venue: "Kalshi", seenAt: row.kalshiAt };
+  if (typeof row.polymarket === "number" && Number.isFinite(row.polymarket)) return { home: row.polymarket, venue: "Polymarket", seenAt: row.polymarketAt };
+  return null;
+}
+
 export type FavBand = { from: number; to: number; n: number; said: number | null; won: number | null };
 export type FavScore = { n: number; favourites: number; favouriteWon: number; logLoss: number | null; brier: number | null; bands: FavBand[] };
 export type FavTally = {

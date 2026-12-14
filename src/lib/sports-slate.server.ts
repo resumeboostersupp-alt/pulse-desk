@@ -59,6 +59,11 @@ type FavStore = { rows: Record<string, FavRow>; finals: Record<string, { home: n
 
 /** Writes this pass's rows (rewritable until the start; at most every 10 minutes) and returns the tally. */
 export async function recordFavourites(sql: Sql, games: NhlWeekGame[] | null, prices: Record<string, NhlPrices>, now: number): Promise<FavTally> {
+  return (await recordFavouritesAndRows(sql, games, prices, now)).tally;
+}
+
+/** The same, with the locked pre-start rows (dataaudit6 G10: a finished game's line quotes its locked price). */
+export async function recordFavouritesAndRows(sql: Sql, games: NhlWeekGame[] | null, prices: Record<string, NhlPrices>, now: number): Promise<{ tally: FavTally; rows: Record<string, FavRow> }> {
   let store: FavStore = { rows: {}, finals: {} };
   try {
     const [row] = await sql<{ value: unknown }>`select value from kv where key = ${FAV_KEY}`;
@@ -73,7 +78,7 @@ export async function recordFavourites(sql: Sql, games: NhlWeekGame[] | null, pr
     store.at = now;
     if (changed) await sql`insert into kv (key, value, at) values (${FAV_KEY}, ${JSON.stringify(store)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`.catch(() => undefined);
   }
-  return favTally(store.rows, games ?? [], now, store.finals);
+  return { tally: favTally(store.rows, games ?? [], now, store.finals), rows: store.rows };
 }
 
 export type SportsSlateView = {
@@ -84,6 +89,8 @@ export type SportsSlateView = {
   pricesAt: string | null;
   pricesNote: string | null;
   record: FavTally | null;
+  /** The forward record's rows: each NHL game's prices locked before its start (dataaudit6 G10). */
+  locked: Record<string, FavRow>;
   now: number;
 };
 
@@ -95,7 +102,8 @@ export async function loadSportsSlate(now: number = Date.now(), deps: FeedDeps =
   ]);
   const games = nhl.data?.games ?? null;
   const prices = games ? nhlPrices(rows.rows, games) : {};
-  const record = await recordFavourites(sql, games, prices, now).catch(() => null);
+  const fav = await recordFavouritesAndRows(sql, games, prices, now).catch(() => null);
+  const record = fav?.tally ?? null;
   const seen = rows.rows.map((r) => (r.seen_at ? Date.parse(r.seen_at) : NaN)).filter(Number.isFinite);
   return {
     nhl,
@@ -104,6 +112,7 @@ export async function loadSportsSlate(now: number = Date.now(), deps: FeedDeps =
     pricesAt: seen.length ? new Date(Math.max(...seen)).toISOString() : null,
     pricesNote: rows.note ?? (rows.rows.length ? null : "No Kalshi or Polymarket sports game prices are stored right now."),
     record,
+    locked: fav?.rows ?? {},
     now,
   };
 }
