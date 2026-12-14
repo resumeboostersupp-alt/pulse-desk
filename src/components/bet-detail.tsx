@@ -13,6 +13,8 @@ import { breakEven, chancePct, closesText, money, orderFee, storedWhen } from "@
 import { leaderOf } from "@/lib/bets";
 import { nearSentence } from "@/lib/bets-board";
 import { whatMoved } from "@/lib/bet-moves";
+import { ChartFigure, KitLine } from "@/components/ui/chart-kit";
+import { asOfWords, chartSummary } from "@/lib/chart-kit";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 const cents = (x: number | null) => (x == null || !Number.isFinite(x) ? "—" : `${(x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0)}¢`);
@@ -34,13 +36,12 @@ export function Move({ change }: { change: number | null }) {
 }
 
 /**
- * The leader's price over the last month as a line, with the scale it is drawn on; the day's contracts traded as bars
- * under it where the exchange gives them (Kalshi's daily candles); "what moved it" in one line above it (betsnext
- * stage C: the biggest day and the stored stories and events of that day, as timing only); and the money near the
- * best price under it. `mood` is the slot for sentiment4's MoodLine (the mood of what is written about the question),
- * placed beside "what moved it".
+ * The leader's price over the last month on the shared chart kit (charts-a: value under a pointer, tap or arrow keys;
+ * plain summary; as-of), the day's contracts traded as bars under it where the exchange gives them (Kalshi's daily
+ * candles); "what moved it" in one line above it (betsnext stage C: the biggest day and the stored stories and events of
+ * that day, as timing only); and the money near the best price under it. `mood` is the slot for sentiment4's MoodLine.
  */
-function History({ points: all, label, venue, questionKey, near, mood }: { points: BetDetail["history"]; label: string; venue: string; questionKey: string; near?: BetDetail["near"]; mood?: ReactNode }) {
+function History({ points: all, label, venue, questionKey, near, mood, closed }: { points: BetDetail["history"]; label: string; venue: string; questionKey: string; near?: BetDetail["near"]; mood?: ReactNode; closed?: boolean }) {
   const points = useMemo(() => (Array.isArray(all) ? all : []).filter((x) => x && Number.isFinite(x.t) && Number.isFinite(x.p)).sort((a, b) => a.t - b.t), [all]);
   // Catalysts (owner 2026-12-09): the stored events for this question (matched news, the Fed, CPI and jobs days). The
   // moves are measured on each UTC day's last price here, in points of chance.
@@ -53,47 +54,50 @@ function History({ points: all, label, venue, questionKey, near, mood }: { point
   const drawn = useMemo(() => filter.shown.filter((r) => !r.future && bars.length > 0 && r.t >= bars[0].t - 43_200_000), [filter.shown, bars]);
   const moved = useMemo(() => whatMoved(points, filter.rows.filter((r) => !r.future)), [points, filter.rows]);
   const nearLine = near ? <p className="mt-2 text-xs text-muted">{nearSentence(near, near.of)}</p> : null;
+  const pts = useMemo(() => points.map((x) => ({ t: x.t * 1000, v: x.p })), [points]);
   if (points.length < 3) return <>
     <p className="text-xs text-muted">The exchange gave too little price history to draw.</p>
     {mood}
     {nearLine}
   </>;
-  const w = 560;
-  const h = 96;
   const lo = Math.max(0, Math.min(...points.map((x) => x.p)) - 0.03);
   const hi = Math.min(1, Math.max(...points.map((x) => x.p)) + 0.03);
   const t0 = points[0].t;
   const span = Math.max(1, points.at(-1)!.t - t0);
-  const xy = (pt: { t: number; p: number }) => `${(((pt.t - t0) / span) * w).toFixed(1)},${(h - ((pt.p - lo) / Math.max(0.0001, hi - lo)) * h).toFixed(1)}`;
-  const first = points[0].p;
-  const last = points.at(-1)!.p;
-  const day = (t: number) => new Date(t * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const lastMs = points.at(-1)!.t * 1000;
+  const pct = (v: number) => `${(v * 100).toFixed(v < 0.1 && v > 0 ? 1 : 0)}%`;
+  const dayTime = (t: number) => new Date(t).toLocaleString("en-US", span < 3 * 86400 ? { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" } : { month: "short", day: "numeric" });
   // Volume bars: Kalshi's daily candles carry the contracts traded; Polymarket's price history carries none.
+  const w = 560;
   const volumes = points.filter((x) => typeof x.v === "number" && x.v >= 0);
   const vTop = Math.max(0, ...volumes.map((x) => x.v as number));
   const vh = 28;
   const barW = Math.max(2, Math.min(14, (w / Math.max(1, points.length)) * 0.6));
   const traded = volumes.reduce((sum, x) => sum + (x.v as number), 0);
   return (
-    <figure>
+    <ChartFigure
+      title={`"${label}" over the last ${Math.max(1, Math.round(span / 86400))} days`}
+      summary={chartSummary(pts, { unit: "chance" })}
+      asOf={closed ? null : asOfWords(lastMs, Date.now(), 26 * 3_600_000)}
+      source={`${VENUE[venue] ?? venue}'s own price history; drawn from ${(lo * 100).toFixed(0)} to ${(hi * 100).toFixed(0)} in 100, not from 0`}
+      height={140}
+    >
       {moved || mood ? (
         <div className="mb-2 space-y-1 text-xs">
           {moved ? <p><span className="font-semibold text-fg">What moved it: </span><span className="text-muted">{moved.sentence}</span></p> : null}
           {mood}
         </div>
       ) : null}
-      <figcaption className="flex flex-wrap items-baseline justify-between gap-2 text-xs text-muted">
-        <span>
-          "{label}" over the last {Math.round(span / 86400)} days: <span className="font-mono text-fg">{(first * 100).toFixed(0)}</span> to <span className="font-mono text-fg">{(last * 100).toFixed(0)}</span> in 100
-        </span>
-        <span className="font-mono">scale {(lo * 100).toFixed(0)} to {(hi * 100).toFixed(0)}</span>
-      </figcaption>
-      <div className="relative mt-1">
-        <svg viewBox={`0 0 ${w} ${h}`} className="h-24 w-full" preserveAspectRatio="none" role="img" aria-label={`Price of ${label} over the last month, from ${(first * 100).toFixed(0)} to ${(last * 100).toFixed(0)} in 100`}>
-          <polyline points={points.map(xy).join(" ")} fill="none" stroke="var(--color-primary)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-        </svg>
-        <CatalystOverlay rows={drawn} xFrac={(r) => (r.t / 1000 - t0) / span} unit="points" />
-      </div>
+      <KitLine
+        points={pts}
+        label={label}
+        height={140}
+        yDomain={[lo, hi]}
+        tone="primary"
+        formatValue={pct}
+        formatTime={dayTime}
+        overlay={(frac) => <CatalystOverlay rows={drawn} xFrac={(r) => frac(r.t)} unit="points" />}
+      />
       {vTop > 0 ? (
         <svg viewBox={`0 0 ${w} ${vh}`} className="mt-0.5 h-7 w-full" preserveAspectRatio="none" role="img" aria-label={`Contracts traded each day: ${Math.round(traded).toLocaleString("en-US")} over the window, the most in one day ${Math.round(vTop).toLocaleString("en-US")}`}>
           {volumes.map((x) => {
@@ -102,17 +106,13 @@ function History({ points: all, label, venue, questionKey, near, mood }: { point
           })}
         </svg>
       ) : null}
-      <div className="flex justify-between font-mono text-xs text-muted">
-        <span>{day(points[0].t)}</span>
-        <span>{day(points.at(-1)!.t)}</span>
-      </div>
       <p className="mt-1 text-[11px] text-muted">
         {vTop > 0 ? `Bars: contracts traded each day (${Math.round(traded).toLocaleString("en-US")} in the window), from Kalshi's daily candles.` : venue === "polymarket" ? "Polymarket's price history gives no volume, so no volume bars are drawn." : "Kalshi gave no daily volume for this window."}
       </p>
       {nearLine}
       <CatalystChips filter={filter} inWindow={drawn.length} className="mt-2" />
       <CatalystTable rows={drawn} symbol={`${venue}-${questionKey}`} unit="points" className="mt-2" />
-    </figure>
+    </ChartFigure>
   );
 }
 
@@ -292,7 +292,7 @@ export function BetDetailPanel({ venue, questionKey }: { venue: string; question
         </PanelHeader>
         <div className="border-b border-border px-4 py-3 sm:px-5">
           {/* sentiment4: pass <MoodLine mood={reading.mood} /> as `mood` once CardReading.mood ships (betsnext leaves the slot). */}
-          <History points={detail.history} label={detail.historyOf} venue={venue} questionKey={questionKey} near={detail.near} />
+          <History points={detail.history} label={detail.historyOf} venue={venue} questionKey={questionKey} near={detail.near} closed={detail.closed} />
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[30rem] text-left text-sm">

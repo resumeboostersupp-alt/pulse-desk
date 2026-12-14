@@ -24,6 +24,7 @@ import { INTRADAY_SPANS, SESSION_NAME, SPAN_SPEC, SPAN_STORE_KEY, barWordOf, day
 import { useIntraday } from "@/lib/use-intraday";
 import { ytdBars } from "@/lib/ticker-header";
 import { fmtSignedPct } from "@/components/ui/format";
+import { chartSummary } from "@/lib/chart-kit";
 
 // The stock, coin or fund page's price chart: candles or a close line, overlays, a volume pane, one lower indicator
 // pane, the tested 12-month range where one exists, splits and dividends, and a regime label. A coin's chart is built
@@ -405,6 +406,8 @@ export function PriceChart({
   if (!rows.length) return <p className="text-sm text-muted">No daily history came back for this symbol.</p>;
 
   const digits = priceDigits(last?.c ?? 1);
+  // charts-a: the one plain line under the chart, from the closes it draws (lib/chart-kit chartSummary).
+  const summary = chartSummary(rows.map((r) => ({ t: r.t, v: r.c })), { unit: "price", digits, tz: intra ? zone.tz : undefined });
   // On intraday bars the 52-week lines mean nothing; they are hidden.
   const shownFirst = OVERLAYS.filter((o) => o.first && !(intra && o.id === "hl52"));
   const shownMore = OVERLAYS.filter((o) => !o.first);
@@ -626,7 +629,7 @@ export function PriceChart({
         )}
       </div>
 
-      <div className="relative h-72 w-full" ref={plotRef}>
+      <div className="relative h-72 w-full" ref={plotRef} role="group" aria-label={`${symbol} price chart${summary ? `: ${summary}` : ""}`}>
         {(catPin ?? catHover) && <CatalystCard stack={(catPin ?? catHover) as EventStack} left={(catPin ?? catHover)!.x} width={plotRef.current?.clientWidth ?? 320} pinned={!!catPin} onClose={() => setCatPin(null)} />}
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={data} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} syncId="price-chart" syncMethod="value">
@@ -681,6 +684,8 @@ export function PriceChart({
           </ResponsiveContainer>
         </div>
       )}
+
+      {summary && <p className="mt-1.5 text-sm" data-chart-summary="">{summary}</p>}
 
       <div className="mt-2 flex flex-wrap gap-2">
         {isCoin && !intra &&
