@@ -1,0 +1,63 @@
+name: media6 scorer check
+
+# The registered comparison of stance readers for stocks, coins, futures and currencies (research/register.json
+# 2026-12-14-media6-scorer): the rule reader, the rule reader on the part of the headline about the asset, a Loughran-
+# McDonald word-list reader and a licensed FinBERT-type model, each chosen on the sentiment3 labels (dev) and scored ONCE
+# on media6's newly labelled headlines (test). Reads nothing from the site and writes nothing to it; the result is this
+# run's summary and its "media6-eval" artifact. The word lists are fetched from the authors' page at run time and kept
+# only in the Actions cache. Free CPU (public repository).
+on:
+  push:
+    branches: [builder/media6]
+    paths:
+      - .github/workflows/media6-eval.yml
+      - scripts/media6-eval.mjs
+      - scripts/media6_finbert.py
+      - data/fixtures/media6-pairs.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: media6-eval
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: scripts/sentiment4-requirements.txt
+      - name: Install the CPU model runtime
+        run: pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1 && pip install -r scripts/sentiment4-requirements.txt
+      - name: Restore the model files and the word lists
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cache/huggingface
+            ~/.cache/media6-lm
+          key: media6-eval-v1
+      - name: Build the pairs (targeted text and the rule reader from the TypeScript side)
+        run: node --experimental-strip-types scripts/media6-eval.mjs pairs media6-pairs.json
+      - name: Run the FinBERT-type model
+        run: python scripts/media6_finbert.py media6-pairs.json media6-finbert.json
+      - name: Choose on dev, score once on test
+        run: node --experimental-strip-types scripts/media6-eval.mjs select media6-pairs.json media6-finbert.json media6-result.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: media6-eval
+          path: |
+            media6-pairs.json
+            media6-finbert.json
+            media6-result.json
+          retention-days: 30
