@@ -1226,6 +1226,10 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     // the week's two lists once a week, then entries and the 21/63/126-session exits from the stored closes. Store only.
     "congress lean record": async () => (await import("@/lib/congress-lean-forward.server")).collectLeanRecord(sql),
     "grade congress lean": async () => (await import("@/lib/congress-lean-forward.server")).gradeLeanRecord(sql),
+    // The roll-clean twin of the record above (roll-clean-direction.server.ts, 2026-12-14-m6-commodity-direction-roll-clean-forward):
+    // the board's own change for each contract, contract rolls marked and never events; the original record is untouched.
+    "roll-clean direction record": async () => (await import("@/lib/roll-clean-direction.server")).collectRollCleanRecord(sql),
+    "grade roll-clean direction": async () => (await import("@/lib/roll-clean-direction.server")).gradeRollCleanRecord(sql),
     "explosive forward": async (until) => (await import("@/lib/explosive-forward.server")).collectExplosiveForward(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),
     "cheap growth": async () => (await import("@/lib/cheap-growth.server")).collectCheapGrowth(sql),
     // Splits on the stored closes (price-adjustments.server.ts, feeds round 4): suspect jumps in screen_days checked
