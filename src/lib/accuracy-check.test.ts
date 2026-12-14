@@ -45,6 +45,7 @@ test("each rule fails on its planted error", () => {
   assert.deepEqual(rules({ id: "BTC", kind: "crypto", price: 10, change: 0.8 }), []);
   assert.deepEqual(rules({ readAt: "2026-12-15T00:00:00Z" }), ["fail:time"]);
   assert.deepEqual(rules({ chance: 62 }), ["fail:chance"]);
+  assert.deepEqual(rules({ summary: { byRule: { chance: 2939 } } }), [], "the check's own count of chance checks is not a chance");
   assert.deepEqual(rules({ x: NaN }), ["fail:number"]);
   assert.deepEqual(rules([{ fair: 0.6 }, { fair: 0.5 }]), ["fail:devig-sum"]);
   assert.deepEqual(rules([{ fair: 0.6 }, { fair: 0.4 }]), []);

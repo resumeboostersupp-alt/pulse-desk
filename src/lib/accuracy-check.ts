@@ -144,7 +144,8 @@ export function checkAnswer(value: unknown, now: number, tally: CheckTally = {},
           if (t > now + FUTURE_SLACK_MS) out.push({ rule: "time", severity: "fail", path: `${path}.${k}`, text: `${k} ${new Date(t).toISOString()} is in the future` });
         }
       }
-      if (CHANCE_KEYS.has(k) && fin(x)) {
+      // A count kept under a rule's name (the check's own summary, e.g. summary.byRule.chance) is not a chance.
+      if (CHANCE_KEYS.has(k) && fin(x) && !/\.byRule$/.test(path)) {
         count("chance");
         if (x < 0 || x > 1) out.push({ rule: "chance", severity: x > 1 && x <= 100 ? "fail" : "fail", path: `${path}.${k}`, text: `${k} ${x} is outside 0 to 1${x > 1 && x <= 100 ? " (a percent where a fraction is expected?)" : ""}` });
       }
