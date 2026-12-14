@@ -425,3 +425,9 @@ export function leadCountsLine(c: LeadCounts): string {
   const f = (n: number) => n.toLocaleString("en-US");
   return `Keyword hits: ${f(c.keywordHits)} filing${c.keywordHits === 1 ? "" : "s"} at ${f(c.keywordCompanies)} compan${c.keywordCompanies === 1 ? "y" : "ies"}. News hits: ${f(c.newsHits)}. Filings confirmed as deals: ${f(c.filingsConfirmed)}.`;
 }
+
+/** Where a news row came from, in words: a company's own newsroom, or the news feed's id. */
+export function leadSourceWords(source: string): string {
+  const m = /^newsroom:(.+)$/.exec(source);
+  return m ? `the company's own newsroom (${m[1]})` : source;
+}

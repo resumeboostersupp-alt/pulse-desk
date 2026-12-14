@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Small-company deals: companies' own newsrooms",
+    changes: [
+      { kind: "data", text: "Small-company deals: the site's server now reads the own newsroom or press-release page of companies priced $0.01 to $5, where small companies often post a deal first (the owner's example: a $45M strategic investment in an EV-charger maker). It finds each company's site from its SEC record or the About paragraph of its own release, reads robots.txt first, asks one request at a time per site at most three times a day, and stops for good on any refusal. Releases naming a strategic investment, partnership, joint venture, collaboration, licence, MOU or a $ million investment from a company are listed under From the news, awaiting the filing, with the newsroom, date, headline and link, until the filing turns up." },
+      { kind: "data", text: "Press-release wires: PR Newswire stays in; Business Wire and Accesswire stay out (their robots.txt disallows the feeds); Newsfile is not added until a person reads its rules and terms; GlobeNewswire is refused." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "The site starts on older iPhones again",
     changes: [
       { kind: "fix", text: "On Safari before iOS 16.4 the site showed its first copy, nothing could be clicked, and \"The site was updated: reload\" came back after every reload. A few text patterns in the site's code used a form that older Safari cannot read, and one of them stopped the whole page from starting. Those patterns are now built so older Safari skips just that one reading, and a test keeps new ones out." },

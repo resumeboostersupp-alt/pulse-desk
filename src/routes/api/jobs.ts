@@ -33,6 +33,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=smalldeals-run                 the small-deals reader alone for up to 50 s, inside the database's write
 //                                                  window only (smalldeals-backfill.yml); every other half hour once the
 //                                                  12-month backfill is done. Same switch, pause and SEC pace as the step.
+//   /api/jobs?mode=smalldeals-newsrooms          band companies' own newsrooms and press-release pages (robots.txt honoured,
+//                                                  a refusal held for good) into the deals tab's news rows (write window only).
 //   /api/jobs?mode=smalldeals-keywords           deal phrases (strategic investment, partnership ...): stored headlines, then the
 //                                                  SEC's full-text search unless the SEC pause holds (smalldeals-backfill.yml; write
 //                                                  window only; keywords.server.ts).
@@ -348,6 +350,19 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, why: "outside the database window" }, { status: 409 });
             const [{ getSql }, { runMachineLabels }] = await Promise.all([import("@/lib/db"), import("@/lib/smalldeals/machine-labels.server")]);
             return Response.json(await runMachineLabels(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "smalldeals-newsrooms") {
+            // owneryes (owner 2026-12-14: "look for articles this and put them in the small company deals tab"): band
+            // companies' own newsrooms, robots.txt honoured, one request at a time per host, a refusal held for good.
+            // Up to 40 s, write window only (smalldeals-newsrooms.yml; newsrooms.server.ts).
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, why: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { runNewsroomJob }] = await Promise.all([import("@/lib/db"), import("@/lib/smalldeals/newsrooms.server")]);
+            const started = Date.now();
+            const sql = await getSql();
+            const run = await runNewsroomJob(sql, started, { until: started + 40_000 });
+            await (await import("@/lib/net-meter")).flushNetMeter(sql).catch(() => 0);
+            return Response.json(run, { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "smalldeals-keywords") {
             // owneryes (owner 2026-12-14: "There must be deals use strategic investments and partnerships as example key
