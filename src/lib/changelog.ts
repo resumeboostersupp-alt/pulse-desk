@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Data audit 4: wrong day changes on Futures and Currencies, coin day bases named, and a wider accuracy check",
+    changes: [
+      { kind: "fix", text: "Futures and Currencies in context: where the daily price history jumps at its last step (a futures contract roll, or an exotic currency's history sitting about 3% off its fixed rate), the 1-day change was wrong (corn showed +3.9% on a day it was down 0.1%; the Belize dollar +3.2% at its fixed 2.00). Those rows now show the price list's own day change and no week, month, year or 52-week figures, with a note saying why. The same fix reaches the Explosive list's currency and futures rows." },
+      { kind: "fix", text: "Live › Overnight backdrop: the day change for the Nikkei, Hang Seng, KOSPI, Euro Stoxx 50, DAX and FTSE is measured from the previous session's close; when the feed left that close out it was measured from the session before." },
+      { kind: "fix", text: "Crypto: the gap between Coinbase and Binance is no longer given where one side's last trade is thin (under 10 trades or $1,000 in a day) or the two prices are more than 50% apart (another token under the same ticker); \"Widest gap\" used to lead with those. Each coin's day change now names how it is measured: since 00:00 UTC for coins priced from Yahoo or Kraken (Bitcoin among them), over the last 24 hours for Coinbase and other exchanges." },
+      { kind: "fix", text: "Smaller fixes: a currency's \"typical daily moves\" on the Explosive list divides by the same 260 trading days its volatility was annualised with; a market page's change is coloured as written (0.00% is not a rise); the Challenge's gaps show a dash, never Infinity, when a base is missing; \"today\" on four panels is New York's date; the record's calibration gap and coin funding never read \"-0.0\"; a keyed source past its daily limit says so on Data status." },
+      { kind: "feature", text: "The accuracy check now also reads every page's drawn text (not a number, a chance over 100%, a negative volume, a date stamped in the future), opens the market pages and re-judges their cross-source price check, re-derives dividend yields, option premiums and release changes, compares board stocks' previous closes with the stored end-of-day closes from a second source, and opens a GitHub issue when a figure is wrong." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Data check, part 2: search, the screener's company figures, and every button pressed",
     changes: [
       { kind: "fix", text: "Search: typing \"nfl\" and pressing Enter opened Netflix (NFLX) instead of the NFL page. A page or section whose name is exactly what was typed now leads tickers that only start with it; a ticker typed in full (AAPL) still leads." },
