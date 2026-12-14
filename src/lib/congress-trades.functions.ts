@@ -150,3 +150,15 @@ export const loadCongressLean = createServerFn({ method: "GET" })
       return { lean: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
     }
   });
+
+/** The Senate's PTRs from eFD (owneryes, 2026-12-14): stored rows only; the deployed server's daily job reads eFD. */
+export type { SenatePage, SenateTradeView } from "@/lib/senate-trades.server";
+export const loadSenateTrades = createServerFn({ method: "GET" }).handler(async (): Promise<import("@/lib/senate-trades.server").SenatePage | null> => {
+  try {
+    const { getSql } = await import("@/lib/db");
+    const { loadSenatePage } = await import("@/lib/senate-trades.server");
+    return await loadSenatePage(await getSql());
+  } catch {
+    return null;
+  }
+});

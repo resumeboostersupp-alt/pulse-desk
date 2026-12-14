@@ -1,0 +1,39 @@
+name: Senate trades (eFD)
+
+# owneryes (2026-12-14; the owner accepted the Senate eFD site's agreement: "This is just for me it's not commercial. Yes
+# to anything that adds capabilities to the platform"). Once a day, inside the database's write window, this calls the
+# site's Senate reader (/api/jobs?mode=senate-ptr, up to 45 s). The DEPLOYED SERVER is the only client of
+# efdsearch.senate.gov: it accepts the agreement, lists new Periodic Transaction Reports, and reads at most eight e-filed
+# reports a run, two seconds apart. Any 403/418/429/451 or bot check holds the reader until a person clears kv
+# senate-refusal; this job never retries and never asks eFD itself.
+on:
+  schedule:
+    - cron: "4 11 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: senate-ptr
+  cancel-in-progress: false
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read Senate reports while the write window is open (one call)
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ $(( $(date -u +%M | sed 's/^0//') % 30 )) -ge 8 ]; then echo "write window closed: nothing done"; echo "## Senate trades" >> "$GITHUB_STEP_SUMMARY"; echo "Started outside the write window; nothing asked." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          code=$(curl -sS -o run.json -w "%{http_code}" --max-time 60 -A "github-actions-senate-ptr" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=senate-ptr" || echo 000)
+          echo "HTTP $code"; head -c 1500 run.json 2>/dev/null; echo
+          {
+            echo "## Senate trades"
+            echo "- HTTP $code: $(jq -r '.note // .why // "no answer"' run.json 2>/dev/null)"
+            if [ "$(jq -r '.refused' run.json 2>/dev/null)" = "true" ]; then echo ""; echo "**eFD refused or showed a bot check. The reader is held until a person clears kv senate-refusal.**"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
