@@ -424,6 +424,13 @@ export const DATASETS: readonly Dataset[] = [
     validity: [{ id: "unknown-part", text: "copies that are not under-10, explosive or macro", sql: "select count(*)::int as bad from saved_snapshots where part not in ('under-10', 'explosive', 'macro')" }],
   },
   {
+    // media6 (2026-12-14): each asset's news sentiment as model features, one row per asset a day before the open.
+    id: "media6-features", name: "News sentiment features", what: "Each stock's, coin's, futures contract's and currency's news score as of the morning: 7-day level, 24-hour change, surprise against its own 30 days, buzz and the three driving headlines, with the time each row was known.",
+    tables: ["entity_sentiment_features"], newest: "select max(known_at) as newest from entity_sentiment_features", rule: { kind: "hours", hours: 80 },
+    usedBy: "News and sentiment on the market pages and Commodities cards; models through /api/jobs?media6=features; register 2026-12-14-media6-entity-features-forward", source: "the site's own stored headlines (news_items), through /api/jobs?mode=media6-features (media6-features.yml)",
+    validity: [{ id: "known-before-as-of", text: "rows written before their own as-of time", sql: "select count(*)::int as bad from entity_sentiment_features where known_at < as_of - interval '1 minute'" }],
+  },
+  {
     id: "coin-feeds", name: "Per-coin feed copies", what: "Each coin's tape, history, daily and network copies (four key families the age table never matched).",
     tables: [], kv: ["feed:coin-tape:", "coin-history:", "coin-daily:", "coin-network:"], newest: "select max(at) as newest from kv where key like 'feed:coin-tape:%' or key like 'coin-history:%' or key like 'coin-daily:%' or key like 'coin-network:%'", rule: { kind: "hours", hours: 48 },
     usedBy: "the coin pages", source: "Coinbase, CoinGecko and others",
