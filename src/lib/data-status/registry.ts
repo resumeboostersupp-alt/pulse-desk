@@ -186,6 +186,15 @@ export const DATASETS: readonly Dataset[] = [
     tables: ["filing_reactions"], newest: "select max(computed_at) as newest from filing_reactions", rule: { kind: "hours", hours: 96 },
     usedBy: "the registered J1 test only", source: "computed from sec_filings and closes_daily",
   },
+  // ---------------------------------------------------------------- filings (migration 0119)
+  {
+    id: "filings", name: "What the filings say", what: "Each scan company's 10-K, 10-Q and results releases read for the registered features: how much each filing changed from a year earlier, going-concern and control warnings, restatements, late filings, auditor resignations, guidance raised or cut, and measures from the filed figures. No filing text is kept.",
+    tables: ["filing_companies", "filing_queue", "filing_features", "filing_sections", "filing_changes", "filing_events"], newest: "select max(written_at) as newest from filing_features", rule: { kind: "hours", hours: 72 },
+    coverage: { sql: "select (select count(*) from filing_companies where pass1_done)::int as n, (select count(distinct cik) from securities where active and kind in ('s', 'a') and cik is not null)::int as of", of: "listed companies with an SEC number, 2018 onward read" },
+    validity: [{ id: "features-before-acceptance", text: "feature rows whose entry session is on or before their acceptance day", sql: "select count(*)::int as bad from filing_features where entry_session is not null and known_at is not null and entry_session < (known_at at time zone 'America/New_York')::date" }],
+    usedBy: "the registered filings tests (2026-12-14-filings-*) and the company page's 'What the filings say' panel", source: "SEC EDGAR filing lists and documents, read on the deployed server only through the site's one SEC helper; features computed in GitHub Actions (filings-features.yml)",
+    waiting: "built, off until switched on (/api/jobs?mode=filings-on; about 40,000 SEC requests a day at 2 a second inside the database window until the backfill is done)",
+  },
   // ---------------------------------------------------------------- smalldeals stage B (migration 0091)
   {
     id: "small-deals", name: "Small-company deals", what: "Deals filed by companies priced $0.01 to $5 (8-K items 1.01, 3.02, 7.01 and 8.01, 6-K, Form D, Schedule 13D), each classed strategic, partnership / new market, financing or other, with its terms quoted from the paper; and every filing checked but not kept.",

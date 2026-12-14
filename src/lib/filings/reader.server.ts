@@ -1,0 +1,461 @@
+// The company filings reader (filings, 2026-12-14; research/filings-plan.md; register family filings-2026-12-14).
+//
+// The deployed server is the ONLY SEC reader: every request goes through the site's one SEC helper (secRequest: the
+// declared contact header, nothing asked without it; a 403 or 429 throws SecRefused, which writes kv `sec-refusal` and
+// pauses every SEC reader on the site for a day; this file never clears it). Requests are 500 ms apart (2 a second),
+// one reader at a time (a kv lease), only inside the database window (minutes 0-9 and 30-39 of each hour), only while
+// the switch is on (/api/jobs?mode=filings-on).
+//
+// What the server does: reads each company's filing lists, then hands the GitHub Actions job (filings-features.yml)
+// the plain text of each document it asks for, gzipped (a Vercel answer is capped at 4.5 MB; each answer here stops at
+// MAX_ANSWER_BYTES). The raw text is never stored. The Actions job computes the registered features and posts them back
+// (storeBatch). Pass 1 reads filings from 2018 on, company by company; pass 2 then reads 2001 to 2018.
+import { gzipSync } from "node:zlib";
+import { PASS1_FROM, PASS2_FROM, PASS2_TO, VERSION, digestQueue, olderPages, type QueueRow } from "./define.ts";
+
+type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
+
+export const LEASE_KEY = "filings-lease";
+export const PACE_MS = 500;
+export const CALL_MS = 50_000;
+export const MAX_ANSWER_BYTES = 3_000_000;
+/** A document larger than this (raw) is not read: the full-text submission of an old filing can run to 50 MB. */
+export const MAX_DOC_BYTES = 25_000_000;
+export const SIZE_CAP_BYTES = 400 * 1024 * 1024;
+/** A served document whose features have not come back after this long is served again (at most three times). */
+const RESERVE_MS = 2 * 3600_000;
+const FACTS_AGAIN_MS = 90 * 86_400_000;
+const TABLES = ["filing_companies", "filing_queue", "filing_features", "filing_sections", "filing_changes", "filing_events"];
+
+export type Deps = {
+  now?: number;
+  /** The text of a sec.gov address (null when not 200); throws SecRefused on 403/429. */
+  text?: (url: string) => Promise<string | null>;
+  /** The JSON of a sec.gov address. */
+  json?: (url: string) => Promise<unknown | null>;
+  pace?: () => Promise<void>;
+  /** Skip the window, switch and contact checks (tests). */
+  force?: boolean;
+  until?: number;
+};
+
+const cik10 = (cik: string) => String(Number(cik)).padStart(10, "0");
+const cikPlain = (cik: string) => String(Number(cik));
+const asJson = <T,>(v: unknown): T => (typeof v === "string" ? JSON.parse(v) : v) as T;
+
+async function defaultText(url: string): Promise<string | null> {
+  const { secRequest } = await import("../outside/sec-facts.ts");
+  const res = await secRequest(url, fetch, 30_000, "text/html,text/plain,application/xml");
+  if (!res) return null;
+  const len = Number(res.headers.get("content-length") ?? 0);
+  if (len > MAX_DOC_BYTES) {
+    await res.body?.cancel().catch(() => undefined);
+    return null;
+  }
+  const body = await res.text();
+  return body.length > MAX_DOC_BYTES ? null : body;
+}
+async function defaultJson(url: string): Promise<unknown | null> {
+  const { secRequest } = await import("../outside/sec-facts.ts");
+  const res = await secRequest(url, fetch, 30_000);
+  return res ? res.json() : null;
+}
+
+async function takeLease(sql: Sql, now: number, ms = 70_000): Promise<boolean> {
+  const got = await sql<{ key: string }>`
+    insert into kv (key, value, at) values (${LEASE_KEY}, ${JSON.stringify({ until: now + ms })}::jsonb, now())
+    on conflict (key) do update set value = excluded.value, at = excluded.at
+    where coalesce((kv.value->>'until')::bigint, 0) < ${now}
+    returning key`;
+  return got.length > 0;
+}
+async function dropLease(sql: Sql): Promise<void> {
+  await sql`update kv set value = ${JSON.stringify({ until: 0 })}::jsonb where key = ${LEASE_KEY}`.catch(() => undefined);
+}
+
+/** Why nothing may be asked now, or null when the reader may run. */
+export async function gate(sql: Sql, now: number, deps: Deps = {}): Promise<string | null> {
+  if (!deps.force) {
+    const { tickWindowOpen } = await import("../tick-window.ts");
+    if (!tickWindowOpen(new Date(now))) return "outside the database window";
+    const { readSwitch, OFF_WORDS } = await import("../history/switches.ts");
+    if (!(await readSwitch(sql, "filings"))) return `${OFF_WORDS} (/api/jobs?mode=filings-on)`;
+    const { secHeaders } = await import("../outside/sec-contact.ts");
+    if (!secHeaders()) return "no SEC contact header set; nothing is asked";
+  }
+  const { secPausedAt } = await import("../company-fundamentals.server.ts");
+  const paused = await secPausedAt(sql, now);
+  if (paused != null) return `the SEC refused a request; every SEC reader is paused until ${new Date(paused + 86_400_000).toISOString().slice(0, 16)}Z`;
+  const [size] = await sql<{ b: number }>`select coalesce(sum(pg_total_relation_size(t::regclass)), 0)::float8 as b from unnest(${TABLES}::text[]) as t`;
+  if (Number(size?.b ?? 0) > SIZE_CAP_BYTES) return `the filings tables are past ${SIZE_CAP_BYTES / 1048576} MB; the reader stops (an integrator decision to raise it)`;
+  return null;
+}
+
+async function refused(sql: Sql, now: number, e: unknown): Promise<string | null> {
+  const { SecRefused } = await import("../outside/sec-facts.ts");
+  if (!(e instanceof SecRefused)) return null;
+  const { noteSecRefusal } = await import("../company-fundamentals.server.ts");
+  await noteSecRefusal(sql, now, e.status);
+  return `the SEC refused (${e.status}): every SEC reader is paused for a day`;
+}
+
+/** The scan's companies (active stocks and ADRs with a CIK) not yet in filing_companies are added, in CIK order. */
+async function enroll(sql: Sql): Promise<number> {
+  const got = await sql<{ cik: string }>`
+    insert into filing_companies (cik, symbol)
+    select c.cik, c.symbol from (
+      select distinct on (ltrim(s.cik, '0')) ltrim(s.cik, '0') as cik, i.value as symbol
+      from securities s left join security_ids i on i.security_id = s.security_id and i.scheme = 'ticker' and i.valid_to is null
+      where s.active and s.kind in ('s', 'a') and s.cik is not null and ltrim(s.cik, '0') <> ''
+      order by ltrim(s.cik, '0'), i.value
+    ) c
+    on conflict (cik) do nothing returning cik`;
+  return got.length;
+}
+
+async function insertQueue(sql: Sql, rows: readonly QueueRow[], pass: number): Promise<number> {
+  if (!rows.length) return 0;
+  const got = await sql.query(
+    `insert into filing_queue (accession, cik, form, kind, filed, accepted_at, report_date, items, primary_doc, pass)
+     select accession, cik, form, kind, filed, accepted_at, report_date, items, primary_doc, $2::smallint from jsonb_to_recordset($1::jsonb)
+       as x(accession text, cik text, form text, kind text, filed date, accepted_at timestamptz, report_date date, items text, primary_doc text)
+     on conflict (accession) do nothing returning accession`,
+    [JSON.stringify(rows), pass],
+  );
+  return (got as unknown[]).length;
+}
+
+type Ctx = { sql: Sql; now: number; text: (url: string) => Promise<string | null>; json: (url: string) => Promise<unknown | null>; pace: () => Promise<void> };
+
+/** Reads a company's filing lists for a pass: the main file, and the older pages that reach back into the pass's years. */
+async function readLists(ctx: Ctx, cik: string, pass: 1 | 2): Promise<{ rows: number; requests: number; ok: boolean }> {
+  const from = pass === 1 ? PASS1_FROM : PASS2_FROM;
+  const to = pass === 1 ? "9999-12-31" : PASS2_TO;
+  await ctx.pace();
+  const main = await ctx.json(`https://data.sec.gov/submissions/CIK${cik10(cik)}.json`);
+  let requests = 1;
+  if (!main) return { rows: 0, requests, ok: false };
+  if (pass === 1) {
+    // The site's filing history store keeps what this read already holds (no extra request).
+    const { keepFilings } = await import("../history/sec-filings.server.ts");
+    await keepFilings(ctx.sql, cikPlain(cik), main).catch(() => 0);
+  }
+  let rows = await insertQueue(ctx.sql, digestQueue(cik, main, from, to), pass);
+  for (const name of olderPages(main, from)) {
+    await ctx.pace();
+    requests++;
+    const page = await ctx.json(`https://data.sec.gov/submissions/${name}`);
+    if (page) rows += await insertQueue(ctx.sql, digestQueue(cik, page, from, to), pass);
+  }
+  return { rows, requests, ok: true };
+}
+
+export type ServedDoc = {
+  accession: string; cik: string; symbol: string | null; form: string; kind: string; filed: string; accepted_at: string | null; report_date: string | null; items: string;
+  /** Plain text of the document read (main paper, or EX-99.1 for a results 8-K); null for an event or when none could be read. */
+  text: string | null; doc: string | null; note?: string;
+};
+
+type QRow = { accession: string; cik: string; form: string; kind: string; filed: unknown; accepted_at: unknown; report_date: unknown; items: string; primary_doc: string; symbol: string | null };
+const day = (v: unknown): string => (v instanceof Date ? v.toISOString().slice(0, 10) : String(v ?? "").slice(0, 10));
+const iso = (v: unknown): string | null => (v == null ? null : v instanceof Date ? v.toISOString() : new Date(String(v)).toISOString());
+
+/** Reads the one document a queue row needs, as plain text. */
+async function readDocument(ctx: Ctx, r: QRow): Promise<{ text: string | null; doc: string | null; note?: string }> {
+  if (r.kind === "event") return { text: null, doc: null };
+  const { folderUrl, filingIndexUrl, parseFilingIndex, mainDocument, htmlToText } = await import("../smalldeals/edgar.ts");
+  const folder = folderUrl(r.cik, r.accession);
+  if (!folder) return { text: null, doc: null, note: "bad address" };
+  let name: string | null = r.kind === "periodic" && r.primary_doc ? r.primary_doc.replace(/^.*\//, "") : null;
+  if (!name) {
+    const idx = filingIndexUrl(r.cik, r.accession);
+    if (!idx) return { text: null, doc: null, note: "bad address" };
+    await ctx.pace();
+    const page = await ctx.text(idx);
+    if (!page) return { text: null, doc: null, note: "no filing index" };
+    const docs = parseFilingIndex(page);
+    const pick = r.kind === "pr" ? docs.find((d) => /^EX-99\.?1$/i.test(d.type) && /\.(htm|html|txt)$/i.test(d.name)) ?? docs.find((d) => /^EX-99/i.test(d.type) && /\.(htm|html|txt)$/i.test(d.name)) : mainDocument(docs, r.form.replace(/405$/, ""));
+    name = pick?.name ?? null;
+    if (!name) return { text: null, doc: null, note: r.kind === "pr" ? "no EX-99 press release" : "no main paper" };
+  }
+  await ctx.pace();
+  const raw = await ctx.text(`${folder}/${name}`);
+  if (raw == null) return { text: null, doc: name, note: "document not read (missing or too large)" };
+  return { text: htmlToText(raw), doc: name };
+}
+
+export type DocsAnswer = { ran: boolean; why?: string; served: number; requests: number; bytes: number; stop: string; refused: boolean; body?: Buffer };
+
+/**
+ * One call of the docs route: documents of the current company (lists read first when needed), in filing order,
+ * until the call's time or the answer's size runs out. The answer is gzipped NDJSON: a summary line, then one
+ * ServedDoc per line. `only` serves the named accessions again (the Actions job's year-earlier match, at most 6).
+ */
+export async function serveDocs(sql: Sql, deps: Deps = {}, only?: readonly string[]): Promise<DocsAnswer> {
+  const now = deps.now ?? Date.now();
+  const until = deps.until ?? Date.now() + CALL_MS;
+  const why = await gate(sql, now, deps);
+  if (why) return { ran: false, why, served: 0, requests: 0, bytes: 0, stop: why, refused: /refused/.test(why) };
+  if (!(await takeLease(sql, now))) return { ran: false, why: "another filings read is running", served: 0, requests: 0, bytes: 0, stop: "lease", refused: false };
+  const { makePacer } = await import("../outside/sec-form4.ts");
+  const ctx: Ctx = { sql, now, text: deps.text ?? defaultText, json: deps.json ?? defaultJson, pace: deps.pace ?? makePacer(PACE_MS) };
+  const lines: string[] = [];
+  let bytes = 0;
+  let requests = 0;
+  let served = 0;
+  let stop = "";
+  let isRefused = false;
+  const countingCtx: Ctx = {
+    ...ctx,
+    text: async (u) => (requests++, ctx.text(u)),
+    json: async (u) => (requests++, ctx.json(u)),
+  };
+  const emit = async (r: QRow, got: { text: string | null; doc: string | null; note?: string }) => {
+    const d: ServedDoc = { accession: r.accession, cik: r.cik, symbol: r.symbol, form: r.form, kind: r.kind, filed: day(r.filed), accepted_at: iso(r.accepted_at), report_date: r.report_date ? day(r.report_date) : null, items: r.items, text: got.text, doc: got.doc, ...(got.note ? { note: got.note } : {}) };
+    const line = JSON.stringify(d);
+    lines.push(line);
+    bytes += line.length;
+    served++;
+    const status = got.text == null && r.kind !== "event" ? "skip" : "served";
+    await sql`update filing_queue set status = case when ${status} = 'skip' and tries >= 2 then 'skip' else 'served' end, tries = tries + 1, served_at = now(), note = ${got.note ?? null} where accession = ${r.accession}`;
+  };
+  // Raw text compresses about 4:1; stop adding at the cap of plain bytes that keeps the gzip under MAX_ANSWER_BYTES.
+  const PLAIN_CAP = MAX_ANSWER_BYTES * 3;
+  const waiting = new Set<string>();
+  try {
+    await enroll(sql);
+    if (only?.length) {
+      const rows = await sql<QRow>`select q.*, c.symbol from filing_queue q left join filing_companies c on c.cik = q.cik where q.accession = any(${[...only].slice(0, 6)}::text[])`;
+      for (const r of rows) {
+        if (Date.now() >= until - 3_000 || bytes >= PLAIN_CAP) break;
+        await emit(r, await readDocument(countingCtx, r));
+      }
+    } else {
+      while (Date.now() < until - 3_000 && bytes < PLAIN_CAP) {
+        const pass1 = (await sql<{ n: number }>`select count(*)::int as n from filing_companies where not pass1_done and not (cik = any(${[...waiting]}::text[]))`)[0]?.n ?? 0;
+        const pass: 1 | 2 = pass1 > 0 ? 1 : 2;
+        const doneCol = pass === 1 ? "pass1_done" : "pass2_done";
+        const listCol = pass === 1 ? "lists1_at" : "lists2_at";
+        const [co] = await sql.query<{ cik: string; symbol: string | null; listed: boolean }>(
+          `select c.cik, c.symbol, c.${listCol} is not null as listed from filing_companies c where not c.${doneCol} and not (c.cik = any($1::text[])) order by c.cik limit 1`,
+          [[...waiting]],
+        );
+        if (!co) {
+          stop = waiting.size ? "the rest is with the Actions job" : "every company's filings are read";
+          break;
+        }
+        if (!co.listed) {
+          const got = await readLists(countingCtx, co.cik, pass);
+          if (pass === 1) await sql`update filing_companies set lists1_at = now() where cik = ${co.cik}`;
+          else await sql`update filing_companies set lists2_at = now() where cik = ${co.cik}`;
+          if (!got.ok) {
+            await sql.query(`update filing_companies set ${pass === 1 ? "pass1_done" : "pass2_done"} = true where cik = $1`, [co.cik]);
+            continue;
+          }
+        }
+        const rows = await sql<QRow>`
+          select q.*, ${co.symbol} as symbol from filing_queue q
+          where q.cik = ${co.cik} and q.pass = ${pass}
+            and (q.status = 'due' or (q.status = 'served' and q.served_at < ${new Date(now - RESERVE_MS).toISOString()}::timestamptz and q.tries < 3))
+          order by q.filed, q.accession limit 25`;
+        if (!rows.length) {
+          const [open] = await sql<{ n: number }>`select count(*)::int as n from filing_queue where cik = ${co.cik} and pass = ${pass} and status = 'served' and tries < 3`;
+          // Pass 2 ends with the company's 2018 papers read once more, so their year-earlier match (2017) is made.
+          if (pass === 2 && Number(open?.n ?? 0) === 0) {
+            const again = await sql`update filing_queue set pass = 2, status = 'due', tries = 0 where cik = ${co.cik} and pass = 1 and kind = 'periodic' and filed <= ${PASS2_TO}::date returning accession`;
+            if (again.length) continue;
+          }
+          if (Number(open?.n ?? 0) === 0) await sql.query(`update filing_companies set ${pass === 1 ? "pass1_done" : "pass2_done"} = true where cik = $1`, [co.cik]);
+          // Everything of this company is with the Actions job: go on to the next one this call.
+          else waiting.add(co.cik);
+          continue;
+        }
+        for (const r of rows) {
+          if (Date.now() >= until - 3_000 || bytes >= PLAIN_CAP) break;
+          await emit(r, await readDocument(countingCtx, r));
+        }
+      }
+    }
+    if (!stop) stop = bytes >= PLAIN_CAP ? "answer size" : "out of time";
+  } catch (e) {
+    const r = await refused(sql, now, e);
+    if (r) {
+      stop = r;
+      isRefused = true;
+    } else stop = `a read failed: ${e instanceof Error ? e.message.slice(0, 120) : String(e).slice(0, 120)}`;
+  } finally {
+    await dropLease(sql);
+  }
+  const head = JSON.stringify({ summary: true, served, requests, stop, refused: isRefused, version: VERSION });
+  const body = gzipSync(Buffer.from([head, ...lines].join("\n") + "\n", "utf8"));
+  return { ran: true, served, requests, bytes: body.length, stop, refused: isRefused, body };
+}
+
+export type FactsLine = { cik: string; symbol: string | null; compact: unknown; filings: Array<{ accession: string; form: string; filed: string; accepted_at: string | null; report_date: string | null }> };
+
+/** One call of the facts route: compact XBRL facts for companies whose pass-1 lists are read, newest need first. */
+export async function serveFacts(sql: Sql, deps: Deps = {}): Promise<DocsAnswer> {
+  const now = deps.now ?? Date.now();
+  const until = deps.until ?? Date.now() + CALL_MS;
+  const why = await gate(sql, now, deps);
+  if (why) return { ran: false, why, served: 0, requests: 0, bytes: 0, stop: why, refused: /refused/.test(why) };
+  if (!(await takeLease(sql, now))) return { ran: false, why: "another filings read is running", served: 0, requests: 0, bytes: 0, stop: "lease", refused: false };
+  const { makePacer } = await import("../outside/sec-form4.ts");
+  const { compactFacts } = await import("./xbrl.ts");
+  const json = deps.json ?? defaultJson;
+  const pace = deps.pace ?? makePacer(PACE_MS);
+  const lines: string[] = [];
+  let bytes = 0;
+  let requests = 0;
+  let stop = "";
+  let isRefused = false;
+  try {
+    const due = await sql<{ cik: string; symbol: string | null }>`
+      select cik, symbol from filing_companies
+      where lists1_at is not null and (facts_at is null or facts_at < ${new Date(now - FACTS_AGAIN_MS).toISOString()}::timestamptz)
+      order by facts_at nulls first, cik limit 40`;
+    for (const c of due) {
+      if (Date.now() >= until - 5_000 || bytes >= MAX_ANSWER_BYTES * 3) break;
+      await pace();
+      requests++;
+      const file = await json(`https://data.sec.gov/api/xbrl/companyfacts/CIK${cik10(c.cik)}.json`);
+      const compact = file ? compactFacts(file) : null;
+      await sql`update filing_companies set facts_at = now(), facts_status = ${compact && Object.keys(compact).length ? "ok" : "none"} where cik = ${c.cik}`;
+      if (!compact || !Object.keys(compact).length) continue;
+      const filings = await sql<{ accession: string; form: string; filed: unknown; accepted_at: unknown; report_date: unknown }>`select accession, form, filed, accepted_at, report_date from filing_queue where cik = ${c.cik} and kind = 'periodic' order by filed`;
+      const line = JSON.stringify({ cik: c.cik, symbol: c.symbol, compact, filings: filings.map((f) => ({ accession: f.accession, form: f.form, filed: day(f.filed), accepted_at: iso(f.accepted_at), report_date: f.report_date ? day(f.report_date) : null })) } satisfies FactsLine);
+      lines.push(line);
+      bytes += line.length;
+    }
+    stop = bytes >= MAX_ANSWER_BYTES * 3 ? "answer size" : due.length ? "out of time or list done" : "no company due";
+  } catch (e) {
+    const r = await refused(sql, now, e);
+    if (r) {
+      stop = r;
+      isRefused = true;
+    } else stop = `a read failed: ${e instanceof Error ? e.message.slice(0, 120) : String(e).slice(0, 120)}`;
+  } finally {
+    await dropLease(sql);
+  }
+  const head = JSON.stringify({ summary: true, served: lines.length, requests, stop, refused: isRefused, version: VERSION });
+  const body = gzipSync(Buffer.from([head, ...lines].join("\n") + "\n", "utf8"));
+  return { ran: true, served: lines.length, requests, bytes: body.length, stop, refused: isRefused, body };
+}
+
+// ---------------------------------------------------------------- the store call (POST from the Actions job)
+
+export type StoreBatch = {
+  version: string;
+  docs: Array<{ accession: string; status: "done" | "skip"; note?: string }>;
+  features: Array<{ accession: string; cik: string; entry_session: string | null; f: Record<string, number | string | null> }>;
+  sections: Array<{ accession: string; section: string; words: number; sentences: number; sha: string }>;
+  changes: Array<{ accession: string; section: string; prior: string; shareNew: number | null; added: string[]; removed: string[] }>;
+  events: Array<{ accession: string; arm: string; cik: string; entry_session: string | null; quote: string | null }>;
+};
+
+const ACC = /^\d{10}-\d{2}-\d{6}$/;
+const DAYRX = /^\d{4}-\d{2}-\d{2}$/;
+export const ARMS = new Set(["GC_NEW", "MW_NEW", "RESTATE", "LATE", "AUD_RESIGN", "GC", "MW"]);
+const SECTIONS = new Set(["DOC", "1A", "3", "7", "9A", "Q2", "QII1", "QII1A", "PR"]);
+const clip = (s: unknown, n: number) => String(s ?? "").slice(0, n);
+
+/** The batch as the store keeps it, or null when it is not one (anything malformed is dropped, not guessed). */
+export function cleanBatch(raw: unknown): StoreBatch | null {
+  const b = raw as Partial<StoreBatch> | null;
+  if (!b || typeof b !== "object" || b.version !== VERSION) return null;
+  const arr = <T,>(x: unknown): T[] => (Array.isArray(x) ? (x as T[]).slice(0, 5000) : []);
+  const num = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? x : null);
+  const out: StoreBatch = {
+    version: VERSION,
+    docs: arr<StoreBatch["docs"][number]>(b.docs).filter((d) => ACC.test(String(d?.accession)) && (d.status === "done" || d.status === "skip")).map((d) => ({ accession: d.accession, status: d.status, note: d.note ? clip(d.note, 200) : undefined })),
+    features: arr<StoreBatch["features"][number]>(b.features).filter((x) => ACC.test(String(x?.accession)) && /^\d{1,10}$/.test(String(x?.cik)) && x.f && typeof x.f === "object").map((x) => {
+      const f: Record<string, number | string | null> = {};
+      for (const [k, v] of Object.entries(x.f).slice(0, 60)) if (/^[a-z][a-z0-9_]{0,40}$/.test(k)) f[k] = typeof v === "string" ? clip(v, 40) : num(v);
+      return { accession: x.accession, cik: String(Number(x.cik)), entry_session: DAYRX.test(String(x.entry_session)) ? String(x.entry_session) : null, f };
+    }),
+    sections: arr<StoreBatch["sections"][number]>(b.sections).filter((x) => ACC.test(String(x?.accession)) && SECTIONS.has(String(x.section)) && Number.isInteger(x.words) && Number.isInteger(x.sentences)).map((x) => ({ accession: x.accession, section: x.section, words: x.words, sentences: x.sentences, sha: clip(x.sha, 64) })),
+    changes: arr<StoreBatch["changes"][number]>(b.changes).filter((x) => ACC.test(String(x?.accession)) && ACC.test(String(x?.prior)) && SECTIONS.has(String(x.section))).map((x) => ({ accession: x.accession, section: x.section, prior: x.prior, shareNew: num(x.shareNew), added: arr<string>(x.added).slice(0, 5).map((s) => clip(s, 600)), removed: arr<string>(x.removed).slice(0, 5).map((s) => clip(s, 600)) })),
+    events: arr<StoreBatch["events"][number]>(b.events).filter((x) => ACC.test(String(x?.accession)) && ARMS.has(String(x.arm)) && /^\d{1,10}$/.test(String(x?.cik))).map((x) => ({ accession: x.accession, arm: x.arm, cik: String(Number(x.cik)), entry_session: DAYRX.test(String(x.entry_session)) ? String(x.entry_session) : null, quote: x.quote ? clip(x.quote, 600) : null })),
+  };
+  return out;
+}
+
+/** Writes a cleaned batch. Feature objects are merged per filing (text and figures arrive in different calls). */
+export async function storeBatch(sql: Sql, b: StoreBatch): Promise<Record<string, number>> {
+  const j = (x: unknown) => JSON.stringify(x);
+  const n = (r: unknown) => (r as unknown[]).length;
+  const features = b.features.length
+    ? n(await sql.query(
+        `insert into filing_features (accession, version, cik, known_at, entry_session, f)
+         select x.accession, $2, x.cik, q.accepted_at, x.entry_session, x.f from jsonb_to_recordset($1::jsonb) as x(accession text, cik text, entry_session date, f jsonb)
+           join filing_queue q on q.accession = x.accession
+         on conflict (accession, version) do update set f = filing_features.f || excluded.f, entry_session = coalesce(excluded.entry_session, filing_features.entry_session), written_at = now()
+         returning accession`,
+        [j(b.features), VERSION],
+      ))
+    : 0;
+  const sections = b.sections.length
+    ? n(await sql.query(
+        `insert into filing_sections (accession, section, words, sentences, sha) select accession, section, words, sentences, sha from jsonb_to_recordset($1::jsonb) as x(accession text, section text, words int, sentences int, sha text)
+         on conflict (accession, section) do update set words = excluded.words, sentences = excluded.sentences, sha = excluded.sha returning accession`,
+        [j(b.sections)],
+      ))
+    : 0;
+  const changes = b.changes.length
+    ? n(await sql.query(
+        `insert into filing_changes (accession, section, prior_accession, share_new, added, removed) select accession, section, prior, "shareNew", added, removed from jsonb_to_recordset($1::jsonb) as x(accession text, section text, prior text, "shareNew" float8, added jsonb, removed jsonb)
+         on conflict (accession, section) do update set prior_accession = excluded.prior_accession, share_new = excluded.share_new, added = excluded.added, removed = excluded.removed, written_at = now() returning accession`,
+        [j(b.changes)],
+      ))
+    : 0;
+  const events = b.events.length
+    ? n(await sql.query(
+        `insert into filing_events (accession, arm, cik, accepted_at, entry_session, quote)
+         select x.accession, x.arm, x.cik, q.accepted_at, x.entry_session, x.quote from jsonb_to_recordset($1::jsonb) as x(accession text, arm text, cik text, entry_session date, quote text)
+           join filing_queue q on q.accession = x.accession
+         on conflict (accession, arm) do nothing returning accession`,
+        [j(b.events)],
+      ))
+    : 0;
+  const docs = b.docs.length
+    ? n(await sql.query(
+        `update filing_queue q set status = x.status, done_at = now(), note = coalesce(x.note, q.note) from jsonb_to_recordset($1::jsonb) as x(accession text, status text, note text) where q.accession = x.accession returning q.accession`,
+        [j(b.docs)],
+      ))
+    : 0;
+  return { features, sections, changes, events, docs };
+}
+
+// ---------------------------------------------------------------- status and export
+
+export async function filingsStatus(sql: Sql, now: number): Promise<Record<string, unknown>> {
+  const { readSwitch } = await import("../history/switches.ts");
+  const { secPausedAt } = await import("../company-fundamentals.server.ts");
+  const [cos] = await sql<Record<string, number>>`select count(*)::int as companies, count(*) filter (where lists1_at is not null)::int as lists1, count(*) filter (where pass1_done)::int as pass1_done, count(*) filter (where lists2_at is not null)::int as lists2, count(*) filter (where pass2_done)::int as pass2_done, count(*) filter (where facts_status = 'ok')::int as facts_ok from filing_companies`;
+  const queue = await sql<{ pass: number; status: string; kind: string; n: number }>`select pass, status, kind, count(*)::int as n from filing_queue group by 1, 2, 3 order by 1, 2, 3`;
+  const [feat] = await sql<{ n: number; newest: unknown }>`select count(*)::int as n, max(written_at) as newest from filing_features`;
+  const [ev] = await sql<{ n: number }>`select count(*)::int as n from filing_events`;
+  const [secCov] = await sql<{ n: number; of: number }>`select (select count(distinct cik) from sec_filings)::int as n, (select count(distinct ltrim(cik, '0')) from securities where active and kind in ('s', 'a') and cik is not null)::int as of`;
+  const paused = await secPausedAt(sql, now);
+  return {
+    on: await readSwitch(sql, "filings"), pausedUntil: paused != null ? new Date(paused + 86_400_000).toISOString() : null,
+    companies: cos, queue, features: { rows: feat?.n ?? 0, newest: iso(feat?.newest) }, events: ev?.n ?? 0,
+    secFilingLists: { companiesHeld: secCov?.n ?? 0, of: secCov?.of ?? 0 },
+  };
+}
+
+export const EXPORT_ROWS = 20_000;
+
+/** One part of the scoring export: filing features with their filing's facts, gzipped JSON lines, in accession order. */
+export async function exportPart(sql: Sql, part: number): Promise<Buffer | null> {
+  const rows = await sql<Record<string, unknown>>`
+    select f.accession, f.cik, c.symbol, q.form, q.kind, q.filed, q.accepted_at, q.report_date, f.entry_session, f.f
+    from filing_features f join filing_queue q on q.accession = f.accession left join filing_companies c on c.cik = f.cik
+    where f.version = ${VERSION} order by f.accession offset ${part * EXPORT_ROWS} limit ${EXPORT_ROWS}`;
+  if (!rows.length) return null;
+  const evs = await sql<Record<string, unknown>>`select accession, arm, entry_session from filing_events where accession = any(${rows.map((r) => String(r.accession))}::text[])`;
+  const byAcc = new Map<string, string[]>();
+  for (const e of evs) byAcc.set(String(e.accession), [...(byAcc.get(String(e.accession)) ?? []), String(e.arm)]);
+  const lines = rows.map((r) => JSON.stringify({ ...r, filed: day(r.filed), accepted_at: iso(r.accepted_at), report_date: r.report_date ? day(r.report_date) : null, entry_session: r.entry_session ? day(r.entry_session) : null, f: asJson(r.f), arms: byAcc.get(String(r.accession)) ?? [] }));
+  return gzipSync(Buffer.from(lines.join("\n") + "\n", "utf8"));
+}

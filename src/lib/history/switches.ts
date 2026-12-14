@@ -8,6 +8,8 @@ export const SWITCHES = {
   ftd: { key: "ftd-mode", name: "SEC fails-to-deliver files", step: "fails to deliver", why: "new reads of www.sec.gov, one half-month file a run" },
   // smalldeals stage B (src/lib/smalldeals/reader.server.ts).
   smalldeals: { key: "smalldeals-mode", name: "Small-company deals", step: "small deals", why: "about 80 to 120 SEC requests a weekday: the day's filing index, band companies' filing lists and deal papers" },
+  // filings (src/lib/filings/reader.server.ts; integrator go 2026-12-14 under the owner's "analyze all existing company documents").
+  filings: { key: "filings-mode", name: "Company filings reader", step: "filings", why: "about 40,000 SEC requests a day at 2 a second inside the database window until the 2001-onward backfill is done, then about 400 a day" },
   "smalldeals-sample": { key: "smalldeals-sample-mode", name: "Small-company deals labelling sample", step: "small deals sample", why: "about 560 SEC requests once: 225 band filings' papers kept for hand labelling" },
 } as const;
 export type SwitchId = keyof typeof SWITCHES;
