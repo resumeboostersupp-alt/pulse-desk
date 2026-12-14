@@ -329,6 +329,21 @@ export function PriceChart({
   }, [rows, rel, cmp, showFan, own, coinRows, ibars]);
 
   const visibleLines = OVERLAYS.filter((o) => on.has(o.id) && LINE_KEY[o.id]);
+  // charts-d: the squeeze stretches (the Swing tab's tightest-Bollinger rule), shaded with the bands on daily spans.
+  const squeezeRuns = useMemo(() => {
+    if (ibars) return [];
+    const out: Array<{ from: number; to: number }> = [];
+    let start: number | null = null;
+    rows.forEach((r, i) => {
+      if (r.bbSqueeze === true && start == null) start = r.t;
+      const endsHere = r.bbSqueeze === true && (i === rows.length - 1 || rows[i + 1].bbSqueeze !== true);
+      if (endsHere && start != null) {
+        out.push({ from: start, to: r.t });
+        start = null;
+      }
+    });
+    return out;
+  }, [rows, ibars]);
   // Catalysts: events the page already holds (its catalyst list, the loaded series' splits and dividends, the stored
   // news days) merged with the one stored read; the chips pick which layers are drawn.
   const pageEvents = useMemo((): ChartEvent[] => {
@@ -454,9 +469,10 @@ export function PriceChart({
       if (ohlc) lines.push(["O / H / L / C", `${num(r.o, digits)} / ${num(r.h, digits)} / ${num(r.l, digits)} / ${num(r.c, digits)}`]);
       else lines.push(["Close", num(r.c, digits)]);
       lines.push(["Change", pctTxt(r.chg as number | null, 2)]);
-      if (vol) lines.push(["Volume", big(r.v as number | null)]);
+      if (vol) lines.push(["Volume", `${big(r.v as number | null)}${typeof r.relVol === "number" ? ` (${r.relVol.toFixed(1)}× its 20-${spec ? "bar" : "day"} average)` : ""}`]);
       for (const o of visibleLines) lines.push([o.label, num(r[LINE_KEY[o.id]!], digits)]);
       if (on.has("bollinger")) lines.push(["Bollinger", `${num(r.bbLower, digits)} – ${num(r.bbUpper, digits)}`]);
+      if (on.has("bollinger") && !intra && typeof r.bbPct === "number") lines.push(["Band width", `${r.bbSqueeze ? "squeeze: " : ""}wider than ${Math.round(r.bbPct * 100)}% of its past year`]);
       if (on.has("donchian")) lines.push(["Donchian", `${num(r.dcLower, digits)} – ${num(r.dcUpper, digits)}`]);
       if (on.has("ichimoku")) lines.push(["Ichimoku", `conv. ${num(r.tenkan, digits)}, base ${num(r.kijun, digits)}, cloud ${num(r.spanA, digits)} / ${num(r.spanB, digits)}`]);
       if (showRel && rel) lines.push([`vs ${benchLabel ?? "benchmark"}`, num(r.rel, digits)]);
@@ -600,7 +616,7 @@ export function PriceChart({
     const base = s.y(0);
     return (
       <g aria-hidden="true">
-        {rows.map((r) => (r.v != null && r.v > 0 ? <rect key={r.t} x={s.x(r.t) - w / 2} y={s.y(r.v)} width={w} height={Math.max(0, base - s.y(r.v))} fill={r.up ? "var(--color-up)" : "var(--color-down)"} opacity={0.55} /> : null))}
+        {rows.map((r) => (r.v != null && r.v > 0 ? <rect key={r.t} x={s.x(r.t) - w / 2} y={s.y(r.v)} width={w} height={Math.max(0, base - s.y(r.v))} fill={r.up ? "var(--color-up)" : "var(--color-down)"} opacity={typeof r.relVol === "number" && r.relVol >= 2 ? 0.95 : 0.45} /> : null))}
       </g>
     );
   };
@@ -667,6 +683,7 @@ export function PriceChart({
             {separators.map((t) => <ReferenceLine key={t} x={t} stroke="var(--color-border)" strokeDasharray="2 3" />)}
             {prevClose != null && <ReferenceLine y={prevClose} stroke="var(--color-muted)" strokeDasharray="5 4" ifOverflow="extendDomain" label={{ value: `${intraday.series?.prevCloseWord ?? "previous close"} ${num(prevClose, digits)}`, position: "insideBottomRight", fontSize: 9, fill: "var(--color-muted)" }} />}
             {on.has("ichimoku") && <Area dataKey="cloud" stroke="none" fill="#7a9ad6" fillOpacity={0.15} isAnimationActive={false} connectNulls={false} />}
+            {on.has("bollinger") && squeezeRuns.map((q) => <ReferenceArea key={`sq${q.from}`} x1={q.from} x2={q.to} ifOverflow="hidden" fill="#c9a14a" fillOpacity={0.14} stroke="none" />)}
             {on.has("bollinger") && <Area dataKey="bbBand" stroke="#c9a14a" strokeOpacity={0.5} strokeWidth={1} fill="#c9a14a" fillOpacity={0.08} isAnimationActive={false} />}
             {showFan && own && <Area dataKey="fan80" stroke="var(--color-primary)" strokeOpacity={0.5} strokeDasharray="4 3" fill="var(--color-primary)" fillOpacity={0.08} connectNulls isAnimationActive={false} />}
             {showFan && own && <Area dataKey="fan50" stroke="var(--color-primary)" strokeOpacity={0.7} fill="var(--color-primary)" fillOpacity={0.16} connectNulls isAnimationActive={false} />}
@@ -804,7 +821,8 @@ export function PriceChart({
 
       <p className="mt-2 font-mono text-xs text-muted">
         {drawCandles ? "Candles: hollow green closed at or above its open, filled red below (very narrow candles are all filled)" : `Solid line: ${spec ? spec.barWord : "daily"} close`}
-        {vol ? ` · volume below, green on an up ${spec ? "bar" : "day"}` : ""}
+        {vol ? ` · volume below, green on an up ${spec ? "bar" : "day"}; a bar at twice its 20-${spec ? "bar" : "day"} average or more is drawn darker` : ""}
+        {on.has("bollinger") && squeezeRuns.length ? " · shaded gold: Bollinger squeeze (band width in the narrowest 20% of its own past year, the Swing tab's rule)" : ""}
         {spec?.live ? " · the newest bar moves with each streamed trade (volume only from fetched bars, so a bar built from trades shows none until the next read)" : ""}
         {prevClose != null ? ` · dashed line: ${intraday.series?.prevCloseWord ?? "previous close"}` : ""}
         {bands.length ? " · shaded: pre-market (blue), after hours (purple), overnight (grey)" : ""}

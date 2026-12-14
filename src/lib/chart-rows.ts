@@ -1,6 +1,6 @@
 // The price chart's rows: every indicator computed once on the whole history (so a short window still has its 200-day
 // average), then cut to the window. Pure, so a node test checks the cut and the alignment.
-import { adx, anchoredVwap, atr, bollinger, donchian, ema, ichimoku, macd, obv, rsi, sma, stochRsi, type Series } from "./indicators.ts";
+import { adx, anchoredVwap, atr, bollinger, bollingerWidthPercentile, donchian, ema, ichimoku, macd, obv, rsi, sma, stochRsi, type Series } from "./indicators.ts";
 
 export type ChartBar = { t: number; c: number; h?: number; l?: number; o?: number; v?: number };
 
@@ -18,6 +18,10 @@ export type ChartRow = {
 };
 
 const MA = [20, 50, 100, 200] as const;
+/** The squeeze: the Swing tab's tightest-Bollinger rule (bb-squeeze.ts BB): width in the narrowest 20% of its own past 250 bars. */
+export const SQUEEZE = { window: 250, at: 0.2 } as const;
+/** Relative volume: the bar's volume over the mean of the 20 bars before it. */
+export const REL_VOL_BARS = 20;
 const EMA = [9, 21, 50, 200] as const;
 
 /**
@@ -69,6 +73,26 @@ export function chartRows(bars: readonly ChartBar[], span: number): ChartRow[] {
   lines.plusDI = a.plusDI;
   lines.minusDI = a.minusDI;
   lines.obv = obv(c, v);
+  lines.bbPct = bollingerWidthPercentile(c, 20, 2, SQUEEZE.window, SQUEEZE.window);
+  const relVol: Series = new Array(n).fill(null);
+  let sum = 0;
+  let have = 0;
+  for (let i = 0; i < n; i++) {
+    if (i >= REL_VOL_BARS) {
+      const mean = sum / REL_VOL_BARS;
+      if (have === REL_VOL_BARS && v[i] != null && mean > 0) relVol[i] = (v[i] as number) / mean;
+      const out = v[i - REL_VOL_BARS];
+      if (out != null) {
+        sum -= out;
+        have--;
+      }
+    }
+    if (v[i] != null) {
+      sum += v[i] as number;
+      have++;
+    }
+  }
+  lines.relVol = relVol;
   const out: ChartRow[] = [];
   for (let i = from; i < n; i++) {
     const b = bars[i];
@@ -86,6 +110,7 @@ export function chartRows(bars: readonly ChartBar[], span: number): ChartRow[] {
     for (const [k, s] of Object.entries(lines)) row[k] = s[i];
     row.bbBand = range(lines.bbLower[i], lines.bbUpper[i]);
     row.cloud = range(lines.spanA[i], lines.spanB[i]);
+    row.bbSqueeze = lines.bbPct[i] == null ? null : (lines.bbPct[i] as number) <= SQUEEZE.at;
     out.push(row);
   }
   return out;
