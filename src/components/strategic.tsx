@@ -283,7 +283,7 @@ export function StrategicMaterials() {
         const c = view?.caps[r.row.ticker];
         if (r.figures.cap == null || !c) return <span className="text-xs text-muted" title="The site's list build (Nasdaq screener figures) has no share count for this ticker, so no market value or money ÷ value.">no share count stored</span>;
         return (
-          <span title={`Market value at the site's list build of ${c.builtAt.slice(0, 10)}${c.last ? ", moved by the price since" : ""} (Nasdaq screener figures; share count taken as unchanged).`}>
+          <span title={`Market value at the site's list build of ${c.builtAt.slice(0, 10)}${c.last && r.figures.price != null && r.figures.price > 0 ? ", moved by the price since" : ", not moved since (no price now)"} (Nasdaq screener figures; share count taken as unchanged).`}>
             {usdShort(r.figures.cap)}
             <span className="block whitespace-nowrap text-xs text-muted">est. from {c.builtAt.slice(0, 10)}</span>
           </span>
