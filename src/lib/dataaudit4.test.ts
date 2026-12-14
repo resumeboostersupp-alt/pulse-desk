@@ -177,3 +177,13 @@ test("M14: a Futures/Currencies row whose bars jump at the last step (a contract
   // A live price alone (the old call) still only marks a bar far from the live price.
   assert.equal(barBasis(EUR.changes as never, 1.2).barOff, true);
 });
+
+test("dividend yields and option premiums re-derived from their own rows (as the deployed answers of 12-14 gave them)", () => {
+  const frontline = { s: "FRO", p: 44.74, ttm: 8.370000000000001, yT: 0.1870809119356281, fwd: null, yF: null };
+  assert.deepEqual(checkAnswer(frontline, NOW).filter((f) => f.rule === "yield"), []);
+  assert.equal(checkAnswer({ ...frontline, yT: 0.0187 }, NOW).filter((f) => f.rule === "yield").length, 1);
+  const googl = { id: "GOOGL261211C00300000", type: "C", strike: 300, spot: 289.44, otm: 0.036484245439469376, volume: 389, bid: 1.51, ask: 1.6, priceFrom: "mid", premium: 60489.50000000001 };
+  assert.deepEqual(checkAnswer(googl, NOW).filter((f) => f.rule === "premium"), []);
+  assert.equal(checkAnswer({ ...googl, premium: 6048.95 }, NOW).filter((f) => f.rule === "premium").length, 1);
+  assert.equal(checkAnswer({ ...googl, otm: -0.036 }, NOW).filter((f) => f.rule === "premium").length, 1);
+});
