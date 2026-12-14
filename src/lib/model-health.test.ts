@@ -87,3 +87,10 @@ test("B3: a tested squeeze call says the history entered at the signal day's own
   assert.match(call.trust, /measured from the signal day's own close/);
   assert.match(squeezeCall({ dtcRank: 0.9, sv: null, brk20: true, rvol2in5: true }, h, { jumpVerdict: "FAIL" } as never).trust, /signal day's own close/);
 });
+
+// ---------------------------------------------------------------- B1: the Under $10 history test's band is on adjusted prices
+import { ADJUSTED_BAND_CAVEAT } from "./cheap-screen.ts";
+test("B1: the Under $10 page says the adjusted-price band counts stocks that traded under $1", () => {
+  assert.match(ADJUSTED_BAND_CAVEAT, /traded under \$1/);
+  assert.match(ADJUSTED_BAND_CAVEAT, /could not undo/);
+});
