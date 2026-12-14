@@ -73,7 +73,7 @@ from a mistyped 15:30Z to 08:18Z (3e887f46; nothing else changed), so a re-hash 
 | G4 | Edge ledger "deflated Sharpe" for the rule-sweep passes | Deflated by the 34 rules of its own sweep, not by every idea the register tried (about 500); the deflated figures (B12 0.96, B14 0.90, B17 0.91, B20 0.58) overstate | low | `deflatedSharpe(re.series, r.rules.length)` in scripts/edge-ledger.mjs | A re-run with trials = the register-wide m, as a new descriptive entry, in Actions (needs the monthly series from the export) | **c**: the rules are already "not yet testable" (survivors) so no shown verdict moves; revisit 2026-12-21 with the edge-ledger recompute |
 | G5 | `purged-folds.ts` | Correct, but used by no scorer: the item reads "done" while no test has been purged yet | low | `grep purgedFolds` finds only its own file and test | Any new fitted entry names it (rule kept). The vol-matched test fits nothing (no training window), so it needs none | **a** (re-checked: training rows end at s − h − embargo − 1; test rows need j + h ≤ n − 1; expanding window needs no post-test embargo) |
 | G6 | Combined passed-signals model (picks-models, What to buy card) | models6 F10 left open: a bare "passed" on a Brier gain of 0.3% (t 2.21 against 2) | medium | picks-models-results.ts vsV2 Brier 0.026506 vs 0.026594 | `combinedMargin()` adds the margin wherever its verdict shows | **a** (unit test reads the stored run; live check owed) |
-| G7 | Squeeze watch, v2, v3 forward tallies; roll-clean tally (dataaudit5 note) | `today` is the UTC date: on the end day a verdict can be written from 19:00/20:00 New York before that session's grades | low | squeeze.server.ts refreshTally/refreshV2Tally/refreshV3Tally; readRollCleanTally | New procedural entry 2026-12-14-m7-forward-judge-day-ny; tallies store `nyAsOf`; the squeeze cards label an end-day verdict written early "provisional" (`judge-day.ts`). Scored tallies unchanged | Squeeze **a** (unit-tested; nothing can read provisional before 2027-12-31). Roll-clean **c**: it computes its tally on read, not stored; wire `nyAsOf` when its page card lands (revisit 2026-12-28) |
+| G7 | Squeeze watch, v2, v3 forward tallies; roll-clean tally (dataaudit5 note) | `today` was the UTC date: on the end day a verdict could be read from 19:00/20:00 New York before that session's grades | low | squeeze.server.ts refresh*Tally; readRollCleanTally | Procedural entry 2026-12-14-m7-forward-judge-day-ny. While models7 ran, dataaudit6 G3 moved the squeeze tallies to the New York day (`squeeze-day.ts` nyTallyDay), so models7's first fix (a stored nyAsOf and a "provisional" label) was dropped in the rebase as redundant; the roll-clean tally now takes the same New York day (nothing judged yet: first session 2026-12-15) | **a** (squeeze by dataaudit6, roll-clean here; ledger line says so; the roll-clean read has no unit test of its default, which is a one-line call of the tested squeeze-day helper) |
 | G8 | Explosive direction forward recorder (original) and roll-clean record (dataaudit5 E5b) | Futures 20-day volatility includes the unfinished bar (snapshots at 13:55Z, mid-session, and 23:40Z, after the 18:00 New York restart) | low | explosive-snapshot.yml crons; tab-extras.server.ts vol20 vs closedVol20 | Original left as registered. The roll-clean record (2026-12-14-m6-commodity-direction-roll-clean-forward, already a new entry) sets its event line from its own stored session rows, not vol20, and a partial next-date bar disagrees with the board's change and is marked a roll day (never an event); its model input sd250 has one partial bar in 250 | **b** (covered by the roll-clean entry; verified in code). A count of how many of the original record's events had a partial bar needs the stored rows: **c**, integrator DB read, revisit 2026-12-21 |
 | G9 | Every forward record since models6 shipped | Not readable from this machine (cron secret; site lock) | medium | `/api/jobs?scorecard=1` is cron-secret only | Integrator reads it after deploy | **c**: models6 merged today; roll-clean first session 2026-12-15; revisit 2026-12-21 |
 | G10 | Marketstack 15-year re-tests (brief's break-it item) | Not landed; and not survivor-free (models6 F2) | n/a | ETA 2027-01-02 | Re-run the vol-matched entry's design on it as a NEW entry (regimes 2015-16, 2018, 2020, 2022) | **c**: revisit 2027-01-05 |
@@ -85,13 +85,13 @@ from a mistyped 15:30Z to 08:18Z (3e887f46; nothing else changed), so a re-hash 
   direction" tier on What to buy stays right (both arms fall 30% more often even matched).
 - Best plays: reason and pills as G3.
 - What to buy combined model: G6.
-- Squeeze cards: G7 label (dormant until an end day).
+- Squeeze and roll-clean tallies: New York day (G7).
 - Not changed: the edge ledger texts (generated; G4 is c).
 
 ## Checks (real exit codes)
 
-- `node --experimental-strip-types --test` on best-plays, m6-register-fdr, judge-day, m7-vol-matched, picks-models:
-  22 pass, 0 fail (exit 0).
+- `node --experimental-strip-types --test` on best-plays, m6-register-fdr, m7-vol-matched, picks-models (and, before the
+  rebase dropped it, judge-day): all pass (exit 0).
 - test-ledger, evidence, buying-windows, edge-ledger, jobs/lanes: 67 pass, 2 fail locally, both
   `ERR_MODULE_NOT_FOUND @electric-sql/pglite` (the worktree has no pglite; CI installs it).
 - No new collector step and no lane seconds (the judge-day field rides the existing tally steps).
@@ -105,4 +105,4 @@ from a mistyped 15:30Z to 08:18Z (3e887f46; nothing else changed), so a re-hash 
 3. Model tab, test ledger: 2026-12-14-m7-cheap-arms-vol-matched reads "passed in part" (B's jump only) with the
    whole-register word; the two other m7 entries read "not yet run" and "descriptive record".
 4. `/api/jobs?scorecard=1`: the forward records since models6 (G9), and after 2026-12-15 the roll-clean record's rows.
-5. After the next squeeze grading, the kv tallies carry `nyAsOf`.
+5. The roll-clean tally's asOf is the New York date after 20:00 New York time.
