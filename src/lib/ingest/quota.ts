@@ -16,7 +16,9 @@ export const QUOTA_RULES: Readonly<Record<string, QuotaRule>> = {
   // Unlock round (2026-12-09): the per-question record reader's share of those 20, so six a day are always left for
   // the collector's one earnings-calendar request and its retries.
   "alpha-vantage-reader": { id: "alpha-vantage-reader", name: "Alpha Vantage (record reader)", perDay: 14 },
-  gnews: { id: "gnews", name: "GNews", perDay: 80 },
+  // sentiment4 a0 (2026-12-14): every GNews caller takes from this one count (outside/gnews-quota.ts): the plan's 100 a
+  // day minus a margin of 10. Before, two callers counted apart and one per server instance (185 asks in a day).
+  gnews: { id: "gnews", name: "GNews", perDay: 90 },
   "coingecko-demo": { id: "coingecko-demo", name: "CoinGecko demo key", perMonth: 8000 },
   // Sources round 4 (2026-12-08): each cap is 80% of the provider's stated free limit (research/sources4-verdicts.md).
   balldontlie: { id: "balldontlie", name: "BALLDONTLIE", perMinute: 4, perDay: 200, providerLimit: 5 },
