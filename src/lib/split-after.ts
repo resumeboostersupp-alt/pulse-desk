@@ -45,3 +45,14 @@ const NY = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year
 
 /** A stored close on today's share basis; null stays null. */
 export const onTodaysBasis = (close: number | null, factor: number): number | null => (close == null || !(factor > 0) ? close : close / factor);
+
+/**
+ * dataaudit7 A4 (dataaudit6 left open): the day a row's stored close is on the share basis of. A database row: its
+ * column's own read time, else priced_at (G2). A row of the shipped 2022-2026 record carries no read time; its closes
+ * come from daily series that end on the record's pricesTo day, so that day is their basis, and a split after it is
+ * applied like any other.
+ */
+export function rowReadDay(source: "store" | "record", columnAt: string | Date | null | undefined, pricedAt: string | Date | null | undefined, recordPricesTo: string | null | undefined): string | null {
+  if (source === "record") return recordPricesTo && /^\d{4}-\d{2}-\d{2}/.test(recordPricesTo) ? recordPricesTo.slice(0, 10) : null;
+  return tradeReadDay(columnAt, pricedAt);
+}

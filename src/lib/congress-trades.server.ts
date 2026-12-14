@@ -58,7 +58,7 @@ import {
 import { PdfLocked, extractPdfText, toLines } from "./pdf-text.ts";
 import { unzipEntry } from "./zip-entry.ts";
 import { newYorkNow, nextSession } from "./nyse-calendar.ts";
-import { onTodaysBasis, splitFactorAfter, tradeReadDay, type SplitEvent } from "./split-after.ts";
+import { onTodaysBasis, rowReadDay, splitFactorAfter, type SplitEvent } from "./split-after.ts";
 import { FAST_DAYS, groupSums, median, memberSums, mostTraded, stockActivity, stockSums, type Cluster, type GroupSum, type MemberSum, type StockActivity, type StockSum } from "./congress-signals.ts";
 import { historyRecords, historySeats, type HistoryData, type HistoryRecord } from "./congress-history.ts";
 import { LEGAL_DAYS, WHO_ORDER, committeeShort, daysLate, emptySplit, whoChose, type Who, type WhoSplit } from "./congress-who.ts";
@@ -678,9 +678,13 @@ export async function buildViews(sql: Sql, now = Date.now()): Promise<Built> {
   // dataaudit5 D6: splits after a trade's price was read put today's price on another share basis; the stored closes
   // are divided by those splits' factors (split-after.ts). Marketstack's stored splits and the Dividends tab's Yahoo
   // splits; a ticker in neither keeps its stored close (no split known).
+  const dbDocs = new Set(trades.map((t) => String(t.doc_id)));
+  // The shipped record's rows for reports the database has not read (a report the database read wins).
+  const record: HistoryRecord[] = shipped ? historyRecords(shipped).filter((h) => !dbDocs.has(h.doc_id)) : [];
   const splitsOf = new Map<string, SplitEvent[]>();
   try {
-    const tickers = [...new Set(trades.map((t) => (typeof t.ticker === "string" ? t.ticker.toUpperCase() : null)).filter((x): x is string => !!x))];
+    // dataaudit7 A4: the shipped record's tickers too (their closes are split-adjusted from the record's pricesTo day).
+    const tickers = [...new Set([...trades.map((t) => t.ticker), ...record.map((h) => h.ticker)].map((x) => (typeof x === "string" ? x.toUpperCase() : null)).filter((x): x is string => !!x))];
     if (tickers.length) {
       const rows = await sql<{ symbol: string; day: string; factor: number }>`
         select symbol, day::text as day, factor from marketstack_splits where symbol = any(${tickers}::text[]) and factor > 0
@@ -697,9 +701,6 @@ export async function buildViews(sql: Sql, now = Date.now()): Promise<Built> {
   const filings = await sql<{ doc_id: string; year: number; status: string; rows: number; bioguide: string | null; filer_last: string; filer_first: string; state_dst: string; filing_date: unknown }>`
     select doc_id, year, status, rows, bioguide, filer_last, filer_first, state_dst, filing_date from congress_filings`;
   const yearOf = new Map(filings.map((f) => [f.doc_id, f.year]));
-  const dbDocs = new Set(trades.map((t) => String(t.doc_id)));
-  // The shipped record's rows for reports the database has not read (a report the database read wins).
-  const record: HistoryRecord[] = shipped ? historyRecords(shipped).filter((h) => !dbDocs.has(h.doc_id)) : [];
   type Raw = Record<string, unknown> & { who?: Who; why?: string | null; year?: number };
   const all: Array<{ t: Raw; source: "store" | "record" }> = [...trades.map((t) => ({ t: t as Raw, source: "store" as const })), ...record.map((h) => ({ t: h as unknown as Raw, source: "record" as const }))];
 
@@ -774,9 +775,9 @@ export async function buildViews(sql: Sql, now = Date.now()): Promise<Built> {
       sector: sec?.sec ?? null,
       industry: sec?.ind ?? null,
       tags,
-      pxTrade: onTodaysBasis(t.px_trade == null ? null : Number(t.px_trade), source === "store" && ticker ? splitFactorAfter(splitsOf.get(ticker.toUpperCase()), tradeReadDay(t.px_trade_at as string | Date | null, t.priced_at as string | Date | null), todayNy) : 1),
+      pxTrade: onTodaysBasis(t.px_trade == null ? null : Number(t.px_trade), ticker ? splitFactorAfter(splitsOf.get(ticker.toUpperCase()), rowReadDay(source, t.px_trade_at as string | Date | null, t.priced_at as string | Date | null, shipped?.pricesTo), todayNy) : 1),
       spyTrade: t.spy_trade == null ? null : Number(t.spy_trade),
-      pxDisclosed: onTodaysBasis(t.px_disclosed == null ? null : Number(t.px_disclosed), source === "store" && ticker ? splitFactorAfter(splitsOf.get(ticker.toUpperCase()), tradeReadDay(t.px_disclosed_at as string | Date | null, t.priced_at as string | Date | null), todayNy) : 1),
+      pxDisclosed: onTodaysBasis(t.px_disclosed == null ? null : Number(t.px_disclosed), ticker ? splitFactorAfter(splitsOf.get(ticker.toUpperCase()), rowReadDay(source, t.px_disclosed_at as string | Date | null, t.priced_at as string | Date | null, shipped?.pricesTo), todayNy) : 1),
       pxDisclosedDay: dayOf(t.px_disclosed_day),
       spyDisclosed: t.spy_disclosed == null ? null : Number(t.spy_disclosed),
       source,
