@@ -277,6 +277,14 @@ export const DATASETS: readonly Dataset[] = [
     usedBy: "bet cards; the daily review log is unlabelled and unused", source: "publisher and government feeds",
   },
   {
+    id: "bet-stance", name: "Bet story stance and mood (language model)", what: "Each matched story's stance toward each bet outcome, read by a language model in GitHub Actions, and the mood built from it.",
+    tables: ["sent_links", "sent_bet_stance", "sent_runs", "bet_mood", "bet_mood_marks"], newest: "select max(at) as newest from sent_runs", rule: { kind: "hours", hours: 6 },
+    validity: [
+      { id: "failed-run", text: "scoring runs in the last day that failed every pair", sql: "select count(*)::int as bad from sent_runs where at > now() - interval '1 day' and pairs > 0 and scored = 0", level: "amber" },
+    ],
+    usedBy: "bet cards and drawers (mood line, not tested yet); the sentiment4 forward tests", source: "this site's matched headlines; open NLI models run in GitHub Actions (sentiment4, 2026-12-14)",
+  },
+  {
     id: "senate-votes", name: "Senate roll-call votes", what: "Every recorded U.S. Senate vote this session (result, tally, day), kept as one small copy.",
     tables: [], kv: ["feed:s2-senate-votes"], newest: kvAt("feed:s2-senate-votes"), rule: { kind: "hours", hours: 72 },
     usedBy: "bet cards: confirmation and bill questions (outside view, context only)", source: "www.senate.gov (Senate Legislative Information System; sources2, 2026-12-14)",
