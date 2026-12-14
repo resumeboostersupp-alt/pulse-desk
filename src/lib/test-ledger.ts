@@ -1215,6 +1215,35 @@ export const LEDGER: Record<string, LedgerSource> = {
   "2026-12-14-catalysts5-precursors-control-addendum": { file: null, exportName: null, fields: [], name: "Addendum: the control rule of the explosion-precursors test when a frequent event leaves too few matched stock-days", read: async () => ({ registerId: "2026-12-14-catalysts5-precursors-control-addendum", verdict: "descriptive record", said: "An addendum, written down before any outcome: when no +-60-session control cell has 30 stock-days, the +-20 rule is used and counted. No verdict of its own." }) },
   "2026-12-14-catalysts5-data-addendum": { file: null, exportName: null, fields: [], name: "Addendum: the explosion study reads Marketstack and stored closes only, not the Tiingo store", read: async () => ({ registerId: "2026-12-14-catalysts5-data-addendum", verdict: "descriptive record", said: "An addendum, written down before any outcome: the Tiingo store (with delisted names) is not read until the owner decides whether aggregates from it may be shown, so delisted names are missing. No verdict of its own." }) },
   "2026-12-14-catalysts5-onset-day-addendum": { file: null, exportName: null, fields: [], name: "Addendum: an explosion starts on the day its +50% is reached, so a filing on the jump day counts", read: async () => ({ registerId: "2026-12-14-catalysts5-onset-day-addendum", verdict: "descriptive record", said: "An addendum, written down before any outcome on stored data: the onset is the day the +50% (or doubling) is reached, measured from the lowest close of the window before. No verdict of its own." }) },
+  "2026-12-14-bb-squeeze-expansion-history": {
+    file: "src/lib/bb-squeeze-results.ts",
+    exportName: "bbExpansionResults",
+    fields: ["registerId", "members.*.member", "members.*.pass", "expansion.*.held.ratio", "expansion.*.held.squeeze", "expansion.*.held.unscaledSqueeze", "expansion.*.held.unscaledOther"],
+    name: "Whether stocks in their narrowest Bollinger bands of the year move more over the next 5, 10 and 20 trading days than stocks equally quiet today",
+    read: async () => {
+      const r = (await import("./bb-squeeze-results.ts")).bbExpansionResults;
+      const units = r.members.map((m) => ({ label: `${m.member.replace("h=", "")} trading days`, ok: m.pass === true, verdict: m.pass ? "passed" : "did not pass" }));
+      const pct = (x: number | null) => (x == null ? "–" : `${Math.round((x - 1) * 100)}%`);
+      const sz = (x: number | null) => (x == null ? "–" : `${(x * 100).toFixed(1)}%`);
+      const lines = r.expansion.map((e) => `${e.h} days ${pct(e.held.ratio)} larger (${e.held.squeeze.toLocaleString("en-US")} squeeze stock-days)`).join("; ");
+      const e5 = r.expansion[0];
+      const said = `Run once in GitHub Actions (run ${r.actionsRun}) on held-out years 2024-12 to 2026-11, today's listings only: after a squeeze, moves were larger than for stocks equally quiet today by ${lines}. Measured against each stock's own recent calm: in plain size the squeezed stocks did not move more than other stocks (${sz(e5.held.unscaledSqueeze)} against ${sz(e5.held.unscaledOther)} over 5 days), so the quiet spell ends and moves return toward the stock's usual size. No direction.`;
+      return fromUnits(r.registerId, units.some((u) => u.ok), units, said);
+    },
+  },
+  "2026-12-14-bb-squeeze-direction-history": {
+    file: "src/lib/bb-squeeze-results.ts",
+    exportName: "bbDirectionResults",
+    fields: ["registerId", "members.*.pass", "direction.held.filtered.weeklyMean", "direction.held.filtered.t", "direction.held.filtered.trades"],
+    name: "Whether a squeeze that breaks above its upper band with the trend and stronger than SPY beats SPY after costs over 10 trading days",
+    read: async () => {
+      const r = (await import("./bb-squeeze-results.ts")).bbDirectionResults;
+      const h = r.direction.held.filtered;
+      const pass = r.members.every((m) => m.pass === true);
+      const sgn = (x: number | null) => (x == null ? "–" : `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(2)}%`);
+      return fromPass(r.registerId, pass, `Run once in GitHub Actions (run ${r.actionsRun}). Squeeze break-ups with the trend did not beat SPY after costs: on held-out years the average of ${h.trades.toLocaleString("en-US")} trades was ${sgn(h.weeklyMean)} against SPY over its 10 trading days (trades grouped by the week they started, t ${h.t == null ? "–" : h.t.toFixed(2)}), no better than the same break-ups without the trend filter.`);
+    },
+  },
   "2026-12-14-m6-next-open-rescore": { ...notYetRun("2026-12-14-m6-next-open-rescore"), name: "Whether the two Under $10 lists still find more 30% jumps when measured from the next open, the first price a reader can get" },
   "2026-12-08-explosive4-implied-forward": { file: null, exportName: null, fields: [], name: "Whether stocks and coins whose chance is well above the options-implied one move big more often than implied (forward)", read: async () => ({ registerId: "2026-12-08-explosive4-implied-forward", verdict: "not yet run", said: "Written down in advance. Rows with an implied chance are written with the explosive4 record; judged at 300 graded rows with 60 plays over 40 sessions, or on 2027-12-31." }) },
   // "What to buy and bet on" (picks round, 2026-12-08): one forward test per section of the page, judged together.

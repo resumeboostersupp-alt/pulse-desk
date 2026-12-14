@@ -11,9 +11,9 @@ import { TestLink, TickerLink } from "@/components/ui/site-link";
 import { Fold } from "@/components/ui/fold";
 import { fmtPrice } from "@/components/ui/format";
 import { Term } from "@/components/plain/term";
-import { UntestedChip } from "@/components/ui/untested-chip";
 import { loadBbSqueeze, type BbLoad } from "@/lib/bb-squeeze.functions";
 import { BB, BB_PRICE, bandPlace, inPrice, type BbRow } from "@/lib/bb-squeeze";
+import { bbDirectionResults, bbExpansionResults } from "@/lib/bb-squeeze-results";
 
 /**
  * "Tightest Bollinger bands" on the Swing setups tab (bbsqueeze stage a, 2026-12-14; owner: "give me a list of stocks
@@ -23,9 +23,22 @@ import { BB, BB_PRICE, bandPlace, inPrice, type BbRow } from "@/lib/bb-squeeze";
  */
 export const BB_DIRECTION_TEST = "2026-12-06-indicator-direction-baselines";
 export const BB_BREAKOUT_TEST = "2026-12-08-swing-setups-history";
-/** bbsqueeze stage b: registered 2026-12-14 before any outcome; not yet run. */
+/** bbsqueeze stage b: registered 2026-12-14 before any outcome; scored once in the models6 Actions job (bb-squeeze-results.ts). */
 export const BB_EXPANSION_TEST = "2026-12-14-bb-squeeze-expansion-history";
 export const BB_TREND_TEST = "2026-12-14-bb-squeeze-direction-history";
+
+
+// The tested lines, read from the stored run (the entries' own display rules). Survivors only, held-out 2024-12 to 2026-11.
+const passedH = bbExpansionResults.members.filter((m) => m.pass).map((m) => Number(m.member.replace("h=", "")));
+const shownH = bbExpansionResults.expansion.filter((e) => passedH.includes(e.h));
+const EXPANSION_LINE = shownH.length
+  ? `Tested: after a squeeze, moves over the next ${shownH.map((e) => e.h).join(" / ")} trading days were ${shownH.map((e) => `${Math.round(((e.held.ratio ?? 1) - 1) * 100)}%`).join(" / ")} larger than for stocks equally quiet today (held-out years, ${shownH.map((e) => e.held.squeeze.toLocaleString("en-US")).join(" / ")} stock-days; today's listings only). Which way is not known.`
+  : "Our test: quiet spells were NOT followed by bigger moves than the current calm implies.";
+const e5 = bbExpansionResults.expansion[0];
+const EXPANSION_SIZE_LINE = shownH.length && e5.held.unscaledSqueeze != null && e5.held.unscaledOther != null
+  ? `"Larger" is against the stock's own recent calm: in plain size, squeezed stocks moved about as much as other stocks (${(e5.held.unscaledSqueeze * 100).toFixed(1)}% against ${(e5.held.unscaledOther * 100).toFixed(1)}% over ${e5.h} days). The quiet spell tends to end; it does not promise an unusually big move.`
+  : "";
+const DIRECTION_LINE = bbDirectionResults.members.every((m) => m.pass) ? "squeeze break-ups with the trend beat SPY after costs on held-out years" : "squeeze break-ups with the trend did not beat SPY after costs";
 
 type Key = "s" | "close" | "width" | "pct" | "days" | "pctB" | "vol20";
 const PHONE: ReadonlySet<Key> = new Set(["width", "pct"]);
@@ -89,16 +102,15 @@ export function BbSqueeze() {
       id="tightest-bands"
       title="Tightest Bollinger bands"
       what={<>Stocks whose <Term id="bollinger-bands">price bands</Term> are narrowest against their own past year.</>}
-      actions={<Pill tone="muted" title="Describes how quiet a price has been. It is not a tested signal and says nothing about direction.">Descriptive — not a buy signal</Pill>}
+      actions={<Pill tone="muted" title="Describes how quiet a price has been. Its test was about the size of the next move only (it passed on history); its direction test did not pass.">Descriptive — not a buy signal</Pill>}
       flush
     >
       <div className="space-y-2 px-4 pt-3 text-sm">
         <p>Narrowest bands vs its own past year: price has been unusually quiet.</p>
-        <p>
-          Quiet spells often end in a bigger move, but the band does not say which way. <UntestedChip note="Not tested yet on this site. Two tests are written down before any result: whether a squeeze is followed by a bigger move, and whether a squeeze break with the trend beats SPY." />
-        </p>
+        <p>{EXPANSION_LINE} <TestLink id={BB_EXPANSION_TEST}>the test</TestLink></p>
+        <p className="text-muted">{EXPANSION_SIZE_LINE}</p>
         <p className="text-muted">
-          Our tests: where the price sits in its band did not tell next week&apos;s direction (<TestLink id={BB_DIRECTION_TEST}>direction test</TestLink>). The tight-range breakout setup did not beat costs (<TestLink id={BB_BREAKOUT_TEST}>breakout test</TestLink>). Written down, not yet run: <TestLink id={BB_EXPANSION_TEST}>bigger move after a squeeze</TestLink>, <TestLink id={BB_TREND_TEST}>squeeze break with the trend</TestLink>.
+          Our tests: {DIRECTION_LINE} (<TestLink id={BB_TREND_TEST}>squeeze break with the trend</TestLink>). Where the price sits in its band did not tell next week&apos;s direction (<TestLink id={BB_DIRECTION_TEST}>direction test</TestLink>). The tight-range breakout setup did not beat costs (<TestLink id={BB_BREAKOUT_TEST}>breakout test</TestLink>).
         </p>
         {view ? (
           <p className="text-xs text-muted">

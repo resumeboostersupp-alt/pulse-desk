@@ -10,6 +10,7 @@ export const RESULTS_FILES: Record<string, () => Promise<Record<string, unknown>
   "src/lib/archive-atlas-results.ts": () => import("./archive-atlas-results.ts"),
   "src/lib/archive-discover-results.ts": () => import("./archive-discover-results.ts"),
   "src/lib/archive-same-question-results.ts": () => import("./archive-same-question-results.ts"),
+  "src/lib/bb-squeeze-results.ts": () => import("./bb-squeeze-results.ts"),
   "src/lib/below-line-swing-results.ts": () => import("./below-line-swing-results.ts"),
   "src/lib/bet-range-results.ts": () => import("./bet-range-results.ts"),
   "src/lib/bet-trend-results.ts": () => import("./bet-trend-results.ts"),
