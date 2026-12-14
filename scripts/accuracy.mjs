@@ -22,10 +22,13 @@
 // own 429 stops the run.
 import { createRequire } from "node:module";
 import { mkdirSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { gzipSync } from "node:zlib";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { TAB_IDS, groupOf } from "../src/lib/nav.ts";
 import { decodeAnswer, checkAnswer, crossCheckPrices } from "../src/lib/accuracy-check.ts";
+import { checkPageText, PROSE_PAGES } from "../src/lib/accuracy-dom.ts";
 import { SITE, hostOf } from "./smoke-lib.mjs";
 
 const env = process.env;
@@ -35,7 +38,10 @@ const concurrency = Math.max(1, Math.min(6, Number(env.ACCURACY_CONCURRENCY) || 
 const only = (env.ACCURACY_ONLY || "").split(",").map((s) => s.trim()).filter(Boolean);
 const siteHost = hostOf(base);
 const SETTLE_MS = 15_000;
-mkdirSync(outDir, { recursive: true });
+mkdirSync(join(outDir, "answers"), { recursive: true });
+// Every distinct answer is kept once (by its body's hash) in answers/<page>.json.gz, so a finding can be read from the
+// deployed server's own answer later without asking any host again (dataaudit4).
+const keptBodies = new Set();
 
 async function loadPlaywright() {
   const tries = [env.ACCURACY_PLAYWRIGHT ? join(env.ACCURACY_PLAYWRIGHT, "noop.js") : null, join(process.cwd(), "noop.js")].filter(Boolean);
@@ -72,6 +78,7 @@ let siteRefused = false;
 
 async function checkTab(browser, tab) {
   const rec = { tab, answers: 0, undecoded: 0, findings: [], tally: {}, ms: 0, error: null };
+  const kept = [];
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, serviceWorkers: "block" });
   await context.route("**/*", (route) => (hostOf(route.request().url()) === siteHost ? route.continue() : route.abort("blockedbyclient")));
   await context.routeWebSocket((url) => url.hostname.toLowerCase() !== siteHost, () => {});
@@ -105,6 +112,11 @@ async function checkTab(browser, tab) {
             return;
           }
           const name = `${new URL(u).pathname.split("/").pop().slice(0, 10)}#${rec.answers}`;
+          const hash = createHash("sha1").update(body).digest("hex");
+          if (!keptBodies.has(hash)) {
+            keptBodies.add(hash);
+            kept.push({ name, url: new URL(u).pathname + new URL(u).search.slice(0, 300), hash, value });
+          }
           rec.findings.push(...checkAnswer(value, now, rec.tally, prices, name, { bets: BET_GROUP(tab) }));
         })
         .catch(() => {}),
@@ -117,8 +129,22 @@ async function checkTab(browser, tab) {
   } catch (err) {
     rec.error = String(err?.message ?? err).split("\n")[0].slice(0, 200);
   }
+  // The drawn page: its visible text, judged line by line (accuracy-dom.ts).
+  if (!rec.error && !PROSE_PAGES.has(tab)) {
+    try {
+      const text = await page.evaluate(() => document.body?.innerText ?? "");
+      for (const f of checkPageText(text, Date.now(), rec.tally)) rec.findings.push({ ...f, path: "page text" });
+    } catch {
+      // the page went away: its answers are still judged
+    }
+  }
   await Promise.all(pending);
   rec.findings.push(...crossCheckPrices(prices));
+  try {
+    writeFileSync(join(outDir, "answers", `${tab}.json.gz`), gzipSync(JSON.stringify(kept)));
+  } catch {
+    // an answer that cannot be written as JSON: the findings still stand
+  }
   rec.ms = Date.now() - t0;
   await context.close().catch(() => {});
   return rec;
@@ -200,7 +226,10 @@ async function main() {
       }
     }
   }
-  process.exit(summary.level === "red" ? 1 : 0);
+  if (env.GITHUB_OUTPUT) writeFileSync(env.GITHUB_OUTPUT, `level=${summary.level}\nfail=${fail}\n`, { flag: "a" });
+  // In Actions a red run does not fail the job (a failed job emails the owner; the owner asked for an issue instead,
+  // which the workflow's next step opens). Run by hand, red still exits 1.
+  process.exit(summary.level === "red" && env.ACCURACY_RED_EXIT !== "0" ? 1 : 0);
 }
 
 main().catch((err) => {
