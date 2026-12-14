@@ -859,13 +859,25 @@ export async function readAccuracy(sql: Sql): Promise<Accuracy | null> {
 async function stepAccuracy(c: Ctx, until: number): Promise<string | null> {
   const { s, sql, deps } = c;
   const now = deps.now ?? Date.now;
-  if (s.acc.at || (s.acc.pausedUntil && Date.parse(s.acc.pausedUntil) > now())) return null;
+  if (s.acc.pausedUntil && Date.parse(s.acc.pausedUntil) > now()) return null;
+  if (s.acc.at) {
+    // Done, unless the verdict was judged on fewer than the whole sample (stocks6: the live verdict had 140 of 200).
+    const kept = await readAccuracy(sql);
+    if (!kept || kept.tickers >= SAMPLE_TICKERS) return null;
+  }
   const stored = await sql<{ symbol: string }>`select symbol from marketstack_queue where scope = 'us' and hist_status = 'stored'`;
   if (stored.length < SAMPLE_TICKERS) return null;
-  const sample = stored.map((r) => r.symbol).sort((a, b) => sampleKey(a) - sampleKey(b) || (a < b ? -1 : 1)).slice(0, SAMPLE_TICKERS);
+  // The sample is the tickers already compared first, then the rest in the fixed hash order (stocks6). It used to be
+  // the first 200 in hash order, recomputed each pass while history kept being stored, so new tickers took places in
+  // it after earlier members had been compared, and the verdict found checks for only 140 of its 200.
+  const have = new Set((await sql<{ id: string }>`select distinct id from marketstack_misc where kind = 'accuracy'`).map((r) => r.id));
+  const ordered = stored.map((r) => r.symbol).sort((a, b) => sampleKey(a) - sampleKey(b) || (a < b ? -1 : 1));
+  const sample = [...ordered.filter((x) => have.has(x)), ...ordered.filter((x) => !have.has(x))].slice(0, SAMPLE_TICKERS);
+  const missing = sample.filter((x) => !have.has(x));
   const to = lastClosedSession(now(), 360);
   const window = { from: stepBack(to, SAMPLE_DAYS - 1), to };
-  const todo = sample.slice(s.acc.pos, s.acc.pos + 10);
+  // A fresh run (accuracy-again: pos 0) walks the whole sample again; otherwise only the members with no check yet.
+  const todo = s.acc.pos < sample.length ? sample.slice(s.acc.pos, s.acc.pos + 10) : missing.slice(0, 10);
   let did = 0;
   if (todo.length && until - now() >= STEP_FLOOR_MS) {
     const alpaca = await (deps.alpaca ? deps.alpaca(todo, window.from, window.to) : alpacaDaily(todo, window.from, window.to, envOf(deps)));
@@ -880,12 +892,13 @@ async function stepAccuracy(c: Ctx, until: number): Promise<string | null> {
       // A ticker Yahoo has nothing for is written down as compared on nothing: it adds no rows either way.
       const check = compareTicker(symbol, await barsOf(sql, symbol), y ?? { closes: [], splits: [], dividends: [] }, alpaca?.get(symbol) ?? null, window);
       await sql`insert into marketstack_misc (kind, id, day, body) values ('accuracy', ${symbol}, ${to}::date, ${JSON.stringify(check)}::jsonb) on conflict (kind, id, day) do update set body = excluded.body, read_at = now()`;
-      s.acc.pos++;
+      if (s.acc.pos < sample.length) s.acc.pos++;
+      have.add(symbol);
       did++;
       await saveState(sql, s, now());
     }
   }
-  if (s.acc.pos < sample.length) return did ? `accuracy comparison: ${s.acc.pos} of ${SAMPLE_TICKERS} tickers compared` : null;
+  if (s.acc.pos < sample.length || sample.some((x) => !have.has(x))) return did ? `accuracy comparison: ${Math.min(s.acc.pos, sample.filter((x) => have.has(x)).length)} of ${SAMPLE_TICKERS} tickers compared` : null;
   const rows = await sql<{ body: unknown }>`select distinct on (id) body from marketstack_misc where kind = 'accuracy' and id = any(${sample}::text[]) order by id, day desc`;
   const verdict = judge(rows.map((r) => asJson<TickerCheck>(r.body)), window, new Date(now()).toISOString());
   await keep(sql, ACCURACY_KEY, verdict);

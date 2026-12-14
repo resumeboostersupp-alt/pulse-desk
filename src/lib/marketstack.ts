@@ -233,7 +233,7 @@ export const laneDayFor = (lane: LaneId, laneMonth: number, phase: Budget["phase
   (lane === "history" && phase === "backfill") || lane === "directory" ? Math.max(1, Math.min(laneMonth, dayCap)) : lane === "probe" ? laneMonth : laneDayCap(laneMonth);
 
 /** Today's and the month's use against the stop, where the month ends, and when the history is done. */
-export type Pace = { usedToday: number; dayCap: number; usedMonth: number; stop: number; daysLeft: number; projected: number; projectedAtPace: number; historyDone: number; historyOf: number; historyTickersADay: number; historyDays: number | null; historyDay: string | null; text: string };
+export type Pace = { usedToday: number; dayCap: number; usedMonth: number; stop: number; daysLeft: number; projected: number; projectedAtPace: number; historyDone: number; historyOf: number; historyTickersADay: number; historyDays: number | null; historyDay: string | null; onCourse: boolean; text: string };
 export function paceOf(a: { now: number; usedMonth: number; usedToday: number; budget: Budget; history: { stored: number; empty: number; failed: number; todo: number | null }; providerLeft?: number | null; /** Today's cap as the server set it (todayCap); else computed here. */ dayCap?: number }): Pace {
   const stop = a.budget.cap;
   const daysLeft = daysLeftInMonth(a.now);
@@ -253,11 +253,26 @@ export function paceOf(a: { now: number; usedMonth: number; usedToday: number; b
   const days = todo == null ? null : todo === 0 ? 0 : perDay > 0 ? Math.ceil(todo / perDay) : null;
   const day = days == null ? null : new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + days)).toISOString().slice(0, 10);
   const n = (x: number) => x.toLocaleString("en-US");
+  const today = todayCourse(a.usedToday, dayCap, a.now);
   const text =
-    `Marketstack: ${n(a.usedToday)} of ${n(dayCap)} used today, ${n(a.usedMonth)} of ${n(stop)} this month (the site's stop). ` +
+    `Marketstack: ${n(a.usedToday)} of ${n(dayCap)} used today, ${n(a.usedMonth)} of ${n(stop)} this month (the site's stop). ${today.text} ` +
     `If each day's cap is spent the month ends at about ${n(projected)}; at the pace so far, about ${n(projectedAtPace)}. ` +
     (todo == null ? "15-year history: not counted yet." : todo === 0 ? `15-year history: all ${n(of)} listings read.` : `15-year history: ${n(done)} of ${n(of)} listings read; at about ${n(perDay)} a day the rest take ${days ?? "an unknown number of"} day${days === 1 ? "" : "s"}${day ? ` (about ${day})` : ""}.`);
-  return { usedToday: a.usedToday, dayCap, usedMonth: a.usedMonth, stop, daysLeft, projected, projectedAtPace, historyDone: done, historyOf: of, historyTickersADay: perDay, historyDays: days, historyDay: day, text };
+  return { usedToday: a.usedToday, dayCap, usedMonth: a.usedMonth, stop, daysLeft, projected, projectedAtPace, historyDone: done, historyOf: of, historyTickersADay: perDay, historyDays: days, historyDay: day, onCourse: today.onCourse, text };
+}
+/**
+ * Whether today's cap is being spent (stocks6; owner 12-14: "We have all of market stack correct?", 8,398 of 97,000 used
+ * by the 14th). On course when today's use is at least the share of the UTC day gone, less two hours' slack (a pass runs
+ * every half hour), or the cap is spent.
+ */
+export function todayCourse(usedToday: number, dayCap: number, now: number): { onCourse: boolean; text: string } {
+  const d = new Date(now);
+  const gone = (d.getUTCHours() * 60 + d.getUTCMinutes()) / 1440;
+  const spent = dayCap > 0 ? usedToday / dayCap : 1;
+  const pct = (x: number) => `${Math.round(100 * x)}%`;
+  if (spent >= 1) return { onCourse: true, text: "Today's cap is spent." };
+  const onCourse = spent >= gone - 2 / 24;
+  return { onCourse, text: `Today: ${pct(spent)} of the cap spent with ${pct(gone)} of the UTC day gone (${onCourse ? "on course to spend it" : "behind: the passes are not running often enough to spend it"}).` };
 }
 
 /**
