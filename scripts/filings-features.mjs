@@ -253,6 +253,14 @@ async function main() {
     await flush(b);
     if (what === "docs" && !rows.length) break;
   }
+  // After the New York close, the session's forward-record rows (the site writes each once; a repeat call adds nothing).
+  const nyHour = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "2-digit", hourCycle: "h23" }).format(new Date()));
+  if (!process.env.FILINGS_TEST_MINUTE && nyHour >= 17 && windowOpen()) {
+    const res = await fetch(`${BASE}/api/jobs?filings=forward`, { headers: auth, signal: AbortSignal.timeout(120_000) });
+    const j = await res.json().catch(() => ({}));
+    say(`forward: ${j.note ?? j.why ?? res.status}`);
+    tally.stops.push(`forward: ${j.note ?? j.why ?? res.status}`);
+  }
 }
 
 try {

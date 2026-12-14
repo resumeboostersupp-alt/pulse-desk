@@ -1,4 +1,5 @@
 import { pctPlace } from "@/lib/ordinal";
+import { FilingFlagChip } from "@/components/filing-flag-chip";
 import { UntestedChip } from "@/components/ui/untested-chip";
 import { useEffect, useMemo, useState } from "react";
 import { CashPileLine, NewerQuarterLabel } from "@/components/cash-pile";
@@ -232,7 +233,7 @@ function StockTable({ rows, onOpen }: { rows: BoardRow[]; onOpen?: Open }) {
                 <button type="button" className="text-left font-semibold hover:underline" onClick={() => onOpen?.({ id: r.s, name: r.n, kind: "equity" })}>{r.s}</button>
                 <div className="max-w-[180px] truncate text-muted" title={`${r.n} · ${r.sec || dash} · ${r.ind || dash}`}>{r.n}</div>
                 <div className="text-muted">{BAND_WORDS[r.band]} · {money(r.cap)}</div>
-                <div className="mt-0.5 flex flex-wrap gap-1"><CatalystChip symbol={r.s} /><EarningsWindowChip symbol={r.s} sessions={20} /><SymbolCatalystTypeChip symbol={r.s} /></div>
+                <div className="mt-0.5 flex flex-wrap gap-1"><CatalystChip symbol={r.s} /><EarningsWindowChip symbol={r.s} sessions={20} /><SymbolCatalystTypeChip symbol={r.s} /><FilingFlagChip symbol={r.s} /></div>
               </td>
               <td className="py-1.5 pr-3 tabular-nums">
                 {/* The session close, replaced by the shared stream's price (marked Live) while the row is on screen. */}

@@ -1,4 +1,5 @@
 import { SiteLink } from "@/components/ui/site-link";
+import { FilingFlagChip } from "@/components/filing-flag-chip";
 import { marketLink } from "@/lib/go-event";
 import { useEffect, useState } from "react";
 import { View, ViewBar, usePageView } from "@/components/ui/page-views";
@@ -200,6 +201,7 @@ function PickCard({ p, asOf, hit, ranked, now, engineVerdict, onOpen }: { p: Buy
       </div>
       <StockFactsFor symbol={p.symbol} className="mt-2" />
       <TiltChip symbol={p.symbol} className="mt-1" />
+      <FilingFlagChip symbol={p.symbol} />
       <PickLean symbol={p.symbol} />
       </Fold>
     </article>
