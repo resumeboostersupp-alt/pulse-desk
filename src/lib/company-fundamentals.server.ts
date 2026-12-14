@@ -1,6 +1,7 @@
 // "Company figures from its filings": one company's revenue, profit, cash, debt and share count as it filed them with
-// the SEC, with a few ratios worked out from those figures and the share price. Facts for display only: nothing here
-// feeds a ranking, a pick, a prediction or any stored value elsewhere on the site.
+// the SEC, with a few ratios worked out from those figures and the share price. Facts for display; since value1
+// (2026-12-14) the kept copy also feeds the Undervalued tab's ranking (src/lib/value/), described as ranked cheap on
+// those measures, not tested, and never a pick or a prediction.
 //
 // Requests: the SEC's ticker list once every 30 days (kept in the store under `sec-tickers`, shared with the insider
 // filings block), and ONE facts file per company a day (data.sec.gov, kept parsed under `sec-fundamentals:<SYM>`).
@@ -11,6 +12,7 @@
 // No live SEC answer was seen on the machine this was written on (sec.gov is unreachable from it); the parser is
 // built from the SEC's documented shapes and the tests use hand-written fixtures and a fake fetch.
 import { SecRefused, fetchCompanyFactsJson, fetchTickers, parseFundamentals, valuation, type Fundamentals, type Valuation } from "./outside/sec-facts.ts";
+import { valueFacts, type ValueFacts } from "./value/facts.ts";
 
 export type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 
@@ -71,7 +73,12 @@ export async function cikFor(sql: Sql, symbol: string, now: number, tickers: Tic
   return row?.cik ?? undefined;
 }
 
-type Kept = { at: number; ok: boolean; cik: string | null; data: Fundamentals | null };
+/**
+ * `value` (value1, 2026-12-14): the Undervalued tab's extra figures from the same file (src/lib/value/facts.ts): past
+ * fiscal years, Altman Z's balance-sheet lines and the filings test's quality measures. Absent on a copy read before
+ * that day; the company's next read fills it. No extra request.
+ */
+type Kept = { at: number; ok: boolean; cik: string | null; data: Fundamentals | null; value?: ValueFacts | null };
 
 export type FundamentalsView = {
   symbol: string;
@@ -91,6 +98,15 @@ export type FundamentalsDeps = {
   /** The raw facts file for a CIK; null when the SEC has none or the read failed. */
   factsJson?: (cik: string) => Promise<unknown | null>;
 };
+
+/** The value figures of a facts file; a failure here never stops the copy from being kept. */
+function keptValue(json: unknown, now: number): ValueFacts | null {
+  try {
+    return valueFacts(json, new Date(now).toISOString().slice(0, 10));
+  } catch {
+    return null;
+  }
+}
 
 const hasFigures = (d: Fundamentals | null): d is Fundamentals => !!d && d.quarters.length + d.years.length > 0;
 
@@ -120,9 +136,9 @@ export async function loadFundamentals(symbol: string, price: number | null, now
         else if (cik === null) kept = { at: now, ok: true, cik: null, data: null };
         else {
           const json = await factsJson(cik);
-          if (json) kept = { at: now, ok: true, cik, data: parseFundamentals(json) };
+          if (json) kept = { at: now, ok: true, cik, data: parseFundamentals(json), value: keptValue(json, now) };
           else {
-            kept = { at: now, ok: false, cik, data: kept?.data ?? null };
+            kept = { at: now, ok: false, cik, data: kept?.data ?? null, value: kept?.value ?? null };
             note = "The SEC's file for this company could not be read just now; the site tries again in an hour.";
           }
         }
