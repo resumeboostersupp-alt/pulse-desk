@@ -115,7 +115,7 @@ function closeAtOrBefore(bars: readonly DayBar[], day: string): number | null {
 }
 
 /** Return over the `days` calendar days ending on `asOf`, from the close at or before each end. */
-function returnOver(bars: readonly DayBar[], asOf: string, days: number): number | null {
+export function returnOver(bars: readonly DayBar[], asOf: string, days: number): number | null {
   if (!bars.length || bars[0].day > new Date(dayMs(asOf) - days * 86_400_000).toISOString().slice(0, 10)) return null;
   const end = closeAtOrBefore(bars, asOf);
   const start = closeAtOrBefore(bars, new Date(dayMs(asOf) - days * 86_400_000).toISOString().slice(0, 10));
@@ -421,24 +421,29 @@ export type SignalLite = { s: string; n: string; r: Reading; score: number; why:
 // ------------------------------------------------------------------------------------- coins and futures, stored
 
 /** What the breakout collector keeps per coin or future (and SPY) at read time: the facts without the SPY comparison. */
-export type StoredFacts = { facts: Facts; bars: number };
+export type StoredFacts = { facts: Facts; bars: number; /** SPY only: its closes over the last ~130 days, so each market's strength is measured over its own dates. */ tail?: DayBar[] };
 
 /** The facts of a 2-year daily chart as the breakout collector reads it (days, closes, volumes). */
-export function storedFactsOf(chart: { days: readonly string[]; close: readonly number[]; volume?: readonly number[] | null }, kind: MarketKind): StoredFacts | null {
+export function storedFactsOf(chart: { days: readonly string[]; close: readonly number[]; volume?: readonly number[] | null }, kind: MarketKind, keepTail = false): StoredFacts | null {
   const bars: DayBar[] = chart.days.map((d, i) => ({ day: d, close: chart.close[i], volume: chart.volume?.[i] ?? null }));
   const f = factsOf(bars, kind, []);
-  return f ? { facts: f, bars: cleanBars(bars).length } : null;
+  if (!f) return null;
+  const clean = cleanBars(bars);
+  return keepTail ? { facts: f, bars: clean.length, tail: clean.slice(-130).map((b) => ({ day: b.day, close: b.close })) } : { facts: f, bars: clean.length };
 }
 
 /**
- * The stored coins' and futures' readings (kv "signals1-assets"): each read's facts with SPY's 3-month return from the
- * same run added, through the indicator rule. Each market is measured to its own last bar; SPY to its last session.
+ * The stored coins' and futures' readings (kv "signals1-assets"): each read's facts with SPY's return over the SAME
+ * calendar days added (stage 2: SPY's close at or before each end of the market's own 91-day window, as the page card
+ * does), through the indicator rule. Without SPY's stored closes, the strength comparison and the rule are not read.
  */
 export function assetSignalRows(day: string, reads: ReadonlyArray<{ id: string; name: string; kind: string; barDay: string; close: number; s1?: StoredFacts | null }>): SignalLite[] {
-  const spy = reads.find((r) => r.id === "SPY")?.s1?.facts.ret3m ?? null;
+  const spyTail = reads.find((r) => r.id === "SPY")?.s1?.tail ?? [];
   const out: SignalLite[] = [];
   for (const r of reads) {
     if ((r.kind !== "crypto" && r.kind !== "futures") || !r.s1) continue;
+    const asOf = r.barDay || day;
+    const spy = spyTail.length ? returnOver(spyTail, asOf, RULE.strengthDays) : null;
     const f: Facts = { ...r.s1.facts, benchRet3m: spy, rel3m: spy != null && r.s1.facts.ret3m != null ? r.s1.facts.ret3m - spy : null };
     const rule = indicatorRule(f, r.s1.bars);
     if (!rule) continue;

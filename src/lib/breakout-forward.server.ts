@@ -260,7 +260,7 @@ export async function collectBreakoutForward(sql: Sql, opts: { now?: Date; budge
         }
         if (r && (kind !== "equity" || id === "SPY")) {
           try {
-            r.s1 = storedFactsOf({ days: bars.days, close: bars.close, volume: bars.volume }, kind);
+            r.s1 = storedFactsOf({ days: bars.days, close: bars.close, volume: bars.volume }, kind, id === "SPY");
           } catch {
             r.s1 = null; // signals1's readings: display only, a failed reading never stops the test
           }
