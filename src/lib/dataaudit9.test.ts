@@ -229,3 +229,16 @@ test("S5: the stop throws for a refused host and its subdomains, and lets anothe
   assert.throws(() => refuseAtStart(["sports.core.api.espn.com"], "x.mjs"), /refused list/);
   assert.doesNotThrow(() => refuseAtStart(["api.stlouisfed.org"], "x.mjs"));
 });
+
+// ---------------------------------------------------------------- O7 (stage B): post-count quartiles, nearest rank
+import { nearestRank } from "./outside/post-counter.ts";
+
+test("O7: the post-count range's quarter marks are nearest ranks (28 runs: the 7th and the 21st)", () => {
+  const runs = Array.from({ length: 28 }, (_, i) => i + 1);
+  assert.equal(nearestRank(runs, 0.25), 7);
+  assert.equal(nearestRank(runs, 0.75), 21);
+  assert.equal(nearestRank([5], 0.25), 5);
+  assert.equal(nearestRank([1, 2, 3], 0), 1);
+  assert.equal(nearestRank([1, 2, 3], 1), 3);
+  assert.match(readFileSync("src/lib/outside/post-counter.ts", "utf8"), /const q = \(p: number\) => nearestRank\(sorted, p\);/);
+});

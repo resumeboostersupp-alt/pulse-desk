@@ -208,6 +208,14 @@ export type PostInput = {
 };
 
 /** The reads for a matched question. Pure. */
+/**
+ * The nearest-rank quantile of an ascending list (dataaudit9 stage B): the smallest value with at least p of the list at
+ * or below it. floor(p x n) sat one rank high whenever p x n was whole: of 28 runs the quarter mark was the 8th, not the 7th.
+ */
+export function nearestRank(sorted: readonly number[], p: number): number {
+  return sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(p * sorted.length) - 1))];
+}
+
 export function buildPostReads(input: PostInput, now: number): OutsideRead[] {
   const { question, user, tracking, count, history } = input;
   const historyAt = input.historyAt ?? now;
@@ -269,7 +277,7 @@ export function buildPostReads(input: PostInput, now: number): OutsideRead[] {
   if (totals.length < 14) return reads;
   const shares = rangeShares(count, totals, ranges.map((r) => r.range));
   const sorted = [...totals].sort((a, b) => a - b);
-  const q = (p: number) => sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))];
+  const q = (p: number) => nearestRank(sorted, p);
   const method =
     `Base rate from the account's own posting: its ${n0(totalHist)} counted posts over the last ${HISTORY_DAYS} days, cut into runs of ${hours} consecutive hours that start at this same time of day ` +
     `(${totals.length} runs, one starting on each past day that leaves room for a whole run); the share of runs that, added to the ${n0(count)} counted so far, land in this range.`;
