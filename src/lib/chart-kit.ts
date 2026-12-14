@@ -199,3 +199,9 @@ export function tickDigits(lo: number, hi: number, count = 4): number {
   // a step like 0.25 or 2.5 needs one more place than its power of ten
   return Number(step.toFixed(d)) === Number(step.toFixed(d + 3)) ? d : d + 1;
 }
+
+/** A month on a long time axis, with the year in full ("Dec 2026"): "Dec 26" reads as a day. Dates are read in UTC. */
+export function axisMonth(t: number): string {
+  if (!Number.isFinite(t)) return "";
+  return new Date(t).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+}

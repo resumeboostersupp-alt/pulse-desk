@@ -1,4 +1,5 @@
 import { useServerFn } from "@tanstack/react-start";
+import { axisMonth } from "@/lib/chart-kit";
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { FeedBlock, Panel, Table, day, tone, usd, useFeed, when } from "@/components/feed-panel";
 import { Fold } from "@/components/ui/fold";
@@ -20,7 +21,7 @@ const bn = (x: number | null | undefined) => (ok(x) ? usd(x * 1e9) : DASH);
 const bnSigned = (x: number | null | undefined) => (ok(x) ? `${x > 0 ? "+" : ""}${usd(x * 1e9)}` : DASH);
 const pctSigned = (x: number | null | undefined, d = 1) => fmtSignedPct(x, d, DASH);
 const t = (d: string) => Date.parse(`${d}T12:00:00Z`);
-const axisDate = (x: number) => new Date(x).toLocaleDateString("en-US", { month: "short", year: "2-digit", timeZone: "UTC" });
+const axisDate = (x: number) => axisMonth(x);
 const tipDate = (x: number) => new Date(x).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const NAMES: Record<RefRate, string> = {
   SOFR: "SOFR (secured overnight financing rate)",

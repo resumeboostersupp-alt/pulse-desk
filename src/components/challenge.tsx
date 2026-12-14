@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { axisMonth } from "@/lib/chart-kit";
 import { View, ViewBar } from "@/components/ui/page-views";
 import { useServerFn } from "@tanstack/react-start";
 import { CHALLENGE_COST, CHALLENGE_GOAL, CHALLENGE_RULE, CHALLENGE_START, yearsTo } from "@/lib/challenge";
@@ -67,7 +68,7 @@ function ValueChart({ history }: { history: Array<{ day: string; value: number; 
       <div className="relative h-4 text-[10px] text-muted" aria-hidden="true">
         {shownTicks.map((t) => (
           <span key={t.month} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${(x(t.k) / W) * 100}%` }}>
-            {new Date(`${t.month}-15T12:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "2-digit", timeZone: "UTC" })}
+            {axisMonth(Date.parse(`${t.month}-15T12:00:00Z`))}
           </span>
         ))}
       </div>
