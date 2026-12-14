@@ -51,7 +51,7 @@ export function median(xs: readonly number[]): number | null {
 }
 
 export type JudgedPrint = SourcePrint & {
-  verdict: "chosen" | "agrees" | "disagrees" | "rejected" | "stale" | "not a price";
+  verdict: "chosen" | "agrees" | "disagrees" | "rejected" | "stale" | "not a price" | "after hours";
   /** This print against the median of the other fresh prints, as a share; null when there is no other. */
   gap: number | null;
   ageMs: number | null;
@@ -76,7 +76,7 @@ const pctText = (x: number) => `${x >= 0 ? "+" : "−"}${(Math.abs(x) * 100).toF
  * The consolidated price from every source's print. `open`: the market is in session (coins: always true); when it
  * is closed no print is stale for age alone.
  */
-export function consolidate(prints: readonly SourcePrint[], cls: PriceClass, now: number, open = true): Consolidated {
+export function consolidate(prints: readonly SourcePrint[], cls: PriceClass, now: number, open = true, closedAt: number | null = null): Consolidated {
   const judged: JudgedPrint[] = prints.map((p) => {
     const ok = Number.isFinite(p.price) && p.price > 0;
     const t = p.asOf != null && Number.isFinite(p.asOf) ? p.asOf : p.readAt;
@@ -84,6 +84,13 @@ export function consolidate(prints: readonly SourcePrint[], cls: PriceClass, now
     const stale = ok && open && (ageMs == null || ageMs > STALE_MS[cls]);
     return { ...p, verdict: !ok ? "not a price" : stale ? "stale" : "agrees", gap: null, ageMs };
   });
+  // dataaudit5 D4: a closed stock market's figure is its session's close. A print timed more than two minutes after
+  // that close (`closedAt`) is an after-hours trade (Alpaca's IEX feed carries them): it takes no part in choosing
+  // while a print of the close is there, so the label names the source of the figure the page shows.
+  if (!open && cls === "stock" && closedAt != null && Number.isFinite(closedAt)) {
+    const late = (p: JudgedPrint) => p.verdict === "agrees" && p.asOf != null && Number.isFinite(p.asOf) && p.asOf > closedAt + 120_000;
+    if (judged.some((p) => p.verdict === "agrees" && !late(p))) for (const p of judged) if (late(p)) p.verdict = "after hours";
+  }
   const fresh = judged.filter((p) => p.verdict === "agrees");
   if (!fresh.length) {
     const why = judged.length ? "No source has a fresh print: every one is older than the limit or not a price." : "No source answered.";
@@ -129,6 +136,7 @@ export function consolidate(prints: readonly SourcePrint[], cls: PriceClass, now
   else parts.push(pool.length > 1 ? `${chosen.source} is first in the fixed order (${order.join(", ")}) among prints within ${FRESH_TIE_MS / 1000} seconds of the newest.` : `${chosen.source} has the newest print.`);
   for (const p of others) if (p.gap != null) parts.push(`${p.source} ${pctText(p.price / chosen.price - 1)} against it.`);
   for (const p of rejected) parts.push(`${p.source} was left out: ${pctText(p.gap ?? 0)} from the other sources, outside the ${(band * 100).toFixed(1)}% band.`);
+  for (const p of judged.filter((x) => x.verdict === "after hours")) parts.push(`${p.source}'s ${p.price} is a trade after the close, not the close: it is not the figure shown.`);
   for (const p of judged.filter((x) => x.verdict === "stale")) parts.push(`${p.source} is stale (${Math.round((p.ageMs ?? 0) / 60_000)} minutes old).`);
   return { price: chosen.price, source: chosen.source, asOf: chosen.asOf, status, label, why: parts.join(" "), band, prints: judged };
 }

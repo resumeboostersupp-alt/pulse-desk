@@ -18,6 +18,7 @@
 import { spreadAfterFees } from "./bets-board.ts";
 import { isTreasuryYield } from "./yield-change.ts";
 import { consolidate, type PriceClass, type SourcePrint } from "./price-consensus.ts";
+import { lastClosedSession, sessionCloseMs } from "./nyse-calendar.ts";
 
 // ------------------------------------------------------------------ decoding a server function's answer
 
@@ -210,7 +211,7 @@ export function checkAnswer(value: unknown, now: number, tally: CheckTally = {},
       if (prints.length) {
         count("consensus");
         const at = fin(o.at) ? o.at : now;
-        const c = consolidate(prints, o.cls as PriceClass, at, o.open !== false);
+        const c = consolidate(prints, o.cls as PriceClass, at, o.open !== false, o.cls === "stock" && o.open === false ? sessionCloseMs(lastClosedSession(at, 0)) : null);
         if (c.status === "disagree") out.push({ rule: "consensus", severity: "warn", path, text: `${o.id}: ${c.prints.map((p) => `${p.source} ${p.price}`).join(", ")} disagree (${c.label})` });
         for (const p of c.prints) if (p.verdict === "rejected") out.push({ rule: "consensus", severity: "warn", path, text: `${o.id}: ${p.source} ${p.price} is outside the other sources' band and is not shown` });
         if (fin(c.price) && c.price > 0 && prices) {

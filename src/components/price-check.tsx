@@ -3,6 +3,7 @@
 // each source's own print and the page's live stream adds its own (Pyth, Yahoo's socket, the coin's exchange).
 import { useEffect, useState } from "react";
 import { consolidate, type SourcePrint } from "@/lib/price-consensus";
+import { lastClosedSession, sessionCloseMs } from "@/lib/nyse-calendar";
 import { loadPriceCheck, type PriceCheckView } from "@/lib/price-consensus.functions";
 import type { StreamQuote } from "@/lib/stream-hub";
 
@@ -39,7 +40,10 @@ export function PriceCheck({ id, kind, stream }: { id: string; kind: string; str
   if (!checked || view === undefined) return null;
   const prints = printsWithStream(view ?? null, stream);
   if (!prints.length) return null;
-  const c = consolidate(prints, kind === "equity" ? "stock" : "coin", Math.max(now, stream?.receivedAt ?? 0), view?.open ?? true);
+  const at = Math.max(now, stream?.receivedAt ?? 0);
+  const open = view?.open ?? true;
+  // A closed stock market is judged on its session's close (dataaudit5 D4): after-hours trades are not chosen.
+  const c = consolidate(prints, kind === "equity" ? "stock" : "coin", at, open, kind === "equity" && !open ? sessionCloseMs(lastClosedSession(at, 0)) : null);
   if (c.status === "none") return null;
   const tone = c.status === "disagree" ? "text-warn" : "text-muted";
   const list = c.prints.map((p) => `${p.source}: ${p.price} (${p.verdict}${p.gap != null ? `, ${(p.gap * 100).toFixed(3)}% from the others` : ""})`).join("; ");
