@@ -1,3 +1,4 @@
+import { freshLevel } from "./freshness.ts";
 /**
  * The dashboard layout (UI round 5, 2026-12-08; owner: "an enterprise grade dashboard"). Each tab's cards sit on a
  * 12-column grid from 1280 px; a reader can widen, narrow or fold any card and pin it to "My desk", and the site
@@ -131,10 +132,11 @@ export function movePin(pins: readonly PinnedCard[], tab: string, card: string, 
 
 /**
  * A card's freshness chip, the same words on every card (owner brief: "live / delayed N min / stale since"):
- * streaming → "Live"; a source that is delayed on purpose (a 15-minute quote) → "Delayed 15 min"; read within three of
- * its own cycles → "Updated 4 min ago"; past that → "Stale since 2:05 PM" (New York time) in the warning tone.
+ * streaming → "Live"; a source that is delayed on purpose (a 15-minute quote) → "Delayed 15 min"; read within its own
+ * cycle → "As of 4 min ago"; past one cycle → amber "Late: as of 12 min ago"; past three → "Stale since 2:05 PM" (New
+ * York time) in red (src/lib/freshness.ts).
  */
-export type ChipState = { tone: "live" | "ok" | "delayed" | "stale"; text: string; title: string };
+export type ChipState = { tone: "live" | "ok" | "late" | "delayed" | "stale"; text: string; title: string };
 
 export function freshnessChip(opts: { at?: number | string | null; everyMs?: number | null; live?: boolean; delayMin?: number | null; now: number }): ChipState | null {
   const t = typeof opts.at === "number" ? opts.at : typeof opts.at === "string" ? Date.parse(opts.at) : NaN;
@@ -143,12 +145,15 @@ export function freshnessChip(opts: { at?: number | string | null; everyMs?: num
   if (opts.live) return { tone: "live", text: "Live", title: known ? `Streaming; last tick ${when} New York time.` : "Streaming." };
   if (!known) return null;
   const age = Math.max(0, opts.now - t);
-  if (opts.everyMs && opts.everyMs > 0 && age > 3 * opts.everyMs) {
+  const level = freshLevel(age, opts.everyMs);
+  if (level === "red" && opts.everyMs) {
     const time = new Date(t).toLocaleString("en-US", age > 20 * 3600_000 ? { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" } : { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
     return { tone: "stale", text: `Stale since ${time}`, title: `Last read ${when} New York time; normally re-read every ${Math.round(opts.everyMs / 60_000)} min.` };
   }
   if (opts.delayMin && opts.delayMin > 0) return { tone: "delayed", text: `Delayed ${opts.delayMin} min`, title: `The source is delayed ${opts.delayMin} minutes; read ${when} New York time.` };
   const min = Math.round(age / 60_000);
   const ago = age < 45_000 ? "just now" : min < 60 ? `${Math.max(1, min)} min ago` : min < 36 * 60 ? `${Math.round(min / 60)} h ago` : `${Math.round(min / 1440)} d ago`;
-  return { tone: "ok", text: `Updated ${ago}`, title: `Read ${when} New York time.` };
+  // fresh1 (2026-12-14): past one cycle the chip turns amber (src/lib/freshness.ts, the site's one rule).
+  if (level === "amber" && opts.everyMs) return { tone: "late", text: `Late: as of ${ago}`, title: `Read ${when} New York time; normally re-read every ${Math.round(opts.everyMs / 60_000)} min.` };
+  return { tone: "ok", text: `As of ${ago}`, title: `Read ${when} New York time.` };
 }

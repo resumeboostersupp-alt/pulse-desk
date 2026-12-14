@@ -6,7 +6,7 @@ import { staleBannerText } from "@/components/ui/read-at-text";
  * read is past three of its own read cycles; nothing otherwise. Re-checks once a minute.
  *   <StaleBanner at={iso} every="30 min" what="schedule" />
  */
-export function StaleBanner({ at, every, what, className = "mt-2" }: { at: string | number | null | undefined; every: string; what: string; className?: string }) {
+export function StaleBanner({ at, every, what, className = "mt-2" }: { at: string | number | null | undefined; every: string | number; what: string; className?: string }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 60_000);

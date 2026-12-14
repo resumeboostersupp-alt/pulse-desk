@@ -1,5 +1,7 @@
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { readAtState } from "@/components/ui/read-at-text";
+import { useAgeClock } from "@/components/ui/read-at";
+import { LEVEL_DOT, LEVEL_TEXT } from "@/lib/freshness";
 
 /**
  * The one page header (UI/UX round 2, 2026-12-07), the same on every tab: the title, one line on what the page
@@ -55,20 +57,16 @@ export function PageHeader({
   );
 }
 
-/** "● Live" while streaming, "● read 3 min ago" when fresh, a red "● stale: last read 9 hours ago" past three cycles. */
-export function Freshness({ at, every = "", live = false, className = "" }: { at?: string | number | null; every?: string; live?: boolean; className?: string }) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(t);
-  }, []);
+/** "● Live" while streaming, "● as of 3 min ago" when fresh, amber past one read cycle, red "stale: …" past three. */
+export function Freshness({ at, every = "", live = false, className = "" }: { at?: string | number | null; every?: string | number; live?: boolean; className?: string }) {
+  const now = useAgeClock(at);
   const s = readAtState(at, every, now);
   if (!live && !s) return null;
-  const stale = !live && !!s?.stale;
+  const level = live || !s ? "fresh" : s.level;
   return (
-    <p className={`flex items-center gap-1.5 text-xs ${stale ? "font-medium text-down" : "text-muted"} ${className}`} title={s?.title} suppressHydrationWarning>
-      <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${stale ? "bg-down" : "bg-up"} ${live ? "motion-safe:animate-pulse" : ""}`} />
-      {live ? <span>Live{s ? ` · ${s.text}` : ""}</span> : <span>{s!.text.replace(/^read /, "Updated ")}</span>}
+    <p className={`flex items-center gap-1.5 text-xs ${LEVEL_TEXT[level]} ${className}`} title={s?.title} data-asof={level} suppressHydrationWarning>
+      <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${LEVEL_DOT[level]} ${live ? "motion-safe:animate-pulse" : ""}`} />
+      {live ? <span>Live{s ? ` · ${s.text}` : ""}</span> : <span>{s!.text}</span>}
     </p>
   );
 }
