@@ -209,3 +209,14 @@ test("completeness: flags/warnings columns and unlabelled (unseen) slots are not
   assert.deepEqual(c.columns.map((x) => x.column), ["Ticker", "Yield"]);
   assert.equal(c.empty, 0);
 });
+
+test("layoutFindings: sideways scroll, text past the edge and text over text; nothing for a clean page", async () => {
+  const { layoutFindings } = await import("./smoke-lib.mjs");
+  assert.deepEqual(layoutFindings(null), []);
+  assert.deepEqual(layoutFindings({ width: 375, scrollWidth: 377, overflow: [], overlaps: [] }), []);
+  const f = layoutFindings({ width: 375, scrollWidth: 420, overflow: [{ text: "Long label", right: 420 }], overlaps: [{ a: "Price", b: "Day", share: 0.6 }] });
+  assert.equal(f.length, 2);
+  assert.match(f[0], /scrolls sideways by 45 px at 375 px wide: "Long label"/);
+  assert.match(f[1], /"Price" and "Day" are drawn over each other \(60% of the smaller\)/);
+  assert.match(layoutFindings({ width: 375, scrollWidth: 375, overflow: [{ text: "x", right: 380 }], overlaps: [] })[0], /past the right edge/);
+});

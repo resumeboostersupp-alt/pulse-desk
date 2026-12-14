@@ -106,6 +106,76 @@ const PROBE = () => {
 };
 
 // Read in the page once it has settled: everything judgeLoad needs.
+// Layout at the loaded width: the page scrolling sideways (an element past the right edge outside any scroll box),
+// and visible text boxes drawn over each other. Leaves only (an element with its own text), so a box and its child
+// never count; hidden, screen-reader-only and decorative (aria-hidden) text is skipped.
+const LAYOUT = () => {
+  const W = window.innerWidth;
+  const scrollBox = (el) => {
+    for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+      const o = getComputedStyle(a).overflowX;
+      if (o === "auto" || o === "scroll" || o === "hidden" || o === "clip") return a;
+    }
+    return null;
+  };
+  const label = (el) => (el.innerText || el.getAttribute("aria-label") || el.tagName).replace(/\s+/g, " ").trim().slice(0, 60);
+  const main = document.querySelector("main") ?? document.body;
+  const leaves = [];
+  for (const el of main.querySelectorAll("*")) {
+    if (leaves.length >= 2500) break;
+    if (el.closest("[aria-hidden=true], #live-check, svg, canvas, [role=tooltip], [role=dialog]")) continue;
+    if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+    if (!(el.checkVisibility ? el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) : el.getClientRects().length)) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 4 || r.height < 4) continue;
+    // The text's own line boxes (a wrapped inline span's bounding box covers whole lines it does not draw on).
+    // Clipped to what is drawn: the element's own box when it hides overflow (a truncated name), and every ancestor
+    // that clips.
+    const clips = [];
+    for (let a = el; a && a !== document.body; a = a.parentElement) {
+      const c = getComputedStyle(a);
+      if (c.overflowX !== "visible" || c.overflowY !== "visible") clips.push(a.getBoundingClientRect());
+    }
+    const lines = [];
+    for (const n of el.childNodes) {
+      if (n.nodeType !== 3 || !n.textContent.trim()) continue;
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      for (const x of range.getClientRects()) {
+        let L = x.left, T = x.top, R = x.right, B = x.bottom;
+        for (const c of clips) { L = Math.max(L, c.left); T = Math.max(T, c.top); R = Math.min(R, c.right); B = Math.min(B, c.bottom); }
+        if (R - L >= 2 && B - T >= 2) lines.push({ left: L, top: T, right: R, bottom: B, width: R - L, height: B - T });
+      }
+    }
+    leaves.push({ el, r, lines });
+  }
+  const overflow = [];
+  for (const { el, r } of leaves) {
+    if (r.right > W + 2 && !scrollBox(el)) overflow.push({ text: label(el), right: Math.round(r.right) });
+    if (overflow.length >= 5) break;
+  }
+  const overlaps = [];
+  const sorted = [...leaves].sort((a, b) => a.r.top - b.r.top);
+  for (let i = 0; i < sorted.length && overlaps.length < 8; i++) {
+    const a = sorted[i];
+    for (let j = i + 1; j < sorted.length && sorted[j].r.top < a.r.bottom; j++) {
+      const b = sorted[j];
+      if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+      // Only text in the same scroll box: a sticky column over a row scrolled under it is by design.
+      if (scrollBox(a.el) !== scrollBox(b.el)) continue;
+      let worst = 0;
+      for (const x of a.lines) for (const y of b.lines) {
+        const w = Math.min(x.right, y.right) - Math.max(x.left, y.left);
+        const h = Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top);
+        if (w <= 0 || h <= 0) continue;
+        worst = Math.max(worst, (w * h) / Math.min(x.width * x.height, y.width * y.height));
+      }
+      if (worst >= 0.3) overlaps.push({ a: label(a.el), b: label(b.el), share: Math.round(worst * 100) / 100 });
+    }
+  }
+  return { width: W, scrollWidth: document.documentElement.scrollWidth, overflow, overlaps };
+};
+
 const FINAL = () => {
   const main = document.querySelector("main") ?? document.body;
   const clean = (s) => (s ?? "").replace(/\s+/g, " ").trim();
@@ -401,6 +471,7 @@ async function loadOne(browser, target, vp) {
       const want = (SITE_MAP[target.tab] ?? []).filter((s) => s.level === 2).map((s) => s.text);
       rec.missingSections = want.filter((w) => !fin.h2.includes(w));
     }
+    rec.layout = await page.evaluate(LAYOUT).catch(() => null);
     if (vp.name === "wide") {
       const found = await page.evaluate(LINKS).catch(() => null);
       if (found) rec.deadLinks = linkProblems(found.links, { site: base, here: found.here, ids: found.ids, resolveTab, viewsOf });
