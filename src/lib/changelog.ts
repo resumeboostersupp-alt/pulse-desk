@@ -224,13 +224,13 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-14",
-    title: "Every stock gets a model rating: STRONG BUY, BUY, HOLD, SELL or STRONG SELL",
+    title: "Every stock gets a model rating, shown only where the tests back it",
     changes: [
-      { kind: "model", text: "A new winners and losers model gives every scanned US stock a chance of beating SPY over the next 20 sessions after costs, and a rating from it: STRONG BUY, BUY, HOLD, SELL or STRONG SELL. It sits on each stock's Signal card, under BUY or NOT A BUY." },
-      { kind: "model", text: "It was trained and tested walk-forward on five years of daily closes, never on data from after each test date, with three kinds of model; the better one on an earlier period was kept, and every chance is calibrated." },
-      { kind: "model", text: "A rating is shown only where it held up in later, untouched test data, and in today's kind of market. Everywhere else the card says HOLD, no reliable call." },
-      { kind: "feature", text: "A small \"i\" beside the rating opens the held-out figures behind it: how often that rating beat SPY after costs, how many names, and the dates." },
-      { kind: "model", text: "From 2026-12-15 every rating is recorded once a session and graded 20 sessions later (register 2026-12-14-learn1-wl-model-forward). Until that record is judged, each rating says not tested live yet." },
+      { kind: "model", text: "A new winners and losers model rates every scanned US stock STRONG BUY, BUY, HOLD, SELL or STRONG SELL on its Signal card, under BUY or NOT A BUY, from its chance of beating SPY over the next 20 sessions after costs." },
+      { kind: "model", text: "It was trained and tested walk-forward on five years of daily closes of 3,899 listed stocks, never on data from after each test date, with three kinds of model; the better one on an earlier period was kept, and every chance is calibrated." },
+      { kind: "model", text: "A rating is shown only where it held up in later, untouched test data and in today's kind of market. In the first test (July 2025 to November 2026, about 207,000 stock-dates) no rating held up after costs, so every stock reads HOLD, no reliable call, and the chance itself is not shown." },
+      { kind: "feature", text: "A small \"i\" beside the rating opens the held-out figures behind it. Sources has a new Research view with the whole test." },
+      { kind: "model", text: "From 2026-12-15 every rating is recorded once a session and graded 20 sessions later (register 2026-12-14-learn1-wl-model-forward). New versions of the model are tested the same way before they replace it." },
     ],
   },
   {
