@@ -13,6 +13,21 @@ export type MarketstackDividendRow = { exDay: string; amount: number; payDay: st
 export type MarketstackSplitRow = { day: string; factor: number; ratio: string };
 export type MarketstackView<Row> = { source: "Marketstack, end of day"; shown: boolean; why: string | null; rows: Row[] };
 
+/**
+ * A US stock's latest price from the plan's real-time part (stocks6): the newest 1-minute intraday bar (15-minute when
+ * 1-minute is not on the plan), with its time and source. Kept ten minutes for every viewer; gated like every figure here.
+ */
+export const loadMarketstackLive = createServerFn({ method: "POST" })
+  .validator(symbolOf)
+  .handler(async ({ data }) => {
+    try {
+      const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/marketstack.server")]);
+      return await m.marketstackLive(await getSql(), data.symbol);
+    } catch {
+      return { shown: false, why: "not available", price: null, at: null, interval: null, text: null, source: "Marketstack, intraday" as const };
+    }
+  });
+
 /** One listing's daily closes, oldest first, up to 15 years (charts2's long charts, universe2's listings). `from`: an optional first day. */
 export const loadMarketstackCloses = createServerFn({ method: "POST" })
   .validator((input: { symbol: string; from?: string }) => ({ ...symbolOf(input), from: /^\d{4}-\d{2}-\d{2}$/.test(String(input?.from ?? "")) ? String(input.from) : undefined }))

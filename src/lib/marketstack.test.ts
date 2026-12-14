@@ -64,16 +64,17 @@ test("the month's budget never adds up to more than the cap, on either count", (
   assert.equal(s.phase, "backfill", "history not yet counted is read as still to fetch");
   // marketstack3: history first, taking everything the closes, the directory and the later tabs' stores leave.
   // stocks6: the rotation of listings no free source prices takes 20% while history is fetched (was 4%).
-  assert.deepEqual([s.lanes.daily, s.lanes.catchup, s.lanes.history, s.lanes.directory, s.lanes.misc, s.lanes.probe], [11_640, 19_400, 62_064, 970, 2_910, 16]);
+  assert.deepEqual([s.lanes.daily, s.lanes.catchup, s.lanes.history, s.lanes.directory, s.lanes.misc, s.lanes.probe], [11_640, 19_400, 60_124, 970, 2_910, 16]);
+  assert.equal(s.lanes.live, 1_940, "stocks6: the live lane, 2% of the stop");
   assert.equal(s.reserve, 0, "the whole stop is planned for");
   assert.equal(s.dailyNames, Math.floor(11_640 / 22) - 60);
-  assert.equal(s.historyTickersAMonth, 10_344);
+  assert.equal(s.historyTickersAMonth, 10_020);
   assert.match(s.plain, /^469 of 13,000 US listings \(the most traded\) and all 60 foreign listings get a new end-of-day price after every session; the other 12,531 US listings are updated in rotation, each about once every 15 sessions\./);
   const after = planBudget("professional", "symbol", { us: 13_000, world: 60, histTodo: 0 });
   assert.equal(after.phase, "steady");
-  assert.deepEqual([after.lanes.daily, after.lanes.catchup, after.lanes.history, after.dailyNames, after.catchupEverySessions, after.reserve], [56_259, 34_905, 1_940, 2_497, 7, 0]);
-  assert.match(after.plain, /^2,497 of 13,000 US listings .* the other 10,503 US listings are updated in rotation, each about once every 7 sessions\.$/);
-  assert.match(planBudget("professional", "symbol", { us: 13_000, world: 60, histTodo: 9_000 }).plain, /9,000 tickers to go, about 1 month at 10,344 a month\); once it is done the daily group grows to about 2,497\.$/);
+  assert.deepEqual([after.lanes.daily, after.lanes.catchup, after.lanes.history, after.dailyNames, after.catchupEverySessions, after.reserve], [56_259, 32_965, 1_940, 2_497, 8, 0]);
+  assert.match(after.plain, /^2,497 of 13,000 US listings .* the other 10,503 US listings are updated in rotation, each about once every 8 sessions\.$/);
+  assert.match(planBudget("professional", "symbol", { us: 13_000, world: 60, histTodo: 9_000 }).plain, /9,000 tickers to go, about 1 month at 10,020 a month\); once it is done the daily group grows to about 2,497\.$/);
   assert.equal(s.catchupNames, 13_000 - s.dailyNames);
   assert.ok((s.catchupNames * 22) / (s.catchupEverySessions ?? 1) <= s.lanes.catchup, "the rest of the list fits its share");
   assert.match(s.text, /stops at 97,000 a month \(the plan allows 100,000/);
@@ -790,7 +791,7 @@ test("the pace line: used today and this month against the stop, the projected e
   assert.deepEqual([p.historyDone, p.historyOf], [138, 12_981]);
   assert.equal(p.historyTickersADay, Math.floor((5_135 * budget.lanes.history) / 97_000 / 6));
   assert.equal(p.historyDays, Math.ceil(12_843 / p.historyTickersADay));
-  assert.match(p.text, /^Marketstack: 908 of 5,135 used today, 5,493 of 97,000 this month \(the site's stop\)\. Today: \d+% of the cap spent with \d+% of the UTC day gone \((on course to spend it|behind: [^)]*)\)\. If each day's cap is spent the month ends at about 97,000; at the pace so far, about 12,614\. 15-year history: 138 of 12,981 listings read; at about 547 a day the rest take 24 days \(about 2027-01-07\)\.$/);
+  assert.match(p.text, /^Marketstack: 908 of 5,135 used today, 5,493 of 97,000 this month \(the site's stop\)\. Today: \d+% of the cap spent with \d+% of the UTC day gone \((on course to spend it|behind: [^)]*)\)\. If each day's cap is spent the month ends at about 97,000; at the pace so far, about 12,614\. 15-year history: 138 of 12,981 listings read; at about 530 a day the rest take 25 days \(about 2027-01-08\)\.$/);
   const done = paceOf({ now, usedMonth: 0, usedToday: 0, budget: planBudget("professional", "symbol", { us: 10, world: 0, histTodo: 0 }), history: { stored: 10, empty: 0, failed: 0, todo: 0 } });
   assert.match(done.text, /15-year history: all 10 listings read\.$/);
 });

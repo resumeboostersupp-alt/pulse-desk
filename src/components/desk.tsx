@@ -195,6 +195,7 @@ import { CryptoBoard } from "@/components/crypto-board";
 import { CoinDevCard, CryptoDevTable, CryptoGlanceCard } from "@/components/crypto-dev";
 import { ListedDirectory } from "@/components/listed-directory";
 import { ListingClose, WideDirectory } from "@/components/wide-directory";
+import { MarketstackLiveLine } from "@/components/marketstack-live";
 import { WideScanSection } from "@/components/coverage";
 import { futuresPageNote } from "@/lib/market-lists";
 import { listingCurrency } from "@/lib/world-exchanges";
@@ -2215,6 +2216,8 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                           </div>
                           <TickerPrice market={selected} fallback={{ price: headPrice, asOf: headPrint?.asOf ?? null }} change={headPrice != null ? headChange : null} lastClose={seriesHere?.bars.at(-1)?.c ?? null} />
                         </div>
+                        {/* stocks6: Marketstack's latest price (the plan's real-time part), with its time and source. */}
+                        {selected.kind === "equity" && <MarketstackLiveLine symbol={selected.id} />}
                         {/* dataaudit M27: an id no source knows drew a page of dashes and "Upstream 404". */}
                         {(() => {
                           const notFound = seriesError && /\b404\b/.test(seriesError) && !seriesHere && !board?.some((q) => q.id === selected.id) ? (

@@ -124,8 +124,8 @@ export function dayCapFor(a: { cap: number; usedBeforeToday: number; now: number
 }
 
 // ------------------------------------------------------------------ the month's budget, lane by lane
-export type LaneId = "directory" | "daily" | "catchup" | "history" | "misc" | "probe";
-export const LANES: readonly LaneId[] = ["directory", "daily", "catchup", "history", "misc", "probe"];
+export type LaneId = "directory" | "daily" | "catchup" | "history" | "misc" | "probe" | "live";
+export const LANES: readonly LaneId[] = ["directory", "daily", "catchup", "history", "misc", "probe", "live"];
 export const SESSIONS_A_MONTH = 22;
 /** One ticker's 15 years: about 3,780 sessions at 1,000 rows a page is 4 requests, plus one each for splits and dividends. */
 export const HISTORY_UNITS = 6;
@@ -163,18 +163,24 @@ export const SHARES = {
 } as const;
 export const DIRECTORY_SHARE = 0.01;
 export const MISC_SHARE = 0.03;
+/**
+ * The plan's real-time and intraday parts (stocks6, 2026-12-14; owner: "We have all of market stack correct?"): the
+ * latest price on a stock's page and the 15-minute bars of its 1-day chart where Yahoo's are missing. Asked only when a
+ * page is opened, each kept ten minutes for every viewer; 2% of the stop (1,940 a month, 97 a day).
+ */
+export const LIVE_SHARE = 0.02;
 export function planBudget(plan: string | null | undefined, model: CostModel, counts: { us: number; world: number; histTodo?: number | null; rotate?: number | null }): Budget {
   const cap = capsFor(plan).perMonth;
   const us = Math.max(0, Math.floor(counts.us));
   const world = Math.max(0, Math.floor(counts.world));
-  const lanes: Record<LaneId, number> = { directory: Math.floor(cap * DIRECTORY_SHARE), misc: Math.floor(cap * MISC_SHARE), probe: Math.min(16, cap), daily: 0, catchup: 0, history: 0 };
+  const lanes: Record<LaneId, number> = { directory: Math.floor(cap * DIRECTORY_SHARE), misc: Math.floor(cap * MISC_SHARE), probe: Math.min(16, cap), live: Math.floor(cap * LIVE_SHARE), daily: 0, catchup: 0, history: 0 };
   let dailyNames: number;
   let catchupNames = 0;
   let every: number | null = null;
   // Per-symbol counting is settled (2026-12-12: 83 symbols took 83 from the provider's own count), so the lanes are
   // sized for it in two phases. Not yet counted (null) is read as "still to fetch".
   const steadyHistory = Math.floor((cap * SHARES.steady.history) / HISTORY_UNITS);
-  const fixed = lanes.directory + lanes.misc + lanes.probe;
+  const fixed = lanes.directory + lanes.misc + lanes.probe + lanes.live;
   const phase: "backfill" | "steady" = counts.histTodo == null || counts.histTodo > steadyHistory ? "backfill" : "steady";
   const share = SHARES[phase];
   if (model === "request") {
@@ -394,7 +400,9 @@ export const urls = {
   commodityHistory: (name: string, from: string, to: string) => `${MS_BASE}/commoditieshistory?${q({ commodity_name: name, date_from: from, date_to: to, frequency: "daily" })}`,
   etfHoldings: (ticker: string) => `${MS_BASE}/etfholdings?${q({ ticker })}`,
   stockPrice: (ticker: string) => `${MS_BASE}/stockprice?${q({ ticker })}`,
-  intradayLatest: (symbol: string) => `${MS_BASE}/intraday/latest?symbols=${syms([symbol])}&${q({ interval: "15min", limit: 1 })}`,
+  intradayLatest: (symbol: string, interval: "1min" | "15min" = "15min") => `${MS_BASE}/intraday/latest?symbols=${syms([symbol])}&${q({ interval, limit: 1 })}`,
+  /** One session's 15-minute bars, oldest first (the 1-day chart's fallback). */
+  intradayDay: (symbol: string, day: string) => `${MS_BASE}/intraday?symbols=${syms([symbol])}&${q({ interval: "15min", date_from: day, date_to: day, limit: 200, sort: "ASC" })}`,
   edgarCik: (name: string) => `${MS_BASE}/cik_code?${q({ company_name: name })}`,
 } as const;
 /** The key goes on last, by the server, in the one place a request is made. Nothing else ever holds the full address. */
@@ -519,6 +527,32 @@ export function newestStamp(json: unknown): string | null {
   }
   return best == null ? null : new Date(best).toISOString();
 }
+/** One intraday bar from Marketstack: its time (ms), open, high, low, the bar's last price, and volume. */
+export type MsIntradayBar = { t: number; o: number | null; h: number | null; l: number | null; c: number; v: number | null };
+const isoOf = (raw: string): number => Date.parse(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(raw) ? `${raw.replace(" ", "T")}Z` : raw.replace(/([+-]\d{2})(\d{2})$/, "$1:$2"));
+/** Marketstack's intraday rows (`data` a list or one object) as bars, oldest first; a bar's price is `last`, else `close`. */
+export function parseIntraday(json: unknown): MsIntradayBar[] {
+  const data = (json as { data?: unknown } | null)?.data;
+  const rows = Array.isArray(data) ? data : data && typeof data === "object" ? [data] : [];
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : typeof v === "string" && Number(v) > 0 ? Number(v) : null);
+  const out: MsIntradayBar[] = [];
+  for (const r of rows as Array<Record<string, unknown>>) {
+    if (!r || typeof r !== "object" || typeof r.date !== "string") continue;
+    const t = isoOf(r.date.trim());
+    const c = num(r.last) ?? num(r.close);
+    if (!Number.isFinite(t) || c == null) continue;
+    out.push({ t, o: num(r.open), h: num(r.high), l: num(r.low), c, v: typeof r.volume === "number" && Number.isFinite(r.volume) ? r.volume : null });
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
+/** A latest price's line: the price's time in New York and how old it is, with the source. */
+export function liveText(a: { at: number; interval: "1min" | "15min"; now: number }): string {
+  const ny = new Date(a.at).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  const mins = Math.max(0, Math.round((a.now - a.at) / 60_000));
+  const age = mins < 60 ? `${mins} min ago` : mins < 48 * 60 ? `${Math.round(mins / 60)} h ago` : `${Math.round(mins / 1440)} days ago`;
+  return `Marketstack, ${a.interval === "1min" ? "1-minute" : "15-minute"} bar of ${ny} New York time (${age})`;
+}
+
 /** Whether a live endpoint's newest stamp is recent enough to be a live price, in words. */
 export function liveVerdict(newest: string | null, now: number): { current: boolean; ageDays: number | null; verdict: string } {
   if (!newest) return { current: false, ageDays: null, verdict: "answered with no time stamp: not usable as a live price" };
