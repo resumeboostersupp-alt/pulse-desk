@@ -8,6 +8,7 @@ import { loadChallenge, type ChallengeResult } from "@/lib/challenge.functions";
 import { challengeResults } from "@/lib/challenge-results";
 import { outsideCheck } from "@/lib/outside-check";
 import { Fold } from "@/components/ui/fold";
+import { NOW_HEADER_TITLE, NowCell } from "@/components/ui/now-cell";
 import { AnswerLine } from "@/components/ui/answer-line";
 import { ChallengeAgainstRule } from "@/components/proof-tabs";
 import { StockFactsFor } from "@/components/stock-facts";
@@ -217,6 +218,7 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
                   <th className="px-2 py-2 font-medium">Shares</th>
                   <th className="px-2 py-2 font-medium">Paid</th>
                   <th className="px-2 py-2 font-medium">Last close{result?.pricedAt ? ` (${result.pricedAt})` : ""}</th>
+                  <th className="px-2 py-2 font-medium" title={`${NOW_HEADER_TITLE} Worth and Change use the last close.`}>Now</th>
                   <th className="px-2 py-2 font-medium">Worth</th>
                   <th className="px-2 py-2 font-medium">Share</th>
                   <th className="px-4 py-2 font-medium">Change</th>
@@ -234,6 +236,7 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
                     <td className="px-2 py-2">{h.shares.toFixed(4)}</td>
                     <td className="px-2 py-2">{money(h.paid)}</td>
                     <td className="px-2 py-2">{money(h.price)}</td>
+                    <td className="px-2 py-2 font-sans"><NowCell id={h.symbol} /></td>
                     <td className="px-2 py-2">{money(h.value)}</td>
                     <td className="px-2 py-2">{holdingsTotal > 0 && Number.isFinite(h.value) ? `${((h.value / holdingsTotal) * 100).toFixed(1)}%` : "–"}</td>
                     <td className={`px-4 py-2 ${toneOfText(signed(h.price / h.paid - 1))}`}>{signed(h.price / h.paid - 1)}</td>

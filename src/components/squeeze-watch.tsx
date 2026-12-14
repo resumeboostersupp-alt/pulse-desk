@@ -36,6 +36,7 @@ import { ALERT_KIND_WORDS, kindOn, type AlertKind } from "@/lib/board";
 import { KINDS_EVENT, readKinds, setKind } from "@/components/alerts-poller";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
+import { NOW_HEADER_TITLE, NowCell } from "@/components/ui/now-cell";
 import { Fold } from "@/components/ui/fold";
 import { InfoPop } from "@/components/ui/info-pop";
 import { WatchStar } from "@/components/watch-star";
@@ -438,7 +439,7 @@ function SqueezeTable({ rows, list, onOpen, sources }: { rows: SqueezeViewRow[];
         <thead className="text-muted">
           <tr>
             <th className={th} colSpan={2}>Stock</th>
-            <th className={th}>Price</th>
+            <th className={th} title={`The stored close and its day; under it, now: ${NOW_HEADER_TITLE}`}>Price</th>
             <th className={th} title={`The rebuilt score's answer (${REBUILT_ID}); the ⓘ on each row has every input.`}>Short squeeze</th>
             <th className={th} title="FINRA consolidated short interest, by settlement date: reported positions, never estimates.">Shares short (reported)</th>
             <th className={th}>Days to cover</th>
@@ -460,7 +461,7 @@ function SqueezeTable({ rows, list, onOpen, sources }: { rows: SqueezeViewRow[];
                 <button type="button" className="text-left font-semibold hover:underline" onClick={() => onOpen?.({ id: r.s, name: r.name ?? r.s, kind: "equity" })}>{r.s}</button>
                 <div className="max-w-[160px] truncate text-muted">{r.name ?? dash}</div>
               </td>
-              <td className="py-1.5 pr-3 tabular-nums">{priceTxt(r.price)}<div className="text-muted">{r.day ?? dash}</div></td>
+              <td className="py-1.5 pr-3 tabular-nums">{priceTxt(r.price)}<div className="text-muted">{r.day ?? dash}</div><NowCell id={r.s} inline className="block whitespace-nowrap" /></td>
               <td className="min-w-[150px] py-1.5 pr-3">
                 <span className="inline-flex items-center gap-1">
                   <CallText c={callOf(r)} />
