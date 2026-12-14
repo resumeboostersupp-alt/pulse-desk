@@ -6,10 +6,10 @@ import type { Sql } from "./db.ts";
 import { MS_SYMBOLS } from "./sources4/parse.ts";
 import { migratedDb } from "./test-pglite.ts";
 import {
-  DAY_FLOOR, HARD_STOP, LANES, PER_MINUTE, dayCapFor, daysLeftInMonth, laneDayFor, olderBars, paceOf, requestsFor, MS_KEY_NAMES, MS_LICENCE, PLANS, accuracyTable, askForms, capsFor, compareTicker, costFromDrop, errorCodeOf, findMarketstackKey, gate, judge, keyLine, mergeState, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, planBudget, rankQueue, refusalOf, settleCost, shapeOf, splitAdjusted, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
+  DAY_FLOOR, HARD_STOP, LANES, PER_MINUTE, dayCapFor, daysLeftInMonth, laneDayFor, olderBars, paceOf, requestsFor, MS_KEY_NAMES, MS_LICENCE, PLANS, accuracyTable, askForms, capsFor, compareTicker, costFromDrop, errorCodeOf, findMarketstackKey, gate, judge, keyLine, liveVerdict, mergeState, newestStamp, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, planBudget, rankQueue, refusalOf, settleCost, shapeOf, splitAdjusted, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
   type Bar, type TickerCheck,
 } from "./marketstack.ts";
-import { PROBE_REQUESTS, ROUTE_REQUESTS, clearMarketstackRefusals, marketstackPace, todayCap, marketstackCloses, marketstackDividends, marketstackHealth, marketstackListingCounts, probeMarketstack, readHistoryWhy, readState, resetMarketstackHistory, runMarketstack, setMarketstackCost, setMarketstackMode, setMarketstackPlan, setMarketstackStep, takeUnits, type MsDeps } from "./marketstack.server.ts";
+import { PROBE_REQUESTS, ROUTE_REQUESTS, clearMarketstackRefusals, marketstackPace, todayCap, marketstackCloses, marketstackDividends, marketstackHealth, marketstackListingCounts, probeMarketstack, probeMarketstackLive, readHistoryWhy, readProbeLive, readState, resetMarketstackHistory, runMarketstack, setMarketstackCost, setMarketstackMode, setMarketstackPlan, setMarketstackStep, takeUnits, type MsDeps } from "./marketstack.server.ts";
 
 const FAKE = "madeUpKey0123456789abcdef";
 const NOW = Date.parse("2026-12-10T12:00:00Z"); // a Thursday; the last session closed six hours ago is 2026-12-09
@@ -832,4 +832,42 @@ test("marketstack.yml runs every 30 minutes and the route asks for a time-sized 
   assert.doesNotMatch(yml, /150 requests/);
   const jobs = readFileSync(new URL("../routes/api/jobs.ts", import.meta.url), "utf8");
   assert.match(jobs, /maxRequests: m\.ROUTE_REQUESTS, maxHistory: m\.ROUTE_HISTORIES/);
+});
+
+// ------------------------------------------------------------------ the live-endpoints probe (infra-a, 2026-12-14)
+test("live probe (pure): the newest time stamp in an answer, and a verdict that calls a seven-month-old trade stale", () => {
+  assert.equal(newestStamp({ data: { symbol: "AAPL", trade_last: "2026-05-08 17:00:00", price: 1 } }), "2026-05-08T17:00:00.000Z");
+  assert.equal(newestStamp({ data: [{ date: "2026-12-11T20:45:00+0000" }, { date: "2026-12-11T20:30:00+0000" }] }), "2026-12-11T20:45:00.000Z");
+  assert.equal(newestStamp({ data: [] }), null);
+  assert.equal(newestStamp(null), null);
+  const now = Date.parse("2026-12-14T15:00:00Z");
+  const stale = liveVerdict("2026-05-08T17:00:00.000Z", now);
+  assert.equal(stale.current, false);
+  assert.equal(stale.ageDays, 219);
+  assert.match(stale.verdict, /^answers, but its newest is 2026-05-08 17:00 UTC, 219 days old: not usable as a live price$/);
+  const fresh = liveVerdict("2026-12-11T20:45:00.000Z", now);
+  assert.equal(fresh.current, true, "a Friday close read on Monday is current (weekend)");
+  assert.match(fresh.verdict, /^on this plan and current \(newest 2026-12-11 20:45 UTC\)$/);
+  assert.match(liveVerdict(null, now).verdict, /no time stamp/);
+});
+
+test("live probe: two requests (real-time price, latest intraday bar), facts only, kept apart from the main probe", async () => {
+  const sql = await migratedDb();
+  const s = stub((path) =>
+    path === "/v2/stockprice" ? { status: 200, body: { data: { symbol: "AAPL", trade_last: "2026-05-08 17:00:00", price: 4321.5 } } }
+    : path === "/v2/intraday/latest" ? { status: 403, body: NOT_ON_PLAN }
+    : { status: 500 });
+  const live = await probeMarketstackLive(sql, depsOf(s));
+  assert.deepEqual(s.calls.map((c) => c.path), ["/v2/stockprice", "/v2/intraday/latest"]);
+  assert.ok(s.calls.every((c) => c.keyed));
+  assert.equal(live.requests, 2);
+  assert.deepEqual(live.steps.map((x) => [x.id, x.ok]), [["stockprice", true], ["intraday", false]]);
+  assert.match(live.steps[0].verdict, /^answers, but its newest is 2026-05-08 17:00 UTC, \d+ days old/);
+  assert.match(live.steps[1].verdict, /not on this plan/);
+  assert.ok(!JSON.stringify(live).includes("4321.5"), "no price is kept");
+  assert.ok(!JSON.stringify(live).includes(FAKE));
+  assert.match(live.summary, /^Real-time price: answers, but its newest is .*; intraday \(15 min\): not on this plan/);
+  assert.equal((await readProbeLive(sql))?.at, live.at, "kept for health");
+  const health = (await marketstackHealth(sql, { env: { Marketstack_DATA: FAKE }, now: () => NOW })) as { probeLive?: { summary: string } | null };
+  assert.equal(health.probeLive?.summary, live.summary);
 });

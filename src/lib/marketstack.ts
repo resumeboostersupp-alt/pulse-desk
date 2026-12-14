@@ -479,6 +479,38 @@ export function miscRows(json: unknown): Rec[] {
   if (j.data && typeof j.data === "object") return [j.data as Rec];
   return [];
 }
+// ------------------------------------------------------------------ the live endpoints (infra-a, 2026-12-14)
+/** A Friday close read on a Monday, or after a one-day holiday, is still the newest there can be. */
+export const LIVE_STALE_DAYS = 4;
+const STAMP_KEYS = /^(trade_last|last_trade|date|datetime|timestamp|updated|updated_at|time)$/i;
+/**
+ * The newest time stamp in a real-time or intraday answer (`data` an object or a list of rows), as ISO, or null.
+ * Only fields named like a time are read; no price is looked at.
+ */
+export function newestStamp(json: unknown): string | null {
+  const data = (json as { data?: unknown } | null)?.data;
+  const rows = Array.isArray(data) ? arr(data) : data && typeof data === "object" ? [data as Rec] : [];
+  let best: number | null = null;
+  for (const r of rows) {
+    for (const [k, v] of Object.entries(r)) {
+      if (!STAMP_KEYS.test(k) || typeof v !== "string") continue;
+      const raw = v.trim();
+      const iso = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(raw) ? `${raw.replace(" ", "T")}Z` : raw.replace(/([+-]\d{2})(\d{2})$/, "$1:$2");
+      const t = Date.parse(iso);
+      if (Number.isFinite(t) && (best == null || t > best)) best = t;
+    }
+  }
+  return best == null ? null : new Date(best).toISOString();
+}
+/** Whether a live endpoint's newest stamp is recent enough to be a live price, in words. */
+export function liveVerdict(newest: string | null, now: number): { current: boolean; ageDays: number | null; verdict: string } {
+  if (!newest) return { current: false, ageDays: null, verdict: "answered with no time stamp: not usable as a live price" };
+  const ageDays = Math.floor((now - Date.parse(newest)) / 86_400_000);
+  const at = `${newest.slice(0, 10)} ${newest.slice(11, 16)} UTC`;
+  return ageDays <= LIVE_STALE_DAYS
+    ? { current: true, ageDays, verdict: `on this plan and current (newest ${at})` }
+    : { current: false, ageDays, verdict: `answers, but its newest is ${at}, ${ageDays} days old: not usable as a live price` };
+}
 export const benchmarkNames = (json: unknown): string[] => arr((json as { data?: unknown } | null)?.data).map((r) => str(r.benchmark)).filter((x): x is string => x != null);
 
 // ------------------------------------------------------------------ closes on today's share basis

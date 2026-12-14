@@ -369,6 +369,11 @@ export const Route = createFileRoute("/api/jobs")({
               await flush();
               return Response.json({ ok: probe.steps.some((x) => x.ok), probe, ms: Date.now() - started });
             }
+            if (ms === "probe-live") {
+              const live = await m.probeMarketstackLive(sql);
+              await flush();
+              return Response.json({ ok: live.steps.some((x) => x.ok), live, ms: Date.now() - started });
+            }
             if (ms === "run") {
               const run = await m.runMarketstack(sql, { until: started + Math.min(TICK_MS, m.ROUTE_MS), source: "jobs route", maxRequests: m.ROUTE_REQUESTS, maxHistory: m.ROUTE_HISTORIES });
               await flush();
@@ -385,7 +390,7 @@ export const Route = createFileRoute("/api/jobs")({
               const r = await m.resetMarketstackHistory(sql);
               return Response.json({ ok: !!r.state, reset: r.reset, toRead: r.state?.queue.histTodo ?? null, steps: r.state?.steps ?? null, text: r.state ? `${r.reset} tickers called empty or failed are back in the history queue, in today's spelling; the reasons kept so far are cleared` : "never switched on" });
             }
-            return Response.json({ ok: false, error: "marketstack is one of probe, run, status, plan, cost, step, display, clear, accuracy-again, history-again" }, { status: 400 });
+            return Response.json({ ok: false, error: "marketstack is one of probe, probe-live, run, status, plan, cost, step, display, clear, accuracy-again, history-again" }, { status: 400 });
           }
           const tg = params.get("tiingo");
           if (tg) {
