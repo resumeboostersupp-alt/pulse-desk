@@ -281,6 +281,12 @@ export type StreamStats = {
   marketsClosed?: boolean;
   /** While a feed is down, what still streams from another: Yahoo symbols on Pyth, Coinbase coins on Kraken. */
   fallback?: { pythStocks: number; krakenCoins: number };
+  /**
+   * Feeds that open no socket now although rows want them: "refused" (the host refused this browser; it waits out a
+   * cooldown shared by every tab, until `until`) or "other tab" (one socket per browser, held by another tab). Their
+   * rows keep the poll. `button`: whether "Reconnect now" may try anyway.
+   */
+  paused?: Partial<Record<StreamSource, { why: "refused" | "other tab"; until: number | null; button: boolean }>>;
 };
 
 /** Counts the live symbols per feed from the held quotes. */
@@ -329,11 +335,12 @@ function inText(ms: number): string {
  * button would do something. `extra` adds symbols streamed by the board's own sockets; a symbol streamed by both is
  * counted once.
  */
-export function streamStatusText(stats: StreamStats, now: number, extra?: ExtraLive): { text: string; problems: string[]; retryable: boolean } {
+export function streamStatusText(stats: StreamStats, now: number, extra?: ExtraLive): { text: string; problems: string[]; notes?: string[]; retryable: boolean } {
   const stocks = new Set([...stats.liveIds.yahoo, ...(extra?.stocks ?? [])]).size;
   const coins = new Set([...stats.liveIds.coinbase, ...(extra?.coins ?? [])]).size;
   const newest = Math.max(stats.newestTickAt ?? 0, extra?.newestTickAt ?? 0) || null;
   const problems: string[] = [];
+  const notes: string[] = [];
   let retryable = false;
   const n = (x: number) => x.toLocaleString("en-US");
   for (const source of ["yahoo", "coinbase", "kraken"] as const) {
@@ -342,6 +349,18 @@ export function streamStatusText(stats: StreamStats, now: number, extra?: ExtraL
     const asked = source === "yahoo" ? stats.wantedStocks : stats.wantedCoins;
     if (!asked) continue;
     const what = source === "yahoo" ? "stock" : "coin";
+    // A paused feed is said once, as paused: its rows are on the poll on purpose, not waiting on a reconnect.
+    const paused = stats.paused?.[source];
+    if (paused?.why === "refused") {
+      if (paused.button) retryable = true;
+      const when = paused.until != null ? `, next try ${inText(paused.until - now)}` : "";
+      problems.push(`Live: ${what}s on 15-second updates, stream paused — the ${FEED_NAME[source]} refused this browser's connections; it is left alone for a while${when}`);
+      continue;
+    }
+    if (paused?.why === "other tab") {
+      notes.push(`Live: ${what}s on 15-second updates in this tab — the ${FEED_NAME[source]} is open in another tab of this browser (one per browser)`);
+      continue;
+    }
     if (state === "down") {
       retryable = true;
       if (stats.offline) continue;
@@ -367,7 +386,7 @@ export function streamStatusText(stats: StreamStats, now: number, extra?: ExtraL
   const head = parts.length ? `Live: ${parts.join(", ")} streaming${viaPyth}${closed ? ", stock markets closed" : ""}` : closed ? "Live: connected, markets closed" : "Live: nothing streaming";
   const tail = newest != null ? ` · last tick ${agoText(now - newest)}` : "";
   const split = streamSplitText(stats);
-  return { text: head + (split ? ` · ${split}` : "") + tail, problems, retryable };
+  return { text: head + (split ? ` · ${split}` : "") + tail, problems, ...(notes.length ? { notes } : {}), retryable };
 }
 
 /** How many wanted symbols ride a socket and how many are past the sockets' room, from the client's stats. */

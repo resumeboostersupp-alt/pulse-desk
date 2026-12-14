@@ -13,10 +13,19 @@
 // is down its rows keep the page's own polled price and show its age. Symbols past every socket's room are reported as
 // overflow and priced by the poll.
 //
+// A host that refuses is left alone (2026-12-13: Kraken answered HTTP 429 to one browser after about 128 page loads in
+// a few minutes, because every load opened a fresh socket). A browser sees a refused handshake only as a socket that
+// closes without opening; that, or FAST_CLOSES quick closes in a row, counts as a refusal. Refusals are counted for the
+// whole browser in its storage (deps.store), so a reload or another tab waits out the same cooldown (COOLDOWN: Kraken
+// from its first refusal, a minute doubling to half an hour; the others where their slow retries begin), with jitter.
+// During a cooldown no reason to reconnect (focus, shown, wake, network back) knocks on that host; its rows keep the
+// poll and the panel says the stream is paused. Kraken also gets one socket per browser across tabs (deps.gate, the
+// browser's lock manager): another tab waits for the lock and prices its Kraken coins by the poll meanwhile.
+//
 // The socket factory and timers are injected so the manager is tested without a network (stream-client.test.ts).
 
 import { readFrame } from "./live-feed.ts";
-import { afterClose, kindOfFeedSymbol, openByClock, readCoinbaseFrame, type SocketHealth } from "./live-hub.ts";
+import { BACKOFF, afterClose, kindOfFeedSymbol, openByClock, readCoinbaseFrame, type SocketHealth } from "./live-hub.ts";
 import { isMarketOpen } from "./nyse-calendar.ts";
 import { isKrakenCoin, isPolledCoin } from "./market-lists.ts";
 import { DELAY_SOURCES, addTick, emptyHist, summarise, type DelayHist, type DelaySource, type DelaySummary } from "./stream-delay.ts";
@@ -58,7 +67,61 @@ export type ClientDeps = {
   random?: () => number;
   /** Per-feed socket limits; FEED_LIMITS when not given (tests pass small numbers). */
   limits?: Partial<Record<StreamSource, { perSocket: number; maxSockets: number }>>;
+  /** The browser's storage (localStorage), shared by its page loads and tabs, for the refusal cooldown. */
+  store?: StreamStore;
+  /** The browser's lock manager, so a gated feed (Kraken) holds one socket per browser across tabs. */
+  gate?: SocketGate;
 };
+
+/** A small key-value store shared by every page of one browser. Any call may throw (storage blocked); it is ignored. */
+export type StreamStore = { get(key: string): string | null; set(key: string, value: string): void; remove(key: string): void };
+
+/**
+ * One holder per feed per browser: claim() calls onChange(true) when this page holds the feed (at once or once the
+ * holder lets go) and returns the function that lets go, or stops waiting.
+ */
+export type SocketGate = { claim(source: StreamSource, onChange: (held: boolean) => void): () => void };
+
+/**
+ * The browser-wide cooldown after refusals. `after`: the refusal that starts it; then minMs doubling to maxMs, spread
+ * by +/- jitter. `button`: whether the reader's "Reconnect now" may try anyway. Kraken refused this machine with an
+ * HTTP 429 (2026-12-13), so it cools down from the first refusal and the button waits too. Yahoo, Coinbase and Pyth
+ * keep their fast in-page retries; their cooldown starts where afterClose's slow retries do, so a reload does not start
+ * the fast tries again.
+ */
+export const COOLDOWN = {
+  kraken: { after: 1, minMs: 60_000, maxMs: 30 * 60_000, button: false },
+  default: { after: BACKOFF.fastTries, minMs: BACKOFF.slowMinMs, maxMs: BACKOFF.slowMaxMs, button: true },
+  jitter: 0.2,
+  /** A refusal this long after the last one counted starts the count again. */
+  forgetMs: 6 * 60 * 60_000,
+  /** Refusals of several sockets of one feed within this long count once (they are one attempt). */
+  sameAttemptMs: 1_000,
+};
+
+function cooldownPolicy(source: StreamSource) {
+  return source === "kraken" ? COOLDOWN.kraken : COOLDOWN.default;
+}
+
+/** How long the browser waits after `refusals` refusals in a row, ms; 0 when no cooldown yet. */
+export function cooldownWait(source: StreamSource, refusals: number, random: () => number = Math.random): number {
+  const p = cooldownPolicy(source);
+  if (refusals < p.after) return 0;
+  const wait = Math.min(p.maxMs, p.minMs * 2 ** (refusals - p.after));
+  const spread = 1 + COOLDOWN.jitter * (2 * Math.min(1, Math.max(0, random())) - 1);
+  return Math.round(wait * spread);
+}
+
+/** Where a feed's cooldown is kept in the browser's storage. */
+export const cooldownKey = (source: StreamSource) => `pulse-desk:stream-cooldown:${source}`;
+type CooldownRecord = { refusals: number; until: number; at: number };
+
+/** Feeds held once per browser across tabs. */
+const GATED: ReadonlySet<StreamSource> = new Set(["kraken"]);
+
+/** A socket that closes this soon after opening closed fast; FAST_CLOSES of them in a row count as a refusal. */
+export const FAST_CLOSE_MS = 10_000;
+export const FAST_CLOSES = 3;
 
 const OPEN = 1;
 /** Changes to the wanted set are sent together after this wait. */
@@ -107,6 +170,8 @@ type Lane = {
   /** Watchdog reopens in a row with no price since. */
   silentRestarts: number;
   gotData: boolean;
+  /** Closes within FAST_CLOSE_MS of opening, in a row. */
+  fastCloses: number;
 };
 
 type Feed = {
@@ -120,7 +185,7 @@ type Feed = {
 type Listener = (quote: StreamQuote) => void;
 
 const freshHealth = (): SocketHealth => ({ failures: 0, slow: false });
-const newLane = (): Lane => ({ ws: null, state: "idle", ids: [], sent: new Set(), health: freshHealth(), retry: null, retryAt: null, openedAt: 0, triedAt: 0, heardAt: 0, silentRestarts: 0, gotData: false });
+const newLane = (): Lane => ({ ws: null, state: "idle", ids: [], sent: new Set(), health: freshHealth(), retry: null, retryAt: null, openedAt: 0, triedAt: 0, heardAt: 0, silentRestarts: 0, gotData: false, fastCloses: 0 });
 const SOURCES = ["yahoo", "coinbase", "pyth", "kraken"] as const;
 
 export class StreamClient {
@@ -131,6 +196,102 @@ export class StreamClient {
   private feeds: Record<StreamSource, Feed>;
   private paused = false;
   private deps: ClientDeps;
+  /** The last cooldown read or written per feed (the store is the truth; this is for the panel and stats). */
+  private cool: Partial<Record<StreamSource, CooldownRecord>> = {};
+  /** Gated feeds: whether this page holds the browser's one socket, and how to let go. */
+  private gates = new Map<StreamSource, { held: boolean; release: (() => void) | null }>();
+
+  private readCooldown(source: StreamSource): CooldownRecord | null {
+    if (this.deps.store) {
+      try {
+        const raw = this.deps.store.get(cooldownKey(source));
+        const rec = raw ? (JSON.parse(raw) as Partial<CooldownRecord>) : null;
+        if (rec && [rec.refusals, rec.until, rec.at].every((x) => typeof x === "number" && Number.isFinite(x))) this.cool[source] = rec as CooldownRecord;
+        else delete this.cool[source];
+      } catch {
+        // Storage blocked or a bad value: the page's own memory decides.
+      }
+    }
+    return this.cool[source] ?? null;
+  }
+
+  private writeCooldown(source: StreamSource, rec: CooldownRecord | null) {
+    if (rec) this.cool[source] = rec;
+    else delete this.cool[source];
+    try {
+      if (rec) this.deps.store?.set(cooldownKey(source), JSON.stringify(rec));
+      else this.deps.store?.remove(cooldownKey(source));
+    } catch {
+      // Storage blocked: this page still backs off by itself.
+    }
+  }
+
+  /** When the feed's cooldown ends, ms, read fresh from the browser's storage; null when it is not cooling down. */
+  private coolingUntil(source: StreamSource): number | null {
+    const rec = this.readCooldown(source);
+    return rec && rec.until > this.deps.now() ? rec.until : null;
+  }
+
+  /** One refusal for the whole browser; returns when the cooldown it starts (or extends) ends, or null. */
+  private noteRefusal(source: StreamSource): number | null {
+    const now = this.deps.now();
+    let rec = this.readCooldown(source);
+    if (rec && now - rec.at > COOLDOWN.forgetMs) rec = null;
+    // Several sockets of one feed refused together are one attempt.
+    if (rec && now - rec.at < COOLDOWN.sameAttemptMs) return rec.until > now ? rec.until : null;
+    const refusals = (rec?.refusals ?? 0) + 1;
+    const wait = cooldownWait(source, refusals, this.deps.random);
+    const until = Math.max(wait ? now + wait : 0, rec?.until ?? 0);
+    this.writeCooldown(source, { refusals, until, at: now });
+    return until > now ? until : null;
+  }
+
+  /** The feed served prices: the browser's refusal count starts again. */
+  private clearCooldown(source: StreamSource) {
+    if (this.cool[source] || this.deps.store) this.writeCooldown(source, null);
+  }
+
+  /** Whether this page may open the feed's socket now (a gated feed: once it holds the browser's lock). */
+  private holdsGate(source: StreamSource): boolean {
+    if (!GATED.has(source) || !this.deps.gate) return true;
+    let g = this.gates.get(source);
+    if (!g) {
+      const entry: { held: boolean; release: (() => void) | null } = { held: false, release: null };
+      g = entry;
+      this.gates.set(source, entry);
+      let claiming = true;
+      entry.release = this.deps.gate.claim(source, (held) => {
+        if (this.gates.get(source) !== entry || entry.held === held) return;
+        entry.held = held;
+        // The lock came free (another tab was hidden or closed): open the socket now.
+        if (!claiming) {
+          if (held) this.schedule(source);
+          else for (const lane of this.feeds[source].lanes) this.shut(lane, "idle");
+          this.emitStats();
+        }
+      });
+      claiming = false;
+    }
+    return g.held;
+  }
+
+  private releaseGate(source: StreamSource) {
+    const g = this.gates.get(source);
+    if (!g) return;
+    this.gates.delete(source);
+    g.release?.();
+  }
+
+  /** Why a feed opens no socket now although rows want it, or null: refused (cooling down) or held by another tab. */
+  private pausedInfo(source: StreamSource): { why: "refused" | "other tab"; until: number | null; button: boolean } | null {
+    const feed = this.feeds[source];
+    if (!feed.lanes.some((l) => l.ids.length)) return null;
+    const g = this.gates.get(source);
+    if (g && !g.held) return { why: "other tab", until: null, button: false };
+    const rec = this.cool[source];
+    if (rec && rec.until > this.deps.now() && !feed.lanes.some((l) => l.ws)) return { why: "refused", until: rec.until, button: cooldownPolicy(source).button };
+    return null;
+  }
 
   constructor(deps: ClientDeps) {
     this.deps = deps;
@@ -263,7 +424,10 @@ export class StreamClient {
     const out = new Set<string>();
     // Kraken-only coins are asked for as coins, so they count on the coin side.
     const feeds = source === "coinbase" ? [this.feeds.coinbase, this.feeds.kraken] : [this.feeds[source]];
-    for (const feed of feeds) for (const lane of feed.lanes) if (lane.state !== "gave up") for (const id of lane.ids) out.add(id);
+    for (const feed of feeds) {
+      if (this.pausedInfo(feed.source)) continue;
+      for (const lane of feed.lanes) if (lane.state !== "gave up") for (const id of lane.ids) out.add(id);
+    }
     return out;
   }
 
@@ -271,6 +435,7 @@ export class StreamClient {
   streams(source: StreamSource, id: string): boolean {
     if (source === "coinbase" && isPolledCoin(id)) return false;
     const via: StreamSource = source === "coinbase" && isKrakenCoin(id) ? "kraken" : source;
+    if (this.pausedInfo(via)) return false;
     const lane = this.feeds[via].lanes.find((l) => l.ids.includes(id));
     return lane != null && lane.state !== "gave up";
   }
@@ -299,7 +464,17 @@ export class StreamClient {
       offline: this.offline,
       marketsClosed: this.marketsClosed(),
       fallback: this.fallbackCounts(),
+      paused: this.pausedAll(),
     };
+  }
+
+  private pausedAll(): NonNullable<StreamStats["paused"]> {
+    const out: NonNullable<StreamStats["paused"]> = {};
+    for (const s of SOURCES) {
+      const p = this.pausedInfo(s);
+      if (p) out[s] = p;
+    }
+    return out;
   }
 
   /** The earliest scheduled retry among a feed's sockets that are down, ms; null when none is scheduled. */
@@ -411,6 +586,8 @@ export class StreamClient {
           this.closed(feed, lane);
           continue;
         }
+        // Open this long: the host serves this browser again (Kraken's heartbeats carry no price), so the count restarts.
+        if (lane.state === "up" && lane.ws.readyState === OPEN && lane.openedAt > 0 && now - lane.openedAt >= SERVED_AFTER_MS && this.cool[source]) this.clearCooldown(source);
         if (lane.state !== "up" || lane.silentRestarts >= SILENT_RESTARTS) continue;
         const since = Math.max(lane.heardAt, lane.openedAt);
         if (now - since < SILENT_MS[source] || !this.trading(source, lane, now)) continue;
@@ -462,10 +639,16 @@ export class StreamClient {
         // "gave up" is left only for Pyth when the site has no key: asking again changes nothing until the network does.
         if (lane.state === "gave up" && reason !== "online") continue;
         if (lane.triedAt && now - lane.triedAt < RETRY_NOW_MIN_MS) continue;
+        // A host that refused this browser is not asked again before its cooldown ends, whatever the reason; only the
+        // reader's own press may, where the feed allows it (not Kraken).
+        const force = reason === "button" && cooldownPolicy(source).button;
+        if (!force && this.coolingUntil(source) != null) continue;
+        // Waiting for another tab to let go of the feed: nothing to retry here.
+        if (this.gates.has(source) && !this.gates.get(source)!.held) continue;
         lane.health = freshHealth();
         lane.silentRestarts = 0;
         this.drop(lane);
-        this.connect(feed, lane);
+        this.connect(feed, lane, force);
       }
       this.schedule(source);
     }
@@ -491,6 +674,8 @@ export class StreamClient {
       for (const lane of feed.lanes) this.shut(lane, "idle");
       feed.lanes = [];
       feed.overflow = [];
+      // A hidden tab lets another tab hold the browser's one socket.
+      this.releaseGate(feed.source);
     }
     this.emitStats();
   }
@@ -524,6 +709,7 @@ export class StreamClient {
           if (!this.book.wanted(source).length) {
             for (const lane of feed.lanes) this.shut(lane, "idle");
             feed.lanes = [];
+            this.releaseGate(source);
           }
           this.emitStats();
         }, IDLE_CLOSE_MS);
@@ -598,7 +784,28 @@ export class StreamClient {
     this.setState(lane, state);
   }
 
-  private connect(feed: Feed, lane: Lane) {
+  private connect(feed: Feed, lane: Lane, force = false) {
+    // One socket per browser for a gated feed: wait for the lock; the rows keep the poll meanwhile.
+    if (!this.holdsGate(feed.source)) {
+      this.drop(lane);
+      this.setState(lane, "idle");
+      this.emitStats();
+      return;
+    }
+    // The host refused this browser (here, after a reload, or in another tab): wait out the cooldown first.
+    const until = force ? null : this.coolingUntil(feed.source);
+    if (until != null) {
+      this.drop(lane);
+      this.retryIn(feed, lane, until - this.deps.now());
+      if (lane.state === "down") this.emitStats();
+      else this.setState(lane, "down");
+      return;
+    }
+    // After a cooldown, the first page to try holds the others off while it does (every waiting tab and reload comes
+    // due at the same moment): the try pushes the browser's cooldown out by as long as a try can take. A refusal
+    // extends it from there; prices clear it.
+    const rec = this.cool[feed.source];
+    if (rec && rec.refusals >= cooldownPolicy(feed.source).after) this.writeCooldown(feed.source, { ...rec, until: Math.max(rec.until, this.deps.now() + CONNECT_TIMEOUT_MS + CHECK_MS) });
     lane.sent.clear();
     lane.gotData = false;
     lane.openedAt = 0;
@@ -653,6 +860,13 @@ export class StreamClient {
       if (this.take(feed.source, String(ev.data))) {
         lane.gotData = true;
         lane.silentRestarts = 0;
+        // Prices for a while on one socket: the host serves this browser again, so its refusal count starts over.
+        if (lane.fastCloses || this.cool[feed.source]) {
+          if (lane.heardAt - lane.openedAt >= FAST_CLOSE_MS) {
+            lane.fastCloses = 0;
+            this.clearCooldown(feed.source);
+          }
+        }
       }
     };
     ws.onclose = () => {
@@ -664,11 +878,27 @@ export class StreamClient {
 
   private closed(feed: Feed, lane: Lane) {
     lane.sent.clear();
-    const served = lane.gotData || (lane.openedAt > 0 && this.deps.now() - lane.openedAt >= SERVED_AFTER_MS);
+    const now = this.deps.now();
+    const lived = lane.openedAt > 0 ? now - lane.openedAt : -1;
+    if (lived >= 0 && lived < FAST_CLOSE_MS) lane.fastCloses++;
+    else if (lived >= SERVED_AFTER_MS) lane.fastCloses = 0;
+    // A price before a quick close does not count as served once quick closes repeat.
+    const served = lane.fastCloses < FAST_CLOSES && (lane.gotData || lived >= SERVED_AFTER_MS);
     const next = afterClose(lane.health, { byUs: false, gotData: served }, undefined, this.deps.random);
     lane.health = next.health;
+    // Refused (never opened, or closing fast again and again): counted for the whole browser, unless it is offline.
+    const until = served || this.offline ? null : this.noteRefusal(feed.source);
     // afterClose always gives a next try for a close the page did not ask for.
-    const wait = next.retryInMs ?? CHECK_MS;
+    const wait = Math.max(next.retryInMs ?? CHECK_MS, until != null ? until - now : 0);
+    this.retryIn(feed, lane, wait);
+    // Set after the retry is scheduled, so the panel's "next try in N s" is there from the first paint of "down".
+    if (lane.state === "down") this.emitStats();
+    else this.setState(lane, "down");
+  }
+
+  /** Schedules the lane's next try in `wait` ms. */
+  private retryIn(feed: Feed, lane: Lane, wait: number) {
+    if (lane.retry != null) this.deps.clearTimer(lane.retry);
     lane.retryAt = this.deps.now() + wait;
     lane.retry = this.deps.setTimer(() => {
       lane.retry = null;
@@ -676,9 +906,6 @@ export class StreamClient {
       if (feed.lanes.includes(lane) && lane.ids.length && !this.paused) this.connect(feed, lane);
       else this.setState(lane, "idle");
     }, wait);
-    // Set after the retry is scheduled, so the panel's "next try in N s" is there from the first paint of "down".
-    if (lane.state === "down") this.emitStats();
-    else this.setState(lane, "down");
   }
 
   /** Reads one frame; returns true when it carried a usable price. */
@@ -756,6 +983,48 @@ export class StreamClient {
 
 let shared: StreamClient | null = null;
 
+/** localStorage, shared by every page load and tab of this browser; undefined where it cannot be reached. */
+function browserStore(): StreamStore | undefined {
+  try {
+    const ls = window.localStorage;
+    if (!ls) return undefined;
+    return { get: (k) => ls.getItem(k), set: (k, v) => ls.setItem(k, v), remove: (k) => ls.removeItem(k) };
+  } catch {
+    return undefined;
+  }
+}
+
+type LockManagerLike = { request(name: string, options: { signal?: AbortSignal }, fn: () => Promise<void>): Promise<unknown> };
+
+/**
+ * The browser's lock manager (navigator.locks): one tab holds a gated feed's socket, the others wait in line and get
+ * the lock when it closes, is hidden long enough to pause, or stops wanting the feed. Undefined where there is none
+ * (each tab then opens its own, as before).
+ */
+function browserGate(): SocketGate | undefined {
+  const locks = (typeof navigator !== "undefined" ? (navigator as unknown as { locks?: LockManagerLike }).locks : undefined) ?? undefined;
+  if (!locks || typeof AbortController === "undefined") return undefined;
+  return {
+    claim(source, onChange) {
+      const stop = new AbortController();
+      let letGo: () => void = () => {};
+      const done = new Promise<void>((r) => (letGo = r));
+      locks
+        .request(`pulse-desk-stream-${source}`, { signal: stop.signal }, async () => {
+          onChange(true);
+          await done;
+        })
+        .catch(() => {
+          // Stopped waiting (aborted), or locks refused: nothing to hold.
+        });
+      return () => {
+        stop.abort();
+        letGo();
+      };
+    },
+  };
+}
+
 /** The tab's one client, created on first use in the browser; null on the server. */
 export function sharedStreamClient(): StreamClient | null {
   if (typeof window === "undefined" || typeof WebSocket === "undefined") return null;
@@ -778,6 +1047,8 @@ export function sharedStreamClient(): StreamClient | null {
     setTimer: (fn, ms) => window.setTimeout(fn, ms),
     clearTimer: (h) => window.clearTimeout(h as number),
     now: () => Date.now(),
+    store: browserStore(),
+    gate: browserGate(),
   });
   // Sockets close after the tab has been hidden for 15 seconds and reopen when it is shown; a socket that is down is
   // retried at once when the tab is shown or focused, and every socket when the network comes back. The wake detector

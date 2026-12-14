@@ -16,7 +16,10 @@ class FakeSocket implements SocketLike {
   onopen: ((ev: unknown) => void) | null = null;
   onmessage: ((ev: { data: unknown }) => void) | null = null;
   onclose: ((ev: unknown) => void) | null = null;
-  constructor(public url: string) {}
+  url: string;
+  constructor(url: string) {
+    this.url = url;
+  }
   send(d: string) {
     this.sent.push(d);
   }
@@ -150,13 +153,13 @@ test("a refused Kraken handshake pauses Kraken for the whole browser: a reload d
   b.advance(10_000);
   const reload = b.page();
   reload.watch("coinbase", KRAKEN_COIN, () => {});
-  b.advance(FLUSH_MS + 5 * CHECK_MS);
+  b.advance(FLUSH_MS + 4 * CHECK_MS);
   assert.equal(b.of("kraken").length, 1, "no second handshake during the cooldown");
   assert.equal(reload.streams("coinbase", KRAKEN_COIN), false, "the row is priced by the poll, not counted as streaming");
   assert.equal(reload.stats().paused?.kraken?.why, "refused");
 });
 
-test("128 page loads in four minutes make at most two Kraken handshakes while Kraken refuses", () => {
+test("128 page loads in four minutes make at most three Kraken handshakes while Kraken refuses (at 0, 1 and 3 minutes)", () => {
   const b = browser();
   for (let i = 0; i < 128; i++) {
     const p = b.page(i % 7 / 7);
@@ -166,7 +169,8 @@ test("128 page loads in four minutes make at most two Kraken handshakes while Kr
     b.advance(1_875 - FLUSH_MS);
   }
   const n = b.of("kraken").length;
-  assert.ok(n <= 2, `${n} Kraken handshakes in 128 loads`);
+  // Before: one per load, 128. Now: the first, one when the one-minute cooldown ends, one after the two-minute one.
+  assert.ok(n <= 3, `${n} Kraken handshakes in 128 loads`);
 });
 
 test("focus, visible, the button and a wake do not knock on Kraken during its cooldown; the retry comes when it ends", () => {
@@ -232,7 +236,8 @@ test("a socket that streams prices clears the browser's cooldown record", () => 
   b.advance(FLUSH_MS);
   b.of("kraken")[0].refuse();
   assert.ok(b.store!.get("pulse-desk:stream-cooldown:kraken"));
-  b.advance(COOLDOWN.kraken.maxMs);
+  b.advance(COOLDOWN.kraken.minMs * (1 + COOLDOWN.jitter) + FLUSH_MS);
+  assert.equal(b.of("kraken").length, 2, "tried again when the cooldown ended");
   const s = b.of("kraken").at(-1)!;
   s.open();
   s.push(krakenTick("XMR/USD", b.at()));

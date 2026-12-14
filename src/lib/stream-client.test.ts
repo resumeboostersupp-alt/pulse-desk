@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { FLUSH_MS, IDLE_CLOSE_MS, StreamClient, STREAM_URLS, type SocketLike } from "./stream-client.ts";
+import { CHECK_MS, CONNECT_TIMEOUT_MS, FLUSH_MS, IDLE_CLOSE_MS, StreamClient, STREAM_URLS, type SocketLike } from "./stream-client.ts";
 import { BACKOFF, afterClose } from "./live-hub.ts";
 
 class FakeSocket implements SocketLike {
@@ -139,7 +139,7 @@ test("a dropped socket reconnects with backoff and subscribes everything wanted 
   assert.equal(h.client.feedState("yahoo"), "up");
 });
 
-test("a feed that keeps failing without data is never given up on: it moves to slow retries, and resume starts it fresh", () => {
+test("a feed that keeps failing without data is never given up on: it moves to slow retries, and resume waits out the browser's cooldown", () => {
   const h = harness();
   const cb = () => h.sockets.filter((s) => s.url === STREAM_URLS.coinbase);
   h.client.watch("coinbase", "BTC-USD", () => {});
@@ -162,7 +162,11 @@ test("a feed that keeps failing without data is never given up on: it moves to s
   h.client.pause();
   h.client.resume();
   h.advance(FLUSH_MS);
-  assert.equal(cb().length, opened + 2);
+  // Since 2026-12-13 (Kraken's 429): after the fast tries a refusing host is cooling down for the whole browser, and
+  // the try under way holds it off; a tab shown again waits for that, then tries once.
+  assert.equal(cb().length, opened + 1, "no extra knock on a refusing host when the tab is shown again");
+  h.advance(CONNECT_TIMEOUT_MS + CHECK_MS);
+  assert.equal(cb().length, opened + 2, "tried once the cooldown ends");
 });
 
 test("pause closes every socket; resume reopens only what is still wanted", () => {
