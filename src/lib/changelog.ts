@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Charts: hollow up candles, the squeeze shaded, the site's lists on each stock chart, and a curve for each Economy ladder",
+    changes: [
+      { kind: "feature", text: "Market page chart: up candles are now hollow and down candles filled, so the two read apart without colour. With the Bollinger bands on, the stretches where the bands were in the narrowest fifth of their own past year (the Swing tab's squeeze rule) are shaded, and the read-out gives the band width's place in its year." },
+      { kind: "feature", text: "Market page chart: the read-out gives each day's volume against its 20-day average, and days at twice that average or more are drawn darker. Two lower panes can be open at once (RSI with MACD, say). The 5-day view draws the newest day's previous session close as a dashed line, as the 1-day view did." },
+      { kind: "feature", text: "Stock charts have a new catalyst layer, \"Site lists\": the days Picks, Swing setups, the exploder score or the Explosive board named the stock, and its stored deal filings, each with what its test found (for example \"tested on history: did not pass\"). Read from the lists' own records; a mark is a date, not a reason to buy." },
+      { kind: "feature", text: "Economy cards draw the whole ladder of \"above X\" prices as one curve of the crowd's chance the number comes in above each value, with the even-money middle marked; tap or use the arrow keys for any rung. The Fed rate and balance-sheet charts have 1M, 6M, 1Y, 5Y and All buttons, shown only for spans the kept series fills." },
+      { kind: "fix", text: "Crypto rows show one \"Drivers\" summary (how many read up and down, of six, and the combo) in place of seven unexplained chips; a tap opens the chips with a legend. Catalyst tables no longer write a move that rounds to zero as \"−0.0%\" in red. Chart overlay colours have light-mode versions that keep their contrast on white." },
+      { kind: "fix", text: "Intraday charts re-read their bars at once when the price stream comes back after a drop, or the network returns, instead of waiting up to a minute for the next read." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Charts: readable axes, a plain line under each main chart, and values under your finger",
     changes: [
       { kind: "fix", text: "The price axis of a currency's or a future's day chart read the same number over and over (EURUSD showed \"1.08\" seven times, crude oil \"77, 77, 78, 78\"). Axis labels now carry enough decimals that no two read the same." },
