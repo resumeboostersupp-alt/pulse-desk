@@ -1,6 +1,7 @@
 name: learn1 ratings
 
-# learn1: every scanned stock's winners and losers rating, from the store, once per stored session, plus the forward
+# learn1: grades the ratings' forward record (/api/jobs?mode=learn1-grade, first), then every scanned stock's winners
+# and losers rating, from the store, once per stored session, plus the forward
 # record of register 2026-12-14-learn1-wl-model-forward (src/lib/learn/ratings.server.ts). The site's job
 # (/api/jobs?mode=learn1-ratings) reads only the store and writes kv learn1-ratings and one estimates row a session.
 # Not a collector step: the grade lane is untouched. Runs inside the database's write window (first ten minutes of a
@@ -28,11 +29,11 @@ jobs:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           if [ $(( $(date -u +%M | sed 's/^0//') % 30 )) -ge 8 ]; then echo "write window closed: nothing done"; { echo "## learn1 ratings"; echo "Started outside the write window; nothing asked."; } >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
-          code=$(curl -sS -o run.json -w "%{http_code}" --max-time 90 -A "github-actions-learn1-ratings" \
-            -H "Authorization: Bearer $CRON_SECRET" \
-            "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=learn1-ratings" || echo 000)
-          echo "HTTP $code"; head -c 1000 run.json 2>/dev/null; echo
-          {
-            echo "## learn1 ratings"
-            echo "- HTTP $code: $(jq -r '.note // "no answer"' run.json 2>/dev/null)"
-          } >> "$GITHUB_STEP_SUMMARY"
+          echo "## learn1 grade and ratings" >> "$GITHUB_STEP_SUMMARY"
+          for mode in learn1-grade learn1-ratings; do
+            code=$(curl -sS -o run.json -w "%{http_code}" --max-time 90 -A "github-actions-learn1-ratings" \
+              -H "Authorization: Bearer $CRON_SECRET" \
+              "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=$mode" || echo 000)
+            echo "$mode HTTP $code"; head -c 1000 run.json 2>/dev/null; echo
+            echo "- $mode HTTP $code: $(jq -r '.note // "no answer"' run.json 2>/dev/null)" >> "$GITHUB_STEP_SUMMARY"
+          done
