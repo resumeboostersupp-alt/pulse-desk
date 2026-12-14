@@ -26,6 +26,8 @@ import { ytdBars } from "@/lib/ticker-header";
 import { fmtSignedPct } from "@/components/ui/format";
 import { signedFixed } from "@/lib/signed-text";
 import { axisMonth, chartSummary, tickDigits } from "@/lib/chart-kit";
+import { useVerdictBand, type BandState } from "@/lib/signals/use-verdict-band";
+import { historyLine } from "@/lib/signals/verdict-history";
 
 // The stock, coin or fund page's price chart: candles or a close line, overlays, a volume pane, up to two lower indicator
 // panes, the tested 12-month range where one exists, splits and dividends, and a regime label. A coin's chart is built
@@ -98,6 +100,8 @@ const COIN_PANES: ReadonlyArray<{ id: CoinPaneId; label: string; btcOnly?: boole
 const LINE_KEY: Partial<Record<OverlayId, string>> = { sma20: "sma20", sma50: "sma50", sma100: "sma100", sma200: "sma200", ema9: "ema9", ema21: "ema21", ema50: "ema50", ema200: "ema200", vwap: "vwap" };
 
 const UNTESTED = "Untested — shown as context, not used in any score.";
+const BAND_FILL: Record<BandState, string> = { buy: "var(--color-up)", sell: "var(--color-down)", not: "var(--color-muted)", none: "transparent" };
+const BAND_OPACITY: Record<BandState, number> = { buy: 0.85, sell: 0.6, not: 0.3, none: 0 };
 /** "Thu, Dec 17 Earnings · Wed, Dec 16 Fed decision + CPI": the flags ahead in words, one entry per day. */
 function aheadWords(ahead: readonly EventRow[]): string {
   const byDay = new Map<string, string[]>();
@@ -158,6 +162,7 @@ export function PriceChart({
   windowZone,
   newsFlags,
   compare,
+  verdictBench,
 }: {
   bars: readonly ChartBar[];
   symbol: string;
@@ -180,6 +185,8 @@ export function PriceChart({
   newsFlags?: ReadonlyArray<{ t: number; text: string }> | null;
   /** Another market laid over the daily spans (the header's compare-with), started level with this price. Not a signal. */
   compare?: { bars: readonly ChartBar[]; label: string } | null;
+  /** ux1: SPY's daily bars, for replaying the BUY / NOT A BUY verdict on each past day (the rule compares with SPY). */
+  verdictBench?: readonly ChartBar[] | null;
 }) {
   const [on, setOn] = useState<Set<OverlayId>>(() => new Set<OverlayId>(["sma20", "sma50"]));
   const span = spanBarsOf(spanIn, bars, kind);
@@ -276,6 +283,12 @@ export function PriceChart({
   const ohlc = useMemo(() => hasOhlc(cbars.slice(-cspan)), [cbars, cspan]);
   const vol = useMemo(() => hasVolume(cbars.slice(-cspan)), [cbars, cspan]);
   const rows = useMemo(() => chartRows(cbars, cspan), [cbars, cspan]);
+  // ux1: the verdict replayed on each day of the window (a band under the price, with a mark where it changed).
+  const [showVerdict, setShowVerdict] = useState(true);
+  const band = useVerdictBand(!ibars && showVerdict && rows.length ? bars : null, kind, verdictBench ?? null, rows.length ? rows[0].t : null);
+  // ux1: the keyboard crosshair (arrow keys on the focused plot), as an index into the drawn rows.
+  const [kbAt, setKbAt] = useState<number | null>(null);
+  useEffect(() => setKbAt(null), [symbol, spanIn, intra]);
   const rel = useMemo(() => (benchBars && showRel && !ibars ? relativeLine(bars as ChartBar[], benchBars as ChartBar[], span) : null), [bars, benchBars, span, showRel, ibars]);
   // Compare-with: the other market's close on the same day, scaled so its first shared day starts level with this price.
   const cmp = useMemo(() => {
@@ -509,6 +522,8 @@ export function PriceChart({
       if (panes.includes("oi")) lines.push(["Open interest", typeof r.oiD === "number" ? `$${big(r.oiD)}` : DASH]);
       if (panes.includes("etf")) lines.push(["ETF net flow", typeof r.etfD === "number" ? `${r.etfD < 0 ? "−" : ""}$${big(Math.abs(r.etfD))}` : DASH]);
     }
+    const vp = !intra && typeof r.t === "number" ? band.byDay.get(dayOfT(r.t as number)) : undefined;
+    if (vp && vp.code != null) lines.push(["Verdict that day (replayed)", vp.code > 0 ? `BUY ${vp.code === 2 ? "strong" : "weak"}` : `NOT A BUY${vp.reason ? ` · ${vp.reason}` : ""}`]);
     if (Array.isArray(r.fan80) && typeof r.target === "number") {
       lines.push(["Tested range, 8 in 10", `${num((r.fan80 as number[])[0], digits)} – ${num((r.fan80 as number[])[1], digits)}`]);
       lines.push(["Tested range, 5 in 10", `${num((r.fan50 as number[])[0], digits)} – ${num((r.fan50 as number[])[1], digits)}`]);
@@ -526,6 +541,15 @@ export function PriceChart({
         </dl>
       </div>
     );
+  };
+
+  /** The keyboard crosshair's spoken line: the day, its prices and the verdict that day. */
+  const kbWords = (r: ChartRow): string => {
+    const when = intra ? `${timeText(r.t, true)} ${zone.label}` : dayLabel(r.t);
+    const px = ohlc ? `open ${num(r.o, digits)}, high ${num(r.h, digits)}, low ${num(r.l, digits)}, close ${num(r.c, digits)}` : `close ${num(r.c, digits)}`;
+    const vp = !intra ? band.byDay.get(dayOfT(r.t)) : undefined;
+    const verdict = vp?.code != null ? `, verdict ${vp.code > 0 ? "BUY" : "NOT A BUY"}` : "";
+    return `${when}: ${px}, change ${pctTxt(r.chg, 2)}${vol && r.v != null ? `, volume ${big(r.v)}` : ""}${verdict}.`;
   };
 
   /** Candles (wick and body), drawn from the chart's own scales. */
@@ -659,6 +683,39 @@ export function PriceChart({
     );
   };
 
+  /**
+   * ux1: the verdict band along the foot of the price plot: green where the indicator rule read BUY, red on a sell
+   * reading, grey on any other NOT A BUY, nothing where the rule could not be read; a triangle where it changed
+   * (up: to BUY, down: to NOT A BUY), left out when the window holds more changes than can be told apart.
+   */
+  const tOfDay = new Map(rows.map((r) => [dayOfT(r.t), r.t]));
+  const VerdictBand = (props: unknown) => {
+    const s = scalesOf(props);
+    if (!s || !band.runs.length) return null;
+    const half = Math.max(0.5, s.width / Math.max(1, rows.length) / 2);
+    const y = s.top + s.height - 6;
+    const marks = band.changes.length <= 40 ? band.changes : [];
+    return (
+      <g aria-hidden="true" data-verdict-band="">
+        {band.runs.map((run) => {
+          if (run.state === "none") return null;
+          const a = tOfDay.get(run.from);
+          const b = tOfDay.get(run.to);
+          if (a == null || b == null) return null;
+          const x0 = s.x(a) - half;
+          const x1 = s.x(b) + half;
+          return <rect key={run.from} x={x0} y={y} width={Math.max(1, x1 - x0)} height={6} fill={BAND_FILL[run.state]} opacity={BAND_OPACITY[run.state]} />;
+        })}
+        {marks.map((c) => {
+          const t = tOfDay.get(c.day);
+          if (t == null) return null;
+          const x = s.x(t);
+          return c.to === "buy" ? <path key={c.day} d={`M${x - 4},${y - 2} h8 l-4,-7 z`} fill="var(--color-up)" /> : <path key={c.day} d={`M${x - 4},${y - 9} h8 l-4,7 z`} fill="var(--color-muted)" />;
+        })}
+      </g>
+    );
+  };
+
   const xAxis = (show: boolean) => (
     <XAxis dataKey="t" type="number" scale="time" domain={xDomain ?? ["dataMin", "dataMax"]} hide={!show} tick={{ fontSize: 10, fill: "var(--color-muted)" }} tickFormatter={(t: number) => (intra === "1D" ? timeText(t) : intra === "5D" ? new Date(t).toLocaleString("en-US", { timeZone: zone.tz, weekday: "short", hour: "numeric" }) : intra ? new Date(t).toLocaleDateString("en-US", { timeZone: zone.tz, month: "short", day: "numeric" }) : (spanIn <= 250 && !(showFan && own) ? new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : axisMonth(t)))} minTickGap={40} />
   );
@@ -679,6 +736,11 @@ export function PriceChart({
         <button type="button" onClick={() => setLog((v) => !v)} aria-pressed={log} className={chipClass(log)}>
           {log ? "Log scale" : "Linear scale"}
         </button>
+        {!intra && (
+          <button type="button" onClick={() => setShowVerdict((v) => !v)} aria-pressed={showVerdict} className={chipClass(showVerdict)} title="The BUY / NOT A BUY verdict replayed on each day: a band along the foot of the chart">
+            BUY history
+          </button>
+        )}
         {benchBars && !intra && (
           <button type="button" onClick={() => setShowRel((v) => !v)} aria-pressed={showRel} className={chipClass(showRel)}>
             vs {benchLabel ?? "benchmark"}
@@ -691,7 +753,29 @@ export function PriceChart({
         )}
       </div>
 
-      <div className="relative h-72 w-full" ref={plotRef} role="group" aria-label={`${symbol} price chart${summary ? `: ${summary}` : ""}`}>
+      <div
+        className="relative h-72 w-full touch-pan-y rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        ref={plotRef}
+        role="group"
+        tabIndex={0}
+        aria-roledescription="chart"
+        aria-label={`${symbol} price chart${summary ? `: ${summary}` : ""}. Left and right arrows step through the ${intra ? "bars" : "days"}; Home and End jump to the first and last; Escape leaves.`}
+        onKeyDown={(e) => {
+          const n = rows.length;
+          if (!n) return;
+          const step = e.shiftKey ? 10 : 1;
+          const at = kbAt ?? n - 1;
+          const next = e.key === "ArrowLeft" ? Math.max(0, at - (kbAt == null ? 0 : step)) : e.key === "ArrowRight" ? Math.min(n - 1, at + (kbAt == null ? 0 : step)) : e.key === "Home" ? 0 : e.key === "End" ? n - 1 : e.key === "Escape" ? null : undefined;
+          if (next === undefined) return;
+          e.preventDefault();
+          setKbAt(next);
+        }}
+        onBlur={() => setKbAt(null)}
+      >
+        {kbAt != null && data[kbAt] && (
+          <div className="pointer-events-none absolute left-1 top-1 z-10">{tip({ active: true, payload: [{ payload: data[kbAt] as Record<string, unknown> }] })}</div>
+        )}
+        <p className="sr-only" aria-live="polite" aria-atomic="true">{kbAt != null && rows[kbAt] ? kbWords(rows[kbAt]) : ""}</p>
         {(catPin ?? catHover) && <CatalystCard stack={(catPin ?? catHover) as EventStack} left={(catPin ?? catHover)!.x} width={plotRef.current?.clientWidth ?? 320} pinned={!!catPin} onClose={() => setCatPin(null)} />}
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={data} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} syncId="price-chart" syncMethod="value">
@@ -728,6 +812,8 @@ export function PriceChart({
             {on.has("hl52") && hl52 && !intra && <ReferenceLine y={hl52.low} stroke="var(--color-down)" strokeDasharray="2 4" label={{ value: `${yearTag} low ${num(hl52.low, digits)}`, position: "insideBottomLeft", fontSize: 10, fill: "var(--color-muted)" }} />}
             {on.has("pivots") && pivots && (["r2", "r1", "p", "s1", "s2"] as const).map((k) => <ReferenceLine key={k} y={pivots[k]} stroke="var(--color-series-copper)" strokeOpacity={k === "p" ? 0.9 : 0.5} strokeDasharray="1 3" label={{ value: `${k.toUpperCase()} ${num(pivots[k], digits)}`, position: "insideRight", fontSize: 9, fill: "var(--color-muted)" }} />)}
             {on.has("fib") && fibs.map((f) => <ReferenceLine key={f.level} y={f.price} stroke="var(--color-series-khaki)" strokeOpacity={0.6} strokeDasharray="6 4" label={{ value: `${(f.level * 100).toFixed(1)}%`, position: "insideLeft", fontSize: 9, fill: "var(--color-muted)" }} />)}
+            {kbAt != null && rows[kbAt] && <ReferenceLine x={rows[kbAt].t} stroke="var(--color-fg)" strokeOpacity={0.5} strokeDasharray="3 3" />}
+            {!intra && showVerdict && band.runs.length > 0 && <Customized component={VerdictBand} />}
             {(catRows.length > 0 || ahead.length > 0) && <Customized component={CatalystLayerStable} />}
             {liqMark && <Customized component={LiqMark} />}
           </ComposedChart>
@@ -852,12 +938,18 @@ export function PriceChart({
         {showRel && rel ? ` · dashed purple: price relative to ${benchName ?? "the benchmark"}, started level with the price (rising means it did better)` : ""}
         {catRows.length ? ` · flags on the date axis: ${catRows.length} catalyst${catRows.length === 1 ? "" : "s"} in this window (a letter is the layer, a number several at one place; hover or tap for what happened; context, not signals)` : ""}
         {onlySessions ? " · the price is dimmed except on days with a switched-on catalyst" : ""}
+        {!intra && showVerdict && band.runs.length ? ` · band along the foot: the BUY / NOT A BUY verdict replayed on each day (green BUY, grey NOT A BUY, red NOT A BUY on a sell reading; a triangle where it changed${band.changes.length > 40 ? `, left out here: ${band.changes.length} changes in this window` : ""})` : ""}
         {liqMark ? ` · triangle on the last bar: forced closes on OKX in the last ${liqMark.minutes} minutes (red down: longs closed more, green up: shorts)` : ""}
         {candles && ohlc && rows.length > 400 ? (intra ? " · candles when the window has 400 bars or fewer" : " · candles from 1Y and shorter windows") : ""}. {intra ? "Last" : "Last close"} {num(last?.c, digits)}
         {intra
           ? `${prevClose != null && last ? ` (${pctTxt(last.c / prevClose - 1, 2)} vs ${prevWord})` : ""}. ${rows.length} ${spec?.barWord} bars from ${intraday.series?.source ?? "the source"}, times in ${zone.label}${intraday.series ? `, read ${timeText(intraday.series.readAt)}` : ""}${intraday.series?.badPrints ? `; ${intraday.series.badPrints} bad print${intraday.series.badPrints === 1 ? "" : "s"} left out` : ""}.`
           : `${prevBar ? ` (${pctTxt(last?.chg, 2)} on the day)` : ""}. Ten years of daily bars are loaded.`}
       </p>
+      {!intra && showVerdict && band.runs.length > 0 && (
+        <p className="mt-1 text-xs text-muted" data-verdict-history="">
+          BUY history in this window: {historyLine({ points: band.points, runs: band.runs, changes: band.changes }) ?? "the rule could not be read on any day"}{band.pending ? " (still working back through the days…)" : ""}. Each day is the indicator rule (trend, MACD, RSI, strength against SPY) read on that day's closes only, so no day sees a later price; the Signal card's tested board rules are not replayed. The rule is not tested yet (register 2026-12-14-signals1-indicator-rule-forward): this is where it read BUY, not how BUY days turned out.
+        </p>
+      )}
       {showFan && fanNote && <p className="mt-1 text-xs text-muted">{fanNote} {SURVIVOR_LIMIT}</p>}
       {showFan && fanNote && <LiveRangeNote model="price-12m" />}
       {!intra && (

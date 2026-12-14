@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Price charts show where the verdict read BUY, step by keyboard, and compare with SPY or the sector in one tap",
+    changes: [
+      { kind: "feature", text: "Price chart: a band along the foot shows the BUY / NOT A BUY verdict on each day of the window (green BUY, grey NOT A BUY, red on a sell reading), with a triangle where it changed and a line counting the BUY days and changes. Each day is the indicator rule read on that day's closes only; the tested board rules are not replayed, and the rule is not tested yet. \"BUY history\" switches it off." },
+      { kind: "feature", text: "Price chart: the hover read-out adds that day's replayed verdict. With the chart focused, the left and right arrows step through the days (Shift for ten), Home and End jump to the ends, and a screen reader hears each day's open, high, low, close, change, volume and verdict." },
+      { kind: "feature", text: "Market pages: \"vs SPY\" and the stock's own sector fund (XLK for a technology stock, say) beside the compare box lay it over the chart in one tap; a coin offers Bitcoin." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Every market page says BUY or NOT A BUY at the top, and pages with sub-tabs open faster",
     changes: [
       { kind: "feature", text: "Stock, fund, coin, futures and currency pages: the header now shows the verdict beside the price (BUY, with strong or weak, or NOT A BUY with its one short reason) and the finer reading, the same ones the Signal card gives. \"why\" jumps to the card." },
