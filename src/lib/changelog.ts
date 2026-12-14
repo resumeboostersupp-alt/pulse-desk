@@ -9,6 +9,20 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Data check, round 7: Back and Forward, the deal card's close, and 'a year' that is not compounded",
+    changes: [
+      { kind: "fix", text: "Going Back to a page whose address held its own filters or a market's name added a new history step, so Forward no longer worked. Back and Forward now move between pages as expected." },
+      { kind: "fix", text: "Small-company deals: \"the last close before the news\" now gives that close's price and day, and says when it is more than four days before the filing." },
+      { kind: "fix", text: "The model portfolio, Picks and Trend give a yearly return that is the average month times 12, not a compounded rate. Each now says so. The registered tests and their results are unchanged." },
+      { kind: "fix", text: "Politicians' trades: rows from the shipped 2022-2026 record now allow for share splits after their prices were read, as rows read by the site already did." },
+      { kind: "fix", text: "Short interest: a company that files with the SEC as a foreign company is marked as such. It is no longer said to be listed on a home market abroad, since some trade only in the US." },
+      { kind: "fix", text: "Economy: a rate's change on the year is given in points, where a dash was shown. A month the Bureau of Labor Statistics never published (October 2025) is named." },
+      { kind: "fix", text: "Currencies: the 60-day volatility leaves out today's unfinished bar, as the 20-day figure beside it does. The $1K challenge says \"level with\" for a gap that rounds to 0.00%. Four figures that could read \"-0.0\" no longer do." },
+      { kind: "data", text: "The accuracy check now also flags dollars written as millions, very large deal dilution, a deal close with no day, a plus sign on zero, a yearly return with no basis, and a coin's coding trend that does not match its counts." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Data check, round 6: fund flows in millions, finished games at their pre-game price, and deal figures read more carefully",
     changes: [
       { kind: "fix", text: "Crypto: the US bitcoin fund flows tile wrote a dollar figure as millions (an outflow of $1.2 billion read as \"$1234000000M\"). It now reads \"−$1,234M\"." },
