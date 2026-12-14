@@ -30,9 +30,11 @@ each was re-checked live below.
 |---|---|---|---|---|
 | B1 | Health amber "macro-snapshot-age" (5 days) | `gh run list --workflow macro.yml`: the runs of 12-10, 12-11 and 12-12 failed in 3 to 4 s with "The job was not started because recent account payments have failed or your spending limit needs to be increased" (round-1 A1, the GitHub billing stop). The last good run was 12-08 23:44 UTC. Billing is working again (CI on c6b3fae and 0d1c1cf ran green today), but the job is weekday-only (`cron: "40 12 * * 1-5"`), so nothing has run on the weekend. | not code: the job itself is fine | Integrator: `gh workflow run macro.yml` once (it commits the refreshed copy to main, which redeploys); otherwise it clears itself Mon 12-14 12:40 UTC. |
 | B2 | Health: three new checks "with no stored result yet" | Now all three have stored results and are green: saved-under-10-age 4 h (limit 30), saved-explosive-age 4 h (limit 30), data-status-age 0.1 h (limit 3). Their writers run. | – | nothing to do |
-| B3 | Kalshi › "Every open question", Most traded | The list's first row was "Boston vs Brooklyn (Dec 13) · Closes in 2 days · stored price 23:02 UTC"; opening it in place says "This question has closed … The exchange no longer lists this question as trading; these are the last stored quotes, from 22:00 UTC". A finished game leads the open list until a later list pass drops it. Not reproducible from here (Kalshi is refused from this machine). | `src/lib/bets.server.ts:232-265` drops a closed bet only when its event is read again or a whole pass ends | debug2-b: investigate with the stored rows on the server; noted, not fixed blind |
+| B3 | Kalshi › "Every open question", Most traded | The list's first row was "Boston vs Brooklyn (Dec 13) · Closes in 2 days · stored price 23:02 UTC"; opening it in place said "This question has closed … The exchange no longer lists this question as trading". The game started 23:00 UTC, so this is most likely Kalshi halting the market in play, and the next list read drops it (`src/lib/bets.ts:216` keeps only active markets). Not reproducible from here (Kalshi is refused from this machine). | `src/lib/bets.server.ts:232-265` | not fixed: reported only |
 | B4 | Politics: "2028 Republican presidential nominee" pair | Robert F. Kennedy Jr. <1% on Kalshi against 49% on Polymarket inside an otherwise matching pair (others within 2 pts). Either a different outcome under the same name on Polymarket or a stale row. | name pairing or stored price | dataaudit2 (wrong number) |
 | B5 | Best bets record | `src/lib/best-bets-record.ts:97` writes `quoted: r.leg.price` for kept-set rows too, i.e. the set's dollars (e.g. 25137.9) in the estimates table's price column. Set rows are not gradable (`set:` subjects), so no grade is wrong; the stored column is. | as A2 | dataaudit2 (stored figure) |
+| B6 | Search palette (Ctrl K): currency pairs | Round-1 B3 is NOT fixed live although the changelog says it is: "eur/usd" and "EURUSD=X" still answer "Nothing matches" ("eurusd" and "EUR" work). The round-1 fix scored the palette's entries, but a currency entry only exists when the site's search returns it, and the search (`searchEverything`) knew the pair only as "EURUSD" and "EUR". | `src/lib/listed-directory.ts:161-163` | debug2-b |
+| B7 | Search palette: "bitcoin" | Lists ARKB, BCH, BITB, BITO before Bitcoin itself: every entry carrying the word scores the same, and ties keep board order. | `src/lib/palette.ts` `scoreEntry` | debug2-c |
 
 ## Degraded / contradictions
 
@@ -52,8 +54,8 @@ each was re-checked live below.
   Just happened / What moves stocks most (Explosive). Potential shortages' forward record says "No day has been
   written yet": correct, it starts 2026-12-14 after 22:00 UTC (`shortages.server.ts:49`).
 - Round 1: A2/A3 CI fixed (timeout 45 min; CI green on c6b3fae 17 m and 0d1c1cf 23 m); A5 half fixed (see A1);
-  B1 /s/^GSPC now one redirect, not a loop; B2 /s/CL=F → k=futures, /s/EURUSD=X → k=fx; B3 changelog says palette
-  finds currency pairs.
+  B1 /s/^GSPC now one redirect, not a loop; B2 /s/CL=F → k=futures, /s/EURUSD=X → k=fx; B3 (palette currency pairs) is
+  NOT fixed live: see B6.
 - AREC reads $1.18, last trade Dec 11 on both Explosive and Under $10; no duplicate cards found on Explosive.
 - CI: failures on e377452 and earlier (politeFetch timeout test, quota lines, edge table) predate c6b3fae; c6b3fae
   and 0d1c1cf are green.
@@ -66,6 +68,8 @@ each was re-checked live below.
 
 ## Stages
 
-- debug2-a (broken for everyone): A1 (politics pairs) and A2 (kept-set price lines, list and Today card).
-- debug2-b: B3 if the stored rows show the cause; otherwise a reported item only.
-- debug2-c: whatever B3 leaves and C1 if dataaudit2 does not take it.
+- debug2-a (broken for everyone): A1 (politics pairs) and A2 (kept-set price lines: the list, the Today card and the
+  Simple reading that plainread added, which read a set's dollars as "2513788.6¢ a share").
+- debug2-b: B6 (currency pairs in the search behind the palette).
+- debug2-c: B7 (an exact name leads the palette).
+- Not fixed, reported: B3 (likely an in-play halt), B4 and B5 (dataaudit2), C1 to C3 (dataaudit2, datafound, owner).
