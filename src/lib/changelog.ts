@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Currencies: a currency's page and Currencies in context finish loading on a slow device",
+    changes: [
+      { kind: "fix", text: "A currency's page (for example EUR/USD) could stay on \"Loading history…\" for good on a slow or busy device: the page kept asking for the same price history again and dropping each answer before it arrived (16 asks in 16 seconds in a test with the processor slowed). It now asks once per market, and the chart, 52-week range and moving-average figures fill in." },
+      { kind: "fix", text: "Currencies in context no longer waits for every central bank before showing the table. If the policy rates are slow to arrive, the table shows first, the rate cards say \"still being read\", and the page asks again after 20 seconds (up to three times)." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Bets, Kalshi and Polymarket open faster, and the news mood shows on every list",
     changes: [
       { kind: "fix", text: "Bets, Kalshi and Polymarket: each sub-tab now builds only its own part when you open it, instead of every part at once behind the scenes, and Everything opens with Today's opportunities and a one-line \"Show …\" button for each other part (a search or a link into a part still opens it). The live check found these pages at 33,000 to 35,000 words and up to 85,000 px tall on a phone, taking 4 to 10 seconds to settle. The exchanges' live prices for Every question are now asked only once that list is on screen." },

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { EXTRA_PAGE, mergePages, orderForPaging, pageWords, pagesOf, type PageItem } from "@/lib/extra-pages";
+import { EXTRA_PAGE, lateRetryMs, mergePages, orderForPaging, pageWords, pagesOf, type PageItem } from "@/lib/extra-pages";
 
-type SectionLike = { rows: unknown[]; pricesAt: string | null; cotAt: string | null; missing: string[] };
+type SectionLike = { rows: unknown[]; pricesAt: string | null; cotAt: string | null; missing: string[]; late?: string[] };
 
 /**
  * The Futures and Currencies panels' reads, a page of markets at a time (src/lib/extra-pages.ts). The first page is read
@@ -35,12 +35,23 @@ export function usePagedExtra<T extends SectionLike>(items: PageItem[], key: str
     const put = (i: number, v: T | null | undefined) =>
       setStore((old) => {
         const next = [...(old.key === key ? old.parts : [])];
-        next[i] = v ?? next[i] ?? null;
+        // A part named late keeps what the page already had for it (a re-read on a cold server never blanks the rates).
+        const had = next[i] as unknown as Record<string, unknown> | null | undefined;
+        const keep = v && had && v.late?.length ? Object.fromEntries(v.late.filter((k) => (v as unknown as Record<string, unknown>)[k] == null && had[k] != null).map((k) => [k, had[k]])) : null;
+        next[i] = (v && keep && Object.keys(keep).length ? ({ ...v, ...keep } as unknown as T) : v) ?? next[i] ?? null;
         return { key, parts: next };
       });
-    const readPage = (i: number) =>
+    // tabs7: an answer that names a part still being read (Currencies: the central-bank rates on a cold server) is
+    // asked again in 20 s, up to three times, instead of at the next five-minute re-read.
+    const soon: Array<ReturnType<typeof setTimeout>> = [];
+    const readPage = (i: number, tries = 0): Promise<unknown> =>
       askRef.current(pages[i])
-        .then((v) => alive() && put(i, v))
+        .then((v) => {
+          if (!alive()) return;
+          put(i, v);
+          const wait = lateRetryMs(v, tries);
+          if (wait != null) soon.push(setTimeout(() => void readPage(i, tries + 1), wait));
+        })
         .catch(() => alive() && put(i, null));
     const n = Math.min(wanted, pages.length);
     for (let i = 0; i < n; i++) {
@@ -52,7 +63,10 @@ export function usePagedExtra<T extends SectionLike>(items: PageItem[], key: str
     const t = setInterval(() => {
       for (let i = 0; i < n; i++) void readPage(i);
     }, everyMs);
-    return () => clearInterval(t);
+    return () => {
+      clearInterval(t);
+      for (const h of soon) clearTimeout(h);
+    };
   }, [key, wanted, pages, everyMs]);
   const n = Math.min(wanted, pages.length);
   const first = got[0];

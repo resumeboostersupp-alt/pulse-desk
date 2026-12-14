@@ -5,6 +5,7 @@ import { afterPaint } from "@/lib/after-paint";
 import { TAB_SWITCH_EVENT } from "@/lib/version-check";
 import { withTick } from "@/lib/kpi";
 import { askedMarket, kindOfSymbol, type AskedMarket } from "@/lib/market-address";
+import { addressMarketUpdate, firstMarketUpdate, marketKey } from "@/lib/selected-market";
 import { forecastIssueNote } from "@/lib/display-text";
 import { CopyNote } from "@/components/ui/stored-copy";
 import { useUrlText } from "@/components/ui/use-url-state";
@@ -658,11 +659,9 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
       const rows = await fetchBoard();
       takeBoard(rows);
       // The address's own market first (dataaudit W15): SPY is only for an address that names none.
-      setSelected((cur) => {
-        if (cur) return cur;
-        const asked = askedMarket(window.location.search, window.location.pathname);
-        return (asked ? (rows.find((r) => r.id === asked.id) ?? asked) : null) ?? rows.find((r) => r.symbol === "SPY") ?? rows[0] ?? null;
-      });
+      // tabs7: the update's market is built once, so React re-applying it (while the address's own update waits) gives
+      // the same object, never a new one per render (selected-market.ts).
+      setSelected(firstMarketUpdate(rows, window.location.search, window.location.pathname));
       note(`Prices ${rows.length}`);
     } catch (err) {
       setBoardError(err instanceof Error ? err.message : "Could not load markets");
@@ -877,7 +876,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
       if (id) {
         // The kind from ?k=, else from the symbol's shape; a new kind for the same id is taken too (debugall B2).
         const k: AskedMarket["kind"] = kind === "crypto" || kind === "fx" || kind === "futures" || kind === "equity" ? kind : kindOfSymbol(id);
-        setSelected((cur) => (cur?.id === id && cur.kind === k ? cur : { id, symbol: params.get("sym") ?? id, name: params.get("n") ?? id, kind: k, price: 0, change: 0 }));
+        setSelected(addressMarketUpdate(params, id, k));
       }
     };
     read();
@@ -1184,6 +1183,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
       seriesCache.current.set(series.id, { at: prev?.series === series ? prev.at : Date.now(), series, news });
     }
   }, [series, news, selected]);
+  const selectedKey = marketKey(selected);
   useEffect(() => {
     if (!selected) return;
     let cancel = false;
@@ -1242,7 +1242,10 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
     return () => {
       cancel = true;
     };
-  }, [selected, seriesTry]);
+    // tabs7: keyed on the market (id and kind), not the object: a new object for the same market never cancels the read
+    // in flight and starts it again (the currency page asked 16 times in 16 s on a slow machine and kept none).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedKey, seriesTry]);
 
   const signal: Signal | null = useMemo(
     () => {

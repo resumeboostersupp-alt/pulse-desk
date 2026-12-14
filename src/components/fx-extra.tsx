@@ -21,6 +21,9 @@ export function FxExtra({ board, onOpen }: { board: Quote[] | null | undefined; 
   const paged = usePagedExtra<Extra>(items, key, "fx", 5 * 60_000, (page) => ask({ data: { items: page } }));
   const data = paged.data;
   const rates = data?.rates?.value ?? {};
+  // tabs7: the server answers without the central-bank rates when they are slow to come in (a cold server); the page
+  // asks again in 20 s, and until then the cards say so instead of a bare dash.
+  const ratesLate = !data?.rates && !!data?.late?.includes("rates");
   // One basis for the day move on this tab (feeds round 2, 2026-12-08): the list above moves each pair against Yahoo's
   // previous close, and this table used Yahoo's last two daily bars, so AUD showed -0.20% above and -0.28% here. The
   // table's 1-day column then took the list's figure.
@@ -45,7 +48,7 @@ export function FxExtra({ board, onOpen }: { board: Quote[] | null | undefined; 
                 <div key={c} className="rounded-lg border border-border px-3 py-2" title={r ? `${r.bank}, ${r.label}; source ${r.source}` : undefined}>
                   <p className="text-xs text-muted">{c} policy rate</p>
                   <p className="font-mono text-base">{r ? `${r.rate.toFixed(2)}%` : "–"}</p>
-                  <p className="text-xs text-muted">{r ? rateDateWords(r, day) : c === "JPY" || c === "NZD" ? "no free reader wired" : "not read just now"}</p>
+                  <p className="text-xs text-muted">{r ? rateDateWords(r, day) : c === "JPY" || c === "NZD" ? "no free reader wired" : ratesLate ? "still being read" : "not read just now"}</p>
                 </div>
               );
             })}

@@ -67,6 +67,8 @@ export type FuturesExtra = Section & {
 };
 export type FxExtra = Section & {
   rates: Part<Partial<Record<string, PolicyRate>>>;
+  /** Parts still being read when the answer went out (tabs7): "rates". The page asks again shortly; the read goes on. */
+  late?: string[];
 };
 
 export type Deps = {
@@ -90,7 +92,25 @@ export type Deps = {
   cotMany?: (codes: string[], now: number) => Promise<Map<string, ReturnType<typeof parseCotRows>>>;
   /** Futures: the board's prints (price and day change against the exchange's previous close), to join a roll at the newest bar. */
   board?: () => Promise<ReadonlyArray<{ id: string; feed?: string; price: number; change: number }>>;
+  /** For tests: how long the answer waits for a slow side part (the central-bank rates) before going without it. */
+  waitMs?: number;
 };
+
+/**
+ * How long Currencies in context waits for the central-bank rates before answering without them (tabs7, live check
+ * 49312574573: a cold server reads eight banks, the ECB with a 25 s timeout, and the whole panel sat on "Reading…" past
+ * the live check's 15 s). The read is kept going in the memory, so the page's next ask, shortly after, has them.
+ */
+export const RATES_WAIT_MS = 4_000;
+
+/** The value of `p` if it settles within `ms`, else the marker "late" (`p` keeps running). */
+export async function within<T>(p: Promise<T>, ms: number): Promise<T | "late"> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<"late">((resolve) => {
+    timer = setTimeout(() => resolve("late"), ms);
+  });
+  return Promise.race([p, late]).finally(() => clearTimeout(timer));
+}
 
 const MIN = 60_000;
 const PRICE_MS = 5 * MIN;
@@ -412,9 +432,9 @@ export async function loadFxExtra(input: { items: unknown }, deps: Deps = {}): P
   const now = (deps.now ?? Date.now)();
   const items = clean(input?.items, "fx");
   const bank = deps.bank ?? realBank;
-  const [base, rates] = await Promise.all([
+  const [base, ratesOrLate] = await Promise.all([
     section(items, "fx", deps, now),
-    memo("rates", DAY_MS, now, async () => {
+    within(memo("rates", DAY_MS, now, async () => {
       const [boc, ecb, boe, fed, more] = await Promise.all([bank("boc", now).catch(() => null), bank("ecb", now).catch(() => null), bank("boe", now).catch(() => null), (deps.fed ?? realFed)().catch(() => null), (deps.moreRates ?? realMoreRates)(now).catch(() => ({}) as Partial<Record<string, PolicyRate>>)]);
       const out: Partial<Record<string, PolicyRate>> = {};
       const today = Date.parse(`${nyDay(now)}T00:00:00Z`);
@@ -435,8 +455,9 @@ export async function loadFxExtra(input: { items: unknown }, deps: Deps = {}): P
       // announcement (macro-markets.ts carryTable) instead of hiding it, because these rates change only at meetings.
       for (const [ccy, r] of Object.entries(more ?? {})) if (r && out[ccy] == null) out[ccy] = r;
       return Object.keys(out).length ? out : null;
-    }).catch(() => null),
+    }).catch(() => null), deps.waitMs ?? RATES_WAIT_MS),
   ]);
+  const rates = ratesOrLate === "late" ? null : ratesOrLate;
   const value = rates?.value ?? {};
   // Only a row with no closes needs to know why; the stored checks are read once for those.
   const checks = base.rows.some((r) => r.changes.closes === 0) ? await (deps.sourceChecks ?? realSourceChecks)().catch(() => ({}) as Record<string, SourceCheck>) : {};
@@ -444,6 +465,7 @@ export async function loadFxExtra(input: { items: unknown }, deps: Deps = {}): P
     ...base,
     rows: base.rows.map((r) => ({ ...r, gap: rateGap(r.feed, value), source: checks[r.feed] ?? null })),
     rates: rates?.value ? { value: rates.value, at: iso(rates.at) } : null,
+    late: ratesOrLate === "late" ? ["rates"] : [],
   };
 }
 

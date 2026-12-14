@@ -54,3 +54,12 @@ export function pageWords(shown: number, total: number, noun: string): { line: s
   const next = Math.min(EXTRA_PAGE, Math.max(0, total - shown));
   return { line: shown >= total ? `All ${total} ${noun} shown.` : `Showing ${shown} of ${total} ${noun}.`, next };
 }
+
+/** How soon a page is asked again when its answer named a part still being read (tabs7), instead of the usual minutes. */
+export const LATE_RETRY_MS = 20_000;
+/** At most this many quick re-asks for one page; after that the usual re-read every few minutes takes over. */
+export const LATE_RETRIES = 3;
+/** The wait before asking a page again because part of it came late, or null when nothing was late or the tries are spent. */
+export function lateRetryMs(answer: { late?: readonly string[] } | null | undefined, tries: number): number | null {
+  return answer?.late?.length && tries < LATE_RETRIES ? LATE_RETRY_MS : null;
+}

@@ -1,0 +1,111 @@
+// tabs7 (2026-12-14): every test here was run on the integrator head first and failed there.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+// ---------------------------------------------------------------- Currencies: "Loading history…" past 15 s
+// Live checks 49312574573, 49321145684, 49324452306 (builds babf82f1, 64f0f701): markets:currency still said "Loading
+// history…" at 15 s even with dataaudit8's 11 s deadline live. Reproduced from this machine on the deployed site with the
+// CPU slowed 8x (a loaded CI runner): the price history for EURUSD=X was asked 16 times in 16 s, each answer thrown away.
+// React kept the address's own setSelected update (queued from the mount effect at an idle lane) waiting behind a page
+// that re-renders every ~0.5 s, so every render re-applied the earlier board update from a null base, and that updater
+// built a NEW market object (askedMarket(...)) each time. A new object is a new `selected`, the history effect ran again,
+// cancelled the read in flight and restarted the deadline: the page loaded for ever on a slow machine and fine on a fast one.
+
+test("currency: the board's first-market update gives the same object every time React re-applies it", async () => {
+  const { firstMarketUpdate } = await import("./selected-market.ts");
+  const rows = [{ id: "SPY", symbol: "SPY", name: "S&P 500 ETF", kind: "equity" as const, price: 1, change: 0 }];
+  const update = firstMarketUpdate(rows, "?tab=markets&s=EURUSD%3DX&k=fx", "/");
+  // React re-applies a kept update from the base state (null) on every render while an earlier one waits.
+  const a = update(null);
+  const b = update(null);
+  assert.ok(a && a.id === "EURUSD=X" && a.kind === "fx");
+  assert.equal(a, b);
+  // A market already open is kept as it is.
+  const open = { id: "AAPL", symbol: "AAPL", name: "Apple", kind: "equity" as const, price: 1, change: 0 };
+  assert.equal(update(open), open);
+  // No market asked: SPY's own row (the same object).
+  assert.equal(firstMarketUpdate(rows, "?tab=markets", "/")(null), rows[0]);
+});
+
+test("currency: the address's market update gives the same object every time React re-applies it", async () => {
+  const { addressMarketUpdate } = await import("./selected-market.ts");
+  const update = addressMarketUpdate(new URLSearchParams("tab=markets&s=EURUSD%3DX&k=fx"), "EURUSD=X", "fx");
+  const a = update(null);
+  assert.ok(a);
+  assert.equal(update(null), a);
+  // The same market already open (from the board, with a price): kept.
+  const cur = { id: "EURUSD=X", symbol: "EURUSD=X", name: "Euro", kind: "fx" as const, price: 1.17, change: 0 };
+  assert.equal(update(cur), cur);
+});
+
+test("currency: the open market's key changes only with its id and kind", async () => {
+  const { marketKey } = await import("./selected-market.ts");
+  assert.equal(marketKey(null), "");
+  const a = marketKey({ id: "EURUSD=X", kind: "fx" });
+  assert.equal(a, marketKey({ id: "EURUSD=X", kind: "fx" }));
+  assert.notEqual(a, marketKey({ id: "EURUSD=X", kind: "futures" }));
+});
+
+test("currency: the desk uses both updates and reads the history on the market's key, not the object", () => {
+  const src = readFileSync(new URL("../components/desk.tsx", import.meta.url), "utf8");
+  assert.match(src, /setSelected\(firstMarketUpdate\(/);
+  assert.match(src, /setSelected\(addressMarketUpdate\(/);
+  // The history read's effect: keyed on the market (id + kind) and the retry count, never on the object itself.
+  const at = src.indexOf("historyDeadline(seriesDeadlines.current");
+  assert.ok(at > 0);
+  const tail = src.slice(at, at + 4000);
+  assert.match(tail, /\}, \[selectedKey, seriesTry\]\);/);
+});
+
+// ---------------------------------------------------------------- Currencies in context: "Reading a year of closes…"
+// Live check 49312574573: fx/context@phone still said "Reading a year of closes, central-bank rates and futures
+// positioning…" at 15 s. The panel waited for all of its parts at once, and a cold server reads eight central banks
+// (the ECB's own timeout is 25 s) before it answers. The closes are the table; the rates and the CFTC weeks now get a
+// few seconds, and a part still on its way is named so the page asks again shortly instead of in five minutes.
+
+test("fx context: a slow central-bank read does not hold the table; the answer names it late and a later ask has it", async () => {
+  const { forgetTabExtras, loadFxExtra } = await import("./tab-extras.server.ts");
+  forgetTabExtras();
+  const NOW = Date.parse("2026-12-14T15:00:00Z");
+  const closes = Array.from({ length: 300 }, (_, i) => ({ t: NOW - (300 - i) * 86400_000, c: 1.1 + i / 1000 }));
+  let release: () => void = () => {};
+  const gate = new Promise<void>((r) => (release = r));
+  const deps = {
+    now: () => NOW,
+    waitMs: 30,
+    closes: async () => closes,
+    cot: async () => [],
+    bank: async () => null,
+    fed: async () => null,
+    moreRates: async () => {
+      await gate;
+      return { CHF: { ccy: "CHF", bank: "Swiss National Bank", rate: 0, label: "policy rate", date: "2026-12-11", source: "Swiss National Bank", url: "https://www.snb.ch/" } };
+    },
+  };
+  const item = { id: "EURUSD", symbol: "EURUSD", name: "Euro", feed: "EURUSD=X" };
+  const t0 = Date.now();
+  const first = await loadFxExtra({ items: [item] }, deps as never);
+  assert.ok(Date.now() - t0 < 1_000, "answered without waiting for the rates");
+  assert.equal(first.rows.length, 1);
+  assert.equal(first.rates, null);
+  assert.deepEqual(first.late, ["rates"]);
+  release();
+  await new Promise((r) => setTimeout(r, 5));
+  const second = await loadFxExtra({ items: [item] }, deps as never);
+  assert.deepEqual(second.late, []);
+  assert.equal(second.rates?.value.CHF?.rate, 0);
+  forgetTabExtras();
+});
+
+test("fx context: the panel asks again soon (not in five minutes) while a part is late, at most three times", async () => {
+  const { lateRetryMs } = await import("./extra-pages.ts");
+  assert.equal(lateRetryMs({ late: ["rates"] }, 0), 20_000);
+  assert.equal(lateRetryMs({ late: ["rates"] }, 3), null);
+  assert.equal(lateRetryMs({ late: [] }, 0), null);
+  assert.equal(lateRetryMs(null, 0), null);
+  const src = readFileSync(new URL("../components/extra-pages.tsx", import.meta.url), "utf8");
+  assert.match(src, /lateRetryMs\(/);
+  const fx = readFileSync(new URL("../components/fx-extra.tsx", import.meta.url), "utf8");
+  assert.match(fx, /late/);
+});
