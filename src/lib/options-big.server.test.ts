@@ -117,7 +117,7 @@ test("a pass: most-traded first, the five measures and the read time and source 
   assert.ok(urls.every((u) => /^https:\/\/(data|paper-api)\.alpaca\.markets\//.test(u)), urls.join("\n"));
   // A second pass the same evening reads only what is left.
   const again = await collectBigOptions(sql, { now: new Date(NOW.getTime() + 60_000), deps: { fetch: f, keys: KEYS, seed: ["SPY", "SOFI"], perPass: 2 } });
-  assert.match(again, /read 1 of 3/);
+  assert.match(again, /read 3 of 3 ranked underlyings .*\(1 this pass/);
   const view = await loadBigView(sql);
   assert.equal(Object.keys(view.today?.symbols ?? {}).length, 3);
   assert.equal(view.paused, null);
@@ -134,7 +134,7 @@ test("a refusal from the chain host pauses every Alpaca chain read and stops the
   const later = await collectBigOptions(sql, { now: new Date(NOW.getTime() + 60_000), deps: { fetch: f2, keys: KEYS, seed: ["SOFI"] } });
   assert.match(later, /paused until/);
   assert.equal(urls.length, 0);
-  assert.match((await loadBigView(sql)).paused ?? "", /429/);
+  assert.match((await loadBigView(sql, NOW.getTime() + 60_000)).paused ?? "", /429/);
 });
 
 test("a 403 on the bars pauses only the averages; the rows still come, saying the average was not read", async () => {
