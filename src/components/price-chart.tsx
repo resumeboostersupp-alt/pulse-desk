@@ -184,7 +184,7 @@ export function PriceChart({
   const [showRel, setShowRel] = useState(false);
   // The 12-month range would squeeze a short window into a corner, so it starts shown from 2-year windows up; the chip overrides.
   const [fanChoice, setFanChoice] = useState<boolean | null>(null);
-  const showFan = fanChoice ?? span >= 500;
+  const showFan = fanChoice ?? spanIn >= 500;
 
   // Intraday span (null = a daily span). Opens on the viewer's last choice; else 1D for coins, currencies and futures
   // always and for stocks while US stocks trade; else the page's daily default.
@@ -595,7 +595,7 @@ export function PriceChart({
   };
 
   const xAxis = (show: boolean) => (
-    <XAxis dataKey="t" type="number" scale="time" domain={xDomain ?? ["dataMin", "dataMax"]} hide={!show} tick={{ fontSize: 10, fill: "var(--color-muted)" }} tickFormatter={(t: number) => (intra === "1D" ? timeText(t) : intra === "5D" ? new Date(t).toLocaleString("en-US", { timeZone: zone.tz, weekday: "short", hour: "numeric" }) : intra ? new Date(t).toLocaleDateString("en-US", { timeZone: zone.tz, month: "short", day: "numeric" }) : new Date(t).toLocaleDateString("en-US", span <= 250 && !(showFan && own) ? { month: "short", day: "numeric", timeZone: "UTC" } : { month: "short", year: "2-digit", timeZone: "UTC" }))} minTickGap={40} />
+    <XAxis dataKey="t" type="number" scale="time" domain={xDomain ?? ["dataMin", "dataMax"]} hide={!show} tick={{ fontSize: 10, fill: "var(--color-muted)" }} tickFormatter={(t: number) => (intra === "1D" ? timeText(t) : intra === "5D" ? new Date(t).toLocaleString("en-US", { timeZone: zone.tz, weekday: "short", hour: "numeric" }) : intra ? new Date(t).toLocaleDateString("en-US", { timeZone: zone.tz, month: "short", day: "numeric" }) : new Date(t).toLocaleDateString("en-US", spanIn <= 250 && !(showFan && own) ? { month: "short", day: "numeric", timeZone: "UTC" } : { month: "short", year: "2-digit", timeZone: "UTC" }))} minTickGap={40} />
   );
   const tipStyle = { cursor: { stroke: "var(--color-muted)", strokeDasharray: "3 3" } };
 
