@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { NetMeter, hourOf, meteredFetch, installNetMeter, netMeter } from "./net-meter.ts";
+import { NetMeter, callerOf, flushNetMeter, hourOf, meteredFetch, installNetMeter, netMeter, setCallerSource } from "./net-meter.ts";
+import { topCallers } from "./net-tally.server.ts";
 import { politeFetch, resetHosts } from "./polite-fetch.ts";
 import { judgeQuotas, KEYED_SOURCES, WATCH_SHARE, type WindowCounts } from "./api-quotas.ts";
 
@@ -156,4 +157,68 @@ test("quota lines: watch past 80%, no key = no requests, no published limit = no
   assert.equal(by("the-odds-api").level, "amber");
   const stale = judgeQuotas(counts, () => true, new Map([["api.the-odds-api.com", { remaining: 50, used: 450, at: now - 2 * 86400_000 }]]), now);
   assert.equal(stale.find((l) => l.id === "the-odds-api")!.used, 3, "a report older than a day is not used");
+});
+
+// infra-b (2026-12-14): 167,678 Yahoo requests in 24 hours and nobody could say who made them. Each request now also
+// carries the caller (the route that was running when it left: a page's server function, the tick, a job), kept per
+// hour, host and caller in api_tally_callers (migration 0124).
+test("callers: the incoming route names the caller, in a short fixed form", () => {
+  assert.equal(callerOf("https://x.app/api/tick?then=lanes"), "tick");
+  assert.equal(callerOf("https://x.app/api/collect?only=db-audit"), "collect");
+  assert.equal(callerOf("https://x.app/api/jobs?marketstack=run"), "jobs:marketstack=run");
+  assert.equal(callerOf("https://x.app/api/jobs?lane=stocks&force=1"), "jobs:lane=stocks");
+  assert.equal(callerOf("https://x.app/api/jobs?universe=run"), "jobs:universe=run");
+  assert.equal(callerOf("https://x.app/api/jobs"), "jobs");
+  assert.equal(callerOf("https://x.app/_serverFn/405d0d602e95d832dc92e1e001196b172a1f08ac9a61cef45b487758d22c8c6e?createServerFn"), "page fn 405d0d602e95");
+  assert.equal(callerOf("https://x.app/api/quotes?s=AAPL"), "api:quotes");
+  assert.equal(callerOf("https://x.app/?tab=markets"), "page");
+  assert.equal(callerOf("/api/jobs?mode=<script>"), "jobs:mode=script", "nothing odd gets through");
+  assert.equal(callerOf("not a url"), "page");
+});
+
+test("callers: each request is counted under the caller running when it left, drained and restored with the host rows", async () => {
+  const t = Date.UTC(2026, 11, 14, 8, 10, 0);
+  const meter = new NetMeter(() => t);
+  let caller: string | null = "tick";
+  setCallerSource(() => caller);
+  try {
+    const f = meteredFetch((async () => answer(200)) as typeof fetch, meter);
+    await f("https://query1.finance.yahoo.com/v7/finance/spark");
+    await f("https://query1.finance.yahoo.com/v7/finance/spark");
+    caller = "page fn 405d0d602e95";
+    await f("https://query1.finance.yahoo.com/v8/finance/chart/AAPL");
+    await meteredFetch((async () => answer(429)) as typeof fetch, meter)("https://query1.finance.yahoo.com/v8/finance/chart/MSFT");
+    caller = null;
+    await f("https://api.kraken.com/0/public/Ticker");
+  } finally {
+    setCallerSource(null);
+  }
+  const rows = meter.drainCallers();
+  const of = (c: string) => rows.find((r) => r.host === "query1.finance.yahoo.com" && r.caller === c);
+  assert.deepEqual([of("tick")?.requests, of("tick")?.refusals], [2, 0]);
+  assert.deepEqual([of("page fn 405d0d602e95")?.requests, of("page fn 405d0d602e95")?.refusals], [2, 1]);
+  assert.equal(rows.find((r) => r.host === "api.kraken.com")?.caller, "unknown", "no route running: 'unknown', still counted");
+  assert.equal(meter.drain().find((r) => r.host === "query1.finance.yahoo.com")?.requests, 4, "the host tally is unchanged");
+  meter.restoreCallers(rows);
+  meter.restoreCallers(rows);
+  assert.equal(meter.drainCallers().find((r) => r.caller === "tick")?.requests, 4, "a failed write is added back, never lost");
+});
+
+test("callers: the flush writes both tables; health lists each host's biggest callers for the last day", async () => {
+  const { migratedDb } = await import("./test-pglite.ts");
+  const sql = await migratedDb();
+  const t = Date.now();
+  const meter = new NetMeter(() => t);
+  setCallerSource(() => "jobs:universe=run");
+  try {
+    const f = meteredFetch((async () => answer(200)) as typeof fetch, meter);
+    for (let i = 0; i < 3; i++) await f("https://query1.finance.yahoo.com/v7/finance/spark");
+  } finally {
+    setCallerSource(null);
+  }
+  await flushNetMeter(sql as never, meter);
+  const [row] = (await sql.query("select requests from api_tally_callers where caller = 'jobs:universe=run'")) as unknown as Array<{ requests: number }>;
+  assert.equal(Number(row.requests), 3);
+  const top = await topCallers(sql as never);
+  assert.deepEqual(top["query1.finance.yahoo.com"], [{ caller: "jobs:universe=run", requests: 3, refusals: 0 }]);
 });

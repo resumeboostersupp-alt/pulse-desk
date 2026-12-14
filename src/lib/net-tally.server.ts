@@ -48,8 +48,9 @@ export async function networkBlock(sql: Sql) {
     if (!h) hosts.set(r.host, (h = { host: r.host, hour: empty(), day: empty() }));
     h[r.win] = { requests: Number(r.requests), refusals: Number(r.refusals), failures: Number(r.failures), cache_hits: Number(r.cache_hits), cache_misses: Number(r.cache_misses) };
   }
+  const callers = await topCallers(sql);
   const list = [...hosts.values()]
-    .map((h) => ({ host: h.host, lastHour: { requests: h.hour.requests, refusals: h.hour.refusals, failures: h.hour.failures }, lastDay: { requests: h.day.requests, refusals: h.day.refusals, failures: h.day.failures }, cacheHitRateDay: rate(h.day.cache_hits, h.day.cache_misses) }))
+    .map((h) => ({ host: h.host, lastHour: { requests: h.hour.requests, refusals: h.hour.refusals, failures: h.hour.failures }, lastDay: { requests: h.day.requests, refusals: h.day.refusals, failures: h.day.failures }, cacheHitRateDay: rate(h.day.cache_hits, h.day.cache_misses), callersDay: callers[h.host] ?? [] }))
     .sort((a, b) => b.lastDay.requests - a.lastDay.requests);
   // Unlock round (2026-12-09): the owner's keys are saved under names of their own in mixed case, copied to the
   // proper names the first time any reader looks (env-alias.ts). On an instance where no reader had looked yet this
@@ -72,4 +73,22 @@ export async function networkBlock(sql: Sql) {
     // Requests the refused-host gate stopped in this instance (never sent): host -> count (feeds round 4).
     gated: Object.fromEntries(meter.gated),
   };
+}
+
+/** Each host's biggest callers over the last 24 hours (infra-b; api_tally_callers, migration 0124), at most five a host. */
+export async function topCallers(sql: Sql, perHost = 5): Promise<Record<string, Array<{ caller: string; requests: number; refusals: number }>>> {
+  const out: Record<string, Array<{ caller: string; requests: number; refusals: number }>> = {};
+  try {
+    const rows = (await sql.query(
+      `select host, caller, sum(requests)::int as requests, sum(refusals)::int as refusals from api_tally_callers
+       where hour >= date_trunc('hour', now() - interval '24 hours') group by host, caller order by host, requests desc`,
+    )) as unknown as Array<{ host: string; caller: string; requests: number; refusals: number }>;
+    for (const r of rows) {
+      const list = (out[r.host] ??= []);
+      if (list.length < perHost) list.push({ caller: r.caller, requests: Number(r.requests), refusals: Number(r.refusals) });
+    }
+  } catch {
+    /* the table is not there yet (migration 0124): no callers */
+  }
+  return out;
 }
