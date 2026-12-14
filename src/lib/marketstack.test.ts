@@ -871,3 +871,26 @@ test("live probe: two requests (real-time price, latest intraday bar), facts onl
   const health = (await marketstackHealth(sql, { env: { Marketstack_DATA: FAKE }, now: () => NOW })) as { probeLive?: { summary: string } | null };
   assert.equal(health.probeLive?.summary, live.summary);
 });
+
+test("catalysts6: the weekly 'dividends ahead' read asks once a week for at most 100 payers due within 45 days, counted per symbol", async () => {
+  const sql = await migratedDb();
+  const s = stub(world);
+  await setMarketstackMode(sql, true, NOW);
+  for (const st of ["directory", "eod", "history", "accuracy", "fill"]) await setMarketstackStep(sql, st, false, NOW);
+  const today = new Date(NOW).toISOString().slice(0, 10);
+  const due = new Date(NOW + 10 * 86_400_000).toISOString().slice(0, 10);
+  const rows = [
+    { s: "AAPL", nextEst: due, freq: "quarterly", variable: false, cap: 3_000_000 },
+    { s: "BRK-B", nextEst: due, freq: "quarterly", variable: false, cap: 900_000 },
+    { s: "WILD", nextEst: due, freq: "irregular", variable: true, cap: 1 },
+  ];
+  await sql`insert into kv (key, value, at) values ('dividends-view', ${JSON.stringify({ rows })}::jsonb, now())`;
+  await pass(sql, s, {}, { maxRequests: 40 });
+  const asked = s.calls.filter((c) => c.path === "/v2/dividends");
+  assert.equal(asked.length, 1);
+  assert.equal(asked[0].params.get("symbols"), "AAPL,BRK.B");
+  assert.equal(asked[0].params.get("date_from"), today);
+  assert.equal((await sql<{ n: number }>`select count(*)::int as n from marketstack_dividends`)[0].n, 1);
+  await pass(sql, s, {}, { maxRequests: 40 });
+  assert.equal(s.calls.filter((c) => c.path === "/v2/dividends").length, 1, "not asked twice in a week");
+});

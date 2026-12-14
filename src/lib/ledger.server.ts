@@ -1264,6 +1264,10 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     // catalysts5 (catalysts5/calendar.server.ts): the Catalysts tab's Upcoming view, built from the stores only (no host)
     // every 3 hours into kv "catalysts5-calendar"; its forward record 2026-12-14-catalysts5-calendar-forward, written once
     // per session after 16:30 New York and graded from closes_daily the session after each event.
+    // catalysts6 (catalysts6/ipos.server.ts; migration 0150): IPOs and lock-ups from the SEC's daily form index and each
+    // new filer's own filing list, through the one SEC helper, 250 ms apart; stops on the shared SEC pause. Before the
+    // calendar view so its lock-up and "may price" rows are current.
+    "catalysts6 ipos": async (until) => (await import("@/lib/catalysts6/ipos.server")).runIpos(sql, Math.min(until, Date.now() + 25_000)),
     "catalysts5 calendar": async () => (await import("@/lib/catalysts5/calendar.server")).collectCalendarView(sql),
     "catalysts5 forward": async () => (await import("@/lib/catalysts5/calendar.server")).recordCalendarForward(sql),
     "grade catalysts5 forward": async () => (await import("@/lib/catalysts5/calendar.server")).gradeCalendarForward(sql),

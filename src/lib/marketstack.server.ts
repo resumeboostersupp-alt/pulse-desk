@@ -782,6 +782,31 @@ async function stepMisc(c: Ctx, until: number): Promise<string | null> {
       await saveState(sql, s, now());
     }
   }
+  // Dividends ahead (catalysts6): once a week, ONE request for at most 100 regular payers whose next ex-day the
+  // Dividends tab expects within 45 days, asking for declared dividends dated from today to 60 days ahead. Counted per
+  // symbol like every dividends request (at most about 430 units a month), from this lane's share, before asking.
+  if (!stop && !s.restricted.dividends && !bad.has("dividends-ahead") && until - now() >= STEP_FLOOR_MS) {
+    const { weekOf, dividendsAheadPick } = await import("./catalysts6/calendar6.ts");
+    const week = weekOf(today);
+    if (s.misc.day["dividends-ahead"] !== week) {
+      const [v] = await sql<{ value: unknown }>`select value from kv where key = 'dividends-view'`.catch(() => []);
+      const view = v ? asJson<{ rows?: Array<{ s: string; nextEst: string | null; freq: string; variable: boolean; cap?: number | null }> }>(v.value) : null;
+      const pick = dividendsAheadPick(view?.rows ?? [], today);
+      if (pick.length) {
+        const got = await ask(c, "dividends", "misc", urls.dividendsAhead(pick, today, addDays(today, 60)), pick.length);
+        if (got.kind === "missing") { bad.add("dividends-ahead"); s.misc.bad = [...bad]; }
+        else if (got.kind === "ok") {
+          s.misc.day["dividends-ahead"] = week;
+          const rows = parseDividends(got.json);
+          const by = new Map<string, typeof rows>();
+          for (const r of rows) by.set(r.symbol, [...(by.get(r.symbol) ?? []), r]);
+          for (const [sym, list] of by) await storeEvents(sql, sym, [], list);
+          done.push(`dividends-ahead:${rows.length}`);
+          await saveState(sql, s, now());
+        } else if (got.kind !== "restricted") stop = stopText(got);
+      }
+    }
+  }
   // Fund holdings: 20 units a fund, so the most traded funds only, each once a month.
   if (!stop && !s.restricted.etfholdings && until - now() >= STEP_FLOOR_MS) {
     const [{ n }] = await sql<{ n: number }>`select count(*)::int as n from marketstack_queue where holdings_month = ${month}`;
