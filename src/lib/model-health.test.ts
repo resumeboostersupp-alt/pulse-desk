@@ -77,3 +77,13 @@ test("B2: a figure filed on the sample day is not known at that day's close in t
   const nb = scoreSecHistory(companies, "2027-01-01T00:00:00Z").rules.find((r) => r.key === "noBurn")!;
   assert.equal(nb.horizons[0].flagged, 0);
 });
+
+// ---------------------------------------------------------------- B3: the squeeze call says its history entry was the signal day's close
+import { squeezeCall } from "./squeeze-rebuilt.ts";
+test("B3: a tested squeeze call says the history entered at the signal day's own close", () => {
+  const h = { status: "scored" as const, verdict: "passed" as const, fit: { month: "2026-11", a: -3, w: [1, 1, 0, 1, 1], base: 0.02 } };
+  const call = squeezeCall({ dtcRank: 0.9, sv: null, brk20: true, rvol2in5: true }, h);
+  assert.equal(call.tested, true);
+  assert.match(call.trust, /measured from the signal day's own close/);
+  assert.match(squeezeCall({ dtcRank: 0.9, sv: null, brk20: true, rvol2in5: true }, h, { jumpVerdict: "FAIL" } as never).trust, /signal day's own close/);
+});
