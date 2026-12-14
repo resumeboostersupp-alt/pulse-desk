@@ -193,3 +193,31 @@ test("a release series' changes re-derived from its own prints (payrolls as give
   assert.deepEqual(checkAnswer({ topic: "payrolls", prints }, NOW).filter((f) => f.rule === "release"), []);
   assert.equal(checkAnswer({ topic: "payrolls", prints: [{ ...prints[0], change: -6 }, ...prints.slice(1)] }, NOW).filter((f) => f.rule === "release").length, 1);
 });
+
+import { boardRow } from "./outside/exchange-board.ts";
+
+test("M15: the Crypto board's gap between exchanges is not given for a market with a stale print or another token under the same ticker", () => {
+  // As the deployed Crypto tab was given them on 12-14: HNT on Binance one trade of $28 at 4.67 against Coinbase 0.1865
+  // ("+2,404%", top of "Widest gap"); TON 1.60 against 0.7682 with 4,001 trades (108%: not the same coin's price).
+  const side = (last: number, trades: number | null, traded: number) => ({ last, open: last, high: last, low: last, traded, trades, volume30d: null });
+  const hnt = boardRow("HNT-USD", side(0.1865, null, 51662), side(4.67, 1, 27.69));
+  assert.equal(hnt.gap, null);
+  assert.equal(hnt.gapNote, "thin");
+  const ton = boardRow("TON-USD", side(0.7682, null, 165589), side(1.6, 4001, 434305));
+  assert.equal(ton.gap, null);
+  assert.equal(ton.gapNote, "apart");
+  const btc = boardRow("BTC-USD", side(47253.65, null, 280225947), side(47313.33, 4001, 859325000));
+  assert.ok(Math.abs(btc.gap! - (47313.33 / 47253.65 - 1)) < 1e-12);
+  assert.equal(btc.gapNote, undefined);
+});
+
+import { dayBasis } from "./day-basis.ts";
+
+test("M3: each coin's day change is named as it is measured (BTC from Yahoo: since 00:00 UTC, not 24 hours)", () => {
+  // BTC-USD on 12-14: the board's -0.70% is against Yahoo's 00:00 UTC close; Coinbase's own 24-hour change was -1.74%.
+  assert.equal(dayBasis({ kind: "crypto", feed: "BTC-USD" }), "utc-day");
+  assert.equal(dayBasis({ kind: "crypto", venue: "kraken" }), "utc-day");
+  assert.equal(dayBasis({ kind: "crypto" }), "rolling-24h");
+  assert.equal(dayBasis({ kind: "crypto", venue: "okx" }), "rolling-24h");
+  assert.equal(dayBasis({ kind: "equity", feed: "AAPL" }), "prior-close");
+});
