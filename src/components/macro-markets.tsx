@@ -25,6 +25,7 @@ import {
   finFuture,
   fromDisagg,
   fromTff,
+  positioningGap,
   nextMeeting,
   percentileText,
   ptsText,
@@ -82,8 +83,21 @@ export function curveFor(id: string, v: MacroView | null | undefined): CurveView
   return null;
 }
 
-function PosCell({ p }: { p: Positioning | null }) {
-  if (!p) return <span className="text-muted">{DASH}</span>;
+/** The CFTC contract code a board future's positioning would come from, and the week's rows of that report. */
+function positioningSource(id: string, v: MacroView | null | undefined): { code: string | null; rows: ReadonlyArray<{ code: string; date: string }> | null | undefined } {
+  const root = rootOf(id);
+  const fin = root ? finFuture(root) : null;
+  if (fin) return { code: fin.cftc ?? null, rows: v?.tff.data };
+  const def = root ? commodityById(root) : undefined;
+  return { code: def?.cftc ?? null, rows: v?.commodities?.cot.data };
+}
+
+function PosCell({ p, id, v, now }: { p: Positioning | null; id: string; v: MacroView | null | undefined; now: number }) {
+  if (!p) {
+    const src = positioningSource(id, v);
+    const g = positioningGap(src.code, src.rows, now);
+    return <span className="text-xs text-muted" title={g.title}>{g.words}</span>;
+  }
   return (
     <span title={`${p.who}, CFTC ${p.report} report, positions as of ${p.date}. Net is long less short contracts; ${p.share != null ? `${(p.share * 100).toFixed(1)}% of open interest; ` : ""}place among ${p.weeks} weeks read (about three years).`}>
       <span className="text-xs text-muted">{p.who === "Leveraged funds" ? "Lev. funds" : "Mgd money"} </span>
@@ -208,7 +222,7 @@ export function FuturesMacro({ board }: { board: Quote[] | null | undefined }) {
                           {age.state === "late" ? " · late" : ""}
                         </td>
                         <td className="py-1.5 pr-3"><CurveCell c={curveFor(r.id, v)} id={r.id} /></td>
-                        <td className="py-1.5 pr-3"><PosCell p={positioningFor(r.id, v, now)} /></td>
+                        <td className="py-1.5 pr-3"><PosCell p={positioningFor(r.id, v, now)} id={r.id} v={v} now={now} /></td>
                       </tr>
                     );
                   })}

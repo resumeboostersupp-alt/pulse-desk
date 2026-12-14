@@ -4365,7 +4365,7 @@ function Screener({ result, onOpen, onOpenAny, breakout }: { result: ScreenerRes
       <View k="history"><ScreenHistory /></View>
 
       <p className="text-xs text-muted">
-        {board?.days ? `${board.days} session${board.days === 1 ? "" : "s"} stored so far. ` : ""}The scan runs once a day after the US close. Refresh the list of stocks with <span className="font-mono">npm run universe:update</span>, and re-score the screens with <span className="font-mono">npm run backtest:screens</span>.
+        {board?.days ? `${board.days} session${board.days === 1 ? "" : "s"} stored so far. ` : ""}The scan runs once a day after the US close. The list of stocks it covers and the screens' history scores are refreshed with each release of the site.
       </p>
     </div>
   );
@@ -4632,7 +4632,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
             <h2 className="text-sm font-medium">This month's candidates</h2>
             <p className="text-xs text-muted">
               {result?.plays ? `Ranked at the end of ${result.plays.asOf} across ${result.plays.stocks.toLocaleString("en-US")} stocks.` : "The ranking is refreshed once a day after the close."}
-              {dropped > 0 ? ` ${dropped} of the top tenth were left out for falling below their level of a year ago.` : ""}
+              {dropped > 0 ? ` ${dropped} of the top tenth ${dropped === 1 ? "was" : "were"} left out for falling below their level of a year ago.` : ""}
               {/* Stocks round 5: turnover, from the stored list itself (months on the list; names that left). */}
               {all.length ? ` Turnover: ${freshCount} of ${all.length} are new this month (${Math.round((freshCount / all.length) * 100)}%), ${left.length} left.` : ""}
               {result?.updatedAt ? ` The stored lists were last written ${result.updatedAt} UTC.` : ""}

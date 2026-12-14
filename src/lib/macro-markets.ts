@@ -225,6 +225,19 @@ export function fromDisagg(c: { date: string; mmNet: number; mmChange: number | 
   return { who: "Managed money", net: c.mmNet, change: c.mmChange, share: c.mmNetShare, percentile: c.mmPercentile, weeks: c.weeks, date: c.date, report: "Disaggregated" };
 }
 
+/**
+ * Why a board future has no positioning cell (backlog, from tabs3: plain words, not a dash). code: the CFTC contract
+ * the future maps to (null: none); rows: the week's report as read (null: not read).
+ */
+export function positioningGap(code: string | null, rows: ReadonlyArray<{ code: string; date: string }> | null | undefined, now: number): { words: string; title: string } {
+  if (!code) return { words: "not in the CFTC report", title: "The CFTC publishes no weekly positions for this market (an index level, a yield, a coin or a contract it does not cover)." };
+  if (!rows) return { words: "report not read", title: "The CFTC report could not be read just now; the cell fills on the next read." };
+  const row = rows.find((r) => r.code === code);
+  if (!row) return { words: "not in the report read", title: `The CFTC report read does not carry contract ${code}.` };
+  if (!cotFresh(row.date, now)) return { words: `report of ${row.date}, too old`, title: `The newest CFTC report read for contract ${code} is from ${row.date}, more than 35 days ago, so it is not shown as current.` };
+  return { words: "not read", title: "The positions could not be read." };
+}
+
 // ------------------------------------------------------------------ front vs next contract
 
 const MONTH_NAME = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

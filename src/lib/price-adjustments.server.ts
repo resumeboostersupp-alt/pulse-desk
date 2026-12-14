@@ -12,7 +12,9 @@ import { PER_RUN, adjustNote, confirmSplit, splitSuspects, type Adjustment, type
 const STATE_KEY = "price-adjust:state";
 const LOOK_BACK_DAYS = 60;
 const REFUSED = new Set([403, 418, 429, 451]);
-type State = { checked?: Record<string, string>; pausedAt?: number; pausedWhy?: string };
+type State = { checked?: Record<string, string>; fails?: Record<string, number>; pausedAt?: number; pausedWhy?: string };
+/** Failed reads (no answer, not a refusal) after which a jump is no longer asked about (backlog, from bugsweep3:62). */
+export const GIVE_UP_AFTER = 3;
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
 const yahooSymbol = (s: string) => s.replace(/[./ ]/g, "-");
@@ -34,6 +36,14 @@ export async function collectPriceAdjustments(sql: Sql, deps: AdjustDeps = {}): 
   const have = await sql<{ symbol: string; effective: string }>`select symbol, effective::text as effective from price_adjustments where effective >= ${from}::date`;
   const done = new Set(have.map((r) => `${r.symbol}|${r.effective}`));
   const checked: Record<string, string> = Object.fromEntries(Object.entries(state.checked ?? {}).filter(([k]) => k.split("|")[1] >= from));
+  const fails: Record<string, number> = Object.fromEntries(Object.entries(state.fails ?? {}).filter(([k]) => k.split("|")[1] >= from && !checked[k]));
+  const failedOnce = (key: string) => {
+    fails[key] = (fails[key] ?? 0) + 1;
+    if (fails[key] >= GIVE_UP_AFTER) {
+      checked[key] = `gave up after ${fails[key]} failed reads`;
+      delete fails[key];
+    }
+  };
   const pairs: StoredClose[] = rows.flatMap((r) => [{ symbol: r.symbol, day: r.prev_day, close: Number(r.prev) }, { symbol: r.symbol, day: r.day, close: Number(r.close) }]);
   // splitSuspects pairs consecutive rows per symbol; only the true (prev, day) pairs are kept.
   const truePairs = new Set(rows.map((r) => `${r.symbol}|${r.prev_day}|${r.day}`));
@@ -53,14 +63,15 @@ export async function collectPriceAdjustments(sql: Sql, deps: AdjustDeps = {}): 
         state.pausedWhy = `query1.finance.yahoo.com answered ${res.status}`;
         break;
       }
-      if (res.status !== 200) { failed++; continue; }
+      if (res.status !== 200) { failed++; failedOnce(`${s.symbol}|${s.day}`); continue; }
       const parsed = parseYahooDaily(await res.json());
-      if (!parsed) { failed++; continue; }
+      if (!parsed) { failed++; failedOnce(`${s.symbol}|${s.day}`); continue; }
       const adj = confirmSplit(s, parsed.events.splits);
       if (adj) found.push(adj);
       else { real++; checked[`${s.symbol}|${s.day}`] = "no split"; }
     } catch {
       failed++;
+      failedOnce(`${s.symbol}|${s.day}`);
     }
   }
   if (found.length) {
@@ -68,7 +79,7 @@ export async function collectPriceAdjustments(sql: Sql, deps: AdjustDeps = {}): 
       select x.symbol, x.effective::date, x.factor, x.kind, x.ratio, x.source from jsonb_to_recordset(${JSON.stringify(found)}::jsonb) as x(symbol text, effective text, factor float8, kind text, ratio text, source text)
       on conflict (symbol, effective, kind) do nothing`;
   }
-  await sql`insert into kv (key, value, at) values (${STATE_KEY}, ${JSON.stringify({ ...state, checked })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+  await sql`insert into kv (key, value, at) values (${STATE_KEY}, ${JSON.stringify({ ...state, checked, fails })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
   if (state.pausedAt === now) return `price adjustments paused: ${state.pausedWhy}; ${found.length} recorded before it`;
   return adjustNote(found.length, real, Math.max(0, suspects.length - asked), failed);
 }

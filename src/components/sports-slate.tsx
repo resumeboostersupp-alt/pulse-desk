@@ -7,6 +7,7 @@ import { AnswerLine } from "@/components/ui/answer-line";
 import { nyTime } from "@/lib/feed-freshness";
 import { Pill } from "@/components/ui/pill";
 import { ReadAt } from "@/components/ui/read-at";
+import { StaleBanner } from "@/components/ui/stale-banner";
 import { loadSportsSlateView, type FavScore, type FavTally, type NhlPrices, type NhlWeekGame, type SlateGame, type SportsSlateView } from "@/lib/sports-slate.functions";
 import { bandFor, emptyLeagueLines, inSeason, inSeasonSports, LEAGUES, leagueName, nhlFinal, nhlLive } from "@/lib/sports-slate";
 
@@ -114,6 +115,7 @@ function NhlWeek({ view }: { view: SportsSlateView }) {
         {oldest("kalshi") != null ? `, the oldest Kalshi one at ${nyTime(oldest("kalshi"))}` : ""}
         {oldest("polymarket") != null ? `, the oldest Polymarket one at ${nyTime(oldest("polymarket"))}` : ""}.
       </p>
+      <StaleBanner at={view.nhl.readAt} every="30 min" what="NHL schedule" />
       {view.nhl.note && <p className="mt-1 text-xs text-down">{view.nhl.note}</p>}
       {!view.nhl.data ? (
         <p className="mt-2 text-sm text-muted">The NHL schedule has not been read yet.</p>
