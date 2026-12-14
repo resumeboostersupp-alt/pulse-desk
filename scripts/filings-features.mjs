@@ -208,6 +208,10 @@ function processFacts(line, b) {
     if (!m.end) continue;
     const f = {};
     for (const k of ["share_chg_12m", "accruals", "gross_prof", "asset_growth", "sue_xbrl", "fscore", "runway_months", "interest_cover", "debt_assets"]) if (m[k] != null && Number.isFinite(m[k])) f[k] = m[k];
+    if (m.shares_out != null && Number.isFinite(m.shares_out)) {
+      f.shares_out = m.shares_out;
+      f.shares_at = m.shares_at;
+    }
     if (!Object.keys(f).length) continue;
     f.xbrl_end = m.end;
     const accMs = fl.accepted_at ? Date.parse(fl.accepted_at) : NaN;

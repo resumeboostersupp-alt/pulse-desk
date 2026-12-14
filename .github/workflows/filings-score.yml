@@ -1,0 +1,74 @@
+name: Filings tests
+
+# Scores the registered filings tests (research/register.json family filings-2026-12-14) ONCE, when the integrator
+# pushes builder/filings-run after the export is complete. Reads the site's filings export (/api/jobs?filings=export,
+# inside the database window) and the encrypted price cache (builder/models6-data, as models6-backtest.yml does). Asks
+# no market-data host. The output is kept as an artifact and printed, never committed by the job; the integrator
+# writes src/lib/filings-results.ts from it. A test whose data is not complete is written "not ready".
+on:
+  push:
+    branches: ["builder/filings-run"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: filings-score
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Fetch and check the encrypted cache
+        run: |
+          if [ -z "$CRON_SECRET" ]; then echo "CRON_SECRET is not set; cannot read the cache."; exit 1; fi
+          git fetch --depth 1 origin builder/models6-data
+          mkdir -p "$RUNNER_TEMP/m6" && cd "$RUNNER_TEMP/m6"
+          git -C "$GITHUB_WORKSPACE" archive FETCH_HEAD | tar x
+          printf 'models6-canary' > want.txt
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -in canary.enc -pass env:CRON_SECRET -out got.txt || { echo "The key does not open the canary: CRON_SECRET differs from the key the cache was sealed with."; exit 1; }
+          cmp want.txt got.txt
+          cat bundle.tar.enc.part-* > bundle.tar.enc
+          grep ' bundle.tar.enc$' SHA256SUMS | sha256sum -c -
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -in bundle.tar.enc -pass env:CRON_SECRET -out bundle.tar
+          grep -E ' (bundle.tar|cache.tar.xz|extras.tar.xz)$' SHA256SUMS > want.sums
+          tar xf bundle.tar
+          sha256sum -c want.sums
+          mkdir -p cache && tar xJf cache.tar.xz -C cache && tar xJf extras.tar.xz -C cache
+          ls cache | wc -l
+          echo "M6_CACHE=$RUNNER_TEMP/m6/cache" >> "$GITHUB_ENV"
+      - name: Fetch the filings export inside the database window
+        run: |
+          mkdir -p "$RUNNER_TEMP/fx"
+          while [ $(( $(date -u +%M | sed 's/^0//') % 30 )) -ge 8 ]; do sleep 20; done
+          curl -sS --fail --max-time 120 -H "Authorization: Bearer $CRON_SECRET" "https://pulse-desk-kappa-two.vercel.app/api/jobs?filings=status" > "$RUNNER_TEMP/fx/status.json"
+          part=0
+          while :; do
+            code=$(curl -sS --max-time 180 -o "$RUNNER_TEMP/fx/part.gz" -w "%{http_code}" -H "Authorization: Bearer $CRON_SECRET" "https://pulse-desk-kappa-two.vercel.app/api/jobs?filings=export&part=$part")
+            if [ "$code" = "404" ]; then break; fi
+            if [ "$code" != "200" ]; then echo "export part $part: HTTP $code"; exit 1; fi
+            gunzip -c "$RUNNER_TEMP/fx/part.gz" > "$RUNNER_TEMP/fx/part-$(printf %05d $part).jsonl"
+            part=$((part + 1))
+            while [ $(( $(date -u +%M | sed 's/^0//') % 30 )) -ge 9 ]; do sleep 20; done
+          done
+          echo "parts: $part"
+      - name: Score once
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          git rev-parse HEAD > "$RUNNER_TEMP/out/commit.txt"
+          FILINGS_EXPORT="$RUNNER_TEMP/fx" FILINGS_STATUS="$RUNNER_TEMP/fx/status.json" node --max-old-space-size=6144 --experimental-strip-types scripts/filings-score.mjs "$RUNNER_TEMP/out/filings-results.json"
+          cat "$RUNNER_TEMP/out/filings-results.json" | head -c 20000
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: filings-results
+          path: ${{ runner.temp }}/out
