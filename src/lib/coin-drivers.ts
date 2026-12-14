@@ -402,6 +402,22 @@ export function driverStrip(s: { drivers: ArmADrivers | null; fng: number | null
   ];
 }
 
+/**
+ * One summary of the strip for a table cell (tabs1-review: seven unexplained chips on every Crypto row): the read
+ * drivers counted by tone, the combo kept apart. "up" reads as a tailwind for the coin, "down" as a headwind.
+ */
+export function stripSummary(items: readonly StripItem[]): { up: number; down: number; flat: number; read: number; of: number; combo: string | null; text: string } {
+  const drivers = items.filter((i) => i.id !== "combo");
+  const combo = items.find((i) => i.id === "combo");
+  const n = (t: StripItem["tone"]) => drivers.filter((i) => i.tone === t).length;
+  const up = n("up"), down = n("down"), flat = n("flat");
+  const read = up + down + flat;
+  const of = drivers.length;
+  const parts = [up ? `${up} up` : "", down ? `${down} down` : "", flat ? `${flat} flat` : ""].filter(Boolean).join(" · ");
+  const text = of === 0 ? "none read" : read === 0 ? `none of ${of} read` : `${parts} (${read} of ${of} read)`;
+  return { up, down, flat, read, of, combo: combo && combo.tone !== "missing" ? combo.label : null, text };
+}
+
 /** Correlation of daily log changes over the last N days both series have (coin day d against the index's day d); null under 60. */
 export function corrReturns(a: ReadonlyArray<[number, number]>, b: ReadonlyArray<[number, number]>, days = 90): number | null {
   if (!a.length || !b.length) return null;
