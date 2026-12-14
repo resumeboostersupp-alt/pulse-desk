@@ -9,7 +9,7 @@ import { useEffect, useMemo, useState, type ReactElement } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Link2, Plus, X } from "lucide-react";
 import { LiveQuote } from "@/components/ui/live-quote";
-import { fmtSignedPct as signedPct } from "@/components/ui/format";
+import { fmtSignedPct as signedPct, toneOfText } from "@/components/ui/format";
 import { useStockCatalystList } from "@/components/catalysts";
 import { useCoinDesk } from "@/components/coin-desk";
 import { useStockFacts } from "@/components/stock-facts";
@@ -23,7 +23,7 @@ import { tickerHeaderResults } from "@/lib/ticker-header-results";
 import { changeText, isTreasuryYield } from "@/lib/yield-change";
 
 type Kind = "equity" | "crypto" | "fx" | "futures";
-type Market = { id: string; symbol: string; name: string; kind: Kind; feed?: string };
+type Market = { id: string; symbol: string; name: string; kind: Kind; feed?: string; /** Where a coin is read (Quote.venue): Kraken counts its day from 00:00 UTC. */ venue?: string };
 
 const DASH = "–";
 // Signed percent: true minus, no sign on a change that rounds to zero (it read "+0.00%" on a flat day).
@@ -109,15 +109,23 @@ export function TickerPrice({ market, fallback, change, lastClose }: { market: M
     <div className="text-right">
       <p className="font-mono text-2xl">
         <LiveQuote id={streamId} kind={market.kind} fallback={fallback} flash liveAge />
-        <span className={`ml-2 text-sm ${(change ?? 0) >= 0 ? "text-up" : "text-down"}`} title={isTreasuryYield(market.id) ? "Change in the yield from the previous session's close, in basis points (0.01 percentage point)." : "Change from the previous session's close (a coin: from 24 hours ago)."}>
-          {fallback.price != null && change != null && Number.isFinite(change) ? changeText(market.id, fallback.price, change, (x) => pctTxt(x)) : DASH}
-        </span>
+        {(() => {
+          // Colour from the figure as written (a change that rounds to 0.00% is not a rise), and the basis named as the
+          // row is measured: a coin read from Kraken counts its day from 00:00 UTC, the others over 24 hours (dataaudit4 M3, M6).
+          const shown = fallback.price != null && change != null && Number.isFinite(change) ? changeText(market.id, fallback.price, change, (x) => pctTxt(x)) : DASH;
+          const basis = isTreasuryYield(market.id) ? "Change in the yield from the previous session's close, in basis points (0.01 percentage point)." : market.kind === "crypto" ? (market.venue === "kraken" ? "Change since 00:00 UTC (Kraken's day)." : "Change over the last 24 hours.") : "Change from the previous session's close.";
+          return (
+            <span className={`ml-2 text-sm ${toneOfText(shown)}`} title={basis}>
+              {shown}
+            </span>
+          );
+        })()}
       </p>
       {/* Which source the price came from and whether the other live sources agree (feeds round 4, price-consensus.ts). */}
       <PriceCheck id={market.id} kind={market.kind} stream={quote} />
       {session && quote && lastClose ? (
         <p className="text-xs text-muted" title="A trade outside regular hours (9:30 AM–4:00 PM ET), against the newest regular-session close.">
-          {session}: <span className="font-mono">{priceTxt(quote.price)}</span> <span className={quote.price >= lastClose ? "text-up" : "text-down"}>{pctTxt(quote.price / lastClose - 1)}</span> from the close {priceTxt(lastClose)}
+          {session}: <span className="font-mono">{priceTxt(quote.price)}</span> <span className={toneOfText(pctTxt(quote.price / lastClose - 1))}>{pctTxt(quote.price / lastClose - 1)}</span> from the close {priceTxt(lastClose)}
         </p>
       ) : null}
     </div>
