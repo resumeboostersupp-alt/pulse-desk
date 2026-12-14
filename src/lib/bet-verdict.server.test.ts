@@ -123,3 +123,18 @@ test("the record: collecting before the judge date; judged once after it by the 
   const voided = verdictRecord(rows.map((r) => ({ ...r, placebo: r.result })), Date.parse("2027-07-01T00:00:00Z"));
   assert.equal(voided.cells.fair.state, "void");
 });
+
+test("the question list: each question carries its best buy among its outcomes, else NO BET", async () => {
+  const { sql } = await db();
+  await seed(sql);
+  const { attachQuestionVerdicts } = await import("./bets-board.server.ts");
+  const rows: Array<{ venue: string; key: string; top: Array<{ id: string }>; verdict?: { call: string; outcome: string | null } | null }> = [
+    { venue: "kalshi", key: "e:KE", top: [{ id: "K-PAIR" }] },
+    { venue: "kalshi", key: "b:K-QUIET", top: [{ id: "K-QUIET" }] },
+    { venue: "kalshi", key: "b:K-GONE", top: [{ id: "K-GONE" }] },
+  ];
+  await attachQuestionVerdicts(sql as never, rows as never);
+  assert.equal(rows[0].verdict?.call, "BUY YES");
+  assert.equal(rows[1].verdict?.call, "NO BET");
+  assert.equal(rows[2].verdict, null, "a question not in the stored list gets no verdict");
+});

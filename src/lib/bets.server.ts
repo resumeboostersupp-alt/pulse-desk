@@ -1775,6 +1775,8 @@ export type QuestionRow = {
   sure: number | null;
   /** bets4: the event's stored coverage mood (sentiment4), attached by loadQuestions; absent from an older server. */
   mood?: import("@/lib/bet-card").MoodChipIn | null;
+  /** bets5: the question's verdict (its best BUY among its outcomes, named; else NO BET), attached by loadQuestions; absent from an older server. */
+  verdict?: (import("@/lib/bet-verdict").Verdict & { outcome: string | null }) | null;
 };
 export type QuestionPage = { rows: QuestionRow[]; total: number; asOf: string | null; cover: BetCover | null; counts: Array<{ venue: string; bets: number; questions: number }>; categories: Array<{ venue: string; category: string; n: number }> };
 
