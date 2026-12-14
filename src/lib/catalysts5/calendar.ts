@@ -154,6 +154,10 @@ export type UpcomingRow = {
   setup: number | null;
   setupNote: string;
   readings: Reading[];
+  /** catalysts6: this stock's own past results days with the two-session move SIZE around each (earnings rows). */
+  past?: { n: number; median: number | null; max: number | null; maxDay: string | null; moves: Array<{ day: string; size: number }> } | null;
+  /** catalysts6: the company's last results 8-K, newest 10-Q/10-K and EDGAR filing list. */
+  links?: Array<{ label: string; url: string }>;
 };
 
 export type RawEvent = { date: string; symbol: string; kind: CompanyKind; title: string; confidence: UpcomingRow["confidence"]; source: string; url: string | null; size?: number | null };
