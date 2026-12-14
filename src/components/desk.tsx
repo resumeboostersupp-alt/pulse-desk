@@ -251,6 +251,8 @@ const OptionsCardPanel = lazy(() => import("@/components/options-unusual").then(
 const ExploderStudy = lazy(() => import("@/components/exploder-study").then((m) => ({ default: m.ExploderStudy })));
 const SwingTab = lazy(() => import("@/components/swing-tab").then((m) => ({ default: m.SwingTab })));
 const SmallDealsTab = lazy(() => import("@/components/small-deals").then((m) => ({ default: m.SmallDealsTab })));
+const CatalystsTab = lazy(() => import("@/components/catalysts-tab").then((m) => ({ default: m.CatalystsTab })));
+const CatalystTimelineCard = lazy(() => import("@/components/catalysts-tab").then((m) => ({ default: m.CatalystTimelineCard })));
 // Small-company deals (smalldeals, 2026-12-13): the company page's Deals block; renders nothing without a stored deal.
 const SmallDealsBlock = lazy(() => import("@/components/small-deals").then((m) => ({ default: m.SmallDealsBlock })));
 const DividendsTab = lazy(() => import("@/components/dividends-tab").then((m) => ({ default: m.DividendsTab })));
@@ -2018,6 +2020,8 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
           </>
         ) : tab === "works" ? (
           <WorksPage now={portfolio} onOpen={(pick) => openMarket({ id: pick.symbol, symbol: pick.symbol, name: pick.name, kind: "equity", price: 0, change: 0 })} />
+        ) : tab === "catalysts" ? (
+          <Suspense fallback={<PartLoading name="Catalysts" rows={8} />}><CatalystsTab onOpen={(s) => openMarket({ id: s, symbol: s, name: s, kind: "equity", price: 0, change: 0 })} /></Suspense>
         ) : tab === "deals" ? (
           <Suspense fallback={<PartLoading name="Small-company deals" rows={8} />}><SmallDealsTab /></Suspense>
         ) : tab === "dividends" ? (
@@ -2361,6 +2365,11 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                           )}
                           {selected.kind === "equity" && !fundHere && (
                             <div className="mb-4">
+                              <Suspense fallback={<PartLoading name="Catalyst timeline" />}><CatalystTimelineCard symbol={selected.symbol} /></Suspense>
+                            </div>
+                          )}
+                          {selected.kind === "equity" && !fundHere && (
+                            <div className="mb-4">
                               <PriceTarget symbol={selected.symbol} price={headPrice} />
                             </div>
                           )}
@@ -2602,6 +2611,7 @@ const PRIMARY: Array<{ id: Tab; label: string; Icon: typeof Sun }> = [
 /** Pages where the desk itself draws the sub-tab bar (nav2), right under the page header; the others place it inside their own component. */
 const DESK_BAR: ReadonlySet<Tab> = new Set<Tab>(["cheap", "exploder", "options", "events", "swing", "buy", "spikes", "dividends", "deals"]);
 const DESK_HEADED: Partial<Record<Tab, string>> = {
+  catalysts: "Upcoming company events, what history says about each kind of event, the last 72 hours, and past price explosions with what came before them. Size records, not directions; not advice.",
   cheap: "US stocks from $1 to under $10: which ones tend to jump, and what is moving them.",
   exploder: "Stocks, coins and other assets flagged for likely big moves either way, and what the tests say about each flag.",
   spikes: "Stocks that traded far more than usual at the last close, and what history says about days like that.",

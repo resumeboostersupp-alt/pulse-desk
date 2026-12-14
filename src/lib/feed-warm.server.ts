@@ -51,7 +51,7 @@ export const WARM_JOBS: Readonly<Record<string, WarmJob>> = {
   "interest cost": { budgetMs: 10_000, run: async (d) => (await import("./free-sweep-2.server.ts")).loadInterestCost(d) },
   "tff sweep": { budgetMs: 15_000, run: async (d) => (await import("./free-sweep-2.server.ts")).loadTff(d) },
   "house floor": { budgetMs: 10_000, run: async (d) => (await import("./free-sweep-2.server.ts")).loadHouseFloor(d) },
-  trials: { budgetMs: 10_000, run: async (d) => (await import("./free-sweep-2.server.ts")).loadTrials(d) },
+  trials: { budgetMs: 35_000, run: async (d) => { const m = await import("./free-sweep-2.server.ts"); const a = await m.loadTrials(d); await m.loadTrials5(d); return a; } },
   awards: { budgetMs: 10_000, run: async (d) => (await import("./free-sweep-2.server.ts")).loadAwards(d) },
   "sentiment sce": { budgetMs: 10_000, run: async (d) => (await import("./sentiment-gauges.server.ts")).loadSce(d) },
   commodities: {

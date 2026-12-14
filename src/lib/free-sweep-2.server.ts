@@ -29,6 +29,7 @@ import { floorWeeks, houseFloorUrl, parseHouseFloor, type FloorView } from "./ou
 import { type FpiView } from "./outside/nfl-sweep2.ts";
 import { ESPN_UNAVAILABLE } from "./refused-hosts.ts";
 import { USASPENDING_URL, awardsBody, parseAwards, parseTrials, trialsUrl, type AwardRow, type TrialsView } from "./outside/stocks-sweep2.ts";
+import { parseTrials5, trialsUrl5, type TrialRow5 } from "./catalysts5/calendar.ts";
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -221,6 +222,35 @@ export function loadTrials(deps: FeedDeps = {}): Promise<FeedView<TrialsView>> {
   const now = nowOf(deps);
   return safeFeed(
     loadFeed<TrialsView>({ key: "feed:sweep2-trials", source: "ClinicalTrials.gov", refreshMs: 12 * HOUR, read: async (get) => parseTrials(await get(trialsUrl(isoDay(now), isoDay(now + 30 * DAY)))) }, deps),
+    "ClinicalTrials.gov",
+  );
+}
+
+/**
+ * catalysts5: phase 2 and 3 industry trials whose primary completion falls in the next 120 days, for the Catalysts
+ * tab's calendar (sponsor names are matched to listed companies there). Up to three pages of 1,000; read every twelve
+ * hours by the same "trials" warm step as the 30-day list above (one reader of clinicaltrials.gov).
+ */
+export function loadTrials5(deps: FeedDeps = {}): Promise<FeedView<{ rows: TrialRow5[]; total: number | null; from: string; to: string }>> {
+  const now = nowOf(deps);
+  const from = isoDay(now), to = isoDay(now + 120 * DAY);
+  return safeFeed(
+    loadFeed<{ rows: TrialRow5[]; total: number | null; from: string; to: string }>({
+      key: "feed:catalysts5-trials", source: "ClinicalTrials.gov", refreshMs: 12 * HOUR, budgetMs: 25_000, timeoutMs: 20_000,
+      read: async (get) => {
+        const rows: TrialRow5[] = [];
+        let token: string | null = null, total: number | null = null;
+        for (let page = 0; page < 3; page++) {
+          const got = parseTrials5(await get(trialsUrl5(from, to, token)));
+          if (!got) return rows.length ? { rows, total, from, to } : null;
+          rows.push(...got.rows);
+          total = got.total ?? total;
+          token = got.next;
+          if (!token) break;
+        }
+        return { rows, total, from, to };
+      },
+    }, deps),
     "ClinicalTrials.gov",
   );
 }
