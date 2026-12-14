@@ -94,6 +94,8 @@ export type DealsLoad = {
   labelled: number;
   /** The registered forward test (smalldeals-4): counts only until judged; null when its table is not there yet. */
   forward: import("./forward.server.ts").ForwardLoad | null;
+  /** Deal phrases (owneryes 2026-12-14): filing and news hits; null when the leads table is not there yet. */
+  leads: import("./keywords.server.ts").LeadsView | null;
 };
 
 /** Precision per class from the hand labels, and every row of a class that has not earned "firm" shown as "possible". */
@@ -115,7 +117,9 @@ export async function loadDeals(sql: Sql, limit = DEALS_LIMIT): Promise<DealsLoa
   const e = await earned(sql);
   const rows = raw.map(rowFromDb).filter((r): r is NonNullable<typeof r> => r != null).map((r) => (r.confidence === "firm" && !e.firmOk(r.cls) ? { ...r, confidence: "possible" as const } : r));
   const forward = await (await import("./forward.server.ts")).loadForward(sql).catch(() => null);
-  return { counts, rows, stored, limit, precision: e.precision, labelled: e.labelled, forward };
+  const leads = await (await import("./keywords.server.ts")).loadLeads(sql).catch(() => null);
+  const withPhrase = leads ? rows.map((r) => ({ ...r, phrase: leads.phraseByAccession[r.accession] ?? null })) : rows;
+  return { counts, rows: withPhrase, stored, limit, precision: e.precision, labelled: e.labelled, forward, leads };
 }
 
 /** One company's stored deals, newest first, for its market page. */

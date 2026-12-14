@@ -78,6 +78,8 @@ export const TERM_LABELS: ReadonlyArray<[string, string]> = [
 export type TermShown = { key: string; label: string; value: string; quote: string };
 
 export type DealRow = {
+  /** The deal phrase that found the filing, when the keyword search found it (owneryes 2026-12-14); null otherwise. */
+  phrase?: string | null;
   accession: string;
   symbol: string;
   cik: string;
@@ -412,4 +414,14 @@ export function companyEmptyWhy(c: CompanyDealsState): string | null {
   if (c.status.pauseLifts) return `No deal on file yet: SEC reads are paused until ${at(c.status.pauseLifts)}, and this company's filings have not been read.`;
   if (!c.status.mainOn) return "No deal on file yet: the deal reader is off, and this company's filings have not been read.";
   return c.listRead ? `No deal on file yet: its filing list is stored and the reader is working back to ${c.status.since}.` : `No deal on file yet: the reader has not reached this company's filing list.`;
+}
+
+// ---------------------------------------------------------------- keyword leads (owneryes, owner 2026-12-14)
+
+export type LeadCounts = { keywordHits: number; keywordCompanies: number; newsHits: number; filingsConfirmed: number; waitingForReader: number };
+
+/** The tab's counts line for the deal phrases: keyword hits, news hits, filings confirmed. */
+export function leadCountsLine(c: LeadCounts): string {
+  const f = (n: number) => n.toLocaleString("en-US");
+  return `Keyword hits: ${f(c.keywordHits)} filing${c.keywordHits === 1 ? "" : "s"} at ${f(c.keywordCompanies)} compan${c.keywordCompanies === 1 ? "y" : "ies"}. News hits: ${f(c.newsHits)}. Filings confirmed as deals: ${f(c.filingsConfirmed)}.`;
 }

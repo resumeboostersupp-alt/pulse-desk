@@ -6677,6 +6677,22 @@
       "display": "The deals tab says 'firm (earned on machine labels)' where the gate rests on machine labels, with the label counts by source; never 'tested'.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-14-smalldeals-firm-machine-labels' (descriptive record).",
       "barNote": "Registered by the owneryes builder before machine-labels.ts produced any label and before the sample's text was read by this builder (it is stored on the deployed server; not read from the builder's machine)."
+    },
+    {
+      "id": "2026-12-14-smalldeals-keyword-discovery",
+      "registered": "2026-12-14",
+      "registeredAt": "2026-12-14T15:40Z",
+      "family": "smalldeals-2026-12-14",
+      "planItem": "owner 2026-12-14, looking at the empty Small deals tab: 'There are no deals here. There must be deals use strategic investments and partnerships as example key words'. This entry CHANGES ONLY the inputs of 2026-12-14-smalldeals-forward (which filings the reader reads); that entry is not edited. Written before any keyword search was asked and before any forward entry exists.",
+      "claim": "Addendum with no verdict of its own. From the first stored keyword lead (small_deal_leads, migration 0141), the deal reader also reads band companies' 8-K, 6-K and Schedule 13D filings that the SEC's full-text search found for one of ten deal phrases (src/lib/smalldeals/keywords.ts DEAL_PHRASES: strategic investment, strategic partnership, strategic alliance, equity investment, securities purchase agreement, collaboration agreement, joint venture, license agreement, distribution agreement, memorandum of understanding) in the last 12 months. The phrase only finds the filing: the reader, the classifier (classify.ts, rules smalldeals-rules-1) and the firm gate are unchanged. Every deal read this way is stored with small_deals.found_by = 'keyword'; deals found by the reader's own walk keep found_by null. S-1 and 424B hits and news hits are shown on the tab as leads and never enter the forward test.",
+      "why": "The reader's own walk depends on each band company's stored filing list (31 of 1,557 stored on 2026-12-14) and on SEC reads that were paused. A phrase search reaches deal filings directly. It also changes the population: filings that use the phrases are over-represented, and a filing that names a deal in other words is found only by the walk. That is why the source of each deal is stored and why it is a separate entry.",
+      "data": "small_deal_leads (kind filing: SEC EDGAR full-text search, efts.sec.gov, read only on the deployed server through the site's one SEC helper; kind news: the site's own stored headlines in news_items, nothing fetched for this), small_deals.found_by.",
+      "test": "None of its own. 2026-12-14-smalldeals-forward is graded and judged exactly as registered over all its entries.",
+      "passRule": "Descriptive record. When the forward test's verdict is read it MUST also be reported over the entries whose deal has found_by null (the population the forward entry described), where that subset meets the forward entry's N floor, and the count of entries by found_by.",
+      "mustAlsoReport": "Keyword leads by phrase and form; leads read, kept as deals, and checked but not kept; the share of stored deals found only by keyword; news hits, and how many were later backed by a filing of the same company within a day before to 30 days after.",
+      "display": "The tab shows the counts (keyword hits, news hits, filings confirmed) and each deal found by a phrase names the phrase; news rows sit under 'From the news, awaiting the filing' with source, date and link, and say they are not read from a filing.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-14-smalldeals-keyword-discovery' (descriptive record).",
+      "barNote": "Registered by the owneryes builder before any keyword search was asked (SEC reads were paused at the time, and sec.gov is never asked from the builder's machine) and before any news lead was stored."
     }
   ]
 }

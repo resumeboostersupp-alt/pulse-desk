@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Small-company deals: found by deal phrases, and headlines waiting for their filing",
+    changes: [
+      { kind: "data", text: "Small-company deals: the site's server also asks the SEC's full-text search for ten deal phrases (strategic investment, strategic partnership, strategic alliance, equity investment, securities purchase agreement, collaboration agreement, joint venture, license agreement, distribution agreement, memorandum of understanding) in the last 12 months of 8-K, 6-K, 13D, S-1 and 424B filings, newest month first, and reads hits from companies priced $0.01 to $5 before the rest. It waits while the SEC's one-day pause holds and starts by itself after. The phrase only finds the filing; the reader still decides the kind of deal, and each deal found this way names its phrase and is kept apart in the deals' test (2026-12-14-smalldeals-keyword-discovery)." },
+      { kind: "feature", text: "Small-company deals: a new list, From the news, awaiting the filing: stored headlines from the site's allowed news feeds that name a deal phrase and a company in the band, with source, date and link. A headline leaves the list once a filing of the same company turns up. The empty tab now shows the counts: keyword hits, news hits and filings confirmed." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "The header's health count: one hold counted once, retired readers as notes, and the currency page's chart",
     changes: [
       { kind: "fix", text: "Market pages: the price history now gives up waiting 11 seconds after the page opens (it was 14, too close to the live check's 15 on a busy machine), a second start of the same read keeps the first deadline, and if the history arrives after the 'did not arrive' note the chart replaces the note by itself." },
