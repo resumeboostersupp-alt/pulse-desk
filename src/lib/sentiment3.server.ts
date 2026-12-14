@@ -202,7 +202,7 @@ export async function loadEquityStore(sql: Sql, symbols: readonly string[], sinc
 }
 
 /** One stock's inputs to buildView from the shared store read. */
-export async function assembleEquity(symbol: string, name: string, store: EquityStore, names: Map<string, string>, readersIn: ReaderState[], now: number, mix: StoreMix | null): Promise<BuildIn> {
+export async function assembleEquity(symbol: string, name: string, store: EquityStore, names: ReadonlyMap<string, string>, readersIn: ReaderState[], now: number, mix: StoreMix | null): Promise<BuildIn> {
   const sym = symbol.replace(/-/g, ".");
   const raw: RawHeadline[] = toRaw(store.news.get(symbol) ?? [], names);
   const readers = [...readersIn];
