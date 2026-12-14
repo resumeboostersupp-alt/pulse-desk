@@ -156,3 +156,43 @@ test("facts: compact XBRL for companies whose lists are read, with their periodi
   assert.deepEqual(got[1].compact.assets.Assets[0], ["", "2024-12-31", 10, "0000001234-25-000010", "2025-02-20"]);
   assert.deepEqual(got[1].filings.map((f: { accession: string }) => f.accession), ["0000001234-24-000005", "0000001234-25-000010"]);
 });
+
+test("the panel and the row flags read the store; the forward record writes events on their entry session", async () => {
+  const sql = await setup();
+  await R.serveDocs(sql, { ...fakes([]), until: Date.now() + 20_000 });
+  await R.storeBatch(sql, R.cleanBatch({
+    version: "fl1",
+    features: [
+      { accession: "0000001234-25-000010", cik: "1234", entry_session: "2025-02-21", f: { words_doc: 900, sim_doc_yoy: 0.7, sim_rf_yoy: 0.6 } },
+      { accession: "0000001234-25-000011", cik: "1234", entry_session: "2025-02-21", f: { guidance: "RAISED" } },
+    ],
+    changes: [{ accession: "0000001234-25-000010", section: "1A", prior: "0000001234-24-000005", shareNew: 0.3, added: ["New tariffs could raise our costs."], removed: [] }],
+    events: [{ accession: "0000001234-25-000012", arm: "LATE", cik: "1234", entry_session: "2025-05-13", quote: null }],
+  })!);
+  const { filingsView, filingFlags } = await import("./view.server.ts");
+  const v = await filingsView(sql, "acme");
+  assert.equal(v.status, "ok");
+  assert.equal(v.papers[0].form, "10-K");
+  assert.equal(v.papers[0].simDoc, 0.7);
+  assert.equal(v.papers[0].changes[0].label, "Risk factors");
+  assert.match(v.papers[0].url ?? "", /^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\/1234\//);
+  assert.equal(v.guidance?.cls, "RAISED");
+  assert.equal(v.verdicts.similarity, "not yet run");
+  assert.equal((await filingsView(sql, "NOPE")).status, "unread");
+  // the event is older than 365 days on the test's clock, so no row flag
+  assert.deepEqual(await filingFlags(sql, ["ACME"]), {});
+  const F = await import("./forward.server.ts");
+  assert.equal(F.lastSessionOfMonth("2026-12-31"), true);
+  assert.equal(F.lastSessionOfMonth("2026-12-30"), false);
+  assert.equal(F.quintiles([["a", 1]]), null, "under 100 companies: no quintiles");
+  const q = F.quintiles(Array.from({ length: 100 }, (_, i) => [`c${i}`, i] as [string, number]))!;
+  assert.equal(q.get("c0"), 1);
+  assert.equal(q.get("c99"), 5);
+  // 2025-05-13 22:00 UTC = 18:00 New York, the LATE event's entry session
+  assert.match(await F.writeForward(sql, Date.parse("2025-05-13T22:00:00Z")), /1 rows for 2025-05-13/);
+  const [row] = await sql<{ subject: string; detail: { readings: { events: string[] }; registerId: string } }>`select subject, detail from estimates where kind = 'filings-fwd'`;
+  assert.equal(row.subject, "ACME");
+  assert.deepEqual(row.detail.readings.events, ["LATE"]);
+  assert.equal(row.detail.registerId, "2026-12-14-filings-d1-forward");
+  assert.match(await F.writeForward(sql, Date.parse("2025-05-13T22:00:00Z")), /0 rows/, "never written twice");
+});

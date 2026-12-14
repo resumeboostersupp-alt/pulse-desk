@@ -203,6 +203,7 @@ import { nyTime } from "@/lib/feed-freshness";
 import { AttentionCard } from "@/components/attention-card";
 import { ImpliedMove } from "@/components/implied-move";
 import { CompanyFundamentals } from "@/components/company-fundamentals";
+import { FilingsPanel } from "@/components/filings-panel";
 import { InsiderFilings } from "@/components/insider-filings";
 import { CongressChip, CongressLine, CongressToday, CongressTradesTab } from "@/components/congress-trades";
 import { PmEdgeTable } from "@/components/pm-edge";
@@ -2427,6 +2428,9 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                                   </div>
                                   <div className="mb-4">
                                     <InsiderFilings symbol={selected.symbol} />
+                                  </div>
+                                  <div className="mb-4">
+                                    <FilingsPanel symbol={selected.symbol} />
                                   </div>
                                 </>
                               )}

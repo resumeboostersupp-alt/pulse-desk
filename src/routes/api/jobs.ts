@@ -82,6 +82,7 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  serves those accessions again (at most 6). filings-features.yml.
 //   /api/jobs?filings=facts                      the same for compact XBRL facts (one companyfacts read a company).
 //   /api/jobs?filings=status                     where the reader stands; touches no outside host.
+//   /api/jobs?filings=forward                    the session's forward-record rows (after 17:00 New York, window only).
 //   /api/jobs?filings=export&part=N              one part of the scoring export (gzipped JSON lines; 404 past the end).
 //   POST /api/jobs?filings=store                 the Actions job's features for what it was served (at most 2 MB a
 //                                                  call), database window only.
@@ -264,6 +265,12 @@ export const Route = createFileRoute("/api/jobs")({
           if (fl) {
             const [{ getSql }, f] = await Promise.all([import("@/lib/db"), import("@/lib/filings/reader.server")]);
             const sql = await getSql();
+            if (fl === "forward") {
+              const { tickWindowOpen } = await import("@/lib/tick-window");
+              if (!tickWindowOpen(new Date())) return Response.json({ ok: false, why: "outside the database window" }, { status: 409 });
+              const { writeForward } = await import("@/lib/filings/forward.server");
+              return Response.json({ ok: true, note: await writeForward(sql) });
+            }
             if (fl === "status") return Response.json({ ok: true, ...(await f.filingsStatus(sql, Date.now())) }, { headers: { "cache-control": "no-store" } });
             if (fl === "export") {
               const part = Number(params.get("part"));
@@ -278,7 +285,7 @@ export const Route = createFileRoute("/api/jobs")({
               if (!run.body) return Response.json({ ok: true, ran: false, why: run.why, stop: run.stop, refused: run.refused }, { headers: { "cache-control": "no-store" } });
               return new Response(new Uint8Array(run.body), { headers: { "content-type": "application/gzip", "cache-control": "no-store", "x-filings-served": String(run.served), "x-filings-stop": encodeURIComponent(run.stop), "x-filings-refused": run.refused ? "1" : "0" } });
             }
-            return Response.json({ ok: false, error: "filings is one of docs, facts, status, export" }, { status: 400 });
+            return Response.json({ ok: false, error: "filings is one of docs, facts, status, export, forward" }, { status: 400 });
           }
           if (modeArg === "smalldeals-run") {
             // The small-deals reader alone, up to 50 s, inside the write window only (smalldeals-backfill.yml calls it).

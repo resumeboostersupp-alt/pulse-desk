@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { FilingFlagChip } from "@/components/filing-flag-chip";
 import { View } from "@/components/ui/page-views";
 import { WideTable } from "@/components/ui/wide-table";
 import { AnswerLine } from "@/components/ui/answer-line";
@@ -108,7 +109,7 @@ function FlagTable({ arm, rows, live, day, kit }: { arm: ArmId; rows: CheapRow[]
               {kit && <span><span className="text-muted">Days to cover </span><span className="font-mono"><DtcCell view={kit.breakout} symbol={r.symbol} /></span></span>}
               {kit && <span className="inline-flex items-center gap-1"><span className="text-muted">Options</span> <LeanCell symbol={r.symbol} kit={kit} /></span>}
               {kit && <span className="inline-flex items-center gap-1"><span className="text-muted">Sentiment</span> <SentimentCellFor symbol={r.symbol} kit={kit} /></span>}
-              <span className="inline-flex items-center gap-1"><span className="text-muted">Next catalyst</span> <CatalystChip symbol={r.symbol} /> <EarningsWindowChip symbol={r.symbol} sessions={20} /></span>
+              <span className="inline-flex items-center gap-1"><span className="text-muted">Next catalyst</span> <CatalystChip symbol={r.symbol} /> <EarningsWindowChip symbol={r.symbol} sessions={20} /><FilingFlagChip symbol={r.symbol} /></span>
             </p>
             {!compact && kit && <ContextFigures c={ctx ?? undefined} />}
             {!compact && kit && <ContextLines c={ctx ?? undefined} today={today} />}
@@ -172,7 +173,7 @@ function FlagTable({ arm, rows, live, day, kit }: { arm: ArmId; rows: CheapRow[]
                 {kit && <td className="py-1.5 pr-3 text-right font-mono">{pct(ctx?.fromHigh)}</td>}
                 {kit && <td className="py-1.5 pr-3"><LeanCell symbol={r.symbol} kit={kit} /></td>}
                 {kit && <td className="py-1.5 pr-3"><SentimentCellFor symbol={r.symbol} kit={kit} /></td>}
-                <td className="py-1.5"><CatalystChip symbol={r.symbol} /><EarningsWindowChip symbol={r.symbol} sessions={20} /></td>
+                <td className="py-1.5"><CatalystChip symbol={r.symbol} /><EarningsWindowChip symbol={r.symbol} sessions={20} /><FilingFlagChip symbol={r.symbol} /></td>
               </tr>
             ))}
           </tbody>

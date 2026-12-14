@@ -150,6 +150,7 @@ export const KIND_LINKS: Readonly<Record<string, { pause?: string; steps?: reado
   "cheap-growth-base": { pause: "cheap-growth-refusal", steps: ["grade cheap growth"] },
   "squeeze-watch-day": { steps: ["grade squeeze watch"] },
   "c4-explode": { steps: ["grade catalyst explode"], note: "Graded from closes_daily the session after each report (catalyst-explode.server.ts)." },
+  "filings-fwd": { note: "Written at month ends and on filing events (filings/forward.server.ts); judged once on 2027-12-31 by the registered scorer, not graded row by row." },
   "c5-cal": { steps: ["grade catalysts5 forward"], note: "Graded from closes_daily the session after each event (catalysts5/calendar.server.ts)." },
   "squeeze-v2-day": { steps: ["grade squeeze v2"] },
   "squeeze-v3-day": { steps: ["grade squeeze v3"] },
