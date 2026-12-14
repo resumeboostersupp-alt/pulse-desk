@@ -121,7 +121,7 @@ import { StatusStrip } from "@/components/status-strip";
 import { ActionBoard } from "@/components/action-board";
 import { MarketCard } from "@/components/market-card";
 import { PriceChart, spanBarsOf, type Span } from "@/components/price-chart";
-import { BudgetExceeded, withTimeBudget } from "@/lib/time-budget";
+import { BudgetExceeded, budgetLeft, withTimeBudget } from "@/lib/time-budget";
 import { basisWordsFor } from "@/lib/day-basis";
 import { CATALYST_ONLY_PARAM, CATALYST_PARAM } from "@/lib/chart-catalysts";
 import { marketBlocks, marketKindWord } from "@/lib/market-layout";
@@ -570,6 +570,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
   const [loadingSeries, setLoadingSeries] = useState(false);
   // dataaudit5 D3: "Ask again" after the history's time budget ran out bumps this, which reads the series afresh.
   const [seriesTry, setSeriesTry] = useState(0);
+  const firstSeriesRead = useRef(true);
   const [events, setEvents] = useState<Headline[] | null>(null);
   const [spyBars, setSpyBars] = useState<Series["bars"] | null>(null);
   const [spyFailed, setSpyFailed] = useState(false);
@@ -1194,7 +1195,12 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
     // the live check's 15) the page says the history did not arrive and offers to ask again, never "Loading" for ever.
     void withTimeBudget(() => fetchSeries({
       data: { id: selected.id, kind: selected.kind, symbol: selected.symbol, name: selected.name },
-    }), { askAgainMs: 7_000, totalMs: 14_000 })
+    }), (() => {
+      // The first history read counts from navigation (the live check's 15 s does); later reads get the whole 14 s.
+      const total = budgetLeft(14_000, firstSeriesRead.current && typeof performance !== "undefined" ? performance.now() : null);
+      firstSeriesRead.current = false;
+      return { askAgainMs: Math.min(7_000, Math.round(total / 2)), totalMs: total };
+    })())
       .then((s) => {
         if (!cancel) setSeries(s);
       })

@@ -52,3 +52,14 @@ export function withTimeBudget<T>(read: () => Promise<T>, opts: { askAgainMs: nu
     handles.push(timers.set(() => finish(() => reject(new BudgetExceeded(opts.totalMs, tries))), opts.totalMs));
   });
 }
+
+/**
+ * The live check's 15 s runs from navigation, not from when the page asks for its history (12-14 live check 49262789768:
+ * the currency page still on "Loading history…" at 15 s with a 14 s budget started after hydration). On the page's first
+ * read the budget is what is left of `totalMs` since navigation, never below `floorMs`; later reads (another market
+ * picked) get the whole budget. Pure: tested in dataaudit5.test.ts.
+ */
+export function budgetLeft(totalMs: number, sinceNavMs: number | null, floorMs = 4_000): number {
+  if (sinceNavMs == null || !Number.isFinite(sinceNavMs) || sinceNavMs <= 0) return totalMs;
+  return Math.max(floorMs, Math.min(totalMs, totalMs - sinceNavMs));
+}

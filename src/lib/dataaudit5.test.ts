@@ -169,3 +169,11 @@ test("D1c: with no event stored, a gap equal to the stock's usual dividend is a 
   const off = eodTruth([q("ADP", 311.3, 312.0)], eod, NOW, {}, new Map(), usual);
   assert.equal(off[0].severity, "fail");
 });
+
+test("D3b: the first history read's budget counts from navigation, never below the floor", async () => {
+  const { budgetLeft } = await import("./time-budget.ts");
+  assert.equal(budgetLeft(14_000, null), 14_000);
+  assert.equal(budgetLeft(14_000, 3_000), 11_000);
+  assert.equal(budgetLeft(14_000, 12_000), 4_000);
+  assert.equal(budgetLeft(14_000, -5), 14_000);
+});
