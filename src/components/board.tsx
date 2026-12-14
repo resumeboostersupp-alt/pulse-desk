@@ -254,9 +254,10 @@ export function ScoreboardTable({ rows, loading }: { rows: ScoreRow[] | null; lo
       {!list ? (
         <p className="px-4 py-4 text-sm text-muted sm:px-5">{loading ? "Loading…" : `Not stored yet (${MISSING}).`}</p>
       ) : (
-        <div className="overflow-x-auto">
+        // tabs7-b: the table scrolls inside its box (it ran 19,923 px on a phone); the header stays pinned.
+        <div className="relative max-h-[75vh] overflow-auto" tabIndex={0} aria-label="Scoreboard, scrolls">
           <table className="w-full min-w-[760px] text-left text-sm">
-            <thead className="text-xs text-muted">
+            <thead className="sticky top-0 z-10 bg-surface text-xs text-muted">
               <tr className="border-b border-border">
                 <th className="px-4 py-2 font-medium">Test</th>
                 <th className="px-2 py-2 font-medium">Registered</th>

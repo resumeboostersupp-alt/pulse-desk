@@ -380,3 +380,49 @@ test("dividends: listings that share a company name are told apart by their shar
   const src = readFileSync(new URL("./dividends.server.ts", import.meta.url), "utf8");
   assert.match(src, /return classNames\(out\);/);
 });
+
+// ---------------------------------------------------------------- tabs7-b: page weight on Explosive, Report, Sources
+// Measured on the deployed site 2026-12-14 (budget 15,000 words, 12,000 px on a phone):
+//   exploder/all 110,461 words, 85,059 px; exploder/board 42,125 words, 77,128 px; report/all 41,945 px;
+//   report/scoreboard 20,794 px; sources/all 24,132 words, 18,290 px.
+// Causes: (1) a capped card (.desk-capped, overflow auto) was not a positioned box, so the screen-reader-only spans
+// (position: absolute) inside its rows escaped the scroll box and stretched the page (77,128 px on a 3,519 px main);
+// (2) Everything built every sub-tab at full length; (3) the Explosive board drew its first 150 rows (~180 words each);
+// (4) Most likely to explode next, Just happened and What moves stocks most sat on every sub-tab; (5) the Scoreboard
+// table ran 19,923 px on a phone.
+test("page weight: capped cards clip their absolute children", () => {
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  const block = css.slice(css.indexOf(".desk-capped {"), css.indexOf("}", css.indexOf(".desk-capped {")));
+  assert.match(block, /position: relative;/);
+});
+
+test("page weight: Everything on Explosive, Report and Sources folds every sub-tab but the default, built on open", async () => {
+  const { foldsInAll, cardsBuiltOn } = await import("./page-views.ts");
+  for (const tab of ["exploder", "report", "sources"]) {
+    assert.equal(foldsInAll(tab, null, "all"), false, `${tab}: a part on every sub-tab is drawn`);
+  }
+  assert.equal(foldsInAll("exploder", "board", "all"), true);
+  assert.equal(foldsInAll("exploder", "top", "all"), false, "the default sub-tab stays open");
+  assert.equal(foldsInAll("exploder", "board", "board"), false, "only in Everything");
+  assert.equal(foldsInAll("report", "scoreboard", "all"), true);
+  assert.equal(foldsInAll("report", "register", "all"), false);
+  assert.equal(foldsInAll("sources", "status", "all"), true);
+  assert.equal(foldsInAll("sources", "watch", "all"), false);
+  assert.equal(foldsInAll("markets", "anything", "all"), false, "other tabs keep Everything as it was");
+  // The three cards that sat on every Explosive sub-tab now sit in one each.
+  const EXPLODER = ["today", "explodenext", "justhappened", "bigmove", "board", "week", "whatmoves", "research"];
+  assert.deepEqual(cardsBuiltOn("exploder", EXPLODER, "board"), ["board", "week"]);
+  assert.deepEqual(cardsBuiltOn("exploder", EXPLODER, "top"), ["today", "explodenext", "justhappened", "bigmove"]);
+  const views = readFileSync(new URL("../components/ui/page-views.tsx", import.meta.url), "utf8");
+  assert.match(views, /foldsInAll\(/);
+  const grid = readFileSync(new URL("../components/ui/desk-grid.tsx", import.meta.url), "utf8");
+  assert.match(grid, /foldsInAll\(/);
+});
+
+test("page weight: the Explosive board draws 30 rows first; the Scoreboard scrolls inside its box", async () => {
+  const src = readFileSync(new URL("../components/explosive-board.tsx", import.meta.url), "utf8");
+  assert.match(src, /export const FIRST_PAGE = 30;/);
+  assert.match(src, /useState\(FIRST_PAGE\)/);
+  const board = readFileSync(new URL("../components/board.tsx", import.meta.url), "utf8");
+  assert.match(board, /aria-label="Scoreboard, scrolls"/);
+});

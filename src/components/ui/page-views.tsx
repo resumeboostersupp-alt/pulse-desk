@@ -3,7 +3,7 @@ import { ArrowUp, ChevronLeft, ChevronRight } from "lucide-react";
 import { scrollRow, useScrollShadows } from "@/components/ui/scroll-shadows";
 import { WANT_EVENT } from "@/lib/go-event";
 import type { Tab } from "@/lib/nav";
-import { ALL_VIEW, VIEWS_KEY, cardShownIn, VIEW_PARAM, digitView, readRemembered, resolveView, viewForAnchor, viewForCard, viewWhenDefaultEmpty, viewsOf, openedByDefault, withRemembered, type ViewDef } from "@/lib/page-views";
+import { ALL_VIEW, VIEWS_KEY, cardShownIn, VIEW_PARAM, digitView, foldsInAll, readRemembered, resolveView, viewForAnchor, viewForCard, viewWhenDefaultEmpty, viewsOf, openedByDefault, withRemembered, type ViewDef } from "@/lib/page-views";
 import { sectionSlug } from "@/lib/palette";
 
 /**
@@ -367,14 +367,16 @@ export function View({ k, children, className = "", lazy = false, defer = false 
    */
   defer?: boolean;
 }) {
-  const { views, active, opened, openDeferred } = usePageView();
+  const { tab, views, active, opened, openDeferred } = usePageView();
   const keys = k.split(" ");
   const onAll = active === ALL_VIEW && views.length > 0;
   const shown = !views.length || active === ALL_VIEW || keys.includes(active);
-  const held = defer && onAll && !opened.has(keys[0]);
+  // tabs7-b: on a tab that folds Everything (Explosive, Report, Sources) every sub-tab but the default is held there.
+  const deferred = defer || (views.length > 0 && foldsInAll(tab, k, active));
+  const held = deferred && onAll && !opened.has(keys[0]);
   const seen = useRef(shown && !held);
   if (shown && !held) seen.current = true;
-  const isLazy = lazy || defer;
+  const isLazy = lazy || deferred;
   // A search or an old link that names something inside a part not yet mounted mounts it.
   const [, force] = useState(0);
   useEffect(() => {

@@ -40,6 +40,11 @@ export type TabViews = {
    * Politics opened on "No question is paired on both exchanges right now"). Never overrides an address or a memory.
    */
   whenEmpty?: string;
+  /**
+   * tabs7-b (performance budget): in Everything, each sub-tab other than the default is a fold, built the first time it
+   * opens (or when a search or an old link names something inside it). Off: Everything draws every part at length.
+   */
+  foldInAll?: boolean;
 };
 
 export const ALL_VIEW = "all";
@@ -142,6 +147,7 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
   },
   report: {
     fallback: "register",
+    foldInAll: true,
     views: [
       { key: "register", label: "Registered tests", hint: "Every registered test and its verdict", words: "register verdict passed failed tests" },
       { key: "health", label: "Is the data current?", hint: "The daily check and the data checks: which feeds are fresh, which are late", words: "health daily check fresh late feeds current", anchors: ["daily-check"] },
@@ -355,6 +361,7 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
   },
   sources: {
     fallback: "watch",
+    foldInAll: true,
     views: [
       { key: "watch", label: "Coverage and watch", hint: "What the site covers, which sources are answering now, and the live feeds", words: "coverage watch answering alarms feeds", anchors: ["source-watch"] },
       { key: "status", label: "Data status", hint: "Whether each stored dataset is fresh, complete and sane; the site's checks on itself; every request budget", words: "data status fresh late stopped stale coverage validity budgets quota dead man", anchors: ["data-status"] },
@@ -410,6 +417,7 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
   },
   exploder: {
     fallback: "top",
+    foldInAll: true,
     views: [
       { key: "top", label: "Most likely to move", hint: "Today's 10 with reasons, risks and whether each trades; then every scored stock", words: "big move ranked list today top 10 ten scorecard new" },
       { key: "board", label: "Explosive board", hint: "Explosive stocks & assets: today's flags, and this week's stock list", words: "flags today week list" },
@@ -419,7 +427,9 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
       { key: "breakout", label: "Breakout rules", hint: "What trips the breakout rules today", words: "breakout radar rules" },
       { key: "research", label: "Research and trials", hint: "Research behind this tab; late-stage drug trials finishing soon", words: "research study lifecycle trials fda" },
     ],
-    cards: { today: "top", bigmove: "top", bigmoveassets: "assets", board: "board", week: "board", assets: "assets", drivers: "drivers", squeeze: "squeeze", radar: "breakout", research: "research", trials: "research" },
+    // tabs7-b: Most likely to explode next and Just happened sit in Most likely to move, What moves stocks most in
+    // Research (they were on every sub-tab: 6,700 words on each).
+    cards: { today: "top", explodenext: "top", justhappened: "top", bigmove: "top", bigmoveassets: "assets", board: "board", week: "board", assets: "assets", drivers: "drivers", squeeze: "squeeze", radar: "breakout", research: "research", trials: "research", whatmoves: "research" },
   },
   cheap: {
     fallback: "today",
@@ -487,6 +497,16 @@ export function viewForAnchor(tab: Tab, id: string): string | null {
   if (!def || !id) return null;
   for (const v of def.views) for (const a of v.anchors ?? []) if (a.endsWith("*") ? id.startsWith(a.slice(0, -1)) : a === id) return v.key;
   return null;
+}
+
+/**
+ * tabs7-b: whether a part in sub-tab(s) `view` is drawn folded (built on open) because Everything is open on a tab that
+ * folds there. A part on every sub-tab (view null) and a part of the default sub-tab are drawn.
+ */
+export function foldsInAll(tab: Tab | string | null | undefined, view: string | null | undefined, active: string): boolean {
+  const def = viewsOf(tab);
+  if (!def?.foldInAll || active !== ALL_VIEW || !view) return false;
+  return !view.split(" ").includes(def.fallback);
 }
 
 /** The sub-tab (or sub-tabs, space-separated) a dashboard card sits in; null: the card shows in every sub-tab. */
