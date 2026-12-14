@@ -7,6 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { cellOf, matchedRow, scoreSet, tenthsOf, type SqRow } from "../../scripts/backtest-m8-squeeze-vol-matched.mjs";
 import { mulberry32 } from "./cheap-screen.ts";
+import type { RebuiltHistory } from "./squeeze-rebuilt.ts";
 
 const row = (sym: string, vol: number, jump: boolean, r1: number | null, likely = false): SqRow => ({ sym, day: "2024-01-02", vol, likely, jump, drop: false, r1, r2: r1 == null ? null : r1 - 0.01 });
 
@@ -63,7 +64,7 @@ test("the kept run: harness held, jump and return no edge against same-volatilit
 test("registered display rule: a parent pass that fails the matched jump bar is not a tested call", async () => {
   const { squeezeCall, volMatchedLine } = await import("./squeeze-rebuilt.ts");
   const { m8SqueezeVolMatched: vm } = await import("./m8-squeeze-vol-matched-results.ts");
-  const h = { status: "scored", verdict: "passed", fit: { month: "2026-10", a: -3.6, w: [0.5, 1, 0, 1.2, 0.8], base: 0.03 } } as const;
+  const h: Pick<RebuiltHistory, "status" | "verdict" | "fit"> = { status: "scored", verdict: "passed", fit: { month: "2026-10", a: -3.6, w: [0.5, 1, 0, 1.2, 0.8], base: 0.03 } };
   const hot = { dtcRank: 0.95, sv: { r5: 0.7, r20: 0.5, n5: 5, n20: 20, from: "a", to: "b" }, brk20: true, rvol2in5: true };
   const before = squeezeCall(hot, h);
   assert.equal(before.tested, true, "no re-test given: the parent's verdict alone");

@@ -218,4 +218,4 @@ export const m8SqueezeVolMatched = {
    "adjusted": 0.8652336944153236
   }
  ]
-} as const;
+};
