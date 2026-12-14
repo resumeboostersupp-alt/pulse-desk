@@ -32,17 +32,28 @@ research/register.json BEFORE its scorer is run on real data; no direction or "b
 
 ## 1. Definitions (fixed here, before any outcome; copied into the register entries)
 
+Three addenda were registered after this note was first written and BEFORE any outcome on stored data (the only runs
+so far are the scorer's synthetic unit tests); the definitions below are as amended:
+- 2026-12-14-catalysts5-onset-day-addendum: the onset is the day the +50% (or doubling) is REACHED, from the lowest
+  close of the window before (found on a synthetic fixture: the first placement put the onset before a same-day filing).
+- 2026-12-14-catalysts5-precursors-control-addendum: when no +-60-session control cell has 30 stock-days (frequent
+  types: earnings, FOMC), the +-20 rule is used, and the number of such events is reported.
+- 2026-12-14-catalysts5-data-addendum: the Tiingo store is NOT read (site guard + internal-use licence; owner decision).
+Note: commit 4b12a449 carried the control addendum's register entry together with scorer work in progress; no outcome
+had been computed on stored data at that time.
+
 Prices: split- and dividend-adjusted daily closes (Marketstack adjusted close where a 15-year pack is stored; else
-closes_daily close x adj_factor; Tiingo bars for the delisted sample where stored). Volume: Marketstack and Tiingo only
+closes_daily close x adj_factor; Tiingo NOT read, data addendum). Volume: Marketstack only
 (closes_daily has none). One series per symbol: the longest available source, never spliced across sources.
 
 Explosion onset (three definitions, all reported; E5 is the primary one):
-- E1: close(t) / close(t-1) >= 1.50 (a +50% day).
-- E5: max over k in 1..5 of close(t-1+k) / close(t-1) >= 1.50, onset t = first session of the run (+50% within 5 sessions).
-- E20: max over k in 1..20 of close(t-1+k) / close(t-1) >= 2.00 (a double within 20 sessions).
+- E1: close(t) / close(t-1) >= 1.50 (a +50% day); base close(t-1).
+- E5: onset t = the first session with close(t) / min(close(t-5..t-1)) >= 1.50 (+50% within 5 sessions); base = that min.
+- E20: onset t = the first session with close(t) / min(close(t-20..t-1)) >= 2.00 (a double within 20 sessions).
+- Peak gain = max over k in 0..19 of close(t+k) / base - 1. Backward window: sessions t-20..t (onset day included).
 - Volume flag (descriptive): volume on the onset session >= 5x the mean of the 20 sessions before; reported where
   volume exists, never a filter (most of the 2-year store has no volume).
-- One onset per stock per 20 sessions (the first); close(t-1) >= $0.50; at least 60 earlier sessions in the series.
+- One onset per stock per 20 sessions (the first); base >= $0.50; at least 60 earlier sessions in the series.
 - Split guard: an onset whose one-session ratio is within 3% of a whole number 2..50 AND whose gain is gone within two
   sessions is a probable unadjusted reverse split: excluded and counted.
 
@@ -51,7 +62,7 @@ is a session day. Calendar events use their date.
 
 Matched controls: the same calendar session, the same price band (close(t-1) under $1 / $1-5 / $5-10 / $10+), and
 where volume exists the same 20-session dollar-volume tercile of that day; control stock-days have no event of the
-type within +-60 sessions. The control rate is the share of control stock-days followed by an onset within the window.
+type within +-60 sessions (+-20 when no +-60 cell has 30 stock-days: control addendum). The control rate is the share of control stock-days followed by an onset within the window.
 
 ## 2. Part 1: the explosion study (registered; runs in GitHub Actions)
 
@@ -107,8 +118,9 @@ before (expected to be large: the stores do not see press releases or social pos
 ### 2c. Survivorship and other limits (stated on the page)
 
 - Marketstack and closes_daily hold today's listings: companies that failed or were bought are missing, which
-  UNDERSTATES explosions that ended in collapse and both halves of any squeeze story. The Tiingo sample (incl. delisted,
-  372+ tickers) is reported as a separate row for the types it can carry.
+  UNDERSTATES explosions that ended in collapse and both halves of any squeeze story. The Tiingo sample (incl. delisted)
+  was planned as a separate row; it is not read (data addendum) until the owner decides whether aggregates built from it
+  may be shown, so that row is empty.
 - sec_filings covers the scan's companies (about 2,500 to 4,000 names) from 2019; event rates before 2019 are not shown.
 - 8-K item codes are coarse: 8.01 holds FDA news, trial results and nearly anything else.
 - Clustering: one month can hold many explosions (2020-21 meme and SPAC months); the month-clustered z is the guard.
