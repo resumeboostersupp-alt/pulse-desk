@@ -4,7 +4,7 @@ import { useLivePrices } from "@/lib/use-live-prices";
 import { Fold } from "@/components/ui/fold";
 import { Boxed } from "@/components/ui/page-views";
 import { loadModelBoard, type LiveBuy, type LiveSell, type ModelBoard, type ModelLoad } from "@/lib/model-portfolio.functions";
-import { MODEL_RULE, type Block, type ModelPortfolioResults } from "@/lib/model-portfolio";
+import { MODEL_RULE, YEARLY_BASIS, yearlyBasisHeadline, type Block, type ModelPortfolioResults } from "@/lib/model-portfolio";
 import { PAPER_START, paperComparison, paperNow, type PaperAccount } from "@/lib/paper-account";
 import { Pill } from "@/components/ui/pill";
 import { AnswerLine } from "@/components/ui/answer-line";
@@ -313,7 +313,7 @@ function TwoRuns({ history }: { history: ModelLoad["history"] }) {
     ["Period", `${first.from} to ${first.to}`, `${second.from} to ${second.to}`],
     ["Stocks in the file", first.stocks.toLocaleString("en-US"), second.stocks.toLocaleString("en-US")],
     ["Stocks ranked in an average month", Math.round(first.avgRanked).toLocaleString("en-US"), Math.round(second.avgRanked).toLocaleString("en-US")],
-    ["Portfolio a year / every stock a year", `${p(first.portfolioYearly)} / ${p(first.yardstickYearly)}`, `${p(second.portfolioYearly)} / ${p(second.yardstickYearly)}`],
+    ["Portfolio a year / every stock a year (average month × 12)", `${p(first.portfolioYearly)} / ${p(first.yardstickYearly)}`, `${p(second.portfolioYearly)} / ${p(second.yardstickYearly)}`],
     ["Worst fall, portfolio / every stock", `${p(first.portfolioWorstFall, 0)} / ${p(first.yardstickWorstFall, 0)}`, `${p(second.portfolioWorstFall, 0)} / ${p(second.yardstickWorstFall, 0)}`],
     ["Gap a month", p(first.gapPerMonth, 2), p(second.gapPerMonth, 2)],
     ["Standard errors, earlier / later half (2 needed in both)", `${n(first.firstHalfT)} / ${n(first.secondHalfT)}`, `${n(second.firstHalfT)} / ${n(second.secondHalfT)}`],
@@ -404,7 +404,7 @@ function FirstRun({ first }: { first: ModelLoad["firstHistory"] }) {
   const h = first.holding;
   return (
     <Fold summary="The first history run in full" hint="kept on file; the second run is the result of record" className="mt-3" inset>
-      <p className="text-sm">{first.headline}</p>
+      <p className="text-sm">{yearlyBasisHeadline(first.headline)}</p>
       <p className="mt-1 text-xs text-muted">
         Result: {first.verdict}{wordIs(first.verdict, "passNoEdgeVoid", "PASS") ? "" : `, because ${first.why}`}. {first.stocks.toLocaleString("en-US")} stocks, {first.from} to {first.to}, halves split at {first.split}; {first.source}. Run {first.generatedAt.slice(0, 10)}.
       </p>
@@ -414,7 +414,7 @@ function FirstRun({ first }: { first: ModelLoad["firstHistory"] }) {
             <thead className="uppercase tracking-wider text-muted">
               <tr>
                 <th className="py-1 pr-3 font-sans font-medium">Period</th>
-                <th className="py-1 pr-3 font-sans font-medium">A year: rule / every stock</th>
+                <th className="py-1 pr-3 font-sans font-medium">A year (month × 12): rule / every stock</th>
                 <th className="py-1 pr-3 font-sans font-medium">Swing</th>
                 <th className="py-1 pr-3 font-sans font-medium">Worst fall</th>
                 <th className="py-1 pr-3 font-sans font-medium">Months ahead</th>
@@ -569,10 +569,10 @@ export function ModelPortfolio({ live }: { live?: LivePrices }) {
             run && (
               <>
                 <p className={`mt-1 text-sm ${history.comparedWithFirst.agree ? "text-muted" : "font-semibold"}`}>{history.comparedWithFirst.firstLine}</p>
-                <p className="mt-1 text-sm">{history.headline}</p>
+                <p className="mt-1 text-sm">{yearlyBasisHeadline(history.headline)}</p>
                 <ul className="mt-3 list-disc space-y-1 pl-4 text-sm">
                   <li>
-                    Return: {pc(run.whole.portfolio.yearly)} a year after costs, against {pc(run.whole.yardstick.yearly)} for owning every stock in the list equally. It was ahead in {pc(run.whole.ahead, 0)} of months.
+                    Return: {pc(run.whole.portfolio.yearly)} a year after costs ({YEARLY_BASIS}), against {pc(run.whole.yardstick.yearly)} for owning every stock in the list equally. It was ahead in {pc(run.whole.ahead, 0)} of months.
                   </li>
                   <li>
                     Worst fall: {pc(Math.abs(run.whole.portfolio.worstFall), 0)} from a peak, against {pc(Math.abs(run.whole.yardstick.worstFall), 0)} for every stock. It swung {pc(run.whole.portfolio.swing, 0)} a year against {pc(run.whole.yardstick.swing, 0)}.
@@ -599,7 +599,7 @@ export function ModelPortfolio({ live }: { live?: LivePrices }) {
                     <thead className="uppercase tracking-wider text-muted">
                       <tr>
                         <th className="py-1 pr-3 font-sans font-medium">Period</th>
-                        <th className="py-1 pr-3 font-sans font-medium">A year: rule / every stock</th>
+                        <th className="py-1 pr-3 font-sans font-medium">A year (month × 12): rule / every stock</th>
                         <th className="py-1 pr-3 font-sans font-medium">Swing</th>
                         <th className="py-1 pr-3 font-sans font-medium">Worst fall</th>
                         <th className="py-1 pr-3 font-sans font-medium">Months ahead</th>

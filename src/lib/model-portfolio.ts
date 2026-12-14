@@ -301,6 +301,19 @@ export function curve(returns: number[]): Curve {
   return { yearly: m * 12, swing: Math.sqrt(variance * 12), worstFall: worst };
 }
 
+/**
+ * dataaudit7 A3 (dataaudit6 left open): "a year" here is the registered arithmetic, 12 x the average month (rule 13),
+ * not a compounded rate. With swings this size the compounded rate is several points lower, so every place that shows
+ * the figure says which it is. The scorer itself is not changed (a scored register entry is never re-scored).
+ */
+export const YEARLY_BASIS = "the average month × 12, not compounded";
+
+/** A stored headline with the basis said once after its first "a year after costs". */
+export function yearlyBasisHeadline(headline: string): string {
+  if (headline.includes(YEARLY_BASIS)) return headline;
+  return headline.replace(/ a year after costs/, ` a year after costs (${YEARLY_BASIS})`);
+}
+
 /** Mean, standard error and t of monthly gaps. */
 export function gapStats(gaps: number[]): GapStats {
   const m = mean(gaps);

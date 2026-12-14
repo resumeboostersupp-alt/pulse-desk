@@ -65,6 +65,7 @@ import { loadPickRecord, type PickTally } from "@/lib/ledger.functions";
 import { betterPick, betterPickRuleLine } from "@/lib/pick-record";
 import { WeatherForwardRecord } from "@/components/weather-forward-record";
 import { ModelPortfolio } from "@/components/model-portfolio";
+import { YEARLY_BASIS } from "@/lib/model-portfolio";
 import { Picks } from "@/components/picks";
 import { PriceTarget } from "@/components/price-target";
 import { StockFactsCard } from "@/components/stock-facts";
@@ -3124,7 +3125,7 @@ function TrendNote({ bars, kind }: { bars: Series["bars"]; kind: string }) {
           {held
             ? `${held} of these rules separated up months from down months in both halves of history for ${KIND_NAME[kind] ?? kind}.`
             : `None of these rules told the next month's direction in ${KIND_NAME[kind] ?? kind}: months after an up reading were not reliably better than months after a down one.`}{" "}
-          Holding {KIND_NAME[kind] ?? kind} only while higher than 12 months ago returned {pc(scored.trend.yearly)} a year with a worst fall of {pc(Math.abs(scored.trend.worstFall))}, against {pc(scored.always.yearly)} and {pc(Math.abs(scored.always.worstFall))} for always holding ({scored.from} to {scored.to}).
+          Holding {KIND_NAME[kind] ?? kind} only while higher than 12 months ago returned {pc(scored.trend.yearly)} a year ({YEARLY_BASIS}) with a worst fall of {pc(Math.abs(scored.trend.worstFall))}, against {pc(scored.always.yearly)} and {pc(Math.abs(scored.always.worstFall))} for always holding ({scored.from} to {scored.to}).
         </p>
       )}
     </div>
