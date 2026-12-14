@@ -18,7 +18,7 @@ import { loadTickerProfile, type TickerProfile } from "@/lib/ticker-profile.func
 import { loadCompanyFundamentals, type FundamentalsView } from "@/lib/company-fundamentals.functions";
 import { sessionLabel } from "@/lib/stream-hub";
 import { streamSourceOf, useStreamPrice } from "@/lib/use-stream-price";
-import { READING_WORDS, bigWords, bucketReadings, bucketsOf, volumeSoFar, dayRangeLabel, headerFigures, headerLead, shareUrl, type HeaderBar, type ReadingId } from "@/lib/ticker-header";
+import { READING_WORDS, bigWords, bucketReadings, bucketsOf, volumeSoFarFor, dayRangeLabel, headerFigures, headerLead, shareUrl, type HeaderBar, type ReadingId } from "@/lib/ticker-header";
 import { tickerHeaderResults } from "@/lib/ticker-header-results";
 
 type Kind = "equity" | "crypto" | "fx" | "futures";
@@ -178,7 +178,7 @@ export function TickerStrip({ market, bars, meta, livePrice, liveAt, profile, co
   // The test scored stocks only; other kinds get no up-or-down line from it.
   // While the session runs, the newest bar's volume is the day so far: show it, labelled, but keep it out of the
   // registered volume bucket (the test scored full-day volumes). Re-checked whenever the bars or the live price move.
-  const soFar = isStock && volumeSoFar(f.day, Date.now());
+  const soFar = volumeSoFarFor(market.kind, f.day, Date.now());
   const buckets = useMemo(() => (isStock && !isFund ? bucketsOf(bucketReadings(f, Date.now())) : []), [isStock, isFund, f]);
   const lead = useMemo(() => (isStock && !isFund ? headerLead(tickerHeaderResults, buckets) : null), [isStock, isFund, buckets]);
   const cat = useStockCatalystList(isStock ? market.symbol : "");

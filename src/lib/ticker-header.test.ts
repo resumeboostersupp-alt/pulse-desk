@@ -4,7 +4,7 @@
 //   node --experimental-strip-types --test src/lib/ticker-header.test.ts
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BUCKET_RULES, bucketLine, bucketsOf, dayRangePos, headerFigures, headerLead, shareUrl, volVsAvg, yearRangePos, ytdBars, type HeaderResults } from "./ticker-header.ts";
+import { BUCKET_RULES, bucketLine, bucketsOf, dayRangePos, headerFigures, headerLead, shareUrl, volVsAvg, volumeSoFar, yearRangePos, ytdBars, type HeaderResults } from "./ticker-header.ts";
 import { tickerHeaderResults } from "./ticker-header-results.ts";
 import { seriesMetaOf } from "./series-meta.ts";
 
@@ -140,4 +140,17 @@ test("a stale live print does not stretch the day's range or move the day's chan
   assert.equal(dayRangeLabel("2026-12-12", now), "Today's range");
   assert.equal(dayRangeLabel("2026-12-11", now), "Range on Dec 11");
   assert.equal(dayRangeLabel(null, now), "Today's range");
+});
+
+test("dataaudit2 M7: a coin's or a future's unfinished day is volume so far, not a whole day", async () => {
+  const { volumeSoFarFor } = await import("./ticker-header.ts");
+  const six = Date.parse("2026-12-14T06:00:00Z");
+  assert.equal(volumeSoFarFor("crypto", "2026-12-14", six), true, "06:00 UTC: a quarter of the coin day");
+  assert.equal(volumeSoFarFor("crypto", "2026-12-13", six), false, "yesterday's UTC bar is whole");
+  // Futures: the bar is dated by its New York trade date and is whole after the 17:00 ET break.
+  assert.equal(volumeSoFarFor("futures", "2026-12-14", Date.parse("2026-12-14T19:00:00Z")), true, "2 PM ET");
+  assert.equal(volumeSoFarFor("futures", "2026-12-14", Date.parse("2026-12-14T22:30:00Z")), false, "5:30 PM ET");
+  assert.equal(volumeSoFarFor("futures", "2026-12-11", Date.parse("2026-12-14T19:00:00Z")), false);
+  // Stocks keep the session rule.
+  assert.equal(volumeSoFarFor("equity", "2026-12-14", Date.parse("2026-12-14T19:00:00Z")), volumeSoFar("2026-12-14", Date.parse("2026-12-14T19:00:00Z")));
 });

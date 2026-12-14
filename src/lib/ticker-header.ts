@@ -62,6 +62,22 @@ export function volumeSoFar(day: string | null, nowMs: number): boolean {
   return close != null && ny.minute < close + 15;
 }
 
+/**
+ * Whether the newest bar's volume is a part day, for any kind (dataaudit2 M7: a coin at 06:00 UTC read "0.25×" its
+ * usual volume with no "so far"). Stocks and funds: the session rule above. Coins: the bar is the UTC day, partial
+ * until midnight UTC. Futures and currencies: the bar is the New York trade date, whole after the 17:00 ET break (a bar
+ * dated after today is the next session's, already trading).
+ */
+export function volumeSoFarFor(kind: string | null | undefined, day: string | null, nowMs: number): boolean {
+  if (!day) return false;
+  if (kind === "crypto") return day >= new Date(nowMs).toISOString().slice(0, 10);
+  if (kind === "futures" || kind === "fx") {
+    const ny = newYorkNow(nowMs);
+    return day > ny.day || (day === ny.day && ny.minute < 17 * 60);
+  }
+  return volumeSoFar(day, nowMs);
+}
+
 /** The readings the header may bucket at `nowMs`: the volume reading is withheld while the session's volume is partial. */
 export function bucketReadings(f: Pick<HeaderFigures, "dayRange" | "volVsAvg" | "dayChange" | "yearBars" | "yearRange" | "day">, nowMs: number) {
   return { dayRange: f.dayRange, volume: volumeSoFar(f.day, nowMs) ? null : f.volVsAvg, dayChange: f.dayChange, yearRange: f.yearBars >= 252 ? f.yearRange : null };
