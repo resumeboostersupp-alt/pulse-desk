@@ -136,6 +136,7 @@ export const STEP_PLAN: Readonly<Record<string, { lane: Lane; hosts: readonly st
   "grade squeeze watch": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] },
   "catalyst explode forward": { lane: "stocks", hosts: [] },
   "grade catalyst explode": { lane: "grade", hosts: [] },
+  "catalysts6 ipos": { lane: "stocks", hosts: ["data.sec.gov", "www.sec.gov"] },
   "catalysts5 calendar": { lane: "stocks", hosts: [] },
   "catalysts5 forward": { lane: "stocks", hosts: [] },
   "grade catalysts5 forward": { lane: "grade", hosts: [] },

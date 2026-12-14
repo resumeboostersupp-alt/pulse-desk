@@ -193,3 +193,28 @@ export function weekView<R extends { date: string; symbol: string }, M extends {
     return { day, rows, market, empty };
   });
 }
+
+// ------------------------------------------------------------------ the weekly Marketstack "dividends ahead" read
+
+export const DIVIDENDS_AHEAD_MAX = 100;
+export const DIVIDENDS_AHEAD_DAYS = 45;
+
+/**
+ * Which payers the weekly Marketstack read asks about (one request, counted per symbol, under the 97,000 stop): regular
+ * payers whose estimated next ex-day is within 45 days, largest market value first, at most 100, in Marketstack's
+ * spelling (BRK-B -> BRK.B).
+ */
+export function dividendsAheadPick(rows: ReadonlyArray<{ s: string; nextEst: string | null; freq: string; variable: boolean; cap?: number | null }>, today: string): string[] {
+  const until = addDays(today, DIVIDENDS_AHEAD_DAYS);
+  return rows
+    .filter((r) => !r.variable && r.freq !== "irregular" && r.nextEst && r.nextEst >= today && r.nextEst <= until)
+    .sort((a, b) => (b.cap ?? -1) - (a.cap ?? -1) || a.s.localeCompare(b.s))
+    .slice(0, DIVIDENDS_AHEAD_MAX)
+    .map((r) => r.s.trim().toUpperCase().replace(/[-/ ]+/g, "."));
+}
+
+/** The Monday of a day's week (the weekly read's period). */
+export function weekOf(day: string): string {
+  const d = new Date(`${day}T12:00:00Z`);
+  return addDays(day, -((d.getUTCDay() + 6) % 7));
+}
