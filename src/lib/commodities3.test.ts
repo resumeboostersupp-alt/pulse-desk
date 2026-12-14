@@ -135,3 +135,62 @@ test("Commodities price rows: after the session settles, Yahoo's previous close 
   assert.equal(row.changes.rollJoin, undefined);
   assert.ok(Math.abs((row.changes.d1 ?? NaN) - (92.23 / 91.29 - 1)) < 1e-9);
 });
+
+// Cold start (brief: "a fresh server instance still waits for one full read"). A new server process had nothing kept,
+// so the first Commodities page waited on every outside feed (Live check 49321145684: data settled after 4.7 to 5.2 s
+// on commodities/*, budget 4.0 s). Now it answers from the stored copies (the collector keeps every feed in kv, no
+// outside request) and the full read runs behind it.
+import { sharedAnswer } from "./shared-answer.ts";
+
+test("shared answer with a seed: a fresh process answers from the seed at once and reads in full behind it", async () => {
+  let now = 0;
+  const pending: Array<(v: string) => void> = [];
+  let seeds = 0;
+  const get = sharedAnswer(() => new Promise<string>((res) => pending.push(res)), 120_000, () => now, { seed: async () => { seeds++; return "stored"; } });
+  assert.equal(await get(), "stored", "the first page does not wait for the full read");
+  assert.equal(pending.length, 1, "the full read started behind it");
+  assert.equal(await get(), "stored", "a second page while the read runs: the seed again, no second read");
+  assert.equal(pending.length, 1);
+  pending[0]("full");
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(await get(), "full", "the full answer replaces the seed when it arrives");
+  assert.equal(seeds, 1, "the seed is asked once per process");
+});
+
+test("shared answer with a seed: an empty or failed seed waits for the full read, as before", async () => {
+  const nothing = sharedAnswer(async () => "full", 120_000, () => 0, { seed: async () => null });
+  assert.equal(await nothing(), "full");
+  const broken = sharedAnswer(async () => "full", 120_000, () => 0, { seed: async () => { throw new Error("db down"); } });
+  assert.equal(await broken(), "full");
+  // A full read that lands before the seed wins.
+  const slowSeed = sharedAnswer(async () => "full", 120_000, () => 0, { seed: () => new Promise((r) => setTimeout(() => r("stored"), 30)) });
+  assert.equal(await slowSeed(), "full");
+});
+
+import { commoditiesSeed } from "./commodities.server.ts";
+test("the Commodities seed reads stored copies only and is empty without stored prices", async () => {
+  const calls: unknown[] = [];
+  const view = (data: unknown) => ({ source: "x", data, readAt: null, note: null, off: null });
+  const seen = await commoditiesSeed(async (deps) => {
+    calls.push(deps);
+    return { at: "t", prices: view({ rows: [] }) } as never;
+  });
+  assert.ok(seen);
+  assert.equal((calls[0] as { storeOnly?: boolean }).storeOnly, true, "store only: no outside request on the page's path");
+  assert.equal(await commoditiesSeed(async () => ({ at: "t", prices: view(null) }) as never), null);
+  assert.equal(await commoditiesSeed(async () => { throw new Error("x"); }), null);
+});
+
+import { macroSeed } from "./macro-markets.server.ts";
+test("the Futures macro seed reads stored copies only, with the Commodities seed inside it", async () => {
+  const calls: Array<{ storeOnly?: boolean; commodities?: unknown }> = [];
+  const view = (data: unknown) => ({ source: "x", data, readAt: null, note: null, off: null });
+  const got = await macroSeed(async (deps) => {
+    calls.push(deps);
+    return { at: "t", tff: view([1]), finCurves: view(null), treasury: view(null), rates: [], commodities: null } as never;
+  });
+  assert.ok(got);
+  assert.equal(calls[0].storeOnly, true);
+  assert.equal(typeof calls[0].commodities, "function");
+  assert.equal(await macroSeed(async () => ({ at: "t", tff: view(null), finCurves: view(null), treasury: view(null), rates: [], commodities: null }) as never), null, "nothing stored: wait for the full read");
+});
