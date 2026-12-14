@@ -3,7 +3,7 @@
 // from wideBoard (the same cached read every page uses), the rest from the database (marketstack_eod, kv). One
 // indexed query for the stored closes, two kv reads.
 import type { Sql } from "./db.ts";
-import { auditTruth, eodSymbolOf, eodTruth, marketstackTruth, type TruthQuote, type TruthResult } from "./accuracy-truth.ts";
+import { auditTruth, eodSymbolOf, eodTruth, marketstackTruth, type DayEvents, type TruthQuote, type TruthResult } from "./accuracy-truth.ts";
 
 export async function runTruth(sql: Sql, now: number = Date.now()): Promise<TruthResult> {
   const notes: string[] = [];
@@ -20,17 +20,56 @@ export async function runTruth(sql: Sql, now: number = Date.now()): Promise<Trut
   const symbols = [...new Set(quotes.map(eodSymbolOf).filter((s): s is string => !!s))];
   if (symbols.length) {
     try {
-      const rows = await sql<{ symbol: string; day: string; close: number }>`
-        select symbol, day::text as day, close from marketstack_eod
+      const rows = await sql<{ symbol: string; day: string; close: number; dividend: number | null; split_factor: number | null }>`
+        select symbol, day::text as day, close, dividend, split_factor from marketstack_eod
         where symbol = any(${symbols}::text[]) and day >= (now() at time zone 'America/New_York')::date - 10 and close > 0`;
       const eod = new Map<string, Map<string, number>>();
+      // dataaudit5 D1: each session's dividend and split, so an ex-day's adjusted reference close is compared like
+      // with like. Marketstack's own row first; its event tables and the Dividends tab's Yahoo events fill a day the
+      // row does not carry (or a row not stored yet).
+      const events = new Map<string, Map<string, DayEvents>>();
+      const put = (sym: string, day: string, e: Partial<DayEvents>) => {
+        const m = events.get(sym) ?? new Map<string, DayEvents>();
+        const cur = m.get(day) ?? { dividend: 0, split: 1 };
+        if (e.dividend != null && e.dividend > 0 && !(cur.dividend > 0)) cur.dividend = e.dividend;
+        if (e.split != null && e.split > 0 && e.split !== 1 && cur.split === 1) cur.split = e.split;
+        m.set(day, cur);
+        events.set(sym, m);
+      };
       for (const r of rows) {
         const m = eod.get(r.symbol) ?? new Map<string, number>();
         m.set(r.day, Number(r.close));
         eod.set(r.symbol, m);
+        if (Number(r.dividend) > 0 || (Number(r.split_factor) > 0 && Number(r.split_factor) !== 1)) put(r.symbol, r.day, { dividend: Number(r.dividend) || 0, split: Number(r.split_factor) || 1 });
       }
-      notes.push(`${quotes.length} board stocks and funds; ${eod.size} with stored Marketstack closes in the last 10 days`);
-      findings.push(...eodTruth(quotes, eod, now, byRule));
+      try {
+        const ev = await sql<{ symbol: string; day: string; dividend: number | null; split: number | null }>`
+          select symbol, ex_day::text as day, amount as dividend, null::float8 as split from marketstack_dividends
+            where symbol = any(${symbols}::text[]) and ex_day >= (now() at time zone 'America/New_York')::date - 10
+          union all
+          select symbol, day::text as day, null::float8, factor from marketstack_splits
+            where symbol = any(${symbols}::text[]) and day >= (now() at time zone 'America/New_York')::date - 10`;
+        for (const r of ev) put(r.symbol, r.day, { dividend: r.dividend == null ? undefined : Number(r.dividend), split: r.split == null ? undefined : Number(r.split) });
+      } catch (error) {
+        notes.push(`Marketstack's stored dividends and splits not read: ${error instanceof Error ? error.message.slice(0, 120) : "error"}`);
+      }
+      try {
+        const yahooSyms = [...new Set(quotes.filter((q) => eodSymbolOf(q)).map((q) => q.symbol || q.id))];
+        const dp = await sql<{ symbol: string; day: string; dividend: number | null; split: number | null }>`
+          select p.symbol, e->>'day' as day, (e->>'amount')::float8 as dividend, null::float8 as split
+            from dividend_profiles p, jsonb_array_elements(case when jsonb_typeof(p.events) = 'array' then p.events else '[]'::jsonb end) e
+            where p.symbol = any(${yahooSyms}::text[]) and e->>'day' >= to_char(now() - interval '10 days', 'YYYY-MM-DD')
+          union all
+          select p.symbol, e->>'day', null::float8, (e->>'ratio')::float8
+            from dividend_profiles p, jsonb_array_elements(case when jsonb_typeof(p.splits) = 'array' then p.splits else '[]'::jsonb end) e
+            where p.symbol = any(${yahooSyms}::text[]) and e->>'day' >= to_char(now() - interval '10 days', 'YYYY-MM-DD')`;
+        for (const r of dp) put(r.symbol.replace("-", "."), String(r.day).slice(0, 10), { dividend: r.dividend == null ? undefined : Number(r.dividend), split: r.split == null ? undefined : Number(r.split) });
+      } catch (error) {
+        notes.push(`the Dividends tab's stored events not read: ${error instanceof Error ? error.message.slice(0, 120) : "error"}`);
+      }
+      const evDays = [...events.values()].reduce((s, m) => s + m.size, 0);
+      notes.push(`${quotes.length} board stocks and funds; ${eod.size} with stored Marketstack closes in the last 10 days; ${evDays} ex-dividend or split days among them`);
+      findings.push(...eodTruth(quotes, eod, now, byRule, events));
     } catch (error) {
       notes.push(`stored closes not read: ${error instanceof Error ? error.message.slice(0, 120) : "error"}`);
     }

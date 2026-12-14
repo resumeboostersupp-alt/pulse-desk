@@ -112,7 +112,8 @@ test("second source: the daily price audit's failed rows, and Marketstack's fiel
   const a = auditTruth(audit, NOW);
   assert.equal(a.findings.length, 1);
   assert.equal(a.findings[0].severity, "fail");
-  assert.equal(auditTruth({ ...audit, at: "2026-12-12T14:00:00Z" }, NOW).findings[0].severity, "warn", "a stale audit is a warning, not a pass");
+  // dataaudit5 D2: staleness is judged in sessions; on Monday 15:00Z the newest due audit is Friday 12-11, so Thursday's is stale.
+  assert.equal(auditTruth({ ...audit, at: "2026-12-10T15:30:00Z" }, NOW).findings[0].severity, "warn", "a stale audit is a warning, not a pass");
   assert.equal(marketstackTruth({ fields: { close: { pass: true }, split: { pass: false, n: 4 } } }).length, 1);
 });
 
