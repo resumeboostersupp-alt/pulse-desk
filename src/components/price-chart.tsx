@@ -602,7 +602,8 @@ export function PriceChart({
 
   return (
     <div>
-      <div className="mb-2 flex flex-wrap gap-2">
+      {/* uiux7 C: one row on a phone that scrolls sideways (it wrapped onto four rows of 44 px buttons above the plot). */}
+      <div className="-mx-1 mb-2 flex gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 [&>*]:shrink-0">
         {spanButtons}
         {ohlc && (
           <button type="button" onClick={() => setCandles((v) => !v)} aria-pressed={candles} className={chipClass(candles)}>

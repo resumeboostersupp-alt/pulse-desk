@@ -116,6 +116,7 @@ import { MarketCard } from "@/components/market-card";
 import { PriceChart, spanBarsOf, type Span } from "@/components/price-chart";
 import { CATALYST_ONLY_PARAM, CATALYST_PARAM } from "@/lib/chart-catalysts";
 import { marketBlocks, marketKindWord } from "@/lib/market-layout";
+import { sideListGroups } from "@/lib/side-list-order";
 import { KeyStats, RelatedTickers, TickerPrice, TickerStrip, compareIdOf, profileFlags, useCompareBars, useTickerProfile } from "@/components/ticker-header";
 import { DaySpark } from "@/components/day-spark";
 import { CoinDesk } from "@/components/coin-desk";
@@ -1258,12 +1259,8 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
   const shownQuotes = (board ?? []).filter((quote) => !needle || quote.symbol.toLowerCase().includes(needle) || quote.name.toLowerCase().includes(needle));
   // The rows a price page shows, for the signals strip (it cuts each signal's list to them).
   const stripSymbols = useMemo(() => (board ?? []).filter((quote) => quote.kind === tab && (!needle || quote.symbol.toLowerCase().includes(needle) || quote.name.toLowerCase().includes(needle))).map((quote) => quote.symbol), [board, needle, tab]);
-  const quoteGroups: Array<[string, Quote[]]> = [
-    ["Stocks", shownQuotes.filter((quote) => quote.kind === "equity")],
-    ["Futures", shownQuotes.filter((quote) => quote.kind === "futures")],
-    ["Crypto", shownQuotes.filter((quote) => quote.kind === "crypto")],
-    ["FX", shownQuotes.filter((quote) => quote.kind === "fx")],
-  ];
+  // uiux7 B: the side list opens on the watched names, then US stocks, then the world (side-list-order.ts).
+  const quoteGroups: Array<[string, Quote[]]> = sideListGroups(shownQuotes, watch.map((w) => w.id));
 
   /** Opening a section from the navigation starts it at the top and closes the phone's page list. */
   const go = (next: Tab) => {

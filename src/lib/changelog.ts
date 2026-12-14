@@ -18,6 +18,9 @@ export const CHANGELOG: Release[] = [
       { kind: "feature", text: "On Kalshi and Polymarket the event list is one aligned table on wide screens: outside view, media, the market's pick, its chance and the day's move each sit in their own column under a header row, and the Outside view and Media headings order the list. A long name no longer runs over the media count." },
       { kind: "feature", text: "Commodities, Potential shortages: the answer and the count at each level come first; the companies tied to each commodity are now compact tables (last close, value, how the shares moved with it), with each company's basis one press away." },
       { kind: "fix", text: "The commodity table's sort order is now announced to screen readers, and the Simple or Detailed switch appears once per screen." },
+      { kind: "feature", text: "Strategic materials is now part of Commodities, beside Prices and supply; its old address still opens it, and each company on it links to its own page." },
+      { kind: "feature", text: "The list of names beside a market page starts with the names you watch, then US stocks, then the rest of the world." },
+      { kind: "feature", text: "On a phone: the commodity table fits the screen (Market, Last, Day, 1 mo, with More columns for the rest), the chart's time buttons sit in one row, and the bet boards' outside-evidence summary moved into its fold so the first event shows sooner." },
     ],
   },
   {

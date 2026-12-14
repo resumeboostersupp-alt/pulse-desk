@@ -266,6 +266,7 @@ export const TAB_FAMILIES: readonly TabFamily[] = [
   { proposal: 4, host: "plays", label: "Model lists", hint: "The month's top-ranked stocks, the model picks score, the model portfolio and the $1K challenge; none has passed a test", note: "None of these four lists has passed a registered test: each is shown with its record, not as a pick.", parts: [{ tab: "plays", label: "Top-ranked (monthly)" }, { tab: "picks", label: "Model picks score" }, { tab: "portfolio", label: "Model portfolio" }, { tab: "challenge", label: "$1K challenge" }] },
   { proposal: 7, host: "windows", label: "Buying windows", hint: "Only signals that passed a test: the open windows, and today's board of every rule's flags", parts: [{ tab: "windows", label: "Open windows" }, { tab: "board", label: "Today's board" }] },
   { proposal: 8, host: "nfl", label: "NFL", hint: "Games, lines and the model; player props and usage", parts: [{ tab: "nfl", label: "Games" }, { tab: "props", label: "Player props" }] },
+  { proposal: 9, host: "commodities", label: "Commodities", hint: "Oil, metals, grains and livestock: cash prices, supply and potential shortages; the mines the US government is backing", parts: [{ tab: "commodities", label: "Prices and supply" }, { tab: "strategic", label: "Strategic materials" }] },
   { proposal: 10, host: "screener", label: "Screener", hint: "Filter every instrument; chart patterns and revenue jumps; tested, nothing held", parts: [{ tab: "screener", label: "Screener" }, { tab: "setups", label: "Chart patterns" }] },
 ];
 

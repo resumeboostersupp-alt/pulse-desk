@@ -229,6 +229,18 @@ function Card({ card, paths, reading, onEdge, showVenue }: { card: EventCard; pa
 // pick on the right, as before. Figures and words are unchanged; only where they sit.
 export const EVENT_GRID = "lg:grid lg:grid-cols-[minmax(0,1fr)_9rem_6.5rem_minmax(5rem,10rem)_3.5rem_3rem] lg:items-center lg:gap-3";
 
+/** The outside-evidence summary sentence. uiux7 C: drawn under the five figures from 640 px; on a phone it sits inside
+ * the "How the outside columns are made" fold, so the first event is not a screen down. Same words in both places. */
+function ViewSummaryLine({ vs, className = "" }: { vs: NonNullable<ValueBoard["viewSummary"]>; className?: string }) {
+  return (
+    <p className={`text-[12px] text-muted ${className}`} suppressHydrationWarning>
+                  {vs.line}
+                  {vs.meanGap != null ? ` The average gap where there is an outside view is ${(vs.meanGap * 100).toFixed(1)} points.` : ""}
+                  {vs.at ? ` Stored ${et(vs.at)}${Date.now() - Date.parse(vs.at) > READING_STALE_HOURS * 3600_000 ? ` (stale: ${Math.round((Date.now() - Date.parse(vs.at)) / 3600_000)} hours old; the bets run normally rewrites it every half hour)` : ""}.` : ""} Every gap is untested (test <span className="font-mono">{OUTSIDE_VIEW_TESTS.forward}</span>); none is a pick.
+                </p>
+  );
+}
+
 function OutsideCell({ row }: { row: ViewRow | undefined }) {
   if (!row) return <span className="text-[11px] text-muted" title="No other venue or stored forecast prices this question, no related question was found elsewhere, and no matched story is stored.">no outside evidence</span>;
   const has = row.chance != null && row.sources > 0;
@@ -484,11 +496,7 @@ export function BetValuePage({ venue, onOpenTests }: { venue: "kalshi" | "polyma
                     </div>
                   ))}
                 </dl>
-                <p className="mt-1 text-[12px] text-muted" suppressHydrationWarning>
-                  {board.viewSummary.line}
-                  {board.viewSummary.meanGap != null ? ` The average gap where there is an outside view is ${(board.viewSummary.meanGap * 100).toFixed(1)} points.` : ""}
-                  {board.viewSummary.at ? ` Stored ${et(board.viewSummary.at)}${Date.now() - Date.parse(board.viewSummary.at) > READING_STALE_HOURS * 3600_000 ? ` (stale: ${Math.round((Date.now() - Date.parse(board.viewSummary.at)) / 3600_000)} hours old; the bets run normally rewrites it every half hour)` : ""}.` : ""} Every gap is untested (test <span className="font-mono">{OUTSIDE_VIEW_TESTS.forward}</span>); none is a pick.
-                </p>
+                <ViewSummaryLine vs={board.viewSummary} className="mt-1 hidden sm:block" />
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                   <label className="flex min-h-11 items-center gap-1.5 text-sm text-muted">
                     Order
@@ -510,6 +518,7 @@ export function BetValuePage({ venue, onOpenTests }: { venue: "kalshi" | "polyma
                 </div>
                 <Fold inset summary="How the outside columns are made" hint="weights, stance check, what is untested">
                   <div className="space-y-2 text-xs text-muted">
+                    <ViewSummaryLine vs={board.viewSummary} className="sm:hidden" />
                     <p>Outside view: a weighted average of the sources that price the SAME outcome (the other exchange 1.0; a stored forecast or model 0.6, or 1.0 once its own test has passed; a real-money crowd such as PredictIt 0.7; a play-money crowd such as Manifold 0.4; each cut for an old figure or few traders). A related but different question (a proxy) is shown on the card and never counted. The gap is the outside view minus the market's stored chance; "larger than fees and spread" means larger than the distance to the stored ask or bid plus the exchange's fee, and, with two or more sources, larger than how far apart the sources are.</p>
                     <p>Media stance: each matched headline is read by fixed rules as supporting yes, supporting no or neutral toward the card's outcome. On a held-out sample of {STANCE_MEASURED.holdout.pairs} hand-labelled pairs the rules were right {Math.round(STANCE_MEASURED.holdout.accuracy * 100)} times in 100; "supports yes" was right about {Math.round((STANCE_MEASURED.holdout.yes.precision ?? 0) * 10)} times in 10 on {STANCE_MEASURED.holdout.yes.called} calls, "supports no" about {Math.round((STANCE_MEASURED.holdout.no.precision ?? 0) * 10)} times in 10 on {STANCE_MEASURED.holdout.no.called}. One person labelled every pair and both samples come from the same weeks of news, so expect less on other weeks. One outlet counts at most twice; an official source or a party's own release is not counted as media.</p>
                     <p>The columns come from a record rewritten by each bets run (about every half hour), so a card opened a little later can show a slightly different figure than its line. A card with no same-question source, no proxy and no matched story reads "no outside evidence": that is most of the board, and it means nothing was found, not that the market is right.</p>

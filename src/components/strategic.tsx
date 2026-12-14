@@ -1,4 +1,5 @@
 import { PageHeader } from "@/components/ui/page-header";
+import { marketHref } from "@/lib/market-address";
 import { Boxed, View, ViewBar } from "@/components/ui/page-views";
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -179,6 +180,10 @@ export function StrategicMaterials() {
               <span className="font-semibold">{r.row.ticker}</span> <span>{r.row.company}</span>{" "}
               <span className="text-xs text-muted">{r.row.exchange === "OTC" ? "OTC (over the counter)" : r.row.exchange}</span>
             </button>
+            {/* uiux7 B: the company's own market page, one press from the list (tabs1-review: this tab linked nowhere). */}
+            <a href={marketHref(r.row.ticker, "equity")} className="ml-2 inline-flex min-h-11 items-center text-xs text-primary hover:underline sm:min-h-0" aria-label={`Open the ${r.row.ticker} page`}>
+              {r.row.ticker} page →
+            </a>
             <MaterialChips ids={r.row.materials} />
             {fresh > 0 && (
               <span className="mt-1 block">

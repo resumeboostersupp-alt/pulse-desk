@@ -39,7 +39,12 @@ const COLS: Array<{ key: Exclude<SortKey, "name">; label: string; title: string;
   { key: "seasonMedian", label: "This month, past yrs", title: "Median change over this calendar month in past years (up to ten)" },
 ];
 
-function Cell({ r, k, max, centre }: { r: OverviewRow; k: Exclude<SortKey, "name">; max: number; centre?: number }) {
+// uiux7 C (phone): below 640 px the table keeps Market, Last, Day and 1 mo (it fits a 375 px screen); "More columns"
+// brings the rest back.
+const PHONE_COLS: ReadonlySet<string> = new Set(["d1", "m1"]);
+const phoneCls = (key: string, all: boolean) => (all || PHONE_COLS.has(key) ? "" : "hidden sm:table-cell");
+
+function Cell({ r, k, max, centre, extra = "" }: { r: OverviewRow; k: Exclude<SortKey, "name">; max: number; centre?: number; extra?: string }) {
   const v = r[k];
   const heat = HEAT[heatLevel(v as number | null, max, centre ?? 0)];
   let body: React.ReactNode;
@@ -63,7 +68,7 @@ function Cell({ r, k, max, centre }: { r: OverviewRow; k: Exclude<SortKey, "name
   else if (k === "cotPct") body = ok(r.cotPct) ? <span title={`${r.cotWeeks ?? DASH} weeks, latest ${day(r.cotDate)}`}>{Math.round(r.cotPct * 100)}</span> : DASH;
   else if (k === "seasonMedian") body = ok(r.seasonMedian) ? <span title={`${r.seasonYears} years`} className={tone(r.seasonMedian)}>{pctText(r.seasonMedian)}</span> : DASH;
   else body = <span className={tone(v as number | null)}>{pctText(v as number | null)}</span>;
-  return <td className={`whitespace-nowrap px-2 py-1 text-right font-mono ${heat}`}>{body}</td>;
+  return <td className={`whitespace-nowrap px-2 py-1 text-right font-mono ${heat} ${extra}`}>{body}</td>;
 }
 
 /** The day in one line (tabs upgrade 2026-12-07); the counting is dayLead in markets-lead.ts. */
@@ -88,6 +93,7 @@ export function CommodityOverview({ v, onPick }: { v: CommoditiesView; onPick?: 
   const now = Date.parse(v.at) || Date.now();
   const rows = useMemo(() => overviewRows({ rows: v.prices.data?.rows ?? null, curves: v.curves.data ?? null, cot: v.cot.data ?? null, seasons: v.seasons.data ?? null, now }), [v, now]);
   const [sort, setSort] = useState<{ key: SortKey | null; dir: "asc" | "desc" }>({ key: null, dir: "desc" });
+  const [allCols, setAllCols] = useState(false);
   const shown = sort.key ? sortRows(rows, sort.key, sort.dir) : rows;
   const max = useMemo(() => Object.fromEntries(COLS.map((c) => [c.key, columnMax(rows, c.key, c.centre ?? 0)])) as Record<string, number>, [rows]);
   const click = (key: SortKey) => setSort((s) => (s.key === key ? { key, dir: s.dir === "desc" ? "asc" : "desc" } : { key, dir: key === "name" ? "asc" : "desc" }));
@@ -107,7 +113,7 @@ export function CommodityOverview({ v, onPick }: { v: CommoditiesView; onPick?: 
         Click a heading to sort, a row to jump to its card. Colour shows each column&apos;s biggest moves (green up, red down). Prices follow the live stream while a market trades; the changes are from daily closes.
       </p>
       <div className="mt-2 overflow-x-auto">
-        <table className="w-full min-w-[980px] text-left text-xs">
+        <table className={`w-full text-left text-xs ${allCols ? "min-w-[980px]" : "sm:min-w-[980px]"}`}>
           <thead className="text-muted">
             <tr>
               <th className="sticky left-0 z-10 bg-surface py-1 pr-2 font-normal" aria-sort={ariaSortOf(sort, "name")}>
@@ -115,7 +121,7 @@ export function CommodityOverview({ v, onPick }: { v: CommoditiesView; onPick?: 
               </th>
               <th className="px-2 py-1 text-right font-normal">Last</th>
               {COLS.map((c) => (
-                <th key={c.key} className="px-2 py-1 text-right font-normal" title={c.title} aria-sort={ariaSortOf(sort, c.key)}>
+                <th key={c.key} className={`px-2 py-1 text-right font-normal ${phoneCls(c.key, allCols)}`} title={c.title} aria-sort={ariaSortOf(sort, c.key)}>
                   <button type="button" className="min-h-8 whitespace-nowrap hover:text-fg" onClick={() => click(c.key)}>
                     {c.key === "seasonMedian" ? `${monthName}, past yrs` : c.label}
                     {arrow(c.key)}
@@ -127,7 +133,7 @@ export function CommodityOverview({ v, onPick }: { v: CommoditiesView; onPick?: 
           <tbody>
             {shown.map((r) => (
               <tr key={r.id} className="cursor-pointer border-t border-border hover:bg-surface-2" onClick={() => go(r.id)}>
-                <td className="sticky left-0 z-10 whitespace-nowrap bg-surface py-1 pr-2">
+                <td className="sticky left-0 z-10 max-w-[9rem] bg-surface py-1 pr-2 sm:max-w-none sm:whitespace-nowrap">
                   <button type="button" className="text-left hover:underline" onClick={(e) => { e.stopPropagation(); go(r.id); }}>
                     {r.name}
                   </button>
@@ -137,13 +143,16 @@ export function CommodityOverview({ v, onPick }: { v: CommoditiesView; onPick?: 
                   <LiveQuote id={r.yahoo} kind="futures" fallback={{ price: r.price, asOf: r.lastAt }} digits={r.dp} staleAge={false} />
                 </td>
                 {COLS.map((c) => (
-                  <Cell key={c.key} r={r} k={c.key} max={max[c.key] ?? 0} centre={c.centre} />
+                  <Cell key={c.key} r={r} k={c.key} max={max[c.key] ?? 0} centre={c.centre} extra={phoneCls(c.key, allCols)} />
                 ))}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      <button type="button" aria-expanded={allCols} onClick={() => setAllCols((on) => !on)} className="mt-2 min-h-11 rounded-lg border border-border px-3 text-sm text-muted hover:text-fg sm:hidden">
+        {allCols ? "Fewer columns" : `More columns (${COLS.length + 2} in all)`}
+      </button>
       <Fold summary="How this is worked out" hint="sources, read times and what each column is" className="mt-2" inset>
       <p className="text-[11px] text-muted">
         Changes from Yahoo Finance daily closes of each front-month future ({v.prices.readAt ? `read ${when(v.prices.readAt)}` : "not read yet"}); curve from the listed months ({v.curves.readAt ? `read ${when(v.curves.readAt)}` : "not read yet"}); roll yield = (front ÷ the month about a year later − 1), scaled to a year. Fund percentile: the share of CFTC weekly reports over three years with a lower managed-money net ({v.cot.readAt ? `read ${when(v.cot.readAt)}` : "not read yet"}). Past-years column: the median of up to ten past {monthName}s, a description, not a prediction. Missing figures show {DASH}.

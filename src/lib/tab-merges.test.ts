@@ -157,7 +157,7 @@ const M2: Record<number, { name: string; parts: Tab[] }> = {
   10: { name: "Screener", parts: ["screener", "setups"] },
 };
 
-test("merges 4, 7 and 10: the parts the review proposed, host first; 9 is not done yet", () => {
+test("merges 4, 7 and 10: the parts the review proposed, host first", () => {
   for (const [n, want] of Object.entries(M2)) {
     const f = TAB_FAMILIES.find((x) => x.proposal === Number(n));
     assert.ok(f, `proposal ${n}`);
@@ -165,9 +165,9 @@ test("merges 4, 7 and 10: the parts the review proposed, host first; 9 is not do
     assert.deepEqual(f!.parts.map((p) => p.tab), want.parts);
     for (const t of want.parts) assert.equal(menuIdOf(t), want.parts[0]);
   }
-  assert.equal(familyOf("strategic"), null, "proposal 9 waits for the shortages work");
-  assert.deepEqual(TAB_FAMILIES.map((f) => f.proposal).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8, 10]);
-  assert.equal(MENU_ITEMS.length, 45 - 8 - 5 + 1, "45 pages, 37 entries after m1, 32 after m2, plus the Glossary (plainread)");
+  // uiux7 (2026-12-13): proposal 9 is done now shortages is live; see the Strategic materials test below.
+  assert.deepEqual(TAB_FAMILIES.map((f) => f.proposal).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.equal(MENU_ITEMS.length, 45 - 8 - 5 - 1 + 1, "45 pages, 37 entries after m1, 32 after m2, 31 after proposal 9, plus the Glossary (plainread)");
 });
 
 test("Model lists says plainly that none of them passed, on every part", () => {
@@ -213,4 +213,20 @@ test("a part's group (breadcrumb, open menu group) is its family entry's group",
   assert.match(desk, /const here = NAV\.find\(\(group\) => group\.items\.some\(\(item\) => item\.id === menuIdOf\(tab\)\)\)/);
   assert.match(desk, /const groupLabel = groupOf\(menuIdOf\(tab\)\)/);
   assert.equal(NAV.find((g) => g.items.some((i) => i.id === menuIdOf("challenge")))!.label, "Find stocks");
+});
+
+// --- uiux7: proposal 9, Strategic materials into Commodities (shortages is live, 2026-12-13) ---
+test("proposal 9: Strategic materials is a part of Commodities; its id, aliases and sub-tabs still land on it", () => {
+  const f = familyOf("strategic");
+  assert.ok(f);
+  assert.equal(f!.proposal, 9);
+  assert.equal(f!.label, "Commodities");
+  assert.equal(f!.host, "commodities");
+  assert.deepEqual(f!.parts.map((p) => p.tab), ["commodities", "strategic"]);
+  assert.equal(menuIdOf("strategic"), "commodities");
+  assert.ok(isTab("strategic"), "the page itself stays");
+  assert.ok(!MENU_ITEMS.some((i) => i.id === "strategic"), "one menu entry for the family");
+  for (const asked of ["strategic", "strategic-materials", "minerals", "mines"]) assert.equal((resolveTab(asked) as { tab: Tab }).tab, "strategic", asked);
+  assert.equal(pageTitle("strategic"), "Commodities › Strategic materials");
+  assert.equal(familyTarget("commodities", ["strategic"]), "strategic");
 });
