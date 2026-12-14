@@ -1,0 +1,85 @@
+✔ gradeChecks: answered batches keep what was said (or missing), failed batches keep failed, unasked keep nothing (0.701708ms)
+✖ gradeBets keeps a check row for every market it asked, with what the exchange said (1737.038959ms)
+✖ the grading queue: never asked first, then the longest ago; pending waits an hour, open six hours (1371.995333ms)
+✖ runBetsGradeJob: nothing outside the write window; inside it grades, stamps kv and holds the grade-run claim (601.079333ms)
+✖ runBetsGradeJob steps aside while the collector is grading (its grade-run claim is under 3 minutes old) (594.070166ms)
+✖ health: the wait is split into waiting on us (alert after an hour) and waiting on the exchange (660.823792ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 1
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14973.664583
+
+✖ failing tests:
+
+test at src/lib/bets-grade.test.ts:59:1
+✖ gradeBets keeps a check row for every market it asked, with what the exchange said (1737.038959ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + {}
+  - {
+  -   'kalshi|K-GONE': 'missing/1',
+  -   'kalshi|K-PEND': 'pending/1',
+  -   'kalshi|K-YES': 'yes/1',
+  -   'polymarket|51': 'open/1'
+  - }
+  
+      at TestContext.<anonymous> (file:///Users/campbellaabbott/.config/pulse-desk/wt/betsnext/src/lib/bets-grade.test.ts:74:10)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: {},
+    expected: { 'kalshi|K-YES': 'yes/1', 'kalshi|K-PEND': 'pending/1', 'kalshi|K-GONE': 'missing/1', 'polymarket|51': 'open/1' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at src/lib/bets-grade.test.ts:77:1
+✖ the grading queue: never asked first, then the longest ago; pending waits an hour, open six hours (1371.995333ms)
+  AssertionError [ERR_ASSERTION]: https://api.elections.kalshi.com/trade-api/v2/markets?limit=100&tickers=K-PEND-RECENT,K-PEND-DUE,K-OLDASK,K-NEVER
+      at TestContext.<anonymous> (file:///Users/campbellaabbott/.config/pulse-desk/wt/betsnext/src/lib/bets-grade.test.ts:98:12)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at src/lib/bets-grade.test.ts:110:1
+✖ runBetsGradeJob: nothing outside the write window; inside it grades, stamps kv and holds the grade-run claim (601.079333ms)
+  TypeError: server.runBetsGradeJob is not a function
+      at TestContext.<anonymous> (file:///Users/campbellaabbott/.config/pulse-desk/wt/betsnext/src/lib/bets-grade.test.ts:118:30)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+
+test at src/lib/bets-grade.test.ts:137:1
+✖ runBetsGradeJob steps aside while the collector is grading (its grade-run claim is under 3 minutes old) (594.070166ms)
+  TypeError: server.runBetsGradeJob is not a function
+      at TestContext.<anonymous> (file:///Users/campbellaabbott/.config/pulse-desk/wt/betsnext/src/lib/bets-grade.test.ts:140:26)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+
+test at src/lib/bets-grade.test.ts:145:1
+✖ health: the wait is split into waiting on us (alert after an hour) and waiting on the exchange (660.823792ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  undefined !== 2
+  
+      at TestContext.<anonymous> (file:///Users/campbellaabbott/.config/pulse-desk/wt/betsnext/src/lib/bets-grade.test.ts:158:10)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

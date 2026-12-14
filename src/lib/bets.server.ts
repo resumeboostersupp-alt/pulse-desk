@@ -7,7 +7,7 @@ import type { Sql } from "@/lib/db";
 import { GAP_PAIRS_SQL } from "@/lib/bet-gap-sql";
 import { cashEarned, ruleFlags, rulesDiffer, walkPair, type Leg, type Level, type Step } from "@/lib/gap-math";
 import { fieldComplete, fieldLocked, findDeadlinePairs, findFieldYes, findThresholdPairs, pairLocked, type LockedRow, type StoredBet } from "@/lib/mispriced";
-import { asOfFor, BET_FIELDS_STATE_KEY, cleanBets, emptyRead, FIELD_RULE_SQL, eventsRead, fieldsDue, fieldsFresh, isBetFieldsState, type BetFieldsState, EXCHANGE_HOST, exchangeRefusals, getJson as fetchJson, gradeRows, isCover, isRefusal, kalshiStep, keptPause, keyHost, mayPrunePass, notePause, openOnExchange, parseKept, pastCeiling, pausesNow, polymarketGradeUrl, readKalshiMarkets, readPolymarketMarkets, staleListedIds, timeLeft } from "@/lib/bets-guard";
+import { asOfFor, BET_FIELDS_STATE_KEY, cleanBets, emptyRead, FIELD_RULE_SQL, eventsRead, fieldsDue, fieldsFresh, isBetFieldsState, type BetFieldsState, EXCHANGE_HOST, exchangeRefusals, getJson as fetchJson, gradeChecks, gradeRows, isCover, recheckSql, isRefusal, kalshiStep, keptPause, keyHost, mayPrunePass, notePause, openOnExchange, parseKept, pastCeiling, pausesNow, polymarketGradeUrl, readKalshiMarkets, readPolymarketMarkets, staleListedIds, timeLeft } from "@/lib/bets-guard";
 import { flushCounts, type Share } from "@/lib/exchange-pacer";
 
 const KALSHI = "https://api.elections.kalshi.com/trade-api/v2";
@@ -518,12 +518,16 @@ async function markBets(sql: Sql): Promise<string> {
  * after its real close and the exchange does not say it is still trading. A ceiling void is asked about again once a
  * week while it is inside the 200 days, and replaced if a result appears.
  */
-export async function gradeBets(sql: Sql, deadline = Date.now() + 25000): Promise<string> {
+export async function gradeBets(sql: Sql, deadline = Date.now() + 25000, opts: { perVenue?: number } = {}): Promise<string> {
+  const perVenue = Math.max(1, Math.min(300, Math.round(opts.perVenue ?? 300)));
   // Each exchange gets its own share of the queue, so bets one exchange will not answer about cannot fill it.
-  const due = await sql<{ venue: string; id: string; old: boolean; closes_at: string | null }>`
+  // betsnext 2026-12-14: the queue remembers what it asked (bet_grade_checks, migration 0109). Never-asked bets go
+  // first, then the longest ago; a bet the exchange says is pending waits an hour, one it says still trades six hours
+  // (RECHECK_HOURS). The order used to be random, so a bet could go unasked for many runs by chance.
+  const due = (await sql.query(`
     select venue, id, closes < now() - interval '14 days' as old, to_char(closes at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as closes_at from (
       select g.venue, g.id, coalesce(b.closes_at, g.marked) as closes,
-        row_number() over (partition by g.venue order by random()) as n
+        row_number() over (partition by g.venue order by c.asked_at asc nulls first, coalesce(b.closes_at, g.marked) desc) as n
       from (
         select m.venue, m.id, max(m.closes_at) as marked
         from (select venue, id, closes_at from bet_marks where closes_at > now() - interval '200 days'
@@ -543,9 +547,11 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000): Promis
             and not (r.yes is null and r.reason = 'ceiling' and r.checked_at < now() - interval '7 days'))
         group by m.venue, m.id) g
       left join bets b on b.venue = g.venue and b.id = g.id
+      left join bet_grade_checks c on c.venue = g.venue and c.id = g.id
       where coalesce(b.closes_at, g.marked) < now() - interval '2 hours'
-        and coalesce(b.closes_at, g.marked) > now() - interval '200 days') t
-    where n <= 300`;
+        and coalesce(b.closes_at, g.marked) > now() - interval '200 days'
+        and (c.asked_at is null or c.asked_at <= now() - (${recheckSql("c.verdict")}))) t
+    where n <= $1`, [perVenue])) as Array<{ venue: string; id: string; old: boolean; closes_at: string | null }>;
   if (!due.length) return "no closed bets to grade";
   await loadRefusals(sql);
   const read = emptyRead();
@@ -564,6 +570,8 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000): Promis
     if (j < poly.length) batches.push({ venue: "polymarket", ids: poly.slice(j, j + 40) });
   }
   const unasked = { kalshi: 0, polymarket: 0 };
+  // What became of each batch, for the queue's memory (gradeChecks): answered or failed; a batch never sent keeps nothing.
+  const outcomes: Array<{ venue: string; ids: string[]; outcome: "answered" | "failed" | "unasked" }> = [];
   for (const { venue, ids: batch } of batches) {
     if (refused[venue]) continue;
     if (timeLeft(deadline) <= 2000) {
@@ -579,6 +587,7 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000): Promis
       const markets = (body as { markets?: unknown } | null)?.markets;
       if (status !== 200 || !Array.isArray(markets)) {
         failed += 1;
+        outcomes.push({ venue, ids: batch, outcome: "failed" });
         continue;
       }
       // Only markets present in the reply get a verdict; a ticker left out of it says nothing.
@@ -593,10 +602,12 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000): Promis
       }
       if (status !== 200 || !Array.isArray(body)) {
         failed += 1;
+        outcomes.push({ venue, ids: batch, outcome: "failed" });
         continue;
       }
       readPolymarketMarkets(batch, body, read);
     }
+    outcomes.push({ venue, ids: batch, outcome: "answered" });
     for (const id of batch) asked.add(`${venue}|${id}`);
     await sleep(350);
   }
@@ -617,11 +628,80 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000): Promis
       [JSON.stringify(rows.map((r) => ({ venue: r.venue, id: r.id, yes: r.yes, reason: r.yes == null ? (r.reason ?? null) : null })))],
     );
   }
+  const checks = gradeChecks(outcomes, read);
+  if (checks.length) {
+    await sql.query(
+      `insert into bet_grade_checks (venue, id, asked_at, verdict, closes_at, asks)
+       select venue, id, now(), verdict, closes::timestamptz, 1 from jsonb_to_recordset($1::jsonb) as x(venue text, id text, verdict text, closes text)
+       on conflict (venue, id) do update set asked_at = excluded.asked_at, verdict = excluded.verdict,
+         closes_at = coalesce(excluded.closes_at, bet_grade_checks.closes_at), asks = bet_grade_checks.asks + 1`,
+      [JSON.stringify(checks)],
+    );
+    // Kept a little past the 200-day grading window; on the asked_at index, so cheap.
+    await sql.query(`delete from bet_grade_checks where asked_at < now() - interval '210 days'`);
+  }
   const settled = rows.filter((r) => r.yes != null).length;
   const late = unasked.kalshi + unasked.polymarket;
   const lateText = late ? `${late} not asked before the time ran out (${[unasked.kalshi ? `Kalshi ${unasked.kalshi}` : "", unasked.polymarket ? `Polymarket ${unasked.polymarket}` : ""].filter(Boolean).join(", ")})` : "";
   const why = [refused.kalshi ? "Kalshi refused a request" : "", refused.polymarket ? "Polymarket refused a request" : "", failed ? `${failed} request${failed === 1 ? "" : "s"} went unanswered` : "", lateText].filter(Boolean).join(", ");
   return `bets graded ${settled} of ${due.length} closed${rows.length - settled ? `, ${rows.length - settled} recorded as void` : ""}${why ? `; ${why}` : ""}`;
+}
+
+// ------------------------------------------------------------------ the grading job (betsnext 2026-12-14)
+// Grading had a 12-second share of the collector's bets step and was skipped outright when the step ran short; the
+// collector was starved in 66 of 362 runs a week and grading was skipped 177 times (actionsgreen). The job below runs
+// gradeBets alone, with its own time, from its own GitHub workflow (bets-grade.yml, through /api/jobs?mode=bets-grade),
+// so the backlog no longer depends on the shared collector. Same queue, batches, pace and refusal rules as before: it
+// asks no exchange anything the collector would not, and never at the same time as the collector's own grading.
+
+/** The kv row the job writes after each call: when, and its note. The collector's grade step reads it (fallback rule). */
+export const GRADE_JOB_KEY = "bets-grade-job";
+/** One grading job call at a time (a lease in kv, run-lock.ts), stale after two minutes. */
+export const GRADE_JOB_LEASE = "bets-grade-lease";
+/** The most one call grades for: well inside the host's 300 s and the database window. */
+export const GRADE_JOB_MS = 50_000;
+/** The collector grades only when the job has not graded for this long (the fallback). */
+export const GRADE_JOB_FRESH_MIN = 65;
+
+const inGradeWindow = (ms: number): boolean => new Date(ms).getUTCMinutes() % 30 < 10;
+const gradeWindowEnd = (ms: number): number => {
+  const d = new Date(ms);
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes() - (d.getUTCMinutes() % 30) + 10, 0);
+};
+
+export type GradeJobRun = { ok: boolean; ran: boolean; note: string; ms: number };
+
+/** Whether the grading job graded in the last GRADE_JOB_FRESH_MIN minutes (the collector then leaves grading to it). */
+export async function gradingJobRecent(sql: Sql): Promise<boolean> {
+  const [row] = await sql.query<{ fresh: boolean }>(`select at > now() - make_interval(mins => $2::int) as fresh from kv where key = $1`, [GRADE_JOB_KEY, GRADE_JOB_FRESH_MIN]).catch(() => [] as Array<{ fresh: boolean }>);
+  return row?.fresh === true;
+}
+
+/**
+ * One call of the grading job: only inside the database's write window (the first ten minutes of each half hour), never
+ * while the collector is grading (its grade-run claim under three minutes old and not the job's own), one call at a
+ * time. Grades for up to GRADE_JOB_MS or until ten seconds before the window shuts, then sets the grade-run claim so
+ * the collector's grade step waits five minutes, and stamps GRADE_JOB_KEY.
+ */
+export async function runBetsGradeJob(sql: Sql, nowMs = Date.now()): Promise<GradeJobRun> {
+  const t0 = Date.now();
+  const done = (ran: boolean, note: string, ok = true): GradeJobRun => ({ ok, ran, note, ms: Date.now() - t0 });
+  if (!inGradeWindow(nowMs)) return done(false, "outside the database's write window (the first ten minutes of each half hour): nothing done");
+  const [held] = await sql.query<{ busy: boolean }>(`select at > now() - interval '3 minutes' and value <> '"job"'::jsonb as busy from kv where key = 'grade-run'`);
+  if (held?.busy === true) return done(false, "the collector is grading now; the next call grades");
+  const { claimRun, finishRun } = await import("./run-lock.ts");
+  const holder = `bets-grade ${t0}-${Math.floor(Math.random() * 1e6)}`;
+  if (!(await claimRun(sql, { key: GRADE_JOB_LEASE, holder, staleMinutes: 2 }))) return done(false, "another grading call is running");
+  try {
+    await sql.query(`insert into kv (key, value, at) values ('grade-run', '"job"'::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`);
+    const until = Math.min(Date.now() + GRADE_JOB_MS, gradeWindowEnd(nowMs) - 10_000 + (Date.now() - nowMs));
+    const note = await gradeBets(sql, until).catch((e: unknown) => `grading failed: ${e instanceof Error ? e.message : "unknown"}`);
+    await sql.query(`insert into kv (key, value, at) values ('grade-run', '"job"'::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`);
+    await sql.query(`insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`, [GRADE_JOB_KEY, JSON.stringify({ note, ms: Date.now() - t0 })]);
+    return done(true, note, !/failed|refused/.test(note));
+  } finally {
+    await finishRun(sql, holder, GRADE_JOB_LEASE);
+  }
 }
 
 /** Kalshi's fee on one contract bought at this price, rounded up to the cent as an order is (audit M12). */

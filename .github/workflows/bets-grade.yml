@@ -1,0 +1,53 @@
+name: Bets grading
+
+# Grades closed Kalshi and Polymarket bets on its own (betsnext 2026-12-14). Grading used to be a 12-second share of
+# the collector's bets step and was skipped whenever the collector ran short (177 times in a week), so closed bets waited
+# days for a result. This job calls the site's grading job (/api/jobs?mode=bets-grade, up to 50 s a call) up to three
+# times at the start of each half hour, inside the database's write window (the first ten minutes of each half hour)
+# and finished before the Watch (collect.yml) starts at :07 and :37. The site asks the exchanges exactly as the
+# collector did (same batches, pace and refusal rules), never while the collector is grading, one call at a time.
+# The collector's own grade step runs only when this job has not graded for 65 minutes (the fallback).
+on:
+  schedule:
+    - cron: "2,32 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bets-grade
+  cancel-in-progress: false
+
+jobs:
+  grade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Grade while the write window is open (up to 3 calls, done before :07)
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          calls=0
+          : > notes.txt
+          while [ $calls -lt 3 ] && [ $(( $(date -u +%M | sed 's/^0//') % 30 )) -lt 6 ]; do
+            code=$(curl -sS -o run.json -w "%{http_code}" --max-time 70 -A "github-actions-bets-grade" \
+              -H "Authorization: Bearer $CRON_SECRET" \
+              "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=bets-grade" || echo 000)
+            calls=$((calls + 1))
+            echo "call $calls: HTTP $code"
+            head -c 1000 run.json 2>/dev/null; echo
+            echo "call $calls (HTTP $code): $(jq -r '.note // "no note"' run.json 2>/dev/null)" >> notes.txt
+            if [ "$code" != "200" ]; then break; fi
+            if [ "$(jq -r '.ran' run.json 2>/dev/null)" != "true" ]; then break; fi
+            # Nothing left to ask, or an exchange refused: stop until the next half hour.
+            if jq -r '.note' run.json 2>/dev/null | grep -qE "no closed bets to grade|refused"; then break; fi
+          done
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "## Bets grading"
+            if [ ! -s notes.txt ]; then echo "No call was made: the job started outside the write window (minutes 0-5 and 30-35 UTC)."; exit 0; fi
+            sed 's/^/- /' notes.txt
+          } >> "$GITHUB_STEP_SUMMARY"
