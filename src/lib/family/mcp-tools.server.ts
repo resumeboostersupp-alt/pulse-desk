@@ -5,6 +5,7 @@
 //
 // Every import is dynamic and inside a handler, so this file loads without the bundler (tests list the tools).
 import { type Tool, type ToolResult, ToolInputError } from "./mcp.server.ts";
+import { reachTools } from "./reach-tools.server.ts";
 
 const READ_ONLY = "Read-only: it reads data Pulse Desk already shows; it cannot trade, order or change anything. Information only, not advice.";
 
@@ -266,5 +267,6 @@ export const FAMILY_TOOLS: Tool[] = [
       const view = await (await import("@/lib/health-daily.functions")).loadDailyHealthView();
       return { data: view, caveats: ["This is the stored result of the last daily check (see at and ageHours), not a fresh run."] };
     },
-  },
+  },  // reach (nextlevel bet 11): the token's own person's My day and alerts.
+  ...reachTools(async () => (await import("@/lib/db")).getSql()),
 ];
