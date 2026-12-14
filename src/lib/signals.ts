@@ -1,3 +1,4 @@
+import { RSI_FLAT } from "./rsi-flat.ts";
 import { fmtSignedPct } from "../components/ui/format.ts";
 // A "state" here is a description of where price sits against its averages.
 // Nothing in this file is an order. No rule here has earned the word "enter":
@@ -88,7 +89,7 @@ function rsiAt(values: number[], end: number, n = 14): number | null {
     if (d >= 0) gain += d;
     else loss -= d;
   }
-  if (loss === 0) return 100;
+  if (loss === 0) return gain === 0 ? RSI_FLAT : 100; // a flat window: owner default (rsi-flat.ts)
   const rs = gain / n / (loss / n);
   return 100 - 100 / (1 + rs);
 }

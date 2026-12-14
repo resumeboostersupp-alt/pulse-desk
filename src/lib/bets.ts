@@ -290,7 +290,10 @@ export function fromKalshi(event: KalshiEvent): Bet[] {
         // Kalshi gives yesterday's quote. Only a real two-sided quote a day ago counts: with none, the last trade may be
         // weeks old, and measuring against it would report a move that did not happen today.
         const before = quoteOf(unit(m.previous_yes_bid_dollars), unit(m.previous_yes_ask_dollars), null);
-        return price != null && before != null ? price - before : null;
+        // Today's side measured the same way, a two-sided mid (dataaudit3 B2): a last trade held in a wide quote against
+        // yesterday's mid read a move that was not in the quote.
+        const nowMid = quoteOf(bid, ask, null);
+        return nowMid != null && before != null ? nowMid - before : null;
       })(),
     });
   }

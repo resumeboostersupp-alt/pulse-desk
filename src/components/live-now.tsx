@@ -470,7 +470,7 @@ function CryptoLive({ now, prices, moves15 }: { now: number; prices: ReadonlyMap
             <div key={c.coin} className="min-w-0 bg-surface px-4 py-2 text-sm sm:px-5">
               <p className="flex flex-wrap items-baseline gap-x-2"><strong>{c.coin}</strong><span className="tabular-nums">{price(p?.price)}</span><span className={`tabular-nums ${tone(p?.change)}`}>{p2(p?.change)} 24 h</span><span className={`text-xs tabular-nums ${tone(m15)}`}>{p2(m15)} 15 min</span>{c.big && <Pill tone="down">Liquidation-sized</Pill>}</p>
               <p className="text-xs text-muted">Funding (8 h): {c.funding.length ? c.funding.map((f) => `${f.venue} ${p2(f.rate8h, 4)}`).join(" · ") : "–"}</p>
-              <p className="text-xs text-muted">Open interest {usd(c.oiUsd)} · week {p2(c.oiChangeWeek, 1)}</p>
+              <p className="text-xs text-muted">Open interest {usd(c.oiUsd)}{c.oiVenue ? ` (${c.oiVenue})` : ""} · week {p2(c.oiChangeWeek, 1)}{c.oiChangeWeek != null ? " (OKX)" : ""}</p>
               <p className="text-xs text-muted">{c.liq ? `Forced closes over ${c.liq.minutes} min: longs ${usd(c.liq.longUsd)}, shorts ${usd(c.liq.shortUsd)}; largest ${usd(c.liq.largestUsd)} ${c.liq.largestSide ?? ""}${c.liq.newest ? `, newest ${stamp(Date.parse(c.liq.newest), now)}` : ""}` : "Forced closes: –"}</p>
             </div>
           );

@@ -10,6 +10,7 @@
 //  - A row without a figure fails any rule on that figure (it is left out, never read as zero), and the page says how
 //    many rows have each figure.
 
+import { RSI_FLAT } from "./rsi-flat.ts";
 export type ScreenKind = "stock" | "etf" | "coin" | "fx" | "future" | "world";
 export const KINDS: ReadonlyArray<{ id: ScreenKind; label: string; plain: string }> = [
   { id: "stock", label: "US stocks", plain: "Companies listed in the US" },
@@ -505,7 +506,7 @@ export function screenCsv(rows: readonly SnapRow[], cols: readonly FieldId[], va
 /** RSI from the last 14 close-to-close changes, simple averages. Null with fewer than 14 changes or no movement. */
 export function rsiFrom(avgGain: number | null, avgLoss: number | null): number | null {
   if (!fin(avgGain) || !fin(avgLoss)) return null;
-  if (avgGain === 0 && avgLoss === 0) return null;
+  if (avgGain === 0 && avgLoss === 0) return RSI_FLAT; // flat window: owner default (rsi-flat.ts)
   if (avgLoss === 0) return 100;
   return 100 - 100 / (1 + avgGain / avgLoss);
 }
