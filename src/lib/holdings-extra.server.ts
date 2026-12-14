@@ -16,6 +16,8 @@ export type HoldingExtra = {
   beat: { chance: number; madeAt: string; forQuarter: string | null } | null;
   /** The site's lists naming the stock, in one sentence, or null. */
   lists: string | null;
+  /** Splits on file (new shares per old, by day), so "since paid" is worked on today's share basis (dataaudit9 stage B). */
+  splits?: Array<{ day: string; factor: number }>;
 };
 export type HoldingsExtra = { rows: Record<string, HoldingExtra>; beatVerdict: string | null; at: string };
 
@@ -79,6 +81,22 @@ export async function loadHoldingsExtra(symbolsIn: string[], now: number = Date.
             }
           })();
           rows[r.subject].beat = { chance, madeAt, forQuarter: typeof d?.forQuarter === "string" ? d.forQuarter : null };
+        }
+      })().catch(() => undefined),
+      (async () => {
+        // dataaudit9 stage B: the splits the site holds (Marketstack's splits table and the Dividends tab's Yahoo
+        // splits, as the Congress tab reads them); splitFactorAfter treats one split dated twice as one.
+        const found = await db<{ symbol: string; day: string; factor: number }>`
+          select symbol, day::text as day, factor from marketstack_splits where symbol = any(${symbols}::text[]) and factor > 0
+          union all
+          select replace(p.symbol, '-', '.'), e->>'day', (e->>'ratio')::float8
+            from dividend_profiles p, jsonb_array_elements(case when jsonb_typeof(p.splits) = 'array' then p.splits else '[]'::jsonb end) e
+            where replace(p.symbol, '-', '.') = any(${symbols}::text[])`;
+        for (const r of found) {
+          const s = String(r.symbol).toUpperCase();
+          const factor = Number(r.factor);
+          if (!rows[s] || !(factor > 0) || !/^\d{4}-\d{2}-\d{2}/.test(String(r.day))) continue;
+          (rows[s].splits ??= []).push({ day: String(r.day).slice(0, 10), factor });
         }
       })().catch(() => undefined),
       (async () => {
