@@ -22,6 +22,7 @@ import {
   type Span,
 } from "@/lib/desk-layout";
 import { cycleMs } from "@/components/ui/read-at-text";
+import { useAgeClock } from "@/components/ui/read-at";
 import { useCardShown, usePageView } from "@/components/ui/page-views";
 import { foldsInAll, nextBuilt, viewForCard } from "@/lib/page-views";
 import type { Tab } from "@/lib/nav";
@@ -159,16 +160,12 @@ export function DeskGrid({ tab, children, className = "", label }: { tab: string
 
 /** The freshness chip on its own (cards, KPI tiles). */
 export function FreshChip({ at, every, live, delayMin, className = "" }: { at?: number | string | null; every?: string; live?: boolean; delayMin?: number | null; className?: string }) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 30_000);
-    return () => clearInterval(t);
-  }, []);
+  const now = useAgeClock(at);
   const s = freshnessChip({ at, everyMs: every ? cycleMs(every) : null, live, delayMin, now });
   if (!s) return null;
-  const dot = { live: "bg-up motion-safe:animate-pulse", ok: "bg-up", delayed: "bg-warn", stale: "bg-down" }[s.tone];
+  const dot = { live: "bg-up motion-safe:animate-pulse", ok: "bg-up", late: "bg-warn", delayed: "bg-warn", stale: "bg-down" }[s.tone];
   return (
-    <span className={`fresh-chip ${s.tone === "stale" ? "text-down" : s.tone === "delayed" ? "text-warn" : "text-muted"} ${className}`} title={s.title} suppressHydrationWarning>
+    <span data-asof={s.tone === "stale" ? "red" : s.tone === "late" ? "amber" : "fresh"} className={`fresh-chip ${s.tone === "stale" ? "text-down" : s.tone === "delayed" || s.tone === "late" ? "text-warn" : "text-muted"} ${className}`} title={s.title} suppressHydrationWarning>
       <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${dot}`} />
       {s.text}
     </span>
