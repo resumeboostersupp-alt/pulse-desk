@@ -27,6 +27,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   check:
@@ -45,6 +46,13 @@ jobs:
           v=$(node -p "require('./package-lock.json').packages['node_modules/playwright'].version")
           npm install --no-save --no-package-lock --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" "playwright@$v"
           "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+      - name: The last finished run's report (for the completeness trend; none is fine)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh run list -R "$GITHUB_REPOSITORY" -w live-check.yml -s completed -L 10 --json databaseId,conclusion -q '[.[] | select(.conclusion == "success" or .conclusion == "failure")][0].databaseId')
+          if [ -n "$id" ]; then gh run download "$id" -R "$GITHUB_REPOSITORY" -n live-check -D "$RUNNER_TEMP/previous" || true; fi
       - name: Load every page
         env:
           SMOKE_EXPECT: ${{ github.event_name == 'status' && github.event.sha || '' }}
@@ -52,6 +60,7 @@ jobs:
           SMOKE_PLAYWRIGHT: ${{ runner.temp }}/pw
           SMOKE_REFUSED_SCOPE: everywhere
           SMOKE_CONCURRENCY: "4"
+          SMOKE_PREVIOUS: ${{ runner.temp }}/previous/report.json
           SMOKE_POST: ${{ github.event.inputs.only && '0' || '1' }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: node --experimental-strip-types scripts/smoke.mjs

@@ -69,6 +69,82 @@ export function textProblems(text) {
   return out;
 }
 
+// Completeness (tabs3, owner 2026-12-14: "all the data looks incomplete in the new tabs"): the share of table cells
+// and figure slots on a page that show no value ("—", blank, "n/a", "not yet"). A page or a column above the line is
+// a soft finding (never fails the run): the cause may be honest (no data exists) and is then said in words instead.
+
+/** A page whose share of empty cells is above this (with at least COMPLETE_MIN_CELLS cells) is a soft finding. */
+export const COMPLETE_SOFT_SHARE = 0.2;
+export const COMPLETE_MIN_CELLS = 20;
+/** A column with no value in any of at least this many rows is a soft finding. */
+export const COMPLETE_EMPTY_COLUMN_ROWS = 5;
+
+const MISSING = /^(?:[—–-]{1,2}|n\/?a|not yet|none|unknown|\?|…|\.\.\.|—\s*%|[—–-]\s*[—–-])$/i;
+
+/** Whether a cell or figure shows no value: blank, a dash, "n/a", "not yet", "none", "unknown", "?". */
+export function isMissingCell(text) {
+  const t = String(text ?? "").replace(/\s+/g, " ").trim();
+  return t === "" || MISSING.test(t);
+}
+
+/**
+ * One load's completeness from what the page showed: `tables` [{ section, headers: [text], rows: [[text]] }] and
+ * `slots` [{ section, label, value }] (figures outside tables: a label and its value). Returns the counts, the share
+ * empty, and per column (and per slot label) how many rows show nothing.
+ */
+export function completenessOf(rec) {
+  const columns = [];
+  let cells = 0;
+  let empty = 0;
+  for (const t of rec?.tables ?? []) {
+    const rows = (t.rows ?? []).filter((r) => Array.isArray(r) && r.length);
+    if (!rows.length) continue;
+    const width = Math.max(...rows.map((r) => r.length));
+    for (let c = 0; c < width; c++) {
+      let n = 0;
+      let e = 0;
+      for (const r of rows) {
+        if (c >= r.length) continue;
+        n++;
+        if (isMissingCell(r[c])) e++;
+      }
+      // A column with no header text that is empty everywhere is a layout column (a star, a chevron): not data.
+      const name = String(t.headers?.[c] ?? "").replace(/\s+/g, " ").trim();
+      if (!name && e === n) continue;
+      cells += n;
+      empty += e;
+      columns.push({ section: String(t.section ?? "").slice(0, 80), column: name.slice(0, 60) || `column ${c + 1}`, rows: n, empty: e });
+    }
+  }
+  const bySlot = new Map();
+  for (const s of rec?.slots ?? []) {
+    const key = `${String(s.section ?? "").slice(0, 80)}\u0000${String(s.label ?? "").replace(/\s+/g, " ").trim().slice(0, 60)}`;
+    const cur = bySlot.get(key) ?? { section: String(s.section ?? "").slice(0, 80), column: String(s.label ?? "").replace(/\s+/g, " ").trim().slice(0, 60) || "a figure", rows: 0, empty: 0, slot: true };
+    cur.rows++;
+    if (isMissingCell(s.value)) cur.empty++;
+    bySlot.set(key, cur);
+  }
+  for (const c of bySlot.values()) {
+    cells += c.rows;
+    empty += c.empty;
+    columns.push(c);
+  }
+  return { cells, empty, share: cells ? empty / cells : 0, columns };
+}
+
+/** The soft findings completeness gives one load (wide loads only: the phone shows the same data, fewer columns). */
+export function completenessFindings(rec) {
+  if (rec?.viewport && rec.viewport !== "wide") return [];
+  const c = completenessOf(rec);
+  const out = [];
+  if (c.cells >= COMPLETE_MIN_CELLS && c.share > COMPLETE_SOFT_SHARE) {
+    const worst = [...c.columns].filter((x) => x.empty).sort((a, b) => b.empty - a.empty).slice(0, 3).map((x) => `${x.column} ${x.empty}/${x.rows}`);
+    out.push(`${Math.round(c.share * 100)}% of ${c.cells} cells show no value (most: ${worst.join(", ")})`);
+  }
+  for (const col of c.columns) if (!col.slot && col.rows >= COMPLETE_EMPTY_COLUMN_ROWS && col.empty === col.rows) out.push(`column "${col.column}"${col.section ? ` in "${col.section}"` : ""} shows no value in any of ${col.rows} rows`);
+  return out;
+}
+
 /** The host of an address, lower-case; "" when it is not one. */
 export function hostOf(url) {
   try {
@@ -140,6 +216,7 @@ export function judgeLoad(rec) {
   for (const u of rec.outside429 ?? []) add(soft, "outside-429", `an outside host answered 429 and was not asked again this run: ${u}`);
   for (const e of rec.emptyStates ?? []) add(soft, "empty", `a section is empty: ${e}`);
   for (const s of rec.missingSections ?? []) add(soft, "missing-section", `a section the site map lists is not on the page: ${s}`);
+  for (const t of completenessFindings(rec)) add(soft, "incomplete", t);
   if (rec.firstContentMs == null && !rec.navError) add(soft, "slow", "no first content seen");
   else if (rec.firstContentMs > SLOW_FIRST_CONTENT_MS) add(soft, "slow", `first content after ${(rec.firstContentMs / 1000).toFixed(1)} s`);
   return { hard, soft };
@@ -167,7 +244,7 @@ const pct = (xs, q) => {
  * The run's summary, small enough to keep on the site (kv "live-check", src/lib/live-check.ts cleans it again):
  * level red on any failing hard finding, amber on soft findings or expired allowlist entries, else green.
  */
-export function summarize(records, { at, build, expected, buildMatched, allow, durationMs, runUrl, pages }) {
+export function summarize(records, { at, build, expected, buildMatched, allow, durationMs, runUrl, pages, previous }) {
   const failing = [];
   const allowed = [];
   const soft = [];
@@ -186,6 +263,7 @@ export function summarize(records, { at, build, expected, buildMatched, allow, d
   }
   const firsts = records.map((r) => r.firstContentMs).filter((n) => typeof n === "number");
   const level = failing.length ? "red" : soft.length || allow.expired.length || allow.bad.length ? "amber" : "green";
+  const completeness = completenessSummary(records, previous);
   const byKind = (list) => list.reduce((acc, f) => ((acc[f.kind] = (acc[f.kind] ?? 0) + 1), acc), {});
   return {
     at,
@@ -207,14 +285,46 @@ export function summarize(records, { at, build, expected, buildMatched, allow, d
     runUrl: runUrl ?? null,
     outsideRequests: Object.fromEntries(Object.entries(outside).sort((a, b) => b[1] - a[1]).slice(0, 15)),
     socketsHeld: Object.fromEntries(Object.entries(held).sort((a, b) => b[1] - a[1]).slice(0, 10)),
+    completeness,
     failures: failing.slice(0, 25).map(({ where, kind, text }) => ({ where, kind, text })),
     _all: { failing, allowed, soft },
   };
 }
 
+/**
+ * Completeness over the run's wide loads: cells, empty, share, and per page (target id) its share, with the change
+ * since `previous` (an earlier summary's completeness, or its pages map) when given: the trend the report shows.
+ */
+export function completenessSummary(records, previous) {
+  const pages = {};
+  let cells = 0;
+  let empty = 0;
+  for (const rec of records) {
+    if (rec.viewport && rec.viewport !== "wide") continue;
+    const c = completenessOf(rec);
+    if (!c.cells) continue;
+    cells += c.cells;
+    empty += c.empty;
+    pages[rec.target] = { cells: c.cells, empty: c.empty, share: Math.round(c.share * 1000) / 1000 };
+  }
+  const prevPages = previous?.pages ?? null;
+  const prevShare = typeof previous?.share === "number" ? previous.share : null;
+  const share = cells ? Math.round((empty / cells) * 1000) / 1000 : 0;
+  const worst = Object.entries(pages)
+    .filter(([, p]) => p.cells >= COMPLETE_MIN_CELLS)
+    .sort((a, b) => b[1].share - a[1].share)
+    .slice(0, 15)
+    .map(([target, p]) => ({ target, ...p, before: prevPages?.[target]?.share ?? null }));
+  return { cells, empty, share, before: prevShare, worst, pages };
+}
+
 /** The summary without the full lists (what is posted to the site). */
 export function forSite(summary) {
   const { _all, ...rest } = summary;
+  if (rest.completeness) {
+    const { pages: _pages, ...c } = rest.completeness;
+    rest.completeness = c;
+  }
   return rest;
 }
 
@@ -239,6 +349,15 @@ export function markdown(summary) {
     for (const f of list.slice(0, 400)) lines.push(`| ${f.where} | ${f.kind} | ${String(f.text).replace(/\|/g, "\\|")}${extra ? ` | ${f.reason} (until ${f.expires})` : ""} |`);
     if (list.length > 400) lines.push(`| … | | ${list.length - 400} more in the JSON report |`);
   };
+  const c = summary.completeness;
+  if (c && c.cells) {
+    const p = (x) => `${(x * 100).toFixed(1)}%`;
+    lines.push("", "## Completeness", "", `${p(c.share)} of ${c.cells} table cells and figures on the wide pages show no value ("—", blank, "n/a", "not yet")${c.before != null ? `; ${p(c.before)} last run` : ""}.`);
+    if (c.worst?.length) {
+      lines.push("", "| Page | Cells | Empty | Share | Last run |", "|---|---|---|---|---|");
+      for (const w of c.worst) lines.push(`| ${w.target} | ${w.cells} | ${w.empty} | ${p(w.share)} | ${w.before == null ? "" : p(w.before)} |`);
+    }
+  }
   table("Failing", all.failing);
   table("Excused by the allowlist", all.allowed, true);
   table("To look at (never fails the run)", all.soft);
