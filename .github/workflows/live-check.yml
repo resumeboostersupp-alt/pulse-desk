@@ -64,6 +64,21 @@ jobs:
           SMOKE_POST: ${{ github.event.inputs.only && '0' || '1' }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: node --experimental-strip-types scripts/smoke.mjs
+      # clientwatch (12-14): the same site with the service worker ALLOWED (the main run blocks it), a returning visitor's
+      # second load on four key pages; signed in too when the repository has a SMOKE_FAMILY_COOKIE secret. Its report is
+      # not posted to the site (the main run's summary stays the site's "Last live check"); a failure fails the job.
+      - name: Key pages under the service worker
+        if: always()
+        env:
+          SMOKE_SW: "1"
+          SMOKE_OUT: live-check/sw
+          SMOKE_EXPECT: ${{ github.event_name == 'status' && github.event.sha || '' }}
+          SMOKE_PLAYWRIGHT: ${{ runner.temp }}/pw
+          SMOKE_REFUSED_SCOPE: everywhere
+          SMOKE_CONCURRENCY: "2"
+          SMOKE_POST: "0"
+          SMOKE_FAMILY_COOKIE: ${{ secrets.SMOKE_FAMILY_COOKIE }}
+        run: node --experimental-strip-types scripts/smoke.mjs
       - name: Keep the report
         if: always()
         uses: actions/upload-artifact@v7

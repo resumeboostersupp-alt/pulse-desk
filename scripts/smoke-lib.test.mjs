@@ -220,3 +220,21 @@ test("layoutFindings: sideways scroll, text past the edge and text over text; no
   assert.match(f[1], /"Price" and "Day" are drawn over each other \(60% of the smaller\)/);
   assert.match(layoutFindings({ width: 375, scrollWidth: 375, overflow: [{ text: "x", right: 380 }], overlaps: [] })[0], /past the right edge/);
 });
+
+// clientwatch (12-14): the service-worker variant and the "never started" finding.
+test("the service-worker variant loads the four key pages, signed in under its own ids", async () => {
+  const { swTargets } = await import("./smoke-lib.mjs");
+  assert.deepEqual(swTargets().map((t) => t.path), ["/", "/?tab=futures", "/?tab=bets", "/?tab=markets&s=AAPL&k=equity"]);
+  assert.ok(swTargets(true).every((t) => t.id.startsWith("sw-in:")));
+});
+
+test("a page that drew but never started, or showed the stale bar, fails; an older build without the mark does not", async () => {
+  const { judgeLoad } = await import("./smoke-lib.mjs");
+  const base = { target: "sw:today", viewport: "wide", status: 200, textLength: 5000, text: "fine", firstContentMs: 900 };
+  const kinds = (rec) => judgeLoad(rec).hard.map((f) => f.kind);
+  assert.deepEqual(kinds({ ...base, started: false }), ["not-started"]);
+  assert.deepEqual(kinds({ ...base, started: true, staleBar: true, swControlled: true }), ["stale-bar"]);
+  assert.match(judgeLoad({ ...base, staleBar: true, swControlled: true }).hard[0].text, /under the service worker/);
+  assert.deepEqual(kinds({ ...base, started: undefined }), []);
+  assert.deepEqual(kinds({ ...base, started: true }), []);
+});
