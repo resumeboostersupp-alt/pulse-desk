@@ -23,7 +23,7 @@ import { entryResults } from "@/lib/entry-results";
 import { crowdSettlement } from "@/lib/bets-guard";
 // scoredBoardQuotes is the board as it stood before it was widened on 2026-12-05: the prices stored and the entry and
 // exit levels written here cover the same markets as before.
-import { buildBoard, loadBtcPulse, scoredBoardQuotes } from "@/lib/market.functions";
+import { buildBoardRead, loadBtcPulse, scoredBoardQuotes } from "@/lib/market.functions";
 import { loadNfl } from "@/lib/nfl.functions";
 import { FACTORS, topTenth } from "@/lib/factors";
 import { points, POSITIONS, type Line, type Pos } from "@/lib/nfl-model";
@@ -124,7 +124,9 @@ async function collectNfl(sql: Sql): Promise<string> {
 /** Once a day per contract: the crowd's price for every event contract on the board, and ours beside it. */
 async function collectCrowd(sql: Sql): Promise<string> {
   // Climate cards are skipped below, so they are not built (apiaudit 2026-12-08: ~60 wasted requests a run).
-  const cards = await buildBoard({ climate: false });
+  // A Kalshi group whose read failed is named in the note (betsnext2, debugall C1), not counted as "no markets".
+  const { cards, unread } = await buildBoardRead({ climate: false });
+  const { unreadNote } = await import("@/lib/board-reads");
   const day = new Date().toISOString().slice(0, 10);
   const rows: EstimateRow[] = [];
   for (const card of cards) {
@@ -182,7 +184,8 @@ async function collectCrowd(sql: Sql): Promise<string> {
     }
   }
   await writeEstimates(sql, rows);
-  return `crowd ${rows.length}`;
+  const missed = unreadNote("Kalshi", unread);
+  return `crowd ${rows.length}${missed ? `; ${missed}` : ""}`;
 }
 
 /** Six months of daily highs, lows and closes per market, with each bar's date. One request each, a few at a time. */
