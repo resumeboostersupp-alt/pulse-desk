@@ -26,12 +26,14 @@ import {
   parseCommodityCot,
   monthEnds,
   parseSpark,
+  parseSparkPrints,
   priceRows,
   seasonality,
   sparkUrl,
   type CotRead,
   type Curve,
   type PriceRow,
+  type SparkPrint,
   type Season,
   type SpreadStat,
 } from "./outside/commodities.ts";
@@ -113,6 +115,17 @@ export async function sparkAll(get: Getter, symbols: string[], range: "5d" | "2y
   return out;
 }
 
+/** Latest prints (price, previous close, trade time) for many symbols: one-day spark answers, twenty a request. */
+export async function sparkPrintsAll(get: Getter, symbols: string[]): Promise<Map<string, SparkPrint>> {
+  const out = new Map<string, SparkPrint>();
+  const parts = chunks(symbols);
+  for (let i = 0; i < parts.length; i += 2) {
+    const got = await Promise.all(parts.slice(i, i + 2).map((c) => getJson(get, sparkUrl(c, "1d", "1d"), yahoo)));
+    for (const g of got) for (const [k, v] of parseSparkPrints(g)) out.set(k, v);
+  }
+  return out;
+}
+
 // ------------------------------------------------------------------ the feeds
 
 export type PricesData = { rows: PriceRow[]; spreads: SpreadStat[] };
@@ -121,9 +134,13 @@ export function loadCommodityPrices(deps: FeedDeps = {}): Promise<FeedView<Price
   return loadFeed<PricesData>({
     key: "feed:commod-prices", source: "Yahoo Finance (front-month futures)", refreshMs: 30 * MIN, budgetMs: 12000,
     read: async (get) => {
-      const closes = await sparkAll(get, COMMODITIES.map((c) => c.yahoo), "2y", "1d");
+      const symbols = COMMODITIES.map((c) => c.yahoo);
+      const closes = await sparkAll(get, symbols, "2y", "1d");
       if (!closes.size) return null;
-      return { rows: priceRows(closes), spreads: buildSpreads(closes) };
+      // Each market's latest print and previous close (two small requests), to join a contract roll at the newest bar
+      // (commodities3); without them the bars stand as read.
+      const prints = await sparkPrintsAll(get, symbols).catch(() => null);
+      return { rows: priceRows(closes, prints, Date.now()), spreads: buildSpreads(closes) };
     },
   }, deps);
 }

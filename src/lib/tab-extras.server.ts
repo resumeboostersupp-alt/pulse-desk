@@ -18,7 +18,7 @@ import { CFTC_LEGACY_DATASET, CFTC_PAGE, marketFor, parseCotRows } from "./outsi
 import { cleanBars } from "./price-quality.ts";
 import { fetchYieldYear, mergeRows, nyDay } from "./outside/treasury-yields.ts";
 import { BANK_NAME, fetchBank, lastChange, type BankData } from "./outside/central-banks.ts";
-import { cftcKey, changesFrom, cotLine, futuresGroup, parseCboeCloses, rateGap, sourceCheckOf, yieldCards, type Changes, type SourceCheck, type Close, type CotLine, type PolicyRate, type RateGap, type YieldCard } from "./tab-extras.ts";
+import { cftcKey, changesFrom, joinLastRoll, cotLine, futuresGroup, parseCboeCloses, rateGap, sourceCheckOf, yieldCards, type Changes, type SourceCheck, type Close, type CotLine, type PolicyRate, type RateGap, type YieldCard } from "./tab-extras.ts";
 import { realizedVol } from "./macro-markets.ts";
 import { histReadings, type HistReadings } from "./explosive-history.ts";
 
@@ -88,6 +88,8 @@ export type Deps = {
   sourceChecks?: () => Promise<Record<string, SourceCheck>>;
   /** Many CFTC contract codes' weeks in one read (the default when `cot` is not given). */
   cotMany?: (codes: string[], now: number) => Promise<Map<string, ReturnType<typeof parseCotRows>>>;
+  /** Futures: the board's prints (price and day change against the exchange's previous close), to join a roll at the newest bar. */
+  board?: () => Promise<ReadonlyArray<{ id: string; feed?: string; price: number; change: number }>>;
 };
 
 const MIN = 60_000;
@@ -294,14 +296,37 @@ async function memoMany<T>(prefix: string, keys: string[], ttl: number, now: num
   return Promise.all(keys.map((k) => (kept.get(prefix + k)!.p as Promise<{ value: T | null; at: number }>).catch(() => ({ value: null, at: now }))));
 }
 
-async function section(items: BoardItem[], kind: "futures" | "fx", deps: Pick<Deps, "closes" | "cot" | "closesMany" | "cotMany">, now: number): Promise<Section> {
+/** How long Futures in context waits for the board's prints before going on without them (the page's rule then holds). */
+const BOARD_WAIT_MS = 3000;
+
+/** The futures board the page itself shows, shared for a minute (market.functions wideBoard, fast lane: no database). */
+const realBoard = async (): Promise<ReadonlyArray<{ id: string; feed?: string; price: number; change: number }>> => {
+  const { wideBoard } = await import("./market.functions.ts");
+  return wideBoard("futures", { fast: true });
+};
+
+async function boardPrints(deps: Pick<Deps, "board" | "closes" | "closesMany">): Promise<Map<string, { price: number; change: number }>> {
+  const out = new Map<string, { price: number; change: number }>();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), BOARD_WAIT_MS);
+  });
+  // Readers handed in (tests) without a board: no outside board read either.
+  const read = deps.board ?? (deps.closes || deps.closesMany ? async () => [] : realBoard);
+  const rows = await Promise.race([read().catch(() => null), late]).finally(() => clearTimeout(timer));
+  for (const q of rows ?? []) if (q && Number.isFinite(q.price) && q.price > 0 && Number.isFinite(q.change)) out.set(q.feed ?? q.id, { price: q.price, change: q.change });
+  return out;
+}
+
+async function section(items: BoardItem[], kind: "futures" | "fx", deps: Pick<Deps, "closes" | "cot" | "closesMany" | "cotMany" | "board">, now: number): Promise<Section> {
   const markets = items.map((item) => marketFor(cftcKey(item.feed, kind)));
   const codes = [...new Set(markets.filter((m) => m != null).map((m) => m!.code))];
   const cotByCode = new Map<string, { weeks: ReturnType<typeof parseCotRows>; at: number }>();
   const one = deps.closes;
   const oneCot = deps.cot;
-  // Prices and positioning are read at the same time (they used to wait on one another).
-  const [histories] = await Promise.all([
+  // Prices and positioning are read at the same time (they used to wait on one another); futures also take the board's
+  // prints, to join a contract roll at the newest bar (commodities3).
+  const [histories, , prints] = await Promise.all([
     one
       ? pool(items, 4, (item) => memo(`closes:${item.feed}`, PRICE_MS, now, () => one(item.feed)).catch(() => ({ value: null, at: now })))
       : memoMany<Close[]>("closes:", items.map((i) => i.feed), PRICE_MS, now, deps.closesMany ?? realClosesMany),
@@ -313,6 +338,7 @@ async function section(items: BoardItem[], kind: "futures" | "fx", deps: Pick<De
       : memoMany<ReturnType<typeof parseCotRows>>("cot:", codes, DAY_MS, now, (missing) => (deps.cotMany ?? realCotMany)(missing, now)).then((list) =>
           list.forEach((r, i) => cotByCode.set(codes[i], { weeks: r.value ?? [], at: r.at })),
         ),
+    kind === "futures" && items.length ? boardPrints(deps) : Promise.resolve(new Map<string, { price: number; change: number }>()),
   ]);
   const rows: ExtraRow[] = items.map((item, i) => {
     const m = markets[i];
@@ -320,7 +346,9 @@ async function section(items: BoardItem[], kind: "futures" | "fx", deps: Pick<De
     const line = m && cot ? cotLine(m.plain, cot.weeks) : null;
     // A report more than five weeks old means the market stopped reporting or its code changed: say nothing.
     const fresh = line && now - Date.parse(`${line.reportDate}T00:00:00Z`) <= 35 * 86400_000 ? line : null;
-    const closes = histories[i]?.value ?? [];
+    // A roll at the newest bar: the older contract's closes joined onto the new one (tab-extras joinLastRoll).
+    const roll = kind === "futures" ? joinLastRoll(histories[i]?.value ?? [], prints.get(item.feed) ?? prints.get(item.id)) : null;
+    const closes = roll?.join ? roll.bars : (histories[i]?.value ?? []);
     const sorted = [...closes].sort((a, b) => a.t - b.t);
     const lastDay = sorted.length ? new Date(sorted[sorted.length - 1].t).toISOString().slice(0, 10) : null;
     const hist = sorted.length ? histReadings(sorted.map((b) => b.c), null, "yahoo", lastDay) : null;
@@ -331,7 +359,7 @@ async function section(items: BoardItem[], kind: "futures" | "fx", deps: Pick<De
     const full = partial ? sorted.slice(0, -1) : null;
     return {
       ...item,
-      changes: changesFrom(closes),
+      changes: roll?.join ? { ...changesFrom(closes), rollJoin: roll.join } : changesFrom(closes),
       group: kind === "futures" ? futuresGroup(item.feed) : "Currencies",
       cot: fresh,
       vol20: realizedVol(closes, 20, kind),
