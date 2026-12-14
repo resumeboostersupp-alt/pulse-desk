@@ -226,6 +226,35 @@ export function checkAnswer(value: unknown, now: number, tally: CheckTally = {},
       list.push({ change: o.move, at: o.lastAt, path: `${root}${path.slice(1)}`, basis: "day change" });
       opts.changes.set(o.id, list);
     }
+    // Dividends (dividends.functions rows { p, ttm, yT, fwd, yF }): trailing yield = the last 12 months' payouts / the
+    // price; forward yield = the annualised last regular payout / the price (dataaudit4).
+    if (fin(o.p) && o.p > 0) {
+      for (const [amt, y] of [["ttm", "yT"], ["fwd", "yF"]] as const) {
+        if (fin(o[amt]) && fin(o[y])) {
+          count("yield");
+          const want = (o[amt] as number) / (o.p as number);
+          if (Math.abs(want - (o[y] as number)) > 1e-6) out.push({ rule: "yield", severity: "fail", path, text: `${String(o.s ?? "?")} ${y} ${o[y]} vs ${amt} / price ${want.toFixed(6)}` });
+        }
+      }
+    }
+    // An options row ({ volume, bid, ask, priceFrom, premium, spot, strike, otm, type }): premium = contracts x the
+    // quote's middle x 100 where the row is priced at the middle; how far out of the money from strike and spot.
+    if (fin(o.premium) && fin(o.strike) && fin(o.spot) && o.spot > 0 && (o.type === "C" || o.type === "P")) {
+      // Only where the row says its price is the quote's middle (the explorer): the unusual list adds each trade at its
+      // own price, which the row does not carry.
+      const contracts = fin(o.volume) ? o.volume : null;
+      const px = o.priceFrom === "mid" && fin(o.bid) && fin(o.ask) ? ((o.bid as number) + (o.ask as number)) / 2 : null;
+      if (contracts != null && px != null) {
+        count("premium");
+        const want = contracts * px * 100;
+        if (Math.abs(want - o.premium) > Math.max(1, 0.005 * o.premium)) out.push({ rule: "premium", severity: "fail", path, text: `${String(o.id ?? "?")} premium ${o.premium} vs ${contracts} x ${px} x 100 = ${Math.round(want)}` });
+      }
+      if (fin(o.otm)) {
+        count("premium");
+        const want = o.type === "C" ? o.strike / o.spot - 1 : 1 - o.strike / o.spot;
+        if (Math.abs(want - o.otm) > 0.0011) out.push({ rule: "premium", severity: "fail", path, text: `${String(o.id ?? "?")} out of the money ${o.otm} vs ${want.toFixed(4)} from strike and spot` });
+      }
+    }
     // A place in a range: { lo52, hi52, place52 } with the price it is measured at.
     if (fin(o.lo52) && fin(o.hi52)) {
       count("range");
