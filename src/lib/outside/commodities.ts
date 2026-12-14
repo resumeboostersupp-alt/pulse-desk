@@ -13,7 +13,8 @@
 
 import { num } from "./feed-parse.ts";
 import { CFTC_DISAGGREGATED_DATASET } from "./cftc.ts";
-import { changesFrom, type Changes, type Close } from "../tab-extras.ts";
+import { changesFrom, joinLastRoll, type Changes, type Close } from "../tab-extras.ts";
+import { futuresPrior } from "../futures-prior.ts";
 import { cleanBars } from "../price-quality.ts";
 
 export type CommodityGroup = "Energy" | "Metals" | "Grains & oilseeds" | "Softs" | "Livestock & dairy" | "Lumber";
@@ -99,7 +100,7 @@ const round = (x: number, d = 4) => Math.round(x * 10 ** d) / 10 ** d;
 export const YAHOO_PAGE = "https://finance.yahoo.com/markets/commodities/";
 
 /** One spark request for up to twenty symbols. */
-export function sparkUrl(symbols: string[], range: "5d" | "2y" | "10y", interval: "1d"): string {
+export function sparkUrl(symbols: string[], range: "1d" | "5d" | "2y" | "10y", interval: "1d"): string {
   return `https://query1.finance.yahoo.com/v7/finance/spark?symbols=${symbols.map(encodeURIComponent).join(",")}&range=${range}&interval=${interval}`;
 }
 
@@ -430,11 +431,42 @@ export function yearToDate(bars: Close[]): number | null {
   return round(last.c / base.c - 1);
 }
 
-/** Each commodity's changes from its year of daily closes (bad prints dropped by the shared filter). Pure. */
-export function priceRows(closes: Map<string, Close[]>): PriceRow[] {
+/** A symbol's latest print from a one-day spark answer: price, Yahoo's previous close, trade time (ms). */
+export type SparkPrint = { price: number; prev: number | null; at: number | null };
+
+/** Each symbol's latest print from a spark answer (range=1d): the meta's price, previous close and trade time. Pure. */
+export function parseSparkPrints(json: unknown): Map<string, SparkPrint> {
+  const out = new Map<string, SparkPrint>();
+  const result = (json as { spark?: { result?: unknown } } | null)?.spark?.result;
+  if (!Array.isArray(result)) return out;
+  for (const row of result as Array<{ symbol?: unknown; response?: Array<{ meta?: { regularMarketPrice?: unknown; chartPreviousClose?: unknown; previousClose?: unknown; regularMarketTime?: unknown } }> }>) {
+    const sym = typeof row?.symbol === "string" ? row.symbol : "";
+    const meta = row?.response?.[0]?.meta;
+    const price = meta?.regularMarketPrice;
+    if (!sym || !finite(price) || price <= 0) continue;
+    const prev = finite(meta?.chartPreviousClose) && meta.chartPreviousClose > 0 ? meta.chartPreviousClose : finite(meta?.previousClose) && meta.previousClose > 0 ? meta.previousClose : null;
+    const at = finite(meta?.regularMarketTime) ? meta.regularMarketTime * 1000 : null;
+    out.set(sym, { price, prev, at });
+  }
+  return out;
+}
+
+/**
+ * Each commodity's changes from its year of daily closes (bad prints dropped by the shared filter). Pure.
+ * With `prints` (commodities3): a continuous future that rolled to the next contract at its newest bar is joined at the
+ * exchange's previous close (tab-extras joinLastRoll), so corn's December-to-March step on 2026-12-14 is not a +4.6% day.
+ * The previous close is the board's rule (futures-prior.ts): Yahoo's own, unless the session has settled, when it is the
+ * bars' close before the session.
+ */
+export function priceRows(closes: Map<string, Close[]>, prints?: ReadonlyMap<string, SparkPrint> | null, now: number = Date.now()): PriceRow[] {
   return COMMODITIES.map((c) => {
-    const bars = cleanBars(closes.get(c.yahoo) ?? []).bars;
-    return { id: c.id, changes: changesFrom(bars), ytd: yearToDate(bars) };
+    const clean = cleanBars(closes.get(c.yahoo) ?? []).bars;
+    const p = prints?.get(c.yahoo);
+    const prior = p && p.at != null ? futuresPrior({ bars: clean, price: p.price, priceAt: p.at, now, yahooPrev: p.prev }) : null;
+    const roll = p && prior ? joinLastRoll(clean, { price: p.price, change: p.price / prior.prior - 1 }) : null;
+    const bars = roll?.join ? roll.bars : clean;
+    const changes = changesFrom(bars);
+    return { id: c.id, changes: roll?.join ? { ...changes, rollJoin: roll.join } : changes, ytd: yearToDate(bars) };
   });
 }
 

@@ -26,6 +26,7 @@ import { CommodityCompanies } from "@/components/commodity-companies";
 import { CASH_CARDS, CashPrices } from "@/components/cash-prices";
 import { DATAMART_GUIDE } from "@/lib/mars-cash";
 import { signedMinus } from "@/lib/signed-text";
+import { rollJoinText } from "@/lib/tab-extras";
 
 // The Commodities tab (2026-12-06): one card per commodity, grouped Energy / Metals / Grains & oilseeds / Softs /
 // Livestock. Each card leads with the price and its changes, then the supply-and-demand figures with their dates and
@@ -132,6 +133,7 @@ function Card({ def, v }: { def: CommodityDef; v: CommoditiesView }) {
         <Change label="Month" x={c?.m1} />
         <Change label="Year" x={c?.y1} />
       </div>
+      {rollJoinText(c?.rollJoin) && <p className="text-xs text-muted" title="Yahoo's front-month series moved to the next contract at its newest daily bar; earlier closes are scaled by the gap so the changes and the 52-week range measure moves, not the jump between two contracts.">{rollJoinText(c?.rollJoin)}</p>}
       <RangeBar lo={c?.lo52 ?? null} hi={c?.hi52 ?? null} place={c?.place52 ?? null} dp={def.dp} />
 
       <section>
