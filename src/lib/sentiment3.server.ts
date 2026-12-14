@@ -167,14 +167,16 @@ export type EquityStore = {
 };
 
 /** Everything the EXPERTS and PUBLIC columns of a stock read, for a list of stocks, in a handful of queries. */
-export async function loadEquityStore(sql: Sql, symbols: readonly string[], since: string, now: number): Promise<EquityStore> {
+/** `evidenceAt` (default `now`): the instant whose last closed session the options rank is read for (dataaudit10 F1: a
+ *  record read as of D's close still reads session D's evidence). */
+export async function loadEquityStore(sql: Sql, symbols: readonly string[], since: string, now: number, evidenceAt = now): Promise<EquityStore> {
   const want = [...new Set(symbols.map((s) => s.toUpperCase()))];
   const [rows, yahoo, si, form4, dayRow] = await Promise.all([
     safe(sql<NewsRow & { tickers: string[] }>`select source, url, title, left(snippet, 300) as snippet, coalesce(published, fetched)::text as at, tickers from news_items where tickers && ${want}::text[] and fetched > ${since}::timestamptz order by coalesce(published, fetched) desc limit ${Math.max(200, want.length * 60)}`, []),
     safe(sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${want.flatMap((s) => [`sentiment-news:${s}`, `cheap-growth-news:${s}`])}::text[])`, []),
     safe(import("./short-interest.server.ts").then((m) => m.readingsFor(want)), new Map()),
     safe(sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${want.map((s) => `sec-form4:${s}`)}::text[])`, []),
-    safe(import("./evidence.server.ts").then(async (m) => ({ m, day: await m.evidenceDay(sql, now) })), null),
+    safe(import("./evidence.server.ts").then(async (m) => ({ m, day: await m.evidenceDay(sql, evidenceAt) })), null),
   ]);
   const wanted = new Set(want);
   const news = new Map<string, NewsRow[]>();
@@ -243,13 +245,13 @@ export async function assembleEquity(symbol: string, name: string, store: Equity
 }
 
 /** Many stocks at once (the daily record): one store read, then one view per stock. Names come from the caller. */
-export async function equityViews(sql: Sql, list: ReadonlyArray<{ symbol: string; name: string }>, now = Date.now()): Promise<S3View[]> {
+export async function equityViews(sql: Sql, list: ReadonlyArray<{ symbol: string; name: string }>, now = Date.now(), evidenceAt = now): Promise<S3View[]> {
   const since = new Date(now - WINDOW_DAYS * DAY).toISOString();
   const names = await sourceNames();
   const [newest, mix, store] = await Promise.all([
     safe(sql<{ at: string | null }>`select max(fetched)::text as at from news_items`, []),
     storeMix(sql, since, names),
-    loadEquityStore(sql, list.map((l) => l.symbol), since, now),
+    loadEquityStore(sql, list.map((l) => l.symbol), since, now, evidenceAt),
   ]);
   const readers = [reader("News store (the site's own feed readers)", newest[0]?.at ? new Date(newest[0].at).toISOString() : null, now, 6, "press wires, Nasdaq.com by ticker, Benzinga, CNBC, crypto trade press, agencies")];
   const out: S3View[] = [];

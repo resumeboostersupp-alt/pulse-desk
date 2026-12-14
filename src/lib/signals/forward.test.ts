@@ -90,6 +90,8 @@ test("the job: grades a session once its 20th session is stored, leaves the rest
     ["SPY", D, 100], ["SPY", H, 101],
     ["UPCO", D, 10], ["UPCO", H, 12],
     ["DNCO", D, 3], ["DNCO", H, 2],
+    // dataaudit10 F6: NOPE never gets a horizon close, so the session waits until the store is 3 sessions past H.
+    ["SPY", sessionAfter(H, 3), 101],
   ].map(([symbol, day, close]) => ({ symbol, day, close }));
   await sql`insert into closes_daily (symbol, day, close, adj_factor) select symbol, day::date, close, 1 from jsonb_to_recordset(${JSON.stringify(closes)}::jsonb) as t(symbol text, day text, close float8)`;
   for (const [day, rows] of [[D, [["UPCO", "buy", 0.2, 10], ["DNCO", "sell", 0.3, 3], ["NOPE", "watch", 1, 7]]], [later, [["UPCO", "buy", 0.2, 10]]]] as const) {

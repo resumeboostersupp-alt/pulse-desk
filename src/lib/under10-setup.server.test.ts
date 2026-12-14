@@ -99,7 +99,8 @@ test("before the first session nothing is written; grading waits for stored clos
   assert.equal(g.h20!.top.n + g.h20!.rest.n, rec.rows.filter((r) => [...r[2]].filter((c) => c !== "u").length >= 3).length);
   assert.equal(g.h20!.unlabelled, 0);
   // Then 60: fully graded.
-  await seedCloses(sql, D, 61);
+  // dataaudit10 F5: a horizon is due once the store is SETTLE_SESSIONS (2) sessions past it, so 62 sessions, not 61.
+  await seedCloses(sql, D, 62);
   assert.match(await collectUnder10Setup(sql, { now: new Date("2027-03-20T23:00:00Z") }), /1 grade written/);
   [row] = await sql<{ graded_at: string | null; outcome: unknown; detail: unknown }>`select graded_at, outcome, detail from estimates where kind = ${SETUP_KIND}`;
   assert.ok(row.graded_at);

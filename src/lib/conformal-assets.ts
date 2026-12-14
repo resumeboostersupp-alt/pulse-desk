@@ -7,8 +7,8 @@
 // ranked among the 500 bars before it); the edges come from the frozen table in models5-ranges-results.ts.
 // Pure: no database, no network, no clock.
 import { ewmaVariance, liveRange, type FrozenTable } from "./conformal.ts";
-import { nextSession } from "./nyse-calendar.ts";
-import type { ClassId, Kind } from "./ranges.ts";
+import { hasClosed, nextSession } from "./nyse-calendar.ts";
+import { localDate, type ClassId, type Kind } from "./ranges.ts";
 
 /** The history test's class for each range class of ranges.ts. */
 export const ASSET_CLASS: Readonly<Partial<Record<ClassId, string>>> = {
@@ -74,6 +74,19 @@ export type AssetRange = {
  * The live range for one market from its series (log moves `ret`, quoted closes `closes`, dates `dates`, as ranges.ts
  * seriesFromChart returns them). Null when the series is too short or the class has no table.
  */
+/**
+ * The first local day whose bar is not finished yet, as seriesFromChart's `cutoff` (dataaudit10 F7). A live Yahoo chart
+ * ends with the running bar (today's, mid-session; a coin's UTC day; a currency's day), and a range issued from it is
+ * built around an intraday price and a partial-day return while it is graded from that bar's final close and its table
+ * was fitted on finished bars only. A fund's bar is finished once the NYSE session has closed (15 minutes settle); a
+ * coin's or a currency's bar on the next local day. Undefined: nothing to drop.
+ */
+export function finishedCutoff(kind: Kind, nowMs: number, tz: string): string | undefined {
+  const today = localDate(nowMs, tz);
+  if (kind === "fund") return hasClosed(today, nowMs) ? undefined : today;
+  return today;
+}
+
 export function assetRange(args: { cls: ClassId; kind: Kind; dates: readonly string[]; ret: ArrayLike<number>; closes: readonly number[]; table: FrozenTable }): AssetRange | null {
   const cls = ASSET_CLASS[args.cls];
   const n = args.ret.length;

@@ -35,6 +35,7 @@ import {
   WINDOWS_LINE,
   baseRate,
   closeOnOrBefore,
+  windowReturn,
   ranks,
   signalDef,
   stageInputs,
@@ -256,10 +257,13 @@ async function gradeDue(sql: Sql, rows: OpenRow[], series: ReadonlyMap<string, S
       continue;
     }
     if (!(row.quoted != null && row.quoted > 0)) continue;
-    const r = end.close / row.quoted - 1;
-    const spyEnd = closeOnOrBefore(spy, d.endsOn);
-    const spyR = d.spyAnchor && spyEnd ? spyEnd.close / d.spyAnchor - 1 : null;
-    const outcome = { r, spyR, baseR: d.baseR, endDay: end.day, endClose: end.close };
+    // dataaudit10 F4: both legs from the series the end close comes from (a split inside the window re-bases it).
+    const w = windowReturn(s, d.opened, d.endsOn, row.quoted);
+    if (!w) continue;
+    const r = w.r;
+    const spyW = d.spyAnchor ? windowReturn(spy, d.opened, d.endsOn, d.spyAnchor) : null;
+    const spyR = spyW ? spyW.r : null;
+    const outcome = { r, spyR, baseR: d.baseR, endDay: w.endDay, endClose: w.endClose, anchor: w.anchor };
     await sql`update estimates set graded_at = now(), hit = ${spyR == null ? null : r > spyR}, outcome = ${JSON.stringify(outcome)}::jsonb where id = ${row.id}`;
     n++;
   }

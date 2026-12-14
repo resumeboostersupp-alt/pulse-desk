@@ -401,6 +401,18 @@ export function avoidGroups(rec: SetupRec): { avoid: string[]; other: string[] }
   return { avoid: el.filter((r) => r[4] === 1).map((r) => r[0]), other: el.filter((r) => r[4] === 0).map((r) => r[0]) };
 }
 
+/**
+ * Whether horizon `h` of a record is due (dataaudit10 F5). The nightly scan counts as done at 80% of the universe and
+ * its close store is time-boxed, so the rest of a session's closes arrive a night later: grading the moment ANY stock has
+ * session h would grade every name still missing it, once and for good, on an earlier close as "stopped". So a horizon is
+ * due only once the store reaches SETTLE_SESSIONS sessions past it.
+ */
+export const SETTLE_SESSIONS = 2;
+export function setupDue(h: number, sessions: readonly string[], newest: string, settle = SETTLE_SESSIONS): boolean {
+  const at = sessions[h - 1 + settle];
+  return at != null && at <= newest;
+}
+
 export const costOf = (close: number) => (close < 2 ? 0.01 : 0.005);
 
 /** One name's labels from its stored closes after formation (ascending sessions; `sessions` = the NYSE sessions after the formation day). */

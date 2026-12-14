@@ -7,6 +7,7 @@
 import { gunzipSync, gzipSync } from "node:zlib";
 import type { Sql } from "../db.ts";
 import { reactionSession } from "../history/digest.ts";
+import { insiderEventSession } from "./event-session.ts";
 import { FOMC_MEETINGS } from "../outside/release-calendar.ts";
 import { filingTypes, type EventType } from "./study.ts";
 
@@ -141,8 +142,11 @@ export async function exportPart(sql: Sql, part: number): Promise<Buffer | null>
       for (const t of filingTypes(r.form, r.items ?? "")) push(s, day, t);
     }
   }
-  const ins = await sql<{ symbol: string; filed: unknown }>`select symbol, filed from insider_trades where code = 'P' and upper(symbol) = any(${symbols}::text[]) and filed is not null`.catch(() => []);
-  for (const r of ins) push(r.symbol.toUpperCase(), String(r.filed instanceof Date ? r.filed.toISOString() : r.filed).slice(0, 10), "insider-buy");
+  // dataaudit10 F2: an insider buy is dated by the session its Form 4 reached the market (acceptance time, as every other
+  // filing event here), not its filing date: a Form 4 accepted at 18:30 ET carries that day's date but was not public at
+  // that day's close. Without an acceptance time, the session after the filing day (never earlier than it was known).
+  const ins = await sql<{ symbol: string; filed: unknown; accepted_at: unknown }>`select t.symbol, t.filed, f.accepted_at from insider_trades t left join sec_filings f on f.accession = t.accession where t.code = 'P' and upper(t.symbol) = any(${symbols}::text[]) and t.filed is not null`.catch(() => []);
+  for (const r of ins) push(r.symbol.toUpperCase(), insiderEventSession(r.accepted_at, r.filed), "insider-buy");
   const deals = await sql<{ symbol: string; cls: string; filed: unknown; accepted_at: unknown }>`select symbol, cls, filed, accepted_at from small_deals where cls in ('strategic', 'financing') and upper(symbol) = any(${symbols}::text[])`.catch(() => []);
   for (const r of deals) push(r.symbol.toUpperCase(), sessionOf(r.accepted_at, r.filed), r.cls === "strategic" ? "deal-strategic" : "deal-financing");
   const halts = await sql<{ symbol: string; halt_at: string }>`select symbol, halt_at from halts where upper(symbol) = any(${symbols}::text[])`.catch(() => []);

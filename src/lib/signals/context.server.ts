@@ -3,7 +3,7 @@
 // senate_trades. No outside host. A table that is not there or a failed read gives that chip's "none stored" line.
 import type { Sql } from "../db.ts";
 import type { S3Row } from "../sentiment3-day.ts";
-import { insiderChip, moodChips, senateChip, shortChip, type ContextChip, type InsiderRow, type SenateRow, type ShortRow } from "./context.ts";
+import { insiderChip, moodChips, senateChip, shortChip, type ContextChip, type InsiderCover, type InsiderRow, type SenateRow, type ShortRow } from "./context.ts";
 
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
 
@@ -15,13 +15,26 @@ async function moodRows(sql: Sql, symbols: readonly string[]): Promise<Array<{ d
   return rows.filter((r) => r.row != null).map((r) => ({ day: String(r.day).slice(0, 10), row: asJson<S3Row>(r.row) })).reverse();
 }
 
+const FORM4_LIST_CAP = 12; // insider-filings.server.ts FORM4_MAX_FILINGS (not imported: that module reaches the SEC reader)
+/** The coverage of a stored Form 4 list (kv sec-form4:<symbol>, refs newest first, at most FORM4_MAX_FILINGS). */
+export function insiderCoverOf(refs: ReadonlyArray<{ filed?: string }> | null): InsiderCover {
+  if (refs == null) return { read: false, since: null };
+  const days = refs.map((r) => String(r?.filed ?? "").slice(0, 10)).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+  return { read: true, since: refs.length >= FORM4_LIST_CAP && days.length ? days[0] : null };
+}
+
+/** Every spelling a Senate report may use for a class share: eFD writes BRK.B where the scan writes BRK-B (dataaudit10 L4). */
+export function senateNames(names: readonly string[]): string[] {
+  return [...new Set(names.flatMap((n) => [n, n.replace(/-/g, "."), n.replace(/\./g, "-")]))];
+}
+
 export async function contextChipsFor(sql: Sql, kind: string, symbols: readonly string[], today: string): Promise<ContextChip[]> {
   const names = [...new Set(symbols.map((s) => s.toUpperCase()).filter(Boolean))];
   const mood = await moodRows(sql, names).catch(() => []);
   const chips = moodChips(mood);
   if (kind !== "equity") return chips;
   const sym = names[0];
-  const [short, insider, senate] = await Promise.all([
+  const [short, insider, senate, cover] = await Promise.all([
     sql<{ settle: string; shares: number | null; previous: number | null; dtc: number | null }>`
       select settle_date::text as settle, short_shares as shares, previous_shares as previous, days_to_cover as dtc
       from short_interest_reports where symbol = ${sym} order by settle_date desc limit 1`
@@ -33,9 +46,13 @@ export async function contextChipsFor(sql: Sql, kind: string, symbols: readonly 
       .then((rs): InsiderRow[] => rs.map((r) => ({ filed: String(r.filed).slice(0, 10), code: r.code, shares: r.shares == null ? null : Number(r.shares), price: r.price == null ? null : Number(r.price) })))
       .catch(() => [] as InsiderRow[]),
     sql<{ filed: string; tx: string | null }>`
-      select filed::text as filed, tx from senate_trades where upper(ticker) = ${sym} and filed >= ${today}::date - 400 order by filed desc limit 400`
+      select filed::text as filed, tx from senate_trades where upper(ticker) = any(${senateNames(names)}::text[]) and filed >= ${today}::date - 400 order by filed desc limit 400`
       .then((rs): SenateRow[] => rs.map((r) => ({ filed: String(r.filed).slice(0, 10), tx: r.tx })))
       .catch(() => [] as SenateRow[]),
+    // dataaudit10 F3: whether this stock's Form 4 list was ever read, and how far back its newest 12 filings reach.
+    sql<{ refs: unknown }>`select value->'refs' as refs from kv where key = ${`sec-form4:${sym}`}`
+      .then(([r]): InsiderCover => insiderCoverOf(r ? asJson<Array<{ filed?: string }> | null>(r.refs) : null))
+      .catch((): InsiderCover => ({ read: true, since: null })),
   ]);
-  return [...chips, shortChip(short), insiderChip(insider, today), senateChip(senate, today)];
+  return [...chips, shortChip(short), insiderChip(insider, today, cover), senateChip(senate, today)];
 }

@@ -2,7 +2,8 @@
 // buzz (sentiment4's rule over those records), short interest, insiders' open-market trades and senators' reported
 // trades, each from the site's own store. Each is context: marked "not tested yet as a signal", and none of them
 // changes the card's reading (cardReading never sees them). Pure: context.server.ts reads the rows.
-import type { S3Row } from "../sentiment3-day.ts";
+import { S3_RULE, type S3Row } from "../sentiment3-day.ts";
+import { SIG_RULE } from "../sentiment4/signals.ts";
 
 export type ContextId = "mood" | "buzz" | "short" | "insider" | "senate";
 export type ContextChip = {
@@ -38,13 +39,14 @@ export function moodChips(records: ReadonlyArray<{ day: string; row: S3Row }>): 
   const mood: ContextChip =
     media == null
       ? { id: "mood", label: "News mood", value: "too few stories", line: `Under 3 counted stories in 37 days, so no mood is worked out (${last7} in the last 7 days).`, asOf: last.day, source: src, tested: false }
-      : { id: "mood", label: "News mood", value: `${signed(media)} of ±100`, line: `${media > 15 ? "Counted stories lean positive" : media < -15 ? "Counted stories lean negative" : "Counted stories are mixed"}; ${last7} in the last 7 days.`, asOf: last.day, source: src, tested: false };
-  // sentiment4's buzz rule: last 7 days' count against the median of the earlier records (at least 5 of them).
+      : { id: "mood", label: "News mood", value: `${signed(media)} of ±100`, line: `${media >= S3_RULE.high ? "Counted stories lean positive" : media <= S3_RULE.low ? "Counted stories lean negative" : "Counted stories are mixed"}; ${last7} in the last 7 days.`, asOf: last.day, source: src, tested: false };
+  // sentiment4's buzz rule: last 7 days' count against the median of the earlier records (at least SIG_RULE.usualMin of
+  // them, as the Sentiment tab; dataaudit10 L2: this card asked for 5).
   const past = records.slice(0, -1).map((r) => Number(r.row[4]) || 0).sort((a, b) => a - b);
-  const usual = past.length >= 5 ? (past.length % 2 ? past[past.length >> 1] : (past[(past.length >> 1) - 1] + past[past.length >> 1]) / 2) : null;
+  const usual = past.length >= SIG_RULE.usualMin ? (past.length % 2 ? past[past.length >> 1] : (past[(past.length >> 1) - 1] + past[past.length >> 1]) / 2) : null;
   const buzz: ContextChip =
     usual == null
-      ? { id: "buzz", label: "News buzz", value: "not enough history", line: `Fewer than 5 earlier daily records, so there is no usual week to compare with.`, asOf: last.day, source: src, tested: false }
+      ? { id: "buzz", label: "News buzz", value: "not enough history", line: `Fewer than ${SIG_RULE.usualMin} earlier daily records, so there is no usual week to compare with.`, asOf: last.day, source: src, tested: false }
       : { id: "buzz", label: "News buzz", value: `${(last7 / Math.max(1, usual)).toFixed(1)}x usual`, line: `${last7} counted stories in 7 days against a usual ${usual}.`, asOf: last.day, source: src, tested: false };
   return [mood, buzz];
 }
@@ -60,19 +62,30 @@ export function shortChip(r: ShortRow | null): ContextChip {
 }
 
 export type InsiderRow = { filed: string; code: string; shares: number | null; price: number | null };
+/**
+ * What the site has read of this stock's Form 4s (dataaudit10 F3). The insider rows fill only for stocks whose insider
+ * block was opened or that the Under $10 context step walks, and only for the newest 12 filings: `read` false means the
+ * SEC's list was never read for it, so "none" would be a claim the store cannot make; `since` is the oldest filing day the
+ * read covers when the 12-filing cap cuts it short of 90 days (null when the read reaches back further).
+ */
+export type InsiderCover = { read: boolean; since: string | null };
 /** Insiders' open-market buys (code P) and sales (code S) filed in the last 90 days. Grants and option exercises are left out. */
-export function insiderChip(rows: readonly InsiderRow[], today: string): ContextChip {
+export function insiderChip(rows: readonly InsiderRow[], today: string, cover: InsiderCover = { read: true, since: null }): ContextChip {
   const src = "the site's stored SEC Form 4 rows";
-  const since = new Date(Date.parse(`${today}T00:00:00Z`) - 90 * 86_400_000).toISOString().slice(0, 10);
+  if (!cover.read && !rows.length) return { id: "insider", label: "Insider trades", value: "not read", line: "This stock's Form 4 filings have not been read yet (they are read when its insider block is opened or it is on the Under $10 list), so nothing can be said about insider trades.", asOf: null, source: src, tested: false };
+  const ninety = new Date(Date.parse(`${today}T00:00:00Z`) - 90 * 86_400_000).toISOString().slice(0, 10);
+  const cut = cover.since && cover.since > ninety ? cover.since : null;
+  const since = cut ?? ninety;
+  const span = cut ? `since ${cut}` : "in 90 days";
   const open = rows.filter((r) => r.filed >= since && (r.code === "P" || r.code === "S"));
-  if (!open.length) return { id: "insider", label: "Insider trades", value: "none in 90 days", line: "No open-market insider buy or sale stored in the last 90 days (grants and exercises not counted).", asOf: rows.length ? rows.map((r) => r.filed).sort().at(-1)! : null, source: src, tested: false };
+  if (!open.length) return { id: "insider", label: "Insider trades", value: `none ${span}`, line: `No open-market insider buy or sale stored ${cut ? `since ${cut} (the newest 12 filings read reach back only that far)` : "in the last 90 days"} (grants and exercises not counted).`, asOf: rows.length ? rows.map((r) => r.filed).sort().at(-1)! : null, source: src, tested: false };
   const tally = (code: string) => {
     const xs = open.filter((r) => r.code === code);
     return { n: xs.length, v: xs.reduce((s, r) => s + (r.shares ?? 0) * (r.price ?? 0), 0) };
   };
   const b = tally("P");
   const s = tally("S");
-  return { id: "insider", label: "Insider trades", value: `${b.n} buys · ${s.n} sales`, line: `Open-market trades filed in 90 days: about ${money(b.v)} bought, ${money(s.v)} sold.`, asOf: open.map((r) => r.filed).sort().at(-1)!, source: src, tested: false };
+  return { id: "insider", label: "Insider trades", value: `${b.n} buys · ${s.n} sales`, line: `Open-market trades filed ${span}: about ${money(b.v)} bought, ${money(s.v)} sold.`, asOf: open.map((r) => r.filed).sort().at(-1)!, source: src, tested: false };
 }
 
 export type SenateRow = { filed: string; tx: string | null };
