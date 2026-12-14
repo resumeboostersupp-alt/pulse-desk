@@ -66,21 +66,23 @@ test("signals today: readings from stored closes, a tested board rule first, the
   assert.match(await collectSignalsToday(sql, { markets }), /no scan stored yet/);
   await seed(sql);
   const note = await collectSignalsToday(sql, { markets, now: new Date(`${D}T23:00:00Z`) });
-  assert.match(note, /signals today 2026-12-15: 4 of 5 stocks read \(1 buy, 2 watch, 0 no signal, 1 sell\)/);
+  assert.match(note, /signals today 2026-12-15: 4 of 5 stocks read \(1 buy, 1 watch, 0 no signal, 2 sell\)/);
   assert.match(note, /forward record written \(4 stocks\)/);
   const v = (await readSignalsToday(sql))!;
   assert.equal(v.day, D);
   assert.equal(v.all.UPCO[0], "buy");
   assert.equal(v.all.FLAT[0], "sell", "a slow fall that trails SPY");
-  // DNCO reads a sell on the indicator rule, but a tested board rule named it: the rules disagree, so Watch.
-  assert.equal(v.all.DNCO[0], "watch");
+  // DNCO reads a sell on the indicator rule (not tested yet); the high tight flag named it, but its test found no edge,
+  // so it gives no buy word (stage 2) and is listed under the reading as Watch.
+  assert.equal(v.all.DNCO[0], "sell");
   assert.ok(!("SHORT" in v.all), "too few closes and no board rule: not read");
   const up = v.top.find((x) => x.s === "UPCO")!;
   assert.equal(up.n, "Up Co.");
   assert.equal(up.tested, false);
   const dn = v.top.find((x) => x.s === "DNCO")!;
-  assert.match(dn.why, /Rules disagree/);
-  assert.equal(dn.tested, true);
+  assert.match(dn.why, /not tested yet/);
+  assert.equal(dn.tested, false);
+  assert.match(dn.note ?? "", /Indicator rule · not tested yet/);
   const [rec] = await sql<{ detail: { registerId: string; rows: Array<[string, string, number, number]> } }>`select detail from estimates where kind = ${DAY_KIND} and subject = 'stocks' and slot = ${D}`;
   assert.equal(rec.detail.registerId, COMPOSITE_ID);
   // The forward record holds the indicator rule's own reading (DNCO: sell), not the card's.

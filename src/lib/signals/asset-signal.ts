@@ -360,19 +360,48 @@ export type CardReading = {
 export const INDICATOR_RULE_NAME = "Indicator rule (trend, MACD, RSI, strength vs SPY)";
 const INDICATOR_HORIZON = "20 trading days";
 
+/** Verdicts that count as a pass for a buy or sell word (edge ledger: only a real edge after costs; a test: passed). */
+export const PASSING_VERDICTS: readonly string[] = ["real edge after costs", "passed"];
+/** True only for a judged record whose verdict is a pass. "no edge", "edge before costs only", failed and untested are not. */
+export const recordPasses = (r: RuleRecord): boolean => r.tested && PASSING_VERDICTS.includes(r.verdict);
+
+/** How a board rule that fired is worded when its record is not a pass: "tested: no edge", or "not tested yet". */
+export const boardRuleNote = (r: RuleRecord): string => (r.tested ? `tested: ${r.verdict}` : "not tested yet");
+
 /**
- * The card's reading. Tested board rules first: one that fires gives "Buy signal" (each is a buy-side list), unless
- * the indicator rule reads "Sell signal", when the two disagree and the card says Watch. Otherwise the indicator rule's
- * own reading, with "not tested yet". Null rule (too few closes) and no board rule: "No signal", saying why.
+ * The card's reading (stage 2, owner: "make sure everything is being displayed accurately"). A buy or sell word comes
+ * only from (a) a board rule whose judged record is a pass, or (b) the indicator rule, whose record says "not tested yet".
+ *   1. A passing board rule fired: Buy signal, unless the indicator rule reads Sell (then Watch: the rules disagree).
+ *   2. Else the indicator rule reads Buy or Sell: that reading, marked not tested yet; board rules that fired are listed
+ *      under it as Watch with their own record ("tested: no edge").
+ *   3. Else a board rule fired whose record is not a pass: Watch, with "tested: no edge" (or "not tested yet") beside it.
+ *   4. Else the indicator rule's Watch or No signal; with too few closes, No signal and why.
  */
 export function cardReading(rule: RuleReading | null, firing: readonly FiringRule[], ruleRecord: RuleRecord = untested(COMPOSITE_ID, INDICATOR_HORIZON)): CardReading {
   const ruleAlso = rule ? [{ name: INDICATOR_RULE_NAME, reading: rule.reading, record: ruleRecord }] : [];
-  if (firing.length) {
-    const [first, ...rest] = firing;
-    const others = rest.map((f) => ({ name: f.name, reading: "buy" as Reading, record: f.record }));
+  const passing = firing.filter((f) => recordPasses(f.record));
+  const weak = firing.filter((f) => !recordPasses(f.record));
+  const weakAlso = weak.map((f) => ({ name: f.name, reading: "watch" as Reading, record: f.record }));
+  if (passing.length) {
+    const [first, ...rest] = passing;
+    const others = [...rest.map((f) => ({ name: f.name, reading: "buy" as Reading, record: f.record })), ...weakAlso];
     if (rule?.reading === "sell")
       return { reading: "watch", word: READING_WORDS.watch, light: READING_LIGHT.watch, sentence: `Rules disagree: "${first.name}" picked it today, but the indicator rule reads a sell. ${rule.why}`, ruleName: first.name, record: first.record, also: [...others, ...ruleAlso] };
-    return { reading: "buy", word: READING_WORDS.buy, light: READING_LIGHT.buy, sentence: `"${first.name}" picked it on today's board.`, ruleName: first.name, record: first.record, also: [...others, ...ruleAlso] };
+    return { reading: "buy", word: READING_WORDS.buy, light: READING_LIGHT.buy, sentence: `"${first.name}" picked it on today's board, and its test passed.`, ruleName: first.name, record: first.record, also: [...others, ...ruleAlso] };
+  }
+  if (rule && (rule.reading === "buy" || rule.reading === "sell"))
+    return { reading: rule.reading, word: READING_WORDS[rule.reading], light: READING_LIGHT[rule.reading], sentence: `${rule.why} This rule is not tested yet.`, ruleName: INDICATOR_RULE_NAME, record: ruleRecord, also: weakAlso };
+  if (weak.length) {
+    const [first, ...rest] = weak;
+    return {
+      reading: "watch",
+      word: READING_WORDS.watch,
+      light: READING_LIGHT.watch,
+      sentence: `"${first.name}" picked it on today's board, but its record is not a pass (${boardRuleNote(first.record)}), so it reads Watch.`,
+      ruleName: first.name,
+      record: first.record,
+      also: [...rest.map((f) => ({ name: f.name, reading: "watch" as Reading, record: f.record })), ...ruleAlso],
+    };
   }
   if (!rule) return { reading: "none", word: READING_WORDS.none, light: READING_LIGHT.none, sentence: "Too few daily closes to read the indicator rule (it needs 210 and 3 months of SPY), and no tested rule picked it today.", ruleName: INDICATOR_RULE_NAME, record: ruleRecord, also: [] };
   return { reading: rule.reading, word: READING_WORDS[rule.reading], light: READING_LIGHT[rule.reading], sentence: rule.why, ruleName: INDICATOR_RULE_NAME, record: ruleRecord, also: [] };
@@ -386,7 +415,8 @@ export function signalRank(reading: Reading | null | undefined, score = 0): numb
 }
 
 /** The compact form a stored view keeps per market (the list column and the Today strip read it). */
-export type SignalLite = { s: string; n: string; r: Reading; score: number; why: string; rule: string; tested: boolean; close: number; day: string };
+/** `tested`: the reading's own rule has a passing judged record (recordPasses). `note`: that rule's record in a few words. */
+export type SignalLite = { s: string; n: string; r: Reading; score: number; why: string; rule: string; tested: boolean; note?: string; close: number; day: string };
 
 // ------------------------------------------------------------------------------------- coins and futures, stored
 
@@ -413,7 +443,7 @@ export function assetSignalRows(day: string, reads: ReadonlyArray<{ id: string; 
     const rule = indicatorRule(f, r.s1.bars);
     if (!rule) continue;
     const card = cardReading(rule, []);
-    out.push({ s: r.id, n: r.name, r: card.reading, score: Math.round(rule.score * 1e4) / 1e4, why: card.sentence, rule: card.ruleName, tested: false, close: r.close, day: r.barDay || day });
+    out.push({ s: r.id, n: r.name, r: card.reading, score: Math.round(rule.score * 1e4) / 1e4, why: card.sentence, rule: card.ruleName, tested: false, note: "Indicator rule · not tested yet", close: r.close, day: r.barDay || day });
   }
   return out;
 }
