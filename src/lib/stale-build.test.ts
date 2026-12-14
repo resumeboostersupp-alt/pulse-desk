@@ -15,7 +15,7 @@ test("a missing chunk after a deploy reloads once, never in a loop", () => {
 // --- 2026-12-12: the head script (a failed first script, a failed chunk, a rejected import) -------------------------
 import vm from "node:vm";
 import { readFileSync } from "node:fs";
-import { isChunkLoadMessage, isSiteAsset, STALE_BUILD_HEAD_SCRIPT, STALE_NOTICE_TEXT, STALE_RELOAD_KEY, STALE_RELOAD_PARAM, staleReloadUrl, withoutReloadParam } from "./stale-build.ts";
+import { isChunkLoadMessage, isSiteAsset, SW_RESET_KEY, STALE_BUILD_HEAD_SCRIPT, STALE_NOTICE_TEXT, STALE_RELOAD_KEY, STALE_RELOAD_PARAM, staleReloadUrl, withoutReloadParam } from "./stale-build.ts";
 
 /** A browser small enough to run the head script in: listeners, storage, an address, and elements that keep text. */
 function fakePage(opts: { storage?: boolean; stored?: string } = {}) {
@@ -117,4 +117,73 @@ test("the head script is the first thing in <head>, and only theme colours are n
   const head = root.slice(root.indexOf("<head>"), root.indexOf("</head>"));
   assert.ok(head.indexOf("STALE_BUILD_HEAD_SCRIPT") > 0 && head.indexOf("STALE_BUILD_HEAD_SCRIPT") < head.indexOf("<HeadContent"));
   assert.ok(!/#[0-9a-f]{3,8}\b|rgb\(/i.test(STALE_BUILD_HEAD_SCRIPT), "no colour of its own");
+});
+
+// clientwatch (2026-12-14): the owner's page that never started under a service worker. A second failure inside the
+// gap with a worker in control removes this site's workers and caches and reloads once; each showing is reported.
+function swPage(opts: { stored?: string; reset?: string; controller?: boolean; href?: string } = {}) {
+  const listeners: Record<string, Array<(e: unknown) => void>> = {};
+  const store = new Map<string, string>();
+  if (opts.stored) store.set(STALE_RELOAD_KEY, opts.stored);
+  if (opts.reset) store.set(SW_RESET_KEY, opts.reset);
+  const replaced: string[] = [];
+  const reports: Array<[string, string]> = [];
+  const unregistered: string[] = [];
+  const cacheNames = new Set(["pulse-desk-assets-old", "someone-else"]);
+  const el = () => {
+    const node: Record<string, unknown> & { children: unknown[] } = { style: {}, children: [], textContent: "" };
+    node.setAttribute = () => {};
+    node.appendChild = (c: unknown) => { node.children.push(c); };
+    return node;
+  };
+  const body = { appendChild: () => {} };
+  const window: Record<string, unknown> = {
+    addEventListener: (t: string, cb: (e: unknown) => void) => { (listeners[t] ??= []).push(cb); },
+    __pdReport: (k: string, m: string) => { reports.push([k, m]); },
+  };
+  const sandbox = {
+    window,
+    navigator: { serviceWorker: { controller: opts.controller === false ? null : {}, getRegistrations: async () => [{ unregister: async () => { unregistered.push("sw"); return true; } }] } },
+    caches: { keys: async () => [...cacheNames], delete: async (k: string) => cacheNames.delete(k) },
+    document: { body, documentElement: body, getElementById: () => null, createElement: el, addEventListener: () => {} },
+    location: { href: opts.href ?? "https://example.test/?tab=today", origin: "https://example.test", replace: (u: string) => { replaced.push(u); } },
+    sessionStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v); } },
+    URL, Date, Number, String, isFinite, Promise,
+  };
+  vm.runInNewContext(STALE_BUILD_HEAD_SCRIPT, sandbox);
+  const fire = (type: string, event: unknown) => { for (const cb of listeners[type] ?? []) cb(event); };
+  return { fire, replaced, reports, unregistered, cacheNames, store };
+}
+const tick = () => new Promise((r) => setTimeout(r, 0));
+
+test("a second failure inside the gap under a service worker removes the site's workers and caches, then reloads once", async () => {
+  const page = swPage({ stored: String(Date.now() - 2_000) });
+  page.fire("error", failedScript("https://example.test/assets/index-abc.js"));
+  await tick();
+  await tick();
+  assert.deepEqual(page.unregistered, ["sw"]);
+  assert.deepEqual([...page.cacheNames], ["someone-else"], "only this site's caches");
+  assert.equal(page.replaced.length, 1, "one reload after the reset");
+  assert.ok(page.store.get(SW_RESET_KEY));
+  assert.ok(page.reports.some(([k, m]) => k === "stale-bar" && /service worker/.test(m)));
+  // And never twice inside its own gap: the next failure only shows the bar.
+  const again = swPage({ stored: String(Date.now() - 2_000), reset: String(Date.now() - 5_000) });
+  again.fire("error", failedScript("https://example.test/assets/index-abc.js"));
+  await tick();
+  assert.equal(again.unregistered.length, 0);
+  assert.equal(again.replaced.length, 0);
+  assert.ok(again.reports.some(([k, m]) => k === "stale-bar" && /without a reload/.test(m)));
+});
+
+test("without a worker in control a second failure only shows the bar, and the first one is reported with its file", async () => {
+  const page = swPage({ stored: String(Date.now() - 2_000), controller: false });
+  page.fire("error", failedScript("https://example.test/assets/index-abc.js?v=1"));
+  await tick();
+  assert.equal(page.unregistered.length, 0);
+  assert.equal(page.replaced.length, 0);
+  const first = swPage({ controller: false });
+  first.fire("error", failedScript("https://example.test/assets/index-abc.js?v=1"));
+  assert.deepEqual(first.reports, [["stale-bar", "shown, reloading: script /assets/index-abc.js"]]);
+  const back = swPage({ href: "https://example.test/?tab=today&_r=123" });
+  assert.deepEqual(back.reports.map(([k]) => k), ["stale-reload"]);
 });

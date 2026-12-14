@@ -121,3 +121,28 @@ test("the worker answers the offline page itself when the network fails", async 
   assert.match(src, /You are offline/);
   assert.doesNotMatch(src, /cache\.put\([^)]*navigate/);
 });
+
+// clientwatch (2026-12-14): a worker whose cache cannot be read must not fail the site's own files (the owner's page
+// that never started, under a worker, on desktop Chrome). The cache is a speed-up: on any cache error the network
+// answers, as with no worker at all.
+test("a cache that cannot be opened or read still lets the site's files load from the network", async () => {
+  const vmCaches = { open: async () => { throw new DOMException("The operation failed for reasons unrelated to the database itself", "UnknownError"); } };
+  // Re-run the worker with the broken store.
+  const listeners: Record<string, Listener> = {};
+  const self: any = { location: new URL("https://desk.example/sw.js?build=b1"), addEventListener: (t: string, f: Listener) => (listeners[t] = f), skipWaiting: async () => {}, clients: { claim: async () => {} } };
+  const fetched: string[] = [];
+  vm.runInContext(readFileSync(new URL("../../public/sw.js", import.meta.url), "utf8"), vm.createContext({ self, caches: vmCaches, URL, Response: FakeResponse, fetch: async (r: any) => { fetched.push(r.url); return new FakeResponse("js", { status: 200 }); }, Promise }));
+  let answered: Promise<any> | null = null;
+  listeners.fetch({ request: req("https://desk.example/assets/app-1.js"), respondWith: (p: Promise<any>) => (answered = Promise.resolve(p)), waitUntil: () => {} });
+  const r = await answered!;
+  assert.equal(r.status, 200, "the file is served from the network");
+  assert.deepEqual(fetched, ["https://desk.example/assets/app-1.js"]);
+  // A put that fails is ignored too.
+  const listeners2: Record<string, Listener> = {};
+  const self2: any = { ...self, addEventListener: (t: string, f: Listener) => (listeners2[t] = f) };
+  const putFails = { open: async () => ({ match: async () => undefined, put: async () => { throw new DOMException("quota", "QuotaExceededError"); } }) };
+  vm.runInContext(readFileSync(new URL("../../public/sw.js", import.meta.url), "utf8"), vm.createContext({ self: self2, caches: putFails, URL, Response: FakeResponse, fetch: async () => new FakeResponse("js", { status: 200 }), Promise }));
+  let answered2: Promise<any> | null = null;
+  listeners2.fetch({ request: req("https://desk.example/assets/app-2.js"), respondWith: (p: Promise<any>) => (answered2 = Promise.resolve(p)), waitUntil: () => {} });
+  assert.equal((await answered2!).status, 200);
+});

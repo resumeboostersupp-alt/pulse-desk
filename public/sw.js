@@ -85,16 +85,30 @@
       );
       return;
     }
+    // clientwatch (2026-12-14): the cache is a speed-up, never a gate. If the cache cannot be opened or read (a
+    // storage error, a quota, a cache another build left half-written), the file is read from the network as if no
+    // worker were there; a failed put is ignored. Before this, any cache error failed the site's own script for good.
     event.respondWith(
-      caches.open(CACHE).then(function (cache) {
-        return cache.match(event.request).then(function (hit) {
-          if (hit) return hit;
-          return fetch(event.request).then(function (response) {
-            if (keepable(response)) cache.put(event.request, response.clone());
-            return response;
+      caches
+        .open(CACHE)
+        .then(function (cache) {
+          return cache.match(event.request).then(function (hit) {
+            if (hit) return hit;
+            return fetch(event.request).then(function (response) {
+              if (keepable(response)) {
+                try {
+                  cache.put(event.request, response.clone()).catch(function () {});
+                } catch (e) {
+                  /* not kept: served all the same */
+                }
+              }
+              return response;
+            });
           });
-        });
-      }),
+        })
+        .catch(function () {
+          return fetch(event.request);
+        }),
     );
   });
 
