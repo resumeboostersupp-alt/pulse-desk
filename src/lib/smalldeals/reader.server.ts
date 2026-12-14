@@ -30,12 +30,16 @@ export const STATE_KEY = "smalldeals-state";
 export const SAMPLE_KEY = "smalldeals-sample";
 export const SAMPLE_PLAN_KEY = "smalldeals-sample-plan";
 export const RULES = "smalldeals-rules-1";
-/** Filings read a run (each is 3 to 6 requests). */
-export const FILINGS_PER_RUN = 6;
+/** Filings read a run at most (each is 2 to 5 requests); the run's time budget usually stops it first. */
+export const FILINGS_PER_RUN = 40;
+/** Band companies whose filing list (data.sec.gov submissions) the backfill reads a run, when not stored yet. */
+export const LISTS_PER_RUN = 12;
+/** How far back the backfill goes (owner 2026-12-14: the last year of deals). */
+export const BACKFILL_DAYS = 365;
 /** Index days read a run. */
 const DAYS_PER_RUN = 1;
-/** How far back the first run starts. */
-const START_SESSIONS = 5;
+/** The daily index covers new days only (the backfill covers the year before): the first run starts at the newest day. */
+const START_SESSIONS = 1;
 const QUEUE_MAX = 400;
 /** Text kept per document read (characters after HTML is stripped). */
 const TEXT_MAX = 60_000;
@@ -49,7 +53,9 @@ const PRICE_DAYS = 200;
  */
 export const READ_6K = true;
 /** A foreign issuer's 6-K is read as a deal only when its papers name an equity term or a commercial agreement. */
-export const sixKDeal = (t: Terms): boolean => !!(t.shares || t.warrants || t.convertible || t.preferred || t.prefunded || t.equityLine || t.atm || t.registeredDirect || t.inducement || t.commercial);
+export const sixKDeal = (t: Terms): boolean => !!(t.shares || t.warrants || t.convertible || t.preferred || t.prefunded || t.equityLine || t.atm || t.registeredDirect || t.inducement || t.commercial || t.newMarket);
+/** 8-K items a deal can be reported under: agreements, unregistered sales, and press releases (7.01, 8.01). */
+export const DEAL_ITEMS: readonly string[] = ["1.01", "3.02", "7.01", "8.01"];
 const wanted = (form: string) => DEAL_FORMS.test(form) && (READ_6K || !/^6-K/.test(form));
 
 export type FetchText = (url: string, accept?: string) => Promise<string | null>;
@@ -64,8 +70,21 @@ export type Deps = {
   facts?: (symbol: string, price: number | null) => Promise<Pick<CompanyFacts, "sharesOut" | "sharesAsOf" | "cash" | "burnPerQuarter"> | null>;
 };
 
-type QueueItem = { cik: string; accession: string; form: string; filed: string; symbol: string };
-type State = { next?: string; queue?: QueueItem[]; done?: number; skipped?: number; noIndex?: string[]; refused?: { at: string; status: number; path: string } };
+type QueueItem = { cik: string; accession: string; form: string; filed: string; symbol: string; /** From the stored filing list, when known (no request needed). */ items?: string; acceptedAt?: string | null };
+export type State = {
+  next?: string;
+  queue?: QueueItem[];
+  done?: number;
+  skipped?: number;
+  noIndex?: string[];
+  refused?: { at: string; status: number; path: string };
+  /** When the step first and last asked the SEC, and its last note. */
+  firstRunAt?: string;
+  lastRunAt?: string;
+  lastNote?: string;
+  /** Band companies whose filing list this step read itself (the rest were already stored by "sec filings"). */
+  listed?: string[];
+};
 
 async function kvGet<T>(sql: Sql, key: string): Promise<T | null> {
   const [row] = await sql<{ value: unknown }>`select value from kv where key = ${key}`;
@@ -218,11 +237,11 @@ export async function readOne(ctx: Ctx, q: QueueItem, band: BandRow | undefined,
   let items: string[] = [];
   let acceptedAt: string | null = null;
   if (form === "8-K") {
-    const it = await itemsOf(ctx, q.cik, q.accession, cache);
+    const it = q.items != null ? { items: q.items.split(",").map((x) => x.trim()).filter(Boolean), acceptedAt: q.acceptedAt ?? null } : await itemsOf(ctx, q.cik, q.accession, cache);
     if (!it) return { stored: false, why: "filing list not read" };
     items = it.items;
     acceptedAt = it.acceptedAt;
-    if (!items.includes("1.01") && !items.includes("3.02")) return { stored: false, why: "no deal item" };
+    if (!DEAL_ITEMS.some((i) => items.includes(i))) return { stored: false, why: "no deal item" };
   }
   const papers = await readPapers(ctx, q);
   if (!papers) return { stored: false, why: "filing index not read" };
@@ -241,6 +260,9 @@ export async function readOne(ctx: Ctx, q: QueueItem, band: BandRow | undefined,
   const cp = terms.counterparty?.value ?? thirteen?.persons[0] ?? null;
   const listedSymbol = cp ? names.get(normName(cp)) ?? null : null;
   const verdict = classify({ form: q.form, items, terms, formD, thirteen, counterpartyListed: !!listedSymbol });
+  // A press release or a 6-K that names no deal is checked, not kept (they also carry every routine notice).
+  const pressOnly = form === "6-K" || (form === "8-K" && !items.includes("1.01") && !items.includes("3.02"));
+  if (pressOnly && verdict.cls === "other") return { stored: false, why: "a press release with no deal named" };
   const price = band?.price ?? null;
   const facts = (await factsOf(q.symbol, price).catch(() => null)) ?? { sharesOut: null, sharesAsOf: null, cash: null, burnPerQuarter: null };
   const flags = await flagsOf(ctx.sql, q.symbol).catch(() => []);
@@ -303,8 +325,14 @@ export async function runSmallDeals(sql: Sql, until: number, deps: Deps = {}): P
   const base = context(sql, { ...deps, pace });
   // The address being asked, so a refusal note says which one the SEC refused.
   let asking = "";
-  const ctx: Ctx = { ...base, text: (url, accept) => ((asking = url), base.text(url, accept)) };
+  const ctx: Ctx = {
+    ...base,
+    text: (url, accept) => ((asking = url), base.text(url, accept)),
+    submissions: (cik10) => ((asking = `https://data.sec.gov/submissions/CIK${cik10}.json`), base.submissions(cik10)),
+  };
   const state = (await kvGet<State>(sql, STATE_KEY)) ?? {};
+  state.firstRunAt ??= new Date(now).toISOString();
+  state.lastRunAt = new Date(now).toISOString();
   const queue = state.queue ?? [];
   const newest = newestIndexDay(now, isSession, newYorkNow);
   let next = state.next;
@@ -359,21 +387,59 @@ export async function runSmallDeals(sql: Sql, until: number, deps: Deps = {}): P
       }
       advance();
     }
-    const names = queue.length ? await listedNames(sql) : new Map<string, string>();
+    // ---------- the 12-month backfill, from each band company's own filing list (owner 2026-12-14)
+    const since = new Date(now - BACKFILL_DAYS * 86_400_000).toISOString().slice(0, 10);
+    const bandCiks = [...band.byCik.keys()];
+    const stored = new Set((await sql<{ cik: string }>`select distinct cik from sec_filings where cik in (select jsonb_array_elements_text(${JSON.stringify(bandCiks)}::jsonb))`).map((r) => String(Number(r.cik))));
+    const listed = new Set(state.listed ?? []);
+    const toList = bandCiks.filter((c) => !stored.has(c) && !listed.has(c));
+    let lists = 0;
+    const { keepFilings } = await import("../history/sec-filings.server.ts");
+    for (const c of toList) {
+      if (lists >= LISTS_PER_RUN || until - Date.now() < 12_000) break;
+      await ctx.pace();
+      const json = await ctx.submissions(c.padStart(10, "0"));
+      if (json) await keepFilings(sql, c, json).catch(() => 0);
+      listed.add(c);
+      lists++;
+    }
+    state.listed = [...listed];
+    if (lists) notes.push(`${lists} company filing list${lists === 1 ? "" : "s"} read (${toList.length - lists} left)`);
+
+    // ---------- read: new days' filings first, then the backfill newest first (agreements and share sales before press releases)
+    const names = await listedNames(sql);
     const factsOf = deps.facts ?? ((symbol: string, price: number | null) => defaultFacts(sql, ctx, symbol, price));
     const cache = new Map<string, unknown>();
+    const back = await sql<{ cik: string; accession: string; form: string; filed: string; items: string; accepted_at: string | null }>`
+      select f.cik, f.accession, f.form, f.filed::text as filed, f.items, f.accepted_at::text as accepted_at from sec_filings f
+      where f.cik in (select jsonb_array_elements_text(${JSON.stringify(bandCiks)}::jsonb)) and f.filed >= ${since}::date
+        and f.form ~ '^(8-K|6-K|D|SC 13D|SCHEDULE 13D)(/A)?$'
+        and (f.form !~ '^8-K' or f.items ~ '(^|,)\s*(1\.01|3\.02|7\.01|8\.01)')
+        and not exists (select 1 from small_deals d where d.accession = f.accession)
+        and not exists (select 1 from small_deal_checks c where c.accession = f.accession)
+      order by case when f.form ~ '^8-K' and f.items ~ '1\.01|3\.02' then 0 when f.form ~ '^(D|SC 13D|SCHEDULE 13D)' then 0 else 1 end, f.filed desc, f.accession
+      limit ${FILINGS_PER_RUN}`;
+    const todo: QueueItem[] = [...queue];
+    for (const b of back) {
+      const c = String(Number(b.cik));
+      if (READ_6K || !/^6-K/.test(b.form)) if (!todo.some((x) => x.accession === b.accession)) todo.push({ cik: c, accession: b.accession, form: b.form, filed: b.filed, symbol: band.byCik.get(c)!.symbol, items: b.items, acceptedAt: b.accepted_at });
+    }
     let n = 0;
     const tally: Record<string, number> = {};
-    while (queue.length && n < FILINGS_PER_RUN && until - Date.now() > 6_000) {
-      const q = queue[0];
-      const [have] = await sql<{ n: number }>`select count(*)::int as n from small_deals where accession = ${q.accession}`;
-      if (!have?.n) {
+    for (const q of todo) {
+      if (n >= FILINGS_PER_RUN || until - Date.now() < 6_000) break;
+      const [have] = await sql<{ n: number }>`select (select count(*) from small_deals where accession = ${q.accession}) + (select count(*) from small_deal_checks where accession = ${q.accession}) as n`;
+      if (!Number(have?.n)) {
         const r = await readOne(ctx, q, band.byCik.get(q.cik), names, factsOf, cache);
         tally[r.why] = (tally[r.why] ?? 0) + 1;
         if (r.stored) state.done = (state.done ?? 0) + 1;
-        else state.skipped = (state.skipped ?? 0) + 1;
+        else {
+          state.skipped = (state.skipped ?? 0) + 1;
+          await sql`insert into small_deal_checks (accession, cik, form, filed, why) values (${q.accession}, ${q.cik}, ${q.form}, ${q.filed}::date, ${r.why}) on conflict (accession) do nothing`;
+        }
       }
-      queue.shift();
+      const at = queue.findIndex((x) => x.accession === q.accession);
+      if (at >= 0) queue.splice(at, 1);
       n++;
     }
     if (n) notes.push(`${n} read (${Object.entries(tally).map(([k, v]) => `${v} ${k}`).join(", ")})`);
@@ -385,8 +451,9 @@ export async function runSmallDeals(sql: Sql, until: number, deps: Deps = {}): P
       stop = `; the SEC refused (${e.status}) at ${path || "an unknown address"}: every SEC reader paused for a day`;
     } else stop = `; stopped: ${e instanceof Error ? e.message.slice(0, 80) : "a read failed"}`;
   }
-  await kvSet(sql, STATE_KEY, { ...state, next, queue: queue.slice(0, QUEUE_MAX) });
-  return `${label}: ${notes.join("; ") || "nothing due"}; ${queue.length} queued${stop}`;
+  const note = `${label}: ${notes.join("; ") || "nothing due"}; ${queue.length} queued${stop}`;
+  await kvSet(sql, STATE_KEY, { ...state, next, queue: queue.slice(0, QUEUE_MAX), lastNote: note.slice(0, 400) });
+  return note;
 }
 
 // ---------------------------------------------------------------- the labelling sample

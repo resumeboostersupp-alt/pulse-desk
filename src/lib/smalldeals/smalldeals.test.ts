@@ -235,3 +235,18 @@ test("the daily index listing: the quarter folder's index.json, form indexes onl
   assert.equal(parseDailyListing("<html>not json</html>"), null);
   assert.equal(parseDailyListing({ items: [] }), null);
 });
+
+test("smalldeals-2: new-market and government-buyer wording; a press release naming one is a partnership, possible", () => {
+  const a = readTerms("The Company was awarded a $4.2 million contract by the U.S. Army to supply drone batteries.");
+  assert.ok(a.newMarket && /awarded a \$4\.2 million contract/.test(a.newMarket.value));
+  const b = readTerms("Under the joint venture, the Company will enter the Japanese market through its partner.");
+  assert.ok(b.commercial && b.newMarket);
+  const c = readTerms("The Company held its annual meeting and re-elected its directors.");
+  assert.equal(c.newMarket, undefined);
+  const v = classify({ form: "8-K", items: ["7.01"], terms: a, formD: null, thirteen: null, counterpartyListed: false });
+  assert.equal(v.cls, "commercial");
+  assert.equal(v.confidence, "possible");
+  assert.equal(classify({ form: "8-K", items: ["8.01"], terms: c, formD: null, thirteen: null, counterpartyListed: false }).cls, "other");
+  const sixk = classify({ form: "6-K", items: [], terms: readTerms("The Company signed a distribution agreement with Gulf Retail LLC to sell its products in Saudi Arabia."), formD: null, thirteen: null, counterpartyListed: false });
+  assert.equal(sixk.cls, "commercial");
+});
