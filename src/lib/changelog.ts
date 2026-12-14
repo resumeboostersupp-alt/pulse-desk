@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "The every-stock list writes only what changed",
+    changes: [
+      { kind: "fix", text: "The daily rebuild of the every-stock list rewrote all 87,000 rows even when nothing about a listing had changed, which left half the table for the database to clean up. It now writes only listings whose details changed." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Data check, part 2: search, the screener's company figures, and every button pressed",
     changes: [
       { kind: "fix", text: "Search: typing \"nfl\" and pressing Enter opened Netflix (NFLX) instead of the NFL page. A page or section whose name is exactly what was typed now leads tickers that only start with it; a ticker typed in full (AAPL) still leads." },

@@ -3,7 +3,8 @@
 //
 // ONE PASS, in order, each bounded:
 //   build    once a UTC day, no outside request: Marketstack's stored directory (marketstack_tickers) and the site's
-//            own US directory into universe_names. Prices already stored are kept.
+//            own US directory into universe_names. Prices already stored are kept, and a listing whose details did not change is not
+//            written again (a daily rewrite of every row left half the table as dead rows for the database to clean).
 //   scan     no outside request: the nightly Yahoo scans' closes (kv "day-quotes") onto their rows.
 //   yahoo    query1.finance.yahoo.com/v7/finance/spark, 20 symbols a request (range 5d, interval 1d), ONE request at a
 //            time with a gap, at most YAHOO_DAILY_MAX requests a UTC day, each listing asked at most once a session.
@@ -80,7 +81,9 @@ export async function buildUniverseStore(sql: Sql, s: UniverseState, deps: Unive
       insert into universe_names (symbol, ms_symbol, name, mic, country, venue, yahoo)
       select r.symbol, r."msSymbol", r.name, r.mic, r.country, r.venue, r.yahoo from jsonb_to_recordset(${JSON.stringify(rows.slice(i, i + 2000))}::jsonb) as r(symbol text, "msSymbol" text, name text, mic text, country text, venue text, yahoo text)
       on conflict (symbol) do update set ms_symbol = excluded.ms_symbol, name = excluded.name, mic = excluded.mic, country = excluded.country, venue = excluded.venue,
-        yahoo_tries = case when universe_names.yahoo is distinct from excluded.yahoo then 0 else universe_names.yahoo_tries end, yahoo = excluded.yahoo`;
+        yahoo_tries = case when universe_names.yahoo is distinct from excluded.yahoo then 0 else universe_names.yahoo_tries end, yahoo = excluded.yahoo
+      where (universe_names.ms_symbol, universe_names.name, universe_names.mic, universe_names.country, universe_names.venue, universe_names.yahoo)
+        is distinct from (excluded.ms_symbol, excluded.name, excluded.mic, excluded.country, excluded.venue, excluded.yahoo)`;
   }
   s.builtDay = dayOf(now);
   s.counts = venueCounts(rows);

@@ -20,6 +20,16 @@
       "id": "quality:quality-financials",
       "reason": "Company quarters come from SEC filings; sec.gov refused the deployed server at 02:31Z on 2026-12-14 and the SEC-reading steps pause a day (expected, a fix is landing). Re-check when the pause ends.",
       "expires": "2026-12-16"
+    },
+    {
+      "id": "sources:wikipedia",
+      "reason": "Wikipedia/Wikimedia is on the owner's standing list of hosts never contacted again after it refused the site; the poll tables stay as last read. Standing owner decision (refused hosts are never retried by any route).",
+      "expires": "2027-01-14"
+    },
+    {
+      "id": "daily:pause-catalysts-refusal",
+      "reason": "The Nasdaq calendar host (api.nasdaq.com) is on the owner's standing list of refused hosts never contacted again; earnings, dividend, split and IPO dates come from other sources (catalysts5 is building the free calendar). Standing owner decision.",
+      "expires": "2027-01-14"
     }
   ]
 }
