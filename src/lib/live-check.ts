@@ -9,6 +9,16 @@ export const LIVE_CHECK_KEY = "live-check";
 export const LIVE_CHECK_LIMIT_HOURS = 30;
 
 export type LiveLevel = "green" | "amber" | "red";
+/** The performance budget block (nextlevel bet 6): amber only; the limits are the integrator's default. */
+export type LiveBudget = {
+  limits: { firstContentP95Ms: number; dataP95Ms: number; firstRenderWords: number; phoneHeightPx: number };
+  firstContentP95Ms: number | null;
+  dataP95Ms: number | null;
+  firstContentOk: boolean;
+  dataOk: boolean;
+  over: { firstContent: number; data: number; words: number; height: number };
+  worst: LiveFailure[];
+};
 export type LiveFailure = { where: string; kind: string; text: string };
 export type LiveCheckSummary = {
   at: string;
@@ -28,6 +38,7 @@ export type LiveCheckSummary = {
   durationMs: number | null;
   runUrl: string | null;
   failures: LiveFailure[];
+  budget: LiveBudget | null;
 };
 
 const str = (x: unknown, max: number): string | null => (typeof x === "string" && x.trim() ? [...x].map((c) => (c.charCodeAt(0) < 32 ? " " : c)).join("").replace(/ {2,}/g, " ").trim().slice(0, max) : null);
@@ -39,6 +50,45 @@ const kinds = (x: unknown): Record<string, number> => {
   if (x && typeof x === "object" && !Array.isArray(x)) for (const [k, v] of Object.entries(x)) if (KIND.test(k) && Object.keys(out).length < 20) out[k] = count(v);
   return out;
 };
+const posNum = (x: unknown): number | null => (typeof x === "number" && Number.isFinite(x) && x > 0 ? x : null);
+const obj = (x: unknown): Record<string, unknown> => (x && typeof x === "object" && !Array.isArray(x) ? (x as Record<string, unknown>) : {});
+
+/** The posted budget block, cleaned; null when its limits are not all numbers. */
+export function cleanBudget(raw: unknown): LiveBudget | null {
+  const b = obj(raw);
+  const l = obj(b.limits);
+  const limits = { firstContentP95Ms: posNum(l.firstContentP95Ms), dataP95Ms: posNum(l.dataP95Ms), firstRenderWords: posNum(l.firstRenderWords), phoneHeightPx: posNum(l.phoneHeightPx) };
+  if (Object.values(limits).some((v) => v == null)) return null;
+  const o = obj(b.over);
+  const firstContentP95Ms = msOrNull(b.firstContentP95Ms);
+  const dataP95Ms = msOrNull(b.dataP95Ms);
+  const lim = limits as LiveBudget["limits"];
+  return {
+    limits: lim,
+    firstContentP95Ms,
+    dataP95Ms,
+    firstContentOk: firstContentP95Ms == null || firstContentP95Ms <= lim.firstContentP95Ms,
+    dataOk: dataP95Ms == null || dataP95Ms <= lim.dataP95Ms,
+    over: { firstContent: count(o.firstContent), data: count(o.data), words: count(o.words), height: count(o.height) },
+    worst: (Array.isArray(b.worst) ? b.worst : []).slice(0, 15).map((w) => obj(w)).map((w) => ({ where: str(w.where, 80) ?? "?", kind: "budget", text: str(w.text, 240) ?? "" })),
+  };
+}
+
+const secs = (ms: number): string => `${(ms / 1000).toFixed(1)} s`;
+
+/** One plain line for the budget (Data status); null when the run carried none. */
+export function budgetLine(b: LiveBudget | null): string | null {
+  if (!b) return null;
+  const fc = b.firstContentP95Ms == null ? "first content not measured" : `first content ${secs(b.firstContentP95Ms)} at the 95th percentile (budget ${secs(b.limits.firstContentP95Ms)})`;
+  const data = b.dataP95Ms == null ? "data not measured" : `data ${secs(b.dataP95Ms)} (budget ${secs(b.limits.dataP95Ms)})`;
+  const parts: string[] = [];
+  const loads = (n: number) => `${n} load${n === 1 ? "" : "s"}`;
+  if (b.over.words) parts.push(`${loads(b.over.words)} over the words budget (${b.limits.firstRenderWords.toLocaleString("en-US")} in the first render)`);
+  if (b.over.height) parts.push(`${loads(b.over.height)} over the phone height budget (${b.limits.phoneHeightPx.toLocaleString("en-US")} px)`);
+  const tail = parts.length ? `; ${parts.join(", ")}` : "";
+  return `Performance budget (amber only): ${fc}, ${data}${tail}.`;
+}
+
 const RUN_URL = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/actions\/runs\/\d+$/;
 
 /**
@@ -81,6 +131,7 @@ export function cleanLiveCheck(raw: unknown, nowMs: number = Date.now()): LiveCh
     durationMs: msOrNull(r.durationMs),
     runUrl: runUrl && RUN_URL.test(runUrl) ? runUrl : null,
     failures,
+    budget: cleanBudget(r.budget),
   };
 }
 

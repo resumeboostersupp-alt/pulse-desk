@@ -67,7 +67,7 @@ test("judge: a clean load has no findings", () => {
 test("judge: each hard kind and each soft kind", () => {
   const j = judgeLoad({ ...clean, status: 500, errorBoundary: "boom", pageErrors: ["TypeError: x"], consoleErrors: ["bad"], failedRequests: [{ url: "https://a/b", status: 404 }, { url: "https://c/d", error: "net::ERR_FAILED" }], refusedTried: ["https://reddit.com/x"], alerts: ["This could not be read"], loadingAfterLimit: ["Loading…"], text: "NaN", textLength: 3, emptyStates: ["No games today"], missingSections: ["Standings"], firstContentMs: 12_000 });
   assert.deepEqual(j.hard.map((f) => f.kind).sort(), ["alert", "blank", "console", "error-boundary", "loading", "page-error", "refused-host", "request", "request", "status", "text"].sort());
-  assert.deepEqual(j.soft.map((f) => f.kind).sort(), ["empty", "missing-section", "slow"]);
+  assert.deepEqual(j.soft.map((f) => f.kind).sort(), ["budget", "empty", "missing-section", "slow"], "a 12 s first content is also over the performance budget (nextlevel)");
   assert.ok(j.hard.every((f) => f.where === "nfl/week@wide"));
   const nav = judgeLoad({ ...clean, navError: "Timeout 45000ms exceeded", status: null, textLength: null, firstContentMs: null });
   assert.deepEqual(nav.hard.map((f) => f.kind), ["load"]);

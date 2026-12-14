@@ -27,6 +27,58 @@ export const LOADING_LIMIT_MS = 15_000;
 export const SLOW_FIRST_CONTENT_MS = 10_000;
 
 /**
+ * The performance budget (nextlevel bet 6; integrator default 2026-12-14, the owner may change these numbers). Each
+ * load over a line is a soft finding (amber, never red), and so is a run whose 95th percentile is over its line.
+ * - firstContentP95Ms: the page shows its heading and text;
+ * - dataP95Ms: a tab's data answer: nothing on the page says "Loading" or "Reading …" any more;
+ * - firstRenderWords: words in the page's DOM before anything is opened (folds and drawers built up front count);
+ * - phoneHeightPx: the page's height at 375 px before any fold is opened.
+ */
+export const PERF_BUDGET = Object.freeze({ firstContentP95Ms: 2500, dataP95Ms: 4000, firstRenderWords: 15000, phoneHeightPx: 12000 });
+
+const n0 = (x) => Math.round(x).toLocaleString("en-US");
+const secs = (ms) => `${(ms / 1000).toFixed(1)} s`;
+const num = (x) => typeof x === "number" && Number.isFinite(x);
+
+/** One load's budget findings, in words (soft). A measure the runner did not take gives none. */
+export function budgetFindings(rec, budget = PERF_BUDGET) {
+  const out = [];
+  if (num(rec?.firstContentMs) && rec.firstContentMs > budget.firstContentP95Ms) out.push(`first content after ${secs(rec.firstContentMs)} (budget ${secs(budget.firstContentP95Ms)})`);
+  if (num(rec?.dataMs) && rec.dataMs > budget.dataP95Ms) out.push(`data settled after ${secs(rec.dataMs)} (budget ${secs(budget.dataP95Ms)})`);
+  if (num(rec?.domWords) && rec.domWords > budget.firstRenderWords) out.push(`${n0(rec.domWords)} words in the first render (budget ${n0(budget.firstRenderWords)})`);
+  if (rec?.viewport === "phone" && num(rec?.pageHeightPx) && rec.pageHeightPx > budget.phoneHeightPx) out.push(`page ${n0(rec.pageHeightPx)} px tall on a phone before any fold is opened (budget ${n0(budget.phoneHeightPx)})`);
+  return out;
+}
+
+/** The run against the budget: the two 95th percentiles, how many loads are over each line, the worst loads. */
+export function budgetSummary(records, budget = PERF_BUDGET) {
+  const vals = (k) => records.map((r) => r?.[k]).filter(num);
+  const firstContentP95Ms = pct(vals("firstContentMs"), 0.95);
+  const dataP95Ms = pct(vals("dataMs"), 0.95);
+  const over = { firstContent: 0, data: 0, words: 0, height: 0 };
+  const worst = [];
+  for (const r of records) {
+    const where = `${r.target}@${r.viewport}`;
+    let score = 0;
+    if (num(r.firstContentMs) && r.firstContentMs > budget.firstContentP95Ms) (over.firstContent++, (score = Math.max(score, r.firstContentMs / budget.firstContentP95Ms)));
+    if (num(r.dataMs) && r.dataMs > budget.dataP95Ms) (over.data++, (score = Math.max(score, r.dataMs / budget.dataP95Ms)));
+    if (num(r.domWords) && r.domWords > budget.firstRenderWords) (over.words++, (score = Math.max(score, r.domWords / budget.firstRenderWords)));
+    if (r.viewport === "phone" && num(r.pageHeightPx) && r.pageHeightPx > budget.phoneHeightPx) (over.height++, (score = Math.max(score, r.pageHeightPx / budget.phoneHeightPx)));
+    if (score > 0) worst.push({ where, score, text: budgetFindings(r, budget).join("; ") });
+  }
+  worst.sort((a, b) => b.score - a.score);
+  return {
+    limits: { ...budget },
+    firstContentP95Ms,
+    dataP95Ms,
+    firstContentOk: firstContentP95Ms == null || firstContentP95Ms <= budget.firstContentP95Ms,
+    dataOk: dataP95Ms == null || dataP95Ms <= budget.dataP95Ms,
+    over,
+    worst: worst.slice(0, 15).map(({ where, text }) => ({ where, text })),
+  };
+}
+
+/**
  * Every address to load: each page id in its default sub-tab, each of its other sub-tabs and "Everything" (v=all),
  * then one market page per kind. `viewsOf(tab)` is page-views.ts's (null for a page without sub-tabs).
  */
@@ -299,6 +351,7 @@ export function judgeLoad(rec) {
   for (const t of layoutFindings(rec.layout)) add(soft, "layout", t);
   if (rec.firstContentMs == null && !rec.navError) add(soft, "slow", "no first content seen");
   else if (rec.firstContentMs > SLOW_FIRST_CONTENT_MS) add(soft, "slow", `first content after ${(rec.firstContentMs / 1000).toFixed(1)} s`);
+  for (const t of budgetFindings(rec)) add(soft, "budget", t);
   return { hard, soft };
 }
 
@@ -342,6 +395,9 @@ export function summarize(records, { at, build, expected, buildMatched, allow, d
     for (const h of rec.socketsHeld ?? []) held[h] = (held[h] ?? 0) + 1;
   }
   const firsts = records.map((r) => r.firstContentMs).filter((n) => typeof n === "number");
+  const budget = budgetSummary(records);
+  if (!budget.firstContentOk) soft.push({ where: "run", kind: "budget", text: `first content at the 95th percentile ${secs(budget.firstContentP95Ms)} (budget ${secs(budget.limits.firstContentP95Ms)})` });
+  if (!budget.dataOk) soft.push({ where: "run", kind: "budget", text: `data settled at the 95th percentile ${secs(budget.dataP95Ms)} (budget ${secs(budget.limits.dataP95Ms)})` });
   const level = failing.length ? "red" : soft.length || allow.expired.length || allow.bad.length ? "amber" : "green";
   const completeness = completenessSummary(records, previous);
   const byKind = (list) => list.reduce((acc, f) => ((acc[f.kind] = (acc[f.kind] ?? 0) + 1), acc), {});
@@ -366,6 +422,7 @@ export function summarize(records, { at, build, expected, buildMatched, allow, d
     outsideRequests: Object.fromEntries(Object.entries(outside).sort((a, b) => b[1] - a[1]).slice(0, 15)),
     socketsHeld: Object.fromEntries(Object.entries(held).sort((a, b) => b[1] - a[1]).slice(0, 10)),
     completeness,
+    budget,
     failures: failing.slice(0, 25).map(({ where, kind, text }) => ({ where, kind, text })),
     _all: { failing, allowed, soft },
   };
@@ -436,6 +493,17 @@ export function markdown(summary) {
     if (c.worst?.length) {
       lines.push("", "| Page | Cells | Empty | Share | Last run |", "|---|---|---|---|---|");
       for (const w of c.worst) lines.push(`| ${w.target} | ${w.cells} | ${w.empty} | ${p(w.share)} | ${w.before == null ? "" : p(w.before)} |`);
+    }
+  }
+  const b = summary.budget;
+  if (b) {
+    const s2 = (ms) => (ms == null ? "not measured" : `${(ms / 1000).toFixed(1)} s`);
+    lines.push("", "## Performance budget (amber only; integrator default, the owner may change it)", "");
+    lines.push(`First content at the 95th percentile ${s2(b.firstContentP95Ms)} (budget ${s2(b.limits.firstContentP95Ms)}); data settled ${s2(b.dataP95Ms)} (budget ${s2(b.limits.dataP95Ms)}).`);
+    lines.push(`Loads over a line: first content ${b.over.firstContent}, data ${b.over.data}, words in the first render ${b.over.words} (budget ${b.limits.firstRenderWords.toLocaleString("en-US")}), phone height ${b.over.height} (budget ${b.limits.phoneHeightPx.toLocaleString("en-US")} px).`);
+    if (b.worst?.length) {
+      lines.push("", "| Load | Over the budget |", "|---|---|");
+      for (const w of b.worst) lines.push(`| ${w.where} | ${String(w.text).replace(/\|/g, "\\|")} |`);
     }
   }
   table("Failing", all.failing);

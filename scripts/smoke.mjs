@@ -105,6 +105,17 @@ const PROBE = () => {
   return { content: text.length > 200 && !!document.querySelector("main h2, [data-page-header], main h1"), loading: [...new Set(loading)].slice(0, 10), size: text.length + document.querySelectorAll("main *").length };
 };
 
+// The page's weight for the performance budget (smoke-lib PERF_BUDGET): words in main's DOM text, whether drawn or
+// not (a closed fold whose content is already built still costs its words), and the document's height in px.
+const WEIGHT = () => {
+  const main = document.querySelector("main") ?? document.body;
+  const own = main.querySelector("#live-check")?.textContent ?? "";
+  const text = (main.textContent ?? "").replace(own, "");
+  const domWords = (text.match(/\S+/g) ?? []).length;
+  const pageHeightPx = Math.round((document.scrollingElement ?? document.documentElement).scrollHeight);
+  return { domWords, pageHeightPx };
+};
+
 // Read in the page once it has settled: everything judgeLoad needs.
 // Layout at the loaded width: the page scrolling sideways (an element past the right edge outside any scroll box),
 // and visible text boxes drawn over each other. Leaves only (an element with its own text), so a box and its child
@@ -448,6 +459,7 @@ async function loadOne(browser, target, vp) {
     // The document's own status is the page's, not a failed request.
     rec.failedRequests = rec.failedRequests.filter((f) => f.url !== resp?.url());
     let calm = 0;
+    let calmFrom = null;
     let last = null;
     let size = -1;
     while (Date.now() - t0 < LOADING_LIMIT_MS) {
@@ -458,6 +470,8 @@ async function loadOne(browser, target, vp) {
       const still = last?.size === size;
       size = last?.size ?? -1;
       calm = last?.content && last.loading.length === 0 && still ? calm + 1 : 0;
+      // The data answer (performance budget): when the final calm stretch began, the page no longer loading.
+      if (calm === 1) calmFrom = Date.now() - t0;
       if (calm >= 3 && Date.now() - t0 >= 4_000) break;
       await page.waitForTimeout(500);
     }
@@ -466,6 +480,9 @@ async function loadOne(browser, target, vp) {
       if (last?.content && rec.firstContentMs == null) rec.firstContentMs = Date.now() - t0;
       rec.loadingAfterLimit = last?.loading ?? [];
     }
+    rec.dataMs = calm >= 1 && calmFrom != null ? calmFrom : Date.now() - t0;
+    // Budget: words in the DOM before anything is opened (folds and drawers built up front count), and the height.
+    Object.assign(rec, (await page.evaluate(WEIGHT).catch(() => null)) ?? {});
     const fin = await page.evaluate(FINAL);
     Object.assign(rec, { text: fin.text, textLength: fin.textLength, errorBoundary: fin.errorBoundary, alerts: fin.alerts, emptyStates: fin.emptyStates, tables: fin.tables, slots: fin.slots, loose: fin.loose });
     // Headings the generated site map lists for the page, checked on its full view at the wide width only.

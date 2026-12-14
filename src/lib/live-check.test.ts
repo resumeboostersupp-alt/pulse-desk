@@ -53,3 +53,19 @@ test("the Data status line: none stored, clean, failing, late", () => {
   assert.equal(r.level, "red", "a red check stays red when old");
   assert.match(r.text, /1 failing on 1 page loads \(first: nfl\/week@wide, a section says it failed: This could not be read\)/);
 });
+
+test("nextlevel bet 6: the performance budget survives cleaning and has its own plain line", async () => {
+  const { budgetLine } = await import("./live-check.ts");
+  const slow = { ...rec, target: "exploder/all", firstContentMs: 4000, dataMs: 10_400, domWords: 53_492 } as typeof rec & Record<string, number>;
+  const posted = forSite(summarize([rec, slow], opts));
+  const s = cleanLiveCheck(JSON.parse(JSON.stringify(posted)), NOW);
+  assert.ok(s?.budget);
+  assert.deepEqual(s.budget.limits, { firstContentP95Ms: 2500, dataP95Ms: 4000, firstRenderWords: 15000, phoneHeightPx: 12000 });
+  assert.equal(s.budget.dataP95Ms, 10_400);
+  assert.equal(s.budget.over.words, 1);
+  assert.equal(s.level, "amber", "over the budget is amber, never red");
+  assert.match(budgetLine(s.budget), /^Performance budget \(amber only\): first content 4\.0 s at the 95th percentile \(budget 2\.5 s\), data 10\.4 s \(budget 4\.0 s\); 1 load over the words budget/);
+  assert.equal(budgetLine(null), null);
+  const junk = cleanLiveCheck({ at: "2026-12-13T17:00:00Z", loads: 3, budget: { limits: { firstContentP95Ms: "x" }, worst: "no" } }, NOW);
+  assert.equal(junk?.budget, null, "a budget block without its numbers is dropped");
+});

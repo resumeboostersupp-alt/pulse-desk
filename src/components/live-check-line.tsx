@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadLiveCheckView, type LiveCheckView } from "@/lib/live-check.functions";
+import { budgetLine } from "@/lib/live-check";
 
 // "Last live check" on Sources › Data status (watch, owner 2026-12-13): the last run of the GitHub job that loads every
 // page and sub-tab at two widths after each deploy and once a day (scripts/smoke.mjs), as it stored its summary.
@@ -38,6 +39,11 @@ export function LiveCheckLine() {
           </>
         ) : null}
       </p>
+      {s?.budget && (
+        <p className={`mt-0.5 text-xs ${s.budget.firstContentOk && s.budget.dataOk && !s.budget.over.words && !s.budget.over.height ? "text-muted" : "text-primary"}`}>
+          {budgetLine(s.budget)} The numbers are the integrator's default; the owner may change them. Pages over the budget are listed in the run's report.
+        </p>
+      )}
       {s && s.failures.length > 0 && (
         <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs text-down">
           {s.failures.slice(0, 8).map((f, i) => (

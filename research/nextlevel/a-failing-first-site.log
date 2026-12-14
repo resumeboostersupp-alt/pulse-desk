@@ -1,0 +1,31 @@
+✔ what the smoke script posts survives the server's cleaning unchanged in substance (2.088125ms)
+✔ cleaning: rejects what is not a summary; level agrees with the counts; strings cut; bad links dropped (0.237583ms)
+✔ the Data status line: none stored, clean, failing, late (0.254958ms)
+✖ nextlevel bet 6: the performance budget survives cleaning and has its own plain line (13.571791ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 3
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 81.543083
+
+✖ failing tests:
+
+test at src/lib/live-check.test.ts:57:1
+✖ nextlevel bet 6: the performance budget survives cleaning and has its own plain line (13.571791ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(s?.budget)
+  
+      at TestContext.<anonymous> (<worktree>/src/lib/live-check.test.ts:62:10)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
