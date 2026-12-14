@@ -1,5 +1,5 @@
 // The Dividends tab (dividends round, 2026-12-12; owner: "a dividends tab for stocks providing the most dividends and
-// which ones make the most money"). One stored table (dividends.server.ts), five ranked views of it in sub-tabs, one
+// which ones make the most money"). One stored table (dividends.server.ts), six ranked views of it in sub-tabs (the sixth, Safest payers, shows an untested score with its parts), one
 // set of filters over all of them, and a drawer per row. Every figure is a description of past payments and prices:
 // nothing here is a tested signal, and the page says so. Rules and conventions: src/lib/dividends.ts.
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -19,6 +19,7 @@ import { marketHref } from "@/lib/market-address";
 import { TrustLine } from "@/components/plain/plain";
 import { dividendTrust } from "@/lib/plain/say-b";
 import { simpleColumns } from "@/lib/plain/reading-mode";
+import { PART_ORDER, SAFETY_CUT_TEST, SAFETY_LACKS, SAFETY_MAX, SAFETY_PORTFOLIO_TEST, SAFETY_UNTESTED, safety } from "@/lib/dividend-safety";
 
 const n0 = (x: number) => x.toLocaleString("en-US");
 const money = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `$${x.toFixed(x < 2 ? 3 : 2)}`);
@@ -28,6 +29,20 @@ const lvl = (x: number | null | undefined, d = 1) => (x == null || !Number.isFin
 const usd = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : fmtUsd(x, 1));
 const tone = (x: number | null | undefined) => (x == null ? "text-muted" : x > 0 ? "text-up" : x < 0 ? "text-down" : "");
 const UNTESTED = "described, not a tested signal";
+const PART_LABEL: Record<string, string> = { earnings: "Profit", cash: "Cash flow", debt: "Debt", record: "Record", recent: "Latest" };
+const PART_TITLE: Record<string, string> = {
+  earnings: `Covered by profit: dividends as a share of net income, same twelve months (SEC). 50% or less: ${SAFETY_MAX.earnings} points; up to 75%: 20; up to 100%: 10; more, or paid in a loss: 0.`,
+  cash: `Covered by free cash flow: dividends as a share of cash from operations less capital spending (SEC). 50% or less: ${SAFETY_MAX.cash}; up to 75%: 17; up to 100%: 8; more, or negative cash flow: 0.`,
+  debt: `Net debt against a year's operating profit (SEC). More cash than debt, or 1.5 times or less: ${SAFETY_MAX.debt}; up to 3 times: 8; more: 0.`,
+  record: `Complete calendar years without a lower regular dividend. 10 or more: ${SAFETY_MAX.record}; 5 or more: 14; 3 or more: 8; 1 or more: 4; none: 0.`,
+  recent: `The latest payments: on rhythm and not lower than the one before: ${SAFETY_MAX.recent}; amounts vary: 5; lower or overdue: 0.`,
+};
+/** A part's points out of its most, or a dash where the part had no figure (left out of the score, not counted as zero). */
+const partCell = (r: DivRow, i: number) => {
+  const pts = r.scp?.[i];
+  const key = PART_ORDER[i];
+  return pts == null ? <span className="text-muted" title="No figure for this part: left out of the score, not counted as zero">–</span> : <span title={PART_TITLE[key]}>{pts}/{SAFETY_MAX[key]}</span>;
+};
 
 type Col = { key: string; label: string; numeric: boolean; right?: boolean; title?: string; value: (r: DivRow) => SortValue; cell: (r: DivRow) => ReactNode; csv?: (r: DivRow) => unknown };
 
@@ -76,11 +91,17 @@ const C: Record<string, Col> = {
   both: { key: "both", label: "Both", numeric: true, right: true, title: "Dividends plus buybacks", value: (r) => (r.paid == null && r.buy == null ? null : (r.paid ?? 0) + (r.buy ?? 0)), cell: (r) => (r.paid == null && r.buy == null ? "–" : usd((r.paid ?? 0) + (r.buy ?? 0))) },
   secEnd: { key: "secEnd", label: "12 months to", numeric: false, title: "The last day of the twelve months the dollar figures cover", value: (r) => r.secEnd, cell: (r) => <span className="text-muted">{r.secEnd ?? "–"}</span> },
   check: { key: "check", label: "Two sources", numeric: false, title: "The dividend per share in the SEC filing against the stored payments over the same twelve months. \"differs\" is a reason to open the row, not a verdict on either.", value: (r) => r.check, cell: (r) => (r.check === "agrees" ? <span className="text-muted">agree</span> : r.check === "differs" ? <span className="text-warn">differ</span> : <span className="text-muted">–</span>) },
+  sc: { key: "sc", label: "Safety score (untested)", numeric: true, right: true, title: `0 to 100: the points earned over the points that could be judged, from five fixed parts (profit ${SAFETY_MAX.earnings}, cash flow ${SAFETY_MAX.cash}, debt ${SAFETY_MAX.debt}, record ${SAFETY_MAX.record}, latest payments ${SAFETY_MAX.recent}). ${SAFETY_UNTESTED}`, value: (r) => r.sc ?? null, cell: (r) => (r.sc == null ? <span className="text-muted">–</span> : <span className="font-semibold">{r.sc}</span>) },
+  pE: { key: "pE", label: PART_LABEL.earnings, numeric: true, right: true, title: PART_TITLE.earnings, value: (r) => r.scp?.[0] ?? null, cell: (r) => partCell(r, 0) },
+  pC: { key: "pC", label: PART_LABEL.cash, numeric: true, right: true, title: PART_TITLE.cash, value: (r) => r.scp?.[1] ?? null, cell: (r) => partCell(r, 1) },
+  pD: { key: "pD", label: PART_LABEL.debt, numeric: true, right: true, title: PART_TITLE.debt, value: (r) => r.scp?.[2] ?? null, cell: (r) => partCell(r, 2) },
+  pR: { key: "pR", label: PART_LABEL.record, numeric: true, right: true, title: PART_TITLE.record, value: (r) => r.scp?.[3] ?? null, cell: (r) => partCell(r, 3) },
+  pL: { key: "pL", label: PART_LABEL.recent, numeric: true, right: true, title: PART_TITLE.recent, value: (r) => r.scp?.[4] ?? null, cell: (r) => partCell(r, 4) },
   flags: { key: "flags", label: "Flags", numeric: true, title: "Yield traps are flagged, never hidden: a yield high because the price fell, a payment cut or overdue, a gap in the payments on file, a one-off payment, or dividends above both profit and free cash flow", value: (r) => r.traps.length, cell: (r) => <Flags r={r} />, csv: (r) => r.traps.map((t) => TRAP_LABEL[t]).join("; ") },
 };
 const cols = (keys: string) => keys.split(" ").map((k) => C[k]);
 
-type ViewDef = { k: string; title: string; what: ReactNode; cols: Col[]; sort: { key: string; dir: SortDir }; only?: (r: DivRow) => boolean; foot: ReactNode; /** Plain reading: the five columns Simple shows; the rest are in Detailed. */ simple: string };
+type ViewDef = { k: string; title: string; what: ReactNode; cols: Col[]; sort: { key: string; dir: SortDir }; only?: (r: DivRow) => boolean; foot: ReactNode; /** Plain reading: the five columns Simple shows; the rest are in Detailed. */ simple: string; /** A label shown in both readings (the safety score's "untested"). */ badge?: { text: string; title: string } };
 
 function Table({ def, rows, onOpen, day }: { def: ViewDef; rows: readonly DivRow[]; onOpen: (s: string, list: readonly DivRow[]) => void; day: string }) {
   const [sort, setSort] = useState(def.sort);
@@ -95,7 +116,7 @@ function Table({ def, rows, onOpen, day }: { def: ViewDef; rows: readonly DivRow
     <section className="rounded-xl border border-border bg-surface p-4" data-testid={`dividends-${def.k}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg font-semibold">{def.title}</h2>
-        <span className="detail-only"><Pill tone="muted" title={DESCRIPTIVE}>{UNTESTED}</Pill></span>
+        {def.badge ? <Pill tone="muted" title={def.badge.title}>{def.badge.text}</Pill> : <span className="detail-only"><Pill tone="muted" title={DESCRIPTIVE}>{UNTESTED}</Pill></span>}
       </div>
       <p className="simple-only mt-1 text-xs" title={DESCRIPTIVE}><TrustLine trust={dividendTrust()} /></p>
       <div className="mt-1 text-sm text-muted">{def.what}</div>
@@ -247,6 +268,7 @@ function Detail({ row }: { row: DivRow }) {
           <p className="text-xs text-muted">{row.kind === "Fund" ? "A fund files no income statement of this kind with the SEC." : "No SEC dividend figures are stored for this listing yet. Company files are read again each week on the server; a foreign company that files yearly (forms 20-F, 40-F) has none."}</p>
         )}
       </section>
+      <SafetyParts row={row} summary={s} />
       <section>
         <h3 className="mb-1 text-sm font-semibold">Payment, record and declaration dates (Marketstack)</h3>
         {d && d.marketstack.shown && d.marketstack.rows.length > 0 ? (
@@ -271,6 +293,28 @@ function Detail({ row }: { row: DivRow }) {
         <a href={marketHref(row.s)} className="underline decoration-border underline-offset-2 hover:text-fg hover:decoration-fg">Open {row.s}&apos;s page</a> for its chart (the Catalysts filter there has a Dividends layer), filings, options and news. No advice.
       </p>
     </div>
+  );
+}
+
+/** The score's five parts with their points and their own figures, worked from the stored summary (pure, no request). */
+function SafetyParts({ row, summary }: { row: DivRow; summary: DividendDetail["summary"] }) {
+  if (!summary) return null;
+  const sf = safety(summary, { name: row.n, sector: row.sec, kind: row.kind });
+  if (!sf.parts.length) return null;
+  return (
+    <section data-testid="dividends-safety-parts">
+      <h3 className="mb-1 text-sm font-semibold">Safety score: {sf.score == null ? "not scored" : `${sf.score} of 100`} <span className="font-normal text-muted">(untested)</span></h3>
+      <ul className="space-y-1 text-xs">
+        {sf.parts.map((p) => (
+          <li key={p.key} className="grid grid-cols-[9rem_3.5rem_1fr] gap-2">
+            <span>{p.label}</span>
+            <span className="text-right font-mono">{p.points == null ? "–" : `${p.points}/${p.max}`}</span>
+            <span className="text-muted">{p.said}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1 text-[11px] text-muted">{sf.why ? `${sf.why} ` : ""}The score is the points earned over the points that could be judged; a part with no figure is left out, not counted as zero. {SAFETY_UNTESTED} {SAFETY_LACKS} It never says a dividend is safe.</p>
+    </section>
   );
 }
 
@@ -308,6 +352,7 @@ export function DividendsTab() {
     { key: "median", label: "Middle trailing yield", value: lvl(c.medianYield, 2), sub: "half pay more, half less", title: "The median trailing yield of the payers on file" },
     { key: "read", label: "Listings read", value: `${n0(c.read)} of ${n0(c.listed)}`, sub: c.read < c.listed ? "the most traded first" : "all read", title: "Listings with a stored close whose dividend history has been read. The reader takes up to 16 a pass, the most traded first." },
     { key: "flagged", label: "With a yield flag", value: n0(c.flagged), sub: "flagged, not hidden", title: "Payers carrying at least one flag: price fell, payment cut or overdue, a gap in payments, one-off payment, pays more than it earns, or a figure to check" },
+    { key: "scored", label: "With a safety score", value: n0(c.scored ?? 0), sub: "untested score", title: `Payers with enough figures for the safety score (at least one SEC part). ${SAFETY_UNTESTED}` },
     { key: "sec", label: "With SEC cash figures", value: n0(c.withSec), sub: c.secDiffers ? `${n0(c.secAgrees)} agree, ${n0(c.secDiffers)} differ` : `${n0(c.secAgrees)} agree with the payments`, title: "Payers whose stored SEC figures include dividends paid or buybacks; and how the filed dividend per share compares with the stored payments" },
   ] : [];
 
@@ -335,6 +380,13 @@ export function DividendsTab() {
       cols: cols("s n streak noCut g1 g3 g5 g10 raise yT yF flags"),
       what: <>Payers that have raised the dividend year after year, how fast it has grown, and the last raise. The store holds about twelve years of payments, so the longest run it can show is about ten years, written &quot;10+&quot;.</>,
       foot: <>A year&apos;s dividend is the regular payments with an ex-dividend day in that calendar year; a quarterly or monthly payer with one payment more or fewer than usual in a year is put on its usual count. A raise is over 0.1% above the year before; a cut is over 2% below. Growth rates are a year, compounded. A past run of raises says nothing tested about the next one. {DESCRIPTIVE}</>,
+    },
+    {
+      k: "safety", simple: "s n sc noCut flags", title: "Safest payers (untested score)", sort: { key: "sc", dir: "desc" }, only: (r) => r.sc != null,
+      badge: { text: "untested score", title: SAFETY_UNTESTED },
+      cols: cols("s n sc pE pC pD pR pL po noCut yT flags"),
+      what: <>A score from 0 to 100, with each of its five parts shown. The parts: dividends against profit, dividends against free cash flow, debt, years without a cut, and the latest payments. The score is untested. A written-down test asks whether low scores are followed by more cuts. It is judged in July 2028. The score never says a dividend is safe.</>,
+      foot: <>Fixed points, chosen before any outcome was looked at: profit {SAFETY_MAX.earnings}, free cash flow {SAFETY_MAX.cash}, debt {SAFETY_MAX.debt}, years without a cut {SAFETY_MAX.record}, latest payments {SAFETY_MAX.recent}. The score is the points earned over the points that could be judged; a part with no figure is left out, not counted as zero, so a score from two parts is thinner than one from five. Property trusts and partnerships are scored without the profit and cash-flow parts; funds are not scored. The SEC figures are the latest twelve months on file and can be up to a year old. {SAFETY_LACKS} Test: {SAFETY_CUT_TEST}. {DESCRIPTIVE}</>,
     },
     {
       k: "calendar", simple: "s n next yT flags", title: "Next ex-dividend days (estimated)", sort: { key: "next", dir: "asc" }, only: (r) => r.nextEst != null && r.nextEst <= horizon,
@@ -404,7 +456,9 @@ export function DividendsTab() {
             <li><span className="text-fg">Dollars paid, payout ratios.</span> From the company&apos;s own 10-Q and 10-K filings at the SEC, as stored by the site&apos;s weekly read: dividends paid and buybacks (cash-flow statement), net income, and free cash flow (cash from operations less capital spending). Funds, property trusts and partnerships read &quot;not comparable&quot;: they pay from cash measures the site does not store.</li>
             <li><span className="text-fg">Two sources compared.</span> Where a filing gives dividends declared per share, it is compared with the stored payments over the same twelve months. Declared and ex-dividend dates fall in different periods, so a gap of up to one payment counts as agreement; a larger one is marked &quot;differ&quot; in the Biggest payers list and explained in the row.</li>
             <li><span className="text-fg">Flags.</span> Price fell: a trailing yield of 6% or more with the price down 30% or more over twelve complete months. Payment cut: the latest regular payment is over 2% below the one before. Payment overdue: none for over 1.6 times the usual gap plus 20 days. Gap in payments: a long silence in the last three years after which payments came back at about the old size, which is either a dividend that was stopped and restarted or payments missing from the source; the tab cannot tell which, so the figures that span it are flagged. One-off payment: 30% or more of the twelve months&apos; cash was one-off. Pays more than it earns: dividends above both net income and free cash flow, or paid in a loss. Check the figure: a trailing yield of 25% or more.</li>
-            <li><span className="text-fg">Not here yet.</span> Announced ex-days, record days and payment days (Marketstack holds them; its rows are shown in a row&apos;s drawer only after its accuracy comparison passes). A safety score and its test of whether it predicts a cut. Interest cover and EBITDA (not in the stored SEC figures). Whether high-yield or dividend-growth lists beat the market after costs: not tested, so no claim is made.</li>
+            <li><span className="text-fg">Safety score (untested).</span> Five fixed parts, shown on every row: dividends over profit ({SAFETY_MAX.earnings} points at 50% or less, 20 up to 75%, 10 up to 100%), over free cash flow ({SAFETY_MAX.cash}, 17, 8), net debt over a year&apos;s operating profit ({SAFETY_MAX.debt} for net cash or 1.5 times or less, 8 up to 3 times), complete years without a cut ({SAFETY_MAX.record} for 10 or more, 14 for 5, 8 for 3, 4 for 1) and the latest payments ({SAFETY_MAX.recent} on rhythm, 5 when amounts vary, 0 after a cut or when overdue). The score is the points earned over the points that could be judged; it needs at least one SEC part. {SAFETY_LACKS} Registered test {SAFETY_CUT_TEST}: from the first month the table is built after this change, each payer is written down once a month with its score and parts, and the score is judged in July 2028 on whether low scores were followed by cuts within twelve months more often than high ones. Until then it is labelled untested.</li>
+            <li><span className="text-fg">Do the lists beat the market?</span> Not tested yet, so no claim is made. Registered test {SAFETY_PORTFOLIO_TEST}: the top thirty by trailing yield (unflagged), by five-year dividend growth and by safety score, re-formed each month from the same monthly record, against the average payer and the S&amp;P 500 with dividends, judged in August 2028. No history test is offered: the store holds only companies still listed, so a past top-yield list would leave out every payer that failed.</li>
+            <li><span className="text-fg">Not here yet.</span> Announced ex-days, record days and payment days (Marketstack holds them; its rows are shown in a row&apos;s drawer only after its accuracy comparison passes). Interest cover and EBITDA (not in the stored SEC figures).</li>
             <li><span className="text-fg">Ex-dividend day.</span> {EX_DAY_NOTE}</li>
           </ul>
         </section>
