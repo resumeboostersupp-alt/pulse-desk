@@ -6661,6 +6661,22 @@
       "common": "As every filings-2026-12-14 entry (see 2026-12-14-filings-c1-fundamental-sorts 'common').",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-14-filings-f1-tone' (not yet run).",
       "barNote": "Registered by the owneryes builder; no tone value existed on any filing when this was written."
+    },
+    {
+      "id": "2026-12-14-smalldeals-firm-machine-labels",
+      "registered": "2026-12-14",
+      "registeredAt": "2026-12-14T13:05Z",
+      "family": "smalldeals-2026-12-14",
+      "planItem": "owner 2026-12-14 (owneryes): 'This is just for me it's not commercial. Yes to anything that adds capabilities to the platform' - smalldeals-4's held item decided: once the labelling sample is drawn (labels.ts planLabelSet), its labels may be machine-made. This entry CHANGES ONLY the definition of 'firm reading' used by 2026-12-14-smalldeals-forward from the time machine labels are first stored; that entry is not edited. Written before any machine label exists and before any forward entry is graded.",
+      "claim": "Addendum with no verdict of its own. From the moment kv 'smalldeals-labels-machine' is first written (its 'at'), the S arm's 'firm reading' gate (labels.ts PRECISION_BAR 0.8 over MIN_LABELLED 10 labelled rows of the class) is computed over the COMBINED labels: every hand label in labels.ts LABELS, plus, for each drawn sample filing with no hand label, one label with source \"machine\" made by src/lib/smalldeals/machine-labels.ts (rules version ml1) from the stored filing text alone, never from the reader's class. A hand label always wins for the same filing. Every machine label carries source \"machine\", its rules version and a one-line reason.",
+      "why": "No person has labelled the 60-filing sample, so no class can earn 'firm' and the S arm of the forward test stays empty. The owner allows machine labels. They are plain keyword rules over the full papers (the stored sample text), written independently of the reader's classifier (classify.ts reads extracted terms; machine-labels.ts reads the papers' own sentences), but both are rules written by the same project: a precision earned on machine labels measures agreement between two rule sets, not accuracy against a person. That is why it is a separate entry and why the source is reported beside every result.",
+      "data": "The labelling sample (kv smalldeals-sample-plan and kv smalldeals-sample: 60 filings drawn by planLabelSet before any label), its stored text (at most 12,000 characters per document), labels.ts LABELS (hand), kv smalldeals-labels-machine (machine; written by /api/jobs?mode=smalldeals-label, store only).",
+      "test": "None of its own. The forward entry 2026-12-14-smalldeals-forward is graded and judged exactly as registered; its S arm is now gated by this definition for entries whose small_deal_entries.first_seen is at or after the machine labels' 'at'. Entries written before stay as written (insert-only).",
+      "passRule": "Descriptive record. The forward test's verdict, when read, MUST be reported twice: over all entries, and over the entries written before the machine labels' 'at' (the original definition) where that subset meets the forward entry's N floor; plus the gate's precision per class with labelled N split by source (hand / machine).",
+      "mustAlsoReport": "Per class: labelled rows by source, precision, earned or not, and the date it was first earned; the machine rules version; the share of sample filings the machine could not label (no stored text).",
+      "display": "The deals tab says 'firm (earned on machine labels)' where the gate rests on machine labels, with the label counts by source; never 'tested'.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-14-smalldeals-firm-machine-labels' (descriptive record).",
+      "barNote": "Registered by the owneryes builder before machine-labels.ts produced any label and before the sample's text was read by this builder (it is stored on the deployed server; not read from the builder's machine)."
     }
   ]
 }
