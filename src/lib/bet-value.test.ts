@@ -407,7 +407,7 @@ test("betsread: a Kalshi game played on an earlier New York day goes after every
 });
 
 test("betsread: a Polymarket game's side markets keep their kind beside the team (was 'Pelicans, Pelicans, Over')", () => {
-  const p = (id: string, event: string, outcome: string, price: number, volumeDay: number) => bet({ id, venue: "polymarket", eventId: "1477090", event, outcome, other: outcome === "Over" ? "Under" : "Kings", price, volumeDay, feeRate: 0 });
+  const p = (id: string, event: string, outcome: string, price: number, volumeDay: number) => bet({ id, venue: "polymarket", eventId: "1477090", event, outcome, price, volumeDay, feeRate: 0 });
   const rows = [
     p("m1", "Pelicans vs. Kings", "Pelicans", 0.635, 500),
     p("m2", "Pelicans vs. Kings: Spread: Pelicans (-1.5)", "Pelicans", 0.525, 400),

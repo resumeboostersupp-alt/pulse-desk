@@ -118,7 +118,9 @@ test("betsmedia4: the matching turn writes the search queue (nothing first, one 
   const queue = (typeof q.value === "string" ? JSON.parse(q.value) : q.value) as { events: Array<{ eventId: string }> };
   // No crypto story is stored here: BTC has none but a coin price is never searched; the tweet count is not news (it
   // counts as zero in "all", never in the queue); the mayor race has none; the press-secretary event one (thin).
-  assert.deepEqual(queue.events.map((e) => e.eventId), ["KXQUIET", "KXPRESS"]);
+  // Stage b (betsread): fewer than POPULAR_FIRST events are all popular, so bare and thin go busiest first, and with
+  // no dollars given here, in board order.
+  assert.deepEqual(queue.events.map((e) => e.eventId), ["KXPRESS", "KXQUIET"]);
   assert.ok(JSON.stringify(queue).length < 2000);
   const [sum] = (await sql.query(`select value from kv where key = $1`, [SUMMARY_KEY])) as Array<{ value: unknown }>;
   const summary = (typeof sum.value === "string" ? JSON.parse(sum.value) : sum.value) as { coverage: { all: unknown; bySubject: Record<string, unknown> }; queue: { n: number } };
