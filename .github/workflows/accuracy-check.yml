@@ -1,0 +1,63 @@
+name: Accuracy check
+
+# Hourly while US markets are open and once a day: opens every page of the deployed site in a headless browser, keeps
+# the answers each page's own server functions give, and works the derived figures in them out again from their own
+# inputs (scripts/accuracy.mjs; the rules are in src/lib/accuracy-check.ts, tested): a bet's price against its bid
+# and ask, spreads and fees, a 52-week place against its low and high, chances inside 0..1, de-vigged prices adding to
+# 1, a day change of -100% or worse, a stamp in the future, a value that is not a number, one market priced apart on
+# two answers of one page. Fails on any figure that does not agree (GitHub emails the repository's owner). The
+# per-page report is the run's artifact and job summary; a short summary is kept on the site (kv "accuracy-check",
+# shown on Sources > Data status as "Last accuracy check"). The browser asks only the site: outside requests are
+# blocked and outside WebSockets held.
+on:
+  schedule:
+    # 13:45 to 21:45 UTC on weekdays covers 9:30 to 16:00 New York in winter and summer.
+    - cron: "45 13-21 * * 1-5"
+    # The daily run, weekends included.
+    - cron: "10 11 * * *"
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Only these page ids, comma-separated (empty: every page)"
+        required: false
+        default: ""
+
+concurrency:
+  group: accuracy-check
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the browser (Playwright, the version the lock file names, outside the project)
+        run: |
+          v=$(node -p "require('./package-lock.json').packages['node_modules/playwright'].version")
+          npm install --no-save --no-package-lock --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" "playwright@$v"
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Recompute every page's figures
+        env:
+          ACCURACY_ONLY: ${{ github.event.inputs.only || '' }}
+          ACCURACY_PLAYWRIGHT: ${{ runner.temp }}/pw
+          ACCURACY_CONCURRENCY: "3"
+          ACCURACY_POST: ${{ github.event.inputs.only && '0' || '1' }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: node --experimental-strip-types scripts/accuracy.mjs
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: accuracy-check
+          path: accuracy-check/
+          retention-days: 14
+          if-no-files-found: ignore

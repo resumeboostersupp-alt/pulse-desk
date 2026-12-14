@@ -57,6 +57,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  database window so it never wakes the database (actions-runs.ts).
 //   POST /api/jobs?livecheck=store               keeps the live check's summary (scripts/smoke.mjs, live-check.yml) in kv
 //                                                  "live-check" after cleaning it (live-check.ts); at most 64 KB.
+//   POST /api/jobs?accuracy=store                keeps the accuracy check's summary (scripts/accuracy.mjs, accuracy-check.yml)
+//                                                  in kv "accuracy-check" after cleaning it (accuracy-check.ts); at most 64 KB.
 // Every call needs CRON_SECRET as a bearer token, as /api/collect does; without the secret it only runs in development.
 const LANES = ["grade", "stocks", "feeds", "bets", "house"] as const;
 
@@ -93,7 +95,9 @@ export const Route = createFileRoute("/api/jobs")({
             return Response.json({ ok: false, error: error instanceof Error ? `${error.name}: ${error.message}` : String(error) }, { status: 500 });
           }
         }
-        if (new URL(request.url).searchParams.get("livecheck") !== "store") return Response.json({ ok: false, error: "POST takes livecheck=store" }, { status: 400 });
+        const params = new URL(request.url).searchParams;
+        const accuracy = params.get("accuracy") === "store";
+        if (params.get("livecheck") !== "store" && !accuracy) return Response.json({ ok: false, error: "POST takes livecheck=store or accuracy=store" }, { status: 400 });
         const text = await request.text();
         if (text.length > 64_000) return Response.json({ ok: false, error: "at most 64 KB" }, { status: 413 });
         let raw: unknown = null;
@@ -101,6 +105,18 @@ export const Route = createFileRoute("/api/jobs")({
           raw = JSON.parse(text);
         } catch {
           return Response.json({ ok: false, error: "the body is not JSON" }, { status: 400 });
+        }
+        if (accuracy) {
+          const { cleanAccuracy, ACCURACY_KEY } = await import("@/lib/accuracy-check");
+          const kept = cleanAccuracy(raw);
+          if (!kept) return Response.json({ ok: false, error: "not an accuracy summary (needs at, tabs and checked)" }, { status: 400 });
+          try {
+            const sql = await (await import("@/lib/db")).getSql();
+            await sql`insert into kv (key, value, at) values (${ACCURACY_KEY}, ${JSON.stringify(kept)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+            return Response.json({ ok: true, level: kept.level, checked: kept.checked, fail: kept.fail });
+          } catch (error) {
+            return Response.json({ ok: false, error: error instanceof Error ? `${error.name}: ${error.message}` : String(error) }, { status: 500 });
+          }
         }
         const { cleanLiveCheck, LIVE_CHECK_KEY } = await import("@/lib/live-check");
         const summary = cleanLiveCheck(raw);

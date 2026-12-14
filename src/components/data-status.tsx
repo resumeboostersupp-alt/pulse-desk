@@ -9,6 +9,7 @@ import { loadDataStatusView, type DataStatusView, type StatusViewRow } from "@/l
 import { Fold } from "@/components/ui/fold";
 import { LiveCheckLine } from "@/components/live-check-line";
 import { ActionsRunsLine } from "@/components/actions-runs-line";
+import { AccuracyCheckLine } from "@/components/accuracy-check-line";
 
 const STATE_STYLE: Record<string, string> = {
   fresh: "border-up/50 text-up",
@@ -140,6 +141,7 @@ export function DataStatusBlock() {
       {view && <CollectionLine lanes={view.lanes} />}
 
       <LiveCheckLine />
+      <AccuracyCheckLine />
 
       <ActionsRunsLine />
 
