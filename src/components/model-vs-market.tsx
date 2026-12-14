@@ -4,6 +4,7 @@
 // better), with the registered verdict quoted beside it. Plain SVG in theme colours, sized by viewBox, in the style of
 // accuracy-charts.tsx. Where a file holds no model record against the market, the chart says so instead of drawing one.
 import type { ReactNode } from "react";
+import { useTextUnits } from "@/components/ui/chart-kit";
 import { Fold } from "@/components/ui/fold";
 import { wilson } from "@/components/accuracy-charts";
 import { nflGameResults } from "@/lib/nfl-game-results";
@@ -55,6 +56,7 @@ function Legend({ items }: { items: Array<[string, string]> }) {
 
 /** The model's and the market's chances against how often the outcome came true, with 95% bars (Wilson). */
 export function ReliabilityPair({ model, market, caption, modelLabel = "Model", marketLabel = "Market" }: { model: readonly RelPoint[]; market: readonly RelPoint[]; caption: ReactNode; modelLabel?: string; marketLabel?: string }) {
+  const [svgRef, fs] = useTextUnits(W);
   const sx = (v: number) => PAD.l + v * PW;
   const sy = (v: number) => PAD.t + (1 - v) * PH;
   const series: Array<[readonly RelPoint[], string, number, string]> = [
@@ -64,17 +66,17 @@ export function ReliabilityPair({ model, market, caption, modelLabel = "Model", 
   if (!model.length && !market.length) return <p className="text-xs text-muted">– No bands to draw.</p>;
   return (
     <figure className="rounded-lg border border-border p-2">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Reliability: chance said against share that came true" className="h-auto w-full max-w-md">
+      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Reliability: chance said against share that came true" className="h-auto w-full max-w-md">
         {[0, 0.25, 0.5, 0.75, 1].map((t) => (
           <g key={t}>
             <line x1={sx(0)} x2={sx(1)} y1={sy(t)} y2={sy(t)} stroke="var(--color-border)" strokeWidth={0.5} />
-            <text x={PAD.l - 4} y={sy(t) + 3} textAnchor="end" fontSize={8} fill="var(--color-muted)">{pct(t)}</text>
-            <text x={sx(t)} y={H - PAD.b + 11} textAnchor="middle" fontSize={8} fill="var(--color-muted)">{pct(t)}</text>
+            <text x={PAD.l - 4} y={sy(t) + 3} textAnchor="end" fontSize={fs(11)} fill="var(--color-muted)">{pct(t)}</text>
+            <text x={sx(t)} y={H - PAD.b + 11} textAnchor="middle" fontSize={fs(11)} fill="var(--color-muted)">{pct(t)}</text>
           </g>
         ))}
         <line x1={sx(0)} y1={sy(0)} x2={sx(1)} y2={sy(1)} stroke="var(--color-muted)" strokeDasharray="3 3" strokeWidth={0.75} />
-        <text x={sx(0.5)} y={H - 4} textAnchor="middle" fontSize={9} fill="var(--color-muted)">Chance said</text>
-        <text x={9} y={sy(0.5)} textAnchor="middle" fontSize={9} fill="var(--color-muted)" transform={`rotate(-90 9 ${sy(0.5)})`}>Came true</text>
+        <text x={sx(0.5)} y={H - 4} textAnchor="middle" fontSize={fs(11)} fill="var(--color-muted)">Chance said</text>
+        <text x={9} y={sy(0.5)} textAnchor="middle" fontSize={fs(11)} fill="var(--color-muted)" transform={`rotate(-90 9 ${sy(0.5)})`}>Came true</text>
         {series.map(([pts, color, nudge, label]) => {
           const shown = pts.filter((p) => p.n > 0 && Number.isFinite(p.said) && Number.isFinite(p.came));
           return (
@@ -102,6 +104,7 @@ export function ReliabilityPair({ model, market, caption, modelLabel = "Model", 
 
 /** The running log-loss gap, model minus market, period by period: below 0 the model was better so far. */
 export function GapChart({ points, caption, unit = "log loss" }: { points: readonly GapPoint[]; caption: ReactNode; unit?: string }) {
+  const [svgRef, fs] = useTextUnits(W);
   if (!points.length) return <p className="text-xs text-muted">– No scored periods to draw.</p>;
   const vals = points.flatMap((p) => [p.cum, p.gap, ...(p.se ? [p.gap - 1.96 * p.se, p.gap + 1.96 * p.se] : [])]);
   const top = Math.max(0.005, ...vals) * 1.15;
@@ -113,28 +116,28 @@ export function GapChart({ points, caption, unit = "log loss" }: { points: reado
   const fmt = (v: number) => (Math.abs(v) < 0.0005 ? "0" : `${v > 0 ? "+" : "−"}${Math.abs(v).toFixed(3)}`);
   return (
     <figure className="rounded-lg border border-border p-2">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Cumulative ${unit} gap, model minus market`} className="h-auto w-full max-w-md">
+      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Cumulative ${unit} gap, model minus market`} className="h-auto w-full max-w-md">
         <rect x={PAD.l} y={sy(0)} width={PW} height={Math.max(0, sy(bot) - sy(0))} fill="var(--color-up)" opacity={0.05} />
         <rect x={PAD.l} y={sy(top)} width={PW} height={Math.max(0, sy(0) - sy(top))} fill="var(--color-down)" opacity={0.05} />
         {ticks.map((t) => (
           <g key={t}>
             <line x1={PAD.l} x2={PAD.l + PW} y1={sy(t)} y2={sy(t)} stroke={t === 0 ? "var(--color-fg)" : "var(--color-border)"} strokeWidth={t === 0 ? 0.75 : 0.5} />
-            <text x={PAD.l - 4} y={sy(t) + 3} textAnchor="end" fontSize={8} fill="var(--color-muted)">{fmt(t)}</text>
+            <text x={PAD.l - 4} y={sy(t) + 3} textAnchor="end" fontSize={fs(11)} fill="var(--color-muted)">{fmt(t)}</text>
           </g>
         ))}
-        <text x={PAD.l + 3} y={sy(top) + 9} fontSize={8} fill="var(--color-muted)">market better</text>
-        <text x={PAD.l + 3} y={sy(bot) - 3} fontSize={8} fill="var(--color-muted)">model better</text>
+        <text x={PAD.l + 3} y={sy(top) + 9} fontSize={fs(11)} fill="var(--color-muted)">market better</text>
+        <text x={PAD.l + 3} y={sy(bot) - 3} fontSize={fs(11)} fill="var(--color-muted)">model better</text>
         {points.map((p, i) => (
           <g key={p.label}>
             <title>{`${p.label}: this period ${fmt(p.gap)}${p.se ? ` (±${(1.96 * p.se).toFixed(3)})` : ""}, running ${fmt(p.cum)} over ${points.slice(0, i + 1).reduce((a, q) => a + q.n, 0).toLocaleString("en-US")}`}</title>
             {p.se ? <line x1={sx(i)} x2={sx(i)} y1={sy(p.gap - 1.96 * p.se)} y2={sy(p.gap + 1.96 * p.se)} stroke={MARKET} strokeWidth={1} /> : null}
             <circle cx={sx(i)} cy={sy(p.gap)} r={2} fill={MARKET} />
-            <text x={sx(i)} y={H - PAD.b + 11} textAnchor="middle" fontSize={8} fill="var(--color-muted)">{p.label}</text>
+            <text x={sx(i)} y={H - PAD.b + 11} textAnchor="middle" fontSize={fs(11)} fill="var(--color-muted)">{p.label}</text>
           </g>
         ))}
         <polyline points={points.map((p, i) => `${sx(i)},${sy(p.cum)}`).join(" ")} fill="none" stroke={MODEL} strokeWidth={1.5} />
         {points.map((p, i) => <circle key={`c${p.label}`} cx={sx(i)} cy={sy(p.cum)} r={2.5} fill={MODEL} />)}
-        <text x={9} y={sy((top + bot) / 2)} textAnchor="middle" fontSize={9} fill="var(--color-muted)" transform={`rotate(-90 9 ${sy((top + bot) / 2)})`}>{`Model − market, ${unit}`}</text>
+        <text x={9} y={sy((top + bot) / 2)} textAnchor="middle" fontSize={fs(11)} fill="var(--color-muted)" transform={`rotate(-90 9 ${sy((top + bot) / 2)})`}>{`Model − market, ${unit}`}</text>
       </svg>
       <Legend items={[["Running gap", MODEL], ["Each period", MARKET]]} />
       <figcaption className="px-1 text-[11px] text-muted">{caption} Below the zero line the model was better; above it the market was.</figcaption>
