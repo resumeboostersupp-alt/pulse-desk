@@ -56,6 +56,11 @@ export const REFUSED_HOSTS: readonly RefusedHost[] = [
   { host: "data.api.abs.gov.au", scope: "builder machine", since: "2026-12-14", why: "the Australian Bureau of Statistics data API answered 403 (\"Request blocked\") to robots.txt from the builders' machine on 2026-12-14 (sources2); not asked again, and www.abs.gov.au is not used to go around it" },
   { host: "rigcount.bakerhughes.com", scope: "builder machine", since: "2026-12-14", why: "Baker Hughes' rig count site answered 403 to robots.txt from the builders' machine on 2026-12-14 (sources2); not asked again" },
   { host: "www.faa.gov", scope: "builder machine", since: "2026-12-14", why: "robots.txt answered 403 to the builders' machine on 2026-12-14 (sources2, FAA newsroom feed check); not asked again" },
+  { host: "www.fdic.gov", scope: "builder machine", since: "2026-12-14", why: "robots.txt answered 403 to the builders' machine on 2026-12-14 (media6 source check); not asked again" },
+  { host: "www.cpsc.gov", scope: "builder machine", since: "2026-12-14", why: "robots.txt answered 403 to the builders' machine on 2026-12-14 (media6 source check); not asked again" },
+  { host: "www.nrc.gov", scope: "builder machine", since: "2026-12-14", why: "robots.txt answered 403 to the builders' machine on 2026-12-14 (media6 source check); not asked again" },
+  { host: "api.nhtsa.gov", scope: "builder machine", since: "2026-12-14", why: "robots.txt answered 403 to the builders' machine on 2026-12-14 (media6 source check); not asked again" },
+  { host: "www.ferc.gov", scope: "builder machine", since: "2026-12-14", why: "the news feed answered 403 with a bot check to the builders' machine on 2026-12-14 (media6 source check); not asked again" },
 ];
 
 /** The refusal that covers a host (the host itself or a parent domain), or null. */
