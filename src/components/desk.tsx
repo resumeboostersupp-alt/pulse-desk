@@ -249,7 +249,7 @@ import { FedMoneyCard } from "@/components/fed-money";
 import { WorldEconomyCard } from "@/components/global-macro";
 import { loadSpikes, type SpikesResult } from "@/lib/volume.functions";
 import { loadBoardTrends, loadSinceDay, type BoardTrends, type SinceDay } from "@/lib/board-trends.functions";
-import { changeSince, groupAverages, printAge, rangeSourceText, rangeStats, relativeChange, shownGapPts, signedPct, sortQuotes, yearBarsOf, yearWindowLabel, type SortKey } from "@/lib/desk-figures";
+import { changeSince, groupAverages, printAge, rangeSourceText, rangeStats, relativeChange, byShownGap, gapsAtLeast, shownGapPts, signedPct, widestShownGap, sortQuotes, yearBarsOf, yearWindowLabel, type SortKey } from "@/lib/desk-figures";
 import { PropsBook } from "@/components/props-book";
 import { PropsWeek } from "@/components/props-week";
 import { loadRecordExtra, type RecordExtra } from "@/lib/record-extra.functions";
@@ -6134,6 +6134,8 @@ function FieldCard({ field }: { field: Field }) {
 }
 
 function PoliticsPage({ data, after }: { data: Politics | null; /** Parts the desk adds to this page; drawn inside the page's column so the sub-tab bar keeps following (nav2b). */ after?: ReactNode }) {
+  // tabs7: show only names whose gap (as shown, whole points) is at least this; 0 shows every name.
+  const [minGap, setMinGap] = useState(0);
   if (!data) return <><p className="text-sm text-muted">Loading political markets from two venues…</p>{after}</>;
   return (
     <div className="space-y-4">
@@ -6165,9 +6167,20 @@ function PoliticsPage({ data, after }: { data: Politics | null; /** Parts the de
           <p className="text-xs text-muted">Paired by the names they list and the words in their titles, not by reading the rules. The two questions are worded differently and can settle differently, so a gap is a prompt to read both, not free money.</p>
         </div>
         {!data.matches.length && <p className="px-4 py-6 text-sm text-muted">No pair of events shares three names right now.</p>}
-        {data.matches.length > 0 && <p className="px-4 pt-2 text-xs text-muted">Pairs and names are ordered by the widest gap first.</p>}
+        {data.matches.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 px-4 pt-2 text-xs text-muted">
+            <span>Pairs and names are ordered by the widest gap first (the gap as shown, in whole points).</span>
+            {[0, 5, 10].map((n) => (
+              <button key={n} type="button" aria-pressed={minGap === n} onClick={() => setMinGap(n)} className={`rounded-full border px-2 py-0.5 ${minGap === n ? "border-primary text-primary" : "border-border hover:text-fg"}`}>
+                {n === 0 ? "Every name" : `Gaps of ${n} points or more`}
+              </button>
+            ))}
+            {minGap > 0 && <span>{gapsAtLeast(data.matches, minGap).reduce((a, m) => a + m.shared.length, 0)} of {data.matches.reduce((a, m) => a + m.shared.length, 0)} names shown.</span>}
+          </div>
+        )}
+        {minGap > 0 && data.matches.length > 0 && !gapsAtLeast(data.matches, minGap).length && <p className="px-4 py-3 text-sm text-muted">No paired name is {minGap} points or more apart right now.</p>}
         <div className="grid grid-cols-1 gap-x-8 lg:grid-cols-2">
-          {[...data.matches].sort((a, b) => Math.max(0, ...b.shared.map((r) => Math.abs(r.gap))) - Math.max(0, ...a.shared.map((r) => Math.abs(r.gap)))).map((match) => (
+          {gapsAtLeast(data.matches, minGap).sort((a, b) => widestShownGap(b.shared) - widestShownGap(a.shared) || Math.max(0, ...b.shared.map((r) => Math.abs(r.gap))) - Math.max(0, ...a.shared.map((r) => Math.abs(r.gap)))).map((match) => (
             <div key={`${match.kalshi.id}-${match.poly.id}`} className="border-b border-border px-4 py-3">
               <p className="text-sm font-medium">{match.kalshi.title}</p>
               <p className="text-xs text-muted">Polymarket: {match.poly.title}</p>
@@ -6187,12 +6200,12 @@ function PoliticsPage({ data, after }: { data: Politics | null; /** Parts the de
                     </tr>
                   </thead>
                   <tbody className="font-mono text-xs">
-                    {[...match.shared].sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap)).map((row) => (
+                    {[...match.shared].sort(byShownGap).map((row) => (
                       <tr key={row.name} className="border-t border-border">
                         <td className="py-1.5 pr-3 font-sans">{row.name}</td>
                         <td className="py-1.5 pr-3 text-right">{crowdPct(row.kalshi)}</td>
                         <td className="py-1.5 pr-3 text-right">{crowdPct(row.poly)}</td>
-                        <td className={`py-1.5 text-right ${Math.abs(row.gap) >= 0.05 ? "text-primary" : "text-muted"}`}>{shownGapPts(row.kalshi, row.poly)} pts</td>
+                        <td className={`py-1.5 text-right ${Math.abs(Math.round(row.kalshi * 100) - Math.round(row.poly * 100)) >= 5 ? "text-primary" : "text-muted"}`}>{shownGapPts(row.kalshi, row.poly)} pts</td>
                       </tr>
                     ))}
                   </tbody>

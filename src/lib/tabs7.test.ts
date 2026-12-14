@@ -134,3 +134,41 @@ test("crypto: the table has a Day's swing column and sort, and marks a Binance-o
   assert.match(src, /\["swing", "Widest day's swing"\]/);
   assert.match(src, /rangeFrom === "binance"/);
 });
+
+// ---------------------------------------------------------------- Politics: "ordered by the widest gap first"
+// The deployed page (2026-12-14 16:40Z) said "Pairs and names are ordered by the widest gap first" and listed the Nobel
+// names −5, −3, −4 pts and the pairs 9, 5, 2, 2, 3 pts: the order used the raw gap while the column shows the gap of the
+// rounded percents (shownGapPts). The order now follows the figure the reader sees, the raw gap only breaking ties.
+test("politics: names and pairs are ordered by the gap as shown (rounded points), raw gap only on a tie", async () => {
+  const { byShownGap, widestShownGap } = await import("./desk-figures.ts");
+  const rows = [
+    { name: "Sudan", kalshi: 0.07, poly: 0.104, gap: -0.034 },
+    { name: "UNRWA", kalshi: 0.034, poly: 0.066, gap: -0.032 },
+    { name: "ICC", kalshi: 0.04, poly: 0.09, gap: -0.05 },
+  ];
+  // Shown: Sudan 7 − 10 = −3; UNRWA 3 − 7 = −4; ICC 4 − 9 = −5.
+  assert.deepEqual([...rows].sort(byShownGap).map((r) => r.name), ["ICC", "UNRWA", "Sudan"]);
+  assert.equal(widestShownGap(rows), 5);
+  assert.equal(widestShownGap([]), 0);
+  // A tie in points: the larger raw gap first.
+  const tie = [{ name: "a", kalshi: 0.451, poly: 0.42, gap: 0.031 }, { name: "b", kalshi: 0.454, poly: 0.415, gap: 0.039 }];
+  assert.deepEqual([...tie].sort(byShownGap).map((r) => r.name), ["b", "a"]);
+  const src = readFileSync(new URL("../components/desk.tsx", import.meta.url), "utf8");
+  assert.match(src, /\.sort\(byShownGap\)/);
+  assert.match(src, /widestShownGap\(b\.shared\) - widestShownGap\(a\.shared\)/);
+});
+
+test("politics: the 'gaps of 5 points or more' filter keeps a pair's names at or past 5 shown points and drops a pair left empty", async () => {
+  const { gapsAtLeast } = await import("./desk-figures.ts");
+  const m = [
+    { id: "a", shared: [{ name: "x", kalshi: 0.76, poly: 0.67, gap: 0.09 }, { name: "y", kalshi: 0.47, poly: 0.47, gap: 0 }] },
+    { id: "b", shared: [{ name: "z", kalshi: 0.32, poly: 0.34, gap: -0.02 }] },
+    { id: "c", shared: [{ name: "w", kalshi: 0.046, poly: 0.094, gap: -0.048 }] }, // shown 5 − 9 = −4: out
+  ];
+  const out = gapsAtLeast(m, 5);
+  assert.deepEqual(out.map((p) => p.id), ["a"]);
+  assert.deepEqual(out[0].shared.map((r) => r.name), ["x"]);
+  assert.equal(gapsAtLeast(m, 0).length, 3);
+  const src = readFileSync(new URL("../components/desk.tsx", import.meta.url), "utf8");
+  assert.match(src, /gapsAtLeast\(data\.matches, minGap\)/);
+});

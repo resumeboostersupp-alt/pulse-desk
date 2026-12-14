@@ -40,3 +40,22 @@ Budget: crypto/all@phone 17,370 px tall (12,000); crypto/all@wide data settled 5
 Changed. New column "Day's swing" = (24-hour high − low) / low, from the same exchange as the low and high, with a sort
 "Widest day's swing"; a Binance-only row's range cells are marked B with a title saying they are Binance's (USDT). The
 note under the table states both. Tests: 2 (formula, column/sort/marker).
+
+## Today
+
+Found. Accuracy check: 0 wrong; 1 to look at: the Best bets row "polymarket 7681556 (No side) shows 0.7 but its quote's
+middle is 0.690". Not a wrong figure: the row shows the price to buy No (1 − the Yes bid 0.30 = 0.70; cost with fee
+0.7021), the checker compares the middle. Left to the bets builder (their area). Live check: no failure, no empty cell
+(85 cells); budget ambers only: today/now data settled 5.7 s (phone) and 6.4 s (wide), today/since 5.3-5.8 s. Measured
+from this machine on the deployed site with the CPU slowed 4x: "/" settles at 1.5 s and every read answers within 0.8 s,
+so the CI figures are the runner, not a slow read. Nothing changed on Today in this stage.
+
+## Politics
+
+Found. "Same names on both venues" said "Pairs and names are ordered by the widest gap first" but listed the Nobel names
+−5, −3, −4 pts and the pairs 9, 5, 2, 2, 3 pts (deployed page, 2026-12-14 16:40Z): the order used the raw gap while the
+Gap column shows the difference of the rounded percents. The highlight (5 points or more) also used the raw gap.
+Changed. Order and highlight follow the gap as shown (byShownGap, widestShownGap in desk-figures.ts; the raw gap only
+breaks a tie). New filter: "Every name / Gaps of 5 points or more / Gaps of 10 points or more", with "N of M names shown"
+and a plain line when none qualifies (gapsAtLeast). Tests: 2.
+Live check: 4 empty cells of 732 (politics/all, politics/record); phone height ambers (37,954 px on politics/all).

@@ -349,6 +349,25 @@ export function shownGapPts(a: number, b: number): string {
   return d > 0 ? `+${d}` : d < 0 ? `−${Math.abs(d)}` : "0";
 }
 
+/** The gap in whole points as shown (shownGapPts), unsigned. */
+const shownGapAbs = (a: number, b: number) => Math.abs(Math.round(a * 100) - Math.round(b * 100));
+/**
+ * tabs7: "ordered by the widest gap first" follows the gap the reader sees (the rounded percents' difference), the raw
+ * gap only breaking a tie (the Nobel names read −5, −3, −4 when the raw gap set the order).
+ */
+export function byShownGap(x: { kalshi: number; poly: number; gap: number }, y: { kalshi: number; poly: number; gap: number }): number {
+  return shownGapAbs(y.kalshi, y.poly) - shownGapAbs(x.kalshi, x.poly) || Math.abs(y.gap) - Math.abs(x.gap);
+}
+/** tabs7 (Politics filter): each pair's names whose shown gap is at least `pts` whole points; pairs left empty dropped. */
+export function gapsAtLeast<M extends { shared: ReadonlyArray<{ kalshi: number; poly: number }> }>(matches: readonly M[], pts: number): M[] {
+  if (pts <= 0) return [...matches];
+  return matches.map((m) => ({ ...m, shared: m.shared.filter((r) => shownGapAbs(r.kalshi, r.poly) >= pts) })).filter((m) => m.shared.length > 0);
+}
+/** A pair's widest gap as shown, in whole points (0 for none). */
+export function widestShownGap(rows: ReadonlyArray<{ kalshi: number; poly: number }>): number {
+  return rows.reduce((m, r) => Math.max(m, shownGapAbs(r.kalshi, r.poly)), 0);
+}
+
 /**
  * The change between two levels as the levels are SHOWN (each rounded to `digits`), signed: 421.5 and 420.4 read
  * "+1.1" even when the unrounded change is 1.154. null when either is missing.
