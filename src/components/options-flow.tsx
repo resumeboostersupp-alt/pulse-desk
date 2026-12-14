@@ -9,6 +9,7 @@ import { Pill } from "@/components/ui/pill";
 import { fmtSignedPct as signedPctText } from "@/components/ui/format";
 import { allBlank } from "@/lib/table-columns";
 import { useWatchSymbols } from "@/components/watch-star";
+import { BigOptionsAlpaca } from "@/components/options-big";
 import { useLivePrices, type LivePrice } from "@/lib/use-live-prices";
 import { flagReasons, likelyTypes, needsOf, SIDE_HONESTY, sortValue, spreadSide, summaryLine, TYPE_RULES, type FlowSort, type PrintMatch } from "@/lib/options-flow-detail";
 import { greeks } from "@/lib/options-explorer";
@@ -229,8 +230,25 @@ function TestsLine({ ctx }: { ctx: FlowContext | null | undefined }) {
   );
 }
 
-/** The Options tab's lead: today's big and unusual calls (and puts, by filter), with the previous session's next-morning check. */
+/**
+ * The Options tab's lead: today's big and unusual calls (and puts, by filter). Since Nasdaq refused the site
+ * (2026-12-08) the rows come from Alpaca's indicative feed (options2); Nasdaq's last reads, the next-morning check and
+ * the Nasdaq forward test stay below, folded.
+ */
 export function BigCallsToday() {
+  return (
+    <section className="mb-4 rounded-xl border border-border bg-surface p-4">
+      <BigOptionsAlpaca />
+      <Fold summary="Nasdaq's last reads, the next-morning check and the forward test" hint="stopped: Nasdaq refused the site on 2026-12-08" className="mt-3" inset lazy>
+        <NasdaqBigCalls />
+      </Fold>
+      <CryptoBigTrades />
+    </section>
+  );
+}
+
+/** Nasdaq's big and unusual calls, with the previous session's next-morning check (stopped while Nasdaq refuses). */
+function NasdaqBigCalls() {
   const fetchView = useServerFn(loadOptionsFlow);
   const [view, setView] = useState<FlowView | null | undefined>(undefined);
   const [kind, setKind] = useState<Kind>("C");
@@ -278,7 +296,7 @@ export function BigCallsToday() {
   // A long option label must not push the page sideways on a phone: a select never grows past its row.
   const sel = "min-h-11 max-w-full rounded-md border border-border bg-bg px-2 py-1 text-sm";
   return (
-    <section className="mb-4 rounded-xl border border-border bg-surface p-4">
+    <div>
       <h2 className="text-lg font-semibold">{flowIsCurrent(latestDay, Date.now()) ? "Big and unusual calls today" : `Big and unusual calls on ${day(latestDay)} (not read since)`}</h2>
       <p className="mt-1 text-xs text-muted">
         Single option contracts that traded far beyond their open interest, carried an estimated premium of $250k or more, or burst out of a quiet short-dated strike. Read from Nasdaq's delayed option chains for a focus list of up to about 60 stocks a day (the day's unusual and busiest stocks on OCC's file, and a fixed liquid list). <UntestedChip />
@@ -397,10 +415,9 @@ export function BigCallsToday() {
             )}
             <p className="mt-1 text-xs text-muted">Related verdicts: OCC's call share in the top fifth passed on 20 sessions of history (2026-12-05-options-lean-history); the unusual one-sided day forward test (2026-12-02-options-unusual-forward) is running. No advice, sizing or orders.</p>
           </Fold>
-          <CryptoBigTrades />
         </>
       )}
-    </section>
+    </div>
   );
 }
 
