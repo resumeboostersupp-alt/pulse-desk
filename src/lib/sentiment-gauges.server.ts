@@ -19,6 +19,7 @@ import { loadFeed, safeFeed, type FeedDeps, type FeedView } from "./feed-cache.s
 import { accelOf, type Accel } from "./attention-accel.ts";
 import { GAUGES, gaugeReading, parseSceStockRows, parseYahooCloses, putCallTotal, ratioSeries, sourceRow, SOURCE_DECISIONS, type DayValue, type GaugeId, type GaugeReading, type SourceRow } from "./sentiment-gauges.ts";
 import { FEED_MAX_AGE_HOURS } from "./source-watch.ts";
+import { signedFixed } from "./signed-text.ts";
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -213,7 +214,7 @@ export async function readSentimentDashboard(sql: Sql, deps: FeedDeps = {}): Pro
     extras.push({ id: "stables", name: "Stablecoin supply, 30-day change", value: ago ? `${((last[1] / ago[1] - 1) * 100).toFixed(1)}%` : "–", detail: `$${(last[1] / 1e9).toFixed(1)} billion in dollar stablecoins. Rising supply is often read as cash waiting to buy crypto.`, asOf: new Date(last[0] * DAY).toISOString().slice(0, 10), source: "DefiLlama", page: "https://defillama.com/stablecoins", status: "Untested here as a sentiment gauge (the crypto drivers test used it: see the Crypto tab)." });
   }
   for (const r of dvol.data ?? []) {
-    extras.push({ id: `dvol-${r.coin}`, name: `${r.coin} implied volatility (DVOL)`, value: r.dvol != null ? r.dvol.toFixed(1) : "–", detail: `30-day range ${r.dvolLow?.toFixed(1) ?? "–"} to ${r.dvolHigh?.toFixed(1) ?? "–"}; ${r.premium != null ? `${r.premium >= 0 ? "+" : ""}${r.premium.toFixed(1)} over realised` : "realised –"}.`, asOf: dvol.readAt?.slice(0, 10) ?? null, source: "Deribit", page: "https://www.deribit.com/statistics/BTC/volatility-index", status: "Untested — shown as context, not used in any score." });
+    extras.push({ id: `dvol-${r.coin}`, name: `${r.coin} implied volatility (DVOL)`, value: r.dvol != null ? r.dvol.toFixed(1) : "–", detail: `30-day range ${r.dvolLow?.toFixed(1) ?? "–"} to ${r.dvolHigh?.toFixed(1) ?? "–"}; ${r.premium != null ? `${signedFixed(r.premium, 1)} over realised` : "realised –"}.`, asOf: dvol.readAt?.slice(0, 10) ?? null, source: "Deribit", page: "https://www.deribit.com/statistics/BTC/volatility-index", status: "Untested — shown as context, not used in any score." });
   }
   const es = (tff.data ?? []).find((r) => r.code === "13874A");
   if (es) extras.push({ id: "cot-es", name: "Hedge funds in S&P 500 futures (CFTC)", value: es.levPercentile != null ? `${Math.round(es.levPercentile * 100)}th percentile` : "–", detail: `Leveraged funds net ${es.levNet.toLocaleString("en-US")} contracts (counted ${es.date}), against the ${es.weeks} weeks read.`, asOf: es.date, source: "CFTC Traders in Financial Futures", page: "https://www.cftc.gov/MarketReports/CommitmentsofTraders/index.htm", status: "Untested — shown as context, not used in any score." });

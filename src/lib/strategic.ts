@@ -5,6 +5,7 @@
 
 import { STRATEGIC, STRATEGIC_CHECKED, type GovAction, type StrategicRow, type SupportKind } from "./strategic-data.ts";
 import { IMPORTANCE, MATERIAL_IDS, type MaterialId } from "./strategic-importance.ts";
+import { signedFixed } from "./signed-text.ts";
 
 /** Actions counted in the row's total: a dollar figure, and not replaced by a later action. */
 export const counted = (a: GovAction): boolean => a.amount != null && Number.isFinite(a.amount) && a.countInTotal !== false;
@@ -242,4 +243,4 @@ export const usdShort = (x: number | null | undefined): string => {
   return `$${Math.round(x)}`;
 };
 
-export const pctSigned = (x: number | null | undefined, digits = 1): string => (x == null || !Number.isFinite(x) ? "–" : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(digits)}%`);
+export const pctSigned = (x: number | null | undefined, digits = 1): string => (x == null || !Number.isFinite(x) ? "–" : `${signedFixed(x * 100, digits)}%`);

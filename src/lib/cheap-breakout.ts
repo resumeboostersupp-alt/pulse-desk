@@ -23,6 +23,7 @@ import {
   type Stage,
 } from "./breakout-rules.ts";
 import type { ContextRow } from "./cheap-context.ts";
+import { signedFixed } from "./signed-text.ts";
 
 const ok = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 const DAY_MS = 86400_000;
@@ -260,7 +261,7 @@ export type GateInput = {
 };
 
 const pct0 = (x: number) => `${Math.round(x * 100)}%`;
-const signed1 = (x: number) => `${x >= 0 ? "+" : ""}${(x * 100).toFixed(1)}%`;
+const signed1 = (x: number) => `${signedFixed(x * 100, 1)}%`;
 const money = (x: number) => (x >= 1e9 ? `$${(x / 1e9).toFixed(2)}B` : x >= 1e6 ? `$${(x / 1e6).toFixed(0)}M` : `$${Math.round(x / 1e3)}K`);
 
 const NOT_TESTED = "Not tested here.";

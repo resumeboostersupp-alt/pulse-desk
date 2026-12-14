@@ -10,6 +10,7 @@ import { gasCentre, rungChances, wholesaleChange, type SpotPoint } from "./gas-m
 import { fetchPmms } from "./outside/mortgage-rates.ts";
 import { fetchYieldYear, nyDay } from "./outside/treasury-yields.ts";
 import { loadAaa } from "./outside/gas-prices.ts";
+import { signedFixed } from "./signed-text.ts";
 
 export type Rung = { label: string; level: number | null };
 
@@ -26,7 +27,7 @@ async function mortgageReads(rungs: Rung[], closesAt: string | null, now: number
   const res = mortgageRungChances({ lastPmms: last, closes, rungs: usable.map((r) => ({ level: r.level })), now, closesAt: closesAt ? Date.parse(closesAt) : null });
   if (!res.ok) return [];
   const base = { id: "site-mortgage-model", source: "our mortgage model", url: "https://www.freddiemac.com/pmms", asOf: new Date(now).toISOString() };
-  const method = `Last week's published rate (${last.rate30.toFixed(2)}%) plus ${MORTGAGE_FIT.beta.toFixed(2)} times the change in the 10-year Treasury yield from last week's Monday-to-Wednesday average to this week's Monday and Tuesday closes (${res.dT >= 0 ? "+" : ""}${res.dT.toFixed(3)} points), with the spread of past misses from ${MORTGAGE_FIT.n} weeks. Fit frozen before any crowd price was read.`;
+  const method = `Last week's published rate (${last.rate30.toFixed(2)}%) plus ${MORTGAGE_FIT.beta.toFixed(2)} times the change in the 10-year Treasury yield from last week's Monday-to-Wednesday average to this week's Monday and Tuesday closes (${signedFixed(res.dT, 3)} points), with the spread of past misses from ${MORTGAGE_FIT.n} weeks. Fit frozen before any crowd price was read.`;
   return [
     { ...base, label: "Our forecast of this week's 30-year mortgage rate", value: `${res.predicted.toFixed(2)}%`, detail: `${method} Not yet shown to beat the crowd; it is being scored week by week.` },
     ...res.rungs.map((r, i) => ({ ...base, label: `Our chance: ${usable[i].label}`, value: pc(r.chance), detail: method, chance: r.chance, chanceFor: usable[i].label, method })),

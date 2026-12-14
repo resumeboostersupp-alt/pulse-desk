@@ -10,6 +10,7 @@
 // The verdicts are read every time from the ledger; nothing below says whether a test passed. The definitions only
 // say which part of which registered test a signal is, and where its daily list is kept.
 import { verdictState, type Outcome, type RegisterEntry, type Verdict } from "./test-ledger.ts";
+import { signedFixed } from "./signed-text.ts";
 
 export const BOARD_LINE = "Only signals that passed a test. A pass on history is not a promise.";
 export const UNTESTED = "Untested — shown as context, not used in any score.";
@@ -316,7 +317,7 @@ export type SentimentLists = { day: string; bullish: string[]; bearish: string[]
 /** A day move of at least this size, up or down, is an alert. */
 export const BIG_MOVE = 0.1;
 
-const pctText = (x: number) => `${x >= 0 ? "+" : ""}${(x * 100).toFixed(1)}%`;
+const pctText = (x: number) => `${signedFixed(x * 100, 1)}%`;
 
 /** One event per symbol a board signal named today. Only things a watchlist can hold (stocks, futures, coins) alert. */
 export function boardEvents(day: string, firings: readonly BoardFiring[]): AlertEvent[] {

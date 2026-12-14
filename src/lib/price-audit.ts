@@ -16,6 +16,7 @@
 //     carries a time under five minutes old, or that the page's rule would call Live, is a mislabel; and the day's change
 //     is checked to be measured from the previous close the page shows.
 import { priceStatus, type LiveKind, type Window } from "./live-hub.ts";
+import { signedFixed } from "./signed-text.ts";
 
 export type AuditKind = "coin" | "equity" | "fx" | "future" | "index" | "yield";
 
@@ -96,7 +97,7 @@ export function compareYield(tnxPrev: { value: number | null; day: string | null
   }
   const gap = tnxPrev.value - treasury.y10;
   const ok = Math.abs(gap) <= tolerance + 1e-9;
-  return { id: "^TNX", what: "10-year yield at the close", ok, check: "close", text: `10-year on ${treasury.day}: Yahoo (Cboe ^TNX) ${tnxPrev.value.toFixed(3)}% vs Treasury ${treasury.y10.toFixed(2)}%, ${gap >= 0 ? "+" : ""}${gap.toFixed(3)} points (limit ${tolerance}).` };
+  return { id: "^TNX", what: "10-year yield at the close", ok, check: "close", text: `10-year on ${treasury.day}: Yahoo (Cboe ^TNX) ${tnxPrev.value.toFixed(3)}% vs Treasury ${treasury.y10.toFixed(2)}%, ${signedFixed(gap, 3)} points (limit ${tolerance}).` };
 }
 
 /** The price at or just before a time from a minute series; null when the series has no bar within 3 minutes before. */

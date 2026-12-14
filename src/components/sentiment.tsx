@@ -12,6 +12,7 @@ import { matchText } from "@/lib/headline-tone-v2";
 import { OptionsChainReadings } from "@/components/options-unusual";
 import { loadSentimentBadgeSet, loadSentimentCardView, loadSentimentTodayView, type SentimentCardView, type SentimentEvidence, type SentimentSet, type SentimentTodayView } from "@/lib/sentiment.functions";
 import { fmtPct } from "@/components/ui/format";
+import { signedFixed } from "@/lib/signed-text";
 
 const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
 const pc = (x: number | null | undefined) => (ok(x) ? `${Math.round(x * 100)}%` : "–");
@@ -182,7 +183,7 @@ export function SentimentCard({ symbol }: { symbol: string }) {
                 <Factor
                   name="Headline tone v2"
                   value={view.v2.label}
-                  detail={view.v2.count ? `Mean ${ok(view.v2.mean) ? (view.v2.mean >= 0 ? "+" : "") + view.v2.mean.toFixed(2) : "–"} per headline over ${view.v2.count} distinct headlines (${view.v2.good} good, ${view.v2.bad} bad${view.v2.duplicates ? `; ${view.v2.duplicates} syndicated copies counted once` : ""}). Reads negation ("fails to beat" is bad). Hover a headline below for its words.` : "No headline in the window."}
+                  detail={view.v2.count ? `Mean ${ok(view.v2.mean) ? signedFixed(view.v2.mean, 2) : "–"} per headline over ${view.v2.count} distinct headlines (${view.v2.good} good, ${view.v2.bad} bad${view.v2.duplicates ? `; ${view.v2.duplicates} syndicated copies counted once` : ""}). Reads negation ("fails to beat" is bad). Hover a headline below for its words.` : "No headline in the window."}
                   status={`${view.v2Tallies?.tone ? `${view.v2Tallies.tone.note} ` : ""}${UNTESTED}`}
                 />
               )}
@@ -190,7 +191,7 @@ export function SentimentCard({ symbol }: { symbol: string }) {
                 <Factor
                   name="Attention acceleration"
                   value={view.accel.label}
-                  detail={ok(view.accel.z) ? `Today ${whole(view.accel.today)} headlines against a usual ${view.accel.usual?.toFixed(1)} (z ${view.accel.z.toFixed(1)}); last 5 days read ${ok(view.accel.trend5) ? (view.accel.trend5 >= 0 ? "+" : "") + view.accel.trend5.toFixed(1) : "–"} against usual. Acceleration, not level.` : (view.accel.why ?? "–")}
+                  detail={ok(view.accel.z) ? `Today ${whole(view.accel.today)} headlines against a usual ${view.accel.usual?.toFixed(1)} (z ${view.accel.z.toFixed(1)}); last 5 days read ${ok(view.accel.trend5) ? signedFixed(view.accel.trend5, 1) : "–"} against usual. Acceleration, not level.` : (view.accel.why ?? "–")}
                   status={`${view.v2Tallies?.accel ? `${view.v2Tallies.accel.note} ` : ""}${UNTESTED}`}
                 />
               )}

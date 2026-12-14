@@ -4,6 +4,7 @@
 import { readings, RULES, WINDOW } from "../../scripts/rule-sweep-lib.mjs";
 import { ruleSweepResults } from "./rule-sweep-results.ts";
 import type { MonthBar } from "./price-target.ts";
+import { signedFixed } from "./signed-text.ts";
 
 export type RuleFlag = { id: string; side: "buy" | "sell"; label: string; gapMonthly: number; hitRate: number; survivorProne: boolean };
 /** One price reading of the stock, in plain words, with where it sits among other stocks when the run kept cuts for it. */
@@ -40,7 +41,7 @@ export function ruleFlags(bars: MonthBar[], sector: string | null, sweep: Sweep 
   return { month: last[last.length - 1].month, cutsMonth: sweep.live.month, tested: passed.length, flags, readings: readingLines(rd, sweep.live.cuts) };
 }
 
-const pct = (x: number) => `${x >= 0 ? "+" : ""}${(x * 100).toFixed(1)}%`;
+const pct = (x: number) => `${signedFixed(x * 100, 1)}%`;
 /** Every reading the rules use, for display. Facts about past prices: none is a flag. */
 export function readingLines(rd: NonNullable<ReturnType<typeof readings>>, cuts: Record<string, Record<string, number>>): ReadingLine[] {
   const place = (k: string, v: number | null): string | null => {

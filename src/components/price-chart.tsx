@@ -24,6 +24,7 @@ import { INTRADAY_SPANS, SESSION_NAME, SPAN_SPEC, SPAN_STORE_KEY, barWordOf, day
 import { useIntraday } from "@/lib/use-intraday";
 import { ytdBars } from "@/lib/ticker-header";
 import { fmtSignedPct } from "@/components/ui/format";
+import { signedFixed } from "@/lib/signed-text";
 
 // The stock, coin or fund page's price chart: candles or a close line, overlays, a volume pane, one lower indicator
 // pane, the tested 12-month range where one exists, splits and dividends, and a regime label. A coin's chart is built
@@ -795,7 +796,7 @@ export function PriceChart({
         {prevClose != null ? ` · dashed line: ${intraday.series?.prevCloseWord ?? "previous close"}` : ""}
         {bands.length ? " · shaded: pre-market (blue), after hours (purple), overnight (grey)" : ""}
         {separators.length ? " · dotted lines: day boundaries" : ""}
-        {cmp && compare ? ` · orange: ${compare.label}, started level with the price (${compare.label} ${cmp.them >= 0 ? "+" : ""}${(cmp.them * 100).toFixed(1)}% against ${(cmp.own >= 0 ? "+" : "") + (cmp.own * 100).toFixed(1)}% over the shared days; a description, not a signal)` : ""}
+        {cmp && compare ? ` · orange: ${compare.label}, started level with the price (${compare.label} ${signedFixed(cmp.them * 100, 1)}% against ${signedFixed(cmp.own * 100, 1)}% over the shared days; a description, not a signal)` : ""}
         {showRel && rel ? ` · dashed purple: price relative to ${benchName ?? "the benchmark"}, started level with the price (rising means it did better)` : ""}
         {catRows.length ? ` · flags on the date axis: ${catRows.length} catalyst${catRows.length === 1 ? "" : "s"} in this window (a letter is the layer, a number several at one place; hover or tap for what happened; context, not signals)` : ""}
         {onlySessions ? " · the price is dimmed except on days with a switched-on catalyst" : ""}

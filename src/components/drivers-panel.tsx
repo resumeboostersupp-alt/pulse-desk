@@ -32,6 +32,7 @@ import { Fold } from "@/components/ui/fold";
 import { InfoPop } from "@/components/ui/info-pop";
 import { WatchStar } from "@/components/watch-star";
 import { fmtPct, toneOfText } from "@/components/ui/format";
+import { signedFixed } from "@/lib/signed-text";
 
 // "What's pushing this stock" (owner 2026-12-06): the twelve driver engines as cards, bullish and bearish forces with
 // a source and date per number, an independence count (clusters, not indicators), the honest Outlook and the dated
@@ -215,7 +216,7 @@ function LeanAnswer({ c }: { c: DriversCall | null | undefined }) {
   if (!c) return null;
   const h5 = W.horizons.find((h) => h.h === 5);
   const h20 = W.horizons.find((h) => h.h === 20);
-  const pts = (x: number | null | undefined) => (x == null ? dash : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(2)} points`);
+  const pts = (x: number | null | undefined) => (x == null ? dash : `${signedFixed(x * 100, 2)} points`);
   return (
     <div className="space-y-1">
       <div className="font-semibold">

@@ -12,6 +12,7 @@
 // Nothing here is a forecast unless the history test passed for that target; nothing here is advice, sizing or orders.
 
 import { pctPlace } from "./ordinal.ts";
+import { signedFixed } from "./signed-text.ts";
 
 export const HISTORY_ID = "2026-12-07-squeeze-setup-history";
 export const FORWARD_ID = "2026-12-07-squeeze-watch-forward";
@@ -410,7 +411,7 @@ export type LiveFacts = {
 export type Stage = { id: StageId; on: boolean | null; why: string };
 
 // One decimal under 1%: a change of +0.4% that lit a stage read "+0%" (dataaudit M29).
-const pctTxt = (x: number, d = 0) => `${x >= 0 ? "+" : ""}${(x * 100).toFixed(d === 0 && x !== 0 && Math.abs(x) < 0.01 ? 1 : d)}%`;
+const pctTxt = (x: number, d = 0) => `${signedFixed(x * 100, d === 0 && x !== 0 && Math.abs(x) < 0.01 ? 1 : d)}%`;
 
 /** The five stages as on/off chips from the data (null: could not be read). */
 export function stagesOf(f: LiveFacts): Stage[] {

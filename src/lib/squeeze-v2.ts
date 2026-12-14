@@ -9,6 +9,7 @@
 // trend, LULD pauses, call surges) is shown live as context and is NOT in the v2 score.
 
 import { mulberry32, nwSe, meanOf, sigmoid, brier, type TargetId, TARGETS } from "./squeeze.ts";
+import { signedFixed } from "./signed-text.ts";
 
 export const V2_HISTORY_ID = "2026-12-07-squeeze-v2-history";
 export const V2_FORWARD_ID = "2026-12-07-squeeze-v2-forward";
@@ -406,7 +407,7 @@ export function shortVolTrend(sym: string, st: ShortVolStore | null): { r5: numb
 export type EvidenceLine = { key: string; label: string; value: string; tone: "for" | "against" | "neutral" | "missing"; source: string; asOf: string | null; inScore: boolean };
 
 // One decimal under 1%: "+0% … (rising)" hid the change it described (dataaudit M29).
-const pctS = (x: number, d = 0) => `${x >= 0 ? "+" : ""}${(x * 100).toFixed(d === 0 && x !== 0 && Math.abs(x) < 0.01 ? 1 : d)}%`;
+const pctS = (x: number, d = 0) => `${signedFixed(x * 100, d === 0 && x !== 0 && Math.abs(x) < 0.01 ? 1 : d)}%`;
 
 export type V2Facts = {
   parts: V2Parts;
@@ -433,7 +434,7 @@ export function evidenceLines(f: V2Facts): EvidenceLine[] {
   } else L.push({ key: "siChange", label: "Short interest change", value: dash, tone: "missing", source: finra, asOf: f.si?.settlement ?? null, inScore: true });
   if (f.si?.daysToCover != null && f.si.dtcBefore != null) {
     const d = f.si.daysToCover - f.si.dtcBefore;
-    L.push({ key: "dtcChange", label: "Days to cover change", value: `${f.si.dtcBefore.toFixed(1)} → ${f.si.daysToCover.toFixed(1)} (${d >= 0 ? "+" : ""}${d.toFixed(1)})`, tone: d > 0 ? "for" : "against", source: finra, asOf: `${f.si.priorSettlement ?? "?"} → ${f.si.settlement}`, inScore: true });
+    L.push({ key: "dtcChange", label: "Days to cover change", value: `${f.si.dtcBefore.toFixed(1)} → ${f.si.daysToCover.toFixed(1)} (${signedFixed(d, 1)})`, tone: d > 0 ? "for" : "against", source: finra, asOf: `${f.si.priorSettlement ?? "?"} → ${f.si.settlement}`, inScore: true });
   } else L.push({ key: "dtcChange", label: "Days to cover change", value: `${dash} ${f.si ? (f.si.priorSettlement ? "(not in the report before)" : "(the report before is not stored yet)") : "(no FINRA row)"}`, tone: "missing", source: finra, asOf: f.si?.settlement ?? null, inScore: true });
   if (f.threshold) L.push({ key: "threshold", label: "Reg SHO threshold list", value: f.threshold.on ? `on the list (${f.threshold.days} of the last ${f.threshold.read} lists read): persistent fails to deliver` : f.threshold.days ? `off today; on ${f.threshold.days} of the last ${f.threshold.read} lists` : `not on the last ${f.threshold.read} lists`, tone: f.threshold.on ? "for" : "neutral", source: f.threshold.source ?? "Nasdaq Trader and NYSE threshold lists", asOf: f.threshold.newest, inScore: false });
   else L.push({ key: "threshold", label: "Reg SHO threshold list", value: `${dash} ${f.thresholdWhy ?? "(no list read yet)"}`, tone: "missing", source: "Nasdaq Trader and NYSE threshold lists", asOf: null, inScore: false });

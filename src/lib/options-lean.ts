@@ -10,6 +10,7 @@
 // session; src/lib/options-activity.server.ts). Standard products only; contracts, not shares. OCC does not say who
 // bought, or whether a trade opened or closed a position.
 import { OPTIONS_RULE } from "./options-activity.ts";
+import { signedFixed } from "./signed-text.ts";
 
 /** Below this many contracts on a day the lean is not stated (the history test's own floor for counting a stock). */
 export const LEAN_MIN_CONTRACTS = 100;
@@ -108,7 +109,7 @@ export type LeanEvidence = {
   forward: UnusualForwardRead;
 };
 
-const pct2 = (x: number | null) => (x == null || !Number.isFinite(x) ? "–" : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(2)}%`);
+const pct2 = (x: number | null) => (x == null || !Number.isFinite(x) ? "–" : `${signedFixed(x * 100, 2)}%`);
 
 export function leanEvidence(history: LeanHistoryRead, published: ShortSignalRead, forward: UnusualForwardRead): LeanEvidence {
   const usable = (arm: "calls" | "puts") => !!history && !history.void && !history.tooFew && history.cells.some((c) => c.arm === arm && c.usable);

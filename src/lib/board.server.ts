@@ -34,6 +34,7 @@ import {
   type VerdictRead,
 } from "./board.ts";
 import type { RegisterEntry } from "./test-ledger.ts";
+import { signedFixed } from "./signed-text.ts";
 
 export const BOARD_KEY = "board-today";
 export const ALERTS_KEY = "alerts-today";
@@ -127,7 +128,7 @@ export type BoardDeps = {
 };
 
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
-const pct = (x: number | null | undefined, d = 1) => (typeof x === "number" && Number.isFinite(x) ? `${x >= 0 ? "+" : ""}${(x * 100).toFixed(d)}%` : "–");
+const pct = (x: number | null | undefined, d = 1) => (typeof x === "number" && Number.isFinite(x) ? `${signedFixed(x * 100, d)}%` : "–");
 const share = (x: number | null | undefined) => (typeof x === "number" && Number.isFinite(x) ? `${Math.round(x * 100)}%` : "–");
 const num = (x: unknown): number | null => (typeof x === "number" && Number.isFinite(x) ? x : typeof x === "string" && x.trim() && Number.isFinite(Number(x)) ? Number(x) : null);
 

@@ -3,6 +3,7 @@
 // Shown on the stock's own page so a reader sees every list that names it. A list's verdict is stated with it:
 // being on a list that showed no edge on history is a fact about the list, not a reason to trade.
 import { picksEngineResults } from "./picks-engine-results.ts";
+import { signedFixed } from "./signed-text.ts";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 type Named = { symbol: string };
@@ -31,7 +32,7 @@ export function listNotes(symbols: string[], s: ListStores, verdicts: { buy: str
     const h = s.portfolio?.holdings.find((x) => x.symbol.toUpperCase() === sym);
     if (h && s.portfolio) parts.push(`Held in the model portfolio for ${s.portfolio.asOf}${h.bought ? `, since ${h.bought}` : ""}${h.rank ? `, ranked ${h.rank}` : ""}.`);
     const k = s.spikes?.rows.find((x) => x.symbol.toUpperCase() === sym);
-    if (k && s.spikes) parts.push(`On the Spikes list for ${s.spikes.day}: it moved ${k.ret1 >= 0 ? "+" : ""}${(k.ret1 * 100).toFixed(1)}% on ${k.volumeRatio.toFixed(1)} times its usual volume.`);
+    if (k && s.spikes) parts.push(`On the Spikes list for ${s.spikes.day}: it moved ${signedFixed(k.ret1 * 100, 1)}% on ${k.volumeRatio.toFixed(1)} times its usual volume.`);
     if (parts.length) out[sym] = parts.join(" ");
   }
   return out;
