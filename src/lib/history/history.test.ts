@@ -31,6 +31,16 @@ test("the filing list: kept forms since 2019 only; the acceptance time read as N
   assert.deepEqual(digestFilings("1", null), []);
 });
 
+test("the filing list keeps Form D and the Schedule 13D/13G form names EDGAR has used since December 2024 (smalldeals)", () => {
+  const forms = ["D", "D/A", "SCHEDULE 13D", "SCHEDULE 13D/A", "SCHEDULE 13G", "SCHEDULE 13G/A", "SC 13D", "F-1", "F-3", "DEF 14A", "S-8"];
+  const json = { filings: { recent: {
+    accessionNumber: forms.map((_, i) => `0000000001-25-${String(i).padStart(6, "0")}`),
+    filingDate: forms.map(() => "2025-06-02"), reportDate: forms.map(() => ""), acceptanceDateTime: forms.map(() => "2025-06-02T16:30:00.000Z"),
+    form: forms, items: forms.map(() => ""), primaryDocument: forms.map(() => "primary_doc.xml"),
+  } } };
+  assert.deepEqual(digestFilings("1", json).map((r) => r.form), ["D", "D/A", "SCHEDULE 13D", "SCHEDULE 13D/A", "SCHEDULE 13G", "SCHEDULE 13G/A", "SC 13D", "F-1", "F-3"]);
+});
+
 test("the reaction session: before the close it is that day; after the close, a weekend or a holiday, the next session", () => {
   const ny = (s: string) => Date.parse(acceptedAt(s)!);
   assert.equal(reactionSession(ny("2024-10-31T08:00:00")), "2024-10-31");
