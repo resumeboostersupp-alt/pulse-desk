@@ -39,6 +39,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=bets-hot                       re-reads the 100 most traded open bets of each exchange once (one request per
 //                                                  exchange) into bet_snaps (src 'hot'), inside the write window only (the
 //                                                  first step of bets-grade.yml; betsnext2 stage E). The stored list is unchanged.
+//   /api/jobs?mode=alerts-send                    each family member's alerts written to their private outbox, and the ones
+//                                                  their settings send at once pushed outside their quiet hours (reach,
+//                                                  nextlevel bet 2; alerts-send.yml; database window only; counts only).
 //   /api/jobs?mode=sec-filings-on|sec-filings-off switches the SEC filing-history backfill (history/sec-filings.server.ts; off
 //                                                  until the owner decides).
 //   /api/jobs?mode=ftd-on|ftd-off                 switches the SEC fails-to-deliver reader (history/ftd.server.ts; off until the owner decides).
@@ -305,6 +308,16 @@ export const Route = createFileRoute("/api/jobs")({
             const run = await runBetsHotJob(sql);
             await (await import("@/lib/net-meter")).flushNetMeter(sql).catch(() => 0);
             return Response.json(run);
+          }
+          if (modeArg === "alerts-send") {
+            // reach (nextlevel bet 2): each family member's alerts written to their outbox, the ones their settings send
+            // at once pushed outside their quiet hours. Its own workflow (alerts-send.yml), database window only, never
+            // the grade lane. Answers counts only (the workflow's log is public).
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, ran: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { runAlertsSend }, { readAccessConfig }, { siteOrigin }] = await Promise.all([import("@/lib/db"), import("@/lib/reach/send.server"), import("@/lib/family/access.server"), import("@/lib/family/guard.server")]);
+            const listed = new Set((readAccessConfig().people ?? []).map((p) => p.name));
+            return Response.json(await runAlertsSend(await getSql(), { origin: siteOrigin(request), listed: (name) => listed.has(name) }), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "smalldeals-judge") {
             // smalldeals-4: the deals' registered forward test is judged here ONCE (kv smalldeals-forward-verdict, never

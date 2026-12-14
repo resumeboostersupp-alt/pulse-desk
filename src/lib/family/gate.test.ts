@@ -145,6 +145,11 @@ test("machine routes still pass with their own auth; status detail needs the cro
   assert.ok("response" in detail && detail.response.status === 401);
   assert.deepEqual(await gate(req("/api/health?detail=1", { headers: { authorization: "Bearer cron-secret-1" } })), { pass: true, gated: false });
   assert.deepEqual(await gate(req("/api/sources?detail=1", { cookie: cookieFor("dad") })), { pass: true, gated: true });
+  // reach (bet 2): the private feed checks its own token; the worker's alert read needs the family cookie.
+  assert.deepEqual(await gate(req("/api/alerts-feed?k=whatever")), { pass: true, gated: false });
+  const pushRead = await gate(req("/api/push-alerts"));
+  assert.ok("response" in pushRead && pushRead.response.status === 401);
+  assert.deepEqual(await gate(req("/api/push-alerts", { cookie: cookieFor("dad") })), { pass: true, gated: true });
   // Any other /api route is locked.
   const other = await gate(req("/api/anything-else"));
   assert.ok("response" in other && other.response.status === 401);

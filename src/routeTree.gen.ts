@@ -24,6 +24,8 @@ import { Route as ApiSnapshotRouteImport } from './routes/api/snapshot'
 import { Route as ApiSourcesRouteImport } from './routes/api/sources'
 import { Route as ApiTickRouteImport } from './routes/api/tick'
 import { Route as ApiVersionRouteImport } from './routes/api/version'
+import { Route as ApiAlertsFeedRouteImport } from './routes/api/alerts-feed'
+import { Route as ApiPushAlertsRouteImport } from './routes/api/push-alerts'
 import { Route as SSymRouteImport } from './routes/s.$sym'
 import { Route as ApiHealthDailyRouteImport } from './routes/api/health/daily'
 
@@ -102,6 +104,16 @@ const ApiVersionRoute = ApiVersionRouteImport.update({
   path: '/api/version',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAlertsFeedRoute = ApiAlertsFeedRouteImport.update({
+  id: '/api/alerts-feed',
+  path: '/api/alerts-feed',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPushAlertsRoute = ApiPushAlertsRouteImport.update({
+  id: '/api/push-alerts',
+  path: '/api/push-alerts',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SSymRoute = SSymRouteImport.update({
   id: '/s/$sym',
   path: '/s/$sym',
@@ -128,6 +140,8 @@ export interface FileRoutesByFullPath {
   '/api/sources': typeof ApiSourcesRoute
   '/api/tick': typeof ApiTickRoute
   '/api/version': typeof ApiVersionRoute
+  '/api/alerts-feed': typeof ApiAlertsFeedRoute
+  '/api/push-alerts': typeof ApiPushAlertsRoute
   '/s/$sym': typeof SSymRoute
   '/api/': typeof ApiIndexRoute
   '/api/health/daily': typeof ApiHealthDailyRoute
@@ -147,6 +161,8 @@ export interface FileRoutesByTo {
   '/api/sources': typeof ApiSourcesRoute
   '/api/tick': typeof ApiTickRoute
   '/api/version': typeof ApiVersionRoute
+  '/api/alerts-feed': typeof ApiAlertsFeedRoute
+  '/api/push-alerts': typeof ApiPushAlertsRoute
   '/s/$sym': typeof SSymRoute
   '/api': typeof ApiIndexRoute
   '/api/health/daily': typeof ApiHealthDailyRoute
@@ -167,6 +183,8 @@ export interface FileRoutesById {
   '/api/sources': typeof ApiSourcesRoute
   '/api/tick': typeof ApiTickRoute
   '/api/version': typeof ApiVersionRoute
+  '/api/alerts-feed': typeof ApiAlertsFeedRoute
+  '/api/push-alerts': typeof ApiPushAlertsRoute
   '/s/$sym': typeof SSymRoute
   '/api/': typeof ApiIndexRoute
   '/api/health/daily': typeof ApiHealthDailyRoute
@@ -188,6 +206,8 @@ export interface FileRouteTypes {
     | '/api/sources'
     | '/api/tick'
     | '/api/version'
+    | '/api/alerts-feed'
+    | '/api/push-alerts'
     | '/s/$sym'
     | '/api/'
     | '/api/health/daily'
@@ -207,6 +227,8 @@ export interface FileRouteTypes {
     | '/api/sources'
     | '/api/tick'
     | '/api/version'
+    | '/api/alerts-feed'
+    | '/api/push-alerts'
     | '/s/$sym'
     | '/api'
     | '/api/health/daily'
@@ -226,6 +248,8 @@ export interface FileRouteTypes {
     | '/api/sources'
     | '/api/tick'
     | '/api/version'
+    | '/api/alerts-feed'
+    | '/api/push-alerts'
     | '/s/$sym'
     | '/api/'
     | '/api/health/daily'
@@ -246,6 +270,8 @@ export interface RootRouteChildren {
   ApiSourcesRoute: typeof ApiSourcesRoute
   ApiTickRoute: typeof ApiTickRoute
   ApiVersionRoute: typeof ApiVersionRoute
+  ApiAlertsFeedRoute: typeof ApiAlertsFeedRoute
+  ApiPushAlertsRoute: typeof ApiPushAlertsRoute
   SSymRoute: typeof SSymRoute
   ApiIndexRoute: typeof ApiIndexRoute
 }
@@ -357,6 +383,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiVersionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/alerts-feed': {
+      id: '/api/alerts-feed'
+      path: '/api/alerts-feed'
+      fullPath: '/api/alerts-feed'
+      preLoaderRoute: typeof ApiAlertsFeedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/push-alerts': {
+      id: '/api/push-alerts'
+      path: '/api/push-alerts'
+      fullPath: '/api/push-alerts'
+      preLoaderRoute: typeof ApiPushAlertsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/s/$sym': {
       id: '/s/$sym'
       path: '/s/$sym'
@@ -401,6 +441,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSourcesRoute: ApiSourcesRoute,
   ApiTickRoute: ApiTickRoute,
   ApiVersionRoute: ApiVersionRoute,
+  ApiAlertsFeedRoute: ApiAlertsFeedRoute,
+  ApiPushAlertsRoute: ApiPushAlertsRoute,
   SSymRoute: SSymRoute,
   ApiIndexRoute: ApiIndexRoute,
 }
