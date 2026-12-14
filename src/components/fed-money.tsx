@@ -1,5 +1,7 @@
+import { useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { axisMonth, chartSummary } from "@/lib/chart-kit";
+import { RangeChips } from "@/components/ui/chart-kit";
+import { axisMonth, chartSummary, fitRanges } from "@/lib/chart-kit";
 import { Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { FOMC_MEETINGS } from "@/lib/outside/release-calendar";
 import { FeedBlock, Panel, Table, day, tone, usd, useFeed, when } from "@/components/feed-panel";
@@ -41,13 +43,28 @@ function fedDays(data: Array<Record<string, number | null>>): number[] {
   return FOMC_MEETINGS.map((m) => Date.parse(`${m.decision}T12:00:00Z`)).filter((x) => x >= a && x <= b);
 }
 
-function Chart({ data, lines, unit, label, fed = false }: { data: Array<Record<string, number | null>>; lines: Array<{ key: string; label: string; color: string; dash?: string }>; unit: "rate" | "bn"; label: string; fed?: boolean }) {
-  if (data.length < 2) return <p className="text-sm text-muted">{DASH} Not enough history kept yet for a chart.</p>;
+function Chart({ data: all, lines, unit, label, fed = false }: { data: Array<Record<string, number | null>>; lines: Array<{ key: string; label: string; color: string; dash?: string }>; unit: "rate" | "bn"; label: string; fed?: boolean }) {
+  // charts-d: range chips (1M, 6M, 1Y, 5Y), only the spans the kept series fills; the whole series by default.
+  const ranges = useMemo(() => fitRanges(all.map((d) => ({ t: d.t as number, v: 0 }))).filter((r) => r.ms >= 28 * 86_400_000), [all]);
+  const [range, setRange] = useState("All");
+  const picked = ranges.find((r) => r.label === range) ?? null;
+  const data = useMemo(() => {
+    if (!picked || !all.length) return all;
+    const end = Math.max(...all.map((d) => d.t as number));
+    const cut = all.filter((d) => (d.t as number) >= end - picked.ms);
+    return cut.length >= 2 ? cut : all;
+  }, [all, picked]);
+  if (all.length < 2) return <p className="text-sm text-muted">{DASH} Not enough history kept yet for a chart.</p>;
   const first = lines[0];
   const summary = chartSummary(data.map((d) => ({ t: d.t as number, v: d[first.key] as number })), unit === "rate" ? { unit: "level", suffix: "%", moveSuffix: " percentage points" } : { unit: "price", digits: 0, prefix: "$", suffix: "B" });
   const marks = fed ? fedDays(data) : [];
   return (
     <figure>
+    {ranges.length > 0 && (
+      <div className="mb-1">
+        <RangeChips ranges={[...ranges, { label: "All", ms: Infinity, title: "Every point kept" }]} value={range} onChange={setRange} label={`${label}: time range`} />
+      </div>
+    )}
     <div className="h-44 w-full" role="group" aria-label={`${label}${summary ? `: ${first.label} ${summary}` : ""}`}>
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
