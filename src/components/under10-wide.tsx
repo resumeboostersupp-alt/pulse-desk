@@ -14,7 +14,7 @@ import { DetailDrawer } from "@/components/ui/detail-drawer";
 import { CsvButton } from "@/components/ui/csv-button";
 import { Pill } from "@/components/ui/pill";
 import { NOW_HEADER_TITLE, NowCell } from "@/components/ui/now-cell";
-import { SignalCellView, useSignalCells } from "@/components/signals-today";
+import { BuysOnlyToggle, SignalCellView, buysOnly, useSignalCells } from "@/components/signals-today";
 import { nextSort, sortRows, type SortDir, type SortValue } from "@/components/ui/data-table-sort";
 import { fmtPct, fmtUsd } from "@/components/ui/format";
 import { AMBER, BADGE_LOOK } from "@/components/growth-row";
@@ -54,6 +54,7 @@ export function Under10Wide() {
   const [open, setOpen] = useState<string | null>(null);
   const sq = useSqueezeMap();
   const signalCells = useSignalCells();
+  const [onlyBuys, setOnlyBuys] = useState(false);
   const setupLoad = useSetupView();
   const setups = useSetups(load?.view?.rows, setupLoad.view);
   const [screen, setScreen] = useState<ScreenKey | null>(null);
@@ -70,7 +71,7 @@ export function Under10Wide() {
     { key: "n", label: "Name", numeric: false, value: (r) => r.n },
     { key: "p", label: "Price", numeric: true, right: true, value: (r) => r.p, title: `The last regular-session close on the list's day; under it, now: ${NOW_HEADER_TITLE}` },
     { key: "chg", label: "Day", numeric: true, right: true, value: (r) => r.chg, title: "That session's close against the close before it" },
-    { key: "sig", label: "Signal", numeric: true, value: (r) => signalCells.cells.get(r.s)?.rank ?? null, title: "signals1: the stored Signal reading after the last stored close (Buy signal, Watch, No signal, Sell signal). Sorts buy first, strongest first. Not tested yet unless the stock's page says otherwise." },
+    { key: "sig", label: "Signal", numeric: true, value: (r) => signalCells.cells.get(r.s)?.rank ?? null, title: "BUY or NOT A BUY after the last stored close, with the strength or the reason. Sorts BUY first, strong before weak. Not tested yet unless the stock's page says otherwise." },
     { key: "dv", label: "Dollar volume", numeric: true, right: true, value: (r) => r.dv, title: "That session's close times its volume on every US exchange" },
     { key: "yoy", label: "Revenue growth", numeric: true, right: true, value: (r) => r.yoy, title: "The latest filed quarter's revenue against the same quarter a year earlier" },
     { key: "pGrow", label: "Growth to continue", numeric: true, value: (r) => r.pGrow, title: "The card's reading of whether revenue growth continues, with its test badge. Sorts by the chance that next quarter beats a year ago." },
@@ -86,11 +87,12 @@ export function Under10Wide() {
   ];
   const sectors = useMemo(() => [...new Set((view?.rows ?? []).map((r) => r.sec).filter(Boolean))].sort(), [view]);
   const shown = useMemo(() => {
-    const rows = (view?.rows ?? []).filter((r) => passesWide(r, filters) && passesScreen(setups.get(r.s), screen));
+    const kept = (view?.rows ?? []).filter((r) => passesWide(r, filters) && passesScreen(setups.get(r.s), screen));
+    const rows = onlyBuys ? buysOnly(kept, (r) => r.s, signalCells.cells) : kept;
     const col = cols.find((c) => c.key === sort.key) ?? cols.find((c) => c.key === "dv")!;
     return sortRows(rows, col.value, sort.dir);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, filters, sort, sq, idx, setups, screen, signalCells]);
+  }, [view, filters, sort, sq, idx, setups, screen, signalCells, onlyBuys]);
   const at = open ? shown.findIndex((r) => r.s === open) : -1;
   const openRow = at >= 0 ? shown[at] : null;
   const c = view?.counts ?? null;
@@ -136,8 +138,9 @@ export function Under10Wide() {
                   {label}
                 </button>
               ))}
+              <BuysOnlyToggle on={onlyBuys} onChange={setOnlyBuys} />
               <input type="search" value={filters.search} onChange={(e) => set({ search: e.target.value })} placeholder="Search symbol or name" aria-label="Search the list" className="min-h-8 w-full rounded-md border border-border bg-surface px-2 sm:w-52" />
-              {(filtered || screen) && <button type="button" onClick={() => { setFilters(NO_FILTERS); setScreen(null); }} className="min-h-8 text-muted underline decoration-border underline-offset-2 hover:text-fg">Clear filters</button>}
+              {(filtered || screen || onlyBuys) && <button type="button" onClick={() => { setFilters(NO_FILTERS); setScreen(null); setOnlyBuys(false); }} className="min-h-8 text-muted underline decoration-border underline-offset-2 hover:text-fg">Clear filters</button>}
               <span className="ml-auto flex items-center gap-2">
                 <span className="text-muted">{n(shown.length)} of {n(view.rows.length)}</span>
                 <CsvButton

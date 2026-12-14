@@ -276,3 +276,18 @@ test("stage 3: the list sort puts strong BUY first, then weak BUY, then NOT A BU
   assert.ok(verdictRank(undefined, "buy", 0.2)! > verdictRank(undefined, "watch", 1)!);
   assert.equal(verdictRank(undefined, null), null);
 });
+
+test("stage 3: the card, Today and every list with a Signal column show BUY or NOT A BUY, and the lists have Buys only", () => {
+  const read = (f: string) => readFileSync(new URL(`../../components/${f}`, import.meta.url), "utf8");
+  const card = read("signal-card.tsx");
+  assert.match(card, /\{buy \? "BUY" : "NOT A BUY"\}/);
+  assert.match(card, /<VerdictBadge buy=\{card\.verdict\.buy\}/);
+  assert.match(card, /card\.verdict\.honesty/);
+  assert.match(read("signals-today.tsx"), /<VerdictBadge size="sm"/);
+  for (const f of ["desk.tsx", "under10-wide.tsx", "explosive-board.tsx", "commodities-round2.tsx"]) {
+    const src = read(f);
+    assert.match(src, /<SignalCellView /, f);
+    assert.match(src, /<BuysOnlyToggle /, f);
+    assert.match(src, /buysOnly\(/, f);
+  }
+});
