@@ -60,6 +60,7 @@ export const RESULTS_FILES: Record<string, () => Promise<Record<string, unknown>
   "src/lib/models5-calibration-results.ts": () => import("./models5-calibration-results.ts"),
   "src/lib/models5-ranges-results.ts": () => import("./models5-ranges-results.ts"),
   "src/lib/models5-b-results.ts": () => import("./models5-b-results.ts"),
+  "src/lib/learn/wl-model-results.ts": () => import("./learn/wl-model-results.ts"),
   "src/lib/revgrowth-results.ts": () => import("./revgrowth-results.ts"),
   "src/lib/sentiment-gauges-results.ts": () => import("./sentiment-gauges-results.ts"),
   "src/lib/explosive-results.ts": () => import("./explosive-results.ts"),
