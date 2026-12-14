@@ -77,7 +77,10 @@ export function healthItems(body: unknown, httpStatus: number | null = null): He
   // The last stored daily check's red items and the source watch's alarms (actionsgreen): the Daily health and Sources
   // jobs no longer fail on them, so they reach the owner here. Red as the site says; an owner decision is acknowledged.
   const findings = obj(b.findings);
-  for (const d of arr(findings?.daily)) out.push({ id: `daily:${text(d.id)}`, group: "daily", level: asLevel(d.level) ?? "red", text: text(d.text), todo: GROUP_TODO.daily });
+  // dataaudit8 H2: one hold is one item. The daily check (once a day) and the source watch (every half hour) can both
+  // list the same reader's hold ("pause-<key>" and "<key>"): the source watch's, the newer read, is kept.
+  const watched = new Set(arr(findings?.sources).map((a) => text(a.id)));
+  for (const d of arr(findings?.daily).filter((d) => !(text(d.id).startsWith("pause-") && watched.has(text(d.id).slice(6))))) out.push({ id: `daily:${text(d.id)}`, group: "daily", level: asLevel(d.level) ?? "red", text: text(d.text), todo: GROUP_TODO.daily });
   for (const a of arr(findings?.sources)) out.push({ id: `sources:${text(a.id)}`, group: "sources", level: "red", text: text(a.text), todo: GROUP_TODO.sources });
   return out;
 }

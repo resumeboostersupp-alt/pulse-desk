@@ -78,7 +78,7 @@ test("a hold on a gated host is never lifted for one more try and is not an alar
   assert.equal(nasdaq.retry, false, "11 days on, a gated hold is not lifted");
   assert.equal(pauses.find((p) => p.key === "short-interest-pause")!.retry, true, "an ungated manual hold still gets its weekly try");
   const verdict = judgeSources({}, pauses.filter((p) => !p.retry), now, [], [], {});
-  assert.ok(verdict.watch.some((w) => w.id === "catalysts-refusal" && /paused by us/.test(w.text)));
+  assert.ok(verdict.watch.some((w) => w.id === "catalysts-refusal" && /retired by rule/.test(w.text) /* dataaudit8 H1: was "paused by us" */));
   assert.ok(!verdict.alarms.some((a) => a.id === "catalysts-refusal"));
   assert.ok(CONNECTIONS.filter((c) => c.host === "api.nasdaq.com").every((c) => c.noProbe), "no probe of the refused host");
 });

@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "The header's health count: one hold counted once, retired readers as notes, and the currency page's chart",
+    changes: [
+      { kind: "fix", text: "Market pages: the price history now gives up waiting 11 seconds after the page opens (it was 14, too close to the live check's 15 on a busy machine), a second start of the same read keeps the first deadline, and if the history arrives after the 'did not arrive' note the chart replaces the note by itself." },
+      { kind: "fix", text: "Header health and Sources, Data status: Nasdaq's upcoming-catalysts reader is shown as retired by rule (its host refused the site and is on the refused list, so nothing is asked of it by any route) instead of a red 'until a person clears it'. The daily check had not been told which host each reader uses." },
+      { kind: "fix", text: "Header health: CoinDesk's hold in the news pipeline was counted twice (once by the daily check, once by the source watch). It is one item now, amber, with the day of its own one more try (7 days after the refusal); the pipeline's other feeds are still read." },
+      { kind: "fix", text: "Sources: the OECD connection check asks the same question the OECD reader asks (the last few months, the site's own User-Agent). The old check's question was answered 500 from the server for six days while the reader's own reads of the same tables were answered, so the World economy figures were current throughout." },
+      { kind: "fix", text: "Database: the wide stock list's nightly price copy no longer rewrites rows whose price has not changed, and the hourly database upkeep cleans one small table with many dead rows (a plain VACUUM, never FULL)." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Senate trades, three more news feeds, filing tone, machine-checked deal labels and both swing ranges",
     changes: [
       { kind: "data", text: "Politicians' trades: a Senate section. The owner accepted the Senate eFD site's agreement, so its e-filed Periodic Transaction Reports are read once a day on the site's server (at most eight reports a run, two seconds apart; any refusal or bot check stops the reader until a person clears it) into their own store, kept apart from the House record and its tests. Paper filings are listed with their links, unread. Untested, shown as context." },

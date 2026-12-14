@@ -268,7 +268,7 @@ export const CONNECTIONS: Connection[] = [
 
   // ------------------------------------------------------------ global macro, 2026-12-07 (OpenBB's keyless providers,
   // read directly: OECD, IMF PortWatch, JODI; the IMF's own site refused the first request and TMX's terms forbid reuse)
-  { id: "oecd-sdmx", name: "OECD SDMX API (leading indicators, unemployment, consumer prices)", host: "sdmx.oecd.org", probe: "https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES@DF_CLI,/USA.M.LI...AA...H?lastNObservations=1&format=csvfile", needsKey: null, file: "src/lib/outside/oecd.ts", everyHours: 24 },
+  { id: "oecd-sdmx", name: "OECD SDMX API (leading indicators, unemployment, consumer prices)", host: "sdmx.oecd.org", probe: "https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES@DF_CLI,/USA.M.LI...AA...H?startPeriod={monthsAgo3}&format=csvfile", ua: "PulseDesk/1.0 (personal research)", needsKey: null, file: "src/lib/outside/oecd.ts", everyHours: 24 },
   { id: "imf-portwatch", name: "IMF PortWatch (daily chokepoint transits, ArcGIS layer)", host: "services9.arcgis.com", probe: "https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/Daily_Chokepoints_Data/FeatureServer/0/query?where=1%3D1&outFields=date&returnGeometry=false&resultRecordCount=1&f=json", needsKey: null, file: "src/lib/outside/portwatch.ts", everyHours: 12 },
   { id: "jodi", name: "JODI-Oil World Database (monthly oil files)", host: "www.jodidata.org", probe: "https://www.jodidata.org/oil/database/data-downloads.aspx", needsKey: null, file: "src/lib/outside/jodi.ts", everyHours: 24 },
   // ------------------------------------------------------------ Commodities round 2, 2026-12-07: monthly world prices
@@ -424,6 +424,8 @@ export function fillProbe(text: string, now: number): string {
     year: String(year),
     nextYear: String(year + 1),
     lastYear: String(year - 1),
+    // dataaudit8 H3: a month three back (YYYY-MM), for an SDMX startPeriod.
+    monthsAgo3: (() => { const m = new Date(Date.UTC(year, d.getUTCMonth() - 3, 1)); return `${m.getUTCFullYear()}-${pad(m.getUTCMonth() + 1)}`; })(),
     quarter: `${year}Q${Math.floor(d.getUTCMonth() / 3) + 1}`,
     hoopsSeason: String(d.getUTCMonth() >= 7 ? year + 1 : year),
     prevWeekday: prevWeekday(now),
@@ -432,7 +434,7 @@ export function fillProbe(text: string, now: number): string {
     senateCongress: String(Math.floor((year - 1789) / 2) + 1),
     senateSession: year % 2 === 1 ? "1" : "2",
   };
-  return text.replace(/\{([A-Za-z]+)\}/g, (all, name: string) => values[name] ?? all);
+  return text.replace(/\{([A-Za-z0-9]+)\}/g, (all, name: string) => values[name] ?? all);
 }
 
 /** The probe address for a connection at this time. Never holds a key. */

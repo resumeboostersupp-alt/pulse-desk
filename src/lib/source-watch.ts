@@ -118,7 +118,7 @@ export function withoutAcceptedHosts(value: unknown): unknown {
  * with no end of its own ends this many days after it began (the reader keeps the same rule), so a weekly retry is
  * shown as "starts again by itself", not as a hold that needs a person.
  */
-export type PauseDef = { source: string; rule: "day" | "manual"; connections: string[]; field?: string; hosts?: RegExp; untilDays?: number };
+export type PauseDef = { source: string; rule: "day" | "manual"; connections: string[]; field?: string; hosts?: RegExp; untilDays?: number; /** dataaudit8 H2: a feed list read host by host: a hold on some of its hosts is a by-design wait for this watch's one more try (RETRY_DAYS), watched with that day, not an alarm. */ waitsForRetry?: true };
 export const PAUSE_KEYS: Record<string, PauseDef> = {
   "short-interest-pause": { source: "FINRA short interest", rule: "manual", connections: ["finra-short-interest"] },
   "analyst-insider-refusal": { source: "Nasdaq analyst forecasts, insider trades and analysts' targets", rule: "manual", connections: ["nasdaq", "nasdaq-analyst-insider"] },
@@ -143,9 +143,9 @@ export const PAUSE_KEYS: Record<string, PauseDef> = {
   "halts-state": { source: "Trading halts reader and the daily symbol files (Nasdaq Trader)", rule: "manual", connections: ["nasdaqtrader-halts"], field: "paused" },
   "squeeze-nyse-refusal": { source: "NYSE Reg SHO threshold lists (squeeze evidence)", rule: "day", connections: ["nyse-regsho"] },
   // The news pipeline (news-pipeline.server.ts): host-keyed; a refused host is never asked again until a person clears it.
-  "news-sources-refusals": { source: "News pipeline feeds (press releases, regulators, markets and crypto news)", rule: "manual", connections: ["globenewswire", "prnewswire", "fda-rss", "ftc-rss", "doj-rss", "war-contracts", "nasa-rss", "federal-register", "ecb-press", "nasdaq-rss", "benzinga", "cnbc", "coindesk", "theblock", "decrypt"] },
+  "news-sources-refusals": { source: "News pipeline feeds (press releases, regulators, markets and crypto news)", rule: "manual", waitsForRetry: true, connections: ["globenewswire", "prnewswire", "fda-rss", "ftc-rss", "doj-rss", "war-contracts", "nasa-rss", "federal-register", "ecb-press", "nasdaq-rss", "benzinga", "cnbc", "coindesk", "theblock", "decrypt"] },
   // The event cards' general-news feeds (bet-media/media.server.ts): host-keyed; a refused host is never asked again until a person clears it.
-  "bet-news-refusals": { source: "Event-card news feeds (What the media is saying)", rule: "manual", connections: ["whitehouse-rss", "fed-press-rss", "speaker-rss", "cdc-newsroom-rss", "cftc-press-rss", "boe-news-rss", "yahoo-sports-rss", "globalvoices-rss"] },
+  "bet-news-refusals": { source: "Event-card news feeds (What the media is saying)", rule: "manual", waitsForRetry: true, connections: ["whitehouse-rss", "fed-press-rss", "speaker-rss", "cdc-newsroom-rss", "cftc-press-rss", "boe-news-rss", "yahoo-sports-rss", "globalvoices-rss"] },
   // Crypto developer activity (crypto-dev.server.ts): host-keyed; a refused host is not asked again for a day.
   "crypto-dev-refusals": { source: "Crypto developer activity (GitHub and npm)", rule: "day", connections: ["github-api", "npm-downloads"] },
   // The Commodities supply-shock watch (supply-shock.server.ts): host-keyed; a refusal stops its Google News searches.
@@ -220,6 +220,8 @@ export type Pause = {
   hosts?: string[];
   /** Every host this pause holds off is on the refused-host gate (ingest/refused-hosts.ts): never lifted, never an alarm. */
   gated?: boolean;
+  /** PauseDef.waitsForRetry, carried (dataaudit8 H2). */
+  waitsForRetry?: boolean;
 };
 
 /**
@@ -251,6 +253,7 @@ export function readPauses(rows: Array<{ key: string; value: unknown; at: string
     const gated = heldHosts.length > 0 && heldHosts.every((h) => gatedHost(h) != null);
     out.push({
       ...(gated ? { gated: true } : {}),
+      ...(def.waitsForRetry && hosts.length ? { waitsForRetry: true } : {}),
       key: row.key,
       source: def.source,
       rule,
@@ -359,7 +362,8 @@ export function judgeSources(history: SourceHistory, pauses: Pause[], now: numbe
     const who = p.hosts?.length ? ` (${p.hosts.join(", ")} only; its other hosts are still read)` : "";
     if (p.gated) {
       // Paused by us: the host refused this site and is on the gate, so nothing is sent to it. Amber, never an alarm.
-      watch.push({ id: p.key, name: p.source, text: `${p.source}${who}: paused by us. The host refused this site ${span(p.hours)} ago and is on the refused list, so no request is made to it by any route until the owner clears it.` });
+      // dataaudit8 H1: retired by rule, a note, nothing for a person to do.
+      watch.push({ id: p.key, name: p.source, text: `${p.source}${who}: retired by rule. The host refused this site ${span(p.hours)} ago and is on the refused list, so no request is made to it by any route.` });
       continue;
     }
     const base = p.until
@@ -369,6 +373,14 @@ export function judgeSources(history: SourceHistory, pauses: Pause[], now: numbe
         : `${p.source}${who}: the reader stopped itself after a refusal ${span(p.hours)} ago and tries again a day after it.`;
     const recurring = p.rule === "day" && times >= RECUR_TIMES;
     const text = `${base}${recurring ? ` It has stopped itself on ${times} of the last ${RECUR_DAYS} days.` : ""}${also}`;
+    // dataaudit8 H2: a hold on some hosts of a feed list (PauseDef.waitsForRetry) waits for its own retry, RETRY_DAYS
+    // after the refusal, lifted by this watch: a by-design wait, watched with that day, not an alarm.
+    const retryAt = Date.parse(p.at) + RETRY_DAYS * 24 * HOUR;
+    const ownRetry = !!p.waitsForRetry && p.rule === "manual" && !p.until && (p.hosts?.length ?? 0) > 0 && Number.isFinite(retryAt);
+    if (ownRetry) {
+      watch.push({ id: p.key, name: p.source, text: `${p.source}${who}: held after a refusal ${span(p.hours)} ago; one more try on ${utc(new Date(retryAt).toISOString())}, ${RETRY_DAYS} days after the refusal, by itself.${also}` });
+      continue;
+    }
     const alarm = recurring || (p.rule === "manual" && !p.until && p.hours >= ALARM_HOURS);
     (alarm ? alarms : watch).push({ id: p.key, name: p.source, text });
   }

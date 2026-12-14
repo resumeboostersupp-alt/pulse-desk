@@ -291,3 +291,27 @@ export function judgeDb(f: DbFacts): DbItem[] {
 export const OLDEST_COLUMNS: Record<string, string> = Object.fromEntries(
   STORE_RULES.filter((r) => r.kind === "table").map((r) => [r.store, r.store === "screen_days" ? "day" : r.store === "estimates" ? "made_at" : "at"]),
 );
+
+/** dataaudit8 H4: db upkeep vacuums at most one table a run, only one this small (a plain VACUUM, never FULL). */
+export const VACUUM_MAX_HEAP_BYTES = 64 * 1024 * 1024;
+/** ...and only one not cleaned (by autovacuum or by hand) within this long. */
+export const VACUUM_AFTER_MS = 60 * 60_000;
+
+/**
+ * The table db upkeep vacuums this run (dataaudit8 H4: universe_names held 51% dead rows at the daily check, two minutes
+ * after a cleaning, because its nightly price copy rewrites most rows; autovacuum only comes back at its own scale). The
+ * most-dead table over DEAD_AMBER with at least DEAD_MIN dead rows, heap under VACUUM_MAX_HEAP_BYTES, not cleaned within
+ * VACUUM_AFTER_MS; null when none. Pure: tested in dataaudit8.test.ts.
+ */
+export function pickVacuum(rows: ReadonlyArray<{ table: string; live: number; dead: number; heapBytes: number | null; lastVacuum: string | null }>, nowMs: number): string | null {
+  const share = (r: { live: number; dead: number }) => r.dead / Math.max(1, r.live + r.dead);
+  const ok = rows.filter((r) => {
+    if (!/^[a-z_][a-z0-9_]*$/.test(r.table)) return false;
+    if (r.dead < DEAD_MIN || share(r) <= DEAD_AMBER) return false;
+    if (r.heapBytes == null || r.heapBytes > VACUUM_MAX_HEAP_BYTES) return false;
+    const last = r.lastVacuum ? Date.parse(r.lastVacuum) : NaN;
+    return !(Number.isFinite(last) && nowMs - last < VACUUM_AFTER_MS);
+  });
+  ok.sort((a, b) => share(b) - share(a) || (a.table < b.table ? -1 : 1));
+  return ok[0]?.table ?? null;
+}

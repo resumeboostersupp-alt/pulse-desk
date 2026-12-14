@@ -102,7 +102,8 @@ export async function copyScanCloses(sql: Sql): Promise<number> {
     const got = await sql<{ symbol: string }>`
       update universe_names u set price = r.close, prev_close = r.prev, price_day = ${v.day}::date, price_source = 'yahoo-scan', read_at = now(), yahoo_tries = 0
       from jsonb_to_recordset(${JSON.stringify(list.slice(i, i + 2000))}::jsonb) as r(symbol text, close float8, prev float8)
-      where u.symbol = r.symbol and (u.price_day is null or u.price_day <= ${v.day}::date) returning u.symbol`;
+      where u.symbol = r.symbol and (u.price_day is null or u.price_day <= ${v.day}::date)
+        and ((u.price, u.prev_close, u.price_day, u.price_source) is distinct from (r.close, r.prev, ${v.day}::date, 'yahoo-scan') or u.yahoo_tries <> 0) returning u.symbol`;
     n += got.length;
   }
   return n;
@@ -167,9 +168,11 @@ export async function readYahooWide(sql: Sql, s: UniverseState, until: number, d
       await sql`
         update universe_names u set price = r.close, prev_close = r.prev, price_day = r.day::date, price_source = 'yahoo-wide', read_at = now(), yahoo_tries = 0, yahoo_asked = ${target}::date
         from jsonb_to_recordset(${JSON.stringify(hits)}::jsonb) as r(symbol text, close float8, prev float8, day text)
-        where u.symbol = r.symbol and (u.price_day is null or u.price_day <= r.day::date)`;
+        where u.symbol = r.symbol and (u.price_day is null or u.price_day <= r.day::date)
+          and ((u.price, u.prev_close, u.price_day, u.price_source, u.yahoo_asked) is distinct from (r.close, r.prev, r.day::date, 'yahoo-wide', ${target}::date) or u.yahoo_tries <> 0)`;
       // A listing whose newest bar is older than its stored one is still marked asked this session.
-      await sql`update universe_names set yahoo_asked = ${target}::date where symbol = any(${hits.map((h) => h.symbol)}::text[])`;
+      // dataaudit8 H4: only rows the update above did not already mark (each rewrite leaves a dead row behind).
+      await sql`update universe_names set yahoo_asked = ${target}::date where symbol = any(${hits.map((h) => h.symbol)}::text[]) and yahoo_asked is distinct from ${target}::date`;
     }
     if (misses.length) await sql`update universe_names set yahoo_tries = yahoo_tries + 1, yahoo_asked = ${target}::date where symbol = any(${misses}::text[])`;
     priced += hits.length;

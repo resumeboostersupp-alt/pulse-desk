@@ -7,7 +7,7 @@ import { noteState, splitFailures } from "./collector-budget.ts";
 import { closesLine } from "./closes-daily.ts";
 import { RUN_LIMIT_MIN, PRICE_LIMIT_MIN } from "./health.ts";
 import { lastClosedSession, previousSession, weekdaysBetween } from "./nyse-calendar.ts";
-import { ACCEPTED_REFUSALS, ACCEPTED_REFUSED_HOSTS, type Pause, type SourceWatch } from "./source-watch.ts";
+import { ACCEPTED_REFUSALS, ACCEPTED_REFUSED_HOSTS, RETRY_DAYS, type Pause, type SourceWatch } from "./source-watch.ts";
 
 /**
  * Whether a stored refusal is one the site has since accepted for good (feeds round 3, 2026-12-08). The daily check
@@ -422,14 +422,8 @@ export function judgeDaily(f: DailyFacts): DailyHealth {
       add("sources", `pause-${pz.key}`, "green", `${pz.source}: refused ${ageText(pz.hours)} ago; accepted for good, not asked again (${why})`);
       continue;
     }
-    // A hold on a host on the refused-host gate is the owner's decision, as the source watch lists it ("paused by us"):
-    // amber, never red (actionsgreen, 2026-12-14: three Nasdaq holds were red every day since 2026-12-08).
-    if (pz.gated) {
-      add("sources", `pause-${pz.key}`, "amber", `${pz.source}: paused by us ${ageText(pz.hours)} ago; the host is on the refused list and is not asked until the owner clears it.`);
-      continue;
-    }
-    const level: Level = pz.rule === "manual" && !pz.until && pz.hours >= 24 ? "red" : "amber";
-    add("sources", `pause-${pz.key}`, level, `${pz.source}: paused itself ${ageText(pz.hours)} ago (${pz.until ? `until ${pz.until.slice(0, 16).replace("T", " ")} UTC` : pz.rule === "manual" ? "until a person clears it" : "for a day"}).`);
+    const item = pauseItem(pz);
+    add("sources", `pause-${pz.key}`, item.level, item.text);
   }
   if (src.keysSetBefore) {
     const lost = src.keysSetBefore.filter((k) => !src.keysSet.includes(k));
@@ -518,4 +512,22 @@ export function redSince(log: DailyLogEntry[], h: DailyHealth): Record<string, s
     out[item.id] = since;
   }
   return out;
+}
+
+/**
+ * One active, not accepted pause as a daily item (dataaudit8 H1/H2, owner 12-14 "Please check on these in the top right"):
+ * - every host it holds is on the refused-host gate: retired by rule, green: no request is made to it by any route and
+ *   nothing waits on a person (actionsgreen made it amber; it still asked to be acted on);
+ * - a hold on some hosts of a feed list (PauseDef.waitsForRetry: the news pipeline, the event cards' news) with no end of its own: the source watch
+ *   gives it one more try RETRY_DAYS after the refusal by itself, so it is a by-design wait: amber, with that day;
+ * - otherwise as before: a manual hold with no end, a day old or more, is red; anything else amber.
+ */
+export function pauseItem(pz: Pause): { level: Level; text: string } {
+  if (pz.gated) return { level: "green", text: `${pz.source}: retired by rule. Its host refused this site ${ageText(pz.hours)} ago and is on the refused list, so no request is made to it by any route; nothing waits on a person.` };
+  const retryAt = Date.parse(pz.at) + RETRY_DAYS * 24 * 3600_000;
+  if (pz.waitsForRetry && pz.rule === "manual" && !pz.until && (pz.hosts?.length ?? 0) > 0 && Number.isFinite(retryAt)) {
+    return { level: "amber", text: `${pz.source} (${pz.hosts!.join(", ")} only; its other hosts are still read): held after a refusal ${ageText(pz.hours)} ago; one more try on ${new Date(retryAt).toISOString().slice(0, 16).replace("T", " ")} UTC, ${RETRY_DAYS} days after the refusal, by itself.` };
+  }
+  const level: Level = pz.rule === "manual" && !pz.until && pz.hours >= 24 ? "red" : "amber";
+  return { level, text: `${pz.source}: paused itself ${ageText(pz.hours)} ago (${pz.until ? `until ${pz.until.slice(0, 16).replace("T", " ")} UTC` : pz.rule === "manual" ? "until a person clears it" : "for a day"}).` };
 }
