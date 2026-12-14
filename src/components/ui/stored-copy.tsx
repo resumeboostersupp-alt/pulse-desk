@@ -1,3 +1,4 @@
+import { FEED_DEADLINE_MS, withDeadline } from "@/lib/deadline";
 import { useEffect, useRef, useState } from "react";
 import { browserStore, copyNote, readCopy, writeCopy } from "@/lib/stored-copy";
 
@@ -26,7 +27,8 @@ export function useStoredRead<T>(key: string, ask: () => Promise<T>, keep: (valu
     }
     setLoading(true);
     setFailed(false);
-    askRef.current()
+    // clientwatch: a read that never answers ends after 45 s (failed, with any kept copy still shown).
+    withDeadline(askRef.current(), FEED_DEADLINE_MS, key)
       .then((got) => {
         if (!alive) return;
         fresh = true;

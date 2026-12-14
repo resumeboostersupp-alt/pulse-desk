@@ -1,5 +1,7 @@
 // "What changed" on Today (insights round, stage C): the largest changes in the site's own readings between its two
 // newest stored sessions, by kind, each linked to its evidence. Rules in src/lib/what-changed.ts; one stored read.
+import { readWithin } from "@/components/client-watch";
+import { failedWords } from "@/lib/deadline";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadWhatChanged, type WhatChanged } from "@/lib/what-changed.functions";
@@ -55,9 +57,9 @@ export function WhatChangedToday() {
   const [state, setState] = useState<{ changed: WhatChanged | null; unavailable: string | null } | null>(null);
   useEffect(() => {
     let live = true;
-    read()
+    readWithin(read(), "What changed")
       .then((r) => live && setState(r))
-      .catch(() => live && setState({ changed: null, unavailable: "the read did not come back" }));
+      .catch((e: unknown) => live && setState({ changed: null, unavailable: failedWords(e, "the read did not come back") }));
     return () => {
       live = false;
     };

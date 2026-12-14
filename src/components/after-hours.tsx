@@ -4,6 +4,8 @@
 // server call every five minutes at most (two kv rows, written by the collector step "after hours"). Readings of
 // "likely open" or "continue/reverse" appear only for the parts of 2026-12-07-after-hours-to-open-history that passed;
 // everything else says "No tested edge" with the history's N in 100 as context. No advice, sizing or orders.
+import { readWithin } from "@/components/client-watch";
+import { failedWords } from "@/lib/deadline";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadAfterHoursFn, type AfterHoursLoad, type AfterHoursView } from "@/lib/after-hours.functions";
@@ -61,7 +63,7 @@ export function useAfterHours(): { load: AfterHoursLoad | null; loading: boolean
   useEffect(() => {
     let live = true;
     const pull = () => {
-      if (!memo || Date.now() - memo.at >= AH_EVERY_MS) memo = { at: Date.now(), p: fetchIt().catch(() => ({ view: null, tally: null, unavailable: "The database did not answer." })) };
+      if (!memo || Date.now() - memo.at >= AH_EVERY_MS) memo = { at: Date.now(), p: readWithin(fetchIt(), "After hours").catch((e: unknown) => ({ view: null, tally: null, unavailable: failedWords(e, "The database did not answer.") })) };
       memo.p.then((load) => live && setState({ load, loading: false }));
     };
     pull();

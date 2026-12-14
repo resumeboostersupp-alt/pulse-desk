@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Pill } from "@/components/ui/pill";
+import { readWithin } from "@/components/client-watch";
 import { Fold } from "@/components/ui/fold";
 import { readWatch, WATCH_EVENT } from "@/components/watch-star";
 import { feedAddress, findBetsToTrack, loadMyDayView, loadReachState, pushSubscribe, saveAlertPrefs, trackBet, untrackBet, type BetPick, type MyDayView, type ReachState } from "@/lib/reach.functions";
@@ -35,7 +36,8 @@ export function MyDay({ onOpenSymbol, onGo }: { onOpenSymbol?: (symbol: string) 
   const load = useCallback(async () => {
     const symbols = readWatch().map((w) => w.symbol.toUpperCase());
     try {
-      setView(await fetchDay({ data: { symbols } }));
+      // clientwatch: a read that never answers ends in the honest line below, not "Reading your day…" for good.
+      setView(await readWithin(fetchDay({ data: { symbols } }), "My day"));
     } catch {
       setView(null);
     }

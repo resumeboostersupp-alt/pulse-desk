@@ -3,6 +3,8 @@
 // or bet wording only after the section's registered test passed (src/lib/top-picks.ts wording). The page consumes
 // other rounds' models and one stored picture (src/lib/top-picks.server.ts); a page view asks no exchange and no
 // outside source anything. No stake, number of shares or order anywhere. Design: research/picks-design.md.
+import { readWithin } from "@/components/client-watch";
+import { failedWords } from "@/lib/deadline";
 import { recordCountWords } from "@/lib/plain/say";
 import { MIN_FOR_BANDS } from "@/lib/call-scorecard";
 import { View } from "@/components/ui/page-views";
@@ -336,9 +338,9 @@ function useTopPicks(): { load: TopPicksLoad | null; retry: () => void } {
   const [n, setN] = useState(0);
   useEffect(() => {
     let live = true;
-    read()
+    readWithin(read(), "The picks")
       .then((r) => live && setLoad(r))
-      .catch(() => live && setLoad({ view: null, unavailable: "The picks could not be read just now." }));
+      .catch((e: unknown) => live && setLoad({ view: null, unavailable: failedWords(e, "The picks could not be read just now.") }));
     return () => {
       live = false;
     };

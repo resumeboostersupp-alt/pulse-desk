@@ -1,6 +1,7 @@
 // "What holds up" (nextlevel bets 1 and 12, 2026-12-14): Proof's first section, Today's 3-line strip, and the Retired
 // fold. Rules in src/lib/holds-up.ts; every figure is a stored verdict's own words or a kept live record. No direction
 // or return claim is shown as holding up. Not advice; no orders, no sizing.
+import { readWithin } from "@/components/client-watch";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadDigests, loadHoldsUp, type HoldsUpLine, type HoldsUpView } from "@/lib/holds-up.functions";
@@ -18,7 +19,8 @@ function useHoldsUp(): Load | null {
   const [state, setState] = useState<Load | null>(null);
   useEffect(() => {
     let live = true;
-    load()
+    // clientwatch: never "Reading…" for good (Today's first strip).
+    readWithin(load(), "What holds up")
       .then((s) => live && setState(s))
       .catch((e: unknown) => live && setState({ view: null, unavailable: e instanceof Error ? e.message : "Could not be read." }));
     return () => {

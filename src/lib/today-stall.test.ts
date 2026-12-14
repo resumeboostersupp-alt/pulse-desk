@@ -1,0 +1,50 @@
+// node --experimental-strip-types --test src/lib/today-stall.test.ts
+// clientwatch (2026-12-14): the owner saw Today stuck on "Reading…". Every read behind a Today section must end, either
+// with its answer or with an honest message, and a failed read must never look like one still on its way. Read from
+// the components' source (the repository's tests run without a browser); the deadline itself is tested in
+// deadline.test.ts and the reporter in client-errors.test.ts.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const src = (f: string) => readFileSync(new URL(`../components/${f}`, import.meta.url), "utf8");
+
+test("every Today section's own read has a deadline", () => {
+  const sections: Array<[string, RegExp]> = [
+    ["holds-up.tsx", /readWithin\(load\(\), "What holds up"\)/], // the "What holds up" strip, Today's first
+    ["my-day.tsx", /readWithin\(fetchDay\(/], // My day
+    ["top-picks.tsx", /readWithin\(read\(\), "The picks"\)/], // What to buy and bet on
+    ["what-changed.tsx", /readWithin\(read\(\), "What changed"\)/], // What changed since the last session
+    ["today-digest.tsx", /readWithin\(fetchBoard\(\)/], // Since the last close: the Explosive board
+    ["today-digest.tsx", /readWithin\(fetchBets\(/], // Since the last close: both exchanges
+    ["today-readings.tsx", /readWithin\(fetchSpikes\(\)/], // Where things stand: heavy-volume days
+    ["today-readings.tsx", /readWithin\(fetchLines\(/], // Where things stand: trend lines
+    ["ui/stored-copy.tsx", /withDeadline\(askRef\.current\(\)/], // Open buying windows (and every stored read)
+    ["catalysts.tsx", /readWithin\(fetchIndex\(\)/], // shared catalyst index (Since the last close)
+    ["after-hours.tsx", /readWithin\(fetchIt\(\)/], // shared after-hours read (Since the last close)
+    ["squeeze-watch.tsx", /readWithin\(fetchView\(\)/], // shared squeeze read (Since the last close)
+  ];
+  const missing = sections.filter(([f, re]) => !re.test(src(f))).map(([f, re]) => `${f}: ${re}`);
+  assert.deepEqual(missing, []);
+});
+
+test("the desk's start-up feeds cannot hold each other: the board and each queued feed have a deadline", () => {
+  const desk = src("desk.tsx");
+  assert.match(desk, /readWithin\(fetchBoard\(\), "The price board", BOARD_DEADLINE_MS\)/, "every feed waits behind the board");
+  assert.match(desk, /return readWithin\(tasks\[k\]\(\), `The \$\{k\} feed`, FEED_DEADLINE_MS\)/, "three lanes: three stuck feeds held the rest");
+});
+
+test("a failed read never shows as 'Loading…'", () => {
+  const readings = src("today-readings.tsx");
+  assert.doesNotMatch(readings, /\.catch\(\(\) => setSpikes\(null\)\)/, "spikes failing set the same null as still reading");
+  assert.match(readings, /spikesFailed \?\? "Loading…"/);
+  const desk = src("desk.tsx");
+  assert.doesNotMatch(desk, /\}\)\.catch\(\(\) => note\("Record failed"\)\)/, "the record failing left Track record on Loading… for good");
+  assert.match(desk, /recordFailed \?\? "Loading…"/);
+  assert.match(desk, /boardError \?\? "Loading prices…"/);
+  assert.match(desk, /if \(k === "portfolio"\) setPortfolio\(\(cur\) => \(cur === undefined \? null : cur\)\)/);
+  const digest = src("today-digest.tsx");
+  assert.match(digest, /squeezeLoading \? "Loading…" : "Not readable just now/, "a failed squeeze read said Loading… for good");
+  const squeeze = src("squeeze-watch.tsx");
+  assert.match(squeeze, /viewMemo = null;\s*return null;/, "a failed shared read is forgotten so the next view asks again");
+});

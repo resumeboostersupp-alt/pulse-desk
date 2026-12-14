@@ -1,3 +1,5 @@
+import { readWithin } from "@/components/client-watch";
+import { failedWords } from "@/lib/deadline";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import type { Quote } from "@/lib/market.functions";
@@ -55,6 +57,8 @@ export function TodayReadings({
   const fetchSpikes = useServerFn(loadSpikes);
   const [lines, setLines] = useState<Record<string, TrendLine>>({});
   const [spikes, setSpikes] = useState<SpikesResult | null>(null);
+  // clientwatch: a failed read set spikes back to null, which is also "still reading", so the tile said "Loading…" for good.
+  const [spikesFailed, setSpikesFailed] = useState<string | null>(null);
   const [seen, setSeen] = useState<Record<string, string> | null>(null);
 
   const items = useMemo(() => {
@@ -66,11 +70,16 @@ export function TodayReadings({
   const ids = items.map((item) => item.id).join("|");
 
   useEffect(() => {
-    fetchSpikes().then(setSpikes).catch(() => setSpikes(null));
+    readWithin(fetchSpikes(), "Heavy-volume days")
+      .then((r) => {
+        setSpikes(r);
+        setSpikesFailed(null);
+      })
+      .catch((e: unknown) => setSpikesFailed(failedWords(e, "Heavy-volume days could not be read just now.")));
   }, [fetchSpikes]);
   useEffect(() => {
     if (!ids) return;
-    fetchLines({ data: { ids: ids.split("|") } })
+    readWithin(fetchLines({ data: { ids: ids.split("|") } }), "Trend lines")
       .then((rows) => setLines(Object.fromEntries(rows.map((row) => [row.id, row]))))
       .catch(() => setLines({}));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -178,7 +187,7 @@ export function TodayReadings({
         </button>
         <button type="button" onClick={() => onGo("spikes")} className="min-h-11 bg-surface px-4 py-3 text-left hover:bg-surface-2">
           <p className="text-xs uppercase tracking-wider text-muted">Heavy-volume days{spikes?.day ? `, ${spikes.day}` : ""}</p>
-          {!spikes && <p className="mt-1 text-sm text-muted">Loading…</p>}
+          {!spikes && <p className="mt-1 text-sm text-muted">{spikesFailed ?? "Loading…"}</p>}
           {spikes && (
             <>
               <p className="mt-1 font-mono text-lg">{spikeRows.length} found</p>
