@@ -242,3 +242,49 @@ test("O7: the post-count range's quarter marks are nearest ranks (28 runs: the 7
   assert.equal(nearestRank([1, 2, 3], 1), 3);
   assert.match(readFileSync("src/lib/outside/post-counter.ts", "utf8"), /const q = \(p: number\) => nearestRank\(sorted, p\);/);
 });
+
+// ---------------------------------------------------------------- O1/O2/O8 (stage B): one fee rule per leg and venue
+import { ladderFee, legFee, pairBest } from "./bets-strategy.ts";
+import { pairAfterFees } from "./bet-value.ts";
+import { crossGap } from "./bets-board.ts";
+
+test("O1: a ladder's two fees at the series' own rate, each order rounded up to the cent", () => {
+  // S&P ladder (0.035): easier rung ask 0.40, harder rung bid 0.44: 1 cent + 1 cent, so +2 cents remain of the 4.
+  assert.ok(Math.abs(0.04 - ladderFee("kalshi", 0.4, 0.035, 0.44, 0.035) - 0.02) < 1e-12);
+  // The standard series (0.07, or no stored rate): 2 cents + 2 cents.
+  assert.ok(Math.abs(ladderFee("kalshi", 0.4, null, 0.44, null) - 0.04) < 1e-12);
+  // Polymarket at its listed 0.05: 0.05 x (0.24 + 0.2464) = 0.02432, not 0.
+  assert.ok(Math.abs(ladderFee("polymarket", 0.4, 0.05, 0.44, 0.05) - 0.02432) < 1e-9);
+  assert.equal(ladderFee("polymarket", 0.4, 0, 0.44, 0), 0);
+});
+
+test("O1: Polymarket's fee is C x rate x p x (1 - p) rounded to 5 decimals per order; Kalshi's rounds up per order", () => {
+  assert.equal(legFee("polymarket", 0.5, 0.05, 100), 0.0125); // $1.25 on 100 shares (Polymarket's own example)
+  assert.equal(legFee("polymarket", 0.5, 0.01, 100), 0.0025);
+  assert.equal(legFee("polymarket", 0.001, 0.01, 1), 0.00001); // 0.00000999 rounds to the smallest fee
+  assert.equal(legFee("polymarket", 0.5, null, 1), 0.0125); // unknown rate: the 0.05 ceiling
+  assert.equal(legFee("kalshi", 0.5, 0.035, 1), 0.01);
+  assert.equal(legFee("kalshi", 0.5, null, 1), 0.02);
+  assert.equal(legFee("kalshi", 0.5, null, 100), 0.0175);
+  assert.equal(legFee("kalshi", 1, null, 1), 0);
+});
+
+test("O1: the gap scanner's stored and live ladder figures and the cross figure use the shared rule", () => {
+  const server = readFileSync("src/lib/bets.server.ts", "utf8");
+  assert.doesNotMatch(server, /rate: 0\.07 \}\)/, "no hard-coded Kalshi rate on the live re-check");
+  assert.doesNotMatch(server, /const orderFee = /);
+  assert.equal((server.match(/ladderFee\(/g) ?? []).length, 2, "stored and live ladder figures");
+  assert.match(server, /legFee\("polymarket", 1 - pBid, pRate\)/);
+  assert.match(readFileSync("src/lib/bet-gap-sql.ts", "utf8"), /k\.fee_rate as k_rate, p\.fee_rate as p_rate/);
+});
+
+test("O2: the Both board's pair figure and the event card's are one function and agree", () => {
+  const k = { venue: "kalshi", price: 0.475, bid: 0.47, ask: 0.48, feeRate: null };
+  for (const rate of [null, 0, 0.02]) {
+    const p = { venue: "polymarket", id: "p", price: 0.51, bid: 0.505, ask: 0.515, feeRate: rate, url: "", seenAt: null };
+    const board = crossGap(k, p).afterFees;
+    const card = pairAfterFees(k, p);
+    assert.ok(board != null && card != null && Math.abs(board - card) < 1e-12, `rate ${rate}: board ${board}, card ${card}`);
+    assert.equal(board, pairBest(k, p, 100)!.pays);
+  }
+});
