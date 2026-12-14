@@ -51,9 +51,13 @@ const EIGHT_K = `<html><body><p>Item 1.01 Entry into a Material Definitive Agree
 const FORM_D = `<edgarSubmission><primaryIssuer><entityName>ACME WIDGETS INC</entityName></primaryIssuer><offeringData><typesOfSecuritiesOffered><isEquityType>true</isEquityType></typesOfSecuritiesOffered><salesCompensationList><recipient><recipientName>Maxim Group LLC</recipientName></recipient></salesCompensationList><offeringSalesAmounts><totalOfferingAmount>2000000</totalOfferingAmount><totalAmountSold>2000000</totalAmountSold></offeringSalesAmounts></offeringData></edgarSubmission>`;
 const SUBMISSIONS = { filings: { recent: { accessionNumber: ["0001234567-26-000123", "0001234567-26-000125"], filingDate: ["2026-12-11", "2026-12-11"], reportDate: ["", ""], acceptanceDateTime: ["2026-12-11T16:45:00.000Z", "2026-12-11T17:00:00.000Z"], form: ["8-K", "D"], items: ["1.01,3.02,9.01", ""], primaryDocument: ["acme-8k.htm", "primary_doc.xml"] } } };
 
+/** The quarter's directory listing as EDGAR serves it (Archives directories answer index.json: directory.item[].name). */
+const LISTING = (days: string[]) => JSON.stringify({ directory: { item: [...days.flatMap((d) => [`company.${d}.idx`, `form.${d}.idx`, `master.${d}.idx`]).map((name) => ({ "last-modified": "12/11/2026 10:01:12 PM", name, type: "file", href: name, size: "120 KB" })), { "last-modified": "12/11/2026 10:01:12 PM", name: "sitemap.quarterlyindex.xml", type: "file", href: "sitemap.quarterlyindex.xml", size: "4 KB" }], name: "daily-index/2026/QTR4/", "parent-dir": "../" } });
+
 function fakeSec(log: string[]) {
   return async (url: string): Promise<string | null> => {
     log.push(url);
+    if (url.endsWith("/daily-index/2026/QTR4/index.json")) return LISTING(["20261207", "20261208", "20261209", "20261210", "20261211"]);
     if (url.includes("/daily-index/")) return url.endsWith("form.20261211.idx") ? IDX("2026-12-11") : null;
     if (url.endsWith("0001234567-26-000123-index.htm")) return PAGE("acme-8k.htm", EX);
     if (url.endsWith("0001234567-26-000125-index.htm")) return PAGE("primary_doc.xml");
@@ -91,7 +95,7 @@ test("the day's index: band deal forms queued (not the $40 stock, not the 10-Q);
   // The first run starts five sessions back (2026-12-07) and reads one index a run; walk to the 11th.
   let note = "";
   for (let i = 0; i < 6; i++) note = await R.runSmallDeals(sql, LATER(), deps);
-  assert.ok(log.filter((u) => u.includes("/daily-index/")).length === 5, "one index a day, 7th to 11th");
+  assert.ok(log.filter((u) => u.endsWith(".idx")).length === 5, "one index a day, 7th to 11th");
   assert.match(log.find((u) => u.includes("20261211"))!, /daily-index\/2026\/QTR4\/form\.20261211\.idx$/);
   assert.equal(subs.length, 1, "one filing list for the 8-K's item numbers (the Form D needs none)");
   const rows = await sql<{ accession: string; cls: string; confidence: string; counterparty: string; prior_close: number | null; benchmark: string; numbers: { dilution: number; runwayAdded: number; vsMarket: number; perks: Array<{ key: string }> } }>`select accession, cls, confidence, counterparty, prior_close, benchmark, numbers from small_deals order by accession`;
@@ -118,7 +122,7 @@ test("a refusal pauses every SEC reader", async () => {
   await kv("smalldeals-state", { next: "2026-12-14", queue: [] });
   const { SecRefused } = await import("../outside/sec-facts.ts");
   const late = Date.parse("2026-12-15T05:00:00Z");
-  assert.match(await R.runSmallDeals(sql, LATER(), { contact: true, now: late, text: async () => { throw new SecRefused(429); } }), /refused \(429\)/);
+  assert.match(await R.runSmallDeals(sql, LATER(), { contact: true, now: late, text: async () => { throw new SecRefused(429); } }), /refused \(429\) at \/Archives\/edgar\/daily-index\//);
   assert.match(await R.runSmallDeals(sql, LATER(), { contact: true, now: late + 1000 }), /paused/);
   await sql`delete from kv where key = 'sec-refusal'`;
 });
@@ -170,4 +174,35 @@ test("the tab's reads: stored deals as card rows, newest first; one company's de
   const one = await V.loadDealsFor(sql, d.rows[0].symbol);
   assert.ok(one.length >= 1 && one.every((r) => r.symbol === d.rows[0].symbol));
   assert.deepEqual(await V.loadDealsFor(sql, "NOPE"), []);
+});
+
+test("fix 2026-12-14: only days the quarter's listing names are asked; an unpublished day is skipped, never requested (EDGAR answers a missing Archives file with 403)", async () => {
+  await sql`delete from kv where key in ('sec-refusal', 'smalldeals-state')`;
+  await kv("smalldeals-state", { next: "2026-12-07", queue: [] });
+  const { SecRefused } = await import("../outside/sec-facts.ts");
+  const listed = ["20261208", "20261209", "20261210", "20261211"];
+  const log: string[] = [];
+  const text = async (u: string): Promise<string | null> => {
+    log.push(u);
+    if (u.endsWith("/daily-index/2026/QTR4/index.json")) return LISTING(listed);
+    const day = /form\.(\d{8})\.idx$/.exec(u)?.[1];
+    if (day) {
+      if (!listed.includes(day)) throw new SecRefused(403);
+      return "Form Type   Company Name   CIK   Date Filed  File Name\n";
+    }
+    return null;
+  };
+  const note = await R.runSmallDeals(sql, LATER(), { contact: true, now: NOW, text });
+  assert.ok(!log.some((u) => u.endsWith("form.20261207.idx")), "the unlisted day is not asked");
+  assert.ok(log.some((u) => u.endsWith("form.20261208.idx")), "the next listed day is read in the same run");
+  assert.doesNotMatch(note, /refused/);
+  assert.match(note, /no index published for 2026-12-07/);
+  const [p] = await sql<{ n: number }>`select count(*)::int as n from kv where key = 'sec-refusal'`;
+  assert.equal(p.n, 0, "no SEC pause");
+  // A day the listing does not name yet, with nothing later listed: wait, ask nothing more than the listing.
+  await kv("smalldeals-state", { next: "2026-12-14", queue: [] });
+  const log2: string[] = [];
+  const note2 = await R.runSmallDeals(sql, Date.parse("2026-12-15T05:00:00Z") + 60_000, { contact: true, now: Date.parse("2026-12-15T05:00:00Z"), text: async (u: string) => (log2.push(u), u.endsWith("index.json") ? LISTING(listed) : assert.fail(`asked ${u}`)) });
+  assert.match(note2, /2026-12-14 not published yet/);
+  assert.deepEqual(log2.map((u) => u.split("/").pop()), ["index.json"]);
 });
