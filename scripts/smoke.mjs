@@ -98,7 +98,9 @@ const PROBE = () => {
     const t = (el.textContent ?? "").replace(/\s+/g, " ").trim();
     if (/\bLoading\b/i.test(t) && visible(el)) loading.push(t.slice(0, 80));
   }
-  for (const line of text.split("\n")) if (/^\s*Loading\b/i.test(line)) loading.push(line.trim().slice(0, 80));
+  // Most sections say "Reading the ……" (83 of them, 12-14) rather than "Loading" while their data comes: both count,
+  // or the check reads a page before those sections have drawn (the Commodities companies section, 12-14).
+  for (const line of text.split("\n")) if (/^\s*Loading\b/i.test(line) || /^\s*(?:Reading|Fetching|Checking|Getting)\b[^\n]{0,160}…\s*$/.test(line)) loading.push(line.trim().slice(0, 80));
   return { content: text.length > 200 && !!document.querySelector("main h2, [data-page-header], main h1"), loading: [...new Set(loading)].slice(0, 10) };
 };
 
