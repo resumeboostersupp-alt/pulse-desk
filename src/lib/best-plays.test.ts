@@ -20,6 +20,9 @@ test("today: nothing has earned a place, and the reason comes from the stored fi
   // The strongest first, and each candidate says how often its flags also fell.
   assert.ok(s.candidates.every((c, i, a) => i === 0 || a[i - 1].z >= c.z));
   assert.ok(s.candidates.every((c) => /also fell 30%/.test(c.line)));
+  // Ranges, not points (integrator item 5): from the file's own month-block standard errors.
+  const b = m6NextOpenResults.oneX.arms.find((a) => a.id === "B")!.whole;
+  assert.match(s.candidates.find((c) => c.id === "B")!.line, new RegExp(`${((b.excess - 1.96 * b.se) * 100).toFixed(1)} to ${((b.excess + 1.96 * b.se) * 100).toFixed(1)} points more 30% rises`));
 });
 
 test("a survivor-free pass alone, or a correction survivor alone, earns nothing; both together earn a place but no list yet", () => {

@@ -17,7 +17,7 @@ export const SURVIVOR_FREE_TESTS = ["2026-12-08-survivor-free-rules-history", "2
 
 export type FdrEntry = { registerId: string; raw: string; word: string };
 export type FdrFile = { m: number; judged: number; passes: number; perEntry: readonly FdrEntry[] };
-export type ArmWhole = { n: number; rate: number; baseRate: number; z: number; avg: number; baseAvg: number };
+export type ArmWhole = { n: number; rate: number; baseRate: number; excess: number; se: number; z: number; avg: number; baseAvg: number; retSe: number };
 export type ArmSummary = { flagged: { dropRate: number; median: number } };
 export type NextOpenArm = { id: string; label: string; verdict: string; whole: ArmWhole; summary: ArmSummary };
 export type NextOpenFile = { registerId: string; costs: string; oneX: { base: { whole: { dropRate: number } }; arms: readonly NextOpenArm[] } };
@@ -32,6 +32,12 @@ export type BestPlaysState = {
 };
 
 const pct = (x: number, d = 1) => `${(x * 100).toFixed(d)}%`;
+/** 95% ranges from the file's own month-block bootstrap standard errors (whole months resampled), in points. */
+export function ranges(w: Pick<ArmWhole, "excess" | "se" | "avg" | "baseAvg" | "retSe">): string {
+  const pts = (x: number) => (x * 100).toFixed(1);
+  const gap = w.avg - w.baseAvg;
+  return `Ranges that would cover the true gap 95 times in 100, by resampling whole months: ${pts(w.excess - 1.96 * w.se)} to ${pts(w.excess + 1.96 * w.se)} points more 30% rises, and ${pts(gap - 1.96 * w.retSe)} to ${pts(gap + 1.96 * w.retSe)} points of average return.`;
+}
 const signed = (x: number, d = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%`;
 
 export function bestPlaysState(fdr: FdrFile, nextOpen: NextOpenFile, survivorFree: ReadonlyArray<{ registerId: string; verdict: string }>): BestPlaysState {
@@ -46,7 +52,7 @@ export function bestPlaysState(fdr: FdrFile, nextOpen: NextOpenFile, survivorFre
       label: a.label,
       registerId: nextOpen.registerId,
       z: a.whole.z,
-      line: `Stocks under $10, "${a.label}": on five years of today's survivors, measured from the next open after costs, ${pct(a.whole.rate)} of its flags rose ${pct(CHEAP_RULE.jump, 0)} within ${CHEAP_RULE.horizon} sessions against ${pct(a.whole.baseRate)} for any stock under $10, but ${pct(a.summary.flagged.dropRate)} also fell ${pct(CHEAP_RULE.drop, 0)} against ${pct(base.dropRate)}; the average flag returned ${signed(a.whole.avg)} against ${signed(a.whole.baseAvg)}, and the median flag ${signed(a.summary.flagged.median)}. Not tested yet on companies that later failed.`,
+      line: `Stocks under $10, "${a.label}": on five years of today's survivors, measured from the next open after costs, ${pct(a.whole.rate)} of its flags rose ${pct(CHEAP_RULE.jump, 0)} within ${CHEAP_RULE.horizon} sessions against ${pct(a.whole.baseRate)} for any stock under $10, but ${pct(a.summary.flagged.dropRate)} also fell ${pct(CHEAP_RULE.drop, 0)} against ${pct(base.dropRate)}; the average flag returned ${signed(a.whole.avg)} against ${signed(a.whole.baseAvg)}, and the median flag ${signed(a.summary.flagged.median)}. ${ranges(a.whole)} Not tested yet on companies that later failed.`,
     }))
     .sort((x, y) => y.z - x.z);
   const freeWords = survivorFree.map((s) => s.verdict);

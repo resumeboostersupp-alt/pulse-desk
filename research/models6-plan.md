@@ -67,3 +67,27 @@ F1/F9 Tiingo sample (revisit 2027-01-08, ETA about 2027-05; a larger Tiingo plan
 F2/F3 Marketstack 15-year history (revisit 2027-01-05); F6 earnings-date ablation needs the FINRA caches exported
 (revisit 2026-12-21); F7 register-wide family parsers (revisit 2026-12-21); F12 decay bars (with candidate 8);
 F13 earnings calendar host (revisit 2026-12-28); F14 weather source switch (when the weather builder ships).
+
+## 7. Part 2 status (2026-12-14, after models6-a merged)
+
+Brief staging: 1, 2, 5, 9, 13 first; 3, 4, 6, 11, 12 next; 7, 8, 10 last. Each row ends (a) done and verified, (b) a
+registered entry carries it, or (c) not yet, with the reason and a date.
+
+| Item | Status |
+|---|---|
+| Stage b: roll-clean commodity direction recorder (F19) | **a** `src/lib/roll-clean-direction.server.ts`, steps "roll-clean direction record" / "grade roll-clean direction", PGLite-tested; first session 2026-12-15; live check after deploy: an `estimates` row of kind `explosive-direction-roll-clean-day` after the 12-15 close |
+| 1 Multiple testing: register-wide FDR | **a** `2026-12-14-m6-register-wide-fdr` (registered first): 492 tested parts; 44 of 136 judged passed at least in part (about 7 by chance); 1 survives BH; every passed ledger line shows its word |
+| 1 Deflated Sharpe, placebo distribution | **a** for what exists: `deflatedSharpe` (scripts/edge-ledger.mjs) and every list test's placebo; **c** a deflated Sharpe on a list backtest needs candidate 3's portfolio series (revisit 2026-12-21) |
+| 2 Next-open entry | **a** for the Under $10 arms (stage a); **c** the other stock lists (squeeze watch, explosive4, breakout) need their own re-score entries, one each (revisit 2026-12-21) |
+| 2 Purged, embargoed walk-forward | **a** shared helper `src/lib/purged-folds.ts` (`purgedFolds`, `foldIsClean`), brute-force no-leak test; every new entry with an overlapping label names it and its horizon and embargo in its registered text. **c** re-scoring old entries with it is a new entry each (revisit 2026-12-21) |
+| 5 Ranges, not points | **a** Best plays candidate lines (month-block bootstrap from the stored errors); **c** the other pages' hit rates (revisit 2026-12-28) |
+| 9 Model cards | **c** a card per passed model from the register and its results file (purpose, inputs, window, verdict with the whole-register word, commit, data hash); revisit 2026-12-21 |
+| 13 Paper record of every shown list | **c** one append-only daily snapshot per shown list, next-open entry, price-band costs; many lists already have forward records, so the build is a common reader over them plus snapshots for the lists without one; revisit 2026-12-21 |
+| Best plays (owner item 3) | **a** panel on Buying windows: nothing has earned a place (rules in `src/lib/best-plays.ts`); candidates labelled "not tested yet" with ranges |
+| 3 Factor attribution | **c** needs point-in-time size/value from the Tiingo store (no purchase: fills at 400 a month); market and momentum factors from the stored universe can come first; revisit 2027-01-08 |
+| 4 Costs and capacity | **a** price-band costs at 1x and 2x on the Under $10 re-score; **c** spread from stored quotes and volume share (revisit 2026-12-28) |
+| 6 Calibration incl. bets | **c** models5 calibration exists for stocks; bets' reliability by bucket is next (revisit 2026-12-28) |
+| 11 Triple-barrier labels | **c** candidate 4, expected to fail; revisit 2026-12-28 |
+| 12 Regime layer | **c** candidate 5, descriptive; revisit 2026-12-28 |
+| 7 Champion/challenger, 8 drift auto-pause, 10 GBM | **c** last in the brief's order; 8 rests on `/api/jobs?scorecard=1` (stage a); revisit 2027-01-05 |
+| Tiingo plan | owner answered no purchase (2026-12-14): every survivor-free item waits on the free fill, and the pages say "on today's survivors only" until then |
