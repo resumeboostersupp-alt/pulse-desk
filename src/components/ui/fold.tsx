@@ -1,15 +1,26 @@
-import type { ReactNode, SyntheticEvent } from "react";
+import { useState, type ReactNode, type SyntheticEvent } from "react";
 
 /**
  * Method and caveats live here: folded away, one tap from view, never deleted. The summary row is a full
  * 44-pixel touch target with a chevron that turns when open.
+ *
+ * `lazy` (u10explode2; tabs1 review item 5, "row drawers built on open"): the contents are built the first time the
+ * fold opens and kept after, so a list with a fold per row does not build every row's drawer up front. Off by
+ * default: a fold whose text the page search must find while closed stays eager.
  */
-export function Fold({ summary, hint, children, id, open, onToggle, className = "", inset = false }: { summary: ReactNode; hint?: ReactNode; children: ReactNode; id?: string; open?: boolean; onToggle?: (open: boolean) => void; className?: string; inset?: boolean }) {
+export function Fold({ summary, hint, children, id, open, onToggle, className = "", inset = false, lazy = false }: { summary: ReactNode; hint?: ReactNode; children: ReactNode; id?: string; open?: boolean; onToggle?: (open: boolean) => void; className?: string; inset?: boolean; lazy?: boolean }) {
+  const [seen, setSeen] = useState(!!open);
+  const built = !lazy || seen || !!open;
+  const toggled = (event: SyntheticEvent<HTMLDetailsElement>) => {
+    const isOpen = event.currentTarget.open;
+    if (isOpen && !seen) setSeen(true);
+    onToggle?.(isOpen);
+  };
   return (
     <details
       id={id}
       open={open}
-      onToggle={onToggle ? (event: SyntheticEvent<HTMLDetailsElement>) => onToggle(event.currentTarget.open) : undefined}
+      onToggle={onToggle || lazy ? toggled : undefined}
       className={`${inset ? "rounded-xl border border-border bg-bg" : ""} ${className}`}
     >
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-2 text-sm [&::-webkit-details-marker]:hidden">
@@ -19,7 +30,7 @@ export function Fold({ summary, hint, children, id, open, onToggle, className = 
           {hint && <span className="text-muted"> · {hint}</span>}
         </span>
       </summary>
-      <div className="border-t border-border px-4 py-3 text-sm">{children}</div>
+      <div className="border-t border-border px-4 py-3 text-sm">{built ? children : null}</div>
     </details>
   );
 }
