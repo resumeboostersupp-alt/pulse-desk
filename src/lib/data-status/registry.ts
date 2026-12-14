@@ -279,10 +279,17 @@ export const DATASETS: readonly Dataset[] = [
   {
     id: "bet-stance", name: "Bet story stance and mood (language model)", what: "Each matched story's stance toward each bet outcome, read by a language model in GitHub Actions, and the mood built from it.",
     tables: ["sent_links", "sent_bet_stance", "sent_runs", "bet_mood", "bet_mood_marks"], newest: "select max(at) as newest from sent_runs", rule: { kind: "hours", hours: 6 },
+    coverage: { sql: "select (select count(*) from bet_mood where at > now() - interval '1 day')::int as n, (select count(distinct (venue, event_id)) from sent_links where first_seen > now() - interval '7 days')::int as of", of: "events with a matched story in the last 7 days (lineage: model, items per run and publish-to-score latency in /api/jobs?sentiment=status)" },
     validity: [
+      { id: "slow-scoring", text: "scoring runs in the last day whose median publish-to-score latency was over 6 hours", sql: "select count(*)::int as bad from sent_runs where at > now() - interval '1 day' and latency_p50_h > 6", level: "amber" },
       { id: "failed-run", text: "scoring runs in the last day that failed every pair", sql: "select count(*)::int as bad from sent_runs where at > now() - interval '1 day' and pairs > 0 and scored = 0", level: "amber" },
     ],
     usedBy: "bet cards and drawers (mood line, not tested yet); the sentiment4 forward tests", source: "this site's matched headlines; open NLI models run in GitHub Actions (sentiment4, 2026-12-14)",
+  },
+  {
+    id: "sentiment4-events", name: "News events for the event study", what: "Once a session: the ratings, guidance, legal, FDA and contract stories about $1B+ stocks, with their stance and size band, graded at 1, 5 and 20 sessions; and the monthly IC re-check of the daily sentiment records.",
+    tables: [], kv: ["sentiment4-events-tally", "sentiment4-ic"], newest: "select max(made_at) as newest from estimates where kind = 'sentiment4-events'", rule: { kind: "hours", hours: 96 },
+    usedBy: "the forward tests 2026-12-14-sentiment4-event-study and -asset-ic; the News signals card (counts, not tested yet)", source: "this site's stored news items and closes (sentiment4, 2026-12-14)",
   },
   {
     id: "senate-votes", name: "Senate roll-call votes", what: "Every recorded U.S. Senate vote this session (result, tally, day), kept as one small copy.",

@@ -263,6 +263,7 @@ const RiskStripFor = lazy(() => import("@/components/risk-strip").then((m) => ({
 const EvidenceBlock = lazy(() => import("@/components/evidence-block").then((m) => ({ default: m.EvidenceBlock })));
 const SayingBlock = lazy(() => import("@/components/saying-block").then((m) => ({ default: m.SayingBlock })));
 const BetMoodBoard = lazy(() => import("@/components/bet-mood-board").then((m) => ({ default: m.BetMoodBoard })));
+const NewsSignals = lazy(() => import("@/components/news-signals").then((m) => ({ default: m.NewsSignals })));
 const SentimentBoard = lazy(() => import("@/components/sentiment-board").then((m) => ({ default: m.SentimentBoard })));
 const TodaySentiment = lazy(() => import("@/components/sentiment-board").then((m) => ({ default: m.TodaySentiment })));
 const CallScorecardPanel = lazy(() => import("@/components/call-scorecard").then((m) => ({ default: m.CallScorecardPanel })));
@@ -1482,6 +1483,8 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
       { tab: "today", id: "readings", title: "Where things stand", node: <TodayReadings portfolio={portfolio} holdings={holdings} watch={watch} board={board} plays={plays} onGo={go} onOpen={openMarket} /> },
       { tab: "equity", id: "sentiment", title: "What people are saying", cap: true, node: <Suspense fallback={<PartLoading name="What people are saying" rows={8} />}><SentimentBoard list="stocks" onOpen={openSentiment} /></Suspense> },
       { tab: "crypto", id: "sentiment", title: "What people are saying", cap: true, node: <Suspense fallback={<PartLoading name="What people are saying" rows={8} />}><SentimentBoard list="crypto" onOpen={openSentiment} /></Suspense> },
+      { tab: "equity", id: "signals", title: "News signals: mood, buzz and tests", node: <Suspense fallback={<PartLoading name="News signals" rows={6} />}><NewsSignals cls="e" /></Suspense> },
+      { tab: "crypto", id: "signals", title: "News signals: mood, buzz and tests", node: <Suspense fallback={<PartLoading name="News signals" rows={6} />}><NewsSignals cls="c" /></Suspense> },
       { tab: "futures", id: "sentiment", title: "What people are saying", cap: true, node: <Suspense fallback={<PartLoading name="What people are saying" rows={8} />}><SentimentBoard list="futures" onOpen={openSentiment} /></Suspense> },
       { tab: "fx", id: "sentiment", title: "What people are saying", cap: true, node: <Suspense fallback={<PartLoading name="What people are saying" rows={8} />}><SentimentBoard list="fx" onOpen={openSentiment} /></Suspense> },
       { tab: "cheap", id: "sentiment", title: "What people are saying (under $10)", cap: true, node: <Suspense fallback={<PartLoading name="What people are saying" rows={8} />}><SentimentBoard list="under10" onOpen={openSentiment} /></Suspense> },

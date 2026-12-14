@@ -1341,6 +1341,10 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     // the Today summary and five forward tests; written after the close and before the next open, graded at 20 sessions.
     "sentiment3 day": async (until) => (await import("@/lib/sentiment3-day.server")).collectSentiment3Day(sql, { budgetMs: Math.max(0, Math.min(40_000, until - Date.now())) }),
     "grade sentiment3": async () => (await import("@/lib/sentiment3-day.server")).gradeSentiment3Day(sql),
+    // sentiment4 (events.server.ts, store only): the forward event study's events once a session, their grading at 20
+    // sessions, and the monthly IC re-check of sentiment3's graded records (register 2026-12-14-sentiment4-*).
+    "sentiment4 events": async () => (await import("@/lib/sentiment4/events.server")).collectSentiment4Events(sql),
+    "grade sentiment4": async () => (await import("@/lib/sentiment4/events.server")).gradeSentiment4(sql),
     "sentiment gauges": async (until) => (await import("@/lib/sentiment-gauges.server")).collectSentimentGauges(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),
     "short interest": async () => (await import("@/lib/short-interest.server")).collectShortInterest(sql),
     // Commodities tab feeds (kv only; each asks its host only when its kept copy is stale).
