@@ -202,7 +202,8 @@ test("a flag needs the gap to clear the fee, the reference's whole range and two
 test("a cross-exchange pair after both fees matches the math-audit figure", () => {
   // Kalshi ask 0.48, Polymarket bid 0.505, rate unknown: -0.75 cents a pair (bet-value.ts pairAfterFees).
   const g = crossAfterFees({ venue: "kalshi", bid: null, ask: 0.48, feeRate: null }, { venue: "polymarket", bid: 0.505, ask: null, feeRate: null })!;
-  near(g, 1 - (0.48 + 0.0175 + 0.495 + 0.05 * 0.495 * 0.505), 1e-9);
+  // Polymarket rounds its fee to 5 decimals of a dollar per order (100 shares: 1.249875 -> 1.24988), dataaudit9 O1.
+  near(g, 1 - (0.48 + 0.0175 + 0.495 + 1.24988 / 100), 1e-9);
   assert.ok(g < 0);
   assert.equal(crossAfterFees({ venue: "kalshi", bid: null, ask: null, feeRate: null }, { venue: "polymarket", bid: null, ask: null, feeRate: null }), null);
 });
