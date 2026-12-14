@@ -778,3 +778,13 @@ export function readingsFor(score: number | null, h: Pick<SqueezeHistory, "pairs
 
 /** "came true N in 100" */
 export const inHundred = (p: number | null | undefined) => (p == null || !Number.isFinite(p) ? dash : `${Math.round(p * 100)} in 100`);
+
+/**
+ * The Next catalyst cell (dataaudit8 A4): the next dated company event on file, else why there is none. `read` is the
+ * row's catalyst input: null when the catalyst store never read the stock (not covered), false or true when it did (so
+ * an empty cell means nothing is on file in the store's 45-day window). Pure.
+ */
+export function nextCatalystText(next: { date: string; what: string } | null | undefined, read: boolean | null | undefined): string {
+  if (next) return `${next.what} ${next.date}`;
+  return read == null ? "not covered" : "none on file";
+}
