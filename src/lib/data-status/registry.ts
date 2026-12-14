@@ -269,6 +269,11 @@ export const DATASETS: readonly Dataset[] = [
     tables: ["bet_media", "bet_media_marks", "bet_media_log", "bet_news", "bet_news_asks"], newest: "select max(fetched) as newest from bet_news", rule: { kind: "hours", hours: 12 },
     usedBy: "bet cards; the daily review log is unlabelled and unused", source: "publisher and government feeds",
   },
+  {
+    id: "senate-votes", name: "Senate roll-call votes", what: "Every recorded U.S. Senate vote this session (result, tally, day), kept as one small copy.",
+    tables: [], kv: ["feed:s2-senate-votes"], newest: kvAt("feed:s2-senate-votes"), rule: { kind: "hours", hours: 72 },
+    usedBy: "bet cards: confirmation and bill questions (outside view, context only)", source: "www.senate.gov (Senate Legislative Information System; sources2, 2026-12-14)",
+  },
   // ---------------------------------------------------------------- sports
   {
     id: "dfs", name: "Daily fantasy slates", what: "Player salaries and projections per slate.",

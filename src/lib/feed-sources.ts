@@ -63,6 +63,7 @@ export const FEED_SOURCES: Readonly<Record<string, string>> = {
  "polymarket-big-trades": "Polymarket",
  "polymarket-closed": "Polymarket",
  "polymarket-history": "Polymarket",
+ "s2-senate-votes": "U.S. Senate (roll-call votes)",
  "s4-apininjas-nfl": "API-Ninjas (NFL games)",
  "s4-bdl-games": "BALLDONTLIE",
  "s4-bdl-tier": "BALLDONTLIE (tier check)",

@@ -284,6 +284,7 @@ export const CONNECTIONS: Connection[] = [
   { id: "fed-press-rss", name: "Federal Reserve press releases (RSS)", host: "www.federalreserve.gov", probe: "https://www.federalreserve.gov/feeds/press_all.xml", needsKey: null, file: "src/lib/bet-media/media.server.ts", everyHours: 6 },
   { id: "speaker-rss", name: "Speaker of the House press (RSS)", host: "www.speaker.gov", probe: "https://www.speaker.gov/feed/", needsKey: null, file: "src/lib/bet-media/media.server.ts", everyHours: 6 },
   { id: "cdc-newsroom-rss", name: "CDC newsroom (syndication feed)", host: "tools.cdc.gov", probe: "https://tools.cdc.gov/api/v2/resources/media/132608.rss", needsKey: null, file: "src/lib/bet-media/media.server.ts", everyHours: 12 },
+  { id: "senate-votes", name: "U.S. Senate roll-call votes (XML, sources2)", host: "www.senate.gov", probe: "https://www.senate.gov/legislative/LIS/roll_call_lists/vote_menu_{senateCongress}_{senateSession}.xml", needsKey: null, file: "src/lib/sources2.server.ts", everyHours: 12 },
   { id: "cftc-press-rss", name: "CFTC press releases (RSS)", host: "www.cftc.gov", probe: "https://www.cftc.gov/RSS/RSSGP/rssgp.xml", needsKey: null, file: "src/lib/bet-media/media.server.ts", everyHours: 12 },
   { id: "boe-news-rss", name: "Bank of England news (RSS; personal, non-commercial use)", host: "www.bankofengland.co.uk", probe: "https://www.bankofengland.co.uk/rss/news", needsKey: null, file: "src/lib/bet-media/media.server.ts", everyHours: 12 },
   { id: "globalvoices-rss", name: "Global Voices (RSS; Creative Commons Attribution)", host: "globalvoices.org", probe: "https://globalvoices.org/feed/", needsKey: null, file: "src/lib/bet-media/media.server.ts", everyHours: 12 },
@@ -411,6 +412,9 @@ export function fillProbe(text: string, now: number): string {
     hoopsSeason: String(d.getUTCMonth() >= 7 ? year + 1 : year),
     prevWeekday: prevWeekday(now),
     boeWeekAgo: `${pad(weekAgo.getUTCDate())}/${MONTHS[weekAgo.getUTCMonth()]}/${weekAgo.getUTCFullYear()}`,
+    // The Senate's session file: the Congress in session this year, and its session (odd year 1, even year 2).
+    senateCongress: String(Math.floor((year - 1789) / 2) + 1),
+    senateSession: year % 2 === 1 ? "1" : "2",
   };
   return text.replace(/\{([A-Za-z]+)\}/g, (all, name: string) => values[name] ?? all);
 }

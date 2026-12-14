@@ -291,6 +291,13 @@ export const SOURCES_USED: Array<{ area: string; sources: SourceUse[] }> = [
     ],
   },
   {
+    area: "Sources round 2b: more free sources (added 2026-12-14, untested, in no score)",
+    sources: [
+      { name: "U.S. Senate roll-call votes, www.senate.gov", gives: "Every recorded Senate vote this session: what was voted on, the result, the tally and the day", feeds: "Bet cards: confirmation questions and bill questions that name the bill's number get the Senate's own votes on that person or bill", limit: "A US government work; no robots.txt rules. One session file (about 190 KB) every 12 hours, two in January; question pages read the kept copy. Matched on the nominee's first and last name or the bill number, so the card says to check it is the same person, post and deadline. Voice votes leave no roll call." },
+      { name: "CFTC press releases (RSS), www.cftc.gov", gives: "The regulator's own releases: event-contract rules, crypto and swap rules, enforcement", feeds: "Bet cards: What the media is saying (official lane)", limit: "A US government work; robots.txt allows it. One request every four hours; headline, time and link only." },
+    ],
+  },
+  {
     area: "News",
     sources: [
       { name: "BBC and other public news feeds", gives: "Headlines", feeds: "The News tab and company headlines", limit: "Shown as reading, never scored as a signal." },

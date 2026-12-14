@@ -468,6 +468,8 @@ export const FEED_MAX_AGE_HOURS: Record<string, number> = {
   "feed:s4-funding-hyperliquid": 48,
   "feed:s4-funding-kraken": 48,
   "feed:s4-nbm-nbp": 36,
+  // sources2 (2026-12-14): Senate roll-call votes, read every 12 hours; three days without a read means it stopped
+  "feed:s2-senate-votes": 72,
   "feed:s4-owm-forecast": 48,
   "feed:s4-weatherapi-forecast": 48,
   "feed:s4-vc-forecast": 48,
