@@ -1,7 +1,7 @@
 import { cardReads } from "@/lib/card-reads";
 import { createServerFn } from "@tanstack/react-start";
 import { eventKey } from "@/lib/feed-math";
-import { impliedMiddle, matchFields, withCursor, type CardReadFull, type Field, type FieldMatch, type Outcome } from "@/lib/odds";
+import { impliedMiddle, matchFields, polyFieldOutcomes, withCursor, type CardReadFull, type Field, type FieldMatch, type Outcome, type PolyFieldMarket } from "@/lib/odds";
 import { matchInputs } from "@/lib/politics-stored";
 import { crowdPick, ourPick, type CrowdPick, type OurPick, type PickOutcome } from "@/lib/econ-pick";
 
@@ -260,7 +260,7 @@ async function kalshiPolitics(): Promise<{ fields: Field[]; partial: boolean }> 
   return { fields: fields.sort((a, b) => b.volume - a.volume), partial };
 }
 
-type PolyMarket = { groupItemTitle?: string; question?: string; outcomePrices?: string; bestBid?: number; bestAsk?: number; closed?: boolean; active?: boolean };
+type PolyMarket = PolyFieldMarket;
 type PolyEvent = { id?: string; slug?: string; title?: string; volume24hr?: number; endDate?: string; markets?: PolyMarket[] };
 
 async function polyPolitics(): Promise<Field[]> {
@@ -270,20 +270,8 @@ async function polyPolitics(): Promise<Field[]> {
   if (got.status !== 200 || !Array.isArray(got.body)) throw new Error(`Polymarket ${got.status}`);
   const fields: Field[] = [];
   for (const event of got.body as PolyEvent[]) {
-    const outcomes: Outcome[] = [];
-    for (const m of event.markets ?? []) {
-      if (m.closed) continue;
-      let p: number | null = null;
-      if (typeof m.bestBid === "number" && typeof m.bestAsk === "number" && m.bestAsk >= m.bestBid && m.bestAsk - m.bestBid <= 0.1) p = (m.bestBid + m.bestAsk) / 2;
-      else {
-        try {
-          const first = Number((JSON.parse(m.outcomePrices ?? "[]") as string[])[0]);
-          if (Number.isFinite(first)) p = first;
-        } catch { /* no price */ }
-      }
-      if (p == null || p <= 0) continue;
-      outcomes.push({ name: m.groupItemTitle || m.question || "Yes", p });
-    }
+    // Closed and inactive markets left out, one row per name, the stored lists' price rule (dataaudit2 W1).
+    const outcomes: Outcome[] = polyFieldOutcomes(event.markets ?? []);
     if (!outcomes.length) continue;
     fields.push({ venue: "Polymarket", id: String(event.slug ?? event.id ?? event.title), title: event.title ?? "Market", volume: event.volume24hr ?? 0, closes: event.endDate ?? null, outcomes: outcomes.sort((a, b) => b.p - a.p) });
   }

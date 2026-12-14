@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { impliedMiddle, matchFields, nameKey, spellingTwin, withCursor, type Field } from "./odds.ts";
+import { impliedMiddle, matchFields, nameKey, polyFieldOutcomes, spellingTwin, withCursor, type Field } from "./odds.ts";
 
 test("the middle of a ladder is where the price crosses 50%", () => {
   const middle = impliedMiddle([{ strike: 2.8, p: 0.95 }, { strike: 3.0, p: 0.7 }, { strike: 3.2, p: 0.3 }, { strike: 3.4, p: 0.05 }])!;
@@ -91,4 +91,23 @@ test("debug2: the closest titles pair first, and two questions priced far apart 
   const pardonK = field("Kalshi", "pk", [["Howard Lutnick", 0.68], ["Jensen Huang", 0.61], ["Elon Musk", 0.5], ["Steve Bannon", 0.38]], "Who will Trump pardon? (Before Jan 21, 2029)");
   const pardonP = field("Polymarket", "pp", [["Howard Lutnick", 0.01], ["Jensen Huang", 0.03], ["Elon Musk", 0.01], ["Steve Bannon", 0.03]], "Who will Trump pardon before 2027?");
   assert.equal(matchFields([pardonK], [pardonP]).length, 0);
+});
+
+test("dataaudit2 W1: an inactive Polymarket placeholder never prices a name (RFK Jr. read 49% against 0.35%)", () => {
+  // Gamma, 2026-12-13, "Republican Presidential Nominee 2028": two markets named Robert F. Kennedy Jr.
+  const markets = [
+    { groupItemTitle: "J.D. Vance", outcomePrices: '["0.3415", "0.6585"]', bestBid: 0.341, bestAsk: 0.342, lastTradePrice: 0.342, closed: false, active: true, volumeNum: 17979454 },
+    { groupItemTitle: "Robert F. Kennedy Jr.", outcomePrices: '["0.0035", "0.9965"]', bestBid: 0.003, bestAsk: 0.004, lastTradePrice: 0.003, closed: false, active: true, volumeNum: 17244310 },
+    { groupItemTitle: "Robert F. Kennedy Jr.", outcomePrices: '["0.49", "0.51"]', bestAsk: 0.98, closed: false, active: false },
+    { groupItemTitle: "Wide book", outcomePrices: '["0.5", "0.5"]', bestBid: 0.01, bestAsk: 0.9, lastTradePrice: 0.04, closed: false, active: true, volumeNum: 10 },
+    { groupItemTitle: "Nobody traded", outcomePrices: '["0.5", "0.5"]', bestBid: 0.01, bestAsk: 0.99, closed: false, active: true },
+  ];
+  const out = polyFieldOutcomes(markets);
+  const rfk = out.filter((o) => o.name === "Robert F. Kennedy Jr.");
+  assert.equal(rfk.length, 1, "one row per name");
+  assert.ok(Math.abs(rfk[0].p - 0.0035) < 1e-9, `RFK reads the live book's mid, not 49% (got ${rfk[0].p})`);
+  assert.ok(Math.abs(out.find((o) => o.name === "J.D. Vance")!.p - 0.3415) < 1e-9);
+  // A wide book falls back to the last trade held inside the quote, never to the listing's placeholder 0.5.
+  assert.ok(Math.abs(out.find((o) => o.name === "Wide book")!.p - 0.04) < 1e-9);
+  assert.equal(out.find((o) => o.name === "Nobody traded"), undefined, "no trade and a wide book: no price");
 });

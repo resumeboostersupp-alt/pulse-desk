@@ -2,6 +2,8 @@
 // puts the middle of the crowd's view, and whether two venues are pricing the
 // same field of names.
 
+import { quoteOf } from "./bets.ts";
+
 export type Rung = { strike: number; p: number };
 
 /**
@@ -187,6 +189,33 @@ export function matchFields(kalshi: Field[], poly: Field[], minShared = 3): Fiel
     usedP.add(match.poly.id);
     return true;
   }).map(({ kalshi: k, poly: p, shared }) => ({ kalshi: k, poly: p, shared }));
+}
+
+/** One Polymarket market of an event as the Gamma API lists it (the fields read here). */
+export type PolyFieldMarket = { groupItemTitle?: string; question?: string; outcomePrices?: string; bestBid?: number | null; bestAsk?: number | null; lastTradePrice?: number | null; closed?: boolean; active?: boolean; volumeNum?: number | null };
+
+/**
+ * A Polymarket event's priced names (dataaudit2 W1, 2026-12-13). Closed and inactive markets are left out: Gamma keeps
+ * an inactive placeholder beside the live market under the same name ("Robert F. Kennedy Jr." at outcomePrices 0.49,
+ * no bid, ask 98¢, next to the live book at 0.3¢/0.4¢), and the Politics page read the placeholder as Polymarket's
+ * price, a 49-point "gap". The price is the same rule as the stored lists (bets.ts quoteOf): the mid of a book at most
+ * 20¢ wide, else the last trade held inside the quote; the listing's outcomePrices only when the market has no book
+ * and no trade at all is never used. One row per name: the most traded market wins.
+ */
+export function polyFieldOutcomes(markets: ReadonlyArray<PolyFieldMarket>): Outcome[] {
+  const unit = (x: unknown): number | null => (typeof x === "number" && Number.isFinite(x) && x >= 0 && x <= 1 ? x : typeof x === "string" && x.trim() !== "" && Number.isFinite(Number(x)) && Number(x) >= 0 && Number(x) <= 1 ? Number(x) : null);
+  const best = new Map<string, { o: Outcome; volume: number }>();
+  for (const m of markets) {
+    if (!m || m.closed === true || m.active === false) continue;
+    const p = quoteOf(unit(m.bestBid), unit(m.bestAsk), unit(m.lastTradePrice));
+    if (p == null || p <= 0) continue;
+    const name = m.groupItemTitle || m.question || "Yes";
+    const volume = typeof m.volumeNum === "number" && Number.isFinite(m.volumeNum) ? m.volumeNum : 0;
+    const key = nameKey(name) || name;
+    const had = best.get(key);
+    if (!had || volume > had.volume) best.set(key, { o: { name, p }, volume });
+  }
+  return [...best.values()].map((x) => x.o).sort((a, b) => b.p - a.p);
 }
 
 /** A list path with Kalshi's place-in-the-list added, encoded (audit M7): a raw "+", "/" or "=" in it broke the next page. */

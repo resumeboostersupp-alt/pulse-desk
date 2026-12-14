@@ -96,7 +96,9 @@ export function parseLeads(json: unknown): PmLead[] {
   for (const e of json as Array<Record<string, unknown>>) {
     const slug = typeof e?.slug === "string" ? e.slug : null;
     if (!slug) continue;
-    const markets = (Array.isArray(e.markets) ? (e.markets as Array<Record<string, unknown>>) : []).filter((m) => m && m.closed !== true && list(m.clobTokenIds).length >= 1);
+    const markets = (Array.isArray(e.markets) ? (e.markets as Array<Record<string, unknown>>) : []).filter((m) => m && m.closed !== true && m.active !== false && list(m.clobTokenIds).length >= 1);
+    // An inactive placeholder (Gamma keeps one beside the live market under the same name, priced 0.49) is never a
+    // lead (dataaudit2 W1): the filter above leaves out active === false.
     let best: { m: Record<string, unknown>; p: number } | null = null;
     for (const m of markets) {
       const p = num(list(m.outcomePrices)[0]);

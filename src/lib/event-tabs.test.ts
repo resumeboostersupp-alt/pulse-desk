@@ -292,3 +292,12 @@ test("news quotes feed: at most ten symbols, odd symbols dropped; none asked, no
   assert.equal(ff.calls.length, 10);
   assert.ok(off.off);
 });
+
+test("dataaudit2 W1: an inactive placeholder market is never an event's leading name", () => {
+  const ev = [{ slug: "republican-presidential-nominee-2028", title: "Republican Presidential Nominee 2028", markets: [
+    { groupItemTitle: "J.D. Vance", outcomePrices: '["0.3415","0.6585"]', clobTokenIds: '["1234567"]', closed: false, active: true },
+    { groupItemTitle: "Robert F. Kennedy Jr.", outcomePrices: '["0.49","0.51"]', clobTokenIds: '["7654321"]', closed: false, active: false },
+  ] }];
+  const leads = parseLeads(ev);
+  assert.equal(leads[0]?.name, "J.D. Vance");
+});
