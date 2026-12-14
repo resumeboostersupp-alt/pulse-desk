@@ -95,3 +95,26 @@ test("A5: the signed-zero sweep's leftovers (dataaudit5 D9 missed four) write no
   assert.doesNotMatch(read("./coin-drivers.ts"), /\$\{i\.tnx30 > 0 \? "\+" : ""\}\$\{\(i\.tnx30 \* 100\)\.toFixed\(0\)\} bp/);
   assert.doesNotMatch(read("./coin-drivers.ts"), /up\"\} \$\{Math\.abs\(i\.tnx30 \* 100\)\.toFixed\(0\)\} basis points/);
 });
+
+import { checkPageText } from "./accuracy-dom.ts";
+
+test("R1: the standing check's page-text rules catch a regression of rounds 5-7 (units, dilution, the close's day, plus zero, the yearly basis)", () => {
+  const now = Date.parse("2026-12-14T15:00:00Z");
+  const rules = (t: string) => checkPageText(t, now).map((f) => `${f.rule}:${f.severity}`);
+  // dataaudit6 G8: dollars written as millions.
+  assert.deepEqual(rules("US bitcoin fund flows −$1234000000M"), ["dom-units:fail"]);
+  assert.deepEqual(rules("US bitcoin fund flows −$1,234M"), []);
+  // dataaudit6 G11: dilution measured on a share count dated after the deal.
+  assert.deepEqual(rules("New shares add 1,000% to the shares there were before."), ["dom-dilution:warn"]);
+  assert.deepEqual(rules("New shares add 20% to the shares there were before."), []);
+  // dataaudit7 A2: the close a deal price is compared with names its price and day.
+  assert.deepEqual(rules("The price is 20% below the last close before the news."), ["dom-close-day:warn"]);
+  assert.deepEqual(rules("The price is 20% below the last close before the news ($1.25 on Thu Dec 10)."), []);
+  // dataaudit5 D9: a figure that rounds to zero carries no sign (the minus was caught; the plus was not).
+  assert.deepEqual(rules("Day +0.0%"), ["dom-plus-zero:warn"]);
+  assert.deepEqual(rules("Day +0.04%"), []);
+  // dataaudit7 A3: an arithmetic "a year after costs" says it is not compounded.
+  assert.deepEqual(rules("The 20-stock rule returned 29.6% a year after costs, 2001 to 2026."), ["dom-yearly-basis:warn"]);
+  assert.deepEqual(rules("returned 29.6% a year after costs (the average month × 12, not compounded)"), []);
+  assert.deepEqual(rules("12.1% a year after costs, compounded"), []);
+});
