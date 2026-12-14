@@ -2,6 +2,7 @@
 // stores them so the site can search them. Read-only against both exchanges:
 // nothing here can place an order.
 import { playedSql } from "@/lib/game-day";
+import { spellCities } from "@/lib/bet-media/teams";
 import { rungOf, easierOf, type Rung, quoteOf, kalshiFee, kalshiOrderFee, kalshiSeriesRate, applySeriesFees, fromKalshi, fromPolymarket, polymarketFeeRate, sureRecord, type Bet, type GradedMark, type SureBand } from "@/lib/bets";
 import type { Sql } from "@/lib/db";
 import { GAP_PAIRS_SQL } from "@/lib/bet-gap-sql";
@@ -1950,6 +1951,10 @@ export async function searchQuestions(sql: Sql, query: BetQuery, opts: { pageSiz
   return {
     rows: rows.map((row) => {
       const top = (parseKept(row.top, Array.isArray) ?? []) as Array<Record<string, unknown>>;
+      // Kalshi's shared-city team labels spelled out for display only (betsnext): the key carries the event or bet id.
+      const keyId = String(row.key).slice(2);
+      for (const o of top) for (const k of ["outcome", "other"] as const) if (typeof o[k] === "string") o[k] = spellCities(o[k] as string, keyId, String(row.event ?? ""));
+      row.event = spellCities(String(row.event ?? ""), keyId);
       const first = top?.[0];
       const exclusive = row.exclusive === true && Number(row.outcomes) > 1;
       return {
