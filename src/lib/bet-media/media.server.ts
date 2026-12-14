@@ -194,7 +194,7 @@ export async function storedArticles(sql: Sql, now = Date.now()): Promise<Articl
   return out;
 }
 
-export type EventForMedia = EventIn & { venue: string; eventId: string; lead: Array<{ id: string; label: string }> };
+export type EventForMedia = EventIn & { venue: string; eventId: string; lead: Array<{ id: string; label: string }>; /** Dollars traded in the last day, for the search queue's order. */ dollarsDay?: number };
 type ReadRow = { venue: string; eventId: string; subject: string; read: MediaRead };
 
 /** Every event's reading from the stored headlines, using an index of headline words for retrieval. Pure but for time. */
@@ -274,21 +274,31 @@ export function coverageOf(reads: ReadonlyArray<{ venue: string; eventId: string
  */
 export const QUEUE_KEY = "bet-media-queue";
 export const QUEUE_MAX = 200;
+/**
+ * Stage b (betsread): the POPULAR_FIRST most traded events, across both exchanges, are searched before any other,
+ * busiest first; then the rest, events with nothing before thin ones, busiest first. Board order put every
+ * Kalshi event (side markets included) before Polymarket's, so Polymarket's popular events were rarely searched.
+ */
+export const POPULAR_FIRST = 200;
 export type QueueEntry = { venue: string; eventId: string; title: string; subject: string; closesAt: string | null; outcomes: Array<{ id: string; label: string }> };
 export function searchQueue(events: readonly EventForMedia[], reads: ReadonlyArray<{ venue: string; eventId: string; read: MediaRead }>, queryOf: (e: EventIn) => string | null): QueueEntry[] {
   const byKey = new Map(reads.map((r) => [`${r.venue}|${r.eventId}`, r.read]));
-  const none: EventForMedia[] = [];
-  const thin: EventForMedia[] = [];
+  const busy = (e: EventForMedia) => (Number.isFinite(e.dollarsDay) ? (e.dollarsDay as number) : 0);
+  const popular = new Set([...events].sort((a, b) => busy(b) - busy(a)).slice(0, POPULAR_FIRST));
+  const want: Array<{ e: EventForMedia; rank: number }> = [];
   for (const e of events) {
     const r = byKey.get(`${e.venue}|${e.eventId}`);
     if (!r || r.state === "not-news") continue;
     const n = countOf(r);
-    if (n === 0) none.push(e);
-    else if (n < 3) thin.push(e);
+    if (n >= 3) continue;
+    // Among the popular: busiest first, thin or bare alike (a popular event with one story still needs three).
+    want.push({ e, rank: popular.has(e) ? 0 : n === 0 ? 1 : 2 });
   }
+  // Stable: equal rank and equal dollars keep the board's order.
+  want.sort((a, b) => a.rank - b.rank || busy(b.e) - busy(a.e));
   const out: QueueEntry[] = [];
   const asked = new Set<string>();
-  for (const e of [...none, ...thin]) {
+  for (const { e } of want) {
     if (out.length >= QUEUE_MAX) break;
     const q = queryOf(e);
     if (!q || asked.has(q)) continue;
@@ -325,7 +335,7 @@ export async function openEvents(sql: Sql, now: number): Promise<{ events: Event
       const lead = c.outcomes.slice(0, 3).map((o) => ({ id: o.id, label: o.label }));
       const shown = new Set(c.outcomes.map((o) => o.id));
       const rest = (all.get(`${c.venue}|${c.eventId}`) ?? []).filter((o) => !shown.has(o.id)).sort((a, b) => b.price - a.price).slice(0, 40 - c.outcomes.length);
-      events.push({ venue: c.venue, eventId: c.eventId, title: c.title, subject: c.subject, closesAt: c.closesAt, outcomes: [...c.outcomes.map((o) => ({ id: o.id, label: o.label })), ...rest.map((o) => ({ id: o.id, label: o.label }))], lead });
+      events.push({ venue: c.venue, eventId: c.eventId, title: c.title, subject: c.subject, closesAt: c.closesAt, outcomes: [...c.outcomes.map((o) => ({ id: o.id, label: o.label })), ...rest.map((o) => ({ id: o.id, label: o.label }))], lead, dollarsDay: c.dollarsDay });
       const o = c.outcomes[0];
       cards.push({ venue: c.venue, eventId: c.eventId, subject: c.subject, dollarsDay: c.dollarsDay, openInterest: c.openInterest, lead: o ? { id: o.id, price: o.price, bid: o.bid, ask: o.ask, feeRate: fee.get(`${c.venue}|${o.id}`) ?? null } : null });
     }

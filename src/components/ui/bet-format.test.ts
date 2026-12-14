@@ -83,3 +83,12 @@ test("moveBesideLive: the stored day move is dropped once the live price has lef
   assert.equal(moveBesideLive(0.5, null, 0.02), 0.02);
   assert.equal(moveBesideLive(0.5, 0.6, null), null);
 });
+
+test("betsread: the Politics question list never rounds an open question's leader to 100% (was 'Hakeem Jeffries 100%')", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../politics-groups.tsx", import.meta.url), "utf8");
+  assert.ok(!/Math\.round\(p \* 100\)\}%/.test(src), "politics-groups rounds its own percent");
+  assert.match(src, /chancePct\(/);
+  assert.equal(chancePct(0.996), "99.6%");
+  assert.equal(chancePct(0.9996), "over 99.9%");
+});

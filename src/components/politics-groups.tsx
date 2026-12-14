@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { chancePct } from "@/components/ui/bet-format";
 import { useServerFn } from "@tanstack/react-start";
 import type { Politics } from "@/lib/odds.functions";
 import { loadPoliticsExtraFn } from "@/lib/politics-extra.functions";
@@ -7,7 +8,8 @@ import { UNTESTED, dash, nyDay, useFeed, when } from "@/components/feed-panel";
 import { ReadAt } from "@/components/ui/read-at";
 import { Fold } from "@/components/ui/fold";
 
-const pc = (p: number | null | undefined) => (p == null || !Number.isFinite(p) ? dash : `${Math.round(p * 100)}%`);
+// The site's one chance format (betsread): an open leader at 99.6% read "100%".
+const pc = (p: number | null | undefined) => (p == null || !Number.isFinite(p) ? dash : chancePct(p));
 
 /** A small price line (0 to 100%), oldest at the left. */
 export function PriceSpark({ points, label }: { points: number[]; label: string }) {
