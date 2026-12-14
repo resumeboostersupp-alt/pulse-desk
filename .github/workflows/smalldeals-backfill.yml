@@ -1,0 +1,65 @@
+name: Small-company deals backfill
+
+# Small-company deals (smalldeals-3, owner 2026-12-14: "Yes I want it faster and accurate"). Calls the site's
+# small-deals reader on its own (/api/jobs?mode=smalldeals-run, up to 50 s a call) a few times at the start of each
+# half hour, inside the database's write window (the first ten minutes of each half hour) and finished before the
+# Watch (collect.yml) starts at :07 and :37. The site refuses a call outside the window, so a late start does nothing.
+# The reader keeps the SEC pace (about 4 requests a second, one reader at a time through a lease) and its rules: any
+# 403 or 429 from the SEC pauses every SEC reader on the site for a day, and this job's summary says so. Once the
+# 12-month backfill is done the site answers only every other half hour.
+on:
+  schedule:
+    - cron: "1,31 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smalldeals-backfill
+  cancel-in-progress: false
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Read deals while the write window is open (up to 5 calls, done before :06)
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          calls=0
+          : > runs.txt
+          while [ $calls -lt 5 ] && [ $(( $(date -u +%M | sed 's/^0//') % 30 )) -lt 5 ]; do
+            code=$(curl -sS -o run.json -w "%{http_code}" --max-time 70 -A "github-actions-smalldeals" \
+              -H "Authorization: Bearer $CRON_SECRET" \
+              "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=smalldeals-run" || echo 000)
+            calls=$((calls + 1))
+            echo "call $calls: HTTP $code"
+            head -c 1500 run.json 2>/dev/null; echo
+            cp run.json "run-$calls.json" 2>/dev/null || true
+            echo "$calls" >> runs.txt
+            if [ "$code" != "200" ]; then break; fi
+            if [ "$(jq -r '.ran' run.json 2>/dev/null)" != "true" ]; then break; fi
+            if [ "$(jq -r '.summary.refused' run.json 2>/dev/null)" = "true" ]; then break; fi
+          done
+      - name: Summary
+        if: always()
+        run: |
+          last=$(ls run-*.json 2>/dev/null | sort -V | tail -1)
+          {
+            echo "## Small-company deals backfill"
+            if [ -z "$last" ]; then echo "No call was made: the job started outside the write window (minutes 0-4 and 30-34 UTC)."; exit 0; fi
+            echo "- Calls this run: $(wc -l < runs.txt | tr -d ' ')"
+            echo "- Last note: $(jq -r '.note' "$last")"
+            echo "- Filings checked so far: $(jq -r '.summary.checked' "$last")"
+            echo "- Deals kept so far: $(jq -r '.summary.kept' "$last")"
+            echo "- Read back to: $(jq -r '.summary.oldest // "nothing yet"' "$last") (the backfill goes back to $(jq -r '.summary.since' "$last"))"
+            echo "- 12-month backfill done: $(jq -r '.summary.backfillDone' "$last")"
+            if [ "$(jq -r '.summary.refused' "$last")" = "true" ]; then
+              echo ""
+              echo "**The SEC refused a request (403 or 429). Every SEC reader on the site is paused for a day.**"
+            fi
+            lifts=$(jq -r '.summary.pauseLifts // empty' "$last")
+            if [ -n "$lifts" ]; then echo "- SEC reads are paused until $lifts (every SEC reader on the site)."; fi
+          } >> "$GITHUB_STEP_SUMMARY"

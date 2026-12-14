@@ -28,6 +28,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?tiingo=retry-empty                  puts tickers written down as empty or failed back in the queue.
 //   /api/jobs?mode=smalldeals-on|smalldeals-off and mode=smalldeals-sample-on|off switch the small-company deals reader
 //   and its one-off labelling sample (smalldeals/reader.server.ts; both off until the owner decides).
+//   /api/jobs?mode=smalldeals-run                 the small-deals reader alone for up to 50 s, inside the database's write
+//                                                  window only (smalldeals-backfill.yml); every other half hour once the
+//                                                  12-month backfill is done. Same switch, pause and SEC pace as the step.
 //   /api/jobs?mode=sec-filings-on|sec-filings-off switches the SEC filing-history backfill (history/sec-filings.server.ts; off
 //                                                  until the owner decides).
 //   /api/jobs?mode=ftd-on|ftd-off                 switches the SEC fails-to-deliver reader (history/ftd.server.ts; off until the owner decides).
@@ -151,6 +154,11 @@ export const Route = createFileRoute("/api/jobs")({
             const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]);
             const id = modeArg.startsWith("smalldeals-sample") ? "smalldeals-sample" : "smalldeals";
             return Response.json({ ok: true, [id]: await setSwitch(await getSql(), id, modeArg.endsWith("-on")) });
+          }
+          if (modeArg === "smalldeals-run") {
+            // The small-deals reader alone, up to 50 s, inside the write window only (smalldeals-backfill.yml calls it).
+            const [{ getSql }, { runSmallDealsJob }] = await Promise.all([import("@/lib/db"), import("@/lib/smalldeals/reader.server")]);
+            return Response.json(await runSmallDealsJob(await getSql()));
           }
           if (modeArg === "sec-filings-on" || modeArg === "sec-filings-off" || modeArg === "ftd-on" || modeArg === "ftd-off") {
             const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]);

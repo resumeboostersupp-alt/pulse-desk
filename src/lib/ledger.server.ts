@@ -1400,7 +1400,7 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     // Small-company deals (smalldeals stage B, smalldeals/reader.server.ts): the day's EDGAR index, band companies' deal
     // filings read and classified (OFF: /api/jobs?mode=smalldeals-on), the one-off labelling sample (OFF:
     // mode=smalldeals-sample-on), and each session's closes of the deal stocks and benchmark funds (store reads only).
-    "small deals": async (until) => (await import("@/lib/smalldeals/reader.server")).runSmallDeals(sql, Math.min(until, Date.now() + 25_000)),
+    "small deals": async (until) => (await import("@/lib/smalldeals/reader.server")).runSmallDeals(sql, Math.min(until, Date.now() + 35_000)),
     "small deals sample": async (until) => (await import("@/lib/smalldeals/reader.server")).runSmallDealsSample(sql, Math.min(until, Date.now() + 20_000)),
     "small deal prices": async () => (await import("@/lib/smalldeals/reader.server")).runSmallDealPrices(sql),
     // The shown-price audit (price-audit.server.ts): once a US session day, Yahoo's spark against Coinbase, Pyth Pro,

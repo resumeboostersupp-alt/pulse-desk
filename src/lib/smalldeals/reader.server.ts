@@ -61,6 +61,9 @@ const wanted = (form: string) => DEAL_FORMS.test(form) && (READ_6K || !/^6-K/.te
 export type FetchText = (url: string, accept?: string) => Promise<string | null>;
 export type Deps = {
   force?: boolean;
+  /** Caps for one call (the job route's own run reads more than a collector step: smalldeals-3). */
+  maxFilings?: number;
+  maxLists?: number;
   contact?: boolean;
   now?: number;
   pace?: () => Promise<void>;
@@ -84,7 +87,25 @@ export type State = {
   lastNote?: string;
   /** Band companies whose filing list this step read itself (the rest were already stored by "sec filings"). */
   listed?: string[];
+  /** When every band company's list was stored and no filing of the 12 months was left to read (smalldeals-3). */
+  backfillDoneAt?: string | null;
+  /** The last run's figures, for the job route's summary. */
+  lastRun?: { at: string; read: number; kept: number; lists: number; refused: boolean };
 };
+
+/** One small-deals reader at a time (the collector step and the job route): a 90-second lease in kv. */
+export const LEASE_KEY = "smalldeals-lease";
+async function takeLease(sql: Sql, now: number, ms = 90_000): Promise<boolean> {
+  const got = await sql<{ key: string }>`
+    insert into kv (key, value, at) values (${LEASE_KEY}, ${JSON.stringify({ until: now + ms })}::jsonb, now())
+    on conflict (key) do update set value = excluded.value, at = excluded.at
+    where coalesce((kv.value->>'until')::bigint, 0) < ${now}
+    returning key`;
+  return got.length > 0;
+}
+async function dropLease(sql: Sql): Promise<void> {
+  await sql`update kv set value = ${JSON.stringify({ until: 0 })}::jsonb where key = ${LEASE_KEY}`.catch(() => undefined);
+}
 
 async function kvGet<T>(sql: Sql, key: string): Promise<T | null> {
   const [row] = await sql<{ value: unknown }>`select value from kv where key = ${key}`;
@@ -321,6 +342,18 @@ export async function runSmallDeals(sql: Sql, until: number, deps: Deps = {}): P
   const { isSession, newYorkNow, previousSession } = await import("../nyse-calendar.ts");
   const band = await bandByCik(sql);
   if (band.note) return `${label}: ${band.note}`;
+  if (!(await takeLease(sql, now))) return `${label}: another small-deals read is running; not asked twice at once`;
+  try {
+    return await runLeased(sql, until, deps, now, label, band, isSession, newYorkNow, previousSession);
+  } finally {
+    await dropLease(sql);
+  }
+}
+
+async function runLeased(
+  sql: Sql, until: number, deps: Deps, now: number, label: string, band: Awaited<ReturnType<typeof bandByCik>>,
+  isSession: (d: string) => boolean, newYorkNow: (ms: number) => { day: string; minute: number }, previousSession: (d: string) => string,
+): Promise<string> {
   const pace = deps.pace ?? (await import("../outside/sec-form4.ts")).makePacer(250);
   const base = context(sql, { ...deps, pace });
   // The address being asked, so a refusal note says which one the SEC refused.
@@ -396,7 +429,7 @@ export async function runSmallDeals(sql: Sql, until: number, deps: Deps = {}): P
     let lists = 0;
     const { keepFilings } = await import("../history/sec-filings.server.ts");
     for (const c of toList) {
-      if (lists >= LISTS_PER_RUN || until - Date.now() < 12_000) break;
+      if (lists >= (deps.maxLists ?? LISTS_PER_RUN) || until - Date.now() < 12_000) break;
       await ctx.pace();
       const json = await ctx.submissions(c.padStart(10, "0"));
       if (json) await keepFilings(sql, c, json).catch(() => 0);
@@ -418,7 +451,7 @@ export async function runSmallDeals(sql: Sql, until: number, deps: Deps = {}): P
         and not exists (select 1 from small_deals d where d.accession = f.accession)
         and not exists (select 1 from small_deal_checks c where c.accession = f.accession)
       order by case when f.form ~ '^8-K' and f.items ~ '1\.01|3\.02' then 0 when f.form ~ '^(D|SC 13D|SCHEDULE 13D)' then 0 else 1 end, f.filed desc, f.accession
-      limit ${FILINGS_PER_RUN}`;
+      limit ${deps.maxFilings ?? FILINGS_PER_RUN}`;
     const todo: QueueItem[] = [...queue];
     for (const b of back) {
       const c = String(Number(b.cik));
@@ -427,7 +460,7 @@ export async function runSmallDeals(sql: Sql, until: number, deps: Deps = {}): P
     let n = 0;
     const tally: Record<string, number> = {};
     for (const q of todo) {
-      if (n >= FILINGS_PER_RUN || until - Date.now() < 6_000) break;
+      if (n >= (deps.maxFilings ?? FILINGS_PER_RUN) || until - Date.now() < 6_000) break;
       const [have] = await sql<{ n: number }>`select (select count(*) from small_deals where accession = ${q.accession}) + (select count(*) from small_deal_checks where accession = ${q.accession}) as n`;
       if (!Number(have?.n)) {
         const r = await readOne(ctx, q, band.byCik.get(q.cik), names, factsOf, cache);
@@ -443,12 +476,20 @@ export async function runSmallDeals(sql: Sql, until: number, deps: Deps = {}): P
       n++;
     }
     if (n) notes.push(`${n} read (${Object.entries(tally).map(([k, v]) => `${v} ${k}`).join(", ")})`);
+    const left = toList.length - lists;
+    if (left <= 0 && back.length < (deps.maxFilings ?? FILINGS_PER_RUN) && !queue.length) {
+      if (!state.backfillDoneAt) notes.push("the 12-month backfill is done");
+      state.backfillDoneAt ??= new Date(now).toISOString();
+    } else state.backfillDoneAt = null;
+    state.lastRun = { at: new Date(now).toISOString(), read: n, kept: tally.strategic ?? 0, lists, refused: false };
+    state.lastRun.kept = Object.entries(tally).filter(([k]) => ["strategic", "commercial", "financing", "insider", "other"].includes(k)).reduce((a, [, v]) => a + v, 0);
   } catch (e) {
     if (e instanceof SecRefused) {
       await noteSecRefusal(sql, now, e.status);
       const path = asking.replace(/^https?:\/\/[^/]+/, "").slice(0, 120);
       state.refused = { at: new Date(now).toISOString(), status: e.status, path };
       stop = `; the SEC refused (${e.status}) at ${path || "an unknown address"}: every SEC reader paused for a day`;
+      state.lastRun = { at: new Date(now).toISOString(), read: 0, kept: 0, lists: 0, refused: true };
     } else stop = `; stopped: ${e instanceof Error ? e.message.slice(0, 80) : "a read failed"}`;
   }
   const note = `${label}: ${notes.join("; ") || "nothing due"}; ${queue.length} queued${stop}`;
@@ -564,4 +605,52 @@ export async function runSmallDealPrices(sql: Sql, deps: { now?: number } = {}):
     [JSON.stringify(rows)],
   );
   return `small deal prices: ${(got as unknown[]).length} new closes for ${view.day} (${syms.length} deal stocks, ${funds.length} funds of ${BENCHMARKS.length})`;
+}
+
+// ---------------------------------------------------------------- the job route's own run (smalldeals-3)
+
+/** The database's write window: the first ten minutes of each half hour (the same rule as /api/tick's tickWindowOpen). */
+export const inWriteWindow = (ms: number): boolean => new Date(ms).getUTCMinutes() % 30 < 10;
+/** The end of the current write window, in ms. */
+const windowEnd = (ms: number): number => {
+  const d = new Date(ms);
+  const base = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes() < 30 ? 0 : 30);
+  return base + 10 * 60_000;
+};
+/** One job-route call: up to 50 seconds of reading. */
+export const JOB_RUN_MS = 50_000;
+
+export type JobRun = {
+  ok: boolean;
+  ran: boolean;
+  note: string;
+  /** The figures the workflow's step summary prints. */
+  summary: { checked: number; kept: number; oldest: string | null; since: string; listsLeft: number | null; backfillDone: boolean; refused: boolean; pauseLifts: string | null; read: number };
+};
+
+/**
+ * /api/jobs?mode=smalldeals-run: the small-deals reader alone, for up to 50 s, inside the write window only. Once the
+ * 12-month backfill is done it runs every other half hour (the collector step still reads new days every run).
+ */
+export async function runSmallDealsJob(sql: Sql, nowMs = Date.now(), deps: Deps = {}): Promise<JobRun> {
+  const summaryOf = async (refusedNow: boolean): Promise<JobRun["summary"]> => {
+    const st = (await kvGet<State>(sql, STATE_KEY)) ?? {};
+    const [c] = await sql<{ checks: number; deals: number; oldest: string | null }>`
+      select (select count(*)::int from small_deal_checks) as checks, (select count(*)::int from small_deals) as deals,
+        (select min(x)::text from (select min(filed) as x from small_deal_checks union all select min(filed) from small_deals) m) as oldest`;
+    const { secPausedAt } = await import("../company-fundamentals.server.ts");
+    const paused = await secPausedAt(sql, nowMs).catch(() => null);
+    return {
+      checked: Number(c?.checks ?? 0) + Number(c?.deals ?? 0), kept: Number(c?.deals ?? 0), oldest: c?.oldest ?? null,
+      since: new Date(nowMs - BACKFILL_DAYS * 86_400_000).toISOString().slice(0, 10), listsLeft: null, backfillDone: !!st.backfillDoneAt,
+      refused: refusedNow, pauseLifts: paused != null ? new Date(paused + 86_400_000).toISOString() : null, read: st.lastRun?.read ?? 0,
+    };
+  };
+  if (!inWriteWindow(nowMs)) return { ok: true, ran: false, note: "outside the database's write window (the first ten minutes of each half hour): nothing done", summary: await summaryOf(false) };
+  const st = (await kvGet<State>(sql, STATE_KEY)) ?? {};
+  if (st.backfillDoneAt && Math.floor(nowMs / 1_800_000) % 2 === 1) return { ok: true, ran: false, note: "the 12-month backfill is done: this job now runs every other half hour", summary: await summaryOf(false) };
+  const until = Math.min(nowMs + JOB_RUN_MS, windowEnd(nowMs) - 10_000);
+  const note = await runSmallDeals(sql, until, { maxFilings: 80, maxLists: 40, ...deps, now: nowMs });
+  const refused = /the SEC refused/.test(note);
+  return { ok: !refused, ran: true, note, summary: await summaryOf(refused) };
 }
