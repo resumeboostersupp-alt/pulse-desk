@@ -38,6 +38,6 @@ export type WlResults = {
   version: string;
   smoke: boolean;
   generatedAt: string;
-  data: { source: string; survivorsOnly: boolean; stocks: number; from: string | null; to: string | null; decisionDates: number; rows: number };
+  data: { source: string; spy?: string; survivorsOnly: boolean; stocks: number; from: string | null; to: string | null; decisionDates: number; rows: number };
   horizons: WlHorizon[];
 };

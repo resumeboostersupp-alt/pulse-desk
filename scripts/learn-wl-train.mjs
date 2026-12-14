@@ -18,6 +18,7 @@ const CACHE = (process.env.PULSE_CACHE ?? here("../data/cache")).replace(/\/?$/,
 const SMOKE = process.env.LEARN_SMOKE === "1";
 const OUT = process.argv[2] ?? here("../data/learn-out");
 const t0 = Date.now();
+let SPY_SOURCE = "made-up (smoke)";
 const log = (...a) => console.log(`${Math.round((Date.now() - t0) / 1000)}s`, ...a);
 const L = W.WL;
 const GBT = SMOKE ? { ...L.gbt, trees: 8, minLeaf: 50 } : L.gbt;
@@ -81,10 +82,17 @@ function loadPanel() {
     series = [];
     for (const f of files) {
       const s = yahooBars(CACHE + f);
-      if (s) series.push({ id: f.slice("cheap-stocks-yahoo-".length, -5), ...s });
+      const id = f.slice("cheap-stocks-yahoo-".length, -5);
+      if (s && id !== "SPY") series.push({ id, ...s });
     }
     log(`stocks: ${series.length} of ${files.length} files read`);
+    // SPY: the adjusted closes of xasset-yahoo-SPY.json when the cache holds it; else the cache's own SPY chart
+    // (cheap-stocks-yahoo-SPY.json, split-adjusted closes, no dividends), named in the result.
     spy = yahooBars(`${CACHE}xasset-yahoo-SPY.json`, true);
+    SPY_SOURCE = "xasset-yahoo-SPY.json (adjusted closes)";
+    if (!spy) { spy = yahooBars(`${CACHE}cheap-stocks-yahoo-SPY.json`, true); SPY_SOURCE = "cheap-stocks-yahoo-SPY.json (adjusted closes where the file has them, else split-adjusted closes)"; }
+    if (!spy) throw new Error("no SPY chart in the cache");
+    log(`SPY: ${SPY_SOURCE}, ${spy.d.length} sessions`);
   }
   const master = spy.d;
   const mIdx = new Map(master.map((d, i) => [d, i]));
@@ -378,7 +386,8 @@ function main() {
     smoke: SMOKE,
     generatedAt: new Date().toISOString(),
     data: {
-      source: "builders' cached Yahoo daily charts (split-adjusted closes and volume) of today's listed US stocks; SPY adjusted closes",
+      source: "builders' cached Yahoo daily charts (split-adjusted closes and volume) of today's listed US stocks",
+      spy: SPY_SOURCE,
       survivorsOnly: true,
       stocks: panel.series.length,
       from: D.dates[0]?.day ?? null,
