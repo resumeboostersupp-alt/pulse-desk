@@ -16,7 +16,7 @@ import { fundSeriesFromChart, type FundChart, type FundSeries } from "./stock-ra
 import { lastClosedSession, nextSession } from "./nyse-calendar.ts";
 import { parseYahooMonthly, type OwnTarget } from "./price-target.ts";
 import type { FrozenTable } from "./conformal.ts";
-import { ASSETS_FWD_ID, CONFORMAL_FWD_ID, RANGE_KIND, RECORD_RULE, SHOWN_ID, STOCK_DAY_KIND, gradeRange, gradeStockDay, modelRecord, rangeRow, stockDay, type Closes, type Drawer, type ModelRecord, type RangeDetail, type RangeOutcome, type StockDayDetail, type StockDayOutcome, type Tally } from "./range-record.ts";
+import { ASSETS_FWD_ID, CONFORMAL_FWD_ID, CONFORMAL_STOCK_RULE, conformalGroups, RANGE_KIND, RECORD_RULE, SHOWN_ID, STOCK_DAY_KIND, gradeRange, gradeStockDay, modelRecord, rangeRow, stockDay, type Closes, type Drawer, type ModelRecord, type RangeDetail, type RangeOutcome, type StockDayDetail, type StockDayOutcome, type Tally } from "./range-record.ts";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 type Fetcher = typeof fetch;
@@ -262,7 +262,8 @@ export async function buildRecord(sql: Sql, now = Date.now()): Promise<RangeReco
   const models: ModelRecord[] = [];
   for (const id of ["xasset", "stock-fund", "price-12m"] as const) {
     const r = rows.find((x) => x.model === id);
-    models.push(modelRecord(id, { n: r?.graded ?? 0, held: r?.held ?? 0, below: r?.below ?? 0, above: r?.above ?? 0 }, r?.written ?? 0, r?.periods ?? 0, r?.first ?? null, r?.last ?? null));
+    // dataaudit9 G2: model 3 (price-12m) reads at 60 graded stocks, with no floor on distinct periods (the entry's rule).
+    models.push(modelRecord(id, { n: r?.graded ?? 0, held: r?.held ?? 0, below: r?.below ?? 0, above: r?.above ?? 0 }, r?.written ?? 0, r?.periods ?? 0, r?.first ?? null, r?.last ?? null, id === "price-12m" ? { readPeriods: 1 } : {}));
   }
   // The conformal asset ranges, per horizon; periods are distinct origin weeks (the entry's read rule).
   const ca = await sql<{ h: string; written: number; graded: number; held: number; below: number; above: number; periods: number; first: string | null; last: string | null }>`
@@ -285,8 +286,19 @@ export async function buildRecord(sql: Sql, now = Date.now()): Promise<RangeReco
   models.push(modelRecord("drawer-interval", sum((o) => o.drawer), days.length, outs.filter((o) => o.drawer.n).length, first, last));
   const sw = outs.reduce((t, o) => ({ n: t.n + o.swing.n, within: t.within + o.swing.within }), { n: 0, within: 0 });
   models.push(modelRecord("drawer-swing", { n: sw.n, held: sw.within, below: 0, above: sw.n - sw.within }, days.length, outs.filter((o) => o.swing.n).length, first, last, { level: false }));
-  models.push(modelRecord("conformal-5", sum((o) => o.conformal5), days.length, outs.filter((o) => o.conformal5.n).length, first, last));
-  models.push(modelRecord("conformal-20", sum((o) => o.conformal20), days.length, outs.filter((o) => o.conformal20.n).length, first, last));
+  // dataaudit9 G1: the conformal stock ranges are read under their own entry's rule (CONFORMAL_STOCK_RULE), groups included.
+  const groupsOf = (pick: (o: StockDayOutcome) => Record<string, Tally>): Record<string, Tally> => {
+    const all: Record<string, Tally> = {};
+    for (const o of outs) for (const [k, x] of Object.entries(pick(o) ?? {})) {
+      const t = (all[k] ??= { n: 0, held: 0, below: 0, above: 0 });
+      t.n += x.n; t.held += x.held; t.below += x.below; t.above += x.above;
+    }
+    return all;
+  };
+  const C = CONFORMAL_STOCK_RULE;
+  const conformalOpts = (byGroup: Record<string, Tally>) => ({ readAt: C.readAt, readPeriods: C.readPeriods, holding: C.holding, groups: conformalGroups(byGroup), groupHolding: C.groupHolding, groupMin: C.groupMin });
+  models.push(modelRecord("conformal-5", sum((o) => o.conformal5), days.length, outs.filter((o) => o.conformal5.n).length, first, last, conformalOpts(groupsOf((o) => o.byGroup5))));
+  models.push(modelRecord("conformal-20", sum((o) => o.conformal20), days.length, outs.filter((o) => o.conformal20.n).length, first, last, conformalOpts(groupsOf((o) => o.byGroup20))));
   const both = outs.reduce((t, o) => ({ n: t.n + o.both.n, c: t.c + o.both.conformalHeld, d: t.d + o.both.drawerHeld, cs: t.cs + o.both.conformalScore, ds: t.ds + o.both.drawerScore }), { n: 0, c: 0, d: 0, cs: 0, ds: 0 });
   const challenger = both.n
     ? { n: both.n, conformalHeld: both.c / both.n, drawerHeld: both.d / both.n, conformalScore: both.cs / both.n, drawerScore: both.ds / both.n, line: `On the ${both.n.toLocaleString("en-US")} stock-ranges that have both: the conformal range held ${Math.round((both.c / both.n) * 100)} in 100, the drawer's interval ${Math.round((both.d / both.n) * 100)} in 100.` }

@@ -148,3 +148,32 @@ test("V1: stores that had no validity rule now carry one (impossible values, fut
   assert.match(sql("congress"), /filing_date > current_date - 90/);
   assert.match(sql("dividend-marks"), /month = \(select max\(month\)/);
 });
+
+// ---------------------------------------------------------------- G1/G2: range records read under their entries' rules
+import { CONFORMAL_STOCK_RULE, conformalGroups, modelRecord } from "./range-record.ts";
+
+test("G1: the conformal stock ranges read at 5,000 over 12 weeks, held 77 to 83, groups 74 to 86 where 500 or more", () => {
+  const C = CONFORMAL_STOCK_RULE;
+  const opts = (groups: ReturnType<typeof conformalGroups> = []) => ({ readAt: C.readAt, readPeriods: C.readPeriods, holding: C.holding, groups, groupHolding: C.groupHolding, groupMin: C.groupMin });
+  // 60 graded at 75 in 100 over 12 weeks: the shown-ranges rule called it "holding"; this entry has not read yet.
+  assert.equal(modelRecord("conformal-5", { n: 60, held: 45, below: 8, above: 7 }, 60, 12, null, null, opts()).state, "too few to read");
+  // 6,000 at 75 in 100: inside 74-86, outside 77-83.
+  assert.equal(modelRecord("conformal-20", { n: 6000, held: 4500, below: 750, above: 750 }, 6000, 13, null, null, opts()).state, "not holding");
+  assert.equal(modelRecord("conformal-20", { n: 6000, held: 4800, below: 600, above: 600 }, 6000, 13, null, null, opts()).state, "holding");
+  // A swing third of 600 at 70 in 100 fails it; one of 400 at 70 in 100 is below the 500 floor and is not judged.
+  const g = conformalGroups({ "report|wild": { n: 300, held: 210, below: 45, above: 45 }, "plain|wild": { n: 300, held: 210, below: 45, above: 45 }, "plain|calm": { n: 5400, held: 4590, below: 405, above: 405 } });
+  assert.deepEqual(g.map((x) => [x.label, x.n]), [["windows with a report", 300], ["the calm third", 5400], ["the middling third", 0], ["the wild third", 600]]);
+  const r = modelRecord("conformal-20", { n: 6000, held: 4800, below: 600, above: 600 }, 6000, 13, null, null, opts(g));
+  assert.equal(r.state, "not holding");
+  assert.match(r.line, /the wild third held 70 in 100/);
+  const small = conformalGroups({ "plain|wild": { n: 400, held: 280, below: 60, above: 60 }, "plain|calm": { n: 5600, held: 4520, below: 540, above: 540 } });
+  assert.equal(modelRecord("conformal-20", { n: 6000, held: 4800, below: 600, above: 600 }, 6000, 13, null, null, opts(small)).state, "holding");
+});
+
+test("G2: the 12-month price range reads at 60 graded stocks with no floor on distinct months", () => {
+  assert.equal(modelRecord("price-12m", { n: 60, held: 48, below: 6, above: 6 }, 60, 1, null, null, { readPeriods: 1 }).state, "holding");
+  const server = readFileSync("src/lib/range-record.server.ts", "utf8");
+  assert.match(server, /id === "price-12m" \? \{ readPeriods: 1 \}/);
+  assert.match(server, /modelRecord\("conformal-5", [^\n]*conformalOpts\(/);
+  assert.match(server, /modelRecord\("conformal-20", [^\n]*conformalOpts\(/);
+});
