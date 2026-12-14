@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isMissingCell, completenessOf, completenessFindings, completenessSummary, buildTargets, textProblems, hostOf, isCancelled, parseAllowlist, allows, judgeLoad, applyAllowlist, summarize, forSite, markdown, buildMatches, MARKETS, VIEWPORTS } from "./smoke-lib.mjs";
+import { judgeClicks, linkProblems, isMissingCell, completenessOf, completenessFindings, completenessSummary, buildTargets, textProblems, hostOf, isCancelled, parseAllowlist, allows, judgeLoad, applyAllowlist, summarize, forSite, markdown, buildMatches, MARKETS, VIEWPORTS } from "./smoke-lib.mjs";
 
 const VIEWS = {
   nfl: { fallback: "week", views: [{ key: "week" }, { key: "games" }] },
@@ -169,4 +169,35 @@ test("completeness summary: wide loads only, worst pages with last run's share",
   assert.equal(sum.completeness.share, 0.125);
   assert.equal(forSite(sum).completeness.pages, undefined, "the per-page map stays out of what is posted");
   assert.match(markdown(sum), /## Completeness[\s\S]*\| a \| 40 \| 10 \| 25\.0% \|/);
+});
+
+test("click-through: a control that did nothing and an error while pressing are hard findings", () => {
+  const clicks = { steps: [{ control: "sub-tab", label: "Picks", ok: true }, { control: "sort", label: "Score", ok: false, why: 'its order mark stayed "none"' }], errors: [{ during: 'the sub-tab "Picks"', text: "TypeError: x is null" }] };
+  assert.deepEqual(judgeClicks(clicks), ['sort "Score": its order mark stayed "none"', 'an error while pressing the sub-tab "Picks": TypeError: x is null']);
+  assert.deepEqual(judgeClicks(undefined), []);
+  const j = judgeLoad({ target: "x", viewport: "wide", status: 200, textLength: 500, firstContentMs: 1, clicks, deadLinks: [{ href: "/?tab=nope", text: "Nope", why: 'no page called "nope"' }] });
+  assert.deepEqual(j.hard.map((h) => h.kind), ["control", "control", "dead-link"]);
+});
+
+test("dead links: unknown page, missing sub-tab, missing anchor on the same page; outside and /s/ links skipped", () => {
+  const site = "https://example.test";
+  const viewsOf = (t) => (t === "nfl" ? { fallback: "week", views: [{ key: "week" }, { key: "games" }] } : null);
+  const resolveTab = (raw) => (raw == null ? { kind: "none" } : ["nfl", "glossary", "today"].includes(raw) ? { kind: "page", tab: raw } : raw === "football" ? { kind: "page", tab: "nfl", aliased: true } : { kind: "unknown", asked: raw });
+  const links = [
+    { href: `${site}/?tab=nfl&v=games`, text: "Games" },
+    { href: `${site}/?tab=nfl&v=all`, text: "All" },
+    { href: `${site}/?tab=football`, text: "Alias" },
+    { href: `${site}/?tab=nope`, text: "Nope" },
+    { href: `${site}/?tab=nfl&v=props`, text: "Props" },
+    { href: `${site}/?tab=glossary&v=x`, text: "Gloss" },
+    { href: `${site}/?tab=nfl#here`, text: "Here" },
+    { href: `${site}/?tab=nfl#gone`, text: "Gone" },
+    { href: `${site}/?tab=glossary#elsewhere`, text: "Other page anchor" },
+    { href: `${site}/s/AAPL`, text: "AAPL" },
+    { href: "https://www.sec.gov/x", text: "SEC" },
+    { href: `${site}/?tab=nope`, text: "Nope again" },
+  ];
+  const dead = linkProblems(links, { site, here: `${site}/?tab=nfl`, ids: ["here"], resolveTab, viewsOf });
+  assert.deepEqual(dead.map((d) => d.text), ["Nope", "Props", "Gloss", "Gone"]);
+  assert.match(dead[1].why, /no sub-tab "props"/);
 });
