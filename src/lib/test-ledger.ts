@@ -1262,7 +1262,21 @@ export const LEDGER: Record<string, LedgerSource> = {
     },
   },
   "2026-12-14-m7-cheap-arms-survivor-free": { file: null, exportName: null, fields: [], name: "Whether the Under $10 lists' return against stocks of the same volatility holds on a sample that includes companies that later failed", read: async () => ({ registerId: "2026-12-14-m7-cheap-arms-survivor-free", verdict: "not yet run", said: "Written down in advance as the Under $10 lists' only route to Best plays. It runs on the site's survivor-free research store once that holds 1,200 names with at least 150 delisted ones and 3,000 flags (the store fills 400 symbols a month; expected about 2027-05)." }) },
-  "2026-12-14-m8-squeeze-rebuilt-vol-matched": { file: null, exportName: null, fields: [], name: "Whether the rebuilt squeeze score's likely stocks beat stocks of the same recent volatility, on +25% moves and on return after costs", read: async () => ({ registerId: "2026-12-14-m8-squeeze-rebuilt-vol-matched", verdict: "not yet run", said: "Written down before any run: the squeeze score's history pass compared its likely stocks with all stocks, and they also fall 25% far more often, so this asks whether they beat stocks that were already swinging as much. Runs once in GitHub Actions." }) },
+  "2026-12-14-m8-squeeze-rebuilt-vol-matched": {
+    file: "src/lib/m8-squeeze-vol-matched-results.ts",
+    exportName: "m8SqueezeVolMatched",
+    fields: ["registerId", "jumpVerdict", "returnVerdict", "kept", "size.whole.mean.jump", "ret.whole.mean.r1"],
+    name: "Whether the rebuilt squeeze score's likely stocks beat stocks of the same recent volatility, on +25% moves and on return after costs",
+    read: async () => {
+      const r = (await import("./m8-squeeze-vol-matched-results.ts")).m8SqueezeVolMatched;
+      const { volMatchedLine } = await import("./squeeze-rebuilt.ts");
+      const units = [
+        { label: "more +25% moves than stocks of the same volatility", ok: r.jumpVerdict === "PASS ON HISTORY", verdict: r.jumpVerdict === "PASS ON HISTORY" ? "passed" : "did not pass" },
+        { label: "higher return after costs than stocks of the same volatility", ok: r.returnVerdict === "PASS ON HISTORY", verdict: r.returnVerdict === "PASS ON HISTORY" ? "passed" : "did not pass" },
+      ];
+      return fromUnits(r.registerId, units.some((u) => u.ok), units, `Run once in GitHub Actions (run ${r.actionsRun}), today's listings only, ${r.kept.toLocaleString("en-US")} likely stock-dates. ${volMatchedLine(r)}`);
+    },
+  },
   "2026-12-14-m8-forward-size-vol-companions": { file: null, exportName: null, fields: [], name: "Companion bars for the squeeze watch and Explosive board forward records: more big moves than stocks of the same recent volatility", read: async () => ({ registerId: "2026-12-14-m8-forward-size-vol-companions", verdict: "running", said: "Written down before either record had a graded row: if the squeeze watch or the Explosive board record passes against stocks at large, the same rows are also judged against stocks of the same recent volatility, and a pass on the first alone is shown as bigger moves, not a better pick. Neither is due before about 2027-03." }) },
   "2026-12-14-m7-forward-judge-day-ny": { file: null, exportName: null, fields: [], name: "Which tally is the verdict of record when a forward test reaches its end day (New York date, not UTC)", read: async () => ({ registerId: "2026-12-14-m7-forward-judge-day-ny", verdict: "descriptive record", said: "A rule, not a test: a forward tally counts its end day by the New York date, not UTC, so no verdict can be read from 19:00 New York time on the end day before that session is graded. The squeeze watch, v2 and v3 tallies count their day in New York since dataaudit6 (squeeze-day.ts); the roll-clean commodity tally does too since models7. Nothing had been judged under the old count (every end day is 2027-12-31 or a sample bar not yet met), so no verdict changes." }) },
   "2026-12-14-m6-next-open-rescore": {

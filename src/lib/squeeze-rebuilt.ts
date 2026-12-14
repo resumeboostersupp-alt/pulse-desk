@@ -98,8 +98,10 @@ export type SqueezeCall = {
   /** The newest fit's chance and its base rate (null when not read). */
   chance: number | null;
   base: number | null;
-  /** Did the history test pass? Only then is the word a tested call. */
+  /** Did the history test pass, and (models8) hold against stocks of the same recent volatility? Only then is the word a tested call. */
   tested: boolean;
+  /** The parent passed but the volatility-matched re-test (2026-12-14-m8-squeeze-rebuilt-vol-matched) did not. */
+  volFailed: boolean;
   /** "how far to trust it", in plain words. */
   trust: string;
   missing: string[];
@@ -108,26 +110,51 @@ export type SqueezeCall = {
 
 const inHundred = (p: number | null) => (p == null || !Number.isFinite(p) ? dash : `${Math.round(p * 100)} in 100`);
 
-/** The answer for one stock from its parts and the scored history. */
-export function squeezeCall(a: { dtcRank: number | null | undefined; sv: ReturnType<typeof shortVolTrend> | null | undefined; brk20: boolean | number | null | undefined; rvol2in5: boolean | number | null | undefined }, h: Pick<RebuiltHistory, "status" | "verdict" | "fit">): SqueezeCall {
+export const VOL_MATCHED_ID = "2026-12-14-m8-squeeze-rebuilt-vol-matched";
+/** The volatility-matched re-test's kept result, as the page reads it (src/lib/m8-squeeze-vol-matched-results.ts). */
+export type VolMatched = {
+  jumpVerdict: string;
+  returnVerdict: string;
+  kept: number;
+  unmatched: { likely: { jump: number | null }; everyone: { jump: number | null } };
+  size: { first: { z: { jump: number | null } }; second: { z: { jump: number | null } }; whole: { mean: { jump: number | null; drop: number | null } } };
+  ret: { whole: { mean: { r1: number | null } } };
+  tenthShare: ReadonlyArray<number | null>;
+};
+const pts = (x: number | null) => (x == null ? dash : `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)} points`);
+/** One plain sentence on the volatility-matched re-test (models8 H1). */
+export function volMatchedLine(v: VolMatched): string {
+  const jumpOk = v.jumpVerdict === "PASS ON HISTORY";
+  const top = v.tenthShare[v.tenthShare.length - 1];
+  return `Against stocks of the same recent volatility on the same dates (${VOL_MATCHED_ID}, run once): the likely group's extra +25% moves shrink from ${pts(v.unmatched.likely.jump != null && v.unmatched.everyone.jump != null ? v.unmatched.likely.jump - v.unmatched.everyone.jump : null)} to ${pts(v.size.whole.mean.jump)} (t ${v.size.first.z.jump?.toFixed(2) ?? dash} and ${v.size.second.z.jump?.toFixed(2) ?? dash} in the two halves; 2.3 needed in each): ${jumpOk ? "it holds" : "no edge, so most of its extra big rises are what stocks that volatile do anyway"}${top != null ? ` (${Math.round(top * 100)}% of its picks sit in the most volatile tenth)` : ""}. Return over 10 sessions from the next open after costs against the same stocks: ${pts(v.ret.whole.mean.r1)}, ${v.returnVerdict === "PASS ON HISTORY" ? "an edge" : "no edge"}.`;
+}
+
+/** The answer for one stock from its parts and the scored history (and, when given, the volatility-matched re-test). */
+export function squeezeCall(a: { dtcRank: number | null | undefined; sv: ReturnType<typeof shortVolTrend> | null | undefined; brk20: boolean | number | null | undefined; rvol2in5: boolean | number | null | undefined }, h: Pick<RebuiltHistory, "status" | "verdict" | "fit">, vm?: Pick<VolMatched, "jumpVerdict"> | null): SqueezeCall {
   const { parts, missing } = rebuiltParts(a);
-  const tested = h.status === "scored" && h.verdict === "passed";
+  const parentPassed = h.status === "scored" && h.verdict === "passed";
+  // Registered display rule (2026-12-14-m8-squeeze-rebuilt-vol-matched): if the jump claim fails against same-volatility
+  // stocks, "likely" is no longer shown as a tested call.
+  const volFailed = parentPassed && vm != null && vm.jumpVerdict !== "PASS ON HISTORY";
+  const tested = parentPassed && !volFailed;
   if (!parts || !h.fit) {
-    return { word: "not enough data", chance: null, base: h.fit?.base ?? null, tested, trust: !parts ? `Not enough data: ${missing.join("; ")}.` : "The rebuilt score has not been scored yet.", missing, parts };
+    return { word: "not enough data", chance: null, base: h.fit?.base ?? null, tested, volFailed, trust: !parts ? `Not enough data: ${missing.join("; ")}.` : "The rebuilt score has not been scored yet.", missing, parts };
   }
   const chance = predict({ a: h.fit.a, w: h.fit.w }, rVector(parts));
   const likely = chance >= R_LINES.likelyX * h.fit.base;
-  const trust = tested
+  const trust = volFailed
+    ? `Passed its history test against all stocks (${REBUILT_ID}), but not against stocks of the same recent volatility (${VOL_MATCHED_ID}): ${inHundred(chance)} chance of +25% within 10 sessions after costs, against ${inHundred(h.fit.base)} for a typical stock, and most of that gap is what stocks this volatile do anyway. They also fall 25% more often. Description only, not a tested call.`
+    : tested
     ? `Tested on 2022-2026 history (${REBUILT_ID}, passed): ${inHundred(chance)} chance of +25% within 10 sessions after costs, against ${inHundred(h.fit.base)} for a typical stock. Most "likely" stocks still do not squeeze, and they also fall 25% more often than others: it finds big moves both ways, not which way.`
     : h.status !== "scored"
       ? "The rebuilt score has not been scored on history yet: description only."
       : `Failed its history test (${REBUILT_ID}, ${h.verdict}): the stocks it called likely did not reach +25% in 10 sessions reliably more often than other stocks. Description only, not a forecast.`;
-  return { word: likely ? "likely" : "unlikely", chance, base: h.fit.base, tested, trust, missing, parts };
+  return { word: likely ? "likely" : "unlikely", chance, base: h.fit.base, tested, volFailed, trust, missing, parts };
 }
 
 /** The same from a stored squeeze row's squeeze-v2 parts and its short-sale volume trend. */
-export function callFromV2(p: V2Parts | null | undefined, sv: ReturnType<typeof shortVolTrend> | null | undefined, h: Pick<RebuiltHistory, "status" | "verdict" | "fit">): SqueezeCall {
-  return squeezeCall({ dtcRank: p?.dtc ?? null, sv, brk20: p?.brk20 ?? null, rvol2in5: p?.rvol2in5 ?? null }, h);
+export function callFromV2(p: V2Parts | null | undefined, sv: ReturnType<typeof shortVolTrend> | null | undefined, h: Pick<RebuiltHistory, "status" | "verdict" | "fit">, vm?: Pick<VolMatched, "jumpVerdict"> | null): SqueezeCall {
+  return squeezeCall({ dtcRank: p?.dtc ?? null, sv, brk20: p?.brk20 ?? null, rvol2in5: p?.rvol2in5 ?? null }, h, vm);
 }
 
 // ------------------------------------------------------------------ the five squeeze stages in plain words
