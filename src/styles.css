@@ -96,7 +96,7 @@
     --color-primary: #4a6b00; /* 6.2:1 */
     --color-primary-ink: #ffffff;
     --color-up: #12784a; /* 5.5:1 */
-    --color-down: #c2372a; /* 5.4:1 */
+    --color-down: #bf3528; /* 5.6:1 (ux1: 4.6:1 on surface-3, was 4.49) */
     --color-warn: #8a5a00; /* 5.9:1 */
     --color-info: #0a62c9; /* 5.8:1 */
     /* Chart series, darkened to at least 3:1 on white (graphics contrast). */

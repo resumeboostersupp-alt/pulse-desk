@@ -51,6 +51,7 @@ import { FamilyBar } from "@/components/ui/family-bar";
 import { runFailureLabel } from "@/lib/collector-budget";
 import { isStripTab } from "@/lib/signals/registry";
 import { pageEntries, pushRecentKey, type PaletteEntry } from "@/lib/palette";
+import { requestBetSearch } from "@/lib/bet-search-request";
 import { GO_EVENT, type GoDetail } from "@/lib/go-event";
 import { addressWrite } from "@/lib/url-state";
 import { JumpBar, jumpToHeading, jumpToId, loadSeenSections, SEEN_KEY } from "@/components/ui/page-sections";
@@ -1383,8 +1384,10 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
   /** Open a page and, for a section the finder found, scroll to that heading once the page has drawn it. */
   const stopJump = useRef<(() => void) | null>(null);
   /** Open what the palette (or a link anywhere on the site) points at: a page, a market, and a place inside it. */
-  const pickEntry = (e: Pick<PaletteEntry, "tab" | "section" | "anchor" | "market" | "view">) => {
+  const pickEntry = (e: Pick<PaletteEntry, "tab" | "section" | "anchor" | "market" | "view" | "betQuery">) => {
     setPaletteSeed(null);
+    // ux1: a bet hit opens the bet list with its words in the search box.
+    if (e.betQuery) requestBetSearch(e.betQuery);
     // nav2: a search hit or link that names a sub-tab opens it (kept until the page is up when it is another tab's).
     if (e.view) requestView(e.tab, e.view);
     if (e.market) openMarket({ ...e.market, price: 0, change: 0 });

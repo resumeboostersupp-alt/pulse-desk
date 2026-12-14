@@ -171,3 +171,89 @@ test("stage B: compare-with shortcuts: SPY and the sector fund for a stock, Bitc
   assert.deepEqual(compareShortcuts({ id: "EURUSD=X", kind: "fx" }, null, null), []);
   assert.match(source("ticker-header.tsx"), /compareShortcuts\(market, isStock \? profile\?\.sectorFund \?\? null : null/);
 });
+
+// ------------------------------------------------------------------ stage C: themes checked for contrast
+
+import { contrast, over, themesOf } from "./theme-contrast.ts";
+
+const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+
+test("stage C: contrast arithmetic matches WCAG's own examples", () => {
+  assert.equal(Math.round(contrast("#000000", "#ffffff") * 10) / 10, 21);
+  assert.equal(Math.round(contrast("#767676", "#ffffff") * 100) / 100, 4.54);
+  assert.equal(over("#ffffff", "#000000", 0.5), "#808080");
+});
+
+test("stage C: every text colour reads at 4.5:1 or more on every page and card background, dark and light", () => {
+  const themes = themesOf(css);
+  const rows: string[] = [];
+  for (const [name, t] of Object.entries(themes)) {
+    for (const fg of ["fg", "muted", "primary", "up", "down", "warn", "info"]) {
+      for (const bg of ["bg", "surface", "surface-2", "surface-3"]) {
+        const r = contrast(t[fg], t[bg]);
+        if (r < 4.5) rows.push(`${name}: ${fg} on ${bg} ${r.toFixed(2)}`);
+      }
+    }
+    // Filled buttons (the open span, the primary action).
+    assert.ok(contrast(t["primary-ink"], t.primary) >= 4.5, `${name}: primary-ink on primary`);
+    // The BUY badge: green words on a 10% green tint over a card; NOT A BUY on a sell: red words on the card.
+    assert.ok(contrast(t.up, over(t.up, t.surface, 0.1)) >= 4.5, `${name}: BUY badge ${contrast(t.up, over(t.up, t.surface, 0.1)).toFixed(2)}`);
+  }
+  assert.deepEqual(rows, []);
+});
+
+test("stage C: chart colours and the verdict band's BUY and sell fills reach 3:1 (graphics) on the card, dark and light", () => {
+  const themes = themesOf(css);
+  for (const [name, t] of Object.entries(themes)) {
+    const series = Object.keys(t).filter((k) => k.startsWith("series-"));
+    assert.ok(series.length >= 10, `${name}: ${series.length} series colours`);
+    for (const k of [...series, "up", "down", "fg"]) assert.ok(contrast(t[k], t.surface) >= 3, `${name}: ${k} ${contrast(t[k], t.surface).toFixed(2)}`);
+    // The band draws BUY at 85% and a sell at 75% over the plot (price-chart.tsx BAND_OPACITY).
+    assert.ok(contrast(over(t.up, t.surface, 0.85), t.surface) >= 3, `${name}: BUY band`);
+    assert.ok(contrast(over(t.down, t.surface, 0.75), t.surface) >= 3, `${name}: sell band ${contrast(over(t.down, t.surface, 0.75), t.surface).toFixed(2)}`);
+  }
+});
+
+// ------------------------------------------------------------------ stage C: the search finds bets
+
+import { GROUP_ORDER, betEntry, rankPalette, type PaletteEntry } from "./palette.ts";
+import { BET_QUERY_PARAM, betQueryOf, requestBetSearch, takeBetSearch, withBetQuery } from "./bet-search-request.ts";
+
+test("stage C: a stored question becomes a Bets hit that opens the question list searched for it", () => {
+  const e = betEntry({ venue: "kalshi", key: "FED-26DEC", title: "Fed decision in December?", category: "Economics", top: [{ outcome: "Hold", price: 0.874 }], verdict: { call: "NO BET", outcome: "Hold" } });
+  assert.equal(e.kind, "bet");
+  assert.equal(e.tab, "bets");
+  assert.equal(e.view, "questions");
+  assert.equal(e.betQuery, "Fed decision in December?");
+  assert.equal(e.sub, "Kalshi · Economics · Hold 87%");
+  assert.equal(e.tag, "NO BET");
+  assert.equal(betEntry({ venue: "polymarket", key: "x", title: "Q", category: "", top: [{ outcome: "Yes", price: 0.4 }], verdict: { call: "BUY YES", outcome: "Yes" } }).tag, "BUY YES · Yes");
+  assert.equal(betEntry({ venue: "polymarket", key: "x", title: "Q", category: "", top: [] }).sub, "Polymarket · bet · no price stored");
+  assert.ok(GROUP_ORDER.indexOf("bet") > GROUP_ORDER.indexOf("market"));
+});
+
+test("stage C: an exact page or market match still leads; bet hits follow in their own group", () => {
+  const page: PaletteEntry = { kind: "page", key: "page:nfl", title: "NFL", sub: "Games, lines and the model", tab: "nfl" };
+  const bet = betEntry({ venue: "kalshi", key: "NFL-1", title: "Who wins the NFL title?", category: "Sports", top: [{ outcome: "KC", price: 0.2 }] });
+  const groups = rankPalette([page, bet], "nfl");
+  assert.equal(groups[0].kind, "page");
+  assert.deepEqual(groups.map((g) => g.kind), ["page", "bet"]);
+});
+
+test("stage C: the bet list's words wait for it, and live in the address as ?bq= on bet pages only", () => {
+  requestBetSearch("  fed december  ");
+  assert.equal(takeBetSearch(), "fed december");
+  assert.equal(takeBetSearch(), null, "taken once");
+  assert.equal(BET_QUERY_PARAM, "bq");
+  assert.equal(betQueryOf("?tab=bets&v=questions&bq=fed"), "fed");
+  assert.equal(betQueryOf("?tab=kalshi&bq=%20"), null);
+  assert.equal(betQueryOf("?tab=today&bq=fed"), null);
+  assert.equal(withBetQuery("https://x.test/?tab=bets&v=questions", "fed cut"), "/?tab=bets&v=questions&bq=fed+cut");
+  assert.equal(withBetQuery("https://x.test/?tab=bets&v=questions&bq=fed", ""), "/?tab=bets&v=questions");
+  assert.equal(withBetQuery("https://x.test/?tab=today", "fed"), null);
+  const bets = source("bets.tsx");
+  assert.match(bets, /const fromAddress = betQueryOf\(window\.location\.search\);/);
+  assert.match(bets, /window\.addEventListener\(BET_SEARCH_EVENT, take\);/);
+  assert.match(source("desk.tsx"), /if \(e\.betQuery\) requestBetSearch\(e\.betQuery\);/);
+  assert.match(source("ui/command-palette.tsx"), /fetchQuestions\(\{ data: \{ q: betWords, sort: "volume" \} \}\)/);
+});

@@ -101,7 +101,7 @@ const LINE_KEY: Partial<Record<OverlayId, string>> = { sma20: "sma20", sma50: "s
 
 const UNTESTED = "Untested — shown as context, not used in any score.";
 const BAND_FILL: Record<BandState, string> = { buy: "var(--color-up)", sell: "var(--color-down)", not: "var(--color-muted)", none: "transparent" };
-const BAND_OPACITY: Record<BandState, number> = { buy: 0.85, sell: 0.6, not: 0.3, none: 0 };
+const BAND_OPACITY: Record<BandState, number> = { buy: 0.85, sell: 0.75, not: 0.3, none: 0 };
 /** "Thu, Dec 17 Earnings · Wed, Dec 16 Fed decision + CPI": the flags ahead in words, one entry per day. */
 function aheadWords(ahead: readonly EventRow[]): string {
   const byDay = new Map<string, string[]>();
