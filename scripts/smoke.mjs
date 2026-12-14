@@ -545,7 +545,7 @@ async function main() {
   if (only.length) targets = targets.filter((t) => only.some((o) => t.id.startsWith(o)));
   if (swRun) console.log(`service-worker variant${familyCookie ? ", signed in too (a family cookie was given)" : "; signed in skipped (no SMOKE_FAMILY_COOKIE)"}`);
   const jobs = targets.flatMap((t) => (swRun ? viewports.filter((vp) => vp.name === "wide") : viewports).map((vp) => ({ t, vp })));
-  console.log(`${targets.length} addresses x ${viewports.length} widths = ${jobs.length} loads, ${concurrency} at once`);
+  console.log(`${targets.length} addresses x ${swRun ? 1 : viewports.length} width${swRun ? "" : "s"} = ${jobs.length} loads, ${concurrency} at once`);
 
   const { chromium } = await loadPlaywright();
   const browser = await chromium.launch({ headless: true, ...(env.SMOKE_CHROMIUM ? { executablePath: env.SMOKE_CHROMIUM } : {}) });
