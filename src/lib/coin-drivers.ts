@@ -7,6 +7,7 @@
 import { pctPlace } from "./ordinal.ts";
 import { HORIZONS, WEIGHTS, combo4, type ArmADrivers, type CryptoDriversResults, type Feature, type Forecast, type Horizon } from "./crypto-drivers.ts";
 import { fmtSignedPct } from "../components/ui/format.ts";
+import { signedFixed } from "./signed-text.ts";
 
 export const DASH = "–";
 export const PAID = "paid data only";
@@ -267,10 +268,10 @@ export function driverCards(i: DriverInputs, res: CryptoDriversResults | null): 
   {
     const b: string[] = [], s: string[] = [];
     if (i.dxy30 != null) (i.dxy30 < 0 ? b : s).push(`Dollar ${i.dxy30 < 0 ? "down" : "up"} ${pct(logPct(i.dxy30))} in 30 days`);
-    if (i.tnx30 != null) (i.tnx30 < 0 ? b : s).push(`10-year yield ${i.tnx30 < 0 ? "down" : "up"} ${Math.abs(i.tnx30 * 100).toFixed(0)} basis points in 30 days`);
+    if (i.tnx30 != null) (i.tnx30 < 0 ? b : s).push(`10-year yield ${i.tnx30 < 0 ? "down" : "up"} ${Math.round(Math.abs(i.tnx30 * 100)) >= 1 ? `${Math.round(Math.abs(i.tnx30 * 100))} basis points` : "less than 1 basis point"} in 30 days`);
     add("macro", 7, "Macro: rates, the dollar, liquidity", [
       r("Dollar index, 30 days", pct(logPct(i.dxy30)), "Yahoo (DX-Y.NYB)", i.macroAt, "not read yet"),
-      r("10-year Treasury yield, 30 days", i.tnx30 == null ? DASH : `${i.tnx30 > 0 ? "+" : ""}${(i.tnx30 * 100).toFixed(0)} bp`, "Yahoo (^TNX)", i.macroAt, "not read yet"),
+      r("10-year Treasury yield, 30 days", i.tnx30 == null ? DASH : `${signedFixed(i.tnx30 * 100, 0)} bp`, "Yahoo (^TNX)", i.macroAt, "not read yet"),
       r("Correlation of daily moves with the dollar, 90 days", i.corrDxy90 == null ? DASH : i.corrDxy90.toFixed(2), "Coinbase and Yahoo", i.macroAt, "fewer than 60 shared days"),
       r("Correlation of daily moves with the Nasdaq, 90 days", i.corrNasdaq90 == null ? DASH : i.corrNasdaq90.toFixed(2), "Coinbase and Yahoo (^IXIC)", i.macroAt, "fewer than 60 shared days"),
       r("Next market-wide date", i.nextMacro ?? DASH, "site calendar", null, "none in 90 days"),

@@ -6,6 +6,7 @@ import { HEADLINE_ONLY, groupByTicker, moveSince, quoteSymbols } from "@/lib/new
 import { dash, useFeed } from "@/components/feed-panel";
 import { ReadAt } from "@/components/ui/read-at";
 import { showingLine } from "@/lib/tabs-upgrade";
+import { signedFixed } from "@/lib/signed-text";
 
 const SHOWN = 5;
 /** Groups shown before "Show every group" (it used to stop at 12 with no word of the rest). */
@@ -72,7 +73,7 @@ export function NewsByTicker({ onOpen }: { onOpen?: (symbol: string) => void } =
                       <a href={i.url} target="_blank" rel="noreferrer" className="text-sm hover:underline">{i.title}</a>
                       <p className="font-mono text-xs text-muted" suppressHydrationWarning>
                         {i.outlet}{i.via !== i.outlet ? ` via ${i.via}` : ""} · {nyTime(i.date)} ET
-                        {b.length ? (mv ? <span className={mv.pct > 0 ? "text-up" : mv.pct < 0 ? "text-down" : ""}>{` · ${mv.pct > 0 ? "+" : ""}${mv.pct.toFixed(2)}% since (${nyTime(mv.fromAt)} to ${nyTime(mv.lastAt)})`}</span> : " · move –: no bar after it, or it predates the bars") : ""}
+                        {b.length ? (mv ? <span className={Number(signedFixed(mv.pct, 2)) > 0 ? "text-up" : Number(signedFixed(mv.pct, 2)) < 0 ? "text-down" : ""}>{` · ${signedFixed(mv.pct, 2)}% since (${nyTime(mv.fromAt)} to ${nyTime(mv.lastAt)})`}</span> : " · move –: no bar after it, or it predates the bars") : ""}
                       </p>
                     </li>
                   );

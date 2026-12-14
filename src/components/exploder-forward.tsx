@@ -8,6 +8,7 @@ import { Fold } from "@/components/ui/fold";
 import { loadSinceDay, type SinceDay } from "@/lib/board-trends.functions";
 import { StockFactsFor } from "@/components/stock-facts";
 import { fmtPct } from "@/components/ui/format";
+import { signedFixed } from "@/lib/signed-text";
 
 // The forward test of the exploder score (register 2026-12-02-exploder-score-forward), for the
 // study page only. Every figure is read from rows the collector and grader wrote, or from
@@ -27,7 +28,7 @@ const money = (x: number) => `$${x.toFixed(x < 2 ? 3 : 2)}`;
 const count = (x: number) => x.toLocaleString("en-US");
 const times = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${x.toFixed(2)}x`);
 const plain = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : x.toFixed(1));
-const points = (x: number | null | undefined, sign = true) => (x == null || !Number.isFinite(x) ? "–" : `${sign && x > 0 ? "+" : ""}${(x * 100).toFixed(1)} pts`);
+const points = (x: number | null | undefined, sign = true) => (x == null || !Number.isFinite(x) ? "–" : `${sign ? signedFixed(x * 100, 1) : signedFixed(x * 100, 1).replace(/^\+/, "")} pts`);
 const when = (iso: string) => new Date(iso).toUTCString().replace(":00 GMT", " UTC");
 
 // tabs3 (12-14): every "Since" cell read "–" (107 of 107) with no reason. The cell now says why it is empty (u10explode2).
