@@ -86,3 +86,33 @@ test("one card layout: a stored stamp with seconds and no zone is read as UTC", 
   assert.equal(freshWords("2026-12-14T11:30:05.123", now), "read 30 min ago");
   assert.equal(freshWords("not a time", now), null);
 });
+
+test("the Kalshi and Polymarket tabs' figure row is built from the board already loaded: counts, the top mover, the most traded, the list's age", async () => {
+  const { betKpis } = await import("./bet-card.ts");
+  const now = Date.parse("2026-12-14T12:00:00Z");
+  const mk = (id: string, event: string, outcome: string, changeDay: number | null, dollarsDay: number) => ({ venue: "kalshi", id, event, outcome, changeDay, dollarsDay });
+  const board = {
+    venue: "kalshi",
+    asOf: "2026-12-14T11:40:00Z",
+    subjects: [
+      { subject: "Sports", n: 900, filters: { closing: 40, tight: 1, traded: 1, matched: 12, model: 0 } },
+      { subject: "Politics", n: 100, filters: { closing: 2, tight: 1, traded: 1, matched: 30, model: 0 } },
+    ],
+    lead: { movers: [mk("A", "Fed decision in January?", "Cut 25bps", -0.123, 5000)], fresh: [], closing: [], volume: [mk("B", "Lakers vs Celtics", "Lakers", 0.01, 2_400_000)] },
+  };
+  const k = betKpis(board, now);
+  assert.deepEqual(k.map((x) => x.key), ["open", "closing", "both", "mover", "volume", "age"]);
+  assert.equal(k[0].value, "1,000");
+  assert.equal(k[1].value, "42");
+  assert.equal(k[2].value, "42");
+  assert.equal(k[3].value, "−12 pts");
+  assert.equal(k[3].sub, "Fed decision in January?: Cut 25bps");
+  assert.equal(k[4].value, "$2.4M");
+  assert.equal(k[4].sub, "Lakers vs Celtics: Lakers");
+  assert.equal(k[5].value, "20 min ago");
+  // An empty board still draws the counts, with "–" where a list is empty, and no age when the list was never read.
+  const empty = betKpis({ venue: "polymarket", asOf: null, subjects: [], lead: { movers: [], fresh: [], closing: [], volume: [] } }, now);
+  assert.equal(empty.find((x) => x.key === "mover")!.value, "–");
+  assert.equal(empty.find((x) => x.key === "age")!.value, "–");
+  assert.equal(empty[0].value, "0");
+});
