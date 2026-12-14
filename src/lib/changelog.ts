@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Dividends: REIT, BDC and MLP labels, a size filter, and payout ratios for more payers",
+    changes: [
+      { kind: "feature", text: "Every Dividends list marks property trusts (REIT), business development companies (BDC, listed lenders) and partnerships (MLP), explains in the row's drawer how each pays, and can be filtered to one of them, to ordinary companies only, or by market value." },
+      { kind: "fix", text: "A homebuilder or property manager in the Real Estate sector, and a company merely named \"Partners\", no longer read \"payout ratio not comparable\": only real estate investment trusts and true partnerships do." },
+      { kind: "data", text: "The server's weekly read of company filings now gives dividend payers one place in every five, so the payout ratios fill in on more rows (before, the Under $10 companies went first and few payers were reached)." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Dividends: a safety score, shown with its parts and labelled untested",
     changes: [
       { kind: "feature", text: "A new Dividends list, Safest payers, scores each payer from 0 to 100 on five parts, each shown in its own column: dividends against profit, dividends against free cash flow, debt against operating profit, years without a cut, and the latest payments. The points are fixed and stated on the page. A part with no figure is left out, not counted as zero; funds are not scored, and property trusts and partnerships are scored without the profit and cash-flow parts. A row's drawer lists the parts with the company's own figures." },

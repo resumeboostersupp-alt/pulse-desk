@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadDividendDetail, loadDividends, type DividendDetail, type DividendsLoad, type DivRow } from "@/lib/dividends.functions";
-import { DESCRIPTIVE, NO_FILTERS, STREAK_BANDS, TRAP_LABEL, TR_CONVENTION, YIELD_BANDS, passes, streakText, trapText, type DivFilters, type Freq, type Structure, type TrapCode, type YieldBand } from "@/lib/dividends";
+import { CAP_BANDS, DESCRIPTIVE, FORM_LABEL, FORM_TEXT, NO_FILTERS, STREAK_BANDS, TRAP_LABEL, TR_CONVENTION, YIELD_BANDS, passes, streakText, trapText, type CapBand, type DivFilters, type Form, type Freq, type Structure, type TrapCode, type YieldBand } from "@/lib/dividends";
 import { View } from "@/components/ui/page-views";
 import { WindowedTable } from "@/components/ui/windowed-table";
 import { DetailDrawer } from "@/components/ui/detail-drawer";
@@ -122,7 +122,7 @@ function Table({ def, rows, onOpen, day }: { def: ViewDef; rows: readonly DivRow
       <div className="mt-1 text-sm text-muted">{def.what}</div>
       <div className="mt-2 flex items-center justify-end gap-2 text-xs">
         <span className="text-muted">{n0(shown.length)} shown</span>
-        <CsvButton name={`dividends-${def.k}-${day}`} header={[...def.cols.map((c) => c.label), "Sector", "Structure", "Close of", "Payments read on"]} rows={shown.map((r) => [...def.cols.map((c) => (c.csv ? c.csv(r) : c.value(r))), r.sec, r.kind, r.pDay, r.asOf])} />
+        <CsvButton name={`dividends-${def.k}-${day}`} header={[...def.cols.map((c) => c.label), "Sector", "Structure", "Legal structure", "Market value ($M)", "Close of", "Payments read on"]} rows={shown.map((r) => [...def.cols.map((c) => (c.csv ? c.csv(r) : c.value(r))), r.sec, r.kind, r.form ?? "", r.cap ?? "", r.pDay, r.asOf])} />
       </div>
       <div className="mt-2">
         <WindowedTable
@@ -150,6 +150,7 @@ function Table({ def, rows, onOpen, day }: { def: ViewDef; rows: readonly DivRow
                   <td key="s" className="whitespace-nowrap py-1.5 pr-3">
                     <button type="button" onClick={(e) => { e.stopPropagation(); onOpen(r.s, shown); }} aria-label={`${r.s}: open its dividend history`} className="font-mono font-semibold text-fg underline decoration-border underline-offset-2 hover:decoration-fg">{r.s}</button>
                     {r.kind !== "Stock" && <span className="ml-1 rounded bg-primary/15 px-1 text-[10px] text-fg">{r.kind}</span>}
+                    {r.form && <span className="ml-1 rounded bg-primary/15 px-1 text-[10px] text-fg" title={FORM_TEXT[r.form]}>{r.form}</span>}
                   </td>
                 ) : (
                   <td key={col.key} className={`py-1.5 pr-3 ${col.right ? "whitespace-nowrap text-right font-mono" : ""} ${hide(col.key)}`}>{col.cell(r)}</td>
@@ -253,6 +254,12 @@ function Detail({ row }: { row: DivRow }) {
           <p className="mt-1 text-[11px] text-muted">Source: {d.source}, read {d.readAt?.slice(0, 10) ?? "–"}{d.currency && d.currency !== "USD" ? `; amounts in ${d.currency}` : ""}. Amounts are on today&apos;s share basis (earlier payments are restated for later splits).{d.splits.length ? ` Splits in the window: ${d.splits.map((x) => x.day).join(", ")}.` : ""}</p>
         </section>
       )}
+      {row.form && (
+        <section data-testid="dividends-structure">
+          <h3 className="mb-1 text-sm font-semibold">{FORM_LABEL[row.form]}</h3>
+          <p className="text-xs text-muted">{FORM_TEXT[row.form]}</p>
+        </section>
+      )}
       <section>
         <h3 className="mb-1 text-sm font-semibold">Cash to shareholders and what covered it (SEC filings)</h3>
         {s?.sec ? (
@@ -299,7 +306,7 @@ function Detail({ row }: { row: DivRow }) {
 /** The score's five parts with their points and their own figures, worked from the stored summary (pure, no request). */
 function SafetyParts({ row, summary }: { row: DivRow; summary: DividendDetail["summary"] }) {
   if (!summary) return null;
-  const sf = safety(summary, { name: row.n, sector: row.sec, kind: row.kind });
+  const sf = safety(summary, { name: row.n, sector: row.sec, kind: row.kind, form: row.form });
   if (!sf.parts.length) return null;
   return (
     <section data-testid="dividends-safety-parts">
@@ -419,6 +426,14 @@ export function DividendsTab() {
               <option value="ADR">ADRs</option>
               <option value="Fund">Funds</option>
             </select>
+            <select value={filters.form} onChange={(e) => set({ form: e.target.value as DivFilters["form"] })} aria-label="Legal structure" className="min-h-8 rounded-md border border-border bg-surface px-1.5">
+              <option value="">Any structure</option>
+              <option value="plain">Ordinary companies</option>
+              {(["REIT", "BDC", "MLP"] as const).map((f: Form) => (<option key={f} value={f}>{FORM_LABEL[f]}</option>))}
+            </select>
+            <select value={filters.cap} onChange={(e) => set({ cap: e.target.value as CapBand })} aria-label="Market value" className="min-h-8 rounded-md border border-border bg-surface px-1.5">
+              {CAP_BANDS.map(([k, label]) => (<option key={k} value={k}>{label}</option>))}
+            </select>
             <select value={filters.freq} onChange={(e) => set({ freq: e.target.value as "" | Freq })} aria-label="How often it pays" className="min-h-8 rounded-md border border-border bg-surface px-1.5">
               <option value="">Any rhythm</option>
               {(["monthly", "quarterly", "twice a year", "yearly", "weekly", "irregular"] as const).map((f) => (<option key={f} value={f}>Pays {f}</option>))}
@@ -454,6 +469,7 @@ export function DividendsTab() {
             <li><span className="text-fg">Total return.</span> {TR_CONVENTION} With month bars the reinvestment price is the month&apos;s close, not the ex-day&apos;s, so a figure can differ slightly from one worked on daily prices.</li>
             <li><span className="text-fg">Survivorship.</span> A company that was delisted or went bankrupt is not in the store, so the long-span rankings contain only companies that are still listed.</li>
             <li><span className="text-fg">Dollars paid, payout ratios.</span> From the company&apos;s own 10-Q and 10-K filings at the SEC, as stored by the site&apos;s weekly read: dividends paid and buybacks (cash-flow statement), net income, and free cash flow (cash from operations less capital spending). Funds, property trusts and partnerships read &quot;not comparable&quot;: they pay from cash measures the site does not store.</li>
+            <li><span className="text-fg">Structure labels and size.</span> REIT: the exchange lists the company under real estate investment trusts, or its name says so. MLP: the name carries the legal form of a partnership (L.P., LP, limited partner units); a company merely named &quot;Partners&quot; is an ordinary company. BDC: a hand list of US-listed business development companies written down 2026-12-14, or &quot;BDC&quot; in the name. A REIT or MLP payout ratio reads &quot;not comparable&quot;; a BDC&apos;s is shown on profit as filed. Market value is the figure in the site&apos;s stock lists; listings outside them read &quot;size not on file&quot;.</li>
             <li><span className="text-fg">Two sources compared.</span> Where a filing gives dividends declared per share, it is compared with the stored payments over the same twelve months. Declared and ex-dividend dates fall in different periods, so a gap of up to one payment counts as agreement; a larger one is marked &quot;differ&quot; in the Biggest payers list and explained in the row.</li>
             <li><span className="text-fg">Flags.</span> Price fell: a trailing yield of 6% or more with the price down 30% or more over twelve complete months. Payment cut: the latest regular payment is over 2% below the one before. Payment overdue: none for over 1.6 times the usual gap plus 20 days. Gap in payments: a long silence in the last three years after which payments came back at about the old size, which is either a dividend that was stopped and restarted or payments missing from the source; the tab cannot tell which, so the figures that span it are flagged. One-off payment: 30% or more of the twelve months&apos; cash was one-off. Pays more than it earns: dividends above both net income and free cash flow, or paid in a loss. Check the figure: a trailing yield of 25% or more.</li>
             <li><span className="text-fg">Safety score (untested).</span> Five fixed parts, shown on every row: dividends over profit ({SAFETY_MAX.earnings} points at 50% or less, 20 up to 75%, 10 up to 100%), over free cash flow ({SAFETY_MAX.cash}, 17, 8), net debt over a year&apos;s operating profit ({SAFETY_MAX.debt} for net cash or 1.5 times or less, 8 up to 3 times), complete years without a cut ({SAFETY_MAX.record} for 10 or more, 14 for 5, 8 for 3, 4 for 1) and the latest payments ({SAFETY_MAX.recent} on rhythm, 5 when amounts vary, 0 after a cut or when overdue). The score is the points earned over the points that could be judged; it needs at least one SEC part. {SAFETY_LACKS} Registered test {SAFETY_CUT_TEST}: from the first month the table is built after this change, each payer is written down once a month with its score and parts, and the score is judged in July 2028 on whether low scores were followed by cuts within twelve months more often than high ones. Until then it is labelled untested.</li>

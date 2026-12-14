@@ -6,6 +6,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  BDC_SYMBOLS, CAP_BANDS, FORM_TEXT, capBand, formOf,
   NO_FILTERS, PER_YEAR, buildRow, chartUrl, firstWholeYear, growth, monthAdd, parseChart, passes, payoutNotComparable, readOrder, returnsOver, rhythm, secSide,
   streakText, summarise, trapText, traps, viewCounts, yearRates, yahooSymbol,
   type DivEvent, type ListingInfo, type MonthBar, type SecInput,
@@ -315,4 +316,39 @@ test("the filters: sector, structure, rhythm, yield, streak, flags and search; t
   assert.equal(passes(row, { ...NO_FILTERS, search: "zzz" }), false);
   assert.deepEqual([streakText(0, false), streakText(7, false), streakText(10, true)], ["–", "7", "10+"]);
   assert.deepEqual([row.streak, row.streakPlus], [10, true]);
+});
+
+test("stage C: structure labels (REIT, BDC, MLP) from the exchange's industry, the legal form in the name and the BDC list; market value bands", () => {
+  const stock = (name: string, extra: Partial<ListingInfo> = {}): ListingInfo => ({ name, sector: "", kind: "Stock", ...extra });
+  assert.equal(formOf(stock("Realty Income Corporation")), "REIT");
+  assert.equal(formOf(stock("AGNC Investment Corp.", { ind: "Real Estate Investment Trusts" })), "REIT", "the exchange's industry");
+  assert.equal(formOf(stock("Ares Capital Corporation"), "ARCC"), "BDC");
+  assert.equal(formOf(stock("Golub Capital BDC Inc.")), "BDC", "BDC in the name");
+  assert.equal(formOf(stock("Enterprise Products Partners L.P.")), "MLP");
+  assert.equal(formOf(stock("MPLX LP Common Units Representing Limited Partner Interests")), "MLP");
+  // "Partners" alone names corporations; a homebuilder in the Real Estate sector is not a property trust.
+  for (const n of ["PJT Partners Inc.", "Surgery Partners Inc.", "Coca-Cola Europacific Partners plc", "Construction Partners Inc."]) assert.equal(formOf(stock(n)), null, n);
+  assert.equal(formOf(stock("Some Homes Inc.", { sector: "Real Estate", ind: "Homebuilding" })), null);
+  assert.equal(payoutNotComparable(stock("Some Homes Inc.", { sector: "Real Estate", ind: "Homebuilding" })), null, "a homebuilder keeps its payout ratio");
+  assert.equal(payoutNotComparable(stock("PJT Partners Inc.")), null, "a corporation named Partners keeps its payout ratio");
+  assert.equal(payoutNotComparable(stock("Ares Capital Corporation"), "ARCC"), null, "a BDC's payout is shown on profit as filed");
+  assert.equal(formOf({ name: "An Income Fund", kind: "Fund" }), null, "a fund carries no structure label");
+  assert.equal(formOf({ name: "Enterprise Products Partners L.P.", kind: "Stock", form: null }), null, "a label already worked out is kept");
+  assert.ok(BDC_SYMBOLS.size >= 30 && [...BDC_SYMBOLS].every((s) => /^[A-Z]{2,5}$/.test(s)));
+  for (const f of ["REIT", "BDC", "MLP"] as const) assert.ok(FORM_TEXT[f].length > 80);
+  // The row carries the label and size; filters by structure and size.
+  const flat = bars("2014-10", "2026-12", () => 20);
+  const s = summarise({ months: flat, events: quarterly(2015, 2026, () => 0.3), today: TODAY });
+  const bdc = buildRow("ARCC", s, stock("Ares Capital Corporation", { cap: 15_000 }), { close: 20, day: "2026-12-11" });
+  const plain = buildRow("STDY", s, { ...STOCK, cap: 1_200 }, { close: 20, day: "2026-12-11" });
+  assert.deepEqual([bdc.form, bdc.cap, plain.form, plain.cap], ["BDC", 15_000, null, 1_200]);
+  assert.equal(passes(bdc, { ...NO_FILTERS, form: "BDC" }), true);
+  assert.equal(passes(plain, { ...NO_FILTERS, form: "BDC" }), false);
+  assert.equal(passes(plain, { ...NO_FILTERS, form: "plain" }), true);
+  assert.equal(passes(bdc, { ...NO_FILTERS, form: "plain" }), false);
+  assert.equal(passes(bdc, { ...NO_FILTERS, cap: "large" }), true);
+  assert.equal(passes(plain, { ...NO_FILTERS, cap: "small" }), true);
+  assert.equal(passes({ ...plain, cap: undefined }, { ...NO_FILTERS, cap: "none" }), true, "a table built before stage C: size not on file");
+  assert.deepEqual([capBand(250_000), capBand(10_000), capBand(2_000), capBand(1_999), capBand(null), capBand(0)], ["mega", "large", "mid", "small", "none", "none"]);
+  assert.equal(CAP_BANDS[0][0], "");
 });

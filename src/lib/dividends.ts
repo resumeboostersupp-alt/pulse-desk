@@ -489,16 +489,71 @@ export type DivRow = {
    * it in, so this file does not import the score.
    */
   sc: number | null; scp: Array<number | null> | null;
+  /** Structure label (REIT, BDC, MLP) and market value in $ millions (optional: a table built before stage C has neither). */
+  form?: Form | null; cap?: number | null;
 };
 
-export type ListingInfo = { name: string; sector: string; kind: Structure };
+/**
+ * `ind`: the exchange's industry (the site's stock lists); `cap`: market value in $ millions (same lists); `form`: the
+ * structure label when already worked out (the page passes the row's own, so it never works it out differently).
+ */
+export type ListingInfo = { name: string; sector: string; kind: Structure; ind?: string; cap?: number | null; form?: Form | null };
 
-/** Why a payout ratio on earnings or free cash flow does not describe this listing. */
-export function payoutNotComparable(info: ListingInfo): string | null {
-  if (info.kind === "Fund") return "A fund passes on what its holdings pay; it has no earnings or free cash flow of its own.";
-  if (/real estate/i.test(info.sector) || /\b(REIT|Realty|Properties Trust|Property Trust)\b/i.test(info.name)) return "Payout ratio not comparable for this structure: property trusts pay from funds from operations, which the site does not store.";
-  if (/\b(L\.?P\.?|Partners)\b/.test(info.name)) return "Payout ratio not comparable for this structure: partnerships pay from distributable cash flow, which the site does not store.";
+/**
+ * A payer whose legal structure makes it pay differently from an ordinary company (dividends stage C, 2026-12-14):
+ * REIT (a property trust: must pay out most of its taxable income, pays from funds from operations), BDC (a business
+ * development company: a listed lender that must pay out most of its taxable income, pays from net investment
+ * income), MLP (a partnership: pays "distributions" from distributable cash flow, with a K-1 tax form, not a 1099).
+ */
+export type Form = "REIT" | "BDC" | "MLP";
+export const FORM_LABEL: Readonly<Record<Form, string>> = { REIT: "REIT (property trust)", BDC: "BDC (listed lender)", MLP: "MLP (partnership)" };
+export const FORM_TEXT: Readonly<Record<Form, string>> = {
+  REIT: "A real estate investment trust must pay out most of its taxable income, and pays from funds from operations (profit with property depreciation added back), which the site does not store. Its payout ratio on profit or free cash flow is not comparable with an ordinary company's.",
+  BDC: "A business development company is a listed lender to smaller companies. It must pay out most of its taxable income, so its payments rise and fall with its lending income, and specials are common. Its payout is shown on profit as filed; its own measure, net investment income, is not stored.",
+  MLP: "A master limited partnership pays distributions from distributable cash flow, which the site does not store, so its payout ratio is not comparable. Holders get a K-1 tax form, not a 1099, and the units can complicate tax-advantaged accounts.",
+};
+/**
+ * US-listed business development companies, written down 2026-12-14 from the builder's own list and checked only
+ * against the names in the site's stock lists (no outside read). A listing with "BDC" in its name counts too. A BDC
+ * missing here is simply labelled a stock: the label is a reading aid, not a filter on any figure.
+ */
+export const BDC_SYMBOLS: ReadonlySet<string> = new Set([
+  "ARCC", "BXSL", "OBDC", "FSK", "MAIN", "GBDC", "HTGC", "TSLX", "OCSL", "PSEC", "GSBD", "NMFC", "CSWC", "TCPC", "SLRC",
+  "BBDC", "CGBD", "TRIN", "HRZN", "PFLT", "PNNT", "GAIN", "GLAD", "FDUS", "MFIC", "CCAP", "BCSF", "PSBD", "MSDL", "NCDL",
+  "OFS", "SAR", "WHF", "MRCC", "SCM", "TPVG", "GECC", "RAND", "OXSQ", "KBDC",
+]);
+const EXCHANGE_REIT = "Real Estate Investment Trusts";
+
+/** The structure label from the listing's own name, the exchange's industry and the BDC list; null for an ordinary company or a fund. */
+export function formOf(info: Pick<ListingInfo, "name" | "kind" | "ind" | "form">, symbol = ""): Form | null {
+  if (info.form !== undefined) return info.form;
+  if (info.kind === "Fund") return null;
+  if (BDC_SYMBOLS.has(symbol.toUpperCase()) || /\bBDC\b/.test(info.name)) return "BDC";
+  if (info.ind === EXCHANGE_REIT || /\b(REIT|Realty|Properties Trust|Property Trust)\b/i.test(info.name)) return "REIT";
+  // The legal form in the name ("L.P.", "LP", "Limited Partner"): "Partners" alone also names corporations ("PJT Partners Inc.").
+  if (/\bL\.P\.?(?=\s|$|,)|\bLP\b|Limited Partner/.test(info.name)) return "MLP";
   return null;
+}
+
+/**
+ * Why a payout ratio on earnings or free cash flow does not describe this listing. Stage C (2026-12-14, before any
+ * dividend mark was written): the structure comes from formOf, so a homebuilder or property manager in the Real Estate
+ * sector keeps its payout ratio, and a corporation named "... Partners Inc." is no longer read as a partnership.
+ */
+export function payoutNotComparable(info: ListingInfo, symbol = ""): string | null {
+  if (info.kind === "Fund") return "A fund passes on what its holdings pay; it has no earnings or free cash flow of its own.";
+  const form = formOf(info, symbol);
+  if (form === "REIT") return "Payout ratio not comparable for this structure: property trusts pay from funds from operations, which the site does not store.";
+  if (form === "MLP") return "Payout ratio not comparable for this structure: partnerships pay from distributable cash flow, which the site does not store.";
+  return null;
+}
+
+/** Market value bands for the page's filter ($ millions, the site's stock lists' own figure). */
+export type CapBand = "" | "mega" | "large" | "mid" | "small" | "none";
+export const CAP_BANDS: ReadonlyArray<[CapBand, string]> = [["", "Any size"], ["mega", "Over $200B"], ["large", "$10B to $200B"], ["mid", "$2B to $10B"], ["small", "Under $2B"], ["none", "Size not on file"]];
+export function capBand(capM: number | null | undefined): Exclude<CapBand, ""> {
+  if (capM == null || !(capM > 0)) return "none";
+  return capM >= 200_000 ? "mega" : capM >= 10_000 ? "large" : capM >= 2_000 ? "mid" : "small";
 }
 
 export function traps(s: DivSummary, yT: number | null, info: ListingInfo): TrapCode[] {
@@ -528,7 +583,8 @@ export function trapText(code: TrapCode, row: Pick<DivRow, "yT" | "ttm" | "speci
   }
 }
 
-export function buildRow(symbol: string, s: DivSummary, info: ListingInfo, quote: { close: number; day: string }, safe: { sc: number | null; scp: Array<number | null> | null } = { sc: null, scp: null }): DivRow {
+export function buildRow(symbol: string, s: DivSummary, infoIn: ListingInfo, quote: { close: number; day: string }, safe: { sc: number | null; scp: Array<number | null> | null } = { sc: null, scp: null }): DivRow {
+  const info: ListingInfo = { ...infoIn, form: formOf(infoIn, symbol) };
   const yT = s.ttm > 0 && quote.close > 0 ? s.ttm / quote.close : null;
   const nc = payoutNotComparable(info);
   const loss = !!s.sec && (s.sec.lossEarnings || s.sec.lossFcf);
@@ -555,6 +611,7 @@ export function buildRow(symbol: string, s: DivSummary, info: ListingInfo, quote
     traps: traps(s, yT, info),
     asOf: s.asOf, through: s.through,
     sc: safe.sc, scp: safe.scp,
+    form: info.form ?? null, cap: info.cap != null && info.cap > 0 ? info.cap : null,
   };
 }
 
@@ -614,8 +671,8 @@ export const dividendsNote = (read: number, payers: number, failed: number, tota
 // ------------------------------------------------------------------ the page's filters
 
 export type YieldBand = "any" | "2" | "4" | "6" | "8";
-export type DivFilters = { search: string; sector: string; kind: "" | Structure; freq: "" | Freq; yieldMin: YieldBand; streakMin: number; flags: "all" | "flagged" | "clean" };
-export const NO_FILTERS: DivFilters = { search: "", sector: "", kind: "", freq: "", yieldMin: "any", streakMin: 0, flags: "all" };
+export type DivFilters = { search: string; sector: string; kind: "" | Structure; form: "" | Form | "plain"; cap: CapBand; freq: "" | Freq; yieldMin: YieldBand; streakMin: number; flags: "all" | "flagged" | "clean" };
+export const NO_FILTERS: DivFilters = { search: "", sector: "", kind: "", form: "", cap: "", freq: "", yieldMin: "any", streakMin: 0, flags: "all" };
 export const YIELD_BANDS: ReadonlyArray<[YieldBand, string]> = [["any", "Any yield"], ["2", "Yield 2% or more"], ["4", "Yield 4% or more"], ["6", "Yield 6% or more"], ["8", "Yield 8% or more"]];
 export const STREAK_BANDS: ReadonlyArray<[number, string]> = [[0, "Any streak"], [1, "Raised last year"], [3, "3+ years of raises"], [5, "5+ years of raises"], [10, "10+ years of raises"]];
 
@@ -623,6 +680,9 @@ export const STREAK_BANDS: ReadonlyArray<[number, string]> = [[0, "Any streak"],
 export function passes(r: DivRow, f: DivFilters): boolean {
   if (f.sector && r.sec !== f.sector) return false;
   if (f.kind && r.kind !== f.kind) return false;
+  // "plain": an ordinary company (a stock or ADR with no structure label).
+  if (f.form && (f.form === "plain" ? r.kind === "Fund" || !!r.form : r.form !== f.form)) return false;
+  if (f.cap && capBand(r.cap) !== f.cap) return false;
   if (f.freq && r.freq !== f.freq) return false;
   if (f.yieldMin !== "any" && !(r.yT != null && r.yT >= Number(f.yieldMin) / 100)) return false;
   if (f.streakMin > 0 && r.streak < f.streakMin) return false;

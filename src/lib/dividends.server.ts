@@ -20,7 +20,7 @@
 import type { Sql } from "./db.ts";
 import { politeFetch } from "./polite-fetch.ts";
 import {
-  PASS_MS, PER_PASS, RETRY_FAILED_DAYS, SOURCE_YAHOO, VIEW_KEY, buildRow, chartUrl, dividendsNote, parseChart, readOrder, rhythm, summarise, viewCounts,
+  PASS_MS, PER_PASS, RETRY_FAILED_DAYS, SOURCE_YAHOO, VIEW_KEY, buildRow, chartUrl, formOf, dividendsNote, parseChart, readOrder, rhythm, summarise, viewCounts,
   type DivEvent, type DivRow, type DivSummary, type DivView, type ListingInfo, type MonthBar, type Payment, type ReadState, type SecInput, type Structure,
 } from "./dividends.ts";
 import { markRow, safety, safetyCols, type DividendMark } from "./dividend-safety.ts";
@@ -60,7 +60,7 @@ async function listingsDefault(sql: Sql): Promise<Map<string, ListingInfo>> {
   for (const m of [...cheapUniverse.markets, ...universe.markets]) {
     const s = listingSymbol(m.s);
     const had = out.get(s);
-    out.set(s, { name: had?.name || m.n, sector: m.sec || had?.sector || "", kind: had?.kind ?? "Stock" });
+    out.set(s, { name: had?.name || m.n, sector: m.sec || had?.sector || "", kind: had?.kind ?? "Stock", ind: m.ind || had?.ind, cap: Math.max(m.cap || 0, had?.cap ?? 0) || null });
   }
   return out;
 }
@@ -113,7 +113,8 @@ export async function buildDividendsView(sql: Sql, nowMs: number = Date.now(), d
   for (const p of payers) {
     const q = quotes.rows[p.symbol];
     if (!q || !(q[0] > 0)) continue;
-    const i = info.get(p.symbol) ?? { name: p.symbol, sector: "", kind: "Stock" as Structure };
+    const i0 = info.get(p.symbol) ?? { name: p.symbol, sector: "", kind: "Stock" as Structure };
+    const i: ListingInfo = { ...i0, form: formOf(i0, p.symbol) };
     const summary = asJson<DivSummary>(p.summary);
     const sf = safety(summary, i);
     const row = buildRow(p.symbol, summary, i, { close: q[0], day: quotes.day }, safetyCols(sf));
