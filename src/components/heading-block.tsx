@@ -38,7 +38,7 @@ function stateCoverage(state: MarketState): string | null {
   return parts.length ? `On history the stock range held ${parts.join(" and ")} on ${state} days.` : null;
 }
 
-export function HeadingBlock({ symbol, market, className = "" }: { symbol?: string; market?: string; className?: string }) {
+export function HeadingBlock({ symbol, market, className = "", rangeAbove = false }: { symbol?: string; market?: string; className?: string; /** The page already leads with the range (nextlevel bet 9): say so here instead of drawing it twice. */ rangeAbove?: boolean }) {
   const load = useServerFn(loadHeading);
   const [v, setV] = useState<HeadingView | null | undefined>(undefined);
   useEffect(() => {
@@ -62,7 +62,7 @@ export function HeadingBlock({ symbol, market, className = "" }: { symbol?: stri
         </div>
         <div>
           <p className="text-xs uppercase tracking-wider text-muted">Range</p>
-          {symbol ? <StockRangeLine symbol={symbol} /> : market ? <AssetRangeLine market={market} /> : null}
+          {rangeAbove ? <p className="text-sm text-muted">Shown at the top of this page, under the price.</p> : symbol ? <StockRangeLine symbol={symbol} /> : market ? <AssetRangeLine market={market} /> : null}
         </div>
         {symbol && (
           <div>

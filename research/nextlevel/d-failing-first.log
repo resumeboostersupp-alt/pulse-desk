@@ -1,0 +1,25 @@
+<worktree>/src/lib/nextlevel-range.test.ts:7
+import { MARKET_ORDER, marketBlocks, rangeSourceFor } from "./market-layout.ts";
+                                     ^^^^^^^^^^^^^^
+SyntaxError: The requested module './market-layout.ts' does not provide an export named 'rangeSourceFor'
+    at #asyncInstantiate (node:internal/modules/esm/module_job:319:21)
+    at async ModuleJob.run (node:internal/modules/esm/module_job:422:5)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:655:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v25.6.1
+✖ src/lib/nextlevel-range.test.ts (48.038208ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 51.419292
+
+✖ failing tests:
+
+test at src/lib/nextlevel-range.test.ts:1:1
+✖ src/lib/nextlevel-range.test.ts (48.038208ms)
+  'test failed'

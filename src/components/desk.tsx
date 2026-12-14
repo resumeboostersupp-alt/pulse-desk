@@ -12,6 +12,7 @@ import { WindowedTable } from "@/components/ui/windowed-table";
 import { DeskCard, DeskGrid, DeskLayoutProvider } from "@/components/ui/desk-grid";
 import { DensityToggle, MyDesk, renderDeskCard, type DeskCardDef } from "@/components/my-desk";
 import { TabOpenCounter } from "@/components/tab-open-counter";
+import { RangeFirst } from "@/components/range-first";
 import { ServiceWorkerSetup } from "@/components/service-worker-setup";
 import { KpiRow } from "@/components/ui/kpi-row";
 import { boardKpis } from "@/components/board-kpis";
@@ -2153,8 +2154,9 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
               {!selected && <p className="text-sm text-muted">Pick a market.</p>}
               {selected && (
                 <>
-                  {/* uiux7: one fixed order for every market page (src/lib/market-layout.ts): header, facts, chart, key
-                      figures, the up-or-down line, then the evidence blocks; the sub-tabs close the page. */}
+                  {/* uiux7: one fixed order for every market page (src/lib/market-layout.ts); nextlevel bet 9: header, facts,
+                      the passed range, chart, key figures, where prices are heading, the up-or-down line, then the
+                      evidence blocks; the sub-tabs close the page. */}
                   {marketBlocks(selected.kind, { fund: fundHere }).map((block) => (
                     <Fragment key={block}>
                       {block === "header" ? (
@@ -2222,6 +2224,8 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                           }}
                           compareState={compareSeries}
                         />
+                      ) : block === "range" ? (
+                        <RangeFirst kind={selected.kind} id={selected.id} symbol={selected.symbol} fund={fundHere} />
                       ) : block === "chart" ? (
                         <div className="mb-4">
                           <PriceChart
@@ -2314,7 +2318,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                         {/* models5 stage B: "Where prices are heading" (direction only from a passed test, the conformal range of stage A, the swing forecast, the market state). */}
                         {selected.kind === "equity" && !fundHere && (
                           <div className="mb-4">
-                            <Suspense fallback={null}><HeadingBlock symbol={selected.symbol} /></Suspense>
+                            <Suspense fallback={null}><HeadingBlock symbol={selected.symbol} rangeAbove /></Suspense>
                           </div>
                         )}
                         </>

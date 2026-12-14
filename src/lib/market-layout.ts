@@ -4,12 +4,15 @@
 // Display only: which blocks a kind shows is unchanged from before (desk.tsx's own conditions, moved here); only the
 // order is fixed. Pure, tested in market-layout.test.ts.
 
+import { marketFor } from "./ranges.ts";
+
 export type MarketKind = "equity" | "crypto" | "fx" | "futures";
 
 export type MarketBlock =
   | "header" // kind word, symbol and name, watch / hold, price with change, age and source
   | "facts" // kind · exchange · currency, sector, next earnings, share, compare-with
   | "chart"
+  | "range" // nextlevel bet 9: the passed range forecast (how far, not which way), under the price
   | "figures" // one key-figures grid: ranges, volume, this year, size, 52-week closes, averages, swing, Key figures card
   | "lead" // the up-or-down answer of the header test
   | "heading" // models5 "Where prices are heading" (stocks, not funds)
@@ -17,7 +20,19 @@ export type MarketBlock =
   | "related" // related tickers (any equity with peers or a sector fund)
   | "parts"; // the sub-tabs: signals and tests, company, flows, context and news
 
-export const MARKET_ORDER: readonly MarketBlock[] = ["header", "facts", "chart", "figures", "lead", "heading", "growth", "related", "parts"];
+// nextlevel bet 9 (integrator go 2026-12-14): the page leads with what passed a test, the range, under the price and
+// its facts; the up-or-down line (no tested direction) follows "Where prices are heading".
+export const MARKET_ORDER: readonly MarketBlock[] = ["header", "facts", "range", "chart", "figures", "heading", "lead", "growth", "related", "parts"];
+
+/**
+ * The passed range a market page leads with: a stock's own conformal range (2026-12-12-m5-conformal-stocks-history),
+ * or for a fund, coin, currency pair or future the asset range (2026-12-12-m5-conformal-assets-history) where its
+ * market is one of those tested. Null: no passed range for this market, and nothing is drawn.
+ */
+export function rangeSourceFor(kind: MarketKind, { fund, id }: { fund: boolean; id: string }): "stock" | "asset" | null {
+  if (kind === "equity" && !fund && !id.startsWith("^")) return "stock";
+  return marketFor(id) ? "asset" : null;
+}
 
 /** The blocks a market page draws, in the fixed order. */
 export function marketBlocks(kind: MarketKind, { fund }: { fund: boolean }): MarketBlock[] {

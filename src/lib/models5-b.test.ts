@@ -110,7 +110,7 @@ test("the block's source: direction only from a passed try, inputs named, surviv
   assert.match(src, /Moved this reading most/);
   assert.match(src, /SURVIVOR_LIMIT/);
   const desk = readFileSync(new URL("../components/desk.tsx", import.meta.url), "utf8");
-  assert.match(desk, /<HeadingBlock symbol=\{selected\.symbol\} \/>/);
+  assert.match(desk, /<HeadingBlock symbol=\{selected\.symbol\} (rangeAbove )?\/>/, "nextlevel bet 9: the market page passes rangeAbove (the range leads the page)");
 });
 
 // ------------------------------------------------------------------ the store
