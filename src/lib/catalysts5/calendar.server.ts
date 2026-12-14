@@ -181,7 +181,7 @@ export async function justHappened72(sql: Sql, nowMs = Date.now()): Promise<Just
   // identified news and filing items (catalyst identifier)
   try {
     const { catalystIndex } = await import("../catalyst-id.server.ts");
-    const idx = await catalystIndex(sql, nowMs);
+    const idx = await catalystIndex(undefined, nowMs); // no sql: the identifier keeps a 5-minute copy for page views
     for (const c of Object.values(idx.bySymbol)) {
       if (!c.day || c.day < sinceDay || c.type === "solicitation") continue;
       const t = typeOfIdentified(c.type, c.subtype);
