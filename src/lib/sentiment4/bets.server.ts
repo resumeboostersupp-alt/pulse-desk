@@ -257,3 +257,75 @@ export async function scoringStatus(sql: Sql, now: number): Promise<{ lastRunAt:
   const last = r?.last ?? null;
   return { lastRunAt: last, ageHours: last ? Math.round(((now - Date.parse(last)) / 3600_000) * 10) / 10 : null, runsDay: r?.runs ?? 0, scoredDay: r?.scored ?? 0, failedDay: r?.failed ?? 0, latencyP50H: r?.p50 == null ? null : Number(r.p50), moods: m?.n ?? 0, model: modelKey(), approved: MODEL_CONFIG.approved };
 }
+
+// ------------------------------------------------------------------ stage b: the Bets view, lineage and the coverage alarm
+
+export type MoodBoardRow = { venue: string; eventId: string; event: string; category: string; outcome: string; word: string; line: string; n: number; newToday: number; buzz: number | null; price: number | null; changeDay: number | null; url: string };
+export type MoodBoard = { at: string | null; covered: number; leaning: number; source: string; gaps: MoodBoardRow[]; buzz: MoodBoardRow[]; byCategory: Array<{ category: string; covered: number; leaning: number }>; registerIds: string[] };
+export const BOARD_RULE = Object.freeze({ rows: 15, /** A day move this small or against the lean counts as "the price has not followed". */ followed: 0.01, minBuzz: 2 });
+
+/** Pure: the gap and buzz lists from mood rows joined to their outcome's stored price. */
+export function moodBoardOf(rows: ReadonlyArray<Omit<MoodBoardRow, never>>): Pick<MoodBoard, "gaps" | "buzz"> {
+  const lean = rows.filter((r) => r.word === "leans yes" || r.word === "leans no");
+  const gaps = lean
+    .filter((r) => r.price != null && r.changeDay != null && (r.word === "leans yes" ? r.changeDay <= BOARD_RULE.followed : r.changeDay >= -BOARD_RULE.followed))
+    .sort((a, b) => b.n - a.n || b.newToday - a.newToday || a.event.localeCompare(b.event))
+    .slice(0, BOARD_RULE.rows);
+  const buzz = rows.filter((r) => r.buzz != null && r.buzz >= BOARD_RULE.minBuzz).sort((a, b) => (b.buzz ?? 0) - (a.buzz ?? 0) || b.n - a.n).slice(0, BOARD_RULE.rows);
+  return { gaps, buzz };
+}
+
+/** The Bets view: every covered event's mood toward its first outcome, with the outcome's stored price and day move. */
+export async function moodBoard(sql: Sql): Promise<MoodBoard> {
+  const rows = (await sql.query(
+    `select m.venue, m.event_id, m.at::text as at, m.mood, b.event, b.category, b.outcome, b.price, b.change_day, b.url
+     from bet_mood m
+     left join lateral (select event, category, outcome, price, change_day, url from bets b where b.venue = m.venue and b.event_id = m.event_id and b.closes_at > now() and (b.id = m.mood->'moods'->0->>'outcomeId' or (m.mood->'moods'->0->>'outcomeId') is null) order by b.volume_day desc limit 1) b on true
+     where m.at > now() - interval '1 day' and b.event is not null`,
+  ).catch(() => [])) as Array<{ venue: string; event_id: string; at: string; mood: unknown; event: string; category: string; outcome: string; price: unknown; change_day: unknown; url: string }>;
+  const num = (x: unknown) => (x == null || !Number.isFinite(Number(x)) ? null : Number(x));
+  let source = "rules-v1";
+  let at: string | null = null;
+  const list: MoodBoardRow[] = rows.flatMap((r) => {
+    const em = (typeof r.mood === "string" ? JSON.parse(r.mood) : r.mood) as EventMood;
+    const m = em?.moods?.[0];
+    if (!m) return [];
+    source = em.source;
+    if (!at || r.at > at) at = r.at;
+    return [{ venue: r.venue, eventId: r.event_id, event: r.event, category: r.category || "Other", outcome: m.outcomeId == null ? "Yes" : m.label, word: m.word, line: m.line, n: m.n, newToday: m.newToday, buzz: m.buzz?.ratio ?? null, price: num(r.price), changeDay: num(r.change_day), url: r.url }];
+  });
+  const cats = new Map<string, { covered: number; leaning: number }>();
+  for (const r of list) {
+    const c = cats.get(r.category) ?? { covered: 0, leaning: 0 };
+    if (r.n > 0) c.covered++;
+    if (r.word === "leans yes" || r.word === "leans no") c.leaning++;
+    cats.set(r.category, c);
+  }
+  return {
+    at,
+    covered: list.filter((r) => r.n > 0).length,
+    leaning: list.filter((r) => r.word === "leans yes" || r.word === "leans no").length,
+    source,
+    ...moodBoardOf(list),
+    byCategory: [...cats.entries()].map(([category, c]) => ({ category, ...c })).sort((a, b) => b.covered - a.covered),
+    registerIds: ["2026-12-14-sentiment4-bet-gap", "2026-12-14-sentiment4-bet-leadlag"],
+  };
+}
+
+/** Lineage for Data status: the newest runs, and how many covered events have a mood with 3+ articles now vs a week. */
+export async function scoringLineage(sql: Sql, now: number): Promise<{ runs: Array<{ run: string; at: string; model: string; pairs: number; scored: number; failed: number; seconds: number | null; latencyP50H: number | null }>; moodsWith3: number; usualWith3: number | null; marksDays: number }> {
+  const iso = new Date(now).toISOString();
+  const runs = (await sql.query(`select run_id, at::text as at, model, pairs, scored, failed, ms, latency_p50_h from sent_runs order by at desc limit 10`).catch(() => [])) as Array<{ run_id: string; at: string; model: string; pairs: number; scored: number; failed: number; ms: number | null; latency_p50_h: unknown }>;
+  const [cur] = (await sql.query(`select count(*)::int as n from bet_mood where at > $1::timestamptz - interval '1 day' and exists (select 1 from jsonb_array_elements(mood->'moods') x where (x->>'n')::int >= 3)`, [iso]).catch(() => [{ n: 0 }])) as Array<{ n: number }>;
+  const days = (await sql.query(`select day, count(distinct (venue, event_id))::int as n from bet_mood_marks where day < $1::date and day >= $1::date - 7 and (mood->>'n')::int >= 3 group by day`, [iso.slice(0, 10)]).catch(() => [])) as Array<{ day: string; n: number }>;
+  const sorted = days.map((d) => d.n).sort((a, b) => a - b);
+  const usual = sorted.length >= 3 ? sorted[Math.floor(sorted.length / 2)] : null;
+  return { runs: runs.map((r) => ({ run: r.run_id, at: r.at, model: r.model, pairs: r.pairs, scored: r.scored, failed: r.failed, seconds: r.ms == null ? null : Math.round(r.ms / 1000), latencyP50H: r.latency_p50_h == null ? null : Number(r.latency_p50_h) })), moodsWith3: cur?.n ?? 0, usualWith3: usual, marksDays: sorted.length };
+}
+
+/** Pure: the coverage alarm. Amber when today's events with a 3+ article mood fall under half the median of the last 7 days (needs 3 days). */
+export function coverageCheck(l: { moodsWith3: number; usualWith3: number | null; marksDays: number }): { id: string; ok: boolean; level: "green" | "amber"; ageHours: null; limitHours: number; text: string } {
+  if (l.usualWith3 == null) return { id: "bet-mood-coverage", ok: true, level: "green", ageHours: null, limitHours: 0, text: `Bet coverage moods: ${l.moodsWith3} events with 3 or more matched articles; fewer than 3 earlier days kept, so no usual to compare yet.` };
+  const low = l.moodsWith3 < 0.5 * l.usualWith3;
+  return { id: "bet-mood-coverage", ok: !low, level: low ? "amber" : "green", ageHours: null, limitHours: 0, text: `Bet coverage moods: ${l.moodsWith3} events with 3 or more matched articles against a usual of ${l.usualWith3} (median of ${l.marksDays} days)${low ? ": under half, so the news readers or the matcher may have stopped." : "."}` };
+}

@@ -129,6 +129,8 @@ export const Route = createFileRoute("/api/health")({
           const { deadManBlock } = await import("@/lib/data-status/run.server");
           const { deadManLevel } = await import("@/lib/data-status/dead-man");
           const dailyChecks = await deadManBlock(sql).catch(() => [] as Awaited<ReturnType<typeof deadManBlock>>);
+          // sentiment4 b: the bet coverage-mood alarm (amber only, like the dead-man checks).
+          await import("@/lib/sentiment4/bets.server").then(async (m) => dailyChecks.push(m.coverageCheck(await m.scoringLineage(sql, Date.now())))).catch(() => undefined);
           const daily = { ok: dailyChecks.length > 0 && dailyChecks.every((check) => check.ok), level: dailyChecks.length ? deadManLevel(dailyChecks) : "amber", checks: dailyChecks };
           const ok = health.checks.every((check) => check.ok);
           const detail = new URL(request.url).searchParams.get("detail") === "1";

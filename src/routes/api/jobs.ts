@@ -178,7 +178,11 @@ export const Route = createFileRoute("/api/jobs")({
           const sentimentArg = params.get("sentiment");
           if (sentimentArg === "pending" || sentimentArg === "status") {
             const [{ getSql }, s4] = await Promise.all([import("@/lib/db"), import("@/lib/sentiment4/bets.server")]);
-            if (sentimentArg === "status") return Response.json(await s4.scoringStatus(await getSql(), Date.now()), { headers: { "cache-control": "no-store" } });
+            if (sentimentArg === "status") {
+              const sql = await getSql();
+              const [status, lineage] = await Promise.all([s4.scoringStatus(sql, Date.now()), s4.scoringLineage(sql, Date.now())]);
+              return Response.json({ ...status, lineage, coverage: s4.coverageCheck(lineage) }, { headers: { "cache-control": "no-store" } });
+            }
             const { tickWindowOpen } = await import("@/lib/tick-window");
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, why: "outside the database window" }, { status: 409 });
             const limit = Number(params.get("limit") ?? s4.PENDING_RULE.limit);

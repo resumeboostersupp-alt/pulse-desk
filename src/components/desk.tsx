@@ -262,6 +262,7 @@ const TopPicksToday = lazy(() => import("@/components/top-picks").then((m) => ({
 const RiskStripFor = lazy(() => import("@/components/risk-strip").then((m) => ({ default: m.RiskStripFor })));
 const EvidenceBlock = lazy(() => import("@/components/evidence-block").then((m) => ({ default: m.EvidenceBlock })));
 const SayingBlock = lazy(() => import("@/components/saying-block").then((m) => ({ default: m.SayingBlock })));
+const BetMoodBoard = lazy(() => import("@/components/bet-mood-board").then((m) => ({ default: m.BetMoodBoard })));
 const SentimentBoard = lazy(() => import("@/components/sentiment-board").then((m) => ({ default: m.SentimentBoard })));
 const TodaySentiment = lazy(() => import("@/components/sentiment-board").then((m) => ({ default: m.TodaySentiment })));
 const CallScorecardPanel = lazy(() => import("@/components/call-scorecard").then((m) => ({ default: m.CallScorecardPanel })));
@@ -2008,7 +2009,12 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
         ) : tab === "sources" ? (
           <SourcesPage />
         ) : tab === "bets" ? (
-          <BetsPage onOpenTests={() => go("report")} />
+          <>
+            <BetsPage onOpenTests={() => go("report")} />
+            <div className="mt-4">
+              <Suspense fallback={<PartLoading name="Coverage mood across bets" rows={6} />}><BetMoodBoard /></Suspense>
+            </div>
+          </>
         ) : tab === "kalshi" ? (
           <BetsPage key="kalshi" only="kalshi" onOpenTests={() => go("report")} />
         ) : tab === "polymarket" ? (
