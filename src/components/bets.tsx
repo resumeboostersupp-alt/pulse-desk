@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { leaderOf, listLine, shutLast } from "@/lib/bets";
 import { loadBetGaps, loadBetRecord, loadLiveQuotes, loadQuestions, type QuestionsResult } from "@/lib/bets.functions";
 import { BetDetailPanel } from "@/components/bet-detail";
+import { VerdictBadge, VerdictLines } from "@/components/bet-verdict";
 import { BetFacts, BetMoodChip, BetMove } from "@/components/ui/bet-card-line";
 import { betsBacktest } from "@/lib/bets-backtest";
 import { betTrend } from "@/lib/bet-trend-results";
@@ -96,7 +97,10 @@ function Question({ row, rank, open, onToggle, watched, onWatch, showVenue = tru
               </span>
             )}
             {next.length > 0 && <span className="mt-0.5 block truncate text-[13px] text-muted">then {next.map((o) => `${o.outcome} ${chancePct(o.price)}`).join(", ")}</span>}
+            {/* bets5: the question's verdict reason and tested record (the badge leads the right-hand column). */}
+            <VerdictLines verdict={row.verdict} outcome={row.verdict?.outcome} className="mt-0.5" />
           </span>
+          <VerdictBadge verdict={row.verdict} className="shrink-0" />
           {lead ? (
             <Chance
               pick={pick}

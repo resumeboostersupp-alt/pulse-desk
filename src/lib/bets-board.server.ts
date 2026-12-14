@@ -413,6 +413,48 @@ export async function attachQuestionMoods(sql: Sql, rows: Array<{ venue: string;
   }
 }
 
+/**
+ * bets5: the verdict of each question on a page of the question list: the BUY with the largest edge among the
+ * question's stored outcomes (a field's every outcome: e:EVENT; a single bet: b:ID), named; else NO BET with the
+ * reason of its first listed outcome. Reads the board's verdicts (no query beyond the shared board and context reads).
+ * Edits the rows in place; a failed read leaves them without a verdict.
+ */
+export async function attachQuestionVerdicts(sql: Sql, rows: Array<{ venue: string; key: string; top: Array<{ id: string }>; verdict?: (Verdict & { outcome: string | null }) | null }>, now = Date.now()): Promise<void> {
+  if (!rows.length) return;
+  try {
+    const s = await displayBoard(sql, now);
+    const ctx = await verdictContext(sql, now).catch(() => null);
+    const verdicts = boardVerdicts(s, ctx, now);
+    const byEvent = new Map<string, BoardBet[]>();
+    const byId = new Map<string, BoardBet>();
+    for (const r of s.rows) {
+      byId.set(`${r.venue}|${r.id}`, r);
+      const k = `${r.venue}|${r.eventId}`;
+      const xs = byEvent.get(k);
+      if (xs) xs.push(r);
+      else byEvent.set(k, [r]);
+    }
+    const name = (r: BoardBet) => (r.outcome && r.outcome !== r.event ? r.outcome : null);
+    for (const q of rows) {
+      const own = q.key.startsWith("e:") ? (byEvent.get(`${q.venue}|${q.key.slice(2)}`) ?? []) : [byId.get(`${q.venue}|${q.key.slice(2)}`)].filter((x): x is BoardBet => !!x);
+      let best: { r: BoardBet; v: Verdict } | null = null;
+      for (const r of own) {
+        const v = verdicts.get(`${r.venue}|${r.id}`);
+        if (v && v.call !== "NO BET" && (!best || (v.edge ?? -Infinity) > (best.v.edge ?? -Infinity))) best = { r, v };
+      }
+      if (best) {
+        q.verdict = { ...best.v, outcome: name(best.r) };
+        continue;
+      }
+      const first = own.find((r) => r.id === q.top[0]?.id) ?? own[0];
+      const v = first ? verdicts.get(`${first.venue}|${first.id}`) : undefined;
+      q.verdict = v ? { ...v, outcome: first ? name(first) : null } : null;
+    }
+  } catch {
+    /* rows keep no verdict */
+  }
+}
+
 /** The board for one exchange tab: the lead lists, the subjects with counts, one page of a subject and filter, and the tested picks. */
 export async function marketBoard(sql: Sql, q: BoardQuery, now = Date.now()): Promise<MarketBoard> {
   // "both": the Both-exchanges tab. Its rows are the Kalshi side of every question stored on both exchanges by the

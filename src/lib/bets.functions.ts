@@ -110,6 +110,8 @@ export const loadQuestions = createServerFn({ method: "POST" })
     const page = await searchQuestions(sql, data);
     // bets4: each question's stored coverage mood (one shared read every five minutes; never fails the list).
     await import("@/lib/bets-board.server").then((m) => m.attachQuestionMoods(sql, page.rows)).catch(() => undefined);
+    // bets5: each question's verdict, from the board's verdicts (shared reads; never fails the list).
+    await import("@/lib/bets-board.server").then((m) => m.attachQuestionVerdicts(sql, page.rows)).catch(() => undefined);
     return { ...page, unavailable: null };
   });
 
