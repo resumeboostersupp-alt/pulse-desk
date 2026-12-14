@@ -129,6 +129,8 @@ export async function collectSignalsToday(sql: Sql, opts: Opts = {}): Promise<st
     if (!BOARD_MARKET_RULES.includes(sig.id)) continue;
     for (const f of sig.firings ?? []) firedBy.set(f.symbol, [...(firedBy.get(f.symbol) ?? []), sig.id]);
   }
+  // learn1: active tested rules from the research pipeline (only rules whose forward record passed; none until then).
+  const learned = await (await import("./tested-rules.server.ts")).testedRulesFiring(sql).catch(() => new Map<string, import("./asset-signal.ts").FiringRule[]>());
   const names = new Map(markets.map((m) => [m.s, m.n]));
   // First pass on closes alone; then the stocks near their high get their stored volume and are read again.
   const first = new Map<string, ReturnType<typeof factsOf>>();
@@ -148,7 +150,7 @@ export async function collectSignalsToday(sql: Sql, opts: Opts = {}): Promise<st
     const f = vols.has(s) ? factsOf(barsOf(ser, vols.get(s)), "equity", spy) : f0;
     if (!f) continue;
     const rule = indicatorRule(f, ser.d.length);
-    const firing = (firedBy.get(s) ?? []).map((id) => ({ id, ...boardRuleRecord(id)! })).filter((x) => x.record);
+    const firing = [...(firedBy.get(s) ?? []).map((id) => ({ id, ...boardRuleRecord(id)! })).filter((x) => x.record), ...(learned.get(s) ?? [])];
     if (!rule && !firing.length) continue;
     const card = cardReading(rule, firing);
     // Ranking inside a reading: a buy named by a board rule whose test passed first (more rules, higher), then the indicator rule's
