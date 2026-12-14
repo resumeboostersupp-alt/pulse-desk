@@ -9,6 +9,19 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Data audit 3: futures day changes, Treasury yields in basis points, Kalshi fees by series, and a standing accuracy check",
+    changes: [
+      { kind: "fix", text: "A future's change after its session settled (evenings and weekends) was measured from the wrong close: the feed gives the same session's last trade as the previous close, so cotton showed -0.17% for a day it rose 1%. The change is now measured from the stored daily closes, from the session before the one the price is from." },
+      { kind: "fix", text: "Treasury yields (13-week, 5-, 10- and 30-year) show their change in basis points, as yields are quoted (\"+4.0 bp\"), not as a percent of the yield." },
+      { kind: "fix", text: "A commodity's futures curve starts at the first contract still open to ordinary traders: a contract past its first notice day is no longer shown as the front month." },
+      { kind: "model", text: "Commodity producers' sensitivity to their commodity (beta and correlation) leaves out the one day in each contract roll when the continuous futures price jumps from one contract to the next, which is not a price move." },
+      { kind: "fix", text: "Kalshi's fees follow each series' own rate: the S&P 500 and Nasdaq-100 series charge half the standard fee, and a fee-free series charges none. Spreads after fees, the cost of a $100 bet and the edge after fees use it." },
+      { kind: "fix", text: "Fixes from the page-by-page check: a coin bought below a hundredth of a cent keeps its price in My holdings (it was stored as $0); a Kalshi bet's day change compares the middle of today's quote with yesterday's, and shows no change when the quote is too wide to have a middle; a higher unemployment rate or jobless-claims count than expected is coloured as bad news; a currency's volatility is annualised over 260 trading days; an RSI over a window with no change at all reads 50 everywhere it is shown; open interest says which exchange each figure is from; the crowd's miss score scales a field priced above 100 in all down to 100 first, as ours is." },
+      { kind: "feature", text: "A standing accuracy check: a GitHub job opens every page hourly while US markets are open and once a day, takes the figures the site gives each page and works them out again from their own inputs. Its last result is on Sources › Data status as \"Last accuracy check\"." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Index links open as indexes, and the live check stops flagging itself",
     changes: [
       { kind: "fix", text: "A short link to an index, such as /s/^GSPC, opened the S&P 500 as a stock page, with a stock's lead and range. It now opens as an index, like the rest of the site's links." },
