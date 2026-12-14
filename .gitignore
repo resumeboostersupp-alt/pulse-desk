@@ -7,3 +7,7 @@ dist
 .DS_Store
 .vercel
 data/cache
+
+# owneryes: the Loughran-McDonald word lists are fetched inside Actions and never committed
+.lm-dict*
+*MasterDictionary*
