@@ -26,6 +26,10 @@ export type BoardRow = {
   inRange: number | null;
   /** Dollars (or USDT) traded in 24 hours on both exchanges together. */
   traded: number | null;
+  /** tabs7: the 24-hour swing, (high − low) / low as a share, from the same exchange as inRange. */
+  swing?: number | null;
+  /** tabs7: whose low, high, place in the range and swing the row shows: Coinbase where it trades the coin, else Binance. */
+  rangeFrom?: "coinbase" | "binance" | null;
 };
 export type ExchangeBoard = { rows: BoardRow[]; notes: string[]; at: string; counts: { coinbase: number; binance: number; both: number }; totals: { coinbase: number | null; binance: number | null } };
 
@@ -79,6 +83,11 @@ function gapOf(coinbase: Side | null, binance: Side | null): { gap: number | nul
   return Math.abs(gap) > GAP_APART ? { gap: null, gapNote: "apart" } : { gap };
 }
 
+/** The 24-hour swing: (high − low) / low, as a share (0.25 = the high was 25% above the low). Null without both. Pure. */
+export function daySwing(v: Side | null): number | null {
+  return v && v.high != null && v.low != null && v.low > 0 && v.high >= v.low ? (v.high - v.low) / v.low : null;
+}
+
 /** One row from the two exchanges' figures. Pure. */
 export function boardRow(id: string, coinbase: Side | null, binance: Side | null): BoardRow {
   const v = coinbase ?? binance;
@@ -89,6 +98,7 @@ export function boardRow(id: string, coinbase: Side | null, binance: Side | null
     changeCoinbase: change(coinbase), changeBinance: change(binance),
     ...gapOf(coinbase, binance),
     inRange, traded: sum > 0 ? sum : null,
+    swing: daySwing(v), rangeFrom: coinbase ? "coinbase" : binance ? "binance" : null,
   };
 }
 

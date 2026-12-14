@@ -1,0 +1,42 @@
+# tabs7 audit (2026-12-14)
+
+Inputs: Live check 49331758125 (build ae254d2a, 508 loads), earlier live checks 49312574573, 49321145684, 49324452306;
+Accuracy check 49333717369 (build ae254d2a: 417,706 figures recomputed, 0 wrong, 21 to look at). Failing-first logs are
+kept beside the patches. Every test named here is in src/lib/tabs7.test.ts.
+
+## Currencies (the only red on the live check)
+
+Found. `markets:currency` (/?tab=markets&s=EURUSD%3DX&k=fx) still said "Loading history…" at 15 s in three runs after
+dataaudit8's 11 s deadline went live, so the deadline was not the cause. Reproduced against the deployed site from a
+headless browser with the CPU slowed 8x (a loaded CI runner): the price history for EURUSD=X was asked 16 times in 16 s
+(51 times in 25 s) and every answer was thrown away. A React DevTools hook showed `selected` (desk.tsx) becoming a NEW
+object on every commit without any setSelected call: the address's own update (queued from the mount effect at an idle
+lane) never landed while the page re-rendered every ~0.5 s, so React re-applied the board's first-market updater from
+the null base state on every render, and that updater built a new market object (askedMarket(...)) each time. A new
+`selected` re-ran the history effect, which cancelled the read in flight, set "Loading" again and asked again: a loop
+that kept the main thread busy (long tasks of ~550 ms every ~700 ms), which in turn kept the idle update from landing.
+Positive control: the same page with only the two updaters patched (object built once, outside the updater) read its
+history 3 times in 25 s and never sat on "Loading history…", at 8x and at 12x slowdown.
+
+Changed. `src/lib/selected-market.ts`: firstMarketUpdate and addressMarketUpdate build their market once, so a re-applied
+update returns the same object; desk.tsx uses both, and the history read is keyed on `marketKey(selected)` (kind:id) and
+the retry count, never on the object. Tests: 4 (identity under re-application, key, source guards).
+
+Found. fx/context@phone said "Reading a year of closes, central-bank rates and futures positioning…" at 15 s once (live
+check 49312574573) and settled at 4.4 s on another run: the panel's one request waited for the closes, the CFTC weeks AND
+eight central banks (the ECB's own timeout is 25 s) on a cold server. Changed: the rates get 4 s (RATES_WAIT_MS); past
+that the table answers without them, the answer says `late: ["rates"]`, the rate cards say "still being read", the page
+asks again in 20 s (at most 3 times, lateRetryMs), and a late re-read never blanks rates already on screen. The memory
+keeps the slow read going, so the next ask has it. Tests: 2.
+
+## Crypto
+
+Found (live check, crypto/coins): 40 of 605 cells empty, all on Binance-only rows (20 "24 hours" and 20 "Coinbase
+traded" cells): explained by "not on Coinbase" in the same row. The Low, High and "Where in the day's range" cells on
+those rows were Binance's figures under no label. Twenty of the top 50 by money traded are Binance's tokenised shares
+and pre-listing tokens (NVDAB, SOXLB, GOOGLB, MSTRB, SPCXB, ANTB, …) listed as coins: noted, not changed (no reliable
+rule from the data the table has; see owner decisions).
+Budget: crypto/all@phone 17,370 px tall (12,000); crypto/all@wide data settled 5.0 s (4.0 s).
+Changed. New column "Day's swing" = (24-hour high − low) / low, from the same exchange as the low and high, with a sort
+"Widest day's swing"; a Binance-only row's range cells are marked B with a title saying they are Binance's (USDT). The
+note under the table states both. Tests: 2 (formula, column/sort/marker).

@@ -109,3 +109,28 @@ test("fx context: the panel asks again soon (not in five minutes) while a part i
   const fx = readFileSync(new URL("../components/fx-extra.tsx", import.meta.url), "utf8");
   assert.match(fx, /late/);
 });
+
+// ---------------------------------------------------------------- Crypto: Every coin on Coinbase and Binance
+test("crypto: the day's swing is (24-hour high − low) / low, from the same exchange as the low and high", async () => {
+  const { daySwing, boardRow } = await import("./outside/exchange-board.ts");
+  const side = (last: number, low: number, high: number) => ({ last, open: last, high, low, traded: 1e6, trades: 100, volume30d: null });
+  assert.equal(daySwing(side(100, 80, 100)), 0.25);
+  assert.equal(daySwing(side(1, 1, 1)), 0);
+  assert.equal(daySwing({ ...side(1, 1, 1), low: null }), null);
+  assert.equal(daySwing(null), null);
+  // A coin on both: Coinbase's range (the row's low, high and place in the range are Coinbase's).
+  const both = boardRow("ABC-USD", side(10, 8, 12), side(10, 5, 20));
+  assert.equal(both.swing, 0.5);
+  assert.equal(both.rangeFrom, "coinbase");
+  // Binance only: Binance's range, and the row says so.
+  const bn = boardRow("XYZ-USD", null, side(10, 5, 20));
+  assert.equal(bn.swing, 3);
+  assert.equal(bn.rangeFrom, "binance");
+});
+
+test("crypto: the table has a Day's swing column and sort, and marks a Binance-only row's range as Binance's", () => {
+  const src = readFileSync(new URL("../components/crypto-board.tsx", import.meta.url), "utf8");
+  assert.match(src, /Day's swing/);
+  assert.match(src, /\["swing", "Widest day's swing"\]/);
+  assert.match(src, /rangeFrom === "binance"/);
+});
