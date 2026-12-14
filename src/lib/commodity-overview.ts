@@ -3,6 +3,7 @@
 // positions, ten years of month-ends); nothing here asks a host. Every figure is context: none is a forecast, and none
 // is used in any score.
 import { COMMODITIES, type CommodityDef, type CommodityGroup, type CotRead, type Curve, type PriceRow, type Season } from "./outside/commodities.ts";
+import type { RollJoin } from "./tab-extras.ts";
 
 const ok = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 const DAY = 86400_000;
@@ -37,6 +38,8 @@ export type OverviewRow = {
   /** Median change over this calendar month in past years, and how many years. */
   seasonMedian: number | null;
   seasonYears: number;
+  /** The front-month series rolled to the next contract at its newest bar and was joined there (commodities3). */
+  rollJoin: RollJoin | null;
 };
 
 export type OverviewInputs = {
@@ -66,6 +69,7 @@ export function overviewRows(x: OverviewInputs, defs: CommodityDef[] = COMMODITI
       price: c && ok(c.price) ? c.price : null,
       lastAt: c && ok(c.lastAt) ? c.lastAt : null,
       d1: c?.d1 ?? null,
+      rollJoin: c?.rollJoin ?? null,
       w1: c?.w1 ?? null,
       m1: c?.m1 ?? null,
       ytd: r?.ytd ?? null,

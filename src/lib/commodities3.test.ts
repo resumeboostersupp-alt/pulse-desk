@@ -209,3 +209,12 @@ test("Commodities: only the Overview mounts hidden sub-views' content at once; t
     else assert.equal(v.lazy, true, `${v.k} should mount when first opened`);
   }
 });
+
+import { overviewRows } from "./commodity-overview.ts";
+test("Commodities overview: a row joined at a roll carries the roll, so the table can say so", () => {
+  const rows = priceRows(new Map([["ZC=F", cornBars()]]), new Map([["ZC=F", { price: 446, prev: 444, at: NOW - 60_000 }]]), NOW);
+  const o = overviewRows({ rows, curves: null, cot: null, seasons: null, now: NOW });
+  const corn = o.find((r) => r.id === "ZC")!;
+  assert.ok(corn.rollJoin && corn.rollJoin.day === "2026-12-14");
+  assert.equal(o.find((r) => r.id === "CL")!.rollJoin, null);
+});
