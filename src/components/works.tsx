@@ -18,7 +18,7 @@ import { WorksLead } from "@/components/proof-tabs";
 import { EdgeSummary } from "@/components/edge-summary";
 import { ModelAuditFold } from "@/components/model-audit-fold";
 import { PassedTablePanel } from "@/components/passed-table";
-import { HoldsUpPanel } from "@/components/holds-up";
+import { HoldsUpPanel, WeeklyDigestPanel } from "@/components/holds-up";
 import { FactorReturnsCard } from "@/components/fed-money";
 import { ModelSourcesSection } from "@/components/model-sources";
 import { lastClosedSession, sessionsBetween } from "@/lib/nyse-calendar";
@@ -79,6 +79,7 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
       <View k="holds" className="space-y-4">
       {/* nextlevel bet 1 (proof builder, 2026-12-14): what holds up leads Proof; the full table of passes follows. */}
       <HoldsUpPanel />
+      <WeeklyDigestPanel />
       <PassedTablePanel />
 
       <WorksLead now={now} />
