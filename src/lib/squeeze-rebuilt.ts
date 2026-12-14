@@ -129,6 +129,13 @@ export function volMatchedLine(v: VolMatched): string {
   return `Against stocks of the same recent volatility on the same dates (${VOL_MATCHED_ID}, run once): the likely group's extra +25% moves shrink from ${pts(v.unmatched.likely.jump != null && v.unmatched.everyone.jump != null ? v.unmatched.likely.jump - v.unmatched.everyone.jump : null)} to ${pts(v.size.whole.mean.jump)} (t ${v.size.first.z.jump?.toFixed(2) ?? dash} and ${v.size.second.z.jump?.toFixed(2) ?? dash} in the two halves; 2.3 needed in each): ${jumpOk ? "it holds" : "no edge, so most of its extra big rises are what stocks that volatile do anyway"}${top != null ? ` (${Math.round(top * 100)}% of its picks sit in the most volatile tenth)` : ""}. Return over 10 sessions from the next open after costs against the same stocks: ${pts(v.ret.whole.mean.r1)}, ${v.returnVerdict === "PASS ON HISTORY" ? "an edge" : "no edge"}.`;
 }
 
+/**
+ * How the history test entered (dataaudit10 B3): the breakout and volume parts are read on day i's close and the +25%
+ * is measured from that same close (upNetAt), so the figure is for a buyer AT the signal day's close. A reader who sees
+ * the call after the close can only buy the next session, often after a gap. Said beside every tested figure.
+ */
+export const SAME_CLOSE_ENTRY = "The history figure is measured from the signal day's own close, the close the breakout and volume were read on; buying the next session, after any gap, was not tested.";
+
 /** The answer for one stock from its parts and the scored history (and, when given, the volatility-matched re-test). */
 export function squeezeCall(a: { dtcRank: number | null | undefined; sv: ReturnType<typeof shortVolTrend> | null | undefined; brk20: boolean | number | null | undefined; rvol2in5: boolean | number | null | undefined }, h: Pick<RebuiltHistory, "status" | "verdict" | "fit">, vm?: Pick<VolMatched, "jumpVerdict"> | null): SqueezeCall {
   const { parts, missing } = rebuiltParts(a);
@@ -143,9 +150,9 @@ export function squeezeCall(a: { dtcRank: number | null | undefined; sv: ReturnT
   const chance = predict({ a: h.fit.a, w: h.fit.w }, rVector(parts));
   const likely = chance >= R_LINES.likelyX * h.fit.base;
   const trust = volFailed
-    ? `Passed its history test against all stocks (${REBUILT_ID}), but not against stocks of the same recent volatility (${VOL_MATCHED_ID}): ${inHundred(chance)} chance of +25% within 10 sessions after costs, against ${inHundred(h.fit.base)} for a typical stock, and most of that gap is what stocks this volatile do anyway. They also fall 25% more often. Description only, not a tested call.`
+    ? `Passed its history test against all stocks (${REBUILT_ID}), but not against stocks of the same recent volatility (${VOL_MATCHED_ID}): ${inHundred(chance)} chance of +25% within 10 sessions after costs, against ${inHundred(h.fit.base)} for a typical stock, and most of that gap is what stocks this volatile do anyway. They also fall 25% more often. Description only, not a tested call. ${SAME_CLOSE_ENTRY}`
     : tested
-    ? `Tested on 2022-2026 history (${REBUILT_ID}, passed): ${inHundred(chance)} chance of +25% within 10 sessions after costs, against ${inHundred(h.fit.base)} for a typical stock. Most "likely" stocks still do not squeeze, and they also fall 25% more often than others: it finds big moves both ways, not which way.`
+    ? `Tested on 2022-2026 history (${REBUILT_ID}, passed): ${inHundred(chance)} chance of +25% within 10 sessions after costs, against ${inHundred(h.fit.base)} for a typical stock. Most "likely" stocks still do not squeeze, and they also fall 25% more often than others: it finds big moves both ways, not which way. ${SAME_CLOSE_ENTRY}`
     : h.status !== "scored"
       ? "The rebuilt score has not been scored on history yet: description only."
       : `Failed its history test (${REBUILT_ID}, ${h.verdict}): the stocks it called likely did not reach +25% in 10 sessions reliably more often than other stocks. Description only, not a forecast.`;

@@ -14,7 +14,7 @@ import { squeezeRebuiltHistory } from "@/lib/squeeze-rebuilt-results";
 import { squeezeV3History } from "@/lib/squeeze-v3-results";
 import { BOTH_WAYS, V3_FORWARD_ID, V3_HISTORY_ID, v3Reading, v3UpChance, type V3Tally } from "@/lib/squeeze-v3";
 import { mathfixA } from "@/lib/mathfix-a-results";
-import { REBUILT_ID, R_PART_WORDS, callFromV2, placeboLine, stagePlain, volMatchedLine, type SqueezeCall } from "@/lib/squeeze-rebuilt";
+import { REBUILT_ID, R_PART_WORDS, SAME_CLOSE_ENTRY, callFromV2, placeboLine, stagePlain, volMatchedLine, type SqueezeCall } from "@/lib/squeeze-rebuilt";
 import { m8SqueezeVolMatched as VM } from "@/lib/m8-squeeze-vol-matched-results";
 import { BADGE_WORDS, PART_KEYS, PART_WORDS, V2_FORWARD_ID, V2_HISTORY_ID, evidenceLines, missingV2, v2Readings, type EvidenceLine, type StageBadge, type V2Facts, type V2Tally } from "@/lib/squeeze-v2";
 import type { SqueezeView } from "@/lib/squeeze.functions";
@@ -573,7 +573,7 @@ function Method() {
         <strong className="text-fg">Five stages</strong> (accumulation, supply constraint, catalyst, initiation, acceleration) are on/off chips from the same data; a "?" means not read. <strong className="text-fg">100-point stage weights</strong>: the builder's table from the owner's five stages (the owner's own numbers were not in the build brief): accumulation 25 (SI/float 15, SI rising 10), supply 25 (days to cover 10, borrow 10, utilization 5), catalyst 15, initiation 20 (above 20-session average 10, 2x volume 10), acceleration 15 (options calls-heavy 10, up 10% in 5 sessions 5). Data that cannot be read scores 0 and is listed, never filled. Shown as "untested" unless it passes; on history it passed for the same three targets as the setup score, but live it can add options points its history never saw, so no live chance uses it.
       </p>
       <p>
-        <strong className="text-fg">The short answer (likely / unlikely / not enough data):</strong> the rebuilt score ({REBUILT_ID}) reads four things: days to cover, whether short sales are a growing share of daily volume (FINRA's daily files, last 5 sessions against 20), a close above the 20-session high on 2x volume, and a 2x volume day in the last 5 sessions. "Likely" means its chance of +25% within 10 sessions after costs is at least twice a typical stock's. {RB.status === "scored" ? `${RB.headline} ${RB.why} ${placeboLine(RB, mathfixA.squeezePlacebo)} ${volMatchedLine(VM)}` : "Not scored yet."} "Not enough data" means days to cover or the chart was not read for the stock.
+        <strong className="text-fg">The short answer (likely / unlikely / not enough data):</strong> the rebuilt score ({REBUILT_ID}) reads four things: days to cover, whether short sales are a growing share of daily volume (FINRA's daily files, last 5 sessions against 20), a close above the 20-session high on 2x volume, and a 2x volume day in the last 5 sessions. "Likely" means its chance of +25% within 10 sessions after costs is at least twice a typical stock's. {RB.status === "scored" ? `${RB.headline} ${RB.why} ${placeboLine(RB, mathfixA.squeezePlacebo)} ${volMatchedLine(VM)} ${SAME_CLOSE_ENTRY}` : "Not scored yet."} "Not enough data" means days to cover or the chart was not read for the stock.
       </p>
       <p>
         <strong className="text-fg">Missing on purpose:</strong> {MISSING_WHY.siFloat} {MISSING_WHY.borrow} {MISSING_WHY.utilization} {MISSING_WHY.ftd} {MISSING_WHY.options}
