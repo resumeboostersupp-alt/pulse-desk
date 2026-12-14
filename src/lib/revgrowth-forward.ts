@@ -14,6 +14,23 @@ export const FORWARD_ID = "2026-12-08-revgrowth-forward";
 export const GIVE_UP_DAYS = 200;
 export const MIN_GRADED = 400;
 export const MIN_MONTHS = 4;
+/** The registered last judging day (2026-12-08-revgrowth-forward: "or on 2027-12-31, TOO FEW TO TELL if short"). */
+export const JUDGE_BY = "2027-12-31";
+
+/**
+ * The last grading day the judgement reads: the first day on which MIN_GRADED rows over MIN_MONTHS months (months
+ * counted from rows with both baselines, as the judgement counts them) had been graded, else the deadline. Pure.
+ */
+export function judgeCut(rows: ReadonlyArray<{ day: string; month: string | null }>, deadline: string): string {
+  const sorted = rows.filter((r) => r.day <= deadline).sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
+  const months = new Set<string>();
+  for (let i = 0; i < sorted.length; i++) {
+    if (sorted[i].month) months.add(sorted[i].month as string);
+    const lastOfDay = i + 1 === sorted.length || sorted[i + 1].day !== sorted[i].day;
+    if (lastOfDay && i + 1 >= MIN_GRADED && months.size >= MIN_MONTHS) return sorted[i].day;
+  }
+  return deadline;
+}
 
 export type ForwardDetail = {
   /** The quarters the estimate used, oldest first (rounded quarters at the middle of their range). */
@@ -126,13 +143,18 @@ export type ForwardTally = {
   brierBase: number | null;
   brierPersist: number | null;
   months: number;
-  verdict: "NOT YET" | "PASS" | "NO BETTER THAN THE BASE RATE";
+  verdict: "NOT YET" | "PASS" | "NO BETTER THAN THE BASE RATE" | "TOO FEW TO TELL";
   words: string;
 };
 
 /** The registered judgement: 400 graded rows over 4 months, Brier gain over both baselines with a month-cluster t of 2, three calibration groups within 6 points. */
-export function forwardTally(rows: ReadonlyArray<{ detail: ForwardDetail; outcome: ForwardOutcome | null }>): ForwardTally {
-  const graded = rows.filter((r): r is { detail: ForwardDetail; outcome: Extract<ForwardOutcome, { grew: 0 | 1 }> } => !!r.outcome && "grew" in r.outcome && r.detail.cls === "ok" && r.detail.pGrow != null);
+export function forwardTally(rows: ReadonlyArray<{ detail: ForwardDetail; outcome: ForwardOutcome | null }>, today: string = new Date().toISOString().slice(0, 10)): ForwardTally {
+  const allGraded = rows.filter((r): r is { detail: ForwardDetail; outcome: Extract<ForwardOutcome, { grew: 0 | 1 }> } => !!r.outcome && "grew" in r.outcome && r.detail.cls === "ok" && r.detail.pGrow != null);
+  // dataaudit9 G4: "Judged once at those counts or on 2027-12-31". The judgement uses only the rows graded up to the day
+  // the counts were first reached (or up to the deadline), so rows graded later cannot move a verdict already reached.
+  const cut = judgeCut(allGraded.map((r) => ({ day: r.outcome.gradedOn, month: r.detail.base != null && r.detail.persist != null ? r.outcome.gradedOn.slice(0, 7) : null })), JUDGE_BY);
+  const graded = allGraded.filter((r) => r.outcome.gradedOn <= cut);
+  const tooFew = today > JUDGE_BY;
   const noReport = rows.filter((r) => r.outcome && "noReport" in r.outcome).length;
   const notForward = rows.filter((r) => r.outcome && "notForward" in r.outcome).length;
   const noYearAgo = rows.filter((r) => r.outcome && "noYearAgo" in r.outcome).length;
@@ -165,10 +187,10 @@ export function forwardTally(rows: ReadonlyArray<{ detail: ForwardDetail; outcom
   const ready = n >= MIN_GRADED && months.length >= MIN_MONTHS;
   const pass = ready && tBase.mean > 0 && (tBase.t ?? 0) >= 2 && tPers.mean > 0 && (tPers.t ?? 0) >= 2 && calibrated;
   const right = n ? graded.filter((r) => ((r.detail.pGrow as number) >= 0.5) === (r.outcome.grew === 1)).length / n : null;
-  const verdict: ForwardTally["verdict"] = !ready ? "NOT YET" : pass ? "PASS" : "NO BETTER THAN THE BASE RATE";
+  const verdict: ForwardTally["verdict"] = !ready ? (tooFew ? "TOO FEW TO TELL" : "NOT YET") : pass ? "PASS" : "NO BETTER THAN THE BASE RATE";
   const words = n === 0
     ? `Live record: ${rows.length.toLocaleString("en-US")} estimate${rows.length === 1 ? "" : "s"} written, none graded yet (each is graded at the company's next report).`
-    : `Live record: ${n.toLocaleString("en-US")} graded at the next report, the chance on the right side of 50% in ${Math.round((right as number) * 100)}%${verdict === "NOT YET" ? ` (judged at ${MIN_GRADED} graded over ${MIN_MONTHS} months)` : verdict === "PASS" ? "; passed its forward rule" : "; no better than the base rate"}.`;
+    : `Live record: ${n.toLocaleString("en-US")} graded at the next report, the chance on the right side of 50% in ${Math.round((right as number) * 100)}%${verdict === "NOT YET" ? ` (judged at ${MIN_GRADED} graded over ${MIN_MONTHS} months)` : verdict === "PASS" ? "; passed its forward rule" : verdict === "TOO FEW TO TELL" ? `; too few to tell by ${JUDGE_BY}` : "; no better than the base rate"}.`;
   return { written: rows.length, graded: n, noReport, notForward, noYearAgo, rightSide: right, brier, brierBase: withBase.length ? withBase.reduce((a, r) => a + ((r.detail.base as number) - r.outcome.grew) ** 2, 0) / withBase.length : null, brierPersist: withBase.length ? withBase.reduce((a, r) => a + ((r.detail.persist as number) - r.outcome.grew) ** 2, 0) / withBase.length : null, months: months.length, verdict, words };
 }
 

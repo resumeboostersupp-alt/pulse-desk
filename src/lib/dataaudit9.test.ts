@@ -177,3 +177,28 @@ test("G2: the 12-month price range reads at 60 graded stocks with no floor on di
   assert.match(server, /modelRecord\("conformal-5", [^\n]*conformalOpts\(/);
   assert.match(server, /modelRecord\("conformal-20", [^\n]*conformalOpts\(/);
 });
+
+// ---------------------------------------------------------------- G4: revenue-growth forward record judged once
+import { forwardTally as revgrowthTally, judgeCut, JUDGE_BY } from "./revgrowth-forward.ts";
+import type { ForwardDetail, ForwardOutcome } from "./revgrowth-forward.ts";
+
+test("G4: the revenue-growth record is judged on the rows graded when its counts were first reached; later rows cannot flip it", () => {
+  const mk = (p: number, grew: 0 | 1, day: string): { detail: ForwardDetail; outcome: ForwardOutcome } => ({ detail: { quarters: [], cls: "ok", growthNow: 0.2, pGrow: p, pPace: null, pYear: null, next: null, model: "m", base: 0.6, persist: 0.7 } as ForwardDetail, outcome: { grew, nextGrowth: 0, keptPace: null, nextEnd: "x", gradedOn: day } });
+  const good: Array<{ detail: ForwardDetail; outcome: ForwardOutcome }> = [];
+  for (let i = 0; i < 400; i++) {
+    const high = i % 2 === 0;
+    const grew = (high ? i % 20 !== 0 : i % 20 === 1) ? 1 : 0;
+    good.push(mk(high ? 0.9 : 0.1, grew as 0 | 1, `2027-0${(i % 4) + 1}-15`));
+  }
+  assert.equal(revgrowthTally(good, "2027-05-01").verdict, "PASS");
+  // 2,000 later rows from a forecaster that is always wrong: before, they joined the judgement and turned it.
+  const late = Array.from({ length: 2000 }, (_, i) => mk(0.9, 0, `2027-0${(i % 3) + 6}-15`));
+  const after = revgrowthTally([...good, ...late], "2027-09-01");
+  assert.equal(after.verdict, "PASS");
+  assert.equal(after.graded, 400);
+  // Short at the deadline: too few to tell, not "not yet".
+  assert.equal(revgrowthTally(good.slice(0, 100), "2028-01-02").verdict, "TOO FEW TO TELL");
+  assert.equal(revgrowthTally(good.slice(0, 100), "2027-06-01").verdict, "NOT YET");
+  assert.equal(JUDGE_BY, "2027-12-31");
+  assert.equal(judgeCut([{ day: "2027-01-01", month: "2027-01" }], "2027-12-31"), "2027-12-31");
+});
