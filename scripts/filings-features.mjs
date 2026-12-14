@@ -1,0 +1,270 @@
+// The filings feature job (filings, 2026-12-14; register family filings-2026-12-14; .github/workflows/filings-features.yml).
+// Runs on the GitHub Actions runner, never on the builders' Mac. It asks no outside host but the site: the deployed
+// server is the only SEC reader and hands this job each document's plain text (/api/jobs?filings=docs) and each
+// company's compact XBRL facts (?filings=facts). This job computes the registered features (src/lib/filings/define.ts,
+// guidance.ts, xbrl.ts, version fl1), and posts them back (POST ?filings=store). No model, no paid service, no text kept
+// by the site: only figures, hashes and at most five changed sentences per section for the panel.
+//
+// The site is touched only inside its database window (minutes 0-9 and 30-39); the job starts a few minutes early and
+// waits. A refusal answer from the site (the SEC refused it) ends the run at once.
+//
+// State between runs (the year-earlier match needs the earlier paper): one JSON file per company under $FILINGS_STATE,
+// holding its last six periodic papers' sentence-hash sets and flags. The workflow keeps the folder in the Actions cache.
+// If the cache is lost, a paper whose year-earlier match is not in the state gets no similarity (counted, not guessed).
+//
+//   CRON_SECRET=... FILINGS_STATE=/tmp/fs node --experimental-strip-types scripts/filings-features.mjs
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { gunzipSync } from "node:zlib";
+import { VERSION, auditorResigned, changedSentences, entrySession, formClass, goingConcern, jaccard, materialWeakness, priorComparable, sections, sentenceSet } from "../src/lib/filings/define.ts";
+import { guidanceClass } from "../src/lib/filings/guidance.ts";
+import { measuresAt } from "../src/lib/filings/xbrl.ts";
+
+const BASE = process.env.SITE_BASE ?? "https://pulse-desk-kappa-two.vercel.app";
+const SECRET = process.env.CRON_SECRET ?? "";
+const STATE = process.env.FILINGS_STATE ?? "/tmp/filings-state";
+const auth = { Authorization: `Bearer ${SECRET}` };
+const KEEP = 6;
+/** Changed sentences are worked out only for papers filed in the last 400 days (the panel shows the latest). */
+const CHANGES_WITHIN_DAYS = 400;
+const REPEAT_DAYS = 365;
+
+// FILINGS_TEST_MINUTE pins the clock's minute for the script's own test (a fake site); never set in the workflow.
+const minuteInHalf = () => (process.env.FILINGS_TEST_MINUTE ? Number(process.env.FILINGS_TEST_MINUTE) : new Date().getUTCMinutes() % 30);
+const windowOpen = () => minuteInHalf() < 9;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const say = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
+const tally = { calls: 0, docs: 0, periodic: 0, withPrior: 0, noPrior: 0, events: 0, pr: 0, facts: 0, factFeatures: 0, stored: 0, refused: false, stops: [] };
+
+function loadState(cik) {
+  const f = join(STATE, `${cik}.json`);
+  if (!existsSync(f)) return { papers: [], last: {} };
+  try {
+    return JSON.parse(readFileSync(f, "utf8"));
+  } catch {
+    return { papers: [], last: {} };
+  }
+}
+function saveState(cik, st) {
+  st.papers = st.papers.sort((a, b) => (a.filed < b.filed ? -1 : 1)).slice(-KEEP);
+  writeFileSync(join(STATE, `${cik}.json`), JSON.stringify(st));
+}
+const sha = (s) => createHash("sha256").update(s).digest("hex").slice(0, 32);
+const daysBetween = (a, b) => (Date.parse(b) - Date.parse(a)) / 86_400_000;
+const words = (s) => (s.match(/[A-Za-z]+/g) ?? []).length;
+
+/** The registered "risk factors" and "MD&A" and "legal" sections by form. */
+const SEC_NAMES = { "10-K": { rf: "1A", mdna: "7", legal: "3", controls: "9A" }, "10-Q": { rf: "QII1A", mdna: "Q2", legal: "QII1" } };
+
+async function getGz(url) {
+  const res = await fetch(url, { headers: auth, signal: AbortSignal.timeout(120_000) });
+  if (res.headers.get("content-type")?.includes("application/gzip")) {
+    const rows = gunzipSync(Buffer.from(await res.arrayBuffer())).toString("utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l));
+    return { head: rows[0], rows: rows.slice(1) };
+  }
+  const j = await res.json().catch(() => ({}));
+  return { head: { summary: true, served: 0, stop: j.why ?? j.stop ?? j.error ?? `HTTP ${res.status}`, refused: !!j.refused }, rows: [] };
+}
+
+async function post(batch) {
+  const body = JSON.stringify(batch);
+  for (let tries = 0; tries < 30; tries++) {
+    if (!windowOpen()) {
+      say("waiting for the window to store");
+      while (!windowOpen()) await sleep(20_000);
+    }
+    const res = await fetch(`${BASE}/api/jobs?filings=store`, { method: "POST", headers: { ...auth, "content-type": "application/json" }, body, signal: AbortSignal.timeout(120_000) });
+    const j = await res.json().catch(() => ({}));
+    if (res.status === 409) continue;
+    if (!res.ok || !j.ok) throw new Error(`store failed: HTTP ${res.status} ${JSON.stringify(j).slice(0, 300)}`);
+    tally.stored += (j.features ?? 0) + (j.events ?? 0) + (j.docs ?? 0);
+    return j;
+  }
+  throw new Error("store: the window never opened");
+}
+
+function emptyBatch() {
+  return { version: VERSION, docs: [], features: [], sections: [], changes: [], events: [] };
+}
+/** Splits a batch so each post stays well under the site's 2 MB limit. */
+async function flush(b) {
+  const keys = ["docs", "features", "sections", "changes", "events"];
+  let part = emptyBatch();
+  let size = 0;
+  for (const k of keys) {
+    for (const x of b[k]) {
+      const n = JSON.stringify(x).length;
+      if (size + n > 1_500_000) {
+        await post(part);
+        part = emptyBatch();
+        size = 0;
+      }
+      part[k].push(x);
+      size += n;
+    }
+  }
+  if (keys.some((k) => part[k].length)) await post(part);
+}
+
+const memText = new Map(); // accession -> section texts of papers read this run (for changed sentences)
+
+function processDoc(d, b, now) {
+  tally.docs++;
+  const accMs = d.accepted_at ? Date.parse(d.accepted_at) : NaN;
+  const entry = Number.isFinite(accMs) ? entrySession(accMs) : null;
+  const st = loadState(d.cik);
+  const event = (arm, quote) => {
+    const last = st.last[arm];
+    if (last && daysBetween(last, d.filed) < REPEAT_DAYS) return;
+    st.last[arm] = d.filed;
+    b.events.push({ accession: d.accession, arm, cik: d.cik, entry_session: entry, quote: quote ?? null });
+    tally.events++;
+  };
+  if (d.kind === "event") {
+    if (/^NT 10-[KQ]/.test(d.form)) event("LATE", null);
+    else if (d.form === "8-K" && /(^|,)\s*4\.02/.test(d.items)) event("RESTATE", null);
+    b.docs.push({ accession: d.accession, status: "done" });
+    saveState(d.cik, st);
+    return;
+  }
+  if (d.text == null) {
+    b.docs.push({ accession: d.accession, status: "skip", note: d.note ?? "no text" });
+    return;
+  }
+  if (d.kind === "auditor") {
+    const q = auditorResigned(d.text);
+    if (q) event("AUD_RESIGN", q);
+    b.docs.push({ accession: d.accession, status: "done" });
+    saveState(d.cik, st);
+    return;
+  }
+  if (d.kind === "pr") {
+    tally.pr++;
+    const g = guidanceClass(d.text);
+    b.features.push({ accession: d.accession, cik: d.cik, entry_session: entry, f: { guidance: g.cls, pr_words: words(d.text) } });
+    if (g.sentence) b.changes.push({ accession: d.accession, section: "PR", prior: d.accession, shareNew: null, added: [g.sentence], removed: [] });
+    b.docs.push({ accession: d.accession, status: "done" });
+    return;
+  }
+  // periodic
+  tally.periodic++;
+  const cls = formClass(d.form).startsWith("10-Q") ? "10-Q" : "10-K";
+  const secs = sections(d.text, d.form);
+  const docSet = sentenceSet(d.text);
+  const secSets = Object.fromEntries(Object.entries(secs).map(([k, v]) => [k, sentenceSet(v)]));
+  const prior = priorComparable({ form: formClass(d.form), filed: d.filed }, st.papers.map((p) => ({ ...p, form: formClass(p.form) })));
+  const f = { words_doc: words(d.text), sentences_doc: docSet.size };
+  const names = SEC_NAMES[cls];
+  const gc = goingConcern(d.text);
+  const mw = materialWeakness(d.text);
+  f.gc = gc ? 1 : 0;
+  f.mw = mw ? 1 : 0;
+  if (prior) {
+    tally.withPrior++;
+    const ps = (k) => new Set(prior.sets[k] ?? []);
+    f.sim_doc_yoy = jaccard(docSet, ps("DOC"));
+    for (const [nm, sec] of Object.entries(names)) {
+      if (secSets[sec] && prior.sets[sec]) f[`sim_${nm}_yoy`] = jaccard(secSets[sec], ps(sec));
+    }
+    if (prior.words > 0) f.len_chg = Math.log(f.words_doc / prior.words);
+    if (cls === "10-K" && secSets["1A"] && prior.sets["1A"]) {
+      let fresh = 0;
+      const before = new Set(prior.sets["1A"]);
+      for (const h of secSets["1A"]) if (!before.has(h)) fresh++;
+      f.rf_share_new = secSets["1A"].size ? fresh / secSets["1A"].size : null;
+    }
+    // what changed, for the panel: only recent papers, and only when the earlier paper's text was read this run
+    const earlier = memText.get(prior.accession);
+    if (earlier && daysBetween(d.filed, now) <= CHANGES_WITHIN_DAYS) {
+      for (const sec of Object.values(names)) {
+        if (!secs[sec] || !earlier[sec]) continue;
+        const c = changedSentences(secs[sec], earlier[sec]);
+        b.changes.push({ accession: d.accession, section: sec, prior: prior.accession, shareNew: c.shareNew, added: c.added, removed: c.removed });
+      }
+    }
+  } else tally.noPrior++;
+  // events: new going-concern doubt / material weakness against the previous periodic paper (any form)
+  const prev = st.papers.filter((p) => p.filed < d.filed).sort((a, b2) => (a.filed < b2.filed ? 1 : -1))[0];
+  if (prev) {
+    if (gc && !prev.gc) event("GC_NEW", gc);
+    if (mw && !prev.mw) event("MW_NEW", mw);
+  }
+  b.features.push({ accession: d.accession, cik: d.cik, entry_session: entry, f });
+  b.sections.push({ accession: d.accession, section: "DOC", words: f.words_doc, sentences: docSet.size, sha: sha(d.text) });
+  for (const [k, v] of Object.entries(secs)) b.sections.push({ accession: d.accession, section: k, words: words(v), sentences: secSets[k].size, sha: sha(v) });
+  st.papers = st.papers.filter((p) => p.accession !== d.accession);
+  st.papers.push({ accession: d.accession, form: d.form, filed: d.filed, words: f.words_doc, gc: !!gc, mw: !!mw, sets: { DOC: [...docSet], ...Object.fromEntries(Object.entries(secSets).map(([k, v]) => [k, [...v]])) } });
+  saveState(d.cik, st);
+  memText.set(d.accession, secs);
+  if (memText.size > 400) memText.delete(memText.keys().next().value);
+  b.docs.push({ accession: d.accession, status: "done" });
+}
+
+function processFacts(line, b) {
+  tally.facts++;
+  for (const fl of line.filings) {
+    const m = measuresAt(line.compact, fl.filed, fl.report_date);
+    if (!m.end) continue;
+    const f = {};
+    for (const k of ["share_chg_12m", "accruals", "gross_prof", "asset_growth", "sue_xbrl", "fscore", "runway_months", "interest_cover", "debt_assets"]) if (m[k] != null && Number.isFinite(m[k])) f[k] = m[k];
+    if (!Object.keys(f).length) continue;
+    f.xbrl_end = m.end;
+    const accMs = fl.accepted_at ? Date.parse(fl.accepted_at) : NaN;
+    b.features.push({ accession: fl.accession, cik: line.cik, entry_session: Number.isFinite(accMs) ? entrySession(accMs) : null, f });
+    tally.factFeatures++;
+  }
+}
+
+async function main() {
+  if (!SECRET) throw new Error("CRON_SECRET is not set");
+  mkdirSync(STATE, { recursive: true });
+  // Start a little early; wait for minute 2 of the half hour (the small-deals reader has minutes 1-5 at 4 a second; this one at 2 a second keeps the two under the SEC's 10).
+  while (!(minuteInHalf() >= 2 && minuteInHalf() < 8)) {
+    if (minuteInHalf() >= 8 && minuteInHalf() < 20) {
+      say("started too late for this window; nothing done");
+      return;
+    }
+    await sleep(15_000);
+  }
+  const now = process.env.FILINGS_TEST_TODAY ?? new Date().toISOString().slice(0, 10);
+  // one facts call per run, then documents until the window closes
+  let factsDone = false;
+  while (minuteInHalf() < 8) {
+    const what = factsDone ? "docs" : "facts";
+    factsDone = true;
+    tally.calls++;
+    const { head, rows } = await getGz(`${BASE}/api/jobs?filings=${what}`);
+    say(`${what}: ${rows.length} served; stop: ${head.stop}`);
+    tally.stops.push(`${what}: ${head.stop}`);
+    if (head.refused) {
+      tally.refused = true;
+      break;
+    }
+    const b = emptyBatch();
+    for (const r of rows) {
+      try {
+        if (what === "facts") processFacts(r, b);
+        else processDoc(r, b, now);
+      } catch (e) {
+        b.docs.push({ accession: r.accession ?? "", status: "skip", note: `job error: ${String(e).slice(0, 150)}` });
+      }
+    }
+    await flush(b);
+    if (what === "docs" && !rows.length) break;
+  }
+}
+
+try {
+  await main();
+} finally {
+  const lines = [
+    "## Filings features",
+    `- Calls: ${tally.calls}; documents ${tally.docs} (periodic ${tally.periodic}: with a year-earlier match ${tally.withPrior}, without ${tally.noPrior}; results releases ${tally.pr}); events ${tally.events}`,
+    `- XBRL companies ${tally.facts}, filings with measures ${tally.factFeatures}; rows stored ${tally.stored}`,
+    `- Stops: ${tally.stops.join(" | ") || "none"}`,
+  ];
+  if (tally.refused) lines.push("", "**The SEC refused a request (403 or 429). Every SEC reader on the site is paused for a day.**");
+  console.log(lines.join("\n"));
+  if (process.env.GITHUB_STEP_SUMMARY) writeFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n", { flag: "a" });
+}

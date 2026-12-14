@@ -1,0 +1,48 @@
+name: Filings features
+
+# filings (2026-12-14; research/filings-plan.md; register family filings-2026-12-14). Reads what the companies' own
+# filings say: the deployed server (the site's only SEC reader, 2 requests a second, through its one SEC helper) hands
+# this job each 10-K, 10-Q and results release as plain text and each company's compact XBRL figures; the job computes
+# the registered features (scripts/filings-features.mjs, plain code, no model) and posts them back. The site is touched
+# only inside its database window (minutes 2-9 and 32-39 here); the job starts a few minutes early and waits. Any 403
+# or 429 from the SEC pauses every SEC reader on the site for a day, and this job's summary says so. Nothing is read
+# while the switch is off (/api/jobs?mode=filings-on). The year-earlier match needs each company's last papers'
+# sentence hashes, kept between runs in the Actions cache (filings-state-*). Needs CRON_SECRET.
+on:
+  schedule:
+    - cron: "56,26 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: filings-features
+  cancel-in-progress: false
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      FILINGS_STATE: .filings-state
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Restore the per-company state (last papers' sentence hashes)
+        uses: actions/cache/restore@v6
+        with:
+          path: .filings-state
+          key: filings-state-${{ github.run_id }}
+          restore-keys: filings-state-
+      - name: Read, compute and store while the window is open
+        run: node --experimental-strip-types scripts/filings-features.mjs
+      - name: Keep the state for the next run
+        if: always()
+        uses: actions/cache/save@v6
+        with:
+          path: .filings-state
+          key: filings-state-${{ github.run_id }}
