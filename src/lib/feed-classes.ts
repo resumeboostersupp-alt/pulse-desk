@@ -99,7 +99,8 @@ export const FEED_RULES: readonly FeedRule[] = [
   w("nass-qs:stocks", 72 * HOUR, "nass", ["quickstats.nass.usda.gov"], "feeds", "read by the nass quick stats step"),
   w("nass-qs:herds", 24 * HOUR, "nass", ["quickstats.nass.usda.gov"], "feeds", "read by the nass quick stats step"),
   w("feed:econ-calendar", 12 * HOUR, "econ calendar", ["apps.bea.gov", "www.census.gov"]),
-  w("feed:fed-path", 2 * HOUR, "fed path", [...YAHOO, "markets.newyorkfed.org"]),
+  // fresh1 (2026-12-14): every half hour (was 2 hours): the futures move all day; 7 requests a read (6 Yahoo, 1 NY Fed).
+  w("feed:fed-path", 30 * MIN, "fed path", [...YAHOO, "markets.newyorkfed.org"]),
   w("feed:chicagofed", 12 * HOUR, "economy extras", ["api.data.chicagofed.org"]),
   w("feed:nyfed-swaps", 6 * HOUR, "economy extras", ["markets.newyorkfed.org"]),
   w("feed:eia-weekly", 6 * HOUR, "economy extras", ["api.eia.gov"]),

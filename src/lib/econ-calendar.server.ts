@@ -12,6 +12,7 @@ import { nextClaimsRelease } from "./outside/release-times.ts";
 import { fedPath, zqSymbol, type FedPathRow } from "./econ-calendar.ts";
 
 const HOUR = 3600_000;
+const MIN_MS = 60_000;
 const BEA_JSON = "https://apps.bea.gov/API/signup/release_dates.json";
 const EFFR_URL = "https://markets.newyorkfed.org/api/rates/unsecured/effr/last/1.json";
 const yahooUrl = (sym: string) => `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=5d&interval=1d`;
@@ -65,7 +66,7 @@ export function contractsFor(meetings: Array<{ decision: string }>): string[] {
 export function loadFedPath(deps: FeedDeps = {}): Promise<FeedView<FedPathView>> {
   const now = deps.now ?? Date.now();
   return loadFeed<FedPathView>({
-    key: "feed:fed-path", source: "Fed funds futures (CME, via Yahoo Finance) and the New York Fed", refreshMs: 2 * HOUR,
+    key: "feed:fed-path", source: "Fed funds futures (CME, via Yahoo Finance) and the New York Fed", refreshMs: 30 * MIN_MS,
     budgetMs: 12000,
     read: async (get) => {
       const effr = parseEffr(await get(EFFR_URL));
