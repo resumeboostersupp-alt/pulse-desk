@@ -38,3 +38,26 @@ Builds on catalysts5 (on builder/integrator). The catalysts5 one-shot study stay
 
 Not built: news readers (media5), company newsroom readers (owneryes: reuse when they land), no direction words, no
 register entries needed (descriptive size records only; nothing judged).
+
+## Delivered (stages A-C, one patch series)
+- Migration 0150_ipo_calendar.sql (ipo_filings, ipo_companies). 0151-0154 unused.
+- New collector step "catalysts6 ipos" (stocks lane; www.sec.gov + data.sec.gov through secRequest; stops on the shared
+  SEC pause; about 19 requests a pass while back-filling 190 index days at 6 a pass, then about 1-3 a day).
+- Marketstack misc lane: "dividends ahead", one request a week for at most 100 symbols (about 430 units a month at the
+  per-symbol count), from the misc lane's 3% share, counted before asking; a 404/422 retires it.
+- Alpha Vantage earnings store keeps 92 days (no extra request); list pages unchanged (liteOf, calendarThrough: 45).
+- Catalysts tab: This week (default), per-row past report move sizes and filing links, Just happened and timeline link
+  each filing, Data status states, IPO kind, honest empty texts.
+
+## Integrator, after deploy
+1. Apply 0150. 2. Let the collector run; after 2026-12-15 02:31Z the SEC pause lifts and "catalysts6 ipos" back-fills
+   (about 21 passes for 190 days). 3. Check /api/health step notes for "catalysts6 ipos" and the Marketstack note for
+   "dividends-ahead". 4. Live check: catalysts@phone height should fall (This week is compact).
+
+## Not verified here
+- No live SEC or Marketstack answer was seen (sec.gov refuses this machine; Marketstack is server-only): parsers follow
+  the documented shapes and smalldeals' tested daily-index reader. Whether Marketstack returns declared FUTURE ex-days
+  for a date range is unknown until the first weekly read; if it returns none, the rows stay "estimated".
+- The forward record (2026-12-14-catalysts5-calendar-forward) logs every Upcoming event of its five kinds; with this
+  round more lock-up and ex-dividend rows (most ex-dividend rows "estimated") enter it. Its rows store the confidence, so
+  the judge can split them; "ipo" rows are not logged (not one of its kinds).
