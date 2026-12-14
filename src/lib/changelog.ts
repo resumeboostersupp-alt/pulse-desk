@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Weather: station readings now come straight from the Weather Service's climate reports",
+    changes: [
+      { kind: "data", text: "The weather desk's station readings (the last three weeks of official highs and lows behind the station correction and the Climate cards' recent-skill line, and the month-to-date rain on the rain cards) now come from the Weather Service's own daily climate reports, the documents Kalshi settles on, instead of a third-party copy of them. The site now keeps every report it reads, so its history builds up here; a day the Weather Service no longer lists comes from NOAA's daily summaries, and the card says how many days did." },
+      { kind: "data", text: "A rain card now says when the month's total is from a preliminary report (the evening report of a day) rather than the next morning's final one. Where a NOAA daily summary and the climate report differ, the report is used, because it is what settles the contract." },
+      { kind: "fix", text: "The site no longer asks the old copy at all (it is on the list of hosts the site never contacts), and asks the Weather Service far less: each station's report list at most every three hours and each report once, where the old reads asked about 259 times a day." },
+      { kind: "model", text: "A new registered test, written before any outcome: whether the station correction, on its new source, beats the plain three-model forecast on the contracts the site records from 15 December. The earlier passed correction keeps its verdict for its own data only." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Open findings from earlier reviews: a forward record for the Politicians' score, Scoreboard counts, plainer empty cells",
     changes: [
       { kind: "model", text: "Politicians' trades: the \"what recent trades point to\" score now has its forward record running. Each week the 10 most bought and 10 most sold stocks are written down before any later price, entered at the next close and compared with SPY after 0.30% costs at 21, 63 and 126 trading days. The tab shows weeks written and graded so far; nothing is judged before 52 graded weeks or June 30, 2028." },

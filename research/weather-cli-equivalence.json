@@ -1,0 +1,108 @@
+{
+  "generatedBy": "scripts/weather-cli-equivalence.mjs",
+  "question": "On stored history, does NOAA's GHCN-Daily high (what NCEI daily summaries serve) agree with the range Kalshi settled on the NWS climate report, for the weather desk's stations?",
+  "settledSource": "data/cache/accuracy-kalshi.json 'picked' (KXHIGH, recorded outcomes)",
+  "recordSource": "data/cache/weather-bias-acis-<STATION>.json (ACIS maxt, GHCN-Daily threaded)",
+  "judged": 2494,
+  "consistent": 2493,
+  "share": 0.9996,
+  "stations": [
+    {
+      "station": "KMDW",
+      "series": "KXHIGHCHI",
+      "ghcnd": "USW00014819",
+      "from": "2025-05-19",
+      "to": "2026-09-30",
+      "seriesDates": 499,
+      "judged": 499,
+      "consistent": 499,
+      "differ": 0,
+      "missingRecord": 0
+    },
+    {
+      "station": "KMIA",
+      "series": "KXHIGHMIA",
+      "ghcnd": "USW00012839",
+      "from": "2025-05-19",
+      "to": "2026-09-30",
+      "seriesDates": 499,
+      "judged": 498,
+      "consistent": 497,
+      "differ": 1,
+      "missingRecord": 1
+    },
+    {
+      "station": "KAUS",
+      "series": "KXHIGHAUS",
+      "ghcnd": "USW00013904",
+      "from": "2025-05-19",
+      "to": "2026-09-30",
+      "seriesDates": 499,
+      "judged": 499,
+      "consistent": 499,
+      "differ": 0,
+      "missingRecord": 0
+    },
+    {
+      "station": "KBOS",
+      "series": "KXHIGHTBOS",
+      "seriesDates": 0,
+      "judged": 0,
+      "consistent": 0,
+      "differ": 0,
+      "missingRecord": 0,
+      "note": "no stored GHCN record for this station (not in the backtest's cache); check on the deployed server"
+    },
+    {
+      "station": "KDCA",
+      "series": "KXHIGHTDC",
+      "seriesDates": 0,
+      "judged": 0,
+      "consistent": 0,
+      "differ": 0,
+      "missingRecord": 0,
+      "note": "no stored GHCN record for this station (not in the backtest's cache); check on the deployed server"
+    },
+    {
+      "station": "KLAX",
+      "series": "KXHIGHLAX",
+      "ghcnd": "USW00023174",
+      "from": "2025-05-19",
+      "to": "2026-09-30",
+      "seriesDates": 499,
+      "judged": 499,
+      "consistent": 499,
+      "differ": 0,
+      "missingRecord": 0
+    },
+    {
+      "station": "KNYC",
+      "series": "KXHIGHNY",
+      "ghcnd": "USW00094728",
+      "from": "2025-05-19",
+      "to": "2026-09-30",
+      "seriesDates": 499,
+      "judged": 499,
+      "consistent": 499,
+      "differ": 0,
+      "missingRecord": 0
+    }
+  ],
+  "differing": [
+    {
+      "station": "KMIA",
+      "date": "2026-08-29",
+      "ghcnHigh": 85,
+      "settledRange": null,
+      "settledTicker": null,
+      "note": "the settled range was the contract 'picked' dropped; the GHCN high contradicts a recorded 'no'"
+    }
+  ],
+  "rule": "Where the record and the climate report differ, the climate report wins (it is what settles the contract); the card names a day taken from NOAA's daily summaries.",
+  "notChecked": [
+    "daily lows (KNYC low series): the cache holds highs only",
+    "rain totals against NCEI",
+    "KBOS and KDCA: no stored record",
+    "days after 2026-09-30 (end of the cache)"
+  ]
+}

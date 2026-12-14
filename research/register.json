@@ -6263,6 +6263,22 @@
       "mustAlsoReport": "N events and sessions per cell, unsigned mean CAR for neutral-stance events, the share of events dropped for missing closes, and per-kind counts by month. Costs: 0.2% round trip in every net figure; no outside service.",
       "kill": "If the news ingest stops tagging a kind for 30 days the kind is reported as interrupted.",
       "display": "Shown as counts and 'not tested yet' until judged; never a pick."
+    },
+    {
+      "id": "2026-12-14-weather-correction-cli-forward",
+      "registered": "2026-12-14",
+      "planItem": "owner 2026-12-14, verbatim: \"yes switch the weather desk\" (decision D7); models6 weakness F14 (research/models6-weakness-audit.md): the passed weather correction was fitted on the old observations, so the switched input needs its own forward entry. Plan: ~/.config/pulse-desk/research/weather-plan.md.",
+      "claim": "On the Weather contracts the crowd step writes from 2026-12-15, the station-corrected chance (ours: the three-model day-ahead average moved by the station's 21-day mean miss, misses now read from the Weather Service climate-report store with NOAA daily summaries for older days) has lower log loss than the same average uncorrected (oursRaw, spread 2.5 F) on the same contracts.",
+      "why": "The live correction's input changed source on 2026-12-14 (mesonet.agron.iastate.edu gated; climate_reports, migration 0118). 2026-12-02-weather-bias-correction passed on ACIS history with a fixed per-station-season shape and keeps its verdict for that source and shape only; the site's live 21-day rolling correction on the new source has never been scored. Stored history says the inputs agree closely (GHCN high inside the settled ranges on 2,493 of 2,494 judged station-days, research/weather-cli-equivalence.json), which is evidence on the inputs, not on the correction.",
+      "data": "estimates rows with kind = 'crowd', detail.group = 'Weather', made_at from 2026-12-15T00:00Z to 2027-03-31T23:59Z, graded (hit not null), with numeric detail.ours and detail.oursRaw both in (0, 1) and detail.correctedBy = 'cli-store'. One unit = one station-day (the contract title's place and day): the first made_at day's rows for that station-day only, so a contract counted on several days counts once. Chances clipped to [0.01, 0.99] before scoring.",
+      "test": "Per unit: mean over its contracts of log loss(oursRaw) minus log loss(ours). Statistic: the mean over units; SE clustered by calendar day. Also reported: Brier difference the same way, and the share of units whose correction used any NCEI day.",
+      "passRule": "Judged once on 2027-04-07 (after the last contracts settle). PASSES when the mean is above zero with t >= 2, with at least 300 units over at least 45 calendar days. FAILS when the mean is below zero with t <= -2. Otherwise TOO FEW TO TELL (fewer units or days) or NO DIFFERENCE. Display only: until a pass the Weather page and cards call the corrected chance 'model, for reference', never an edge; no orders, sizing or advice.",
+      "mustAlsoReport": "N units and days per station; the mean shift applied; units where the correction was skipped (fewer than 7 misses) are excluded and counted; the same statistic split by whether any NCEI day entered the 21 days.",
+      "costs": "None: rows the crowd step already writes; the store adds about 8 api.weather.gov list reads and 2 report reads per station per day.",
+      "kill": "A FAIL removes the station correction from the live chance (ours falls back to oursRaw) by a later change; the old entry's verdict is untouched either way.",
+      "display": "'model, for reference' until judged.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-14-weather-correction-cli-forward'.",
+      "barNote": "Registered by the weather builder on 2026-12-14 before any row with oursRaw existed (the field is added by the same change)."
     }
   ]
 }
