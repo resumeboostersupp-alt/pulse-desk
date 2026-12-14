@@ -3,9 +3,10 @@
 // nothing here can place an order.
 import { playedSql } from "@/lib/game-day";
 import { spellCities } from "@/lib/bet-media/teams";
-import { rungOf, easierOf, type Rung, quoteOf, kalshiFee, kalshiOrderFee, kalshiSeriesRate, applySeriesFees, fromKalshi, fromPolymarket, polymarketFeeRate, sureRecord, type Bet, type GradedMark, type SureBand } from "@/lib/bets";
+import { rungOf, easierOf, type Rung, quoteOf, kalshiSeriesRate, applySeriesFees, fromKalshi, fromPolymarket, polymarketFeeRate, sureRecord, type Bet, type GradedMark, type SureBand } from "@/lib/bets";
 import type { Sql } from "@/lib/db";
 import { GAP_PAIRS_SQL } from "@/lib/bet-gap-sql";
+import { ladderFee, legFee } from "@/lib/bets-strategy";
 import { cashEarned, ruleFlags, rulesDiffer, walkPair, type Leg, type Level, type Step } from "@/lib/gap-math";
 import { fieldComplete, fieldLocked, findDeadlinePairs, findFieldYes, findThresholdPairs, pairLocked, type LockedRow, type StoredBet } from "@/lib/mispriced";
 import { asOfFor, BET_FIELDS_STATE_KEY, cleanBets, emptyRead, FIELD_RULE_SQL, eventsRead, fieldsDue, fieldsFresh, isBetFieldsState, type BetFieldsState, EXCHANGE_HOST, exchangeRefusals, getJson as fetchJson, gradeChecks, gradeRows, isCover, recheckSql, isRefusal, kalshiStep, keptPause, keyHost, mayPrunePass, notePause, openOnExchange, parseKept, pastCeiling, pausesNow, polymarketGradeUrl, readKalshiMarkets, readPolymarketMarkets, staleListedIds, timeLeft } from "@/lib/bets-guard";
@@ -760,7 +761,6 @@ export async function runBetsHotJob(sql: Sql, nowMs = Date.now()): Promise<HotJo
 }
 
 /** Kalshi's fee on one contract bought at this price, rounded up to the cent as an order is (audit M12). */
-const orderFee = (price: number) => kalshiOrderFee(price, 1) ?? kalshiFee(price);
 
 const seriesRate = new Map<string, number>();
 /**
@@ -1082,18 +1082,18 @@ export async function liveQuotes(ids: { kalshi: string[]; polymarket: string[] }
  * for less than a dollar. Found in the stored list, then the listed ones are asked of the exchange again.
  */
 async function ladderGaps(sql: Sql, deadline = Date.now() + 15000): Promise<{ gaps: LadderGap[]; checked: number }> {
-  const rows = await sql<{ venue: string; id: string; event_id: string; event: string; outcome: string; bid: number; ask: number; url: string }>`
-    select venue, id, event_id, event, outcome, bid, ask, url from bets
+  const rows = await sql<{ venue: string; id: string; event_id: string; event: string; outcome: string; bid: number; ask: number; url: string; fee_rate: number | null }>`
+    select venue, id, event_id, event, outcome, bid, ask, url, fee_rate from bets
     where not exclusive and bid is not null and ask is not null and ask >= bid
       and (closes_at is null or closes_at > now() + interval '2 hours') and seen_at > now() - interval '12 hours'
       and outcome ~* '^(above|over|at least|more than|greater than|below|under|less than|fewer than|by |before |[<>≥≤↑↓$0-9-])'`;
-  const ladders = new Map<string, Array<Rung & { id: string; event: string; label: string; bid: number; ask: number; url: string; venue: string }>>();
+  const ladders = new Map<string, Array<Rung & { id: string; event: string; label: string; bid: number; ask: number; url: string; venue: string; rate: number | null }>>();
   for (const row of rows) {
     const rung = rungOf(row.outcome);
     if (!rung) continue;
     const key = `${row.venue}|${row.event_id}|${rung.kind}|${rung.shape}`;
     const list = ladders.get(key) ?? [];
-    list.push({ ...rung, id: row.id, event: row.event, label: row.outcome, bid: Number(row.bid), ask: Number(row.ask), url: row.url ?? "", venue: row.venue });
+    list.push({ ...rung, id: row.id, event: row.event, label: row.outcome, bid: Number(row.bid), ask: Number(row.ask), url: row.url ?? "", venue: row.venue, rate: row.fee_rate == null ? null : Number(row.fee_rate) });
     ladders.set(key, list);
   }
   const gaps: LadderGap[] = [];
@@ -1109,8 +1109,9 @@ async function ladderGaps(sql: Sql, deadline = Date.now() + 15000): Promise<{ ga
         if (!pair) continue;
         const gap = pair.hard.bid - pair.easy.ask;
         if (!(gap > 0.004) || (worst && gap <= worst.gap)) continue;
-        // Each leg is its own order, and Kalshi rounds an order's fee up to the next cent (audit M12): one contract each.
-        const fee = pair.easy.venue === "kalshi" ? orderFee(pair.easy.ask) + orderFee(1 - pair.hard.bid) : 0;
+        // Each leg is its own one-contract order at its own market's rate, rounded as its exchange rounds (dataaudit9
+        // stage B, bets-strategy.ts legFee): Kalshi's series rate (0.035 on its index ladders), Polymarket's listed rate.
+        const fee = ladderFee(pair.easy.venue, pair.easy.ask, pair.easy.rate, pair.hard.bid, pair.hard.rate);
         worst = { venue: pair.easy.venue, event: pair.easy.event, url: pair.easy.url, easy: { id: pair.easy.id, label: pair.easy.label, ask: pair.easy.ask }, hard: { id: pair.hard.id, label: pair.hard.label, bid: pair.hard.bid }, gap, net: gap - fee, live: null };
       }
     }
@@ -1127,12 +1128,15 @@ async function ladderGaps(sql: Sql, deadline = Date.now() + 15000): Promise<{ ga
     const v = typeof x === "string" ? Number(x) : typeof x === "number" ? x : NaN;
     return Number.isFinite(v) && v > 0 ? v : null;
   };
-  const now = new Map<string, { bid: number | null; ask: number | null; bidSize: number | null; askSize: number | null; rate: number }>();
+  const now = new Map<string, { bid: number | null; ask: number | null; bidSize: number | null; askSize: number | null; rate: number | null }>();
+  // The live re-check charges each Kalshi rung its stored series rate, as the stored figure does (dataaudit9 stage B).
+  const storedRate = new Map<string, number | null>();
+  for (const list of ladders.values()) for (const r of list) storedRate.set(`${r.venue}|${r.id}`, r.rate);
   const ids = (venue: string) => [...new Set(listed.filter((gap) => gap.venue === venue).flatMap((gap) => [gap.easy.id, gap.hard.id]))].slice(0, 100);
   const k = ids("kalshi");
   if (k.length && timeLeft(deadline) > 2000) {
     const { status, body } = await getJson(`${KALSHI}/markets?limit=100&tickers=${k.map(encodeURIComponent).join(",")}`, Math.min(10000, timeLeft(deadline)));
-    if (status === 200) for (const m of (body as { markets?: Array<Record<string, unknown>> } | null)?.markets ?? []) if (m && openOnExchange("kalshi", m)) now.set(`kalshi|${String(m.ticker)}`, { bid: unit(m.yes_bid_dollars), ask: unit(m.yes_ask_dollars), bidSize: size(m.yes_bid_size_fp), askSize: size(m.yes_ask_size_fp), rate: 0.07 });
+    if (status === 200) for (const m of (body as { markets?: Array<Record<string, unknown>> } | null)?.markets ?? []) if (m && openOnExchange("kalshi", m)) now.set(`kalshi|${String(m.ticker)}`, { bid: unit(m.yes_bid_dollars), ask: unit(m.yes_ask_dollars), bidSize: size(m.yes_bid_size_fp), askSize: size(m.yes_ask_size_fp), rate: storedRate.get(`kalshi|${String(m.ticker)}`) ?? null });
   }
   const p = ids("polymarket");
   if (p.length && timeLeft(deadline) > 2000) {
@@ -1144,8 +1148,8 @@ async function ladderGaps(sql: Sql, deadline = Date.now() + 15000): Promise<{ ga
     const hard = now.get(`${gap.venue}|${gap.hard.id}`);
     if (!easy || !hard) continue;
     const live = easy.ask != null && hard.bid != null ? hard.bid - easy.ask : null;
-    // Both exchanges charge the same shape of fee, each at its own rate, on both of the two purchases.
-    const fee = live != null ? easy.rate * (easy.ask as number) * (1 - (easy.ask as number)) + hard.rate * (hard.bid as number) * (1 - (hard.bid as number)) : 0;
+    // The same function as the stored figure: each leg its own order at its own rate, rounded as its exchange rounds.
+    const fee = live != null ? ladderFee(gap.venue, easy.ask as number, easy.rate, hard.bid as number, hard.rate) : 0;
     gap.live = { easyAsk: easy.ask, hardBid: hard.bid, gap: live, net: live != null ? live - fee : null, shares: easy.askSize != null && hard.bidSize != null ? Math.floor(Math.min(easy.askSize, hard.bidSize)) : null };
   }
   return { gaps: listed, checked };
@@ -1323,8 +1327,11 @@ export async function betGaps(sql: Sql, deadline = Date.now() + 40000): Promise<
       tooWide += 1;
       continue;
     }
-    // Kalshi's fee is taken on its side of the pair: the "yes" bought at its ask, or the "no" bought at one less its bid.
-    const net = gap - orderFee(cheap === "kalshi" ? kAsk : 1 - kBid);
+    // Both legs' fees, each one-contract order at its own market's rate (dataaudit9 stage B): Kalshi's series rate on its
+    // side, Polymarket's listed rate on the other (before, Polymarket's leg was free and Kalshi's always 0.07).
+    const kRate = row.k_rate == null ? null : Number(row.k_rate);
+    const pRate = row.p_rate == null ? null : Number(row.p_rate);
+    const net = gap - (cheap === "kalshi" ? legFee("kalshi", kAsk, kRate) + legFee("polymarket", 1 - pBid, pRate) : legFee("kalshi", 1 - kBid, kRate) + legFee("polymarket", pAsk, pRate));
     const years = Number.isFinite(Number(row.years)) ? Math.max(1 / 365, Number(row.years)) : null;
     cross.push({
       question: String(row.k_event ?? ""),

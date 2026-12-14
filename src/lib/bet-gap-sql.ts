@@ -23,6 +23,7 @@ const ONE_KALSHI = `not exists (select 1 from bets k2 where k2.venue = 'kalshi' 
 /** betGaps: both sides' quotes, for pairs read within two hours of each other. */
 export const GAP_PAIRS_SQL = `${KEY_PAIRS}
     select k.id as k_id, p.id as p_id, k.event as k_event, k.outcome, k.bid as k_bid, k.ask as k_ask, k.volume_day as k_vol, k.url as k_url,
+      k.fee_rate as k_rate, p.fee_rate as p_rate,
       to_char(k.closes_at at time zone 'UTC', 'YYYY-MM-DD') as k_closes,
       p.event as p_event, p.bid as p_bid, p.ask as p_ask, p.volume_day as p_vol, p.url as p_url,
       to_char(p.closes_at at time zone 'UTC', 'YYYY-MM-DD') as p_closes,

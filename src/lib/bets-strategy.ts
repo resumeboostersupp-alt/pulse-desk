@@ -54,6 +54,47 @@ export function takerFeeOne(venue: string, p: number, rate?: number | null): num
   return polymarketFee(p, rate);
 }
 
+/** Polymarket's highest listed taker rate, charged where a market's own rate is unknown (null): an "after fees" figure is never overstated. */
+export const POLY_RATE_CEILING = 0.05;
+
+/**
+ * dataaudit9 stage B: the one fee rule for a leg of a gap or a pair, per share, for an order of `contracts`, rounded as
+ * each exchange rounds an order. Kalshi: rate x contracts x p x (1 - p) rounded UP to the cent for the order, at the
+ * series' own rate (0.035 on its S&P 500 and Nasdaq-100 series; 0.07 when not stored). Polymarket (docs.polymarket.com
+ * "Fees", read 2026-12-14): C x feeRate x p x (1 - p) in USDC, rounded to 5 decimal places, at the listing's rate (0 when
+ * it charges none; the 0.05 ceiling when unknown). 0 outside (0, 1).
+ */
+export function legFee(venue: string, p: number, rate: number | null | undefined, contracts = 1): number {
+  if (!(p > 0 && p < 1) || !(contracts > 0)) return 0;
+  if (venue === "kalshi") return (kalshiOrderFee(p, contracts, kalshiRateOf(rate)) ?? 0) / contracts;
+  const r = typeof rate === "number" && Number.isFinite(rate) ? (rate > 0 && rate < 1 ? rate : 0) : POLY_RATE_CEILING;
+  return Math.round(contracts * r * p * (1 - p) * 1e5) / 1e5 / contracts;
+}
+
+/**
+ * A ladder pair's two fees: Yes on the easier rung at its ask and No on the harder rung (one less its bid), each a
+ * one-contract order at that rung's own rate (bets-strategy.ts legFee). (dataaudit9 stage B: the gap scanner's stored and live figures).
+ */
+export function ladderFee(venue: string, easyAsk: number, easyRate: number | null | undefined, hardBid: number, hardRate: number | null | undefined): number {
+  return legFee(venue, easyAsk, easyRate) + legFee(venue, 1 - hardBid, hardRate);
+}
+
+/**
+ * The money a matched pair (Yes on one listing, No on the other, or the reverse) leaves per $1 after both legs' fees,
+ * the better of the two ways, from legFee on a `contracts` order (dataaudit9 stage B: the Both board's crossGap and the
+ * event cards' pairAfterFees read this one function). null when neither way has both prices.
+ */
+export function pairBest(here: { venue: string; bid: number | null; ask: number | null; feeRate?: number | null }, there: { venue: string; bid: number | null; ask: number | null; feeRate?: number | null }, contracts = 100): { pays: number; way: "yes here, no there" | "no here, yes there" } | null {
+  const leg = (venue: string, p: number, rate: number | null | undefined) => p + legFee(venue, p, rate, contracts);
+  let best: { pays: number; way: "yes here, no there" | "no here, yes there" } | null = null;
+  if (here.ask != null && there.bid != null) best = { pays: 1 - (leg(here.venue, here.ask, here.feeRate) + leg(there.venue, 1 - there.bid, there.feeRate)), way: "yes here, no there" };
+  if (here.bid != null && there.ask != null) {
+    const pays = 1 - (leg(here.venue, 1 - here.bid, here.feeRate) + leg(there.venue, there.ask, there.feeRate));
+    if (!best || pays > best.pays) best = { pays, way: "no here, yes there" };
+  }
+  return best;
+}
+
 /** The doc's expected profit per contract: the chance q, less the price paid, less the fee. Arithmetic, not a forecast. */
 export const expectedProfit = (q: number, p: number, fee: number) => q - p - fee;
 
