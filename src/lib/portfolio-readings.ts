@@ -15,6 +15,20 @@ function dipOf(closes: number[], end: number): { above: boolean; low: boolean } 
 
 export type FundState = { symbol: string; name: string; price: number; yearlySwing: number | null; up: boolean | null; /** Its ten-month average at the last finished month-end: the line it must close above to be held. */ line: number | null; /** The level its next month-end close must beat to stay held: the average of the nine finished month-end closes before it. */ exit: number | null; /** The day of that next check. */ checkOn: string; /** The tested entry day: above its 200-session average and closing at the lowest of its last ten sessions. null when there is too little history. */ dip: { above: boolean; low: boolean } | null; /** The last finished month-end at which the rule's reading changed, and which way. null when it never changed in the loaded history. Display only. */ switched?: { day: string; to: "in" | "out" } | null };
 
+/** The level a held fund's next month-end close must beat: the exit level, else its ten-month line. */
+export const fundLevel = (fund: Pick<FundState, "exit" | "line">): number | null => fund.exit ?? fund.line;
+
+/**
+ * How far a price sits above (+) or below (−) a fund's level, as a fraction: the one formula the Today, Model
+ * portfolio and action cards use, at the live price when there is one (fresh1), else the last close. Null without a
+ * positive level and price.
+ */
+export function roomToLevel(price: number | null | undefined, level: number | null | undefined): number | null {
+  if (price == null || !(price > 0) || level == null || !(level > 0)) return null;
+  const r = price / level - 1;
+  return Number.isFinite(r) ? r : null;
+}
+
 /** The last month-end at which the ten-month reading flipped, from the month-end closes and their days. */
 export function lastSwitch(monthCloses: number[], monthDays: string[]): { day: string; to: "in" | "out" } | null {
   let prev: boolean | null = null;

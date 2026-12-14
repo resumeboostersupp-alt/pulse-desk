@@ -632,10 +632,29 @@ export function basisBroken(readClose: number | null | undefined, close: number)
   return r >= BASIS_BREAK || r <= 1 / BASIS_BREAK;
 }
 
+/**
+ * A yield from cash a share a year over a price: the one formula the stored table (buildRow) and the page's live cells
+ * use (fresh1, 2026-12-14). Null without a positive amount and price, or across a broken basis (a split since the read).
+ */
+export function yieldOn(perShare: number | null | undefined, price: number | null | undefined, broken = false): number | null {
+  return !broken && perShare != null && perShare > 0 && price != null && price > 0 ? perShare / price : null;
+}
+
+/**
+ * The yields at a live price: the stored close stands in when there is no live price, or when the live price is a
+ * basis break away from it (a split the payments on file do not know yet: basisBroken). Pure.
+ */
+export function liveYields(row: Pick<DivRow, "ttm" | "fwd" | "special" | "p" | "basisBreak">, live: number | null | undefined): { price: number; live: boolean; yT: number | null; yF: number | null; yR: number | null } {
+  const useLive = live != null && live > 0 && !basisBroken(row.p, live);
+  const price = useLive ? (live as number) : row.p;
+  const broken = !!row.basisBreak;
+  return { price, live: useLive, yT: yieldOn(row.ttm, price, broken), yF: yieldOn(row.fwd, price, broken), yR: regularYield(row.ttm, row.special, price, row.basisBreak) };
+}
+
 export function buildRow(symbol: string, s: DivSummary, infoIn: ListingInfo, quote: { close: number; day: string }, safe: { sc: number | null; scp: Array<number | null> | null } = { sc: null, scp: null }, read: { close: number | null; day: string } | null = null): DivRow {
   const info: ListingInfo = { ...infoIn, form: formOf(infoIn, symbol) };
   const broken = !!read && basisBroken(read.close, quote.close);
-  const yT = !broken && s.ttm > 0 && quote.close > 0 ? s.ttm / quote.close : null;
+  const yT = yieldOn(s.ttm, quote.close, broken);
   const nc = payoutNotComparable(info);
   const loss = !!s.sec && (s.sec.lossEarnings || s.sec.lossFcf);
   const inc = (r: Returns | null) => (r?.yieldOnCost != null ? 10_000 * r.yieldOnCost : null);
@@ -643,7 +662,7 @@ export function buildRow(symbol: string, s: DivSummary, infoIn: ListingInfo, quo
     s: symbol, n: info.name, sec: info.sector, kind: info.kind,
     p: quote.close, pDay: quote.day,
     basisBreak: broken && read?.close != null ? { readClose: read.close, readDay: read.day } : null,
-    yT, yF: !broken && s.fwd != null && quote.close > 0 ? s.fwd / quote.close : null,
+    yT, yF: yieldOn(s.fwd, quote.close, broken),
     ttm: s.ttm, fwd: s.fwd, special: s.ttmSpecial,
     freq: s.freq, variable: s.variable,
     lastDay: s.last?.day ?? null, lastAmt: s.last?.amount ?? null, nextEst: s.nextEst,

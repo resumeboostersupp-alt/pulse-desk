@@ -1,8 +1,9 @@
 // One card layout for every bet row (betsnext2, betsread2 item 3): the facts line and the day's move, drawn the same way
 // on the question list, the market board and the event list, on both exchanges. Words from src/lib/bet-card.ts.
 import type { ReactNode } from "react";
-import { MOOD_TEST_ID, freshWords, moodChip, moveWords, stateWords, volumeWords, type MoodChipIn } from "@/lib/bet-card";
+import { MOOD_TEST_ID, freshWords, parseStamp, moodChip, moveWords, stateWords, volumeWords, type MoodChipIn } from "@/lib/bet-card";
 import { closesText } from "@/components/ui/bet-format";
+import { ReadAt } from "@/components/ui/read-at";
 import { gameWhenText } from "@/lib/plain/say-b";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
@@ -63,7 +64,7 @@ export function BetFacts({ venue, eventKey, closesAt, volumeDay, price, dollarsD
       ) : null}
       {fresh ? (
         <span className={`rounded bg-surface-2 px-1 text-xs ${live ? "text-up" : "text-muted"}`} title={live ? "The price was asked of the exchange just now" : "When the exchange's price shown here was read; the stored list is re-read every half hour, the most traded more often"} suppressHydrationWarning>
-          {fresh}
+          {live || !readAt ? fresh : <ReadAt at={parseStamp(readAt)} every="30 min" />}
         </span>
       ) : null}
       {extra}

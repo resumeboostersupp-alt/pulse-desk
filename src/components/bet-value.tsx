@@ -31,6 +31,7 @@ import { View, usePageView } from "@/components/ui/page-views";
 import { BetFacts, BetMoodChip, BetMove } from "@/components/ui/bet-card-line";
 import { VerdictBadge, VerdictLines } from "@/components/bet-verdict";
 import type { CardVerdict } from "@/lib/bet-value.server";
+import { useCollectorTick } from "@/lib/use-visible-poll";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket", both: "Both exchanges" };
 const isFailed = (x: unknown): x is Failed => x != null && typeof x === "object" && typeof (x as Failed).failed === "string";
@@ -475,6 +476,9 @@ export function BetValuePage({ venue, onOpenTests, eventsExtra }: { venue: "kals
   const [failed, setFailed] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  // fresh1: re-read after each collector run while shown, so the stored quotes and the edge after fees worked out from
+  // them (bet-value.ts / bets-board.ts, on the server) are the latest stored ones, not the ones of the page load.
+  const tick = useCollectorTick(`bet-value:${venue}`);
   useEffect(() => {
     let live = true;
     setBusy(true);
@@ -492,7 +496,7 @@ export function BetValuePage({ venue, onOpenTests, eventsExtra }: { venue: "kals
     return () => {
       live = false;
     };
-  }, [read, venue, subject, offset, sort, hasView, hasMedia, beyond, coverage, betsOnly, attempt]);
+  }, [read, venue, subject, offset, sort, hasView, hasMedia, beyond, coverage, betsOnly, attempt, tick]);
   const name = VENUE[venue];
   const onEdge = onOpenTests
     ? () => {
