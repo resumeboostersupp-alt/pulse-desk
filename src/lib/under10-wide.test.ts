@@ -240,3 +240,15 @@ test("the wide list: warrants and rights by Nasdaq's fifth letter, short reasons
   assert.equal(passesWide({ ...row, sec: "Technology" }, { ...NO_FILTERS, sector: NO_SECTOR }), false);
   assert.equal(passesWide({ ...row, sec: "Technology" }, { ...NO_FILTERS, sector: "Technology" }), true);
 });
+
+test("u10explode2: warrants, rights and units are marked by Nasdaq's fifth letter and hidden only by choice", async () => {
+  const { securityKindOf, passesWide, NO_FILTERS } = await import("./under10-wide.ts");
+  assert.equal(securityKindOf("SQFTW"), "warrant");
+  assert.equal(securityKindOf("GENVR"), "right");
+  assert.equal(securityKindOf("ABCDU"), "unit");
+  assert.equal(securityKindOf("SNOW"), null, "a four-letter stock ending in W is not a warrant");
+  assert.equal(securityKindOf("RGTI"), null);
+  const row = { s: "SQFTW", n: "Presidio", sec: "", p: 0.0052, chg: 0, dv: 1, since: null, isNew: false, above: null, st: "ok", why: null, hasRev: false, yoy: null, end: null, verdict: null, tone: null, firm: false, badge: null, pGrow: null, lo: null, hi: null, rangeBadge: null, runway: null, noBurn: false, shares: null, complete: false } as never;
+  assert.equal(passesWide(row, NO_FILTERS), true);
+  assert.equal(passesWide(row, { ...NO_FILTERS, hideDerivatives: true }), false);
+});

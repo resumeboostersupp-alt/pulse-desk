@@ -5,7 +5,7 @@ import { SymbolCatalystTypeChip } from "@/components/catalyst-id-chips";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadUnder10Wide, type WideLoad, type WideRow } from "@/lib/under10-wide.functions";
-import { ABOVE_SESSIONS, GROWTH_BANDS, NO_FILTERS, NO_SECTOR, RUNWAY_BANDS, passesWide, reportCell, whyShort, type GrowthBand, type RunwayBand, type WideFilters } from "@/lib/under10-wide";
+import { ABOVE_SESSIONS, GROWTH_BANDS, NO_FILTERS, NO_SECTOR, RUNWAY_BANDS, passesWide, reportCell, securityKindOf, whyShort, type GrowthBand, type RunwayBand, type WideFilters } from "@/lib/under10-wide";
 import { nextReport } from "@/lib/growth-row";
 import { newYorkNow } from "@/lib/nyse-calendar";
 import { View } from "@/components/ui/page-views";
@@ -125,7 +125,7 @@ export function Under10Wide() {
               <select value={filters.runway} onChange={(e) => set({ runway: e.target.value as RunwayBand })} aria-label="Cash runway" className="min-h-8 rounded-md border border-border bg-surface px-1.5">
                 {RUNWAY_BANDS.map(([k, label]) => (<option key={k} value={k}>{label}</option>))}
               </select>
-              {([["hasRevenue", "Has revenue"], ["newOnly", "New this week"]] as const).map(([k, label]) => (
+              {([["hasRevenue", "Has revenue"], ["newOnly", "New this week"], ["hideDerivatives", "Hide warrants, rights and units"]] as const).map(([k, label]) => (
                 <button key={k} type="button" aria-pressed={filters[k]} onClick={() => set({ [k]: !filters[k] })} className={`min-h-8 rounded-full border px-2 ${filters[k] ? "border-primary bg-primary/15 text-fg" : "border-border text-muted"}`}>
                   {label}
                 </button>
@@ -171,6 +171,7 @@ export function Under10Wide() {
                       <td className="whitespace-nowrap py-1.5 pr-3">
                         <button type="button" onClick={(e) => { e.stopPropagation(); setOpen(r.s); }} aria-label={`${r.s}: open the growth card`} className="font-mono font-semibold text-fg underline decoration-border underline-offset-2 hover:decoration-fg">{r.s}</button>
                         <SymbolCatalystTypeChip symbol={r.s} className="ml-1" price={r.p} />
+                        {securityKindOf(r.s) ? <span className={`ml-1 rounded bg-amber-500/10 px-1 text-[10px] ${AMBER}`} title="Nasdaq's fifth letter marks this as a warrant (W), right (R) or unit (U), not a common share: it can expire worthless and trades on the share's price. Hide these with the filter above.">{securityKindOf(r.s)}</span> : null}
                         {r.isNew && <span className="ml-1 rounded bg-primary/15 px-1 text-[10px] text-fg" title={`First closed under $10 on ${r.since}`}>new under $10 since {r.since}</span>}
                         {r.above && <span className={`ml-1 rounded bg-amber-500/10 px-1 text-[10px] ${AMBER}`} title={`Closed at $10 or more since ${r.above}; it stays on this list for ${ABOVE_SESSIONS} sessions, then leaves.`}>now above $10</span>}
                       </td>
