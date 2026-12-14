@@ -3,6 +3,7 @@ import { useFeed, when, day, dash } from "@/components/feed-panel";
 import { Fold } from "@/components/ui/fold";
 import { loadSupplyShockFn, type PhysicalLine, type SupplyShockView } from "@/lib/supply-shock.functions";
 import { ruleLabel, type ShockGroup, type WatchRow } from "@/lib/supply-shock";
+import { signedFixed } from "@/lib/signed-text";
 
 // The Commodities tab's "Supply-shock watch" (2026-12-07): a row per commodity with how many headlines this week use
 // supply-disruption words, against that commodity's own usual count once there is one, the leading headlines and the
@@ -39,7 +40,7 @@ function Answer({ v }: { v: SupplyShockView }) {
 function Heat({ row }: { row: WatchRow }) {
   const pct = Math.round(row.heat * 100);
   const color = row.heat >= 0.5 ? "bg-down" : row.heat >= 0.2 ? "bg-amber-500" : "bg-muted/50";
-  const tip = row.base.z != null ? `Today ${row.today} shock headlines; usually ${row.base.mean?.toFixed(1)} a day over the last ${row.base.days} days (${row.base.z >= 0 ? "+" : ""}${row.base.z.toFixed(1)} spreads above usual). Full bar = 4 spreads above.` : `This week ${row.week} shock headlines. Until 30 days of counts exist the bar shows the week's count (full bar = 20).`;
+  const tip = row.base.z != null ? `Today ${row.today} shock headlines; usually ${row.base.mean?.toFixed(1)} a day over the last ${row.base.days} days (${signedFixed(row.base.z, 1)} spreads above usual). Full bar = 4 spreads above.` : `This week ${row.week} shock headlines. Until 30 days of counts exist the bar shows the week's count (full bar = 20).`;
   return (
     <div className="h-2 w-full rounded-full bg-surface-2" title={tip} aria-label={tip}>
       <div className={`h-2 rounded-full ${color}`} style={{ width: `${Math.max(pct, row.week || row.relief7 ? 3 : 0)}%` }} />

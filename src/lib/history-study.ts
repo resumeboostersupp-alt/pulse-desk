@@ -1,5 +1,6 @@
 // Types for the market-history study's generated results (src/lib/history-results.ts, written by
 // scripts/backtest-history-study.mjs; register round 'history-study-2026-12-07'), and the plain words the pages use.
+import { signedFixed } from "./signed-text.ts";
 
 /** One period's figures for a cell: D (flagged mean minus the other mean; for lead-lag the slope; for sell in May the mean yearly gap), its Newey-West t, counts. */
 export type HistoryStat = {
@@ -90,5 +91,5 @@ export function historyVerdictWords(v: HistoryEntryVerdict, passes: number): str
 /** Signed percent with a fixed number of decimals ("+0.12%"); a dash for a missing figure. */
 export function historyPct(v: number | null | undefined, dp = 2): string {
   if (v == null || !Number.isFinite(v)) return "–";
-  return `${v >= 0 ? "+" : ""}${(v * 100).toFixed(dp)}%`;
+  return `${signedFixed(v * 100, dp)}%`;
 }

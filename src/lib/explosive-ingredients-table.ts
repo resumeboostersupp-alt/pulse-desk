@@ -9,6 +9,7 @@ import { explosiveV2Results } from "./explosive-v2-results.ts";
 import { squeezeV2History } from "./squeeze-v2-results.ts";
 import { catalystSizeResults } from "./catalyst-size-results.ts";
 import { explosiveV3Results } from "./explosive-v3-results.ts";
+import { signedFixed } from "./signed-text.ts";
 
 export type IngredientRow = {
   /** Plain-words ingredient. */
@@ -29,7 +30,7 @@ export type IngredientRow = {
 };
 
 const pct = (x: number | null | undefined, d = 1) => (x == null || !Number.isFinite(x) ? "–" : `${(x * 100).toFixed(d)}%`);
-const signed = (x: number | null | undefined, d = 2) => (x == null || !Number.isFinite(x) ? "–" : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(d)}%`);
+const signed = (x: number | null | undefined, d = 2) => (x == null || !Number.isFinite(x) ? "–" : `${signedFixed(x * 100, d)}%`);
 
 export function ingredientTable(): IngredientRow[] {
   const out: IngredientRow[] = [];

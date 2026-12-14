@@ -26,6 +26,7 @@ import {
 } from "./drivers.ts";
 import { readingsHistory } from "./drivers-readings-results.ts";
 import type { DriversCall } from "./drivers-weighted.ts";
+import { signedFixed } from "./signed-text.ts";
 
 // ------------------------------------------------------------------ inputs
 
@@ -135,7 +136,7 @@ const untested = (note = UNTESTED): Tag => ({ word: "Untested", registerId: null
 // that never leans the count is "Context".
 
 export const READINGS_FORWARD_ID = "2026-12-07-drivers-readings-forward";
-const pctOf = (x: number | null) => (x == null ? dash : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(2)}%`);
+const pctOf = (x: number | null) => (x == null ? dash : `${signedFixed(x * 100, 2)}%`);
 const VERDICT_WORD: Record<ReadingVerdict, Tag["word"] | null> = {
   passed: "Tested: passed",
   "passed in part": "Tested: passed in part",
@@ -245,7 +246,7 @@ export type Reading = {
 export type EngineCard = { id: EngineId; name: string; feeds: string; applies: boolean; readings: Reading[]; missing: string[]; bull: number; bear: number; note: string | null };
 
 const n = (x: number | null | undefined): x is number => x != null && Number.isFinite(x);
-const pct = (x: number, d = 1) => `${x >= 0 ? "+" : ""}${(x * 100).toFixed(d)}%`;
+const pct = (x: number, d = 1) => `${signedFixed(x * 100, d)}%`;
 const money = (x: number) => (x >= 1e9 ? `$${(x / 1e9).toFixed(2)}B` : x >= 1e6 ? `$${(x / 1e6).toFixed(1)}M` : x >= 1e3 ? `$${(x / 1e3).toFixed(0)}K` : `$${x.toFixed(0)}`);
 
 /** Fixed lines for the leans (written before any outcome; descriptions, never used in a score). */

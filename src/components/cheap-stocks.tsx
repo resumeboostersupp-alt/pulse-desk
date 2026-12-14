@@ -29,6 +29,7 @@ import { CheapBreakoutChecklist, DtcCell, explodeFor, useCheapBreakout } from "@
 import { AgeBadge, ContextControls, ContextFigures, ContextLines, ContextSources, Hidden, LeanCell, OPTIONS_LEAN_LABEL, SentimentCellFor, SENTIMENT_LABEL, RankCell, RunningFlags, UnusualOptionsMark, useCheapContext, useContextKit, type ContextKit } from "@/components/cheap-context";
 import { ErrorState, Skeleton } from "@/components/ui/states";
 import { fmtPct, toneOfText } from "@/components/ui/format";
+import { signedFixed } from "@/lib/signed-text";
 
 /** Matches the shape of LivePrice in use-live-prices.ts: asOf may be unknown. */
 export type LivePrices = Record<string, { price: number; asOf: number | null; /** False when the quote is a last print: market closed, or delayed. */ live?: boolean }>;
@@ -36,7 +37,7 @@ export type LivePrices = Record<string, { price: number; asOf: number | null; /*
 const pc = (x: number | null | undefined, digits = 1) => (x == null || !Number.isFinite(x) ? "n/a" : `${(x * 100).toFixed(digits)}%`);
 const signed = (x: number) => (Number.isFinite(x) ? fmtPct(x, 1) : "–");
 const money = (x: number) => `$${x.toFixed(x < 2 ? 3 : 2)}`;
-const points = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(1)} points`);
+const points = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${signedFixed(x * 100, 1)} points`);
 const num = (x: number | null | undefined, digits = 1) => (x == null || !Number.isFinite(x) ? "–" : x.toFixed(digits));
 /** The time of a price, with its date when it is not from today, so Friday's last print does not read as Monday's. */
 const time = (ms: number) => {

@@ -1,5 +1,6 @@
 import { RSI_FLAT } from "./rsi-flat.ts";
 import { fmtSignedPct } from "../components/ui/format.ts";
+import { signedFixed } from "./signed-text.ts";
 // A "state" here is a description of where price sits against its averages.
 // Nothing in this file is an order. No rule here has earned the word "enter":
 // scripts/backtest.mjs scores every state this file can report.
@@ -255,7 +256,7 @@ export function readsFor(closes: number[], market?: number[], marketLabel = "the
     out.push({
       name: "20-day momentum",
       bias: ch > 0.02 ? "up" : ch < -0.02 ? "down" : "flat",
-      detail: `${ch >= 0 ? "+" : ""}${(ch * 100).toFixed(1)}% over 20 sessions`,
+      detail: `${signedFixed(ch * 100, 1)}% over 20 sessions`,
     });
   }
   if (r != null) {
@@ -301,7 +302,7 @@ export function readsFor(closes: number[], market?: number[], marketLabel = "the
     out.push({
       name: "Vs market",
       bias: gap > 0.02 ? "up" : gap < -0.02 ? "down" : "flat",
-      detail: `${gap >= 0 ? "+" : ""}${(gap * 100).toFixed(1)} pts vs ${marketLabel} over 20 sessions`,
+      detail: `${signedFixed(gap * 100, 1)} pts vs ${marketLabel} over 20 sessions`,
     });
   }
   return out;

@@ -7,6 +7,7 @@
 // every other reading is a chip with the untested badge and moves no rank. No buy, sell, order or size words.
 import type { HistoryLine, CompanyKind, StoredStudy } from "./study-view.ts";
 import { historyLine, testedReadings } from "./study-view.ts";
+import { signedFixed } from "../signed-text.ts";
 
 export const UPCOMING_DAYS = 90;
 export const FORWARD_SESSIONS = 10;
@@ -104,7 +105,7 @@ export type Reading = { key: "drift" | "rs" | "bbsqueeze" | "shortfuel" | "dilut
 export function readings(closes: readonly number[], spy: readonly number[] | null, dtc: number | null, dilution: { form: string; date: string } | null, tested: readonly string[]): Reading[] {
   const out: Reading[] = [];
   const n = closes.length;
-  const pct = (x: number) => `${x >= 0 ? "+" : ""}${(x * 100).toFixed(0)}%`;
+  const pct = (x: number) => `${signedFixed(x * 100, 0)}%`;
   const t = (key: string) => tested.includes(key);
   if (n >= 6) {
     const d = Math.log(closes[n - 1] / closes[n - 6]);

@@ -3,6 +3,7 @@
 // (scripts/backtest-congress-signals.mjs imports them, so the page and the test count a cluster the same way).
 // Pure: no request, no database. THE LAW block in congress-trades.ts applies to everything shown from here.
 import { daysBetween } from "./congress-trades.ts";
+import { signedFixed } from "./signed-text.ts";
 
 export const CLUSTERS_ID = "2026-12-07-congress-clusters-history";
 export const FAST_ID = "2026-12-07-congress-fast-filers-history";
@@ -335,7 +336,7 @@ export function signalLabel(results: { verdict?: string; status?: string } | nul
 
 /** A member's record in words: n, mean, middle-half spread, "too few to tell" under MIN_RECORD. */
 export function recordLine(r: { n: number; mean: number | null; q1: number | null; q3: number | null; beat: number | null } | null | undefined): string {
-  const pct = (x: number | null) => (x == null ? "–" : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(1)}%`);
+  const pct = (x: number | null) => (x == null ? "–" : `${signedFixed(x * 100, 1)}%`);
   if (!r || !r.n) return "No priced buys in the 2022-2026 record.";
   const base = `${plural(r.n, "buy", "buys")} 2022-2026: average ${pct(r.mean)} against SPY 60 sessions after the disclosure (after a 0.2% cost); the middle half ran ${pct(r.q1)} to ${pct(r.q3)}; ${r.beat == null ? "–" : `${Math.round(r.beat * 100)}%`} beat SPY.`;
   return r.n < MIN_RECORD ? `${base} Too few to tell (under ${MIN_RECORD}).` : base;

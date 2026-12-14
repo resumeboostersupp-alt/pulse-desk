@@ -136,3 +136,17 @@ test("D6 (dataaudit4 M12): a House trade's stored price is put on today's share 
   assert.equal(splitFactorAfter(splits, null, "2026-12-14"), 1);
   assert.equal(onTodaysBasis(null, 10), null);
 });
+
+import { signedFixed } from "./signed-text.ts";
+import { pctSigned } from "./strategic.ts";
+
+test("D9: local signed formatters write no sign on a figure that rounds to zero (bugsweep3 signed-zero sweep)", () => {
+  assert.equal(signedFixed(-0.04, 1), "0.0");
+  assert.equal(signedFixed(0.04, 1), "0.0");
+  assert.equal(signedFixed(-0.06, 1), "-0.1");
+  assert.equal(signedFixed(1.234, 2), "+1.23");
+  assert.equal(signedFixed(0, 0), "0");
+  // Strategic materials' "since first action" (one of the 25 formatters moved onto it): -0.0004 read "-0.0%".
+  assert.equal(pctSigned(-0.0004), "0.0%");
+  assert.equal(pctSigned(0.123), "+12.3%");
+});

@@ -35,6 +35,7 @@ import {
   type FrontNext,
   type Positioning,
 } from "@/lib/macro-markets";
+import { signedFixed } from "@/lib/signed-text";
 
 // Futures, Currencies and market pages, 2026-12-07: session state per row, front against next contract, positioning
 // (CFTC) for every group carried, the Treasury curve's 2s10s and 3m10y spreads with their year, policy-rate carry,
@@ -404,7 +405,7 @@ export function SeasonChart({ seasons, now }: { seasons: Season[] | null | undef
         <BarChart data={data} margin={{ top: 2, right: 0, bottom: 0, left: 0 }}>
           <XAxis dataKey="m" tick={{ fontSize: 9, fill: "var(--color-muted)" }} interval={0} />
           <YAxis width={30} tick={{ fontSize: 9, fill: "var(--color-muted)" }} tickFormatter={(x: number) => `${x.toFixed(0)}%`} />
-          <Tooltip formatter={(x: number, _k: string, p: { payload?: { years?: number; up?: number | null } }) => [`${x >= 0 ? "+" : ""}${x.toFixed(2)}% average; higher in ${Math.round((p.payload?.up ?? 0) * (p.payload?.years ?? 0))} of ${p.payload?.years ?? 0} years`, "Calendar month"]} contentStyle={{ fontSize: 11 }} />
+          <Tooltip formatter={(x: number, _k: string, p: { payload?: { years?: number; up?: number | null } }) => [`${signedFixed(x, 2)}% average; higher in ${Math.round((p.payload?.up ?? 0) * (p.payload?.years ?? 0))} of ${p.payload?.years ?? 0} years`, "Calendar month"]} contentStyle={{ fontSize: 11 }} />
           <ReferenceLine y={0} stroke="var(--color-border)" />
           <Bar dataKey="avg" isAnimationActive={false}>
             {data.map((d, i) => (
