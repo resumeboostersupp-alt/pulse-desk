@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { noEventWithin } from "@/lib/gap-words";
 import { LiveQuote } from "@/components/ui/live-quote";
 import { useServerFn } from "@tanstack/react-start";
@@ -15,7 +15,7 @@ import {
   DASH, FLAG_WORDS, NO_FILTERS, PRESETS_KEY, SCREEN_CSV_HEADER, UNTESTED, parsePresets, passesScreen, screenCsvRow, sessionsTo, sortScreen, toCsv,
   type ScreenFilters, type ScreenFlag, type ScreenLine, type ScreenPreset, type ScreenSortKey,
 } from "@/lib/daily-tabs";
-import { cashWords, flagCounts, flagHistory, flagHistoryWords, shortWords, signalsWords, whatHappened } from "@/lib/screener-plain";
+import { EXTRAS_CAP, cashWords, extrasToFetch, flagCounts, flagHistory, flagHistoryWords, shortWords, signalsWords, whatHappened } from "@/lib/screener-plain";
 // toneOfText (bug sweep 3): colour read from the figure as written, so "0.0%" is never green or red.
 import { fmtSignedPct, toneOfText } from "@/components/ui/format";
 
@@ -57,17 +57,11 @@ export function ScreenerTable({ result, onOpen }: { result: ScreenerResult; onOp
   const du = useDriversMap("under10");
   const cat = useCatalystIndex();
   const fetchExtras = useServerFn(loadStockExtras);
-  const symbols = useMemo(() => (board?.rows ?? []).map((r) => r.symbol).sort().slice(0, 300), [board]);
-  const key = symbols.join(",");
-  const [extras, setExtras] = useState<StockExtras | null>(null);
-  useEffect(() => {
-    if (!key) return;
-    let live = true;
-    fetchExtras({ data: { symbols: key.split(",") } }).then((x) => live && setExtras(x)).catch(() => live && setExtras({ rows: {}, at: new Date().toISOString() }));
-    return () => {
-      live = false;
-    };
-  }, [fetchExtras, key]);
+  // Company cash and short-sale figures, asked for the rows on screen and kept as they come (extrasToFetch): one
+  // request per new set of shown rows; `answered` says which rows were asked and came back, so a gap can say why.
+  const [extras, setExtras] = useState<(StockExtras & { answered: ReadonlySet<string> }) | null>(null);
+  const asked = useRef<{ day: string | null; set: Set<string> }>({ day: null, set: new Set() });
+  if (asked.current.day !== (board?.day ?? null)) asked.current = { day: board?.day ?? null, set: new Set() };
 
   const lines = useMemo<ScreenLine[]>(() => {
     const idx = cat?.index ?? null;
@@ -118,6 +112,21 @@ export function ScreenerTable({ result, onOpen }: { result: ScreenerResult; onOp
     } catch { /* storage can be off */ }
   }, []);
   const shown = useMemo(() => sortScreen(lines.filter((l) => passesScreen(l, filters)), sort.key, sort.dir), [lines, filters, sort]);
+  const want = extrasToFetch((board?.rows ?? []).map((r) => r.symbol), shown.slice(0, EXTRAS_CAP).map((l) => l.symbol), asked.current.set).join(",");
+  useEffect(() => {
+    if (!want) return;
+    const list = want.split(",");
+    for (const s of list) asked.current.set.add(s);
+    const day = asked.current.day;
+    const keep = (rows: StockExtras["rows"], at: string) =>
+      setExtras((prev) => (asked.current.day !== day ? prev : { rows: { ...(prev?.rows ?? {}), ...rows }, at, answered: new Set([...(prev?.answered ?? []), ...list]) }));
+    fetchExtras({ data: { symbols: list } })
+      .then((x) => keep(x.rows, x.at))
+      .catch(() => {
+        // Not answered: let these rows be asked again on the next change.
+        for (const s of list) asked.current.set.delete(s);
+      });
+  }, [fetchExtras, want]);
   const set = <K extends keyof ScreenFilters>(k: K, v: ScreenFilters[K]) => setFilters((f) => ({ ...f, [k]: v }));
   const numberIn = (v: string, scale = 1) => (v.trim() === "" || !Number.isFinite(Number(v)) ? null : Number(v) / scale);
 
@@ -238,9 +247,9 @@ export function ScreenerTable({ result, onOpen }: { result: ScreenerResult; onOp
                   {show("drivers") && <td className={`px-2 py-1.5 font-sans ${sig.dir === "up" ? "text-up" : sig.dir === "down" ? "text-down" : "text-muted"}`} title="The site's other readings; none has passed a test, so this is not a call.">{sig.text}</td>}
                   {show("ah") && <td className={`px-2 py-1.5 ${toneOfText(signed(l.ahMove), "")}`}>{l.ahMove == null ? <span className="font-sans text-xs text-muted">not on the after-hours lists</span> : signed(l.ahMove)}</td>}
                   {show("squeeze") && <td className="px-2 py-1.5">{num(l.squeezeScore) ? `${l.squeezeScore.toFixed(1)}${l.squeezeWatch ? " watch" : ""}` : <span className="font-sans text-xs text-muted">not on the squeeze watch</span>}</td>}
-                  <td className={`px-2 py-1.5 font-sans ${sh.heavy ? "text-amber-500" : ""}`} title={l.dtcDate ? `FINRA, settled ${l.dtcDate}` : undefined}>{sh.text}</td>
+                  <td className={`px-2 py-1.5 font-sans ${sh.heavy ? "text-amber-500" : ""}`} title={l.dtcDate ? `FINRA, settled ${l.dtcDate}` : undefined}>{l.dtc == null && extras?.answered.has(l.symbol) ? <span className="text-xs text-muted">{l.dtcDate ? "no normal volume to divide by" : "not in the FINRA short-interest file read"}</span> : sh.text}</td>
                   <td className={`px-2 py-1.5 font-sans ${l.pile === "growing" ? "text-up" : l.pile === "shrinking" ? "text-down" : ""}`} title={l.quarterEnd ? `Quarter to ${l.quarterEnd} against the one before${l.finStale ? "; a newer report is out and not read yet" : ""}` : undefined}>
-                    {cashWords(l.pile, l.pilePct)}
+                    {l.pile == null && extras?.answered.has(l.symbol) ? <span className="text-xs text-muted">{l.quarterEnd ? "no cash figure for the quarter before to compare" : "no company figures stored"}</span> : cashWords(l.pile, l.pilePct)}
                     {l.finStale ? <span className="ml-1 text-[10px] text-down">older report</span> : null}
                   </td>
                   <td className="px-2 py-1.5 font-sans" title={l.catalystText ?? undefined}>{l.catalystText ?? (cat?.index?.recs[l.symbol] ? <span className="text-xs text-muted">{noEventWithin(30)}</span> : DASH)}</td>

@@ -89,3 +89,17 @@ export function flagCounts(lines: ReadonlyArray<Pick<ScreenLine, "flags">>): Fla
   for (const l of lines) for (const f of l.flags) c[f]++;
   return c;
 }
+
+/** The most symbols one request for company cash and short-sale figures carries (loadStockExtras caps at 300). */
+export const EXTRAS_CAP = 300;
+
+/**
+ * Which symbols to ask company cash and short-sale figures for: the rows on screen (in their order) that have not been
+ * asked yet, at most one request's worth. It asked for the first 300 board symbols A-Z, while the table shows the 300
+ * biggest moves, so most shown rows read "–" (tabs3, 2026-12-14). Answers are kept and merged, so a new sort or filter
+ * asks only for rows it newly shows. `boardSymbols` is kept for callers with nothing shown yet.
+ */
+export function extrasToFetch(boardSymbols: readonly string[], shown: readonly string[], have: ReadonlySet<string>): string[] {
+  const from = shown.length ? shown.slice(0, EXTRAS_CAP) : boardSymbols.slice(0, EXTRAS_CAP);
+  return [...new Set(from)].filter((s) => !have.has(s)).sort().slice(0, EXTRAS_CAP);
+}
