@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Google News through one reader, more news sources, and news and sentiment on every page",
+    changes: [
+      { kind: "fix", text: "Google News: four parts of the site asked it separately (the bet question search, the Commodities supply-shock watch, NFL role news and a connection probe every 30 minutes), a few hundred searches a day, until it refused on 2026-12-08. Now one reader asks it for all of them: at most 48 searches a day, 4 an hour, one per 5 minutes, each part with its own share; every answer is kept 6 hours and shared; NFL asks one search a team instead of three; the probe is gone. The first refusal pauses it for a week (then two, then four). It stays paused until 2026-12-15." },
+      { kind: "feature", text: "Data status, request budgets: a Google News line says when it resumes, how many of the day's 48 and the hour's 4 searches were used, and each part's share." },
+      { kind: "data", text: "Headlines Google News finds for a bet or commodity search that name a listed company or a coin are also kept in the news store, so that company's or coin's page sees them, under the outlet that wrote them." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Eighth data audit: no minus zero, labelled yearly figures, and words where a column was a dash",
     changes: [
       { kind: "fix", text: "Every tab: a change that rounds to zero is written 0, not −0 (\"−0 pts today\" on Bets); 22 formatters now share one rule with the true minus sign." },

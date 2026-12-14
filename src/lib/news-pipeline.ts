@@ -96,6 +96,16 @@ export const NEWS_SOURCES: readonly NewsSource[] = [
   { id: "decrypt", name: "Decrypt", host: "decrypt.co", url: "https://decrypt.co/feed", lane: "crypto", format: "rss", everyMin: 30, terms: `${ROBOTS_OK}; no terms page found at /terms or /terms-of-use (404).`, connection: "decrypt", maxAgeHours: 48 },
 ];
 
+/**
+ * Google News search results, stored by the site's one Google News reader (outside/google-news.server.ts) when a bet,
+ * commodity or NFL search answers (media5). Not in NEWS_SOURCES: the collector never reads it on its own; it is here so
+ * the stored rows are named and tagged like every other source. The outlet that wrote the story is kept in the snippet
+ * ("Reported by X."), since the link is Google's.
+ */
+export const GOOGLE_NEWS_SOURCE: NewsSource = { id: "google-news", name: "Google News search (many outlets)", host: "news.google.com", url: "https://news.google.com/rss/search", lane: "markets", format: "rss", everyMin: 0, terms: "Read only through the shared Google News reader's budget and pause (outside/google-news.ts); headline, link and outlet only.", connection: "google-news", maxAgeHours: 168 };
+/** Every stored source's display name, the shared readers' sources included. */
+export const NEWS_SOURCE_NAMES: ReadonlyMap<string, string> = new Map([...NEWS_SOURCES, GOOGLE_NEWS_SOURCE].map((s) => [s.id, s.name]));
+
 /** Every source the brief named that is NOT read, and why (checked 2026-12-07). Shown on the News sources table. */
 export const NEWS_REFUSED: ReadonlyArray<{ name: string; host: string; why: string; status: "refused" | "terms" | "key" | "not found" | "existing reader" | "skipped" }> = [
   { name: "Business Wire", host: "feed.businesswire.com", status: "refused", why: "robots.txt disallows /rss/ for every agent, and the home feed answered 'deactivated by the administrator'." },
@@ -114,7 +124,7 @@ export const NEWS_REFUSED: ReadonlyArray<{ name: string; host: string; why: stri
   { name: "Product Hunt", host: "api.producthunt.com", status: "key", why: "Its API needs a developer token." },
   { name: "USPTO", host: "developer.uspto.gov", status: "key", why: "The patent APIs need a key." },
   { name: "arXiv", host: "export.arxiv.org", status: "skipped", why: "Papers rarely map to a listed company (brief: probably skip)." },
-  { name: "Google News", host: "news.google.com", status: "existing reader", why: "Already read by the question media box (bet-media.server.ts); not given a second reader here." },
+  { name: "Google News", host: "news.google.com", status: "existing reader", why: "Read only by the site's one Google News reader (outside/google-news.server.ts), whose answers are stored here as source google-news; not given a second reader." },
 ];
 
 // ------------------------------------------------------------------ feed text

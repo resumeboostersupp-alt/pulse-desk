@@ -37,11 +37,14 @@ const reader = (name: string, readAt: string | null, now: number, staleHours: nu
 };
 
 type NewsRow = { source: string; url: string; title: string; snippet: string | null; at: string };
-const toRaw = (rows: NewsRow[], names: Map<string, string>): RawHeadline[] => rows.map((r) => ({ title: r.title, snippet: r.snippet, url: r.url, at: new Date(r.at).toISOString(), outlet: names.get(r.source) ?? r.source, source: r.source }));
+/** The outlet a stored row names: Google News rows (media5) keep the reporting outlet in the snippet, "Reported by X." */
+export const rowOutlet = (r: { source: string; snippet: string | null }, names: ReadonlyMap<string, string>): string =>
+  (r.source === "google-news" ? /^Reported by (.{2,80})\.$/.exec(String(r.snippet ?? ""))?.[1] : undefined) ?? names.get(r.source) ?? r.source;
+const toRaw = (rows: NewsRow[], names: ReadonlyMap<string, string>): RawHeadline[] => rows.map((r) => ({ title: r.title, snippet: r.source === "google-news" ? null : r.snippet, url: r.url, at: new Date(r.at).toISOString(), outlet: rowOutlet(r, names), source: r.source }));
 
-async function sourceNames(): Promise<Map<string, string>> {
-  const { NEWS_SOURCES } = await import("./news-pipeline.ts");
-  return new Map(NEWS_SOURCES.map((s) => [s.id, s.name]));
+async function sourceNames(): Promise<ReadonlyMap<string, string>> {
+  const { NEWS_SOURCE_NAMES } = await import("./news-pipeline.ts");
+  return NEWS_SOURCE_NAMES;
 }
 
 const SYMBOL = /^[A-Z0-9^][A-Z0-9.=^-]{0,14}$/;
@@ -137,7 +140,7 @@ export async function sentiment3For(sql: Sql, ask: S3Ask, now = Date.now()): Pro
 }
 
 /** Who speaks in the whole store over the window, counted per feed (one grouped count; a feed's voice is its outlet's). */
-async function storeMix(sql: Sql, since: string, names: Map<string, string>): Promise<StoreMix | null> {
+async function storeMix(sql: Sql, since: string, names: ReadonlyMap<string, string>): Promise<StoreMix | null> {
   const rows = await safe(sql<{ source: string; url: string; n: number }>`select source, min(url) as url, count(*)::int as n from news_items where fetched > ${since}::timestamptz group by source`, []);
   if (!rows.length) return null;
   let stories = 0, own = 0, media = 0;

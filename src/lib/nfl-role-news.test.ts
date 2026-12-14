@@ -140,14 +140,14 @@ test("chips and the week list: newest first, a coach's word first on the same da
   assert.deepEqual(w.map((t) => [t.team, t.items.map((i) => i.url)]), [["SEA", ["u2"]]]);
 });
 
-test("searches: 96 fixed, each due once a day, oldest first", () => {
-  assert.equal(googleQueries().length, 96);
+test("searches: 32 fixed (one a team, media5), each due once a day, oldest first", () => {
+  assert.equal(googleQueries().length, 32);
   const now = Date.parse("2026-12-07T12:00:00Z");
   const first = dueQueries({}, now, 2);
   assert.equal(first.length, 2);
   const last = Object.fromEntries(googleQueries().map((q) => [q.id, new Date(now - 3600_000).toISOString()]));
-  last["SEA-oc"] = new Date(now - 30 * 3600_000).toISOString();
-  assert.deepEqual(dueQueries(last, now, 2).map((q) => q.id), ["SEA-oc"]);
+  last["SEA-role"] = new Date(now - 30 * 3600_000).toISOString();
+  assert.deepEqual(dueQueries(last, now, 2).map((q) => q.id), ["SEA-role"]);
 });
 
 test("the tests' arithmetic: baseline, signed change, clustered t, exact binomial, seeded draws", () => {

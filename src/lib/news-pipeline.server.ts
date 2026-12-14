@@ -17,6 +17,7 @@
 import type { Sql } from "./db.ts";
 import {
   NEWS_SOURCES,
+  NEWS_SOURCE_NAMES,
   NEWS_REFUSED,
   STREAM_NOTE,
   assignClusters,
@@ -212,7 +213,7 @@ async function pruneOnceADay(sql: Sql, nowMs: number): Promise<void> {
 
 type DbRow = { id: string; source: string; lane: string; url: string; title: string; snippet: string; at: string; tags: unknown; coins: string[]; sectors: string[]; kinds: string[]; dilutive: boolean; cluster: string };
 
-const sourceName = new Map(NEWS_SOURCES.map((s) => [s.id, s.name]));
+const sourceName = NEWS_SOURCE_NAMES;
 
 function toItems(rows: DbRow[], also: Map<string, string[]>, under10: Set<string>): StreamItem[] {
   const seen = new Set<string>();

@@ -3,6 +3,7 @@ import { parseFeed, queryFor, readMedia, type MediaRead } from "@/lib/bet-media"
 import { moreHeadlines } from "@/lib/outside/news-feeds";
 import { isMediaRead, keepOld, parseKept, sharedFill } from "@/lib/bets-guard";
 import { keyedHeadlines } from "@/lib/outside/keyed-news";
+import type { GnCaller } from "@/lib/outside/google-news";
 
 const HOURS = 6;
 const fills = new Map<string, Promise<MediaRead | null>>();
@@ -17,12 +18,19 @@ function cleanKept(value: unknown): MediaRead | null {
 }
 
 /**
- * The site's one Google News reader: a news search feed for `query` over the last `days`. Also used by the
- * Commodities tab's supply-shock watch (supply-shock.server.ts), which keeps its own pause record for this host.
- * Resolves to null when the request did not complete.
+ * A Google News search feed for `query` over the last `days`, through the site's one Google News reader
+ * (outside/google-news.server.ts: one budget, one cache and one pause for every caller; media5). Used by the bet
+ * question search, the Commodities supply-shock watch, NFL role news and this file's question box. Resolves to null
+ * when nothing may be asked now and nothing is kept (paused, over budget) or the request did not complete.
  */
-export function googleNewsSearch(query: string, days: number, f: typeof fetch = fetch): Promise<Response | null> {
-  return f(`https://news.google.com/rss/search?q=${encodeURIComponent(`${query} when:${days}d`)}&hl=en-US&gl=US&ceid=US:en`, { headers: { "User-Agent": "PulseDesk/1.0", Accept: "application/rss+xml, application/xml" }, signal: AbortSignal.timeout(9000) }).catch(() => null);
+export async function googleNewsSearch(query: string, days: number, opts: { caller: GnCaller; sql?: Sql; fetch?: typeof fetch }): Promise<Response | null> {
+  try {
+    const sql = opts.sql ?? (await (await import("@/lib/db")).getSql());
+    const { googleNewsFeed } = await import("@/lib/outside/google-news.server");
+    return await googleNewsFeed(sql, opts.caller, query, days, { fetch: opts.fetch });
+  } catch {
+    return null;
+  }
 }
 
 /** Recent headlines about one question, from a public news search feed, kept for six hours. null when the feed did not answer. */
@@ -43,7 +51,8 @@ async function fillMedia(sql: Sql, id: string, title: string, labels: string[]):
     // Two more public feeds are asked alongside, at the same time; either may come back empty without holding up the first.
     let timer: ReturnType<typeof setTimeout> | undefined;
     const morePromise = Promise.race([Promise.all([moreHeadlines(q), keyedHeadlines(q)]).then((r) => r.flat()).catch(() => []), new Promise<[]>((resolve) => { timer = setTimeout(() => resolve([]), 9000); })]).finally(() => clearTimeout(timer));
-    const res = await googleNewsSearch(q, 14);
+    // The question box reads only what another caller already searched (its share of the shared budget is 0).
+    const res = await googleNewsSearch(q, 14, { caller: "bet-media", sql });
     const more = await morePromise;
     const text = res?.ok ? await res.text().catch(() => "") : "";
     if (res && !res.ok) await res.body?.cancel().catch(() => undefined);
