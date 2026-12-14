@@ -5,9 +5,9 @@ name: Actions upkeep
 # 16 hours late. This job works out from each workflow's own cron lines when it should last have started, and starts
 # (workflow_dispatch, with this job's own token) any timed workflow with no run since then, once GitHub has had 12
 # minutes to do it itself. It is set off by its own schedule, by every finished CI run and Watch run, and by hand, so a
-# dropped schedule is caught up soon after any activity. It then keeps a summary of every workflow's latest run on the
-# site (Sources › Data status, "GitHub jobs"). Rules: scripts/actions-upkeep-lib.mjs (tested). It fails only when it
-# could not start a job that was due.
+# dropped schedule is caught up soon after any activity. Its run summary lists every workflow's latest run on main and
+# its timed starts over 7 days. Rules: scripts/actions-upkeep-lib.mjs (tested). It fails only when it could not start
+# a job that was due. API use: one request when another upkeep ran in the last ten minutes, about 20 for a full pass.
 on:
   schedule:
     - cron: "*/15 * * * *"
@@ -38,11 +38,9 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - name: Start what GitHub's scheduler missed, and keep the summary
+      - name: Start what GitHub's scheduler missed
         env:
           GITHUB_TOKEN: ${{ github.token }}
           UPKEEP_DISPATCH: "1"
           UPKEEP_SELF_RUN: ${{ github.run_id }}
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
-          SITE: https://pulse-desk-kappa-two.vercel.app
         run: node scripts/actions-upkeep.mjs

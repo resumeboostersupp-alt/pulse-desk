@@ -1,7 +1,7 @@
 // The health alert (watch stage B, owner 2026-12-13: "Yes, queue both"). Run every two hours by
 // .github/workflows/health-alert.yml: reads the site's /api/health answer (saved by the workflow), carries forward when
 // each item first went amber or red (a small state file the workflow keeps between runs), and exits 1, so the run
-// fails and GitHub emails the repository's owner, when any item is red or has been amber for more than a day. The
+// fails and GitHub emails the repository owner, when any item is red and not an acknowledged owner decision. The
 // rules are in src/lib/site-health.ts (pure, tested).
 //
 //   node --experimental-strip-types scripts/health-alert.mjs <health.json> <http status> <state.json> [db-verdict.json]

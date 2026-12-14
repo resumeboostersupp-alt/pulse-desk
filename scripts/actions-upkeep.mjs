@@ -1,13 +1,14 @@
 // The Actions upkeep (actionsgreen, 2026-12-14). Run by .github/workflows/actions-upkeep.yml. For each workflow in
 // .github/workflows: its latest run on main, its expected and actual starts over the last 7 days, and, for a timed
 // workflow whose last start is missing (GitHub's scheduler dropped or delayed it), one start by workflow_dispatch.
-// Then the summary is kept on the site for Sources › Data status ("GitHub jobs"). Rules in actions-upkeep-lib.mjs.
+// The run's summary lists every workflow (Sources › Data status shows the runs themselves: the Watch job stores them,
+// assets2-b). Rules in actions-upkeep-lib.mjs.
 //
 // Environment: GITHUB_TOKEN (the job's own token: actions write, nothing else), GITHUB_REPOSITORY, UPKEEP_DISPATCH
-// ("1": start what is due), UPKEEP_SELF_RUN (this run's id), CRON_SECRET and SITE (to keep the summary; left out: not
-// kept). No other secret; nothing is printed but workflow names, times and run links.
+// ("1": start what is due), UPKEEP_SELF_RUN (this run's id). No secret; nothing is printed but workflow names, times
+// and run links.
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { firesBetween, isDue, lastFire, readWorkflow, runWord, summaryFor } from "./actions-upkeep-lib.mjs";
+import { firesBetween, isDue, lastFire, readWorkflow, runWord } from "./actions-upkeep-lib.mjs";
 
 const env = process.env;
 const repo = env.GITHUB_REPOSITORY;
@@ -80,19 +81,6 @@ const md = lines.join("\n") + "\n";
 console.log(md);
 if (env.GITHUB_STEP_SUMMARY) writeFileSync(env.GITHUB_STEP_SUMMARY, md, { flag: "a" });
 
-if (env.SITE && env.CRON_SECRET) {
-  try {
-    const r = await fetch(`${env.SITE}/api/jobs?actions=store`, {
-      method: "POST",
-      headers: { authorization: `Bearer ${env.CRON_SECRET}`, "content-type": "application/json", "user-agent": "github-actions-upkeep" },
-      body: JSON.stringify(summaryFor(rows, now)),
-      signal: AbortSignal.timeout(30_000),
-    });
-    console.log(`summary kept on the site: HTTP ${r.status}`);
-  } catch (e) {
-    console.log(`summary not kept on the site: ${e instanceof Error ? e.name : "unknown"}`);
-  }
-}
 // The upkeep's own work is done whatever the other jobs said: their failures are theirs, read by the Health alert.
 const failedStarts = rows.filter((r) => r.action?.startsWith("could not start"));
 process.exit(failedStarts.length ? 1 : 0);

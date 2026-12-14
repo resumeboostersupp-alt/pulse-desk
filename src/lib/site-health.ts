@@ -1,14 +1,14 @@
 // The site's health in one list (watch stage B, owner 2026-12-13: "Yes, queue both"): every item /api/health answers
 // with, as green, amber or red, each with what to do in plain words. Read by the header's Health pill and by the
 // health alert (scripts/health-alert.mjs, .github/workflows/health-alert.yml, every two hours), which fails, so GitHub
-// emails the repository's owner, when any item is red or an item has been amber for more than a day.
+// emails the repository's owner, when any item is red and not an acknowledged owner decision; amber is reported only.
 // Pure: tested in site-health.test.ts.
 
 export type HealthLevel = "green" | "amber" | "red";
 export type HealthGroup = "site" | "jobs" | "bets" | "quality" | "live-check" | "daily" | "sources" | "database";
 export type HealthItem = { id: string; group: HealthGroup; level: HealthLevel; text: string; todo: string };
 
-/** An item amber this long fails the alert. */
+/** An item amber this long is listed apart as a lasting backlog (it never fails the alert). */
 export const AMBER_LIMIT_HOURS = 24;
 
 const TODO: Record<string, string> = {
@@ -92,9 +92,9 @@ export const problemId = (p: string): string =>
 export const DB_VERDICT_LIMIT_HOURS = 48;
 
 /**
- * The Database health job's last verdict (db-verdict.json, kept in the Actions cache): one amber item per problem, so
- * a problem still there a day later fails the alert; an amber item when the verdict is missing or older than
- * DB_VERDICT_LIMIT_HOURS. Null input (no verdict file at all): one amber item.
+ * The Database health job's last verdict (db-verdict.json, kept in the Actions cache): one amber item per problem
+ * (listed apart once it has lasted a day); an amber item when the verdict is missing or older than
+ * DB_VERDICT_LIMIT_HOURS. Null input (no verdict file at all): one amber item. Amber is reported, never fails.
  */
 export function dbVerdictItems(raw: unknown, nowMs: number): HealthItem[] {
   const v = obj(raw);
@@ -152,15 +152,17 @@ export function parseAcks(raw: unknown, today: string): { active: Ack[]; expired
 }
 
 export type AlertRow = HealthItem & { since: string | null; hours: number | null; ack?: Ack };
-export type AlertVerdict = { fail: boolean; failing: AlertRow[]; waiting: AlertRow[]; acknowledged: AlertRow[]; level: HealthLevel };
+export type AlertVerdict = { fail: boolean; failing: AlertRow[]; waiting: AlertRow[]; amberLong: AlertRow[]; acknowledged: AlertRow[]; level: HealthLevel };
 
 /**
- * The alert's verdict: fail on any red item, and on any amber item older than AMBER_LIMIT_HOURS that no active
- * acknowledgement covers. Amber items younger than that are listed as waiting.
+ * The alert's verdict: fail on any red item that no active acknowledgement covers. Amber never fails the run (the
+ * integrator, 2026-12-14: an alert job reports amber and fails only on red); an amber item older than
+ * AMBER_LIMIT_HOURS is listed apart as "amber for more than a day", so a lasting backlog stays in plain view.
  */
 export function judgeAlert(items: readonly HealthItem[], since: Readonly<Record<string, string>>, nowMs: number, acks: readonly Ack[] = []): AlertVerdict {
   const failing: AlertRow[] = [];
   const waiting: AlertRow[] = [];
+  const amberLong: AlertRow[] = [];
   const acknowledged: AlertRow[] = [];
   for (const i of items) {
     if (i.level === "green") continue;
@@ -168,15 +170,12 @@ export function judgeAlert(items: readonly HealthItem[], since: Readonly<Record<
     const hours = s ? Math.max(0, (nowMs - Date.parse(s)) / 3_600_000) : null;
     const row: AlertRow = { ...i, since: s, hours };
     const ack = ACKABLE_GROUPS.has(i.group) ? acks.find((a) => a.id === i.id) : undefined;
-    if (i.level === "red") {
-      if (ack) acknowledged.push({ ...row, ack });
-      else failing.push(row);
-    } else if (hours != null && hours > AMBER_LIMIT_HOURS) {
-      if (ack) acknowledged.push({ ...row, ack });
-      else failing.push(row);
-    } else waiting.push(row);
+    if (ack) acknowledged.push({ ...row, ack });
+    else if (i.level === "red") failing.push(row);
+    else if (hours != null && hours > AMBER_LIMIT_HOURS) amberLong.push(row);
+    else waiting.push(row);
   }
-  return { fail: failing.length > 0, failing, waiting, acknowledged, level: worstLevel(items) };
+  return { fail: failing.length > 0, failing, waiting, amberLong, acknowledged, level: worstLevel(items) };
 }
 
 const span = (h: number | null) => (h == null ? "just now" : h < 1 ? "under an hour" : h < 48 ? `${Math.round(h)} hours` : `${Math.round(h / 24)} days`);
@@ -184,15 +183,16 @@ const span = (h: number | null) => (h == null ? "just now" : h < 1 ? "under an h
 /** The run's summary in plain words: each failing item, how long, and what to do. */
 export function alertMarkdown(v: AlertVerdict, at: string): string {
   const lines: string[] = [];
-  lines.push(`# Site health: ${v.fail ? "NEEDS A PERSON" : v.level === "amber" ? "amber, not yet a day" : "all green"}`, "", `Checked ${at}.`);
+  lines.push(`# Site health: ${v.fail ? "NEEDS A PERSON" : v.amberLong.length ? "amber (no red)" : v.level === "amber" ? "amber, not yet a day" : "all green"}`, "", `Checked ${at}.`);
   const block = (title: string, rows: AlertRow[], extra?: (r: AlertRow) => string) => {
     if (!rows.length) return;
     lines.push("", `## ${title} (${rows.length})`, "");
     for (const r of rows) lines.push(`- **${r.level.toUpperCase()}** for ${span(r.hours)} (\`${r.id}\`): ${r.text || r.id} What to do: ${r.todo}${extra ? ` ${extra(r)}` : ""}`);
   };
   block("Failing", v.failing);
+  block(`Amber for more than ${AMBER_LIMIT_HOURS} hours (listed, not failing)`, v.amberLong);
   block(`Amber for less than ${AMBER_LIMIT_HOURS} hours`, v.waiting);
   block("Acknowledged (waiting on an owner decision)", v.acknowledged, (r) => (r.ack ? `Acknowledged until ${r.ack.expires}: ${r.ack.reason}` : ""));
-  if (!v.failing.length && !v.waiting.length && !v.acknowledged.length) lines.push("", "Every item is green.");
+  if (!v.failing.length && !v.waiting.length && !v.amberLong.length && !v.acknowledged.length) lines.push("", "Every item is green.");
   return lines.join("\n") + "\n";
 }

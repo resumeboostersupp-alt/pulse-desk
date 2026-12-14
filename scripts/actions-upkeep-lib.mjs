@@ -95,23 +95,3 @@ export function runWord(run) {
   if (run.status && run.status !== "completed") return "running";
   return run.conclusion ?? "unknown";
 }
-
-/**
- * The summary kept on the site (kv "github-jobs", POST /api/jobs?actions=store): per workflow its latest run on main
- * (conclusion, when, how it was started, a link), its schedule's expected and actual starts over the last 7 days, and
- * what the upkeep did. Only public facts: the repository is public, and every run page is public.
- */
-export function summaryFor(workflows, nowMs) {
-  return {
-    at: new Date(nowMs).toISOString(),
-    workflows: workflows.map((w) => ({
-      file: w.file,
-      name: w.name,
-      scheduled: w.crons.length > 0,
-      last: w.last ? { conclusion: runWord(w.last), at: w.last.created_at ?? null, event: w.last.event ?? null, url: w.last.html_url ?? null } : null,
-      expected7: w.expected7 ?? null,
-      started7: w.started7 ?? null,
-      action: w.action ?? null,
-    })),
-  };
-}

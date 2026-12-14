@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
-import { cronField, firesBetween, isDue, lastFire, parseCron, readWorkflow, runWord, summaryFor, GRACE_MIN } from "./actions-upkeep-lib.mjs";
+import { cronField, firesBetween, isDue, lastFire, parseCron, readWorkflow, runWord, GRACE_MIN } from "./actions-upkeep-lib.mjs";
 
 const T = (iso) => Date.parse(iso);
 
@@ -54,17 +54,8 @@ test("readWorkflow reads every workflow in the repository, and every cron line p
   assert.deepEqual(watch, { name: "Watch", crons: ["7,37 * * * *"], dispatch: true });
 });
 
-test("the summary keeps only public facts in a fixed shape", () => {
-  const s = summaryFor(
-    [
-      { file: "collect.yml", name: "Watch", crons: ["7,37 * * * *"], last: { status: "completed", conclusion: "success", created_at: "2026-12-14T01:50:02Z", event: "schedule", html_url: "https://github.com/o/r/actions/runs/1", head_sha: "x" }, expected7: 336, started7: 13, action: null },
-      { file: "backfill-store.yml", name: "Feature store backfill", crons: [], last: null },
-    ],
-    T("2026-12-14T03:00:00Z"),
-  );
-  assert.equal(s.at, "2026-12-14T03:00:00.000Z");
-  assert.deepEqual(s.workflows[0], { file: "collect.yml", name: "Watch", scheduled: true, last: { conclusion: "success", at: "2026-12-14T01:50:02Z", event: "schedule", url: "https://github.com/o/r/actions/runs/1" }, expected7: 336, started7: 13, action: null });
-  assert.equal(s.workflows[1].last, null);
+test("runWord: a run's state in one word", () => {
   assert.equal(runWord({ status: "in_progress" }), "running");
+  assert.equal(runWord({ status: "completed", conclusion: "failure" }), "failure");
   assert.equal(runWord(null), "never run");
 });
