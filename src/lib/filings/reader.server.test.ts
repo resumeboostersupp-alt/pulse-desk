@@ -119,6 +119,10 @@ test("store: features merge per filing, events and changes land, docs close; a b
   const part = await R.exportPart(sql, 0);
   const rows = gunzipSync(part!).toString().trim().split("\n").map((l) => JSON.parse(l));
   assert.equal(rows[0].symbol, "ACME");
+  const late = rows.find((r) => r.accession === "0000001234-25-000012");
+  assert.ok(late, "a filing with only an event (a late notice) is exported too");
+  assert.deepEqual(late.arms, ["LATE"]);
+  assert.equal(late.entry_session, "2025-05-13");
   assert.equal(await R.exportPart(sql, 1), null);
   const st = await R.filingsStatus(sql, Date.now());
   assert.equal((st.companies as Record<string, number>).companies, 1);

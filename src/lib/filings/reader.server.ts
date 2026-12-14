@@ -446,12 +446,17 @@ export async function filingsStatus(sql: Sql, now: number): Promise<Record<strin
 
 export const EXPORT_ROWS = 20_000;
 
-/** One part of the scoring export: filing features with their filing's facts, gzipped JSON lines, in accession order. */
+/** One part of the scoring export: every filing with features or an event (a late notice has only the event), its facts, gzipped JSON lines, in accession order. */
 export async function exportPart(sql: Sql, part: number): Promise<Buffer | null> {
   const rows = await sql<Record<string, unknown>>`
-    select f.accession, f.cik, c.symbol, q.form, q.kind, q.filed, q.accepted_at, q.report_date, f.entry_session, f.f
-    from filing_features f join filing_queue q on q.accession = f.accession left join filing_companies c on c.cik = f.cik
-    where f.version = ${VERSION} order by f.accession offset ${part * EXPORT_ROWS} limit ${EXPORT_ROWS}`;
+    select q.accession, q.cik, c.symbol, q.form, q.kind, q.filed, q.accepted_at, q.report_date,
+      coalesce(f.entry_session, (select min(e.entry_session) from filing_events e where e.accession = q.accession)) as entry_session,
+      coalesce(f.f, '{}'::jsonb) as f
+    from filing_queue q
+    left join filing_features f on f.accession = q.accession and f.version = ${VERSION}
+    left join filing_companies c on c.cik = q.cik
+    where f.accession is not null or exists (select 1 from filing_events e where e.accession = q.accession)
+    order by q.accession offset ${part * EXPORT_ROWS} limit ${EXPORT_ROWS}`;
   if (!rows.length) return null;
   const evs = await sql<Record<string, unknown>>`select accession, arm, entry_session from filing_events where accession = any(${rows.map((r) => String(r.accession))}::text[])`;
   const byAcc = new Map<string, string[]>();

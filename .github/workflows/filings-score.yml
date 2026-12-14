@@ -49,7 +49,7 @@ jobs:
       - name: Fetch the filings export inside the database window
         run: |
           mkdir -p "$RUNNER_TEMP/fx"
-          while [ $(( $(date -u +%M | sed 's/^0//') % 30 )) -ge 8 ]; do sleep 20; done
+          while [ $(( 10#$(date -u +%M) % 30 )) -ge 8 ]; do sleep 20; done
           curl -sS --fail --max-time 120 -H "Authorization: Bearer $CRON_SECRET" "https://pulse-desk-kappa-two.vercel.app/api/jobs?filings=status" > "$RUNNER_TEMP/fx/status.json"
           part=0
           while :; do
@@ -58,7 +58,7 @@ jobs:
             if [ "$code" != "200" ]; then echo "export part $part: HTTP $code"; exit 1; fi
             gunzip -c "$RUNNER_TEMP/fx/part.gz" > "$RUNNER_TEMP/fx/part-$(printf %05d $part).jsonl"
             part=$((part + 1))
-            while [ $(( $(date -u +%M | sed 's/^0//') % 30 )) -ge 9 ]; do sleep 20; done
+            while [ $(( 10#$(date -u +%M) % 30 )) -ge 9 ]; do sleep 20; done
           done
           echo "parts: $part"
       - name: Score once
