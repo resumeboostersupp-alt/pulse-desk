@@ -14,12 +14,13 @@ import { CSV_HEADER, DEFAULT_FILTERS, KIND_LABEL, calendarGrid, csvRows, filterR
 import type { CompanyKind } from "@/lib/catalysts5/study-view";
 import { catalysts5Study } from "@/lib/catalysts5/study-results";
 import { RULE } from "@/lib/catalysts5/study";
+import { weekView } from "@/lib/catalysts6/calendar6";
 
 type Open = (symbol: string) => void;
 const WATCH_KEY = "catalysts5-watch";
 const pc = (x: number | null | undefined, d = 0) => (x == null ? "–" : `${(x * 100).toFixed(d)}%`);
 const pc1 = (x: number | null | undefined) => (x == null ? "–" : Math.abs(x) < 0.1 ? `${(x * 100).toFixed(1)}%` : `${Math.round(x * 100)}%`);
-const KINDS: CompanyKind[] = ["earnings", "trial", "lockup", "split", "ex-dividend"];
+const KINDS: CompanyKind[] = ["earnings", "trial", "lockup", "ipo", "split", "ex-dividend"];
 
 function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = []): T | undefined {
   const [got, setGot] = useState<T | undefined>(undefined);
@@ -87,8 +88,71 @@ function RowLine({ r, watched, toggle, onOpen }: { r: UpcomingRow; watched: bool
           ))}
         </ul>
       ) : null}
-      <p className="mt-0.5 text-[11px] text-muted">{r.url ? <a className="underline" href={r.url} target="_blank" rel="noreferrer">{r.source}</a> : r.source}</p>
+      {r.kind === "earnings" ? <PastLine r={r} /> : null}
+      <p className="mt-0.5 flex flex-wrap gap-x-3 text-[11px] text-muted">
+        <span>{r.url ? <a className="underline" href={r.url} target="_blank" rel="noreferrer">{r.source}</a> : r.source}</span>
+        {(r.links ?? []).map((l) => <a key={l.url} className="underline" href={l.url} target="_blank" rel="noreferrer">{l.label}</a>)}
+      </p>
     </li>
+  );
+}
+
+/** This stock's own past results days with the two-session move size around each (catalysts6). Size, not direction. */
+function PastLine({ r }: { r: UpcomingRow }) {
+  const p = r.past;
+  if (!p || !p.n) return <p className="mt-0.5 text-[11px] text-muted">Past reports: no stored results filing with closes around it for {r.symbol}.</p>;
+  return (
+    <p className="mt-0.5 text-[11px]" title="Close before each results filing to the close after it, from the stored SEC filing list (8-K item 2.02) and stored closes. A size either way, not a direction.">
+      <span className="text-muted">Its last {p.n} report{p.n === 1 ? "" : "s"}: </span>
+      <span className="font-mono">median ±{pc1(p.median)}, largest ±{pc1(p.max)} ({p.maxDay})</span>
+      <span className="text-muted"> · {p.moves.map((m) => `${m.day.slice(2)} ±${pc1(m.size)}`).join(", ")}</span>
+    </p>
+  );
+}
+
+const KIND_LETTER: Partial<Record<CompanyKind, string>> = { earnings: "E", trial: "T", lockup: "L", ipo: "I", split: "S", "ex-dividend": "D" };
+
+/** The next five sessions, day by day (catalysts6): company dates with the watch list first, and market dates. */
+function ThisWeek({ view, onOpen }: { view: CalendarView; onOpen?: Open }) {
+  const [watch, toggle] = useWatch();
+  const earn = view.sources.find((x) => x.id === "earnings");
+  const days = useMemo(() => weekView({ rows: view.rows, market: view.market.filter((m) => !["claims", "auction"].includes(m.kind)), from: view.day, sessions: 5, watch, earningsThrough: earn?.through ?? null }), [view, watch, earn?.through]);
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <Panel label="This week">
+      <PanelHeader eyebrow="Catalysts · next 5 sessions" title="This week" aside={<UntestedChip note="Dated events only. History lines are size records; nothing here says which way a stock moves." />}>
+        Every company date and market-wide date in the next five sessions, day by day. Starred stocks (your catalyst watch list, kept in this browser) come first. Open a day for the full rows.
+      </PanelHeader>
+      <ol className="divide-y divide-border">
+        {days.map((d) => {
+          const isOpen = open === d.day;
+          const counts = KINDS.map((k) => [k, d.rows.filter((r) => r.kind === k).length] as const).filter(([, n]) => n);
+          return (
+            <li key={d.day} className="px-4 py-2 text-xs sm:px-5">
+              <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : d.day)} className="flex w-full flex-wrap items-baseline gap-x-2 text-left">
+                <span className="w-24 font-mono font-semibold">{new Date(`${d.day}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" })} {d.day.slice(5)}</span>
+                <span>{d.rows.length ? `${d.rows.length} company date${d.rows.length === 1 ? "" : "s"}` : "no company date"}</span>
+                <span className="text-muted">{counts.map(([k, n]) => `${n} ${KIND_LABEL[k].replace(" (estimated)", "").toLowerCase()}`).join(" · ")}</span>
+                <span className="ml-auto text-primary">{isOpen ? "hide" : d.rows.length ? "show" : ""}</span>
+              </button>
+              {d.market.length ? <p className="mt-0.5 text-muted">Market: {d.market.map((m) => m.title).join(" · ")}</p> : null}
+              {d.empty ? <p className="mt-0.5 text-muted">{d.empty}</p> : (
+                <p className="mt-1 flex flex-wrap gap-1">
+                  {d.rows.slice(0, isOpen ? d.rows.length : 12).map((r) => (
+                    <span key={`${r.symbol}:${r.kind}`} className={`rounded border px-1 font-mono ${watch.has(r.symbol) ? "border-primary/60" : "border-border"}`} title={`${r.name || r.symbol}: ${KIND_LABEL[r.kind]}${r.title ? `, ${r.title}` : ""} (${r.confidence})`}>
+                      {onOpen && !r.symbol.startsWith("CIK") ? <button type="button" className="hover:underline" onClick={() => onOpen(r.symbol)}>{r.symbol}</button> : r.symbol} <span className="text-muted">{KIND_LETTER[r.kind] ?? "?"}</span>
+                    </span>
+                  ))}
+                  {!isOpen && d.rows.length > 12 ? <span className="text-muted">+{d.rows.length - 12} more</span> : null}
+                </p>
+              )}
+              {isOpen && d.rows.length ? <ol className="mt-2 divide-y divide-border rounded border border-border">{d.rows.map((r) => <RowLine key={`${r.symbol}:${r.kind}:${r.title}`} r={r} watched={watch.has(r.symbol)} toggle={toggle} onOpen={onOpen} />)}</ol> : null}
+            </li>
+          );
+        })}
+      </ol>
+      <p className="border-t border-border px-4 py-2 text-[11px] text-muted sm:px-5">E earnings · T trial completion · L lock-up end (estimated) · I IPO may price · S split · D ex-dividend. Built {view.builtAt.slice(0, 16).replace("T", " ")} UTC.</p>
+    </Panel>
   );
 }
 
@@ -106,7 +170,7 @@ function CalendarGrid({ rows, from, onOpen }: { rows: UpcomingRow[]; from: strin
                   <div className="font-mono text-muted">{c.day.slice(5)}</div>
                   {c.rows.slice(0, 6).map((r) => (
                     <div key={r.symbol + r.kind} className="truncate" title={`${r.symbol}: ${KIND_LABEL[r.kind]}. ${r.history.long}`}>
-                      {onOpen ? <button type="button" className="font-mono hover:underline" onClick={() => onOpen(r.symbol)}>{r.symbol}</button> : <span className="font-mono">{r.symbol}</span>} <span className="text-muted">{r.kind === "earnings" ? "E" : r.kind === "trial" ? "T" : r.kind === "lockup" ? "L" : r.kind === "split" ? "S" : "D"}</span>
+                      {onOpen ? <button type="button" className="font-mono hover:underline" onClick={() => onOpen(r.symbol)}>{r.symbol}</button> : <span className="font-mono">{r.symbol}</span>} <span className="text-muted">{KIND_LETTER[r.kind] ?? "?"}</span>
                     </div>
                   ))}
                   {c.rows.length > 6 ? <div className="text-muted">+{c.rows.length - 6} more</div> : null}
@@ -116,7 +180,7 @@ function CalendarGrid({ rows, from, onOpen }: { rows: UpcomingRow[]; from: strin
           ))}
         </tbody>
       </table>
-      <p className="mt-2 text-[11px] text-muted">E earnings · T trial completion · L lock-up end (estimated) · S split · D ex-dividend. Filters apply.</p>
+      <p className="mt-2 text-[11px] text-muted">E earnings · T trial completion · L lock-up end (estimated) · I IPO may price · S split · D ex-dividend. Filters apply.</p>
     </div>
   );
 }
@@ -140,7 +204,7 @@ function Upcoming({ view, onOpen }: { view: CalendarView; onOpen?: Open }) {
   return (
     <Panel label="Upcoming catalysts">
       <PanelHeader eyebrow={`Catalysts · next ${f.maxDays} days`} title="Upcoming catalysts" aside={<UntestedChip note="Each row says what history records for its kind of event and which readings passed a test. Untested readings move nothing. Size either way, not a direction." />}>
-        Every dated company event the site stores: earnings, trial completions matched to listed sponsors, estimated IPO lock-up ends, splits and ex-dividend days. History shows how often events of that kind came with a big move; a size record, never a call on which way.
+        Every dated company event the site stores: earnings, trial completions matched to listed sponsors, IPOs about to price and estimated lock-up ends, splits and ex-dividend days. History shows how often events of that kind came with a big move; a size record, never a call on which way.
       </PanelHeader>
       <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2 sm:px-5">
         {KINDS.map((k) => (
@@ -176,7 +240,7 @@ function Upcoming({ view, onOpen }: { view: CalendarView; onOpen?: Open }) {
           <ol className="divide-y divide-border">{rows.slice(0, limit).map((r) => <RowLine key={`${r.symbol}:${r.kind}:${r.date}:${r.title}`} r={r} watched={watch.has(r.symbol)} toggle={toggle} onOpen={onOpen} />)}</ol>
           {rows.length > limit ? <button type="button" className="m-4 text-xs text-primary underline" onClick={() => setLimit(limit + 200)}>Show more ({rows.length - limit} left)</button> : null}
         </>
-      ) : <p className="px-4 py-3 text-sm text-muted sm:px-5">No company date matches these filters.</p>}
+      ) : <p className="px-4 py-3 text-sm text-muted sm:px-5">{view.rows.length ? `No company date matches these filters (${view.rows.length.toLocaleString("en-US")} stored in all); widen the days ahead or clear a filter.` : "No company date is stored yet: see Data status for which calendar has been read."}</p>}
       {view.notes.length ? <div className="border-t border-border px-4 py-2 text-xs text-muted sm:px-5">{view.notes.map((n) => <p key={n}>{n}</p>)}</div> : null}
       <MarketDates view={view} days={f.maxDays} />
     </Panel>
@@ -333,12 +397,12 @@ function DataStatus({ view }: { view: CalendarView }) {
           const age = s.readAt ? (now - Date.parse(s.readAt)) / 3600_000 : null;
           return (
             <li key={s.id} className="px-4 py-2 text-xs sm:px-5">
-              <div className="flex flex-wrap items-baseline gap-x-2"><span className="font-medium">{s.name}</span><span className="text-muted">{s.rows.toLocaleString("en-US")} dates</span><span className={`ml-auto ${age != null && age > 48 ? "text-down" : "text-muted"}`}>{s.readAt ? `read ${age! < 1 ? "under an hour" : `${Math.round(age!)} h`} ago` : "no read time"}{s.through ? ` · through ${s.through}` : ""}</span></div>
+              <div className="flex flex-wrap items-baseline gap-x-2"><span className="font-medium">{s.name}</span><span className="text-muted">{s.rows.toLocaleString("en-US")} dates</span>{s.state ? <span className={`rounded border px-1 text-[10px] uppercase ${s.state === "read" ? "border-up/50 text-up" : s.state === "retired by rule" ? "border-border text-muted" : "border-down/50 text-down"}`}>{s.state}</span> : null}<span className={`ml-auto ${age != null && age > 48 ? "text-down" : "text-muted"}`}>{s.readAt ? `read ${age! < 1 ? "under an hour" : `${Math.round(age!)} h`} ago` : "no read time"}{s.through ? ` · through ${s.through}` : ""}</span></div>
               <p className="mt-0.5 text-muted">{s.note}</p>
             </li>
           );
         })}
-        <li className="px-4 py-2 text-xs text-muted sm:px-5">Not covered (no free, lawful source): FDA decision dates (PDUFA) and rejection letters, investor days and conferences, S&amp;P 500 additions (S&amp;P refused this site), token unlocks. Government contract awards are reported after the fact, so they appear under Just happened, not here.</li>
+        <li className="px-4 py-2 text-xs text-muted sm:px-5">Not covered (no free, lawful source): FDA decision dates (PDUFA) and rejection letters, investor days and conferences, S&amp;P 500 additions (S&amp;P refused this site), token unlocks. Nasdaq&apos;s calendars refused this site and are never asked again. Government contract awards are reported after the fact, so they appear under Just happened, not here.</li>
       </ul>
     </Panel>
   );
@@ -353,10 +417,11 @@ export function CatalystsTab({ onOpen }: { onOpen?: Open }) {
   return (
     <PageTabs
       param="ct"
-      fallback="upcoming"
+      fallback="week"
       label="Catalysts sections"
-      tabs={[{ key: "upcoming", label: "Upcoming", count: view?.rows.length ?? null }, { key: "just", label: "Just happened" }, { key: "history", label: "History explorer" }, { key: "record", label: "Forward record" }, { key: "status", label: "Data status" }]}
+      tabs={[{ key: "week", label: "This week" }, { key: "upcoming", label: "Upcoming", count: view?.rows.length ?? null }, { key: "just", label: "Just happened" }, { key: "history", label: "History explorer" }, { key: "record", label: "Forward record" }, { key: "status", label: "Data status" }]}
       panels={{
+        week: got === undefined ? loading : view ? <ThisWeek view={view} onOpen={onOpen} /> : missing,
         upcoming: got === undefined ? loading : view ? <Upcoming view={view} onOpen={onOpen} /> : missing,
         just: <Just onOpen={onOpen} />,
         history: <HistoryExplorer onOpen={onOpen} />,
