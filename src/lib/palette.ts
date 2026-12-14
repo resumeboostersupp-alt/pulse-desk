@@ -322,7 +322,10 @@ export function rankPalette(entries: readonly PaletteEntry[], query: string, opt
     groups.push({ kind, label: GROUP_LABEL[kind], items: rows.slice(0, GROUP_CAP[kind]).map((x) => x.e), best: rows[0].s, rank: GROUP_ORDER.indexOf(kind) });
   }
   // Markets matched by symbol stay first; otherwise a group leads only when its best match is clearly the better one.
-  groups.sort((a, b) => (Math.abs(a.best - b.best) >= 30 ? b.best - a.best : a.rank - b.rank));
+  // A name typed exactly (120 and up: "nfl" for the NFL page) leads a group that has no exact match (NFLX only starts
+  // with it): "nfl" + Enter opened Netflix (tabs3, 2026-12-14).
+  const EXACT = 120;
+  groups.sort((a, b) => ((a.best >= EXACT) !== (b.best >= EXACT) ? b.best - a.best : Math.abs(a.best - b.best) >= 30 ? b.best - a.best : a.rank - b.rank));
   return groups.map(({ kind, label, items }) => ({ kind, label, items }));
 }
 

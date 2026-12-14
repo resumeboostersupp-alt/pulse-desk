@@ -181,7 +181,7 @@ test("click-through: a control that did nothing and an error while pressing are 
 
 test("dead links: unknown page, missing sub-tab, missing anchor on the same page; outside and /s/ links skipped", () => {
   const site = "https://example.test";
-  const viewsOf = (t) => (t === "nfl" ? { fallback: "week", views: [{ key: "week" }, { key: "games" }] } : null);
+  const viewsOf = (t) => (t === "nfl" ? { fallback: "week", views: [{ key: "week", anchors: ["picks-*", "board"] }, { key: "games" }] } : null);
   const resolveTab = (raw) => (raw == null ? { kind: "none" } : ["nfl", "glossary", "today"].includes(raw) ? { kind: "page", tab: raw } : raw === "football" ? { kind: "page", tab: "nfl", aliased: true } : { kind: "unknown", asked: raw });
   const links = [
     { href: `${site}/?tab=nfl&v=games`, text: "Games" },
@@ -192,6 +192,8 @@ test("dead links: unknown page, missing sub-tab, missing anchor on the same page
     { href: `${site}/?tab=glossary&v=x`, text: "Gloss" },
     { href: `${site}/?tab=nfl#here`, text: "Here" },
     { href: `${site}/?tab=nfl#gone`, text: "Gone" },
+    { href: `${site}/?tab=nfl#picks-week-15`, text: "Declared by prefix" },
+    { href: `${site}/?tab=nfl#board`, text: "Declared" },
     { href: `${site}/?tab=glossary#elsewhere`, text: "Other page anchor" },
     { href: `${site}/s/AAPL`, text: "AAPL" },
     { href: "https://www.sec.gov/x", text: "SEC" },
