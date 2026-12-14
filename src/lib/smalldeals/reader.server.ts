@@ -20,7 +20,7 @@
 // written on: everything here is tested with fakes only.
 import { BAND, BENCHMARKS, benchmarkFor, inBand } from "./band.ts";
 import { classify, normName } from "./classify.ts";
-import { DEAL_FORMS, dailyIndexUrl, dealExhibits, documentUrl, filingIndexUrl, htmlToText, itemSections, mainDocument, parseDailyIndex, parseFilingIndex, parseFormD, parseThirteenD, type IndexDoc } from "./edgar.ts";
+import { DEAL_FORMS, dailyIndexUrl, dailyListingUrl, parseDailyListing, dealExhibits, documentUrl, filingIndexUrl, htmlToText, itemSections, mainDocument, parseDailyIndex, parseFilingIndex, parseFormD, parseThirteenD, type IndexDoc } from "./edgar.ts";
 import { readDeal, type CompanyFacts } from "./perks.ts";
 import { readTerms, type Terms } from "./terms.ts";
 
@@ -65,7 +65,7 @@ export type Deps = {
 };
 
 type QueueItem = { cik: string; accession: string; form: string; filed: string; symbol: string };
-type State = { next?: string; queue?: QueueItem[]; done?: number; skipped?: number; noIndex?: string[] };
+type State = { next?: string; queue?: QueueItem[]; done?: number; skipped?: number; noIndex?: string[]; refused?: { at: string; status: number; path: string } };
 
 async function kvGet<T>(sql: Sql, key: string): Promise<T | null> {
   const [row] = await sql<{ value: unknown }>`select value from kv where key = ${key}`;
@@ -300,7 +300,10 @@ export async function runSmallDeals(sql: Sql, until: number, deps: Deps = {}): P
   const band = await bandByCik(sql);
   if (band.note) return `${label}: ${band.note}`;
   const pace = deps.pace ?? (await import("../outside/sec-form4.ts")).makePacer(250);
-  const ctx = context(sql, { ...deps, pace });
+  const base = context(sql, { ...deps, pace });
+  // The address being asked, so a refusal note says which one the SEC refused.
+  let asking = "";
+  const ctx: Ctx = { ...base, text: (url, accept) => ((asking = url), base.text(url, accept)) };
   const state = (await kvGet<State>(sql, STATE_KEY)) ?? {};
   const queue = state.queue ?? [];
   const newest = newestIndexDay(now, isSession, newYorkNow);
@@ -315,7 +318,35 @@ export async function runSmallDeals(sql: Sql, until: number, deps: Deps = {}): P
   const { SecRefused } = await import("../outside/sec-facts.ts");
   const { noteSecRefusal } = await import("../company-fundamentals.server.ts");
   try {
+    const listings = new Map<string, Set<string> | null>();
     while (next <= newest && daysRead < DAYS_PER_RUN && until - Date.now() > 5_000) {
+      // Ask only for a day the quarter's listing names: EDGAR answers a missing file with 403, read as a refusal.
+      const listUrl = dailyListingUrl(next);
+      if (!listUrl) break;
+      if (!listings.has(listUrl)) {
+        await ctx.pace();
+        listings.set(listUrl, parseDailyListing(await ctx.text(listUrl, "application/json")));
+      }
+      const listed = listings.get(listUrl)!;
+      if (!listed) {
+        notes.push(`the SEC's daily index listing for ${next.slice(0, 4)} was not read`);
+        break;
+      }
+      const advance = () => {
+        let d = addDays(next!, 1);
+        for (let i = 0; i < 10 && !isSession(d); i++) d = addDays(d, 1);
+        next = d;
+      };
+      if (!listed.has(next)) {
+        if ([...listed].some((d) => d > next!)) {
+          state.noIndex = [...(state.noIndex ?? []), next].slice(-20);
+          notes.push(`no index published for ${next}`);
+          advance();
+          continue;
+        }
+        notes.push(`${next} not published yet`);
+        break;
+      }
       const text = await getText(ctx, dailyIndexUrl(next));
       daysRead++;
       if (text == null) {
@@ -326,9 +357,7 @@ export async function runSmallDeals(sql: Sql, until: number, deps: Deps = {}): P
         for (const r of rows) if (!queue.some((x) => x.accession === r.accession)) queue.push({ cik: r.cik, accession: r.accession, form: r.form, filed: r.day, symbol: band.byCik.get(r.cik)!.symbol });
         notes.push(`${next}: ${rows.length} band filing${rows.length === 1 ? "" : "s"} queued`);
       }
-      let d = addDays(next, 1);
-      for (let i = 0; i < 10 && !isSession(d); i++) d = addDays(d, 1);
-      next = d;
+      advance();
     }
     const names = queue.length ? await listedNames(sql) : new Map<string, string>();
     const factsOf = deps.facts ?? ((symbol: string, price: number | null) => defaultFacts(sql, ctx, symbol, price));
@@ -351,7 +380,9 @@ export async function runSmallDeals(sql: Sql, until: number, deps: Deps = {}): P
   } catch (e) {
     if (e instanceof SecRefused) {
       await noteSecRefusal(sql, now, e.status);
-      stop = `; the SEC refused (${e.status}): every SEC reader paused for a day`;
+      const path = asking.replace(/^https?:\/\/[^/]+/, "").slice(0, 120);
+      state.refused = { at: new Date(now).toISOString(), status: e.status, path };
+      stop = `; the SEC refused (${e.status}) at ${path || "an unknown address"}: every SEC reader paused for a day`;
     } else stop = `; stopped: ${e instanceof Error ? e.message.slice(0, 80) : "a read failed"}`;
   }
   await kvSet(sql, STATE_KEY, { ...state, next, queue: queue.slice(0, QUEUE_MAX) });

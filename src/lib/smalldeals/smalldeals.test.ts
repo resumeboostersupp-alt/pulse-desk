@@ -225,3 +225,13 @@ test("perks and cons: a financing deal's cons, and what is not stated", () => {
   assert.ok(r.notStated.some((s) => /lock-up/.test(s)));
   assert.equal(r.claim, null);
 });
+
+test("the daily index listing: the quarter folder's index.json, form indexes only; not the shape, null", async () => {
+  const { dailyListingUrl, parseDailyListing } = await import("./edgar.ts");
+  assert.equal(dailyListingUrl("2026-12-07"), "https://www.sec.gov/Archives/edgar/daily-index/2026/QTR4/index.json");
+  const json = { directory: { item: [{ name: "company.20261207.idx", type: "file" }, { name: "form.20261207.idx", type: "file" }, { name: "form.20261208.idx", type: "file" }, { name: "master.20261208.idx" }, { name: "sitemap.quarterlyindex.xml" }], name: "daily-index/2026/QTR4/" } };
+  assert.deepEqual([...parseDailyListing(json)!], ["2026-12-07", "2026-12-08"]);
+  assert.deepEqual([...parseDailyListing(JSON.stringify(json))!], ["2026-12-07", "2026-12-08"]);
+  assert.equal(parseDailyListing("<html>not json</html>"), null);
+  assert.equal(parseDailyListing({ items: [] }), null);
+});
