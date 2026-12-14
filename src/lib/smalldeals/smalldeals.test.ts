@@ -208,7 +208,7 @@ test("perks and cons: premium, runway added, dilution, the flags reused; the cla
   assert.equal(n.runwayAdded, 3);
   const r = readDeal(v, t, FACTS, { name: "Bigco Industries, Inc.", listedSymbol: "BIGC", sector: "Industrials" });
   const keys = (ls: { key: string }[]) => ls.map((l) => l.key);
-  assert.deepEqual(keys(r.perks), ["partner", "cash", "runway", "price", "commercial", "board", "lockup", "exclusive"]);
+  assert.deepEqual(keys(r.perks), ["partner", "cash", "runway", "price", "commercial", "new-market", "board", "lockup", "exclusive"]);
   assert.deepEqual(keys(r.cons), ["exclusive-cap", "dilution", "flag-concern"]);
   assert.match(r.perks.find((p) => p.key === "price")!.text, /25% above the prior close of \$1\.2/);
   assert.match(r.claim!, /company's claim, untested/);
