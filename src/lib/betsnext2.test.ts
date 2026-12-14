@@ -37,3 +37,52 @@ test("the event board tells a Kalshi read that failed from one that found nothin
   assert.equal(unreadNote("Kalshi", reads.unread), "Kalshi could not be read for: Jobs, NBA");
   assert.equal(unreadNote("Kalshi", []), "");
 });
+
+test("one card layout: the day's move is written one way on every bet row, and Polymarket's is named as its own figure", async () => {
+  const { moveWords } = await import("./bet-card.ts");
+  assert.equal(moveWords("kalshi", null), null);
+  assert.deepEqual({ ...moveWords("kalshi", 0.004)!, title: "" }, { text: "0", tone: "flat", title: "" });
+  assert.equal(moveWords("kalshi", 0.034)!.text, "+3.4");
+  assert.equal(moveWords("kalshi", 0.034)!.tone, "up");
+  assert.equal(moveWords("kalshi", -0.12)!.text, "−12");
+  assert.equal(moveWords("kalshi", -0.12)!.tone, "down");
+  // Under a point is drawn uncoloured (a drift, not a move), whatever its sign.
+  assert.equal(moveWords("polymarket", 0.007)!.tone, "flat");
+  assert.equal(moveWords("polymarket", 0.007)!.text, "+0.7");
+  assert.match(moveWords("polymarket", 0.05)!.title, /Polymarket's own day change/);
+  assert.doesNotMatch(moveWords("kalshi", 0.05)!.title, /Polymarket/);
+});
+
+test("one card layout: trading in the last day in the same words on both exchanges, Kalshi contracts beside their dollars", async () => {
+  const { volumeWords } = await import("./bet-card.ts");
+  assert.equal(volumeWords("polymarket", 12345, 0.4), "$12K in 24h");
+  assert.equal(volumeWords("kalshi", 4100, 0.5), "4.1K contracts (about $2.1K) in 24h");
+  assert.equal(volumeWords("kalshi", 4100, null), "4.1K contracts in 24h");
+  assert.equal(volumeWords("kalshi", 0, 0.5), "no trading in 24h");
+  assert.equal(volumeWords("polymarket", Number.NaN, 0.5), "no trading in 24h");
+});
+
+test("one card layout: how old the shown price is, and the state of a market past its closing time", async () => {
+  const { freshWords, stateWords } = await import("./bet-card.ts");
+  const now = Date.parse("2026-12-14T12:00:00Z");
+  assert.equal(freshWords(null, now), null);
+  assert.equal(freshWords("2026-12-14T11:59:40Z", now), "read just now");
+  assert.equal(freshWords("2026-12-14T11:48:00Z", now), "read 12 min ago");
+  assert.equal(freshWords("2026-12-14T09:00:00Z", now), "read 3 h ago");
+  assert.equal(freshWords("2026-12-11T09:00:00Z", now), "read Dec 11");
+  // The stored list's own "YYYY-MM-DD HH:MM" (UTC) form reads the same.
+  assert.equal(freshWords("2026-12-14 11:48", now), "read 12 min ago");
+  assert.equal(freshWords("2026-12-14T11:48:00Z", now, true), "live");
+  assert.equal(stateWords("polymarket", "2026-12-13T00:00:00Z", now), "Past its end date; Polymarket has not resolved it yet");
+  assert.equal(stateWords("kalshi", "2026-12-14T11:00:00Z", now), "Past its closing time; waiting to settle");
+  assert.equal(stateWords("kalshi", "2026-12-15T11:00:00Z", now), null);
+  assert.equal(stateWords("kalshi", null, now), null);
+});
+
+test("one card layout: a stored stamp with seconds and no zone is read as UTC", async () => {
+  const { freshWords } = await import("./bet-card.ts");
+  const now = Date.parse("2026-12-14T12:00:00Z");
+  assert.equal(freshWords("2026-12-14 11:30:05", now), "read 30 min ago");
+  assert.equal(freshWords("2026-12-14T11:30:05.123", now), "read 30 min ago");
+  assert.equal(freshWords("not a time", now), null);
+});
