@@ -66,7 +66,7 @@ test("signals today: readings from stored closes, a tested board rule first, the
   assert.match(await collectSignalsToday(sql, { markets }), /no scan stored yet/);
   await seed(sql);
   const note = await collectSignalsToday(sql, { markets, now: new Date(`${D}T23:00:00Z`) });
-  assert.match(note, /signals today 2026-12-15: 4 of 5 stocks read \(1 buy, 1 watch, 0 no signal, 2 sell\)/);
+  assert.match(note, /signals today 2026-12-15: 4 of 5 stocks read \(1 buy, 1 watch, 0 no signal, 2 sell; BUY 1 strong, 0 weak\)/);
   assert.match(note, /forward record written \(4 stocks\)/);
   const v = (await readSignalsToday(sql))!;
   assert.equal(v.day, D);
@@ -82,7 +82,12 @@ test("signals today: readings from stored closes, a tested board rule first, the
   const dn = v.top.find((x) => x.s === "DNCO")!;
   assert.match(dn.why, /not tested yet/);
   assert.equal(dn.tested, false);
-  assert.match(dn.note ?? "", /Indicator rule · not tested yet/);
+  assert.match(dn.note ?? "", /Indicator rule · Rule not tested yet · judged by 2027-06-30/);
+  // stage 3: one binary verdict per stock, stored with the view.
+  assert.deepEqual([v.all.UPCO[2], v.all.DNCO[2], v.all.FLAT[2]], [2, -1, -1]);
+  assert.ok(v.all.UPCO[1] > 5, "a strong BUY sorts first");
+  assert.equal(dn.reason, "Sell signal");
+  assert.equal(up.reason, "");
   const [rec] = await sql<{ detail: { registerId: string; rows: Array<[string, string, number, number]> } }>`select detail from estimates where kind = ${DAY_KIND} and subject = 'stocks' and slot = ${D}`;
   assert.equal(rec.detail.registerId, COMPOSITE_ID);
   // The forward record holds the indicator rule's own reading (DNCO: sell), not the card's.
