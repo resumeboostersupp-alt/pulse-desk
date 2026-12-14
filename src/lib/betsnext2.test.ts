@@ -111,7 +111,7 @@ test("the Kalshi and Polymarket tabs' figure row is built from the board already
   assert.equal(k[4].sub, "Lakers vs Celtics: Lakers");
   assert.equal(k[5].value, "20 min ago");
   // An empty board still draws the counts, with "–" where a list is empty, and no age when the list was never read.
-  const empty = betKpis({ venue: "polymarket", asOf: null, subjects: [], lead: { movers: [], fresh: [], closing: [], volume: [] } }, now);
+  const empty = betKpis({ venue: "polymarket", asOf: null, subjects: [], lead: { movers: [], volume: [] } }, now);
   assert.equal(empty.find((x) => x.key === "mover")!.value, "–");
   assert.equal(empty.find((x) => x.key === "age")!.value, "–");
   assert.equal(empty[0].value, "0");
