@@ -281,3 +281,15 @@ test("previousSessionClose: last regular bar before the newest day; null with on
   // Bars without session marks (futures, currencies): the last bar of the day before.
   assert.deepEqual(previousSessionClose([{ t: at("2026-12-10T20:00:00Z"), c: 5 }, { t: at("2026-12-11T15:00:00Z"), c: 6 }], "America/New_York"), { t: at("2026-12-10T20:00:00Z"), c: 5 });
 });
+
+// charts-d (feeds4 audit item 12): after a socket drop the chart re-reads its bars at once instead of waiting for the
+// next 60-second read: a tick that follows a silence longer than two bars asks for a backfill, at most once a bar.
+test("backfillDue: a silence longer than two bars, at most once a bar; never on the first tick", async () => {
+  const { backfillDue } = await import("./intraday.ts");
+  const bar = 60_000;
+  assert.equal(backfillDue(0, 1_000_000, 0, bar), false, "first tick: nothing to compare");
+  assert.equal(backfillDue(1_000_000, 1_000_000 + 2 * bar, 0, bar), false, "two bars of quiet is not a drop");
+  assert.equal(backfillDue(1_000_000, 1_000_000 + 2 * bar + 1, 0, bar), true);
+  assert.equal(backfillDue(1_000_000, 1_000_000 + 5 * bar, 1_000_000 + 5 * bar - 30_000, bar), false, "one backfill a bar");
+  assert.equal(backfillDue(1_000_000, 1_000_000 + 5 * bar, 1_000_000 + 4 * bar - 1, bar), true);
+});

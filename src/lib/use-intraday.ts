@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { sharedStreamClient } from "./stream-client.ts";
 import type { StreamSource } from "./stream-hub.ts";
-import { SPAN_SPEC, applyTick, reconcile, type IntradayBar, type IntradaySpan, type LiveBars, type MarketKind } from "./intraday.ts";
+import { SPAN_SPEC, applyTick, backfillDue, reconcile, type IntradayBar, type IntradaySpan, type LiveBars, type MarketKind } from "./intraday.ts";
 import { loadDaySparks, loadIntraday, type DaySparks, type IntradaySeries } from "./intraday.functions.ts";
 
 export const REPAINT_MS = 250;
@@ -42,6 +42,10 @@ export function useIntraday(market: { id: string; kind: MarketKind; streamId: st
   const live = useRef<LiveBars>({ bars: [], lastTickAt: 0 });
   const tick = useRef<IntradayState["tick"]>(null);
   const timer = useRef(0);
+  // charts-d: the fetch effect's read, so a tick after a silence (a dropped socket) can ask for the missed bars at once.
+  const refetch = useRef<() => void>(() => undefined);
+  const lastTick = useRef(0);
+  const lastBackfill = useRef(0);
   const id = market?.id ?? null;
   const kind = market?.kind ?? null;
   const streamId = market?.streamId ?? null;
@@ -84,11 +88,15 @@ export function useIntraday(market: { id: string; kind: MarketKind; streamId: st
         });
     };
     go();
+    refetch.current = go;
     const t = window.setInterval(go, SPAN_SPEC[span].refetchMs);
     const off = onVisible(go);
+    window.addEventListener("online", go);
     return () => {
       alive = false;
+      refetch.current = () => undefined;
       window.clearInterval(t);
+      window.removeEventListener("online", go);
       off();
     };
   }, [fetchIntraday, id, kind, span]);
@@ -104,6 +112,11 @@ export function useIntraday(market: { id: string; kind: MarketKind; streamId: st
     const start = () => {
       if (stop || hidden()) return;
       stop = client.watch(source, streamId, (q) => {
+        if (backfillDue(lastTick.current, q.receivedAt, lastBackfill.current, barMs)) {
+          lastBackfill.current = q.receivedAt;
+          refetch.current();
+        }
+        lastTick.current = q.receivedAt;
         const next = applyTick(live.current, { price: q.price, asOf: q.asOf, session: q.session }, barMs);
         tick.current = { receivedAt: q.receivedAt, asOf: q.asOf, source: SOURCE_WORD[q.source] ?? q.source };
         if (next !== live.current) live.current = next;
@@ -114,6 +127,8 @@ export function useIntraday(market: { id: string; kind: MarketKind; streamId: st
       if (hidden() && stop) {
         stop();
         stop = null;
+        // A hidden tab hears nothing: the first tick after it returns is not a socket drop (onVisible re-reads anyway).
+        lastTick.current = 0;
       } else start();
     };
     start();
