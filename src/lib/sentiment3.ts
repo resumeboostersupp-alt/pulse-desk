@@ -11,6 +11,7 @@
 //                     social source refused or needs an account (src/lib/ingest/refused-hosts.ts). The column says so.
 // The media lean is worded as a lean only for a class of asset whose stance rule cleared the bar on hand labels
 // (sentiment-core/measured.ts). Today none does, so the column shows the counts and the stories and says "unclear".
+import { moveOf, spreadOf, type NsMoves, type NsSpread } from "./media5/news-sentiment.ts";
 import {
   aggregate, analystActionOf, analystActionText, blendExperts, coinEntity, companyEntity, countsAsMedia, disagreement, foldSyndicated, leanWord, macroEntity, outletOf, pickInformative, relevanceOf,
   RELEVANCE_MEASURED, STANCE_MEASURED, stanceGate, stanceOf, TIER_WORD, topicsOf, VOICE_WORD, WEIGHTS,
@@ -62,6 +63,10 @@ export type S3View = {
     picks: S3Item[];
     all: S3Item[];
     counts: { stored: number; about: number; mention: number; unrelated: number; company: number; promoter: number; notCounted: number; independent: number; /** Counted stories in the last 7 days. */ last7: number };
+    /** media5: the score as it stood 24 hours and 7 days ago, from the stories published by then (same rules). */
+    moves: NsMoves;
+    /** media5: counted stories and distinct outlets behind the score, and the largest outlet's share. */
+    spread: NsSpread;
     /** "Mostly the company's own releases; independent coverage: 3." or null. */
     ownVoiceLine: string | null;
     lookedFor: string;
@@ -162,6 +167,9 @@ export function buildView(input: BuildIn): S3View {
   const inWindow = all.filter((i) => now - Date.parse(i.at) <= windowMs);
   const score = aggregate(inWindow.map((i) => ({ at: i.at, tier: i.tier, voice: i.voice, group: i.outlet, level: i.level, stance: i.stance, topics: i.topics })), now);
   const gate = stanceGate(cls);
+  // media5: the same score as it stood 24 hours and 7 days ago, from the stories published by then.
+  const scoreAt = (t: number) => aggregate(all.filter((i) => Date.parse(i.at) <= t).map((i) => ({ at: i.at, tier: i.tier, voice: i.voice, group: i.outlet, level: i.level, stance: i.stance, topics: i.topics })), t).score;
+  const moves: NsMoves = { d1: moveOf(score.score, scoreAt(now - 86_400_000)), d7: moveOf(score.score, scoreAt(now - 7 * 86_400_000)) };
   const about = inWindow.filter((i) => i.level === "about");
   const company = about.filter((i) => i.voice === "company");
   const promoter = about.filter((i) => i.voice === "promoter");
@@ -202,6 +210,8 @@ export function buildView(input: BuildIn): S3View {
       picks: pickInformative(counted.length ? counted : about.filter((i) => i.voice === "media"), 5),
       all: inWindow.slice(0, 60),
       counts: { stored: inWindow.length, about: about.length, mention: inWindow.filter((i) => i.level === "mention").length, unrelated: inWindow.filter((i) => i.level === "unrelated").length, company: company.length, promoter: promoter.length, notCounted, independent: counted.length, last7: counted.filter((i) => now - Date.parse(i.at) <= WEIGHTS.recentDays * 86_400_000).length },
+      moves,
+      spread: spreadOf(inWindow.filter((i) => i.counted)),
       ownVoiceLine,
       lookedFor: input.lookedFor,
       publicNote: PUBLIC_NOTE,

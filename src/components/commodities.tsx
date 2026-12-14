@@ -1,4 +1,5 @@
 import { PageHeader } from "@/components/ui/page-header";
+import { NewsSentimentFold } from "@/components/news-sentiment-fold";
 import { View, ViewBar, openPanel } from "@/components/ui/page-views";
 import { SegmentedControl } from "@/components/ui/segmented";
 import { useMemo, useState, type ReactNode } from "react";
@@ -152,6 +153,9 @@ function Card({ def, v }: { def: CommodityDef; v: CommoditiesView }) {
           <p className="mt-1 text-xs text-muted">{noSupplyNote(def)}</p>
         )}
       </section>
+
+      {/* media5: the contract's stored news, its lean and 24-hour and 7-day change, loaded when opened. */}
+      <NewsSentimentFold symbol={def.yahoo} kind="futures" name={def.name} />
 
       {CASH_CARDS.has(def.id) && <CashPrices def={def} v={v} future={{ price: c && ok(c.price) ? c.price : null, asOf: c?.lastAt ?? null }} />}
 

@@ -2,6 +2,7 @@
 // the card's own media reading (cardReadings in bet-media/media.server.ts) and passes the result on the reading.
 import type { Mood, MoodWord } from "./mood.ts";
 import { MOOD_UNTESTED } from "./mood.ts";
+import { spreadOf, type NsMoves, type NsSpread } from "../media5/news-sentiment.ts";
 
 export type MoodEvidence = { title: string; outlet: string; url: string; at: string };
 export type CardMood = {
@@ -22,6 +23,12 @@ export type CardMood = {
   evidence: MoodEvidence[];
   /** The register entry the badge links to. */
   registerId: "2026-12-14-sentiment4-bet-leadlag";
+  /** media5: the mood score (-100..+100) behind the word, or null under the minimum. */
+  score?: number | null;
+  /** media5: counted stories and distinct outlets behind the mood, the largest outlet's share. */
+  spread?: NsSpread;
+  /** media5: the score as the forward marks held it the UTC day before and seven days before. */
+  moves?: NsMoves;
 };
 
 type ArticleLike = { title: string; outlet: string; url: string; at: string };
@@ -35,7 +42,7 @@ export function cardMood(stored: { moods: readonly Mood[]; source: string } | un
     const a = byId.get(id);
     return a ? [{ title: a.title, outlet: a.outlet, url: a.url, at: a.at }] : [];
   });
-  return { outcomeId: m.outcomeId, label: m.label, word: m.word, line: m.line, n: m.n, newToday: m.newToday, buzz: m.buzz?.ratio ?? null, source: m.source, at: m.at, tested: false, badge: MOOD_UNTESTED, evidence: evidence.slice(0, 5), registerId: "2026-12-14-sentiment4-bet-leadlag" };
+  return { outcomeId: m.outcomeId, label: m.label, word: m.word, line: m.line, n: m.n, newToday: m.newToday, buzz: m.buzz?.ratio ?? null, source: m.source, at: m.at, tested: false, badge: MOOD_UNTESTED, evidence: evidence.slice(0, 5), registerId: "2026-12-14-sentiment4-bet-leadlag", score: m.score, spread: spreadOf(evidence) };
 }
 
 /** What a card with no stored mood says: plainly that there is no matched coverage (or that it is not a news question). */
