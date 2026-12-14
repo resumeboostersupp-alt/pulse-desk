@@ -25,7 +25,7 @@ import { useIntraday } from "@/lib/use-intraday";
 import { ytdBars } from "@/lib/ticker-header";
 import { fmtSignedPct } from "@/components/ui/format";
 import { signedFixed } from "@/lib/signed-text";
-import { chartSummary } from "@/lib/chart-kit";
+import { chartSummary, tickDigits } from "@/lib/chart-kit";
 
 // The stock, coin or fund page's price chart: candles or a close line, overlays, a volume pane, one lower indicator
 // pane, the tested 12-month range where one exists, splits and dividends, and a regime label. A coin's chart is built
@@ -424,6 +424,9 @@ export function PriceChart({
 
   const digits = priceDigits(last?.c ?? 1);
   // charts-a: the one plain line under the chart, from the closes it draws (lib/chart-kit chartSummary).
+  // charts-a: the price axis reads "1.08" seven times on a currency's 1D (and "77, 77, 78, 78" on oil): enough decimals
+  // for the drawn range that neighbouring ticks differ.
+  const yd = rows.length ? tickDigits(Math.min(...rows.map((r) => r.l ?? r.c)), Math.max(...rows.map((r) => r.h ?? r.c)), 5) : 2;
   const summary = chartSummary(rows.map((r) => ({ t: r.t, v: r.c })), { unit: "price", digits, tz: intra ? zone.tz : undefined });
   // On intraday bars the 52-week lines mean nothing; they are hidden.
   const shownFirst = OVERLAYS.filter((o) => o.first && !(intra && o.id === "hl52"));
@@ -651,7 +654,7 @@ export function PriceChart({
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={data} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} syncId="price-chart" syncMethod="value">
             {xAxis(!vol && !pane)}
-            <YAxis scale={log ? "log" : "linear"} domain={["auto", "auto"]} allowDataOverflow={false} orientation="right" width={52} tick={{ fontSize: 10, fill: "var(--color-muted)" }} tickFormatter={(v: number) => num(v, v >= 1000 ? 0 : v >= 10 ? 0 : 2)} />
+            <YAxis scale={log ? "log" : "linear"} domain={["auto", "auto"]} allowDataOverflow={false} orientation="right" width={52} tick={{ fontSize: 10, fill: "var(--color-muted)" }} tickFormatter={(v: number) => num(v, yd)} />
             <Tooltip content={tip} {...tipStyle} wrapperStyle={catPin || catHover ? { visibility: "hidden" } : undefined} />
             {bands.map((b) => (
               <ReferenceArea key={b.from} x1={b.from} x2={b.to} ifOverflow="hidden" fill={b.s === "pre" ? "#5f9fd9" : b.s === "post" ? "#b07cc6" : "#6f8f9a"} fillOpacity={b.s === "overnight" ? 0.12 : 0.08} stroke="none" label={{ value: SESSION_NAME[b.s], position: "insideTopLeft", fontSize: 9, fill: "var(--color-muted)" }} />
