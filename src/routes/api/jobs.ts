@@ -304,8 +304,22 @@ export const Route = createFileRoute("/api/jobs")({
             if (rg === "purge") return Response.json({ ok: true, note: await h.purgeRevgrowthStore(sql) });
             return Response.json({ ok: false, error: "revgrowth is one of run, status, results, rows, purge" }, { status: 400 });
           }
+          const c5 = params.get("catalysts5");
+          if (c5) {
+            // The catalysts5 explosion study's input for the GitHub Actions scorer (catalysts5-study.yml). Store reads only.
+            const [{ getSql }, x] = await Promise.all([import("@/lib/db"), import("@/lib/catalysts5/export.server")]);
+            const sql = await getSql();
+            if (c5 === "status") return Response.json({ ok: true, ...(await x.exportStatus(sql)) }, { headers: { "cache-control": "no-store" } });
+            if (c5 === "part") {
+              const part = Number(params.get("part"));
+              const body = Number.isInteger(part) && part >= 0 ? await x.exportPart(sql, part) : null;
+              if (!body) return Response.json({ ok: false, error: "no such part" }, { status: 404 });
+              return new Response(new Uint8Array(body), { headers: { "content-type": "application/gzip", "cache-control": "no-store" } });
+            }
+            return Response.json({ ok: false, error: "catalysts5 is one of status, part" }, { status: 400 });
+          }
           if (modeArg) {
-            const next = { "lanes-off": { lanes: false }, "lanes-on": { lanes: true }, "grading-lanes": { grading: "lanes" as const }, "grading-collector": { grading: "collector" as const } }[modeArg];
+            const next ={ "lanes-off": { lanes: false }, "lanes-on": { lanes: true }, "grading-lanes": { grading: "lanes" as const }, "grading-collector": { grading: "collector" as const } }[modeArg];
             if (!next) return Response.json({ ok: false, error: "mode is one of lanes-off, lanes-on, grading-lanes, grading-collector" }, { status: 400 });
             const [{ getSql }, { setJobsMode }] = await Promise.all([import("@/lib/db"), import("@/lib/jobs/run-lane.server")]);
             return Response.json({ ok: true, mode: await setJobsMode(await getSql(), next, "api/jobs") });

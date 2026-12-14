@@ -1,0 +1,181 @@
+// The catalysts5 study's input, read from the deployed stores for the GitHub Actions scorer (/api/jobs?catalysts5=...,
+// CRON_SECRET only). Store reads only: no outside host is asked. The rows leave the server only to that job, which
+// scores them in the runner and keeps nothing but the aggregate results file (Marketstack's licence: its rows are never
+// offered as a download; Tiingo's: internal use only; a public repository's artifacts are downloadable, so raw rows are
+// never uploaded). Shape: src/lib/catalysts5/study.ts StudySymbol, with days as day numbers (days since 1970-01-01).
+import { gunzipSync, gzipSync } from "node:zlib";
+import type { Sql } from "../db.ts";
+import { reactionSession } from "../history/digest.ts";
+import { FOMC_MEETINGS } from "../outside/release-calendar.ts";
+import { filingTypes, type EventType } from "./study.ts";
+
+/** Bar-days per part: keeps a gzipped part well under the platform's response limit. */
+export const PART_BAR_DAYS = 300_000;
+const dayNo = (d: string) => Math.round(Date.parse(`${d.slice(0, 10)}T00:00:00Z`) / 86_400_000);
+const r6 = (x: number) => Number(x.toPrecision(7));
+
+export type ExportPlanItem = { s: string; src: "ms" | "cd" | "ti"; n: number };
+export type ExportStatus = { parts: number; symbols: number; bySource: Record<string, number>; barDays: number; stores: Record<string, number | null>; plan: Array<{ part: number; from: string; to: string; symbols: number; barDays: number }> };
+
+/** Which source each symbol's one series comes from: Marketstack 15 years, else closes_daily, else Tiingo (delisted). */
+export async function exportPlan(sql: Sql): Promise<ExportPlanItem[]> {
+  const [ms, cd, ti] = await Promise.all([
+    sql<{ s: string; n: number }>`select symbol as s, n from marketstack_bars where n > 0`.catch(() => []),
+    sql<{ s: string; n: number }>`select symbol as s, count(*)::int as n from closes_daily group by symbol`.catch(() => []),
+    sql<{ s: string; n: number }>`select ticker as s, n from tiingo_bars where n > 0`.catch(() => []),
+  ]);
+  const by = new Map<string, ExportPlanItem>();
+  for (const r of ms) by.set(r.s.toUpperCase(), { s: r.s.toUpperCase(), src: "ms", n: Number(r.n) });
+  for (const r of cd) {
+    const s = r.s.toUpperCase();
+    const have = by.get(s);
+    if (!have || have.n < Number(r.n)) by.set(s, { s, src: "cd", n: Number(r.n) });
+  }
+  for (const r of ti) {
+    const s = r.s.toUpperCase();
+    if (!by.has(s)) by.set(s, { s, src: "ti", n: Number(r.n) });
+  }
+  return [...by.values()].sort((a, b) => a.s.localeCompare(b.s));
+}
+
+export function partsOf(plan: readonly ExportPlanItem[], budget = PART_BAR_DAYS): ExportPlanItem[][] {
+  const parts: ExportPlanItem[][] = [];
+  let cur: ExportPlanItem[] = [], size = 0;
+  for (const x of plan) {
+    if (cur.length && size + x.n > budget) {
+      parts.push(cur);
+      cur = [];
+      size = 0;
+    }
+    cur.push(x);
+    size += x.n;
+  }
+  if (cur.length) parts.push(cur);
+  return parts;
+}
+
+async function count(sql: Sql, table: string): Promise<number | null> {
+  try {
+    const [r] = await sql.query(`select count(*)::int as n from ${table}`) as Array<{ n: number }>;
+    return Number(r?.n ?? 0);
+  } catch {
+    return null;
+  }
+}
+
+export async function exportStatus(sql: Sql): Promise<ExportStatus> {
+  const plan = await exportPlan(sql);
+  const parts = partsOf(plan);
+  const bySource: Record<string, number> = {};
+  for (const x of plan) bySource[x.src] = (bySource[x.src] ?? 0) + 1;
+  const stores: Record<string, number | null> = {};
+  for (const t of ["sec_filings", "insider_trades", "small_deals", "halts", "short_interest_reports", "catalyst_filings", "marketstack_bars", "tiingo_bars"]) stores[t] = await count(sql, t);
+  return {
+    parts: parts.length, symbols: plan.length, bySource, barDays: plan.reduce((a, x) => a + x.n, 0), stores,
+    plan: parts.map((p, i) => ({ part: i, from: p[0].s, to: p[p.length - 1].s, symbols: p.length, barDays: p.reduce((a, x) => a + x.n, 0) })),
+  };
+}
+
+type Series = { d: number[]; c: number[]; v: Array<number | null> | null; sf: number[] | null };
+
+async function seriesOf(sql: Sql, items: readonly ExportPlanItem[]): Promise<Map<string, Series>> {
+  const out = new Map<string, Series>();
+  const ms = items.filter((x) => x.src === "ms").map((x) => x.s);
+  const cd = items.filter((x) => x.src === "cd").map((x) => x.s);
+  const ti = items.filter((x) => x.src === "ti").map((x) => x.s);
+  if (ms.length) {
+    const rows = await sql<{ symbol: string; body: unknown }>`select symbol, body from marketstack_bars where symbol = any(${ms}::text[])`;
+    for (const r of rows) {
+      const p = JSON.parse(gunzipSync(Buffer.from(r.body as Uint8Array)).toString("utf8")) as { d: string[]; c: number[]; a: Array<number | null>; vol: Array<number | null>; sf: number[] };
+      const d: number[] = [], c: number[] = [], v: Array<number | null> = [], sf: number[] = [];
+      p.d.forEach((day, i) => {
+        const close = p.a[i] ?? p.c[i];
+        if (!(close > 0)) return;
+        d.push(dayNo(day)); c.push(r6(close)); v.push(p.vol[i] ?? null); sf.push(p.sf[i] ?? 1);
+      });
+      out.set(r.symbol.toUpperCase(), { d, c, v, sf });
+    }
+  }
+  if (cd.length) {
+    const rows = await sql<{ symbol: string; day: string; c: number }>`select symbol, day::text as day, close * adj_factor as c from closes_daily where symbol = any(${cd}::text[]) order by symbol, day`;
+    for (const r of rows) {
+      const s = r.symbol.toUpperCase();
+      const x = out.get(s) ?? { d: [], c: [], v: null, sf: null };
+      if (Number(r.c) > 0) { x.d.push(dayNo(r.day)); x.c.push(r6(Number(r.c))); }
+      out.set(s, x);
+    }
+  }
+  if (ti.length) {
+    const rows = await sql<{ ticker: string; body: unknown }>`select ticker, body from tiingo_bars where ticker = any(${ti.map((s) => s.toLowerCase())}::text[]) or ticker = any(${ti}::text[])`.catch(() => []);
+    for (const r of rows) {
+      const p = JSON.parse(gunzipSync(Buffer.from(r.body as Uint8Array)).toString("utf8")) as { d: number[]; c: number[]; ac: number[]; vol: number[]; split: Array<[number, number]> };
+      const split = new Map(p.split ?? []);
+      const d: number[] = [], c: number[] = [], v: Array<number | null> = [], sf: number[] = [];
+      p.d.forEach((day, i) => {
+        const close = p.ac[i] ?? p.c[i];
+        if (!(close > 0)) return;
+        d.push(day); c.push(r6(close)); v.push(p.vol[i] ?? null); sf.push(split.get(i) ?? 1);
+      });
+      out.set(r.ticker.toUpperCase(), { d, c, v, sf });
+    }
+  }
+  return out;
+}
+
+/** One part of the export, gzipped JSON. */
+export async function exportPart(sql: Sql, part: number): Promise<Buffer | null> {
+  const plan = await exportPlan(sql);
+  const parts = partsOf(plan);
+  const items = parts[part];
+  if (!items) return null;
+  const symbols = items.map((x) => x.s);
+  const series = await seriesOf(sql, items);
+  const { listedStocks } = await import("../catalysts.server.ts");
+  const { sectors } = await listedStocks();
+  // the scan's symbol for each SEC number (today's spelling)
+  const cikRows = await sql<{ cik: string; s: string }>`select s.cik, i.value as s from securities s join security_ids i on i.security_id = s.security_id and i.scheme = 'yahoo' and i.valid_to is null where s.cik is not null and s.kind in ('s', 'a') and upper(i.value) = any(${symbols}::text[])`.catch(() => []);
+  const symOfCik = new Map(cikRows.map((r) => [r.cik, r.s.toUpperCase()]));
+  const ciks = [...symOfCik.keys()];
+  const ev = new Map<string, Array<[number, EventType]>>();
+  const f4 = new Map<string, number[]>();
+  const push = (s: string, day: string, t: EventType) => {
+    const a = ev.get(s) ?? [];
+    a.push([dayNo(day), t]);
+    ev.set(s, a);
+  };
+  const sessionOf = (accepted: unknown, filed: unknown) => {
+    const ms = accepted instanceof Date ? accepted.getTime() : accepted ? Date.parse(String(accepted)) : Number.NaN;
+    return Number.isFinite(ms) ? reactionSession(ms) : String(filed instanceof Date ? filed.toISOString() : filed).slice(0, 10);
+  };
+  if (ciks.length) {
+    const rows = await sql<{ cik: string; form: string; items: string; filed: unknown; accepted_at: unknown }>`select cik, form, items, filed, accepted_at from sec_filings where cik = any(${ciks}::text[])`.catch(() => []);
+    for (const r of rows) {
+      const s = symOfCik.get(r.cik);
+      if (!s) continue;
+      const day = sessionOf(r.accepted_at, r.filed);
+      if (r.form === "4" || r.form === "4/A") {
+        if (r.form === "4") f4.set(s, [...(f4.get(s) ?? []), dayNo(day)]);
+        continue;
+      }
+      for (const t of filingTypes(r.form, r.items ?? "")) push(s, day, t);
+    }
+  }
+  const ins = await sql<{ symbol: string; filed: unknown }>`select symbol, filed from insider_trades where code = 'P' and upper(symbol) = any(${symbols}::text[]) and filed is not null`.catch(() => []);
+  for (const r of ins) push(r.symbol.toUpperCase(), String(r.filed instanceof Date ? r.filed.toISOString() : r.filed).slice(0, 10), "insider-buy");
+  const deals = await sql<{ symbol: string; cls: string; filed: unknown; accepted_at: unknown }>`select symbol, cls, filed, accepted_at from small_deals where cls in ('strategic', 'financing') and upper(symbol) = any(${symbols}::text[])`.catch(() => []);
+  for (const r of deals) push(r.symbol.toUpperCase(), sessionOf(r.accepted_at, r.filed), r.cls === "strategic" ? "deal-strategic" : "deal-financing");
+  const halts = await sql<{ symbol: string; halt_at: string }>`select symbol, halt_at from halts where upper(symbol) = any(${symbols}::text[])`.catch(() => []);
+  for (const r of halts) push(r.symbol.toUpperCase(), r.halt_at.slice(0, 10), "halt");
+  const si = await sql<{ symbol: string; settle_date: string; dtc: number | null }>`select symbol, settle_date::text as settle_date, days_to_cover as dtc from short_interest_reports where upper(symbol) = any(${symbols}::text[])`.catch(() => []);
+  const siBy = new Map<string, Array<[number, number | null]>>();
+  for (const r of si) {
+    const s = r.symbol.toUpperCase();
+    siBy.set(s, [...(siBy.get(s) ?? []), [dayNo(r.settle_date), r.dtc == null ? null : Number(r.dtc)]]);
+  }
+  const out = items.map((x) => {
+    const srs = series.get(x.s);
+    return srs && srs.d.length ? { s: x.s, src: x.src, ind: sectors.get(x.s)?.ind || null, d: srs.d, c: srs.c, v: srs.v, sf: srs.sf, ev: ev.get(x.s) ?? [], f4: f4.get(x.s) ?? [], si: siBy.get(x.s) ?? [] } : null;
+  }).filter(Boolean);
+  const body = { v: 1, part, parts: parts.length, symbols: out, fomc: FOMC_MEETINGS.map((m) => dayNo(m.decision)) };
+  return gzipSync(Buffer.from(JSON.stringify(body), "utf8"));
+}
