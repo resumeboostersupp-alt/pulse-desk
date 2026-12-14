@@ -6,14 +6,9 @@ name: media6 scorer check
 # on media6's newly labelled headlines (test). Reads nothing from the site and writes nothing to it; the result is this
 # run's summary and its "media6-eval" artifact. The word lists are fetched from the authors' page at run time and kept
 # only in the Actions cache. Free CPU (public repository).
+# Run once, as registered: run 49370989956 on 2026-12-14 (research/media6-data/scorer-check-1.md). Push runs are off so
+# a rebase cannot run the scored check again; a new reader needs a new register entry and a new labelled set.
 on:
-  push:
-    branches: [builder/media6]
-    paths:
-      - .github/workflows/media6-eval.yml
-      - scripts/media6-eval.mjs
-      - scripts/media6_finbert.py
-      - data/fixtures/media6-pairs.json
   workflow_dispatch:
 
 permissions:
