@@ -22,7 +22,7 @@ export const FORWARD_VERSION = 1;
 const asJson = <T,>(v: unknown): T | null => (v == null ? null : typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
 const dayStr = (v: unknown) => (v instanceof Date ? v.toISOString() : String(v)).slice(0, 10);
 
-export type SourceLine = { id: string; name: string; readAt: string | null; through: string | null; rows: number; note: string };
+export type SourceLine = { id: string; name: string; readAt: string | null; through: string | null; rows: number; note: string; /** catalysts6: read / nothing in the window / not read yet / retired by rule / held back (sourceState). */ state?: string };
 export type MarketDate = { date: string; kind: string; title: string; scope: string; source: string };
 export type CalendarView = { builtAt: string; day: string; rows: UpcomingRow[]; market: MarketDate[]; sources: SourceLine[]; sectors: string[]; notes: string[] };
 
@@ -100,6 +100,11 @@ export async function buildCalendarView(sql: Sql, nowMs = Date.now()): Promise<C
   }
   const locks = await lockups(sql, today, until);
   events.push(...locks);
+  // catalysts6: the whole earnings calendar, ex-dividend days, splits dated ahead, IPOs and lock-ups (stores only)
+  const { moreEvents, enrich } = await import("../catalysts6/view.server.ts");
+  const more = await moreEvents(sql, { today, until, have: events, listed: (s) => names.has(s) });
+  events.push(...more.events);
+  const mc = more.counts;
   const inWindow = events.filter((e) => e.date >= today && e.date <= until);
   const symbols = [...new Set(inWindow.map((e) => e.symbol))];
   const near = new Set(inWindow.filter((e) => sessionsBetween(through, e.date) <= 20).map((e) => e.symbol));
@@ -121,6 +126,11 @@ export async function buildCalendarView(sql: Sql, nowMs = Date.now()): Promise<C
   };
   const rows = buildRows(inWindow, facts, spyC.get("SPY") ?? null, catalysts5Study, (d) => sessionsBetween(through, d))
     .sort((a, b) => a.date.localeCompare(b.date) || a.symbol.localeCompare(b.symbol));
+  const extra = await enrich(sql, rows, today).catch(() => new Map());
+  for (const r of rows) {
+    const x = extra.get(r.symbol);
+    if (x) { r.links = x.links; if (r.kind === "earnings") r.past = x.past; }
+  }
   // market-wide and sector dates (no ticker): computed and agency calendars
   const market: MarketDate[] = [
     ...macroCatalysts(today, UPCOMING_DAYS, idx.releases),
@@ -129,14 +139,19 @@ export async function buildCalendarView(sql: Sql, nowMs = Date.now()): Promise<C
   for (const m of idx.fda) if (m.date <= until) market.push({ date: m.date, kind: "fda-adcomm", title: `FDA advisory committee: ${m.title}`, scope: "sector", source: "FDA advisory committee calendar (fda.gov)" });
   market.sort((a, b) => a.date.localeCompare(b.date) || a.kind.localeCompare(b.kind));
   if (!catalysts5Study.status || catalysts5Study.status !== "scored") notes.push("The explosion study (what came before past +50% runs) is registered and runs in GitHub Actions on the deployed stores; until it has run, only earnings carry a measured record.");
+  const { sourceState } = await import("../catalysts6/calendar6.ts");
+  const count = (k: string) => rows.filter((r) => r.kind === k).length;
+  const line = (x: Omit<SourceLine, "state"> & { retired?: boolean; held?: number }): SourceLine => ({ id: x.id, name: x.name, readAt: x.readAt, through: x.through, rows: x.rows, note: x.note, state: sourceState({ readAt: x.readAt, rows: x.rows, retired: !!x.retired, held: x.held ?? 0 }) });
   const sources: SourceLine[] = [
-    { id: "earnings", name: "Earnings dates", readAt: idx.at, through: idx.calendarThrough, rows: rows.filter((r) => r.kind === "earnings").length, note: idx.refused ? "Nasdaq is on hold after a refusal; the calendar comes from Alpha Vantage where set." : "Alpha Vantage earnings calendar (owner key) and stored company reads." },
-    { id: "trials", name: "Trial completions (ClinicalTrials.gov)", readAt: trials?.readAt ?? null, through: trials?.data?.to ?? null, rows: matched, note: trials?.note ?? `${trials?.data?.rows.length ?? 0} phase 2/3 industry trials read; ${matched} matched to a listed company by sponsor name.` },
-    { id: "lockups", name: "IPO lock-up ends (from SEC 424B4)", readAt: null, through: until, rows: locks.length, note: "Derived from the stored SEC filing list: no request. Estimated at 180 days." },
-    { id: "dividends", name: "Ex-dividend and splits", readAt: idx.at, through: null, rows: rows.filter((r) => r.kind === "ex-dividend" || r.kind === "split").length, note: "From the catalysts store where read." },
-    { id: "fda", name: "FDA advisory committees", readAt: idx.at, through: null, rows: idx.fda.length, note: "fda.gov calendar; the meeting names a product, not a company: a sector date." },
-    { id: "macro", name: "Macro releases and market dates", readAt: idx.at, through: until, rows: market.length, note: "Fed, BEA, Census, Treasury tables; index and expiry dates computed." },
-    { id: "study", name: "Explosion study (history explorer)", readAt: catalysts5Study.status === "scored" ? catalysts5Study.ranAt : null, through: catalysts5Study.status === "scored" ? catalysts5Study.totals.lastDay : null, rows: catalysts5Study.status === "scored" ? catalysts5Study.totals.symbols : 0, note: catalysts5Study.status === "scored" ? "Scored once in GitHub Actions from the deployed stores." : "Not run yet." },
+    line({ id: "earnings", name: "Earnings dates (Alpha Vantage, whole market)", readAt: mc.avReadAt ?? idx.at, through: mc.avThrough ?? idx.calendarThrough, rows: count("earnings"), note: `Alpha Vantage's 3-month earnings calendar, one request a day, kept whole: ${mc.earningsExtra.toLocaleString("en-US")} of these dates are past the list pages' 45 days or for listings they do not cover. Dates are the vendor's expectation ("estimated") until a company confirms them.` }),
+    line({ id: "nasdaq", name: "Nasdaq calendars (earnings, dividends, splits, IPOs)", readAt: null, through: null, rows: 0, retired: true, note: "Nasdaq refused this site; its reader is retired by rule and never asked again. Its last stored split and dividend rows still show where dated ahead." }),
+    line({ id: "dividends", name: "Ex-dividend days", readAt: mc.divEstReadAt, through: null, rows: count("ex-dividend"), held: mc.divHeld, note: `${mc.divDeclared} declared by the company (Marketstack, read weekly for the payers due within 45 days), ${mc.divEstimated} estimated from each payer's past ex-days (the Dividends tab), the rest from older stored reads.${mc.divHeld ? ` ${mc.divHeld} declared dates are held back: ${mc.divWhy ?? "Marketstack's dividends have not passed their comparison"}.` : ""}` }),
+    line({ id: "splits", name: "Splits", readAt: idx.at, through: null, rows: count("split"), held: mc.splitsHeld, note: `${mc.splitsAhead} dated ahead by Marketstack${mc.splitsHeld ? ` (${mc.splitsHeld} held back until Marketstack's splits pass their comparison)` : ""}; the rest from older stored reads.` }),
+    line({ id: "ipos", name: "IPOs and lock-up ends (SEC)", readAt: mc.ipoReadAt, through: mc.ipoThrough, rows: count("lockup") + count("ipo"), note: `The SEC's daily form index and each filer's own filing list: ${mc.ipoLockups} lock-up ends (pricing day + 180 days, estimated; the prospectus states the real term) and ${mc.ipoMayPrice} registrations declared effective with no pricing yet. ${mc.ipoFilers.toLocaleString("en-US")} filers checked; ${locks.length} lock-ups also from the stored filing list.` }),
+    line({ id: "trials", name: "Trial completions (ClinicalTrials.gov)", readAt: trials?.readAt ?? null, through: trials?.data?.to ?? null, rows: matched, note: trials?.note ?? `${trials?.data?.rows.length ?? 0} phase 2/3 industry trials read; ${matched} matched to a listed company by sponsor name.` }),
+    line({ id: "fda", name: "FDA advisory committees", readAt: idx.at, through: null, rows: idx.fda.length, note: "fda.gov calendar; the meeting names a product, not a company: a sector date." }),
+    line({ id: "macro", name: "Macro releases and market dates", readAt: idx.at, through: until, rows: market.length, note: "Fed, BEA, Census, Treasury tables; index and expiry dates computed." }),
+    line({ id: "study", name: "Explosion study (history explorer)", readAt: catalysts5Study.status === "scored" ? catalysts5Study.ranAt : null, through: catalysts5Study.status === "scored" ? catalysts5Study.totals.lastDay : null, rows: catalysts5Study.status === "scored" ? catalysts5Study.totals.symbols : 0, note: catalysts5Study.status === "scored" ? "Scored once in GitHub Actions from the deployed stores." : "Not run yet: its one run is timed by the owner (after about 2 January)." }),
   ];
   const sectors = [...new Set(rows.map((r) => r.sector).filter((x): x is string => !!x))].sort();
   return { builtAt: new Date(nowMs).toISOString(), day: today, rows, market, sources, sectors, notes };
