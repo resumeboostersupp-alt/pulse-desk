@@ -4,6 +4,7 @@ import { allBlank } from "@/lib/table-columns";
 import { ingredientsOf, partsPresent, type Ingredient } from "@/lib/explosion-ingredients";
 import { useServerFn } from "@tanstack/react-start";
 import { loadBreakoutChecklistFor, loadBreakoutRadarBoard, type BreakoutRadarView, type ChecklistLoad, type RadarLoad } from "@/lib/breakout.functions";
+import { shareRead } from "@/lib/share-read";
 import { loadExploderForwardBoard, type ExploderForwardLoad } from "@/lib/exploder-forward.functions";
 import { breakoutResults } from "@/lib/breakout-results";
 import { NOT_A_FORECAST, RULES, STAGE_WORDS, UNTESTED, dash, pctText, signedPct, timesText, type RuleId } from "@/lib/breakout-rules";
@@ -145,7 +146,8 @@ function useRadar(): RadarLoad | null | undefined {
   const [load, setLoad] = useState<RadarLoad | null | undefined>(undefined);
   useEffect(() => {
     let alive = true;
-    fetchRadar()
+    // Shared with the coins card on the Explosive tab (src/lib/share-read.ts).
+    shareRead("breakout-radar", () => fetchRadar())
       .then((l) => alive && setLoad(l))
       .catch(() => alive && setLoad(null));
     return () => {

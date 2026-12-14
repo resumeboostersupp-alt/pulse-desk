@@ -6,6 +6,7 @@ import { withBoardBasis } from "@/lib/tab-extras";
 import { loadExchangeBoard, type ExchangeBoard } from "@/lib/exchange-board.functions";
 import { loadCoinDriverStripView } from "@/lib/crypto-drivers.functions";
 import { loadBreakoutRadarBoard, type RadarLoad } from "@/lib/breakout.functions";
+import { shareRead } from "@/lib/share-read";
 import { breakoutResults } from "@/lib/breakout-results";
 import { useBoardItems } from "@/components/market-extra";
 import { Fold } from "@/components/ui/fold";
@@ -133,7 +134,8 @@ export function ExplosiveAssets({ board, onOpenCoin, onOpenBoard }: { board: Quo
   const fxData = useOnce<FxExtra>(fx.key, () => askFx({ data: { items: fx.items.slice(0, 80) } }));
   const coins = useOnce<ExchangeBoard>("coins", () => askCoins());
   const strip = useOnce<{ day: string | null; at: string | null; coins: Record<string, unknown> }>("strip", () => askStrip());
-  const radar = useOnce<RadarLoad>("radar", () => askRadar());
+  // Shared with the radar card on the same tab (one read of the 534 KB stored view, not two).
+  const radar = useOnce<RadarLoad>("radar", () => shareRead("breakout-radar", () => askRadar()));
   const askSent = useServerFn(loadSentimentDashboardView);
   const sent = useOnce<SentimentDashboard>("sentiment", () => askSent());
   const vix = sent?.gauges?.find((g) => g.id === "vix") ?? null;
