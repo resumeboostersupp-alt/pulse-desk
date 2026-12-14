@@ -32,7 +32,7 @@ export const STORES: Array<{ id: string; name: string; limitHours: number; kv?: 
   { id: "short-interest", name: "Short interest (FINRA)", limitHours: 20 * 24, kv: "short-interest-index" },
   { id: "sec-facts", name: "Company filings (SEC)", limitHours: 9 * 24, kvLike: "sec-facts:%", optional: true },
   // Rationed readers the connection check never probes. Read only when a page asks, so the limit is a week.
-  { id: "iem", name: "Iowa Environmental Mesonet climate reports", limitHours: 7 * 24, kv: "reader-ok:iem", optional: true },
+  { id: "nws-cli", name: "Weather Service climate reports (the weather desk's own store)", limitHours: 7 * 24, kv: "reader-ok:nws-cli", optional: true },
   { id: "nyt", name: "New York Times Article Search", limitHours: 7 * 24, kv: "reader-ok:nyt", optional: true },
   { id: "gnews", name: "GNews", limitHours: 7 * 24, kv: "reader-ok:gnews", optional: true },
   { id: "guardian", name: "The Guardian Open Platform", limitHours: 7 * 24, kv: "reader-ok:guardian", optional: true },

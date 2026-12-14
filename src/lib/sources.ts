@@ -227,7 +227,8 @@ export const SOURCES_USED: Array<{ area: string; sources: SourceUse[] }> = [
     sources: [
       { name: "Open-Meteo", gives: "Forecasts from the GFS, ECMWF and ICON models, past forecasts, and ensembles", feeds: "This site's temperature odds" },
       { name: "National Weather Service", gives: "The official forecast and conditions", feeds: "The weather card and context" },
-      { name: "Iowa Environmental Mesonet", gives: "Official daily station reports, the numbers contracts settle on", feeds: "Station bias correction and grading" },
+      { name: "National Weather Service daily climate reports (CLI), kept in this site's own store", gives: "Each settlement station's official daily high, low and rain, the numbers contracts settle on; every report read is kept, the latest issue wins, and a report stays preliminary until the morning after", feeds: "Station bias correction, the Climate cards' recent-skill line and month-to-date rain", limit: "Open data, free for any use. Each station's report list is asked at most every 3 hours; each report is read once." },
+      { name: "NOAA daily summaries (GHCN-Daily), www.ncei.noaa.gov", gives: "A finished day's high, low and rain for a day the Weather Service no longer lists, a few days behind", feeds: "Fills gaps in the climate-report store; where both exist the climate report is used", limit: "Open data. Asked at most once a day per station, only when a day is missing." },
     ],
   },
   {

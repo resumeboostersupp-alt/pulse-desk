@@ -3,7 +3,7 @@
 // reader that has silently stopped working is caught after a week. One small upsert; never throws.
 import type { Sql } from "./db.ts";
 
-export const READER_IDS = ["iem", "nyt", "gnews", "guardian", "alpha-vantage", "sec-efts"] as const;
+export const READER_IDS = ["nws-cli", "nyt", "gnews", "guardian", "alpha-vantage", "sec-efts"] as const;
 export type ReaderId = (typeof READER_IDS)[number];
 
 export const readerKey = (id: ReaderId) => `reader-ok:${id}`;

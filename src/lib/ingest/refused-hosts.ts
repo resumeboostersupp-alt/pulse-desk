@@ -14,9 +14,10 @@
 // handling applies and nothing left the server. A host leaves the gate only by an owner decision (delete the flag).
 // Gated today: api.nasdaq.com (refused the deployed server on 2026-12-08; before this its readers' own records lifted
 // after 7 days "for one more try" and the connection check kept probing it), and the "everywhere" hosts no reader has
-// asked in the last day of the request tally. NOT gated, though listed: mesonet.agron.iastate.edu, cdn.cboe.com and
-// theocc.com still had requests from existing readers on 2026-12-08 (backend plan D7: an owner decision, see
-// research/feeds4-audit.md), and wikimedia/wikipedia sit behind page code removed on 2026-12-08 (gated).
+// asked in the last day of the request tally. NOT gated, though listed: cdn.cboe.com and theocc.com still had requests
+// from existing readers on 2026-12-08 (backend plan D7: an owner decision, see research/feeds4-audit.md), and
+// wikimedia/wikipedia sit behind page code removed on 2026-12-08 (gated). The Iowa mesonet was gated on 2026-12-14
+// (owner: "yes switch the weather desk"): the weather desk reads the Weather Service climate reports instead.
 export type RefusedHost = { host: string; scope: "everywhere" | "builder machine"; why: string; gate?: boolean; /** The day the host refused (YYYY-MM-DD), where a page states it. */ since?: string };
 
 export const REFUSED_HOSTS: readonly RefusedHost[] = [
@@ -34,7 +35,7 @@ export const REFUSED_HOSTS: readonly RefusedHost[] = [
   { host: "cdn.cboe.com", scope: "everywhere", why: "refused; Cboe indexes come through the Yahoo chart reader" },
   { host: "theocc.com", scope: "everywhere", why: "refused" },
   { host: "api.bybit.com", scope: "everywhere", why: "Bybit refused (2026-12-05); Deribit and Bitfinex carry open interest", gate: true },
-  { host: "mesonet.agron.iastate.edu", scope: "everywhere", why: "refused (backend plan D7: the weather desk's existing reads are an owner decision)" },
+  { host: "mesonet.agron.iastate.edu", scope: "everywhere", gate: true, since: "2026-12-14", why: "refused list; gated 2026-12-14 by owner decision D7 (\"yes switch the weather desk\"): the weather desk's station days and month rain now come from the Weather Service climate reports (api.weather.gov), kept in the site's own store, with NOAA's daily summaries for older days" },
   { host: "metaculus.com", scope: "everywhere", why: "refused", gate: true },
   { host: "draftkings.com", scope: "everywhere", why: "refused", gate: true },
   { host: "espn.com", scope: "everywhere", why: "refused; the NFL board reads nflverse", gate: true },

@@ -159,7 +159,7 @@ async function collectCrowd(sql: Sql): Promise<string> {
       for (const row of forecast.rows) {
         // Only an agreed price is written down for grading; a wide quote is not one.
         if (row.loose || !soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
-        rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Weather", title: `${city.place} ${city.kind}, ${forecast.day}`, label: row.label, ours: row.ours, hoursLeft: hoursTo(row.closes!), b: sayFor("Weather").b, oneWinner: true })]);
+        rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Weather", title: `${city.place} ${city.kind}, ${forecast.day}`, label: row.label, ours: row.ours, oursRaw: row.oursRaw ?? null, correctedBy: city.shift != null ? "cli-store" : null, hoursLeft: hoursTo(row.closes!), b: sayFor("Weather").b, oneWinner: true })]);
       }
     }
   }

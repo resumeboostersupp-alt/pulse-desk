@@ -42,8 +42,10 @@ test("api.nasdaq.com is refused everywhere and gated; nasdaqtrader.com is neithe
   assert.equal(gatedHost("www.nasdaqtrader.com"), null);
   assert.equal(refusedHost("www.nasdaqtrader.com"), null);
   assert.equal(gatedHost("www.nasdaq.com"), null, "only the API host refused; the RSS host is a different host");
-  // Hosts with live readers and an open owner decision are listed but not gated.
-  for (const h of ["mesonet.agron.iastate.edu", "cdn.cboe.com", "marketdata.theocc.com", "data.sec.gov", "api.elections.kalshi.com"]) assert.equal(gatedHost(h), null, h);
+  // Hosts with live readers and an open owner decision are listed but not gated. The Iowa mesonet is gated since the
+  // weather switch (2026-12-14, owner D7).
+  assert.ok(gatedHost("mesonet.agron.iastate.edu"));
+  for (const h of ["cdn.cboe.com", "marketdata.theocc.com", "data.sec.gov", "api.elections.kalshi.com"]) assert.equal(gatedHost(h), null, h);
   for (const h of ["en.wikipedia.org", "api.binance.com", "api.bybit.com", "www.bls.gov"]) assert.ok(gatedHost(h), h);
   assert.ok(REFUSED_HOSTS.filter((r) => r.gate).every((r) => r.scope === "everywhere"));
 });
