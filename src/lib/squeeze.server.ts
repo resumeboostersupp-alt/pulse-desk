@@ -37,6 +37,7 @@ import {
   shortVolTrend,
   stageBadge,
   thresholdFor,
+  shortFiveFromStore,
   up3At,
   v1Up10,
   v2Tally,
@@ -326,7 +327,8 @@ export async function buildSqueezeView(sql: Sql, now: Date): Promise<SqueezeView
       rank: ranks.get(normSymbol(r.s)) ?? null,
       shares: null,
       filings: null,
-      shortVol: null,
+      // tabs3 A2: from the stored FINRA files (the Under $10 rows below take theirs from the digest).
+      shortVol: shortFiveFromStore(r.s, shortVol),
       catalyst: board!.day ? catalystWithin10(board!.day, lite, read.has(r.s), r.earnings) : null,
       next: board!.day ? nextCompanyEvent(board!.day, lite) : null,
       optionsTop: r.options ? r.options.topFifth : null,
