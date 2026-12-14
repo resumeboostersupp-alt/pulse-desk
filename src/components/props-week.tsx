@@ -203,6 +203,8 @@ export function PropsWeek({ board }: { board: PropBoard | null }) {
   const [payload, setPayload] = useState<PropsContextPayload | null | undefined>(undefined);
   const [attempt, setAttempt] = useState(0);
   const [stat, setStat] = useState<string>("all");
+  // backlog (from tabs1-review:124): find one player, or one team's players, without scrolling every line.
+  const [query, setQuery] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "rank", desc: false });
   const [open, setOpen] = useState<string | null>(null);
   useEffect(() => {
@@ -232,7 +234,8 @@ export function PropsWeek({ board }: { board: PropBoard | null }) {
     [liveGames, view],
   );
   const shown = useMemo(() => {
-    const list = rows.filter((r) => stat === "all" || r.stat === stat);
+    const q = query.trim().toLowerCase();
+    const list = rows.filter((r) => (stat === "all" || r.stat === stat) && (!q || r.player.toLowerCase().includes(q) || (r.ctx.team ?? "").toLowerCase() === q || r.gameLabel.toLowerCase().includes(q)));
     const val = (r: Row): number | string | null => {
       switch (sort.key) {
         case "player": return r.player;
@@ -254,7 +257,7 @@ export function PropsWeek({ board }: { board: PropBoard | null }) {
       const c = typeof x === "string" ? x.localeCompare(String(y)) : x - (y as number);
       return (sort.desc ? -c : c) || a.player.localeCompare(b.player);
     });
-  }, [rows, stat, sort]);
+  }, [rows, stat, sort, query]);
   const stats = [...new Set(rows.map((r) => r.stat))];
   // The Book column is shown only when the collector stored at least one sportsbook line at a listed number (tabs
   // upgrade 2026-12-07: a column of dashes said nothing).
@@ -380,7 +383,8 @@ export function PropsWeek({ board }: { board: PropBoard | null }) {
             {stats.map((id) => (
               <button key={id} type="button" onClick={() => setStat(id)} aria-pressed={stat === id} className={`min-h-9 shrink-0 rounded-full border px-3 text-xs ${stat === id ? "border-primary text-primary" : "border-border text-muted"}`}>{PROP_INFO[id].label}</button>
             ))}
-            <span className="ml-auto text-xs text-muted">{shown.length} lines · {agreeing} where usage and matchup agree · tap a row for the player card</span>
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a player or team" aria-label="Find a player or team" className="min-h-9 w-44 rounded-md border border-border bg-bg px-2 text-xs text-fg" />
+            <span className="ml-auto text-xs text-muted">{shown.length} {shown.length === 1 ? "line" : "lines"}{query.trim() ? ` matching “${query.trim()}”` : ""} · {agreeing} where usage and matchup agree · tap a row for the player card</span>
           </div>
           <div className="max-h-[42rem] overflow-auto">
             <table className="w-full min-w-[980px] text-left text-sm">

@@ -1,10 +1,10 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { fmtSigned } from "@/components/ui/format";
 import { useServerFn } from "@tanstack/react-start";
 import { loadEconCalendar } from "@/lib/econ-calendar.functions";
 import { loadMacroExtraFn, type BlsLine } from "@/lib/macro-extra.functions";
 import type { EconEvent } from "@/lib/odds.functions";
-import { buildEconCalendar, decisionLabel, moveSplit, type CalendarMarket } from "@/lib/econ-calendar";
+import { buildEconCalendar, decisionLabel, moveSplit, thisWeekRows, type CalendarMarket } from "@/lib/econ-calendar";
 import { UNTESTED, dash, useFeed, when } from "@/components/feed-panel";
 import { ReadAt } from "@/components/ui/read-at";
 import { Fold } from "@/components/ui/fold";
@@ -33,10 +33,13 @@ export function EconCalendar({ events }: { events: EconEvent[] | null }) {
   const data = useFeed(read, 30 * 60_000);
   const macro = useFeed(readMacro, 30 * 60_000);
   const markets: CalendarMarket[] = useMemo(() => (events ?? []).map((e) => ({ id: e.id, series: e.series, title: e.title, when: e.when, volume: e.volume, readAt: e.readAt, pick: pickOf(e) })), [events]);
-  const rows = useMemo(() => {
+  // backlog (from audit-bets-sports-weather:102): "This week" keeps only the releases before the New York week ends.
+  const [span, setSpan] = useState<"week" | "all">("all");
+  const allRows = useMemo(() => {
     if (!data) return null;
     return buildEconCalendar({ now: Date.now(), fomc: data.fomc, bea: data.schedules.data?.bea ?? null, census: data.schedules.data?.census ?? [], claims: data.claims, markets });
   }, [data, markets]);
+  const rows = useMemo(() => (allRows && span === "week" ? thisWeekRows(allRows, Date.now()) : allRows), [allRows, span]);
   const fed = data?.fed.data ?? null;
   const fedCard = (events ?? []).find((e) => e.series === "KXFEDDECISION") ?? null;
   const next = fed?.rows[0] ?? null;
@@ -52,8 +55,17 @@ export function EconCalendar({ events }: { events: EconEvent[] | null }) {
     <section className="rounded-xl border border-border bg-surface">
       <div className="border-b border-border px-4 py-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-sm font-medium">Release calendar: the next 14 days</h2>
-          {data ? <ReadAt at={data.schedules.readAt} every="12 h" /> : null}
+          <h2 className="text-sm font-medium">Release calendar: {span === "week" ? "this week" : "the next 14 days"}</h2>
+          <span className="flex items-center gap-2">
+            <span className="inline-flex overflow-hidden rounded border border-border text-xs" role="group" aria-label="Which releases">
+              {([["week", "This week"], ["all", "Next 14 days"]] as const).map(([k, label]) => (
+                <button key={k} type="button" aria-pressed={span === k} onClick={() => setSpan(k)} className={`min-h-8 px-2 ${span === k ? "bg-primary/10 text-primary" : "text-muted"}`}>
+                  {label}
+                </button>
+              ))}
+            </span>
+            {data ? <ReadAt at={data.schedules.readAt} every="12 h" /> : null}
+          </span>
         </div>
         <p className="text-xs text-muted">
           Dates from each agency's own schedule (Federal Reserve, BEA, Census Bureau) or the Labor Department's weekly rule. The Bureau of Labor Statistics' schedule page refuses this site's reader, so a CPI or jobs release shows only when a listed Kalshi market closes on it, at the market's close time. Markets are the Economy cards below (Kalshi; Polymarket's economic questions are not read on this tab).
@@ -63,7 +75,8 @@ export function EconCalendar({ events }: { events: EconEvent[] | null }) {
         {data === undefined && <p className="text-sm text-muted">Reading the agency schedules…</p>}
         {data === null && <p className="text-sm text-muted">– The schedules could not be read just now.</p>}
         {data?.schedules.note ? <p className="mb-2 text-xs text-muted">{data.schedules.note}</p> : null}
-        {rows && rows.length === 0 && <p className="text-sm text-muted">– No scheduled release falls in the next 14 days in the schedules read{data?.schedules.data ? "" : " (the agency schedules were not read, so only the Fed table and the weekly claims rule were checked)"}.</p>}
+        {rows && rows.length === 0 && span === "week" && allRows && allRows.length > 0 && <p className="text-sm text-muted">No scheduled release falls in the rest of this week; {allRows.length} {allRows.length === 1 ? "falls" : "fall"} in the next 14 days.</p>}
+        {rows && rows.length === 0 && (span === "all" || !allRows?.length) && <p className="text-sm text-muted">– No scheduled release falls in the next 14 days in the schedules read{data?.schedules.data ? "" : " (the agency schedules were not read, so only the Fed table and the weekly claims rule were checked)"}.</p>}
         {rows && rows.length > 0 && (
           <ul className="divide-y divide-border">
             {rows.map((r) => (

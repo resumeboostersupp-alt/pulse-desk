@@ -194,7 +194,7 @@ import { LiveQuote, StreamStatusLine } from "@/components/ui/live-quote";
 import { NowCell } from "@/components/ui/now-cell";
 import { boardStreamPriority, boardWatchList, kindOfTab, throttleLatest, useVisibleIds } from "@/lib/use-visible-ids";
 import { rowStatus } from "@/lib/row-status";
-import { tableSplitText } from "@/lib/stream-hub";
+import { STREAM_LIVE_MS, tableSplitText } from "@/lib/stream-hub";
 import { sharedStreamClient } from "@/lib/stream-client";
 import { nyTime } from "@/lib/feed-freshness";
 import { AttentionCard } from "@/components/attention-card";
@@ -579,9 +579,10 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
   const [socket, setSocket] = useState<"connecting" | "live" | "down">("connecting");
   const [tape, setTape] = useState<"connecting" | "live" | "down">("connecting");
   const [krakenSocket, setKrakenSocket] = useState<"connecting" | "live" | "down">("connecting");
-  // A market counts as streaming only while its last tick is under 90 seconds old.
+  // A market counts as streaming only while its last tick is as recent as a price shown "Live" (STREAM_LIVE_MS,
+  // stream-hub.ts): one threshold for the header count, the row label and the age line (backlog, from realtime-design).
   const freshIds = () => {
-    const cut = Date.now() - 90_000;
+    const cut = Date.now() - STREAM_LIVE_MS;
     return [...liveTicks.current.entries()].filter(([, tick]) => tick.asOf >= cut).map(([id]) => id);
   };
 
@@ -2697,7 +2698,7 @@ function QuoteRow({ symbol, name, price, change, onClick, asOf, now, stream }: {
           {price ? fmt(price, price < 20 ? 4 : 2) : ""}
           {change != null && price ? <span className={`ml-2 ${change >= 0 ? "text-up" : "text-down"}`}><span aria-hidden="true" className="text-[0.75em]">{arrowOf(change)} </span>{pct(change)}</span> : null}
           {!price && (stream ? <NowCell id={stream.id} kind={stream.kind} /> : "–")}
-          {now != null && price ? <span className="block text-[11px] text-muted" suppressHydrationWarning>{printAge(asOf, now, asOf != null && now - asOf < 90_000)}</span> : null}
+          {now != null && price ? <span className="block text-[11px] text-muted" suppressHydrationWarning>{printAge(asOf, now, asOf != null && now - asOf < STREAM_LIVE_MS)}</span> : null}
         </span>
       </button>
     </li>

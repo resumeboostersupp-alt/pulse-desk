@@ -257,3 +257,27 @@ export function decisionLabel(label: string): string | null {
   if (/\b(cut|lower|decrease)\b/.test(l) && size) return `Cut ${size}bps`;
   return null;
 }
+
+/**
+ * The last moment of the New York week that holds `now` (Sunday 23:59:59.999, New York), for the calendar's "This
+ * week" view (backlog, from audit-bets-sports-weather:102). DST is read from the New York clock, never assumed.
+ */
+export function endOfNyWeek(now: number): number {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", weekday: "short" }).formatToParts(new Date(now));
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  const dow = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(get("weekday"));
+  const day = `${get("year")}-${get("month")}-${get("day")}`;
+  const sunday = new Date(Date.parse(`${day}T00:00:00Z`) + (6 - dow) * 86400_000).toISOString().slice(0, 10);
+  // Monday 00:00 New York after that Sunday, less one millisecond: the offset is read at that moment.
+  const monday = new Date(Date.parse(`${sunday}T00:00:00Z`) + 86400_000).toISOString().slice(0, 10);
+  const probe = Date.parse(`${monday}T05:00:00Z`);
+  const nyHour = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "2-digit", hour12: false }).format(new Date(probe)));
+  const offsetH = 5 - (nyHour % 24); // 5 in winter (EST), 4 in summer (EDT)
+  return Date.parse(`${monday}T00:00:00Z`) + offsetH * 3600_000 - 1;
+}
+
+/** The rows that fall before the end of this New York week. */
+export const thisWeekRows = <R extends { at: string }>(rows: readonly R[], now: number): R[] => {
+  const end = endOfNyWeek(now);
+  return rows.filter((r) => Date.parse(r.at) <= end);
+};
