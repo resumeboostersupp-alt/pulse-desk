@@ -206,3 +206,10 @@ test("A5: Track record, Model leaderboard 'Live skill' and Ranges 'Below / above
   assert.match(ui, /skillText\(r\)/);
   assert.match(ui, /none graded yet/);
 });
+
+test("A6: Kalshi and Bets, everything view: the favourites section kept its heading only when its list answered (live check 49296639324: 'a section the site map lists is not on the page'); loading and a failed read now show the heading with a plain state and Try again", () => {
+  const src = readFileSync(new URL("../components/bet-picks.tsx", import.meta.url), "utf8");
+  const heads = src.match(/title=\{FAVOURITES_TITLE\}/g) ?? [];
+  assert.ok(heads.length >= 3, `heading drawn in ${heads.length} states`);
+  assert.match(src, /kind="error" onRetry=/);
+});
