@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "New tab: Small-company deals",
+    changes: [
+      { kind: "feature", text: "A new tab under Find stocks, Small-company deals, lists the deals that US-listed companies priced $0.01 to $5 report to the SEC: a company or partner buying shares, a business agreement that comes with shares, a private sale of shares, or a new holder of 5% or more. Strategic deals are the first list. Financing from financing houses and other pure investors is a separate list, \"Financing, not strategic\", and large holders and filings the reader could not place are a third. Filters: price before the deal ($0.01 to $5, under $1, $1 to $5), kind of filing, money in, new shares, and whether the partner is a listed company. The lists sort only by date, money in and new shares: no order says which deal is better." },
+      { kind: "feature", text: "Every deal reads in three parts: what it says (who invests, how much), what it means (the pluses and minuses for the company: money in, the price against the last close, a board seat, a lock-up, a business agreement; and new shares as a share of the shares before, warrants, price resets, an equity line, a placement agent, plus the company's own warnings from the Under $10 tab), and how much to trust it. Press a deal for every term the reader found, each with the filing's own sentence, what the filing does not state, and a link to the filing on the SEC's site. Any gain to the business is shown as the company's claim. A company's market page shows its stored deals in a Deals block." },
+      { kind: "data", text: "The deals come from the SEC's daily list of new filings, read by the site's server: 8-K news filings with an agreement or a share sale, foreign companies' 6-K filings that name shares or an agreement, Form D private sales and Schedule 13D holder reports, for companies on the Under $10 list priced $0.01 to $5. The list fills from the first daily read after the server switches are turned on; until then the tab says which switches are off. Every deal is \"Not tested yet\": a test of what these stocks did after each kind of deal is planned and will be written down before any result is read." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Data audit 2: figures re-checked on market pages, Commodities and the bet tabs",
     changes: [
       { kind: "fix", text: "Politics \"On both exchanges\" led with Robert F. Kennedy Jr. at 49% on Polymarket against under 1% on Kalshi for the 2028 Republican nomination. Polymarket lists an inactive placeholder under the same name beside the live market (0.3 cents to 0.4 cents); the page read the placeholder. Inactive markets are now left out and each name is read once, from its most traded market." },

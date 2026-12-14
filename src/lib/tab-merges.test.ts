@@ -27,8 +27,9 @@ test("nothing is deleted: every page id is still a page, once, and still in NAV"
   assert.equal(IDS_BEFORE.length, 45);
   for (const id of IDS_BEFORE) assert.ok(isTab(id), id);
   // plainread (2026-12-13) adds one page, the Glossary, under Tests & sources: nothing before it was removed or moved.
-  assert.deepEqual([...TAB_IDS].sort(), [...IDS_BEFORE, "glossary"].sort());
-  assert.equal(NAV_ITEMS.length, 46);
+  // smalldeals (2026-12-13) adds Small-company deals under Find stocks.
+  assert.deepEqual([...TAB_IDS].sort(), [...IDS_BEFORE, "glossary", "deals"].sort());
+  assert.equal(NAV_ITEMS.length, 47);
 });
 
 test("merges 1, 2, 3, 5, 6 and 8: each family has the parts the review proposed, host first", () => {
@@ -167,7 +168,7 @@ test("merges 4, 7 and 10: the parts the review proposed, host first", () => {
   }
   // uiux7 (2026-12-13): proposal 9 is done now shortages is live; see the Strategic materials test below.
   assert.deepEqual(TAB_FAMILIES.map((f) => f.proposal).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-  assert.equal(MENU_ITEMS.length, 45 - 8 - 5 - 1 + 1, "45 pages, 37 entries after m1, 32 after m2, 31 after proposal 9, plus the Glossary (plainread)");
+  assert.equal(MENU_ITEMS.length, 45 - 8 - 5 - 1 + 1 + 1, "45 pages, 37 entries after m1, 32 after m2, 31 after proposal 9, plus the Glossary (plainread) and Small-company deals (smalldeals)");
 });
 
 test("Model lists says plainly that none of them passed, on every part", () => {

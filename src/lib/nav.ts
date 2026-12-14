@@ -10,7 +10,7 @@
  */
 
 export type Tab =
-  | "buy" | "picks" | "today" | "board" | "windows" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes" | "works" | "bets" | "kalshi" | "polymarket" | "model" | "cheap" | "live" | "options" | "exploder" | "commodities" | "congress" | "sports" | "cryptodev" | "strategic" | "swing" | "desk" | "dividends" | "glossary";
+  | "buy" | "picks" | "today" | "board" | "windows" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes" | "works" | "bets" | "kalshi" | "polymarket" | "model" | "cheap" | "live" | "options" | "exploder" | "commodities" | "congress" | "sports" | "cryptodev" | "strategic" | "swing" | "desk" | "dividends" | "glossary" | "deals";
 
 export type NavItem = {
   id: Tab;
@@ -48,6 +48,7 @@ export const NAV: NavGroup[] = [
       { id: "exploder", label: "Explosive stocks & assets", hint: "Likely big moves, either way; squeeze watch" },
       { id: "spikes", label: "Volume spikes", hint: "Unusually heavy trading" },
       { id: "swing", label: "Swing setups", hint: "A combined ranking, twelve strategy families and five setups, each with its record after costs; none passed yet" },
+      { id: "deals", label: "Small-company deals", hint: "Strategic investments and share sales in companies priced $0.01 to $5: each deal's pluses and minuses; not tested yet" },
       { id: "dividends", label: "Dividends", hint: "Which stocks and funds pay the most, and which have made holders the most money; described, not a tested signal" },
       { id: "setups", label: "Chart patterns", hint: "Chart patterns and revenue jumps; tested, nothing held", was: ["Patterns"] },
       { id: "plays", label: "Top-ranked stocks (monthly)", hint: "The month's strongest tenth by 12-month return", was: ["Strongest tenth"] },
@@ -137,6 +138,7 @@ export const TAB_ALIASES: Readonly<Record<string, Tab>> = {
   explosive: "exploder", explosives: "exploder", "explosive-stocks": "exploder", squeeze: "exploder", "short-squeeze": "exploder", breakout: "exploder",
   spike: "spikes", volume: "spikes", "volume-spikes": "spikes",
   "swing-trades": "swing", "swing-trade": "swing", "swing-setups": "swing", "swing-setup": "swing", swings: "swing", "swing-trading": "swing",
+  "small-company-deals": "deals", "small-deals": "deals", deal: "deals", "strategic-investments": "deals", "strategic-investment": "deals", "private-placements": "deals", "private-placement": "deals", "penny-stock-deals": "deals",
   dividend: "dividends", "dividend-stocks": "dividends", yield: "dividends", "dividend-yield": "dividends", "high-yield": "dividends", income: "dividends", payers: "dividends", "dividend-growth": "dividends", "ex-dividend": "dividends",
   patterns: "setups", pattern: "setups", "chart-patterns": "setups", setup: "setups",
   "strongest-tenth": "plays", strongest: "plays", momentum: "plays", "top-ranked": "plays",

@@ -245,6 +245,9 @@ const OptionsExplorer = lazy(() => import("@/components/options-explorer").then(
 const OptionsCardPanel = lazy(() => import("@/components/options-unusual").then((m) => ({ default: m.OptionsCardPanel })));
 const ExploderStudy = lazy(() => import("@/components/exploder-study").then((m) => ({ default: m.ExploderStudy })));
 const SwingTab = lazy(() => import("@/components/swing-tab").then((m) => ({ default: m.SwingTab })));
+const SmallDealsTab = lazy(() => import("@/components/small-deals").then((m) => ({ default: m.SmallDealsTab })));
+// Small-company deals (smalldeals, 2026-12-13): the company page's Deals block; renders nothing without a stored deal.
+const SmallDealsBlock = lazy(() => import("@/components/small-deals").then((m) => ({ default: m.SmallDealsBlock })));
 const DividendsTab = lazy(() => import("@/components/dividends-tab").then((m) => ({ default: m.DividendsTab })));
 // "What to buy and bet on" (picks round, 2026-12-08): the page, its Today card and the market page's risk strip.
 const TopPicksTab = lazy(() => import("@/components/top-picks").then((m) => ({ default: m.TopPicksTab })));
@@ -1993,6 +1996,8 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
           </>
         ) : tab === "works" ? (
           <WorksPage now={portfolio} onOpen={(pick) => openMarket({ id: pick.symbol, symbol: pick.symbol, name: pick.name, kind: "equity", price: 0, change: 0 })} />
+        ) : tab === "deals" ? (
+          <Suspense fallback={<PartLoading name="Small-company deals" rows={8} />}><SmallDealsTab /></Suspense>
         ) : tab === "dividends" ? (
           <Suspense fallback={<PartLoading name="Dividends" rows={8} />}><DividendsTab /></Suspense>
         ) : tab === "swing" ? (
@@ -2303,6 +2308,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                           {selected.kind === "equity" && (<div className="mb-4 empty:hidden"><Suspense fallback={null}><RiskStripFor symbol={selected.symbol} /></Suspense></div>)}
                           {selected.kind === "equity" && (<div className="mb-4 empty:hidden"><Suspense fallback={null}><EvidenceBlock symbol={selected.symbol} /></Suspense></div>)}
                           {selected.kind === "equity" && <StockCatalystIds symbol={selected.symbol} />}
+                          {selected.kind === "equity" && (<div className="mb-4 empty:hidden"><Suspense fallback={null}><SmallDealsBlock symbol={selected.symbol} /></Suspense></div>)}
                           <div className="mb-4 empty:hidden"><Suspense fallback={null}><SayingBlock symbol={selected.symbol} kind={selected.kind} name={selected.name} /></Suspense></div>
                           {selected.kind !== "fx" && (<div className="mb-4"><Suspense fallback={null}><BreakoutChecklist id={selected.id} kind={selected.kind} name={selected.name} /></Suspense></div>)}
                           {status && (
@@ -2572,12 +2578,13 @@ const PRIMARY: Array<{ id: Tab; label: string; Icon: typeof Sun }> = [
  * is not listed here.
  */
 /** Pages where the desk itself draws the sub-tab bar (nav2), right under the page header; the others place it inside their own component. */
-const DESK_BAR: ReadonlySet<Tab> = new Set<Tab>(["cheap", "exploder", "options", "events", "swing", "buy", "spikes", "dividends"]);
+const DESK_BAR: ReadonlySet<Tab> = new Set<Tab>(["cheap", "exploder", "options", "events", "swing", "buy", "spikes", "dividends", "deals"]);
 const DESK_HEADED: Partial<Record<Tab, string>> = {
   cheap: "US stocks from $1 to under $10: which ones tend to jump, and what is moving them.",
   exploder: "Stocks, coins and other assets flagged for likely big moves either way, and what the tests say about each flag.",
   spikes: "Stocks that traded far more than usual at the last close, and what history says about days like that.",
   buy: "Every market's top rows from the best model the site has, ranked, each with its live record and an untested or passed badge. Firm wording only after a registered test has passed.",
+  deals: "Strategic investments and share sales in small companies priced $0.01 to $5, from their own SEC filings. Each deal's pluses and minuses, with the sentence behind each. Not tested yet, and not advice.",
   dividends: "Which stocks and funds pay the most in dividends, and which have made their holders the most money. Past payments and prices, described: not a tested signal, and not advice.",
   swing: "One combined ranking of swing candidates, twelve strategy families and five scored setups, each with its record after costs. None has passed a test yet: a watch list with a live record, not picks.",
   options: "Big and unusual option trades, and the option chain for any stock.",

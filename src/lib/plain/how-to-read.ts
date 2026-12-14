@@ -50,6 +50,7 @@ export const HOW_TO_READ: Record<Key, HowToRead> = {
   model: { for: "This page explains how the site's models are built and scored.", use: "Use it when you want the method behind a number.", cannot: "It cannot make a model right: it shows how each was tested and where it failed." },
   sources: { for: "This page lists where every figure on the site comes from.", use: "Use it to check how fresh a source is and what it covers.", cannot: "It cannot fix a source's own errors or delays." },
   changelog: { for: "This page lists what changed on the site, day by day.", use: "Use it to see what is new since your last visit.", cannot: "It cannot tell you which change matters to you." },
+  deals: { for: "This page lists deals that small companies priced $0.01 to $5 reported to the SEC.", use: "Read each deal's pluses and minuses, and the filing's own sentence behind each one.", cannot: "It cannot say a deal helps the stock: no test of these deals has an outcome yet." },
   dividends: { for: "This page lists stocks by the dividends they have paid and by price change plus dividends together.", use: "Use it to compare payers, and read each flag before trusting a high yield.", cannot: "It cannot say a dividend will keep being paid: it describes past payments only." },
   glossary: { for: "This page explains every special word the site uses, in plain language.", use: "Look a word up here, or hover any underlined word on any page.", cannot: "It cannot teach trading: it says what a word means, not what to do." },
 };

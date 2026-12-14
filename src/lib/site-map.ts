@@ -1736,6 +1736,28 @@ export const SITE_MAP: Readonly<Record<string, readonly SiteSection[]>> = {
    "shows": "Nothing scored here tells a lasting move from a fake one on the day it happens."
   }
  ],
+ "deals": [
+  {
+   "text": "Strategic deals",
+   "level": 2,
+   "shows": "Small companies where a company or partner bought shares or signed a business agreement."
+  },
+  {
+   "text": "Financing, not strategic",
+   "level": 2,
+   "shows": "Money raised from financing houses and other investors, kept apart from strategic deals."
+  },
+  {
+   "text": "Insiders and other filings",
+   "level": 2,
+   "shows": "Large-holder reports and filings the reader could not place."
+  },
+  {
+   "text": "How this tab works",
+   "level": 2,
+   "shows": "Which SEC filings are read, how a deal is sorted, and where each plus and minus comes from."
+  }
+ ],
  "swing": [
   {
    "text": "How to read this page",

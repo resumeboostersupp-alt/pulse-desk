@@ -171,6 +171,7 @@ export const PAGE_WORDS: Partial<Record<Tab, string>> = {
   live: "movers gainers losers realtime halts after hours premarket",
   screener: "filter scan search short interest insiders",
   cheap: "penny small caps under 10 cheap growth",
+  deals: "small company deals strategic investment partner stake private placement financing house warrants dilution",
   exploder: "explosive big moves volatility squeeze direction",
   options: "calls puts flow unusual chain sentiment",
   congress: "house senate politicians disclosures",

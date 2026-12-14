@@ -244,6 +244,15 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
       { key: "research", label: "Record and research", hint: "The live record, calibration, model tests, history and the rule sweep", words: "record calibration history rule sweep research" },
     ],
   },
+  deals: {
+    fallback: "strategic",
+    views: [
+      { key: "strategic", label: "Strategic deals", hint: "A company or partner buys shares or signs a business agreement; newest first", words: "strategic investment partner agreement stake" },
+      { key: "financing", label: "Financing, not strategic", hint: "Money raised from financing houses and other investors, kept apart from strategic deals", words: "financing private placement warrants convertible equity line" },
+      { key: "other", label: "Insiders and other filings", hint: "Large holders, insiders and filings the reader could not place", words: "insider 13D large holder other" },
+      { key: "method", label: "How this tab works", hint: "Which filings are read, how a deal is sorted, where each plus and minus comes from", words: "method sources rules dilution" },
+    ],
+  },
   dividends: {
     fallback: "yield",
     views: [

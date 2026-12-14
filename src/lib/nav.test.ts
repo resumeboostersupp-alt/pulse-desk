@@ -9,8 +9,8 @@ test("every page id from before round 4 still opens its page, once", () => {
   for (const id of IDS_BEFORE) assert.ok(isTab(id), id);
   assert.equal(new Set(TAB_IDS).size, TAB_IDS.length, "no id twice");
   // Pages added since round 4: Swing setups (2026-12-08), My desk (UI round 5, 2026-12-08), What to buy and bet on (picks round, 2026-12-08), Dividends (2026-12-12),
-  // Glossary (plain reading, 2026-12-12).
-  const ADDED = ["swing", "desk", "buy", "dividends", "glossary"];
+  // Glossary (plain reading, 2026-12-12), Small-company deals (smalldeals, 2026-12-13).
+  const ADDED = ["swing", "desk", "buy", "dividends", "glossary", "deals"];
   assert.equal(TAB_IDS.length, IDS_BEFORE.length + ADDED.length, "no page added or dropped");
 });
 
@@ -43,6 +43,14 @@ test("dividends round: 'dividends', 'dividend' and 'high yield' open Dividends, 
   assert.deepEqual(resolveTab("dividend"), { kind: "page", tab: "dividends", aliased: true });
   assert.deepEqual(resolveTab("High yield"), { kind: "page", tab: "dividends", aliased: true });
   assert.ok(NAV.find((g) => g.label === "Find stocks")?.items.some((i) => i.id === "dividends"));
+});
+
+test("smalldeals: 'deals', 'small-company deals' and 'private placement' open Small-company deals, in the Find stocks group", () => {
+  assert.deepEqual(resolveTab("deals"), { kind: "page", tab: "deals", aliased: false });
+  assert.deepEqual(resolveTab("Small-company deals"), { kind: "page", tab: "deals", aliased: true });
+  assert.deepEqual(resolveTab("private placement"), { kind: "page", tab: "deals", aliased: true });
+  assert.deepEqual(resolveTab("strategic"), { kind: "page", tab: "strategic", aliased: false }, "Strategic materials keeps its id");
+  assert.ok(NAV.find((g) => g.label === "Find stocks")?.items.some((i) => i.id === "deals" && i.label === "Small-company deals"));
 });
 
 test("a real id is not an alias; nothing asked opens Today", () => {

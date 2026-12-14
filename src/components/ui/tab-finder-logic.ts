@@ -19,6 +19,7 @@ export const FINDER_WORDS: Readonly<Record<string, string>> = {
   cheap: "penny small caps under 10",
   exploder: "explosive big moves volatility",
   spikes: "volume unusual",
+  deals: "small company deals strategic investment partner private placement financing warrants dilution form d 13d penny",
   dividends: "dividend yield income payers payout ratio growers aristocrats ex-dividend total return buybacks",
   swing: "swing trades setups pullback breakout gap rebound relative strength atr stop target",
   desk: "watchlists pinned cards dashboard layout my own",

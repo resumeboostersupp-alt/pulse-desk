@@ -36,4 +36,6 @@ export const CONVERTED = [
   "under10-setup.tsx",
   // sentiment3 (2026-12-13): "What people are saying" on every market page.
   "saying-block.tsx",
+  // smalldeals (2026-12-13): the Small-company deals tab, its drawer and the company page's Deals block.
+  "small-deals.tsx",
 ] as const;
