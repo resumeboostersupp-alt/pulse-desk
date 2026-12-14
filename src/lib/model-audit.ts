@@ -212,7 +212,7 @@ export const MODEL_AUDIT: readonly AuditRow[] = [
       {
         kind: "thin inputs", severity: "medium", checked: "weather switch, 2026-12-14",
         text: "The correction's live station misses now come from the Weather Service climate reports kept in the site's own store (with NOAA's daily summaries for older days), not the third-party copy it was first run on; the refused host is gated.",
-        evidence: "Owner D7 2026-12-14 'yes switch the weather desk'. On stored history the GHCN daily high (what NOAA's daily summaries serve) matched Kalshi's settled range on 2,993 of 2,994 judged station-days (research/weather-cli-equivalence.json).",
+        evidence: "Owner D7 2026-12-14 'yes switch the weather desk'. On stored history the GHCN daily high (what NOAA's daily summaries serve) matched Kalshi's settled range on 2,493 of 2,494 judged station-days at five stations (research/weather-cli-equivalence.json).",
         fix: "New forward entry 2026-12-14-weather-correction-cli-forward scores the corrected against the uncorrected chance on the new source; the old pass stands for the old source only.",
       },
     ],
