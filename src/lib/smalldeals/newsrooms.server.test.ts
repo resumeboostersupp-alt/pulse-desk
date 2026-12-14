@@ -89,6 +89,10 @@ test("discovery reads robots.txt, finds the feed on the home page; the read stor
   const leads = await sql<{ kind: string; symbol: string; phrase: string; source: string; url: string; day: string }>`select kind, symbol, phrase, source, url, day::text as day from small_deal_leads`;
   assert.deepEqual(leads, [{ kind: "news", symbol: "ZEXA", phrase: "strategic investment", source: "newsroom:www.zeta.example", url: "https://www.zeta.example/news/strategic-investment", day: "2026-12-09" }]);
   assert.match(r.note, /1 new newsroom hit/);
+  // media6: both recent releases are also stored headlines in the company's own voice, tagged with its ticker.
+  const stored = await sql<{ source: string; lane: string; tickers: string[]; title: string }>`select source, lane, tickers, title from news_items order by title`;
+  assert.deepEqual(stored.map((x) => [x.source, x.lane, x.tickers.join(",")]), [["newsroom", "press", "ZEXA"], ["newsroom", "press", "ZEXA"]]);
+  assert.match(r.note, /2 releases kept as headlines/);
   // It waits under "From the news, awaiting the filing" until a filing of the company turns up.
   assert.equal((await K.loadLeads(sql)).awaiting.length, 1);
   await sql`insert into small_deals (accession, symbol, cik, form, filed, items, cls, confidence, rules) values ('acc-1', 'ZEXA', '1234', '8-K', '2026-12-10', '1.01', 'strategic', 'possible', 'smalldeals-rules-1')`;

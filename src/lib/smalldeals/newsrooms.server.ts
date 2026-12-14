@@ -109,8 +109,17 @@ export async function runNewsroomJob(sql: Sql, now = Date.now(), deps: NewsroomD
       n += got.length;
     }
     await sql`update company_newsrooms set last_read_at = ${new Date(now).toISOString()}::timestamptz, items_seen = items_seen + ${items.length}, hits = hits + ${n} where cik = ${row.cik}`;
+    // media6: every recent item is also a stored headline of the company's own voice (news_items, source "newsroom"),
+    // so its stock's news block and the entity sentiment features see it. Same body, no new request; never fails the read.
+    try {
+      const [{ newsroomNewsRows }, { storeRows }] = await Promise.all([import("../media6/newsroom-rows.ts"), import("../news-pipeline.server.ts")]);
+      kept += (await storeRows(sql, newsroomNewsRows(items, row.symbol ?? symbolOf.get(row.cik) ?? null, now))).length;
+    } catch {
+      // the deals hit above is the step's own job; a headline copy that could not be stored is left for the next read
+    }
     return n;
   };
+  let kept = 0;
   const time = () => until - clock() > 6_000;
 
   // ---------- discovery: robots.txt, then the feed (or the listing) on the home page or the given listing
@@ -200,7 +209,7 @@ export async function runNewsroomJob(sql: Sql, now = Date.now(), deps: NewsroomD
       if (e instanceof Refused) await refuse(row.cik, e);
     }
   }
-  const note = `newsrooms: ${summary.discovered} site${summary.discovered === 1 ? "" : "s"} looked at (${summary.found} newsroom${summary.found === 1 ? "" : "s"} found), ${summary.reads} read, ${summary.hits} new newsroom hit${summary.hits === 1 ? "" : "s"}${summary.refused ? `; ${summary.refused} refused (held until a person clears them)` : ""}`;
+  const note = `newsrooms: ${summary.discovered} site${summary.discovered === 1 ? "" : "s"} looked at (${summary.found} newsroom${summary.found === 1 ? "" : "s"} found), ${summary.reads} read, ${summary.hits} new newsroom hit${summary.hits === 1 ? "" : "s"}${summary.refused ? `; ${summary.refused} refused (held until a person clears them)` : ""}${kept ? `; ${kept} release${kept === 1 ? "" : "s"} kept as headlines` : ""}`;
   return { ok: true, note, summary };
 }
 

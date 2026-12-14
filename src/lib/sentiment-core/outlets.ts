@@ -37,7 +37,7 @@ export type OutletRead = {
 /** Matched against "<outlet> <source id> <link host>", lower case; the first rule that matches decides. */
 export const OUTLET_RULES: readonly OutletRule[] = [
   // ---- not media: a party's own release
-  { match: /pr ?newswire|globenewswire|globe newswire|business ?wire|accesswire|access newswire|newsfile|einpresswire/, name: "press-release wire", tier: 0, voice: "company", why: "a party's own release, not reporting" },
+  { match: /pr ?newswire|globenewswire|globe newswire|business ?wire|accesswire|access newswire|newsfile|einpresswire|companies' own newsrooms/, name: "press-release wire", tier: 0, voice: "company", why: "a party's own release, not reporting" },
   // ---- not counted: stock-pick and content mills, templated screens, social desks
   { match: /motley fool|fool\.com/, name: "The Motley Fool", tier: 0, why: "stock-pick pieces written to sell a service, not reporting" },
   { match: /24\/7 wall st|247wallst/, name: "24/7 Wall St.", tier: 0, why: "content mill: templated, search-driven articles" },
@@ -53,6 +53,13 @@ export const OUTLET_RULES: readonly OutletRule[] = [
   { match: /federal register|federalregister\.gov|federal-register/, name: "Federal Register", tier: 1, voice: "official", why: "official record of rules and orders" },
   { match: /european central bank|ecb-press|ecb\.europa\.eu/, name: "European Central Bank", tier: 1, voice: "official", why: "official: sets euro-area policy rates" },
   { match: /bank of england|bankofengland|boe-news/, name: "Bank of England", tier: 1, voice: "official", why: "official: sets UK policy rates" },
+  // media6 (2026-12-14): central banks and a regulator whose feeds the news store reads (BIS and RBA from media5, BoJ, SNB
+  // and the CFPB from media6). Before this they fell through to "not on the list" and counted as less-established media.
+  { match: /bank for international settlements|bis-press|\bbis\.org\b/, name: "Bank for International Settlements", tier: 1, voice: "official", why: "official: the central banks' own bank" },
+  { match: /reserve bank of australia|rba-media|rba\.gov\.au/, name: "Reserve Bank of Australia", tier: 1, voice: "official", why: "official: sets Australian policy rates" },
+  { match: /bank of japan|boj-news|boj\.or\.jp/, name: "Bank of Japan", tier: 1, voice: "official", why: "official: sets Japanese policy rates" },
+  { match: /swiss national bank|snb-press|snb\.ch/, name: "Swiss National Bank", tier: 1, voice: "official", why: "official: sets Swiss policy rates" },
+  { match: /consumer financial protection|cfpb-news|consumerfinance\.gov/, name: "Consumer Financial Protection Bureau", tier: 1, voice: "official", why: "official: its rules and enforcement actions are its own acts" },
   { match: /\bnasa\b|nasa\.gov|nasa-releases/, name: "NASA", tier: 1, voice: "official", why: "official: awards and missions are its own acts" },
   { match: /department of war|war\.gov|war-contracts|defense\.gov/, name: "Department of War", tier: 1, voice: "official", why: "official: contract awards are its own acts" },
   { match: /\bbls\b|bureau of labor|\bbea\b|bureau of economic|weather service|\bnws\b|weather\.gov|\bsec\.gov\b|\beia\.gov\b|\busda\b/, name: "US statistical and other agencies", tier: 1, voice: "official", why: "official: publish the figures themselves" },
