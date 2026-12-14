@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Small-company deals: companies' own newsrooms",
+    changes: [
+      { kind: "data", text: "Small-company deals: the site's server now reads the own newsroom or press-release page of companies priced $0.01 to $5, where small companies often post a deal first (the owner's example: a $45M strategic investment in an EV-charger maker). It finds each company's site from its SEC record or the About paragraph of its own release, reads robots.txt first, asks one request at a time per site at most three times a day, and stops for good on any refusal. Releases naming a strategic investment, partnership, joint venture, collaboration, licence, MOU or a $ million investment from a company are listed under From the news, awaiting the filing, with the newsroom, date, headline and link, until the filing turns up." },
+      { kind: "data", text: "Press-release wires: PR Newswire stays in; Business Wire and Accesswire stay out (their robots.txt disallows the feeds); Newsfile is not added until a person reads its rules and terms; GlobeNewswire is refused." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Google News through one reader, more news sources, and news and sentiment on every page",
     changes: [
       { kind: "fix", text: "Google News: four parts of the site asked it separately (the bet question search, the Commodities supply-shock watch, NFL role news and a connection probe every 30 minutes), a few hundred searches a day, until it refused on 2026-12-08. Now one reader asks it for all of them: at most 48 searches a day, 4 an hour, one per 5 minutes, each part with its own share; every answer is kept 6 hours and shared; NFL asks one search a team instead of three; the probe is gone. The first refusal pauses it for a week (then two, then four). It stays paused until 2026-12-15." },
