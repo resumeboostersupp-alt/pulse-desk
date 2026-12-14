@@ -196,3 +196,13 @@ test("A4: Short squeeze watch, Next catalyst: a dash in all 38 rows said nothing
   const ui = readFileSync(new URL("../components/squeeze-watch.tsx", import.meta.url), "utf8");
   assert.match(ui, /nextCatalystText\(r\.nextCatalyst, r\.inputs\.catalyst\)/);
 });
+
+test("A5: Track record, Model leaderboard 'Live skill' and Ranges 'Below / above' were a dash in every row (live check 49296639324): they say why", async () => {
+  const { skillText } = await import("./leaderboard.ts");
+  assert.equal(skillText({ skill: "held 81 in 100 of a said 80", forward: "x", forwardN: 300 }), "held 81 in 100 of a said 80");
+  assert.equal(skillText({ skill: null, forward: "2026-12-12-m5-btc15-forward", forwardN: 42 }), "not read yet (42 graded)");
+  assert.equal(skillText({ skill: null, forward: null, forwardN: 0 }), "no live record");
+  const ui = readFileSync(new URL("../components/models5-scorecard.tsx", import.meta.url), "utf8");
+  assert.match(ui, /skillText\(r\)/);
+  assert.match(ui, /none graded yet/);
+});
