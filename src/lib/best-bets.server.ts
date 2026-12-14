@@ -139,11 +139,12 @@ export async function buildBest(sql: Sql, flags: readonly BetRow[], now: number)
       media.set(`${r.venue}|${r.event_id}`, { state: read.state, n7: Number(read.n7) || 0, stance: (read.stance ?? []).map((s) => ({ outcomeId: s.outcomeId ?? null, balance: s.balance })) });
     }
   }
-  // What each listing's stored price path did, for the age allowance.
+  // What each listing's stored price path did, for the age allowance. The list's own snaps only (src 'list'): the hot
+  // job's extra reads (betsnext2) would change which lines the kept record holds, so they are left out here.
   const paths = new Map<string, Array<[number, number]>>();
   const ids = [...facts.values()].slice(0, 3000);
   if (ids.length) {
-    for (const r of await safe(sql.query(`select s.venue, s.id, extract(epoch from s.at) * 1000 as t, s.price from bet_snaps s join unnest($1::text[], $2::text[]) as k(venue, id) on s.venue = k.venue and s.id = k.id where s.price is not null and s.at > now() - interval '13 hours' order by s.at`, [ids.map((f) => f.venue), ids.map((f) => f.id)]) as Promise<Row[]>, [] as Row[])) {
+    for (const r of await safe(sql.query(`select s.venue, s.id, extract(epoch from s.at) * 1000 as t, s.price from bet_snaps s join unnest($1::text[], $2::text[]) as k(venue, id) on s.venue = k.venue and s.id = k.id where s.price is not null and s.src = 'list' and s.at > now() - interval '13 hours' order by s.at`, [ids.map((f) => f.venue), ids.map((f) => f.id)]) as Promise<Row[]>, [] as Row[])) {
       const t = num(r.t);
       const v = num(r.price);
       if (t == null || v == null) continue;

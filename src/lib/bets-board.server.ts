@@ -50,6 +50,9 @@ import {
   type SeriesPast,
   type SubjectCount,
   type SumCheck,
+  HOT_READ_SQL,
+  withHot,
+  type HotQuote,
 } from "@/lib/bets-board";
 import { getJson, hostOf, isRefusal, refusedSince, timeLeft } from "@/lib/bets-guard";
 import { parseKalshiTrades, parsePolyBook, parseSeriesMeta, type SeriesMeta, type Trade } from "@/lib/kalshi-sources";
@@ -151,6 +154,36 @@ export function storedBoard(sql: Sql, now = Date.now()): Promise<Stored> {
   const p = readStored(sql);
   kept.set(sql as object, { at: now, p });
   p.catch(() => kept.delete(sql as object));
+  return p;
+}
+
+/** How long the board keeps one read of the hot quotes per server instance (they change twice an hour at most). */
+export const HOT_KEPT_MS = 2 * 60_000;
+const hotKept = new WeakMap<object, { at: number; base: Stored; p: Promise<Stored> }>();
+
+/**
+ * The stored list as the board and the event cards SHOW it (betsnext2 stage E): each most-traded bet's newer hot read
+ * (bet_snaps src 'hot', written by the hot job) laid over its stored quote, with its read time. Display only: the
+ * recorders that write registered records (bet-outside/view.server.ts, media) keep reading storedBoard unchanged.
+ * Before migration 0126 (no src column) the read fails and the stored list is shown as it is.
+ */
+export async function displayBoard(sql: Sql, now = Date.now()): Promise<Stored> {
+  const base = await storedBoard(sql, now);
+  const k = hotKept.get(sql as object);
+  if (k && k.base === base && now - k.at < HOT_KEPT_MS) return k.p;
+  const p = (async () => {
+    const raw = (await sql.query(HOT_READ_SQL).catch(() => [])) as unknown as Array<Record<string, unknown>>;
+    const hot = new Map<string, HotQuote>();
+    for (const r of raw) {
+      const at = iso(r.at);
+      if (at) hot.set(`${String(r.venue)}|${String(r.id)}`, { at, price: unit(r.price), bid: unit(r.bid), ask: unit(r.ask) });
+    }
+    if (!hot.size) return base;
+    const rows = withHot(base.rows, hot);
+    return rows === base.rows ? base : { ...base, rows };
+  })();
+  hotKept.set(sql as object, { at: now, base, p });
+  p.catch(() => hotKept.delete(sql as object));
   return p;
 }
 
@@ -299,7 +332,8 @@ export async function marketBoard(sql: Sql, q: BoardQuery, now = Date.now()): Pr
   // strict match key, each with the Polymarket side and the gap after fees.
   const both = q.venue === "both";
   const venue = q.venue === "polymarket" ? "polymarket" : "kalshi";
-  const s = await storedBoard(sql, now);
+  // The most traded bets show their newer hot read (stage E); display only.
+  const s = await displayBoard(sql, now);
   const mine = both ? s.rows.filter((r) => r.venue === "kalshi" && !!r.matchKey && s.matched.has(r.matchKey)) : s.rows.filter((r) => r.venue === venue);
   const lead = leadLists(mine, now);
   const query = { q: String(q.q ?? "").slice(0, 200), within: Math.max(0, Number(q.within) || 0), minDollars: Math.max(0, Number(q.minDollars) || 0), sort: ["closing", "spread", "chance", "gap"].includes(String(q.sort)) ? String(q.sort) : both ? "gap" : "volume" };

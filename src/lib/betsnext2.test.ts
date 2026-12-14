@@ -116,3 +116,40 @@ test("the Kalshi and Polymarket tabs' figure row is built from the board already
   assert.equal(empty.find((x) => x.key === "age")!.value, "–");
   assert.equal(empty[0].value, "0");
 });
+
+test("stage E: a newer read of a most-traded bet replaces the shown quote and its read time; an older or empty one does not", async () => {
+  const { withHot } = await import("./bets-board.ts");
+  const rows = [
+    { venue: "kalshi", id: "A", price: 0.4, bid: 0.39, ask: 0.41, seenAt: "2026-12-14T09:00:00.000Z", x: 1 },
+    { venue: "kalshi", id: "B", price: 0.5, bid: 0.49, ask: 0.51, seenAt: "2026-12-14T12:01:00.000Z", x: 2 },
+    { venue: "polymarket", id: "C", price: 0.2, bid: 0.19, ask: 0.21, seenAt: null, x: 3 },
+    { venue: "polymarket", id: "D", price: 0.7, bid: 0.69, ask: 0.71, seenAt: "2026-12-14T09:00:00.000Z", x: 4 },
+  ];
+  const hot = new Map([
+    ["kalshi|A", { at: "2026-12-14T12:02:10.000Z", price: 0.47, bid: 0.46, ask: 0.48 }],
+    ["kalshi|B", { at: "2026-12-14T11:32:00.000Z", price: 0.9, bid: 0.89, ask: 0.91 }],
+    ["polymarket|C", { at: "2026-12-14T12:02:00.000Z", price: 0.25, bid: null, ask: 0.26 }],
+    ["polymarket|D", { at: "2026-12-14T12:02:00.000Z", price: null, bid: null, ask: null }],
+  ]);
+  const out = withHot(rows, hot);
+  assert.deepEqual(out[0], { venue: "kalshi", id: "A", price: 0.47, bid: 0.46, ask: 0.48, seenAt: "2026-12-14T12:02:10.000Z", x: 1 });
+  // The stored read is newer than the hot one: kept.
+  assert.equal(out[1], rows[1]);
+  // A row with no read time takes the hot read whole (bid and all).
+  assert.deepEqual({ p: out[2].price, b: out[2].bid, a: out[2].ask, s: out[2].seenAt }, { p: 0.25, b: null, a: 0.26, s: "2026-12-14T12:02:00.000Z" });
+  // A hot read with no price is not a quote.
+  assert.equal(out[3], rows[3]);
+  // The input is never edited.
+  assert.equal(rows[0].price, 0.4);
+  assert.equal(withHot(rows, new Map()), rows);
+});
+
+test("stage E: the hot job asks only for the most traded open bets with a price, per exchange, and writes only priced quotes", async () => {
+  const { HOT_PICK_SQL, HOT_PER_VENUE, hotSnapRows } = await import("./bets-board.ts");
+  assert.equal(HOT_PER_VENUE, 100);
+  assert.match(HOT_PICK_SQL, /where venue = \$1/);
+  assert.match(HOT_PICK_SQL, /closes_at is null or closes_at > now\(\)/);
+  assert.match(HOT_PICK_SQL, /order by volume_day desc limit 100/);
+  const rows = hotSnapRows({ "kalshi|A": { price: 0.4, bid: 0.39, ask: 0.41 }, "polymarket|9": { price: null, bid: null, ask: 0.3 }, "bad": { price: 0.5, bid: null, ask: null } });
+  assert.deepEqual(rows, [{ venue: "kalshi", id: "A", price: 0.4, bid: 0.39, ask: 0.41 }]);
+});

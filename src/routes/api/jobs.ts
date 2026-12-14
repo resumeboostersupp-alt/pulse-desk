@@ -34,6 +34,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=bets-grade                     grades closed Kalshi and Polymarket bets alone for up to 50 s, inside the
 //                                                  write window only (bets-grade.yml, betsnext 2026-12-14); the collector's own
 //                                                  grade step runs only when this has not graded for 65 minutes.
+//   /api/jobs?mode=bets-hot                       re-reads the 100 most traded open bets of each exchange once (one request per
+//                                                  exchange) into bet_snaps (src 'hot'), inside the write window only (the
+//                                                  first step of bets-grade.yml; betsnext2 stage E). The stored list is unchanged.
 //   /api/jobs?mode=sec-filings-on|sec-filings-off switches the SEC filing-history backfill (history/sec-filings.server.ts; off
 //                                                  until the owner decides).
 //   /api/jobs?mode=ftd-on|ftd-off                 switches the SEC fails-to-deliver reader (history/ftd.server.ts; off until the owner decides).
@@ -291,6 +294,15 @@ export const Route = createFileRoute("/api/jobs")({
             // The small-deals reader alone, up to 50 s, inside the write window only (smalldeals-backfill.yml calls it).
             const [{ getSql }, { runSmallDealsJob }] = await Promise.all([import("@/lib/db"), import("@/lib/smalldeals/reader.server")]);
             return Response.json(await runSmallDealsJob(await getSql()));
+          }
+          if (modeArg === "bets-hot") {
+            // betsnext2 stage E: the most traded bets of each exchange re-read once, inside the write window only (the
+            // first step of bets-grade.yml, before grading, so the two never ask an exchange at once).
+            const [{ getSql }, { runBetsHotJob }] = await Promise.all([import("@/lib/db"), import("@/lib/bets.server")]);
+            const sql = await getSql();
+            const run = await runBetsHotJob(sql);
+            await (await import("@/lib/net-meter")).flushNetMeter(sql).catch(() => 0);
+            return Response.json(run);
           }
           if (modeArg === "bets-grade") {
             // The Kalshi and Polymarket grading job alone, up to 50 s, inside the write window only (bets-grade.yml calls it).
