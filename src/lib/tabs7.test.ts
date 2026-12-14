@@ -186,3 +186,37 @@ test("sports: last 5 against the season is the last-5 average minus the season a
   // A healthy player's injury cell says so instead of standing blank.
   assert.match(src, /none listed/);
 });
+
+// ---------------------------------------------------------------- Weather lead: "the crowd's favourite"
+// Deployed page 2026-12-14 16:40Z: "New York Central Park low 2026-12-15: crowd 52° to 53° 5%, ours 58° or above 70%".
+// The crowd's firm favourite was a 5% range because the range the crowd priced highest had a wide (loose) quote and was
+// skipped: a 5% range is not the crowd's favourite. A station whose highest-priced range is loose is left out.
+test("weather: the lead never names a range as the crowd's favourite when a loosely quoted range is priced above it", async () => {
+  const { weatherDisagreements } = await import("./bet-tab-leads.ts");
+  const day = (rows: Array<{ label: string; crowd: number; ours: number | null; loose?: boolean }>) => [{ day: "2026-12-15", settled: false, rows }];
+  const nyc = { place: "New York Central Park", kind: "low" as const, today: "2026-12-14", days: day([
+    { label: "52° to 53°", crowd: 0.05, ours: 0.01 },
+    { label: "58° or above", crowd: 0.72, ours: 0.7, loose: true },
+    { label: "56° to 57°", crowd: 0.03, ours: 0.2 },
+  ]) };
+  assert.deepEqual(weatherDisagreements([nyc]), []);
+  // A firm favourite with a loose range priced below it still counts.
+  const bos = { place: "Boston Logan", kind: "high" as const, today: "2026-12-14", days: day([
+    { label: "61° to 62°", crowd: 0.48, ours: 0.2 },
+    { label: "63° to 64°", crowd: 0.3, ours: 0.55, loose: true },
+  ]) };
+  const out = weatherDisagreements([bos]);
+  assert.equal(out.length, 1);
+  assert.equal(out[0].crowdLabel, "61° to 62°");
+  assert.equal(out[0].gapPts, 28);
+});
+
+test("weather: the station line names the crowd's top range, saying 'wide quote' when that range's quote is loose", async () => {
+  const { crowdFavourite } = await import("./bet-tab-leads.ts");
+  const rows = [{ label: "52° to 53°", crowd: 0.05, ours: 0.01 }, { label: "58° or above", crowd: 0.72, ours: 0.7, loose: true }];
+  assert.deepEqual(crowdFavourite(rows), { label: "58° or above", crowd: 0.72, wide: true });
+  assert.deepEqual(crowdFavourite([{ label: "a", crowd: 0.5, ours: null }, { label: "b", crowd: 0.3, ours: null, loose: true }]), { label: "a", crowd: 0.5, wide: false });
+  assert.equal(crowdFavourite([]), null);
+  const src = readFileSync(new URL("../components/desk.tsx", import.meta.url), "utf8");
+  assert.match(src, /crowdFavourite\(d\.rows\)/);
+});

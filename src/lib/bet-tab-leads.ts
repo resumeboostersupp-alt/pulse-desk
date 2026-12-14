@@ -21,11 +21,23 @@ export function weatherDisagreements(cities: readonly City[]): WeatherGap[] {
     if (!day) continue;
     const firm = day.rows.filter((r) => !r.loose && Number.isFinite(r.crowd));
     const crowdTop = [...firm].sort((a, b) => b.crowd - a.crowd)[0];
+    // tabs7: a loosely quoted range priced above every firm one means the crowd has no firm favourite here (2026-12-14:
+    // a 5% range was named the crowd's favourite while "58° or above" stood at 72% on a wide quote).
+    if (crowdTop && day.rows.some((r) => r.loose && Number.isFinite(r.crowd) && r.crowd > crowdTop.crowd)) continue;
     const oursTop = [...day.rows].filter((r) => r.ours != null).sort((a, b) => (b.ours as number) - (a.ours as number))[0];
     if (!crowdTop || !oursTop || crowdTop.label === oursTop.label || crowdTop.ours == null) continue;
     out.push({ place: c.place, kind: c.kind, day: day.day, crowdLabel: crowdTop.label, crowdChance: crowdTop.crowd, oursLabel: oursTop.label, oursChance: oursTop.ours as number, gapPts: Math.round(Math.abs(crowdTop.crowd - crowdTop.ours) * 100) });
   }
   return out.sort((a, b) => b.gapPts - a.gapPts || a.place.localeCompare(b.place));
+}
+
+/**
+ * tabs7: the crowd's top range for the station line: the highest-priced range, firm or not, with `wide` when its bid and
+ * ask are far apart (its figure is a rough middle). Never a 5% range named the favourite because the real top was loose.
+ */
+export function crowdFavourite(rows: readonly Row[]): { label: string; crowd: number; wide: boolean } | null {
+  const top = rows.filter((r) => Number.isFinite(r.crowd)).sort((a, b) => b.crowd - a.crowd || Number(!!a.loose) - Number(!!b.loose))[0];
+  return top ? { label: top.label, crowd: top.crowd, wide: !!top.loose } : null;
 }
 
 export type PairGap = { title: string; name: string; kalshi: number; poly: number; gapPts: number };

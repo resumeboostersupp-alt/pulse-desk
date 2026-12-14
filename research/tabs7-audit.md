@@ -70,3 +70,15 @@ render on every sports view (15,000); first content 2.6-2.9 s on three loads (2.
 Changed. Injury reads "none listed" (muted) for a player with none; Season avg "–" has a title saying why. New column
 "Last 5 vs season" = average of the last 5 games minus the season average (formGap, dfs.ts; one decimal, coloured by
 sign) and a sort "Last 5 over season (hottest first)". Tests: 1 (formula, column, sort, injury words).
+
+## Weather
+
+Found. The lead and the station line named "crowd 52° to 53° 5%" as the crowd's favourite for New York Central Park's
+low on 2026-12-15 (deployed page, 2026-12-14 16:40Z): loosely quoted ranges were skipped, and the range the crowd priced
+highest ("58° or above", wide quote) was one of them, so a 5% range stood in as "the favourite".
+Changed. The lead leaves out a station whose highest-priced range has a loose quote (weatherDisagreements); the station
+line names the crowd's top range firm or not and adds "(wide quote: a rough middle)" when it is loose (crowdFavourite),
+and says "no range priced" instead of a bare "–". The ladders' own picks keep skipping loose ranges (audit H5). Tests: 2.
+Live check "empty" cells on weather/all and weather/record are tables with no header text (charts drawn as tables and
+tables inside closed folds) and the bets strategy table's Spread / Round trip / Bid-ask cells on 10 rain markets with no
+two-sided quote (bets builder's area). Budget: 16,863-17,016 words in the first render on every weather view (15,000).

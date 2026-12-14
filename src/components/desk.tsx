@@ -241,6 +241,7 @@ import { EconLead, MacroLead, RegisterLead } from "@/components/proof-tabs";
 import { WideTable } from "@/components/ui/wide-table";
 import { WeatherOutlooks } from "@/components/weather-outlooks";
 import { PoliticsLead, WeatherLead } from "@/components/bet-tab-leads";
+import { crowdFavourite } from "@/lib/bet-tab-leads";
 import { CryptoSweep2Card, EconomySweep2Card, FuturesSweep2Card, FxSweep2Card, LiveSweep2Card, MacroSweep2Card, NflSweep2Card, OptionsSweep2Card, PoliticsSweep2Card, StocksSweep2Card, TodaySweep2Card, TrialsSweep2Card, WeatherSweep2Card } from "@/components/free-sweep-2";
 import { BetsStrategy } from "@/components/bets-strategy";
 import { CheapSweepCard, CryptoSweepCard, EconomySweepCard, FuturesSweepCard, FxSweepCard, NflSweepCard, OptionsSweepCard, PoliticsSweepCard, WeatherSweepCard } from "@/components/free-sweep";
@@ -5577,7 +5578,8 @@ function WeatherPage({ cities, after }: { cities: WeatherCity[] | null; /** Part
           <ul className="divide-y divide-border text-xs">
             {cities.filter((city) => city.days.length).map((city) => {
               const d = leadDay(city.days)!;
-              const fav = d.rows.filter((row) => !row.loose).sort((a, b) => b.crowd - a.crowd)[0];
+              // tabs7: the crowd's top range, firm or not; a loose one says "wide quote" (a 5% range was named the favourite).
+              const fav = crowdFavourite(d.rows);
               const shut = d.closes ? Date.parse(d.closes) : NaN;
               const left = Number.isFinite(shut) ? Math.round((shut - Date.now()) / 60_000) : null;
               return (
@@ -5585,7 +5587,7 @@ function WeatherPage({ cities, after }: { cities: WeatherCity[] | null; /** Part
                   <span className="truncate font-medium">{city.place} <span className="font-normal text-muted">{city.kind}</span></span>
                   <span className="text-right font-mono text-muted sm:text-left">{d.day}</span>
                   <span className="truncate">
-                    crowd {fav ? `${fav.label} ${crowdPct(fav.crowd)}` : "–"} · ours {temp(d.center)}{d.center != null ? ` (${forecastIssueNote(city.readAt, d.day, city.today)})` : ""}{d.nws != null ? ` · NWS ${d.nws}°F` : ""}
+                    crowd {fav ? `${fav.label} ${crowdPct(fav.crowd)}${fav.wide ? " (wide quote: a rough middle)" : ""}` : "no range priced"} · ours {temp(d.center)}{d.center != null ? ` (${forecastIssueNote(city.readAt, d.day, city.today)})` : ""}{d.nws != null ? ` · NWS ${d.nws}°F` : ""}
                   </span>
                   <span className="text-right font-mono text-muted" suppressHydrationWarning>{left == null ? "close –" : left <= 0 ? "closed" : left < 120 ? `closes in ${left} min` : `closes in ${Math.round(left / 60)} h`}</span>
                 </li>
