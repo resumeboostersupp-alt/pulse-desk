@@ -87,3 +87,11 @@ test("A4: shipped congress history rows are split-adjusted from the record's own
   const src = readFileSync(new URL("./congress-trades.server.ts", import.meta.url), "utf8");
   assert.doesNotMatch(src, /source === "store" && ticker \? splitFactorAfter/, "record rows are adjusted too");
 });
+
+test("A5: the signed-zero sweep's leftovers (dataaudit5 D9 missed four) write no '-0.00%', '-0.0 pts' or '-0 bp'", () => {
+  const read = (f: string) => readFileSync(new URL(f, import.meta.url), "utf8");
+  assert.doesNotMatch(read("../components/news-by-ticker.tsx"), /\$\{mv\.pct > 0 \? "\+" : ""\}\$\{mv\.pct\.toFixed\(2\)\}/);
+  assert.doesNotMatch(read("../components/exploder-forward.tsx"), /\$\{\(x \* 100\)\.toFixed\(1\)\} pts/);
+  assert.doesNotMatch(read("./coin-drivers.ts"), /\$\{i\.tnx30 > 0 \? "\+" : ""\}\$\{\(i\.tnx30 \* 100\)\.toFixed\(0\)\} bp/);
+  assert.doesNotMatch(read("./coin-drivers.ts"), /up\"\} \$\{Math\.abs\(i\.tnx30 \* 100\)\.toFixed\(0\)\} basis points/);
+});
