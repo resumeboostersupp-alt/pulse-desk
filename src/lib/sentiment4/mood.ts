@@ -18,7 +18,13 @@
 // articles, 3 new today". Every line is "not tested yet" until a registered test passes.
 export const MOOD_VERSION = 1;
 export type MoodStance = "yes" | "no" | "neutral";
-export type MoodStory = { newsId: string; title: string; outlet: string; tier: 1 | 2 | 3; firstSeen: number; stance: MoodStance };
+/**
+ * firstSeen: when this site first saw the story linked (a story counts only from then: no look-ahead). published: the
+ * story's own date when it is earlier; a story's AGE (decay, "new today", the window) runs from the earlier of the two,
+ * which is known at firstSeen, so the record still cannot see the future.
+ */
+export type MoodStory = { newsId: string; title: string; outlet: string; tier: 1 | 2 | 3; firstSeen: number; published?: number | null; stance: MoodStance };
+const bornOf = (s: MoodStory) => (s.published != null && Number.isFinite(s.published) && s.published < s.firstSeen ? s.published : s.firstSeen);
 export type MoodWord = "leans yes" | "leans no" | "split" | "reporting" | "thin" | "none";
 export type Mood = {
   v: 1;
@@ -75,8 +81,8 @@ export function jaccard(a: string, b: string): number {
 export function foldCopies(stories: readonly MoodStory[]): { kept: MoodStory[]; folded: number } {
   const kept: MoodStory[] = [];
   let folded = 0;
-  for (const s of [...stories].sort((a, b) => a.firstSeen - b.firstSeen || a.newsId.localeCompare(b.newsId))) {
-    if (kept.some((k) => Math.abs(s.firstSeen - k.firstSeen) <= MOOD_RULE.foldHours * H && jaccard(k.title, s.title) >= MOOD_RULE.foldJaccard)) folded++;
+  for (const s of [...stories].sort((a, b) => bornOf(a) - bornOf(b) || a.newsId.localeCompare(b.newsId))) {
+    if (kept.some((k) => Math.abs(bornOf(s) - bornOf(k)) <= MOOD_RULE.foldHours * H && jaccard(k.title, s.title) >= MOOD_RULE.foldJaccard)) folded++;
     else kept.push(s);
   }
   return { kept, folded };
@@ -93,12 +99,12 @@ export function moodOf(input: { outcomeId: string | null; label: string; stories
   const { now } = input;
   const half = halfLifeHours(input.closesAt, now);
   const windowH = Math.min(MOOD_RULE.maxWindowH, half * MOOD_RULE.halfLives);
-  const known = input.stories.filter((s) => s.firstSeen <= now && now - s.firstSeen <= windowH * H);
+  const known = input.stories.filter((s) => s.firstSeen <= now && now - bornOf(s) <= windowH * H);
   const { kept, folded } = foldCopies(known);
   const per = new Map<string, number>();
   let capped = 0;
   const counted: MoodStory[] = [];
-  for (const s of [...kept].sort((a, b) => b.firstSeen - a.firstSeen)) {
+  for (const s of [...kept].sort((a, b) => bornOf(b) - bornOf(a))) {
     const k = s.outlet.trim().toLowerCase();
     const n = per.get(k) ?? 0;
     if (n >= MOOD_RULE.perOutlet) {
@@ -111,11 +117,11 @@ export function moodOf(input: { outcomeId: string | null; label: string; stories
   const yes = counted.filter((s) => s.stance === "yes").length;
   const no = counted.filter((s) => s.stance === "no").length;
   const neutral = counted.length - yes - no;
-  const newToday = counted.filter((s) => now - s.firstSeen < 24 * H).length;
+  const newToday = counted.filter((s) => now - bornOf(s) < 24 * H).length;
   let wsum = 0;
   let ssum = 0;
   for (const s of counted) {
-    const w = TIER_W[s.tier] * Math.pow(0.5, (now - s.firstSeen) / H / half);
+    const w = TIER_W[s.tier] * Math.pow(0.5, (now - bornOf(s)) / H / half);
     wsum += w;
     ssum += w * (s.stance === "yes" ? 1 : s.stance === "no" ? -1 : 0);
   }

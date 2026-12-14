@@ -55,6 +55,12 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?warm=1[&force=1]                    the market-hours refresh (market-refresh.yml, every 5 minutes on
 //                                                  weekdays): reads the board into memory while the NYSE is open.
 //                                                  Writes nothing to the database (warm-refresh.server.ts).
+//   /api/jobs?sentiment=pending[&limit=N]       the bet stance job's read (sentiment4/bets.server.ts; sentiment-score.yml):
+//                                                  stamps first-seen links, refreshes moods, returns unscored pairs. In
+//                                                  the database window only.
+//   /api/jobs?sentiment=status                    the scoring's state (newest run, last day's counts, latency).
+//   POST /api/jobs?sentiment=store                the job's probabilities for those pairs (at most 400 KB a call), in the
+//                                                  database window only.
 //   POST /api/jobs?actions=store                  keeps the repository's recent GitHub job runs (the Watch job posts
 //                                                  them) in kv "actions-runs" for Data status; refused outside the
 //                                                  database window so it never wakes the database (actions-runs.ts).
@@ -85,6 +91,26 @@ export const Route = createFileRoute("/api/jobs")({
     handlers: {
       POST: async ({ request }) => {
         if (!allowed(request)) return new Response("Not allowed", { status: 401 });
+        if (new URL(request.url).searchParams.get("sentiment") === "store") {
+          const { tickWindowOpen } = await import("@/lib/tick-window");
+          if (!tickWindowOpen(new Date())) return Response.json({ ok: false, stored: false, why: "outside the database window; send it in the next one" }, { status: 409 });
+          const text = await request.text();
+          if (text.length > 400_000) return Response.json({ ok: false, error: "at most 400 KB a call" }, { status: 413 });
+          const { cleanStore, storeScores } = await import("@/lib/sentiment4/bets.server");
+          let body = null;
+          try {
+            body = cleanStore(JSON.parse(text));
+          } catch {
+            body = null;
+          }
+          if (!body) return Response.json({ ok: false, error: "not a score batch (run, model, revision, ms, rows)" }, { status: 400 });
+          try {
+            const sql = await (await import("@/lib/db")).getSql();
+            return Response.json({ ok: true, ...(await storeScores(sql, body, Date.now())) });
+          } catch (error) {
+            return Response.json({ ok: false, error: error instanceof Error ? `${error.name}: ${error.message}` : String(error) }, { status: 500 });
+          }
+        }
         if (new URL(request.url).searchParams.get("actions") === "store") {
           const { tickWindowOpen } = await import("@/lib/tick-window");
           if (!tickWindowOpen(new Date())) return Response.json({ ok: false, stored: false, why: "outside the database window; the next Watch run stores it" }, { status: 409 });
@@ -148,6 +174,15 @@ export const Route = createFileRoute("/api/jobs")({
             // The accuracy check's second sources (dataaudit4, accuracy-truth.ts): reads only, no outside host.
             const [{ getSql }, { runTruth }] = await Promise.all([import("@/lib/db"), import("@/lib/accuracy-truth.server")]);
             return Response.json(await runTruth(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
+          const sentimentArg = params.get("sentiment");
+          if (sentimentArg === "pending" || sentimentArg === "status") {
+            const [{ getSql }, s4] = await Promise.all([import("@/lib/db"), import("@/lib/sentiment4/bets.server")]);
+            if (sentimentArg === "status") return Response.json(await s4.scoringStatus(await getSql(), Date.now()), { headers: { "cache-control": "no-store" } });
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, why: "outside the database window" }, { status: 409 });
+            const limit = Number(params.get("limit") ?? s4.PENDING_RULE.limit);
+            return Response.json({ ok: true, ...(await s4.pendingPairs(await getSql(), Date.now(), Number.isFinite(limit) ? limit : s4.PENDING_RULE.limit)) }, { headers: { "cache-control": "no-store" } });
           }
           if (params.get("warm") === "1") {
             const { warmRefresh } = await import("@/lib/warm-refresh.server");
