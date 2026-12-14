@@ -278,6 +278,21 @@ export const BACKDROP: ReadonlyArray<{ id: string; label: string; basis: Backdro
   { id: "^FTSE", label: "FTSE 100", basis: "day change" },
 ];
 
+/** The close of the session before the newest one in a spark answer, or null when the answer holds one session. */
+function priorSessionClose(r: Parameters<typeof readExtended>[1]): number | null {
+  if (!r || !Array.isArray(r.timestamp)) return null;
+  const closes = Array.isArray(r.indicators?.quote?.[0]?.close) ? (r.indicators!.quote![0].close as unknown[]) : [];
+  let later: number | null = null;
+  for (let i = r.timestamp.length - 1; i >= 0; i--) {
+    const t = num(r.timestamp[i]);
+    const c = num(closes[i]);
+    if (t == null || c == null || !(c > 0)) continue;
+    if (later != null && later - t >= 4 * 3600) return c;
+    later = t;
+  }
+  return null;
+}
+
 /**
  * A backdrop line from its spark answer (range 2d, interval 5m). "Since 16:00": the last close at or before p's close
  * (16:00 New York, 13:00 on a half day) against the newest. "Day change": Yahoo's regular price against its previous
@@ -289,7 +304,11 @@ export function backdropOf(id: string, label: string, basis: Backdrop["basis"], 
   const meta = r.meta ?? {};
   if (basis === "day change") {
     const last = num(meta.regularMarketPrice);
-    const ref = num(meta.previousClose) ?? num(meta.chartPreviousClose);
+    // previousClose when Yahoo gives it. On this range=2d spark it usually does not, and chartPreviousClose is the
+    // close before the FIRST session of the window (two sessions back when both are in it: dataaudit4 M1), so the
+    // previous session's close is read from the bars: the last close before the newest session (a gap of 4 hours or
+    // more; a lunch break is shorter). Only a one-session window falls back to chartPreviousClose.
+    const ref = num(meta.previousClose) ?? priorSessionClose(r) ?? num(meta.chartPreviousClose);
     const t = num(meta.regularMarketTime);
     return { ...empty, ref, last, lastAt: t != null ? t * 1000 : null, move: last != null && ref != null && ref > 0 ? last / ref - 1 : null };
   }
