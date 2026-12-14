@@ -288,3 +288,20 @@ test("O2: the Both board's pair figure and the event card's are one function and
     assert.equal(board, pairBest(k, p, 100)!.pays);
   }
 });
+
+// ---------------------------------------------------------------- H1b (stage B): the Positions table across a split
+import { positionRows } from "./holdings-extra.ts";
+
+test("H1b: the Positions table's since-paid reads the splits on file after the day added", () => {
+  const h = [{ id: "ABC", symbol: "ABC", kind: "equity", paid: 100, since: "2026-06-01" }];
+  const prices = [{ id: "ABC", price: 55 }];
+  const splits = (s: string) => (s === "ABC" ? [{ day: "2026-09-01", factor: 2 }, { day: "2026-09-02", factor: 2 }] : undefined);
+  // A 2-for-1 (dated twice by two stores) after the day added: paid 50 a share now, +10%.
+  assert.ok(Math.abs((positionRows(h, prices, splits, "2026-12-14")[0].sincePaid as number) - 0.1) < 1e-12);
+  // Before the split day, or with no day added, nothing changes.
+  assert.ok(Math.abs((positionRows([{ ...h[0], since: "2026-09-01" }], prices, splits, "2026-12-14")[0].sincePaid as number) + 0.45) < 1e-12);
+  assert.ok(Math.abs((positionRows([{ ...h[0], since: undefined }], prices, splits, "2026-12-14")[0].sincePaid as number) + 0.45) < 1e-12);
+  const server = readFileSync("src/lib/holdings-extra.server.ts", "utf8");
+  assert.match(server, /from marketstack_splits where symbol = any\(\$\{symbols\}::text\[\]\)/);
+  assert.match(readFileSync("src/components/holdings-extra.tsx", "utf8"), /\(sym\) => extra\?\.rows\[sym\]\?\.splits/);
+});
