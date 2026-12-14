@@ -51,7 +51,7 @@ export const BET_MEDIA_TEST_ID_V1 = "2026-12-08-bet-media-forward";
  */
 export const LABELLED_CHECK = Object.freeze({
   date: "2026-12-09",
-  media: { pairs: 1216, shown: 284, shownRight: 282, precision: 0.993, recall: 0.732, holdoutV1: { shown: 297, right: 181, precision: 0.609 } },
+  media: { pairs: 1216, shown: 282, shownRight: 280, precision: 0.993, recall: 0.727, holdoutV1: { shown: 297, right: 181, precision: 0.609 } },
   outside: { pairs: 483, sameShown: 92, sameRight: 92, precision: 1, recall: 0.836, holdoutV1: { shown: 6, right: 6, found: 6, of: 22 } },
 });
 export const STATE_KEY = "bet-news-state";

@@ -36,7 +36,16 @@
 // strikes), a few named topics (an AI bubble, cartel strikes), and macro data releases (CPI, jobs, diesel, home prices).
 // Its marks belong to 2026-12-14-bet-media-forward-v4.
 
-export const MATCH_VERSION = 4;
+// Version 5 (2026-12-14, betsread) is written from the articles the deployed cards showed on a random 100 of the 200
+// most traded open events (data/fixtures/betsread-popular-a.json: 135 of 174 relevant, 0.776). Each wrong pattern is
+// a rule: a season question takes only its own competition and its own kind of story (the NBA Cup is not the NBA
+// title, a relegation fight is not the title race, an award push is not a playoff spot); a club in a team competition
+// is named in full, never by a last word ("Forest" in "Wake Forest", "Madrid" in "Real Madrid"); a weather word inside
+// a team's name is not weather ("Miami Hurricanes"); a name followed by "-era" is
+// something else ("Satoshi-era coins"); "tops" and "breaks" are price words only before a level; an amount of coins
+// ("selling 3,858 BTC at ...") is not the coin's price; and a one-day price question reads only the last four days
+// before its close. Marks belong to 2026-12-14-bet-media-forward-v5.
+export const MATCH_VERSION = 5;
 
 import { gameSides, leagueOf, sharedCity, teamAlts, teamsFor } from "./teams.ts";
 
@@ -68,6 +77,13 @@ export type Profile = {
   not: RegExp | null;
   /** A headline is in the window when it is at most this many days before the close (a decision's own meeting). */
   beforeCloseDays: number | null;
+  /**
+   * Version 5: a question about one day or hour that closes within two days reads only headlines from the last this
+   * many calendar days (UTC) before the reading: an older price move is not that day's.
+   */
+  recentDays?: number;
+  /** Version 5: a name's last word alone must not be the end of someone else's name ("Wake Forest", "Real Madrid"). */
+  lastWordsChecked?: boolean;
   /** Extra test a kind may add (both teams of a game, an award's category). */
   also?: (headline: string, hits: Entity[]) => string | null | false;
 };
@@ -169,7 +185,7 @@ const NOT_NAMES = new Set(
 );
 /** Capitalised words that are never part of a name next to them: "New York | Democratic | Senate | nominee". */
 const BREAKS = new Set("democratic republican democrat democrats republicans gop senate governor mayor presidential president election primary caucus nominee nomination winner decision price secretary ceo cfo chairman chair coach".split(" "));
-const ORG_TAIL = /^(networks|energy|capital|prep|foods|resorts|airlines|bank|university|holdings|group|inc|corp|partners|law|health|foundation|brands|technologies|pharma\w*|therapeutics|financial|motors|systems|labs?|hornets|dolphins|bears|counties|county|multifamily|seasons)$/;
+const ORG_TAIL = /^(networks|energy|capital|prep|foods|resorts|airlines|bank|university|holdings|group|inc|corp|partners|law|health|foundation|brands|technologies|pharma\w*|therapeutics|financial|motors|systems|labs?|hornets|dolphins|bears|counties|county|multifamily|seasons|era)$/;
 
 /** A person's label: two to four capitalised words, at least one of them not a common word. */
 const looksPerson = (s: string) => /^[\p{Lu}][\p{L}'.-]+(?: [\p{Lu}][\p{L}'.-]*){1,3}$/u.test(s.trim()) && !/\d/.test(s) && !/\b(Party|City|State|United|Club|County|Republic|Kingdom|Islands?|Bay|Rate|Points|Open|Cup|League|FC|AFC|Price|Above|Below|Over|Under|Before|After|Exactly|At|Least|Cuts?|Hike|Change|Other|None|No|Yes)\b/.test(s);
@@ -285,6 +301,8 @@ const DEPART_WEAK = /\b(replac\w*|successor|reinstat\w*|reclaim\w*|exit\w*|out a
 const ROLE = /\b(ceo|chief executive|board|press secretary|communications director|secretary of (?:state|defense|war|treasury|commerce|labor)|attorney general|chair(?:man|woman)?|speaker|prime minister|president|head coach|coach|director|governor|leader|manager|pope)\b/i;
 const APPOINT = /\b(names?|named|appoint\w*|picks?|picked|taps?|tapped|hires?|hired|hiring|nominat\w*|choos\w*|chose|chosen|select\w*|successor|replace\w*|search|candidates?|interview\w*|conversation|rumou?rs?|shoots? down|front-?runner|finalists?|to succeed)\b/i;
 const PRICE_MOVE = "price|prices|falls?|fell|drops?|dropped|slides?|slid|sinks?|sank|plunges?|plunged|tumbles?|tumbled|crash\\w*|surges?|surged|soars?|soared|rall(?:y|ies|ied)|jumps?|jumped|climbs?|climbed|rebounds?|rises?|rose|gains?|hits? (?=[$€£]|\\d|record|new|all[- ]time|a (?:new|record|fresh)|its|lows?|highs?|multi)|lows?|highs?|below|above|near|holding|holds|trades?|trading|tops?|breaks?|reclaims?";
+/** Version 5: "tops" and "breaks" are price words only before a level ("tops $50,000"), not in "top priority" or "breaks silence". */
+const PRICE_MOVE_V5 = PRICE_MOVE.replace("|tops?|breaks?|", "|tops? (?=[$€£]|\\d)|breaks? (?=[$€£]|\\d|above|below|through|out|down|records?)|");
 /** A word between a coin's name and a price word that makes the price someone else's ("Hyperliquid TSLA perp drops", "Bitcoin miners fall"). */
 const NOT_ITS_PRICE = "perps?|etfs?|miners?|mining|wallets?|treasur\\w+|developers?|devs|holders?|futures|options|whales?|firms?|stocks?|shares|tsla|nvda|proxy|proxies|fund|funds|bank|banks|exchange|exchanges|network|backed";
 const CENTRAL_BANKS: Array<[RegExp, string, string[]]> = [
@@ -316,6 +334,8 @@ const AWARDS: Array<[RegExp, string, RegExp]> = [
   [/\bnobel\b/i, "the Nobel", /\bnobel\b/i],
   [/\bmvp\b/i, "MVP", /\bmvp\b/i],
 ];
+/** Teams named for weather (version 5): their names are not weather. */
+const WEATHER_TEAMS = /\b(?:(?:miami|carolina|canes) hurricanes|miami heat|(?:oklahoma city|okc) thunder|(?:tampa bay|tb) lightning|seattle storm|colorado avalanche|iowa state cyclones|hurricanes(?= (?:get|beat|lose|land|win|fall|top|edge|face|host|visit|coach|qb|quarterback|star|cfp|football|basketball|hockey|vs|at|and)\b))\b/gi;
 const STATES = "alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|florida|georgia|hawaii|idaho|illinois|indiana|iowa|kansas|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|new hampshire|new jersey|new mexico|new york|north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|rhode island|south carolina|south dakota|tennessee|texas|utah|vermont|virginia|washington|west virginia|wisconsin|wyoming|district of columbia";
 // Version 3 (2026-12-13): whole weather words only. Version 2 took "heat\w*", "snow\w*" and "rain\w*", so "Miami Heat"
 // and Austin Reaves' "Snowtime" sweater were read as Miami's and Austin's weather (betsmedia3-relevance-live.json: every
@@ -424,8 +444,13 @@ export function profileOf(e: EventIn, opts: { legacy?: boolean } = {}): Profile 
     const a = asset.re.source;
     // The price word must sit beside the asset ("Bitcoin slides", "gold prices", "Bitcoin holding near $47,000"): a
     // headline that names the coin and, elsewhere, a sum of money is about something else.
-    const near = new RegExp(`${a}\\W+(?:(?!(?:${NOT_ITS_PRICE})\\b)[\\w$%.,'-]+\\W+){0,2}?(?:${PRICE_MOVE})(?![a-z])|\\b(?:price|prices) (?:of|for) ${a}|${a}\\W+(?:[\\w%.,'-]+\\W+){0,3}?\\$\\d[\\d,.]*k?(?![\\d,.])(?!\\s*(?:million|billion|trillion|m\\b|b\\b|bn))`, "i");
-    return { ...base, kind: "asset-price", entities: [asset], needTitle: 1, needOutcome: false, ask: near, askLabel: "its price", not: /\b(tokeniz\w*|stablecoins?|medal|olympic|awards?)\b/i, beforeCloseDays: null, also: (h) => (WRAP.test(h) ? false : null) };
+    const near = new RegExp(`${a}\\W+(?:(?!(?:${NOT_ITS_PRICE})\\b)[\\w$%.,'-]+\\W+){0,2}?(?:${PRICE_MOVE_V5})(?![a-z])|\\b(?:price|prices) (?:of|for) ${a}|${a}\\W+(?:[\\w%.,'-]+\\W+){0,3}?\\$\\d[\\d,.]*k?(?![\\d,.])(?!\\s*(?:million|billion|trillion|m\\b|b\\b|bn))`, "i");
+    // Version 5: a number just before the coin is an amount of it ("selling 3,858 BTC at $85,200"), not its price; and a
+    // question about one day or hour reads only the four days before its close (a week-old move is not that day's).
+    const amount = new RegExp(`(?<![$€£\\d.,])(?!(?:19|20)\\d\\d\\b)\\d[\\d,.]*\\s*(?:${a})`, "i");
+    const moves = new RegExp(`${a}\\W+(?:${PRICE_MOVE_V5})(?![a-z])`, "i");
+    const oneDay = /\b(?:on|at) (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* \d{1,2}\b|\bat \d{1,2}\s?(?:am|pm)\b|\bup or down\b|\btoday\b|\btomorrow\b|\b\d{1,2}\s?(?:am|pm)\b/i.test(title);
+    return { ...base, kind: "asset-price", entities: [asset], needTitle: 1, needOutcome: false, ask: near, askLabel: "its price", not: /\b(tokeniz\w*|stablecoins?|medal|olympic|awards?)\b/i, beforeCloseDays: null, recentDays: oneDay ? 4 : undefined, also: (h) => (WRAP.test(h) || (amount.test(h) && !moves.test(h)) ? false : null) };
   }
   // --- awards
   const award = AWARDS.find(([re]) => re.test(title));
@@ -549,7 +574,8 @@ export function profileOf(e: EventIn, opts: { legacy?: boolean } = {}): Profile 
     // A weather word taken from the title ("Rain in Dallas") is not a place: the headline must name the place (version 3).
     const places = entities.filter((x) => !(x.from === "title" && WEATHER_ASK.test(x.name)));
     const placeTitle = places.filter((x) => x.from === "title");
-    return { ...base, entities: places, kind: "weather", needTitle: Math.min(1, placeTitle.length), needOutcome: placeTitle.length === 0, ask: WEATHER_ASK, askLabel: "the weather there", beforeCloseDays: 7 };
+    // Version 5: a weather word inside a team's name is the team ("Miami Hurricanes Get Telling $20 Million CFP News").
+    return { ...base, entities: places, kind: "weather", needTitle: Math.min(1, placeTitle.length), needOutcome: placeTitle.length === 0, ask: WEATHER_ASK, askLabel: "the weather there", beforeCloseDays: 7, also: (h) => (WEATHER_ASK.test(h.replace(WEATHER_TEAMS, " ")) ? null : false) };
   }
   // --- box office
   if (/\b(box office|opening weekend|domestic gross|weekend gross)\b/i.test(title)) {
@@ -620,6 +646,34 @@ const SPORTS: Array<[string, RegExp]> = [
   ["soccer", /\b(soccer|premier league|epl|la ?liga|bundesliga|serie a|ligue 1|champions league|europa league|fifa|uefa|efl|mls|liga mx|fa cup|world cup)\b/i],
 ];
 const LEAGUE_SPORT: Record<string, string> = { NFL: "football", NBA: "basketball", NHL: "hockey", MLB: "baseball" };
+// Version 5: what a season question is about. A question that is not about relegation reads no relegation fight; a
+// playoff question reads playoff stories only (not an award push); and a story about another competition of the same
+// sport is about that competition unless it names this one (the NBA Cup final is not the NBA title).
+const CHAMP_INTENT = /\b(champion\w*|winner|win the)\b/i;
+const PLAYOFF_INTENT = /\b(playoffs?|qualif\w*|postseason|make the)\b/i;
+const PLAYOFF_ASK = /\b(clinch\w*|playoffs?|make the playoffs|postseason|wild[- ]?card|seed(?:ed|ing|s)?|standings|division (?:lead|title|race|crown)|eliminat\w*|in the hunt|bye)\b/i;
+const COMPETITIONS: Array<[string, RegExp]> = [
+  ["premier league", /\b(premier league|epl)\b/i],
+  ["champions league", /\b(champions league|ucl)\b/i],
+  ["europa league", /\beuropa league\b/i],
+  ["conference league", /\b(uefa|europa) conference league\b/i],
+  ["fa cup", /\bfa cup\b/i],
+  ["league cup", /\b(carabao cup|efl cup|league cup)\b/i],
+  ["la liga", /\bla ?liga\b/i],
+  ["serie a", /\bserie a\b/i],
+  ["bundesliga", /\bbundesliga\b/i],
+  ["ligue 1", /\bligue 1\b/i],
+  ["club world cup", /\bclub world cup\b/i],
+  ["mls cup", /\bmls cup\b/i],
+  ["liga mx", /\bliga mx\b/i],
+  ["nba cup", /\b(nba cup|emirates nba cup|in-season tournament)\b/i],
+];
+/** The competitions a headline names that the question does not, when it names none the question does: another competition's story. */
+export function otherCompetition(title: string, headline: string): string | null {
+  const own = COMPETITIONS.filter(([, re]) => re.test(title));
+  if (own.some(([, re]) => re.test(headline))) return null;
+  return COMPETITIONS.find(([, re]) => re.test(headline) && !re.test(title))?.[0] ?? null;
+}
 const SEASON_NOT = /\b(high school|hs|prep|youth|u-?1\d|u-?2\d|fantasy|wnba|state championship|school|playoff push)\b/i;
 const COUNTRIES: Array<[string, string[]]> = [
   ["Russia", ["russia", "russian", "russians", "moscow", "kremlin", "putin"]],
@@ -672,6 +726,7 @@ function newKinds(e: EventIn, title: string, entities: Entity[], base: Profile):
   // Season outcomes: a sports question over named teams or players that is not one game.
   if (e.subject === "Sports" && !/\bvs\.?\b|\s@\s/i.test(t) && SEASON_TITLE.test(title) && !SEASON_SKIP.test(title) && outcomesNamed.length) {
     const league = leagueOf(e.eventId, title);
+    const ask0 = SEASON_ASKS.find(([re]) => re.test(title))!;
     const named = outcomesNamed.map((x) => {
       const team = league ? teamAlts(x.name, league) : null;
       // A nickname other leagues also use ("Panthers", "Giants", "Kings") counts only with its city.
@@ -680,13 +735,15 @@ function newKinds(e: EventIn, title: string, entities: Entity[], base: Profile):
     });
     // A bare city ("Houston") is many teams: without a league it is not a name here.
     const usable = named.filter((x) => !(teamsFor(x.name).length > 1 && x.alts.length === 1));
-    const ask = SEASON_ASKS.find(([re]) => re.test(title))!;
+    const generic = SEASON_ASKS.indexOf(ask0) === SEASON_ASKS.length - 1;
+    const ask: [RegExp, RegExp, string] = generic && PLAYOFF_INTENT.test(title) && !CHAMP_INTENT.test(title) ? [ask0[0], PLAYOFF_ASK, "the playoff race"] : ask0;
+    const notRelegation = !/\b(relegat\w*|last place|bottom|worst record)\b/i.test(title);
     // A college tournament question names no sport ("Men's Round of 32 Qualifiers"): on the exchanges it is basketball.
     const sport = (league ? LEAGUE_SPORT[league] : null) ?? SPORTS.find(([, re]) => re.test(title))?.[0] ?? (/\b(men's|women's)\b/i.test(title) && /\b(round of \d+|semifinals|quarterfinals|final four|tournament|seeds?)\b/i.test(title) ? "basketball" : null);
     const others = sport ? SPORTS.filter(([k]) => k !== sport).map(([, re]) => re) : [];
     const own = sport ? SPORTS.find(([k]) => k === sport)![1] : null;
     const otherSport = (h: string) => !!own && !own.test(h) && others.some((re) => re.test(h));
-    if (usable.length) return { ...base, kind: "season", entities: usable, needTitle: 0, needOutcome: true, ask: ask[1], askLabel: ask[2], not: SEASON_NOT, beforeCloseDays: null, also: (h) => (otherSport(h) ? false : null) };
+    if (usable.length) return { ...base, kind: "season", lastWordsChecked: true, entities: usable, needTitle: 0, needOutcome: true, ask: ask[1], askLabel: ask[2], not: SEASON_NOT, beforeCloseDays: null, also: (h) => (otherSport(h) || otherCompetition(norm(title), h) || (notRelegation && /\brelegat/.test(h)) ? false : null) };
   }
   // Conflicts between named countries.
   const conflict = CONFLICT.find(([re]) => re.test(title));
@@ -721,6 +778,32 @@ function longerName(h: string, re: RegExp): boolean {
   return ORG_TAIL.test(next);
 }
 
+/** Words that may stand capitalised before a name in a title-case headline without being part of another name. */
+const LEAD_WORDS = new Set("a an the and or but with without vs v at in on of for to from by as after before over under against beat beats beaten edge edges sink sinks stun stuns top tops host hosts face faces visit visits meet meets than into how why what when where who will can could would should is are was were has have had his her their its new latest report reports says said ahead amid during per via".split(" "));
+
+/**
+ * Version 5: true when every place a person's last word stands alone in the headline is the end of another name: a
+ * capitalised word before it that is neither the person's own first words nor a plain word of a title-case headline
+ * ("Wake Forest" for Nottingham Forest, "Real Madrid" for Atlético Madrid). The whole name anywhere settles it.
+ */
+function lastWordIsAnothers(x: Entity, raw: string, h: string): boolean {
+  const full = x.alts[0];
+  if (!full.includes(" ") || word([full]).test(h)) return false;
+  const own = new Set(full.split(" "));
+  const shorts = x.alts.filter((a) => !a.includes(" "));
+  if (!shorts.length) return false;
+  const re = new RegExp(`(?<![\\p{L}\\p{N}])(?:${shorts.map(esc).join("|")})(?![\\p{L}\\p{N}])`, "giu");
+  const text = raw.normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+  let any = false;
+  for (const m of text.matchAll(re)) {
+    any = true;
+    const prev = /([\p{L}'’.-]+)\s*$/u.exec(text.slice(0, m.index))?.[1] ?? "";
+    const other = !!prev && /^\p{Lu}/u.test(prev) && !LEAD_WORDS.has(prev.toLowerCase()) && !own.has(norm(prev));
+    if (!other) return false;
+  }
+  return any;
+}
+
 /**
  * Stage 1 and 2 for one headline. `at` is the headline's time (ms) and `now` the time of reading: a headline older
  * than `days` or from after now is outside the window. Returns null when the headline is not about the event.
@@ -731,10 +814,19 @@ export function matchHeadline(p: Profile, headline: string, at: number | null, n
     if (at > now + 3600_000 || at < now - days * 86400_000) return null;
     const close = closesAt ? Date.parse(closesAt) : NaN;
     if (p.beforeCloseDays != null && Number.isFinite(close) && close - at > p.beforeCloseDays * 86400_000) return null;
+    if (p.recentDays != null && Number.isFinite(close) && close - now <= 2 * 86400_000) {
+      const day = new Date(now);
+      if (at < Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate()) - p.recentDays * 86400_000) return null;
+    }
   }
   const h = norm(headline);
   // Stage 1: the subject.
   const hits = p.entities.filter((x) => x.re.test(h) && !(x.kind !== "asset" && x.kind !== "party" && longerName(h, x.re)));
+  if (p.lastWordsChecked) {
+    const kept = hits.filter((x) => !(x.kind === "person" && lastWordIsAnothers(x, headline, h)));
+    hits.length = 0;
+    hits.push(...kept);
+  }
   const titleHits = hits.filter((x) => x.from === "title");
   if (titleHits.length < p.needTitle) return null;
   if (p.needOutcome && !hits.some((x) => x.from === "outcome")) return null;

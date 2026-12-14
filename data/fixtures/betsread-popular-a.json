@@ -1484,8 +1484,8 @@
    "outlet": "Benzinga",
    "at": "2026-12-08T15:15:10.000Z",
    "kind": "departure",
-   "relevant": 0,
-   "pattern": "departure word in another sense (\"reclaim\")"
+   "relevant": 1,
+   "pattern": ""
   },
   {
    "card": "polymarket|1520953",
