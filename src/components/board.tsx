@@ -248,7 +248,7 @@ export function ScoreboardTable({ rows, loading }: { rows: ScoreRow[] | null; lo
   return (
     <Panel id="forward-scoreboard">
       <PanelHeader eyebrow="Forward tests" title="Scoreboard">
-        Every registered test that writes its calls down before the outcome, with what it has so far. A dash means its store keeps no such count.
+        Every registered test that writes its calls down before the outcome, with what it has so far. A test whose store keeps no count says so in words.
         {noHit || noBase ? ` ${noHit && noBase ? "Hit rate and baseline columns are" : noHit ? "The hit rate column is" : "The baseline column is"} hidden until a test has one to show.` : ""}
       </PanelHeader>
       {!list ? (
@@ -278,12 +278,20 @@ export function ScoreboardTable({ rows, loading }: { rows: ScoreRow[] | null; lo
                     {(r.note || r.measure) && <span className="block text-xs text-muted">{[r.measure ? `Hit: ${r.measure}.` : null, r.note].filter(Boolean).join(" ")}</span>}
                   </td>
                   <td className="px-2 py-2 font-mono text-xs">{r.registered ?? MISSING}</td>
-                  <td className="px-2 py-2 text-right font-mono text-xs">{count(r.firings)}{r.firings != null && r.unit ? <span className="block text-muted">{r.unit}</span> : null}</td>
-                  <td className="px-2 py-2 text-right font-mono text-xs">{count(r.graded)}</td>
+                  {r.firings == null && r.graded == null ? (
+                    <td colSpan={2} className="px-2 py-2 text-right text-xs text-muted" title="This test's store keeps no written or graded count that the collector reads onto this board; its own page and the register hold its record.">
+                      no count read onto this board
+                    </td>
+                  ) : (
+                    <>
+                      <td className="px-2 py-2 text-right font-mono text-xs">{count(r.firings)}{r.firings != null && r.unit ? <span className="block text-muted">{r.unit}</span> : null}</td>
+                      <td className="px-2 py-2 text-right font-mono text-xs">{count(r.graded)}</td>
+                    </>
+                  )}
                   {!noHit && <td className="px-2 py-2 text-right font-mono text-xs">{share(r.hitRate)}</td>}
                   {!noBase && <td className="px-2 py-2 text-right font-mono text-xs">{share(r.baseRate)}</td>}
-                  <td className="px-2 py-2 text-xs">{r.bar ?? MISSING}{r.deadline ? <span className="block text-muted">or {r.deadline}</span> : null}</td>
-                  <td className="px-2 py-2 text-right font-mono text-xs">{r.daysLeft == null ? MISSING : r.daysLeft < 0 ? "past" : r.daysLeft}</td>
+                  <td className="px-2 py-2 text-xs">{r.bar ?? <span className="text-muted">its rule names no count</span>}{r.deadline ? <span className="block text-muted">or {r.deadline}</span> : null}</td>
+                  <td className="px-2 py-2 text-right font-mono text-xs">{r.daysLeft == null ? <span className="font-sans text-muted">no date in its rule</span> : r.daysLeft < 0 ? "past" : r.daysLeft}</td>
                   <td className="px-4 py-2"><Pill tone={STATUS_TONE[r.status] ?? "muted"} dot>{r.status}</Pill></td>
                 </tr>
               ))}
@@ -292,7 +300,7 @@ export function ScoreboardTable({ rows, loading }: { rows: ScoreRow[] | null; lo
         </div>
       )}
       <Fold summary="Where these figures come from">
-        <p>Names, dates and statuses come from the register (research/register.json) and the site's test ledger. The counts come from each test's own stored record, read by the collector into one row. "Judged at" quotes the first count the test's pass rule names, and the date is the last one it gives. A test whose store keeps no count shows a dash rather than a guess.</p>
+        <p>Names, dates and statuses come from the register (research/register.json) and the site's test ledger. The counts come from each test's own stored record, read by the collector into one row. "Judged at" quotes the first count the test's pass rule names, and the date is the last one it gives. A test whose store keeps no count says "no count read onto this board" rather than a guess.</p>
       </Fold>
     </Panel>
   );
