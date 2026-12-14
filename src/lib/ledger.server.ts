@@ -1245,10 +1245,6 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     // listing, at most 16 a pass and 12 seconds, through politeFetch; summaries are re-worked from the store when the
     // "sec figures" step above has read a company again, and the page's table is rebuilt. No registered record reads it.
     "dividends": async (until) => (await import("@/lib/dividends.server")).collectDividends(sql, { budgetMs: Math.max(0, Math.min(12_000, until - Date.now() - 3_000)) }),
-    // The Undervalued tab (value1, 2026-12-14; src/lib/value/view.server.ts): the whole list from the store (SEC copies,
-    // the Dividends reader's month bars, stored closes and context tables), at most once a session and every six hours,
-    // and the monthly forward record of 2026-12-14-value1-value-score-forward. No host is asked. Not a grader.
-    "value view": async () => (await import("@/lib/value/view.server")).collectValueView(sql),
     "growth any": async (until) => (await import("@/lib/growth-any.server")).collectGrowthAny(sql, { budgetMs: Math.max(0, Math.min(30_000, until - Date.now())) }),
     "explosive board": async (until) => (await import("@/lib/explosive-board.server")).collectExplosiveBoard(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),
     "grade explosive board": async (until) => (await import("@/lib/explosive-board.server")).gradeExplosiveBoard(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),
@@ -1299,6 +1295,10 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     // signals1 (2026-12-14): every scanned stock's Signal reading (the Today strip, the list columns) and the forward
     // record of 2026-12-14-signals1-indicator-rule-forward, from the store only, once per stored session. Not a grader.
     "signals today": async () => (await import("@/lib/signals/today.server")).collectSignalsToday(sql),
+    // The Undervalued tab (value1, 2026-12-14; src/lib/value/view.server.ts): the whole list from the store (SEC copies,
+    // the Dividends reader's month bars, stored closes and context tables), after the Signal card's step (its reading is the score's tilt), at most once a session and every six hours,
+    // and the monthly forward record of 2026-12-14-value1-value-score-forward. No host is asked. Not a grader.
+    "value view": async () => (await import("@/lib/value/view.server")).collectValueView(sql),
     // Squeeze-v3's forward record (2026-12-08-squeeze-v3-forward), written by "squeeze watch" from 2026-12-09 once its
     // history file is scored; graded 10 sessions later (up 25% / down 25% / which first) through the same Yahoo reader.
     "grade squeeze v3": async (until) => (await import("@/lib/squeeze.server")).gradeSqueezeV3(sql, { budgetMs: Math.max(0, Math.min(10_000, until - Date.now())) }),
