@@ -1,0 +1,50 @@
+// learn1: Sources > Research. What the models learned, in plain words: the winners and losers model's held-out test
+// (report period only, after costs, with n and dates), which kind of model was kept and why, where its ratings held up
+// and where they did not, and its live record. Every figure comes from the shipped result file or the store.
+import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { loadResearch, type ResearchAnswer } from "@/lib/learn/rating.functions";
+
+const pct = (x: number | null | undefined, d = 1) => (x == null ? "–" : `${(x * 100).toFixed(d)}%`);
+
+export function LearnResearchView() {
+  const ask = useServerFn(loadResearch);
+  const [got, setGot] = useState<ResearchAnswer | null>(null);
+  useEffect(() => {
+    ask().then(setGot).catch(() => setGot({ results: null, live: null, verdict: null, unavailable: "The store could not be reached just now." }));
+  }, [ask]);
+  if (!got) return <p className="text-sm text-muted">Reading…</p>;
+  const r = got.results;
+  return (
+    <section id="research" className="scroll-mt-28 space-y-3 rounded-xl border border-border bg-surface px-4 py-4">
+      <h2 className="text-lg font-semibold">Winners and losers model</h2>
+      {!r ? (
+        <p className="text-sm text-muted">{got.unavailable}</p>
+      ) : (
+        <>
+          <p className="text-sm text-muted">
+            Model {r.version}, trained {r.generatedAt.slice(0, 10)} on {r.data.stocks.toLocaleString("en-US")} of today&apos;s listed US stocks (survivors only), {r.data.from} to {r.data.to}, {r.data.rows.toLocaleString("en-US")} stock-dates. Walk-forward, purged and embargoed; chances calibrated on a later fold; the kind of model and the rating cuts were chosen on an earlier period, and every figure below is from the later, untouched period, after costs.
+          </p>
+          {r.horizons.map((h) => (
+            <div key={h.h} className="rounded-lg border border-border px-3 py-2 text-sm" data-research-horizon={h.h}>
+              <p className="font-semibold">{h.h} sessions · kept: {h.chosen}{h.ensembleBeatBest ? " (the ensemble beat every single model)" : " (the ensemble did not beat it)"}</p>
+              <p className="mt-1 text-xs text-muted">
+                Held out {h.report.from} to {h.report.to}: {h.report.dates} dates, n={h.report.n.toLocaleString("en-US")}. AUC {h.report.auc?.toFixed(3) ?? "–"}; Brier {h.report.brier?.toFixed(4) ?? "–"} vs {h.report.brierBase?.toFixed(4) ?? "–"} for the base rate; top tenth minus bottom tenth {pct(h.report.spreadAfterCosts.mean, 2)} after costs (t {h.report.spreadAfterCosts.t?.toFixed(1) ?? "–"}), <span className={h.report.spreadAboveCosts ? "text-up" : "text-down"}>{h.report.spreadAboveCosts ? "above costs" : "not above costs"}</span>; top-tenth turnover {pct(h.report.topTurnover, 0)} a step. All stocks beat SPY after costs {pct(h.report.base, 0)} of the time.
+              </p>
+              <ul className="mt-1 space-y-0.5 text-xs">
+                {h.report.bands.filter((b) => b.rating !== "HOLD").map((b) => (
+                  <li key={b.rating}>
+                    <span className="font-semibold">{b.rating}</span>: {b.n ? <>n={b.n.toLocaleString("en-US")}, {b.dates} dates, hit {pct(b.hit, 0)}, {pct(b.meanAfterCosts, 2)} after costs (t {b.t?.toFixed(1) ?? "–"}) · {b.heldUp ? <span className="text-up">held up</span> : <span className="text-down">did not hold up: shown as HOLD</span>}{b.failsIn.length ? <> · under 50% in {b.failsIn.join(", ")}</> : null}</> : "never called (no cut cleared its level on the earlier period)"}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+          <p className="text-xs text-muted">
+            Live: {got.live ? <>{got.live.rated.toLocaleString("en-US")} stocks rated on {got.live.day} ({Object.entries(got.live.counts).map(([k, v]) => `${v} ${k}`).join(", ")}; {got.live.heldBack} calls held back to HOLD).</> : "no ratings stored yet."} Forward record: {got.verdict ? `judged ${got.verdict.judgedOn}: ${got.verdict.verdict}` : "running, judged at 60 closed sessions or on 2027-06-30"} (register 2026-12-14-learn1-wl-model-forward).
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
