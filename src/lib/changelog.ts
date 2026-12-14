@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Two more free sources: Senate roll-call votes and CFTC press releases",
+    changes: [
+      { kind: "data", text: "Bet cards on confirmation questions (\"Will <name> be confirmed ...\") and on bills named by number now show the U.S. Senate's own roll-call votes on that person or bill: what was voted on, the result, the tally and the day, with a link to the vote's page on senate.gov. Procedural votes (cloture, motions to proceed) are said to be procedural. Read twice a day from the Senate's public file; context only, no chance is drawn from it." },
+      { kind: "data", text: "What the media is saying: the CFTC's own press releases (event-contract rules, crypto and swap rules, enforcement) are read as an official source, every four hours. Headline, time and link only." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Index links open as indexes, and the live check stops flagging itself",
     changes: [
       { kind: "fix", text: "A short link to an index, such as /s/^GSPC, opened the S&P 500 as a stock page, with a stock's lead and range. It now opens as an index, like the rest of the site's links." },
