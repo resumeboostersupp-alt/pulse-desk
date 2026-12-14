@@ -64,6 +64,20 @@ export function precursorRow(study: StoredStudy, type: EventType) {
   return study.status === "scored" ? study.types.find((t) => t.type === type) ?? null : null;
 }
 
+/**
+ * models9 (register 2026-12-14-m9-catalysts5-vol-companion): the same type against stocks equally volatile that day,
+ * in the words the entry fixed. Empty when the run has no companion (a run before the companion existed).
+ */
+export function volCompanionWords(study: StoredStudy, type: EventType): string {
+  if (study.status !== "scored" || !study.volCompanion) return "";
+  const parent = precursorRow(study, type);
+  const c = study.volCompanion.types.find((t) => t.type === type);
+  if (!parent || !c || c.lift == null) return "";
+  const lift = `${c.lift.toFixed(1)}x`;
+  if (parent.verdict === "passed" && c.verdict !== "passed") return ` Against stocks equally volatile that day: ${lift} (${c.verdict}): more often than matched stocks of the same price and trading size, but not than equally volatile stocks, so mostly how volatile these stocks already were.`;
+  return ` Against stocks equally volatile that day: ${lift} (${c.verdict}).`;
+}
+
 /** What history says about a company event of a kind, for a stock at a price. */
 export function historyLine(study: StoredStudy, kind: CompanyKind | EventType, price: number | null): HistoryLine {
   const type: EventType | null = (kind in KIND_TO_TYPE ? KIND_TO_TYPE[kind as CompanyKind] : (kind as EventType)) ?? null;
@@ -74,7 +88,7 @@ export function historyLine(study: StoredStudy, kind: CompanyKind | EventType, p
     const n = fig?.n ?? null;
     const share = fig?.share25 ?? null;
     const extra = precursorRow(study, "earnings");
-    const x = extra ? ` Explosion study: a +50% run within 5 sessions followed ${pc1(extra.hitRate)} of ${extra.n.toLocaleString("en-US")} results filings (matched stocks: ${pc1(extra.n ? extra.expected / extra.n : null)}); ${extra.verdict}.` : "";
+    const x = extra ? ` Explosion study: a +50% run within 5 sessions followed ${pc1(extra.hitRate)} of ${extra.n.toLocaleString("en-US")} results filings (matched stocks: ${pc1(extra.n ? extra.expected / extra.n : null)}); ${extra.verdict}.${volCompanionWords(study, "earnings")}` : "";
     return {
       short: w.short ?? "earnings: record thin",
       long: w.long + x,
@@ -92,7 +106,7 @@ export function historyLine(study: StoredStudy, kind: CompanyKind | EventType, p
   const verdictWords = r.verdict === "passed" ? "passed its registered test" : r.verdict === "did not pass" ? "not a proven pattern (did not pass)" : "too few to tell";
   return {
     short: `${pc1(r.hitRate)} of ${r.n.toLocaleString("en-US")} (${lift})`,
-    long: `${r.label}: a +50% run within 5 sessions followed ${pc1(r.hitRate)} of ${r.n.toLocaleString("en-US")} events (${r.hits} runs), against ${pc1(base)} for matched stocks on the same days: ${lift}; ${verdictWords}. Median ${r.leadMedian ?? "–"} sessions from the event to the run. Today's listings only.`,
+    long: `${r.label}: a +50% run within 5 sessions followed ${pc1(r.hitRate)} of ${r.n.toLocaleString("en-US")} events (${r.hits} runs), against ${pc1(base)} for matched stocks on the same days: ${lift}; ${verdictWords}.${volCompanionWords(study, type)} Median ${r.leadMedian ?? "–"} sessions from the event to the run. Today's listings only.`,
     share: r.hitRate, n: r.n, interval: r.hitRate != null ? wilson(r.hits, r.n) : null,
     tested: r.verdict, registerId: study.registered[0],
   };

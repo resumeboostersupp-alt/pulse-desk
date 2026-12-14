@@ -136,6 +136,8 @@ export type Prepared = {
   events: Map<EventType, number[]>;
   /** 20-session mean dollar volume ending t-1, or NaN. */
   dv: Float64Array;
+  /** models9 companion (2026-12-14-m9-catalysts5-vol-companion): sd of the 20 daily log returns ending at close t-1, or NaN. */
+  vol: Float64Array;
 };
 
 export const bandOf = (close: number): number => (close < 1 ? 0 : close < 5 ? 1 : close < 10 ? 2 : 3);
@@ -215,6 +217,7 @@ export function prepare(x: StudySymbol): Prepared {
       }
     }
   }
+  const vol = vol20(x.c);
   const events = new Map<EventType, number[]>();
   const add = (type: EventType, i: number) => {
     if (i < 0) return;
@@ -243,7 +246,29 @@ export function prepare(x: StudySymbol): Prepared {
     }
   }
   for (const [k, a] of events) events.set(k, [...new Set(a)].sort((p, q) => p - q));
-  return { s: x.s, src: x.src, ind: x.ind, d: x.d, c: x.c, v: x.v, e5: e5.at, e5Base: e5.base, e1: e1.at, e20: e20.at, eligible, band, splitDropped: e5.dropped, events, dv };
+  return { s: x.s, src: x.src, ind: x.ind, d: x.d, c: x.c, v: x.v, e5: e5.at, e5Base: e5.base, e1: e1.at, e20: e20.at, eligible, band, splitDropped: e5.dropped, events, dv, vol };
+}
+
+/**
+ * models9 companion (2026-12-14-m9-catalysts5-vol-companion): vol[t] = sample sd of the 20 daily log returns
+ * ln(c[k] / c[k-1]) for k = t-20 .. t-1, the 20 returns ending at the close before t (never the session's own move);
+ * NaN when t < 21 or a close is not positive.
+ */
+export function vol20(c: readonly number[]): Float64Array {
+  const n = c.length;
+  const out = new Float64Array(n).fill(Number.NaN);
+  for (let t = 21; t < n; t++) {
+    let sum = 0, sq = 0, ok = true;
+    for (let k = t - 20; k <= t - 1; k++) {
+      if (!(c[k] > 0) || !(c[k - 1] > 0)) { ok = false; break; }
+      const r = Math.log(c[k] / c[k - 1]);
+      sum += r; sq += r * r;
+    }
+    if (!ok) continue;
+    const m = sum / 20;
+    out[t] = Math.sqrt(Math.max(0, (sq - 20 * m * m) / 19));
+  }
+  return out;
 }
 
 /** Adds the market-wide and cross-sectional types (fomc, sympathy) once every series is prepared. */
@@ -388,11 +413,11 @@ function anyIn(list: readonly number[] | undefined, a: number, b: number): boole
 }
 
 /** Dollar-volume tercile cut points per session day (across eligible stock-days with a 20-session dollar volume). */
-export function tercileCuts(all: Prepared[]): Map<string, [number, number]> {
+export function tercileCuts(all: Prepared[], key: "dv" | "vol" = "dv"): Map<string, [number, number]> {
   const byDay = new Map<string, number[]>();
   for (const p of all) {
     for (let t = 0; t < p.d.length; t++) {
-      const x = p.dv[t];
+      const x = p[key][t];
       if (!Number.isFinite(x) || !p.eligible[t]) continue;
       const a = byDay.get(p.d[t]) ?? [];
       a.push(x);
@@ -424,12 +449,12 @@ export function calendarOf(all: Prepared[]): Calendar {
 
 /** Per-stock-day cell coordinates, computed once: day index, band, tercile (0 none). */
 export type Coords = { di: Int32Array; terc: Uint8Array };
-export function coordsOf(p: Prepared, cal: Calendar, cuts: Map<string, [number, number]>): Coords {
+export function coordsOf(p: Prepared, cal: Calendar, cuts: Map<string, [number, number]>, key: "dv" | "vol" = "dv"): Coords {
   const n = p.d.length;
   const di = new Int32Array(n), terc = new Uint8Array(n);
   for (let t = 0; t < n; t++) {
     di[t] = cal.day.get(p.d[t])!;
-    const x = p.dv[t];
+    const x = p[key][t];
     const c = cuts.get(p.d[t]);
     terc[t] = !Number.isFinite(x) || !c ? 0 : x < c[0] ? 1 : x < c[1] ? 2 : 3;
   }
@@ -739,7 +764,7 @@ export type SetupRow = { reading: Reading; label: string; population: "earnings"
 
 function mhRatio(items: Array<{ w: boolean; hit: number; band: number }>): number | null {
   let num = 0, den = 0;
-  for (let b = 0; b < 4; b++) {
+  for (const b of [...new Set(items.map((x) => x.band))].sort((a, c) => a - c)) {
     const g = items.filter((x) => x.band === b);
     const n1 = g.filter((x) => x.w).length, n0 = g.length - n1;
     const a = g.filter((x) => x.w && x.hit).length, c0 = g.filter((x) => !x.w && x.hit).length;
@@ -751,7 +776,7 @@ function mhRatio(items: Array<{ w: boolean; hit: number; band: number }>): numbe
   return den > 0 ? num / den : null;
 }
 
-export function setupLift(all: Prepared[], spy: { d: string[]; c: number[] } | null, siOf: (s: string) => Array<[string, number | null]> | undefined): SetupRow[] {
+export function setupLift(all: Prepared[], spy: { d: string[]; c: number[] } | null, siOf: (s: string) => Array<[string, number | null]> | undefined, strat: (p: Prepared, d: number) => number = (p, d) => p.band[d]): SetupRow[] {
   const S = RULE.setup;
   const rows: Array<Omit<SetupRow, "pAdj" | "verdict">> = [];
   type Item = { w: boolean; hit: number; e5: number; band: number; day: string };
@@ -773,7 +798,7 @@ export function setupLift(all: Prepared[], spy: { d: string[]; c: number[] } | n
             if (w == null) { unreadable++; continue; }
             const hit = Math.abs(Math.log(p.c[d + 1] / p.c[d - 1])) >= S.hit2 ? 1 : 0;
             const e5 = d + RULE.window <= p.d.length && hitAt(p.e5, d, RULE.window) >= 0 ? 1 : 0;
-            items.push({ w, hit, e5, band: p.band[d], day: p.d[d] });
+            items.push({ w, hit, e5, band: strat(p, d), day: p.d[d] });
           }
         }
       }
@@ -781,10 +806,11 @@ export function setupLift(all: Prepared[], spy: { d: string[]; c: number[] } | n
       const ratio = mhRatio(items);
       const e5Ratio = mhRatio(items.map((x) => ({ ...x, hit: x.e5 })));
       // expected for each with-item: the without group's hit rate in its band
-      const rateWithout = [0, 1, 2, 3].map((b) => { const g = without.filter((x) => x.band === b); return g.length ? g.filter((x) => x.hit).length / g.length : null; });
+      const strata = [...new Set(items.map((x) => x.band))];
+      const rateWithout = new Map(strata.map((b) => { const g = without.filter((x) => x.band === b); return [b, g.length ? g.filter((x) => x.hit).length / g.length : null] as const; }));
       const byMonth = new Map<string, { o: number; e: number }>();
       for (const x of withG) {
-        const r = rateWithout[x.band];
+        const r = rateWithout.get(x.band) ?? null;
         if (r == null) continue;
         const m = byMonth.get(monthOf(x.day)) ?? { o: 0, e: 0 };
         m.o += x.hit; m.e += r;
@@ -824,7 +850,47 @@ export type StudyResults = {
   backward: ReturnType<typeof backward>;
   setup: SetupRow[];
   verdicts: { precursors: "passed in part" | "did not pass"; setup: "passed in part" | "did not pass" };
+  /** models9 companion (2026-12-14-m9-catalysts5-vol-companion), computed in the same run; never changes the verdicts above. */
+  volCompanion?: VolCompanion;
 };
+
+export const VOL_COMPANION_ID = "2026-12-14-m9-catalysts5-vol-companion";
+export type VolCompanion = {
+  registerId: string;
+  /** Each type with the volatility tercile in place of the dollar-volume tercile (the parent's bars and BH). */
+  types: TypeRow[];
+  /** Each reading and population, Mantel-Haenszel over (price band x volatility tercile). */
+  setup: SetupRow[];
+  /** Per type: event stock-days in the top volatility tercile of their session, and without a volatility. */
+  eventVol: Array<{ type: EventType; events: number; topTercile: number; noVol: number }>;
+};
+
+/** The companion, from the same prepared rows (the parent's pipeline with volatility coordinates). */
+export function volCompanion(all: Prepared[], cal: Calendar, spy: StudyInput["spy"], siOf: (s: string) => Array<[string, number | null]> | undefined): VolCompanion {
+  const cuts = tercileCuts(all, "vol");
+  const coords = all.map((p) => coordsOf(p, cal, cuts, "vol"));
+  const base = { e5: baseCells(all, coords, cal, "e5"), e1: baseCells(all, coords, cal, "e1"), e20: baseCells(all, coords, cal, "e20") };
+  const rows = EVENT_TYPES.map((type) => scoreType(all, coords, cal, type, {
+    e5: controlCells(base.e5, all, coords, cal, "e5", type, RULE.controlExclusion), e1: controlCells(base.e1, all, coords, cal, "e1", type, RULE.controlExclusion), e20: controlCells(base.e20, all, coords, cal, "e20", type, RULE.controlExclusion),
+    e5Near: controlCells(base.e5, all, coords, cal, "e5", type, RULE.controlExclusionNear), e1Near: controlCells(base.e1, all, coords, cal, "e1", type, RULE.controlExclusionNear), e20Near: controlCells(base.e20, all, coords, cal, "e20", type, RULE.controlExclusionNear),
+  }));
+  const index = new Map(all.map((p, i) => [p, i]));
+  const setup = setupLift(all, spy, siOf, (p, d) => p.band[d] * 4 + coords[index.get(p)!].terc[d]);
+  const eventVol = EVENT_TYPES.map((type) => {
+    let events = 0, topTercile = 0, noVol = 0;
+    all.forEach((p, i) => {
+      for (const t of p.events.get(type) ?? []) {
+        if (t < RULE.minHistory || t + RULE.window > p.d.length || !p.eligible[t]) continue;
+        events++;
+        const k = coords[i].terc[t];
+        if (k === 3) topTercile++;
+        if (k === 0) noVol++;
+      }
+    });
+    return { type, events, topTercile, noVol };
+  });
+  return { registerId: VOL_COMPANION_ID, types: judgeTypes(rows), setup, eventVol };
+}
 
 export function runStudy(input: StudyInput, log: (m: string) => void = () => {}): StudyResults {
   const all = input.symbols.filter((x) => x.c.length > RULE.minHistory + RULE.window && x.d.length === x.c.length && x.c.every((v) => v > 0)).map(prepare);
@@ -846,6 +912,8 @@ export function runStudy(input: StudyInput, log: (m: string) => void = () => {})
   const types = judgeTypes(rows);
   const siMap = new Map(input.symbols.map((x) => [x.s, x.si]));
   const setup = setupLift(all, input.spy, (sym) => siMap.get(sym) ?? undefined);
+  const companion = volCompanion(all, cal, input.spy, (sym) => siMap.get(sym) ?? undefined);
+  log(`volatility companion: ${companion.types.filter((t) => t.verdict === "passed").length} types and ${companion.setup.filter((t) => t.verdict === "passed").length} readings pass`);
   const days = all.flatMap((p) => [p.d[0], p.d[p.d.length - 1]]).sort();
   const events: Record<string, number> = {};
   for (const p of all) for (const [t, l] of p.events) events[t] = (events[t] ?? 0) + l.length;
@@ -864,5 +932,6 @@ export function runStudy(input: StudyInput, log: (m: string) => void = () => {})
     backward: backward(all, coords, cal),
     setup,
     verdicts: { precursors: types.some((t) => t.verdict === "passed") ? "passed in part" : "did not pass", setup: setup.some((t) => t.verdict === "passed") ? "passed in part" : "did not pass" },
+    volCompanion: companion,
   };
 }
