@@ -61,6 +61,7 @@ import { nextSession } from "./nyse-calendar.ts";
 import { FAST_DAYS, groupSums, median, memberSums, mostTraded, stockActivity, stockSums, type Cluster, type GroupSum, type MemberSum, type StockActivity, type StockSum } from "./congress-signals.ts";
 import { historyRecords, historySeats, type HistoryData, type HistoryRecord } from "./congress-history.ts";
 import { LEGAL_DAYS, WHO_ORDER, committeeShort, daysLate, emptySplit, whoChose, type Who, type WhoSplit } from "./congress-who.ts";
+import type { LeanTally } from "./congress-lean-forward.ts";
 import { LEAN_VERSION, LEAN_WINDOW, leanBrief, leanLists, leanScores, memberLeans, type LeanBrief, type LeanTrade, type MemberLean, type StockLean } from "./congress-lean.ts";
 
 // ------------------------------------------------------------------ the shipped record
@@ -873,6 +874,8 @@ export type CongressLean = {
   bought: StockLean[];
   sold: StockLean[];
   sectors: string[];
+  /** The forward record's counts (register 2026-12-12-congress-lean-forward); null when it could not be read. */
+  record: LeanTally | null;
 };
 
 /** "Most bought by House members lately" and "most sold lately": the top 10 of each by the score, optionally on a filtered view. */
@@ -898,6 +901,7 @@ export async function loadCongressLeanFrom(sql: Sql, f: LeanFilters = {}, now = 
     bought: lists.bought,
     sold: lists.sold,
     sectors: [...new Set(base.all.map((s) => s.sector).filter((x): x is string => !!x))].sort(),
+    record: await (await import("./congress-lean-forward.server.ts")).readLeanTally(sql),
   };
 }
 

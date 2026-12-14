@@ -44,6 +44,7 @@ import { congressClustersResults, congressFastFilersResults, congressMemberRecor
 import { congressSelfDirectedResults } from "@/lib/congress-self-directed-results";
 import { useLivePrices, type LivePrice } from "@/lib/use-live-prices";
 import { LEAN_FORWARD_ID, LEAN_HISTORY_ID, leanBadge, leanLabel, type LeanResults } from "@/lib/congress-lean";
+import { tallyWords } from "@/lib/congress-lean-forward";
 import { congressLeanResults } from "@/lib/congress-lean-results";
 import { PHONE_ROWS, phoneHidden } from "@/lib/tabs2-a";
 
@@ -377,7 +378,7 @@ function LeanBlock({ committees, onTicker }: { committees: Array<{ code: string;
             </button>
           )}
           <p className="mt-1 text-xs text-muted">
-            The rule and its test were written down before any result (register {LEAN_HISTORY_ID}; forward record {LEAN_FORWARD_ID}, which has no rows yet). Amounts are the ranges the law asks for. Prices now are the site's live feed (SPY {spy ? `${fmtPrice(spy.price)} at ${clock(spy.asOf)}` : "not streaming yet"}); the close after the first disclosure is a stored close. Not advice.
+            The rule and its test were written down before any result (register {LEAN_HISTORY_ID}; forward record {LEAN_FORWARD_ID}: {tallyWords(lean.record ?? null)}). Amounts are the ranges the law asks for. Prices now are the site's live feed (SPY {spy ? `${fmtPrice(spy.price)} at ${clock(spy.asOf)}` : "not streaming yet"}); the close after the first disclosure is a stored close. Not advice.
           </p>
         </>
       )}

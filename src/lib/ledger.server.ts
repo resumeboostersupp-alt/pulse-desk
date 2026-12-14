@@ -1222,6 +1222,10 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     "breakout forward": async (until) => (await import("@/lib/breakout-forward.server")).collectBreakoutForward(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),
     "explosive direction record": async () => (await import("@/lib/explosive-direction-forward.server")).collectDirectionRecord(sql),
     "grade explosive direction": async () => (await import("@/lib/explosive-direction-forward.server")).gradeDirectionRecord(sql),
+    // The Politicians' trades score's forward record (register 2026-12-12-congress-lean-forward; backlog 2026-12-14):
+    // the week's two lists once a week, then entries and the 21/63/126-session exits from the stored closes. Store only.
+    "congress lean record": async () => (await import("@/lib/congress-lean-forward.server")).collectLeanRecord(sql),
+    "grade congress lean": async () => (await import("@/lib/congress-lean-forward.server")).gradeLeanRecord(sql),
     "explosive forward": async (until) => (await import("@/lib/explosive-forward.server")).collectExplosiveForward(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),
     "cheap growth": async () => (await import("@/lib/cheap-growth.server")).collectCheapGrowth(sql),
     // Splits on the stored closes (price-adjustments.server.ts, feeds round 4): suspect jumps in screen_days checked
