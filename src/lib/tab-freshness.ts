@@ -1,0 +1,164 @@
+// Per-tab freshness for /api/health (fresh1, owner 2026-12-14: "make sure all data is being displayed accurately and
+// updating in real time"). Pure: which stored source stands behind each tab's main figure blocks, how often it is
+// expected to change, and one level per tab from the ages health reads. The audit behind this map is
+// research/fresh1-audit.md.
+//
+// Only sources the COLLECTOR writes on a schedule are listed: an age is then a fact about the site. Stores a page
+// refreshes when it is viewed (stored answers "page:*", per-symbol tapes) are left out, because their age only says when
+// someone last looked. Levels follow the site's one rule (freshness.ts): fresh within the cadence, amber past one, red
+// past three. A source health could not read (no row yet, a key renamed) is "unknown", never red: it is listed so the
+// map can be mended, not raised as an alarm.
+import { freshLevel, worseLevel, type FreshLevel } from "./freshness.ts";
+import { lastClosedSession, sessionsBetween } from "./nyse-calendar.ts";
+import type { Tab } from "./nav.ts";
+
+const MIN = 60_000;
+const HOUR = 60 * MIN;
+const DAY = 24 * HOUR;
+
+/**
+ * Where an age comes from:
+ *   feed     a kept feed (kv "feed:…" and section keys), judged by its own rule's cadence (feed-classes.ts)
+ *   kv       any other kv row, by its write time (the kv table's "at")
+ *   prices   the newest stored price (price_points)
+ *   bets     one exchange's newest stored bet (bets.seen_at)
+ *   scan     the newest stored stock session (screen_days)
+ * Cadence: ms, or "session" for a store written once after each NYSE close (judged by sessions missed, so a weekend
+ * or a holiday is never late).
+ */
+export type FreshSource =
+  | { label: string; kind: "feed"; key: string }
+  | { label: string; kind: "kv"; key: string; cadence: number | "session" }
+  | { label: string; kind: "prices"; cadence: number }
+  | { label: string; kind: "bets"; venue: "kalshi" | "polymarket"; cadence: number }
+  | { label: string; kind: "scan"; cadence: "session" };
+
+const kv = (label: string, key: string, cadence: number | "session"): FreshSource => ({ label, kind: "kv", key, cadence });
+const feed = (label: string, key: string): FreshSource => ({ label, kind: "feed", key });
+const PRICES: FreshSource = { label: "Stored prices", kind: "prices", cadence: 90 * MIN };
+const BOARD: FreshSource = kv("Price board copy", "board-quotes:v1:all", 30 * MIN);
+const SCAN: FreshSource = { label: "Nightly stock scan", kind: "scan", cadence: "session" };
+// The bet lists are refreshed twice an hour by the collector (unchanged by fresh1).
+const KALSHI: FreshSource = { label: "Kalshi list", kind: "bets", venue: "kalshi", cadence: 30 * MIN };
+const POLY: FreshSource = { label: "Polymarket list", kind: "bets", venue: "polymarket", cadence: 30 * MIN };
+
+export const TAB_SOURCES: Readonly<Partial<Record<Tab, readonly FreshSource[]>>> = {
+  today: [PRICES, BOARD, kv("Today's signals", "signals1-today", "session"), kv("Buying windows", "buying-windows", "session"), kv("Today's board", "board-today", "session")],
+  buy: [KALSHI, POLY, kv("Big movers to watch", "explosive4-view", "session"), SCAN],
+  board: [kv("Today's board", "board-today", "session"), kv("Alerts", "alerts-today", "session")],
+  windows: [kv("Buying windows", "buying-windows", "session")],
+  equity: [PRICES, BOARD, SCAN],
+  crypto: [BOARD, feed("Options volatility (Deribit)", "feed:deribit-vol"), feed("Bitcoin network", "feed:mempool-network")],
+  futures: [BOARD, feed("Yield and futures curves", "feed:macro-fin-curve")],
+  fx: [BOARD, feed("Central-bank rates (Fed H.10)", "feed:sweep-h10")],
+  commodities: [feed("Commodity prices", "feed:commod-prices"), feed("Futures curves", "feed:commod-curve"), feed("Positioning (CFTC)", "feed:commod-cftc")],
+  strategic: [kv("Strategic materials prices", "strategic:prices", DAY)],
+  live: [PRICES, BOARD],
+  markets: [PRICES, BOARD, SCAN],
+  screener: [SCAN, kv("Screen everything", "screen-all", "session")],
+  cheap: [kv("Under $10 lists", "under10-wide-view", "session"), kv("Short squeeze watch", "squeeze-watch", "session"), kv("Most likely to move big", "explosive4-view", "session")],
+  exploder: [kv("Today's 10", "explosive-today-view", "session"), kv("Explosive board", "explosive-board", "session"), kv("Most likely to move big", "explosive4-view", "session"), kv("Breakout radar", "breakout-radar", "session")],
+  catalysts: [kv("Catalyst calendar", "catalysts5-calendar", "session")],
+  spikes: [kv("Volume spikes", "spikes", "session")],
+  swing: [kv("Swing ranking", "swing2-today", "session"), kv("Bollinger squeeze", "bb-squeeze", "session")],
+  dividends: [kv("Dividends", "dividends-view", "session")],
+  setups: [kv("Chart patterns", "setups", "session")],
+  options: [kv("Options activity", "options-board", "session"), kv("Big and unusual calls", "options-flow-today", "session"), feed("Crypto options (Deribit)", "feed:deribit-options-summary")],
+  events: [feed("AI attention (Hugging Face)", "feed:hf-trending")],
+  macro: [feed("Treasury curve", "feed:macro-tsy-curve"), feed("Secured rates (NY Fed)", "rates-extra:nyfed-secured")],
+  econ: [feed("Release calendar", "feed:econ-calendar"), feed("Fed path", "feed:fed-path")],
+  bets: [KALSHI, POLY],
+  kalshi: [KALSHI],
+  polymarket: [POLY, feed("Price history", "feed:polymarket-history")],
+  weather: [KALSHI, feed("Airport reports (METAR)", "weather-live:metar"), feed("Weather alerts (NWS)", "feed:nws-alerts")],
+  politics: [KALSHI, POLY, feed("Politics price history", "feed:politics-history"), feed("Polls (VoteHub)", "feed:votehub-polls")],
+  nfl: [KALSHI, kv("NFL schedule and players (nflverse)", "nfl-desk-core", 6 * HOUR)],
+  props: [KALSHI],
+  sports: [KALSHI, POLY],
+  holdings: [PRICES, BOARD],
+  desk: [BOARD],
+  report: [kv("Daily check", "daily-health", DAY)],
+};
+
+/** What health read: ages in ms by source id (sourceId); null or missing when it could not be read. */
+export type AgeBook = {
+  now: number;
+  /** ms of the newest write, by sourceId. */
+  at: ReadonlyMap<string, number | null>;
+  /** Kept feeds' own cadence in ms (feed-cadence.ts judged them), by key. */
+  feedEveryMs?: ReadonlyMap<string, number | null>;
+};
+
+/** The id an age is filed under: "kv:<key>", "feed:<key>", "prices", "bets:<venue>", "scan". */
+export function sourceId(s: FreshSource): string {
+  switch (s.kind) {
+    case "kv":
+      return `kv:${s.key}`;
+    case "feed":
+      return `feed:${s.key}`;
+    case "bets":
+      return `bets:${s.venue}`;
+    default:
+      return s.kind;
+  }
+}
+
+/** Every kv key the map reads (one query in health). */
+export function kvKeys(): string[] {
+  const out = new Set<string>();
+  for (const list of Object.values(TAB_SOURCES)) for (const s of list ?? []) if (s.kind === "kv") out.add(s.key);
+  return [...out].sort();
+}
+
+/** Sessions a once-per-close store has missed: 0 when it holds the newest closed session (allowing `graceMin` after the close for the nightly run). */
+export function sessionsMissed(at: number, now: number, graceMin = 6 * 60): number {
+  const covered = lastClosedSession(at, 0);
+  const expected = lastClosedSession(now, graceMin);
+  return sessionsBetween(covered, expected);
+}
+
+export type BlockFreshness = { label: string; id: string; level: FreshLevel | "unknown"; ageMin: number | null; cadence: string; text: string };
+export type TabFreshness = { tab: Tab; level: FreshLevel | "unknown"; blocks: BlockFreshness[]; text: string };
+
+const ageWords = (min: number) => (min < 90 ? `${Math.round(min)} min` : min < 48 * 60 ? `${Math.round(min / 60)} h` : `${Math.round(min / 1440)} d`);
+const cadenceWords = (c: number | "session") => (c === "session" ? "each close" : `every ${ageWords(c / MIN)}`);
+
+/** One block's level from what health read. */
+export function judgeBlock(s: FreshSource, book: AgeBook): BlockFreshness {
+  const id = sourceId(s);
+  const at = book.at.get(id);
+  const cadence: number | "session" | null = s.kind === "feed" ? (book.feedEveryMs?.get(s.key) ?? null) : s.cadence;
+  const cw = cadence == null ? "its own cadence" : cadenceWords(cadence);
+  if (at == null || !Number.isFinite(at)) return { label: s.label, id, level: "unknown", ageMin: null, cadence: cw, text: `${s.label}: no stored time found.` };
+  const ageMs = Math.max(0, book.now - at);
+  const ageMin = Math.round(ageMs / MIN);
+  let level: FreshLevel;
+  if (cadence === "session") {
+    const missed = sessionsMissed(at, book.now);
+    // One missed close is one cadence late (amber); three or more is red, the same rule as a timed cadence.
+    level = freshLevel(missed + 1, 1);
+    return { label: s.label, id, level, ageMin, cadence: cw, text: `${s.label}: written ${ageWords(ageMin)} ago, expected ${cw}${missed ? `; ${missed} close${missed === 1 ? "" : "s"} missed` : ""}.` };
+  }
+  level = freshLevel(ageMs, cadence);
+  return { label: s.label, id, level, ageMin, cadence: cw, text: `${s.label}: ${ageWords(ageMin)} old, expected ${cw}.` };
+}
+
+/** Every tab's level: the worst of its blocks; unknown blocks do not lower it unless nothing is known. */
+export function judgeTabs(book: AgeBook): { level: FreshLevel; tabs: TabFreshness[]; text: string; unknown: number } {
+  const tabs: TabFreshness[] = [];
+  let overall: FreshLevel = "fresh";
+  let unknown = 0;
+  for (const [tab, list] of Object.entries(TAB_SOURCES) as Array<[Tab, readonly FreshSource[]]>) {
+    const blocks = list.map((s) => judgeBlock(s, book));
+    const known = blocks.filter((b) => b.level !== "unknown");
+    unknown += blocks.length - known.length;
+    const level: FreshLevel | "unknown" = known.length ? known.reduce<FreshLevel>((w, b) => worseLevel(w, b.level as FreshLevel), "fresh") : "unknown";
+    if (level !== "unknown") overall = worseLevel(overall, level);
+    const late = blocks.filter((b) => b.level === "amber" || b.level === "red");
+    tabs.push({ tab, level, blocks, text: level === "unknown" ? "No stored time found for this tab's sources." : late.length ? late.map((b) => b.text).join(" ") : `All ${known.length} of its stored sources are within their cadence.` });
+  }
+  const red = tabs.filter((t) => t.level === "red").map((t) => t.tab);
+  const amber = tabs.filter((t) => t.level === "amber").map((t) => t.tab);
+  const text = `${tabs.length} tabs checked: ${tabs.length - red.length - amber.length} fresh${amber.length ? `, late (amber): ${amber.join(", ")}` : ""}${red.length ? `, stale (red): ${red.join(", ")}` : ""}${unknown ? `; ${unknown} source${unknown === 1 ? "" : "s"} with no stored time` : ""}.`;
+  return { level: overall, tabs, text, unknown };
+}
