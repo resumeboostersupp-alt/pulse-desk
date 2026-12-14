@@ -16,8 +16,9 @@ import { createHash } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { mulberry32, nwSE, bootSE, writeTs, roundTree, quantile7 } from "./xasset-ranges-lib.mjs";
 import { refuseAtStart } from "./refused-guard.mjs";
-// dataaudit9 stage B: api.nasdaq.com is on the refused list (scope everywhere): stop before any request.
-refuseAtStart(["api.nasdaq.com"], "backtest-earnings-swing.mjs");
+// dataaudit9 stage B: api.nasdaq.com is on the refused list (scope everywhere). The stop sits at the start of a run (the
+// block at the end) and at the start of downloadDates, the one path that asks it, so tests that import the pure helpers
+// still load this file.
 
 const REGISTER_ID = "2026-12-02-earnings-week-swing";
 const REGISTERED = "2026-12-02";
@@ -188,6 +189,7 @@ export function tradingDays() {
 }
 
 export async function downloadDates() {
+  refuseAtStart(["api.nasdaq.com"], "backtest-earnings-swing.mjs");
   if (fs.existsSync(NASDAQ_REFUSED)) { log(`  api.nasdaq.com refused earlier (never asked again): ${fs.readFileSync(NASDAQ_REFUSED, "utf8")}`); return { complete: false, refused: true }; }
   fs.mkdirSync(NASDAQ_DIR, { recursive: true });
   const days = tradingDays().filter((d) => d <= LAST_LISTED);
@@ -769,6 +771,7 @@ function writeVoid(verdict, hostsRefused) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  refuseAtStart(["api.nasdaq.com"], "backtest-earnings-swing.mjs");
   if (process.argv.includes("--dates-only")) await downloadDates();
   else await main();
 }
