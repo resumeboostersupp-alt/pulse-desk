@@ -57,7 +57,8 @@ import {
 } from "./congress-committees.ts";
 import { PdfLocked, extractPdfText, toLines } from "./pdf-text.ts";
 import { unzipEntry } from "./zip-entry.ts";
-import { nextSession } from "./nyse-calendar.ts";
+import { newYorkNow, nextSession } from "./nyse-calendar.ts";
+import { onTodaysBasis, splitFactorAfter, type SplitEvent } from "./split-after.ts";
 import { FAST_DAYS, groupSums, median, memberSums, mostTraded, stockActivity, stockSums, type Cluster, type GroupSum, type MemberSum, type StockActivity, type StockSum } from "./congress-signals.ts";
 import { historyRecords, historySeats, type HistoryData, type HistoryRecord } from "./congress-history.ts";
 import { LEGAL_DAYS, WHO_ORDER, committeeShort, daysLate, emptySplit, whoChose, type Who, type WhoSplit } from "./congress-who.ts";
@@ -674,6 +675,25 @@ export async function buildViews(sql: Sql, now = Date.now()): Promise<Built> {
   const { cheapUniverse } = await import("./cheap-universe-data.ts");
   const sectorOf = new Map(cheapUniverse.markets.map((m) => [m.s.toUpperCase(), { sec: m.sec, ind: m.ind }]));
   const trades = await sql<Record<string, unknown>>`select * from congress_trades order by filing_date desc, doc_id desc, n asc limit 20000`;
+  // dataaudit5 D6: splits after a trade's price was read put today's price on another share basis; the stored closes
+  // are divided by those splits' factors (split-after.ts). Marketstack's stored splits and the Dividends tab's Yahoo
+  // splits; a ticker in neither keeps its stored close (no split known).
+  const splitsOf = new Map<string, SplitEvent[]>();
+  try {
+    const tickers = [...new Set(trades.map((t) => (typeof t.ticker === "string" ? t.ticker.toUpperCase() : null)).filter((x): x is string => !!x))];
+    if (tickers.length) {
+      const rows = await sql<{ symbol: string; day: string; factor: number }>`
+        select symbol, day::text as day, factor from marketstack_splits where symbol = any(${tickers}::text[]) and factor > 0
+        union all
+        select replace(p.symbol, '-', '.'), e->>'day', (e->>'ratio')::float8
+          from dividend_profiles p, jsonb_array_elements(case when jsonb_typeof(p.splits) = 'array' then p.splits else '[]'::jsonb end) e
+          where replace(p.symbol, '-', '.') = any(${tickers}::text[])`;
+      for (const r of rows) splitsOf.set(r.symbol.toUpperCase(), [...(splitsOf.get(r.symbol.toUpperCase()) ?? []), { day: String(r.day).slice(0, 10), factor: Number(r.factor) }]);
+    }
+  } catch {
+    // no split store: the stored closes stand as read
+  }
+  const todayNy = newYorkNow(now).day;
   const filings = await sql<{ doc_id: string; year: number; status: string; rows: number; bioguide: string | null; filer_last: string; filer_first: string; state_dst: string; filing_date: unknown }>`
     select doc_id, year, status, rows, bioguide, filer_last, filer_first, state_dst, filing_date from congress_filings`;
   const yearOf = new Map(filings.map((f) => [f.doc_id, f.year]));
@@ -754,9 +774,9 @@ export async function buildViews(sql: Sql, now = Date.now()): Promise<Built> {
       sector: sec?.sec ?? null,
       industry: sec?.ind ?? null,
       tags,
-      pxTrade: t.px_trade == null ? null : Number(t.px_trade),
+      pxTrade: onTodaysBasis(t.px_trade == null ? null : Number(t.px_trade), source === "store" && ticker ? splitFactorAfter(splitsOf.get(ticker.toUpperCase()), t.priced_at ? newYorkNow(new Date(t.priced_at as string | Date).getTime()).day : null, todayNy) : 1),
       spyTrade: t.spy_trade == null ? null : Number(t.spy_trade),
-      pxDisclosed: t.px_disclosed == null ? null : Number(t.px_disclosed),
+      pxDisclosed: onTodaysBasis(t.px_disclosed == null ? null : Number(t.px_disclosed), source === "store" && ticker ? splitFactorAfter(splitsOf.get(ticker.toUpperCase()), t.priced_at ? newYorkNow(new Date(t.priced_at as string | Date).getTime()).day : null, todayNy) : 1),
       pxDisclosedDay: dayOf(t.px_disclosed_day),
       spyDisclosed: t.spy_disclosed == null ? null : Number(t.spy_disclosed),
       source,

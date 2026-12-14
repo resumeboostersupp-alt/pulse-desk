@@ -121,3 +121,18 @@ test("D5b: no stored price audit is a warning, not a silent pass", () => {
   assert.equal(a.findings.length, 1);
   assert.equal(a.findings[0].severity, "warn");
 });
+
+import { splitFactorAfter, onTodaysBasis } from "./split-after.ts";
+
+test("D6 (dataaudit4 M12): a House trade's stored price is put on today's share basis when a split came after it was read", () => {
+  // Read 2026-06-10 at $500; a 10-for-1 split on 2026-06-20; today $52: since the trade +4%, not -89.6%.
+  const splits = [{ day: "2026-06-20", factor: 10 }, { day: "2026-06-20", factor: 10 }, { day: "2025-01-02", factor: 2 }];
+  const f = splitFactorAfter(splits, "2026-06-10", "2026-12-14");
+  assert.equal(f, 10, "the same split listed twice (two stores) counts once; a split before the read is already in the close");
+  assert.ok(Math.abs(52 / onTodaysBasis(500, f)! - 1 - 0.04) < 1e-12);
+  // A reverse split (1-for-10, factor 0.1) and a split dated after today (announced) are handled.
+  assert.equal(splitFactorAfter([{ day: "2026-12-11", factor: 0.1 }, { day: "2027-01-05", factor: 2 }], "2026-12-01", "2026-12-14"), 0.1);
+  assert.equal(splitFactorAfter([], "2026-12-01", "2026-12-14"), 1);
+  assert.equal(splitFactorAfter(splits, null, "2026-12-14"), 1);
+  assert.equal(onTodaysBasis(null, 10), null);
+});
