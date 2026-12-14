@@ -1,0 +1,63 @@
+name: Market-hours refresh
+
+# Every 5 minutes on weekdays while the New York market can be open (assets2-b, 2026-12-14). Each run asks the site to
+# read the whole price board into its server's memory (/api/jobs?warm=1; it does nothing while the NYSE regular session
+# is closed, holidays included), then asks the fast lane's board addresses once so the hosting edge holds a fresh
+# shared copy (they answer "fast_lane_off" until REALTIME_FAST_LANE is on).
+#
+# It writes NOTHING to the database: a run at any minute leaves the database asleep. Writing jobs stay inside the
+# collector's ten-minute window (src/lib/tick-window.ts); the Watch job (collect.yml) records these runs for
+# Sources > Data status twice an hour, inside that window.
+#
+# The UTC hours cover both clocks: 9:30 AM to 4:00 PM New York is 14:30 to 21:00 UTC in winter and 13:30 to 20:00 in
+# summer, so the hours from 13 to 21 hold every open minute and the server skips the rest. GitHub may start a
+# scheduled run late (often several minutes, more at busy times) or drop one; nothing here depends on exact timing.
+# The repository is public, so Actions minutes are free; each run takes well under a minute.
+on:
+  schedule:
+    - cron: "*/5 13-20 * * 1-5"
+    - cron: "0,5 21 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: market-refresh
+  cancel-in-progress: true
+
+env:
+  SITE: https://pulse-desk-kappa-two.vercel.app
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Read the board into the server's memory (no database writes)
+        id: warm
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          code=$(curl -sS -o warm.json -w "%{http_code}" --max-time 150 -A "github-actions-refresh" \
+            -H "Authorization: Bearer $CRON_SECRET" "$SITE/api/jobs?warm=1" || echo 000)
+          head -c 800 warm.json 2>/dev/null; echo
+          ran=$(jq -r '.ran // false' warm.json 2>/dev/null || echo false)
+          echo "ran=$ran" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Market-hours refresh"
+            echo "HTTP $code. Database rows written: $(jq -r '.dbWrites // "unknown"' warm.json 2>/dev/null || echo unknown)."
+            echo '```'
+            head -c 800 warm.json 2>/dev/null
+            echo
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          test "$code" = "200"
+      - name: Ask the fast lane's shared board copies once
+        if: steps.warm.outputs.ran == 'true'
+        run: |
+          for b in all equity crypto futures fx; do
+            curl -sS -o /dev/null --max-time 60 -A "github-actions-refresh" \
+              -w "board=$b %{http_code} %{time_total}s edge=%header{x-vercel-cache}\n" \
+              "$SITE/api/quotes?board=$b" || echo "board=$b no answer"
+          done | tee -a "$GITHUB_STEP_SUMMARY"

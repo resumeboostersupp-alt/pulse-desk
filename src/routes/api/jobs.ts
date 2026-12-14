@@ -45,6 +45,12 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?marketstack=clear                   forgets "not on this plan" marks and pauses (after a plan change).
 //   /api/jobs?marketstack=accuracy-again          runs the accuracy comparison again from the start.
 //   /api/jobs?marketstack=history-again           puts every ticker whose history read came back empty or failed back in the queue.
+//   /api/jobs?warm=1[&force=1]                    the market-hours refresh (market-refresh.yml, every 5 minutes on
+//                                                  weekdays): reads the board into memory while the NYSE is open.
+//                                                  Writes nothing to the database (warm-refresh.server.ts).
+//   POST /api/jobs?actions=store                  keeps the repository's recent GitHub job runs (the Watch job posts
+//                                                  them) in kv "actions-runs" for Data status; refused outside the
+//                                                  database window so it never wakes the database (actions-runs.ts).
 //   POST /api/jobs?livecheck=store               keeps the live check's summary (scripts/smoke.mjs, live-check.yml) in kv
 //                                                  "live-check" after cleaning it (live-check.ts); at most 64 KB.
 // Every call needs CRON_SECRET as a bearer token, as /api/collect does; without the secret it only runs in development.
@@ -62,6 +68,27 @@ export const Route = createFileRoute("/api/jobs")({
     handlers: {
       POST: async ({ request }) => {
         if (!allowed(request)) return new Response("Not allowed", { status: 401 });
+        if (new URL(request.url).searchParams.get("actions") === "store") {
+          const { tickWindowOpen } = await import("@/lib/tick-window");
+          if (!tickWindowOpen(new Date())) return Response.json({ ok: false, stored: false, why: "outside the database window; the next Watch run stores it" }, { status: 409 });
+          const text = await request.text();
+          if (text.length > 64_000) return Response.json({ ok: false, error: "at most 64 KB" }, { status: 413 });
+          const { cleanActionsRuns, ACTIONS_RUNS_KEY } = await import("@/lib/actions-runs");
+          let log = null;
+          try {
+            log = cleanActionsRuns(JSON.parse(text), Date.now());
+          } catch {
+            log = null;
+          }
+          if (!log) return Response.json({ ok: false, error: "not a run list (gh run list --json workflowName,createdAt,status,conclusion,event,url)" }, { status: 400 });
+          try {
+            const sql = await (await import("@/lib/db")).getSql();
+            await sql`insert into kv (key, value, at) values (${ACTIONS_RUNS_KEY}, ${JSON.stringify(log)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+            return Response.json({ ok: true, stored: true, workflows: log.latest.length, refresh: log.refresh, rowsWritten: 1 });
+          } catch (error) {
+            return Response.json({ ok: false, error: error instanceof Error ? `${error.name}: ${error.message}` : String(error) }, { status: 500 });
+          }
+        }
         if (new URL(request.url).searchParams.get("livecheck") !== "store") return Response.json({ ok: false, error: "POST takes livecheck=store" }, { status: 400 });
         const text = await request.text();
         if (text.length > 64_000) return Response.json({ ok: false, error: "at most 64 KB" }, { status: 413 });
@@ -86,6 +113,10 @@ export const Route = createFileRoute("/api/jobs")({
         if (!allowed(request)) return new Response("Not allowed", { status: 401 });
         const params = new URL(request.url).searchParams;
         try {
+          if (params.get("warm") === "1") {
+            const { warmRefresh } = await import("@/lib/warm-refresh.server");
+            return Response.json(await warmRefresh(Date.now(), { force: params.get("force") === "1" }), { headers: { "cache-control": "no-store" } });
+          }
           if (params.get("plan")) {
             const { laneSteps, STEP_PLAN, SHARED_HOSTS, LANE_ROLE, laneReach, hostOwner } = await import("@/lib/jobs/lanes");
             const order = Object.keys(STEP_PLAN);
