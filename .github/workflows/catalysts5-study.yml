@@ -1,0 +1,56 @@
+name: Catalysts5 explosion study
+
+# catalysts5 (research/catalysts5-study.md; register 2026-12-14-catalysts5-explosion-precursors-history,
+# 2026-12-14-catalysts5-setup-lift-history and their two addenda). Reads the deployed stores through the site's own
+# authenticated job route (/api/jobs?catalysts5=status|part, the CRON_SECRET the Watch already uses) and scores them
+# HERE, in the runner. No outside host is asked by this job. The fetched parts are raw store rows: they are never
+# uploaded as artifacts (Marketstack and Tiingo licences; this repository is public) and are deleted at the end. Only
+# the aggregate results file src/lib/catalysts5/study-results.ts is kept, and committed (which redeploys) when asked.
+# The registered tests are judged on the FIRST complete run; a later run on a wider sample needs a NEW register entry.
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: "Commit src/lib/catalysts5/study-results.ts to main when scored"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: catalysts5-study
+  cancel-in-progress: false
+
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      SITE: https://pulse-desk-kappa-two.vercel.app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Read the stores through the site's job route
+        run: node --experimental-strip-types scripts/catalysts5-study.mjs fetch "$RUNNER_TEMP/c5parts"
+      - name: Score in the runner
+        run: node --max-old-space-size=12000 --experimental-strip-types scripts/catalysts5-study.mjs score "$RUNNER_TEMP/c5parts"
+      - name: Delete the raw parts
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/c5parts"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: catalysts5-study-results
+          path: src/lib/catalysts5/study-results.ts
+      - name: Commit the results when asked
+        if: ${{ inputs.commit }}
+        run: |
+          if git diff --quiet -- src/lib/catalysts5/study-results.ts; then echo "The results file did not change."; exit 0; fi
+          git config user.name "pulse-desk-bot"
+          git config user.email "pulse-desk-bot@users.noreply.github.com"
+          git add src/lib/catalysts5/study-results.ts
+          git commit -m "Score the catalysts5 explosion study (catalysts5)"
+          git push
