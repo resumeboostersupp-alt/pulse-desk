@@ -11,11 +11,11 @@ export type StoredStudy =
   | (StudyResults & { ranAt: string; commit: string | null; registerHash: string; dataHash: string; parts: number; congressMatched: number });
 
 /** The upcoming-calendar kinds the tab lists for a company (catalysts.ts kinds plus catalysts5's own). */
-export type CompanyKind = "earnings" | "lockup" | "trial" | "split" | "ex-dividend" | "dividend-pay" | "fda-adcomm";
+export type CompanyKind = "earnings" | "lockup" | "ipo" | "trial" | "split" | "ex-dividend" | "dividend-pay" | "fda-adcomm";
 
 /** Which study type, if any, an upcoming company kind maps to. */
 export const KIND_TO_TYPE: Record<CompanyKind, EventType | null> = {
-  earnings: "earnings", lockup: null, trial: null, split: "reverse-split", "ex-dividend": null, "dividend-pay": null, "fda-adcomm": null,
+  earnings: "earnings", lockup: null, ipo: null, trial: null, split: "reverse-split", "ex-dividend": null, "dividend-pay": null, "fda-adcomm": null,
 };
 
 /** Which study type an identified catalyst (catalyst-id) maps to; null when the stores date no such history. */
