@@ -161,7 +161,7 @@ export const SHARES = {
 } as const;
 export const DIRECTORY_SHARE = 0.01;
 export const MISC_SHARE = 0.03;
-export function planBudget(plan: string | null | undefined, model: CostModel, counts: { us: number; world: number; histTodo?: number | null }): Budget {
+export function planBudget(plan: string | null | undefined, model: CostModel, counts: { us: number; world: number; histTodo?: number | null; rotate?: number | null }): Budget {
   const cap = capsFor(plan).perMonth;
   const us = Math.max(0, Math.floor(counts.us));
   const world = Math.max(0, Math.floor(counts.world));
@@ -183,7 +183,9 @@ export function planBudget(plan: string | null | undefined, model: CostModel, co
   } else {
     lanes.daily = Math.floor(cap * share.daily);
     dailyNames = Math.max(0, Math.min(us, Math.floor(lanes.daily / SESSIONS_A_MONTH) - world));
-    catchupNames = us - dailyNames;
+    // With the whole universe (marketstack3 b) the rotation asks only for listings no free source prices each day.
+    const rotating = counts.rotate != null;
+    catchupNames = rotating ? Math.max(0, Math.floor(counts.rotate ?? 0)) : us - dailyNames;
     // The lane marked null takes what the others leave, so the whole stop is planned for.
     if (phase === "backfill") {
       lanes.catchup = catchupNames ? Math.floor(cap * SHARES.backfill.catchup) : 0;
@@ -206,7 +208,7 @@ export function planBudget(plan: string | null | undefined, model: CostModel, co
       ? !us
         ? "The work list is not built yet, so no US listing is updated."
         : catchupNames
-          ? `${n(dailyNames)} of ${n(us)} US listings (the most traded) and all ${world} foreign listings get a new end-of-day price after every session; the other ${n(catchupNames)} US listings are updated in rotation, each about once every ${every} sessions` +
+          ? `${n(dailyNames)} of ${n(us)} US listings (the most traded) and all ${world} foreign listings get a new end-of-day price after every session; ${counts.rotate != null ? `the ${n(catchupNames)} listings no free source prices each day (US OTC and foreign) are updated in rotation` : `the other ${n(catchupNames)} US listings are updated in rotation`}, each about once every ${every} sessions` +
             (phase === "backfill" ? `. That is the split while the 15-year history is still being fetched (${todo == null ? "not counted yet" : `${n(todo)} tickers to go, about ${months} month${months === 1 ? "" : "s"} at ${n(historyTickersAMonth)} a month`}); once it is done the daily group grows to about ${n(Math.max(0, Math.min(us, Math.floor((cap * SHARES.steady.daily) / SESSIONS_A_MONTH) - world)))}.` : ".")
           : `All ${n(us)} US listings and all ${world} foreign listings get a new end-of-day price after every session.`
       : `All ${n(us)} US listings and ${world} foreign listings get a new end-of-day price after every session.`;
@@ -676,7 +678,8 @@ export type State = {
   /** Endpoints the plan refused (403): written down with the day, never asked again. */
   restricted: Record<string, string>;
   dir: { month: string | null; stage: "exchanges" | "tickers" | "done"; offset: number; tickers: number; us: number; exchanges: number; exRetry: string | null; exNote: string | null };
-  queue: { builtAt: string | null; us: number; world: number; rankedAt: string | null; histTodo: number | null };
+  /** extra: listings from the whole universe after the site's own (marketstack3 b); rotate: those no free source prices daily (null: not known yet). */
+  queue: { builtAt: string | null; us: number; world: number; rankedAt: string | null; histTodo: number | null; extra?: number; rotate?: number | null };
   history: { stored: number; empty: number; failed: number; emptyRun: number; retried: number };
   misc: { day: Record<string, string>; bad: string[]; commodityAt: number; histCursor: number };
   acc: { pos: number; pausedUntil: string | null; at: string | null };

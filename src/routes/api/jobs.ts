@@ -46,6 +46,12 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?marketstack=clear                   forgets "not on this plan" marks and pauses (after a plan change).
 //   /api/jobs?marketstack=accuracy-again          runs the accuracy comparison again from the start.
 //   /api/jobs?marketstack=history-again           puts every ticker whose history read came back empty or failed back in the queue.
+//   /api/jobs?universe=run                        one pass of the whole-universe step (universe-wide.server.ts): the list of
+//                                                  every stock from Marketstack's directory and the site's own, the nightly
+//                                                  scans' closes, Yahoo's batched daily read (stops for the day on a refusal),
+//                                                  and Marketstack's rotation told which listings no free source prices.
+//   /api/jobs?universe=status                     counts by venue, prices and their age; touches nothing.
+//   /api/jobs?mode=universe-on|universe-off       switches that step (on unless switched off).
 //   POST /api/jobs?livecheck=store               keeps the live check's summary (scripts/smoke.mjs, live-check.yml) in kv
 //                                                  "live-check" after cleaning it (live-check.ts); at most 64 KB.
 // Every call needs CRON_SECRET as a bearer token, as /api/collect does; without the secret it only runs in development.
@@ -141,6 +147,24 @@ export const Route = createFileRoute("/api/jobs")({
             const [{ getSql }, { setMarketstackMode }] = await Promise.all([import("@/lib/db"), import("@/lib/marketstack.server")]);
             const state = await setMarketstackMode(await getSql(), modeArg === "marketstack-on");
             return Response.json({ ok: true, marketstack: { on: state.on, plan: state.plan, countedPer: state.cost, steps: state.steps } });
+          }
+          if (modeArg === "universe-on" || modeArg === "universe-off") {
+            const [{ getSql }, { setUniverseMode }] = await Promise.all([import("@/lib/db"), import("@/lib/universe-wide.server")]);
+            const state = await setUniverseMode(await getSql(), modeArg === "universe-on");
+            return Response.json({ ok: true, universe: { on: state.on } });
+          }
+          const uw = params.get("universe");
+          if (uw) {
+            const started = Date.now();
+            const [{ getSql }, u, { TICK_MS }] = await Promise.all([import("@/lib/db"), import("@/lib/universe-wide.server"), import("@/lib/function-limits")]);
+            const sql = await getSql();
+            if (uw === "run") {
+              const run = await u.runUniverse(sql, { until: started + Math.min(TICK_MS, 240_000) });
+              await (await import("@/lib/net-meter")).flushNetMeter(sql).catch(() => 0);
+              return Response.json({ ok: !/failed|stopped/.test(run.note), note: run.note, ms: Date.now() - started });
+            }
+            if (uw === "status") return Response.json({ ok: true, ...(await u.universeHealth(sql)) });
+            return Response.json({ ok: false, error: "universe is one of run, status" }, { status: 400 });
           }
           const ms = params.get("marketstack");
           if (ms) {

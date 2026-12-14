@@ -85,5 +85,21 @@ export const searchUniverse = createServerFn({ method: "POST" })
       new Promise<[]>((resolve) => setTimeout(() => resolve([]), 3000)),
     ]);
     const more = coins.filter((c) => !onBoard.has(c.id)).map((c) => ({ id: c.id, symbol: c.symbol, name: c.name, kind: "crypto" as const, group: "Coinbase" }));
-    return searchEverything(q, universe.markets, [...BOARD_MARKETS, ...more], directory.rows, 15);
+    const hits = searchEverything(q, universe.markets, [...BOARD_MARKETS, ...more], directory.rows, 15);
+    if (hits.length >= 15) return hits;
+    // Every other stock (marketstack3 b): US OTC markets and foreign exchanges, from the whole-universe store.
+    try {
+      const [{ getSql }, { searchWide }, { VENUE_LABEL }] = await Promise.all([import("@/lib/db"), import("@/lib/universe-wide.server"), import("@/lib/universe-wide")]);
+      const seen = new Set(hits.map((h) => h.s.toUpperCase()));
+      const wide = await Promise.race([searchWide(await getSql(), q, 15), new Promise<[]>((resolve) => setTimeout(() => resolve([]), 3000))]);
+      for (const w of wide) {
+        if (hits.length >= 15) break;
+        if (seen.has(w.symbol.toUpperCase())) continue;
+        seen.add(w.symbol.toUpperCase());
+        hits.push({ s: w.symbol, n: w.name, sec: VENUE_LABEL[w.venue], ind: w.country && w.country !== "US" ? w.country : "", cap: 0, k: "equity" });
+      }
+    } catch {
+      /* the site's own lists only */
+    }
+    return hits;
   });

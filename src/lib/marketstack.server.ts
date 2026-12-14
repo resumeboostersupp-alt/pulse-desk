@@ -319,12 +319,15 @@ async function worldSymbols(deps: MsDeps): Promise<readonly string[]> {
 
 /** The history counters, from the table itself (a reset or a rebuilt list changes them; a running tally would drift). */
 async function recount(sql: Sql, s: State): Promise<void> {
-  const [r] = await sql<{ todo: number; stored: number; empty: number; failed: number }>`
+  const [r] = await sql<{ todo: number; stored: number; empty: number; failed: number; free: number; extra: number }>`
     select count(*) filter (where hist_status = 'todo')::int as todo, count(*) filter (where hist_status = 'stored')::int as stored,
-           count(*) filter (where hist_status = 'empty')::int as empty, count(*) filter (where hist_status = 'failed')::int as failed
+           count(*) filter (where hist_status = 'empty')::int as empty, count(*) filter (where hist_status = 'failed')::int as failed,
+           count(*) filter (where free_daily and rank > 0)::int as free, count(*) filter (where rank > 0)::int as extra
     from marketstack_queue where rank < 1000000`;
   if (!r) return;
   s.queue.histTodo = Number(r.todo);
+  // Listings the catch-up rotation asks for: those no free source prices daily (all of them until the universe step has run).
+  s.queue.rotate = Number(r.free) > 0 ? Math.max(0, Number(r.extra) - Number(r.free)) : null;
   s.history = { ...s.history, stored: Number(r.stored), empty: Number(r.empty), failed: Number(r.failed) };
 }
 
@@ -346,7 +349,19 @@ export async function buildQueue(sql: Sql, s: State, deps: MsDeps = {}): Promise
   // `ms` is the spelling asked for (askForms: "BRK-B", "SHEL.L"); `symbol` stays the site's own name for the listing.
   const ranked = rankQueue(seeds).map((r, i) => ({ symbol: r.symbol, ms: askForms(r.symbol, "us")[0], scope: "us", kind: r.kind, etf: r.etf, site: r.site, rank: i + 1 }));
   const world = (await worldSymbols(deps)).map((w) => w.toUpperCase()).filter((w) => cleanSymbol(w)).map((w) => ({ symbol: w, ms: askForms(w, "world")[0], scope: "world", kind: "s", etf: false, site: true, rank: 0 }));
-  const all = [...world, ...ranked];
+  // Every other listing of the site's whole universe (universe-wide.ts, marketstack3 stage b): US OTC names, then
+  // foreign listings, after the site's own list, so the history of the site's own list is read first. A foreign one is
+  // scope "world" with a rank above 0 (the 60 foreign listings asked every session keep rank 0).
+  const taken = new Set([...ranked.map((r) => r.symbol), ...world.map((w) => w.symbol)]);
+  const extraRows = await sql<{ symbol: string; ms_symbol: string; venue: string }>`select symbol, ms_symbol, venue from universe_names where venue <> 'listed' order by case venue when 'otc' then 0 else 1 end, symbol`.catch(() => [] as Array<{ symbol: string; ms_symbol: string; venue: string }>);
+  const extras: typeof ranked = [];
+  for (const e of extraRows) {
+    const symbol = toMs(e.symbol);
+    if (!cleanSymbol(symbol) || taken.has(symbol)) continue;
+    taken.add(symbol);
+    extras.push({ symbol, ms: e.venue === "otc" ? askForms(symbol, "us")[0] : e.ms_symbol.toUpperCase(), scope: e.venue === "otc" ? "us" : "world", kind: "s", etf: false, site: false, rank: ranked.length + extras.length + 1 });
+  }
+  const all = [...world, ...ranked, ...extras];
   // In the statement below: a spelling that already brought a history is kept. A changed spelling takes back an
   // "empty" or "failed" verdict reached under the old one, and lets a listing with no price yet be asked for again.
   for (let i = 0; i < all.length; i += 2000) {
@@ -361,11 +376,11 @@ export async function buildQueue(sql: Sql, s: State, deps: MsDeps = {}): Promise
         scope = excluded.scope, kind = excluded.kind, etf = excluded.etf, site = excluded.site, rank = excluded.rank`;
   }
   // A listing that left the master keeps its stored rows; it only stops being asked about.
-  await sql`update marketstack_queue set rank = 1000000 + rank where scope = 'us' and rank < 1000000 and not (symbol = any(${ranked.map((r) => r.symbol)}::text[]))`;
+  await sql`update marketstack_queue set rank = 1000000 + rank where rank > 0 and rank < 1000000 and not (symbol = any(${[...ranked, ...extras].map((r) => r.symbol)}::text[]))`;
   if (ranked.length) await sql`update marketstack_tickers t set in_master = exists (select 1 from marketstack_queue q where q.symbol = t.symbol and q.scope = 'us' and q.rank < 1000000) where t.us`;
-  s.queue = { builtAt: new Date(now).toISOString(), us: ranked.length, world: world.length, rankedAt: [...kept.values()].some((v) => v != null) ? new Date(now).toISOString() : s.queue.rankedAt, histTodo: s.queue.histTodo };
+  s.queue = { ...s.queue, builtAt: new Date(now).toISOString(), us: ranked.length, world: world.length, extra: extras.length, rankedAt: [...kept.values()].some((v) => v != null) ? new Date(now).toISOString() : s.queue.rankedAt, histTodo: s.queue.histTodo };
   await recount(sql, s);
-  return `work list built: ${ranked.length} US listings (${ranked.filter((r) => r.site).length} the site already scans; ${left} left out as not a plain symbol) and ${world.length} foreign listings`;
+  return `work list built: ${ranked.length} US listings (${ranked.filter((r) => r.site).length} the site already scans; ${left} left out as not a plain symbol) and ${world.length} foreign listings${extras.length ? `, then ${extras.length} more from the whole universe (US OTC markets and foreign exchanges)` : ""}`;
 }
 
 /** One page of exchanges into the table. When rows came but none could be read, the row's field NAMES are kept as the note. */
@@ -507,8 +522,8 @@ async function eodLane(c: Ctx, until: number, lane: "daily" | "catchup", target:
   let stop: string | null = null;
   while (until - now() >= STEP_FLOOR_MS) {
     const due = lane === "daily"
-      ? await sql<{ symbol: string; ms_symbol: string; eod_day: string | null; scope?: string }>`select symbol, ms_symbol, scope, eod_day::text as eod_day from marketstack_queue where (scope = 'world' or (scope = 'us' and rank <= ${budget.dailyNames})) and (eod_asked is null or eod_asked <= ${cutoff}::date) order by rank, symbol limit ${MAX_SYMBOLS}`
-      : await sql<{ symbol: string; ms_symbol: string; eod_day: string | null; scope?: string }>`select symbol, ms_symbol, scope, eod_day::text as eod_day from marketstack_queue where scope = 'us' and rank > ${budget.dailyNames} and rank < 1000000 and (eod_asked is null or eod_asked <= ${cutoff}::date) order by eod_asked nulls first, rank limit ${MAX_SYMBOLS}`;
+      ? await sql<{ symbol: string; ms_symbol: string; eod_day: string | null; scope?: string }>`select symbol, ms_symbol, scope, eod_day::text as eod_day from marketstack_queue where ((scope = 'world' and rank = 0) or (scope = 'us' and rank <= ${budget.dailyNames})) and (eod_asked is null or eod_asked <= ${cutoff}::date) order by rank, symbol limit ${MAX_SYMBOLS}`
+      : await sql<{ symbol: string; ms_symbol: string; eod_day: string | null; scope?: string }>`select symbol, ms_symbol, scope, eod_day::text as eod_day from marketstack_queue where ((scope = 'us' and rank > ${budget.dailyNames}) or (scope = 'world' and rank > 0)) and rank < 1000000 and not free_daily and (eod_asked is null or eod_asked <= ${cutoff}::date) order by eod_asked nulls first, rank limit ${MAX_SYMBOLS}`;
     if (!due.length) break;
     // The window: back to the oldest stored day among them, never more than 7 sessions (daily) or the lane's turn.
     const oldest = due.map((d) => d.eod_day?.slice(0, 10)).filter((d): d is string => !!d).sort()[0];

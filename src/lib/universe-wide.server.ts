@@ -1,0 +1,321 @@
+// Every stock, server side (marketstack3 stage b; rules and sources in universe-wide.ts). Behind /api/jobs
+// (CRON_SECRET): /api/jobs?universe=run (one pass), ?universe=status, and ?mode=universe-on|universe-off.
+//
+// ONE PASS, in order, each bounded:
+//   build    once a UTC day, no outside request: Marketstack's stored directory (marketstack_tickers) and the site's
+//            own US directory into universe_names. Prices already stored are kept.
+//   scan     no outside request: the nightly Yahoo scans' closes (kv "day-quotes") onto their rows.
+//   yahoo    query1.finance.yahoo.com/v7/finance/spark, 20 symbols a request (range 5d, interval 1d), ONE request at a
+//            time with a gap, at most YAHOO_DAILY_MAX requests a UTC day, each listing asked at most once a session.
+//            A 403, 418, 429, 451, a redirect or a web page in place of JSON stops the reader for the New York day
+//            (kv "universe-wide-state" pausedDay), and the nightly wider scan's own Yahoo pause is honoured too: no
+//            retry, no other client, no other host.
+//   rotate   no outside request: Marketstack's newest stored close onto rows no free source prices, and
+//            marketstack_queue.free_daily set, so Marketstack's catch-up rotation asks only for those.
+import type { Sql } from "./db.ts";
+import { lastClosedSession, newYorkNow, sessionsBetween } from "./nyse-calendar.ts";
+import {
+  YAHOO_BATCH, YAHOO_DAILY_MAX, YAHOO_TRIES, buildUniverse, cleanWideQuery, freshnessText, parseSparkDaily, sessionsOld, venueCounts,
+  type DirTickerRow, type PriceSource, type Venue, type WideQuery,
+} from "./universe-wide.ts";
+
+export const STATE_KEY = "universe-wide-state";
+const WIDE_SCAN_KEY = "screen-wide";
+const YAHOO_HOST = "query1.finance.yahoo.com";
+const HEADERS = { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" };
+const REFUSED = new Set([403, 418, 429, 451]);
+const GAP_MS = 500;
+const FLOOR_MS = 12_000;
+
+export type UniverseState = {
+  on: boolean;
+  builtDay: string | null;
+  counts: { listed: number; otc: number; foreign: number; yahooAskable: number; total: number } | null;
+  pausedDay: string | null;
+  pauseWhy: string | null;
+  today: { day: string; requests: number; priced: number; missed: number };
+  note: string | null;
+  updatedAt: string | null;
+};
+export const newUniverseState = (): UniverseState => ({ on: true, builtDay: null, counts: null, pausedDay: null, pauseWhy: null, today: { day: "", requests: 0, priced: 0, missed: 0 }, note: null, updatedAt: null });
+
+type Fetcher = (url: string, init: { headers: Record<string, string>; signal: AbortSignal }) => Promise<Response>;
+export type UniverseDeps = { fetch?: Fetcher; now?: () => number; gapMs?: number; listed?: () => Promise<Array<{ symbol: string; name: string }>> };
+
+const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
+const sleep = (ms: number) => (ms > 0 ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve());
+const dayOf = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+export async function readUniverseState(sql: Sql): Promise<UniverseState> {
+  const [row] = await sql<{ value: unknown }>`select value from kv where key = ${STATE_KEY}`.catch(() => []);
+  const kept = row ? asJson<Partial<UniverseState>>(row.value) : {};
+  const d = newUniverseState();
+  return { ...d, ...kept, today: { ...d.today, ...(kept.today ?? {}) } };
+}
+async function saveState(sql: Sql, s: UniverseState, now: number): Promise<void> {
+  s.updatedAt = new Date(now).toISOString();
+  await sql`insert into kv (key, value, at) values (${STATE_KEY}, ${JSON.stringify(s)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+}
+export async function setUniverseMode(sql: Sql, on: boolean, now: number = Date.now()): Promise<UniverseState> {
+  const s = await readUniverseState(sql);
+  s.on = on;
+  await saveState(sql, s, now);
+  return s;
+}
+
+async function listedRows(sql: Sql, deps: UniverseDeps): Promise<Array<{ symbol: string; name: string }>> {
+  if (deps.listed) return deps.listed();
+  const [{ readDirectory }, { pageSymbol }] = await Promise.all([import("./symbol-master.server.ts"), import("./listed-directory.ts")]);
+  const dir = await readDirectory(sql);
+  return dir.rows.map((t) => ({ symbol: pageSymbol(t[0]), name: t[1] }));
+}
+
+/** The universe rows, rebuilt from the two stored directories. No outside request. */
+export async function buildUniverseStore(sql: Sql, s: UniverseState, deps: UniverseDeps = {}): Promise<string> {
+  const now = (deps.now ?? Date.now)();
+  const dir = await sql<{ symbol: string; mic: string; name: string; country_code: string | null; us: boolean; has_eod: boolean | null }>`select symbol, mic, name, country_code, us, has_eod from marketstack_tickers`;
+  const rows = buildUniverse(await listedRows(sql, deps), dir.map((r): DirTickerRow => ({ symbol: r.symbol, mic: r.mic, name: r.name, countryCode: r.country_code, us: r.us, hasEod: r.has_eod })));
+  for (let i = 0; i < rows.length; i += 2000) {
+    await sql`
+      insert into universe_names (symbol, ms_symbol, name, mic, country, venue, yahoo)
+      select r.symbol, r."msSymbol", r.name, r.mic, r.country, r.venue, r.yahoo from jsonb_to_recordset(${JSON.stringify(rows.slice(i, i + 2000))}::jsonb) as r(symbol text, "msSymbol" text, name text, mic text, country text, venue text, yahoo text)
+      on conflict (symbol) do update set ms_symbol = excluded.ms_symbol, name = excluded.name, mic = excluded.mic, country = excluded.country, venue = excluded.venue,
+        yahoo_tries = case when universe_names.yahoo is distinct from excluded.yahoo then 0 else universe_names.yahoo_tries end, yahoo = excluded.yahoo`;
+  }
+  s.builtDay = dayOf(now);
+  s.counts = venueCounts(rows);
+  return `universe built: ${rows.length.toLocaleString("en-US")} listings (${s.counts.listed.toLocaleString("en-US")} on US exchanges, ${s.counts.otc.toLocaleString("en-US")} on US OTC markets, ${s.counts.foreign.toLocaleString("en-US")} outside the US; ${s.counts.yahooAskable.toLocaleString("en-US")} in a spelling Yahoo carries)`;
+}
+
+/** The nightly scans' closes onto their rows (kv "day-quotes"). No outside request. */
+export async function copyScanCloses(sql: Sql): Promise<number> {
+  const [row] = await sql<{ value: unknown }>`select value from kv where key = 'day-quotes'`.catch(() => []);
+  if (!row) return 0;
+  const v = asJson<{ day?: string; rows?: Record<string, [number, number | null, number | null]> }>(row.value);
+  if (!v?.day || !v.rows) return 0;
+  const list = Object.entries(v.rows).filter(([, q]) => Array.isArray(q) && q[0] > 0).map(([symbol, q]) => ({ symbol, close: q[0], prev: q[1] }));
+  let n = 0;
+  for (let i = 0; i < list.length; i += 2000) {
+    const got = await sql<{ symbol: string }>`
+      update universe_names u set price = r.close, prev_close = r.prev, price_day = ${v.day}::date, price_source = 'yahoo-scan', read_at = now(), yahoo_tries = 0
+      from jsonb_to_recordset(${JSON.stringify(list.slice(i, i + 2000))}::jsonb) as r(symbol text, close float8, prev float8)
+      where u.symbol = r.symbol and (u.price_day is null or u.price_day <= ${v.day}::date) returning u.symbol`;
+    n += got.length;
+  }
+  return n;
+}
+
+/** Yahoo's batched daily read for every listing it carries, oldest-priced first, within the day's request ceiling. */
+export async function readYahooWide(sql: Sql, s: UniverseState, until: number, deps: UniverseDeps = {}): Promise<string | null> {
+  const now = deps.now ?? Date.now;
+  const nyDay = newYorkNow(now()).day;
+  if (s.pausedDay === nyDay) return `Yahoo read paused today: ${s.pauseWhy ?? "refused"}`;
+  const [wide] = await sql<{ paused: string | null }>`select value->>'pausedDay' as paused from kv where key = ${WIDE_SCAN_KEY}`.catch(() => []);
+  if (wide?.paused === nyDay) return "Yahoo read waits: the nightly wider scan has a Yahoo refusal on record today";
+  const today = dayOf(now());
+  if (s.today.day !== today) s.today = { day: today, requests: 0, priced: 0, missed: 0 };
+  // Asked once a session: an hour after the US close the session's bars are in (a foreign listing's are long since).
+  const target = lastClosedSession(now(), 60);
+  const fetcher: Fetcher = deps.fetch ?? ((url, init) => fetch(url, init));
+  let asked = 0;
+  let priced = 0;
+  let missed = 0;
+  let stop: string | null = null;
+  let lastAt = 0;
+  while (until - now() >= FLOOR_MS && s.today.requests < YAHOO_DAILY_MAX) {
+    const batch = await sql<{ symbol: string; yahoo: string; tries: number }>`
+      select symbol, yahoo, yahoo_tries as tries from universe_names
+      where yahoo is not null and yahoo_tries < ${YAHOO_TRIES} and (price_day is null or price_day < ${target}::date) and (yahoo_asked is null or yahoo_asked < ${target}::date)
+      order by case venue when 'listed' then 0 when 'otc' then 1 else 2 end, yahoo_asked nulls first, symbol limit ${YAHOO_BATCH}`;
+    if (!batch.length) break;
+    const gap = deps.gapMs ?? GAP_MS;
+    if (lastAt && gap > 0) await sleep(lastAt + gap - Date.now());
+    lastAt = Date.now();
+    s.today.requests++;
+    asked += batch.length;
+    let res: Response;
+    try {
+      res = await fetcher(`https://${YAHOO_HOST}/v7/finance/spark?symbols=${batch.map((b) => encodeURIComponent(b.yahoo)).join(",")}&range=5d&interval=1d`, { headers: HEADERS, signal: AbortSignal.timeout(15_000) });
+    } catch {
+      stop = "Yahoo did not answer";
+      break;
+    }
+    const type = res.headers.get("content-type") ?? "";
+    if (REFUSED.has(res.status) || (res.status >= 300 && res.status < 400) || (res.status === 200 && /text\/html/i.test(type))) {
+      await res.body?.cancel().catch(() => undefined);
+      s.pausedDay = nyDay;
+      s.pauseWhy = `${YAHOO_HOST} answered ${res.status}${/text\/html/i.test(type) ? " (a web page)" : ""}`;
+      stop = `stopped for today: ${s.pauseWhy}`;
+      break;
+    }
+    if (res.status !== 200) {
+      await res.body?.cancel().catch(() => undefined);
+      stop = `Yahoo answered ${res.status}`;
+      break;
+    }
+    const got = parseSparkDaily(await res.json().catch(() => null));
+    const hits = batch.flatMap((b) => {
+      const g = got.get(b.yahoo.toUpperCase());
+      return g ? [{ symbol: b.symbol, close: g.close, prev: g.prev, day: g.day }] : [];
+    });
+    const misses = batch.filter((b) => !got.has(b.yahoo.toUpperCase())).map((b) => b.symbol);
+    if (hits.length) {
+      await sql`
+        update universe_names u set price = r.close, prev_close = r.prev, price_day = r.day::date, price_source = 'yahoo-wide', read_at = now(), yahoo_tries = 0, yahoo_asked = ${target}::date
+        from jsonb_to_recordset(${JSON.stringify(hits)}::jsonb) as r(symbol text, close float8, prev float8, day text)
+        where u.symbol = r.symbol and (u.price_day is null or u.price_day <= r.day::date)`;
+      // A listing whose newest bar is older than its stored one is still marked asked this session.
+      await sql`update universe_names set yahoo_asked = ${target}::date where symbol = any(${hits.map((h) => h.symbol)}::text[])`;
+    }
+    if (misses.length) await sql`update universe_names set yahoo_tries = yahoo_tries + 1, yahoo_asked = ${target}::date where symbol = any(${misses}::text[])`;
+    priced += hits.length;
+    missed += misses.length;
+  }
+  s.today.priced += priced;
+  s.today.missed += missed;
+  if (!asked && !stop) return null;
+  return `Yahoo daily read: ${asked.toLocaleString("en-US")} listings asked, ${priced.toLocaleString("en-US")} priced, ${missed.toLocaleString("en-US")} with no answer (${s.today.requests.toLocaleString("en-US")} of ${YAHOO_DAILY_MAX.toLocaleString("en-US")} requests today)${stop ? `; ${stop}` : ""}`;
+}
+
+/** Marketstack's stored closes onto rows no free source prices, and the rotation told which listings to skip. No outside request. */
+export async function syncRotation(sql: Sql, now: number): Promise<string> {
+  const target = lastClosedSession(now, 60);
+  const msPriced = await sql<{ symbol: string }>`
+    update universe_names u set price = e.close, prev_close = null, price_day = e.day, price_source = 'marketstack', read_at = now()
+    from (select distinct on (symbol) symbol, day, close from marketstack_eod where day >= current_date - 40 order by symbol, day desc) e
+    where e.symbol = replace(u.symbol, '-', '.') and (u.yahoo is null or u.yahoo_tries >= ${YAHOO_TRIES}) and (u.price_day is null or e.day > u.price_day)
+    returning u.symbol`.catch(() => [] as Array<{ symbol: string }>);
+  // Free daily: a Yahoo close no more than ten days old, and Yahoo still answers for it. Two joins, no per-row lookup.
+  const freeWhere = `u.price_source like 'yahoo%' and u.yahoo_tries < ${YAHOO_TRIES} and u.price_day >= '${target}'::date - 10`;
+  await sql.query(`update marketstack_queue set free_daily = false where free_daily and symbol not in (select replace(u.symbol, '-', '.') from universe_names u where ${freeWhere})`, []).catch(() => undefined);
+  await sql.query(`update marketstack_queue q set free_daily = true from universe_names u where replace(u.symbol, '-', '.') = q.symbol and not q.free_daily and ${freeWhere}`, []).catch(() => undefined);
+  const free = await sql<{ n: number }>`select count(*) filter (where free_daily)::int as n from marketstack_queue`.catch(() => [{ n: 0 }]);
+  return `rotation: ${Number(free[0]?.n ?? 0).toLocaleString("en-US")} listings priced daily by a free source (Marketstack's rotation skips them); ${msPriced.length.toLocaleString("en-US")} rows took Marketstack's close`;
+}
+
+export type UniverseRun = { note: string; state: UniverseState };
+export async function runUniverse(sql: Sql, opts: { until: number; deps?: UniverseDeps }): Promise<UniverseRun> {
+  const deps = opts.deps ?? {};
+  const now = deps.now ?? Date.now;
+  const s = await readUniverseState(sql);
+  if (!s.on) return { note: "universe off (switch on with /api/jobs?mode=universe-on)", state: s };
+  const notes: string[] = [];
+  try {
+    if (s.builtDay !== dayOf(now())) notes.push(await buildUniverseStore(sql, s, deps));
+    const scan = await copyScanCloses(sql);
+    if (scan) notes.push(`${scan.toLocaleString("en-US")} closes from the nightly scans`);
+    const y = await readYahooWide(sql, s, opts.until, deps);
+    if (y) notes.push(y);
+    notes.push(await syncRotation(sql, now()));
+    s.note = null;
+  } catch (e) {
+    s.note = e instanceof Error ? e.message.slice(0, 200) : "unknown";
+    notes.push(`failed: ${s.note}`);
+  }
+  await saveState(sql, s, now());
+  return { note: `universe: ${notes.join("; ")}`, state: s };
+}
+
+// ------------------------------------------------------------------ what pages read (no outside request)
+export type WideRow = { symbol: string; name: string; venue: Venue; mic: string; country: string | null; price: number | null; change: number | null; day: string | null; source: PriceSource | null; fresh: string; noFree: boolean };
+export type WidePage = { rows: WideRow[]; total: number; page: number; pages: number; pageSize: number; counts: Record<string, number>; countries: Array<{ country: string; n: number }>; lastSession: string; everySessions: number | null };
+
+async function displayGate(sql: Sql): Promise<{ shown: boolean; every: number | null }> {
+  try {
+    const m = await import("./marketstack.server.ts");
+    const [s, acc] = await Promise.all([m.readState(sql), m.readAccuracy(sql)]);
+    const { gate, planBudget } = await import("./marketstack.ts");
+    return { shown: gate("close", s?.display ?? "on", acc).shown, every: s ? planBudget(s.plan, s.cost, s.queue).catchupEverySessions : null };
+  } catch {
+    return { shown: false, every: null };
+  }
+}
+
+let countriesMemo: { at: number; rows: Array<{ country: string; n: number }>; counts: Record<string, number> } | null = null;
+
+/** One page of every listing, filtered by text, venue, country and price; each row with its price's source and age. */
+export async function wideDirectory(sql: Sql, input: Partial<Record<keyof WideQuery, unknown>> | null | undefined, now: number = Date.now()): Promise<WidePage> {
+  const q = cleanWideQuery(input);
+  const g = await displayGate(sql);
+  const last = lastClosedSession(now, 15);
+  if (!countriesMemo || now - countriesMemo.at > 30 * 60_000) {
+    const [rows, counts] = await Promise.all([
+      sql<{ country: string; n: number }>`select coalesce(country, '') as country, count(*)::int as n from universe_names group by 1 order by 2 desc`,
+      sql<{ venue: string; n: number }>`select venue, count(*)::int as n from universe_names group by 1`,
+    ]);
+    countriesMemo = { at: now, rows: rows.filter((r) => r.country).map((r) => ({ country: r.country, n: Number(r.n) })), counts: Object.fromEntries(counts.map((c) => [c.venue, Number(c.n)])) };
+  }
+  const text = q.q.toLowerCase();
+  const upper = q.q.toUpperCase();
+  // The price filter reads only prices a page may show (a Marketstack close only once it has passed its comparison).
+  const shownPrice = g.shown ? "price" : "case when price_source = 'marketstack' then null else price end";
+  const where: string[] = [];
+  const params: unknown[] = [];
+  const p = (v: unknown) => {
+    params.push(v);
+    return `$${params.length}`;
+  };
+  if (q.venue) where.push(`venue = ${p(q.venue)}`);
+  if (q.country) where.push(`country = ${p(q.country)}`);
+  if (q.minPrice != null) where.push(`${shownPrice} >= ${p(q.minPrice)}`);
+  if (q.maxPrice != null) where.push(`${shownPrice} <= ${p(q.maxPrice)}`);
+  let order = "symbol";
+  if (text) {
+    const t = p(text);
+    const u = p(upper);
+    where.push(`(symbol = ${u} or symbol like ${u} || '%' or lower(name) like ${t} || '%'${text.length >= 3 ? ` or lower(name) like '%' || ${t} || '%'` : ""})`);
+    order = `case when symbol = ${u} then 0 when symbol like ${u} || '%' then 1 when lower(name) like ${t} || '%' then 2 else 3 end, symbol`;
+  }
+  const filter = where.length ? `where ${where.join(" and ")}` : "";
+  const [{ n }] = await sql.query<{ n: number }>(`select count(*)::int as n from universe_names ${filter}`, params);
+  const total = Number(n);
+  const pages = Math.max(1, Math.ceil(total / q.pageSize));
+  const page = Math.min(q.page, pages);
+  const rows = await sql.query<{ symbol: string; name: string; venue: Venue; mic: string; country: string | null; price: number | null; prev_close: number | null; price_day: string | null; price_source: PriceSource | null; yahoo: string | null; yahoo_tries: number }>(
+    `select symbol, name, venue, mic, country, price, prev_close, price_day::text as price_day, price_source, yahoo, yahoo_tries from universe_names ${filter} order by ${order} limit ${q.pageSize} offset ${(page - 1) * q.pageSize}`,
+    params,
+  );
+  return {
+    rows: rows.map((r) => {
+      const noFree = !r.yahoo || Number(r.yahoo_tries) >= YAHOO_TRIES;
+      const day = r.price_day ? String(r.price_day).slice(0, 10) : null;
+      const hidden = r.price_source === "marketstack" && !g.shown;
+      const price = hidden || r.price == null ? null : Number(r.price);
+      return {
+        symbol: r.symbol, name: r.name, venue: r.venue, mic: r.mic, country: r.country, price,
+        change: price != null && r.prev_close ? price / Number(r.prev_close) - 1 : null,
+        day: hidden ? null : day, source: hidden ? null : r.price_source, noFree,
+        fresh: freshnessText({ day, source: r.price_source, sessionsOld: day ? sessionsOld(day, last, sessionsBetween) : null, noFree, shown: g.shown, everySessions: g.every }),
+      };
+    }),
+    total, page, pages, pageSize: q.pageSize, counts: countriesMemo.counts, countries: countriesMemo.rows, lastSession: last, everySessions: g.every,
+  };
+}
+
+/** Search hits from every listing, for the search box when the site's own lists run short. */
+export async function searchWide(sql: Sql, text: string, limit = 15): Promise<Array<{ symbol: string; name: string; venue: Venue; country: string | null }>> {
+  const t = String(text ?? "").trim().slice(0, 40);
+  if (!t) return [];
+  const page = await wideDirectory(sql, { q: t, pageSize: Math.min(100, Math.max(10, limit)) }).catch(() => null);
+  return (page?.rows ?? []).slice(0, limit).map((r) => ({ symbol: r.symbol, name: r.name, venue: r.venue, country: r.country }));
+}
+
+/** Counts for the health page and the hand-back: listings by venue, how many carry a price and how fresh. */
+export async function universeHealth(sql: Sql, now: number = Date.now()): Promise<Record<string, unknown>> {
+  try {
+    const s = await readUniverseState(sql);
+    const last = lastClosedSession(now, 15);
+    const rows = await sql<{ venue: string; n: number; priced: number; current: number; week: number; yahoo: number; ms: number; nofree: number }>`
+      select venue, count(*)::int as n, count(price)::int as priced, count(*) filter (where price_day >= ${last}::date)::int as current,
+             count(*) filter (where price_day >= ${last}::date - 7)::int as week, count(*) filter (where price_source like 'yahoo%')::int as yahoo,
+             count(*) filter (where price_source = 'marketstack')::int as ms, count(*) filter (where yahoo is null or yahoo_tries >= ${YAHOO_TRIES})::int as nofree
+      from universe_names group by venue order by venue`;
+    const by = Object.fromEntries(rows.map((r) => [r.venue, { listings: Number(r.n), priced: Number(r.priced), lastSession: Number(r.current), lastWeek: Number(r.week), fromYahoo: Number(r.yahoo), fromMarketstack: Number(r.ms), noFreeSource: Number(r.nofree) }]));
+    const n = (x: number) => x.toLocaleString("en-US");
+    const total = rows.reduce((a, r) => a + Number(r.n), 0);
+    const priced = rows.reduce((a, r) => a + Number(r.priced), 0);
+    return { on: s.on, builtDay: s.builtDay, pausedDay: s.pausedDay, pauseWhy: s.pauseWhy, today: s.today, byVenue: by, text: `Every stock: ${n(total)} listings, ${n(priced)} with a stored close (last session ${last}); Yahoo requests today ${n(s.today.requests)} of ${n(YAHOO_DAILY_MAX)}.`, note: s.note };
+  } catch {
+    return { text: "Every stock: the store is not set up yet (migration 0107_universe_names)." };
+  }
+}
