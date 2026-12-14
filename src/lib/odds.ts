@@ -25,6 +25,25 @@ export function impliedMiddle(rungs: Rung[]): number | null {
 }
 
 /**
+ * The whole ladder of "above X" prices as a cumulative chance curve (charts-d): [strike, chance] sorted by strike, each
+ * chance held at or under the one before (a narrower "above" cannot be worth more; such rungs are counted in
+ * `crossed`), and the middle read off the drawn curve. Null under three usable rungs.
+ */
+export function ladderCurve(rungs: ReadonlyArray<readonly [number, number]>): { points: Array<[number, number]>; crossed: number; middle: number | null } | null {
+  if (rungs.some(([k, p]) => !Number.isFinite(k) || !Number.isFinite(p) || p < 0 || p > 1)) return null;
+  const sorted = [...rungs].map(([k, p]) => [k, p] as [number, number]).sort((a, b) => a[0] - b[0]);
+  if (sorted.length < 3) return null;
+  let crossed = 0;
+  const points: Array<[number, number]> = [];
+  for (const [k, p] of sorted) {
+    const prev = points.length ? points[points.length - 1][1] : 1;
+    if (p > prev) crossed++;
+    points.push([k, Math.min(p, prev)]);
+  }
+  return { points, crossed, middle: impliedMiddle(points.map(([strike, p]) => ({ strike, p }))) };
+}
+
+/**
  * A card read with the rest of what its source said, for display only: the plain-words note, and the source's own
  * chance for one outcome and how it was worked out when it gave one. None of this moves a pick.
  */

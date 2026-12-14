@@ -131,6 +131,7 @@ import { KeyStats, RelatedTickers, TickerPrice, TickerStrip, compareIdOf, profil
 import { DaySpark } from "@/components/day-spark";
 import { CoinDesk } from "@/components/coin-desk";
 import { CoinDrivers, CoinDriverStrip } from "@/components/coin-drivers";
+import { LadderCurve } from "@/components/ladder-curve";
 import { Fold } from "@/components/ui/fold";
 import { levelsWait } from "@/lib/levels-wait-results";
 import { levelsFill } from "@/lib/levels-fill-results";
@@ -5798,6 +5799,7 @@ function Economy({ events, after }: { events: EconEvent[] | null; /** Parts the 
                   <OddsBar key={row.ticker} label={row.label} p={row.crowd} note={row.ours == null ? undefined : `ours ${crowdPct(row.ours)}`} />
                 ))}
               </ul>
+              {event.ladder && event.curve ? <LadderCurve curve={event.curve} middle={event.middle} title={event.title} /> : null}
               <p className="mt-2 text-xs text-muted" suppressHydrationWarning>
                 {new Set(event.rows.map((row) => row.closes)).size <= 1
                   ? `Trading on these lines closes ${event.rows[0]?.closes ? when(event.rows[0].closes) : "at a time the exchange has not posted"}.`
