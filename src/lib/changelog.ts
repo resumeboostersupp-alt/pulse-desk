@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Catalysts: a This week view, IPOs and lock-ups, ex-dividend days, 90 days of earnings, and each stock's past report moves",
+    changes: [
+      { kind: "feature", text: "Catalysts opens on This week: the next five sessions day by day, with every company date (your starred stocks first) and the market-wide dates beside them. A day with nothing says why: nothing stored, or the earnings calendar not read that far yet." },
+      { kind: "data", text: "Catalysts, earnings: the whole three-month Alpha Vantage calendar is kept (it was cut at 45 days), and listings outside the list pages' coverage are dated too. Same single daily request." },
+      { kind: "data", text: "Catalysts, IPOs and lock-ups: read from the SEC's daily filing index and each new filer's own filing list. A priced IPO gives an estimated lock-up end 180 days later (the prospectus states the real term); a registration declared effective with no pricing yet shows as 'IPO may price'." },
+      { kind: "data", text: "Catalysts, ex-dividend days: dates the company declared (Marketstack, read once a week for at most 100 payers due within 45 days; shown only once Marketstack's dividends pass their comparison), otherwise an estimate from each payer's past ex-days, labelled an estimate. Nasdaq's calendars refused this site and are never asked again." },
+      { kind: "feature", text: "Catalysts, each upcoming report: the stock's own last reports with the size of the two-session move around each (median and largest), and links to its last results filing, newest 10-Q or 10-K and its SEC filing list. Sizes only, never a direction." },
+      { kind: "feature", text: "Catalysts, Data status: each calendar says whether it was read, read with nothing in the window, not read yet, held back behind its check, or retired by rule." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Every part of Marketstack on the site",
     changes: [
       { kind: "feature", text: "Sources has a Marketstack view: every part of the plan the site reads, when it was last read, how many rows are stored, and a link to where each is shown. It also lists Marketstack's exchanges, currencies, time zones and fund list." },
