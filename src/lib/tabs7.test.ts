@@ -281,3 +281,15 @@ test("explosive: the study table sorts by 'Held after 20 sessions' and 'Moved be
   assert.match(src, /\["held20", "Held after 20 sessions"\]/);
   assert.match(src, /\["runup", "Moved before the news"\]/);
 });
+
+// ---------------------------------------------------------------- Under $10: All stocks under $10
+// Live check cheap/wide: "–" in Cash runway (8 of 22 rows), Next quarter vs a year ago and Shares in a year where the
+// filing has no figure. They now say "not on file" / "no range"; a new sortable column says since when each stock has
+// been under $10 (the list's own record, 'before <first day>' for those already under at the start).
+test("under $10: missing filing figures say so in words, and an 'Under $10 since' column sorts", () => {
+  const src = readFileSync(new URL("../components/under10-wide.tsx", import.meta.url), "utf8");
+  assert.match(src, /r\.runway == null \? "not on file"/);
+  assert.match(src, /r\.shares == null \? "not on file"/);
+  assert.match(src, /\? "no range" :/);
+  assert.match(src, /key: "since", label: "Under \$10 since"/);
+});

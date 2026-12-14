@@ -34,9 +34,9 @@ const QUEUED = "figures not read yet (queued)";
 type Col = { key: string; label: string; numeric: boolean; value: (r: WideRow) => SortValue; title?: string; right?: boolean };
 
 const runwayValue = (r: WideRow): SortValue => (r.noBurn ? Number.MAX_SAFE_INTEGER : r.runway);
-const runwayWords = (r: WideRow) => (r.st !== "ok" ? "–" : r.noBurn ? "no burn" : r.runway == null ? "–" : r.runway < 1 ? "under 1 quarter" : r.runway > 40 ? "40+ quarters" : `~${Math.round(r.runway)} quarter${Math.round(r.runway) === 1 ? "" : "s"}`);
-const sharesWords = (r: WideRow) => (r.sharesOdd ? "not comparable" : r.shares == null ? "–" : Math.abs(r.shares) < 0.005 ? "unchanged" : fmtPct(r.shares, 0));
-const rangeWords = (r: WideRow) => (r.lo == null || r.hi == null ? "–" : `${fmtPct(r.lo, 0)} to ${fmtPct(r.hi, 0)}`);
+const runwayWords = (r: WideRow) => (r.st !== "ok" ? "–" : r.noBurn ? "no burn" : r.runway == null ? "not on file" : r.runway < 1 ? "under 1 quarter" : r.runway > 40 ? "40+ quarters" : `~${Math.round(r.runway)} quarter${Math.round(r.runway) === 1 ? "" : "s"}`);
+const sharesWords = (r: WideRow) => (r.sharesOdd ? "not comparable" : r.shares == null ? "not on file" : Math.abs(r.shares) < 0.005 ? "unchanged" : fmtPct(r.shares, 0));
+const rangeWords = (r: WideRow) => (r.lo == null || r.hi == null ? "no range" : `${fmtPct(r.lo, 0)} to ${fmtPct(r.hi, 0)}`);
 
 export function Under10Wide() {
   const fetchView = useServerFn(loadUnder10Wide);
@@ -77,6 +77,9 @@ export function Under10Wide() {
     { key: "setup", label: "Setup", numeric: true, value: (r) => setups.get(r.s)?.setup.net ?? null, title: "Six stated parts (business, share count, price trend, squeeze fuel, report ahead, insider buying), each for, against, neutral or not read; sorts by parts for minus parts against. Untested: a count, not a score. Avoid flags in amber." },
     { key: "sq", label: "Squeeze", numeric: true, value: (r) => sq?.get(r.s)?.score ?? null, title: "The short squeeze watch's reading, where it scored the stock this session" },
     { key: "rep", label: "Next report", numeric: false, value: (r) => reportOf(r)?.date ?? null },
+    // tabs7: since when the list has had the stock under $10 (its own daily record; "before" its first day for those
+    // already under then). Sorts newest first when descending.
+    { key: "since", label: "Under $10 since", numeric: false, value: (r) => r.since ?? "", title: "The first session of this stretch under $10 on the list's own daily record; stocks already under $10 when the record began read 'before' its first day" },
   ];
   const sectors = useMemo(() => [...new Set((view?.rows ?? []).map((r) => r.sec).filter(Boolean))].sort(), [view]);
   const shown = useMemo(() => {
@@ -208,6 +211,7 @@ export function Under10Wide() {
                       <td className="py-1.5 pr-3 text-[11px]"><SetupCell x={setups.get(r.s)} /></td>
                       <td className="py-1.5 pr-3" onClick={(e) => e.stopPropagation()}><SqueezeChips symbol={r.s} map={sq} /></td>
                       <td className={`whitespace-nowrap py-1.5 pr-3 ${rep?.late ? AMBER : "text-muted"}`} title={rep ? `${rep.text} (${rep.basis})` : undefined}>{reportCell(rep)}</td>
+                      <td className="whitespace-nowrap py-1.5 pr-3 font-mono text-xs">{r.since ?? <span className="font-sans text-muted">before {view.started}</span>}{r.isNew && <span className="ml-1 font-sans text-[10px] text-primary">new</span>}</td>
                     </tr>
                   );
                 }}

@@ -117,3 +117,14 @@ moved 25%" when no event moved 25%; the table sorts also by "Held after 20 sessi
 held20 and runup figures it already shows). Tests: 2. The page-weight ambers are not changed here (the board and research
 sub-views draw everything up front; a lazy fold per sub-view is the fix, as commodities3 did; left for the owner of the
 Explosive tab).
+
+## Under $10
+
+Found (live check cheap/*): All stocks under $10 printed "–" in Cash runway (8 of 22 rows on screen), Next quarter vs a
+year ago (2), Shares in a year (3) where the filing has no figure; Breakout and Strongest run print "–" under Options
+lean and Sentiment for stocks with no stored options or news reading (signals area: not changed); the short-interest
+"empty" cells are sparklines. Prices read "$9.24 now no trade yet" on a Sunday probe: that is the realtime cell's
+own state, not wrong.
+Changed. Missing filing figures read "not on file" (runway, shares) and "no range" (next quarter); a new sortable
+column "Under $10 since" shows the list's own record of the first session of the stretch under $10 ("before <first
+day>" for stocks already under then) with a "new" mark for the trading week; the CSV already carried it. Test: 1.
