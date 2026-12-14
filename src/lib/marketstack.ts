@@ -112,14 +112,14 @@ export function daysLeftInMonth(now: number): number {
 }
 /**
  * Today's cap: what is left of the month's stop when today began, spread evenly over the days left (today counted), so
- * a month whose first half was under-spent catches up. Never under the floor (3,333, or a thirtieth of the stop for a
+ * a month whose first half was under-spent catches up. Never under the floor (3,333, or a 29th of the stop for a
  * smaller plan), never past what is left of the stop. `providerLeft`: Marketstack's own remaining count (its billing
  * month) less the 3% margin, when it has reported this month; the smaller of the two is spread.
  */
 export function dayCapFor(a: { cap: number; usedBeforeToday: number; now: number; providerLeft?: number | null }): number {
   const left = Math.max(0, Math.floor(a.cap - a.usedBeforeToday));
   const spread = a.providerLeft != null && Number.isFinite(a.providerLeft) ? Math.max(0, Math.min(left, Math.floor(a.providerLeft))) : left;
-  const floor = Math.min(DAY_FLOOR, Math.floor(a.cap / 30));
+  const floor = Math.min(DAY_FLOOR, Math.floor(a.cap / 29));
   return Math.min(left, Math.max(floor, Math.ceil(spread / daysLeftInMonth(a.now))));
 }
 
@@ -193,7 +193,7 @@ export function planBudget(plan: string | null | undefined, model: CostModel, co
       lanes.catchup = catchupNames ? Math.max(0, cap - fixed - lanes.daily - lanes.history) : 0;
     }
     // Each name costs one unit a refresh; N sessions between refreshes needs catchupNames * 22 / N units a month.
-    every = catchupNames ? Math.min(SESSIONS_A_MONTH, Math.max(1, Math.ceil((catchupNames * SESSIONS_A_MONTH) / Math.max(1, lanes.catchup)))) : null;
+    every = catchupNames ? Math.max(1, Math.ceil((catchupNames * SESSIONS_A_MONTH) / Math.max(1, lanes.catchup))) : null;
   }
   const spent = LANES.reduce((a, l) => a + lanes[l], 0);
   const reserve = Math.max(0, cap - spent);

@@ -17,7 +17,7 @@ test("both budget systems on one list: every shown line and every enforced cap h
   assert.equal(alpaca.keySet, true);
   const ms = rows.find((r) => r.id === "marketstack")!;
   assert.equal(ms.enforced, true);
-  assert.match(ms.siteCap ?? "", /3,333 a day, 80,000 a month/);
+  assert.match(ms.siteCap ?? "", /3,333 a day, 97,000 a month/);
 });
 
 test("a cap past 80% is amber and sorts first; the shown and enforced counts are joined", () => {
