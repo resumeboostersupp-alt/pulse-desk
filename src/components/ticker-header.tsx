@@ -22,6 +22,7 @@ import { streamSourceOf, useStreamPrice } from "@/lib/use-stream-price";
 import { READING_WORDS, bigWords, bucketReadings, bucketsOf, volumeSoFarFor, dayRangeLabel, headerFigures, headerLead, shareUrl, type HeaderBar, type ReadingId } from "@/lib/ticker-header";
 import { tickerHeaderResults } from "@/lib/ticker-header-results";
 import { changeText, isTreasuryYield } from "@/lib/yield-change";
+import { compareShortcuts } from "@/lib/compare-shortcuts";
 
 type Kind = "equity" | "crypto" | "fx" | "futures";
 type Market = { id: string; symbol: string; name: string; kind: Kind; feed?: string; /** Where a coin is read (Quote.venue): Kraken counts its day from 00:00 UTC. */ venue?: string };
@@ -254,6 +255,7 @@ export function TickerStrip({ market, bars, meta, livePrice, liveAt, profile, co
       <p className="text-[11px] text-muted">From {asOf}. Descriptions of where the price sits; none is a tested signal.</p>
     </>
   );
+  const quick = compareShortcuts(market, isStock ? profile?.sectorFund ?? null : null, profile?.sector ?? null);
   const factsPart = (
       <div className="flex flex-wrap items-center gap-1.5 text-xs">
         <span className="rounded-full border border-border px-2 py-0.5 text-muted" title="What kind of market this is, and where it trades (Yahoo's chart answer).">
@@ -297,6 +299,12 @@ export function TickerStrip({ market, bars, meta, livePrice, liveAt, profile, co
             <button type="submit" aria-label="Lay it over the chart" className="grid h-9 w-9 place-items-center rounded-full border border-border text-muted hover:text-primary sm:h-7 sm:w-7">
               <Plus size={12} />
             </button>
+            {/* ux1: one tap to compare with the market or the stock's own sector fund (Nasdaq's sector, SPDR fund). */}
+            {quick.map((q) => (
+              <button key={q.id} type="button" onClick={() => onCompare(q.id)} title={q.title} className="inline-flex h-9 items-center rounded-full border border-border px-2 text-muted hover:border-primary hover:text-primary sm:h-7">
+                vs {q.id}
+              </button>
+            ))}
           </form>
         )}
       </div>

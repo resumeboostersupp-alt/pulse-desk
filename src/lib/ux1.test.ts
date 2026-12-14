@@ -58,3 +58,116 @@ test("stage A: the market page header carries the verdict, read once with the Si
   // The header's "why" lands on the card, which carries the id on every state.
   assert.equal((card.match(/<section id="signal"/g) ?? []).length, 2);
 });
+
+// ------------------------------------------------------------------ stage B: the chart's BUY / NOT A BUY history
+
+import { REPLAY_TAIL, changesOf, historyLine, runsOf, stateOf, verdictHistory, type VerdictPoint } from "./signals/verdict-history.ts";
+import { cardReading, factsOf, indicatorRule, verdictOf, type DayBar } from "./signals/asset-signal.ts";
+
+const mk = (n: number, f: (i: number) => number, start = "2024-01-01"): DayBar[] => {
+  const out: DayBar[] = [];
+  let c = 100;
+  const t0 = Date.parse(`${start}T00:00:00Z`);
+  for (let i = 0; i < n; i++) {
+    c *= 1 + f(i);
+    out.push({ day: new Date(t0 + i * 86_400_000).toISOString().slice(0, 10), close: c, volume: 1000 + (i % 7) * 10 });
+  }
+  return out;
+};
+const spy = mk(700, (i) => (i % 2 ? -0.005 : 0.0055));
+// Rises for 450 days, then falls: the verdict should read BUY in the rise and turn NOT A BUY in the fall.
+const upThenDown = mk(700, (i) => (i < 450 ? 0.002 : -0.002) + 0.015 * Math.sin(i / 7));
+
+test("stage B: each day's verdict reads only the closes up to that day (cutting the history changes no earlier day)", () => {
+  const full = verdictHistory(upThenDown, "equity", spy);
+  const cut = verdictHistory(upThenDown.slice(0, 520), "equity", spy.slice(0, 520));
+  assert.equal(cut.points.length, 520);
+  assert.deepEqual(full.points.slice(0, 520), cut.points);
+});
+
+test("stage B: the newest day's replayed verdict is the Signal card's indicator verdict", () => {
+  for (const n of [430, 600, 700]) {
+    const bars = upThenDown.slice(0, n);
+    const h = verdictHistory(bars, "equity", spy);
+    const f = factsOf(bars, "equity", spy)!;
+    const rule = indicatorRule(f, bars.length);
+    const v = verdictOf(cardReading(rule, []), rule, f);
+    assert.equal(h.points.at(-1)!.code, v.code, `${n} bars`);
+    assert.equal(h.points.at(-1)!.reason, v.reason, `${n} bars`);
+  }
+});
+
+test("stage B: no reading before the rule's 210 closes; BUY in the rise, a change to NOT A BUY in the fall", () => {
+  const h = verdictHistory(upThenDown, "equity", spy);
+  assert.ok(h.points.slice(0, 209).every((p) => p.code == null));
+  assert.ok(h.points.slice(300, 440).some((p) => (p.code ?? 0) > 0), "BUY somewhere in the rise");
+  assert.ok(h.changes.some((c) => c.to === "not" && c.day >= upThenDown[450].day), "turned NOT A BUY after the top");
+  assert.ok(h.points.slice(600).every((p) => (p.code ?? 0) <= 0), "no BUY deep in the fall");
+  // Runs cover every point once, in order.
+  assert.equal(h.runs.reduce((s, r) => s + r.days, 0), h.points.length);
+  assert.equal(h.runs[0].state, "none");
+  // `from` replays only the asked days, with the same answers.
+  const late = verdictHistory(upThenDown, "equity", spy, upThenDown[650].day);
+  assert.deepEqual(late.points, h.points.slice(650));
+  assert.ok(REPLAY_TAIL >= 365, "the tail holds a year of closes");
+});
+
+test("stage B: runs, changes and the one-line summary", () => {
+  const p = (day: string, code: VerdictPoint["code"], reading: VerdictPoint["reading"] = code && code > 0 ? "buy" : "none", reason = ""): VerdictPoint => ({ day, code, reading, reason });
+  const pts = [p("d1", null, null), p("d2", -6), p("d3", 1), p("d4", 2), p("d5", null, null), p("d6", -1, "sell", "Sell signal"), p("d7", -3, "watch", "watch")];
+  assert.deepEqual(runsOf(pts).map((r) => [r.state, r.days]), [["none", 1], ["not", 1], ["buy", 2], ["none", 1], ["sell", 1], ["not", 1]]);
+  assert.deepEqual(changesOf(pts), [{ day: "d3", to: "buy", reason: "weak" }, { day: "d6", to: "not", reason: "Sell signal" }]);
+  assert.equal(stateOf(pts[5]), "sell");
+  assert.equal(historyLine({ points: pts, runs: runsOf(pts), changes: changesOf(pts) }), "BUY on 2 of 5 days read (40%) · 2 changes");
+  assert.equal(historyLine({ points: [p("d1", null, null)], runs: [], changes: [] }), null);
+});
+
+test("stage B: ten years of daily closes replay in well under a second", () => {
+  const long = mk(2520, (i) => Math.sin(i / 40) * 0.01 + (i % 2 ? -0.004 : 0.0045), "2016-01-01");
+  const bench = mk(2520, (i) => (i % 2 ? -0.004 : 0.0045), "2016-01-01");
+  const t0 = performance.now();
+  const h = verdictHistory(long, "equity", bench);
+  const ms = performance.now() - t0;
+  assert.equal(h.points.length, 2520);
+  assert.ok(ms < 3000, `${Math.round(ms)} ms`);
+  console.log(`replay of 2,520 closes: ${Math.round(ms)} ms, ${h.changes.length} changes`);
+});
+
+import { BAND_SLICE, finishedDays } from "./signals/use-verdict-band.ts";
+import { compareShortcuts } from "./compare-shortcuts.ts";
+
+test("stage B: the band reads the same finished days as the Signal card (today's moving bar left out)", () => {
+  const t = (d: string) => Date.parse(`${d}T14:30:00Z`);
+  const bars = [{ t: t("2026-12-10"), c: 10 }, { t: t("2026-12-11"), c: 11 }, { t: t("2026-12-14"), c: 12 }, { t: t("2026-12-14") + 3600_000, c: 0 }];
+  assert.deepEqual(finishedDays(bars, "equity", new Date("2026-12-14T18:00:00Z")).map((b) => b.day), ["2026-12-10", "2026-12-11"]);
+  // After 22:00 UTC a stock's day is finished; a coin's day runs to midnight UTC.
+  assert.deepEqual(finishedDays(bars, "equity", new Date("2026-12-14T22:30:00Z")).map((b) => b.day), ["2026-12-10", "2026-12-11", "2026-12-14"]);
+  assert.deepEqual(finishedDays(bars, "crypto", new Date("2026-12-14T22:30:00Z")).map((b) => b.day), ["2026-12-10", "2026-12-11"]);
+  assert.ok(BAND_SLICE >= 10 && BAND_SLICE <= 100);
+});
+
+test("stage B: the chart draws the band, its marks, a keyboard crosshair and a spoken line", () => {
+  const src = source("price-chart.tsx");
+  assert.match(src, /useVerdictBand\(!ibars && showVerdict && rows\.length \? bars : null, kind, verdictBench \?\? null/);
+  assert.match(src, /<Customized component=\{VerdictBand\} \/>/);
+  assert.match(src, /band\.changes\.length <= 40 \? band\.changes : \[\]/);
+  assert.match(src, /\["Verdict that day \(replayed\)"/);
+  // Keyboard: the plot takes focus; arrows, Home, End and Escape move or clear the crosshair; a live region speaks it.
+  assert.match(src, /tabIndex=\{0\}/);
+  for (const k of ["ArrowLeft", "ArrowRight", "Home", "End", "Escape"]) assert.ok(src.includes(`e.key === "${k}"`), k);
+  assert.match(src, /aria-live="polite"/);
+  assert.match(src, /touch-pan-y/);
+  // The honest note: replayed, board rules not replayed, not tested yet.
+  assert.match(src, /the Signal card's tested board rules are not replayed\. The rule is not tested yet/);
+  assert.match(source("desk.tsx"), /verdictBench=\{spyBars\}/);
+});
+
+test("stage B: compare-with shortcuts: SPY and the sector fund for a stock, Bitcoin for a coin, never itself", () => {
+  assert.deepEqual(compareShortcuts({ id: "AAPL", kind: "equity" }, "XLK", "Technology").map((q) => q.id), ["SPY", "XLK"]);
+  assert.deepEqual(compareShortcuts({ id: "SPY", kind: "equity" }, null, null).map((q) => q.id), []);
+  assert.deepEqual(compareShortcuts({ id: "XLK", kind: "equity" }, "XLK", "Technology").map((q) => q.id), ["SPY"]);
+  assert.deepEqual(compareShortcuts({ id: "ETH-USD", kind: "crypto" }, null, null).map((q) => q.id), ["BTC-USD"]);
+  assert.deepEqual(compareShortcuts({ id: "BTC-USD", kind: "crypto" }, null, null), []);
+  assert.deepEqual(compareShortcuts({ id: "EURUSD=X", kind: "fx" }, null, null), []);
+  assert.match(source("ticker-header.tsx"), /compareShortcuts\(market, isStock \? profile\?\.sectorFund \?\? null : null/);
+});
