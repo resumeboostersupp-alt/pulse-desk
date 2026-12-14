@@ -1,6 +1,6 @@
 import { nyToday } from "@/lib/game-day";
 import { pctPlace } from "@/lib/ordinal";
-import { axisMonth } from "@/lib/chart-kit";
+import { axisMonth, chartSummary } from "@/lib/chart-kit";
 import { UntestedChip } from "@/components/ui/untested-chip";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -155,7 +155,7 @@ function TreasuryCurve({ v }: { v: MacroView }) {
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
                 <XAxis dataKey="t" type="number" scale="time" domain={["dataMin", "dataMax"]} tick={{ fontSize: 10, fill: "var(--color-muted)" }} tickFormatter={(x: number) => axisMonth(x)} minTickGap={40} />
-                <YAxis width={40} tick={{ fontSize: 10, fill: "var(--color-muted)" }} tickFormatter={(x: number) => x.toFixed(1)} />
+                <YAxis width={48} tick={{ fontSize: 10, fill: "var(--color-muted)" }} tickFormatter={(x: number) => `${x > 0 ? "+" : ""}${x.toFixed(2)}`} />
                 <Tooltip formatter={(x: number, k: string) => [ptsText(x), k === "a" ? "10y less 2y" : "10y less 3m"]} labelFormatter={(x: number) => new Date(x).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })} contentStyle={{ fontSize: 11 }} />
                 <ReferenceLine y={0} stroke="var(--color-border)" />
                 <Line dataKey="a" stroke="var(--color-primary)" dot={false} strokeWidth={1.5} isAnimationActive={false} connectNulls />
@@ -163,6 +163,11 @@ function TreasuryCurve({ v }: { v: MacroView }) {
               </LineChart>
             </ResponsiveContainer>
           </div>
+          {(() => {
+            // charts-a: the one plain line, from the drawn 2s10s points (lib/chart-kit chartSummary).
+            const line = chartSummary(data.filter((d) => d.a != null).map((d) => ({ t: d.t, v: d.a as number })), { unit: "level", digits: 2, moveSuffix: " percentage points" });
+            return line ? <p className="mt-1 text-sm">10-year less 2-year: {line}</p> : null;
+          })()}
           <p className="mt-1 text-xs text-muted">
             Solid: 10-year less 2-year; dashed: 10-year less 3-month, in percentage points, one point per published day over the past year. Below zero the curve is inverted: in the past year 2s10s was inverted on {t.inverted2s10Days} and 3m10y on {t.inverted3m10Days} of {t.days} days. US Treasury daily par yield curve, {day(t.date)} <ReadAt at={v.treasury.readAt} every="6 hours" />. An inverted curve has come before past US recessions, but with long and uneven lags; it has not been tested here as a signal.
           </p>
