@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Fourth check of the buy signals: what the big-move model leans on, and catalysts against equally volatile stocks",
+    changes: [
+      { kind: "model", text: "Explosive tab, Today's 10: the big-move model was refitted without its earnings dates and, separately, without its short-selling inputs, on the same history (2026-12-14-m9-explosive4-earnings-short-ablation). Without the earnings dates it was measurably worse, so part of its history skill rests on report dates whose known-since time the history cannot check; without short selling nothing changed, so short-selling reasons are no longer given beside a stock. The method fold says both." },
+      { kind: "model", text: "Catalysts: the explosion study, when it runs, also compares each kind of event with stocks that were equally volatile that day, and the history line shows that figure beside the first (2026-12-14-m9-catalysts5-vol-companion), written down before the study's first run." },
+      { kind: "model", text: "Swing setups: the combined list's record gains a second bar, written down before any session was graded: if it beats SPY and the other stocks, it must also beat stocks with the same daily range, or the page calls it a bigger-swings result." },
+      { kind: "fix", text: "Track record: the NFL top-scorer record says why it is not grading (no allowed source gives players' lines since ESPN refused the site) instead of 'the database does not say why'." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Faster heavy pages, a performance budget, page-open counts, an installable worker and ranges first on market pages",
     changes: [
       { kind: "fix", text: "Explosive, Under $10, Options and every tab built from cards: a card in a sub-tab you have not opened is no longer built, and no longer asks for its data, until you open that sub-tab (or Everything). Method folds on Explosive and Under $10 and the per-stock drawers of the breakout checklist and the squeeze evidence are built when first opened." },
