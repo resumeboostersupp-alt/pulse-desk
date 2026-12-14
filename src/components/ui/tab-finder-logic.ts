@@ -21,7 +21,7 @@ export const FINDER_WORDS: Readonly<Record<string, string>> = {
   spikes: "volume unusual",
   deals: "small company deals strategic investment partner private placement financing warrants dilution form d 13d penny",
   dividends: "dividend yield income payers payout ratio growers aristocrats ex-dividend total return buybacks",
-  swing: "swing trades setups pullback breakout gap rebound relative strength atr stop target",
+  swing: "swing trades setups pullback breakout gap rebound relative strength atr stop target bollinger bands tightest squeeze",
   desk: "watchlists pinned cards dashboard layout my own",
   options: "calls puts flow unusual",
   congress: "house senate politicians disclosures insider",

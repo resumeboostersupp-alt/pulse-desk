@@ -269,6 +269,7 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
     views: [
       { key: "ranking", label: "Ranking", hint: "The swing desk at a glance and the candidates by the combined model", words: "ranking combined model candidates desk" },
       { key: "setups", label: "Setups firing", hint: "Today's setups, the five scored setups, candidates that passed a test, and the untested watch list", words: "setups firing five scored passed watching untested pullback breakout gap" },
+      { key: "bands", label: "Tightest bands", hint: "Stocks with the narrowest Bollinger bands against their own past year: quiet prices, no direction", words: "tightest bollinger bands squeeze narrow quiet width volatility", anchors: ["tightest-bands"] },
       { key: "families", label: "Strategy families", hint: "The twelve strategy families, each as an exact rule with its record after costs", words: "twelve strategy families rules" },
       { key: "record", label: "Record", hint: "How the ranking has done on history, and the track record of every candidate", words: "record history track graded" },
       { key: "more", label: "Risk and what was left out", hint: "Reference stops and risk; registered tests not yet run and families left out", words: "risk stops considered left out" },

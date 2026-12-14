@@ -38,4 +38,6 @@ export const CONVERTED = [
   "saying-block.tsx",
   // smalldeals (2026-12-13): the Small-company deals tab, its drawer and the company page's Deals block.
   "small-deals.tsx",
+  // bbsqueeze (2026-12-14): the Swing tab's "Tightest Bollinger bands" list.
+  "bb-squeeze.tsx",
 ] as const;

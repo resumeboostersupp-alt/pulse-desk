@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Swing setups: the tightest Bollinger bands",
+    changes: [
+      { kind: "feature", text: "Swing setups has a new sub-tab, Tightest bands: the stocks whose Bollinger bands are narrowest against their own past year, so their prices have been unusually quiet. Each row shows the band width, how it ranks against the stock's last 250 trading days, how many days in a row it has been in its narrowest 20%, where the close sits in the band and the 20-day average volume. Filters for price and sector; on a phone three columns, with More columns for the rest." },
+      { kind: "model", text: "The list is descriptive, not a buy signal. Quiet spells often end in a bigger move, but the band does not say which way, and the site's tests already found no edge in where the price sits in its band (2026-12-06-indicator-direction-baselines) or in the tight-range breakout (2026-12-08-swing-setups-history). The list is built from stored closes after each nightly scan; no outside site is asked." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Kalshi and Polymarket: news that is about the bet, and games that say when they are played",
     changes: [
       { kind: "model", text: "The article matcher, version 5. We hand-checked every article the cards showed on the 200 most traded open bets: about 78 in 100 were about the bet. The wrong ones were NBA Cup stories on the NBA title, a relegation fight on the Premier League title, \"Wake Forest\" on Nottingham Forest, the Miami Hurricanes on a rain question, coin sales read as coin prices, and week-old prices on one-day price questions. Version 5 drops these. On 100 bets checked after it was finished, it shows 247 articles, 226 of them about the bet (92 in 100), and drops none that were. A new forward record starts with it (2026-12-14-bet-media-forward-v5)." },
