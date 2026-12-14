@@ -81,6 +81,7 @@ export function readDeal(verdict: Verdict, t: Terms, c: CompanyFacts, partner: P
 
   // ---------------- what comes with the money
   if (t.commercial) perks.push({ key: "commercial", text: `Comes with a ${t.commercial.value} agreement`, source: "paper", quote: t.commercial.quote });
+  if (t.newMarket) perks.push({ key: "new-market", text: `New market, in the company's words: "${t.newMarket.value}"`, source: "paper", quote: t.newMarket.quote });
   if (t.boardSeat) perks.push({ key: "board", text: "The partner gets a board seat or observer", source: "paper", quote: t.boardSeat.quote });
   if (t.lockup) perks.push({ key: "lockup", text: `The buyer agreed not to sell for ${t.lockup.value}`, source: "paper", quote: t.lockup.quote });
   else notStated.push("a lock-up");
@@ -105,7 +106,7 @@ export function readDeal(verdict: Verdict, t: Terms, c: CompanyFacts, partner: P
   // ---------------- the company's standing risks (u10explode's flags, as they are)
   for (const f of c.flags) cons.push({ key: `flag-${f.key}`, text: f.text, source: "site flag" });
 
-  const claimQuote = t.commercial?.quote ?? (t.strategicWords ? t.strategicWords.quote : null);
-  const claim = verdict.cls === "strategic" && claimQuote ? "Any operating advantage is the company's claim, untested: the page shows the agreement as stated." : null;
+  const claimQuote = t.commercial?.quote ?? t.newMarket?.quote ?? (t.strategicWords ? t.strategicWords.quote : null);
+  const claim = (verdict.cls === "strategic" || verdict.cls === "commercial") && claimQuote ? "Any operating advantage is the company's claim, untested: the page shows the agreement as stated." : null;
   return { perks, cons, notStated, claim, numbers: n };
 }

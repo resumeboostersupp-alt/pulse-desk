@@ -102,12 +102,23 @@ export function classify(x: ClassifyInput): Verdict {
         deal = true;
         reasons.push("8-K item 1.01 with shares, warrants or a convertible in its terms");
       } else if (!deal) {
-        return { cls: "commercial", confidence: t.commercial ? "firm" : "possible", reasons: ["8-K item 1.01 with no shares, warrants or convertible in its terms"] };
+        const why = ["8-K item 1.01 with no shares, warrants or convertible in its terms"];
+        if (t.commercial) why.push(`a ${t.commercial.value} agreement`);
+        if (t.newMarket) why.push(`new-market wording: "${t.newMarket.value}"`);
+        return { cls: "commercial", confidence: t.commercial ? "firm" : "possible", reasons: why };
       }
     }
-    if (!deal && form === "6-K" && equity) {
+    // A press release (8-K item 7.01 or 8.01, or a foreign issuer's 6-K) is a deal only when its papers name one.
+    const press = form === "6-K" ? "a foreign issuer's report" : has(x.items, "7.01") || has(x.items, "8.01") ? `an 8-K press release (item ${has(x.items, "7.01") ? "7.01" : "8.01"})` : null;
+    if (!deal && press && equity) {
       deal = true;
-      reasons.push("a foreign issuer's report naming shares, warrants or a convertible");
+      reasons.push(`${press} naming shares, warrants or a convertible`);
+    }
+    if (!deal && press && (t.commercial || t.newMarket)) {
+      const why = [press];
+      if (t.commercial) why.push(`a ${t.commercial.value} agreement`);
+      if (t.newMarket) why.push(`new-market wording: "${t.newMarket.value}"`);
+      return { cls: "commercial", confidence: "possible", reasons: why };
     }
   } else if (form === "D") {
     if (x.formD?.pooledFund) return { cls: "other", confidence: "firm", reasons: ["Form D for a pooled investment fund"] };

@@ -92,12 +92,13 @@ test("the day's index: band deal forms queued (not the $40 stock, not the 10-Q);
   const log: string[] = [];
   const subs: string[] = [];
   const deps = { contact: true, now: NOW, text: fakeSec(log), submissions: async (c: string) => (subs.push(c), SUBMISSIONS), facts: async () => ({ sharesOut: 20_000_000, sharesAsOf: "2026-11-10", cash: 3_000_000, burnPerQuarter: 2_000_000 }) };
-  // The first run starts five sessions back (2026-12-07) and reads one index a run; walk to the 11th.
+  // smalldeals-2: the daily index covers new days only (the first run starts at the newest, the 11th); the year before
+  // comes from each band company's filing list (the backfill).
   let note = "";
-  for (let i = 0; i < 6; i++) note = await R.runSmallDeals(sql, LATER(), deps);
-  assert.ok(log.filter((u) => u.endsWith(".idx")).length === 5, "one index a day, 7th to 11th");
+  for (let i = 0; i < 3; i++) note = await R.runSmallDeals(sql, LATER(), deps);
+  assert.equal(log.filter((u) => u.endsWith(".idx")).length, 1, "one index: the newest day");
   assert.match(log.find((u) => u.includes("20261211"))!, /daily-index\/2026\/QTR4\/form\.20261211\.idx$/);
-  assert.equal(subs.length, 1, "one filing list for the 8-K's item numbers (the Form D needs none)");
+  assert.ok(subs.length >= 1 && subs.length <= 2, `the band company's filing list: the backfill's read, and at most once more for the daily 8-K's items (${subs.length})`);
   const rows = await sql<{ accession: string; cls: string; confidence: string; counterparty: string; prior_close: number | null; benchmark: string; numbers: { dilution: number; runwayAdded: number; vsMarket: number; perks: Array<{ key: string }> } }>`select accession, cls, confidence, counterparty, prior_close, benchmark, numbers from small_deals order by accession`;
   assert.deepEqual(rows.map((r) => [r.accession, r.cls]), [["0001234567-26-000123", "strategic"], ["0001234567-26-000125", "financing"]]);
   const k = rows[0];
@@ -112,6 +113,8 @@ test("the day's index: band deal forms queued (not the $40 stock, not the 10-Q);
   const [kept] = await sql<{ n: number }>`select count(*)::int as n from sec_filings where cik = '1234567'`;
   assert.equal(kept.n, 2, "the filing list read is kept in sec_filings too");
   assert.match(note, /queued/);
+  const st = (await sql<{ value: { firstRunAt?: string; lastNote?: string; listed?: string[] } }>`select value from kv where key = 'smalldeals-state'`)[0].value;
+  assert.ok(st.firstRunAt && st.lastNote && st.listed?.includes("1234567"), "the state says when it ran, what it said, which lists it read");
   // Nothing is read twice.
   const before = log.length;
   await R.runSmallDeals(sql, LATER(), deps);
@@ -205,4 +208,38 @@ test("fix 2026-12-14: only days the quarter's listing names are asked; an unpubl
   const note2 = await R.runSmallDeals(sql, Date.parse("2026-12-15T05:00:00Z") + 60_000, { contact: true, now: Date.parse("2026-12-15T05:00:00Z"), text: async (u: string) => (log2.push(u), u.endsWith("index.json") ? LISTING(listed) : assert.fail(`asked ${u}`)) });
   assert.match(note2, /2026-12-14 not published yet/);
   assert.deepEqual(log2.map((u) => u.split("/").pop()), ["index.json"]);
+});
+
+test("smalldeals-2 backfill: a year of the stored filing lists, agreements first; a new-market press release kept as a partnership; a routine one checked, not kept", async () => {
+  await sql`delete from kv where key in ('sec-refusal', 'smalldeals-state')`;
+  await kv("smalldeals-state", { next: "2026-12-14", queue: [] });
+  const F = (acc: string, form: string, filed: string, items: string, doc: string) => sql`insert into sec_filings (cik, accession, form, filed, items, primary_doc) values ('1234567', ${acc}, ${form}, ${filed}::date, ${items}, ${doc}) on conflict do nothing`;
+  await F("0001234567-26-000201", "8-K", "2026-06-02", "7.01,9.01", "pr1.htm");
+  await F("0001234567-26-000202", "8-K", "2026-05-02", "8.01", "pr2.htm");
+  await F("0001234567-26-000203", "8-K", "2026-04-02", "2.02,9.01", "q.htm");
+  await F("0001234567-25-000204", "8-K", "2025-10-02", "1.01", "old.htm");
+  const PR = `<p>Item 7.01 Regulation FD Disclosure.</p><p>On June 2, 2026, the Company issued a press release announcing an exclusive distribution agreement with Nordic Health AB under which the Company will expand its presence into the Nordic region.</p>`;
+  const DULL = `<p>Item 8.01 Other Events.</p><p>On May 2, 2026, the Company held its annual meeting of stockholders.</p>`;
+  const log: string[] = [];
+  const text = async (u: string): Promise<string | null> => {
+    log.push(u);
+    if (u.endsWith("index.json")) return LISTING(["20261211"]);
+    if (u.endsWith("0001234567-26-000201-index.htm")) return PAGE("pr1.htm");
+    if (u.endsWith("0001234567-26-000202-index.htm")) return PAGE("pr2.htm");
+    if (u.endsWith("/pr1.htm")) return PR;
+    if (u.endsWith("/pr2.htm")) return DULL;
+    return null;
+  };
+  const note = await R.runSmallDeals(sql, LATER(), { contact: true, now: NOW, text, submissions: async () => null, facts: async () => null });
+  assert.ok(!log.some((u) => u.includes("000203") || u.includes("000204")), "an earnings 8-K and one older than a year are not read");
+  const [pr] = await sql<{ cls: string; confidence: string; reasons: string[]; numbers: { perks: Array<{ key: string; quote?: string }> } }>`select cls, confidence, reasons, numbers from small_deals where accession = '0001234567-26-000201'`;
+  assert.equal(pr.cls, "commercial");
+  assert.equal(pr.confidence, "possible");
+  assert.ok(pr.numbers.perks.some((p) => p.key === "new-market" && /Nordic region/.test(p.quote ?? "")), "the new-market sentence is kept");
+  const [chk] = await sql<{ why: string }>`select why from small_deal_checks where accession = '0001234567-26-000202'`;
+  assert.equal(chk.why, "a press release with no deal named");
+  assert.match(note, /2 read/);
+  const again = log.length;
+  await R.runSmallDeals(sql, LATER(), { contact: true, now: NOW, text, submissions: async () => null, facts: async () => null });
+  assert.ok(!log.slice(again).some((u) => u.includes("00020")), "nothing checked is read twice");
 });

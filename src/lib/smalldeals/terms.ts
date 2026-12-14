@@ -32,6 +32,8 @@ export type Terms = {
   controlTerms?: Term<string>;
   relatedParty?: Term<true>;
   strategicWords?: Term<true>;
+  /** Wording that takes the company into a new market, region, customer group or a government or defence buyer (smalldeals-2). */
+  newMarket?: Term<string>;
   premiumStated?: Term<number>;
 };
 
@@ -87,7 +89,13 @@ export function counterpartyOf(sentence: string): string | null {
   return name.length >= 3 && name.length <= 120 ? name : null;
 }
 
-const COMMERCIAL = /\b(supply|distribution|licen[cs]e|licensing|offtake|off-take|collaboration|joint venture|strategic (?:partnership|alliance|cooperation|collaboration)|co-development|development and commercialization|manufacturing|purchase and sale|reseller|services)\s+agreement\b|\bjoint venture\b/i;
+const COMMERCIAL = /\b(supply|distribution|licen[cs]e|licensing|offtake|off-take|collaboration|joint venture|strategic (?:partnership|alliance|cooperation|collaboration)|co-development|development and commercialization|commercialization|manufacturing|purchase and sale|reseller|services|teaming|partnership|co-marketing|channel partner|OEM)\s+agreement\b|\bjoint venture\b/i;
+
+/**
+ * A new market, region, customer group or government buyer, as the paper words it (owner 2026-12-14: "partnerships
+ * that help companies expand into new markets"). The phrase is shown as the company's own words, never judged.
+ */
+const NEW_MARKET = /\b(?:expand(?:s|ed|ing)?|extend(?:s|ed|ing)?) (?:its|our|the Company's) (?:presence|reach|footprint|operations|business|distribution|sales|market access)\s+(?:in|into|to|across|throughout)\s+[^.;,]{2,60}|\b(?:enter(?:s|ed|ing)?|entry into) (?:the )?[A-Z]?[^.;,]{0,40}? markets?\b|\bnew (?:geographic )?markets?\b|\bexclusive (?:distributor|distribution rights|rights to (?:sell|distribute|market))\b|\bdistribution rights\b|\b(?:awarded|was awarded|award of|received|secured|won) (?:a |an |the )?[^.;]{0,40}?\b(?:contract|purchase order|task order|framework agreement)\b|\b(?:U\.S\. )?Department of (?:Defense|Energy|Homeland Security|the (?:Army|Navy|Air Force))\b|\bU\.S\. (?:Army|Navy|Air Force|Space Force|Marine Corps)\b|\bMinistry of Defen[cs]e\b|\bNATO\b|\bGeneral Services Administration\b/;
 
 export function readTerms(text: string): Terms {
   const t: Terms = {};
@@ -138,6 +146,7 @@ export function readTerms(text: string): Terms {
     if ((m = /\b(standstill|change of control|change in control|right to match|top-?up right|participation right|pre-?emptive right)/i.exec(s))) set("controlTerms", { value: m[1].toLowerCase(), quote: q(m.index) });
     if ((m = /(?:purchaser|investor|buyer|subscriber)s?[^.;]{0,80}?(?:is|are|includes?)\s+(?:an?\s+)?(?:director|officer|affiliate|chief executive|related part|existing (?:stock|share)holder|insider)|(?:director|officer|chief executive officer|chairman|affiliate)s?\s+(?:of the Company\s+)?(?:purchased|participated|subscribed|invested)|related[- ]party transaction/i.exec(s))) set("relatedParty", { value: true, quote: q(m.index) });
     if ((m = /strategic (?:investment|investor|equity investment|partner(?:ship)?|alliance|collaboration)/i.exec(s))) set("strategicWords", { value: true, quote: q(m.index) });
+    if ((m = NEW_MARKET.exec(s))) set("newMarket", { value: m[0].replace(/\s+/g, " ").trim().slice(0, 100), quote: q(m.index) });
     if ((m = /(?:a\s+)?(?:premium of|(\d+(?:\.\d+)?)\s*% premium)\s*(?:approximately\s+)?(\d+(?:\.\d+)?)?\s*%?/i.exec(s))) {
       const v = Number(m[1] ?? m[2]);
       if (v > 0 && v < 1000) set("premiumStated", { value: v / 100, quote: q(m.index) });
