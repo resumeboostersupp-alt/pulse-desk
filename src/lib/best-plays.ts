@@ -23,7 +23,8 @@ export const SURVIVOR_FREE_TESTS = ["2026-12-08-survivor-free-rules-history", "2
 export const CHEAP_ROUTE = { original: "2026-12-02-cheap-stock-jump", volMatched: "2026-12-14-m7-cheap-arms-vol-matched", survivorFree: "2026-12-14-m7-cheap-arms-survivor-free" } as const;
 
 /** Per arm, the volatility-matched verdicts (src/lib/m7-vol-matched-results.ts once kept; null before the run). */
-export type VolMatchedArm = { id: string; jumpVerdict: string; returnVerdict: string; whole: { mean: { jump: number | null; r1: number | null }; se: { jump: number | null; r1: number | null } } };
+type MatchedMeans = { mean: { jump: number | null; drop: number | null; r1: number | null }; se: { jump: number | null; r1: number | null } };
+export type VolMatchedArm = { id: string; jumpVerdict: string; returnVerdict: string; whole: MatchedMeans; first: MatchedMeans; second: MatchedMeans };
 export type VolMatchedFile = { registerId: string; arms: readonly VolMatchedArm[] } | null;
 
 export type FdrEntry = { registerId: string; raw: string; word: string };
@@ -33,7 +34,8 @@ export type ArmSummary = { flagged: { dropRate: number; median: number } };
 export type NextOpenArm = { id: string; label: string; verdict: string; whole: ArmWhole; summary: ArmSummary };
 export type NextOpenFile = { registerId: string; costs: string; oneX: { base: { whole: { dropRate: number } }; arms: readonly NextOpenArm[] } };
 
-export type Candidate = { id: string; label: string; registerId: string; line: string; z: number };
+/** tag: the pill beside a candidate; "no rise edge" once its return failed against stocks of the same volatility. */
+export type Candidate = { id: string; label: string; registerId: string; line: string; z: number; tag: "not tested yet" | "no rise edge" };
 export type BestPlaysState = {
   earned: string[];
   head: string;
@@ -54,9 +56,10 @@ const signed = (x: number, d = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100)
 /** One line on an arm against stocks of the same recent volatility, in points with a 95% range. */
 export function volMatchedLine(v: VolMatchedArm | undefined): string {
   if (!v) return "Against stocks of the same recent volatility: registered, not run yet.";
-  const pts = (x: number | null, se: number | null) => (x == null ? "–" : se == null ? (x * 100).toFixed(1) : `${(x * 100).toFixed(1)} (${((x - 1.96 * se) * 100).toFixed(1)} to ${((x + 1.96 * se) * 100).toFixed(1)})`);
-  const word = (w: string) => (w === "PASS ON HISTORY" ? "passed" : w === "VOID" ? "void" : "did not pass");
-  return `Against stocks of the same recent volatility on the same day: more 30% rises ${word(v.jumpVerdict)} (${pts(v.whole.mean.jump, v.whole.se.jump)} points), higher return after costs ${word(v.returnVerdict)} (${pts(v.whole.mean.r1, v.whole.se.r1)} points per 20 sessions).`;
+  const p = (x: number | null) => (x == null ? "–" : `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)}`);
+  const range = (x: number | null, se: number | null) => (x == null || se == null ? "" : ` (${(100 * (x - 1.96 * se)).toFixed(1)} to ${(100 * (x + 1.96 * se)).toFixed(1)})`);
+  const word = (w: string, why: string) => (w === "PASS ON HISTORY" ? "passed" : w === "VOID" ? "void" : `did not pass${why}`);
+  return `Against stocks of the same recent volatility on the same day: 30% rises ${p(v.whole.mean.jump)} points${range(v.whole.mean.jump, v.whole.se.jump)}, ${word(v.jumpVerdict, ", it must clear the bar in both halves")}; 30% falls ${p(v.whole.mean.drop)} points; return after costs ${p(v.whole.mean.r1)} points per 20 sessions${range(v.whole.mean.r1, v.whole.se.r1)} (earlier half ${p(v.first.mean.r1)}, later half ${p(v.second.mean.r1)}), ${word(v.returnVerdict, ", it must beat them in both halves")}.`;
 }
 
 export function bestPlaysState(fdr: FdrFile, nextOpen: NextOpenFile, survivorFree: ReadonlyArray<{ registerId: string; verdict: string }>, volMatched: VolMatchedFile = null): BestPlaysState {
@@ -76,6 +79,7 @@ export function bestPlaysState(fdr: FdrFile, nextOpen: NextOpenFile, survivorFre
       label: a.label,
       registerId: nextOpen.registerId,
       z: a.whole.z,
+      tag: volMatched?.arms.find((v) => v.id === a.id)?.returnVerdict === "NO EDGE" ? ("no rise edge" as const) : ("not tested yet" as const),
       line: `Stocks under $10, "${a.label}": on five years of today's survivors, measured from the next open after costs, ${pct(a.whole.rate)} of its flags rose ${pct(CHEAP_RULE.jump, 0)} within ${CHEAP_RULE.horizon} sessions against ${pct(a.whole.baseRate)} for any stock under $10, but ${pct(a.summary.flagged.dropRate)} also fell ${pct(CHEAP_RULE.drop, 0)} against ${pct(base.dropRate)}; the average flag returned ${signed(a.whole.avg)} against ${signed(a.whole.baseAvg)}, and the median flag ${signed(a.summary.flagged.median)}. ${ranges(a.whole)} ${volMatchedLine(volMatched?.arms.find((v) => v.id === a.id))} Not tested yet on companies that later failed.`,
     }))
     .sort((x, y) => y.z - x.z);
