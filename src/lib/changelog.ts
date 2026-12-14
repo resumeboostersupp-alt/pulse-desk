@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Eighth data audit: no minus zero, labelled yearly figures, and words where a column was a dash",
+    changes: [
+      { kind: "fix", text: "Every tab: a change that rounds to zero is written 0, not −0 (\"−0 pts today\" on Bets); 22 formatters now share one rule with the true minus sign." },
+      { kind: "fix", text: "Buy and Model, the picks' yearly figures: each 'a year' figure names its basis (the average month × 12, not compounded) wherever it appears, including the picks history's buy and avoid headlines." },
+      { kind: "improvement", text: "Swing, Bollinger squeeze bands: Avg volume was empty on all 50 rows (stocks priced by Yahoo get no Marketstack volume). It now falls back to FINRA's average daily volume from the stored short-interest file, marked F with the file's date on hover." },
+      { kind: "improvement", text: "Cheap stocks and Squeeze watch: Next catalyst says 'none on file' when the calendar was read and holds nothing for the stock, or 'not covered' when the calendar does not reach it, instead of a dash on every row." },
+      { kind: "improvement", text: "Track record: the model leaderboard's Live skill says 'not read yet (N graded)' or 'no live record', and the ranges' Below / above says 'none graded yet', instead of a dash in every row." },
+      { kind: "fix", text: "Kalshi and Bets: the favourites section ('The likeliest winners by the price, closing within a month') shows its heading while it loads and, if its read fails, a plain note with Try again, so the section no longer vanishes." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "My day, a bet tracker, and alerts that reach you with the desk closed",
     changes: [
       { kind: "feature", text: "Today opens on My day: for the stocks you watch, what is due in the next 7 days (earnings, ex-dividend days, splits), the last close and its move, and the range that passed its test (about 80 in 100 closes land inside) with whether the last close is inside it; for the bets you track, the price of the side you hold, its change since the last daily mark and when it settles; and the market-wide releases of the day." },
