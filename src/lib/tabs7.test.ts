@@ -346,3 +346,37 @@ test("crypto: a Binance-only ticker that is a US listing plus B is a tokenised s
   assert.match(src, />tokenised share</);
   assert.match(src, /showTokenised/);
 });
+
+// ---------------------------------------------------------------- tabs7-b: Dividends, one company's share classes
+// "Petrobras twice" (PBR $15.56 and PBR-A $13.81, both "Petroleo Brasileiro S.A. Petrobras", $1.205 each) is not a
+// duplicate: PBR is the common ADR and PBR-A the preferred, two listings with their own prices and returns (5y: +36.1%
+// and +35.8%); Petrobras pays both classes the same amount. The cause: the listing master (Nasdaq Trader) gives both one
+// name, dropping the class. Same for Bradesco (BBD preferred, BBDO common) and Cemig (CIG preferred, CIG-C common), the
+// other two ADR pairs in the directory, and for 35+ US share-class pairs (BF-A / BF-B, BRK-A / BRK-B, GOOG / GOOGL...).
+test("dividends: listings that share a company name are told apart by their share class", async () => {
+  const { classNames } = await import("./dividends.ts");
+  const m = new Map([
+    ["PBR", { name: "Petroleo Brasileiro S.A. Petrobras", sector: "", kind: "ADR" as const }],
+    ["PBR-A", { name: "Petroleo Brasileiro S.A. Petrobras", sector: "", kind: "ADR" as const }],
+    ["BBD", { name: "Banco Bradesco Sa", sector: "", kind: "ADR" as const }],
+    ["BBDO", { name: "Banco Bradesco Sa", sector: "", kind: "ADR" as const }],
+    ["BF-A", { name: "Brown Forman Inc", sector: "", kind: "Stock" as const }],
+    ["BF-B", { name: "Brown Forman Inc", sector: "", kind: "Stock" as const }],
+    ["GOOG", { name: "Alphabet Inc.", sector: "", kind: "Stock" as const }],
+    ["GOOGL", { name: "Alphabet Inc.", sector: "", kind: "Stock" as const }],
+    ["KO", { name: "Coca-Cola Company (The)", sector: "", kind: "Stock" as const }],
+  ]);
+  const n = classNames(m);
+  assert.equal(n.get("PBR")!.name, "Petroleo Brasileiro S.A. Petrobras (common)");
+  assert.equal(n.get("PBR-A")!.name, "Petroleo Brasileiro S.A. Petrobras (preferred)");
+  assert.equal(n.get("BBD")!.name, "Banco Bradesco Sa (preferred)");
+  assert.equal(n.get("BBDO")!.name, "Banco Bradesco Sa (common)");
+  assert.equal(n.get("BF-A")!.name, "Brown Forman Inc (class A)");
+  assert.equal(n.get("BF-B")!.name, "Brown Forman Inc (class B)");
+  // No class in the ticker and none written down: the ticker tells them apart.
+  assert.equal(n.get("GOOGL")!.name, "Alphabet Inc. (GOOGL)");
+  assert.equal(n.get("KO")!.name, "Coca-Cola Company (The)");
+  assert.equal(m.get("PBR")!.name, "Petroleo Brasileiro S.A. Petrobras", "the input map is not changed");
+  const src = readFileSync(new URL("./dividends.server.ts", import.meta.url), "utf8");
+  assert.match(src, /return classNames\(out\);/);
+});

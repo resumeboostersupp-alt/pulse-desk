@@ -20,7 +20,7 @@
 import type { Sql } from "./db.ts";
 import { politeFetch } from "./polite-fetch.ts";
 import {
-  PASS_MS, PER_PASS, RETRY_FAILED_DAYS, SOURCE_YAHOO, VIEW_KEY, buildRow, chartUrl, formOf, dividendsNote, parseChart, readOrder, rhythm, summarise, viewCounts,
+  PASS_MS, PER_PASS, RETRY_FAILED_DAYS, SOURCE_YAHOO, VIEW_KEY, buildRow, chartUrl, classNames, formOf, dividendsNote, parseChart, readOrder, rhythm, summarise, viewCounts,
   type DivEvent, type DivRow, type DivSummary, type DivView, type ListingInfo, type MonthBar, type Payment, type ReadState, type SecInput, type Structure,
 } from "./dividends.ts";
 import { markRow, safety, safetyCols, type DividendMark } from "./dividend-safety.ts";
@@ -62,7 +62,8 @@ async function listingsDefault(sql: Sql): Promise<Map<string, ListingInfo>> {
     const had = out.get(s);
     out.set(s, { name: had?.name || m.n, sector: m.sec || had?.sector || "", kind: had?.kind ?? "Stock", ind: m.ind || had?.ind, cap: Math.max(m.cap || 0, had?.cap ?? 0) || null });
   }
-  return out;
+  // tabs7-b: two classes of one company (PBR and PBR-A) were listed under one name and read as a duplicate.
+  return classNames(out);
 }
 
 /** The kept SEC figures of these companies, as far as the summary reads them. */

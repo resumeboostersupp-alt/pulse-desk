@@ -500,6 +500,37 @@ export type DivRow = {
 export type ListingInfo = { name: string; sector: string; kind: Structure; ind?: string; cap?: number | null; form?: Form | null };
 
 /**
+ * tabs7-b: the share class of the ADR pairs whose listing master gives both classes one name (Nasdaq Trader's
+ * directory, read 2026-12-14: Petrobras, Bradesco, Cemig). From each issuer's ADR programme: PBR common, PBR.A
+ * preferred; BBD preferred, BBDO common; CIG preferred, CIG.C common.
+ */
+export const SHARE_CLASS: Readonly<Record<string, string>> = { PBR: "common", "PBR-A": "preferred", BBD: "preferred", BBDO: "common", CIG: "preferred", "CIG-C": "common" };
+
+/**
+ * tabs7-b: listings that share one company name are told apart by their class: the written-down class, else the class
+ * letter in the ticker ("BF-B" → "class B"), else the ticker itself. A one-listing name is left as it is. Pure: returns
+ * a new map.
+ */
+export function classNames<T extends { name: string }>(m: ReadonlyMap<string, T>): Map<string, T> {
+  const by = new Map<string, string[]>();
+  for (const [s, v] of m) {
+    const k = v.name.trim().toLowerCase();
+    if (k) by.set(k, [...(by.get(k) ?? []), s]);
+  }
+  const out = new Map(m);
+  for (const syms of by.values()) {
+    if (syms.length < 2) continue;
+    for (const s of syms) {
+      const v = m.get(s)!;
+      const letter = /-([A-Z])$/.exec(s)?.[1];
+      const cls = SHARE_CLASS[s] ?? (letter ? `class ${letter}` : s);
+      out.set(s, { ...v, name: `${v.name.trim()} (${cls})` });
+    }
+  }
+  return out;
+}
+
+/**
  * A payer whose legal structure makes it pay differently from an ordinary company (dividends stage C, 2026-12-14):
  * REIT (a property trust: must pay out most of its taxable income, pays from funds from operations), BDC (a business
  * development company: a listed lender that must pay out most of its taxable income, pays from net investment
