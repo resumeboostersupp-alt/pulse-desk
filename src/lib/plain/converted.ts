@@ -40,4 +40,7 @@ export const CONVERTED = [
   "small-deals.tsx",
   // bbsqueeze (2026-12-14): the Swing tab's "Tightest Bollinger bands" list.
   "bb-squeeze.tsx",
+  // u10explode2 (2026-12-14): Under $10's Today's 10 and the two price rules' card (backlog: cheap-stocks.tsx was not listed).
+  "under10-today.tsx",
+  "cheap-stocks.tsx",
 ] as const;
