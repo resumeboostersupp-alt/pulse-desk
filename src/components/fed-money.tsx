@@ -1,6 +1,7 @@
 import { useServerFn } from "@tanstack/react-start";
-import { axisMonth } from "@/lib/chart-kit";
-import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { axisMonth, chartSummary } from "@/lib/chart-kit";
+import { Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { FOMC_MEETINGS } from "@/lib/outside/release-calendar";
 import { FeedBlock, Panel, Table, day, tone, usd, useFeed, when } from "@/components/feed-panel";
 import { Fold } from "@/components/ui/fold";
 import { loadFactorReturnsView, loadFedMoneyView } from "@/lib/fed-money.functions";
@@ -31,25 +32,41 @@ const NAMES: Record<RefRate, string> = {
   BGCR: "Broad general collateral rate",
 };
 
-function Chart({ data, lines, unit }: { data: Array<Record<string, number | null>>; lines: Array<{ key: string; label: string; color: string; dash?: string }>; unit: "rate" | "bn" }) {
+/** Fed decision days inside a chart's span (charts-b: release markers, from the site's FOMC calendar). */
+function fedDays(data: Array<Record<string, number | null>>): number[] {
+  const ts = data.map((d) => d.t).filter((x): x is number => typeof x === "number");
+  if (ts.length < 2) return [];
+  const a = Math.min(...ts);
+  const b = Math.max(...ts);
+  return FOMC_MEETINGS.map((m) => Date.parse(`${m.decision}T12:00:00Z`)).filter((x) => x >= a && x <= b);
+}
+
+function Chart({ data, lines, unit, label, fed = false }: { data: Array<Record<string, number | null>>; lines: Array<{ key: string; label: string; color: string; dash?: string }>; unit: "rate" | "bn"; label: string; fed?: boolean }) {
   if (data.length < 2) return <p className="text-sm text-muted">{DASH} Not enough history kept yet for a chart.</p>;
+  const first = lines[0];
+  const summary = chartSummary(data.map((d) => ({ t: d.t as number, v: d[first.key] as number })), unit === "rate" ? { unit: "level", suffix: "%", moveSuffix: " percentage points" } : { unit: "price", digits: 0, prefix: "$", suffix: "B" });
+  const marks = fed ? fedDays(data) : [];
   return (
-    <div className="h-44 w-full">
+    <figure>
+    <div className="h-44 w-full" role="group" aria-label={`${label}${summary ? `: ${first.label} ${summary}` : ""}`}>
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
           <XAxis dataKey="t" type="number" scale="time" domain={["dataMin", "dataMax"]} tick={{ fontSize: 10, fill: "var(--color-muted)" }} tickFormatter={axisDate} minTickGap={40} />
-          <YAxis width={48} domain={["auto", "auto"]} tick={{ fontSize: 10, fill: "var(--color-muted)" }} tickFormatter={(x: number) => (unit === "rate" ? x.toFixed(2) : x >= 1000 ? `${(x / 1000).toFixed(1)}T` : `${x.toFixed(0)}B`)} />
+          <YAxis width={56} domain={["auto", "auto"]} tick={{ fontSize: 10, fill: "var(--color-muted)" }} tickFormatter={(x: number) => (unit === "rate" ? `${x.toFixed(2)}%` : x >= 1000 ? `$${(x / 1000).toFixed(1)}T` : `$${x.toFixed(0)}B`)} />
           <Tooltip
             formatter={(x: number, k: string) => [unit === "rate" ? rate(x) : bn(x), lines.find((l) => l.key === k)?.label ?? k]}
             labelFormatter={(x: number) => tipDate(x)}
             contentStyle={{ fontSize: 11 }}
           />
+          {marks.map((m) => <ReferenceLine key={m} x={m} stroke="var(--color-muted)" strokeDasharray="2 3" strokeOpacity={0.7} label={{ value: "Fed", position: "insideTop", fontSize: 10, fill: "var(--color-muted)" }} />)}
           {lines.map((l) => (
             <Line key={l.key} dataKey={l.key} stroke={l.color} strokeDasharray={l.dash} dot={false} strokeWidth={1.5} isAnimationActive={false} connectNulls type={l.key === "lo" || l.key === "hi" ? "stepAfter" : "linear"} />
           ))}
         </LineChart>
       </ResponsiveContainer>
     </div>
+    {summary && <figcaption className="mt-1 text-sm">{first.label}: {summary}{marks.length ? ` Dotted lines: the ${marks.length} Fed decision days in this span (the Fed's published calendar).` : ""}</figcaption>}
+    </figure>
   );
 }
 
@@ -105,7 +122,7 @@ export function FedMoneyCard() {
                 SOFR {rate(s.sofr)} on {day(s.date)}; the Fed's target range {ok(s.lo) && ok(s.hi) ? `${s.lo.toFixed(2)}% to ${s.hi.toFixed(2)}%` : DASH}. SOFR against the top of the range: <span className={tone(s.sofrVsTopBp)}>{bpText(s.sofrVsTopBp)}</span>; against the effective fed funds rate: {bpText(s.sofrVsEffrBp)}. The dearest 1% of SOFR trades against the top: {bpText(s.p99VsTopBp)}.
                 {above && above.of > 0 ? ` SOFR printed above the top of the range on ${above.above} of the last ${above.of} published days (90 days).` : ""}
               </p>
-              <Chart data={chart} unit="rate" lines={[{ key: "sofr", label: "SOFR", color: "var(--color-primary)" }, { key: "effr", label: "EFFR", color: "var(--color-muted)", dash: "4 3" }, { key: "hi", label: "Top of range", color: "var(--color-border)" }, { key: "lo", label: "Bottom of range", color: "var(--color-border)" }]} />
+              <Chart data={chart} unit="rate" fed label="Overnight rates against the Fed's target range" lines={[{ key: "sofr", label: "SOFR", color: "var(--color-primary)" }, { key: "effr", label: "EFFR", color: "var(--color-muted)", dash: "4 3" }, { key: "hi", label: "Top of range", color: "var(--color-border)" }, { key: "lo", label: "Bottom of range", color: "var(--color-border)" }]} />
               <Legend items={[{ label: "SOFR", color: "var(--color-primary)" }, { label: "Effective fed funds", color: "var(--color-muted)", dash: true }, { label: "Target range", color: "var(--color-border)" }]} />
               <Table head={["Rate", "Published for", "Rate", "Change, 30 days", "Volume"]} rows={rows} />
               <p className="text-xs text-muted">
@@ -133,7 +150,7 @@ export function FedMoneyCard() {
                 {rrpLast ? ` Latest daily reverse repo result: ${bn(rrpLast.bn)} from ${rrpLast.cpty ?? DASH} counterparties on ${day(rrpLast.d)}.` : ""}
                 {repoPeak ? ` The Fed's repo operations lent at most ${bn(repoPeak.bn)} on one day in the last 30 days (${day(repoPeak.d)}).` : ""}
               </p>
-              <Chart data={w.map((x) => ({ t: t(x.d), reserves: x.reserves, onrrp: x.onrrp, tga: x.tga }))} unit="bn" lines={[{ key: "reserves", label: "Reserves", color: "var(--color-primary)" }, { key: "tga", label: "Treasury General Account", color: "var(--color-muted)", dash: "4 3" }, { key: "onrrp", label: "Overnight reverse repo", color: "var(--color-down)" }]} />
+              <Chart data={w.map((x) => ({ t: t(x.d), reserves: x.reserves, onrrp: x.onrrp, tga: x.tga }))} unit="bn" fed label="Bank reserves, the reverse repo and the Treasury's cash" lines={[{ key: "reserves", label: "Reserves", color: "var(--color-primary)" }, { key: "tga", label: "Treasury General Account", color: "var(--color-muted)", dash: "4 3" }, { key: "onrrp", label: "Overnight reverse repo", color: "var(--color-down)" }]} />
               <Legend items={[{ label: "Reserves", color: "var(--color-primary)" }, { label: "Treasury General Account", color: "var(--color-muted)", dash: true }, { label: "Overnight reverse repo", color: "var(--color-down)" }]} />
               <p className="text-xs text-muted">
                 Reserves are the cash banks keep at the Fed. Money parked at the Fed's overnight reverse repo (by money-market funds, mostly) and the Treasury's own account at the Fed both draw cash out of the banking system, so when they rise reserves tend to fall, and the other way round. Wednesday levels from the H.4.1 release, published each Thursday; the last 60 weeks. Daily figures from the{" "}
@@ -199,7 +216,7 @@ export function FedMoneyCard() {
           });
           return (
             <div className="space-y-2">
-              <Chart data={h8.map((x) => ({ t: t(x.d), deposits: x.deposits, loans: x.loans }))} unit="bn" lines={[{ key: "deposits", label: "Deposits", color: "var(--color-primary)" }, { key: "loans", label: "Loans and leases", color: "var(--color-muted)", dash: "4 3" }]} />
+              <Chart data={h8.map((x) => ({ t: t(x.d), deposits: x.deposits, loans: x.loans }))} unit="bn" label="Bank deposits and loans" lines={[{ key: "deposits", label: "Deposits", color: "var(--color-primary)" }, { key: "loans", label: "Loans and leases", color: "var(--color-muted)", dash: "4 3" }]} />
               <Legend items={[{ label: "Deposits", color: "var(--color-primary)" }, { label: "Loans and leases", color: "var(--color-muted)", dash: true }]} />
               <Table head={[`Week to ${day(last.d)}`, "Level", "Over 4 weeks", "Over a year"]} rows={rows} />
               <p className="text-xs text-muted">

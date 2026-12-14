@@ -39,8 +39,12 @@ export type SummaryOpts = {
   unit: ChartUnit;
   /** Decimals for prices and levels; prices default to 2. */
   digits?: number;
+  /** Put before every figure ("$"). */
+  prefix?: string;
   /** Appended to a level's figures (" pts", "%"). */
   suffix?: string;
+  /** Appended to a level's move when it differs from the figures' suffix (a rate in "%" moves in " percentage points"). */
+  moveSuffix?: string;
   /** The zone for intraday times; days are read in UTC (the stores keep a day as its UTC date). */
   tz?: string;
 };
@@ -75,8 +79,10 @@ export function chartSummary(raw: ReadonlyArray<Pt>, o: SummaryOpts): string | n
   const when = (t: number) => (intraday ? `at ${timeText(t, o.tz!)}` : `on ${dayText(t, refYear)}`);
   const over = spanWords(span);
   const digits = o.digits ?? 2;
-  const fig = (v: number) => (o.unit === "chance" ? String(Math.round(v * 100)) : `${v.toFixed(digits)}${o.suffix ?? ""}`);
-  const bare = (v: number) => (o.unit === "chance" ? String(Math.round(v * 100)) : v.toFixed(digits));
+  const fixed = (v: number) => v.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  const num = (v: number) => (v < 0 ? `-${o.prefix ?? ""}${fixed(Math.abs(v))}` : `${o.prefix ?? ""}${fixed(v)}`);
+  const fig = (v: number) => (o.unit === "chance" ? String(Math.round(v * 100)) : `${num(v)}${o.suffix ?? ""}`);
+  const bare = (v: number) => (o.unit === "chance" ? String(Math.round(v * 100)) : num(v));
   const extremes = `lowest ${fig(lo.v)} ${when(lo.t)}, highest ${fig(hi.v)} ${when(hi.t)}.`;
 
   if (o.unit === "chance") {
@@ -92,7 +98,7 @@ export function chartSummary(raw: ReadonlyArray<Pt>, o: SummaryOpts): string | n
     return `${pct > 0 ? "Up" : "Down"} ${Math.abs(pct).toFixed(1)}% over ${over}; ${extremes}`;
   }
   if (Number(Math.abs(diff).toFixed(digits)) === 0) return `Flat over ${over} at ${fig(last.v)}; ${extremes}`;
-  return `${diff > 0 ? "Up" : "Down"} ${Math.abs(diff).toFixed(digits)}${o.suffix ?? ""} over ${over}, from ${bare(first.v)} to ${bare(last.v)}; ${extremes}`;
+  return `${diff > 0 ? "Up" : "Down"} ${num(Math.abs(diff))}${o.moveSuffix ?? o.suffix ?? ""} over ${over}, from ${fig(first.v)} to ${fig(last.v)}; ${extremes}`;
 }
 
 export type RangeSpec = { label: string; ms: number; title: string };
