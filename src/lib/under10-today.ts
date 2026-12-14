@@ -173,3 +173,13 @@ export function u10Counts(rows: readonly U10Row[]): string {
   const unread = rows.filter((r) => r.unread).length;
   return `${rows.length} names · ${band("under5")} under $5 · ${withRisk} with a risk on file${avoid ? ` (${avoid} with a serious one)` : ""} · ${unread} not yet read for risks`;
 }
+
+/**
+ * The whole-register correction's word for one arm of the jump test, read from models6's results file
+ * (src/lib/m6-register-fdr-results.ts, register 2026-12-14-m6-register-wide-fdr): survives when the arm's cell is
+ * among its Benjamini-Hochberg survivors. Null when the file carries no survivor list.
+ */
+export function fdrWordFor(fdr: { bhSurvivors?: ReadonlyArray<{ registerId: string; label: string }> } | null | undefined, arm: "A" | "B"): string | null {
+  if (!fdr || !Array.isArray(fdr.bhSurvivors)) return null;
+  return fdr.bhSurvivors.some((s) => s.registerId === U10_TODAY_REGISTER && s.label === arm) ? "survives the whole-register correction" : "does not survive the whole-register correction";
+}

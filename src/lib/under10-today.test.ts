@@ -41,3 +41,11 @@ test("counts across the ten", () => {
   });
   assert.equal(u10Counts(v.rows), "2 names · 1 under $5 · 0 with a risk on file · 2 not yet read for risks");
 });
+
+test("fdrWordFor reads each arm's word from models6's survivor list", async () => {
+  const { fdrWordFor } = await import("./under10-today.ts");
+  const { m6RegisterFdr } = await import("./m6-register-fdr-results.ts");
+  assert.equal(fdrWordFor(m6RegisterFdr, "B"), "survives the whole-register correction");
+  assert.equal(fdrWordFor(m6RegisterFdr, "A"), "does not survive the whole-register correction");
+  assert.equal(fdrWordFor(null, "B"), null);
+});
