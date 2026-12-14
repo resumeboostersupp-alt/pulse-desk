@@ -130,7 +130,43 @@ export function parseSpark(json: unknown): Map<string, Close[]> {
   return out;
 }
 
-/** The contract-month symbols to ask for: listed months from this month on, up to `n` of them, within 14 months. */
+/**
+ * Cash-settled contracts (feeder cattle, lean hogs, Class III milk, hot-rolled steel) have no delivery and so no first
+ * notice day: the month itself is the front until it expires (and Yahoo then leaves it out).
+ */
+export const CASH_SETTLED: ReadonlySet<string> = new Set(["GF", "HE", "DC", "HRC"]);
+
+/** The last weekday of a month (UTC date). Exchange holidays are not known here, so it can be a day late around one. */
+function lastWeekday(year: number, month: number): string {
+  for (let day = 31; day >= 28; day--) {
+    const t = Date.UTC(year, month, day);
+    const dt = new Date(t);
+    if (dt.getUTCMonth() !== month) continue;
+    if (dt.getUTCDay() !== 0 && dt.getUTCDay() !== 6) return dt.toISOString().slice(0, 10);
+    for (let back = day - 1; back >= day - 3; back--) {
+      const b = new Date(Date.UTC(year, month, back));
+      if (b.getUTCDay() !== 0 && b.getUTCDay() !== 6) return b.toISOString().slice(0, 10);
+    }
+  }
+  return new Date(Date.UTC(year, month + 1, 0)).toISOString().slice(0, 10);
+}
+
+/**
+ * Whether a physically delivered month is past its first notice day (the last business day of the month before it:
+ * CBOT grains, COMEX and NYMEX metals, ICE softs; energy contracts expire before that, so the same rule leaves them
+ * out too). A month in delivery is not the front: few trade it and its price is not the market's (dataaudit2 M2: the
+ * corn curve started at December 444.5 while corn's front, March, was 460.25). Pure.
+ */
+export function pastFirstNotice(def: Pick<CommodityDef, "id">, year: number, month: number, now: number): boolean {
+  if (CASH_SETTLED.has(def.id)) return false;
+  const fnd = lastWeekday(month === 0 ? year - 1 : year, month === 0 ? 11 : month - 1);
+  return Date.parse(`${fnd}T22:00:00Z`) <= now;
+}
+
+/**
+ * The contract-month symbols to ask for: listed months from this month on that are not yet in delivery
+ * (pastFirstNotice), up to `n` of them, within 14 months.
+ */
 export function curveSymbols(def: CommodityDef, now: number, n = 5): Array<{ symbol: string; label: string; month: string }> {
   if (!def.curve) return [];
   const d = new Date(now);
@@ -140,6 +176,7 @@ export function curveSymbols(def: CommodityDef, now: number, n = 5): Array<{ sym
     const m = (d.getUTCMonth() + k) % 12;
     const letter = ALL_MONTHS[m];
     if (!def.curve.months.includes(letter)) continue;
+    if (pastFirstNotice(def, y, m, now)) continue;
     out.push({ symbol: `${def.id}${letter}${String(y % 100).padStart(2, "0")}.${def.curve.exch}`, label: `${MONTH_NAME[m]} ${y}`, month: `${y}-${String(m + 1).padStart(2, "0")}` });
   }
   return out;

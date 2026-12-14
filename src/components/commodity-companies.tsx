@@ -174,7 +174,7 @@ export function CommodityCompaniesBody({ v }: { v: CompaniesView }) {
       <div>
         <h2 className="text-base font-semibold">Who has moved with each commodity, and who is hurt</h2>
         <p className="text-xs text-muted">
-          The companies tied to each commodity: the listed companies tied to each commodity by what they do, and the heavy buyers a higher price costs. Each shows its basis, how much of the business the commodity is, and how its shares have moved with the commodity&apos;s price over the last {v.windows.long} and {v.windows.short} sessions. Moving with a commodity in the past is not a test that a company gains from a shortage: that test (producers after a tight reading) has not been judged yet. The commodity series are front-month futures, not adjusted at each contract roll, so a roll day enters as a move that no share follows and pulls these figures toward zero.
+          The companies tied to each commodity: the listed companies tied to each commodity by what they do, and the heavy buyers a higher price costs. Each shows its basis, how much of the business the commodity is, and how its shares have moved with the commodity&apos;s price over the last {v.windows.long} and {v.windows.short} sessions. Moving with a commodity in the past is not a test that a company gains from a shortage: that test (producers after a tight reading) has not been judged yet. The commodity series are front-month futures, not adjusted at each contract roll; the day the series moves to its next contract (found as the one move that stands out in the weeks a roll can fall in) is left out of these figures, so the gap between two contract months is not counted as a move.
         </p>
       </div>
       <p className="text-sm">

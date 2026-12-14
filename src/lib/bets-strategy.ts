@@ -12,7 +12,7 @@
 //   - groups of questions that move together (the Fed's months, one election, one city's weather);
 //   - the frozen measures of the four forward tests registered on 2026-12-06 (H10 gap log, cross-venue lead/lag,
 //     large-trade imbalance, paper market making). Nothing here sizes a stake, places an order or advises anyone.
-import { kalshiOrderFee } from "./bets.ts";
+import { kalshiOrderFee, kalshiRateOf } from "./bets.ts";
 import { nextFomcDecision } from "./outside/release-calendar.ts";
 import { nextClaimsRelease } from "./outside/release-times.ts";
 
@@ -45,10 +45,13 @@ export function polymarketFee(p: number, rate: number | null | undefined): numbe
   return p >= 0 && p <= 1 ? r * p * (1 - p) : 0;
 }
 
-/** The taker fee per contract for a one-contract order on either exchange. Kalshi's rounds up to a whole cent. */
-export function takerFeeOne(venue: string, p: number, polyRate?: number | null): number {
-  if (venue === "kalshi") return kalshiTakerFee(p, 1) ?? 0;
-  return polymarketFee(p, polyRate);
+/**
+ * The taker fee per contract for a one-contract order on either exchange, at the market's own rate (Kalshi: its
+ * series rate when stored, else 0.07, dataaudit3 item 5; Polymarket: the listing's). Kalshi's rounds up to a whole cent.
+ */
+export function takerFeeOne(venue: string, p: number, rate?: number | null): number {
+  if (venue === "kalshi") return kalshiTakerFee(p, 1, kalshiRateOf(rate)) ?? 0;
+  return polymarketFee(p, rate);
 }
 
 /** The doc's expected profit per contract: the chance q, less the price paid, less the fee. Arithmetic, not a forecast. */

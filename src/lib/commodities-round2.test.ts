@@ -58,9 +58,10 @@ test("markets with no supply figures say why, and no supply fact is invented for
 
 test("far months: the listed month nearest twelve months after each of the first two", () => {
   const gc = commodityById("GC")!;
-  assert.deepEqual(curveSymbols(gc, NOW, 2).map((s) => s.symbol), ["GCZ26.CMX", "GCG27.CMX"]);
-  assert.deepEqual(curveFarSymbols(gc, NOW).map((s) => s.symbol), ["GCZ27.CMX", "GCG28.CMX"]);
-  assert.deepEqual(curveFarSymbols(commodityById("ZO")!, NOW).map((s) => s.symbol), ["ZOZ27.CBT", "ZOH28.CBT"]);
+  // December is in delivery on 2026-12-07 (dataaudit3 item 2), so the first two live months are February and April.
+  assert.deepEqual(curveSymbols(gc, NOW, 2).map((s) => s.symbol), ["GCG27.CMX", "GCJ27.CMX"]);
+  assert.deepEqual(curveFarSymbols(gc, NOW).map((s) => s.symbol), ["GCG28.CMX", "GCJ28.CMX"]);
+  assert.deepEqual(curveFarSymbols(commodityById("ZO")!, NOW).map((s) => s.symbol), ["ZOH28.CBT", "ZOK28.CBT"]);
   assert.deepEqual(curveFarSymbols({ ...gc, curve: null }, NOW), []);
 });
 
@@ -81,14 +82,14 @@ test("buildCurve carries the far month and its roll yield, priced within six day
     ["CLG27.NYM", bar(59.5)],
     ["CLH27.NYM", bar(59)],
     ["CLJ27.NYM", bar(58.6)],
-    ["CLZ27.NYM", bar(56)],
+    ["CLF28.NYM", bar(56)],
   ]);
   const c = buildCurve(cl, closes, NOW)!;
   assert.equal(c.shape, "backwardation");
-  assert.equal(c.far12!.symbol, "CLZ27.NYM");
-  // Jan 2027 front (Dec 2026 did not answer) to Dec 2027: 11 months.
-  near(c.roll12!, (60 / 56 - 1) * (12 / 11));
-  closes.set("CLZ27.NYM", bar(56, t - 10 * DAY));
+  assert.equal(c.far12!.symbol, "CLF28.NYM");
+  // Jan 2027 front (December is past first notice) to Jan 2028: 12 months.
+  near(c.roll12!, (60 / 56 - 1) * (12 / 12));
+  closes.set("CLF28.NYM", bar(56, t - 10 * DAY));
   closes.delete("CLF28.NYM");
   assert.equal(buildCurve(cl, closes, NOW)!.roll12, null, "a stale far month is not used");
 });
