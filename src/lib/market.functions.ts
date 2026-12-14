@@ -7,7 +7,6 @@ import { lastClosedSession } from "@/lib/nyse-calendar";
 import { boardKvWriteDue } from "@/lib/fast-lane";
 import { ordinal } from "@/lib/ordinal";
 import { thumbCloses } from "@/lib/tabs-upgrade";
-import { stampReaderLater } from "@/lib/reader-stamp";
 import { fitBtc, type Bar5, type BtcModel } from "@/lib/btc-estimate";
 import { crowdResults } from "@/lib/crowd-results";
 import { bucketChance, ENSEMBLE_SPREAD } from "@/lib/events";
@@ -1277,21 +1276,25 @@ export async function gridTemps(lat: number, lon: number, day: string | null): P
   }
 }
 
-/** Official daily highs and lows for a station, from the Weather Service climate report. */
+/**
+ * Official daily highs and lows for a station's last finished days: the Weather Service climate report (CLI) kept in
+ * this site's own store, with NOAA's daily summaries for a day the report list no longer holds (climate-days.server.ts;
+ * weather switch 2026-12-14, replacing the third-party copy on a refused host). Only days with both figures.
+ */
 export async function stationDays(station: string): Promise<Map<string, { high: number; low: number }>> {
   const out = new Map<string, { high: number; low: number }>();
-  const year = new Date().getUTCFullYear();
-  for (const y of new Date().getUTCMonth() === 0 ? [year - 1, year] : [year]) {
-    const data = (await getJson(`https://mesonet.agron.iastate.edu/json/cli.py?station=${station}&year=${y}`)) as { results?: Array<{ valid?: string; high?: number | string; low?: number | string }> };
-    // A good answer: the source watch reads this stamp's age (reader-stamp.ts).
-    if (Array.isArray(data.results)) stampReaderLater("iem");
-    for (const row of data.results ?? []) {
-      const high = Number(row.high);
-      const low = Number(row.low);
-      if (row.valid && Number.isFinite(high) && Number.isFinite(low)) out.set(row.valid, { high, low });
-    }
-  }
+  for (const [day, d] of await stationHistory(station)) if (d.high != null && d.low != null) out.set(day, { high: d.high, low: d.low });
   return out;
+}
+
+/** The station's finished days with each day's source (climate report or daily summary), for wording. Empty on failure. */
+export async function stationHistory(station: string): Promise<Map<string, import("@/lib/climate-days").ClimateDay>> {
+  try {
+    const { climateHistory } = await import("@/lib/climate-days.server");
+    return await climateHistory(station);
+  } catch {
+    return new Map();
+  }
 }
 
 /**
@@ -1304,7 +1307,7 @@ async function dayAheadSkill(lat: number, lon: number, station: string, kind: "h
     const url = `https://previous-runs-api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m_previous_day1&timezone=auto&past_days=21&forecast_days=1`;
     const [res, official] = await Promise.all([
       fetch(url, { headers: { "User-Agent": "PulseDesk/1.0" }, signal: AbortSignal.timeout(12000) }),
-      stationDays(station),
+      stationHistory(station),
     ]);
     if (!res.ok) return null;
     const data = (await res.json()) as { hourly?: { time?: string[]; temperature_2m_previous_day1?: Array<number | null> } };
@@ -1324,16 +1327,21 @@ async function dayAheadSkill(lat: number, lon: number, station: string, kind: "h
     let hit = 0;
     let n = 0;
     let miss = 0;
+    const counted: import("@/lib/climate-days").ClimateDay[] = [];
     for (const [day, cell] of forecast) {
       const seen = official.get(day);
-      if (!seen || cell.n < 24) continue;
-      const gap = Math.abs((cell[kind] * 9) / 5 + 32 - seen[kind]);
+      const value = seen?.[kind];
+      if (!seen || value == null || cell.n < 24) continue;
+      const gap = Math.abs((cell[kind] * 9) / 5 + 32 - value);
       n += 1;
       miss += gap;
       if (gap <= 2) hit += 1;
+      counted.push(seen);
     }
     if (n < 8) return null;
-    return `Open-Meteo's day-ahead ${kind} was within 2°F of the official ${station} reading on ${hit} of the last ${n} days, with an average miss of ${(miss / n).toFixed(1)}°F. That is a different model from the Weather Service number here, and a contract is only 2°F wide.`;
+    const { sourceCounts, sourceWords } = await import("@/lib/climate-days");
+    const from = sourceWords(sourceCounts(counted));
+    return `Open-Meteo's day-ahead ${kind} was within 2°F of the official ${station} reading on ${hit} of the last ${n} days, with an average miss of ${(miss / n).toFixed(1)}°F.${from ? ` ${from}` : ""} That is a different model from the Weather Service number here, and a contract is only 2°F wide.`;
   } catch {
     return null;
   }
@@ -1393,16 +1401,11 @@ function withForecastLine(card: BoardCard, markets: KalshiMarket[], temp: number
   return card;
 }
 
-async function monthInches(station: string, year: number, month: number): Promise<{ inches: number; through: string } | null> {
+/** Month-to-date rain from the newest stored climate report in the month (climate-days.server.ts). Null when none. */
+async function monthInches(station: string, year: number, month: number): Promise<{ inches: number; through: string; final: boolean; trace: boolean } | null> {
   try {
-    const prefix = `${year}-${String(month).padStart(2, "0")}`;
-    const data = (await getJson(`https://mesonet.agron.iastate.edu/json/cli.py?station=${station}&year=${year}&month=${month}`)) as { results?: Array<{ valid?: string; precip_month?: number | string }> };
-    if (Array.isArray(data.results)) stampReaderLater("iem");
-    const inMonth = (data.results ?? []).filter((row) => row.valid?.startsWith(prefix)).sort((a, b) => (a.valid ?? "").localeCompare(b.valid ?? ""));
-    const last = inMonth.at(-1);
-    const inches = Number(last?.precip_month);
-    if (!last?.valid || !Number.isFinite(inches)) return null;
-    return { inches, through: last.valid };
+    const { monthRain } = await import("@/lib/climate-days.server");
+    return await monthRain(station, year, month);
   } catch {
     return null;
   }
@@ -1488,7 +1491,8 @@ async function climateCards(): Promise<BoardCard[]> {
       const month = MONTH_NAMES[span.month - 1];
       const fallen = soFar?.inches ?? 0;
       // The forecast grid reaches about a week ahead, so early in a month it does not cover the rest of it.
-      card.ours = `${place}: ${soFar ? `${fallen.toFixed(2)} inches through ${soFar.through}` : `no ${month} climate report yet`}. The Weather Service grid adds about ${extra.toFixed(2)} inches over the next week or to the end of ${month}, whichever comes first, which would put the month near ${(fallen + extra).toFixed(2)} inches.`;
+      const soFarWords = soFar ? `${soFar.trace && fallen === 0 ? "a trace" : `${fallen.toFixed(2)} inches`} through ${soFar.through} by the Weather Service climate report${soFar.final ? "" : " (preliminary until the next morning's report)"}` : `no ${month} climate report yet`;
+      card.ours = `${place}: ${soFarWords}. The Weather Service grid adds about ${extra.toFixed(2)} inches over the next week or to the end of ${month}, whichever comes first, which would put the month near ${(fallen + extra).toFixed(2)} inches.`;
       out.push(card);
     } catch { /* skip */ }
   }
@@ -1657,7 +1661,7 @@ async function readCatalysts(): Promise<Catalyst[]> {
 /**
  * The event-contract board. `climate: false` leaves out the Climate cards (apiaudit 2026-12-08): the collector's
  * crowd step skips every Climate card (the weather reader writes those), yet each run built them all first, about 60
- * requests to the exchange, the weather service, Open-Meteo and the Iowa mesonet that were thrown away.
+ * requests to the exchange, the weather service and Open-Meteo that were thrown away.
  */
 export async function buildBoard(opts: { climate: boolean }): Promise<BoardCard[]> {
   const cards: BoardCard[] = [...(opts.climate ? await climateCards() : []), ...(await predictItCards().catch(() => []))];
