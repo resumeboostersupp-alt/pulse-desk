@@ -151,3 +151,10 @@ test("the JSON route's reads: counts by class and month with both switches; the 
   const s = await V.loadSample(sql);
   assert.deepEqual([s.stored, s.items[0].split], [1, "dev"]);
 });
+
+test("6-K (owner decision 2b, read on): kept only when its papers name an equity term or an agreement", async () => {
+  const { readTerms } = await import("./terms.ts");
+  assert.equal(R.READ_6K, true);
+  assert.equal(R.sixKDeal(readTerms("The Company announced its results for the half year ended June 30, 2026. Revenue rose 4%.")), false);
+  assert.equal(R.sixKDeal(readTerms("On December 1, 2026, the Company entered into a securities purchase agreement with Example Holdings Ltd. for the sale of 2,000,000 ordinary shares at a price of $1.10 per share.")), true);
+});

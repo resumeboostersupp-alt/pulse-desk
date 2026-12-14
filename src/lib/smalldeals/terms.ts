@@ -105,7 +105,7 @@ export function readTerms(text: string): Terms {
       const v = money(m[1]);
       if (v && v >= 1000) set("gross", { value: v, quote: q(m.index) });
     }
-    if ((m = /(?:issue|issued|sell|sold|purchase|purchased|subscribe for|acquire)\s+(?:and sell\s+)?(?:an aggregate of\s+|up to\s+|a total of\s+)?([\d,]{3,})\s+(?:newly issued\s+|restricted\s+|unregistered\s+)?(?:shares|ordinary shares|American Depositary Shares)/i.exec(s))) {
+    if ((m = /(?:issue|issued|sell|sold|purchase|purchased|subscribe for|acquire|sale of|issuance of)\s+(?:and sell\s+)?(?:an aggregate of\s+|up to\s+|a total of\s+)?([\d,]{3,})\s+(?:newly issued\s+|restricted\s+|unregistered\s+)?(?:shares|ordinary shares|American Depositary Shares)/i.exec(s))) {
       const v = count(m[1]);
       if (v) set("shares", { value: v, quote: q(m.index) });
     }

@@ -22,7 +22,7 @@ import { BAND, BENCHMARKS, benchmarkFor, inBand } from "./band.ts";
 import { classify, normName } from "./classify.ts";
 import { DEAL_FORMS, dailyIndexUrl, dealExhibits, documentUrl, filingIndexUrl, htmlToText, itemSections, mainDocument, parseDailyIndex, parseFilingIndex, parseFormD, parseThirteenD, type IndexDoc } from "./edgar.ts";
 import { readDeal, type CompanyFacts } from "./perks.ts";
-import { readTerms } from "./terms.ts";
+import { readTerms, type Terms } from "./terms.ts";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 
@@ -44,9 +44,12 @@ export const SAMPLE_PLAN = Object.freeze({ k302: 60, k101: 60, both: 30, d: 50, 
 const PRICE_DAYS = 200;
 /**
  * Foreign issuers report deals on 6-K, which also carries every routine notice: reading them costs 3 to 4 requests each
- * for many non-deals. Off until the owner decides (smalldeals-plan section 9, decision 2b).
+ * for many non-deals. Owner decision 2b (2026-12-13, "yes do all of those"): read them. A 6-K with no deal words is
+ * still read and dropped by the classifier's 6-K rule (no equity or agreement wording: not stored).
  */
-export const READ_6K = false;
+export const READ_6K = true;
+/** A foreign issuer's 6-K is read as a deal only when its papers name an equity term or a commercial agreement. */
+export const sixKDeal = (t: Terms): boolean => !!(t.shares || t.warrants || t.convertible || t.preferred || t.prefunded || t.equityLine || t.atm || t.registeredDirect || t.inducement || t.commercial);
 const wanted = (form: string) => DEAL_FORMS.test(form) && (READ_6K || !/^6-K/.test(form));
 
 export type FetchText = (url: string, accept?: string) => Promise<string | null>;
@@ -231,6 +234,8 @@ export async function readOne(ctx: Ctx, q: QueueItem, band: BandRow | undefined,
   }
   const allText = [dealText, ...papers.exhibits.map((e) => e.text)].join("\n");
   const terms = readTerms(allText);
+  // A 6-K also carries every routine notice: keep it only when its papers name shares, warrants, a convertible or an agreement.
+  if (form === "6-K" && !sixKDeal(terms)) return { stored: false, why: "6-K with no deal words" };
   const formD = form === "D" && papers.main ? parseFormD(papers.main.raw) : null;
   const thirteen = form === "SC 13D" || form === "SCHEDULE 13D" ? (papers.main ? parseThirteenD(papers.main.raw) : null) : null;
   const cp = terms.counterparty?.value ?? thirteen?.persons[0] ?? null;
