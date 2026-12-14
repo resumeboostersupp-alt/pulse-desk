@@ -25,6 +25,7 @@ import { historyLine, tableMap, type TableRow } from "@/lib/chance-table";
 import { NO_DIRECTION, readingFor } from "@/lib/chance-reading";
 import { SaysMeansTrust } from "@/components/models5-scorecard";
 import { LiveChanceNote, LiveRangeNote, StockRangeLine } from "@/components/models5-lines";
+import { m5Stocks } from "@/lib/models5-ranges-results";
 import { Plain } from "@/components/plain/plain";
 import { Term } from "@/components/plain/term";
 import { plainSwing, swingRecord } from "@/lib/plain/say";
@@ -348,10 +349,24 @@ function Detail({ c, sectorN, view, forward, onClose }: { c: Cand2; sectorN: num
             <p className="text-sm">Expected 20-session return{horizonArm("ret20")?.passed ? "" : " (this forecast did not pass its test)"}: {c.ret ? `${signed(c.ret.exp, 1)} (8 in 10 outcomes between ${signed(c.ret.lo, 1)} and ${signed(c.ret.hi, 1)})` : "–"}. <span className="text-xs text-muted">On history the return forecast was {horizonNote(horizonArm("ret20")?.verdict ?? "", "return")} and the range {horizonArm("interval80")?.passed ? "held its 80%" : "did not hold its 80% in both halves"}. Typical sessions to a 5% rise when one came: {R.horizons.toTarget.hit5.medianSessions ?? "–"}.</span></p>
           </Fold>
         )}
+        {/* owneryes (owner 2026-12-14, backlog decision 5: keep both): the current 20-session range and the newer
+            conformal range are both on screen, each with its own test status. */}
+        <div className="mt-2 rounded-md border border-border px-3 py-2 text-sm" data-swing-ranges>
+          <p className="text-xs font-medium">Two 20-session ranges, side by side</p>
+          <p className="mt-1">
+            Current range (this drawer's 8-in-10 interval): {c.ret ? `${signed(c.ret.lo, 1)} to ${signed(c.ret.hi, 1)} from the close` : "–"}{" "}
+            <Pill tone={horizonArm("interval80")?.passed ? "up" : "muted"} dot>{horizonArm("interval80") ? (horizonArm("interval80")?.passed ? "Tested: held its 80% on history" : "Tested: did not hold its 80% in both halves") : "Untested"}</Pill>{" "}
+            <TestLink id={HORIZONS_ID}>its test</TestLink>
+          </p>
+          <p className="mt-0.5">
+            Newer range (conformal): in the box below{" "}
+            <Pill tone={m5Stocks.verdict === "passed" ? "up" : m5Stocks.verdict === "passed in part" ? "accent" : "muted"} dot>{m5Stocks.status !== "scored" ? "Untested" : m5Stocks.verdict === "passed" ? "Tested: passed on history" : m5Stocks.verdict === "passed in part" ? "Tested: passed in part" : "Tested: did not pass"}</Pill>{" "}
+            <TestLink id={m5Stocks.registerId}>its test</TestLink>
+          </p>
+        </div>
         <LiveRangeNote model="drawer-interval" className="mt-1" />
         <LiveRangeNote model="drawer-swing" className="mt-0.5" />
-        {/* models5 stage A: the conformal range as the CHALLENGER to the drawer's interval. The interval stays the champion
-            on screen until the owner approves a swap after the challenger's registered forward test. */}
+        {/* models5 stage A: the conformal range beside the drawer's interval; the owner keeps both (2026-12-14). */}
         <StockRangeLine symbol={c.s} compareDrawer className="mt-2" />
 
         <h3 className="t-h3 mb-1 mt-4">Checklist score (fixed weights, not fitted)</h3>
