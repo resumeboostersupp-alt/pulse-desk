@@ -27,8 +27,8 @@ import { fmtSignedPct } from "@/components/ui/format";
 import { signedFixed } from "@/lib/signed-text";
 import { axisMonth, chartSummary, tickDigits } from "@/lib/chart-kit";
 
-// The stock, coin or fund page's price chart: candles or a close line, overlays, a volume pane, one lower indicator
-// pane, the tested 12-month range where one exists, splits and dividends, and a regime label. A coin's chart is built
+// The stock, coin or fund page's price chart: candles or a close line, overlays, a volume pane, up to two lower indicator
+// panes, the tested 12-month range where one exists, splits and dividends, and a regime label. A coin's chart is built
 // for crypto (owner 2026-12-06): no earnings, dividends or splits; its catalyst flags come from the coin catalyst list
 // (network upgrades, the halving, Deribit and CME expiries, the Fed and CPI as market-wide), and its lower panes add
 // cumulative volume delta, funding, open interest and (Bitcoin) spot ETF flows, with forced closes marked. Indicator maths:
@@ -183,7 +183,9 @@ export function PriceChart({
 }) {
   const [on, setOn] = useState<Set<OverlayId>>(() => new Set<OverlayId>(["sma20", "sma50"]));
   const span = spanBarsOf(spanIn, bars, kind);
-  const [pane, setPane] = useState<PaneId | null>(kind === "crypto" ? "cvd" : null);
+  // charts-d: up to two lower panes at once (RSI with MACD, say); a third choice drops the oldest. Off by default.
+  const [panes, setPanes] = useState<PaneId[]>(kind === "crypto" ? ["cvd"] : []);
+  const togglePane = (id: PaneId) => setPanes((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id].slice(-2)));
   const [log, setLog] = useState(false);
   const [candles, setCandles] = useState(true);
   const [showRel, setShowRel] = useState(false);
@@ -268,8 +270,8 @@ export function PriceChart({
   const isCoin = kind === "crypto";
   const coinRows = useMemo(() => (isCoin && !ibars ? coinPaneRows(coin) : null), [isCoin, coin, ibars]);
   useEffect(() => {
-    if ((!isCoin || intra) && pane && COIN_PANES.some((p) => p.id === pane)) setPane(null);
-  }, [isCoin, pane, intra]);
+    if ((!isCoin || intra) && panes.some((x) => COIN_PANES.some((p) => p.id === x))) setPanes((cur) => cur.filter((x) => !COIN_PANES.some((p) => p.id === x)));
+  }, [isCoin, panes, intra]);
 
   const ohlc = useMemo(() => hasOhlc(cbars.slice(-cspan)), [cbars, cspan]);
   const vol = useMemo(() => hasVolume(cbars.slice(-cspan)), [cbars, cspan]);
@@ -477,16 +479,16 @@ export function PriceChart({
       if (on.has("ichimoku")) lines.push(["Ichimoku", `conv. ${num(r.tenkan, digits)}, base ${num(r.kijun, digits)}, cloud ${num(r.spanA, digits)} / ${num(r.spanB, digits)}`]);
       if (showRel && rel) lines.push([`vs ${benchLabel ?? "benchmark"}`, num(r.rel, digits)]);
       if (cmp && compare) lines.push([`${compare.label} (started level)`, num(r.cmp, digits)]);
-      if (pane === "rsi") lines.push(["RSI 14", num(r.rsi, 1)]);
-      if (pane === "stochRsi") lines.push(["Stoch RSI %K / %D", `${num(r.stochK, 1)} / ${num(r.stochD, 1)}`]);
-      if (pane === "macd") lines.push(["MACD / signal / hist", `${num(r.macd, digits)} / ${num(r.macdSignal, digits)} / ${num(r.macdHist, digits)}`]);
-      if (pane === "atr") lines.push(["ATR 14", num(r.atr, digits)]);
-      if (pane === "adx") lines.push(["ADX / +DI / −DI", `${num(r.adx, 1)} / ${num(r.plusDI, 1)} / ${num(r.minusDI, 1)}`]);
-      if (pane === "obv") lines.push(["OBV", big(r.obv as number | null)]);
-      if (pane === "cvd") lines.push(["Volume delta (day / running)", `${signedBig(r.deltaD)} / ${signedBig(r.cvdD)}`]);
-      if (pane === "funding") lines.push(["Funding, mean per 8 h", typeof r.fundingD === "number" ? `${(r.fundingD * 100).toFixed(4)}%` : DASH]);
-      if (pane === "oi") lines.push(["Open interest", typeof r.oiD === "number" ? `$${big(r.oiD)}` : DASH]);
-      if (pane === "etf") lines.push(["ETF net flow", typeof r.etfD === "number" ? `${r.etfD < 0 ? "−" : ""}$${big(Math.abs(r.etfD))}` : DASH]);
+      if (panes.includes("rsi")) lines.push(["RSI 14", num(r.rsi, 1)]);
+      if (panes.includes("stochRsi")) lines.push(["Stoch RSI %K / %D", `${num(r.stochK, 1)} / ${num(r.stochD, 1)}`]);
+      if (panes.includes("macd")) lines.push(["MACD / signal / hist", `${num(r.macd, digits)} / ${num(r.macdSignal, digits)} / ${num(r.macdHist, digits)}`]);
+      if (panes.includes("atr")) lines.push(["ATR 14", num(r.atr, digits)]);
+      if (panes.includes("adx")) lines.push(["ADX / +DI / −DI", `${num(r.adx, 1)} / ${num(r.plusDI, 1)} / ${num(r.minusDI, 1)}`]);
+      if (panes.includes("obv")) lines.push(["OBV", big(r.obv as number | null)]);
+      if (panes.includes("cvd")) lines.push(["Volume delta (day / running)", `${signedBig(r.deltaD)} / ${signedBig(r.cvdD)}`]);
+      if (panes.includes("funding")) lines.push(["Funding, mean per 8 h", typeof r.fundingD === "number" ? `${(r.fundingD * 100).toFixed(4)}%` : DASH]);
+      if (panes.includes("oi")) lines.push(["Open interest", typeof r.oiD === "number" ? `$${big(r.oiD)}` : DASH]);
+      if (panes.includes("etf")) lines.push(["ETF net flow", typeof r.etfD === "number" ? `${r.etfD < 0 ? "−" : ""}$${big(Math.abs(r.etfD))}` : DASH]);
     }
     if (Array.isArray(r.fan80) && typeof r.target === "number") {
       lines.push(["Tested range, 8 in 10", `${num((r.fan80 as number[])[0], digits)} – ${num((r.fan80 as number[])[1], digits)}`]);
@@ -674,7 +676,7 @@ export function PriceChart({
         {(catPin ?? catHover) && <CatalystCard stack={(catPin ?? catHover) as EventStack} left={(catPin ?? catHover)!.x} width={plotRef.current?.clientWidth ?? 320} pinned={!!catPin} onClose={() => setCatPin(null)} />}
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={data} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} syncId="price-chart" syncMethod="value">
-            {xAxis(!vol && !pane)}
+            {xAxis(!vol && !panes.length)}
             <YAxis scale={log ? "log" : "linear"} domain={["auto", "auto"]} allowDataOverflow={false} orientation="right" width={52} tick={{ fontSize: 10, fill: "var(--color-muted)" }} tickFormatter={(v: number) => num(v, yd)} />
             <Tooltip content={tip} {...tipStyle} wrapperStyle={catPin || catHover ? { visibility: "hidden" } : undefined} />
             {bands.map((b) => (
@@ -717,7 +719,7 @@ export function PriceChart({
         <div className="h-14 w-full" aria-label="Volume">
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={data} margin={{ top: 2, right: 4, left: 0, bottom: 0 }} syncId="price-chart" syncMethod="value">
-              {xAxis(!pane)}
+              {xAxis(!panes.length)}
               <YAxis domain={[0, "dataMax"]} orientation="right" width={52} tick={{ fontSize: 9, fill: "var(--color-muted)" }} tickFormatter={(v: number) => big(v)} tickCount={2} />
               <Tooltip content={() => null} {...tipStyle} />
               <Line dataKey="v" stroke="none" dot={false} activeDot={false} isAnimationActive={false} />
@@ -732,18 +734,18 @@ export function PriceChart({
       <div className="mt-2 flex flex-wrap gap-2">
         {isCoin && !intra &&
           COIN_PANES.filter((p) => !p.btcOnly || coin?.coin === "BTC").map((p) => {
-            const active = pane === p.id;
+            const active = panes.includes(p.id);
             return (
-              <button key={p.id} type="button" onClick={() => setPane(active ? null : p.id)} aria-pressed={active} className={chipClass(active)} title={UNTESTED}>
+              <button key={p.id} type="button" onClick={() => togglePane(p.id)} aria-pressed={active} className={chipClass(active)} title={UNTESTED}>
                 {p.label}
               </button>
             );
           })}
         {PANES.map((p) => {
           const words = barWords ?? testWords(p.id);
-          const active = pane === p.id;
+          const active = panes.includes(p.id);
           return (
-            <button key={p.id} type="button" onClick={() => setPane(active ? null : p.id)} aria-pressed={active} className={chipClass(active)}>
+            <button key={p.id} type="button" onClick={() => togglePane(p.id)} aria-pressed={active} className={chipClass(active)}>
               {p.label}
               {words && <span className="text-muted"> — {words}</span>}
             </button>
@@ -751,11 +753,11 @@ export function PriceChart({
         })}
       </div>
 
-      {pane && (
-        <div className="mt-1 h-28 w-full">
+      {panes.map((pane, k) => (
+        <div key={pane} className="mt-1 h-28 w-full" role="img" aria-label={`${[...PANES, ...COIN_PANES].find((p) => p.id === pane)?.label ?? pane} pane`}>
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={data} margin={{ top: 4, right: 4, left: 0, bottom: 0 }} syncId="price-chart" syncMethod="value">
-              {xAxis(true)}
+              {xAxis(k === panes.length - 1)}
               <YAxis orientation="right" width={52} domain={pane === "rsi" || pane === "stochRsi" ? [0, 100] : pane === "adx" ? [0, "auto"] : ["auto", "auto"]} tick={{ fontSize: 9, fill: "var(--color-muted)" }} tickFormatter={(v: number) => (pane === "obv" || pane === "cvd" || pane === "oi" || pane === "etf" ? signedBig(v).replace(/^\+/, "") : pane === "funding" ? `${(v * 100).toFixed(3)}%` : num(v, pane === "macd" || pane === "atr" ? 2 : 0))} tickCount={3} />
               <Tooltip content={() => null} {...tipStyle} />
               {pane === "rsi" && <ReferenceLine y={70} stroke="var(--color-down)" strokeDasharray="3 3" />}
@@ -789,7 +791,7 @@ export function PriceChart({
             </ComposedChart>
           </ResponsiveContainer>
         </div>
-      )}
+      ))}
 
       {/* uiux7: the plot sits right under its span buttons; the regime chips, overlay switches and catalyst layers
           follow it (they were about 630 px of controls above the chart on a phone). */}
