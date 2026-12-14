@@ -105,7 +105,10 @@ const FINAL = () => {
   const alerts = [...document.querySelectorAll('[role="alert"]')].filter((el) => /border-down/.test(el.className) && el.getClientRects().length > 0).map((el) => clean(el.textContent).slice(0, 160));
   const emptyStates = [...document.querySelectorAll("div.border-dashed > p.font-medium:first-child")].filter((el) => el.getClientRects().length > 0).map((el) => clean(el.parentElement?.textContent).slice(0, 160));
   const h2 = [...main.querySelectorAll("h2")].map((el) => clean(el.textContent));
-  const text = main?.innerText ?? "";
+  // The "Last live check" line on Data status prints this run's own earlier findings (with the broken words they quote),
+  // so its text is left out: otherwise every run after a red one finds those quotes and stays red (12-14, 12 of 12).
+  const own = main?.querySelector("#live-check")?.innerText ?? "";
+  const text = (main?.innerText ?? "").replace(own, "");
   return { text, textLength: text.length, errorBoundary, alerts: [...new Set(alerts)], emptyStates: [...new Set(emptyStates)], h2 };
 };
 
