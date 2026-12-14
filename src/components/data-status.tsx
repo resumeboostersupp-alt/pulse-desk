@@ -12,6 +12,7 @@ import { ActionsRunsLine } from "@/components/actions-runs-line";
 import { AccuracyCheckLine } from "@/components/accuracy-check-line";
 import { TabOpensLine } from "@/components/tab-opens-line";
 import { ClientErrorsLine } from "@/components/client-errors-line";
+import { ModelHealthBlock } from "@/components/model-health";
 
 const STATE_STYLE: Record<string, string> = {
   fresh: "border-up/50 text-up",
@@ -179,6 +180,8 @@ export function DataStatusBlock() {
           </>
         )}
       </div>
+
+      <ModelHealthBlock />
 
       {view && <CollectionLine lanes={view.lanes} />}
 
