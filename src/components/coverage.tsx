@@ -69,8 +69,10 @@ export function CoverageCard() {
         </div>
         <div className="space-y-2 text-sm">
           <p>
-            <span className="text-muted">Daily scan ($1B+ stocks): </span>
+            {/* dataaudit M16 (re-read 2026-12-14: Screener 2,463 of 2,488, this line 2,479): each count is a different thing, so each says which. */}
+            <span className="text-muted" title="The daily scan's list of $1B+ stocks that are still in today's Nasdaq Trader listings. The Screener's count is smaller: it counts the stocks measured at the last close (one with no close that night is left out).">Daily scan ($1B+ stocks) still listed today: </span>
             <span className="font-mono">{num(v?.scannedCount)}</span>
+            <span className="text-muted"> · the Screener counts those measured at the last close</span>
           </p>
           <p>
             <span className="text-muted">Wider nightly scan (other stocks and ADRs): </span>
