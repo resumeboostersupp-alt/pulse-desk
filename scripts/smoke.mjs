@@ -20,6 +20,12 @@
 //                       data are never asked; the page still draws)
 //   SMOKE_PREVIOUS      an earlier run's report.json: the completeness trend compares with it
 //   SMOKE_CLICKS=0      skip the click-through (sub-tabs, a sort, a filter chip, the first drawer, a link and back)
+//   SMOKE_SW=1          the service-worker variant only (clientwatch, 12-14): /, ?tab=futures, ?tab=bets and a stock
+//                       page with the service worker ALLOWED, each loaded twice in one profile (the second load runs
+//                       under the worker, like a returning visitor), wide only, no click-through. Fails on any page
+//                       error, a section still loading, the "site was updated" bar, or a page that never started.
+//   SMOKE_FAMILY_COOKIE the value of a family session cookie (__Host-pulse_family), from the environment only and never
+//                       printed: the variant then runs the same pages signed in too ("sw-in:"). Skipped when unset.
 //   SMOKE_POST=1        post the summary to the site (/api/jobs?livecheck=store) with the cron secret from the
 //                       environment; the secret is sent only as the bearer token and never printed
 // Exit code: 0 green or amber, 1 red (any failing hard finding), 2 the run itself could not start.
@@ -36,7 +42,7 @@ import { TAB_IDS, resolveTab } from "../src/lib/nav.ts";
 import { viewsOf } from "../src/lib/page-views.ts";
 import { SITE_MAP } from "../src/lib/site-map.ts";
 import { refusedHost } from "../src/lib/ingest/refused-hosts.ts";
-import { SITE, VIEWPORTS, LOADING_LIMIT_MS, buildTargets, hostOf, isCancelled, parseAllowlist, summarize, forSite, markdown, buildMatches, linkProblems } from "./smoke-lib.mjs";
+import { SITE, VIEWPORTS, LOADING_LIMIT_MS, buildTargets, swTargets, hostOf, isCancelled, parseAllowlist, summarize, forSite, markdown, buildMatches, linkProblems } from "./smoke-lib.mjs";
 
 const env = process.env;
 const base = (env.SMOKE_BASE || SITE).replace(/\/+$/, "");
@@ -398,9 +404,10 @@ async function clickThrough(page, rec, target) {
   }
 }
 
-async function loadOne(browser, target, vp) {
+async function loadOne(browser, target, vp, opts = {}) {
   const rec = { target: target.id, viewport: vp.name, path: target.path, phase: null, clicks: { steps: [], errors: [] }, status: null, navError: null, consoleErrors: [], pageErrors: [], failedRequests: [], refusedTried: [], outside429: [], socketsHeld: [], outsideHosts: {}, firstContentMs: null, loadingAfterLimit: [] };
-  const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, userAgent: undefined, serviceWorkers: "block" });
+  const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, userAgent: undefined, serviceWorkers: opts.sw ? "allow" : "block" });
+  if (opts.cookie) await context.addCookies([{ name: "__Host-pulse_family", value: opts.cookie, url: `${base}/`, secure: true, httpOnly: true, sameSite: "Lax" }]);
   const blocked = new Set();
   await context.route("**/*", (route) => {
     const u = route.request().url();
@@ -452,8 +459,17 @@ async function loadOne(browser, target, vp) {
     if (s === 429 && h === siteHost) siteRefused = r.url().slice(0, 200);
     if (s >= 400 && !blocked.has(r.url())) rec.failedRequests.push({ url: r.url().slice(0, 200), status: s });
   });
-  const t0 = Date.now();
+  let t0 = Date.now();
   try {
+    if (opts.sw) {
+      // The first visit registers the worker (after the load event); the measured load below is the second, under it.
+      await page.goto(base + target.path, { waitUntil: "load", timeout: 45_000 });
+      rec.swRegistered = await page.evaluate(() => (navigator.serviceWorker ? Promise.race([navigator.serviceWorker.ready.then(() => true), new Promise((r) => setTimeout(() => r(false), 20_000))]) : false)).catch(() => false);
+      rec.consoleErrors = [];
+      rec.pageErrors = [];
+      rec.failedRequests = [];
+      t0 = Date.now();
+    }
     const resp = await page.goto(base + target.path, { waitUntil: "domcontentloaded", timeout: 45_000 });
     rec.status = resp ? resp.status() : null;
     // The document's own status is the page's, not a failed request.
@@ -490,12 +506,15 @@ async function loadOne(browser, target, vp) {
       const want = (SITE_MAP[target.tab] ?? []).filter((s) => s.level === 2).map((s) => s.text);
       rec.missingSections = want.filter((w) => !fin.h2.includes(w));
     }
+    // Whether the page started (React hydrated) and whether the stale bar showed. `started` is judged only where the
+    // page carries the error reporter (the build that sets the mark); older builds leave it undefined.
+    Object.assign(rec, (await page.evaluate(() => ({ started: window.__pdReport ? window.__pdHydrated === true : undefined, staleBar: !!document.getElementById("pd-stale"), swControlled: !!(navigator.serviceWorker && navigator.serviceWorker.controller) })).catch(() => null)) ?? {});
     rec.layout = await page.evaluate(LAYOUT).catch(() => null);
     if (vp.name === "wide") {
       const found = await page.evaluate(LINKS).catch(() => null);
       if (found) rec.deadLinks = linkProblems(found.links, { site: base, here: found.here, ids: found.ids, resolveTab, viewsOf });
     }
-    if (clicksOn && vp.name === "wide" && isDefaultView(target)) await clickThrough(page, rec, target);
+    if (clicksOn && !opts.sw && vp.name === "wide" && isDefaultView(target)) await clickThrough(page, rec, target);
   } catch (err) {
     rec.navError = String(err?.message ?? err).split("\n")[0].slice(0, 200);
   } finally {
@@ -520,9 +539,12 @@ async function main() {
   const buildMatched = buildMatches(build, expected);
   console.log(`build served: ${build ?? "unknown"}${expected ? ` (expected ${expected.slice(0, 7)}: ${buildMatched ? "matched" : "not matched"})` : ""}`);
 
-  let targets = buildTargets(TAB_IDS, viewsOf);
+  const swRun = env.SMOKE_SW === "1";
+  const familyCookie = env.SMOKE_FAMILY_COOKIE || "";
+  let targets = swRun ? [...swTargets(false), ...(familyCookie ? swTargets(true) : [])] : buildTargets(TAB_IDS, viewsOf);
   if (only.length) targets = targets.filter((t) => only.some((o) => t.id.startsWith(o)));
-  const jobs = targets.flatMap((t) => viewports.map((vp) => ({ t, vp })));
+  if (swRun) console.log(`service-worker variant${familyCookie ? ", signed in too (a family cookie was given)" : "; signed in skipped (no SMOKE_FAMILY_COOKIE)"}`);
+  const jobs = targets.flatMap((t) => (swRun ? viewports.filter((vp) => vp.name === "wide") : viewports).map((vp) => ({ t, vp })));
   console.log(`${targets.length} addresses x ${viewports.length} widths = ${jobs.length} loads, ${concurrency} at once`);
 
   const { chromium } = await loadPlaywright();
@@ -532,7 +554,7 @@ async function main() {
   const worker = async () => {
     while (next < jobs.length && !siteRefused) {
       const { t, vp } = jobs[next++];
-      const rec = await loadOne(browser, t, vp);
+      const rec = await loadOne(browser, t, vp, swRun ? { sw: true, cookie: t.id.startsWith("sw-in:") ? familyCookie : "" } : {});
       records.push(rec);
       const bad = rec.navError || rec.consoleErrors.length + rec.pageErrors.length + rec.failedRequests.length + rec.refusedTried.length + (rec.alerts?.length ?? 0) + rec.loadingAfterLimit.length > 0 || rec.errorBoundary;
       console.log(`${records.length}/${jobs.length} ${bad ? "!!" : "ok"} ${t.id}@${vp.name} ${rec.status ?? "-"} ${(rec.ms / 1000).toFixed(1)}s`);

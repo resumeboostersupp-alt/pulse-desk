@@ -79,6 +79,21 @@ export function budgetSummary(records, budget = PERF_BUDGET) {
 }
 
 /**
+ * The service-worker and signed-in variant (clientwatch, 12-14): a few key pages loaded with the service worker
+ * ALLOWED, twice each in one browser profile (the first load registers the worker, the second runs under it, as a
+ * returning visitor does), optionally with a family cookie. Ids start "sw:" (or "sw-in:" signed in).
+ */
+export function swTargets(signedIn = false) {
+  const p = signedIn ? "sw-in" : "sw";
+  return [
+    { id: `${p}:today`, tab: "today", view: null, path: "/" },
+    { id: `${p}:futures`, tab: "futures", view: null, path: "/?tab=futures" },
+    { id: `${p}:bets`, tab: "bets", view: null, path: "/?tab=bets" },
+    { id: `${p}:stock`, tab: "markets", view: null, path: "/?tab=markets&s=AAPL&k=equity" },
+  ];
+}
+
+/**
  * Every address to load: each page id in its default sub-tab, each of its other sub-tabs and "Everything" (v=all),
  * then one market page per kind. `viewsOf(tab)` is page-views.ts's (null for a page without sub-tabs).
  */
@@ -340,6 +355,10 @@ export function judgeLoad(rec) {
   for (const u of rec.refusedTried ?? []) add(hard, "refused-host", `the page tried a refused host (blocked by the check): ${u}`);
   for (const a of rec.alerts ?? []) add(hard, "alert", `a section says it failed: ${a}`);
   for (const l of rec.loadingAfterLimit ?? []) add(hard, "loading", `still loading after ${LOADING_LIMIT_MS / 1000} s: ${l}`);
+  // clientwatch (12-14): the owner's page that drew but never started, under a service worker. `started` is the page's
+  // own mark (window.__pdHydrated, src/components/client-watch.tsx); undefined on runs that did not read it.
+  if (!rec.navError && rec.started === false) add(hard, "not-started", "the page drew but never started (React did not hydrate): nothing on it could be pressed");
+  if (rec.staleBar) add(hard, "stale-bar", `the "site was updated: reload" bar showed${rec.swControlled ? " (under the service worker)" : ""}`);
   for (const p of textProblems(rec.text)) add(hard, "text", `"${p.id}" in the page: …${p.sample}…`);
   if (!rec.navError && rec.textLength != null && rec.textLength < 200) add(hard, "blank", `the page drew almost nothing (${rec.textLength} characters)`);
   for (const u of rec.outside429 ?? []) add(soft, "outside-429", `an outside host answered 429 and was not asked again this run: ${u}`);

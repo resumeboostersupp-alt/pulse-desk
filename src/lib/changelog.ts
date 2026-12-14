@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Today never sits on \"Reading…\", and the site hears about errors in real browsers",
+    changes: [
+      { kind: "fix", text: "Today: every section now either shows its answer or says plainly that its read did not come back (for example \"My day did not answer in 25 s\"), instead of \"Reading…\" or \"Loading…\" for good. This covers What holds up, My day, What to buy and bet on, What changed, Since the last close, Where things stand, Open buying windows, the Track record card and Biggest moves on the board." },
+      { kind: "fix", text: "Today: a price board that never answered used to hold every other part of the page behind it, and three slow feeds could hold all the rest; each now gives up after 30 to 45 seconds, says so, and lets the others load." },
+      { kind: "fix", text: "Fixed: Heavy-volume days, the Track record card, the squeeze line and the funds card said \"Loading…\" for good when their read had failed; they now say it could not be read." },
+      { kind: "fix", text: "If a site file fails to load twice in a row while the site's offline helper (service worker) is in charge, the page now removes that helper and its saved files and reloads once, so a broken helper can no longer keep a page from starting. The helper also falls back to the network whenever its saved files cannot be read." },
+      { kind: "feature", text: "Browser error reports: when something breaks in a real browser (a page error, a site file that did not load, a server call that failed or took over 20 seconds, the \"site was updated\" bar, a page that never started), the page sends a short report: the build, the page and tab, the message and the browser family, with no cookie, name or address details. Shown on Sources › Data status as Browser errors and on /api/health; kept 30 days." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Buying signals and indicators that are easy to read",
     changes: [
       { kind: "feature", text: "Every stock, fund, coin and futures page opens with a Signal card: one reading (Buy signal, Watch, No signal or Sell signal), the rule that gave it, and that rule's own record." },

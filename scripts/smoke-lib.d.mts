@@ -6,6 +6,7 @@ export const LOADING_LIMIT_MS: number;
 export const SLOW_FIRST_CONTENT_MS: number;
 export type Finding = { where: string; kind: string; text: string };
 export type Allow = { active: any[]; expired: any[]; bad: any[] };
+export function swTargets(signedIn?: boolean): Array<{ id: string; tab: string; view: string | null; path: string }>;
 export function buildTargets(tabIds: readonly string[], viewsOf: (tab: string) => any, markets?: Array<{ kind: string; id: string; k: string }>): Array<{ id: string; tab: string; view: string | null; path: string }>;
 export function textProblems(text: unknown): Array<{ id: string; sample: string }>;
 export function hostOf(url: string): string;
