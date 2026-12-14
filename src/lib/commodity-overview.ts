@@ -163,6 +163,17 @@ export function frontContract(months: string, now: number, holidays: ReadonlySet
 
 export type Basis = { dollars: number; pct: number; annualised: number | null; days: number | null };
 
+/** The widest gap between the future's and spot's price times at which their difference is shown (dataaudit2 M6). */
+export const BASIS_SYNC_MS = 30 * 60_000;
+
+/**
+ * Whether the future's and spot's prices are from about the same time. The future falls back to the page's stored
+ * price when its stream is quiet; a day-old close against a live spot price is a day's move, not the cost of carry.
+ */
+export function basisInSync(futureAt: number | null | undefined, spotAt: number | null | undefined, maxMs = BASIS_SYNC_MS): boolean {
+  return futureAt != null && spotAt != null && Number.isFinite(futureAt) && Number.isFinite(spotAt) && Math.abs(futureAt - spotAt) <= maxMs;
+}
+
 /**
  * Future minus spot, in dollars and as a share of spot, and that share annualised over the days to the contract's last
  * trading day (null when fewer than 5 days remain, where annualising would blow up a few cents). Pure.

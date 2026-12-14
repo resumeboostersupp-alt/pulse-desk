@@ -345,3 +345,12 @@ test("loader: a failed FAO read keeps the last figures and says so", async () =>
   assert.equal(v.data!.latest, "2026-11");
   assert.match(v.note!, /last ones read/);
 });
+
+test("dataaudit2 M6: the spot-future gap is shown only when both prices are from about the same time", async () => {
+  const { basisInSync, BASIS_SYNC_MS } = await import("./commodity-overview.ts");
+  const t = Date.parse("2026-12-14T15:00:00Z");
+  assert.equal(basisInSync(t, t - 12 * 60_000), true, "Yahoo's ~10-minute delay is fine");
+  assert.equal(basisInSync(t - 18 * 3600_000, t), false, "a day-old future close against live spot is not a gap");
+  assert.equal(basisInSync(null, t), false);
+  assert.equal(BASIS_SYNC_MS, 30 * 60_000);
+});

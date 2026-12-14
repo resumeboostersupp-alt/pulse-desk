@@ -7,7 +7,7 @@ import type { CommoditiesView } from "@/lib/commodities.functions";
 import type { CommodityDef } from "@/lib/outside/commodities";
 import { DASH, pctText } from "@/lib/commodity-reads";
 import { dayLead } from "@/lib/markets-lead";
-import { basis, columnMax, frontContract, gasDemandWords, heatLevel, outlookTally, overviewRows, sortRows, type OverviewRow, type SortKey } from "@/lib/commodity-overview";
+import { basis, basisInSync, columnMax, frontContract, gasDemandWords, heatLevel, outlookTally, overviewRows, sortRows, type OverviewRow, type SortKey } from "@/lib/commodity-overview";
 import { easternWhen, nextReleases } from "@/lib/commodity-calendar";
 import { FAO_CREDIT, FAO_PAGE, PINK_CREDIT, PINK_PAGE, monthWords, type WorldSeries } from "@/lib/outside/world-prices";
 import { USDM_PAGE } from "@/lib/outside/weather-sweep";
@@ -300,7 +300,9 @@ export function SpotBasis({ def, future }: { def: CommodityDef; future: { price:
   const s = pickPrice(sq, null);
   const now = Math.max(f.asOf ?? 0, s.asOf ?? 0) || Date.now();
   const front = def.curve ? frontContract(def.curve.months, now) : null;
-  const b = basis(f.price, s.price, front?.lastTrade ?? null, now);
+  // Only when both prices are from about the same time (dataaudit2 M6): the future falls back to a stored price.
+  const synced = basisInSync(f.asOf, s.asOf);
+  const b = synced ? basis(f.price, s.price, front?.lastTrade ?? null, now) : null;
   return (
     <section ref={ref}>
       <h4 className="text-xs font-medium uppercase tracking-wide text-muted">Spot and future</h4>
@@ -317,7 +319,7 @@ export function SpotBasis({ def, future }: { def: CommodityDef; future: { price:
         <p className="text-right text-xs text-muted">{b && ok(b.annualised) ? `${pctText(b.annualised, 2)} a year over ${b.days} days` : DASH}</p>
       </div>
       <p className="mt-1 text-[11px] text-muted">
-        Spot from the Pyth Pro stream (only while this page is open); the future is Yahoo&apos;s front month, which reaches the site about 10 minutes late, so the gap also carries that delay. Annualised to the {front ? `${front.label} contract's last trading day (about ${day(front.lastTrade)}, the contract Yahoo most likely follows)` : "front contract's last trading day"}. A positive gap is the usual cost of carry (interest and storage). Context, not a prediction.
+        {!synced && f.price != null && s.price != null ? "No gap shown: the future's price and spot's are more than 30 minutes apart in time, so their difference would carry a market move. " : null}Spot from the Pyth Pro stream (only while this page is open); the future is Yahoo&apos;s front month, which reaches the site about 10 minutes late, so the gap also carries that delay. Annualised to the {front ? `${front.label} contract's last trading day (about ${day(front.lastTrade)}, the contract Yahoo most likely follows)` : "front contract's last trading day"}. A positive gap is the usual cost of carry (interest and storage). Context, not a prediction.
       </p>
     </section>
   );
