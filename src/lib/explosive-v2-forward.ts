@@ -129,7 +129,10 @@ export const JUDGE_WEEKS = 26;
 export const JUDGE_DEADLINE = "2028-01-31";
 
 export function v2ForwardTally(weeks: readonly V2Week[], scores: readonly V2WeekScore[], today: string): V2ForwardTally {
-  const sorted = [...scores].sort((a, b) => (a.day < b.day ? -1 : 1));
+  const all = [...scores].sort((a, b) => (a.day < b.day ? -1 : 1));
+  // tabs7-b (dataaudit9 O5): "Judged at 26 graded weeks": the figures and the verdict use the first 26 graded weeks;
+  // later weeks are counted (weeksGraded) but do not move them.
+  const sorted = all.slice(0, JUDGE_WEEKS);
   const g = sorted.map((s) => s.v1 - s.v2);
   const gb = sorted.map((s) => s.base - s.v2);
   const nw = nwT(g, 4);
@@ -137,7 +140,7 @@ export function v2ForwardTally(weeks: readonly V2Week[], scores: readonly V2Week
   const m = (xs: number[]) => (xs.length ? xs.reduce((x, y) => x + y, 0) / xs.length : null);
   const mt = (f: (s: V2WeekScore) => number | null) => m(sorted.map(f).filter((x): x is number => x != null));
   const same = weeks.length > 0 && weeks.every((w) => w.same);
-  const base = { weeksWritten: weeks.length, weeksGraded: sorted.length, gainV1: { mean: nw.mean, t: nw.t }, gainBase: m(gb), halves: [m(g.slice(0, h)), m(g.slice(h))] as [number | null, number | null], top20: { v2: mt((s) => s.top20.v2), v1: mt((s) => s.top20.v1), base: mt((s) => s.top20.base) } };
+  const base = { weeksWritten: weeks.length, weeksGraded: all.length, gainV1: { mean: nw.mean, t: nw.t }, gainBase: m(gb), halves: [m(g.slice(0, h)), m(g.slice(h))] as [number | null, number | null], top20: { v2: mt((s) => s.top20.v2), v1: mt((s) => s.top20.v1), base: mt((s) => s.top20.base) } };
   if (same) return { ...base, status: "V2 EQUALS V1", why: "The history study confirmed no bar-only ingredient for EXPLODE60, so v2 equals v1 and nothing is tested forward." };
   const judged = sorted.length >= JUDGE_WEEKS || today >= JUDGE_DEADLINE;
   if (!judged) return { ...base, status: "collecting", why: `${sorted.length} of ${JUDGE_WEEKS} graded weeks; each week is graded 60 sessions after it is written.` };

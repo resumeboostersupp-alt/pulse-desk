@@ -98,3 +98,24 @@ test("O4 crypto order flow: judged once on the hours before the judge day, then 
   await gradeCoinFlow(sql, { now: Date.parse("2027-03-09T12:00:00Z") });
   assert.equal(JSON.stringify(await tally()), first, "never recomputed");
 });
+
+// ---------------------------------------------------------------- O5: explosive-v2 judged on its first 26 graded weeks
+// Registered (2026-12-07-explosive-v2-forward): "Judged at 26 graded weeks or on 2028-01-31". v2ForwardTally judged on
+// every graded week on every read, so weeks 27 onward kept moving the verdict (exploder-forward.ts already cuts to 26).
+test("O5 explosive v2: judged on the first 26 graded weeks; later weeks do not move it", async () => {
+  const { v2ForwardTally, JUDGE_WEEKS } = await import("./explosive-v2-forward.ts");
+  const day = (i: number) => new Date(Date.parse("2026-12-11T00:00:00Z") + i * 7 * 86400_000).toISOString().slice(0, 10);
+  const top20 = { v2: null, v1: null, base: null };
+  // 26 weeks where v2 beats v1 by 0.010 +/- 0.002 and the base by 0.02; then 6 weeks where v2 loses by 0.2.
+  const scores = Array.from({ length: 32 }, (_, i) => (i < JUDGE_WEEKS
+    ? { day: day(i), n: 50, v2: 0.20, v1: 0.21 + (i % 2 ? 0.002 : -0.002), base: 0.22, top20 }
+    : { day: day(i), n: 50, v2: 0.40, v1: 0.20, base: 0.22, top20 }));
+  const weeks = scores.map((s) => ({ same: false, day: s.day })) as never[];
+  const at26 = v2ForwardTally(weeks.slice(0, 26), scores.slice(0, 26), "2027-07-01");
+  const later = v2ForwardTally(weeks, scores, "2027-09-01");
+  assert.equal(at26.status, "HOLDS FORWARD");
+  assert.equal(later.status, at26.status);
+  assert.deepEqual(later.gainV1, at26.gainV1);
+  assert.deepEqual(later.halves, at26.halves);
+  assert.equal(later.weeksGraded, 32, "the count of graded weeks is still reported");
+});
