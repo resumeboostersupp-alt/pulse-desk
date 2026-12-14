@@ -129,3 +129,10 @@ test("retirement: exactly the registry signals whose verdict is 'no edge', each 
   const failed = retiredSignals({ rows: [] }, () => ({ state: "fail", word: "did not pass" }));
   assert.equal(failed.length, SIGNALS_REGISTRY.length);
 });
+
+test("the retirement rule and the strip's fold agree on every verdict", async () => {
+  const { foldedAsContext } = await import("./signals/registry.ts");
+  const { EDGE_VERDICTS } = await import("./edge-ledger.ts");
+  const { isRetired } = await import("./holds-up.ts");
+  for (const v of EDGE_VERDICTS) assert.equal(isRetired(v), foldedAsContext(v), v);
+});
