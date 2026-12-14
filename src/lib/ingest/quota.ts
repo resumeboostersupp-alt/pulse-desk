@@ -7,7 +7,7 @@
 // the period turns (owner D7: "stop at 80%").
 
 /** perMinute (sources round 4): a provider that limits by the minute (balldontlie: 5 a minute) is counted per UTC minute. */
-export type QuotaRule = { id: string; name: string; perMinute?: number; perDay?: number; perMonth?: number; providerLimit?: number };
+export type QuotaRule = { id: string; name: string; perMinute?: number; perDay?: number; perMonth?: number; providerLimit?: number; /** The provider's own count stops the reader at this share of its limit (default STOP_SHARE). */ stopShare?: number };
 export const STOP_SHARE = 0.8;
 
 export const QUOTA_RULES: Readonly<Record<string, QuotaRule>> = {
@@ -28,9 +28,10 @@ export const QUOTA_RULES: Readonly<Record<string, QuotaRule>> = {
   weatherapi: { id: "weatherapi", name: "WeatherAPI.com", perDay: 40, perMonth: 80_000, providerLimit: 100_000 },
   "visual-crossing": { id: "visual-crossing", name: "Visual Crossing", perDay: 40 },
   // Marketstack, the owner's Professional plan (marketstack2, 2026-12-09): 100,000 a month, billed past that, so the
-  // site stops at 80,000. The count itself is taken by marketstack.server.ts takeUnits (one statement that cannot pass
-  // the stop); these figures are the same caps, for the health page's lines.
-  marketstack: { id: "marketstack", name: "Marketstack", perDay: 3333, perMonth: 80_000, providerLimit: 100_000 },
+  // site stops at 97,000 (marketstack3, 2026-12-14, owner: use all of it; was 80,000). The count itself is taken by
+  // marketstack.server.ts takeUnits (one statement that cannot pass the stop); these figures are the same caps, for
+  // the health page's lines. perDay is the floor: the day's cap spreads what is left of the month over the days left.
+  marketstack: { id: "marketstack", name: "Marketstack", perDay: 3333, perMonth: 97_000, providerLimit: 100_000, stopShare: 0.97 },
   "gold-api": { id: "gold-api", name: "Gold-API", perMinute: 8, perDay: 120 },
   // Unlock round (2026-12-09; research/unlock-verdicts.md): 80% of each stated free limit or less.
   // Tomorrow.io publishes no free numbers on the pages that could be read (second-hand: 500 a day, 25 an hour): the
@@ -56,5 +57,5 @@ export function providerStops(rule: QuotaRule, report: { used: number | null; li
   if (periods(report.reportedAt).month !== periods(now).month) return false;
   const limit = report.limit ?? rule.providerLimit ?? null;
   const used = report.used ?? (limit != null && report.remaining != null ? limit - report.remaining : null);
-  return limit != null && used != null && used >= STOP_SHARE * limit;
+  return limit != null && used != null && used >= (rule.stopShare ?? STOP_SHARE) * limit;
 }

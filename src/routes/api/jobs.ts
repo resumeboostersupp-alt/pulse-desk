@@ -37,11 +37,12 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?datafound=j1|j5                     runs a registered stage C study from the store; kept in kv datafound-study:<id>.
 //   /api/jobs?mode=features-on|features-off       switches the shared feature table's nightly writer (features/write.server.ts).
 //   /api/jobs?mode=marketstack-on|marketstack-off switches the Marketstack step (marketstack.server.ts; paid plan, hard
-//                                                  stop at 80,000 requests a month counted in api_quota).
+//                                                  stop at 97,000 requests a month counted in api_quota).
 //   /api/jobs?marketstack=probe                   at most 8 requests that say what the key can do; facts only kept.
-//   /api/jobs?marketstack=run                     one pass with a call to itself (up to 150 requests, 20 histories).
+//   /api/jobs?marketstack=run                     one pass with a call to itself: up to 240 s and as many requests as
+//                                                  that time allows at 150 a minute (marketstack.yml calls it every 30 minutes).
 //   /api/jobs?marketstack=status                  the health block: used / allowed, lanes, listings, accuracy, probe.
-//   /api/jobs?marketstack=plan&name=basic|professional|business   which plan the cap is 80% of (never above 80,000).
+//   /api/jobs?marketstack=plan&name=basic|professional|business   which plan the cap is 80% of (never above 97,000).
 //   /api/jobs?marketstack=cost&name=symbol|request                 how a request for several symbols is counted.
 //   /api/jobs?marketstack=step&name=directory|eod|history|misc|accuracy|fill&on=1|0   one part on or off.
 //   /api/jobs?marketstack=display&name=on|research                 whether passed figures may be shown.
@@ -194,7 +195,7 @@ export const Route = createFileRoute("/api/jobs")({
               return Response.json({ ok: probe.steps.some((x) => x.ok), probe, ms: Date.now() - started });
             }
             if (ms === "run") {
-              const run = await m.runMarketstack(sql, { until: started + TICK_MS, source: "jobs route", maxRequests: m.ROUTE_REQUESTS, maxHistory: 20 });
+              const run = await m.runMarketstack(sql, { until: started + Math.min(TICK_MS, m.ROUTE_MS), source: "jobs route", maxRequests: m.ROUTE_REQUESTS, maxHistory: m.ROUTE_HISTORIES });
               await flush();
               return Response.json({ ok: !/ failed|stopped/.test(run.note), note: run.note, requests: run.requests, ms: Date.now() - started });
             }

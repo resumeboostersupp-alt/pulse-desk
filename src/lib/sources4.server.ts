@@ -855,7 +855,7 @@ export async function sources4Health(deps: S4Deps = {}): Promise<S4Health> {
     keys: keyHealth(env, S4_SOURCES),
     readers,
     balldontlieTier: tier.off ? "off: no key found" : bdlTierLine(tier.data ? bdlTierFromRows(tier.data.rows) : null),
-    marketstack: "Paid plan since 2026-12-09: requests used and allowed this month are in the marketstack block of this page (hard stop at 80,000).",
+    marketstack: "Paid plan since 2026-12-09: requests used and allowed this month are in the marketstack block of this page (hard stop at 97,000).",
     note: "Synoptic observations are kept for research only and shown on no page (its terms limit public data to internal use). The BALLDONTLIE ladder lists which paid endpoints the key returned.",
     personalUse: personalUseView(deps),
   };

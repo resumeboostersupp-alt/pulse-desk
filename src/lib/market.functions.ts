@@ -44,6 +44,8 @@ export type Quote = {
 
 export type Series = Quote & {
   bars: Bar[];
+  /** When the oldest bars come from a second source (Marketstack's stored history, before Yahoo's first day): its label. */
+  olderFrom?: string;
   /** Bad prints the shared filter (src/lib/price-quality.ts) took out of the daily history; 0 when none. */
   badPrints?: number;
   /** The exchange's own time zone for the bars, when the source gives it (e.g. "Europe/London"). */
@@ -772,8 +774,23 @@ export const loadSeries = createServerFn({ method: "POST" })
     const parsed = kraken ? await krakenBars(data.id) : unchecked ? (/^[A-Z0-9]{1,12}-USD$/.test(data.id) ? await coinbaseBars(data.id, true) : null) : await barsOf(yahoo);
     if (!parsed) throw new Error(unchecked ? "No daily history: Coinbase does not trade this coin against the dollar, and the site does not read its history from anywhere else." : "No price history");
     const unconfirmed = await holdBigMoves(data.id, parsed.bars, "events" in parsed ? ((parsed.events as BarEvents | undefined) ?? null) : null);
+    // A stock's chart reaches back past Yahoo's ten years with Marketstack's stored 15-year history, once Marketstack's
+    // closes have passed their comparison with Yahoo (marketstack3). No outside request: the store only.
+    let olderFrom: string | null = null;
+    if (data.kind === "equity" && !data.id.startsWith("^") && parsed.bars.length) {
+      try {
+        const { getSql } = await import("@/lib/db");
+        const older = await (await import("@/lib/marketstack.server")).marketstackOlderBars(await getSql(), data.id, parsed.bars[0].t);
+        if (older.bars.length) {
+          parsed.bars = [...(older.bars as Bar[]), ...parsed.bars];
+          olderFrom = older.source;
+        }
+      } catch {
+        olderFrom = null;
+      }
+    }
     // asOf is the newest bar's own time (the session's open for a stock's running day), never the time of this read.
-    return { id: data.id, symbol: data.symbol, name: data.name, kind: data.kind, price: parsed.price, change: parsed.change, asOf: parsed.asOf, bars: parsed.bars, badPrints: parsed.badPrints ?? 0, timezone: "timezone" in parsed && typeof parsed.timezone === "string" ? parsed.timezone : null, events: "events" in parsed ? ((parsed.events as BarEvents | undefined) ?? null) : null, unconfirmed, meta: "meta" in parsed ? ((parsed.meta as SeriesMeta | null | undefined) ?? null) : null };
+    return { id: data.id, symbol: data.symbol, name: data.name, kind: data.kind, price: parsed.price, change: parsed.change, asOf: parsed.asOf, bars: parsed.bars, badPrints: parsed.badPrints ?? 0, timezone: "timezone" in parsed && typeof parsed.timezone === "string" ? parsed.timezone : null, events: "events" in parsed ? ((parsed.events as BarEvents | undefined) ?? null) : null, unconfirmed, meta: "meta" in parsed ? ((parsed.meta as SeriesMeta | null | undefined) ?? null) : null, ...(olderFrom ? { olderFrom } : {}) };
   });
 
 /**

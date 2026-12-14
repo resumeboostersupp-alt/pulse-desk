@@ -3,9 +3,14 @@
 // display gate. marketstack.server.ts makes the requests and keeps the store. Terms, quoted: research/marketstack-terms.md.
 //
 // THE ONE RULE THAT MATTERS MOST. The plan allows 100,000 requests a month and bills every request past that
-// (about $0.002 each), so the site stops at HARD_STOP = 80,000, counted in the database BEFORE each request
-// (api_quota id "marketstack", window month). Nothing in this file or the server file can raise that number: a plan
-// setting only ever lowers the cap (capsFor takes the smaller of 80% of the plan and HARD_STOP).
+// (about $0.002 each), so the site stops at HARD_STOP = 97,000 (marketstack3, 2026-12-14; owner: "Use all of
+// marketstack dude come on"; was 80,000), counted in the database BEFORE each request (api_quota id "marketstack",
+// window month), and also stops when Marketstack's own count (its billing month) reaches 97% of the plan. Nothing in
+// this file or the server file can raise that number: a plan setting only ever lowers the cap (capsFor takes the
+// smaller of 97% of the plan and HARD_STOP).
+//
+// PACE. A day's cap is what is left of the month's stop spread over the days left (dayCapFor): an under-spent start
+// of the month is caught up, never with less than 3,333 a day and never past the stop.
 //
 // WHAT A REQUEST COSTS. Marketstack's v1 documentation says of the `symbols` parameter: "Each symbol consumes one API
 // request. Maximum: 100 symbols", and its v2 definition says "ETF API endpoints apply a call-count multiplier of 20
@@ -63,16 +68,25 @@ export const PLANS: Readonly<Record<PlanId, Plan>> = {
   business: { name: "Business", price: "$149.99", perMonth: 500_000, overage: 0.00119992, historyYears: 15, intraday: true, realtime: true, commodities: true, indexBondEtf: true, edgar: true },
 };
 export const DEFAULT_PLAN: PlanId = "professional";
-/** The owner's rule: never past this in a month, whatever plan is set. */
-export const HARD_STOP = 80_000;
-/** Requests (not units) in one UTC minute. The provider allows 5 a second; the step asks about one a second. */
-export const PER_MINUTE = 40;
-export const REQUEST_GAP_MS = 1_200;
+/** The owner's rule: never past this in a month, whatever plan is set (3% short of the Professional plan's 100,000). */
+export const HARD_STOP = 97_000;
+/** The share of the plan the site may use, on its own count and on Marketstack's (billing-month) count. */
+export const STOP_SHARE = 0.97;
+/** The fewest a day's cap may be (a thirtieth of the plan): the pace never starves a day. */
+export const DAY_FLOOR = 3_333;
+/**
+ * Requests (not units) in one UTC minute. The provider allows 5 a second (x-ratelimit-limit-second: 5); the step asks
+ * at most one every 350 ms (under 3 a second), so 150 a minute leaves room and a run is sized from its time.
+ */
+export const PER_MINUTE = 150;
+export const REQUEST_GAP_MS = 350;
+/** A pass's request ceiling from the time it has: the minute's cap over that time (never fewer than one). */
+export const requestsFor = (ms: number): number => Math.max(1, Math.floor((Math.max(0, ms) / 60_000) * PER_MINUTE));
 export type Caps = { perMonth: number; perDay: number; perMinute: number };
 export const planOf = (plan: string | null | undefined): PlanId => (plan && plan in PLANS ? (plan as PlanId) : DEFAULT_PLAN);
 export function capsFor(plan: string | null | undefined): Caps {
   const p = PLANS[planOf(plan)];
-  const perMonth = Math.min(HARD_STOP, Math.floor(p.perMonth * 0.8));
+  const perMonth = Math.min(HARD_STOP, Math.floor(p.perMonth * STOP_SHARE));
   return { perMonth, perDay: Math.max(1, Math.min(perMonth, Math.floor(p.perMonth / 30))), perMinute: PER_MINUTE };
 }
 
@@ -88,6 +102,25 @@ export function unitsFor(endpoint: Endpoint, symbols: number, model: CostModel):
   const n = Math.max(1, Math.floor(symbols) || 1);
   if (endpoint === "eod" || endpoint === "splits" || endpoint === "dividends" || endpoint === "intraday") return model === "symbol" ? n : 1;
   return 1;
+}
+
+/** Days of the UTC month from `now`'s day to the month's last, both counted. */
+export function daysLeftInMonth(now: number): number {
+  const d = new Date(now);
+  const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  return last - d.getUTCDate() + 1;
+}
+/**
+ * Today's cap: what is left of the month's stop when today began, spread evenly over the days left (today counted), so
+ * a month whose first half was under-spent catches up. Never under the floor (3,333, or a thirtieth of the stop for a
+ * smaller plan), never past what is left of the stop. `providerLeft`: Marketstack's own remaining count (its billing
+ * month) less the 3% margin, when it has reported this month; the smaller of the two is spread.
+ */
+export function dayCapFor(a: { cap: number; usedBeforeToday: number; now: number; providerLeft?: number | null }): number {
+  const left = Math.max(0, Math.floor(a.cap - a.usedBeforeToday));
+  const spread = a.providerLeft != null && Number.isFinite(a.providerLeft) ? Math.max(0, Math.min(left, Math.floor(a.providerLeft))) : left;
+  const floor = Math.min(DAY_FLOOR, Math.floor(a.cap / 30));
+  return Math.min(left, Math.max(floor, Math.ceil(spread / daysLeftInMonth(a.now))));
 }
 
 // ------------------------------------------------------------------ the month's budget, lane by lane
@@ -118,22 +151,28 @@ export type Budget = {
  * N sessions inside 31% of the cap. Cost model "request": every listing every session costs us/100 requests a day.
  */
 export const SHARES = {
-  /** While the 15-year history is being fetched: it is a one-off, so it gets the largest share until it is done. */
-  backfill: { daily: 0.3, catchup: 0.2, history: 0.4 },
-  /** After: the history lane only reads new listings, and its share goes to fresher closes. */
-  steady: { daily: 0.55, catchup: 0.33, history: 0.02 },
+  /**
+   * While the 15-year history is being fetched (marketstack3: history first, done in weeks): the most traded names'
+   * closes and a slow rotation of the rest; history takes everything else (about 80% of the stop).
+   */
+  backfill: { daily: 0.12, catchup: 0.04, history: null },
+  /** After: the history lane only reads new listings, and everything else goes to fresher closes (the rest of the list in rotation). */
+  steady: { daily: 0.58, catchup: null, history: 0.02 },
 } as const;
+export const DIRECTORY_SHARE = 0.01;
+export const MISC_SHARE = 0.03;
 export function planBudget(plan: string | null | undefined, model: CostModel, counts: { us: number; world: number; histTodo?: number | null }): Budget {
   const cap = capsFor(plan).perMonth;
   const us = Math.max(0, Math.floor(counts.us));
   const world = Math.max(0, Math.floor(counts.world));
-  const lanes: Record<LaneId, number> = { directory: Math.floor(cap * 0.01), misc: Math.floor(cap * 0.04), probe: Math.min(16, cap), daily: 0, catchup: 0, history: 0 };
+  const lanes: Record<LaneId, number> = { directory: Math.floor(cap * DIRECTORY_SHARE), misc: Math.floor(cap * MISC_SHARE), probe: Math.min(16, cap), daily: 0, catchup: 0, history: 0 };
   let dailyNames: number;
   let catchupNames = 0;
   let every: number | null = null;
   // Per-symbol counting is settled (2026-12-12: 83 symbols took 83 from the provider's own count), so the lanes are
   // sized for it in two phases. Not yet counted (null) is read as "still to fetch".
   const steadyHistory = Math.floor((cap * SHARES.steady.history) / HISTORY_UNITS);
+  const fixed = lanes.directory + lanes.misc + lanes.probe;
   const phase: "backfill" | "steady" = counts.histTodo == null || counts.histTodo > steadyHistory ? "backfill" : "steady";
   const share = SHARES[phase];
   if (model === "request") {
@@ -145,10 +184,16 @@ export function planBudget(plan: string | null | undefined, model: CostModel, co
     lanes.daily = Math.floor(cap * share.daily);
     dailyNames = Math.max(0, Math.min(us, Math.floor(lanes.daily / SESSIONS_A_MONTH) - world));
     catchupNames = us - dailyNames;
-    lanes.catchup = catchupNames ? Math.floor(cap * share.catchup) : 0;
+    // The lane marked null takes what the others leave, so the whole stop is planned for.
+    if (phase === "backfill") {
+      lanes.catchup = catchupNames ? Math.floor(cap * SHARES.backfill.catchup) : 0;
+      lanes.history = Math.max(0, cap - fixed - lanes.daily - lanes.catchup);
+    } else {
+      lanes.history = Math.floor(cap * SHARES.steady.history);
+      lanes.catchup = catchupNames ? Math.max(0, cap - fixed - lanes.daily - lanes.history) : 0;
+    }
     // Each name costs one unit a refresh; N sessions between refreshes needs catchupNames * 22 / N units a month.
     every = catchupNames ? Math.min(SESSIONS_A_MONTH, Math.max(1, Math.ceil((catchupNames * SESSIONS_A_MONTH) / Math.max(1, lanes.catchup)))) : null;
-    lanes.history = Math.floor(cap * share.history);
   }
   const spent = LANES.reduce((a, l) => a + lanes[l], 0);
   const reserve = Math.max(0, cap - spent);
@@ -175,6 +220,41 @@ export function planBudget(plan: string | null | undefined, model: CostModel, co
 }
 /** A lane's share of one day: a twentieth of its month (so a month's lane cannot be spent in a day by a fault). */
 export const laneDayCap = (laneMonth: number): number => Math.max(1, Math.ceil(laneMonth / 20));
+/**
+ * A lane's cap for today. History while it is being fetched may take the whole of today's cap (it runs after the
+ * closes and the later tabs' stores in each pass, so it takes what they leave); the directory is read once a month and
+ * may finish in a day; the probe's month is its day. Every other lane keeps a twentieth of its month.
+ */
+export const laneDayFor = (lane: LaneId, laneMonth: number, phase: Budget["phase"], dayCap: number): number =>
+  (lane === "history" && phase === "backfill") || lane === "directory" ? Math.max(1, Math.min(laneMonth, dayCap)) : lane === "probe" ? laneMonth : laneDayCap(laneMonth);
+
+/** Today's and the month's use against the stop, where the month ends, and when the history is done. */
+export type Pace = { usedToday: number; dayCap: number; usedMonth: number; stop: number; daysLeft: number; projected: number; projectedAtPace: number; historyDone: number; historyOf: number; historyTickersADay: number; historyDays: number | null; historyDay: string | null; text: string };
+export function paceOf(a: { now: number; usedMonth: number; usedToday: number; budget: Budget; history: { stored: number; empty: number; failed: number; todo: number | null }; providerLeft?: number | null; /** Today's cap as the server set it (todayCap); else computed here. */ dayCap?: number }): Pace {
+  const stop = a.budget.cap;
+  const daysLeft = daysLeftInMonth(a.now);
+  const before = Math.max(0, a.usedMonth - a.usedToday);
+  const dayCap = a.dayCap ?? dayCapFor({ cap: stop, usedBeforeToday: before, now: a.now, providerLeft: a.providerLeft });
+  // If every day's cap is spent (the plan), and at the pace of the days so far (what has happened).
+  const projected = Math.min(stop, before + dayCap * daysLeft);
+  const d = new Date(a.now);
+  const daysIn = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  const elapsed = Math.max(1, d.getUTCDate() - 1 + (d.getUTCHours() * 60 + d.getUTCMinutes()) / 1440);
+  const projectedAtPace = Math.min(stop, Math.round((a.usedMonth / elapsed) * daysIn));
+  const done = a.history.stored + a.history.empty + a.history.failed;
+  const todo = a.history.todo;
+  const of = done + Math.max(0, todo ?? 0);
+  const share = a.budget.phase === "backfill" ? a.budget.lanes.history / Math.max(1, stop) : 0;
+  const perDay = Math.floor((dayCap * share) / HISTORY_UNITS);
+  const days = todo == null ? null : todo === 0 ? 0 : perDay > 0 ? Math.ceil(todo / perDay) : null;
+  const day = days == null ? null : new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + days)).toISOString().slice(0, 10);
+  const n = (x: number) => x.toLocaleString("en-US");
+  const text =
+    `Marketstack: ${n(a.usedToday)} of ${n(dayCap)} used today, ${n(a.usedMonth)} of ${n(stop)} this month (the site's stop). ` +
+    `If each day's cap is spent the month ends at about ${n(projected)}; at the pace so far, about ${n(projectedAtPace)}. ` +
+    (todo == null ? "15-year history: not counted yet." : todo === 0 ? `15-year history: all ${n(of)} listings read.` : `15-year history: ${n(done)} of ${n(of)} listings read; at about ${n(perDay)} a day the rest take ${days ?? "an unknown number of"} day${days === 1 ? "" : "s"}${day ? ` (about ${day})` : ""}.`);
+  return { usedToday: a.usedToday, dayCap, usedMonth: a.usedMonth, stop, daysLeft, projected, projectedAtPace, historyDone: done, historyOf: of, historyTickersADay: perDay, historyDays: days, historyDay: day, text };
+}
 
 /**
  * What a refusal means, from its status and body (fix of 2026-12-12: the first live run read every 403 as "not on
@@ -413,6 +493,24 @@ export function splitAdjusted(bars: ReadonlyArray<Pick<Bar, "day" | "close" | "s
     out[i] = { day: sorted[i].day, close: sorted[i].close / later };
     const f = sorted[i].splitFactor;
     if (Number.isFinite(f) && f > 0 && f !== 1) later *= f;
+  }
+  return out;
+}
+/**
+ * The stored history older than another source's first day, on today's share basis, as chart bars (marketstack3: a
+ * chart's "Max" reaches 15 years where the other source stops at 10). Open, high and low are scaled by the same split
+ * factor as the close; a bar's time is the session's 14:30 UTC (the regular open in winter; only the day is drawn).
+ */
+export function olderBars(bars: readonly Bar[], beforeDay: string): Array<{ t: number; c: number; o?: number; h?: number; l?: number; v?: number }> {
+  const sorted = bars.slice().sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
+  const adj = splitAdjusted(sorted);
+  const out: Array<{ t: number; c: number; o?: number; h?: number; l?: number; v?: number }> = [];
+  for (let i = 0; i < sorted.length; i++) {
+    const b = sorted[i];
+    if (b.day >= beforeDay) break;
+    const k = adj[i].close / b.close;
+    const t = Date.parse(`${b.day}T14:30:00Z`);
+    out.push({ t, c: adj[i].close, ...(b.open != null ? { o: b.open * k } : {}), ...(b.high != null ? { h: Math.max(b.high * k, adj[i].close) } : {}), ...(b.low != null ? { l: Math.min(b.low * k, adj[i].close) } : {}), ...(b.volume != null ? { v: b.volume / k } : {}) });
   }
   return out;
 }

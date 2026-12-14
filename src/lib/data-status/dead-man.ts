@@ -19,7 +19,7 @@ export const DEAD_MEN: readonly DeadMan[] = [
   { id: "quality-report-age", name: "The cross-source price checks", kv: "data-quality", limitHours: 30, missed: "the collector's data-quality step has not run" },
   { id: "saved-under-10-age", name: "The saved copy of the Under $10 lists", kv: "saved-copy:under-10", limitHours: 30, missed: "the collector's saved-copies step has not stored one" },
   { id: "saved-explosive-age", name: "The saved copy of the Explosive board", kv: "saved-copy:explosive", limitHours: 30, missed: "the collector's saved-copies step has not stored one" },
-  // Marketstack runs nine times a day (marketstack.yml) and in the collector.
+  // Marketstack runs every 30 minutes (marketstack.yml) and in the collector.
   { id: "marketstack-age", name: "The Marketstack run", kv: "marketstack-state", limitHours: 6, missed: "Marketstack has not been read; check that its mode is on" },
   // The macro snapshot is taken off the host by a weekday GitHub job (FRED refuses the host), so four days covers a weekend.
   { id: "macro-snapshot-age", name: "The macro snapshot", limitHours: 96, missed: "the weekday GitHub job has not refreshed it; the copy is used when FRED refuses the host" },
