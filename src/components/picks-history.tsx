@@ -3,6 +3,7 @@ import { Pill } from "@/components/ui/pill";
 import { PICKS_RULE, READINGS, VERDICT_WORDS, type PicksResults, type SideBlock, type SideResult } from "@/lib/picks-engine";
 import { picksEngineResults } from "@/lib/picks-engine-results";
 import { signedMinus } from "@/lib/signed-text";
+import { yearlyBasisHeadline } from "@/lib/model-portfolio";
 
 const pc = (x: number | null | undefined, digits = 1) => (x == null || !Number.isFinite(x) ? "n/a" : `${signedMinus(x * 100, digits, { plus: false })}%`);
 const fallText = (x: number | null | undefined) => (x == null ? "n/a" : pc(Math.abs(x), 0));
@@ -239,8 +240,8 @@ export function PicksHistory({ results = picksEngineResults }: { results?: Picks
         </ul>
       </section>
 
-      {r.buy ? <SideRecord s={r.buy} title={`${r.buyHeading}: the record`} /> : <p className="text-sm text-muted">{r.headline.buy}</p>}
-      {r.avoid ? <SideRecord s={r.avoid} title="What the model ranks lowest: the record" /> : <p className="text-sm text-muted">{r.headline.avoid}</p>}
+      {r.buy ? <SideRecord s={r.buy} title={`${r.buyHeading}: the record`} /> : <p className="text-sm text-muted">{yearlyBasisHeadline(r.headline.buy)}</p>}
+      {r.avoid ? <SideRecord s={r.avoid} title="What the model ranks lowest: the record" /> : <p className="text-sm text-muted">{yearlyBasisHeadline(r.headline.avoid)}</p>}
 
       <section className="rounded-xl border border-border bg-surface p-4">
         <h3 className="text-base font-semibold">What else was found</h3>

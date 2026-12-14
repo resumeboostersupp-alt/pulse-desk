@@ -18,6 +18,7 @@ import { FAMILIES, SPECS } from "./bet-models/types.ts";
 import { E4_DAY_KIND, E4_TALLY_KEY, E4_VIEW_KEY, type E4Day, type E4Outcome, type E4Row, type E4Tally, type E4View } from "./explosive4.ts";
 import { explosive4Assets, explosive4Stocks } from "./explosive4-results.ts";
 import { picksEngineResults } from "./picks-engine-results.ts";
+import { yearlyBasisHeadline } from "./model-portfolio.ts";
 import { PAIR_FRESH_SQL } from "./bet-gap-sql.ts";
 import { priceRow, sortPriceRows, type PriceRow, type VenueQuote } from "./best-price.ts";
 import { betRisk, stockRisk, type StockFacts } from "./risk-strip.ts";
@@ -294,7 +295,7 @@ export function topStocks(buy: readonly EngineBuy[], n = TOP_N.stocks): EngineBu
 }
 
 export async function buildStocks(sql: Sql, now: number): Promise<StocksPart> {
-  const model = { verdict: picksEngineResults.verdicts.buy === "PASS ON HISTORY" ? "passed" : picksEngineResults.verdicts.buy === "NO EDGE" ? "did not pass" : "void", testId: picksEngineResults.registerId, headline: picksEngineResults.headline.buy };
+  const model = { verdict: picksEngineResults.verdicts.buy === "PASS ON HISTORY" ? "passed" : picksEngineResults.verdicts.buy === "NO EDGE" ? "did not pass" : "void", testId: picksEngineResults.registerId, headline: yearlyBasisHeadline(picksEngineResults.headline.buy) };
   const state = (await kvGet<EngineState>(sql, "picks-state").catch(() => null))?.value ?? null;
   if (!state || !Array.isArray(state.buy) || !state.buy.length) return { month: state?.asOf ?? null, rows: [], note: "The picks engine has not written a monthly list yet. It writes one after each month-end.", model };
   const top = topStocks(state.buy);
