@@ -6,7 +6,7 @@
 //
 // The line may say "leans up" or "leans down" as a forecast only if the history test's DIRECTION part PASSED. Until then
 // the card says "finds big moves both ways" and shows v3 as untested.
-import { dtcPart, predict, shortVolTrend, type V2Fit } from "./squeeze-v2.ts";
+import { PART_KEYS as V2_PART_KEYS, dtcPart, predict, shortVolTrend, vectorOf, type V2Fit, type V2Parts } from "./squeeze-v2.ts";
 
 export const V3_HISTORY_ID = "2026-12-08-squeeze-v3-direction-history";
 export const V3_FORWARD_ID = "2026-12-08-squeeze-v3-forward";
@@ -195,6 +195,32 @@ export function v3Reading(parts: V3Parts | null, h: Pick<V3History, "status" | "
 export function frozenV3(parts: V3Parts | null, h: Pick<V3History, "status" | "fit">): number | null {
   if (!parts || h.status !== "scored" || !h.fit) return null;
   return Math.round(predict({ a: h.fit.a, w: h.fit.w }, v3Vector(parts)) * 1e6) / 1e6;
+}
+
+// ------------------------------------------------------------------ v3's +25% chance on screen (owner 2026-12-14)
+
+/** The v3-only parts, in the order scripts/backtest-squeeze-v3.mjs appends them after v2's eleven (its `xu`). */
+export const V3_ONLY_PARTS: readonly V3PartKey[] = V3_PARTS.filter((k) => !(V2_PART_KEYS as readonly string[]).includes(k));
+
+/** The +25% chance's input row exactly as the history script built it: v2's vector, then the v3-only parts. */
+export function upVector(v2: V2Parts, v3: V3Parts): number[] {
+  return [...vectorOf(v2), ...V3_ONLY_PARTS.map((k) => v3[k])];
+}
+
+export type V3Up = { kind: "forecast" | "untested" | "not read"; p: number | null; base: number | null };
+
+/**
+ * Squeeze v3's chance of +25% within 10 sessions, from the saved last fit of the arm that passed (upFit; register
+ * 2026-12-08-squeeze-v3-direction-history, "up chance": Brier gain over v2 t 4.05, over the base t 5.56). A number
+ * only when that arm passed, the fit is saved and both rows of parts were read. Counted from the flag-day close.
+ */
+export function v3UpChance(v2: V2Parts | null | undefined, v3: V3Parts | null | undefined, h: Pick<V3History, "status" | "upChance" | "upFit">): V3Up {
+  const fit = h.upFit ?? null;
+  if (h.status !== "scored" || h.upChance?.pass !== true || !fit) return { kind: "untested", p: null, base: fit?.base ?? null };
+  if (!v2 || !v3) return { kind: "not read", p: null, base: fit.base };
+  const x = upVector(v2, v3);
+  if (x.length !== fit.w.length || x.some((v) => !Number.isFinite(v))) return { kind: "not read", p: null, base: fit.base };
+  return { kind: "forecast", p: predict({ a: fit.a, w: fit.w }, x), base: fit.base };
 }
 
 // ------------------------------------------------------------------ the forward record (2026-12-08-squeeze-v3-forward)

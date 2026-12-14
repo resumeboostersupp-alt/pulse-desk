@@ -509,3 +509,59 @@ export function todayIntroLine(a: { day: string | null; shown: boolean; volWords
     trust: trustFor(a.shown ? "passed-past" : "failed", { what: BIG_MOVE_WHAT, record: plainTally(a.tally), testId: a.testId }),
   };
 }
+
+// ------------------------------------------------------------------ u10explode2 stage a: risks on every row, ranges, counts
+
+export type RiskState = { tone: "risk" | "unread" | "clear"; text: string };
+
+/**
+ * The row's risk line, never blank: the risks on file; or, when no filings were read for the stock, that they were
+ * not read (so an empty line cannot be taken for "no risk"); or, when they were read and nothing turned up, which
+ * risks were looked for.
+ */
+export function riskState(r: Pick<TodayRow, "risks" | "filingsRead">): RiskState {
+  if (!r.filingsRead) {
+    const known = r.risks.length ? `${r.risks.slice(0, 3).join(" · ")} · ` : "";
+    return { tone: "unread", text: `${known}Filings not read yet, so share sales, "going concern" doubt, reverse splits and listing notices are unknown for this stock` };
+  }
+  if (r.risks.length) return { tone: "risk", text: r.risks.slice(0, 4).join(" · ") };
+  return { tone: "clear", text: "None of the risks the site reads is on file (share sales, share growth, cash under 4 quarters, \"going concern\" doubt, reverse splits, listing notices, thin trading)" };
+}
+
+/** The count row above the ten: how many trade under $10, carry a risk, were not read, trade thinly. */
+export function todayCounts(rows: ReadonlyArray<Pick<TodayRow, "price" | "risks" | "filingsRead" | "dollarVol">>): { n: number; under10: number; withRisk: number; unread: number; thin: number } {
+  return {
+    n: rows.length,
+    under10: rows.filter((r) => r.price < 10).length,
+    withRisk: rows.filter((r) => r.filingsRead && r.risks.length > 0).length,
+    unread: rows.filter((r) => !r.filingsRead).length,
+    thin: rows.filter((r) => fin(r.dollarVol) && r.dollarVol < THIN_DOLLARS).length,
+  };
+}
+
+export function countsLine(c: ReturnType<typeof todayCounts>): string {
+  return `${c.n} names · ${c.under10} under $10 · ${c.withRisk} with a risk on file · ${c.unread} not yet read for risks · ${c.thin} trading under $1M a day`;
+}
+
+/**
+ * How far the chance holds at its own level, as ranges: the top tenth of chances on held-out history (what it said
+ * against what happened) and the 10 highest a date (hits with a 95% range). The range treats the picks as independent;
+ * names on one date move together, so the true range is wider, and the line says so.
+ */
+export function historyRangeLine(a: {
+  topTenth: { meanP: number; rate: number; n: number } | null;
+  top10: { rate: number; dates: number } | null;
+  range: (k: number, n: number) => { lo: number; hi: number } | null;
+}): string | null {
+  const bits: string[] = [];
+  if (a.topTenth && fin(a.topTenth.meanP) && fin(a.topTenth.rate)) {
+    bits.push(`On held-out past data, the top tenth of chances averaged ${Math.round(a.topTenth.meanP * 100)} in 100 and ${Math.round(a.topTenth.rate * 100)} in 100 of them moved 25% (${a.topTenth.n.toLocaleString("en-US")} stock-days); chances far above that average are rarer and were not checked on their own`);
+  }
+  if (a.top10 && fin(a.top10.rate) && a.top10.dates > 0) {
+    const n = a.top10.dates * 10;
+    const r = a.range(Math.round(a.top10.rate * n), n);
+    bits.push(`the 10 highest a day moved 25% about ${Math.round(a.top10.rate * 100)} in 100 times${r ? ` (95% range ${Math.round(r.lo * 100)} to ${Math.round(r.hi * 100)}, from ${n} picks on ${a.top10.dates} days; picks on one day move together, so the true range is wider)` : ""}`);
+  }
+  if (!bits.length) return null;
+  return `${bits.join("; ")}.`;
+}
