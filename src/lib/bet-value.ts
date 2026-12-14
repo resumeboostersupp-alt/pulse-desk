@@ -14,9 +14,9 @@
 //   4. money on the table: sets that lock in money, cross-exchange gaps after fees, and Yes+No under $1 after fees.
 // Never sizing, orders or "buy" wording.
 import { gameDayOf, gameState } from "./game-day.ts";
-import { kalshiOrderFee, kalshiRateOf, sureSide } from "./bets.ts";
+import { sureSide } from "./bets.ts";
 import { fieldMayEndWithNoWinner } from "./mispriced.ts";
-import { polymarketFee } from "./bets-strategy.ts";
+import { legFee, pairBest, POLY_RATE_CEILING as STRATEGY_POLY_CEILING } from "./bets-strategy.ts";
 import { dollarsDay, subjectOf, type BoardBet, type OtherSide, type Subject } from "./bets-board.ts";
 
 // ------------------------------------------------------------------ bands, subjects, fees
@@ -48,7 +48,7 @@ export function bandOf(price: number | null | undefined): number {
 export const bandText = (i: number) => (i < 0 ? "–" : `${Math.round(VALUE_BANDS[i][0] * 100)} to ${Math.round(VALUE_BANDS[i][1] * 100)}¢`);
 
 /** Polymarket's highest listed taker rate: charged where a market's own rate was not stored (the same ceiling as favourite-quote.ts). */
-export const POLY_RATE_CEILING = 0.05;
+export const POLY_RATE_CEILING = STRATEGY_POLY_CEILING;
 
 /**
  * The taker fee on one share bought at `cost`. Kalshi: ceil(rate x 100 x c x (1 - c)) cents (rate: the series' own, else 0.07) on a 100-contract order,
@@ -56,10 +56,8 @@ export const POLY_RATE_CEILING = 0.05;
  * the market's listed rate, the ceiling where none is known. 0 outside (0, 1).
  */
 export function feePerShare(venue: string, cost: number, rate: number | null | undefined): number {
-  if (!(cost > 0 && cost < 1)) return 0;
-  // Kalshi at the market's series rate when stored (0.035 on its S&P 500 and Nasdaq-100 series), else 0.07 (dataaudit3 item 5).
-  if (venue === "kalshi") return (kalshiOrderFee(cost, 100, kalshiRateOf(rate)) ?? 0) / 100;
-  return polymarketFee(cost, typeof rate === "number" && Number.isFinite(rate) ? rate : POLY_RATE_CEILING);
+  // dataaudit9 stage B: the shared leg rule (bets-strategy.ts legFee) on a 100-contract order.
+  return legFee(venue, cost, rate, 100);
 }
 
 // ------------------------------------------------------------------ small statistics
@@ -88,14 +86,8 @@ export function wilsonGrouped(p: number, se: number, n: number, z = 1.96): { lo:
  * overstated gaps here: Kalshi ask 0.48 and Polymarket bid 0.505 (rate unknown) read +0.5¢ there and −0.75¢ here.
  */
 export function pairAfterFees(here: { venue: string; bid: number | null; ask: number | null; feeRate: number | null }, there: { venue: string; bid: number | null; ask: number | null; feeRate?: number | null }): number | null {
-  const leg = (venue: string, p: number, rate: number | null | undefined) => p + feePerShare(venue, p, rate);
-  let best: number | null = null;
-  if (here.ask != null && there.bid != null) best = 1 - (leg(here.venue, here.ask, here.feeRate) + leg(there.venue, 1 - there.bid, there.feeRate));
-  if (here.bid != null && there.ask != null) {
-    const pays = 1 - (leg(here.venue, 1 - here.bid, here.feeRate) + leg(there.venue, there.ask, there.feeRate));
-    if (best == null || pays > best) best = pays;
-  }
-  return best;
+  // dataaudit9 stage B: one function with the Both board's crossGap (bets-strategy.ts pairBest, 100-contract order).
+  return pairBest(here, there, 100)?.pays ?? null;
 }
 
 /** One listing of a matched pair, as the gap check reads it. `closesAt` and `volumeDay` are used when present. */

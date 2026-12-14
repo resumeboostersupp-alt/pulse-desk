@@ -11,7 +11,7 @@
 //     Polymarket's closed markets and its largest trades.
 // Nothing here is a forecast, sizes a stake, places an order or advises anyone. Every figure is display only.
 import { kalshiOrderFee, kalshiRateOf } from "./bets.ts";
-import { takerFeeOne } from "./bets-strategy.ts";
+import { pairBest, takerFeeOne } from "./bets-strategy.ts";
 
 // ------------------------------------------------------------------ subjects
 
@@ -289,16 +289,10 @@ export type CrossGap = {
 /** The gap between a market and the same bet on the other exchange, before and after fees. The rules may differ. */
 export function crossGap(here: Pick<BoardBet, "venue" | "price" | "bid" | "ask" | "feeRate">, there: OtherSide): CrossGap {
   const gap = here.price != null && there.price != null ? here.price - there.price : null;
-  const leg = (venue: string, p: number, rate: number | null) => p + takerFeeOne(venue, p, rate);
-  let best: { pays: number; way: CrossGap["way"] } | null = null;
-  if (here.ask != null && there.bid != null) {
-    const cost = leg(here.venue, here.ask, here.feeRate) + leg(there.venue, 1 - there.bid, there.feeRate);
-    best = { pays: 1 - cost, way: "yes here, no there" };
-  }
-  if (here.bid != null && there.ask != null) {
-    const cost = leg(here.venue, 1 - here.bid, here.feeRate) + leg(there.venue, there.ask, there.feeRate);
-    if (!best || 1 - cost > best.pays) best = { pays: 1 - cost, way: "no here, yes there" };
-  }
+  // dataaudit9 stage B: the same function as the event cards' pairAfterFees (bets-strategy.ts pairBest): both legs'
+  // fees on a 100-contract order, Polymarket's ceiling where its rate is unknown. Before, this charged a 1-contract
+  // Kalshi fee and no Polymarket fee when the rate was unknown, and could disagree in sign with the card.
+  const best = pairBest(here, there, 100);
   return { gap, afterFees: best ? best.pays : null, way: best?.way ?? null };
 }
 

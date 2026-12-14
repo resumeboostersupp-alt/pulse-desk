@@ -132,10 +132,11 @@ test("filters and counts: spread, dollars, matched on both exchanges (one each),
 });
 
 test("cross gap: the better way to hold both sides, after a fee on each leg", () => {
-  // Kalshi 40/42, Polymarket 47/49 (no fee): Yes on Kalshi at 42 (+2¢ fee) + No on Polymarket at 53 = 97¢, pays 3¢.
+  // Kalshi 40/42, Polymarket 47/49 (no fee): Yes on Kalshi at 42 + No on Polymarket at 53. dataaudit9 stage B: the fee is
+  // the event cards' (a 100-contract order, 171 cents, so 1.71¢ a contract; it was a 1-contract order's 2¢), pays 3.29¢.
   const g = crossGap({ venue: "kalshi", price: 0.41, bid: 0.4, ask: 0.42, feeRate: null }, { venue: "polymarket", id: "P", bid: 0.47, ask: 0.49, price: 0.48, feeRate: 0, url: "", seenAt: null });
   assert.equal(g.way, "yes here, no there");
-  assert.ok(Math.abs((g.afterFees as number) - 0.03) < 1e-9);
+  assert.ok(Math.abs((g.afterFees as number) - 0.0329) < 1e-9);
   assert.ok(Math.abs((g.gap as number) + 0.07) < 1e-9);
   const none = crossGap({ venue: "kalshi", price: 0.41, bid: null, ask: null, feeRate: null }, { venue: "polymarket", id: "P", bid: null, ask: null, price: 0.48, feeRate: 0, url: "", seenAt: null });
   assert.equal(none.afterFees, null);
