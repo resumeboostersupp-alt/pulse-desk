@@ -180,7 +180,7 @@ function ListTable({ rows, live, day, kit, controls }: { rows: GrowthRow[]; live
         The sentence is the figures the rule read, as the source reported them on the list's day. The bars are revenue for each quarter (a faint top means the source rounds that quarter, so the true figure lies in the faint part); the number under each bar is that quarter against the same quarter a year earlier. "Speeding up" means that change rose two quarters in a row beyond what rounding could explain. Gross margin and cash from the business come from the same quarterly statements; the runway bar is cash over the latest quarter's use, out of 8 quarters; the share count change is from the company's SEC filings. K is thousand, M million, B billion. {UNTESTED}: the markers and bars are descriptions of filed figures, not a tested signal.
       </p>
       {rows.some((r) => r.quarters.length > 0) && (
-        <Fold summary="Revenue quarter by quarter" hint="every quarter on file for each stock above" className="mt-3" inset>
+        <Fold summary="Revenue quarter by quarter" hint="every quarter on file for each stock above" className="mt-3" inset lazy>
           <div className="space-y-3">
             {rows.filter((r) => r.quarters.length > 0).map((r) => (
               <div key={r.symbol}>
@@ -528,7 +528,7 @@ export function CheapGrowthLists(props: { live?: LivePrices; load?: GrowthLoad |
                   )}
                   {(d.age || d.readAt) && <p className="mt-2 text-[11px] text-muted">{d.age}{d.readAt ? ` Read from the source on ${d.readAt.slice(0, 10)}.` : ""}</p>}
                   {(n.quarters.length > 0 || n.flows.length > 0 || (n.sec?.quarters.length ?? 0) > 0) && (
-                    <Fold summary="Quarter by quarter" hint="the stored figures behind this note" className="mt-2" inset>
+                    <Fold summary="Quarter by quarter" hint="the stored figures behind this note" className="mt-2" inset lazy>
                       <QuarterTable quarters={n.quarters} flows={n.flows} sec={n.sec?.quarters ?? []} />
                       <p className="mt-2 text-[11px] text-muted">
                         Revenue is as Nasdaq's company page shows it; a range means the page rounds the figure. {n.sec ? "The SEC column is the company's own filed figure, with the kind of report it came from (10-Q is a quarterly report, 10-K an annual one). " : ""}Cash held includes short-term investments. Cash from the business is what operations brought in over the quarter; a minus means cash was used. Figures as filed, not a tested signal.
