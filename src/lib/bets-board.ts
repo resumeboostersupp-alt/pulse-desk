@@ -579,6 +579,26 @@ export function parseKalshiBook(body: unknown, levels = 12): Depth | null {
   };
 }
 
+/** How far from the best price "near" reaches: two cents, the width a single order of a few hundred dollars usually walks. */
+export const NEAR_WIDTH = 0.02;
+export type Near = { within: number; bestBid: number | null; bestAsk: number | null; /** Dollars of Yes wanted at prices within `within` below the best bid. */ bid: number; /** Dollars of Yes on offer at prices within `within` above the best ask. */ ask: number };
+
+/**
+ * Money near the best price (betsnext stage C): the dollars standing within two cents of the best bid and of the best
+ * ask, price times shares at each level, from a book already read (parseKalshiBook, parsePolyBook). It says how much
+ * can change hands before the price moves by two cents; it is a reading of the book at one moment. null without a book
+ * or with nothing on either side. Pure.
+ */
+export function nearDollars(depth: Depth | null | undefined, within = NEAR_WIDTH): Near | null {
+  if (!depth || (!depth.bids.length && !depth.asks.length)) return null;
+  const eps = 1e-9;
+  const bestBid = depth.bids.length ? Math.max(...depth.bids.map((l) => l.price)) : null;
+  const bestAsk = depth.asks.length ? Math.min(...depth.asks.map((l) => l.price)) : null;
+  const bid = bestBid == null ? 0 : depth.bids.filter((l) => l.price >= bestBid - within - eps).reduce((s, l) => s + l.price * l.size, 0);
+  const ask = bestAsk == null ? 0 : depth.asks.filter((l) => l.price <= bestAsk + within + eps).reduce((s, l) => s + l.price * l.size, 0);
+  return { within, bestBid, bestAsk, bid, ask };
+}
+
 export type SeriesPast = { ticker: string; title: string; result: "yes" | "no" | null; closedAt: string | null; last: number | null };
 
 /** A Kalshi series' settled markets (GET /markets?series_ticker=..&status=settled), newest close first. Pure. */
