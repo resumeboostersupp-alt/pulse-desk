@@ -169,9 +169,11 @@ export function checkAnswer(value: unknown, now: number, tally: CheckTally = {},
       if (unit(o.bid) && unit(o.ask)) {
         const bid = o.bid as number, ask = o.ask as number;
         if (bid > ask + 1e-9) out.push({ rule: "bet-quote", severity: "fail", path, text: `${o.venue} ${String(o.id ?? "")} bid ${bid} above ask ${ask}` });
-        if (unit(o.price) && bid > 0 && ask < 1 && ask - bid <= 0.2 && Math.abs((o.price as number) - (bid + ask) / 2) > 0.0051) {
+        // A row that leads with No shows the No side's price (1 - the Yes quote): its middle is 1 - the Yes middle.
+        const mid = o.side === "no" ? 1 - (bid + ask) / 2 : (bid + ask) / 2;
+        if (unit(o.price) && bid > 0 && ask < 1 && ask - bid <= 0.2) {
           count("bet-mid");
-          out.push({ rule: "bet-mid", severity: "warn", path, text: `${o.venue} ${String(o.id ?? "")} shows ${o.price} but its quote's middle is ${((bid + ask) / 2).toFixed(3)}` });
+          if (Math.abs((o.price as number) - mid) > 0.0051) out.push({ rule: "bet-mid", severity: "warn", path, text: `${o.venue} ${String(o.id ?? "")}${o.side === "no" ? " (No side)" : ""} shows ${o.price} but its quote's middle is ${mid.toFixed(3)}` });
         }
         if (o.venue === "kalshi" && o.feeRate != null && !(fin(o.feeRate) && o.feeRate >= 0 && o.feeRate <= 0.2)) out.push({ rule: "fee", severity: "fail", path, text: `Kalshi fee rate ${String(o.feeRate)} is not a rate` });
         if (fin(o.spreadAfterFees)) {

@@ -5,7 +5,10 @@ name: Accuracy check
 # inputs (scripts/accuracy.mjs; the rules are in src/lib/accuracy-check.ts, tested): a bet's price against its bid
 # and ask, spreads and fees, a 52-week place against its low and high, chances inside 0..1, de-vigged prices adding to
 # 1, a day change of -100% or worse, a stamp in the future, a value that is not a number, one market priced apart on
-# two answers of one page. Fails on any figure that does not agree (GitHub emails the repository's owner). The
+# two answers of one page; and each page's drawn text (accuracy-dom.ts: NaN, a chance over 100%, a negative volume, a
+# date stamped in the future). A run with any figure that does not agree is red: it opens one GitHub issue (or adds
+# a comment to the one already open) and turns Data status red; the job itself stays green, so no email (owner
+# 2026-12-14, dataaudit4). The
 # per-page report is the run's artifact and job summary; a short summary is kept on the site (kv "accuracy-check",
 # shown on Sources > Data status as "Last accuracy check"). The browser asks only the site: outside requests are
 # blocked and outside WebSockets held.
@@ -32,6 +35,7 @@ concurrency:
 
 permissions:
   contents: read
+  issues: write
 
 jobs:
   check:
@@ -50,13 +54,28 @@ jobs:
           npm install --no-save --no-package-lock --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" "playwright@$v"
           "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
       - name: Recompute every page's figures
+        id: check
         env:
+          ACCURACY_RED_EXIT: "0"
           ACCURACY_ONLY: ${{ github.event.inputs.only || '' }}
           ACCURACY_PLAYWRIGHT: ${{ runner.temp }}/pw
           ACCURACY_CONCURRENCY: "3"
           ACCURACY_POST: ${{ github.event_name != 'push' && !github.event.inputs.only && '1' || '0' }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: node --experimental-strip-types scripts/accuracy.mjs
+      - name: Open or update the issue when a figure is wrong
+        if: steps.check.outputs.level == 'red' && github.event_name != 'push' && !github.event.inputs.only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          FAIL: ${{ steps.check.outputs.fail }}
+        run: |
+          title="Accuracy check: figures wrong on the deployed site"
+          head -c 60000 accuracy-check/report.md > body.md
+          printf '\n\nRun: %s\n' "$RUN_URL" >> body.md
+          n=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number -q '.[0].number')
+          if [ -n "$n" ]; then gh issue comment "$n" -R "$GITHUB_REPOSITORY" --body-file body.md; else gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body-file body.md; fi
+          echo "$FAIL figures wrong: issue updated"
       - name: Keep the report
         if: always()
         uses: actions/upload-artifact@v4
