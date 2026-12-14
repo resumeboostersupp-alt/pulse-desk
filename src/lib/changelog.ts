@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Data check, round 5: like-for-like second sources, a time limit on charts, and figures that round to zero",
+    changes: [
+      { kind: "fix", text: "The accuracy check compared a stock's day change on its ex-dividend day with the raw close before it and called eleven correct figures wrong (ADP, CME, Dick's, Garmin, Williams and others; Cyprium after a 1-for-10 reverse split). On an ex-day the exchange measures the change from the close less the dividend, as the board does. The check now does the same." },
+      { kind: "fix", text: "A market page's price history now has a time limit: if it has not arrived after 7 seconds it is asked for again, and after 14 seconds the page says so and offers \"Ask again\" instead of showing \"Loading history\" with no end." },
+      { kind: "fix", text: "When the US market is closed, a stock's \"Price check\" line names the source of the closing price the page shows. It used to name an after-hours trade on one exchange (IEX) that was not the figure on screen." },
+      { kind: "fix", text: "Politicians' trades: when a stock split after a trade's price was stored, \"since the trade\" is measured on today's share count, so a 10-for-1 split no longer reads as a 90% fall." },
+      { kind: "fix", text: "Changes that round to zero show no plus or minus sign on Strategic materials, Squeeze watch, Board, Short interest, Sentiment, Drivers, Options and other tabs (they read \"-0.0%\" or \"+0.0%\"). The Crypto summary line says which coins count the day from midnight UTC and which over the last 24 hours." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Open findings from earlier reviews: a forward record for the Politicians' score, Scoreboard counts, plainer empty cells",
     changes: [
       { kind: "model", text: "Politicians' trades: the \"what recent trades point to\" score now has its forward record running. Each week the 10 most bought and 10 most sold stocks are written down before any later price, entered at the next close and compared with SPY after 0.30% costs at 21, 63 and 126 trading days. The tab shows weeks written and graded so far; nothing is judged before 52 graded weeks or June 30, 2028." },
