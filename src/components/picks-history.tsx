@@ -16,13 +16,13 @@ function Tiles({ side, b }: { side: "buy" | "avoid"; b: SideBlock }) {
   const tiles: Array<[string, string, string]> =
     side === "buy"
       ? [
-          ["A year, after costs", pc(b.list.yearly), `The average stock: ${pc(b.average.yearly)}`],
+          ["A year (average month × 12), after costs", pc(b.list.yearly), `The average stock: ${pc(b.average.yearly)}`],
           ["Picks that beat the average stock", pc(b.hitRate, 0), `Over the months each was held, out of ${b.picks.toLocaleString("en-US")} picks`],
           ["Picks that trailed it", pc(b.missRate, 0), `${pc(b.lostMoney, 0)} lost money outright`],
           ["Worst fall from a peak", fallText(b.list.worstFall), `The average stock: ${fallText(b.average.worstFall)}`],
         ]
       : [
-          ["A year, no cost", pc(b.list.yearly), `The average stock: ${pc(b.average.yearly)}`],
+          ["A year (average month × 12), no cost", pc(b.list.yearly), `The average stock: ${pc(b.average.yearly)}`],
           ["Named stocks that did trail", pc(b.hitRate, 0), `Over the months each was named, out of ${b.picks.toLocaleString("en-US")}`],
           ["Named stocks that beat the average", pc(b.missRate, 0), `${pc(b.lostMoney, 0)} lost money outright`],
           ["Worst fall from a peak", fallText(b.list.worstFall), `The average stock: ${fallText(b.average.worstFall)}`],

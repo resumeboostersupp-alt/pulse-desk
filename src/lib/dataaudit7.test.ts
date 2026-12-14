@@ -44,3 +44,28 @@ test("A2: the deal card names the day and price of 'the last close before the ne
   const noDay = plainDeal(deal({ priorCloseDay: null }), now).means;
   assert.match(noDay, /the last close before the news \(\$1\.25\)\./);
 });
+
+import * as mp from "./model-portfolio.ts";
+
+test("A3: the model portfolio's 'a year' says it is the average month x 12, not compounded (registered scorer kept)", () => {
+  // The registered scorer (register 2026-12-02-model-stock-portfolio, rule 13) is unchanged: 12 x the mean month.
+  assert.ok(Math.abs(mp.curve([0.1, -0.1]).yearly - 0) < 1e-12);
+  const words = (mp as Record<string, unknown>).yearlyBasisHeadline as ((h: string) => string) | undefined;
+  assert.equal(typeof words, "function");
+  const h = "The 20-stock rule returned 29.6% a year after costs, 2001 to 2026, against 18.4% for owning every stock.";
+  assert.equal(words!(h), "The 20-stock rule returned 29.6% a year after costs (the average month × 12, not compounded), 2001 to 2026, against 18.4% for owning every stock.");
+  assert.equal(words!(words!(h)), words!(h), "said once");
+  const src = readFileSync(new URL("../components/model-portfolio.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /\{(first|history)\.headline\}/, "headlines go through yearlyBasisHeadline");
+  assert.doesNotMatch(src, />A year: rule \/ every stock</, "the table head names the basis");
+  assert.match(src, /Return: \{pc\(run\.whole\.portfolio\.yearly\)\} a year after costs \(\{YEARLY_BASIS\}\)/);
+});
+
+test("A3b: other pages whose 'a year' is the same 12 x mean-month arithmetic say so (Picks, Picks history tiles, Trend)", () => {
+  const read = (f: string) => readFileSync(new URL(f, import.meta.url), "utf8");
+  assert.match(read("../components/picks.tsx"), /returned \{signedPct\(h\.list\.yearly\)\} a year after costs \(\{YEARLY_BASIS\}\)/);
+  const tiles = read("../components/picks-history.tsx");
+  assert.doesNotMatch(tiles, /\["A year, after costs"/);
+  assert.doesNotMatch(tiles, /\["A year, no cost"/);
+  assert.match(read("../components/desk.tsx"), /returned \{pc\(scored\.trend\.yearly\)\} a year \(\{YEARLY_BASIS\}\)/);
+});
