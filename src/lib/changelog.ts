@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "My day, a bet tracker, and alerts that reach you with the desk closed",
+    changes: [
+      { kind: "feature", text: "Today opens on My day: for the stocks you watch, what is due in the next 7 days (earnings, ex-dividend days, splits), the last close and its move, and the range that passed its test (about 80 in 100 closes land inside) with whether the last close is inside it; for the bets you track, the price of the side you hold, its change since the last daily mark and when it settles; and the market-wide releases of the day." },
+      { kind: "feature", text: "Bet tracker: note a Kalshi or Polymarket bet you hold (found in the stored list), the side and, if you like, your price and contracts. It shows the price now, the difference from your price per contract and, once settled, the result. Nothing is sent to an exchange; no orders, no sizes." },
+      { kind: "feature", text: "Alerts that reach you with the desk closed: push to a browser (on iPhone once the desk is on the Home Screen), a private feed address for any feed reader, and an e-mail that says only that alerts are waiting. By default only two kinds go out at once, a watched stock closing outside its tested range and a tracked bet settling, and nothing between 22:00 and 07:00 New York time; both are changeable under My day." },
+      { kind: "feature", text: "Signed-in family members' watchlists and tracked bets are kept privately on the server too, so alerts can be worked out with the browser closed and a new phone picks the list up." },
+      { kind: "feature", text: "The desk's connector for your own Claude client gains two read-only tools, my_day and my_alerts, which answer for the signed-in person only." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Small-company deals: found by deal phrases, and headlines waiting for their filing",
     changes: [
       { kind: "data", text: "Small-company deals: the site's server also asks the SEC's full-text search for ten deal phrases (strategic investment, strategic partnership, strategic alliance, equity investment, securities purchase agreement, collaboration agreement, joint venture, license agreement, distribution agreement, memorandum of understanding) in the last 12 months of 8-K, 6-K, 13D, S-1 and 424B filings, newest month first, and reads hits from companies priced $0.01 to $5 before the rest. It waits while the SEC's one-day pause holds and starts by itself after. The phrase only finds the filing; the reader still decides the kind of deal, and each deal found this way names its phrase and is kept apart in the deals' test (2026-12-14-smalldeals-keyword-discovery)." },

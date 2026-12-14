@@ -145,6 +145,8 @@ import { TodayReadings } from "@/components/today-readings";
 import { BoardTab, ForwardScoreboard } from "@/components/board";
 import { BuyingWindowsTab, BuyingWindowsToday, type WindowZone } from "@/components/buying-windows";
 import { AlertsPoller } from "@/components/alerts-poller";
+import { WatchSync } from "@/components/watch-sync";
+import { MyDay } from "@/components/my-day";
 import { WATCH_EVENT } from "@/components/watch-star";
 import { BetsPage } from "@/components/bets";
 import { Panel, PanelLink } from "@/components/ui/panel";
@@ -1506,6 +1508,8 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
   // on its own tab and on My desk when pinned, so a pinned card is the same card with the same sources and times.
   const deskCards: Record<string, DeskCardDef> = Object.fromEntries(
     ([
+      // reach (nextlevel bet 3): My day is Today's first section; the "What holds up" strip is its own card (proof builder).
+      { tab: "today", id: "myday", title: "My day", node: <MyDay onGo={(t) => go(t as Tab)} onOpenSymbol={(symbol) => openMarket({ id: symbol, symbol, name: symbol, kind: "equity", price: 0, change: 0 })} /> },
       { tab: "today", id: "action", title: "What the tested rule says now", node: <ActionBoard portfolio={portfolio} onGo={go} /> },
       { tab: "today", id: "windows", title: "Open buying windows", node: <BuyingWindowsToday onGo={() => go("windows")} onOpen={openWindow} /> },
       { tab: "today", id: "buybet", title: "What to buy and bet on", node: <Suspense fallback={<PartLoading name="What to buy and bet on" rows={4} />}><TopPicksToday onGo={() => go("buy")} /></Suspense> },
@@ -1807,6 +1811,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
         </header>
         <main ref={mainRef} id="main" data-tab={tab} tabIndex={-1} className="mx-auto w-full max-w-[var(--page-max)] flex-1 px-4 py-6 outline-none lg:px-8">
         <AlertsPoller />
+        <WatchSync />
         <TabOpenCounter />
         <ServiceWorkerSetup />
         <ReadingModeRoot />
