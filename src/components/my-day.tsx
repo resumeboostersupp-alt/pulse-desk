@@ -332,10 +332,12 @@ function AddBet() {
 
 // ------------------------------------------------------------------ alerts that reach you (bet 2)
 
-function keyBytes(b64url: string): Uint8Array {
+function keyBytes(b64url: string): Uint8Array<ArrayBuffer> {
   const pad = "=".repeat((4 - (b64url.length % 4)) % 4);
   const raw = atob((b64url + pad).replace(/-/g, "+").replace(/_/g, "/"));
-  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+  const out = new Uint8Array(new ArrayBuffer(raw.length));
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
 }
 
 function ReachSettings() {
