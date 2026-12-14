@@ -842,6 +842,9 @@ main summary {
   }
 }
 .desk-capped {
+  /* tabs7-b: positioned, so absolute children (screen-reader-only spans) are clipped by the box instead of stretching
+     the page (the Explosive board ran 77,128 px tall on a phone around a 3,519 px main). */
+  position: relative;
   overflow: auto;
   /* No overscroll lock: at the box's end the page carries on scrolling, so a phone never gets stuck in a card. */
   max-height: min(880px, 75vh) !important;

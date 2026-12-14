@@ -117,7 +117,9 @@ test("page weight: View defer draws a Show button on Everything, opens on press,
   assert.match(src, /onClick=\{\(\) => openDeferred\(keys\[0\]\)\}/);
   assert.match(src, /activeRef\.current === ALL_VIEW\) openDeferredRef\.current\(key\)/);
   // A part's own sub-tab never holds it back.
-  assert.match(src, /const held = defer && onAll && !opened\.has\(keys\[0\]\);/);
+  // tabs7-b: `deferred` is `defer`, or a tab that folds Everything (foldsInAll).
+  assert.match(src, /const held = deferred && onAll && !opened\.has\(keys\[0\]\);/);
+  assert.match(src, /const deferred = defer \|\| /);
 });
 
 test("market coverage: the figure row says when the board's read reached its cap", async () => {

@@ -22,8 +22,9 @@ import {
   type Span,
 } from "@/lib/desk-layout";
 import { cycleMs } from "@/components/ui/read-at-text";
-import { useCardShown } from "@/components/ui/page-views";
-import { nextBuilt } from "@/lib/page-views";
+import { useCardShown, usePageView } from "@/components/ui/page-views";
+import { foldsInAll, nextBuilt, viewForCard } from "@/lib/page-views";
+import type { Tab } from "@/lib/nav";
 import { WANT_EVENT } from "@/lib/go-event";
 
 /**
@@ -215,7 +216,12 @@ export function DeskCard({
 }) {
   const { layout, setPref, pins, pin, move } = useDeskLayout();
   const width = spanOf(layout, tab, id, span);
-  const folded = !!layout[tab]?.[id]?.collapsed;
+  // tabs7-b: in Everything on a tab that folds there (Explosive), a card of another sub-tab starts folded and is built
+  // the first time it is opened, or when a search or an old link names something inside it.
+  const pv = usePageView();
+  const allFold = pv.tab === tab && foldsInAll(tab, viewForCard(tab as Tab, id), pv.active);
+  const [allOpen, setAllOpen] = useState(false);
+  const folded = !!layout[tab]?.[id]?.collapsed || (allFold && !allOpen);
   // My desk's cards are keyed "fromTab:card"; pinning there unpins the original.
   const [pinTab, pinCard] = tab === "desk" && id.includes(":") ? (id.split(":", 2) as [string, string]) : [tab, id];
   const pinned = isPinned(pins, pinTab, pinCard);
@@ -234,6 +240,12 @@ export function DeskCard({
     window.addEventListener(WANT_EVENT, onWant, { once: true });
     return () => window.removeEventListener(WANT_EVENT, onWant);
   }, [built]);
+  useEffect(() => {
+    if (!allFold || allOpen) return;
+    const onWant = () => setAllOpen(true);
+    window.addEventListener(WANT_EVENT, onWant, { once: true });
+    return () => window.removeEventListener(WANT_EVENT, onWant);
+  }, [allFold, allOpen]);
   const body = useRef<HTMLDivElement>(null);
   const [tall, setTall] = useState(false);
   const [all, setAll] = useState(false);
@@ -281,7 +293,7 @@ export function DeskCard({
               {pinned ? <PinOff size={14} aria-hidden="true" /> : <Pin size={14} aria-hidden="true" />}
             </button>
           )}
-          <button type="button" className="desk-btn" onClick={() => setPref(tab, id, { collapsed: !folded })} aria-expanded={!folded} aria-label={folded ? `Show ${title}` : `Fold ${title}`} title={folded ? "Show" : "Fold"}>
+          <button type="button" className="desk-btn" onClick={() => (allFold && !allOpen && !layout[tab]?.[id]?.collapsed ? setAllOpen(true) : setPref(tab, id, { collapsed: !folded }))} aria-expanded={!folded} aria-label={folded ? `Show ${title}` : `Fold ${title}`} title={folded ? "Show" : "Fold"}>
             {folded ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronUp size={14} aria-hidden="true" />}
           </button>
         </div>

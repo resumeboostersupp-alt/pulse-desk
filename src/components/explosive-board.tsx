@@ -85,6 +85,8 @@ function useBoard(): { load: BoardLoad | null; savedAt: string | null; problem: 
 
 /** Rows drawn at first, and added per "show more". */
 export const PAGE = 150;
+/** tabs7-b: the first page drawn (performance budget: 150 rows were about 27,000 words); "Show more" adds PAGE. */
+export const FIRST_PAGE = 30;
 
 export function ExplosiveBoard({ onOpen }: { onOpen?: Open }) {
   const { load, savedAt, problem, loading, copyAt } = useBoard();
@@ -95,8 +97,8 @@ export function ExplosiveBoard({ onOpen }: { onOpen?: Open }) {
   const [onlyLined, setOnlyLined] = useState(false);
   // The board can hold thousands of rows; drawing them all at once made the tab take 10 s or more to appear.
   // The table shows the first PAGE rows of the current sort and filters, with buttons for more.
-  const [limit, setLimit] = useState(PAGE);
-  useEffect(() => setLimit(PAGE), [band, sector, sort, onlyLined]);
+  const [limit, setLimit] = useState(FIRST_PAGE);
+  useEffect(() => setLimit(FIRST_PAGE), [band, sector, sort, onlyLined]);
   const board = load?.board ?? null;
   const rows = useMemo(() => {
     if (!board) return [];

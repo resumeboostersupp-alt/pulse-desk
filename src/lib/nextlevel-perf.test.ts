@@ -10,7 +10,8 @@ const CHEAP = ["sentiment", "today", "lists", "bigmove", "drivers", "squeeze", "
 const OPTIONS = ["unusual", "explorer", "bigcalls", "chain", "activity", "research", "sentiment", "gauges", "sweep", "sweep2"];
 
 test("Explosive opens on Most likely to move: only that sub-tab's cards (and the ones on every sub-tab) are built", () => {
-  assert.deepEqual(cardsBuiltOn("exploder", EXPLODER, "top"), ["today", "explodenext", "justhappened", "bigmove", "whatmoves"]);
+  // tabs7-b: What moves stocks most moved to Research (it was on every sub-tab).
+  assert.deepEqual(cardsBuiltOn("exploder", EXPLODER, "top"), ["today", "explodenext", "justhappened", "bigmove"]);
 });
 
 test("Under $10 opens on Today's 10: one card built of nine (was nine)", () => {
