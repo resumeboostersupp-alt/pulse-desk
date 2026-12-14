@@ -89,6 +89,11 @@ export const NEWS_SOURCES: readonly NewsSource[] = [
   // media5 (2026-12-14, research/media5-sources.md): two more central-bank press feeds, robots.txt and terms read.
   { id: "bis-press", name: "Bank for International Settlements press releases", host: "www.bis.org", url: "https://www.bis.org/doclist/all_pressrels.rss", lane: "regulator", format: "rss", everyMin: 240, terms: `${ROBOTS_OK}; the BIS terms let users download, display and redistribute BIS material for non-commercial purposes (this site is personal and non-commercial), the BIS named as source.`, connection: "bis-press", maxAgeHours: 336 },
   { id: "rba-media", name: "Reserve Bank of Australia media releases", host: "www.rba.gov.au", url: "https://www.rba.gov.au/rss/rss-cb-media-releases.xml", lane: "regulator", format: "rss", everyMin: 240, terms: `${ROBOTS_OK}; RBA material is licensed CC BY 4.0, the RBA named as source.`, connection: "rba-media", maxAgeHours: 336 },
+  // media6 (2026-12-14): two more central banks (the yen and franc pages) and the US consumer-finance regulator (banks,
+  // card issuers, lenders and fintechs it names). Checked one request at a time: robots.txt, the feed, the terms.
+  { id: "boj-news", name: "Bank of Japan: what's new", host: "www.boj.or.jp", url: "https://www.boj.or.jp/en/rss/whatsnew.xml", lane: "regulator", format: "rss", everyMin: 240, terms: "robots.txt answered 404 (no rules); the Bank of Japan's copyright page lets its information be copied or reproduced with the Bank named as source, except for commercial purposes (this site is personal and non-commercial).", connection: "boj-news", maxAgeHours: 336 },
+  { id: "snb-press", name: "Swiss National Bank press releases", host: "www.snb.ch", url: "https://www.snb.ch/public/rss/en/pressrel", lane: "regulator", format: "rss", everyMin: 240, terms: "robots.txt has no rules for any agent; the SNB's copyright page lets its information be saved, transmitted or used for non-commercial purposes with the source named.", connection: "snb-press", maxAgeHours: 336 },
+  { id: "cfpb-news", name: "Consumer Financial Protection Bureau newsroom", host: "www.consumerfinance.gov", url: "https://www.consumerfinance.gov/about-us/newsroom/feed/", lane: "regulator", format: "rss", everyMin: 180, sectors: ["Finance"], terms: `${ROBOTS_OK}; US government work.`, connection: "cfpb-news", maxAgeHours: 336 },
   // ------------------------------------------------------------ markets news
   { id: "nasdaq-ticker", name: "Nasdaq.com news by ticker", host: "www.nasdaq.com", url: "https://www.nasdaq.com/feed/rssoutbound?symbol={symbol}", lane: "markets", format: "rss", everyMin: 20, perTicker: true, terms: `${ROBOTS_OK} (crawl delay 30 s: one ticker per run); a different host from the api.nasdaq.com reader.`, connection: "nasdaq-rss", maxAgeHours: 48 },
   { id: "benzinga", name: "Benzinga (all news)", host: "www.benzinga.com", url: "https://www.benzinga.com/feed", lane: "markets", format: "rss", everyMin: 15, terms: `${ROBOTS_OK}; ${TERMS_PAGE_REFUSED}.`, connection: "benzinga", maxAgeHours: 48 },
@@ -106,8 +111,14 @@ export const NEWS_SOURCES: readonly NewsSource[] = [
  * ("Reported by X."), since the link is Google's.
  */
 export const GOOGLE_NEWS_SOURCE: NewsSource = { id: "google-news", name: "Google News search (many outlets)", host: "news.google.com", url: "https://news.google.com/rss/search", lane: "markets", format: "rss", everyMin: 0, terms: "Read only through the shared Google News reader's budget and pause (outside/google-news.ts); headline, link and outlet only.", connection: "google-news", maxAgeHours: 168 };
+/**
+ * Companies' own newsrooms (media6): the recent items the small-company deals newsroom step already reads
+ * (smalldeals/newsrooms.server.ts, robots.txt first, one request at a time per host), stored as headlines tagged with the
+ * company's own ticker (media6/newsroom-rows.ts). Not in NEWS_SOURCES: the collector never reads it on its own.
+ */
+export const NEWSROOM_SOURCE: NewsSource = { id: "newsroom", name: "Companies' own newsrooms", host: "(each company's own site)", url: "https://(each company's own site)/", lane: "press", format: "rss", everyMin: 0, terms: "Read only by the small-company deals newsroom step (owneryes): robots.txt first, one request at a time per host, a 403/418/429/451 or a bot check holds the company for good; headline, link, day and at most 300 characters of the feed's own summary.", connection: "newsrooms", maxAgeHours: 336 };
 /** Every stored source's display name, the shared readers' sources included. */
-export const NEWS_SOURCE_NAMES: ReadonlyMap<string, string> = new Map([...NEWS_SOURCES, GOOGLE_NEWS_SOURCE].map((s) => [s.id, s.name]));
+export const NEWS_SOURCE_NAMES: ReadonlyMap<string, string> = new Map([...NEWS_SOURCES, GOOGLE_NEWS_SOURCE, NEWSROOM_SOURCE].map((s) => [s.id, s.name]));
 
 /** Every source the brief named that is NOT read, and why (checked 2026-12-07). Shown on the News sources table. */
 export const NEWS_REFUSED: ReadonlyArray<{ name: string; host: string; why: string; status: "refused" | "terms" | "key" | "not found" | "existing reader" | "skipped" }> = [
@@ -195,7 +206,8 @@ export function parseRss(xml: string): RawItem[] {
   const text = String(xml ?? "");
   for (const m of text.matchAll(/<(item|entry)(?:\s[^>]*)?>([\s\S]*?)<\/\1>/gi)) {
     const block = m[2];
-    const title = feedText(tag(block, "title") ?? "");
+    // The SNB starts every title with its date ("2026-12-14 - SNB adjusts ..."): the date is the item's time, not its headline.
+    const title = feedText(tag(block, "title") ?? "").replace(/^\d{4}-\d{2}-\d{2} - (?=\S)/, "");
     let url = feedText(tag(block, "link") ?? "");
     if (!url) url = block.match(/<link[^>]*href="([^"]+)"/i)?.[1] ?? "";
     if (!url) {
