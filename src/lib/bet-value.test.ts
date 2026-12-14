@@ -28,6 +28,7 @@ import {
   type CardBet,
   type GradedMark,
   type LateRow,
+  type RecordCell,
 } from "./bet-value.ts";
 
 const NOW = Date.parse("2026-12-08T20:00:00Z");
@@ -416,4 +417,13 @@ test("betsread: a Polymarket game's side markets keep their kind beside the team
   const [card] = buildCards(rows, { venue: "polymarket", matched: new Set(), cells: [], rules: [], locks: [], now: NOW });
   assert.equal(card.title, "Pelicans vs. Kings");
   assert.deepEqual(card.outcomes.map((o) => o.label), ["Pelicans", "Pelicans (Spread: Pelicans (-1.5))", "Over (O/U 228.5)"]);
+});
+
+test("luckyBeats: how many read cells would beat the price by luck alone (models8 H4)", async () => {
+  const { luckyBeats } = await import("./bet-value.ts");
+  const cell = (venue: string, verdict: RecordCell["verdict"]) => ({ venue, subject: "All", band: 0, n: 40, questions: 40, won: 0, wonLo: 0, wonHi: 0, price: 0, paid: 0, result: 0, resultLo: 0, resultHi: 0, verdict, from: null, to: null }) as RecordCell;
+  const cells = [...Array.from({ length: 78 }, () => cell("kalshi", "even")), cell("kalshi", "beat"), cell("kalshi", "beat"), cell("kalshi", "too few"), cell("polymarket", "beat")];
+  assert.deepEqual(luckyBeats(cells, "kalshi"), { read: 80, beat: 2, byLuck: 2 });
+  assert.deepEqual(luckyBeats(cells, "both"), { read: 81, beat: 3, byLuck: 2 });
+  assert.deepEqual(luckyBeats([], "kalshi"), { read: 0, beat: 0, byLuck: 0 });
 });
