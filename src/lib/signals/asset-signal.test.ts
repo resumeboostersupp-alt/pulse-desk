@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  COMPOSITE_ID, INDICATOR_TEST_ID, RULE, recordPasses, cardReading, chipsOf, factsOf, indicatorRead, indicatorRule, recordLine, signalRank, untested,
+  COMPOSITE_ID, INDICATOR_TEST_ID, RULE, assetSignalRows, recordPasses, returnOver, storedFactsOf, cardReading, chipsOf, factsOf, indicatorRead, indicatorRule, recordLine, signalRank, untested,
   type DayBar,
 } from "./asset-signal.ts";
 import { BOARD_MARKET_RULES, boardRuleRecord, chipRecord } from "./records.ts";
@@ -173,4 +173,26 @@ test("the indicator rule is registered before any outcome, with its thresholds, 
   assert.equal(RULE.minBars, 210);
   const ledger = readFileSync(new URL("../test-ledger.ts", import.meta.url), "utf8");
   assert.ok(ledger.includes(`"${COMPOSITE_ID}"`), "test-ledger mapping");
+});
+
+test("stage 2: a coin's strength against SPY is measured over the coin's own 91 days, not to SPY's last bar", () => {
+  // SPY: flat, then +10% on its last few stored days, after the coin's last bar.
+  const spyBars = mk(420, (i) => (i === 415 ? 0.1 : 0));
+  const spyStored = storedFactsOf({ days: spyBars.map((b) => b.day), close: spyBars.map((b) => b.close) }, "equity", true)!;
+  assert.ok(spyStored.tail && spyStored.tail.length === 130);
+  // The coin's window ends before SPY's jump: SPY's return over the coin's own dates is 0, not +10%.
+  const coin = mk(410, (i) => (i % 2 ? -0.009 : 0.012) + (i > 400 ? 0.004 : 0));
+  const coinStored = storedFactsOf({ days: coin.map((b) => b.day), close: coin.map((b) => b.close) }, "crypto")!;
+  const rows = assetSignalRows(coin.at(-1)!.day, [
+    { id: "SPY", name: "S&P 500", kind: "equity", barDay: spyBars.at(-1)!.day, close: spyBars.at(-1)!.close, s1: spyStored },
+    { id: "ABC-USD", name: "Coin", kind: "crypto", barDay: coin.at(-1)!.day, close: coin.at(-1)!.close, s1: coinStored },
+  ]);
+  assert.equal(rows.length, 1);
+  assert.equal(returnOver(spyStored.tail!, coin.at(-1)!.day, RULE.strengthDays), 0);
+  // The buy reading's score is the strength against SPY: the coin's own 91-day return less 0 (not less SPY's later +10%).
+  assert.equal(rows[0].r, "buy");
+  assert.equal(rows[0].score, Math.round(coinStored.facts.ret3m! * 1e4) / 1e4);
+  assert.equal(rows[0].r, indicatorRule({ ...coinStored.facts, benchRet3m: 0, rel3m: coinStored.facts.ret3m }, coinStored.bars)!.reading);
+  // With no SPY closes stored, the rule is not read rather than compared with nothing.
+  assert.equal(assetSignalRows(coin.at(-1)!.day, [{ id: "ABC-USD", name: "Coin", kind: "crypto", barDay: coin.at(-1)!.day, close: 1, s1: coinStored }]).length, 0);
 });
