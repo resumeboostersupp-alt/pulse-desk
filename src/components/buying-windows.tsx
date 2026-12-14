@@ -1,3 +1,4 @@
+import { nyToday } from "@/lib/game-day";
 import { CongressChip } from "@/components/congress-trades";
 import { Plain, TrustLine } from "@/components/plain/plain";
 import { plainWindow } from "@/lib/plain/say";
@@ -676,7 +677,7 @@ export function BuyingWindowsTab({ onOpen }: { onOpen?: OpenWindow }) {
   const pageView = usePageView(); // called on every render: a hook never sits behind ?? or && (debugall C2)
   const view: View = pickedView ?? (pageView.all ? "cards" : "list");
   const [sort, setSort] = useState<SortBy>("tier");
-  const today = store?.day ?? new Date().toISOString().slice(0, 10);
+  const today = store?.day ?? nyToday(Date.now());
   const all = useMemo(() => (store ? cardsOf(store.legs, store.evidence) : []), [store]);
   const prices = useCardPrices(all.slice(0, 120));
   const cards = useMemo(() => all.filter((c) => passesFilters(c, f, today, prices.get(c.symbol) ?? null)), [all, f, today, prices]);
