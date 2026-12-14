@@ -235,12 +235,12 @@ function HistoryExplorer({ onOpen }: { onOpen?: Open }) {
         </PanelHeader>
         {s.status !== "scored" ? (
           <div className="space-y-2 px-4 py-3 text-sm text-muted sm:px-5">
-            <p>Not run yet. The study is written down and scored in GitHub Actions against the deployed stores (SEC filing lists since 2019, small-company deals, insider buys, halts, short interest, House trades, Marketstack and stored closes). Its first run is its verdict.</p>
+            <p>Not run yet. The study is written down and scored in GitHub Actions against the deployed stores (SEC filing lists since 2019, small-company deals, insider buys, halts, short interest, House trades, Marketstack and stored closes; delisted names are not read). Its first run is its verdict.</p>
             <p>Until then the only measured catalyst is the earnings report, below.</p>
           </div>
         ) : (
           <>
-            <p className="px-4 pt-3 text-xs text-muted sm:px-5">Run {s.ranAt.slice(0, 10)} on {s.totals.symbols.toLocaleString("en-US")} stocks ({Object.entries(s.totals.bySource).map(([k, v]) => `${k === "ms" ? "Marketstack" : k === "cd" ? "stored closes" : "Tiingo incl. delisted"} ${v}`).join(", ")}), {s.totals.firstDay} to {s.totals.lastDay}; {s.totals.onsets.e5.toLocaleString("en-US")} explosions; {s.totals.splitDropped} dropped as split errors. Today&apos;s listings only, except the Tiingo names: runs that ended in collapse are undercounted.</p>
+            <p className="px-4 pt-3 text-xs text-muted sm:px-5">Run {s.ranAt.slice(0, 10)} on {s.totals.symbols.toLocaleString("en-US")} stocks ({Object.entries(s.totals.bySource).map(([k, v]) => `${k === "ms" ? "Marketstack 15 years" : k === "cd" ? "stored closes" : k} ${v}`).join(", ")}), {s.totals.firstDay} to {s.totals.lastDay}; {s.totals.onsets.e5.toLocaleString("en-US")} explosions; {s.totals.splitDropped} dropped as split errors. Today&apos;s listings only (delisted names are not read): runs that ended in collapse and delisting are undercounted.</p>
             <div className="overflow-x-auto px-4 py-3 sm:px-5">
               <table className="w-full min-w-[760px] text-xs">
                 <thead><tr className="text-left text-muted">{["Event", "N", "Runs after", "Matched stocks", "Lift (95%)", "Lead (sessions)", "Median peak", "Verdict"].map((h) => <th key={h} className="border-b border-border p-1 font-medium">{h}</th>)}</tr></thead>

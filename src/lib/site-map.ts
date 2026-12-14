@@ -1745,7 +1745,7 @@ export const SITE_MAP: Readonly<Record<string, readonly SiteSection[]>> = {
   {
    "text": "Just happened",
    "level": 2,
-   "shows": "Company events of the last 72 hours, largest move first."
+   "shows": "Company events of the last # hours, largest move first."
   },
   {
    "text": "Past explosions and what came before them",

@@ -23,6 +23,7 @@ const OUT = process.env.CATALYSTS5_OUT ?? at("../src/lib/catalysts5/study-result
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 const dayOf = (n) => new Date(n * 86_400_000).toISOString().slice(0, 10);
 const ONSET_ADDENDUM_ID = "2026-12-14-catalysts5-onset-day-addendum";
+const DATA_ADDENDUM_ID = "2026-12-14-catalysts5-data-addendum";
 
 async function fetchParts() {
   const site = process.env.SITE;
@@ -85,7 +86,7 @@ async function score() {
   const spy = spySym ? { d: spySym.d, c: spySym.c } : null;
   log(`${symbols.length} series, ${congress} House purchases matched, SPY ${spy ? spy.d.length : "missing"}`);
   const register = JSON.parse(readFileSync(at("../research/register.json"), "utf8")).entries;
-  const entries = [PRECURSORS_ID, SETUP_ID, ADDENDUM_ID, ONSET_ADDENDUM_ID].map((id) => register.find((e) => e.id === id));
+  const entries = [PRECURSORS_ID, SETUP_ID, ADDENDUM_ID, ONSET_ADDENDUM_ID, DATA_ADDENDUM_ID].map((id) => register.find((e) => e.id === id));
   if (entries.some((e) => !e)) throw new Error("a register entry is missing; refusing to score");
   const registerHash = createHash("sha256").update(JSON.stringify(entries)).digest("hex");
   const results = runStudy({ symbols: symbols.filter((x) => x.s !== "SPY"), spy, fomc: fomc.map(dayOf) }, (m) => log(m));
