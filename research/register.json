@@ -6146,6 +6146,66 @@
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-14-m6-commodity-direction-roll-clean-forward' (not yet run: the recorder is models6 stage b).",
       "runWhere": "Deployed server, collector step beside 'explosive direction record'; models6 stage b builds it.",
       "barNote": "Registered by the models6 builder before any roll-clean record or outcome existed. The old forward entry and its bar are untouched."
+    },
+    {
+      "id": "2026-12-14-sentiment4-bet-stance-model",
+      "registered": "2026-12-14",
+      "planItem": "owner 2026-12-14 (sentiment4 brief): 'lets make an enterprise hedge fund grade sentiment analysis capability'; 'apply our enterprise grade sentiment analysis to kalshi and polymarket bets as well'; 'Upgrade our kalshi and polymarket tabs and making sure we're using sentiment analysis on each bet'. Plan: research/sentiment4-plan.md.",
+      "claim": "An open NLI language model, run in GitHub Actions on (headline, claim) pairs built by src/lib/sentiment4/claim.ts (CLAIM_VERSION 1), reads a headline's stance toward a bet outcome's Yes at least as well as the rule reader (bet-media/stance.ts v1, holdout accuracy 0.900, yes precision 0.727, no precision 0.886).",
+      "why": "The rule reader decides only on words it lists; a model reads paraphrase and context. Whether it is better on THIS site's headlines is unknown, so it is measured before any card uses it.",
+      "data": "data/fixtures/betsmedia-stance.json: 421 hand-labelled pairs (betsmedia3, 2026-12-12), split dev 200 / holdout 221 before any model was run. Then held-out-2: 300 fresh (story, outcome) pairs drawn by a hash of the day from what the deployed cards show after the configuration is frozen, labelled by the same standard before the model's calls on them are read.",
+      "test": "Candidates: MoritzLaurer/deberta-v3-base-zeroshot-v2.0, MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli, cross-encoder/nli-deberta-v3-xsmall (each only if its model card names a licence that allows this use: MIT or Apache-2.0). Per pair the model gives P(entail) of the PRO and the CON sentence (and P(contradict) of PRO for 3-way models). Decision: yes when e_pro >= tau and e_pro - e_con >= margin; no when e_con >= tau and e_con - e_pro >= margin; else neutral; a pair with no claim is neutral. Modes: 'model' and 'rules-first' (the rule reader's yes/no stands; the model decides only where the rules say neutral). tau in 0.50..0.95 step 0.05, margin in 0.00..0.60 step 0.10. The configuration (model, mode, tau, margin) is chosen on DEV ONLY by macro-F1 over yes/no/neutral; ties by dev accuracy, then the smaller model. scripts/sentiment4-select.mjs does the choice and is committed before the first run. The chosen configuration is then scored once on the holdout and once on held-out-2.",
+      "passRule": "PASSES (the cards' stance and mood switch from the rule reader to the model) only when, on BOTH the 221-pair holdout and held-out-2: accuracy >= 0.900 and yes precision >= 0.80 and no precision >= 0.80, each with at least 25 yes calls and 25 no calls in held-out-2. Otherwise the rule reader stays on the cards and the model's scores are kept as a shadow record (sent_bet_stance) for a later registered version.",
+      "mustAlsoReport": "Every candidate's dev and holdout figures (accuracy, per-class precision and recall, macro-F1), pairs a second on the Actions runner, model licence and revision hash, the holdout misses of the chosen configuration, and that the holdout half was already read by the rule reader's author in 2026-12 (it is clean for the models, not for the rules).",
+      "power": "221 holdout pairs: a 95% interval on accuracy near 0.9 is about +/-0.04, so a model within 0.04 of the rules is not distinguishable from them; held-out-2 adds 300.",
+      "kill": "If the chosen configuration fails, no model stance is shown; a new model, claim or threshold set is a new registered entry.",
+      "display": "Until it passes, cards and drawers use the rule reader's stance in the mood line with 'not tested yet' (the mood itself is untested as a signal either way).",
+      "barNote": "Registered by the sentiment4 builder on 2026-12-14 before any model was downloaded or run on any pair and before the selection script existed in final form; bars and candidate list fixed here."
+    },
+    {
+      "id": "2026-12-14-sentiment4-bet-leadlag",
+      "registered": "2026-12-14",
+      "planItem": "owner 2026-12-14 (sentiment4 brief): 'lets make an enterprise hedge fund grade sentiment analysis capability'; 'apply our enterprise grade sentiment analysis to kalshi and polymarket bets as well'; 'Upgrade our kalshi and polymarket tabs and making sure we're using sentiment analysis on each bet'. Plan: research/sentiment4-plan.md.",
+      "claim": "A bet outcome's coverage mood or abnormal buzz moves ahead of its price: a change in the stance-weighted mood score over the last 24 hours tells the direction of the outcome's price over the NEXT 24 hours and 7 days, after the taker fee.",
+      "why": "Prediction-market prices are said to absorb public news within minutes; if so the mood is context only. The record says which.",
+      "data": "FORWARD ONLY. bet_mood_marks: once per (event, outcome, UTC day), written at the first store call at or after 12:00 UTC from bet_mood as computed at that moment (src/lib/sentiment4/mood.ts MOOD_VERSION 1; stance source recorded in the mark's versions: rules-v1 or the model of 2026-12-14-sentiment4-bet-stance-model; marks of different sources are never pooled). Stories count only from their first_seen (sent_links). Entry: the outcome's latest stored quote at or before the mark time (bet_ticks, else bets as last seen, else bet_marks of that day), recorded with its age; exits: the first stored quote at least 24 h and 7 d after the mark (bet_ticks, else bet_marks). Prices strictly after the mark only.",
+      "test": "Unit: one (event, outcome, day) mark; standard errors grouped by event. Signal: d = score today minus score on the mark 1 day earlier (both with n >= 3). Long the outcome when d >= +0.34, against it (No) when d <= -0.34. Return per share: the side's bid at exit minus its ask at entry minus the venue's taker fee at entry (Kalshi fee formula; Polymarket fee as stored). Buzz cell: |price move| over the next 24 h for marks with buzz ratio >= 3 against marks of the same event and venue with ratio < 1.5 (size only, no direction).",
+      "passRule": "Judged once on 2027-06-30 on marks written by 2027-06-15. A direction cell (24 h, 7 d) PASSES when its mean return after fees is above zero by 2 grouped SE overall and in each half (split at the median mark day), with at least 100 events in each half. The buzz cell PASSES when the mean difference is above zero with a Newey-West t >= 2, both halves above zero, at least 60 counted days. Benjamini-Hochberg at q = 0.10 across the three cells plus the four cells of 2026-12-14-sentiment4-bet-gap. Under the minimum counts: too few to tell.",
+      "mustAlsoReport": "Marks, events, by venue and category; the share of marks whose stance source is the model; entry quote ages; that matcher precision is about 0.9, so some counted stories are wrong; costs per cell.",
+      "power": "Daily moves of a few points, costs of 1-4 cents a share round trip: only a drift above roughly 3 cents is visible with 100 events a half. Expected result: too few to tell or no edge.",
+      "kill": "If no cell passes, the mood line stays 'context, not a signal' and no card names a side from it.",
+      "display": "Mood lines carry 'not tested yet' with a link to this entry until judged.",
+      "barNote": "Registered by the sentiment4 builder on 2026-12-14 before bet_mood_marks existed and before any mark or later price was read. Thresholds (0.34, ratio 3 / 1.5), horizons and pass rule fixed here, matching the style of bet-media-forward."
+    },
+    {
+      "id": "2026-12-14-sentiment4-bet-gap",
+      "registered": "2026-12-14",
+      "planItem": "owner 2026-12-14 (sentiment4 brief): 'lets make an enterprise hedge fund grade sentiment analysis capability'; 'apply our enterprise grade sentiment analysis to kalshi and polymarket bets as well'; 'Upgrade our kalshi and polymarket tabs and making sure we're using sentiment analysis on each bet'. Plan: research/sentiment4-plan.md.",
+      "claim": "A gap between coverage mood and price (coverage leaning one way while the price has not moved that way) predicts the price's next move after fees, or the settlement better than the price alone.",
+      "why": "The card will show the biggest mood-vs-price gaps; without a test that list would read as tips. It is labelled 'not tested yet' until this is judged.",
+      "data": "Same marks and price join as 2026-12-14-sentiment4-bet-leadlag; settlement from bet_results (yes true/false; void left out).",
+      "test": "Gap mark: word 'leans yes' while the entry mid fell or rose by at most 1 point over the 7 days before (bet_marks), side long; 'leans no' with the mirror, side against. (G1) return per share after the taker fee to the 24 h exit, (G2) to the 7 d exit, (G3) held to settlement (1 or 0 less the entry ask less the fee). (G4) Brier score of p' = clamp(mid + 0.05 * score, 0.01, 0.99) against Brier of the mid alone, on every settled mark with n >= 3 (k = 0.05 fixed here), by category and venue.",
+      "passRule": "Judged once on 2027-06-30 on marks written by 2027-06-15 (G3/G4: settled by 2027-06-30). G1-G3 PASS on mean return after fees > 0 by 2 grouped SE overall and in each half with at least 100 events a half; G4 PASSES when the mean Brier difference (market minus adjusted) is above zero by 2 grouped SE overall and in each half with at least 200 settled events a half. BH q = 0.10 across these four cells and the three of 2026-12-14-sentiment4-bet-leadlag. Per-category results are reported, never passed separately.",
+      "mustAlsoReport": "n, events, mean, SE and halves per cell, by venue and category; the price alone's Brier and calibration table; fees used.",
+      "power": "Settlement cells need hundreds of settled events with coverage; at 2026-12 coverage (18.5% of the popular 200 with 3+ articles) the likely verdict is too few to tell.",
+      "kill": "No cell passes: the gap list stays 'context, not a signal' for good under this version.",
+      "display": "The Sentiment tab's Bets view lists gaps with 'not tested yet' and this entry; never 'buy' or a size.",
+      "barNote": "Registered by the sentiment4 builder on 2026-12-14 before any mark existed; k, thresholds and judge date fixed here."
+    },
+    {
+      "id": "2026-12-14-sentiment4-mood-calibration",
+      "registered": "2026-12-14",
+      "planItem": "owner 2026-12-14 (sentiment4 brief): 'lets make an enterprise hedge fund grade sentiment analysis capability'; 'apply our enterprise grade sentiment analysis to kalshi and polymarket bets as well'; 'Upgrade our kalshi and polymarket tabs and making sure we're using sentiment analysis on each bet'. Plan: research/sentiment4-plan.md.",
+      "claim": "When the card says coverage 'leans toward' an outcome, that outcome settles Yes more often than its price at the mark implied (and 'leans against' less often).",
+      "why": "A plain-words check of the mood line's meaning for a reader, beside the trading tests.",
+      "data": "bet_mood_marks with word 'leans yes' or 'leans no' and a settlement in bet_results; one mark per event and outcome (the first such mark).",
+      "test": "For 'leans yes' marks: mean(settled yes) minus mean(entry mid); for 'leans no': mean(entry mid) minus mean(settled yes). Grouped by event. Reported as a calibration table in mid bands of 10 points with N.",
+      "passRule": "Judged once on 2027-06-30. PASSES when the difference is above zero by 2 grouped SE for 'leans yes' and for 'leans no' separately, each with at least 150 settled events. Display only: a pass changes the card's wording to 'coverage leaning toward Yes has settled Yes more often than the price said (N, period)', never advice.",
+      "mustAlsoReport": "N per band, by venue and category; the share of marks from each stance source.",
+      "power": "150 settled events with a lean is months away at current coverage.",
+      "kill": "No pass: the line keeps 'not tested yet' replaced by 'tested: no edge' under this version.",
+      "display": "'not tested yet' until judged.",
+      "barNote": "Registered by the sentiment4 builder on 2026-12-14 before any mark existed."
     }
   ]
 }
