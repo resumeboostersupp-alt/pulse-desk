@@ -128,7 +128,10 @@ export function judgeLoad(rec) {
   if (rec.errorBoundary) add(hard, "error-boundary", `the page showed "Something went wrong"${rec.errorBoundary === true ? "" : `: ${rec.errorBoundary}`}`);
   for (const e of rec.pageErrors ?? []) add(hard, "page-error", e);
   for (const e of rec.consoleErrors ?? []) add(hard, "console", e);
-  for (const r of rec.failedRequests ?? []) add(hard, "request", `${r.status ? `HTTP ${r.status}` : r.error ?? "failed"} ${r.url}`);
+  // /api/health answers 503 by design whenever one of its own checks is red (collect.yml and the health alert read that),
+  // and the header pill still reads its body: that is the health alert's to report, not a broken page (12-14: 144 of 144).
+  const healthByDesign = (r) => r.status === 503 && /\/api\/health(\?|$)/.test(String(r.url).replace(/^https?:\/\/[^/]+/, ""));
+  for (const r of rec.failedRequests ?? []) if (!healthByDesign(r)) add(hard, "request", `${r.status ? `HTTP ${r.status}` : r.error ?? "failed"} ${r.url}`);
   for (const u of rec.refusedTried ?? []) add(hard, "refused-host", `the page tried a refused host (blocked by the check): ${u}`);
   for (const a of rec.alerts ?? []) add(hard, "alert", `a section says it failed: ${a}`);
   for (const l of rec.loadingAfterLimit ?? []) add(hard, "loading", `still loading after ${LOADING_LIMIT_MS / 1000} s: ${l}`);
