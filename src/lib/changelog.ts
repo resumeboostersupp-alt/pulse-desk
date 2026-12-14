@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Prices refreshed every 5 minutes in market hours, and every GitHub job's last run on Data status",
+    changes: [
+      { kind: "feature", text: "A GitHub job now reads the whole price board into the site's server every 5 minutes while the New York market is open, so the first visitor after a quiet spell does not wait for it. GitHub may start a scheduled run late or skip one when busy. The job writes nothing to the database." },
+      { kind: "feature", text: "Sources › Data status shows the refresh's last run and how many of today's runs succeeded, and, folded below, every GitHub job's last run with its result and a link to it, as the collector's job last recorded them (twice an hour)." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Coin prices say when they were read, and a faster price lane is ready",
     changes: [
       { kind: "fix", text: "About 70 coins priced from an exchange's summary rather than its trades (Kraken's ticker, Coinbase's day summary and the further exchanges) read \"Last print · 9:23 PM ET\", which looked like a trade at that minute. The time is when the site read the price, so the row now says \"Price read · 9:23 PM ET\" (\"Streaming · price read\" while the coin's live feed is connected and has sent no trade yet). A streamed trade replaces it with the trade's own time." },

@@ -614,9 +614,10 @@ const boardKvWritten = new Map<string, number>();
  * The widened board for one kind or all of them, shared by every viewer for a minute. With `fast` (the fast lane,
  * /api/quotes?board=…), nothing on the request path waits on the database: the kv copy is not read (the edge cache
  * shares the answer between instances instead) and is written only inside the database window (fast-lane.ts
- * boardKvWriteDue), where the daily health check still finds it.
+ * boardKvWriteDue), where the daily health check still finds it. With `store: false` (the market-hours refresh) it is
+ * never written.
  */
-export async function wideBoard(kind: Quote["kind"] | null, opts: { fast?: boolean } = {}): Promise<Quote[]> {
+export async function wideBoard(kind: Quote["kind"] | null, opts: { fast?: boolean; store?: boolean } = {}): Promise<Quote[]> {
   const key = kind ?? "all";
   const now = Date.now();
   const fresh = (hit: { at: number } | null | undefined) => hit != null && now - hit.at < BOARD_TTL_MS && now >= hit.at;
@@ -641,7 +642,7 @@ export async function wideBoard(kind: Quote["kind"] | null, opts: { fast?: boole
       const entry = { at: Date.now(), rows };
       boardMemo.set(key, entry);
       if (!opts.fast) await writeBoardKv(kvKey, entry);
-      else if (boardKvWriteDue(entry.at, boardKvWritten.get(key) ?? null)) {
+      else if (opts.store !== false && boardKvWriteDue(entry.at, boardKvWritten.get(key) ?? null)) {
         boardKvWritten.set(key, entry.at);
         // Not awaited: the answer does not wait on the database.
         void writeBoardKv(kvKey, entry);

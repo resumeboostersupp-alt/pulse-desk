@@ -10,8 +10,11 @@ name: Watch
 # fails. With the lanes switched off (/api/jobs?mode=lanes-off) the nudge runs the single collector as before and the
 # lane calls return at once.
 #
-# Twice an hour is the budget: a private repo gets 2,000 free minutes a month. The lanes run in parallel, so a run
-# lasts about as long as its slowest lane (up to five minutes) rather than five times that (owner decision D10).
+# Twice an hour because the database is awake only in the first ten minutes of each half hour (tick-window.ts), not
+# to save minutes: the repository is public, so Actions minutes are free. The lanes run in parallel, so a run lasts
+# about as long as its slowest lane (up to five minutes) rather than five times that (owner decision D10). The last step
+# stores the repository's recent job runs for Sources > Data status (assets2-b), since the market-hours refresh
+# (market-refresh.yml) writes nothing to the database itself.
 on:
   schedule:
     - cron: "7,37 * * * *"
@@ -25,6 +28,9 @@ jobs:
   watch:
     runs-on: ubuntu-latest
     timeout-minutes: 16
+    permissions:
+      contents: read
+      actions: read
     steps:
       - name: Nudge the collector inside its tick window
         # /api/tick touches the database only in the first ten minutes of each half hour (2026-12-05); this job runs
@@ -67,3 +73,23 @@ jobs:
           code=$(curl -sS -o health.json -w "%{http_code}" --max-time 60 https://pulse-desk-kappa-two.vercel.app/api/health || echo 000)
           cat health.json 2>/dev/null; echo
           test "$code" = "200"
+      - name: Store the GitHub jobs' recent runs for Data status
+        # Inside the database window, like the lanes; the site refuses it outside the window (409) and the next run stores
+        # it. GitHub's own token for this run reads the list (read-only); nothing else is sent.
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          fields=workflowName,createdAt,status,conclusion,event,url
+          : > runs.ndjson
+          for id in $(gh workflow list -R "$GITHUB_REPOSITORY" --json id --jq '.[].id'); do
+            gh run list -R "$GITHUB_REPOSITORY" -w "$id" -L 1 --json "$fields" >> runs.ndjson || true
+          done
+          gh run list -R "$GITHUB_REPOSITORY" -w market-refresh.yml -L 100 --json "$fields" >> runs.ndjson || true
+          jq -s 'add // []' runs.ndjson > runs.json
+          echo "runs: $(jq length runs.json)"
+          curl -sS -w "\n%{http_code}\n" --max-time 60 -A "github-actions-watch" \
+            -H "Authorization: Bearer $CRON_SECRET" -H "content-type: application/json" \
+            --data-binary @runs.json "https://pulse-desk-kappa-two.vercel.app/api/jobs?actions=store" || true
