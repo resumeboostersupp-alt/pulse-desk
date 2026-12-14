@@ -143,3 +143,12 @@ test("database verdict: each problem amber (listed apart after a day), a stable 
   assert.equal(dbVerdictItems(null, now)[0].level, "amber");
   assert.deepEqual(dbVerdictItems({ at: "2026-12-14T01:00:00Z", problems: [] }, now).map((i) => i.level), ["green"]);
 });
+
+test("items: the weekly digest's age (proof builder) is one content-free jobs item; red past its limit, so it can email", () => {
+  const late = healthItems({ ...BODY, proofDigest: { level: "red", text: "The weekly digest was last written for the week ending 2026-12-20 (16 days ago; amber after 8, red after 15).", ageDays: 16 } }, 200);
+  const it = late.find((i) => i.id === "job:proof-digest")!;
+  assert.equal(it.level, "red");
+  assert.equal(it.group, "jobs");
+  assert.match(it.todo, /proof-digest\.yml/);
+  assert.equal(healthItems(BODY, 200).some((i) => i.id === "job:proof-digest"), false, "absent block: no item");
+});
