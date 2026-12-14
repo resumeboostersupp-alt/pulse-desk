@@ -56,8 +56,10 @@ Built:
   all pass, 0 fail.
 - Failing-first logs: research/betsnext-data/stage-a-failing-first.log (5 of 6 failed before), stage-b-failing-first.log,
   stage-b-v6-failing-first.log, stage-b-rules-failing-first.log.
-- Local tsc (nice, alone on the machine): exit 0 (twice, last on fdfe4031).
-- GitHub CI on builder/betsnext: see the report.
+- Local tsc (nice, alone on the machine, 6 GB heap): exit 0 after the rebase onto main 57b3b23f.
+- After the rebase: 150 tests in the bets lists, registry, test-ledger and actions-upkeep/ci-workflow script tests: 0 fail.
+- GitHub CI on builder/betsnext: the run on fdfe4031 failed on one test (data registry: bet_grade_checks had no row);
+  fixed by naming it in OPS_TABLES. Result of the rerun: see the report.
 
 ## Not verified
 - Nothing on the deployed site (bet tabs are never opened on a local server). Grading throughput after the job runs,
@@ -70,7 +72,9 @@ Built:
 2. After deploy: dispatch "Bets grading" once at :02-:05 or :32-:35 UTC (or wait); its summary lists each call's note
    ("bets graded N of M closed ..."). Repeat checks: /api/health bets.findings kalshi-grading / polymarket-grading
    ("No Kalshi bet waits on this site's grading; ... N closed bets wait on Kalshi to settle"). Target: waiting on us 0.
-3. actionsgreen's actions-upkeep.yml restarts dropped schedules: add bets-grade.yml to its list if it keeps one.
+3. actionsgreen's actions-upkeep.yml reads every workflow's cron lines, so bets-grade.yml is covered with no list to edit.
+   Its restarts come 12+ minutes late (:14, :44), outside the write window, so a restarted run makes no call and says so;
+   the collector's grade step takes over after 65 minutes without the job.
 4. After a day: `select count(*), pg_size_pretty(pg_total_relation_size('bet_rules')) from bet_rules` (expected tens of
    thousands of rows, ~400 characters each) and `select verdict, count(*) from bet_grade_checks group by 1`.
 5. After 1-2 days of v6 runs: label a fresh popular set (the betsread method) for v6's out-of-sample precision.
