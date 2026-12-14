@@ -15,6 +15,8 @@ import type { CheapArmResult, CheapStocksResults } from "@/lib/cheap-stocks-resu
 import { Pill } from "@/components/ui/pill";
 import { TestLink } from "@/components/ui/site-link";
 import { m6NextOpenResults as NEXT_OPEN } from "@/lib/m6-next-open-results";
+import { m7VolMatchedResults as VOL_MATCHED } from "@/lib/m7-vol-matched-results";
+import { volMatchedLine } from "@/lib/best-plays";
 import { CheapGrowthLists, useCheapGrowth } from "@/components/cheap-growth";
 import { Fold } from "@/components/ui/fold";
 import { readSavedUnder10, savedLabel } from "@/lib/saved-under-10";
@@ -234,6 +236,10 @@ function ArmBlock({ id, label, blurb, rows, live, day, history, forward, base, c
             </p>
           );
         })()}
+        {/* models7 audit G1: the same flags against stocks of the same recent volatility (2026-12-14-m7-cheap-arms-vol-matched). */}
+        <p className="text-xs text-muted">
+          {volMatchedLine(VOL_MATCHED.arms.find((a) => a.id === id))} <TestLink id={VOL_MATCHED.registerId}>volatility-matched test</TestLink>
+        </p>
         {forward && base ? (
           forward.graded ? (
             <RecordLine label="Forward record" n={forward.graded} jump={forward.jumpRate} drop={forward.dropRate} baseJump={base.jumpRate} baseDrop={base.dropRate} />

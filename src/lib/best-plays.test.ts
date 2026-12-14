@@ -33,7 +33,8 @@ test("a survivor-free pass alone, or a correction survivor alone, earns nothing;
   assert.equal(bestPlaysState(m6RegisterFdr, m6NextOpenResults, [{ registerId: survivor.registerId, verdict: "passed" }]).earned.length, 0);
 });
 
-const arm = (id: string, jumpVerdict: string, returnVerdict: string) => ({ id, jumpVerdict, returnVerdict, whole: { mean: { jump: 0.02, r1: 0.004 }, se: { jump: 0.01, r1: 0.003 } } });
+const means = (r1: number) => ({ mean: { jump: 0.02, drop: 0.01, r1 }, se: { jump: 0.01, r1: 0.003 } });
+const arm = (id: string, jumpVerdict: string, returnVerdict: string) => ({ id, jumpVerdict, returnVerdict, whole: means(0.004), first: means(0.008), second: means(0.001) });
 const allFree = (v: string) => SURVIVOR_FREE_TESTS.map((registerId) => ({ registerId, verdict: registerId === CHEAP_ROUTE.survivorFree ? v : "not yet run" }));
 
 test("models7 G2/G3: the Under $10 arms earn a place only with the correction, a return edge against matched volatility AND a survivor-free pass", () => {
@@ -53,6 +54,9 @@ test("models7 G3: the reason says the one survivor is a bigger-swings result, an
   assert.ok(s.candidates.every((c) => /Against stocks of the same recent volatility: registered, not run yet\./.test(c.line)));
   const v = { registerId: CHEAP_ROUTE.volMatched, arms: [arm("A", "NO EDGE", "NO EDGE"), arm("B", "PASS ON HISTORY", "NO EDGE")] };
   const b = bestPlaysState(m6RegisterFdr, m6NextOpenResults, notRun, v).candidates.find((c) => c.id === "B")!;
-  assert.match(b.line, /more 30% rises passed \(2\.0 \(0\.0 to 4\.0\) points\), higher return after costs did not pass \(0\.4 \(-0\.2 to 1\.0\) points per 20 sessions\)/);
+  assert.match(b.line, /30% rises \+2\.0 points \(0\.0 to 4\.0\), passed; 30% falls \+1\.0 points; return after costs \+0\.4 points per 20 sessions \(-0\.2 to 1\.0\) \(earlier half \+0\.8, later half \+0\.1\), did not pass, it must beat them in both halves\./);
+  assert.ok(s.candidates.every((c) => c.tag === "not tested yet"));
+  const noEdge = bestPlaysState(m6RegisterFdr, m6NextOpenResults, notRun, { registerId: CHEAP_ROUTE.volMatched, arms: [arm("A", "NO EDGE", "NO EDGE"), arm("B", "PASS ON HISTORY", "NO EDGE")] });
+  assert.ok(noEdge.candidates.every((c) => c.tag === "no rise edge"));
   assert.equal(volMatchedLine(undefined), "Against stocks of the same recent volatility: registered, not run yet.");
 });

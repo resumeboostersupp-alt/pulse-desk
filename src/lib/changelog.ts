@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Second check of the buy signals: the Under $10 lists against stocks of the same volatility",
+    changes: [
+      { kind: "model", text: "Under $10: both lists were tested against cheap stocks of the same recent volatility on the same day, from the next open after costs (2026-12-14-m7-cheap-arms-vol-matched, written down before the run). The momentum list still rose 30% more often than its volatility peers, by 2.2 points rather than about 7, but it also fell 30% more often, and its return after costs beat them in the earlier half of history only (+1.4 points per 20 sessions, then +0.6). The breakout list's extra rises did not hold in the earlier half, and it fell 30% more often by 3.1 points. Neither is a rise signal. Each list now shows this line." },
+      { kind: "feature", text: "Best plays: the Under $10 lists now have a route to a place (a pass on companies that later failed, registered today, plus a return that beats stocks of the same volatility); before, no such test existed, so they could never qualify. The one pass that survives the whole-register correction is described for what it is: more big moves both ways, not a sign the price goes up. Candidates whose return failed are tagged \"no rise edge\"." },
+      { kind: "fix", text: "What to buy: the combined model's pass now says how small it was (a Brier score 0.3% better than squeeze v2 alone, t 2.2 against a bar of 2)." },
+      { kind: "model", text: "Squeeze forward tests now store the New York date of each tally, so a verdict written on the last day before that session is graded is shown as provisional (no end day falls before 2027-12-31)." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Data check, round 6: fund flows in millions, finished games at their pre-game price, and deal figures read more carefully",
     changes: [
       { kind: "fix", text: "Crypto: the US bitcoin fund flows tile wrote a dollar figure as millions (an outflow of $1.2 billion read as \"$1234000000M\"). It now reads \"−$1,234M\"." },
