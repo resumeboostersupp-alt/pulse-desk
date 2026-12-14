@@ -95,7 +95,7 @@ from a mistyped 15:30Z to 08:18Z (3e887f46; nothing else changed), so a re-hash 
 - test-ledger, evidence, buying-windows, edge-ledger, jobs/lanes: 67 pass, 2 fail locally, both
   `ERR_MODULE_NOT_FOUND @electric-sql/pglite` (the worktree has no pglite; CI installs it).
 - No new collector step and no lane seconds (the judge-day field rides the existing tally steps).
-- CI on builder/models7 (run 49245005366, head de02ebae): typecheck, full npm test and build passed. An earlier run (49244170600) failed typecheck on combinedMargin's argument type; fixed in de02ebae.
+- CI on builder/models7 after rebasing onto builder/integrator b70721cc: run 49248656774 passed (typecheck, full npm test, build). Before the rebase: run 49245005366 (head de02ebae): typecheck, full npm test and build passed. An earlier run (49244170600) failed typecheck on combinedMargin's argument type; fixed in de02ebae.
 
 ## What the integrator must run after deploy
 
