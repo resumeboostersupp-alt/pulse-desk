@@ -790,7 +790,7 @@ test("the pace line: used today and this month against the stop, the projected e
   assert.deepEqual([p.historyDone, p.historyOf], [138, 12_981]);
   assert.equal(p.historyTickersADay, Math.floor((5_135 * budget.lanes.history) / 97_000 / 6));
   assert.equal(p.historyDays, Math.ceil(12_843 / p.historyTickersADay));
-  assert.match(p.text, /^Marketstack: 908 of 5,135 used today, 5,493 of 97,000 this month \(the site's stop\)\. If each day's cap is spent the month ends at about 97,000; at the pace so far, about 12,614\. 15-year history: 138 of 12,981 listings read; at about 547 a day the rest take 24 days \(about 2027-01-07\)\.$/);
+  assert.match(p.text, /^Marketstack: 908 of 5,135 used today, 5,493 of 97,000 this month \(the site's stop\)\. Today: \d+% of the cap spent with \d+% of the UTC day gone \((on course to spend it|behind: [^)]*)\)\. If each day's cap is spent the month ends at about 97,000; at the pace so far, about 12,614\. 15-year history: 138 of 12,981 listings read; at about 547 a day the rest take 24 days \(about 2027-01-07\)\.$/);
   const done = paceOf({ now, usedMonth: 0, usedToday: 0, budget: planBudget("professional", "symbol", { us: 10, world: 0, histTodo: 0 }), history: { stored: 10, empty: 0, failed: 0, todo: 0 } });
   assert.match(done.text, /15-year history: all 10 listings read\.$/);
 });
@@ -871,4 +871,44 @@ test("live probe: two requests (real-time price, latest intraday bar), facts onl
   assert.equal((await readProbeLive(sql))?.at, live.at, "kept for health");
   const health = (await marketstackHealth(sql, { env: { Marketstack_DATA: FAKE }, now: () => NOW })) as { probeLive?: { summary: string } | null };
   assert.equal(health.probeLive?.summary, live.summary);
+});
+
+// stocks6 (2026-12-14): the live comparison was judged on 140 tickers, not 200. The sample was the first 200 stored
+// tickers in a fixed hash order, recomputed each pass while history kept being stored, so newly stored tickers took
+// places in it after 60 of its earlier members had been compared; the verdict then found checks for only 140 of them
+// ("not enough compared yet: ... across 140 of 150 tickers") and the step never ran again.
+test("the accuracy sample stays the tickers it started with while history keeps being stored; a verdict judged on too few tickers is judged again", async () => {
+  const sql = await migratedDb();
+  await seedSample(sql);
+  await accuracyOnly(sql);
+  const asked: string[] = [];
+  const deps = { yahoo: async (s: string) => { asked.push(s); return yahooFor(s); }, alpaca: async () => null };
+  for (let i = 0; i < 10; i++) await pass(sql, noRequests, deps);
+  // 100 more tickers have their history stored mid-way (as the history lane goes on).
+  await sql`insert into marketstack_queue (symbol, ms_symbol, rank, hist_status) select 'S' || i, 'S' || i, i, 'stored' from generate_series(201, 400) i`;
+  await sql`insert into marketstack_eod (symbol, day, close, volume, split_factor, dividend) select 'S' || i, d::date, 10 + i, 1000, 1, case when d::date = any(${DIV_DAYS}::date[]) then 0.5 else 0 end from generate_series(201, 400) i, unnest(${DAYS}::text[]) d`;
+  let last = "";
+  for (let i = 0; i < 12 && !/comparison done/.test(last); i++) last = (await pass(sql, noRequests, deps)).note;
+  assert.match(last, /accuracy comparison done: close passed/);
+  const health = (await marketstackHealth(sql, depsOf(noRequests))) as { accuracy: { tickers: number } };
+  assert.equal(health.accuracy.tickers, 200, "judged on the whole sample");
+  assert.equal(new Set(asked).size, asked.length, "no ticker asked twice");
+  // The state the live site is in: a verdict on 140 tickers written, the step marked done. The next pass judges again
+  // on the 200 already compared, with no new Yahoo request.
+  await sql`update kv set value = jsonb_set(value, '{tickers}', '140') where key = 'marketstack-accuracy'`;
+  const before = asked.length;
+  const again = await pass(sql, noRequests, deps);
+  assert.match(again.note, /accuracy comparison done/);
+  assert.equal(asked.length, before);
+  assert.equal(((await marketstackHealth(sql, depsOf(noRequests))) as { accuracy: { tickers: number } }).accuracy.tickers, 200);
+});
+
+test("the pace line says whether today's cap is being spent", async () => {
+  const { todayCourse } = await import("./marketstack.ts");
+  const at = (hhmm: string) => Date.parse(`2026-12-14T${hhmm}:00Z`);
+  assert.deepEqual(todayCourse(3_813, 5_121, at("13:00")), { onCourse: true, text: "Today: 74% of the cap spent with 54% of the UTC day gone (on course to spend it)." });
+  assert.equal(todayCourse(500, 5_121, at("18:00")).onCourse, false);
+  assert.match(todayCourse(500, 5_121, at("18:00")).text, /behind: the passes are not running often enough to spend it/);
+  assert.equal(todayCourse(5_121, 5_121, at("09:00")).text, "Today's cap is spent.");
+  assert.equal(todayCourse(0, 5_121, at("01:00")).onCourse, true, "two hours' slack");
 });
