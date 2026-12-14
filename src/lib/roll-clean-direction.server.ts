@@ -21,6 +21,7 @@
 // advice. It reads no host the original step does not already read (Yahoo, through the Futures tab and the board).
 import type { Sql } from "./db.ts";
 import { lastClosedSession, nextSession, previousSession } from "./nyse-calendar.ts";
+import { nyTallyDay } from "./squeeze-day.ts";
 import { afterClose, SETTLE_MINUTES } from "./collector-rules.ts";
 import { featuresOf, liveInputs, passedLogit, predictLogit, vixPctAt, DIR_RULE, type DirModelResults } from "./explosive-direction.ts";
 import { futuresTradeDate } from "./futures-prior.ts";
@@ -347,7 +348,10 @@ export async function gradeRollCleanRecord(sql: Sql, opts: { now?: Date } = {}):
 }
 
 /** For the page and the ledger: the tally, read from this record and the original record's events. */
-export async function readRollCleanTally(sql: Sql, today = new Date().toISOString().slice(0, 10)): Promise<RollTally> {
+// The tally's day is New York's (2026-12-14-m7-forward-judge-day-ny, as dataaudit6 G3 did for the squeeze tallies): the
+// UTC date reads tomorrow from 19:00 or 20:00 New York time, so on JUDGE_BY a verdict could be read before that session
+// is graded. Nothing has been judged (the record starts 2026-12-15), so no verdict changes.
+export async function readRollCleanTally(sql: Sql, today = nyTallyDay(new Date())): Promise<RollTally> {
   const rows = await sql<{ detail: unknown; outcome: unknown }>`select detail, outcome from estimates where kind = ${ROLL_KIND} order by slot`;
   const old = await sql<{ slot: string; detail: unknown }>`select slot, detail from estimates where kind = ${OLD_KIND} and slot >= ${ROLL_FIRST_DAY} order by slot`;
   const oldEvents = old.flatMap((o) => parse<DirDay>(o.detail).rows.filter((r) => r.s !== 0).map((r) => ({ day: o.slot, id: r.id })));
