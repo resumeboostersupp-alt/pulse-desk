@@ -10,6 +10,7 @@ import { tableMap } from "@/lib/chance-table";
 import { TestLink } from "@/components/ui/site-link";
 import { WideTable } from "@/components/ui/wide-table";
 import { Fold } from "@/components/ui/fold";
+import { RECORD_RULE } from "@/lib/range-record";
 
 const in100 = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${(x * 100).toFixed(0)}`);
 const int = (n: number) => n.toLocaleString("en-US");
@@ -63,12 +64,47 @@ function chanceLine(c: ChanceRead): { says: string; means: string; trust: string
   };
 }
 
+/**
+ * charts-b, "forward record against its bar": each range's live held share as a dot on a 50-100 scale, with the
+ * registered holding band (RECORD_RULE.holding) shaded and the said 80 marked. A range still short of its read count is
+ * drawn as a count only, never as a reading (the record's own rule).
+ */
+export function RangeRecordBars({ models }: { models: ReadonlyArray<{ id: string; name: string; graded: number; held: number | null; state: string }> }) {
+  const shown = models.filter((r) => r.graded > 0);
+  if (!shown.length) return null;
+  const lo = 0.5;
+  const at = (v: number) => `${Math.min(100, Math.max(0, ((v - lo) / (1 - lo)) * 100))}%`;
+  const [bandLo, bandHi] = RECORD_RULE.holding;
+  const readable = (r: (typeof shown)[number]) => r.state !== "too few to read" && r.held != null;
+  return (
+    <figure className="px-4 pt-2" aria-label="Ranges: live held share against the holding band">
+      <ul className="space-y-1.5 text-xs">
+        {shown.map((r) => (
+          <li key={r.id} className="grid grid-cols-1 gap-1 sm:grid-cols-[minmax(10rem,16rem)_1fr_7rem] sm:items-center sm:gap-3">
+            <span className="truncate" title={r.name}>{r.name}</span>
+            <span className="relative h-4 rounded bg-surface-2" aria-hidden="true">
+              <span className="absolute inset-y-0 rounded bg-up/15" style={{ left: at(bandLo), width: `calc(${at(bandHi)} - ${at(bandLo)})` }} />
+              <span className="absolute inset-y-[-2px] w-px bg-fg/60" style={{ left: at(0.8) }} />
+              {readable(r) && <span className={`absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ${r.state === "holding" ? "bg-up" : r.state === "not holding" ? "bg-down" : "bg-info"}`} style={{ left: at(r.held as number) }} />}
+            </span>
+            <span className="font-mono">{readable(r) ? `held ${in100(r.held)} in 100` : `${int(r.graded)} graded: too few`}</span>
+          </li>
+        ))}
+      </ul>
+      <figcaption className="mt-1 text-xs text-muted">
+        Scale 50 to 100 in 100. Shaded: the holding band of the registered record ({in100(bandLo)} to {in100(bandHi)}); the thin line: the 80 each range says. A dot appears only once a range has its registered count; before that the row is a count.
+      </figcaption>
+    </figure>
+  );
+}
+
 export function Models5Scorecard({ m }: { m: Models5Card }) {
   const models = m.ranges?.models ?? [];
   return (
     <div className="border-t border-border" data-models5-scorecard>
       <p className="px-4 pt-3 text-sm font-medium">Ranges: said 80 in 100, held how often?</p>
       <p className="px-4 text-xs text-muted">History and live are kept apart. A live figure is read only once its registered count is reached; before that it is a count.</p>
+      <RangeRecordBars models={models} />
       <WideTable className="mt-2 overflow-x-auto px-4" ariaLabel="Ranges: said versus held">
         <table className="w-full text-left text-xs">
           <thead className="uppercase tracking-wider text-muted">
