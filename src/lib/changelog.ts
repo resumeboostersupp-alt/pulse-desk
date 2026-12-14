@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Faster heavy pages, a performance budget, page-open counts, an installable worker and ranges first on market pages",
+    changes: [
+      { kind: "fix", text: "Explosive, Under $10, Options and every tab built from cards: a card in a sub-tab you have not opened is no longer built, and no longer asks for its data, until you open that sub-tab (or Everything). Method folds on Explosive and Under $10 and the per-stock drawers of the breakout checklist and the squeeze evidence are built when first opened." },
+      { kind: "feature", text: "The live check now measures every page against a performance budget (first content within 2.5 s and the page's data within 4 s at the 95th percentile, at most 15,000 words built before anything is opened, at most 12,000 px tall on a phone): over it is amber, never red. Sources, Data status shows the line; the numbers are the integrator's default and the owner may change them." },
+      { kind: "data", text: "Sources, Data status: page opens per page and sub-tab over the last 7 and 28 days. Counts only (a page, its sub-tab, a day and a number); no person, nothing typed; pages loaded by the live check's robot browser are not counted. Nothing is merged or hidden from these counts without the owner." },
+      { kind: "feature", text: "A service worker keeps this build's own script and style files, so the desk starts faster from the Home Screen. It never keeps a page, a 404 or any data answer, never touches the bet tabs' live prices, and drops the files of every older build when a new one is deployed. Offline, a page says so plainly instead of showing old figures." },
+      { kind: "feature", text: "Market pages lead with the range that passed its test: right under the price, how far a stock (or a tested fund, coin or currency pair) is likely to move over 5 and 20 sessions, with that range's live record. It says how far, not which way; the up-or-down line now follows Where prices are heading, which says no direction reading has passed a test." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Dividends: REIT, BDC and MLP labels, a size filter, and payout ratios for more payers",
     changes: [
       { kind: "feature", text: "Every Dividends list marks property trusts (REIT), business development companies (BDC, listed lenders) and partnerships (MLP), explains in the row's drawer how each pays, and can be filtered to one of them, to ordinary companies only, or by market value." },
