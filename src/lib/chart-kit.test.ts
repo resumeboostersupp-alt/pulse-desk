@@ -83,7 +83,7 @@ test("chartSummary: a level that can be zero or negative moves in its own unit, 
     { t: at("2026-06-11"), v: 0.1 },
     { t: at("2026-12-11"), v: 0.05 },
   ];
-  assert.equal(chartSummary(pts, { unit: "level", digits: 2, suffix: " pts" }), "Up 0.30 pts over 1 year, from -0.25 to 0.05; lowest -0.25 pts on Dec 11, 2025, highest 0.10 pts on Jun 11.");
+  assert.equal(chartSummary(pts, { unit: "level", digits: 2, suffix: " pts" }), "Up 0.30 pts over 1 year, from -0.25 pts to 0.05 pts; lowest -0.25 pts on Dec 11, 2025, highest 0.10 pts on Jun 11.");
 });
 
 test("chartSummary: flat, one point, and empty", () => {
@@ -203,4 +203,20 @@ test("axisMonth writes the year in full: 'Dec 26' read as the 26th of December o
   assert.equal(axisMonth(Date.parse("2026-12-15T12:00:00Z")), "Dec 2026");
   assert.equal(axisMonth(Date.parse("2022-08-01T00:30:00Z")), "Aug 2022");
   assert.equal(axisMonth(Number.NaN), "");
+});
+
+test("chartSummary: a rate in percent moves in percentage points, never 'up 0.25%'", () => {
+  const pts = [
+    { t: at("2025-12-11"), v: 4.31 },
+    { t: at("2026-12-11"), v: 3.56 },
+  ];
+  assert.equal(chartSummary(pts, { unit: "level", suffix: "%", moveSuffix: " percentage points" }), "Down 0.75 percentage points over 1 year, from 4.31% to 3.56%; lowest 3.56% on Dec 11, highest 4.31% on Dec 11, 2025.");
+});
+
+test("chartSummary: a prefix and suffix dress every figure ($2,900B)", () => {
+  const pts = [
+    { t: at("2026-06-11"), v: 3000 },
+    { t: at("2026-12-11"), v: 2850 },
+  ];
+  assert.equal(chartSummary(pts, { unit: "price", digits: 0, prefix: "$", suffix: "B" }), "Down 5.0% over 6 months; lowest $2,850B on Dec 11, highest $3,000B on Jun 11.");
 });
