@@ -160,3 +160,14 @@ test("a refusal from the contracts host pauses only open interest", async () => 
   assert.equal(e.rows[0].openInterest, null);
   assert.deepEqual(e.rows[0].flags, ["vs-average"]);
 });
+
+test("the collector's options flow step gives its time to this reader while Nasdaq refuses its own", async () => {
+  const sql = await db();
+  const flow = await import("./options-flow.server.ts");
+  await put(sql, flow.OWN_REFUSAL_KEY, { status: 403, at: "2026-12-08T15:00:00Z" });
+  const { f, urls } = fakeAlpaca();
+  const note = await flow.collectOptionsFlow(sql, { now: NOW, deps: { big: { fetch: f, keys: KEYS, seed: ["SOFI"] } } });
+  assert.match(note, /^options flow stopped: api\.nasdaq\.com refused .*; options big: read 1 of 1 ranked underlyings/);
+  assert.ok(urls.length > 0 && urls.every((u) => !u.includes("nasdaq")));
+  assert.equal((await kv<BigToday>(sql, BIG_KEY))?.symbols.SOFI.rows.length, 1);
+});

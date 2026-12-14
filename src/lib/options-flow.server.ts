@@ -171,7 +171,7 @@ export function focusList(awaiting: string[], board: OccBoard | null, extra: str
 
 // ------------------------------------------------------------------ the collector
 
-export type FlowDeps = { fetch?: Fetcher; pauseMs?: number; names?: Map<string, string>; alertSymbols?: string[]; /** Tests: skip the options round 2 coverage reads. */ noExtras?: boolean };
+export type FlowDeps = { fetch?: Fetcher; pauseMs?: number; names?: Map<string, string>; alertSymbols?: string[]; /** Tests: skip the options round 2 coverage reads. */ noExtras?: boolean; /** The Alpaca reader's own deps while Nasdaq refuses (false: not run). */ big?: false | import("./options-big.server.ts").BigDeps };
 
 /** Hands every chain read this pass to the options cards and the unusual-trades detector; a failure there never fails the step. */
 async function takeExtras(sql: Sql, taken: Array<{ symbol: string; chain: NasdaqChain; kind: string }>, now: Date): Promise<string> {
@@ -290,15 +290,29 @@ export function judgeSymbol(read: SessionRead, after: Record<string, number | nu
   return { verdict: "uncounted", contracts };
 }
 
+/**
+ * While Nasdaq refuses this reader, the step's time goes to the Alpaca reader behind the same table (options2,
+ * options-big.server.ts). A failure there never fails the step.
+ */
+async function alpacaInstead(sql: Sql, now: Date, budgetMs: number | undefined, deps: FlowDeps, why: string): Promise<string> {
+  if (deps.big === false) return why;
+  try {
+    const note = await (await import("./options-big.server.ts")).collectBigOptions(sql, { now, budgetMs, deps: deps.big });
+    return `${why}; ${note}`;
+  } catch (error) {
+    return `${why}; options big failed: ${error instanceof Error ? error.message : "unknown"}`;
+  }
+}
+
 /** One pass of the reader. Returns a plain note for the Record tab. */
 export async function collectOptionsFlow(sql: Sql, opts: { now?: Date; budgetMs?: number; deps?: FlowDeps } = {}): Promise<string> {
   const now = opts.now ?? new Date();
   const nowMs = now.getTime();
   const deps = opts.deps ?? {};
   const own = await kvGet<{ status?: number; at?: string }>(sql, OWN_REFUSAL_KEY);
-  if (own?.at) return `options flow stopped: ${NASDAQ_HOST} refused this reader (${own.status ?? "?"}) on ${own.at.slice(0, 10)}`;
+  if (own?.at) return alpacaInstead(sql, now, opts.budgetMs, deps, `options flow stopped: ${NASDAQ_HOST} refused this reader (${own.status ?? "?"}) on ${own.at.slice(0, 10)}`);
   const stop = await nasdaqStop(sql, nowMs);
-  if (stop) return `options flow paused: ${stop}`;
+  if (stop) return alpacaInstead(sql, now, opts.budgetMs, deps, `options flow paused: ${stop}`);
   const names = deps.names ?? (await stockNames());
   const fetcher: Fetcher = deps.fetch ?? ((url, init) => fetch(url, init));
   const pause = deps.pauseMs ?? GAP_MS;

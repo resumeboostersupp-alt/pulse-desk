@@ -51,7 +51,7 @@ async function seeded(): Promise<Sql> {
   return sql;
 }
 
-const deps = (calls: Calls, answer: (url: string) => Response) => ({ fetch: fetcher(calls, answer), pauseMs: 0, names: NAMES, alertSymbols: [] });
+const deps = (calls: Calls, answer: (url: string) => Response) => ({ fetch: fetcher(calls, answer), pauseMs: 0, names: NAMES, alertSymbols: [], big: false as const });
 
 test("focus list: OCC unusual stocks first, then the busiest, then the fixed list; symbols checked", () => {
   const f = focusList([], { day: "2026-12-07", unusual: [{ symbol: "ZZZ", multiple: 3 }, { symbol: "YYY", multiple: 9 }, { symbol: "FUND", stock: false, multiple: 20 }], active: [{ symbol: "XXX" }] }, ["bad sym", "qqq"]);

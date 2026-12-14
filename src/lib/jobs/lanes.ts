@@ -170,7 +170,7 @@ export const STEP_PLAN: Readonly<Record<string, { lane: Lane; hosts: readonly st
   "grade catalyst size": { lane: "grade", hosts: [] },
   "options": { lane: "stocks", hosts: ["cdn.cboe.com", "data.alpaca.markets", "marketdata.theocc.com"] },
   "grade options": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] },
-  "options flow": { lane: "stocks", hosts: ["api.nasdaq.com"] },
+  "options flow": { lane: "stocks", hosts: ["api.nasdaq.com", "data.alpaca.markets", "paper-api.alpaca.markets"] },
   "grade options flow": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] },
   "grade options cards": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] },
   "sentiment": { lane: "stocks", hosts: ["feeds.finance.yahoo.com"] },
