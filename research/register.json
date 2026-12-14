@@ -6055,6 +6055,26 @@
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-14-catalysts5-precursors-control-addendum' (addendum: no verdict of its own).",
       "runWhere": "As the parent entry.",
       "barNote": "Registered by the catalysts5 builder before any outcome; the scorer had run only on synthetic fixtures."
+    },
+    {
+      "id": "2026-12-14-catalysts5-onset-day-addendum",
+      "registered": "2026-12-14",
+      "registeredAt": "2026-12-14T06:40Z",
+      "family": "catalysts5-2026-12-14",
+      "planItem": "Addendum to 2026-12-14-catalysts5-explosion-precursors-history and 2026-12-14-catalysts5-setup-lift-history, written while testing the scorer on SYNTHETIC fixtures and before any outcome was computed on stored data.",
+      "claim": "No claim of its own: it corrects where an explosion onset is placed.",
+      "why": "As registered, an E5 onset is 'the first session of the run' with the base c(t-1). A stock flat before a one-day +60% jump on session d then has its onset at d-4 (the first t whose 5-session window reaches the jump), which is BEFORE an event filed on d, so the forward test would count the textbook case (filing, then jump the same day) as a miss. Found on a synthetic fixture (a planted filing-then-jump world gave lift 2.8 where about 30 was built in), not on any stored data.",
+      "data": "As the parent entries.",
+      "procedure": "ONSET SESSION (replaces the parent's placement, same thresholds): E5 onset = the first session t at which c(t) / min(c(t-5..t-1)) >= 1.50 (the day the +50% within 5 sessions is reached); E20 onset = the first t at which c(t) / min(c(t-20..t-1)) >= 2.00; E1 unchanged (c(t)/c(t-1) >= 1.50). BASE = that minimum close (E1: c(t-1)); eligibility requires BASE >= 0.50 and 60 earlier sessions. One onset per stock per 20 sessions (the first). Split guard unchanged (on c(t)/c(t-1)). PEAK GAIN = max over k in 0..19 of c(t+k) / BASE - 1. BACKWARD VIEW window: sessions t-20..t (the onset session included, so a filing that lands on the explosion day counts as before it). Forward HIT unchanged: an onset in d..d+19. Set-up HIT5 uses the same onsets.",
+      "test": "Unchanged.",
+      "passRule": "Unchanged; this addendum adds no member and changes no bar.",
+      "costs": "None.",
+      "mustAlsoReport": "Nothing new.",
+      "kill": "No further change to the onset rule after any outcome; another rule is a new entry.",
+      "display": "The history explorer's definition line uses this placement.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-14-catalysts5-onset-day-addendum' (addendum: no verdict of its own).",
+      "runWhere": "As the parent entries.",
+      "barNote": "Registered by the catalysts5 builder before any outcome on stored data; the only runs so far were the scorer's synthetic unit tests."
     }
   ]
 }
