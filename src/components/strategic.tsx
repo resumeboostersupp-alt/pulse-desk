@@ -213,7 +213,7 @@ export function StrategicMaterials() {
         </div>
       ),
     },
-    { key: "stake", head: "Government stake", has: (r) => r.row.stake != null, cell: (r) => (r.row.stake ? <span className="text-xs">{r.row.stake}</span> : dash) },
+    { key: "stake", head: "Government stake", has: (r) => r.row.stake != null, cell: (r) => (r.row.stake ? <span className="text-xs">{r.row.stake}</span> : <span className="text-xs text-muted">none</span>) },
     {
       key: "importance",
       head: "Import reliance",
@@ -232,7 +232,7 @@ export function StrategicMaterials() {
         </div>
       ),
     },
-    { key: "stage", head: "Stage", has: (r) => r.row.stage != null, cell: (r) => (r.row.stage ? STAGE_WORDS[r.row.stage] : dash) },
+    { key: "stage", head: "Stage", has: (r) => r.row.stage != null, cell: (r) => (r.row.stage ? STAGE_WORDS[r.row.stage] : <span className="text-xs text-muted">no source read says</span>) },
     {
       key: "price",
       head: "Price",
@@ -281,7 +281,7 @@ export function StrategicMaterials() {
       has: (r) => r.figures.cap != null,
       cell: (r) => {
         const c = view?.caps[r.row.ticker];
-        if (r.figures.cap == null || !c) return dash;
+        if (r.figures.cap == null || !c) return <span className="text-xs text-muted" title="The site's list build (Nasdaq screener figures) has no share count for this ticker, so no market value or money ÷ value.">no share count stored</span>;
         return (
           <span title={`Market value at the site's list build of ${c.builtAt.slice(0, 10)}${c.last ? ", moved by the price since" : ""} (Nasdaq screener figures; share count taken as unchanged).`}>
             {usdShort(r.figures.cap)}
@@ -290,7 +290,7 @@ export function StrategicMaterials() {
         );
       },
     },
-    { key: "share", head: "Money ÷ value", has: (r) => r.share != null, cell: (r) => (r.share != null ? `${(r.share * 100).toFixed(r.share < 0.1 ? 1 : 0)}%` : dash) },
+    { key: "share", head: "Money ÷ value", has: (r) => r.share != null, cell: (r) => (r.share != null ? `${(r.share * 100).toFixed(r.share < 0.1 ? 1 : 0)}%` : <span className="text-xs text-muted">{r.figures.cap == null ? "no market value" : "no dollar figure"}</span>) },
   ];
   // The four sortable figures come first: the shared wide table shows six columns on a computer (the rest behind
   // "More columns") and four on a phone card.
