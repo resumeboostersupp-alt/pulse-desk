@@ -249,6 +249,27 @@ export type RecordCell = {
 /** Fewer sides than this in a cell and its figures are not read as a record. */
 export const MIN_RECORD = 30;
 
+export type GridRow = { venue: string; subject: string; n: number; cells: Array<RecordCell | null> };
+/**
+ * The crowd's record by subject and price band as one grid (betsnext stage D, 2026-12-14): one row per exchange and
+ * subject, one column per band (VALUE_BANDS), the exchange's "All" row first, then subjects by sides counted. Reads the
+ * record cells the page already works out; adds no test of its own (2026-12-08-favourite-longshot-bands-forward is the
+ * registered test of these same cells). Pure.
+ */
+export function subjectGrid(cells: readonly RecordCell[], venue?: string | null): GridRow[] {
+  const rows = new Map<string, GridRow>();
+  for (const c of cells) {
+    if (venue && venue !== "both" && c.venue !== venue) continue;
+    if (c.band < 0 || c.band >= VALUE_BANDS.length) continue;
+    const k = `${c.venue}|${c.subject}`;
+    const r = rows.get(k) ?? { venue: c.venue, subject: c.subject, n: 0, cells: VALUE_BANDS.map(() => null) };
+    r.cells[c.band] = c;
+    r.n += c.n;
+    rows.set(k, r);
+  }
+  return [...rows.values()].sort((a, b) => a.venue.localeCompare(b.venue) || (a.subject === "All" ? -1 : b.subject === "All" ? 1 : b.n - a.n || a.subject.localeCompare(b.subject)));
+}
+
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 
 /** The descriptive record, per exchange x subject x band and per exchange x band over every subject ("All"). */

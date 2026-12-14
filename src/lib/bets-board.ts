@@ -599,6 +599,17 @@ export function nearDollars(depth: Depth | null | undefined, within = NEAR_WIDTH
   return { within, bestBid, bestAsk, bid, ask };
 }
 
+const nearUsd = (x: number) => (x >= 1e6 ? `$${(x / 1e6).toFixed(1)}M` : x >= 1e4 ? `$${Math.round(x / 1e3)}K` : x >= 1e3 ? `$${(x / 1e3).toFixed(1)}K` : `$${Math.round(x)}`);
+const nearCents = (p: number) => `${(p * 100).toFixed(p < 0.1 || p > 0.9 ? 1 : 0)}¢`;
+/** The money-near-the-price line in words, for the board's opened market and the drawer alike. */
+export function nearSentence(n: Near, of?: string): string {
+  const w = Math.round(n.within * 100);
+  const who = of ? ` for "${of}"` : "";
+  const ask = n.bestAsk == null ? "nothing offered" : `${nearUsd(n.ask)} of Yes offered from ${nearCents(n.bestAsk)} to ${nearCents(Math.min(0.99, n.bestAsk + n.within))}`;
+  const bid = n.bestBid == null ? "nothing bid" : `${nearUsd(n.bid)} bid from ${nearCents(n.bestBid)} down to ${nearCents(Math.max(0.01, n.bestBid - n.within))}`;
+  return `Money within ${w}¢ of the best price${who}: ${ask}; ${bid}. Read from the order book just now; it changes by the second.`;
+}
+
 export type SeriesPast = { ticker: string; title: string; result: "yes" | "no" | null; closedAt: string | null; last: number | null };
 
 /** A Kalshi series' settled markets (GET /markets?series_ticker=..&status=settled), newest close first. Pure. */

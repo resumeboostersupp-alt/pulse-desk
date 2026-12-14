@@ -276,7 +276,8 @@ export type ValueBoard = {
   opportunities: Opportunity[];
   /** The three tests the page enables, each with its plain state line. */
   tests: Array<{ id: string; name: string; state: string; line: string }>;
-  record: { settled: number; from: string | null; to: string | null; at: string };
+  /** cells: the record's cells for the exchange shown (both: both), for the subject-by-band grid (betsnext). */
+  record: { settled: number; from: string | null; to: string | null; at: string; cells?: import("@/lib/bet-value").RecordCell[] };
   /** The 24-hour price path of each card's listed outcomes: venue|id -> [[ms, price], ...]. */
   paths: Record<string, Array<[number, number]>>;
   /** True when a site pick is in force anywhere (a test passed); false today. */
@@ -374,7 +375,7 @@ export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now()): Pro
       { id: "2026-12-06-cross-venue-lead-lag", name: "Does one exchange move first and the other follow?", state: lead.state, line: lead.line },
       { id: rec.c.id, name: "Does the favourite rise over the last day by more than the costs?", state: rec.c.state, line: rec.c.line },
     ],
-    record: { settled: rec.settled, from: rec.from, to: rec.to, at: rec.at },
+    record: { settled: rec.settled, from: rec.from, to: rec.to, at: rec.at, cells: rec.cells.filter((c) => venue === "both" || c.venue === venue) },
     paths,
     anyPick: rules.length > 0,
     readings,

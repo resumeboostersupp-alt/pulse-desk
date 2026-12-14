@@ -70,3 +70,22 @@ test("what moved it: the biggest day and what the site had stored for that day, 
   assert.match(none.sentence, /nothing stored for that day/);
   assert.equal(whatMoved(pts.slice(0, 1), events), null);
 });
+
+test("the money-near line in words names both sides, the width and that it is one moment's book", async () => {
+  const { nearSentence } = await import("./bets-board.ts");
+  const s = nearSentence({ within: 0.02, bestBid: 0.4, bestAsk: 0.42, bid: 59.5, ask: 12800 }, "Yes");
+  assert.equal(s, 'Money within 2¢ of the best price for "Yes": $13K of Yes offered from 42¢ to 44¢; $60 bid from 40¢ down to 38¢. Read from the order book just now; it changes by the second.');
+  assert.match(nearSentence({ within: 0.02, bestBid: null, bestAsk: 0.95, bid: 0, ask: 5 }), /nothing bid/);
+});
+
+test("the record by subject and band: one row per exchange and subject, All first, the exchange chosen only", async () => {
+  const { subjectGrid, VALUE_BANDS } = await import("./bet-value.ts");
+  const cell = (venue: string, subject: string, band: number, n: number) => ({ venue, subject, band, n, questions: n, won: 0.5, wonLo: 0.4, wonHi: 0.6, price: 0.5, paid: 0.51, result: -0.01, resultLo: -0.1, resultHi: 0.08, verdict: "even", from: null, to: null }) as never;
+  const cells = [cell("kalshi", "Sports", 2, 40), cell("kalshi", "All", 2, 90), cell("kalshi", "Politics", 1, 50), cell("kalshi", "Politics", 3, 10), cell("polymarket", "All", 0, 5), cell("kalshi", "All", 9, 3)];
+  const g = subjectGrid(cells, "kalshi");
+  assert.deepEqual(g.map((r) => [r.subject, r.n]), [["All", 90], ["Politics", 60], ["Sports", 40]]);
+  assert.equal(g[0].cells.length, VALUE_BANDS.length);
+  assert.equal(g[1].cells[1]?.n, 50);
+  assert.equal(g[1].cells[0], null);
+  assert.equal(subjectGrid(cells, "both").length, 4);
+});

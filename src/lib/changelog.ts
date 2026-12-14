@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Kalshi and Polymarket: what moved a bet, money near the price, volume bars, and the record by subject",
+    changes: [
+      { kind: "feature", text: "An opened bet now says what moved it, in one line above its month of prices: its biggest day in the window (for example up 19 points, from 33 to 52 in 100) and the stories and events the site had stored for that day. It names timing only: a story on the day of a move is never said to have caused it." },
+      { kind: "feature", text: "Money near the price: an opened bet, and an opened market on the board, say how many dollars stand within 2 cents of the best price on each side of the order book (\"$13K of Yes offered from 42¢ to 44¢; $60 bid from 40¢ down to 38¢\"), read from the book at that moment." },
+      { kind: "feature", text: "A Kalshi bet's month of prices has bars under it for the contracts traded each day. Polymarket's price history gives no volume, and the chart says so instead of drawing none silently." },
+      { kind: "feature", text: "Our record by subject and price: one table on the Kalshi and Polymarket decision page shows, for each subject and price band, how often sides came true against what they cost with the fee, with the count and the 95% interval. It is the record the cards already quote, descriptive only; the registered test of the same cells is named under it." },
+      { kind: "data", text: "A new registered test, written before any pair was drawn: whether bets the site pairs across Kalshi and Polymarket by their wording really settle the same way (at least 95 of 100 drawn pairs)." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Kalshi and Polymarket: bets graded on their own schedule, clearer team names, better-matched news",
     changes: [
       { kind: "fix", text: "Closed Kalshi and Polymarket bets are graded by their own job every half hour, no longer squeezed into a few seconds of the main data run (grading was skipped 177 times in a week when that run ran short). The grading queue now remembers when it last asked about each bet and what the exchange said, so no bet waits on a random draw." },
