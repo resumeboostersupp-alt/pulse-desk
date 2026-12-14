@@ -47,6 +47,7 @@ export const RESULTS_FILES: Record<string, () => Promise<Record<string, unknown>
   "src/lib/levels-wait-results.ts": () => import("./levels-wait-results.ts"),
   "src/lib/lowvar-results.ts": () => import("./lowvar-results.ts"),
   "src/lib/m6-next-open-results.ts": () => import("./m6-next-open-results.ts"),
+  "src/lib/m6-register-fdr-results.ts": () => import("./m6-register-fdr-results.ts"),
   "src/lib/matched-risk-results.ts": () => import("./matched-risk-results.ts"),
   "src/lib/mathfix-a-results.ts": () => import("./mathfix-a-results.ts"),
   "src/lib/model-portfolio-monthly-results.ts": () => import("./model-portfolio-monthly-results.ts"),

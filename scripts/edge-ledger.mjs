@@ -229,7 +229,7 @@ export function recomputePreHoliday(bars, isSession, from = "2006-01-01") {
 // ------------------------------------------------------------------ the multiple-testing family
 
 /** Every readable one-sided p across the register's return and direction tests (E3). */
-async function family() {
+export async function family() {
   const cells = [];
   const add = (registerId, label, p) => cells.push({ registerId, label, p: Number.isFinite(p) ? p : null });
   const br = (await import(`${ROOT}src/lib/breakout-results.ts`)).breakoutResults;

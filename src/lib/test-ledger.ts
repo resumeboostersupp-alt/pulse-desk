@@ -1242,6 +1242,7 @@ export const LEDGER: Record<string, LedgerSource> = {
       return fromPass(r.registerId, pass, `Run once in GitHub Actions (run ${r.actionsRun}). Squeeze break-ups with the trend did not beat SPY after costs: on held-out years the average of ${h.trades.toLocaleString("en-US")} trades was ${sgn(h.weeklyMean)} against SPY over its 10 trading days (trades grouped by the week they started, t ${h.t == null ? "–" : h.t.toFixed(2)}), no better than the same break-ups without the trend filter.`);
     },
   },
+  "2026-12-14-m6-register-wide-fdr": { file: "src/lib/m6-register-fdr-results.ts", exportName: "m6RegisterFdr", fields: ["registerId", "m", "judged", "passes", "expectedByChance", "chanceOfThisMany", "bhSurvivors", "perEntry"], name: "How many of the register's passes survive one false-discovery correction across every idea it tried", read: async () => { const f = (await import("./m6-register-fdr-results.ts")).m6RegisterFdr; const ok = f.perEntry.filter((x) => x.word === "survives the whole-register correction").length; const not = f.perEntry.filter((x) => x.word === "does not survive the whole-register correction").length; return { registerId: f.registerId, verdict: "descriptive record", said: `${f.passes} of ${f.judged} judged tests passed at least in part, against about ${Math.round(f.expectedByChance)} expected by chance at 5% each, so the register as a whole finds more than chance; but counting all ${f.m} tested parts (every idea tried), ${ok} of the ${f.perEntry.length} passes ${ok === 1 ? "survives" : "survive"} the correction, ${not} do not, and ${f.perEntry.length - ok - not} give no one-sided p to check. Each pass keeps its own verdict; the word is shown beside it.` }; } },
   "2026-12-14-m6-commodity-direction-roll-clean-forward": { file: null, exportName: null, fields: [], name: "Whether the commodity direction model still calls the next 10 sessions when roll days are kept out of its events and grades", read: async () => ({ registerId: "2026-12-14-m6-commodity-direction-roll-clean-forward", verdict: "running", said: "A forward record beside the original one, filling in the database from the 2026-12-15 session: each commodity's day change is the board's own for the contract, a contract roll is marked and never counts as an unusual move, and the 10 sessions after a call are chained across any roll; the first calls come about 15 sessions in, once 15 roll-free days give the typical move. Judged once at 120 graded calls or on 2027-12-31; nothing has been judged yet." }) },
   "2026-12-14-m6-next-open-rescore": {
     file: "src/lib/m6-next-open-results.ts",
@@ -1680,6 +1681,27 @@ export async function withPlaceboCheck(src: LedgerSource, out: Outcome): Promise
   return { ...out, said: /placebo could not run/i.test(said) ? said : words(said, PLACEBO_COULD_NOT_RUN) };
 }
 
+/**
+ * A passed or passed-in-part outcome adds its whole-register false-discovery word (2026-12-14-m6-register-wide-fdr,
+ * scripts/m6-register-fdr.mjs) beside its own verdict, which it never changes. Only when the count was made from the
+ * same raw verdict: a verdict that has moved since shows no word rather than a stale one.
+ */
+export async function withRegisterCorrection(out: Outcome): Promise<Outcome> {
+  if (!verdictIs(out.verdict, "passed", "passed in part")) return out;
+  const f = (await import("./m6-register-fdr-results.ts")).m6RegisterFdr;
+  const e = f.perEntry.find((x) => x.registerId === out.registerId);
+  if (!e || e.raw !== out.verdict) return out;
+  const count = `${f.m} tested parts counted across the register, every idea tried; ${f.passes} of ${f.judged} judged tests passed at least in part, where about ${Math.round(f.expectedByChance)} would by chance alone`;
+  const line =
+    e.word === "survives the whole-register correction"
+      ? `Survives the whole-register false-discovery correction (${count}).`
+      : e.word === "does not survive the whole-register correction"
+        ? `Does not survive the whole-register false-discovery correction: its strongest part's adjusted p is ${e.bestBh} (${count}), so it could be one of the chance passes; its own registered bar still stands.`
+        : `Its results file gives no one-sided p, so the whole-register false-discovery correction (${count}) cannot confirm it; its own registered bar still stands.`;
+  const said = (out.said ?? "").trim();
+  return { ...out, said: words(said && !/[.!?)]$/.test(said) ? `${said}.` : said, line) };
+}
+
 export async function verdictFor(id: string, register: RegisterEntry[]): Promise<Outcome & { file: string | null; name: string | null }> {
   const src = LEDGER[id];
   if (!src) return { registerId: id, verdict: "see results file", said: null, file: null, name: null };
@@ -1687,7 +1709,7 @@ export async function verdictFor(id: string, register: RegisterEntry[]): Promise
     const read = await src.read(register);
     // A file that names another test is not this test's result.
     if (read.registerId !== id) return { registerId: id, verdict: "see results file", said: null, file: src.file, name: src.name ?? null };
-    const out = await withPlaceboCheck(src, read);
+    const out = await withRegisterCorrection(await withPlaceboCheck(src, read));
     return { ...out, file: src.file, name: src.name ?? null };
   } catch {
     return { registerId: id, verdict: "see results file", said: null, file: src.file, name: src.name ?? null };
