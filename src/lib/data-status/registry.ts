@@ -379,12 +379,19 @@ export const DATASETS: readonly Dataset[] = [
   {
     id: "saved-under-10", name: "Saved copy: Under $10", what: "The Under $10 lists kept for when the live read fails.",
     tables: [], kv: ["saved-copy:under-10"], newest: kvAt("saved-copy:under-10"), rule: { kind: "hours", hours: 30 },
-    usedBy: "/api/snapshot (the GitHub job publishes it as the page's last-resort file)", source: "the collector's saved-copies step",
+    usedBy: "/api/snapshot (and the page's saved copy, through /api/snapshot?saved=1)", source: "the collector's saved-copies step",
   },
   {
     id: "saved-explosive", name: "Saved copy: Explosive board", what: "The Explosive board kept for when the live read fails.",
     tables: [], kv: ["saved-copy:explosive"], newest: kvAt("saved-copy:explosive"), rule: { kind: "hours", hours: 30 },
     usedBy: "/api/snapshot?part=explosive", source: "the collector's saved-copies step",
+  },
+  {
+    // snapdb (2026-12-14): the copies the GitHub jobs used to commit (each commit redeployed the site).
+    id: "saved-snapshots", name: "Saved copies in the database", what: "The Under $10 lists, the Explosive board and the macro readings, one row each time a copy changes (the history the commits kept).",
+    tables: ["saved_snapshots"], newest: "select max(stored_at) as newest from saved_snapshots", rule: { kind: "hours", hours: 80 },
+    usedBy: "the Under $10 and Explosive pages when the database's live read fails (/api/snapshot?saved=1), the macro readings when FRED does not answer", source: "the GitHub jobs under-10-snapshot, explosive-snapshot and macro, through /api/jobs",
+    validity: [{ id: "unknown-part", text: "copies that are not under-10, explosive or macro", sql: "select count(*)::int as bad from saved_snapshots where part not in ('under-10', 'explosive', 'macro')" }],
   },
   {
     id: "coin-feeds", name: "Per-coin feed copies", what: "Each coin's tape, history, daily and network copies (four key families the age table never matched).",

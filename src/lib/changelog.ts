@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Saved copies no longer reload the site",
+    changes: [
+      { kind: "fix", text: "The saved copies of the Under $10 lists, the Explosive board and the macro readings are now kept in the site's database. Before, each save was written into the site's own files several times a day, which published a new version of the whole site. An open tab could then get stuck on \"The site was updated: reload\". Saving a copy no longer publishes the site." },
+      { kind: "data", text: "When the live lists do not load, the Under $10 and Explosive pages show the newest copy kept in the database, with the time it was saved. If the database does not answer either, they show the last copy saved the old way, as before. The macro readings work the same way when FRED does not answer." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Kalshi and Polymarket boards: how easy each price is to trade, the news mood per bet, fresher prices and settling",
     changes: [
       { kind: "feature", text: "Kalshi, Polymarket and Both boards: every market row now says how easy its price is to trade at: the spread (and after fees where it is known), the money resting at the best bid and ask on wider screens, and a plain depth word. Deep means a spread of 2¢ or less with $1,000 or more resting on each side; thin means one side missing, a spread over 5¢, or under $100 resting on either side; fair is between. Hover it for the rule. Context only: it does not say which side is right." },

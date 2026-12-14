@@ -10,9 +10,9 @@
 //                   lane per host with the bets lane the only caller of the exchanges (jobs/lanes.ts). It stays on
 //                   GitHub Actions (collect.yml every half hour, sources.yml daily); its age is a dead-man check.
 //   "saved copies"  the Under $10 lists and the Explosive board kept in kv ("saved-copy:<part>") every SAVED_EVERY_HOURS,
-//                   so /api/snapshot can still hand the GitHub job a good copy when a live read fails. The committed
-//                   files (public/snapshots/) stay the last resort for when the database itself does not answer: only a
-//                   deploy can change those, so they cannot be a collector step.
+//                   so /api/snapshot can still hand the GitHub job a good copy when a live read fails. The GitHub job
+//                   now stores its copy in the database (snapdb, saved_snapshots) instead of committing; the files
+//                   committed before (public/snapshots/) stay the last resort for when the database does not answer.
 import { DATASETS, judgeDataset, STATE_ACTION, STATE_WORDS, statusSentence, type DataState, type Judged, type Probed } from "./registry.ts";
 import { DEAD_MEN, deadManChecks } from "./dead-man.ts";
 import type { BudgetRow } from "./budgets.ts";
@@ -160,9 +160,10 @@ export async function deadManAges(sql: Sql, now = Date.now()): Promise<Record<st
   ages["data-status-age"] = num(status?.age);
   const [stance] = await sql<{ age: number | null }>`select extract(epoch from (now() - max(at))) / 3600 as age from sent_runs`.catch(() => [] as Array<{ age: number | null }>);
   ages["bet-stance-age"] = num(stance?.age);
-  // The macro snapshot is a file built into the site; its own stamp says when it was taken.
+  // The macro snapshot: the newer of the database copy (snapdb, macro.yml) and the file built into the site; its own
+  // stamp says when it was taken.
   try {
-    const taken = Date.parse((await import("../macro-snapshot.ts")).macroSnapshot.takenAt);
+    const taken = Date.parse((await (await import("../saved-snapshots.server.ts")).macroCopy({ sql, now })).takenAt);
     ages["macro-snapshot-age"] = Number.isFinite(taken) ? Math.max(0, (now - taken) / 3600_000) : null;
   } catch {
     ages["macro-snapshot-age"] = null;

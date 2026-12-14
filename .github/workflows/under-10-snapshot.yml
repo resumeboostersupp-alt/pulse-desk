@@ -1,8 +1,11 @@
 name: Under $10 saved copy
 
-# Saves the Under $10 lists into public/snapshots/under-10.json so the page can show the last saved lists when the
-# database does not answer. The site's /api/snapshot answers 503 unless the lists loaded, so a failed read never
-# replaces a good copy. Runs after the evening and morning collector runs and once mid-session; a commit redeploys.
+# Keeps the Under $10 lists in the database (table saved_snapshots) so the page can show the last saved lists when the
+# live read does not answer. Until snapdb (2026-12-14) this job committed public/snapshots/under-10.json, and every
+# commit redeployed the whole site; now it calls the site's job route, which reads the lists live (else the collector's
+# kept copy) and stores them when newer and changed. An empty read never replaces a good copy. The committed file stays
+# as the page's last resort. Runs after the evening and morning collector runs and once mid-session (the store waits for the
+# database window).
 on:
   schedule:
     - cron: "15 22 * * 1-5"
@@ -11,7 +14,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: under-10-snapshot
@@ -20,26 +23,21 @@ concurrency:
 jobs:
   save:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 45
+    env:
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      SITE: https://pulse-desk-kappa-two.vercel.app
     steps:
-      - uses: actions/checkout@v7
-      - name: Read the lists from the site
+      - name: Store the Under $10 lists in the database (the site's job route; nothing is committed)
         run: |
-          code=$(curl -sS -o new.json -w "%{http_code}" --max-time 120 https://pulse-desk-kappa-two.vercel.app/api/snapshot || echo 000)
-          echo "status $code"
-          if [ "$code" != "200" ]; then echo "No good copy to save."; exit 0; fi
-          node -e 'const s=JSON.parse(require("fs").readFileSync("new.json","utf8")); if(!s.board?.day||!s.growth?.lists?.length) process.exit(1)'
-          # A kept copy (the site's own, answered when its live read fails) older than the saved file is not saved over it.
-          if [ -f public/snapshots/under-10.json ] && ! node -e 'const fs=require("fs"); const n=JSON.parse(fs.readFileSync("new.json","utf8")).savedAt; const o=JSON.parse(fs.readFileSync("public/snapshots/under-10.json","utf8")).savedAt; process.exit(!o || Date.parse(n) > Date.parse(o) ? 0 : 1)'; then echo "The site answered an older copy than the saved one."; exit 0; fi
-          mkdir -p public/snapshots && mv new.json public/snapshots/under-10.json
-      - name: Commit the copy if the lists changed
-        run: |
-          [ -f public/snapshots/under-10.json ] || exit 0
-          git add -N public/snapshots/under-10.json
-          if git diff --quiet -- public/snapshots/under-10.json; then echo "Unchanged."; exit 0; fi
-          git config user.name "pulse-desk-bot"
-          git config user.email "pulse-desk-bot@users.noreply.github.com"
-          git add public/snapshots/under-10.json
-          git commit -m "Save the Under \$10 lists"
-          git pull -q --rebase origin main
-          git push
+          # The route writes only in the database window (the first ten minutes of each half hour). A scheduled start
+          # can be late, so a 409 waits for the next window, for at most about 40 minutes.
+          for i in $(seq 1 40); do
+            code=$(curl -sS -o out.json -w "%{http_code}" --max-time 120 -H "Authorization: Bearer $CRON_SECRET" "$SITE/api/jobs?mode=save-snapshot&part=under-10" || echo 000)
+            echo "try $i: status $code"; head -c 400 out.json 2>/dev/null; echo
+            if [ "$code" = "409" ]; then sleep 60; continue; fi
+            if [ "$code" != "200" ]; then echo "::error::the job route answered $code"; exit 1; fi
+            if [ "$(jq -r '.ok' out.json)" != "true" ]; then echo "::warning::the Under $10 lists not stored: $(jq -r '.why' out.json)"; fi
+            exit 0
+          done
+          echo "::error::no database window opened"; exit 1
