@@ -258,6 +258,7 @@ import { PropsWeek } from "@/components/props-week";
 import { loadRecordExtra, type RecordExtra } from "@/lib/record-extra.functions";
 import { readWithin } from "@/components/client-watch";
 import { BOARD_DEADLINE_MS, FEED_DEADLINE_MS, failedWords } from "@/lib/deadline";
+import { sharedPoller } from "@/lib/visible-poll";
 
 // The exploder study is large and only read when its tab opens (audit L15).
 const Under10Wide = lazy(() => import("@/components/under10-wide").then((m) => ({ default: m.Under10Wide })));
@@ -313,8 +314,13 @@ const StockAfterHoursCard = lazy(() => import("@/components/after-hours").then((
 const DriversBoard = lazy(() => import("@/components/drivers-panel").then((m) => ({ default: m.DriversBoard })));
 const StockDriversCard = lazy(() => import("@/components/drivers-panel").then((m) => ({ default: m.StockDriversCard })));
 
-/** The pages that show board prices; the 15-second board poll runs only while one of them is open. */
-const PRICE_TABS: ReadonlySet<string> = new Set(["today", "equity", "futures", "crypto", "fx", "markets", "holdings", "setups"]);
+/**
+ * The pages that show board prices; the 15-second board poll runs only while one of them is open. fresh1: My desk and
+ * Explosive draw board prices too (watchlists, the coins-and-assets table), so they poll as well.
+ */
+const PRICE_TABS: ReadonlySet<string> = new Set(["today", "equity", "futures", "crypto", "fx", "markets", "holdings", "setups", "desk", "exploder"]);
+/** The stored-answer pages' figures change when the collector runs (twice an hour). */
+const STORED_PAGE_EVERY_MS = 30 * 60_000;
 
 
 /** The feeds refresh() loads at start, by name. */
@@ -1051,6 +1057,31 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
     return () => document.removeEventListener("visibilitychange", onShow);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // fresh1 (2026-12-14): while one of the stored-answer pages is open and shown, it is re-read just after each collector
+  // run (the shared poller's window-aligned read, visible-poll.ts), so its figures and "as of" line keep up without the
+  // page waking the database between the collector's windows. Paused while the browser tab is hidden.
+  useEffect(() => {
+    const poller = sharedPoller();
+    if (!poller) return;
+    const r = reads.current;
+    const seed = (at: string | null | undefined) => {
+      const t = at ? Date.parse(at) : NaN;
+      return Number.isFinite(t) ? t : null;
+    };
+    const plan: Partial<Record<Tab, { at: string | null | undefined; read: () => Promise<unknown> }>> = {
+      weather: { at: r.weather?.[0]?.readAt, read: () => fetchWeather().then((cities) => (cities.length && setWeather(cities), cities)) },
+      econ: { at: r.economy?.[0]?.readAt, read: () => fetchEconomy().then((rows) => (rows.length && setEconomy(rows), rows)) },
+      politics: { at: r.politics?.readAt, read: () => fetchPolitics().then((data) => ((data.kalshi.length || data.poly.length) && setPolitics(data), data)) },
+      props: { at: r.props?.readAt, read: () => fetchProps().then((board) => (board.games.length && setProps(board), board)) },
+      nfl: { at: r.nfl?.readAt, read: () => fetchNfl().then((slate) => (setNfl(slate), slate)) },
+      events: { at: r.events?.[0]?.readAt, read: () => fetchEvents().then((headlines) => (headlines.length && setEvents(headlines), headlines)) },
+    };
+    const job = plan[tab];
+    if (!job) return;
+    return poller.subscribe(`desk:${tab}`, () => job.read().catch(() => null), STORED_PAGE_EVERY_MS, () => undefined, { aligned: true, seededAt: seed(job.at) ?? Date.now() });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab]);
 
   // The Screener re-reads its lists when its tab opens and every ten minutes while it stays open, so a scan stored
   // after the page loaded shows up (audit H5).
@@ -5619,7 +5650,7 @@ function WeatherPage({ cities, after }: { cities: WeatherCity[] | null; /** Part
       )}
       {cities && cities.length > 0 && (
         <p className="text-xs text-muted">
-          Prices <ReadAt at={cities[0]?.readAt} every="10 min" />
+          Prices <ReadAt at={cities[0]?.readAt} every="30 min" />
         </p>
       )}
       </View>
@@ -5875,7 +5906,7 @@ function Economy({ events, after }: { events: EconEvent[] | null; /** Parts the 
       {events && events.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
           <span>
-            Prices <ReadAt at={events[0]?.readAt} every="15 min" />
+            Prices <ReadAt at={events[0]?.readAt} every="30 min" />
           </span>
           <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find a release, e.g. CPI" aria-label="Find an economic release by name" className="ml-auto min-h-9 w-44 rounded-full border border-border bg-bg px-3 text-xs" />
           <button type="button" onClick={() => setWeek((on) => !on)} aria-pressed={week} className={`min-h-9 rounded-full border px-3 ${week ? "border-primary text-primary" : "border-border"}`}>
@@ -6211,7 +6242,7 @@ function PoliticsPage({ data, after }: { data: Politics | null; /** Parts the de
       </section>
       {data.readAt && (
         <p className="text-xs text-muted">
-          Prices <ReadAt at={data.readAt} every="10 min" />
+          Prices <ReadAt at={data.readAt} every="30 min" />
         </p>
       )}
 
@@ -6811,7 +6842,7 @@ function Nfl({ board, error }: { board: NflBoard | null; error: string | null })
         <p className="text-xs uppercase tracking-wider text-muted">NFL · {board.year} week {board.week}</p>
         {board.readAt && (
           <p className="mt-1 text-xs text-muted">
-            Lines and injury reports <ReadAt at={board.readAt} every="5 min" />
+            Lines and injury reports <ReadAt at={board.readAt} every="30 min" />
           </p>
         )}
         <h1 className="mt-1 text-2xl font-semibold">Likely best back, receiver and tight end in each game</h1>
@@ -7511,7 +7542,7 @@ function Events({ events }: { events: Headline[] | null }) {
       </div>
       {events?.[0]?.readAt && (
         <p className="px-4 pt-2 text-xs text-muted">
-          Feed <ReadAt at={events[0].readAt} every="5 min" />
+          Feed <ReadAt at={events[0].readAt} every="30 min" />
         </p>
       )}
       {!events && <p className="px-4 py-6 text-sm text-muted">Scanning public news…</p>}

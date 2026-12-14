@@ -1,5 +1,7 @@
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { usePolledFeed } from "@/lib/use-visible-poll";
 import type { FeedView } from "@/lib/feed-cache.server";
+import { ReadAt } from "@/components/ui/read-at";
 
 // Shared pieces for the free-feed panels added 2026-12-05 (crypto-derivatives, bitcoin-network, polymarket-history,
 // ai-attention, health-signals, keyed-sources). Every figure that is missing shows "–", never NaN or undefined.
@@ -51,21 +53,7 @@ export const day = (iso: string | null | undefined) => {
 
 /** Reads once on mount and every `everyMs`; a failed re-read keeps what is on screen. undefined = still loading, null = failed with nothing kept. */
 export function useFeed<T>(read: () => Promise<T | null>, everyMs = 5 * 60_000): T | null | undefined {
-  const [v, setV] = useState<T | null | undefined>(undefined);
-  useEffect(() => {
-    let alive = true;
-    const go = () =>
-      read()
-        .then((x) => alive && setV((old) => x ?? old ?? null))
-        .catch(() => alive && setV((old) => old ?? null));
-    go();
-    const t = setInterval(go, everyMs);
-    return () => {
-      alive = false;
-      clearInterval(t);
-    };
-  }, [read, everyMs]);
-  return v;
+  return usePolledFeed(read, everyMs);
 }
 
 export function Panel({ title, intro, children }: { title: string; intro: ReactNode; children: ReactNode }) {
@@ -89,7 +77,7 @@ export function FeedBlock<T>({ title, feed, href, children, extra }: { title: st
         <h3 className="text-sm font-medium">{title}</h3>
         <span className="text-xs text-muted">
           Source: {href ? <a href={href} className="underline underline-offset-2" target="_blank" rel="noreferrer">{feed?.source ?? title}</a> : feed?.source ?? title}
-          {feed?.readAt ? ` · read ${when(feed.readAt)}` : ""}
+          {feed?.readAt ? <> · <ReadAt at={feed.readAt} every={feed.everyMs} /></> : ""}
         </span>
       </div>
       {feed === undefined && <p className="text-sm text-muted">Reading…</p>}

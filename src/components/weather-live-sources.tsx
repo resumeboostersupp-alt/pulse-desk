@@ -4,6 +4,7 @@ import { Block, Empty, FeedCard, SourceLine, day, deg, fixed, ok, signed, tone, 
 import { loadWeatherLiveView, type WeatherLiveStation, type WeatherLiveView } from "@/lib/weather-live.functions";
 import type { Amount } from "@/lib/outside/nws-climate";
 import { NbmBlock } from "@/components/sources3-panels";
+import { expectedCadenceMs } from "@/lib/feed-classes";
 
 const inches = (x: Amount | undefined) => (x === "T" ? "trace" : ok(x) ? `${x.toFixed(2)} in` : "–");
 const snowIn = (x: Amount | undefined) => (x === "T" ? "trace" : ok(x) ? `${x.toFixed(1)} in` : "–");
@@ -150,10 +151,10 @@ export function WeatherLiveSources() {
           <p className="mt-2 text-xs text-muted">
             The running high and low come from hourly reports, which can miss a peak between hours; the climate report is what counts and can differ by a degree or so.
           </p>
-          <SourceLine source="National Weather Service daily climate reports (CLI)" href="https://www.weather.gov/" readAt={view.meta.cli.readAt} note={view.meta.cli.note} />
-          <SourceLine source="National Weather Service monthly climate data (CF6)" href="https://www.weather.gov/" readAt={view.meta.cf6.readAt} note={view.meta.cf6.note} />
-          <SourceLine source="Aviation Weather Center hourly reports (METAR)" href="https://aviationweather.gov/" readAt={view.meta.metar.readAt} note={view.meta.metar.note} />
-          <SourceLine source="NOAA NCEI daily summaries (GHCN-Daily)" href="https://www.ncei.noaa.gov/" readAt={view.meta.ncei.readAt} note={view.meta.ncei.note} />
+          <SourceLine source="National Weather Service daily climate reports (CLI)" href="https://www.weather.gov/" readAt={view.meta.cli.readAt} every={expectedCadenceMs("weather-live:cli")} note={view.meta.cli.note} />
+          <SourceLine source="National Weather Service monthly climate data (CF6)" href="https://www.weather.gov/" readAt={view.meta.cf6.readAt} every={expectedCadenceMs("weather-live:cf6")} note={view.meta.cf6.note} />
+          <SourceLine source="Aviation Weather Center hourly reports (METAR)" href="https://aviationweather.gov/" readAt={view.meta.metar.readAt} every={expectedCadenceMs("weather-live:metar")} note={view.meta.metar.note} />
+          <SourceLine source="NOAA NCEI daily summaries (GHCN-Daily)" href="https://www.ncei.noaa.gov/" readAt={view.meta.ncei.readAt} every={expectedCadenceMs("weather-live:ncei")} note={view.meta.ncei.note} />
         </Block>
       )}
       <NbmBlock />

@@ -1,7 +1,6 @@
 // "How our calls are doing" (insights round, stage B): the forward scorecard on the Track record page. Everything is
 // read from stored rows by src/lib/call-scorecard.server.ts; the rules and every sentence's figures are in
 // src/lib/call-scorecard.ts. Nothing is scored here.
-import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadCallScorecard, type CallScorecard } from "@/lib/call-scorecard.functions";
 import { MIN_FOR_BANDS, OVERDUE_GRACE_DAYS, type Calibration, type RecordLine, type RecordState } from "@/lib/call-scorecard";
@@ -15,6 +14,8 @@ import { ModelLeaderboard, Models5Scorecard } from "@/components/models5-scoreca
 import { Plain } from "@/components/plain/plain";
 import { Term } from "@/components/plain/term";
 import { plainCalibration } from "@/lib/plain/say";
+import { ReadAt } from "@/components/ui/read-at";
+import { useVisiblePoll } from "@/lib/use-visible-poll";
 
 const pct = (x: number | null, d = 0) => (x == null || !Number.isFinite(x) ? "–" : `${(x * 100).toFixed(d)}%`);
 const int = (n: number) => n.toLocaleString("en-US");
@@ -110,7 +111,7 @@ export function CallScorecardView({ card }: { card: CallScorecard }) {
         <p className="t-label text-muted">How our calls are doing</p>
         <p className="mt-1 text-base font-medium">{card.headline}</p>
         <p className="mt-1 max-w-3xl text-xs text-muted">
-          From stored grades only: what each record said before its outcome existed, and how it came out. Nothing here is re-scored, and a registered test's verdict comes from its own rule, not from this table. Read {card.at.slice(0, 16).replace("T", " ")} UTC, refreshed every 10 minutes.
+          From stored grades only: what each record said before its outcome existed, and how it came out. Nothing here is re-scored, and a registered test's verdict comes from its own rule, not from this table. <ReadAt at={card.at} every="30 min" />; re-read after each collector run while this page is open.
         </p>
         {card.notes.map((n) => <p key={n} className="mt-1 text-xs text-warn">{n}</p>)}
       </header>
@@ -203,16 +204,7 @@ export function CallScorecardView({ card }: { card: CallScorecard }) {
 /** The scorecard on the Track record page: one stored read. */
 export function CallScorecardPanel() {
   const read = useServerFn(loadCallScorecard);
-  const [state, setState] = useState<{ card: CallScorecard | null; unavailable: string | null } | null>(null);
-  useEffect(() => {
-    let live = true;
-    read()
-      .then((r) => live && setState(r))
-      .catch(() => live && setState({ card: null, unavailable: "The scorecard did not load." }));
-    return () => {
-      live = false;
-    };
-  }, [read]);
+  const state = useVisiblePoll<{ card: CallScorecard | null; unavailable: string | null }>("call-scorecard", () => read().catch(() => ({ card: null, unavailable: "The scorecard did not load." })), 30 * 60_000, { aligned: true }) ?? null;
   if (!state) return <p className="text-sm text-muted" role="status">Reading how the calls are doing…</p>;
   if (!state.card) return <p className="text-sm text-muted">How our calls are doing could not be read{state.unavailable ? `: ${state.unavailable}` : "."}</p>;
   return <CallScorecardView card={state.card} />;

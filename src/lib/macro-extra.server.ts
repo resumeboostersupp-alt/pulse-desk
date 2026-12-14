@@ -321,6 +321,8 @@ export type SectionMeta = {
   /** Set while the section's host is not being asked (ISO): it refused, or its daily allowance was used up. */
   pausedUntil: string | null;
   pauseWhy: "refused" | "limit" | null;
+  /** The section's refresh time (FRESH_MS), so the page's as-of line can say when it is late (fresh1). */
+  everyMs?: number;
 };
 
 type SectionData = {
@@ -577,7 +579,7 @@ async function gather(now: number, deps: MacroExtraDeps): Promise<MacroExtra> {
     const old = readKept(kv.get(storeKey(key)));
     const host = SECTION_HOST[key];
     let pause = host ? readPause(kv.get(pauseKey(host)), now) : null;
-    const from = (state: SectionMeta["state"], readAt: string | null): SectionMeta => ({ state, readAt, pausedUntil: pause?.until ?? null, pauseWhy: pause?.why ?? null });
+    const from = (state: SectionMeta["state"], readAt: string | null): SectionMeta => ({ state, readAt, pausedUntil: pause?.until ?? null, pauseWhy: pause?.why ?? null, everyMs: FRESH_MS[key] });
     const oldData = (old?.data ?? null) as SectionData[K] | null;
     if (old && Math.abs(now - Date.parse(old.readAt)) < FRESH_MS[key]) return { data: oldData, meta: from("fresh", old.readAt) };
     if (pause) return { data: oldData, meta: from(old ? "stored" : "none", old?.readAt ?? null) };
