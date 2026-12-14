@@ -20,6 +20,7 @@ export const MACHINE_ROUTES = new Set([
   "/api/health/daily", // CRON_SECRET bearer, checked in the route (GitHub "Daily health" job)
   "/api/tick", // cron-job.org pinger: a nudge that runs the collector when due; answers only ran/ok
   "/api/mcp", // OAuth bearer tokens, checked in the route
+  "/api/alerts-feed", // a person's private feed token (?k=), checked in the route; only its hash is kept (reach, bet 2)
 ]);
 /** Status answers the GitHub jobs read without a secret. Their ?detail=1 view needs a cookie or the CRON_SECRET bearer. */
 export const STATUS_ROUTES = new Set(["/api/health", "/api/sources"]);

@@ -1,0 +1,61 @@
+name: Alerts send
+
+# Each family member's alerts that reach a closed browser (reach, nextlevel bet 2; owner YES 2026-12-14). At :01 and
+# :31 this calls the site's sender (/api/jobs?mode=alerts-send) once, inside the database's write window, as its own job
+# (never the collector's grade lane). The site writes each person's new alerts to their private outbox (their feed and
+# My day read it) and pushes the ones their settings send at once (by default: a watched stock closing outside its
+# tested range, a tracked bet settling) outside their quiet hours (default 22:00-07:00 New York).
+#
+# The content-free e-mail: when the site released any alert at once, the last step FAILS on purpose, and GitHub
+# e-mails the repository owner about the failed run. The repository is public, so this log and summary carry counts
+# only: never a person, symbol, bet or address. A call that could not be made is reported in the summary and does not
+# fail the job (the Health alert job is the alarm for a site that does not answer).
+on:
+  schedule:
+    - cron: "1,31 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alerts-send
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Send (one call, inside the write window)
+        id: send
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          echo "owed=0" >> "$GITHUB_OUTPUT"
+          if [ $(( $(date -u +%M | sed 's/^0//') % 30 )) -ge 9 ]; then
+            echo "note=started outside the write window (minutes 0-8 and 30-38 UTC); the next run sends" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          code=$(curl -sS -o run.json -w "%{http_code}" --max-time 60 -A "github-actions-alerts-send" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=alerts-send" || echo 000)
+          echo "HTTP $code"
+          # Counts only: the answer holds no names, symbols or bets, and only these fields are printed.
+          jq -c '{ok, ran, people, written, released, pushed, gone, failed, pushOn, emailOwed}' run.json 2>/dev/null || true
+          echo "note=HTTP $code: $(jq -r '.note // "no note"' run.json 2>/dev/null)" >> "$GITHUB_OUTPUT"
+          echo "released=$(jq -r '.released // 0' run.json 2>/dev/null || echo 0)" >> "$GITHUB_OUTPUT"
+          if [ "$code" = "200" ] && [ "$(jq -r '.emailOwed' run.json 2>/dev/null)" = "true" ]; then echo "owed=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "## Alerts send"
+            echo "- ${{ steps.send.outputs.note }}"
+            if [ "${{ steps.send.outputs.owed }}" = "1" ]; then echo "- Alerts were sent at once; this run ends red so GitHub e-mails the owner. Open Pulse Desk > Today > My day to read them."; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: E-mail the owner that alerts are waiting (this red step is the e-mail; open the desk)
+        if: steps.send.outputs.owed == '1'
+        run: |
+          echo "${{ steps.send.outputs.released }} alert(s) waiting. Open Pulse Desk > Today > My day. This failure is on purpose: it is how GitHub e-mails the owner."
+          exit 1

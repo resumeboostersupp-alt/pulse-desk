@@ -55,8 +55,11 @@ const nyClock = (ms: number, now: number): string => {
 const RESULT: Record<string, string> = { success: "succeeded", failure: "failed", cancelled: "was cancelled", skipped: "was skipped", timed_out: "ran out of time" };
 
 /** One workflow's line: "Watch: last run 2:37 PM ET, succeeded (scheduled)". */
+/** The workflow that ends red on purpose: its red run is the content-free "alerts waiting" e-mail (reach, bet 2). */
+export const ALERTS_SEND_WORKFLOW = "Alerts send";
+
 export function runLine(r: ActionsRun, now: number): string {
-  const result = r.status !== "completed" ? "still running" : (RESULT[r.conclusion ?? ""] ?? (r.conclusion ? r.conclusion.replace(/_/g, " ") : "no result"));
+  const result = r.status !== "completed" ? "still running" : r.workflow === ALERTS_SEND_WORKFLOW && r.conclusion === "failure" ? "ended red on purpose: alerts were sent and GitHub e-mailed that they are waiting" : (RESULT[r.conclusion ?? ""] ?? (r.conclusion ? r.conclusion.replace(/_/g, " ") : "no result"));
   const how = r.event === "schedule" ? "scheduled" : r.event === "workflow_dispatch" ? "started by hand" : r.event || "";
   return `${r.workflow}: last run ${nyClock(r.at, now)}, ${result}${how ? ` (${how})` : ""}`;
 }

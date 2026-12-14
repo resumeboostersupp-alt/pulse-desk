@@ -32,3 +32,8 @@ test("lines say the result and how the run started; an older day carries its dat
   assert.equal(runLine(r, now), "Daily health: last run Dec 13, 6:00 AM ET, succeeded (started by hand)");
   assert.equal(refreshLine(null, now), "Market-hours refresh: no run list stored yet (the Watch job stores one twice an hour).");
 });
+
+test("Alerts send ends red on purpose when it e-mails 'alerts waiting' (reach): the line says so", () => {
+  const r = cleanActionsRuns([run("Alerts send", "2026-12-14T19:31:00Z", "failure")], now)!.latest[0];
+  assert.equal(runLine(r, now), "Alerts send: last run 2:31 PM ET, ended red on purpose: alerts were sent and GitHub e-mailed that they are waiting (scheduled)");
+});
