@@ -3,6 +3,7 @@ import type { CalibrationBand } from "@/lib/calibration-results";
 import { rangeCalibration } from "@/lib/range-calibration-results";
 import { verdictState, type Verdict, type VerdictState } from "@/lib/test-ledger";
 import { Fold } from "@/components/ui/fold";
+import { useTextUnits } from "@/components/ui/chart-kit";
 // Bug sweep 3: a test's entry is #test-<id> since round 4; the dots still linked to #<id>, so tapping one did nothing.
 import { testAnchor } from "@/lib/palette";
 
@@ -22,18 +23,20 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 function Frame({ label, xLabel, yLabel, children, ticks = [0, 0.25, 0.5, 0.75, 1], lo = 0 }: { label: string; xLabel: string; yLabel: string; children: ReactNode; ticks?: number[]; lo?: number }) {
   const { sx, sy } = scales(lo);
+  // charts-a: 8-unit text drew at about 6 px on a phone; the labels now keep 11 px at every width.
+  const [svgRef, fs] = useTextUnits(W);
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="h-auto w-full max-w-md">
+    <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="h-auto w-full max-w-md">
       {ticks.map((t) => (
         <g key={t}>
           <line x1={sx(lo)} x2={sx(1)} y1={sy(t)} y2={sy(t)} stroke="var(--color-border)" strokeWidth={0.5} />
-          <text x={PAD.l - 4} y={sy(t) + 3} textAnchor="end" fontSize={8} fill="var(--color-muted)">{pct(t)}</text>
-          <text x={sx(t)} y={H - PAD.b + 11} textAnchor="middle" fontSize={8} fill="var(--color-muted)">{pct(t)}</text>
+          <text x={PAD.l - 4} y={sy(t) + 3} textAnchor="end" fontSize={fs(11)} fill="var(--color-muted)">{pct(t)}</text>
+          <text x={sx(t)} y={H - PAD.b + 11} textAnchor="middle" fontSize={fs(11)} fill="var(--color-muted)">{pct(t)}</text>
         </g>
       ))}
       <line x1={sx(lo)} y1={sy(lo)} x2={sx(1)} y2={sy(1)} stroke="var(--color-muted)" strokeDasharray="3 3" strokeWidth={0.75} />
-      <text x={sx((lo + 1) / 2)} y={H - 4} textAnchor="middle" fontSize={9} fill="var(--color-muted)">{xLabel}</text>
-      <text x={9} y={sy((lo + 1) / 2)} textAnchor="middle" fontSize={9} fill="var(--color-muted)" transform={`rotate(-90 9 ${sy((lo + 1) / 2)})`}>{yLabel}</text>
+      <text x={sx((lo + 1) / 2)} y={H - 4} textAnchor="middle" fontSize={fs(11)} fill="var(--color-muted)">{xLabel}</text>
+      <text x={9} y={sy((lo + 1) / 2)} textAnchor="middle" fontSize={fs(11)} fill="var(--color-muted)" transform={`rotate(-90 9 ${sy((lo + 1) / 2)})`}>{yLabel}</text>
       {children}
     </svg>
   );
@@ -146,6 +149,7 @@ const STATE_ROW: Array<{ state: VerdictState; label: string; color: string }> = 
  * The register's tests do not share one measure, so no effect size is drawn: the dot says only what the rule decided.
  */
 export function ScoreboardChart({ tests }: { tests: ReadonlyArray<{ id: string; date: string; verdict: Verdict; name: string | null; claim: string }> }) {
+  const [svgRef, fs] = useTextUnits(320);
   if (!tests.length) return null;
   const days = tests.map((t) => Date.parse(`${t.date}T12:00:00Z`)).filter(Number.isFinite);
   const d0 = Math.min(...days);
@@ -161,11 +165,11 @@ export function ScoreboardChart({ tests }: { tests: ReadonlyArray<{ id: string; 
   const seen = new Map<string, number>();
   return (
     <figure className="rounded-lg border border-border p-2">
-      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Registered tests by day and verdict" className="h-auto w-full max-w-xl">
+      <svg ref={svgRef} viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Registered tests by day and verdict" className="h-auto w-full max-w-xl">
         {STATE_ROW.map((r, k) => (
           <g key={r.state}>
             <line x1={left} x2={width - 10} y1={top + k * rowH + rowH / 2} y2={top + k * rowH + rowH / 2} stroke="var(--color-border)" strokeWidth={0.5} />
-            <text x={left - 4} y={top + k * rowH + rowH / 2 + 3} textAnchor="end" fontSize={8} fill="var(--color-muted)">{r.label}</text>
+            <text x={left - 4} y={top + k * rowH + rowH / 2 + 3} textAnchor="end" fontSize={fs(10)} fill="var(--color-muted)">{r.label}</text>
           </g>
         ))}
         {tests.map((t) => {
@@ -184,8 +188,8 @@ export function ScoreboardChart({ tests }: { tests: ReadonlyArray<{ id: string; 
             </a>
           );
         })}
-        <text x={left} y={height - 4} fontSize={8} fill="var(--color-muted)">{new Date(d0).toISOString().slice(0, 10)}</text>
-        <text x={width - 10} y={height - 4} textAnchor="end" fontSize={8} fill="var(--color-muted)">{new Date(d1).toISOString().slice(0, 10)}</text>
+        <text x={left} y={height - 4} fontSize={fs(11)} fill="var(--color-muted)">{new Date(d0).toISOString().slice(0, 10)}</text>
+        <text x={width - 10} y={height - 4} textAnchor="end" fontSize={fs(11)} fill="var(--color-muted)">{new Date(d1).toISOString().slice(0, 10)}</text>
       </svg>
       <Fold summary="How to read this" hint="method">
         <p className="text-xs">

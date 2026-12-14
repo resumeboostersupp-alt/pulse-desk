@@ -277,3 +277,25 @@ export function KitLine({
     </div>
   );
 }
+
+/**
+ * Text in a viewBox-scaled SVG shrinks with the chart: 8 units in a 320-wide box drew 6 px text on a 375 px phone.
+ * This reads the drawn width and gives the units for a wanted pixel size, so labels stay readable at every width.
+ *   const [ref, fs] = useTextUnits(320);  <svg ref={ref} viewBox="0 0 320 240"> <text fontSize={fs(11)}>
+ */
+export function useTextUnits(viewBoxWidth: number): [RefObject<SVGSVGElement | null>, (px: number) => number] {
+  const ref = useRef<SVGSVGElement | null>(null);
+  const [drawn, setDrawn] = useState(viewBoxWidth);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver((e) => {
+      const w = e[0]?.contentRect.width ?? 0;
+      if (w > 0) setDrawn(w);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const k = viewBoxWidth / Math.max(1, drawn);
+  return [ref, (px: number) => Number((px * k).toFixed(2))];
+}
