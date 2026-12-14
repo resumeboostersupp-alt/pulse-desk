@@ -5,6 +5,7 @@
 // challenge) pauses that host for these reads until the next UTC day; no other host is asked instead.
 import { createServerFn } from "@tanstack/react-start";
 import { ADDED_FX } from "@/lib/market-lists";
+import { yahooFxSymbol } from "@/lib/market-address";
 import {
   SPAN_SPEC,
   badPrintCount,
@@ -73,7 +74,7 @@ async function getJson(url: string, ms = 12000): Promise<unknown> {
 const FX_YAHOO = new Map(ADDED_FX.map((c) => [c.id, c.yahoo]));
 /** The Yahoo symbol a market's chart reads, the same mapping as the daily chart's loadSeries (coins read Coinbase, not Yahoo). */
 function yahooSymbol(id: string, kind: MarketKind): string {
-  return kind === "fx" ? (FX_YAHOO.get(id) ?? `${id}=X`) : id;
+  return kind === "fx" ? yahooFxSymbol(id, FX_YAHOO) : id;
 }
 
 async function readYahoo(id: string, kind: MarketKind, span: IntradaySpan, now: number): Promise<IntradaySeries> {
