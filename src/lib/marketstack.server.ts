@@ -322,12 +322,12 @@ async function recount(sql: Sql, s: State): Promise<void> {
   const [r] = await sql<{ todo: number; stored: number; empty: number; failed: number; free: number; extra: number }>`
     select count(*) filter (where hist_status = 'todo')::int as todo, count(*) filter (where hist_status = 'stored')::int as stored,
            count(*) filter (where hist_status = 'empty')::int as empty, count(*) filter (where hist_status = 'failed')::int as failed,
-           count(*) filter (where free_daily and rank > 0)::int as free, count(*) filter (where rank > 0)::int as extra
+           count(*) filter (where free_daily and rank > 0)::int as free, count(*) filter (where rank > 0 and not free_daily)::int as extra
     from marketstack_queue where rank < 1000000`;
   if (!r) return;
   s.queue.histTodo = Number(r.todo);
   // Listings the catch-up rotation asks for: those no free source prices daily (all of them until the universe step has run).
-  s.queue.rotate = Number(r.free) > 0 ? Math.max(0, Number(r.extra) - Number(r.free)) : null;
+  s.queue.rotate = Number(r.free) > 0 ? Number(r.extra) : null;
   s.history = { ...s.history, stored: Number(r.stored), empty: Number(r.empty), failed: Number(r.failed) };
 }
 
@@ -359,7 +359,7 @@ export async function buildQueue(sql: Sql, s: State, deps: MsDeps = {}): Promise
     const symbol = toMs(e.symbol);
     if (!cleanSymbol(symbol) || taken.has(symbol)) continue;
     taken.add(symbol);
-    extras.push({ symbol, ms: e.venue === "otc" ? askForms(symbol, "us")[0] : e.ms_symbol.toUpperCase(), scope: e.venue === "otc" ? "us" : "world", kind: "s", etf: false, site: false, rank: ranked.length + extras.length + 1 });
+    extras.push({ symbol, ms: askForms(symbol, e.venue === "otc" ? "us" : "world")[0], scope: e.venue === "otc" ? "us" : "world", kind: "s", etf: false, site: false, rank: ranked.length + extras.length + 1 });
   }
   const all = [...world, ...ranked, ...extras];
   // In the statement below: a spelling that already brought a history is kept. A changed spelling takes back an
@@ -937,6 +937,8 @@ export async function runMarketstack(sql: Sql, opts: { until: number; source: st
   if (!findMarketstackKey(envOf(deps))) return { note: `marketstack not run: ${keyLine(envOf(deps)).text}`, state: s, requests: 0 };
   const holder = holderName(`marketstack ${opts.source}`, now());
   if (!(await claimRun(sql, { key: CLAIM_KEY, holder, staleMinutes: 7 }))) return { note: "marketstack waits: another pass holds it", state: s, requests: 0 };
+  // The rotation's size follows the universe step's marks (free_daily) as they change; one count, no outside request.
+  if (s.queue.builtAt) await recount(sql, s).catch(() => undefined);
   const c: Ctx = { sql, s, deps, budget: planBudget(s.plan, s.cost, s.queue), dayCap: await todayCap(sql, s.plan, now()), made: 0, units: 0, max: Math.max(0, opts.maxRequests ?? COLLECTOR_REQUESTS), lastAt: 0, rateHeaders: {} };
   const notes: string[] = [];
   try {
@@ -988,6 +990,8 @@ export async function probeMarketstack(sql: Sql, deps: MsDeps = {}): Promise<Pro
   const now = deps.now ?? Date.now;
   const key = keyLine(envOf(deps));
   const s = (await readState(sql)) ?? newState();
+  // The rotation's size follows the universe step's marks (free_daily) as they change; one count, no outside request.
+  if (s.queue.builtAt) await recount(sql, s).catch(() => undefined);
   const c: Ctx = { sql, s, deps, budget: planBudget(s.plan, s.cost, s.queue), dayCap: await todayCap(sql, s.plan, now()), made: 0, units: 0, max: PROBE_REQUESTS, lastAt: 0, rateHeaders: {} };
   const steps: ProbeStep[] = [];
   let halted: string | null = key.found ? null : key.text;
