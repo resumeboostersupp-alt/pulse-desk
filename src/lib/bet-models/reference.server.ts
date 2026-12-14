@@ -82,7 +82,7 @@ export type ModelBoard = {
   cross: CrossGap[];
   note: string;
 };
-type Live = ModelBoard & { refs: LiveRef[] };
+export type Live = ModelBoard & { refs: LiveRef[] };
 
 type MarkRow = { venue: string; id: string; source: string; day: string; at: unknown; event_id: string; event: string; outcome: string; url: string; chance: unknown; bid: unknown; ask: unknown; closes_at: unknown; source_as_of: string; fee_rate: unknown; change_day: unknown; change_hour: unknown; live_bid?: unknown; live_ask?: unknown; live_at?: unknown; bid_size: unknown; ask_size: unknown };
 
@@ -274,7 +274,7 @@ export async function runBetModels(sql: Sql, now = Date.now(), deps: ModelDeps =
   return note;
 }
 
-async function liveKept(sql: Sql): Promise<Live | null> {
+export async function liveKept(sql: Sql): Promise<Live | null> {
   const [row] = (await sql.query(`select value from kv where key = $1 and at > now() - interval '6 hours'`, [LIVE_KEY]).catch(() => [])) as Array<{ value: unknown }>;
   if (!row) return null;
   try {

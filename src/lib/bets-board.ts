@@ -219,9 +219,9 @@ export function subjectRows(rows: BoardBet[], q: { subject?: string | null; filt
 /** "Closes within" choices, in hours (0 = any), and "traded at least" choices, in dollars a day (0 = any). */
 export const WITHIN_HOURS = [0, 6, 24, 168, 720] as const;
 export const MIN_DOLLARS = [0, 1000, 10000, 100000] as const;
-export const SORTS = ["volume", "closing", "spread", "chance", "gap"] as const;
+export const SORTS = ["volume", "closing", "spread", "chance", "gap", "edge"] as const;
 export type BoardSort = (typeof SORTS)[number];
-export const SORT_NAMES: Record<BoardSort, string> = { volume: "Most traded", closing: "Closing soonest", spread: "Tightest spread", chance: "Clearest favourite", gap: "Widest gap to the other exchange" };
+export const SORT_NAMES: Record<BoardSort, string> = { volume: "Most traded", closing: "Closing soonest", spread: "Tightest spread", chance: "Clearest favourite", gap: "Widest gap to the other exchange", edge: "Largest edge after fees" };
 export type Narrow = { q?: string | null; within?: number | null; minDollars?: number | null };
 
 /** The words of a search, lower-cased; at most 8, each at most 40 characters. */
@@ -272,7 +272,7 @@ export function sortRows<T extends BoardBet>(rows: T[], sort: string | null | un
 
 // ------------------------------------------------------------------ the other exchange
 
-export type OtherSide = { venue: string; id: string; bid: number | null; ask: number | null; price: number | null; feeRate: number | null; url: string; seenAt: string | null };
+export type OtherSide = { venue: string; id: string; bid: number | null; ask: number | null; price: number | null; feeRate: number | null; url: string; seenAt: string | null; /** bets5: contracts resting at the best bid and ask, the close and the day's volume (absent from an older server). */ bidSize?: number | null; askSize?: number | null; closesAt?: string | null; volumeDay?: number | null };
 export type CrossGap = {
   /** This market's price less the other's, in points of chance. null without both prices. */
   gap: number | null;
