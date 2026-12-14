@@ -1,0 +1,56 @@
+name: Asset stance model check
+
+# The registered comparison of FinBERT-type and NLI stance readers for stocks, coins and commodities
+# (research/register.json 2026-12-14-sentiment4-asset-stance-model): runs the candidates whose licence allows it on the
+# 409 hand-labelled "about" pairs of data/fixtures/sentiment3-pairs.json, chooses on dev only and scores once on the
+# holdout and fresh pairs (scripts/sentiment4_asset.py). Reads nothing from the site and writes nothing to it; the result
+# is this run's summary and its "sentiment4-asset-eval" artifact. Free CPU (public repository); models cached.
+on:
+  push:
+    branches: [builder/sentiment4]
+    paths:
+      - .github/workflows/sentiment-asset-eval.yml
+      - scripts/sentiment4_asset.py
+      - scripts/sentiment4-asset-pairs.mjs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sentiment-asset-eval
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: scripts/sentiment4-requirements.txt
+      - name: Install the CPU model runtime
+        run: pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1 && pip install -r scripts/sentiment4-requirements.txt
+      - name: Restore the model files
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/huggingface
+          key: hf-sentiment4-asset-eval-v1
+      - name: Build the pairs (rule reader from the TypeScript cue tables)
+        run: node --experimental-strip-types scripts/sentiment4-asset-pairs.mjs sentiment4-asset-pairs.json
+      - name: Run the candidates, choose on dev, score once on holdout and fresh
+        run: python scripts/sentiment4_asset.py sentiment4-asset-pairs.json sentiment4-asset-result.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: sentiment4-asset-eval
+          path: |
+            sentiment4-asset-pairs.json
+            sentiment4-asset-result.json
+          retention-days: 30

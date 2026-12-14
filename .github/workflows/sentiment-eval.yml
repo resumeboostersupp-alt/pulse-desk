@@ -10,7 +10,10 @@ on:
     branches: [builder/sentiment4]
     paths:
       - .github/workflows/sentiment-eval.yml
-      - scripts/sentiment4*
+      - scripts/sentiment4_nli.py
+      - scripts/sentiment4-pairs.mjs
+      - scripts/sentiment4-select.mjs
+      - scripts/sentiment4-requirements.txt
       - src/lib/sentiment4/claim.ts
       - data/fixtures/betsmedia-stance.json
   workflow_dispatch:
