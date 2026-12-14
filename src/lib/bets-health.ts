@@ -44,6 +44,15 @@ export type VenuePicture = {
   waiting: number;
   waitingOverDay: number;
   oldestWaitHours: number | null;
+  /**
+   * Of `waiting`, the bets waiting on this site's grading (betsnext 2026-12-14): never asked though due for over an
+   * hour, or not asked again within an hour of their recheck time (bets-guard overdueSql). Target zero; any is a watch.
+   */
+  waitingOnUs?: number;
+  /** Of `waiting`, the bets asked in time that the exchange has not settled yet (in review, disputed, still trading). */
+  waitingOnExchange?: number;
+  /** How long ago the oldest bet waiting on us closed, in hours. */
+  oldestOnUsHours?: number | null;
   /** The daily record of prices (bet_marks): rows written today, and the last day anything was written. */
   marksToday: number;
   lastMarkDay: string | null;
@@ -200,8 +209,22 @@ export function venueFindings(p: BetsPicture, venue: Venue, clock: (iso: string)
     else if (v.closedListed / v.open > CLOSED_LISTED_WATCH_SHARE) add("closed", "watch", `${plural(v.closedListed, "bet")} on ${name} closed over a day ago but ${verb(v.closedListed, "is", "are")} still listed${asOf}.`, v.closedListed);
   }
 
-  // Grading of settled bets.
-  if (v.oldestWaitHours != null && v.oldestWaitHours > GRADE_WAIT_BROKEN_HOURS) {
+  // Grading of settled bets. betsnext 2026-12-14: when the picture carries the grading queue's memory, only the wait on
+  // this site is a fault (any bet past its recheck time by over an hour is a watch); bets the exchange has not settled
+  // yet are said apart, never as a fault. A picture without it (kept from before migration 0109) is judged as before.
+  if (v.waitingOnUs != null) {
+    const onUs = v.waitingOnUs;
+    const onThem = v.waitingOnExchange ?? Math.max(0, v.waiting - onUs);
+    const them = onThem ? `${plural(onThem, "closed bet")} ${verb(onThem, "waits", "wait")} on ${name} to settle (in review, disputed or still trading past ${onThem === 1 ? "its" : "their"} date)` : "";
+    const graded = v.gradedDay ? `${plural(v.gradedDay, "bet")} graded in the last day` : "none graded in the last day";
+    if (v.oldestOnUsHours != null && v.oldestOnUsHours > GRADE_WAIT_BROKEN_HOURS) {
+      add("grading", "broken", `${plural(onUs, "closed bet")} on ${name} ${verb(onUs, "waits", "wait")} on this site's grading, the oldest closed ${sinceWords(v.oldestOnUsHours * 60)} ago${them ? `; ${them}` : ""}.`, onUs);
+    } else if (onUs > 0) {
+      add("grading", "watch", `${plural(onUs, "closed bet")} on ${name} ${verb(onUs, "has", "have")} waited over an hour for this site to ask about ${onUs === 1 ? "its" : "their"} result; ${graded}${them ? `; ${them}` : ""}.`, onUs);
+    } else {
+      add("grading", "ok", `No ${name} bet waits on this site's grading; ${graded}${them ? `; ${them}` : ""}.`, v.gradedDay);
+    }
+  } else if (v.oldestWaitHours != null && v.oldestWaitHours > GRADE_WAIT_BROKEN_HOURS) {
     add("grading", "broken", `${plural(v.waiting, "closed bet")} on ${name} ${verb(v.waiting, "waits", "wait")} to be graded, the oldest for ${sinceWords(v.oldestWaitHours * 60)}: past the two weeks after which a bet the exchange reports no result for is written as void.`, v.waiting);
   } else if (v.waitingOverDay > 0) {
     add("grading", "watch", `${plural(v.waitingOverDay, "closed bet")} on ${name} ${v.waitingOverDay === 1 ? "has" : "have"} waited more than a day to be graded${v.gradedDay ? `; ${plural(v.gradedDay, "was", "were")} graded in the last day` : "; none was graded in the last day"}.`, v.waitingOverDay);

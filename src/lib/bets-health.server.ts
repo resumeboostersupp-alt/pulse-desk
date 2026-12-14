@@ -4,7 +4,7 @@
 // judge the picture are in src/lib/bets-health.ts.
 import type { Sql } from "@/lib/db";
 import { COUNTS_KEY_PREFIX, isKeptCounts, sumCounts } from "@/lib/exchange-pacer";
-import { parseKept, isCover, keptPause, keyHost, FIELD_RULE_SQL, BET_FIELDS_STATE_KEY, fieldsFresh, isBetFieldsState } from "@/lib/bets-guard";
+import { parseKept, isCover, keptPause, keyHost, overdueSql, FIELD_RULE_SQL, BET_FIELDS_STATE_KEY, fieldsFresh, isBetFieldsState } from "@/lib/bets-guard";
 import { VENUES, venueOfHost, type BetsPicture, type CollectorNote, type ObservationRow, type SourceRow, type Venue, type VenuePicture } from "@/lib/bets-health";
 
 /** How far back the grading queue is counted: past the two-week void rule and the broken line of fifteen days. */
@@ -55,6 +55,9 @@ const emptyVenue = (venue: Venue): VenuePicture => ({
   waiting: 0,
   waitingOverDay: 0,
   oldestWaitHours: null,
+  waitingOnUs: 0,
+  waitingOnExchange: 0,
+  oldestOnUsHours: null,
   marksToday: 0,
   lastMarkDay: null,
   askedToday: 0,
@@ -208,17 +211,29 @@ export async function betsPicture(sql: Sql): Promise<BetsPicture> {
       // the whole growing record on every health call; a wait longer than that is past the void rule many times over.
       rows(
         sql,
-        `select venue, count(*)::int as n, count(*) filter (where closed < now() - interval '1 day')::int as over_day, extract(epoch from (now() - min(closed))) / 3600 as oldest_hours
+        // betsnext 2026-12-14: the close is the live list's when the bet is still listed (as gradeBets reads it), so a
+        // Polymarket market whose end date moved later is no longer counted as waiting; and the wait is split by the
+        // grading queue's memory (bet_grade_checks): on us (never asked, or not asked again in time; alert after an
+        // hour) or on the exchange (asked in time, it has not settled the market yet).
+        `select t.venue, count(*)::int as n, count(*) filter (where t.closed < now() - interval '1 day')::int as over_day, extract(epoch from (now() - min(t.closed))) / 3600 as oldest_hours,
+           count(*) filter (where ${overdueSql("c", "t.closed")})::int as on_us,
+           count(*) filter (where c.asked_at is not null and not ${overdueSql("c", "t.closed")})::int as on_exchange,
+           extract(epoch from (now() - min(t.closed) filter (where ${overdueSql("c", "t.closed")}))) / 3600 as oldest_on_us_hours
          from (
-           select m.venue, m.id, min(m.closes_at) as closed
-           from (select venue, id, closes_at from bet_marks where closes_at > now() - interval '${WAIT_WINDOW_DAYS} days'
-                 union all select venue, id, closes_at from outside_marks where closes_at > now() - interval '${WAIT_WINDOW_DAYS} days'
-                 union all select venue, id, closes_at from bet_refs where closes_at > now() - interval '${WAIT_WINDOW_DAYS} days'
-                 union all select venue, id, closes_at from bet_ref_flags where closes_at > now() - interval '${WAIT_WINDOW_DAYS} days') m
-           where m.closes_at < now() - interval '2 hours'
-             and not exists (select 1 from bet_results r where r.venue = m.venue and r.id = m.id)
-           group by m.venue, m.id) t
-         group by venue`,
+           select g.venue, g.id, coalesce(b.closes_at, g.closed) as closed
+           from (
+             select m.venue, m.id, min(m.closes_at) as closed
+             from (select venue, id, closes_at from bet_marks where closes_at > now() - interval '${WAIT_WINDOW_DAYS} days'
+                   union all select venue, id, closes_at from outside_marks where closes_at > now() - interval '${WAIT_WINDOW_DAYS} days'
+                   union all select venue, id, closes_at from bet_refs where closes_at > now() - interval '${WAIT_WINDOW_DAYS} days'
+                   union all select venue, id, closes_at from bet_ref_flags where closes_at > now() - interval '${WAIT_WINDOW_DAYS} days') m
+             where m.closes_at < now() - interval '2 hours'
+               and not exists (select 1 from bet_results r where r.venue = m.venue and r.id = m.id)
+             group by m.venue, m.id) g
+           left join bets b on b.venue = g.venue and b.id = g.id) t
+         left join bet_grade_checks c on c.venue = t.venue and c.id = t.id
+         where t.closed < now() - interval '2 hours'
+         group by t.venue`,
       ),
       // Marks are written only for bets closing over six hours later, so every mark written today (and most of the
       // recent days') closes after yesterday: the closes_at index bounds the read without losing any of today's.
@@ -281,6 +296,9 @@ export async function betsPicture(sql: Sql): Promise<BetsPicture> {
       v.waiting = num(W.get(venue)?.n);
       v.waitingOverDay = num(W.get(venue)?.over_day);
       v.oldestWaitHours = numOrNull(W.get(venue)?.oldest_hours);
+      v.waitingOnUs = num(W.get(venue)?.on_us);
+      v.waitingOnExchange = num(W.get(venue)?.on_exchange);
+      v.oldestOnUsHours = numOrNull(W.get(venue)?.oldest_on_us_hours);
       v.marksToday = num(M.get(venue)?.today);
       v.lastMarkDay = strOrNull(M.get(venue)?.last);
       v.askedToday = num(S.get(venue)?.asked);
