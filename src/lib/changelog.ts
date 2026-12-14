@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "What holds up leads Proof and Today, failed readings are retired, and a weekly digest",
+    changes: [
+      { kind: "feature", text: "Proof opens on 'What holds up': only the readings whose registered test passed and whose live record is kept (ranges, the size of the next move, the big-move chance either way, earnings-window size, the weather correction), each with its backtest in the test's own words, its live record and the whole-register correction, or 'correction not yet computed'. One line says plainly that nothing holds up for which way a price goes. A live record that falls below its backtest says so." },
+      { kind: "feature", text: "Today starts with a three-line 'What holds up' strip linking to Proof." },
+      { kind: "model", text: "Retirement rule: a signal whose registered test failed is no longer shown as a lean. On every page's Signals strip it moves to a 'Retired' fold with its test link and no firing list, and Proof lists every retired reading with the pages it was on. Untested readings keep their untested badge." },
+      { kind: "feature", text: "A weekly digest is written every Sunday at 18:00 New York time and kept on Proof (earlier weeks one tap away): what held up and how many live grades it gained that week, the tests written down and their verdicts, readings newly retired, the chances graded that week, the accuracy and live checks, and what shipped. It is stored privately and never changed once written." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Fourth check of the buy signals: what the big-move model leans on, and catalysts against equally volatile stocks",
     changes: [
       { kind: "model", text: "Explosive tab, Today's 10: the big-move model was refitted without its earnings dates and, separately, without its short-selling inputs, on the same history (2026-12-14-m9-explosive4-earnings-short-ablation). Without the earnings dates it was measurably worse, so part of its history skill rests on report dates whose known-since time the history cannot check; without short selling nothing changed, so short-selling reasons are no longer given beside a stock. The method fold says both." },
