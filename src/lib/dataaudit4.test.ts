@@ -148,3 +148,32 @@ test("M1 standing rule: the backdrop's day change against the board's for the sa
   const later = new Map<string, ChangeSeen[]>([["^N225", [{ change: 0.021, at: at + 3 * 86_400_000, path: "a", basis: "board" }, { change: -0.0376, at, path: "b", basis: "day change" }]]]);
   assert.deepEqual(crossCheckChanges(later), []);
 });
+
+import { barBasis, withBoardBasis } from "./tab-extras.ts";
+
+// Rows and board quotes as the deployed Futures and Currencies tabs were given them on 2026-12-14 04:05Z (Actions run
+// 49211584477, artifact answers/futures.json.gz and fx.json.gz), cut to the fields used.
+const ZC = { id: "ZC=F", changes: { price: 443.75, lastAt: 1797221415000, d1: 0.03861907548273846, w1: 0.0011280315848842815, m1: -0.003928170594837299, y1: 0.028389339513325673, lo52: 402, hi52: 543, place52: 0.29609929078014185, closes: 502 }, closed: null };
+const BZD = { id: "USDBZD", changes: { price: 2.000200033187866, lastAt: 1797217298000, d1: 0.03176914691294974, w1: 0.03039307235445099, m1: 0.026582782349982015, y1: 0.01632151554550476, lo52: 1.9386119842529297, hi52: 2.000200033187866, place52: 1, closes: 516 }, closed: { price: 1.9386119842529297, lastAt: 1796947200000, d1: -0.0009652310411225606, w1: null, m1: null, y1: null, lo52: null, hi52: null, place52: null, closes: 515 } };
+const EUR = { id: "EURUSD", changes: { price: 1.0789813995361328, lastAt: 1797222044000, d1: 0.0025895641605560016, w1: -0.0029348539964665354, m1: -0.02356501204476147, y1: -0.08089127779353433, lo52: 1.0761945247650146, hi52: 1.2017642259597778, place52: 0.02219384727845788, closes: 516 }, closed: null };
+
+test("M14: a Futures/Currencies row whose bars jump at the last step (a contract roll, a bad history) shows the board's day change and no bar-based periods", () => {
+  // ZC=F: the bar before is the expired December contract (427.25); the board's change is against Friday's settlement
+  // of the same contract. Corn did not rise 3.86% overnight.
+  const zc = barBasis(ZC.changes as never, { price: 443.75, change: -0.000563063063063 });
+  assert.ok(Math.abs(zc.d1! - -0.000563063063063) < 1e-12, `d1 ${zc.d1}`);
+  assert.equal(zc.d1From, "board");
+  assert.equal(zc.w1, null);
+  assert.equal(zc.place52, null);
+  // USD/BZD is fixed at 2.00: Yahoo's daily history sits near 1.94, so every bar-based figure is wrong.
+  const [bzd] = withBoardBasis([BZD] as never[], [{ id: "USDBZD", kind: "fx", price: 2.0002, change: 0 }] as never[]) as Array<typeof BZD>;
+  assert.equal(bzd.changes.d1, 0);
+  assert.equal(bzd.changes.y1, null);
+  assert.equal(bzd.closed, null, "the last full day rests on the same history");
+  // EUR/USD: bars and board agree (0.26% vs 0.26%): untouched.
+  const eur = barBasis(EUR.changes as never, { price: 1.079, change: 0.0026 });
+  assert.equal(eur.d1, EUR.changes.d1);
+  assert.equal(eur.d1From, undefined);
+  // A live price alone (the old call) still only marks a bar far from the live price.
+  assert.equal(barBasis(EUR.changes as never, 1.2).barOff, true);
+});
