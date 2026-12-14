@@ -292,6 +292,18 @@ export const DATASETS: readonly Dataset[] = [
     usedBy: "the forward tests 2026-12-14-sentiment4-event-study and -asset-ic; the News signals card (counts, not tested yet)", source: "this site's stored news items and closes (sentiment4, 2026-12-14)",
   },
   {
+    id: "climate-reports", name: "Weather station climate reports", what: "Each settlement station's official daily high, low and rain from the Weather Service climate report, every issue kept, with NOAA's daily summaries for older days the report list no longer holds.",
+    tables: ["climate_reports", "climate_products", "climate_fills"], kv: ["climate-days:refused", "reader-ok:nws-cli"],
+    newest: "select max(read_at) as newest from climate_reports where source = 'cli'", rule: { kind: "hours", hours: 36 },
+    coverage: { sql: "select count(distinct station)::int as n, 8 as of from climate_reports where source = 'cli' and day >= current_date - 3", of: "the eight weather-desk stations with a report in the last three days" },
+    validity: [
+      { id: "impossible-temp", text: "highs below lows, or temperatures outside -60..130 F", sql: "select count(*)::int as bad from climate_reports where (high is not null and low is not null and high < low) or high > 130 or low < -60" },
+      { id: "future-day", text: "station-days after today", sql: "select count(*)::int as bad from climate_reports where day > current_date + 1" },
+      { id: "stuck-preliminary", text: "climate reports still preliminary three days after their day", sql: "select count(*)::int as bad from climate_reports where source = 'cli' and not final and day < current_date - 3", level: "amber" },
+    ],
+    usedBy: "Weather page station correction (21 days), Climate cards' recent-skill line and month-to-date rain; the crowd rows' corrected chance", source: "National Weather Service daily climate reports (api.weather.gov); NOAA NCEI daily summaries for gaps (weather switch, 2026-12-14)",
+  },
+  {
     id: "senate-votes", name: "Senate roll-call votes", what: "Every recorded U.S. Senate vote this session (result, tally, day), kept as one small copy.",
     tables: [], kv: ["feed:s2-senate-votes"], newest: kvAt("feed:s2-senate-votes"), rule: { kind: "hours", hours: 72 },
     usedBy: "bet cards: confirmation and bill questions (outside view, context only)", source: "www.senate.gov (Senate Legislative Information System; sources2, 2026-12-14)",
