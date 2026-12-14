@@ -313,7 +313,7 @@ export function firstMonthIdx(rows, months, cut, minMonths) {
   return months.length;
 }
 
-function shuffleWithinDate(rows, xs, seed) {
+export function shuffleWithinDate(rows, xs, seed) {
   const rnd = Q.mulberry32(seed);
   const out = xs.slice();
   const byDay = new Map();
@@ -330,7 +330,7 @@ function shuffleWithinDate(rows, xs, seed) {
   return out;
 }
 
-function frozenOf(last, features) {
+export function frozenOf(last, features) {
   if (!last) return null;
   const iso = last.iso ? E.thinIso(last.iso, 80) : null;
   return {
