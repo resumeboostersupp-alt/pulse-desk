@@ -7,6 +7,7 @@
 
 import { atr as wilderAtr } from "./indicators.ts";
 import { newYorkNow } from "./nyse-calendar.ts";
+import { ytdBars } from "./ticker-header.ts";
 
 export type DayBar = { t: number; c: number; h?: number; l?: number };
 
@@ -50,6 +51,16 @@ function mean(xs: readonly number[]): number {
  */
 export function yearBarsOf(kind: string | null | undefined): number {
   return kind === "crypto" ? 365 : kind === "fx" ? 260 : 252;
+}
+
+/**
+ * A chart span in bars for a market kind (dataaudit2 M8). The spans are named in calendar time (3M, 1Y …) and counted
+ * in stock sessions (60, 250); a coin has 365 daily bars a year and a currency about 260, so their spans are scaled:
+ * a coin's "1Y" was 250 bars, about eight months. YTD (-1) counts the bars since the year began (ticker-header ytdBars).
+ */
+export function spanBarsFor(span: number, bars: ReadonlyArray<{ t: number }>, kind: string | null | undefined): number {
+  if (span < 0) return ytdBars(bars);
+  return Math.round((span * yearBarsOf(kind)) / 252);
 }
 
 /** The label for a "52-week" window that may not have a full year of bars behind it. */

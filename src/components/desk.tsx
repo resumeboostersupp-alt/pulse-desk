@@ -1244,7 +1244,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
   const stats = useMemo(() => (series && selected && series.id === selected.id ? rangeStats(series.bars, livePrice, yearBarsOf(series.kind)) : null), [series, selected, livePrice]);
   const statYear = yearBarsOf(seriesHere?.kind);
   const statUnit = seriesHere?.kind === "crypto" ? "day" : "session";
-  const relWindow = useMemo(() => (seriesHere && benchBars ? relativeChange(seriesHere.bars, benchBars, spanBarsOf(span, seriesHere.bars)) : null), [seriesHere, benchBars, span]);
+  const relWindow = useMemo(() => (seriesHere && benchBars ? relativeChange(seriesHere.bars, benchBars, spanBarsOf(span, seriesHere.bars, seriesHere.kind)) : null), [seriesHere, benchBars, span]);
   // The ticker header (ticker-header.tsx): one store-only profile read per stock, and the compare-with market's bars.
   const tickerProfile = useTickerProfile(selected?.symbol, selected?.kind);
   const [compare, setCompare] = useState<{ id: string; kind: Quote["kind"] } | null>(null);

@@ -6,7 +6,7 @@ import { Area, Bar, Cell, ComposedChart, Customized, Line, ReferenceArea, Refere
 import { Fold } from "@/components/ui/fold";
 import { chartRows, hasOhlc, hasVolume, windowHighLow, type ChartBar, type ChartRow } from "@/lib/chart-rows";
 import { classicPivots, fibonacci, regime, volumeProfile } from "@/lib/indicators";
-import { relativeLine, yearBarsOf, yearWindowLabel } from "@/lib/desk-figures";
+import { relativeLine, spanBarsFor, yearBarsOf, yearWindowLabel } from "@/lib/desk-figures";
 import { pctPlace } from "@/lib/ordinal";
 import { loadPriceTargetView, type PriceTargetView } from "@/lib/price-target.functions";
 import { priceTargetResults as PT } from "@/lib/price-target-results";
@@ -45,8 +45,9 @@ export const YTD_SPAN = -1 as const;
 // "Max" is every daily bar the site reads: up to ten years (Yahoo's range=10y; Coinbase's history for some coins is shorter).
 const SPANS: ReadonlyArray<readonly [Span, string, string?]> = [[60, "3M"], [120, "6M"], [YTD_SPAN, "YTD", "Since the year began"], [250, "1Y"], [500, "2Y"], [1260, "5Y"], [2520, "Max", "All the daily history the site reads, up to 10 years"]];
 /** A span in bars for the loaded bars (YTD counts this year's bars). */
-export function spanBarsOf(span: Span, bars: ReadonlyArray<{ t: number }>): number {
-  return span === YTD_SPAN ? ytdBars(bars) : span;
+export function spanBarsOf(span: Span, bars: ReadonlyArray<{ t: number }>, kind?: string | null): number {
+  // Scaled to the kind's daily bars a year: a coin's 1Y is a year of coin days (dataaudit2 M8).
+  return span === YTD_SPAN ? ytdBars(bars) : spanBarsFor(span, bars, kind);
 }
 
 type OverlayId = "sma20" | "sma50" | "sma100" | "sma200" | "ema9" | "ema21" | "ema50" | "ema200" | "bollinger" | "donchian" | "vwap" | "ichimoku" | "pivots" | "fib" | "hl52" | "vprofile";
@@ -176,7 +177,7 @@ export function PriceChart({
   compare?: { bars: readonly ChartBar[]; label: string } | null;
 }) {
   const [on, setOn] = useState<Set<OverlayId>>(() => new Set<OverlayId>(["sma20", "sma50"]));
-  const span = spanBarsOf(spanIn, bars);
+  const span = spanBarsOf(spanIn, bars, kind);
   const [pane, setPane] = useState<PaneId | null>(kind === "crypto" ? "cvd" : null);
   const [log, setLog] = useState(false);
   const [candles, setCandles] = useState(true);

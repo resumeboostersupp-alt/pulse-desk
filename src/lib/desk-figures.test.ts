@@ -154,3 +154,14 @@ test("dataaudit2 W6: the 'Typical daily swing (ATR)' tile is the same Wilder ATR
   assert.ok(Math.abs(s.atr! - want) < 1e-12, `tile ${s.atr} vs pane ${want} (the simple mean of the last 14 read 3.00%)`);
   assert.ok(Math.abs(s.atr! - 0.0229) < 0.0005);
 });
+
+test("dataaudit2 M8: chart spans are calendar spans, so a coin's 1Y is a year of its daily bars, not 250 of them", async () => {
+  const { spanBarsFor } = await import("./desk-figures.ts");
+  const days = (n: number) => Array.from({ length: n }, (_, i) => ({ t: Date.UTC(2025, 0, 1) + i * DAY }));
+  assert.equal(spanBarsFor(250, days(800), "equity"), 250);
+  assert.equal(spanBarsFor(250, days(800), "futures"), 250);
+  assert.equal(spanBarsFor(250, days(800), "crypto"), 362, "250 of 252 sessions a year, in coin days");
+  assert.equal(spanBarsFor(60, days(800), "crypto"), 87);
+  assert.equal(spanBarsFor(60, days(800), "fx"), 62);
+  assert.equal(spanBarsFor(-1, days(800), "crypto"), spanBarsFor(-1, days(800), "equity"), "YTD counts the bars themselves");
+});
