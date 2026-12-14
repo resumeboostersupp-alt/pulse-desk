@@ -11,7 +11,7 @@
 // "stocks", slot = the session; on conflict nothing is rewritten). Not graded here: the grader is its own job.
 import type { Sql } from "../db.ts";
 import { toMs } from "../marketstack.ts";
-import { COMPOSITE_ID, RULE, INDICATOR_RULE_NAME, boardRuleNote, cardReading, factsOf, recordPasses, indicatorRule, signalRank, type DayBar, type Reading, type SignalLite } from "./asset-signal.ts";
+import { COMPOSITE_ID, RULE, INDICATOR_RULE_NAME, cardReading, verdictOf, verdictRank, type VerdictCode, factsOf, recordPasses, indicatorRule, type DayBar, type Reading, type SignalLite } from "./asset-signal.ts";
 import { BOARD_MARKET_RULES, boardRuleRecord } from "./records.ts";
 
 export const TODAY_KEY = "signals1-today";
@@ -35,8 +35,9 @@ export type TodayView = {
   counts: Record<Reading, number>;
   /** Board rules (tested) that fired today and how many stocks each named. */
   boardAt: string | null;
-  /** Every read stock: [reading, rank score] by symbol (the list columns sort on it). */
-  all: Record<string, [Reading, number]>;
+  /** Every read stock: [reading, rank score, verdict code] by symbol (the list columns sort on it; the code is stage 3's
+   * BUY / NOT A BUY, see VerdictCode; absent in views stored before stage 3). */
+  all: Record<string, [Reading, number, VerdictCode?]>;
   /** The strongest of each reading, in full. */
   top: SignalLite[];
   /** Coins and futures (from ASSETS_KEY), when stored. */
@@ -111,6 +112,7 @@ export async function collectSignalsToday(sql: Sql, opts: Opts = {}): Promise<st
   const all: TodayView["all"] = {};
   const full: SignalLite[] = [];
   const counts: Record<Reading, number> = { buy: 0, watch: 0, none: 0, sell: 0 };
+  const buys = { strong: 0, weak: 0 };
   for (const [s, f0] of first) {
     const ser = union.series.get(s)!;
     const f = vols.has(s) ? factsOf(barsOf(ser, vols.get(s)), "equity", spy) : f0;
@@ -124,8 +126,10 @@ export async function collectSignalsToday(sql: Sql, opts: Opts = {}): Promise<st
     const passing = firing.filter((f) => recordPasses(f.record)).length;
     const score = card.reading === "buy" && passing ? 0.9 + Math.min(0.09, passing / 100) : card.reading === "buy" ? Math.min(0.89, rule?.score ?? 0) : card.reading === "watch" && !rule ? firing.length : rule?.score ?? 0;
     counts[card.reading]++;
-    all[s] = [card.reading, round(signalRank(card.reading, score) ?? 0)];
-    full.push({ s, n: names.get(s) ?? s, r: card.reading, score: round(score), why: card.sentence, rule: card.ruleName, tested: recordPasses(card.record), note: `${card.ruleName === INDICATOR_RULE_NAME ? "Indicator rule" : card.ruleName} · ${recordPasses(card.record) ? `tested: ${card.record.verdict}` : boardRuleNote(card.record)}`, close: f.close, day });
+    const v = verdictOf(card, rule, f);
+    if (v.buy) buys[v.strength === "strong" ? "strong" : "weak"]++;
+    all[s] = [card.reading, round(verdictRank(v.code, card.reading, score) ?? 0), v.code];
+    full.push({ s, n: names.get(s) ?? s, r: card.reading, score: round(score), why: card.sentence, rule: card.ruleName, tested: recordPasses(card.record), note: `${card.ruleName === INDICATOR_RULE_NAME ? "Indicator rule" : card.ruleName} · ${v.honesty}`, close: f.close, day, v: v.code, reason: v.reason });
   }
   const strongest = (r: Reading) => full.filter((x) => x.r === r).sort((a, b) => (all[b.s]?.[1] ?? 0) - (all[a.s]?.[1] ?? 0) || a.s.localeCompare(b.s)).slice(0, TOP);
   const [assetsRow] = await sql<{ value: unknown }>`select value from kv where key = ${ASSETS_KEY}`;
@@ -159,7 +163,7 @@ export async function collectSignalsToday(sql: Sql, opts: Opts = {}): Promise<st
       on conflict (kind, subject, slot) do nothing returning id`;
     recorded = got.length ? `; forward record written (${rows.length} stocks)` : "; forward record already written";
   }
-  return `signals today ${day}: ${full.length} of ${union.series.size} stocks read (${counts.buy} buy, ${counts.watch} watch, ${counts.none} no signal, ${counts.sell} sell); ${vols.size} with stored volume near their high; ${firedBy.size} named by a tested board rule${recorded}`;
+  return `signals today ${day}: ${full.length} of ${union.series.size} stocks read (${counts.buy} buy, ${counts.watch} watch, ${counts.none} no signal, ${counts.sell} sell; BUY ${buys.strong} strong, ${buys.weak} weak); ${vols.size} with stored volume near their high; ${firedBy.size} named by a tested board rule${recorded}`;
 }
 
 /** The page's one read. */

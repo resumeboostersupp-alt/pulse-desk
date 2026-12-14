@@ -54,6 +54,8 @@ export type Facts = {
   crossAgo: number | null;
   rsi: number | null;
   macdUp: boolean | null;
+  /** (MACD line - signal line) / close, for the BUY strength margin; null when not read (older stored facts). */
+  macdGap?: number | null;
   macdCross: { dir: "up" | "down"; day: string } | null;
   macdCrossAgo: number | null;
   /** Last session's volume over the mean of the 20 before it; null when volume is not read for this kind. */
@@ -200,6 +202,7 @@ export function factsOf(input: readonly DayBar[], kind: MarketKind, bench: reado
     crossAgo,
     rsi: r[t],
     macdUp,
+    macdGap: mLine == null || mSig == null || !(close > 0) ? null : (mLine - mSig) / close,
     macdCross,
     macdCrossAgo,
     volRatio,
@@ -416,7 +419,11 @@ export function signalRank(reading: Reading | null | undefined, score = 0): numb
 
 /** The compact form a stored view keeps per market (the list column and the Today strip read it). */
 /** `tested`: the reading's own rule has a passing judged record (recordPasses). `note`: that rule's record in a few words. */
-export type SignalLite = { s: string; n: string; r: Reading; score: number; why: string; rule: string; tested: boolean; note?: string; close: number; day: string };
+export type SignalLite = {
+  s: string; n: string; r: Reading; score: number; why: string; rule: string; tested: boolean; note?: string; close: number; day: string;
+  /** stage 3: the binary verdict code (VerdictCode) and its one short reason. Absent on rows stored before stage 3. */
+  v?: VerdictCode; reason?: string;
+};
 
 // ------------------------------------------------------------------------------------- coins and futures, stored
 
@@ -448,7 +455,119 @@ export function assetSignalRows(day: string, reads: ReadonlyArray<{ id: string; 
     const rule = indicatorRule(f, r.s1.bars);
     if (!rule) continue;
     const card = cardReading(rule, []);
-    out.push({ s: r.id, n: r.name, r: card.reading, score: Math.round(rule.score * 1e4) / 1e4, why: card.sentence, rule: card.ruleName, tested: false, note: "Indicator rule · not tested yet", close: r.close, day: r.barDay || day });
+    const v = verdictOf(card, rule, f);
+    out.push({ s: r.id, n: r.name, r: card.reading, score: Math.round(rule.score * 1e4) / 1e4, why: card.sentence, rule: card.ruleName, tested: false, note: v.honesty, close: r.close, day: r.barDay || day, v: v.code, reason: v.reason });
   }
   return out;
+}
+
+// ------------------------------------------------------------------------------------------------ the binary verdict
+//
+// stage 3 (owner, 2026-12-14: "You need To clearly indicate if something is a buy or not"). Display only: the register
+// entry and the rule above do not change. Every card reading maps to exactly one of BUY or NOT A BUY.
+//   BUY        the card reads Buy: the indicator rule says Buy, or a board rule with a passing tested record fired, and
+//              no Sell disagrees (cardReading already turns a disagreement into Watch).
+//   NOT A BUY  everything else, with one short reason.
+// The strength word: "strong" when every buy condition holds by the margins below, otherwise "weak".
+
+/** How far past each buy condition "strong" needs. Fixed here and tested; display only. */
+export const STRONG_MARGIN = {
+  /** close at least 2% above its 50-day average, and the 50-day at least 2% above the 200-day. */
+  aboveSma: 0.02,
+  /** MACD line above its signal by at least 0.2% of the price. */
+  macdGap: 0.002,
+  /** RSI at least 5 points inside the 40-70 band (45-65). */
+  rsiInside: 5,
+  /** At least 5 points stronger than SPY over 3 months. */
+  rel3m: 0.05,
+} as const;
+
+/** Whether every indicator buy condition holds by its margin. Missing facts are never strong. */
+export function strongBuy(f: Facts | null | undefined): boolean {
+  if (!f || f.sma50 == null || f.sma200 == null || f.rsi == null || f.rel3m == null || f.macdGap == null) return false;
+  const m = STRONG_MARGIN;
+  return (
+    f.close >= f.sma50 * (1 + m.aboveSma) &&
+    f.sma50 >= f.sma200 * (1 + m.aboveSma) &&
+    f.macdGap >= m.macdGap &&
+    f.rsi >= RULE.rsiBuy[0] + m.rsiInside &&
+    f.rsi <= RULE.rsiBuy[1] - m.rsiInside &&
+    f.rel3m >= m.rel3m
+  );
+}
+
+/**
+ * One number per market for lists and stored views: 2 strong BUY, 1 weak BUY; NOT A BUY as a negative reason code:
+ * -1 sell signal, -2 rules disagree, -3 watch, -4 tested rule with no edge, -5 rule not tested yet, -6 no signal,
+ * -7 not enough data.
+ */
+export type VerdictCode = 2 | 1 | -1 | -2 | -3 | -4 | -5 | -6 | -7;
+export const REASON_WORDS: Record<number, string> = {
+  [-1]: "Sell signal",
+  [-2]: "rules disagree",
+  [-3]: "watch",
+  [-4]: "tested rule with no edge",
+  [-5]: "rule picked it, not tested yet",
+  [-6]: "no signal",
+  [-7]: "not enough data",
+};
+export const isBuyCode = (v: number | null | undefined): boolean => v === 1 || v === 2;
+
+export type Verdict = {
+  buy: boolean;
+  word: "BUY" | "NOT A BUY";
+  strength: "strong" | "weak" | null;
+  code: VerdictCode;
+  /** NOT A BUY: one short reason ("Sell signal", "watch: MACD crossed 2 days ago"); BUY: "" . */
+  reason: string;
+  /** The finer reading, kept as a small second line. */
+  reading: Reading;
+  /** One small honesty line: the record of the rule behind the verdict. */
+  honesty: string;
+};
+
+/** The first watch condition, in a few words ("MACD crossed 2 days ago"). */
+export function watchShort(f: Facts): string | null {
+  const ago = (n: number) => (n === 0 ? "today" : n === 1 ? "1 day ago" : `${n} days ago`);
+  if (f.macdCross && f.macdCrossAgo != null && f.macdCrossAgo < RULE.macdCrossLookback) return `MACD crossed ${ago(f.macdCrossAgo)}`;
+  if (f.cross && f.crossAgo != null && f.crossAgo < RULE.crossLookback) return `${f.cross.kind} cross ${ago(f.crossAgo)}`;
+  if (f.rsi != null && f.rsi < RULE.rsiLow) return `RSI ${f.rsi.toFixed(0)}, oversold`;
+  if (f.rsi != null && f.rsi > RULE.rsiHigh) return `RSI ${f.rsi.toFixed(0)}, overbought`;
+  if (f.fromHigh != null && f.fromHigh >= -RULE.nearHigh && f.volRatio != null && f.volRatio >= RULE.heavyVolume) return "near its 52-week high on heavy volume";
+  return null;
+}
+
+/** The date the indicator rule is first judged at the latest (register 2026-12-14-signals1-indicator-rule-forward). */
+export const INDICATOR_JUDGED_BY = "2027-06-30";
+
+export function honestyLine(r: RuleRecord): string {
+  if (!r.tested) return r.registerId === COMPOSITE_ID ? `Rule not tested yet · judged by ${INDICATOR_JUDGED_BY}` : "Rule not tested yet";
+  return `Tested: ${r.verdict}${r.cases ? `, ${r.cases}` : ""}`;
+}
+
+/** The binary verdict for a card reading. `rule` and `facts` give the strength and the watch reason. */
+export function verdictOf(card: CardReading, rule: RuleReading | null, facts: Facts | null): Verdict {
+  const honesty = honestyLine(card.record);
+  if (card.reading === "buy") {
+    const strong = rule?.reading === "buy" && strongBuy(facts);
+    return { buy: true, word: "BUY", strength: strong ? "strong" : "weak", code: strong ? 2 : 1, reason: "", reading: "buy", honesty };
+  }
+  const not = (code: VerdictCode, reason = REASON_WORDS[code]): Verdict => ({ buy: false, word: "NOT A BUY", strength: null, code, reason, reading: card.reading, honesty });
+  if (card.reading === "sell") return not(-1);
+  if (card.reading === "watch") {
+    if (/^Rules disagree/.test(card.sentence)) return not(-2);
+    if (card.ruleName !== INDICATOR_RULE_NAME) return card.record.tested ? not(-4, `tested rule with ${card.record.verdict}`) : not(-5);
+    const w = facts ? watchShort(facts) : null;
+    return not(-3, w ? `watch: ${w}` : "watch");
+  }
+  return rule ? not(-6) : not(-7);
+}
+
+/** Sort rank for lists: strong BUY, then weak BUY (each by score), then NOT A BUY (watch, no signal, sell). */
+export function verdictRank(code: number | null | undefined, reading: Reading | null | undefined, score = 0): number | null {
+  if (code == null && !reading) return null;
+  const s = Math.max(-0.99, Math.min(0.99, Number.isFinite(score) ? score : 0));
+  if (code === 2) return 5 + s;
+  if (code === 1 || (code == null && reading === "buy")) return 4 + s;
+  return signalRank(reading === "buy" ? "watch" : reading, score);
 }

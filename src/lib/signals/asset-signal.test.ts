@@ -6,7 +6,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   COMPOSITE_ID, INDICATOR_TEST_ID, RULE, assetSignalRows, recordPasses, returnOver, storedFactsOf, cardReading, chipsOf, factsOf, indicatorRead, indicatorRule, recordLine, signalRank, untested,
-  type DayBar,
+  STRONG_MARGIN, isBuyCode, strongBuy, verdictOf, verdictRank,
+  type DayBar, type Facts,
 } from "./asset-signal.ts";
 import { BOARD_MARKET_RULES, boardRuleRecord, chipRecord } from "./records.ts";
 
@@ -195,4 +196,83 @@ test("stage 2: a coin's strength against SPY is measured over the coin's own 91 
   assert.equal(rows[0].r, indicatorRule({ ...coinStored.facts, benchRet3m: 0, rel3m: coinStored.facts.ret3m }, coinStored.bars)!.reading);
   // With no SPY closes stored, the rule is not read rather than compared with nothing.
   assert.equal(assetSignalRows(coin.at(-1)!.day, [{ id: "ABC-USD", name: "Coin", kind: "crypto", barDay: coin.at(-1)!.day, close: 1, s1: coinStored }]).length, 0);
+});
+
+// ------------------------------------------------------------------ stage 3: BUY or NOT A BUY (display only)
+
+const baseFacts = (o: Partial<Facts> = {}): Facts => ({
+  close: 110, sma50: 105, sma200: 100, trend: "up", cross: null, crossAgo: null, rsi: 55, macdUp: true, macdGap: 0.005,
+  macdCross: null, macdCrossAgo: null, volRatio: null, volumeWhy: null, dayUp: true, high52: 120, low52: 80, fromHigh: -0.08, fromLow: 0.37,
+  ret3m: 0.15, benchRet3m: 0.03, rel3m: 0.12, ...o,
+});
+
+test("stage 3: every combination of rule reading, board rules and facts maps to exactly one of BUY or NOT A BUY", () => {
+  const htf = boardRuleRecord("breakout-htf-stocks")!;
+  const noEdge = { id: "breakout-htf-stocks", ...htf };
+  const unt = { id: "u", name: "An untested rule", record: untested("x", "5 trading days") };
+  const pass = { id: "p", name: "A passing rule", record: { ...htf.record, verdict: "real edge after costs", cases: "812 cases" } };
+  const rules = [null, ...(["buy", "watch", "none", "sell"] as const).map((r) => ({ reading: r, why: "w.", score: 0.1 }))];
+  const firings = [[], [noEdge], [unt], [pass], [pass, noEdge], [noEdge, unt]];
+  const factsSet = [null, baseFacts(), baseFacts({ rsi: 68, macdGap: 0.0005 }), baseFacts({ macdCross: { dir: "up", day: "2026-12-12" }, macdCrossAgo: 2 })];
+  let n = 0;
+  for (const rule of rules) for (const firing of firings) for (const f of factsSet) {
+    const card = cardReading(rule, firing);
+    const v = verdictOf(card, rule, f);
+    n++;
+    assert.ok(v.word === "BUY" || v.word === "NOT A BUY");
+    assert.equal(v.buy, v.word === "BUY");
+    assert.equal(isBuyCode(v.code), v.buy);
+    // BUY exactly when the indicator rule says Buy or a passing rule fires, and no Sell disagrees.
+    const expectBuy = (rule?.reading === "buy" || firing.some((x) => recordPasses(x.record))) && rule?.reading !== "sell";
+    assert.equal(v.buy, expectBuy, `${rule?.reading} ${firing.map((x) => x.id)} `);
+    if (v.buy) {
+      assert.ok(v.strength === "strong" || v.strength === "weak");
+      assert.equal(v.reason, "");
+    } else {
+      assert.equal(v.strength, null);
+      assert.ok(v.reason.length > 0 && v.reason.length <= 40, v.reason);
+    }
+    assert.ok(v.honesty.length > 0, "the honesty line is never empty");
+  }
+  assert.equal(n, 5 * 6 * 4);
+});
+
+test("stage 3: the short reasons and honesty lines", () => {
+  const htf = boardRuleRecord("breakout-htf-stocks")!;
+  const noEdge = [{ id: "breakout-htf-stocks", ...htf }];
+  const pass = [{ id: "p", name: "A passing rule", record: { ...htf.record, verdict: "real edge after costs", cases: "812 cases" } }];
+  const sell = { reading: "sell" as const, why: "s.", score: 0.1 };
+  const watch = { reading: "watch" as const, why: "w.", score: 1 };
+  assert.equal(verdictOf(cardReading(sell, []), sell, baseFacts()).reason, "Sell signal");
+  assert.equal(verdictOf(cardReading(sell, pass), sell, baseFacts()).reason, "rules disagree");
+  assert.equal(verdictOf(cardReading(null, noEdge), null, null).reason, "tested rule with no edge");
+  assert.equal(verdictOf(cardReading(null, [{ id: "u", name: "U", record: untested("x", "5 days") }]), null, null).reason, "rule picked it, not tested yet");
+  const mc = baseFacts({ macdCross: { dir: "up", day: "2026-12-12" }, macdCrossAgo: 2 });
+  assert.equal(verdictOf(cardReading(watch, []), watch, mc).reason, "watch: MACD crossed 2 days ago");
+  assert.equal(verdictOf(cardReading(null, []), null, null).reason, "not enough data");
+  assert.equal(verdictOf(cardReading({ reading: "none", why: "n.", score: 0 }, []), { reading: "none", why: "n.", score: 0 }, baseFacts()).reason, "no signal");
+  const buy = { reading: "buy" as const, why: "b.", score: 0.1 };
+  assert.equal(verdictOf(cardReading(buy, []), buy, baseFacts()).honesty, "Rule not tested yet · judged by 2027-06-30");
+  assert.equal(verdictOf(cardReading(buy, pass), buy, baseFacts()).honesty, "Tested: real edge after costs, 812 cases");
+  // A passing board rule alone is a BUY, weak: the strength margins belong to the indicator rule's conditions.
+  assert.equal(verdictOf(cardReading(null, pass), null, baseFacts()).strength, "weak");
+  assert.equal(verdictOf(cardReading(buy, pass), buy, baseFacts()).strength, "strong");
+});
+
+test("stage 3: strong needs every buy condition past its margin; each one short of it reads weak", () => {
+  const m = STRONG_MARGIN;
+  assert.deepEqual(m, { aboveSma: 0.02, macdGap: 0.002, rsiInside: 5, rel3m: 0.05 });
+  const edge = baseFacts({ close: 102 * 1.02, sma50: 102, sma200: 100, macdGap: 0.002, rsi: 45, rel3m: 0.05 });
+  assert.equal(strongBuy(edge), true, "exactly at every margin is strong");
+  assert.equal(strongBuy({ ...edge, rsi: 65 }), true);
+  for (const short of [{ close: 102 * 1.019 }, { sma50: 101.99 * 1 + 0, sma200: 100.1 }, { macdGap: 0.0019 }, { rsi: 44.9 }, { rsi: 65.1 }, { rel3m: 0.049 }, { macdGap: null }] as Array<Partial<Facts>>)
+    assert.equal(strongBuy({ ...edge, ...short }), false, JSON.stringify(short));
+  assert.equal(strongBuy(null), false);
+});
+
+test("stage 3: the list sort puts strong BUY first, then weak BUY, then NOT A BUY; old stored rows still sort", () => {
+  const ranks = [verdictRank(2, "buy", 0.01)!, verdictRank(1, "buy", 0.5)!, verdictRank(-3, "watch", 3)!, verdictRank(-6, "none")!, verdictRank(-1, "sell", 0.2)!];
+  for (let i = 1; i < ranks.length; i++) assert.ok(ranks[i - 1] > ranks[i], String(ranks));
+  assert.ok(verdictRank(undefined, "buy", 0.2)! > verdictRank(undefined, "watch", 1)!);
+  assert.equal(verdictRank(undefined, null), null);
 });
