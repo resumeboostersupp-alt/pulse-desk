@@ -58,6 +58,10 @@ answer carries the inputs to re-derive it): research/dataaudit4/inventory.md. Su
 | M9 | live › sectors | "today" pre-market / holiday | previous session's change, no date | with its session date | live-now.ts:247 | show the session date (b) |
 | M10 | commodities vs futures | 1-day change of one contract | daily-bar basis vs settlement basis can differ after the close | one basis | tab-extras.ts:73 vs futures-prior.ts | (b) after the Actions dump shows a real case |
 | M11 | holdings-together, windows, squeeze, macro meetings | "today" | UTC date between ~19:00 and 24:00 New York | New York date | UTC `toISOString().slice(0,10)` | (b) |
+| M13 | sources › Data status | GNews quota line | "185 requests ... of 100 (185%) — past 80% of the limit, watch" | over the limit | api-quotas.ts text only knew "past 80%" | "over the limit: the provider may refuse further requests" (a). The 185 a day itself is an operational finding: something asks GNews ~2x its free plan |
+| M14 | futures, fx, exploder | 1-day / 1-week / 1-month / 1-year / 52-week on rows whose daily bars jump at the last step | ZC=F +3.86% (board -0.06%), ZW=F +4.35%, KE=F +3.11%, HE=F +12.76%, BZ=F -1.07% (board +0.99%); USD/BZD +3.18% and USD/BSD +3.41% at their pegs; 29 of 61 futures and 32 of 56 currencies disagree with the board by more than 0.2 points at the same print | the board's change (exchange's previous close of the same contract/quote) | continuous =F bars mix contracts at a roll; Yahoo's daily history for exotic pairs sits ~3% off the live quote | barBasis/withBoardBasis: same print and > 0.5 point apart -> the board's day change, no bar-based periods, a note on the row (a) |
+| M15 | crypto › exchange board | "Gap between exchanges", "Widest gap" sort | HNT +2,404% (Binance: 1 trade of $28), TON +108%, PERP +869%, AST +1,822% ... 43 of 236 coins on both exchanges > 1% | not one market's price | stale print or another token under the same ticker | gap null with "thin" / "not the same market" (a) |
+| M3b | crypto | BTC/ETH and other Yahoo-priced coins' basis | labelled "24 hours" (BTC board -0.70%; Coinbase's own 24 h -1.74%) | since 00:00 UTC | the board prices them from Yahoo | day-basis.ts names each row's basis (a) |
 | M12 | congress | since-trade return across a split; amended filings | (E2, dataaudit3) | — | px_trade unadjusted | (c) |
 
 ## What this round adds to the check (stage a, then b)
@@ -77,3 +81,41 @@ answer carries the inputs to re-derive it): research/dataaudit4/inventory.md. Su
 Tolerances (per figure type): price vs price at the same read ±0.5% (stocks), ±1% (coins across venues, read
 seconds apart), one tick for bets (0.01); EOD close vs EOD close ±0.1% or one cent; change recomputed ±0.0005
 (0.05 points); probabilities exactly in 0..1; spreads/fees ±0.0001; dates not after now + 10 minutes.
+
+
+## Runs in Actions (deployed build 6ff213be throughout: none of this round's fixes is deployed yet)
+
+| Run | Check version | Pages | Figures recomputed | Wrong | To look at | Notes |
+|---|---|---|---|---|---|---|
+| 49210399230 (04:11Z) | dataaudit3 as merged | 47 | 250,614 | 0 | 6 | the 6 = No-side false alarm (M4) |
+| 49211584477 | + page text, answers kept | 47 | 313,834 | 34 | 2 | the 34 = page-text date rule too wide (a schedule, a release calendar, register ids): rule narrowed, tests from these lines; 2 minus zero (fixed) |
+| 49212391998 | + market pages, cross-source, second-source call | 53 | 406,004 | 0 | 3 | artifact refused a ":" file name (fixed) |
+| 49213053646 (04:5xZ) | all of stage a | 53 | 407,996 | 0 | 3 | 2 minus zero (fixed in the patch, not deployed), second sources HTTP 400 (route not deployed) |
+
+What "0 wrong" does NOT cover, said plainly: M14 (futures/currency rows whose bars jump) and M15 (exchange gap) were
+found by reading the kept answers against each other offline (research/dataaudit4/run2/answers), and their fixes are in
+the browser (the server answer keeps the raw bar figures because the explosive-direction forward recorder reads the
+same server rows: a scored input). So the check judges those through the page's own rule in unit tests, not on the
+deployed answers. The truth route's findings appear only after the merge.
+
+Offline cross-checks on the kept answers of run 2 (no host asked): dividends yT = ttm/p and yF = fwd/p on 581 rows: 0
+off. Options: 101 explorer premiums at the middle, 754 out-of-the-money distances, 709 vol/OI: 0 off (the unusual list's
+premium adds trades at their own prices, not re-derivable from the row: left out). Payroll changes: 0 off. Futures and
+Currencies rows against the board at the same print: 29 of 61 futures and 32 of 56 currencies more than 0.2 points
+apart (M14). Coinbase vs Binance: 43 of 236 coins more than 1% apart (M15). Coin board change vs Coinbase's own 24 h for
+Yahoo-priced coins: different bases (M3b).
+
+Still open (documented, not fixed):
+- M7 Polymarket day change is Gamma's own (its price basis is the middle below a 10-cent spread, ours below 20 cents):
+  same figure within the half-spread; left.
+- M9 Live sector "Day" pre-market is the last session's: the column's hover already says so; left.
+- M10 commodities vs futures 1-day: commodities rows matched the board (4 of 4) on 12-14; left.
+- M12 congress since-trade across splits (dataaudit3 E2) and possible amended-filing duplicates: needs split history
+  and a database read; blocked, 2026-12-14.
+- M6b a closed US market's page can show Alpaca's after-hours IEX print (AAPL 339.27 at 22:00Z Friday) as the price
+  beside the regular-session change measured on Yahoo's close (338.65): the after-hours line under it says so, but the
+  big figure and its % are two prints. Proposal for the next round: on a closed market the % beside the price is
+  measured on that same print.
+- E1 one base for every coin's day change: owner decision (dataaudit3).
+- The GNews count (185 in 24 h against a 100-a-day free plan) is an operational finding: something asks it twice its
+  allowance.
