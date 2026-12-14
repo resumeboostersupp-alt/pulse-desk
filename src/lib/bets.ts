@@ -166,6 +166,16 @@ export function kalshiSeriesRate(meta: { feeType?: string | null; feeMultiplier?
   return Math.round(0.07 * mult * 1e6) / 1e6;
 }
 
+/** Puts each Kalshi row's stored series rate on it (null: not read yet, or a fee shape not costed; 0.07 is assumed). Pure. */
+export function applySeriesFees<T extends { venue: string; id: string; eventId?: string | null; feeRate?: number | null }>(rows: T[], fees: Record<string, { r: number | null }>, seriesOf: (eventId: string, id: string) => string): T[] {
+  for (const b of rows) {
+    if (b.venue !== "kalshi") continue;
+    const r = fees[seriesOf(String(b.eventId ?? ""), b.id)]?.r;
+    b.feeRate = typeof r === "number" && Number.isFinite(r) ? r : null;
+  }
+  return rows;
+}
+
 export function kalshiOrderFee(price: number, contracts: number, rate = 0.07): number | null {
   if (!(price >= 0 && price <= 1) || !(contracts > 0) || !Number.isFinite(contracts) || !(rate >= 0)) return null;
   const cents = rate * contracts * price * (1 - price) * 100;

@@ -2,7 +2,7 @@
 // stores them so the site can search them. Read-only against both exchanges:
 // nothing here can place an order.
 import { playedSql } from "@/lib/game-day";
-import { rungOf, easierOf, type Rung, quoteOf, kalshiFee, kalshiOrderFee, fromKalshi, fromPolymarket, polymarketFeeRate, sureRecord, type Bet, type GradedMark, type SureBand } from "@/lib/bets";
+import { rungOf, easierOf, type Rung, quoteOf, kalshiFee, kalshiOrderFee, kalshiSeriesRate, applySeriesFees, fromKalshi, fromPolymarket, polymarketFeeRate, sureRecord, type Bet, type GradedMark, type SureBand } from "@/lib/bets";
 import type { Sql } from "@/lib/db";
 import { GAP_PAIRS_SQL } from "@/lib/bet-gap-sql";
 import { cashEarned, ruleFlags, rulesDiffer, walkPair, type Leg, type Level, type Step } from "@/lib/gap-math";
@@ -180,6 +180,55 @@ export async function readSeriesSources(sql: Sql, deadline: number): Promise<num
   }
 }
 
+/** kv key: each Kalshi series' published fee ({ r: rate or null, t: fee type, m: multiplier, at }), read by readSeriesFees. */
+export const SERIES_FEES_KEY = "kalshi-series-fees";
+/** A series' fee is read again after this many days; at most this many series are asked a run. */
+export const SERIES_FEES_RULE = { days: 7, perRun: 25, keep: 3000 } as const;
+type SeriesFee = { r: number | null; t: string; m: number | null; at: string };
+
+/** The stored series fees (empty when none). */
+export async function storedSeriesFees(sql: Sql): Promise<Record<string, SeriesFee>> {
+  const [row] = await sql<{ value: unknown }>`select value from kv where key = ${SERIES_FEES_KEY}`.catch(() => [] as Array<{ value: unknown }>);
+  return (parseKept(row?.value, (x): x is Record<string, SeriesFee> => x != null && typeof x === "object" && !Array.isArray(x)) ?? {}) as Record<string, SeriesFee>;
+}
+
+/**
+ * Kalshi's fee by series (dataaudit3 item 5; dataaudit2 M11): Kalshi charges 0.07 x p x (1 - p) times a multiplier
+ * each series publishes (its S&P 500 and Nasdaq-100 series 0.5, so 0.035), and some series charge nothing. Reads
+ * GET /series/{ticker} (the request readSeriesSources and the live gap check already make) for the series with open
+ * rows whose fee is not stored or is over a week old, the most traded first, SERIES_FEES_RULE.perRun a run; a refusal
+ * ends the step. The rate goes onto every row of the series at the next refresh (applySeriesFees). Never throws.
+ */
+export async function readSeriesFees(sql: Sql, deadline: number): Promise<number> {
+  try {
+    const { seriesOf } = await import("@/lib/best-bets");
+    const { parseSeriesMeta } = await import("@/lib/kalshi-sources");
+    const kept = await storedSeriesFees(sql);
+    const rows = (await sql.query(
+      `select event_id, min(id) as id, sum(coalesce(volume_day, 0)) as vol from bets where venue = 'kalshi' and (closes_at is null or closes_at > now()) group by event_id order by vol desc limit 2000`,
+    )) as Array<{ event_id: string | null; id: string }>;
+    const stale = Date.now() - SERIES_FEES_RULE.days * 86400_000;
+    const due = [...new Set(rows.map((r) => seriesOf(String(r.event_id ?? ""), String(r.id))))].filter((x) => x && !(kept[x] && Date.parse(kept[x].at) > stale)).slice(0, SERIES_FEES_RULE.perRun);
+    let read = 0;
+    for (const series of due) {
+      if (timeLeft(deadline) < 4000) break;
+      const got = await getJson(`${KALSHI}/series/${encodeURIComponent(series)}`, 8000, "other");
+      if (isRefusal(got.status)) break;
+      if (got.status !== 200 || !got.body) continue;
+      const meta = parseSeriesMeta(got.body);
+      if (!meta) continue;
+      kept[series] = { r: kalshiSeriesRate(meta), t: meta.feeType, m: meta.feeMultiplier, at: new Date().toISOString() };
+      read += 1;
+    }
+    if (!read) return 0;
+    const trimmed = Object.fromEntries(Object.entries(kept).sort((a, b) => (b[1].at < a[1].at ? -1 : 1)).slice(0, SERIES_FEES_RULE.keep));
+    await sql`insert into kv (key, value, at) values (${SERIES_FEES_KEY}, ${JSON.stringify(trimmed)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+    return read;
+  } catch {
+    return 0;
+  }
+}
+
 /** Refreshes the stored bets when the last refresh is old enough. Returns a line for the collector's log. */
 export async function refreshBets(sql: Sql, force = false, deadline = Date.now() + BUDGET_MS + 10000): Promise<string> {
   if (!force) {
@@ -207,6 +256,8 @@ export async function refreshBets(sql: Sql, force = false, deadline = Date.now()
   // A market can appear under two events, or on two pages if the list shifts while it is read. Keep one, and only
   // what can be shown: a price from 0 to 1, a bid below the ask, an outcome with a name.
   const all = cleanBets([...kalshi.bets, ...poly.bets]);
+  // Each Kalshi row carries its series' fee rate when one is stored (dataaudit3 item 5).
+  applySeriesFees(all, await storedSeriesFees(sql), (await import("@/lib/best-bets")).seriesOf);
   await saveRefusals(sql);
   if (!all.length) {
     await saveCursor();
@@ -266,8 +317,10 @@ export async function refreshBets(sql: Sql, force = false, deadline = Date.now()
   closed += swept;
   // Kalshi's own settlement sources for the series of matched questions, a few a run (bestbets).
   const series = await readSeriesSources(sql, deadline);
+  // Kalshi's fee multiplier by series, a few a run (dataaudit3 item 5).
+  const fees = await readSeriesFees(sql, deadline);
   const note = `${kalshi.bets.length} Kalshi (${kalshi.pages} pages${kalshi.whole ? ", all" : ", partial"}) and ${poly.bets.length} Polymarket (${poly.pages * 50} most traded events)`;
-  return `bets stored ${note}${kalshi.refused || poly.refused ? "; an exchange refused a request" : ""}${closed ? `; ${closed} closed bets taken off` : ""}${series ? `; ${series} Kalshi series sources read` : ""} in ${Math.round((Date.now() - started) / 1000)}s; ${marked}`;
+  return `bets stored ${note}${kalshi.refused || poly.refused ? "; an exchange refused a request" : ""}${closed ? `; ${closed} closed bets taken off` : ""}${series ? `; ${series} Kalshi series sources read` : ""}${fees ? `; ${fees} Kalshi series fees read` : ""} in ${Math.round((Date.now() - started) / 1000)}s; ${marked}`;
 }
 
 export type BetRow = { venue: string; id: string; event: string; outcome: string; category: string; price: number | null; bid: number | null; ask: number | null; volumeDay: number; volume: number; closesAt: string | null; url: string };
@@ -589,8 +642,10 @@ async function kalshiRates(tickers: string[], deadline = Date.now() + 10000): Pr
       asked += 1;
       const { status, body } = await getJson(`${KALSHI}/series/${encodeURIComponent(series)}`, Math.min(5000, timeLeft(deadline)));
       if (status === 429 || status === 403) refused = true;
-      const multiplier = Number((body as { series?: { fee_multiplier?: number } } | null)?.series?.fee_multiplier);
-      if (status === 200 && Number.isFinite(multiplier) && multiplier >= 0 && multiplier <= 3) seriesRate.set(series, 0.07 * multiplier);
+      const s = (body as { series?: { fee_type?: string; fee_multiplier?: number } } | null)?.series;
+      // The fee type as well as the multiplier (dataaudit3 item 5): a fee-free series charges nothing, a flat one is not costed.
+      const rate = status === 200 ? kalshiSeriesRate({ feeType: s?.fee_type ?? "quadratic", feeMultiplier: Number(s?.fee_multiplier) }) : null;
+      if (rate != null) seriesRate.set(series, rate);
       await sleep(120);
     }
     out.set(ticker, seriesRate.get(series) ?? 0.07);
@@ -1152,7 +1207,7 @@ export async function betGaps(sql: Sql, deadline = Date.now() + 40000): Promise<
   cross.sort((a, b) => b.net - a.net);
   const fieldRows = await sql<Record<string, unknown>>`
     select venue, max(event) as event, max(url) as url, count(*)::int as outcomes, sum(coalesce(bid, 0)) as bids, array_agg(id) as ids,
-      sum(case when venue = 'kalshi' and bid is not null then 0.07 * bid * (1 - bid) else 0 end) as fee,
+      sum(case when venue = 'kalshi' and bid is not null then coalesce(fee_rate, 0.07) * bid * (1 - bid) else 0 end) as fee,
       sum(coalesce(volume_day, 0)) as vol, to_char(min(closes_at) at time zone 'UTC', 'YYYY-MM-DD') as closes
     from bets
     where exclusive and seen_at > now() - interval '12 hours' and closes_at > now() + interval '1 day' and event !~* '\\mvs\\.?\\M'
@@ -1359,7 +1414,7 @@ async function relatedGapsLive(sql: Sql, venueIn?: string, deadline = Date.now()
     const thresholds = findThresholdPairs(stored);
     const fieldRows = await sql<Record<string, unknown>>`
       select venue, event_id, max(event) as event, max(url) as url, to_char(max(closes_at) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as closes_at,
-        array_agg(id order by id) as ids, array_agg(outcome order by id) as labels, array_agg(ask order by id) as asks
+        array_agg(id order by id) as ids, array_agg(outcome order by id) as labels, array_agg(ask order by id) as asks, array_agg(fee_rate order by id) as rates
       from bets
       where exclusive and seen_at > now() - interval '12 hours' and closes_at > now() + interval '1 day' and (${venue}::text is null or venue = ${venue})
       group by venue, event_id
@@ -1369,7 +1424,8 @@ async function relatedGapsLive(sql: Sql, venueIn?: string, deadline = Date.now()
         const ids = Array.isArray(r.ids) ? (r.ids as unknown[]).map(String) : [];
         const labels = Array.isArray(r.labels) ? (r.labels as unknown[]).map(String) : [];
         const asks = Array.isArray(r.asks) ? (r.asks as unknown[]).map((x) => (x == null ? null : Number(x))) : [];
-        return { venue: String(r.venue), eventId: String(r.event_id), event: String(r.event ?? ""), url: String(r.url ?? ""), closesAt: (r.closes_at as string) ?? null, outcomes: ids.map((id, i) => ({ id, label: labels[i] ?? "", ask: asks[i] ?? null })) };
+        const rates = Array.isArray(r.rates) ? (r.rates as unknown[]).map((x) => (x == null ? null : Number(x))) : [];
+        return { venue: String(r.venue), eventId: String(r.event_id), event: String(r.event ?? ""), url: String(r.url ?? ""), closesAt: (r.closes_at as string) ?? null, outcomes: ids.map((id, i) => ({ id, label: labels[i] ?? "", ask: asks[i] ?? null, feeRate: rates[i] ?? null })) };
       }),
     );
     out.looked = { deadlineGroups: deadlines.groups, thresholdGroups: thresholds.groups, fields: fields.looked };
