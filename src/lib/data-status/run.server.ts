@@ -329,7 +329,15 @@ export async function dataStatusView(sql: Sql): Promise<DataStatusView> {
     (async () => {
       const [{ networkBlock }, { quotaCounts }, { budgetRows }] = await Promise.all([import("../net-tally.server.ts"), import("../ingest/quota.server.ts"), import("./budgets.ts")]);
       const [net, counts] = await Promise.all([networkBlock(sql).catch(() => null), quotaCounts(sql)]);
-      return budgetRows(net?.quotas ?? [], counts);
+      const rows = budgetRows(net?.quotas ?? [], counts);
+      // Marketstack's own line (marketstack3): used today and this month against the stop, the month's projected end
+      // and the 15-year history done N of M with its ETA, from the same arithmetic the step spends by.
+      const ms = rows.find((r) => r.id === "marketstack");
+      if (ms) {
+        const pace = await import("../marketstack.server.ts").then((m) => m.marketstackPace(sql)).catch(() => null);
+        if (pace) ms.used = pace.text;
+      }
+      return rows;
     })().catch(() => [] as BudgetRow[]),
     // The lanes switch as jobs/run-lane.server.ts readJobsMode reads it (kv "jobs-mode"; off when not stored).
     (async () => {

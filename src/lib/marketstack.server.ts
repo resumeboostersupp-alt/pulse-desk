@@ -11,7 +11,7 @@
 //              until the accuracy comparison has passed for its field.
 //
 // THE COUNT COMES FIRST. Every request is taken from api_quota BEFORE it is made (takeUnits): the month's row for id
-// "marketstack" only ever grows while it stays at or under HARD_STOP (80,000), in one statement, so no two passes can
+// "marketstack" only ever grows while it stays at or under HARD_STOP (97,000), in one statement, so no two passes can
 // both spend the last one. A database that does not answer means NO request. A pass also has a ceiling on requests of
 // its own, a 401 stops the step, a 429 or a challenge pauses it for a day, and a 403 (Marketstack's "not on your
 // plan") writes the endpoint down as never to be asked again. No loop here asks twice for the same thing: each turn
@@ -26,9 +26,9 @@ import { addDays, closeMinuteOf, lastClosedSession, newYorkNow, previousSession,
 import { politeFetch } from "./polite-fetch.ts";
 import { claimRun, finishRun, holderName } from "./run-lock.ts";
 import {
-  COMMODITIES, EMPTY_RUN_STOP, FIELDS, HARD_STOP, HISTORY_TRIES, INDEX_WANTED, LANES, MAX_FUNDS_A_MONTH, MAX_INDEXES, MAX_ROWS, MAX_SYMBOLS, MS_HOST, MS_LABEL, MS_LICENCE, PACE_PAUSE_MS, PLANS, REFUSAL_PAUSE_MS, REQUEST_GAP_MS, SAMPLE_DAYS, SAMPLE_TICKERS, STEPS, WORLD_BONDS,
-  accuracyTable, askForms, benchmarkNames, capsFor, cleanSymbol, compareTicker, costFromDrop, errorCodeOf, findMarketstackKey, gate, judge, keyLine, laneDayCap, mergeState, miscRows, newState, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, shapeOf, planBudget, progressText, rankQueue, refusalOf, sampleKey, settleCost, splitAdjusted, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
-  type Accuracy, type Bar, type DirExchange, type Budget, type Caps, type CostModel, type Dividend, type Endpoint, type Field, type LaneId, type OtherSeries, type Pack, type PlanId, type QueueSeed, type Shown, type Split, type State, type StepId, type TickerCheck,
+  COMMODITIES, EMPTY_RUN_STOP, FIELDS, HARD_STOP, STOP_SHARE, HISTORY_TRIES, INDEX_WANTED, LANES, MAX_FUNDS_A_MONTH, MAX_INDEXES, MAX_ROWS, MAX_SYMBOLS, MS_HOST, MS_LABEL, MS_LICENCE, PACE_PAUSE_MS, PLANS, REFUSAL_PAUSE_MS, REQUEST_GAP_MS, SAMPLE_DAYS, SAMPLE_TICKERS, STEPS, WORLD_BONDS,
+  accuracyTable, askForms, benchmarkNames, capsFor, dayCapFor, laneDayFor, paceOf, requestsFor, cleanSymbol, compareTicker, costFromDrop, errorCodeOf, findMarketstackKey, gate, judge, keyLine, laneDayCap, mergeState, miscRows, newState, olderBars, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, shapeOf, planBudget, progressText, rankQueue, refusalOf, sampleKey, settleCost, splitAdjusted, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
+  type Accuracy, type Bar, type DirExchange, type Budget, type Caps, type CostModel, type Dividend, type Endpoint, type Field, type LaneId, type OtherSeries, type Pace, type Pack, type PlanId, type QueueSeed, type Shown, type Split, type State, type StepId, type TickerCheck,
 } from "./marketstack.ts";
 
 export const STATE_KEY = "marketstack-state";
@@ -37,9 +37,13 @@ export const ACCURACY_KEY = "marketstack-accuracy";
 export const CLAIM_KEY = "marketstack-claim";
 /** Why history reads came back empty: every request made for the latest of them (no key, no price). */
 export const HISTORY_WHY_KEY = "marketstack-history-why";
-/** The collector's share of a pass, and a call of its own. */
+/** The collector's share of a pass, and a call of its own (marketstack3: sized from the call's time, not a fixed 150). */
 export const COLLECTOR_REQUESTS = 14;
-export const ROUTE_REQUESTS = 150;
+/** What a route call may ask: its time less a margin for the last writes, at the minute's cap (about 600 in 4 minutes). */
+export const ROUTE_MS = 240_000;
+export const ROUTE_REQUESTS = requestsFor(ROUTE_MS);
+/** Histories a route call may read: as many as its time and requests allow. */
+export const ROUTE_HISTORIES = 500;
 export const PROBE_REQUESTS = 8;
 const STEP_FLOOR_MS = 15_000;
 const HISTORY_FLOOR_MS = 40_000;
@@ -129,19 +133,19 @@ const laneRow = (lane: LaneId) => `marketstack:${lane}`;
  * taken when any cap would be passed. The month's row is the hard stop: one statement that only succeeds while the
  * total stays at or under the cap, and the cap can never be above HARD_STOP whatever is passed in.
  */
-export async function takeUnits(sql: Sql, a: { caps: Caps; plan: PlanId; lane: LaneId; laneMonth: number; units: number; now: number }): Promise<Take> {
+export async function takeUnits(sql: Sql, a: { caps: Caps; plan: PlanId; lane: LaneId; laneMonth: number; units: number; now: number; /** Today's share for this lane (laneDayFor); default a twentieth of its month. */ laneDay?: number }): Promise<Take> {
   const units = Math.max(1, Math.ceil(Number(a.units) || 1));
   const monthCap = Math.max(0, Math.min(HARD_STOP, Math.floor(a.caps.perMonth)));
   const dayCap = Math.min(monthCap, Math.floor(a.caps.perDay));
   const laneMonth = Math.min(monthCap, Math.max(0, Math.floor(a.laneMonth)));
   // The probe is eight requests asked at once: its month's share is also its day's.
-  const laneDay = a.lane === "probe" ? laneMonth : laneDayCap(laneMonth);
+  const laneDay = a.laneDay != null ? Math.max(1, Math.min(laneMonth, Math.floor(a.laneDay))) : a.lane === "probe" ? laneMonth : laneDayCap(laneMonth);
   const p = periods(a.now);
   const lane = laneRow(a.lane);
   const no = (why: string): Take => ({ ok: false, why });
   try {
     const [rep] = await sql<{ provider_used: number | null; provider_limit: number | null; provider_remaining: number | null; reported_at: string }>`select provider_used, provider_limit, provider_remaining, reported_at::text as reported_at from api_quota_provider where id = 'marketstack'`;
-    if (rep && providerStops({ id: "marketstack", name: "Marketstack", providerLimit: PLANS[a.plan].perMonth }, { used: rep.provider_used, limit: rep.provider_limit, remaining: rep.provider_remaining, reportedAt: Date.parse(rep.reported_at) }, a.now)) return no("Marketstack's own count says 80% of the plan is used this month");
+    if (rep && providerStops({ id: "marketstack", name: "Marketstack", providerLimit: PLANS[a.plan].perMonth, stopShare: STOP_SHARE }, { used: rep.provider_used, limit: rep.provider_limit, remaining: rep.provider_remaining, reportedAt: Date.parse(rep.reported_at) }, a.now)) return no(`Marketstack's own count says ${Math.round(STOP_SHARE * 100)}% of the plan is used this month`);
     const rows = await sql<{ id: string; win: string; used: number }>`select id, win, used from api_quota where (id = 'marketstack' and ((win = 'minute' and period = ${p.minute}) or (win = 'day' and period = ${p.day}) or (win = 'month' and period = ${p.month}))) or (id = ${lane} and ((win = 'day' and period = ${p.day}) or (win = 'month' and period = ${p.month})))`;
     const of = (id: string, win: string) => Number(rows.find((r) => r.id === id && r.win === win)?.used ?? 0);
     if (of("marketstack", "month") + units > monthCap) return no(`this month's stop of ${monthCap.toLocaleString("en-US")} is reached (${of("marketstack", "month").toLocaleString("en-US")} used)`);
@@ -166,10 +170,35 @@ export async function takeUnits(sql: Sql, a: { caps: Caps; plan: PlanId; lane: L
   }
 }
 
+/**
+ * Today's cap (dayCapFor): what is left of the month's stop when today began, spread over the days left, and no more
+ * than Marketstack's own remaining count (less the 3% margin) when it reported this month. On a database that does not
+ * answer, the floor (and takeUnits then refuses anyway).
+ */
+export async function todayCap(sql: Sql, plan: PlanId, now: number): Promise<number> {
+  const cap = capsFor(plan).perMonth;
+  const p = periods(now);
+  try {
+    const rows = await sql<{ win: string; used: number }>`select win, used from api_quota where id = 'marketstack' and ((win = 'day' and period = ${p.day}) or (win = 'month' and period = ${p.month}))`;
+    const of = (w: string) => Number(rows.find((r) => r.win === w)?.used ?? 0);
+    const [rep] = await sql<{ provider_used: number | null; provider_limit: number | null; provider_remaining: number | null; reported_at: string }>`select provider_used, provider_limit, provider_remaining, reported_at::text as reported_at from api_quota_provider where id = 'marketstack'`.catch(() => []);
+    let providerLeft: number | null = null;
+    if (rep && periods(Date.parse(rep.reported_at)).month === p.month) {
+      const limit = rep.provider_limit != null ? Number(rep.provider_limit) : PLANS[plan].perMonth;
+      const used = rep.provider_used != null ? Number(rep.provider_used) : rep.provider_remaining != null ? limit - Number(rep.provider_remaining) : null;
+      // What the provider says is left, plus what was spent today (the spread is of what was left when today began).
+      if (used != null) providerLeft = Math.floor(limit * STOP_SHARE) - used + of("day");
+    }
+    return dayCapFor({ cap, usedBeforeToday: Math.max(0, of("month") - of("day")), now, providerLeft });
+  } catch {
+    return capsFor(plan).perDay;
+  }
+}
+
 export type QuotaNow = { plan: string; cap: number; month: number; day: number; dayCap: number; lanes: Record<string, { month: number; cap: number }>; text: string };
 export async function quotaNow(sql: Sql, s: State | null, budget: Budget, now: number = Date.now()): Promise<QuotaNow> {
   const p = periods(now);
-  const caps = capsFor(s?.plan);
+  const caps = { ...capsFor(s?.plan), perDay: await todayCap(sql, s?.plan ?? "professional", now) };
   const rows = await sql<{ id: string; win: string; used: number }>`select id, win, used from api_quota where (id = 'marketstack' or id like 'marketstack:%') and ((win = 'day' and period = ${p.day}) or (win = 'month' and period = ${p.month}))`.catch(() => []);
   const of = (id: string, win: string) => Number(rows.find((r) => r.id === id && r.win === win)?.used ?? 0);
   const month = of("marketstack", "month");
@@ -187,7 +216,7 @@ type Got =
   | { kind: "failed"; why: string }
   | { kind: "quota"; why: string }
   | { kind: "limit" };
-type Ctx = { sql: Sql; s: State; deps: MsDeps; budget: Budget; made: number; units: number; max: number; lastAt: number; rateHeaders: Record<string, string>; /** The last real answer's status and error code (null: none came). */ last?: { status: number | null; code: string | null } };
+type Ctx = { sql: Sql; s: State; deps: MsDeps; budget: Budget; /** Today's cap (todayCap), read once a pass. */ dayCap: number; made: number; units: number; max: number; lastAt: number; rateHeaders: Record<string, string>; /** The last real answer's status and error code (null: none came). */ last?: { status: number | null; code: string | null } };
 const stopText = (g: Got): string =>
   g.kind === "quota" ? `waits: ${g.why}` : g.kind === "limit" ? "this pass's request ceiling is reached" : g.kind === "refused" ? (g.status ? `stopped: Marketstack answered ${g.status}; no request for a day` : "paused") : g.kind === "key" ? "stopped: the key was not accepted (401)" : g.kind === "restricted" ? "not on this plan" : g.kind === "missing" ? `answered ${g.status}` : g.kind === "failed" ? g.why : "ok";
 
@@ -202,7 +231,8 @@ async function ask(c: Ctx, endpoint: Endpoint, lane: LaneId, url: string, symbol
   const key = findMarketstackKey(envOf(deps));
   if (!key) return { kind: "failed", why: "no key found" };
   const units = unitsFor(endpoint, symbols, s.cost);
-  const take = await takeUnits(sql, { caps: capsFor(s.plan), plan: s.plan, lane, laneMonth: c.budget.lanes[lane], units, now });
+  const laneMonth = c.budget.lanes[lane];
+  const take = await takeUnits(sql, { caps: { ...capsFor(s.plan), perDay: c.dayCap }, plan: s.plan, lane, laneMonth, laneDay: laneDayFor(lane, laneMonth, c.budget.phase, c.dayCap), units, now });
   if (!take.ok) return { kind: "quota", why: take.why ?? "quota" };
   c.made++;
   c.units += units;
@@ -892,7 +922,7 @@ export async function runMarketstack(sql: Sql, opts: { until: number; source: st
   if (!findMarketstackKey(envOf(deps))) return { note: `marketstack not run: ${keyLine(envOf(deps)).text}`, state: s, requests: 0 };
   const holder = holderName(`marketstack ${opts.source}`, now());
   if (!(await claimRun(sql, { key: CLAIM_KEY, holder, staleMinutes: 7 }))) return { note: "marketstack waits: another pass holds it", state: s, requests: 0 };
-  const c: Ctx = { sql, s, deps, budget: planBudget(s.plan, s.cost, s.queue), made: 0, units: 0, max: Math.max(0, opts.maxRequests ?? COLLECTOR_REQUESTS), lastAt: 0, rateHeaders: {} };
+  const c: Ctx = { sql, s, deps, budget: planBudget(s.plan, s.cost, s.queue), dayCap: await todayCap(sql, s.plan, now()), made: 0, units: 0, max: Math.max(0, opts.maxRequests ?? COLLECTOR_REQUESTS), lastAt: 0, rateHeaders: {} };
   const notes: string[] = [];
   try {
     const paused = s.pausedUntil && Date.parse(s.pausedUntil) > now();
@@ -911,9 +941,11 @@ export async function runMarketstack(sql: Sql, opts: { until: number; source: st
     }
     if (!paused) {
       await part("directory", () => stepDirectory(c, opts.until));
+      // The closes and the later tabs' stores first (each is bounded: a name once a session, an item once a day), then
+      // history takes what today's cap has left (marketstack3: history gets the largest share until it is done).
       await part("eod", () => stepEod(c, opts.until));
-      await part("history", () => stepHistory(c, opts.until, opts.maxHistory ?? 2));
       await part("misc", () => stepMisc(c, opts.until));
+      await part("history", () => stepHistory(c, opts.until, opts.maxHistory ?? 2));
     } else notes.push(`paused until ${s.pausedUntil?.slice(0, 16)}Z (${s.pauseWhy ?? "refused"})`);
     await part("accuracy", () => stepAccuracy(c, opts.until));
     await part("fill", () => stepFill(c, opts.until));
@@ -941,7 +973,7 @@ export async function probeMarketstack(sql: Sql, deps: MsDeps = {}): Promise<Pro
   const now = deps.now ?? Date.now;
   const key = keyLine(envOf(deps));
   const s = (await readState(sql)) ?? newState();
-  const c: Ctx = { sql, s, deps, budget: planBudget(s.plan, s.cost, s.queue), made: 0, units: 0, max: PROBE_REQUESTS, lastAt: 0, rateHeaders: {} };
+  const c: Ctx = { sql, s, deps, budget: planBudget(s.plan, s.cost, s.queue), dayCap: await todayCap(sql, s.plan, now()), made: 0, units: 0, max: PROBE_REQUESTS, lastAt: 0, rateHeaders: {} };
   const steps: ProbeStep[] = [];
   let halted: string | null = key.found ? null : key.text;
   const today = dayOf(now());
@@ -1017,6 +1049,14 @@ export async function marketstackListingCounts(sql: Sql): Promise<ListingCounts>
   return { exchanges, tickers, usTickers, master, masterInMarketstack: inMs, masterWithPrice: withPrice, masterWithHistory: withHistory, foreignWithPrice: foreign, siteScan, text };
 }
 
+/** Today's and the month's use against the stop, the projected end of the month and the history's ETA (Data status). */
+export async function marketstackPace(sql: Sql, now: number = Date.now()): Promise<Pace> {
+  const s = await readState(sql);
+  const budget = planBudget(s?.plan, s?.cost ?? "symbol", s?.queue ?? { us: 0, world: 0, histTodo: null });
+  const quota = await quotaNow(sql, s, budget, now);
+  return paceOf({ now, usedMonth: quota.month, usedToday: quota.day, budget, dayCap: quota.dayCap, history: { stored: s?.history.stored ?? 0, empty: s?.history.empty ?? 0, failed: s?.history.failed ?? 0, todo: s?.queue.histTodo ?? null } });
+}
+
 /** The Marketstack block of /api/health?detail=1. Counts and words only: no price, no key, no outside request. Never throws. */
 export async function marketstackHealth(sql: Sql, deps: MsDeps = {}): Promise<Record<string, unknown>> {
   const now = (deps.now ?? Date.now)();
@@ -1025,6 +1065,7 @@ export async function marketstackHealth(sql: Sql, deps: MsDeps = {}): Promise<Re
     const s = await readState(sql);
     const budget = planBudget(s?.plan, s?.cost ?? "symbol", s?.queue ?? { us: 0, world: 0, histTodo: null });
     const [quota, probe, accuracy, counts, why] = await Promise.all([quotaNow(sql, s, budget, now), readProbe(sql), readAccuracy(sql), marketstackListingCounts(sql), readHistoryWhy(sql)]);
+    const pace = paceOf({ now, usedMonth: quota.month, usedToday: quota.day, budget, history: { stored: s?.history.stored ?? 0, empty: s?.history.empty ?? 0, failed: s?.history.failed ?? 0, todo: s?.queue.histTodo ?? null }, dayCap: quota.dayCap });
     const display = s?.display ?? "on";
     return {
       key: { found: key.found, lookedFor: key.lookedFor },
@@ -1042,7 +1083,9 @@ export async function marketstackHealth(sql: Sql, deps: MsDeps = {}): Promise<Re
       },
       directory: { stage: s?.dir.stage ?? null, tickers: s?.dir.tickers ?? 0, exchanges: s?.dir.exchanges ?? 0, exchangeNote: s?.dir.exNote ?? null },
       used: quota.text,
-      providerCount: s?.usage ? { remaining: s.usage.remaining, limit: s.usage.limit, used: s.usage.limit != null ? s.usage.limit - s.usage.remaining : null, at: s.usage.at, text: `Marketstack's own count: ${s.usage.limit != null ? `${(s.usage.limit - s.usage.remaining).toLocaleString("en-US")} of ${s.usage.limit.toLocaleString("en-US")} used` : `${s.usage.remaining.toLocaleString("en-US")} left`} (as of ${s.usage.at.slice(0, 16)}Z). It runs by the plan's billing month, not the calendar month, and the site stops at 80% of it too.` } : null,
+      // Today and the month against the stop, the month's projected end, and the history's ETA (marketstack3).
+      pace,
+      providerCount: s?.usage ? { remaining: s.usage.remaining, limit: s.usage.limit, used: s.usage.limit != null ? s.usage.limit - s.usage.remaining : null, at: s.usage.at, text: `Marketstack's own count: ${s.usage.limit != null ? `${(s.usage.limit - s.usage.remaining).toLocaleString("en-US")} of ${s.usage.limit.toLocaleString("en-US")} used` : `${s.usage.remaining.toLocaleString("en-US")} left`} (as of ${s.usage.at.slice(0, 16)}Z). It runs by the plan's billing month, not the calendar month, and the site stops at ${Math.round(STOP_SHARE * 100)}% of it too.` } : null,
       countedPer: { now: s?.cost ?? "symbol", why: s?.costWhy ?? "the dearer reading, until the provider's own count shows which", evidence: s?.costEvidence ?? [] },
       quota: { usedThisMonth: quota.month, allowedThisMonth: quota.cap, hardStop: HARD_STOP, usedToday: quota.day, allowedToday: quota.dayCap, countedPer: s?.cost ?? "symbol", lanes: quota.lanes },
       budget: budget.text,
@@ -1079,6 +1122,18 @@ export async function marketstackCloses(sql: Sql, symbol: string, opts: { from?:
     const adj = new Map(splitAdjusted(bars).map((r) => [r.day, r.close]));
     return bars.filter((b) => !opts.from || b.day >= opts.from).map((b) => ({ day: b.day, close: b.close, closeAdj: adj.get(b.day) ?? b.close, volume: b.volume }));
   });
+}
+/**
+ * A stock chart's bars older than its own source's first day (marketstack3): the stored 15-year history, on today's
+ * share basis. Empty unless closes have passed the comparison (the gate); never throws.
+ */
+export async function marketstackOlderBars(sql: Sql, symbol: string, beforeMs: number): Promise<{ source: typeof MS_LABEL; bars: ReturnType<typeof olderBars> }> {
+  try {
+    if (!(await shownFor(sql, "close")).shown) return { source: MS_LABEL, bars: [] };
+    return { source: MS_LABEL, bars: olderBars(await barsOf(sql, toMs(symbol)), dayOf(beforeMs)) };
+  } catch {
+    return { source: MS_LABEL, bars: [] };
+  }
 }
 /** The newest stored close of each listing asked for (the listing universe's "end-of-day price"). */
 export async function marketstackLatest(sql: Sql, symbols: readonly string[], opts: { research?: boolean } = {}): Promise<Loaded<{ symbol: string; day: string; close: number; volume: number | null }>> {

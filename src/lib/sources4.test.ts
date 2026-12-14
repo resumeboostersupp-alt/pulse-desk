@@ -85,7 +85,7 @@ test("health block: says only 'key found: yes/no' and the names looked for; no v
 test("quota rules: each cap is at or under 80% of the provider's stated limit; minutes are counted per UTC minute", () => {
   assert.equal(STOP_SHARE, 0.8);
   assert.equal(QUOTA_RULES.balldontlie.perMinute, 4); // 5 a minute stated
-  assert.equal(QUOTA_RULES.marketstack.perMonth, 80_000); // the Professional plan's 100,000 a month; past it each request is billed
+  assert.equal(QUOTA_RULES.marketstack.perMonth, 97_000); // the Professional plan's 100,000 a month; past it each request is billed
   assert.ok(QUOTA_RULES.cfbd.perMonth! + 180 <= 800); // 1,000 a month stated; the older reader spends about 180
   assert.ok(QUOTA_RULES.weatherapi.perMonth! <= 0.8 * 100_000);
   assert.ok(S4_STATIONS.length * 2 <= QUOTA_RULES.openweathermap.perDay! && S4_STATIONS.length * 2 <= QUOTA_RULES["visual-crossing"].perDay!);
@@ -392,7 +392,7 @@ test("health: with no key set, every keyed reader says off and no outside reques
   assert.equal(h.readers.find((r) => r.name === "Synoptic observations")!.state, "off: no key found");
   assert.equal(h.readers.find((r) => r.name === "GISTEMP")!.state.includes("not been read yet") || h.readers.find((r) => r.name === "GISTEMP")!.state === "not read yet", true);
   assert.equal(h.balldontlieTier, "off: no key found");
-  assert.match(h.marketstack, /hard stop at 80,000/);
+  assert.match(h.marketstack, /hard stop at 97,000/);
   assert.equal(h.keys.find((k) => k.id === "balldontlie")!.keyFound, false);
 });
 

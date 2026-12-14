@@ -1468,7 +1468,7 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     "tiingo history": async (until) => (await (await import("@/lib/tiingo-research.server")).runTiingoHistory(sql, { until, source: "collector", maxTickers: 3 })).note,
     // Marketstack on the owner's paid plan (marketstack.server.ts, 2026-12-09): off until /api/jobs?mode=marketstack-on.
     // The directory, end-of-day rows, 15-year history, later tabs' stores and the accuracy comparison, 14 requests a
-    // pass at most, every one counted in api_quota first (hard stop at 80,000 a month: past the plan's 100,000 each
+    // pass at most, every one counted in api_quota first (hard stop at 97,000 a month: past the plan's 100,000 each
     // request is billed).
     "marketstack": async (until) => (await (await import("@/lib/marketstack.server")).runMarketstack(sql, { until, source: "collector" })).note,
     // The shared per-asset feature table, f1 (datafound stage B, features/): off until /api/jobs?mode=features-on; once
