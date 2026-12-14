@@ -262,3 +262,22 @@ test("spark: each symbol's day closes without nulls, and its previous close", ()
   assert.deepEqual(parseSpark(raw), { SPY: { closes: [601, 602], prevClose: 600, at: 3000 } });
   assert.deepEqual(parseSpark(null), {});
 });
+
+// charts-d: the 5D chart's previous-close line: the newest day's previous session close, read from the 5-minute bars
+// themselves (the last regular-hours bar before the newest day begins).
+test("previousSessionClose: last regular bar before the newest day; null with one day or no regular bar", async () => {
+  const { previousSessionClose } = await import("./intraday.ts");
+  const at = (iso: string) => Date.parse(iso);
+  const bars = [
+    { t: at("2026-12-10T19:55:00Z"), c: 99, s: "regular" as const },
+    { t: at("2026-12-10T20:55:00Z"), c: 101, s: "regular" as const },
+    { t: at("2026-12-10T22:00:00Z"), c: 102, s: "post" as const },
+    { t: at("2026-12-11T13:00:00Z"), c: 103, s: "pre" as const },
+    { t: at("2026-12-11T15:00:00Z"), c: 104, s: "regular" as const },
+  ];
+  assert.deepEqual(previousSessionClose(bars, "America/New_York"), { t: at("2026-12-10T20:55:00Z"), c: 101 });
+  assert.equal(previousSessionClose(bars.slice(3), "America/New_York"), null);
+  assert.equal(previousSessionClose([{ t: at("2026-12-10T22:00:00Z"), c: 1, s: "post" as const }, { t: at("2026-12-11T15:00:00Z"), c: 2 }], "America/New_York"), null);
+  // Bars without session marks (futures, currencies): the last bar of the day before.
+  assert.deepEqual(previousSessionClose([{ t: at("2026-12-10T20:00:00Z"), c: 5 }, { t: at("2026-12-11T15:00:00Z"), c: 6 }], "America/New_York"), { t: at("2026-12-10T20:00:00Z"), c: 5 });
+});
