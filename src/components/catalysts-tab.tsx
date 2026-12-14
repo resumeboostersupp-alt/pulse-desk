@@ -275,7 +275,7 @@ function Just({ onOpen }: { onOpen?: Open }) {
                 <span className="w-20 font-mono text-muted">{r.day}</span>
                 <Sym s={r.symbol} onOpen={onOpen} />
                 <span className="rounded border border-border px-1.5 py-0.5">{r.label}</span>
-                <span className="text-muted">{r.source}</span>
+                <span className="text-muted">{r.url ? <a className="underline" href={r.url} target="_blank" rel="noreferrer">{r.source}</a> : r.source}</span>
                 {r.move != null ? <span className={`ml-auto font-mono tabular-nums ${r.move > 0 ? "text-up" : r.move < 0 ? "text-down" : "text-muted"}`}>{r.move > 0 ? "+" : ""}{pc1(r.move)} since</span> : <span className="ml-auto text-muted">no close yet</span>}
               </div>
               {r.title ? <p className="mt-0.5 truncate text-muted" title={r.title}>{r.title}</p> : null}
@@ -451,7 +451,7 @@ export function CatalystTimelineCard({ symbol }: { symbol: string }) {
                 <li key={`${it.day}:${it.kind}:${i}`} className="flex flex-wrap items-baseline gap-x-2 px-4 py-1.5 text-xs sm:px-5">
                   <span className={`w-20 font-mono ${it.when === "next" ? "text-primary" : "text-muted"}`}>{it.day}</span>
                   <span>{it.label}</span>
-                  <span className="text-muted">{it.source}</span>
+                  <span className="text-muted">{it.url ? <a className="underline" href={it.url} target="_blank" rel="noreferrer">{it.source}</a> : it.source}</span>
                   {it.move != null ? <span className={`ml-auto font-mono tabular-nums ${it.move > 0 ? "text-up" : it.move < 0 ? "text-down" : "text-muted"}`}>{it.move > 0 ? "+" : ""}{pc1(it.move)}</span> : null}
                 </li>
               ))}

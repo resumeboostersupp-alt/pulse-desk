@@ -174,24 +174,33 @@ export async function readCalendarView(sql: Sql): Promise<CalendarView | null> {
 
 // ------------------------------------------------------------------ just happened (72 hours)
 
-export type JustRow = { symbol: string; name: string; type: EventType | null; label: string; day: string; source: string; title: string | null; before: number | null; now: number | null; move: number | null; history: string };
+export type JustRow = { symbol: string; name: string; type: EventType | null; label: string; day: string; source: string; title: string | null; before: number | null; now: number | null; move: number | null; history: string; /** catalysts6: the filing itself, for the reader's browser. */ url?: string | null };
+
+/** A stored filing's own page on sec.gov (for the reader's browser; the site asks nothing). */
+export function filingUrl(cik: string | null | undefined, accession: string | null | undefined, doc?: string | null): string | null {
+  const c = String(Number(cik ?? ""));
+  if (!/^\d+$/.test(c) || c === "0" || !accession || !/^\d{10}-\d{2}-\d{6}$/.test(accession)) return null;
+  const file = doc && /^[A-Za-z0-9._-]{1,120}$/.test(doc) ? doc : `${accession}-index.htm`;
+  return `https://www.sec.gov/Archives/edgar/data/${c}/${accession.replace(/-/g, "")}/${file}`;
+}
 
 export async function justHappened72(sql: Sql, nowMs = Date.now()): Promise<JustRow[]> {
   const since = new Date(nowMs - 72 * 3600_000);
   const sinceDay = since.toISOString().slice(0, 10);
   const names = await listed();
   const out = new Map<string, JustRow>();
-  const add = (r: Omit<JustRow, "before" | "now" | "move" | "history">) => {
+  const add = (r: Omit<JustRow, "before" | "now" | "move" | "history" | "url"> & { url?: string | null }) => {
     const k = `${r.symbol}|${r.type ?? r.label}|${r.day}`;
-    if (!out.has(k)) out.set(k, { ...r, before: null, now: null, move: null, history: "" });
+    if (!out.has(k)) out.set(k, { ...r, url: r.url ?? null, before: null, now: null, move: null, history: "" });
   };
   // filings, typed by form and 8-K item
-  const filings = await sql<{ s: string; form: string; items: string; filed: unknown; accepted_at: unknown }>`
-    select upper(i.value) as s, f.form, f.items, f.filed, f.accepted_at from sec_filings f
+  const filings = await sql<{ s: string; form: string; items: string; filed: unknown; accepted_at: unknown; cik: string; accession: string; primary_doc: string }>`
+    select upper(i.value) as s, f.form, f.items, f.filed, f.accepted_at, f.cik, f.accession, f.primary_doc from sec_filings f
     join securities sc on sc.cik = f.cik and sc.kind in ('s', 'a') join security_ids i on i.security_id = sc.security_id and i.scheme = 'yahoo' and i.valid_to is null
     where f.filed >= ${sinceDay}::date and f.form <> '4'`.catch(() => []);
   for (const f of filings) {
-    for (const t of filingTypes(f.form, f.items ?? "")) add({ symbol: f.s, name: names.get(f.s)?.n ?? "", type: t, label: TYPE_WORDS[t], day: dayStr(f.filed), source: `SEC ${f.form}${f.items ? ` (items ${f.items})` : ""}`, title: null });
+    const url = filingUrl(f.cik, f.accession, f.primary_doc);
+    for (const t of filingTypes(f.form, f.items ?? "")) add({ symbol: f.s, name: names.get(f.s)?.n ?? "", type: t, label: TYPE_WORDS[t], day: dayStr(f.filed), source: `SEC ${f.form}${f.items ? ` (items ${f.items})` : ""}`, title: null, url });
   }
   // identified news and filing items (catalyst identifier)
   try {
@@ -225,7 +234,7 @@ export async function justHappened72(sql: Sql, nowMs = Date.now()): Promise<Just
 
 // ------------------------------------------------------------------ per-ticker timeline
 
-export type TimelineItem = { day: string; when: "past" | "next"; kind: string; label: string; source: string; move: number | null };
+export type TimelineItem = { day: string; when: "past" | "next"; kind: string; label: string; source: string; move: number | null; url?: string | null };
 
 export async function tickerTimeline(sql: Sql, symbolIn: string, nowMs = Date.now()): Promise<{ symbol: string; items: TimelineItem[]; explosions: Array<{ day: string; gain: number }>; notes: string[] }> {
   const symbol = String(symbolIn ?? "").trim().toUpperCase().slice(0, 12);
@@ -239,11 +248,11 @@ export async function tickerTimeline(sql: Sql, symbolIn: string, nowMs = Date.no
     if (i <= 0 || i + 1 >= closes.length) return null;
     return closes[i + 1].close / closes[i - 1].close - 1;
   };
-  const filings = await sql<{ form: string; items: string; filed: unknown; accepted_at: unknown }>`
-    select f.form, f.items, f.filed, f.accepted_at from sec_filings f
+  const filings = await sql<{ form: string; items: string; filed: unknown; accepted_at: unknown; cik: string; accession: string; primary_doc: string }>`
+    select f.form, f.items, f.filed, f.accepted_at, f.cik, f.accession, f.primary_doc from sec_filings f
     join securities sc on sc.cik = f.cik and sc.kind in ('s', 'a') join security_ids i on i.security_id = sc.security_id and i.scheme = 'yahoo' and i.valid_to is null
     where upper(i.value) = ${symbol} and f.filed >= ${from}::date and f.form <> '4' order by f.filed desc limit 400`.catch(() => []);
-  for (const f of filings) for (const t of filingTypes(f.form, f.items ?? "")) items.push({ day: dayStr(f.filed), when: "past", kind: t, label: TYPE_WORDS[t], source: `SEC ${f.form}`, move: moveAround(dayStr(f.filed)) });
+  for (const f of filings) for (const t of filingTypes(f.form, f.items ?? "")) items.push({ day: dayStr(f.filed), when: "past", kind: t, label: TYPE_WORDS[t], source: `SEC ${f.form}`, move: moveAround(dayStr(f.filed)), url: filingUrl(f.cik, f.accession, f.primary_doc) });
   const deals = await sql<{ cls: string; filed: unknown }>`select cls, filed from small_deals where upper(symbol) = ${symbol} order by filed desc limit 50`.catch(() => []);
   for (const d of deals) items.push({ day: dayStr(d.filed), when: "past", kind: `deal-${d.cls}`, label: `Small-company deal (${d.cls})`, source: "small-company deals", move: moveAround(dayStr(d.filed)) });
   const buys = await sql<{ filed: unknown }>`select distinct filed from insider_trades where upper(symbol) = ${symbol} and code = 'P' and filed is not null order by filed desc limit 30`.catch(() => []);
@@ -251,7 +260,7 @@ export async function tickerTimeline(sql: Sql, symbolIn: string, nowMs = Date.no
   const halts = await sql<{ halt_at: string; code: string }>`select halt_at, code from halts where upper(symbol) = ${symbol} order by halt_at desc limit 30`.catch(() => []);
   for (const h of halts) items.push({ day: h.halt_at.slice(0, 10), when: "past", kind: "halt", label: `Trading halt (${h.code || "code not given"})`, source: "Nasdaq Trader halts", move: null });
   const view = await readCalendarView(sql);
-  for (const r of view?.rows.filter((x) => x.symbol === symbol) ?? []) items.push({ day: r.date, when: "next", kind: r.kind, label: r.kind === "trial" || r.kind === "lockup" ? `${r.kind === "trial" ? "Trial completion" : "Lock-up ends"}: ${r.title}` : r.kind === "earnings" ? `Earnings (${r.title})` : r.kind, source: r.source, move: null });
+  for (const r of view?.rows.filter((x) => x.symbol === symbol) ?? []) items.push({ day: r.date, when: "next", kind: r.kind, label: r.kind === "trial" || r.kind === "lockup" || r.kind === "ipo" ? `${r.kind === "trial" ? "Trial completion" : r.kind === "ipo" ? "IPO may price" : "Lock-up ends"}: ${r.title}` : r.kind === "earnings" ? `Earnings (${r.title})` : r.kind === "ex-dividend" ? `Ex-dividend${r.title ? ` (${r.title})` : ""}, ${r.confidence}` : r.kind, source: r.source, move: null, url: r.url });
   // explosions in the stored closes (E5 placement of the onset-day addendum), for context
   const explosions: Array<{ day: string; gain: number }> = [];
   let last = -99;
