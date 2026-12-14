@@ -64,7 +64,9 @@ export const pushSubscribe = createServerFn({ method: "POST" })
     if (!person) return { ok: false, pushBrowsers: 0 };
     const store = await import("@/lib/reach/store.server");
     const s = await sql();
-    const ok = data.off ? (await store.removePushSub(s, person, data.endpoint), true) : await store.addPushSub(s, person, data.endpoint);
+    let ok = true;
+    if (data.off) await store.removePushSub(s, person, data.endpoint);
+    else ok = await store.addPushSub(s, person, data.endpoint);
     return { ok, pushBrowsers: await store.countPushSubs(s, person) };
   });
 

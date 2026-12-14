@@ -16,7 +16,7 @@ async function serve(request: Request): Promise<Response> {
   const config = readAccessConfig();
   if (!config.people) return notFound();
   const token = new URL(request.url).searchParams.get("k") ?? "";
-  let sql;
+  let sql: Awaited<ReturnType<typeof getSql>>;
   try {
     sql = await getSql();
   } catch {
@@ -35,14 +35,13 @@ async function serve(request: Request): Promise<Response> {
   const origin = siteOrigin(request);
   const id = `urn:pulse-desk:alerts:${createHash("sha256").update(`feed-id|${person}`).digest("hex").slice(0, 16)}`;
   const body = atomFeed({ id, updated: entries[0]?.made_at ?? new Date().toISOString(), link: `${origin}/?tab=today`, entries });
-  return new Response(request.method === "HEAD" ? null : body, { status: 200, headers: { ...headers, "content-type": "application/atom+xml; charset=utf-8" } });
+  return new Response(body, { status: 200, headers: { ...headers, "content-type": "application/atom+xml; charset=utf-8" } });
 }
 
 export const Route = createFileRoute("/api/alerts-feed")({
   server: {
     handlers: {
       GET: ({ request }) => serve(request),
-      HEAD: ({ request }) => serve(request),
     },
   },
 });
