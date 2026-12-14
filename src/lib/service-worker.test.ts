@@ -132,7 +132,7 @@ test("a cache that cannot be opened or read still lets the site's files load fro
   const self: any = { location: new URL("https://desk.example/sw.js?build=b1"), addEventListener: (t: string, f: Listener) => (listeners[t] = f), skipWaiting: async () => {}, clients: { claim: async () => {} } };
   const fetched: string[] = [];
   vm.runInContext(readFileSync(new URL("../../public/sw.js", import.meta.url), "utf8"), vm.createContext({ self, caches: vmCaches, URL, Response: FakeResponse, fetch: async (r: any) => { fetched.push(r.url); return new FakeResponse("js", { status: 200 }); }, Promise }));
-  let answered: Promise<any> | null = null;
+  let answered = null as Promise<any> | null;
   listeners.fetch({ request: req("https://desk.example/assets/app-1.js"), respondWith: (p: Promise<any>) => (answered = Promise.resolve(p)), waitUntil: () => {} });
   const r = await answered!;
   assert.equal(r.status, 200, "the file is served from the network");
@@ -142,7 +142,7 @@ test("a cache that cannot be opened or read still lets the site's files load fro
   const self2: any = { ...self, addEventListener: (t: string, f: Listener) => (listeners2[t] = f) };
   const putFails = { open: async () => ({ match: async () => undefined, put: async () => { throw new DOMException("quota", "QuotaExceededError"); } }) };
   vm.runInContext(readFileSync(new URL("../../public/sw.js", import.meta.url), "utf8"), vm.createContext({ self: self2, caches: putFails, URL, Response: FakeResponse, fetch: async () => new FakeResponse("js", { status: 200 }), Promise }));
-  let answered2: Promise<any> | null = null;
+  let answered2 = null as Promise<any> | null;
   listeners2.fetch({ request: req("https://desk.example/assets/app-2.js"), respondWith: (p: Promise<any>) => (answered2 = Promise.resolve(p)), waitUntil: () => {} });
   assert.equal((await answered2!).status, 200);
 });
