@@ -50,3 +50,28 @@ test("a group that only picks volatile stocks reads about zero once matched", ()
   assert.ok(Math.abs(s.size.whole.mean.jump as number) < 0.06, `matched jump ${s.size.whole.mean.jump}`);
   assert.equal(s.jumpBar, false);
 });
+
+test("the kept run: harness held, jump and return no edge against same-volatility stocks", async () => {
+  const { m8SqueezeVolMatched: r } = await import("./m8-squeeze-vol-matched-results.ts");
+  assert.equal(r.harness.ok, true);
+  assert.equal(r.data.qualifyingDates, 89);
+  assert.equal(r.jumpVerdict, "NO EDGE");
+  assert.equal(r.returnVerdict, "NO EDGE");
+  assert.ok((r.size.second.z.jump as number) < 2.3);
+});
+
+test("registered display rule: a parent pass that fails the matched jump bar is not a tested call", async () => {
+  const { squeezeCall, volMatchedLine } = await import("./squeeze-rebuilt.ts");
+  const { m8SqueezeVolMatched: vm } = await import("./m8-squeeze-vol-matched-results.ts");
+  const h = { status: "scored", verdict: "passed", fit: { month: "2026-10", a: -3.6, w: [0.5, 1, 0, 1.2, 0.8], base: 0.03 } } as const;
+  const hot = { dtcRank: 0.95, sv: { r5: 0.7, r20: 0.5, n5: 5, n20: 20, from: "a", to: "b" }, brk20: true, rvol2in5: true };
+  const before = squeezeCall(hot, h);
+  assert.equal(before.tested, true, "no re-test given: the parent's verdict alone");
+  const after = squeezeCall(hot, h, vm);
+  assert.equal(after.word, "likely");
+  assert.equal(after.tested, false);
+  assert.equal(after.volFailed, true);
+  assert.match(after.trust, /not against stocks of the same recent volatility/);
+  assert.equal(squeezeCall(hot, h, { jumpVerdict: "PASS ON HISTORY" }).tested, true);
+  assert.match(volMatchedLine(vm), /no edge, so most of its extra big rises are what stocks that volatile do anyway/);
+});

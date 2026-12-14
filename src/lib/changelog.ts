@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Third check of the buy signals: the squeeze score against stocks of the same volatility",
+    changes: [
+      { kind: "model", text: "Short squeeze watch: the rebuilt squeeze score's \"likely\" stocks were tested against stocks of the same recent volatility on the same dates (2026-12-14-m8-squeeze-rebuilt-vol-matched, written down before the run, run once). Their extra +25% moves shrink from about 3.3 points to 1.2 and miss the bar in both halves, and their return after costs is no better (−0.2 points over 10 sessions). \"Likely\" is now shown as a description, not a tested call: most of the gap is what stocks that volatile do anyway." },
+      { kind: "fix", text: "Kalshi and Polymarket cards that say our record beat the price now also say how many price bands were read and about how many would beat it by luck alone." },
+      { kind: "fix", text: "What to buy, big movers: the list names its check against simply taking the stocks swinging most, and says a pass against the rest of the list means bigger swings until that check passes." },
+      { kind: "model", text: "The squeeze watch and Explosive board forward records gain a second bar, written down before either had a graded row: a pass must also beat stocks of the same recent volatility, or it is shown as bigger moves only (2026-12-14-m8-forward-size-vol-companions)." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Small-company deals: the forward test is written down, and empty lists say why",
     changes: [
       { kind: "model", text: "Small-company deals: a test written down today follows each strategic and financing deal filed from 15 December from the first close after the filing, over 20, 60 and 120 trading days, against the stock's sector fund, after costs. The tab shows how many deals have entered and been graded. It shows no results until the test is judged." },
