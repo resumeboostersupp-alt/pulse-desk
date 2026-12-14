@@ -149,7 +149,7 @@ export function SourcesPage() {
       <MarketstackSourcesView />
       </View>
 
-      <View k="use" className="space-y-4">
+      <View k="use" className="space-y-4" lazy>
       <DataUseBlock />
 
       <DataQualityBlock />
@@ -157,7 +157,7 @@ export function SourcesPage() {
       <OptionsDataQuality />
       </View>
 
-      <View k="list" className="space-y-4">
+      <View k="list" className="space-y-4" lazy>
       <div className="flex flex-wrap items-center gap-2">
         <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Filter sources, e.g. weather, Fed, key" aria-label="Filter sources" className="min-h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm sm:w-80" />
         {(["all", "next", "key", "hard"] as const).map((id) => (
@@ -184,7 +184,7 @@ export function SourcesPage() {
       ))}
       </View>
 
-      <View k="missing" className="space-y-4">
+      <View k="missing" className="space-y-4" lazy>
       <section className="rounded-xl border border-primary/40 bg-surface">
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-sm font-medium">Free sources not used yet</h2>

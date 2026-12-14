@@ -128,3 +128,26 @@ own state, not wrong.
 Changed. Missing filing figures read "not on file" (runway, shares) and "no range" (next quarter); a new sortable
 column "Under $10 since" shows the list's own record of the first session of the stretch under $10 ("before <first
 day>" for stocks already under then) with a "new" mark for the trading week; the CSV already carried it. Test: 1.
+
+## Deals (strategic)
+
+Found (live check strategic/*: no errors, settle 2.4 s, 2,139 words): By material printed bare "–" for uranium's top
+producer (the USGS summary the table reads has no uranium figures) and for zinc's and boron's export controls (none in
+the sources read). Other dashes on the companies table carry their reason in words already ("no market value", "no
+share count stored", "no source read says", "The first action ... is older than the five years of closes").
+Checked figures: Money ÷ value = government money / market value (PPTA $2.90B / $2.05B = 141.5%, shown 142%; LAC
+$1.98B / $419M = 472.6%, shown 474% with unrounded inputs). Sums by material equal the sum of the listed companies
+(antimony: PPTA $2.90B + UAMY $57.8M = $2.96B).
+Changed. The two dashes read "not published by USGS" and "none found in the sources read"; a new sort "Today's move"
+(the live day change; rows without a price last). Test: 1.
+
+## Sources and Data status
+
+Found (live check sources/*): no errors, settle 1.4-2.1 s; every sub-tab over the 15,000-word budget (16,333 on
+Coverage, Every source, Data use, Not used yet; 23,095 on Data status) because Data use, Every source and Not used yet
+were built hidden on every sub-tab. The Data status tables' "empty" cells are the status dots (pictures), not missing
+figures.
+Changed. Data use, Every source and Not used yet mount when first shown (View lazy, as Data status and Marketstack
+already did); an src-* address still opens Every source first (viewForAnchor), and a page search mounts them. Expected
+first render: Coverage about 1,600 words; Data status about 8,400 (measured on the deployed site after merge). The
+Everything sub-tab still draws all (about 23,000 words): left as is, as on other tabs. Test: 1.

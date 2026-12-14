@@ -293,3 +293,27 @@ test("under $10: missing filing figures say so in words, and an 'Under $10 since
   assert.match(src, /\? "no range" :/);
   assert.match(src, /key: "since", label: "Under \$10 since"/);
 });
+
+// ---------------------------------------------------------------- Sources
+// Live check sources/*: every sub-tab over the 15,000-word budget (16,333 on Coverage, Every source, Not used yet, Data
+// use; 23,095 on Data status), because Data use, Every source and Not used yet were built on every sub-tab, hidden.
+// They now mount the first time they are shown (an src-* address opens Every source first, so its anchors still land).
+test("sources: Data use, Every source and Not used yet mount when first shown, not on every sub-tab", () => {
+  const src = readFileSync(new URL("../components/sources.tsx", import.meta.url), "utf8");
+  for (const k of ["use", "list", "missing"]) assert.match(src, new RegExp(`<View k="${k}" className="space-y-4" lazy>`), k);
+  assert.match(src, /<View k="watch" className="space-y-4">/);
+});
+
+// ---------------------------------------------------------------- Deals (strategic)
+// Live check strategic/*: By material printed bare "–" for uranium's top producer (USGS publishes no uranium figures) and
+// for zinc's and boron's export controls (none in the sources read). New: sort the companies by today's move.
+test("deals: the companies sort by today's move, rows without a price last", async () => {
+  const { SORT_WORDS, sortRows } = await import("./strategic.ts");
+  assert.equal(SORT_WORDS.day, "Today's move");
+  const mk = (ticker: string, change: number | null) => ({ row: { ticker } as never, total: 0, biggest: null, first: null, share: null, reliance: null, move: null, figures: { price: 1, change, cap: null, base: null } });
+  const got = sortRows([mk("AAA", -0.03), mk("BBB", null), mk("CCC", 0.05), mk("DDD", 0.01)], "day").map((r) => r.row.ticker);
+  assert.deepEqual(got, ["CCC", "DDD", "AAA", "BBB"]);
+  const src = readFileSync(new URL("../components/strategic.tsx", import.meta.url), "utf8");
+  assert.match(src, /imp\.topProducer \?\? <span className="text-muted"[^>]*>not published by USGS<\/span>/);
+  assert.match(src, />none found in the sources read<\/span>/);
+});

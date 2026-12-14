@@ -112,12 +112,13 @@ export function tableRow(row: StrategicRow, figures: Figures): TableRow {
   };
 }
 
-export type SortKey = "money" | "share" | "reliance" | "move";
-export const SORT_WORDS: Record<SortKey, string> = { money: "Government money", share: "Money as a share of market value", reliance: "Import reliance", move: "Move since the first action" };
+export type SortKey = "money" | "share" | "reliance" | "move" | "day";
+// tabs7: "day" sorts by the live day change from the shared price stream.
+export const SORT_WORDS: Record<SortKey, string> = { money: "Government money", share: "Money as a share of market value", reliance: "Import reliance", move: "Move since the first action", day: "Today's move" };
 
 /** Largest first; rows without the figure go last, then by ticker so the order is stable. */
 export function sortRows(rows: TableRow[], key: SortKey): TableRow[] {
-  const v = (r: TableRow): number | null => (key === "money" ? r.total : key === "share" ? r.share : key === "reliance" ? r.reliance : r.move);
+  const v = (r: TableRow): number | null => (key === "money" ? r.total : key === "share" ? r.share : key === "reliance" ? r.reliance : key === "day" ? r.figures.change : r.move);
   return [...rows].sort((a, b) => {
     const x = v(a);
     const y = v(b);
