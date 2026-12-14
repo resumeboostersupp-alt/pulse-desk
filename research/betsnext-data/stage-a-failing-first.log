@@ -28,7 +28,7 @@ test at src/lib/bets-grade.test.ts:59:1
   -   'polymarket|51': 'open/1'
   - }
   
-      at TestContext.<anonymous> (file:///Users/campbellaabbott/.config/pulse-desk/wt/betsnext/src/lib/bets-grade.test.ts:74:10)
+      at TestContext.<anonymous> (file:///<worktree>/src/lib/bets-grade.test.ts:74:10)
       at async Test.run (node:internal/test_runner/test:1125:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
     generatedMessage: true,
@@ -42,7 +42,7 @@ test at src/lib/bets-grade.test.ts:59:1
 test at src/lib/bets-grade.test.ts:77:1
 ✖ the grading queue: never asked first, then the longest ago; pending waits an hour, open six hours (1371.995333ms)
   AssertionError [ERR_ASSERTION]: https://api.elections.kalshi.com/trade-api/v2/markets?limit=100&tickers=K-PEND-RECENT,K-PEND-DUE,K-OLDASK,K-NEVER
-      at TestContext.<anonymous> (file:///Users/campbellaabbott/.config/pulse-desk/wt/betsnext/src/lib/bets-grade.test.ts:98:12)
+      at TestContext.<anonymous> (file:///<worktree>/src/lib/bets-grade.test.ts:98:12)
       at async Test.run (node:internal/test_runner/test:1125:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
     generatedMessage: false,
@@ -56,14 +56,14 @@ test at src/lib/bets-grade.test.ts:77:1
 test at src/lib/bets-grade.test.ts:110:1
 ✖ runBetsGradeJob: nothing outside the write window; inside it grades, stamps kv and holds the grade-run claim (601.079333ms)
   TypeError: server.runBetsGradeJob is not a function
-      at TestContext.<anonymous> (file:///Users/campbellaabbott/.config/pulse-desk/wt/betsnext/src/lib/bets-grade.test.ts:118:30)
+      at TestContext.<anonymous> (file:///<worktree>/src/lib/bets-grade.test.ts:118:30)
       at async Test.run (node:internal/test_runner/test:1125:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
 
 test at src/lib/bets-grade.test.ts:137:1
 ✖ runBetsGradeJob steps aside while the collector is grading (its grade-run claim is under 3 minutes old) (594.070166ms)
   TypeError: server.runBetsGradeJob is not a function
-      at TestContext.<anonymous> (file:///Users/campbellaabbott/.config/pulse-desk/wt/betsnext/src/lib/bets-grade.test.ts:140:26)
+      at TestContext.<anonymous> (file:///<worktree>/src/lib/bets-grade.test.ts:140:26)
       at async Test.run (node:internal/test_runner/test:1125:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
 
@@ -73,7 +73,7 @@ test at src/lib/bets-grade.test.ts:145:1
   
   undefined !== 2
   
-      at TestContext.<anonymous> (file:///Users/campbellaabbott/.config/pulse-desk/wt/betsnext/src/lib/bets-grade.test.ts:158:10)
+      at TestContext.<anonymous> (file:///<worktree>/src/lib/bets-grade.test.ts:158:10)
       at async Test.run (node:internal/test_runner/test:1125:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
     generatedMessage: true,
