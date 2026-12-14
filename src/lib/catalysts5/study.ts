@@ -123,6 +123,8 @@ export type Prepared = {
   v: Array<number | null> | null;
   /** E5 onset at index, null otherwise; the onset indexes in order. */
   e5: number[];
+  /** The base close of each E5 onset (same order). */
+  e5Base: number[];
   e1: number[];
   e20: number[];
   /** Index -> true when the stock-day is eligible (c(t-1) >= 0.50 and >= 60 earlier sessions). */
@@ -148,27 +150,28 @@ function splitArtifact(c: number[], t: number): boolean {
   return after != null && after < 1.1 * c[t - 1];
 }
 
-/** Onsets for one definition: first trigger of a run, one per runGap sessions; split artifacts dropped and counted. */
-export function onsets(c: number[], kind: "e1" | "e5" | "e20"): { at: number[]; dropped: number } {
-  const at: number[] = [];
+/**
+ * Onsets for one definition (placement per 2026-12-14-catalysts5-onset-day-addendum): the session the threshold is
+ * reached, measured from the lowest close of the window before (E1: the close before). One per runGap sessions;
+ * split artifacts dropped and counted. `base` holds the base close of each onset.
+ */
+export function onsets(c: number[], kind: "e1" | "e5" | "e20"): { at: number[]; base: number[]; dropped: number } {
+  const at: number[] = [], base: number[] = [];
   let dropped = 0;
   let last = -Infinity;
-  for (let t = Math.max(1, RULE.minHistory); t < c.length; t++) {
-    const base = c[t - 1];
-    if (!(base >= RULE.minPrice)) continue;
-    let hit = false;
-    if (kind === "e1") hit = c[t] / base >= RULE.e1.ratio;
-    else {
-      const within = kind === "e5" ? RULE.e5.within : RULE.e20.within;
-      const ratio = kind === "e5" ? RULE.e5.ratio : RULE.e20.ratio;
-      for (let k = 1; k <= within && t - 1 + k < c.length; k++) if (c[t - 1 + k] / base >= ratio) { hit = true; break; }
-    }
-    if (!hit || t - last < RULE.runGap) continue;
+  const within = kind === "e1" ? 1 : kind === "e5" ? RULE.e5.within : RULE.e20.within;
+  const ratio = kind === "e1" ? RULE.e1.ratio : kind === "e5" ? RULE.e5.ratio : RULE.e20.ratio;
+  for (let t = Math.max(within, RULE.minHistory); t < c.length; t++) {
+    let low = Infinity;
+    for (let k = t - within; k < t; k++) if (c[k] < low) low = c[k];
+    if (!(low >= RULE.minPrice) || c[t] / low < ratio) continue;
+    if (t - last < RULE.runGap) continue;
     last = t;
     if (splitArtifact(c, t)) { dropped++; continue; }
     at.push(t);
+    base.push(low);
   }
-  return { at, dropped };
+  return { at, base, dropped };
 }
 
 /** Index of the first series day on or after `day`, or -1. */
@@ -240,7 +243,7 @@ export function prepare(x: StudySymbol): Prepared {
     }
   }
   for (const [k, a] of events) events.set(k, [...new Set(a)].sort((p, q) => p - q));
-  return { s: x.s, src: x.src, ind: x.ind, d: x.d, c: x.c, v: x.v, e5: e5.at, e1: e1.at, e20: e20.at, eligible, band, splitDropped: e5.dropped, events, dv };
+  return { s: x.s, src: x.src, ind: x.ind, d: x.d, c: x.c, v: x.v, e5: e5.at, e5Base: e5.base, e1: e1.at, e20: e20.at, eligible, band, splitDropped: e5.dropped, events, dv };
 }
 
 /** Adds the market-wide and cross-sectional types (fomc, sympathy) once every series is prepared. */
@@ -556,7 +559,8 @@ export function scoreType(all: Prepared[], coords: Coords[], cal: Calendar, type
       if (hit) {
         leads.push(on - t);
         let peak = 0;
-        for (let k = 0; k < RULE.window && on + k < p.c.length; k++) peak = Math.max(peak, p.c[on + k] / p.c[on - 1] - 1);
+        const baseClose = p.e5Base[p.e5.indexOf(on)];
+        for (let k = 0; k < RULE.window && on + k < p.c.length; k++) peak = Math.max(peak, p.c[on + k] / baseClose - 1);
         peaks.push(peak);
         if (p.v) {
           const vol = p.v[on];
@@ -630,7 +634,7 @@ export function backward(all: Prepared[], coords: Coords[], cal: Calendar): { on
       if (anyIn(p.e5, t - RULE.backwardNoOnset, t + RULE.backwardNoOnset)) continue;
       const key = coords[i].di[t] * 4 + p.band[t];
       ctlN[key]++;
-      for (const [type, list] of types) if (anyIn(list, t - B, t - 1)) ctlK.get(type)![key]++;
+      for (const [type, list] of types) if (anyIn(list, t - B, t)) ctlK.get(type)![key]++;
     }
   });
   let count = 0, noEvent = 0;
@@ -638,8 +642,8 @@ export function backward(all: Prepared[], coords: Coords[], cal: Calendar): { on
   const ctlShare = new Map<EventType, { sum: number; n: number }>(EVENT_TYPES.map((t) => [t, { sum: 0, n: 0 }]));
   const sample: OnsetSample[] = [];
   all.forEach((p, i) => {
-    for (const t of p.e5) {
-      if (!p.eligible[t]) continue;
+    p.e5.forEach((t, oi) => {
+      if (!p.eligible[t]) return;
       count++;
       const key = coords[i].di[t] * 4 + p.band[t];
       const n = ctlN[key];
@@ -647,10 +651,10 @@ export function backward(all: Prepared[], coords: Coords[], cal: Calendar): { on
       const before: OnsetSample["before"] = [];
       for (const type of EVENT_TYPES) {
         const list = p.events.get(type);
-        if (anyIn(list, t - B, t - 1)) {
+        if (anyIn(list, t - B, t)) {
           share.set(type, share.get(type)! + 1);
           any = true;
-          for (const i of list!) if (i >= t - B && i <= t - 1) before.push({ type, day: p.d[i], sessionsBefore: t - i });
+          for (const i of list!) if (i >= t - B && i <= t) before.push({ type, day: p.d[i], sessionsBefore: t - i });
         }
         if (n >= RULE.minCell) {
           const cs = ctlShare.get(type)!;
@@ -660,7 +664,7 @@ export function backward(all: Prepared[], coords: Coords[], cal: Calendar): { on
       }
       if (!any) noEvent++;
       let peak = 0;
-      for (let k = 0; k < RULE.window && t + k < p.c.length; k++) peak = Math.max(peak, p.c[t + k] / p.c[t - 1] - 1);
+      for (let k = 0; k < RULE.window && t + k < p.c.length; k++) peak = Math.max(peak, p.c[t + k] / p.e5Base[oi] - 1);
       let volumeFlag: boolean | null = null;
       if (p.v) {
         const vol = p.v[t];
@@ -669,7 +673,7 @@ export function backward(all: Prepared[], coords: Coords[], cal: Calendar): { on
         if (vol != null && cnt === 20) volumeFlag = vol >= RULE.volumeFlag * (s / 20);
       }
       sample.push({ s: p.s, day: p.d[t], peak, band: BAND_WORDS[p.band[t]], volumeFlag, before: before.sort((x, y) => x.sessionsBefore - y.sessionsBefore) });
-    }
+    });
   });
   sample.sort((a, b) => b.peak - a.peak || a.s.localeCompare(b.s) || a.day.localeCompare(b.day));
   const rows = EVENT_TYPES.map((type) => {
