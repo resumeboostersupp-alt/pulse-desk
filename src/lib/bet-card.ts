@@ -83,6 +83,9 @@ export type BetBoardKpiIn = {
   asOf: string | null;
   subjects: ReadonlyArray<{ subject: string; n: number; filters: Record<string, number> }>;
   lead: { movers: readonly KpiRowIn[]; volume: readonly KpiRowIn[] };
+  /** bets4 (market coverage): how many stored markets the board read, and whether that was its cap. */
+  read?: number;
+  capped?: boolean;
 };
 export type BetKpi = { key: string; label: string; value: string; sub?: string; title: string };
 
@@ -100,7 +103,13 @@ export function betKpis(board: BetBoardKpiIn, now = Date.now()): BetKpi[] {
   const moved = mover ? moveWords(mover.venue, mover.changeDay) : null;
   const age = freshWords(board.asOf, now);
   return [
-    { key: "open", label: "Open markets", value: open.toLocaleString("en-US"), sub: `${board.subjects.length} subjects`, title: "Open markets in the stored list, every subject" },
+    {
+      key: "open",
+      label: "Open markets",
+      value: open.toLocaleString("en-US"),
+      sub: board.capped && board.read ? `${board.subjects.length} subjects · read capped at ${board.read.toLocaleString("en-US")}` : `${board.subjects.length} subjects`,
+      title: board.capped && board.read ? `Open markets in the stored list, every subject. The board reads at most ${board.read.toLocaleString("en-US")} stored markets (most traded first), and it reached that cap: the least traded markets past it are not on the board, though the question list still searches them.` : "Open markets in the stored list, every subject",
+    },
     { key: "closing", label: "Closing in 24h", value: sumFilter(board, "closing").toLocaleString("en-US"), title: "Open markets whose closing time is in the next 24 hours" },
     { key: "both", label: "On both exchanges", value: sumFilter(board, "matched").toLocaleString("en-US"), title: "Markets whose question and outcome match one on the other exchange word for word (the rules are not compared)" },
     { key: "mover", label: "Biggest mover today", value: moved ? `${moved.text} pts` : "–", sub: mover ? rowLabel(mover) : undefined, title: moved ? moved.title : "No market moved two points or more on $500 or more of trading" },

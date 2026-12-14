@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Bets, Kalshi and Polymarket open faster, and the news mood shows on every list",
+    changes: [
+      { kind: "fix", text: "Bets, Kalshi and Polymarket: each sub-tab now builds only its own part when you open it, instead of every part at once behind the scenes, and Everything opens with Today's opportunities and a one-line \"Show …\" button for each other part (a search or a link into a part still opens it). The live check found these pages at 33,000 to 35,000 words and up to 85,000 px tall on a phone, taking 4 to 10 seconds to settle. The exchanges' live prices for Every question are now asked only once that list is on screen." },
+      { kind: "feature", text: "Bets, Kalshi and Polymarket: the news mood chip (\"news leans Yes · 7 stories · not tested\") now shows on Every question and on the Events list too, not only on the market board. On Bets, the coverage mood board sits under Events; on Polymarket, its price history sits under Record and proof." },
+      { kind: "feature", text: "Kalshi and Polymarket figure row: when the board's read of the stored list reaches its cap, the Open markets figure says so, so a capped count is not read as the whole exchange." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Saved copies no longer reload the site",
     changes: [
       { kind: "fix", text: "The saved copies of the Under $10 lists, the Explosive board and the macro readings are now kept in the site's database. Before, each save was written into the site's own files several times a day, which published a new version of the whole site. An open tab could then get stuck on \"The site was updated: reload\". Saving a copy no longer publishes the site." },

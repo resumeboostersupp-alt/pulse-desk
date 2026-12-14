@@ -1766,6 +1766,8 @@ export type QuestionRow = {
   move: number | null;
   /** How sure the crowd is of the most likely outcome. */
   sure: number | null;
+  /** bets4: the event's stored coverage mood (sentiment4), attached by loadQuestions; absent from an older server. */
+  mood?: import("@/lib/bet-card").MoodChipIn | null;
 };
 export type QuestionPage = { rows: QuestionRow[]; total: number; asOf: string | null; cover: BetCover | null; counts: Array<{ venue: string; bets: number; questions: number }>; categories: Array<{ venue: string; category: string; n: number }> };
 

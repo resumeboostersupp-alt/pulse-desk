@@ -88,3 +88,42 @@ test("D: the settling line counts markets past their close still waiting, and ho
   // Negative lags (a result found before the stored close: a market settled early) count as 0 h, never below.
   assert.equal(settleSummary({ waiting: 0, oldestClose: null }, [{ lagHours: -3, voided: false }]).medianHours, 0);
 });
+
+// Stage 2, page weight. Live check 49312574573: the bets, kalshi and polymarket "all" views on a phone rendered 33-35k
+// words (budget 15,000) and were 78-85k px tall (budget 12,000); every sub-view carried 18.7k words because each other
+// sub-view's content was mounted hidden; data settled in 4.1-10.1 s. Now only the open sub-view mounts, and on
+// Everything every part but Today's opportunities waits behind a one-line "Show …" button (View defer).
+import { readFileSync } from "node:fs";
+const source = (f: string) => readFileSync(new URL(`../components/${f}`, import.meta.url), "utf8");
+const viewsIn = (src: string) => [...src.matchAll(/<View k="([^"]+)"([^>]*)>/g)].map((m) => ({ k: m[1], attrs: m[2] }));
+
+test("page weight: every bet sub-view but the default mounts when opened, and waits behind a button on Everything", () => {
+  const views = [...viewsIn(source("bets.tsx")), ...viewsIn(source("bet-value.tsx"))];
+  const keys = views.map((v) => v.k).sort();
+  assert.deepEqual(keys, ["events", "markets", "mismatches", "opportunities", "questions", "record"]);
+  for (const v of views) {
+    if (v.k === "opportunities") assert.match(v.attrs, /\blazy\b/, "the default mounts only when shown (not under another sub-tab)");
+    else assert.match(v.attrs, /\bdefer\b/, `${v.k} waits behind its button on Everything`);
+  }
+  // The live exchange prices are asked only once the question list is on screen.
+  assert.match(source("bets.tsx"), /useViewLive\("questions", true\)/);
+  assert.match(source("bets.tsx"), /if \(!questionsLive\) return;/);
+});
+
+test("page weight: View defer draws a Show button on Everything, opens on press, on a search hit and on openPanel", () => {
+  const src = source("ui/page-views.tsx");
+  assert.match(src, /defer = false/);
+  assert.match(src, /data-deferred=""/);
+  assert.match(src, /onClick=\{\(\) => openDeferred\(keys\[0\]\)\}/);
+  assert.match(src, /activeRef\.current === ALL_VIEW\) openDeferredRef\.current\(key\)/);
+  // A part's own sub-tab never holds it back.
+  assert.match(src, /const held = defer && onAll && !opened\.has\(keys\[0\]\);/);
+});
+
+test("market coverage: the figure row says when the board's read reached its cap", async () => {
+  const { betKpis } = await import("./bet-card.ts");
+  const base = { venue: "kalshi", asOf: null, subjects: [{ subject: "Sports", n: 20000, filters: {} }], lead: { movers: [], volume: [] } };
+  assert.equal(betKpis({ ...base, read: 20000, capped: true })[0].sub, "1 subjects · read capped at 20,000");
+  assert.match(betKpis({ ...base, read: 20000, capped: true })[0].title, /reached that cap/);
+  assert.equal(betKpis({ ...base, read: 900, capped: false })[0].sub, "1 subjects");
+});

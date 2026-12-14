@@ -107,7 +107,10 @@ export const loadQuestions = createServerFn({ method: "POST" })
       return { rows: [], total: 0, asOf: null, cover: null, counts: [], categories: [], unavailable: error instanceof Error ? error.message : "The database did not answer." };
     }
     const { searchQuestions } = await import("@/lib/bets.server");
-    return { ...(await searchQuestions(sql, data)), unavailable: null };
+    const page = await searchQuestions(sql, data);
+    // bets4: each question's stored coverage mood (one shared read every five minutes; never fails the list).
+    await import("@/lib/bets-board.server").then((m) => m.attachQuestionMoods(sql, page.rows)).catch(() => undefined);
+    return { ...page, unavailable: null };
   });
 
 /** One question in full, with live quotes, sizes, rules and a month of price. null when it is not in the stored list; a reason when the read failed. */
