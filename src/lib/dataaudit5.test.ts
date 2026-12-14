@@ -150,3 +150,11 @@ test("D9: local signed formatters write no sign on a figure that rounds to zero 
   assert.equal(pctSigned(-0.0004), "0.0%");
   assert.equal(pctSigned(0.123), "+12.3%");
 });
+
+import { basisWordsFor } from "./day-basis.ts";
+
+test("D10: the Crypto lead line names the day basis its coins are measured on (not 'since 00:00 UTC' for all)", () => {
+  assert.equal(basisWordsFor([{ kind: "crypto", feed: "BTC-USD" }, { kind: "crypto", venue: "kraken" }]), "since 00:00 UTC");
+  assert.equal(basisWordsFor([{ kind: "crypto", feed: "BTC-USD" }, { kind: "crypto" }]), "each on its own basis (since 00:00 UTC or over the last 24 hours)");
+  assert.equal(basisWordsFor([{ kind: "futures" }]), "from the previous session's close");
+});
