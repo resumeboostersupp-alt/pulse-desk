@@ -103,7 +103,7 @@ function FlagTable({ arm, rows, live, day, kit }: { arm: ArmId; rows: CheapRow[]
             <RankCell move={move(r.symbol)} />
             {!compact && <p className="truncate text-xs text-muted" title={r.name}>{r.name}</p>}
             <p className="mt-1 flex flex-wrap gap-x-3 text-xs">
-              <span><span className="text-muted">20 sessions </span><span className={`font-mono ${toneOfText(signed(r.ret20))}`}>{signed(r.ret20)}</span></span>
+              <span><span className="text-muted">20 trading days </span><span className={`font-mono ${toneOfText(signed(r.ret20))}`}>{signed(r.ret20)}</span></span>
               <span><span className="text-muted">Volume </span><span className="font-mono">{Number.isFinite(r.volumeMultiple) ? `${r.volumeMultiple.toFixed(1)}x usual` : "–"}</span></span>
               {kit && <span><span className="text-muted">Days to cover </span><span className="font-mono"><DtcCell view={kit.breakout} symbol={r.symbol} /></span></span>}
               {kit && <span className="inline-flex items-center gap-1"><span className="text-muted">Options</span> <LeanCell symbol={r.symbol} kit={kit} /></span>}
@@ -130,7 +130,7 @@ function FlagTable({ arm, rows, live, day, kit }: { arm: ArmId; rows: CheapRow[]
               <th className="sticky left-0 z-10 bg-surface py-1 pr-3 font-medium">Stock</th>
               <th className="py-1 pr-3 font-medium">Name</th>
               <th className="py-1 pr-3 text-right font-medium">Price</th>
-              <th className="py-1 pr-3 text-right font-medium">20-session change</th>
+              <th className="py-1 pr-3 text-right font-medium">20-day change</th>
               <th className="py-1 pr-3 text-right font-medium">Volume vs usual</th>
               {kit && <th className="py-1 pr-3 text-right font-medium" title="Short sales as a share of off-exchange volume reported to FINRA, newest file. Untested.">Short-sale share</th>}
               {kit && <th className="py-1 pr-3 text-right font-medium" title="FINRA short interest: shares short ÷ usual daily volume, newest report. Untested.">Days to cover</th>}
@@ -192,7 +192,7 @@ function RecordLine({ label, n, jump, drop, baseJump, baseDrop }: { label: strin
   return (
     <p className="text-sm">
       <span className="text-muted">{label}: </span>
-      of {n.toLocaleString("en-US")} flags, <span className="font-mono">{pc(jump)}</span> rose 30% or more within 20 sessions and <span className="font-mono">{pc(drop)}</span> fell 30% or more. Any cheap stock: <span className="font-mono">{pc(baseJump)}</span> rose 30%, <span className="font-mono">{pc(baseDrop)}</span> fell 30%.
+      of {n.toLocaleString("en-US")} flags, <span className="font-mono">{pc(jump)}</span> rose 30% or more within 20 trading days and <span className="font-mono">{pc(drop)}</span> fell 30% or more. Any cheap stock: <span className="font-mono">{pc(baseJump)}</span> rose 30%, <span className="font-mono">{pc(baseDrop)}</span> fell 30%.
     </p>
   );
 }
@@ -406,7 +406,7 @@ export function CheapStocks({ live, afterGrowth }: { live?: LivePrices; afterGro
           <li>
             {underTenHeadline(forwardPassed, passed, !!history && !history.void)}
           </li>
-          <li>History flatters every number here, flagged and base alike: companies that died or were delisted are missing, and the stocks were picked by their size today, so ones that shrank below $100 million are missing too. Prices are adjusted for splits, so a reverse split makes an old price look higher than it traded.</li>
+          <li>History flatters every number here, flagged and base alike. Companies that died or were delisted are missing. The stocks were picked by their size today, so ones that shrank below $100 million are missing too. Prices are adjusted for splits, so a reverse split makes an old price look higher than it traded.</li>
           <li>
             The forward record decides: flags are written down before anything is known, and the test is judged once at {CHEAP_RULE.forwardTarget} graded flags over {CHEAP_RULE.forwardMinSessions} sessions, or on {CHEAP_RULE.forwardDeadline}.
           </li>
