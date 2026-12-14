@@ -21,8 +21,8 @@ import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Fold } from "@/components/ui/fold";
 import { Status } from "@/components/ui/status";
 import { closesText } from "@/components/ui/bet-format";
-import { gameWhenText } from "@/lib/plain/say-b";
 import { fmtSigned } from "@/components/ui/format";
+import { BetFacts, BetMove } from "@/components/ui/bet-card-line";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket", both: "Both exchanges" };
 const isFailed = (x: unknown): x is Failed => x != null && typeof x === "object" && typeof (x as Failed).failed === "string";
@@ -299,16 +299,30 @@ function MarketLine({ row, open, onToggle, extra }: { row: BoardRowOut; open: bo
       <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-h-14 w-full items-center justify-between gap-3 px-3 py-2 text-left sm:px-4">
         <span className="min-w-0">
           <span className="block text-sm leading-snug">{label(row)}</span>
-          <span className="mt-0.5 block text-xs text-muted">
-            {extra ? <>{extra} · </> : null}
-            {cents(row.bid)}/{cents(row.ask)} · spread {cents(row.spread, 1)} · {volText(row)} 24h{row.openInterest != null && row.venue === "kalshi" ? ` · ${count(row.openInterest)} open` : ""}{row.changeDay != null && Math.abs(row.changeDay) >= 0.005 ? ` · ${row.changeDay > 0 ? "+" : "−"}${Math.abs(row.changeDay * 100).toFixed(0)} pts in a day` : ""} · <span suppressHydrationWarning>{gameWhenText(row.venue, row.eventId || row.id, row.closesAt, Date.now()) ?? closesText(row.closesAt)}</span>
-            {row.other ? <> · gap after fees <span className="font-mono">{row.other.afterFees == null ? "–" : fmtSigned(row.other.afterFees * 100, 1, "¢")}</span></> : null}
-          </span>
+          {/* One card layout (betsnext2): when, traded in 24h, the price's age in the same words as the question list and
+             the event list; the board's own figures (quote, spread, open interest, the gap) lead and follow. */}
+          <BetFacts
+            className="mt-0.5"
+            venue={row.venue}
+            eventKey={row.eventId || row.id}
+            closesAt={row.closesAt}
+            volumeDay={row.volumeDay}
+            price={row.price}
+            showVenue={false}
+            readAt={row.seenAt}
+            lead={<>{extra ? <>{extra} · </> : null}<span className="font-mono">{cents(row.bid)}/{cents(row.ask)}</span> · spread {cents(row.spread, 1)}</>}
+            extra={
+              <>
+                {row.openInterest != null && row.venue === "kalshi" ? <span>· {count(row.openInterest)} open</span> : null}
+                {row.other ? <span>· gap after fees <span className="font-mono">{row.other.afterFees == null ? "–" : fmtSigned(row.other.afterFees * 100, 1, "¢")}</span></span> : null}
+              </>
+            }
+          />
           <FairLine row={row} />
         </span>
         <span className="shrink-0 text-right">
           <span className="block font-mono text-sm">Yes {cents(row.price)}</span>
-          <span className="block text-[11px] text-muted">stored {et(row.seenAt).replace(/^[A-Z][a-z]{2} \d+, /, "")}</span>
+          {row.changeDay != null && Math.abs(row.changeDay) >= 0.005 ? <BetMove className="block text-xs" venue={row.venue} change={row.changeDay} suffix="today" /> : null}
         </span>
       </button>
       {open && <div className="px-3 pb-3 sm:px-4"><MarketDetail row={row} /></div>}

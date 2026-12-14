@@ -3,7 +3,8 @@ import { nyTime } from "@/lib/feed-freshness";
 import { useServerFn } from "@tanstack/react-start";
 import { leaderOf, listLine, shutLast } from "@/lib/bets";
 import { loadBetGaps, loadBetRecord, loadLiveQuotes, loadQuestions, type QuestionsResult } from "@/lib/bets.functions";
-import { BetDetailPanel, Move } from "@/components/bet-detail";
+import { BetDetailPanel } from "@/components/bet-detail";
+import { BetFacts, BetMove } from "@/components/ui/bet-card-line";
 import { betsBacktest } from "@/lib/bets-backtest";
 import { betTrend } from "@/lib/bet-trend-results";
 import { BetForecastTests } from "@/components/bet-forecast-tests";
@@ -24,8 +25,7 @@ import { Chance } from "@/components/ui/chance";
 import { Status } from "@/components/ui/status";
 import { Fold } from "@/components/ui/fold";
 import { View, ViewBar, openPanel } from "@/components/ui/page-views";
-import { chancePct, closesText, moveBesideLive, storedWhen } from "@/components/ui/bet-format";
-import { gameWhenText } from "@/lib/plain/say-b";
+import { chancePct, moveBesideLive, storedWhen } from "@/components/ui/bet-format";
 import { WrongRecord } from "@/components/bet-accuracy";
 import { LiveQuote } from "@/components/ui/live-quote";
 import { betUnderlying } from "@/lib/bet-underlying";
@@ -46,7 +46,7 @@ const storedClock = (asOf: string | null) => storedWhen(asOf);
  * One question on one line: what is asked, the outcome the crowd prices highest, its chance and how far it moved today.
  * Pressing it opens the full panel, which is where costs, sizes, the chart and the rules are.
  */
-function Question({ row, rank, open, onToggle, watched, onWatch, showVenue = true, stored, shut = false }: { row: QuestionRow; rank: number | null; open: boolean; onToggle: (anchor: HTMLElement | null, close?: boolean) => void; watched: boolean; onWatch: () => void; showVenue?: boolean; stored: string | null; /** The exchange said just now that the shown outcome is not trading (betsnext2, debug2 B3). */ shut?: boolean }) {
+function Question({ row, rank, open, onToggle, watched, onWatch, showVenue = true, stored, shut = false, readAt, live = false }: { row: QuestionRow; rank: number | null; open: boolean; onToggle: (anchor: HTMLElement | null, close?: boolean) => void; watched: boolean; onWatch: () => void; showVenue?: boolean; stored: string | null; /** The exchange said just now that the shown outcome is not trading (betsnext2, debug2 B3). */ shut?: boolean; /** When the stored list was read (the row's price when it is not live). */ readAt: string | null; /** The shown outcome's price was asked of the exchange just now. */ live?: boolean }) {
   const lead = leaderOf(row.top, row.exclusive);
   const field = row.exclusive && row.top.length > 1;
   const self = useRef<HTMLLIElement>(null);
@@ -68,10 +68,25 @@ function Question({ row, rank, open, onToggle, watched, onWatch, showVenue = tru
         <button type="button" onClick={() => onToggle(self.current)} aria-expanded={open} className="group flex min-h-16 min-w-0 flex-1 items-center justify-between gap-3 py-3 pr-3 text-left sm:pr-4">
           <span className="min-w-0">
             <span className="block text-sm font-medium leading-snug group-hover:text-primary">{rank != null && <span className="mr-1.5 font-mono text-muted">#{rank}</span>}{row.title}</span>
-            <span className="mt-1 block text-[13px] leading-snug text-muted">
-              <span className="text-fg/80" suppressHydrationWarning>{gameWhenText(row.venue, row.key, row.closesAt, Date.now()) ?? closesText(row.closesAt)}</span> · {amount(row.venue, row.volumeDay)} traded in the last day{typeof row.volume === "number" && Number.isFinite(row.volume) && row.volume > 0 ? ` · ${amount(row.venue, row.volume)} since it opened` : ""}{showVenue ? ` · ${VENUE[row.venue] ?? row.venue}` : ""}
-              {shut ? <span className="ml-1.5 rounded bg-surface-2 px-1 text-xs text-fg/80" title="The exchange answered the live check and said this outcome is not trading now: a game paused in play, or a market closed before the stored list was re-read. It is moved to the end of the page until it trades again or leaves the list.">not trading on {VENUE[row.venue] ?? "the exchange"} just now</span> : stored ? <span className="ml-1.5 rounded bg-surface-2 px-1 text-xs text-muted" title="The exchange did not give a live price for this question just now">stored price, {stored}</span> : null}
-            </span>
+            {/* One card layout (betsnext2): the same facts, in the same order and words, as the board and the event list. */}
+            <BetFacts
+              className="mt-1"
+              venue={row.venue}
+              eventKey={row.key}
+              closesAt={row.closesAt}
+              volumeDay={row.volumeDay}
+              // Kalshi contracts are valued at the price only for a single bet; a field's contracts span many prices.
+              price={row.outcomes === 1 ? (row.top[0]?.price ?? null) : null}
+              showVenue={showVenue}
+              readAt={shut ? null : readAt}
+              live={live && !shut}
+              extra={
+                <>
+                  {typeof row.volume === "number" && Number.isFinite(row.volume) && row.volume > 0 ? <span>· {amount(row.venue, row.volume)} since it opened</span> : null}
+                  {shut ? <span className="rounded bg-surface-2 px-1 text-xs text-fg/80" title="The exchange answered the live check and said this outcome is not trading now: a game paused in play, or a market closed before the stored list was re-read. It is moved to the end of the page until it trades again or leaves the list.">not trading on {VENUE[row.venue] ?? "the exchange"} just now</span> : stored ? <span className="rounded bg-surface-2 px-1 text-xs text-muted" title="The exchange did not give a live price for this question just now">stored price</span> : null}
+                </>
+              }
+            />
             {under && (
               // The market the question names, from the shared stream while the row is on screen. Context only.
               <span className="mt-0.5 flex items-baseline gap-1 text-[13px] text-muted" title={`${under.label} from the shared price stream (${under.kind === "crypto" ? "Coinbase" : "Yahoo"}). Context only: not used in any pick or score.`}>
@@ -85,7 +100,7 @@ function Question({ row, rank, open, onToggle, watched, onWatch, showVenue = tru
             <Chance
               pick={pick}
               value={chancePct(lead.chance)}
-              note={moved != null && Math.abs(moved) >= 0.005 ? <span title="Move over the last day, in points of chance"><Move change={moved} /> today</span> : undefined}
+              note={moved != null && Math.abs(moved) >= 0.005 ? <BetMove venue={row.venue} change={moved} suffix="today" /> : undefined}
             />
           ) : (
             <span className="shrink-0 text-sm text-muted">No price</span>
@@ -571,6 +586,8 @@ export function BetsPage({ only, onOpenTests }: { only?: "kalshi" | "polymarket"
               showVenue={!only}
               stored={liveRows && !liveRows.has(`${row.venue}|${row.key}`) ? storedClock(result?.asOf ?? null) : null}
               shut={shutRows.has(`${row.venue}|${row.key}`)}
+              readAt={result?.asOf ?? null}
+              live={!!liveRows && liveRows.has(`${row.venue}|${row.key}`)}
             />
           ))}
         </ul>

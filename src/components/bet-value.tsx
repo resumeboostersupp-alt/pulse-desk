@@ -12,7 +12,6 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadValueBoard, type Failed } from "@/lib/bet-value.functions";
 import type { ValueBoard } from "@/lib/bet-value.server";
-import { fmtSigned } from "@/components/ui/format";
 import { MIN_RECORD, bandText, fmtCents, pathTone, subjectGrid, utcStamp, VALUE_BANDS, type EventCard, type Opportunity, type RecordCell } from "@/lib/bet-value";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Pill, type PillTone } from "@/components/ui/pill";
@@ -29,16 +28,12 @@ import { STANCE_MEASURED } from "@/lib/bet-media/stance";
 import { READING_STALE_HOURS } from "@/lib/bet-media/read";
 import { RowList } from "@/components/ui/detail-drawer";
 import { View, usePageView } from "@/components/ui/page-views";
+import { BetFacts, BetMove } from "@/components/ui/bet-card-line";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket", both: "Both exchanges" };
 const isFailed = (x: unknown): x is Failed => x != null && typeof x === "object" && typeof (x as Failed).failed === "string";
 const pct = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${(x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0)}%`);
 const cents = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${(x * 100).toFixed(x > 0 && (x < 0.1 || x > 0.9) ? 1 : 0)}¢`);
-/** The day's move in whole points: coloured only when it reads as a move (a +0.4-point drift is "0", uncoloured; math audit 3). */
-const dayTone = (x: number | null | undefined) => {
-  const d = x == null || !Number.isFinite(x) ? 0 : Math.round(x * 100);
-  return d > 0 ? "text-up" : d < 0 ? "text-down" : "text-muted";
-};
 const cents1 = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${(x * 100).toFixed(1)}¢`);
 const usd = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : x >= 1e6 ? `$${(x / 1e6).toFixed(1)}M` : x >= 1e3 ? `$${(x / 1e3).toFixed(x >= 1e4 ? 0 : 1)}K` : `$${Math.round(x)}`);
 const count = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : x >= 1e6 ? `${(x / 1e6).toFixed(1)}M` : x >= 1e3 ? `${(x / 1e3).toFixed(1)}K` : `${Math.round(x)}`);
@@ -212,7 +207,7 @@ function Card({ card, paths, reading, onEdge, showVenue }: { card: EventCard; pa
                   <td className="px-2 py-1 text-right font-mono" title={`bid ${cents(o.bid)} · ask ${cents(o.ask)}`}>{cents(o.price)}</td>
                   {anyOther && <td className="px-2 py-1 text-right font-mono" title={o.other ? `bid ${cents(o.other.bid)} · ask ${cents(o.other.ask)}; both sides after fees ${o.other.afterFees == null ? "–" : fmtCents(o.other.afterFees)} a pair` : "Not listed word for word"}>{o.other ? cents(o.other.price) : "–"}</td>}
                   <td className="px-2 py-1">{o.id ? <Path points={paths[`${card.venue}|${o.id}`]} /> : null}</td>
-                  <td className={`px-4 py-1 text-right font-mono ${dayTone(o.changeDay)}`}>{o.changeDay == null ? "–" : fmtSigned(o.changeDay * 100, 0)}</td>
+                  <td className="px-4 py-1 text-right"><BetMove venue={card.venue} change={o.changeDay} /></td>
                 </tr>
               ))}
             </tbody>
@@ -362,16 +357,26 @@ function EventLine({ card, reading, row, showVenue }: { card: EventCard; reading
     <span className={`flex min-w-0 items-center gap-3 ${EVENT_GRID}`}>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium text-fg" title={card.title}>{card.title}</span>
-        <span className="flex min-w-0 items-center gap-x-2 text-xs text-muted" suppressHydrationWarning>
-          <span className="min-w-0 truncate">
-            {card.subject}
-            {showVenue ? ` · ${VENUE[card.venue]}` : ""} · <span suppressHydrationWarning>{lower(gameWhenText(card.venue, card.eventId, card.closesAt, Date.now()) ?? closesText(card.closesAt))}</span> · {usd(card.dollarsDay)} today
-          </span>
-          {card.money.length > 0 && <span className="shrink-0 rounded-full border border-up/50 px-1.5 text-[11px] font-medium text-up" title="A set of bets on this event paid more than it cost at the last check; open the card for the figures."><span aria-hidden="true">● </span>money on the table</span>}
-          {card.site.state === "pick" && <span className="shrink-0 rounded-full border border-up/50 px-1.5 text-[11px] font-medium text-up" title="A registered test passed for this kind of question; open the card for the pick and its test.">site pick</span>}
-          {reading && <CoverageChip media={reading.media} />}
-          {reading && <span className="hidden shrink-0 min-[1700px]:inline"><ReadingChip reading={reading} /></span>}
-        </span>
+        {/* One card layout (betsnext2): when, traded in 24h, exchange and the price's age in the same words as the
+           question list and the board; this list's chips follow. */}
+        <BetFacts
+          className="text-xs"
+          venue={card.venue}
+          eventKey={card.eventId}
+          closesAt={card.closesAt}
+          dollarsDay={card.dollarsDay}
+          showVenue={showVenue}
+          readAt={card.seenAt}
+          lead={card.subject}
+          extra={
+            <>
+              {card.money.length > 0 && <span className="shrink-0 rounded-full border border-up/50 px-1.5 text-[11px] font-medium text-up" title="A set of bets on this event paid more than it cost at the last check; open the card for the figures."><span aria-hidden="true">● </span>money on the table</span>}
+              {card.site.state === "pick" && <span className="shrink-0 rounded-full border border-up/50 px-1.5 text-[11px] font-medium text-up" title="A registered test passed for this kind of question; open the card for the pick and its test.">site pick</span>}
+              {reading && <CoverageChip media={reading.media} />}
+              {reading && <span className="hidden shrink-0 min-[1700px]:inline"><ReadingChip reading={reading} /></span>}
+            </>
+          }
+        />
       </span>
       <span className="hidden min-w-0 text-right text-[13px] lg:block"><OutsideCell row={row} /></span>
       <span className="hidden min-w-0 text-right lg:block"><MediaCell row={row} /></span>
@@ -387,7 +392,7 @@ function EventLine({ card, reading, row, showVenue }: { card: EventCard; reading
             <span className="hidden lg:block" />
           </>
         )}
-        <span className={`w-9 text-right font-mono tabular-nums text-xs sm:text-[13px] lg:w-auto ${dayTone(move)}`} title="The pick's move over the last day, in points">{move == null ? "–" : fmtSigned(move * 100, 0)}</span>
+        <BetMove className="w-9 text-right text-xs sm:text-[13px] lg:w-auto" venue={card.venue} change={move} />
       </span>
     </span>
   );
