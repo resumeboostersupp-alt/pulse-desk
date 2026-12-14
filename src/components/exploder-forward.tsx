@@ -30,6 +30,19 @@ const plain = (x: number | null | undefined) => (x == null || !Number.isFinite(x
 const points = (x: number | null | undefined, sign = true) => (x == null || !Number.isFinite(x) ? "–" : `${sign && x > 0 ? "+" : ""}${(x * 100).toFixed(1)} pts`);
 const when = (iso: string) => new Date(iso).toUTCString().replace(":00 GMT", " UTC");
 
+// tabs3 (12-14): every "Since" cell read "–" (107 of 107) with no reason. The cell now says why it is empty (u10explode2).
+type SinceLike = { day: string | null; rows: Record<string, unknown> } | null | undefined;
+function sinceWord(since: SinceLike, listDay: string | null): string {
+  if (since === undefined) return "loading";
+  if (since === null) return "not read";
+  if (!since.day || (listDay && since.day <= listDay)) return "no later close";
+  return "not in scan";
+}
+function sinceWhy(since: SinceLike, listDay: string | null): string {
+  const w = sinceWord(since, listDay);
+  return w === "no later close" ? "The daily scan has no close after the list's day yet, so there is no move to show." : w === "not in scan" ? "The daily scan after the list's day has no close for this stock." : w === "not read" ? "The daily scan could not be read." : "Reading the daily scan.";
+}
+
 const STATUS_WORDS: Record<ForwardTally["status"], { text: string; tone: "up" | "muted" | "accent" }> = {
   collecting: { text: "Being tested forward", tone: "muted" },
   "HOLDS FORWARD": { text: "Held forward: finds stocks that move", tone: "accent" },
@@ -207,13 +220,13 @@ export function ExploderForward() {
   const board = load?.board ?? null;
   // Each pick's move since the list's close, compounded from the daily scan's stored moves (no outside request).
   const fetchSince = useServerFn(loadSinceDay);
-  const [since, setSince] = useState<SinceDay | null>(null);
+  const [since, setSince] = useState<SinceDay | null | undefined>(undefined);
   const pickKey = board?.day ? `${board.day}|${board.picks.map((p) => p.symbol).join(",")}` : "";
   useEffect(() => {
     if (!pickKey) return;
     const [day, list] = pickKey.split("|");
     let alive = true;
-    fetchSince({ data: { symbols: list.split(",").filter(Boolean), after: day } }).then((got) => alive && setSince(got)).catch(() => {});
+    fetchSince({ data: { symbols: list.split(",").filter(Boolean), after: day } }).then((got) => alive && setSince(got)).catch(() => alive && setSince(null));
     return () => {
       alive = false;
     };
@@ -260,7 +273,7 @@ export function ExploderForward() {
                           {listOpen && p.rank <= FACTS_FOR && <StockFactsFor symbol={p.symbol} className="mt-0.5" />}
                         </td>
                         <td className="py-1.5 pr-3 text-right font-mono">{money(p.close)}</td>
-                        <td className={`py-1.5 pr-3 text-right font-mono ${since?.rows[p.symbol] == null ? "text-muted" : since.rows[p.symbol].change >= 0 ? "text-up" : "text-down"}`}>{since?.rows[p.symbol] ? signed(since.rows[p.symbol].change) : "–"}</td>
+                        <td className={`py-1.5 pr-3 text-right font-mono ${since?.rows[p.symbol] == null ? "text-muted" : since.rows[p.symbol].change >= 0 ? "text-up" : "text-down"}`}>{since?.rows[p.symbol] ? signed(since.rows[p.symbol].change) : <span className="font-sans text-xs" title={sinceWhy(since, board.day)}>{sinceWord(since, board.day)}</span>}</td>
                         <td className="py-1.5 text-right font-mono">{p.score.toFixed(2)}</td>
                       </tr>
                     ))}
