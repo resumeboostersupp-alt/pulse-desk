@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Small-company deals: the forward test is written down, and empty lists say why",
+    changes: [
+      { kind: "model", text: "Small-company deals: a test written down today follows each strategic and financing deal filed from 15 December from the first close after the filing, over 20, 60 and 120 trading days, against the stock's sector fund, after costs. The tab shows how many deals have entered and been graded. It shows no results until the test is judged." },
+      { kind: "fix", text: "Small-company deals: a list with no deal keeps its heading and says why it is empty (the reader is off, SEC reads are paused, or nothing of that kind is stored yet), where the list used to vanish." },
+      { kind: "feature", text: "A company priced $0.01 to $5 with no deal on file now shows a Deals block on its page that says why: how many of its filings were checked, or that the reader has not reached it yet." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Infrastructure: a System section, who asks each outside source, and a weekly encrypted backup",
     changes: [
       { kind: "feature", text: "Sources, Data status: a new System section lists the database's size and health from the daily check, the busiest outside sources with the part of the site that asked them (a page, the collector or a scheduled job), any request allowance past its watch line, Marketstack's pace and the every-stock step." },
