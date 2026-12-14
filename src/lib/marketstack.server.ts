@@ -318,6 +318,12 @@ async function worldSymbols(deps: MsDeps): Promise<readonly string[]> {
 }
 
 /** The history counters, from the table itself (a reset or a rebuilt list changes them; a running tally would drift). */
+/** Whether the whole-universe store holds listings beyond the site's own US list (US OTC and foreign). One index probe. */
+async function universeWaiting(sql: Sql): Promise<boolean> {
+  const [r] = await sql<{ any: boolean }>`select exists (select 1 from universe_names where venue <> 'listed') as any`.catch(() => [{ any: false }]);
+  return Boolean(r?.any);
+}
+
 async function recount(sql: Sql, s: State): Promise<void> {
   const [r] = await sql<{ todo: number; stored: number; empty: number; failed: number; free: number; extra: number }>`
     select count(*) filter (where hist_status = 'todo')::int as todo, count(*) filter (where hist_status = 'stored')::int as stored,
@@ -955,6 +961,11 @@ export async function runMarketstack(sql: Sql, opts: { until: number; source: st
     // A work list that was built before and is marked for rebuilding (new spellings) is rebuilt here, whatever parts
     // are switched on: it asks nothing of Marketstack.
     if (!s.queue.builtAt && s.queue.us + s.queue.world > 0) {
+      notes.push(await buildQueue(sql, s, deps));
+      c.budget = planBudget(s.plan, s.cost, s.queue);
+    } else if (s.queue.builtAt && !s.queue.extra && s.queue.builtAt.slice(0, 10) < dayOf(now()) && (await universeWaiting(sql))) {
+      // stocks6: a work list built before the whole universe was stored (12-12; the universe arrived 12-14) holds none of
+      // its US OTC and foreign listings, so the rotation could not reach them. Rebuilt once, a day after; no outside request.
       notes.push(await buildQueue(sql, s, deps));
       c.budget = planBudget(s.plan, s.cost, s.queue);
     }

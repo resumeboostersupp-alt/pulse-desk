@@ -27,6 +27,14 @@ const HEADERS = { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compat
 const REFUSED = new Set([403, 418, 429, 451]);
 const GAP_MS = 500;
 const FLOOR_MS = 12_000;
+/**
+ * Yahoo's spark feed answers 404 with a JSON "No data found" when it knows NONE of a batch's symbols (a batch with
+ * some known symbols answers 200 with those). Such a batch is 20 misses and the read goes on (stocks6: the reader used
+ * to stop the pass on it without marking the 20, so every pass asked the same 20 and stopped: 193 of 4,000 requests on
+ * 12-14). This many such batches in a row, with nothing priced in the pass, end the pass (not the day), so a broken feed
+ * cannot use up every listing's tries; once the pass has priced something, a run of an uncarried exchange's listings does not.
+ */
+export const NOT_FOUND_RUN = 25;
 
 export type UniverseState = {
   on: boolean;
@@ -37,8 +45,10 @@ export type UniverseState = {
   today: { day: string; requests: number; priced: number; missed: number };
   note: string | null;
   updatedAt: string | null;
+  /** A pass in progress holds the step until this time (its own deadline), so two passes never ask Yahoo for the same listings. */
+  runningUntil?: string | null;
 };
-export const newUniverseState = (): UniverseState => ({ on: true, builtDay: null, counts: null, pausedDay: null, pauseWhy: null, today: { day: "", requests: 0, priced: 0, missed: 0 }, note: null, updatedAt: null });
+export const newUniverseState = (): UniverseState => ({ on: true, builtDay: null, counts: null, pausedDay: null, pauseWhy: null, today: { day: "", requests: 0, priced: 0, missed: 0 }, note: null, updatedAt: null, runningUntil: null });
 
 type Fetcher = (url: string, init: { headers: Record<string, string>; signal: AbortSignal }) => Promise<Response>;
 export type UniverseDeps = { fetch?: Fetcher; now?: () => number; gapMs?: number; listed?: () => Promise<Array<{ symbol: string; name: string }>> };
@@ -126,6 +136,7 @@ export async function readYahooWide(sql: Sql, s: UniverseState, until: number, d
   let missed = 0;
   let stop: string | null = null;
   let lastAt = 0;
+  let notFoundRun = 0;
   while (until - now() >= FLOOR_MS && s.today.requests < YAHOO_DAILY_MAX) {
     const batch = await sql<{ symbol: string; yahoo: string; tries: number }>`
       select symbol, yahoo, yahoo_tries as tries from universe_names
@@ -153,12 +164,20 @@ export async function readYahooWide(sql: Sql, s: UniverseState, until: number, d
       stop = `stopped for today: ${s.pauseWhy}`;
       break;
     }
-    if (res.status !== 200) {
+    let got: Map<string, { close: number; prev: number | null; day: string }>;
+    if (res.status === 404 && /json/i.test(type)) {
+      // "No data found for spark symbols": Yahoo knows none of the batch. Each is a miss; the read goes on.
+      await res.body?.cancel().catch(() => undefined);
+      got = new Map();
+      notFoundRun++;
+    } else if (res.status !== 200) {
       await res.body?.cancel().catch(() => undefined);
       stop = `Yahoo answered ${res.status}`;
       break;
+    } else {
+      got = parseSparkDaily(await res.json().catch(() => null));
+      notFoundRun = 0;
     }
-    const got = parseSparkDaily(await res.json().catch(() => null));
     const hits = batch.flatMap((b) => {
       const g = got.get(b.yahoo.toUpperCase());
       return g ? [{ symbol: b.symbol, close: g.close, prev: g.prev, day: g.day }] : [];
@@ -177,6 +196,10 @@ export async function readYahooWide(sql: Sql, s: UniverseState, until: number, d
     if (misses.length) await sql`update universe_names set yahoo_tries = yahoo_tries + 1, yahoo_asked = ${target}::date where symbol = any(${misses}::text[])`;
     priced += hits.length;
     missed += misses.length;
+    if (notFoundRun >= NOT_FOUND_RUN && !priced) {
+      stop = `Yahoo knew none of ${NOT_FOUND_RUN} batches in a row; this pass stops (the next pass goes on)`;
+      break;
+    }
   }
   s.today.priced += priced;
   s.today.missed += missed;
@@ -197,8 +220,10 @@ export async function syncRotation(sql: Sql, now: number): Promise<string> {
     from (select distinct on (symbol) symbol, day, close from marketstack_eod where day >= current_date - 40 order by symbol, day desc) e
     where e.symbol = replace(u.symbol, '-', '.') and (u.price_day is null or e.day > u.price_day)
     returning u.symbol`.catch(() => [] as Array<{ symbol: string }>);
-  // Free daily: a Yahoo close no more than ten days old, and Yahoo still answers for it. Two joins, no per-row lookup.
-  const freeWhere = `u.price_source like 'yahoo%' and u.yahoo_tries < ${YAHOO_TRIES} and u.price_day >= '${target}'::date - 10`;
+  // Free daily: Yahoo carries it or is still finding out (it has a Yahoo spelling and fewer than three empty answers),
+  // unless Yahoo's own close has gone more than ten days stale. A listing waiting for its first Yahoo read is not put
+  // in Marketstack's rotation (stocks6: the rotation's budget goes only to listings Yahoo cannot price). Two joins.
+  const freeWhere = `u.yahoo is not null and u.yahoo_tries < ${YAHOO_TRIES} and not (coalesce(u.price_source, '') like 'yahoo%' and u.price_day < '${target}'::date - 10)`;
   await sql.query(`update marketstack_queue set free_daily = false where free_daily and symbol not in (select replace(u.symbol, '-', '.') from universe_names u where ${freeWhere})`, []).catch(() => undefined);
   await sql.query(`update marketstack_queue q set free_daily = true from universe_names u where replace(u.symbol, '-', '.') = q.symbol and not q.free_daily and ${freeWhere}`, []).catch(() => undefined);
   const free = await sql<{ n: number }>`select count(*) filter (where free_daily)::int as n from marketstack_queue`.catch(() => [{ n: 0 }]);
@@ -211,6 +236,9 @@ export async function runUniverse(sql: Sql, opts: { until: number; deps?: Univer
   const now = deps.now ?? Date.now;
   const s = await readUniverseState(sql);
   if (!s.on) return { note: "universe off (switch on with /api/jobs?mode=universe-on)", state: s };
+  if (s.runningUntil && Date.parse(s.runningUntil) > now()) return { note: `universe: waits, another pass is running until ${s.runningUntil}`, state: s };
+  s.runningUntil = new Date(opts.until).toISOString();
+  await saveState(sql, s, now());
   const notes: string[] = [];
   try {
     if (s.builtDay !== dayOf(now())) notes.push(await buildUniverseStore(sql, s, deps));
@@ -224,6 +252,7 @@ export async function runUniverse(sql: Sql, opts: { until: number; deps?: Univer
     s.note = e instanceof Error ? e.message.slice(0, 200) : "unknown";
     notes.push(`failed: ${s.note}`);
   }
+  s.runningUntil = null;
   await saveState(sql, s, now());
   return { note: `universe: ${notes.join("; ")}`, state: s };
 }
@@ -241,6 +270,34 @@ async function displayGate(sql: Sql): Promise<{ shown: boolean; every: number | 
   } catch {
     return { shown: false, every: null };
   }
+}
+
+type StoredRow = { symbol: string; name: string; venue: Venue; mic: string; country: string | null; price: number | null; prev_close: number | null; price_day: string | null; price_source: PriceSource | null; yahoo: string | null; yahoo_tries: number };
+const ROW_COLUMNS = "symbol, name, venue, mic, country, price, prev_close, price_day::text as price_day, price_source, yahoo, yahoo_tries";
+function wideRowOf(r: StoredRow, g: { shown: boolean; every: number | null }, last: string): WideRow {
+  const noFree = !r.yahoo || Number(r.yahoo_tries) >= YAHOO_TRIES;
+  const day = r.price_day ? String(r.price_day).slice(0, 10) : null;
+  const hidden = r.price_source === "marketstack" && !g.shown;
+  const price = hidden || r.price == null ? null : Number(r.price);
+  return {
+    symbol: r.symbol, name: r.name, venue: r.venue, mic: r.mic, country: r.country, price,
+    change: price != null && r.prev_close ? price / Number(r.prev_close) - 1 : null,
+    day: hidden ? null : day, source: hidden ? null : r.price_source, noFree,
+    fresh: freshnessText({ day, source: r.price_source, sessionsOld: day ? sessionsOld(day, last, sessionsBetween) : null, noFree, shown: g.shown, everySessions: g.every }),
+  };
+}
+
+/**
+ * One listing by its symbol, for its market page when no daily chart can be drawn (stocks6): the stored close with its
+ * day and source, or the plain line saying why there is none. The site's spelling ("BRK-B") and Marketstack's ("BRK.B",
+ * "SHEL.XLON") both find it. Null when the listing is not in the universe. No outside request.
+ */
+export async function listingRow(sql: Sql, id: string, now: number = Date.now()): Promise<WideRow | null> {
+  const up = String(id ?? "").trim().toUpperCase().slice(0, 24);
+  if (!up) return null;
+  const rows = await sql.query<StoredRow>(`select ${ROW_COLUMNS} from universe_names where symbol = $1 or symbol = $2 or ms_symbol = $1 order by (symbol = $1) desc limit 1`, [up, up.replace(/\./g, "-")]);
+  if (!rows[0]) return null;
+  return wideRowOf(rows[0], await displayGate(sql), lastClosedSession(now, 15));
 }
 
 let countriesMemo: { at: number; rows: Array<{ country: string; n: number }>; counts: Record<string, number> } | null = null;
@@ -283,23 +340,12 @@ export async function wideDirectory(sql: Sql, input: Partial<Record<keyof WideQu
   const total = Number(n);
   const pages = Math.max(1, Math.ceil(total / q.pageSize));
   const page = Math.min(q.page, pages);
-  const rows = await sql.query<{ symbol: string; name: string; venue: Venue; mic: string; country: string | null; price: number | null; prev_close: number | null; price_day: string | null; price_source: PriceSource | null; yahoo: string | null; yahoo_tries: number }>(
-    `select symbol, name, venue, mic, country, price, prev_close, price_day::text as price_day, price_source, yahoo, yahoo_tries from universe_names ${filter} order by ${order} limit ${q.pageSize} offset ${(page - 1) * q.pageSize}`,
+  const rows = await sql.query<StoredRow>(
+    `select ${ROW_COLUMNS} from universe_names ${filter} order by ${order} limit ${q.pageSize} offset ${(page - 1) * q.pageSize}`,
     params,
   );
   return {
-    rows: rows.map((r) => {
-      const noFree = !r.yahoo || Number(r.yahoo_tries) >= YAHOO_TRIES;
-      const day = r.price_day ? String(r.price_day).slice(0, 10) : null;
-      const hidden = r.price_source === "marketstack" && !g.shown;
-      const price = hidden || r.price == null ? null : Number(r.price);
-      return {
-        symbol: r.symbol, name: r.name, venue: r.venue, mic: r.mic, country: r.country, price,
-        change: price != null && r.prev_close ? price / Number(r.prev_close) - 1 : null,
-        day: hidden ? null : day, source: hidden ? null : r.price_source, noFree,
-        fresh: freshnessText({ day, source: r.price_source, sessionsOld: day ? sessionsOld(day, last, sessionsBetween) : null, noFree, shown: g.shown, everySessions: g.every }),
-      };
-    }),
+    rows: rows.map((r) => wideRowOf(r, g, last)),
     total, page, pages, pageSize: q.pageSize, counts: countriesMemo.counts, countries: countriesMemo.rows, lastSession: last, everySessions: g.every,
   };
 }

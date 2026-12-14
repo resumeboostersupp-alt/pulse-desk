@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Every stock: Yahoo's daily read reaches every listing, and every listing's page shows its close",
+    changes: [
+      { kind: "fix", text: "Every stock list: Yahoo's daily read had stalled. Yahoo answers \"not found\" when it knows none of a batch of 20 symbols, and the read stopped there without noting it, so every pass asked the same 20 and stopped again (193 of its 4,000 daily requests used). Those 20 now count as asked and the read goes on: exchange-listed stocks first, then OTC listings, then foreign ones." },
+      { kind: "fix", text: "Foreign listings: 45,577 of 45,942 had no Yahoo spelling, because only 19 exchanges had one. Frankfurt, Stuttgart and the other German exchanges, Shanghai, Shenzhen, Bombay, the TSX Venture, São Paulo, Mexico, Johannesburg and about 40 more now have Yahoo's suffix, and Hong Kong numbers are written Yahoo's way (0700.HK)." },
+      { kind: "feature", text: "Every stock now has its own job twice an hour, so the daily read gets the time it needs to use its daily allowance. Two passes never run at once." },
+      { kind: "data", text: "Marketstack's rotation now asks only for listings Yahoo cannot price, and covers the OTC and foreign listings too. Its share of the month went from 4% to 20% while the 15-year history is still being fetched, and the history now takes about 5 days longer." },
+      { kind: "feature", text: "A stock's page with no daily chart (an OTC or foreign listing) now shows its last stored close with the day and the source. If no free source prices it, the page says so, where before it said the market was not found. Searching for an exact symbol from any exchange (SHEL.L, 0700.HK) puts it first. A foreign listing's close is shown in its own currency, with no dollar sign." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Small-company deals: companies' own newsrooms",
     changes: [
       { kind: "data", text: "Small-company deals: the site's server now reads the own newsroom or press-release page of companies priced $0.01 to $5, where small companies often post a deal first (the owner's example: a $45M strategic investment in an EV-charger maker). It finds each company's site from its SEC record or the About paragraph of its own release, reads robots.txt first, asks one request at a time per site at most three times a day, and stops for good on any refusal. Releases naming a strategic investment, partnership, joint venture, collaboration, licence, MOU or a $ million investment from a company are listed under From the news, awaiting the filing, with the newsroom, date, headline and link, until the filing turns up." },

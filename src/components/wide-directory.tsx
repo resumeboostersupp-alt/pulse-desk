@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { loadWideDirectory } from "@/lib/universe-wide.functions";
+import { loadListing, loadWideDirectory } from "@/lib/universe-wide.functions";
+import { listingPriceText, VENUE_LABEL } from "@/lib/universe-wide";
 import type { WidePage, WideRow } from "@/lib/universe-wide.server";
 import { fmtSignedPct, toneOfText } from "@/components/ui/format";
 import { Fold } from "@/components/ui/fold";
@@ -17,7 +18,6 @@ const VENUES: Array<{ id: string; label: string }> = [
 const PAGE_SIZE = 50;
 const DASH = "–";
 const num = (x: number | null | undefined) => (typeof x === "number" && Number.isFinite(x) ? x.toLocaleString("en-US") : DASH);
-const money = (x: number) => `$${x.toLocaleString("en-US", { minimumFractionDigits: x >= 1 ? 2 : 4, maximumFractionDigits: x >= 1 ? 2 : 4 })}`;
 
 /** The single-asset page's address for one listing. */
 export function wideHref(row: Pick<WideRow, "symbol" | "name">): string {
@@ -162,7 +162,7 @@ export function WideDirectory({ onOpen }: { onOpen?: (row: WideRow) => void } = 
                 <span className="flex shrink-0 items-center gap-2 text-xs text-muted">
                   {row.price != null ? (
                     <span className="inline-flex items-baseline gap-1 font-mono">
-                      {money(row.price)}
+                      {listingPriceText(row.price, row.venue)}
                       {row.change != null && <span className={toneOfText(fmtSignedPct(row.change, 2))}>{fmtSignedPct(row.change, 2)}</span>}
                       <span className="ml-1">close {row.day}</span>
                     </span>
@@ -192,5 +192,42 @@ export function WideDirectory({ onOpen }: { onOpen?: (row: WideRow) => void } = 
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * A listing's market page when no daily chart can be drawn (stocks6; owner: "all of those tickers aren't showing"): its
+ * stored close with the day and the source, or the plain line saying why there is none (no free source carries it
+ * daily; Marketstack reads it in rotation). `missing` is shown only when the symbol is not in the universe at all.
+ */
+export function ListingClose({ id, missing }: { id: string; missing?: ReactNode }) {
+  const fetchOne = useServerFn(loadListing);
+  const [row, setRow] = useState<WideRow | null | undefined>(undefined);
+  useEffect(() => {
+    let live = true;
+    setRow(undefined);
+    fetchOne({ data: { id } })
+      .then((r) => live && setRow(r))
+      .catch(() => live && setRow(null));
+    return () => {
+      live = false;
+    };
+  }, [id, fetchOne]);
+  if (row === undefined) return <p className="mt-2 text-sm text-muted">Looking for {id} among every listing…</p>;
+  if (row === null) return <>{missing ?? null}</>;
+  return (
+    <div className="mt-2 rounded-md border border-border bg-surface-2 px-3 py-2 text-sm" data-listing-close={row.symbol}>
+      <p>
+        <span className="font-mono">{row.symbol}</span>
+        {row.name ? ` · ${row.name}` : ""} · {row.venue === "foreign" ? `${VENUE_LABEL.foreign}${row.country ? ` (${row.country})` : ""}` : VENUE_LABEL[row.venue]}
+      </p>
+      {row.price != null ? (
+        <p className="mt-1">
+          Last stored close <span className="font-mono">{listingPriceText(row.price, row.venue)}</span>
+          {row.change != null && <span className={`ml-2 font-mono ${toneOfText(fmtSignedPct(row.change, 2))}`}>{fmtSignedPct(row.change, 2)}</span>}
+        </p>
+      ) : null}
+      <p className="mt-1 text-muted">{row.fresh} No daily chart: no source the site reads gives this listing's history.</p>
+    </div>
   );
 }

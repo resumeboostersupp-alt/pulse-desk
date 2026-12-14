@@ -1,0 +1,36 @@
+name: Every stock
+
+# Prices every listing in the site's whole universe (stocks6, 2026-12-14; owner: "Ok well all of those tickers aren't
+# showing"). Calls /api/jobs?universe=run once (one pass, up to 240 s): the nightly scans' closes, then Yahoo's batched
+# daily read (20 listings a request, one request at a time, at most 4,000 requests a UTC day; US exchanges first, then
+# US OTC markets, then foreign exchanges), then Marketstack's stored closes onto what no free source prices. The pass
+# used to run only as the second step of the marketstack job, which GitHub's scheduler starts a few times a day; this job
+# gives it its own two starts an hour, at the start of the database's write window (the first ten minutes of each half
+# hour). A refusal (403, 418, 429, 451, a challenge or a web page) stops Yahoo's read for the New York day: no retry, no
+# other client, no other host. Two passes never run at once (the step holds a lease until its own deadline).
+on:
+  schedule:
+    - cron: "1,31 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: universe
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: One pass of every stock
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl -sS -o uw.json -w "%{http_code}\n" --max-time 300 -A "github-actions-universe" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://pulse-desk-kappa-two.vercel.app/api/jobs?universe=run" || echo "no answer"
+          head -c 1500 uw.json || true
+          echo

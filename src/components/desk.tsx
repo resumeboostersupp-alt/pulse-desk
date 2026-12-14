@@ -194,7 +194,7 @@ import { CryptoMood } from "@/components/crypto-mood";
 import { CryptoBoard } from "@/components/crypto-board";
 import { CoinDevCard, CryptoDevTable, CryptoGlanceCard } from "@/components/crypto-dev";
 import { ListedDirectory } from "@/components/listed-directory";
-import { WideDirectory } from "@/components/wide-directory";
+import { ListingClose, WideDirectory } from "@/components/wide-directory";
 import { WideScanSection } from "@/components/coverage";
 import { futuresPageNote } from "@/lib/market-lists";
 import { listingCurrency } from "@/lib/world-exchanges";
@@ -2216,11 +2216,16 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                           <TickerPrice market={selected} fallback={{ price: headPrice, asOf: headPrint?.asOf ?? null }} change={headPrice != null ? headChange : null} lastClose={seriesHere?.bars.at(-1)?.c ?? null} />
                         </div>
                         {/* dataaudit M27: an id no source knows drew a page of dashes and "Upstream 404". */}
-                        {seriesError && /\b404\b/.test(seriesError) && !seriesHere && !board?.some((q) => q.id === selected.id) && (
-                          <p className="mt-2 rounded-md border border-border bg-surface-2 px-3 py-2 text-sm">
-                            No market called <span className="font-mono">{selected.id}</span> was found: no source has prices for it, so the figures below are empty. Check the symbol, or use the search to find the market (a currency pair is written EURUSD).
-                          </p>
-                        )}
+                        {(() => {
+                          const notFound = seriesError && /\b404\b/.test(seriesError) && !seriesHere && !board?.some((q) => q.id === selected.id) ? (
+                            <p className="mt-2 rounded-md border border-border bg-surface-2 px-3 py-2 text-sm">
+                              No market called <span className="font-mono">{selected.id}</span> was found: no source has prices for it, so the figures below are empty. Check the symbol, or use the search to find the market (a currency pair is written EURUSD).
+                            </p>
+                          ) : null;
+                          // stocks6: a listing with no daily chart (an OTC or foreign name) shows its stored close or why there is none.
+                          if (selected.kind === "equity" && seriesError && !seriesHere) return <ListingClose id={selected.id} missing={notFound} />;
+                          return notFound;
+                        })()}
                         </>
                       ) : block === "facts" ? (
                         <TickerStrip
