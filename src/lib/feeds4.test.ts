@@ -10,7 +10,7 @@ import { REFUSED_HOSTS, gatedHost, refusedHost } from "./ingest/refused-hosts.ts
 import { GATE_HEADER, NetMeter, meteredFetch } from "./net-meter.ts";
 import { judgeSources, readPauses } from "./source-watch.ts";
 import { CONNECTIONS } from "./connections.ts";
-import { figuresFromFundamentals, newestQuarter, pickFigures, secFigsOrder, storedFromKept } from "./sec-figures.ts";
+import { DIVIDEND_SHARE_EVERY, figuresFromFundamentals, newestQuarter, pickFigures, secFigsOrder, storedFromKept, withDividendShare } from "./sec-figures.ts";
 import { collectSecFigures } from "./sec-figures.server.ts";
 import { computeFacts } from "./cheap-growth.ts";
 import type { Fundamentals, FundPeriod } from "./outside/sec-facts.ts";
@@ -127,6 +127,25 @@ test("the SEC refresh reads listed stocks first, then never read, then oldest; n
   const note = await collectSecFigures(sql, { now, deps: { contact: true, onLists: ["AAA"], universe: ["BBB", "CCC"], pauseMs: 0, read: async (s) => { asked.push(s); return { paused: s === "CCC", status: "ok" }; } } });
   assert.deepEqual(asked, ["AAA", "BBB", "CCC"]);
   assert.match(note, /stopped: the SEC turned a request down after 2 read/);
+});
+
+test("tabs3 leftover: dividend payers get at least one slot in every five of an SEC pass, after the asks", async () => {
+  assert.equal(DIVIDEND_SHARE_EVERY, 5);
+  const order = ["ASK", "U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8", "U9", "D1", "D2"];
+  // D3 is not due (not in the order) and is never added; the payers keep the order given (D2 had no SEC figures).
+  const out = withDividendShare(order, ["D2", "D3", "D1"], 1);
+  assert.deepEqual(out, ["ASK", "U1", "U2", "U3", "U4", "D2", "U5", "U6", "U7", "U8", "D1", "U9"]);
+  assert.deepEqual([...out].sort(), [...order].sort());
+  // A payer already early fills its own slot; no payers due: the order unchanged.
+  assert.deepEqual(withDividendShare(["D1", "U1", "U2", "U3", "U4", "U5", "D2"], ["D1", "D2"]), ["D1", "U1", "U2", "U3", "U4", "U5", "D2"]);
+  assert.deepEqual(withDividendShare(["U1", "U2"], ["X"]), ["U1", "U2"]);
+  // The pass reads payers from the stored table (funds left out), in the share's order.
+  const now = Date.parse("2026-12-08T00:00:00Z");
+  const asked: string[] = [];
+  const sql = (async () => []) as never;
+  const note = await collectSecFigures(sql, { now, deps: { contact: true, onLists: [], cheap: [], asked: [], wide: null, universe: ["U1", "U2", "U3", "U4", "U5", "U6"], payers: ["ZDIV"], pauseMs: 0, read: async (s) => { asked.push(s); return { paused: false, status: "ok" }; } } });
+  assert.deepEqual(asked, ["U1", "U2", "U3", "U4", "ZDIV", "U5", "U6"]);
+  assert.match(note, /1 dividend payer read/);
 });
 
 // ------------------------------------------------------------------ Alpha Vantage's earnings calendar
