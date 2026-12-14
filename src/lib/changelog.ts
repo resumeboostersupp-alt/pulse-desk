@@ -9,6 +9,19 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Data audit 2: figures re-checked on market pages, Commodities and the bet tabs",
+    changes: [
+      { kind: "fix", text: "Politics \"On both exchanges\" led with Robert F. Kennedy Jr. at 49% on Polymarket against under 1% on Kalshi for the 2028 Republican nomination. Polymarket lists an inactive placeholder under the same name beside the live market (0.3 cents to 0.4 cents); the page read the placeholder. Inactive markets are now left out and each name is read once, from its most traded market." },
+      { kind: "fix", text: "Stock indexes (S&P 500, VIX, world indexes) and Treasury yields opened from a link without their kind showed stock blocks: earnings, short interest, company filings and the stock test's up-or-down line on a VIX day. They now open as index and yield pages; currency pairs such as EURUSD open as currency pairs." },
+      { kind: "fix", text: "Commodities: five groups listed their own measuring series as a company (Mosaic for fertiliser, URNM, LIT, REMX, Linde), which then read a perfect link to itself and ranked first. It is now named as the yardstick. A curve read only from the next month showed that month's gap times twelve (natural gas \"173.2% a year\"); it now shows the one-month gap and says why. Gold and silver's future-minus-spot gap is shown only when both prices are from within 30 minutes." },
+      { kind: "fix", text: "Market pages: the chart's YTD window now starts from last year's final close, like the header (they could disagree in sign); the typical daily swing is Wilder's 14-day ATR, the same as the chart's ATR panel; coin and currency chart spans are calendar spans (a coin's 1Y was about eight months); a coin's or a future's unfinished day is labelled volume so far." },
+      { kind: "fix", text: "Bet cards use one rule for a partly stored question (outcomes adding to under 85% name no favourite), and the best-bets record no longer writes a kept set's dollars in its price column." },
+      { kind: "data", text: "Wording that claimed more than its test: the companies section no longer says who \"stands to benefit from a shortage\" (that test is not judged yet) and says its series are not adjusted at contract rolls; the shortages history line now carries the roll caveat written with its test; positioning reads as a share of past weeks. The database check states growth in MB a day beside the percentage, and two key families have rules." },
+      { kind: "model", text: "Two tests written down before any result (register 2026-12-14-commodity-producer-next-day and 2026-12-14-index-yield-range-coverage): whether a late grain, soft or livestock move reaches producers' shares the next session, and whether the 80% range that passed for stocks covers 80% of moves on indexes and yields. Neither is scored yet." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Kalshi and Polymarket: more outside articles per bet, and each card says how many",
     changes: [
       { kind: "fix", text: "Questions with no articles are now searched on every bets run, not only on the half-hourly matching run. On December 14 only 6 of 3,971 open events had had their own search in 14 days; most had never been searched. Searches still use the same readers and the same daily limits." },
