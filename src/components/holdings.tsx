@@ -194,7 +194,7 @@ function HoldingCard({
         <div className="min-w-0 bg-surface px-3 py-3 sm:px-4">
           <p className="text-xs text-muted">Today</p>
           <p className={`mt-1 flex min-h-11 items-center font-mono text-base tabular-nums ${live?.change == null ? "text-muted" : live.change >= 0 ? "text-up" : "text-down"}`}>{signedPct(live?.change, 2)}</p>
-          <p className="truncate text-[11px] text-muted">{value.gain != null ? `${value.gain >= 0 ? "+" : "−"}${value.currency ? "" : "$"}${Math.abs(value.gain).toLocaleString("en-US", { maximumFractionDigits: 0 })}${value.currency ? ` ${value.currency}` : ""} since you bought` : "from the board"}</p>
+          <p className="truncate text-[11px] text-muted">{value.gain != null ? `${Math.round(value.gain) === 0 ? "" : value.gain > 0 ? "+" : "−"}${value.currency ? "" : "$"}${Math.abs(value.gain).toLocaleString("en-US", { maximumFractionDigits: 0 })}${value.currency ? ` ${value.currency}` : ""} since you bought` : "from the board"}</p>
         </div>
       </div>
 
