@@ -3,10 +3,10 @@
 //   node --experimental-strip-types --test src/lib/tabs7-b.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { aliasImports, migratedDb } from "./test-pglite.ts";
+import { aliasImports, DB_STUB, migratedDb } from "./test-pglite.ts";
 import { monthAdd, type ListingInfo } from "./dividends.ts";
 
-aliasImports();
+aliasImports({ "@/lib/db": DB_STUB });
 
 // ---------------------------------------------------------------- O3: a split after the read
 // A payer read at $50 paying $0.50 a quarter ($2 a year: 4.0%), then split 2-for-1: the stored close is $25 while the
@@ -64,4 +64,37 @@ test("O3 dividends: after a split the row's yields are blanked, no mark is writt
   calls.length = 0;
   await collectDividends(sql, { fetch, now: Date.parse("2026-12-12T03:00:00Z"), listings, perPass: 5 });
   assert.deepEqual(calls, ["PAYR"]);
+});
+
+// ---------------------------------------------------------------- O4: the order-flow forward record, judged once
+// Registered (2026-12-07-crypto-orderflow-forward): "Judged once, on 2027-03-07 (90 days)". writeTally recomputed every
+// hour on every row, and verdictOf only asks today >= JUDGE_DAY, so the verdict would move with each new hour after the
+// judge day (and KEEP_DAYS later deletes the early rows). Now: the hours before 2027-03-07 00:00 UTC are judged once,
+// when every one of them is graded or given up (or 4 days after the judge day at the latest), the verdict is stored,
+// and later runs do not recompute it. Before that, "filling in". No entry, verdict rule or bar changes.
+test("O4 crypto order flow: judged once on the hours before the judge day, then never recomputed", async () => {
+  const { gradeCoinFlow } = await import("./coin-desk.server.ts");
+  const { RECORD_KIND } = await import("./coin-flow-forward.ts");
+  const sql = await migratedDb();
+  const put = async (coin: string, hourEnd: string, flow: number, r: number) => {
+    const detail = { v: "orderflow-v1", coin, hourEnd, writtenAt: hourEnd, flow, pFlow: 0.5 + 0.1 * flow, pMom: 0.5 };
+    await sql`insert into estimates (kind, subject, slot, due_at, quoted, detail, graded_at, outcome) values (${RECORD_KIND}, ${coin}, ${hourEnd}, ${hourEnd}::timestamptz, 100, ${JSON.stringify(detail)}::jsonb, now(), ${JSON.stringify({ r4: r, r24: r })}::jsonb)`;
+  };
+  const tally = async () => (await sql<{ value: { at: string; judgedAt?: string; verdicts: string[]; tallies: Array<{ rows: number }> } }>`select value from kv where key = 'coin-flow-forward-tally'`)[0]?.value;
+  await put("BTC", "2027-03-05T10:00:00.000Z", 0.5, 0.01);
+  await put("BTC", "2027-03-06T10:00:00.000Z", 0.5, 0.01);
+  await put("BTC", "2027-03-07T00:00:00.000Z", -0.5, 0.01);
+  await gradeCoinFlow(sql, { now: Date.parse("2027-03-06T12:00:00Z") });
+  let t = await tally();
+  assert.deepEqual(t.verdicts, ["filling in", "filling in"]);
+  assert.equal(t.judgedAt ?? null, null);
+  await gradeCoinFlow(sql, { now: Date.parse("2027-03-07T12:00:00Z") });
+  t = await tally();
+  assert.ok(t.judgedAt, "judged once every hour before the judge day is graded");
+  assert.deepEqual(t.tallies.map((x) => x.rows), [2, 2], "only the hours before 2027-03-07 00:00 UTC count");
+  assert.ok(t.verdicts.every((v) => v !== "filling in"));
+  const first = JSON.stringify(t);
+  await put("ETH", "2027-03-06T11:00:00.000Z", 0.5, -0.01);
+  await gradeCoinFlow(sql, { now: Date.parse("2027-03-09T12:00:00Z") });
+  assert.equal(JSON.stringify(await tally()), first, "never recomputed");
 });
