@@ -139,8 +139,8 @@ export async function runNewsroomJob(sql: Sql, now = Date.now(), deps: NewsroomD
         await sql`update company_newsrooms set status = 'off-site', note = ${`redirected to ${new URL(page.finalUrl).hostname}`}, checked_at = ${at}::timestamptz where cik = ${row.cik}`;
         continue;
       }
-      let feed = feedLinks(page.body, page.finalUrl)[0] ?? null;
-      let list = row.list_url ?? listLink(page.body, page.finalUrl);
+      let feed: string | null = feedLinks(page.body, page.finalUrl)[0] ?? null;
+      let list: string | null = row.list_url ?? listLink(page.body, page.finalUrl);
       let listBody: string | null = row.list_url ? page.body : null;
       if (!feed && list && !listBody && (await allowed(list)) && time()) {
         const lp = await get(list);
