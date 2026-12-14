@@ -9,6 +9,10 @@
 //   than the summary are worked again, and the page's table (kv "dividends-view") is rebuilt when anything changed, the
 //   day's stored closes moved on, or it is over six hours old.
 //
+// MARKS (stage B, migration 0091). Each build of the table also writes every payer's figures and safety score
+// (dividend-safety.ts, untested) into dividend_marks, once per payer per calendar month of the stored closes, never
+// rewritten: the forward record two registered tests are judged on. No request is made for it.
+//
 // WHICH LISTINGS. Those with a stored close in the day's listing (kv "day-quotes": the nightly scans' closes), the most
 // traded first. Prices on the page are that stored close. Nothing is asked of Marketstack: its request budget is counted
 // per symbol and is fully allocated (marketstack.ts). Its stored dividend rows are shown, for the one listing opened,

@@ -261,6 +261,7 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
       { key: "money", label: "Most money made", hint: "Total return with dividends reinvested over 1, 3, 5 and 10 years, beside price alone; income on $10,000 bought years ago", words: "total return reinvested made money yield on cost" },
       { key: "payers", label: "Biggest payers", hint: "Cash paid to shareholders in twelve months: dividends and, separately, buybacks (SEC filings)", words: "biggest payers dollars buybacks cash returned" },
       { key: "growers", label: "Growers", hint: "Years of increases in a row, growth rates and the last raise", words: "growers streak raises growth rate aristocrats" },
+      { key: "safety", label: "Safest payers", hint: "An untested safety score with its five parts shown: payout of profit and of free cash flow, debt, years without a cut, the latest payments", words: "safest safety score payout ratio debt cut untested" },
       { key: "calendar", label: "Next ex-dates", hint: "Estimated next ex-dividend days from each payer's own rhythm", words: "calendar ex-dividend dates upcoming buy before" },
       { key: "method", label: "Method and sources", hint: "How each figure is worked out, where it comes from, coverage and what is not shown", words: "method sources coverage conventions" },
     ],

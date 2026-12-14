@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Dividends: a safety score, shown with its parts and labelled untested",
+    changes: [
+      { kind: "feature", text: "A new Dividends list, Safest payers, scores each payer from 0 to 100 on five parts, each shown in its own column: dividends against profit, dividends against free cash flow, debt against operating profit, years without a cut, and the latest payments. The points are fixed and stated on the page. A part with no figure is left out, not counted as zero; funds are not scored, and property trusts and partnerships are scored without the profit and cash-flow parts. A row's drawer lists the parts with the company's own figures." },
+      { kind: "model", text: "The score is untested and says so everywhere it appears. Two tests were written down before any result (register 2026-12-12-dividend-safety-cut-forward and 2026-12-12-dividend-portfolios-forward): whether low scores are followed by a dividend cut within twelve months more often than high ones (judged July 2028), and whether the top thirty by yield, by dividend growth or by score beat the average payer and the S&P 500 with dividends (judged August 2028). From this month each payer is written down once a month with its figures, and that record is what they are judged on." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Third check of the buy signals: the squeeze score against stocks of the same volatility",
     changes: [
       { kind: "model", text: "Short squeeze watch: the rebuilt squeeze score's \"likely\" stocks were tested against stocks of the same recent volatility on the same dates (2026-12-14-m8-squeeze-rebuilt-vol-matched, written down before the run, run once). Their extra +25% moves shrink from about 3.3 points to 1.2 and miss the bar in both halves, and their return after costs is no better (−0.2 points over 10 sessions). \"Likely\" is now shown as a description, not a tested call: most of the gap is what stocks that volatile do anyway." },
