@@ -19,6 +19,7 @@ import {
   crossGap,
   dollarsDay,
   historyPrices,
+  isOpen,
   kalshiFeeCents,
   leadLists,
   matchedKeys,
@@ -57,6 +58,8 @@ import {
   type SettleSummary,
 } from "@/lib/bets-board";
 import type { MoodChipIn } from "@/lib/bet-card";
+import { byEdge, verdictFor, type Verdict } from "@/lib/bet-verdict";
+import { verdictContext, type VerdictContext } from "@/lib/bet-verdict.server";
 import { getJson, hostOf, isRefusal, refusedSince, timeLeft } from "@/lib/bets-guard";
 import { parseKalshiTrades, parsePolyBook, parseSeriesMeta, type SeriesMeta, type Trade } from "@/lib/kalshi-sources";
 
@@ -204,6 +207,8 @@ export type BoardRowOut = BoardBet & {
   rule?: string | null;
   /** bets4: the event's stored coverage mood toward its first outcome (sentiment4's bet_mood, the last day); null without one. */
   mood?: MoodChipIn | null;
+  /** bets5: BUY YES, BUY NO or NO BET with its reason and tested record (bet-verdict.ts); absent from an older server. */
+  verdict?: Verdict | null;
 };
 
 export type TestedPicks = {
@@ -230,8 +235,10 @@ export type MarketBoard = {
   read: number;
   capped: boolean;
   rule: typeof BOARD_RULE;
+  /** bets5: markets whose verdict is a buy, per subject and in all, and whether the rows are "Bets only" (absent from an older server). */
+  bets?: { on: boolean; total: number; bySubject: Record<string, number> };
 };
-export type BoardQuery = { venue?: string; subject?: string; filter?: string; offset?: number; /** Search words, all of which must appear. */ q?: string; /** Closes within this many hours (0 = any). */ within?: number; /** At least this many dollars traded in a day (0 = any). */ minDollars?: number; /** volume (default), closing, spread, chance or gap. */ sort?: string };
+export type BoardQuery = { /** bets5: only markets whose verdict is BUY YES or BUY NO, largest edge after fees first. */ bets?: boolean; venue?: string; subject?: string; filter?: string; offset?: number; /** Search words, all of which must appear. */ q?: string; /** Closes within this many hours (0 = any). */ within?: number; /** At least this many dollars traded in a day (0 = any). */ minDollars?: number; /** volume (default), closing, spread, chance or gap. */ sort?: string };
 
 const matchIndex = new WeakMap<Stored, Map<string, BoardBet>>();
 /** The same bet on the other exchange, by the strict match key, or null. */
@@ -243,7 +250,7 @@ function otherSide(r: BoardBet, s: Stored): OtherSide | null {
     matchIndex.set(s, byKey);
   }
   const there = r.matchKey && s.matched.has(r.matchKey) ? byKey.get(`${r.venue === "kalshi" ? "polymarket" : "kalshi"}|${r.matchKey}`) : undefined;
-  return there ? { venue: there.venue, id: there.id, bid: there.bid, ask: there.ask, price: there.price, feeRate: there.feeRate, url: there.url, seenAt: there.seenAt } : null;
+  return there ? { venue: there.venue, id: there.id, bid: there.bid, ask: there.ask, price: there.price, feeRate: there.feeRate, url: there.url, seenAt: there.seenAt, bidSize: there.bidSize, askSize: there.askSize, closesAt: there.closesAt, volumeDay: there.volumeDay } : null;
 }
 
 /**
@@ -261,11 +268,33 @@ async function attachRules(sql: Sql, rows: BoardRowOut[]): Promise<void> {
   }
 }
 
-async function decorate(rows: BoardBet[], s: Stored, moods?: ReadonlyMap<string, MoodChipIn>): Promise<BoardRowOut[]> {
+// ------------------------------------------------------------------ the verdict per market (bets5)
+
+/** One market's verdict from the board as shown (hot quotes laid over) and the five-minute verdict context. */
+export function boardVerdict(r: BoardBet, s: Stored, ctx: VerdictContext | null, now: number): Verdict {
+  return verdictFor(r, { other: otherSide(r, s), cells: ctx?.cells ?? [], ref: ctx?.refs.get(`${r.venue}|${r.id}`) ?? null, record: ctx?.record }, now);
+}
+
+const verdictsKept = new WeakMap<Stored, { ctx: VerdictContext | null; map: Map<string, Verdict> }>();
+/**
+ * Every stored market's verdict, worked out once per shown board and context (pure arithmetic over rows already in
+ * memory: no query). Keyed "venue|id". The "Bets only" view and its counts read this.
+ */
+export function boardVerdicts(s: Stored, ctx: VerdictContext | null, now: number): Map<string, Verdict> {
+  const k = verdictsKept.get(s);
+  if (k && k.ctx === ctx) return k.map;
+  const map = new Map<string, Verdict>();
+  for (const r of s.rows) if (isOpen(r, now)) map.set(`${r.venue}|${r.id}`, boardVerdict(r, s, ctx, now));
+  verdictsKept.set(s, { ctx, map });
+  return map;
+}
+
+async function decorate(rows: BoardBet[], s: Stored, moods?: ReadonlyMap<string, MoodChipIn>, verdicts?: ReadonlyMap<string, Verdict>): Promise<BoardRowOut[]> {
   const out: BoardRowOut[] = [];
   for (const r of rows) {
     const side = otherSide(r, s);
     out.push({
+      verdict: verdicts?.get(`${r.venue}|${r.id}`) ?? null,
       mood: moods?.get(`${r.venue}|${r.eventId}`) ?? null,
       ...r,
       subject: subjectOf(r.category, r.event),
@@ -279,7 +308,7 @@ async function decorate(rows: BoardBet[], s: Stored, moods?: ReadonlyMap<string,
   return out;
 }
 
-async function testedPicks(venue: "kalshi" | "polymarket", open: BoardBet[], s: Stored): Promise<TestedPicks> {
+async function testedPicks(venue: "kalshi" | "polymarket", open: BoardBet[], s: Stored, verdicts?: ReadonlyMap<string, Verdict>): Promise<TestedPicks> {
   const tests: TestedPicks["tests"] = [];
   let paidBands: Array<{ from: number; to: number }> = [];
   try {
@@ -329,7 +358,7 @@ async function testedPicks(venue: "kalshi" | "polymarket", open: BoardBet[], s: 
         return paidBands.some((band) => chance >= band.from && chance < band.to);
       }).sort((a, b) => dollarsDay(b) - dollarsDay(a)).slice(0, BOARD_RULE.lead)
     : [];
-  return { rows: await decorate(picked, s), tests };
+  return { rows: await decorate(picked, s, undefined, verdicts), tests };
 }
 
 // ------------------------------------------------------------------ the coverage mood per event (bets4)
@@ -394,17 +423,31 @@ export async function marketBoard(sql: Sql, q: BoardQuery, now = Date.now()): Pr
   const s = await displayBoard(sql, now);
   const mine = both ? s.rows.filter((r) => r.venue === "kalshi" && !!r.matchKey && s.matched.has(r.matchKey)) : s.rows.filter((r) => r.venue === venue);
   const lead = leadLists(mine, now);
-  const query = { q: String(q.q ?? "").slice(0, 200), within: Math.max(0, Number(q.within) || 0), minDollars: Math.max(0, Number(q.minDollars) || 0), sort: ["closing", "spread", "chance", "gap"].includes(String(q.sort)) ? String(q.sort) : both ? "gap" : "volume" };
+  const betsOnly = q.bets === true;
+  const query = { q: String(q.q ?? "").slice(0, 200), within: Math.max(0, Number(q.within) || 0), minDollars: Math.max(0, Number(q.minDollars) || 0), sort: ["closing", "spread", "chance", "gap", "edge"].includes(String(q.sort)) ? String(q.sort) : betsOnly ? "edge" : both ? "gap" : "volume" };
   const gapOf = (r: BoardBet) => {
     const side = otherSide(r, s);
     return side ? crossGap(r, side).afterFees : null;
   };
-  const all = sortRows(narrowRows(subjectRows(mine, { subject: q.subject, filter: q.filter }, now, s.matched, s.modelled), query, now), query.sort, gapOf);
+  // bets5: every open market's verdict (one context read per five minutes; pure arithmetic after).
+  const ctx = await verdictContext(sql, now).catch(() => null);
+  const verdicts = boardVerdicts(s, ctx, now);
+  const isBuy = (r: BoardBet) => verdicts.get(`${r.venue}|${r.id}`)?.call !== undefined && verdicts.get(`${r.venue}|${r.id}`)?.call !== "NO BET";
+  const narrowed = narrowRows(subjectRows(mine, { subject: q.subject, filter: q.filter }, now, s.matched, s.modelled), query, now).filter((r) => !betsOnly || isBuy(r));
+  const all = query.sort === "edge" ? byEdge(narrowed.map((r) => ({ r, verdict: verdicts.get(`${r.venue}|${r.id}`) ?? null, dollarsDay: dollarsDay(r) }))).map((x) => x.r) : sortRows(narrowed, query.sort, gapOf);
+  const bySubject: Record<string, number> = {};
+  let betsTotal = 0;
+  for (const r of mine) {
+    if (!isBuy(r)) continue;
+    betsTotal += 1;
+    const subj = subjectOf(r.category, r.event);
+    bySubject[subj] = (bySubject[subj] ?? 0) + 1;
+  }
   // Paging is never capped: every open market a filter keeps can be reached.
   const offset = Math.max(0, Math.min(Math.floor(Number(q.offset) || 0), Math.max(0, all.length - 1)));
   const open = mine.filter((b) => b.price != null && (!b.closesAt || Date.parse(b.closesAt) > now));
   const moods = await moodMap(sql, now);
-  const shown = { movers: await decorate(lead.movers, s, moods), fresh: await decorate(lead.fresh, s, moods), closing: await decorate(lead.closing, s, moods), volume: await decorate(lead.volume, s, moods), rows: await decorate(all.slice(offset, offset + PAGE), s, moods) };
+  const shown = { movers: await decorate(lead.movers, s, moods, verdicts), fresh: await decorate(lead.fresh, s, moods, verdicts), closing: await decorate(lead.closing, s, moods, verdicts), volume: await decorate(lead.volume, s, moods, verdicts), rows: await decorate(all.slice(offset, offset + PAGE), s, moods, verdicts) };
   await attachRules(sql, [...shown.movers, ...shown.fresh, ...shown.closing, ...shown.volume, ...shown.rows]);
   return {
     venue: both ? "both" : venue,
@@ -414,12 +457,13 @@ export async function marketBoard(sql: Sql, q: BoardQuery, now = Date.now()): Pr
     rows: shown.rows,
     total: all.length,
     offset,
-    picks: both ? { rows: [], tests: [] } : await testedPicks(venue, open, s),
+    picks: both ? { rows: [], tests: [] } : await testedPicks(venue, open, s, verdicts),
     query,
     pageSize: PAGE,
     read: s.rows.length,
     capped: s.rows.length >= BOARD_ROW_LIMIT,
     rule: BOARD_RULE,
+    bets: { on: betsOnly, total: betsTotal, bySubject },
   };
 }
 

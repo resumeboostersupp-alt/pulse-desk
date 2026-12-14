@@ -25,6 +25,8 @@ import { fmtSigned } from "@/components/ui/format";
 import { BetFacts, BetMoodChip, BetMove } from "@/components/ui/bet-card-line";
 import { KpiRow } from "@/components/ui/kpi-row";
 import { betKpis, liquidityWords } from "@/lib/bet-card";
+import { VerdictBadge, VerdictLines } from "@/components/bet-verdict";
+import { VERDICT_ID, VERDICT_RULE } from "@/lib/bet-verdict";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket", both: "Both exchanges" };
 const isFailed = (x: unknown): x is Failed => x != null && typeof x === "object" && typeof (x as Failed).failed === "string";
@@ -161,6 +163,19 @@ function MarketDetail({ row }: { row: BoardRowOut }) {
   return (
     <div className="space-y-3 rounded-xl border border-border bg-bg p-3 sm:p-4">
       <p className="text-xs text-muted">Quote from {venue}'s list, stored {et(row.seenAt)}.{x ? ` Exchange figures below read ${et(x.at)}.` : ""}</p>
+      {row.verdict ? (
+        // bets5: the verdict with every edge it found, each after fees, and the flags.
+        <div className="rounded-lg border border-border px-3 py-2">
+          <p className="flex flex-wrap items-center gap-2"><VerdictBadge verdict={row.verdict} /> <span className="text-sm">{row.verdict.reason}</span></p>
+          {row.verdict.edges.length > 1 ? (
+            <ul className="mt-1 list-disc pl-5 text-xs text-muted">
+              {row.verdict.edges.map((e) => <li key={e.kind}>{e.reason}</li>)}
+            </ul>
+          ) : null}
+          {row.verdict.flags.length ? <p className="mt-1 text-xs text-muted">Flags: {row.verdict.flags.join(" · ")}</p> : null}
+          {row.verdict.record ? <p className="mt-1 text-xs text-muted">Record: {row.verdict.record}. Register {VERDICT_ID}.</p> : null}
+        </div>
+      ) : null}
       {row.rule ? <p className="text-sm"><span className="font-medium">How it settles:</span> {row.rule} <span className="text-xs text-muted">(the start of {venue}'s own rule; the full rules are on {venue})</span></p> : null}
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
         <Fact name="Yes bid / ask" value={`${cents(row.bid)} / ${cents(row.ask)}`} />
@@ -340,8 +355,11 @@ function MarketLine({ row, open, onToggle, extra }: { row: BoardRowOut; open: bo
             }
           />
           <FairLine row={row} />
+          {/* bets5: the verdict's reason, and for a buy its tested record (the badge is on the right). */}
+          <VerdictLines verdict={row.verdict} className="mt-0.5" />
         </span>
         <span className="shrink-0 text-right">
+          <VerdictBadge verdict={row.verdict} className="mb-0.5" />
           <span className="block font-mono text-sm">Yes {cents(row.price)}</span>
           {row.changeDay != null && Math.abs(row.changeDay) >= 0.005 ? <BetMove className="block text-xs" venue={row.venue} change={row.changeDay} suffix="today" /> : null}
         </span>
@@ -485,6 +503,7 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
   const readHourly = useServerFn(loadIntraday);
   const [subject, setSubject] = useState("");
   const [filter, setFilter] = useState<BoardFilter | "">("");
+  const [betsOnly, setBetsOnly] = useState(false);
   const [offset, setOffset] = useState(0);
   const [q, setQ] = useState("");
   const [qSent, setQSent] = useState("");
@@ -509,7 +528,7 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
   useEffect(() => {
     let live = true;
     setBusy(true);
-    read({ data: { venue, subject, filter, offset, q: qSent, within, minDollars, sort } })
+    read({ data: { venue, subject, filter, offset, q: qSent, within, minDollars, sort, bets: betsOnly } })
       .then((b) => {
         if (!live) return;
         if (isFailed(b)) setFailed(b.failed);
@@ -523,7 +542,7 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
     return () => {
       live = false;
     };
-  }, [read, venue, subject, filter, offset, qSent, within, minDollars, sort, attempt]);
+  }, [read, venue, subject, filter, offset, qSent, within, minDollars, sort, betsOnly, attempt]);
   // The underlyings of any price-ladder question on screen, read once each through the site's own daily history.
   useEffect(() => {
     if (!board) return;
@@ -585,7 +604,7 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
             // The shared answer line: a bet has no up or down, and the badge follows the picking tests listed below.
             <AnswerLine
               trust={board.picks.tests.some((t) => t.verdict === "passed") ? "passed" : board.picks.tests.some((t) => t.verdict !== "running") ? "no edge" : "untested"}
-              sentence={board.picks.rows.length ? `The site's tested picks for ${name} are listed under "The site's tested picks" below.` : `No test of picking ${name} markets has passed, so the site picks nothing here. The price is the best estimate available.`}
+              sentence={board.picks.rows.length ? `The site's tested picks for ${name} are listed under "The site's tested picks" below.` : `No test of picking ${name} markets has passed yet. Each market's verdict reads BUY only where an edge clears its bar after fees, and says "not tested yet"; ${(board.bets?.total ?? 0).toLocaleString("en-US")} read BUY now.`}
               source={`${name}'s own list`}
               asOf={et(board.asOf)}
             />
@@ -643,6 +662,10 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
               })}
             </div>
             <div role="group" aria-label="Filter" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 py-1">
+              {/* bets5: only the markets whose verdict is BUY YES or BUY NO, largest edge after fees first. */}
+              <button type="button" aria-pressed={betsOnly} onClick={() => { const on = !betsOnly; setBetsOnly(on); setSort(on ? "edge" : venue === "both" ? "gap" : "volume"); setOffset(0); }} className={`${chip(betsOnly)} font-semibold`} title={`Markets whose verdict is BUY YES or BUY NO (rule ${VERDICT_ID}), largest edge after fees first`}>
+                Bets only <span className="ml-1 font-mono text-xs opacity-70">{(subject ? board.bets?.bySubject[subject] ?? 0 : board.bets?.total ?? 0).toLocaleString("en-US")}</span>
+              </button>
               <button type="button" aria-pressed={!filter} onClick={() => { setFilter(""); setOffset(0); }} className={chip(!filter)}>No filter</button>
               {FILTERS.map((f) => (
                 <button key={f} type="button" aria-pressed={filter === f} onClick={() => { setFilter(f); setOffset(0); }} className={chip(filter === f)}>
@@ -677,7 +700,7 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
           </div>
           <div className="rounded-xl border border-border">
             <p className="border-b border-border px-3 py-2 text-sm text-muted sm:px-4" aria-live="polite">
-              {subject || "Every subject"}{filter ? ` · ${FILTER_NAMES[filter]}` : ""}{board.query.q ? ` · "${board.query.q}"` : ""} · showing {board.total ? `${(board.offset + 1).toLocaleString("en-US")}–${(board.offset + board.rows.length).toLocaleString("en-US")}` : "0"} of {board.total.toLocaleString("en-US")} open markets, {SORT_NAMES[(SORTS as readonly string[]).includes(board.query.sort) ? (board.query.sort as (typeof SORTS)[number]) : "volume"].toLowerCase()} first
+              {subject || "Every subject"}{board.bets?.on ? " · Bets only" : ""}{filter ? ` · ${FILTER_NAMES[filter]}` : ""}{board.query.q ? ` · "${board.query.q}"` : ""} · showing {board.total ? `${(board.offset + 1).toLocaleString("en-US")}–${(board.offset + board.rows.length).toLocaleString("en-US")}` : "0"} of {board.total.toLocaleString("en-US")} open markets, {SORT_NAMES[(SORTS as readonly string[]).includes(board.query.sort) ? (board.query.sort as (typeof SORTS)[number]) : "volume"].toLowerCase()} first
             </p>
             {board.rows.length ? (
               <ul className="divide-y divide-border">
@@ -686,7 +709,7 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
                 ))}
               </ul>
             ) : (
-              <p className="px-4 py-3 text-sm text-muted">– No open market here passes this filter.</p>
+              <p className="px-4 py-3 text-sm text-muted">{board.bets?.on ? "– No open market here has an edge after fees that the verdict rule accepts: every one reads NO BET." : "– No open market here passes this filter."}</p>
             )}
             {board.total > board.pageSize && (
               <div className="flex items-center justify-between gap-2 border-t border-border px-4 py-1 text-sm text-muted">
@@ -708,6 +731,7 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
               <p>"Markets at this price came true N in 100" is descriptive: {venue === "kalshi" ? "the archive calibration atlas (register 2026-12-02-archive-calibration-atlas), Kalshi markets priced a day before close, every subject pooled" : "the site's accuracy audit (register 2026-12-01-accuracy-audit), Polymarket questions priced a day before close"}. It is shown as context and used in no score.</p>
               <p>Search keeps markets whose question, outcome, category or id hold every word typed. "Closes within" and "Traded in 24h" narrow the list; paging reaches every market they keep. The gap after fees is holding Yes on one exchange and No on the other at the asking prices with a one-contract taker fee on each leg; the match is word for word on question and outcome, and the two exchanges' settlement rules are not compared.</p>
               <p>"Site's bell curve" appears only on Bitcoin, Ether and S&P 500 price-ladder questions: the chance that the price ends inside the question's band, from the last price and its last 60 days' daily swing (coins spread over 24 hours, the S&P 500 over its trading sessions), with no drift. The same curve, from the site's own data a day before the close, was tested against Kalshi's price on {pmPriceLadder.arms.reduce((n, a) => n + a.rows, 0).toLocaleString("en-US")} past questions (register {pmPriceLadder.registerId}); its chip is that test's verdict. {pmPriceLadder.headline} It is shown as context only and never as a pick.</p>
+              <p>The verdict (BUY YES, BUY NO or NO BET) is one rule, written down before any verdict was shown or graded (register {VERDICT_ID}). It reads three edges, each after the fee the exchange charges on the order at the market's own rate: the same question on the other exchange (Yes here and No there, or the reverse, under $1 after both fees, at the size resting on both books; the match is word for word and the two rules are not compared); the site's own graded history at this price (sides priced in the same band, on the same exchange and subject, won more often than today's cost with the fee, even at the low end of the 95% interval); and an outside fair value the site already stores (options, fed funds futures, the inflation nowcast, weather models or sportsbook lines) clearing the registered flag rule. NO BET when the quote is over {VERDICT_RULE.maxQuoteAgeMin} minutes old, the market closes within {VERDICT_RULE.minMinutesToClose} minutes, the book is one-sided, under ${VERDICT_RULE.minRestingDollars} rests at the price, edges point at opposite sides, or none clears its bar. "BUY" names the side an edge after fees favours; it is not a stake, a size or an order, and every verdict says "not tested yet" until the rule is judged on 2027-06-30. Related tests are quoted beside each edge with their verdicts.</p>
               <p>The board reads {board.read.toLocaleString("en-US")} stored markets{board.capped ? ", the most traded (the cap); quieter ones are in the full list below" : ""}. Nothing here places an order, sizes a stake or advises anyone.</p>
             </div>
           </Fold>

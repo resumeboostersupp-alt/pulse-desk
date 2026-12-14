@@ -264,7 +264,7 @@ export async function pickRules(rec: ValueRecord): Promise<PickRule[]> {
 
 // ------------------------------------------------------------------ the page
 
-export type ValueQuery = { venue?: string; subject?: string; offset?: number; /** Board order (bet-outside/view-board.ts VIEW_SORTS); anything else is the default. */ sort?: string; /** Only events with an outside view. */ hasView?: boolean; /** Only events with matched media coverage in 7 days. */ hasMedia?: boolean; /** Only events whose gap is larger than fees and spread. */ beyond?: boolean; /** betsmedia4: "few" = fewer than three good stories about the question in its window, "enough" = three or more; anything else: no coverage filter. */ coverage?: string };
+export type ValueQuery = { /** bets5: only questions with a BUY verdict on some outcome, largest edge after fees first. */ bets?: boolean; venue?: string; subject?: string; offset?: number; /** Board order (bet-outside/view-board.ts VIEW_SORTS); anything else is the default. */ sort?: string; /** Only events with an outside view. */ hasView?: boolean; /** Only events with matched media coverage in 7 days. */ hasMedia?: boolean; /** Only events whose gap is larger than fees and spread. */ beyond?: boolean; /** betsmedia4: "few" = fewer than three good stories about the question in its window, "enough" = three or more; anything else: no coverage filter. */ coverage?: string };
 export type ValueBoard = {
   venue: "kalshi" | "polymarket" | "both";
   asOf: string | null;
@@ -296,7 +296,48 @@ export type ValueBoard = {
   coverageCounts?: { few: number; enough: number } | null;
   /** Events in scope before the evidence filters (total is after them). */
   scope: number;
+  /** bets5: each card's verdict by card key (the best BUY among its outcomes, else NO BET), questions in scope with a buy, and whether "Bets only" is on. Absent from an older server. */
+  verdicts?: Record<string, CardVerdict>;
+  bets?: { on: boolean; total: number };
 };
+
+/** bets5: a question's verdict: the outcome it names and that outcome's verdict (bet-verdict.ts). */
+export type CardVerdict = import("@/lib/bet-verdict").Verdict & { outcome: string | null; marketId: string | null };
+
+/**
+ * The verdict of each question: the BUY with the largest edge among its stored outcomes (every outcome, not only the
+ * ones the card lists), named; else NO BET with the reason of the outcome the market favours (or the first). Reads the
+ * verdicts the board already worked out (bets-board.server.ts boardVerdicts): no query.
+ */
+export function cardVerdicts(cards: ReadonlyArray<Pick<EventCard, "key" | "venue" | "eventId" | "pick" | "outcomes">>, rows: ReadonlyArray<CardBet>, verdicts: ReadonlyMap<string, import("@/lib/bet-verdict").Verdict>): Map<string, CardVerdict> {
+  const byEvent = new Map<string, CardBet[]>();
+  for (const r of rows) {
+    const k = `${r.venue}|${r.eventId || r.id}`;
+    const xs = byEvent.get(k);
+    if (xs) xs.push(r);
+    else byEvent.set(k, [r]);
+  }
+  const out = new Map<string, CardVerdict>();
+  for (const c of cards) {
+    const own = byEvent.get(`${c.venue}|${c.eventId}`) ?? [];
+    let best: { r: CardBet; v: import("@/lib/bet-verdict").Verdict } | null = null;
+    for (const r of own) {
+      const v = verdicts.get(`${r.venue}|${r.id}`);
+      if (!v || v.call === "NO BET") continue;
+      if (!best || (v.edge ?? -Infinity) > (best.v.edge ?? -Infinity)) best = { r, v };
+    }
+    const name = (r: CardBet) => (r.outcome && r.outcome !== r.event ? r.outcome : null);
+    if (best) {
+      out.set(c.key, { ...best.v, outcome: name(best.r), marketId: best.r.id });
+      continue;
+    }
+    const focusId = c.pick?.marketId ?? c.outcomes[0]?.id ?? null;
+    const focus = own.find((r) => r.id === focusId) ?? own[0];
+    const v = focus ? verdicts.get(`${focus.venue}|${focus.id}`) : undefined;
+    out.set(c.key, v ? { ...v, outcome: focus ? name(focus) : null, marketId: focus?.id ?? null } : { call: "NO BET", kind: null, edge: null, reason: "no open outcome with a quote", record: "", flags: [], edges: [], outcome: null, marketId: null });
+  }
+  return out;
+}
 
 export const VALUE_PAGE = 12;
 
@@ -312,7 +353,7 @@ export async function storyCounts(sql: Sql): Promise<Map<string, number>> {
 /** The decision page for one exchange (or both): opportunities, then the event cards a page at a time. Reads only. */
 export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now()): Promise<ValueBoard> {
   const venue = q.venue === "kalshi" || q.venue === "polymarket" ? q.venue : "both";
-  const { displayBoard } = await import("@/lib/bets-board.server");
+  const { displayBoard, boardVerdicts } = await import("@/lib/bets-board.server");
   // The event cards show the most traded bets' newer hot reads (betsnext2 stage E); display only.
   const [s, rec, keptAll, lead] = await Promise.all([displayBoard(sql, now), valueRecord(sql), keptLocks(sql), leadLine(sql)]);
   // Only sets that lock in money whatever happens, with their times as instants (dataaudit M2, W3).
@@ -336,7 +377,13 @@ export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now()): Pro
   const n = (c: { venue: string; eventId: string }) => counts?.get(`${c.venue}|${c.eventId}`) ?? 0;
   const coverageCounts = counts ? { few: inScope.filter((c) => n(c) < 3).length, enough: inScope.filter((c) => n(c) >= 3).length } : null;
   const inCoverage = coverage ? inScope.filter((c) => (coverage === "few" ? n(c) < 3 : n(c) >= 3)) : inScope;
-  const kept = vb.sortCards(filter.view || filter.media || filter.beyond ? inCoverage.filter((c) => vb.passes(stored.get(c.key), filter)) : inCoverage, stored, sort);
+  const sorted = vb.sortCards(filter.view || filter.media || filter.beyond ? inCoverage.filter((c) => vb.passes(stored.get(c.key), filter)) : inCoverage, stored, sort);
+  // bets5: every question's verdict from the board's verdicts (one context read per five minutes, no query after).
+  const ctx = await import("@/lib/bet-verdict.server").then((m) => m.verdictContext(sql, now)).catch(() => null);
+  const verdictOf = cardVerdicts(inScope, rows, boardVerdicts(s, ctx, now));
+  const isBuy = (c: { key: string }) => (verdictOf.get(c.key)?.call ?? "NO BET") !== "NO BET";
+  const betsOn = q.bets === true;
+  const kept = betsOn ? sorted.filter(isBuy).sort((a, b) => (verdictOf.get(b.key)?.edge ?? -Infinity) - (verdictOf.get(a.key)?.edge ?? -Infinity)) : sorted;
   const offset = Math.max(0, Math.min(Math.floor(Number(q.offset) || 0), Math.max(0, kept.length - 1)));
   const cards = kept.slice(offset, offset + VALUE_PAGE);
   // The hour-ago price from the site's own path (Kalshi gives no hour move), and the cards' 24-hour paths.
@@ -387,5 +434,7 @@ export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now()): Pro
     filter: coverage ? { ...filter, coverage } : filter,
     coverageCounts,
     scope: inScope.length,
+    verdicts: Object.fromEntries(cards.flatMap((c) => (verdictOf.has(c.key) ? [[c.key, verdictOf.get(c.key)!]] : []))),
+    bets: { on: betsOn, total: inScope.filter(isBuy).length },
   };
 }

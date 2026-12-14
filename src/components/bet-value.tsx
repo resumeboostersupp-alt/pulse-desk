@@ -29,6 +29,8 @@ import { READING_STALE_HOURS } from "@/lib/bet-media/read";
 import { RowList } from "@/components/ui/detail-drawer";
 import { View, usePageView } from "@/components/ui/page-views";
 import { BetFacts, BetMoodChip, BetMove } from "@/components/ui/bet-card-line";
+import { VerdictBadge, VerdictLines } from "@/components/bet-verdict";
+import type { CardVerdict } from "@/lib/bet-value.server";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket", both: "Both exchanges" };
 const isFailed = (x: unknown): x is Failed => x != null && typeof x === "object" && typeof (x as Failed).failed === "string";
@@ -88,7 +90,7 @@ function recordSentence(venue: string, r: { cell: RecordCell; pooled: boolean },
   return c.verdict === "beat" ? `${head} ${res}: beat the price after fees in our record. Not a tested edge${luck && luck.read ? `: ${luck.beat} of the ${luck.read} price bands read here beat the price, where about ${luck.byLuck.toFixed(1)} would by luck alone, with no correction for checking so many` : ""}.` : c.verdict === "short" ? `${head} ${res}: fell short of the price after fees.` : `${head} ${res}: about even with the price after fees.`;
 }
 
-function Card({ card, paths, reading, onEdge, showVenue, luck }: { card: EventCard; paths: ValueBoard["paths"]; reading: ValueBoard["readings"][string] | undefined; onEdge?: () => void; showVenue: boolean; luck?: { read: number; beat: number; byLuck: number } }) {
+function Card({ card, paths, reading, onEdge, showVenue, luck, verdict }: { card: EventCard; paths: ValueBoard["paths"]; reading: ValueBoard["readings"][string] | undefined; onEdge?: () => void; showVenue: boolean; luck?: { read: number; beat: number; byLuck: number }; verdict?: CardVerdict | null }) {
   const p = card.pick;
   const otherVenue = card.venue === "kalshi" ? "Polymarket" : "Kalshi";
   const anyOther = card.outcomes.some((o) => o.other);
@@ -109,6 +111,13 @@ function Card({ card, paths, reading, onEdge, showVenue, luck }: { card: EventCa
             card.title
           )}
         </h3>
+        {verdict ? (
+          // bets5: the question's verdict, large and coloured, with its reason and tested record.
+          <div className="mt-1.5 flex items-start gap-2">
+            <VerdictBadge verdict={verdict} className="text-base" />
+            <VerdictLines verdict={verdict} outcome={verdict.outcome} className="min-w-0 pt-0.5" />
+          </div>
+        ) : null}
         {p ? (
           <p className="mt-1 text-sm leading-snug text-fg/90" suppressHydrationWarning>
             {betHeadline(p, { exclusive: card.exclusive, when: lower(gameWhenText(card.venue, card.eventId, card.closesAt, Date.now()) ?? closesText(card.closesAt)) })}
@@ -350,13 +359,17 @@ function CoverageChip({ media: m }: { media: ValueBoard["readings"][string]["med
   );
 }
 
-function EventLine({ card, reading, row, showVenue }: { card: EventCard; reading: ValueBoard["readings"][string] | undefined; row?: ViewRow; showVenue: boolean }) {
+function EventLine({ card, reading, row, showVenue, verdict }: { card: EventCard; reading: ValueBoard["readings"][string] | undefined; row?: ViewRow; showVenue: boolean; verdict?: CardVerdict | null }) {
   const p = card.pick;
   const move = p ? card.outcomes.find((o) => o.label === p.label)?.changeDay : null;
   return (
     <span className={`flex min-w-0 items-center gap-3 ${EVENT_GRID}`}>
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium text-fg" title={card.title}>{card.title}</span>
+        {/* bets5: the question's verdict leads its line, inside the event column so the list's columns keep their places. */}
+        <span className="flex min-w-0 items-center gap-2">
+          <VerdictBadge verdict={verdict} className="shrink-0" />
+          <span className="block min-w-0 truncate font-medium text-fg" title={card.title}>{card.title}</span>
+        </span>
         {/* One card layout (betsnext2): when, traded in 24h, exchange and the price's age in the same words as the
            question list and the board; this list's chips follow. */}
         <BetFacts
@@ -378,6 +391,7 @@ function EventLine({ card, reading, row, showVenue }: { card: EventCard; reading
             </>
           }
         />
+        <VerdictLines verdict={verdict} outcome={verdict?.outcome} />
       </span>
       <span className="hidden min-w-0 text-right text-[13px] lg:block"><OutsideCell row={row} /></span>
       <span className="hidden min-w-0 text-right lg:block"><MediaCell row={row} /></span>
@@ -456,6 +470,7 @@ export function BetValuePage({ venue, onOpenTests, eventsExtra }: { venue: "kals
   // betsmedia4: the coverage filter ("" all, "few" fewer than three good stories, "enough" three or more).
   const [coverage, setCoverage] = useState<"" | "few" | "enough">("");
   const [beyond, setBeyond] = useState(false);
+  const [betsOnly, setBetsOnly] = useState(false);
   const [board, setBoard] = useState<ValueBoard | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -463,7 +478,7 @@ export function BetValuePage({ venue, onOpenTests, eventsExtra }: { venue: "kals
   useEffect(() => {
     let live = true;
     setBusy(true);
-    read({ data: { venue, subject, offset, sort, hasView, hasMedia, beyond, coverage } })
+    read({ data: { venue, subject, offset, sort, hasView, hasMedia, beyond, coverage, bets: betsOnly } })
       .then((b) => {
         if (!live) return;
         if (isFailed(b)) setFailed(b.failed);
@@ -477,7 +492,7 @@ export function BetValuePage({ venue, onOpenTests, eventsExtra }: { venue: "kals
     return () => {
       live = false;
     };
-  }, [read, venue, subject, offset, sort, hasView, hasMedia, beyond, coverage, attempt]);
+  }, [read, venue, subject, offset, sort, hasView, hasMedia, beyond, coverage, betsOnly, attempt]);
   const name = VENUE[venue];
   const onEdge = onOpenTests
     ? () => {
@@ -577,6 +592,10 @@ export function BetValuePage({ venue, onOpenTests, eventsExtra }: { venue: "kals
                       ))}
                     </select>
                   </label>
+                  {/* bets5: only questions with a BUY verdict on some outcome, largest edge after fees first. */}
+                  <button type="button" aria-pressed={betsOnly} onClick={() => { setBetsOnly(!betsOnly); setOffset(0); }} className={`${chip(betsOnly)} font-semibold`} title="Questions whose verdict is BUY YES or BUY NO on some outcome, largest edge after fees first">
+                    Bets only <span className="ml-1 font-mono text-xs">{(board.bets?.total ?? 0).toLocaleString("en-US")}</span>
+                  </button>
                   <button type="button" aria-pressed={hasView} onClick={() => { setHasView(!hasView); setOffset(0); }} className={chip(hasView)}>
                     Has an outside view <span className="ml-1 font-mono text-xs">{board.viewSummary.withView.toLocaleString("en-US")}</span>
                   </button>
@@ -615,19 +634,21 @@ export function BetValuePage({ venue, onOpenTests, eventsExtra }: { venue: "kals
                   rowKey={(c) => c.key}
                   title={(c) => c.title}
                   eyebrow={(c) => `${c.subject} · ${VENUE[c.venue]}`}
-                  summary={(c) => <EventLine card={c} reading={board.readings?.[c.key]} row={board.viewRows?.[c.key]} showVenue={venue === "both"} />}
-                  detail={(c) => <Card card={c} paths={board.paths} reading={board.readings?.[c.key]} onEdge={onEdge} showVenue={venue === "both"} luck={luck} />}
+                  summary={(c) => <EventLine card={c} reading={board.readings?.[c.key]} row={board.viewRows?.[c.key]} showVenue={venue === "both"} verdict={board.verdicts?.[c.key]} />}
+                  detail={(c) => <Card card={c} paths={board.paths} reading={board.readings?.[c.key]} onEdge={onEdge} showVenue={venue === "both"} luck={luck} verdict={board.verdicts?.[c.key]} />}
                 />
               </>
             ) : board.cards.length ? (
               <div className="grid gap-3 xl:grid-cols-2">
                 {board.cards.map((c) => (
-                  <Card key={c.key} card={c} paths={board.paths} reading={board.readings?.[c.key]} onEdge={onEdge} showVenue={venue === "both"} luck={luck} />
+                  <Card key={c.key} card={c} paths={board.paths} reading={board.readings?.[c.key]} onEdge={onEdge} showVenue={venue === "both"} luck={luck} verdict={board.verdicts?.[c.key]} />
                 ))}
               </div>
             ) : (
               <p className="px-1 py-3 text-sm text-muted">
-                {hasView || hasMedia || beyond || coverage
+                {betsOnly && !(hasView || hasMedia || beyond || coverage)
+                  ? "– No open question here has an outcome whose verdict is a buy: every one reads NO BET (no edge clears its bar after fees)."
+                  : hasView || hasMedia || beyond || coverage
                   ? `– No open event here passes the ${[hasView && "outside view", hasMedia && "media coverage", beyond && "gap larger than fees and spread", coverage && (coverage === "few" ? `fewer than ${FEW_SOURCES} articles` : `${FEW_SOURCES} or more articles`)].filter(Boolean).join(" and ")} filter. Of ${board.viewSummary.events.toLocaleString("en-US")} events in ${subject || "all subjects"}, ${board.viewSummary.withView.toLocaleString("en-US")} have an outside view, ${board.viewSummary.withMedia.toLocaleString("en-US")} have matched coverage and ${board.viewSummary.beyond.toLocaleString("en-US")} have a gap larger than fees and spread. Sources read: the other exchange, Manifold, PredictIt and the site's stored forecasts; turn a filter off to see every event.`
                   : "– No open event here."}
               </p>

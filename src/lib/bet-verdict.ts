@@ -64,6 +64,16 @@ export const RELATED: Record<EdgeKind, readonly string[]> = {
   history: ["2026-12-08-favourite-longshot-bands-forward", "2026-11-30-likelier-side", "2026-12-01-polymarket-cheap-yes", "2026-12-02-kalshi-longshot-fills"],
   fair: ["2026-12-12-bet-outside-view-forward"],
 };
+/** Short names for the related entries, as the record line quotes them. */
+export const RELATED_NAMES: Record<string, string> = {
+  "2026-12-12-bestbets-lockin-forward": "lock-ins pay $1 (forward)",
+  "2026-12-14-cross-venue-match-precision": "word-for-word matches are one bet",
+  "2026-12-08-favourite-longshot-bands-forward": "price bands after fees (forward)",
+  "2026-11-30-likelier-side": "likelier side a day out",
+  "2026-12-01-polymarket-cheap-yes": "cheap Yes on Polymarket",
+  "2026-12-02-kalshi-longshot-fills": "Kalshi long shots and resting orders",
+  "2026-12-12-bet-outside-view-forward": "outside view vs price (forward)",
+};
 
 /** A market as the verdict reads it (a board row, with the other exchange's listing when matched). */
 export type VerdictMarket = {
