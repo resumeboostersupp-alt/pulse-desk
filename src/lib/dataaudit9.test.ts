@@ -81,3 +81,38 @@ test("F1: the macro copy script and the macro backtests read FRED through the se
   }
   assert.match(readFileSync(".github/workflows/macro.yml", "utf8"), /CRON_SECRET: \$\{\{ secrets\.CRON_SECRET \}\}/);
 });
+
+// ---------------------------------------------------------------- H1: My holdings across a split
+import { holdingSplitFactor, holdingValues, onTodaysShares } from "./desk-figures.ts";
+
+test("H1: a 2-for-1 after the holding was added doubles the shares and halves the price paid", () => {
+  const events = { splits: [{ t: Date.parse("2026-09-01T13:30:00Z"), ratio: 2 }] };
+  const f = holdingSplitFactor(events, "2026-06-01", "2026-12-14");
+  assert.equal(f, 2);
+  const h = onTodaysShares({ id: "ABC", paid: 100, qty: 10 }, f);
+  assert.deepEqual(h, { id: "ABC", paid: 50, qty: 20 });
+  const v = holdingValues([h], () => 55);
+  assert.equal(v.rows[0].value, 1100);
+  assert.equal(v.rows[0].cost, 1000);
+  assert.equal(v.rows[0].gain, 100);
+  assert.ok(Math.abs(v.total! / v.cost! - 1 - 0.1) < 1e-12);
+});
+
+test("H1: no adjustment for a split on or before the day added, with no date, or with no events", () => {
+  const events = { splits: [{ t: Date.parse("2026-06-01T13:30:00Z"), ratio: 2 }, { t: Date.parse("2026-03-01T13:30:00Z"), ratio: 3 }] };
+  assert.equal(holdingSplitFactor(events, "2026-06-01", "2026-12-14"), 1);
+  assert.equal(holdingSplitFactor(events, "", "2026-12-14"), 1);
+  assert.equal(holdingSplitFactor(null, "2026-01-01", "2026-12-14"), 1);
+  assert.equal(holdingSplitFactor(events, "2026-01-01", "2026-12-14"), 6);
+  // A 1-for-10 reverse split: a tenth of the shares at ten times the price paid.
+  const rev = onTodaysShares({ paid: 2, qty: 100 }, holdingSplitFactor({ splits: [{ t: Date.parse("2026-10-01T13:30:00Z"), ratio: 0.1 }] }, "2026-06-01", "2026-12-14"));
+  assert.ok(Math.abs(rev.paid - 20) < 1e-9 && Math.abs((rev.qty as number) - 10) < 1e-9);
+  // No quantity stays no quantity.
+  assert.deepEqual(onTodaysShares({ paid: 100, qty: null }, 2), { paid: 50, qty: null });
+});
+
+test("H1: the holdings page values holdings on today's share basis", () => {
+  const page = readFileSync("src/components/holdings.tsx", "utf8");
+  assert.match(page, /holdingValues\(adjusted,/);
+  assert.match(page, /gainOn\(paidNow,/);
+});
