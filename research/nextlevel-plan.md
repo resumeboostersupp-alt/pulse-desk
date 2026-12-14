@@ -167,9 +167,9 @@ its own Actions job).
   once-a-week bar in step 3.
 
 ### 6. Performance budget, enforced
-- **Budget (proposal):** first content p95 <= 2.0 s and "data settled" p95 <= 5 s per page at 1440 and 375 px; no
-  page over 15,000 words in its first render (drawers built on open); phone page height <= 15,000 px on the default
-  view; initial JS of the shell under a fixed byte ceiling taken from today's CI build plus 10%.
+- **Budget (integrator default 2026-12-14, the owner may change it):** first content p95 <= 2.5 s; a tab's data
+  answer p95 <= 4 s; <= 15,000 words in the first render; <= 12,000 px phone height before the first fold. Enforced in
+  the live check as amber, never red (built in stage 6a). Initial JS ceiling from the CI build: later.
 - **Evidence:** live check run 1: first content median 1.0 s, p95 1.9 s, but Explosive's data answer about 10 s;
   Under $10 holds 64,635 words and Explosive 53,492 with every row drawer pre-built (tabs1); Options 33,405 px and
   Politicians' trades 17,297 px on a phone (tabs2); futures first content 4.6 s (charts review).
