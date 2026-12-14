@@ -6,10 +6,10 @@ import type { Sql } from "./db.ts";
 import { MS_SYMBOLS } from "./sources4/parse.ts";
 import { migratedDb } from "./test-pglite.ts";
 import {
-  HARD_STOP, LANES, MS_KEY_NAMES, MS_LICENCE, PLANS, accuracyTable, askForms, capsFor, compareTicker, costFromDrop, errorCodeOf, findMarketstackKey, gate, judge, keyLine, mergeState, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, planBudget, rankQueue, refusalOf, settleCost, shapeOf, splitAdjusted, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
+  DAY_FLOOR, HARD_STOP, LANES, PER_MINUTE, dayCapFor, daysLeftInMonth, laneDayFor, olderBars, paceOf, requestsFor, MS_KEY_NAMES, MS_LICENCE, PLANS, accuracyTable, askForms, capsFor, compareTicker, costFromDrop, errorCodeOf, findMarketstackKey, gate, judge, keyLine, mergeState, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, planBudget, rankQueue, refusalOf, settleCost, shapeOf, splitAdjusted, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
   type Bar, type TickerCheck,
 } from "./marketstack.ts";
-import { PROBE_REQUESTS, clearMarketstackRefusals, marketstackCloses, marketstackDividends, marketstackHealth, marketstackListingCounts, probeMarketstack, readHistoryWhy, readState, resetMarketstackHistory, runMarketstack, setMarketstackCost, setMarketstackMode, setMarketstackPlan, setMarketstackStep, takeUnits, type MsDeps } from "./marketstack.server.ts";
+import { PROBE_REQUESTS, ROUTE_REQUESTS, clearMarketstackRefusals, marketstackPace, todayCap, marketstackCloses, marketstackDividends, marketstackHealth, marketstackListingCounts, probeMarketstack, readHistoryWhy, readState, resetMarketstackHistory, runMarketstack, setMarketstackCost, setMarketstackMode, setMarketstackPlan, setMarketstackStep, takeUnits, type MsDeps } from "./marketstack.server.ts";
 
 const FAKE = "madeUpKey0123456789abcdef";
 const NOW = Date.parse("2026-12-10T12:00:00Z"); // a Thursday; the last session closed six hours ago is 2026-12-09
@@ -33,14 +33,14 @@ test("the licence reading: figures may be shown, nothing is passed on in bulk", 
   assert.equal(MS_LICENCE.redistribute, false);
 });
 
-test("caps: 80% of the plan and never above 80,000, whatever plan is set", () => {
-  assert.equal(HARD_STOP, 80_000);
-  assert.deepEqual(capsFor("professional"), { perMonth: 80_000, perDay: 3333, perMinute: 40 });
-  assert.equal(capsFor("business").perMonth, 80_000, "a bigger plan does not raise the stop");
-  assert.equal(capsFor("basic").perMonth, 8_000);
-  assert.equal(capsFor("free").perMonth, 80);
+test("caps: 97% of the plan and never above 97,000, whatever plan is set", () => {
+  assert.equal(HARD_STOP, 97_000);
+  assert.deepEqual(capsFor("professional"), { perMonth: 97_000, perDay: 3333, perMinute: 150 });
+  assert.equal(capsFor("business").perMonth, 97_000, "a bigger plan does not raise the stop");
+  assert.equal(capsFor("basic").perMonth, 9_700);
+  assert.equal(capsFor("free").perMonth, 97);
   assert.deepEqual(capsFor("nonsense"), capsFor("professional"));
-  for (const p of Object.keys(PLANS)) assert.ok(capsFor(p).perMonth <= HARD_STOP && capsFor(p).perMonth <= 0.8 * PLANS[p as keyof typeof PLANS].perMonth);
+  for (const p of Object.keys(PLANS)) assert.ok(capsFor(p).perMonth <= HARD_STOP && capsFor(p).perMonth <= 0.97 * PLANS[p as keyof typeof PLANS].perMonth);
 });
 
 test("what a request is counted as: one a symbol until shown otherwise, 20 for fund endpoints", () => {
@@ -62,18 +62,20 @@ test("the month's budget never adds up to more than the cap, on either count", (
   }
   const s = planBudget("professional", "symbol", { us: 13_000, world: 60 });
   assert.equal(s.phase, "backfill", "history not yet counted is read as still to fetch");
-  assert.deepEqual([s.lanes.daily, s.lanes.catchup, s.lanes.history], [24_000, 16_000, 32_000]);
-  assert.equal(s.dailyNames, Math.floor(24_000 / 22) - 60);
-  assert.equal(s.historyTickersAMonth, 5_333);
-  assert.match(s.plain, /^1,030 of 13,000 US listings \(the most traded\) and all 60 foreign listings get a new end-of-day price after every session; the other 11,970 US listings are updated in rotation, each about once every 17 sessions\./);
+  // marketstack3: history first, taking everything the closes, the directory and the later tabs' stores leave.
+  assert.deepEqual([s.lanes.daily, s.lanes.catchup, s.lanes.history, s.lanes.directory, s.lanes.misc, s.lanes.probe], [11_640, 3_880, 77_584, 970, 2_910, 16]);
+  assert.equal(s.reserve, 0, "the whole stop is planned for");
+  assert.equal(s.dailyNames, Math.floor(11_640 / 22) - 60);
+  assert.equal(s.historyTickersAMonth, 12_930);
+  assert.match(s.plain, /^469 of 13,000 US listings \(the most traded\) and all 60 foreign listings get a new end-of-day price after every session; the other 12,531 US listings are updated in rotation, each about once every 72 sessions\./);
   const after = planBudget("professional", "symbol", { us: 13_000, world: 60, histTodo: 0 });
   assert.equal(after.phase, "steady");
-  assert.deepEqual([after.lanes.daily, after.lanes.catchup, after.lanes.history, after.dailyNames, after.catchupEverySessions], [44_000, 26_400, 1_600, 1_940, 10]);
-  assert.match(after.plain, /^1,940 of 13,000 US listings .* the other 11,060 US listings are updated in rotation, each about once every 10 sessions\.$/);
-  assert.match(planBudget("professional", "symbol", { us: 13_000, world: 60, histTodo: 9_000 }).plain, /9,000 tickers to go, about 2 months at 5,333 a month\); once it is done the daily group grows to about 1,940\.$/);
+  assert.deepEqual([after.lanes.daily, after.lanes.catchup, after.lanes.history, after.dailyNames, after.catchupEverySessions, after.reserve], [56_259, 34_905, 1_940, 2_497, 7, 0]);
+  assert.match(after.plain, /^2,497 of 13,000 US listings .* the other 10,503 US listings are updated in rotation, each about once every 7 sessions\.$/);
+  assert.match(planBudget("professional", "symbol", { us: 13_000, world: 60, histTodo: 9_000 }).plain, /9,000 tickers to go, about 1 month at 12,930 a month\); once it is done the daily group grows to about 2,497\.$/);
   assert.equal(s.catchupNames, 13_000 - s.dailyNames);
   assert.ok((s.catchupNames * 22) / (s.catchupEverySessions ?? 1) <= s.lanes.catchup, "the rest of the list fits its share");
-  assert.match(s.text, /stops at 80,000 a month \(the plan allows 100,000/);
+  assert.match(s.text, /stops at 97,000 a month \(the plan allows 100,000/);
   const r = planBudget("professional", "request", { us: 13_000, world: 60 });
   assert.equal(r.dailyNames, 13_000, "counted per request, every US listing is asked for after every session");
   assert.equal(r.catchupNames, 0);
@@ -115,23 +117,23 @@ test("the queue's order: measured dollar volume first, then the site's own stock
 
 // ------------------------------------------------------------------ the count
 const caps = capsFor("professional");
-const take = (sql: Sql, units: number, now = NOW, over: Partial<Parameters<typeof takeUnits>[1]> = {}) => takeUnits(sql, { caps, plan: "professional", lane: "history", laneMonth: 80_000, units, now, ...over });
-const setUsed = (sql: Sql, used: number) => sql`insert into api_quota (id, win, period, used, cap) values ('marketstack', 'month', ${MONTH}, ${used}, 80000) on conflict (id, win, period) do update set used = excluded.used`;
+const take = (sql: Sql, units: number, now = NOW, over: Partial<Parameters<typeof takeUnits>[1]> = {}) => takeUnits(sql, { caps, plan: "professional", lane: "history", laneMonth: 97_000, units, now, ...over });
+const setUsed = (sql: Sql, used: number) => sql`insert into api_quota (id, win, period, used, cap) values ('marketstack', 'month', ${MONTH}, ${used}, 97000) on conflict (id, win, period) do update set used = excluded.used`;
 const monthUsed = async (sql: Sql) => Number((await sql<{ used: number }>`select used from api_quota where id = 'marketstack' and win = 'month' and period = ${MONTH}`)[0]?.used ?? 0);
 
-test("THE HARD STOP: nothing is taken past 80,000 in a month, whatever cap is passed in", async () => {
+test("THE HARD STOP: nothing is taken past 97,000 in a month, whatever cap is passed in", async () => {
   const sql = await migratedDb();
   assert.deepEqual(await take(sql, 5), { ok: true, why: null });
   assert.equal(await monthUsed(sql), 5);
-  await setUsed(sql, 79_999);
+  await setUsed(sql, 96_999);
   assert.equal((await take(sql, 2)).ok, false, "two would pass the stop");
-  assert.equal(await monthUsed(sql), 79_999, "a refused take changes nothing");
+  assert.equal(await monthUsed(sql), 96_999, "a refused take changes nothing");
   assert.equal((await take(sql, 1, NOW + 60_000)).ok, true, "the last one");
-  assert.equal(await monthUsed(sql), 80_000);
+  assert.equal(await monthUsed(sql), 97_000);
   for (let i = 0; i < 5; i++) assert.equal((await take(sql, 1, NOW + 120_000 + i)).ok, false);
   assert.equal((await take(sql, 1, NOW + 180_000, { caps: { perMonth: 10_000_000, perDay: 10_000_000, perMinute: 1000 }, laneMonth: 10_000_000 })).ok, false, "a larger cap passed in cannot raise the stop");
-  assert.equal(await monthUsed(sql), 80_000);
-  assert.match((await take(sql, 1, NOW + 240_000)).why ?? "", /this month's stop of 80,000 is reached/);
+  assert.equal(await monthUsed(sql), 97_000);
+  assert.match((await take(sql, 1, NOW + 240_000)).why ?? "", /this month's stop of 97,000 is reached/);
   // A new month starts from nothing.
   assert.equal((await take(sql, 1, Date.parse("2027-01-02T12:00:00Z"))).ok, true);
 });
@@ -139,12 +141,12 @@ test("THE HARD STOP: nothing is taken past 80,000 in a month, whatever cap is pa
 test("the count: a day's cap, a minute's cap, a lane's share, the provider's own report, and no database means no request", async () => {
   const sql = await migratedDb();
   assert.equal((await take(sql, 3334)).ok, false, "more than a day's cap in one take");
-  for (let i = 0; i < 40; i++) assert.equal((await take(sql, 1)).ok, true);
-  assert.match((await take(sql, 1)).why ?? "", /this minute's cap of 40 requests/);
+  for (let i = 0; i < 150; i++) assert.equal((await take(sql, 1)).ok, true);
+  assert.match((await take(sql, 1)).why ?? "", /this minute's cap of 150 requests/);
   assert.match((await take(sql, 1, NOW + 60_000, { lane: "probe", laneMonth: 16 })).why ?? "ok", /^ok$/);
   assert.match((await take(sql, 16, NOW + 120_000, { lane: "probe", laneMonth: 16 })).why ?? "", /the probe share of the month \(16\) is spent/);
-  await sql`insert into api_quota_provider (id, provider_used, provider_limit, provider_remaining, reported_at) values ('marketstack', 80000, 100000, 20000, ${new Date(NOW).toISOString()}::timestamptz)`;
-  assert.match((await take(sql, 1, NOW + 180_000)).why ?? "", /Marketstack's own count says 80% of the plan is used/);
+  await sql`insert into api_quota_provider (id, provider_used, provider_limit, provider_remaining, reported_at) values ('marketstack', 97000, 100000, 3000, ${new Date(NOW).toISOString()}::timestamptz)`;
+  assert.match((await take(sql, 1, NOW + 180_000)).why ?? "", /Marketstack's own count says 97% of the plan is used/);
   const broken = (async () => { throw new Error("down"); }) as unknown as Sql;
   assert.deepEqual(await takeUnits(broken, { caps, plan: "professional", lane: "daily", laneMonth: 100, units: 1, now: NOW }), { ok: false, why: "the quota table did not answer, so nothing was asked" });
 });
@@ -197,17 +199,17 @@ test("THE HARD STOP, end to end: with the month's stop reached no pass and no pr
   const sql = await migratedDb();
   const s = stub(world);
   await setMarketstackMode(sql, true, NOW);
-  await setUsed(sql, 80_000);
-  for (let i = 0; i < 4; i++) assert.match((await pass(sql, s, {}, { maxRequests: 150, maxHistory: 20 })).note, /this month's stop of 80,000 is reached/);
+  await setUsed(sql, 97_000);
+  for (let i = 0; i < 4; i++) assert.match((await pass(sql, s, {}, { maxRequests: 150, maxHistory: 20 })).note, /this month's stop of 97,000 is reached/);
   const probe = await probeMarketstack(sql, depsOf(s));
   assert.equal(probe.requests, 0);
   assert.equal(s.calls.length, 0, "not one request left this machine's stub");
-  assert.equal(await monthUsed(sql), 80_000);
+  assert.equal(await monthUsed(sql), 97_000);
   // One short of the stop: exactly one single-unit request is made, then nothing more.
-  await setUsed(sql, 79_999);
+  await setUsed(sql, 96_999);
   for (let i = 0; i < 3; i++) await pass(sql, s, {}, { maxRequests: 150, maxHistory: 20 });
   assert.equal(s.calls.length, 1);
-  assert.equal(await monthUsed(sql), 80_000);
+  assert.equal(await monthUsed(sql), 97_000);
 });
 
 test("the step: directory, work list, end-of-day rows, history with its splits and dividends; a second pass asks nothing twice", async () => {
@@ -254,7 +256,7 @@ test("the step: directory, work list, end-of-day rows, history with its splits a
   assert.deepEqual([counts.master, counts.masterWithPrice, counts.masterWithHistory, counts.foreignWithPrice, counts.tickers, counts.exchanges], [3, 2, 2, 1, 3, 2]);
   const health = await marketstackHealth(sql, depsOf(s));
   assert.ok(!JSON.stringify(health).includes(FAKE));
-  assert.match(String(health.used), /^17 of 80,000 used this month \(the plan allows 100,000\)/);
+  assert.match(String(health.used), /^17 of 97,000 used this month \(the plan allows 100,000\)/);
 });
 
 test("a pass has a ceiling of its own on requests", async () => {
@@ -364,14 +366,14 @@ test("how requests are counted is settled from the provider's own count: a drop 
   assert.equal(settleCost([{ at: "", symbols: 3, drop: 1, says: "request" }, { at: "", symbols: 3, drop: 3, says: "symbol" }, { at: "", symbols: 4, drop: 1, says: "request" }]), "symbol", "any dear reading wins");
 });
 
-test("the provider's own count stops the reader at 80% of the plan, whatever the site's own count says", async () => {
+test("the provider's own count stops the reader at 97% of the plan, whatever the site's own count says", async () => {
   const sql = await migratedDb();
-  const s = stub((path, params) => ({ ...world(path, params), headers: { "x-quota-limit": "100000", "x-quota-remaining": "19999" } }));
+  const s = stub((path, params) => ({ ...world(path, params), headers: { "x-quota-limit": "100000", "x-quota-remaining": "2999" } }));
   await setMarketstackMode(sql, true, NOW);
   await onlyStore(sql);
   const first = await pass(sql, s, {}, { maxRequests: 150, maxHistory: 20 });
   assert.equal(s.calls.length, 1, "the first answer carried the provider's count; nothing was asked after it");
-  assert.match(first.note, /Marketstack's own count says 80% of the plan is used this month/);
+  assert.match(first.note, /Marketstack's own count says 97% of the plan is used this month/);
   for (let i = 0; i < 3; i++) await pass(sql, s, {}, { maxRequests: 150 });
   assert.equal(s.calls.length, 1);
 });
@@ -732,4 +734,102 @@ test("the exchange list: a month whose pass went past it with nothing stored rea
   assert.equal(never.calls.filter((c) => c.path === "/v2/exchanges").length, 2);
   const health = (await marketstackHealth(sql2, depsOf(never))) as { directory: { exchanges: number; exchangeNote: string } };
   assert.deepEqual([health.directory.exchanges, health.directory.exchangeNote], [0, "the exchange list answered with no rows"]);
+});
+
+// ------------------------------------------------------------------ marketstack3: use all of the allowance (owner 2026-12-14)
+test("today's cap spreads what is left of the stop over the days left: an under-spent month catches up, never under 3,333, never past the stop", () => {
+  const dec14 = Date.parse("2026-12-14T03:00:00Z");
+  assert.equal(daysLeftInMonth(dec14), 18);
+  assert.equal(daysLeftInMonth(Date.parse("2026-12-31T23:59:00Z")), 1);
+  assert.equal(daysLeftInMonth(Date.parse("2027-02-01T00:00:00Z")), 28);
+  // The live figures of 2026-12-14: 5,493 used this month, 908 of them today.
+  assert.equal(dayCapFor({ cap: 97_000, usedBeforeToday: 5_493 - 908, now: dec14 }), Math.ceil((97_000 - 4_585) / 18));
+  assert.equal(dayCapFor({ cap: 97_000, usedBeforeToday: 5_493 - 908, now: dec14 }), 5_135);
+  assert.equal(dayCapFor({ cap: 97_000, usedBeforeToday: 0, now: Date.parse("2027-01-01T00:00:00Z") }), DAY_FLOOR, "a fresh 31-day month: 97,000 / 31 = 3,130, so the floor");
+  assert.equal(dayCapFor({ cap: 97_000, usedBeforeToday: 96_000, now: Date.parse("2026-12-20T00:00:00Z") }), 1_000, "never past the stop");
+  assert.equal(dayCapFor({ cap: 97_000, usedBeforeToday: 97_000, now: dec14 }), 0);
+  assert.equal(dayCapFor({ cap: 97_000, usedBeforeToday: 0, now: Date.parse("2026-12-31T00:00:00Z") }), 97_000, "the last day may spend all that is left");
+  assert.equal(dayCapFor({ cap: 97_000, usedBeforeToday: 4_585, now: dec14, providerLeft: 18_000 }), 3_333, "Marketstack's own count (its billing month) can only lower the spread");
+  assert.equal(dayCapFor({ cap: 970, usedBeforeToday: 0, now: dec14 }), 54, "a small plan spreads its own stop");
+  // Summed over a month the caps never pass the stop, whatever was spent each day.
+  for (const spendShare of [1, 0.5, 0]) {
+    let used = 0;
+    for (let d = 1; d <= 31; d++) {
+      const cap = dayCapFor({ cap: 97_000, usedBeforeToday: used, now: Date.UTC(2026, 11, d, 12) });
+      used += Math.floor(cap * spendShare);
+      assert.ok(used <= 97_000, `day ${d}`);
+    }
+    if (spendShare === 1) assert.equal(used, 97_000, "spending each day's cap ends the month exactly at the stop");
+  }
+});
+
+test("a run's requests are sized from its time, at a pace under the provider's five a second", () => {
+  assert.equal(PER_MINUTE, 150);
+  assert.ok(PER_MINUTE / 60 < 5);
+  assert.equal(requestsFor(240_000), 600);
+  assert.equal(ROUTE_REQUESTS, 600);
+  assert.equal(requestsFor(0), 1);
+});
+
+test("a lane's day: history (while fetched) and the directory may take today's cap; the others a twentieth of their month", () => {
+  assert.equal(laneDayFor("history", 77_584, "backfill", 5_135), 5_135);
+  assert.equal(laneDayFor("history", 1_940, "steady", 5_135), 97);
+  assert.equal(laneDayFor("directory", 970, "backfill", 5_135), 970);
+  assert.equal(laneDayFor("daily", 11_640, "backfill", 5_135), 582, "one session's daily names (529) fit");
+  assert.equal(laneDayFor("probe", 16, "backfill", 5_135), 16);
+});
+
+test("the pace line: used today and this month against the stop, the projected end of the month, history N of M with an ETA", () => {
+  const now = Date.parse("2026-12-14T12:00:00Z");
+  const budget = planBudget("professional", "symbol", { us: 12_921, world: 60, histTodo: 12_843 });
+  const p = paceOf({ now, usedMonth: 5_493, usedToday: 908, budget, history: { stored: 138, empty: 0, failed: 0, todo: 12_843 } });
+  assert.equal(p.dayCap, 5_135);
+  assert.equal(p.projected, 97_000, "if each day's cap is spent the month ends at the stop");
+  assert.equal(p.projectedAtPace, Math.round((5_493 / 13.5) * 31));
+  assert.deepEqual([p.historyDone, p.historyOf], [138, 12_981]);
+  assert.equal(p.historyTickersADay, Math.floor((5_135 * budget.lanes.history) / 97_000 / 6));
+  assert.equal(p.historyDays, Math.ceil(12_843 / p.historyTickersADay));
+  assert.match(p.text, /^Marketstack: 908 of 5,135 used today, 5,493 of 97,000 this month \(the site's stop\)\. If each day's cap is spent the month ends at about 97,000; at the pace so far, about 12,614\. 15-year history: 138 of 12,981 listings read; at about 684 a day the rest take 19 days \(about 2027-01-02\)\.$/);
+  const done = paceOf({ now, usedMonth: 0, usedToday: 0, budget: planBudget("professional", "symbol", { us: 10, world: 0, histTodo: 0 }), history: { stored: 10, empty: 0, failed: 0, todo: 0 } });
+  assert.match(done.text, /15-year history: all 10 listings read\.$/);
+});
+
+test("older bars for a chart: before the other source's first day only, on today's share basis", () => {
+  const bars = parseEod({ data: [eodRow("S", "2010-01-04", 400, { high: 410, low: 390, open: 395, volume: 100 }), eodRow("S", "2014-06-09", 100, { split_factor: 4 }), eodRow("S", "2016-12-12", 120)] });
+  const older = olderBars(bars, "2016-12-12");
+  assert.deepEqual(older.map((b) => [new Date(b.t).toISOString().slice(0, 10), b.c, b.h, b.l, b.o, b.v]), [["2010-01-04", 100, 102.5, 97.5, 98.75, 400], ["2014-06-09", 100, 100, 100, 100, 1000]]);
+  assert.deepEqual(olderBars(bars, "2010-01-01"), []);
+});
+
+test("a pass spends today's caught-up cap, past the old 3,333, and history comes after the closes", async () => {
+  const sql = await migratedDb();
+  // 2026-12-10, 22 days left; 1,000 used before today: today's cap is (97,000 - 1,000) / 22 = 4,364.
+  await setUsed(sql, 1_000);
+  assert.equal(await todayCap(sql, "professional", NOW), 4_364);
+  await sql`insert into api_quota (id, win, period, used, cap) values ('marketstack', 'day', '2026-12-10', 3_400, 3333)`;
+  await sql`update api_quota set used = 4_400 where id = 'marketstack' and win = 'month'`;
+  assert.equal(await todayCap(sql, "professional", NOW), 4_364, "the spread is of what was left when today began");
+  const s = stub(world);
+  await setMarketstackMode(sql, true, NOW);
+  for (const st of ["accuracy", "fill"]) await setMarketstackStep(sql, st, false, NOW);
+  const run = await pass(sql, s, {}, { maxRequests: ROUTE_REQUESTS, maxHistory: 500 });
+  assert.doesNotMatch(run.note, /today's cap/);
+  assert.ok(run.requests > 0);
+  const firstHistory = s.calls.findIndex((c) => c.path === "/v2/eod" && c.params.get("sort") === "ASC");
+  const lastClose = s.calls.map((c, i) => (c.path === "/v2/eod" && c.params.get("sort") === "DESC" && c.params.get("date_from") ? i : -1)).reduce((a, b) => Math.max(a, b), -1);
+  assert.ok(lastClose < firstHistory, "the session's closes are asked before any history");
+  const pace = await marketstackPace(sql, NOW);
+  assert.equal(pace.dayCap, 4_364);
+  const dayUsed = Number((await sql<{ used: number }>`select used from api_quota where id = 'marketstack' and win = 'day'`)[0].used);
+  assert.ok(dayUsed > 3_400, "units were taken past the old day's cap of 3,333");
+  assert.equal(pace.usedToday, dayUsed);
+});
+
+test("marketstack.yml runs every 30 minutes and the route asks for a time-sized run", async () => {
+  const { readFileSync } = await import("node:fs");
+  const yml = readFileSync(new URL("../../.github/workflows/marketstack.yml", import.meta.url), "utf8");
+  assert.match(yml, /cron: "11,41 \* \* \* \*"/);
+  assert.doesNotMatch(yml, /150 requests/);
+  const jobs = readFileSync(new URL("../routes/api/jobs.ts", import.meta.url), "utf8");
+  assert.match(jobs, /maxRequests: m\.ROUTE_REQUESTS, maxHistory: m\.ROUTE_HISTORIES/);
 });
