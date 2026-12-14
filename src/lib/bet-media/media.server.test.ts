@@ -162,3 +162,22 @@ test("betsmedia4: a company question reads the company's stored headlines; a spo
   assert.equal(reads[0].read.state, "coverage");
   assert.equal(reads[0].read.n14, 2);
 });
+
+test("sources2: the CFTC press feed (stored sample, 2026-12-14) is read as an official feed, headline and link only", async () => {
+  const { readFileSync } = await import("node:fs");
+  const body = readFileSync(new URL("../__fixtures__/sources2/cftc-press.xml", import.meta.url), "utf8");
+  const sql = await migratedDb();
+  const CFTC = BET_NEWS_SOURCES.filter((s) => s.id === "cftc-press");
+  assert.equal(CFTC.length, 1);
+  assert.equal(CFTC[0].official, true);
+  const ok = fakeFetch(() => ({ status: 200, body }));
+  const at = Date.parse("2026-12-08T12:00:00Z");
+  assert.match(await collectBetNews(sql, { fetch: ok.f, now: at, sources: CFTC }), /^bet news: read 1, 10 new$/);
+  assert.deepEqual(ok.asked, ["https://www.cftc.gov/RSS/RSSGP/rssgp.xml"]);
+  const rows = (await sql.query(`select * from bet_news where source = 'cftc-press' order by published desc`)) as Array<Record<string, unknown>>;
+  assert.equal(rows.length, 10);
+  assert.equal(rows[0].lane, "official");
+  assert.equal(rows[0].outlet, "CFTC");
+  assert.ok(rows.some((r) => r.title === "CFTC Approves Final Rule Concerning Event Contracts Involving Enumerated Activities"), "trailing space trimmed");
+  assert.ok(rows.every((r) => String(r.url).startsWith("https://www.cftc.gov/PressRoom/PressReleases/")));
+});

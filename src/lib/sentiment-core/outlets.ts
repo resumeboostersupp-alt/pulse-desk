@@ -49,6 +49,7 @@ export const OUTLET_RULES: readonly OutletRule[] = [
   { match: /federal reserve|federalreserve\.gov|\bfomc\b|fed-press/, name: "Federal Reserve", tier: 1, voice: "official", why: "official: sets US policy rates" },
   { match: /justice department|justice\.gov|doj-press/, name: "Justice Department", tier: 1, voice: "official", why: "official: charges and pleas are its own acts" },
   { match: /\bfda\b|fda\.gov|fda-press|fda-medwatch/, name: "FDA", tier: 1, voice: "official", why: "official: approvals and safety notices are its own acts" },
+  { match: /\bcftc\b|commodity futures trading|cftc\.gov|cftc-press/, name: "CFTC", tier: 1, voice: "official", why: "official: event-contract rules and enforcement are its own acts" },
   { match: /federal register|federalregister\.gov|federal-register/, name: "Federal Register", tier: 1, voice: "official", why: "official record of rules and orders" },
   { match: /european central bank|ecb-press|ecb\.europa\.eu/, name: "European Central Bank", tier: 1, voice: "official", why: "official: sets euro-area policy rates" },
   { match: /bank of england|bankofengland|boe-news/, name: "Bank of England", tier: 1, voice: "official", why: "official: sets UK policy rates" },

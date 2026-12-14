@@ -52,6 +52,9 @@ export const REFUSED_HOSTS: readonly RefusedHost[] = [
   { host: "www.benzinga.com", scope: "builder machine", why: "its API page answered 403 to the builders' machine on 2026-12-09; the deployed news lane's own read is a separate question for the next feed audit" },
   { host: "sec.gov", scope: "builder machine", why: "never from the builders' machine; the deployed collector and the Actions runner read SEC data (owner D1)" },
   { host: "www.dol.gov", scope: "builder machine", why: "robots.txt answered 403 to the builders' machine on 2026-12-14 (betsmedia4, Labor Department news feed check); not asked again" },
+  { host: "data.api.abs.gov.au", scope: "builder machine", since: "2026-12-14", why: "the Australian Bureau of Statistics data API answered 403 (\"Request blocked\") to robots.txt from the builders' machine on 2026-12-14 (sources2); not asked again, and www.abs.gov.au is not used to go around it" },
+  { host: "rigcount.bakerhughes.com", scope: "builder machine", since: "2026-12-14", why: "Baker Hughes' rig count site answered 403 to robots.txt from the builders' machine on 2026-12-14 (sources2); not asked again" },
+  { host: "www.faa.gov", scope: "builder machine", since: "2026-12-14", why: "robots.txt answered 403 to the builders' machine on 2026-12-14 (sources2, FAA newsroom feed check); not asked again" },
 ];
 
 /** The refusal that covers a host (the host itself or a parent domain), or null. */
