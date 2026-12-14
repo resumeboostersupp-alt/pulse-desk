@@ -57,17 +57,18 @@ export function StockRangeLine({ symbol, compareDrawer = false, className = "" }
     fetchRange({ data: { symbol } }).then((d) => on && setGot(d)).catch(() => on && setGot(null));
     return () => { on = false; };
   }, [fetchRange, symbol]);
-  if (m5Stocks.verdict !== "passed" && m5Stocks.verdict !== "passed in part") return null;
+  // The drawer shows it whatever its verdict, labelled (owner 2026-12-14: both ranges on screen); elsewhere only after a pass.
+  if (!compareDrawer && m5Stocks.verdict !== "passed" && m5Stocks.verdict !== "passed in part") return null;
   if (got === undefined) return null;
   const r = got?.range ?? null;
   return (
     <div className={`rounded-md border border-border bg-surface px-3 py-2 ${className}`} data-stock-conformal={symbol}>
-      <p className="text-xs font-medium">Price range, 5 and 20 sessions <span className="font-normal text-muted">· new version (conformal) · <TestLink id={m5Stocks.registerId}>its test</TestLink></span></p>
+      <p className="text-xs font-medium">Price range, 5 and 20 sessions <span className="font-normal text-muted">· new version (conformal) · <span data-conformal-status>{m5Stocks.status !== "scored" ? "untested" : m5Stocks.verdict === "passed" ? "tested: passed on history" : m5Stocks.verdict === "passed in part" ? "tested: passed in part" : "tested: did not pass"}</span> · <TestLink id={m5Stocks.registerId}>its test</TestLink></span></p>
       {r && (r.r5 || r.r20) ? (
         <SaysMeansTrust
           className="mt-1"
           says={`From the close of ${r.day} (${money(r.close)}): ${r.r5 ? `5 sessions on, 80 in 100 between ${money(r.r5.low)} and ${money(r.r5.high)}` : ""}${r.r5 && r.r20 ? "; " : ""}${r.r20 ? `20 sessions on, between ${money(r.r20.low)} and ${money(r.r20.high)}` : ""}.`}
-          means={`Not a forecast of direction: a band the close should land inside 8 times in 10, wider for a wilder stock and when an earnings report falls inside the window (this one: ${groupWords(r.r20?.group ?? r.r5?.group ?? "pooled")}).${compareDrawer && r.drawer ? ` The drawer's older 8-in-10 interval for 20 sessions, written the same day: ${money(r.drawer.low)} to ${money(r.drawer.high)}; it did not pass its test and stays on screen as the champion until the owner decides.` : ""}`}
+          means={`Not a forecast of direction: a band the close should land inside 8 times in 10, wider for a wilder stock and when an earnings report falls inside the window (this one: ${groupWords(r.r20?.group ?? r.r5?.group ?? "pooled")}).${compareDrawer && r.drawer ? ` The drawer's older 8-in-10 interval for 20 sessions, written the same day: ${money(r.drawer.low)} to ${money(r.drawer.high)}; it did not pass its test; the owner keeps both ranges on screen (2026-12-14), each with its own test status.` : ""}`}
           trust={`On history it held ${in100(held80(m5Stocks, 5))} (5 sessions) and ${in100(held80(m5Stocks, 20))} (20 sessions), in both halves and in every group. ${SURVIVOR_LIMIT}`}
         />
       ) : (

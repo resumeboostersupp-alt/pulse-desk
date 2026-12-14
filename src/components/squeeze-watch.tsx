@@ -43,7 +43,7 @@ import { NOW_HEADER_TITLE, NowCell } from "@/components/ui/now-cell";
 import { Fold } from "@/components/ui/fold";
 import { InfoPop } from "@/components/ui/info-pop";
 import { WatchStar } from "@/components/watch-star";
-import { fmtPct, toneOfText } from "@/components/ui/format";
+import { fmtPct } from "@/components/ui/format";
 
 // The short squeeze watch (owner 2026-12-06): the same section on the Explosive tab and the Under $10 tab (filtered to
 // each tab's list), squeeze chips for every row of both tables, and a squeeze panel on the stock page. One kv read per
@@ -495,7 +495,7 @@ function SqueezeTable({ rows, list, onOpen, sources }: { rows: SqueezeViewRow[];
                 </span>
               </td>
               <td className="py-1.5 pr-3 tabular-nums">
-                {r.si ? sharesTxt(r.si.shares) : dash} <span className={toneOfText(signed(r.si?.change))}>{signed(r.si?.change)}</span>
+                {r.si ? sharesTxt(r.si.shares) : dash} <span className="text-fg" data-si-change title="Shown in a neutral colour (owner 2026-12-14): more shares short is neither good nor bad news by itself.">{signed(r.si?.change)}</span>
                 <div className="text-muted">{r.si ? `settled ${r.si.settlement}; seen ${dayOf(r.si.firstSeen)}` : "no FINRA row"}</div>
               </td>
               <td className="py-1.5 pr-3 tabular-nums">{num(r.si?.daysToCover) ? r.si!.daysToCover!.toFixed(1) : dash}<div className="text-muted">{num(r.inputs.dtcRank) ? `${pctPlace(r.inputs.dtcRank)} pct` : ""}</div></td>
