@@ -180,7 +180,7 @@ function Accuracy({ load }: { load: NonNullable<SmallDealsLoad["load"]> }) {
       <p className="mt-1">{LABEL_RULE}</p>
       <p className="mt-1">A kind of deal is shown as firm only when at least {MIN_LABELLED} labelled filings put its share right at {Math.round(PRECISION_BAR * 100)}% or more. Until then every card of that kind says possible.</p>
       {rows.length === 0 ? <p className="mt-1">No filing has been labelled yet, so every card says possible.</p> : (
-        <ul className="mt-1 list-disc pl-5">{rows.map((p) => <li key={p.cls}>{CLASS_WORDS[p.cls]}: {p.right} right of {p.labelled} labelled ({Math.round((p.precision ?? 0) * 100)}%){p.earned ? ", firm allowed" : ", shown as possible"}.</li>)}</ul>
+        <ul className="mt-1 list-disc pl-5">{rows.map((p) => <li key={p.cls}>{CLASS_WORDS[p.cls]}: {p.right} right of {p.labelled} labelled ({Math.round((p.precision ?? 0) * 100)}%{p.bySource?.machine ? `; ${p.bySource.hand} by hand, ${p.bySource.machine} by machine` : ""}){p.earned ? (p.bySource?.machine ? ", firm allowed (earned on machine labels: agreement between two sets of rules, not a person's check)" : ", firm allowed") : ", shown as possible"}.</li>)}</ul>
       )}
     </div>
   );

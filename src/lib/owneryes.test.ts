@@ -96,3 +96,53 @@ test("5. the tone test is registered before any outcome, with its ledger entry",
   assert.ok(e && e.registeredAt, "registered");
   assert.match(read("./test-ledger.ts"), /"2026-12-14-filings-f1-tone"/);
 });
+
+// ------------------------------------------------------------------ 6. deal labels made by machine (source "machine")
+import { MACHINE_RULES, machineLabel, machineLabels } from "./smalldeals/machine-labels.ts";
+import { combinedLabels, precisionOf, type Label } from "./smalldeals/labels.ts";
+
+const doc = (form: string, items: string, text: string) => ({ accession: "0000000001-26-000001", form, items, docs: [{ name: "a.htm", type: form, text }] });
+
+test("6. machine labels read the stored filing text with plain rules and are marked source machine", () => {
+  const fin = machineLabel(doc("8-K", "1.01,3.02", "The Company entered into a Securities Purchase Agreement with certain institutional investors for a registered direct offering of 2,000,000 shares and pre-funded warrants. H.C. Wainwright acted as exclusive placement agent."));
+  assert.equal(fin.cls, "financing");
+  assert.equal(fin.source, "machine");
+  assert.equal(fin.rules, MACHINE_RULES);
+  const strat = machineLabel(doc("8-K", "1.01,3.02", "The Company entered into a strategic collaboration and license agreement with Bigpharma Corporation. Under a stock purchase agreement, Bigpharma will purchase 3,000,000 shares of common stock at a premium to market as a strategic investment."));
+  assert.equal(strat.cls, "strategic");
+  const ins = machineLabel(doc("8-K", "3.02", "The Company sold 500,000 shares of common stock in a private placement to its Chief Executive Officer and a member of the Board of Directors, related parties."));
+  assert.equal(ins.cls, "insider");
+  const com = machineLabel(doc("8-K", "1.01", "The Company entered into a supply agreement with a distributor for its products in Brazil. No securities were issued."));
+  assert.equal(com.cls, "commercial");
+  const none = machineLabel(doc("8-K", "5.02", "The Board appointed a new Chief Financial Officer."));
+  assert.equal(none.cls, "not a deal");
+  assert.ok(fin.why.length > 0, "every label says why");
+  const noText = machineLabel({ accession: "x", form: "8-K", items: "3.02", docs: [] });
+  assert.equal(noText, null, "no stored text, no label");
+});
+
+test("6. a hand label wins over a machine label for the same filing; precision counts both and reports the sources", () => {
+  const hand: Label[] = [{ accession: "A", cls: "financing" }];
+  const machine = [{ accession: "A", cls: "strategic" as const, source: "machine" as const, why: "x", rules: MACHINE_RULES }, { accession: "B", cls: "strategic" as const, source: "machine" as const, why: "y", rules: MACHINE_RULES }];
+  const all = combinedLabels(hand, machine);
+  assert.deepEqual(all.map((l) => [l.accession, l.cls, l.source]), [["A", "financing", "hand"], ["B", "strategic", "machine"]]);
+  const p = precisionOf(all, new Map([["A", "strategic"], ["B", "strategic"]]));
+  const s = p.find((x) => x.cls === "strategic")!;
+  assert.equal(s.labelled, 2);
+  assert.equal(s.right, 1);
+  assert.deepEqual(s.bySource, { hand: 1, machine: 1 });
+  assert.equal(machineLabels([{ accession: "C", form: "8-K", items: "", docs: [] }]).length, 0);
+});
+
+test("6. the firm-reading change is a NEW register entry; the old forward entry is unchanged", () => {
+  const reg = JSON.parse(read("../../research/register.json")) as { entries: Array<Record<string, string>> };
+  const old = reg.entries.find((x) => x.id === "2026-12-14-smalldeals-forward")!;
+  assert.equal(old.registeredAt, "2026-12-14T09:55Z");
+  assert.match(old.data, /firm is allowed only after the class earns it on hand labels/);
+  const idx = (id: string) => reg.entries.findIndex((x) => x.id === id);
+  const v2 = reg.entries.find((x) => x.id === "2026-12-14-smalldeals-firm-machine-labels");
+  assert.ok(v2, "new entry");
+  assert.ok(idx("2026-12-14-smalldeals-firm-machine-labels") > idx("2026-12-14-smalldeals-forward"), "appended after the old one");
+  assert.match(v2!.claim, /source "machine"/);
+  assert.match(read("./test-ledger.ts"), /"2026-12-14-smalldeals-firm-machine-labels"/);
+});

@@ -43,6 +43,20 @@ jobs:
             if [ "$(jq -r '.ran' run.json 2>/dev/null)" != "true" ]; then break; fi
             if [ "$(jq -r '.summary.refused' run.json 2>/dev/null)" = "true" ]; then break; fi
           done
+      - name: Machine labels for the drawn labelling sample (once a day, the 23:01 UTC run)
+        # owneryes: register 2026-12-14-smalldeals-firm-machine-labels. Plain rules over the sample's stored text, each
+        # label marked source "machine"; hand labels win. Store only (no outside host).
+        if: always()
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ "$(date -u +%H)" != "23" ] && [ "${{ github.event_name }}" != "workflow_dispatch" ]; then echo "not the daily labelling run"; exit 0; fi
+          if [ $(( $(date -u +%M | sed 's/^0//') % 30 )) -ge 9 ]; then echo "write window closed"; exit 0; fi
+          code=$(curl -sS -o label.json -w "%{http_code}" --max-time 60 -A "github-actions-smalldeals" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=smalldeals-label" || echo 000)
+          echo "label: HTTP $code"; head -c 1500 label.json 2>/dev/null; echo
+          { echo "### Machine labels"; echo "- $(jq -r '.note // .why // "no answer"' label.json 2>/dev/null)"; } >> "$GITHUB_STEP_SUMMARY"
       - name: Judge the forward test when its point is reached (once a day, the 23:01 UTC run)
         # smalldeals-4: register 2026-12-14-smalldeals-forward. The site writes the verdict once and never rewrites it;
         # until the register's point it answers "not yet". Store only (no outside host).
