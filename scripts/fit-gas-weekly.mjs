@@ -35,6 +35,9 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { refuseAtStart } from "./refused-guard.mjs";
+// dataaudit9 stage B: gasprices.aaa.com is on the refused list (scope everywhere): stop before any request.
+refuseAtStart(["gasprices.aaa.com"], "fit-gas-weekly.mjs");
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const ENTRY_ID = "2026-12-02-gas-weekly-3day";
