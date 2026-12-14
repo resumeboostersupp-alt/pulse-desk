@@ -69,3 +69,27 @@ runtime rules compared: the 19 listed in the builder's notes match.
   the route answers 400 and the run fails without touching the copy).
 - PGLite store tests (run.server.test.ts probes every new validity SQL against the real schema): on CI only; this Mac's
   worktree has no node_modules.
+
+## Stage B (2026-12-14): the bets builder's items and the stage A follow-ups
+
+| # | Item | Fix | Test |
+|---|---|---|---|
+| O1/O8 | gap scanner fees | legFee (bets-strategy.ts) is the one rule for a leg: Kalshi at the series' stored rate (0.07 when not stored), rounded up per order; Polymarket at the listed rate, C x rate x p x (1 - p) rounded to 5 decimals (docs.polymarket.com "Fees", read 2026-12-14: the form the site already used; the stage A worry about a p² form is not borne out), the 0.05 ceiling when the rate is unknown. ladderFee charges the stored and the live ladder figures the same way (the live re-check reads each rung's stored rate: no new requests); the cross figure charges both legs (bet-gap-sql.ts selects k_rate and p_rate). | dataaudit9 O1 (three tests) |
+| O2 | Both board vs event cards | pairBest is the one pair function (100-contract order, both legs, Polymarket ceiling when unknown); crossGap and pairAfterFees call it. bets-board.test.ts "cross gap" expectation 0.03 -> 0.0329 (a 100-contract order's fee, noted in the test). | dataaudit9 O2 |
+| O6 | bestbets verdict | rows read with their grading day (graded_on); a row graded after 2027-06-30 is left out of a verdict (gradedByJudgeDay). The 20,000-row read limit is unchanged (years of rows at the current pace). | best-bets-record.test.ts "rows graded after the judge date" |
+| O7 | post-count quartiles | nearestRank | dataaudit9 O7 |
+| S5 | manual scripts naming a refused host | scripts/refused-guard.mjs refuseAtStart (reads the checked-in list) in backtest-bet-trend, nfl-build, fit-gas-weekly, backtest-earnings-swing, fetch-earnings-surprise; the test now reads every script (test fixtures excepted), with a positive control | dataaudit9 S5 |
+| H1b | Positions table since paid | the holdings batch reads the splits the site holds (marketstack_splits + the Dividends tab's Yahoo splits, as the Congress tab does); positionRows divides the price paid by the factor after the day added | dataaudit9 H1b |
+
+O8 note (register wording, not code): 2026-12-12-bet-outside-view-forward's V3 fee says "0.07"; the code charges the
+series' own rate (0.035 on the index series), which is what a buyer pays. The entry is unchanged; whether the written
+0.07 or the true rate is the registered cost is an owner/register decision (an amendment entry, never an edit).
+
+### Item 6 (revgrowth b): not changed; owner decision
+The entry scores "(baseline Brier - model Brier) for a (and b where defined)" against "the baseline chances from the
+history file (small-filer base rate; persistence rate by the sign of g0)". The history file holds those baselines for
+entry a only (revgrowth-score.ts forwardBaselines: "the small-filer base rate and persistence rates of entry a"), and no
+forward row stores a b baseline. So b is not defined on any row under the entry's own words, and scoring it would need a
+b baseline chosen now (a small-filer kept-pace rate and a persistence rule for pace), which is a new definition, not a
+scorer fix. Options: (1) leave b unscored (the entry's "where defined" read literally); (2) register a new entry naming
+b's baselines, written onto new rows from then on.

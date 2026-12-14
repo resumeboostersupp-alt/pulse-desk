@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Data audit, part two: bet gaps after each market's real fee, one pair figure everywhere, and holdings tables across splits",
+    changes: [
+      { kind: "fix", text: "Bets, price gaps: each leg is now charged its own market's fee: Kalshi's S&P 500 and Nasdaq-100 series at half the usual rate, Polymarket at its listed rate (it was charged nothing on ladders and on its side of a cross pair), each order rounded as the exchange rounds it. A ladder gap of 4 cents on an index series that read \"nothing after fees\" now shows the 2 cents it leaves. The live re-check uses the same rule as the stored figure." },
+      { kind: "fix", text: "Both exchanges board and the event cards now work a matched pair's money after fees with one function, so the two no longer disagree (one could say +0.5 cents and the other -0.5 cents for the same pair)." },
+      { kind: "model", text: "Best bets record: the verdict due on 2027-06-30 reads only rows graded by that day, as registered; results that arrive later no longer change it." },
+      { kind: "fix", text: "Holdings, Positions table: \"since paid\" now allows for a stock split since the holding was added, from the splits the site holds." },
+      { kind: "fix", text: "Post-count questions: the \"in half of the past runs\" range uses the standard quarter marks (it sat one run high)." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Data audit: holdings across a split, live range records read by their own rules, and the macro copy's source",
     changes: [
       { kind: "fix", text: "My holdings: after a stock split, the value, cost, gain and \"since you bought\" now compare today's price with what you paid per share on today's share count. Before, 10 shares bought at $100 that split 2-for-1 and now trade at $55 read as down 45%; they are up 10%. The card says the per-share price paid after the split." },
