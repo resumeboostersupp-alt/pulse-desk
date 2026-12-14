@@ -194,12 +194,22 @@ export function curvePart(now: number, curve: Curve | null | undefined, change: 
   const asOf = curve.points[0]?.date ?? null;
   const back = roll.pct > 0;
   const far = roll.basis === "year" ? (curve.far12?.label ?? "the month a year out") : (curve.points[1]?.label ?? "the next month");
+  // A year-out roll is a yearly rate. From the next month only, the spread itself is shown: multiplied by 12 it read
+  // "backwardated 173.2% a year" for natural gas's January over February (dataaudit2 W4). The score still uses the
+  // registered rule (rollYieldPct); changing the score is a new scorer version and an owner decision.
+  const perYear = roll.basis === "year";
+  const nextSpread = !perYear && ok(curve.frontToNext) ? (1 / (1 + curve.frontToNext) - 1) * 100 : null;
+  const shown = Math.abs(perYear ? roll.pct : nextSpread ?? roll.pct).toFixed(1);
   const changeText = change ? `; ${signed(change.points)} points over ${change.sessions} sessions (since ${change.from})` : `; change over 20 sessions: collecting (${logged} of 20 sessions kept)`;
   return part("curve", now, {
     score: curveScore(roll.pct, change?.points ?? null),
-    figure: `${back ? "backwardated" : "contango"} ${Math.abs(roll.pct).toFixed(1)}% a year`,
-    detail: `${curve.points[0]?.label ?? "The front month"} is ${back ? "above" : "below"} ${far} by ${Math.abs(roll.pct).toFixed(1)}% a year${roll.basis === "next" ? " (from the next month only)" : ""}${changeText}`,
-    clause: back ? `the curve is backwardated by ${roll.pct.toFixed(1)}% a year (buyers pay more for prompt supply)` : `the curve is in contango by ${Math.abs(roll.pct).toFixed(1)}% a year`,
+    figure: perYear ? `${back ? "backwardated" : "contango"} ${shown}% a year` : `${back ? "backwardated" : "contango"} ${shown}% to the next month`,
+    detail: perYear
+      ? `${curve.points[0]?.label ?? "The front month"} is ${back ? "above" : "below"} ${far} by ${shown}% a year${changeText}`
+      : `${curve.points[0]?.label ?? "The front month"} is ${back ? "above" : "below"} ${far} by ${shown}% (one month's spread, not a yearly rate: many curves slope with the season, so it is not multiplied up)${changeText}`,
+    clause: perYear
+      ? back ? `the curve is backwardated by ${shown}% a year (buyers pay more for prompt supply)` : `the curve is in contango by ${shown}% a year`
+      : back ? `the front month is ${shown}% above the next (buyers pay more for prompt supply)` : `the front month is ${shown}% below the next`,
     ease: "the front month losing its premium over later months",
     source: "Yahoo Finance (listed contract months)",
     asOf,

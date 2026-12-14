@@ -201,3 +201,17 @@ test("ranking, the forward rows and level changes", () => {
   assert.equal(weatherPart(NOW, null).score, null);
   assert.match(REGISTER_HISTORY + REGISTER_FORWARD, /shortage-tightness-history.*shortage-tightness-forward/);
 });
+
+test("dataaudit2 W4: a one-month spread is shown as the spread, never multiplied up to a yearly rate", () => {
+  // Fixture shape: NG Jan27 3.584 against Feb27 3.132 read "backwardated 173.2% a year".
+  const ng = { ...curve(null, 3.132 / 3.584 - 1) };
+  const p = curvePart(NOW, ng, null, 0);
+  assert.doesNotMatch(p.figure, /a year/, p.figure);
+  assert.match(p.figure, /^backwardated 14\.4% to the next month$/);
+  assert.doesNotMatch(p.clause, /a year/);
+  assert.match(p.detail, /not a yearly rate/);
+  // The score is the registered scorer's and is unchanged by the wording (owner decision recorded in the findings).
+  assert.equal(p.score, curveScore(rollYieldPct(ng)!.pct, null));
+  // A year-out curve still reads per year.
+  assert.match(curvePart(NOW, curve(0.08), null, 3).figure, /8\.0% a year/);
+});
