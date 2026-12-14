@@ -1263,6 +1263,9 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     // uses in this run. The frozen ensemble ranks the stocks read; the top 20 are written before any later close exists.
     "swing candidates": async (until) => (await import("@/lib/swing2.server")).collectSwing2(sql, { budgetMs: Math.max(0, Math.min(25_000, until - Date.now() - 5_000)) }),
     "grade swing candidates": async () => (await import("@/lib/swing2.server")).gradeSwing2(sql),
+    // The Swing tab's "Tightest Bollinger bands" list (bb-squeeze.server.ts, bbsqueeze 2026-12-14): from the store only
+    // (the stored closes the ranking reads, marketstack_eod volumes where stored), once per stored session. Descriptive.
+    "bb squeeze": async () => (await import("@/lib/bb-squeeze.server")).collectBbSqueeze(sql),
     // Squeeze-v3's forward record (2026-12-08-squeeze-v3-forward), written by "squeeze watch" from 2026-12-09 once its
     // history file is scored; graded 10 sessions later (up 25% / down 25% / which first) through the same Yahoo reader.
     "grade squeeze v3": async (until) => (await import("@/lib/squeeze.server")).gradeSqueezeV3(sql, { budgetMs: Math.max(0, Math.min(10_000, until - Date.now())) }),
