@@ -102,10 +102,15 @@ export function pickRecord(rows: PickRow[]): PickTally[] {
   }
   for (const list of events.values()) {
     const group = list[0].group;
+    // A one-winner field whose prices add up to more than 1 (the exchange's margin) is scaled to 1 before the crowd's
+    // miss is worked out, as our own chances are (dataaudit3 B7: four ranges at 0.27 each scored the crowd as if it
+    // gave 108 in 100). Fields adding to less are left as they are (an outcome may be missing from the ledger).
+    const total = !perLine(group) && list.length >= 2 && scorablePick(list) ? list.reduce((t, r) => t + r.crowd, 0) : 1;
+    const scale = total > 1 ? 1 / total : 1;
     for (const r of list) {
       const m = miss.get(group) ?? { crowd: 0, ours: 0 };
       const y = r.hit ? 1 : 0;
-      m.crowd += (r.crowd - y) ** 2;
+      m.crowd += (r.crowd * scale - y) ** 2;
       m.ours += ((r.ours as number) - y) ** 2;
       miss.set(group, m);
       cell(group).rows += 1;
