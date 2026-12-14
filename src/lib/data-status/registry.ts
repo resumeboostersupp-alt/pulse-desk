@@ -300,6 +300,12 @@ export const DATASETS: readonly Dataset[] = [
     usedBy: "the Dividends tab", source: "Yahoo chart events",
   },
   {
+    // value1 (2026-12-14): the Undervalued list, rebuilt from stored figures after each session's closes (one list kept).
+    id: "value-rows", name: "Undervalued list", what: "Every ranked stock's value score, ratios, quality figures, context and BUY / NOT A BUY verdict, from the newest build.",
+    tables: ["value_rows"], kv: ["value1-view", "value1-not-ranked", "value1-bench", "value1-verdict", "value1-judged"], newest: "select max(built_at) as newest from value_rows", rule: { kind: "hours", hours: 72 },
+    usedBy: "the Undervalued tab and each stock page's Value block", source: "the site's own stores (SEC copies, closes, Dividends month bars, context tables)",
+  },
+  {
     id: "dividend-marks", name: "Dividend monthly marks", what: "Each payer's figures and untested safety score, written once a month and never rewritten: the forward record two registered dividend tests are judged on.",
     tables: ["dividend_marks"], newest: "select max(written_at) as newest from dividend_marks", rule: { kind: "hours", hours: 24 * 35 },
     coverage: { sql: "select (select count(*) from dividend_marks where month = (select max(month) from dividend_marks))::int as n, (select count(*) from dividend_profiles where ok and payer)::int as of", of: "payers on file (marks of the newest month)" },
