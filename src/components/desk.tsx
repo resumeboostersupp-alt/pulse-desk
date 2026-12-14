@@ -48,6 +48,7 @@ import { analyze, fmt, pct, pullbackMarketDown, type Signal } from "@/lib/signal
 import { isMarketOpen, lastClosedSession, newYorkNow, sessionsBetween, weekdaysBetween } from "@/lib/nyse-calendar";
 import { RUN_LIMIT_MIN } from "@/lib/health";
 import { HealthDot, HealthPanel } from "@/components/health-dot";
+import { HealthPill } from "@/components/health-pill";
 import { backtest, type TestRow } from "@/lib/backtest-results";
 import { estimateBtc } from "@/lib/btc-estimate";
 import { entryVerdict } from "@/lib/entry";
@@ -1704,6 +1705,8 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
               </button>
             </div>
             <HeaderStatus checkedAt={checkedAt} streaming={liveIds.length} connecting={!liveIds.length && stocksOpen && tape !== "down"} health={health} feedTotal={feedTotal} />
+            {/* The site's health now (watch): green, amber or red from /api/health, at every width. */}
+            <HealthPill />
             <span className="hidden sm:block"><HealthDot onOpen={() => pickEntry({ tab: "report", anchor: "daily-check" })} /></span>
             {/* uiux7: one Simple / Detailed switch per screen. A tab with a "How to read" strip has the switch there (in
                 view on a phone too); only a tab without one keeps it in the top bar. */}

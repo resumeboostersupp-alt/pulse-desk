@@ -150,6 +150,16 @@ export const Route = createFileRoute("/api/health")({
           // The long store of daily closes the swing ranking reads (closes-daily.ts): one kept row, never part of "ok".
           const closesStats = await (await import("@/lib/closes-daily.server")).readStats(sql);
           const dailyCloses = { text: (await import("@/lib/closes-daily")).closesLine(closesStats), ...(closesStats ?? {}) };
+          // The live check (watch, live-check.ts): the last run of the GitHub job that loads every page and sub-tab after
+          // each deploy and once a day, as kept in kv "live-check". Never part of "ok": a broken page is not something the
+          // collector can mend, and collect.yml would run it on every 503. The health alert (health-alert.yml) reads it.
+          const liveCheck = await (async () => {
+            const lc = await import("@/lib/live-check");
+            const [row] = await sql<{ value: unknown }>`select value from kv where key = ${lc.LIVE_CHECK_KEY}`;
+            const summary = lc.cleanLiveCheck(typeof row?.value === "string" ? JSON.parse(row.value) : (row?.value ?? null), now.getTime());
+            const line = lc.liveCheckLine(summary, now.getTime());
+            return { level: line.level, text: line.text, at: summary?.at ?? null, ageHours: line.ageHours == null ? null : Math.round(line.ageHours * 10) / 10, build: summary?.build ?? null, loads: summary?.loads ?? 0, hard: summary?.hard ?? 0, soft: summary?.soft ?? 0, runUrl: summary?.runUrl ?? null, ...(detail ? { failures: summary?.failures ?? [] } : {}) };
+          })().catch(() => null);
           // The revenue-growth history test's progress on the deployed server (revgrowth-history.server.ts): files stored,
           // groups worked out, scored or not. Detail only, never part of "ok"; null until the step has been switched on.
           const revgrowthHistory = detail ? await (await import("@/lib/revgrowth-history.server")).revgrowthProgress(sql).catch(() => null) : undefined;
@@ -168,7 +178,7 @@ export const Route = createFileRoute("/api/health")({
           // Marketstack on the paid plan (marketstack.server.ts): key found yes/no, requests used / allowed this month, the
           // lanes, listings covered, the accuracy comparison and what may be shown. Detail only; no outside request.
           const marketstack = detail ? await (await import("@/lib/marketstack.server")).marketstackHealth(sql).catch(() => null) : undefined;
-          const body = { ok, daily, dailyCloses, ...(marketstack !== undefined ? { marketstack } : {}), ...(tiingo !== undefined ? { tiingo } : {}), ...(revgrowthHistory !== undefined ? { revgrowthHistory } : {}), ...(betMedia ? { betMedia } : {}), checks: health.checks, bets: { level: worst(findings), exchanges, findings, ...(detail ? { picture } : {}) }, quality, ...(database ? { database } : {}), ...(feeds ? { feeds } : {}), ...(network ? { network } : {}), ...(jobs ? { jobs } : {}), ...(listing ? { listing } : {}), ...(sources4 ? { sources4 } : {}), ...(featureStore !== undefined ? { featureStore } : {}) };
+          const body = { ok, daily, dailyCloses, ...(liveCheck ? { liveCheck } : {}), ...(marketstack !== undefined ? { marketstack } : {}), ...(tiingo !== undefined ? { tiingo } : {}), ...(revgrowthHistory !== undefined ? { revgrowthHistory } : {}), ...(betMedia ? { betMedia } : {}), checks: health.checks, bets: { level: worst(findings), exchanges, findings, ...(detail ? { picture } : {}) }, quality, ...(database ? { database } : {}), ...(feeds ? { feeds } : {}), ...(network ? { network } : {}), ...(jobs ? { jobs } : {}), ...(listing ? { listing } : {}), ...(sources4 ? { sources4 } : {}), ...(featureStore !== undefined ? { featureStore } : {}) };
           // As of: the newest of the collector's last run and the newest stored price the checks read.
           const asOf = [run?.age, price?.age].filter((a): a is number => a != null).map((a) => new Date(now.getTime() - Number(a) * 60_000).toISOString()).sort().pop() ?? null;
           return apiJson(request, "/api/health", body, { status: ok ? 200 : 503, cache: "no-store", asOf, source: "the site's own database (collector runs, prices, scans, bets, kept feeds)" });

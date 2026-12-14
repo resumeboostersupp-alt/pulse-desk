@@ -1,0 +1,4 @@
+{
+  "note": "Amber items of the site's health check the owner has looked at, so the two-hourly Health alert (.github/workflows/health-alert.yml) does not fail on them past 24 hours. Each entry: id (as the alert's summary shows it, e.g. 'quality:quality-financials'), reason (at least a few words) and expires (YYYY-MM-DD). Red items are never acknowledged. An expired entry stops counting.",
+  "items": []
+}

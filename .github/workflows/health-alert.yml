@@ -1,0 +1,55 @@
+name: Health alert
+
+# Every two hours, reads the site's own health check (/api/health: the collector, prices, scan, ranking, each
+# exchange's list, the scheduled jobs' ages, the data-quality findings and the last live check) and FAILS when any item
+# is red, or has been amber for more than 24 hours; GitHub then emails the repository's owner about the failed run.
+# The run's summary names each item in plain words and what to do. An amber item the owner has looked at can be
+# acknowledged in scripts/health-alert-ack.json (an id, a reason, an expiry day); red is never acknowledged.
+# When each item first went amber or red is carried between runs in the Actions cache. No secret is used; no issue is
+# opened (the repository is public); no outside service.
+on:
+  schedule:
+    - cron: "50 */2 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: health-alert
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            scripts
+            src/lib
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Bring back when each item went amber or red
+        uses: actions/cache/restore@v4
+        with:
+          path: health-alert-state.json
+          key: health-alert-state-${{ github.run_id }}
+          restore-keys: health-alert-state-
+      - name: Read the site's health check
+        id: read
+        run: |
+          code=$(curl -sS -o health.json -w "%{http_code}" --max-time 90 -A "github-actions-health-alert" https://pulse-desk-kappa-two.vercel.app/api/health || echo 000)
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "HTTP $code"
+      - name: Judge it
+        run: node --experimental-strip-types scripts/health-alert.mjs health.json "${{ steps.read.outputs.code }}" health-alert-state.json
+      - name: Keep when each item went amber or red
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: health-alert-state.json
+          key: health-alert-state-${{ github.run_id }}
