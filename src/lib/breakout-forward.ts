@@ -90,6 +90,8 @@ export type MarketRead = {
   x3?: AssetReading | null;
   /** Coins and futures only: explosive round 4's vector at the last bar (src/lib/explosive4.ts; scored by explosive4.server.ts). */
   x4?: (AssetE4 & { yahoo: string }) | null;
+  /** Coins, futures and SPY: signals1's indicator facts at the last bar (src/lib/signals/asset-signal.ts; display only). */
+  s1?: import("./signals/asset-signal.ts").StoredFacts | null;
 };
 
 /** What the page shows for one market. */
