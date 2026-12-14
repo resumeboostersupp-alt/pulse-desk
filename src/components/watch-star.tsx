@@ -1,7 +1,8 @@
 // The watchlist star for any stock, future or coin row. The list is the same one the stock page's star keeps
 // (localStorage "pulse-desk-watch", items { id, symbol, name, kind }), so a star here shows on Today's watchlist and
 // the other way round. Every change is announced with a "pulse-desk-watch" window event so every star on the page,
-// and the desk's own list, read it again. Nothing leaves the browser.
+// and the desk's own list, read it again. For a signed-in family member, watch-sync.tsx keeps a private server copy
+// (reach, owner YES 2026-12-14) so alerts work with the browser closed; otherwise nothing leaves the browser.
 import { useEffect, useState } from "react";
 import { Star } from "lucide-react";
 
