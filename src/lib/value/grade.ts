@@ -1,0 +1,195 @@
+// The forward test of the Undervalued list, pure part (register 2026-12-14-value1-value-score-forward). Every rule here
+// is the register's, word for word where it can be: labels, costs, cells, the placebo and the judging. The server part
+// (grade.server.ts) reads the stored closes and writes each cohort's result once.
+import { holm, neweyWestT } from "../harness.ts";
+import type { MonthRecord } from "./view.ts";
+
+export const GRADE_RULE = Object.freeze({
+  horizon: 63,
+  cost: 0.004,
+  costUnder5: 0.01,
+  nwLag: 2,
+  judgeOn: "2028-06-30",
+  judgeAtCohorts: 18,
+  minCohorts: 12,
+  minNames: 300,
+  minNamesC: 100,
+  minPerSideC: 5,
+  tPass: 2.0,
+  placeboVoid: 3.0,
+  placeboSeed: 20261215,
+  alpha: 0.05,
+});
+
+/** FNV-1a (32-bit) of "symbol|session" with the register's seed folded into the offset basis. */
+export function placeboHash(symbol: string, session: string): number {
+  let h = (0x811c9dc5 ^ GRADE_RULE.placeboSeed) >>> 0;
+  const s = `${symbol}|${session}`;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h >>> 0;
+}
+
+export type CellResult = { mean: number | null; n: number; unlabelled: number };
+export type CohortResult = {
+  month: string;
+  day: string;
+  horizonDay: string;
+  a: CellResult;
+  b: CellResult;
+  /** Trap-risk names' mean CELL A label minus quality-passes names', among the cheapest fifth by V; null under 5 a side. */
+  c: { diff: number | null; trap: number; passes: number };
+  placebo: CellResult;
+};
+
+type Px = (symbol: string, day: string) => number | null;
+const avg = (xs: readonly number[]) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null);
+
+/** One cohort's labels and cell means, from the formation and horizon closes. */
+export function gradeCohort(rec: MonthRecord, close: Px, bench: Px): CohortResult {
+  const D = rec.day;
+  const H = rec.horizonDay;
+  const spyR = (() => {
+    const a = bench("SPY", D), b = bench("SPY", H);
+    return a && b ? b / a - 1 : null;
+  })();
+  const ret = new Map<string, number>();
+  for (const [s] of rec.names) {
+    const a = close(s, D), b = close(s, H);
+    if (a && b && a > 0 && b > 0) ret.set(s, b / a - 1);
+  }
+  const cost = (formation: number) => (formation < 5 ? GRADE_RULE.costUnder5 : GRADE_RULE.cost);
+  const byName = new Map(rec.names.map((x) => [x[0], x]));
+  const labelA = (s: string): number | null => {
+    const r = ret.get(s);
+    const x = byName.get(s);
+    return r == null || spyR == null || !x ? null : r - spyR - cost(x[4]);
+  };
+  const labelB = (s: string): number | null => {
+    const r = ret.get(s);
+    const x = byName.get(s);
+    if (r == null || !x || !x[5]) return null;
+    const a = bench(x[5], D), b = bench(x[5], H);
+    return a && b ? r - (b / a - 1) - cost(x[4]) : null;
+  };
+  const cell = (names: readonly string[], f: (s: string) => number | null): CellResult => {
+    const xs = names.map(f).filter((v): v is number => v != null && Number.isFinite(v));
+    return { mean: avg(xs), n: xs.length, unlabelled: names.length - xs.length };
+  };
+  const a = cell(rec.top, labelA);
+  const b = cell(rec.top, labelB);
+  const tier = new Map(rec.names.map((x) => [x[0], x[1]]));
+  const trapL = rec.cheapestByValuation.filter((s) => tier.get(s) === "trap").map(labelA).filter((v): v is number => v != null);
+  const passL = rec.cheapestByValuation.filter((s) => tier.get(s) === "passes").map(labelA).filter((v): v is number => v != null);
+  const c = { diff: trapL.length >= GRADE_RULE.minPerSideC && passL.length >= GRADE_RULE.minPerSideC ? avg(trapL)! - avg(passL)! : null, trap: trapL.length, passes: passL.length };
+  const k = rec.top.length;
+  const placeboNames = rec.names.map((x) => x[0]).sort((p, q) => placeboHash(p, D) - placeboHash(q, D) || (p < q ? -1 : 1)).slice(0, k);
+  return { month: rec.month, day: D, horizonDay: H, a, b, c, placebo: cell(placeboNames, labelA) };
+}
+
+// ------------------------------------------------------------------------------------------------ Student t
+
+function logGamma(x: number): number {
+  const g = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];
+  let y = x;
+  const tmp = x + 5.5 - (x + 0.5) * Math.log(x + 5.5);
+  let ser = 1.000000000190015;
+  for (const c of g) ser += c / ++y;
+  return -tmp + Math.log((2.5066282746310005 * ser) / x);
+}
+function betaCf(a: number, b: number, x: number): number {
+  const EPS = 3e-14, FPMIN = 1e-300;
+  let c = 1, d = 1 - ((a + b) * x) / (a + 1);
+  if (Math.abs(d) < FPMIN) d = FPMIN;
+  d = 1 / d;
+  let h = d;
+  for (let m = 1; m <= 300; m++) {
+    const m2 = 2 * m;
+    let aa = (m * (b - m) * x) / ((a + m2 - 1) * (a + m2));
+    d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+    c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+    d = 1 / d; h *= d * c;
+    aa = (-(a + m) * (a + b + m) * x) / ((a + m2) * (a + m2 + 1));
+    d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+    c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+    d = 1 / d;
+    const del = d * c;
+    h *= del;
+    if (Math.abs(del - 1) < EPS) break;
+  }
+  return h;
+}
+/** The regularized incomplete beta I_x(a, b). */
+export function incBeta(x: number, a: number, b: number): number {
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  const bt = Math.exp(logGamma(a + b) - logGamma(a) - logGamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+  return x < (a + 1) / (a + b + 2) ? (bt * betaCf(a, b, x)) / a : 1 - (bt * betaCf(b, a, 1 - x)) / b;
+}
+/** One-sided p: the chance a Student t with `df` degrees of freedom is at least `t` (upper tail). */
+export function tUpper(t: number, df: number): number {
+  const x = df / (df + t * t);
+  const tail = 0.5 * incBeta(x, df / 2, 0.5);
+  return t >= 0 ? tail : 1 - tail;
+}
+
+// ------------------------------------------------------------------------------------------------ judging
+
+export type CellVerdict = "passed" | "did not pass" | "too few to tell" | "void";
+export type CellJudged = { cell: "A" | "B" | "C"; cohorts: number; names: number; mean: number | null; t: number | null; p: number | null; holmP: number | null; verdict: CellVerdict };
+export type Judgement = {
+  due: boolean;
+  why: string;
+  cohorts: number;
+  cells: CellJudged[];
+  placebo: { mean: number | null; t: number | null; voids: boolean };
+  /** One line for the page. */
+  headline: string;
+};
+
+/** Whether the test is due (the judging day reached, or 18 cohorts closed) and, if so, each cell's verdict. */
+export function judge(cohorts: readonly CohortResult[], today: string): Judgement {
+  const n = cohorts.length;
+  const due = today >= GRADE_RULE.judgeOn || n >= GRADE_RULE.judgeAtCohorts;
+  const series = (f: (c: CohortResult) => number | null) => cohorts.map(f).filter((v): v is number => v != null && Number.isFinite(v));
+  const stat = (xs: number[]) => {
+    if (xs.length < 3) return { mean: xs.length ? avg(xs) : null, t: null };
+    const r = neweyWestT(xs, GRADE_RULE.nwLag);
+    return { mean: r.mean, t: r.t };
+  };
+  const pl = stat(series((c) => c.placebo.mean));
+  const voids = pl.t != null && Math.abs(pl.t) >= GRADE_RULE.placeboVoid;
+  const cell = (k: "A" | "B" | "C"): CellJudged => {
+    const xs = series((c) => (k === "A" ? c.a.mean : k === "B" ? c.b.mean : c.c.diff));
+    const names = cohorts.reduce((s, c) => s + (k === "A" ? c.a.n : k === "B" ? c.b.n : Math.min(c.c.trap, c.c.passes)), 0);
+    const { mean, t } = stat(xs);
+    // C is one-sided the other way: the trap names should trail.
+    const p = t == null ? null : tUpper(k === "C" ? -t : t, Math.max(1, xs.length - 1));
+    const few = xs.length < GRADE_RULE.minCohorts || names < (k === "C" ? GRADE_RULE.minNamesC : GRADE_RULE.minNames);
+    return { cell: k, cohorts: xs.length, names, mean, t, p, holmP: null, verdict: few ? "too few to tell" : "did not pass" };
+  };
+  const cells = [cell("A"), cell("B"), cell("C")];
+  const adj = holm(cells.map((c) => c.p));
+  cells.forEach((c, i) => {
+    c.holmP = c.p == null ? null : adj[i];
+    if (c.verdict === "too few to tell") return;
+    if (voids && c.cell !== "C") { c.verdict = "void"; return; }
+    const signOk = c.cell === "C" ? c.mean != null && c.mean < 0 && c.t != null && c.t <= -GRADE_RULE.tPass : c.mean != null && c.mean > 0 && c.t != null && c.t >= GRADE_RULE.tPass;
+    c.verdict = signOk && c.holmP != null && c.holmP <= GRADE_RULE.alpha ? "passed" : "did not pass";
+  });
+  const [A, B] = cells;
+  const headline = !due
+    ? `Not tested yet: ${n} of ${GRADE_RULE.judgeAtCohorts} monthly lists graded; judged on ${GRADE_RULE.judgeOn} or at ${GRADE_RULE.judgeAtCohorts}.`
+    : A.verdict === "passed" && B.verdict !== "passed"
+      ? `Tested: beat SPY, not its sector (${A.cohorts} cohorts).`
+      : A.verdict === "passed" && B.verdict === "passed"
+        ? `Tested: the top fifth beat SPY and its sector funds after costs (${A.cohorts} cohorts).`
+        : A.verdict === "void"
+          ? "Tested: void (the random placebo moved too much)."
+          : A.verdict === "too few to tell"
+            ? `Tested: too few to tell (${A.cohorts} cohorts, ${A.names} names).`
+            : `Tested: no edge (${A.cohorts} cohorts).`;
+  return { due, why: due ? (today >= GRADE_RULE.judgeOn ? "the judging day is reached" : `${n} cohorts have closed`) : "not due", cohorts: n, cells, placebo: { mean: pl.mean, t: pl.t, voids }, headline };
+}

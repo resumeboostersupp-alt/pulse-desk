@@ -44,6 +44,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=signals1-grade                 grades the Signal card's indicator rule (register 2026-12-14-signals1-indicator-
 //                                                  rule-forward) from closes_daily, 20 sessions on; judges it once when due into kv
 //                                                  signals1-forward-verdict (signals1-grade.yml, once a day; write window only).
+//   /api/jobs?mode=value1-grade                   grades the Undervalued list's monthly forward records whose 63rd session has
+//                                                  closed and judges the register entry 2026-12-14-value1-value-score-forward
+//                                                  (value/grade.server.ts; value1-grade.yml; write window only; store only).
 //   /api/jobs?mode=proof-digest[&force=1]        the weekly digest (proof-digest.server.ts; proof-digest.yml, Sundays): written
 //                                                  once per week into kv "proof-digest:<Sunday>" in the write window only;
 //                                                  the answer is content-free. force=1 writes last week's if it is missing.
@@ -402,6 +405,14 @@ export const Route = createFileRoute("/api/jobs")({
             const [{ getSql }, { runAlertsSend }, { readAccessConfig }, { siteOrigin }] = await Promise.all([import("@/lib/db"), import("@/lib/reach/send.server"), import("@/lib/family/access.server"), import("@/lib/family/guard.server")]);
             const listed = new Set((readAccessConfig().people ?? []).map((p) => p.name));
             return Response.json(await runAlertsSend(await getSql(), { origin: siteOrigin(request), listed: (name) => listed.has(name) }), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "value1-grade") {
+            // value1: the Undervalued list's forward test, its own job (never the grade lane). Store only; write window
+            // only; the answer is counts and the one-line headline (the workflow's log is public).
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, ran: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { runValueGrade }] = await Promise.all([import("@/lib/db"), import("@/lib/value/grade.server")]);
+            return Response.json(await runValueGrade(await getSql(), { budgetMs: 40_000 }), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "smalldeals-judge") {
             // smalldeals-4: the deals' registered forward test is judged here ONCE (kv smalldeals-forward-verdict, never

@@ -1,0 +1,39 @@
+name: Undervalued forward test
+
+# value1 (2026-12-14): grades the Undervalued list's monthly forward records (register
+# 2026-12-14-value1-value-score-forward) on their own, never in the collector's grade lane. One call a day to the site's
+# job (/api/jobs?mode=value1-grade, up to 40 s), inside the database's write window (the first ten minutes of each half
+# hour) and finished before the Watch (collect.yml) starts at :37. Store only: the site asks no outside host for it. The
+# answer is counts and one headline; nothing else is printed (the log is public).
+on:
+  schedule:
+    - cron: "3 23 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: value1-grade
+  cancel-in-progress: false
+
+jobs:
+  grade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Grade while the write window is open (one call)
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ $(( $(date -u +%M | sed 's/^0//') % 30 )) -ge 8 ]; then
+            echo "Outside the write window; the next scheduled run grades." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          code=$(curl -sS -o run.json -w "%{http_code}" --max-time 60 -A "github-actions-value1-grade" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=value1-grade" || echo 000)
+          echo "HTTP $code"
+          jq -c '{ok, ran, graded, waiting, note}' run.json 2>/dev/null || head -c 600 run.json
+          { echo "## Undervalued forward test"; echo "- HTTP $code: $(jq -r '.note // "no note"' run.json 2>/dev/null)"; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" != "200" ] && [ "$code" != "409" ]; then exit 1; fi

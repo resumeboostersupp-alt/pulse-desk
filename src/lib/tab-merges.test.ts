@@ -29,8 +29,9 @@ test("nothing is deleted: every page id is still a page, once, and still in NAV"
   // plainread (2026-12-13) adds one page, the Glossary, under Tests & sources: nothing before it was removed or moved.
   // smalldeals (2026-12-13) adds Small-company deals under Find stocks.
   // catalysts5 (2026-12-14) adds Catalysts under Find stocks.
-  assert.deepEqual([...TAB_IDS].sort(), [...IDS_BEFORE, "glossary", "deals", "catalysts"].sort());
-  assert.equal(NAV_ITEMS.length, 48);
+  // value1 (2026-12-14) adds Undervalued under Find stocks.
+  assert.deepEqual([...TAB_IDS].sort(), [...IDS_BEFORE, "glossary", "deals", "catalysts", "undervalued"].sort());
+  assert.equal(NAV_ITEMS.length, 49);
 });
 
 test("merges 1, 2, 3, 5, 6 and 8: each family has the parts the review proposed, host first", () => {
@@ -169,7 +170,7 @@ test("merges 4, 7 and 10: the parts the review proposed, host first", () => {
   }
   // uiux7 (2026-12-13): proposal 9 is done now shortages is live; see the Strategic materials test below.
   assert.deepEqual(TAB_FAMILIES.map((f) => f.proposal).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-  assert.equal(MENU_ITEMS.length, 45 - 8 - 5 - 1 + 1 + 1 + 1, "45 pages, 37 entries after m1, 32 after m2, 31 after proposal 9, plus the Glossary (plainread), Small-company deals (smalldeals) and Catalysts (catalysts5)");
+  assert.equal(MENU_ITEMS.length, 45 - 8 - 5 - 1 + 1 + 1 + 1 + 1, "45 pages, 37 entries after m1, 32 after m2, 31 after proposal 9, plus the Glossary (plainread), Small-company deals (smalldeals), Catalysts (catalysts5) and Undervalued (value1)");
 });
 
 test("Model lists says plainly that none of them passed, on every part", () => {
