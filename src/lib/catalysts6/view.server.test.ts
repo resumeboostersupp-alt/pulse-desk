@@ -45,3 +45,11 @@ test("enrich: past results moves as sizes and the filing links, from the stored 
   assert.deepEqual(got.past!.moves.map((m) => [m.day, Number(m.size.toFixed(3))]), [["2026-10-30", 0.1], ["2026-07-30", 0.1]]);
   assert.deepEqual(got.links.map((l) => l.label), ["Last results 8-K (2026-10-30)", "Latest 10-K (2026-10-31)", "All SEC filings"]);
 });
+
+test("filingUrl: a stored filing's own page, or null for anything malformed", async () => {
+  const { filingUrl } = await import("../catalysts5/calendar.server.ts");
+  assert.equal(filingUrl("0000320193", "0000320193-26-000100", "a8k.htm"), "https://www.sec.gov/Archives/edgar/data/320193/000032019326000100/a8k.htm");
+  assert.equal(filingUrl("320193", "0000320193-26-000100", "../x"), "https://www.sec.gov/Archives/edgar/data/320193/000032019326000100/0000320193-26-000100-index.htm");
+  assert.equal(filingUrl("320193", "bad", "a.htm"), null);
+  assert.equal(filingUrl(null, "0000320193-26-000100"), null);
+});
