@@ -102,6 +102,12 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?filings=export&part=N              one part of the scoring export (gzipped JSON lines; 404 past the end).
 //   POST /api/jobs?filings=store                 the Actions job's features for what it was served (at most 2 MB a
 //                                                  call), database window only.
+//   /api/jobs?mode=save-snapshot&part=under-10|explosive   snapdb: the board read live (else the collector's kept copy)
+//                                                  and stored in saved_snapshots when newer and changed. Database
+//                                                  window only. Called by under-10-snapshot.yml and explosive-snapshot.yml
+//                                                  instead of committing public/snapshots/*.json (a commit redeployed).
+//   POST /api/jobs?snapshot=macro                  snapdb: the runner's FRED readings ({takenAt, series}, at most 600 KB)
+//                                                  stored in saved_snapshots; database window only (macro.yml).
 // Every call needs CRON_SECRET as a bearer token, as /api/collect does; without the secret it only runs in development.
 const LANES = ["grade", "stocks", "feeds", "bets", "house"] as const;
 
@@ -117,6 +123,25 @@ export const Route = createFileRoute("/api/jobs")({
     handlers: {
       POST: async ({ request }) => {
         if (!allowed(request)) return new Response("Not allowed", { status: 401 });
+        if (new URL(request.url).searchParams.get("snapshot") === "macro") {
+          const { tickWindowOpen } = await import("@/lib/tick-window");
+          if (!tickWindowOpen(new Date())) return Response.json({ ok: false, stored: false, why: "outside the database window; send it in the next one" }, { status: 409 });
+          const text = await request.text();
+          if (text.length > 600_000) return Response.json({ ok: false, error: "at most 600 KB a call" }, { status: 413 });
+          let body: unknown = null;
+          try {
+            body = JSON.parse(text);
+          } catch {
+            return Response.json({ ok: false, error: "the body is not JSON" }, { status: 400 });
+          }
+          try {
+            const [{ getSql }, { storeSnapshot }] = await Promise.all([import("@/lib/db"), import("@/lib/saved-snapshots.server")]);
+            const r = await storeSnapshot(await getSql(), "macro", body, "actions runner");
+            return Response.json({ ok: r.stored || /unchanged|older/.test(r.why), ...r }, { status: r.why.startsWith("not stored: ") && !/unchanged|older/.test(r.why) ? 400 : 200 });
+          } catch (error) {
+            return Response.json({ ok: false, error: error instanceof Error ? `${error.name}: ${error.message}` : String(error) }, { status: 500 });
+          }
+        }
         if (new URL(request.url).searchParams.get("sentiment") === "store") {
           const { tickWindowOpen } = await import("@/lib/tick-window");
           if (!tickWindowOpen(new Date())) return Response.json({ ok: false, stored: false, why: "outside the database window; send it in the next one" }, { status: 409 });
@@ -302,6 +327,16 @@ export const Route = createFileRoute("/api/jobs")({
               return new Response(new Uint8Array(run.body), { headers: { "content-type": "application/gzip", "cache-control": "no-store", "x-filings-served": String(run.served), "x-filings-stop": encodeURIComponent(run.stop), "x-filings-refused": run.refused ? "1" : "0" } });
             }
             return Response.json({ ok: false, error: "filings is one of docs, facts, status, export, forward" }, { status: 400 });
+          }
+          if (modeArg === "save-snapshot") {
+            const part = params.get("part");
+            if (part !== "under-10" && part !== "explosive") return Response.json({ ok: false, error: "part is under-10 or explosive" }, { status: 400 });
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, stored: false, why: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { runSaveSnapshot }] = await Promise.all([import("@/lib/db"), import("@/lib/saved-snapshots.server")]);
+            const r = await runSaveSnapshot(await getSql(), part);
+            // Counts and reasons only: the workflow's log is public.
+            return Response.json({ ok: r.stored || /unchanged|older/.test(r.why), ...r }, { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "smalldeals-run") {
             // The small-deals reader alone, up to 50 s, inside the write window only (smalldeals-backfill.yml calls it).

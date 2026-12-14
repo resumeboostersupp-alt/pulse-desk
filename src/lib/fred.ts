@@ -2,8 +2,8 @@ import { ensureEnvAliases } from "./outside/env-alias.ts";
 // Reads a FRED series from a server, two ways, in order:
 //
 //   1. the official API, when FRED_API_KEY is set (works from any host);
-//   2. a snapshot committed by `npm run macro:update`, so a page still has a
-//      dated reading when the API fails.
+//   2. a snapshot of the readings (macro.yml stores it in the database each weekday; the copy committed before by
+//      `npm run macro:update` is the fallback), so a page still has a dated reading when the API fails.
 //
 // The public CSV download (fred.stlouisfed.org/graph/fredgraph.csv) was the second route until feeds round 2
 // (2026-12-08): it has not answered this deployment since 2026-12-02 and is on the site's refused-host list, so it is
@@ -30,8 +30,11 @@ export async function fredSeries(id: string): Promise<FredRead> {
       }
     } catch { /* fall through */ }
   }
-  const { macroSnapshot } = await import("@/lib/macro-snapshot");
-  const points = macroSnapshot.series[id];
+  // snapdb (2026-12-14): the snapshot is the newer of the database copy (macro.yml stores it through /api/jobs, no
+  // commit) and the file committed before (src/lib/macro-snapshot.ts, the fallback when the database does not answer).
+  const { macroCopy } = await import("@/lib/saved-snapshots.server");
+  const snapshot = await macroCopy();
+  const points = snapshot.series[id];
   if (!points?.length) throw new Error(`FRED ${id} unavailable`);
-  return { points, source: "snapshot", takenAt: macroSnapshot.takenAt };
+  return { points, source: "snapshot", takenAt: snapshot.takenAt };
 }

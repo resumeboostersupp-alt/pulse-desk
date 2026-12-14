@@ -28,6 +28,7 @@ export const STORE_RULES: StoreRule[] = [
   { store: "collector_runs", kind: "table", keep: "keep", read: "Index on (at). Pages list the last 7 days of finished runs (note <> 'started'); 'started' markers stay, and are skipped by the index range.", windowDays: 7 },
   { store: "screen_days", kind: "table", keep: "keep", read: "Index on (day). The forward tally of each screen is computed after the scan and kept in kv; the page reads only the last 400 days when it must compute.", windowDays: 400 },
   { store: "estimates", kind: "table", keep: "keep", read: "Indexes on (kind, graded_at) and (kind, made_at). Calibration is bucketed in SQL with no row limit; lists are per kind.", windowDays: null },
+  { store: "saved_snapshots", kind: "table", keep: "keep", read: "Index on (part, saved_at desc). Pages read the newest row of one part; a copy is stored only when its content changed (snapdb).", windowDays: null },
   { store: "sec-facts:", kind: "kv-prefix", keep: "keep", read: "Index kv (key text_pattern_ops) serves LIKE 'sec-facts:%'.", windowDays: null },
   { store: "cheap-growth-figs:", kind: "kv-prefix", keep: "keep", read: "Read one key at a time.", windowDays: null },
   { store: "cheap-growth-news:", kind: "kv-prefix", keep: "keep", read: "Read one key at a time.", windowDays: null },

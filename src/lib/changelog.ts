@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Saved copies no longer reload the site",
+    changes: [
+      { kind: "fix", text: "The saved copies of the Under $10 lists, the Explosive board and the macro readings are now kept in the site's database. Before, each save was written into the site's own files several times a day, which published a new version of the whole site. An open tab could then get stuck on \"The site was updated: reload\". Saving a copy no longer publishes the site." },
+      { kind: "data", text: "When the live lists do not load, the Under $10 and Explosive pages show the newest copy kept in the database, with the time it was saved. If the database does not answer either, they show the last copy saved the old way, as before. The macro readings work the same way when FRED does not answer." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Options: big and unusual calls and puts are back, from a free feed",
     changes: [
       { kind: "data", text: "Options, Big and unusual calls today: Nasdaq stopped answering the site on 2026-12-08, so the table froze. It is now read from Alpaca's free indicative option feed on the site's own key (quotes derived from the options market's feed, trades 15 minutes late, open interest from the previous day). Nasdaq's last rows, the next-morning check and its forward test are kept below, folded." },

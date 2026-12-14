@@ -1,8 +1,11 @@
 name: Explosive board saved copy
 
-# Saves the Explosive stocks & assets board into public/snapshots/explosive.json so the tab can show the last saved
-# board when the database does not answer. /api/snapshot?part=explosive answers 503 unless the board has rows, so a
-# failed read never replaces a good copy. Runs after the evening build and once in the morning; a commit redeploys.
+# Keeps the Explosive stocks & assets board in the database (table saved_snapshots) so the tab can show the last saved
+# board when the live read does not answer. Until snapdb (2026-12-14) this job committed public/snapshots/explosive.json,
+# and every commit redeployed the whole site; now it calls the site's job route, which reads the board live (else the
+# collector's kept copy) and stores it when newer and changed. A board with no rows never replaces a good copy. The
+# committed file stays as the tab's last resort. Runs after the evening build and once in the morning (the store waits for the
+# database window).
 on:
   schedule:
     - cron: "40 23 * * 1-5"
@@ -10,7 +13,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: explosive-snapshot
@@ -19,26 +22,21 @@ concurrency:
 jobs:
   save:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 45
+    env:
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      SITE: https://pulse-desk-kappa-two.vercel.app
     steps:
-      - uses: actions/checkout@v7
-      - name: Read the board from the site
+      - name: Store the Explosive board in the database (the site's job route; nothing is committed)
         run: |
-          code=$(curl -sS -o new.json -w "%{http_code}" --max-time 120 "https://pulse-desk-kappa-two.vercel.app/api/snapshot?part=explosive" || echo 000)
-          echo "status $code"
-          if [ "$code" != "200" ]; then echo "No good copy to save."; exit 0; fi
-          node -e 'const s=JSON.parse(require("fs").readFileSync("new.json","utf8")); if(!s.board?.rows?.length) process.exit(1)'
-          # A kept copy (the site's own, answered when its live read fails) older than the saved file is not saved over it.
-          if [ -f public/snapshots/explosive.json ] && ! node -e 'const fs=require("fs"); const n=JSON.parse(fs.readFileSync("new.json","utf8")).savedAt; const o=JSON.parse(fs.readFileSync("public/snapshots/explosive.json","utf8")).savedAt; process.exit(!o || Date.parse(n) > Date.parse(o) ? 0 : 1)'; then echo "The site answered an older copy than the saved one."; exit 0; fi
-          mkdir -p public/snapshots && mv new.json public/snapshots/explosive.json
-      - name: Commit the copy if the board changed
-        run: |
-          [ -f public/snapshots/explosive.json ] || exit 0
-          git add -N public/snapshots/explosive.json
-          if git diff --quiet -- public/snapshots/explosive.json; then echo "Unchanged."; exit 0; fi
-          git config user.name "pulse-desk-bot"
-          git config user.email "pulse-desk-bot@users.noreply.github.com"
-          git add public/snapshots/explosive.json
-          git commit -m "Save the Explosive board"
-          git pull -q --rebase origin main
-          git push
+          # The route writes only in the database window (the first ten minutes of each half hour). A scheduled start
+          # can be late, so a 409 waits for the next window, for at most about 40 minutes.
+          for i in $(seq 1 40); do
+            code=$(curl -sS -o out.json -w "%{http_code}" --max-time 120 -H "Authorization: Bearer $CRON_SECRET" "$SITE/api/jobs?mode=save-snapshot&part=explosive" || echo 000)
+            echo "try $i: status $code"; head -c 400 out.json 2>/dev/null; echo
+            if [ "$code" = "409" ]; then sleep 60; continue; fi
+            if [ "$code" != "200" ]; then echo "::error::the job route answered $code"; exit 1; fi
+            if [ "$(jq -r '.ok' out.json)" != "true" ]; then echo "::warning::the Explosive board not stored: $(jq -r '.why' out.json)"; fi
+            exit 0
+          done
+          echo "::error::no database window opened"; exit 1

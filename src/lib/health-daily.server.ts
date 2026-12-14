@@ -312,7 +312,7 @@ export async function siteDeps(): Promise<Deps> {
     },
     ledger: async () => ({ ids: Object.keys(LEDGER), verdictOf: async (id, entries) => { const o = await verdictFor(id, entries); return { verdict: o.verdict, file: o.file }; } }),
     openFile: openResultsFile,
-    macroTakenAt: async () => (await import("./macro-snapshot.ts")).macroSnapshot.takenAt ?? null,
+    macroTakenAt: async () => (await (await import("./saved-snapshots.server.ts")).macroCopy()).takenAt ?? null,
     universeSize: async () => (await import("./universe-data.ts")).universe.markets.length,
     lastFullMonth,
     keysSet: () => {

@@ -1,15 +1,17 @@
 name: Macro snapshot
 
-# The host cannot reach the Federal Reserve's data site, so the Macro tab reads
-# a copy kept in the repository. This refreshes that copy once each weekday
-# morning and commits it when a reading has changed, which redeploys the site.
+# The host cannot reach the Federal Reserve's data site, so the Macro tab falls back to a copy of the readings when the
+# FRED API does not answer. This reads that copy once each weekday morning on the runner and sends it to the site's job
+# route (POST /api/jobs?snapshot=macro), which keeps it in the database (table saved_snapshots) when newer and changed.
+# Until snapdb (2026-12-14) it committed src/lib/macro-snapshot.ts, and every commit redeployed the whole site; that
+# file stays as the fallback when the database does not answer.
 on:
   schedule:
     - cron: "40 12 * * 1-5"
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: macro-snapshot
@@ -18,22 +20,26 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 50
+    env:
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      SITE: https://pulse-desk-kappa-two.vercel.app
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Fetch the latest readings
-        run: node --experimental-strip-types scripts/macro-snapshot.mjs
-      - name: Commit the copy if anything changed
+        run: node --experimental-strip-types scripts/macro-snapshot.mjs --json "$RUNNER_TEMP/macro.json"
+      - name: Store the readings in the database (the site's job route; nothing is committed)
         run: |
-          if git diff --quiet -- src/lib/macro-snapshot.ts; then
-            echo "No reading has changed."
+          # The route writes only in the database window (the first ten minutes of each half hour); a 409 waits for
+          # the next one, for at most about 40 minutes.
+          for i in $(seq 1 40); do
+            code=$(curl -sS -o out.json -w "%{http_code}" --max-time 120 -X POST -H "Authorization: Bearer $CRON_SECRET" -H "content-type: application/json" --data-binary "@$RUNNER_TEMP/macro.json" "$SITE/api/jobs?snapshot=macro" || echo 000)
+            echo "try $i: status $code"; head -c 400 out.json 2>/dev/null; echo
+            if [ "$code" = "409" ]; then sleep 60; continue; fi
+            if [ "$code" != "200" ]; then echo "::error::the job route answered $code"; exit 1; fi
             exit 0
-          fi
-          git config user.name "pulse-desk-bot"
-          git config user.email "pulse-desk-bot@users.noreply.github.com"
-          git add src/lib/macro-snapshot.ts
-          git commit -m "Refresh the macro snapshot"
-          git push
+          done
+          echo "::error::no database window opened"; exit 1
