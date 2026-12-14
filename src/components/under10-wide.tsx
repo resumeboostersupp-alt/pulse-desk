@@ -13,6 +13,7 @@ import { WindowedTable } from "@/components/ui/windowed-table";
 import { DetailDrawer } from "@/components/ui/detail-drawer";
 import { CsvButton } from "@/components/ui/csv-button";
 import { Pill } from "@/components/ui/pill";
+import { NOW_HEADER_TITLE, NowCell } from "@/components/ui/now-cell";
 import { nextSort, sortRows, type SortDir, type SortValue } from "@/components/ui/data-table-sort";
 import { fmtPct, fmtUsd } from "@/components/ui/format";
 import { AMBER, BADGE_LOOK } from "@/components/growth-row";
@@ -65,7 +66,7 @@ export function Under10Wide() {
   const cols: Col[] = [
     { key: "s", label: "Ticker", numeric: false, value: (r) => r.s },
     { key: "n", label: "Name", numeric: false, value: (r) => r.n },
-    { key: "p", label: "Price", numeric: true, right: true, value: (r) => r.p, title: "The last regular-session close on the list's day" },
+    { key: "p", label: "Price", numeric: true, right: true, value: (r) => r.p, title: `The last regular-session close on the list's day; under it, now: ${NOW_HEADER_TITLE}` },
     { key: "chg", label: "Day", numeric: true, right: true, value: (r) => r.chg, title: "That session's close against the close before it" },
     { key: "dv", label: "Dollar volume", numeric: true, right: true, value: (r) => r.dv, title: "That session's close times its volume on every US exchange" },
     { key: "yoy", label: "Revenue growth", numeric: true, right: true, value: (r) => r.yoy, title: "The latest filed quarter's revenue against the same quarter a year earlier" },
@@ -174,7 +175,7 @@ export function Under10Wide() {
                         {r.above && <span className={`ml-1 rounded bg-amber-500/10 px-1 text-[10px] ${AMBER}`} title={`Closed at $10 or more since ${r.above}; it stays on this list for ${ABOVE_SESSIONS} sessions, then leaves.`}>now above $10</span>}
                       </td>
                       <td className="max-w-[14rem] truncate py-1.5 pr-3 text-muted" title={`${r.n}${r.sec ? ` · ${r.sec}` : ""}`}>{r.n}</td>
-                      <td className="whitespace-nowrap py-1.5 pr-3 text-right font-mono">{money(r.p)}</td>
+                      <td className="whitespace-nowrap py-1.5 pr-3 text-right font-mono">{money(r.p)}<NowCell id={r.s} inline className="block font-sans" /></td>
                       <td className={`whitespace-nowrap py-1.5 pr-3 text-right font-mono ${r.chg == null ? "text-muted" : r.chg > 0 ? "text-up" : r.chg < 0 ? "text-down" : ""}`}>{r.chgOdd ? <span title="The close is five times the close before it or more, or a fifth of it or less: a share split or a bad prior close, so no day change is shown.">split?</span> : r.chg == null ? "–" : fmtPct(r.chg, 1)}</td>
                       <td className="whitespace-nowrap py-1.5 pr-3 text-right font-mono">{r.dv == null ? "–" : fmtUsd(r.dv, 1)}</td>
                       {r.st !== "ok" ? (
