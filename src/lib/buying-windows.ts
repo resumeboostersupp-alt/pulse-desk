@@ -123,6 +123,12 @@ export type Evidence = {
   base?: string | null;
   /** The board part this signal is ("B on history"), for a test that passed in part. */
   part?: string | null;
+  /**
+   * models6 audit F1 (2026-12-14): set when the pass was measured only on today's surviving companies and has not been
+   * confirmed on a history that includes failed ones, and does not survive the register-wide false-discovery check.
+   * The plain answer then says "on today's survivors only"; the registered verdict is unchanged.
+   */
+  unconfirmed?: string | null;
   /** The jump test's own figures (Under $10 arms), as fractions: flags, jump and 30%-fall rates against any cheap stock, median return. */
   figures?: { n: number | null; jumpRate: number | null; baseJump: number | null; dropRate: number | null; baseDrop: number | null; median: number | null } | null;
 };
@@ -705,6 +711,7 @@ export function answerOf(e: Evidence | null | undefined): Answer {
   if (!e) return { lean: "none", head: "Cannot say", detail: "No test result could be read for this signal.", trust: "untested" };
   const trust = trustOf(e.verdict, e.afterCost, e.partPassed);
   if (trust !== "passed") return { lean: "none", head: "Cannot say", detail: trust === "no edge" ? "Its test found no edge that survives costs, so it says nothing about up or down." : "Its test has not decided anything yet.", trust };
+  if (e.tier === 1 && e.unconfirmed) return { lean: "up", head: "Leans up, on today's survivors only", detail: `In the past, what this signal picked beat ${e.against} on average over ${e.horizonWords}, after the test's cost, but only on a history of companies that still trade today. ${e.unconfirmed} Any single pick often did not.`, trust };
   if (e.tier === 1) return { lean: "up", head: "Leans up", detail: `In the past, what this signal picked beat ${e.against} on average over ${e.horizonWords}, after the test's cost. Any single pick often did not.`, trust };
   return { lean: "swings", head: "No clear up or down: bigger swings", detail: "In the past, sharp rises came more often than usual, but sharp falls did too, and the average return did not beat the average. It does not say which way.", trust };
 }

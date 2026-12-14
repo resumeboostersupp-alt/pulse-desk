@@ -234,7 +234,7 @@ function CallDetail({ r, c }: { r: SqueezeViewRow; c: SqueezeCall }) {
       <p className="text-muted">{c.trust}</p>
       {c.chance != null && (
         <p>
-          Rebuilt score's chance of +25% within 10 sessions after costs: {inHundred(c.chance)} (a typical stock: {inHundred(c.base)}; "likely" means at least twice that){c.tested ? "." : " — description only."}
+          Rebuilt score's chance of +25% within 10 sessions after costs: {inHundred(c.chance)} (a typical stock: {inHundred(c.base)}; "likely" means at least twice that){c.tested ? "." : " — description only."} Counted from the close of the day it was flagged, which also sets the score; you could act a session later at the earliest.
         </p>
       )}
       {v2 && (

@@ -7,6 +7,8 @@ import { optionsLeanResults } from "./options-lean-results.ts";
 import { ruleSweepResults } from "./rule-sweep-results.ts";
 import { earningsBeatResults } from "./earnings-beat-results.ts";
 import { catalystRangeResults } from "./catalyst-range-results.ts";
+import { edgeLedger } from "./edge-ledger-results.ts";
+import { SURVIVOR_PRONE } from "./rule-flags.ts";
 import { WINDOW_SIGNALS, pctWords, shareWords, type Evidence } from "./buying-windows.ts";
 import type { Verdict } from "./test-ledger.ts";
 
@@ -32,6 +34,19 @@ export const PART_OF: Record<string, string | null> = {
   "rule-sweep-buy:B17": null,
   "rule-sweep-buy:B20": null,
 };
+
+/**
+ * models6 audit F1: why a rule-sweep pass is not confirmed. The survivor-free re-tests are registered
+ * (2026-12-08-survivor-free-rules-history, 2026-12-09-tiingo-rule-sweep-sample) and wait for the Tiingo research
+ * store; the register-wide false-discovery check (edge ledger) is read from its generated file, never typed in.
+ */
+export function unconfirmedRule(ruleId: string): string {
+  const row = edgeLedger.rows.find((r) => r.id === "rule-sweep-buy");
+  const part = (row?.parts ?? []).find((x) => (x as { id?: string }).id === ruleId) as { bh?: number } | undefined;
+  const fdr = row && row.survivesMultiple === false ? ` It does not survive the check across every test the site has run${typeof part?.bh === "number" ? ` (adjusted p ${part.bh.toFixed(2)})` : ""}.` : "";
+  const prone = SURVIVOR_PRONE.has(ruleId) ? " It picks wild or fallen stocks, which the missing failed companies flatter most." : "";
+  return `Not yet confirmed on a history that includes companies that failed (that test waits for its data).${prone}${fdr}`;
+}
 
 export const REGISTER_OF: Record<string, string> = {
   "options-calls-top-fifth": "2026-12-05-options-lean-history",
@@ -139,6 +154,7 @@ export function evidenceFor(verdicts: Readonly<Record<string, VerdictLite | unde
           costWords: "Its test took off a 0.10% cost on the part of the list that changed each month and it still beat the average stock.",
           base: `The average stock worth $1 billion or more (the comparison itself). A single flagged stock beat it ${shareWords(num(rule.hitRate))} of the time.`,
           caveat: `A single flagged stock beat the average only ${shareWords(num(rule.hitRate))} of the time, and the group's worst month was ${pctWords(num(rule.worstFall), 0)}. Today's survivors flatter rules that pick fallen or wild stocks.`,
+          unconfirmed: unconfirmedRule(ruleId),
         };
       }
     } catch {
