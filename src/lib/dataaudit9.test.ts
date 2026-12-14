@@ -279,7 +279,7 @@ test("O1: the gap scanner's stored and live ladder figures and the cross figure 
 });
 
 test("O2: the Both board's pair figure and the event card's are one function and agree", () => {
-  const k = { venue: "kalshi", price: 0.475, bid: 0.47, ask: 0.48, feeRate: null };
+  const k = { venue: "kalshi" as const, price: 0.475, bid: 0.47, ask: 0.48, feeRate: null };
   for (const rate of [null, 0, 0.02]) {
     const p = { venue: "polymarket", id: "p", price: 0.51, bid: 0.505, ask: 0.515, feeRate: rate, url: "", seenAt: null };
     const board = crossGap(k, p).afterFees;
