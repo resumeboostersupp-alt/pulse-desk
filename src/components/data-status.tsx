@@ -5,7 +5,7 @@
 // only: one server read, no outside request.
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { loadDataStatusView, type DataStatusView, type StatusViewRow } from "@/lib/data-status/status.functions";
+import { loadDataStatusView, loadSystemView, type DataStatusView, type StatusViewRow, type SystemView } from "@/lib/data-status/status.functions";
 import { Fold } from "@/components/ui/fold";
 import { LiveCheckLine } from "@/components/live-check-line";
 import { ActionsRunsLine } from "@/components/actions-runs-line";
@@ -68,6 +68,46 @@ function Row({ r }: { r: StatusViewRow }) {
       )}
       {r.state !== "fresh" && <p className="mt-0.5 text-xs">What to do: {r.action}.</p>}
     </li>
+  );
+}
+
+const LINE_STYLE: Record<string, string> = { red: "text-down", amber: "text-primary", green: "text-muted" };
+
+/**
+ * The System section (infra-b, 2026-12-14): the database's size and health from the last daily check, the busiest
+ * outside hosts with the part of the site that asked them, quotas past their watch line, Marketstack's pace and the
+ * every-stock step, on one list. Store reads only.
+ */
+function SystemBlock() {
+  const fetchSystem = useServerFn(loadSystemView);
+  const [sys, setSys] = useState<SystemView | null | undefined>(undefined);
+  useEffect(() => {
+    let on = true;
+    fetchSystem()
+      .then((v) => on && setSys(v))
+      .catch(() => on && setSys(null));
+    return () => {
+      on = false;
+    };
+  }, [fetchSystem]);
+  const look = sys ? sys.lines.filter((l) => l.level !== "green").length : 0;
+  return (
+    <Fold summary="System: database, request load, Marketstack" hint={sys === undefined ? "reading…" : sys === null ? "could not be read just now" : look ? `${look} to look at` : "nothing to look at"} className="rounded-xl border border-border bg-surface">
+      {sys && (
+        <>
+          <p className="mb-2 text-xs text-muted">
+            Database figures are from the daily database check{sys.databaseAt ? ` (${when(sys.databaseAt)})` : ""}; request counts are what the site's servers wrote down in the last 24 hours, a floor. A caller is the part of the site that was running when a request left: a page (by its server function's id), the collector's tick, or a scheduled job.
+          </p>
+          <ul className="space-y-1 text-xs">
+            {sys.lines.map((l) => (
+              <li key={l.id} className={LINE_STYLE[l.level] ?? "text-muted"}>
+                {l.text}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Fold>
   );
 }
 
@@ -144,6 +184,8 @@ export function DataStatusBlock() {
       <AccuracyCheckLine />
 
       <ActionsRunsLine />
+
+      <SystemBlock />
 
       {view && (
         <div className="rounded-lg border border-border bg-surface px-3 py-2 text-sm">
