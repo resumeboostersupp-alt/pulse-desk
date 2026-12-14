@@ -249,6 +249,12 @@ export const DATASETS: readonly Dataset[] = [
     usedBy: "the Dividends tab", source: "Yahoo chart events",
   },
   {
+    id: "dividend-marks", name: "Dividend monthly marks", what: "Each payer's figures and untested safety score, written once a month and never rewritten: the forward record two registered dividend tests are judged on.",
+    tables: ["dividend_marks"], newest: "select max(written_at) as newest from dividend_marks", rule: { kind: "hours", hours: 24 * 35 },
+    coverage: { sql: "select (select count(*) from dividend_marks where month = (select max(month) from dividend_marks))::int as n, (select count(*) from dividend_profiles where ok and payer)::int as of", of: "payers on file (marks of the newest month)" },
+    usedBy: "registered tests 2026-12-12-dividend-safety-cut-forward and 2026-12-12-dividend-portfolios-forward", source: "the Dividends tab's own table (no request)",
+  },
+  {
     id: "revgrowth", name: "Revenue-growth research set", what: "175,088 company-quarters from SEC statements, purged once scored.",
     tables: ["revgrowth_store"], newest: "select max(at) as newest from revgrowth_store", rule: { kind: "none", why: "a research store: filled when its test runs, then purged" },
     usedBy: "its own registered test (did not pass)", source: "SEC financial statement data sets (public)",
