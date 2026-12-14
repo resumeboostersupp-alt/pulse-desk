@@ -20,7 +20,7 @@ test("VAPID keys come from the environment only, and both must be there", () => 
 
 test("the VAPID token is an ES256 JWT for the push service's origin that the public key verifies", () => {
   const k = keys();
-  const v = vapidKeys(k)!;
+  const v = vapidKeys({ VAPID_PUBLIC_KEY: k.VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY: k.VAPID_PRIVATE_KEY })!;
   const now = Date.parse("2026-12-14T12:00:00Z");
   const jwt = vapidJwt(v, "https://fcm.googleapis.com/fcm/send/abc", "https://desk.example.test", now);
   const [h, c, s] = jwt.split(".");
@@ -46,7 +46,8 @@ test("only https addresses of the browsers' own push services are ever asked", (
 });
 
 test("a push carries no payload; 201 is sent, 404/410 means the subscription is gone", async () => {
-  const v = vapidKeys(keys())!;
+  const kk = keys();
+  const v = vapidKeys({ VAPID_PUBLIC_KEY: kk.VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY: kk.VAPID_PRIVATE_KEY })!;
   const seen: Array<{ url: string; init: { method: string; headers: Record<string, string>; body?: unknown } }> = [];
   const fetcher = async (url: string, init: { method: string; headers: Record<string, string>; body?: unknown }) => {
     seen.push({ url, init });
