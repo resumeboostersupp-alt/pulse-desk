@@ -1,3 +1,4 @@
+import { nyToday } from "@/lib/game-day";
 import { pctPlace } from "@/lib/ordinal";
 import { Term } from "@/components/plain/term";
 import { UntestedChip } from "@/components/ui/untested-chip";
@@ -719,7 +720,7 @@ export function StockSqueezeCard({ symbol }: { symbol: string }) {
     };
   }, [fetchOne, symbol]);
   const r = state?.row ?? null;
-  const today = state?.day ?? new Date().toISOString().slice(0, 10);
+  const today = state?.day ?? nyToday(Date.now());
   const facts: LiveFacts | null = r ? { symbol: r.s, si: r.si, sharesOut: r.sharesOut, shortVolShare: r.shortVolShare, close: r.price, closeDay: r.day, inputs: r.inputs, nextCatalyst: r.nextCatalyst, dilution: r.dilution, options: null } : null;
   const ev = facts ? evidenceOf(facts, today) : null;
   return (
