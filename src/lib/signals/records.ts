@@ -54,7 +54,7 @@ export function chipRecord(chip: ChipId): RuleRecord | null {
     baseHit: h.baseHit,
     cases: `${h.n.toLocaleString("en-US")} held-out stock-weeks`,
     effect: null,
-    horizon: "5 sessions, up or down",
+    horizon: "5 trading days, up or down",
     judged: r.generatedAt ? r.generatedAt.slice(0, 10) : null,
   };
 }

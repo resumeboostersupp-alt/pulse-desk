@@ -3592,6 +3592,8 @@ function PriceBook({
   // signals1: the Signal column (stocks, funds, coins, futures) from the stored readings.
   const showSignal = kind === "equity" || kind === "crypto" || kind === "futures";
   const signalCells = useSignalCells();
+  // Stocks are kept by symbol; coins and futures by their id (BTC-USD, CL=F), which a coin's row shows as BTC.
+  const signalKeyOf = (quote: Quote) => (signalCells.cells.has(quote.symbol) ? quote.symbol : quote.id);
   const [bySector, setBySector] = useState(false);
   const grouped = kind === "fx" || kind === "futures";
   const [byGroup, setByGroup] = useState(grouped);
@@ -3648,7 +3650,7 @@ function PriceBook({
     });
   const inSector = (rows: Quote[]) => (sector ? rows.filter((quote) => extra[quote.symbol]?.sec === sector) : rows);
   const sorted = groups.map(([label, rows]) => {
-    const inOrder = sort.key === "signal" ? bySignal(inSector(rows), (quote) => quote.symbol, signalCells.cells, sort.desc) : sortQuotes(inSector(rows), sort.key, sort.desc, extra);
+    const inOrder = sort.key === "signal" ? bySignal(inSector(rows), signalKeyOf, signalCells.cells, sort.desc) : sortQuotes(inSector(rows), sort.key, sort.desc, extra);
     return [label, kind === "equity" ? usFirst(inOrder) : inOrder] as [string, Quote[]];
   });
   const csvRows = sorted.flatMap(([, rows]) => rows).map((quote) => [quote.symbol, quote.name, extra[quote.symbol]?.sec ?? "", quote.price > 0 ? quote.price : null, quote.price > 0 ? Number(quote.change.toFixed(4)) : null, extra[quote.symbol]?.ret5 ?? null, extra[quote.symbol]?.ret20 ?? null, nextEarnings(quote.symbol) ?? "", quote.asOf ? new Date(quote.asOf).toISOString() : ""]);
@@ -3824,7 +3826,7 @@ function PriceBook({
                         )}
                       </td>
                       <td className={`px-4 py-2 text-right font-mono ${quote.price > 0 && pct(quote.change) !== "0.00%" ? (quote.change > 0 ? "text-up" : "text-down") : "text-muted"}`}>{quote.price > 0 ? changeText(quote.id, quote.price, quote.change, pct) : "–"}</td>
-                      {showSignal && <td className="hidden px-3 py-1.5 sm:table-cell"><SignalCellView cell={signalCells.cells.get(quote.symbol)} /></td>}
+                      {showSignal && <td className="hidden px-3 py-1.5 sm:table-cell"><SignalCellView cell={signalCells.cells.get(signalKeyOf(quote))} /></td>}
                       {showTrend && <td className={`hidden px-4 py-2 text-right font-mono md:table-cell ${toneOfText(signedPct(t?.ret5))}`}>{signedPct(t?.ret5)}</td>}
                       {showTrend && <td className={`hidden px-4 py-2 text-right font-mono md:table-cell ${toneOfText(signedPct(t?.ret20))}`}>{signedPct(t?.ret20)}{t?.from === "yahoo" ? <span className="ml-0.5 text-muted" title="From Yahoo Finance's daily closes: the scan does not cover this row">·</span> : null}</td>}
                       {showTrend && <td className="hidden whitespace-nowrap px-3 py-2 text-right font-mono text-xs text-muted xl:table-cell">{(() => { const d = nextEarnings(quote.symbol); return d ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : looksLikeFund(quote.symbol, quote.name) ? <span title="A fund reports no earnings">fund</span> : "–"; })()}</td>}
