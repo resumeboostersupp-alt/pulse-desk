@@ -36,6 +36,10 @@ export const CHANGELOG: Release[] = [
       { kind: "feature", text: "Under the indicators, context chips: news mood and buzz, and for stocks short interest, insider trades and Senate trades. Each says it is not tested and never changes the reading." },
       { kind: "model", text: "The indicator rule's record is graded by its own daily job, 20 trading days after each session, and judged once as registered." },
       { kind: "fix", text: "For coins and futures, strength against SPY now compares the same dates, not each to its own last close." },
+      { kind: "feature", text: "Every Signal now says BUY or NOT A BUY in large type. A BUY says strong or weak; a NOT A BUY gives one short reason." },
+      { kind: "feature", text: "BUY means the indicator rule reads Buy, or a rule whose test passed picked it, and no Sell disagrees. Strong means every buy condition holds by a set margin." },
+      { kind: "feature", text: "A small line under the verdict says how the rule has done, such as \"Rule not tested yet · judged by 2027-06-30\"." },
+      { kind: "feature", text: "The Signal column on every list sorts BUY first, strong before weak, and has a Buys only filter." },
     ],
   },
   {

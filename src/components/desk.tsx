@@ -36,7 +36,7 @@ import { HistoryTodayLines } from "@/components/history-today";
 import { WhatChangedToday } from "@/components/what-changed";
 import { useServerFn } from "@tanstack/react-start";
 import { SignalCard } from "@/components/signal-card";
-import { SignalCellView, SignalsToday, bySignal, useSignalCells } from "@/components/signals-today";
+import { BuysOnlyToggle, SignalCellView, SignalsToday, buysOnly, bySignal, useSignalCells } from "@/components/signals-today";
 import { sharedLane } from "@/lib/fast-lane";
 import { cryptoArrival } from "@/lib/asset-notes";
 import { SessionLine } from "@/components/ui/session-line";
@@ -3594,6 +3594,8 @@ function PriceBook({
   const signalCells = useSignalCells();
   // Stocks are kept by symbol; coins and futures by their id (BTC-USD, CL=F), which a coin's row shows as BTC.
   const signalKeyOf = (quote: Quote) => (signalCells.cells.has(quote.symbol) ? quote.symbol : quote.id);
+  // stage 3: "Buys only" keeps the rows whose stored verdict is BUY.
+  const [onlyBuys, setOnlyBuys] = useState(false);
   const [bySector, setBySector] = useState(false);
   const grouped = kind === "fx" || kind === "futures";
   const [byGroup, setByGroup] = useState(grouped);
@@ -3648,7 +3650,10 @@ function PriceBook({
       }
       return next;
     });
-  const inSector = (rows: Quote[]) => (sector ? rows.filter((quote) => extra[quote.symbol]?.sec === sector) : rows);
+  const inSector = (rows: Quote[]) => {
+    const kept = sector ? rows.filter((quote) => extra[quote.symbol]?.sec === sector) : rows;
+    return showSignal && onlyBuys ? buysOnly(kept, signalKeyOf, signalCells.cells) : kept;
+  };
   const sorted = groups.map(([label, rows]) => {
     const inOrder = sort.key === "signal" ? bySignal(inSector(rows), signalKeyOf, signalCells.cells, sort.desc) : sortQuotes(inSector(rows), sort.key, sort.desc, extra);
     return [label, kind === "equity" ? usFirst(inOrder) : inOrder] as [string, Quote[]];
@@ -3712,6 +3717,7 @@ function PriceBook({
               </button>
             ))}
           </div>
+          {showSignal && <BuysOnlyToggle on={onlyBuys} onChange={setOnlyBuys} />}
           {showTrend && (
             <div className="seg">
               <button type="button" onClick={() => setBySector((on) => !on)} aria-pressed={bySector} className="seg-item">By sector</button>

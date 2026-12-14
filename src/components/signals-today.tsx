@@ -4,8 +4,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadSignalsToday, type SignalsTodayAnswer } from "@/lib/signals/signal.functions";
-import { READING_WORDS, signalRank, type Reading, type SignalLite } from "@/lib/signals/asset-signal";
-import { ReadingBadge } from "@/components/signal-card";
+import { READING_WORDS, REASON_WORDS, isBuyCode, verdictRank, type Reading, type SignalLite, type VerdictCode } from "@/lib/signals/asset-signal";
+import { VerdictBadge } from "@/components/signal-card";
 
 type Kind = "equity" | "crypto" | "fx" | "futures";
 type Starred = { id: string; symbol: string; name: string; kind: Kind };
@@ -31,7 +31,11 @@ export function useSignalsToday(): SignalsTodayAnswer | null {
   return got;
 }
 
-export type SignalCell = { reading: Reading; rank: number; why: string | null; day: string };
+export type SignalCell = { reading: Reading; rank: number; why: string | null; day: string; code: VerdictCode; reason: string };
+
+/** The verdict code of a stored row; rows stored before stage 3 carry none, so it follows their reading. */
+export const codeOf = (reading: Reading, v: number | null | undefined): VerdictCode =>
+  (v != null ? v : reading === "buy" ? 1 : reading === "sell" ? -1 : reading === "watch" ? -3 : -6) as VerdictCode;
 
 /** Symbol -> reading for the list columns: stocks from the view's map, coins and futures from their stored copy. */
 export function useSignalCells(): { cells: ReadonlyMap<string, SignalCell>; day: string | null; note: string | null } {
@@ -41,23 +45,43 @@ export function useSignalCells(): { cells: ReadonlyMap<string, SignalCell>; day:
     const v = got?.view;
     if (!v) return { cells, day: null, note: got?.unavailable ?? (got ? "No stored readings yet: the site writes them after each trading day's close is stored." : null) };
     const why = new Map(v.top.map((x) => [x.s, x.why]));
-    for (const [s, [r, rank]] of Object.entries(v.all)) cells.set(s, { reading: r, rank, why: why.get(s) ?? null, day: v.day });
-    for (const a of v.assets?.rows ?? []) cells.set(a.s, { reading: a.r, rank: signalRank(a.r, a.score) ?? 0, why: a.why, day: a.day });
+    const reason = new Map(v.top.map((x) => [x.s, x.reason]));
+    for (const [s, [r, rank, code]] of Object.entries(v.all)) {
+      const c = codeOf(r, code);
+      cells.set(s, { reading: r, rank: code == null ? verdictRank(c, r, 0) ?? 0 : rank, why: why.get(s) ?? null, day: v.day, code: c, reason: reason.get(s) || REASON_WORDS[c] || "" });
+    }
+    for (const a of v.assets?.rows ?? []) {
+      const c = codeOf(a.r, a.v);
+      cells.set(a.s, { reading: a.r, rank: verdictRank(c, a.r, a.score) ?? 0, why: a.why, day: a.day, code: c, reason: a.reason || REASON_WORDS[c] || "" });
+    }
     return { cells, day: v.day, note: null };
   }, [got]);
 }
 
-/** A list cell: the reading's badge, or a dash when the rule was not read for this row. */
+/** A list cell: BUY or NOT A BUY (with the strength or the short reason), or a dash when the rule was not read. */
 export function SignalCellView({ cell }: { cell: SignalCell | undefined }) {
   if (!cell) return <span className="text-xs text-muted" title="Not read: too few stored daily closes, or not in the stored readings.">–</span>;
+  const buy = isBuyCode(cell.code);
   return (
-    <span title={`${READING_WORDS[cell.reading]} on ${cell.day}${cell.why ? `: ${cell.why}` : ""} Not tested yet unless the card on its page says otherwise.`}>
-      <ReadingBadge reading={cell.reading} small />
+    <span title={`Reading: ${READING_WORDS[cell.reading]} on ${cell.day}${cell.why ? `. ${cell.why}` : ""} Not tested yet unless the card on its page says otherwise.`}>
+      <VerdictBadge size="sm" buy={buy} strength={buy ? (cell.code === 2 ? "strong" : "weak") : null} reason={cell.reason} sell={cell.code === -1} />
     </span>
   );
 }
 
-/** Sorts rows by their signal: buy first (strongest first), then watch, no signal, sell; rows with no reading last. */
+/** "Buys only": keeps the rows whose stored verdict is BUY. */
+export const buysOnly = <T,>(rows: readonly T[], symbolOf: (row: T) => string, cells: ReadonlyMap<string, SignalCell>): T[] => rows.filter((r) => isBuyCode(cells.get(symbolOf(r))?.code));
+
+/** The "Buys only" filter button every list with a Signal column shows. */
+export function BuysOnlyToggle({ on, onChange, count }: { on: boolean; onChange: (on: boolean) => void; count?: number }) {
+  return (
+    <button type="button" aria-pressed={on} onClick={() => onChange(!on)} className={`min-h-8 rounded-full border px-2.5 py-0.5 text-xs ${on ? "border-up bg-up/10 font-semibold text-up" : "border-border text-muted hover:text-fg"}`} data-buys-only={on ? "on" : "off"}>
+      Buys only{count != null ? ` (${count.toLocaleString("en-US")})` : ""}
+    </button>
+  );
+}
+
+/** Sorts rows by their verdict: strong BUY, weak BUY, then NOT A BUY (watch, no signal, sell); rows with no reading last. */
 export function bySignal<T>(rows: readonly T[], symbolOf: (row: T) => string, cells: ReadonlyMap<string, SignalCell>, desc = true): T[] {
   return [...rows].sort((a, b) => {
     const x = cells.get(symbolOf(a))?.rank;
@@ -82,13 +106,14 @@ export function SignalsToday({ watch, onOpen }: { watch: readonly Starred[]; onO
       const lite = full.get(w.symbol) ?? full.get(w.id);
       const r = v.all[w.symbol];
       if (lite) starred.push({ ...lite, kind: w.kind });
-      else if (r) starred.push({ s: w.symbol, n: w.name, r: r[0], score: 0, why: "", rule: "", tested: false, note: "Open its page for the rule and its record", close: 0, day: v.day, kind: w.kind });
+      else if (r) starred.push({ s: w.symbol, n: w.name, r: r[0], score: 0, why: "", rule: "", tested: false, note: "Open its page for the rule and its record", close: 0, day: v.day, kind: w.kind, v: codeOf(r[0], r[2]), reason: REASON_WORDS[codeOf(r[0], r[2])] ?? "" });
     }
-    starred.sort((a, b) => (signalRank(b.r, b.score) ?? 0) - (signalRank(a.r, a.score) ?? 0));
+    const rankOf = (x: SignalLite) => v.all[x.s]?.[1] ?? verdictRank(codeOf(x.r, x.v), x.r, x.score) ?? 0;
+    starred.sort((a, b) => rankOf(b) - rankOf(a));
     const seen = new Set(starred.map((x) => x.s));
-    const buys = [...v.top.filter((x) => x.r === "buy"), ...(v.assets?.rows ?? []).filter((x) => x.r === "buy")]
-      .filter((x) => !seen.has(x.s))
-      .sort((a, b) => (v.all[b.s]?.[1] ?? signalRank(b.r, b.score) ?? 0) - (v.all[a.s]?.[1] ?? signalRank(a.r, a.score) ?? 0))
+    const buys = [...v.top, ...(v.assets?.rows ?? [])]
+      .filter((x) => isBuyCode(codeOf(x.r, x.v)) && !seen.has(x.s))
+      .sort((a, b) => rankOf(b) - rankOf(a))
       .slice(0, 12)
       .map((x) => ({ ...x, kind: kindOf(x.s) }));
     return { starred: starred.slice(0, 12), strongest: buys };
@@ -96,10 +121,10 @@ export function SignalsToday({ watch, onOpen }: { watch: readonly Starred[]; onO
 
   const item = (x: SignalLite & { kind: Kind }) => (
     <li key={x.s} className="flex min-w-0 items-start gap-2 py-1">
-      <ReadingBadge reading={x.r} small />
+      <VerdictBadge size="sm" buy={isBuyCode(codeOf(x.r, x.v))} strength={isBuyCode(codeOf(x.r, x.v)) ? (codeOf(x.r, x.v) === 2 ? "strong" : "weak") : null} reason={x.reason || REASON_WORDS[codeOf(x.r, x.v)] || ""} sell={x.r === "sell"} />
       <button type="button" onClick={() => onOpen({ id: x.s, symbol: x.s, name: x.n, kind: x.kind })} className="min-w-0 text-left text-sm hover:text-primary" title={x.why || undefined}>
         <span className="font-mono font-medium">{x.s}</span> <span className="text-muted">{x.n !== x.s ? x.n : ""}</span>
-        <span className="block truncate text-xs text-muted">{x.note ?? (x.tested ? "Named by a rule whose test passed" : "Not tested yet")}</span>
+        <span className="block truncate text-[11px] text-muted">Reading: {READING_WORDS[x.r]} · {x.note ?? (x.tested ? "Named by a rule whose test passed" : "Not tested yet")}</span>
       </button>
     </li>
   );
@@ -119,13 +144,13 @@ export function SignalsToday({ watch, onOpen }: { watch: readonly Starred[]; onO
               {rows.starred.length ? <ul className="divide-y divide-border">{rows.starred.map(item)}</ul> : <p className="mt-1 text-xs text-muted">{watch.length ? "None of your starred markets has a stored reading yet." : "Star a market (the ☆ on its page) to see its reading here first."}</p>}
             </div>
             <div>
-              <h3 className="text-sm font-semibold">Strongest buy readings</h3>
-              {rows.strongest.length ? <ul className="divide-y divide-border">{rows.strongest.map(item)}</ul> : <p className="mt-1 text-xs text-muted">No buy readings on the last stored trading day.</p>}
+              <h3 className="text-sm font-semibold">Today&apos;s BUYs, strongest first</h3>
+              {rows.strongest.length ? <ul className="divide-y divide-border">{rows.strongest.map(item)}</ul> : <p className="mt-1 text-xs text-muted">No BUY on the last stored trading day.</p>}
             </div>
           </div>
           <p className="mt-2 text-[11px] text-muted">
             Stocks: {v.read.toLocaleString("en-US")} read on {v.day} ({v.counts.buy.toLocaleString("en-US")} buy, {v.counts.watch.toLocaleString("en-US")} watch, {v.counts.none.toLocaleString("en-US")} no signal, {v.counts.sell.toLocaleString("en-US")} sell), from {v.source}.
-            {v.assets ? ` Coins and futures: ${v.assets.rows.length} read on ${v.assets.day}, from the daily charts the breakout check reads.` : " Coins and futures: no stored readings yet."} Strongest first: names a board rule picked whose test passed, then the indicator rule&apos;s buys by 3-month strength against SPY. The indicator rule is not tested yet (register 2026-12-14-signals1-indicator-rule-forward). These are readings, not orders.
+            {v.assets ? ` Coins and futures: ${v.assets.rows.length} read on ${v.assets.day}, from the daily charts the breakout check reads.` : " Coins and futures: no stored readings yet."} BUY means the indicator rule reads Buy, or a rule whose test passed picked it, and no Sell disagrees. Strong BUYs come first. The indicator rule is not tested yet (register 2026-12-14-signals1-indicator-rule-forward). These are readings, not orders.
           </p>
         </>
       )}
