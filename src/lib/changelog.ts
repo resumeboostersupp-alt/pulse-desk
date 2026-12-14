@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Senate trades, three more news feeds, filing tone, machine-checked deal labels and both swing ranges",
+    changes: [
+      { kind: "data", text: "Politicians' trades: a Senate section. The owner accepted the Senate eFD site's agreement, so its e-filed Periodic Transaction Reports are read once a day on the site's server (at most eight reports a run, two seconds apart; any refusal or bot check stops the reader until a person clears it) into their own store, kept apart from the House record and its tests. Paper filings are listed with their links, unread. Untested, shown as context." },
+      { kind: "data", text: "Bet event cards: ProPublica, The Conversation and Voice of America headlines are read behind the site's non-commercial switch (owner's yes): headline, outlet and link only. VOA's feed has published nothing since March 2025, so it is read once a day." },
+      { kind: "model", text: "Company filings: each 10-K, 10-Q and results release read from now on also gets its share of negative, positive, uncertain, legal and constraining words from the Loughran-McDonald lists, fetched from the authors' page by the filings job and never stored in the site's code. Whether a rise in negative words, or a release more upbeat than its numbers, says anything about later returns is registered before any outcome (2026-12-14-filings-f1-tone); until then it is untested." },
+      { kind: "model", text: "Small-company deals: the 60 drawn sample filings can be labelled by plain rules from their own text, each label marked as made by machine; a person's label always wins. A kind of deal earns \"firm\" on machine labels only under a new register entry (2026-12-14-smalldeals-firm-machine-labels), and the tab says when it rests on machine labels; the forward test's own entry is unchanged." },
+      { kind: "feature", text: "Swing setups, a stock's drawer: the current 20-session range and the newer conformal range are both shown, each with its own test status." },
+      { kind: "fix", text: "Short squeeze watch: the change in shares short is shown in a neutral colour; more short interest is neither good nor bad news by itself." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "What holds up leads Proof and Today, failed readings are retired, and a weekly digest",
     changes: [
       { kind: "feature", text: "Proof opens on 'What holds up': only the readings whose registered test passed and whose live record is kept (ranges, the size of the next move, the big-move chance either way, earnings-window size, the weather correction), each with its backtest in the test's own words, its live record and the whole-register correction, or 'correction not yet computed'. One line says plainly that nothing holds up for which way a price goes. A live record that falls below its backtest says so." },
