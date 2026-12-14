@@ -395,6 +395,25 @@ export function daysBetween(a: string | null, b: string | null): number | null {
 /** A change as a fraction: (now / then) - 1; null when either is missing. */
 export const changeSince = (then: number | null | undefined, now: number | null | undefined) => (then != null && now != null && then > 0 && now > 0 ? now / then - 1 : null);
 
+/**
+ * tabs7: a ranked list's line under it: of the stocks with a stored close after their first disclosure and a price now,
+ * how many have done better than the S&P 500 (SPY) over the same span, and the median gap (stock minus SPY, as a share;
+ * an even count takes the mean of the middle two). What happened, not a forecast; no cost taken off.
+ */
+export function aheadOfSpy(items: ReadonlyArray<{ pxFirst: number | null | undefined; now: number | null | undefined; spyFirst: number | null | undefined }>, spyNow: number | null | undefined): { n: number; ahead: number; median: number | null } {
+  const gaps: number[] = [];
+  for (const it of items) {
+    const a = changeSince(it.pxFirst, it.now);
+    const b = changeSince(it.spyFirst, spyNow);
+    if (a != null && b != null) gaps.push(a - b);
+  }
+  if (!gaps.length) return { n: 0, ahead: 0, median: null };
+  gaps.sort((x, y) => x - y);
+  const mid = gaps.length >> 1;
+  const median = gaps.length % 2 ? gaps[mid] : (gaps[mid - 1] + gaps[mid]) / 2;
+  return { n: gaps.length, ahead: gaps.filter((g) => g > 0).length, median };
+}
+
 export type MemberTally = { buys: number; priced: number; beatSpy: number; meanExcess: number | null };
 
 /**

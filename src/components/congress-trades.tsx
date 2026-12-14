@@ -37,7 +37,7 @@ import {
   type TradeView,
 } from "@/lib/congress-trades.functions";
 import { loadSeries } from "@/lib/market.functions";
-import { LAW_LINE, SENATE_LINE, UNTESTED_LINE, changeSince } from "@/lib/congress-trades";
+import { LAW_LINE, SENATE_LINE, UNTESTED_LINE, aheadOfSpy, changeSince } from "@/lib/congress-trades";
 import { SenateTrades } from "@/components/senate-trades";
 import { FAST_DAYS, LEAD_LINE, MIN_RECORD, activityLine, toCsv } from "@/lib/congress-signals";
 import { JURISDICTION } from "@/lib/congress-committees";
@@ -372,6 +372,16 @@ function LeanBlock({ committees, onTicker }: { committees: Array<{ code: string;
                     ))}
                   </ol>
                 )}
+                {lean[k].length > 0 &&
+                  (() => {
+                    // tabs7: the list against the S&P 500 at a glance, from the same figures as each row's own line.
+                    const sum = aheadOfSpy(lean[k].slice(0, n).map((s) => ({ pxFirst: s.pxFirst, now: live.prices.get(s.ticker)?.price ?? null, spyFirst: s.spyFirst })), spy?.price ?? null);
+                    return sum.n ? (
+                      <p className="mt-1 text-xs text-muted" title="Each stock from the stored close after the first of its disclosures to the live price, minus SPY over the same span; no cost taken off. What happened, not a forecast.">
+                        Of these {sum.n} with a price both then and now, {sum.ahead} {sum.ahead === 1 ? "is" : "are"} ahead of the S&P 500 since the first disclosure; the median is {Math.abs((sum.median as number) * 100).toFixed(1)} points {(sum.median as number) >= 0 ? "better" : "worse"}.
+                      </p>
+                    ) : null;
+                  })()}
               </div>
             ))}
           </div>

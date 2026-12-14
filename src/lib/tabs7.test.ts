@@ -220,3 +220,22 @@ test("weather: the station line names the crowd's top range, saying 'wide quote'
   const src = readFileSync(new URL("../components/desk.tsx", import.meta.url), "utf8");
   assert.match(src, /crowdFavourite\(d\.rows\)/);
 });
+
+// ---------------------------------------------------------------- Insiders and Congress
+test("congress: a list's summary counts the stocks ahead of the S&P 500 since their first disclosure and gives the median gap", async () => {
+  const { aheadOfSpy } = await import("./congress-trades.ts");
+  // MU 782.34 from 800 (−2.2%), SPY from 700 to 707 (+1%): −3.2 pts. META 673.57 from 600 (+12.3%): +11.3 pts. One with no close.
+  const out = aheadOfSpy([
+    { pxFirst: 800, now: 782.34, spyFirst: 700 },
+    { pxFirst: 600, now: 673.57, spyFirst: 700 },
+    { pxFirst: null, now: 50, spyFirst: 700 },
+  ], 707);
+  assert.equal(out.n, 2);
+  assert.equal(out.ahead, 1);
+  // median of −0.03207 and +0.11262 = 0.04027 (an even count: the mean of the middle two)
+  assert.ok(Math.abs((out.median as number) - (((782.34 / 800 - 1 - 0.01) + (673.57 / 600 - 1 - 0.01)) / 2)) < 1e-9);
+  assert.deepEqual(aheadOfSpy([], 707), { n: 0, ahead: 0, median: null });
+  assert.deepEqual(aheadOfSpy([{ pxFirst: 10, now: 11, spyFirst: 700 }], null), { n: 0, ahead: 0, median: null });
+  const src = readFileSync(new URL("../components/congress-trades.tsx", import.meta.url), "utf8");
+  assert.match(src, /aheadOfSpy\(/);
+});

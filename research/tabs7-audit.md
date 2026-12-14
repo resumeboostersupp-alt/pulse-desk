@@ -82,3 +82,14 @@ and says "no range priced" instead of a bare "–". The ladders' own picks keep 
 Live check "empty" cells on weather/all and weather/record are tables with no header text (charts drawn as tables and
 tables inside closed folds) and the bets strategy table's Spread / Round trip / Bid-ask cells on 10 rain markets with no
 two-sided quote (bets builder's area). Budget: 16,863-17,016 words in the first render on every weather view (15,000).
+
+## Insiders and Congress (Politicians' trades)
+
+Found. Live check: no failure; the only "empty" cells are the 83-row stock table inside a closed fold (664 cells with no
+visible text until opened). Budget: congress@phone 12,659 px tall (12,000), congress@wide data settled 4.1 s (4.0 s).
+Spot-checked on the deployed page: each ranked stock's "since the first disclosure" line (stock minus SPY over the same
+span) agrees with its two figures; WBD reads "– (the close after it is not stored yet)", explained.
+Changed. Under each ranked list (Most bought, Most sold): "Of these N with a price both then and now, X are ahead of the
+S&P 500 since the first disclosure; the median is Y points better/worse" (aheadOfSpy in congress-trades.ts: the same
+stored close and live price as each row; median of an even count is the mean of the middle two). Test: 1.
+Insider (Form 4) figures live on the stock pages (analyst-insider), not on this tab: not changed in this round.
