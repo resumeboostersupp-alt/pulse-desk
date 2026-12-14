@@ -119,6 +119,8 @@ import { CATALYST_ONLY_PARAM, CATALYST_PARAM } from "@/lib/chart-catalysts";
 import { marketBlocks, marketKindWord } from "@/lib/market-layout";
 import { sideListGroups } from "@/lib/side-list-order";
 import { bookDefaultSort, groupsInOrder, usFirst } from "@/lib/tabs2-a";
+import { RECORD_PHONE_ROWS } from "@/lib/tabs2-b";
+import { RelatedRow } from "@/components/related-row";
 import { KeyStats, RelatedTickers, TickerPrice, TickerStrip, compareIdOf, profileFlags, useCompareBars, useTickerProfile } from "@/components/ticker-header";
 import { DaySpark } from "@/components/day-spark";
 import { CoinDesk } from "@/components/coin-desk";
@@ -2441,6 +2443,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
             <LiveMonitorPage onOpen={openFromLive} after={<LiveSweep2Card />} />
           </div>
         )}
+        {!shell && <RelatedRow tab={tab} />}
         <BackToTop />
         </main>
         <AppFooter onSources={() => go("sources")} />
@@ -6116,6 +6119,8 @@ function PoliticsPage({ data, after }: { data: Politics | null; /** Parts the de
 
 function RecordTable({ rows, quotedHead }: { rows: RecordRow[]; quotedHead: string }) {
   const share = (hits: number, n: number) => (n ? `${((100 * hits) / n).toFixed(1)}%` : "—");
+  // tabs2 B: on a phone a long table shows its first rows, then every row on request.
+  const [allRows, setAllRows] = useState(false);
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
@@ -6129,8 +6134,8 @@ function RecordTable({ rows, quotedHead }: { rows: RecordRow[]; quotedHead: stri
           </tr>
         </thead>
         <tbody className="font-mono text-xs">
-          {rows.map((row) => (
-            <tr key={`${row.group}-${row.label}`} className="border-t border-border">
+          {rows.map((row, i) => (
+            <tr key={`${row.group}-${row.label}`} className={`border-t border-border ${i >= RECORD_PHONE_ROWS && !allRows ? "max-sm:hidden" : ""}`}>
               <td className="px-4 py-2 font-sans">{row.group === "nfl" ? POSITION_NAME[row.label as Pos] ?? row.label : `${KIND_NAME[row.group] ?? row.group}, ${row.label}`}</td>
               <td className="px-4 py-2 text-muted">{row.quoted != null ? `${Math.round(row.quoted * 100)}%` : "best in game"}</td>
               <td className="px-4 py-2 text-primary">{share(row.hits, row.graded)}</td>
@@ -6140,6 +6145,11 @@ function RecordTable({ rows, quotedHead }: { rows: RecordRow[]; quotedHead: stri
           ))}
         </tbody>
       </table>
+      {!allRows && rows.length > RECORD_PHONE_ROWS && (
+        <button type="button" onClick={() => setAllRows(true)} className="m-2 min-h-11 rounded-lg border border-border px-3 text-sm text-muted hover:text-fg sm:hidden">
+          Show all {rows.length} rows
+        </button>
+      )}
     </div>
   );
 }

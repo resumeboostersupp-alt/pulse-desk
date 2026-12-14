@@ -1,3 +1,5 @@
+import { SiteLink } from "@/components/ui/site-link";
+import { marketLink } from "@/lib/go-event";
 import { Fold } from "@/components/ui/fold";
 import { Boxed, View } from "@/components/ui/page-views";
 import { AnswerLine } from "@/components/ui/answer-line";
@@ -64,11 +66,12 @@ function SpikeCard({ item, onOpen, studyFloor, follow }: { item: SpikeItem; onOp
     <li className="border-b border-border lg:border-r">
       <div className="px-4 py-3">
         <div className="flex items-start justify-between gap-3">
-          <button type="button" onClick={() => onOpen(item)} className="min-w-0 text-left hover:text-primary">
+          {/* tabs2 B: a real link (a new tab or a copied address works), opening the same market page as before. */}
+          <SiteLink to={marketLink(item.symbol, item.name)} title={`Open ${item.symbol}'s page`} className="min-w-0 text-left no-underline hover:text-primary">
             <span className="font-mono text-sm font-medium">{item.symbol}</span>
             <span className="ml-2 text-sm">{item.name}</span>
             <span className="mt-0.5 block text-[11px] text-muted">{item.sector}{item.cap ? ` · ${capText(item.cap)}` : ""}</span>
-          </button>
+          </SiteLink>
           <span className="shrink-0 text-right">
             <span className={`block font-mono text-xl ${toneOfText(signed(item.ret1), "")}`}>{signed(item.ret1)}</span>
             <span className="block font-mono text-[11px] text-muted">{Number.isFinite(item.volumeRatio) ? `${item.volumeRatio.toFixed(1)}×` : "–"} usual volume</span>
@@ -232,7 +235,7 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
           <ul className="divide-y divide-border font-mono text-xs">
             {(allPrevious ? result.previous.rows : result.previous.rows.slice(0, 30)).map((r) => (
               <li key={r.symbol} className="flex items-center justify-between gap-3 px-4 py-2">
-                <button type="button" onClick={() => onOpen(r)} className="min-w-0 truncate text-left hover:text-primary">{r.symbol} <span className="font-sans text-muted">{r.name}</span></button>
+                <SiteLink to={marketLink(r.symbol, r.name)} title={`Open ${r.symbol}'s page`} className="min-w-0 truncate text-left no-underline hover:text-primary">{r.symbol} <span className="font-sans text-muted">{r.name}</span></SiteLink>
                 <span className="shrink-0">
                   <span className={toneOfText(signed(r.ret1))}>{signed(r.ret1)}</span>
                   <span className="ml-2 text-muted">then</span>{" "}

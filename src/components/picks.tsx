@@ -1,3 +1,5 @@
+import { SiteLink } from "@/components/ui/site-link";
+import { marketLink } from "@/lib/go-event";
 import { useEffect, useState } from "react";
 import { View, ViewBar, usePageView } from "@/components/ui/page-views";
 import { OptionsLeanBadge, useOptionsLeanBadges } from "@/components/options-lean";
@@ -116,9 +118,9 @@ function PickCard({ p, asOf, hit, ranked, now, engineVerdict, onOpen }: { p: Buy
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h4 className="font-semibold">
           {onOpen ? (
-            <button type="button" onClick={() => onOpen({ symbol: p.symbol, name: p.name })} className="min-h-11 text-left hover:underline sm:min-h-0" title="Open the chart">
+            <SiteLink to={marketLink(p.symbol, p.name)} className="inline-flex min-h-11 items-baseline gap-1 text-left no-underline hover:underline sm:min-h-0" title="Open the chart">
               <span className="font-mono">{p.symbol}</span> <span className="font-normal text-muted">{p.name}</span> <span className="text-xs font-normal text-primary">Chart</span>
-            </button>
+            </SiteLink>
           ) : (
             <>
               <span className="font-mono">{p.symbol}</span> <span className="font-normal text-muted">{p.name}</span>
@@ -245,7 +247,7 @@ const NotLiveRow = ({ e, side, verdict, onOpen }: { e: ListEntry; side: "buy" | 
     <li className="flex flex-wrap items-baseline gap-x-3 border-t border-border py-1.5 text-sm">
       <span className="w-full text-xs">{side === "buy" ? "Points up" : "Points down"}{verdict === "PASS ON HISTORY" ? "; that kind of pick passed its test." : ", but that kind of pick failed its test: no call."}</span>
       {onOpen ? (
-        <button type="button" onClick={() => onOpen({ symbol: e.symbol, name: e.symbol })} className="min-h-11 font-mono font-semibold text-primary hover:underline sm:min-h-0" title="Open the chart">{e.symbol}</button>
+        <SiteLink to={marketLink(e.symbol)} className="inline-flex min-h-11 items-center font-mono font-semibold text-primary no-underline hover:underline sm:min-h-0" title="Open the chart">{e.symbol}</SiteLink>
       ) : (
         <span className="font-mono font-semibold">{e.symbol}</span>
       )}

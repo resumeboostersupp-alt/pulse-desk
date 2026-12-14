@@ -8,6 +8,7 @@ import { RANGE_CUTS, RATIO_CUTS, SCALE_WORDS, scaleAgainstUsual } from "@/lib/pl
 import { NO_YARDSTICK } from "@/lib/plain/config";
 import { PageHeader } from "@/components/ui/page-header";
 import { ScaleBar } from "@/components/plain/plain";
+import { glossaryAnchor } from "@/lib/tabs2-b";
 
 const TONE = { up: "text-up", accent: "text-primary", down: "text-down", muted: "text-muted" } as const;
 
@@ -22,11 +23,19 @@ export function GlossaryPage() {
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="days to cover, put, session…" className="mt-1 min-h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm" />
       </label>
       <p className="text-xs text-muted" role="status">{q.trim() ? `${found.length} of ${GLOSSARY.length} words match.` : `${GLOSSARY.length} words in ${GLOSSARY_GROUPS.length} groups.`}</p>
+      {/* tabs2 B: one row that jumps to each group with a match (the page is about 15,000 px on a phone). */}
+      <nav aria-label="Jump to a group" className="flex flex-wrap gap-1.5">
+        {GLOSSARY_GROUPS.filter((g) => found.some((x) => x.group === g)).map((g) => (
+          <a key={g} href={`#${glossaryAnchor(g)}`} className="inline-flex min-h-9 items-center rounded-full border border-border px-3 text-xs text-muted hover:bg-surface-2 hover:text-fg">
+            {g}
+          </a>
+        ))}
+      </nav>
       {GLOSSARY_GROUPS.map((group) => {
         const rows = found.filter((g) => g.group === group);
         if (!rows.length) return null;
         return (
-          <section key={group} aria-label={group} className="rounded-xl border border-border bg-surface">
+          <section key={group} id={glossaryAnchor(group)} aria-label={group} className="scroll-mt-28 rounded-xl border border-border bg-surface">
             <h2 className="t-h3 border-b border-border px-4 py-2">{group}</h2>
             <dl className="divide-y divide-border">
               {rows.map((g) => (

@@ -32,6 +32,17 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-13",
+    title: "Pages lead somewhere next, and three long pages fit a phone better",
+    changes: [
+      { kind: "feature", text: "A Related row at the foot of 24 pages that used to end in themselves (Volume spikes, News, Options, Politicians' trades, the Model lists, Buying windows, Swing setups, Dividends, Economy, My desk, Sources, Changelog, Glossary, Track record and others) links to the two to four pages a reader goes to next." },
+      { kind: "feature", text: "Volume spikes and Model picks score: each stock is now a real link to its page, so it can be opened in a new tab or copied." },
+      { kind: "feature", text: "Crypto developer activity on a phone keeps the coin, its coding activity score and its trend; More columns brings back the rest." },
+      { kind: "feature", text: "Glossary: a row of the word groups at the top jumps to each one." },
+      { kind: "feature", text: "Track record: on a phone a long record table shows its first rows, with a button for the rest." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Eight tabs open on what matters: stale lists say so, phones get shorter pages, tickers and pages link through",
     changes: [
       { kind: "fix", text: "Options flow & chains: when the list of unusual trades is older than the last closed trading session, a banner across the top of the list says so and how many sessions behind it is. On a phone the filters and the order wait behind one Filters and order button." },

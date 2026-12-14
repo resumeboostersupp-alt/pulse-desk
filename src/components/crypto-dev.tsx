@@ -8,6 +8,7 @@ import { loadCoinDevView, loadCryptoDevView, loadCryptoGlanceView, type CoinDevR
 import { CRYPTO_PROJECTS, SECTORS, sectorHeat, type HeatInput, type Sector } from "@/lib/crypto-repos";
 import type { PlainVerdict } from "@/lib/crypto-dev";
 import { DevAdoptionBlocks } from "@/components/sources3-panels";
+import { phoneColClass } from "@/lib/tabs2-b";
 
 // Developer and community activity per coin, the whole-market glance and the sector heatmap (crypto round 2,
 // 2026-12-07). Every card leads with the plain answer to "is the price going up or down?" and how far to trust it,
@@ -312,6 +313,9 @@ export function CryptoDevTable() {
   }, [all, find, sector, noRepo, sort]);
   const withRepo = all.filter((r) => r.kind !== "none").length;
   const [open, setOpen] = useState<string | null>(null);
+  // tabs2 B: below 640 px the table keeps the coin, its coding activity score and its trend; "More columns" brings back
+  // the other columns (16 columns and 1,200 px on a 375 px screen before).
+  const [allCols, setAllCols] = useState(false);
   // Coins with public code whose figures are not read yet are listed in one line under the table, not as rows of dashes.
   const hasFigures = (r: (typeof all)[number]) => COLS.some((c) => c.id !== "sector" && c.id !== "news" && c.get(r) != null);
   const waiting = rows.filter((r) => r.kind !== "none" && !hasFigures(r));
@@ -351,12 +355,12 @@ export function CryptoDevTable() {
           </Fold>
           <Boxed always label="Every coin's developer figures" max={70} className="mt-3">
           <WideTable full className="overflow-x-auto">
-            <table className="w-full min-w-[1200px] text-left text-sm">
+            <table className={`w-full text-left text-sm ${allCols ? "min-w-[1200px]" : "sm:min-w-[1200px]"}`}>
               <thead className="text-xs text-muted">
                 <tr>
                   <th className="py-1 pr-2 font-normal">Coin</th>
                   {cols.map((c) => (
-                    <th key={c.id} className={`py-1 pr-2 font-normal ${c.numeric ? "text-right" : ""}`}>
+                    <th key={c.id} className={`py-1 pr-2 font-normal ${c.numeric ? "text-right" : ""} ${phoneColClass(c.id, allCols)}`}>
                       <button type="button" title={c.hover} className="underline decoration-dotted underline-offset-2 hover:text-fg" onClick={() => setSort((s) => ({ id: c.id, down: s.id === c.id ? !s.down : true }))}>
                         {c.label}
                         {sort.id === c.id ? (sort.down ? " ↓" : " ↑") : ""}
@@ -384,7 +388,7 @@ export function CryptoDevTable() {
                       </>
                     ) : (
                       cols.map((c) => (
-                        <td key={c.id} className={`py-1 pr-2 ${c.numeric ? "text-right" : ""}`}>{c.show(r)}</td>
+                        <td key={c.id} className={`py-1 pr-2 ${c.numeric ? "text-right" : ""} ${phoneColClass(c.id, allCols)}`}>{c.show(r)}</td>
                       ))
                     )}
                   </tr>
@@ -401,6 +405,9 @@ export function CryptoDevTable() {
             </table>
           </WideTable>
           </Boxed>
+          <button type="button" aria-expanded={allCols} onClick={() => setAllCols((on) => !on)} className="mt-2 min-h-11 rounded-lg border border-border px-3 text-sm text-muted hover:text-fg sm:hidden">
+            {allCols ? "Fewer columns" : `More columns (${cols.length + 1} in all)`}
+          </button>
           {waiting.length > 0 && (
             <p className="mt-2 text-sm text-muted">
               Still being read from GitHub ({waiting.length} {waiting.length === 1 ? "coin" : "coins"}): {waiting.map((r) => r.coin).join(", ")}. GitHub lets a reader without a key ask about 60 times an hour, so the site reads a few coins each run and fills these in over the next few hours; nothing is guessed meanwhile.
