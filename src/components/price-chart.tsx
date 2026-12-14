@@ -420,7 +420,7 @@ export function PriceChart({
 
   // charts-c: loading, failed and empty states hold the plot's own height (h-72 + the volume pane), so the page does
   // not jump when the bars land; the words are unchanged.
-  const holder = (text: string, tone: "muted" | "down", busy = false) => (
+  const holder = (text: ReactNode, tone: "muted" | "down", busy = false) => (
     <div role={busy ? "status" : tone === "down" ? "alert" : undefined} aria-live={busy ? "polite" : undefined} className={`flex h-[22rem] w-full items-center justify-center rounded-xl border border-dashed border-border px-4 text-center text-sm ${tone === "down" ? "text-down" : "text-muted"} ${busy ? "bg-surface-2/60 motion-safe:animate-pulse" : ""}`}>
       {text}
     </div>
@@ -439,7 +439,23 @@ export function PriceChart({
     </div>
   );
   if (loading) return withSpans(holder("Loading history…", "muted", true));
-  if (error) return withSpans(holder(error, "down"));
+  if (error)
+    return withSpans(
+      holder(
+        <span>
+          {error}
+          {onRetry && (
+            <>
+              {" "}
+              <button type="button" onClick={onRetry} className="min-h-11 rounded-md border border-border px-2 py-1 text-xs text-muted underline-offset-2 hover:underline sm:min-h-0">
+                Ask again
+              </button>
+            </>
+          )}
+        </span>,
+        "down",
+      ),
+    );
   if (!rows.length) return withSpans(holder("No daily history came back for this symbol.", "muted"));
 
   const digits = priceDigits(last?.c ?? 1);
