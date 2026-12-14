@@ -11,6 +11,7 @@
 // the server only, never from a developer's machine. Nothing here is a forecast or advice; every figure is display only.
 import type { Sql } from "@/lib/db";
 import { spellCities } from "@/lib/bet-media/teams";
+import { settleSentence } from "@/lib/plain/bet-line";
 import {
   BOARD_RULE,
   brier,
@@ -163,6 +164,8 @@ export type BoardRowOut = BoardBet & {
   cal: CalView | null;
   /** The same bet on the other exchange, by the strict match key, with the gap before and after fees. */
   other: (OtherSide & CrossGap) | null;
+  /** How the bet settles, in one sentence from its stored rule (bet_rules; betsnext). Null when none is stored; absent from an older server. */
+  rule?: string | null;
 };
 
 export type TestedPicks = {
@@ -203,6 +206,21 @@ function otherSide(r: BoardBet, s: Stored): OtherSide | null {
   }
   const there = r.matchKey && s.matched.has(r.matchKey) ? byKey.get(`${r.venue === "kalshi" ? "polymarket" : "kalshi"}|${r.matchKey}`) : undefined;
   return there ? { venue: there.venue, id: there.id, bid: there.bid, ask: there.ask, price: there.price, feeRate: there.feeRate, url: there.url, seenAt: there.seenAt } : null;
+}
+
+/**
+ * The settlement sentence of each row shown (betsnext 2026-12-14): one read of bet_rules for the rows on the page and in
+ * the lead lists only (a hundred or so), never for the whole stored board. A failed read leaves the rows without one.
+ */
+async function attachRules(sql: Sql, rows: BoardRowOut[]): Promise<void> {
+  if (!rows.length) return;
+  try {
+    const got = (await sql.query(`select r.venue, r.id, r.rule from bet_rules r join unnest($1::text[], $2::text[]) as x(venue, id) on r.venue = x.venue and r.id = x.id`, [rows.map((r) => r.venue), rows.map((r) => r.id)])) as Array<{ venue: string; id: string; rule: string }>;
+    const by = new Map(got.map((g) => [`${g.venue}|${g.id}`, settleSentence(g.rule)]));
+    for (const r of rows) r.rule = by.get(`${r.venue}|${r.id}`) ?? null;
+  } catch {
+    /* rows keep no sentence */
+  }
 }
 
 async function decorate(rows: BoardBet[], s: Stored): Promise<BoardRowOut[]> {
@@ -293,12 +311,14 @@ export async function marketBoard(sql: Sql, q: BoardQuery, now = Date.now()): Pr
   // Paging is never capped: every open market a filter keeps can be reached.
   const offset = Math.max(0, Math.min(Math.floor(Number(q.offset) || 0), Math.max(0, all.length - 1)));
   const open = mine.filter((b) => b.price != null && (!b.closesAt || Date.parse(b.closesAt) > now));
+  const shown = { movers: await decorate(lead.movers, s), fresh: await decorate(lead.fresh, s), closing: await decorate(lead.closing, s), volume: await decorate(lead.volume, s), rows: await decorate(all.slice(offset, offset + PAGE), s) };
+  await attachRules(sql, [...shown.movers, ...shown.fresh, ...shown.closing, ...shown.volume, ...shown.rows]);
   return {
     venue: both ? "both" : venue,
     asOf: both ? [s.asOf.kalshi, s.asOf.polymarket].filter((x): x is string => !!x).sort()[0] ?? null : s.asOf[venue],
-    lead: { movers: await decorate(lead.movers, s), fresh: await decorate(lead.fresh, s), closing: await decorate(lead.closing, s), volume: await decorate(lead.volume, s), setAside: lead.setAside },
+    lead: { movers: shown.movers, fresh: shown.fresh, closing: shown.closing, volume: shown.volume, setAside: lead.setAside },
     subjects: subjectCounts(mine, now, s.matched, s.modelled),
-    rows: await decorate(all.slice(offset, offset + PAGE), s),
+    rows: shown.rows,
     total: all.length,
     offset,
     picks: both ? { rows: [], tests: [] } : await testedPicks(venue, open, s),

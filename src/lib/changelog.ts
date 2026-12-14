@@ -15,6 +15,7 @@ export const CHANGELOG: Release[] = [
       { kind: "feature", text: "The bets health check now tells apart bets waiting on this site (raised after an hour) from bets the exchange itself has not settled yet (in review, disputed, or still trading past their date)." },
       { kind: "fix", text: "Kalshi's shortened team cities are spelled out: \"Los Angeles C\" reads \"Los Angeles Clippers\", \"New York G\" reads \"New York Giants\"." },
       { kind: "fix", text: "A bet's day line is grey when its price starts and ends at the same shown price; a 6.7¢ to 6.7¢ day was drawn green." },
+      { kind: "feature", text: "An opened bet on the Kalshi and Polymarket boards says how it settles in one sentence, from the exchange's own rule, for every bet traded in the last day, not only bets listed on both exchanges." },
       { kind: "model", text: "The article matcher, version 6: a volleyball story is no longer shown on the college basketball title, nor an award push or a player being called out on a championship question, nor a Cup final on a league title. Questions about who leads a country (Venezuela, Iran) and rate decisions more than five weeks away now get their stories. On the 100 popular bets it was written from, 238 articles shown, 226 about the bet (95 in 100, up from 92); a fresh check after it runs is still owed. A new forward record starts with it (2026-12-14-bet-media-forward-v6)." },
     ],
   },
