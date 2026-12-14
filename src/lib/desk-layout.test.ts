@@ -55,10 +55,14 @@ test("the freshness chip: live, delayed, updated, stale since", () => {
   const now = Date.parse("2026-12-08T20:00:00Z");
   assert.equal(freshnessChip({ now, live: true })?.text, "Live");
   assert.equal(freshnessChip({ now, at: null }), null, "no time, no chip");
-  assert.equal(freshnessChip({ now, at: now - 4 * 60_000, everyMs: 300_000 })?.text, "Updated 4 min ago");
+  assert.equal(freshnessChip({ now, at: now - 4 * 60_000, everyMs: 300_000 })?.text, "As of 4 min ago");
+  const late = freshnessChip({ now, at: now - 12 * 60_000, everyMs: 300_000 });
+  assert.equal(late?.tone, "late", "past one cycle: amber");
+  assert.equal(late?.text, "Late: as of 12 min ago");
+  assert.equal(freshnessChip({ now, at: now - 15 * 60_000, everyMs: 300_000 })?.tone, "late", "exactly three cycles is still amber");
   assert.equal(freshnessChip({ now, at: now - 4 * 60_000, everyMs: 300_000, delayMin: 15 })?.text, "Delayed 15 min");
   const stale = freshnessChip({ now, at: Date.parse("2026-12-08T19:05:00Z"), everyMs: 5 * 60_000 });
   assert.equal(stale?.tone, "stale");
   assert.equal(stale?.text, "Stale since 2:05 PM", "New York time");
-  assert.equal(freshnessChip({ now, at: now - 3 * 3600_000 })?.text, "Updated 3 h ago", "no cycle given: never called stale");
+  assert.equal(freshnessChip({ now, at: now - 3 * 3600_000 })?.text, "As of 3 h ago", "no cycle given: never called stale");
 });
