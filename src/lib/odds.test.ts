@@ -111,3 +111,17 @@ test("dataaudit2 W1: an inactive Polymarket placeholder never prices a name (RFK
   assert.ok(Math.abs(out.find((o) => o.name === "Wide book")!.p - 0.04) < 1e-9);
   assert.equal(out.find((o) => o.name === "Nobody traded"), undefined, "no trade and a wide book: no price");
 });
+
+// charts-d (audit-bets-sports-weather 3.3): the whole Economy ladder as one cumulative chance curve.
+test("ladderCurve: rungs sorted by strike, chances clamped to the ladder's own order, the middle on the curve", async () => {
+  const { ladderCurve } = await import("./odds.ts");
+  const c = ladderCurve([[3.2, 0.3], [2.8, 0.95], [3.4, 0.05], [3.0, 0.7], [3.1, 0.72]])!;
+  assert.deepEqual(c.points.map((p) => p[0]), [2.8, 3.0, 3.1, 3.2, 3.4]);
+  // A rung priced above the one below it (3.1 at 72 after 3.0 at 70) cannot be: "above 3.1" is the narrower bet. It is
+  // drawn at the lower rung's chance and counted, not hidden.
+  assert.deepEqual(c.points.map((p) => p[1]), [0.95, 0.7, 0.7, 0.3, 0.05]);
+  assert.equal(c.crossed, 1);
+  assert.ok(c.middle != null && c.middle > 3.1 && c.middle < 3.2);
+  assert.equal(ladderCurve([[1, 0.5], [2, 0.4]]), null, "fewer than 3 rungs: no curve");
+  assert.equal(ladderCurve([[1, 0.9], [2, Number.NaN], [3, 0.2]]), null);
+});

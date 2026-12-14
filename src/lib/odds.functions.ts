@@ -49,6 +49,8 @@ export type EconEvent = {
   readAt: string;
   /** For a set of either-or contracts, the crowd's favorite. */
   favorite: string | null;
+  /** charts-d: for a ladder, every priced rung as [strike, crowd chance of "above"], for the cumulative curve. Older kept copies lack it. */
+  curve?: Array<[number, number]> | null;
   volume: number;
   rows: EconRow[];
   /** What the prices favour, and what this site picks (an outside source's call, or the crowd's when none speaks). */
@@ -143,6 +145,7 @@ async function econSeries(series: string, readAt: string): Promise<EconEvent | n
     ladder,
     readAt,
     favorite: ladder ? null : label(ordered[0].m),
+    curve: ladder ? ordered.map((x): [number, number] => [x.m.floor_strike!, x.p]) : null,
     volume: (soonest.markets ?? []).reduce((sum, m) => sum + (Number(m.volume_fp) || 0), 0),
     rows: ordered.slice(start, start + 5).map((x) => ({ label: label(x.m), crowd: x.p, ticker: x.m.ticker!, closes: x.m.close_time ?? null, ours: ours?.byTicker[x.m.ticker!] ?? null })),
     crowdPick: crowdPick(ladder, outcomes),
