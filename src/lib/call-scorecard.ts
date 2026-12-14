@@ -107,14 +107,22 @@ export type KindRow = {
 };
 
 export const OVERDUE_GRACE_DAYS = 2;
+/**
+ * Kinds written as a record and never graded by design (props-book-line.server.ts writes one "props-book-tally" row
+ * per game, stat and slot saying what could not be paired; props-gate.server.ts writes one "props-gate-event" row,
+ * slot "done", per finished event so it is not read twice; nothing grades either). Their past-due rows are not a
+ * backlog: the daily health check (health-daily.ts) and this scorecard both read this set.
+ */
+export const RECORD_ONLY_KINDS: ReadonlySet<string> = new Set(["props-book-tally", "props-gate-event"]);
 /** A record with overdue rows that has graded nothing for this long is "not grading". */
 export const STALLED_DAYS = 3;
 /** A record with nothing written for this long and nothing waiting is "stopped". */
 export const QUIET_DAYS = 14;
 
-export type RecordState = "grading" | "behind" | "not grading" | "waiting" | "stopped";
+export type RecordState = "grading" | "behind" | "not grading" | "waiting" | "stopped" | "record";
 export const STATE_WORDS: Record<RecordState, string> = {
   grading: "grading",
+  record: "kept as a record, not graded by design",
   behind: "grading, some overdue",
   "not grading": "not grading",
   waiting: "waiting: nothing due yet",
@@ -124,6 +132,9 @@ export const STATE_WORDS: Record<RecordState, string> = {
 const days = (from: string | null, now: number) => (from && Number.isFinite(Date.parse(from)) ? (now - Date.parse(from)) / 86400_000 : null);
 
 export function stateOf(r: KindRow, now: number): RecordState {
+  // Bookkeeping rows (tabs3 A1: the props book's tallies and the props gate's markers showed as "not grading, 1,983
+  // past due" on Record) are never graded, so their past-due count is not a backlog.
+  if (RECORD_ONLY_KINDS.has(r.kind)) return "record";
   const sinceGrade = days(r.lastGraded, now);
   const sinceWrite = days(r.lastWritten, now);
   if (r.overdue > 0) return sinceGrade == null || sinceGrade > STALLED_DAYS ? "not grading" : "behind";
@@ -186,7 +197,7 @@ export function whyOf(r: KindRow, state: RecordState, pauses: readonly PauseLite
 export type RecordLine = KindRow & { state: RecordState; stateWords: string; why: string | null; name: string | null };
 
 export function recordLines(rows: readonly KindRow[], pauses: readonly PauseLite[], skipped: readonly SkippedStep[], runs: number, now: number): RecordLine[] {
-  const order: Record<RecordState, number> = { "not grading": 0, behind: 1, stopped: 2, waiting: 3, grading: 4 };
+  const order: Record<RecordState, number> = { "not grading": 0, behind: 1, stopped: 2, waiting: 3, grading: 4, record: 5 };
   return rows
     .map((r) => {
       const state = stateOf(r, now);
@@ -199,7 +210,9 @@ export function recordLines(rows: readonly KindRow[], pauses: readonly PauseLite
 export function scorecardHeadline(lines: readonly RecordLine[]): string {
   const n = (s: RecordState) => lines.filter((l) => l.state === s).length;
   const not = n("not grading");
-  return `${lines.length} records are kept. ${n("grading") + n("behind")} are grading${n("behind") ? ` (${n("behind")} with some rows overdue)` : ""}, ${n("waiting")} have nothing due yet, ${not} ${not === 1 ? "is" : "are"} not grading${n("stopped") ? `, and ${n("stopped")} ${n("stopped") === 1 ? "has" : "have"} had nothing new written for ${QUIET_DAYS} days` : ""}.`;
+  const tail = [n("stopped") ? `${n("stopped")} ${n("stopped") === 1 ? "has" : "have"} had nothing new written for ${QUIET_DAYS} days` : null, n("record") ? `${n("record")} ${n("record") === 1 ? "is a bookkeeping record" : "are bookkeeping records"} that ${n("record") === 1 ? "is" : "are"} not graded by design` : null].filter(Boolean);
+  const head = `${lines.length} records are kept. ${n("grading") + n("behind")} are grading${n("behind") ? ` (${n("behind")} with some rows overdue)` : ""}, ${n("waiting")} have nothing due yet, ${not} ${not === 1 ? "is" : "are"} not grading`;
+  return tail.length === 0 ? `${head}.` : tail.length === 1 ? `${head}, and ${tail[0]}.` : `${head}, ${tail[0]}, and ${tail[1]}.`;
 }
 
 // ------------------------------------------------------------------ readings with no forward record

@@ -1,0 +1,32 @@
+// tabs3 stage A (owner 2026-12-14: "all the data looks incomplete in the new tabs"; "lets audit and debug our data and
+// make sure everything is being displayed correctly"): gaps and false alarms found by the completeness walk of the
+// deployed site (research/tabs3-completeness.md), each with its fix.
+//
+//   node --experimental-strip-types --test src/lib/tabs3-a.test.ts
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { recordLines, scorecardHeadline, stateOf, type KindRow } from "./call-scorecard.ts";
+import { RECORD_ONLY_KINDS } from "./health-daily.ts";
+
+const NOW = Date.parse("2026-12-14T03:00:00Z");
+const DAY = 86400_000;
+const ago = (d: number) => new Date(NOW - d * DAY).toISOString();
+const row = (o: Partial<KindRow>): KindRow => ({ kind: "k", written: 10, closed: 5, scored: 5, hits: 3, waiting: 5, overdue: 0, oldestOverdue: null, nextDue: ago(-3), lastWritten: ago(1), lastGraded: ago(1), ...o });
+
+test("A1: the props book's 'could not pair' tallies and the props gate's 'done' markers are records kept, never graded: not 'not grading'", () => {
+  // Walk of 17bf9c3: Record showed "props-book-tally ... not grading, 3,177 written, 1,983 past due" and "props-gate-event
+  // ... 100 past due": both kinds are bookkeeping rows nothing grades (props-book-line.server.ts, props-gate.server.ts).
+  assert.ok(RECORD_ONLY_KINDS.has("props-book-tally"));
+  assert.ok(RECORD_ONLY_KINDS.has("props-gate-event"));
+  const tally = row({ kind: "props-book-tally", written: 3177, closed: 0, scored: 0, hits: 0, waiting: 3177, overdue: 1983, oldestOverdue: ago(20), lastGraded: null });
+  const gate = row({ kind: "props-gate-event", written: 114, closed: 0, scored: 0, hits: 0, waiting: 114, overdue: 100, oldestOverdue: ago(9), lastGraded: null });
+  assert.equal(stateOf(tally, NOW), "record");
+  assert.equal(stateOf(gate, NOW), "record");
+  const lines = recordLines([tally, gate, row({ kind: "a" })], [], [], 40, NOW);
+  assert.deepEqual(lines.map((l) => [l.kind, l.state]), [["a", "grading"], ["props-book-tally", "record"], ["props-gate-event", "record"]]);
+  assert.equal(lines[1].stateWords, "kept as a record, not graded by design");
+  assert.equal(lines[1].why, null);
+  assert.equal(scorecardHeadline(lines), "3 records are kept. 1 are grading, 0 have nothing due yet, 0 are not grading, and 2 are bookkeeping records that are not graded by design.");
+  // A real record with the same counts is still "not grading".
+  assert.equal(stateOf({ ...tally, kind: "props-book" }, NOW), "not grading");
+});

@@ -18,7 +18,7 @@ import { plainCalibration } from "@/lib/plain/say";
 const pct = (x: number | null, d = 0) => (x == null || !Number.isFinite(x) ? "–" : `${(x * 100).toFixed(d)}%`);
 const int = (n: number) => n.toLocaleString("en-US");
 const dayOf = (iso: string | null) => (iso ? iso.slice(0, 10) : "–");
-const TONE: Record<RecordState, PillTone> = { grading: "up", behind: "accent", "not grading": "down", waiting: "muted", stopped: "muted" };
+const TONE: Record<RecordState, PillTone> = { grading: "up", behind: "accent", "not grading": "down", waiting: "muted", stopped: "muted", record: "muted" };
 
 function CalibrationCard({ c }: { c: Calibration }) {
   return (

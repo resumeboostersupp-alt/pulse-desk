@@ -24,6 +24,7 @@ export function acceptedNow(item: { id?: string; key?: string; connections?: rea
   return null;
 }
 import { priceAge, thinFxPair, type PriceKind } from "./feed-freshness.ts";
+import { RECORD_ONLY_KINDS } from "./call-scorecard.ts";
 import { judgeLatency, type LatencyRow } from "./latency.ts";
 import { judgeAudit, type PriceAudit } from "./price-audit.ts";
 import { judgeDb, type DbFacts } from "./db-health.ts";
@@ -168,11 +169,8 @@ export const CADENCE_HOURS: Record<string, number> = {
 /** Kinds written only in the NFL season (September to the Super Bowl in February). */
 export const NFL_KINDS = new Set(["nfl-top", "game"]);
 export const NFL_CADENCE_HOURS = 10 * 24;
-/**
- * Kinds written as a record and never graded by design (props-book-line.server.ts writes one "props-book-tally" row
- * per game, stat and slot saying what could not be paired; nothing grades it). Their past-due rows are not a backlog.
- */
-export const RECORD_ONLY_KINDS = new Set(["props-book-tally"]);
+// Kinds written as a record and never graded by design: defined beside the Record page's scorecard, which reads them too.
+export { RECORD_ONLY_KINDS } from "./call-scorecard.ts";
 /** Rows past due by more than three days and still ungraded: amber above the first figure, red above the second. */
 export const OVERDUE_AMBER = 50;
 export const OVERDUE_RED = 500;
