@@ -339,6 +339,23 @@ export function dayStarts(bars: readonly { t: number }[], tz: string): number[] 
   return out;
 }
 
+/**
+ * The newest day's previous session close on a multi-day intraday chart (charts-d: the 5D chart's dashed line): the
+ * last regular-hours bar before the newest day's first bar. Bars without session marks count as regular. Null when
+ * the bars hold one day only or the day before has no regular bar.
+ */
+export function previousSessionClose(bars: readonly IntradayBar[], tz: string): { t: number; c: number } | null {
+  const starts = dayStarts(bars, tz);
+  const newest = starts.at(-1);
+  if (newest == null) return null;
+  for (let i = bars.length - 1; i >= 0; i--) {
+    const b = bars[i];
+    if (b.t >= newest) continue;
+    if ((b.s == null || b.s === "regular") && Number.isFinite(b.c) && b.c > 0) return { t: b.t, c: b.c };
+  }
+  return null;
+}
+
 /** Runs of consecutive bars outside regular hours, for shading: [from, to) in ms with their session. */
 export function sessionBands(bars: readonly IntradayBar[], barMs: number): Array<{ from: number; to: number; s: Exclude<IntraSession, "regular"> }> {
   const out: Array<{ from: number; to: number; s: Exclude<IntraSession, "regular"> }> = [];

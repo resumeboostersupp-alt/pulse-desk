@@ -20,7 +20,7 @@ import { COIN_KIND_WORD } from "@/lib/coin-catalysts";
 import { coinPaneRows } from "@/lib/coin-chart";
 import { CatalystCard, CatalystChips, CatalystMarks, CatalystTable, useCatalystFilter } from "@/components/chart-catalysts";
 import { COIN_KIND_GROUP, GROUPS, STOCK_KIND_GROUP, aheadRows, catalystSessions, dayOfT, eventOfCatalyst, eventOfCoinCatalyst, placeIntraday, stackRows, type ChartEvent, type EventRow, type EventStack } from "@/lib/chart-catalysts";
-import { INTRADAY_SPANS, SESSION_NAME, SPAN_SPEC, SPAN_STORE_KEY, barWordOf, dayStarts, initialSpan, liveBadge, sessionBands, zoneFor, type IntradaySpan } from "@/lib/intraday";
+import { INTRADAY_SPANS, SESSION_NAME, SPAN_SPEC, SPAN_STORE_KEY, barWordOf, dayStarts, initialSpan, liveBadge, previousSessionClose, sessionBands, zoneFor, type IntradaySpan } from "@/lib/intraday";
 import { useIntraday } from "@/lib/use-intraday";
 import { ytdBars } from "@/lib/ticker-header";
 import { fmtSignedPct } from "@/components/ui/format";
@@ -387,7 +387,10 @@ export function PriceChart({
   const barMs = spec?.barMs ?? null;
   const bands = useMemo(() => (ibars && barMs && intraday.series?.sessions ? sessionBands(ibars, barMs) : []), [ibars, barMs, intraday.series?.sessions]);
   const separators = useMemo(() => (ibars && intra === "5D" ? dayStarts(ibars, zone.tz) : []), [ibars, intra, zone.tz]);
-  const prevClose = intra === "1D" ? (intraday.series?.prevClose ?? null) : null;
+  // charts-d: 5D draws the newest day's previous session close too, read from its own 5-minute bars (1D's comes with the read).
+  const prev5 = useMemo(() => (intra === "5D" && ibars ? previousSessionClose(ibars, zone.tz) : null), [intra, ibars, zone.tz]);
+  const prevClose = intra === "1D" ? (intraday.series?.prevClose ?? null) : (prev5?.c ?? null);
+  const prevWord = intra === "1D" ? (intraday.series?.prevCloseWord ?? "previous close") : isCoin ? "close of the previous UTC day" : "previous session close";
 
   const spanButtons = (
     <>
@@ -679,7 +682,7 @@ export function PriceChart({
               <ReferenceArea key={b.from} x1={b.from} x2={b.to} ifOverflow="hidden" fill={b.s === "pre" ? "#5f9fd9" : b.s === "post" ? "#b07cc6" : "#6f8f9a"} fillOpacity={b.s === "overnight" ? 0.12 : 0.08} stroke="none" label={{ value: SESSION_NAME[b.s], position: "insideTopLeft", fontSize: 9, fill: "var(--color-muted)" }} />
             ))}
             {separators.map((t) => <ReferenceLine key={t} x={t} stroke="var(--color-border)" strokeDasharray="2 3" />)}
-            {prevClose != null && <ReferenceLine y={prevClose} stroke="var(--color-muted)" strokeDasharray="5 4" ifOverflow="extendDomain" label={{ value: `${intraday.series?.prevCloseWord ?? "previous close"} ${num(prevClose, digits)}`, position: "insideBottomRight", fontSize: 9, fill: "var(--color-muted)" }} />}
+            {prevClose != null && <ReferenceLine y={prevClose} stroke="var(--color-muted)" strokeDasharray="5 4" ifOverflow="extendDomain" label={{ value: `${prevWord} ${num(prevClose, digits)}`, position: "insideBottomRight", fontSize: 9, fill: "var(--color-muted)" }} />}
             {on.has("ichimoku") && <Area dataKey="cloud" stroke="none" fill="#7a9ad6" fillOpacity={0.15} isAnimationActive={false} connectNulls={false} />}
             {on.has("bollinger") && squeezeRuns.map((q) => <ReferenceArea key={`sq${q.from}`} x1={q.from} x2={q.to} ifOverflow="hidden" fill="#c9a14a" fillOpacity={0.14} stroke="none" />)}
             {on.has("bollinger") && <Area dataKey="bbBand" stroke="#c9a14a" strokeOpacity={0.5} strokeWidth={1} fill="#c9a14a" fillOpacity={0.08} isAnimationActive={false} />}
@@ -822,7 +825,7 @@ export function PriceChart({
         {vol ? ` · volume below, green on an up ${spec ? "bar" : "day"}; a bar at twice its 20-${spec ? "bar" : "day"} average or more is drawn darker` : ""}
         {on.has("bollinger") && squeezeRuns.length ? " · shaded gold: Bollinger squeeze (band width in the narrowest 20% of its own past year, the Swing tab's rule)" : ""}
         {spec?.live ? " · the newest bar moves with each streamed trade (volume only from fetched bars, so a bar built from trades shows none until the next read)" : ""}
-        {prevClose != null ? ` · dashed line: ${intraday.series?.prevCloseWord ?? "previous close"}` : ""}
+        {prevClose != null ? ` · dashed line: ${prevWord}` : ""}
         {bands.length ? " · shaded: pre-market (blue), after hours (purple), overnight (grey)" : ""}
         {separators.length ? " · dotted lines: day boundaries" : ""}
         {cmp && compare ? ` · orange: ${compare.label}, started level with the price (${compare.label} ${cmp.them >= 0 ? "+" : ""}${(cmp.them * 100).toFixed(1)}% against ${(cmp.own >= 0 ? "+" : "") + (cmp.own * 100).toFixed(1)}% over the shared days; a description, not a signal)` : ""}
@@ -832,7 +835,7 @@ export function PriceChart({
         {liqMark ? ` · triangle on the last bar: forced closes on OKX in the last ${liqMark.minutes} minutes (red down: longs closed more, green up: shorts)` : ""}
         {candles && ohlc && rows.length > 400 ? (intra ? " · candles when the window has 400 bars or fewer" : " · candles from 1Y and shorter windows") : ""}. {intra ? "Last" : "Last close"} {num(last?.c, digits)}
         {intra
-          ? `${prevClose != null && last ? ` (${pctTxt(last.c / prevClose - 1, 2)} vs ${intraday.series?.prevCloseWord ?? "previous close"})` : ""}. ${rows.length} ${spec?.barWord} bars from ${intraday.series?.source ?? "the source"}, times in ${zone.label}${intraday.series ? `, read ${timeText(intraday.series.readAt)}` : ""}${intraday.series?.badPrints ? `; ${intraday.series.badPrints} bad print${intraday.series.badPrints === 1 ? "" : "s"} left out` : ""}.`
+          ? `${prevClose != null && last ? ` (${pctTxt(last.c / prevClose - 1, 2)} vs ${prevWord})` : ""}. ${rows.length} ${spec?.barWord} bars from ${intraday.series?.source ?? "the source"}, times in ${zone.label}${intraday.series ? `, read ${timeText(intraday.series.readAt)}` : ""}${intraday.series?.badPrints ? `; ${intraday.series.badPrints} bad print${intraday.series.badPrints === 1 ? "" : "s"} left out` : ""}.`
           : `${prevBar ? ` (${pctTxt(last?.chg, 2)} on the day)` : ""}. Ten years of daily bars are loaded.`}
       </p>
       {showFan && fanNote && <p className="mt-1 text-xs text-muted">{fanNote} {SURVIVOR_LIMIT}</p>}
