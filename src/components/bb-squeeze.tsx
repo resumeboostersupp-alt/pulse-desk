@@ -11,6 +11,7 @@ import { TestLink, TickerLink } from "@/components/ui/site-link";
 import { Fold } from "@/components/ui/fold";
 import { fmtPrice } from "@/components/ui/format";
 import { Term } from "@/components/plain/term";
+import { UntestedChip } from "@/components/ui/untested-chip";
 import { loadBbSqueeze, type BbLoad } from "@/lib/bb-squeeze.functions";
 import { BB, BB_PRICE, bandPlace, inPrice, type BbRow } from "@/lib/bb-squeeze";
 
@@ -22,6 +23,9 @@ import { BB, BB_PRICE, bandPlace, inPrice, type BbRow } from "@/lib/bb-squeeze";
  */
 export const BB_DIRECTION_TEST = "2026-12-06-indicator-direction-baselines";
 export const BB_BREAKOUT_TEST = "2026-12-08-swing-setups-history";
+/** bbsqueeze stage b: registered 2026-12-14 before any outcome; not yet run. */
+export const BB_EXPANSION_TEST = "2026-12-14-bb-squeeze-expansion-history";
+export const BB_TREND_TEST = "2026-12-14-bb-squeeze-direction-history";
 
 type Key = "s" | "close" | "width" | "pct" | "days" | "pctB" | "vol20";
 const PHONE: ReadonlySet<Key> = new Set(["width", "pct"]);
@@ -90,9 +94,11 @@ export function BbSqueeze() {
     >
       <div className="space-y-2 px-4 pt-3 text-sm">
         <p>Narrowest bands vs its own past year: price has been unusually quiet.</p>
-        <p>Quiet spells often end in a bigger move, but the band does not say which way.</p>
+        <p>
+          Quiet spells often end in a bigger move, but the band does not say which way. <UntestedChip note="Not tested yet on this site. Two tests are written down before any result: whether a squeeze is followed by a bigger move, and whether a squeeze break with the trend beats SPY." />
+        </p>
         <p className="text-muted">
-          Our tests: where the price sits in its band did not tell next week&apos;s direction (<TestLink id={BB_DIRECTION_TEST}>direction test</TestLink>). The tight-range breakout setup did not beat costs (<TestLink id={BB_BREAKOUT_TEST}>breakout test</TestLink>).
+          Our tests: where the price sits in its band did not tell next week&apos;s direction (<TestLink id={BB_DIRECTION_TEST}>direction test</TestLink>). The tight-range breakout setup did not beat costs (<TestLink id={BB_BREAKOUT_TEST}>breakout test</TestLink>). Written down, not yet run: <TestLink id={BB_EXPANSION_TEST}>bigger move after a squeeze</TestLink>, <TestLink id={BB_TREND_TEST}>squeeze break with the trend</TestLink>.
         </p>
         {view ? (
           <p className="text-xs text-muted">
