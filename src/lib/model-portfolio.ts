@@ -311,7 +311,9 @@ export const YEARLY_BASIS = "the average month × 12, not compounded";
 /** A stored headline with the basis said once after its first "a year after costs". */
 export function yearlyBasisHeadline(headline: string): string {
   if (headline.includes(YEARLY_BASIS)) return headline;
-  return headline.replace(/ a year after costs/, ` a year after costs (${YEARLY_BASIS})`);
+  if (/ a year after costs/.test(headline)) return headline.replace(/ a year after costs/, ` a year after costs (${YEARLY_BASIS})`);
+  // dataaudit8 A3: a list that is not traded (the lowest-ranked stocks) says "returned N% a year from ...".
+  return headline.replace(/(returned [−+-]?[\d.]+% a year)(?= from )/, `$1 (${YEARLY_BASIS})`);
 }
 
 /** Mean, standard error and t of monthly gaps. */

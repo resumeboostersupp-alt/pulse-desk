@@ -174,3 +174,16 @@ test("A2: the collector step reads the FINRA fallback and the column says where 
   const ui = readFileSync(new URL("../components/bb-squeeze.tsx", import.meta.url), "utf8");
   assert.match(ui, /volFrom/);
 });
+
+test("A3: the picks engine's stored headlines say the yearly basis where Buy (top picks) and Model (picks history) show them (accuracy check 49275545153: dom-yearly-basis on buy and model)", async () => {
+  const { yearlyBasisHeadline, YEARLY_BASIS } = await import("./model-portfolio.ts");
+  const { picksEngineResults } = await import("./picks-engine-results.ts");
+  assert.ok(yearlyBasisHeadline(picksEngineResults.headline.buy).includes(`a year after costs (${YEARLY_BASIS})`));
+  // The lowest-ranked list's "a year" (no costs: nothing is traded) is the same arithmetic.
+  assert.ok(yearlyBasisHeadline(picksEngineResults.headline.avoid).includes(`a year (${YEARLY_BASIS}) from`));
+  const top = readFileSync(new URL("./top-picks.server.ts", import.meta.url), "utf8");
+  assert.match(top, /yearlyBasisHeadline\(picksEngineResults\.headline\.buy\)/);
+  const hist = readFileSync(new URL("../components/picks-history.tsx", import.meta.url), "utf8");
+  assert.match(hist, /yearlyBasisHeadline\(r\.headline\.buy\)/);
+  assert.match(hist, /yearlyBasisHeadline\(r\.headline\.avoid\)/);
+});
