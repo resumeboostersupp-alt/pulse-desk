@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Open findings from earlier reviews: a forward record for the Politicians' score, Scoreboard counts, plainer empty cells",
+    changes: [
+      { kind: "model", text: "Politicians' trades: the \"what recent trades point to\" score now has its forward record running. Each week the 10 most bought and 10 most sold stocks are written down before any later price, entered at the next close and compared with SPY after 0.30% costs at 21, 63 and 126 trading days. The tab shows weeks written and graded so far; nothing is judged before 52 graded weeks or June 30, 2028." },
+      { kind: "feature", text: "Forward-test scoreboard: tests whose records carry their test's name, and nine more whose written records the site can count, now show how many records are written and graded instead of \"no count read onto this board\". Where a record is graded in a separate store the cell says \"graded elsewhere\"." },
+      { kind: "fix", text: "Empty cells say why: futures positioning reads \"not in the CFTC report\", \"report not read\" or \"report of <date>, too old\"; coin kit downloads read \"no kit published\" or \"not read yet\"." },
+      { kind: "feature", text: "The NHL schedule and the coin developer table say across the card when their newest read is more than three read cycles old, as the Options list already did." },
+      { kind: "feature", text: "Politicians' trades: the By stock table sorts by any column. NFL props: find a player or a team. Economy release calendar: a This week view." },
+      { kind: "fix", text: "Find stocks no longer shows build commands meant for developers; \"1 games graded\" and \"1 of the top tenth were left out\" read in the singular; the board counts a market as streaming on the same 60-second rule as its Live label." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Coverage mood across all bets, and news signals for stocks and coins",
     changes: [
       { kind: "feature", text: "Both exchanges tab: a new \"Coverage mood across bets\" view lists questions where matched coverage leans one way while the price stayed flat or moved the other way today, and questions with far more coverage than their own usual day. Every row says \"not tested yet\" and links its registered test; it is context, never a pick." },
