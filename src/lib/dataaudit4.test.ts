@@ -187,3 +187,9 @@ test("dividend yields and option premiums re-derived from their own rows (as the
   assert.equal(checkAnswer({ ...googl, premium: 6048.95 }, NOW).filter((f) => f.rule === "premium").length, 1);
   assert.equal(checkAnswer({ ...googl, otm: -0.036 }, NOW).filter((f) => f.rule === "premium").length, 1);
 });
+
+test("a release series' changes re-derived from its own prints (payrolls as given on 12-14)", () => {
+  const prints = [{ month: "2026-11", value: -6, change: -150 }, { month: "2026-10", value: 144, change: 141 }, { month: "2026-09", value: 3, change: -183 }];
+  assert.deepEqual(checkAnswer({ topic: "payrolls", prints }, NOW).filter((f) => f.rule === "release"), []);
+  assert.equal(checkAnswer({ topic: "payrolls", prints: [{ ...prints[0], change: -6 }, ...prints.slice(1)] }, NOW).filter((f) => f.rule === "release").length, 1);
+});

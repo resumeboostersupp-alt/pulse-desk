@@ -226,6 +226,17 @@ export function checkAnswer(value: unknown, now: number, tally: CheckTally = {},
       list.push({ change: o.move, at: o.lastAt, path: `${root}${path.slice(1)}`, basis: "day change" });
       opts.changes.set(o.id, list);
     }
+    // A release series ({ topic, prints: [{ month, value, change }] }, newest first): each print's change is its value
+    // less the month before's (payrolls, dataaudit4).
+    if (typeof o.topic === "string" && Array.isArray(o.prints)) {
+      const pr = o.prints as Array<Record<string, unknown>>;
+      for (let i = 0; i + 1 < pr.length; i++) {
+        const a = pr[i], b = pr[i + 1];
+        if (!a || !b || !fin(a.value) || !fin(b.value) || !fin(a.change)) continue;
+        count("release");
+        if (Math.abs((a.value as number) - (b.value as number) - (a.change as number)) > 0.51) out.push({ rule: "release", severity: "fail", path, text: `${o.topic} ${String(a.month)}: change ${a.change} vs ${a.value} - ${b.value}` });
+      }
+    }
     // Dividends (dividends.functions rows { p, ttm, yT, fwd, yF }): trailing yield = the last 12 months' payouts / the
     // price; forward yield = the annualised last regular payout / the price (dataaudit4).
     if (fin(o.p) && o.p > 0) {
