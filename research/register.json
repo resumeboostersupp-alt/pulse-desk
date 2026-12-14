@@ -6830,6 +6830,53 @@
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-19-catboll-squeeze-volume-break-history' (not yet run until src/lib/catboll/bb-break-results.ts exists).",
       "runWhere": "GitHub Actions workflow .github/workflows/catboll-backtest.yml (push to builder/catboll-run), never this Mac.",
       "barNote": "Registered by the catboll builder before the scorer for this entry was written and before any outcome of a volume-filtered squeeze break was computed."
+    },
+    {
+      "id": "2026-12-14-learn1-wl-model-history",
+      "registered": "2026-12-14",
+      "registeredAt": "2026-12-14T18:40Z",
+      "family": "learn1-2026-12-14",
+      "planItem": "owner 2026-12-14: \"make sure we're consistently making upgrades to our predictive modeling so we can correctly predict winners and losers\"; \"This needs to give accurate buy and sell ratings\"; \"We need to be as reliable as possible with our predictions\" (learn1-brief.md items 6-9; coordinator stage 1: model, ratings, held-out accuracy).",
+      "claim": "A cross-sectional model of 21 inputs computed from daily closes alone (momentum, reversal, swing, largest and smallest day, skew, beta and leftover swing against SPY, distance from the 52-week high and low and the 50- and 200-day averages, RSI, MACD gap, price level, strength against SPY, up-day share) gives each US stock a calibrated chance of beating SPY after costs over the next 5 and 20 sessions, and the top tenth beats the bottom tenth after costs in later, untouched data.",
+      "why": "Builds on 2026-12-13-m5-ranker-history (ridge and boosted trees on ten inputs ranking returns: rank correlation 0.013 to 0.021, net spread below zero, did not pass). Changes: the target is the chance of beating SPY after costs (a classification, the quantity a rating needs), inputs known to sort losers (largest day, leftover swing, skew, beta) are added, three model families are fitted and only the better is kept on an earlier period, every chance is calibrated on a later fold, and ratings abstain unless held-out data supports them. Expected: AUC 0.51 to 0.54; the spread after costs may well not pass, as before.",
+      "data": "OFFLINE, no new read: data/cache/cheap-stocks-yahoo-*.json (the builders' cached Yahoo daily charts, split-adjusted closes and volume, 2021-12-02 to 2026-12-02; decrypted only in GitHub Actions), SPY adjusted closes data/cache/xasset-yahoo-SPY.json. SURVIVORS ONLY: today's listings. Decision dates every 5th SPY session with 253 closes before them. Eligible row: close at least $1, median 20-session dollar volume at least $1M, no gap over 10 sessions in its 253-close window.",
+      "procedure": "Inputs: src/lib/learn/wl-model.ts featureRow (the 253 closes ending on the decision session; SPY on the same sessions), each ranked among that date's rows to -0.5..0.5 (missing 0). LABEL at h in {5, 20}: 1 when close[t+h]/close[t] - SPY[t+h]/SPY[t] - cost > 0 (cost 0.5% round trip, 1% under $5). Walk-forward: the first test date is the 50th decision date plus 2h sessions; refit every 13 decision dates (trees every 26) on every date whose label window and an embargo of h more sessions end at or before the refit date (purged and embargoed); of those dates the earliest 80% fit and the latest 20% calibrate (dates whose labels overlap the fit dates dropped). Families: L2 logistic (lambda 1, 21 ranks plus 6 squared ranks, at most 120,000 rows), boosted trees (100 trees, depth 3, rate 0.05, 32 bins, leaves of at least 500, at most 100,000 rows), a rank model (weights = mean rank x (label - mean label)); each calibrated by isotonic regression on the calibration dates; the ensemble is the mean of the three calibrated chances. Held-out dates are split in time: the first half is the SELECTION period, the second half less h/5 dates is the REPORT period. On SELECTION only: the family with the lowest log loss is chosen (the ensemble only if it beats the best single family), and the rating cuts are chosen (src/lib/learn/wl-model.ts chooseCuts: buy = lowest chance whose names at or above it beat SPY after costs at least 55% of the time on at least 300 names, strong buy 60%; sell = highest chance whose names at or below it trailed SPY by more than costs at least 55%, strong sell 60%; buy cuts at or above the period's base rate, sell cuts at or below it). Everything reported comes from the REPORT period only.",
+      "test": "REPORT period, chosen family: AUC; Brier against the selection period's base rate; log loss; calibration in ten bins; per decision date the top tenth's mean excess return minus the bottom tenth's, each leg less its own cost, with a Newey-West t (lag h/5 - 1, at least 1); top-tenth turnover. Per rating: names, dates, hit rate (buy side: beat SPY after costs; sell side: trailed SPY by more than costs), mean return after costs in the rating's direction with Newey-West t, per year and per regime (SPY 63-session return up or down; SPY 20-session swing at or above 20% a year or not).",
+      "passRule": "The MODEL passes at horizon h when the report period's top-minus-bottom spread after costs is above 0 with t of 2 or more, AUC is above 0.5, and its Brier is below the base-rate Brier; at most 'passed on survivors'. A RATING band 'held up' when its report-period hit rate is above 50% and its mean after costs is above 0 with t of 2 or more. The site shows a STRONG BUY, BUY, SELL or STRONG SELL only for a band that held up and did not fall under 50% in a regime (at least 200 names) the market is in on the day; every other stock shows HOLD, no reliable call. Benjamini-Hochberg across the two horizons at q 0.10 on the spread's one-sided p.",
+      "costs": "0.5% round trip, 1% under $5, charged to every name in every leg.",
+      "placebo": "None in this entry: the selection/report split and the forward entry 2026-12-14-learn1-wl-model-forward are the checks. Reported as a limitation.",
+      "power": "About 3,000 eligible stocks a date and about 80 report dates at h=20 (overlapping windows, about 20 independent); a rank correlation near 0.02 gives a gross spread near 1 point against about 1 to 2 points of costs, so a pass is unlikely.",
+      "kill": "No input, family setting, level, cost, split or label changes after the first run: any change is a new entry (a challenger). The kept result is the artifact's file copied unchanged.",
+      "mustAlsoReport": [
+        "each family's report-period AUC, Brier, log loss and spread",
+        "selection-period log loss by family and which was chosen",
+        "coverage against hit rate at 2, 5, 10, 20, 30 and 50% on both periods",
+        "refits and rows",
+        "the final fit's dates"
+      ],
+      "display": "Every stock's Signal card shows one rating (STRONG BUY, BUY, HOLD, SELL, STRONG SELL) and the chance at 20 sessions, marked 'not tested live yet'; a small 'i' opens the report-period figures for that rating (n, dates, after costs). No figure from fit, calibration or selection dates is shown as accuracy.",
+      "survivorship": "Today's listed stocks only: companies that failed or were bought are missing, which flatters long-side hit rates. Verdict at most 'passed on survivors'.",
+      "runWhere": "GitHub Actions only: .github/workflows/learn1-model.yml runs scripts/learn-wl-train.mjs once on the decrypted cache.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-14-learn1-wl-model-history'.",
+      "entered": "2026-12-14 by the learn1 builder, before scripts/learn-wl-train.mjs had run on the cache (it had run only on made-up random walks)."
+    },
+    {
+      "id": "2026-12-14-learn1-wl-model-forward",
+      "registered": "2026-12-14",
+      "registeredAt": "2026-12-14T18:40Z",
+      "family": "learn1-2026-12-14",
+      "planItem": "learn1-brief.md items 7-8: the champion's predictions go into a forward record registered before outcomes and graded by its own job; once it passes its bar its chance becomes a tested input to the BUY / NOT A BUY verdict.",
+      "claim": "Stocks the shipped model (version wl-1, src/lib/learn/wl-model-results.ts) rates BUY or STRONG BUY beat SPY after costs over the next 20 sessions; stocks it rates SELL or STRONG SELL trail it.",
+      "why": "History on survivors is not enough: the forward record is survivor-free (every stock scanned that day) and untouched by any choice.",
+      "data": "FORWARD ONLY, sessions on or after 2026-12-15. Written once per stored session by the job /api/jobs?mode=learn1-ratings (estimates kind 'learn1-wl-day', subject 'stocks', slot = the session; on conflict nothing is rewritten): every rated stock's chance at 20 sessions, raw call, shown rating and close, from the site's stored closes only.",
+      "test": "LABELS from closes_daily (close x adj_factor): the return to the close 20 NYSE sessions later minus SPY's, less 0.5% (1% under $5). Per session, the mean labelled excess after costs of the names with a BUY-side RAW call (ARM BUY) and the negative of it for the SELL-side raw calls (ARM SELL); the statistic is the mean over sessions with a Newey-West t, lag 19. Also each shown rating's hit rate.",
+      "passRule": "Judged once at 60 sessions whose windows have closed, or on 2027-06-30 if that comes first. Under 40 such sessions or under 500 labelled names in an arm: TOO FEW TO TELL. An arm passes when its mean after costs is above 0 with t of 2.0 or more; Holm across the two arms (smaller p held to 0.025). Only a passing ARM BUY lets the model's BUY-side rating count as a tested rule in the BUY / NOT A BUY verdict (src/lib/signals/tested-rules.ts).",
+      "costs": "0.5% round trip, 1% under $5.",
+      "placebo": "RANDOM: as many names as ARM BUY each session, chosen by the FNV-1a hash of symbol and session (seed 20261214) from the rated stocks, scored as ARM BUY; a placebo t of 3.0 or more in either direction voids both arms.",
+      "kill": "The model version is fixed for this entry; a challenger that replaces it starts its own forward entry. A pass never licenses an order or a size.",
+      "display": "Until judged, every rating says 'not tested live yet' with this id.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-14-learn1-wl-model-forward' (running until judged).",
+      "entered": "2026-12-14 by the learn1 builder, before any rating was written."
     }
   ]
 }
