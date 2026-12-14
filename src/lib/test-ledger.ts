@@ -1206,8 +1206,6 @@ export const LEDGER: Record<string, LedgerSource> = {
   "2026-12-14-commodity-producer-next-day": { ...notYetRun("2026-12-14-commodity-producer-next-day"), name: "Whether a late move in a grain, soft or livestock future reaches its producers' shares the next session" },
   "2026-12-14-index-yield-range-coverage": { ...notYetRun("2026-12-14-index-yield-range-coverage"), name: "Whether the 80% price range that passed for stocks covers 80% of moves on stock indexes and Treasury yields" },
   // bbsqueeze stage b (2026-12-14): the Bollinger squeeze in predictive modeling, written down before any outcome.
-  "2026-12-14-bb-squeeze-expansion-history": { ...notYetRun("2026-12-14-bb-squeeze-expansion-history"), name: "Whether stocks in their narrowest Bollinger bands of the year move more over the next 5, 10 and 20 trading days than stocks equally quiet today" },
-  "2026-12-14-bb-squeeze-direction-history": { ...notYetRun("2026-12-14-bb-squeeze-direction-history"), name: "Whether a squeeze that breaks above its upper band with the trend and stronger than SPY beats SPY after costs over 10 trading days" },
   // catalysts5 (2026-12-14): what came before past explosions, and the Catalysts tab's forward record; written down before any outcome.
   "2026-12-14-catalysts5-explosion-precursors-history": { ...notYetRun("2026-12-14-catalysts5-explosion-precursors-history"), name: "Which kinds of company events are followed by a +50% run within 5 sessions more often than matched stocks" },
   "2026-12-14-catalysts5-setup-lift-history": { ...notYetRun("2026-12-14-catalysts5-setup-lift-history"), name: "Whether a run-up, volume build, tight bands, strength or short fuel before an event adds to the chance of a 25%+ move around it" },
