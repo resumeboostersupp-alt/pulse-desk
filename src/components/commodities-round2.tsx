@@ -13,6 +13,7 @@ import { FAO_CREDIT, FAO_PAGE, PINK_CREDIT, PINK_PAGE, monthWords, type WorldSer
 import { USDM_PAGE } from "@/lib/outside/weather-sweep";
 import { CPC_PAGE_610, CPC_PAGE_814 } from "@/lib/outside/cpc-outlooks";
 import { Fold } from "@/components/ui/fold";
+import { rollJoinText } from "@/lib/tab-extras";
 
 // Commodities tab, round 2 (2026-12-07): the overview table, the release strip, world prices (monthly), spot against
 // future for gold and silver, and weather for crops and gas demand. Every figure names its source and date; nothing
@@ -138,6 +139,7 @@ export function CommodityOverview({ v, onPick }: { v: CommoditiesView; onPick?: 
                     {r.name}
                   </button>
                   <span className="block text-[10px] text-muted">{r.group} · {r.unit}</span>
+                  {r.rollJoin && <span className="block text-[10px] text-muted" title={rollJoinText(r.rollJoin) ?? undefined}>rolled {r.rollJoin.day.slice(5)}: joined at the roll</span>}
                 </td>
                 <td className="whitespace-nowrap px-2 py-1 text-right">
                   <LiveQuote id={r.yahoo} kind="futures" fallback={{ price: r.price, asOf: r.lastAt }} digits={r.dp} staleAge={false} />
