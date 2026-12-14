@@ -92,9 +92,11 @@ export function futuresClass(group: string, feed?: string | null): AssetClass {
  * event line (2026-12-07-explosive-direction-*: |ln(c_t/c_t-1)| at least 2 sd). Until 2026-12-07 the page divided the
  * plain change, which put KE=F's +3.68% at 2.02 (an event) when the registered rule gives 1.99 (not one).
  */
-export function moveMultiple(d1: number | null, vol20: number | null | undefined): number | null {
+export function moveMultiple(d1: number | null, vol20: number | null | undefined, daysPerYear: 252 | 260 = 252): number | null {
   if (!fin(d1) || d1 <= -1 || !fin(vol20) || !(vol20 > 0)) return null;
-  return Math.abs(Math.log(1 + d1)) / (vol20 / Math.sqrt(252));
+  // vol20 is annualised x sqrt(252), a currency's x sqrt(260) (macro-markets.ts realizedVol, dataaudit3 B4): divide by
+  // the same factor so the multiple is in daily sd, as registered (dataaudit4 M2).
+  return Math.abs(Math.log(1 + d1)) / (vol20 / Math.sqrt(daysPerYear));
 }
 
 /** The markets the direction tests were scored on: the frozen breakout list's coins and futures (by board id and feed). */
@@ -114,7 +116,7 @@ export function fromExtra(rows: readonly ExtraRow[], cls: ((r: ExtraRow) => Asse
       // A currency on an unfinished day is judged on its last full day (tab-extras.server.ts `closed`).
       const full = r.closed && fin(r.closed.price) ? r.closed : null;
       const ch = full ?? r.changes;
-      const unusual = peg ? null : moveMultiple(ch.d1, full ? (r.closedVol20 ?? r.vol20 ?? null) : (r.vol20 ?? null));
+      const unusual = peg ? null : moveMultiple(ch.d1, full ? (r.closedVol20 ?? r.vol20 ?? null) : (r.vol20 ?? null), c === "currency" ? 260 : 252);
       return {
         key: `x:${r.id}`,
         cls: c,
