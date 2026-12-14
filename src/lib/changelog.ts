@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Every stock: Marketstack's stored closes now price every listing that had none",
+    changes: [
+      { kind: "fix", text: "Every stock list: a listing with no price, or an older one, now takes Marketstack's newest stored close. Before, the copy waited for Yahoo to give up on a listing first, and Yahoo reaches only a few hundred batches a day, so about 14,000 exchange-listed stocks and every OTC listing stayed unpriced while Marketstack already held closes for 4,108 of them. Each row still names its source and day." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Vercel Web Analytics",
     changes: [
       { kind: "data", text: "Every page now reports a page view to Vercel Web Analytics, read in the Vercel dashboard. The script and its beacon pass the family sign-in gate; nothing else changes on the page." },

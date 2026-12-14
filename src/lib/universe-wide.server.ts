@@ -181,13 +181,18 @@ export async function readYahooWide(sql: Sql, s: UniverseState, until: number, d
   return `Yahoo daily read: ${asked.toLocaleString("en-US")} listings asked, ${priced.toLocaleString("en-US")} priced, ${missed.toLocaleString("en-US")} with no answer (${s.today.requests.toLocaleString("en-US")} of ${YAHOO_DAILY_MAX.toLocaleString("en-US")} requests today)${stop ? `; ${stop}` : ""}`;
 }
 
-/** Marketstack's stored closes onto rows no free source prices, and the rotation told which listings to skip. No outside request. */
+/**
+ * Marketstack's stored closes onto every row that has no price or an older one, and the rotation told which listings to
+ * skip. No outside request. (Owner 2026-12-14, "all of those tickers aren't showing": the copy used to skip any row Yahoo
+ * might still price, and Yahoo reaches about 200 batches a day, so 14,000 listed stocks and every OTC listing stayed
+ * unpriced while Marketstack held a close for 4,108 of them.)
+ */
 export async function syncRotation(sql: Sql, now: number): Promise<string> {
   const target = lastClosedSession(now, 60);
   const msPriced = await sql<{ symbol: string }>`
     update universe_names u set price = e.close, prev_close = null, price_day = e.day, price_source = 'marketstack', read_at = now()
     from (select distinct on (symbol) symbol, day, close from marketstack_eod where day >= current_date - 40 order by symbol, day desc) e
-    where e.symbol = replace(u.symbol, '-', '.') and (u.yahoo is null or u.yahoo_tries >= ${YAHOO_TRIES}) and (u.price_day is null or e.day > u.price_day)
+    where e.symbol = replace(u.symbol, '-', '.') and (u.price_day is null or e.day > u.price_day)
     returning u.symbol`.catch(() => [] as Array<{ symbol: string }>);
   // Free daily: a Yahoo close no more than ten days old, and Yahoo still answers for it. Two joins, no per-row lookup.
   const freeWhere = `u.price_source like 'yahoo%' and u.yahoo_tries < ${YAHOO_TRIES} and u.price_day >= '${target}'::date - 10`;
