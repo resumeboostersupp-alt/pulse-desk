@@ -76,11 +76,11 @@ export function verdictOf(run: { status?: string; verdict?: unknown } | null | u
  * The combined model's margin (models6 audit F10, checked by models7): it passed against squeeze v2 alone on a Brier
  * gain a reader cannot feel, so a bare "passed" overstates it. Read from the stored run; empty when not passed.
  */
-export function combinedMargin(run: { status?: string; verdict?: unknown; vsV2?: { brier?: { model?: number; comparator?: number }; gain?: { t?: number } } | null } | null | undefined): string {
+export function combinedMargin(run: { status?: string; verdict?: unknown; vsV2?: { brier?: { model?: number | null; comparator?: number | null } | null; gain?: { t?: number | null } | null } | null } | null | undefined): string {
   if (verdictOf(run) !== "passed") return "";
   const b = run?.vsV2?.brier;
   const t = run?.vsV2?.gain?.t;
-  if (!b || !Number.isFinite(b.model) || !Number.isFinite(b.comparator) || !Number.isFinite(t)) return "";
+  if (!b || typeof b.model !== "number" || typeof b.comparator !== "number" || typeof t !== "number" || !Number.isFinite(b.model) || !Number.isFinite(b.comparator) || !Number.isFinite(t)) return "";
   const rel = ((b.comparator as number) - (b.model as number)) / (b.comparator as number);
   return `, by a very small margin (Brier score ${(b.model as number).toFixed(4)} against ${(b.comparator as number).toFixed(4)} for squeeze v2 alone, ${(rel * 100).toFixed(1)}% better, t ${(t as number).toFixed(1)} against a bar of 2)`;
 }
