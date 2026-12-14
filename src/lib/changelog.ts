@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Stock and fund pages: no unexplained blanks",
+    changes: [
+      { kind: "fix", text: "A fund's page no longer says it has no growth estimate or earnings calendar stored, as if something were missing. It now says those two readings do not apply to a fund. The evidence count is unchanged." },
+      { kind: "feature", text: "The block with the 52-week high and low and the moving averages now names where its daily closes come from (Yahoo, Marketstack, Kraken, Coinbase or the coin's own exchange). When it has no figures, it says why instead of showing six dashes." },
+      { kind: "fix", text: "The Stocks list fills its 5-day and 20-day columns for the biggest movers first, and for up to twice as many funds the nightly scan does not cover. Before, the top rows often showed dashes." },
+      { kind: "fix", text: "The Stocks list's \"Next earnings\" column says \"fund\" for exchange-traded funds and notes, instead of a dash." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Futures and commodities: day changes across a contract roll",
     changes: [
       { kind: "fix", text: "Commodities tab: when a market moved to its next contract month, the day change compared two different contracts. On 2026-12-14 corn showed +4.6% and wheat +4.7% on a day the exchange had corn at +0.45%: Friday's close was the expiring December contract and Monday's price the March contract. The older closes are now joined to the new contract at the exchange's previous close. The day, week, month, year and 52-week figures then measure price moves, not the gap between two contracts. A card says when this was done and how large the gap was." },

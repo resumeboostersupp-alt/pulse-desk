@@ -12,7 +12,7 @@
 // Each run the step (1) writes the last closed session's record once (estimates kind "confluence-day", subject
 // "stocks", slot = the session; on conflict do nothing: a row is never edited except to record its outcome),
 // (2) grades records whose outcome close is stored, (3) keeps the running tally in kv "confluence-tally".
-import { CONFLUENCE_ID, CONFLUENCE_KIND, CONFLUENCE_TALLY_KEY, EVIDENCE_RULE, FAMILIES, FAMILY_IDS, catalystFamily, confluenceOf, gradeDay, growthBeside, growthFamily, type GrowthCardSays, headline, insidersFamily, newsFamily, ownSigma, packLeans, positioningFamily, priceFamily, tallyOf, unpackLeans, whatWouldChange, type Confluence, type ConfluenceTally, type DayDetail, type DayOutcome, type FamilyMeta, type FamilyReading, type GrowthIn, type InsidersIn, type NewsIn, type PositioningIn, type PriceIn, type RecRow, type StockOutcome } from "./evidence.ts";
+import { fundWords, CONFLUENCE_ID, CONFLUENCE_KIND, CONFLUENCE_TALLY_KEY, EVIDENCE_RULE, FAMILIES, FAMILY_IDS, catalystFamily, confluenceOf, gradeDay, growthBeside, growthFamily, type GrowthCardSays, headline, insidersFamily, newsFamily, ownSigma, packLeans, positioningFamily, priceFamily, tallyOf, unpackLeans, whatWouldChange, type Confluence, type ConfluenceTally, type DayDetail, type DayOutcome, type FamilyMeta, type FamilyReading, type GrowthIn, type InsidersIn, type NewsIn, type PositioningIn, type PriceIn, type RecRow, type StockOutcome } from "./evidence.ts";
 import { neweyWestT } from "./harness.ts";
 import { lastClosedSession, nextSession } from "./nyse-calendar.ts";
 import { mediaFactor, rankDay, type DayRank, type MediaRecord } from "./sentiment.ts";
@@ -245,23 +245,35 @@ export async function evidenceDay(sql: Sql, now = Date.now()): Promise<string | 
   return rows[0]?.day ?? null;
 }
 
+/** Whether a listing is a fund: Marketstack's work list marks funds; else a fund's name in the listing directory. Never throws. */
+export async function isFundListing(sql: Sql, symbol: string): Promise<boolean> {
+  try {
+    const [q] = await sql<{ etf: boolean }>`select etf from marketstack_queue where symbol = ${symbol} limit 1`.catch(() => []);
+    if (q) return Boolean(q.etf);
+    const [u] = await sql<{ name: string }>`select name from universe_names where symbol = ${symbol} limit 1`.catch(() => []);
+    return !!u && /\b(ETF|ETN|Index Fund|Trust Series|Fund)\b/i.test(u.name);
+  } catch {
+    return false;
+  }
+}
+
 export async function evidenceFor(sql: Sql, symbolIn: string, now = Date.now(), register?: () => Promise<RegisterEntry[]>): Promise<EvidenceView | null> {
   const symbol = String(symbolIn ?? "").trim().toUpperCase();
   if (!SYMBOL.test(symbol)) return null;
   const day = await evidenceDay(sql, now);
   const empty = confluenceOf(FAMILY_IDS.map(() => "unread" as const));
   if (!day) return { symbol, day: null, inUniverse: false, families: [], confluence: empty, headline: "The nightly scan has stored no session yet.", wouldChange: [], beside: [], tally: null, testId: CONFLUENCE_ID };
-  const [shared, per, verdicts, beside, tally, card] = await Promise.all([readShared(sql, day, now), readPerStock(sql, [symbol], day, now), familyVerdicts(register).catch(() => new Map<string, string>()), besideFor(sql, symbol).catch(() => []), readTally(sql), growthCardSays(sql, symbol)]);
+  const [shared, per, verdicts, beside, tally, card, fund] = await Promise.all([readShared(sql, day, now), readPerStock(sql, [symbol], day, now), familyVerdicts(register).catch(() => new Map<string, string>()), besideFor(sql, symbol).catch(() => []), readTally(sql), growthCardSays(sql, symbol), isFundListing(sql, symbol)]);
   // The leans, the count and the headline are rule confluence-v1's, exactly as the recorder reads them. Only the
   // growth family's WORDS are set beside the growth card's (growthBeside): the lean is untouched.
   const readings = readingsFor(symbol, shared, per);
   const families: FamilyRow[] = readings.map((r0) => {
-    const r = growthBeside(r0, card);
+    const r = fundWords(growthBeside(r0, card), fund);
     const m = FAMILIES[r.id];
     return { ...r, label: m.label, reads: m.reads, record: m.record, tab: m.tab, testId: m.registerIds[0], verdict: verdicts.get(m.registerIds[0]) ?? "see results file" };
   });
   const c = confluenceOf(readings.map((r) => r.lean));
-  return { symbol, day, inUniverse: shared.price.has(symbol), families, confluence: c, headline: headline(c), wouldChange: whatWouldChange(readings), beside, tally, testId: CONFLUENCE_ID };
+  return { symbol, day, inUniverse: shared.price.has(symbol), families, confluence: c, headline: headline(c), wouldChange: whatWouldChange(fund ? readings.filter((r) => !(r.lean === "unread" && (r.id === "fundamentals" || r.id === "catalyst"))) : readings), beside, tally, testId: CONFLUENCE_ID };
 }
 
 /** The count alone for several stocks (pick rows): one shared read and one per-stock read for the lot. */

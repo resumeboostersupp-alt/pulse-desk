@@ -19,7 +19,8 @@ export type BoardTrends = {
 // requests at a time, kept six hours per symbol on this server. A 403/418/429/451 or an HTML answer pauses this reader
 // for the day on this server; it never switches hosts.
 const OTHER_KEEP_MS = 6 * 3600_000;
-const OTHER_MAX = 600;
+// stocks6: 1,200 (was 600). The page sends its rows largest day move first, so the cap and the 8-second budget fall on the rows least likely to be on screen.
+const OTHER_MAX = 1200;
 const otherKept = new Map<string, { at: number; trend: import("@/lib/fund-trends").FundTrend }>();
 let otherPausedDay: string | null = null;
 
