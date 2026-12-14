@@ -41,6 +41,12 @@ export type Dataset = {
   source: string;
   /** Set when the dataset is not expected to move until an owner or a key acts: shown as "waiting". */
   waiting?: string;
+  /**
+   * The kv key of the owner's switch `waiting` names (history/switches.ts), when it names one. Once that switch is on the
+   * dataset is judged like any other (dataaudit10 D1: the deals reader was switched on and paused, and its row still
+   * said "built, off: owner decision" while nothing was stored).
+   */
+  waitsOn?: string;
 };
 
 const kvAt = (key: string) => `select at as newest from kv where key = '${key}'`;
@@ -77,7 +83,10 @@ export const DATASETS: readonly Dataset[] = [
   },
   {
     id: "price-adjustments", name: "Splits and basis changes", what: "Splits and other basis changes found by jump checks and Yahoo's events.",
-    tables: ["price_adjustments"], newest: "select max(detected_at) as newest from price_adjustments", rule: { kind: "hours", hours: 72 },
+    tables: ["price_adjustments"],
+    // dataaudit10 D2: rows are written only when a split-size jump is confirmed, so a quiet week is not a late store; the
+    // step's own state row (kv price-adjust:state, rewritten on every run) is its heartbeat.
+    newest: "select greatest(max(detected_at), (select at from kv where key = 'price-adjust:state')) as newest from price_adjustments", rule: { kind: "hours", hours: 72 },
     validity: [{ id: "non-positive", text: "factors at or below zero", sql: "select count(*)::int as bad from price_adjustments where not (factor > 0)" }],
     usedBy: "the swing grader, the Marketstack cross-check (the adjusted view screen_days_adj is read by nothing)", source: "the scan's own jump check and Yahoo events",
   },
@@ -188,7 +197,7 @@ export const DATASETS: readonly Dataset[] = [
     tables: ["fails_to_deliver"], newest: "select max(settle_day)::text as newest from fails_to_deliver", rule: { kind: "hours", hours: 24 * 40 },
     validity: [{ id: "negative-fails", text: "rows with a negative count", sql: "select count(*)::int as bad from fails_to_deliver where quantity < 0" }],
     usedBy: "nothing yet: offered to the squeeze and sentiment owners", source: "SEC fails-to-deliver files (public domain), read on the deployed server only",
-    waiting: "built, off: owner decision (/api/jobs?mode=ftd-on)",
+    waiting: "built, off: owner decision (/api/jobs?mode=ftd-on)", waitsOn: "ftd-mode",
   },
   {
     id: "filing-reactions", name: "Results-filing reactions (J1)", what: "Each results filing (8-K item 2.02) joined to the session its news reached the price, with that session's return and SPY's.",
@@ -204,7 +213,7 @@ export const DATASETS: readonly Dataset[] = [
     coverage: { sql: "select (select count(*) from filing_companies where pass1_done)::int as n, (select count(distinct cik) from securities where active and kind in ('s', 'a') and cik is not null)::int as of", of: "listed companies with an SEC number, 2018 onward read" },
     validity: [{ id: "features-before-acceptance", text: "feature rows whose entry session is on or before their acceptance day", sql: "select count(*)::int as bad from filing_features where entry_session is not null and known_at is not null and entry_session < (known_at at time zone 'America/New_York')::date" }],
     usedBy: "the registered filings tests (2026-12-14-filings-*) and the company page's 'What the filings say' panel", source: "SEC EDGAR filing lists and documents, read on the deployed server only through the site's one SEC helper; features computed in GitHub Actions (filings-features.yml)",
-    waiting: "built, off until switched on (/api/jobs?mode=filings-on; about 40,000 SEC requests a day at 2 a second inside the database window until the backfill is done)",
+    waiting: "built, off until switched on (/api/jobs?mode=filings-on; about 40,000 SEC requests a day at 2 a second inside the database window until the backfill is done)", waitsOn: "filings-mode",
   },
   // ---------------------------------------------------------------- smalldeals stage B (migration 0091)
   {
@@ -212,7 +221,7 @@ export const DATASETS: readonly Dataset[] = [
     tables: ["small_deals", "small_deal_checks"], newest: "select max(first_seen) as newest from small_deals", rule: { kind: "hours", hours: 24 * 5 },
     validity: [{ id: "unknown-class", text: "rows with a class outside strategic, financing, insider, commercial, other", sql: "select count(*)::int as bad from small_deals where cls not in ('strategic', 'financing', 'insider', 'commercial', 'other')" }],
     usedBy: "the Small-company deals tab, the company page's Deals block and the registered forward test (2026-12-14-smalldeals-forward)", source: "SEC EDGAR daily index, filing lists and deal papers (public domain), read on the deployed server only",
-    waiting: "built, off: owner decision (/api/jobs?mode=smalldeals-on; about 80 to 120 SEC requests a weekday)",
+    waiting: "built, off: owner decision (/api/jobs?mode=smalldeals-on; about 80 to 120 SEC requests a weekday)", waitsOn: "smalldeals-mode",
   },
   {
     id: "small-deal-leads", name: "Small-company deal leads", what: "Candidates found by a deal phrase (strategic investment, strategic partnership, joint venture ...): band companies' filings from the SEC's full-text search, and stored headlines naming one, until the filing turns up.",
@@ -490,7 +499,8 @@ export function sessionLag(newest: string, now: number): number {
 }
 
 /** One dataset's state from what its probes found. */
-export function judgeDataset(d: Dataset, p: Probed, now: number): Judged {
+export function judgeDataset(dIn: Dataset, p: Probed, now: number, switchedOn: ReadonlySet<string> = new Set()): Judged {
+  const d: Dataset = dIn.waitsOn && switchedOn.has(dIn.waitsOn) ? { ...dIn, waiting: undefined } : dIn;
   const findings = (p.findings ?? []).filter((f) => f.bad > 0).map((f) => ({ id: f.id, level: f.level, text: `${f.bad.toLocaleString("en-US")} ${f.text}` }));
   const coverageN = p.coverage?.n ?? null;
   const coverageOf = p.coverage?.of ?? null;
