@@ -30,6 +30,20 @@
   --color-down: #f0675a; /* 5.9:1 */
   --color-warn: #e5a93a; /* 8.7:1 */
   --color-info: #5aa9f5; /* 7.3:1 */
+  /* Chart series (charts-d): named overlay colours, one light-mode twin each, so no chart carries a raw hex. */
+  --color-series-gold: #c9a14a;
+  --color-series-purple: #b07cc6;
+  --color-series-blue: #5f9fd9;
+  --color-series-teal: #5fb3a1;
+  --color-series-slate: #6f8f9a;
+  --color-series-periwinkle: #7a9ad6;
+  --color-series-olive: #8aa37a;
+  --color-series-khaki: #9a8f6f;
+  --color-series-lavender: #a98bd6;
+  --color-series-copper: #c98a6a;
+  --color-series-orange: #d08a3c;
+  --color-series-coral: #d98a5f;
+  --color-series-amber: #e0b25a;
 
   /* Small print: 13px on a 20px line (round 2). */
   --text-xs: 0.8125rem;
@@ -85,6 +99,20 @@
     --color-down: #c2372a; /* 5.4:1 */
     --color-warn: #8a5a00; /* 5.9:1 */
     --color-info: #0a62c9; /* 5.8:1 */
+    /* Chart series, darkened to at least 3:1 on white (graphics contrast). */
+    --color-series-gold: #8a6a14;
+    --color-series-purple: #7d3f97;
+    --color-series-blue: #1f63a8;
+    --color-series-teal: #1f7a67;
+    --color-series-slate: #4a6570;
+    --color-series-periwinkle: #3d5fa8;
+    --color-series-olive: #50693f;
+    --color-series-khaki: #6b6042;
+    --color-series-lavender: #6a4bab;
+    --color-series-copper: #9a5233;
+    --color-series-orange: #a35a0c;
+    --color-series-coral: #a8502a;
+    --color-series-amber: #94680a;
     --page-glow: transparent;
     --shadow-card: 0 1px 2px rgb(16 24 40 / 0.05);
     --shadow-pop: 0 10px 28px rgb(16 24 40 / 0.14), 0 0 0 1px rgb(16 24 40 / 0.04);
