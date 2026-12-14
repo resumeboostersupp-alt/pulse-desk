@@ -318,7 +318,10 @@ export async function collectValueView(sql: Sql, deps: BuildDeps = {}): Promise<
   const month = quotes[0].day.slice(0, 7);
   // A month whose record is not written yet is built again once the closes have settled (the record needs a complete list).
   const recordDue = !!head && head.record?.month !== month && !!quotes[0].at && now - Date.parse(quotes[0].at) >= SETTLE_MS && Date.parse(head.at) < Date.parse(quotes[0].at) + SETTLE_MS;
-  const stale = deps.force || !head || head.day !== quotes[0].day || (!!quotes[0].at && !!head.quotesAt && quotes[0].at > head.quotesAt) || now - Date.parse(head.at) > REBUILD_MS || recordDue;
+  // The Signal card's reading for this session arrived after the list was built: build again so the tilt uses it.
+  const sig = await sql<{ day: string | null }>`select value->>'day' as day from kv where key = 'signals1-today'`.catch(() => []);
+  const signalArrived = !!head && sig[0]?.day === quotes[0].day && head.signalDay !== quotes[0].day;
+  const stale = deps.force || signalArrived || !head || head.day !== quotes[0].day || (!!quotes[0].at && !!head.quotesAt && quotes[0].at > head.quotesAt) || now - Date.parse(head.at) > REBUILD_MS || recordDue;
   if (!stale) return `value view: kept (${head!.ranked} ranked of ${head!.listed}, ${head!.day})`;
   const meta = await buildValueView(sql, deps);
   if (!meta) return "value view: waiting for the first day's stored closes";
