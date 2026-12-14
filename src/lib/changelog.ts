@@ -9,6 +9,19 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Charts: readable axes, a plain line under each main chart, and values under your finger",
+    changes: [
+      { kind: "fix", text: "The price axis of a currency's or a future's day chart read the same number over and over (EURUSD showed \"1.08\" seven times, crude oil \"77, 77, 78, 78\"). Axis labels now carry enough decimals that no two read the same." },
+      { kind: "fix", text: "Long charts labelled months as \"Dec 26\", which reads as the 26th of December. They now say \"Dec 2026\": market pages, the Treasury curve, Fed and money markets and the $1K challenge." },
+      { kind: "feature", text: "Under the market page chart, a bet's price chart, the Treasury curve, the Fed charts and the $1K challenge, one plain line says what the chart shows, such as \"Up 4.2% over 6 months; lowest 90.00 on Aug 3, highest 112.00 on Nov 2.\" Screen readers hear the same line." },
+      { kind: "feature", text: "A bet's price chart now shows the exact price and time under the pointer, a tap or the arrow keys, has a percent scale, says when its last price is from (marked stale after a day), and, when the same outcome trades on the other exchange, draws that exchange's price to buy Yes now." },
+      { kind: "feature", text: "Track record: each live range record is drawn against its holding band (74 to 86 in 100) and the 80 it says; a record still short of its registered count shows its count, not a dot." },
+      { kind: "feature", text: "The $1K challenge chart has a dollar scale and reads the account and the yardstick at any day. The Fed rate and balance-sheet charts show % and $ on their scales and mark the Fed's decision days." },
+      { kind: "fix", text: "Calibration charts on the Tests, Model, NFL, Weather and Econ tabs drew their labels at about 6 px on a phone; they now stay at 11 px at every width. A currency's one-minute bars, which have no range, draw as a line instead of flat dashes. The market chart keeps its height while it loads, so the page no longer jumps." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Data check, round 5: like-for-like second sources, a time limit on charts, and figures that round to zero",
     changes: [
       { kind: "fix", text: "The accuracy check compared a stock's day change on its ex-dividend day with the raw close before it and called eleven correct figures wrong (ADP, CME, Dick's, Garmin, Williams and others, and one stock after a 1-for-10 reverse split). On an ex-day the exchange measures the change from the close less the dividend, as the board does. The check now does the same." },
