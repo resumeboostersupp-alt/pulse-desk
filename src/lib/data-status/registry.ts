@@ -200,14 +200,17 @@ export const DATASETS: readonly Dataset[] = [
     id: "small-deals", name: "Small-company deals", what: "Deals filed by companies priced $0.01 to $5 (8-K items 1.01, 3.02, 7.01 and 8.01, 6-K, Form D, Schedule 13D), each classed strategic, partnership / new market, financing or other, with its terms quoted from the paper; and every filing checked but not kept.",
     tables: ["small_deals", "small_deal_checks"], newest: "select max(first_seen) as newest from small_deals", rule: { kind: "hours", hours: 24 * 5 },
     validity: [{ id: "unknown-class", text: "rows with a class outside strategic, financing, insider, commercial, other", sql: "select count(*)::int as bad from small_deals where cls not in ('strategic', 'financing', 'insider', 'commercial', 'other')" }],
-    usedBy: "nothing yet: the Small-company deals tab (stage C) and its registered forward test (stage D)", source: "SEC EDGAR daily index, filing lists and deal papers (public domain), read on the deployed server only",
+    usedBy: "the Small-company deals tab, the company page's Deals block and the registered forward test (2026-12-14-smalldeals-forward)", source: "SEC EDGAR daily index, filing lists and deal papers (public domain), read on the deployed server only",
     waiting: "built, off: owner decision (/api/jobs?mode=smalldeals-on; about 80 to 120 SEC requests a weekday)",
   },
   {
     id: "small-deal-prices", name: "Small-company deal prices", what: "Each session's close of every recorded deal's stock and of the benchmark funds, for the deals' forward test.",
-    tables: ["small_deal_prices"], newest: "select max(day)::text as newest from small_deal_prices", rule: { kind: "sessions", sessions: 3 },
-    validity: [{ id: "non-positive-close", text: "rows with a close of zero or less", sql: "select count(*)::int as bad from small_deal_prices where close <= 0" }],
-    usedBy: "nothing yet: the deals' forward test (stage D)", source: "the Under $10 wide list and closes_daily (the site's own stores)",
+    tables: ["small_deal_prices", "small_deal_entries"], newest: "select max(day)::text as newest from small_deal_prices", rule: { kind: "sessions", sessions: 3 },
+    validity: [
+      { id: "non-positive-close", text: "rows with a close of zero or less", sql: "select count(*)::int as bad from small_deal_prices where close <= 0" },
+      { id: "entered-without-close", text: "forward entries marked entered with no entry close", sql: "select count(*)::int as bad from small_deal_entries where status = 'entered' and not (entry_close > 0)" },
+    ],
+    usedBy: "the deals' registered forward test (2026-12-14-smalldeals-forward; smalldeals-4: entries in small_deal_entries, migration 0128) and its counts on the Small-company deals tab", source: "the Under $10 wide list, universe_names and closes_daily (the site's own stores)",
     waiting: "starts with the first recorded deal (the deals reader is off: owner decision)",
   },
   {

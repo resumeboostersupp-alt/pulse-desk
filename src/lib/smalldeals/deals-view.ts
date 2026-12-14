@@ -373,3 +373,43 @@ export function companyLine(rows: readonly DealRow[]): string | null {
   const newest = rows.reduce((a, b) => (b.filed > a ? b.filed : a), rows[0].filed);
   return `${rows.length} ${rows.length === 1 ? "deal" : "deals"} on file (${parts.join(", ")}), newest filed ${dayShort(newest) ?? newest}.`;
 }
+
+// ---------------------------------------------------------------- empty sections and the company block (smalldeals-4)
+
+const LIST_NOUN: Record<DealList, string> = { strategic: "strategic deal", partnership: "partnership or new-market agreement", financing: "financing deal", other: "insider or other filing" };
+
+/**
+ * Why a list has no row (tabs3 leftover, 2026-12-14: the page kept the heading of an empty list and says why, instead of
+ * dropping it). `shown` is the list's rows before filters; filtered lists keep their own "matches these filters" line.
+ */
+export function emptyListWhy(list: DealList, s: DealsStatus, rowsInList: number, filtered: boolean): string {
+  if (rowsInList > 0 && filtered) return `No ${LIST_NOUN[list]} matches these filters.`;
+  const reach = s.oldest ? `The reader has checked ${(s.checked + s.stored).toLocaleString("en-US")} filings back to ${s.oldest}` : "The reader has not checked a filing yet";
+  if (s.stored === 0) {
+    if (s.pauseLifts) return `Empty for now: no deal is stored yet, because SEC reads are paused until ${at(s.pauseLifts)}. Reading goes on after that.`;
+    if (!s.mainOn) return "Empty for now: no deal is stored yet, because the deal reader is off.";
+    return `Empty for now: no deal is stored yet. ${reach}; the year's backfill goes back to ${s.since}.`;
+  }
+  return `No ${LIST_NOUN[list]} among the ${s.stored.toLocaleString("en-US")} deals stored so far. ${reach}${s.pauseLifts ? `; SEC reads are paused until ${at(s.pauseLifts)}` : ""}.`;
+}
+
+/** What the company page knows about one company's filings, for its Deals block when no deal is stored. */
+export type CompanyDealsState = {
+  /** The company's price is in the band ($0.01 to $5) on the newest Under $10 list. */
+  inBand: boolean;
+  /** Its filing list is stored (sec_filings). */
+  listRead: boolean;
+  /** Its filings the reader checked and did not keep, and the oldest filing day checked. */
+  checked: number;
+  oldest: string | null;
+  status: Pick<DealsStatus, "mainOn" | "pauseLifts" | "since">;
+};
+
+/** The block's sentence when a band company has no stored deal; null outside the band (the block stays away). */
+export function companyEmptyWhy(c: CompanyDealsState): string | null {
+  if (!c.inBand) return null;
+  if (c.checked > 0) return `No deal on file: the reader checked ${c.checked} of its filings${c.oldest ? ` back to ${c.oldest}` : ""} and none was a share sale, a stake or a partnership.`;
+  if (c.status.pauseLifts) return `No deal on file yet: SEC reads are paused until ${at(c.status.pauseLifts)}, and this company's filings have not been read.`;
+  if (!c.status.mainOn) return "No deal on file yet: the deal reader is off, and this company's filings have not been read.";
+  return c.listRead ? `No deal on file yet: its filing list is stored and the reader is working back to ${c.status.since}.` : `No deal on file yet: the reader has not reached this company's filing list.`;
+}

@@ -28,6 +28,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?tiingo=retry-empty                  puts tickers written down as empty or failed back in the queue.
 //   /api/jobs?mode=smalldeals-on|smalldeals-off and mode=smalldeals-sample-on|off switch the small-company deals reader
 //   and its one-off labelling sample (smalldeals/reader.server.ts; both off until the owner decides).
+//   /api/jobs?mode=smalldeals-judge               the deals' registered forward test, judged once at the register's
+//                                                  point (smalldeals-4; smalldeals-backfill.yml once a day; write window)
 //   /api/jobs?mode=smalldeals-run                 the small-deals reader alone for up to 50 s, inside the database's write
 //                                                  window only (smalldeals-backfill.yml); every other half hour once the
 //                                                  12-month backfill is done. Same switch, pause and SEC pace as the step.
@@ -303,6 +305,14 @@ export const Route = createFileRoute("/api/jobs")({
             const run = await runBetsHotJob(sql);
             await (await import("@/lib/net-meter")).flushNetMeter(sql).catch(() => 0);
             return Response.json(run);
+          }
+          if (modeArg === "smalldeals-judge") {
+            // smalldeals-4: the deals' registered forward test is judged here ONCE (kv smalldeals-forward-verdict, never
+            // rewritten), at the register's point; until then it answers "not yet". Store only; write window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, why: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { judgeForward }] = await Promise.all([import("@/lib/db"), import("@/lib/smalldeals/forward.server")]);
+            return Response.json(await judgeForward(await getSql()), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "bets-grade") {
             // The Kalshi and Polymarket grading job alone, up to 50 s, inside the write window only (bets-grade.yml calls it).

@@ -12,8 +12,10 @@
 //                         13Ds of band companies in the last 12 months, picked from sec_filings by accession hash; the
 //                         first 12 KB of text of the main paper and of up to two exhibits kept in kv "smalldeals-sample"
 //                         for hand labelling. About 560 requests once.
-//   "small deal prices"   no outside request: each session's close of every deal stock recorded in the last 200 days (from
-//                         the Under $10 wide list) and of the benchmark funds (from closes_daily) into small_deal_prices.
+//   "small deal prices"   no outside request: each session's close of every deal stock recorded in the last 200 days and
+//                         of every open forward-test entry (from the Under $10 wide list, else universe_names or
+//                         closes_daily) and of the benchmark funds (from closes_daily) into small_deal_prices; first it
+//                         writes the forward test's entries (smalldeals-4, forward.server.ts, small_deal_entries).
 //
 // Every SEC request goes through the site's one SEC helper (contact header; nothing is asked without it), 250 ms apart;
 // a 403 or 429 writes the shared SEC pause and every SEC reader stops for a day. sec.gov refuses the machine this was
@@ -579,32 +581,45 @@ export async function runSmallDealsSample(sql: Sql, until: number, deps: Deps = 
 
 // ---------------------------------------------------------------- prices for the forward test (store reads only)
 
-/** The collector step "small deal prices". */
+/**
+ * The collector step "small deal prices" (store only). smalldeals-4: it first writes the forward test's entries
+ * (forward.server.ts writeEntries), then records the session's close of every deal stock of the last 200 days and of
+ * every open forward entry, from the Under $10 wide list; a stock the wide list no longer carries (it rose past $10 or
+ * left the list) is priced from universe_names or closes_daily, labelled by source; and the benchmark funds.
+ */
 export async function runSmallDealPrices(sql: Sql, deps: { now?: number } = {}): Promise<string> {
   const now = deps.now ?? Date.now();
   const [{ n } = { n: 0 }] = await sql<{ n: number }>`select count(*)::int as n from small_deals`;
   if (!n) return "small deal prices: no deal recorded yet";
+  const fwd = await import("./forward.server.ts");
+  const entriesNote = await fwd.writeEntries(sql, now).catch((e: unknown) => `forward entries failed: ${e instanceof Error ? e.message.slice(0, 120) : "error"}`);
   const { WIDE_VIEW_KEY } = await import("../under10-wide.ts");
   const view = await kvGet<{ day: string; rows: Array<{ s: string; p: number | null }> }>(sql, WIDE_VIEW_KEY);
-  if (!view?.day) return "small deal prices: the Under $10 wide list is not stored";
+  if (!view?.day) return `small deal prices: the Under $10 wide list is not stored; ${entriesNote}`;
   const since = new Date(now - PRICE_DAYS * 86_400_000).toISOString().slice(0, 10);
-  const syms = (await sql<{ symbol: string }>`select distinct symbol from small_deals where filed >= ${since}::date and cls in ('strategic', 'financing', 'insider')`).map((r) => r.symbol);
+  const recent = (await sql<{ symbol: string }>`select distinct symbol from small_deals where filed >= ${since}::date and cls in ('strategic', 'financing', 'insider')`).map((r) => r.symbol);
+  const open = await fwd.openEntrySymbols(sql, now).catch(() => [] as string[]);
+  const syms = [...new Set([...recent, ...open])];
   const price = new Map(view.rows.map((r) => [r.s, r.p]));
   const rows: Array<{ symbol: string; day: string; close: number; source: string }> = [];
+  const missing: string[] = [];
   for (const s of syms) {
     const p = price.get(s);
     if (typeof p === "number" && Number.isFinite(p) && p > 0) rows.push({ symbol: s, day: view.day, close: p, source: "under10-wide" });
+    else missing.push(s);
   }
+  const fallback = await fwd.fallbackCloses(sql, missing, view.day).catch(() => [] as Array<{ symbol: string; day: string; close: number; source: string }>);
+  rows.push(...fallback);
   const funds = await sql<{ symbol: string; close: number }>`
     select symbol, close::float8 as close from closes_daily where day = ${view.day}::date and symbol in (select jsonb_array_elements_text(${JSON.stringify(BENCHMARKS)}::jsonb))`.catch(() => [] as Array<{ symbol: string; close: number }>);
   for (const f of funds) if (Number(f.close) > 0) rows.push({ symbol: f.symbol, day: view.day, close: Number(f.close), source: "closes_daily" });
-  if (!rows.length) return `small deal prices: no close for ${view.day}`;
+  if (!rows.length) return `small deal prices: no close for ${view.day}; ${entriesNote}`;
   const got = await sql.query(
     `insert into small_deal_prices (symbol, day, close, source) select symbol, day, close, source from jsonb_to_recordset($1::jsonb) as x(symbol text, day date, close float8, source text)
      on conflict (symbol, day) do nothing returning symbol`,
     [JSON.stringify(rows)],
   );
-  return `small deal prices: ${(got as unknown[]).length} new closes for ${view.day} (${syms.length} deal stocks, ${funds.length} funds of ${BENCHMARKS.length})`;
+  return `small deal prices: ${(got as unknown[]).length} new closes for ${view.day} (${syms.length} deal stocks, ${funds.length} funds of ${BENCHMARKS.length}; ${fallback.length} priced off the wide list, ${missing.length - fallback.length} with no close); ${entriesNote}`;
 }
 
 // ---------------------------------------------------------------- the job route's own run (smalldeals-3)

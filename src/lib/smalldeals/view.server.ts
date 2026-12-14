@@ -85,7 +85,16 @@ export async function loadSample(sql: Sql): Promise<Sample> {
 /** Rows the tab loads at most (newest first); the counts above say how many are stored in all. */
 export const DEALS_LIMIT = 600;
 
-export type DealsLoad = { counts: Counts; rows: import("./deals-view.ts").DealRow[]; stored: number; limit: number; precision: import("./labels.ts").ClassPrecision[]; labelled: number };
+export type DealsLoad = {
+  counts: Counts;
+  rows: import("./deals-view.ts").DealRow[];
+  stored: number;
+  limit: number;
+  precision: import("./labels.ts").ClassPrecision[];
+  labelled: number;
+  /** The registered forward test (smalldeals-4): counts only until judged; null when its table is not there yet. */
+  forward: import("./forward.server.ts").ForwardLoad | null;
+};
 
 /** Precision per class from the hand labels, and every row of a class that has not earned "firm" shown as "possible". */
 async function earned(sql: Sql): Promise<{ precision: import("./labels.ts").ClassPrecision[]; labelled: number; firmOk: (cls: string) => boolean }> {
@@ -109,7 +118,8 @@ export async function loadDeals(sql: Sql, limit = DEALS_LIMIT): Promise<DealsLoa
   const stored = Object.values(counts.byClass).reduce((a, b) => a + b, 0);
   const e = await earned(sql);
   const rows = raw.map(rowFromDb).filter((r): r is NonNullable<typeof r> => r != null).map((r) => (r.confidence === "firm" && !e.firmOk(r.cls) ? { ...r, confidence: "possible" as const } : r));
-  return { counts, rows, stored, limit, precision: e.precision, labelled: e.labelled };
+  const forward = await (await import("./forward.server.ts")).loadForward(sql).catch(() => null);
+  return { counts, rows, stored, limit, precision: e.precision, labelled: e.labelled, forward };
 }
 
 /** One company's stored deals, newest first, for its market page. */
@@ -121,4 +131,38 @@ export async function loadDealsFor(sql: Sql, symbol: string, limit = 40): Promis
     from small_deals where symbol = ${symbol} order by filed desc, accession limit ${limit}`;
   const e = await earned(sql);
   return raw.map(rowFromDb).filter((r): r is NonNullable<typeof r> => r != null).map((r) => (r.confidence === "firm" && !e.firmOk(r.cls) ? { ...r, confidence: "possible" as const } : r));
+}
+
+/**
+ * The company page's Deals block (smalldeals-4, backlog 12-14): the company's stored deals, and when it has none but is
+ * priced in the band, why (reader off, SEC pause, list not reached, or N filings checked and none was a deal).
+ */
+export async function loadCompanyDeals(sql: Sql, symbol: string): Promise<{ rows: import("./deals-view.ts").DealRow[]; empty: string | null }> {
+  const rows = await loadDealsFor(sql, symbol);
+  if (rows.length) return { rows, empty: null };
+  const { companyEmptyWhy } = await import("./deals-view.ts");
+  const { inBand } = await import("./band.ts");
+  const { WIDE_VIEW_KEY } = await import("../under10-wide.ts");
+  const view = await kvValue<{ day: string; rows: Array<{ s: string; p: number | null }> }>(sql, WIDE_VIEW_KEY);
+  const price = view.value?.rows?.find((r) => r.s === symbol)?.p ?? null;
+  if (!inBand(price)) return { rows, empty: null };
+  const { SEC_TICKERS_KEY, secSymbol, secPausedAt } = await import("../company-fundamentals.server.ts");
+  const tickers = await kvValue<{ map?: Record<string, string> }>(sql, SEC_TICKERS_KEY);
+  const sym = secSymbol(symbol);
+  const cikRaw = sym ? tickers.value?.map?.[sym] : undefined;
+  const cik = cikRaw ? String(Number(cikRaw)) : null;
+  const [list] = cik ? await sql<{ n: number }>`select count(*)::int as n from sec_filings where cik = ${cik}` : [{ n: 0 }];
+  const [checks] = cik ? await sql<{ n: number; oldest: string | null }>`select count(*)::int as n, min(filed)::text as oldest from small_deal_checks where cik = ${cik}` : [{ n: 0, oldest: null }];
+  const { readSwitch } = await import("../history/switches.ts");
+  const mainOn = await readSwitch(sql, "smalldeals").catch(() => false);
+  const paused = await secPausedAt(sql, Date.now()).catch(() => null);
+  const { BACKFILL_DAYS } = await import("./reader.server.ts");
+  const empty = companyEmptyWhy({
+    inBand: true,
+    listRead: Number(list?.n ?? 0) > 0,
+    checked: Number(checks?.n ?? 0),
+    oldest: checks?.oldest ?? null,
+    status: { mainOn, pauseLifts: paused != null ? new Date(paused + 86_400_000).toISOString() : null, since: new Date(Date.now() - BACKFILL_DAYS * 86_400_000).toISOString().slice(0, 10) },
+  });
+  return { rows, empty };
 }
