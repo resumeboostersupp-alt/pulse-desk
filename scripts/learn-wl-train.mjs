@@ -36,6 +36,13 @@ function entryHash() {
 function yahooBars(path, adj = false) {
   let j;
   try { j = JSON.parse(readFileSync(path, "utf8")); } catch { return null; }
+  // Some cache files keep a chart as [day, close] pairs (below-line-swing-yahoo-SPY.json): no volume.
+  if (Array.isArray(j)) {
+    const pairs = j.filter((p) => Array.isArray(p) && typeof p[0] === "string" && p[1] > 0 && Number.isFinite(p[1])).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+    const d = [], c = [];
+    for (const [day, close] of pairs) if (!d.length || day.slice(0, 10) > d[d.length - 1]) { d.push(day.slice(0, 10)); c.push(close); }
+    return d.length ? { d, c: Float64Array.from(c), v: new Float64Array(d.length) } : null;
+  }
   const res = j?.chart?.result?.[0];
   const ts = res?.timestamp, q = res?.indicators?.quote?.[0];
   if (!Array.isArray(ts) || !q?.close) return null;
@@ -90,10 +97,10 @@ function loadPanel() {
     // addenda), adjusted closes where the file has them, else split-adjusted closes.
     for (const f of ["xasset-yahoo-SPY.json", "cheap-stocks-yahoo-SPY.json", "below-line-swing-yahoo-SPY.json"]) {
       spy = yahooBars(`${CACHE}${f}`, true);
-      if (spy) { SPY_SOURCE = `${f} (adjusted closes where the file has them, else split-adjusted closes)`; break; }
+      if (spy) { SPY_SOURCE = `${f} (adjusted closes where the file has them, else its closes as stored)`; break; }
     }
     if (!spy) throw new Error("no SPY chart in the cache");
-    log(`SPY: ${SPY_SOURCE}, ${spy.d.length} sessions`);
+    log(`SPY: ${SPY_SOURCE}, ${spy.d.length} sessions, ${spy.d[0]} to ${spy.d[spy.d.length - 1]}`);
   }
   const master = spy.d;
   const mIdx = new Map(master.map((d, i) => [d, i]));
