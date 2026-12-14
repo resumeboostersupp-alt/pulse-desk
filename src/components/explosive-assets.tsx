@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import type { Quote } from "@/lib/market.functions";
 import { loadFuturesExtraView, loadFxExtraView, type FuturesExtra, type FxExtra } from "@/lib/tab-extras.functions";
+import { withBoardBasis } from "@/lib/tab-extras";
 import { loadExchangeBoard, type ExchangeBoard } from "@/lib/exchange-board.functions";
 import { loadCoinDriverStripView } from "@/lib/crypto-drivers.functions";
 import { loadBreakoutRadarBoard, type RadarLoad } from "@/lib/breakout.functions";
@@ -150,10 +151,10 @@ export function ExplosiveAssets({ board, onOpenCoin, onOpenBoard }: { board: Quo
     const out: AssetRow[] = [];
     if (coins?.rows) out.push(...fromCoins(coins.rows, (strip?.coins as StripLike | undefined) ?? null));
     // Crypto futures are left out: the coins themselves are listed from the exchanges.
-    if (futData?.rows) out.push(...fromExtra(futData.rows, (r) => futuresClass(r.group, r.feed), tested).filter((r) => r.cls !== "coin"));
-    if (fxData?.rows) out.push(...fromExtra(fxData.rows, "currency", null));
+    if (futData?.rows) out.push(...fromExtra(withBoardBasis(futData.rows, board), (r) => futuresClass(r.group, r.feed), tested).filter((r) => r.cls !== "coin"));
+    if (fxData?.rows) out.push(...fromExtra(withBoardBasis(fxData.rows, board), "currency", null));
     return withReadings(out, live?.rows);
-  }, [coins, strip, futData, fxData, tested, live]);
+  }, [coins, strip, futData, fxData, tested, live, board]);
   // Coins the collector does not read get their own Coinbase daily history (the Crypto tab's 6-hour feed): the ones
   // unusual by Coinbase's 30-day figure, most unusual first, at most 40.
   const askHist = useServerFn(loadExplosiveCoinHistories);

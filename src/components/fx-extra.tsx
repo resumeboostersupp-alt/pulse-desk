@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import type { Quote } from "@/lib/market.functions";
 import { loadFxExtraView, type FxExtra as Extra } from "@/lib/tab-extras.functions";
-import { RATE_GAP_NOTE, barBasis, ptsText, rateDateWords } from "@/lib/tab-extras";
+import { RATE_GAP_NOTE, withBoardBasis, ptsText, rateDateWords } from "@/lib/tab-extras";
 import { ExtraTable, SourcesLine, useBoardItems } from "@/components/market-extra";
 import { MorePages, usePagedExtra } from "@/components/extra-pages";
 import { ReadAt } from "@/components/ui/read-at";
@@ -27,8 +27,8 @@ export function FxExtra({ board, onOpen }: { board: Quote[] | null | undefined; 
   const tableRows = useMemo(() => {
     // dataaudit W6 (2026-12-12): that mixed two bases on one row (a bar's close beside the list's change). Each row is
     // now the bars' own close and the bars' own changes; a pair whose bar is over 2% from the live price says so.
-    const live = new Map((board ?? []).filter((q) => q.kind === "fx" && Number.isFinite(q.price) && q.price > 0).map((q) => [q.id, q.price]));
-    return (data?.rows ?? []).map((r) => ({ ...r, changes: barBasis(r.changes, live.get(r.id)) }));
+    // dataaudit4 M14: the board's own day change where the bars jump at their last step (withBoardBasis).
+    return withBoardBasis(data?.rows ?? [], (board ?? []).filter((q) => q.kind === "fx"));
   }, [board, data?.rows]);
   return (
     <section className="mt-4 rounded-xl border border-border bg-surface p-4">

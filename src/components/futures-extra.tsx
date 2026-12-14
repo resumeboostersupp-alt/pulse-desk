@@ -1,7 +1,7 @@
 import { useServerFn } from "@tanstack/react-start";
 import type { Quote } from "@/lib/market.functions";
 import { loadFuturesExtraView, type FuturesExtra as Extra } from "@/lib/tab-extras.functions";
-import { FUTURES_GROUP_ORDER, levelText, pctText, ptsText } from "@/lib/tab-extras";
+import { FUTURES_GROUP_ORDER, levelText, pctText, ptsText, withBoardBasis } from "@/lib/tab-extras";
 import { ExtraTable, SourcesLine, useBoardItems } from "@/components/market-extra";
 import { MorePages, usePagedExtra } from "@/components/extra-pages";
 import { ReadAt } from "@/components/ui/read-at";
@@ -52,7 +52,7 @@ export function FuturesExtra({ board, onOpen }: { board: Quote[] | null | undefi
             Yields: US Treasury par yield curve{data.yields ? `, ${data.yields.value[0]?.date ?? "–"}` : ""}; changes in percentage points over five and twenty-one published days <ReadAt at={data.yields?.at} every="1 hour" />. VIX: its daily close on Yahoo Finance (^VIX){data.vix ? ` of ${data.vix.value.date}` : ""} <ReadAt at={data.vix?.at} every="1 hour" />.
           </p>
           {/* Positioning for every group is in the section below (CFTC TFF and Disaggregated), so the legacy column is not repeated here. */}
-          <ExtraTable rows={data.rows} groups={FUTURES_GROUP_ORDER} hideCot name="futures" onOpen={onOpen ? (r) => onOpen(r.id) : undefined} />
+          <ExtraTable rows={withBoardBasis(data.rows, board)} groups={FUTURES_GROUP_ORDER} hideCot name="futures" onOpen={onOpen ? (r) => onOpen(r.id) : undefined} />
           <MorePages shown={paged.shown} total={paged.total} noun="futures" loading={paged.loading} more={paged.more} all={paged.all} />
           <SourcesLine pricesAt={data.pricesAt} cotAt={data.cotAt} missing={data.missing} hideCot />
         </>
