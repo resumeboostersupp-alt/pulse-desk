@@ -9,6 +9,20 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Data check, round 6: fund flows in millions, finished games at their pre-game price, and deal figures read more carefully",
+    changes: [
+      { kind: "fix", text: "Crypto: the US bitcoin fund flows tile wrote a dollar figure as millions (an outflow of $1.2 billion read as \"$1234000000M\"). It now reads \"−$1,234M\"." },
+      { kind: "fix", text: "Sports: a finished NHL game's line quotes the exchange price locked before the start. It used to quote the newest price, taken during play, so nearly every final read \"favourite won\"." },
+      { kind: "fix", text: "Small-company deals: \"new shares add N%\" is worked out only from a share count dated before the filing (a later reverse split made it read 1000% for 20%). Amounts in other currencies (HK$, C$) are no longer shown as dollars, \"$5M\" and \"$500K\" are read, and an \"up to\" amount is shown as a ceiling, not cash in." },
+      { kind: "fix", text: "Crypto developer activity: a coin whose recent commit count reached the reading limit shows no coding trend, since a capped count against a full one is not a change." },
+      { kind: "fix", text: "Explosive: \"times its usual daily move\" for futures and currencies compares the day with the 20 days before it, not with a spread that already holds the day (a 5x day read about 3.4x)." },
+      { kind: "fix", text: "Short interest: companies listed at home abroad are marked \"US venues only\", because FINRA counts only shares sold short through US brokers. The Options tab's unusual-calls table names the day its rows are from, and says when the reader has stopped." },
+      { kind: "fix", text: "Politicians' trades: each stored price keeps the day it was read, so a split between two reads is applied to the earlier price. One split stored by two sources a day apart is counted once." },
+      { kind: "data", text: "The accuracy check now re-works every volume spike from its own figures: the volume ratio, the move's direction, where the close sat in the day's range, and each kind the spike is filed under." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Under $10 opens on Today's 10; Explosive's rows say what could sink them and what a trade costs",
     changes: [
       { kind: "feature", text: "Under $10 now opens on Today's 10: the ten stocks from $1 to $10 with the strongest 20-day rise, from the one Under $10 rule whose past-data pass still stands after the whole register's correction. Its past record is shown as ranges, with how often its picks fell 30% beside how often they rose 30%, and every row says what could sink it (or that its filings are not read yet), how many dollars trade a day and what buying and selling once costs at that price." },
