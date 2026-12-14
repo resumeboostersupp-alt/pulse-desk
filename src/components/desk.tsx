@@ -31,6 +31,8 @@ import { HistoryTodayLines } from "@/components/history-today";
 import { WhatChangedToday } from "@/components/what-changed";
 import { useServerFn } from "@tanstack/react-start";
 import { sharedLane } from "@/lib/fast-lane";
+import { cryptoArrival } from "@/lib/asset-notes";
+import { SessionLine } from "@/components/ui/session-line";
 import { Activity, ChevronRight, Clock, Gauge, LayoutGrid, Menu, Newspaper, PanelLeftClose, PanelLeftOpen, Pin, RefreshCw, Search, Star, Sun, Target, Wallet, X } from "lucide-react";
 import { AppFooter, GROUP_ICON, HeaderStatus } from "@/components/app-shell";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -1839,7 +1841,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
               tape={tape}
               kind={tab}
               track={trackRow}
-              streamNote={tabStreamNote(board ?? [], tab, streaming)}
+              streamNote={tab === "crypto" ? cryptoArrival(board ?? [], { coinbase: socket === "live", kraken: krakenSocket === "live" }) : tabStreamNote(board ?? [], tab, streaming)}
               streamingFeeds={streaming.yahoo.size ? streaming.yahoo : undefined}
               stockAsOf={sessionDate(board, tab === "crypto" ? "crypto" : tab === "fx" ? "fx" : tab === "futures" ? "futures" : "equity")}
               onOpen={(quote) => {
@@ -3567,6 +3569,8 @@ function PriceBook({
           <p className="mt-1 max-w-3xl text-sm text-muted">
             {loading ? "Loading the latest print for each name…" : `${total} names. ${blurb}`}
           </p>
+          {/* assets2-c: where the US session stands, from the exchange calendar (holidays and half days included). */}
+          {kind === "equity" ? <SessionLine className="mt-1" /> : null}
           {!loading && streamNote ? <p className="mt-1 max-w-3xl text-xs text-muted">{streamNote}</p> : null}
           {!loading && (() => {
             // The lead (tabs upgrade 2026-12-07): up against down and the biggest moves each way, from the rows as they
