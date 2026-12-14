@@ -163,6 +163,7 @@ export const KIND_LINKS: Readonly<Record<string, { pause?: string; steps?: reado
   "sentiment-day": { steps: ["grade sentiment"] },
   "sentiment-v2-day": { steps: ["grade sentiment v2"] },
   "sentiment3-day": { steps: ["grade sentiment3"] },
+  "sentiment4-events": { steps: ["grade sentiment4"] },
   "confluence-day": { steps: ["confluence record"] },
   "m5-range": { steps: ["range record"] },
   "m5-stock-ranges-day": { steps: ["range record"] },

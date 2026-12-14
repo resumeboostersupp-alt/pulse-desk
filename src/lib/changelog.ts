@@ -9,10 +9,12 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
-    title: "Kalshi and Polymarket: coverage mood across all bets",
+    title: "Coverage mood across all bets, and news signals for stocks and coins",
     changes: [
       { kind: "feature", text: "Both exchanges tab: a new \"Coverage mood across bets\" view lists questions where matched coverage leans one way while the price stayed flat or moved the other way today, and questions with far more coverage than their own usual day. Every row says \"not tested yet\" and links its registered test; it is context, never a pick." },
       { kind: "data", text: "Health now warns when the hourly bet stance scoring stops for 6 hours, or when the number of bets with a 3-article coverage mood falls under half its usual." },
+      { kind: "feature", text: "Stocks and Crypto tabs: a \"News signals\" card with a mood index for each market and each stock sector, the names whose news mood moved most in five sessions, and the names with far more stories than their own usual week. Each signal shows its registered test and how many graded sessions it has; all say \"not tested yet\"." },
+      { kind: "data", text: "Two new registered forward tests, written before any data was read: whether news mood ranks the next 5 and 20 sessions of stock returns after costs, and how stocks move in the 1, 5 and 20 sessions after rating, guidance, legal, FDA and contract news. Events are recorded once a session from today." },
     ],
   },
   {
