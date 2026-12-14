@@ -17,6 +17,7 @@ import { squeezeV3History } from "@/lib/squeeze-v3-results";
 import { costLine, wilsonRange } from "@/lib/trade-cost";
 import { AMBER } from "@/components/growth-row";
 import { TodayContextLine, useTodayContext, type ContextRead } from "@/components/today-context-line";
+import { ClosesOnlyFold } from "@/components/explosive-closes-fold";
 import { useSqueezeMap } from "@/components/squeeze-watch";
 import { SymbolCatalystTypeChip } from "@/components/catalyst-id-chips";
 import { CopyNote, useStoredRead } from "@/components/ui/stored-copy";
@@ -236,6 +237,8 @@ export function ExplosiveToday({ onOpen }: { onOpen?: OpenStock }) {
           <p className="mt-1 text-muted">No earlier day's list is stored yet to compare with.</p>
         )}
       </div>
+
+      <ClosesOnlyFold />
 
       <div className="rounded-xl border border-border bg-surface p-3 text-xs" data-testid="today-scorecard">
         <div className="flex flex-wrap items-center gap-2">

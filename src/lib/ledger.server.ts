@@ -1282,6 +1282,9 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     // The Swing tab's "Tightest Bollinger bands" list (bb-squeeze.server.ts, bbsqueeze 2026-12-14): from the store only
     // (the stored closes the ranking reads, marketstack_eod volumes where stored), once per stored session. Descriptive.
     "bb squeeze": async () => (await import("@/lib/bb-squeeze.server")).collectBbSqueeze(sql),
+    // The closes-only big-move version's forward record (register 2026-12-14-explosive-closes-only; explosive-closes.server.ts):
+    // every scanned stock's chance from the stored closes, once per stored session, graded from the same closes. Store only.
+    "explosive closes": async () => (await import("@/lib/explosive-closes.server")).collectExplosiveCloses(sql),
     // Squeeze-v3's forward record (2026-12-08-squeeze-v3-forward), written by "squeeze watch" from 2026-12-09 once its
     // history file is scored; graded 10 sessions later (up 25% / down 25% / which first) through the same Yahoo reader.
     "grade squeeze v3": async (until) => (await import("@/lib/squeeze.server")).gradeSqueezeV3(sql, { budgetMs: Math.max(0, Math.min(10_000, until - Date.now())) }),

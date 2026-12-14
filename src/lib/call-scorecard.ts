@@ -156,6 +156,7 @@ export const KIND_LINKS: Readonly<Record<string, { pause?: string; steps?: reado
   "explosive4-day": { steps: ["grade explosive4"] },
   "explosive-top-day": { steps: ["explosive today"], note: "Graded from the big-move record's own labels once that record is graded (explosive-today.server.ts)." },
   "explosive-spark-day": { steps: ["explosive today"], note: "Graded from the big-move record's own labels once that record is graded (explosive-today.server.ts, register 2026-12-13-explosive-fuel-spark-forward)." },
+  "explosive-closes-day": { steps: ["explosive closes"], note: "Graded from stored closes 10 sessions on (explosive-closes.server.ts, register 2026-12-14-explosive-closes-only)." },
   "under10-setup-day": { steps: ["under10 setup"], note: "Graded at 20 and at 60 sessions from stored closes (under10-setup.server.ts); fully graded after 60." },
   "explosive-board-day": { steps: ["grade explosive board"] },
   "swing-setups-day": { steps: ["grade swing setups"] },

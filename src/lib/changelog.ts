@@ -9,6 +9,19 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Under $10 opens on Today's 10; Explosive's rows say what could sink them and what a trade costs",
+    changes: [
+      { kind: "feature", text: "Under $10 now opens on Today's 10: the ten stocks from $1 to $10 with the strongest 20-day rise, from the one Under $10 rule whose past-data pass still stands after the whole register's correction. Its past record is shown as ranges, with how often its picks fell 30% beside how often they rose 30%, and every row says what could sink it (or that its filings are not read yet), how many dollars trade a day and what buying and selling once costs at that price." },
+      { kind: "feature", text: "Explosive's Today's 10: every row now has a risk line (never blank) and a cost line; the trust note is said once above the ten instead of under every row; a line counts how many of the ten are under $10, have a risk on file, are not yet read for risks, or trade under $1 million a day." },
+      { kind: "feature", text: "Both Today's 10 lists show, under each row, any deal filing stored for the company in the last 30 days and its place on the tightest-Bollinger list. These are facts for context: neither is tested for these lists and neither changes the order." },
+      { kind: "model", text: "Short squeeze watch and Explosive's rows show squeeze v3's chance of a 25% rise within 10 trading days in place of v2's (owner decision 2026-12-14); v3 passed that part of its history test. Very small figures in its method notes now print as plain decimals instead of exponent notation." },
+      { kind: "model", text: "A new version of the big-move chance built from daily closes alone (register 2026-12-14-explosive-closes-only, written down before it was fitted) scores every scanned stock, not only the board's charted shortlist. It is not tested yet: its live record starts with the December 15 close and is judged once at 60 graded sessions. It sits in its own fold on Explosive's Today's 10 and does not replace the tested list." },
+      { kind: "feature", text: "The wide Under $10 list marks warrants, rights and units and can hide them by choice. The weekly forward list's empty \"Since\" cells say why they are empty." },
+      { kind: "fix", text: "The Explosive tab reads the breakout radar's stored view once per load instead of twice, and the Under $10 quarter tables are built only when opened." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Data check, round 5: like-for-like second sources, a time limit on charts, and figures that round to zero",
     changes: [
       { kind: "fix", text: "The accuracy check compared a stock's day change on its ex-dividend day with the raw close before it and called eleven correct figures wrong (ADP, CME, Dick's, Garmin, Williams and others, and one stock after a 1-for-10 reverse split). On an ex-day the exchange measures the change from the close less the dividend, as the board does. The check now does the same." },
