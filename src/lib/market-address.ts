@@ -2,6 +2,8 @@
 // leaves the page without an open market, the fallback now reads the address again before it reaches for SPY, and the
 // address is never rewritten without the market it asked for. Pure: the caller passes the search string and the path.
 
+import { ADDED_FX, INDEX_AND_YIELD_IDS } from "./market-lists.ts";
+
 export type AskedMarket = { id: string; symbol: string; name: string; kind: "equity" | "crypto" | "fx" | "futures"; price: number; change: number };
 
 const ID = /^[A-Za-z0-9.^=_-]{1,24}$/;
@@ -18,15 +20,24 @@ export function askedMarket(search: string, pathname = ""): AskedMarket | null {
   return { id, symbol: params.get("sym") ?? id, name: params.get("n") ?? id, kind: k === "crypto" || k === "fx" || k === "futures" || k === "equity" ? k : kindOfSymbol(id), price: 0, change: 0 };
 }
 
+/** The board's currency-pair ids (no "=X": "EURUSD", "DXY"): the seven majors and every added pair. */
+const FX_BOARD_IDS: ReadonlySet<string> = new Set(["EURUSD", "USDJPY", "GBPUSD", "AUDUSD", "USDCHF", "USDCAD", "NZDUSD", ...ADDED_FX.map((x) => x.id.toUpperCase())]);
+const INDEX_IDS: ReadonlySet<string> = new Set([...INDEX_AND_YIELD_IDS].map((x) => x.toUpperCase()));
+
 /**
- * A market's kind from its symbol's own shape, for an address that does not say (debugall B2): Yahoo's "=F" is a
- * future, "=X" a currency pair, "-USD" a coin; anything else (stocks, funds, "^" indexes) opens as a stock page.
+ * A market's kind from its symbol, for an address that does not say (debugall B2): Yahoo's "=F" is a future, "=X" a
+ * currency pair, "-USD" a coin. A "^" index, a world index or a Treasury yield is filed with the futures, as the
+ * site's own market list files them (market.functions.ts): no company, no earnings (dataaudit2 W2: ^GSPC opened as a
+ * stock, with the stock lead, short interest and a stock range written for it). A board currency id ("EURUSD",
+ * "DXY") is a currency pair. Anything else opens as a stock page.
  */
 export function kindOfSymbol(id: string): AskedMarket["kind"] {
   const s = id.toUpperCase();
   if (s.endsWith("=F")) return "futures";
   if (s.endsWith("=X")) return "fx";
   if (s.endsWith("-USD")) return "crypto";
+  if (s.startsWith("^") || INDEX_IDS.has(s)) return "futures";
+  if (FX_BOARD_IDS.has(s)) return "fx";
   return "equity";
 }
 
