@@ -222,7 +222,7 @@ function Leads({ load }: { load: NonNullable<SmallDealsLoad["load"]> }) {
           ))}
         </ul>
       )}
-      <p className="mt-1 text-xs text-muted">A headline is not a filing: these rows are not read or classed, and leave this list once a filing of the same company from a day before to 30 days after is found.</p>
+      <p className="mt-1 text-xs text-muted">A headline is not a filing, so these rows are not read or classed. Each leaves this list once a filing by the same company is found, from a day before to 30 days after.</p>
     </section>
   );
 }
