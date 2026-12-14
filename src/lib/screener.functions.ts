@@ -86,6 +86,19 @@ export const searchUniverse = createServerFn({ method: "POST" })
     ]);
     const more = coins.filter((c) => !onBoard.has(c.id)).map((c) => ({ id: c.id, symbol: c.symbol, name: c.name, kind: "crypto" as const, group: "Coinbase" }));
     const hits = searchEverything(q, universe.markets, [...BOARD_MARKETS, ...more], directory.rows, 15);
+    // stocks6: an exact symbol from the whole universe (an OTC or foreign listing, "SHEL.L") leads even when the site's
+    // own lists fill the fifteen places with names that merely start with the text.
+    if (hits.length >= 15 && /^[a-z0-9][a-z0-9.\-]{0,23}$/.test(q) && !hits.some((h) => h.s.toLowerCase() === q)) {
+      try {
+        const [{ getSql }, { listingRow }, { VENUE_LABEL }] = await Promise.all([import("@/lib/db"), import("@/lib/universe-wide.server"), import("@/lib/universe-wide")]);
+        const one = await Promise.race([listingRow(await getSql(), q), new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000))]);
+        if (one && !hits.some((h) => h.s.toUpperCase() === one.symbol.toUpperCase())) {
+          return [{ s: one.symbol, n: one.name, sec: VENUE_LABEL[one.venue], ind: one.country && one.country !== "US" ? one.country : "", cap: 0, k: "equity" as const }, ...hits.slice(0, 14)];
+        }
+      } catch {
+        /* the site's own lists only */
+      }
+    }
     if (hits.length >= 15) return hits;
     // Every other stock (marketstack3 b): US OTC markets and foreign exchanges, from the whole-universe store.
     try {

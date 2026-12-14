@@ -17,7 +17,7 @@ test("who is in the universe: US exchanges, US OTC markets, foreign exchanges, e
   assert.equal(universeRow({ symbol: "TCEHY", mic: "OTCM", name: "Tencent ADR", countryCode: "US", us: true, hasEod: true })?.venue, "otc");
   assert.deepEqual(universeRow({ symbol: "SHEL.XLON", mic: "XLON", name: "Shell", countryCode: "gb", us: false, hasEod: true }), { symbol: "SHEL.L", msSymbol: "SHEL.XLON", name: "Shell", mic: "XLON", country: "GB", venue: "foreign", yahoo: "SHEL.L" });
   assert.equal(universeRow({ symbol: "SAP.DE", mic: "XETR", name: "SAP", countryCode: "DE", us: false, hasEod: true })?.yahoo, "SAP.DE");
-  assert.equal(universeRow({ symbol: "700.HK", mic: "XHKG", name: "Tencent", countryCode: "HK", us: false, hasEod: true })?.yahoo, null, "Hong Kong: Yahoo pads to four digits, so Marketstack prices it");
+  assert.equal(universeRow({ symbol: "700.HK", mic: "XHKG", name: "Tencent", countryCode: "HK", us: false, hasEod: true })?.yahoo, "0700.HK", "Hong Kong: Yahoo pads to four digits (stocks6)");
   assert.equal(universeRow({ symbol: "ABC.XBOG", mic: "XBOG", name: "Somewhere", countryCode: "CO", us: false, hasEod: true })?.yahoo, null, "an exchange whose Yahoo suffix is not known");
   assert.equal(universeRow({ symbol: "DEAD", mic: "XNAS", name: "Gone", countryCode: "US", us: true, hasEod: false }), null);
   assert.equal(universeRow({ symbol: "BAD SYMBOL!", mic: "XNAS", name: "", countryCode: "US", us: true, hasEod: true }), null);
@@ -88,12 +88,12 @@ test("a pass: the universe is built, the scans' closes copied, Yahoo asked once 
   await seed(sql);
   const y = yahoo((symbols) => ({ status: 200, body: sparkOf(symbols, { TCEHY: 44.77, "SHEL.L": 25.1 }) }));
   const run = await runUniverse(sql, { until: NOW + 200_000, deps: deps(y) });
-  assert.match(run.note, /universe built: 5 listings \(1 on US exchanges, 2 on US OTC markets, 2 outside the US; 4 in a spelling Yahoo carries\)/);
+  assert.match(run.note, /universe built: 5 listings \(1 on US exchanges, 2 on US OTC markets, 2 outside the US; 5 in a spelling Yahoo carries\)/);
   assert.match(run.note, /1 closes from the nightly scans/);
-  assert.match(run.note, /Yahoo daily read: 3 listings asked, 2 priced, 1 with no answer/);
-  assert.deepEqual(y.calls, [["HEMP", "TCEHY", "SHEL.L"]], "one request; AAPL already had the session's close; Hong Kong is not asked of Yahoo");
+  assert.match(run.note, /Yahoo daily read: 4 listings asked, 2 priced, 2 with no answer/);
+  assert.deepEqual(y.calls, [["HEMP", "TCEHY", "0700.HK", "SHEL.L"]], "one request; AAPL already had the session's close; Hong Kong in Yahoo's four-digit spelling (stocks6)");
   const rows = await sql<{ symbol: string; price: number | null; price_source: string | null; yahoo_tries: number }>`select symbol, price, price_source, yahoo_tries from universe_names order by symbol`;
-  assert.deepEqual(rows.map((r) => [r.symbol, r.price, r.price_source, r.yahoo_tries]), [["700.HK", null, null, 0], ["AAPL", 200, "yahoo-scan", 0], ["HEMP", null, null, 1], ["SHEL.L", 25.1, "yahoo-wide", 0], ["TCEHY", 44.77, "yahoo-wide", 0]]);
+  assert.deepEqual(rows.map((r) => [r.symbol, r.price, r.price_source, r.yahoo_tries]), [["700.HK", null, null, 1], ["AAPL", 200, "yahoo-scan", 0], ["HEMP", null, null, 1], ["SHEL.L", 25.1, "yahoo-wide", 0], ["TCEHY", 44.77, "yahoo-wide", 0]]);
   // Again the same session: nothing is asked twice.
   await runUniverse(sql, { until: NOW + 200_000, deps: deps(y) });
   assert.equal(y.calls.length, 1);
@@ -143,7 +143,7 @@ test("Marketstack's work list takes the whole universe after the site's own list
   await seed(sql);
   const y = yahoo((symbols) => ({ status: 200, body: sparkOf(symbols, { TCEHY: 44.77, "SHEL.L": 25.1 }) }));
   await runUniverse(sql, { until: NOW + 200_000, deps: deps(y) });
-  await sql`update universe_names set yahoo_tries = 3 where symbol = 'HEMP'`;
+  await sql`update universe_names set yahoo_tries = 3 where symbol in ('HEMP', '700.HK')`;
   const asked: string[] = [];
   const ms: MsDeps = {
     fetch: async (url) => {
@@ -185,5 +185,5 @@ test("the budget's rotation counts only listings no free source prices", () => {
   assert.equal(before.catchupNames, 13_000 - before.dailyNames);
   assert.equal(after.catchupNames, 9_000);
   assert.equal(after.catchupEverySessions, Math.ceil((9_000 * 22) / after.lanes.catchup));
-  assert.match(after.plain, /the 9,000 listings no free source prices each day \(US OTC and foreign\) are updated in rotation, each about once every 52 sessions/);
+  assert.match(after.plain, /the 9,000 listings no free source prices each day \(US OTC and foreign\) are updated in rotation, each about once every 11 sessions/);
 });

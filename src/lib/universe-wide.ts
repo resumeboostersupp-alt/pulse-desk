@@ -29,6 +29,37 @@ export const VENUE_LABEL: Record<Venue, string> = { listed: "US exchange", otc: 
 /** Yahoo's suffix for a foreign exchange, where it is the same as Marketstack's version-2 suffix (WORLD_SUFFIX). Hong Kong is left out: Yahoo pads its numbers to four digits. */
 export const YAHOO_SUFFIX: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(WORLD_SUFFIX).filter(([, s]) => s !== "HK"));
 const VERSION2_SUFFIXES = new Set(Object.values(WORLD_SUFFIX));
+/**
+ * Yahoo's suffix by the exchange's MIC code (stocks6, 2026-12-14). The live store had 45,577 of its 45,942 foreign
+ * listings with no Yahoo spelling: only the 19 exchanges in WORLD_SUFFIX had one, so every other exchange's listings
+ * waited on Marketstack's slow rotation. These are Yahoo's own published exchange suffixes. A wrong or uncarried one
+ * costs three misses (one a session), after which the listing goes to Marketstack's rotation as before.
+ * Hong Kong: Yahoo writes the number with four digits ("0700.HK"), see yahooSpelling.
+ */
+export const YAHOO_BY_MIC: Readonly<Record<string, string>> = {
+  // Europe
+  XLON: "L", XETR: "DE", XETRA: "DE", XFRA: "F", XSTU: "SG", XBER: "BE", XMUN: "MU", XDUS: "DU", XHAM: "HM", XHAN: "HA",
+  XPAR: "PA", XAMS: "AS", XBRU: "BR", XLIS: "LS", XMSM: "IR", XDUB: "IR", XSWX: "SW", XVTX: "SW", XMIL: "MI", XMAD: "MC",
+  XSTO: "ST", XCSE: "CO", XOSL: "OL", XHEL: "HE", XICE: "IC", XWBO: "VI", XWAR: "WA", XPRA: "PR", XBUD: "BD", XATH: "AT",
+  XIST: "IS", XTAL: "TL", XRIS: "RG", XLIT: "VS",
+  // Americas
+  XTSE: "TO", XTSX: "V", XCNQ: "CN", BVMF: "SA", XMEX: "MX", XBUE: "BA", XSGO: "SN", XLIM: "LM",
+  // Asia and the Pacific
+  XTKS: "T", XJPX: "T", XHKG: "HK", XSHG: "SS", XSHE: "SZ", XKRX: "KS", XKOS: "KQ", XTAI: "TW", ROCO: "TWO", XNSE: "NS",
+  XBOM: "BO", XASX: "AX", XNZE: "NZ", XSES: "SI", XKLS: "KL", XBKK: "BK", XIDX: "JK", XPHS: "PS",
+  // Middle East and Africa
+  XTAE: "TA", XSAU: "SR", XJSE: "JO", XCAI: "CA", DSMD: "QA",
+};
+/** A foreign listing's Yahoo spelling from its base symbol and Yahoo's suffix; Hong Kong numbers padded to four digits. */
+export function yahooSpelling(base: string, suffix: string): string | null {
+  if (!base || !/^[A-Z0-9][A-Z0-9\-]*$/.test(base)) return null;
+  if (suffix === "HK") {
+    if (!/^\d+$/.test(base)) return null;
+    const digits = base.replace(/^0+/, "") || "0";
+    return `${digits.padStart(4, "0")}.HK`;
+  }
+  return `${base}.${suffix}`;
+}
 
 export type DirTickerRow = { symbol: string; mic: string; name: string; countryCode: string | null; us: boolean; hasEod: boolean | null };
 export type UniverseRow = { symbol: string; msSymbol: string; name: string; mic: string; country: string | null; venue: Venue; yahoo: string | null };
@@ -57,8 +88,9 @@ export function universeRow(t: DirTickerRow): UniverseRow | null {
   const tail = dot > 0 ? raw.slice(dot + 1) : "";
   const suffix = VERSION2_SUFFIXES.has(tail) ? tail : (WORLD_SUFFIX[tail] ?? WORLD_SUFFIX[mic] ?? null);
   const symbol = suffix ? `${base}.${suffix}` : raw;
-  const yahooSuffix = suffix && Object.values(YAHOO_SUFFIX).includes(suffix) ? suffix : null;
-  return { symbol, msSymbol: raw, name, mic, country: t.countryCode ? clean(t.countryCode) : null, venue: "foreign", yahoo: yahooSuffix ? `${base}.${yahooSuffix}` : null };
+  // Yahoo's suffix: by the exchange's MIC first, else the version-2 suffix where Yahoo shares it.
+  const yahooSuffix = YAHOO_BY_MIC[mic] ?? (suffix && Object.values(YAHOO_SUFFIX).includes(suffix) ? suffix : null);
+  return { symbol, msSymbol: raw, name, mic, country: t.countryCode ? clean(t.countryCode) : null, venue: "foreign", yahoo: yahooSuffix ? yahooSpelling(base, yahooSuffix) : null };
 }
 
 /** The whole universe: the site's own US directory first (its rows win a tie), then Marketstack's directory, one row a symbol. */
@@ -138,6 +170,16 @@ export function freshnessText(a: { day: string | null; source: PriceSource | nul
   if (a.source === "marketstack" && !a.shown) return `Marketstack holds a close of ${a.day}; not shown until Marketstack's closes pass their comparison with Yahoo.`;
   const age = a.sessionsOld == null ? "" : a.sessionsOld === 0 ? "the last session's close" : `${a.sessionsOld} session${a.sessionsOld === 1 ? "" : "s"} old`;
   return `Close of ${a.day} (${SOURCE_LABEL[a.source]}${age ? `; ${age}` : ""}).`;
+}
+
+/**
+ * A listing's stored close as text (stocks6): a US listing in dollars; a foreign listing in its own exchange's currency,
+ * which the store does not record, so it carries no "$" (a London close of 25.10 is pence or pounds, never dollars).
+ */
+export function listingPriceText(price: number, venue: Venue): string {
+  const digits = price >= 1 ? 2 : 4;
+  const n = price.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  return venue === "foreign" ? `${n} (local currency)` : `$${n}`;
 }
 
 // ------------------------------------------------------------------ the wider directory's query

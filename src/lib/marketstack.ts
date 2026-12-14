@@ -153,9 +153,11 @@ export type Budget = {
 export const SHARES = {
   /**
    * While the 15-year history is being fetched (marketstack3: history first, done in weeks): the most traded names'
-   * closes and a slow rotation of the rest; history takes everything else (about 80% of the stop).
+   * closes and a rotation of the listings no free source prices; history takes everything else (about 64% of the
+   * stop). stocks6 (owner 2026-12-14, "all of those tickers aren't showing"): the rotation's share went from 4% (194 a
+   * day: each listing about once every 113 sessions once the whole universe is in the work list) to 20%.
    */
-  backfill: { daily: 0.12, catchup: 0.04, history: null },
+  backfill: { daily: 0.12, catchup: 0.2, history: null },
   /** After: the history lane only reads new listings, and everything else goes to fresher closes (the rest of the list in rotation). */
   steady: { daily: 0.58, catchup: null, history: 0.02 },
 } as const;
