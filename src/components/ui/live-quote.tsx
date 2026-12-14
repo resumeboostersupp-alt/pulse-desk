@@ -50,7 +50,8 @@ export function LiveQuote({ id, kind, fallback, digits, className = "", showAge 
 
 /**
  * The header's stream line: "Live: N stocks, M coins streaming · last tick 1 s ago", plus a warning naming any feed
- * that is down and saying its prices fall back to the 15-second poll. `extra` counts the board's own sockets.
+ * that is down or paused (refused this browser) and saying its prices fall back to the 15-second poll, and a plain note
+ * when another tab holds the browser's one Kraken socket. `extra` counts the board's own sockets.
  */
 /** `compact` (the side column, round 2 2026-12-07): the first clause on one line, the rest one tap away; problems stay in view. */
 export function StreamStatusLine({ extra, className = "", compact = false }: { extra?: ExtraLive; className?: string; compact?: boolean }) {
@@ -78,6 +79,9 @@ export function StreamStatusLine({ extra, className = "", compact = false }: { e
         {line.problems.map((p) => (
           <p key={p} className="text-xs text-down">{p}</p>
         ))}
+        {line.notes?.map((p) => (
+          <p key={p} className="text-xs text-muted">{p}</p>
+        ))}
         {line.retryable && <ReconnectButton />}
       </div>
     );
@@ -87,6 +91,9 @@ export function StreamStatusLine({ extra, className = "", compact = false }: { e
       <span className="block font-mono text-xs text-muted">{line.text}</span>
       {line.problems.map((p) => (
         <span key={p} className="block text-xs text-down">{p}</span>
+      ))}
+      {line.notes?.map((p) => (
+        <span key={p} className="block text-xs text-muted">{p}</span>
       ))}
       {line.retryable && <ReconnectButton />}
     </span>

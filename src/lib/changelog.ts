@@ -32,6 +32,14 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-13",
+    title: "Price streams back off from an exchange that refuses them",
+    changes: [
+      { kind: "fix", text: "When an exchange refuses this browser's price stream (Kraken did, after many quick page loads), the site leaves it alone for a while: a minute, then longer each time, up to half an hour. Reloading the page or opening another tab waits out the same pause instead of asking again. The coins it carries keep their 15-second updates meanwhile, and the stream line says \"Live: coins on 15-second updates, stream paused\" with when it is tried next." },
+      { kind: "fix", text: "Only one tab per browser opens the Kraken coin stream. Another tab prices those coins on the 15-second updates and says so; it takes over the stream when the first tab is hidden or closed." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Pages lead somewhere next, and three long pages fit a phone better",
     changes: [
       { kind: "feature", text: "A Related row at the foot of 24 pages that used to end in themselves (Volume spikes, News, Options, Politicians' trades, the Model lists, Buying windows, Swing setups, Dividends, Economy, My desk, Sources, Changelog, Glossary, Track record and others) links to the two to four pages a reader goes to next." },
