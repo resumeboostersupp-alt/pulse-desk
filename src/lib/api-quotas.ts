@@ -27,7 +27,7 @@ export type KeyedSource = {
 
 export const KEYED_SOURCES: readonly KeyedSource[] = [
   { id: "alpha-vantage", name: "Alpha Vantage", env: ["ALPHA_VANTAGE_API_KEY"], hosts: ["www.alphavantage.co"], limit: 25, window: "day", basis: "free key: 25 requests a day" },
-  { id: "gnews", name: "GNews", env: ["GNEWS_API_KEY"], hosts: ["gnews.io"], limit: 100, window: "day", basis: "free plan: 100 requests a day" },
+  { id: "gnews", name: "GNews", env: ["GNEWS_API_KEY"], hosts: ["gnews.io"], limit: 100, window: "day", basis: "free plan: 100 requests a day; the site stops at 90, one shared count for every caller (outside/gnews-quota.ts)" },
   { id: "coingecko", name: "CoinGecko (demo key)", env: ["COINGECKO_DEMO_API_KEY"], hosts: ["api.coingecko.com"], limit: 10_000, window: "month", basis: "demo plan: 10,000 calls a month, 30 a minute" },
   { id: "the-odds-api", name: "The Odds API", env: ["THE_ODDS_API_KEY"], hosts: ["api.the-odds-api.com"], limit: 500, window: "month", basis: "free plan: 500 credits a month (one market, one region = 1 credit); the API's own x-requests-used/remaining when seen" },
   { id: "nass", name: "USDA NASS Quick Stats", env: ["NASS_API_KEY"], hosts: ["quickstats.nass.usda.gov"], limit: null, window: "day", basis: "no published request limit (50,000 rows per query)" },

@@ -1,0 +1,11 @@
+✖ the shared GNews cap is the plan's 100 a day minus a margin of 10 (0.696917ms)
+✖ the headline helper asks nothing when the shared count says no (15.270667ms)
+✖ the bets event search asks nothing when the shared count says no, and says why (822.596583ms)
+✖ both callers spend the same database count: once it is used up, neither asks (547.2455ms)
+ℹ pass 0
+ℹ fail 4
+✖ failing tests:
+✖ the shared GNews cap is the plan's 100 a day minus a margin of 10 (0.696917ms)
+✖ the headline helper asks nothing when the shared count says no (15.270667ms)
+✖ the bets event search asks nothing when the shared count says no, and says why (822.596583ms)
+✖ both callers spend the same database count: once it is used up, neither asks (547.2455ms)

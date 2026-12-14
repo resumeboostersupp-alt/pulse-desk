@@ -19,6 +19,7 @@
 // IMPORTS: relative ".ts" paths and a type-only Sql, so the node test can run this file.
 import type { Sql } from "../db.ts";
 import { ensureEnvAliases } from "../outside/env-alias.ts";
+import { takeGnews, type QuotaTake } from "../outside/gnews-quota.ts";
 import { SITE_NONCOMMERCIAL } from "../site-terms.ts";
 import { bare, norm, profileOf, type EventIn, type Profile } from "./relevance.ts";
 
@@ -141,7 +142,7 @@ async function storeItems(sql: Sql, items: SearchItem[], lane: string, now: numb
 }
 
 export type SearchEvent = EventIn & { venue: string; eventId: string };
-export type SearchDeps = { fetch?: typeof fetch; now?: number; env?: Record<string, string | undefined>; noncommercial?: boolean };
+export type SearchDeps = { fetch?: typeof fetch; now?: number; env?: Record<string, string | undefined>; noncommercial?: boolean; /** The shared GNews count (gnews-quota.ts); default the database quota "gnews". */ quota?: QuotaTake };
 
 /**
  * Step: search GNews for up to two of the given events (already ordered: most traded first, none with an on-question
@@ -172,6 +173,11 @@ export async function searchEvents(sql: Sql, events: readonly SearchEvent[], dep
       if (askedEvents.has(`${e.venue}|${e.eventId}`)) continue;
       const q = searchQueryFor(e);
       if (!q || askedQueries.has(q)) continue;
+      // The site-wide GNews count, shared with the headline helper (gnews-quota.ts), before this step's own row.
+      if (!(await (deps.quota ?? ((t: number) => takeGnews(t, sql)))(now))) {
+        notes.push("the site-wide GNews count for today is used");
+        break;
+      }
       // The row is written BEFORE the request: two instances cannot both spend the same search, and a search that
       // dies still counts against the day.
       const claimed = (await sql.query(`insert into bet_news_asks (source, day, venue, event_id, query) values ('gnews', $1::date, $2, $3, $4) on conflict do nothing returning event_id`, [day, e.venue, e.eventId, q])) as unknown[];

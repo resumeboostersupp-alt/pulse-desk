@@ -19,6 +19,7 @@ import type { MediaItem } from "../bet-media.ts";
 import { aboutQuery } from "./news-feeds.ts";
 import { isoOf, makeGate, openableUrl, plainQuery, type NewsDeps } from "./news-budget.ts";
 import { stampReaderLater } from "../reader-stamp.ts";
+import { takeGnews, type QuotaTake } from "./gnews-quota.ts";
 
 export const GNEWS_ENV = "GNEWS_API_KEY";
 const ENDPOINT = "https://gnews.io/api/v4/search";
@@ -44,7 +45,7 @@ export function parseGnews(body: unknown, query: string, key = ""): MediaItem[] 
 }
 
 /** Recent GNews headlines about a query (last 14 days). Never throws; [] with no key, past the allowance, or on any failure. */
-export async function gnewsHeadlines(query: string, now: number = Date.now(), deps: NewsDeps = {}): Promise<MediaItem[]> {
+export async function gnewsHeadlines(query: string, now: number = Date.now(), deps: NewsDeps & { quota?: QuotaTake } = {}): Promise<MediaItem[]> {
   try {
     ensureEnvAliases();
     const key = ((deps.env ?? process.env)[GNEWS_ENV] ?? "").trim();
@@ -54,6 +55,9 @@ export async function gnewsHeadlines(query: string, now: number = Date.now(), de
     const kept = gate.cached(q, now);
     if (kept) return kept;
     if (!gate.take(now)) return [];
+    // The shared database count for every caller and instance (gnews-quota.ts); the in-memory gate above is this
+    // instance's pace and its fallback when there is no database.
+    if (!(await (deps.quota ?? ((t: number) => takeGnews(t)))(now))) return [];
     const from = new Date(now - 14 * 86_400_000).toISOString().replace(/\.\d{3}Z$/, "Z");
     const p = new URLSearchParams({ q, lang: "en", max: "10", sortby: "publishedAt", from });
     const res = await (deps.fetch ?? fetch)(`${ENDPOINT}?${p.toString()}`, { headers: { Accept: "application/json", "User-Agent": "PulseDesk/1.0", "X-Api-Key": key }, signal: AbortSignal.timeout(8000) });
