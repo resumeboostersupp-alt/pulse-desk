@@ -223,25 +223,62 @@ function Card({ card, paths, reading, onEdge, showVenue }: { card: EventCard; pa
  * is the card's own; pressing the line opens the whole card.
  */
 /** The board's outside-view columns for one event, from its stored row: the figures the board sorts and filters by. */
-function ViewColumns({ row }: { row: ViewRow | undefined }) {
-  if (!row) return <span className="hidden shrink-0 text-[11px] text-muted lg:inline" title="No other venue or stored forecast prices this question, no related question was found elsewhere, and no matched story is stored.">no outside evidence</span>;
+// uiux7 (owner 2026-12-13: "make it enterprise grade"): the event list is one aligned table from lg up: every row puts
+// its outside view, media count, the market's pick, its chance and its day move in the same column, under one header
+// row (EventHead) whose buttons sort where the board can sort. Below lg a row is the title, its facts line and the
+// pick on the right, as before. Figures and words are unchanged; only where they sit.
+export const EVENT_GRID = "lg:grid lg:grid-cols-[minmax(0,1fr)_9rem_6.5rem_minmax(5rem,10rem)_3.5rem_3rem] lg:items-center lg:gap-3";
+
+function OutsideCell({ row }: { row: ViewRow | undefined }) {
+  if (!row) return <span className="text-[11px] text-muted" title="No other venue or stored forecast prices this question, no related question was found elsewhere, and no matched story is stored.">no outside evidence</span>;
   const has = row.chance != null && row.sources > 0;
   const gap = row.gap == null ? null : Math.round(row.gap * 100);
+  if (has)
+    return (
+      <span className={`whitespace-nowrap font-mono tabular-nums ${row.beyond ? "text-primary" : "text-fg"}`} title={`Outside view of "${row.label}": ${Math.round((row.chance ?? 0) * 100)}% from ${row.sources} ${row.sources === 1 ? "source" : "sources"} against the market's ${row.market == null ? "–" : `${Math.round(row.market * 100)}%`}; cost to act ${row.cost == null ? "–" : `${(row.cost * 100).toFixed(1)} points`}${row.spread != null ? `; sources ${(row.spread * 100).toFixed(1)} points apart` : ""}. ${row.beyond ? "The gap is larger than fees and spread." : "The gap is within fees or the sources' spread."} Untested (${OUTSIDE_VIEW_TESTS.forward}).`}>
+        {Math.round((row.chance ?? 0) * 100)}%<span className="text-[11px] text-muted"> · {gap == null ? "–" : `${gap > 0 ? "+" : gap < 0 ? "−" : ""}${Math.abs(gap)}`} · {row.sources} src</span>
+      </span>
+    );
+  if (row.proxies > 0) return <span className="text-[11px] text-muted" title="Only a related question elsewhere (a proxy): shown on the card, never counted as an outside view.">proxy only</span>;
+  return <span className="text-muted">–</span>;
+}
+
+function MediaCell({ row }: { row: ViewRow | undefined }) {
+  if (!row || !(row.coverage7 > 0)) return <span className="text-muted">–</span>;
   return (
-    <span className="hidden shrink-0 items-center gap-1.5 text-[11px] lg:inline-flex">
-      {has ? (
-        <span className={`rounded-full border px-1.5 ${row.beyond ? "border-primary/50 text-primary" : "border-border text-muted"}`} title={`Outside view of "${row.label}": ${Math.round((row.chance ?? 0) * 100)}% from ${row.sources} ${row.sources === 1 ? "source" : "sources"} against the market's ${row.market == null ? "–" : `${Math.round(row.market * 100)}%`}; cost to act ${row.cost == null ? "–" : `${(row.cost * 100).toFixed(1)} points`}${row.spread != null ? `; sources ${(row.spread * 100).toFixed(1)} points apart` : ""}. ${row.beyond ? "The gap is larger than fees and spread." : "The gap is within fees or the sources' spread."} Untested (${OUTSIDE_VIEW_TESTS.forward}).`}>
-          outside {Math.round((row.chance ?? 0) * 100)}% · {gap == null ? "–" : `${gap > 0 ? "+" : gap < 0 ? "−" : ""}${Math.abs(gap)}`} · {row.sources} src
-        </span>
-      ) : row.proxies > 0 ? (
-        <span className="rounded-full border border-border px-1.5 text-muted" title="Only a related question elsewhere (a proxy): shown on the card, never counted as an outside view.">proxy only</span>
-      ) : null}
-      {row.coverage7 > 0 && (
-        <span className="rounded-full border border-border px-1.5 text-muted" title={`${row.coverage7} matched ${row.coverage7 === 1 ? "story" : "stories"} in 7 days. Stance toward "${row.label}", one outlet counted at most twice: ${row.stanceYes} support yes, ${row.stanceNo} support no, ${row.stanceNeutral} neutral (${row.stanceWord}).`}>
-          media {row.stanceYes}y/{row.stanceNo}n · {row.coverage7}
-        </span>
-      )}
+    <span className="whitespace-nowrap font-mono text-[12px] tabular-nums text-muted" title={`${row.coverage7} matched ${row.coverage7 === 1 ? "story" : "stories"} in 7 days. Stance toward "${row.label}", one outlet counted at most twice: ${row.stanceYes} support yes, ${row.stanceNo} support no, ${row.stanceNeutral} neutral (${row.stanceWord}).`}>
+      {row.stanceYes}y/{row.stanceNo}n · {row.coverage7}
     </span>
+  );
+}
+
+/** The header row of the event table (lg and up). A column the board can order by is a pressed/unpressed button. */
+export function EventHead({ sort, onSort }: { sort: ViewSort; onSort: (s: ViewSort) => void }) {
+  const head = (label: string, by: ViewSort | null, align: "left" | "right" = "left") => {
+    const on = by != null && sort === by;
+    const cls = `block w-full truncate ${align === "right" ? "text-right" : "text-left"}`;
+    return (
+      <span className="min-w-0">
+        {by == null ? (
+          <span className={cls}>{label}</span>
+        ) : (
+          <button type="button" aria-pressed={on} onClick={() => onSort(on && by !== "default" ? "default" : by)} title={`Order: ${SORT_WORD[by]}`} className={`${cls} rounded-sm hover:text-fg ${on ? "text-fg" : ""}`}>
+            {label}
+            {on && by !== "default" ? <span aria-hidden="true"> ▼</span> : null}
+          </button>
+        )}
+      </span>
+    );
+  };
+  return (
+    <div role="group" aria-label="Columns; a button orders the events by it" className={`hidden border-b border-border px-3 py-1.5 text-[11px] font-medium uppercase tracking-wider text-muted ${EVENT_GRID} lg:pr-[calc(0.75rem+15px+0.75rem)]`}>
+      {head("Event", "default")}
+      {head("Outside view", "outside", "right")}
+      {head("Media", "coverage", "right")}
+      {head("Market's pick", null)}
+      {head("Chance", null, "right")}
+      {head("Day", null, "right")}
+    </div>
   );
 }
 
@@ -249,7 +286,7 @@ function EventLine({ card, reading, row, showVenue }: { card: EventCard; reading
   const p = card.pick;
   const move = p ? card.outcomes.find((o) => o.label === p.label)?.changeDay : null;
   return (
-    <span className="flex min-w-0 items-center gap-3">
+    <span className={`flex min-w-0 items-center gap-3 ${EVENT_GRID}`}>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium text-fg" title={card.title}>{card.title}</span>
         <span className="flex min-w-0 items-center gap-x-2 text-xs text-muted" suppressHydrationWarning>
@@ -259,20 +296,24 @@ function EventLine({ card, reading, row, showVenue }: { card: EventCard; reading
           </span>
           {card.money.length > 0 && <span className="shrink-0 rounded-full border border-up/50 px-1.5 text-[11px] font-medium text-up" title="A set of bets on this event paid more than it cost at the last check; open the card for the figures."><span aria-hidden="true">● </span>money on the table</span>}
           {card.site.state === "pick" && <span className="shrink-0 rounded-full border border-up/50 px-1.5 text-[11px] font-medium text-up" title="A registered test passed for this kind of question; open the card for the pick and its test.">site pick</span>}
-          <ViewColumns row={row} />
           {reading && <span className="hidden shrink-0 min-[1700px]:inline"><ReadingChip reading={reading} /></span>}
         </span>
       </span>
-      <span className="flex shrink-0 flex-col items-end gap-0.5 sm:flex-row sm:items-baseline sm:gap-2">
+      <span className="hidden min-w-0 text-right text-[13px] lg:block"><OutsideCell row={row} /></span>
+      <span className="hidden min-w-0 text-right lg:block"><MediaCell row={row} /></span>
+      <span className="flex shrink-0 flex-col items-end gap-0.5 sm:flex-row sm:items-baseline sm:gap-2 lg:contents">
         {p ? (
-          <span className="inline-flex items-baseline gap-1.5 whitespace-nowrap" title="The market's pick: the outcome the price puts first. Not an edge.">
-            <span className="max-w-[9rem] truncate text-fg sm:max-w-[11rem]">{p.label}</span>
-            <span className="font-mono text-fg">{pct(p.chance)}</span>
-          </span>
+          <>
+            <span className="max-w-[9rem] truncate text-fg sm:max-w-[11rem] lg:max-w-none" title="The market's pick: the outcome the price puts first. Not an edge.">{p.label}</span>
+            <span className="text-right font-mono tabular-nums text-fg" title="The market's pick: the outcome the price puts first. Not an edge.">{pct(p.chance)}</span>
+          </>
         ) : (
-          <span className="whitespace-nowrap text-muted" title={card.partial?.line || undefined}>{card.partial ? "partial list" : "no price"}</span>
+          <>
+            <span className="whitespace-nowrap text-muted" title={card.partial?.line || undefined}>{card.partial ? "partial list" : "no price"}</span>
+            <span className="hidden lg:block" />
+          </>
         )}
-        <span className={`w-9 text-right font-mono text-xs sm:text-[13px] ${dayTone(move)}`} title="The pick's move over the last day, in points">{move == null ? "–" : fmtSigned(move * 100, 0)}</span>
+        <span className={`w-9 text-right font-mono tabular-nums text-xs sm:text-[13px] lg:w-auto ${dayTone(move)}`} title="The pick's move over the last day, in points">{move == null ? "–" : fmtSigned(move * 100, 0)}</span>
       </span>
     </span>
   );
@@ -481,7 +522,7 @@ export function BetValuePage({ venue, onOpenTests }: { venue: "kalshi" | "polyma
                 <p className="px-1 text-xs text-muted">One line per event: the market&apos;s pick, its chance and its move over the day. Press a line for the whole card; the arrow keys move between events, Esc closes.</p>
                 <RowList
                   label="Events"
-                  columns={2}
+                  head={<EventHead sort={sort} onSort={(by) => { setSort(by); setOffset(0); }} />}
                   rows={board.cards}
                   rowKey={(c) => c.key}
                   title={(c) => c.title}

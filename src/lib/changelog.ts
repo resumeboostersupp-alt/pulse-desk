@@ -9,6 +9,19 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-13",
+    title: "Market pages, Commodities and the bet boards tidied into one professional layout",
+    changes: [
+      { kind: "feature", text: "Every market page (stock, fund, index, coin, currency pair, future) now has the same order: the name and price with its change, age and source, then the chart, then one block of key figures, then the evidence. On a phone the chart now starts about one screen down instead of four." },
+      { kind: "feature", text: "The chart sits right under its time buttons; the trend and swing labels, extra lines and catalyst layers moved under the chart." },
+      { kind: "fix", text: "A market page names its kind in plain words (Stock, Fund, Index, Coin, Currency pair, Future) and a future shows its name beside its symbol. The page title no longer reads its buttons aloud to screen readers." },
+      { kind: "fix", text: "Pages no longer jump down a line when the \"Signals firing\" strip finishes loading." },
+      { kind: "feature", text: "On Kalshi and Polymarket the event list is one aligned table on wide screens: outside view, media, the market's pick, its chance and the day's move each sit in their own column under a header row, and the Outside view and Media headings order the list. A long name no longer runs over the media count." },
+      { kind: "feature", text: "Commodities, Potential shortages: the answer and the count at each level come first; the companies tied to each commodity are now compact tables (last close, value, how the shares moved with it), with each company's basis one press away." },
+      { kind: "fix", text: "The commodity table's sort order is now announced to screen readers, and the Simple or Detailed switch appears once per screen." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Explosive and Under $10: tight ranges tested and dropped as a reason, a report-in-the-window record, catalyst chips, plain reading",
     changes: [
       { kind: "model", text: "Do tight trading ranges before a move help the big-move model? A registered test (2026-12-13-explosive4-contraction-ablation, written down first) re-ran the model's history test with and without its three tight-range inputs. Removing them changed nothing measurable: AUC 0.8613 with them, 0.8593 without; miss score 0.041891 with, 0.041903 without; t 0.26 over 35 dates, and the two halves of the dates disagree. So Today's 10 no longer gives \"bands at their narrowest\" or \"ranges squeezed tight\" as a reason; the method fold says why. The model itself and its list are unchanged." },

@@ -41,45 +41,80 @@ function Flags({ r }: { r: CompanyRow }) {
   return f.length ? <span className="ml-1 text-[11px] text-muted">({f.join("; ")})</span> : null;
 }
 
-function CompanyLine({ r, g, rank }: { r: CompanyRow; g: GroupView; rank: number }) {
+// uiux7 (owner 2026-12-13: "make it enterprise grade"): each side is one compact table (rank, company, role, last
+// close, value, how it moved with the commodity), every figure right-aligned and tabular; the company's basis, filing
+// check and the measured sentences open under its row. Same figures and words as the cards they replace.
+function CompanyRows({ r, g, rank }: { r: CompanyRow; g: GroupView; rank: number }) {
   const s = r.sens;
+  const [open, setOpen] = useState(false);
+  const detailId = `co-${g.id}-${r.ticker}-${r.role}`.replace(/[^A-Za-z0-9_-]/g, "_");
   return (
-    <li className="rounded-lg border border-border px-3 py-2 text-xs">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="min-w-0">
-          <span className="mr-2 font-mono text-muted">{rank}</span>
-          <a href={marketHref(r.ticker)} className="font-mono font-medium">{r.ticker}</a> <span className="text-sm">{r.name}</span>
+    <>
+      <tr className="border-t border-border align-baseline">
+        <td className="py-1.5 pr-2 text-right font-mono tabular-nums text-muted">{rank}</td>
+        <td className="truncate py-1.5 pr-2" title={`${r.ticker} ${r.name}`}>
+          <a href={marketHref(r.ticker)} className="font-mono font-medium">{r.ticker}</a> <span>{r.name}</span>
           <Flags r={r} />
-        </span>
-        <span className="flex flex-wrap items-baseline gap-3 font-mono">
-          <span title={s?.long ? `Last close ${s.long.to}` : "Last close kept"}>{r.sens?.last != null ? `$${r.sens.last.toFixed(2)}` : dash}</span>
-          <span className="text-muted" title="Market value from the site's stock list (date in the method note)">{r.fundOf ? "fund" : capWords(r.capM)}</span>
-          <span title={`Correlation of daily moves with the ${g.series.label}, last ${s?.long?.n ?? 0} sessions`}>
-            moved with it {corrText(s?.long ?? null)}
-          </span>
-        </span>
-      </div>
-      <p className="mt-1">
-        <span className="text-muted">{ROLE_WORD[r.role]}, {PURITY_WORD[r.purity]}:</span> {r.basis}.{" "}
-        <span className="text-muted">{r.filing ? `Checked against its ${r.filing.form} on ${day(r.filing.checked)}.` : "Listed by hand; the company's own filing has not been checked yet."}</span>
-        {r.industry ? <span className="text-muted"> Stock list industry: {r.industry}.</span> : null}
-      </p>
-      <p className="mt-1 text-muted">{sensSentence(g.series.label, s?.long ?? null, r.role)}</p>
-      {s?.short && <p className="text-muted">Last {s.short.n} sessions: correlation {s.short.corr.toFixed(2)}, {fmtSigned(s.short.beta, 2, "%")} on a 1% day.</p>}
-    </li>
+        </td>
+        <td className="hidden truncate py-1.5 pr-2 text-muted sm:table-cell">{ROLE_WORD[r.role]}, {PURITY_WORD[r.purity]}</td>
+        <td className="whitespace-nowrap py-1.5 pl-2 text-right font-mono tabular-nums" title={s?.long ? `Last close ${s.long.to}` : "Last close kept"}>{r.sens?.last != null ? `$${r.sens.last.toFixed(2)}` : dash}</td>
+        <td className="hidden whitespace-nowrap py-1.5 pl-2 text-right font-mono tabular-nums text-muted sm:table-cell" title="Market value from the site's stock list (date in the method note)">{r.fundOf ? "fund" : capWords(r.capM)}</td>
+        <td className="whitespace-nowrap py-1.5 pl-2 text-right font-mono tabular-nums" title={`Correlation of daily moves with the ${g.series.label}, last ${s?.long?.n ?? 0} sessions`}>{corrText(s?.long ?? null)}</td>
+        <td className="hidden whitespace-nowrap py-1.5 pl-2 text-right font-mono tabular-nums text-muted md:table-cell" title={s?.short ? `Last ${s.short.n} sessions: correlation ${s.short.corr.toFixed(2)}, ${fmtSigned(s.short.beta, 2, "%")} on a 1% day.` : undefined}>{s?.short ? s.short.corr.toFixed(2) : dash}</td>
+        <td className="py-1 pl-1 text-right">
+          <button type="button" aria-expanded={open} aria-controls={detailId} onClick={() => setOpen((o) => !o)} className="inline-grid h-8 w-8 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-fg" aria-label={`${open ? "Hide" : "Show"} the basis and figures for ${r.ticker}`}>
+            <span aria-hidden="true" className={`transition-transform ${open ? "rotate-90" : ""}`}>›</span>
+          </button>
+        </td>
+      </tr>
+      {open && (
+        <tr id={detailId}>
+          <td />
+          <td colSpan={7} className="pb-2 pr-2 text-muted">
+            <p className="sm:hidden">{ROLE_WORD[r.role]}, {PURITY_WORD[r.purity]} · {r.fundOf ? "fund" : capWords(r.capM)}</p>
+            <p>
+              <span>{ROLE_WORD[r.role]}, {PURITY_WORD[r.purity]}:</span> <span className="text-fg">{r.basis}.</span>{" "}
+              {r.filing ? `Checked against its ${r.filing.form} on ${day(r.filing.checked)}.` : "Listed by hand; the company's own filing has not been checked yet."}
+              {r.industry ? <> Stock list industry: {r.industry}.</> : null}
+            </p>
+            <p className="mt-1">{sensSentence(g.series.label, s?.long ?? null, r.role)}</p>
+            {s?.short && <p>Last {s.short.n} sessions: correlation {s.short.corr.toFixed(2)}, {fmtSigned(s.short.beta, 2, "%")} on a 1% day.</p>}
+          </td>
+        </tr>
+      )}
+    </>
   );
 }
 
 function Side({ title, rows, g, empty }: { title: string; rows: CompanyRow[]; g: GroupView; empty: string }) {
+  const n = rows[0]?.sens?.long?.n ?? null;
+  const n2 = rows.find((r) => r.sens?.short)?.sens?.short?.n ?? null;
   return (
     <div className="space-y-2">
-      <h5 className="text-sm font-medium">{title}</h5>
+      <h4 className="text-sm font-medium">{title}</h4>
       {rows.length ? (
-        <ol className="space-y-2">
-          {rows.map((r, i) => (
-            <CompanyLine key={`${r.ticker}-${r.role}`} r={r} g={g} rank={i + 1} />
-          ))}
-        </ol>
+        <div className="overflow-x-auto rounded-lg border border-border">
+          <table className="w-full table-fixed text-xs">
+            <caption className="sr-only">{title}</caption>
+            <thead className="bg-surface-2 text-[11px] text-muted">
+              <tr>
+                <th scope="col" className="w-8 py-1.5 pl-2 pr-2 text-right font-normal">#</th>
+                <th scope="col" className="w-[45%] py-1.5 pr-2 text-left font-normal sm:w-[34%]">Company</th>
+                <th scope="col" className="hidden py-1.5 pr-2 text-left font-normal sm:table-cell">Role</th>
+                <th scope="col" className="w-20 py-1.5 pl-2 text-right font-normal sm:w-24">Last close</th>
+                <th scope="col" className="hidden w-24 py-1.5 pl-2 text-right font-normal sm:table-cell">Value</th>
+                <th scope="col" className="w-24 py-1.5 pl-2 text-right font-normal sm:w-28" title={`Correlation of daily moves with the ${g.series.label}${n ? `, last ${n} sessions` : ""}`}>Moved with it{n ? ` (${n})` : ""}</th>
+                <th scope="col" className="hidden w-28 py-1.5 pl-2 text-right font-normal md:table-cell">{n2 ? `Last ${n2} sessions` : "Recent"}</th>
+                <th scope="col" className="w-9 py-1.5 pr-1"><span className="sr-only">Details</span></th>
+              </tr>
+            </thead>
+            <tbody className="[&>tr>td:first-child]:pl-2">
+              {rows.map((r, i) => (
+                <CompanyRows key={`${r.ticker}-${r.role}`} r={r} g={g} rank={i + 1} />
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : (
         <p className="text-xs text-muted">{empty}</p>
       )}
@@ -92,7 +127,7 @@ function GroupBody({ g }: { g: GroupView }) {
   return (
     <div id={`companies-${g.id}`} className="scroll-mt-24 space-y-3">
       <div className="flex flex-wrap items-baseline gap-2">
-        <h4 className="text-base font-semibold">{g.name}</h4>
+        <h3 className="text-base font-semibold">{g.name}</h3>
         <LevelWord level={g.level} />
         <span className="text-[11px] text-muted">measured against the {g.series.label} ({g.series.symbol})</span>
       </div>
@@ -137,7 +172,7 @@ export function CommodityCompaniesBody({ v }: { v: CompaniesView }) {
   return (
     <section id="companies" className="scroll-mt-20 space-y-3 rounded-xl border border-border bg-surface p-4">
       <div>
-        <h3 className="text-base font-semibold">Who has moved with each commodity, and who is hurt</h3>
+        <h2 className="text-base font-semibold">Who has moved with each commodity, and who is hurt</h2>
         <p className="text-xs text-muted">
           Which companies stand to benefit from a shortage: the listed companies tied to each commodity by what they do, and the heavy buyers a higher price costs. Each shows its basis, how much of the business the commodity is, and how its shares have moved with the commodity&apos;s price over the last {v.windows.long} and {v.windows.short} sessions.
         </p>

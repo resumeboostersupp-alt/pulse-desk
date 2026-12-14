@@ -105,6 +105,7 @@ export function RowList<T>({
   label,
   columns = 1,
   className = "",
+  head,
 }: {
   rows: readonly T[];
   rowKey: (row: T) => string;
@@ -115,6 +116,8 @@ export function RowList<T>({
   label: string;
   columns?: 1 | 2;
   className?: string;
+  /** uiux7: a header row drawn inside the list's frame, above the first line (column names, sort buttons). */
+  head?: ReactNode;
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const list = useRef<HTMLUListElement>(null);
@@ -134,7 +137,8 @@ export function RowList<T>({
   }, [open]);
   return (
     <>
-      <ul ref={list} aria-label={label} className={`row-list ${columns === 2 ? "xl:grid xl:grid-cols-2 xl:[&>li]:border-t xl:[&>li:nth-child(-n+2)]:border-t-0 xl:[&>li:nth-child(odd)]:border-r xl:[&>li]:border-border" : ""} ${className}`}>
+      {head ? <div className="row-list-head">{head}</div> : null}
+      <ul ref={list} aria-label={label} className={`row-list ${head ? "row-list--headed" : ""} ${columns === 2 ? "xl:grid xl:grid-cols-2 xl:[&>li]:border-t xl:[&>li:nth-child(-n+2)]:border-t-0 xl:[&>li:nth-child(odd)]:border-r xl:[&>li]:border-border" : ""} ${className}`}>
         {rows.map((r) => {
           const key = rowKey(r);
           return (

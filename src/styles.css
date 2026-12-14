@@ -959,6 +959,23 @@ main tbody > tr:focus-visible {
   background: var(--color-bg);
   overflow: hidden;
 }
+/* uiux7: a list with a header row (column names) shares one frame with it. Header rows are a wide-screen aid: below
+   1024 px a line carries its own labels, so the header is not drawn. */
+.row-list-head {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .row-list-head {
+    display: block;
+    border: 1px solid var(--color-border);
+    border-bottom: 0;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+    background: var(--color-surface);
+  }
+  .row-list--headed {
+    border-radius: 0 0 var(--radius-card) var(--radius-card);
+  }
+}
 .row-list > li + li {
   border-top: 1px solid var(--color-border);
 }

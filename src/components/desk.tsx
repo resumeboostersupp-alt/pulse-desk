@@ -102,6 +102,7 @@ import { GlossaryPage } from "@/components/plain/glossary-page";
 import { HowToRead } from "@/components/plain/plain";
 import { NewHere } from "@/components/plain/new-here";
 import { ReadingModeRoot, ReadingSwitch } from "@/components/plain/reading";
+import { HOW_TO_READ } from "@/lib/plain/how-to-read";
 import { CHANGELOG } from "@/lib/changelog";
 import { BADGE_EVENT, navBadges, nyDay, type AlertsToday } from "@/lib/nav-badges";
 import { ChallengePage } from "@/components/challenge";
@@ -114,6 +115,7 @@ import { ActionBoard } from "@/components/action-board";
 import { MarketCard } from "@/components/market-card";
 import { PriceChart, spanBarsOf, type Span } from "@/components/price-chart";
 import { CATALYST_ONLY_PARAM, CATALYST_PARAM } from "@/lib/chart-catalysts";
+import { marketBlocks, marketKindWord } from "@/lib/market-layout";
 import { KeyStats, RelatedTickers, TickerPrice, TickerStrip, compareIdOf, profileFlags, useCompareBars, useTickerProfile } from "@/components/ticker-header";
 import { DaySpark } from "@/components/day-spark";
 import { CoinDesk } from "@/components/coin-desk";
@@ -1249,6 +1251,8 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
   const chartFlags = useMemo(() => [...newsFlags, ...profileFlags(tickerProfile)], [newsFlags, tickerProfile]);
   /** The open market is a listed fund (Yahoo's chart answer says ETF): the company-only cards are skipped for it. */
   const fundHere = selected?.kind === "equity" && (seriesHere?.meta?.type ?? "").toUpperCase() === "ETF";
+  // uiux7: a market opened from a link carries its symbol as its name ("CL=F"); the board knows the real one.
+  const nameHere = selected ? (selected.name && selected.name !== selected.symbol ? selected.name : (board?.find((q) => q.id === selected.id)?.name ?? selected.name)) : "";
 
   const needle = quoteQuery.trim().toLowerCase();
   const shownQuotes = (board ?? []).filter((quote) => !needle || quote.symbol.toLowerCase().includes(needle) || quote.name.toLowerCase().includes(needle));
@@ -1704,7 +1708,9 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
             </div>
             <HeaderStatus checkedAt={checkedAt} streaming={liveIds.length} connecting={!liveIds.length && stocksOpen && tape !== "down"} health={health} feedTotal={feedTotal} />
             <span className="hidden sm:block"><HealthDot onOpen={() => pickEntry({ tab: "report", anchor: "daily-check" })} /></span>
-            <ReadingSwitch className="hidden xl:inline-flex" />
+            {/* uiux7: one Simple / Detailed switch per screen. A tab with a "How to read" strip has the switch there (in
+                view on a phone too); only a tab without one keeps it in the top bar. */}
+            {!(tab in HOW_TO_READ) && <ReadingSwitch className="hidden xl:inline-flex" />}
             <DensityToggle />
             <button type="button" onClick={() => void refresh()} aria-label="Refresh every feed" title="Refresh every feed" className="hidden h-9 w-9 shrink-0 place-items-center rounded-md border border-border bg-surface text-muted hover:border-border-strong hover:text-fg sm:grid">
               <RefreshCw size={15} className={busy ? "animate-spin" : ""} />
@@ -1747,7 +1753,9 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
           <PageHeader title={NAV.flatMap((group) => group.items).find((item) => item.id === tab)?.label ?? ""} what={DESK_HEADED[tab]} />
         )}
         {isStripTab(tab) && (tab !== "markets" || selected) ? (
-          <Suspense fallback={null}>
+          // uiux7: the strip's code loads late; the same closed line holds its place so the page under it does not jump
+          // (the page body moved 44 px down at about 1.2 s on a market page, layout shift 0.31 on SPY).
+          <Suspense fallback={<section aria-label="Signals firing" className="card mb-4"><Fold summary="Signals firing on this page (–)" hint="reading…"><span /></Fold></section>}>
             <SignalsStrip
               tab={tab}
               symbols={tab === "markets" && selected ? [selected.symbol] : tab === "equity" || tab === "futures" || tab === "crypto" || tab === "fx" ? stripSymbols : null}
@@ -2077,132 +2085,190 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
               {!selected && <p className="text-sm text-muted">Pick a market.</p>}
               {selected && (
                 <>
-                  <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-                    <div>
-                      <p className="text-xs uppercase tracking-wider text-muted">{selected.kind}</p>
-                      <h1 className="text-2xl font-semibold tracking-tight">
-                        {selected.symbol}
-                        {fundLabel(selected.symbol, selected.name).toUpperCase() !== selected.symbol.toUpperCase() && <span className="ml-2 text-base font-normal text-muted">{fundLabel(selected.symbol, selected.name)}</span>}
-                        <button
-                          type="button"
-                          onClick={() => toggleWatch(selected)}
-                          aria-pressed={watch.some((item) => item.id === selected.id)}
-                          aria-label={watch.some((item) => item.id === selected.id) ? "Remove from watchlist" : "Add to watchlist"}
-                          title={watch.some((item) => item.id === selected.id) ? "Remove from watchlist" : "Add to watchlist"}
-                          className="ml-1 inline-grid h-11 w-11 place-items-center align-middle text-muted hover:text-primary sm:ml-2 sm:h-auto sm:w-auto"
-                        >
-                          <Star size={18} className={watch.some((item) => item.id === selected.id) ? "fill-primary text-primary" : ""} />
-                        </button>
-                        {holdings.some((h) => h.id === selected.id) ? (
-                          <button type="button" onClick={() => setTab("holdings")} className="ml-1 inline-flex min-h-11 items-center rounded-full border border-up/50 px-3 align-middle sm:ml-3 sm:min-h-0 sm:px-2.5 sm:py-0.5 text-xs font-normal text-up hover:bg-surface-2">
-                            In your holdings →
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled={headPrice == null}
-                            onClick={() => {
-                              if (headPrice != null) addHolding(selected, headPrice);
-                              setTab("holdings");
-                            }}
-                            title="Adds it to your holdings at the current price. You can correct the price you paid there."
-                            className="ml-1 inline-flex min-h-11 items-center rounded-full border border-border px-3 align-middle text-xs sm:ml-3 sm:min-h-0 sm:px-2.5 sm:py-0.5 font-normal text-muted hover:border-primary hover:text-primary disabled:opacity-50"
-                          >
-                            I hold this
-                          </button>
+                  {/* uiux7: one fixed order for every market page (src/lib/market-layout.ts): header, facts, chart, key
+                      figures, the up-or-down line, then the evidence blocks; the sub-tabs close the page. */}
+                  {marketBlocks(selected.kind, { fund: fundHere }).map((block) => (
+                    <Fragment key={block}>
+                      {block === "header" ? (
+                        <>
+                        <div className="mb-3 flex flex-wrap items-start justify-between gap-x-4 gap-y-2" data-market-header>
+                          <div className="min-w-0">
+                            <p className="t-label text-muted">{marketKindWord(selected.kind, { symbol: selected.symbol, fund: fundHere })}</p>
+                            <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
+                              <h1 data-market-h1 className="text-2xl font-semibold tracking-tight">
+                                {selected.symbol}
+                                {fundLabel(selected.symbol, nameHere).toUpperCase() !== selected.symbol.toUpperCase() && <span className="ml-2 text-base font-normal text-muted">{fundLabel(selected.symbol, nameHere)}</span>}
+                              </h1>
+                              <button
+                                type="button"
+                                onClick={() => toggleWatch(selected)}
+                                aria-pressed={watch.some((item) => item.id === selected.id)}
+                                aria-label={watch.some((item) => item.id === selected.id) ? "Remove from watchlist" : "Add to watchlist"}
+                                title={watch.some((item) => item.id === selected.id) ? "Remove from watchlist" : "Add to watchlist"}
+                                className="ml-1 inline-grid h-11 w-11 place-items-center align-middle text-muted hover:text-primary sm:ml-2 sm:h-auto sm:w-auto"
+                              >
+                                <Star size={18} className={watch.some((item) => item.id === selected.id) ? "fill-primary text-primary" : ""} />
+                              </button>
+                              {holdings.some((h) => h.id === selected.id) ? (
+                                <button type="button" onClick={() => setTab("holdings")} className="ml-1 inline-flex min-h-11 items-center rounded-full border border-up/50 px-3 align-middle sm:ml-3 sm:min-h-0 sm:px-2.5 sm:py-0.5 text-xs font-normal text-up hover:bg-surface-2">
+                                  In your holdings →
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={headPrice == null}
+                                  onClick={() => {
+                                    if (headPrice != null) addHolding(selected, headPrice);
+                                    setTab("holdings");
+                                  }}
+                                  title="Adds it to your holdings at the current price. You can correct the price you paid there."
+                                  className="ml-1 inline-flex min-h-11 items-center rounded-full border border-border px-3 align-middle text-xs sm:ml-3 sm:min-h-0 sm:px-2.5 sm:py-0.5 font-normal text-muted hover:border-primary hover:text-primary disabled:opacity-50"
+                                >
+                                  I hold this
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                          <TickerPrice market={selected} fallback={{ price: headPrice, asOf: headPrint?.asOf ?? null }} change={headPrice != null ? headChange : null} lastClose={seriesHere?.bars.at(-1)?.c ?? null} />
+                        </div>
+                        {/* dataaudit M27: an id no source knows drew a page of dashes and "Upstream 404". */}
+                        {seriesError && /\b404\b/.test(seriesError) && !seriesHere && !board?.some((q) => q.id === selected.id) && (
+                          <p className="mt-2 rounded-md border border-border bg-surface-2 px-3 py-2 text-sm">
+                            No market called <span className="font-mono">{selected.id}</span> was found: no source has prices for it, so the figures below are empty. Check the symbol, or use the search to find the market (a currency pair is written EURUSD).
+                          </p>
                         )}
-                      </h1>
-                    </div>
-                    <TickerPrice market={selected} fallback={{ price: headPrice, asOf: headPrint?.asOf ?? null }} change={headPrice != null ? headChange : null} lastClose={seriesHere?.bars.at(-1)?.c ?? null} />
-                  </div>
-                  {/* dataaudit M27: an id no source knows drew a page of dashes and "Upstream 404". */}
-                  {seriesError && /\b404\b/.test(seriesError) && !seriesHere && !board?.some((q) => q.id === selected.id) && (
-                    <p className="mt-2 rounded-md border border-border bg-surface-2 px-3 py-2 text-sm">
-                      No market called <span className="font-mono">{selected.id}</span> was found: no source has prices for it, so the figures below are empty. Check the symbol, or use the search to find the market (a currency pair is written EURUSD).
-                    </p>
-                  )}
-                  <TickerStrip
-                    market={selected}
-                    bars={seriesHere?.bars ?? []}
-                    meta={seriesHere?.meta}
-                    livePrice={livePrice}
-                    liveAt={headPrint?.asOf ?? null}
-                    profile={tickerProfile}
-                    compare={compare?.id ?? null}
-                    onCompare={(typed) => {
-                      const id = typed ? compareIdOf(typed, selected.kind) : null;
-                      setCompare(id && id !== selected.id ? { id, kind: selected.kind } : null);
-                    }}
-                    compareState={compareSeries}
-                  />
-                  {/* Where the price sits in its own year and against its averages: arithmetic on the loaded daily closes, not a signal. */}
-                  <dl className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border text-xs sm:grid-cols-3">
-                    {([
-                      [`${stats ? yearWindowLabel(stats.sessions, statYear, statUnit) : "52-week"} high (closes)`, stats ? fmt(stats.high, stats.high < 20 ? 4 : 2) : "–", stats ? `${signedPct(stats.fromHigh)} from it${stats.highDay !== "now" ? ` · ${stats.highDay}` : " · today"}` : "", "The highest daily close of the past year, and how far the price is below it."],
-                      [`${stats ? yearWindowLabel(stats.sessions, statYear, statUnit) : "52-week"} low (closes)`, stats ? fmt(stats.low, stats.low < 20 ? 4 : 2) : "–", stats ? `${signedPct(stats.fromLow)} above it${stats.lowDay !== "now" ? ` · ${stats.lowDay}` : " · today"}` : "", "The lowest daily close of the past year, and how far the price is above it."],
-                      ["Against its 20-day average", signedPct(stats?.vs20), "average close", "How far the price is above (+) or below (−) the average close of the last 20 sessions."],
-                      ["Against its 50-day average", signedPct(stats?.vs50), "average close", "How far the price is above (+) or below (−) the average close of the last 50 sessions."],
-                      ["Against its 200-day average", signedPct(stats?.vs200), "average close", "How far the price is above (+) or below (−) the average close of the last 200 sessions."],
-                      ["Typical daily swing", stats?.atr != null ? `${(stats.atr * 100).toFixed(2)}%` : "–", stats?.atr != null && stats.last > 0 ? `about ${fmt(stats.atr * stats.last, stats.last < 20 ? 4 : 2)} a day` : "typical daily range", "The average true range over 14 days (ATR): how much the price usually moves in a day."],
-                    ] as const).map(([label, value, note, hover]) => (
-                      <div key={label} className="min-w-0 bg-surface px-3 py-2" title={hover}>
-                        <dt className="text-[11px] uppercase tracking-wider text-muted">{label}</dt>
-                        <dd className="font-mono text-sm">{value}</dd>
-                        <dd className="truncate text-[11px] text-muted">{note}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                  {stats && (
-                    <p className="-mt-2 mb-4 text-[11px] text-muted">
-                      From {stats.sessions < statYear ? `${stats.sessions} ${statUnit}s (less than a year of history)` : `the last ${statYear} daily closes`} to {stats.day}{livePrice != null ? ", measured from the live price" : ""}. Descriptions only; none of these is a tested signal.
-                    </p>
-                  )}
+                        </>
+                      ) : block === "facts" ? (
+                        <TickerStrip
+                          part="facts"
+                          market={selected}
+                          bars={seriesHere?.bars ?? []}
+                          meta={seriesHere?.meta}
+                          livePrice={livePrice}
+                          liveAt={headPrint?.asOf ?? null}
+                          profile={tickerProfile}
+                          compare={compare?.id ?? null}
+                          onCompare={(typed) => {
+                            const id = typed ? compareIdOf(typed, selected.kind) : null;
+                            setCompare(id && id !== selected.id ? { id, kind: selected.kind } : null);
+                          }}
+                          compareState={compareSeries}
+                        />
+                      ) : block === "chart" ? (
+                        <div className="mb-4">
+                          <PriceChart
+                            bars={series && series.id === selected.id ? series.bars : []}
+                            symbol={selected.symbol}
+                            kind={selected.kind}
+                            span={span}
+                            onSpan={setSpan}
+                            benchBars={benchBars}
+                            benchName={benchName}
+                            benchLabel={seriesHere?.kind === "crypto" ? "BTC" : "SPY"}
+                            events={series && series.id === selected.id ? series.events : null}
+                            loading={loadingSeries}
+                            error={seriesError}
+                            market={{ id: selected.id, feed: selected.feed }}
+                            windowZone={windowZone && windowZone.id === selected.id ? windowZone.zone : null}
+                            newsFlags={chartFlags}
+                            compare={compare && compareSeries.bars ? { bars: compareSeries.bars, label: compare.id } : null}
+                          />
+                          {series && series.id === selected.id && <p className="mt-1 font-mono text-xs text-muted">Price: <PriceAt asOf={board?.find((q) => q.id === selected.id)?.asOf ?? series.asOf} kind={selected.kind} symbol={selected.id} />{series.timezone ? ` · exchange time zone ${series.timezone}` : ""}{series.badPrints ? ` · ${series.badPrints} bad print${series.badPrints === 1 ? "" : "s"} left out of the history` : ""}{series.unconfirmed?.length ? <span className="text-primary" title="A move of more than 40% in a day with no split or dividend on record is held as unconfirmed until a second read of the source gives the same close."> · unconfirmed: {series.unconfirmed.map((u) => `${new Date(u.t).toISOString().slice(0, 10)} ${u.move > 0 ? "+" : ""}${Math.round(u.move * 100)}%`).join(", ")} (waiting for a second read to agree)</span> : null}</p>}
+                          {relWindow && (
+                            <p className="mt-1 font-mono text-xs text-muted">
+                              Over this window: {selected.symbol} {signedPct(relWindow.own)}, {benchName} {signedPct(relWindow.bench)}. A description, not a tested signal.
+                            </p>
+                          )}
+                        </div>
+                      ) : block === "figures" ? (
+                        <section aria-label="Key figures" className="mb-4 space-y-2" data-market-figures>
+                          <TickerStrip
+                            part="cells"
+                            market={selected}
+                            bars={seriesHere?.bars ?? []}
+                            meta={seriesHere?.meta}
+                            livePrice={livePrice}
+                            liveAt={headPrint?.asOf ?? null}
+                            profile={tickerProfile}
+                            compare={compare?.id ?? null}
+                            onCompare={(typed) => {
+                              const id = typed ? compareIdOf(typed, selected.kind) : null;
+                              setCompare(id && id !== selected.id ? { id, kind: selected.kind } : null);
+                            }}
+                            compareState={compareSeries}
+                          />
+                          {/* Where the price sits in its own year and against its averages: arithmetic on the loaded daily closes, not a signal. */}
+                          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border text-xs sm:grid-cols-3">
+                            {([
+                              [`${stats ? yearWindowLabel(stats.sessions, statYear, statUnit) : "52-week"} high (closes)`, stats ? fmt(stats.high, stats.high < 20 ? 4 : 2) : "–", stats ? `${signedPct(stats.fromHigh)} from it${stats.highDay !== "now" ? ` · ${stats.highDay}` : " · today"}` : "", "The highest daily close of the past year, and how far the price is below it."],
+                              [`${stats ? yearWindowLabel(stats.sessions, statYear, statUnit) : "52-week"} low (closes)`, stats ? fmt(stats.low, stats.low < 20 ? 4 : 2) : "–", stats ? `${signedPct(stats.fromLow)} above it${stats.lowDay !== "now" ? ` · ${stats.lowDay}` : " · today"}` : "", "The lowest daily close of the past year, and how far the price is above it."],
+                              ["Against its 20-day average", signedPct(stats?.vs20), "average close", "How far the price is above (+) or below (−) the average close of the last 20 sessions."],
+                              ["Against its 50-day average", signedPct(stats?.vs50), "average close", "How far the price is above (+) or below (−) the average close of the last 50 sessions."],
+                              ["Against its 200-day average", signedPct(stats?.vs200), "average close", "How far the price is above (+) or below (−) the average close of the last 200 sessions."],
+                              ["Typical daily swing", stats?.atr != null ? `${(stats.atr * 100).toFixed(2)}%` : "–", stats?.atr != null && stats.last > 0 ? `about ${fmt(stats.atr * stats.last, stats.last < 20 ? 4 : 2)} a day` : "typical daily range", "The average true range over 14 days (ATR): how much the price usually moves in a day."],
+                            ] as const).map(([label, value, note, hover]) => (
+                              <div key={label} className="min-w-0 bg-surface px-3 py-2" title={hover}>
+                                <dt className="text-[11px] uppercase tracking-wider text-muted">{label}</dt>
+                                <dd className="font-mono text-sm">{value}</dd>
+                                <dd className="truncate text-[11px] text-muted">{note}</dd>
+                              </div>
+                            ))}
+                          </dl>
+                          {stats && (
+                            <p className="text-[11px] text-muted">
+                              From {stats.sessions < statYear ? `${stats.sessions} ${statUnit}s (less than a year of history)` : `the last ${statYear} daily closes`} to {stats.day}{livePrice != null ? ", measured from the live price" : ""}. Descriptions only; none of these is a tested signal.
+                            </p>
+                          )}
 
-                  <div className="mb-4">
-                    <PriceChart
-                      bars={series && series.id === selected.id ? series.bars : []}
-                      symbol={selected.symbol}
-                      kind={selected.kind}
-                      span={span}
-                      onSpan={setSpan}
-                      benchBars={benchBars}
-                      benchName={benchName}
-                      benchLabel={seriesHere?.kind === "crypto" ? "BTC" : "SPY"}
-                      events={series && series.id === selected.id ? series.events : null}
-                      loading={loadingSeries}
-                      error={seriesError}
-                      market={{ id: selected.id, feed: selected.feed }}
-                      windowZone={windowZone && windowZone.id === selected.id ? windowZone.zone : null}
-                      newsFlags={chartFlags}
-                      compare={compare && compareSeries.bars ? { bars: compareSeries.bars, label: compare.id } : null}
-                    />
-                    {series && series.id === selected.id && <p className="mt-1 font-mono text-xs text-muted">Price: <PriceAt asOf={board?.find((q) => q.id === selected.id)?.asOf ?? series.asOf} kind={selected.kind} symbol={selected.id} />{series.timezone ? ` · exchange time zone ${series.timezone}` : ""}{series.badPrints ? ` · ${series.badPrints} bad print${series.badPrints === 1 ? "" : "s"} left out of the history` : ""}{series.unconfirmed?.length ? <span className="text-primary" title="A move of more than 40% in a day with no split or dividend on record is held as unconfirmed until a second read of the source gives the same close."> · unconfirmed: {series.unconfirmed.map((u) => `${new Date(u.t).toISOString().slice(0, 10)} ${u.move > 0 ? "+" : ""}${Math.round(u.move * 100)}%`).join(", ")} (waiting for a second read to agree)</span> : null}</p>}
-                    {relWindow && (
-                      <p className="mt-1 font-mono text-xs text-muted">
-                        Over this window: {selected.symbol} {signedPct(relWindow.own)}, {benchName} {signedPct(relWindow.bench)}. A description, not a tested signal.
-                      </p>
-                    )}
-                  </div>
-                  <div className="mb-4">
-                    <KeyStats market={selected} price={headPrice} isFund={(seriesHere?.meta?.type ?? "").toUpperCase() === "ETF"} />
-                  </div>
-                  {/* models5 stage B: "Where prices are heading" (direction only from a passed test, the conformal range of stage A, the swing forecast, the market state). */}
-                  {selected.kind === "equity" && !fundHere && (
-                    <div className="mb-4">
-                      <Suspense fallback={null}><HeadingBlock symbol={selected.symbol} /></Suspense>
-                    </div>
-                  )}
-                  {/* under10all: the growth card's top line and one line of figures, visible without changing tab (stocks only; a fund has no revenue). */}
-                  {selected.kind === "equity" && !fundHere && (
-                    <div className="mb-4">
-                      <Suspense fallback={null}><GrowthCardSummary symbol={selected.symbol} name={selected.name} /></Suspense>
-                    </div>
-                  )}
-                  {selected.kind === "equity" && tickerProfile && (tickerProfile.peers.length > 0 || tickerProfile.sectorFund) && (
-                    <div className="mb-4">
-                      <RelatedTickers profile={tickerProfile} onOpen={(m) => openMarket({ ...m, price: 0, change: 0 })} />
-                    </div>
-                  )}
+                          <div>
+                            <KeyStats market={selected} price={headPrice} isFund={(seriesHere?.meta?.type ?? "").toUpperCase() === "ETF"} />
+                          </div>
+                        </section>
+                      ) : block === "lead" ? (
+                        <TickerStrip
+                          part="lead"
+                          market={selected}
+                          bars={seriesHere?.bars ?? []}
+                          meta={seriesHere?.meta}
+                          livePrice={livePrice}
+                          liveAt={headPrint?.asOf ?? null}
+                          profile={tickerProfile}
+                          compare={compare?.id ?? null}
+                          onCompare={(typed) => {
+                            const id = typed ? compareIdOf(typed, selected.kind) : null;
+                            setCompare(id && id !== selected.id ? { id, kind: selected.kind } : null);
+                          }}
+                          compareState={compareSeries}
+                        />
+                      ) : block === "heading" ? (
+                        <>
+                        {/* models5 stage B: "Where prices are heading" (direction only from a passed test, the conformal range of stage A, the swing forecast, the market state). */}
+                        {selected.kind === "equity" && !fundHere && (
+                          <div className="mb-4">
+                            <Suspense fallback={null}><HeadingBlock symbol={selected.symbol} /></Suspense>
+                          </div>
+                        )}
+                        </>
+                      ) : block === "growth" ? (
+                        <>
+                        {/* under10all: the growth card's top line and one line of figures, visible without changing tab (stocks only; a fund has no revenue). */}
+                        {selected.kind === "equity" && !fundHere && (
+                          <div className="mb-4">
+                            <Suspense fallback={null}><GrowthCardSummary symbol={selected.symbol} name={selected.name} /></Suspense>
+                          </div>
+                        )}
+                        </>
+                      ) : block === "related" ? (
+                        <>
+                        {selected.kind === "equity" && tickerProfile && (tickerProfile.peers.length > 0 || tickerProfile.sectorFund) && (
+                          <div className="mb-4">
+                            <RelatedTickers profile={tickerProfile} onOpen={(m) => openMarket({ ...m, price: 0, change: 0 })} />
+                          </div>
+                        )}
+                        </>
+                      ) : null}
+                    </Fragment>
+                  ))}
                   {/* UI round 5: the market page's facts in tabs (each with its source and time on its card); every panel
                       stays loaded, "Everything" shows them all in order. */}
                   <PageTabs

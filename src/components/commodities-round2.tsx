@@ -80,6 +80,9 @@ function DayLead({ rows, readAt }: { rows: OverviewRow[]; readAt: string | null 
   );
 }
 
+// uiux7: aria-sort belongs on the header cell (it sat on the button, where screen readers do not read it).
+const ariaSortOf = (sort: { key: SortKey | null; dir: "asc" | "desc" }, key: SortKey): "ascending" | "descending" | "none" => (sort.key === key ? (sort.dir === "desc" ? "descending" : "ascending") : "none");
+
 /** One sortable table of every commodity; a row click scrolls to its card. */
 export function CommodityOverview({ v, onPick }: { v: CommoditiesView; onPick?: (id: string) => void }) {
   const now = Date.parse(v.at) || Date.now();
@@ -107,13 +110,13 @@ export function CommodityOverview({ v, onPick }: { v: CommoditiesView; onPick?: 
         <table className="w-full min-w-[980px] text-left text-xs">
           <thead className="text-muted">
             <tr>
-              <th className="sticky left-0 z-10 bg-surface py-1 pr-2 font-normal">
+              <th className="sticky left-0 z-10 bg-surface py-1 pr-2 font-normal" aria-sort={ariaSortOf(sort, "name")}>
                 <button type="button" className="min-h-8 hover:text-fg" onClick={() => click("name")}>Market{arrow("name")}</button>
               </th>
               <th className="px-2 py-1 text-right font-normal">Last</th>
               {COLS.map((c) => (
-                <th key={c.key} className="px-2 py-1 text-right font-normal" title={c.title}>
-                  <button type="button" className="min-h-8 whitespace-nowrap hover:text-fg" aria-sort={sort.key === c.key ? (sort.dir === "desc" ? "descending" : "ascending") : undefined} onClick={() => click(c.key)}>
+                <th key={c.key} className="px-2 py-1 text-right font-normal" title={c.title} aria-sort={ariaSortOf(sort, c.key)}>
+                  <button type="button" className="min-h-8 whitespace-nowrap hover:text-fg" onClick={() => click(c.key)}>
                     {c.key === "seasonMedian" ? `${monthName}, past yrs` : c.label}
                     {arrow(c.key)}
                   </button>

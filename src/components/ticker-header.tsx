@@ -4,6 +4,7 @@
 // volume against its usual, size, dates ahead and the listing facts. Every figure names its source and day; "–" when
 // missing. Arithmetic on figures the page already reads, plus one store-only read (loadTickerProfile). Not advice.
 import { PriceCheck } from "@/components/price-check";
+import { marketKindWord } from "@/lib/market-layout";
 import { useEffect, useMemo, useState, type ReactElement } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Link2, Plus, X } from "lucide-react";
@@ -150,13 +151,12 @@ function Cell({ label, hover, value, note }: { label: string; hover: string; val
   );
 }
 
-const KIND_WORD: Record<Kind, string> = { equity: "Stock", crypto: "Coin", fx: "Currency pair", futures: "Future" };
 
 /**
  * The header strip: the plain up-or-down answer first, then the ranges, volume, size, dates ahead, listing facts,
  * compare-with and the share link. `bars` are the open chart's daily bars (empty while loading).
  */
-export function TickerStrip({ market, bars, meta, livePrice, liveAt, profile, compare, onCompare, compareState }: {
+export function TickerStrip({ market, bars, meta, livePrice, liveAt, profile, compare, onCompare, compareState, part }: {
   market: Market;
   bars: readonly HeaderBar[];
   meta: SeriesMeta | null | undefined;
@@ -167,6 +167,9 @@ export function TickerStrip({ market, bars, meta, livePrice, liveAt, profile, co
   compare: string | null;
   onCompare: (typed: string | null) => void;
   compareState: { loading: boolean; error: string | null };
+  /** uiux7: draw one part where the market page's fixed order puts it (market-layout.ts): the up-or-down line, the
+   * range and size tiles, or the facts row. Omitted: all three, in the old order. */
+  part?: "lead" | "cells" | "facts";
 }) {
   const yearN = market.kind === "crypto" ? 365 : market.kind === "fx" ? 260 : 252;
   const f = useMemo(() => headerFigures(bars, livePrice, yearN, liveAt ?? null), [bars, livePrice, yearN, liveAt]);
@@ -211,8 +214,8 @@ export function TickerStrip({ market, bars, meta, livePrice, liveAt, profile, co
   if (f.ytd != null) cells.push(<Cell key="ytd" label="This year" hover="The change since the last close of last year." value={pctTxt(f.ytd, 1)} note="since Dec 31 close" />);
   if (isStock && capNow != null) cells.push(<Cell key="cap" label="Company value" hover="Market value: share price times shares. Nasdaq's figure on the stock list's build day, moved with the price since." value={money(capNow)} note={`Nasdaq ${dayTxt(profile?.capAt)}, moved with price`} />);
 
-  return (
-    <div className="mb-4 space-y-2">
+  const leadPart = (
+    <>
       {lead && (
         <div className={`rounded-lg border px-3 py-2 text-sm ${lead.trust === "passed" ? "border-primary/50" : "border-border"}`}>
           <p className="font-medium">{lead.answer}</p>
@@ -232,11 +235,18 @@ export function TickerStrip({ market, bars, meta, livePrice, liveAt, profile, co
           <span className="text-muted">the figures below describe where the price is, not where it goes. See the cards further down for anything tested on this kind of market.</span>
         </p>
       )}
+    </>
+  );
+  const cellsPart = (
+    <>
       <div className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-border bg-border text-xs min-[420px]:grid-cols-2 xl:grid-cols-4">{cells}</div>
       <p className="text-[11px] text-muted">From {asOf}. Descriptions of where the price sits; none is a tested signal.</p>
+    </>
+  );
+  const factsPart = (
       <div className="flex flex-wrap items-center gap-1.5 text-xs">
         <span className="rounded-full border border-border px-2 py-0.5 text-muted" title="What kind of market this is, and where it trades (Yahoo's chart answer).">
-          {isFund ? "Fund" : KIND_WORD[market.kind]} · {meta?.exchange ?? DASH} · {meta?.currency ?? DASH}
+          {marketKindWord(market.kind, { symbol: market.symbol, fund: isFund })} · {meta?.exchange ?? DASH} · {meta?.currency ?? DASH}
         </span>
         {isStock && profile?.sector && (
           <span className="rounded-full border border-border px-2 py-0.5 text-muted" title="Sector and industry as Nasdaq's stock screener lists them.">
@@ -279,6 +289,15 @@ export function TickerStrip({ market, bars, meta, livePrice, liveAt, profile, co
           </form>
         )}
       </div>
+  );
+  if (part === "lead") return <div className="mb-4">{leadPart}</div>;
+  if (part === "cells") return <div className="space-y-2">{cellsPart}</div>;
+  if (part === "facts") return <div className="mb-4">{factsPart}</div>;
+  return (
+    <div className="mb-4 space-y-2">
+      {leadPart}
+      {cellsPart}
+      {factsPart}
     </div>
   );
 }

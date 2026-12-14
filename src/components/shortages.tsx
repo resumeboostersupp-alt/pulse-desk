@@ -199,14 +199,12 @@ export function ShortagesBody({ v }: { v: ShortagesView }) {
           : `None of the ${levelled.length} commodities with enough figures reads tight today.`;
   return (
     <section id="shortages" className="scroll-mt-20 space-y-3 rounded-xl border border-border bg-surface p-4">
+      {/* uiux7: the answer first (the lead and the count at each level), then what the score is made of and how far to
+          trust it; the words are unchanged. h2: the section sits right under the page's h1. */}
       <div>
-        <h3 className="text-base font-semibold">Potential shortages</h3>
-        <p className="text-xs text-muted">
-          How tight each commodity&apos;s supply reads today, from what is on file: stocks against the same week&apos;s five-year average, stocks against use, the futures curve (buyers paying more for prompt delivery), price, who holds the contracts, supply-disruption headlines and drought. Each part is shown with its figure, date and source; a stale or missing part is left out and named.
-        </p>
+        <h2 className="text-base font-semibold">Potential shortages</h2>
+        <p className="mt-1 text-base font-semibold">{lead}</p>
       </div>
-      <p className="text-base font-semibold">{lead}</p>
-      <Trust v={v} />
       <ul className="flex flex-wrap gap-2 text-xs" aria-label="Commodities at each level">
         {[...LEVELS].reverse().map((l) => (
           <li key={l} className={`rounded-full px-2 py-0.5 ${LEVEL_CLASS[l]}`}>
@@ -215,6 +213,10 @@ export function ShortagesBody({ v }: { v: ShortagesView }) {
         ))}
         <li className="rounded-full bg-surface-2 px-2 py-0.5 text-muted">Too little to say: {unlevelled.length}</li>
       </ul>
+      <p className="text-xs text-muted">
+        How tight each commodity&apos;s supply reads today, from what is on file: stocks against the same week&apos;s five-year average, stocks against use, the futures curve (buyers paying more for prompt delivery), price, who holds the contracts, supply-disruption headlines and drought. Each part is shown with its figure, date and source; a stale or missing part is left out and named.
+      </p>
+      <Trust v={v} />
       <AlertSwitch />
       {v.changes.length > 0 && (
         <div className="rounded-lg border border-border bg-bg px-3 py-2 text-xs">

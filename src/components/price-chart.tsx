@@ -602,21 +602,6 @@ export function PriceChart({
 
   return (
     <div>
-      <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
-        <span className="rounded-full border border-border px-2 py-0.5 text-muted" title={UNTESTED}>
-          Trend: <span className="text-fg">{reg.trend ?? DASH}</span>
-          {reg.vs200 != null && ` (${pctTxt(reg.vs200)} vs 200-day${reg.adx != null ? `, ADX ${reg.adx.toFixed(0)}` : ""})`}
-        </span>
-        <span className="rounded-full border border-border px-2 py-0.5 text-muted" title={UNTESTED}>
-          Swing: <span className="text-fg">{reg.volLabel ?? DASH}</span>
-          {reg.vol20 != null && ` (${(reg.vol20 * 100).toFixed(0)}% a year${reg.volPct != null ? `, ${pctPlace(reg.volPct)} percentile of its year` : ""})`}
-        </span>
-        <span className="rounded-full border border-border px-2 py-0.5 text-muted" title={UNTESTED}>
-          From {yearTag === "52w" ? "1-year" : yearTag} high: <span className="text-fg">{pctTxt(reg.drawdown)}</span>
-        </span>
-        <span className="text-[11px] text-muted">{UNTESTED}</span>
-      </div>
-
       <div className="mb-2 flex flex-wrap gap-2">
         {spanButtons}
         {ohlc && (
@@ -638,17 +623,6 @@ export function PriceChart({
           </button>
         )}
       </div>
-
-      <div className="mb-2 flex flex-wrap gap-2">{shownFirst.map(chip)}</div>
-      <Fold summary="More overlays" hint={moreOn ? `${moreOn} on` : `${shownMore.length} more`} className="mb-2" inset>
-        {(["Averages", "Bands", "Levels"] as const).map((g) => (
-          <div key={g} className="mb-2">
-            <div className="mb-1 text-[11px] uppercase tracking-wider text-muted">{g}</div>
-            <div className="flex flex-wrap gap-2">{shownMore.filter((o) => o.group === g).map(chip)}</div>
-          </div>
-        ))}
-      </Fold>
-      <CatalystChips filter={filter} inWindow={catRows.length} className="mb-2" note={intra ? "On this intraday span a day's events sit on that day's first bar; the moves are still measured on daily closes." : null} />
 
       <div className="relative h-72 w-full" ref={plotRef}>
         {(catPin ?? catHover) && <CatalystCard stack={(catPin ?? catHover) as EventStack} left={(catPin ?? catHover)!.x} width={plotRef.current?.clientWidth ?? 320} pinned={!!catPin} onClose={() => setCatPin(null)} />}
@@ -767,6 +741,34 @@ export function PriceChart({
           </ResponsiveContainer>
         </div>
       )}
+
+      {/* uiux7: the plot sits right under its span buttons; the regime chips, overlay switches and catalyst layers
+          follow it (they were about 630 px of controls above the chart on a phone). */}
+      <div className="mb-2 mt-2 flex flex-wrap items-center gap-2 text-xs">
+        <span className="rounded-full border border-border px-2 py-0.5 text-muted" title={UNTESTED}>
+          Trend: <span className="text-fg">{reg.trend ?? DASH}</span>
+          {reg.vs200 != null && ` (${pctTxt(reg.vs200)} vs 200-day${reg.adx != null ? `, ADX ${reg.adx.toFixed(0)}` : ""})`}
+        </span>
+        <span className="rounded-full border border-border px-2 py-0.5 text-muted" title={UNTESTED}>
+          Swing: <span className="text-fg">{reg.volLabel ?? DASH}</span>
+          {reg.vol20 != null && ` (${(reg.vol20 * 100).toFixed(0)}% a year${reg.volPct != null ? `, ${pctPlace(reg.volPct)} percentile of its year` : ""})`}
+        </span>
+        <span className="rounded-full border border-border px-2 py-0.5 text-muted" title={UNTESTED}>
+          From {yearTag === "52w" ? "1-year" : yearTag} high: <span className="text-fg">{pctTxt(reg.drawdown)}</span>
+        </span>
+        <span className="text-[11px] text-muted">{UNTESTED}</span>
+      </div>
+
+      <div className="mb-2 flex flex-wrap gap-2">{shownFirst.map(chip)}</div>
+      <Fold summary="More overlays" hint={moreOn ? `${moreOn} on` : `${shownMore.length} more`} className="mb-2" inset>
+        {(["Averages", "Bands", "Levels"] as const).map((g) => (
+          <div key={g} className="mb-2">
+            <div className="mb-1 text-[11px] uppercase tracking-wider text-muted">{g}</div>
+            <div className="flex flex-wrap gap-2">{shownMore.filter((o) => o.group === g).map(chip)}</div>
+          </div>
+        ))}
+      </Fold>
+      <CatalystChips filter={filter} inWindow={catRows.length} className="mb-2" note={intra ? "On this intraday span a day's events sit on that day's first bar; the moves are still measured on daily closes." : null} />
 
       <p className="mt-2 font-mono text-xs text-muted">
         {drawCandles ? "Candles: green closed above its open, red below" : `Solid line: ${spec ? spec.barWord : "daily"} close`}
