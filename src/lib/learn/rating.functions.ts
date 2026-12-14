@@ -56,7 +56,11 @@ export const loadModelRating = createServerFn({ method: "POST" })
       details.push(`Whole model, held-out ${range} (${rep.dates} dates, n=${rep.n.toLocaleString("en-US")}): AUC ${rep.auc?.toFixed(3) ?? "–"}; top tenth minus bottom tenth ${pct(rep.spreadAfterCosts.mean)} per 20 sessions after costs (t ${rep.spreadAfterCosts.t?.toFixed(1) ?? "–"}) — ${rep.spreadAboveCosts ? "above costs" : "NOT above costs"}.`);
       details.push(`Trained on ${wlResults.data.stocks.toLocaleString("en-US")} of today's listed stocks (survivors only), ${wlResults.data.from} to ${wlResults.data.to}; chances are calibrated; cuts chosen on ${h20.selection.from} to ${h20.selection.to}, before the dates above. Model ${wlResults.version} (${h20.chosen}).`);
       details.push(`Live record: not tested yet (${WL_FORWARD_ID}); every rating from ${view.day} on is recorded and graded 20 sessions later.`);
-      return { ...empty, day: view.day, rating: shown, heldBack: held, heldBackWhy: why, chance20: row[0], chance5: row[3], details };
+      // The chance itself is shown only when the model passed its held-out test (spread above costs, AUC above 0.5,
+      // Brier below the base rate's); otherwise a figure the test did not support would read as a forecast.
+      const passed = rep.spreadAboveCosts && (rep.auc ?? 0) > 0.5 && (rep.brier ?? 1) < (rep.brierBase ?? 0);
+      if (!passed) details.push(`The chance itself is not shown: in held-out tests it was no better than the share of all stocks that beat SPY (Brier ${rep.brier?.toFixed(4) ?? "–"} vs ${rep.brierBase?.toFixed(4) ?? "–"}).`);
+      return { ...empty, day: view.day, rating: shown, heldBack: held, heldBackWhy: why, chance20: passed ? row[0] : null, chance5: passed ? row[3] : null, details };
     } catch (e) {
       return { ...empty, unavailable: `The ratings could not be read (${e instanceof Error ? e.message.slice(0, 80) : "error"}).` };
     }
