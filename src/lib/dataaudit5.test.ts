@@ -52,3 +52,24 @@ test("D2: the daily price audit's age is judged in US sessions (Monday pre-marke
   // Christmas Friday 12-25 is no session: Thursday 12-24's audit is current on Saturday.
   assert.equal(auditTruth({ at: "2026-12-24T15:10:00Z", rows: [] }, Date.parse("2026-12-26T12:00:00Z")).findings.length, 0);
 });
+
+import { withTimeBudget, BudgetExceeded } from "./time-budget.ts";
+
+test("D3: a page's history read has a time budget: asked again once when slow, a plain error past the budget", async () => {
+  // A first read that never answers and a second that answers: the second wins.
+  let n = 0;
+  const v = await withTimeBudget(() => (++n === 1 ? new Promise<string>(() => {}) : Promise.resolve("bars")), { askAgainMs: 20, totalMs: 200 });
+  assert.equal(v, "bars");
+  assert.equal(n, 2);
+  // Neither answers: the wait ends at the budget with an error that says so (the page then offers "Ask again").
+  await assert.rejects(withTimeBudget(() => new Promise<string>(() => {}), { askAgainMs: 10, totalMs: 40 }), (e: unknown) => e instanceof BudgetExceeded && /within 0 seconds \(asked 2 times\)/.test((e as Error).message));
+  // A fast failure is retried at once, then its own error is the answer.
+  let m = 0;
+  await assert.rejects(withTimeBudget(() => { m++; return Promise.reject(new Error("Upstream 502")); }, { askAgainMs: 1000, totalMs: 2000 }), /Upstream 502/);
+  assert.equal(m, 2);
+  // A fast answer starts nothing more.
+  let k = 0;
+  assert.equal(await withTimeBudget(() => { k++; return Promise.resolve(1); }, { askAgainMs: 5, totalMs: 50 }), 1);
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(k, 1);
+});

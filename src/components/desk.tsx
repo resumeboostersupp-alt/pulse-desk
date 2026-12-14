@@ -119,6 +119,7 @@ import { StatusStrip } from "@/components/status-strip";
 import { ActionBoard } from "@/components/action-board";
 import { MarketCard } from "@/components/market-card";
 import { PriceChart, spanBarsOf, type Span } from "@/components/price-chart";
+import { BudgetExceeded, withTimeBudget } from "@/lib/time-budget";
 import { CATALYST_ONLY_PARAM, CATALYST_PARAM } from "@/lib/chart-catalysts";
 import { marketBlocks, marketKindWord } from "@/lib/market-layout";
 import { sideListGroups } from "@/lib/side-list-order";
@@ -561,6 +562,8 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
   const [newsFlags, setNewsFlags] = useState<Array<{ t: number; text: string }>>([]);
   const [pulse, setPulse] = useState<BtcPulse | null>(null);
   const [loadingSeries, setLoadingSeries] = useState(false);
+  // dataaudit5 D3: "Ask again" after the history's time budget ran out bumps this, which reads the series afresh.
+  const [seriesTry, setSeriesTry] = useState(0);
   const [events, setEvents] = useState<Headline[] | null>(null);
   const [spyBars, setSpyBars] = useState<Series["bars"] | null>(null);
   const [spyFailed, setSpyFailed] = useState(false);
@@ -1180,9 +1183,11 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
       setSeries(null);
       setNews(null);
     }
-    void fetchSeries({
+    // dataaudit5 D3: a time budget. A read with no answer after 7 s is asked again beside the first; past 14 s (under
+    // the live check's 15) the page says the history did not arrive and offers to ask again, never "Loading" for ever.
+    void withTimeBudget(() => fetchSeries({
       data: { id: selected.id, kind: selected.kind, symbol: selected.symbol, name: selected.name },
-    })
+    }), { askAgainMs: 7_000, totalMs: 14_000 })
       .then((s) => {
         if (!cancel) setSeries(s);
       })
@@ -1190,7 +1195,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
         // A failed refresh keeps the series already on screen.
         if (!cancel && !held) {
           setSeries(null);
-          setSeriesError(err instanceof Error ? err.message : "History unavailable");
+          setSeriesError(err instanceof BudgetExceeded ? `The price history ${err.message}.` : err instanceof Error ? err.message : "History unavailable");
         }
       })
       .finally(() => {
@@ -1208,7 +1213,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
     return () => {
       cancel = true;
     };
-  }, [selected]);
+  }, [selected, seriesTry]);
 
   const signal: Signal | null = useMemo(
     () => {
@@ -2213,6 +2218,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                             events={series && series.id === selected.id ? series.events : null}
                             loading={loadingSeries}
                             error={seriesError}
+                            onRetry={seriesError ? () => setSeriesTry((n) => n + 1) : undefined}
                             market={{ id: selected.id, feed: selected.feed }}
                             windowZone={windowZone && windowZone.id === selected.id ? windowZone.zone : null}
                             newsFlags={chartFlags}
