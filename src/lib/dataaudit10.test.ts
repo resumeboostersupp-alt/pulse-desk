@@ -13,6 +13,7 @@ import { readyToGrade, type RecordRow } from "./signals/forward.ts";
 import { finishedCutoff } from "./conformal-assets.ts";
 import { seriesFromChart, type YahooChart } from "./ranges.ts";
 import type { S3Row } from "./sentiment3-day.ts";
+import { DATASETS, judgeDataset } from "./data-status/registry.ts";
 
 // ---------------------------------------------------------------- F1: a session's news record is read as of its close
 test("F1: session D's news record is read as of D's close, not the time it is written", () => {
@@ -118,4 +119,18 @@ test("F7: a running bar is not the origin of a conformal range", () => {
   const chart: YahooChart = { chart: { result: [{ meta: { exchangeTimezoneName: "UTC" }, timestamp: [day("2026-12-12"), day("2026-12-13"), day("2026-12-14") + 43_000], indicators: { quote: [{ close: [100, 101, 99] }] } }] } };
   const s = seriesFromChart(chart, "crypto", finishedCutoff("crypto", Date.parse("2026-12-14T12:00:00Z"), "UTC"))!;
   assert.equal(s.dates.at(-1), "2026-12-13");
+});
+
+// ---------------------------------------------------------------- D1, D2: Data status rows that said the wrong thing
+test("D1: a dataset whose owner switch is on is judged, not shown as 'built, off: owner decision'", () => {
+  const d = DATASETS.find((x) => x.id === "small-deals")!;
+  const j = judgeDataset(d, { newest: null }, Date.parse("2026-12-14T18:00:00Z"), new Set(["smalldeals-mode"]));
+  assert.equal(j.state, "empty");
+  assert.doesNotMatch(j.text, /owner decision/);
+  assert.equal(judgeDataset(d, { newest: null }, Date.parse("2026-12-14T18:00:00Z")).state, "waiting", "switch off: still waiting");
+});
+
+test("D2: the splits store's age is the step's last run, not its last confirmed split", () => {
+  const d = DATASETS.find((x) => x.id === "price-adjustments")!;
+  assert.match(d.newest, /price-adjust:state/);
 });

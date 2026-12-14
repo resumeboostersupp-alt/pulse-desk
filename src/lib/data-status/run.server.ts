@@ -83,10 +83,14 @@ async function probe(sql: Sql, d: (typeof DATASETS)[number], until: number): Pro
 export async function checkDatasets(sql: Sql, until: number, now = Date.now()): Promise<Judged[]> {
   const out = new Map<string, Judged>();
   const queue = [...DATASETS];
+  // dataaudit10 D1: the owner's switches a "waiting" row names, read once (history/switches.ts switchOn).
+  const keys = [...new Set(DATASETS.map((d) => d.waitsOn).filter((k): k is string => !!k))];
+  const { switchOn } = await import("../history/switches.ts");
+  const on = new Set((await sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${keys}::text[])`.catch(() => [])).filter((r) => switchOn(r.value)).map((r) => r.key));
   const worker = async () => {
     for (let d = queue.shift(); d; d = queue.shift()) {
       const p: Probed = until - Date.now() < 1_500 ? { newest: null, error: "not reached inside the step's time" } : await probe(sql, d, until);
-      out.set(d.id, judgeDataset(d, p, now));
+      out.set(d.id, judgeDataset(d, p, now, on));
     }
   };
   await Promise.all(Array.from({ length: PROBE_PARALLEL }, worker));
@@ -362,6 +366,8 @@ export async function dataStatusView(sql: Sql): Promise<DataStatusView> {
     import("../history/switches.ts").then((m) => m.switchLines(sql)).catch(() => [] as DataStatusView["switches"]),
   ]);
   const byId = new Map(stored.rows.map((r) => [r.id, r]));
+  const switchKey = new Map<string, string>(Object.values((await import("../history/switches.ts")).SWITCHES).map((w) => [w.name, w.key]));
+  const switchedOn = new Set(switches.filter((w) => w.on).map((w) => switchKey.get(w.name)).filter((k): k is string => !!k));
   const rows: StatusViewRow[] = DATASETS.map((d) => {
     const r = byId.get(d.id);
     const state: DataState = r?.state ?? "unread";
@@ -369,7 +375,7 @@ export async function dataStatusView(sql: Sql): Promise<DataStatusView> {
     return {
       id: d.id, name: d.name, what: d.what, state, stateWords: r ? STATE_WORDS[state] : "not checked yet", action: r ? STATE_ACTION[state] : "the data-status step has not reached it yet",
       newestAt: r?.newestAt ?? null, ageHours: r?.ageHours ?? null, lag: r?.lag ?? null, rule: ruleWords(d), coverage, findings: r?.findings ?? [],
-      usedBy: d.usedBy, source: d.source, waiting: d.waiting ?? null, checkedAt: r?.checkedAt ?? null,
+      usedBy: d.usedBy, source: d.source, waiting: d.waitsOn && switchedOn.has(d.waitsOn) ? null : (d.waiting ?? null), checkedAt: r?.checkedAt ?? null,
     };
   });
   const judged = stored.rows.filter((r) => DATASETS.some((d) => d.id === r.id));
