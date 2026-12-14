@@ -1,0 +1,40 @@
+name: media6 sentiment features
+
+# Each asset's news sentiment as model features (media6, 2026-12-14; register 2026-12-14-media6-entity-features-forward):
+# the site's own job (/api/jobs?mode=media6-features) reads the stored headlines and writes one row per asset into
+# entity_sentiment_features, as of the moment it runs, once a day before the New York open. It runs inside the
+# database's write window (the first ten minutes of each half hour); the second time is a fallback when the first was
+# late, and the site writes only once a day. Store only: no outside host is asked. Needs CRON_SECRET.
+on:
+  schedule:
+    - cron: "32 12 * * *"
+    - cron: "2 13 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: media6-features
+  cancel-in-progress: false
+
+jobs:
+  features:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Write the day's features (inside the write window)
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ $(( $(date -u +%M | sed 's/^0//') % 30 )) -ge 8 ]; then
+            echo "outside the write window; the next run takes it"
+            exit 0
+          fi
+          code=$(curl -sS -o run.json -w "%{http_code}" --max-time 70 -A "github-actions-media6-features" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=media6-features" || echo 000)
+          echo "HTTP $code"
+          head -c 800 run.json 2>/dev/null; echo
+          echo "media6 features (HTTP $code): $(jq -r '.note // .why // "no note"' run.json 2>/dev/null)" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" != "200" ] && [ "$code" != "409" ]; then exit 1; fi

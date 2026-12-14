@@ -50,6 +50,13 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=bets5-verdicts                 writes each BUY verdict on a Kalshi or Polymarket market once, grades the written
 //                                                 ones from bet_results and keeps the record in kv (register 2026-12-14-bets5-
 //                                                 verdict-forward; bets5-verdicts.yml, twice an hour; write window only; store only).
+//   /api/jobs?mode=media6-features              each asset's news sentiment features as of now (level, 24-hour change,
+//                                                  surprise against its own 30 days, buzz, driving headlines) into
+//                                                  entity_sentiment_features, once a day, write window only (media6-features.yml;
+//                                                  media6/entity.server.ts). Store only.
+//   /api/jobs?media6=features&at=ISO[&kind=K]    every asset's newest feature row KNOWN by that time (known_at <= at), for
+//                                                  a model's training or scoring (learn1); database window only.
+//   /api/jobs?media6=status                       the features job's last run (kv media6-features-state).
 //   /api/jobs?mode=bets-hot                       re-reads the 100 most traded open bets of each exchange once (one request per
 //                                                  exchange) into bet_snaps (src 'hot'), inside the write window only (the
 //                                                  first step of bets-grade.yml; betsnext2 stage E). The stored list is unchanged.
@@ -264,6 +271,22 @@ export const Route = createFileRoute("/api/jobs")({
             const read = await fredForCopy(ids, { full: params.get("full") === "1" });
             return Response.json({ ok: read.missing.length === 0 && read.refused.length === 0, ...read }, { headers: { "cache-control": "no-store" } });
           }
+          const media6Arg = params.get("media6");
+          if (media6Arg === "features" || media6Arg === "status") {
+            const [{ getSql }, m6] = await Promise.all([import("@/lib/db"), import("@/lib/media6/entity.server")]);
+            if (media6Arg === "status") {
+              const [row] = await (await getSql())<{ value: unknown; at: string }>`select value, at::text as at from kv where key = ${m6.M6_STATE_KEY}`;
+              return Response.json({ ok: true, state: row?.value ?? null, at: row?.at ?? null }, { headers: { "cache-control": "no-store" } });
+            }
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, why: "outside the database window" }, { status: 409 });
+            const at = params.get("at") ?? new Date().toISOString();
+            if (!Number.isFinite(Date.parse(at))) return Response.json({ ok: false, error: "at=an ISO time" }, { status: 400 });
+            const kind = params.get("kind");
+            if (kind && !["equity", "crypto", "futures", "fx"].includes(kind)) return Response.json({ ok: false, error: "kind=equity|crypto|futures|fx" }, { status: 400 });
+            const rows = await m6.featuresKnownBy(await getSql(), new Date(at).toISOString(), (kind ?? undefined) as Parameters<typeof m6.featuresKnownBy>[2]);
+            return Response.json({ ok: true, at: new Date(at).toISOString(), rows }, { headers: { "cache-control": "no-store" } });
+          }
           const sentimentArg = params.get("sentiment");
           if (sentimentArg === "pending" || sentimentArg === "status") {
             const [{ getSql }, s4] = await Promise.all([import("@/lib/db"), import("@/lib/sentiment4/bets.server")]);
@@ -457,6 +480,14 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, ran: false, why: "outside the database window" }, { status: 409 });
             const [{ getSql }, { runVerdictJob }] = await Promise.all([import("@/lib/db"), import("@/lib/bet-verdict-job.server")]);
             return Response.json(await runVerdictJob(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "media6-features") {
+            // media6: the entity sentiment features job, alone, inside the write window only (media6-features.yml, once a
+            // day before the open). Store only; not a collector step, so the grade lane is untouched.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, ran: false, why: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { runMedia6Features }] = await Promise.all([import("@/lib/db"), import("@/lib/media6/entity.server")]);
+            return Response.json(await runMedia6Features(await getSql(), { budgetMs: 40_000, force: params.get("force") === "1" }), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "bets-grade") {
             // The Kalshi and Polymarket grading job alone, up to 50 s, inside the write window only (bets-grade.yml calls it).
