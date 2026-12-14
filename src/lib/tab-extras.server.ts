@@ -323,11 +323,11 @@ async function section(items: BoardItem[], kind: "futures" | "fx", deps: Pick<De
       changes: changesFrom(closes),
       group: kind === "futures" ? futuresGroup(item.feed) : "Currencies",
       cot: fresh,
-      vol20: realizedVol(closes, 20),
-      vol60: realizedVol(closes, 60),
+      vol20: realizedVol(closes, 20, kind),
+      vol60: realizedVol(closes, 60, kind),
       hist: full ? histReadings(full.map((b) => b.c), null, "yahoo", new Date(full[full.length - 1].t).toISOString().slice(0, 10)) : hist,
       closed: full ? changesFrom(full) : null,
-      closedVol20: full ? realizedVol(full, 20) : null,
+      closedVol20: full ? realizedVol(full, 20, kind) : null,
     };
   });
   const readAts = histories.filter((h) => h?.value).map((h) => h.at);

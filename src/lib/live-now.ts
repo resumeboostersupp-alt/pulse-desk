@@ -111,7 +111,9 @@ export function timeline(groups: ReadonlyArray<readonly TimelineItem[]>, nowMs: 
 export function releaseText(title: string, actual: number | null, consensus: number | null): { text: string; tone: TimelineItem["tone"] } {
   if (actual == null || consensus == null) return { text: `${title} out · actual ${actual == null ? "–" : actual} vs consensus ${consensus == null ? "–" : consensus} · surprise –`, tone: "muted" };
   const s = actual - consensus;
-  return { text: `${title} out · actual ${actual} vs consensus ${consensus} · surprise ${s > 0 ? "+" : s < 0 ? "−" : "0"}`, tone: s > 0 ? "up" : s < 0 ? "down" : "muted" };
+  // A higher unemployment rate or claims count than expected is bad news, not "up" (dataaudit3 B3).
+  const good = /unemploy|jobless|claims/i.test(title) ? -s : s;
+  return { text: `${title} out · actual ${actual} vs consensus ${consensus} · surprise ${s > 0 ? "+" : s < 0 ? "−" : "0"}`, tone: good > 0 ? "up" : good < 0 ? "down" : "muted" };
 }
 
 // ------------------------------------------------------------------ internals
@@ -290,7 +292,7 @@ export function squeezeStage(stages: ReadonlyArray<{ id: string; on: boolean | n
 
 // ------------------------------------------------------------------ crypto
 
-export type CryptoLine = { coin: "BTC" | "ETH"; funding: Array<{ venue: string; rate8h: number }>; oiUsd: number | null; oiChangeWeek: number | null; liq: { minutes: number; longUsd: number; shortUsd: number; largestUsd: number | null; largestSide: string | null; newest: string | null } | null; big: boolean };
+export type CryptoLine = { coin: "BTC" | "ETH"; funding: Array<{ venue: string; rate8h: number }>; oiUsd: number | null; oiVenue?: "Kraken" | "OKX" | null; oiChangeWeek: number | null; liq: { minutes: number; longUsd: number; shortUsd: number; largestUsd: number | null; largestSide: string | null; newest: string | null } | null; big: boolean };
 
 /** A forced close of at least this many dollars, or this total in the window read, marks a liquidation-sized move. Display only. */
 export const LIQ_BIG_SINGLE = 1_000_000;
@@ -315,6 +317,9 @@ export function cryptoLines(funding: FundingIn, okx: OkxIn, kraken: KrakenIn, li
       coin,
       funding: rates,
       oiUsd: k?.openInterestUsd ?? o?.openInterest ?? null,
+      // Which exchange each figure is from: the dollar figure is Kraken's when it has one, the week's change is OKX's
+      // (dataaudit3 B6: the two sat side by side unlabelled).
+      oiVenue: k?.openInterestUsd != null ? "Kraken" : o?.openInterest != null ? "OKX" : null,
       oiChangeWeek,
       liq: l ? { minutes: l.minutes, longUsd: l.longUsd, shortUsd: l.shortUsd, largestUsd: l.largest?.usd ?? null, largestSide: l.largest?.side ?? null, newest: l.newest } : null,
       big,

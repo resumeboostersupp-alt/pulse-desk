@@ -139,7 +139,7 @@ export function addHolding(cur: Holding[], market: { id: string; symbol: string;
   if (cur.some((h) => h.id === market.id)) return { list: cur, refused: null };
   if (cur.length >= MAX_HOLDINGS) return { list: cur, refused: `This page keeps at most ${MAX_HOLDINGS} holdings. Remove one to add ${market.symbol}.` };
   const since = isDay(today) ? today : localDay();
-  return { list: [...cur, { id: market.id, symbol: market.symbol, name: market.name, kind: market.kind, paid: Number(paid.toFixed(paid < 20 ? 4 : 2)), since }], refused: null };
+  return { list: [...cur, { id: market.id, symbol: market.symbol, name: market.name, kind: market.kind, paid: paid < 20 ? Number(paid.toPrecision(6)) : Number(paid.toFixed(2)), since }], refused: null };
 }
 
 /** Whole days from `since` to `today`, never below zero; null when `since` is not a real day. */

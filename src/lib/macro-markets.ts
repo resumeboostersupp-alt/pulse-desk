@@ -374,10 +374,10 @@ export function curveSpreads(rows: CurveRow[]): CurveSpreads | null {
 // ------------------------------------------------------------------ realized volatility
 
 /**
- * Annualised standard deviation of the last `n` daily log changes (× √252). Null when fewer than n + 1 closes. Pure.
+ * Annualised standard deviation of the last `n` daily log changes (× √252, a currency × √260). Null when fewer than n + 1 closes. Pure.
  * Describes how much the price has moved, not how much it will.
  */
-export function realizedVol(input: Close[], n: number): number | null {
+export function realizedVol(input: Close[], n: number, kind: string = "futures"): number | null {
   const bars = (input ?? []).filter((b) => b && finite(b.c) && b.c > 0 && finite(b.t)).sort((a, b) => a.t - b.t);
   if (bars.length < n + 1) return null;
   const tail = bars.slice(-(n + 1));
@@ -385,7 +385,8 @@ export function realizedVol(input: Close[], n: number): number | null {
   for (let i = 1; i < tail.length; i++) r.push(Math.log(tail[i].c / tail[i - 1].c));
   const mean = r.reduce((s, x) => s + x, 0) / r.length;
   const v = r.reduce((s, x) => s + (x - mean) ** 2, 0) / (r.length - 1);
-  return round(Math.sqrt(v) * Math.sqrt(252), 4);
+  // A currency trades about 260 days a year, as indicators.ts annualises it (dataaudit3 B4).
+  return round(Math.sqrt(v) * Math.sqrt(kind === "fx" ? 260 : 252), 4);
 }
 
 // ------------------------------------------------------------------ policy rates

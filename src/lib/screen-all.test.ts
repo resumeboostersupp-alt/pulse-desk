@@ -113,7 +113,7 @@ test("the virtual window draws only the rows in view, with spacers for the rest"
 test("RSI from average gain and loss", () => {
   assert.equal(rsiFrom(1, 1), 50);
   assert.equal(rsiFrom(1, 0), 100);
-  assert.equal(rsiFrom(0, 0), null);
+  assert.equal(rsiFrom(0, 0), 50); // a flat window: owner default 50 (rsi-flat.ts, dataaudit3 B5)
   assert.equal(rsiFrom(null, 1), null);
 });
 
