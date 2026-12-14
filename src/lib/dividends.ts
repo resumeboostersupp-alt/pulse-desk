@@ -459,6 +459,11 @@ export const TRAP_EXTREME = 0.25;
 /** One row of the table. Short keys: the whole table is one stored value the page loads. */
 export type DivRow = {
   s: string; n: string; sec: string; kind: Structure;
+  /**
+   * tabs7-b (dataaudit9 O3): the day's close is off the read's own last close by a split-like ratio (basisBroken), so
+   * the stored payments are per a different share than the price: yields are blank until the listing is read again.
+   */
+  basisBreak?: { readClose: number; readDay: string } | null;
   /** Latest stored close and its session. */
   p: number; pDay: string;
   /** Trailing and forward yield on that close. */
@@ -614,16 +619,31 @@ export function trapText(code: TrapCode, row: Pick<DivRow, "yT" | "ttm" | "speci
   }
 }
 
-export function buildRow(symbol: string, s: DivSummary, infoIn: ListingInfo, quote: { close: number; day: string }, safe: { sc: number | null; scp: Array<number | null> | null } = { sc: null, scp: null }): DivRow {
+/**
+ * tabs7-b (dataaudit9 O3): the read's last close against the day's close moved by a split-like ratio (1.45 or more
+ * either way: 3-for-2, 2-for-1, any reverse split). Payments are stored per share as of the read, so a split after it
+ * makes ttm / close wrong by the split factor (4.0% shown as 8.0% after 2-for-1). A fall of 31% or more in the days
+ * between reads also trips it; that only blanks the yields until the next read, never shows a wrong one. Pure.
+ */
+export const BASIS_BREAK = 1.45;
+export function basisBroken(readClose: number | null | undefined, close: number): boolean {
+  if (readClose == null || !(readClose > 0) || !(close > 0)) return false;
+  const r = readClose / close;
+  return r >= BASIS_BREAK || r <= 1 / BASIS_BREAK;
+}
+
+export function buildRow(symbol: string, s: DivSummary, infoIn: ListingInfo, quote: { close: number; day: string }, safe: { sc: number | null; scp: Array<number | null> | null } = { sc: null, scp: null }, read: { close: number | null; day: string } | null = null): DivRow {
   const info: ListingInfo = { ...infoIn, form: formOf(infoIn, symbol) };
-  const yT = s.ttm > 0 && quote.close > 0 ? s.ttm / quote.close : null;
+  const broken = !!read && basisBroken(read.close, quote.close);
+  const yT = !broken && s.ttm > 0 && quote.close > 0 ? s.ttm / quote.close : null;
   const nc = payoutNotComparable(info);
   const loss = !!s.sec && (s.sec.lossEarnings || s.sec.lossFcf);
   const inc = (r: Returns | null) => (r?.yieldOnCost != null ? 10_000 * r.yieldOnCost : null);
   return {
     s: symbol, n: info.name, sec: info.sector, kind: info.kind,
     p: quote.close, pDay: quote.day,
-    yT, yF: s.fwd != null && quote.close > 0 ? s.fwd / quote.close : null,
+    basisBreak: broken && read?.close != null ? { readClose: read.close, readDay: read.day } : null,
+    yT, yF: !broken && s.fwd != null && quote.close > 0 ? s.fwd / quote.close : null,
     ttm: s.ttm, fwd: s.fwd, special: s.ttmSpecial,
     freq: s.freq, variable: s.variable,
     lastDay: s.last?.day ?? null, lastAmt: s.last?.amount ?? null, nextEst: s.nextEst,
@@ -729,6 +749,7 @@ export function passes(r: DivRow, f: DivFilters): boolean {
 export const streakText = (n: number, plus: boolean): string => (n < 0 || !Number.isFinite(n) ? "–" : `${n}${plus ? "+" : ""}`);
 
 /** tabs7: the trailing yield without the one-off payments: (paid in 12 months − specials) / price. Null without a price. */
-export function regularYield(ttm: number, special: number, price: number | null | undefined): number | null {
+export function regularYield(ttm: number, special: number, price: number | null | undefined, basisBreak?: unknown): number | null {
+  if (basisBreak) return null;
   return price != null && price > 0 && Number.isFinite(ttm) && Number.isFinite(special) && ttm >= special ? (ttm - special) / price : null;
 }

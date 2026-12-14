@@ -20,7 +20,7 @@
 import type { Sql } from "./db.ts";
 import { politeFetch } from "./polite-fetch.ts";
 import {
-  PASS_MS, PER_PASS, RETRY_FAILED_DAYS, SOURCE_YAHOO, VIEW_KEY, buildRow, chartUrl, classNames, formOf, dividendsNote, parseChart, readOrder, rhythm, summarise, viewCounts,
+  PASS_MS, PER_PASS, RETRY_FAILED_DAYS, SOURCE_YAHOO, VIEW_KEY, basisBroken, buildRow, chartUrl, classNames, formOf, dividendsNote, parseChart, readOrder, rhythm, summarise, viewCounts,
   type DivEvent, type DivRow, type DivSummary, type DivView, type ListingInfo, type MonthBar, type Payment, type ReadState, type SecInput, type Structure,
 } from "./dividends.ts";
 import { markRow, safety, safetyCols, type DividendMark } from "./dividend-safety.ts";
@@ -108,7 +108,8 @@ export async function buildDividendsView(sql: Sql, nowMs: number = Date.now(), d
   const [tot] = await sql<{ lo: number | null; hi: number | null }>`select (extract(epoch from min(read_at)) * 1000)::float8 as lo, (extract(epoch from max(read_at)) * 1000)::float8 as hi from dividend_profiles where ok`;
   // "Read" counts listings that still have a stored close (a listing that left the day's closes is not one of the N listed).
   const read = (await sql<{ symbol: string }>`select symbol from dividend_profiles where ok`).filter((r) => quotes.rows[r.symbol]).length;
-  const payers = await sql<{ symbol: string; summary: unknown }>`select symbol, summary from dividend_profiles where ok and payer and summary is not null`;
+  // tabs7-b (O3): the read's own last close (Yahoo's last month bar, as of the read), to catch a split since.
+  const payers = await sql<{ symbol: string; summary: unknown; read_close: number | null; read_day: string }>`select symbol, summary, (months->-1->>'close')::float8 as read_close, to_char(read_at at time zone 'UTC', 'YYYY-MM-DD') as read_day from dividend_profiles where ok and payer and summary is not null`;
   const rows: DivRow[] = [];
   const marks: DividendMark[] = [];
   for (const p of payers) {
@@ -118,9 +119,10 @@ export async function buildDividendsView(sql: Sql, nowMs: number = Date.now(), d
     const i: ListingInfo = { ...i0, form: formOf(i0, p.symbol) };
     const summary = asJson<DivSummary>(p.summary);
     const sf = safety(summary, i);
-    const row = buildRow(p.symbol, summary, i, { close: q[0], day: quotes.day }, safetyCols(sf));
+    const row = buildRow(p.symbol, summary, i, { close: q[0], day: quotes.day }, safetyCols(sf), { close: p.read_close == null ? null : Number(p.read_close), day: p.read_day });
     rows.push(row);
-    marks.push(markRow(row, summary, sf));
+    // tabs7-b (O3): no forward mark from a row whose payments and price are per different shares.
+    if (!row.basisBreak) marks.push(markRow(row, summary, sf));
   }
   rows.sort((a, b) => (b.yT ?? -1) - (a.yT ?? -1) || (a.s < b.s ? -1 : 1));
   const iso = (t: number | null) => (t != null && Number.isFinite(Number(t)) ? new Date(Number(t)).toISOString() : null);
@@ -161,10 +163,13 @@ export async function collectDividends(sql: Sql, deps: DividendDeps = {}): Promi
   if (!quotes?.rows || !Object.keys(quotes.rows).length) return "dividends: waiting for the first day's stored closes";
   // Most traded first: close times the session's volume.
   const universe = Object.entries(quotes.rows).filter(([, q]) => q && q[0] > 0).sort((a, b) => b[1][0] * (b[1][2] ?? 0) - a[1][0] * (a[1][2] ?? 0) || (a[0] < b[0] ? -1 : 1)).map(([s]) => s);
-  const haveRows = await sql<{ symbol: string; at: number; payer: boolean }>`select symbol, (extract(epoch from read_at) * 1000)::float8 as at, payer from dividend_profiles where ok`;
+  const haveRows = await sql<{ symbol: string; at: number; payer: boolean; read_close: number | null }>`select symbol, (extract(epoch from read_at) * 1000)::float8 as at, payer, (months->-1->>'close')::float8 as read_close from dividend_profiles where ok`;
   const have = new Map<string, ReadState>(haveRows.map((r) => [r.symbol, { at: Number(r.at), ok: true, payer: r.payer }]));
   const tried: Record<string, number> = Object.fromEntries(Object.entries(state.tried ?? {}).filter(([, at]) => now - at < RETRY_FAILED_DAYS * 86_400_000));
-  const order = readOrder(universe, have, now).filter((s) => tried[s] == null);
+  // tabs7-b (O3): a listing whose close moved a split-like ratio since its read is read again first.
+  const broken = new Set(haveRows.filter((r) => r.read_close != null && quotes.rows[r.symbol] && basisBroken(Number(r.read_close), quotes.rows[r.symbol][0])).map((r) => r.symbol));
+  const due = readOrder(universe, have, now);
+  const order = [...universe.filter((s) => broken.has(s)), ...due.filter((s) => !broken.has(s))].filter((s) => tried[s] == null);
   const paused = state.pausedAt != null && now - state.pausedAt < 86_400_000;
   const until = Date.now() + Math.max(0, Math.min(deps.budgetMs ?? PASS_MS, PASS_MS));
   const today = dayOf(now);
