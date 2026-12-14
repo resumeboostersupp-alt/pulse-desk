@@ -68,6 +68,7 @@ import readCoinGecko from "./coingecko.ts";
 import eiaEnergyReader from "./eia-energy.ts";
 import beaReleasesReader from "./bea-releases.ts";
 import congressBillsReader from "./congress-bills.ts";
+import senateVotesReader from "./senate-votes.ts";
 import fecTotalsReader from "./fec-totals.ts";
 import govinfoReader from "../govinfo.server.ts";
 import { blsDatesReader, mptReader, nbmTextReader, nhsnReader } from "./sources3-readers.ts";
@@ -129,6 +130,7 @@ export const READERS: OutsideReader[] = [
   readWorldData,
   readReleaseCalendar,
   congressBillsReader,
+  senateVotesReader,
   govinfoReader,
   readEarningsCalendar,
   readAlphaVantageEarnings,

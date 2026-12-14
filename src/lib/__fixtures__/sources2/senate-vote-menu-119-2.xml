@@ -1,0 +1,1645 @@
+<?xml version="1.0" encoding="UTF-8"?><vote_summary>
+  <congress>119</congress>
+  <session>2</session>
+  <congress_year>2026</congress_year>
+  <votes>
+    <vote>
+      <vote_number>00306</vote_number>
+      <vote_date>11-Dec</vote_date>
+      <issue>PN1478</issue>
+      <question>On the Cloture Motion
+         </question>
+      <result>Agreed to</result>
+      <vote_tally>
+        <yeas>51</yeas>
+        <nays>41</nays>
+      </vote_tally>
+      <title>Motion to Invoke Cloture: James Cody Hiland to be U.S. Circuit Judge for the Eighth Circuit</title>
+    </vote>
+    <vote>
+      <vote_number>00305</vote_number>
+      <vote_date>11-Dec</vote_date>
+      <issue>H.R. 1520</issue>
+      <question>On the Motion
+         </question>
+      <result>Agreed to</result>
+      <vote_tally>
+        <yeas>82</yeas>
+        <nays>14</nays>
+      </vote_tally>
+      <title>Motion to Concur in the House Amendment to the Senate Amendment to H.R. 1520; A bill to prohibit discrimination on the basis of mental or physical disability in cases of organ transplants.</title>
+    </vote>
+    <vote>
+      <vote_number>00304</vote_number>
+      <vote_date>11-Dec</vote_date>
+      <issue>H.R. 1520</issue>
+      <question>On the Motion
+         </question>
+      <result>Agreed to</result>
+      <vote_tally>
+        <yeas>70</yeas>
+        <nays>25</nays>
+      </vote_tally>
+      <title>Motion to Waive: All Applicable Budgetary Discipline Re: H.R. 1520; A bill to prohibit discrimination on the basis of mental or physical disability in cases of organ transplants.</title>
+    </vote>
+    <vote>
+      <vote_number>00303</vote_number>
+      <vote_date>11-Dec</vote_date>
+      <issue>H.R. 1520</issue>
+      <question>On the Cloture Motion
+         </question>
+      <result>Agreed to</result>
+      <vote_tally>
+        <yeas>85</yeas>
+        <nays>14</nays>
+      </vote_tally>
+      <title>Motion to Invoke Cloture: Motion to Concur in the House Amendment to the Senate Amendment to H.R. 1520; A bill to prohibit discrimination on the basis of mental or physical disability in cases of organ transplants.</title>
+    </vote>
+    <vote>
+      <vote_number>00302</vote_number>
+      <vote_date>10-Dec</vote_date>
+      <issue>S.Res. 932</issue>
+      <question>On the Motion to Discharge
+         </question>
+      <result>Rejected</result>
+      <vote_tally>
+        <yeas>46</yeas>
+        <nays>50</nays>
+      </vote_tally>
+      <title>Motion to Discharge S.Res. 932 from the Committee on Foreign Relations; A resolution requesting information on Venezuela's human rights practices pursuant to section 502B(c) of the Foreign Assistance Act of 1961.</title>
+    </vote>
+    <vote>
+      <vote_number>00301</vote_number>
+      <vote_date>10-Dec</vote_date>
+      <issue>PN1272-16</issue>
+      <question>On the Nomination
+         </question>
+      <result>Confirmed</result>
+      <vote_tally>
+        <yeas>51</yeas>
+        <nays>46</nays>
+      </vote_tally>
+      <title>Confirmation: Zachary Paul West, of Oklahoma, to be U.S. District Judge for the Eastern District of Oklahoma</title>
+    </vote>
+    <vote>
+      <vote_number>00300</vote_number>
+      <vote_date>09-Dec</vote_date>
+      <issue>H.R. 2913</issue>
+      <question>On Cloture on the Motion to Proceed
+         </question>
+      <result>Rejected</result>
+      <vote_tally>
+        <yeas>45</yeas>
+        <nays>50</nays>
+      </vote_tally>
+      <title>Motion to Invoke Cloture on the Motion to Proceed to H.R. 2913; A bill to authorize support for Ukraine, and for other purposes.</title>
+    </vote>
+    <vote>
+      <vote_number>00299</vote_number>
+      <vote_date>09-Dec</vote_date>
+      <issue>S.Con.Res. 40</issue>
+      <question>On the Motion to Proceed
+         </question>
+      <result>Rejected</result>
+      <vote_tally>
+        <yeas>40</yeas>
+        <nays>58</nays>
+      </vote_tally>
+      <title>Motion to Proceed to S.Con.Res. 40; A concurrent resolution setting forth the congressional budget for the United States Government for fiscal year 2027 and setting forth the appropriate budgetary levels for fiscal years 2028 through 2036.</title>
+    </vote>
+    <vote>
+      <vote_number>00298</vote_number>
+      <vote_date>08-Dec</vote_date>
+      <issue>S.J.Res. 221</issue>
+      <question>On the Motion to Proceed
+         </question>
+      <result>Rejected</result>
+      <vote_tally>
+        <yeas>49</yeas>
+        <nays>50</nays>
+      </vote_tally>
+      <title>Motion to Proceed to S.J.Res. 221; A joint resolution providing for congressional disapproval of the agreement for civilian nuclear cooperation between the United States and the Kingdom of Saudi Arabia pursuant to section 123 of the Atomic Energy Act of 1954.</title>
+    </vote>
+    <vote>
+      <vote_number>00297</vote_number>
+      <vote_date>08-Dec</vote_date>
+      <issue>PN1272-16</issue>
+      <question>On the Cloture Motion
+         </question>
+      <result>Agreed to</result>
+      <vote_tally>
+        <yeas>53</yeas>
+        <nays>44</nays>
+      </vote_tally>
+      <title>Motion to Invoke Cloture: Zachary Paul West to be U.S. District Judge for the Eastern District of Oklahoma</title>
+    </vote>
+    <vote>
+      <vote_number>00296</vote_number>
+      <vote_date>08-Dec</vote_date>
+      <issue>PN1272-11</issue>
+      <question>On the Nomination
+         </question>
+      <result>Confirmed</result>
+      <vote_tally>
+        <yeas>53</yeas>
+        <nays>43</nays>
+      </vote_tally>
+      <title>Confirmation: Trevor Scott Pemberton, of Oklahoma, to be U.S. District Judge for the Northern District of Oklahoma</title>
+    </vote>
+    <vote>
+      <vote_number>00295</vote_number>
+      <vote_date>08-Dec</vote_date>
+      <issue>PN1272-11</issue>
+      <question>On the Cloture Motion
+         </question>
+      <result>Agreed to</result>
+      <vote_tally>
+        <yeas>53</yeas>
+        <nays>46</nays>
+      </vote_tally>
+      <title>Motion to Invoke Cloture: Trevor Scott Pemberton to be U.S. District Judge for the Northern District of Oklahoma</title>
+    </vote>
+    <vote>
+      <vote_number>00270</vote_number>
+      <vote_date>19-Nov</vote_date>
+      <issue>H.R. 2347</issue>
+      <question>On Passage of the Bill
+         </question>
+      <result>Passed</result>
+      <vote_tally>
+        <yeas>62</yeas>
+        <nays>33</nays>
+      </vote_tally>
+      <title>H.R. 2347, as Amended; A bill to amend the Internal Revenue Code of 1986 to exclude from gross income any damages, other than punitive damages, received on account of any sexual acts or sexual contact.</title>
+    </vote>
+    <vote>
+      <vote_number>00267</vote_number>
+      <vote_date>18-Nov</vote_date>
+      <issue>H.R. 2347</issue>
+      <question>On the Amendment
+        <measure>S.Amdt. 6883</measure></question>
+      <result>Agreed to</result>
+      <vote_tally>
+        <yeas>69</yeas>
+        <nays>27</nays>
+      </vote_tally>
+      <title>Capito Amdt. No. 6883; In the nature of a substitute.</title>
+    </vote>
+    <vote>
+      <vote_number>00264</vote_number>
+      <vote_date>16-Nov</vote_date>
+      <issue>H.R. 2347</issue>
+      <question>On the Cloture Motion
+        <measure>S.Amdt. 6883</measure></question>
+      <result>Agreed to</result>
+      <vote_tally>
+        <yeas>70</yeas>
+        <nays>27</nays>
+      </vote_tally>
+      <title>Motion to Invoke Cloture: Capito Amdt. No. 6883; In the nature of a substitute.</title>
+    </vote>
+    <vote>
+      <vote_number>00230</vote_number>
+      <vote_date>08-Aug</vote_date>
+      <issue>PN1078</issue>
+      <question>On the Nomination
+         </question>
+      <result>Confirmed</result>
+      <vote_tally>
+        <yeas>50</yeas>
+        <nays>49</nays>
+      </vote_tally>
+      <title>Confirmation: Todd Blanche, of Florida, to be Attorney General</title>
+    </vote>
+    <vote>
+      <vote_number>00229</vote_number>
+      <vote_date>08-Aug</vote_date>
+      <issue>PN1078</issue>
+      <question>On the Cloture Motion
+         </question>
+      <result>Agreed to</result>
+      <vote_tally>
+        <yeas>50</yeas>
+        <nays>49</nays>
+      </vote_tally>
+      <title>Motion to Invoke Cloture: Todd Blanche to be Attorney General</title>
+    </vote>
+    <vote>
+      <vote_number>00228</vote_number>
+      <vote_date>08-Aug</vote_date>
+      <issue>H.R. 6500</issue>
+      <question>On Passage of the Bill
+         </question>
+      <result>Passed</result>
+      <vote_tally>
+        <yeas>90</yeas>
+        <nays>6</nays>
+      </vote_tally>
+      <title>H.R. 6500, as amended; An act making continuing appropriations and extensions for fiscal year 2027, and for other purposes.</title>
+    </vote>
+    <vote>
+      <vote_number>00225</vote_number>
+      <vote_date>07-Aug</vote_date>
+      <en_bloc>
+        <matter>
+          <issue>PN961-1</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN937-5</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN901-1</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-38</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN962-3</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN931-6</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN1022-25</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN806-5</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN1022-10</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN1012</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN931-5</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN931-4</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN937-2</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN1022-22</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN962-1</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN961-4</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN901-3</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN806-7</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-23</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN1022-7</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN1022-6</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN961-3</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN937-9</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN937-8</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN937-7</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN1022-34</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN1022-31</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN1022-15</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN1022-9</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN1022-8</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN1022-3</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN961-9</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN931-2</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN1093-2</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN1093-1</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN1011</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN961-2</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN930-8</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN930-6</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN930-5</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN930-1</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN901-12</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN901-2</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN850</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN787-2</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-18</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-2</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN933</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN852-3</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN806-2</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN961-7</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN901-7</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN901-6</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN792</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN786-10</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN931-3</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-59</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN786-5</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN937-1</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN901-11</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN859-5</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-36</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN901-5</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN859-2</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN859-1</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN901-10</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN852-11</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN852-9</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN859-6</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN852-6</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN852-5</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN852-2</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN806-9</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-11</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+      </en_bloc>
+      <vote_tally>
+        <yeas>51</yeas>
+        <nays>47</nays>
+      </vote_tally>
+      <title>Confirmation: En Bloc nominations provided for under the provisions of S. Res. 817</title>
+    </vote>
+    <vote>
+      <vote_number>00224</vote_number>
+      <vote_date>07-Aug</vote_date>
+      <issue>H.R. 5334</issue>
+      <question>On Passage of the Bill
+         </question>
+      <result>Passed</result>
+      <vote_tally>
+        <yeas>86</yeas>
+        <nays>11</nays>
+      </vote_tally>
+      <title>H.R. 5334, as amended; An act to impose sanctions and other measures with respect to the Russian Federation, as championed by the late Senator Lindsey O. Graham, and for other purposes.</title>
+    </vote>
+    <vote>
+      <vote_number>00221</vote_number>
+      <vote_date>05-Aug</vote_date>
+      <en_bloc>
+        <matter>
+          <issue>PN961-1</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN937-5</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN901-1</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-38</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN962-3</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN931-6</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN1022-25</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN806-5</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN1022-10</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN1012</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN931-5</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN931-4</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN937-2</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN1022-22</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN962-1</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN961-4</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN901-3</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN806-7</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-23</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN1022-7</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN1022-6</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN961-3</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN937-9</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN937-8</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN937-7</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN1022-34</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN1022-31</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN1022-15</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN1022-9</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN1022-8</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN1022-3</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN961-9</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN931-2</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN1093-2</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN1093-1</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN1011</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN961-2</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN930-8</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN930-6</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN930-5</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN930-1</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN901-12</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN901-2</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN850</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN787-2</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-18</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-2</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN933</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN852-3</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN806-2</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN961-7</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN901-7</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN901-6</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN792</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN786-10</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN931-3</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-59</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN786-5</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN937-1</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN901-11</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN859-5</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-36</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN901-5</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN859-2</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN859-1</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN901-10</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN852-11</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN852-9</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN859-6</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN852-6</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN852-5</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN852-2</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN806-9</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-11</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+      </en_bloc>
+      <vote_tally>
+        <yeas>50</yeas>
+        <nays>44</nays>
+      </vote_tally>
+      <title>Motion to Invoke Cloture: En Bloc Nominations Provided for under the provisions of S. Res. 817</title>
+    </vote>
+    <vote>
+      <vote_number>00125</vote_number>
+      <vote_date>18-May</vote_date>
+      <en_bloc>
+        <matter>
+          <issue>PN726-1</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN726-3</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN726-7</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN726-10</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN726-13</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN726-14</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-41</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-48</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-67</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-66</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-22</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-29</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-31</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-27</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN726-8</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-56</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-25</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN786-11</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-52</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN786-8</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN806-3</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-57</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-58</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-60</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-8</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-21</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-40</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-43</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-50</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-62</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN806-6</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-12</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN786-4</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-3</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-28</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-37</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-51</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-54</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN786-7</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-68</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-9</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-5</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN806-4</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-44</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-26</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-61</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN852-7</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN730-1</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN806-1</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+      </en_bloc>
+      <vote_tally>
+        <yeas>46</yeas>
+        <nays>43</nays>
+      </vote_tally>
+      <title>Confirmation: En Bloc Nominations Provided For Under the Provisions of S. Res. 690</title>
+    </vote>
+    <vote>
+      <vote_number>00124</vote_number>
+      <vote_date>14-May</vote_date>
+      <en_bloc>
+        <matter>
+          <issue>PN726-1</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN726-3</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN726-7</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN726-10</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN726-13</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN726-14</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-41</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-48</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-67</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-66</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-22</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-29</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-31</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-27</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN726-8</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-56</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-25</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN786-11</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-52</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN786-8</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN806-3</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-57</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-58</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-60</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-8</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-21</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-40</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-43</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-50</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-62</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN806-6</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-12</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN786-4</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-3</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-28</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-37</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-51</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-54</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN786-7</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-68</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-9</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-5</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN806-4</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-44</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-26</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-61</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN852-7</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN730-1</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+        <matter>
+          <issue>PN806-1</issue>
+          <question>On the Cloture Motion</question>
+          <result>Agreed to</result>
+        </matter>
+      </en_bloc>
+      <vote_tally>
+        <yeas>51</yeas>
+        <nays>46</nays>
+      </vote_tally>
+      <title>Motion to Invoke Cloture: En Bloc Nominations Provided for under the provisions of S. Res. 690</title>
+    </vote>
+    <vote>
+      <vote_number>00120</vote_number>
+      <vote_date>13-May</vote_date>
+      <issue>PN855-1</issue>
+      <question>On the Nomination
+         </question>
+      <result>Confirmed</result>
+      <vote_tally>
+        <yeas>54</yeas>
+        <nays>45</nays>
+      </vote_tally>
+      <title>Confirmation: Kevin Warsh, of Florida, to be Chairman of the Board of Governors, Federal Reserve Board</title>
+    </vote>
+    <vote>
+      <vote_number>00117</vote_number>
+      <vote_date>12-May</vote_date>
+      <issue>PN855-1</issue>
+      <question>On the Cloture Motion
+         </question>
+      <result>Agreed to</result>
+      <vote_tally>
+        <yeas>51</yeas>
+        <nays>45</nays>
+      </vote_tally>
+      <title>Motion to Invoke Cloture: Kevin Warsh to be Chairman of the Board of Governors, Federal Reserve System</title>
+    </vote>
+    <vote>
+      <vote_number>00116</vote_number>
+      <vote_date>12-May</vote_date>
+      <issue>PN855-2</issue>
+      <question>On the Nomination
+         </question>
+      <result>Confirmed</result>
+      <vote_tally>
+        <yeas>51</yeas>
+        <nays>45</nays>
+      </vote_tally>
+      <title>Confirmation: Kevin Warsh, of Florida, to be a Member of the Federal Reserve Board</title>
+    </vote>
+    <vote>
+      <vote_number>00115</vote_number>
+      <vote_date>11-May</vote_date>
+      <issue>PN855-2</issue>
+      <question>On the Cloture Motion
+         </question>
+      <result>Agreed to</result>
+      <vote_tally>
+        <yeas>49</yeas>
+        <nays>44</nays>
+      </vote_tally>
+      <title>Motion to Invoke Cloture: Kevin Warsh to be a Member of the Board of Governors of the Federal Reserve System</title>
+    </vote>
+    <vote>
+      <vote_number>00053</vote_number>
+      <vote_date>12-Mar</vote_date>
+      <issue>H.R. 6644</issue>
+      <question>On Passage of the Bill
+         </question>
+      <result>Passed</result>
+      <vote_tally>
+        <yeas>89</yeas>
+        <nays>10</nays>
+      </vote_tally>
+      <title>H.R. 6644, as amended; To increase the supply of housing in America, and for other purposes</title>
+    </vote>
+    <vote>
+      <vote_number>00049</vote_number>
+      <vote_date>10-Mar</vote_date>
+      <issue>PN711</issue>
+      <question>On the Nomination
+         </question>
+      <result>Confirmed</result>
+      <vote_tally>
+        <yeas>71</yeas>
+        <nays>29</nays>
+      </vote_tally>
+      <title>Confirmation: Lt. Gen. Joshua M. Rudd to be General in the United States Army</title>
+    </vote>
+    <vote>
+      <vote_number>00048</vote_number>
+      <vote_date>09-Mar</vote_date>
+      <issue>PN711</issue>
+      <question>On the Cloture Motion
+         </question>
+      <result>Agreed to</result>
+      <vote_tally>
+        <yeas>68</yeas>
+        <nays>28</nays>
+      </vote_tally>
+      <title>Motion to Invoke Cloture: Lt. Gen. Joshua M. Rudd to be General in the United States Army</title>
+    </vote>
+    <vote>
+      <vote_number>00020</vote_number>
+      <vote_date>30-Jan</vote_date>
+      <issue>H.R. 7148</issue>
+      <question>On Passage of the Bill
+         </question>
+      <result>Passed</result>
+      <vote_tally>
+        <yeas>71</yeas>
+        <nays>29</nays>
+      </vote_tally>
+      <title>H.R. 7148, as Amended; A bill making further consolidated appropriations for the fiscal year ending September 30, 2026, and for other purposes.</title>
+    </vote>
+    <vote>
+      <vote_number>00011</vote_number>
+      <vote_date>15-Jan</vote_date>
+      <issue>H.R. 6938</issue>
+      <question>On Passage of the Bill
+         </question>
+      <result>Passed</result>
+      <vote_tally>
+        <yeas>82</yeas>
+        <nays>15</nays>
+      </vote_tally>
+      <title>H.R. 6938; A bill making consolidated appropriations for the fiscal year ending September 30, 2026, and for other purposes.</title>
+    </vote>
+  </votes>
+</vote_summary>
