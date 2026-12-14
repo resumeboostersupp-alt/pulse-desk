@@ -72,6 +72,11 @@ export async function assetSignalFor(sql: Sql, input: { kind: "equity" | "crypto
     const rec = boardRuleRecord(sig.id);
     if (rec) firing.push({ id: sig.id, name: rec.name, record: rec.record });
   }
+  // learn1: active tested rules from the research pipeline (only rules whose forward record passed; none until then).
+  if (input.kind === "equity") {
+    const { testedRulesFiring } = await import("./tested-rules.server.ts");
+    for (const f of (await testedRulesFiring(sql).catch(() => new Map<string, FiringRule[]>())).get(id) ?? []) firing.push(f);
+  }
   // Tested rules first, judged ones ahead of untested ones.
   firing.sort((a, b) => Number(b.record.tested) - Number(a.record.tested));
   const chipRecords: Partial<Record<ChipId, RuleRecord>> = {};

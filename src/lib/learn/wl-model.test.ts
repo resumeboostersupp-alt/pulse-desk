@@ -129,3 +129,26 @@ test("rateAll rates only stocks with a full window on the day, with the model's 
   const top = Object.entries(v.rows).sort((a, b) => b[1][0] - a[1][0])[0];
   assert.equal(top[1][1], RATING_CODE["STRONG BUY"]);
 });
+
+test("forward grading: arms by raw call, costs charged, SPY required; judgement waits for enough sessions", async () => {
+  const { gradeWlSession, judgeWl } = await import("./wl-forward.ts");
+  const rows: Array<[string, number, number, number, number]> = [["A", 0.7, 2, 2, 10], ["B", 0.3, -1, 0, 10], ["C", 0.5, 0, 0, 3]];
+  const closes = new Map<string, [number | null, number | null]>([["SPY", [100, 101]], ["A", [10, 11]], ["B", [10, 9]], ["C", [3, null]]]);
+  const o = gradeWlSession("2026-12-15", rows, closes)!;
+  assert.equal(o.buy.n, 1);
+  assert.ok(Math.abs(o.buy.mean! - (0.1 - 0.01 - 0.005)) < 1e-12);
+  assert.ok(Math.abs(o.sell.mean! - (0.01 + 0.1 - 0.005)) < 1e-12);
+  assert.equal(o.unlabelled, 1);
+  assert.equal(gradeWlSession("2026-12-15", rows, new Map()), null);
+  const j = judgeWl([o, o, o], "2027-06-30");
+  assert.equal(j.arms.buy.verdict, "too few to tell");
+});
+
+test("tested-rules interface: the model counts in the verdict only after its forward ARM BUY passed", async () => {
+  const { wlRuleRecord } = await import("../signals/tested-rules.server.ts");
+  const { recordPasses } = await import("../signals/asset-signal.ts");
+  assert.equal(wlRuleRecord(null, "x"), null);
+  assert.equal(wlRuleRecord({ judgedOn: "2027-03-01", arms: { buy: { verdict: "did not pass", names: 900, sessions: 60, mean: 0 } } }, "x"), null);
+  const r = wlRuleRecord({ judgedOn: "2027-03-01", arms: { buy: { verdict: "passed", names: 900, sessions: 60, mean: 0.004 } } }, "x")!;
+  assert.ok(recordPasses(r));
+});
