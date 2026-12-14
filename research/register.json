@@ -6128,6 +6128,24 @@
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-14-m6-next-open-rescore'.",
       "runWhere": "GitHub Actions (.github/workflows/models6-backtest.yml, scripts/models6-actions.sh), never this Mac. Run once.",
       "barNote": "Registered by the models6 builder before any next-open outcome was computed; the original arms' same-close results were already published (2026-12-02), which is why the bar is the original bar, not a looser one."
+    },
+    {
+      "id": "2026-12-14-m6-commodity-direction-roll-clean-forward",
+      "registered": "2026-12-14",
+      "registeredAt": "2026-12-14T06:10Z",
+      "family": "models6-audit-2026-12-14",
+      "planItem": "models6 weakness audit F19 (from dataaudit4 M14): the running forward record 2026-12-07-explosive-direction-commodity-forward decides an 'event' from the raw daily bar change d1 and a 20-day volatility vol20 taken from the same continuous front-month bars (src/lib/explosive-direction-forward.server.ts isEventRow), so a contract roll (ZC=F +3.86% on 2026-12-14 while the contract itself moved -0.06%) can be written down as an event, and the roll jump also inflates vol20 for 20 sessions. Its history entry 2026-12-07-explosive-direction-logit-history says 'roll jumps are in the returns'. The old record keeps running unchanged and is judged by its own bar; this entry is a second, roll-clean record beside it.",
+      "claim": "After a roll-clean unusual move in a commodity future, the frozen walk-forward logistic of 2026-12-07-explosive-direction-logit-history (commodity, 10 sessions; weights as frozen, never refitted) calls the sign of the next 10 sessions better than 50% and better than always calling the move to continue, on live sessions.",
+      "why": "If part of the history pass came from roll days (a mechanical jump that the next contract does not repeat), a record that cannot see rolls will look worse or better for reasons unrelated to the model. A roll-clean record isolates the model from the contract change.",
+      "data": "The site's own stored rows only (no new host): the board's day change for the contract on screen (the change dataaudit4 M14 now shows), the stored daily closes, and the collector's roll check. ROLL DAY: a session where the daily bars' last-step change and the board's change for the same print differ by more than 0.2 percentage points (dataaudit4 M14's own test). Currencies are out of scope (no currency cell passed).",
+      "test": "EVENT at session t, as the original rule but with d1 = the board's change for the contract, and sd = the sample sd of the 20 daily log returns ending at t with every ROLL DAY's return left out (fewer than 15 left: no event that day); the 52-week edge leg as the original. A ROLL DAY is never an event. GRADE: r = the contract's own 10-session return; any roll inside t+1..t+10 is bridged by the board's daily changes of those sessions (product of 1 + change), never by the continuous series' jump. Written after each close from the first session after this entry's recorder ships, a day never rewritten; graded 10 NYSE sessions later. Count one call per commodity per 10 sessions (the first).",
+      "passRule": "Judged once at 120 graded calls or on 2027-12-31, whichever comes first: PASSED if the share of correct signs is above 50% with a one-sided binomial p <= 0.05 AND above the always-continue rule's share on the same calls by at least 2 standard errors of the paired difference; TOO FEW TO TELL under 60 graded calls; otherwise DID NOT PASS. Also reported, not judged: the same figures for the old record on the same sessions, and how many of the old record's events were roll days.",
+      "mustAlsoReport": "Calls, correct signs, the always-continue baseline, roll days seen and excluded, the old record's events that were roll days, by commodity.",
+      "kill": "No refit, no other threshold, horizon or roll tolerance after any outcome; any change is a new entry.",
+      "display": "Nothing changes on screen until judged: the Explosive assets line keeps the history verdict and its 'roll jumps are in the returns' caveat; once judged, its verdict is shown beside the old record's.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-14-m6-commodity-direction-roll-clean-forward' (not yet run: the recorder is models6 stage b).",
+      "runWhere": "Deployed server, collector step beside 'explosive direction record'; models6 stage b builds it.",
+      "barNote": "Registered by the models6 builder before any roll-clean record or outcome existed. The old forward entry and its bar are untouched."
     }
   ]
 }
