@@ -4,6 +4,9 @@
 // Re-running resumes from the file unless it recorded a refusal.
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { refuseAtStart } from "./refused-guard.mjs";
+// dataaudit9 stage B: api.nasdaq.com is on the refused list (scope everywhere): stop before any request.
+refuseAtStart(["api.nasdaq.com"], "fetch-earnings-surprise.mjs");
 
 const at = (p) => fileURLToPath(new URL(p, import.meta.url));
 const OUT = at("../data/cache/earnings-surprise.json");

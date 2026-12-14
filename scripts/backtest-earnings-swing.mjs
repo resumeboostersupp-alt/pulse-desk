@@ -15,6 +15,9 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { mulberry32, nwSE, bootSE, writeTs, roundTree, quantile7 } from "./xasset-ranges-lib.mjs";
+import { refuseAtStart } from "./refused-guard.mjs";
+// dataaudit9 stage B: api.nasdaq.com is on the refused list (scope everywhere): stop before any request.
+refuseAtStart(["api.nasdaq.com"], "backtest-earnings-swing.mjs");
 
 const REGISTER_ID = "2026-12-02-earnings-week-swing";
 const REGISTERED = "2026-12-02";

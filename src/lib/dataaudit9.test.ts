@@ -202,3 +202,30 @@ test("G4: the revenue-growth record is judged on the rows graded when its counts
   assert.equal(JUDGE_BY, "2027-12-31");
   assert.equal(judgeCut([{ day: "2027-01-01", month: "2027-01" }], "2027-12-31"), "2027-12-31");
 });
+
+// ---------------------------------------------------------------- S5 (stage B): every script, not only scheduled ones
+import { refuseAtStart, everywhereHosts } from "../../scripts/refused-guard.mjs";
+
+test("S5: every script that names an address on a host refused everywhere stops at the start of its run", () => {
+  const files = readdirSync("scripts").filter((f) => /\.(mjs|js|cjs|ts)$/.test(f) && !/\.test\.(mjs|ts)$/.test(f)).map((f) => `scripts/${f}`);
+  assert.ok(files.length > 50, `${files.length} scripts read`);
+  const bad: string[] = [];
+  for (const f of files) {
+    const text = readFileSync(f, "utf8");
+    for (const r of REFUSED_HOSTS.filter((x) => x.scope === "everywhere")) {
+      if (!addressesOf(text, r.host).length) continue;
+      // The stop must come before the script's first request, and name a host it refuses.
+      const stop = Math.max(text.search(/refuseAtStart\(\[/), text.search(/throw new Error\("[^"]*refused list/));
+      const firstFetch = text.search(/\bfetch\(|\bget\(`https?:|getCached\(/);
+      if (stop < 0 || (firstFetch >= 0 && stop > firstFetch)) bad.push(`${f}: ${r.host}`);
+    }
+  }
+  assert.deepEqual(bad, []);
+});
+
+test("S5: the stop throws for a refused host and its subdomains, and lets another host through (positive control)", () => {
+  assert.ok(everywhereHosts().includes("api.nasdaq.com"));
+  assert.throws(() => refuseAtStart(["api.nasdaq.com"], "x.mjs"), /refused list/);
+  assert.throws(() => refuseAtStart(["sports.core.api.espn.com"], "x.mjs"), /refused list/);
+  assert.doesNotThrow(() => refuseAtStart(["api.stlouisfed.org"], "x.mjs"));
+});

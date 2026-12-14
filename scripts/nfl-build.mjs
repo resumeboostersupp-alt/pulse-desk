@@ -7,6 +7,9 @@
 // written to src/lib/nfl-season.ts for the NFL tab.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { refuseAtStart } from "./refused-guard.mjs";
+// dataaudit9 stage B: ESPN's API hosts are on the refused list (scope everywhere): stop before any request.
+refuseAtStart(["site.api.espn.com", "sports.core.api.espn.com"], "nfl-build.mjs");
 
 const modelPath = new URL("../src/lib/nfl-model.ts", import.meta.url).href;
 const { scoreSeason } = await import(modelPath);
