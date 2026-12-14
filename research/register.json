@@ -6781,6 +6781,17 @@
       "display": "Until judged, every rating says 'not tested live yet' with this id.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-14-learn1-wl-model-forward' (running until judged).",
       "entered": "2026-12-14 by the learn1 builder, before any rating was written."
+    },
+    {
+      "id": "2026-12-14-learn1-wl-model-history-spy-addendum",
+      "registered": "2026-12-14",
+      "registeredAt": "2026-12-14T19:25Z",
+      "family": "learn1-2026-12-14",
+      "amends": "2026-12-14-learn1-wl-model-history",
+      "change": "The first Actions run stopped before training: the models6 cache holds no data/cache/xasset-yahoo-SPY.json. SPY's closes are read from xasset-yahoo-SPY.json when present, else from the cache's own chart cheap-stocks-yahoo-SPY.json (its adjusted closes where the file has them, else split-adjusted closes, without dividends: SPY's 20-session return is then understated by roughly 0.1 point, which makes 'beat SPY' slightly easier for every stock alike and is reported). SPY is never one of the rated stocks. Nothing else changes.",
+      "why": "No outcome had been computed: the run failed at the cache check (Actions run 49363002375, step 'Fetch and check the encrypted cache'), before scripts/learn-wl-train.mjs started.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-14-learn1-wl-model-history' (this addendum is part of it).",
+      "entered": "2026-12-14 by the learn1 builder, before any training run on the data."
     }
   ]
 }

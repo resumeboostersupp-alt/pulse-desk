@@ -50,7 +50,7 @@ jobs:
           tar xJf cache.tar.xz -C "$GITHUB_WORKSPACE/data/cache"
           tar xJf extras.tar.xz -C "$GITHUB_WORKSPACE/data/cache"
           ls "$GITHUB_WORKSPACE/data/cache" | grep -c '^cheap-stocks-yahoo-'
-          ls "$GITHUB_WORKSPACE/data/cache/xasset-yahoo-SPY.json"
+          ls "$GITHUB_WORKSPACE/data/cache" | grep -iE 'spy|xasset' | head -40 || true
       - name: Train and test (walk-forward, purged and embargoed)
         run: |
           mkdir -p "$RUNNER_TEMP/out"
