@@ -62,6 +62,9 @@ const TIER: Record<Tier, { label: string; tone: PillTone }> = TIER_BADGE;
  * provably contradict each other, outside markets that disagree, and how often the price has lost). Both are the same
  * for everyone and neither is advice. The first is the exchange's price, which the audit found accurate.
  */
+/** dataaudit8 A6: the section's heading, drawn in every state (loading, failed, loaded) so the page always has it. */
+const FAVOURITES_TITLE = "The likeliest winners by the price, closing within a month";
+
 export function BetPicks({ only }: { only?: "kalshi" | "polymarket" }) {
   const fetchPicks = useServerFn(loadPicks);
   const [board, setBoard] = useState<PicksBoard | null | undefined>(undefined);
@@ -69,6 +72,7 @@ export function BetPicks({ only }: { only?: "kalshi" | "polymarket" }) {
   // Stale quotes are left out of the top list unless asked for; wide spreads only when asked to hide them (owner 2026-12-07).
   const [showThin, setShowThin] = useState<"hide" | "show">("hide");
   const [spreadCut, setSpreadCut] = useState<"any" | "tight">("any");
+  const [tries, setTries] = useState(0);
   useEffect(() => {
     let live = true;
     setBoard(undefined);
@@ -78,11 +82,12 @@ export function BetPicks({ only }: { only?: "kalshi" | "polymarket" }) {
     return () => {
       live = false;
     };
-  }, [fetchPicks, only]);
+  }, [fetchPicks, only, tries]);
   if (board === undefined)
     return (
       <section className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
         <Panel label="The crowd's favourites">
+          <PanelHeader tone="accent" eyebrow="The crowd's favourites" title={FAVOURITES_TITLE} />
           <Status kind="loading">Working out the crowd's favourites…</Status>
         </Panel>
         <BetWrong key="wrong" only={only} />
@@ -91,6 +96,10 @@ export function BetPicks({ only }: { only?: "kalshi" | "polymarket" }) {
   if (!board)
     return (
       <section className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
+        <Panel label="The crowd's favourites">
+          <PanelHeader tone="accent" eyebrow="The crowd's favourites" title={FAVOURITES_TITLE} />
+          <Status kind="error" onRetry={() => setTries((n) => n + 1)}>The favourites list did not load this time; nothing on it is guessed.</Status>
+        </Panel>
         <BetWrong key="wrong" only={only} />
       </section>
     );
@@ -106,7 +115,7 @@ export function BetPicks({ only }: { only?: "kalshi" | "polymarket" }) {
   return (
     <section className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
       <Panel tone="accent" label="The crowd's favourites">
-        <PanelHeader tone="accent" eyebrow="The crowd's favourites" title="The likeliest winners by the price, closing within a month">
+        <PanelHeader tone="accent" eyebrow="The crowd's favourites" title={FAVOURITES_TITLE}>
           The most traded questions with a clear favourite (60 to 95 in 100), surest first. Each is the market's own favourite, not an edge: buying the favourite has never beaten the price after costs in a test here (edge audit 2026-12-08), and no test of picking favourites has passed.
         </PanelHeader>
         <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2 sm:px-5">
