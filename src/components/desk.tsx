@@ -45,6 +45,7 @@ import { runFailureLabel } from "@/lib/collector-budget";
 import { isStripTab } from "@/lib/signals/registry";
 import { pageEntries, pushRecentKey, type PaletteEntry } from "@/lib/palette";
 import { GO_EVENT, type GoDetail } from "@/lib/go-event";
+import { addressWrite } from "@/lib/url-state";
 import { JumpBar, jumpToHeading, jumpToId, loadSeenSections, SEEN_KEY } from "@/components/ui/page-sections";
 import { listBoard, loadBoard, loadBtcPulse, loadCatalysts, loadCompanyNews, loadContext, loadEvents, loadSeries, scanSetups, type BoardCard, type BtcPulse, type Catalyst, type CompanyNews, type ContextCard, type Headline, type Quote, type Series, type Setup } from "@/lib/market.functions";
 import { analyze, fmt, pct, pullbackMarketDown, type Signal } from "@/lib/signals";
@@ -898,7 +899,8 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
     }
     const query = params.toString();
     const next = `${window.location.pathname}${query ? `?${query}` : ""}`;
-    if (next !== `${window.location.pathname}${window.location.search}`) {
+    // dataaudit7 A1: a new entry only for another page or market; the same one is left as it is, so Back keeps Forward.
+    if (addressWrite(window.location.search, query ? `?${query}` : "") === "push") {
       window.history.pushState(null, "", next);
       // An old page asks whether a new build is out before it asks for this tab's code (src/lib/version-check.ts).
       window.dispatchEvent(new Event(TAB_SWITCH_EVENT));
