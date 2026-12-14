@@ -50,6 +50,8 @@ import {
 export { GROWTH_PER_RUN };
 import { lastClosedSession, nextSession, previousSession } from "./nyse-calendar.ts";
 import { ASSET_READINGS_KEY, assetGroup, assetRowsOf, readingFromBars, type AssetStore } from "./explosive-v3.ts";
+import { assetSignalRows, storedFactsOf } from "./signals/asset-signal.ts";
+import { ASSETS_KEY as SIGNALS1_ASSETS_KEY, type AssetsStore } from "./signals/today.server.ts";
 import { E4_ASSETS_KEY, assetE4FromBars } from "./explosive4.ts";
 import { assetStoreOf } from "./explosive4.server.ts";
 
@@ -256,6 +258,13 @@ export async function collectBreakoutForward(sql: Sql, opts: { now?: Date; budge
             r.x4 = null; // explosive round 4's vector: display and its own record only
           }
         }
+        if (r && (kind !== "equity" || id === "SPY")) {
+          try {
+            r.s1 = storedFactsOf({ days: bars.days, close: bars.close, volume: bars.volume }, kind);
+          } catch {
+            r.s1 = null; // signals1's readings: display only, a failed reading never stops the test
+          }
+        }
         if (r) reads[id] = r;
         gradeWith(id, bars);
       } else {
@@ -305,6 +314,7 @@ export async function collectBreakoutForward(sql: Sql, opts: { now?: Date; budge
   try {
     await kvSet(sql, ASSET_READINGS_KEY, { day: stage.day, at: new Date(nowMs).toISOString(), rows: assetRowsOf(values) } satisfies AssetStore);
     await kvSet(sql, E4_ASSETS_KEY, assetStoreOf(stage.day, new Date(nowMs).toISOString(), values));
+    await kvSet(sql, SIGNALS1_ASSETS_KEY, { day: stage.day, at: new Date(nowMs).toISOString(), rows: assetSignalRows(stage.day, values) } satisfies AssetsStore);
   } catch (e) {
     assetsNote = `; the coin and futures readings could not be stored (${e instanceof Error ? e.message.slice(0, 120) : "unknown"})`;
   }

@@ -387,3 +387,33 @@ export function signalRank(reading: Reading | null | undefined, score = 0): numb
 
 /** The compact form a stored view keeps per market (the list column and the Today strip read it). */
 export type SignalLite = { s: string; n: string; r: Reading; score: number; why: string; rule: string; tested: boolean; close: number; day: string };
+
+// ------------------------------------------------------------------------------------- coins and futures, stored
+
+/** What the breakout collector keeps per coin or future (and SPY) at read time: the facts without the SPY comparison. */
+export type StoredFacts = { facts: Facts; bars: number };
+
+/** The facts of a 2-year daily chart as the breakout collector reads it (days, closes, volumes). */
+export function storedFactsOf(chart: { days: readonly string[]; close: readonly number[]; volume?: readonly number[] | null }, kind: MarketKind): StoredFacts | null {
+  const bars: DayBar[] = chart.days.map((d, i) => ({ day: d, close: chart.close[i], volume: chart.volume?.[i] ?? null }));
+  const f = factsOf(bars, kind, []);
+  return f ? { facts: f, bars: cleanBars(bars).length } : null;
+}
+
+/**
+ * The stored coins' and futures' readings (kv "signals1-assets"): each read's facts with SPY's 3-month return from the
+ * same run added, through the indicator rule. Each market is measured to its own last bar; SPY to its last session.
+ */
+export function assetSignalRows(day: string, reads: ReadonlyArray<{ id: string; name: string; kind: string; barDay: string; close: number; s1?: StoredFacts | null }>): SignalLite[] {
+  const spy = reads.find((r) => r.id === "SPY")?.s1?.facts.ret3m ?? null;
+  const out: SignalLite[] = [];
+  for (const r of reads) {
+    if ((r.kind !== "crypto" && r.kind !== "futures") || !r.s1) continue;
+    const f: Facts = { ...r.s1.facts, benchRet3m: spy, rel3m: spy != null && r.s1.facts.ret3m != null ? r.s1.facts.ret3m - spy : null };
+    const rule = indicatorRule(f, r.s1.bars);
+    if (!rule) continue;
+    const card = cardReading(rule, []);
+    out.push({ s: r.id, n: r.name, r: card.reading, score: Math.round(rule.score * 1e4) / 1e4, why: card.sentence, rule: card.ruleName, tested: false, close: r.close, day: r.barDay || day });
+  }
+  return out;
+}

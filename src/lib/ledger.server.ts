@@ -1292,6 +1292,9 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     // The closes-only big-move version's forward record (register 2026-12-14-explosive-closes-only; explosive-closes.server.ts):
     // every scanned stock's chance from the stored closes, once per stored session, graded from the same closes. Store only.
     "explosive closes": async () => (await import("@/lib/explosive-closes.server")).collectExplosiveCloses(sql),
+    // signals1 (2026-12-14): every scanned stock's Signal reading (the Today strip, the list columns) and the forward
+    // record of 2026-12-14-signals1-indicator-rule-forward, from the store only, once per stored session. Not a grader.
+    "signals today": async () => (await import("@/lib/signals/today.server")).collectSignalsToday(sql),
     // Squeeze-v3's forward record (2026-12-08-squeeze-v3-forward), written by "squeeze watch" from 2026-12-09 once its
     // history file is scored; graded 10 sessions later (up 25% / down 25% / which first) through the same Yahoo reader.
     "grade squeeze v3": async (until) => (await import("@/lib/squeeze.server")).gradeSqueezeV3(sql, { budgetMs: Math.max(0, Math.min(10_000, until - Date.now())) }),
