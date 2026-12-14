@@ -32,7 +32,10 @@ export type CollectorStats = {
   failedBy: Array<{ step: string; times: number; last: string }>;
 };
 
-const pct = (sorted: number[], p: number) => (sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))] : null);
+/** Nearest rank (dataaudit9 L1): floor(p x n) sat one rank high whenever p x n was whole, so a p90 of 10 runs was the max. */
+const pct = (sorted: number[], p: number) => (sorted.length ? sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(p * sorted.length) - 1))] : null);
+/** The middle value, or the mean of the two middle values (an even count no longer took the upper one). */
+const mid = (sorted: number[]) => (sorted.length ? (sorted.length % 2 ? sorted[(sorted.length - 1) / 2] : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2) : null);
 /** A note's step name: the words before its first figure, colon or bracket ("growth any read 11, 1791 due" -> "growth any read"). */
 export const stepName = (part: string) => part.replace(/\s*\([\d.]+ s\)\s*$/, "").split(/[:(\d]/)[0].replace(/\s+(skipped|partial|failed|done|up to date)\b.*$/i, "").trim().slice(0, 40);
 
@@ -82,7 +85,7 @@ export function collectorStats(rows: RunRow[]): CollectorStats {
   const steps: StepStat[] = [...times.entries()]
     .map(([step, list]) => {
       const s = [...list].sort((a, b) => a - b);
-      return { step, runs: s.length, medianS: pct(s, 0.5)!, p90S: pct(s, 0.9)!, maxS: s[s.length - 1], totalS: Math.round(s.reduce((a, b) => a + b, 0)) };
+      return { step, runs: s.length, medianS: mid(s)!, p90S: pct(s, 0.9)!, maxS: s[s.length - 1], totalS: Math.round(s.reduce((a, b) => a + b, 0)) };
     })
     .sort((a, b) => b.totalS - a.totalS)
     .slice(0, 15);
@@ -93,7 +96,7 @@ export function collectorStats(rows: RunRow[]): CollectorStats {
     starved,
     starvedPct: done.length ? Math.round((1000 * starved) / done.length) / 10 : null,
     failed: done.filter((r) => r.ok === false).length,
-    runMs: { median: pct(ms, 0.5), p90: pct(ms, 0.9), max: ms.length ? ms[ms.length - 1] : null },
+    runMs: { median: mid(ms), p90: pct(ms, 0.9), max: ms.length ? ms[ms.length - 1] : null },
     skipped: [...skipped.entries()].map(([step, n]) => ({ step, times: n })).sort((a, b) => b.times - a.times).slice(0, 15),
     steps,
     gradingSkipped,

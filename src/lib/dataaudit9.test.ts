@@ -116,3 +116,16 @@ test("H1: the holdings page values holdings on today's share basis", () => {
   assert.match(page, /holdingValues\(adjusted,/);
   assert.match(page, /gainOn\(paidNow,/);
 });
+
+// ---------------------------------------------------------------- L1: collector run-time percentiles, nearest rank
+import { collectorStats } from "./collector-stats.ts";
+
+test("L1: collector p90 of ten runs is the ninth, not the slowest; the median of two is their mean", () => {
+  const rows = Array.from({ length: 10 }, (_, i) => ({ ms: (i + 1) * 1000, ok: true, note: "done" }));
+  const s = collectorStats(rows);
+  assert.equal(s.runMs.p90, 9000);
+  assert.equal(s.runMs.median, 5500);
+  assert.equal(s.runMs.max, 10000);
+  assert.equal(collectorStats([{ ms: 1000, ok: true, note: "done" }, { ms: 2000, ok: true, note: "done" }]).runMs.median, 1500);
+  assert.equal(collectorStats([{ ms: 7000, ok: true, note: "done" }]).runMs.p90, 7000);
+});

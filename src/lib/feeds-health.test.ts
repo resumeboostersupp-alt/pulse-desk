@@ -57,7 +57,7 @@ test("collector week: starved runs, killed runs and step times are read from the
   assert.deepEqual(s.skipped, [{ step: "options", times: 1 }, { step: "scan wide", times: 1 }]);
   assert.equal(s.runMs.max, 196_000);
   const growth = s.steps.find((x) => x.step === "growth any read")!;
-  assert.deepEqual([growth.runs, growth.medianS, growth.maxS, growth.totalS], [2, 33, 33, 64]);
+  assert.deepEqual([growth.runs, growth.medianS, growth.maxS, growth.totalS], [2, 32, 33, 64]); // dataaudit9 L1: the median of 31 and 33 (was the upper one)
   assert.equal(stepName("after hours pre for 2026-12-08: 455 of 778 read (22 s)"), "after hours pre for");
   assert.equal(stepName("keyless feeds partial: FINRA weekly read (12 s)"), "keyless feeds");
 });
