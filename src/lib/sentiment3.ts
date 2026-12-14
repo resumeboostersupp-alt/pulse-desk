@@ -79,6 +79,25 @@ export type S3View = {
   measured: { stance: string; relevance: string };
   /** Limits of the whole store, said on every page: what share of stored news is companies' own voice, and what is not read at all. */
   limits: string[];
+  /** media6: the asset's newest stored sentiment features (entity_sentiment_features), or null/absent when none are stored. */
+  features?: S3Features | null;
+};
+
+/** media6's stored features as the page shows them (see media6/entity.ts; untested until 2026-12-14-media6-entity-features-forward is judged). */
+export type S3Features = {
+  asOf: string;
+  knownAt: string;
+  reader: string;
+  level: number | null;
+  levelPrev: number | null;
+  change: number | null;
+  surprise: number | null;
+  buzz: number;
+  novel24h: number;
+  usualPerDay: number;
+  stories7d: number;
+  sources7d: number;
+  drivers: Array<{ title: string; url: string; outlet: string; at: string; stance: string; weight: number }>;
 };
 
 export function classOf(kind: S3Kind, symbol: string): AssetClass {

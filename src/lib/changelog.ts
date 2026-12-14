@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "News and sentiment: a daily news score with its three driving headlines, and three more official news sources",
+    changes: [
+      { kind: "feature", text: "News and sentiment, on every stock, coin, futures and currency page and in the Commodities cards: a news score stored once a day before the New York open: the 7-day level, its change over 24 hours, how today's stories compare with the asset's own usual, and the three headlines that moved it most, with links. It is marked untested and changes no signal." },
+      { kind: "model", text: "The score folds copies of one story into one, weights outlets by a fixed reliability list (official sources and major outlets most, companies' own releases little, paid releases not at all), and halves a story's weight every 72 hours. Whether it says anything about the next five sessions is registered as 2026-12-14-media6-entity-features-forward, judged on 2027-06-30." },
+      { kind: "data", text: "News: the Bank of Japan, the Swiss National Bank and the US Consumer Financial Protection Bureau feeds are read, and companies' own newsroom releases the site already collects are kept as headlines. Central banks are named as official voices." },
+      { kind: "model", text: "Headline reader check (2026-12-14-media6-scorer): on 323 newly hand-labelled headlines, the site's headline rules scored 0.60 (macro-F1), a finance word list 0.61 and a free finance-news model 0.53. None beat the rules by the 0.03 registered in advance, so the rules keep reading the headlines." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Data status shows each model's health, and four history tests say where their figures lean",
     changes: [
       { kind: "feature", text: "Sources › Data status › Model health: every model and rule the site grades on one list, with its history test's verdict beside its live record. A model whose live record fell below its baseline is marked, as is a chance whose said-versus-happened bands drift 10 points or more, a chance with no live skill against always saying the overall rate, a daily record that stopped being written for more than five days, and a record whose input store is not fresh. Built from the stored grades; nothing is re-scored." },

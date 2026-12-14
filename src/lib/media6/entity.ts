@@ -22,6 +22,7 @@
 import { outletOf, relevanceOf, stanceOf, syndicationKey, type AssetClass, type EntityProfile, type Stance, type Tier, type Voice } from "../sentiment-core/index.ts";
 
 export const M6F_VERSION = "m6f1";
+export const M6_TEST_ID = "2026-12-14-media6-entity-features-forward";
 export const READER = "rules-v3";
 export const M6_RULE = Object.freeze({
   levelDays: 7,
