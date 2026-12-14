@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Data audit: holdings across a split, live range records read by their own rules, and the macro copy's source",
+    changes: [
+      { kind: "fix", text: "My holdings: after a stock split, the value, cost, gain and \"since you bought\" now compare today's price with what you paid per share on today's share count. Before, 10 shares bought at $100 that split 2-for-1 and now trade at $55 read as down 45%; they are up 10%. The card says the per-share price paid after the split." },
+      { kind: "model", text: "Live range records: the new conformal stock ranges are now read under their own registered rule (at least 5,000 graded ranges over 12 weeks, held 77 to 83 in 100, with report weeks and each swing third checked), not the looser rule of the older ranges. The 12-month price range reads at 60 graded stocks as registered. No test, verdict or bar changed." },
+      { kind: "model", text: "Under $10 growth card, live record: judged once, on the rows graded when its counts were first reached, or on 2027-12-31 (\"too few to tell\" if short), as registered; later rows can no longer move a verdict already reached." },
+      { kind: "data", text: "Macro tab's fallback copy of the Federal Reserve series is now refreshed from the site's own official FRED API read, not from a download address the site no longer uses." },
+      { kind: "data", text: "Data status: eight stores gained validity checks (impossible prices, trades dated after their filing, upside-down amount bands, yields over 50%, bet prices outside 0 to 1, returns at or below -100%). Collector run times: the median and the 90th percentile are now worked the standard way." },
+    ],
+  },  {
+    date: "2026-12-14",
     title: "Crypto, Politics, Sports, Weather, Congress, Dividends, Explosive, Under $10, Deals and Sources: a new column, sort or filter each, and fewer bare dashes",
     changes: [
       { kind: "feature", text: "Crypto: a \"Day's swing\" column (the day's high to low, as a share of the low) with a sort by the widest swing." },
