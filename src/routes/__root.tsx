@@ -6,6 +6,9 @@ import { FamilyBadge } from "@/components/family-badge";
 import { StaleBuildReload } from "@/components/stale-build-reload";
 import { NewVersionNotice } from "@/components/new-version-notice";
 import { STALE_BUILD_HEAD_SCRIPT } from "@/lib/stale-build";
+import { clientErrorHeadScript } from "@/lib/client-errors";
+import { BUILD_ID } from "@/lib/build-id";
+import { ClientWatch } from "@/components/client-watch";
 import { Analytics } from "@vercel/analytics/react";
 import appCss from "../styles.css?url";
 
@@ -36,11 +39,14 @@ export const Route = createRootRoute({
   component: () => (
     <html lang="en" data-reading={DEFAULT_READING_MODE} suppressHydrationWarning>
       <head>
-        {/* First in the head, so it is listening before any site script is asked for (src/lib/stale-build.ts). */}
+        {/* First in the head: the error reporter (src/lib/client-errors.ts), then the stale-build guard
+            (src/lib/stale-build.ts), so both are listening before any site script is asked for. */}
+        <script dangerouslySetInnerHTML={{ __html: clientErrorHeadScript(BUILD_ID) }} />
         <script dangerouslySetInnerHTML={{ __html: STALE_BUILD_HEAD_SCRIPT }} />
         <HeadContent />
       </head>
       <body>
+        <ClientWatch />
         <PreviewHostBridge />
         <StaleBuildReload />
         <NewVersionNotice />

@@ -10,6 +10,8 @@ export function FamilyBadge() {
     fetch("/family/whoami", { credentials: "same-origin", headers: { accept: "application/json" } })
       .then((r) => (r.ok ? r.json() : null))
       .then((body: { name?: unknown } | null) => {
+        // clientwatch: the error reporter sends only whether someone is signed in, never who.
+        (window as { __pdSignedIn?: boolean }).__pdSignedIn = !!(body && typeof body.name === "string");
         if (live && body && typeof body.name === "string") setName(body.name);
       })
       .catch(() => undefined);
