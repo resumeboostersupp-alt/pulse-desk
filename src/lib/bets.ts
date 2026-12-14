@@ -563,3 +563,24 @@ export function listLine(top: Array<Outcome & { change?: number | null }>, exclu
   const next = field ? top.filter((o) => o.price != null && o.id !== lead.id).sort(byPriceThenName((o: Outcome) => o.outcome)).slice(0, 2) : [];
   return { lead, pick: lead.named ? lead.label : lead.against ? "No" : "Yes", moved, next };
 }
+
+/**
+ * betsnext2 (debug2 B3): a question whose SHOWN leader the exchange has just said is not trading (Kalshi halts a game
+ * in play; a market closes before the stored list is re-read) goes to the end of the page, keeping the order of both
+ * parts, and is returned in `shut` (venue|key) so its line can say so. Only the leader decides: a runner-up that is
+ * shut does not move an open question. `shut` holds venue|id of the outcomes the live check was told are not open.
+ */
+export function shutLast<T extends { venue: string; key: string; exclusive: boolean; top: Outcome[] }>(rows: readonly T[], shut: ReadonlySet<string>): { rows: T[]; shut: Set<string> } {
+  const out = new Set<string>();
+  if (!shut.size) return { rows: [...rows], shut: out };
+  const open: T[] = [];
+  const closed: T[] = [];
+  for (const row of rows) {
+    const lead = leaderOf(row.top, row.exclusive);
+    if (lead && shut.has(`${row.venue}|${lead.id}`)) {
+      out.add(`${row.venue}|${row.key}`);
+      closed.push(row);
+    } else open.push(row);
+  }
+  return { rows: [...open, ...closed], shut: out };
+}
