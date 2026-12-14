@@ -92,7 +92,9 @@ export async function collectSentiment3Day(sql: Sql, opts: { now?: Date; univers
   const asOf = s3AsOf(day, now);
   const rows: S3Row[] = [];
   const notes: string[] = [];
-  const views = await equityViews(sql, uni.stocks, asOf);
+  // Stories are cut at D's close (asOf); the screen and options evidence is read for the run's own time, which is before
+  // the next open, so it is session D's (at exactly the close lastClosedSession still answers D-1).
+  const views = await equityViews(sql, uni.stocks, asOf, now);
   const flagOf = new Map(uni.stocks.map((s) => [s.symbol, s.flags]));
   for (const v of views) rows.push(rowOf(v, flagOf.get(v.symbol) ?? 0, since));
   const until = now + (opts.budgetMs ?? 60_000);
