@@ -319,7 +319,18 @@ export async function loadCommodities(deps: CommodityDeps = {}): Promise<Commodi
 
 // One combined answer per server, fresh for two minutes; after that a page gets the kept answer at once while a new
 // read runs behind it (shared-answer.ts; live check 49279023696 waited 15 s on a full re-read).
-const shared = sharedAnswer(() => loadCommodities(), 2 * MIN);
+//
+// Cold start (commodities3): a new server process answers its first pages from the stored copies the collector keeps
+// (storeOnly: one kv read a feed, no outside request) while the full read runs behind it.
+export async function commoditiesSeed(load: (deps: CommodityDeps) => Promise<CommoditiesView> = loadCommodities): Promise<CommoditiesView | null> {
+  try {
+    const v = await load({ storeOnly: true });
+    return v.prices?.data ? v : null;
+  } catch {
+    return null;
+  }
+}
+const shared = sharedAnswer(() => loadCommodities(), 2 * MIN, Date.now, { seed: () => commoditiesSeed() });
 export function loadCommoditiesShared(): Promise<CommoditiesView> {
   return shared();
 }

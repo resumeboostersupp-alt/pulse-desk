@@ -183,7 +183,19 @@ export async function loadMacro(deps: MacroDeps = {}): Promise<MacroView> {
 
 // One combined answer per server, fresh for two minutes; after that a page gets the kept answer at once while a new
 // read runs behind it (shared-answer.ts; live check 49279023696 waited 15 s on a full re-read).
-const shared = sharedAnswer(() => loadMacro(), 2 * MIN);
+//
+// Cold start (commodities3): a new server process answers from the stored copies (storeOnly, the Commodities seed
+// inside it) while the full read runs behind it.
+export async function macroSeed(load: (deps: MacroDeps) => Promise<MacroView> = loadMacro): Promise<MacroView | null> {
+  try {
+    const v = await load({ storeOnly: true, commodities: async () => (await import("./commodities.server.ts")).commoditiesSeed() });
+    const any = v.tff?.data != null || v.finCurves?.data != null || v.treasury?.data != null || v.commodities?.prices?.data != null;
+    return any ? v : null;
+  } catch {
+    return null;
+  }
+}
+const shared = sharedAnswer(() => loadMacro(), 2 * MIN, Date.now, { seed: () => macroSeed() });
 export function loadMacroShared(): Promise<MacroView> {
   return shared();
 }
