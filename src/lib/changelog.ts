@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Kalshi and Polymarket: coverage mood across all bets",
+    changes: [
+      { kind: "feature", text: "Both exchanges tab: a new \"Coverage mood across bets\" view lists questions where matched coverage leans one way while the price stayed flat or moved the other way today, and questions with far more coverage than their own usual day. Every row says \"not tested yet\" and links its registered test; it is context, never a pick." },
+      { kind: "data", text: "Health now warns when the hourly bet stance scoring stops for 6 hours, or when the number of bets with a 3-article coverage mood falls under half its usual." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Kalshi and Polymarket: a coverage mood line on every opened bet, and a language-model check of headline stance",
     changes: [
       { kind: "feature", text: "Every opened Kalshi and Polymarket card with matched news now has one plain coverage mood line, such as \"Recent coverage leans toward Yes: 7 of 9 articles, 3 new today\", with the stories it counted and a \"not tested yet\" badge linked to its registered test. The window follows the question: hours for a game, weeks for an election; copies of one story count once and one outlet at most twice. A bet with no matched coverage says so." },

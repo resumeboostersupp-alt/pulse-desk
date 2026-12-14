@@ -69,3 +69,23 @@ test("store: appends the model's stances (shadow while unapproved), refuses fore
   const after = await pendingPairs(sql, NOW + 2 * H);
   assert.equal(after.pairs.length, 0, "scored pairs are not asked again");
 });
+
+test("stage b: the Bets view lists a lean the price has not followed, the lineage counts moods with 3+ articles, and the coverage alarm needs 3 earlier days", async () => {
+  const { moodBoard, moodBoardOf, scoringLineage, coverageCheck } = await import("./bets.server.ts");
+  const sql = await seed();
+  await sql.query(`update bets set change_day = -0.02 where id = 'LEPEN'`);
+  await pendingPairs(sql, Date.now());
+  const b = await moodBoard(sql);
+  assert.equal(b.covered, 1);
+  assert.equal(b.leaning, 1);
+  assert.equal(b.gaps.length, 1, "leans toward Le Pen while her price fell today");
+  assert.equal(b.gaps[0].outcome, "Marine Le Pen");
+  assert.equal(b.buzz.length, 0, "no usual day yet");
+  const row = { venue: "k", eventId: "e", event: "E", category: "C", outcome: "Yes", word: "leans yes", line: "", n: 5, newToday: 1, buzz: null, price: 0.4, changeDay: 0.05, url: "" };
+  assert.equal(moodBoardOf([row]).gaps.length, 0, "the price followed the lean: not a gap");
+  const l = await scoringLineage(sql, Date.now());
+  assert.equal(l.moodsWith3, 1);
+  assert.equal(coverageCheck(l).ok, true);
+  assert.equal(coverageCheck({ moodsWith3: 40, usualWith3: 100, marksDays: 7 }).level, "amber");
+  assert.equal(coverageCheck({ moodsWith3: 60, usualWith3: 100, marksDays: 7 }).level, "green");
+});
