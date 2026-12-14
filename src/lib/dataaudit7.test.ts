@@ -144,3 +144,18 @@ test("B1: a foreign filer is not claimed to be 'listed at home abroad' (break of
   const src = readFileSync(new URL("../components/short-interest.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(src, /US venues only \(listed at home abroad\)/);
 });
+
+import { toneOfText } from "../components/ui/format.ts";
+
+test("R3: round-4 fixes that had no test keep one: M5 (challenge gap needs a yardstick above 0), M6 (header tone from the written change)", () => {
+  const ch = readFileSync(new URL("../components/challenge.tsx", import.meta.url), "utf8");
+  assert.match(ch, /bench == null \|\| !\(bench > 0\) \|\| !Number\.isFinite\(value\)\) return null;/);
+  // M6: a change written as 0.00% is neither up nor down.
+  assert.equal(toneOfText("0.00%"), "text-muted");
+  assert.equal(toneOfText("+0.01%"), "text-up");
+  assert.equal(toneOfText("−0.01%"), "text-down");
+  const hdr = readFileSync(new URL("../components/ticker-header.tsx", import.meta.url), "utf8");
+  assert.match(hdr, /toneOfText\(shown\)/);
+  // B2 (found writing R3): the challenge's "The test" line said "0.00% behind" for a gap that rounds to zero.
+  assert.match(ch, /gapText === "0\.00" \? "level with"/);
+});

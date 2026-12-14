@@ -156,12 +156,14 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
           // A missing or zero yardstick has no gap to show (dataaudit4 M5: was ±Infinity%).
           if (value == null || bench == null || !(bench > 0) || !Number.isFinite(value)) return null;
           const gap = value / bench - 1;
+          // dataaudit7 B2: the word and colour follow the written gap, so a gap that rounds to 0.00% is "level with".
+          const gapText = (Math.abs(gap) * 100).toFixed(2);
           return (
             <p className="mt-4 rounded-xl border border-border bg-bg px-4 py-3 text-sm">
               <span className="text-[11px] uppercase tracking-wider text-muted">The test</span>
               <span className="mt-1 block">
                 The same {money(CHALLENGE_START, 0)} in {(account?.rule ?? "winners") === "funds" ? "the yardstick (every scanned stock held equally until the change of rule, all nine funds always held since)" : "every scanned stock held equally"} would be <span className="font-mono">{money(bench)}</span>. The account is{" "}
-                <span className={`font-mono ${gap >= 0 ? "text-up" : "text-down"}`}>{(Math.abs(gap) * 100).toFixed(2)}%</span> {gap >= 0 ? "ahead of" : "behind"} that{history.length < 20 ? `, after ${history.length} session${history.length === 1 ? "" : "s"}, which is far too few to mean anything` : ""}. {(account?.rule ?? "winners") === "funds" ? "The rule's tested promise is a shallower worst fall than always holding, not a higher return, so the fair reading over years is how far each line fell at its worst." : "Beating that line, after costs, over many months is what would show the platform can pick stocks. Matching it would not."}
+                {gapText === "0.00" ? "level with" : <><span className={`font-mono ${gap > 0 ? "text-up" : "text-down"}`}>{gapText}%</span> {gap > 0 ? "ahead of" : "behind"}</>} that{history.length < 20 ? `, after ${history.length} session${history.length === 1 ? "" : "s"}, which is far too few to mean anything` : ""}. {(account?.rule ?? "winners") === "funds" ? "The rule's tested promise is a shallower worst fall than always holding, not a higher return, so the fair reading over years is how far each line fell at its worst." : "Beating that line, after costs, over many months is what would show the platform can pick stocks. Matching it would not."}
               </span>
             </p>
           );
