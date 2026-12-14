@@ -74,3 +74,37 @@ export function stateWords(venue: string, closesAt: string | null | undefined, n
   if (!Number.isFinite(t) || t > now) return null;
   return venue === "polymarket" ? "Past its end date; Polymarket has not resolved it yet" : "Past its closing time; waiting to settle";
 }
+
+// ------------------------------------------------------------------ the tab's figure row (uiux5/uiux6 KPI rows)
+
+type KpiRowIn = { event: string; outcome: string; changeDay: number | null; dollarsDay: number; venue: string };
+export type BetBoardKpiIn = {
+  venue: string;
+  asOf: string | null;
+  subjects: ReadonlyArray<{ subject: string; n: number; filters: Record<string, number> }>;
+  lead: { movers: readonly KpiRowIn[]; volume: readonly KpiRowIn[] };
+};
+export type BetKpi = { key: string; label: string; value: string; sub?: string; title: string };
+
+const rowLabel = (r: { event: string; outcome: string }) => (r.outcome && r.outcome !== r.event && !r.event.endsWith(r.outcome) ? `${r.event}: ${r.outcome}` : r.event);
+const sumFilter = (b: BetBoardKpiIn, f: string) => b.subjects.reduce((s, c) => s + (Number(c.filters?.[f]) || 0), 0);
+
+/**
+ * The figure row at the top of the Kalshi and Polymarket tabs, from the board the tab has already loaded: no request of
+ * its own. Counts are of the stored open markets; the mover and the most traded are the board's own first rows.
+ */
+export function betKpis(board: BetBoardKpiIn, now = Date.now()): BetKpi[] {
+  const open = board.subjects.reduce((s, c) => s + (Number(c.n) || 0), 0);
+  const mover = board.lead.movers[0];
+  const top = board.lead.volume[0];
+  const moved = mover ? moveWords(mover.venue, mover.changeDay) : null;
+  const age = freshWords(board.asOf, now);
+  return [
+    { key: "open", label: "Open markets", value: open.toLocaleString("en-US"), sub: `${board.subjects.length} subjects`, title: "Open markets in the stored list, every subject" },
+    { key: "closing", label: "Closing in 24h", value: sumFilter(board, "closing").toLocaleString("en-US"), title: "Open markets whose closing time is in the next 24 hours" },
+    { key: "both", label: "On both exchanges", value: sumFilter(board, "matched").toLocaleString("en-US"), title: "Markets whose question and outcome match one on the other exchange word for word (the rules are not compared)" },
+    { key: "mover", label: "Biggest mover today", value: moved ? `${moved.text} pts` : "–", sub: mover ? rowLabel(mover) : undefined, title: moved ? moved.title : "No market moved two points or more on $500 or more of trading" },
+    { key: "volume", label: "Most traded today", value: top ? `$${short(top.dollarsDay)}` : "–", sub: top ? rowLabel(top) : undefined, title: "Dollars traded in the last 24 hours (Kalshi contracts valued at the price)" },
+    { key: "age", label: "Stored list read", value: age ? age.replace(/^read /, "") : "–", title: "When the newest market in the stored list was read; the list is re-read every half hour" },
+  ];
+}

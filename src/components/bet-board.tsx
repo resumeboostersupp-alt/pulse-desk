@@ -23,6 +23,8 @@ import { Status } from "@/components/ui/status";
 import { closesText } from "@/components/ui/bet-format";
 import { fmtSigned } from "@/components/ui/format";
 import { BetFacts, BetMove } from "@/components/ui/bet-card-line";
+import { KpiRow } from "@/components/ui/kpi-row";
+import { betKpis } from "@/lib/bet-card";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket", both: "Both exchanges" };
 const isFailed = (x: unknown): x is Failed => x != null && typeof x === "object" && typeof (x as Failed).failed === "string";
@@ -551,6 +553,10 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
       {!board && !failed && <Status kind="loading">Loading the stored {name} list…</Status>}
       {board && (
         <div className={`space-y-3 px-3 py-3 sm:px-5 ${busy ? "opacity-70" : ""}`}>
+          {venue !== "both" && (
+            // The tab's figure row (uiux5/uiux6 KPI rows; betsnext2): from this board, no request of its own.
+            <KpiRow label={`${name} at a glance`} at={board.asOf} every="30 min" items={betKpis(board).map((k) => ({ key: k.key, label: k.label, value: k.value, sub: k.sub, title: k.title }))} />
+          )}
           {venue !== "both" && (
             // The shared answer line: a bet has no up or down, and the badge follows the picking tests listed below.
             <AnswerLine
