@@ -1,0 +1,20 @@
+// Types for smoke-lib.mjs (read by src/lib/live-check.test.ts).
+export const SITE: string;
+export const VIEWPORTS: Array<{ name: string; width: number; height: number }>;
+export const MARKETS: Array<{ kind: string; id: string; k: string }>;
+export const LOADING_LIMIT_MS: number;
+export const SLOW_FIRST_CONTENT_MS: number;
+export type Finding = { where: string; kind: string; text: string };
+export type Allow = { active: any[]; expired: any[]; bad: any[] };
+export function buildTargets(tabIds: readonly string[], viewsOf: (tab: string) => any, markets?: Array<{ kind: string; id: string; k: string }>): Array<{ id: string; tab: string; view: string | null; path: string }>;
+export function textProblems(text: unknown): Array<{ id: string; sample: string }>;
+export function hostOf(url: string): string;
+export function isCancelled(error: unknown): boolean;
+export function parseAllowlist(raw: unknown, today: string): Allow;
+export function allows(entry: any, finding: Finding): boolean;
+export function judgeLoad(rec: any): { hard: Finding[]; soft: Finding[] };
+export function applyAllowlist(hard: Finding[], active: any[]): { failing: Finding[]; allowed: any[] };
+export function summarize(records: any[], opts: { at: string; build?: string | null; expected?: string | null; buildMatched?: boolean | null; allow: Allow; durationMs?: number | null; runUrl?: string | null; pages?: number }): any;
+export function forSite(summary: any): any;
+export function markdown(summary: any): string;
+export function buildMatches(served: unknown, expected: unknown): boolean;

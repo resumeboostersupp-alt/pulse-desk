@@ -1,0 +1,267 @@
+// The live check (watch, owner 2026-12-13: "Yes, queue both"): loads every page id, every sub-tab and "Everything"
+// of the merged menu, and one market page per kind, at 1440 and 375 px in a headless browser, and writes what broke.
+// Runs in GitHub Actions after each deploy and once a day (.github/workflows/live-check.yml); the rules it judges by
+// are in smoke-lib.mjs (pure, tested).
+//
+//   node --experimental-strip-types scripts/smoke.mjs
+//
+// Environment (all optional):
+//   SMOKE_BASE          the site (default the live address)
+//   SMOKE_EXPECT        a commit id: wait until /api/version serves it (up to SMOKE_WAIT_MIN minutes, default 25)
+//   SMOKE_OUT           where the reports go (default ./live-check)
+//   SMOKE_CONCURRENCY   loads at once (default 4)
+//   SMOKE_ONLY          comma-separated target-id prefixes, to try a few pages
+//   SMOKE_VIEWPORTS     wide,phone (default both)
+//   SMOKE_REFUSED_SCOPE "everywhere" (Actions) or "any" (default; a builder's machine also blocks its own refusals)
+//   SMOKE_HOLD_HOSTS    hosts never asked (comma-separated; parent domains cover subdomains)
+//   SMOKE_PLAYWRIGHT    a folder where the playwright package is installed, when it is not in node_modules
+//   SMOKE_CHROMIUM      a chromium executable to use instead of playwright's own
+//   SMOKE_POST=1        post the summary to the site (/api/jobs?livecheck=store) with the cron secret from the
+//                       environment; the secret is sent only as the bearer token and never printed
+// Exit code: 0 green or amber, 1 red (any failing hard finding), 2 the run itself could not start.
+// Requests to a refused host (src/lib/ingest/refused-hosts.ts) are blocked in the browser and reported: the check
+// never contacts one. Outside WebSockets (price streams) are held in the browser and never opened: on 2026-12-13 the
+// first full run opened one Kraken stream per load and Kraken answered 429 after about 128 loads. A host that answers
+// 429 is not asked again for the rest of the run (one reader per host, never a different client); the site's own 429
+// is a failure.
+import { createRequire } from "node:module";
+import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { TAB_IDS } from "../src/lib/nav.ts";
+import { viewsOf } from "../src/lib/page-views.ts";
+import { SITE_MAP } from "../src/lib/site-map.ts";
+import { refusedHost } from "../src/lib/ingest/refused-hosts.ts";
+import { SITE, VIEWPORTS, LOADING_LIMIT_MS, buildTargets, hostOf, isCancelled, parseAllowlist, summarize, forSite, markdown, buildMatches } from "./smoke-lib.mjs";
+
+const env = process.env;
+const base = (env.SMOKE_BASE || SITE).replace(/\/+$/, "");
+const outDir = resolve(env.SMOKE_OUT || "live-check");
+const concurrency = Math.max(1, Math.min(8, Number(env.SMOKE_CONCURRENCY) || 4));
+const scope = env.SMOKE_REFUSED_SCOPE === "everywhere" ? "everywhere" : "any";
+const only = (env.SMOKE_ONLY || "").split(",").map((s) => s.trim()).filter(Boolean);
+const wantViewports = (env.SMOKE_VIEWPORTS || "wide,phone").split(",").map((s) => s.trim());
+const viewports = VIEWPORTS.filter((v) => wantViewports.includes(v.name));
+mkdirSync(outDir, { recursive: true });
+
+async function loadPlaywright() {
+  const tries = [env.SMOKE_PLAYWRIGHT ? join(env.SMOKE_PLAYWRIGHT, "noop.js") : null, join(process.cwd(), "noop.js")].filter(Boolean);
+  for (const from of tries) {
+    try {
+      const p = createRequire(from).resolve("playwright");
+      const mod = await import(pathToFileURL(p).href);
+      return mod.chromium ? mod : mod.default;
+    } catch {
+      // not installed here: try the next folder
+    }
+  }
+  throw new Error("the playwright package was not found (set SMOKE_PLAYWRIGHT to the folder it is installed in)");
+}
+
+/** The build the site serves, or null. */
+async function servedBuild() {
+  try {
+    const r = await fetch(`${base}/api/version`, { headers: { "user-agent": "pulse-desk-live-check" }, signal: AbortSignal.timeout(20_000) });
+    if (!r.ok) return null;
+    return (await r.json())?.build ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Outside hosts that answered 429 this run: not asked again. */
+const stopped = new Set();
+// Hosts held from the start (comma-separated, a parent domain covers its subdomains): a builder's machine holds the
+// hosts that refused it, e.g. SMOKE_HOLD_HOSTS=kraken.com after Kraken's 429 of 2026-12-13.
+const held = (env.SMOKE_HOLD_HOSTS || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+const isHeld = (h) => stopped.has(h) || held.some((x) => h === x || h.endsWith(`.${x}`));
+const siteHost = hostOf(base);
+
+const isRefused = (url) => {
+  const h = hostOf(url);
+  return h ? !!refusedHost(h, scope) : false;
+};
+
+// Read in the page: is there content yet, and what still says it is loading.
+const PROBE = () => {
+  const main = document.querySelector("main") ?? document.body;
+  const text = main?.innerText ?? "";
+  const visible = (el) => el.getClientRects().length > 0;
+  const loading = [];
+  for (const el of document.querySelectorAll('[role="status"], [aria-busy="true"]')) {
+    const t = (el.textContent ?? "").replace(/\s+/g, " ").trim();
+    if (/\bLoading\b/i.test(t) && visible(el)) loading.push(t.slice(0, 80));
+  }
+  for (const line of text.split("\n")) if (/^\s*Loading\b/i.test(line)) loading.push(line.trim().slice(0, 80));
+  return { content: text.length > 200 && !!document.querySelector("main h2, [data-page-header], main h1"), loading: [...new Set(loading)].slice(0, 10) };
+};
+
+// Read in the page once it has settled: everything judgeLoad needs.
+const FINAL = () => {
+  const main = document.querySelector("main") ?? document.body;
+  const clean = (s) => (s ?? "").replace(/\s+/g, " ").trim();
+  const h1 = [...document.querySelectorAll("h1")].find((h) => clean(h.textContent) === "Something went wrong");
+  const errorBoundary = h1 ? clean(h1.nextElementSibling?.textContent) || true : false;
+  const alerts = [...document.querySelectorAll('[role="alert"]')].filter((el) => /border-down/.test(el.className) && el.getClientRects().length > 0).map((el) => clean(el.textContent).slice(0, 160));
+  const emptyStates = [...document.querySelectorAll("div.border-dashed > p.font-medium:first-child")].filter((el) => el.getClientRects().length > 0).map((el) => clean(el.parentElement?.textContent).slice(0, 160));
+  const h2 = [...main.querySelectorAll("h2")].map((el) => clean(el.textContent));
+  const text = main?.innerText ?? "";
+  return { text, textLength: text.length, errorBoundary, alerts: [...new Set(alerts)], emptyStates: [...new Set(emptyStates)], h2 };
+};
+
+async function loadOne(browser, target, vp) {
+  const rec = { target: target.id, viewport: vp.name, path: target.path, status: null, navError: null, consoleErrors: [], pageErrors: [], failedRequests: [], refusedTried: [], outside429: [], socketsHeld: [], outsideHosts: {}, firstContentMs: null, loadingAfterLimit: [] };
+  const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, userAgent: undefined, serviceWorkers: "block" });
+  const blocked = new Set();
+  await context.route("**/*", (route) => {
+    const u = route.request().url();
+    const h = hostOf(u);
+    if (h && h !== siteHost) rec.outsideHosts[h] = (rec.outsideHosts[h] ?? 0) + 1;
+    if (h && isHeld(h)) {
+      blocked.add(u);
+      return route.abort("blockedbyclient");
+    }
+    if (isRefused(u)) {
+      blocked.add(u);
+      rec.refusedTried.push(u.slice(0, 200));
+      return route.abort("blockedbyclient");
+    }
+    return route.continue();
+  });
+  // Outside sockets are held: the page sees a socket that never answers; nothing leaves the browser.
+  await context.routeWebSocket(
+    (url) => url.hostname.toLowerCase() !== siteHost,
+    (ws) => {
+      const h = hostOf(ws.url());
+      if (!rec.socketsHeld.includes(h)) rec.socketsHeld.push(h);
+    },
+  );
+  const page = await context.newPage();
+  page.on("console", (m) => {
+    if (m.type() !== "error") return;
+    const t = m.text();
+    // A failed load is reported once, as a request (below), with its address.
+    if (/^Failed to load resource/i.test(t)) return;
+    rec.consoleErrors.push(t.slice(0, 300));
+  });
+  page.on("pageerror", (e) => rec.pageErrors.push(String(e?.message ?? e).slice(0, 300)));
+  page.on("requestfailed", (r) => {
+    const u = r.url();
+    const err = r.failure()?.errorText ?? "failed";
+    if (blocked.has(u) || isCancelled(err)) return;
+    rec.failedRequests.push({ url: u.slice(0, 200), error: err });
+  });
+  page.on("response", (r) => {
+    const s = r.status();
+    const h = hostOf(r.url());
+    if (s === 429 && h && h !== siteHost) {
+      stopped.add(h);
+      rec.outside429.push(r.url().slice(0, 200));
+      return;
+    }
+    if (s >= 400 && !blocked.has(r.url())) rec.failedRequests.push({ url: r.url().slice(0, 200), status: s });
+  });
+  const t0 = Date.now();
+  try {
+    const resp = await page.goto(base + target.path, { waitUntil: "domcontentloaded", timeout: 45_000 });
+    rec.status = resp ? resp.status() : null;
+    // The document's own status is the page's, not a failed request.
+    rec.failedRequests = rec.failedRequests.filter((f) => f.url !== resp?.url());
+    let calm = 0;
+    let last = null;
+    while (Date.now() - t0 < LOADING_LIMIT_MS) {
+      last = await page.evaluate(PROBE).catch(() => null);
+      if (last?.content && rec.firstContentMs == null) rec.firstContentMs = Date.now() - t0;
+      calm = last?.content && last.loading.length === 0 ? calm + 1 : 0;
+      if (calm >= 3 && Date.now() - t0 >= 4_000) break;
+      await page.waitForTimeout(500);
+    }
+    if (Date.now() - t0 >= LOADING_LIMIT_MS) {
+      last = await page.evaluate(PROBE).catch(() => null);
+      if (last?.content && rec.firstContentMs == null) rec.firstContentMs = Date.now() - t0;
+      rec.loadingAfterLimit = last?.loading ?? [];
+    }
+    const fin = await page.evaluate(FINAL);
+    Object.assign(rec, { text: fin.text, textLength: fin.textLength, errorBoundary: fin.errorBoundary, alerts: fin.alerts, emptyStates: fin.emptyStates });
+    // Headings the generated site map lists for the page, checked on its full view at the wide width only.
+    if (vp.name === "wide" && target.tab !== "markets" && (target.view === "all" || target.view === null)) {
+      const want = (SITE_MAP[target.tab] ?? []).filter((s) => s.level === 2).map((s) => s.text);
+      rec.missingSections = want.filter((w) => !fin.h2.includes(w));
+    }
+  } catch (err) {
+    rec.navError = String(err?.message ?? err).split("\n")[0].slice(0, 200);
+  } finally {
+    rec.ms = Date.now() - t0;
+    await context.close().catch(() => {});
+  }
+  return rec;
+}
+
+async function main() {
+  const started = Date.now();
+  const expected = env.SMOKE_EXPECT || null;
+  let build = await servedBuild();
+  if (expected) {
+    const until = started + (Number(env.SMOKE_WAIT_MIN) || 25) * 60_000;
+    while (!buildMatches(build, expected) && Date.now() < until) {
+      console.log(`waiting for ${expected.slice(0, 7)}: the site serves ${build ?? "nothing readable"}`);
+      await new Promise((r) => setTimeout(r, 30_000));
+      build = await servedBuild();
+    }
+  }
+  const buildMatched = buildMatches(build, expected);
+  console.log(`build served: ${build ?? "unknown"}${expected ? ` (expected ${expected.slice(0, 7)}: ${buildMatched ? "matched" : "not matched"})` : ""}`);
+
+  let targets = buildTargets(TAB_IDS, viewsOf);
+  if (only.length) targets = targets.filter((t) => only.some((o) => t.id.startsWith(o)));
+  const jobs = targets.flatMap((t) => viewports.map((vp) => ({ t, vp })));
+  console.log(`${targets.length} addresses x ${viewports.length} widths = ${jobs.length} loads, ${concurrency} at once`);
+
+  const { chromium } = await loadPlaywright();
+  const browser = await chromium.launch({ headless: true, ...(env.SMOKE_CHROMIUM ? { executablePath: env.SMOKE_CHROMIUM } : {}) });
+  const records = [];
+  let next = 0;
+  const worker = async () => {
+    while (next < jobs.length) {
+      const { t, vp } = jobs[next++];
+      const rec = await loadOne(browser, t, vp);
+      records.push(rec);
+      const bad = rec.navError || rec.consoleErrors.length + rec.pageErrors.length + rec.failedRequests.length + rec.refusedTried.length + (rec.alerts?.length ?? 0) + rec.loadingAfterLimit.length > 0 || rec.errorBoundary;
+      console.log(`${records.length}/${jobs.length} ${bad ? "!!" : "ok"} ${t.id}@${vp.name} ${rec.status ?? "-"} ${(rec.ms / 1000).toFixed(1)}s`);
+    }
+  };
+  await Promise.all(Array.from({ length: concurrency }, worker));
+  await browser.close();
+
+  const allowPath = new URL("./smoke-allowlist.json", import.meta.url);
+  const allow = parseAllowlist(existsSync(allowPath) ? JSON.parse(readFileSync(allowPath, "utf8")) : [], new Date().toISOString().slice(0, 10));
+  const runUrl = env.GITHUB_SERVER_URL && env.GITHUB_REPOSITORY && env.GITHUB_RUN_ID ? `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}` : null;
+  records.sort((a, b) => (a.target + a.viewport).localeCompare(b.target + b.viewport));
+  const summary = summarize(records, { at: new Date().toISOString(), build, expected, buildMatched, allow, durationMs: Date.now() - started, runUrl, pages: targets.length });
+  const md = markdown(summary);
+  writeFileSync(join(outDir, "report.md"), md);
+  writeFileSync(join(outDir, "report.json"), JSON.stringify({ summary: forSite(summary), failing: summary._all.failing, allowed: summary._all.allowed, soft: summary._all.soft, loads: records.map(({ text: _text, ...r }) => r) }, null, 1));
+  if (env.GITHUB_STEP_SUMMARY) writeFileSync(env.GITHUB_STEP_SUMMARY, md.length > 900_000 ? md.slice(0, 900_000) + "\n…cut; the whole report is in the artifact\n" : md, { flag: "a" });
+  if (stopped.size) console.log(`outside hosts that answered 429 and were not asked again: ${[...stopped].join(", ")}`);
+  console.log(`\n${summary.level.toUpperCase()}: ${summary.hard} failing, ${summary.allowed} excused, ${summary.soft} to look at (${summary.loads} loads)`);
+  for (const f of summary.failures) console.log(` - ${f.where} [${f.kind}] ${f.text}`);
+
+  if (env.SMOKE_POST === "1") {
+    const secret = env.CRON_SECRET;
+    if (!secret) console.log("not posted: the cron secret is not in the environment");
+    else {
+      try {
+        const r = await fetch(`${base}/api/jobs?livecheck=store`, { method: "POST", headers: { authorization: `Bearer ${secret}`, "content-type": "application/json", "user-agent": "github-actions-live-check" }, body: JSON.stringify(forSite(summary)), signal: AbortSignal.timeout(30_000) });
+        console.log(`summary posted to the site: HTTP ${r.status}`);
+      } catch (err) {
+        console.log(`summary not posted: ${String(err?.message ?? err).slice(0, 120)}`);
+      }
+    }
+  }
+  process.exit(summary.level === "red" ? 1 : 0);
+}
+
+main().catch((err) => {
+  console.error(`the live check could not run: ${String(err?.message ?? err)}`);
+  process.exit(2);
+});

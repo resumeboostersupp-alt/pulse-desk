@@ -43,16 +43,45 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?marketstack=clear                   forgets "not on this plan" marks and pauses (after a plan change).
 //   /api/jobs?marketstack=accuracy-again          runs the accuracy comparison again from the start.
 //   /api/jobs?marketstack=history-again           puts every ticker whose history read came back empty or failed back in the queue.
+//   POST /api/jobs?livecheck=store               keeps the live check's summary (scripts/smoke.mjs, live-check.yml) in kv
+//                                                  "live-check" after cleaning it (live-check.ts); at most 64 KB.
 // Every call needs CRON_SECRET as a bearer token, as /api/collect does; without the secret it only runs in development.
 const LANES = ["grade", "stocks", "feeds", "bets", "house"] as const;
+
+/** Whether the caller sent the cron secret (or, with none set, this is not production). */
+function allowed(request: Request): boolean {
+  const secret = process.env.CRON_SECRET;
+  const sent = request.headers.get("authorization");
+  return secret ? sent === `Bearer ${secret}` : process.env.NODE_ENV !== "production";
+}
 
 export const Route = createFileRoute("/api/jobs")({
   server: {
     handlers: {
+      POST: async ({ request }) => {
+        if (!allowed(request)) return new Response("Not allowed", { status: 401 });
+        if (new URL(request.url).searchParams.get("livecheck") !== "store") return Response.json({ ok: false, error: "POST takes livecheck=store" }, { status: 400 });
+        const text = await request.text();
+        if (text.length > 64_000) return Response.json({ ok: false, error: "at most 64 KB" }, { status: 413 });
+        let raw: unknown = null;
+        try {
+          raw = JSON.parse(text);
+        } catch {
+          return Response.json({ ok: false, error: "the body is not JSON" }, { status: 400 });
+        }
+        const { cleanLiveCheck, LIVE_CHECK_KEY } = await import("@/lib/live-check");
+        const summary = cleanLiveCheck(raw);
+        if (!summary) return Response.json({ ok: false, error: "not a live-check summary (needs at, loads and counts)" }, { status: 400 });
+        try {
+          const sql = await (await import("@/lib/db")).getSql();
+          await sql`insert into kv (key, value, at) values (${LIVE_CHECK_KEY}, ${JSON.stringify(summary)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+          return Response.json({ ok: true, level: summary.level, loads: summary.loads, hard: summary.hard });
+        } catch (error) {
+          return Response.json({ ok: false, error: error instanceof Error ? `${error.name}: ${error.message}` : String(error) }, { status: 500 });
+        }
+      },
       GET: async ({ request }) => {
-        const secret = process.env.CRON_SECRET;
-        const sent = request.headers.get("authorization");
-        if (secret ? sent !== `Bearer ${secret}` : process.env.NODE_ENV === "production") return new Response("Not allowed", { status: 401 });
+        if (!allowed(request)) return new Response("Not allowed", { status: 401 });
         const params = new URL(request.url).searchParams;
         try {
           if (params.get("plan")) {

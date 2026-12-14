@@ -1,0 +1,4 @@
+{
+  "note": "Known-flaky items the live check (scripts/smoke.mjs) excuses. Each entry: kind (status, load, error-boundary, page-error, console, request, refused-host, alert, loading, text, blank, or * for any), where (optional prefix of 'target@viewport', e.g. 'nfl/' or 'markets:coin@phone'), contains (optional text the finding must include), reason (why it is not a fault of the site, at least a few words) and expires (YYYY-MM-DD). An expired entry excuses nothing and turns the run amber until it is fixed or renewed with a new reason.",
+  "items": []
+}

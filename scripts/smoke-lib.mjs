@@ -1,0 +1,251 @@
+// The pure parts of the live check (scripts/smoke.mjs; watch, owner 2026-12-13: "Yes, queue both"): which addresses
+// to load, what counts as a problem on a loaded page, the allowlist of known-flaky items (each with a reason and an
+// expiry day), the summary stored on the site and the markdown report. No browser, no network: tested in
+// smoke-lib.test.mjs. The runner feeds it what the browser saw.
+
+export const SITE = "https://pulse-desk-kappa-two.vercel.app";
+
+/** The two widths every address is loaded at. */
+export const VIEWPORTS = [
+  { name: "wide", width: 1440, height: 900 },
+  { name: "phone", width: 375, height: 812 },
+];
+
+/** One market page per kind: a stock, a fund, an index, a coin, a future and a currency. */
+export const MARKETS = [
+  { kind: "stock", id: "AAPL", k: "equity" },
+  { kind: "fund", id: "SPY", k: "equity" },
+  { kind: "index", id: "^GSPC", k: "equity" },
+  { kind: "coin", id: "BTC-USD", k: "crypto" },
+  { kind: "future", id: "CL=F", k: "futures" },
+  { kind: "currency", id: "EURUSD=X", k: "fx" },
+];
+
+/** A page still showing "Loading" this long after it was opened is a finding. */
+export const LOADING_LIMIT_MS = 15_000;
+/** First content later than this is noted (soft), never a failure on its own. */
+export const SLOW_FIRST_CONTENT_MS = 10_000;
+
+/**
+ * Every address to load: each page id in its default sub-tab, each of its other sub-tabs and "Everything" (v=all),
+ * then one market page per kind. `viewsOf(tab)` is page-views.ts's (null for a page without sub-tabs).
+ */
+export function buildTargets(tabIds, viewsOf, markets = MARKETS) {
+  const out = [];
+  for (const tab of tabIds) {
+    const def = viewsOf(tab);
+    const base = tab === "today" ? "/" : `/?tab=${encodeURIComponent(tab)}`;
+    const join = (v) => `${base}${base === "/" ? "?" : "&"}v=${encodeURIComponent(v)}`;
+    if (!def) {
+      out.push({ id: tab, tab, view: null, path: base });
+      continue;
+    }
+    out.push({ id: `${tab}/${def.fallback}`, tab, view: def.fallback, path: base });
+    for (const v of def.views) if (v.key !== def.fallback) out.push({ id: `${tab}/${v.key}`, tab, view: v.key, path: join(v.key) });
+    out.push({ id: `${tab}/all`, tab, view: "all", path: join("all") });
+  }
+  for (const m of markets) out.push({ id: `markets:${m.kind}`, tab: "markets", view: null, path: `/?tab=markets&s=${encodeURIComponent(m.id)}&k=${m.k}` });
+  return out;
+}
+
+const TEXT_RULES = [
+  { id: "NaN", re: /(?<![\w-])NaN(?![\w-])/ },
+  { id: "undefined", re: /(?<![\w-])undefined(?![\w-])/ },
+  { id: "Invalid Date", re: /Invalid Date/ },
+  { id: "Infinity", re: /(?<![\w-])-?Infinity(?![\w-])/ },
+  { id: "[object Object]", re: /\[object Object\]/ },
+];
+
+/** Broken values in a page's visible text, each with a little of the text around it. */
+export function textProblems(text) {
+  const t = String(text ?? "");
+  const out = [];
+  for (const rule of TEXT_RULES) {
+    const m = rule.re.exec(t);
+    if (!m) continue;
+    const at = m.index;
+    out.push({ id: rule.id, sample: t.slice(Math.max(0, at - 40), at + m[0].length + 40).replace(/\s+/g, " ").trim() });
+  }
+  return out;
+}
+
+/** The host of an address, lower-case; "" when it is not one. */
+export function hostOf(url) {
+  try {
+    return new URL(url).hostname.toLowerCase();
+  } catch {
+    return "";
+  }
+}
+
+/** Noise a browser reports that is not the site's fault: a request cancelled because the page moved on. */
+export function isCancelled(error) {
+  return /ERR_ABORTED|NS_BINDING_ABORTED|net::ERR_ABORTED|cancelled|canceled/i.test(String(error ?? ""));
+}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * The allowlist file: entries { kind, where?, contains?, reason, expires: "YYYY-MM-DD" }. An entry without a reason
+ * or a valid expiry is refused (listed in `bad`); an expired one stops excusing anything and is listed in `expired`.
+ */
+export function parseAllowlist(raw, today) {
+  const list = Array.isArray(raw) ? raw : Array.isArray(raw?.items) ? raw.items : [];
+  const active = [];
+  const expired = [];
+  const bad = [];
+  for (const e of list) {
+    if (!e || typeof e !== "object" || typeof e.kind !== "string" || !e.kind || typeof e.reason !== "string" || e.reason.trim().length < 8 || typeof e.expires !== "string" || !DAY.test(e.expires)) {
+      bad.push(e);
+      continue;
+    }
+    (e.expires < today ? expired : active).push(e);
+  }
+  return { active, expired, bad };
+}
+
+/** Whether an allowlist entry excuses a finding: same kind, `where` a prefix of the finding's place, `contains` in its text. */
+export function allows(entry, finding) {
+  if (entry.kind !== finding.kind && entry.kind !== "*") return false;
+  if (entry.where && !String(finding.where).startsWith(entry.where)) return false;
+  if (entry.contains && !String(finding.text).includes(entry.contains)) return false;
+  return true;
+}
+
+/**
+ * What one load found. `rec` is what the runner saw: { target, viewport, status, navError, consoleErrors, pageErrors,
+ * failedRequests [{url, status?, error?}], refusedTried [url], errorBoundary, alerts [text], loadingAfterLimit [text],
+ * text, emptyStates [text], missingSections [text], textLength, firstContentMs }.
+ * Hard findings fail the run unless an active allowlist entry excuses them; soft ones are listed, never fail it.
+ */
+export function judgeLoad(rec) {
+  const where = `${rec.target}@${rec.viewport}`;
+  const hard = [];
+  const soft = [];
+  const add = (list, kind, text) => list.push({ where, kind, text: String(text).replace(/\s+/g, " ").trim().slice(0, 240) });
+  if (rec.navError) add(hard, "load", `the page did not load: ${rec.navError}`);
+  else if (rec.status == null || rec.status >= 400) add(hard, "status", `the page answered HTTP ${rec.status ?? "nothing"}`);
+  if (rec.errorBoundary) add(hard, "error-boundary", `the page showed "Something went wrong"${rec.errorBoundary === true ? "" : `: ${rec.errorBoundary}`}`);
+  for (const e of rec.pageErrors ?? []) add(hard, "page-error", e);
+  for (const e of rec.consoleErrors ?? []) add(hard, "console", e);
+  for (const r of rec.failedRequests ?? []) add(hard, "request", `${r.status ? `HTTP ${r.status}` : r.error ?? "failed"} ${r.url}`);
+  for (const u of rec.refusedTried ?? []) add(hard, "refused-host", `the page tried a refused host (blocked by the check): ${u}`);
+  for (const a of rec.alerts ?? []) add(hard, "alert", `a section says it failed: ${a}`);
+  for (const l of rec.loadingAfterLimit ?? []) add(hard, "loading", `still loading after ${LOADING_LIMIT_MS / 1000} s: ${l}`);
+  for (const p of textProblems(rec.text)) add(hard, "text", `"${p.id}" in the page: …${p.sample}…`);
+  if (!rec.navError && rec.textLength != null && rec.textLength < 200) add(hard, "blank", `the page drew almost nothing (${rec.textLength} characters)`);
+  for (const u of rec.outside429 ?? []) add(soft, "outside-429", `an outside host answered 429 and was not asked again this run: ${u}`);
+  for (const e of rec.emptyStates ?? []) add(soft, "empty", `a section is empty: ${e}`);
+  for (const s of rec.missingSections ?? []) add(soft, "missing-section", `a section the site map lists is not on the page: ${s}`);
+  if (rec.firstContentMs == null && !rec.navError) add(soft, "slow", "no first content seen");
+  else if (rec.firstContentMs > SLOW_FIRST_CONTENT_MS) add(soft, "slow", `first content after ${(rec.firstContentMs / 1000).toFixed(1)} s`);
+  return { hard, soft };
+}
+
+/** Splits the hard findings into excused (by an active allowlist entry) and failing. */
+export function applyAllowlist(hard, active) {
+  const failing = [];
+  const allowed = [];
+  for (const f of hard) {
+    const by = active.find((e) => allows(e, f));
+    if (by) allowed.push({ ...f, reason: by.reason, expires: by.expires });
+    else failing.push(f);
+  }
+  return { failing, allowed };
+}
+
+const pct = (xs, q) => {
+  if (!xs.length) return null;
+  const s = [...xs].sort((a, b) => a - b);
+  return s[Math.min(s.length - 1, Math.floor(q * s.length))];
+};
+
+/**
+ * The run's summary, small enough to keep on the site (kv "live-check", src/lib/live-check.ts cleans it again):
+ * level red on any failing hard finding, amber on soft findings or expired allowlist entries, else green.
+ */
+export function summarize(records, { at, build, expected, buildMatched, allow, durationMs, runUrl, pages }) {
+  const failing = [];
+  const allowed = [];
+  const soft = [];
+  for (const rec of records) {
+    const j = judgeLoad(rec);
+    const a = applyAllowlist(j.hard, allow.active);
+    failing.push(...a.failing);
+    allowed.push(...a.allowed);
+    soft.push(...j.soft);
+  }
+  const outside = {};
+  const held = {};
+  for (const rec of records) {
+    for (const [h, n] of Object.entries(rec.outsideHosts ?? {})) outside[h] = (outside[h] ?? 0) + n;
+    for (const h of rec.socketsHeld ?? []) held[h] = (held[h] ?? 0) + 1;
+  }
+  const firsts = records.map((r) => r.firstContentMs).filter((n) => typeof n === "number");
+  const level = failing.length ? "red" : soft.length || allow.expired.length || allow.bad.length ? "amber" : "green";
+  const byKind = (list) => list.reduce((acc, f) => ((acc[f.kind] = (acc[f.kind] ?? 0) + 1), acc), {});
+  return {
+    at,
+    build: build ?? null,
+    expected: expected ?? null,
+    buildMatched: buildMatched ?? null,
+    level,
+    pages: pages ?? new Set(records.map((r) => r.target)).size,
+    loads: records.length,
+    hard: failing.length,
+    soft: soft.length,
+    allowed: allowed.length,
+    expiredAllow: allow.expired.length,
+    badAllow: allow.bad.length,
+    hardByKind: byKind(failing),
+    softByKind: byKind(soft),
+    firstContentMs: { median: pct(firsts, 0.5), p95: pct(firsts, 0.95) },
+    durationMs: durationMs ?? null,
+    runUrl: runUrl ?? null,
+    outsideRequests: Object.fromEntries(Object.entries(outside).sort((a, b) => b[1] - a[1]).slice(0, 15)),
+    socketsHeld: Object.fromEntries(Object.entries(held).sort((a, b) => b[1] - a[1]).slice(0, 10)),
+    failures: failing.slice(0, 25).map(({ where, kind, text }) => ({ where, kind, text })),
+    _all: { failing, allowed, soft },
+  };
+}
+
+/** The summary without the full lists (what is posted to the site). */
+export function forSite(summary) {
+  const { _all, ...rest } = summary;
+  return rest;
+}
+
+/** The report a person reads in the run's artifact and job summary. */
+export function markdown(summary) {
+  const all = summary._all ?? { failing: [], allowed: [], soft: [] };
+  const lines = [];
+  const word = { red: "RED: something is broken", amber: "AMBER: nothing broken, some things to look at", green: "GREEN: every page loaded clean" }[summary.level];
+  lines.push(`# Live check: ${word}`, "");
+  lines.push(`Checked ${summary.at}, build ${summary.build ?? "unknown"}${summary.expected ? ` (expected ${summary.expected}: ${summary.buildMatched ? "matched" : "NOT matched"})` : ""}.`);
+  lines.push(`${summary.pages} addresses x ${summary.loads / Math.max(1, summary.pages) >= 2 ? "2 widths" : "1 width"} = ${summary.loads} loads; ${summary.hard} failing, ${summary.allowed} excused by the allowlist, ${summary.soft} to look at.`);
+  if (summary.firstContentMs?.median != null) lines.push(`First content: median ${(summary.firstContentMs.median / 1000).toFixed(1)} s, 95th percentile ${(summary.firstContentMs.p95 / 1000).toFixed(1)} s.`);
+  const outs = Object.entries(summary.outsideRequests ?? {});
+  if (outs.length) lines.push(`Requests the pages made to outside hosts: ${outs.map(([h, n]) => `${h} ${n}`).join(", ")}.`);
+  const socks = Object.entries(summary.socketsHeld ?? {});
+  if (socks.length) lines.push(`Outside streams held in the browser, never opened (loads that asked): ${socks.map(([h, n]) => `${h} ${n}`).join(", ")}.`);
+  if (summary.expiredAllow) lines.push(`${summary.expiredAllow} allowlist entr${summary.expiredAllow === 1 ? "y has" : "ies have"} expired: fix the item or renew the entry with a new reason.`);
+  if (summary.badAllow) lines.push(`${summary.badAllow} allowlist entr${summary.badAllow === 1 ? "y is" : "ies are"} missing a reason or a valid expiry day and excuse nothing.`);
+  const table = (title, list, extra) => {
+    if (!list.length) return;
+    lines.push("", `## ${title} (${list.length})`, "", `| Where | Kind | What${extra ? " | Why excused" : ""} |`, `|---|---|---${extra ? "|---" : ""}|`);
+    for (const f of list.slice(0, 400)) lines.push(`| ${f.where} | ${f.kind} | ${String(f.text).replace(/\|/g, "\\|")}${extra ? ` | ${f.reason} (until ${f.expires})` : ""} |`);
+    if (list.length > 400) lines.push(`| … | | ${list.length - 400} more in the JSON report |`);
+  };
+  table("Failing", all.failing);
+  table("Excused by the allowlist", all.allowed, true);
+  table("To look at (never fails the run)", all.soft);
+  return lines.join("\n") + "\n";
+}
+
+/** Whether the build the site reports is the one expected (a full or short commit id; nothing expected: true). */
+export function buildMatches(served, expected) {
+  if (!expected) return true;
+  const s = String(served ?? "").toLowerCase();
+  const e = String(expected).toLowerCase();
+  return s.length >= 7 && e.length >= 7 && (s.startsWith(e) || e.startsWith(s));
+}
