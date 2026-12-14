@@ -18,6 +18,7 @@ import { m8SqueezeVolMatched as VM } from "@/lib/m8-squeeze-vol-matched-results"
 import { BADGE_WORDS, PART_KEYS, PART_WORDS, V2_FORWARD_ID, V2_HISTORY_ID, evidenceLines, missingV2, v2Readings, type EvidenceLine, type StageBadge, type V2Facts, type V2Tally } from "@/lib/squeeze-v2";
 import type { SqueezeView } from "@/lib/squeeze.functions";
 import {
+  nextCatalystText,
   BAND_A_WORDS,
   FRAME,
   MISSING_WHY,
@@ -526,7 +527,7 @@ function SqueezeTable({ rows, list, onOpen, sources }: { rows: SqueezeViewRow[];
                   ) : null;
                 })()}
               </td>
-              <td className="py-1.5 pr-3">{r.nextCatalyst ? `${r.nextCatalyst.what} ${r.nextCatalyst.date}` : dash}</td>
+              <td className="py-1.5 pr-3" title={r.nextCatalyst ? undefined : r.inputs.catalyst == null ? "The catalyst store has not read this stock: no earnings, dividend, split or lock-up date is known either way." : "The catalyst store read this stock and holds no earnings, ex-dividend, split or lock-up date in its next 45 days."}><span className={r.nextCatalyst ? undefined : "text-muted"}>{nextCatalystText(r.nextCatalyst, r.inputs.catalyst)}</span></td>
             </tr>
           ))}
         </tbody>

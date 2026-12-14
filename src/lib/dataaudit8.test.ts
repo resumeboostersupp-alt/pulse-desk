@@ -187,3 +187,12 @@ test("A3: the picks engine's stored headlines say the yearly basis where Buy (to
   assert.match(hist, /yearlyBasisHeadline\(r\.headline\.buy\)/);
   assert.match(hist, /yearlyBasisHeadline\(r\.headline\.avoid\)/);
 });
+
+test("A4: Short squeeze watch, Next catalyst: a dash in all 38 rows said nothing (live check 49296639324); it now says 'none on file' for a stock the catalyst store read, and 'not covered' for one it never read", async () => {
+  const { nextCatalystText } = await import("./squeeze.ts");
+  assert.equal(nextCatalystText({ date: "2026-12-18", what: "earnings (confirmed)" }, true), "earnings (confirmed) 2026-12-18");
+  assert.equal(nextCatalystText(null, false), "none on file");
+  assert.equal(nextCatalystText(null, null), "not covered");
+  const ui = readFileSync(new URL("../components/squeeze-watch.tsx", import.meta.url), "utf8");
+  assert.match(ui, /nextCatalystText\(r\.nextCatalyst, r\.inputs\.catalyst\)/);
+});
