@@ -139,13 +139,15 @@ test("the drawer's read: stored payments with one-offs marked, year-end closes, 
   assert.deepEqual(d.payments.slice(0, 3), [{ day: "2026-11-10", amount: 0.5, special: false }, { day: "2026-08-10", amount: 0.5, special: false }, { day: "2026-06-20", amount: 5, special: true }]);
   assert.deepEqual(d.yearEnd.slice(-2), [{ year: 2025, close: 50 }, { year: 2026, close: 50 }]);
   assert.ok(Math.abs(d.summary!.ttm - 7) < 1e-12 && Math.abs(d.summary!.ttmSpecial - 5) < 1e-12 && Math.abs(d.summary!.fwd! - 2) < 1e-12);
-  assert.deepEqual([d.marketstack.shown, d.marketstack.rows], [false, []]);
+  // Owner 2026-12-14: Marketstack's rows are shown before their comparison, labelled.
+  assert.equal(d.marketstack.shown, true);
+  assert.equal(d.marketstack.source, "Marketstack, not yet cross-checked");
   assert.ok(d.marketstack.why && d.marketstack.why.length > 0, "the gate's own reason is passed on");
   const view = (await loadDividendsView(sql)) as DivView;
   assert.deepEqual(view.rows[0].traps, ["special"]);
   // A listing never read, and an empty symbol.
   const none = (await loadDividendDetail("NOPE", sql))!;
-  assert.deepEqual([none.readAt, none.summary, none.events, none.marketstack.shown], [null, null, [], false]);
+  assert.deepEqual([none.readAt, none.summary, none.events, none.marketstack.rows], [null, null, [], []]);
   assert.equal(await loadDividendDetail("", sql), null);
   assert.equal(web.calls.length, 1, "the drawer contacts no host");
 });

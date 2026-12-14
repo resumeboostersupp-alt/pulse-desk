@@ -43,14 +43,14 @@ test("intraday rows: the bar's last price (close is empty on the running bar), o
   assert.equal(liveText({ at: Date.parse("2026-12-11T20:00:00Z"), interval: "1min", now: NOW }), "Marketstack, 1-minute bar of Dec 11, 3:00 PM New York time (10 min ago)");
 });
 
-test("a stock's latest price: the 1-minute bar, kept ten minutes for every viewer, one unit of the live lane; hidden until closes pass", async () => {
+test("a stock's latest price: the 1-minute bar, kept ten minutes for every viewer, one unit of the live lane; labelled until closes pass", async () => {
   const sql = await migratedDb();
   await ready(sql, false);
+  const s0 = stub(() => ({ status: 200, body: { data: bar("2026-12-11T20:09:00+0000", 198.7) } }));
+  const early = await marketstackLive(sql, "MSFT", deps(s0));
+  assert.equal(early.shown, true);
+  assert.match(early.text ?? "", /; not yet cross-checked$/);
   const s = stub(() => ({ status: 200, body: { data: bar("2026-12-11T20:09:00+0000", 198.7) } }));
-  const hidden = await marketstackLive(sql, "AAPL", deps(s));
-  assert.equal(hidden.shown, false);
-  assert.match(hidden.why ?? "", /not shown/);
-  assert.equal(s.calls.length, 0, "nothing is asked while the figures may not be shown");
   await sql`insert into kv (key, value, at) values ('marketstack-accuracy', ${JSON.stringify(PASSED)}::jsonb, now())`;
   const one = await marketstackLive(sql, "AAPL", deps(s));
   assert.deepEqual([one.shown, one.price, one.interval, one.at], [true, 198.7, "1min", "2026-12-11T20:09:00.000Z"]);
@@ -60,7 +60,7 @@ test("a stock's latest price: the 1-minute bar, kept ten minutes for every viewe
   await marketstackLive(sql, "AAPL", deps(s, NOW + 60_000));
   assert.equal(s.calls.length, 1, "kept for every viewer");
   const [lane] = await sql<{ used: number }>`select used from api_quota where id = 'marketstack:live' and win = 'month'`;
-  assert.equal(Number(lane.used), 1);
+  assert.equal(Number(lane.used), 2, "MSFT before the check, AAPL after");
   assert.equal((await marketstackLive(sql, "SHEL.L", deps(s))).shown, false, "US symbols only");
   assert.equal(s.calls.length, 1);
 });

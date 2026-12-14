@@ -162,14 +162,15 @@ export function sessionsOld(day: string, lastSession: string, between: (a: strin
   return day >= lastSession ? 0 : Math.max(0, between(day, lastSession) - 1);
 }
 /** The plain line for a row's price: what it is, from where, and how old. */
-export function freshnessText(a: { day: string | null; source: PriceSource | null; sessionsOld: number | null; noFree: boolean; shown: boolean; everySessions: number | null }): string {
+export function freshnessText(a: { day: string | null; source: PriceSource | null; sessionsOld: number | null; noFree: boolean; shown: boolean; checked?: boolean; everySessions: number | null }): string {
   if (!a.day || !a.source) {
     if (a.noFree) return `No price yet: no free source carries it daily; Marketstack reads it in rotation${a.everySessions ? ` (about every ${a.everySessions} sessions)` : ""}.`;
     return "No price yet: waiting for its first daily read.";
   }
   if (a.source === "marketstack" && !a.shown) return `Marketstack holds a close of ${a.day}; not shown until Marketstack's closes pass their comparison with Yahoo.`;
   const age = a.sessionsOld == null ? "" : a.sessionsOld === 0 ? "the last session's close" : `${a.sessionsOld} session${a.sessionsOld === 1 ? "" : "s"} old`;
-  return `Close of ${a.day} (${SOURCE_LABEL[a.source]}${age ? `; ${age}` : ""}).`;
+  const label = a.source === "marketstack" && a.checked === false ? "Marketstack, not yet cross-checked" : SOURCE_LABEL[a.source];
+  return `Close of ${a.day} (${label}${age ? `; ${age}` : ""}).`;
 }
 
 /**

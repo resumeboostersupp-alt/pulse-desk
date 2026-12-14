@@ -261,12 +261,13 @@ export async function runUniverse(sql: Sql, opts: { until: number; deps?: Univer
 export type WideRow = { symbol: string; name: string; venue: Venue; mic: string; country: string | null; price: number | null; change: number | null; day: string | null; source: PriceSource | null; fresh: string; noFree: boolean };
 export type WidePage = { rows: WideRow[]; total: number; page: number; pages: number; pageSize: number; counts: Record<string, number>; countries: Array<{ country: string; n: number }>; lastSession: string; everySessions: number | null };
 
-async function displayGate(sql: Sql): Promise<{ shown: boolean; every: number | null }> {
+async function displayGate(sql: Sql): Promise<{ shown: boolean; checked?: boolean; every: number | null }> {
   try {
     const m = await import("./marketstack.server.ts");
     const [s, acc] = await Promise.all([m.readState(sql), m.readAccuracy(sql)]);
     const { gate, planBudget } = await import("./marketstack.ts");
-    return { shown: gate("close", s?.display ?? "on", acc).shown, every: s ? planBudget(s.plan, s.cost, s.queue).catchupEverySessions : null };
+    const g = gate("close", s?.display ?? "on", acc);
+    return { shown: g.shown, checked: Boolean(g.checked), every: s ? planBudget(s.plan, s.cost, s.queue).catchupEverySessions : null };
   } catch {
     return { shown: false, every: null };
   }
@@ -274,7 +275,7 @@ async function displayGate(sql: Sql): Promise<{ shown: boolean; every: number | 
 
 type StoredRow = { symbol: string; name: string; venue: Venue; mic: string; country: string | null; price: number | null; prev_close: number | null; price_day: string | null; price_source: PriceSource | null; yahoo: string | null; yahoo_tries: number };
 const ROW_COLUMNS = "symbol, name, venue, mic, country, price, prev_close, price_day::text as price_day, price_source, yahoo, yahoo_tries";
-function wideRowOf(r: StoredRow, g: { shown: boolean; every: number | null }, last: string): WideRow {
+function wideRowOf(r: StoredRow, g: { shown: boolean; checked?: boolean; every: number | null }, last: string): WideRow {
   const noFree = !r.yahoo || Number(r.yahoo_tries) >= YAHOO_TRIES;
   const day = r.price_day ? String(r.price_day).slice(0, 10) : null;
   const hidden = r.price_source === "marketstack" && !g.shown;
@@ -283,7 +284,7 @@ function wideRowOf(r: StoredRow, g: { shown: boolean; every: number | null }, la
     symbol: r.symbol, name: r.name, venue: r.venue, mic: r.mic, country: r.country, price,
     change: price != null && r.prev_close ? price / Number(r.prev_close) - 1 : null,
     day: hidden ? null : day, source: hidden ? null : r.price_source, noFree,
-    fresh: freshnessText({ day, source: r.price_source, sessionsOld: day ? sessionsOld(day, last, sessionsBetween) : null, noFree, shown: g.shown, everySessions: g.every }),
+    fresh: freshnessText({ day, source: r.price_source, sessionsOld: day ? sessionsOld(day, last, sessionsBetween) : null, noFree, shown: g.shown, checked: g.checked ?? true, everySessions: g.every }),
   };
 }
 

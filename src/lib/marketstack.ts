@@ -27,6 +27,8 @@ export const MS_HOST = "api.marketstack.com";
 export const MS_BASE = `https://${MS_HOST}/v2`;
 /** The label every shown figure carries. */
 export const MS_LABEL = "Marketstack, end of day";
+/** The label of a Marketstack figure whose comparison with Yahoo has not been finished (owner 2026-12-14: show it now). */
+export const MS_UNCHECKED = "Marketstack, not yet cross-checked";
 export const MS_KEY_NAMES = ["MARKETSTACK_API_KEY", "MARKETSTACK_ACCESS_KEY", "MARKETSTACK_DATA"] as const;
 
 /** The key under any of its names (any case). Null when none is set or the value could not be a key. Never logged. */
@@ -709,14 +711,24 @@ export function judge(checks: readonly TickerCheck[], window: { from: string; to
   const ad = checks.reduce((a, c) => a + c.alpaca.disagree, 0);
   return { at, window, tickers: checks.length, fields: { close: field("close"), split: field("split"), dividend: field("dividend") }, alpaca: { n: an, disagree: ad, rate: an ? ad / an : null, note: "Alpaca's daily bar is IEX only (one exchange): a witness at twice the band, not part of the gate" } };
 }
-export type Shown = { shown: boolean; why: string | null };
-/** May a Marketstack figure of this kind be put on a page? */
+/** `checked`: the figure passed its comparison with Yahoo. Only a checked close feeds other stores (fill, the price check). */
+export type Shown = { shown: boolean; why: string | null; checked?: boolean };
+/**
+ * May a Marketstack figure of this kind be put on a page? Owner 2026-12-14 ("make sure we're including all market
+ * stack data on the site. I'm paying for it"): a figure whose comparison has not been run, or has compared too little
+ * so far, is shown, labelled "Marketstack, not yet cross-checked" (MS_UNCHECKED). A field that was compared on enough
+ * and disagreed with Yahoo past its bar stays hidden, and the bars are unchanged.
+ */
 export function gate(field: Field, display: "on" | "research", accuracy: Accuracy | null): Shown {
-  if (display !== "on") return { shown: false, why: "Marketstack is set to research only" };
+  if (display !== "on") return { shown: false, why: "Marketstack is set to research only", checked: false };
   const f = accuracy?.fields[field];
-  if (!f) return { shown: false, why: "not shown yet: the comparison with Yahoo and Alpaca has not been run" };
-  return f.pass ? { shown: true, why: null } : { shown: false, why: `not shown: ${f.why}` };
+  if (!f) return { shown: true, why: "not yet cross-checked: the comparison with Yahoo and Alpaca has not been run", checked: false };
+  if (f.pass) return { shown: true, why: null, checked: true };
+  if (/^not enough compared/.test(f.why)) return { shown: true, why: `not yet cross-checked: ${f.why}`, checked: false };
+  return { shown: false, why: `not shown: ${f.why}`, checked: true };
 }
+/** The source line for a Marketstack figure under its gate. */
+export const msLabel = (g: Shown): string => (g.checked ? MS_LABEL : MS_UNCHECKED);
 /** The accuracy table, for the research file and the health page. */
 export function accuracyTable(a: Accuracy | null): string {
   if (!a) return "The comparison has not been run yet.";

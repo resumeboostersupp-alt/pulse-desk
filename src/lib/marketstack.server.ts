@@ -27,7 +27,7 @@ import { politeFetch } from "./polite-fetch.ts";
 import { claimRun, finishRun, holderName } from "./run-lock.ts";
 import {
   COMMODITIES, EMPTY_RUN_STOP, FIELDS, HARD_STOP, STOP_SHARE, HISTORY_TRIES, INDEX_WANTED, LANES, MAX_FUNDS_A_MONTH, MAX_INDEXES, MAX_ROWS, MAX_SYMBOLS, MS_HOST, MS_LABEL, MS_LICENCE, PACE_PAUSE_MS, PLANS, REFUSAL_PAUSE_MS, REQUEST_GAP_MS, SAMPLE_DAYS, SAMPLE_TICKERS, STEPS, WORLD_BONDS,
-  accuracyTable, askForms, liveText, parseIntraday, type MsIntradayBar, benchmarkNames, capsFor, dayCapFor, laneDayFor, paceOf, requestsFor, cleanSymbol, compareTicker, costFromDrop, errorCodeOf, findMarketstackKey, gate, judge, keyLine, laneDayCap, liveVerdict, mergeState, newestStamp, miscRows, newState, olderBars, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, shapeOf, planBudget, progressText, rankQueue, refusalOf, sampleKey, settleCost, splitAdjusted, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
+  accuracyTable, askForms, liveText, msLabel, MS_UNCHECKED, parseIntraday, type MsIntradayBar, benchmarkNames, capsFor, dayCapFor, laneDayFor, paceOf, requestsFor, cleanSymbol, compareTicker, costFromDrop, errorCodeOf, findMarketstackKey, gate, judge, keyLine, laneDayCap, liveVerdict, mergeState, newestStamp, miscRows, newState, olderBars, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, shapeOf, planBudget, progressText, rankQueue, refusalOf, sampleKey, settleCost, splitAdjusted, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
   type Accuracy, type Bar, type DirExchange, type Budget, type Caps, type CostModel, type Dividend, type Endpoint, type Field, type LaneId, type OtherSeries, type Pace, type Pack, type PlanId, type QueueSeed, type Shown, type Split, type State, type StepId, type TickerCheck,
 } from "./marketstack.ts";
 
@@ -919,8 +919,9 @@ export const FILL_SOURCE = "marketstack-eod";
 async function stepFill(c: Ctx, until: number): Promise<string | null> {
   const { s, sql, deps } = c;
   const now = deps.now ?? Date.now;
+  // Only closes that PASSED the comparison feed closes_daily (graders read it); an unchecked close is shown, never stored there.
   const ok = gate("close", s.display, await readAccuracy(sql));
-  if (!ok.shown) return null;
+  if (!ok.shown || !ok.checked) return null;
   const from = addDays(dayOf(now()), -430);
   let added = 0;
   let tickers = 0;
@@ -1157,7 +1158,7 @@ export async function marketstackLive(sql: Sql, symbol: string, deps: MsDeps = {
     await saveState(sql, c.s, now);
     if (got.kind !== "ok") return none(`Marketstack's latest price was not read: ${stopText(got)}`);
     const bar = parseIntraday(got.json).at(-1);
-    const out: MsLive = bar ? { shown: true, why: null, price: bar.c, at: new Date(bar.t).toISOString(), interval, text: liveText({ at: bar.t, interval, now }), source: MS_LABEL_LIVE } : none("Marketstack had no intraday bar for this symbol");
+    const out: MsLive = bar ? { shown: true, why: null, price: bar.c, at: new Date(bar.t).toISOString(), interval, text: `${liveText({ at: bar.t, interval, now })}${gateNow.checked ? "" : "; not yet cross-checked"}`, source: MS_LABEL_LIVE } : none("Marketstack had no intraday bar for this symbol");
     await keep(sql, key, out);
     return out;
   } catch {
@@ -1282,13 +1283,13 @@ export async function marketstackHealth(sql: Sql, deps: MsDeps = {}): Promise<Re
 // ---------------------------------------------------------------- loaders for pages and other steps (no outside request)
 // Every loader answers with the label, whether the figures may be shown, and the reason when they may not. Rows are
 // empty unless shown; `research: true` is for the site's own tests and steps only, never for a page.
-export type Loaded<Row> = Shown & { source: typeof MS_LABEL; rows: Row[] };
+export type Loaded<Row> = Shown & { source: string; rows: Row[] };
 async function shownFor(sql: Sql, field: Field): Promise<Shown> {
   const s = await readState(sql).catch(() => null);
   return gate(field, s?.display ?? "on", await readAccuracy(sql));
 }
 const loaded = <Row,>(g: Shown, research: boolean | undefined, rows: () => Promise<Row[]>): Promise<Loaded<Row>> =>
-  g.shown || research ? rows().then((r) => ({ ...g, source: MS_LABEL, rows: r })) : Promise.resolve({ ...g, source: MS_LABEL, rows: [] });
+  g.shown || research ? rows().then((r) => ({ ...g, source: msLabel(g), rows: r })) : Promise.resolve({ ...g, source: msLabel(g), rows: [] });
 
 /** One listing's daily closes, oldest first: `close` as traded, `closeAdj` on today's share basis (splits undone, dividends left in). For charts (charts2) and the Stocks tab (universe2). */
 export async function marketstackCloses(sql: Sql, symbol: string, opts: { from?: string; research?: boolean } = {}): Promise<Loaded<{ day: string; close: number; closeAdj: number; volume: number | null }>> {
@@ -1303,10 +1304,11 @@ export async function marketstackCloses(sql: Sql, symbol: string, opts: { from?:
  * A stock chart's bars older than its own source's first day (marketstack3): the stored 15-year history, on today's
  * share basis. Empty unless closes have passed the comparison (the gate); never throws.
  */
-export async function marketstackOlderBars(sql: Sql, symbol: string, beforeMs: number): Promise<{ source: typeof MS_LABEL; bars: ReturnType<typeof olderBars> }> {
+export async function marketstackOlderBars(sql: Sql, symbol: string, beforeMs: number): Promise<{ source: string; bars: ReturnType<typeof olderBars> }> {
   try {
-    if (!(await shownFor(sql, "close")).shown) return { source: MS_LABEL, bars: [] };
-    return { source: MS_LABEL, bars: olderBars(await barsOf(sql, toMs(symbol)), dayOf(beforeMs)) };
+    const g = await shownFor(sql, "close");
+    if (!g.shown) return { source: MS_LABEL, bars: [] };
+    return { source: msLabel(g), bars: olderBars(await barsOf(sql, toMs(symbol)), dayOf(beforeMs)) };
   } catch {
     return { source: MS_LABEL, bars: [] };
   }
@@ -1337,7 +1339,8 @@ export async function marketstackMisc(sql: Sql, kind: string, id: string): Promi
  */
 export async function marketstackClosePrint(sql: Sql, symbol: string, now: number = Date.now()): Promise<{ source: string; price: number; asOf: number | null; readAt: number } | null> {
   try {
-    if (!(await shownFor(sql, "close")).shown) return null;
+    const g = await shownFor(sql, "close");
+    if (!g.shown || !g.checked) return null;
     const session = lastClosedSession(now);
     const [row] = await sql<{ close: number; read_at: string }>`select close, read_at::text as read_at from marketstack_eod where symbol = ${toMs(symbol)} and day = ${session}::date`;
     if (!row) return null;
