@@ -27,7 +27,7 @@ import { politeFetch } from "./polite-fetch.ts";
 import { claimRun, finishRun, holderName } from "./run-lock.ts";
 import {
   COMMODITIES, EMPTY_RUN_STOP, FIELDS, HARD_STOP, STOP_SHARE, HISTORY_TRIES, INDEX_WANTED, LANES, MAX_FUNDS_A_MONTH, MAX_INDEXES, MAX_ROWS, MAX_SYMBOLS, MS_HOST, MS_LABEL, MS_LICENCE, PACE_PAUSE_MS, PLANS, REFUSAL_PAUSE_MS, REQUEST_GAP_MS, SAMPLE_DAYS, SAMPLE_TICKERS, STEPS, WORLD_BONDS,
-  accuracyTable, askForms, benchmarkNames, capsFor, dayCapFor, laneDayFor, paceOf, requestsFor, cleanSymbol, compareTicker, costFromDrop, errorCodeOf, findMarketstackKey, gate, judge, keyLine, laneDayCap, mergeState, miscRows, newState, olderBars, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, shapeOf, planBudget, progressText, rankQueue, refusalOf, sampleKey, settleCost, splitAdjusted, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
+  accuracyTable, askForms, benchmarkNames, capsFor, dayCapFor, laneDayFor, paceOf, requestsFor, cleanSymbol, compareTicker, costFromDrop, errorCodeOf, findMarketstackKey, gate, judge, keyLine, laneDayCap, liveVerdict, mergeState, newestStamp, miscRows, newState, olderBars, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, shapeOf, planBudget, progressText, rankQueue, refusalOf, sampleKey, settleCost, splitAdjusted, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
   type Accuracy, type Bar, type DirExchange, type Budget, type Caps, type CostModel, type Dividend, type Endpoint, type Field, type LaneId, type OtherSeries, type Pace, type Pack, type PlanId, type QueueSeed, type Shown, type Split, type State, type StepId, type TickerCheck,
 } from "./marketstack.ts";
 
@@ -1041,6 +1041,50 @@ export async function probeMarketstack(sql: Sql, deps: MsDeps = {}): Promise<Pro
   await keep(sql, PROBE_KEY, probe);
   return probe;
 }
+/**
+ * The live endpoints, asked again from the deployed server (infra-a, 2026-12-14; /api/jobs?marketstack=probe-live):
+ * the real-time price (`/v2/stockprice`, which answered a trade seven months old on 2026-12-12) and the newest
+ * 15-minute intraday bar, one request each for AAPL, on the probe's share. Facts only are kept (the newest time
+ * stamp and its age); no price. Kept apart from the main probe so neither overwrites the other.
+ */
+export const LIVE_PROBE_KEY = "marketstack-probe-live";
+export type LiveProbe = { at: string; steps: ProbeStep[]; requests: number; summary: string };
+export async function probeMarketstackLive(sql: Sql, deps: MsDeps = {}): Promise<LiveProbe> {
+  const now = deps.now ?? Date.now;
+  const key = keyLine(envOf(deps));
+  const s = (await readState(sql)) ?? newState();
+  const c: Ctx = { sql, s, deps, budget: planBudget(s.plan, s.cost, s.queue), dayCap: await todayCap(sql, s.plan, now()), made: 0, units: 0, max: 2, lastAt: 0, rateHeaders: {} };
+  const steps: ProbeStep[] = [];
+  let halted: string | null = key.found ? null : key.text;
+  const step = async (id: string, what: string, endpoint: Endpoint, url: string) => {
+    if (halted) return;
+    // A mark left by an earlier answer is not trusted here: this probe exists to ask again.
+    const hadMark = s.restricted[endpoint];
+    if (hadMark) delete s.restricted[endpoint];
+    const got = await ask(c, endpoint, "probe", url, 1);
+    if (got.kind === "ok") {
+      const newest = newestStamp(got.json);
+      const v = liveVerdict(newest, now());
+      steps.push({ id, what, ok: true, verdict: v.verdict, found: { newest, ageDays: v.ageDays, current: v.current } });
+      return;
+    }
+    if (hadMark && got.kind !== "restricted") s.restricted[endpoint] = hadMark;
+    if (got.kind !== "restricted" && got.kind !== "missing" && got.kind !== "failed") halted = stopText(got);
+    steps.push({ id, what, ok: false, verdict: got.kind === "restricted" ? "not on this plan" : stopText(got), found: {} });
+  };
+  await step("stockprice", "the real-time price, one ticker", "stockprice", urls.stockPrice("AAPL"));
+  await step("intraday", "the newest 15-minute intraday bar, one ticker", "intraday", urls.intradayLatest("AAPL"));
+  const word = (id: string) => steps.find((x) => x.id === id)?.verdict ?? (halted ? `not asked (${halted})` : "not asked");
+  const summary = !key.found ? `Not probed: ${key.text}.` : `Real-time price: ${word("stockprice")}; intraday (15 min): ${word("intraday")}. ${c.made} request${c.made === 1 ? "" : "s"} made, from the deployed server.`;
+  const live: LiveProbe = { at: new Date(now()).toISOString(), steps, requests: c.made, summary };
+  await saveState(sql, s, now());
+  await keep(sql, LIVE_PROBE_KEY, live);
+  return live;
+}
+export async function readProbeLive(sql: Sql): Promise<LiveProbe | null> {
+  const [row] = await sql<{ value: unknown }>`select value from kv where key = ${LIVE_PROBE_KEY}`.catch(() => []);
+  return row ? asJson<LiveProbe>(row.value) : null;
+}
 export async function readProbe(sql: Sql): Promise<Probe | null> {
   const [row] = await sql<{ value: unknown }>`select value from kv where key = ${PROBE_KEY}`.catch(() => []);
   return row ? asJson<Probe>(row.value) : null;
@@ -1085,7 +1129,7 @@ export async function marketstackHealth(sql: Sql, deps: MsDeps = {}): Promise<Re
   try {
     const s = await readState(sql);
     const budget = planBudget(s?.plan, s?.cost ?? "symbol", s?.queue ?? { us: 0, world: 0, histTodo: null });
-    const [quota, probe, accuracy, counts, why] = await Promise.all([quotaNow(sql, s, budget, now), readProbe(sql), readAccuracy(sql), marketstackListingCounts(sql), readHistoryWhy(sql)]);
+    const [quota, probe, accuracy, counts, why, probeLive] = await Promise.all([quotaNow(sql, s, budget, now), readProbe(sql), readAccuracy(sql), marketstackListingCounts(sql), readHistoryWhy(sql), readProbeLive(sql)]);
     const pace = paceOf({ now, usedMonth: quota.month, usedToday: quota.day, budget, history: { stored: s?.history.stored ?? 0, empty: s?.history.empty ?? 0, failed: s?.history.failed ?? 0, todo: s?.queue.histTodo ?? null }, dayCap: quota.dayCap });
     const display = s?.display ?? "on";
     return {
@@ -1117,6 +1161,7 @@ export async function marketstackHealth(sql: Sql, deps: MsDeps = {}): Promise<Re
       accuracy: accuracy ? { at: accuracy.at, tickers: accuracy.tickers, fields: accuracy.fields, alpaca: accuracy.alpaca, table: accuracyTable(accuracy) } : { text: `not run yet: it starts once ${SAMPLE_TICKERS} tickers have their history stored (${s?.history.stored ?? 0} so far)`, compared: s?.acc.pos ?? 0 },
       closesFill: s ? { on: s.steps.fill, rowsAdded: s.fill.rows, at: s.fill.at } : null,
       probe: probe ? { at: probe.at, summary: probe.summary, steps: probe.steps, rateHeaders: probe.rateHeaders } : null,
+      probeLive: probeLive ? { at: probeLive.at, summary: probeLive.summary, steps: probeLive.steps } : null,
       note: s?.note ?? null,
     };
   } catch {
