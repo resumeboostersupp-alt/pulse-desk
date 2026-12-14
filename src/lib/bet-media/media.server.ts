@@ -269,10 +269,10 @@ export function coverageOf(reads: ReadonlyArray<{ venue: string; eventId: string
  * turn, with whatever seconds that run had left (on 2026-12-14 the deployed cards showed searches for 6 of 3,971
  * events in 14 days). The matching turn now writes the queue here and every bets run asks from it. One entry per
  * search (a game's spread, totals and player events share one), events with nothing first, then those with fewer than
- * three stories, most traded first within each. At most QUEUE_MAX entries, about 60 KB of kv, rewritten each turn.
+ * three stories, in the board's order within each. At most QUEUE_MAX entries with four outcomes each: about 60 KB, one kv row rewritten each turn (measured on the 2026-12-14 cards: 240 entries with six outcomes were 90 KB).
  */
 export const QUEUE_KEY = "bet-media-queue";
-export const QUEUE_MAX = 240;
+export const QUEUE_MAX = 200;
 export type QueueEntry = { venue: string; eventId: string; title: string; subject: string; closesAt: string | null; outcomes: Array<{ id: string; label: string }> };
 export function searchQueue(events: readonly EventForMedia[], reads: ReadonlyArray<{ venue: string; eventId: string; read: MediaRead }>, queryOf: (e: EventIn) => string | null): QueueEntry[] {
   const byKey = new Map(reads.map((r) => [`${r.venue}|${r.eventId}`, r.read]));
@@ -292,7 +292,7 @@ export function searchQueue(events: readonly EventForMedia[], reads: ReadonlyArr
     const q = queryOf(e);
     if (!q || asked.has(q)) continue;
     asked.add(q);
-    out.push({ venue: e.venue, eventId: e.eventId, title: e.title.slice(0, 200), subject: e.subject, closesAt: e.closesAt, outcomes: e.outcomes.slice(0, 6).map((o) => ({ id: o.id, label: String(o.label).slice(0, 80) })) });
+    out.push({ venue: e.venue, eventId: e.eventId, title: e.title.slice(0, 200), subject: e.subject, closesAt: e.closesAt, outcomes: e.outcomes.slice(0, 4).map((o) => ({ id: o.id, label: String(o.label).slice(0, 80) })) });
   }
   return out;
 }
