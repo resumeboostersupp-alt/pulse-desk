@@ -120,6 +120,7 @@ import { ActionBoard } from "@/components/action-board";
 import { MarketCard } from "@/components/market-card";
 import { PriceChart, spanBarsOf, type Span } from "@/components/price-chart";
 import { BudgetExceeded, withTimeBudget } from "@/lib/time-budget";
+import { basisWordsFor } from "@/lib/day-basis";
 import { CATALYST_ONLY_PARAM, CATALYST_PARAM } from "@/lib/chart-catalysts";
 import { marketBlocks, marketKindWord } from "@/lib/market-layout";
 import { sideListGroups } from "@/lib/side-list-order";
@@ -3620,7 +3621,7 @@ function PriceBook({
             const join = (list: Quote[]) => list.map((quote, i) => <span key={quote.id}>{i ? ", " : ""}{name(quote)}</span>);
             return (
               <p className="mt-2 max-w-3xl text-sm">
-                {lead.up.toLocaleString("en-US")} up and {lead.down.toLocaleString("en-US")} down of {lead.counted.toLocaleString("en-US")} priced{kind === "crypto" ? " since 00:00 UTC" : " against the prior close"}.
+                {lead.up.toLocaleString("en-US")} up and {lead.down.toLocaleString("en-US")} down of {lead.counted.toLocaleString("en-US")} priced{kind === "crypto" ? ` ${basisWordsFor(mine)}` : " against the prior close"}.
                 {lead.top.length ? <> Biggest rises: {join(lead.top)}.</> : null}
                 {lead.bottom.length ? <> Biggest falls: {join(lead.bottom)}.</> : null}
                 <span className="block text-xs text-muted">Source: this page&apos;s live board (Yahoo{kind === "crypto" ? ", Coinbase" : ""}) · as of {checkedAt ? new Date(checkedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) + " ET" : "–"}. What happened, not a forecast.</span>

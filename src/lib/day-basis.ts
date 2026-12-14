@@ -19,3 +19,15 @@ export const DAY_BASIS_WORDS: Record<ReturnType<typeof dayBasis>, string> = {
   "rolling-24h": "over the last 24 hours",
   "prior-close": "from the previous session's close",
 };
+
+/**
+ * The basis of a list of rows in words (dataaudit5 D10): one basis when every row shares it, else both named. The
+ * Crypto lead line said "since 00:00 UTC" over coins of which most are measured over the last 24 hours.
+ */
+export function basisWordsFor(rows: readonly DayBasisRow[]): string {
+  const kinds = new Set(rows.map(dayBasis));
+  if (kinds.size === 1) return DAY_BASIS_WORDS[[...kinds][0]];
+  if (!kinds.size) return DAY_BASIS_WORDS["prior-close"];
+  const parts = (["utc-day", "rolling-24h", "prior-close"] as const).filter((k) => kinds.has(k)).map((k) => DAY_BASIS_WORDS[k].replace(/^from the /, "the "));
+  return `each on its own basis (${parts.join(" or ")})`;
+}
