@@ -80,7 +80,7 @@ test("models7 (models6 F10): the combined model's pass carries its margin, read 
   const { picksModelsResults: R } = await import("./picks-models-results.ts");
   const line = combinedMargin(R.combined);
   assert.match(line, /by a very small margin/);
-  assert.match(line, new RegExp(`Brier score ${R.combined.vsV2.brier.model.toFixed(4)} against ${R.combined.vsV2.brier.comparator.toFixed(4)}`));
+  assert.match(line, new RegExp(`Brier score ${R.combined.vsV2!.brier.model!.toFixed(4)} against ${R.combined.vsV2!.brier.comparator!.toFixed(4)}`));
   assert.match(line, /t 2\.2 against a bar of 2/);
   assert.equal(combinedMargin({ status: "scored", verdict: "did not pass" }), "");
   assert.equal(combinedMargin(null), "");
