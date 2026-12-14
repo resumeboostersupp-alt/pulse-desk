@@ -21,6 +21,12 @@ export type Changes = {
   closes: number;
   /** The newest daily bar is more than BAR_OFF_LIMIT from the live price: the bars are wrong for this market and no change is given. */
   barOff?: boolean;
+  /**
+   * The bars jump at their last step (a contract roll in a continuous future, or a currency's daily history at another
+   * level than its live quote): d1 is the board's own day change for the same print and the bar-based periods are not
+   * given (dataaudit4 M14).
+   */
+  d1From?: "board";
 };
 
 /** How far the newest daily bar may sit from the live price before the bars are not believed (a fraction). */
@@ -33,14 +39,46 @@ export const BAR_OFF_LIMIT = 0.02;
  * the live price (BND 1.2507 against 1.2962) is marked and shows no change at all, because every change on the row
  * would rest on that bar.
  */
-export function barBasis(changes: Changes, livePrice: number | null | undefined): Changes {
+/** The board's print for a row: its price and its own day change (against the exchange's previous close). */
+export type BoardPrint = { price: number; change: number | null | undefined };
+
+/** How close the board's price must be to the newest bar for the two to be the same print. */
+export const SAME_PRINT = 0.003;
+/** How far the bars' own day change may sit from the board's for the same print (half a point). */
+export const STEP_LIMIT = 0.005;
+
+export function barBasis(changes: Changes, live: number | BoardPrint | null | undefined): Changes {
+  const livePrice = typeof live === "number" ? live : (live?.price ?? null);
+  const liveChange = typeof live === "number" ? null : (live?.change ?? null);
+  // dataaudit4 M14: the same print, two day changes more than half a point apart. The board's is measured against the
+  // exchange's previous close of the SAME contract or quote; the bars' against the bar before, which on 12-14 was the
+  // expired December corn contract (ZC=F +3.86% against the board's -0.06%) or a currency history 3% off its peg
+  // (USD/BZD +3.18% at 2.0002). Every bar-based period rests on that step, so only the board's day change is given.
+  if (changes.price != null && changes.price > 0 && changes.d1 != null && livePrice != null && livePrice > 0 && finite(liveChange) && liveChange > -1 && Math.abs(changes.price / livePrice - 1) <= SAME_PRINT && Math.abs(changes.d1 - liveChange) > STEP_LIMIT) {
+    return { ...changes, d1: liveChange, w1: null, m1: null, y1: null, lo52: null, hi52: null, place52: null, d1From: "board" };
+  }
   if (changes.price == null || !(changes.price > 0) || livePrice == null || !Number.isFinite(livePrice) || !(livePrice > 0)) return changes;
   if (Math.abs(changes.price / livePrice - 1) <= BAR_OFF_LIMIT) return changes;
   return { ...changes, d1: null, w1: null, m1: null, y1: null, barOff: true };
 }
 
 const DAY = 86400_000;
-const finite = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
+function finite(x: unknown): x is number {
+  return typeof x === "number" && Number.isFinite(x);
+}
+
+/**
+ * Every row of a Futures or Currencies table measured against the board's print for it (barBasis). A row whose bars
+ * jump also loses its last-full-day figures (`closed`), which rest on the same history.
+ */
+export function withBoardBasis<R extends { id: string; changes: Changes; closed?: Changes | null }>(rows: readonly R[], board: ReadonlyArray<{ id: string; price: number; change: number }> | null | undefined): R[] {
+  const live = new Map((board ?? []).filter((q) => finite(q.price) && q.price > 0).map((q) => [q.id, { price: q.price, change: q.change }]));
+  return rows.map((r) => {
+    const changes = barBasis(r.changes, live.get(r.id));
+    if (changes === r.changes) return r;
+    return { ...r, changes, ...(changes.d1From === "board" && "closed" in r ? { closed: null } : {}) };
+  });
+}
 
 /**
  * Changes over a day (the previous close), a week, a month and a year (the last close on or before that many
