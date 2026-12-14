@@ -378,6 +378,7 @@ export const OPS_TABLES: Readonly<Record<string, string>> = {
   host_state: "per-host pauses: judged by the source watch",
   api_tally: "the request tally: shown as the request budgets",
   api_tally_callers: "the request tally by caller (infra-b): shown in the System section and on health",
+  tab_opens: "page and sub-tab open counts (nextlevel): shown on Data status as page opens",
   api_quota: "quota counts: shown as the request budgets",
   api_quota_provider: "providers' own use reports: shown as the request budgets",
   feed_latency: "feed timing samples: judged by /api/health's feeds block",
