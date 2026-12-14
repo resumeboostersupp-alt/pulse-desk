@@ -11,7 +11,7 @@
 // "stocks", slot = the session; on conflict nothing is rewritten). Not graded here: the grader is its own job.
 import type { Sql } from "../db.ts";
 import { toMs } from "../marketstack.ts";
-import { COMPOSITE_ID, RULE, cardReading, factsOf, indicatorRule, signalRank, type DayBar, type Reading, type SignalLite } from "./asset-signal.ts";
+import { COMPOSITE_ID, RULE, INDICATOR_RULE_NAME, boardRuleNote, cardReading, factsOf, recordPasses, indicatorRule, signalRank, type DayBar, type Reading, type SignalLite } from "./asset-signal.ts";
 import { BOARD_MARKET_RULES, boardRuleRecord } from "./records.ts";
 
 export const TODAY_KEY = "signals1-today";
@@ -119,12 +119,13 @@ export async function collectSignalsToday(sql: Sql, opts: Opts = {}): Promise<st
     const firing = (firedBy.get(s) ?? []).map((id) => ({ id, ...boardRuleRecord(id)! })).filter((x) => x.record);
     if (!rule && !firing.length) continue;
     const card = cardReading(rule, firing);
-    // Ranking inside a reading: a buy named by a tested board rule first (more rules, higher), then the indicator rule's
+    // Ranking inside a reading: a buy named by a board rule whose test passed first (more rules, higher), then the indicator rule's
     // buys by 3-month strength against SPY (capped below the board's); other readings by their own score.
-    const score = card.reading === "buy" && firing.length ? 0.9 + Math.min(0.09, firing.length / 100) : card.reading === "buy" ? Math.min(0.89, rule?.score ?? 0) : rule?.score ?? 0;
+    const passing = firing.filter((f) => recordPasses(f.record)).length;
+    const score = card.reading === "buy" && passing ? 0.9 + Math.min(0.09, passing / 100) : card.reading === "buy" ? Math.min(0.89, rule?.score ?? 0) : card.reading === "watch" && !rule ? firing.length : rule?.score ?? 0;
     counts[card.reading]++;
     all[s] = [card.reading, round(signalRank(card.reading, score) ?? 0)];
-    full.push({ s, n: names.get(s) ?? s, r: card.reading, score: round(score), why: card.sentence, rule: card.ruleName, tested: card.record.tested, close: f.close, day });
+    full.push({ s, n: names.get(s) ?? s, r: card.reading, score: round(score), why: card.sentence, rule: card.ruleName, tested: recordPasses(card.record), note: `${card.ruleName === INDICATOR_RULE_NAME ? "Indicator rule" : card.ruleName} · ${recordPasses(card.record) ? `tested: ${card.record.verdict}` : boardRuleNote(card.record)}`, close: f.close, day });
   }
   const strongest = (r: Reading) => full.filter((x) => x.r === r).sort((a, b) => (all[b.s]?.[1] ?? 0) - (all[a.s]?.[1] ?? 0) || a.s.localeCompare(b.s)).slice(0, TOP);
   const [assetsRow] = await sql<{ value: unknown }>`select value from kv where key = ${ASSETS_KEY}`;

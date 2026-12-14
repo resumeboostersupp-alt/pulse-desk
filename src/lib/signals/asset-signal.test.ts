@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  COMPOSITE_ID, INDICATOR_TEST_ID, READING_WORDS, RULE, cardReading, chipsOf, factsOf, indicatorRead, indicatorRule, recordLine, signalRank, untested,
+  COMPOSITE_ID, INDICATOR_TEST_ID, RULE, recordPasses, cardReading, chipsOf, factsOf, indicatorRead, indicatorRule, recordLine, signalRank, untested,
   type DayBar,
 } from "./asset-signal.ts";
 import { BOARD_MARKET_RULES, boardRuleRecord, chipRecord } from "./records.ts";
@@ -90,16 +90,49 @@ test("52-week range and strength use calendar days, so coins and stocks read ali
   assert.equal(r.chips.map((c) => c.id).join(","), "trend,rsi,macd,volume,range52,strength");
 });
 
-test("a tested board rule that fires reads Buy signal with its own record; an indicator Sell turns it into Watch", () => {
-  const firing = [{ id: "breakout-htf-stocks", ...boardRuleRecord("breakout-htf-stocks")! }];
-  const buy = cardReading({ reading: "buy", why: "x", score: 0.1 }, firing);
+test("stage 2: a board rule reads Buy only with a passing judged record; 'no edge' reads Watch with 'tested: no edge' beside it", () => {
+  const htf = boardRuleRecord("breakout-htf-stocks")!;
+  assert.equal(htf.record.verdict, "no edge");
+  const noEdge = [{ id: "breakout-htf-stocks", ...htf }];
+  // Alone (indicator rule reads Watch or nothing): Watch, never Buy.
+  for (const rule of [null, { reading: "watch" as const, why: "w", score: 1 }, { reading: "none" as const, why: "n", score: 0 }]) {
+    const c = cardReading(rule, noEdge);
+    assert.equal(c.reading, "watch");
+    assert.match(c.sentence, /tested: no edge/);
+    assert.match(recordLine(c.record), /^Tested: no edge/);
+  }
+  // The indicator rule may still read Buy or Sell, marked not tested yet; the board rule is listed under it as Watch.
+  const buy = cardReading({ reading: "buy", why: "x.", score: 0.1 }, noEdge);
   assert.equal(buy.reading, "buy");
-  assert.equal(buy.word, READING_WORDS.buy);
-  assert.equal(buy.record.tested, true);
-  assert.equal(buy.also[0].record.registerId, COMPOSITE_ID);
-  const clash = cardReading({ reading: "sell", why: "y", score: 0.1 }, firing);
+  assert.equal(buy.record.registerId, COMPOSITE_ID);
+  assert.equal(buy.record.tested, false);
+  assert.match(buy.sentence, /not tested yet/);
+  assert.deepEqual(buy.also.map((a) => a.reading), ["watch"]);
+  assert.equal(cardReading({ reading: "sell", why: "y.", score: 0.1 }, noEdge).reading, "sell");
+  // Untested and "edge before costs only" board rules are not passes either.
+  for (const id of BOARD_MARKET_RULES) {
+    const r = boardRuleRecord(id)!;
+    if (recordPasses(r.record)) continue;
+    assert.notEqual(cardReading(null, [{ id, ...r }]).reading, "buy", id);
+  }
+  // A board rule with a passing judged record reads Buy; an indicator Sell turns it into Watch.
+  const pass = [{ id: "x", name: "A passing rule", record: { ...htf.record, verdict: "real edge after costs" } }];
+  assert.equal(cardReading(null, pass).reading, "buy");
+  const clash = cardReading({ reading: "sell", why: "y", score: 0.1 }, pass);
   assert.equal(clash.reading, "watch");
   assert.match(clash.sentence, /Rules disagree/);
+  assert.equal(recordPasses(untested(COMPOSITE_ID, "20 trading days")), false);
+});
+
+test("stage 2: across every board rule and indicator reading, Buy or Sell comes only from a passing record or the untested indicator rule", () => {
+  const rules = [null, ...(["buy", "watch", "none", "sell"] as const).map((r) => ({ reading: r, why: "w.", score: 0.1 }))];
+  for (const id of BOARD_MARKET_RULES) {
+    const r = { id, ...boardRuleRecord(id)! };
+    for (const rule of rules) {
+      const c = cardReading(rule, [r]);
+      if (c.reading === "buy" || c.reading === "sell") assert.ok(recordPasses(c.record) || (c.record.registerId === COMPOSITE_ID && !c.record.tested && /not tested yet/.test(c.sentence)), `${id} ${rule?.reading}`);
+    }
+  }
 });
 
 test("records: never 'Tested' for an untested rule; board rules read the edge ledger; chips read the direction test", () => {

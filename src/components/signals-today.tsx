@@ -82,7 +82,7 @@ export function SignalsToday({ watch, onOpen }: { watch: readonly Starred[]; onO
       const lite = full.get(w.symbol) ?? full.get(w.id);
       const r = v.all[w.symbol];
       if (lite) starred.push({ ...lite, kind: w.kind });
-      else if (r) starred.push({ s: w.symbol, n: w.name, r: r[0], score: 0, why: "", rule: "", tested: false, close: 0, day: v.day, kind: w.kind });
+      else if (r) starred.push({ s: w.symbol, n: w.name, r: r[0], score: 0, why: "", rule: "", tested: false, note: "Open its page for the rule and its record", close: 0, day: v.day, kind: w.kind });
     }
     starred.sort((a, b) => (signalRank(b.r, b.score) ?? 0) - (signalRank(a.r, a.score) ?? 0));
     const seen = new Set(starred.map((x) => x.s));
@@ -99,7 +99,7 @@ export function SignalsToday({ watch, onOpen }: { watch: readonly Starred[]; onO
       <ReadingBadge reading={x.r} small />
       <button type="button" onClick={() => onOpen({ id: x.s, symbol: x.s, name: x.n, kind: x.kind })} className="min-w-0 text-left text-sm hover:text-primary" title={x.why || undefined}>
         <span className="font-mono font-medium">{x.s}</span> <span className="text-muted">{x.n !== x.s ? x.n : ""}</span>
-        <span className="block truncate text-xs text-muted">{x.tested ? "Named by a tested rule (see its record on the page)" : "Indicator rule · not tested yet"}</span>
+        <span className="block truncate text-xs text-muted">{x.note ?? (x.tested ? "Named by a rule whose test passed" : "Not tested yet")}</span>
       </button>
     </li>
   );
@@ -125,7 +125,7 @@ export function SignalsToday({ watch, onOpen }: { watch: readonly Starred[]; onO
           </div>
           <p className="mt-2 text-[11px] text-muted">
             Stocks: {v.read.toLocaleString("en-US")} read on {v.day} ({v.counts.buy.toLocaleString("en-US")} buy, {v.counts.watch.toLocaleString("en-US")} watch, {v.counts.none.toLocaleString("en-US")} no signal, {v.counts.sell.toLocaleString("en-US")} sell), from {v.source}.
-            {v.assets ? ` Coins and futures: ${v.assets.rows.length} read on ${v.assets.day}, from the daily charts the breakout check reads.` : " Coins and futures: no stored readings yet."} Strongest first: names a tested board rule picked, then the indicator rule&apos;s buys by 3-month strength against SPY. The indicator rule is not tested yet (register 2026-12-14-signals1-indicator-rule-forward). These are readings, not orders.
+            {v.assets ? ` Coins and futures: ${v.assets.rows.length} read on ${v.assets.day}, from the daily charts the breakout check reads.` : " Coins and futures: no stored readings yet."} Strongest first: names a board rule picked whose test passed, then the indicator rule&apos;s buys by 3-month strength against SPY. The indicator rule is not tested yet (register 2026-12-14-signals1-indicator-rule-forward). These are readings, not orders.
           </p>
         </>
       )}
