@@ -473,9 +473,9 @@ export function Commodities({ movers }: { /** The "most likely to move big" card
   else
     body = (
       <>
-        {group !== "All" && <View k="cards" className="space-y-4">{cards}</View>}
-        <View k="shortages" className="space-y-4"><Shortages /><CommodityCompanies /></View>
-        <View k="shock"><SupplyShockWatch only={group === "All" ? undefined : group} /></View>
+        {group !== "All" && <View k="cards" className="space-y-4" lazy>{cards}</View>}
+        <View k="shortages" className="space-y-4" lazy><Shortages /><CommodityCompanies /></View>
+        <View k="shock" lazy><SupplyShockWatch only={group === "All" ? undefined : group} /></View>
         <View k="overview" className="space-y-4">
         <ReleaseStrip now={Date.parse(v.at) || Date.now()} />
         <CommodityOverview
@@ -487,7 +487,7 @@ export function Commodities({ movers }: { /** The "most likely to move big" card
           }}
         />
         </View>
-        <View k="weather">
+        <View k="weather" lazy>
         <div id="weather-crops" className="scroll-mt-20">
           <WeatherAndCrops v={v} />
         </div>
@@ -505,14 +505,14 @@ export function Commodities({ movers }: { /** The "most likely to move big" card
         ) : null}
         {v.prices.note && <p className="text-xs text-muted">{v.prices.note}</p>}
         </View>
-        {group === "All" && <View k="cards" className="space-y-4">{cards}</View>}
-        <View k="world"><WorldPrices v={v} /></View>
-        <View k="lanes">
+        {group === "All" && <View k="cards" className="space-y-4" lazy>{cards}</View>}
+        <View k="world" lazy><WorldPrices v={v} /></View>
+        <View k="lanes" lazy>
         <div id="chokepoints" className="scroll-mt-20">
           <ChokepointsCard />
         </div>
         </View>
-        <View k="sources"><Details v={v} /></View>
+        <View k="sources" lazy><Details v={v} /></View>
       </>
     );
   return (
@@ -534,7 +534,7 @@ export function Commodities({ movers }: { /** The "most likely to move big" card
         options={(["All", ...COMMODITY_GROUPS] as const).map((g) => ({ value: g, label: g }))}
       />
       </View>
-      {movers && <View k="movers">{movers}</View>}
+      {movers && <View k="movers" lazy>{movers}</View>}
       {body}
     </section>
   );
