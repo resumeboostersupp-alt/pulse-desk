@@ -9,5 +9,5 @@ mkdir -p "$OUT"
 N="node --max-old-space-size=6144 --experimental-strip-types"
 git rev-parse HEAD > "$OUT/commit.txt"
 
-# 2026-12-14-m7-cheap-arms-vol-matched (registered 15:30Z before the scorer existed).
+# 2026-12-14-m7-cheap-arms-vol-matched (registered 08:18Z, commit 14183f20, before the scorer existed).
 M6_CACHE="$CACHE" $N scripts/backtest-m7-vol-matched.mjs "$OUT/m7-vol-matched-results.json"
