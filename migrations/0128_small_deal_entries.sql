@@ -7,7 +7,7 @@
 --                     the session's dollar volume (for the cost), the classifier rules version, and when a deal does not
 --                     enter, why (status). Written by the "small deal prices" step from the site's own stores (no outside
 --                     request). Insert-only: a row is never rewritten.
--- Numbered 0128: integrator head's newest is 0122 and patches in flight hold 0123 to 0127; renumber at merge if needed.
+-- Numbered 0128: integrator head's newest is 0126 and the dividends patch in flight holds 0127; renumber at merge if needed.
 create table if not exists small_deal_entries (
   accession text primary key,
   symbol text not null,
