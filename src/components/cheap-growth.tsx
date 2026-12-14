@@ -22,7 +22,8 @@ import { ContextFigures, ContextLines, Hidden, LeanCell, OPTIONS_LEAN_LABEL, Sen
 import { passes, sortRows, type Filterable } from "@/lib/cheap-context";
 
 /** The Under $10 page's sub-tab for each list (src/lib/page-views.ts, tab "cheap"). */
-const LIST_VIEW: Record<string, string> = { G: "growing", E: "early", N: "news" };
+// u10explode2: the early-revenue list shows on the Growing revenue sub-tab (Today's 10 took the ninth number key).
+const LIST_VIEW: Record<string, string> = { G: "growing", E: "growing", N: "news" };
 
 /** Matches LivePrices in cheap-stocks.tsx. */
 type LivePrices = Record<string, { price: number; asOf: number | null }>;

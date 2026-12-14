@@ -34,7 +34,8 @@ test("every card of a grid page sits in a sub-tab that exists", () => {
     for (const [card, view] of Object.entries(def.cards ?? {})) for (const k of view.split(" ")) assert.ok(def.views.some((v) => v.key === k), `${tab}: card ${card} names sub-tab ${k}`);
   }
   assert.equal(viewForCard("exploder", "squeeze"), "squeeze");
-  assert.equal(viewForCard("cheap", "lists"), "growing early news price", "the Under $10 lists card spans its four list sub-tabs");
+  assert.equal(viewForCard("cheap", "lists"), "growing news price", "the Under $10 lists card spans its three list sub-tabs (u10explode2: early revenue joined Growing revenue)");
+  assert.equal(viewForCard("cheap", "today"), "today", "Today's 10 is its own sub-tab, the default");
   assert.equal(viewForCard("exploder", "not-a-card"), null, "an unlisted card shows in every sub-tab");
   assert.equal(viewForCard("desk", "anything"), null, "a page with no sub-tabs hides nothing");
 });
@@ -122,4 +123,15 @@ test("the drawer's next and previous stop at the ends", () => {
   assert.equal(stepRow(-1, 3, 1), 0);
   assert.equal(stepRow(-1, 3, -1), 2);
   assert.equal(stepRow(0, 0, 1), null);
+});
+
+test("u10explode2 (owner 2026-12-14): Under $10 and Explosive open on Today's 10, and their loading shells name it first", async () => {
+  const { TAB_SHELL } = await import("./tab-shell.ts");
+  assert.equal(resolveView("cheap", null, null), "today");
+  assert.equal(resolveView("exploder", null, null), "top");
+  assert.equal(viewForCard("exploder", "today"), "top");
+  assert.equal(TAB_SHELL.cheap?.sections[0], "Today's 10");
+  assert.equal(TAB_SHELL.exploder?.sections[0], "Today's 10");
+  // Every section the Explosive shell names is on the default view (the deployed shell named three that were not).
+  for (const name of TAB_SHELL.exploder!.sections) assert.ok(["Today's 10", "Most likely to explode next", "Just happened", "Every scored stock: most likely to move big"].includes(name), name);
 });
