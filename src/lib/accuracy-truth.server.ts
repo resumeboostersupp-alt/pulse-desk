@@ -68,9 +68,20 @@ export async function runTruth(sql: Sql, now: number = Date.now()): Promise<Trut
       } catch (error) {
         notes.push(`the Dividends tab's stored events not read: ${error instanceof Error ? error.message.slice(0, 120) : "error"}`);
       }
+      // The usual dividend (the newest stored payment) for a gap no stored event explains.
+      const usual = new Map<string, number>();
+      try {
+        const yahooSyms = [...new Set(quotes.filter((q) => eodSymbolOf(q)).map((q) => q.symbol || q.id))];
+        const last = await sql<{ symbol: string; amount: number | null }>`
+          select p.symbol, (p.events -> -1 ->> 'amount')::float8 as amount from dividend_profiles p
+          where p.symbol = any(${yahooSyms}::text[]) and jsonb_typeof(p.events) = 'array' and jsonb_array_length(p.events) > 0`;
+        for (const r of last) if (Number(r.amount) > 0) usual.set(r.symbol.replace("-", "."), Number(r.amount));
+      } catch {
+        // no usual dividends: an unexplained gap is judged as before
+      }
       const evDays = [...events.values()].reduce((s, m) => s + m.size, 0);
       notes.push(`${quotes.length} board stocks and funds; ${eod.size} with stored Marketstack closes in the last 10 days; ${evDays} ex-dividend or split days among them`);
-      findings.push(...eodTruth(quotes, eod, now, byRule, events));
+      findings.push(...eodTruth(quotes, eod, now, byRule, events, usual));
     } catch (error) {
       notes.push(`stored closes not read: ${error instanceof Error ? error.message.slice(0, 120) : "error"}`);
     }
