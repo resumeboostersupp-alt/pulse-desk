@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { migratedDb } from "../test-pglite.ts";
-import { REFUSALS_KEY, SUMMARY_KEY, cardReadings, collectBetNews, matchBetMedia, newsId, readAll, storedArticles, type EventForMedia } from "./media.server.ts";
+import { QUEUE_KEY, REFUSALS_KEY, SUMMARY_KEY, cardReadings, coverageOf, searchQueue, collectBetNews, matchBetMedia, newsId, readAll, storedArticles, type EventForMedia } from "./media.server.ts";
 import { BET_NEWS_SOURCES } from "./sources.ts";
 
 const NOW = Date.parse("2026-12-09T13:00:00Z");
@@ -107,4 +107,39 @@ test("matching writes the readings, the summary and the day's forward record onc
   assert.equal(readings["polymarket|pm-tweets"].media.state, "not-news");
   assert.match(readings["kalshi|KXQUIET"].beside, /Both quiet/);
   assert.equal(kept?.covered, 2);
+});
+
+test("betsmedia4: the matching turn writes the search queue (nothing first, one per search) and coverage by bucket", async () => {
+  const sql = await migratedDb();
+  await collectBetNews(sql, { fetch: fakeFetch(() => ({ status: 200, body: FEED })).f, now: NOW, sources: WH });
+  const open = async () => ({ events: EVENTS, cards: CARDS });
+  await matchBetMedia(sql, { now: NOW, force: true, open });
+  const [q] = (await sql.query(`select value from kv where key = $1`, [QUEUE_KEY])) as Array<{ value: unknown }>;
+  const queue = (typeof q.value === "string" ? JSON.parse(q.value) : q.value) as { events: Array<{ eventId: string }> };
+  // No crypto story is stored here: BTC has none but a coin price is never searched; the tweet count is not news (it
+  // counts as zero in "all", never in the queue); the mayor race has none; the press-secretary event one (thin).
+  assert.deepEqual(queue.events.map((e) => e.eventId), ["KXQUIET", "KXPRESS"]);
+  assert.ok(JSON.stringify(queue).length < 2000);
+  const [sum] = (await sql.query(`select value from kv where key = $1`, [SUMMARY_KEY])) as Array<{ value: unknown }>;
+  const summary = (typeof sum.value === "string" ? JSON.parse(sum.value) : sum.value) as { coverage: { all: unknown; bySubject: Record<string, unknown> }; queue: { n: number } };
+  assert.deepEqual(summary.coverage.all, { events: 4, zero: 3, few: 1, some: 0, many: 0 });
+  assert.deepEqual(summary.coverage.bySubject.Politics, { events: 2, zero: 1, few: 1, some: 0, many: 0 });
+  assert.equal(summary.queue.n, 2);
+});
+
+test("betsmedia4: coverage buckets and the queue's order are pure functions of the reads", () => {
+  const read = (n: number, state = "coverage") => ({ state, n14: n, nWindow: n }) as never;
+  const reads = [
+    { venue: "k", eventId: "a", subject: "Sports", read: read(0, "none") },
+    { venue: "k", eventId: "b", subject: "Sports", read: read(4) },
+    { venue: "k", eventId: "c", subject: "Politics", read: read(7) },
+    { venue: "k", eventId: "d", subject: "Culture", read: read(0, "not-news") },
+  ];
+  const dollars = new Map([["k|a", 10], ["k|b", 500], ["k|c", 900], ["k|d", 5000]]);
+  const c = coverageOf(reads, dollars);
+  assert.equal(c.median, 500);
+  assert.deepEqual(c.newsAboveMedian, { events: 2, zero: 0, few: 0, some: 1, many: 1 });
+  const ev = (eventId: string, title: string) => ({ venue: "k", eventId, title, subject: "Sports", closesAt: null, outcomes: [], lead: [] });
+  const q = searchQueue([ev("b", "B"), ev("a", "A"), ev("a2", "A")], [...reads, { venue: "k", eventId: "a2", subject: "Sports", read: read(0, "none") }], (e) => e.title);
+  assert.deepEqual(q.map((x) => x.eventId), ["a"], "one entry per search; an event with four stories is not asked");
 });

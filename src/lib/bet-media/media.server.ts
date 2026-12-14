@@ -241,7 +241,61 @@ export type MediaSummary = {
   readersOn?: string[];
   /** The most traded open events with no on-question story (state "none"), most traded first: at most fifty (betsmedia3). */
   uncoveredTop?: Array<{ venue: string; eventId: string; title: string; subject: string }>;
+  /**
+   * betsmedia4: how many open events have 0, 1-2, 3-5 and 6+ good stories in their window (14 days; 30 for a question
+   * closing more than 30 days out), over all events, over the news questions at or above the median dollars a day, and
+   * by subject. The before/after measure of coverage, on the deployed store.
+   */
+  coverage?: { median: number; all: Buckets; newsAboveMedian: Buckets; bySubject: Record<string, Buckets> };
+  /** betsmedia4: events waiting in the question-search queue, and when it was written. */
+  queue?: { n: number; at: string };
 };
+export type Buckets = { events: number; zero: number; few: number; some: number; many: number };
+const bucketsOf = (ns: readonly number[]): Buckets => ({ events: ns.length, zero: ns.filter((n) => n === 0).length, few: ns.filter((n) => n >= 1 && n <= 2).length, some: ns.filter((n) => n >= 3 && n <= 5).length, many: ns.filter((n) => n >= 6).length });
+/** The good stories a reading counts in its window (0 unless it has coverage). */
+export const countOf = (r: MediaRead): number => (r.state === "coverage" ? (r.nWindow ?? r.n14) : 0);
+/** Coverage by bucket for the summary (pure). */
+export function coverageOf(reads: ReadonlyArray<{ venue: string; eventId: string; subject: string; read: MediaRead }>, dollars: ReadonlyMap<string, number>): NonNullable<MediaSummary["coverage"]> {
+  const ds = reads.map((r) => dollars.get(`${r.venue}|${r.eventId}`) ?? 0).sort((a, b) => a - b);
+  const median = ds.length ? ds[Math.floor((ds.length - 1) / 2)] : 0;
+  const bySubject: Record<string, number[]> = {};
+  for (const r of reads) (bySubject[r.subject] ??= []).push(countOf(r.read));
+  const news = reads.filter((r) => r.read.state !== "not-news" && (dollars.get(`${r.venue}|${r.eventId}`) ?? 0) >= median);
+  return { median: Math.round(median), all: bucketsOf(reads.map((r) => countOf(r.read))), newsAboveMedian: bucketsOf(news.map((r) => countOf(r.read))), bySubject: Object.fromEntries(Object.entries(bySubject).map(([k, v]) => [k, bucketsOf(v)])) };
+}
+
+/**
+ * betsmedia4: the question-search queue. The search used to run only on the bets run that took the 30-minute matching
+ * turn, with whatever seconds that run had left (on 2026-12-14 the deployed cards showed searches for 6 of 3,971
+ * events in 14 days). The matching turn now writes the queue here and every bets run asks from it. One entry per
+ * search (a game's spread, totals and player events share one), events with nothing first, then those with fewer than
+ * three stories, most traded first within each. At most QUEUE_MAX entries, about 60 KB of kv, rewritten each turn.
+ */
+export const QUEUE_KEY = "bet-media-queue";
+export const QUEUE_MAX = 240;
+export type QueueEntry = { venue: string; eventId: string; title: string; subject: string; closesAt: string | null; outcomes: Array<{ id: string; label: string }> };
+export function searchQueue(events: readonly EventForMedia[], reads: ReadonlyArray<{ venue: string; eventId: string; read: MediaRead }>, queryOf: (e: EventIn) => string | null): QueueEntry[] {
+  const byKey = new Map(reads.map((r) => [`${r.venue}|${r.eventId}`, r.read]));
+  const none: EventForMedia[] = [];
+  const thin: EventForMedia[] = [];
+  for (const e of events) {
+    const r = byKey.get(`${e.venue}|${e.eventId}`);
+    if (!r || r.state === "not-news") continue;
+    const n = countOf(r);
+    if (n === 0) none.push(e);
+    else if (n < 3) thin.push(e);
+  }
+  const out: QueueEntry[] = [];
+  const asked = new Set<string>();
+  for (const e of [...none, ...thin]) {
+    if (out.length >= QUEUE_MAX) break;
+    const q = queryOf(e);
+    if (!q || asked.has(q)) continue;
+    asked.add(q);
+    out.push({ venue: e.venue, eventId: e.eventId, title: e.title.slice(0, 200), subject: e.subject, closesAt: e.closesAt, outcomes: e.outcomes.slice(0, 6).map((o) => ({ id: o.id, label: String(o.label).slice(0, 80) })) });
+  }
+  return out;
+}
 
 type CardRow = { venue: string; eventId: string; subject: string; dollarsDay: number; openInterest: number | null; lead: { id: string; price: number | null; bid: number | null; ask: number | null; feeRate: number | null } | null };
 
@@ -349,6 +403,14 @@ export async function matchBetMedia(sql: Sql, deps: { now?: number; deadline?: n
     const heldOff = await import("./search.server.ts").then((m) => m.eventReadersNow(sql, { now })).then((l) => new Set(l.filter((x) => !x.on).map((x) => x.listId))).catch(() => new Set<string>());
     src.readersOn = src.readersOn.filter((id) => !heldOff.has(id));
     const summary: MediaSummary = { at: new Date(now).toISOString(), events: events.length, done, covered: reads.filter((r) => r.read.state === "coverage").length, older: reads.filter((r) => r.read.state === "older").length, notNews: reads.filter((r) => r.read.state === "not-news").length, articles: articles.length, bySubject, tiers, versions: VERSIONS, backgroundOnly: reads.filter((r) => r.read.state !== "coverage" && hasBackground(r.read)).length, hidden: articles.filter((a) => a.hidden).length, sourcesOn: src.on.map((x) => x.id), readersOn: src.readersOn, uncoveredTop: done === events.length ? (() => { const state = new Map(reads.map((r) => [`${r.venue}|${r.eventId}`, r.read.state])); return events.filter((e) => state.get(`${e.venue}|${e.eventId}`) === "none").slice(0, 50).map((e) => ({ venue: e.venue, eventId: e.eventId, title: e.title.slice(0, 160), subject: e.subject })); })() : undefined };
+    const dollars = new Map(cards.map((c) => [`${c.venue}|${c.eventId}`, c.dollarsDay]));
+    if (done === events.length) summary.coverage = coverageOf(reads, dollars);
+    const { searchQueryFor } = await import("./search.server.ts");
+    const queue = done === events.length ? searchQueue(events, reads, (e) => searchQueryFor(e)) : null;
+    if (queue) {
+      await kvSet(sql, QUEUE_KEY, { at: new Date(now).toISOString(), events: queue });
+      summary.queue = { n: queue.length, at: new Date(now).toISOString() };
+    }
     await kvSet(sql, SUMMARY_KEY, summary);
     if (deps.out) {
       const byKey = new Map(reads.map((r) => [`${r.venue}|${r.eventId}`, r.read.state]));
@@ -450,10 +512,13 @@ export async function runBetMedia(sql: Sql, deadline = Date.now() + 15_000): Pro
   const news = left() < 4000 ? "bet news skipped: out of time" : await collectBetNews(sql).catch(failed("bet news"));
   const more = left() < 4000 ? "" : await import("./search.server.ts").then(async (m) => {
     const licensed = await m.collectAlpacaNews(sql).catch(failed("licensed news"));
-    const search = left() < 3000 || !out.uncovered.length ? "event search: nothing to ask this run" : await m.searchEvents(sql, out.uncovered.slice(0, 400)).catch(failed("event search"));
+    // The queue the last matching turn wrote (betsmedia4): every run asks from it, not only the run that matched.
+    const queued = out.uncovered.length ? null : await kvGet<{ at: string; events: QueueEntry[] }>(sql, QUEUE_KEY).catch(() => null);
+    const ask: import("./search.server.ts").SearchEvent[] = out.uncovered.length ? out.uncovered : (queued?.events ?? []);
+    const search = left() < 3000 || !ask.length ? "event search: nothing to ask this run" : await m.searchEvents(sql, ask.slice(0, 400)).catch(failed("event search"));
     // Every other allowed per-question reader (Bing News, Hacker News, the keyed ones once their key is set).
-    const wide = left() < 3500 || !out.uncovered.length ? "question search: nothing to ask this run" : await m.searchEventsWide(sql, out.uncovered.slice(0, 600), { deadline: Date.now() + Math.min(11_000, left() - 1500) }).catch(failed("question search"));
-    return `; ${licensed}; ${search}; ${wide}`;
+    const wide = left() < 3500 || !ask.length ? "question search: nothing to ask this run" : await m.searchEventsWide(sql, ask.slice(0, 600), { deadline: Date.now() + Math.min(11_000, left() - 1500) }).catch(failed("question search"));
+    return `; ${licensed}; ${search}; ${wide}${queued ? ` (from the queue of ${queued.events.length})` : ""}`;
   }).catch(failed("bet news readers"));
   // The outside view per event, for the boards' sort, filters and header (betsmedia3): from the rows just written.
   const views = left() < 1500 ? "outside views skipped: out of time" : await import("../bet-outside/view.server.ts").then((m) => m.writeOutsideViews(sql)).catch(failed("outside views"));
