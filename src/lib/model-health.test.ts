@@ -1,0 +1,55 @@
+// dataaudit10 stage B (brief item 4): Data status's Model health. Pure; the rows are shaped like the live scorecard's.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { modelHealth, healthSummary, inputsOf, QUIET_WRITER_DAYS } from "./model-health.ts";
+import type { RecordLine, Calibration } from "./call-scorecard.ts";
+import type { Board } from "./leaderboard.ts";
+
+const NOW = Date.parse("2026-12-14T20:00:00Z");
+const rec = (kind: string, over: Partial<RecordLine> = {}): RecordLine => ({ kind, written: 100, closed: 50, scored: 50, hits: 25, waiting: 50, overdue: 0, oldestOverdue: null, nextDue: null, lastWritten: "2026-12-14T12:00:00Z", lastGraded: "2026-12-14T12:00:00Z", state: "grading", stateWords: "grading", why: null, name: null, ...over });
+const board = (id: string, over: Partial<Board> = {}): Board => ({ id, name: id, kind: "chance", version: "1", role: "champion", baseline: "the base rate", where: "x", history: "h", historyVerdict: "passed", forward: "f", forwardN: 200, skill: null, status: "holding", demotion: null, ...over });
+const cal = (kind: string, over: Partial<Calibration> = {}): Calibration => ({ kind, name: kind, of: "x", whose: "the site's model", registerId: null, n: 500, said: 0.6, happened: 0.6, brier: 0.2, baseBrier: 0.24, bands: [], worstGap: 3, line: "", ...over });
+const one = (rows: ReturnType<typeof modelHealth>, id: string) => rows.find((r) => r.id === id)!;
+
+test("model health: a model whose live record fell below its baseline is red, and says its history test passed", () => {
+  const rows = modelHealth({ records: [], calibrations: [], boards: [board("m", { status: "below its baseline" })], datasets: [], now: NOW });
+  assert.equal(one(rows, "model:m").level, "red");
+  assert.match(one(rows, "model:m").flags[0], /decay: .*although its history test passed/);
+});
+
+test("model health: a daily record whose writer went quiet is red, even with nothing overdue", () => {
+  const quiet = new Date(NOW - (QUIET_WRITER_DAYS + 1) * 86_400_000).toISOString();
+  const rows = modelHealth({ records: [rec("options-card-day", { lastWritten: quiet, scored: 0 })], calibrations: [], boards: [], datasets: [], now: NOW });
+  assert.equal(one(rows, "record:options-card-day").level, "red");
+  assert.match(one(rows, "record:options-card-day").flags.join(" "), /no reading written since/);
+  // An event kind written now and then is not judged on its gaps; a daily kind with too few rows has no cadence yet.
+  const ev = modelHealth({ records: [rec("cheap-deal", { lastWritten: quiet }), rec("unusual-cluster-day", { lastWritten: quiet, written: 1 })], calibrations: [], boards: [], datasets: [], now: NOW });
+  assert.deepEqual(ev.map((r) => r.level), ["green", "green"]);
+});
+
+test("model health: calibration drift is read in points (worstGap is already in points), and no skill against the overall rate is red", () => {
+  const rows = modelHealth({ records: [], calibrations: [cal("a", { worstGap: 4 }), cal("b", { worstGap: 12 }), cal("c", { brier: 0.25, baseBrier: 0.24 })], boards: [], datasets: [], now: NOW });
+  assert.equal(one(rows, "chance:a").level, "green");
+  assert.equal(one(rows, "chance:b").level, "amber");
+  assert.match(one(rows, "chance:b").flags[0], /12 points off/);
+  assert.equal(one(rows, "chance:c").level, "red");
+});
+
+test("model health: an input the data-status check does not call fresh is named on the record", () => {
+  assert.ok(inputsOf("squeeze-v2-day").includes("short-interest"));
+  const rows = modelHealth({ records: [rec("squeeze-v2-day")], calibrations: [], boards: [], datasets: [{ id: "short-interest", name: "Short interest", state: "stopped" }, { id: "screen-days", name: "Nightly scan", state: "waiting" }], now: NOW });
+  assert.equal(one(rows, "record:squeeze-v2-day").level, "amber");
+  assert.deepEqual(one(rows, "record:squeeze-v2-day").flags, ["input Short interest: stopped"]);
+});
+
+test("model health: logs and bookkeeping are not listed as predictions; not-shown models are left out; the summary counts", () => {
+  const rows = modelHealth({ records: [rec("halt"), rec("props-book-tally"), rec("x-day")], calibrations: [], boards: [board("hidden", { role: "not shown" })], datasets: [], now: NOW });
+  assert.deepEqual(rows.map((r) => r.id), ["record:x-day"]);
+  assert.equal(healthSummary(rows), "1 models and records: 0 need a look now, 0 to watch, 1 fine");
+});
+
+test("model health: the weather and squeeze leaderboard rows count their own forward kinds (O7)", () => {
+  const rows = modelHealth({ records: [rec("weather-fwd", { scored: 40 })], calibrations: [], boards: [board("weather-corrected", { forwardN: 0, status: "no live record" })], datasets: [], now: NOW });
+  assert.doesNotMatch(one(rows, "model:weather-corrected").flags.join(" "), /no graded live row/);
+  assert.match(one(rows, "model:weather-corrected").forward, /^40 graded/);
+});
