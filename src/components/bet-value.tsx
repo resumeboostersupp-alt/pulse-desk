@@ -13,7 +13,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadValueBoard, type Failed } from "@/lib/bet-value.functions";
 import type { ValueBoard } from "@/lib/bet-value.server";
 import { fmtSigned } from "@/components/ui/format";
-import { bandText, fmtCents, pathTone, utcStamp, type EventCard, type Opportunity, type RecordCell } from "@/lib/bet-value";
+import { MIN_RECORD, bandText, fmtCents, pathTone, subjectGrid, utcStamp, VALUE_BANDS, type EventCard, type Opportunity, type RecordCell } from "@/lib/bet-value";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
@@ -273,6 +273,49 @@ function MediaCell({ row }: { row: ViewRow | undefined }) {
 }
 
 /** The header row of the event table (lg and up). A column the board can order by is a pressed/unpressed button. */
+
+/**
+ * The crowd's record by subject and price band, as one table (betsnext stage D): how often sides priced in each band
+ * came true in our own graded record, beside what they cost with the fee, with the 95% interval and the count. It is the
+ * same record each card quotes; the registered forward test of these cells (favourite-longshot bands) is what could
+ * ever call one a tested edge, and its state is printed under the table.
+ */
+function SubjectRecord({ cells, venue, test }: { cells: readonly RecordCell[]; venue: string; test?: { id: string; state: string; line: string } }) {
+  const rows = subjectGrid(cells, venue);
+  if (!rows.length) return null;
+  const pct0 = (x: number) => `${Math.round(x * 100)}%`;
+  const tone = (c: RecordCell) => (c.verdict === "beat" ? "text-up" : c.verdict === "short" ? "text-down" : c.verdict === "too few" ? "text-muted" : "text-fg");
+  return (
+    <Fold inset summary="Our record by subject and price" hint={`${rows.length} rows; descriptive, not a tested edge`}>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[40rem] text-left text-xs">
+          <thead className="text-muted">
+            <tr>
+              <th scope="col" className="sticky left-0 bg-surface px-2 py-1 font-medium">Exchange and subject</th>
+              {VALUE_BANDS.map((_, i) => <th key={i} scope="col" className="px-2 py-1 text-right font-medium">Priced {bandText(i)}</th>)}
+            </tr>
+          </thead>
+          <tbody className="font-mono">
+            {rows.map((r) => (
+              <tr key={`${r.venue}|${r.subject}`} className="border-t border-border">
+                <th scope="row" className="sticky left-0 bg-surface px-2 py-1 text-left font-sans font-normal">{VENUE[r.venue] ?? r.venue} {r.subject === "All" ? "(every subject)" : r.subject}</th>
+                {r.cells.map((c, i) => (
+                  <td key={i} className={`px-2 py-1 text-right ${c ? tone(c) : "text-muted"}`} title={c ? `${c.n} sides from ${c.questions} questions; won ${pct0(c.won)} (95%: ${pct0(c.wonLo)} to ${pct0(c.wonHi)}); paid ${(c.paid * 100).toFixed(1)}¢ with the fee` : "none settled"}>
+                    {c ? (c.verdict === "too few" ? `${c.n} sides` : `${pct0(c.won)} vs ${Math.round(c.paid * 100)}¢ · ${c.n}`) : "–"}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-xs text-muted">
+        Each cell: how often sides priced in the band came true, against what they cost with the fee, and how many settled sides that is (both sides of each bet: Yes at its ask, No at one dollar less the bid; one question counts as one draw in the interval). Green: the 95% interval of the result sits above zero after fees; red: below; under {MIN_RECORD} sides it is only counted. With this many cells some will look off by luck alone. {test ? `The registered test of these cells (${test.id}): ${test.state}. ${test.line}` : ""}
+      </p>
+    </Fold>
+  );
+}
+
 export function EventHead({ sort, onSort }: { sort: ViewSort; onSort: (s: ViewSort) => void }) {
   const head = (label: string, by: ViewSort | null, align: "left" | "right" = "left") => {
     const on = by != null && sort === by;
@@ -591,6 +634,7 @@ export function BetValuePage({ venue, onOpenTests }: { venue: "kalshi" | "polyma
                 </span>
               </div>
             )}
+            {board.record.cells?.length ? <SubjectRecord cells={board.record.cells} venue={venue} test={board.tests[0]} /> : null}
             <Fold inset summary="How the cards work" hint="where each line comes from">
               <div className="space-y-2 text-xs text-muted">
                 <p>Market's pick: for a question where one outcome must win, the highest-priced outcome; for a single yes-or-no question, the likelier side (named when the exchange names both sides); for a question made of separate lines (a ladder of prices or dates), the likelier side of its most traded line. The chance is the stored price. "Pays only if its true chance is above" is the asking price plus the taker fee (Kalshi's on a 100-contract order, rounded up as Kalshi rounds it; Polymarket's at the market's listed rate, the highest listed rate, 5%, where none was read). Where the same question is listed word for word on the other exchange, its price after its own fee is set beside; the two exchanges' rules are not compared, so read both.</p>

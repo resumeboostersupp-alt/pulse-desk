@@ -5,6 +5,9 @@
 import { kalshiFee, quoteOf } from "@/lib/bets";
 import type { Sql } from "@/lib/db";
 import { spellCities } from "@/lib/bet-media/teams";
+import { nearDollars, parseKalshiBook, type Near } from "@/lib/bets-board";
+import { parsePolyBook } from "@/lib/kalshi-sources";
+import { candleVolumes } from "@/lib/bet-moves";
 import { loadRefusals, saveRefusals } from "@/lib/bets.server";
 import { getJson as fetchJson, isRefusal, liveCloseOf, liveState, openOnExchange, parseKey, refusedSince, hostOf, timeLeft } from "@/lib/bets-guard";
 
@@ -49,8 +52,10 @@ export type BetDetail = {
   total: number;
   rules: string;
   /** The leading outcome's price over the last thirty days, oldest first, and whose it is. */
-  history: Array<{ t: number; p: number }>;
+  history: Array<{ t: number; p: number; /** Contracts traded that day (Kalshi daily candles); absent where the exchange gives none (Polymarket's price history). */ v?: number }>;
   historyOf: string;
+  /** Money within two cents of the best bid and ask of the leading outcome (`historyOf`), from its book read now (betsnext). */
+  near?: Near & { of: string };
   /** The exchange's trading fee in plain words, and the rate for this question when it publishes one. */
   fee: string;
   feeRate: number | null;
@@ -214,6 +219,7 @@ async function readDetail(sql: Sql, venueIn: string, key: string, deadline: numb
     o.price = quoteOf(bid, ask, last) ?? o.price;
   };
   let failed: "refused" | "cooling" | "silent" | null = null;
+  let extraRefused = false;
   if (cooling != null) failed = "cooling";
   else if (timeLeft(deadline) < 1500) failed = "silent";
   else if (venue === "kalshi") {
@@ -240,14 +246,26 @@ async function readDetail(sql: Sql, venueIn: string, key: string, deadline: numb
       // The month of price is extra: if it fails, the quotes above still stand.
       if (timeLeft(deadline) > 2000) {
         const series = String(first.event_id).split("-")[0];
-        const candles = await getJson(`${KALSHI}/series/${encodeURIComponent(series)}/markets/${encodeURIComponent(lead.id)}/candlesticks?start_ts=${from}&end_ts=${now}&period_interval=1440`);
+        // The leader's book rides along with its month of candles (one more request, read at open only): money near the best price.
+        const [candles, book] = await Promise.all([
+          getJson(`${KALSHI}/series/${encodeURIComponent(series)}/markets/${encodeURIComponent(lead.id)}/candlesticks?start_ts=${from}&end_ts=${now}&period_interval=1440`),
+          lead.fresh ? getJson(`${KALSHI}/markets/${encodeURIComponent(lead.id)}/orderbook?depth=12`) : Promise.resolve({ status: 0, body: null }),
+        ]);
+        // A refusal of these extras leaves the live quotes standing; it is still kept so the exchange is not asked again soon.
+        extraRefused = isRefusal(candles.status) || isRefusal(book.status);
+        const near = book.status === 200 ? nearDollars(parseKalshiBook(book.body)) : null;
+        if (near) out.near = { ...near, of: lead.outcome };
+        const volumes = candleVolumes(candles.body);
         const list = (candles.body as { candlesticks?: unknown } | null)?.candlesticks;
         for (const c of Array.isArray(list) ? (list as Array<Record<string, { close_dollars?: string } | number> | null>) : []) {
           if (!c) continue;
           const bid = unit((c.yes_bid as { close_dollars?: string } | undefined)?.close_dollars);
           const ask = unit((c.yes_ask as { close_dollars?: string } | undefined)?.close_dollars);
           const p = quoteOf(bid, ask, unit((c.price as { close_dollars?: string } | undefined)?.close_dollars));
-          if (p != null && typeof c.end_period_ts === "number") out.history.push({ t: c.end_period_ts, p });
+          if (p != null && typeof c.end_period_ts === "number") {
+            const v = volumes.get(c.end_period_ts);
+            out.history.push(v != null ? { t: c.end_period_ts, p, v } : { t: c.end_period_ts, p });
+          }
         }
       }
     }
@@ -302,6 +320,10 @@ async function readDetail(sql: Sql, venueIn: string, key: string, deadline: numb
           if (!book) continue;
           const o = outcomes.find((x) => x.id === back.get(String(book.asset_id ?? "")));
           if (!o || !o.fresh) continue;
+          if (o.id === lead.id) {
+            const near = nearDollars(parsePolyBook(book));
+            if (near) out.near = { ...near, of: lead.outcome };
+          }
           const best = (levels: Array<{ price: string; size: string }> | undefined, better: (a: number, b: number) => boolean) => {
             let top: { price: number; size: number | null } | null = null;
             for (const level of Array.isArray(levels) ? levels : []) {
@@ -336,7 +358,7 @@ async function readDetail(sql: Sql, venueIn: string, key: string, deadline: numb
       }
     }
   }
-  if (failed === "refused") await saveRefusals(sql);
+  if (failed === "refused" || extraRefused) await saveRefusals(sql);
   const state = liveState(outcomes);
   out.live = state.live;
   out.stale = state.stale;
@@ -357,6 +379,7 @@ async function readDetail(sql: Sql, venueIn: string, key: string, deadline: numb
   const spell = (t: string) => spellCities(t, first.event_id, first.event);
   out.title = spell(out.title);
   out.historyOf = spell(out.historyOf);
+  if (out.near) out.near.of = spell(out.near.of);
   for (const o of out.outcomes) {
     o.outcome = spell(o.outcome);
     o.other = spell(o.other);

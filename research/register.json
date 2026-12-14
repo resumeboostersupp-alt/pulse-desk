@@ -6146,6 +6146,23 @@
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-14-m6-commodity-direction-roll-clean-forward' (not yet run: the recorder is models6 stage b).",
       "runWhere": "Deployed server, collector step beside 'explosive direction record'; models6 stage b builds it.",
       "barNote": "Registered by the models6 builder before any roll-clean record or outcome existed. The old forward entry and its bar are untouched."
+      },
+      {
+    },
+    {
+      "id": "2026-12-14-cross-venue-match-precision",
+      "registered": "2026-12-14",
+      "planItem": "betsnext stage D (owner 2026-12-14: 'Let's also upgrade all of our betting tabs and really take those to the next level on the back end and the front end'): the precision of the word-for-word Kalshi-Polymarket match, never measured.",
+      "claim": "A Kalshi bet and a Polymarket bet that the site pairs (bets.match_key held exactly once on each exchange) settle on the same event under the same rule in at least 95% of pairs.",
+      "why": "The 'on both exchanges' filter, the cross-venue gaps after both fees, the best-bets lock-ins and the lead-lag test all read these pairs as the same question. A pair that settles differently (another date, another source, another threshold) makes a gap look like money on the table when it is two different bets.",
+      "data": "One draw of 100 pairs, made once by a seeded shuffle (seed 20261214, order by md5(match_key || '20261214')) of every match_key held exactly once on each exchange with both bets open and both rules stored in bet_rules, on the first day the betsnext-c patch is live. The draw is written to research/betsnext-data/match-precision-draw.json before any pair is labelled.",
+      "test": "A labeller reads both exchanges' rules text (bet_rules, the exchanges' own pages if cut short) for each pair and marks it 'same' (same event, same threshold or outcome, same date or window, same resolution source or one named as the other's fallback), 'different' (any of those differs in a way that could make one settle Yes and the other No) or 'unclear' (the rules do not say). The label is written before looking at either price.",
+      "passRule": "PASSES when unclear is at most 10 of the 100 and same is at least 95% of the pairs labelled same or different. Judged once, on the labelled draw.",
+      "mustAlsoReport": "Counts of same, different and unclear; each 'different' pair with the clause that differs; precision by subject; the share of pairs where the two rules name different resolution sources.",
+      "power": "With 90 labelled pairs, 95% observed precision has a 95% Wilson interval of about 88% to 98%; the bar is on the observed share, so a true precision of 90% passes about one time in ten.",
+      "kill": "If it does not pass: every cross-venue figure (the 'on both exchanges' filter, gaps after fees, lock-ins) is labelled 'matched by wording only: N of 100 sampled pairs settle the same way' until a stricter match passes a new registered draw.",
+      "display": "Until judged: nothing changes on the page; the gaps keep their own registered tests' labels.",
+      "barNote": "Registered 2026-12-14 by the betsnext builder before any pair was drawn or labelled."
     }
   ]
 }

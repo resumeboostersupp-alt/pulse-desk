@@ -10,7 +10,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadBigTrades, loadEventView, loadKalshiExchange, loadMarketBoard, loadMarketExtras, loadResolvedRecent, type Failed } from "@/lib/bets-board.functions";
 import { exchangeLine, tradeSummary, type ExchangeState } from "@/lib/kalshi-sources";
 import type { BoardRowOut, EventView, MarketBoard as Board, MarketExtras, ResolvedView } from "@/lib/bets-board.server";
-import { FILTERS, FILTER_NAMES, MIN_DOLLARS, SORTS, SORT_NAMES, SUBJECTS, WITHIN_HOURS, type BoardFilter, type Depth } from "@/lib/bets-board";
+import { FILTERS, FILTER_NAMES, MIN_DOLLARS, SORTS, SORT_NAMES, SUBJECTS, WITHIN_HOURS, nearDollars, nearSentence, type BoardFilter, type Depth } from "@/lib/bets-board";
 import { loadSeries } from "@/lib/market.functions";
 import { loadIntraday } from "@/lib/intraday.functions";
 import { ladderFor, liveLadderChance, sigmaFromCloses, sigmaFromHourly, type LadderArm, type LadderInput } from "@/lib/pm-edge";
@@ -73,6 +73,12 @@ function DepthChart({ depth, unit = "contracts" }: { depth: Depth; unit?: string
       {depth.asks.length > 0 && <polyline points={steps(depth.asks)} fill="none" stroke="var(--color-down)" strokeWidth={1.5} />}
     </svg>
   );
+}
+
+/** Money within two cents of the best bid and ask, in one line under the depth chart (betsnext stage C). */
+function NearLine({ depth }: { depth: Depth | null | undefined }) {
+  const near = nearDollars(depth);
+  return near ? <p className="mt-1 text-xs text-muted">{nearSentence(near)}</p> : null;
 }
 
 /** Every stored market of one event: a stacked bar of the chances and, for a one-winner field, the sum check. */
@@ -191,7 +197,7 @@ function MarketDetail({ row }: { row: BoardRowOut }) {
           </p>
           <div>
             <p className="text-xs text-muted">Order book depth (green: Yes bids; red: Yes offers, from No bids turned round)</p>
-            {extras === undefined ? <p className="text-sm text-muted">Loading…</p> : x?.depth ? <DepthChart depth={x.depth} /> : <p className="text-sm text-muted">–</p>}
+            {extras === undefined ? <p className="text-sm text-muted">Loading…</p> : x?.depth ? <><DepthChart depth={x.depth} /><NearLine depth={x.depth} /></> : <p className="text-sm text-muted">–</p>}
           </div>
           {x?.recent && (
             <p className="text-sm">
@@ -226,6 +232,7 @@ function MarketDetail({ row }: { row: BoardRowOut }) {
         <div>
           <p className="text-xs text-muted">Order book depth for Yes (green: bids; red: offers), from Polymarket's order book</p>
           <DepthChart depth={x.depth} unit="shares" />
+          <NearLine depth={x.depth} />
         </div>
       )}
       {row.venue === "polymarket" && x && (
