@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { spawn } from "node:child_process";
-import { mkdtempSync } from "node:fs";
+import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -73,4 +73,68 @@ test("the job: facts, documents, the year-earlier match, events and changes are 
   const ch = all("changes").find((c) => c.section === "1A");
   assert.deepEqual(ch.added, ["New tariffs on imported components could raise our costs sharply in the coming year."]);
   assert.equal(all("docs").filter((d) => d.status === "done").length, 4);
+});
+
+// owneryes (2026-12-14; register 2026-12-14-filings-f1-tone): the word lists come from the authors' page at run time (a
+// fake page and download here; a made-up five-word list, not the authors'), and tone features are posted.
+test("tone: the dictionary is fetched from the page's link, cached in the state folder, and tone features are posted", async () => {
+  const posted = [];
+  let docsCalls = 0;
+  let pageAsks = 0;
+  const FAKE = ["Word,Seq_num,Negative,Positive,Uncertainty,Litigious,Constraining", "TARIFFS,1,2009,0,0,0,0", "DOUBT,2,2009,0,2009,0,0", "RAISED,3,0,2009,0,0,0", "ROSE,4,0,2009,0,0,0", "COSTS,5,-2018,0,0,0,0"].join("\n");
+  const gz = (head, rows) => gzipSync(Buffer.from([JSON.stringify(head), ...rows.map((r) => JSON.stringify(r))].join("\n") + "\n"));
+  const server = createServer((req, res) => {
+    const url = new URL(req.url, "http://x");
+    if (url.pathname === "/lm-page") {
+      pageAsks++;
+      return res.end(`<a href="https://drive.google.com/file/d/FAKEfakeFAKEfake_0123456/view">Loughran-McDonald_MasterDictionary_1993-2025.csv</a>`);
+    }
+    if (url.pathname === "/lm-dl") {
+      assert.equal(url.searchParams.get("id"), "FAKEfakeFAKEfake_0123456");
+      return res.end(FAKE);
+    }
+    assert.equal(req.headers.authorization, "Bearer test-secret");
+    if (req.method === "POST") {
+      let body = "";
+      req.on("data", (c) => (body += c));
+      req.on("end", () => {
+        posted.push(JSON.parse(body));
+        res.setHeader("content-type", "application/json");
+        res.end(JSON.stringify({ ok: true, features: 1, events: 0, docs: 0 }));
+      });
+      return;
+    }
+    res.setHeader("content-type", "application/gzip");
+    if (url.searchParams.get("filings") === "facts") return res.end(gz({ summary: true, served: 0, stop: "done" }, []));
+    docsCalls++;
+    res.end(gz({ summary: true, served: docsCalls === 1 ? DOCS.length : 0, stop: "x" }, docsCalls === 1 ? DOCS : []));
+  });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const port = server.address().port;
+  const state = mkdtempSync(join(tmpdir(), "filings-state-"));
+  const run = () =>
+    new Promise((resolve) => {
+      const p = spawn(process.execPath, ["--experimental-strip-types", "scripts/filings-features.mjs"], { env: { ...process.env, CRON_SECRET: "test-secret", SITE_BASE: `http://127.0.0.1:${port}`, FILINGS_STATE: state, FILINGS_TEST_MINUTE: "3", FILINGS_TEST_TODAY: "2025-06-01", GITHUB_STEP_SUMMARY: "", LM_SOURCE_PAGE: `http://127.0.0.1:${port}/lm-page`, LM_DOWNLOAD_BASE: `http://127.0.0.1:${port}/lm-dl` }, stdio: ["ignore", "pipe", "pipe"] });
+      let err = "";
+      p.stderr.on("data", (c) => (err += c));
+      p.on("exit", (c) => (c ? (console.error(err), resolve(c)) : resolve(c)));
+    });
+  assert.equal(await run(), 0);
+  const feats = posted.flatMap((b) => b.features);
+  const k25 = feats.find((x) => x.accession === "0000001234-25-000010")?.f;
+  const k24 = feats.find((x) => x.accession === "0000001234-24-000005")?.f;
+  assert.ok(k24 && k24.tone_doc_neg === 0, "no negative word in the 2024 paper");
+  assert.ok(k25 && k25.tone_doc_neg > 0, "'tariffs' and 'doubt' are negative in the 2025 paper");
+  assert.ok(k25.tone_doc_unc > 0);
+  assert.equal(k25.tone_neg_chg, k25.tone_doc_neg, "the change is against the year-earlier paper");
+  assert.ok(k25.tone_mdna_pos > 0, "'rose' in the MD&A");
+  const pr = feats.find((x) => x.accession === "0000001234-25-000011")?.f;
+  assert.equal(pr.pr_net_tone, 1, "'raised' only: wholly positive");
+  assert.ok(existsSync(join(state, ".lm-dict.csv")), "cached in the state folder (the Actions cache), not the checkout");
+  // A second run reads the cached copy and asks the page nothing.
+  posted.length = 0;
+  docsCalls = 0;
+  assert.equal(await run(), 0);
+  server.close();
+  assert.equal(pageAsks, 1);
 });

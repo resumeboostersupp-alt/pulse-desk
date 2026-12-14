@@ -14,12 +14,13 @@
 //
 //   CRON_SECRET=... FILINGS_STATE=/tmp/fs node --experimental-strip-types scripts/filings-features.mjs
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { VERSION, auditorResigned, changedSentences, entrySession, formClass, goingConcern, jaccard, materialWeakness, priorComparable, sections, sentenceSet } from "../src/lib/filings/define.ts";
 import { guidanceClass } from "../src/lib/filings/guidance.ts";
 import { measuresAt } from "../src/lib/filings/xbrl.ts";
+import { LM_PAGE, dictionaryLink, downloadUrl, parseLmDictionary, toneFeatures } from "../src/lib/filings/tone.ts";
 
 const BASE = process.env.SITE_BASE ?? "https://pulse-desk-kappa-two.vercel.app";
 const SECRET = process.env.CRON_SECRET ?? "";
@@ -35,6 +36,48 @@ const minuteInHalf = () => (process.env.FILINGS_TEST_MINUTE ? Number(process.env
 const windowOpen = () => minuteInHalf() < 9;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const say = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
+// owneryes (2026-12-14; register 2026-12-14-filings-f1-tone): the Loughran-McDonald master dictionary, fetched here from
+// the authors' published page at run time and kept ONLY in the Actions cache folder ($FILINGS_STATE/.lm-dict.csv, re-read
+// after 30 days). It is never committed (owneryes.test.ts guards it). One request to the page and one download, at most
+// once a month; a refusal or anything unexpected means no tone this run (counted), never a retry on another host.
+// LM_SOURCE_PAGE and LM_DOWNLOAD_BASE exist only for the script's own test (a fake site); never set in the workflow.
+const LM_DICT_FILE = join(STATE, ".lm-dict.csv");
+const LM_MAX_AGE_DAYS = 30;
+let DICT = null;
+const toneInfo = { source: "", sha: "", words: 0, papers: 0, note: "" };
+async function loadDictionary() {
+  try {
+    if (existsSync(LM_DICT_FILE) && (Date.now() - statSync(LM_DICT_FILE).mtimeMs) / 86_400_000 < LM_MAX_AGE_DAYS) {
+      const kept = readFileSync(LM_DICT_FILE, "utf8");
+      DICT = parseLmDictionary(kept);
+      if (DICT) {
+        Object.assign(toneInfo, { source: "Actions cache", sha: sha(kept), words: DICT.words });
+        return;
+      }
+    }
+    // The script's own test never asks an outside host: without a fake page it runs with no tone.
+    if (process.env.FILINGS_TEST_MINUTE && !process.env.LM_SOURCE_PAGE) throw new Error("test run without a word-list page");
+    const ua = { "User-Agent": "pulse-desk-filings-job (personal, non-commercial research)" };
+    const page = await fetch(process.env.LM_SOURCE_PAGE ?? LM_PAGE, { headers: ua, signal: AbortSignal.timeout(30_000) });
+    if (!page.ok) throw new Error(`the authors' page answered ${page.status}`);
+    const id = dictionaryLink(await page.text());
+    if (!id) throw new Error("no MasterDictionary .csv link on the authors' page");
+    await sleep(2_000);
+    const url = process.env.LM_DOWNLOAD_BASE ? `${process.env.LM_DOWNLOAD_BASE}?id=${encodeURIComponent(id)}` : downloadUrl(id);
+    const res = await fetch(url, { headers: ua, signal: AbortSignal.timeout(120_000) });
+    if (!res.ok) throw new Error(`the download answered ${res.status}`);
+    const csv = await res.text();
+    const d = parseLmDictionary(csv);
+    if (!d || d.negative.size < 1 || d.positive.size < 1) throw new Error("the download is not the master dictionary");
+    writeFileSync(LM_DICT_FILE, csv);
+    DICT = d;
+    Object.assign(toneInfo, { source: `authors' page (Drive file ${id})`, sha: sha(csv), words: d.words });
+  } catch (e) {
+    DICT = null;
+    toneInfo.note = `no tone this run: ${String(e?.message ?? e).slice(0, 160)}`;
+  }
+}
+
 const tally = { calls: 0, docs: 0, periodic: 0, withPrior: 0, noPrior: 0, events: 0, pr: 0, facts: 0, factFeatures: 0, stored: 0, refused: false, stops: [] };
 
 function loadState(cik) {
@@ -142,7 +185,15 @@ function processDoc(d, b, now) {
   if (d.kind === "pr") {
     tally.pr++;
     const g = guidanceClass(d.text);
-    b.features.push({ accession: d.accession, cik: d.cik, entry_session: entry, f: { guidance: g.cls, pr_words: words(d.text) } });
+    const pf = { guidance: g.cls, pr_words: words(d.text) };
+    if (DICT) {
+      Object.assign(pf, toneFeatures("pr", d.text, DICT));
+      const pos = pf.tone_pr_pos ?? 0;
+      const neg = pf.tone_pr_neg ?? 0;
+      if (pos + neg > 0) pf.pr_net_tone = Math.round(((pos - neg) / (pos + neg)) * 1e6) / 1e6;
+      toneInfo.papers++;
+    }
+    b.features.push({ accession: d.accession, cik: d.cik, entry_session: entry, f: pf });
     if (g.sentence) b.changes.push({ accession: d.accession, section: "PR", prior: d.accession, shareNew: null, added: [g.sentence], removed: [] });
     b.docs.push({ accession: d.accession, status: "done" });
     return;
@@ -160,6 +211,11 @@ function processDoc(d, b, now) {
   const mw = materialWeakness(d.text);
   f.gc = gc ? 1 : 0;
   f.mw = mw ? 1 : 0;
+  if (DICT) {
+    Object.assign(f, toneFeatures("doc", d.text, DICT));
+    if (secs[names.mdna]) Object.assign(f, toneFeatures("mdna", secs[names.mdna], DICT));
+    toneInfo.papers++;
+  }
   if (prior) {
     tally.withPrior++;
     const ps = (k) => new Set(prior.sets[k] ?? []);
@@ -168,6 +224,7 @@ function processDoc(d, b, now) {
       if (secSets[sec] && prior.sets[sec]) f[`sim_${nm}_yoy`] = jaccard(secSets[sec], ps(sec));
     }
     if (prior.words > 0) f.len_chg = Math.log(f.words_doc / prior.words);
+    if (f.tone_doc_neg != null && typeof prior.neg === "number") f.tone_neg_chg = Math.round((f.tone_doc_neg - prior.neg) * 1e6) / 1e6;
     if (cls === "10-K" && secSets["1A"] && prior.sets["1A"]) {
       let fresh = 0;
       const before = new Set(prior.sets["1A"]);
@@ -194,7 +251,7 @@ function processDoc(d, b, now) {
   b.sections.push({ accession: d.accession, section: "DOC", words: f.words_doc, sentences: docSet.size, sha: sha(d.text) });
   for (const [k, v] of Object.entries(secs)) b.sections.push({ accession: d.accession, section: k, words: words(v), sentences: secSets[k].size, sha: sha(v) });
   st.papers = st.papers.filter((p) => p.accession !== d.accession);
-  st.papers.push({ accession: d.accession, form: d.form, filed: d.filed, words: f.words_doc, gc: !!gc, mw: !!mw, sets: { DOC: [...docSet], ...Object.fromEntries(Object.entries(secSets).map(([k, v]) => [k, [...v]])) } });
+  st.papers.push({ accession: d.accession, form: d.form, filed: d.filed, words: f.words_doc, gc: !!gc, mw: !!mw, ...(f.tone_doc_neg != null ? { neg: f.tone_doc_neg } : {}), sets: { DOC: [...docSet], ...Object.fromEntries(Object.entries(secSets).map(([k, v]) => [k, [...v]])) } });
   saveState(d.cik, st);
   memText.set(d.accession, secs);
   if (memText.size > 400) memText.delete(memText.keys().next().value);
@@ -232,6 +289,8 @@ async function main() {
     await sleep(15_000);
   }
   const now = process.env.FILINGS_TEST_TODAY ?? new Date().toISOString().slice(0, 10);
+  await loadDictionary();
+  say(DICT ? `tone word lists: ${toneInfo.words} words (${toneInfo.source}, sha ${toneInfo.sha})` : toneInfo.note);
   // one facts call per run, then documents until the window closes
   let factsDone = false;
   while (minuteInHalf() < 8) {
@@ -275,6 +334,7 @@ try {
     `- Calls: ${tally.calls}; documents ${tally.docs} (periodic ${tally.periodic}: with a year-earlier match ${tally.withPrior}, without ${tally.noPrior}; results releases ${tally.pr}); events ${tally.events}`,
     `- XBRL companies ${tally.facts}, filings with measures ${tally.factFeatures}; rows stored ${tally.stored}`,
     `- Stops: ${tally.stops.join(" | ") || "none"}`,
+    `- Tone (Loughran-McDonald, register 2026-12-14-filings-f1-tone): ${DICT ? `${toneInfo.papers} papers; dictionary ${toneInfo.words} words from ${toneInfo.source}, sha ${toneInfo.sha}` : toneInfo.note || "not loaded"}`,
   ];
   if (tally.refused) lines.push("", "**The SEC refused a request (403 or 429). Every SEC reader on the site is paused for a day.**");
   console.log(lines.join("\n"));
