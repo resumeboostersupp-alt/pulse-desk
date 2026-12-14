@@ -55,7 +55,7 @@ function Table({ rows, caption, kind }: { rows: Reading[]; caption: string; kind
               <td className="px-4 py-2 sm:pl-5">
                 <span className="font-medium">{r.symbol}</span>
                 {r.name ? <span className="block max-w-[14rem] truncate text-xs text-muted">{r.name}</span> : null}
-                {r.foreign ? <span className="block max-w-[14rem] text-xs text-muted" title={foreignNote(true) ?? undefined}>US venues only (listed at home abroad)</span> : null}
+                {r.foreign ? <span className="block max-w-[14rem] text-xs text-muted" title={foreignNote(true) ?? undefined}>US venues only (files as a foreign company)</span> : null}
               </td>
               <td className="px-2 py-2 text-right tabular-nums">
                 {shares(r.short)}
@@ -101,7 +101,7 @@ export function ShortInterestSection() {
       >
         Selling short means borrowing shares, selling them, and buying them back later to return them. Twice a month FINRA
         counts, for every US stock, the shares that have been sold short through US brokers and not yet bought back (for a
-        company listed at home abroad, short sales on its home market are not in the count). The last column is how
+        company that files as a foreign company and is also listed on its home market, short sales there are not in the count). The last column is how
         many days it would take to buy them all back if every share traded on a usual day went to that. These lists show
         what the report says; they have not been tested here as a sign of where prices go next.
       </PanelHeader>

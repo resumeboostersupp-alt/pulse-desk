@@ -465,7 +465,7 @@ export function buildBoard(meta: DateMeta, rows: DateRows, prior: { date: string
  * there, so the US count is a slice and can swing by multiples as positions move between venues.
  */
 export function foreignNote(foreign: boolean | undefined): string | null {
-  return foreign ? "Listed at home abroad: FINRA counts only shares sold short through US brokers, so this figure and its change leave out the home market." : null;
+  return foreign ? "Files with the SEC as a foreign company (6-K, 20-F or 40-F): FINRA counts only shares sold short through US brokers, so a listing on its home market, if it has one, is left out of this figure and its change." : null;
 }
 
 /** Marks the readings of companies that file as foreign issuers. */
