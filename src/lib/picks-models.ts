@@ -72,6 +72,19 @@ export function verdictOf(run: { status?: string; verdict?: unknown } | null | u
   return (HARNESS_VERDICTS as readonly string[]).includes(run.verdict as string) ? (run.verdict as HarnessVerdict) : null;
 }
 
+/**
+ * The combined model's margin (models6 audit F10, checked by models7): it passed against squeeze v2 alone on a Brier
+ * gain a reader cannot feel, so a bare "passed" overstates it. Read from the stored run; empty when not passed.
+ */
+export function combinedMargin(run: { status?: string; verdict?: unknown; vsV2?: { brier?: { model?: number; comparator?: number }; gain?: { t?: number } } | null } | null | undefined): string {
+  if (verdictOf(run) !== "passed") return "";
+  const b = run?.vsV2?.brier;
+  const t = run?.vsV2?.gain?.t;
+  if (!b || !Number.isFinite(b.model) || !Number.isFinite(b.comparator) || !Number.isFinite(t)) return "";
+  const rel = ((b.comparator as number) - (b.model as number)) / (b.comparator as number);
+  return `, by a very small margin (Brier score ${(b.model as number).toFixed(4)} against ${(b.comparator as number).toFixed(4)} for squeeze v2 alone, ${(rel * 100).toFixed(1)}% better, t ${(t as number).toFixed(1)} against a bar of 2)`;
+}
+
 /** How far to trust a model, in everyday words, for the one-line answer that leads every card. */
 export type Trust = "passed a registered test" | "passed in part" | "tested, no edge" | "test void" | "untested" | "still being graded";
 export function trustOf(v: string | null | undefined): Trust {

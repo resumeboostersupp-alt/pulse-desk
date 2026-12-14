@@ -43,6 +43,7 @@ import { InfoPop } from "@/components/ui/info-pop";
 import { WatchStar } from "@/components/watch-star";
 import { fmtPct, toneOfText } from "@/components/ui/format";
 
+
 // The short squeeze watch (owner 2026-12-06): the same section on the Explosive tab and the Under $10 tab (filtered to
 // each tab's list), squeeze chips for every row of both tables, and a squeeze panel on the stock page. One kv read per
 // page view (squeeze.server.ts builds it after each session from what other readers stored). Register entries

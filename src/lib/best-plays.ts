@@ -12,8 +12,19 @@
 //      signal earns a place, so no list exists before then).
 import { CHEAP_RULE } from "./cheap-screen.ts";
 
-/** The registered tests whose samples include companies that later failed (Tiingo's research store). */
-export const SURVIVOR_FREE_TESTS = ["2026-12-08-survivor-free-rules-history", "2026-12-09-tiingo-rule-sweep-sample", "2026-12-09-tiingo-explosive4-bars-survivor-audit"] as const;
+/** The registered tests whose samples include companies that later failed (Tiingo's research store). The last one is
+ *  the Under $10 arms' own route (models7 audit G2: before it, no survivor-free test covered the arms, so the one pass
+ *  that survives the correction could never earn a place whatever the data said). */
+export const SURVIVOR_FREE_TESTS = ["2026-12-08-survivor-free-rules-history", "2026-12-09-tiingo-rule-sweep-sample", "2026-12-09-tiingo-explosive4-bars-survivor-audit", "2026-12-14-m7-cheap-arms-survivor-free"] as const;
+
+/** The Under $10 arms' route to a place (models7 audit G2, G3): the arms' original entry must survive the correction,
+ *  their RETURN must beat stocks of the same recent volatility (a jump-rate pass is a bigger-swings claim, not a buy
+ *  signal), and that return claim must pass again on companies that later failed. */
+export const CHEAP_ROUTE = { original: "2026-12-02-cheap-stock-jump", volMatched: "2026-12-14-m7-cheap-arms-vol-matched", survivorFree: "2026-12-14-m7-cheap-arms-survivor-free" } as const;
+
+/** Per arm, the volatility-matched verdicts (src/lib/m7-vol-matched-results.ts once kept; null before the run). */
+export type VolMatchedArm = { id: string; jumpVerdict: string; returnVerdict: string; whole: { mean: { jump: number | null; r1: number | null }; se: { jump: number | null; r1: number | null } } };
+export type VolMatchedFile = { registerId: string; arms: readonly VolMatchedArm[] } | null;
 
 export type FdrEntry = { registerId: string; raw: string; word: string };
 export type FdrFile = { m: number; judged: number; passes: number; perEntry: readonly FdrEntry[] };
@@ -40,10 +51,23 @@ export function ranges(w: Pick<ArmWhole, "excess" | "se" | "avg" | "baseAvg" | "
 }
 const signed = (x: number, d = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%`;
 
-export function bestPlaysState(fdr: FdrFile, nextOpen: NextOpenFile, survivorFree: ReadonlyArray<{ registerId: string; verdict: string }>): BestPlaysState {
+/** One line on an arm against stocks of the same recent volatility, in points with a 95% range. */
+export function volMatchedLine(v: VolMatchedArm | undefined): string {
+  if (!v) return "Against stocks of the same recent volatility: registered, not run yet.";
+  const pts = (x: number | null, se: number | null) => (x == null ? "–" : se == null ? (x * 100).toFixed(1) : `${(x * 100).toFixed(1)} (${((x - 1.96 * se) * 100).toFixed(1)} to ${((x + 1.96 * se) * 100).toFixed(1)})`);
+  const word = (w: string) => (w === "PASS ON HISTORY" ? "passed" : w === "VOID" ? "void" : "did not pass");
+  return `Against stocks of the same recent volatility on the same day: more 30% rises ${word(v.jumpVerdict)} (${pts(v.whole.mean.jump, v.whole.se.jump)} points), higher return after costs ${word(v.returnVerdict)} (${pts(v.whole.mean.r1, v.whole.se.r1)} points per 20 sessions).`;
+}
+
+export function bestPlaysState(fdr: FdrFile, nextOpen: NextOpenFile, survivorFree: ReadonlyArray<{ registerId: string; verdict: string }>, volMatched: VolMatchedFile = null): BestPlaysState {
   const survives = fdr.perEntry.filter((e) => e.word === "survives the whole-register correction").map((e) => e.registerId);
   const freePassed = survivorFree.filter((s) => s.verdict === "passed").map((s) => s.registerId);
-  const earned = survives.filter((id) => freePassed.includes(id));
+  // A test that is itself survivor-free and survives the correction; or the Under $10 route, all three legs.
+  const cheapEarned =
+    survives.includes(CHEAP_ROUTE.original) && freePassed.includes(CHEAP_ROUTE.survivorFree) && (volMatched?.arms ?? []).some((a) => a.returnVerdict === "PASS ON HISTORY")
+      ? [CHEAP_ROUTE.original]
+      : [];
+  const earned = [...new Set([...survives.filter((id) => freePassed.includes(id) && (SURVIVOR_FREE_TESTS as readonly string[]).includes(id) && id !== CHEAP_ROUTE.survivorFree), ...cheapEarned])];
   const base = nextOpen.oneX.base.whole;
   const candidates: Candidate[] = nextOpen.oneX.arms
     .filter((a) => a.verdict === "PASS ON HISTORY")
@@ -52,7 +76,7 @@ export function bestPlaysState(fdr: FdrFile, nextOpen: NextOpenFile, survivorFre
       label: a.label,
       registerId: nextOpen.registerId,
       z: a.whole.z,
-      line: `Stocks under $10, "${a.label}": on five years of today's survivors, measured from the next open after costs, ${pct(a.whole.rate)} of its flags rose ${pct(CHEAP_RULE.jump, 0)} within ${CHEAP_RULE.horizon} sessions against ${pct(a.whole.baseRate)} for any stock under $10, but ${pct(a.summary.flagged.dropRate)} also fell ${pct(CHEAP_RULE.drop, 0)} against ${pct(base.dropRate)}; the average flag returned ${signed(a.whole.avg)} against ${signed(a.whole.baseAvg)}, and the median flag ${signed(a.summary.flagged.median)}. ${ranges(a.whole)} Not tested yet on companies that later failed.`,
+      line: `Stocks under $10, "${a.label}": on five years of today's survivors, measured from the next open after costs, ${pct(a.whole.rate)} of its flags rose ${pct(CHEAP_RULE.jump, 0)} within ${CHEAP_RULE.horizon} sessions against ${pct(a.whole.baseRate)} for any stock under $10, but ${pct(a.summary.flagged.dropRate)} also fell ${pct(CHEAP_RULE.drop, 0)} against ${pct(base.dropRate)}; the average flag returned ${signed(a.whole.avg)} against ${signed(a.whole.baseAvg)}, and the median flag ${signed(a.summary.flagged.median)}. ${ranges(a.whole)} ${volMatchedLine(volMatched?.arms.find((v) => v.id === a.id))} Not tested yet on companies that later failed.`,
     }))
     .sort((x, y) => y.z - x.z);
   const freeWords = survivorFree.map((s) => s.verdict);
@@ -60,6 +84,6 @@ export function bestPlaysState(fdr: FdrFile, nextOpen: NextOpenFile, survivorFre
   const head = earned.length ? "A signal has earned a place; its list waits on a registered composite" : "Nothing has earned a place yet";
   const reason = earned.length
     ? `${earned.length} signal${earned.length === 1 ? "" : "s"} passed on companies that later failed and survived the correction across all ${fdr.m} tested parts in the register; the frozen composite that turns ${earned.length === 1 ? "it" : "them"} into one list is registered next, before any list is shown.`
-    : `A place needs a pass on held-out years that include the companies that later failed, and a pass that survives the correction for every idea the register tried (${fdr.passes} of ${fdr.judged} judged tests passed at least in part; ${survives.length} of those ${survives.length === 1 ? "survives" : "survive"} the correction across all ${fdr.m} tested parts). ${survives.length === 1 ? "The one that survives has not been tested on companies that later failed" : survives.length ? `The ${survives.length} that survive have not been tested on companies that later failed` : "None survives"}, and ${freeLine}.`;
+    : `A place needs a pass on held-out years that include the companies that later failed, and a pass that survives the correction for every idea the register tried (${fdr.passes} of ${fdr.judged} judged tests passed at least in part; ${survives.length} of those ${survives.length === 1 ? "survives" : "survive"} the correction across all ${fdr.m} tested parts). ${survives.length === 1 && survives[0] === CHEAP_ROUTE.original ? "The one that survives, the Under $10 lists' extra 30% rises, is a bigger-swings result: their flags also fell 30% more often, so it is not by itself a sign the price goes up, and it has not been tested on companies that later failed" : survives.length === 1 ? "The one that survives has not been tested on companies that later failed" : survives.length ? `The ${survives.length} that survive have not been tested on companies that later failed` : "None survives"}, and ${freeLine}.`;
   return { earned, head, reason, survivorFree: [...survivorFree], candidates };
 }
