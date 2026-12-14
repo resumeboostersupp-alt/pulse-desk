@@ -188,3 +188,8 @@ test("next= never leads off the site", () => {
   }
   assert.equal(safeNext("/?tab=cheap"), "/?tab=cheap");
 });
+
+test("Vercel Web Analytics' script and beacon pass the gate (owner 2026-12-14)", async () => {
+  const src = (await import("node:fs")).readFileSync(new URL("./gate.server.ts", import.meta.url), "utf8");
+  assert.match(src, /path\.startsWith\("\/_vercel\/"\)/);
+});

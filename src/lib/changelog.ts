@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Vercel Web Analytics",
+    changes: [
+      { kind: "data", text: "Every page now reports a page view to Vercel Web Analytics, read in the Vercel dashboard. The script and its beacon pass the family sign-in gate; nothing else changes on the page." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Fourth check of the buy signals: what the big-move model leans on, and catalysts against equally volatile stocks",
     changes: [
       { kind: "model", text: "Explosive tab, Today's 10: the big-move model was refitted without its earnings dates and, separately, without its short-selling inputs, on the same history (2026-12-14-m9-explosive4-earnings-short-ablation). Without the earnings dates it was measurably worse, so part of its history skill rests on report dates whose known-since time the history cannot check; without short selling nothing changed, so short-selling reasons are no longer given beside a stock. The method fold says both." },
