@@ -53,3 +53,21 @@ test("G5b (M32): the Options lead says 'today' only for the current or last clos
   // The reader stopped on 12-08 (a Nasdaq refusal): the rows are 12-08's, not today's.
   assert.equal(flowIsCurrent("2026-12-08", Date.parse("2026-12-14T16:00:00Z")), false);
 });
+
+test("G6 (dataaudit4 inventory: spikes ratio not re-derivable): the check re-derives a stored spike row", async () => {
+  const { checkAnswer } = await import("./accuracy-check.ts");
+  const good = { symbol: "ABC", ret1: 0.12, z: 3.1, volumeRatio: 4, closeAt: 0.9, close: 10, kinds: ["up", "up-strong"], volume: 4_000_000, avgVolume: 1_000_000 };
+  const tally: Record<string, number> = {};
+  assert.deepEqual(checkAnswer({ rows: [good] }, Date.now(), tally).filter((f) => f.rule === "spike"), []);
+  assert.equal(tally.spike, 1);
+  const bad = checkAnswer({ rows: [{ ...good, volumeRatio: 5 }, { ...good, symbol: "DEF", kinds: ["up-faded"] }, { ...good, symbol: "GHI", ret1: -0.12 }] }, Date.now()).filter((f) => f.rule === "spike");
+  assert.equal(bad.length, 3);
+});
+
+test("G7 (break D9): signedFixed never writes '-NaN' or '+Infinity'", async () => {
+  const { signedFixed } = await import("./signed-text.ts");
+  assert.equal(signedFixed(Number.NaN, 1), "–");
+  assert.equal(signedFixed(Number.POSITIVE_INFINITY, 1), "–");
+  assert.equal(signedFixed(-0.05, 1), "-0.1");
+  assert.equal(signedFixed(-0.04, 1), "0.0");
+});

@@ -19,6 +19,7 @@ import { spreadAfterFees } from "./bets-board.ts";
 import { isTreasuryYield } from "./yield-change.ts";
 import { consolidate, type PriceClass, type SourcePrint } from "./price-consensus.ts";
 import { lastClosedSession, sessionCloseMs } from "./nyse-calendar.ts";
+import { SPIKE_KINDS } from "./volume.ts";
 
 // ------------------------------------------------------------------ decoding a server function's answer
 
@@ -266,6 +267,24 @@ export function checkAnswer(value: unknown, now: number, tally: CheckTally = {},
         count("premium");
         const want = o.type === "C" ? o.strike / o.spot - 1 : 1 - o.strike / o.spot;
         if (Math.abs(want - o.otm) > 0.0011) out.push({ rule: "premium", severity: "fail", path, text: `${String(o.id ?? "?")} out of the money ${o.otm} vs ${want.toFixed(4)} from strike and spot` });
+      }
+    }
+    // dataaudit6 G6 (dataaudit4 inventory: "spikes ratio not re-derivable"): a stored heavy-volume day carries its
+    // volume and the 20-session average it was measured against, so the ratio, the move's sign and every kind it was
+    // filed under are re-derived from the row itself (volume.ts SPIKE_KINDS).
+    if (fin(o.volumeRatio) && fin(o.z) && fin(o.ret1) && Array.isArray(o.kinds)) {
+      count("spike");
+      const id = String(o.symbol ?? "?");
+      if (fin(o.volume) && fin(o.avgVolume) && o.avgVolume > 0) {
+        const want = o.volume / o.avgVolume;
+        if (Math.abs(want - o.volumeRatio) > Math.max(0.01, 0.005 * want)) out.push({ rule: "spike", severity: "fail", path, text: `${id} volume ${o.volumeRatio.toFixed(3)}x vs ${o.volume} / ${Math.round(o.avgVolume)} = ${want.toFixed(3)}x` });
+      }
+      if (o.ret1 !== 0 && o.z !== 0 && Math.sign(o.ret1) !== Math.sign(o.z)) out.push({ rule: "spike", severity: "fail", path, text: `${id} day move ${o.ret1} and its size in usual moves ${o.z} have opposite signs` });
+      if (fin(o.closeAt) && (o.closeAt < 0 || o.closeAt > 1)) out.push({ rule: "spike", severity: "fail", path, text: `${id} close at ${o.closeAt} of the day's range (must be 0 to 1)` });
+      const day = { volumeRatio: o.volumeRatio, z: o.z, ret1: o.ret1, closeAt: fin(o.closeAt) ? o.closeAt : 0.5 };
+      for (const k of o.kinds) {
+        const kind = SPIKE_KINDS.find((x) => x.id === k);
+        if (kind && !kind.is(day)) out.push({ rule: "spike", severity: "fail", path, text: `${id} is filed as "${kind.label}" but its figures (${o.volumeRatio.toFixed(1)}x volume, ${o.z.toFixed(1)} usual moves, close at ${day.closeAt.toFixed(2)}) do not meet it` });
       }
     }
     // A place in a range: { lo52, hi52, place52 } with the price it is measured at.
