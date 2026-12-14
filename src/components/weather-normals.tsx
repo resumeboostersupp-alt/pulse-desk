@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
 import { loadWeatherNormalsView, type NormalsDay, type NormalsStation, type WeatherNormalsView } from "@/lib/weather-normals.functions";
+import { signedMinus } from "@/lib/signed-text";
 
 const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
 const deg = (x: number | null | undefined) => (ok(x) ? `${Math.round(x)}°` : "–");
 const off = (x: number | null | undefined) => (ok(x) ? (Math.round(x) === 0 ? "0°" : `${x > 0 ? "+" : "−"}${Math.abs(Math.round(x))}°`) : "–");
-const sds = (x: number | null | undefined) => (ok(x) ? `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x).toFixed(1)} sd` : "–");
+const sds = (x: number | null | undefined) => (ok(x) ? `${signedMinus(x, 1)} sd` : "–");
 const tone = (x: number | null | undefined) => (!ok(x) || Math.round(x) === 0 ? "" : x > 0 ? "text-up" : "text-down");
 const day = (iso: string) => {
   const t = /^\d{4}-\d\d-\d\d$/.test(iso) ? Date.parse(`${iso}T12:00:00Z`) : NaN;

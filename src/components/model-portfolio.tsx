@@ -14,11 +14,12 @@ import { StockFactsFor } from "@/components/stock-facts";
 import { fmtSignedPct, toneOfText } from "@/components/ui/format";
 import { picksEngineHarness } from "@/lib/picks-models-results";
 import { verdictOf } from "@/lib/picks-models";
+import { signedMinus } from "@/lib/signed-text";
 
 /** Matches the shape of LivePrice in use-live-prices.ts: asOf may be unknown. */
 export type LivePrices = Record<string, { price: number; asOf: number | null; /** False when the quote is a last print: market closed, or delayed. */ live?: boolean }>;
 
-const pc = (x: number | null | undefined, digits = 1) => (x == null || !Number.isFinite(x) ? "n/a" : `${x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(digits)}%`);
+const pc = (x: number | null | undefined, digits = 1) => (x == null || !Number.isFinite(x) ? "n/a" : `${signedMinus(x * 100, digits, { plus: false })}%`);
 const signed = (x: number) => fmtSignedPct(x, 1);
 const money = (x: number) => `$${x.toFixed(2)}`;
 /** A price's time, with its date when it is not from today. */

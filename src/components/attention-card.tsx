@@ -3,11 +3,12 @@ import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
 import { loadAttentionView, type AttentionView } from "@/lib/attention.functions";
 import { leanWord } from "@/lib/house-news";
+import { signedMinus } from "@/lib/signed-text";
 
 const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
 const whole = (x: number | null | undefined) => (ok(x) ? Math.round(x).toLocaleString("en-US") : "–");
 const times = (x: number | null | undefined) => (ok(x) ? `${x >= 10 ? x.toFixed(0) : x.toFixed(1)} times` : "–");
-const tone = (x: number | null | undefined) => (ok(x) ? `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x).toFixed(1)}` : "–");
+const tone = (x: number | null | undefined) => (ok(x) ? `${signedMinus(x, 1)}` : "–");
 const day = (iso: string | null | undefined) => {
   const t = iso ? Date.parse(iso.length === 10 ? `${iso}T12:00:00Z` : iso) : NaN;
   return Number.isFinite(t) ? new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : "–";

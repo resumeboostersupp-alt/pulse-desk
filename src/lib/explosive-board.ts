@@ -20,6 +20,7 @@ import { explode1d, LABEL } from "./explosive-rules.ts";
 import { addDays, nextSession, previousSession } from "./nyse-calendar.ts";
 import { above20At, rvol2Within5, up5At } from "./squeeze.ts";
 import { brk20At, gap10At, up3At } from "./squeeze-v2.ts";
+import { signedMinus } from "./signed-text.ts";
 
 export type { Ingredient } from "./explosion-ingredients.ts";
 
@@ -587,7 +588,7 @@ export type AssetInputs = {
   crops?: Stamped<Array<{ crop: string; weekEnding: string | null; goodExcellent: number | null; poorVeryPoor: number | null }>>;
 };
 
-const signed = (x: number, digits = 1) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x).toFixed(digits)}`;
+const signed = (x: number, digits = 1) => `${signedMinus(x, digits)}`;
 const usd = (x: number) => {
   const a = Math.abs(x);
   const s = x < 0 ? "−" : "";

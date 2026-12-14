@@ -11,3 +11,16 @@ export function signedFixed(v: number, d: number): string {
   if (Number(text) === 0) return (0).toFixed(d);
   return `${v > 0 ? "+" : "-"}${text}`;
 }
+
+/**
+ * dataaudit8 A1: the same rule with the true minus the pages write ("−"), for the formatters the D9 sweep missed (Bets'
+ * coverage board wrote "−0 pts today" for a move under half a point). `v` already in the unit written (points, %, bp).
+ * `plus: false` writes no "+"; `group` adds thousands separators. Not a number is a dash. Pure.
+ */
+export function signedMinus(v: number, d: number, o: { plus?: boolean; group?: boolean } = {}): string {
+  if (!Number.isFinite(v)) return "–";
+  const r = Number(Math.abs(v).toFixed(d));
+  const text = o.group ? r.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }) : Math.abs(v).toFixed(d);
+  if (r === 0) return o.group ? (0).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }) : (0).toFixed(d);
+  return `${v < 0 ? "−" : o.plus === false ? "" : "+"}${text}`;
+}

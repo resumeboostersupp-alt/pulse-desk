@@ -13,6 +13,7 @@
 // Pure: no database, no network, no clock, no runtime import. evidence.server.ts reads the stores and calls these.
 
 import type { Tab } from "./nav.ts";
+import { signedMinus } from "./signed-text.ts";
 
 export const CONFLUENCE_ID = "2026-12-12-confluence-forward";
 export const CONFLUENCE_KIND = "confluence-day";
@@ -143,7 +144,7 @@ export type FamilyReading = {
 
 export type PriceIn = { day: string; surge: boolean; plunge: boolean; high63: boolean; low63: boolean; ret1: number | null; ret20: number | null } | null | undefined;
 
-const pct = (x: number | null | undefined, d = 1) => (x == null || !Number.isFinite(x) ? null : `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(d)}%`);
+const pct = (x: number | null | undefined, d = 1) => (x == null || !Number.isFinite(x) ? null : `${signedMinus(x * 100, d)}%`);
 
 export function priceFamily(p: PriceIn): FamilyReading {
   const source = "the site's nightly scan of stored closes";

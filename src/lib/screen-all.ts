@@ -11,6 +11,7 @@
 //    many rows have each figure.
 
 import { RSI_FLAT } from "./rsi-flat.ts";
+import { signedMinus } from "./signed-text.ts";
 export type ScreenKind = "stock" | "etf" | "coin" | "fx" | "future" | "world";
 export const KINDS: ReadonlyArray<{ id: ScreenKind; label: string; plain: string }> = [
   { id: "stock", label: "US stocks", plain: "Companies listed in the US" },
@@ -210,7 +211,7 @@ const fin = (x: unknown): x is number => typeof x === "number" && Number.isFinit
 export function formatValue(v: number | null | undefined, unit: Unit): string {
   if (!fin(v)) return DASH;
   switch (unit) {
-    case "pct": return `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v * 100).toFixed(Math.abs(v) < 0.1 ? 1 : 0)}%`;
+    case "pct": return `${signedMinus(v * 100, Math.abs(v) < 0.1 ? 1 : 0)}%`;
     case "price": return `$${v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: v < 10 ? 4 : 2 })}`;
     case "usdM": return v >= 1e6 ? `$${(v / 1e6).toFixed(2)}T` : v >= 1000 ? `$${(v / 1000).toFixed(v >= 1e4 ? 0 : 1)}B` : `$${Math.round(v)}M`;
     case "days": return `${v.toFixed(v < 10 ? 1 : 0)}`;

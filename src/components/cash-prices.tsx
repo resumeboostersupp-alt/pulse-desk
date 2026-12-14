@@ -5,6 +5,7 @@ import type { CommodityDef } from "@/lib/outside/commodities";
 import { DATAMART_GUIDE, basisCentsLb, basisFuture, type SteerPrice } from "@/lib/mars-cash";
 import type { Curve } from "@/lib/outside/commodities";
 import { Fold } from "@/components/ui/fold";
+import { signedMinus } from "@/lib/signed-text";
 
 // USDA cash prices beside the livestock and dairy futures (2026-12-07), from the keyless USDA AMS Livestock Mandatory
 // Reporting data mart (mars-cash.ts). Context only: no lean, no score.
@@ -12,7 +13,7 @@ import { Fold } from "@/components/ui/fold";
 const DASH = "–";
 const ok = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 const money = (x: number | null | undefined, d = 2) => (ok(x) ? `$${x.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d })}` : DASH);
-const signedCents = (x: number | null) => (ok(x) ? `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x).toFixed(2)}¢` : DASH);
+const signedCents = (x: number | null) => (ok(x) ? `${signedMinus(x, 2)}¢` : DASH);
 const head = (n: number | null | undefined) => (ok(n) ? `${Math.round(n).toLocaleString("en-US")} head` : null);
 const ext = { target: "_blank", rel: "noreferrer", className: "underline underline-offset-2" } as const;
 
