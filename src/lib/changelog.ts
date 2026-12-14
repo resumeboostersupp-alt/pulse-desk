@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Kalshi and Polymarket: bets graded on their own schedule, clearer team names, better-matched news",
+    changes: [
+      { kind: "fix", text: "Closed Kalshi and Polymarket bets are graded by their own job every half hour, no longer squeezed into a few seconds of the main data run (grading was skipped 177 times in a week when that run ran short). The grading queue now remembers when it last asked about each bet and what the exchange said, so no bet waits on a random draw." },
+      { kind: "feature", text: "The bets health check now tells apart bets waiting on this site (raised after an hour) from bets the exchange itself has not settled yet (in review, disputed, or still trading past their date)." },
+      { kind: "fix", text: "Kalshi's shortened team cities are spelled out: \"Los Angeles C\" reads \"Los Angeles Clippers\", \"New York G\" reads \"New York Giants\"." },
+      { kind: "fix", text: "A bet's day line is grey when its price starts and ends at the same shown price; a 6.7¢ to 6.7¢ day was drawn green." },
+      { kind: "model", text: "The article matcher, version 6: a volleyball story is no longer shown on the college basketball title, nor an award push or a player being called out on a championship question, nor a Cup final on a league title. Questions about who leads a country (Venezuela, Iran) and rate decisions more than five weeks away now get their stories. On the 100 popular bets it was written from, 238 articles shown, 226 about the bet (95 in 100, up from 92); a fresh check after it runs is still owed. A new forward record starts with it (2026-12-14-bet-media-forward-v6)." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Catalysts: a tab for upcoming company events and what history says about each",
     changes: [
       { kind: "feature", text: "A new Catalysts tab (Find stocks) lists every dated company event the site stores for the next 90 days: earnings, phase 2 and 3 trial completions from ClinicalTrials.gov matched to listed sponsors by name, estimated IPO lock-up ends (180 days after the final prospectus), splits and ex-dividend days. Filter by kind, days ahead, price, size, sector or your own watch list (kept in this browser), sort, switch to a calendar view, or download the list as CSV." },

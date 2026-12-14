@@ -55,7 +55,8 @@ test("the post-freeze holdout (batch H): what version 1 showed live a day later,
   assert.ok((r.all.shownRecall ?? 0) >= 0.85, `version 2 keeps the good ones: ${r.all.shownRecall}`);
   // Version 5 (betsread) drops two pairs of this set the earlier labeller called relevant ("Satoshi-Era Bitcoin Stirs" on
   // two Satoshi questions): a coin from Satoshi's era is not Satoshi's coin, so a doubtful story is dropped (282 shown, 280 right).
-  assert.deepEqual([MATCH_VERSION, QUALITY_VERSION], [5, 2]);
+  // Version 6 (betsnext) changes none of this set's shown pairs.
+  assert.deepEqual([MATCH_VERSION, QUALITY_VERSION], [6, 2]);
 });
 
 test("version 2: one word of a question is not the question, and the other misses the holdout showed", () => {
