@@ -10,7 +10,7 @@
 //   - the parsers for the reads made when a market is opened: Kalshi's order book, a Kalshi series' settled markets,
 //     Polymarket's closed markets and its largest trades.
 // Nothing here is a forecast, sizes a stake, places an order or advises anyone. Every figure is display only.
-import { kalshiOrderFee } from "./bets.ts";
+import { kalshiOrderFee, kalshiRateOf } from "./bets.ts";
 import { takerFeeOne } from "./bets-strategy.ts";
 
 // ------------------------------------------------------------------ subjects
@@ -93,10 +93,10 @@ export function spreadAfterFees(venue: string, bid: number | null, ask: number |
   return spread + takerFeeOne(venue, ask, feeRate) + takerFeeOne(venue, bid, feeRate);
 }
 
-/** Kalshi's taker fee in cents for an order of 1, 10 and 100 contracts at this price (rounded up per order). */
-export function kalshiFeeCents(price: number | null): Array<{ contracts: number; cents: number }> | null {
+/** Kalshi's taker fee in cents for an order of 1, 10 and 100 contracts at this price (rounded up per order), at the series' rate when stored. */
+export function kalshiFeeCents(price: number | null, rate: number | null = null): Array<{ contracts: number; cents: number }> | null {
   if (price == null || !(price > 0 && price < 1)) return null;
-  return [1, 10, 100].map((contracts) => ({ contracts, cents: Math.round((kalshiOrderFee(price, contracts) ?? 0) * 100) }));
+  return [1, 10, 100].map((contracts) => ({ contracts, cents: Math.round((kalshiOrderFee(price, contracts, kalshiRateOf(rate)) ?? 0) * 100) }));
 }
 
 const hoursTo = (iso: string | null, now: number): number | null => {

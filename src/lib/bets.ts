@@ -143,6 +143,29 @@ export const kalshiFee = (price: number) => 0.07 * price * (1 - price);
  * it could not be re-read from this machine when this was written, so it is the one assumption here. One contract at
  * 50 cents pays 2 cents, not 1.75; a hundred pay $1.75. null when the inputs are not a price and a count.
  */
+/**
+ * The fee rate a Kalshi market charges: its stored series rate when one was read (0.07 x the series' fee multiplier;
+ * 0 for a fee-free series), else the standard 0.07 (dataaudit3 item 5). A value that is not a rate is not trusted.
+ */
+export function kalshiRateOf(rate: number | null | undefined): number {
+  return typeof rate === "number" && Number.isFinite(rate) && rate >= 0 && rate <= 0.2 ? rate : 0.07;
+}
+
+/**
+ * A series' taker fee rate from what Kalshi publishes for it (GET /series/{ticker}: fee_type, fee_multiplier). The
+ * quadratic schedules charge 0.07 x the multiplier x p x (1 - p) (Kalshi's S&P 500 and Nasdaq-100 series publish 0.5:
+ * 0.035); a fee-free series or a zero multiplier charges nothing. Any other fee type (a flat fee) is not one this site
+ * can cost: null, and the standard rate is assumed. Pure.
+ */
+export function kalshiSeriesRate(meta: { feeType?: string | null; feeMultiplier?: number | null } | null | undefined): number | null {
+  const type = String(meta?.feeType ?? "").toLowerCase();
+  const mult = meta?.feeMultiplier;
+  if (type === "fee_free" || type === "free") return 0;
+  if (!type.startsWith("quadratic")) return null;
+  if (typeof mult !== "number" || !Number.isFinite(mult) || mult < 0 || mult > 3) return null;
+  return Math.round(0.07 * mult * 1e6) / 1e6;
+}
+
 export function kalshiOrderFee(price: number, contracts: number, rate = 0.07): number | null {
   if (!(price >= 0 && price <= 1) || !(contracts > 0) || !Number.isFinite(contracts) || !(rate >= 0)) return null;
   const cents = rate * contracts * price * (1 - price) * 100;

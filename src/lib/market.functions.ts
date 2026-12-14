@@ -529,6 +529,50 @@ async function coinbaseDay(): Promise<Map<string, { price: number; change: numbe
   return out;
 }
 
+/** Each future's daily bars (ten days), kept 15 minutes on this server: the settlements futuresPrior reads. */
+const futuresDailyKept = new Map<string, { at: number; bars: Array<{ t: number; c: number }> }>();
+const FUTURES_DAILY_MS = 15 * 60_000;
+
+/**
+ * The prior settlement for each future whose session is over (futures-prior.ts), keyed by Yahoo symbol; a future still
+ * trading, or one whose bars do not carry its session at the quoted price, is left out (Yahoo's own figure stands).
+ * Ten days of daily closes, 20 symbols a request, from the spark feed the board already reads.
+ */
+async function futuresPriors(items: BoardItem[], latest: Map<string, { price: number; change: number; asOf?: number }>): Promise<Map<string, number>> {
+  const { futuresPrior, futuresTradeDate } = await import("@/lib/futures-prior");
+  const now = Date.now();
+  const today = futuresTradeDate(now);
+  // Only quotes printed on an earlier trade date can be a finished session.
+  const due = items.filter((item) => {
+    const q = latest.get(item.yahoo);
+    return q?.asOf != null && futuresTradeDate(q.asOf) < today;
+  });
+  const want = [...new Set(due.map((item) => item.yahoo))].filter((s) => !(futuresDailyKept.get(s) && now - futuresDailyKept.get(s)!.at < FUTURES_DAILY_MS));
+  for (let i = 0; i < want.length; i += 20) {
+    const chunk = want.slice(i, i + 20);
+    const data = (await getJson(`https://query1.finance.yahoo.com/v7/finance/spark?symbols=${chunk.map(encodeURIComponent).join(",")}&range=10d&interval=1d`).catch(() => null)) as {
+      spark?: { result?: Array<{ symbol?: string; response?: Array<{ timestamp?: number[]; indicators?: { quote?: Array<{ close?: Array<number | null> }> } }> }> };
+    } | null;
+    for (const row of data?.spark?.result ?? []) {
+      const r = row.response?.[0];
+      const ts = r?.timestamp ?? [];
+      const cs = r?.indicators?.quote?.[0]?.close ?? [];
+      const bars = ts.map((t, k) => ({ t: t * 1000, c: Number(cs[k]) })).filter((b) => Number.isFinite(b.t) && b.c > 0);
+      if (row.symbol) futuresDailyKept.set(row.symbol, { at: now, bars });
+    }
+  }
+  const out = new Map<string, number>();
+  for (const item of due) {
+    const q = latest.get(item.yahoo)!;
+    const bars = futuresDailyKept.get(item.yahoo)?.bars;
+    if (!bars?.length) continue;
+    const yahooPrev = q.change > -0.999 ? q.price / (1 + q.change) : null;
+    const got = futuresPrior({ bars, price: q.price, priceAt: q.asOf!, now, yahooPrev });
+    if (got?.from === "bars") out.set(item.yahoo, got.prior);
+  }
+  return out;
+}
+
 /**
  * Quotes for the widened board. Yahoo's batched read takes 20 symbols a request; symbols it leaves out get at most
  * BOARD_FALLBACKS single reads. Coins whose prices come from Coinbase share one request for all of them, and their
@@ -556,6 +600,13 @@ export async function quoteWide(items: BoardItem[]): Promise<Quote[]> {
   for (const item of missing) {
     const q = await quoteOf(item.yahoo, true);
     if (q) latest.set(item.yahoo, q);
+  }
+  // Futures whose session is over: Yahoo's previous close is that same session's last trade, so the change is measured
+  // from the daily bars' settlement before it instead (dataaudit3 item 1, futures-prior.ts).
+  const settled = await futuresPriors(fromYahoo.filter((item) => item.yahoo.endsWith("=F")), latest).catch(() => new Map<string, number>());
+  for (const [symbol, prior] of settled) {
+    const q = latest.get(symbol);
+    if (q && prior > 0) latest.set(symbol, { ...q, change: q.price / prior - 1 });
   }
   const minute = Math.floor(Date.now() / 60000) * 60000;
   const rows: Quote[] = [];

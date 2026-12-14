@@ -20,6 +20,7 @@ import { sessionLabel } from "@/lib/stream-hub";
 import { streamSourceOf, useStreamPrice } from "@/lib/use-stream-price";
 import { READING_WORDS, bigWords, bucketReadings, bucketsOf, volumeSoFarFor, dayRangeLabel, headerFigures, headerLead, shareUrl, type HeaderBar, type ReadingId } from "@/lib/ticker-header";
 import { tickerHeaderResults } from "@/lib/ticker-header-results";
+import { changeText, isTreasuryYield } from "@/lib/yield-change";
 
 type Kind = "equity" | "crypto" | "fx" | "futures";
 type Market = { id: string; symbol: string; name: string; kind: Kind; feed?: string };
@@ -108,8 +109,8 @@ export function TickerPrice({ market, fallback, change, lastClose }: { market: M
     <div className="text-right">
       <p className="font-mono text-2xl">
         <LiveQuote id={streamId} kind={market.kind} fallback={fallback} flash liveAge />
-        <span className={`ml-2 text-sm ${(change ?? 0) >= 0 ? "text-up" : "text-down"}`} title="Change from the previous session's close (a coin: from 24 hours ago).">
-          {fallback.price != null && change != null && Number.isFinite(change) ? pctTxt(change) : DASH}
+        <span className={`ml-2 text-sm ${(change ?? 0) >= 0 ? "text-up" : "text-down"}`} title={isTreasuryYield(market.id) ? "Change in the yield from the previous session's close, in basis points (0.01 percentage point)." : "Change from the previous session's close (a coin: from 24 hours ago)."}>
+          {fallback.price != null && change != null && Number.isFinite(change) ? changeText(market.id, fallback.price, change, (x) => pctTxt(x)) : DASH}
         </span>
       </p>
       {/* Which source the price came from and whether the other live sources agree (feeds round 4, price-consensus.ts). */}
@@ -211,7 +212,8 @@ export function TickerStrip({ market, bars, meta, livePrice, liveAt, profile, co
   // A currency pair has no traded volume on these feeds: no tile, rather than "0 today · usual: 0 a day" (dataaudit M26).
   if (market.kind !== "fx" && (f.volVsAvg != null || f.volume != null) && ((f.volume ?? 0) > 0 || (f.avgVolume30 ?? 0) > 0))
     cells.push(<Cell key="vol" label={soFar ? "Volume vs usual, so far today" : "Volume vs usual"} hover={READING_WORDS.volume.hover + (soFar ? " The session is still running, so today's volume is only part of a day and this reads low until the close; the tested volume reading is left out until the day is complete." : "")} value={f.volVsAvg != null ? `${f.volVsAvg.toFixed(2)}×` : DASH} note={`${bigWords(f.volume)} ${soFar ? "so far today" : "today"} · ${volNote}`} />);
-  if (f.ytd != null) cells.push(<Cell key="ytd" label="This year" hover="The change since the last close of last year." value={pctTxt(f.ytd, 1)} note="since Dec 31 close" />);
+  // A Treasury yield's change is in basis points of the yield, not a percent of it (dataaudit3 item 4).
+  if (f.ytd != null) cells.push(<Cell key="ytd" label="This year" hover={isTreasuryYield(market.id) ? "The change in the yield since the last close of last year, in basis points (0.01 percentage point)." : "The change since the last close of last year."} value={changeText(market.id, f.price, f.ytd, (x) => pctTxt(x, 1))} note="since Dec 31 close" />);
   if (isStock && capNow != null) cells.push(<Cell key="cap" label="Company value" hover="Market value: share price times shares. Nasdaq's figure on the stock list's build day, moved with the price since." value={money(capNow)} note={`Nasdaq ${dayTxt(profile?.capAt)}, moved with price`} />);
 
   const leadPart = (

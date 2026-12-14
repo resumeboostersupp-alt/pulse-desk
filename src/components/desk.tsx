@@ -45,6 +45,7 @@ import { GO_EVENT, type GoDetail } from "@/lib/go-event";
 import { JumpBar, jumpToHeading, jumpToId, loadSeenSections, SEEN_KEY } from "@/components/ui/page-sections";
 import { listBoard, loadBoard, loadBtcPulse, loadCatalysts, loadCompanyNews, loadContext, loadEvents, loadSeries, scanSetups, type BoardCard, type BtcPulse, type Catalyst, type CompanyNews, type ContextCard, type Headline, type Quote, type Series, type Setup } from "@/lib/market.functions";
 import { analyze, fmt, pct, pullbackMarketDown, type Signal } from "@/lib/signals";
+import { changeText, isTreasuryYield } from "@/lib/yield-change";
 import { isMarketOpen, lastClosedSession, newYorkNow, sessionsBetween, weekdaysBetween } from "@/lib/nyse-calendar";
 import { RUN_LIMIT_MIN } from "@/lib/health";
 import { HealthDot, HealthPanel } from "@/components/health-dot";
@@ -1112,9 +1113,13 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
       // (2026-12-07: AAPL showed −0.08% on Stocks and +1.04% on Live). Out of hours a streamed row keeps the poll's prior
       // close, so every row in the column is measured from the same close.
       const outOfHours = q.session === 2 || q.session === 3;
+      // A future's stream measures its change from the same session's last trade once the session has settled (CT=F
+      // read -0.17% on a +1.03% day): a future always keeps the poll's prior, which is the settlement before its session
+      // (dataaudit3 item 1, futures-prior.ts).
+      const future = feed.endsWith("=F");
       const polled = pollPrior.current.get(id);
-      if (outOfHours && polled) priorClose.current.set(id, polled);
-      else if (!outOfHours && q.change != null && q.change > -0.999) {
+      if ((outOfHours || future) && polled) priorClose.current.set(id, polled);
+      else if (!future && !outOfHours && q.change != null && q.change > -0.999) {
         const prev = q.price / (1 + q.change);
         if (Number.isFinite(prev) && prev > 0) priorClose.current.set(id, prev);
       }
@@ -2077,7 +2082,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                               <span className="text-right">
                                 <span className="block font-mono text-sm">{q.price ? fmt(q.price) : "—"}</span>
                                 <span className={`block font-mono text-xs ${toneOfText(q.price ? pct(q.change) : "")}`}>
-                                  {q.price ? pct(q.change) : ""}
+                                  {q.price ? changeText(q.id, q.price, q.change, pct) : ""}
                                 </span>
                               </span>
                             </button>
@@ -2185,7 +2190,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                           {series && series.id === selected.id && <p className="mt-1 font-mono text-xs text-muted">Price: <PriceAt asOf={board?.find((q) => q.id === selected.id)?.asOf ?? series.asOf} kind={selected.kind} symbol={selected.id} />{series.timezone ? ` · exchange time zone ${series.timezone}` : ""}{series.badPrints ? ` · ${series.badPrints} bad print${series.badPrints === 1 ? "" : "s"} left out of the history` : ""}{series.unconfirmed?.length ? <span className="text-primary" title="A move of more than 40% in a day with no split or dividend on record is held as unconfirmed until a second read of the source gives the same close."> · unconfirmed: {series.unconfirmed.map((u) => `${new Date(u.t).toISOString().slice(0, 10)} ${u.move > 0 ? "+" : ""}${Math.round(u.move * 100)}%`).join(", ")} (waiting for a second read to agree)</span> : null}</p>}
                           {relWindow && (
                             <p className="mt-1 font-mono text-xs text-muted">
-                              Over this window: {selected.symbol} {signedPct(relWindow.own)}, {benchName} {signedPct(relWindow.bench)}. A description, not a tested signal.
+                              Over this window: {selected.symbol} {isTreasuryYield(selected.id) ? changeText(selected.id, seriesHere?.bars.at(-1)?.c ?? null, relWindow.own, signedPct) : signedPct(relWindow.own)}, {benchName} {signedPct(relWindow.bench)}. A description, not a tested signal.
                             </p>
                           )}
                         </div>
@@ -2780,7 +2785,7 @@ function Today({
                 <span className="t-label block truncate">{item.label}</span>
                 <span className="mt-0.5 flex items-baseline justify-between gap-2 whitespace-nowrap">
                   <span className="num text-base font-semibold">{has ? fmt(item.quote!.price, item.quote!.price < 20 ? 4 : 2) : "–"}</span>
-                  <span className={`num text-xs ${!has ? "text-muted" : item.quote!.change >= 0 ? "text-up" : "text-down"}`}>{has ? <><span aria-hidden="true" className="text-[0.75em]">{arrowOf(item.quote!.change)} </span>{pct(item.quote!.change)}</> : "–"}</span>
+                  <span className={`num text-xs ${!has ? "text-muted" : item.quote!.change >= 0 ? "text-up" : "text-down"}`}>{has ? <><span aria-hidden="true" className="text-[0.75em]">{arrowOf(item.quote!.change)} </span>{changeText(item.quote!.id, item.quote!.price, item.quote!.change, pct)}</> : "–"}</span>
                 </span>
                 <DaySpark symbol={item.id === "DXY" ? "DX-Y.NYB" : item.id} w={72} h={16} />
                 <span className="block truncate text-xs text-muted" suppressHydrationWarning>{line}</span>
@@ -3564,7 +3569,7 @@ function PriceBook({
             if (!lead.counted) return null;
             const name = (quote: Quote) => (
               <button key={quote.id} type="button" onClick={() => onOpen(quote)} className="font-mono text-primary hover:underline">
-                {quote.symbol} <span className={toneOfText(pct(quote.change))}>{pct(quote.change)}</span>
+                {quote.symbol} <span className={toneOfText(pct(quote.change))}>{changeText(quote.id, quote.price, quote.change, pct)}</span>
               </button>
             );
             const join = (list: Quote[]) => list.map((quote, i) => <span key={quote.id}>{i ? ", " : ""}{name(quote)}</span>);
@@ -3699,7 +3704,7 @@ function PriceBook({
                           <span className="block text-[11px] text-muted md:hidden">5d {signedPct(t?.ret5)} · 20d {signedPct(t?.ret20)}</span>
                         )}
                       </td>
-                      <td className={`px-4 py-2 text-right font-mono ${quote.price > 0 && pct(quote.change) !== "0.00%" ? (quote.change > 0 ? "text-up" : "text-down") : "text-muted"}`}>{quote.price > 0 ? pct(quote.change) : "–"}</td>
+                      <td className={`px-4 py-2 text-right font-mono ${quote.price > 0 && pct(quote.change) !== "0.00%" ? (quote.change > 0 ? "text-up" : "text-down") : "text-muted"}`}>{quote.price > 0 ? changeText(quote.id, quote.price, quote.change, pct) : "–"}</td>
                       {showTrend && <td className={`hidden px-4 py-2 text-right font-mono md:table-cell ${toneOfText(signedPct(t?.ret5))}`}>{signedPct(t?.ret5)}</td>}
                       {showTrend && <td className={`hidden px-4 py-2 text-right font-mono md:table-cell ${toneOfText(signedPct(t?.ret20))}`}>{signedPct(t?.ret20)}{t?.from === "yahoo" ? <span className="ml-0.5 text-muted" title="From Yahoo Finance's daily closes: the scan does not cover this row">·</span> : null}</td>}
                       {showTrend && <td className="hidden whitespace-nowrap px-3 py-2 text-right font-mono text-xs text-muted xl:table-cell">{(() => { const d = nextEarnings(quote.symbol); return d ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : "–"; })()}</td>}

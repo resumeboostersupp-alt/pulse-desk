@@ -1,0 +1,101 @@
+{
+ "note": "Yahoo spark answers read 2026-12-14 ~01:40 UTC (Sunday evening ET): range=1d interval=1m (the board's poll) and range=10d interval=1d (daily bars). CT=F's session was over (ICE cotton reopens 21:00 ET); ZC=F and ES=F were trading.",
+ "poll": {
+  "ZC=F": {
+   "regularMarketPrice": 443.75,
+   "chartPreviousClose": 444.0,
+   "previousClose": 444.0,
+   "regularMarketTime": 1797212125
+  },
+  "ES=F": {
+   "regularMarketPrice": 7114.75,
+   "chartPreviousClose": 7068.75,
+   "previousClose": 7068.75,
+   "regularMarketTime": 1797212126
+  },
+  "CT=F": {
+   "regularMarketPrice": 92.23,
+   "chartPreviousClose": 92.39,
+   "previousClose": 92.39,
+   "regularMarketTime": 1797016799
+  },
+  "GC=F": {
+   "regularMarketPrice": 3741.6,
+   "chartPreviousClose": 3743.7,
+   "previousClose": 3743.7,
+   "regularMarketTime": 1797212127
+  }
+ },
+ "daily": {
+  "CT=F": {
+   "t": [
+    1796187600,
+    1796274000,
+    1796360400,
+    1796619600,
+    1796706000,
+    1796792400,
+    1796878800,
+    1796965200
+   ],
+   "c": [
+    86.34,
+    86.51,
+    87.1,
+    87.73,
+    87.71,
+    91.18,
+    91.29,
+    92.23
+   ]
+  },
+  "ES=F": {
+   "t": [
+    1796187600,
+    1796274000,
+    1796360400,
+    1796619600,
+    1796706000,
+    1796792400,
+    1796878800,
+    1796965200,
+    1797212313
+   ],
+   "c": [
+    7414.75,
+    7415.5,
+    7305.0,
+    7231.25,
+    7261.5,
+    7264.25,
+    7053.0,
+    7068.75,
+    7113.25
+   ]
+  },
+  "ZC=F": {
+   "t": [
+    1796187600,
+    1796274000,
+    1796360400,
+    1796619600,
+    1796706000,
+    1796792400,
+    1796878800,
+    1796965200,
+    1797212310
+   ],
+   "c": [
+    449.0,
+    450.0,
+    444.5,
+    443.25,
+    437.0,
+    439.25,
+    431.75,
+    427.25,
+    444.0
+   ]
+  }
+ }
+}

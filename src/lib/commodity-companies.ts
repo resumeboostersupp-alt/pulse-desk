@@ -16,6 +16,7 @@
 
 import { COMMODITY_COMPANIES, type CompanyGroup, type CompanyLink, type Purity, type Role } from "./commodity-companies-data.ts";
 import type { Level } from "./shortages.ts";
+import { rollDays } from "./futures-roll.ts";
 
 export const REGISTER_PRODUCERS = "2026-12-12-shortage-producers-forward";
 
@@ -96,14 +97,28 @@ export function sensitivity(moves: ReturnType<typeof pairedMoves>, window: numbe
   return { beta: r(beta, 3), se: r(se, 3), corr: r(corr, 3), partial: partial == null ? null : r(partial, 3), n, from: moves.days[moves.days.length - n], to: moves.days[moves.days.length - 1] };
 }
 
-/** `self`: the company IS the group's measuring series (dataaudit2 W3): it is not measured against itself. */
-export type SensRow = { long: Sens | null; short: Sens | null; last: number | null; lastDay: string | null; self?: true };
+/**
+ * `self`: the company IS the group's measuring series (dataaudit2 W3): it is not measured against itself.
+ * `rollDays`: how many of the futures series' roll days (futures-roll.ts) were left out of the moves, when any.
+ */
+export type SensRow = { long: Sens | null; short: Sens | null; last: number | null; lastDay: string | null; self?: true; rollDays?: number };
 
-export function sensRow(share: readonly DayClose[] | undefined, series: readonly DayClose[] | undefined, market: readonly DayClose[] | undefined): SensRow {
+/** The paired moves without the days on which the futures series moved to its next contract (dataaudit3 item 3). */
+export function withoutRollDays(moves: ReturnType<typeof pairedMoves>, seriesSymbol: string | null | undefined): { moves: ReturnType<typeof pairedMoves>; dropped: number } {
+  if (!seriesSymbol || !seriesSymbol.endsWith("=F")) return { moves, dropped: 0 };
+  const drop = rollDays(seriesSymbol, moves.days, moves.b);
+  if (!drop.size) return { moves, dropped: 0 };
+  const keep = moves.days.map((d, i) => (drop.has(d) ? -1 : i)).filter((i) => i >= 0);
+  return { moves: { days: keep.map((i) => moves.days[i]), a: keep.map((i) => moves.a[i]), b: keep.map((i) => moves.b[i]), m: keep.map((i) => moves.m[i]) }, dropped: drop.size };
+}
+
+export function sensRow(share: readonly DayClose[] | undefined, series: readonly DayClose[] | undefined, market: readonly DayClose[] | undefined, seriesSymbol?: string | null): SensRow {
   const lastBar = share?.length ? share[share.length - 1] : null;
   if (!share?.length || !series?.length || !market?.length) return { long: null, short: null, last: lastBar?.c ?? null, lastDay: lastBar?.d ?? null };
-  const moves = pairedMoves(share, series, market);
-  return { long: sensitivity(moves, WINDOW_LONG), short: sensitivity(moves, WINDOW_SHORT), last: lastBar?.c ?? null, lastDay: lastBar?.d ?? null };
+  const { moves, dropped } = withoutRollDays(pairedMoves(share, series, market), seriesSymbol);
+  const row: SensRow = { long: sensitivity(moves, WINDOW_LONG), short: sensitivity(moves, WINDOW_SHORT), last: lastBar?.c ?? null, lastDay: lastBar?.d ?? null };
+  if (dropped) row.rollDays = dropped;
+  return row;
 }
 
 // ------------------------------------------------------------------ the rank

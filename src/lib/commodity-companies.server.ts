@@ -64,7 +64,8 @@ export function buildSensData(closes: ReadonlyMap<string, Close[]>, groups: read
         sens[g.id][l.ticker] = { long: null, short: null, last: lastBar?.c ?? null, lastDay: lastBar?.d ?? null, self: true };
         continue;
       }
-      sens[g.id][l.ticker] = sensRow(days.get(l.ticker), series, market);
+      // Roll days of a futures series are left out (dataaudit3 item 3; futures-roll.ts).
+      sens[g.id][l.ticker] = sensRow(days.get(l.ticker), series, market, g.series.symbol);
     }
   }
   const cal = (market ?? []).map((x) => x.d).slice(-PANEL_SESSIONS);

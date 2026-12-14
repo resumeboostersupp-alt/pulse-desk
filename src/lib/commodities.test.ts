@@ -50,11 +50,12 @@ test("spark: a year of daily closes per symbol, one per day, oldest first", () =
   assert.equal(parseSpark(null).size, 0);
 });
 
-test("curve symbols: listed months only, from this month on", () => {
-  assert.deepEqual(curveSymbols(def("CL"), NOW).map((s) => s.symbol), ["CLZ26.NYM", "CLF27.NYM", "CLG27.NYM", "CLH27.NYM", "CLJ27.NYM"]);
-  assert.deepEqual(curveSymbols(def("GC"), NOW).map((s) => s.symbol), ["GCZ26.CMX", "GCG27.CMX", "GCJ27.CMX", "GCM27.CMX", "GCQ27.CMX"]);
+test("curve symbols: listed months only, from this month on, none in delivery (dataaudit3 item 2)", () => {
+  // December is past its first notice day (the last business day of November) on 2026-12-06, so it is not the front.
+  assert.deepEqual(curveSymbols(def("CL"), NOW).map((s) => s.symbol), ["CLF27.NYM", "CLG27.NYM", "CLH27.NYM", "CLJ27.NYM", "CLK27.NYM"]);
+  assert.deepEqual(curveSymbols(def("GC"), NOW).map((s) => s.symbol), ["GCG27.CMX", "GCJ27.CMX", "GCM27.CMX", "GCQ27.CMX", "GCV27.CMX"]);
   assert.deepEqual(curveSymbols(def("ZS"), NOW).map((s) => s.symbol).slice(0, 3), ["ZSF27.CBT", "ZSH27.CBT", "ZSK27.CBT"]);
-  assert.equal(curveSymbols(def("KC"), NOW)[0].label, "Dec 2026");
+  assert.equal(curveSymbols(def("KC"), NOW)[0].label, "Mar 2027");
 });
 
 test("curve: the live answer drops expired months; front against next gives the shape", () => {
@@ -67,7 +68,8 @@ test("curve: the live answer drops expired months; front against next gives the 
   assert.equal(cl.shape, "backwardation");
   assert.ok(Math.abs(cl.frontToNext! - (82.05 / 83.15 - 1)) < 1e-4);
   const gc = buildCurve(def("GC"), a, NOW)!;
-  assert.deepEqual(gc.points.map((p) => p.symbol), ["GCZ26.CMX", "GCG27.CMX", "GCJ27.CMX"]);
+  // December gold (in delivery since late November) answered but is not the front (dataaudit3 item 2).
+  assert.deepEqual(gc.points.map((p) => p.symbol), ["GCG27.CMX", "GCJ27.CMX"]);
   assert.equal(gc.shape, "contango");
   assert.equal(buildCurve(def("PA"), a, NOW), null, "one month alone is not a curve");
   // A month whose last price is a week older than the rest is left out.
