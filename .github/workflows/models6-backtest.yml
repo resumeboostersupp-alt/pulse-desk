@@ -1,0 +1,58 @@
+name: models6 backtests
+
+# Registered history tests of the models6 round (research/register.json; research/models6-weakness-audit.md), run in
+# GitHub Actions, never on the builders' Mac. The data is the builders' cached daily charts, exported once with a
+# content hash to the branch builder/models6-data, encrypted with the repository's CRON_SECRET (the cache is for the
+# site's own tests and is not ours to republish). This job asks no market-data host. What it runs is listed in
+# scripts/models6-actions.sh (one registered scorer per line, each run once); the outputs are kept as an artifact and
+# printed, never committed by the job.
+on:
+  push:
+    branches: ["builder/models6-run"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: models6-backtest
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Fetch and check the encrypted cache
+        run: |
+          if [ -z "$CRON_SECRET" ]; then echo "CRON_SECRET is not set; cannot read the cache."; exit 1; fi
+          git fetch --depth 1 origin builder/models6-data
+          mkdir -p "$RUNNER_TEMP/m6" && cd "$RUNNER_TEMP/m6"
+          git -C "$GITHUB_WORKSPACE" archive FETCH_HEAD | tar x
+          printf 'models6-canary' > want.txt
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -in canary.enc -pass env:CRON_SECRET -out got.txt || { echo "The key does not open the canary: CRON_SECRET differs from the key the cache was sealed with."; exit 1; }
+          cmp want.txt got.txt
+          cat bundle.tar.enc.part-* > bundle.tar.enc
+          grep ' bundle.tar.enc$' SHA256SUMS | sha256sum -c -
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -in bundle.tar.enc -pass env:CRON_SECRET -out bundle.tar
+          grep -E ' (bundle.tar|cache.tar.xz|extras.tar.xz)$' SHA256SUMS > want.sums
+          tar xf bundle.tar
+          sha256sum -c want.sums
+          mkdir -p cache && tar xJf cache.tar.xz -C cache && tar xJf extras.tar.xz -C cache
+          ls cache | wc -l
+          echo "M6_CACHE=$RUNNER_TEMP/m6/cache" >> "$GITHUB_ENV"
+      - name: Run the registered scorers listed in scripts/models6-actions.sh
+        run: bash scripts/models6-actions.sh "$M6_CACHE" "$RUNNER_TEMP/m6/out"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: models6-results
+          path: ${{ runner.temp }}/m6/out
