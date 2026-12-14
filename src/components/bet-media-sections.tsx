@@ -246,7 +246,7 @@ export function SentimentSection({ reading }: { reading: CardReading | undefined
                   <td className="max-w-[12rem] truncate px-4 py-0.5" title={r.label}>{r.label}</td>
                   <td className={`px-2 py-0.5 text-right font-mono ${tone(r.hour)}`}>{points(r.hour)}</td>
                   <td className={`px-2 py-0.5 text-right font-mono ${tone(r.day)}`}>{points(r.day)}</td>
-                  <td className={`px-4 py-0.5 text-right font-mono ${tone(r.week)}`}>{points(r.week)}</td>
+                  <td className={`px-4 py-0.5 text-right font-mono ${tone(r.week)}`}>{r.week == null ? <span className="font-sans text-[11px] text-muted" title="The 7-day change needs a stored daily mark of this outcome from 5 to 9 days ago.">no mark a week ago</span> : points(r.week)}</td>
                 </tr>
               ))}
             </tbody>
