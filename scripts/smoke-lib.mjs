@@ -296,6 +296,7 @@ export function judgeLoad(rec) {
   for (const t of completenessFindings(rec)) add(soft, "incomplete", t);
   for (const t of judgeClicks(rec.clicks)) add(hard, "control", t);
   for (const d of rec.deadLinks ?? []) add(hard, "dead-link", `"${d.text}" → ${d.href}: ${d.why}`);
+  for (const t of layoutFindings(rec.layout)) add(soft, "layout", t);
   if (rec.firstContentMs == null && !rec.navError) add(soft, "slow", "no first content seen");
   else if (rec.firstContentMs > SLOW_FIRST_CONTENT_MS) add(soft, "slow", `first content after ${(rec.firstContentMs / 1000).toFixed(1)} s`);
   return { hard, soft };
@@ -449,4 +450,19 @@ export function buildMatches(served, expected) {
   const s = String(served ?? "").toLowerCase();
   const e = String(expected).toLowerCase();
   return s.length >= 7 && e.length >= 7 && (s.startsWith(e) || e.startsWith(s));
+}
+
+/**
+ * Layout findings from one load's LAYOUT read: the page scrolls sideways (more than 4 px past the width, naming what
+ * sticks out), or visible text drawn over other text (30% of the smaller box or more). Soft: a new check, read before
+ * it may turn a run red.
+ */
+export function layoutFindings(layout) {
+  if (!layout) return [];
+  const out = [];
+  const past = (layout.scrollWidth ?? 0) - (layout.width ?? 0);
+  if (past > 4) out.push(`the page scrolls sideways by ${past} px at ${layout.width} px wide${layout.overflow?.length ? `: ${layout.overflow.map((o) => `"${o.text}"`).slice(0, 3).join(", ")}` : ""}`);
+  else if (layout.overflow?.length) out.push(`text past the right edge at ${layout.width} px: ${layout.overflow.map((o) => `"${o.text}"`).slice(0, 3).join(", ")}`);
+  for (const o of (layout.overlaps ?? []).slice(0, 3)) out.push(`"${o.a}" and "${o.b}" are drawn over each other (${Math.round(o.share * 100)}% of the smaller)`);
+  return out;
 }

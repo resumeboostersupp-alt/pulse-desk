@@ -27,3 +27,4 @@ export function completenessFindings(rec: any): string[];
 export function completenessSummary(records: any[], previous?: any): { cells: number; empty: number; share: number; before: number | null; worst: any[]; pages: Record<string, { cells: number; empty: number; share: number }> };
 export function judgeClicks(clicks: any): string[];
 export function linkProblems(links: Array<{ href: string; text?: string }>, opts: { site: string; here: string; ids: string[]; resolveTab: (raw: string | null) => any; viewsOf: (tab: string) => any }): Array<{ href: string; text: string; why: string }>;
+export function layoutFindings(layout: { width: number; scrollWidth: number; overflow: { text: string; right: number }[]; overlaps: { a: string; b: string; share: number }[] } | null | undefined): string[];
