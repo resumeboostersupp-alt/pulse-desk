@@ -541,6 +541,9 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000, opts: {
               -- so their references, flags and picks could never be graded (picks were voided 30 days after the close).
               union all select venue, id, closes_at from bet_refs where closes_at > now() - interval '200 days'
               union all select venue, id, closes_at from bet_ref_flags where closes_at > now() - interval '200 days'
+              -- reach 2026-12-14: a bet a family member tracks by hand (tracked_bets, migration 0135) is owed a result too, so
+              -- its "settled" alert and My day line can say how it ended. Same queue and pace; no new grading step.
+              union all select venue, id, closes_at from tracked_bets where closes_at > now() - interval '200 days'
               -- bestbets 2026-12-12: every listing a written "Best bets right now" row names is owed a result too
               -- (both legs of a lock-in, and the other exchange's listing of a price saving), or the row could never be graded.
               union all select l.venue, l.id, e.due_at from estimates e
