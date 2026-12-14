@@ -5275,7 +5275,7 @@ function PortfolioPage({ now, onOpen }: { now: PortfolioNow | null | undefined; 
                     <td className="px-2 py-2 text-right text-muted">{money(fund.exit)}</td>
                     <td className="px-2 py-2 font-sans text-muted">{!fund.dip ? "–" : fund.dip.above && fund.dip.low ? "yes" : `no (${fund.dip.above ? "above" : "below"} its 200-session average, ${fund.dip.low ? "at" : "not at"} a ten-session low)`}</td>
                     {now.rules.map((rule) => (
-                      <td key={rule.id} className="px-2 py-2 text-right">{rule.weights[fund.symbol] ? pc(rule.weights[fund.symbol], 0) : <span className="text-muted">—</span>}</td>
+                      <td key={rule.id} className="px-2 py-2 text-right">{rule.weights[fund.symbol] ? pc(rule.weights[fund.symbol], 0) : <span className="text-muted" title="This rule holds none of this fund now">0%</span>}</td>
                     ))}
                   </tr>
                   );
@@ -5283,7 +5283,7 @@ function PortfolioPage({ now, onOpen }: { now: PortfolioNow | null | undefined; 
                 <tr className="border-t border-border">
                   <td className="px-4 py-2 font-sans" colSpan={9}>Cash</td>
                   {now.rules.map((rule) => (
-                    <td key={rule.id} className="px-2 py-2 text-right">{rule.cash > 0.005 ? pc(rule.cash, 0) : <span className="text-muted">—</span>}</td>
+                    <td key={rule.id} className="px-2 py-2 text-right">{rule.cash > 0.005 ? pc(rule.cash, 0) : <span className="text-muted" title="This rule holds no cash now">0%</span>}</td>
                   ))}
                 </tr>
                 <tr className="border-t border-border text-primary">
