@@ -143,3 +143,14 @@ test("topMovers splits risers and fallers and skips unpriced rows", async () => 
   assert.equal(m.up[0].change, 0.1);
   assert.equal(m.down[0].change, -0.2);
 });
+
+test("dataaudit2 W6: the 'Typical daily swing (ATR)' tile is the same Wilder ATR the chart's ATR pane draws", async () => {
+  const { atr } = await import("./indicators.ts");
+  // 60 sessions with a true range of 1, then 14 with a true range of 3, all closing at 100.
+  const rows = Array.from({ length: 74 }, (_, i) => ({ t: T0 + i * DAY, c: 100, h: i < 60 ? 100.5 : 101.5, l: i < 60 ? 99.5 : 98.5 }));
+  const s = rangeStats(rows)!;
+  const pane = atr(rows.map((r) => r.h), rows.map((r) => r.l), rows.map((r) => r.c), 14);
+  const want = (pane[pane.length - 1] as number) / 100;
+  assert.ok(Math.abs(s.atr! - want) < 1e-12, `tile ${s.atr} vs pane ${want} (the simple mean of the last 14 read 3.00%)`);
+  assert.ok(Math.abs(s.atr! - 0.0229) < 0.0005);
+});

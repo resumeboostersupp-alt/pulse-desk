@@ -5,6 +5,7 @@
 //
 //   node --experimental-strip-types --test src/lib/desk-figures.test.ts
 
+import { atr as wilderAtr } from "./indicators.ts";
 import { newYorkNow } from "./nyse-calendar.ts";
 
 export type DayBar = { t: number; c: number; h?: number; l?: number };
@@ -76,17 +77,15 @@ export function rangeStats(bars: readonly DayBar[], price: number | null = null,
   const high = Math.max(hi.c, last);
   const low = Math.min(lo.c, last);
   const vs = (n: number) => (closes.length >= n ? last / mean(closes.slice(-n)) - 1 : null);
+  // Wilder's ATR over 14 sessions, the same as the chart's ATR pane and the f1 feature (dataaudit2 W6: the tile was a
+  // plain mean of the last 14 true ranges and read 3.00% where the pane drew 2.29%). A bar with no usable high or low
+  // stands at its close, as before.
   let atr: number | null = null;
   if (rows.length >= 15) {
-    const tr: number[] = [];
-    for (let i = rows.length - 14; i < rows.length; i++) {
-      const bar = rows[i];
-      const prev = rows[i - 1].c;
-      const h = ok(bar.h) && bar.h >= bar.c ? bar.h : bar.c;
-      const l = ok(bar.l) && bar.l > 0 && bar.l <= bar.c ? bar.l : bar.c;
-      tr.push(Math.max(h - l, Math.abs(h - prev), Math.abs(l - prev)));
-    }
-    const a = mean(tr) / closes[closes.length - 1];
+    const highs = rows.map((bar) => (ok(bar.h) && bar.h >= bar.c ? bar.h : bar.c));
+    const lows = rows.map((bar) => (ok(bar.l) && bar.l > 0 && bar.l <= bar.c ? bar.l : bar.c));
+    const series = wilderAtr(highs, lows, rows.map((bar) => bar.c), 14);
+    const a = (series[series.length - 1] ?? NaN) / closes[closes.length - 1];
     atr = ok(a) && a > 0 ? a : null;
   }
   return {
