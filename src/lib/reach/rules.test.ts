@@ -157,3 +157,10 @@ test("bet line: the held side's price, its change since the last daily mark, and
   assert.equal(betLine({ side: "no", paid: null, contracts: null }, null, null, null).state, "void");
   assert.equal(betLine({ side: "yes", paid: null, contracts: null }, null, null, undefined).state, "unknown");
 });
+
+test("tracked bets join the bets-grade job's queue, so a bet a person tracks gets a result (no new grading step)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../bets.server.ts", import.meta.url), "utf8");
+  const queue = src.slice(src.indexOf("export async function gradeBets"), src.indexOf("if (!due.length) return \"no closed bets to grade\""));
+  assert.ok(queue.includes("union all select venue, id, closes_at from tracked_bets where closes_at > now() - interval '200 days'"));
+});
