@@ -21,6 +21,7 @@ import { Status } from "@/components/ui/status";
 import { closesText } from "@/components/ui/bet-format";
 import { MediaSection, ReadingChip, SentimentSection } from "@/components/bet-media-sections";
 import { FEW_SOURCES, coverageChipText, coverageWords, gameWhenText } from "@/lib/plain/say-b";
+import { betHeadline, perDollar } from "@/lib/plain/bet-line";
 import { ViewChip } from "@/components/bet-outside-view";
 import { SORT_WORD, VIEW_SORTS, type ViewRow, type ViewSort } from "@/lib/bet-outside/view-board";
 import { OUTSIDE_VIEW_TESTS } from "@/lib/bet-outside/outside-view";
@@ -113,6 +114,11 @@ function Card({ card, paths, reading, onEdge, showVenue }: { card: EventCard; pa
             card.title
           )}
         </h3>
+        {p ? (
+          <p className="mt-1 text-sm leading-snug text-fg/90" suppressHydrationWarning>
+            {betHeadline(p, { exclusive: card.exclusive, when: lower(gameWhenText(card.venue, card.eventId, card.closesAt, Date.now()) ?? closesText(card.closesAt)) })}
+          </p>
+        ) : null}
         {reading && (
           <p className="mt-1.5 flex flex-wrap items-center gap-1.5">
             <ReadingChip reading={reading} />
@@ -150,6 +156,7 @@ function Card({ card, paths, reading, onEdge, showVenue }: { card: EventCard; pa
                 {p.breakEven != null ? (
                   <>
                     Costs {cents1(p.ask)} plus a {cents1(p.fee)} fee on {VENUE[card.venue]}: it pays only if its true chance is above <span className="text-fg">{pct(p.breakEven)}</span>.
+                    {perDollar(p.ask, p.fee) ? <span className="block text-fg/80">{perDollar(p.ask, p.fee)}</span> : null}
                     {p.best ? (p.best.venue !== card.venue ? <> Cheaper on {VENUE[p.best.venue]}: {cents1(p.best.cost)} with its fee ({VENUE[p.best.other.venue]} {cents1(p.best.other.cost)}); read both exchanges' rules first.</> : <> {otherVenue} asks {cents1(p.best.other.cost)} with its fee, more than here.</>) : null}
                   </>
                 ) : (
