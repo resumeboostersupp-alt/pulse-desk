@@ -27,7 +27,7 @@ import { politeFetch } from "./polite-fetch.ts";
 import { claimRun, finishRun, holderName } from "./run-lock.ts";
 import {
   COMMODITIES, EMPTY_RUN_STOP, FIELDS, HARD_STOP, STOP_SHARE, HISTORY_TRIES, INDEX_WANTED, LANES, MAX_FUNDS_A_MONTH, MAX_INDEXES, MAX_ROWS, MAX_SYMBOLS, MS_HOST, MS_LABEL, MS_LICENCE, PACE_PAUSE_MS, PLANS, REFUSAL_PAUSE_MS, REQUEST_GAP_MS, SAMPLE_DAYS, SAMPLE_TICKERS, STEPS, WORLD_BONDS,
-  accuracyTable, askForms, liveText, msLabel, MS_UNCHECKED, parseIntraday, type MsIntradayBar, benchmarkNames, capsFor, dayCapFor, laneDayFor, paceOf, requestsFor, cleanSymbol, compareTicker, costFromDrop, errorCodeOf, findMarketstackKey, gate, judge, keyLine, laneDayCap, liveVerdict, mergeState, newestStamp, miscRows, newState, olderBars, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, shapeOf, planBudget, progressText, rankQueue, refusalOf, sampleKey, settleCost, splitAdjusted, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
+  accuracyTable, askForms, liveText, msLabel, MS_UNCHECKED, flatRow, parseIntraday, type MsIntradayBar, benchmarkNames, capsFor, dayCapFor, laneDayFor, paceOf, requestsFor, cleanSymbol, compareTicker, costFromDrop, errorCodeOf, findMarketstackKey, gate, judge, keyLine, laneDayCap, liveVerdict, mergeState, newestStamp, miscRows, newState, olderBars, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, shapeOf, planBudget, progressText, rankQueue, refusalOf, sampleKey, settleCost, splitAdjusted, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
   type Accuracy, type Bar, type DirExchange, type Budget, type Caps, type CostModel, type Dividend, type Endpoint, type Field, type LaneId, type OtherSeries, type Pace, type Pack, type PlanId, type QueueSeed, type Shown, type Split, type State, type StepId, type TickerCheck,
 } from "./marketstack.ts";
 
@@ -767,6 +767,11 @@ async function stepMisc(c: Ctx, until: number): Promise<string | null> {
     return n > 0;
   };
   await item("index-list", month, "indexlist", urls.indexList(), "index-list", "all");
+  // stocks6: the plan's other reference lists, once a month each (one request each; the fund list counts 20).
+  await item("currencies", month, "currencies", urls.currencies(), "currencies", "all");
+  await item("timezones", month, "timezones", urls.timezones(), "timezones", "all");
+  await item("bond-list", month, "bondlist", urls.bondList(), "bond-list", "all");
+  await item("etf-list", month, "etflist", urls.etfList(), "etf-list", "all");
   const [list] = await sql<{ body: unknown }>`select body from marketstack_misc where kind = 'index-list' and id = 'all' order by day desc limit 1`;
   const names = list ? benchmarkNames({ data: asJson<unknown>(list.body) }).filter((n) => INDEX_WANTED.test(n)).slice(0, MAX_INDEXES) : [];
   for (const n of names) await item(`index:${n}`, today, "indexinfo", urls.indexInfo(n), "index", n);
@@ -1107,7 +1112,17 @@ export async function probeMarketstackLive(sql: Sql, deps: MsDeps = {}): Promise
   return live;
 }
 // ---------------------------------------------------------------- the plan's live parts, on a page's request (stocks6)
-export type MsLive = { shown: boolean; why: string | null; price: number | null; at: string | null; interval: "1min" | "15min" | null; text: string | null; source: typeof MS_LABEL_LIVE };
+export type MsLive = { shown: boolean; why: string | null; price: number | null; at: string | null; interval: "1min" | "15min" | null; text: string | null; source: typeof MS_LABEL_LIVE; /** The real-time price endpoint's own answer (stockprice), with its trade time; `behind` when over an hour older than the bar. */ realtime?: { price: number; at: string | null; behind?: boolean } | null };
+/** The real-time endpoint's answer: its price and newest time stamp, or null. */
+export function parseStockPrice(json: unknown): { price: number; at: string | null } | null {
+  const data = (json as { data?: unknown } | null)?.data;
+  const row = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | undefined;
+  if (!row || typeof row !== "object") return null;
+  const raw = row.price ?? row.last ?? row.trade_price;
+  const price = typeof raw === "number" ? raw : typeof raw === "string" ? Number(raw) : NaN;
+  if (!Number.isFinite(price) || price <= 0) return null;
+  return { price, at: newestStamp({ data: row }) };
+}
 export const MS_LABEL_LIVE = "Marketstack, intraday";
 const LIVE_KEEP_MS = 10 * 60_000;
 const ONE_MIN_KEY = "marketstack-live-1min";
@@ -1158,7 +1173,14 @@ export async function marketstackLive(sql: Sql, symbol: string, deps: MsDeps = {
     await saveState(sql, c.s, now);
     if (got.kind !== "ok") return none(`Marketstack's latest price was not read: ${stopText(got)}`);
     const bar = parseIntraday(got.json).at(-1);
-    const out: MsLive = bar ? { shown: true, why: null, price: bar.c, at: new Date(bar.t).toISOString(), interval, text: `${liveText({ at: bar.t, interval, now })}${gateNow.checked ? "" : "; not yet cross-checked"}`, source: MS_LABEL_LIVE } : none("Marketstack had no intraday bar for this symbol");
+    // The plan's real-time price endpoint too (one more unit), shown beside the bar with its own trade time.
+    const rt = await ask(c, "stockprice", "live", urls.stockPrice(toMs(sym)), 1);
+    await saveState(sql, c.s, now);
+    const rt0 = rt.kind === "ok" ? parseStockPrice(rt.json) : null;
+    // The probe of 2026-12-12 found this endpoint seven months stale and that of 12-14 two hours behind the close: a
+    // real-time price more than an hour older than the intraday bar is marked so on the page, never passed off as newer.
+    const realtime = rt0 ? { ...rt0, behind: Boolean(bar && rt0.at && bar.t - Date.parse(rt0.at) > 3_600_000) } : null;
+    const out: MsLive = bar ? { shown: true, why: null, price: bar.c, at: new Date(bar.t).toISOString(), interval, text: `${liveText({ at: bar.t, interval, now })}${gateNow.checked ? "" : "; not yet cross-checked"}`, source: MS_LABEL_LIVE, realtime } : realtime ? { shown: true, why: null, price: realtime.price, at: realtime.at, interval: null, text: `Marketstack, real-time price${realtime.at ? ` of ${realtime.at.slice(0, 16).replace("T", " ")} UTC` : ""}${gateNow.checked ? "" : "; not yet cross-checked"}`, source: MS_LABEL_LIVE, realtime } : none("Marketstack had no intraday bar for this symbol");
     await keep(sql, key, out);
     return out;
   } catch {
@@ -1190,6 +1212,98 @@ export async function marketstackDayBars(sql: Sql, symbol: string, day: string, 
   } catch {
     return { shown: false, why: "Marketstack's intraday bars could not be read", bars: [] };
   }
+}
+
+const flatOrNull = (r: unknown) => (r && typeof r === "object" ? flatRow(r) : null);
+/**
+ * One listing's company facts from Marketstack's ticker information (stocks6), kept 30 days in marketstack_misc
+ * (kind "ticker-info"); one unit of the live lane when asked. Never throws.
+ */
+export async function marketstackTickerInfo(sql: Sql, symbol: string, deps: MsDeps = {}): Promise<{ day: string | null; info: Record<string, string> | null; why: string | null }> {
+  try {
+    const sym = toMs(symbol);
+    if (!cleanSymbol(sym)) return { day: null, info: null, why: "not a plain symbol" };
+    const now = (deps.now ?? Date.now)();
+    const [row] = await sql<{ day: string; body: unknown }>`select day::text as day, body from marketstack_misc where kind = 'ticker-info' and id = ${sym} order by day desc limit 1`.catch(() => []);
+    if (row && now - Date.parse(`${String(row.day).slice(0, 10)}T00:00:00Z`) < 30 * 86_400_000) return { day: String(row.day).slice(0, 10), info: flatOrNull(asJson<unknown[]>(row.body)[0]), why: null };
+    const c = await liveCtx(sql, deps);
+    if (!c) return { day: row ? String(row.day).slice(0, 10) : null, info: row ? flatOrNull(asJson<unknown[]>(row.body)[0]) : null, why: "Marketstack is switched off" };
+    const got = await ask(c, "tickerinfo", "live", urls.tickerInfo(sym), 1);
+    await saveState(sql, c.s, now);
+    if (got.kind !== "ok") return { day: row ? String(row.day).slice(0, 10) : null, info: row ? flatOrNull(asJson<unknown[]>(row.body)[0]) : null, why: stopText(got) };
+    const n = await storeMisc(sql, "ticker-info", sym, dayOf(now), got.json);
+    const rows = miscRows(got.json);
+    return { day: dayOf(now), info: n ? flatOrNull(rows[0]) : null, why: n ? null : "Marketstack holds no ticker information for this listing" };
+  } catch {
+    return { day: null, info: null, why: "could not be read" };
+  }
+}
+
+/** Every Marketstack figure the site holds for one listing (the stock page's "Marketstack facts"). Store only, except the ticker information on its first read. */
+export async function marketstackFacts(sql: Sql, symbol: string, deps: MsDeps = {}) {
+  const sym = toMs(symbol);
+  const [splits, dividends, closes, info, holdings] = await Promise.all([
+    marketstackSplits(sql, sym).catch(() => null),
+    marketstackDividends(sql, sym).catch(() => null),
+    sql<{ n: number; first: string | null; last: string | null }>`select count(*)::int as n, min(day)::text as first, max(day)::text as last from marketstack_eod where symbol = ${sym}`.catch(() => [{ n: 0, first: null, last: null }]),
+    marketstackTickerInfo(sql, sym, deps),
+    sql<{ day: string; body: unknown }>`select day::text as day, body from marketstack_misc where kind = 'etf-holdings' and id = ${symbol.toUpperCase()} order by day desc limit 1`.catch(() => []),
+  ]);
+  const g = await shownFor(sql, "close");
+  const [q] = await sql<{ hist_status: string; eod_day: string | null }>`select hist_status, eod_day::text as eod_day from marketstack_queue where symbol = ${sym}`.catch(() => []);
+  const h = holdings[0] ? (asJson<Array<{ basics?: unknown; holdings?: unknown[] }>>(holdings[0].body)[0] ?? null) : null;
+  return {
+    symbol: sym,
+    source: msLabel(g),
+    history: { stored: Number(closes[0]?.n ?? 0), first: closes[0]?.first?.slice(0, 10) ?? null, last: closes[0]?.last?.slice(0, 10) ?? null, status: q?.hist_status ?? null },
+    splits: splits && splits.shown ? { source: splits.source, rows: splits.rows.slice(0, 12) } : { source: splits?.source ?? MS_LABEL, rows: [], why: splits?.why ?? null },
+    dividends: dividends && dividends.shown ? { source: dividends.source, rows: dividends.rows.slice(0, 12) } : { source: dividends?.source ?? MS_LABEL, rows: [], why: dividends?.why ?? null },
+    info,
+    holdings: h ? { day: String(holdings[0].day).slice(0, 10), rows: (h.holdings ?? []).slice(0, 25).map((r) => flatRow(r)) } : null,
+  };
+}
+
+/** The Sources page's Marketstack view: each endpoint, its store's newest read and row count, and where it is shown. Store only. */
+export async function marketstackCoverage(sql: Sql) {
+  const { COVERAGE } = await import("./marketstack.ts");
+  const one = async (q: Promise<Array<{ n: number; at: string | null }>>) => (await q.catch(() => [{ n: 0, at: null }]))[0] ?? { n: 0, at: null };
+  const misc = async (kind: string) => one(sql<{ n: number; at: string | null }>`select count(*)::int as n, max(read_at)::text as at from marketstack_misc where kind = ${kind}`);
+  const counts: Record<string, { n: number; at: string | null }> = {
+    eod: await one(sql<{ n: number; at: string | null }>`select count(*)::int as n, max(read_at)::text as at from marketstack_eod`),
+    splits: await one(sql<{ n: number; at: string | null }>`select count(*)::int as n, null::text as at from marketstack_splits`),
+    dividends: await one(sql<{ n: number; at: string | null }>`select count(*)::int as n, null::text as at from marketstack_dividends`),
+    tickerslist: await one(sql<{ n: number; at: string | null }>`select count(*)::int as n, max(last_seen)::text as at from marketstack_tickers`),
+    exchanges: await one(sql<{ n: number; at: string | null }>`select count(*)::int as n, max(seen_at)::text as at from marketstack_exchanges`),
+    intraday: await one(sql<{ n: number; at: string | null }>`select count(*)::int as n, max(at)::text as at from kv where key like 'ms-live:%' or key like 'ms-15m:%'`),
+    tickerinfo: await misc("ticker-info"),
+    currencies: await misc("currencies"),
+    timezones: await misc("timezones"),
+    indexlist: await misc("index-list"),
+    indexinfo: await misc("index"),
+    bondlist: await misc("bond-list"),
+    bond: await misc("bond"),
+    commodities: await misc("commodity"),
+    commoditieshistory: await misc("commodity-history"),
+    etflist: await misc("etf-list"),
+    etfholdings: await misc("etf-holdings"),
+  };
+  counts.stockprice = counts.intraday;
+  const s = await readState(sql).catch(() => null);
+  const [close, split, dividend] = await Promise.all((["close", "split", "dividend"] as const).map((f) => shownFor(sql, f)));
+  return {
+    rows: COVERAGE.map((c) => ({ ...c, stored: counts[c.endpoint]?.n ?? 0, lastRead: counts[c.endpoint]?.at ?? null, notOnPlan: Boolean(s?.restricted?.[c.endpoint]) || c.endpoint === "edgar" })),
+    gates: { close: msLabel(close), split: msLabel(split), dividend: msLabel(dividend) },
+  };
+}
+
+/** The stored reference lists for the Sources page and the index and futures pages: indexes, bonds, commodities, currencies, time zones, funds, exchanges. Store only. */
+export async function marketstackReference(sql: Sql) {
+  const latest = async (kind: string) => (await sql<{ id: string; day: string; body: unknown }>`select distinct on (id) id, day::text as day, body from marketstack_misc where kind = ${kind} order by id, day desc`.catch(() => [])).map((r) => ({ id: r.id, day: String(r.day).slice(0, 10), rows: asJson<unknown[]>(r.body).slice(0, 400).map((x) => flatRow(x)) }));
+  const [indexes, bonds, commodities, currencies, timezones, funds, exchanges] = await Promise.all([
+    latest("index"), latest("bond"), latest("commodity"), latest("currencies"), latest("timezones"), latest("etf-list"),
+    sql<{ mic: string; name: string; acronym: string | null; country: string | null; city: string | null; website: string | null }>`select mic, name, acronym, country, city, website from marketstack_exchanges order by country, name`.then((rows) => rows.map((r) => flatRow({ ...r }))).catch(() => [] as Array<Record<string, string>>),
+  ]);
+  return { source: MS_UNCHECKED, indexes, bonds, commodities, currencies: currencies[0] ?? null, timezones: timezones[0] ?? null, funds: funds[0] ? { day: funds[0].day, n: funds[0].rows.length, rows: funds[0].rows.slice(0, 300) } : null, exchanges };
 }
 
 export async function readProbeLive(sql: Sql): Promise<LiveProbe | null> {
@@ -1329,9 +1443,10 @@ export async function marketstackSplits(sql: Sql, symbol: string, opts: { resear
   return loaded(await shownFor(sql, "split"), opts.research, async () => (await sql<{ day: string; factor: number; ratio: string }>`select day::text as day, factor, ratio from marketstack_splits where symbol = ${sym} order by day desc`).map((r) => ({ day: String(r.day).slice(0, 10), factor: Number(r.factor), ratio: r.ratio })));
 }
 /** The newest stored body of a later tab's store: kind 'index', 'bond', 'commodity', 'commodity-history' or 'etf-holdings'. Research until its tab has a comparison of its own. */
-export async function marketstackMisc(sql: Sql, kind: string, id: string): Promise<{ source: typeof MS_LABEL; shown: false; why: string; day: string | null; body: unknown }> {
+export async function marketstackMisc(sql: Sql, kind: string, id: string): Promise<{ source: string; shown: boolean; why: string; day: string | null; body: unknown }> {
   const [row] = await sql<{ day: string; body: unknown }>`select day::text as day, body from marketstack_misc where kind = ${kind} and id = ${id} order by day desc limit 1`.catch(() => []);
-  return { source: MS_LABEL, shown: false, why: "kept for a later tab: not compared with a second source yet", day: row ? String(row.day).slice(0, 10) : null, body: row ? asJson<unknown>(row.body) : null };
+  // Owner 2026-12-14: shown, labelled, though no second source has been compared with it.
+  return { source: MS_UNCHECKED, shown: true, why: "not compared with a second source yet", day: row ? String(row.day).slice(0, 10) : null, body: row ? asJson<unknown>(row.body) : null };
 }
 /**
  * The price check's third source for a US stock when the market is closed: Marketstack's stored close for the last

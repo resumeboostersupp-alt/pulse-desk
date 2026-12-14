@@ -94,7 +94,7 @@ export function capsFor(plan: string | null | undefined): Caps {
 
 // ------------------------------------------------------------------ what a request costs
 export type CostModel = "symbol" | "request";
-export type Endpoint = "eod" | "splits" | "dividends" | "tickerslist" | "exchanges" | "indexlist" | "indexinfo" | "bondlist" | "bond" | "commodities" | "commoditieshistory" | "etflist" | "etfholdings" | "stockprice" | "intraday" | "edgar";
+export type Endpoint = "eod" | "splits" | "dividends" | "tickerslist" | "exchanges" | "indexlist" | "indexinfo" | "bondlist" | "bond" | "commodities" | "commoditieshistory" | "etflist" | "etfholdings" | "stockprice" | "intraday" | "edgar" | "currencies" | "timezones" | "tickerinfo";
 export const ETF_MULTIPLIER = 20;
 export const MAX_SYMBOLS = 100;
 export const MAX_ROWS = 1000;
@@ -406,7 +406,58 @@ export const urls = {
   /** One session's 15-minute bars, oldest first (the 1-day chart's fallback). */
   intradayDay: (symbol: string, day: string) => `${MS_BASE}/intraday?symbols=${syms([symbol])}&${q({ interval: "15min", date_from: day, date_to: day, limit: 200, sort: "ASC" })}`,
   edgarCik: (name: string) => `${MS_BASE}/cik_code?${q({ company_name: name })}`,
+  // stocks6 (owner 2026-12-14, "I wanna see every ... thing"): the rest of the plan's reference endpoints.
+  currencies: () => `${MS_BASE}/currencies?${q({ limit: MAX_ROWS })}`,
+  timezones: () => `${MS_BASE}/timezones?${q({ limit: MAX_ROWS })}`,
+  etfList: () => `${MS_BASE}/etflist?${q({ limit: MAX_ROWS })}`,
+  tickerInfo: (ticker: string) => `${MS_BASE}/tickerinfo?${q({ ticker })}`,
 } as const;
+/**
+ * Every endpoint of Marketstack's version 2 (its documentation, read 2026-12-12 for research/marketstack-terms.md), what
+ * the site does with it and where it is shown (stocks6, owner 2026-12-14). `store`: the table and kind it lands in.
+ * The Sources page's Marketstack view lists these rows with each store's last read and row count.
+ */
+/** A provider row made plain for a page: text values only, nested objects flattened one level ("country name"). */
+export type FlatRow = Record<string, string>;
+export function flatRow(row: unknown, max = 30): FlatRow {
+  const out: FlatRow = {};
+  let n = 0;
+  const add = (k: string, v: unknown) => {
+    if (n >= max || v == null || v === "") return;
+    if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") {
+      out[k.replace(/_/g, " ")] = String(v);
+      n++;
+    }
+  };
+  for (const [k, v] of Object.entries((row ?? {}) as Record<string, unknown>)) {
+    if (v && typeof v === "object" && !Array.isArray(v)) for (const [k2, v2] of Object.entries(v as Record<string, unknown>)) add(`${k} ${k2}`, v2);
+    else add(k, v);
+  }
+  return out;
+}
+export type Coverage = { endpoint: Endpoint; what: string; how: string; store: string; shown: string; href: string };
+export const COVERAGE: readonly Coverage[] = [
+  { endpoint: "eod", what: "End-of-day prices, 15 years", how: "daily for the most traded, in rotation for the rest, 15-year history for every listing in the work list", store: "marketstack_eod, marketstack_bars", shown: "every stock list (Stocks tab, every listing), stock pages (chart before Yahoo's first day; the whole chart where Yahoo has none)", href: "/?tab=equity" },
+  { endpoint: "intraday", what: "Intraday bars (1 and 15 minutes)", how: "on a page's request, kept ten minutes", store: "kv ms-live:<symbol>, ms-15m:<symbol>:<day>", shown: "stock pages (latest price line; the 1-day chart when Yahoo sends no bars)", href: "/?tab=markets&s=AAPL&k=equity" },
+  { endpoint: "stockprice", what: "Real-time price", how: "on a page's request with the intraday bar, kept ten minutes", store: "kv ms-live:<symbol>", shown: "stock pages (latest price line)", href: "/?tab=markets&s=AAPL&k=equity" },
+  { endpoint: "splits", what: "Splits", how: "with each listing's history", store: "marketstack_splits", shown: "stock pages (Marketstack facts: splits)", href: "/?tab=markets&s=AAPL&k=equity" },
+  { endpoint: "dividends", what: "Dividends with pay, record and declaration dates", how: "with each listing's history", store: "marketstack_dividends", shown: "Dividends tab (a row's drawer) and stock pages (Marketstack facts: dividends)", href: "/?tab=dividends" },
+  { endpoint: "tickerslist", what: "Ticker directory", how: "once a month, every page", store: "marketstack_tickers", shown: "Stocks tab (every listing: 87,000 from it), Sources (Marketstack view)", href: "/?tab=equity" },
+  { endpoint: "tickerinfo", what: "Ticker information (company, sector, address, website)", how: "on a stock page's request, kept 30 days", store: "marketstack_misc kind ticker-info", shown: "stock pages (Marketstack facts: company)", href: "/?tab=markets&s=AAPL&k=equity" },
+  { endpoint: "exchanges", what: "Exchanges", how: "once a month", store: "marketstack_exchanges", shown: "Sources (Marketstack view: exchanges)", href: "/?tab=sources#marketstack" },
+  { endpoint: "currencies", what: "Currencies", how: "once a month", store: "marketstack_misc kind currencies", shown: "Sources (Marketstack view: currencies)", href: "/?tab=sources#marketstack" },
+  { endpoint: "timezones", what: "Exchange time zones", how: "once a month", store: "marketstack_misc kind timezones", shown: "Sources (Marketstack view: time zones)", href: "/?tab=sources#marketstack" },
+  { endpoint: "indexlist", what: "Market index list", how: "once a month", store: "marketstack_misc kind index-list", shown: "Commodities tab (Marketstack: indexes, government bonds, commodities), Sources (Marketstack view: indexes)", href: "/?tab=commodities" },
+  { endpoint: "indexinfo", what: "Index levels (15 world indexes)", how: "once a day each", store: "marketstack_misc kind index", shown: "Commodities tab (Marketstack: indexes, government bonds, commodities), Sources (Marketstack view: indexes)", href: "/?tab=commodities" },
+  { endpoint: "bondlist", what: "Government bond list", how: "with the bond reads", store: "marketstack_misc kind bond", shown: "Commodities tab (Marketstack: indexes, government bonds, commodities), Sources (Marketstack view: bonds)", href: "/?tab=commodities" },
+  { endpoint: "bond", what: "Government bond yields (10 countries)", how: "once a day each", store: "marketstack_misc kind bond", shown: "Commodities tab (Marketstack: indexes, government bonds, commodities), Sources (Marketstack view: bonds)", href: "/?tab=commodities" },
+  { endpoint: "commodities", what: "Commodity prices (18)", how: "one a pass (the provider allows one a minute), each once a day", store: "marketstack_misc kind commodity", shown: "Commodities tab (Marketstack: indexes, government bonds, commodities), Sources (Marketstack view: commodities)", href: "/?tab=commodities" },
+  { endpoint: "commoditieshistory", what: "Commodity price history", how: "a year a request, once", store: "marketstack_misc kind commodity-history", shown: "Sources (Marketstack view: commodities, history rows)", href: "/?tab=sources#marketstack" },
+  { endpoint: "etflist", what: "Fund list", how: "once a month", store: "marketstack_misc kind etf-list", shown: "Sources (Marketstack view: funds)", href: "/?tab=sources#marketstack" },
+  { endpoint: "etfholdings", what: "Fund holdings", how: "the most traded funds, each once a month", store: "marketstack_misc kind etf-holdings", shown: "fund pages (Marketstack facts: holdings), Sources (Marketstack view: funds)", href: "/?tab=markets&s=SPY&k=equity" },
+  { endpoint: "edgar", what: "SEC EDGAR filings", how: "not asked: Marketstack answered 403 (Business plan only) on 2026-12-12", store: "none", shown: "Sources (Marketstack view: listed as not on this plan)", href: "/?tab=sources#marketstack" },
+];
+
 /** The key goes on last, by the server, in the one place a request is made. Nothing else ever holds the full address. */
 export const withKey = (url: string, key: string): string => `${url}${url.includes("?") ? "&" : "?"}access_key=${encodeURIComponent(key)}`;
 

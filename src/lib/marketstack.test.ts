@@ -573,13 +573,14 @@ test("the later tabs' stores: indexes and bonds once a day, one commodity a pass
   const first = await pass(sql, s, {}, { maxRequests: 150 });
   assert.match(first.note, /later tabs' stores: 13 read/);
   const paths = (list: typeof s.calls) => list.map((c) => c.path.replace("/v2/", ""));
-  assert.deepEqual(paths(s.calls).filter((p) => !["exchanges", "tickerslist"].includes(p)), ["indexlist", "indexinfo", ...Array.from({ length: 10 }, () => "bond"), "commodities", "etfholdings"]);
-  // 2 directory pages + 12 single requests + one commodity + one fund at 20.
-  assert.equal(await monthUsed(sql), 2 + 12 + 1 + 20);
+  assert.deepEqual(paths(s.calls).filter((p) => !["exchanges", "tickerslist"].includes(p)), ["indexlist", "currencies", "timezones", "bondlist", "etflist", "indexinfo", ...Array.from({ length: 10 }, () => "bond"), "commodities", "etfholdings"]);
+  // 2 directory pages + 12 single requests + one commodity + one fund at 20; stocks6: currencies, time zones and the
+  // bond list (one each) and the fund list (20), once a month (this stub answers them 404).
+  assert.equal(await monthUsed(sql), 2 + 12 + 1 + 20 + 3 + 20);
   assert.deepEqual((await sql<{ kind: string; n: number }>`select kind, count(*)::int as n from marketstack_misc group by kind order by kind`).map((r) => [r.kind, r.n]), [["bond", 9], ["commodity", 1], ["etf-holdings", 1], ["index", 1], ["index-list", 1]]);
   const { marketstackMisc } = await import("./marketstack.server.ts");
   const held = await marketstackMisc(sql, "etf-holdings", "SPY");
-  assert.deepEqual([held.shown, held.day], [false, "2026-12-10"], "kept under the day it was read, and not shown");
+  assert.deepEqual([held.shown, held.day, held.source], [true, "2026-12-10", "Marketstack, not yet cross-checked"], "kept under the day it was read, and shown labelled (owner 2026-12-14)");
   // Two minutes later, the same day: only the next commodity (one a minute at most); India's bond is not asked again.
   const second = stub(answer);
   await runMarketstack(sql, { until: NOW + 120_000 + 200_000, source: "test", maxRequests: 150, deps: depsOf(second, { now: () => NOW + 120_000 }) });

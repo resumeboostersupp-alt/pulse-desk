@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Every part of Marketstack on the site",
+    changes: [
+      { kind: "feature", text: "Sources has a Marketstack view: every part of the plan the site reads, when it was last read, how many rows are stored, and a link to where each is shown. It also lists Marketstack's exchanges, currencies, time zones and fund list." },
+      { kind: "feature", text: "Stock pages have a \"Marketstack facts\" section: the company details, how much daily history is stored, splits, dividends with their pay, record and declaration dates, and a fund's holdings." },
+      { kind: "feature", text: "The Commodities tab shows Marketstack's commodity prices, index levels and government bond yields, each with the day it was read." },
+      { kind: "feature", text: "A stock page's latest-price line also shows Marketstack's real-time price with its trade time." },
+      { kind: "data", text: "Marketstack closes, splits and dividends that are still being checked against Yahoo are now shown, labelled \"Marketstack, not yet cross-checked\". Before, they were hidden. A figure that failed the check stays hidden. Only checked closes are used in the site's own price check and graded tables." },
+      { kind: "data", text: "The Marketstack reader runs up to five times in a row while there is still request allowance left for the day. Before, it ran once per run, and GitHub skipped most of the scheduled runs. The monthly stop at 97,000 requests is unchanged." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Marketstack: the real-time and intraday parts in use, and its comparison finished",
     changes: [
       { kind: "fix", text: "Marketstack's check against Yahoo was judged on 140 tickers instead of 200. The sample was redrawn on every pass while more history was being stored, so newer tickers pushed out 60 that had already been compared. The sample now keeps the tickers it started with, and a verdict judged on too few tickers is judged again with no new requests. Its closes, dividends and splits appear on pages once each passes its bar. The bars are unchanged." },

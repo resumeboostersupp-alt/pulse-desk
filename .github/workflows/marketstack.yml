@@ -2,8 +2,10 @@ name: marketstack
 # Every 30 minutes, asks the site to run its Marketstack reader once (/api/jobs?marketstack=run: up to 240 s, as many
 # requests as that time allows at 150 a minute; marketstack3, 2026-12-14). The site keeps its own count and its stops
 # (97,000 a month counted per symbol, today's share of what is left, and Marketstack's own count at 97% of the plan);
-# when today's share is spent the call answers "waits" and costs nothing. Up to about 4 minutes a run. No minute rule:
-# the step writes only its own tables.
+# when today's share is spent the call answers "waits" and costs nothing. No minute rule: the step writes only its own
+# tables. stocks6 (owner 2026-12-14, spend each day's cap): GitHub drops most of this schedule's runs, so one run calls
+# the reader up to five times in a row while each pass still makes requests (20 or more), and stops at the first pass
+# that waits, finds nothing due or is stopped. The site's own stops (the day's share, 97,000 a month) still decide.
 on:
   schedule:
     - cron: "11,41 * * * *"
@@ -16,16 +18,21 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 30
     steps:
-      - name: Run the Marketstack reader once
+      - name: Run the Marketstack reader until today's share is spent (at most five passes)
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
-          curl -sS -o out.json -w "%{http_code}\n" --max-time 300 -A "github-actions-watch" \
-            -H "Authorization: Bearer $CRON_SECRET" \
-            "https://pulse-desk-kappa-two.vercel.app/api/jobs?marketstack=run" || echo "no answer"
-          head -c 1500 out.json || true
+          for pass in 1 2 3 4 5; do
+            curl -sS -o out.json -w "%{http_code}\n" --max-time 300 -A "github-actions-watch" \
+              -H "Authorization: Bearer $CRON_SECRET" \
+              "https://pulse-desk-kappa-two.vercel.app/api/jobs?marketstack=run" || { echo "no answer"; break; }
+            head -c 1500 out.json || true; echo
+            made=$(grep -o '([0-9][0-9,]* requests\?' out.json | head -1 | tr -dc '0-9')
+            echo "pass $pass: ${made:-0} requests"
+            if [ -z "$made" ] || [ "$made" -lt 20 ]; then break; fi
+          done
       - name: Price every stock once (nightly scans, then Yahoo daily read, then Marketstack rotation)
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
