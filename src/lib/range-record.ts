@@ -287,19 +287,40 @@ export type ModelRecord = {
   line: string;
 };
 
-export function modelRecord(id: keyof typeof MODEL_WORDS, t: Tally, written: number, periods: number, first: string | null, last: string | null, opts: { level?: boolean; readAt?: number } = {}): ModelRecord {
+/**
+ * dataaudit9 G1: the read rule of 2026-12-12-m5-conformal-stocks-forward, which the conformal stock ranges were read
+ * under the shown-ranges rule (60 ranges, 74 to 86) instead of: READ at 12 graded weeks with at least 5,000 graded
+ * ranges per horizon; PASS (shown "holding") when held 77 to 83 in 100 overall, and 74 to 86 for windows with a stored
+ * report and for each swing third, each of those holding 500 or more. The register is unchanged; this is its rule.
+ */
+export const CONFORMAL_STOCK_RULE = { readAt: 5000, readPeriods: 12, holding: [0.77, 0.83] as const, groupHolding: [0.74, 0.86] as const, groupMin: 500 } as const;
+
+/** The groups the conformal entry checks, summed from the "report|calm"-style keys: windows with a report, and each swing third. */
+export function conformalGroups(byGroup: Readonly<Record<string, Tally>>): Array<{ label: string; n: number; held: number }> {
+  const sum = (keep: (k: string) => boolean) => Object.entries(byGroup).filter(([k]) => keep(k)).reduce((t, [, x]) => ({ n: t.n + x.n, held: t.held + x.held }), { n: 0, held: 0 });
+  return [
+    { label: "windows with a report", ...sum((k) => k.startsWith("report|")) },
+    ...(["calm", "middling", "wild"] as const).map((third) => ({ label: `the ${third} third`, ...sum((k) => k.endsWith(`|${third}`)) })),
+  ];
+}
+
+export function modelRecord(id: keyof typeof MODEL_WORDS, t: Tally, written: number, periods: number, first: string | null, last: string | null, opts: { level?: boolean; readAt?: number; readPeriods?: number; holding?: readonly [number, number]; groups?: ReadonlyArray<{ label: string; n: number; held: number }>; groupHolding?: readonly [number, number]; groupMin?: number } = {}): ModelRecord {
   const R = RECORD_RULE;
   const w = MODEL_WORDS[id];
   const held = t.n ? t.held / t.n : null;
   const readAt = opts.readAt ?? R.readAt;
-  const ready = t.n >= readAt && periods >= R.readPeriods;
+  const readPeriods = opts.readPeriods ?? R.readPeriods;
+  const band = opts.holding ?? R.holding;
+  const ready = t.n >= readAt && periods >= readPeriods;
   const leveled = opts.level !== false;
-  const state: ModelRecord["state"] = !ready ? "too few to read" : !leveled ? "recording" : held! >= R.holding[0] && held! <= R.holding[1] ? "holding" : "not holding";
+  const gBand = opts.groupHolding ?? R.holding;
+  const outside = (opts.groups ?? []).filter((g) => g.n >= (opts.groupMin ?? 0) && g.n > 0 && (g.held / g.n < gBand[0] || g.held / g.n > gBand[1]));
+  const state: ModelRecord["state"] = !ready ? "too few to read" : !leveled ? "recording" : held! >= band[0] && held! <= band[1] && !outside.length ? "holding" : "not holding";
   const pc = (x: number | null) => (x == null ? "–" : `${Math.round(x * 100)} in 100`);
   const line = !t.n
     ? `${written.toLocaleString("en-US")} written, none graded yet.`
     : !ready
-      ? `Live: ${t.held.toLocaleString("en-US")} of ${t.n.toLocaleString("en-US")} held so far (${periods} period${periods === 1 ? "" : "s"}): too few to read (it needs ${readAt} over ${R.readPeriods} periods).`
-      : `Live: said ${w.says}; held ${pc(held)} of ${t.n.toLocaleString("en-US")} over ${periods} periods${leveled ? ` (${state})` : ""}.`;
+      ? `Live: ${t.held.toLocaleString("en-US")} of ${t.n.toLocaleString("en-US")} held so far (${periods} period${periods === 1 ? "" : "s"}): too few to read (it needs ${readAt.toLocaleString("en-US")} over ${readPeriods} periods).`
+      : `Live: said ${w.says}; held ${pc(held)} of ${t.n.toLocaleString("en-US")} over ${periods} periods${leveled ? ` (${state}${outside.length ? `: ${outside.map((g) => `${g.label} held ${pc(g.held / g.n)}`).join(", ")}` : ""})` : ""}.`;
   return { id, name: w.name, says: w.says, history: w.history, registerId: w.registerId, written, graded: t.n, periods, held, below: t.n ? t.below / t.n : null, above: t.n ? t.above / t.n : null, first, last, state, line };
 }
