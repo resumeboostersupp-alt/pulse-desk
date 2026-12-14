@@ -5,6 +5,7 @@
 //
 // This file CONSUMES other rounds' models (betsmodel references, explosive4 chances, the picks engine's score); it
 // fits nothing. No stake, number of shares or order anywhere. Pure: no database, no network.
+import { noPrice } from "./bet-format-num.ts";
 import { feePerShare, groupedMean } from "./bet-value.ts";
 import { benjaminiHochberg, neweyWestT, normCdf, reliability, wilson, type ReliabilityBin } from "./harness.ts";
 import { MAX_SPREAD } from "./bet-models/mismatch.ts";
@@ -169,7 +170,7 @@ export function betRow(l: RefLite, state: FamilyState, now: number, others: read
   const bid = l.bid as number;
   const ask = l.ask as number;
   const make = (side: "yes" | "no") => {
-    const price = side === "yes" ? ask : 1 - bid;
+    const price = side === "yes" ? ask : noPrice(bid);
     const fee = feePerShare(l.venue, price, l.feeRate);
     const cost = price + fee;
     const chance = side === "yes" ? l.p : 1 - l.p;
