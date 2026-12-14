@@ -953,8 +953,11 @@ const liveKept = new Map<string, { at: number; quote: LiveQuote | null }>();
 /** For tests: forget the kept live quotes. */
 export const forgetLiveQuotes = () => liveKept.clear();
 
-export async function liveQuotes(ids: { kalshi: string[]; polymarket: string[] }, deadline = Date.now() + 12000): Promise<{ at: string; quotes: Record<string, LiveQuote>; refused: boolean }> {
+export async function liveQuotes(ids: { kalshi: string[]; polymarket: string[] }, deadline = Date.now() + 12000): Promise<{ at: string; quotes: Record<string, LiveQuote>; refused: boolean; shut: string[] }> {
   const quotes: Record<string, LiveQuote> = {};
+  // betsnext2 (debug2 B3): the markets the exchange answered for and said are not trading (halted in play, closed),
+  // as venue|id. They used to be thrown away, so a halted game could lead "Most traded" until the next list read.
+  const shut = new Set<string>();
   // A quote read in the last minute (for any visitor) is served as it is; only the rest are asked. A market the
   // exchange said is closed is kept as "no quote" for the same minute, so it is not asked again either.
   const started = Date.now();
@@ -964,6 +967,7 @@ export async function liveQuotes(ids: { kalshi: string[]; polymarket: string[] }
       const kept = liveKept.get(`${venue}|${id}`);
       if (!kept) return true;
       if (kept.quote) quotes[`${venue}|${id}`] = kept.quote;
+      else shut.add(`${venue}|${id}`);
       return false;
     });
   // Each exchange on its own: Kalshi refusing must not leave the Polymarket prices unasked.
@@ -995,6 +999,7 @@ export async function liveQuotes(ids: { kalshi: string[]; polymarket: string[] }
       const q = openOnExchange("kalshi", m) ? quote(unit(m.yes_bid_dollars), unit(m.yes_ask_dollars), unit(m.last_price_dollars)) : null;
       liveKept.set(`kalshi|${m.ticker}`, { at: now, quote: q });
       if (q) quotes[`kalshi|${m.ticker}`] = q;
+      else shut.add(`kalshi|${m.ticker}`);
     }
     if (i + 100 < kalshi.length) await sleep(300);
   }
@@ -1012,10 +1017,11 @@ export async function liveQuotes(ids: { kalshi: string[]; polymarket: string[] }
       const q = openOnExchange("polymarket", m) ? quote(unit(m.bestBid), unit(m.bestAsk), unit(m.lastTradePrice)) : null;
       liveKept.set(`polymarket|${String(m.id)}`, { at: now, quote: q });
       if (q) quotes[`polymarket|${String(m.id)}`] = q;
+      else shut.add(`polymarket|${String(m.id)}`);
     }
     if (i + 100 < poly.length) await sleep(250);
   }
-  return { at: new Date().toISOString(), quotes, refused: refused.kalshi || refused.polymarket };
+  return { at: new Date().toISOString(), quotes, refused: refused.kalshi || refused.polymarket, shut: [...shut] };
 }
 
 /**

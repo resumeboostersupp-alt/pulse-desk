@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { nyTime } from "@/lib/feed-freshness";
 import { useServerFn } from "@tanstack/react-start";
-import { leaderOf, listLine } from "@/lib/bets";
+import { leaderOf, listLine, shutLast } from "@/lib/bets";
 import { loadBetGaps, loadBetRecord, loadLiveQuotes, loadQuestions, type QuestionsResult } from "@/lib/bets.functions";
 import { BetDetailPanel, Move } from "@/components/bet-detail";
 import { betsBacktest } from "@/lib/bets-backtest";
@@ -46,7 +46,7 @@ const storedClock = (asOf: string | null) => storedWhen(asOf);
  * One question on one line: what is asked, the outcome the crowd prices highest, its chance and how far it moved today.
  * Pressing it opens the full panel, which is where costs, sizes, the chart and the rules are.
  */
-function Question({ row, rank, open, onToggle, watched, onWatch, showVenue = true, stored }: { row: QuestionRow; rank: number | null; open: boolean; onToggle: (anchor: HTMLElement | null, close?: boolean) => void; watched: boolean; onWatch: () => void; showVenue?: boolean; stored: string | null }) {
+function Question({ row, rank, open, onToggle, watched, onWatch, showVenue = true, stored, shut = false }: { row: QuestionRow; rank: number | null; open: boolean; onToggle: (anchor: HTMLElement | null, close?: boolean) => void; watched: boolean; onWatch: () => void; showVenue?: boolean; stored: string | null; /** The exchange said just now that the shown outcome is not trading (betsnext2, debug2 B3). */ shut?: boolean }) {
   const lead = leaderOf(row.top, row.exclusive);
   const field = row.exclusive && row.top.length > 1;
   const self = useRef<HTMLLIElement>(null);
@@ -70,7 +70,7 @@ function Question({ row, rank, open, onToggle, watched, onWatch, showVenue = tru
             <span className="block text-sm font-medium leading-snug group-hover:text-primary">{rank != null && <span className="mr-1.5 font-mono text-muted">#{rank}</span>}{row.title}</span>
             <span className="mt-1 block text-[13px] leading-snug text-muted">
               <span className="text-fg/80" suppressHydrationWarning>{gameWhenText(row.venue, row.key, row.closesAt, Date.now()) ?? closesText(row.closesAt)}</span> · {amount(row.venue, row.volumeDay)} traded in the last day{typeof row.volume === "number" && Number.isFinite(row.volume) && row.volume > 0 ? ` · ${amount(row.venue, row.volume)} since it opened` : ""}{showVenue ? ` · ${VENUE[row.venue] ?? row.venue}` : ""}
-              {stored ? <span className="ml-1.5 rounded bg-surface-2 px-1 text-xs text-muted" title="The exchange did not give a live price for this question just now">stored price, {stored}</span> : null}
+              {shut ? <span className="ml-1.5 rounded bg-surface-2 px-1 text-xs text-fg/80" title="The exchange answered the live check and said this outcome is not trading now: a game paused in play, or a market closed before the stored list was re-read. It is moved to the end of the page until it trades again or leaves the list.">not trading on {VENUE[row.venue] ?? "the exchange"} just now</span> : stored ? <span className="ml-1.5 rounded bg-surface-2 px-1 text-xs text-muted" title="The exchange did not give a live price for this question just now">stored price, {stored}</span> : null}
             </span>
             {under && (
               // The market the question names, from the shared stream while the row is on screen. Context only.
@@ -206,7 +206,9 @@ export function BetsPage({ only, onOpenTests }: { only?: "kalshi" | "polymarket"
   // A ranking order already keeps out what is settled, and a search or the starred list shows exactly what was asked for.
   const keepSettled = decided || watching || !!q || sort === "movers" || sort === "sure" || sort === "open" || sort === "payout";
   /** The last live read that answered, kept so the timed re-read of the stored list does not drop it (audit M10). */
-  const lastLive = useRef<{ at: string; quotes: Record<string, { price: number | null; bid: number | null; ask: number | null }>; refused: boolean } | null>(null);
+  const lastLive = useRef<{ at: string; quotes: Record<string, { price: number | null; bid: number | null; ask: number | null }>; refused: boolean; shut: string[] } | null>(null);
+  /** Questions on screen whose shown outcome the exchange said is not trading just now (moved to the end, labelled). */
+  const [shutRows, setShutRows] = useState<Set<string>>(new Set());
   useEffect(() => {
     let live = true;
     // A timed refresh swaps the figures in place; only a change the visitor made dims the list.
@@ -237,12 +239,15 @@ export function BetsPage({ only, onOpenTests }: { only?: "kalshi" | "polymarket"
         if (top[0] && quoted.has(String(top[0].id))) fresh.add(`${row.venue}|${row.key}`);
         return { ...row, top };
       });
-      const kept = keepSettled ? rows : rows.filter((row) => !settled(row));
-      return { kept, aside: rows.length - kept.length, fresh };
+      const unsettled = keepSettled ? rows : rows.filter((row) => !settled(row));
+      // A question whose shown outcome the exchange just said is not trading goes to the end (debug2 B3).
+      const { rows: kept, shut } = shutLast(unsettled, new Set(read?.shut ?? []));
+      return { kept, aside: rows.length - unsettled.length, fresh, shut };
     };
     const show = (page: QuestionsResult, read: typeof lastLive.current, failedCheck = false) => {
-      const { kept, aside, fresh } = overlay(page, read);
+      const { kept, aside, fresh, shut } = overlay(page, read);
       setSetAside(aside);
+      setShutRows(shut);
       setResult({ ...page, rows: kept });
       if (failedCheck) {
         setLiveRows(new Set());
@@ -275,7 +280,7 @@ export function BetsPage({ only, onOpenTests }: { only?: "kalshi" | "polymarket"
           show(page, null, true);
           return;
         }
-        lastLive.current = { at: now.at, quotes: now.quotes, refused: now.refused };
+        lastLive.current = { at: now.at, quotes: now.quotes, refused: now.refused, shut: Array.isArray(now.shut) ? now.shut : [] };
         show(page, lastLive.current);
       })
       .catch(() => {
@@ -565,6 +570,7 @@ export function BetsPage({ only, onOpenTests }: { only?: "kalshi" | "polymarket"
               onWatch={() => toggleWatch(`${row.venue}|${row.key}`)}
               showVenue={!only}
               stored={liveRows && !liveRows.has(`${row.venue}|${row.key}`) ? storedClock(result?.asOf ?? null) : null}
+              shut={shutRows.has(`${row.venue}|${row.key}`)}
             />
           ))}
         </ul>
