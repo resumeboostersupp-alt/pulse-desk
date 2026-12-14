@@ -6,11 +6,14 @@
 // where that store holds the stock (closes_daily carries no volume). Writes: kv "bb-squeeze", once per stored session
 // (rebuilt when the newest stored session changes). Nothing is recorded as a forecast: the list is descriptive.
 import type { Sql } from "./db.ts";
-import { BB_VIEW_KEY, buildView, type BbView } from "./bb-squeeze.ts";
+import { BB_VIEW_KEY, buildView, meanVolume20, type BbView } from "./bb-squeeze.ts";
 import { toMs } from "./marketstack.ts";
 
 type Market = { s: string; n: string; sec: string };
 type Opts = { now?: Date; /** Tests pass a small universe; default src/lib/universe-data.ts. */ markets?: readonly Market[]; force?: boolean };
+
+/** True when Marketstack's store does NOT hold 20 volumes for the stock (so FINRA's figure is asked for). */
+const lacksVolume = (v: readonly number[] | undefined): boolean => meanVolume20(v ?? []) == null;
 
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
 
@@ -35,6 +38,29 @@ async function volumesFor(sql: Sql, symbols: readonly string[], day: string): Pr
   return out;
 }
 
+/**
+ * dataaudit8 A2: FINRA's average daily volume from each stock's newest short-interest report settled in the last 40 days
+ * (short_interest_reports, written by the history keeper from the stored FINRA files). An empty map when the store is not there.
+ */
+async function finraVolumes(sql: Sql, symbols: readonly string[], day: string): Promise<Map<string, { v: number; day: string }>> {
+  const out = new Map<string, { v: number; day: string }>();
+  if (!symbols.length) return out;
+  const back = new Map(symbols.map((s) => [s.replace(/-/g, "."), s]));
+  try {
+    const rows = await sql<{ symbol: string; v: number; day: string }>`
+      select distinct on (symbol) symbol, avg_daily_volume as v, settle_date::text as day from short_interest_reports
+      where symbol = any(${[...back.keys()]}::text[]) and settle_date <= ${day}::date and settle_date > ${day}::date - 40 and avg_daily_volume > 0
+      order by symbol, settle_date desc`;
+    for (const r of rows) {
+      const s = back.get(r.symbol);
+      if (s) out.set(s, { v: Number(r.v), day: String(r.day).slice(0, 10) });
+    }
+  } catch {
+    /* the store is not there */
+  }
+  return out;
+}
+
 export async function collectBbSqueeze(sql: Sql, opts: Opts = {}): Promise<string> {
   const now = opts.now ?? new Date();
   const [meta] = await sql<{ day: string | null }>`select max(day)::text as day from screen_days`;
@@ -50,9 +76,10 @@ export async function collectBbSqueeze(sql: Sql, opts: Opts = {}): Promise<strin
   const union = await loadUnion(sql, day);
   const first = buildView(union.series, markets, day, new Map(), now);
   const vols = await volumesFor(sql, first.rows.map((r) => r.s), day);
-  const view: BbView = vols.size ? buildView(union.series, markets, day, vols, now) : first;
+  const finra = await finraVolumes(sql, first.rows.filter((r) => lacksVolume(vols.get(r.s))).map((r) => r.s), day);
+  const view: BbView = vols.size || finra.size ? buildView(union.series, markets, day, vols, now, finra) : first;
   await sql`insert into kv (key, value, at) values (${BB_VIEW_KEY}, ${JSON.stringify(view)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
-  return `bb squeeze ${day}: ${view.eligible} of ${view.scanned} stocks read (${view.short} short of a year, ${view.under5} under $5, ${view.suspect} with an unexplained jump); ${view.inSqueeze} in their narrowest 20%; ${vols.size} with stored volume`;
+  return `bb squeeze ${day}: ${view.eligible} of ${view.scanned} stocks read (${view.short} short of a year, ${view.under5} under $5, ${view.suspect} with an unexplained jump); ${view.inSqueeze} in their narrowest 20%; ${vols.size} with stored volume, ${finra.size} more with FINRA's average daily volume`;
 }
 
 /** The page's one read. */

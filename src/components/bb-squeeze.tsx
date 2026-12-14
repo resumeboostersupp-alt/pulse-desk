@@ -48,7 +48,7 @@ const COLS: ReadonlyArray<{ k: Exclude<Key, "s">; label: string; title: string }
   { k: "close", label: "Last close", title: "The stored close the bands are worked out from" },
   { k: "days", label: "Days quiet", title: "Trading days in a row, up to today, with the bands in the stock's narrowest 20% of its past year" },
   { k: "pctB", label: "Where in band", title: "Where the close sits between the bands (%b): 0% on the lower band, 100% on the upper band" },
-  { k: "vol20", label: "Avg volume", title: "Mean shares traded a day over the last 20 stored trading days (Marketstack's daily store); a dash when not stored" },
+  { k: "vol20", label: "Avg volume", title: "Mean shares traded a day over the last 20 stored trading days (Marketstack's daily store). Where that store does not hold the stock, FINRA's average daily volume for its newest short-interest period (marked F, with the settlement day on hover). A dash when neither is stored." },
 ];
 const pctText = (x: number) => `${Math.round(x * 100)}%`;
 const vol = (x: number | null) => (x == null ? "–" : x >= 1e6 ? `${(x / 1e6).toFixed(1)}M` : x >= 1e3 ? `${Math.round(x / 1e3)}K` : String(Math.round(x)));
@@ -61,7 +61,7 @@ function cell(r: BbRow, k: Exclude<Key, "s">) {
     case "pct": return pctText(r.pct);
     case "days": return r.days ? String(r.days) : "–";
     case "pctB": return <span title={bandPlace(r.pctB)}>{pctText(r.pctB)} <span className="text-xs text-muted">{bandPlace(r.pctB)}</span></span>;
-    case "vol20": return vol(r.vol20);
+    case "vol20": return r.volFrom ? <span title={`${r.volFrom}: FINRA's average daily volume for the short-interest period settled that day, not Marketstack's last 20 sessions`}>{vol(r.vol20)} <span className="text-xs text-muted">F</span></span> : vol(r.vol20);
   }
 }
 

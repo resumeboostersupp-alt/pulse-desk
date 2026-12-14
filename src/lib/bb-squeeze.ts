@@ -38,7 +38,10 @@ export type BbSeries = { d: readonly string[]; c: readonly number[] };
 export type BbReading = { close: number; width: number; pct: number; days: number; pctB: number };
 
 /** A row of the list: the reading plus the universe file's facts and the stored volume. */
-export type BbRow = BbReading & { s: string; n: string; sec: string; /** Mean shares a day over the last 20 stored sessions; null when no volume is stored. */ vol20: number | null };
+export type BbRow = BbReading & { s: string; n: string; sec: string; /** Mean shares a day over the last 20 stored sessions; null when no volume is stored. */ vol20: number | null; /** dataaudit8 A2: set when vol20 is FINRA's average daily volume from its newest short-interest report ("FINRA <settlement day>"), not Marketstack's 20 days. */ volFrom?: string };
+
+/** FINRA's average daily volume by symbol from its newest short-interest report, with the report's settlement day. */
+export type VolumeFallback = ReadonlyMap<string, { v: number; day: string }>;
 
 export type BbView = {
   /** The stored session the readings are from. */
@@ -97,7 +100,7 @@ export function meanVolume20(vols: readonly number[]): number | null {
 type Market = { s: string; n: string; sec: string };
 
 /** The whole view from the stored closes (and stored volumes where there are any). */
-export function buildView(series: ReadonlyMap<string, BbSeries>, markets: readonly Market[], day: string, volumes: ReadonlyMap<string, readonly number[]>, now: Date): BbView {
+export function buildView(series: ReadonlyMap<string, BbSeries>, markets: readonly Market[], day: string, volumes: ReadonlyMap<string, readonly number[]>, now: Date, fallback: VolumeFallback = new Map()): BbView {
   const info = new Map(markets.map((m) => [m.s, m]));
   const rows: BbRow[] = [];
   let scanned = 0, short = 0, under5 = 0, suspect = 0;
@@ -114,7 +117,12 @@ export function buildView(series: ReadonlyMap<string, BbSeries>, markets: readon
       continue;
     }
     scanned++;
-    rows.push({ s, n: m.n, sec: m.sec, ...got.r, vol20: meanVolume20(volumes.get(s) ?? []) });
+    // dataaudit8 A2: Marketstack's daily store skips stocks a free source prices, so most rows had no 20 stored volumes
+    // (the column was empty in all 50 rows shown); FINRA's average daily volume from the newest short-interest report
+    // fills them, named and dated on the page.
+    const own = meanVolume20(volumes.get(s) ?? []);
+    const alt = own == null ? fallback.get(s) : undefined;
+    rows.push({ s, n: m.n, sec: m.sec, ...got.r, vol20: own ?? (alt && Number.isFinite(alt.v) && alt.v > 0 ? alt.v : null), ...(own == null && alt && Number.isFinite(alt.v) && alt.v > 0 ? { volFrom: `FINRA ${alt.day}` } : {}) });
   }
   rows.sort(byTightest);
   return {
