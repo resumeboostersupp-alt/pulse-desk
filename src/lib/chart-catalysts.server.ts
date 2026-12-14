@@ -572,6 +572,36 @@ const supplySource: EventSource = {
   },
 };
 
+// ------------------------------------------------------------------ the site's own lists (charts-d)
+
+/**
+ * Days the site's lists named this stock, from their own forward records (estimates) and the stored deal filings
+ * (small_deals). Per-stock kinds are read by subject; the per-session kinds only where their list contains the
+ * symbol (jsonb containment), so a day's whole panel is never sent. Each mark carries the list's tested status.
+ */
+const signalsSource: EventSource = {
+  name: "site lists",
+  kinds: ["equity"],
+  read: async (c) => {
+    const S = await import("./stock-signals.ts");
+    const [{ picksEngineResults }, { swingHistory }] = await Promise.all([import("./picks-engine-results.ts"), import("./swing-results.ts")]);
+    const own = await c.sql<{ kind: string; subject: string; slot: string; made_at: string | null; detail: unknown }>`select kind, subject, slot, made_at::text as made_at, detail from estimates where subject = ${c.symbol} and kind in (${S.SIGNAL_KINDS.picksBuy}, ${S.SIGNAL_KINDS.picksAvoid}, ${S.SIGNAL_KINDS.exploder}) and made_at >= ${c.from}::date and made_at < (${c.to}::date + 1) order by made_at limit 2000`;
+    const probe = JSON.stringify([[c.symbol]]);
+    const days = await c.sql<{ kind: string; slot: string; list: unknown }>`select kind, slot, case when kind = ${S.SIGNAL_KINDS.swing} then detail->'rows' else detail->'arm' end as list from estimates where kind in (${S.SIGNAL_KINDS.swing}, ${S.SIGNAL_KINDS.board}) and slot >= ${c.from} and slot <= ${c.to} and ((kind = ${S.SIGNAL_KINDS.swing} and detail->'rows' @> ${probe}::jsonb) or (kind = ${S.SIGNAL_KINDS.board} and detail->'arm' @> ${probe}::jsonb)) order by slot limit 2000`;
+    const deals = await c.sql<{ accession: string; filed: string; form: string; cls: string; confidence: string | null; counterparty: string | null }>`select accession, filed::text as filed, form, cls, confidence, counterparty from small_deals where symbol = ${c.symbol} and filed >= ${c.from}::date and filed <= ${c.to}::date order by filed limit 500`;
+    const status = S.signalStatus({ picksBuy: picksEngineResults.verdicts?.buy ?? null, picksAvoid: picksEngineResults.verdicts?.avoid ?? null, swing: swingHistory.verdict ?? null });
+    const rows = [
+      ...own.map((r) => ({ kind: r.kind, subject: r.subject, slot: r.slot, madeAt: r.made_at ? nyDay(r.made_at) : null, detail: r.detail })),
+      ...days.map((r) => ({ kind: r.kind, subject: "day", slot: r.slot, madeAt: null, list: typeof r.list === "string" ? JSON.parse(r.list) : r.list })),
+    ];
+    const events = S.signalMarks(c.symbol, rows, deals, status).map((m): ChartEvent => ({ id: m.id, group: "signals", type: m.type, date: m.date, time: null, title: m.title, detail: m.detail, source: m.source, url: null, own: true, sign: null }));
+    return {
+      events,
+      notes: { signals: { covers: "Picks (monthly), Swing setups, the exploder score and the Explosive board (daily), each from the day its record began, and stored 8-K deal filings; a mark is the day a list named the stock, not a reason to buy", reason: `No site list has named ${c.symbol} in the loaded window, and no deal filing is stored for it.` } },
+    };
+  },
+};
+
 const macroSource: EventSource = {
   name: "macro calendar",
   kinds: ["futures", "fx", "bet"],
@@ -609,7 +639,7 @@ const betSource: EventSource = {
 // ------------------------------------------------------------------ the loader
 
 /** Every source, in the order their notes win. catalysts3's event table joins here as one more entry. */
-export const SOURCES: readonly EventSource[] = [calendarSource, earningsSource, filingsSource, adjustmentsSource, insiderSource, haltsSource, awardsSource, shortSource, newsSource, coinCalendarSource, fundingSource, etfSource, inventorySource, banksSource, cotSource, supplySource, macroSource, betSource];
+export const SOURCES: readonly EventSource[] = [calendarSource, earningsSource, filingsSource, adjustmentsSource, insiderSource, haltsSource, awardsSource, shortSource, newsSource, signalsSource, coinCalendarSource, fundingSource, etfSource, inventorySource, banksSource, cotSource, supplySource, macroSource, betSource];
 
 /** Groups the browser fills from data the chart already holds (the bars and the loaded price series), never the server. */
 const CLIENT_GROUPS = new Set<CatalystGroup>(["bigmove", "dividends"]);

@@ -66,6 +66,12 @@ async function seeded(): Promise<Sql> {
   await obs(sql, "bis:XM:policy-rate-1d", "2026-10-30", 1.75);
   await kvSet(sql, "supply-shock-store", { items: [{ key: "k", title: "OPEC+ agrees surprise output cut", outlet: "Reuters", url: "https://news.test/opec", at: "2026-12-01T13:00:00Z", day: "2026-12-01", via: "google-news", ids: ["CL", "BZ"] }], counts: {}, topics: {}, searches: {}, since: null, lastRun: null, lastNote: null });
   await sql`insert into bet_media (venue, event_id, at, read) values ('kalshi', 'KXFED-26DEC', now(), ${JSON.stringify({ shown: [{ title: "Fed officials signal a hold", outlet: "Reuters", url: "https://news.test/fed", at: "2026-12-05T12:00:00Z", tier: "wire" }], more: [] })}::jsonb)`;
+  // charts-d: the site lists' own records for ABC (and a day whose panel, not its list, names ABC: no mark).
+  await sql`insert into estimates (kind, subject, slot, made_at, due_at, detail) values ('picks-buy', 'ABC', '2026-11', '2026-11-02T22:00:00Z', now(), ${JSON.stringify({ month: "2026-11" })}::jsonb)`;
+  await sql`insert into estimates (kind, subject, slot, made_at, due_at, detail) values ('exploder-pick', 'ABC', '2026-12-03', '2026-12-03T21:00:00Z', now(), ${JSON.stringify({ rank: 2 })}::jsonb)`;
+  await estimate(sql, "swing-setups-day", "day", "2026-12-04", { day: "2026-12-04", rows: [["ZZZ", "P", 3, 0.1, "Tech"], ["ABC", "V", 10, 0.4, "Tech"]] });
+  await estimate(sql, "explosive-board-day", "day", "2026-12-05", { day: "2026-12-05", arm: [], panel: [["ABC", "under10", 4.2]] });
+  await sql`insert into small_deals (accession, symbol, cik, form, filed, cls, confidence, counterparty, rules) values ('0000012345-26-000009', 'ABC', '0000012345', '8-K', '2026-11-25', 'strategic', 'high', 'Big Co', 'v1')`;
   return sql;
 }
 
@@ -127,13 +133,24 @@ test("a stock: every stored type becomes dated events on the right chip, with th
 test("a stock with nothing stored: every chip the server owns is disabled and says why", async () => {
   const load = await chartCatalysts(await db(), "QQQQ", FROM, TO, { kind: "equity", now: NOW });
   const off = load.groups.filter((g) => g.count === 0);
-  assert.deepEqual(off.map((g) => g.group), ["earnings", "filings", "shares", "insiders", "fda", "contracts", "halts", "news", "short"]);
+  assert.deepEqual(off.map((g) => g.group), ["earnings", "filings", "shares", "insiders", "fda", "contracts", "halts", "news", "short", "signals"]);
   for (const g of off) assert.ok((g.reason ?? "").length > 20, g.group);
   assert.match(status(load, "earnings")?.reason ?? "", /No earnings dates read yet for QQQQ \(queued/);
   assert.match(status(load, "filings")?.reason ?? "", /No filings read yet for QQQQ \(queued/);
   assert.match(status(load, "halts")?.reason ?? "", /last 60 days/);
   assert.match(status(load, "short")?.reason ?? "", /None of the 2 stored FINRA reports lists QQQQ/);
   assert.ok((status(load, "macro")?.count ?? 0) > 0 && (status(load, "index")?.count ?? 0) > 0, "market-wide days need no per-stock store");
+});
+
+test("site lists (charts-d): the days a list named the stock, each with its tested status; a panel-only day is no mark", async () => {
+  const load = await chartCatalysts(await db(), "ABC", FROM, TO, { kind: "equity", now: NOW });
+  const marks = byGroup(load, "signals");
+  assert.deepEqual(marks.map((e) => [e.date, e.type]), [["2026-11-02", "Picks: buy list"], ["2026-11-25", "Deal filing"], ["2026-12-03", "Exploder score"], ["2026-12-04", "Swing setup"]]);
+  assert.match(marks[0].detail ?? "", /2026-12-02-picks-engine/);
+  assert.match(marks[3].detail ?? "", /2026-12-08-swing-setups-history/);
+  assert.equal(status(load, "signals")?.count, 4);
+  const other = await chartCatalysts(await db(), "ZZZ", FROM, TO, { kind: "equity", now: NOW });
+  assert.deepEqual(byGroup(other, "signals").map((e) => e.date), ["2026-12-04"]);
 });
 
 test("the window is honoured: a narrow range returns only its own days", async () => {

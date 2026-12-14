@@ -15,7 +15,7 @@ export type CatalystAsset = "equity" | "crypto" | "fx" | "futures" | "bet";
 
 export type CatalystGroup =
   // stocks and funds
-  | "earnings" | "filings" | "shares" | "dividends" | "insiders" | "fda" | "contracts" | "halts" | "news" | "bigmove" | "short" | "index" | "macro"
+  | "earnings" | "filings" | "shares" | "dividends" | "insiders" | "fda" | "contracts" | "halts" | "news" | "bigmove" | "short" | "index" | "macro" | "signals"
   // coins
   | "network" | "expiries" | "listings" | "unlocks" | "funding" | "liquidations" | "etf"
   // futures, commodities, currencies
@@ -51,6 +51,7 @@ export const GROUPS: Record<CatalystGroup, GroupSpec> = {
   short: { label: "Short interest reports", glyph: "SI", tone: "muted", hint: "FINRA settlement dates with the stored figure" },
   index: { label: "Index and analyst", glyph: "X", tone: "muted", hint: "Index rebalance days by rule, listing changes and stored rating headlines" },
   macro: { label: "Macro", glyph: "M", tone: "muted", hint: "Fed decisions, CPI and jobs reports" },
+  signals: { label: "Site lists", glyph: "L", tone: "primary", hint: "Days the site's lists named this stock (Picks, Swing setups, the exploder score, the Explosive board) and stored deal filings, each with its tested status" },
   network: { label: "Network upgrades", glyph: "U", tone: "primary", hint: "Upgrades, hard forks and the halving from the coin catalyst table" },
   expiries: { label: "Expiries", glyph: "X", tone: "muted", hint: "Deribit and CME expiry days by rule" },
   listings: { label: "Listings and delistings", glyph: "L", tone: "info", hint: "Exchange listings and delistings" },
@@ -69,7 +70,7 @@ export const GROUPS: Record<CatalystGroup, GroupSpec> = {
   releases: { label: "Settlement-relevant releases", glyph: "R", tone: "primary", hint: "Scheduled releases this question may settle on" },
 };
 
-const STOCK_GROUPS: CatalystGroup[] = ["earnings", "filings", "shares", "dividends", "insiders", "fda", "contracts", "halts", "news", "bigmove", "short", "index", "macro"];
+const STOCK_GROUPS: CatalystGroup[] = ["earnings", "filings", "shares", "dividends", "insiders", "fda", "contracts", "halts", "news", "bigmove", "short", "index", "macro", "signals"];
 const COIN_GROUPS: CatalystGroup[] = ["network", "expiries", "listings", "unlocks", "funding", "liquidations", "etf", "news", "bigmove", "macro"];
 const FUTURES_GROUPS: CatalystGroup[] = ["inventory", "opec", "banks", "cot", "chokepoints", "supply", "bigmove", "macro"];
 const FX_GROUPS: CatalystGroup[] = ["banks", "cot", "bigmove", "macro"];
@@ -83,7 +84,7 @@ export function groupsFor(kind: CatalystAsset): CatalystGroup[] {
 
 /** What a fresh visitor sees switched on: the dates the chart drew before this filter existed, so the default view is unchanged. */
 export function defaultGroups(kind: CatalystAsset): CatalystGroup[] {
-  return kind === "equity" ? ["earnings", "shares", "dividends", "news", "macro"] : kind === "crypto" ? ["network", "expiries", "macro"] : kind === "bet" ? ["betnews", "releases"] : ["inventory", "banks", "macro"].filter((g): g is CatalystGroup => groupsFor(kind).includes(g as CatalystGroup));
+  return kind === "equity" ? ["earnings", "shares", "dividends", "news", "macro", "signals"] : kind === "crypto" ? ["network", "expiries", "macro"] : kind === "bet" ? ["betnews", "releases"] : ["inventory", "banks", "macro"].filter((g): g is CatalystGroup => groupsFor(kind).includes(g as CatalystGroup));
 }
 
 export type ChartEvent = {
