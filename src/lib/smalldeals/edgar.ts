@@ -22,6 +22,36 @@ export function dailyIndexUrl(day: string): string | null {
   return `https://www.sec.gov/Archives/edgar/daily-index/${m[1]}/QTR${q}/form.${m[1]}${m[2]}${m[3]}.idx`;
 }
 
+/** The quarter's daily-index folder listing (EDGAR answers every Archives folder as index.json). */
+export function dailyListingUrl(day: string): string | null {
+  const u = dailyIndexUrl(day);
+  return u ? u.replace(/form\.\d{8}\.idx$/, "index.json") : null;
+}
+
+/**
+ * The days a quarter's listing names a form index for ("form.20261211.idx" -> "2026-12-11"); null when the answer is
+ * not the listing's shape. EDGAR answers a file it does not hold with 403, the same status as a refusal, so the daily
+ * reader asks only for days the listing names (smalldeals fix, 2026-12-14).
+ */
+export function parseDailyListing(json: unknown): Set<string> | null {
+  let v: unknown = json;
+  if (typeof v === "string") {
+    try {
+      v = JSON.parse(v);
+    } catch {
+      return null;
+    }
+  }
+  const items = (v as { directory?: { item?: unknown } } | null)?.directory?.item;
+  if (!Array.isArray(items)) return null;
+  const out = new Set<string>();
+  for (const it of items) {
+    const m = /^form\.(\d{4})(\d{2})(\d{2})\.idx$/.exec(String((it as { name?: unknown })?.name ?? ""));
+    if (m) out.add(`${m[1]}-${m[2]}-${m[3]}`);
+  }
+  return out;
+}
+
 export function folderUrl(cik: string, accession: string): string | null {
   const c = String(Number(cik));
   if (!ACC.test(accession) || !/^\d+$/.test(c) || c === "0") return null;
