@@ -133,3 +133,14 @@ test("R2: the standing check re-derives a coin's coding trend and refuses one fr
   checkAnswer([coin], now, tally);
   assert.equal(tally["dev-trend"], 1, "counted, so a page with no coins cannot pass on nothing unseen");
 });
+
+import { foreignNote } from "./short-interest.ts";
+
+test("B1: a foreign filer is not claimed to be 'listed at home abroad' (break of dataaudit6 G4: PDD files a 20-F and trades only in the US)", () => {
+  const note = foreignNote(true)!;
+  assert.doesNotMatch(note, /^Listed at home abroad/);
+  assert.match(note, /foreign company/);
+  assert.match(note, /if it has one/);
+  const src = readFileSync(new URL("../components/short-interest.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /US venues only \(listed at home abroad\)/);
+});
