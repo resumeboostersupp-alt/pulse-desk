@@ -102,7 +102,7 @@ const PROBE = () => {
   // Most sections say "Reading the ……" (83 of them, 12-14) rather than "Loading" while their data comes: both count,
   // or the check reads a page before those sections have drawn (the Commodities companies section, 12-14).
   for (const line of text.split("\n")) if (/^\s*Loading\b/i.test(line) || /^\s*(?:Reading|Fetching|Checking|Getting)\b[^\n]{0,160}…\s*$/.test(line)) loading.push(line.trim().slice(0, 80));
-  return { content: text.length > 200 && !!document.querySelector("main h2, [data-page-header], main h1"), loading: [...new Set(loading)].slice(0, 10) };
+  return { content: text.length > 200 && !!document.querySelector("main h2, [data-page-header], main h1"), loading: [...new Set(loading)].slice(0, 10), size: text.length + document.querySelectorAll("main *").length };
 };
 
 // Read in the page once it has settled: everything judgeLoad needs.
@@ -235,7 +235,8 @@ async function clickThrough(page, rec, target) {
     // The first filter chip (outside the sub-tab bar and the header).
     rec.phase = "a filter chip";
     const chip = await page.evaluate(() => {
-      const el = [...document.querySelectorAll("main button[aria-pressed]")].find((e) => e.getClientRects().length && !e.closest("[data-views]") && !e.disabled);
+      // An unpressed one: pressing the one already on (Simple of Simple/Detailed) rightly does nothing.
+      const el = [...document.querySelectorAll('main button[aria-pressed="false"]')].find((e) => e.getClientRects().length && !e.closest("[data-views]") && !e.disabled);
       if (!el) return null;
       el.setAttribute("data-smoke-chip", "1");
       return { label: (el.innerText || el.getAttribute("aria-label") || "").trim().slice(0, 40), before: el.getAttribute("aria-pressed") };
@@ -246,8 +247,13 @@ async function clickThrough(page, rec, target) {
       const after = await page.evaluate(() => document.querySelector('[data-smoke-chip="1"]')?.getAttribute("aria-pressed") ?? "gone");
       // A chip that becomes another element (a list redraws) is fine; one that stays unchanged did nothing.
       step("filter", chip.label, after !== chip.before, `it stayed aria-pressed=${after}`);
+      // Put the page back: press it again (a toggle), or the one that was on beside it (a group like Simple/Detailed).
       if (after !== "gone" && after !== chip.before) {
-        await page.click('[data-smoke-chip="1"]', { timeout: 5_000 }).catch(() => {});
+        await page.evaluate(() => {
+          const el = document.querySelector('[data-smoke-chip="1"]');
+          const was = el?.parentElement ? [...el.parentElement.querySelectorAll('button[aria-pressed="true"]')].find((b) => b !== el) : null;
+          (was ?? el)?.click();
+        });
         await settle();
       }
     }
@@ -367,10 +373,15 @@ async function loadOne(browser, target, vp) {
     rec.failedRequests = rec.failedRequests.filter((f) => f.url !== resp?.url());
     let calm = 0;
     let last = null;
+    let size = -1;
     while (Date.now() - t0 < LOADING_LIMIT_MS) {
       last = await page.evaluate(PROBE).catch(() => null);
       if (last?.content && rec.firstContentMs == null) rec.firstContentMs = Date.now() - t0;
-      calm = last?.content && last.loading.length === 0 ? calm + 1 : 0;
+      // Settled: content, nothing saying it is loading, and the page no longer growing (tabs3: Explosive drew its
+      // sub-tab bar and tables after the check had judged it at 4 s).
+      const still = last?.size === size;
+      size = last?.size ?? -1;
+      calm = last?.content && last.loading.length === 0 && still ? calm + 1 : 0;
       if (calm >= 3 && Date.now() - t0 >= 4_000) break;
       await page.waitForTimeout(500);
     }
