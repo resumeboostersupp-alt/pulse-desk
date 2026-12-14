@@ -406,7 +406,7 @@ export function SeasonChart({ seasons, now }: { seasons: Season[] | null | undef
   const cur = new Date(now).getUTCMonth();
   if (!data.some((d) => d.avg != null)) return null;
   return (
-    <div className="mt-2 h-28">
+    <div className="mt-2 h-28" role="img" aria-label={`Average change by calendar month: ${data.filter((d) => d.avg != null).map((d) => `${d.m} ${(d.avg as number) >= 0 ? "+" : ""}${(d.avg as number).toFixed(1)}%`).join(", ")}`}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 2, right: 0, bottom: 0, left: 0 }}>
           <XAxis dataKey="m" tick={{ fontSize: 9, fill: "var(--color-muted)" }} interval={0} />
