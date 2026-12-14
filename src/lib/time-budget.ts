@@ -17,13 +17,14 @@ export class BudgetExceeded extends Error {
   }
 }
 
-export function withTimeBudget<T>(read: () => Promise<T>, opts: { askAgainMs: number; totalMs: number; maxTries?: number }, timers: { set: (f: () => void, ms: number) => unknown; clear: (h: unknown) => void } = { set: (f, ms) => setTimeout(f, ms), clear: (h) => clearTimeout(h as ReturnType<typeof setTimeout>) }): Promise<T> {
+export function withTimeBudget<T>(read: () => Promise<T>, opts: { askAgainMs: number; totalMs: number; maxTries?: number; /** dataaudit8 H0: an answer that lands after the budget ran out is handed here (once). */ onLate?: (v: T) => void }, timers: { set: (f: () => void, ms: number) => unknown; clear: (h: unknown) => void } = { set: (f, ms) => setTimeout(f, ms), clear: (h) => clearTimeout(h as ReturnType<typeof setTimeout>) }): Promise<T> {
   const maxTries = Math.max(1, opts.maxTries ?? 2);
   return new Promise<T>((resolve, reject) => {
     let done = false;
     let tries = 0;
     let failed = 0;
     let lastError: unknown = null;
+    let lateTaken = false;
     const handles: unknown[] = [];
     const finish = (fn: () => void) => {
       if (done) return;
@@ -35,7 +36,16 @@ export function withTimeBudget<T>(read: () => Promise<T>, opts: { askAgainMs: nu
       if (done || tries >= maxTries) return;
       tries++;
       read().then(
-        (v) => finish(() => resolve(v)),
+        (v) => {
+          if (done) {
+            if (!lateTaken && opts.onLate) {
+              lateTaken = true;
+              opts.onLate(v);
+            }
+            return;
+          }
+          finish(() => resolve(v));
+        },
         (e) => {
           failed++;
           lastError = e;
@@ -62,4 +72,24 @@ export function withTimeBudget<T>(read: () => Promise<T>, opts: { askAgainMs: nu
 export function budgetLeft(totalMs: number, sinceNavMs: number | null, floorMs = 4_000): number {
   if (sinceNavMs == null || !Number.isFinite(sinceNavMs) || sinceNavMs <= 0) return totalMs;
   return Math.max(floorMs, Math.min(totalMs, totalMs - sinceNavMs));
+}
+
+/**
+ * dataaudit8 H0 (live checks 49278990828, 49284715820, 49293105938, 49296639324): the currency page still said
+ * "Loading history…" at 15 s in four runs, clearing 15.1-15.6 s after navigation, about 1-1.6 s after the 14 s deadline
+ * fired: a 1 s margin was too thin for a page that draws 13,000 words on a loaded runner (the deadline's timer and the
+ * redraw both wait behind that work). The first read of a visit now ends by 11 s from navigation (floor 3 s for a late
+ * hydration); a later read gets the whole 11 s. A market asked again while its deadline is still ahead (the read
+ * effect ran again) keeps that deadline, so a second start never buys a fresh budget. Returns the ms left to wait;
+ * `held` maps a market id to its deadline on the navigation clock (performance.now()). Pure: tested in dataaudit8.test.ts.
+ */
+export const HISTORY_BUDGET_MS = 11_000;
+export const HISTORY_FLOOR_MS = 3_000;
+export function historyDeadline(held: Map<string, number>, id: string, nowMs: number): number {
+  const had = held.get(id);
+  if (had != null && had > nowMs) return had - nowMs;
+  const first = held.size === 0;
+  const deadline = first ? Math.max(nowMs + HISTORY_FLOOR_MS, HISTORY_BUDGET_MS) : nowMs + HISTORY_BUDGET_MS;
+  held.set(id, deadline);
+  return deadline - nowMs;
 }

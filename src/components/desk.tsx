@@ -125,7 +125,7 @@ import { StatusStrip } from "@/components/status-strip";
 import { ActionBoard } from "@/components/action-board";
 import { MarketCard } from "@/components/market-card";
 import { PriceChart, spanBarsOf, type Span } from "@/components/price-chart";
-import { BudgetExceeded, budgetLeft, withTimeBudget } from "@/lib/time-budget";
+import { BudgetExceeded, historyDeadline, withTimeBudget } from "@/lib/time-budget";
 import { basisWordsFor } from "@/lib/day-basis";
 import { CATALYST_ONLY_PARAM, CATALYST_PARAM } from "@/lib/chart-catalysts";
 import { marketBlocks, marketKindWord } from "@/lib/market-layout";
@@ -574,7 +574,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
   const [loadingSeries, setLoadingSeries] = useState(false);
   // dataaudit5 D3: "Ask again" after the history's time budget ran out bumps this, which reads the series afresh.
   const [seriesTry, setSeriesTry] = useState(0);
-  const firstSeriesRead = useRef(true);
+  const seriesDeadlines = useRef(new Map<string, number>());
   const [events, setEvents] = useState<Headline[] | null>(null);
   const [spyBars, setSpyBars] = useState<Series["bars"] | null>(null);
   const [spyFailed, setSpyFailed] = useState(false);
@@ -1195,16 +1195,24 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
       setSeries(null);
       setNews(null);
     }
-    // dataaudit5 D3: a time budget. A read with no answer after 7 s is asked again beside the first; past 14 s (under
-    // the live check's 15) the page says the history did not arrive and offers to ask again, never "Loading" for ever.
+    // dataaudit5 D3: a time budget. A read with no answer after half its budget is asked again beside the first; past
+    // the budget the page says the history did not arrive and offers to ask again, never "Loading" for ever.
+    // dataaudit8 H0: the first read ends by 11 s from navigation (the live check judges at 15 s and the redraw of this
+    // page can take a second on a busy machine); the same market asked again keeps its deadline; an answer that lands
+    // after the note replaces it with the chart.
+    const now = typeof performance !== "undefined" ? performance.now() : 0;
+    const total = historyDeadline(seriesDeadlines.current, selected.id, now);
     void withTimeBudget(() => fetchSeries({
       data: { id: selected.id, kind: selected.kind, symbol: selected.symbol, name: selected.name },
-    }), (() => {
-      // The first history read counts from navigation (the live check's 15 s does); later reads get the whole 14 s.
-      const total = budgetLeft(14_000, firstSeriesRead.current && typeof performance !== "undefined" ? performance.now() : null);
-      firstSeriesRead.current = false;
-      return { askAgainMs: Math.min(7_000, Math.round(total / 2)), totalMs: total };
-    })())
+    }), {
+      askAgainMs: Math.min(5_500, Math.round(total / 2)),
+      totalMs: total,
+      onLate: (s) => {
+        if (cancel) return;
+        setSeriesError(null);
+        setSeries(s);
+      },
+    })
       .then((s) => {
         if (!cancel) setSeries(s);
       })
