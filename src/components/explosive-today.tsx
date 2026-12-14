@@ -10,6 +10,8 @@ import { explosive4Stocks } from "@/lib/explosive4-results";
 import { AUDIT_ID, auditLines, contractionLine, reasonsShown, type AuditResult, type ContractionResult } from "@/lib/explosive-audit";
 import { explosiveAudit } from "@/lib/explosive-audit-results";
 import { explosiveContraction } from "@/lib/explosive-contraction-results";
+import { ablationLines, reasonsWithoutShort } from "@/lib/m9-explosive4-ablation";
+import { m9Explosive4Ablation } from "@/lib/m9-explosive4-ablation-results";
 import { FORWARD_ID, STOCKS_ID, inHundred } from "@/lib/explosive4";
 import { usd } from "@/lib/cheap-context";
 import { v3UpChance } from "@/lib/squeeze-v3";
@@ -44,6 +46,9 @@ const AUDIT = auditLines(explosiveAudit as AuditResult | null);
 // u10explode stage D: the registered contraction ablation (no measurable help), so tight-range reasons are not given here.
 const CONTRACTION = explosiveContraction as unknown as ContractionResult;
 const CONTRACTION_LINE = contractionLine(CONTRACTION);
+// models9 H8: the registered earnings and short-selling ablation (earnings help; short selling no measurable help, so its
+// reasons are not given here).
+const ABLATION = ablationLines(m9Explosive4Ablation);
 const SHOWN = explosive4Stocks.status === "scored" && !!explosive4Stocks.groups.find((g) => g.group === "stocks")?.showNumber;
 // u10explode2 stage a: ranges for how far the chance holds at its level (top tenth on held-out data; 10 highest a day).
 const CAL = (stocksPrimary?.cal as { table?: Array<{ n: number; meanP: number; rate: number }> } | undefined)?.table ?? null;
@@ -72,7 +77,7 @@ function Part({ label, children }: { label: string; children: ReactNode }) {
 function Row({ row, onOpen, squeezeUp, graded, context }: { row: TodayRow; onOpen?: OpenStock; squeezeUp: number | null; graded: number | null; context: ContextRead }) {
   const two = twoChancesLine(row.p, squeezeUp);
   const moved = row.rankWas == null ? null : row.rankWas - row.rank;
-  const reasons = reasonsShown(row.reasons, CONTRACTION);
+  const reasons = reasonsWithoutShort(reasonsShown(row.reasons, CONTRACTION), m9Explosive4Ablation);
   const line = plainBigMove({ name: row.id, p: row.p, showNumber: SHOWN, move: "25% or more", days: 10, dayUnit: "trading days", reasons, kind: SHOWN ? "passed-past" : "failed", graded, testId: STOCKS_ID });
   const risk = riskState(row);
   const cost = costLine(row.price);
@@ -258,6 +263,8 @@ export function ExplosiveToday({ onOpen }: { onOpen?: OpenStock }) {
             {AUDIT ? <p title={`Register ${AUDIT_ID}: diagnostic, published either way`}>{AUDIT.topTen} {AUDIT.relative}</p> : null}
             {AUDIT ? <p className="text-muted">{AUDIT.audit}</p> : null}
             {CONTRACTION_LINE ? <p>{CONTRACTION_LINE}</p> : null}
+            {ABLATION ? <p data-testid="ablation-earn">{ABLATION.earn}</p> : null}
+            {ABLATION ? <p data-testid="ablation-short">{ABLATION.short}</p> : null}
             <p>The model's own live record: register {FORWARD_ID}. The top-10 scorecard: register {TOP_ID}. The rules every later version must follow (a fixed number of tries, new months only, stricter bars for anything signed): register {RULES_ID}.</p>
             <p className="text-muted">Tested on stocks still listed today, so companies that failed are missing from the history. Size, not direction. A list of past patterns, not advice; no orders, no sizing.</p>
           </div>
