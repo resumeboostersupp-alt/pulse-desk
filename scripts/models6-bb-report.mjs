@@ -16,7 +16,7 @@ const at = (p) => fileURLToPath(new URL(p, import.meta.url));
 const CACHE = (process.env.BB_CACHE ?? at("../data/cache")).replace(/\/?$/, "/");
 const OUT = process.argv[2] ?? "bb-squeeze-report.json";
 
-const sectorOf = new Map(cheapUniverse.map((m) => [m.s, m.sec || "Other"]));
+const sectorOf = new Map(cheapUniverse.markets.map((m) => [m.s, m.sec || "Other"]));
 const spyBars = parseYahooBars(JSON.parse(readFileSync(`${CACHE}exploder/yahoo-SPY.json`, "utf8")), "equity", CUTOFF);
 const spy = new Map(spyBars.days.map((d, i) => [d, spyBars.close[i]]));
 const s200 = sma(spyBars.close, 200);
