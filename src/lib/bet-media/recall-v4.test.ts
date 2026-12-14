@@ -12,7 +12,8 @@ type Card = { key: string; eventId: string; title: string; subject: string; clos
 const f = JSON.parse(readFileSync(new URL("../../../data/fixtures/betsmedia4-recall.json", import.meta.url), "utf8")) as { readAt: string; cards: Card[]; pairs: Pair[] };
 
 test("version 4's new pairs: at least 0.8 relevant among what it still shows (79 labelled, in sample)", () => {
-  assert.equal(MATCH_VERSION, 4);
+  // Version 5 (betsread) keeps every one of these as version 4 did.
+  assert.ok(MATCH_VERSION >= 4);
   assert.equal(f.pairs.length, 79);
   const cards = new Map(f.cards.map((c) => [c.key, c]));
   const now = Date.parse(f.readAt);

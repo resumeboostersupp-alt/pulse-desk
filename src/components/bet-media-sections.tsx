@@ -24,7 +24,7 @@ import { OutsideViewSection } from "@/components/bet-outside-view";
 import { STANCE_BAR, STANCE_MEASURED } from "@/lib/bet-media/stance";
 import { coverageWords } from "@/lib/plain/say-b";
 
-const TEST_NOTE = "Context only: whether coverage or its tone says anything the price does not is being recorded forward (tests 2026-12-08-bet-media-forward, 2026-12-09-bet-media-forward-v2 and 2026-12-13-bet-media-forward-v3, one per matcher version) and has not been judged.";
+const TEST_NOTE = "Context only: whether coverage or its tone says anything the price does not is being recorded forward (tests 2026-12-08-bet-media-forward, 2026-12-09-bet-media-forward-v2, 2026-12-13-bet-media-forward-v3, 2026-12-14-bet-media-forward-v4 and 2026-12-14-bet-media-forward-v5, one per matcher version) and has not been judged.";
 const when = (iso: string) => {
   const t = Date.parse(iso);
   if (!Number.isFinite(t)) return "time not given";
