@@ -10,6 +10,7 @@
 // trades of the day (15 minutes) and the recently closed markets (an hour, two requests at a time). Kalshi is read by
 // the server only, never from a developer's machine. Nothing here is a forecast or advice; every figure is display only.
 import type { Sql } from "@/lib/db";
+import { spellCities } from "@/lib/bet-media/teams";
 import {
   BOARD_RULE,
   brier,
@@ -113,8 +114,9 @@ async function readStored(sql: Sql): Promise<Stored> {
     venue: r.venue === "polymarket" ? "polymarket" : "kalshi",
     id: String(r.id),
     eventId: String(r.event_id ?? ""),
-    event: String(r.event ?? ""),
-    outcome: String(r.outcome ?? ""),
+    // Kalshi's shared-city team labels spelled out for display only (betsnext); the match key stays the exchange's.
+    event: spellCities(String(r.event ?? ""), String(r.event_id ?? "")),
+    outcome: spellCities(String(r.outcome ?? ""), String(r.event_id ?? ""), String(r.event ?? "")),
     category: String(r.category ?? ""),
     price: unit(r.price),
     bid: unit(r.bid),
@@ -331,7 +333,7 @@ export async function eventView(sql: Sql, venueIn: string, eventId: string): Pro
   if (!eventId || eventId.length > 200) return null;
   const raw = (await sql.query(EVENT_SQL, [venue, eventId])) as unknown as Array<Record<string, unknown>>;
   if (!raw.length) return null;
-  const outcomes = raw.map((r) => ({ id: String(r.id), outcome: String(r.outcome ?? ""), price: unit(r.price), bid: unit(r.bid), ask: unit(r.ask), feeRate: num(r.fee_rate), volumeDay: num(r.volume_day) ?? 0, closesAt: iso(r.closes_at) }));
+  const outcomes = raw.map((r) => ({ id: String(r.id), outcome: spellCities(String(r.outcome ?? ""), eventId, String(r.event ?? "")), price: unit(r.price), bid: unit(r.bid), ask: unit(r.ask), feeRate: num(r.fee_rate), volumeDay: num(r.volume_day) ?? 0, closesAt: iso(r.closes_at) }));
   const exclusive = raw.some((r) => r.exclusive === true);
   const seenAt = raw.reduce<string | null>((m, r) => {
     const t = iso(r.seen_at);
@@ -340,7 +342,7 @@ export async function eventView(sql: Sql, venueIn: string, eventId: string): Pro
   return {
     venue,
     eventId,
-    title: String(raw[0].event ?? ""),
+    title: spellCities(String(raw[0].event ?? ""), eventId),
     url: String(raw[0].url ?? ""),
     exclusive,
     seenAt,
