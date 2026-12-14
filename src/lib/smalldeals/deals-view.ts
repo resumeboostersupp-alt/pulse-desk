@@ -293,6 +293,20 @@ const who = (r: DealRow) =>
   (r.counterparty ? `${r.counterparty}${r.partnerSymbol ? ` (${r.partnerSymbol})` : ""}${r.house ? ", a financing house" : ""}` : "a buyer the filing does not name") +
   (r.agentHouse && r.agentHouse !== r.house ? `, through ${r.agentHouse}, a financing house` : "");
 
+/**
+ * dataaudit7 A2: which close the deal price is compared with. The stored close can be several sessions before the
+ * filing (a thin stock that did not trade), so its price and day are on the card, and a gap of more than four calendar
+ * days is said in days. No day stored: the price alone.
+ */
+function closeBeforeWords(r: DealRow, nowMs?: number): string {
+  if (r.priorClose == null || !Number.isFinite(r.priorClose)) return "";
+  const price = `$${r.priorClose}`;
+  if (!r.priorCloseDay) return ` (${price})`;
+  const day = dayShort(r.priorCloseDay, nowMs) ?? r.priorCloseDay;
+  const gap = Math.round((Date.parse(`${r.filed.slice(0, 10)}T00:00:00Z`) - Date.parse(`${r.priorCloseDay.slice(0, 10)}T00:00:00Z`)) / 86_400_000);
+  return ` (${price} on ${day}${Number.isFinite(gap) && gap > 4 ? `, ${gap} days before the filing` : ""})`;
+}
+
 /** The card's three-part line: what it says, what it means, how much to trust it. */
 export function plainDeal(r: DealRow, nowMs?: number): PlainLine {
   const when = dayShort(r.filed, nowMs) ?? r.filed;
@@ -305,7 +319,7 @@ export function plainDeal(r: DealRow, nowMs?: number): PlainLine {
     : `${r.symbol} filed a sale of shares or a stake report on ${when}.`;
   const parts: string[] = [];
   if (r.dilution != null) parts.push(`New shares add ${pctWords(r.dilution)} to the shares there were before.`);
-  if (r.vsMarket != null) parts.push(`The price is ${pctWords(Math.abs(r.vsMarket))} ${r.vsMarket >= 0 ? "above" : "below"} the last close before the news.`);
+  if (r.vsMarket != null) parts.push(`The price is ${pctWords(Math.abs(r.vsMarket))} ${r.vsMarket >= 0 ? "above" : "below"} the last close before the news${closeBeforeWords(r, nowMs)}.`);
   parts.push(`The filing shows ${r.perks.length} ${r.perks.length === 1 ? "plus" : "pluses"} and ${r.cons.length} ${r.cons.length === 1 ? "minus" : "minuses"} for the company.`);
   if (r.claim) parts.push(CLAIM_WORDS);
   if (r.confidence === "possible") parts.push("The kind of deal is a best reading of the filing, not certain.");
