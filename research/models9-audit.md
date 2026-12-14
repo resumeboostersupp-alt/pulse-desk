@@ -65,7 +65,7 @@ the few dates confirmed late, so the fold now says part of the skill rests on da
 The live model reads the calendar as it stands each day, which is point-in-time by construction: the forward record
 (2026-12-08-explosive4-forward) is the clean test.
 
-## The live read (2026-12-14-m9-live-vs-history-read; estimates read 10:45Z)
+## The live read (2026-12-14-m9-live-vs-history-read; estimates read 10:34Z, after the entry was committed at 10:33Z)
 
 | Record (kind) | Graded | Days | Said | Happened | Gap (day-clustered SE) | History claim | Reading |
 |---|---|---|---|---|---|---|---|
