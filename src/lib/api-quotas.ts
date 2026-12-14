@@ -87,7 +87,7 @@ export function judgeQuotas(counts: WindowCounts, keysSet: (env: readonly string
       ? `${s.name}: no key set, so no keyed requests are made.`
       : limit == null
         ? `${s.name}: ${from}; the provider publishes no request limit (${s.basis}).`
-        : `${s.name}: ${from} of ${fmt(limit)} (${Math.round((share ?? 0) * 100)}%)${level === "amber" ? " — past 80% of the limit, watch" : ""}.`;
+        : `${s.name}: ${from} of ${fmt(limit)} (${Math.round((share ?? 0) * 100)}%)${share != null && share > 1 ? " — over the limit: the provider may refuse further requests until the window rolls" : level === "amber" ? " — past 80% of the limit, watch" : ""}.`;
     return { id: s.id, name: s.name, keySet, window: s.window, limit, used, share, level, basis: s.basis, text };
   });
 }
