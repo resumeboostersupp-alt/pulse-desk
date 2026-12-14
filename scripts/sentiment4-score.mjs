@@ -12,7 +12,7 @@ import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 
 const BASE = process.env.SITE_BASE ?? "https://pulse-desk-kappa-two.vercel.app";
 const SECRET = process.env.CRON_SECRET ?? "";
-const LIMIT = Number(process.env.SENTIMENT_LIMIT ?? 3000);
+const LIMIT = Number(process.env.SENTIMENT_LIMIT ?? 2000);
 const BATCH = 400;
 const auth = { authorization: `Bearer ${SECRET}` };
 const log = (s) => {
@@ -57,7 +57,7 @@ async function main() {
   const t0 = Date.now();
   let failed = 0;
   try {
-    execFileSync("python", ["scripts/sentiment4_nli.py", "score", "pending.json", "scores.json", pending.modelId], { stdio: "inherit" });
+    execFileSync("python", ["scripts/sentiment4_nli.py", "score", "pending.json", "scores.json", pending.revision ? `${pending.modelId}@${pending.revision}` : pending.modelId], { stdio: "inherit" });
   } catch {
     failed = pending.pairs.length;
   }

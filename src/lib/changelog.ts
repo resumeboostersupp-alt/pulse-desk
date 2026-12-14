@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Kalshi and Polymarket: a coverage mood line on every opened bet, and a language-model check of headline stance",
+    changes: [
+      { kind: "feature", text: "Every opened Kalshi and Polymarket card with matched news now has one plain coverage mood line, such as \"Recent coverage leans toward Yes: 7 of 9 articles, 3 new today\", with the stories it counted and a \"not tested yet\" badge linked to its registered test. The window follows the question: hours for a game, weeks for an election; copies of one story count once and one outlet at most twice. A bet with no matched coverage says so." },
+      { kind: "feature", text: "An open language model (DeBERTa, MIT licence), run on GitHub's machines, now reads each matched headline's stance toward each bet outcome every hour and keeps it with the time the site first saw the story, so later tests never see the future. It was checked first against 221 hand-labelled pairs it had not seen: 0.891 right against 0.900 for the site's own stance rules, so the cards keep the rules and the model's reads are kept as a record only." },
+      { kind: "fix", text: "GNews: every part of the site now shares one daily count of 90 requests (the free plan allows 100); before, two readers counted apart and one counted per server copy, which asked 185 times in a day." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Kalshi and Polymarket: what moved a bet, money near the price, volume bars, and the record by subject",
     changes: [
       { kind: "feature", text: "An opened bet now says what moved it, in one line above its month of prices: its biggest day in the window (for example up 19 points, from 33 to 52 in 100) and the stories and events the site had stored for that day. It names timing only: a story on the day of a move is never said to have caused it." },

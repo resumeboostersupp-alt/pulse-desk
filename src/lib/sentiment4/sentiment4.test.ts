@@ -95,3 +95,19 @@ test("mood: buzz is today's links against the event's own usual day, only with 3
   const short = moodOf({ outcomeId: null, label: "Yes", stories: [], closesAt: null, now: NOW, source: "rules-v1", eventLinkTimes: [NOW - H, NOW - 30 * H] });
   assert.equal(short.buzz?.ratio, null);
 });
+
+test("card: the focus outcome's mood with its evidence from the card's own stories; a card with none says so", async () => {
+  const { cardMood, noMoodLine } = await import("./card.ts");
+  const stories = [st("id-a", "Le Pen still ahead", "Reuters", 2, "yes"), st("id-b", "Le Pen tops survey", "AFP", 5, "yes"), st("id-c", "Debate set", "BBC", 6, "neutral")];
+  const mA = moodOf({ outcomeId: "A", label: "Marine Le Pen", stories, closesAt: null, now: NOW, source: "rules-v1" });
+  const mB = moodOf({ outcomeId: "B", label: "Jordan Bardella", stories: [], closesAt: null, now: NOW, source: "rules-v1" });
+  const articles = [{ title: "Le Pen still ahead", outlet: "Reuters", url: "u-a", at: "x" }, { title: "Le Pen tops survey", outlet: "AFP", url: "u-b", at: "x" }];
+  const idOf = (u: string) => (u === "u-a" ? "id-a" : u === "u-b" ? "id-b" : "?");
+  const c = cardMood({ moods: [mA, mB], source: "rules-v1" }, articles, idOf, "A")!;
+  assert.equal(c.badge, "not tested yet");
+  assert.equal(c.tested, false);
+  assert.deepEqual(c.evidence.map((e) => e.url).sort(), ["u-a", "u-b"]);
+  assert.equal(cardMood({ moods: [mA, mB], source: "rules-v1" }, articles, idOf, "B")!.line, "No matched coverage in the last 21 days.");
+  assert.equal(cardMood(undefined, articles, idOf, "A"), null);
+  assert.equal(noMoodLine("none"), "Coverage mood: no matched coverage yet.");
+});

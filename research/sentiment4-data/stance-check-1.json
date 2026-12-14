@@ -1,0 +1,551 @@
+{
+ "registerId": "2026-12-14-sentiment4-bet-stance-model",
+ "at": "2026-12-14T05:57:04.513Z",
+ "rules": {
+  "dev": {
+   "pairs": 200,
+   "accuracy": 0.97,
+   "macroF1": 0.964,
+   "yes": {
+    "n": 30,
+    "called": 34,
+    "right": 30,
+    "precision": 0.882,
+    "recall": 1,
+    "f1": 0.938
+   },
+   "no": {
+    "n": 47,
+    "called": 47,
+    "right": 46,
+    "precision": 0.979,
+    "recall": 0.979,
+    "f1": 0.979
+   },
+   "neutral": {
+    "n": 123,
+    "called": 119,
+    "right": 118,
+    "precision": 0.992,
+    "recall": 0.959,
+    "f1": 0.975
+   }
+  },
+  "holdout": {
+   "pairs": 221,
+   "accuracy": 0.9,
+   "macroF1": 0.865,
+   "yes": {
+    "n": 33,
+    "called": 33,
+    "right": 24,
+    "precision": 0.727,
+    "recall": 0.727,
+    "f1": 0.727
+   },
+   "no": {
+    "n": 39,
+    "called": 44,
+    "right": 39,
+    "precision": 0.886,
+    "recall": 1,
+    "f1": 0.94
+   },
+   "neutral": {
+    "n": 149,
+    "called": 144,
+    "right": 136,
+    "precision": 0.944,
+    "recall": 0.913,
+    "f1": 0.928
+   }
+  }
+ },
+ "chosen": {
+  "model": "MoritzLaurer/deberta-v3-base-zeroshot-v2.0",
+  "revision": "8e7e5af5983a0ddb1a5b45a38b129ab69e2258e8",
+  "license": "mit",
+  "decision": {
+   "mode": "rules-first",
+   "tau": 0.5,
+   "margin": 0.6
+  },
+  "dev": {
+   "pairs": 200,
+   "accuracy": 0.97,
+   "macroF1": 0.964,
+   "yes": {
+    "n": 30,
+    "called": 34,
+    "right": 30,
+    "precision": 0.882,
+    "recall": 1,
+    "f1": 0.938
+   },
+   "no": {
+    "n": 47,
+    "called": 47,
+    "right": 46,
+    "precision": 0.979,
+    "recall": 0.979,
+    "f1": 0.979
+   },
+   "neutral": {
+    "n": 123,
+    "called": 119,
+    "right": 118,
+    "precision": 0.992,
+    "recall": 0.959,
+    "f1": 0.975
+   }
+  },
+  "holdout": {
+   "pairs": 221,
+   "accuracy": 0.891,
+   "macroF1": 0.855,
+   "yes": {
+    "n": 33,
+    "called": 34,
+    "right": 24,
+    "precision": 0.706,
+    "recall": 0.727,
+    "f1": 0.716
+   },
+   "no": {
+    "n": 39,
+    "called": 45,
+    "right": 39,
+    "precision": 0.867,
+    "recall": 1,
+    "f1": 0.929
+   },
+   "neutral": {
+    "n": 149,
+    "called": 142,
+    "right": 134,
+    "precision": 0.944,
+    "recall": 0.899,
+    "f1": 0.921
+   }
+  }
+ },
+ "holdoutBars": {
+  "accuracy": false,
+  "yesPrecision": false,
+  "noPrecision": true
+ },
+ "holdoutPassed": false,
+ "note": "The entry passes only if held-out-2 (300 fresh labelled live pairs) also clears the bars.",
+ "bestPerModel": [
+  {
+   "model": "MoritzLaurer/deberta-v3-base-zeroshot-v2.0",
+   "revision": "8e7e5af5983a0ddb1a5b45a38b129ab69e2258e8",
+   "license": "mit",
+   "allowed": true,
+   "seconds": 40.7,
+   "pairsPerSecond": 8.61,
+   "threads": 4,
+   "decision": {
+    "mode": "rules-first",
+    "tau": 0.5,
+    "margin": 0.6
+   },
+   "dev": {
+    "pairs": 200,
+    "accuracy": 0.97,
+    "macroF1": 0.964,
+    "yes": {
+     "n": 30,
+     "called": 34,
+     "right": 30,
+     "precision": 0.882,
+     "recall": 1,
+     "f1": 0.938
+    },
+    "no": {
+     "n": 47,
+     "called": 47,
+     "right": 46,
+     "precision": 0.979,
+     "recall": 0.979,
+     "f1": 0.979
+    },
+    "neutral": {
+     "n": 123,
+     "called": 119,
+     "right": 118,
+     "precision": 0.992,
+     "recall": 0.959,
+     "f1": 0.975
+    }
+   },
+   "holdout": {
+    "pairs": 221,
+    "accuracy": 0.891,
+    "macroF1": 0.855,
+    "yes": {
+     "n": 33,
+     "called": 34,
+     "right": 24,
+     "precision": 0.706,
+     "recall": 0.727,
+     "f1": 0.716
+    },
+    "no": {
+     "n": 39,
+     "called": 45,
+     "right": 39,
+     "precision": 0.867,
+     "recall": 1,
+     "f1": 0.929
+    },
+    "neutral": {
+     "n": 149,
+     "called": 142,
+     "right": 134,
+     "precision": 0.944,
+     "recall": 0.899,
+     "f1": 0.921
+    }
+   }
+  },
+  {
+   "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+   "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+   "license": "mit",
+   "allowed": true,
+   "seconds": 133.4,
+   "pairsPerSecond": 2.62,
+   "threads": 4,
+   "decision": {
+    "mode": "rules-first",
+    "tau": 0.5,
+    "margin": 0
+   },
+   "dev": {
+    "pairs": 200,
+    "accuracy": 0.97,
+    "macroF1": 0.964,
+    "yes": {
+     "n": 30,
+     "called": 34,
+     "right": 30,
+     "precision": 0.882,
+     "recall": 1,
+     "f1": 0.938
+    },
+    "no": {
+     "n": 47,
+     "called": 47,
+     "right": 46,
+     "precision": 0.979,
+     "recall": 0.979,
+     "f1": 0.979
+    },
+    "neutral": {
+     "n": 123,
+     "called": 119,
+     "right": 118,
+     "precision": 0.992,
+     "recall": 0.959,
+     "f1": 0.975
+    }
+   },
+   "holdout": {
+    "pairs": 221,
+    "accuracy": 0.891,
+    "macroF1": 0.855,
+    "yes": {
+     "n": 33,
+     "called": 34,
+     "right": 24,
+     "precision": 0.706,
+     "recall": 0.727,
+     "f1": 0.716
+    },
+    "no": {
+     "n": 39,
+     "called": 45,
+     "right": 39,
+     "precision": 0.867,
+     "recall": 1,
+     "f1": 0.929
+    },
+    "neutral": {
+     "n": 149,
+     "called": 142,
+     "right": 134,
+     "precision": 0.944,
+     "recall": 0.899,
+     "f1": 0.921
+    }
+   }
+  },
+  {
+   "model": "cross-encoder/nli-deberta-v3-xsmall",
+   "revision": "a150876415327c80daeff35ca6f68f5ed8cf5c24",
+   "license": "apache-2.0",
+   "allowed": true,
+   "seconds": 10.5,
+   "pairsPerSecond": 33.31,
+   "threads": 4,
+   "decision": {
+    "mode": "rules-first",
+    "tau": 0.65,
+    "margin": 0
+   },
+   "dev": {
+    "pairs": 200,
+    "accuracy": 0.955,
+    "macroF1": 0.946,
+    "yes": {
+     "n": 30,
+     "called": 37,
+     "right": 30,
+     "precision": 0.811,
+     "recall": 1,
+     "f1": 0.896
+    },
+    "no": {
+     "n": 47,
+     "called": 47,
+     "right": 46,
+     "precision": 0.979,
+     "recall": 0.979,
+     "f1": 0.979
+    },
+    "neutral": {
+     "n": 123,
+     "called": 116,
+     "right": 115,
+     "precision": 0.991,
+     "recall": 0.935,
+     "f1": 0.962
+    }
+   },
+   "holdout": {
+    "pairs": 221,
+    "accuracy": 0.882,
+    "macroF1": 0.846,
+    "yes": {
+     "n": 33,
+     "called": 36,
+     "right": 24,
+     "precision": 0.667,
+     "recall": 0.727,
+     "f1": 0.696
+    },
+    "no": {
+     "n": 39,
+     "called": 45,
+     "right": 39,
+     "precision": 0.867,
+     "recall": 1,
+     "f1": 0.929
+    },
+    "neutral": {
+     "n": 149,
+     "called": 140,
+     "right": 132,
+     "precision": 0.943,
+     "recall": 0.886,
+     "f1": 0.913
+    }
+   }
+  }
+ ],
+ "misses": [
+  {
+   "question": "Gold price at year end? (On December 31, 2026 at 05:00 PM EST)",
+   "outcome": "3,600 or above",
+   "headline": "Google’s Top Stories, Searches for 2026: SpaceX IPO, Jensen Huang, Gold Top Financial Terms",
+   "truth": "neutral",
+   "said": "yes",
+   "rules": "yes"
+  },
+  {
+   "question": "Gold price on Dec 14, 2026 at 5:00 PM EST? (Dec 14, 2026 at 5:00 PM EST)",
+   "outcome": "Above $3731",
+   "headline": "Google’s Top Stories, Searches for 2026: SpaceX IPO, Jensen Huang, Gold Top Financial Terms",
+   "truth": "neutral",
+   "said": "yes",
+   "rules": "yes"
+  },
+  {
+   "question": "What will Gold (GC) hit__ by end of December?",
+   "outcome": "↑ $7,000",
+   "headline": "Google’s Top Stories, Searches for 2026: SpaceX IPO, Jensen Huang, Gold Top Financial Terms",
+   "truth": "neutral",
+   "said": "yes",
+   "rules": "yes"
+  },
+  {
+   "question": "Will Bitcoin exceed $100,000 before 2028? (After listing · before Jan 1, 2028 at 12:00 AM EST)",
+   "outcome": "Above $100,000",
+   "headline": "TD Cowen cuts year-end 2027 bitcoin forecast to $104,000, lowers crypto treasury stock targets after quantum selloff",
+   "truth": "yes",
+   "said": "no",
+   "rules": "no"
+  },
+  {
+   "question": "Kansas vs UConn (KU vs CONN (Dec 12))",
+   "outcome": "UConn",
+   "headline": "UConn Men's Basketball: Huskies Score Big Win as No. 5 Kansas Looms",
+   "truth": "neutral",
+   "said": "no",
+   "rules": "no"
+  },
+  {
+   "question": "Kansas vs UConn: Spread (KU vs CONN (Dec 12))",
+   "outcome": "UConn wins by over 4.5 points",
+   "headline": "UConn Men's Basketball: Huskies Score Big Win as No. 5 Kansas Looms",
+   "truth": "neutral",
+   "said": "no",
+   "rules": "no"
+  },
+  {
+   "question": "Next Fed rate hike? (Fed rate hike)",
+   "outcome": "Before 2027",
+   "headline": "Fed survey: After a December hike, inflation worries point to another one by spring",
+   "truth": "yes",
+   "said": "neutral",
+   "rules": "neutral"
+  },
+  {
+   "question": "Fed decision in Dec 2026? (On Dec 9, 2026)",
+   "outcome": "Hike 25bps",
+   "headline": "Fed survey: After a December hike, inflation worries point to another one by spring",
+   "truth": "yes",
+   "said": "neutral",
+   "rules": "neutral"
+  },
+  {
+   "question": "Gold at 3:30pm ET · Fed decision (Dec 9, 2026 · 3:30pm ET · Following the Fed decision and pre)",
+   "outcome": "Above $3700",
+   "headline": "Action-Packed Week Brings Inflation Data, Fed Hike: Stocks to Watch",
+   "truth": "neutral",
+   "said": "yes",
+   "rules": "yes"
+  },
+  {
+   "question": "Fed decisions (Sep–Dec)",
+   "outcome": "Hike–Pause–Hike",
+   "headline": "Action-Packed Week Brings Inflation Data, Fed Hike: Stocks to Watch",
+   "truth": "neutral",
+   "said": "yes",
+   "rules": "yes"
+  },
+  {
+   "question": "New Orleans vs Carolina: Receiving Yards (NO vs CAR (Dec 13))",
+   "outcome": "Chris Olave: 60+",
+   "headline": "Carolina Panthers Get Concerning Darren Waller News Before Saints Game",
+   "truth": "neutral",
+   "said": "yes",
+   "rules": "yes"
+  },
+  {
+   "question": "Next French presidential election: 1st place (1st round) (On Apr 18, 2027)",
+   "outcome": "Marine Le Pen",
+   "headline": "2027 Presidential election: a new poll gives David Lisnard the winner in the second round against Marine Le Pen",
+   "truth": "neutral",
+   "said": "yes",
+   "rules": "yes"
+  },
+  {
+   "question": "Fed decisions (Sep–Dec)",
+   "outcome": "Hike–Pause–Hike",
+   "headline": "Fed expected to raise interest rates amid persistent inflation, cooling labor market",
+   "truth": "neutral",
+   "said": "yes",
+   "rules": "yes"
+  },
+  {
+   "question": "Alexandria Ocasio-Cortez 2028 election exact outcome?",
+   "outcome": "Doesn't announce Dem run before 2028",
+   "headline": "Alexandria Ocasio-Cortez says she will run for U.S. Senate",
+   "truth": "yes",
+   "said": "neutral",
+   "rules": "neutral"
+  },
+  {
+   "question": "NCAA Football: 2026 Heisman Award Winner",
+   "outcome": "Jeremiah Smith",
+   "headline": "‘Maybe the best player ever’: Michigan legend has bold words on Jeremiah Smith ahead of Heisman ceremony",
+   "truth": "yes",
+   "said": "neutral",
+   "rules": "neutral"
+  },
+  {
+   "question": "Heisman Trophy Winner (2026-27 season)",
+   "outcome": "Jeremiah Smith",
+   "headline": "‘Maybe the best player ever’: Michigan legend has bold words on Jeremiah Smith ahead of Heisman ceremony",
+   "truth": "yes",
+   "said": "neutral",
+   "rules": "neutral"
+  },
+  {
+   "question": "Michigan Football Next Head Coach (Michigan (2026))",
+   "outcome": "Jake Dickert",
+   "headline": "Kenny Dillingham shoots down rumors connecting him to Michigan head coach job",
+   "truth": "neutral",
+   "said": "yes",
+   "rules": "yes"
+  },
+  {
+   "question": "Next Fed rate cut? (Fed rate cut)",
+   "outcome": "Before July 2027",
+   "headline": "Tesla/SpaceX Break Up, Fed to Raise Rates Wednesday?",
+   "truth": "neutral",
+   "said": "no",
+   "rules": "neutral"
+  },
+  {
+   "question": "Fed funds rate after Dec 2026 meeting? (On Dec 9, 2026)",
+   "outcome": "Above 4.00%",
+   "headline": "Tesla/SpaceX Break Up, Fed to Raise Rates Wednesday?",
+   "truth": "neutral",
+   "said": "yes",
+   "rules": "neutral"
+  },
+  {
+   "question": "Alexandria Ocasio-Cortez 2028 election exact outcome?",
+   "outcome": "Doesn't announce Dem run before 2028",
+   "headline": "Progressive Ocasio-Cortez launches bid to succeed Schumer in U.S. Senate",
+   "truth": "yes",
+   "said": "neutral",
+   "rules": "neutral"
+  },
+  {
+   "question": "Alexandria Ocasio-Cortez 2028 election exact outcome?",
+   "outcome": "Doesn't announce Dem run before 2028",
+   "headline": "Alexandria Ocasio-Cortez announces plans for 2028 Senate bid",
+   "truth": "yes",
+   "said": "neutral",
+   "rules": "neutral"
+  },
+  {
+   "question": "Bitcoin quantum-resistant upgrade implemented by...?",
+   "outcome": "December 31, 2027",
+   "headline": "Strategy says Bitcoin quantum upgrade could take until mid-2027 as dormant coins pose challenge: Mizuho",
+   "truth": "yes",
+   "said": "neutral",
+   "rules": "neutral"
+  },
+  {
+   "question": "Democratic Presidential Nominee 2028",
+   "outcome": "Jon Ossoff",
+   "headline": "Fetterman: Ossoff 'crazy not to run' for president after Ocasio-Cortez opts for 2028 Senate bid",
+   "truth": "neutral",
+   "said": "no",
+   "rules": "no"
+  },
+  {
+   "question": "2028 Democratic presidential nominee (In 2028)",
+   "outcome": "Jon Ossoff",
+   "headline": "Fetterman: Ossoff 'crazy not to run' for president after Ocasio-Cortez opts for 2028 Senate bid",
+   "truth": "neutral",
+   "said": "no",
+   "rules": "no"
+  }
+ ]
+}

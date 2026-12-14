@@ -22,6 +22,7 @@ import { fmtSigned } from "@/components/ui/format";
 import { Fold } from "@/components/ui/fold";
 import { OutsideViewSection } from "@/components/bet-outside-view";
 import { STANCE_BAR, STANCE_MEASURED } from "@/lib/bet-media/stance";
+import { MoodLine } from "@/components/mood-line";
 import { coverageWords } from "@/lib/plain/say-b";
 
 const TEST_NOTE = "Context only: whether coverage or its tone says anything the price does not is being recorded forward (tests 2026-12-08-bet-media-forward, 2026-12-09-bet-media-forward-v2, 2026-12-13-bet-media-forward-v3, 2026-12-14-bet-media-forward-v4 and 2026-12-14-bet-media-forward-v5, one per matcher version) and has not been judged.";
@@ -174,6 +175,7 @@ export function MediaSection({ media: m, heading = true, focusId }: { media: Med
       ) : (
         <>
           <p className="mt-0.5 text-[13px]">{m.summary}</p>
+          {m.state === "coverage" && m.mood !== undefined && <MoodLine mood={m.mood} state={m.state} />}
           {m.state === "coverage" && <p className="mt-1 text-[12px] font-medium text-muted">About this question</p>}
           {m.state === "coverage" && (
             <p className="mt-0.5 text-[12px] text-muted">

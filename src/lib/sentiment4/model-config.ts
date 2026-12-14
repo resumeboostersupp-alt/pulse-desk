@@ -36,11 +36,12 @@ export const MODEL_CONFIG = Object.freeze({
   version: 1,
   model: "MoritzLaurer/deberta-v3-base-zeroshot-v2.0",
   /** The model revision (hash) the check measured; null until then (the job records the revision it ran). */
-  revision: null as string | null,
+  revision: "8e7e5af5983a0ddb1a5b45a38b129ab69e2258e8" as string | null,
   claimVersion: 1,
-  decision: { mode: "rules-first", tau: 0.7, margin: 0.3 } as Decision,
+  decision: { mode: "rules-first", tau: 0.5, margin: 0.6 } as Decision,
+  /** The registered check did NOT pass (holdout accuracy 0.891 < 0.900, yes precision 0.706 < 0.80): a shadow record. */
   approved: false,
-  chosenBy: "placeholder until the registered dev choice (scripts/sentiment4-select.mjs) has run",
+  chosenBy: "dev choice of 2026-12-14 (Actions run 49222781279; research/sentiment4-data/stance-check-1.json)",
 });
 
 /** The key written to sent_bet_stance.model: the model, its revision and the config version. */

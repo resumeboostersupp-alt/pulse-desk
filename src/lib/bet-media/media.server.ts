@@ -629,6 +629,8 @@ export async function cardReadings(sql: Sql, cards: readonly CardForReading[], p
     .then((m) => m.outsideForEvents(sql, cards.map((c) => ({ venue: c.venue, eventId: c.eventId, title: c.title, subject: c.subject, closesAt: c.closesAt, outcomes: c.outcomes.map((o) => ({ id: o.id, label: o.label })) })), now))
     .catch(() => ({}) as Record<string, OutsideSummary>);
   const asksOf = await searchAsksFor(sql, cards.filter((c) => readOf.get(`${c.venue}|${c.eventId}`)?.state !== "coverage").map((c) => ({ venue: c.venue, eventId: c.eventId })));
+  // The coverage mood of each card (sentiment4): one read of bet_media; a page view never computes one.
+  const [moodOf, { cardMood }] = await Promise.all([import("../sentiment4/bets.server.ts").then((m) => m.moodsFor(sql, cards.map((c) => ({ venue: c.venue, eventId: c.eventId })))).catch(() => ({}) as Record<string, never>), import("../sentiment4/card.ts")]);
   const beforeOf = new Map(before.map((r) => [`${r.venue}|${r.event_id}`, r]));
   const weekOf = new Map(week.map((r) => [`${r.venue}|${r.id}`, Number(r.price)]));
   const num = (x: unknown) => (x == null || !Number.isFinite(Number(x)) ? null : Number(x));
@@ -647,7 +649,8 @@ export async function cardReadings(sql: Sql, cards: readonly CardForReading[], p
     const market = marketSentiment({ venue: c.venue, outcomes: c.outcomes.map((o) => ({ ...o, ...(sizes.get(`${c.venue}|${o.id}`) ?? {}) })), dollarsDay: c.dollarsDay, openInterest: c.openInterest, paths, weekAgo, before: b ? { day: b.day, dollarsDay: num(b.dollars_day), openInterest: num(b.open_interest) } : null, usual: usualOf.get(`${c.venue}|${c.eventId}`) ?? null, now }, media);
     const outside = outsideOf[`${c.venue}|${c.eventId}`];
     const view = viewFor(c, media, outside, now);
-    readings[c.key] = { media, market, beside: juxtapose(media, market), outside, view, voices: voicesFor(c, media, view, now) };
+    const mood = media.state === "coverage" ? cardMood(moodOf[`${c.venue}|${c.eventId}`], [...media.shown, ...media.more], newsId, view?.outcomeId) : null;
+    readings[c.key] = { media: { ...media, mood }, market, beside: juxtapose(media, market), outside, view, voices: voicesFor(c, media, view, now) };
   }
   return { readings, summary };
 }
