@@ -5,10 +5,10 @@
 // yet"; any gain to the business is worded as the company's claim. Rules: src/lib/smalldeals/deals-view.ts.
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { loadSmallDeals, loadSmallDealsFor, type DealRow, type SmallDealsLoad } from "@/lib/smalldeals/deals.functions";
+import { loadSmallDeals, loadSmallDealsFor, type CompanyDeals, type DealRow, type SmallDealsLoad } from "@/lib/smalldeals/deals.functions";
 import {
   BAND_WORDS, CLASS_WORDS, CLAIM_WORDS, DEAL_SORTS, DILUTION_MAXES, FORM_WORDS, NO_DEAL_FILTERS, PRICE_BANDS, SIZE_MINS,
-  companyLine, dealTrust, statusWords, passesDeal, pctWords, plainDeal, sortDeals, usdWords,
+  companyLine, dealTrust, emptyListWhy, statusWords, passesDeal, pctWords, plainDeal, sortDeals, usdWords,
   type DealFilters, type DealList, type DealSort, type FormKind, type PartnerFilter, type PriceBand,
 } from "@/lib/smalldeals/deals-view";
 import { View } from "@/components/ui/page-views";
@@ -18,15 +18,16 @@ import { Plain, TrustLine } from "@/components/plain/plain";
 import { Term } from "@/components/plain/term";
 import { marketHref } from "@/lib/market-address";
 import { LABEL_RULE, MIN_LABELLED, PRECISION_BAR } from "@/lib/smalldeals/labels";
+import { COST_WORDS, HORIZONS, N_FLOOR, STATUS_WORDS } from "@/lib/smalldeals/forward";
 
 const n0 = (x: number) => x.toLocaleString("en-US");
 const SOURCE_WORDS: Record<string, string> = { paper: "the filing", "company figures": "the company's SEC figures", "site flag": "an Under $10 warning", "site price": "the stored close" };
 
-const LISTS: ReadonlyArray<{ k: DealList; title: string; what: string; none: string }> = [
-  { k: "strategic", title: "Strategic deals", what: "A company or other strategic buyer takes shares in the company. Newest first.", none: "No strategic deal matches these filters." },
-  { k: "partnership", title: "Partnership / new market", what: "Agreements that take the company to new markets, places or buyers: distribution, licensing, joint ventures, supply and government contracts.", none: "No partnership matches these filters." },
-  { k: "financing", title: "Financing, not strategic", what: "Money raised from financing houses and other investors. These are kept apart from strategic deals.", none: "No financing deal matches these filters." },
-  { k: "other", title: "Insiders and other filings", what: "Large holders, insiders and filings the reader could not place.", none: "No other filing matches these filters." },
+const LISTS: ReadonlyArray<{ k: DealList; title: string; what: string }> = [
+  { k: "strategic", title: "Strategic deals", what: "A company or other strategic buyer takes shares in the company. Newest first." },
+  { k: "partnership", title: "Partnership / new market", what: "Agreements that take the company to new markets, places or buyers: distribution, licensing, joint ventures, supply and government contracts." },
+  { k: "financing", title: "Financing, not strategic", what: "Money raised from financing houses and other investors. These are kept apart from strategic deals." },
+  { k: "other", title: "Insiders and other filings", what: "Large holders, insiders and filings the reader could not place." },
 ];
 
 function money(r: DealRow) {
@@ -140,7 +141,7 @@ function useDrawer(list: readonly DealRow[]) {
   return { setOpen, drawer };
 }
 
-function DealSection({ def, rows, sort }: { def: (typeof LISTS)[number]; rows: readonly DealRow[]; sort: DealSort }) {
+function DealSection({ def, rows, sort, empty }: { def: (typeof LISTS)[number]; rows: readonly DealRow[]; sort: DealSort; empty: string }) {
   const shown = useMemo(() => sortDeals(rows.filter((r) => r.list === def.k), sort), [rows, def.k, sort]);
   const { setOpen, drawer } = useDrawer(shown);
   return (
@@ -151,7 +152,7 @@ function DealSection({ def, rows, sort }: { def: (typeof LISTS)[number]; rows: r
       </div>
       <p className="mt-1 text-sm text-muted">{def.what}</p>
       <p className="mt-1 text-xs"><TrustLine trust={dealTrust()} compact /></p>
-      {shown.length === 0 ? <p className="mt-2 text-sm text-muted">{def.none}</p> : <ul className="mt-2">{shown.map((r) => <DealLine key={r.accession} r={r} onOpen={() => setOpen(r.accession)} />)}</ul>}
+      {shown.length === 0 ? <p className="mt-2 text-sm text-muted" data-deals-empty-why>{empty}</p> : <ul className="mt-2">{shown.map((r) => <DealLine key={r.accession} r={r} onOpen={() => setOpen(r.accession)} />)}</ul>}
       {drawer}
     </section>
   );
@@ -180,6 +181,36 @@ function Accuracy({ load }: { load: NonNullable<SmallDealsLoad["load"]> }) {
       <p className="mt-1">A kind of deal is shown as firm only when at least {MIN_LABELLED} labelled filings put its share right at {Math.round(PRECISION_BAR * 100)}% or more. Until then every card of that kind says possible.</p>
       {rows.length === 0 ? <p className="mt-1">No filing has been labelled yet, so every card says possible.</p> : (
         <ul className="mt-1 list-disc pl-5">{rows.map((p) => <li key={p.cls}>{CLASS_WORDS[p.cls]}: {p.right} right of {p.labelled} labelled ({Math.round((p.precision ?? 0) * 100)}%){p.earned ? ", firm allowed" : ", shown as possible"}.</li>)}</ul>
+      )}
+    </div>
+  );
+}
+
+const H_WORDS: Record<number, string> = { 20: "20 trading days", 60: "60 trading days", 120: "120 trading days" };
+
+/** The registered forward test (smalldeals-4): how many deals have entered and been graded; returns only once judged. */
+function ForwardTest({ load }: { load: NonNullable<SmallDealsLoad["load"]> }) {
+  const f = load.forward;
+  return (
+    <div className="mt-3" data-testid="deals-forward">
+      <h3 className="font-semibold text-fg">The forward test</h3>
+      <p className="mt-1">
+        Written down on 14 December 2026, before any deal entered. Deals filed from 15 December 2026 are followed from the first close after the filing.
+        Strategic deals (firm readings only) are compared with financing deals over {HORIZONS.join(", ")} trading days, each against its sector fund (or the Russell 2000 fund, IWM, when the sector is not known), after costs.
+        It is judged once, when {N_FLOOR} of each are graded at 120 trading days, or on 31 December 2027.
+      </p>
+      <p className="mt-1">{COST_WORDS}</p>
+      {!f ? <p className="mt-1">The test&apos;s store is not set up yet, so no deal has entered.</p> : f.verdict ? (
+        <p className="mt-1" data-testid="deals-forward-verdict"><span className="font-medium text-fg">Judged {f.verdict.judgedOn}: {f.verdict.verdict}.</span> {f.verdict.note}</p>
+      ) : (
+        <>
+          <p className="mt-1 font-medium text-fg">Not tested yet. Only counts are shown until it is judged.</p>
+          <ul className="mt-1 list-disc pl-5">
+            <li>Entered: {f.progress.entered.S} strategic (firm), {f.progress.entered.F} financing, and {f.progress.entered["S-possible"]} strategic with a possible reading (reported beside, not judged){f.progress.firstEntry ? `; the first entered on ${f.progress.firstEntry}` : ""}.</li>
+            {f.progress.graded.map((g) => <li key={g.h}>Graded at {H_WORDS[g.h]}: {g.S} strategic, {g.F} financing{g.excluded ? `; ${g.excluded} left out (a split-like jump, or no close)` : ""}.</li>)}
+            {Object.entries(f.progress.notEntered).map(([k, v]) => <li key={k}>Not entered, {STATUS_WORDS[k as keyof typeof STATUS_WORDS]}: {v}.</li>)}
+          </ul>
+        </>
       )}
     </div>
   );
@@ -244,13 +275,14 @@ export function SmallDealsTab() {
             {filtered && <button type="button" onClick={() => setFilters(NO_DEAL_FILTERS)} className="min-h-8 text-muted underline decoration-border underline-offset-2 hover:text-fg">Clear filters</button>}
             <span className="ml-auto text-muted">{n0(rows.length)} of {n0(load.rows.length)} deals</span>
           </div>
-          {LISTS.map((def, i) => (
-            <View key={def.k} k={def.k} lazy={i > 0}>
-              <DealSection def={def} rows={rows} sort={sort} />
-            </View>
-          ))}
         </>
       )}
+      {/* tabs3 leftover (12-14): every list keeps its heading and says why it is empty, even before any deal is stored. */}
+      {load && LISTS.map((def, i) => (
+        <View key={def.k} k={def.k} lazy={i > 0}>
+          <DealSection def={def} rows={rows} sort={sort} empty={emptyListWhy(def.k, load.counts.status, load.rows.filter((r) => r.list === def.k).length, filtered)} />
+        </View>
+      ))}
       <View k="method" lazy>
         <section className="rounded-xl border border-border bg-surface p-4 text-sm" data-testid="deals-method">
           <h2 className="text-lg font-semibold">How this tab works</h2>
@@ -263,39 +295,49 @@ export function SmallDealsTab() {
             <li><span className="text-fg">No ranking.</span> The lists sort only by date, money in and new shares. No order says which deal is better.</li>
             <li><span className="text-fg">Partnerships and new markets.</span> Agreements and press releases that name a distribution, licensing, joint venture, supply or government deal, or a new market, place or buyer. The new market is shown in the company&apos;s own words.</li>
             <li><span className="text-fg">The last year.</span> The reader works back through each company&apos;s own list of filings for the last 12 months, newest first. Agreements and share sales come before press releases.</li>
-            <li><span className="text-fg">Not tested yet.</span> A test is planned that will follow these stocks after each deal. Until it is judged, nothing here is a signal.</li>
+            <li><span className="text-fg">Not tested yet.</span> A test written down on 14 December 2026 follows these stocks after each deal (below). Until it is judged, nothing here is a signal.</li>
           </ul>
           {load && <Accuracy load={load} />}
+          {load && <ForwardTest load={load} />}
         </section>
       </View>
     </div>
   );
 }
 
-/** The company page's Deals block: nothing at all when the company has no stored deal. */
+/**
+ * The company page's Deals block: the company's stored deals; for a company priced in the band with none, the heading and
+ * one sentence saying why (smalldeals-4); nothing at all for a company outside the band.
+ */
 export function SmallDealsBlock({ symbol }: { symbol: string }) {
   const get = useServerFn(loadSmallDealsFor);
-  const [rows, setRows] = useState<DealRow[] | null>(null);
+  const [data, setData] = useState<CompanyDeals | null>(null);
   useEffect(() => {
     let live = true;
-    setRows(null);
-    get({ data: { symbol } }).then((d) => live && setRows(d ?? [])).catch(() => live && setRows([]));
+    setData(null);
+    get({ data: { symbol } }).then((d) => live && setData(d ?? { rows: [], empty: null })).catch(() => live && setData({ rows: [], empty: null }));
     return () => {
       live = false;
     };
   }, [get, symbol]);
-  const list = rows ?? [];
+  const list = data?.rows ?? [];
   const { setOpen, drawer } = useDrawer(list);
   const summary = companyLine(list);
-  if (!summary) return null;
+  if (!summary && !data?.empty) return null;
   return (
     <section className="rounded-xl border border-border bg-surface px-4 py-3" data-deals-block aria-label={`Deals filed by ${symbol}`}>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h3 className="t-label text-muted">Deals</h3>
         <span className="text-xs"><TrustLine trust={dealTrust()} compact /></span>
       </div>
-      <p className="mt-1 text-sm">{summary}</p>
-      <ul className="mt-1">{list.slice(0, 5).map((r) => <DealLine key={r.accession} r={r} onOpen={() => setOpen(r.accession)} />)}</ul>
+      {summary ? (
+        <>
+          <p className="mt-1 text-sm">{summary}</p>
+          <ul className="mt-1">{list.slice(0, 5).map((r) => <DealLine key={r.accession} r={r} onOpen={() => setOpen(r.accession)} />)}</ul>
+        </>
+      ) : (
+        <p className="mt-1 text-sm text-muted" data-deals-block-empty>{data?.empty}</p>
+      )}
       {drawer}
     </section>
   );

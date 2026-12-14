@@ -18,13 +18,15 @@ export const loadSmallDeals = createServerFn({ method: "GET" }).handler(async ()
   }
 });
 
+export type CompanyDeals = { rows: DealRow[]; empty: string | null };
+
 export const loadSmallDealsFor = createServerFn({ method: "POST" })
   .validator((input: { symbol: string }) => ({ symbol: String(input?.symbol ?? "").trim().toUpperCase().slice(0, 20) }))
-  .handler(async ({ data }): Promise<DealRow[] | null> => {
-    if (!data.symbol) return [];
+  .handler(async ({ data }): Promise<CompanyDeals | null> => {
+    if (!data.symbol) return { rows: [], empty: null };
     try {
       const { getSql } = await import("@/lib/db");
-      return await (await import("@/lib/smalldeals/view.server")).loadDealsFor(await getSql(), data.symbol);
+      return await (await import("@/lib/smalldeals/view.server")).loadCompanyDeals(await getSql(), data.symbol);
     } catch {
       return null;
     }
