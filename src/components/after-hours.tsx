@@ -291,9 +291,9 @@ export function AfterHoursLeadView({ now, prices, load, loading }: { now: number
                         <td className="px-2 py-1 text-right tabular-nums" title={`Last extended five-minute close at ${etTime(r.lastAt)}`}>{price(r.last)}</td>
                         <td className={`px-2 py-1 text-right tabular-nums ${tone(r.move)}`} title={r.postMove != null && r.leg === "pre" ? `After hours alone: ${signed(r.postMove)}` : undefined}>{signed(r.move)}</td>
                         <td className="px-2 py-1 text-right tabular-nums" title={r.usual != null ? `Usual daily move ${signed(r.usual)} (stored sessions)` : "No usual move stored"}>{num(r.mult) ? `${r.mult < 0 && Number(Math.abs(r.mult).toFixed(1)) !== 0 ? "−" : ""}${Math.abs(r.mult).toFixed(1)}x` : dash}</td>
-                        <td className="px-2 py-1 text-right tabular-nums" title={r.iex ? `IEX ${r.iex.v.toLocaleString("en-US")} shares; usual ${num(r.usualIexV) ? Math.round(r.usualIexV).toLocaleString("en-US") : "– (still being stored)"}` : "No IEX read"}>{num(vm) ? multipleText(vm) : dash}</td>
+                        <td className="px-2 py-1 text-right tabular-nums" title={r.iex ? `IEX ${r.iex.v.toLocaleString("en-US")} shares; usual ${num(r.usualIexV) ? Math.round(r.usualIexV).toLocaleString("en-US") : "– (still being stored)"}` : "No IEX read"}>{num(vm) ? multipleText(vm) : <span className="text-xs text-muted">{r.iex ? "usual still being stored" : "no IEX read"}</span>}</td>
                         <td className={`px-2 py-1 text-xs ${isThin(r) ? "text-down" : "text-muted"}`}>{thinText(r)}</td>
-                        <td className="px-2 py-1 text-xs">{r.reason ?? <span className="text-muted">{dash}</span>}</td>
+                        <td className="px-2 py-1 text-xs">{r.reason ?? <span className="text-muted" title="The reasons read are earnings times from the catalyst store and Nasdaq Trader halts; headlines are not matched here.">no earnings or halt on file</span>}</td>
                         <td className={`px-2 py-1 text-xs ${read.tested ? "text-primary" : "text-muted"}`} title={read.title}>{read.words}</td>
                       </tr>
                     );
