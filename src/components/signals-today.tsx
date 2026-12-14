@@ -39,7 +39,7 @@ export function useSignalCells(): { cells: ReadonlyMap<string, SignalCell>; day:
   return useMemo(() => {
     const cells = new Map<string, SignalCell>();
     const v = got?.view;
-    if (!v) return { cells, day: null, note: got?.unavailable ?? (got ? "No stored readings yet: the collector writes them after each stored session." : null) };
+    if (!v) return { cells, day: null, note: got?.unavailable ?? (got ? "No stored readings yet: the site writes them after each trading day's close is stored." : null) };
     const why = new Map(v.top.map((x) => [x.s, x.why]));
     for (const [s, [r, rank]] of Object.entries(v.all)) cells.set(s, { reading: r, rank, why: why.get(s) ?? null, day: v.day });
     for (const a of v.assets?.rows ?? []) cells.set(a.s, { reading: a.r, rank: signalRank(a.r, a.score) ?? 0, why: a.why, day: a.day });
@@ -110,7 +110,7 @@ export function SignalsToday({ watch, onOpen }: { watch: readonly Starred[]; onO
         <span className="font-semibold text-fg">Signals today</span> · what the site&apos;s rules read after the last stored close · open a name for its record
       </p>
       {!v ? (
-        <p className="mt-2 text-sm text-muted">{got ? got.unavailable ?? "No stored readings yet. The collector writes them after each stored session." : "Reading the stored readings…"}</p>
+        <p className="mt-2 text-sm text-muted">{got ? got.unavailable ?? "No stored readings yet. The site writes them after each trading day's close is stored." : "Reading the stored readings…"}</p>
       ) : (
         <>
           <div className="mt-2 grid gap-3 md:grid-cols-2">
@@ -120,7 +120,7 @@ export function SignalsToday({ watch, onOpen }: { watch: readonly Starred[]; onO
             </div>
             <div>
               <h3 className="text-sm font-semibold">Strongest buy readings</h3>
-              {rows.strongest.length ? <ul className="divide-y divide-border">{rows.strongest.map(item)}</ul> : <p className="mt-1 text-xs text-muted">No buy readings in the stored session.</p>}
+              {rows.strongest.length ? <ul className="divide-y divide-border">{rows.strongest.map(item)}</ul> : <p className="mt-1 text-xs text-muted">No buy readings on the last stored trading day.</p>}
             </div>
           </div>
           <p className="mt-2 text-[11px] text-muted">

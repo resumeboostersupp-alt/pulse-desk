@@ -27,7 +27,7 @@ export const loadAssetSignal = createServerFn({ method: "POST" })
       return value;
     } catch (e) {
       const { COMPOSITE_ID, untested } = await import("@/lib/signals/asset-signal");
-      return { bars: null, barsSource: null, bench: [], firing: [], boardAt: null, ruleRecord: untested(COMPOSITE_ID, "20 sessions"), chipRecords: {}, stored: null, unavailable: `The store could not be read (${e instanceof Error ? e.message.slice(0, 80) : "error"}).` };
+      return { bars: null, barsSource: null, bench: [], firing: [], boardAt: null, ruleRecord: untested(COMPOSITE_ID, "20 trading days"), chipRecords: {}, stored: null, unavailable: `The store could not be read (${e instanceof Error ? e.message.slice(0, 80) : "error"}).` };
     }
   });
 

@@ -358,7 +358,7 @@ export type CardReading = {
 };
 
 export const INDICATOR_RULE_NAME = "Indicator rule (trend, MACD, RSI, strength vs SPY)";
-const INDICATOR_HORIZON = "20 sessions";
+const INDICATOR_HORIZON = "20 trading days";
 
 /**
  * The card's reading. Tested board rules first: one that fires gives "Buy signal" (each is a buy-side list), unless

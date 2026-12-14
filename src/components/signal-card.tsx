@@ -58,7 +58,7 @@ function ChipBox({ chip, record }: { chip: Chip; record: RuleRecord | null }) {
 
 type ChartBar = { t: number; c: number; v?: number };
 
-const NO_ANSWER: AssetSignalAnswer = { bars: null, barsSource: null, bench: [], firing: [], boardAt: null, ruleRecord: untested(COMPOSITE_ID, "20 sessions"), chipRecords: {}, stored: null, unavailable: null };
+const NO_ANSWER: AssetSignalAnswer = { bars: null, barsSource: null, bench: [], firing: [], boardAt: null, ruleRecord: untested(COMPOSITE_ID, "20 trading days"), chipRecords: {}, stored: null, unavailable: null };
 
 const dayOf = (t: number) => new Date(t).toISOString().slice(0, 10);
 

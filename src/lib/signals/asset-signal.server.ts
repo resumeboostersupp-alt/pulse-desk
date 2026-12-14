@@ -78,7 +78,7 @@ export async function assetSignalFor(sql: Sql, input: { kind: "equity" | "crypto
     bench,
     firing,
     boardAt: board?.at ?? null,
-    ruleRecord: untested(COMPOSITE_ID, "20 sessions"),
+    ruleRecord: untested(COMPOSITE_ID, "20 trading days"),
     chipRecords,
     stored: assets?.rows.find((r) => r.s.toUpperCase() === id) ?? null,
   };

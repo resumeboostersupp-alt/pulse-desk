@@ -9,6 +9,19 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Buying signals and indicators that are easy to read",
+    changes: [
+      { kind: "feature", text: "Every stock, fund, coin and futures page opens with a Signal card: one reading (Buy signal, Watch, No signal or Sell signal), the rule that gave it, and that rule's own record." },
+      { kind: "feature", text: "A rule that was tested shows its verdict, cases, horizon and judged date. A rule with no judged test says \"not tested yet\", never a hit rate." },
+      { kind: "feature", text: "Under the reading, six indicators with a traffic light and one line each: trend and the last golden or death cross, RSI, MACD, volume, the 52-week range, and strength against SPY over 3 months." },
+      { kind: "feature", text: "Today has a Signals today strip: your starred markets' readings first, then the strongest buy readings, each opening its page." },
+      { kind: "feature", text: "The Stocks, Crypto, Futures, Under $10, Explosive and Commodities lists have a Signal column you can sort by: buy first, strongest first." },
+      { kind: "model", text: "The new indicator rule was written down before any outcome (register 2026-12-14-signals1-indicator-rule-forward). From 2026-12-15 every stock's reading is recorded once a session and judged against SPY on 2027-06-30." },
+      { kind: "data", text: "Readings come from the site's stored daily closes and the charts it already reads. No new outside source is asked." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Data audit: holdings across a split, live range records read by their own rules, and the macro copy's source",
     changes: [
       { kind: "fix", text: "My holdings: after a stock split, the value, cost, gain and \"since you bought\" now compare today's price with what you paid per share on today's share count. Before, 10 shares bought at $100 that split 2-for-1 and now trade at $55 read as down 45%; they are up 10%. The card says the per-share price paid after the split." },

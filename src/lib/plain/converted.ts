@@ -46,4 +46,7 @@ export const CONVERTED = [
   // catalysts6 (2026-12-14): the Catalysts tab and the catalyst chips (backlog plainread-bc:26).
   "catalysts-tab.tsx",
   "catalyst-id-chips.tsx",
+  // signals1 (2026-12-14): the Signal card on every market page and Signals today on Today.
+  "signal-card.tsx",
+  "signals-today.tsx",
 ] as const;
