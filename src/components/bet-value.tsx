@@ -20,6 +20,7 @@ import { Fold } from "@/components/ui/fold";
 import { Status } from "@/components/ui/status";
 import { closesText } from "@/components/ui/bet-format";
 import { MediaSection, ReadingChip, SentimentSection } from "@/components/bet-media-sections";
+import { FEW_SOURCES, coverageBucket, coverageWords } from "@/lib/plain/say-b";
 import { ViewChip } from "@/components/bet-outside-view";
 import { SORT_WORD, VIEW_SORTS, type ViewRow, type ViewSort } from "@/lib/bet-outside/view-board";
 import { OUTSIDE_VIEW_TESTS } from "@/lib/bet-outside/outside-view";
@@ -294,6 +295,16 @@ export function EventHead({ sort, onSort }: { sort: ViewSort; onSort: (s: ViewSo
   );
 }
 
+/** betsmedia4: the board's coverage column: good stories about the question in its window, in the summary's buckets. */
+function CoverageChip({ media: m }: { media: ValueBoard["readings"][string]["media"] }) {
+  const n = m.state === "coverage" ? (m.nWindow ?? m.n14) : 0;
+  return (
+    <span className={`shrink-0 rounded-full border px-1.5 text-[11px] ${n < FEW_SOURCES ? "border-border text-muted" : "border-primary/40 text-fg"}`} title={coverageWords({ n, days: m.windowDays ?? 14, newest: m.newest ?? null, nowMs: Date.now() })}>
+      {coverageBucket(n)} {n === 1 ? "article" : "articles"}
+    </span>
+  );
+}
+
 function EventLine({ card, reading, row, showVenue }: { card: EventCard; reading: ValueBoard["readings"][string] | undefined; row?: ViewRow; showVenue: boolean }) {
   const p = card.pick;
   const move = p ? card.outcomes.find((o) => o.label === p.label)?.changeDay : null;
@@ -308,6 +319,7 @@ function EventLine({ card, reading, row, showVenue }: { card: EventCard; reading
           </span>
           {card.money.length > 0 && <span className="shrink-0 rounded-full border border-up/50 px-1.5 text-[11px] font-medium text-up" title="A set of bets on this event paid more than it cost at the last check; open the card for the figures."><span aria-hidden="true">● </span>money on the table</span>}
           {card.site.state === "pick" && <span className="shrink-0 rounded-full border border-up/50 px-1.5 text-[11px] font-medium text-up" title="A registered test passed for this kind of question; open the card for the pick and its test.">site pick</span>}
+          {reading && <CoverageChip media={reading.media} />}
           {reading && <span className="hidden shrink-0 min-[1700px]:inline"><ReadingChip reading={reading} /></span>}
         </span>
       </span>
@@ -385,6 +397,8 @@ export function BetValuePage({ venue, onOpenTests }: { venue: "kalshi" | "polyma
   const [sort, setSort] = useState<ViewSort>("default");
   const [hasView, setHasView] = useState(false);
   const [hasMedia, setHasMedia] = useState(false);
+  // betsmedia4: the coverage filter ("" all, "few" fewer than three good stories, "enough" three or more).
+  const [coverage, setCoverage] = useState<"" | "few" | "enough">("");
   const [beyond, setBeyond] = useState(false);
   const [board, setBoard] = useState<ValueBoard | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -393,7 +407,7 @@ export function BetValuePage({ venue, onOpenTests }: { venue: "kalshi" | "polyma
   useEffect(() => {
     let live = true;
     setBusy(true);
-    read({ data: { venue, subject, offset, sort, hasView, hasMedia, beyond } })
+    read({ data: { venue, subject, offset, sort, hasView, hasMedia, beyond, coverage } })
       .then((b) => {
         if (!live) return;
         if (isFailed(b)) setFailed(b.failed);
@@ -407,7 +421,7 @@ export function BetValuePage({ venue, onOpenTests }: { venue: "kalshi" | "polyma
     return () => {
       live = false;
     };
-  }, [read, venue, subject, offset, sort, hasView, hasMedia, beyond, attempt]);
+  }, [read, venue, subject, offset, sort, hasView, hasMedia, beyond, coverage, attempt]);
   const name = VENUE[venue];
   const onEdge = onOpenTests
     ? () => {
@@ -515,6 +529,14 @@ export function BetValuePage({ venue, onOpenTests }: { venue: "kalshi" | "polyma
                   <button type="button" aria-pressed={beyond} onClick={() => { setBeyond(!beyond); setOffset(0); }} className={chip(beyond)}>
                     Gap larger than fees and spread <span className="ml-1 font-mono text-xs">{board.viewSummary.beyond.toLocaleString("en-US")}</span>
                   </button>
+                  <label className="flex min-h-11 items-center gap-1.5 text-sm text-muted">
+                    Coverage
+                    <select value={coverage} onChange={(e) => { setCoverage(e.target.value as "" | "few" | "enough"); setOffset(0); }} className="min-h-11 rounded-md border border-border bg-surface px-2 text-sm text-fg">
+                      <option value="">Any number of articles</option>
+                      <option value="few">Fewer than {FEW_SOURCES} articles{board.coverageCounts ? ` (${board.coverageCounts.few.toLocaleString("en-US")})` : ""}</option>
+                      <option value="enough">{FEW_SOURCES} or more articles{board.coverageCounts ? ` (${board.coverageCounts.enough.toLocaleString("en-US")})` : ""}</option>
+                    </select>
+                  </label>
                 </div>
                 <Fold inset summary="How the outside columns are made" hint="weights, stance check, what is untested">
                   <div className="space-y-2 text-xs text-muted">
@@ -548,8 +570,8 @@ export function BetValuePage({ venue, onOpenTests }: { venue: "kalshi" | "polyma
               </div>
             ) : (
               <p className="px-1 py-3 text-sm text-muted">
-                {hasView || hasMedia || beyond
-                  ? `– No open event here passes the ${[hasView && "outside view", hasMedia && "media coverage", beyond && "gap larger than fees and spread"].filter(Boolean).join(" and ")} filter. Of ${board.viewSummary.events.toLocaleString("en-US")} events in ${subject || "all subjects"}, ${board.viewSummary.withView.toLocaleString("en-US")} have an outside view, ${board.viewSummary.withMedia.toLocaleString("en-US")} have matched coverage and ${board.viewSummary.beyond.toLocaleString("en-US")} have a gap larger than fees and spread. Sources read: the other exchange, Manifold, PredictIt and the site's stored forecasts; turn a filter off to see every event.`
+                {hasView || hasMedia || beyond || coverage
+                  ? `– No open event here passes the ${[hasView && "outside view", hasMedia && "media coverage", beyond && "gap larger than fees and spread", coverage && (coverage === "few" ? `fewer than ${FEW_SOURCES} articles` : `${FEW_SOURCES} or more articles`)].filter(Boolean).join(" and ")} filter. Of ${board.viewSummary.events.toLocaleString("en-US")} events in ${subject || "all subjects"}, ${board.viewSummary.withView.toLocaleString("en-US")} have an outside view, ${board.viewSummary.withMedia.toLocaleString("en-US")} have matched coverage and ${board.viewSummary.beyond.toLocaleString("en-US")} have a gap larger than fees and spread. Sources read: the other exchange, Manifold, PredictIt and the site's stored forecasts; turn a filter off to see every event.`
                   : "– No open event here."}
               </p>
             )}

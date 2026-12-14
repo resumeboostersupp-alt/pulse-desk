@@ -22,6 +22,7 @@ import { fmtSigned } from "@/components/ui/format";
 import { Fold } from "@/components/ui/fold";
 import { OutsideViewSection } from "@/components/bet-outside-view";
 import { STANCE_BAR, STANCE_MEASURED } from "@/lib/bet-media/stance";
+import { coverageWords } from "@/lib/plain/say-b";
 
 const TEST_NOTE = "Context only: whether coverage or its tone says anything the price does not is being recorded forward (tests 2026-12-08-bet-media-forward, 2026-12-09-bet-media-forward-v2 and 2026-12-13-bet-media-forward-v3, one per matcher version) and has not been judged.";
 const when = (iso: string) => {
@@ -133,6 +134,16 @@ function SearchedNote({ s, notNews }: { s: Searched | undefined; notNews: boolea
   );
 }
 
+/** betsmedia4: how many good stories, the newest one's day, and "Few outside sources cover this question" below three. */
+function CoverageCount({ m }: { m: MediaRead }) {
+  const n = m.state === "coverage" ? (m.nWindow ?? m.n14) : 0;
+  return (
+    <p className={`mt-0.5 text-[12px] ${n < 3 ? "font-medium text-muted" : "text-muted"}`} suppressHydrationWarning>
+      {coverageWords({ n, days: m.windowDays ?? 14, newest: m.newest ?? null, nowMs: Date.now() })}
+    </p>
+  );
+}
+
 /**
  * Section 4: what the media is saying about this event. ONE component for the event cards and the bet's own page:
  * tier 1 "About this question", tier 2 labelled background, and an empty state that says what was searched.
@@ -151,6 +162,7 @@ export function MediaSection({ media: m, heading = true, focusId }: { media: Med
           {stale}
         </p>
       )}
+      {m && <CoverageCount m={m} />}
       {!m ? (
         <p className="mt-0.5 text-[13px] text-muted">The stored coverage could not be read just now.</p>
       ) : m.state === "not-news" || m.state === "none" ? (

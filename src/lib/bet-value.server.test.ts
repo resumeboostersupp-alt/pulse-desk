@@ -119,6 +119,15 @@ test("the page: cards with the market's pick, the record, no site pick, the mone
     const game = poly.cards.find((c) => c.eventId === "GAME")!;
     assert.equal(game.pick?.label, "Celtics");
     assert.ok(poly.opportunities.some((o) => o.kind === "moved in the hour" && /Fed/.test(o.title)));
+    // betsmedia4: the coverage filter reads each event's stored count (no row: none).
+    await sql.query(`insert into bet_media (venue, event_id, at, read) values ('kalshi', 'KXFED', now(), $1::jsonb)`, [JSON.stringify({ state: "coverage", n14: 2, nWindow: 4 })]);
+    const enough = await valueBoard(sql, { venue: "kalshi", coverage: "enough" });
+    assert.deepEqual(enough.cards.map((c) => c.eventId), ["KXFED"]);
+    assert.deepEqual(enough.coverageCounts, { few: 1, enough: 1 });
+    assert.equal(enough.filter.coverage, "enough");
+    const few = await valueBoard(sql, { venue: "kalshi", coverage: "few" });
+    assert.deepEqual(few.cards.map((c) => c.eventId), ["KXHIGH"]);
+    assert.equal((await valueBoard(sql, { venue: "kalshi", coverage: "nonsense" })).coverageCounts, null);
     assert.equal(net.calls.length, 0, "a page view never asks an exchange");
   } finally {
     net.restore();

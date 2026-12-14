@@ -157,5 +157,49 @@ kilobytes), plus precision on the labelled sets.
 
 ## Storage
 
-Nothing new stored by phase 1. Stage A adds a few kilobytes of kv (coverage by bucket in the existing summary) and at
+Nothing new stored by phase 1. Stages A to C add about 2 KB to the existing summary row and one kv row of about 60 KB (the search queue, rewritten in place), and at
 most one row per search in the existing bet_news_asks; no new table.
+
+## 6. What was built (stages A to C, 2026-12-14)
+
+| Plan item | Done | Measured |
+|---|---|---|
+| 1. Search every run from a queue | Yes: the matching turn writes kv `bet-media-queue` (no stories first, then fewer than three; one entry per search; at most 200 entries with four outcomes each, about 60 KB in one row rewritten every half hour); every bets run asks from it with the same readers and daily limits | Only on the deployed store: `bet-media-summary.queue` and the run log line "(from the queue of N)" |
+| 2. One search per story | Partly: the queue keeps one entry per distinct query, so a game's spread, totals and player events share one search | as above |
+| 3. Game profiles from the league | Yes (matcher version 4): the event id's league (KXNFL/NBA/NHL/MLB) or the title's ("Pro Football") names both teams from the exchange's own city spelling; a city shared by two teams is never a name alone | 300 live pairs: precision 0.854, the same as version 3 (0 relevant pairs dropped) |
+| 4. New question kinds | Yes: season races, conflicts between named countries, named topics, US data releases (CPI and others) | new set `data/fixtures/betsmedia4-recall.json`, 79 pairs version 4 adds: 42 of the 46 it still shows are relevant (0.913); IN SAMPLE (rules adjusted on these pairs after labelling) |
+| 5. 30-day look-back | Yes, for questions closing more than 30 days out; the forward record keeps counting 14 days | |
+| 6. Queries from rule text | No: left for a later round | |
+| Company news already stored | Yes: a question naming a listed company reads the Yahoo company-feed headlines the stock pages keep in kv (`sentiment-news:`, `cheap-growth-news:`, `explosive-news:`), last 30 days; 86 of the 3,971 open events of December 14 name one | nothing fetched or stored |
+| Coverage by bucket | Yes: `bet-media-summary.coverage` (all, news questions at or above the median, by subject; about 2 KB) | the before/after figure on the deployed store |
+
+Offline check on the same 484 headlines the deployed cards held on December 14 (no search, no new source): events with
+no story 88.0% to 83.9%; 1-2 stories 8.4% to 9.0%; 3 or more 3.6% to 7.1%. The search queue is expected to do most of
+the rest and can only be measured on the deployed store; the target (section 4) is not claimed as met.
+
+Stance and the outside-evidence families keep version 3's profile: their rules were measured on it.
+
+### New keyless sources (stage B)
+
+Five hosts checked, one robots.txt each and at most one terms page or feed: none added. The Labor Department answered
+403 (recorded in `refused-hosts.ts`, not asked again); France 24's owner forbids collecting or extracting any content;
+Deutsche Welle's and the Trade Rumors sites' terms could not be found, so they are unread; the Census Bureau's indicator
+feed is allowed but its titles are only indicator names. Details in `src/lib/bet-media/sources.ts` BET_NEWS_NOT_ADDED.
+
+### Display (stage C)
+
+Each card's media section opens with the number of good articles in its window and the newest one's day; below three
+it says "Few outside sources cover this question." (plain kit: `src/lib/plain/say-b.ts` coverageWords). Each board line
+carries the count as 0 / 1-2 / 3-5 / 6+ articles, and the board has a Coverage filter (fewer than three; three or more)
+that reads two small fields of each stored reading, only while the filter is on.
+
+### Owner decisions (keyed or budgeted sources; nothing is switched on)
+
+| Source | What it costs | What it would add |
+|---|---|---|
+| Bing News search allowance | No key; the site's own cap of 120 searches a day (2 a run) | The largest lever for games and season races: at 120 a day the queue of about 3,000 uncovered questions takes weeks to go round. Raising it is a politeness decision toward one host, not a price |
+| GNews | Free plan 100 requests a day for non-commercial use (reader built, waits for `GNEWS_API_KEY`); paid plans per gnews.io, price not read here | about 60 more question searches a day, many outlets, 12 hours late on the free plan |
+| Guardian Open Platform | Free developer key (non-commercial); reader built, waits for `GUARDIAN_API_KEY` | politics, world, UK and European football |
+| New York Times API | Free developer key; reader built, waits for `NYT_API_KEY` | politics, economy, culture |
+| Event Registry (newsapi.ai) | Paid; price per its site, not read here; no reader built | broad world coverage with event clustering |
+| Google News search | Paused until 2026-12-15 after a 429; needs an integrator check after that date, not resumed here | many outlets for every subject |

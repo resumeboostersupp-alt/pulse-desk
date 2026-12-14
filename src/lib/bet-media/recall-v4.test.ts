@@ -76,3 +76,12 @@ test("company news: the listed company a question names, never a place, a person
   assert.deepEqual(of("State of the economy at the end of 2026 (In Dec 2026)"), []);
   assert.deepEqual(of("Seattle vs Denver", "Sports"), []);
 });
+
+test("the card's coverage line and the board's column: count, newest day, and the plain few-sources line below three", async () => {
+  const { coverageWords, coverageBucket, FEW_SOURCES_LINE } = await import("../plain/say-b.ts");
+  const now = Date.parse("2026-12-14T15:00:00Z");
+  assert.equal(coverageWords({ n: 5, days: 14, newest: "2026-12-11T14:00:00Z", nowMs: now }), "5 articles about this question in the last 14 days; newest Fri Dec 11.");
+  assert.equal(coverageWords({ n: 1, days: 30, newest: "2026-12-11T14:00:00Z", nowMs: now }), `1 article about this question in the last 30 days; newest Fri Dec 11. ${FEW_SOURCES_LINE}`);
+  assert.equal(coverageWords({ n: 0, days: 14, newest: null, nowMs: now }), "No articles about this question in the last 14 days. Few outside sources cover this question.");
+  assert.deepEqual([0, 1, 2, 3, 5, 6, 40].map(coverageBucket), ["0", "1-2", "1-2", "3-5", "3-5", "6+", "6+"]);
+});

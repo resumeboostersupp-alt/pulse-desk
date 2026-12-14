@@ -8,6 +8,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 
 export const CHANGELOG: Release[] = [
   {
+    date: "2026-12-14",
+    title: "Kalshi and Polymarket: more outside articles per bet, and each card says how many",
+    changes: [
+      { kind: "fix", text: "Questions with no articles are now searched on every bets run, not only on the half-hourly matching run. On December 14 only 6 of 3,971 open events had had their own search in 14 days; most had never been searched. Searches still use the same readers and the same daily limits." },
+      { kind: "model", text: "The article matcher, version 4. Pro games now name both teams even when the exchange writes only a city (\"Los Angeles C\"), using the league in the event's code. New kinds of question are matched: season races (divisions, playoffs, the draft, awards, relegation), conflicts between named countries, named topics and US data releases such as CPI. Questions closing more than 30 days out count articles from 30 days, not 14. On the 300 labelled live pairs it shows the same stories as version 3 (85 in 100 relevant). On the 79 new pairs it adds, 42 of the 46 it still shows were relevant; one person labelled these while adjusting the rules on them. A new forward record starts with it (2026-12-14-bet-media-forward-v4)." },
+      { kind: "feature", text: "A question that names a listed company (\"Broadcom revenue in Q1 2027\") now also reads the company headlines the stock pages already keep. Nothing new is fetched or stored." },
+      { kind: "feature", text: "Each card's media section starts with the number of articles about the question, the day of the newest one and, below three, \"Few outside sources cover this question.\" Each board line shows the same count (0, 1-2, 3-5 or 6+ articles), and a Coverage filter shows only questions with fewer than three, or three or more." },
+    ],
+  },
+  {
     date: "2026-12-13",
     title: "Market pages, Commodities and the bet boards tidied into one professional layout",
     changes: [

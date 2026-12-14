@@ -264,7 +264,7 @@ export async function pickRules(rec: ValueRecord): Promise<PickRule[]> {
 
 // ------------------------------------------------------------------ the page
 
-export type ValueQuery = { venue?: string; subject?: string; offset?: number; /** Board order (bet-outside/view-board.ts VIEW_SORTS); anything else is the default. */ sort?: string; /** Only events with an outside view. */ hasView?: boolean; /** Only events with matched media coverage in 7 days. */ hasMedia?: boolean; /** Only events whose gap is larger than fees and spread. */ beyond?: boolean };
+export type ValueQuery = { venue?: string; subject?: string; offset?: number; /** Board order (bet-outside/view-board.ts VIEW_SORTS); anything else is the default. */ sort?: string; /** Only events with an outside view. */ hasView?: boolean; /** Only events with matched media coverage in 7 days. */ hasMedia?: boolean; /** Only events whose gap is larger than fees and spread. */ beyond?: boolean; /** betsmedia4: "few" = fewer than three good stories about the question in its window, "enough" = three or more; anything else: no coverage filter. */ coverage?: string };
 export type ValueBoard = {
   venue: "kalshi" | "polymarket" | "both";
   asOf: string | null;
@@ -290,12 +290,23 @@ export type ValueBoard = {
   /** The stored outside-view row of each card on the page that has one, by card key: the figures the board sorts and filters by. */
   viewRows: Record<string, import("@/lib/bet-outside/view-board").ViewRow>;
   sort: import("@/lib/bet-outside/view-board").ViewSort;
-  filter: import("@/lib/bet-outside/view-board").ViewFilter;
+  filter: import("@/lib/bet-outside/view-board").ViewFilter & { coverage?: "few" | "enough" };
+  /** betsmedia4: events in scope by good stories about the question (the 0 / 1-2 / 3-5 / 6+ buckets); null when the coverage filter is off. */
+  coverageCounts?: { few: number; enough: number } | null;
   /** Events in scope before the evidence filters (total is after them). */
   scope: number;
 };
 
 export const VALUE_PAGE = 12;
+
+/**
+ * betsmedia4: good stories about each event's question in its window ("venue|eventId" → count), from the stored
+ * readings. Reads two small fields per row, never the reading itself. An event with no row has none.
+ */
+export async function storyCounts(sql: Sql): Promise<Map<string, number>> {
+  const rows = (await sql.query(`select venue, event_id, coalesce((read->>'nWindow')::int, (read->>'n14')::int, 0) as n from bet_media where read->>'state' = 'coverage'`).catch(() => [])) as Array<{ venue: string; event_id: string; n: unknown }>;
+  return new Map(rows.map((r) => [`${r.venue}|${r.event_id}`, Number(r.n) || 0]));
+}
 
 /** The decision page for one exchange (or both): opportunities, then the event cards a page at a time. Reads only. */
 export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now()): Promise<ValueBoard> {
@@ -317,7 +328,13 @@ export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now()): Pro
   const sort = (vb.VIEW_SORTS as readonly string[]).includes(String(q.sort)) ? (q.sort as import("@/lib/bet-outside/view-board").ViewSort) : "default";
   const filter = { view: q.hasView === true, media: q.hasMedia === true, beyond: q.beyond === true };
   const viewSummary = vb.summarise(inScope.map((c) => c.key), stored);
-  const kept = vb.sortCards(filter.view || filter.media || filter.beyond ? inScope.filter((c) => vb.passes(stored.get(c.key), filter)) : inScope, stored, sort);
+  // betsmedia4: the coverage filter reads only each event's count from the stored readings, and only when it is on.
+  const coverage = q.coverage === "few" || q.coverage === "enough" ? q.coverage : null;
+  const counts = coverage ? await storyCounts(sql) : null;
+  const n = (c: { venue: string; eventId: string }) => counts?.get(`${c.venue}|${c.eventId}`) ?? 0;
+  const coverageCounts = counts ? { few: inScope.filter((c) => n(c) < 3).length, enough: inScope.filter((c) => n(c) >= 3).length } : null;
+  const inCoverage = coverage ? inScope.filter((c) => (coverage === "few" ? n(c) < 3 : n(c) >= 3)) : inScope;
+  const kept = vb.sortCards(filter.view || filter.media || filter.beyond ? inCoverage.filter((c) => vb.passes(stored.get(c.key), filter)) : inCoverage, stored, sort);
   const offset = Math.max(0, Math.min(Math.floor(Number(q.offset) || 0), Math.max(0, kept.length - 1)));
   const cards = kept.slice(offset, offset + VALUE_PAGE);
   // The hour-ago price from the site's own path (Kalshi gives no hour move), and the cards' 24-hour paths.
@@ -365,7 +382,8 @@ export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now()): Pro
     viewSummary,
     viewRows: Object.fromEntries(cards.flatMap((c) => (stored.has(c.key) ? [[c.key, stored.get(c.key)!]] : []))),
     sort,
-    filter,
+    filter: coverage ? { ...filter, coverage } : filter,
+    coverageCounts,
     scope: inScope.length,
   };
 }

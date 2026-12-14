@@ -3,6 +3,7 @@
 // only words them. It never computes a new figure, never ranks and never says what to do. Pure.
 import { inHundredWords, placeOnly } from "./scale.ts";
 import { trustFor, type Trust, type TrustKind } from "./trust.ts";
+import { dayShort } from "./dates.ts";
 import type { PlainLine } from "./say.ts";
 
 const fin = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
@@ -187,3 +188,22 @@ export function plainOutsideView(v: OutsideViewIn): PlainLine {
     trust,
   };
 }
+
+// ------------------------------------------------------------------ Bets: how much outside media covers a question (betsmedia4)
+
+/** Below this many good stories a card says plainly that few outside sources cover the question (owner 2026-12-13). */
+export const FEW_SOURCES = 3;
+export const FEW_SOURCES_LINE = "Few outside sources cover this question.";
+export type CoverageIn = { n: number; days: number; newest: string | null; nowMs?: number };
+/** "5 articles about this question in the last 14 days; newest Fri Dec 11." plus the few-sources line below three. */
+export function coverageWords(c: CoverageIn): string {
+  const n = fin(c.n) && c.n > 0 ? Math.round(c.n) : 0;
+  const count = n === 0 ? `No articles about this question in the last ${c.days} days.` : `${n} ${n === 1 ? "article" : "articles"} about this question in the last ${c.days} days`;
+  const day = n > 0 && c.newest ? dayShort(c.newest, c.nowMs) : null;
+  const first = n === 0 ? count : `${count}${day ? `; newest ${day}` : ""}.`;
+  return n < FEW_SOURCES ? `${first} ${FEW_SOURCES_LINE}` : first;
+}
+/** The board's coverage column: "0", "1-2", "3-5" or "6+" good stories, the same buckets as the summary. */
+export type CoverageBucket = "0" | "1-2" | "3-5" | "6+";
+export const COVERAGE_BUCKETS: readonly CoverageBucket[] = ["0", "1-2", "3-5", "6+"];
+export const coverageBucket = (n: number | null | undefined): CoverageBucket => (!fin(n) || n <= 0 ? "0" : n <= 2 ? "1-2" : n <= 5 ? "3-5" : "6+");
