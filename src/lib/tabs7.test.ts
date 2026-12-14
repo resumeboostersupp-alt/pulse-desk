@@ -317,3 +317,32 @@ test("deals: the companies sort by today's move, rows without a price last", asy
   assert.match(src, /imp\.topProducer \?\? <span className="text-muted"[^>]*>not published by USGS<\/span>/);
   assert.match(src, />none found in the sources read<\/span>/);
 });
+
+// ---------------------------------------------------------------- tabs7-b: Crypto, tokenised shares
+// Integrator 2026-12-14: Binance lists tokenised shares (NVDAB, GOOGLB, MSTRB, SOXLB, SPCXB, ANTB...) as USDT pairs; the
+// board listed them as coins. They stay, labelled "tokenised share" with the share they track, can be hidden, and are
+// left out of every coin count and total (the board's counts and dollars, movers, heat map, Explosive's coins).
+test("crypto: a Binance-only ticker that is a US listing plus B is a tokenised share; real coins are not", async () => {
+  const { tokenisedShare, boardRow, buildBoard, boardTotals } = await import("./outside/exchange-board.ts");
+  const side = (last: number, traded = 5e6) => ({ last, open: last, high: last * 1.02, low: last * 0.98, traded, trades: 1000, volume30d: null });
+  assert.equal(tokenisedShare("NVDAB", null, side(126)), "NVDA");
+  assert.equal(tokenisedShare("SOXLB", null, side(33)), "SOXL");
+  assert.equal(tokenisedShare("SPCXB", null, side(143)), "SPCX");
+  // On Coinbase too: a coin (BNB, ARB), never a share.
+  assert.equal(tokenisedShare("BNB", side(447), side(447)), null);
+  assert.equal(tokenisedShare("ARB", side(0.1), side(0.1)), null);
+  // Binance-only, ends in B, but the stem is no US listing: a coin.
+  assert.equal(tokenisedShare("GAIB", null, side(0.01)), null);
+  assert.equal(tokenisedShare("B", null, side(1)), null);
+  assert.equal(boardRow("NVDAB-USD", null, side(126)).tokenised, "NVDA");
+  assert.equal(boardRow("BTC-USD", side(90000), side(90000)).tokenised, null);
+  const rows = buildBoard(new Map([["BTC-USD", side(90000, 1e9)]]), new Map([["BTC-USD", side(90000, 2e9)], ["NVDAB-USD", side(126, 3e6)]]));
+  const t = boardTotals(rows);
+  assert.deepEqual(t.counts, { coinbase: 1, binance: 1, both: 1, coins: 1, tokenised: 1 });
+  assert.deepEqual(t.totals, { coinbase: 1e9, binance: 2e9 });
+  const { fromCoins } = await import("./explosive-assets.ts");
+  assert.ok(fromCoins(rows, null).every((a) => !a.name.includes("NVDAB") && a.symbol !== "NVDAB"));
+  const src = readFileSync(new URL("../components/crypto-board.tsx", import.meta.url), "utf8");
+  assert.match(src, />tokenised share</);
+  assert.match(src, /showTokenised/);
+});

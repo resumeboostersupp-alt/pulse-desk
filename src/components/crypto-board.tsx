@@ -35,6 +35,8 @@ export function CryptoBoard() {
   const [sort, setSort] = useState<Sort>("traded");
   const [where, setWhere] = useState<Where>("all");
   const [showPegged, setShowPegged] = useState(false);
+  // tabs7-b: Binance's tokenised shares (NVDAB tracks NVDA) are shown, labelled, and can be hidden.
+  const [showTokenised, setShowTokenised] = useState(true);
   const [find, setFind] = useState("");
   const [shown, setShown] = useState(STEP);
   useEffect(() => {
@@ -53,7 +55,7 @@ export function CryptoBoard() {
   }, [fetchBoard]);
   const rows = useMemo(() => {
     const q = find.trim().toUpperCase();
-    const list = (board?.rows ?? []).filter((r) => (where === "all" ? true : where === "both" ? r.coinbase && r.binance : where === "coinbase" ? r.coinbase : r.binance)).filter((r) => !q || r.coin.includes(q)).filter((r) => showPegged || q || !PEGGED.has(r.coin));
+    const list = (board?.rows ?? []).filter((r) => (where === "all" ? true : where === "both" ? r.coinbase && r.binance : where === "coinbase" ? r.coinbase : r.binance)).filter((r) => !q || r.coin.includes(q)).filter((r) => showPegged || q || !PEGGED.has(r.coin)).filter((r) => showTokenised || q || !r.tokenised);
     const by: Record<Sort, (a: BoardRow, b: BoardRow) => number> = {
       traded: (a, b) => (b.traded ?? 0) - (a.traded ?? 0),
       up: (a, b) => (move(b) ?? -Infinity) - (move(a) ?? -Infinity),
@@ -64,10 +66,13 @@ export function CryptoBoard() {
       name: (a, b) => a.coin.localeCompare(b.coin),
     };
     return [...list].sort(by[sort]);
-  }, [board, sort, where, find, showPegged]);
+  }, [board, sort, where, find, showPegged, showTokenised]);
   const pegged = (board?.rows ?? []).filter((r) => PEGGED.has(r.coin)).length;
-  const movers = useMemo(() => moversOf(board?.rows ?? []), [board]);
-  const heat = useMemo(() => (board?.rows ?? []).map((r) => ({ coin: r.coin, change: move(r), traded: r.traded ?? null })), [board]);
+  // Coins only: tokenised shares are left out of the movers, the heat map and the counts.
+  const coinRows = useMemo(() => (board?.rows ?? []).filter((r) => !r.tokenised), [board]);
+  const tokenisedN = (board?.rows.length ?? 0) - coinRows.length;
+  const movers = useMemo(() => moversOf(coinRows), [coinRows]);
+  const heat = useMemo(() => coinRows.map((r) => ({ coin: r.coin, change: move(r), traded: r.traded ?? null })), [coinRows]);
   const hasBinance = (board?.rows ?? []).some((r) => r.binance);
   const hasCoinbase = (board?.rows ?? []).some((r) => r.coinbase);
   const chip = (on: boolean) => `rounded-full border px-2.5 py-0.5 text-xs ${on ? "border-primary text-primary" : "border-border text-muted hover:text-fg"}`;
@@ -88,7 +93,8 @@ export function CryptoBoard() {
           </p>
           <SectorHeatmap rows={heat} at={board.at} />
           <p className="mt-3 text-sm">
-            {board.rows.length} coins traded against the dollar in the last 24 hours: {board.counts.coinbase} on Coinbase (<span className="font-mono">{big(board.totals.coinbase)}</span> traded), {board.counts.binance} on Binance (<span className="font-mono">{big(board.totals.binance)}</span>), {board.counts.both} on both.
+            {coinRows.length} coins traded against the dollar in the last 24 hours: {board.counts.coinbase} on Coinbase (<span className="font-mono">{big(board.totals.coinbase)}</span> traded), {board.counts.binance} on Binance (<span className="font-mono">{big(board.totals.binance)}</span>), {board.counts.both} on both.
+            {tokenisedN > 0 && <span className="text-muted"> Beside them, {tokenisedN} tokenised share{tokenisedN === 1 ? "" : "s"} on Binance (a token that tracks a US stock or fund, such as NVDAB for NVDA), labelled in the table and left out of these counts.</span>}
           </p>
           {(movers.up || movers.down) && (
             <p className="mt-2 text-sm">
@@ -107,6 +113,11 @@ export function CryptoBoard() {
             {pegged > 0 && (
               <button type="button" className={chip(showPegged)} aria-pressed={showPegged} onClick={() => { setShowPegged((on) => !on); setShown(STEP); }} title="Dollar, euro and pound coins and gold tokens, which are meant to hold a fixed price">
                 {showPegged ? "Hide" : "Show"} {pegged} fixed-price coins
+              </button>
+            )}
+            {tokenisedN > 0 && (
+              <button type="button" className={chip(!showTokenised)} aria-pressed={!showTokenised} onClick={() => { setShowTokenised((on) => !on); setShown(STEP); }} title="Binance tokens that track a US stock or fund (NVDAB tracks NVDA): not coins">
+                {showTokenised ? "Hide" : "Show"} {tokenisedN} tokenised share{tokenisedN === 1 ? "" : "s"}
               </button>
             )}
             <span className="text-xs text-muted">Showing {Math.min(shown, rows.length)} of {rows.length} {rows.length === board.rows.length ? "coins" : `matching (${board.rows.length} in all)`}</span>
@@ -147,6 +158,8 @@ export function CryptoBoard() {
                       ) : (
                         <span title="Binance only: no Coinbase dollar market, so no page of its own">{r.coin}</span>
                       )}
+                      {r.tokenised && <span className="ml-1 rounded bg-primary/15 px-1 font-sans text-[10px] font-normal text-fg" title={`A Binance token that tracks ${r.tokenised}, a US-listed stock or fund: not a coin. Left out of the coin counts, movers and heat map.`}>tokenised share</span>}
+                      {r.tokenised && <span className="block font-sans text-[10px] font-normal text-muted">tracks {r.tokenised}</span>}
                     </td>
                     {hasCoinbase && <td className="py-1 pr-2 text-right font-mono">{r.coinbase ? usd(r.coinbase.last) : <span className="text-xs text-muted">{notOnVenue("Coinbase")}</span>}</td>}
                     {hasCoinbase && <td className={`py-1 pr-2 text-right font-mono ${tone(r.changeCoinbase)}`}>{pct(r.changeCoinbase)}</td>}
