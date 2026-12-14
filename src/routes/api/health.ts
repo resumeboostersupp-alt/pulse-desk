@@ -32,7 +32,7 @@ async function storedFindings(sql: Awaited<ReturnType<typeof import("@/lib/db").
     const [{ loadDailyHealth }, { loadSourceWatch }] = await Promise.all([import("@/lib/health-daily.server"), import("@/lib/source-watch.server")]);
     const [kept, watch] = await Promise.all([loadDailyHealth(sql).catch(() => null), loadSourceWatch(sql).catch(() => null)]);
     const h = kept?.health ?? null;
-    const daily = (Array.isArray(h?.items) ? h.items : []).filter((i) => i.level === "red" && i.id !== "watch").map((i) => ({ id: i.id, level: i.level, text: i.text }));
+    const daily = (Array.isArray(h?.items) ? (h?.items ?? []) : []).filter((i) => i.level === "red" && i.id !== "watch").map((i) => ({ id: i.id, level: i.level, text: i.text }));
     const sources = (Array.isArray(watch?.alarms) ? watch.alarms : []).map((a) => ({ id: a.id, text: a.text }));
     return { dailyAt: h?.at ?? null, daily, sourcesAt: watch?.at ?? null, sources };
   } catch {
@@ -197,8 +197,8 @@ export const Route = createFileRoute("/api/health")({
           // Marketstack on the paid plan (marketstack.server.ts): key found yes/no, requests used / allowed this month, the
           // lanes, listings covered, the accuracy comparison and what may be shown. Detail only; no outside request.
           const marketstack = detail ? await (await import("@/lib/marketstack.server")).marketstackHealth(sql).catch(() => null) : undefined;
-          const findings = await storedFindings(sql);
-          const body = { ok, daily, dailyCloses, ...(liveCheck ? { liveCheck } : {}), ...(findings ? { findings } : {}), ...(marketstack !== undefined ? { marketstack } : {}), ...(tiingo !== undefined ? { tiingo } : {}), ...(revgrowthHistory !== undefined ? { revgrowthHistory } : {}), ...(betMedia ? { betMedia } : {}), checks: health.checks, bets: { level: worst(findings), exchanges, findings, ...(detail ? { picture } : {}) }, quality, ...(database ? { database } : {}), ...(feeds ? { feeds } : {}), ...(network ? { network } : {}), ...(jobs ? { jobs } : {}), ...(listing ? { listing } : {}), ...(sources4 ? { sources4 } : {}), ...(featureStore !== undefined ? { featureStore } : {}) };
+          const stored = await storedFindings(sql);
+          const body = { ok, daily, dailyCloses, ...(liveCheck ? { liveCheck } : {}), ...(stored ? { findings: stored } : {}), ...(marketstack !== undefined ? { marketstack } : {}), ...(tiingo !== undefined ? { tiingo } : {}), ...(revgrowthHistory !== undefined ? { revgrowthHistory } : {}), ...(betMedia ? { betMedia } : {}), checks: health.checks, bets: { level: worst(findings), exchanges, findings, ...(detail ? { picture } : {}) }, quality, ...(database ? { database } : {}), ...(feeds ? { feeds } : {}), ...(network ? { network } : {}), ...(jobs ? { jobs } : {}), ...(listing ? { listing } : {}), ...(sources4 ? { sources4 } : {}), ...(featureStore !== undefined ? { featureStore } : {}) };
           // As of: the newest of the collector's last run and the newest stored price the checks read.
           const asOf = [run?.age, price?.age].filter((a): a is number => a != null).map((a) => new Date(now.getTime() - Number(a) * 60_000).toISOString()).sort().pop() ?? null;
           return apiJson(request, "/api/health", body, { status: ok ? 200 : 503, cache: "no-store", asOf, source: "the site's own database (collector runs, prices, scans, bets, kept feeds)" });
