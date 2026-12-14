@@ -16,6 +16,7 @@ export const LOCKUP_DAYS = 180;
 export const KIND_LABEL: Record<CompanyKind, string> = {
   earnings: "Earnings",
   lockup: "IPO lock-up ends (estimated)",
+  ipo: "IPO may price",
   trial: "Trial completion",
   split: "Split",
   "ex-dividend": "Ex-dividend",
@@ -142,7 +143,7 @@ export type UpcomingRow = {
   name: string;
   kind: CompanyKind;
   title: string;
-  confidence: "confirmed" | "estimated" | "scheduled" | "computed" | "name match";
+  confidence: "confirmed" | "declared" | "estimated" | "scheduled" | "computed" | "name match";
   source: string;
   url: string | null;
   price: number | null;
