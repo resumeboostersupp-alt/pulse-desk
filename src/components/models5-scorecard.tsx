@@ -3,7 +3,7 @@
 // from the kept records (range-record.server.ts, chance-record.server.ts) or the generated results files; nothing is
 // scored here. New copy is in the says / means / trust shape.
 import type { Models5Card } from "@/lib/call-scorecard.server";
-import { CHAMPION_DECISIONS, CHAMPION_RULE, type Board } from "@/lib/leaderboard";
+import { CHAMPION_DECISIONS, CHAMPION_RULE, skillText, type Board } from "@/lib/leaderboard";
 import type { ChanceRead } from "@/lib/chance-record";
 import type { TableRow } from "@/lib/chance-table";
 import { tableMap } from "@/lib/chance-table";
@@ -123,7 +123,7 @@ export function Models5Scorecard({ m }: { m: Models5Card }) {
                   <td className="py-1.5 pr-3">{r.name} <span className="text-muted">· <TestLink id={r.registerId}>test</TestLink></span></td>
                   <td className="py-1.5 pr-3 text-muted">{r.history}</td>
                   <td className="py-1.5 pr-3 text-right font-mono">{r.graded ? `${int(Math.round((r.held ?? 0) * r.graded))} of ${int(r.graded)}` : `${int(r.written)} written`}</td>
-                  <td className="py-1.5 pr-3 text-right font-mono">{r.graded ? `${in100(r.below)} / ${in100(r.above)}` : "–"}</td>
+                  <td className="py-1.5 pr-3 text-right font-mono">{r.graded ? `${in100(r.below)} / ${in100(r.above)}` : <span className="font-sans text-muted">none graded yet</span>}</td>
                   <td className="py-1.5">{r.line}</td>
                 </tr>
               ))
@@ -247,7 +247,7 @@ export function ModelLeaderboard({ rows }: { rows: Board[] }) {
                 <td className="py-1.5 pr-3 text-muted">{r.baseline}</td>
                 <td className="py-1.5 pr-3">{r.history ? <TestLink id={r.history}>{r.historyVerdict}</TestLink> : r.historyVerdict}</td>
                 <td className="py-1.5 pr-3 text-right font-mono">{r.forward ? int(r.forwardN) : "–"}</td>
-                <td className="py-1.5 pr-3">{r.skill ?? "–"}</td>
+                <td className={`py-1.5 pr-3 ${r.skill ? "" : "text-muted"}`}>{skillText(r)}</td>
                 <td className={`py-1.5 ${r.status === "below its baseline" ? "text-warn" : ""}`}>{r.status}{r.demotion && <span className="block text-muted">{r.demotion}</span>}</td>
               </tr>
             ))}

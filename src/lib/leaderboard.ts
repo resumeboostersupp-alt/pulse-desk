@@ -154,3 +154,10 @@ export function onScreen(model: string, challengerForwardPassed: boolean, decisi
   if (!last || !challengerForwardPassed) return "champion";
   return /^Swapped\b/.test(last.decided) && last.by === "owner" ? "challenger" : "champion";
 }
+
+/** The Live skill cell (dataaudit8 A5): the figure once read; else whether a live record exists and how far it has got. Pure. */
+export function skillText(r: Pick<Board, "skill" | "forward" | "forwardN">): string {
+  if (r.skill) return r.skill;
+  if (!r.forward) return "no live record";
+  return `not read yet (${r.forwardN.toLocaleString("en-US")} graded)`;
+}
