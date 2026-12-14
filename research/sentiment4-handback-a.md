@@ -57,7 +57,8 @@ thousand labelled pairs) as a NEW registered entry, not a re-tune of this one.
   bet-media/stance, test-ledger, api-quotas, dataaudit4, data-status, bets-grade: 112 pass, 0 fail (exit 0); scripts
   sentiment4-score, actions-upkeep-lib, ci-workflow: 9 pass, 0 fail.
 - changelog.ts imported after the rebase: parses (312 releases).
-- GitHub CI on builder/sentiment4: see the report (typecheck + full tests + build); the eval workflow: success.
+- GitHub CI on builder/sentiment4, run 49223785743 on 49599704 (stage a after the rebase): npm ci, typecheck, full npm test, build: SUCCESS. Eval workflow runs 49222781279 and 49223785673: success.
+- Stage b start (69d87cd1, after that CI run): dead-man check `bet-stance-age` (newest sent_runs row, limit 6 h) in /api/health's daily block, so the Health alert reports a stopped scoring job; data-status tests 7/7 locally; CI on the final head is running at hand-back.
 - Local tsc: not run (another typecheck was running; CI runs it).
 
 ## Not verified
@@ -66,7 +67,7 @@ thousand labelled pairs) as a NEW registered entry, not a re-tune of this one.
 
 ## Integrator, on the deployed server
 1. Migration 0112 is applied by the build's migrator; renumber only if another patch took 0112.
-2. After deploy, dispatch "Bet stance scoring" once (or wait for :48). Its summary lists covered events, links stamped,
+2. The new dead-man `bet-stance-age` is amber until the first scoring run: after deploy, dispatch "Bet stance scoring" once (or wait for :48). Its summary lists covered events, links stamped,
    moods refreshed, marks, pairs by category and the stored count. Then `GET /api/jobs?sentiment=status`.
 3. One query for the plan's missing numbers: `select category, count(*) from sent_links l join bets b using (venue, event_id) group by 1`
    (stories per category); popular-200 with a mood: `select count(*) from bet_mood where at > now() - interval '1 day'`.
