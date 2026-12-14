@@ -35,13 +35,7 @@ export function Move({ change }: { change: number | null }) {
   return <span className={Math.abs(points) < 1 ? "text-muted" : points > 0 ? "text-up" : "text-down"}>{points > 0 ? "+" : "−"}{Math.abs(points).toFixed(Math.abs(points) < 10 ? 1 : 0)}</span>;
 }
 
-/**
- * The leader's price over the last month on the shared chart kit (charts-a: value under a pointer, tap or arrow keys;
- * plain summary; as-of), the day's contracts traded as bars under it where the exchange gives them (Kalshi's daily
- * candles); "what moved it" in one line above it (betsnext stage C: the biggest day and the stored stories and events of
- * that day, as timing only); and the money near the best price under it. `mood` is the slot for sentiment4's MoodLine.
- */
-function History({ points: all, label, venue, questionKey, near, mood, closed }: { points: BetDetail["history"]; label: string; venue: string; questionKey: string; near?: BetDetail["near"]; mood?: ReactNode; closed?: boolean }) {
+function History({ points: all, label, venue, questionKey, near, mood, closed, elsewhere }: { points: BetDetail["history"]; label: string; venue: string; questionKey: string; near?: BetDetail["near"]; mood?: ReactNode; closed?: boolean; /** The same outcome on the other exchange (when every word agrees): its price to buy Yes now, drawn as a line. */ elsewhere?: DetailOutcome["elsewhere"] }) {
   const points = useMemo(() => (Array.isArray(all) ? all : []).filter((x) => x && Number.isFinite(x.t) && Number.isFinite(x.p)).sort((a, b) => a.t - b.t), [all]);
   // Catalysts (owner 2026-12-09): the stored events for this question (matched news, the Fed, CPI and jobs days). The
   // moves are measured on each UTC day's last price here, in points of chance.
@@ -60,8 +54,9 @@ function History({ points: all, label, venue, questionKey, near, mood, closed }:
     {mood}
     {nearLine}
   </>;
-  const lo = Math.max(0, Math.min(...points.map((x) => x.p)) - 0.03);
-  const hi = Math.min(1, Math.max(...points.map((x) => x.p)) + 0.03);
+  const other = !closed && elsewhere && elsewhere.ask != null && Number.isFinite(elsewhere.ask) && elsewhere.ask > 0 && elsewhere.ask < 1 ? elsewhere : null;
+  const lo = Math.max(0, Math.min(...points.map((x) => x.p), ...(other ? [other.ask as number] : [])) - 0.03);
+  const hi = Math.min(1, Math.max(...points.map((x) => x.p), ...(other ? [other.ask as number] : [])) + 0.03);
   const t0 = points[0].t;
   const span = Math.max(1, points.at(-1)!.t - t0);
   const lastMs = points.at(-1)!.t * 1000;
@@ -96,6 +91,7 @@ function History({ points: all, label, venue, questionKey, near, mood, closed }:
         tone="primary"
         formatValue={pct}
         formatTime={dayTime}
+        refs={other ? [{ v: other.ask as number, label: `${VENUE[other.venue] ?? other.venue}: Yes costs ${pct(other.ask as number)} now`, tone: "primary" }] : []}
         overlay={(frac) => <CatalystOverlay rows={drawn} xFrac={(r) => frac(r.t)} unit="points" />}
       />
       {vTop > 0 ? (
@@ -292,7 +288,7 @@ export function BetDetailPanel({ venue, questionKey }: { venue: string; question
         </PanelHeader>
         <div className="border-b border-border px-4 py-3 sm:px-5">
           {/* sentiment4: pass <MoodLine mood={reading.mood} /> as `mood` once CardReading.mood ships (betsnext leaves the slot). */}
-          <History points={detail.history} label={detail.historyOf} venue={venue} questionKey={questionKey} near={detail.near} closed={detail.closed} />
+          <History points={detail.history} label={detail.historyOf} venue={venue} questionKey={questionKey} near={detail.near} closed={detail.closed} elsewhere={detail.outcomes.find((o) => o.outcome === detail.historyOf)?.elsewhere ?? null} />
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[30rem] text-left text-sm">
