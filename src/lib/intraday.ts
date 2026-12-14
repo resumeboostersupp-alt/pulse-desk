@@ -356,6 +356,16 @@ export function previousSessionClose(bars: readonly IntradayBar[], tz: string): 
   return null;
 }
 
+/**
+ * Whether a streamed tick should make the chart re-read its bars now (charts-d, feeds4 audit item 12): the tick follows
+ * a silence longer than two bars (a dropped socket, a sleeping laptop), and no backfill was asked within the last bar.
+ * `prevTickAt` 0 = the first tick.
+ */
+export function backfillDue(prevTickAt: number, tickAt: number, lastBackfillAt: number, barMs: number): boolean {
+  if (!prevTickAt) return false;
+  return tickAt - prevTickAt > 2 * barMs && tickAt - lastBackfillAt >= barMs;
+}
+
 /** Runs of consecutive bars outside regular hours, for shading: [from, to) in ms with their session. */
 export function sessionBands(bars: readonly IntradayBar[], barMs: number): Array<{ from: number; to: number; s: Exclude<IntraSession, "regular"> }> {
   const out: Array<{ from: number; to: number; s: Exclude<IntraSession, "regular"> }> = [];
