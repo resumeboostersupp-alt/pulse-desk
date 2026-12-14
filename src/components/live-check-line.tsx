@@ -26,7 +26,7 @@ export function LiveCheckLine() {
         {view === undefined ? "Last live check: reading…" : view === null ? "Last live check: could not be read just now." : view.text}
       </p>
       <p className="mt-0.5 text-xs text-muted">
-        A GitHub job loads every page, every sub-tab and one market page of each kind at 1440 and 375 pixels after each deploy and once a day, and fails on errors, failed requests, pages still loading after 15 seconds or broken values (NaN, undefined, Invalid Date). A failed run emails the owner.
+        A GitHub job loads every page, every sub-tab and one market page of each kind at 1440 and 375 pixels after each deploy and once a day, and fails on errors, failed requests, pages still loading after 15 seconds or broken values such as a number that could not be worked out or a date that could not be read. A failed run emails the owner.
         {s && s.loads > 0 && s.firstContentMs.median != null ? ` First content took ${(s.firstContentMs.median / 1000).toFixed(1)} s at the median, ${((s.firstContentMs.p95 ?? 0) / 1000).toFixed(1)} s at the 95th percentile.` : ""}
         {s?.runUrl ? (
           <>
