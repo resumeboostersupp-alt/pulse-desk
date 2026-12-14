@@ -116,7 +116,7 @@ type AuditRowLike = { id?: unknown; what?: unknown; ok?: unknown; check?: unknow
 
 /** The collector's daily price audit: every row not ok, while the audit is fresh. */
 export function auditTruth(audit: { at?: unknown; rows?: unknown } | null, nowMs: number, tally: Record<string, number> = {}): { findings: TruthFinding[]; note: string } {
-  if (!audit || typeof audit.at !== "string" || !Array.isArray(audit.rows)) return { findings: [], note: "the daily price audit is not stored" };
+  if (!audit || typeof audit.at !== "string" || !Array.isArray(audit.rows)) return { findings: [{ rule: "price-audit", severity: "warn", text: "the daily price audit is not stored: nothing was compared with Coinbase, Pyth, the ECB or the Treasury" }], note: "the daily price audit is not stored" };
   const age = (nowMs - Date.parse(audit.at)) / 3_600_000;
   // dataaudit5 D2: judged in US sessions, not hours (63 hours old on a Monday morning is Friday's, the newest due).
   const due = auditDueDay(nowMs);
@@ -137,5 +137,19 @@ export function marketstackTruth(acc: { at?: unknown; fields?: Record<string, { 
     tally["marketstack-field"] = (tally["marketstack-field"] ?? 0) + 1;
     if (r && r.pass === false) out.push({ rule: "marketstack-field", severity: "warn", text: `Marketstack's ${f} did not pass its comparison with Yahoo (${String(r.n ?? "?")} compared): its figures stay off the pages` });
   }
+  return out;
+}
+
+/**
+ * dataaudit5 D5: checks that could pass on nothing. The comparison is a finding (a warning) when the board was not
+ * read, when fewer than a fifth of its stocks found a stored close to be compared with (818 of 1,935 on 12-14), or
+ * when a fresh price audit held no rows. `auditFresh`: the price audit was fresh (a stale one already says so).
+ */
+export function vacuousTruth(byRule: Readonly<Record<string, number>>, boardStocks: number, auditFresh: boolean): TruthFinding[] {
+  const out: TruthFinding[] = [];
+  const compared = byRule["eod-prior"] ?? 0;
+  if (!(boardStocks > 0)) out.push({ rule: "coverage", severity: "warn", text: "the board was not read: no stock's day change was compared with a second source" });
+  else if (compared < boardStocks / 5) out.push({ rule: "coverage", severity: "warn", text: `only ${compared} of ${boardStocks} board stocks had a stored Marketstack close to compare with: the second-source check is thin` });
+  if (auditFresh && !(byRule["price-audit"] > 0)) out.push({ rule: "coverage", severity: "warn", text: "the daily price audit is fresh but held no rows: nothing was compared with Coinbase, Pyth, the ECB or the Treasury" });
   return out;
 }
