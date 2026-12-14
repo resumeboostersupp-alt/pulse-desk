@@ -112,12 +112,15 @@ test("sample dates are month-end sessions; closes kept at D, D+5 and D+20", () =
 
 /** n companies over `dates`; those listed in `flag` carry the rule and earn `edge` more at both horizons. */
 function synth(dates: string[], n: number, flagged: (i: number) => boolean, edge: (d: number) => number) {
+  // Each figure is filed the day before its sample date: the history test counts only figures filed strictly before the
+  // sample day, whose close is the entry (dataaudit10 B2; a figure filed on the day itself may land after the close).
+  const before = (d: string) => new Date(Date.parse(`${d}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
   const grower: SecCompact = { revenue: [], cash: [], sti: [], ocf: [], shares: [] };
   const companies = [];
   for (let i = 0; i < n; i++) {
     const facts: SecCompact = flagged(i)
-      ? { ...grower, ocf: dates.map((d) => [d, d, 1] as [string, string, number]) } // no burn on every date
-      : { ...grower, ocf: dates.map((d) => [d, d, -1] as [string, string, number]), cash: dates.map((d) => [d, d, 100] as [string, string, number]) };
+      ? { ...grower, ocf: dates.map((d) => [before(d), before(d), 1] as [string, string, number]) } // no burn on every date
+      : { ...grower, ocf: dates.map((d) => [before(d), before(d), -1] as [string, string, number]), cash: dates.map((d) => [before(d), before(d), 100] as [string, string, number]) };
     const closes: Record<string, [number, number, number]> = {};
     dates.forEach((d, k) => {
       const e = flagged(i) ? edge(k) : 0;

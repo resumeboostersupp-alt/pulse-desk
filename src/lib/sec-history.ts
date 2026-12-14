@@ -125,13 +125,20 @@ export const RULES: ReadonlyArray<{ key: RuleKey; reading: string; lean: 1 | -1;
   { key: "shareGrowth", reading: "shares", lean: -1, label: "Shares up 20% or more in a year" },
 ];
 
-const known = (xs: readonly Pt[], day: string) => xs.filter((p) => p[1] <= day && p[0] <= day);
+/**
+ * "on": figures filed on or before `day`. "before": filed strictly before `day`, the history test's rule: EDGAR's filing
+ * date has no time, a 10-Q accepted at 16:30 ET carries that day's date, and the test measures returns from `day`'s
+ * close, so a figure filed on `day` may not have been known at that close (dataaudit10 B2).
+ */
+export type KnownBy = "on" | "before";
+const filedBy = (filed: string, day: string, by: KnownBy) => (by === "before" ? filed < day : filed <= day);
+const known = (xs: readonly Pt[], day: string, by: KnownBy = "on") => xs.filter((p) => filedBy(p[1], day, by) && p[0] <= day);
 const fresh = (p: Pt | undefined, day: string) => !!p && daysBetween(p[0], day) <= MAX_AGE_DAYS;
 
-/** The rules that fire for one company on `day`, from figures filed on or before `day` only. */
-export function readingsOn(c: SecCompact, day: string): RuleKey[] {
+/** The rules that fire for one company on `day`, from figures filed on or before `day` only (strictly before with by = "before"). */
+export function readingsOn(c: SecCompact, day: string, by: KnownBy = "on"): RuleKey[] {
   const out: RuleKey[] = [];
-  const rev = known(c.revenue, day);
+  const rev = known(c.revenue, day, by);
   const last = rev[rev.length - 1];
   if (fresh(last, day)) {
     const ago = rev.find((p) => Math.abs(daysBetween(p[0], last[0]) - 365) <= 20);
@@ -143,21 +150,21 @@ export function readingsOn(c: SecCompact, day: string): RuleKey[] {
     if (yoy != null && yoy > LINES.revenueGrowth && rises * 2 >= steps) out.push("revenueGrowth");
     if (yoy != null && yoy <= LINES.revenueFall) out.push("revenueFall");
   }
-  const ocf = known(c.ocf, day);
+  const ocf = known(c.ocf, day, by);
   const q = ocf[ocf.length - 1];
   if (fresh(q, day)) {
     if (q[2] >= 0) out.push("noBurn");
     else {
-      const cashPts = known(c.cash, day);
+      const cashPts = known(c.cash, day, by);
       const cash = cashPts[cashPts.length - 1];
       if (fresh(cash, day)) {
-        const sti = known(c.sti, day).find((p) => p[0] === cash[0]);
+        const sti = known(c.sti, day, by).find((p) => p[0] === cash[0]);
         const runway = (cash[2] + (sti ? sti[2] : 0)) / -q[2];
         if (runway < LINES.shortRunway) out.push("shortRunway");
       }
     }
   }
-  const sh = c.shares.filter((p) => p[1] <= day);
+  const sh = c.shares.filter((p) => filedBy(p[1], day, by));
   const now = sh.reduce<Pt | undefined>((a, p) => (!a || p[1] > a[1] || (p[1] === a[1] && p[0] > a[0]) ? p : a), undefined);
   if (now && daysBetween(now[1], day) <= MAX_AGE_DAYS && now[2] > 0) {
     let before: Pt | undefined;
@@ -239,7 +246,7 @@ export function scoreSecHistory(companies: readonly SecCompany[], judgedAt: stri
       const cl = c.closes[D];
       if (!cl || cl[0] == null || cl[0] < 1) continue;
       const r = HS.map((_, k) => (cl[k + 1] != null ? (cl[k + 1] as number) / (cl[0] as number) - 1 : null));
-      rows.push({ r, fired: readingsOn(c.facts, D) });
+      rows.push({ r, fired: readingsOn(c.facts, D, "before") });
     }
     HS.forEach((h, k) => {
       const all = rows.map((x) => x.r[k]).filter((x): x is number => x != null);

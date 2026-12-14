@@ -42,6 +42,8 @@ export type FeatureEntry = {
 
 export const WB_FX_ID = "2026-12-07-sources-worldbank-fx";
 export const OWID_ID = "2026-12-07-sources-owid-commodities";
+/** The SEC history test's sample is today's Under $10 list: a company that delisted or was bought earlier is missing (dataaudit10 B2). */
+export const SURVIVORS_ONLY = "Companies on today's Under $10 list only: those that delisted or were bought earlier are missing, which flatters rules that flag weak companies.";
 export const SEC_HISTORY_ID = "2026-12-07-sec-fundamentals-history";
 
 /** Every source on the owner's list, in the list's order, with what was done. */
