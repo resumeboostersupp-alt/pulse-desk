@@ -138,7 +138,7 @@ export function gradeBestPick(d: BestPickDetail, yes: (venue: VenueId, id: strin
 
 // ------------------------------------------------------------------ the record
 
-export type BestRecordRow = { subject: string; slot: string; detail: BestPickDetail; first: boolean; graded: boolean; void: boolean; outcome: BestOutcome | null };
+export type BestRecordRow = { subject: string; slot: string; detail: BestPickDetail; first: boolean; graded: boolean; void: boolean; outcome: BestOutcome | null; /** The UTC day the row was graded (dataaudit9 stage B); null before grading or when not read. */ gradedOn?: string | null };
 export type ReasonRecord = {
   type: ReasonType;
   testId: string;
@@ -176,6 +176,8 @@ const day10 = (iso: string | null) => (iso ?? "").slice(0, 10) || "no close";
 const HIT_WORD: Record<ReasonType, string> = { "lock-in": "paid at least $1", "outside-view": "won", "model-flag": "won", "price-saving": "settled the same way on both exchanges", divergence: "won" };
 
 type Unit = { v: number; q: string; hit: boolean; o: BestOutcome };
+/** Graded on or before the judge day. A row read without its grading day is kept only when it was graded (older callers). */
+export const gradedByJudgeDay = (r: Pick<BestRecordRow, "graded" | "gradedOn">): boolean => r.graded && (r.gradedOn == null ? true : r.gradedOn <= BEST_JUDGE_ON);
 const unitsOf = (rows: readonly BestRecordRow[]): Unit[] => rows.filter((r) => r.first && r.graded && !r.void && r.outcome).map((r) => ({ v: (r.outcome as BestOutcome).result, q: day10(r.detail.closesAt), hit: (r.outcome as BestOutcome).hit, o: r.outcome as BestOutcome }));
 
 /** The registered verdict of one reason on its graded first rows. Forecast reasons also need the family's BH step (reasonRecords applies it). */
@@ -212,7 +214,9 @@ export function reasonRecords(rows: readonly BestRecordRow[], today: string): Re
     const hits = units.filter((u) => u.hit).length;
     const br = units.filter((u) => u.o.brier != null && u.o.brierPrice != null);
     const leanUnits = unitsOf(leanRows);
-    const judged = due ? judgeReason(type, unitsOf(main.filter((r) => day10(r.detail.closesAt) <= BEST_CLOSED_BY))) : null;
+    // dataaudit9 stage B: "first rows whose bets closed by 2027-06-15 and were graded by the judge date". A row graded after
+    // BEST_JUDGE_ON (results can arrive up to 30 days late) no longer joins a verdict already due.
+    const judged = due ? judgeReason(type, unitsOf(main.filter((r) => day10(r.detail.closesAt) <= BEST_CLOSED_BY && gradedByJudgeDay(r)))) : null;
     const rec = {
       type,
       testId: BEST_TESTS[type],
