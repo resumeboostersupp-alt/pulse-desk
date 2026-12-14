@@ -15,6 +15,10 @@ on:
     - cron: "45 13-21 * * 1-5"
     # The daily run, weekends included.
     - cron: "10 11 * * *"
+  # A builder's branch named builder/accuracy-* runs the check as that branch has it (against the deployed site, the
+  # summary not posted): how a change to the check is tried before it reaches main.
+  push:
+    branches: ["builder/accuracy-*"]
   workflow_dispatch:
     inputs:
       only:
@@ -36,7 +40,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.event_name == 'push' && github.sha || 'main' }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -50,7 +54,7 @@ jobs:
           ACCURACY_ONLY: ${{ github.event.inputs.only || '' }}
           ACCURACY_PLAYWRIGHT: ${{ runner.temp }}/pw
           ACCURACY_CONCURRENCY: "3"
-          ACCURACY_POST: ${{ github.event.inputs.only && '0' || '1' }}
+          ACCURACY_POST: ${{ github.event_name != 'push' && !github.event.inputs.only && '1' || '0' }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: node --experimental-strip-types scripts/accuracy.mjs
       - name: Keep the report
