@@ -1313,7 +1313,7 @@ export const LEDGER: Record<string, LedgerSource> = {
   "2026-12-13-sentiment3-analyst-trend-forward": { file: null, exportName: null, fields: [], name: "Whether stocks with two or more net analyst upgrades or target raises in headlines over 30 days beat those with two or more net downgrades over 20 sessions after costs", read: async () => ({ registerId: "2026-12-13-sentiment3-analyst-trend-forward", verdict: "running", said: "A forward record that fills over time in the site's store: the daily sentiment record keeps each stock's net analyst actions that reached a headline, and grades the net-up against the net-down group 20 sessions later. Judged once on 2027-06-30; nothing has been judged yet, and thin coverage makes too few to tell likely." }) },
   "2026-12-13-sentiment3-priced-in-forward": { file: null, exportName: null, fields: [], name: "Whether the media's stance on a stock follows its price (the move came before the stories) or leads it (the move comes after)", read: async () => ({ registerId: "2026-12-13-sentiment3-priced-in-forward", verdict: "running", said: "A forward record that fills over time in the site's store: each session the stocks with fresh counted stories are signed by those stories' stance, and the five sessions before and after are compared. Judged once on 2027-06-30; nothing has been judged yet." }) },
   // Politicians' trades round 4 (congress4, family congress4-lean-2026-12-12): the "what recent trades point to" score.
-  // The history entry is scored by scripts/backtest-congress-lean.mjs; the forward record waits for its weekly writer.
+  // The history entry is scored by scripts/backtest-congress-lean.mjs; the forward record is written by congress-lean-forward.server.ts.
   "2026-12-12-congress-lean-history": {
     file: "src/lib/congress-lean-results.ts",
     exportName: "congressLeanResults",
@@ -1330,7 +1330,7 @@ export const LEDGER: Record<string, LedgerSource> = {
       return fromUnits(r.registerId, v !== "did not pass", units, r.headline);
     },
   },
-  "2026-12-12-congress-lean-forward": { file: null, exportName: null, fields: [], name: "Whether each week's 10 most-bought and 10 most-sold stocks by the same score, written down before the outcome, beat or trail SPY (forward)", read: async () => ({ registerId: "2026-12-12-congress-lean-forward", verdict: "not yet run", said: "Written down in advance; the weekly writer is not built yet, so the record has no rows." }) },
+  "2026-12-12-congress-lean-forward": { file: null, exportName: null, fields: [], name: "Whether each week's 10 most-bought and 10 most-sold stocks by the same score, written down before the outcome, beat or trail SPY (forward)", read: async () => ({ registerId: "2026-12-12-congress-lean-forward", verdict: "running", said: "A forward record that fills over time in the database (collector steps 'congress lean record' and 'grade congress lean', built 2026-12-14): one week's two lists written each Monday, graded at 21, 63 and 126 sessions; judged at 52 graded weeks or on 2028-06-30, and nothing is decided before then." }) },
   // models5 stage A (2026-12-12/13): conformal ranges and calibration layers. History tests read their results files;
   // forward records fill in the database (range-record.server.ts, chance-record.server.ts).
   "2026-12-12-m5-conformal-stocks-history": m5RangeEntry("2026-12-12-m5-conformal-stocks-history", "m5Stocks", "Whether a conformal range for a US stock, with its own tables for earnings windows and swing thirds, holds 80 in 100 at 5 and 20 sessions (survivors only)"),
