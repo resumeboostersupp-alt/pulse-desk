@@ -121,7 +121,8 @@ export const STEP_PLAN: Readonly<Record<string, { lane: Lane; hosts: readonly st
   "congress lean record": { lane: "grade", hosts: [] },
   "grade congress lean": { lane: "grade", hosts: [] },
   "roll-clean direction record": { lane: "grade", hosts: ["home.treasury.gov", "publicreporting.cftc.gov", "query1.finance.yahoo.com"] },
-  "grade roll-clean direction": { lane: "grade", hosts: [] },
+  // Store only; in the feeds lane because the grade lane has no room left at its declared worst (models6, 2026-12-14).
+  "grade roll-clean direction": { lane: "feeds", hosts: [] },
   "explosive forward": { lane: "stocks", hosts: ["api.nasdaq.com", "data.alpaca.markets", "futures.kraken.com", "query1.finance.yahoo.com", "www.deribit.com"] },
   "cheap growth": { lane: "stocks", hosts: ["api.nasdaq.com", "data.sec.gov", "feeds.finance.yahoo.com", "www.sec.gov"] },
   "growth any": { lane: "stocks", hosts: ["api.nasdaq.com"] },

@@ -76,7 +76,7 @@ registered entry carries it, or (c) not yet, with the reason and a date.
 | Item | Status |
 |---|---|
 | Stage b: roll-clean commodity direction recorder (F19) | **a** `src/lib/roll-clean-direction.server.ts`, steps "roll-clean direction record" / "grade roll-clean direction", PGLite-tested; first session 2026-12-15; live check after deploy: an `estimates` row of kind `explosive-direction-roll-clean-day` after the 12-15 close |
-| 1 Multiple testing: register-wide FDR | **a** `2026-12-14-m6-register-wide-fdr` (registered first): 497 tested parts; 44 of 137 judged passed at least in part (about 7 by chance); 1 survives BH; every passed ledger line shows its word |
+| 1 Multiple testing: register-wide FDR | **a** `2026-12-14-m6-register-wide-fdr` (registered first): 500 tested parts; 44 of 138 judged passed at least in part (about 7 by chance); 1 survives BH; every passed ledger line shows its word |
 | 1 Deflated Sharpe, placebo distribution | **a** for what exists: `deflatedSharpe` (scripts/edge-ledger.mjs) and every list test's placebo; **c** a deflated Sharpe on a list backtest needs candidate 3's portfolio series (revisit 2026-12-21) |
 | 2 Next-open entry | **a** for the Under $10 arms (stage a); **c** the other stock lists (squeeze watch, explosive4, breakout) need their own re-score entries, one each (revisit 2026-12-21) |
 | 2 Purged, embargoed walk-forward | **a** shared helper `src/lib/purged-folds.ts` (`purgedFolds`, `foldIsClean`), brute-force no-leak test; every new entry with an overlapping label names it and its horizon and embargo in its registered text. **c** re-scoring old entries with it is a new entry each (revisit 2026-12-21) |
