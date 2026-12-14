@@ -74,6 +74,8 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
   bets: BET_VIEWS,
   nfl: {
     fallback: "week",
+    // ux1: Everything over the 15,000-word first-render budget in the 2026-12-14 live check: the other sub-tabs fold there.
+    foldInAll: true,
     views: [
       { key: "week", label: "This week", hint: "The week at a glance: every game's favourite and chance, and how far to trust each number", words: "week glance favourite chance trust" },
       { key: "games", label: "Game cards", hint: "One card per game: the market's favourite, weather, injuries, the model", words: "matchups games cards weather" },
@@ -86,6 +88,8 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
   },
   weather: {
     fallback: "stations",
+    // ux1: Everything over the 15,000-word first-render budget in the 2026-12-14 live check: the other sub-tabs fold there.
+    foldInAll: true,
     views: [
       { key: "stations", label: "Stations at a glance", hint: "One line per station: the next open day, the crowd's favourite range and ours", words: "station next day crowd ours glance" },
       { key: "ladders", label: "Ladders", hint: "Each station's full ladder of ranges with the crowd's odds and ours; today's ladders against readings so far", words: "ladder ranges odds chicago miami austin boston new york los angeles washington" },
@@ -137,6 +141,8 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
   },
   record: {
     fallback: "calls",
+    // ux1: Everything over the 15,000-word first-render budget in the 2026-12-14 live check: the other sub-tabs fold there.
+    foldInAll: true,
     views: [
       { key: "calls", label: "Calls graded", hint: "Entry levels, exit levels, NFL top picks and games: every call and how it came out", words: "entry exit levels nfl games graded calls" },
       { key: "edge", label: "Do we have an edge?", hint: "Every test, including the ones that failed", words: "edge tests failed passed polymarket", anchors: ["pm-edge"] },
@@ -159,6 +165,8 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
   },
   model: {
     fallback: "scorecard",
+    // ux1: Everything over the 15,000-word first-render budget in the 2026-12-14 live check: the other sub-tabs fold there.
+    foldInAll: true,
     views: [
       { key: "scorecard", label: "Scorecard", hint: "The model scorecard and the register's headline counts", words: "scorecard register counts passed failed", anchors: ["model-scorecard"] },
       { key: "how", label: "How it's made", hint: "How a prediction is made, step by step, and the four confidence levels", words: "how prediction made confidence levels", anchors: ["model-how"] },
@@ -172,6 +180,8 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
   },
   commodities: {
     fallback: "overview",
+    // ux1: Everything over the 15,000-word first-render budget in the 2026-12-14 live check: the other sub-tabs fold there.
+    foldInAll: true,
     views: [
       { key: "overview", label: "Overview", hint: "Every commodity on one table: price, curve, stocks, positioning; the next releases; spreads and ratios", words: "overview table spreads ratios releases crack crush" },
       { key: "cards", label: "By commodity", hint: "One card per commodity, by group: energy, metals, grains, softs, livestock", words: "cards energy metals grains softs livestock oil gold copper wheat corn cattle hogs", anchors: ["commod-*"] },
@@ -195,6 +205,8 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
   },
   screener: {
     fallback: "screen",
+    // ux1: Everything over the 15,000-word first-render budget in the 2026-12-14 live check: the other sub-tabs fold there.
+    foldInAll: true,
     views: [
       { key: "screen", label: "Screen everything", hint: "Screen every instrument: filters, sort, columns", words: "screen filter every instrument up or down" },
       { key: "unusual", label: "Unusual moves", hint: "Stocks that made an unusual move at the last close; large up and down days, new 3-month highs and lows; the wider scan", words: "unusual move large up down day new high low wider scan" },
@@ -215,6 +227,8 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
   },
   sports: {
     fallback: "nhl",
+    // ux1: Everything over the 15,000-word first-render budget in the 2026-12-14 live check: the other sub-tabs fold there.
+    foldInAll: true,
     views: [
       { key: "nhl", label: "NHL this week", hint: "NHL: this week's games and who the exchanges favour", words: "nhl hockey games favourite" },
       { key: "slate", label: "Every other game", hint: "Every other game the exchanges price, next three days", words: "nba mlb soccer college games slate three days" },
@@ -285,15 +299,19 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
   },
   buy: {
     fallback: "bets",
+    // ux1: Everything over the 15,000-word first-render budget in the 2026-12-14 live check: the other sub-tabs fold there.
+    foldInAll: true,
     views: [
       { key: "bets", label: "Bets", hint: "Best bets right now, each with its reason; bets where an outside reference beats the price after fees", words: "best bets reason why lock-in outside view reference fees best price venues line shopping", anchors: ["best-bets", "bets", "best-price"] },
       { key: "stocks", label: "Stocks", hint: "Big movers to watch and the stocks to own (monthly)", words: "stocks movers own monthly picks engine", anchors: ["stocks", "movers"] },
       { key: "coins", label: "Coins", hint: "Coins most likely to make a big move, either way", words: "coins crypto big move", anchors: ["coins"] },
-      { key: "record", label: "Records and what is next", hint: "Each list's record, and the lists that are coming next", words: "record coming next", anchors: ["records", "coming"] },
+      { key: "record", label: "Records and what is next", hint: "Each list's record, and the lists that are coming next", words: "record coming next", anchors: ["records", "coming", "record-*"] },
     ],
   },
   works: {
     fallback: "holds",
+    // ux1: Everything over the 15,000-word first-render budget in the 2026-12-14 live check: the other sub-tabs fold there.
+    foldInAll: true,
     views: [
       { key: "holds", label: "What it holds now", hint: "What actually works after costs, and what the tested rule holds today", words: "holds now funds uptrend edge after costs" },
       { key: "rule", label: "The rule", hint: "What to hold: broad funds, each only while it is in an uptrend, and its record", words: "rule uptrend broad funds record" },
@@ -433,6 +451,8 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
   },
   cheap: {
     fallback: "today",
+    // ux1: Everything over the 15,000-word first-render budget in the 2026-12-14 live check: the other sub-tabs fold there.
+    foldInAll: true,
     views: [
       { key: "today", label: "Today's 10", hint: "Today's 10 under $10: the strongest 20-day runs by the one Under $10 rule whose pass survives the whole-register correction, with each name's risks and trading cost", words: "today top 10 ten strongest run momentum risks cost default" },
       // u10explode2: Today's 10 took a number key, so the two growth lists share one sub-tab (nine is the most keys 1-9 open).

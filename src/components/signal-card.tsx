@@ -81,12 +81,27 @@ const NO_ANSWER: AssetSignalAnswer = { bars: null, barsSource: null, bench: [], 
 
 const dayOf = (t: number) => new Date(t).toISOString().slice(0, 10);
 
-export function SignalCard({ kind, id, symbol, chartBars, chartSource }: { kind: MarketKind; id: string; symbol: string; chartBars: readonly ChartBar[] | null; chartSource: string }) {
+// ux1 (server functions cached where repeated): the page header's verdict and the Signal card read the same answer,
+// so one request per market serves both (kept five minutes in this tab).
+const ANSWER_MS = 5 * 60_000;
+const answerMemo = new Map<string, { at: number; p: Promise<AssetSignalAnswer> }>();
+
+/** The Signal card's reading and binary verdict for one market: the card and the page header share it. */
+export function useAssetVerdict(kind: MarketKind, id: string, chartBars: readonly ChartBar[] | null, chartSource: string) {
   const ask = useServerFn(loadAssetSignal);
   const [got, setGot] = useState<{ id: string; value: AssetSignalAnswer } | null>(null);
   useEffect(() => {
     let alive = true;
-    ask({ data: { kind, id } }).then((value) => alive && setGot({ id, value })).catch(() => alive && setGot({ id, value: { ...NO_ANSWER, unavailable: "The store could not be reached just now." } }));
+    const key = `${kind}:${id}`;
+    let hit = answerMemo.get(key);
+    if (!hit || Date.now() - hit.at > ANSWER_MS) {
+      const p = ask({ data: { kind, id } }).catch(() => ({ ...NO_ANSWER, unavailable: "The store could not be reached just now." }));
+      hit = { at: Date.now(), p };
+      answerMemo.set(key, hit);
+      // A failed read is not kept: the next page view asks again.
+      void p.then((v) => v.unavailable && answerMemo.get(key) === hit && answerMemo.delete(key));
+    }
+    void hit.p.then((value) => alive && setGot({ id, value }));
     return () => {
       alive = false;
     };
@@ -117,6 +132,40 @@ export function SignalCard({ kind, id, symbol, chartBars, chartSource }: { kind:
     const c = cardReading(rule, answer?.firing ?? [], answer?.ruleRecord);
     return { ...c, verdict: verdictOf(c, rule, read?.r.facts ?? null) };
   }, [read, answer, waitingForChart]);
+  return { answer, loading, read, waitingForChart, card };
+}
+
+/**
+ * ux1 (owner: "You need To clearly indicate if something is a buy or not"; brief: one page header per asset with its
+ * rating and verdict): the verdict beside the price at the top of every market page, the same one the Signal card
+ * shows, with a link down to the card. Nothing while it is read.
+ */
+export function HeaderVerdict({ kind, id, chartBars, chartSource }: { kind: MarketKind; id: string; chartBars: readonly ChartBar[] | null; chartSource: string }) {
+  const { card, loading } = useAssetVerdict(kind, id, chartBars, chartSource);
+  if (!card) return <span className="inline-block h-6 w-24 rounded-md bg-surface-2 motion-safe:animate-pulse" aria-hidden={!loading} aria-label={loading ? "Reading the verdict" : undefined} data-header-verdict="pending" />;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1" data-header-verdict={card.verdict.buy ? "buy" : "not-a-buy"}>
+      <VerdictBadge buy={card.verdict.buy} strength={card.verdict.strength} reason="" sell={card.reading === "sell"} size="sm" />
+      <ReadingBadge reading={card.reading} small />
+      {!card.verdict.buy && card.verdict.reason ? <span className="text-xs text-muted">{card.verdict.reason}</span> : null}
+      <a
+        href="#signal"
+        onClick={(e) => {
+          const el = document.querySelector<HTMLElement>("[data-signal-card]");
+          if (!el) return;
+          e.preventDefault();
+          el.scrollIntoView({ block: "start" });
+        }}
+        className="text-xs text-muted underline decoration-border-strong underline-offset-2 hover:text-primary"
+      >
+        why
+      </a>
+    </span>
+  );
+}
+
+export function SignalCard({ kind, id, symbol, chartBars, chartSource }: { kind: MarketKind; id: string; symbol: string; chartBars: readonly ChartBar[] | null; chartSource: string }) {
+  const { answer, loading, read, waitingForChart, card } = useAssetVerdict(kind, id, chartBars, chartSource);
 
   const head = (
     <p className="mb-2 text-xs text-muted">
@@ -125,7 +174,7 @@ export function SignalCard({ kind, id, symbol, chartBars, chartSource }: { kind:
   );
   if (!card) {
     return (
-      <section aria-label="Signal" className="card mb-4 p-3" data-signal-card="empty">
+      <section id="signal" aria-label="Signal" className="card mb-4 scroll-mt-28 p-3" data-signal-card="empty">
         {head}
         <p className="text-sm text-muted">{loading ? "Reading the stored closes…" : waitingForChart ? "Waiting for this page's daily chart…" : answer?.unavailable ?? "No daily closes for this market yet, so there is no reading."}</p>
       </section>
@@ -133,7 +182,7 @@ export function SignalCard({ kind, id, symbol, chartBars, chartSource }: { kind:
   }
   const stored = answer?.stored ?? null;
   return (
-    <section aria-label="Signal" className="card mb-4 p-3" data-signal-card={card.reading}>
+    <section id="signal" aria-label="Signal" className="card mb-4 scroll-mt-28 p-3" data-signal-card={card.reading}>
       {head}
       <div className="mb-2" data-signal-verdict={card.verdict.buy ? "buy" : "not-a-buy"}>
         <VerdictBadge buy={card.verdict.buy} strength={card.verdict.strength} reason={card.verdict.reason} sell={card.reading === "sell"} />

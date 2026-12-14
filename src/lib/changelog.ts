@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Every market page says BUY or NOT A BUY at the top, and pages with sub-tabs open faster",
+    changes: [
+      { kind: "feature", text: "Stock, fund, coin, futures and currency pages: the header now shows the verdict beside the price (BUY, with strong or weak, or NOT A BUY with its one short reason) and the finer reading, the same ones the Signal card gives. \"why\" jumps to the card." },
+      { kind: "fix", text: "Pages with sub-tabs build only the sub-tab you open (and keep it once built), instead of building every sub-tab hidden. How the model works' sub-tabs each carried about 87,000 words of hidden pages; Explosive's 18,000 to 36,000." },
+      { kind: "fix", text: "Everything on How the model works, Under $10, Track record, NFL, Screener, What passed a test, What to buy and bet on, Weather bets, Other sports and Commodities shows the default part in full and the others as one-line \"Show …\" rows, opened in place, so the long view loads at a phone's pace. A search or a link to something inside one opens it." },
+      { kind: "fix", text: "A link to a place inside a sub-tab that is not open (a record badge, a test link) now opens that sub-tab and lands on it, instead of doing nothing." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Data status shows each model's health, and four history tests say where their figures lean",
     changes: [
       { kind: "feature", text: "Sources › Data status › Model health: every model and rule the site grades on one list, with its history test's verdict beside its live record. A model whose live record fell below its baseline is marked, as is a chance whose said-versus-happened bands drift 10 points or more, a chance with no live skill against always saying the overall rate, a daily record that stopped being written for more than five days, and a record whose input store is not fresh. Built from the stored grades; nothing is re-scored." },
