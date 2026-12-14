@@ -18,6 +18,8 @@ export type Counts = {
   byMonth: Array<{ month: string; cls: string; confidence: string; n: number }>;
   queued: number;
   nextDay: string | null;
+  /** What the reader has done so far (smalldeals-2): shown on the tab whether or not deals are stored. */
+  status: import("./deals-view.ts").DealsStatus;
 };
 
 export async function loadCounts(sql: Sql): Promise<Counts> {
@@ -27,9 +29,40 @@ export async function loadCounts(sql: Sql): Promise<Counts> {
     select to_char(filed, 'YYYY-MM') as month, cls, confidence, count(*)::int as n from small_deals group by 1, 2, 3 order by 1 desc, 2, 3`;
   const byClass: Record<string, number> = {};
   for (const r of byMonth) byClass[r.cls] = (byClass[r.cls] ?? 0) + r.n;
-  const state = await kvValue<{ next?: string; queue?: unknown[] }>(sql, STATE_KEY);
+  const state = await kvValue<import("./reader.server.ts").State>(sql, STATE_KEY);
   const [last] = await sql<{ at: string | null }>`select max(first_seen)::text as at from small_deals`;
-  return { at: last?.at ?? state.at, band: BAND_WORDS, switches, byClass, byMonth, queued: state.value?.queue?.length ?? 0, nextDay: state.value?.next ?? null };
+  const status = await loadStatus(sql, switches, byClass, state.value);
+  return { at: last?.at ?? state.at, band: BAND_WORDS, switches, byClass, byMonth, queued: state.value?.queue?.length ?? 0, nextDay: state.value?.next ?? null, status };
+}
+
+async function loadStatus(sql: Sql, switches: Counts["switches"], byClass: Record<string, number>, st: import("./reader.server.ts").State | null, now = Date.now()): Promise<import("./deals-view.ts").DealsStatus> {
+  const { BACKFILL_DAYS, bandByCik } = await import("./reader.server.ts");
+  const { secPausedAt } = await import("../company-fundamentals.server.ts");
+  const paused = await secPausedAt(sql, now).catch(() => null);
+  const band = await bandByCik(sql).catch(() => ({ byCik: new Map<string, unknown>() }));
+  const ciks = [...band.byCik.keys()];
+  const [lists] = ciks.length ? await sql<{ n: number }>`select count(distinct cik)::int as n from sec_filings where cik in (select jsonb_array_elements_text(${JSON.stringify(ciks)}::jsonb))` : [{ n: 0 }];
+  const listed = new Set([...(st?.listed ?? [])]);
+  const [checks] = await sql<{ n: number; oldest: string | null }>`select count(*)::int as n, min(filed)::text as oldest from small_deal_checks`;
+  const [deals] = await sql<{ oldest: string | null }>`select min(filed)::text as oldest from small_deals`;
+  const oldest = [checks?.oldest, deals?.oldest].filter((x): x is string => !!x).sort()[0] ?? null;
+  const on = (name: RegExp) => switches.some((s) => name.test(s.name) && s.on);
+  return {
+    mainOn: on(/^Small-company deals$/),
+    sampleOn: on(/labelling sample/),
+    pausedAt: paused != null ? new Date(paused).toISOString() : null,
+    pauseLifts: paused != null ? new Date(paused + 86_400_000).toISOString() : null,
+    firstRunAt: st?.firstRunAt ?? null,
+    lastRunAt: st?.lastRunAt ?? null,
+    lastNote: st?.lastNote ?? null,
+    stored: Object.values(byClass).reduce((a, b) => a + b, 0),
+    checked: checks?.n ?? 0,
+    listsRead: Math.max(Number(lists?.n ?? 0), Math.min(ciks.length, listed.size)),
+    band: ciks.length,
+    oldest,
+    since: new Date(now - BACKFILL_DAYS * 86_400_000).toISOString().slice(0, 10),
+    queued: st?.queue?.length ?? 0,
+  };
 }
 
 export type Sample = { at: string | null; planned: number; stored: number; items: SampleDoc[]; note: string };
@@ -52,7 +85,17 @@ export async function loadSample(sql: Sql): Promise<Sample> {
 /** Rows the tab loads at most (newest first); the counts above say how many are stored in all. */
 export const DEALS_LIMIT = 600;
 
-export type DealsLoad = { counts: Counts; rows: import("./deals-view.ts").DealRow[]; stored: number; limit: number };
+export type DealsLoad = { counts: Counts; rows: import("./deals-view.ts").DealRow[]; stored: number; limit: number; precision: import("./labels.ts").ClassPrecision[]; labelled: number };
+
+/** Precision per class from the hand labels, and every row of a class that has not earned "firm" shown as "possible". */
+async function earned(sql: Sql): Promise<{ precision: import("./labels.ts").ClassPrecision[]; labelled: number; firmOk: (cls: string) => boolean }> {
+  const { LABELS, precisionOf } = await import("./labels.ts");
+  const accs = LABELS.map((l) => l.accession);
+  const rows = accs.length ? await sql<{ accession: string; cls: string }>`select accession, cls from small_deals where accession in (select jsonb_array_elements_text(${JSON.stringify(accs)}::jsonb))` : [];
+  const precision = precisionOf(LABELS, new Map(rows.map((r) => [r.accession, r.cls as import("./classify.ts").DealClass])));
+  const ok = new Set(precision.filter((p) => p.earned).map((p) => p.cls as string));
+  return { precision, labelled: rows.length, firmOk: (cls) => ok.has(cls) };
+}
 
 
 /** The tab's read: the counts and switches, and the newest stored deals. Store only: no host is asked. */
@@ -64,7 +107,9 @@ export async function loadDeals(sql: Sql, limit = DEALS_LIMIT): Promise<DealsLoa
       prior_close, prior_close_day::text as prior_close_day, sector, benchmark, first_seen::text as first_seen
     from small_deals order by filed desc, accession limit ${limit}`;
   const stored = Object.values(counts.byClass).reduce((a, b) => a + b, 0);
-  return { counts, rows: raw.map(rowFromDb).filter((r): r is NonNullable<typeof r> => r != null), stored, limit };
+  const e = await earned(sql);
+  const rows = raw.map(rowFromDb).filter((r): r is NonNullable<typeof r> => r != null).map((r) => (r.confidence === "firm" && !e.firmOk(r.cls) ? { ...r, confidence: "possible" as const } : r));
+  return { counts, rows, stored, limit, precision: e.precision, labelled: e.labelled };
 }
 
 /** One company's stored deals, newest first, for its market page. */
@@ -74,5 +119,6 @@ export async function loadDealsFor(sql: Sql, symbol: string, limit = 40): Promis
     select accession, symbol, cik, form, filed::text as filed, items, cls, confidence, reasons, counterparty, terms, numbers, docs,
       prior_close, prior_close_day::text as prior_close_day, sector, benchmark, first_seen::text as first_seen
     from small_deals where symbol = ${symbol} order by filed desc, accession limit ${limit}`;
-  return raw.map(rowFromDb).filter((r): r is NonNullable<typeof r> => r != null);
+  const e = await earned(sql);
+  return raw.map(rowFromDb).filter((r): r is NonNullable<typeof r> => r != null).map((r) => (r.confidence === "firm" && !e.firmOk(r.cls) ? { ...r, confidence: "possible" as const } : r));
 }

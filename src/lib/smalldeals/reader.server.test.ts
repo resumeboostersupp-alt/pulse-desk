@@ -138,7 +138,7 @@ test("prices: the deal stocks' closes from the wide list, the funds from closes_
 
 test("the sample: planned by stratum and accession hash; waits while too few lists are stored; split fixed by the last digit", async () => {
   await setSwitch(sql, "smalldeals-sample", true);
-  assert.match(await R.runSmallDealsSample(sql, LATER(), { contact: true, now: NOW, text: async () => assert.fail("asked") }), /only \d+ band filings .* waits for the filing-list backfill/);
+  assert.match(await R.runSmallDealsSample(sql, LATER(), { contact: true, now: NOW, text: async () => assert.fail("asked") }), /\d+ deals stored; the labelling set of 60 is drawn once 120 are \(waits for the backfill\)/);
   const rows = Array.from({ length: 300 }, (_, i) => ({ accession: `0000000001-26-${String(i).padStart(6, "0")}`, cik: "1", symbol: "X", form: i % 5 === 0 ? "D" : i % 7 === 0 ? "SCHEDULE 13D" : "8-K", items: ["3.02", "1.01", "1.01,3.02", "2.02"][i % 4], filed: "2026-06-01" }));
   const plan = R.planSample(rows);
   const by = (s: string) => plan.filter((p) => p.stratum === s).length;

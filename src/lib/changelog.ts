@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Small-company deals: a year of deals, partnerships and new markets, and a true status line",
+    changes: [
+      { kind: "fix", text: "The Small-company deals tab said its switches were off when the deal reader was on (only the labelling sample was off). It now says what is on, whether the SEC has paused the site's reads and when that pause lifts, when the reader first and last ran, how many filings it has checked, and how far back it has read. The first read stopped on a refusal from the SEC for a day's filing index that may not have existed; the reader now asks only for days the SEC's own listing names." },
+      { kind: "feature", text: "The tab now works back through the last 12 months, not only new days: it reads each company's own list of SEC filings (companies priced $0.01 to $5), newest first, agreements and share sales before press releases. It fills in over the runs after the SEC pause lifts." },
+      { kind: "feature", text: "A new list, Partnership / new market: distribution, licensing, joint venture, reseller, supply and offtake agreements, and government or defence contracts, read from 8-K agreements and press releases (items 1.01, 7.01 and 8.01 with their press-release exhibit) and from foreign companies' 6-K reports. The new market, place or buyer is shown in the company's own words, with the sentence and a link to the filing. Strategic investments stay their own list, and financing stays separate." },
+      { kind: "data", text: "Accuracy: 60 stored deals, 15 per list, are drawn by a fixed rule before anyone labels them, then each filing is read and labelled by hand. A kind of deal may show \"firm\" only once 10 or more labelled filings put the reader right 80% of the time or more; until then every card says \"possible\". No label is written yet, so every card says \"possible\" today, and the How this tab works page shows the counts as they arrive." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Stocks shows where the session stands; Crypto says how each coin is priced",
     changes: [
       { kind: "feature", text: "Stocks: a line above the board says where the US session stands, from the exchange's calendar with holidays and half days: pre-market, \"regular session · closes 4:00 PM ET (in 2 h 10 min)\", after hours, or \"closed (weekend) until Monday 9:30 AM ET\"." },
