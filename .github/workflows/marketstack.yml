@@ -16,7 +16,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 7
+    timeout-minutes: 12
     steps:
       - name: Run the Marketstack reader once
         env:
@@ -26,3 +26,11 @@ jobs:
             -H "Authorization: Bearer $CRON_SECRET" \
             "https://pulse-desk-kappa-two.vercel.app/api/jobs?marketstack=run" || echo "no answer"
           head -c 1500 out.json || true
+      - name: Price every stock once (the whole universe: nightly scans, Yahoo's daily read, Marketstack's rotation)
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl -sS -o uw.json -w "%{http_code}\n" --max-time 300 -A "github-actions-watch" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://pulse-desk-kappa-two.vercel.app/api/jobs?universe=run" || echo "no answer"
+          head -c 1500 uw.json || true
