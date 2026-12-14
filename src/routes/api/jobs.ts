@@ -31,6 +31,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=smalldeals-run                 the small-deals reader alone for up to 50 s, inside the database's write
 //                                                  window only (smalldeals-backfill.yml); every other half hour once the
 //                                                  12-month backfill is done. Same switch, pause and SEC pace as the step.
+//   /api/jobs?mode=bets-grade                     grades closed Kalshi and Polymarket bets alone for up to 50 s, inside the
+//                                                  write window only (bets-grade.yml, betsnext 2026-12-14); the collector's own
+//                                                  grade step runs only when this has not graded for 65 minutes.
 //   /api/jobs?mode=sec-filings-on|sec-filings-off switches the SEC filing-history backfill (history/sec-filings.server.ts; off
 //                                                  until the owner decides).
 //   /api/jobs?mode=ftd-on|ftd-off                 switches the SEC fails-to-deliver reader (history/ftd.server.ts; off until the owner decides).
@@ -189,6 +192,14 @@ export const Route = createFileRoute("/api/jobs")({
             // The small-deals reader alone, up to 50 s, inside the write window only (smalldeals-backfill.yml calls it).
             const [{ getSql }, { runSmallDealsJob }] = await Promise.all([import("@/lib/db"), import("@/lib/smalldeals/reader.server")]);
             return Response.json(await runSmallDealsJob(await getSql()));
+          }
+          if (modeArg === "bets-grade") {
+            // The Kalshi and Polymarket grading job alone, up to 50 s, inside the write window only (bets-grade.yml calls it).
+            const [{ getSql }, { runBetsGradeJob }] = await Promise.all([import("@/lib/db"), import("@/lib/bets.server")]);
+            const sql = await getSql();
+            const run = await runBetsGradeJob(sql);
+            await (await import("@/lib/net-meter")).flushNetMeter(sql).catch(() => 0);
+            return Response.json(run);
           }
           if (modeArg === "sec-filings-on" || modeArg === "sec-filings-off" || modeArg === "ftd-on" || modeArg === "ftd-off") {
             const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]);

@@ -1038,7 +1038,9 @@ export async function runBets(force = false, deadline = Date.now() + BETS_RUN_MS
     // The event cards' price path and the late-drift record, copied from the list just stored (betsvalue 2026-12-08). No request.
     const valueKept = await import("@/lib/bet-value.server").then((m) => m.writeValueSnaps(sql)).catch(failed("value snaps"));
     // Grading is separate from refreshing: it runs a few hundred closed bets at a time, at most once every five minutes.
-    const graded = left() < LIMITS.BETS_SHARES.gradeFloor ? "grading skipped: out of time" : !(await bets.claim(sql, "grade-run", 5)) ? "graded recently" : await bets.gradeBets(sql, share(LIMITS.BETS_SHARES.grade)).catch(failed("grading"));
+    // betsnext 2026-12-14: grading has its own job (bets-grade.yml -> /api/jobs?mode=bets-grade); this step grades only
+    // as a fallback, when the job has not graded in the last 65 minutes.
+    const graded = (await bets.gradingJobRecent(sql)) ? "graded by the grading job" : left() < LIMITS.BETS_SHARES.gradeFloor ? "grading skipped: out of time" : !(await bets.claim(sql, "grade-run", 5)) ? "graded recently" : await bets.gradeBets(sql, share(LIMITS.BETS_SHARES.grade)).catch(failed("grading"));
     // The comparison of the two exchanges rides along, so a gap is written down within a quarter of an hour of opening.
     const watched = await bets.watchGaps(sql, share(LIMITS.BETS_SHARES.gaps)).catch(failed("gap check"));
     // The forward record of outside sources: as many questions as its share of the run allows, each once a day.

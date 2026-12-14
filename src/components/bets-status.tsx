@@ -82,6 +82,7 @@ export function BetsStatus({ venue }: { venue: Venue }) {
             <Row label="Last refusal from the exchange" value={v.refusedAt ? `${localClock(v.refusedAt)}${v.coolingUntil ? `, not asked until ${localClock(v.coolingUntil)}` : ""}` : "none on record"} />
             <Row label="Graded in the last day (void)" value={`${n(v.gradedDay)} (${n(v.voidDay)})`} />
             <Row label="Waiting to be graded (over a day)" value={`${n(v.waiting)} (${n(v.waitingOverDay)})`} />
+            {v.waitingOnUs != null && <Row label="Of those: waiting on this site over an hour · on the exchange to settle" value={`${n(v.waitingOnUs)} · ${n(v.waitingOnExchange ?? 0)}`} />}
             <Row label="Prices written to the daily record today" value={n(v.marksToday)} />
             <Row label="Questions read live today for outside sources" value={`${n(v.askedToday)}${v.missedOnce ? `; ${n(v.missedOnce)} did not answer` : ""}`} />
             <Row label="Outside marks today / in all / settled (both exchanges)" value={`${n(picture.forward.today)} / ${n(picture.forward.all)} / ${n(picture.forward.settled)}`} />

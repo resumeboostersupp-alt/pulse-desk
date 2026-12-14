@@ -507,6 +507,58 @@ export function staleListedIds(asked: string[], body: unknown): { gone: string[]
   return { gone, open };
 }
 
+// ------------------------------------------------------------------ grading queue memory (betsnext 2026-12-14)
+
+/**
+ * What one grading ask found for one market, kept in bet_grade_checks (migration 0109): a Verdict read from a market
+ * the exchange returned, "missing" when the batch was answered but this market was left out of the reply, or "failed"
+ * when the batch's request came back with an error page or no answer. A refused request writes nothing.
+ */
+export type GradeCheck = Verdict | "missing" | "failed";
+
+/**
+ * How long after an ask a still-unsettled market waits before it is asked again. The exchange said it is in review or
+ * waiting for its figure ("pending"): an hour. It said it is still trading past its date ("open"; Polymarket keeps a
+ * market trading until it is resolved): six hours. Left out of the reply or the request failed: no wait, but it goes
+ * behind every market never asked and every market asked longer ago.
+ */
+export const RECHECK_HOURS: Record<GradeCheck, number> = { yes: 0, no: 0, void: 0, pending: 1, open: 6, missing: 0, failed: 0 };
+
+/** How long past its recheck time a market may wait before the wait is ours, not the exchange's (the alert). */
+export const GRADE_ALERT_HOURS = 1;
+
+/** The SQL interval after an ask with verdict column `col` before the market is asked again (RECHECK_HOURS). */
+export const recheckSql = (col: string): string =>
+  `case ${col} ${Object.entries(RECHECK_HOURS).filter(([, h]) => h > 0).map(([v, h]) => `when '${v}' then interval '${h} hours'`).join(" ")} else interval '0 hours' end`;
+
+/**
+ * SQL: true when a closed, ungraded market with check alias `c` (left joined, may be null) and close expression
+ * `closes` is waiting on US: never asked though it has been due (2 hours after its close) for over GRADE_ALERT_HOURS, or
+ * asked once and not asked again within GRADE_ALERT_HOURS of its recheck time. False means it was asked in time and the
+ * exchange has not settled it yet.
+ */
+export const overdueSql = (c: string, closes: string): string =>
+  `(case when ${c}.asked_at is null then ${closes} < now() - interval '${2 + GRADE_ALERT_HOURS} hours'
+     else ${c}.asked_at < now() - (${recheckSql(`${c}.verdict`)}) - interval '${GRADE_ALERT_HOURS} hours' end)`;
+
+/**
+ * The rows to keep in bet_grade_checks after one grading pass: every market in a batch that was answered gets what the
+ * exchange said of it (or "missing"), every market in a batch whose request failed gets "failed". Markets never asked
+ * (a refusal, out of time) get nothing, so they keep their place at the head of the queue. Pure.
+ */
+export function gradeChecks(batches: Array<{ venue: string; ids: string[]; outcome: "answered" | "failed" | "unasked" }>, read: MarketsRead): Array<{ venue: string; id: string; verdict: GradeCheck; closes: string | null }> {
+  const out: Array<{ venue: string; id: string; verdict: GradeCheck; closes: string | null }> = [];
+  for (const b of batches) {
+    if (b.outcome === "unasked") continue;
+    for (const id of b.ids) {
+      const key = `${b.venue}|${id}`;
+      const verdict: GradeCheck = b.outcome === "failed" ? "failed" : (read.said.get(key) ?? "missing");
+      out.push({ venue: b.venue, id, verdict, closes: read.closes.get(key) ?? null });
+    }
+  }
+  return out;
+}
+
 /** Whether a bet whose real closing time is `closesAt` is past the void ceiling at `now`. An unknown time never is. */
 export function pastCeiling(closesAt: string | null | undefined, now = Date.now()): boolean {
   const t = closesAt ? Date.parse(closesAt) : NaN;
