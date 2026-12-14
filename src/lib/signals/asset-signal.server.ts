@@ -3,6 +3,8 @@
 // Marketstack's stored daily volume where its close agrees; every kind: SPY's stored closes (the strength chip), the
 // tested board rules that named this market today (kv "board-today") with each rule's record, and for coins and futures
 // the stored reading the breakout collector wrote (kv "signals1-assets").
+import { contextChipsFor } from "./context.server.ts";
+import type { ContextChip } from "./context.ts";
 import type { Sql } from "../db.ts";
 import { closeSeries } from "../close-series.server.ts";
 import { toMs } from "../marketstack.ts";
@@ -21,6 +23,8 @@ export type AssetSignalLoad = {
   chipRecords: Partial<Record<ChipId, RuleRecord>>;
   /** Coins and futures: the reading the breakout collector stored, with its day. */
   stored: SignalLite | null;
+  /** stage 2: context chips (news mood and buzz; stocks also short interest, insider and Senate trades). Not tested; never part of the reading. */
+  context: ContextChip[];
 };
 
 const LOOKBACK_DAYS = 430;
@@ -50,13 +54,15 @@ export async function assetSignalFor(sql: Sql, input: { kind: "equity" | "crypto
   const today = now.toISOString().slice(0, 10);
   const id = input.id.toUpperCase();
   const [{ readBoardLite }] = await Promise.all([import("./strip.server.ts")]);
-  const [bars, bench, board, assets] = await Promise.all([
+  const symbols = [id, id.replace(/-USDT?$/, ""), id.replace(/-/g, ".")];
+  const [bars, bench, board, assets, context] = await Promise.all([
     input.kind === "equity" ? stockBars(sql, id, today) : Promise.resolve([] as DayBar[]),
     closeSeries(sql, "SPY", minus(today, LOOKBACK_DAYS), today).then((xs) => xs.map((p) => ({ day: p.day, close: p.close }))).catch(() => [] as DayBar[]),
     readBoardLite(sql).catch(() => null),
     input.kind === "crypto" || input.kind === "futures"
       ? sql<{ value: unknown }>`select value from kv where key = ${ASSETS_KEY}`.then(([r]) => (r ? ((typeof r.value === "string" ? JSON.parse(r.value) : r.value) as AssetsStore) : null)).catch(() => null)
       : Promise.resolve(null),
+    contextChipsFor(sql, input.kind, symbols, today).catch(() => [] as ContextChip[]),
   ]);
   const firing: FiringRule[] = [];
   for (const sig of board?.signals ?? []) {
@@ -81,5 +87,6 @@ export async function assetSignalFor(sql: Sql, input: { kind: "equity" | "crypto
     ruleRecord: untested(COMPOSITE_ID, "20 trading days"),
     chipRecords,
     stored: assets?.rows.find((r) => r.s.toUpperCase() === id) ?? null,
+    context,
   };
 }
