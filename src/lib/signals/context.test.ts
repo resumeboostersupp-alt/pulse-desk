@@ -61,7 +61,8 @@ test("the store read: a stock gets five chips, a coin two; missing tables give t
   const coin = await contextChipsFor(sql, "crypto", ["BTC-USD", "BTC"], "2026-12-14");
   assert.deepEqual(coin.map((c) => [c.id, c.value]), [["mood", "−30 of ±100"], ["buzz", "1.0x usual"]]);
   const none = await contextChipsFor(sql, "equity", ["NOPE"], "2026-12-14");
-  assert.deepEqual(none.map((c) => c.value), ["none stored", "none stored", "none stored", "none in 90 days", "none in a year"]);
+  // dataaudit10 F3: NOPE's Form 4 list was never read (no kv sec-form4:NOPE), so the insider chip says so instead of "none".
+  assert.deepEqual(none.map((c) => c.value), ["none stored", "none stored", "none stored", "not read", "none in a year"]);
 });
 
 test("context never reaches the reading: cardReading takes no context, and the card says it is not part of the reading", () => {

@@ -9,7 +9,8 @@
 // and never again.
 import type { Sql } from "../db.ts";
 import { ASSETS_KEY, DAY_KIND } from "./today.server.ts";
-import { FORWARD_ID, HORIZON, describeAssets, gradeSession, isDue, judge, sessionAfter, type AssetArchive, type Judgement, type RecordRow, type SessionOutcome } from "./forward.ts";
+import { sessionsBetween } from "../nyse-calendar.ts";
+import { FORWARD_ID, HORIZON, describeAssets, gradeSession, isDue, judge, readyToGrade, sessionAfter, type AssetArchive, type Judgement, type RecordRow, type SessionOutcome } from "./forward.ts";
 
 export const VERDICT_KEY = "signals1-forward-verdict";
 /** The coins' and futures' readings, one row per stored day (kv signals1-assets keeps only the newest), described only. */
@@ -62,6 +63,11 @@ export async function runSignalsGrade(sql: Sql, opts: { now?: Date; budgetMs?: n
     const symbols = [...new Set([...d.rows.map((r) => r[0]), "SPY"])];
     const got = await closesOn(sql, symbols, [d.day, h]);
     const closes = new Map<string, [number | null, number | null]>(symbols.map((s) => [s, [got.get(s)?.get(d.day) ?? null, got.get(s)?.get(h) ?? null]]));
+    // dataaudit10 F6: wait while the store still lacks the horizon close of too many names (they would go unlabelled for good).
+    if (!readyToGrade(d.rows, closes, sessionsBetween(h, stored))) {
+      waiting++;
+      continue;
+    }
     const out = gradeSession(d.day, d.rows, closes);
     if (!out) {
       skippedNoSpy++; // SPY's closes are not both stored: tried again on the next call

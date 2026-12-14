@@ -62,6 +62,25 @@ export type SessionOutcome = {
   names: Array<[string, Reading, number]>;
 };
 
+/**
+ * Whether a recorded session may be graded now (dataaudit10 F6). The horizon close of SPY alone says nothing about the
+ * other names: the nightly scan counts as done at 80% of the universe and the rest arrive a night later, and a name
+ * missing its horizon close is left unlabelled for good. So grade once READY_SHARE of the recorded names have both closes,
+ * or once the horizon is GIVE_UP_SESSIONS sessions old (whatever is stored then is what there is).
+ */
+export const READY_SHARE = 0.95;
+export const GIVE_UP_SESSIONS = 3;
+export function readyToGrade(rows: readonly RecordRow[], closes: ReadonlyMap<string, [number | null, number | null]>, sessionsPastHorizon: number): boolean {
+  if (sessionsPastHorizon >= GIVE_UP_SESSIONS) return true;
+  if (!rows.length) return true;
+  let have = 0;
+  for (const [s] of rows) {
+    const c = closes.get(s);
+    if (c && c[0]! > 0 && c[1]! > 0) have++;
+  }
+  return have / rows.length >= READY_SHARE;
+}
+
 const mean = (xs: readonly number[]) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null);
 
 /**

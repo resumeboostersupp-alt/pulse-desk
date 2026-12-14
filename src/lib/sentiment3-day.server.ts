@@ -13,7 +13,7 @@
 //                           benchmark). Tallies in kv 'sentiment3-tally'; judged once on 2027-06-30 and then kept.
 // Boards and Today read the newest record and the one five sessions before it; nothing is computed on a page view.
 import type { Sql } from "@/lib/db";
-import { lastClosedSession, nextSession, previousSession } from "./nyse-calendar.ts";
+import { lastClosedSession, nextSession, previousSession, sessionCloseMs } from "./nyse-calendar.ts";
 import { boardRows, FLAG, marketSummary, PRIMARY_CELLS, rowOf, S3_DAY_KIND, S3_RULE, tallyS3, excess, type BoardRow, type MarketSummary, type S3Day, type S3Outcome, type S3Row, type S3Tally } from "./sentiment3-day.ts";
 import { SENTIMENT3_VERSION, type S3Kind, type S3View } from "./sentiment3.ts";
 
@@ -32,8 +32,16 @@ const sessionsBefore = (day: string, n: number) => {
   return d;
 };
 export const writeByMs = (day: string) => Date.parse(`${nextSession(day)}T${S3_RULE.writeByUtc}:00Z`);
-/** The previous session's close, roughly (21:00 UTC): stories after it are "fresh" for session D. */
-const freshSince = (day: string) => Date.parse(`${previousSession(day)}T21:00:00Z`);
+/**
+ * The previous session's close: stories after it are "fresh" for session D. dataaudit10 F1b: the real close (20:00 UTC
+ * in daylight time, 18:00 UTC on a half day), not a fixed 21:00 UTC that drops the 16:00-17:00 ET stories from D+1.
+ */
+export const freshSince = (day: string): number => sessionCloseMs(previousSession(day)) ?? Date.parse(`${previousSession(day)}T21:00:00Z`);
+/**
+ * The instant session D's record is read as of (dataaudit10 F1): D's close. The record is written after the close and is
+ * graded from D's close, so a story published after the bell (and the gap it causes) must not count in D's record.
+ */
+export const s3AsOf = (day: string, now: number): number => Math.min(now, sessionCloseMs(day) ?? now);
 
 async function write(sql: Sql, rec: S3Day): Promise<void> {
   const due = `${sessionsAfter(rec.day, 20)}T21:00:00.000Z`;
@@ -81,9 +89,10 @@ export async function collectSentiment3Day(sql: Sql, opts: { now?: Date; univers
   const uni = opts.universe ?? (await s3Universe(sql));
   const { equityViews, sentiment3For } = await import("./sentiment3.server.ts");
   const since = freshSince(day);
+  const asOf = s3AsOf(day, now);
   const rows: S3Row[] = [];
   const notes: string[] = [];
-  const views = await equityViews(sql, uni.stocks, now);
+  const views = await equityViews(sql, uni.stocks, asOf);
   const flagOf = new Map(uni.stocks.map((s) => [s.symbol, s.flags]));
   for (const v of views) rows.push(rowOf(v, flagOf.get(v.symbol) ?? 0, since));
   const until = now + (opts.budgetMs ?? 60_000);
@@ -93,7 +102,7 @@ export async function collectSentiment3Day(sql: Sql, opts: { now?: Date; univers
       left++;
       continue;
     }
-    const v: S3View | null = await safe(sentiment3For(sql, { symbol: o.symbol, kind: o.kind, name: o.name }, now), null);
+    const v: S3View | null = await safe(sentiment3For(sql, { symbol: o.symbol, kind: o.kind, name: o.name }, asOf), null);
     if (v) rows.push(rowOf(v, o.flags, since));
   }
   if (left) notes.push(`${left} coins, futures or currencies left out: out of time`);

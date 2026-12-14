@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { assetRange, type AssetRange } from "@/lib/conformal-assets";
+import { assetRange, finishedCutoff, type AssetRange } from "@/lib/conformal-assets";
 import type { FrozenTable } from "@/lib/conformal";
 import { RANGE_MARKETS, seriesFromChart, type YahooChart } from "@/lib/ranges";
 
@@ -50,7 +50,9 @@ export async function conformalAssetsNow(): Promise<ConformalAssets> {
     for (const m of RANGE_MARKETS) {
       const chart = await readChart(m.yahoo);
       let s = null;
-      try { s = chart ? seriesFromChart(chart, m.kind) : null; } catch { s = null; }
+      // dataaudit10 F7: finished bars only (the running bar is not the origin's close).
+      const tz = chart?.chart?.result?.[0]?.meta?.exchangeTimezoneName;
+      try { s = chart ? seriesFromChart(chart, m.kind, tz ? finishedCutoff(m.kind, Date.now(), tz) : undefined) : null; } catch { s = null; }
       if (!s) { missing++; continue; }
       const ranges = tables.map((t) => assetRange({ cls: m.cls, kind: m.kind, dates: s.dates, ret: s.ret, closes: s.closes, table: t })).filter((r): r is AssetRange => r != null);
       if (ranges.length) markets.push({ yahoo: m.yahoo, ids: m.ids, kind: m.kind, ranges });

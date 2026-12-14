@@ -16,7 +16,7 @@ export type { SetupView } from "./under10-setup.ts";
 import { WIDE_VIEW_KEY, type WideView } from "./under10-wide.ts";
 import {
   SETUP_FIRST_DAY, SETUP_KIND, SETUP_VIEW_KEY,
-  compactOf, gradeH20, gradeH60, inputsOf, labelOf, setupOf, setupRecord, setupTally, trendFacts,
+  SETTLE_SESSIONS, compactOf, gradeH20, gradeH60, inputsOf, labelOf, setupDue, setupOf, setupRecord, setupTally, trendFacts,
   type FilingRisks, type NameLabel, type SetupCompact, type SetupGrade, type SetupInputs, type SetupRec, type SetupTally, type SetupView,
 } from "./under10-setup.ts";
 
@@ -108,10 +108,10 @@ export async function gradeSetupRecords(sql: Sql, now: Date): Promise<number> {
   let done = 0;
   for (const o of open) {
     if (done >= 2) break;
-    const sessions = sessionsAfter(o.slot, 60);
+    const sessions = sessionsAfter(o.slot, 60 + SETTLE_SESSIONS);
     const grade: SetupGrade = o.outcome == null ? {} : asJson<SetupGrade>(o.outcome);
-    const due20 = !grade.h20 && sessions[19] <= newest;
-    const due60 = !grade.h60 && sessions[59] <= newest;
+    const due20 = !grade.h20 && setupDue(20, sessions, newest);
+    const due60 = !grade.h60 && setupDue(60, sessions, newest);
     if (!due20 && !due60) continue;
     const rec = asJson<SetupRec>(o.detail);
     const ids = rec.rows.map((r) => r[0]);

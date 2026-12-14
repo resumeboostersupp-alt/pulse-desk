@@ -366,6 +366,20 @@ export function closeOnOrBefore(s: Series | null | undefined, day: string): { i:
   return null;
 }
 
+/**
+ * A window's return from the grading series itself (dataaudit10 F4). The stored anchor (`quoted`) was read when the
+ * window opened; the end close comes from a series fetched later, which Yahoo re-bases after a split. So the anchor is
+ * the same series' close on (or before) the opening day when it has one, and the stored anchor only when it has none.
+ */
+export function windowReturn(s: Series | null | undefined, opened: string, endsOn: string, quoted: number | null): { r: number; anchor: number; endDay: string; endClose: number } | null {
+  const end = closeOnOrBefore(s, endsOn);
+  if (!end || end.day < opened) return null;
+  const start = closeOnOrBefore(s, opened);
+  const anchor = start && start.i < end.i ? start.close : quoted != null && quoted > 0 ? quoted : null;
+  if (anchor == null) return null;
+  return { r: end.close / anchor - 1, anchor, endDay: end.day, endClose: end.close };
+}
+
 export type Naming = {
   signalId: string;
   symbol: string;

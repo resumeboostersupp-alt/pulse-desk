@@ -164,7 +164,8 @@ export function buildView(input: BuildIn): S3View {
   const entity = entityFor(kind, symbol, name);
   const all = entity ? readItems(input.raw, entity, cls) : [];
   const windowMs = WEIGHTS.windowDays * 86_400_000;
-  const inWindow = all.filter((i) => now - Date.parse(i.at) <= windowMs);
+  // dataaudit10 F1: nothing published after `now` (a record read as of a past close must not see later stories).
+  const inWindow = all.filter((i) => now - Date.parse(i.at) <= windowMs && Date.parse(i.at) <= now);
   const score = aggregate(inWindow.map((i) => ({ at: i.at, tier: i.tier, voice: i.voice, group: i.outlet, level: i.level, stance: i.stance, topics: i.topics })), now);
   const gate = stanceGate(cls);
   // media5: the same score as it stood 24 hours and 7 days ago, from the stories published by then.
