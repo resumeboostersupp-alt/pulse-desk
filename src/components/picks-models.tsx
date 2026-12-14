@@ -8,7 +8,7 @@ import { Pill, type PillTone } from "@/components/ui/pill";
 import type { PicksBoard, PickReading } from "@/lib/picks.functions";
 import { READINGS, type PicksResults } from "@/lib/picks-engine";
 import { picksModelsResults } from "@/lib/picks-models-results";
-import { COMBINED_ID, MODEL_CARDS, OUTLOOK_HARNESS_ID, PICKS_HARNESS_ID, directionLine, liveRows, picksVerdictLine, trustOf, verdictOf, type Trust } from "@/lib/picks-models";
+import { COMBINED_ID, MODEL_CARDS, OUTLOOK_HARNESS_ID, PICKS_HARNESS_ID, combinedMargin, directionLine, liveRows, picksVerdictLine, trustOf, verdictOf, type Trust } from "@/lib/picks-models";
 import type { RegisteredTest } from "@/lib/model.functions";
 import { driversHistory } from "@/lib/drivers-results";
 import { squeezeV2History } from "@/lib/squeeze-v2-results";
@@ -112,7 +112,7 @@ export function WhyCard({ side, readings, engineVerdict }: { side: "buy" | "avoi
         <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-muted">
           <li>The nine together (2026-12-02-picks-engine): {engineVerdict === "PASS ON HISTORY" ? "passed on history" : "no edge on history"}. At a 0.5% trading cost ({PICKS_HARNESS_ID}): {harness ?? "not yet run"}.</li>
           <li>
-            Combined model of the signals that did pass ({COMBINED_ID}): {comb ?? "not yet run"}. It answers a different question (a jump of 25% within 10 sessions) and does not choose these lists.
+            Combined model of the signals that did pass ({COMBINED_ID}): {comb ?? "not yet run"}{combinedMargin(R.combined)}. It answers a different question (a jump of 25% within 10 sessions) and does not choose these lists.
           </li>
         </ul>
       </Fold>
@@ -172,7 +172,7 @@ export function CalibrationCharts() {
             <p className="mt-2 text-sm text-muted">{DASH} Not scored yet.</p>
           )}
           <p className="mt-1 text-xs text-muted">
-            Dashed: what it said; solid: what happened. Verdict: {verdictOf(R.combined) ?? "not yet run"}; calibration slope {tText(R.combined.vsBase?.calibration.slope)} (1 is perfect). It was tested for a 25% rise against squeeze v2 alone, not against the stock's recent swing; the same inputs also flag big falls, so it is not a call on direction, and for a 25% move either way they added nothing to recent swing ({upgradeVerdict(U.bigMove) ?? "not yet run"}, {BIG_MOVE_ID}). {R.combined.predictedFrom ?? DASH} to {R.combined.predictedTo ?? DASH}, survivors only.
+            Dashed: what it said; solid: what happened. Verdict: {verdictOf(R.combined) ?? "not yet run"}{combinedMargin(R.combined)}; calibration slope {tText(R.combined.vsBase?.calibration.slope)} (1 is perfect). It was tested for a 25% rise against squeeze v2 alone, not against the stock's recent swing; the same inputs also flag big falls, so it is not a call on direction, and for a 25% move either way they added nothing to recent swing ({upgradeVerdict(U.bigMove) ?? "not yet run"}, {BIG_MOVE_ID}). {R.combined.predictedFrom ?? DASH} to {R.combined.predictedTo ?? DASH}, survivors only.
           </p>
         </figure>
       </div>
