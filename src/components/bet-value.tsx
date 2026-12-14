@@ -12,7 +12,7 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadValueBoard, type Failed } from "@/lib/bet-value.functions";
 import type { ValueBoard } from "@/lib/bet-value.server";
-import { MIN_RECORD, bandText, fmtCents, pathTone, subjectGrid, utcStamp, VALUE_BANDS, type EventCard, type Opportunity, type RecordCell } from "@/lib/bet-value";
+import { MIN_RECORD, bandText, fmtCents, luckyBeats, pathTone, subjectGrid, utcStamp, VALUE_BANDS, type EventCard, type Opportunity, type RecordCell } from "@/lib/bet-value";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
@@ -79,16 +79,16 @@ function Path({ points }: { points: Array<[number, number]> | undefined }) {
   );
 }
 
-function recordSentence(venue: string, r: { cell: RecordCell; pooled: boolean }): string {
+function recordSentence(venue: string, r: { cell: RecordCell; pooled: boolean }, luck?: { read: number; beat: number; byLuck: number }): string {
   const c = r.cell;
   const where = `${VENUE[venue]}${c.subject === "All" ? "" : ` ${c.subject}`}`;
   if (c.verdict === "too few") return `Too few settled to read: ${c.n} sides priced ${bandText(c.band)} on ${where} so far.`;
   const head = `Sides priced ${bandText(c.band)} on ${where}${r.pooled ? " (every subject: too few in this one)" : ""} won ${pct(c.won)} (95%: ${pct(c.wonLo)} to ${pct(c.wonHi)}) of ${c.n.toLocaleString("en-US")} settled from ${c.questions.toLocaleString("en-US")} questions, against ${cents1(c.paid)} paid with the fee.`;
   const res = `${fmtCents(c.result)} a share after fees (95%: ${fmtCents(c.resultLo)} to ${fmtCents(c.resultHi)})`;
-  return c.verdict === "beat" ? `${head} ${res}: beat the price after fees in our record. Not a tested edge.` : c.verdict === "short" ? `${head} ${res}: fell short of the price after fees.` : `${head} ${res}: about even with the price after fees.`;
+  return c.verdict === "beat" ? `${head} ${res}: beat the price after fees in our record. Not a tested edge${luck && luck.read ? `: ${luck.beat} of the ${luck.read} price bands read here beat the price, where about ${luck.byLuck.toFixed(1)} would by luck alone, with no correction for checking so many` : ""}.` : c.verdict === "short" ? `${head} ${res}: fell short of the price after fees.` : `${head} ${res}: about even with the price after fees.`;
 }
 
-function Card({ card, paths, reading, onEdge, showVenue }: { card: EventCard; paths: ValueBoard["paths"]; reading: ValueBoard["readings"][string] | undefined; onEdge?: () => void; showVenue: boolean }) {
+function Card({ card, paths, reading, onEdge, showVenue, luck }: { card: EventCard; paths: ValueBoard["paths"]; reading: ValueBoard["readings"][string] | undefined; onEdge?: () => void; showVenue: boolean; luck?: { read: number; beat: number; byLuck: number } }) {
   const p = card.pick;
   const otherVenue = card.venue === "kalshi" ? "Polymarket" : "Kalshi";
   const anyOther = card.outcomes.some((o) => o.other);
@@ -165,7 +165,7 @@ function Card({ card, paths, reading, onEdge, showVenue }: { card: EventCard; pa
         </section>
         <section aria-label="Our record at this price">
           <p className="text-xs font-semibold uppercase tracking-wider text-muted">2 · Our record at this price</p>
-          <p className="mt-0.5 text-[13px]">{card.record ? recordSentence(card.venue, card.record) : p ? "No settled bets priced like this in our record yet." : "–"}</p>
+          <p className="mt-0.5 text-[13px]">{card.record ? recordSentence(card.venue, card.record, luck) : p ? "No settled bets priced like this in our record yet." : "–"}</p>
         </section>
         <section aria-label="The site's pick">
           <p className="text-xs font-semibold uppercase tracking-wider text-muted">3 · Site's pick</p>
@@ -487,6 +487,7 @@ export function BetValuePage({ venue, onOpenTests }: { venue: "kalshi" | "polyma
   const chip = (on: boolean) => `min-h-11 shrink-0 whitespace-nowrap rounded-full border px-3.5 text-sm ${on ? "border-primary bg-primary/15 text-fg" : "border-border text-muted hover:text-fg"}`;
   const byKind = (k: Opportunity["kind"]) => (board?.opportunities ?? []).filter((o) => o.kind === k);
   const allN = board?.subjects.reduce((s, c) => s + c.n, 0) ?? 0;
+  const luck = board?.record.cells?.length ? luckyBeats(board.record.cells, venue) : undefined;
   // nav2: one line per event with its card in a drawer; "Everything" keeps every card open in the long view.
   const { all: longView } = usePageView();
   return (
@@ -614,13 +615,13 @@ export function BetValuePage({ venue, onOpenTests }: { venue: "kalshi" | "polyma
                   title={(c) => c.title}
                   eyebrow={(c) => `${c.subject} · ${VENUE[c.venue]}`}
                   summary={(c) => <EventLine card={c} reading={board.readings?.[c.key]} row={board.viewRows?.[c.key]} showVenue={venue === "both"} />}
-                  detail={(c) => <Card card={c} paths={board.paths} reading={board.readings?.[c.key]} onEdge={onEdge} showVenue={venue === "both"} />}
+                  detail={(c) => <Card card={c} paths={board.paths} reading={board.readings?.[c.key]} onEdge={onEdge} showVenue={venue === "both"} luck={luck} />}
                 />
               </>
             ) : board.cards.length ? (
               <div className="grid gap-3 xl:grid-cols-2">
                 {board.cards.map((c) => (
-                  <Card key={c.key} card={c} paths={board.paths} reading={board.readings?.[c.key]} onEdge={onEdge} showVenue={venue === "both"} />
+                  <Card key={c.key} card={c} paths={board.paths} reading={board.readings?.[c.key]} onEdge={onEdge} showVenue={venue === "both"} luck={luck} />
                 ))}
               </div>
             ) : (

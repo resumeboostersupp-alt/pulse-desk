@@ -326,6 +326,17 @@ export function recordCells(marks: GradedMark[]): RecordCell[] {
   return out.sort((a, b) => a.venue.localeCompare(b.venue) || a.subject.localeCompare(b.subject) || a.band - b.band);
 }
 
+/**
+ * How many record cells would read "beat" by luck alone (models8 audit H4). A cell reads "beat" when its 95% interval
+ * sits above zero: with no edge anywhere that happens about 2.5% of the time per cell, so among `read` cells (those with
+ * enough sides to be read) about read x 0.025 would beat by chance. Cells are not independent (both sides of one
+ * question land in mirrored bands), so this is a guide, not a correction. "All" rows are counted with the subjects.
+ */
+export function luckyBeats(cells: readonly RecordCell[], venue?: string | null): { read: number; beat: number; byLuck: number } {
+  const own = cells.filter((c) => (!venue || venue === "both" || c.venue === venue) && c.verdict !== "too few");
+  return { read: own.length, beat: own.filter((c) => c.verdict === "beat").length, byLuck: Math.round(own.length * 0.025 * 10) / 10 };
+}
+
 /** The record cell for a side: its own subject when that cell has enough sides, else every subject on the exchange. */
 export function recordFor(cells: RecordCell[], venue: string, subject: Subject, price: number): { cell: RecordCell; pooled: boolean } | null {
   const band = bandOf(price);
