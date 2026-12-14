@@ -52,3 +52,15 @@ test("B5 RSI on flat closes is 50 wherever a display shows it (owner default; on
   // a flat RSI window reads 50.
   assert.ok(a == null || a.rsi === 50, `${a?.rsi}`);
 });
+
+test("B7 crowd-vs-ours miss score: a one-winner field priced above 100 in all is scaled to 100 first; ladders are not", async () => {
+  const { pickRecord } = await import("./pick-record.ts");
+  const row = (label: string, crowd: number, hit: boolean, oneWinner = true) => ({ group: "Weather", title: "High in NYC", slot: "2026-12-10", label, crowd, ours: 0.25, hit, oneWinner });
+  const field = [row("40° or below", 0.27, true), row("41° to 42°", 0.27, false), row("43° to 44°", 0.27, false), row("45° or above", 0.27, false)];
+  const t = pickRecord(field).find((x) => x.group === "Weather")!;
+  // Normalised to 0.25 each: (0.75² + 3 x 0.25²) / 4 = 0.1875, the same as ours.
+  assert.ok(t.crowdMiss != null && Math.abs(t.crowdMiss - 0.1875) < 1e-9, `${t.crowdMiss}`);
+  const ladder = [row("Above 40°", 0.6, true, false), row("Above 42°", 0.5, true, false)];
+  const l = pickRecord(ladder).find((x) => x.group === "Weather")!;
+  assert.ok(l.crowdMiss != null && Math.abs(l.crowdMiss - (0.4 ** 2 + 0.5 ** 2) / 2) < 1e-9, `${l.crowdMiss}`);
+});
