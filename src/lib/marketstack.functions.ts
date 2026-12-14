@@ -11,7 +11,7 @@ const held = (why: string) => ({ source: "Marketstack, end of day" as const, sho
 export type MarketstackCloseRow = { day: string; close: number; closeAdj: number; volume: number | null };
 export type MarketstackDividendRow = { exDay: string; amount: number; payDay: string | null; recordDay: string | null; declaredDay: string | null; frequency: string | null };
 export type MarketstackSplitRow = { day: string; factor: number; ratio: string };
-export type MarketstackView<Row> = { source: "Marketstack, end of day"; shown: boolean; why: string | null; rows: Row[] };
+export type MarketstackView<Row> = { source: "Marketstack, end of day" | "Marketstack, not yet cross-checked" | string; shown: boolean; why: string | null; checked?: boolean; rows: Row[] };
 
 /**
  * A US stock's latest price from the plan's real-time part (stocks6): the newest 1-minute intraday bar (15-minute when
@@ -81,6 +81,38 @@ export const loadMarketstackCounts = createServerFn({ method: "GET" }).handler(a
   try {
     const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/marketstack.server")]);
     return await m.marketstackListingCounts(await getSql());
+  } catch {
+    return null;
+  }
+});
+
+/** Every Marketstack figure held for one listing (the stock and fund page's "Marketstack facts"). */
+export const loadMarketstackFacts = createServerFn({ method: "POST" })
+  .validator(symbolOf)
+  .handler(async ({ data }) => {
+    try {
+      const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/marketstack.server")]);
+      return await m.marketstackFacts(await getSql(), data.symbol);
+    } catch {
+      return null;
+    }
+  });
+
+/** The Sources page's Marketstack view: every endpoint, its last read and row count, where it is shown. */
+export const loadMarketstackCoverage = createServerFn({ method: "GET" }).handler(async () => {
+  try {
+    const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/marketstack.server")]);
+    return await m.marketstackCoverage(await getSql());
+  } catch {
+    return null;
+  }
+});
+
+/** Marketstack's stored reference lists: indexes, bonds, commodities, currencies, time zones, funds, exchanges. */
+export const loadMarketstackReference = createServerFn({ method: "GET" }).handler(async () => {
+  try {
+    const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/marketstack.server")]);
+    return await m.marketstackReference(await getSql());
   } catch {
     return null;
   }

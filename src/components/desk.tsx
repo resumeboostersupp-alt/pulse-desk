@@ -196,6 +196,7 @@ import { CoinDevCard, CryptoDevTable, CryptoGlanceCard } from "@/components/cryp
 import { ListedDirectory } from "@/components/listed-directory";
 import { ListingClose, WideDirectory } from "@/components/wide-directory";
 import { MarketstackLiveLine } from "@/components/marketstack-live";
+import { MarketstackFacts, MarketstackMarkets } from "@/components/marketstack-views";
 import { WideScanSection } from "@/components/coverage";
 import { futuresPageNote } from "@/lib/market-lists";
 import { listingCurrency } from "@/lib/world-exchanges";
@@ -1916,6 +1917,8 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
         ) : tab === "commodities" ? (
           <>
             <Commodities movers={<DeskGrid tab="commodities">{cardsOf("commodities")}</DeskGrid>} />
+            {/* stocks6: Marketstack's commodity prices, index levels and government bond yields. */}
+            <MarketstackMarkets compact />
           </>
         ) : tab === "strategic" ? (
           <StrategicMaterials />
@@ -2218,6 +2221,8 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                         </div>
                         {/* stocks6: Marketstack's latest price (the plan's real-time part), with its time and source. */}
                         {selected.kind === "equity" && <MarketstackLiveLine symbol={selected.id} />}
+                        {/* stocks6 (owner 2026-12-14): every Marketstack figure held for this listing: company, history, splits, dividends, fund holdings. */}
+                        {selected.kind === "equity" && <MarketstackFacts symbol={selected.id} />}
                         {/* dataaudit M27: an id no source knows drew a page of dashes and "Upstream 404". */}
                         {(() => {
                           const notFound = seriesError && /\b404\b/.test(seriesError) && !seriesHere && !board?.some((q) => q.id === selected.id) ? (

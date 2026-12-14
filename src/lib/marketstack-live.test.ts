@@ -57,12 +57,13 @@ test("a stock's latest price: the 1-minute bar, kept ten minutes for every viewe
   assert.match(one.text ?? "", /^Marketstack, 1-minute bar of Dec 11, 3:09 PM New York time \(1 min ago\)$/);
   assert.equal(s.calls[0].path, "/v2/intraday/latest");
   assert.equal(s.calls[0].params.get("interval"), "1min");
+  assert.equal(s.calls[1].path, "/v2/stockprice", "the real-time endpoint beside the bar");
   await marketstackLive(sql, "AAPL", deps(s, NOW + 60_000));
-  assert.equal(s.calls.length, 1, "kept for every viewer");
+  assert.equal(s.calls.length, 2, "kept for every viewer");
   const [lane] = await sql<{ used: number }>`select used from api_quota where id = 'marketstack:live' and win = 'month'`;
-  assert.equal(Number(lane.used), 2, "MSFT before the check, AAPL after");
+  assert.equal(Number(lane.used), 4, "MSFT before the check, AAPL after: a bar and a real-time price each");
   assert.equal((await marketstackLive(sql, "SHEL.L", deps(s))).shown, false, "US symbols only");
-  assert.equal(s.calls.length, 1);
+  assert.equal(s.calls.length, 2);
 });
 
 test("1-minute bars not on the plan: the 15-minute bar instead, the month remembers, and the intraday endpoint is not marked off", async () => {
@@ -73,7 +74,7 @@ test("1-minute bars not on the plan: the 15-minute bar instead, the month rememb
   assert.deepEqual([one.shown, one.interval, one.price], [true, "15min", 198.5]);
   const two = await marketstackLive(sql, "MSFT", deps(s));
   assert.equal(two.interval, "15min");
-  assert.deepEqual(s.calls.map((c) => c.params.get("interval")), ["1min", "15min", "15min"], "1-minute not asked again this month");
+  assert.deepEqual(s.calls.filter((c) => c.path.startsWith("/v2/intraday")).map((c) => c.params.get("interval")), ["1min", "15min", "15min"], "1-minute not asked again this month");
   const [st] = await sql<{ value: { restricted?: Record<string, string> } }>`select value from kv where key = 'marketstack-state'`;
   assert.equal((typeof st.value === "string" ? JSON.parse(st.value) : st.value).restricted?.intraday, undefined);
 });
@@ -97,4 +98,41 @@ test("the stock page shows Marketstack's latest price line, and the 1-day chart 
   const intra = readFileSync(new URL("./intraday.functions.ts", import.meta.url), "utf8");
   assert.match(intra, /data\.kind === "equity" && data\.span === "1D"[\s\S]{0,120}marketstackDay\(data\.id\)/);
   assert.match(intra, /source: "Marketstack"/);
+});
+
+test("the real-time endpoint's answer: its price and trade time", async () => {
+  const { parseStockPrice } = await import("./marketstack.server.ts");
+  assert.deepEqual(parseStockPrice({ data: { ticker: "AAPL", price: "198.70", exchange_code: "NASDAQ", trade_last: "2026-12-11 20:59:58" } }), { price: 198.7, at: "2026-12-11T20:59:58.000Z" });
+  assert.equal(parseStockPrice({ data: {} }), null);
+});
+
+// ------------------------------------------------------------------ owner 2026-12-14: every Marketstack figure on the site
+test("every endpoint of the plan has a row saying where it is shown, with a link", async () => {
+  const { COVERAGE, flatRow } = await import("./marketstack.ts");
+  const want = ["eod", "intraday", "stockprice", "splits", "dividends", "tickerslist", "tickerinfo", "exchanges", "currencies", "timezones", "indexlist", "indexinfo", "bondlist", "bond", "commodities", "commoditieshistory", "etflist", "etfholdings", "edgar"];
+  assert.deepEqual(COVERAGE.map((c) => c.endpoint).sort(), [...want].sort());
+  for (const c of COVERAGE) {
+    assert.ok(c.shown.length > 10 && /^\/\?tab=/.test(c.href), `${c.endpoint} names its page and links to it`);
+  }
+  assert.deepEqual(flatRow({ name: "Gold", price: 4000, country: { code: "US", name: "United States" }, list: [1], empty: "" }), { name: "Gold", price: "4000", "country code": "US", "country name": "United States" });
+});
+
+test("a stock page's facts, the reference lists and the Sources view read the store; the ticker information is asked once and kept", async () => {
+  const sql = await migratedDb();
+  await ready(sql, false);
+  const { marketstackFacts, marketstackCoverage, marketstackReference } = await import("./marketstack.server.ts");
+  await sql`insert into marketstack_misc (kind, id, day, body) values ('commodity', 'gold', '2026-12-11', ${JSON.stringify([{ commodity_name: "gold", commodity_price: "4000" }])}::jsonb), ('currencies', 'all', '2026-12-01', ${JSON.stringify([{ code: "USD", symbol: "$", name: "US Dollar" }])}::jsonb), ('etf-holdings', 'SPY', '2026-12-10', ${JSON.stringify([{ basics: { fund_name: "SPY" }, holdings: [{ investment_security: { name: "Apple", pct_val: "7" } }] }])}::jsonb)`;
+  const s = stub((_p, path) => (path === "/v2/tickerinfo" ? { status: 200, body: { data: { name: "Apple Inc", sector: "Technology", address: { city: "Cupertino" } } } } : { status: 404 }));
+  const f = await marketstackFacts(sql, "AAPL", deps(s));
+  assert.deepEqual([f.info.info?.name, f.info.info?.["address city"], f.source], ["Apple Inc", "Cupertino", "Marketstack, not yet cross-checked"]);
+  await marketstackFacts(sql, "AAPL", deps(s, NOW + 86_400_000));
+  assert.equal(s.calls.filter((c) => c.path === "/v2/tickerinfo").length, 1, "kept 30 days");
+  const spy = await marketstackFacts(sql, "SPY", deps(s));
+  assert.deepEqual(spy.holdings?.rows[0], { "investment security name": "Apple", "investment security pct val": "7" });
+  const ref = await marketstackReference(sql);
+  assert.deepEqual([ref.commodities[0].rows[0].commodity_name ?? ref.commodities[0].rows[0]["commodity name"], ref.currencies?.rows[0].code, ref.source], ["gold", "USD", "Marketstack, not yet cross-checked"]);
+  const cov = await marketstackCoverage(sql);
+  const row = (e: string) => cov.rows.find((r) => r.endpoint === e)!;
+  assert.deepEqual([row("commodities").stored, row("currencies").stored, row("tickerinfo").stored, row("edgar").notOnPlan], [1, 1, 2, true]); // AAPL and SPY
+  assert.equal(cov.gates.close, "Marketstack, not yet cross-checked");
 });

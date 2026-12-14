@@ -360,6 +360,7 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
       { key: "status", label: "Data status", hint: "Whether each stored dataset is fresh, complete and sane; the site's checks on itself; every request budget", words: "data status fresh late stopped stale coverage validity budgets quota dead man", anchors: ["data-status"] },
       { key: "use", label: "Data use and quality", hint: "Each provider's terms and how its data is used; data quality checks; options data quality", words: "data use terms licence quality options" },
       { key: "list", label: "Every source", hint: "Every source by area, with a filter", words: "every source list filter", anchors: ["src-*"] },
+      { key: "marketstack", label: "Marketstack", hint: "Every Marketstack endpoint: its last read, the rows stored and where each is shown", words: "marketstack endpoints eod intraday real-time splits dividends indexes bonds commodities funds currencies exchanges time zones", anchors: ["marketstack"] },
       { key: "missing", label: "Not used yet", hint: "Free sources not used yet", words: "free sources not used missing" },
     ],
   },

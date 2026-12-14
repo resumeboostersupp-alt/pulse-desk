@@ -27,6 +27,12 @@ export function MarketstackLiveLine({ symbol }: { symbol: string }) {
   return (
     <p className="mt-1 text-xs text-muted" data-ms-live={symbol}>
       Also <span className="font-mono">{money(live.price)}</span>: {live.text}.
+      {live.realtime && live.interval && (
+        <>
+          {" "}Marketstack real-time price <span className="font-mono">{money(live.realtime.price)}</span>
+          {live.realtime.at ? ` (trade time ${live.realtime.at.slice(0, 16).replace("T", " ")} UTC${live.realtime.behind ? ", older than the intraday bar" : ""})` : ""}.
+        </>
+      )}
     </p>
   );
 }
