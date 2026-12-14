@@ -118,3 +118,18 @@ test("R1: the standing check's page-text rules catch a regression of rounds 5-7 
   assert.deepEqual(rules("returned 29.6% a year after costs (the average month × 12, not compounded)"), []);
   assert.deepEqual(rules("12.1% a year after costs, compounded"), []);
 });
+
+import { checkAnswer } from "./accuracy-check.ts";
+
+test("R2: the standing check re-derives a coin's coding trend and refuses one from a capped count (dataaudit6 G9)", () => {
+  const now = Date.parse("2026-12-14T15:00:00Z");
+  const rules = (v: unknown) => checkAnswer(v, now).map((f) => `${f.rule}:${f.severity}`);
+  const coin = { coin: "ETH", commits12: 2600, commitsPrior12: 2200, peopleFloor: false, trend: 2600 / 2200 - 1 };
+  assert.deepEqual(rules([coin]), []);
+  assert.deepEqual(rules([{ ...coin, trend: -0.09 }]), ["dev-trend:fail"]);
+  assert.deepEqual(rules([{ ...coin, commits12: 2000, peopleFloor: true, trend: 2000 / 2200 - 1 }]), ["dev-trend:fail"]);
+  assert.deepEqual(rules([{ ...coin, commits12: 2000, peopleFloor: true, trend: null }]), []);
+  const tally: Record<string, number> = {};
+  checkAnswer([coin], now, tally);
+  assert.equal(tally["dev-trend"], 1, "counted, so a page with no coins cannot pass on nothing unseen");
+});
