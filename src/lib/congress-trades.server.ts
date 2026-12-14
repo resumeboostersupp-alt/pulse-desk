@@ -14,7 +14,7 @@
 //    Yahoo reader of the site has a refusal on record.
 // A 403, 418, 429, 451 or a web page where a zip, PDF or JSON was expected is a refusal: that host is not asked again
 // by this step for a day (kv "congress-refusal"), and no other host or client is tried in its place.
-// The Senate is NOT read (see SENATE_LINE in congress-trades.ts); senateReader below is the seam for it.
+// The Senate is read by its own reader (senate-trades.server.ts, owneryes 2026-12-14) into its own tables.
 //
 // THE WHOLE RECORD (round 3, 2026-12-07). The page also reads the 2022-2026 record shipped with the site
 // (congress-history-data.ts, built from the same House reports by scripts/congress-history-build.mjs): every stored
@@ -508,7 +508,7 @@ export async function forwardTally(sql: Sql): Promise<{ events: number; entered:
   return { events: events.size, entered: vals.filter(Boolean).length, graded: graded.length, meanExcess: ex.length ? ex.reduce((a, b) => a + b, 0) / ex.length : null };
 }
 
-/** The Senate's reader: not built. Accepting the Senate eFD terms is the owner's decision (see SENATE_LINE). */
+/** Kept for callers of the old seam: the Senate reader is senate-trades.server.ts runSenateJob (its own job, not this collector step). */
 export const senateReader: null | ((sql: Sql) => Promise<string>) = null;
 
 // ------------------------------------------------------------------ the page

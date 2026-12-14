@@ -15,8 +15,8 @@
 // "P" = Periodic Transaction Report) and /public_disc/ptr-pdfs/{YEAR}/{DocID}.pdf. No robots.txt (404 on 2026-12-07)
 // and no terms page to accept. E-filed reports (DocID 2xxxxxxx) are text PDFs made by "EO.Pdf"; paper filings
 // (DocID 8xxxxxxx/9xxxxxxx) are scans with no text, shown as "scanned, not read" with the link.
-// The Senate's eFD site asks a visitor to tick an agreement before searching; accepting it is the owner's decision,
-// so the Senate is not read (see SENATE below).
+// The Senate's eFD site asks a visitor to tick an agreement before searching; the owner accepted it on 2026-12-14 and the
+// Senate is read by senate-trades.ts / senate-trades.server.ts into its own tables (see SENATE_LINE below).
 import { groupLines, joinRuns, type PdfLine, type PdfPage, type PdfRun } from "./pdf-lines.ts";
 
 // ------------------------------------------------------------------ the index zip
@@ -368,8 +368,9 @@ export const FORWARD_ID = "2026-12-07-congress-trades-forward";
 export const UNTESTED_LINE = "Untested — shown as context. Not used in any score, pick or buying window.";
 export const LAW_LINE =
   "Under 5 U.S.C. § 13107(c) these reports may not be used for any commercial purpose (other than by news media for the public), to set anyone's credit rating, or to solicit money. This section is non-commercial: it is not sold, its rows are not resold, and nothing here contacts the filers.";
+/** owneryes (2026-12-14): the owner accepted the eFD agreement; the Senate reader is senate-trades.server.ts. */
 export const SENATE_LINE =
-  "Senate trades are not shown: the Senate's eFD site asks each visitor to tick an agreement before searching, and accepting it is the owner's decision. The reader for it is not built until the owner says yes.";
+  "Senate trades: the owner accepted the Senate eFD site's agreement (2026-12-14). Its e-filed Periodic Transaction Reports are read on the deployed server once a day into their own store, shown in the Senate section below; paper filings are scans, listed with their links and not read.";
 
 /** Seats as stored: bioguide -> [code, title or null][]. */
 export type SeatSnapshot = { day: string; seats: Record<string, Array<[string, string | null]>> };

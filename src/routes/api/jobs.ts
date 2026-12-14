@@ -333,6 +333,17 @@ export const Route = createFileRoute("/api/jobs")({
             const [{ getSql }, { runMachineLabels }] = await Promise.all([import("@/lib/db"), import("@/lib/smalldeals/machine-labels.server")]);
             return Response.json(await runMachineLabels(await getSql()), { headers: { "cache-control": "no-store" } });
           }
+          if (modeArg === "senate-ptr") {
+            // owneryes (owner accepted the Senate eFD agreement, 2026-12-14): the Senate PTR reader alone, up to 45 s,
+            // inside the write window only (senate-ptr.yml calls it once a day). Any refusal holds it until cleared.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, why: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { runSenateJob }] = await Promise.all([import("@/lib/db"), import("@/lib/senate-trades.server")]);
+            const sql = await getSql();
+            const run = await runSenateJob(sql);
+            await (await import("@/lib/net-meter")).flushNetMeter(sql).catch(() => 0);
+            return Response.json(run, { headers: { "cache-control": "no-store" } });
+          }
           if (modeArg === "bets-grade") {
             // The Kalshi and Polymarket grading job alone, up to 50 s, inside the write window only (bets-grade.yml calls it).
             const [{ getSql }, { runBetsGradeJob }] = await Promise.all([import("@/lib/db"), import("@/lib/bets.server")]);

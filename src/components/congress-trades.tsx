@@ -38,6 +38,7 @@ import {
 } from "@/lib/congress-trades.functions";
 import { loadSeries } from "@/lib/market.functions";
 import { LAW_LINE, SENATE_LINE, UNTESTED_LINE, changeSince } from "@/lib/congress-trades";
+import { SenateTrades } from "@/components/senate-trades";
 import { FAST_DAYS, LEAD_LINE, MIN_RECORD, activityLine, toCsv } from "@/lib/congress-signals";
 import { JURISDICTION } from "@/lib/congress-committees";
 import { LEGAL_DAYS, WHO_LABEL, WHO_ORDER, amountShort, committeeShort, fmtDay, fmtInt, fmtPct, fmtPrice, sentenceParts, sinceLine, splitLine, type Who, type WhoSplit } from "@/lib/congress-who";
@@ -1582,6 +1583,8 @@ export function CongressTradesTab({ onOpen }: { onOpen?: (symbol: string) => voi
           </p>
         </div>
       </Fold>
+
+      <SenateTrades />
 
       <Fold summary="How this is built, and the law" hint="sources, who chose, counts" className="mt-3" inset>
         <div className="space-y-2 text-xs text-muted">
