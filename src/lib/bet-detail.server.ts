@@ -4,6 +4,7 @@
 // and the same bet's price on the other exchange where it is listed there too.
 import { kalshiFee, quoteOf } from "@/lib/bets";
 import type { Sql } from "@/lib/db";
+import { spellCities } from "@/lib/bet-media/teams";
 import { loadRefusals, saveRefusals } from "@/lib/bets.server";
 import { getJson as fetchJson, isRefusal, liveCloseOf, liveState, openOnExchange, parseKey, refusedSince, hostOf, timeLeft } from "@/lib/bets-guard";
 
@@ -352,6 +353,14 @@ async function readDetail(sql: Sql, venueIn: string, key: string, deadline: numb
   else if (!out.live) out.note = out.closed ? `The exchange no longer lists this question as trading; these are the last stored quotes, from ${seen}.` : `The exchange's answer did not include this question, so these are the stored quotes from ${seen}. It may have closed.`;
   // With live prices the order may have changed.
   if (out.exclusive) out.outcomes.sort((a, b) => (b.price ?? -1) - (a.price ?? -1));
+  // Kalshi's shared-city team labels spelled out for display only ("Los Angeles C" -> "Los Angeles Clippers"; betsnext).
+  const spell = (t: string) => spellCities(t, first.event_id, first.event);
+  out.title = spell(out.title);
+  out.historyOf = spell(out.historyOf);
+  for (const o of out.outcomes) {
+    o.outcome = spell(o.outcome);
+    o.other = spell(o.other);
+  }
   return out;
 }
 

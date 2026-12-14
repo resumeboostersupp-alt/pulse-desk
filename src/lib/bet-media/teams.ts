@@ -93,3 +93,23 @@ export function leagueOf(eventId: string | null | undefined, title: string): Lea
   if (/\b(pro baseball|mlb)\b/i.test(title)) return "MLB";
   return null;
 }
+
+/**
+ * The exchange's shortened city for a team that shares its city ("Los Angeles C", "New York G", "Chicago WS") spelled
+ * out with the team's name ("Los Angeles Clippers"), for display only (betsnext 2026-12-14, betsread2 item 2). The
+ * stored text, its match key and the media matcher keep the exchange's own spelling. Only teams of the league the
+ * event id or title names are touched; text of any other event comes back unchanged.
+ */
+export function spellCities(text: string, eventId: string | null | undefined, title = text): string {
+  if (!text) return text;
+  const league = leagueOf(eventId, title);
+  if (!league) return text;
+  let out = text;
+  for (const x of TEAMS) {
+    if (x.league !== league || flat(x.city) === bareCity(x.city)) continue;
+    const esc = x.city.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const full = `${x.city.replace(/ (?:[A-Z]|WS)$/, "")} ${x.nick}`;
+    out = out.replace(new RegExp(`(^|[^A-Za-z])${esc}(?![A-Za-z])`, "g"), (_m, pre: string) => `${pre}${full}`);
+  }
+  return out;
+}

@@ -13,7 +13,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadValueBoard, type Failed } from "@/lib/bet-value.functions";
 import type { ValueBoard } from "@/lib/bet-value.server";
 import { fmtSigned } from "@/components/ui/format";
-import { bandText, fmtCents, utcStamp, type EventCard, type Opportunity, type RecordCell } from "@/lib/bet-value";
+import { bandText, fmtCents, pathTone, utcStamp, type EventCard, type Opportunity, type RecordCell } from "@/lib/bet-value";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
@@ -79,7 +79,7 @@ function Path({ points }: { points: Array<[number, number]> | undefined }) {
   return (
     <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={text} className="block">
       <title>{text}</title>
-      <polyline points={points.map((p) => `${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(" ")} fill="none" stroke={last > first ? "var(--color-up)" : last < first ? "var(--color-down)" : "var(--color-muted)"} strokeWidth={1.5} />
+      <polyline points={points.map((p) => `${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(" ")} fill="none" stroke={{ up: "var(--color-up)", down: "var(--color-down)", flat: "var(--color-muted)" }[pathTone(first, last)]} strokeWidth={1.5} />
     </svg>
   );
 }

@@ -860,3 +860,15 @@ export function opportunities(input: {
   out.push(...even);
   return out;
 }
+
+/** Cents as the tabs show a price: a decimal near the ends (under 10¢, over 90¢), whole cents between. */
+const shownCents = (x: number): string => (x * 100).toFixed(x > 0 && (x < 0.1 || x > 0.9) ? 1 : 0);
+
+/**
+ * Which way a price path went, judged on the figures the reader sees (betsnext 2026-12-14): a path whose ends read the
+ * same in cents is flat and drawn grey, so "6.7¢ to 6.7¢" can no longer be drawn green from a sub-cent difference.
+ */
+export function pathTone(first: number, last: number): "up" | "down" | "flat" {
+  if (shownCents(first) === shownCents(last)) return "flat";
+  return last > first ? "up" : "down";
+}
