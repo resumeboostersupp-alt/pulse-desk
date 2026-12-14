@@ -4,9 +4,10 @@ import { WideTable } from "@/components/ui/wide-table";
 import { Boxed } from "@/components/ui/page-views";
 import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
+import { StaleBanner } from "@/components/ui/stale-banner";
 import { loadCoinDevView, loadCryptoDevView, loadCryptoGlanceView, type CoinDevRow, type CoinDevView, type CryptoDevView, type CryptoGlance } from "@/lib/crypto-dev.functions";
 import { CRYPTO_PROJECTS, SECTORS, sectorHeat, type HeatInput, type Sector } from "@/lib/crypto-repos";
-import type { PlainVerdict } from "@/lib/crypto-dev";
+import { npmGapWords, type PlainVerdict } from "@/lib/crypto-dev";
 import { DevAdoptionBlocks } from "@/components/sources3-panels";
 import { phoneColClass } from "@/lib/tabs2-b";
 
@@ -88,7 +89,7 @@ const COLS: Col[] = [
   { id: "issues", label: "Issues, 30 days", hover: "Problems and requests filed by users and developers in the last 30 days, and how many were closed, across the project's listed repositories. Many new issues is a sign of use as much as of trouble.", get: (r) => r.issuesOpened30, show: (r) => (ok(r.issuesOpened30) || ok(r.issuesClosed30) ? <span className="whitespace-nowrap font-mono" title={`${int(r.issuesOpened30)} opened, ${int(r.issuesClosed30)} closed`}>{int(r.issuesOpened30)} <span className="text-muted">new</span> · {int(r.issuesClosed30)} <span className="text-muted">closed</span></span> : DASH), numeric: true },
   { id: "push", label: "Last code change", hover: "The last time anything was pushed to any of the coin's listed repositories (GitHub's pushed_at; any branch).", get: (r) => r.lastPush, show: (r) => (r.lastPush ? <span className="whitespace-nowrap text-xs">{dayOnly(r.lastPush)}</span> : DASH) },
   { id: "stars", label: "Developer following", hover: "Stars on the project's GitHub repositories: a rough size of the developer community that follows it.", get: (r) => r.stars, show: (r) => (ok(r.stars) ? <span className="whitespace-nowrap font-mono" title={`${int(r.stars)} stars, ${int(r.forks)} forks (copies developers made to build on), ${int(r.watchers)} watching`}>{count(r.stars)} <span className="text-muted">★</span> · {count(r.forks)} <span className="text-muted">forks</span></span> : DASH), numeric: true },
-  { id: "npm", label: "Kit downloads, 28 days", hover: "Downloads of the developer kits the project publishes on npm, last 28 days, with the change against the 28 days before. Build servers count too, so it is a rough sign of use.", get: (r) => r.npmLast28, show: (r) => (ok(r.npmLast28) ? <span className="whitespace-nowrap font-mono">{count(r.npmLast28)} <span className={tone(r.npmTrend)}>{signedPct(r.npmTrend)}</span></span> : DASH), numeric: true },
+  { id: "npm", label: "Kit downloads, 28 days", hover: "Downloads of the developer kits the project publishes on npm, last 28 days, with the change against the 28 days before. Build servers count too, so it is a rough sign of use.", get: (r) => r.npmLast28, show: (r) => (ok(r.npmLast28) ? <span className="whitespace-nowrap font-mono">{count(r.npmLast28)} <span className={tone(r.npmTrend)}>{signedPct(r.npmTrend)}</span></span> : <span className="text-xs text-muted">{npmGapWords(r)}</span>), numeric: true },
   { id: "news", label: "News, 7 days", hover: "Distinct stories naming the coin in the site's news feeds (CoinDesk, The Block, Decrypt and others) in 7 days, and their tone over 14 days by the site's word list. Untested as a signal.", get: (r) => r.news?.stories7 ?? null, show: (r) => (r.news ? <span className="whitespace-nowrap"><span className="font-mono">{r.news.stories7}</span> <span className="text-xs text-muted">{r.news.tone === DASH ? "" : r.news.tone}</span></span> : DASH), numeric: true },
   { id: "release", label: "Last release", hover: "The newest published release on the project's listed repositories, and how many were published in the last 90 days.", get: (r) => r.lastRelease?.at ?? null, show: (r) => (r.lastRelease ? <span className="whitespace-nowrap text-xs" title={`${r.lastRelease.repo} ${r.lastRelease.tag}`}>{dayOnly(r.lastRelease.at)}{ok(r.releases90) && r.releases90 > 0 ? <span className="text-muted"> · {r.releases90} in 90 days</span> : null}</span> : DASH) },
 ];
@@ -326,6 +327,7 @@ export function CryptoDevTable() {
         <h2 className="text-lg font-semibold">Developers and community, per coin</h2>
         {view && <ReadSpan rows={view.rows} />}
       </div>
+      {view && <StaleBanner at={view.rows.map((r) => r.githubAt).filter((x): x is string => !!x).sort().pop() ?? null} every="1 day" what="table of GitHub figures" />}
       {view === undefined && <p className="mt-2 text-sm text-muted">Reading the stored developer figures…</p>}
       {view === null && <p className="mt-2 text-sm text-muted">The developer figures did not load.</p>}
       {view && (

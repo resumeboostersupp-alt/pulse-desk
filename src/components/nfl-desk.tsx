@@ -450,7 +450,7 @@ function TrustCard({ view }: { view: NflDeskView }) {
           "Market-anchored figure",
           <Pill tone="muted" dot>being tested</Pill>,
           af
-            ? `The market's chance moved at most 5 points for quarterback changes, starters out, rest, travel and weather. ${whole(af.graded)} games graded so far: log loss ${num(af.anchoredLogLoss, 3)} against the market's ${num(af.marketLogLoss, 3)}, Brier ${num(af.anchoredBrier, 3)} against ${num(af.marketBrier, 3)}. Nothing decided until ${af.need} games or ${af.judgeDate}.`
+            ? `The market's chance moved at most 5 points for quarterback changes, starters out, rest, travel and weather. ${whole(af.graded)} ${af.graded === 1 ? "game" : "games"} graded so far: log loss ${num(af.anchoredLogLoss, 3)} against the market's ${num(af.marketLogLoss, 3)}, Brier ${num(af.anchoredBrier, 3)} against ${num(af.marketBrier, 3)}. Nothing decided until ${af.need} games or ${af.judgeDate}.`
             : "Its forward record could not be read just now.",
         )}
       </ul>

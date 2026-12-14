@@ -284,6 +284,8 @@ export type CoinDev = {
   releases90: number | null;
   lastPush: string | null;
   npmLast28: number | null;
+  /** How many npm developer kits the coin's table lists (0: the project publishes none the site knows of). */
+  npmKits?: number;
   npmTrend: number | null;
   /** The oldest time among the GitHub parts shown (so "as of" never overstates freshness), and npm's. */
   githubAt: string | null;
@@ -372,6 +374,7 @@ export function coinDev(p: CoinProject, store: DevStore, nowMs: number): CoinDev
     releases90: sum(reads.map(([, r]) => r.releases?.v.last90)),
     lastPush: reads.map(([, r]) => r.meta?.v.pushedAt ?? null).filter((x): x is string => !!x).sort().pop() ?? null,
     npmLast28: n28,
+    npmKits: p.npm.length,
     npmTrend: n28 != null && p28 != null && p28 > 0 ? n28 / p28 - 1 : null,
     githubAt: oldest(reads.flatMap(([, r]) => [r.commits?.at ?? r.weeks?.at, r.meta?.at])),
     npmAt: oldest(npm.map((x) => x!.at)),
@@ -623,3 +626,6 @@ export function plainDevVerdict(v: { verdict: string | null; parts?: readonly Pl
   const how = gap == null ? "no better than other coins" : gap <= -0.05 ? "worse than other coins, not better" : gap >= 0.05 ? "a little better than other coins, but not reliably enough to pass" : "about as well as any coin";
   return { tone: "fail", lead: `Developer activity cannot tell you whether a coin goes up or down: after coding work jumped, coins did ${how}. ${detail}`.trim(), trust: "Tested, no edge" };
 }
+
+/** Plain words for an empty kit-downloads cell (backlog, from tabs3: a known reason, not a dash). */
+export const npmGapWords = (r: Pick<CoinDev, "npmKits">): string => (r.npmKits === 0 ? "no kit published" : "not read yet");

@@ -38,3 +38,14 @@ export function readAtState(at: string | number | null | undefined, every: strin
     title: `Read ${when} New York time${cycle != null ? `; normally re-read every ${every.trim()}` : ""}.`,
   };
 }
+
+/**
+ * The across-the-card line for a list whose newest read is past three of its own read cycles (backlog, from tabs1
+ * review: only Options had one). null when the read is fresh or its time is unknown: the caller shows nothing.
+ */
+export function staleBannerText(at: string | number | null | undefined, every: string, now: number, what: string): string | null {
+  const s = readAtState(at, every, now);
+  if (!s || !s.stale) return null;
+  const t = typeof at === "number" ? at : Date.parse(String(at));
+  return `This ${what} was last read ${agoText(Math.max(0, now - t))}; it is normally re-read every ${every.trim()}. Read it as of then, not as now.`;
+}
