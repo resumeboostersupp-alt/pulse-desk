@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Every stock gets a model rating: STRONG BUY, BUY, HOLD, SELL or STRONG SELL",
+    changes: [
+      { kind: "model", text: "A new winners and losers model gives every scanned US stock a chance of beating SPY over the next 20 sessions after costs, and a rating from it: STRONG BUY, BUY, HOLD, SELL or STRONG SELL. It sits on each stock's Signal card, under BUY or NOT A BUY." },
+      { kind: "model", text: "It was trained and tested walk-forward on five years of daily closes, never on data from after each test date, with three kinds of model; the better one on an earlier period was kept, and every chance is calibrated." },
+      { kind: "model", text: "A rating is shown only where it held up in later, untouched test data, and in today's kind of market. Everywhere else the card says HOLD, no reliable call." },
+      { kind: "feature", text: "A small \"i\" beside the rating opens the held-out figures behind it: how often that rating beat SPY after costs, how many names, and the dates." },
+      { kind: "model", text: "From 2026-12-15 every rating is recorded once a session and graded 20 sessions later (register 2026-12-14-learn1-wl-model-forward). Until that record is judged, each rating says not tested live yet." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Data status shows each model's health, and four history tests say where their figures lean",
     changes: [
       { kind: "feature", text: "Sources › Data status › Model health: every model and rule the site grades on one list, with its history test's verdict beside its live record. A model whose live record fell below its baseline is marked, as is a chance whose said-versus-happened bands drift 10 points or more, a chance with no live skill against always saying the overall rate, a daily record that stopped being written for more than five days, and a record whose input store is not fresh. Built from the stored grades; nothing is re-scored." },
