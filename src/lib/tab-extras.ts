@@ -206,8 +206,9 @@ export function rateDateWords(r: Pick<PolicyRate, "bank" | "date" | "since">, da
  * Why a context row is all dashes, or null when it has figures. SR3=F and MCL=F read "–" in every column while the
  * live list above priced them, with no reason given (dataaudit M17).
  */
-export function emptyRowNote(c: Pick<Changes, "price" | "closes" | "d1" | "w1" | "m1" | "y1"> & { barOff?: boolean }): string | null {
+export function emptyRowNote(c: Pick<Changes, "price" | "closes" | "d1" | "w1" | "m1" | "y1"> & { barOff?: boolean }, source?: Pick<SourceCheck, "feed" | "at" | "none"> | null): string | null {
   if (c.barOff) return null;
+  if (c.price == null && c.closes === 0 && source?.none) return `no daily history at the source (Yahoo had none for ${source.feed} when asked on ${source.at.slice(0, 10)})`;
   if (c.price == null) return c.closes > 0 ? "daily closes stored but none usable" : "no daily closes stored for this market yet (the live list prices it)";
   if (c.d1 == null && c.w1 == null && c.m1 == null && c.y1 == null) return `only ${c.closes} daily close${c.closes === 1 ? "" : "s"} stored, too few for a change`;
   return null;
@@ -288,4 +289,28 @@ export function levelText(x: number | null | undefined): string {
   if (!finite(x)) return "–";
   const d = x >= 1000 ? 2 : x >= 10 ? 2 : x >= 1 ? 4 : 5;
   return x.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+}
+
+/**
+ * Whether the source has any daily history for a market (infra-a, 2026-12-14): one Yahoo chart answer, read on the
+ * deployed server by /api/jobs?infra=fx-check. "none" only when Yahoo answered and had fewer than two closes (or said
+ * Not Found); a refusal or no answer says nothing about the source. Facts only: counts and a day, no price.
+ */
+export type SourceCheck = { feed: string; at: string; status: number | null; closes: number; newest: string | null; none: boolean; refused: boolean };
+export function sourceCheckOf(feed: string, status: number | null, json: unknown, at: string): SourceCheck {
+  const result = (json as { chart?: { result?: Array<{ timestamp?: unknown; indicators?: { quote?: Array<{ close?: unknown }> } }> | null } } | null)?.chart?.result?.[0];
+  const ts = Array.isArray(result?.timestamp) ? (result!.timestamp as unknown[]) : [];
+  const cl = Array.isArray(result?.indicators?.quote?.[0]?.close) ? (result!.indicators!.quote![0].close as unknown[]) : [];
+  let closes = 0;
+  let newest: number | null = null;
+  for (let i = 0; i < ts.length; i++) {
+    const t = Number(ts[i]);
+    const c = cl[i];
+    if (!Number.isFinite(t) || typeof c !== "number" || !Number.isFinite(c) || c <= 0) continue;
+    closes++;
+    if (newest == null || t > newest) newest = t;
+  }
+  const refused = status === 403 || status === 418 || status === 429 || status === 451;
+  const none = !refused && (status === 404 || (status === 200 && closes < 2));
+  return { feed, at, status, closes, newest: newest == null ? null : new Date(newest * 1000).toISOString().slice(0, 10), none, refused };
 }

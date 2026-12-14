@@ -2,8 +2,8 @@
 //   node --experimental-strip-types --test src/lib/tab-extras.test.ts
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cftcKey, changesFrom, cotLine, futuresGroup, pairOf, parseCboeCloses, rateGap, yieldCards, pctText, levelText, rateDateWords, emptyRowNote, type Close } from "./tab-extras.ts";
-import { forgetTabExtras, loadFuturesExtra, loadFxExtra, yahooCloses } from "./tab-extras.server.ts";
+import { cftcKey, changesFrom, cotLine, futuresGroup, pairOf, parseCboeCloses, rateGap, yieldCards, pctText, levelText, rateDateWords, emptyRowNote, sourceCheckOf, type Close } from "./tab-extras.ts";
+import { FX_SOURCE_CHECK, checkFxSources, forgetTabExtras, loadFuturesExtra, loadFxExtra, readFxSourceChecks, yahooCloses } from "./tab-extras.server.ts";
 
 const DAY = 86400_000;
 const NOW = Date.parse("2026-12-05T15:00:00Z");
@@ -184,4 +184,51 @@ test("a context row with no figures says why", () => {
   assert.equal(emptyRowNote({ ...none, price: 4.1, closes: 1 }), "only 1 daily close stored, too few for a change");
   assert.equal(emptyRowNote({ ...none, price: 4.1, closes: 30, d1: 0.01 }), null);
   assert.equal(emptyRowNote({ ...none, barOff: true }), null);
+});
+
+// infra-a (2026-12-14; backlog tabs3): FX daily closes missing for AMD, AOA, AZN, BAM, CNH, CNHJPY, ERN. Whether the
+// source has any is read on the deployed server (/api/jobs?infra=fx-check) and kept; the row then says which it is.
+test("fx source check (pure): an answer with no closes is 'none at the source'; a refusal is not", () => {
+  const at = "2026-12-15T14:00:00.000Z";
+  const empty = { chart: { result: [{ timestamp: [1765497600, 1765584000], indicators: { quote: [{ close: [null, null] }] } }] } };
+  const two = { chart: { result: [{ timestamp: [1765497600, 1765584000], indicators: { quote: [{ close: [410.5, 411.2] }] } }] } };
+  assert.deepEqual(sourceCheckOf("USDAOA=X", 200, empty, at), { feed: "USDAOA=X", at, status: 200, closes: 0, newest: null, none: true, refused: false });
+  assert.deepEqual(sourceCheckOf("USDAMD=X", 200, two, at), { feed: "USDAMD=X", at, status: 200, closes: 2, newest: "2025-12-13", none: false, refused: false });
+  assert.equal(sourceCheckOf("USDERN=X", 404, { chart: { result: null, error: { code: "Not Found" } } }, at).none, true);
+  assert.deepEqual([sourceCheckOf("USDBAM=X", 429, null, at).none, sourceCheckOf("USDBAM=X", 429, null, at).refused], [false, true]);
+  assert.equal(sourceCheckOf("USDBAM=X", null, null, at).none, false, "no answer says nothing about the source");
+  const none = { price: null, closes: 0, d1: null, w1: null, m1: null, y1: null };
+  assert.equal(emptyRowNote(none, sourceCheckOf("USDAOA=X", 200, empty, at)), "no daily history at the source (Yahoo had none for USDAOA=X when asked on 2026-12-15)");
+  assert.equal(emptyRowNote(none, sourceCheckOf("USDAMD=X", 200, two, at)), "no daily closes stored for this market yet (the live list prices it)", "the source has history: the old wording stays");
+  assert.equal(emptyRowNote(none, null), "no daily closes stored for this market yet (the live list prices it)");
+});
+
+test("fx source check (server): one Yahoo chart request each, one at a time, stopped by a refusal, kept in kv and read back onto the rows", async () => {
+  const { migratedDb } = await import("./test-pglite.ts");
+  const sql = await migratedDb();
+  const asked: string[] = [];
+  const answers: Record<string, () => Response> = {
+    "USDAOA=X": () => Response.json({ chart: { result: [{ timestamp: [1765497600], indicators: { quote: [{ close: [null] }] } }] } }),
+    "USDAMD=X": () => Response.json({ chart: { result: [{ timestamp: [1765497600, 1765584000], indicators: { quote: [{ close: [390, 391] }] } }] } }),
+    "USDAZN=X": () => new Response("", { status: 429 }),
+  };
+  const fetch = async (url: string) => {
+    const u = new URL(url);
+    assert.equal(u.host, "query1.finance.yahoo.com");
+    const feed = decodeURIComponent(u.pathname.split("/").pop() ?? "");
+    asked.push(feed);
+    return (answers[feed] ?? (() => new Response("", { status: 500 })))();
+  };
+  const out = await checkFxSources(sql, { fetch, now: () => NOW, gapMs: 0, feeds: ["USDAOA=X", "USDAMD=X", "USDAZN=X", "USDBAM=X"] });
+  assert.deepEqual(asked, ["USDAOA=X", "USDAMD=X", "USDAZN=X"], "the refusal stops the rest: no retry, no other client");
+  assert.equal(out.stopped, "query1.finance.yahoo.com answered 429; the check stopped there");
+  assert.deepEqual(Object.keys(out.checks).sort(), ["USDAMD=X", "USDAOA=X", "USDAZN=X"]);
+  assert.equal(out.checks["USDAOA=X"].none, true);
+  const kept = await readFxSourceChecks(sql);
+  assert.equal(kept["USDAOA=X"]?.none, true);
+  assert.equal(kept["USDAMD=X"]?.none, false);
+  assert.ok(FX_SOURCE_CHECK.includes("USDCNH=X") && FX_SOURCE_CHECK.includes("CNHJPY=X") && FX_SOURCE_CHECK.length === 7);
+  const fail = async () => { throw new Error("no"); };
+  const rows = await loadFxExtra({ items: [{ id: "USDAOA", symbol: "AOA", name: "Angolan kwanza", feed: "USDAOA=X" }] }, { now: () => NOW + 1, closes: async () => null, cot: fail, bank: fail, fed: fail, moreRates: fail, sourceChecks: async () => kept });
+  assert.equal(rows.rows[0].source?.none, true);
 });
