@@ -25,7 +25,8 @@ test("version 4's new pairs: at least 0.8 relevant among what it still shows (79
     kept++;
     right += p.relevant;
   }
-  assert.deepEqual([kept, right], [46, 42]);
+  // Version 6 (betsnext) drops two more wrong ones (46 kept under version 5).
+  assert.deepEqual([kept, right], [44, 42]);
   assert.ok(right / kept >= 0.8, `precision ${right / kept}`);
 });
 

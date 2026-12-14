@@ -78,7 +78,7 @@ test("matching writes the readings, the summary and the day's forward record onc
   assert.match(await matchBetMedia(sql, { now: NOW + 3600_000, force: true, open }), /0 forward marks for 2026-12-09; sample written today$/, "a day's record and its review sample are never rewritten");
   const marks = (await sql.query(`select event_id, outcome_id, n1, n14, versions from bet_media_marks order by event_id`)) as Array<Record<string, unknown>>;
   assert.deepEqual(marks.map((m) => [m.event_id, m.outcome_id, m.n1, m.n14]), [["KXBTC", "KXBTC-45", 1, 1], ["KXPRESS", "KXPRESS-MW", 1, 1]]);
-  assert.equal(marks[0].versions, "match 5 quality 2 tone 1");
+  assert.equal(marks[0].versions, "match 6 quality 2 tone 1");
   const log = (await sql.query(`select kind, venue, event_id, payload, versions from bet_media_log order by event_id`)) as Array<Record<string, unknown>>;
   assert.deepEqual(log.map((l) => [l.kind, l.event_id]), [["media", "KXBTC"], ["media", "KXPRESS"]]);
   assert.deepEqual(Object.keys((typeof log[0].payload === "string" ? JSON.parse(log[0].payload as string) : log[0].payload) as object).sort(), ["at", "event", "official", "outlet", "reason", "tier", "title"], "the sample holds headline, outlet, time and the reason: no article text");

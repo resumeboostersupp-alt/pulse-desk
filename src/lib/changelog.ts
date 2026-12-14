@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Kalshi and Polymarket: bets graded on their own schedule, clearer team names, better-matched news",
+    changes: [
+      { kind: "fix", text: "Closed Kalshi and Polymarket bets are graded by their own job every half hour, no longer squeezed into a few seconds of the main data run (grading was skipped 177 times in a week when that run ran short). The grading queue now remembers when it last asked about each bet and what the exchange said, so no bet waits on a random draw." },
+      { kind: "feature", text: "The bets health check now tells apart bets waiting on this site (raised after an hour) from bets the exchange itself has not settled yet (in review, disputed, or still trading past their date)." },
+      { kind: "fix", text: "Kalshi's shortened team cities are spelled out: \"Los Angeles C\" reads \"Los Angeles Clippers\", \"New York G\" reads \"New York Giants\"." },
+      { kind: "fix", text: "A bet's day line is grey when its price starts and ends at the same shown price; a 6.7¢ to 6.7¢ day was drawn green." },
+      { kind: "model", text: "The article matcher, version 6: a volleyball story is no longer shown on the college basketball title, nor an award push or a player being called out on a championship question, nor a Cup final on a league title. Questions about who leads a country (Venezuela, Iran) and rate decisions more than five weeks away now get their stories. On the 100 popular bets it was written from, 238 articles shown, 226 about the bet (95 in 100, up from 92); a fresh check after it runs is still owed. A new forward record starts with it (2026-12-14-bet-media-forward-v6)." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "The site's GitHub jobs: every one runs, and only one raises the alarm",
     changes: [
       { kind: "fix", text: "GitHub started the site's timed jobs only some of the time: in the week to Dec 14 the half-hourly watch ran 13 times by schedule instead of 336, the Marketstack job (added Dec 12) twice instead of 12, the two-hourly health alert not at all in its first hours, and the daily checks up to 16 hours late. A new upkeep job works out from each job's own timetable when it should last have run and starts any GitHub missed, a quarter of an hour after its time." },

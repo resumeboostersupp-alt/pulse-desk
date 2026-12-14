@@ -1,0 +1,173 @@
+✖ version 6 on both popular sets: no relevant story dropped, precision at least 0.95 (in sample for both) (0.675708ms)
+✖ a one-day price question reads from three days before its own day (the title's), not four before the reading (5.143375ms)
+✖ a week's price question reads from the week's first day (1.23925ms)
+✖ season questions: another sport named outright, an award push, a 'two-time champion', a cup final, students (2.761791ms)
+✖ a country's leader is a news question: the headline names an outcome and the leadership (1.625084ms)
+✖ a rate decision more than 35 days out reads stories that name its month (up to 60 days before) (3.885459ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 0
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 84.474292
+
+✖ failing tests:
+
+test at src/lib/bet-media/popular-v6.test.ts:16:1
+✖ version 6 on both popular sets: no relevant story dropped, precision at least 0.95 (in sample for both) (0.675708ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  5 !== 6
+  
+      at TestContext.<anonymous> (file:///<worktree>/src/lib/bet-media/popular-v6.test.ts:17:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.start (node:internal/test_runner/test:1015:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 5,
+    expected: 6,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at src/lib/bet-media/popular-v6.test.ts:26:1
+✖ a one-day price question reads from three days before its own day (the title's), not four before the reading (5.143375ms)
+  AssertionError [ERR_ASSERTION]: four days before Dec 14
+  + actual - expected
+  
+  + {
+  +   entities: [
+  +     'Bitcoin'
+  +   ],
+  +   outcomeIds: [],
+  +   reason: 'names Bitcoin and its price',
+  +   specific: 1
+  + }
+  - null
+  
+      at TestContext.<anonymous> (file:///<worktree>/src/lib/bet-media/popular-v6.test.ts:29:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { reason: 'names Bitcoin and its price', entities: [ 'Bitcoin' ], outcomeIds: [], specific: 1 },
+    expected: null,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at src/lib/bet-media/popular-v6.test.ts:35:1
+✖ a week's price question reads from the week's first day (1.23925ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + {
+  +   entities: [
+  +     'Bitcoin'
+  +   ],
+  +   outcomeIds: [],
+  +   reason: 'names Bitcoin and its price',
+  +   specific: 1
+  + }
+  - null
+  
+      at TestContext.<anonymous> (file:///<worktree>/src/lib/bet-media/popular-v6.test.ts:38:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { reason: 'names Bitcoin and its price', entities: [ 'Bitcoin' ], outcomeIds: [], specific: 1 },
+    expected: null,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at src/lib/bet-media/popular-v6.test.ts:43:1
+✖ season questions: another sport named outright, an award push, a 'two-time champion', a cup final, students (2.761791ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + {
+  +   entities: [
+  +     'Kentucky',
+  +     'Wisconsin'
+  +   ],
+  +   outcomeIds: [
+  +     '0',
+  +     '1'
+  +   ],
+  +   reason: 'names Kentucky and Wisconsin and the tournament',
+  +   specific: 2
+  + }
+  - null
+  
+      at TestContext.<anonymous> (file:///<worktree>/src/lib/bet-media/popular-v6.test.ts:45:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { reason: 'names Kentucky and Wisconsin and the tournament', entities: [ 'Kentucky', 'Wisconsin' ], outcomeIds: [ '0', '1' ], specific: 2 },
+    expected: null,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at src/lib/bet-media/popular-v6.test.ts:57:1
+✖ a country's leader is a news question: the headline names an outcome and the leadership (1.625084ms)
+  AssertionError [ERR_ASSERTION]: the title's question is in words too common to check a headline against
+  + actual - expected
+  
+  + "the title's question is in words too common to check a headline against"
+  - null
+  
+      at TestContext.<anonymous> (file:///<worktree>/src/lib/bet-media/popular-v6.test.ts:59:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: "the title's question is in words too common to check a headline against",
+    expected: null,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at src/lib/bet-media/popular-v6.test.ts:68:1
+✖ a rate decision more than 35 days out reads stories that name its month (up to 60 days before) (3.885459ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(matchHeadline(jan, "Fed signals it could hold rates steady in January after December hike", at("2026-12-12T12:00:00Z"), NOW, close, 60))
+  
+      at TestContext.<anonymous> (file:///<worktree>/src/lib/bet-media/popular-v6.test.ts:71:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
