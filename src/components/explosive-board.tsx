@@ -105,13 +105,8 @@ export function ExplosiveBoard({ onOpen }: { onOpen?: Open }) {
   const [onlyBuys, setOnlyBuys] = useState(false);
   // The board can hold thousands of rows; drawing them all at once made the tab take 10 s or more to appear.
   // The table shows the first PAGE rows of the current sort and filters, with buttons for more.
-<<<<<<< HEAD
   const [limit, setLimit] = useState(FIRST_PAGE);
-  useEffect(() => setLimit(FIRST_PAGE), [band, sector, sort, onlyLined]);
-=======
-  const [limit, setLimit] = useState(PAGE);
-  useEffect(() => setLimit(PAGE), [band, sector, sort, onlyLined, onlyBuys]);
->>>>>>> Stage 3, display: BUY or NOT A BUY in large type on the Signal card, on Signals today and in every list's Signal column (strength or reason, the finer reading and the honesty line small), lists sort strong BUY first and gain Buys only; changelog
+  useEffect(() => setLimit(FIRST_PAGE), [band, sector, sort, onlyLined, onlyBuys]);
   const board = load?.board ?? null;
   const rows = useMemo(() => {
     if (!board) return [];
