@@ -57,3 +57,14 @@ test("a one-day price question closing within two days reads the last four calen
   const later = profileOf(ev("BTC price on Dec 18, 2026 at 5pm EST? (On Dec 18, 2026 at 5pm EST)", "Crypto", ["$45,000 or above"], "2026-12-18T22:00:00Z"));
   assert.ok(matchHeadline(later, "Live updates: Bitcoin challenges $50,000 ahead of Fed rate hike", at("2026-12-09T20:00:00Z"), NOW, "2026-12-18T22:00:00Z"), "a question five days out keeps its window");
 });
+
+test("FRESH: the other 100 popular events, labelled after version 5 was fixed (287 shown articles, 226 relevant)", () => {
+  const s = scorePopular(read("betsread-popular-b.json"));
+  assert.deepEqual([s.pairs, s.relevant, s.precisionBefore], [287, 226, 0.787], "as the deployed cards showed them");
+  // Version 5 keeps every relevant one and drops 40 of the 61 wrong; what it still shows wrongly: volleyball stories
+  // that say "NCAA Tournament" and "Final Four" on a basketball question, an award push on a champion question, price
+  // stories three days older than a one-day question's day, and older stories on a one-week question.
+  assert.deepEqual([s.kept, s.keptRelevant, s.dropped.relevant, s.dropped.not], [247, 226, 0, 40]);
+  assert.equal(s.precisionAfter, 0.915);
+  assert.ok(s.precisionAfter >= 0.9, "the bar: 0.9 on a fresh labelled set");
+});

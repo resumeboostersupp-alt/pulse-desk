@@ -1,0 +1,3959 @@
+{
+ "about": "betsread 2026-12-14: every article the deployed cards showed (shown and folded) on a seeded random 100 of the 200 most traded open Kalshi and Polymarket events (in sample a, used to write matcher version 5) or the other 100 (b, fresh, labelled after version 5 was written). Headline, outlet and time only; relevant = about THIS question: right event, right date, right people or teams. Outcomes: the card's first six plus the names the live match reasons cite.",
+ "readAt": "2026-12-14T01:38:51Z",
+ "cards": [
+  {
+   "key": "kalshi|KXNFLGAME-26DEC13BUFGB",
+   "eventId": "KXNFLGAME-26DEC13BUFGB",
+   "title": "Buffalo vs Green Bay (BUF vs GB (Dec 13))",
+   "subject": "Sports",
+   "closesAt": "2026-12-16T01:20:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Buffalo"
+    },
+    {
+     "id": "1",
+     "label": "Green Bay"
+    },
+    {
+     "id": "2",
+     "label": "Bills"
+    },
+    {
+     "id": "3",
+     "label": "Packers"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNFLSPREAD-26DEC13BUFGB",
+   "eventId": "KXNFLSPREAD-26DEC13BUFGB",
+   "title": "Buffalo vs Green Bay: Spread (BUF vs GB (Dec 13))",
+   "subject": "Sports",
+   "closesAt": "2026-12-16T01:20:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Buffalo wins by over 2.5 points"
+    },
+    {
+     "id": "1",
+     "label": "Buffalo wins by over 3.5 points"
+    },
+    {
+     "id": "2",
+     "label": "Buffalo wins by over 7.5 points"
+    },
+    {
+     "id": "3",
+     "label": "Buffalo wins by over 1.5 points"
+    },
+    {
+     "id": "4",
+     "label": "Buffalo wins by over 4.5 points"
+    },
+    {
+     "id": "5",
+     "label": "Green Bay wins by over 2.5 points"
+    },
+    {
+     "id": "6",
+     "label": "Bills"
+    },
+    {
+     "id": "7",
+     "label": "Packers"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNFLTOTAL-26DEC13BUFGB",
+   "eventId": "KXNFLTOTAL-26DEC13BUFGB",
+   "title": "Buffalo vs Green Bay: Total Points (BUF vs GB (Dec 13))",
+   "subject": "Sports",
+   "closesAt": "2026-12-16T01:20:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Over 51.5 points"
+    },
+    {
+     "id": "1",
+     "label": "Over 49.5 points"
+    },
+    {
+     "id": "2",
+     "label": "Over 50.5 points"
+    },
+    {
+     "id": "3",
+     "label": "Over 52.5 points"
+    },
+    {
+     "id": "4",
+     "label": "Over 55.5 points"
+    },
+    {
+     "id": "5",
+     "label": "Over 61.5 points"
+    },
+    {
+     "id": "6",
+     "label": "Bills"
+    },
+    {
+     "id": "7",
+     "label": "Packers"
+    }
+   ]
+  },
+  {
+   "key": "polymarket|89502",
+   "eventId": "89502",
+   "title": "What price will Bitcoin hit in 2026?",
+   "subject": "Crypto",
+   "closesAt": "2027-01-01T05:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "↓ 35,000"
+    },
+    {
+     "id": "1",
+     "label": "↑ 110,000"
+    },
+    {
+     "id": "2",
+     "label": "↓ 25,000"
+    },
+    {
+     "id": "3",
+     "label": "↓ 40,000"
+    },
+    {
+     "id": "4",
+     "label": "↑ 95,000"
+    },
+    {
+     "id": "5",
+     "label": "↑ 150,000"
+    },
+    {
+     "id": "6",
+     "label": "Bitcoin"
+    }
+   ]
+  },
+  {
+   "key": "polymarket|1520951",
+   "eventId": "1520951",
+   "title": "What price will Bitcoin hit December 7-13?",
+   "subject": "Crypto",
+   "closesAt": "2026-12-14T05:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "↓ 46,000"
+    },
+    {
+     "id": "1",
+     "label": "↑ 50,000"
+    },
+    {
+     "id": "2",
+     "label": "↓ 44,000"
+    },
+    {
+     "id": "3",
+     "label": "↑ 52,000"
+    },
+    {
+     "id": "4",
+     "label": "↑ 54,000"
+    },
+    {
+     "id": "5",
+     "label": "↑ 62,000"
+    },
+    {
+     "id": "6",
+     "label": "Bitcoin"
+    }
+   ]
+  },
+  {
+   "key": "polymarket|30829",
+   "eventId": "30829",
+   "title": "Democratic Presidential Nominee 2028",
+   "subject": "Politics",
+   "closesAt": "2028-11-07T00:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Jon Ossoff"
+    },
+    {
+     "id": "1",
+     "label": "Gavin Newsom"
+    },
+    {
+     "id": "2",
+     "label": "Pete Buttigieg"
+    },
+    {
+     "id": "3",
+     "label": "Kamala Harris"
+    },
+    {
+     "id": "4",
+     "label": "Raphael Warnock"
+    },
+    {
+     "id": "5",
+     "label": "Josh Shapiro"
+    }
+   ]
+  },
+  {
+   "key": "polymarket|1538714",
+   "eventId": "1538714",
+   "title": "Sri Lanka Tour of India ODIs: India vs Sri Lanka",
+   "subject": "Sports",
+   "closesAt": "2026-12-20T08:30:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "India"
+    },
+    {
+     "id": "1",
+     "label": "Sri Lanka"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXSB-27",
+   "eventId": "KXSB-27",
+   "title": "Pro Football Champion (2026-27)",
+   "subject": "Sports",
+   "closesAt": "2029-02-13T23:30:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "San Francisco"
+    },
+    {
+     "id": "1",
+     "label": "Buffalo"
+    },
+    {
+     "id": "2",
+     "label": "Chicago"
+    },
+    {
+     "id": "3",
+     "label": "Kansas City"
+    },
+    {
+     "id": "4",
+     "label": "Cincinnati"
+    },
+    {
+     "id": "5",
+     "label": "Jacksonville"
+    },
+    {
+     "id": "6",
+     "label": "49ers"
+    },
+    {
+     "id": "7",
+     "label": "Rams"
+    },
+    {
+     "id": "8",
+     "label": "Bears"
+    },
+    {
+     "id": "9",
+     "label": "Broncos"
+    },
+    {
+     "id": "10",
+     "label": "Buccaneers"
+    },
+    {
+     "id": "11",
+     "label": "Bills"
+    },
+    {
+     "id": "12",
+     "label": "Steelers"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNFL1HSPREAD-26DEC13BUFGB",
+   "eventId": "KXNFL1HSPREAD-26DEC13BUFGB",
+   "title": "Buffalo vs Green Bay: 1st Half Spread (BUF vs GB (Dec 13))",
+   "subject": "Sports",
+   "closesAt": "2026-12-16T01:20:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Buffalo wins by over 2.5 points"
+    },
+    {
+     "id": "1",
+     "label": "Buffalo wins by over 1.5 points"
+    },
+    {
+     "id": "2",
+     "label": "Green Bay wins by over 2.5 points"
+    },
+    {
+     "id": "3",
+     "label": "Buffalo wins by over 3.5 points"
+    },
+    {
+     "id": "4",
+     "label": "Green Bay wins by over 3.5 points"
+    },
+    {
+     "id": "5",
+     "label": "Buffalo wins by over 6.5 points"
+    },
+    {
+     "id": "6",
+     "label": "Bills"
+    },
+    {
+     "id": "7",
+     "label": "Packers"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNFLFIRSTTD-26DEC13BUFGB",
+   "eventId": "KXNFLFIRSTTD-26DEC13BUFGB",
+   "title": "Buffalo vs Green Bay: 1st Touchdown (BUF vs GB (Dec 13))",
+   "subject": "Sports",
+   "closesAt": "2026-12-16T01:20:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Christian Watson"
+    },
+    {
+     "id": "1",
+     "label": "James Cook III"
+    },
+    {
+     "id": "2",
+     "label": "Josh Jacobs"
+    },
+    {
+     "id": "3",
+     "label": "Tucker Kraft"
+    },
+    {
+     "id": "4",
+     "label": "Josh Allen"
+    },
+    {
+     "id": "5",
+     "label": "Matthew Golden"
+    },
+    {
+     "id": "6",
+     "label": "Bills"
+    },
+    {
+     "id": "7",
+     "label": "Packers"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNHLGAME-26DEC13ANATOR",
+   "eventId": "KXNHLGAME-26DEC13ANATOR",
+   "title": "Anaheim vs Toronto (ANA vs TOR (Dec 13))",
+   "subject": "Sports",
+   "closesAt": "2026-12-16T00:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Anaheim"
+    },
+    {
+     "id": "1",
+     "label": "Toronto"
+    },
+    {
+     "id": "2",
+     "label": "Ducks"
+    },
+    {
+     "id": "3",
+     "label": "Maple Leafs"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNFL1HTOTAL-26DEC13BUFGB",
+   "eventId": "KXNFL1HTOTAL-26DEC13BUFGB",
+   "title": "Buffalo vs Green Bay: 1st Half Total (BUF vs GB (Dec 13))",
+   "subject": "Sports",
+   "closesAt": "2026-12-16T01:20:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Over 24.5 points"
+    },
+    {
+     "id": "1",
+     "label": "Over 23.5 points"
+    },
+    {
+     "id": "2",
+     "label": "Over 28.5 points"
+    },
+    {
+     "id": "3",
+     "label": "Over 14.5 points"
+    },
+    {
+     "id": "4",
+     "label": "Over 20.5 points"
+    },
+    {
+     "id": "5",
+     "label": "Over 21.5 points"
+    },
+    {
+     "id": "6",
+     "label": "Bills"
+    },
+    {
+     "id": "7",
+     "label": "Packers"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXBTCD-26DEC1417",
+   "eventId": "KXBTCD-26DEC1417",
+   "title": "BTC price on Dec 14, 2026 at 5pm EST? (On Dec 14, 2026 at 5pm EST)",
+   "subject": "Crypto",
+   "closesAt": "2026-12-14T22:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "$45,750 or above"
+    },
+    {
+     "id": "1",
+     "label": "$46,250 or above"
+    },
+    {
+     "id": "2",
+     "label": "$45,500 or above"
+    },
+    {
+     "id": "3",
+     "label": "$44,750 or above"
+    },
+    {
+     "id": "4",
+     "label": "$46,000 or above"
+    },
+    {
+     "id": "5",
+     "label": "$45,000 or above"
+    },
+    {
+     "id": "6",
+     "label": "Bitcoin"
+    }
+   ]
+  },
+  {
+   "key": "polymarket|1523642",
+   "eventId": "1523642",
+   "title": "Bitcoin above ___ on December 14?",
+   "subject": "Crypto",
+   "closesAt": "2026-12-14T17:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "46,000"
+    },
+    {
+     "id": "1",
+     "label": "50,000"
+    },
+    {
+     "id": "2",
+     "label": "52,000"
+    },
+    {
+     "id": "3",
+     "label": "44,000"
+    },
+    {
+     "id": "4",
+     "label": "54,000"
+    },
+    {
+     "id": "5",
+     "label": "42,000"
+    },
+    {
+     "id": "6",
+     "label": "Bitcoin"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNFL1H-26DEC13BUFGB",
+   "eventId": "KXNFL1H-26DEC13BUFGB",
+   "title": "Buffalo vs Green Bay: 1st Half Winner (BUF vs GB (Dec 13))",
+   "subject": "Sports",
+   "closesAt": "2026-12-16T01:20:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Green Bay"
+    },
+    {
+     "id": "1",
+     "label": "Buffalo"
+    },
+    {
+     "id": "2",
+     "label": "Tie"
+    },
+    {
+     "id": "3",
+     "label": "Bills"
+    },
+    {
+     "id": "4",
+     "label": "Packers"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNFLPASSYDS-26DEC13BUFGB",
+   "eventId": "KXNFLPASSYDS-26DEC13BUFGB",
+   "title": "Buffalo vs Green Bay: Passing Yards (BUF vs GB (Dec 13))",
+   "subject": "Sports",
+   "closesAt": "2026-12-16T01:20:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Jordan Love: 275+"
+    },
+    {
+     "id": "1",
+     "label": "Josh Allen: 225+"
+    },
+    {
+     "id": "2",
+     "label": "Jordan Love: 250+"
+    },
+    {
+     "id": "3",
+     "label": "Jordan Love: 175+"
+    },
+    {
+     "id": "4",
+     "label": "Josh Allen: 200+"
+    },
+    {
+     "id": "5",
+     "label": "Josh Allen: 250+"
+    },
+    {
+     "id": "6",
+     "label": "Bills"
+    },
+    {
+     "id": "7",
+     "label": "Packers"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNFLTEAMTOTAL-26DEC13BUFGB",
+   "eventId": "KXNFLTEAMTOTAL-26DEC13BUFGB",
+   "title": "Buffalo vs Green Bay: Team Total (BUF vs GB (Dec 13))",
+   "subject": "Sports",
+   "closesAt": "2026-12-16T01:20:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Buffalo over 26.5 points"
+    },
+    {
+     "id": "1",
+     "label": "Green Bay over 24.5 points"
+    },
+    {
+     "id": "2",
+     "label": "Green Bay over 23.5 points"
+    },
+    {
+     "id": "3",
+     "label": "Buffalo over 24.5 points"
+    },
+    {
+     "id": "4",
+     "label": "Buffalo over 14.5 points"
+    },
+    {
+     "id": "5",
+     "label": "Buffalo over 21.5 points"
+    },
+    {
+     "id": "6",
+     "label": "Bills"
+    },
+    {
+     "id": "7",
+     "label": "Packers"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNCAAMBSPREAD-26DEC13UCLAWASH",
+   "eventId": "KXNCAAMBSPREAD-26DEC13UCLAWASH",
+   "title": "UCLA vs Washington: Spread (UCLA vs WASH (Dec 13))",
+   "subject": "Sports",
+   "closesAt": "2026-12-16T01:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "UCLA wins by over 9.5 points"
+    },
+    {
+     "id": "1",
+     "label": "UCLA wins by over 10.5 points"
+    },
+    {
+     "id": "2",
+     "label": "UCLA wins by over 8.5 points"
+    },
+    {
+     "id": "3",
+     "label": "UCLA wins by over 6.5 points"
+    },
+    {
+     "id": "4",
+     "label": "UCLA wins by over 4.5 points"
+    },
+    {
+     "id": "5",
+     "label": "UCLA wins by over 7.5 points"
+    },
+    {
+     "id": "6",
+     "label": "UCLA"
+    },
+    {
+     "id": "7",
+     "label": "Washington"
+    }
+   ]
+  },
+  {
+   "key": "polymarket|202857",
+   "eventId": "202857",
+   "title": "Pro Football: 2027 Champion",
+   "subject": "Sports",
+   "closesAt": "2027-04-01T03:59:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "San Francisco 49ers"
+    },
+    {
+     "id": "1",
+     "label": "Buffalo Bills"
+    },
+    {
+     "id": "2",
+     "label": "Chicago Bears"
+    },
+    {
+     "id": "3",
+     "label": "Kansas City Chiefs"
+    },
+    {
+     "id": "4",
+     "label": "Jacksonville Jaguars"
+    },
+    {
+     "id": "5",
+     "label": "Cincinnati Bengals"
+    },
+    {
+     "id": "6",
+     "label": "Bears"
+    },
+    {
+     "id": "7",
+     "label": "Broncos"
+    },
+    {
+     "id": "8",
+     "label": "Bills"
+    },
+    {
+     "id": "9",
+     "label": "Rams"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNFLPASSTDS-26DEC13BUFGB",
+   "eventId": "KXNFLPASSTDS-26DEC13BUFGB",
+   "title": "Buffalo vs Green Bay: Passing Touchdowns (BUF vs GB (Dec 13))",
+   "subject": "Sports",
+   "closesAt": "2026-12-16T01:20:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Josh Allen: 1+"
+    },
+    {
+     "id": "1",
+     "label": "Jordan Love: 2+"
+    },
+    {
+     "id": "2",
+     "label": "Josh Allen: 2+"
+    },
+    {
+     "id": "3",
+     "label": "Jordan Love: 3+"
+    },
+    {
+     "id": "4",
+     "label": "Jordan Love: 1+"
+    },
+    {
+     "id": "5",
+     "label": "Josh Allen: 3+"
+    },
+    {
+     "id": "6",
+     "label": "Bills"
+    },
+    {
+     "id": "7",
+     "label": "Packers"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNFLGAME-26DEC14PITJAC",
+   "eventId": "KXNFLGAME-26DEC14PITJAC",
+   "title": "Pittsburgh vs Jacksonville (PIT vs JAC (Dec 14))",
+   "subject": "Sports",
+   "closesAt": "2026-12-17T01:15:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Jacksonville"
+    },
+    {
+     "id": "1",
+     "label": "Pittsburgh"
+    },
+    {
+     "id": "2",
+     "label": "Steelers"
+    },
+    {
+     "id": "3",
+     "label": "Jaguars"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNCAAMBTOTAL-26DEC13UCLAWASH",
+   "eventId": "KXNCAAMBTOTAL-26DEC13UCLAWASH",
+   "title": "UCLA vs Washington: Point Total (UCLA vs WASH (Dec 13))",
+   "subject": "Sports",
+   "closesAt": "2026-12-16T01:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Over 145.5 points"
+    },
+    {
+     "id": "1",
+     "label": "Over 144.5 points"
+    },
+    {
+     "id": "2",
+     "label": "Over 141.5 points"
+    },
+    {
+     "id": "3",
+     "label": "Over 143.5 points"
+    },
+    {
+     "id": "4",
+     "label": "Over 146.5 points"
+    },
+    {
+     "id": "5",
+     "label": "Over 147.5 points"
+    },
+    {
+     "id": "6",
+     "label": "UCLA"
+    },
+    {
+     "id": "7",
+     "label": "Washington"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNCAAMB1HSPREAD-26DEC13UCLAWASH",
+   "eventId": "KXNCAAMB1HSPREAD-26DEC13UCLAWASH",
+   "title": "UCLA vs Washington: 1st Half Spread (UCLA vs WASH (Dec 13))",
+   "subject": "Sports",
+   "closesAt": "2026-12-16T01:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "UCLA wins by over 3.5 points"
+    },
+    {
+     "id": "1",
+     "label": "UCLA wins by over 6.5 points"
+    },
+    {
+     "id": "2",
+     "label": "UCLA wins by over 1.5 points"
+    },
+    {
+     "id": "3",
+     "label": "UCLA wins by over 9.5 points"
+    },
+    {
+     "id": "4",
+     "label": "UCLA wins by over 12.5 points"
+    },
+    {
+     "id": "5",
+     "label": "UCLA wins by over 15.5 points"
+    },
+    {
+     "id": "6",
+     "label": "UCLA"
+    },
+    {
+     "id": "7",
+     "label": "Washington"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNBA-27",
+   "eventId": "KXNBA-27",
+   "title": "2027 Pro Basketball Champion (2026-27)",
+   "subject": "Sports",
+   "closesAt": "2029-07-30T14:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "San Antonio"
+    },
+    {
+     "id": "1",
+     "label": "Boston"
+    },
+    {
+     "id": "2",
+     "label": "Philadelphia"
+    },
+    {
+     "id": "3",
+     "label": "Oklahoma City"
+    },
+    {
+     "id": "4",
+     "label": "Minnesota"
+    },
+    {
+     "id": "5",
+     "label": "Houston"
+    },
+    {
+     "id": "6",
+     "label": "Spurs"
+    },
+    {
+     "id": "7",
+     "label": "Celtics"
+    },
+    {
+     "id": "8",
+     "label": "Hawks"
+    },
+    {
+     "id": "9",
+     "label": "Lakers"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNHLTOTAL-26DEC13ANATOR",
+   "eventId": "KXNHLTOTAL-26DEC13ANATOR",
+   "title": "Anaheim vs Toronto: Total Goals (ANA vs TOR (Dec 13))",
+   "subject": "Sports",
+   "closesAt": "2026-12-16T00:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Over 6.5 goals scored"
+    },
+    {
+     "id": "1",
+     "label": "Over 3.5 goals scored"
+    },
+    {
+     "id": "2",
+     "label": "Over 5.5 goals scored"
+    },
+    {
+     "id": "3",
+     "label": "Over 7.5 goals scored"
+    },
+    {
+     "id": "4",
+     "label": "Over 4.5 goals scored"
+    },
+    {
+     "id": "5",
+     "label": "Over 8.5 goals scored"
+    },
+    {
+     "id": "6",
+     "label": "Ducks"
+    },
+    {
+     "id": "7",
+     "label": "Maple Leafs"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNFLREC-26DEC13BUFGB",
+   "eventId": "KXNFLREC-26DEC13BUFGB",
+   "title": "Buffalo vs Green Bay: Receptions (BUF vs GB (Dec 13))",
+   "subject": "Sports",
+   "closesAt": "2026-12-16T01:20:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Matthew Golden: 6+"
+    },
+    {
+     "id": "1",
+     "label": "Christian Watson: 5+"
+    },
+    {
+     "id": "2",
+     "label": "James Cook III: 2+"
+    },
+    {
+     "id": "3",
+     "label": "Tucker Kraft: 4+"
+    },
+    {
+     "id": "4",
+     "label": "Khalil Shakir: 5+"
+    },
+    {
+     "id": "5",
+     "label": "Savion Williams: 2+"
+    },
+    {
+     "id": "6",
+     "label": "Bills"
+    },
+    {
+     "id": "7",
+     "label": "Packers"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNFL1QSPREAD-26DEC13BUFGB",
+   "eventId": "KXNFL1QSPREAD-26DEC13BUFGB",
+   "title": "Buffalo vs Green Bay: 1st Quarter Spread (BUF vs GB (Dec 13))",
+   "subject": "Sports",
+   "closesAt": "2026-12-16T01:20:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Buffalo wins by over 2.5 points"
+    },
+    {
+     "id": "1",
+     "label": "Green Bay wins by over 2.5 points"
+    },
+    {
+     "id": "2",
+     "label": "Green Bay wins by over 3.5 points"
+    },
+    {
+     "id": "3",
+     "label": "Buffalo wins by over 3.5 points"
+    },
+    {
+     "id": "4",
+     "label": "Green Bay wins by over 6.5 points"
+    },
+    {
+     "id": "5",
+     "label": "Green Bay wins by over 7.5 points"
+    },
+    {
+     "id": "6",
+     "label": "Bills"
+    },
+    {
+     "id": "7",
+     "label": "Packers"
+    }
+   ]
+  },
+  {
+   "key": "polymarket|1523640",
+   "eventId": "1523640",
+   "title": "Ethereum above ___ on December 14?",
+   "subject": "Crypto",
+   "closesAt": "2026-12-14T17:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "1,500"
+    },
+    {
+     "id": "1",
+     "label": "1,600"
+    },
+    {
+     "id": "2",
+     "label": "1,400"
+    },
+    {
+     "id": "3",
+     "label": "1,700"
+    },
+    {
+     "id": "4",
+     "label": "1,300"
+    },
+    {
+     "id": "5",
+     "label": "1,200"
+    },
+    {
+     "id": "6",
+     "label": "Ethereum"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXMARMAD-27",
+   "eventId": "KXMARMAD-27",
+   "title": "Men's 2027 College Basketball Champion (2026-27 Season)",
+   "subject": "Sports",
+   "closesAt": "2027-04-27T14:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Illinois"
+    },
+    {
+     "id": "1",
+     "label": "Houston"
+    },
+    {
+     "id": "2",
+     "label": "Duke"
+    },
+    {
+     "id": "3",
+     "label": "Florida"
+    },
+    {
+     "id": "4",
+     "label": "Kansas"
+    },
+    {
+     "id": "5",
+     "label": "Arizona"
+    },
+    {
+     "id": "6",
+     "label": "Kentucky"
+    },
+    {
+     "id": "7",
+     "label": "Purdue"
+    },
+    {
+     "id": "8",
+     "label": "Vanderbilt"
+    },
+    {
+     "id": "9",
+     "label": "Nebraska"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNCAAMB1HTOTAL-26DEC13UCLAWASH",
+   "eventId": "KXNCAAMB1HTOTAL-26DEC13UCLAWASH",
+   "title": "UCLA vs Washington: 1st Half Total (UCLA vs WASH (Dec 13))",
+   "subject": "Sports",
+   "closesAt": "2026-12-16T01:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Over 69.5 points"
+    },
+    {
+     "id": "1",
+     "label": "Over 67.5 points"
+    },
+    {
+     "id": "2",
+     "label": "Over 71.5 points"
+    },
+    {
+     "id": "3",
+     "label": "Over 79.5 points"
+    },
+    {
+     "id": "4",
+     "label": "Over 62.5 points"
+    },
+    {
+     "id": "5",
+     "label": "Over 65.5 points"
+    },
+    {
+     "id": "6",
+     "label": "UCLA"
+    },
+    {
+     "id": "7",
+     "label": "Washington"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNCAAF-27",
+   "eventId": "KXNCAAF-27",
+   "title": "College Football National Championship Winner (2026-27)",
+   "subject": "Sports",
+   "closesAt": "2027-02-23T04:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Georgia"
+    },
+    {
+     "id": "1",
+     "label": "Notre Dame"
+    },
+    {
+     "id": "2",
+     "label": "Texas"
+    },
+    {
+     "id": "3",
+     "label": "Miami (FL)"
+    },
+    {
+     "id": "4",
+     "label": "Utah"
+    },
+    {
+     "id": "5",
+     "label": "Wake Forest"
+    },
+    {
+     "id": "6",
+     "label": "Indiana"
+    },
+    {
+     "id": "7",
+     "label": "BYU"
+    },
+    {
+     "id": "8",
+     "label": "Texas Tech"
+    }
+   ]
+  },
+  {
+   "key": "polymarket|89530",
+   "eventId": "89530",
+   "title": "What price will XRP hit in 2026?",
+   "subject": "Crypto",
+   "closesAt": "2027-01-01T05:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "↑ 5.00"
+    },
+    {
+     "id": "1",
+     "label": "↑ 4.20"
+    },
+    {
+     "id": "2",
+     "label": "↑ 2.60"
+    },
+    {
+     "id": "3",
+     "label": "↓ 0.40"
+    },
+    {
+     "id": "4",
+     "label": "↓ 0.60"
+    },
+    {
+     "id": "5",
+     "label": "↑ 6.00"
+    },
+    {
+     "id": "6",
+     "label": "XRP"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNFL1HTEAMTOTAL-26DEC13BUFGB",
+   "eventId": "KXNFL1HTEAMTOTAL-26DEC13BUFGB",
+   "title": "Buffalo vs Green Bay: 1st Half Team Total (BUF vs GB (Dec 13))",
+   "subject": "Sports",
+   "closesAt": "2026-12-16T01:20:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Buffalo over 13.5 points"
+    },
+    {
+     "id": "1",
+     "label": "Green Bay over 9.5 points"
+    },
+    {
+     "id": "2",
+     "label": "Green Bay over 6.5 points"
+    },
+    {
+     "id": "3",
+     "label": "Green Bay over 13.5 points"
+    },
+    {
+     "id": "4",
+     "label": "Green Bay over 10.5 points"
+    },
+    {
+     "id": "5",
+     "label": "Buffalo over 12.5 points"
+    },
+    {
+     "id": "6",
+     "label": "Bills"
+    },
+    {
+     "id": "7",
+     "label": "Packers"
+    }
+   ]
+  },
+  {
+   "key": "polymarket|1488035",
+   "eventId": "1488035",
+   "title": "What price will Ethereum hit in December?",
+   "subject": "Crypto",
+   "closesAt": "2027-01-01T05:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "↑ 2,400"
+    },
+    {
+     "id": "1",
+     "label": "↓ 900"
+    },
+    {
+     "id": "2",
+     "label": "↓ 1,300"
+    },
+    {
+     "id": "3",
+     "label": "↓ 1,000"
+    },
+    {
+     "id": "4",
+     "label": "↑ 2,200"
+    },
+    {
+     "id": "5",
+     "label": "↑ 1,800"
+    },
+    {
+     "id": "6",
+     "label": "Ethereum"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNFL1Q-26DEC13BUFGB",
+   "eventId": "KXNFL1Q-26DEC13BUFGB",
+   "title": "Buffalo vs Green Bay: 1st Quarter Winner (BUF vs GB (Dec 13))",
+   "subject": "Sports",
+   "closesAt": "2026-12-16T01:20:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Green Bay"
+    },
+    {
+     "id": "1",
+     "label": "Buffalo"
+    },
+    {
+     "id": "2",
+     "label": "Tie"
+    },
+    {
+     "id": "3",
+     "label": "Bills"
+    },
+    {
+     "id": "4",
+     "label": "Packers"
+    }
+   ]
+  },
+  {
+   "key": "polymarket|1550347",
+   "eventId": "1550347",
+   "title": "Ethereum Up or Down on December 14?",
+   "subject": "Crypto",
+   "closesAt": "2026-12-14T17:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Up"
+    },
+    {
+     "id": "1",
+     "label": "Ethereum"
+    }
+   ]
+  }
+ ],
+ "pairs": [
+  {
+   "card": "kalshi|KXNFLGAME-26DEC13BUFGB",
+   "title": "Bills in trouble after latest injury news ahead of Packers matchup in Week 14",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:50:24.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLGAME-26DEC13BUFGB",
+   "title": "Bills at Packers: Final injury reports for both teams",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:45:25.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLGAME-26DEC13BUFGB",
+   "title": "Packers Wire staff predictions: Week 14 vs. Bills",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:27:09.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLGAME-26DEC13BUFGB",
+   "title": "Bills get unfortunate news on Greg Rousseau for primetime game vs. Packers",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T19:07:35.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLGAME-26DEC13BUFGB",
+   "title": "Bills to be without star pass rusher for game vs. Packers",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T18:14:51.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLGAME-26DEC13BUFGB",
+   "title": "Packers – Bills Injury Report: Greg Rousseau misses another practice",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-10T23:17:56.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLGAME-26DEC13BUFGB",
+   "title": "Bills vs. Packers injury update: Buffalo star pass rusher misses practice with knee injury",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T23:38:39.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLGAME-26DEC13BUFGB",
+   "title": "Bills-Packers injury report: All eyes on Greg Rousseau as Week 14 practices begin",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T22:47:06.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLGAME-26DEC13BUFGB",
+   "title": "Examining biggest Packers tendencies before Week 14’s game vs. Bills",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T14:10:18.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLGAME-26DEC13BUFGB",
+   "title": "Bills vs. Packers weather forecast: Will snow affect Sunday's game?",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T09:12:11.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLSPREAD-26DEC13BUFGB",
+   "title": "Bills in trouble after latest injury news ahead of Packers matchup in Week 14",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:50:24.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLSPREAD-26DEC13BUFGB",
+   "title": "Bills at Packers: Final injury reports for both teams",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:45:25.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLSPREAD-26DEC13BUFGB",
+   "title": "Packers Wire staff predictions: Week 14 vs. Bills",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:27:09.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLSPREAD-26DEC13BUFGB",
+   "title": "Bills get unfortunate news on Greg Rousseau for primetime game vs. Packers",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T19:07:35.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLSPREAD-26DEC13BUFGB",
+   "title": "Bills to be without star pass rusher for game vs. Packers",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T18:14:51.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLSPREAD-26DEC13BUFGB",
+   "title": "Packers – Bills Injury Report: Greg Rousseau misses another practice",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-10T23:17:56.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLSPREAD-26DEC13BUFGB",
+   "title": "Bills vs. Packers injury update: Buffalo star pass rusher misses practice with knee injury",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T23:38:39.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLSPREAD-26DEC13BUFGB",
+   "title": "Bills-Packers injury report: All eyes on Greg Rousseau as Week 14 practices begin",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T22:47:06.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLSPREAD-26DEC13BUFGB",
+   "title": "Examining biggest Packers tendencies before Week 14’s game vs. Bills",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T14:10:18.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLSPREAD-26DEC13BUFGB",
+   "title": "Bills vs. Packers weather forecast: Will snow affect Sunday's game?",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T09:12:11.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLTOTAL-26DEC13BUFGB",
+   "title": "Bills in trouble after latest injury news ahead of Packers matchup in Week 14",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:50:24.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLTOTAL-26DEC13BUFGB",
+   "title": "Bills at Packers: Final injury reports for both teams",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:45:25.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLTOTAL-26DEC13BUFGB",
+   "title": "Packers Wire staff predictions: Week 14 vs. Bills",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:27:09.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLTOTAL-26DEC13BUFGB",
+   "title": "Bills get unfortunate news on Greg Rousseau for primetime game vs. Packers",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T19:07:35.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLTOTAL-26DEC13BUFGB",
+   "title": "Bills to be without star pass rusher for game vs. Packers",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T18:14:51.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLTOTAL-26DEC13BUFGB",
+   "title": "Packers – Bills Injury Report: Greg Rousseau misses another practice",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-10T23:17:56.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLTOTAL-26DEC13BUFGB",
+   "title": "Bills vs. Packers injury update: Buffalo star pass rusher misses practice with knee injury",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T23:38:39.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLTOTAL-26DEC13BUFGB",
+   "title": "Bills-Packers injury report: All eyes on Greg Rousseau as Week 14 practices begin",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T22:47:06.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLTOTAL-26DEC13BUFGB",
+   "title": "Examining biggest Packers tendencies before Week 14’s game vs. Bills",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T14:10:18.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLTOTAL-26DEC13BUFGB",
+   "title": "Bills vs. Packers weather forecast: Will snow affect Sunday's game?",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T09:12:11.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|89502",
+   "title": "Bitcoin cryptographer says moving to new signature cryptography ‘has to be Bitcoin’s top priority’",
+   "outlet": "The Block",
+   "at": "2026-12-12T21:12:07.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "not about the price (\"top priority\" read as a price word)"
+  },
+  {
+   "card": "polymarket|89502",
+   "title": "TD Cowen cuts year-end 2027 bitcoin forecast to $104,000, lowers crypto treasury stock targets after quantum selloff",
+   "outlet": "The Block",
+   "at": "2026-12-11T15:39:24.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|89502",
+   "title": "Bitcoin drops nearly 5% to $46,700 as AI fears hammer Asian tech stocks",
+   "outlet": "CoinDesk",
+   "at": "2026-12-11T05:50:37.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|89502",
+   "title": "Live updates: Bitcoin slips under $48,000 as traders brace for CPI after Fed hike",
+   "outlet": "CoinDesk",
+   "at": "2026-12-10T09:52:39.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|89502",
+   "title": "Will Bitcoin Retest $40,000? 2018 Bear Market Echoes Say 'Maybe'",
+   "outlet": "Benzinga",
+   "at": "2026-12-11T20:11:05.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|89502",
+   "title": "Bitcoin long liquidations near $10 billion in Q4, dormant BTC whale moves $28 million after 15 years, and more",
+   "outlet": "The Block",
+   "at": "2026-12-11T05:35:00.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|89502",
+   "title": "Bitcoin long liquidations near $10 billion in Q4, second-highest on record",
+   "outlet": "The Block",
+   "at": "2026-12-10T18:57:02.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|89502",
+   "title": "Bitwise CIO sees path to new crypto highs as bitcoin Christmas crash bets fall",
+   "outlet": "The Block",
+   "at": "2026-12-10T15:01:13.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|89502",
+   "title": "Bitcoin falls back to $49,000 ahead of U.S. CPI inflation report",
+   "outlet": "CoinDesk",
+   "at": "2026-12-10T04:48:57.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|89502",
+   "title": "CryptoQuant says bitcoin’s price outlook depends on progress toward quantum resistance",
+   "outlet": "The Block",
+   "at": "2026-12-09T19:41:09.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|89502",
+   "title": "Live updates: Bitcoin challenges $50,000 ahead of Fed rate hike",
+   "outlet": "CoinDesk",
+   "at": "2026-12-09T13:02:02.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|89502",
+   "title": "Fed is about to make a big mistake, experts say. Bitcoin tops $48,000",
+   "outlet": "CoinDesk",
+   "at": "2026-12-09T10:19:09.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|89502",
+   "title": "GameStop empties bitcoin treasury, selling 3,858 BTC at $85,200 per coin",
+   "outlet": "The Block",
+   "at": "2026-12-09T04:14:28.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "a company's coin sale, not the coin's price"
+  },
+  {
+   "card": "polymarket|89502",
+   "title": "Live updates: Bitcoin holding near $47,000 as quantum upgrade proposal gets debated",
+   "outlet": "CoinDesk",
+   "at": "2026-12-08T12:44:07.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|89502",
+   "title": "Bitcoin crash prompted four firms to sell or hand over 1,100 BTC to repay loans",
+   "outlet": "CoinDesk",
+   "at": "2026-12-08T05:21:11.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|89502",
+   "title": "Bitcoin’s price crash may be nearing bottom as it drops through key Fibonacci level",
+   "outlet": "CoinDesk",
+   "at": "2026-12-07T12:27:04.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|89502",
+   "title": "Bitcoin jumps 2% after steepest weekly slide since Three Arrows' collapse",
+   "outlet": "CoinDesk",
+   "at": "2026-12-07T05:27:16.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|89502",
+   "title": "Peak fear: Bitcoin VIX surged way past its peak during the FTX collapse",
+   "outlet": "CoinDesk",
+   "at": "2026-12-06T16:31:23.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|89502",
+   "title": "Bitcoin rebounds as OpenAI, Anthropic downplay encryption threat",
+   "outlet": "CoinDesk",
+   "at": "2026-12-05T17:56:00.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|89502",
+   "title": "StanChart slashes bitcoin price targets, Metaplanet could sell $320 million of its BTC, and more",
+   "outlet": "The Block",
+   "at": "2026-12-05T04:31:00.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|1520951",
+   "title": "Bitcoin cryptographer says moving to new signature cryptography ‘has to be Bitcoin’s top priority’",
+   "outlet": "The Block",
+   "at": "2026-12-12T21:12:07.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "not about the price (\"top priority\" read as a price word)"
+  },
+  {
+   "card": "polymarket|1520951",
+   "title": "TD Cowen cuts year-end 2027 bitcoin forecast to $104,000, lowers crypto treasury stock targets after quantum selloff",
+   "outlet": "The Block",
+   "at": "2026-12-11T15:39:24.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|1520951",
+   "title": "Bitcoin drops nearly 5% to $46,700 as AI fears hammer Asian tech stocks",
+   "outlet": "CoinDesk",
+   "at": "2026-12-11T05:50:37.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|1520951",
+   "title": "Live updates: Bitcoin slips under $48,000 as traders brace for CPI after Fed hike",
+   "outlet": "CoinDesk",
+   "at": "2026-12-10T09:52:39.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|1520951",
+   "title": "Will Bitcoin Retest $40,000? 2018 Bear Market Echoes Say 'Maybe'",
+   "outlet": "Benzinga",
+   "at": "2026-12-11T20:11:05.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|1520951",
+   "title": "Bitcoin long liquidations near $10 billion in Q4, dormant BTC whale moves $28 million after 15 years, and more",
+   "outlet": "The Block",
+   "at": "2026-12-11T05:35:00.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|1520951",
+   "title": "Bitcoin long liquidations near $10 billion in Q4, second-highest on record",
+   "outlet": "The Block",
+   "at": "2026-12-10T18:57:02.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|1520951",
+   "title": "Bitwise CIO sees path to new crypto highs as bitcoin Christmas crash bets fall",
+   "outlet": "The Block",
+   "at": "2026-12-10T15:01:13.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|1520951",
+   "title": "Bitcoin falls back to $49,000 ahead of U.S. CPI inflation report",
+   "outlet": "CoinDesk",
+   "at": "2026-12-10T04:48:57.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|1520951",
+   "title": "CryptoQuant says bitcoin’s price outlook depends on progress toward quantum resistance",
+   "outlet": "The Block",
+   "at": "2026-12-09T19:41:09.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|1520951",
+   "title": "Live updates: Bitcoin challenges $50,000 ahead of Fed rate hike",
+   "outlet": "CoinDesk",
+   "at": "2026-12-09T13:02:02.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|1520951",
+   "title": "Fed is about to make a big mistake, experts say. Bitcoin tops $48,000",
+   "outlet": "CoinDesk",
+   "at": "2026-12-09T10:19:09.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|1520951",
+   "title": "GameStop empties bitcoin treasury, selling 3,858 BTC at $85,200 per coin",
+   "outlet": "The Block",
+   "at": "2026-12-09T04:14:28.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "a company's coin sale, not the coin's price"
+  },
+  {
+   "card": "polymarket|1520951",
+   "title": "Live updates: Bitcoin holding near $47,000 as quantum upgrade proposal gets debated",
+   "outlet": "CoinDesk",
+   "at": "2026-12-08T12:44:07.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|1520951",
+   "title": "Bitcoin crash prompted four firms to sell or hand over 1,100 BTC to repay loans",
+   "outlet": "CoinDesk",
+   "at": "2026-12-08T05:21:11.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|1520951",
+   "title": "Bitcoin’s price crash may be nearing bottom as it drops through key Fibonacci level",
+   "outlet": "CoinDesk",
+   "at": "2026-12-07T12:27:04.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|1520951",
+   "title": "Bitcoin jumps 2% after steepest weekly slide since Three Arrows' collapse",
+   "outlet": "CoinDesk",
+   "at": "2026-12-07T05:27:16.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|1520951",
+   "title": "Peak fear: Bitcoin VIX surged way past its peak during the FTX collapse",
+   "outlet": "CoinDesk",
+   "at": "2026-12-06T16:31:23.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "before the question's own week"
+  },
+  {
+   "card": "polymarket|1520951",
+   "title": "Bitcoin rebounds as OpenAI, Anthropic downplay encryption threat",
+   "outlet": "CoinDesk",
+   "at": "2026-12-05T17:56:00.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "before the question's own week"
+  },
+  {
+   "card": "polymarket|1520951",
+   "title": "StanChart slashes bitcoin price targets, Metaplanet could sell $320 million of its BTC, and more",
+   "outlet": "The Block",
+   "at": "2026-12-05T04:31:00.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "before the question's own week"
+  },
+  {
+   "card": "polymarket|30829",
+   "title": "Ossoff remains favorite for 2028 bid. Could outside pressure work?",
+   "outlet": "USA TODAY",
+   "at": "2026-11-30T20:13:19.000Z",
+   "kind": "presidential-nomination",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|1538714",
+   "title": "Sri Lanka wins toss and bowls against India in first ODI",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T09:10:43.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXSB-27",
+   "title": "How the 49ers can clinch the NFC West in Week 14 vs. Rams",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T14:44:03.000Z",
+   "kind": "season",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXSB-27",
+   "title": "Why a 49ers win vs Rams is so crucial: Niners playoff scenarios",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T13:01:17.000Z",
+   "kind": "season",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXSB-27",
+   "title": "Bears 29, Dolphins 23: Bears hold onto division lead after ugly, nail-biting win",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T21:43:39.000Z",
+   "kind": "season",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXSB-27",
+   "title": "Where the Broncos stand in the AFC playoff picture right now",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T21:43:35.000Z",
+   "kind": "season",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXSB-27",
+   "title": "Where the Buccaneers stand in the NFC South and playoff picture right now",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T21:40:47.000Z",
+   "kind": "season",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXSB-27",
+   "title": "How the Bills can clinch a playoff spot in Week 14",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T14:44:04.000Z",
+   "kind": "season",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXSB-27",
+   "title": "Bills playoff picture: How Buffalo can clinch a playoff berth in Week 14",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T09:02:05.000Z",
+   "kind": "season",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXSB-27",
+   "title": "Bears DT Jeffery Simmons Focused on Super Bowl Amid DPOY Push",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T01:06:16.000Z",
+   "kind": "season",
+   "relevant": 0,
+   "pattern": "season story not about the title or the playoffs (award push, a feud)"
+  },
+  {
+   "card": "kalshi|KXSB-27",
+   "title": "Ex-Steelers CB Joey Porter Jr. Called Out by 2-Time Super Bowl Champion",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-10T06:22:46.000Z",
+   "kind": "season",
+   "relevant": 0,
+   "pattern": "season story not about the title or the playoffs (award push, a feud)"
+  },
+  {
+   "card": "kalshi|KXSB-27",
+   "title": "How Bills can clinch a playoff berth in Week 14 with help from two teams",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T19:52:19.000Z",
+   "kind": "season",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1HSPREAD-26DEC13BUFGB",
+   "title": "Bills in trouble after latest injury news ahead of Packers matchup in Week 14",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:50:24.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1HSPREAD-26DEC13BUFGB",
+   "title": "Bills at Packers: Final injury reports for both teams",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:45:25.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1HSPREAD-26DEC13BUFGB",
+   "title": "Packers Wire staff predictions: Week 14 vs. Bills",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:27:09.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1HSPREAD-26DEC13BUFGB",
+   "title": "Bills get unfortunate news on Greg Rousseau for primetime game vs. Packers",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T19:07:35.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1HSPREAD-26DEC13BUFGB",
+   "title": "Bills to be without star pass rusher for game vs. Packers",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T18:14:51.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1HSPREAD-26DEC13BUFGB",
+   "title": "Packers – Bills Injury Report: Greg Rousseau misses another practice",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-10T23:17:56.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1HSPREAD-26DEC13BUFGB",
+   "title": "Bills vs. Packers injury update: Buffalo star pass rusher misses practice with knee injury",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T23:38:39.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1HSPREAD-26DEC13BUFGB",
+   "title": "Bills-Packers injury report: All eyes on Greg Rousseau as Week 14 practices begin",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T22:47:06.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1HSPREAD-26DEC13BUFGB",
+   "title": "Examining biggest Packers tendencies before Week 14’s game vs. Bills",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T14:10:18.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1HSPREAD-26DEC13BUFGB",
+   "title": "Bills vs. Packers weather forecast: Will snow affect Sunday's game?",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T09:12:11.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLFIRSTTD-26DEC13BUFGB",
+   "title": "Bills in trouble after latest injury news ahead of Packers matchup in Week 14",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:50:24.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLFIRSTTD-26DEC13BUFGB",
+   "title": "Bills at Packers: Final injury reports for both teams",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:45:25.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLFIRSTTD-26DEC13BUFGB",
+   "title": "Packers Wire staff predictions: Week 14 vs. Bills",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:27:09.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLFIRSTTD-26DEC13BUFGB",
+   "title": "Bills get unfortunate news on Greg Rousseau for primetime game vs. Packers",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T19:07:35.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLFIRSTTD-26DEC13BUFGB",
+   "title": "Bills to be without star pass rusher for game vs. Packers",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T18:14:51.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLFIRSTTD-26DEC13BUFGB",
+   "title": "Packers – Bills Injury Report: Greg Rousseau misses another practice",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-10T23:17:56.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLFIRSTTD-26DEC13BUFGB",
+   "title": "Bills vs. Packers injury update: Buffalo star pass rusher misses practice with knee injury",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T23:38:39.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLFIRSTTD-26DEC13BUFGB",
+   "title": "Bills-Packers injury report: All eyes on Greg Rousseau as Week 14 practices begin",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T22:47:06.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLFIRSTTD-26DEC13BUFGB",
+   "title": "Examining biggest Packers tendencies before Week 14’s game vs. Bills",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T14:10:18.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLFIRSTTD-26DEC13BUFGB",
+   "title": "Bills vs. Packers weather forecast: Will snow affect Sunday's game?",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T09:12:11.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNHLGAME-26DEC13ANATOR",
+   "title": "Maple Leafs in action against the Ducks after overtime win",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T09:10:24.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1HTOTAL-26DEC13BUFGB",
+   "title": "Bills in trouble after latest injury news ahead of Packers matchup in Week 14",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:50:24.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1HTOTAL-26DEC13BUFGB",
+   "title": "Bills at Packers: Final injury reports for both teams",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:45:25.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1HTOTAL-26DEC13BUFGB",
+   "title": "Packers Wire staff predictions: Week 14 vs. Bills",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:27:09.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1HTOTAL-26DEC13BUFGB",
+   "title": "Bills get unfortunate news on Greg Rousseau for primetime game vs. Packers",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T19:07:35.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1HTOTAL-26DEC13BUFGB",
+   "title": "Bills to be without star pass rusher for game vs. Packers",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T18:14:51.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1HTOTAL-26DEC13BUFGB",
+   "title": "Packers – Bills Injury Report: Greg Rousseau misses another practice",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-10T23:17:56.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1HTOTAL-26DEC13BUFGB",
+   "title": "Bills vs. Packers injury update: Buffalo star pass rusher misses practice with knee injury",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T23:38:39.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1HTOTAL-26DEC13BUFGB",
+   "title": "Bills-Packers injury report: All eyes on Greg Rousseau as Week 14 practices begin",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T22:47:06.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1HTOTAL-26DEC13BUFGB",
+   "title": "Examining biggest Packers tendencies before Week 14’s game vs. Bills",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T14:10:18.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1HTOTAL-26DEC13BUFGB",
+   "title": "Bills vs. Packers weather forecast: Will snow affect Sunday's game?",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T09:12:11.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXBTCD-26DEC1417",
+   "title": "Bitcoin cryptographer says moving to new signature cryptography ‘has to be Bitcoin’s top priority’",
+   "outlet": "The Block",
+   "at": "2026-12-12T21:12:07.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "not about the price (\"top priority\" read as a price word)"
+  },
+  {
+   "card": "kalshi|KXBTCD-26DEC1417",
+   "title": "TD Cowen cuts year-end 2027 bitcoin forecast to $104,000, lowers crypto treasury stock targets after quantum selloff",
+   "outlet": "The Block",
+   "at": "2026-12-11T15:39:24.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXBTCD-26DEC1417",
+   "title": "Bitcoin drops nearly 5% to $46,700 as AI fears hammer Asian tech stocks",
+   "outlet": "CoinDesk",
+   "at": "2026-12-11T05:50:37.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXBTCD-26DEC1417",
+   "title": "Live updates: Bitcoin slips under $48,000 as traders brace for CPI after Fed hike",
+   "outlet": "CoinDesk",
+   "at": "2026-12-10T09:52:39.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "too old for a one-day price question (3+ days before its day)"
+  },
+  {
+   "card": "kalshi|KXBTCD-26DEC1417",
+   "title": "Will Bitcoin Retest $40,000? 2018 Bear Market Echoes Say 'Maybe'",
+   "outlet": "Benzinga",
+   "at": "2026-12-11T20:11:05.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXBTCD-26DEC1417",
+   "title": "Bitcoin long liquidations near $10 billion in Q4, dormant BTC whale moves $28 million after 15 years, and more",
+   "outlet": "The Block",
+   "at": "2026-12-11T05:35:00.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXBTCD-26DEC1417",
+   "title": "Bitcoin long liquidations near $10 billion in Q4, second-highest on record",
+   "outlet": "The Block",
+   "at": "2026-12-10T18:57:02.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "too old for a one-day price question (3+ days before its day)"
+  },
+  {
+   "card": "kalshi|KXBTCD-26DEC1417",
+   "title": "Bitwise CIO sees path to new crypto highs as bitcoin Christmas crash bets fall",
+   "outlet": "The Block",
+   "at": "2026-12-10T15:01:13.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "too old for a one-day price question (3+ days before its day)"
+  },
+  {
+   "card": "kalshi|KXBTCD-26DEC1417",
+   "title": "Bitcoin falls back to $49,000 ahead of U.S. CPI inflation report",
+   "outlet": "CoinDesk",
+   "at": "2026-12-10T04:48:57.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "too old for a one-day price question (3+ days before its day)"
+  },
+  {
+   "card": "kalshi|KXBTCD-26DEC1417",
+   "title": "CryptoQuant says bitcoin’s price outlook depends on progress toward quantum resistance",
+   "outlet": "The Block",
+   "at": "2026-12-09T19:41:09.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "too old for a one-day price question (3+ days before its day)"
+  },
+  {
+   "card": "kalshi|KXBTCD-26DEC1417",
+   "title": "Live updates: Bitcoin challenges $50,000 ahead of Fed rate hike",
+   "outlet": "CoinDesk",
+   "at": "2026-12-09T13:02:02.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "too old for a one-day price question (3+ days before its day)"
+  },
+  {
+   "card": "kalshi|KXBTCD-26DEC1417",
+   "title": "Fed is about to make a big mistake, experts say. Bitcoin tops $48,000",
+   "outlet": "CoinDesk",
+   "at": "2026-12-09T10:19:09.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "too old for a one-day price question (3+ days before its day)"
+  },
+  {
+   "card": "kalshi|KXBTCD-26DEC1417",
+   "title": "GameStop empties bitcoin treasury, selling 3,858 BTC at $85,200 per coin",
+   "outlet": "The Block",
+   "at": "2026-12-09T04:14:28.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "a company's coin sale, not the coin's price"
+  },
+  {
+   "card": "kalshi|KXBTCD-26DEC1417",
+   "title": "Live updates: Bitcoin holding near $47,000 as quantum upgrade proposal gets debated",
+   "outlet": "CoinDesk",
+   "at": "2026-12-08T12:44:07.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "too old for a one-day price question (3+ days before its day)"
+  },
+  {
+   "card": "kalshi|KXBTCD-26DEC1417",
+   "title": "Bitcoin crash prompted four firms to sell or hand over 1,100 BTC to repay loans",
+   "outlet": "CoinDesk",
+   "at": "2026-12-08T05:21:11.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "too old for a one-day price question (3+ days before its day)"
+  },
+  {
+   "card": "kalshi|KXBTCD-26DEC1417",
+   "title": "Bitcoin’s price crash may be nearing bottom as it drops through key Fibonacci level",
+   "outlet": "CoinDesk",
+   "at": "2026-12-07T12:27:04.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "too old for a one-day price question (3+ days before its day)"
+  },
+  {
+   "card": "kalshi|KXBTCD-26DEC1417",
+   "title": "Bitcoin jumps 2% after steepest weekly slide since Three Arrows' collapse",
+   "outlet": "CoinDesk",
+   "at": "2026-12-07T05:27:16.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "too old for a one-day price question (3+ days before its day)"
+  },
+  {
+   "card": "kalshi|KXBTCD-26DEC1417",
+   "title": "Peak fear: Bitcoin VIX surged way past its peak during the FTX collapse",
+   "outlet": "CoinDesk",
+   "at": "2026-12-06T16:31:23.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "too old for a one-day price question (3+ days before its day)"
+  },
+  {
+   "card": "kalshi|KXBTCD-26DEC1417",
+   "title": "Bitcoin rebounds as OpenAI, Anthropic downplay encryption threat",
+   "outlet": "CoinDesk",
+   "at": "2026-12-05T17:56:00.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "too old for a one-day price question (3+ days before its day)"
+  },
+  {
+   "card": "kalshi|KXBTCD-26DEC1417",
+   "title": "StanChart slashes bitcoin price targets, Metaplanet could sell $320 million of its BTC, and more",
+   "outlet": "The Block",
+   "at": "2026-12-05T04:31:00.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "too old for a one-day price question (3+ days before its day)"
+  },
+  {
+   "card": "polymarket|1523642",
+   "title": "Bitcoin cryptographer says moving to new signature cryptography ‘has to be Bitcoin’s top priority’",
+   "outlet": "The Block",
+   "at": "2026-12-12T21:12:07.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "not about the price (\"top priority\" read as a price word)"
+  },
+  {
+   "card": "polymarket|1523642",
+   "title": "TD Cowen cuts year-end 2027 bitcoin forecast to $104,000, lowers crypto treasury stock targets after quantum selloff",
+   "outlet": "The Block",
+   "at": "2026-12-11T15:39:24.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|1523642",
+   "title": "Bitcoin drops nearly 5% to $46,700 as AI fears hammer Asian tech stocks",
+   "outlet": "CoinDesk",
+   "at": "2026-12-11T05:50:37.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|1523642",
+   "title": "Live updates: Bitcoin slips under $48,000 as traders brace for CPI after Fed hike",
+   "outlet": "CoinDesk",
+   "at": "2026-12-10T09:52:39.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "too old for a one-day price question (3+ days before its day)"
+  },
+  {
+   "card": "polymarket|1523642",
+   "title": "Will Bitcoin Retest $40,000? 2018 Bear Market Echoes Say 'Maybe'",
+   "outlet": "Benzinga",
+   "at": "2026-12-11T20:11:05.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|1523642",
+   "title": "Bitcoin long liquidations near $10 billion in Q4, dormant BTC whale moves $28 million after 15 years, and more",
+   "outlet": "The Block",
+   "at": "2026-12-11T05:35:00.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|1523642",
+   "title": "Bitcoin long liquidations near $10 billion in Q4, second-highest on record",
+   "outlet": "The Block",
+   "at": "2026-12-10T18:57:02.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "too old for a one-day price question (3+ days before its day)"
+  },
+  {
+   "card": "polymarket|1523642",
+   "title": "Bitwise CIO sees path to new crypto highs as bitcoin Christmas crash bets fall",
+   "outlet": "The Block",
+   "at": "2026-12-10T15:01:13.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "too old for a one-day price question (3+ days before its day)"
+  },
+  {
+   "card": "polymarket|1523642",
+   "title": "Bitcoin falls back to $49,000 ahead of U.S. CPI inflation report",
+   "outlet": "CoinDesk",
+   "at": "2026-12-10T04:48:57.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "too old for a one-day price question (3+ days before its day)"
+  },
+  {
+   "card": "polymarket|1523642",
+   "title": "CryptoQuant says bitcoin’s price outlook depends on progress toward quantum resistance",
+   "outlet": "The Block",
+   "at": "2026-12-09T19:41:09.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "too old for a one-day price question (3+ days before its day)"
+  },
+  {
+   "card": "polymarket|1523642",
+   "title": "Live updates: Bitcoin challenges $50,000 ahead of Fed rate hike",
+   "outlet": "CoinDesk",
+   "at": "2026-12-09T13:02:02.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "too old for a one-day price question (3+ days before its day)"
+  },
+  {
+   "card": "polymarket|1523642",
+   "title": "Fed is about to make a big mistake, experts say. Bitcoin tops $48,000",
+   "outlet": "CoinDesk",
+   "at": "2026-12-09T10:19:09.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "too old for a one-day price question (3+ days before its day)"
+  },
+  {
+   "card": "polymarket|1523642",
+   "title": "GameStop empties bitcoin treasury, selling 3,858 BTC at $85,200 per coin",
+   "outlet": "The Block",
+   "at": "2026-12-09T04:14:28.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "a company's coin sale, not the coin's price"
+  },
+  {
+   "card": "polymarket|1523642",
+   "title": "Live updates: Bitcoin holding near $47,000 as quantum upgrade proposal gets debated",
+   "outlet": "CoinDesk",
+   "at": "2026-12-08T12:44:07.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "too old for a one-day price question (3+ days before its day)"
+  },
+  {
+   "card": "polymarket|1523642",
+   "title": "Bitcoin crash prompted four firms to sell or hand over 1,100 BTC to repay loans",
+   "outlet": "CoinDesk",
+   "at": "2026-12-08T05:21:11.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "too old for a one-day price question (3+ days before its day)"
+  },
+  {
+   "card": "polymarket|1523642",
+   "title": "Bitcoin’s price crash may be nearing bottom as it drops through key Fibonacci level",
+   "outlet": "CoinDesk",
+   "at": "2026-12-07T12:27:04.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "too old for a one-day price question (3+ days before its day)"
+  },
+  {
+   "card": "polymarket|1523642",
+   "title": "Bitcoin jumps 2% after steepest weekly slide since Three Arrows' collapse",
+   "outlet": "CoinDesk",
+   "at": "2026-12-07T05:27:16.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "too old for a one-day price question (3+ days before its day)"
+  },
+  {
+   "card": "polymarket|1523642",
+   "title": "Peak fear: Bitcoin VIX surged way past its peak during the FTX collapse",
+   "outlet": "CoinDesk",
+   "at": "2026-12-06T16:31:23.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "too old for a one-day price question (3+ days before its day)"
+  },
+  {
+   "card": "polymarket|1523642",
+   "title": "Bitcoin rebounds as OpenAI, Anthropic downplay encryption threat",
+   "outlet": "CoinDesk",
+   "at": "2026-12-05T17:56:00.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "too old for a one-day price question (3+ days before its day)"
+  },
+  {
+   "card": "polymarket|1523642",
+   "title": "StanChart slashes bitcoin price targets, Metaplanet could sell $320 million of its BTC, and more",
+   "outlet": "The Block",
+   "at": "2026-12-05T04:31:00.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "too old for a one-day price question (3+ days before its day)"
+  },
+  {
+   "card": "kalshi|KXNFL1H-26DEC13BUFGB",
+   "title": "Bills in trouble after latest injury news ahead of Packers matchup in Week 14",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:50:24.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1H-26DEC13BUFGB",
+   "title": "Bills at Packers: Final injury reports for both teams",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:45:25.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1H-26DEC13BUFGB",
+   "title": "Packers Wire staff predictions: Week 14 vs. Bills",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:27:09.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1H-26DEC13BUFGB",
+   "title": "Bills get unfortunate news on Greg Rousseau for primetime game vs. Packers",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T19:07:35.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1H-26DEC13BUFGB",
+   "title": "Bills to be without star pass rusher for game vs. Packers",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T18:14:51.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1H-26DEC13BUFGB",
+   "title": "Packers – Bills Injury Report: Greg Rousseau misses another practice",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-10T23:17:56.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1H-26DEC13BUFGB",
+   "title": "Bills vs. Packers injury update: Buffalo star pass rusher misses practice with knee injury",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T23:38:39.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1H-26DEC13BUFGB",
+   "title": "Bills-Packers injury report: All eyes on Greg Rousseau as Week 14 practices begin",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T22:47:06.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1H-26DEC13BUFGB",
+   "title": "Examining biggest Packers tendencies before Week 14’s game vs. Bills",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T14:10:18.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1H-26DEC13BUFGB",
+   "title": "Bills vs. Packers weather forecast: Will snow affect Sunday's game?",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T09:12:11.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLPASSYDS-26DEC13BUFGB",
+   "title": "Bills in trouble after latest injury news ahead of Packers matchup in Week 14",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:50:24.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLPASSYDS-26DEC13BUFGB",
+   "title": "Bills at Packers: Final injury reports for both teams",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:45:25.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLPASSYDS-26DEC13BUFGB",
+   "title": "Packers Wire staff predictions: Week 14 vs. Bills",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:27:09.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLPASSYDS-26DEC13BUFGB",
+   "title": "Bills get unfortunate news on Greg Rousseau for primetime game vs. Packers",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T19:07:35.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLPASSYDS-26DEC13BUFGB",
+   "title": "Bills to be without star pass rusher for game vs. Packers",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T18:14:51.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLPASSYDS-26DEC13BUFGB",
+   "title": "Packers – Bills Injury Report: Greg Rousseau misses another practice",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-10T23:17:56.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLPASSYDS-26DEC13BUFGB",
+   "title": "Bills vs. Packers injury update: Buffalo star pass rusher misses practice with knee injury",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T23:38:39.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLPASSYDS-26DEC13BUFGB",
+   "title": "Bills-Packers injury report: All eyes on Greg Rousseau as Week 14 practices begin",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T22:47:06.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLPASSYDS-26DEC13BUFGB",
+   "title": "Examining biggest Packers tendencies before Week 14’s game vs. Bills",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T14:10:18.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLPASSYDS-26DEC13BUFGB",
+   "title": "Bills vs. Packers weather forecast: Will snow affect Sunday's game?",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T09:12:11.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLTEAMTOTAL-26DEC13BUFGB",
+   "title": "Bills in trouble after latest injury news ahead of Packers matchup in Week 14",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:50:24.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLTEAMTOTAL-26DEC13BUFGB",
+   "title": "Bills at Packers: Final injury reports for both teams",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:45:25.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLTEAMTOTAL-26DEC13BUFGB",
+   "title": "Packers Wire staff predictions: Week 14 vs. Bills",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:27:09.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLTEAMTOTAL-26DEC13BUFGB",
+   "title": "Bills get unfortunate news on Greg Rousseau for primetime game vs. Packers",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T19:07:35.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLTEAMTOTAL-26DEC13BUFGB",
+   "title": "Bills to be without star pass rusher for game vs. Packers",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T18:14:51.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLTEAMTOTAL-26DEC13BUFGB",
+   "title": "Packers – Bills Injury Report: Greg Rousseau misses another practice",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-10T23:17:56.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLTEAMTOTAL-26DEC13BUFGB",
+   "title": "Bills vs. Packers injury update: Buffalo star pass rusher misses practice with knee injury",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T23:38:39.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLTEAMTOTAL-26DEC13BUFGB",
+   "title": "Bills-Packers injury report: All eyes on Greg Rousseau as Week 14 practices begin",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T22:47:06.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLTEAMTOTAL-26DEC13BUFGB",
+   "title": "Examining biggest Packers tendencies before Week 14’s game vs. Bills",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T14:10:18.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLTEAMTOTAL-26DEC13BUFGB",
+   "title": "Bills vs. Packers weather forecast: Will snow affect Sunday's game?",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T09:12:11.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNCAAMBSPREAD-26DEC13UCLAWASH",
+   "title": "Where to watch Washington vs. UCLA today: Time, TV channel",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T13:01:14.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|202857",
+   "title": "Bears 29, Dolphins 23: Bears hold onto division lead after ugly, nail-biting win",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T21:43:39.000Z",
+   "kind": "season",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|202857",
+   "title": "Where the Broncos stand in the AFC playoff picture right now",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T21:43:35.000Z",
+   "kind": "season",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|202857",
+   "title": "How the Bills can clinch a playoff spot in Week 14",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T14:44:04.000Z",
+   "kind": "season",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|202857",
+   "title": "How the 49ers can clinch the NFC West in Week 14 vs. Rams",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T14:44:03.000Z",
+   "kind": "season",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|202857",
+   "title": "Why a 49ers win vs Rams is so crucial: Niners playoff scenarios",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T13:01:17.000Z",
+   "kind": "season",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|202857",
+   "title": "Bills playoff picture: How Buffalo can clinch a playoff berth in Week 14",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T09:02:05.000Z",
+   "kind": "season",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|202857",
+   "title": "Bears DT Jeffery Simmons Focused on Super Bowl Amid DPOY Push",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T01:06:16.000Z",
+   "kind": "season",
+   "relevant": 0,
+   "pattern": "season story not about the title or the playoffs (award push, a feud)"
+  },
+  {
+   "card": "polymarket|202857",
+   "title": "How Bills can clinch a playoff berth in Week 14 with help from two teams",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T19:52:19.000Z",
+   "kind": "season",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLPASSTDS-26DEC13BUFGB",
+   "title": "Bills in trouble after latest injury news ahead of Packers matchup in Week 14",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:50:24.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLPASSTDS-26DEC13BUFGB",
+   "title": "Bills at Packers: Final injury reports for both teams",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:45:25.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLPASSTDS-26DEC13BUFGB",
+   "title": "Packers Wire staff predictions: Week 14 vs. Bills",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:27:09.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLPASSTDS-26DEC13BUFGB",
+   "title": "Bills get unfortunate news on Greg Rousseau for primetime game vs. Packers",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T19:07:35.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLPASSTDS-26DEC13BUFGB",
+   "title": "Bills to be without star pass rusher for game vs. Packers",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T18:14:51.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLPASSTDS-26DEC13BUFGB",
+   "title": "Packers – Bills Injury Report: Greg Rousseau misses another practice",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-10T23:17:56.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLPASSTDS-26DEC13BUFGB",
+   "title": "Bills vs. Packers injury update: Buffalo star pass rusher misses practice with knee injury",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T23:38:39.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLPASSTDS-26DEC13BUFGB",
+   "title": "Bills-Packers injury report: All eyes on Greg Rousseau as Week 14 practices begin",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T22:47:06.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLPASSTDS-26DEC13BUFGB",
+   "title": "Examining biggest Packers tendencies before Week 14’s game vs. Bills",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T14:10:18.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLPASSTDS-26DEC13BUFGB",
+   "title": "Bills vs. Packers weather forecast: Will snow affect Sunday's game?",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T09:12:11.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLGAME-26DEC14PITJAC",
+   "title": "NFL weather report for Week 14: Heavy rain impacts Jaguars, Steelers on MNF",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T14:46:03.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLGAME-26DEC14PITJAC",
+   "title": "Jaguars wearing throwback uniforms for Monday Night game v. Steelers",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T12:17:44.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNCAAMBTOTAL-26DEC13UCLAWASH",
+   "title": "Where to watch Washington vs. UCLA today: Time, TV channel",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T13:01:14.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNCAAMB1HSPREAD-26DEC13UCLAWASH",
+   "title": "Where to watch Washington vs. UCLA today: Time, TV channel",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T13:01:14.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNBA-27",
+   "title": "Celtics Expose Spurs’ Guard Woes In NBA Cup Final",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T18:23:28.000Z",
+   "kind": "season",
+   "relevant": 0,
+   "pattern": "other competition (NBA Cup) on the NBA title question"
+  },
+  {
+   "card": "kalshi|KXNBA-27",
+   "title": "Spurs stars Wembanyama, Harper questionable for NBA Cup final against Celtics",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-10T18:46:09.000Z",
+   "kind": "season",
+   "relevant": 0,
+   "pattern": "other competition (NBA Cup) on the NBA title question"
+  },
+  {
+   "card": "kalshi|KXNBA-27",
+   "title": "Tatum makes season-high 7 3s as the Celtics beat the Hawks to reach the NBA Cup final",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T06:06:06.000Z",
+   "kind": "season",
+   "relevant": 0,
+   "pattern": "other competition (NBA Cup) on the NBA title question"
+  },
+  {
+   "card": "kalshi|KXNBA-27",
+   "title": "Wembanyama, Tatum set up Spurs-Celtics NBA Cup final showdown",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T06:00:42.000Z",
+   "kind": "season",
+   "relevant": 0,
+   "pattern": "other competition (NBA Cup) on the NBA title question"
+  },
+  {
+   "card": "kalshi|KXNBA-27",
+   "title": "Spurs injuries continue to mount as they lose another NBA Cup final",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T05:19:51.000Z",
+   "kind": "season",
+   "relevant": 0,
+   "pattern": "other competition (NBA Cup) on the NBA title question"
+  },
+  {
+   "card": "kalshi|KXNBA-27",
+   "title": "Celtics' Mike Conley pinpoints team's identity ahead of NBA Cup final",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T18:26:42.000Z",
+   "kind": "season",
+   "relevant": 0,
+   "pattern": "other competition (NBA Cup) on the NBA title question"
+  },
+  {
+   "card": "kalshi|KXNBA-27",
+   "title": "‘Don’t Have the Fundamentals,’ ‘They Shoot Erratic Shots’ — 3-Time NBA All-Star Pokes Holes in Luka Dončić, Lakers’ Title Contender Case",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-10T05:20:37.000Z",
+   "kind": "season",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNBA-27",
+   "title": "The Boston Celtics are going to the NBA Cup Final",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T22:40:54.000Z",
+   "kind": "season",
+   "relevant": 0,
+   "pattern": "other competition (NBA Cup) on the NBA title question"
+  },
+  {
+   "card": "kalshi|KXNBA-27",
+   "title": "Wemby seeks first NBA title as Spurs face Boston in Cup final",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T19:45:26.000Z",
+   "kind": "season",
+   "relevant": 0,
+   "pattern": "other competition (NBA Cup) on the NBA title question"
+  },
+  {
+   "card": "kalshi|KXNBA-27",
+   "title": "Celtics Find Another Gear, Punch Ticket to NBA Cup Final",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T14:14:42.000Z",
+   "kind": "season",
+   "relevant": 0,
+   "pattern": "other competition (NBA Cup) on the NBA title question"
+  },
+  {
+   "card": "kalshi|KXNHLTOTAL-26DEC13ANATOR",
+   "title": "Maple Leafs in action against the Ducks after overtime win",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T09:10:24.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLREC-26DEC13BUFGB",
+   "title": "Bills in trouble after latest injury news ahead of Packers matchup in Week 14",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:50:24.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLREC-26DEC13BUFGB",
+   "title": "Bills at Packers: Final injury reports for both teams",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:45:25.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLREC-26DEC13BUFGB",
+   "title": "Packers Wire staff predictions: Week 14 vs. Bills",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:27:09.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLREC-26DEC13BUFGB",
+   "title": "Bills get unfortunate news on Greg Rousseau for primetime game vs. Packers",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T19:07:35.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLREC-26DEC13BUFGB",
+   "title": "Bills to be without star pass rusher for game vs. Packers",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T18:14:51.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLREC-26DEC13BUFGB",
+   "title": "Packers – Bills Injury Report: Greg Rousseau misses another practice",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-10T23:17:56.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLREC-26DEC13BUFGB",
+   "title": "Bills vs. Packers injury update: Buffalo star pass rusher misses practice with knee injury",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T23:38:39.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLREC-26DEC13BUFGB",
+   "title": "Bills-Packers injury report: All eyes on Greg Rousseau as Week 14 practices begin",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T22:47:06.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLREC-26DEC13BUFGB",
+   "title": "Examining biggest Packers tendencies before Week 14’s game vs. Bills",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T14:10:18.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFLREC-26DEC13BUFGB",
+   "title": "Bills vs. Packers weather forecast: Will snow affect Sunday's game?",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T09:12:11.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1QSPREAD-26DEC13BUFGB",
+   "title": "Bills in trouble after latest injury news ahead of Packers matchup in Week 14",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:50:24.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1QSPREAD-26DEC13BUFGB",
+   "title": "Bills at Packers: Final injury reports for both teams",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:45:25.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1QSPREAD-26DEC13BUFGB",
+   "title": "Packers Wire staff predictions: Week 14 vs. Bills",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:27:09.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1QSPREAD-26DEC13BUFGB",
+   "title": "Bills get unfortunate news on Greg Rousseau for primetime game vs. Packers",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T19:07:35.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1QSPREAD-26DEC13BUFGB",
+   "title": "Bills to be without star pass rusher for game vs. Packers",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T18:14:51.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1QSPREAD-26DEC13BUFGB",
+   "title": "Packers – Bills Injury Report: Greg Rousseau misses another practice",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-10T23:17:56.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1QSPREAD-26DEC13BUFGB",
+   "title": "Bills vs. Packers injury update: Buffalo star pass rusher misses practice with knee injury",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T23:38:39.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1QSPREAD-26DEC13BUFGB",
+   "title": "Bills-Packers injury report: All eyes on Greg Rousseau as Week 14 practices begin",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T22:47:06.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1QSPREAD-26DEC13BUFGB",
+   "title": "Examining biggest Packers tendencies before Week 14’s game vs. Bills",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T14:10:18.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1QSPREAD-26DEC13BUFGB",
+   "title": "Bills vs. Packers weather forecast: Will snow affect Sunday's game?",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T09:12:11.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|1523640",
+   "title": "Bitcoin, ether walk back gains as Fed raises rates despite Trump demands for cuts",
+   "outlet": "The Block",
+   "at": "2026-12-09T20:23:39.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "too old for a one-day price question (3+ days before its day)"
+  },
+  {
+   "card": "polymarket|1523640",
+   "title": "Bitcoin Tops $50,000 as ETH, XRP Rally Ahead of Expected Fed Rate Hike",
+   "outlet": "Benzinga",
+   "at": "2026-12-09T16:09:21.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "too old for a one-day price question (3+ days before its day)"
+  },
+  {
+   "card": "kalshi|KXMARMAD-27",
+   "title": "Kentucky Volleyball sweeps Purdue and now faces Wisconsin in a Final Four rematch",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T01:08:20.000Z",
+   "kind": "season",
+   "relevant": 0,
+   "pattern": "another sport (volleyball, football) on a basketball question"
+  },
+  {
+   "card": "kalshi|KXMARMAD-27",
+   "title": "Kentucky volleyball ends stellar season in NCAA Tournament Elite 8",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T21:38:36.000Z",
+   "kind": "season",
+   "relevant": 0,
+   "pattern": "another sport (volleyball, football) on a basketball question"
+  },
+  {
+   "card": "kalshi|KXMARMAD-27",
+   "title": "No. 2 Wisconsin volleyball vs. Kentucky: Live NCAA Tournament updates",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T16:15:30.000Z",
+   "kind": "season",
+   "relevant": 0,
+   "pattern": "another sport (volleyball, football) on a basketball question"
+  },
+  {
+   "card": "kalshi|KXMARMAD-27",
+   "title": "Vanderbilt Can End A 28-Year SEC National Championship Drought",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T08:00:00.000Z",
+   "kind": "season",
+   "relevant": 0,
+   "pattern": "another sport (volleyball, football) on a basketball question"
+  },
+  {
+   "card": "kalshi|KXMARMAD-27",
+   "title": "Nebraska volleyball's NCAA Tournament run gets Jonas Brothers twist",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T16:06:56.000Z",
+   "kind": "season",
+   "relevant": 0,
+   "pattern": "another sport (volleyball, football) on a basketball question"
+  },
+  {
+   "card": "kalshi|KXNCAAMB1HTOTAL-26DEC13UCLAWASH",
+   "title": "Where to watch Washington vs. UCLA today: Time, TV channel",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T13:01:14.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNCAAF-27",
+   "title": "Indiana's CFP opener at BYU comes with a painful reminder for Josh Hoover",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T14:49:26.000Z",
+   "kind": "season",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNCAAF-27",
+   "title": "Texas, Florida mayors bet dinner on Texas Tech-Miami CFP game",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-10T16:19:17.000Z",
+   "kind": "season",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNCAAF-27",
+   "title": "Everything Texas Tech football fans need to know about CFP game vs Miami",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-10T09:05:24.000Z",
+   "kind": "season",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNCAAF-27",
+   "title": "Indiana football tickets vs. BYU in College Football Playoff: Start time, where to watch, merch",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-10T09:04:33.000Z",
+   "kind": "season",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNCAAF-27",
+   "title": "Miami Hurricanes Get Telling $20 Million CFP News Before Texas Tech",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-10T05:10:14.000Z",
+   "kind": "season",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNCAAF-27",
+   "title": "Traveling to Miami vs Texas Tech CFP game? What fans need to know",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T11:06:07.000Z",
+   "kind": "season",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNCAAF-27",
+   "title": "“Wake Forest About To Get BELTED Even Worse in the Playoffs”: Ex-NFL LB Calls Out Demon Deacons for Not Letting Jake Dickert Coach in CFP",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T09:41:08.000Z",
+   "kind": "season",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNCAAF-27",
+   "title": "Wake Forest interim coach announced for College Football Playoff",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T19:00:51.000Z",
+   "kind": "season",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNCAAF-27",
+   "title": "Michigan releases statement on Wake Forest not allowing Jake Dickert to coach in CFP",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T19:00:28.000Z",
+   "kind": "season",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNCAAF-27",
+   "title": "The question of whether Jake Dickert will coach Wake Forest in the CFP just got messier",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T15:14:28.000Z",
+   "kind": "season",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNCAAF-27",
+   "title": "“Where is That Energy Today?”: Radio Host Demands Jake Dickert Get Same Backlash as Lane Kiffin For Leaving Wake Forest Ahead of CFP",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T10:17:20.000Z",
+   "kind": "season",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNCAAF-27",
+   "title": "We asked the 'Sultan of Sod' and BYU field conditions aren't reason for moving CFP game vs IU",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T10:08:46.000Z",
+   "kind": "season",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNCAAF-27",
+   "title": "Decision made regarding Jake Dickert’s status with Wake Forest for CFP",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-10T21:15:04.000Z",
+   "kind": "season",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNCAAF-27",
+   "title": "BYU apologizes to students after CFP ticket glitch led to honor code threat",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-10T04:51:03.000Z",
+   "kind": "season",
+   "relevant": 0,
+   "pattern": "about a school's students, not the contest"
+  },
+  {
+   "card": "kalshi|KXNCAAF-27",
+   "title": "‘Never Been Inside a Locker Room’ — Ex-Indiana HC Takes Aim at ESPN’s Paul Finebaum Over ‘Village Idiot’ Jab at Curt Cignetti After CFP Snub",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T04:36:11.000Z",
+   "kind": "season",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNCAAF-27",
+   "title": "‘Time to Evaluate All of It’ — Big Ten Commissioner Escalates Fight With CFP Committee by Calling for Review of Selection Process After Indiana Snub",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T04:35:03.000Z",
+   "kind": "season",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|89530",
+   "title": "XRP Drops 5% as Whale Deposits Decline: What Is Going On?",
+   "outlet": "Benzinga",
+   "at": "2026-12-11T15:06:36.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|89530",
+   "title": "Bitcoin Tops $50,000 as ETH, XRP Rally Ahead of Expected Fed Rate Hike",
+   "outlet": "Benzinga",
+   "at": "2026-12-09T16:09:21.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1HTEAMTOTAL-26DEC13BUFGB",
+   "title": "Bills in trouble after latest injury news ahead of Packers matchup in Week 14",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:50:24.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1HTEAMTOTAL-26DEC13BUFGB",
+   "title": "Bills at Packers: Final injury reports for both teams",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:45:25.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1HTEAMTOTAL-26DEC13BUFGB",
+   "title": "Packers Wire staff predictions: Week 14 vs. Bills",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:27:09.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1HTEAMTOTAL-26DEC13BUFGB",
+   "title": "Bills get unfortunate news on Greg Rousseau for primetime game vs. Packers",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T19:07:35.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1HTEAMTOTAL-26DEC13BUFGB",
+   "title": "Bills to be without star pass rusher for game vs. Packers",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T18:14:51.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1HTEAMTOTAL-26DEC13BUFGB",
+   "title": "Packers – Bills Injury Report: Greg Rousseau misses another practice",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-10T23:17:56.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1HTEAMTOTAL-26DEC13BUFGB",
+   "title": "Bills vs. Packers injury update: Buffalo star pass rusher misses practice with knee injury",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T23:38:39.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1HTEAMTOTAL-26DEC13BUFGB",
+   "title": "Bills-Packers injury report: All eyes on Greg Rousseau as Week 14 practices begin",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T22:47:06.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1HTEAMTOTAL-26DEC13BUFGB",
+   "title": "Examining biggest Packers tendencies before Week 14’s game vs. Bills",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T14:10:18.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1HTEAMTOTAL-26DEC13BUFGB",
+   "title": "Bills vs. Packers weather forecast: Will snow affect Sunday's game?",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T09:12:11.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|1488035",
+   "title": "Bitcoin, ether walk back gains as Fed raises rates despite Trump demands for cuts",
+   "outlet": "The Block",
+   "at": "2026-12-09T20:23:39.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|1488035",
+   "title": "Bitcoin Tops $50,000 as ETH, XRP Rally Ahead of Expected Fed Rate Hike",
+   "outlet": "Benzinga",
+   "at": "2026-12-09T16:09:21.000Z",
+   "kind": "asset-price",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1Q-26DEC13BUFGB",
+   "title": "Bills in trouble after latest injury news ahead of Packers matchup in Week 14",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:50:24.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1Q-26DEC13BUFGB",
+   "title": "Bills at Packers: Final injury reports for both teams",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:45:25.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1Q-26DEC13BUFGB",
+   "title": "Packers Wire staff predictions: Week 14 vs. Bills",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:27:09.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1Q-26DEC13BUFGB",
+   "title": "Bills get unfortunate news on Greg Rousseau for primetime game vs. Packers",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T19:07:35.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1Q-26DEC13BUFGB",
+   "title": "Bills to be without star pass rusher for game vs. Packers",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T18:14:51.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1Q-26DEC13BUFGB",
+   "title": "Packers – Bills Injury Report: Greg Rousseau misses another practice",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-10T23:17:56.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1Q-26DEC13BUFGB",
+   "title": "Bills vs. Packers injury update: Buffalo star pass rusher misses practice with knee injury",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T23:38:39.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1Q-26DEC13BUFGB",
+   "title": "Bills-Packers injury report: All eyes on Greg Rousseau as Week 14 practices begin",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T22:47:06.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1Q-26DEC13BUFGB",
+   "title": "Examining biggest Packers tendencies before Week 14’s game vs. Bills",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T14:10:18.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "kalshi|KXNFL1Q-26DEC13BUFGB",
+   "title": "Bills vs. Packers weather forecast: Will snow affect Sunday's game?",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T09:12:11.000Z",
+   "kind": "game",
+   "relevant": 1,
+   "pattern": ""
+  },
+  {
+   "card": "polymarket|1550347",
+   "title": "Bitcoin, ether walk back gains as Fed raises rates despite Trump demands for cuts",
+   "outlet": "The Block",
+   "at": "2026-12-09T20:23:39.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "too old for a one-day price question (3+ days before its day)"
+  },
+  {
+   "card": "polymarket|1550347",
+   "title": "Bitcoin Tops $50,000 as ETH, XRP Rally Ahead of Expected Fed Rate Hike",
+   "outlet": "Benzinga",
+   "at": "2026-12-09T16:09:21.000Z",
+   "kind": "asset-price",
+   "relevant": 0,
+   "pattern": "too old for a one-day price question (3+ days before its day)"
+  }
+ ]
+}
