@@ -312,8 +312,9 @@ export async function storyCounts(sql: Sql): Promise<Map<string, number>> {
 /** The decision page for one exchange (or both): opportunities, then the event cards a page at a time. Reads only. */
 export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now()): Promise<ValueBoard> {
   const venue = q.venue === "kalshi" || q.venue === "polymarket" ? q.venue : "both";
-  const { storedBoard } = await import("@/lib/bets-board.server");
-  const [s, rec, keptAll, lead] = await Promise.all([storedBoard(sql, now), valueRecord(sql), keptLocks(sql), leadLine(sql)]);
+  const { displayBoard } = await import("@/lib/bets-board.server");
+  // The event cards show the most traded bets' newer hot reads (betsnext2 stage E); display only.
+  const [s, rec, keptAll, lead] = await Promise.all([displayBoard(sql, now), valueRecord(sql), keptLocks(sql), leadLine(sql)]);
   // Only sets that lock in money whatever happens, with their times as instants (dataaudit M2, W3).
   const locks = provenLocks(keptAll);
   const rows = s.rows as CardBet[];

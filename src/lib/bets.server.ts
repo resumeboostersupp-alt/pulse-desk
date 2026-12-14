@@ -708,6 +708,46 @@ export async function runBetsGradeJob(sql: Sql, nowMs = Date.now()): Promise<Gra
   }
 }
 
+// ------------------------------------------------------------------ stage E: the most traded, re-read each window
+// (betsnext2 2026-12-14). Kalshi's list is too long for one collector pass, so a most-traded bet can show a quote hours
+// old. This job re-reads the HOT_PER_VENUE most traded open bets of each exchange through the page's own live reader
+// (liveQuotes: one request per 100 on each exchange, the same refusal rules and pacer) and writes the priced answers into
+// bet_snaps with src 'hot'. The stored list (bets) is left to the collector. It runs as the first step of bets-grade.yml,
+// before grading, so the two never ask an exchange at the same time, and only inside the database window. A market the
+// exchange answered as not trading is kept in the job's kv note (not as a snap: a snap without a price is no quote).
+
+/** The kv row the hot job writes after each call. */
+export const HOT_JOB_KEY = "bets-hot-job";
+
+export type HotJobRun = { ok: boolean; ran: boolean; note: string; ms: number; written?: number; shut?: number };
+
+export async function runBetsHotJob(sql: Sql, nowMs = Date.now()): Promise<HotJobRun> {
+  const t0 = Date.now();
+  const done = (ran: boolean, note: string, ok = true, extra: Partial<HotJobRun> = {}): HotJobRun => ({ ok, ran, note, ms: Date.now() - t0, ...extra });
+  if (!inGradeWindow(nowMs)) return done(false, "outside the database's write window (the first ten minutes of each half hour): nothing done");
+  const { HOT_PICK_SQL, hotSnapRows } = await import("@/lib/bets-board");
+  await loadRefusals(sql);
+  const pick = async (venue: string) => ((await sql.query(HOT_PICK_SQL, [venue])) as Array<{ id: unknown }>).map((r) => String(r.id));
+  const ids = { kalshi: await pick("kalshi"), polymarket: await pick("polymarket") };
+  if (!ids.kalshi.length && !ids.polymarket.length) return done(true, "no open traded bets stored: nothing asked");
+  const got = await liveQuotes(ids, Date.now() + 25_000);
+  await saveRefusals(sql);
+  await flushCounts(sql).catch(() => undefined);
+  const rows = hotSnapRows(got.quotes);
+  if (rows.length) {
+    await sql.query(
+      `insert into bet_snaps (venue, id, at, price, bid, ask, src)
+       select venue, id, now(), price, bid, ask, 'hot' from jsonb_to_recordset($1::jsonb) as x(venue text, id text, price float8, bid float8, ask float8)
+       on conflict do nothing`,
+      [JSON.stringify(rows)],
+    );
+  }
+  const by = (venue: string) => rows.filter((r) => r.venue === venue).length;
+  const note = `hot quotes: Kalshi ${by("kalshi")} of ${ids.kalshi.length}, Polymarket ${by("polymarket")} of ${ids.polymarket.length}${got.shut.length ? `; ${got.shut.length} answered as not trading` : ""}${got.refused ? "; an exchange refused a request" : ""}`;
+  await sql.query(`insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`, [HOT_JOB_KEY, JSON.stringify({ note, written: rows.length, asked: ids.kalshi.length + ids.polymarket.length, shut: got.shut.slice(0, 200), refused: got.refused })]);
+  return done(true, note, !got.refused, { written: rows.length, shut: got.shut.length });
+}
+
 /** Kalshi's fee on one contract bought at this price, rounded up to the cent as an order is (audit M12). */
 const orderFee = (price: number) => kalshiOrderFee(price, 1) ?? kalshiFee(price);
 

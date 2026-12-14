@@ -7,6 +7,9 @@ name: Bets grading
 # and finished before the Watch (collect.yml) starts at :07 and :37. The site asks the exchanges exactly as the
 # collector did (same batches, pace and refusal rules), never while the collector is grading, one call at a time.
 # The collector's own grade step runs only when this job has not graded for 65 minutes (the fallback).
+# First (betsnext2 stage E): one call that re-reads the 100 most traded open bets of each exchange (one request per
+# exchange) into bet_snaps, so the board and event cards show a quote at most half an hour old for them. It runs before
+# grading in this same job, so the two never ask an exchange at the same time.
 on:
   schedule:
     - cron: "2,32 * * * *"
@@ -24,6 +27,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
+      - name: Re-read the most traded bets (one call, inside the write window)
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          : > hot.txt
+          if [ $(( $(date -u +%M | sed 's/^0//') % 30 )) -lt 6 ]; then
+            code=$(curl -sS -o hot.json -w "%{http_code}" --max-time 45 -A "github-actions-bets-hot" \
+              -H "Authorization: Bearer $CRON_SECRET" \
+              "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=bets-hot" || echo 000)
+            echo "hot: HTTP $code"
+            head -c 600 hot.json 2>/dev/null; echo
+            echo "hot quotes (HTTP $code): $(jq -r '.note // "no note"' hot.json 2>/dev/null)" >> hot.txt
+          fi
       - name: Grade while the write window is open (up to 3 calls, done before :07)
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
@@ -48,6 +64,7 @@ jobs:
         run: |
           {
             echo "## Bets grading"
-            if [ ! -s notes.txt ]; then echo "No call was made: the job started outside the write window (minutes 0-5 and 30-35 UTC)."; exit 0; fi
+            if [ -s hot.txt ]; then sed 's/^/- /' hot.txt; fi
+            if [ ! -s notes.txt ]; then echo "No grading call was made: the job started outside the write window (minutes 0-5 and 30-35 UTC)."; exit 0; fi
             sed 's/^/- /' notes.txt
           } >> "$GITHUB_STEP_SUMMARY"

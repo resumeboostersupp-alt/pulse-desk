@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Kalshi and Polymarket: one card layout, the most traded re-read every half hour, and a halted game no longer leads the list",
+    changes: [
+      { kind: "feature", text: "Every bet row on the Kalshi, Polymarket and Both exchanges tabs (the question list, the market board and the event list) now gives the same facts in the same order and words: when it closes, or that it is past its close; what traded in the last day, with Kalshi contracts shown beside their rough dollar value; the exchange; and how old the price is. The day's move is written one way everywhere, and Polymarket's is named as Polymarket's own figure." },
+      { kind: "feature", text: "The Kalshi and Polymarket tabs open with a row of figures from the board already loaded: open markets, closing in 24 hours, on both exchanges, the biggest mover today, the most traded today and how old the stored list is." },
+      { kind: "data", text: "The 100 most traded open bets on each exchange are re-read at the start of every half hour, so the board and event cards show a price for them that is at most about half an hour old (Kalshi's list is too long to re-read whole each time). The stored list itself is unchanged, and the site's recorded tests keep reading it as before." },
+      { kind: "fix", text: "A question whose shown outcome the exchange says is not trading just now (a game paused in play, a market closed before the list was re-read) moves to the end of \"Every open question\" and says so, instead of leading \"Most traded\"." },
+      { kind: "fix", text: "When Kalshi cannot be read for a group of the event board (rates, jobs, fuel, games), the collector's note names the group instead of counting it as having no markets." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Data check, round 6: fund flows in millions, finished games at their pre-game price, and deal figures read more carefully",
     changes: [
       { kind: "fix", text: "Crypto: the US bitcoin fund flows tile wrote a dollar figure as millions (an outflow of $1.2 billion read as \"$1234000000M\"). It now reads \"−$1,234M\"." },

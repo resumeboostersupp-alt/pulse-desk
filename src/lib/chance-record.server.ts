@@ -94,9 +94,11 @@ async function exchangePairs(sql: Sql): Promise<{ pairs: BtcPair[]; leftOut: Rec
     if (!up) { leftOut["not an up question"]++; continue; }
     if (up.yes == null) { leftOut["no stored result"]++; continue; }
     const made = new Date(r.made).toISOString();
+    // Only the stored list's own snaps (src 'list'): the hot job's extra reads (betsnext2, migration 0126) came after
+    // this record was registered and are left out so its pairing reads the same stream as before.
     const [q] = await sql<{ price: number | null; bid: number | null; ask: number | null; gap: number }>`
       select price, bid, ask, abs(extract(epoch from (at - ${made}::timestamptz))) as gap from (
-        select at, price, bid, ask from bet_snaps where venue = 'kalshi' and id = ${up.id}
+        select at, price, bid, ask from bet_snaps where venue = 'kalshi' and id = ${up.id} and src = 'list'
         union all select at, null::float8 as price, bid, ask from bet_ticks where venue = 'kalshi' and id = ${up.id}
       ) s order by abs(extract(epoch from (at - ${made}::timestamptz))) limit 1`;
     const quote = q && Number(q.gap) <= 120 ? (q.bid != null && q.ask != null ? (Number(q.bid) + Number(q.ask)) / 2 : q.price != null ? Number(q.price) : null) : null;

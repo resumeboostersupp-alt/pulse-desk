@@ -665,3 +665,49 @@ export function historyPrices(json: unknown, step = 2, max = 84): number[] {
     .map((x) => x.p);
   return pts.filter((_, i) => i % step === 0 || i === pts.length - 1).slice(-max);
 }
+
+// ------------------------------------------------------------------ stage E: the most traded, re-read in each window
+// (betsnext2). Kalshi's list is too long for one collector pass, so a most-traded Kalshi bet can show a quote hours
+// old. The hot job (bets.server.ts runBetsHotJob, first step of bets-grade.yml) re-reads the most traded open bets of
+// each exchange through the page's own live reader and writes them into bet_snaps with src 'hot'. The stored list
+// (table bets) is NOT changed: registered recorders (bet_late, bet_view_marks) keep reading it as before. Only the
+// board and the event cards lay the newer read over the quote they show.
+
+/** How many of each exchange's most traded open bets the hot job re-reads: one request per exchange (100 to a request). */
+export const HOT_PER_VENUE = 100;
+/** The bets the hot job asks about, per exchange ($1): open, priced, traded today, most traded first. */
+export const HOT_PICK_SQL = `select id from bets where venue = $1 and price is not null and volume_day > 0 and (closes_at is null or closes_at > now()) and seen_at > now() - interval '12 hours' order by volume_day desc limit ${HOT_PER_VENUE}`;
+/** The newest hot read of each bet in the last 40 minutes (bet_snaps_at index); the board lays it over the stored quote. */
+export const HOT_READ_SQL = `select distinct on (venue, id) venue, id, at, price, bid, ask from bet_snaps where src = 'hot' and at > now() - interval '40 minutes' and price is not null order by venue, id, at desc`;
+
+export type HotQuote = { at: string; price: number | null; bid: number | null; ask: number | null };
+
+/** The live reader's answer as bet_snaps rows: priced quotes only, keyed venue|id with a known exchange. Pure. */
+export function hotSnapRows(quotes: Record<string, { price: number | null; bid: number | null; ask: number | null }>): Array<{ venue: string; id: string; price: number; bid: number | null; ask: number | null }> {
+  const out: Array<{ venue: string; id: string; price: number; bid: number | null; ask: number | null }> = [];
+  for (const [key, q] of Object.entries(quotes)) {
+    const bar = key.indexOf("|");
+    const venue = bar > 0 ? key.slice(0, bar) : "";
+    const id = bar > 0 ? key.slice(bar + 1) : "";
+    if ((venue !== "kalshi" && venue !== "polymarket") || !id || q?.price == null || !Number.isFinite(q.price)) continue;
+    out.push({ venue, id, price: q.price, bid: q.bid ?? null, ask: q.ask ?? null });
+  }
+  return out;
+}
+
+/**
+ * The rows with each bet's newer hot read laid over its stored quote: price, bid, ask and the read time move together
+ * (a half-new quote would be neither). A hot read older than the stored one, or with no price, changes nothing. Returns
+ * new objects for the changed rows only; the input is never edited. Pure.
+ */
+export function withHot<T extends { venue: string; id: string; price: number | null; bid: number | null; ask: number | null; seenAt: string | null }>(rows: T[], hot: ReadonlyMap<string, HotQuote>): T[] {
+  if (!hot.size) return rows;
+  return rows.map((r) => {
+    const h = hot.get(`${r.venue}|${r.id}`);
+    if (!h || h.price == null) return r;
+    const at = Date.parse(h.at);
+    const seen = r.seenAt ? Date.parse(r.seenAt) : NaN;
+    if (!Number.isFinite(at) || (Number.isFinite(seen) && at <= seen)) return r;
+    return { ...r, price: h.price, bid: h.bid, ask: h.ask, seenAt: new Date(at).toISOString() };
+  });
+}
