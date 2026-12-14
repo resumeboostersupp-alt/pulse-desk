@@ -223,13 +223,16 @@ export type Measures = {
   runway_months: number | null;
   interest_cover: number | null;
   debt_assets: number | null;
+  /** The newest filed share count by `day` and its date (for the tests' size cells, register size addendum). */
+  shares_out: number | null;
+  shares_at: string | null;
 };
 
 /** The measures at a filing whose period ends `end` (its report date; else the newest end on file), filed on `day`. */
 export function measuresAt(c: Compact, day: string, end?: string | null): Measures {
   const v = new View(c, day);
   const e = end ?? v.newestEnd("assets") ?? v.newestEnd("revenue");
-  const empty: Measures = { end: e, share_chg_12m: null, accruals: null, gross_prof: null, asset_growth: null, sue_xbrl: null, fscore: null, runway_months: null, interest_cover: null, debt_assets: null };
+  const empty: Measures = { end: e, share_chg_12m: null, accruals: null, gross_prof: null, asset_growth: null, sue_xbrl: null, fscore: null, runway_months: null, interest_cover: null, debt_assets: null, shares_out: null, shares_at: null };
   if (!e) return empty;
   const e1 = shiftMonths(e, -12);
   const assets = v.at("assets", e);
@@ -314,7 +317,8 @@ export function measuresAt(c: Compact, day: string, end?: string | null): Measur
   const interest = v.ttm("interest", e);
   const interest_cover = interest != null && interest > 0 ? ratio(v.ttm("opinc", e), interest) : null;
   const debt_assets = ratio(v.at("ltd", e), assets);
-  return { end: e, share_chg_12m, accruals, gross_prof, asset_growth, sue_xbrl, fscore, runway_months, interest_cover, debt_assets };
+  const dil = sharesNow ? null : v.quarter("dilShares", e);
+  return { end: e, share_chg_12m, accruals, gross_prof, asset_growth, sue_xbrl, fscore, runway_months, interest_cover, debt_assets, shares_out: sharesNow ? sharesNow[1] : dil, shares_at: sharesNow ? sharesNow[0] : dil != null ? e : null };
 }
 
 function newestMoment(v: View, name: string, notAfter: string): [string, number] | null {
