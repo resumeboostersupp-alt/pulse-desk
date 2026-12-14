@@ -659,7 +659,10 @@ export async function loadFlowView(sql: Sql): Promise<FlowView> {
   const own = get<{ status?: number; at?: string }>(OWN_REFUSAL_KEY);
   const today = get<TodayCache>(TODAY_KEY);
   const context = await flowContext(sql, today).catch(() => null);
-  return { today, quality: get<FlowQuality>(QUALITY_KEY), tally: get<FlowTallyView>(TALLY_KEY), refused: own?.at ? `${NASDAQ_HOST} refused this reader (${own.status ?? "?"}) on ${own.at.slice(0, 10)}` : null, rule: FLOW_RULE, context };
+  // dataaudit6 G5 (M32): the collector also stops on the other Nasdaq readers' refusals (nasdaqStop) and never writes
+  // its own key then, so the table kept the last pass's rows under "today" with no word of the stop.
+  const refused = own?.at ? `${NASDAQ_HOST} refused this reader (${own.status ?? "?"}) on ${own.at.slice(0, 10)}` : await nasdaqStop(sql, Date.now()).catch(() => null);
+  return { today, quality: get<FlowQuality>(QUALITY_KEY), tally: get<FlowTallyView>(TALLY_KEY), refused, rule: FLOW_RULE, context };
 }
 
 /** The table's context, from the store only: one read of the cards, the day's ranked prints, catalysts and two tallies. */

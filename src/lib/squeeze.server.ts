@@ -17,6 +17,7 @@
 // speak FTP through fetch, so no borrow reader exists. No other lender is tried.
 import type { Sql } from "./db.ts";
 import { nextSession, previousSession } from "./nyse-calendar.ts";
+import { nyTallyDay } from "./squeeze-day.ts";
 import { sessionsAway } from "./catalysts.ts";
 import { shortFive, type FinraDay } from "./cheap-breakout.ts";
 import type { BreakoutDigest } from "./cheap-breakout.ts";
@@ -651,7 +652,7 @@ export async function refreshV3Tally(sql: Sql, now: Date): Promise<V3Tally> {
     const o = r.outcome == null ? null : asJson<V3Outcome & { noPrice?: boolean }>(r.outcome);
     return { rec: asJson<V3Day>(r.detail), out: o && !o.noPrice ? o : null };
   });
-  const tally = v3Tally(days, now.toISOString().slice(0, 10));
+  const tally = v3Tally(days, nyTallyDay(now));
   await kvSet(sql, V3_TALLY_KEY, tally);
   return tally;
 }
@@ -662,7 +663,7 @@ export async function refreshV2Tally(sql: Sql, now: Date): Promise<V2Tally> {
     const o = r.outcome == null ? null : asJson<V2Outcome & { noPrice?: boolean }>(r.outcome);
     return { rec: asJson<V2Day>(r.detail), out: o && !o.noPrice ? o : null };
   });
-  const tally = v2Tally(days, now.toISOString().slice(0, 10));
+  const tally = v2Tally(days, nyTallyDay(now));
   await kvSet(sql, V2_TALLY_KEY, tally);
   return tally;
 }
@@ -673,7 +674,7 @@ export async function refreshTally(sql: Sql, now: Date): Promise<WatchTally> {
     const o = r.outcome == null ? null : asJson<WatchOutcome & { noPrice?: boolean }>(r.outcome);
     return { rec: asJson<WatchDay>(r.detail), out: o && !o.noPrice ? o : null };
   });
-  const tally = watchTally(days, now.toISOString().slice(0, 10));
+  const tally = watchTally(days, nyTallyDay(now));
   await kvSet(sql, TALLY_KEY, tally);
   return tally;
 }

@@ -21,6 +21,7 @@ import {
   fetchPage,
   FinraRefused,
   FINRA_SI_HOST,
+  markForeign,
   mergePage,
   nextDate,
   normSymbol,
@@ -195,6 +196,30 @@ export async function collectShortInterest(
 
 // ------------------------------------------------------------------ loaders
 
+/** SEC forms only a foreign private issuer files. */
+export const FOREIGN_FORMS = ["6-K", "6-K/A", "20-F", "20-F/A", "40-F", "40-F/A"];
+
+/**
+ * dataaudit6 G4 (M21): which of these symbols belong to a company that filed as a foreign issuer in the last two
+ * years (sec_filings, joined through the site's own security ids). An empty set when the stores cannot be read: the
+ * rows then carry no mark, and the section's own line still says what FINRA counts.
+ */
+export async function foreignFilers(sql: Sql, symbols: readonly string[]): Promise<Set<string>> {
+  const want = [...new Set(symbols.map(normSymbol))].filter(Boolean);
+  if (!want.length) return new Set();
+  try {
+    const rows = await sql<{ s: string }>`
+      select distinct upper(i.value) as s from security_ids i
+      join securities sc on sc.security_id = i.security_id
+      join sec_filings f on f.cik = sc.cik
+      where i.scheme = 'yahoo' and i.valid_to is null and upper(i.value) = any(${want}::text[])
+        and f.form = any(${FOREIGN_FORMS}::text[]) and f.filed > now() - interval '730 days'`;
+    return new Set(rows.map((r) => normSymbol(r.s)));
+  } catch {
+    return new Set();
+  }
+}
+
 /** The newest fully read date and the stored date just before it. */
 function shownDates(index: SiIndex): { shown: DateMeta | null; prior: DateMeta | null } {
   const done = index.dates.filter((d) => d.complete).sort((a, b) => (a.date < b.date ? 1 : -1));
@@ -219,6 +244,7 @@ export async function loadShortInterest(now: Date = new Date()): Promise<ShortIn
     const rows = (await readKv<DateRows>(sql, siDateKey(shown.date))) ?? {};
     const priorRows = prior ? await readKv<DateRows>(sql, siDateKey(prior.date)) : null;
     board = buildBoard(shown, rows, prior && priorRows ? { date: prior.date, rows: priorRows } : null, names);
+    board = markForeign(board, await foreignFilers(sql, [...board.highest, ...board.rises].map((r) => r.symbol)));
   }
   const open = index.dates.find((d) => !d.complete && (!shown || d.date > shown.date));
   return {

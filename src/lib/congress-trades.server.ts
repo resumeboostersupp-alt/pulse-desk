@@ -58,7 +58,7 @@ import {
 import { PdfLocked, extractPdfText, toLines } from "./pdf-text.ts";
 import { unzipEntry } from "./zip-entry.ts";
 import { newYorkNow, nextSession } from "./nyse-calendar.ts";
-import { onTodaysBasis, splitFactorAfter, type SplitEvent } from "./split-after.ts";
+import { onTodaysBasis, splitFactorAfter, tradeReadDay, type SplitEvent } from "./split-after.ts";
 import { FAST_DAYS, groupSums, median, memberSums, mostTraded, stockActivity, stockSums, type Cluster, type GroupSum, type MemberSum, type StockActivity, type StockSum } from "./congress-signals.ts";
 import { historyRecords, historySeats, type HistoryData, type HistoryRecord } from "./congress-history.ts";
 import { LEGAL_DAYS, WHO_ORDER, committeeShort, daysLate, emptySplit, whoChose, type Who, type WhoSplit } from "./congress-who.ts";
@@ -383,7 +383,7 @@ async function priceTrades(sql: Sql, sparkImpl: Spark | undefined, now: () => nu
       const sp = pd ? closeOn(spy, pd.day, true) : null;
       // SPY on the same day as the stock's trade-date close, so "against SPY since the trade" spans the same sessions.
       const st = pt ? closeOn(spy, pt.day) : null;
-      await sql`update congress_trades set px_trade = coalesce(px_trade, ${pt?.close ?? null}), spy_trade = coalesce(spy_trade, ${st && pt && st.day === pt.day ? st.close : null}), px_disclosed = coalesce(px_disclosed, ${pd?.close ?? null}), px_disclosed_day = coalesce(px_disclosed_day, ${pd?.day ?? null}), spy_disclosed = coalesce(spy_disclosed, ${sp && pd && sp.day === pd.day ? sp.close : null}), priced_at = now() where doc_id = ${r.doc_id} and n = ${r.n}`;
+      await sql`update congress_trades set px_trade = coalesce(px_trade, ${pt?.close ?? null}), spy_trade = coalesce(spy_trade, ${st && pt && st.day === pt.day ? st.close : null}), px_disclosed = coalesce(px_disclosed, ${pd?.close ?? null}), px_disclosed_day = coalesce(px_disclosed_day, ${pd?.day ?? null}), px_trade_at = case when px_trade is null and ${pt?.close ?? null}::float8 is not null then now() else px_trade_at end, px_disclosed_at = case when px_disclosed is null and ${pd?.close ?? null}::float8 is not null then now() else px_disclosed_at end, spy_disclosed = coalesce(spy_disclosed, ${sp && pd && sp.day === pd.day ? sp.close : null}), priced_at = now() where doc_id = ${r.doc_id} and n = ${r.n}`;
       if (pt || pd) priced++;
     }
   }
@@ -774,9 +774,9 @@ export async function buildViews(sql: Sql, now = Date.now()): Promise<Built> {
       sector: sec?.sec ?? null,
       industry: sec?.ind ?? null,
       tags,
-      pxTrade: onTodaysBasis(t.px_trade == null ? null : Number(t.px_trade), source === "store" && ticker ? splitFactorAfter(splitsOf.get(ticker.toUpperCase()), t.priced_at ? newYorkNow(new Date(t.priced_at as string | Date).getTime()).day : null, todayNy) : 1),
+      pxTrade: onTodaysBasis(t.px_trade == null ? null : Number(t.px_trade), source === "store" && ticker ? splitFactorAfter(splitsOf.get(ticker.toUpperCase()), tradeReadDay(t.px_trade_at as string | Date | null, t.priced_at as string | Date | null), todayNy) : 1),
       spyTrade: t.spy_trade == null ? null : Number(t.spy_trade),
-      pxDisclosed: onTodaysBasis(t.px_disclosed == null ? null : Number(t.px_disclosed), source === "store" && ticker ? splitFactorAfter(splitsOf.get(ticker.toUpperCase()), t.priced_at ? newYorkNow(new Date(t.priced_at as string | Date).getTime()).day : null, todayNy) : 1),
+      pxDisclosed: onTodaysBasis(t.px_disclosed == null ? null : Number(t.px_disclosed), source === "store" && ticker ? splitFactorAfter(splitsOf.get(ticker.toUpperCase()), tradeReadDay(t.px_disclosed_at as string | Date | null, t.priced_at as string | Date | null), todayNy) : 1),
       pxDisclosedDay: dayOf(t.px_disclosed_day),
       spyDisclosed: t.spy_disclosed == null ? null : Number(t.spy_disclosed),
       source,
