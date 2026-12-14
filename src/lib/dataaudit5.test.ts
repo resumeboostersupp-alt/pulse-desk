@@ -100,3 +100,24 @@ test("D4 (dataaudit4 M6b): on a closed market the price check chooses the sessio
   // Without the close time (older callers) nothing changes.
   assert.equal(consolidate(prints, "stock", now, false).source, "Alpaca (IEX)");
 });
+
+import { vacuousTruth } from "./accuracy-truth.ts";
+
+test("D5: the second-source check cannot pass on nothing: a thin comparison is a finding, not a green", () => {
+  // 1,935 board stocks; 818 compared on 12-14. A store that went empty would have compared 0 and reported 0 wrong.
+  assert.deepEqual(vacuousTruth({ "eod-prior": 818, "eod-close": 818, "price-audit": 14 }, 1935, true), []);
+  const empty = vacuousTruth({}, 1935, true);
+  assert.equal(empty.length, 2);
+  assert.ok(empty.every((f) => f.severity === "warn"));
+  assert.match(empty[0].text, /0 of 1935/);
+  // The board itself not read is a finding too.
+  assert.match(vacuousTruth({}, 0, true)[0].text, /board/);
+  // A stale price audit already says so: no second line for it.
+  assert.equal(vacuousTruth({ "eod-prior": 900 }, 1935, false).length, 0);
+});
+
+test("D5b: no stored price audit is a warning, not a silent pass", () => {
+  const a = auditTruth(null, NOW);
+  assert.equal(a.findings.length, 1);
+  assert.equal(a.findings[0].severity, "warn");
+});

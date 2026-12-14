@@ -3,7 +3,7 @@
 // from wideBoard (the same cached read every page uses), the rest from the database (marketstack_eod, kv). One
 // indexed query for the stored closes, two kv reads.
 import type { Sql } from "./db.ts";
-import { auditTruth, eodSymbolOf, eodTruth, marketstackTruth, type DayEvents, type TruthQuote, type TruthResult } from "./accuracy-truth.ts";
+import { auditTruth, eodSymbolOf, eodTruth, marketstackTruth, vacuousTruth, type DayEvents, type TruthQuote, type TruthResult } from "./accuracy-truth.ts";
 
 export async function runTruth(sql: Sql, now: number = Date.now()): Promise<TruthResult> {
   const notes: string[] = [];
@@ -11,6 +11,7 @@ export async function runTruth(sql: Sql, now: number = Date.now()): Promise<Trut
   const findings: TruthResult["findings"] = [];
 
   let quotes: TruthQuote[] = [];
+  let auditFresh = false;
   try {
     const { wideBoard } = await import("./market.functions.ts");
     quotes = (await wideBoard("equity")) as TruthQuote[];
@@ -78,6 +79,7 @@ export async function runTruth(sql: Sql, now: number = Date.now()): Promise<Trut
   try {
     const [pa] = await sql<{ value: unknown }>`select value from kv where key = 'price-audit'`;
     const a = auditTruth((pa?.value ?? null) as never, now, byRule);
+    auditFresh = a.note !== "stale" && a.note !== "the daily price audit is not stored";
     findings.push(...a.findings);
     notes.push(a.note);
   } catch {
@@ -90,6 +92,7 @@ export async function runTruth(sql: Sql, now: number = Date.now()): Promise<Trut
     notes.push("Marketstack comparison not read");
   }
 
+  findings.push(...vacuousTruth(byRule, quotes.filter((q) => eodSymbolOf(q)).length, auditFresh));
   const checked = Object.values(byRule).reduce((s, x) => s + x, 0);
   return { at: new Date(now).toISOString(), checked, byRule, findings: findings.slice(0, 500), notes };
 }
