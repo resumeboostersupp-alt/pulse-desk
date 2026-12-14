@@ -151,3 +151,48 @@ Changed. Data use, Every source and Not used yet mount when first shown (View la
 already did); an src-* address still opens Every source first (viewForAnchor), and a page search mounts them. Expected
 first render: Coverage about 1,600 words; Data status about 8,400 (measured on the deployed site after merge). The
 Everything sub-tab still draws all (about 23,000 words): left as is, as on other tabs. Test: 1.
+
+## tabs7-b (integrator decisions and dataaudit9 O3-O5, 2026-12-14)
+
+Crypto, tokenised shares. A row counts as a tokenised share when only Binance trades it, its ticker is the stem plus "B",
+and the stem is a US listing in EVERY_US_LISTING (NVDAB, GOOGLB, MSTRB, SOXLB, SOXSB, SPCXB, ANTB, CRCLB, EWYB, NBISB,
+SKHYB, SNDKB on the 12-14 board). Each one is labelled with the stock it tracks and can be hidden. Tokenised shares are
+left out of the board's counts and dollars, its movers, its heat map and Explosive's coins (boardTotals, fromCoins).
+GAIB is not one (GAI is not a US listing), and neither are BNB or ARB (both on Coinbase).
+
+Dividends, "Petrobras twice". This was not a duplicate. PBR is the common ADR and PBR-A the preferred ADR: two
+listings, $15.56 and $13.81, with 1-year total returns of +39.4% and +31.9%. Petrobras pays both classes the same
+amount. The cause is the listing master (Nasdaq Trader): it gives both classes one name. The same happens in the 2 other
+ADR pairs (Bradesco BBD/BBDO, Cemig CIG/CIG.C) and in about 35 US share-class pairs (BF.A/B, BRK.A/B, GOOG/GOOGL, FOX/FOXA,
+HEI/HEI.A...). Fix at the source (listingsDefault): classNames writes the class into the name. It uses a hand list for
+the 3 ADR pairs, else the class letter in the ticker, else the ticker. Removing a row would have dropped a real listing.
+
+Dividends, O3 (split after the read). Confirmed failing first: a 2-for-1 after the read showed 8.0% (4.0% true). The read's
+own last close (dividend_profiles.months, last bar) is now compared with the day's close. At a split-like ratio (1.45 or
+more either way) the row's yields are blank ("split since the read? re-reading"), and so are Regular yield and the drawer.
+No dividend_marks row is written from that row, and the collector reads it again first. A fall of 31% or more between
+reads also trips this rule; it only blanks the yields until the next read. 3-for-2 trips it (1.5). Existing marks are not
+touched. Not checked: whether any existing dividend_marks row was written on a broken basis (needs the database). Query:
+marks whose yield_t is 1.45 times or more the next month's yield_t for the same symbol.
+
+Crypto, O4. writeTally now judges once. It judges when the judge day has come and every hour before 2027-03-07 00:00 UTC
+is graded or given up, or 4 days after the judge day at the latest. It judges on those hours only, stores judgedAt with
+the verdicts, and later runs return the stored tally. The entry, the verdict rule and the bar are unchanged.
+
+Explosive, O5. v2ForwardTally uses the first 26 graded weeks; weeksGraded still counts them all.
+
+Page weight, measured on the deployed site before the change (words; phone px): exploder/all 110,461; 85,059.
+exploder/board 42,125; 77,128. report/all 13,090; 41,945. report/scoreboard 13,055; 20,794. sources/all 24,132; 18,290.
+
+Changes:
+- .desk-capped is positioned. Before, sr-only spans escaped the scroll box and stretched the document. Injected on the
+  deployed page, this alone took exploder/board from 77,128 to 4,296 px and exploder/all from 85,059 to 15,152 px on a phone.
+- In Everything, Explosive, Report and Sources open the default sub-tab and draw the other sub-tabs as "Show …" (View,
+  using bets4's defer) or as folded cards (DeskCard), built on open or on a search hit.
+- The Explosive board draws 30 rows first (was 150, about 27,000 words).
+- Most likely to explode next and Just happened moved into Most likely to move, and What moves stocks most into Research.
+  All three were on every sub-tab.
+- The Scoreboard scrolls inside its box.
+
+Expected after deploy: exploder/board about 13,000 words; exploder/all and sources/all at about the default sub-tab's
+weight. Not measured on a build: the live check after merge is the measure.
