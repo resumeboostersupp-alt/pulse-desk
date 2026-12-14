@@ -9,8 +9,10 @@ import { Panel, PanelHeader } from "@/components/ui/panel";
 import { AFTER_HEADLINE, AFTER_ID, NO_HISTORY, STUDY_ID, STUDY_NOTES, studyRows, type StudyRow } from "@/lib/catalyst-study";
 
 const pc = (x: number | null, d = 1) => (x == null ? "–" : `${(x * 100).toFixed(d)}%`);
-type SortKey = "share25" | "median" | "ratio" | "n";
-const SORTS: Array<[SortKey, string]> = [["share25", "Chance of a 25% move"], ["median", "Typical move"], ["ratio", "Times an ordinary day"], ["n", "Events"]];
+type SortKey = "share25" | "median" | "ratio" | "n" | "held20" | "runup";
+// tabs7: two more orders from figures the table already shows: how often a big move held after 20 sessions, and how
+// often the stock had run up before the news.
+const SORTS: Array<[SortKey, string]> = [["share25", "Chance of a 25% move"], ["median", "Typical move"], ["ratio", "Times an ordinary day"], ["n", "Events"], ["held20", "Held after 20 sessions"], ["runup", "Moved before the news"]];
 const FILTERS = ["all", "traded a day", "price"] as const;
 
 function verdictWord(r: StudyRow): { word: string; tone: string; note: string } {
@@ -90,7 +92,7 @@ export function WhatMovesStocks() {
                   <td className="py-1 pr-2 text-right">{pc(r.base, 2)}</td>
                   <td className="py-1 pr-2 text-right">{r.tooFew ? "–" : pc(r.share10, 0)}</td>
                   <td className="py-1 pr-2 text-right">{r.tooFew ? "–" : pc(r.median)}</td>
-                  <td className="py-1 pr-2 text-right">{r.tooFew ? "–" : pc(r.up25, 0)}</td>
+                  <td className="py-1 pr-2 text-right">{r.tooFew ? "–" : r.share25 === 0 ? "none moved 25%" : pc(r.up25, 0)}</td>
                   <td className="py-1 pr-2 text-right">{r.tooFew ? "–" : pc(r.runup, 0)}</td>
                   <td className="py-1 pr-2 text-right">{r.tooFew ? "–" : `${pc(r.held5, 0)} / ${pc(r.held20, 0)}`}</td>
                   <td className="py-1 pr-2 text-right">{r.tooFew || r.volRatio == null ? "–" : `${r.volRatio.toFixed(1)}x`}</td>

@@ -53,7 +53,7 @@ export function recordWords(type: CatalystType, subtype: string, ctx: { dollarVo
   const held = fig.held5 != null && fig.held5N >= MIN_SHOWN ? ` Of the moves of 10% or more, ${pc(fig.held5)} held at least half after 5 sessions.` : "";
   const before = fig.runupShare != null ? ` A median ${pc(fig.runupShare)} of the move came in the 5 sessions before.` : "";
   const test = verdict === "passed" ? ` Moving 25%+ more often than an ordinary day passed its registered test (${STUDY_ID}).` : verdict ? ` Registered test for this group: ${verdict} (${STUDY_ID}).` : "";
-  const long = `Events like this (${label}, ${where}, ${fig.first?.slice(0, 4)}-${fig.last?.slice(0, 4)}): ${fig.n.toLocaleString("en-US")}. Moved 25% or more over two sessions in ${pc1(fig.share25)}${base != null ? ` (an ordinary two sessions for stocks this size: ${pc1(base)})` : ""}; 10% or more in ${pc(fig.share10)}; median move ${pc1(fig.medianAbs)}.${before}${held}${test} A size record, not a direction call. Survivors only.`;
+  const long = `Events like this (${label}, ${where}, ${yearSpan(fig.first, fig.last)}): ${fig.n.toLocaleString("en-US")}. Moved 25% or more over two sessions in ${pc1(fig.share25)}${base != null ? ` (an ordinary two sessions for stocks this size: ${pc1(base)})` : ""}; 10% or more in ${pc(fig.share10)}; median move ${pc1(fig.medianAbs)}.${before}${held}${test} A size record, not a direction call. Survivors only.`;
   return { short: `25%+ in ${pc1(fig.share25)} of ${fig.n.toLocaleString("en-US")}`, long };
 }
 
@@ -71,12 +71,19 @@ export function afterWords(reaction: number | null): string | null {
 
 /** The "What moves stocks most" table: every cell ranked by its chance of a 25% move, plus the types with no history. */
 export type StudyRow = { key: string; event: string; bucket: string; n: number; share25: number | null; base: number | null; ratio: number | null; median: number | null; share10: number | null; up25: number | null; runup: number | null; held5: number | null; held20: number | null; volRatio: number | null; verdict: string; tooFew: boolean; years: string };
+/** tabs7: a span of years as words: "2026" when it starts and ends in the same year ("2026-2026" read as a typo). */
+export function yearSpan(first: string | null | undefined, last: string | null | undefined): string {
+  if (!first || !last) return "";
+  const a = first.slice(0, 4), b = last.slice(0, 4);
+  return a === b ? a : `${a}-${b}`;
+}
+
 export function studyRows(): StudyRow[] {
   return catalystStudy.cells
     .map((c) => ({
-      key: `${c.type}:${c.bucketKind}:${c.bucket}`, event: c.label, bucket: `${c.bucketKind === "price" ? "price" : "traded a day"} ${c.bucket}`, n: c.figures.n, share25: c.figures.share25, base: c.h1.base, ratio: c.h1.share25 != null && c.h1.base ? c.h1.share25 / c.h1.base : null,
+      key: `${c.type}:${c.bucketKind}:${c.bucket}`, event: c.label, bucket: `${c.bucketKind === "price" ? "price" : "traded a day"} ${String(c.bucket).replace(/ a day$/, "")}`, n: c.figures.n, share25: c.figures.share25, base: c.h1.base, ratio: c.h1.share25 != null && c.h1.base ? c.h1.share25 / c.h1.base : null,
       median: c.figures.medianAbs, share10: c.figures.share10, up25: c.figures.big25Up, runup: c.figures.runupShare, held5: c.figures.held5, held20: c.figures.held20, volRatio: c.figures.volRatio, verdict: c.h1.verdict, tooFew: c.figures.n < MIN_SHOWN,
-      years: c.figures.first && c.figures.last ? `${c.figures.first.slice(0, 4)}-${c.figures.last.slice(0, 4)}` : "",
+      years: yearSpan(c.figures.first, c.figures.last),
     }))
     .sort((a, b) => Number(a.tooFew) - Number(b.tooFew) || (b.share25 ?? -1) - (a.share25 ?? -1));
 }

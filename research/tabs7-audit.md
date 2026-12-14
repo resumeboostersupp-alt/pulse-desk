@@ -104,3 +104,16 @@ Forward yield "–" for payers whose amounts vary (9, already titled), payout "�
 Changed. streakText writes 0 as "0" (dividends.test.ts updated: it pinned "–" for 0); Flags reads "none"; a space
 between ticker and badge. New column "Regular yield" on Highest yield now = (paid in 12 months − specials) / latest
 close (regularYield, dividends.ts), amber where a special is in the trailing figure; sortable like the others. Test: 1.
+
+## Explosive
+
+Found (live check exploder/*: 37 "empty" cells on every sub-view come from one table, "What moves stocks most"): six
+rows are "too few" (fewer than 30 events; their dashes are explained by that word), one row printed "–" under "Up, of
+25%+" with 35 events and no 25% move (0.0%), and the labels read "Earnings miss 2026-2026" and "traded a day under $1M a
+day". The other "empty" cells are pictures (the short-interest sparkline) and the ▸ expanders. Budget: exploder/all
+109,855 words in the first render and 6.9 s data settle on the wide check; exploder/board 42,121 words (15,000).
+Changed. yearSpan writes one year once ("2026"); the bucket reads "traded a day under $1M"; "Up, of 25%+" says "none
+moved 25%" when no event moved 25%; the table sorts also by "Held after 20 sessions" and "Moved before the news" (the
+held20 and runup figures it already shows). Tests: 2. The page-weight ambers are not changed here (the board and research
+sub-views draw everything up front; a lazy fold per sub-view is the fix, as commodities3 did; left for the owner of the
+Explosive tab).

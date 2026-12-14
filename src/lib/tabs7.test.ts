@@ -259,3 +259,25 @@ test("dividends: the regular yield leaves the one-off payments out of the traili
   assert.match(src, /cols\("s n p yT yR yF/);
   assert.match(src, /title="No flag raised for this payer">none/);
 });
+
+// ---------------------------------------------------------------- Explosive: "What moves stocks most"
+// Live check exploder/top: rows read "Earnings miss 2026-2026" and "traded a day under $1M a day", and "Up, of 25%+"
+// printed "–" on a row with 35 events and no 25% move (0.0%): no share of nothing, but not a missing figure either.
+test("explosive: the study's year span and size bucket read as words, and 'Up, of 25%+' says none when no event moved 25%", async () => {
+  const { studyRows, yearSpan } = await import("./catalyst-study.ts");
+  assert.equal(yearSpan("2026-01-05", "2026-11-30"), "2026");
+  assert.equal(yearSpan("2010-02-01", "2026-11-30"), "2010-2026");
+  assert.equal(yearSpan(null, "2026-11-30"), "");
+  for (const r of studyRows()) {
+    assert.doesNotMatch(r.bucket, /a day .* a day$/, r.bucket);
+    assert.doesNotMatch(r.years, /^(\d{4})-\1$/, r.years);
+  }
+  const src = readFileSync(new URL("../components/catalyst-study.tsx", import.meta.url), "utf8");
+  assert.match(src, /r\.share25 === 0 \? "none moved 25%"/);
+});
+
+test("explosive: the study table sorts by 'Held after 20 sessions' and 'Moved before the news' too", () => {
+  const src = readFileSync(new URL("../components/catalyst-study.tsx", import.meta.url), "utf8");
+  assert.match(src, /\["held20", "Held after 20 sessions"\]/);
+  assert.match(src, /\["runup", "Moved before the news"\]/);
+});
