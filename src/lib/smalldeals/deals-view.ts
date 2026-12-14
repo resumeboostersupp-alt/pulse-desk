@@ -91,8 +91,10 @@ export type DealRow = {
   counterparty: string | null;
   /** The partner's own ticker, when it is a listed company the site knows. */
   partnerSymbol: string | null;
-  /** The financing house the buyer or agent matches (owner 2026-12-13: may be named as "financing house"). */
+  /** The financing house the buyer matches (owner 2026-12-13: the page may name one as "financing house"). */
   house: string | null;
+  /** The financing house that placed or brokered the sale (a placement agent, a Form D sales recipient). */
+  agentHouse: string | null;
   /** Money in: stated in the paper, or for a Form D the amount sold so far. */
   size: number | null;
   sizeFrom: "paper" | "Form D, sold so far" | null;
@@ -177,7 +179,8 @@ export function rowFromDb(r: Record<string, unknown>): DealRow | null {
   const size = stated ?? (sold && sold > 0 ? sold : null);
   const agent = str(obj(t.placementAgent).value);
   const recipients = arr(formD.salesRecipients).map(str).filter((x): x is string => !!x);
-  const house = financingHouse(counterparty) ?? financingHouse(agent) ?? recipients.map((x) => financingHouse(x)).find(Boolean) ?? null;
+  const house = financingHouse(counterparty);
+  const agentHouse = financingHouse(agent) ?? recipients.map((x) => financingHouse(x)).find(Boolean) ?? null;
   return {
     accession,
     symbol,
@@ -193,6 +196,7 @@ export function rowFromDb(r: Record<string, unknown>): DealRow | null {
     counterparty,
     partnerSymbol: str(numbers.partnerSymbol),
     house,
+    agentHouse,
     size,
     sizeFrom: stated != null ? "paper" : size != null ? "Form D, sold so far" : null,
     dilution: num(numbers.dilution),
@@ -277,7 +281,9 @@ export function sortDeals(rows: readonly DealRow[], by: DealSort, dir: "desc" | 
 
 // ---------------------------------------------------------------- the plain line
 
-const who = (r: DealRow) => (r.counterparty ? `${r.counterparty}${r.partnerSymbol ? ` (${r.partnerSymbol})` : ""}${r.house ? ", a financing house" : ""}` : "a buyer the filing does not name");
+const who = (r: DealRow) =>
+  (r.counterparty ? `${r.counterparty}${r.partnerSymbol ? ` (${r.partnerSymbol})` : ""}${r.house ? ", a financing house" : ""}` : "a buyer the filing does not name") +
+  (r.agentHouse && r.agentHouse !== r.house ? `, through ${r.agentHouse}, a financing house` : "");
 
 /** The card's three-part line: what it says, what it means, how much to trust it. */
 export function plainDeal(r: DealRow, nowMs?: number): PlainLine {

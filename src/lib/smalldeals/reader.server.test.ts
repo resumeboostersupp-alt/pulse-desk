@@ -158,3 +158,16 @@ test("6-K (owner decision 2b, read on): kept only when its papers name an equity
   assert.equal(R.sixKDeal(readTerms("The Company announced its results for the half year ended June 30, 2026. Revenue rose 4%.")), false);
   assert.equal(R.sixKDeal(readTerms("On December 1, 2026, the Company entered into a securities purchase agreement with Example Holdings Ltd. for the sale of 2,000,000 ordinary shares at a price of $1.10 per share.")), true);
 });
+
+test("the tab's reads: stored deals as card rows, newest first; one company's deals; store only", async () => {
+  const V = await import("./view.server.ts");
+  const d = await V.loadDeals(sql);
+  assert.equal(d.stored, 2);
+  assert.equal(d.rows.length, 2);
+  assert.ok(d.rows.every((r) => r.url?.startsWith("https://www.sec.gov/Archives/edgar/data/")));
+  assert.deepEqual(new Set(d.rows.map((r) => r.list)), new Set(["strategic", "financing"]));
+  assert.ok(d.rows[0].filed >= d.rows[1].filed);
+  const one = await V.loadDealsFor(sql, d.rows[0].symbol);
+  assert.ok(one.length >= 1 && one.every((r) => r.symbol === d.rows[0].symbol));
+  assert.deepEqual(await V.loadDealsFor(sql, "NOPE"), []);
+});
