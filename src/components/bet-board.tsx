@@ -27,6 +27,7 @@ import { KpiRow } from "@/components/ui/kpi-row";
 import { betKpis, liquidityWords } from "@/lib/bet-card";
 import { VerdictBadge, VerdictLines } from "@/components/bet-verdict";
 import { VERDICT_ID, VERDICT_RULE } from "@/lib/bet-verdict";
+import { useCollectorTick } from "@/lib/use-visible-poll";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket", both: "Both exchanges" };
 const isFailed = (x: unknown): x is Failed => x != null && typeof x === "object" && typeof (x as Failed).failed === "string";
@@ -525,6 +526,9 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
   const [busy, setBusy] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  // fresh1: re-read after each collector run while shown, so the stored quotes and the edge after fees worked out from
+  // them (bet-value.ts / bets-board.ts, on the server) are the latest stored ones, not the ones of the page load.
+  const tick = useCollectorTick(`bet-board:${venue}`);
   useEffect(() => {
     let live = true;
     setBusy(true);
@@ -542,7 +546,7 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
     return () => {
       live = false;
     };
-  }, [read, venue, subject, filter, offset, qSent, within, minDollars, sort, betsOnly, attempt]);
+  }, [read, venue, subject, filter, offset, qSent, within, minDollars, sort, betsOnly, attempt, tick]);
   // The underlyings of any price-ladder question on screen, read once each through the site's own daily history.
   useEffect(() => {
     if (!board) return;

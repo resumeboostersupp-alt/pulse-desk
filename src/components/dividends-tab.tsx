@@ -2,10 +2,12 @@
 // which ones make the most money"). One stored table (dividends.server.ts), six ranked views of it in sub-tabs (the sixth, Safest payers, shows an untested score with its parts), one
 // set of filters over all of them, and a drawer per row. Every figure is a description of past payments and prices:
 // nothing here is a tested signal, and the page says so. Rules and conventions: src/lib/dividends.ts.
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useStreamPrice } from "@/lib/use-stream-price";
+import { useTickFlash } from "@/components/ui/live-quote";
 import { useServerFn } from "@tanstack/react-start";
 import { loadDividendDetail, loadDividends, type DividendDetail, type DividendsLoad, type DivRow } from "@/lib/dividends.functions";
-import { CAP_BANDS, DESCRIPTIVE, FORM_LABEL, FORM_TEXT, NO_FILTERS, STREAK_BANDS, TRAP_LABEL, TR_CONVENTION, YIELD_BANDS, passes, regularYield, streakText, trapText, type CapBand, type DivFilters, type Form, type Freq, type Structure, type TrapCode, type YieldBand } from "@/lib/dividends";
+import { CAP_BANDS, DESCRIPTIVE, FORM_LABEL, FORM_TEXT, NO_FILTERS, STREAK_BANDS, TRAP_LABEL, TR_CONVENTION, YIELD_BANDS, liveYields, passes, regularYield, streakText, trapText, type CapBand, type DivFilters, type Form, type Freq, type Structure, type TrapCode, type YieldBand } from "@/lib/dividends";
 import { View } from "@/components/ui/page-views";
 import { WindowedTable } from "@/components/ui/windowed-table";
 import { DetailDrawer } from "@/components/ui/detail-drawer";
@@ -60,13 +62,45 @@ function Flags({ r }: { r: DivRow }) {
   );
 }
 
+/**
+ * fresh1 (2026-12-14): the price and the yields follow the live price while the row is on screen, through the same
+ * formula the stored table uses (dividends.ts yieldOn / liveYields); a live price a split away from the stored close
+ * is not used. Each cell asks the shared stream for its symbol only while it is in view.
+ */
+function useRowLive(symbol: string) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const q = useStreamPrice(symbol, "yahoo", ref);
+  return { ref, price: q?.price ?? null };
+}
+
+function LivePrice({ r }: { r: DivRow }) {
+  const { ref, price } = useRowLive(r.s);
+  const y = liveYields(r, price);
+  const tick = useTickFlash(y.live ? y.price : null);
+  return (
+    <span ref={ref} title={y.live ? "Live price (stream)" : `Stored close, ${r.pDay}`} className={tick === "up" ? "rounded bg-up/20 text-up" : tick === "down" ? "rounded bg-down/20 text-down" : "transition-colors duration-700"}>
+      {money(y.price)}
+    </span>
+  );
+}
+
+function LiveYield({ r, which, className = "" }: { r: DivRow; which: "yT" | "yF" | "yR"; className?: string }) {
+  const { ref, price } = useRowLive(r.s);
+  const y = liveYields(r, price);
+  return (
+    <span ref={ref} className={className} title={y.live ? "At the live price" : `At the ${r.pDay} close`}>
+      {lvl(y[which], 2)}
+    </span>
+  );
+}
+
 const C: Record<string, Col> = {
   s: { key: "s", label: "Ticker", numeric: false, value: (r) => r.s, cell: () => null },
   n: { key: "n", label: "Name", numeric: false, value: (r) => r.n, cell: (r) => <span className="block max-w-[13rem] truncate text-muted" title={`${r.n}${r.sec ? ` · ${r.sec}` : ""} · ${r.kind}`}>{r.n}</span> },
-  p: { key: "p", label: "Price", numeric: true, right: true, title: "The latest stored regular-session close", value: (r) => r.p, cell: (r) => money(r.p) },
-  yT: { key: "yT", label: "Trailing yield", numeric: true, right: true, title: "Every payment with an ex-dividend day in the 365 days to the read day, over the latest stored close. Specials are included here and marked.", value: (r) => r.yT, cell: (r) => (r.basisBreak ? <span className="text-xs text-muted" title={`The price is ${(r.basisBreak.readClose / r.p).toFixed(2)} times off the close at the read of ${r.basisBreak.readDay}: a split, most likely. The payments on file are per the old share, so no yield is shown until the listing is read again (it is read first).`}>split since the read? re-reading</span> : <span className="font-semibold">{lvl(r.yT, 2)}</span>) },
-  yR: { key: "yR", label: "Regular yield", numeric: true, right: true, title: "The trailing yield without one-off (special) payments: paid in the last 12 months less the specials, over the latest stored close. Where it is far below the trailing yield, the trailing figure rests on a one-off.", value: (r) => regularYield(r.ttm, r.special, r.p, r.basisBreak), cell: (r) => { const v = regularYield(r.ttm, r.special, r.p, r.basisBreak); return v == null ? <span className="text-muted" title={r.basisBreak ? "A split since the read, most likely: waiting for the next read" : "No stored close for this listing"}>–</span> : <span className={r.special > 0 ? "text-warn" : ""}>{lvl(v, 2)}</span>; } },
-  yF: { key: "yF", label: "Forward yield", numeric: true, right: true, title: "The latest regular payment times the payments in a year at the payer's usual rhythm, over the latest stored close. Specials are left out. No figure for a payer whose amounts vary, whose payment is overdue, or with no fixed rhythm.", value: (r) => r.yF, cell: (r) => (r.yF == null ? <span className="text-muted" title={r.variable ? "Amounts vary from payment to payment: no fixed rate to annualise" : "No fixed rhythm, or the payment is overdue"}>–</span> : lvl(r.yF, 2)) },
+  p: { key: "p", label: "Price", numeric: true, right: true, title: "The live price while this row is on screen (the shared stream); the latest stored regular-session close until a trade arrives. The list is sorted by the stored close.", value: (r) => r.p, cell: (r) => <LivePrice r={r} />, csv: (r) => r.p },
+  yT: { key: "yT", label: "Trailing yield", numeric: true, right: true, title: "Every payment with an ex-dividend day in the 365 days to the read day, over the latest stored close. Specials are included here and marked.", value: (r) => r.yT, cell: (r) => (r.basisBreak ? <span className="text-xs text-muted" title={`The price is ${(r.basisBreak.readClose / r.p).toFixed(2)} times off the close at the read of ${r.basisBreak.readDay}: a split, most likely. The payments on file are per the old share, so no yield is shown until the listing is read again (it is read first).`}>split since the read? re-reading</span> : <LiveYield r={r} which="yT" className="font-semibold" />), csv: (r) => r.yT ?? "" },
+  yR: { key: "yR", label: "Regular yield", numeric: true, right: true, title: "The trailing yield without one-off (special) payments: paid in the last 12 months less the specials, over the latest stored close. Where it is far below the trailing yield, the trailing figure rests on a one-off.", value: (r) => regularYield(r.ttm, r.special, r.p, r.basisBreak), cell: (r) => { const v = regularYield(r.ttm, r.special, r.p, r.basisBreak); return v == null ? <span className="text-muted" title={r.basisBreak ? "A split since the read, most likely: waiting for the next read" : "No stored close for this listing"}>–</span> : <LiveYield r={r} which="yR" className={r.special > 0 ? "text-warn" : ""} />; }, csv: (r) => regularYield(r.ttm, r.special, r.p, r.basisBreak) ?? "" },
+  yF: { key: "yF", label: "Forward yield", numeric: true, right: true, title: "The latest regular payment times the payments in a year at the payer's usual rhythm, over the latest stored close. Specials are left out. No figure for a payer whose amounts vary, whose payment is overdue, or with no fixed rhythm.", value: (r) => r.yF, cell: (r) => (r.yF == null ? <span className="text-muted" title={r.variable ? "Amounts vary from payment to payment: no fixed rate to annualise" : "No fixed rhythm, or the payment is overdue"}>–</span> : <LiveYield r={r} which="yF" />), csv: (r) => r.yF ?? "" },
   ttm: { key: "ttm", label: "Paid in 12 months", numeric: true, right: true, title: "Cash per share over the 365 days to the read day (on today's share basis)", value: (r) => r.ttm, cell: (r) => <>{money(r.ttm)}{r.special > 0 ? <span className="ml-1 text-warn" title={`${money(r.special)} of it was one-off (special) payments`}>*</span> : null}</> },
   freq: { key: "freq", label: "Paid", numeric: false, title: "The payer's usual rhythm, from the gaps between its last twelve regular payments", value: (r) => r.freq, cell: (r) => <span className="text-muted">{r.freq}{r.variable ? ", varies" : ""}</span> },
   last: { key: "last", label: "Last ex-day", numeric: false, title: "The newest ex-dividend day on file and its amount per share", value: (r) => r.lastDay, cell: (r) => <span className="text-muted">{r.lastDay ?? "–"}{r.lastAmt != null ? ` · ${money(r.lastAmt)}` : ""}</span> },

@@ -259,6 +259,8 @@ import { loadRecordExtra, type RecordExtra } from "@/lib/record-extra.functions"
 import { readWithin } from "@/components/client-watch";
 import { BOARD_DEADLINE_MS, FEED_DEADLINE_MS, failedWords } from "@/lib/deadline";
 import { sharedPoller } from "@/lib/visible-poll";
+import { useFundPrices } from "@/lib/use-fund-prices";
+import { roomToLevel } from "@/lib/portfolio-readings";
 
 // The exploder study is large and only read when its tab opens (audit L15).
 const Under10Wide = lazy(() => import("@/components/under10-wide").then((m) => ({ default: m.Under10Wide })));
@@ -5379,6 +5381,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
 }
 
 function PortfolioPage({ now, onOpen }: { now: PortfolioNow | null | undefined; onOpen?: (symbol: string, name: string) => void }) {
+  const fundLive = useFundPrices(now);
   const pc = (x: number | null, digits = 1) => (x == null ? "—" : `${x < 0 && Number(Math.abs(x * 100).toFixed(digits)) !== 0 ? "−" : ""}${Math.abs(x * 100).toFixed(digits)}%`);
   // The gap between two yearly figures shown to one decimal, from the figures as shown, in percentage points and said by its sign.
   const givenUp = (base: number, other: number) => {
@@ -5424,8 +5427,9 @@ function PortfolioPage({ now, onOpen }: { now: PortfolioNow | null | undefined; 
               </thead>
               <tbody className="font-mono text-xs">
                 {now.funds.map((fund) => {
-                  // Today's close against the level the next month-end check uses: a preview of that check, not the rule's reading.
-                  const room = fund.exit != null && fund.exit > 0 ? fund.price / fund.exit - 1 : null;
+                  // The price now (live while streaming, else today's close) against the level the next month-end check uses: a
+                  // preview of that check, not the rule's reading (fresh1: roomToLevel, the one formula).
+                  const room = roomToLevel(fundLive.get(fund.symbol) ?? fund.price, fund.exit);
                   const preview = room == null || !Number.isFinite(room) ? null : room >= 0 ? "in" : "out";
                   return (
                   <tr key={fund.symbol} className="border-t border-border">

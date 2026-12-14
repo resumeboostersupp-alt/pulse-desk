@@ -45,7 +45,7 @@ export function volumeWords(venue: string, volumeDay: number | null | undefined,
 }
 
 /** The stored list writes "YYYY-MM-DD HH:MM[:SS]" in UTC with no zone (bet-value.ts utcStamp); ISO stamps pass through. */
-const parseStamp = (raw: string): number => {
+export const parseStamp = (raw: string): number => {
   const s = raw.trim();
   const m = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})(:\d{2}(?:\.\d+)?)?$/.exec(s);
   return Date.parse(m ? `${m[1]}T${m[2]}${m[3] ?? ":00"}Z` : s);

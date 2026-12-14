@@ -36,3 +36,13 @@ export function usePolledFeed<T>(read: () => Promise<T | null>, everyMs: number)
   const id = useId();
   return useVisiblePoll<T>(`feed:${id}`, read, everyMs, { aligned: everyMs >= ALIGN_FROM_MS });
 }
+
+/**
+ * A number that changes just after each collector run while the tab is shown (window-aligned, every `everyMs`):
+ * put it in a read effect's dependencies so a stored list is re-read when the collector has written a new one. Its
+ * first value (on mount) is undefined, so the page's own first read is not doubled.
+ */
+export function useCollectorTick(key: string, everyMs = 30 * 60_000): number | undefined {
+  const [seeded] = useState(() => Date.now());
+  return useVisiblePoll<number>(`tick:${key}`, async () => Date.now(), everyMs, { aligned: true, seededAt: seeded }) ?? undefined;
+}
