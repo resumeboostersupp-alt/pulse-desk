@@ -98,6 +98,13 @@ export const DATASETS: readonly Dataset[] = [
     usedBy: "nothing on a page yet: its own cross-check only", source: "Marketstack (owner's paid Professional plan)",
   },
   {
+    id: "universe-names", name: "Every stock: the whole universe and each listing's newest close", what: "Every listing on US exchanges, US OTC markets and the foreign exchanges Marketstack covers, with its newest stored close, where it came from and its day.",
+    tables: ["universe_names"], kv: ["universe-wide-state"], newest: "select max(read_at) as newest from universe_names", rule: { kind: "sessions", sessions: 2 },
+    coverage: { sql: "select (select count(*) from universe_names where price_day >= current_date - 7)::int as n, (select count(*) from universe_names)::int as of", of: "listings with a close from the last week" },
+    validity: [{ id: "non-positive", text: "stored closes at or below zero", sql: "select count(*)::int as bad from universe_names where price is not null and not (price > 0)" }],
+    usedBy: "the Stocks tab's every-stock list, the search box and market pages of listings the site's own lists do not hold (browsing only)", source: "Yahoo (nightly scans and a daily read), Marketstack's directory and, in rotation, its closes",
+  },
+  {
     id: "marketstack-history", name: "Marketstack 15-year histories", what: "Up to fifteen years of daily bars per ticker, packed one row a ticker.",
     tables: ["marketstack_bars"], newest: "select max(fetched_at) as newest from marketstack_bars", rule: { kind: "hours", hours: 72 },
     coverage: { sql: "select (select count(*) from marketstack_bars)::int as n, (select count(*) from marketstack_tickers where us)::int as of", of: "US tickers in Marketstack's directory read so far" },
