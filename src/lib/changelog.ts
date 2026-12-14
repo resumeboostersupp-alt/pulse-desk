@@ -9,6 +9,22 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Crypto, Politics, Sports, Weather, Congress, Dividends, Explosive, Under $10, Deals and Sources: a new column, sort or filter each, and fewer bare dashes",
+    changes: [
+      { kind: "feature", text: "Crypto: a \"Day's swing\" column (the day's high to low, as a share of the low) with a sort by the widest swing." },
+      { kind: "feature", text: "Politics: show every name, or only gaps of 5 or 10 points or more between the two exchanges; pairs and rows are ordered by the gap as shown." },
+      { kind: "feature", text: "Sports daily fantasy salaries: a \"Last 5 vs season\" column and a sort by the hottest form; an empty injury cell now reads \"none listed\"." },
+      { kind: "feature", text: "Weather: each station line names the crowd's favourite range; a loose quote above the firm favourite no longer counts as a disagreement." },
+      { kind: "feature", text: "Congress trades: under each ranked list, how many of its trades are ahead of the S&P 500 since the first disclosure, and the median gap." },
+      { kind: "feature", text: "Dividends: a \"Regular yield\" column (the trailing yield without one-off payments), so a stock near the top on a single special stands out. A run of 0 years of raises reads 0, and a payer with no flag reads \"none\"." },
+      { kind: "feature", text: "Explosive, What moves stocks most: two more sorts (held after 20 sessions, moved before the news); one year reads once (\"2026\", not \"2026-2026\"), and a row with no 25% move says so instead of a dash." },
+      { kind: "feature", text: "Under $10, All stocks: an \"Under $10 since\" column that sorts; a missing runway or share count reads \"not on file\", a missing range \"no range\"." },
+      { kind: "feature", text: "Deals: sort the companies by today's move; By material says \"not published by USGS\" or \"none found in the sources read\" where it showed a dash." },
+      { kind: "fix", text: "Sources: Data use, Every source and Not used yet are built when first opened, so the other sub-tabs load lighter." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Currencies: a currency's page and Currencies in context finish loading on a slow device",
     changes: [
       { kind: "fix", text: "A currency's page (for example EUR/USD) could stay on \"Loading history…\" for good on a slow or busy device: the page kept asking for the same price history again and dropping each answer before it arrived (16 asks in 16 seconds in a test with the processor slowed). It now asks once per market, and the chart, 52-week range and moving-average figures fill in." },
