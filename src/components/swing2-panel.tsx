@@ -352,7 +352,7 @@ function Detail({ c, sectorN, view, forward, onClose }: { c: Cand2; sectorN: num
         {/* owneryes (owner 2026-12-14, backlog decision 5: keep both): the current 20-session range and the newer
             conformal range are both on screen, each with its own test status. */}
         <div className="mt-2 rounded-md border border-border px-3 py-2 text-sm" data-swing-ranges>
-          <p className="text-xs font-medium">Two 20-session ranges, side by side</p>
+          <p className="text-xs font-medium">Two ranges for the next 20 trading days, side by side</p>
           <p className="mt-1">
             Current range (this drawer's 8-in-10 interval): {c.ret ? `${signed(c.ret.lo, 1)} to ${signed(c.ret.hi, 1)} from the close` : "–"}{" "}
             <Pill tone={horizonArm("interval80")?.passed ? "up" : "muted"} dot>{horizonArm("interval80") ? (horizonArm("interval80")?.passed ? "Tested: held its 80% on history" : "Tested: did not hold its 80% in both halves") : "Untested"}</Pill>{" "}

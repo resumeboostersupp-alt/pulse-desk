@@ -237,6 +237,11 @@ export const DATASETS: readonly Dataset[] = [
     usedBy: "the Politicians tab, the evidence block, what changed", source: "House Clerk disclosures (public)",
   },
   {
+    id: "senate", name: "Senate trades", what: "Senators' periodic transaction reports from eFD (owner accepted its agreement 2026-12-14), read once a day.",
+    tables: ["senate_filings", "senate_trades"], newest: "select max(first_seen) as newest from senate_filings", rule: { kind: "hours", hours: 72 },
+    usedBy: "the Politicians tab's Senate section", source: "Senate eFD disclosures (public)",
+  },
+  {
     id: "news", name: "News headlines", what: "Headlines from about thirty feeds, kept 180 days.",
     tables: ["news_items"], newest: "select max(fetched) as newest from news_items", rule: { kind: "hours", hours: 2 },
     validity: [{ id: "future", text: "stories dated more than an hour in the future", sql: "select count(*)::int as bad from news_items where fetched > now() - interval '1 day' and published > now() + interval '1 hour'" }],
