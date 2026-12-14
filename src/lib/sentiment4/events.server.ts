@@ -85,7 +85,7 @@ export async function gradeSentiment4(sql: Sql, now: Date = new Date()): Promise
       const o = r.outcome == null ? null : asJson<{ skipped?: string; r5?: Record<string, number> }>(r.outcome);
       return { rec: asJson(r.detail), out: o && !o.skipped && o.r5 ? (o as never) : null };
     }));
-    months[month] = { at: now.toISOString(), ...report };
+    months[month] = { ...report, checkedAt: now.toISOString() };
     await sql`insert into kv (key, value, at) values (${IC_KEY}, ${JSON.stringify(months)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
     notes.push(`IC re-check ${month}: ${report.cells[0].sessions} sessions`);
   }
@@ -93,10 +93,10 @@ export async function gradeSentiment4(sql: Sql, now: Date = new Date()): Promise
 }
 
 /** The newest IC re-check and event tally, for the Sentiment tab and Data status. */
-export async function sentiment4Tests(sql: Sql): Promise<{ ic: { month: string; at: string; cells: ReturnType<typeof icReport>["cells"] } | null; events: { at: string; cells: ReturnType<typeof eventTally> } | null; eventDays: number; eventsWritten: number }> {
+export async function sentiment4Tests(sql: Sql): Promise<{ ic: { month: string; at: string | null; checkedAt?: string; cells: ReturnType<typeof icReport>["cells"] } | null; events: { at: string; cells: ReturnType<typeof eventTally> } | null; eventDays: number; eventsWritten: number }> {
   const kv = await safe(sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${[IC_KEY, EVENTS_TALLY_KEY]}::text[])`, []);
   const get = (k: string) => kv.find((r) => r.key === k)?.value;
-  const months = get(IC_KEY) ? asJson<Record<string, { at: string; cells: ReturnType<typeof icReport>["cells"] }>>(get(IC_KEY)) : {};
+  const months = get(IC_KEY) ? asJson<Record<string, { at: string | null; checkedAt?: string; cells: ReturnType<typeof icReport>["cells"] }>>(get(IC_KEY)) : {};
   const last = Object.keys(months).sort().pop();
   const [n] = await safe(sql<{ days: number; events: number }>`select count(*)::int as days, coalesce(sum(quoted), 0)::int as events from estimates where kind = ${EVENTS_KIND}`, [{ days: 0, events: 0 }]);
   return { ic: last ? { month: last, ...months[last] } : null, events: get(EVENTS_TALLY_KEY) ? asJson(get(EVENTS_TALLY_KEY)) : null, eventDays: n?.days ?? 0, eventsWritten: n?.events ?? 0 };
