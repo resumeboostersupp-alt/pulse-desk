@@ -1151,15 +1151,36 @@ const FILINGS: Array<[string, string, string]> = [
   ["AVGO", "Broadcom", "0001730168"],
 ];
 
+// filings (2026-12-14, api-audit OD6): the SEC is asked only through the site's one SEC helper (secRequest: no
+// contact header set means no request; a 403 or 429 throws), one company at a time 250 ms apart, never while the shared
+// SEC pause is on, and a refusal writes that pause so every SEC reader stops for a day. The old placeholder
+// User-Agent fallback is gone.
 export const loadGrowth = createServerFn({ method: "GET" }).handler(async (): Promise<GrowthHit[]> => {
   const hits: GrowthHit[] = [];
+  const [{ secRequest, SecRefused }, { secHeaders }] = await Promise.all([import("@/lib/outside/sec-facts"), import("@/lib/outside/sec-contact")]);
+  if (!secHeaders()) return hits;
+  const { getSql } = await import("@/lib/db");
+  const { secPausedAt, noteSecRefusal } = await import("@/lib/company-fundamentals.server");
+  const sql = await getSql().catch(() => null);
+  // Without the store the pause cannot be read, so nothing is asked.
+  if (!sql || (await secPausedAt(sql, Date.now()).catch(() => Date.now())) != null) return hits;
+  const docs = new Map<string, Response>();
+  for (const [, , cik] of FILINGS) {
+    try {
+      const res = await secRequest(`https://data.sec.gov/api/xbrl/companyfacts/CIK${cik}.json`, fetch, 12_000);
+      if (res) docs.set(cik, res);
+    } catch (error) {
+      if (error instanceof SecRefused) {
+        await noteSecRefusal(sql, Date.now(), error.status);
+        break;
+      }
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
   await Promise.all(FILINGS.map(async ([symbol, name, cik]) => {
     try {
-      const res = await fetch(`https://data.sec.gov/api/xbrl/companyfacts/CIK${cik}.json`, {
-        headers: (await import("@/lib/outside/sec-contact")).secHeaders() ?? { "User-Agent": "PulseDesk research pulse-desk@example.com", Accept: "application/json" },
-        signal: AbortSignal.timeout(12000),
-      });
-      if (!res.ok) return;
+      const res = docs.get(cik);
+      if (!res) return;
       const facts = (await res.json()) as { facts?: { "us-gaap"?: Record<string, { units?: { USD?: Fact[] } }> } };
       const gaap = facts.facts?.["us-gaap"] ?? {};
       // A company can leave an old tag behind when it changes how it reports,
