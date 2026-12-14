@@ -69,3 +69,21 @@ test("A3b: other pages whose 'a year' is the same 12 x mean-month arithmetic say
   assert.doesNotMatch(tiles, /\["A year, no cost"/);
   assert.match(read("../components/desk.tsx"), /returned \{pc\(scored\.trend\.yearly\)\} a year \(\{YEARLY_BASIS\}\)/);
 });
+
+import * as splitAfter from "./split-after.ts";
+
+test("A4: shipped congress history rows are split-adjusted from the record's own price day (dataaudit6 left open)", () => {
+  const rowReadDay = (splitAfter as Record<string, unknown>).rowReadDay as ((src: "store" | "record", col: string | null, priced: string | null, recordPricesTo: string | null) => string | null) | undefined;
+  assert.equal(typeof rowReadDay, "function");
+  // A record row has no read time of its own; its closes are from series that ended on the record's pricesTo day.
+  assert.equal(rowReadDay!("record", null, null, "2026-12-02"), "2026-12-02");
+  assert.equal(rowReadDay!("record", null, null, null), null);
+  // A stored row keeps dataaudit6 G2's rule (the column's own time, else priced_at), in New York days.
+  assert.equal(rowReadDay!("store", "2026-12-01T15:00:00Z", "2026-12-20T15:00:00Z", "2026-12-02"), "2026-12-01");
+  assert.equal(rowReadDay!("store", null, "2026-12-20T03:00:00Z", null), "2026-12-19");
+  // A 2-for-1 on 12-10 halves a record row's trade close; one before the record's day does not.
+  const f = splitAfter.splitFactorAfter([{ day: "2026-12-10", factor: 2 }, { day: "2025-06-02", factor: 4 }], rowReadDay!("record", null, null, "2026-12-02"), "2026-12-14");
+  assert.equal(f, 2);
+  const src = readFileSync(new URL("./congress-trades.server.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /source === "store" && ticker \? splitFactorAfter/, "record rows are adjusted too");
+});
