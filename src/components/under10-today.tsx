@@ -16,6 +16,7 @@ import { Plain } from "@/components/plain/plain";
 import { SymbolCatalystTypeChip } from "@/components/catalyst-id-chips";
 import { AMBER } from "@/components/growth-row";
 import { usd } from "@/lib/cheap-context";
+import { TodayContextLine, useTodayContext, type ContextRead } from "@/components/today-context-line";
 
 type OpenStock = (m: { id: string; name: string; kind: "equity" }) => void;
 
@@ -33,7 +34,7 @@ function useToday() {
   return { load: r.value, loading: r.loading && !r.value, copyAt: r.copyAt, failed: r.failed };
 }
 
-function Row({ r, onOpen }: { r: U10Row; onOpen?: OpenStock }) {
+function Row({ r, onOpen, context }: { r: U10Row; onOpen?: OpenStock; context: ContextRead }) {
   const serious = r.flags.filter((f) => f.avoid);
   return (
     <li className="border-b border-border py-3 last:border-b-0" data-testid="u10-today-row">
@@ -65,6 +66,7 @@ function Row({ r, onOpen }: { r: U10Row; onOpen?: OpenStock }) {
         {r.dv != null ? `${usd(r.dv)} changes hands a day. ` : "Dollars traded a day not on file. "}
         {r.cost}
       </p>
+      <TodayContextLine c={context.ctx(r.s)} price={r.close} kept={context.kept} />
     </li>
   );
 }
@@ -72,6 +74,7 @@ function Row({ r, onOpen }: { r: U10Row; onOpen?: OpenStock }) {
 export function Under10Today({ onOpen }: { onOpen?: OpenStock }) {
   const { load, loading, copyAt, failed } = useToday();
   const view = load?.view ?? null;
+  const context = useTodayContext((view?.rows ?? []).map((r) => r.s));
   if (loading) return <Skeleton rows={6} label="Loading today's 10" />;
   if (!view || !view.rows.length) return <EmptyState title="Today's 10 is not built yet" reason={load?.unavailable ?? "The record writes the day's picks after each session's close."} />;
   const intro = {
@@ -99,7 +102,7 @@ export function Under10Today({ onOpen }: { onOpen?: OpenStock }) {
         <h3 className="text-sm font-semibold">Today&apos;s 10</h3>
         <p className="text-xs" data-testid="u10-today-counts">{u10Counts(view.rows)}</p>
         <ol className="mt-1">
-          {view.rows.map((r) => <Row key={r.s} r={r} onOpen={onOpen} />)}
+          {view.rows.map((r) => <Row key={r.s} r={r} onOpen={onOpen} context={context} />)}
         </ol>
         <p className="mt-1 text-xs text-muted">
           {view.armBCount > view.rows.length ? `${view.armBCount} stocks met the rule that day; these are the first ${view.rows.length} by their 20-day rise. ` : ""}

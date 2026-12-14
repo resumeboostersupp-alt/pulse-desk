@@ -16,6 +16,7 @@ import { v3UpChance } from "@/lib/squeeze-v3";
 import { squeezeV3History } from "@/lib/squeeze-v3-results";
 import { costLine, wilsonRange } from "@/lib/trade-cost";
 import { AMBER } from "@/components/growth-row";
+import { TodayContextLine, useTodayContext, type ContextRead } from "@/components/today-context-line";
 import { useSqueezeMap } from "@/components/squeeze-watch";
 import { SymbolCatalystTypeChip } from "@/components/catalyst-id-chips";
 import { CopyNote, useStoredRead } from "@/components/ui/stored-copy";
@@ -67,7 +68,7 @@ function Part({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function Row({ row, onOpen, squeezeUp, graded }: { row: TodayRow; onOpen?: OpenStock; squeezeUp: number | null; graded: number | null }) {
+function Row({ row, onOpen, squeezeUp, graded, context }: { row: TodayRow; onOpen?: OpenStock; squeezeUp: number | null; graded: number | null; context: ContextRead }) {
   const two = twoChancesLine(row.p, squeezeUp);
   const moved = row.rankWas == null ? null : row.rankWas - row.rank;
   const reasons = reasonsShown(row.reasons, CONTRACTION);
@@ -98,6 +99,7 @@ function Row({ row, onOpen, squeezeUp, graded }: { row: TodayRow; onOpen?: OpenS
         <span className={risk.tone === "unread" ? AMBER : risk.tone === "clear" ? "text-muted" : ""}>{risk.text}</span>
       </p>
       {cost ? <p className="mt-0.5 text-xs text-muted sm:ml-9" data-testid="today-row-cost">{row.dollarVol != null ? `${usd(row.dollarVol)} changes hands a day. ` : ""}{cost}</p> : null}
+      <TodayContextLine c={context.ctx(row.id)} price={row.price} kept={context.kept} />
       <div className="detail-only ml-0 mt-1 grid gap-x-6 gap-y-1 text-xs sm:ml-9 sm:grid-cols-2">
         <div>
           <span className="text-muted">Big move (25% either way, 10 trading days): </span>
@@ -139,6 +141,8 @@ export function ExplosiveToday({ onOpen }: { onOpen?: OpenStock }) {
   const [all, setAll] = useState(false);
   const view = load?.view ?? null;
   const rows = useMemo(() => (view?.rows ?? []).filter((r) => passesToday(r, filters)), [view, filters]);
+  // The deals and tightest-Bollinger facts for the rows on screen (the first 60 when the whole list is open).
+  const context = useTodayContext(rows.slice(0, all ? 60 : 10).map((r) => r.id));
   if (loading) return <Skeleton rows={6} label="Loading today's list" />;
   if (!view || !view.rows.length) return <EmptyState title="Today's list is not built yet" reason={load?.unavailable ?? view?.note ?? "The collector builds it after each session's reads."} />;
   const filtered = filters.minDollars > 0 || filters.minPrice > 0 || filters.hideUnread;
@@ -200,7 +204,7 @@ export function ExplosiveToday({ onOpen }: { onOpen?: OpenStock }) {
         <p className="text-xs" data-testid="today-counts">{countsLine(todayCounts(shown.slice(0, 10)))}</p>
         {rows.length ? (
           <ol className="mt-1">
-            {shown.map((r) => <Row key={r.id} row={r} onOpen={onOpen} squeezeUp={squeezeUp(r.id)} graded={view.tally?.model10.rows ?? null} />)}
+            {shown.map((r) => <Row key={r.id} row={r} onOpen={onOpen} squeezeUp={squeezeUp(r.id)} graded={view.tally?.model10.rows ?? null} context={context} />)}
           </ol>
         ) : (
           <p className="mt-1 text-xs text-muted">No stock passes these filters. A stock with no dollar figure stored is hidden by a trading floor.</p>
