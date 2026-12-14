@@ -8,6 +8,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadDataStatusView, type DataStatusView, type StatusViewRow } from "@/lib/data-status/status.functions";
 import { Fold } from "@/components/ui/fold";
 import { LiveCheckLine } from "@/components/live-check-line";
+import { AccuracyCheckLine } from "@/components/accuracy-check-line";
 
 const STATE_STYLE: Record<string, string> = {
   fresh: "border-up/50 text-up",
@@ -139,6 +140,7 @@ export function DataStatusBlock() {
       {view && <CollectionLine lanes={view.lanes} />}
 
       <LiveCheckLine />
+      <AccuracyCheckLine />
 
       {view && (
         <div className="rounded-lg border border-border bg-surface px-3 py-2 text-sm">
