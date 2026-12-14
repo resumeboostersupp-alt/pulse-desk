@@ -71,3 +71,61 @@ test("G7 (break D9): signedFixed never writes '-NaN' or '+Infinity'", async () =
   assert.equal(signedFixed(-0.05, 1), "-0.1");
   assert.equal(signedFixed(-0.04, 1), "0.0");
 });
+
+test("G8: the Crypto tab's US bitcoin fund flow tile writes millions from a figure stored in dollars", async () => {
+  const { etfFlowWords } = await import("./crypto-dev.ts");
+  assert.equal(etfFlowWords(-1_234_000_000), "−$1,234M");
+  assert.equal(etfFlowWords(535_599_577.09), "+$536M");
+  assert.equal(etfFlowWords(null), "–");
+});
+
+test("G9: a coin whose recent commit count hit the page cap shows no coding trend (a floor against a full count)", async () => {
+  const V = await import("./crypto-dev.ts");
+  const { PROJECT_BY_COIN } = await import("./crypto-repos.ts");
+  const now = Date.parse("2026-12-07T12:00:00Z");
+  const at = new Date(now - 86_400_000).toISOString();
+  const p = { ...PROJECT_BY_COIN.get("ATOM")!, repos: ["cosmos/gaia"] };
+  // GitHub has 2,600 recent commits; the reader stops at 20 pages (2,000) and marks the count capped; 2,200 before.
+  const store = { repos: { "cosmos/gaia": { commits: { at, v: { c84: 2000, p84: 2200, people: ["a"], capped: true } } } }, npm: {} } as unknown as import("./crypto-dev.ts").DevStore;
+  const d = V.coinDev(p, store, now);
+  assert.equal(d.trend, null);
+  assert.equal(d.rising, null);
+  assert.equal(d.commits12, 2000);
+  assert.equal(d.peopleFloor, true);
+  const full = V.coinDev(p, { ...store, repos: { "cosmos/gaia": { commits: { at, v: { c84: 1900, p84: 2200, people: ["a"], capped: false } } } } } as unknown as import("./crypto-dev.ts").DevStore, now);
+  assert.ok(Math.abs((full.trend ?? 0) - (1900 / 2200 - 1)) < 1e-9);
+});
+
+test("G10: a finished NHL game quotes the price locked before the start, not the in-play price", async () => {
+  const { lockedPrice } = await import("./sports-slate.ts");
+  // Locked at 55% home on Kalshi before puck drop; the newest stored (in-play) price was 96%.
+  const row = { kalshi: 0.55, kalshiAt: "2026-12-12T23:50:00Z", polymarket: 0.57, polymarketAt: "2026-12-12T23:40:00Z" };
+  assert.deepEqual(lockedPrice(row), { home: 0.55, venue: "Kalshi", seenAt: "2026-12-12T23:50:00Z" });
+  assert.equal(lockedPrice({ kalshi: null, kalshiAt: null, polymarket: 0.4, polymarketAt: null })?.venue, "Polymarket");
+  assert.equal(lockedPrice(undefined), null);
+});
+
+test("G11: a deal's dilution is measured only on a share count dated before the filing", async () => {
+  const { dealNumbers, countIsBefore } = await import("./smalldeals/perks.ts");
+  const terms = { shares: { value: 10_000_000, quote: "" } };
+  // A 1-for-50 reverse split in June left 1,000,000 shares; the March deal issued 10,000,000 (20% of the 50M then).
+  const after = { sharesOut: 1_000_000, sharesAsOf: "2026-09-30", cash: null, burnPerQuarter: null, priorClose: null, priorCloseDay: null, flags: [] };
+  assert.equal(dealNumbers(terms, after, "2026-03-10").dilution, null);
+  const before = { ...after, sharesOut: 50_000_000, sharesAsOf: "2025-12-31" };
+  assert.equal(dealNumbers(terms, before, "2026-03-10").dilution, 0.2);
+  assert.equal(countIsBefore(null, "2026-03-10"), true);
+});
+
+test("G12: the deal money reader leaves other currencies unread, keeps letter units, and marks a ceiling", async () => {
+  const { readTerms } = await import("./smalldeals/terms.ts");
+  assert.equal(readTerms("The aggregate purchase price of HK$78 million will be paid in cash.").gross, undefined);
+  assert.equal(readTerms("The aggregate purchase price of C$5.0 million will be paid in cash.").gross, undefined);
+  assert.equal(readTerms("The aggregate purchase price of US$12 million will be paid in cash.").gross?.value, 12_000_000);
+  assert.equal(readTerms("The Company will receive gross proceeds of $5M from the offering.").gross?.value, 5_000_000);
+  assert.equal(readTerms("The Company will receive gross proceeds of $500K from the offering.").gross?.value, 500_000);
+  const line = readTerms("The purchaser committed to buy shares for gross proceeds of up to $50 million under the equity line.").gross;
+  assert.equal(line?.value, 50_000_000);
+  assert.equal(line?.upTo, true);
+  assert.equal(readTerms("Shares were sold at a price of C$0.50 per share.").price, undefined);
+  assert.equal(readTerms("Shares were sold at a price of $0.50 per share.").price?.value, 0.5);
+});

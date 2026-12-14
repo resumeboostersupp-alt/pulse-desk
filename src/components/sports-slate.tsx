@@ -9,7 +9,7 @@ import { Pill } from "@/components/ui/pill";
 import { ReadAt } from "@/components/ui/read-at";
 import { StaleBanner } from "@/components/ui/stale-banner";
 import { loadSportsSlateView, type FavScore, type FavTally, type NhlPrices, type NhlWeekGame, type SlateGame, type SportsSlateView } from "@/lib/sports-slate.functions";
-import { bandFor, emptyLeagueLines, inSeason, inSeasonSports, LEAGUES, leagueName, nhlFinal, nhlLive } from "@/lib/sports-slate";
+import { bandFor, emptyLeagueLines, inSeason, inSeasonSports, LEAGUES, leagueName, lockedPrice, nhlFinal, nhlLive, type FavRow } from "@/lib/sports-slate";
 
 const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
 const pct = (x: number | null | undefined) => (ok(x) ? `${Math.round(x * 100)}%` : "–");
@@ -31,8 +31,9 @@ function bestPrice(p: NhlPrices | undefined): { home: number; venue: "Kalshi" | 
   return null;
 }
 
-function NhlRow({ g, p, record }: { g: NhlWeekGame; p: NhlPrices | undefined; record: FavTally | null }) {
-  const best = bestPrice(p);
+function NhlRow({ g, p, record, locked }: { g: NhlWeekGame; p: NhlPrices | undefined; record: FavTally | null; locked?: FavRow }) {
+  // A finished game quotes the price locked before its start, never the newest (in-play) one (dataaudit6 G10).
+  const best = nhlFinal(g) ? lockedPrice(locked) : bestPrice(p);
   const fav = best ? (best.home > 0.5 ? g.home : best.home < 0.5 ? g.away : null) : null;
   const favP = best ? Math.max(best.home, 1 - best.home) : null;
   const final = nhlFinal(g);
@@ -100,7 +101,7 @@ function NhlWeek({ view }: { view: SportsSlateView }) {
     <div key={d.day} className="mt-2">
       <p className="text-xs font-medium uppercase tracking-wider text-muted" suppressHydrationWarning>{d.day}</p>
       <ul>
-        {d.games.map((g) => <NhlRow key={g.id} g={g} p={view.nhlPrices[g.id]} record={view.record} />)}
+        {d.games.map((g) => <NhlRow key={g.id} g={g} p={view.nhlPrices[g.id]} record={view.record} locked={view.locked?.[g.id]} />)}
       </ul>
     </div>
   );

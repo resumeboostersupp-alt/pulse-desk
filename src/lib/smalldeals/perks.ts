@@ -44,22 +44,30 @@ const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
 const usd = (x: number) => (x >= 1e9 ? `$${(x / 1e9).toFixed(1)} billion` : x >= 1e6 ? `$${(x / 1e6).toFixed(1)} million` : x >= 1e3 ? `$${Math.round(x / 1e3)} thousand` : `$${Math.round(x)}`);
 const fin = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 
-export function dealNumbers(t: Terms, c: CompanyFacts): DealNumbers {
+/**
+ * dataaudit6 G11: a share count is "the shares there were before" only when it is dated before the filing. The count
+ * stored is the newest one when the deal is read (a year of filings is read back): after a 1-for-50 reverse split, or
+ * once the deal's own shares are in it, "new shares add N%" was wrong by the factor. Unknown date: kept (dated on the card).
+ */
+export const countIsBefore = (sharesAsOf: string | null | undefined, filed: string | null | undefined): boolean => !sharesAsOf || !filed || sharesAsOf.slice(0, 10) < filed.slice(0, 10);
+
+export function dealNumbers(t: Terms, c: CompanyFacts, filed?: string | null): DealNumbers {
   const gross = t.gross?.value ?? (t.shares && t.price ? t.shares.value * t.price.value : null);
-  const out = fin(c.sharesOut) && c.sharesOut > 0 ? c.sharesOut : null;
+  const out = fin(c.sharesOut) && c.sharesOut > 0 && countIsBefore(c.sharesAsOf, filed) ? c.sharesOut : null;
   const shares = t.shares?.value ?? null;
   const dilution = out && shares ? shares / out : null;
   const dilutionWithWarrants = out && (shares || t.warrants) ? ((shares ?? 0) + (t.warrants?.value ?? 0)) / out : null;
   const vsMarket = t.price && fin(c.priorClose) && c.priorClose > 0 ? t.price.value / c.priorClose - 1 : null;
-  const runwayAdded = fin(gross) && fin(c.burnPerQuarter) && c.burnPerQuarter > 0 ? gross / c.burnPerQuarter : null;
+  // A ceiling ("up to $50 million", an equity line) is not cash in: no runway is worked out from it (dataaudit6 G12).
+  const runwayAdded = fin(gross) && !t.gross?.upTo && fin(c.burnPerQuarter) && c.burnPerQuarter > 0 ? gross / c.burnPerQuarter : null;
   return { gross: fin(gross) ? gross : null, dilution, dilutionWithWarrants, vsMarket, runwayAdded };
 }
 
-export function readDeal(verdict: Verdict, t: Terms, c: CompanyFacts, partner: Partner): Reading {
+export function readDeal(verdict: Verdict, t: Terms, c: CompanyFacts, partner: Partner, filed?: string | null): Reading {
   const perks: Line[] = [];
   const cons: Line[] = [];
   const notStated: string[] = [];
-  const n = dealNumbers(t, c);
+  const n = dealNumbers(t, c, filed);
 
   // ---------------- who the partner is
   if (partner.name) {
@@ -69,7 +77,7 @@ export function readDeal(verdict: Verdict, t: Terms, c: CompanyFacts, partner: P
 
   // ---------------- money and price
   if (n.gross != null) {
-    perks.push({ key: "cash", text: `Cash in: ${usd(n.gross)}`, source: "paper", quote: t.gross?.quote ?? t.price?.quote });
+    perks.push({ key: "cash", text: t.gross?.upTo ? `Money in: up to ${usd(n.gross)} (a ceiling the paper sets, not cash received)` : `Cash in: ${usd(n.gross)}`, source: "paper", quote: t.gross?.quote ?? t.price?.quote });
     if (n.runwayAdded != null) perks.push({ key: "runway", text: `Covers about ${n.runwayAdded < 1 ? "under 1 quarter" : `${n.runwayAdded.toFixed(1)} quarters`} of cash use at the newest quarter's rate (${usd(c.burnPerQuarter!)} a quarter)`, source: "company figures" });
     else notStated.push(c.burnPerQuarter == null ? "months of cash this adds (the company's cash use is not stored or it made cash)" : "months of cash this adds");
   } else notStated.push("how much money comes in");

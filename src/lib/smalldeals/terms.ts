@@ -5,7 +5,7 @@
 // documented 8-K items and common agreement wording, tested on synthetic text only (labelled as such in the tests);
 // their accuracy on real papers is measured on the hand-labelled sample before anything is shown.
 
-export type Term<T> = { value: T; quote: string };
+export type Term<T> = { value: T; quote: string; /** dataaudit6 G12: a money figure the paper gives as a ceiling ("up to $50 million"), not money received. */ upTo?: true };
 
 export type Terms = {
   counterparty?: Term<string>;
@@ -109,9 +109,14 @@ export function readTerms(text: string): Terms {
       const c = counterpartyOf(s);
       if (c) set("counterparty", { value: c, quote: q(s.indexOf(c)) });
     }
-    if ((m = /aggregate (?:gross )?(?:purchase price|proceeds|subscription amount|investment|consideration|amount)[^$.]{0,80}?((?:US)?\$\s?[\d,.]+\s*(?:million|billion|thousand)?)/i.exec(s)) || (m = /gross proceeds (?:to the Company )?of (?:approximately |about |up to )?((?:US)?\$\s?[\d,.]+\s*(?:million|billion|thousand)?)/i.exec(s)) || (m = /(?:invest|investment of|purchase price of)\s+(?:approximately |up to )?((?:US)?\$\s?[\d,.]+\s*(?:million|billion|thousand)?)/i.exec(s))) {
-      const v = money(m[1]);
-      if (v && v >= 1000) set("gross", { value: v, quote: q(m.index) });
+    if ((m = /aggregate (?:gross )?(?:purchase price|proceeds|subscription amount|investment|consideration|amount)[^$.]{0,80}?((?:US)?\$\s?[\d,.]+\s*(?:million|billion|thousand|[mbk]\b)?)/i.exec(s)) || (m = /gross proceeds (?:to the Company )?of (?:approximately |about |up to )?((?:US)?\$\s?[\d,.]+\s*(?:million|billion|thousand|[mbk]\b)?)/i.exec(s)) || (m = /(?:invest|investment of|purchase price of)\s+(?:approximately |up to )?((?:US)?\$\s?[\d,.]+\s*(?:million|billion|thousand|[mbk]\b)?)/i.exec(s))) {
+      // dataaudit6 G12: "HK$78 million" (or C$, A$, S$, R$) is not dollars: a letter right before the "$" of the figure
+      // names another currency, and the figure is left unread. "Up to" before the figure makes it a ceiling.
+      const at = m.index + m[0].length - m[1].length;
+      const foreign = /[A-Za-z]$/.test(s.slice(Math.max(0, at - 1), at));
+      const upTo = /\bup to\b/i.test(s.slice(m.index, at));
+      const v = foreign ? null : money(m[1]);
+      if (v && v >= 1000) set("gross", upTo ? { value: v, quote: q(m.index), upTo: true } : { value: v, quote: q(m.index) });
     }
     if ((m = /(?:issue|issued|sell|sold|purchase|purchased|subscribe for|acquire|sale of|issuance of)\s+(?:and sell\s+)?(?:an aggregate of\s+|up to\s+|a total of\s+)?([\d,]{3,})\s+(?:newly issued\s+|restricted\s+|unregistered\s+)?(?:shares|ordinary shares|American Depositary Shares)/i.exec(s))) {
       const v = count(m[1]);
@@ -119,7 +124,10 @@ export function readTerms(text: string): Terms {
     }
     if ((m = /(?:purchase|offering|subscription|issue|sale)?\s*price (?:of|equal to)\s+\$\s?(\d+(?:\.\d+)?)\s+per (?:share|unit|ADS)/i.exec(s)) || (m = /at (?:a price of )?\$\s?(\d+(?:\.\d+)?)\s+per (?:share|unit|ADS)/i.exec(s))) {
       const v = Number(m[1]);
-      if (v > 0) set("price", { value: v, quote: q(m.index) });
+      // dataaudit6 G12: "C$0.50 per share" is not a dollar price.
+      const dollar = m[0].indexOf("$");
+      const foreign = /[A-Za-z]$/.test(s.slice(Math.max(0, m.index + dollar - 1), m.index + dollar)) && !/US$/.test(s.slice(Math.max(0, m.index + dollar - 2), m.index + dollar));
+      if (v > 0 && !foreign) set("price", { value: v, quote: q(m.index) });
     }
     if ((m = /warrants?\s+to\s+(?:purchase|acquire)\s+(?:up to\s+)?(?:an aggregate of\s+)?([\d,]{3,})\s+(?:shares|ordinary shares)/i.exec(s))) {
       const v = count(m[1]);

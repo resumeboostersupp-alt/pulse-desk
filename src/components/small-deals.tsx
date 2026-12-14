@@ -30,7 +30,7 @@ const LISTS: ReadonlyArray<{ k: DealList; title: string; what: string; none: str
 ];
 
 function money(r: DealRow) {
-  return r.size == null ? "–" : usdWords(r.size);
+  return r.size == null ? "–" : `${r.sizeUpTo ? "up to " : ""}${usdWords(r.size)}`;
 }
 
 /** One line per deal: press it for the drawer. */
