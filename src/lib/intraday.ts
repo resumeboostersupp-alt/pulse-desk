@@ -17,7 +17,7 @@ export type MarketKind = "equity" | "crypto" | "fx" | "futures";
 /** The trading session a bar (or tick) belongs to. Regular hours for anything without sessions (coins, currencies, futures). */
 export type IntraSession = "pre" | "regular" | "post" | "overnight";
 export type IntradayBar = { t: number; c: number; o?: number; h?: number; l?: number; v?: number; s?: IntraSession; /** Built in this browser from streamed ticks, not yet confirmed by a fetched bar. */ live?: boolean };
-export type IntradaySource = "Yahoo" | "Coinbase";
+export type IntradaySource = "Yahoo" | "Coinbase" | "Marketstack";
 
 export type SpanSpec = {
   /** One bar's length, ms. */

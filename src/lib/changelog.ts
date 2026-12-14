@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Marketstack: the real-time and intraday parts in use, and its comparison finished",
+    changes: [
+      { kind: "fix", text: "Marketstack's check against Yahoo was judged on 140 tickers instead of 200. The sample was redrawn on every pass while more history was being stored, so newer tickers pushed out 60 that had already been compared. The sample now keeps the tickers it started with, and a verdict judged on too few tickers is judged again with no new requests. Its closes, dividends and splits appear on pages once each passes its bar. The bars are unchanged." },
+      { kind: "feature", text: "Stock pages: a line under the price gives Marketstack's latest price, from its newest 1-minute bar (or 15-minute bar), with the New York time and the source. It is read only when a page is opened and kept ten minutes, using 2% of the month's allowance." },
+      { kind: "feature", text: "A US stock's 1-day chart with no bars from Yahoo now draws Marketstack's 15-minute bars for the session, and the chart names the source." },
+      { kind: "data", text: "The Marketstack pace line now says whether today's cap is on course to be spent, based on how much of the UTC day has gone." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Every stock: Yahoo's daily read reaches every listing, and every listing's page shows its close",
     changes: [
       { kind: "fix", text: "Every stock list: Yahoo's daily read had stalled. Yahoo answers \"not found\" when it knows none of a batch of 20 symbols, and the read stopped there without noting it, so every pass asked the same 20 and stopped again (193 of its 4,000 daily requests used). Those 20 now count as asked and the read goes on: exchange-listed stocks first, then OTC listings, then foreign ones." },

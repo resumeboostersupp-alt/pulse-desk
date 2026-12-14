@@ -130,9 +130,30 @@ export const loadIntraday = createServerFn({ method: "POST" })
     try {
       return await intradaySeries(data.id, data.kind, data.span);
     } catch (e) {
-      return { error: e instanceof Error ? e.message : "The intraday read failed" };
+      const why = e instanceof Error ? e.message : "The intraday read failed";
+      // stocks6: a US stock's 1-day chart with no Yahoo bars draws Marketstack's 15-minute bars of the session instead,
+      // labelled with their source (the plan's intraday part; kept ten minutes for every viewer; gated like every
+      // Marketstack figure). Nothing else changes source.
+      if (data.kind === "equity" && data.span === "1D") {
+        const ms = await marketstackDay(data.id).catch(() => null);
+        if (ms) return ms;
+      }
+      return { error: why };
     }
   });
+
+async function marketstackDay(id: string): Promise<IntradaySeries | null> {
+  const [{ getSql }, m, { lastClosedSession, newYorkNow, isSession }] = await Promise.all([import("@/lib/db"), import("@/lib/marketstack.server"), import("@/lib/nyse-calendar")]);
+  const now = Date.now();
+  const ny = newYorkNow(now);
+  // The session to draw: today's once New York is past its open, else the last closed session.
+  const day = ny.minute >= 9 * 60 + 30 && isSession(ny.day) ? ny.day : lastClosedSession(now, 15);
+  const sql = await getSql();
+  const got = await m.marketstackDayBars(sql, id, day);
+  if (!got.shown || got.bars.length < 2) return null;
+  const bars = got.bars.map((b) => ({ t: b.t, c: b.c, ...(b.o != null ? { o: b.o } : {}), ...(b.h != null ? { h: b.h } : {}), ...(b.l != null ? { l: b.l } : {}), ...(b.v != null ? { v: b.v } : {}) }));
+  return { id, span: "1D", source: "Marketstack", bars, barMs: 15 * 60_000, prevClose: null, prevCloseWord: "previous close", timezone: "America/New_York", readAt: now, badPrints: 0, sessions: false };
+}
 
 /** The Live tab's tiles and the Today strip: one batched Yahoo spark read of the day's 5-minute closes, kept a minute. */
 export const DAY_SPARK_SYMBOLS = ["ES=F", "NQ=F", "YM=F", "SPY", "QQQ", "DIA", "IWM", "^VIX", "^TNX", "DX-Y.NYB", "CL=F", "GC=F", "BTC-USD", "ETH-USD", "ZN=F", "XAUUSD=X"] as const;

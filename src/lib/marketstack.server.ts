@@ -27,7 +27,7 @@ import { politeFetch } from "./polite-fetch.ts";
 import { claimRun, finishRun, holderName } from "./run-lock.ts";
 import {
   COMMODITIES, EMPTY_RUN_STOP, FIELDS, HARD_STOP, STOP_SHARE, HISTORY_TRIES, INDEX_WANTED, LANES, MAX_FUNDS_A_MONTH, MAX_INDEXES, MAX_ROWS, MAX_SYMBOLS, MS_HOST, MS_LABEL, MS_LICENCE, PACE_PAUSE_MS, PLANS, REFUSAL_PAUSE_MS, REQUEST_GAP_MS, SAMPLE_DAYS, SAMPLE_TICKERS, STEPS, WORLD_BONDS,
-  accuracyTable, askForms, benchmarkNames, capsFor, dayCapFor, laneDayFor, paceOf, requestsFor, cleanSymbol, compareTicker, costFromDrop, errorCodeOf, findMarketstackKey, gate, judge, keyLine, laneDayCap, liveVerdict, mergeState, newestStamp, miscRows, newState, olderBars, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, shapeOf, planBudget, progressText, rankQueue, refusalOf, sampleKey, settleCost, splitAdjusted, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
+  accuracyTable, askForms, liveText, parseIntraday, type MsIntradayBar, benchmarkNames, capsFor, dayCapFor, laneDayFor, paceOf, requestsFor, cleanSymbol, compareTicker, costFromDrop, errorCodeOf, findMarketstackKey, gate, judge, keyLine, laneDayCap, liveVerdict, mergeState, newestStamp, miscRows, newState, olderBars, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, shapeOf, planBudget, progressText, rankQueue, refusalOf, sampleKey, settleCost, splitAdjusted, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
   type Accuracy, type Bar, type DirExchange, type Budget, type Caps, type CostModel, type Dividend, type Endpoint, type Field, type LaneId, type OtherSeries, type Pace, type Pack, type PlanId, type QueueSeed, type Shown, type Split, type State, type StepId, type TickerCheck,
 } from "./marketstack.ts";
 
@@ -1105,6 +1105,92 @@ export async function probeMarketstackLive(sql: Sql, deps: MsDeps = {}): Promise
   await keep(sql, LIVE_PROBE_KEY, live);
   return live;
 }
+// ---------------------------------------------------------------- the plan's live parts, on a page's request (stocks6)
+export type MsLive = { shown: boolean; why: string | null; price: number | null; at: string | null; interval: "1min" | "15min" | null; text: string | null; source: typeof MS_LABEL_LIVE };
+export const MS_LABEL_LIVE = "Marketstack, intraday";
+const LIVE_KEEP_MS = 10 * 60_000;
+const ONE_MIN_KEY = "marketstack-live-1min";
+/** The live parts are asked for plain US stock symbols only (Marketstack's intraday covers US listings). */
+const liveSymbol = (symbol: string): string | null => {
+  const s = String(symbol ?? "").trim().toUpperCase();
+  // The site spells a class share with a hyphen ("BRK-B"); a dot is a foreign suffix ("SHEL.L").
+  return /^[A-Z]{1,5}(-[A-Z])?$/.test(s) ? s.replace("-", ".") : null;
+};
+async function liveCtx(sql: Sql, deps: MsDeps): Promise<Ctx | null> {
+  const s = await readState(sql);
+  if (!s || !s.on) return null;
+  const now = (deps.now ?? Date.now)();
+  return { sql, s, deps, budget: planBudget(s.plan, s.cost, s.queue), dayCap: await todayCap(sql, s.plan, now), made: 0, units: 0, max: 2, lastAt: 0, rateHeaders: {} };
+}
+/**
+ * A stock's latest price from the plan's real-time part (the newest 1-minute intraday bar; the newest 15-minute bar
+ * when the 1-minute one is not on the plan), stamped with its time and source. Kept ten minutes for every viewer
+ * (kv "ms-live:<SYM>"); one unit of the "live" lane when asked. Shown only once Marketstack's closes have passed their
+ * comparison with Yahoo (the same gate as every other Marketstack figure). Never throws.
+ */
+export async function marketstackLive(sql: Sql, symbol: string, deps: MsDeps = {}): Promise<MsLive> {
+  const none = (why: string): MsLive => ({ shown: false, why, price: null, at: null, interval: null, text: null, source: MS_LABEL_LIVE });
+  try {
+    const sym = liveSymbol(symbol);
+    if (!sym) return none("Marketstack's intraday prices cover US stock symbols only");
+    const gateNow = await shownFor(sql, "close");
+    if (!gateNow.shown) return none(`Marketstack's figures are ${gateNow.why ?? "not shown yet"}`);
+    const now = (deps.now ?? Date.now)();
+    const key = `ms-live:${sym}`;
+    const [row] = await sql<{ value: unknown; at: string }>`select value, at::text as at from kv where key = ${key}`.catch(() => []);
+    if (row && now - Date.parse(row.at) < LIVE_KEEP_MS) return asJson<MsLive>(row.value);
+    const c = await liveCtx(sql, deps);
+    if (!c) return none("Marketstack is switched off");
+    const [oneMin] = await sql<{ value: unknown }>`select value from kv where key = ${ONE_MIN_KEY}`.catch(() => []);
+    const noOneMin = oneMin ? asJson<{ month?: string }>(oneMin.value).month === dayOf(now).slice(0, 7) : false;
+    let interval: "1min" | "15min" = noOneMin ? "15min" : "1min";
+    const had = c.s.restricted.intraday;
+    let got = await ask(c, "intraday", "live", urls.intradayLatest(toMs(sym), interval), 1);
+    if (interval === "1min" && got.kind !== "ok" && got.kind !== "quota" && got.kind !== "refused" && got.kind !== "key") {
+      // 1-minute bars not on the plan: written down for the month, and the 15-minute bar asked instead. The mark the
+      // refusal left on the whole intraday endpoint is taken back (the 15-minute part was probed on the plan).
+      if (got.kind === "restricted" && !had) delete c.s.restricted.intraday;
+      await keep(sql, ONE_MIN_KEY, { month: dayOf(now).slice(0, 7), why: stopText(got) });
+      interval = "15min";
+      got = await ask(c, "intraday", "live", urls.intradayLatest(toMs(sym), interval), 1);
+    }
+    await saveState(sql, c.s, now);
+    if (got.kind !== "ok") return none(`Marketstack's latest price was not read: ${stopText(got)}`);
+    const bar = parseIntraday(got.json).at(-1);
+    const out: MsLive = bar ? { shown: true, why: null, price: bar.c, at: new Date(bar.t).toISOString(), interval, text: liveText({ at: bar.t, interval, now }), source: MS_LABEL_LIVE } : none("Marketstack had no intraday bar for this symbol");
+    await keep(sql, key, out);
+    return out;
+  } catch {
+    return none("Marketstack's latest price could not be read");
+  }
+}
+/**
+ * One session's 15-minute bars for a US stock (the 1-day chart's fallback when Yahoo sends none), oldest first. Kept ten
+ * minutes for every viewer (kv "ms-15m:<SYM>:<day>"); one unit of the "live" lane when asked; gated as above.
+ */
+export async function marketstackDayBars(sql: Sql, symbol: string, day: string, deps: MsDeps = {}): Promise<{ shown: boolean; why: string | null; bars: MsIntradayBar[] }> {
+  try {
+    const sym = liveSymbol(symbol);
+    if (!sym || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return { shown: false, why: "US stock symbols only", bars: [] };
+    const g = await shownFor(sql, "close");
+    if (!g.shown) return { shown: false, why: `Marketstack's figures are ${g.why ?? "not shown yet"}`, bars: [] };
+    const now = (deps.now ?? Date.now)();
+    const key = `ms-15m:${sym}:${day}`;
+    const [row] = await sql<{ value: unknown; at: string }>`select value, at::text as at from kv where key = ${key}`.catch(() => []);
+    if (row && now - Date.parse(row.at) < LIVE_KEEP_MS) return { shown: true, why: null, bars: asJson<MsIntradayBar[]>(row.value) };
+    const c = await liveCtx(sql, deps);
+    if (!c) return { shown: false, why: "Marketstack is switched off", bars: [] };
+    const got = await ask(c, "intraday", "live", urls.intradayDay(toMs(sym), day), 1);
+    await saveState(sql, c.s, now);
+    if (got.kind !== "ok") return { shown: false, why: stopText(got), bars: [] };
+    const bars = parseIntraday(got.json);
+    await keep(sql, key, bars);
+    return { shown: true, why: null, bars };
+  } catch {
+    return { shown: false, why: "Marketstack's intraday bars could not be read", bars: [] };
+  }
+}
+
 export async function readProbeLive(sql: Sql): Promise<LiveProbe | null> {
   const [row] = await sql<{ value: unknown }>`select value from kv where key = ${LIVE_PROBE_KEY}`.catch(() => []);
   return row ? asJson<LiveProbe>(row.value) : null;
