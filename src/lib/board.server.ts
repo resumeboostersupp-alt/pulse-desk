@@ -501,6 +501,46 @@ export function scoreCounts(kv: Map<string, { value: unknown }>): Record<string,
   return out;
 }
 
+/**
+ * Forward records whose estimates rows carry no register id, but whose register entry names the one kind they write
+ * (backlog 2026-12-14, from tabs3: the Scoreboard read a count for ~10 of 116 tests). gradesRows: the grader stamps
+ * graded_at on these same rows; false: grading lands in a separate record, so no graded count is read from them.
+ */
+export const KIND_RECORDS: Record<string, { kind: string; registerId: string; unit: string; gradesRows: boolean }> = {
+  "swing-setups-day": { kind: "swing-setups-day", registerId: "2026-12-08-swing-setups-forward", unit: "sessions", gradesRows: true },
+  "drivers-day": { kind: "drivers-day", registerId: "2026-12-07-drivers-ensemble-forward", unit: "sessions", gradesRows: true },
+  "squeeze-watch-day": { kind: "squeeze-watch-day", registerId: "2026-12-07-squeeze-watch-forward", unit: "sessions", gradesRows: true },
+  "squeeze-v2-day": { kind: "squeeze-v2-day", registerId: "2026-12-07-squeeze-v2-forward", unit: "sessions", gradesRows: true },
+  "squeeze-v3-day": { kind: "squeeze-v3-day", registerId: "2026-12-08-squeeze-v3-forward", unit: "sessions", gradesRows: true },
+  "big-calls-event": { kind: "big-calls-event", registerId: "2026-12-07-big-calls-forward", unit: "events", gradesRows: true },
+  "coverage-spike-day": { kind: "coverage-spike-day", registerId: "2026-12-08-coverage-spike-forward", unit: "days", gradesRows: false },
+  "explosive-v2-week": { kind: "explosive-v2-week", registerId: "2026-12-07-explosive-v2-forward", unit: "weeks", gradesRows: false },
+  "unusual-cluster-day": { kind: "unusual-cluster-day", registerId: "2026-12-07-unusual-clusters-forward", unit: "sessions", gradesRows: false },
+};
+
+/**
+ * Written and graded counts from the estimates table: rows whose detail carries a registerId (read through the
+ * estimates_register_id index, migration 0113), then the kinds above. Never a hit rate: what a hit is lives in each
+ * record. A failed read gives nothing, so those rows keep "no count read onto this board".
+ */
+export async function estimateCounts(sql: Sql): Promise<Record<string, Partial<ForwardRecord>>> {
+  const out: Record<string, Partial<ForwardRecord>> = {};
+  try {
+    const byId = await sql<{ id: string; written: number; graded: number }>`select detail->>'registerId' as id, count(*)::int as written, count(*) filter (where graded_at is not null)::int as graded from estimates where detail ? 'registerId' group by 1`;
+    for (const r of byId) if (r.id) out[r.id] = { firings: r.written, graded: r.graded, unit: "stored rows" };
+    const kinds = Object.keys(KIND_RECORDS);
+    const byKind = await sql<{ kind: string; written: number; graded: number }>`select kind, count(*)::int as written, count(*) filter (where graded_at is not null)::int as graded from estimates where kind = any(${kinds}::text[]) group by kind`;
+    for (const r of byKind) {
+      const k = KIND_RECORDS[r.kind];
+      if (!k || out[k.registerId]) continue;
+      out[k.registerId] = k.gradesRows ? { firings: r.written, graded: r.graded, unit: k.unit } : { firings: r.written, graded: null, unit: k.unit, note: "Written rows counted here; they are graded in a separate record, read on the test's own page." };
+    }
+  } catch {
+    /* counts stay unread */
+  }
+  return out;
+}
+
 // ------------------------------------------------------------------ the step
 
 export async function computeBoard(sql: Sql, opts: { now?: Date; until?: number; deps?: BoardDeps } = {}): Promise<{ board: BoardStore; alerts: AlertStore }> {
@@ -526,7 +566,7 @@ export async function computeBoard(sql: Sql, opts: { now?: Date; until?: number;
     const p = await passedLine(q.def);
     signals.push({ id: q.def.id, name: q.def.name, lists: q.def.lists, registerId: q.def.registerId, verdictWord: q.verdict.verdict, passedLine: p.line, caveat: p.caveat, firings: l.firings, total: l.total, asOf: l.asOf, emptyNote: l.emptyNote, forward: q.forward, forwardNote: q.def.forwardNote, forwardDecides: q.def.forwardDecides });
   }
-  const scoreboard = scoreRows(entries, verdicts, scoreCounts(kv), day, [...new Set(SIGNALS.filter((d) => d.forwardDecides && d.forwardRegisterId).map((d) => d.forwardRegisterId!))]);
+  const scoreboard = scoreRows(entries, verdicts, { ...(await estimateCounts(sql)), ...scoreCounts(kv) }, day, [...new Set(SIGNALS.filter((d) => d.forwardDecides && d.forwardRegisterId).map((d) => d.forwardRegisterId!))]);
   const board: BoardStore = { at: now.toISOString(), day, line: BOARD_LINE, signals, dropped: dropped.map((d) => ({ id: d.def.id, name: d.def.name, registerId: d.def.registerId, why: d.why })), scoreboard, notes };
 
   // Alerts: every symbol a board signal named (all of it, not only the page's share), big day moves, flips. Edge audit

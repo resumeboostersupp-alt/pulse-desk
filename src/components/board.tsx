@@ -285,7 +285,7 @@ export function ScoreboardTable({ rows, loading }: { rows: ScoreRow[] | null; lo
                   ) : (
                     <>
                       <td className="px-2 py-2 text-right font-mono text-xs">{count(r.firings)}{r.firings != null && r.unit ? <span className="block text-muted">{r.unit}</span> : null}</td>
-                      <td className="px-2 py-2 text-right font-mono text-xs">{count(r.graded)}</td>
+                      <td className="px-2 py-2 text-right font-mono text-xs">{r.graded == null ? <span className="font-sans text-muted" title="This record grades its rows into a separate store; its own page has the graded figures.">graded elsewhere</span> : count(r.graded)}</td>
                     </>
                   )}
                   {!noHit && <td className="px-2 py-2 text-right font-mono text-xs">{share(r.hitRate)}</td>}
