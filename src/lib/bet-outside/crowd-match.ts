@@ -18,6 +18,7 @@
 //     is never set beside the price as if it were the same bet and never averaged with one.
 // Nothing here reads the network or the database.
 import { features, labelsAgree, normalizeText, stem } from "../outside/manifold.ts";
+import { lookbehindRegex } from "../safe-regex.ts";
 
 /**
  * Version 1 was frozen on 2026-12-09 and scored on events it had never seen (the fixture's batch B): every
@@ -213,18 +214,18 @@ const CANON: Array<[RegExp, string]> = [
   [/\bA\.?I\.?\b/g, "AI"],
   // A surname that names one person in these questions, given in full so "Trump" and "Donald Trump" agree. A relative
   // is named with their own first name and is left alone.
-  [/\b(?<!(?:Donald|Eric|Ivanka|Melania|Barron|Lara|Tiffany|Don|Fred|Mary|Jr\.?) )Trump\b(?! Jr| Media| Organization| Tower| Coin| Jr\.)/g, "Donald Trump"],
-  [/\b(?<!(?:Joe|Hunter|Jill|Beau|Ashley|James|Joseph) )Biden\b/g, "Joe Biden"],
+  [lookbehindRegex(String.raw`\b(?<!(?:Donald|Eric|Ivanka|Melania|Barron|Lara|Tiffany|Don|Fred|Mary|Jr\.?) )Trump\b(?! Jr| Media| Organization| Tower| Coin| Jr\.)`, "g"), "Donald Trump"],
+  [lookbehindRegex(String.raw`\b(?<!(?:Joe|Hunter|Jill|Beau|Ashley|James|Joseph) )Biden\b`, "g"), "Joe Biden"],
   [/\bJoseph Biden\b/g, "Joe Biden"],
-  [/\b(?<!(?:Vladimir) )Putin\b/g, "Vladimir Putin"],
-  [/\b(?<!(?:Benjamin|Bibi|Yair|Sara) )Netanyahu\b/g, "Benjamin Netanyahu"],
+  [lookbehindRegex(String.raw`\b(?<!(?:Vladimir) )Putin\b`, "g"), "Vladimir Putin"],
+  [lookbehindRegex(String.raw`\b(?<!(?:Benjamin|Bibi|Yair|Sara) )Netanyahu\b`, "g"), "Benjamin Netanyahu"],
   [/\bBibi Netanyahu\b/g, "Benjamin Netanyahu"],
-  [/\b(?<!(?:Volodymyr|Olena) )Zelensk(?:y|yy|iy)\b/g, "Volodymyr Zelensky"],
+  [lookbehindRegex(String.raw`\b(?<!(?:Volodymyr|Olena) )Zelensk(?:y|yy|iy)\b`, "g"), "Volodymyr Zelensky"],
   [/\bVolodymyr Zelensk(?:yy|iy)\b/g, "Volodymyr Zelensky"],
-  [/\b(?<!(?:Elon|Kimbal|Maye|Errol) )Musk\b/g, "Elon Musk"],
-  [/\b(?<!(?:Jerome|Jay) )Powell\b/g, "Jerome Powell"],
+  [lookbehindRegex(String.raw`\b(?<!(?:Elon|Kimbal|Maye|Errol) )Musk\b`, "g"), "Elon Musk"],
+  [lookbehindRegex(String.raw`\b(?<!(?:Jerome|Jay) )Powell\b`, "g"), "Jerome Powell"],
   [/\bJ\.?\s?D\.? Vance\b/g, "JD Vance"],
-  [/\b(?<!(?:JD) )Vance\b/g, "JD Vance"],
+  [lookbehindRegex(String.raw`\b(?<!(?:JD) )Vance\b`, "g"), "JD Vance"],
 ];
 /** Words that say nothing about which question it is, beyond the reader's own list. */
 const EXTRA_SOFT = new Set(["after", "during", "term", "again", "midterm", "ever", "u", "first", "time", "new", "official", "office", "position", "role", "job", "currently", "still", "current", "exact", "exactly", "have", "has", "had", "into", "out", "up", "down"]);

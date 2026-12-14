@@ -20,6 +20,7 @@
 
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 import { envKey, isStopStatus } from "./env-key.ts";
+import { lookbehindRegex } from "../safe-regex.ts";
 
 export const ENV = "DATA_GOV_API_KEY";
 const API = "https://api.open.fec.gov/v1/candidates/totals/";
@@ -45,7 +46,7 @@ export function matchRace(q: Pick<OutsideQuestion, "title">): Race | null {
   if (!ym) return null;
   const year = Number(ym[1]);
   if (year % 2 !== 0) return null;
-  if (/\b(governor|gubernatorial|mayor\w*|state senate|state house|assembly|legislature|attorney general|secretary of state|caucus\w*|parliament|prime minister|uk|canada|france|germany|japan|india|brazil|(?<!new )mexico|australia)\b/i.test(t)) return null;
+  if (lookbehindRegex(String.raw`\b(governor|gubernatorial|mayor\w*|state senate|state house|assembly|legislature|attorney general|secretary of state|caucus\w*|parliament|prime minister|uk|canada|france|germany|japan|india|brazil|(?<!new )mexico|australia)\b`, "i").test(t)) return null;
   // A race, not a vote in the chamber: "Will the Senate confirm the Ohio judge nominee in 2026?" names a state, a year
   // and the Senate, but no candidate's money says anything about it.
   if (/\b(confirm\w*|bills?|acts?|pass\w*|impeach\w*|filibuster|shutdown|resign\w*|retire\w*|veto\w*|hearing|testif\w*)\b/i.test(t)) return null;

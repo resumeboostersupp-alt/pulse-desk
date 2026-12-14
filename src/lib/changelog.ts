@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "The site starts on older iPhones again",
+    changes: [
+      { kind: "fix", text: "On Safari before iOS 16.4 the site showed its first copy, nothing could be clicked, and \"The site was updated: reload\" came back after every reload. A few text patterns in the site's code used a form that older Safari cannot read, and one of them stopped the whole page from starting. Those patterns are now built so older Safari skips just that one reading, and a test keeps new ones out." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Google News through one reader, more news sources, and news and sentiment on every page",
     changes: [
       { kind: "fix", text: "Google News: four parts of the site asked it separately (the bet question search, the Commodities supply-shock watch, NFL role news and a connection probe every 30 minutes), a few hundred searches a day, until it refused on 2026-12-08. Now one reader asks it for all of them: at most 48 searches a day, 4 an hour, one per 5 minutes, each part with its own share; every answer is kept 6 hours and shared; NFL asks one search a team instead of three; the probe is gone. The first refusal pauses it for a week (then two, then four). It stays paused until 2026-12-15." },

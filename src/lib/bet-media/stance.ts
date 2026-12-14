@@ -26,6 +26,7 @@ import { norm, profileOf, type EventIn, type Profile } from "./relevance.ts";
 // The cue helpers (word lists with word boundaries, clause splitting, negation) are the part shared with other
 // sentiment readers: they live in cues.ts so that one import line re-points them at src/lib/sentiment-core.
 import { clausesOf, hitsIn, lex, rx, type Clause, type Hit, type Lex } from "./cues.ts";
+import { lookbehindRegex } from "../safe-regex.ts";
 export { clausesOf };
 
 export const STANCE_VERSION = 1;
@@ -64,8 +65,8 @@ const SIDE = lex(
 const SIDE_RUN = lex(["announces (?:a |her |his )?(?:run|bid|campaign|plans)", "launches (?:a |her |his )?(?:bid|campaign|run)", "will run", "to run", "enters the race"], ["rules? out", "ruled out", "shoots? down", "shuts? down", "doesn't want", "don't want", "opts? (?:for|out)", "drops? out", "dropped out", "withdraws?", "won't run", "not running"]);
 /** Verbs whose subject wins and whose object loses. */
 const DEFEAT = rx("beats?|defeats?|edges?|upsets?|stuns?|routs?|knocks? out|tops?");
-const WIN_WORD = /(?<![a-z])(?:winner|wins?|knockout|victory)(?![a-z])/;
-const EXIT_WORD = /(?<![a-z])(?:retires?|retirement|drops? out|dropped out|withdraws?|rules? out|ruled out|shoots? down|shuts? down|doesn't want|don't want|opts? (?:for|out))(?![a-z])/;
+const WIN_WORD = lookbehindRegex(String.raw`(?<![a-z])(?:winner|wins?|knockout|victory)(?![a-z])`);
+const EXIT_WORD = lookbehindRegex(String.raw`(?<![a-z])(?:retires?|retirement|drops? out|dropped out|withdraws?|rules? out|ruled out|shoots? down|shuts? down|doesn't want|don't want|opts? (?:for|out))(?![a-z])`);
 
 
 /** A clause after one of these explains the main clause; its words are read only when the main clause has none. */
@@ -131,7 +132,7 @@ export function levelWanted(title: string, label: string): 1 | -1 | 0 {
   return 0;
 }
 
-const RATE_TITLE = /(?<![a-z])(?:fed|fomc|federal reserve|bank of (?:canada|england|japan)|ecb|boe|boj|central bank)(?![a-z])[^?]*(?<![a-z])(?:rate|rates|hike|hikes|cut|cuts|decision|decisions)(?![a-z])|(?<![a-z])rate (?:hike|cut)s?(?![a-z])/;
+const RATE_TITLE = lookbehindRegex(String.raw`(?<![a-z])(?:fed|fomc|federal reserve|bank of (?:canada|england|japan)|ecb|boe|boj|central bank)(?![a-z])[^?]*(?<![a-z])(?:rate|rates|hike|hikes|cut|cuts|decision|decisions)(?![a-z])|(?<![a-z])rate (?:hike|cut)s?(?![a-z])`);
 /** What a rates outcome wants: +1 tighter (a hike, a higher rate, no cuts), -1 looser, 0 a hold, null not readable. */
 export function ratesWanted(title: string, label: string): 1 | -1 | 0 | null {
   const t = norm(title);
@@ -147,8 +148,8 @@ export function ratesWanted(title: string, label: string): 1 | -1 | 0 | null {
   return null;
 }
 
-const RESULTS_TITLE = /(?<![a-z])(?:revenue|eps|earnings|deliveries|delivered|guidance|sales|subscribers|net income)(?![a-z])/;
-const LEVEL_TITLE = /(?<![a-z])(?:price|bitcoin|btc|ethereum|eth|xrp|dogecoin|doge|solana|sol|gold|silver|oil|wti|brent|yield|s&p|nasdaq|dow|stock|shares|hit|up or down)(?![a-z])/;
+const RESULTS_TITLE = lookbehindRegex(String.raw`(?<![a-z])(?:revenue|eps|earnings|deliveries|delivered|guidance|sales|subscribers|net income)(?![a-z])`);
+const LEVEL_TITLE = lookbehindRegex(String.raw`(?<![a-z])(?:price|bitcoin|btc|ethereum|eth|xrp|dogecoin|doge|solana|sol|gold|silver|oil|wti|brent|yield|s&p|nasdaq|dow|stock|shares|hit|up or down)(?![a-z])`);
 const NOT_A_SIDE = /^(?:yes|no|other|none|someone else|another .*|field|over|under|before .*|by .*|after .*|in \d{4}|above .*|below .*|at least .*|\$?[\d,.]+.*|(?:january|february|march|april|may|june|july|august|september|october|november|december) .*|↑.*|↓.*|[<>].*)$/;
 
 type Side = { name: string; alts: string[]; mine: boolean };
@@ -192,8 +193,8 @@ function mentionsIn(text: string, sides: readonly Side[]): Mention[] {
   return out.sort((a, b) => a.at - b.at);
 }
 
-const OFFICE = (s: string) => (/(?<![a-z])(?:senate|senator)(?![a-z])/.test(s) ? "senate" : /(?<![a-z])(?:president|presidential|white house)(?![a-z])/.test(s) ? "president" : /(?<![a-z])(?:governor|gubernatorial)(?![a-z])/.test(s) ? "governor" : /(?<![a-z])mayor(?:al)?(?![a-z])/.test(s) ? "mayor" : null);
-const RUN_WORD = /(?<![a-z])(?:run|bid|campaign)(?![a-z])/;
+const OFFICE = (s: string) => (lookbehindRegex(String.raw`(?<![a-z])(?:senate|senator)(?![a-z])`).test(s) ? "senate" : lookbehindRegex(String.raw`(?<![a-z])(?:president|presidential|white house)(?![a-z])`).test(s) ? "president" : lookbehindRegex(String.raw`(?<![a-z])(?:governor|gubernatorial)(?![a-z])`).test(s) ? "governor" : lookbehindRegex(String.raw`(?<![a-z])mayor(?:al)?(?![a-z])`).test(s) ? "mayor" : null);
+const RUN_WORD = lookbehindRegex(String.raw`(?<![a-z])(?:run|bid|campaign)(?![a-z])`);
 
 function sideStance(e: EventIn, clauses: readonly Clause[], sides: readonly Side[], twoSided: boolean, lexicon: Lex, oneWins: boolean): Verdict & { named: boolean } {
   let lastSole: Side | null = null;
@@ -314,7 +315,7 @@ export function stanceOf(e: EventIn, target: { id: string; label: string }, head
   const sides = sidesOf(e, target, p);
   if (sides.length) {
     const game = p.kind === "game";
-    const departure = /(?<![a-z])(?:leave|leaves|out as|depart|resign|step down|fired|removed)(?![a-z])/.test(title);
+    const departure = lookbehindRegex(String.raw`(?<![a-z])(?:leave|leaves|out as|depart|resign|step down|fired|removed)(?![a-z])`).test(title);
     if (departure) {
       const mine = sides.filter((s) => s.mine);
       const about = clauses.filter((c) => mentionsIn(c.text, mine).length > 0);
@@ -325,7 +326,7 @@ export function stanceOf(e: EventIn, target: { id: string; label: string }, head
     }
     if (/who will (?:endorse|pardon)|will (?:[a-z]+ )?(?:endorse|pardon)/.test(title)) return say("neutral", null, "a question about what someone else will do for this name; not read", "side");
     const running = /who will (?:run|announce)|announces? (?:a |an )?(?:[a-z]+ )?run|will (?:[a-z .'-]+ )?(?:run for|announce)/.test(title);
-    const oneWins = !running && !/who will (?:advance|leave)|which of/.test(title) && /nominee|nomination|winner|(?<![a-z])wins?(?![a-z])|next |who will be|mvp|trophy|award|election|champion/.test(title);
+    const oneWins = !running && !/who will (?:advance|leave)|which of/.test(title) && lookbehindRegex(String.raw`nominee|nomination|winner|(?<![a-z])wins?(?![a-z])|next |who will be|mvp|trophy|award|election|champion`).test(title);
     // Two sides mirror each other only in a game, or in a field of two where one must win.
     const twoSided = game || (sides.length === 2 && oneWins);
     const v = sideStance(e, clauses, sides, twoSided, running ? SIDE_RUN : SIDE, oneWins || twoSided);
@@ -336,8 +337,8 @@ export function stanceOf(e: EventIn, target: { id: string; label: string }, head
 
   if (/^(?:at least|at most|more than|fewer than|less than) \d/.test(label)) return say("neutral", null, "the outcome is a count or a length of time; not read", "exact");
   // Will the thing in the title happen?
-  const breaking = /(?<![a-z])(?:breaks?|broken|cracked|hacked)(?![a-z])/.test(title);
-  const leaving = /(?<![a-z])(?:leave|leaves|out as|depart|departs|resign|resigns|step down|fired|removed)(?![a-z])/.test(title);
+  const breaking = lookbehindRegex(String.raw`(?<![a-z])(?:breaks?|broken|cracked|hacked)(?![a-z])`).test(title);
+  const leaving = lookbehindRegex(String.raw`(?<![a-z])(?:leave|leaves|out as|depart|departs|resign|resigns|step down|fired|removed)(?![a-z])`).test(title);
   const v = directionOf(clauses, breaking ? BREAK : leaving ? EXIT : EVENT);
   if (v.mixed) return say("neutral", v.cue, "words both ways", "event");
   const s = toStance(1, v);

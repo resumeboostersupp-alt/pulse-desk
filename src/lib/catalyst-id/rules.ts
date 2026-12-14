@@ -298,7 +298,7 @@ export function readText(title: string, snippet: string): TextRead {
   if (sol) return { hits: [], echo: false, solicitation: { rule: "solicitation", text: sol.text } };
   if (REACTION_TITLE.test(t)) {
     // The first two sentences of the summary carry the reason a reaction story gives.
-    const lead = s.split(/(?<=[.!?])\s+/).slice(0, 2).join(" ");
+    const lead = s.replace(/([.!?])\s+/g, "$1\u0000").split("\u0000").slice(0, 2).join(" ");
     return { hits: hitsIn(lead), echo: true, solicitation: null };
   }
   const hits = hitsIn(t);

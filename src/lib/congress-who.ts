@@ -11,6 +11,7 @@
 // The patterns were written from the descriptions, comments and account names of every row in the 2022-2026 House
 // reports (text only; no price or outcome was looked at), and src/lib/congress-who.test.ts holds real examples.
 import { fmtSignedPct } from "../components/ui/format.ts";
+import { lookbehindRegex } from "./safe-regex.ts";
 
 export type Who = "own" | "spouse" | "joint" | "child" | "managed";
 
@@ -31,7 +32,7 @@ const MANAGED: Array<[RegExp, string]> = [
   [/\bindependently\s+managed\b/i, "the filing says the portfolio is independently managed"],
   [/\bmanaged\s+(account|ira|portfolio|funds?)\b/i, "the filing names a managed account"],
   [/\b(select\s+)?uma\s+account\b|\bunified\s+managed\b/i, "the account is a unified managed account (UMA)"],
-  [/(?<!non[- ])\b(advisor|adviser)[- ]discretion|(?<!non[- ])\bdiscretionary\s+(account|authority|management)|\bfull\s+discretion\b/i, "the account gives the adviser discretion"],
+  [lookbehindRegex(String.raw`(?<!non[- ])\b(advisor|adviser)[- ]discretion|(?<!non[- ])\bdiscretionary\s+(account|authority|management)|\bfull\s+discretion\b`, "i"), "the account gives the adviser discretion"],
   [/\bportfolio\s+management\b[^>]*\baccount\b/i, "the account is a portfolio-management (discretionary) account"],
   [/\b(advisor|adviser)[- ]driven\b|\bmanager[- ]initiated\b|\b(conducted|executed|made|initiated|planned)\s+by\s+(the\s+|my\s+|our\s+|an?\s+)?(asset|account|portfolio|investment|fund|financial|wealth)\s+(manager|advisor|adviser)s?\b|\baccount\s+manager\s+conducts\b/i, "the filing says a manager or adviser made the trade"],
   [/\bdecisions\b.{0,80}\bdelegated\b|\bno\s+role\s+in\b.{0,60}\bdecisions\b|\bwithout\s+my\s+(input|direction|knowledge)\b|\bdid\s+not\s+control\s+(the\s+)?selections\b/i, "the filing says the member had no say in the decision"],

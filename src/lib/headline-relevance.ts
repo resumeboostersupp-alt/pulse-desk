@@ -65,7 +65,7 @@ export function nameForms(symbol: string, name: string): { names: string[]; tick
   else if (clean) names.add(`${clean}, Inc`).add(`${clean} Inc`);
   if (words.length >= 2 && first.length >= 4 && !ORDINARY.has(first.toLowerCase()) && /^[A-Z]/.test(first)) names.add(first);
   // A brand with a run of capitals at its end is also written without it ("FuboTV" -> "Fubo").
-  const stem = first.replace(/(?<=[a-z])[A-Z]{2,}$/, "");
+  const stem = first.replace(/([a-z])[A-Z]{2,}$/, "$1");
   if (stem !== first && stem.length >= 4 && !ORDINARY.has(stem.toLowerCase())) names.add(stem);
   // The first two words of a longer name ("One Stop Systems" -> "One Stop") when they are not both ordinary.
   if (words.length >= 3 && !(ORDINARY.has(words[0].toLowerCase()) && ORDINARY.has(words[1].toLowerCase()))) names.add(`${words[0]} ${words[1]}`);

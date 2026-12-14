@@ -82,7 +82,7 @@ export function companyEntity(symbol: string, name: string, aliases: readonly st
   else if (clean && !oneOrdinary) names.add(`${clean}, Inc`).add(`${clean} Inc`);
   if (words.length >= 2 && first.length >= 4 && !ORDINARY.has(first.toLowerCase()) && /^[A-Z]/.test(first)) names.add(first);
   // A brand with a run of capitals at its end is also written without it ("FuboTV" -> "Fubo").
-  const stem = first.replace(/(?<=[a-z])[A-Z]{2,}$/, "");
+  const stem = first.replace(/([a-z])[A-Z]{2,}$/, "$1");
   if (stem !== first && stem.length >= 4 && !ORDINARY.has(stem.toLowerCase())) names.add(stem);
   if (words.length >= 3 && !(ORDINARY.has(words[0].toLowerCase()) && ORDINARY.has(words[1].toLowerCase()))) names.add(`${words[0]} ${words[1]}`);
   for (const n of [...names].sort((a, b) => b.length - a.length)) res.push(new RegExp(`(?<![A-Za-z0-9])${escapeRe(n)}(?:'s)?(?![A-Za-z0-9])(?!\\s+(?:stocks|sector|industry|names)\\b)`, /^[A-Z0-9&.]{1,4}$/.test(n) ? "" : "i"));

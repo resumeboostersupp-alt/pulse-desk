@@ -1,3 +1,4 @@
+import { lookbehindRegex } from "../safe-regex.ts";
 // Small-company deals: the deal's terms, read from the paper's own words (smalldeals stage B). Pure.
 //
 // Every term carries the sentence it was read from (`quote`, at most 300 characters), so the page can show why. A term
@@ -42,7 +43,7 @@ export function sentences(text: string): string[] {
   return String(text ?? "")
     .replace(/\s*\n\s*/g, "\n")
     // A full stop ends a sentence unless it closes an initial ("H.C.") or a usual abbreviation ("Inc.", "Co.").
-    .split(/(?<=[.;])(?<!\b[A-Z]\.)(?<!\b(?:Inc|Corp|Co|Ltd|No|Nos|Mr|Ms|Mrs|Dr|St|Jr|Sr|vs|approx|Sec)\.)\s+(?=[A-Z("“])|\n/)
+    .split(lookbehindRegex(String.raw`(?<=[.;])(?<!\b[A-Z]\.)(?<!\b(?:Inc|Corp|Co|Ltd|No|Nos|Mr|Ms|Mrs|Dr|St|Jr|Sr|vs|approx|Sec)\.)\s+(?=[A-Z("“])|\n`))
     .map((s) => s.replace(/\s+/g, " ").trim())
     .filter((s) => s.length > 3)
     .map((s) => s.slice(0, 1500));
