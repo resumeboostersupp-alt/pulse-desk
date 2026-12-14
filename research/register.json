@@ -6440,7 +6440,7 @@
     {
       "id": "2026-12-14-m7-cheap-arms-vol-matched",
       "registered": "2026-12-14",
-      "registeredAt": "2026-12-14T15:30Z",
+      "registeredAt": "2026-12-14T08:18Z",
       "family": "models7-audit-2026-12-14",
       "planItem": "models7 audit (research/models7-audit.md, finding G1): the one pass that survives the whole-register correction (2026-12-02-cheap-stock-jump arm B, 'momentum': top tenth of the cheap group by 20-session return) is a JUMP-RATE pass against ANY cheap stock. Its flags also fall 30% about twice as often (10.5% vs 5.9%), the signature of picking more volatile stocks, not stocks that go up. models6 F10 made 'a volatility-only baseline is a BAR, not a report line' the rule for new entries; this entry applies it to the survivor, and asks the question Best plays needs: is there a RETURN edge once volatility is matched?",
       "claim": "Under $10 arms A and B, measured from the next open with costs by price band exactly as 2026-12-14-m6-next-open-rescore, beat cheap stocks OF THE SAME RECENT VOLATILITY on the same day: (JUMP) a higher 30% jump rate, and (RETURN) a higher average 20-session return after cost.",
@@ -6459,7 +6459,7 @@
     {
       "id": "2026-12-14-m7-cheap-arms-survivor-free",
       "registered": "2026-12-14",
-      "registeredAt": "2026-12-14T15:30Z",
+      "registeredAt": "2026-12-14T08:18Z",
       "family": "models7-audit-2026-12-14",
       "planItem": "models7 audit finding G2: Best plays (src/lib/best-plays.ts) lets a signal earn a place only when ITS OWN register id both survives the whole-register correction and reads 'passed' among the survivor-free tests, but no registered survivor-free test covers the Under $10 arms (the three in SURVIVOR_FREE_TESTS test rule sweep and explosive4). So the only correction survivor could never earn a place, whatever the data said. This entry is the missing route.",
       "claim": "On a sample that includes companies that later failed or were delisted, Under $10 arms A and B (rules exactly as src/lib/cheap-screen.ts, outcome from the next open with price-band costs) beat cheap stocks of the same recent volatility on the same day on average 20-session return after cost.",
@@ -6477,7 +6477,7 @@
     {
       "id": "2026-12-14-m7-forward-judge-day-ny",
       "registered": "2026-12-14",
-      "registeredAt": "2026-12-14T15:30Z",
+      "registeredAt": "2026-12-14T08:18Z",
       "family": "models7-audit-2026-12-14",
       "planItem": "dataaudit5 'For models' note (research/dataaudit5-findings.md): the squeeze v1, v2 and v3 forward tallies (squeeze.server.ts refreshTally, refreshV2Tally, refreshV3Tally) and the roll-clean commodity tally (readRollCleanTally) take 'today' as the UTC date, so on a forward test's end day the verdict can be called from 19:00 or 20:00 New York time, before that session's grades exist. Those scored tallies are not changed; this entry fixes which tally is the verdict of record.",
       "claim": "Procedural, no outcome: for the squeeze watch, squeeze v2 and squeeze v3 forward records (judged by FWD.endDay, V2FWD.endDay, V3FWD.endDay) and the roll-clean commodity record (JUDGE_BY), a verdict written while the New York calendar date is still before the end day is PROVISIONAL; the verdict of record is the first tally written on a New York date on or after the end day.",
