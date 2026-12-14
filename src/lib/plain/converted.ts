@@ -43,4 +43,7 @@ export const CONVERTED = [
   // u10explode2 (2026-12-14): Under $10's Today's 10 and the two price rules' card (backlog: cheap-stocks.tsx was not listed).
   "under10-today.tsx",
   "cheap-stocks.tsx",
+  // catalysts6 (2026-12-14): the Catalysts tab and the catalyst chips (backlog plainread-bc:26).
+  "catalysts-tab.tsx",
+  "catalyst-id-chips.tsx",
 ] as const;
