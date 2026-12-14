@@ -5,6 +5,8 @@
 
 /** `v` to `d` places with "+" or "-" only when the written figure is not zero: 1.234 → "+1.23", -0.004 → "0.00". */
 export function signedFixed(v: number, d: number): string {
+  // dataaudit6 G7: not a number is a dash, never "-NaN" or "+Infinity" on a page.
+  if (!Number.isFinite(v)) return "–";
   const text = Math.abs(v).toFixed(d);
   if (Number(text) === 0) return (0).toFixed(d);
   return `${v > 0 ? "+" : "-"}${text}`;
