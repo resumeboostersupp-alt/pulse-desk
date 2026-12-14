@@ -6424,6 +6424,18 @@
       "data": "As 2026-12-14-filings-d1-forward.",
       "test": "None of its own.",
       "passRule": "Descriptive record."
+    },
+    {
+      "id": "2026-12-14-filings-size-addendum",
+      "registered": "2026-12-14",
+      "registeredAt": "2026-12-14T08:04Z",
+      "family": "filings-2026-12-14",
+      "planItem": "filings stage E (the scorer), written before any export or outcome is read.",
+      "claim": "Addendum with no verdict of its own, to every filings-2026-12-14 entry. It defines 'close x latest XBRL shares outstanding known by the decision' for price stores whose closes are split-adjusted and that record no split events (the Yahoo daily cache and the monthly closes store). Market value at decision t = adjusted close(t) x shares(t) x S(t). shares(t) is the newest dei EntityCommonStockSharesOutstanding (else weighted diluted shares) filed by t. S(t) is the product of the split ratios detected after t in the company's own filed share counts: between consecutive filed counts, a ratio within 3% of an integer from 2 to 50 (a forward split) or of its reciprocal (a reverse split). A stock with no filed share count by t has no size cell; it is excluded and counted.",
+      "why": "The price stores give split-adjusted closes, so close x shares would mis-size a company before a split by the split ratio.",
+      "data": "As each entry.",
+      "test": "None of its own. Reported with each result: the number of splits detected and the share of stock-months excluded for want of a share count.",
+      "passRule": "Descriptive record."
     }
   ]
 }
