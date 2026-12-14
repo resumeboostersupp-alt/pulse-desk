@@ -11,6 +11,9 @@
 // is kept in data/cache, so a re-run asks nothing. Writes src/lib/bet-trend-results.ts.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { refuseAtStart } from "./refused-guard.mjs";
+// dataaudit9 stage B: wikimedia.org is on the refused list (scope everywhere): stop before any request.
+refuseAtStart(["wikimedia.org"], "backtest-bet-trend.mjs");
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const register = JSON.parse(readFileSync(here("../research/register.json"), "utf8")).entries.find((e) => e.id === "2026-12-01-bet-trend-attention");
