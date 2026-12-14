@@ -81,6 +81,9 @@ export const COMPLETE_EMPTY_COLUMN_ROWS = 5;
 
 const MISSING = /^(?:[—–-]{1,2}|n\/?a|not yet|none|unknown|\?|…|\.\.\.|—\s*%|[—–-]\s*[—–-])$/i;
 
+/** Columns where a blank cell means "nothing to say" rather than a missing figure (a flags or warnings column). */
+const OPTIONAL_COLUMN = /^(?:flags?|warnings?|notes?|caveats?|badges?)$/i;
+
 /** Whether a cell or figure shows no value: blank, a dash, "n/a", "not yet", "none", "unknown", "?". */
 export function isMissingCell(text) {
   const t = String(text ?? "").replace(/\s+/g, " ").trim();
@@ -110,7 +113,7 @@ export function completenessOf(rec) {
       }
       // A column with no header text that is empty everywhere is a layout column (a star, a chevron): not data.
       const name = String(t.headers?.[c] ?? "").replace(/\s+/g, " ").trim();
-      if (!name && e === n) continue;
+      if ((!name && e === n) || OPTIONAL_COLUMN.test(name)) continue;
       cells += n;
       empty += e;
       columns.push({ section: String(t.section ?? "").slice(0, 80), column: name.slice(0, 60) || `column ${c + 1}`, rows: n, empty: e });
@@ -118,6 +121,8 @@ export function completenessOf(rec) {
   }
   const bySlot = new Map();
   for (const s of rec?.slots ?? []) {
+    // A label the reader cannot see (a folded part, a tooltip not open) is not a figure on the page.
+    if (!String(s.label ?? "").trim()) continue;
     const key = `${String(s.section ?? "").slice(0, 80)}\u0000${String(s.label ?? "").replace(/\s+/g, " ").trim().slice(0, 60)}`;
     const cur = bySlot.get(key) ?? { section: String(s.section ?? "").slice(0, 80), column: String(s.label ?? "").replace(/\s+/g, " ").trim().slice(0, 60) || "a figure", rows: 0, empty: 0, slot: true };
     cur.rows++;

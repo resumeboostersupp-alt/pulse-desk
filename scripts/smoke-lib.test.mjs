@@ -201,3 +201,9 @@ test("dead links: unknown page, missing sub-tab, missing anchor on the same page
   assert.deepEqual(dead.map((d) => d.text), ["Nope", "Props", "Gloss", "Gone"]);
   assert.match(dead[1].why, /no sub-tab "props"/);
 });
+
+test("completeness: flags/warnings columns and unlabelled (unseen) slots are not counted", () => {
+  const c = completenessOf({ tables: [{ headers: ["Ticker", "Flags"], rows: [["A", ""], ["B", ""]] }], slots: [{ label: "", value: "" }, { label: "Yield", value: "2%" }] });
+  assert.deepEqual(c.columns.map((x) => x.column), ["Ticker", "Yield"]);
+  assert.equal(c.empty, 0);
+});

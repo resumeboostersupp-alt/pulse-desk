@@ -135,7 +135,10 @@ const FINAL = () => {
   for (const t of main.querySelectorAll("table")) {
     if (!shown(t) || t.closest("#live-check")) continue;
     const headRow = t.tHead?.rows?.[t.tHead.rows.length - 1] ?? null;
-    const headers = headRow ? [...headRow.cells].map((c) => clean(c.innerText)) : [];
+    // A header cell spanning two columns names both (Explosive's "Stock" over the star and the name).
+    const headers = headRow ? [...headRow.cells].flatMap((c) => Array.from({ length: Math.max(1, c.colSpan || 1) }, () => clean(c.innerText))) : [];
+    // A cell drawn as a picture (a range bar, a sparkline) has a value though it has no text.
+    const cellText = (c) => clean(c.innerText) || (c.querySelector("svg, canvas, img, [role='img'], meter, progress") ? "[picture]" : "");
     const rows = [];
     for (const body of t.tBodies) {
       for (const r of body.rows) {
@@ -143,7 +146,7 @@ const FINAL = () => {
         const cells = [...r.cells];
         // A row that is one cell across the table (a note, "show more") is not a data row.
         if (cells.length === 1 && (cells[0].colSpan > 1 || headers.length > 1)) continue;
-        rows.push(cells.map((c) => clean(c.innerText).slice(0, 40)));
+        rows.push(cells.map((c) => cellText(c).slice(0, 40)));
         if (rows.length >= 400) break;
       }
     }
