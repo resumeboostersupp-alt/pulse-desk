@@ -500,13 +500,18 @@ export function PriceChart({
       <g aria-hidden="true">
         {rows.map((r) => {
           const x = s.x(r.t);
-          const color = r.o != null ? (r.c >= r.o ? "var(--color-up)" : "var(--color-down)") : "var(--color-muted)";
+          const up = r.o != null && r.c >= r.o;
+          const color = r.o != null ? (up ? "var(--color-up)" : "var(--color-down)") : "var(--color-muted)";
           const top = s.y(Math.max(r.o ?? r.c, r.c));
           const bot = s.y(Math.min(r.o ?? r.c, r.c));
+          const hollow = up && w >= 3;
+          // Owner 2026-12-14: up candles are hollow (outline only) and down candles filled, so the two read apart
+          // without colour. The wick is drawn above and below the body, never through a hollow body.
           return (
             <g key={r.t} opacity={onlySessions && !onlySessions.has(dayOfT(r.t)) ? 0.22 : 1}>
-              {r.h != null && r.l != null && <line x1={x} x2={x} y1={s.y(r.h)} y2={s.y(r.l)} stroke={color} strokeWidth={1} />}
-              <rect x={x - w / 2} y={top} width={w} height={Math.max(1, bot - top)} fill={color} />
+              {r.h != null && <line x1={x} x2={x} y1={s.y(r.h)} y2={top} stroke={color} strokeWidth={1} />}
+              {r.l != null && <line x1={x} x2={x} y1={bot} y2={s.y(r.l)} stroke={color} strokeWidth={1} />}
+              {hollow ? <rect x={x - w / 2 + 0.5} y={top + 0.5} width={w - 1} height={Math.max(1, bot - top - 1)} fill="none" stroke={color} strokeWidth={1} /> : <rect x={x - w / 2} y={top} width={w} height={Math.max(1, bot - top)} fill={color} />}
             </g>
           );
         })}
@@ -798,7 +803,7 @@ export function PriceChart({
       <CatalystChips filter={filter} inWindow={catRows.length} className="mb-2" note={intra ? "On this intraday span a day's events sit on that day's first bar; the moves are still measured on daily closes." : null} />
 
       <p className="mt-2 font-mono text-xs text-muted">
-        {drawCandles ? "Candles: green closed above its open, red below" : `Solid line: ${spec ? spec.barWord : "daily"} close`}
+        {drawCandles ? "Candles: hollow green closed at or above its open, filled red below (very narrow candles are all filled)" : `Solid line: ${spec ? spec.barWord : "daily"} close`}
         {vol ? ` · volume below, green on an up ${spec ? "bar" : "day"}` : ""}
         {spec?.live ? " · the newest bar moves with each streamed trade (volume only from fetched bars, so a bar built from trades shows none until the next read)" : ""}
         {prevClose != null ? ` · dashed line: ${intraday.series?.prevCloseWord ?? "previous close"}` : ""}
