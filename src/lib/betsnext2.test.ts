@@ -19,3 +19,21 @@ test("a question whose shown leader the exchange says is not trading goes to the
   assert.deepEqual(same.rows.map((r) => r.key), rows.map((r) => r.key));
   assert.equal(same.shut.size, 0);
 });
+
+test("the event board tells a Kalshi read that failed from one that found nothing, and names the groups it could not read", async () => {
+  const { gatherReads, unreadNote } = await import("./board-reads.ts");
+  const reads = await gatherReads(
+    [
+      { name: "Rates", read: async () => [{ id: 1 }] },
+      { name: "Fuel", read: async () => [] },
+      { name: "Jobs", read: async () => null },
+      { name: "NBA", read: async () => { throw new Error("Upstream 503"); } },
+    ],
+  );
+  assert.deepEqual(reads.got.get("Rates"), [{ id: 1 }]);
+  assert.deepEqual(reads.got.get("Fuel"), []);
+  assert.equal(reads.got.has("Jobs"), false);
+  assert.deepEqual(reads.unread, ["Jobs", "NBA"]);
+  assert.equal(unreadNote("Kalshi", reads.unread), "Kalshi could not be read for: Jobs, NBA");
+  assert.equal(unreadNote("Kalshi", []), "");
+});

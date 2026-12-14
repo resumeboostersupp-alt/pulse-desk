@@ -1218,23 +1218,31 @@ function midPrice(m: KalshiMarket): number | null {
   return (bid + ask) / 2;
 }
 
-async function kalshiMarkets(query: string): Promise<KalshiMarket[]> {
+/** Kalshi's open markets for a query; null when the read failed (betsnext2, debugall C1): not the same as none. */
+async function kalshiMarketsRead(query: string): Promise<KalshiMarket[] | null> {
   try {
     const data = (await getJson(`https://api.elections.kalshi.com/trade-api/v2/markets?limit=200&status=open&${query}`)) as { markets?: KalshiMarket[] };
-    return data.markets ?? [];
+    return Array.isArray(data.markets) ? data.markets : [];
   } catch {
-    return [];
+    return null;
   }
 }
+/** The climate cards' form: they skip a card whose read failed, so a failure is an empty list there. */
+async function kalshiMarkets(query: string): Promise<KalshiMarket[]> {
+  return (await kalshiMarketsRead(query)) ?? [];
+}
 
-/** Open events in a series, soonest first. */
-async function openEvents(series: string): Promise<string[]> {
+/** Open events in a series, soonest first; null when the read failed. */
+async function openEventsRead(series: string): Promise<string[] | null> {
   try {
     const data = (await getJson(`https://api.elections.kalshi.com/trade-api/v2/events?status=open&series_ticker=${series}&limit=20`)) as { events?: Array<{ event_ticker?: string }> };
     return (data.events ?? []).map((event) => event.event_ticker).filter((id): id is string => !!id).sort((a, b) => eventKey(a) - eventKey(b));
   } catch {
-    return [];
+    return null;
   }
+}
+async function openEvents(series: string): Promise<string[]> {
+  return (await openEventsRead(series)) ?? [];
 }
 
 function cardFromMarkets(id: string, group: string, markets: KalshiMarket[], ours: string | null): BoardCard | null {
@@ -1688,6 +1696,15 @@ async function readCatalysts(): Promise<Catalyst[]> {
  * requests to the exchange, the weather service and Open-Meteo that were thrown away.
  */
 export async function buildBoard(opts: { climate: boolean }): Promise<BoardCard[]> {
+  return (await buildBoardRead(opts)).cards;
+}
+
+/**
+ * The board and the Kalshi groups whose read failed (betsnext2, debugall C1): a refused or timed-out read used to come
+ * back as "no markets", so the board quietly lost the group and the collector's note could not say why.
+ */
+export async function buildBoardRead(opts: { climate: boolean }): Promise<{ cards: BoardCard[]; unread: string[] }> {
+  const { gatherReads } = await import("@/lib/board-reads");
   const cards: BoardCard[] = [...(opts.climate ? await climateCards() : []), ...(await predictItCards().catch(() => []))];
   const macro: Array<[string, string, string | null]> = [
     ["KXFEDDECISION", "Rates", "Crowd price for the next decision. Not a rate path we fit."],
@@ -1695,18 +1712,31 @@ export async function buildBoard(opts: { climate: boolean }): Promise<BoardCard[
     ["KXU3", "Jobs", "Crowd price for the next unemployment print."],
     ["KXAAAGASW", "Fuel", "Crowd price for the next weekly pump average."],
   ];
-  await Promise.all(macro.map(async ([series, group, ours]) => {
-    const eventId = (await openEvents(series))[0];
-    if (!eventId) return;
-    const card = cardFromMarkets(eventId, group, await kalshiMarkets(`event_ticker=${eventId}`), ours);
-    if (card) cards.push(card);
-  }));
-  const [nba, nfl, nbaM, nflM] = await Promise.all([
+  const macroReads = await gatherReads(macro.map(([series, group, ours]) => ({
+    name: group,
+    read: async () => {
+      const events = await openEventsRead(series);
+      if (events == null) return null;
+      const eventId = events[0];
+      // No open event in the series is an answer: nothing to show, nothing failed.
+      if (!eventId) return [];
+      const markets = await kalshiMarketsRead(`event_ticker=${eventId}`);
+      if (markets == null) return null;
+      const card = cardFromMarkets(eventId, group, markets, ours);
+      return card ? [card] : [];
+    },
+  })));
+  for (const [, got] of macroReads.got) cards.push(...got);
+  const [nba, nfl, sportReads] = await Promise.all([
     espnGames("basketball/nba"),
     espnGames("football/nfl"),
-    kalshiMarkets("series_ticker=KXNBAGAME"),
-    kalshiMarkets("series_ticker=KXNFLGAME"),
+    gatherReads<KalshiMarket>([
+      { name: "NBA", read: () => kalshiMarketsRead("series_ticker=KXNBAGAME") },
+      { name: "NFL", read: () => kalshiMarketsRead("series_ticker=KXNFLGAME") },
+    ]),
   ]);
+  const nbaM = sportReads.got.get("NBA") ?? [];
+  const nflM = sportReads.got.get("NFL") ?? [];
   function sport(group: string, markets: KalshiMarket[], games: Array<{ home: string[]; away: string[] }>) {
     const by = new Map<string, KalshiMarket[]>();
     const soon = Date.now() + 1000 * 60 * 60 * 24 * 12;
@@ -1729,7 +1759,7 @@ export async function buildBoard(opts: { climate: boolean }): Promise<BoardCard[
     return built.slice(0, 4);
   }
   cards.push(...sport("NFL", nflM, nfl), ...sport("NBA", nbaM, nba));
-  return cards;
+  return { cards, unread: [...macroReads.unread, ...sportReads.unread] };
 }
 
 export const loadBoard = createServerFn({ method: "GET" }).handler(async (): Promise<BoardCard[]> => buildBoard({ climate: true }));
