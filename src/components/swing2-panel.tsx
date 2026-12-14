@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { tradeResultWord } from "@/lib/gap-words";
 import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
 import { summedRun } from "@/lib/display-text";
@@ -552,8 +553,8 @@ export function Swing2Track() {
                 <td className="num text-right">{pct(r.p)}</td>
                 <td className="num text-right">{fmtPrice(r.close)}</td>
                 <td>{r.status === "graded" ? `ended ${r.exitDay} (${r.how === "T" ? "target" : r.how === "S" ? "stop" : "window end"})` : r.status === "open" ? "open" : "no close stored"}</td>
-                <td className="num text-right">{r.net == null ? "–" : signed(r.net, 1)}</td>
-                <td className="num text-right">{r.spy == null ? "–" : signed(r.spy, 1)}</td>
+                <td className="num text-right">{r.net == null ? tradeResultWord(r.status) : signed(r.net, 1)}</td>
+                <td className="num text-right">{r.spy == null ? tradeResultWord(r.status) : signed(r.spy, 1)}</td>
               </tr>
             ))}
           </tbody>

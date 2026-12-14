@@ -51,7 +51,7 @@ export function FxExtra({ board, onOpen }: { board: Quote[] | null | undefined; 
             })}
           </div>
           <p className="mt-1 text-xs text-muted">
-            Rates: the Bank of Canada (Valet), the ECB (Data Portal, deposit facility rate), the Bank of England (Bank Rate), the Fed&apos;s target range from the New York Fed (its middle used), the Swiss National Bank, Norges Bank, the Riksbank and the Reserve Bank of Australia, each from its own data service <ReadAt at={data.rates?.at} every="1 day" />. The site reads no policy rate for the yen or the New Zealand dollar, so their gaps show “–”. {RATE_GAP_NOTE}
+            Rates: the Bank of Canada (Valet), the ECB (Data Portal, deposit facility rate), the Bank of England (Bank Rate), the Fed&apos;s target range from the New York Fed (its middle used), the Swiss National Bank, Norges Bank, the Riksbank and the Reserve Bank of Australia, each from its own data service <ReadAt at={data.rates?.at} every="1 day" />. The site reads no policy rate for the yen or the New Zealand dollar, so their gaps say so. {RATE_GAP_NOTE}
           </p>
           <ExtraTable
             rows={tableRows}
@@ -66,7 +66,7 @@ export function FxExtra({ board, onOpen }: { board: Quote[] | null | undefined; 
                     {ptsText(r.gap.gap)} <span className="text-xs text-muted">{r.gap.base} over {r.gap.quote}</span>
                   </span>
                 ) : (
-                  <span className="text-muted" title={r.gap?.missing.length ? `No policy rate read for ${r.gap.missing.join(" or ")}` : undefined}>–</span>
+                  <span className="text-xs text-muted" title={r.gap?.missing.length ? `No policy rate read for ${r.gap.missing.join(" or ")}` : undefined}>{r.gap?.missing.length ? `no ${r.gap.missing.join(" or ")} rate read` : "no policy rate read"}</span>
                 ),
             }, {
               head: "Realized vol 20d / 60d",
