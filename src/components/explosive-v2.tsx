@@ -177,7 +177,7 @@ function IngredientTable({ rows }: { rows: IngredientRow[] }) {
       <WideTable className="mt-1 overflow-x-auto">
         <table className="w-full min-w-[640px]">{head}<tbody>{rows.filter((r) => r.state === "carried").map((r, k) => <Row key={k} r={r} />)}</tbody></table>
       </WideTable>
-      <Fold summary={`What failed or is open (${counts.failed + counts.open})`}>
+      <Fold summary={`What failed or is open (${counts.failed + counts.open})`} lazy>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px]">{head}<tbody>{rows.filter((r) => r.state !== "carried").map((r, k) => <Row key={k} r={r} />)}</tbody></table>
         </div>
@@ -304,7 +304,7 @@ export function ExplosiveV2({ onOpen }: { onOpen?: Open }) {
 
                 {/* Owner 2026-12-07: the research tables (every ingredient tested, the lifecycle stages, the ranking metrics)
             are kept for anyone who wants them, folded shut under one line, not laid out on the page. */}
-        <Fold summary="Research behind the list" hint="v2 against v1, the last 30 days, every ingredient tested, the six stages, ranking metrics">
+        <Fold summary="Research behind the list" hint="v2 against v1, the last 30 days, every ingredient tested, the six stages, ranking metrics" lazy>
           <div className="space-y-4">
             <section aria-label="v2 verdicts">
           <ul className="grid gap-2 sm:grid-cols-3">
@@ -343,7 +343,7 @@ export function ExplosiveV2({ onOpen }: { onOpen?: Open }) {
           </div>
         </Fold>
 
-        <Fold summary="Method, refusals and caveats">
+        <Fold summary="Method, refusals and caveats" lazy>
           <div className="space-y-1 text-xs text-muted">
             <p>{R.headline}</p>
             <p>Three stretches: ingredients had to carry on {R.stretches.search[0]}–{R.stretches.search[1]} and repeat on {R.stretches.check[0]}–{R.stretches.check[1]}, matched on v1's tenth; v2 was then judged on months from {R.stretches.judgeFrom} that neither choice saw, by the Brier score against v1 recalibrated and the base rate.</p>

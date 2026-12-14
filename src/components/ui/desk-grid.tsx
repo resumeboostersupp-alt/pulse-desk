@@ -23,6 +23,8 @@ import {
 } from "@/lib/desk-layout";
 import { cycleMs } from "@/components/ui/read-at-text";
 import { useCardShown } from "@/components/ui/page-views";
+import { nextBuilt } from "@/lib/page-views";
+import { WANT_EVENT } from "@/lib/go-event";
 
 /**
  * The dashboard grid (UI round 5, 2026-12-08). From 1280 px a tab's cards sit on 12 columns; each card can be widened,
@@ -217,6 +219,21 @@ export function DeskCard({
   // My desk's cards are keyed "fromTab:card"; pinning there unpins the original.
   const [pinTab, pinCard] = tab === "desk" && id.includes(":") ? (id.split(":", 2) as [string, string]) : [tab, id];
   const pinned = isPinned(pins, pinTab, pinCard);
+  // nav2: a card belongs to one of its page's sub-tabs (src/lib/page-views.ts); it stays mounted while another is open.
+  const inView = useCardShown(tab, id);
+  // nextlevel bet 6 (performance budget): a card in a sub-tab not yet opened is not built and does not ask for its
+  // data; it is built the first time its sub-tab (or Everything) is shown, or when a search or an old link names
+  // something inside it, and then stays built.
+  const builtRef = useRef(inView.shown);
+  const [wanted, setWanted] = useState(false);
+  builtRef.current = nextBuilt(builtRef.current, inView.shown, wanted);
+  const built = builtRef.current;
+  useEffect(() => {
+    if (built) return;
+    const onWant = () => setWanted(true);
+    window.addEventListener(WANT_EVENT, onWant, { once: true });
+    return () => window.removeEventListener(WANT_EVENT, onWant);
+  }, [built]);
   const body = useRef<HTMLDivElement>(null);
   const [tall, setTall] = useState(false);
   const [all, setAll] = useState(false);
@@ -230,10 +247,8 @@ export function DeskCard({
     ro.observe(el);
     for (const child of Array.from(el.children)) ro.observe(child);
     return () => ro.disconnect();
-  }, [cap, folded]);
+  }, [cap, folded, built]);
   const capped = cap && tall && !all;
-  // nav2: a card belongs to one of its page's sub-tabs (src/lib/page-views.ts); it stays mounted while another is open.
-  const inView = useCardShown(tab, id);
   return (
     <div className="desk-card" style={{ ["--span" as string]: width }} data-card={`${tab}:${id}`} data-view={inView.view?.split(" ")[0]} data-panel={inView.view?.split(" ")[0]} data-quiet={quiet ? "true" : undefined} hidden={!inView.shown || quiet}>
       <div className="desk-rail">
@@ -274,7 +289,7 @@ export function DeskCard({
       {!folded && (
         <>
           <div ref={body} className={`desk-body ${capped ? "desk-capped" : ""}`} style={capped ? { maxHeight: CAP_PX } : undefined} tabIndex={capped ? 0 : undefined} aria-label={capped ? `${title}, scrolls` : undefined}>
-            {children}
+            {built ? children : null}
           </div>
           {cap && tall && (
             <button type="button" onClick={() => setAll((on) => !on)} aria-expanded={all} className="desk-more">

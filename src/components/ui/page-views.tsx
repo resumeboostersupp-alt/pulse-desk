@@ -3,7 +3,7 @@ import { ArrowUp, ChevronLeft, ChevronRight } from "lucide-react";
 import { scrollRow, useScrollShadows } from "@/components/ui/scroll-shadows";
 import { WANT_EVENT } from "@/lib/go-event";
 import type { Tab } from "@/lib/nav";
-import { ALL_VIEW, VIEWS_KEY, VIEW_PARAM, digitView, readRemembered, resolveView, viewForAnchor, viewForCard, viewWhenDefaultEmpty, viewsOf, openedByDefault, withRemembered, type ViewDef } from "@/lib/page-views";
+import { ALL_VIEW, VIEWS_KEY, cardShownIn, VIEW_PARAM, digitView, readRemembered, resolveView, viewForAnchor, viewForCard, viewWhenDefaultEmpty, viewsOf, openedByDefault, withRemembered, type ViewDef } from "@/lib/page-views";
 import { sectionSlug } from "@/lib/palette";
 
 /**
@@ -385,7 +385,7 @@ export function useCardShown(tab: string, card: string): { shown: boolean; view:
   const { tab: here, views, active } = usePageView();
   if (!views.length || here !== tab) return { shown: true, view: null };
   const view = viewForCard(here as Tab, card);
-  return { shown: active === ALL_VIEW || view == null || view.split(" ").includes(active), view };
+  return { shown: cardShownIn(tab, card, here, views.map((v) => v.key), active), view };
 }
 
 /** The open sub-tab's name after the page's in the header's breadcrumb ("Kalshi › Record"). */

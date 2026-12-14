@@ -250,7 +250,7 @@ function ArmBlock({ id, label, blurb, rows, live, day, history, forward, base, c
         {forward && <p className="text-xs text-muted">{forward.statusNote}.</p>}
       </div>
       {h && !history.void && (
-        <Fold summary="The history test in full" hint="each half, the chance check and the pass rule" className="mt-3" inset>
+        <Fold summary="The history test in full" hint="each half, the chance check and the pass rule" className="mt-3" inset lazy>
           <WideTable className="overflow-x-auto">
             <table className="w-full min-w-[40rem] text-xs">
               <thead>
@@ -298,7 +298,7 @@ function ArmBlock({ id, label, blurb, rows, live, day, history, forward, base, c
         </Fold>
       )}
       {forward && base && (
-        <Fold summary="The forward record in full" hint={`${forward.written.toLocaleString("en-US")} flags written down, ${forward.graded.toLocaleString("en-US")} graded`} className="mt-3" inset>
+        <Fold summary="The forward record in full" hint={`${forward.written.toLocaleString("en-US")} flags written down, ${forward.graded.toLocaleString("en-US")} graded`} className="mt-3" inset lazy>
           <ul className="list-disc space-y-1 pl-4 text-xs text-muted">
             <li>
               Flags: {forward.written.toLocaleString("en-US")} written down over {forward.sessions.toLocaleString("en-US")} sessions, on {forward.stocks.toLocaleString("en-US")} different stocks; {forward.graded.toLocaleString("en-US")} graded, {forward.pending.toLocaleString("en-US")} waiting for their 20 sessions, {forward.noPrice.toLocaleString("en-US")} closed with no price to grade.{forward.stopped || forward.vanished ? ` Of the graded, ${forward.stopped.toLocaleString("en-US")} stopped trading inside the 20 sessions and were graded on their last close, and ${forward.vanished.toLocaleString("en-US")} left the price feed altogether and are counted as a 30% fall.` : ""}{counted != null ? ` ${counted.toLocaleString("en-US")} new flags were counted on ${day ?? "the newest session"} (a stock already counted in the last 20 sessions is not counted again).` : ""}
@@ -405,7 +405,7 @@ export function CheapStocks({ live, afterGrowth }: { live?: LivePrices; afterGro
           source="the daily scan of US stocks from $1 to under $10"
           asOf={board?.day ? `the ${board.day} close` : null}
         />
-        <Fold summary="How these lists work" hint="rules, tests and limits" className="mt-3" inset>
+        <Fold summary="How these lists work" hint="rules, tests and limits" className="mt-3" inset lazy>
         <p className="text-sm text-muted">
           Each session after the close, two fixed rules flag US stocks priced from $1 to under $10 that trade at least $1 million a day and are worth $100 million or more. Each list is shown with how often such flags rose 30% within 20 sessions, and how often they fell 30%, against any cheap stock.
         </p>

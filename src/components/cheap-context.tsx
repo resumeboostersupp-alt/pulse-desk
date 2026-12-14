@@ -353,7 +353,7 @@ export function AgeBadge({ behind }: { behind: number }) {
 /** The notes on where the context comes from, folded. */
 export function ContextSources({ view }: { view: CheapContextView }) {
   return (
-    <Fold summary="Where the extra columns come from" hint="untested, and used by no rule or record" className="mt-1" inset>
+    <Fold summary="Where the extra columns come from" hint="untested, and used by no rule or record" className="mt-1" inset lazy>
       <ul className="list-disc space-y-1 pl-4 text-xs text-muted">
         <li>Dark-pool share: FINRA's weekly OTC Transparency file (newest published week; Tier 1 stocks two weeks late, Tier 2 four), the shares traded on ATSs (dark pools) divided by the stock's total volume over the same five sessions. Hover the figure for the week and the publication date. Context only, not tested.</li>
         <li>Short-sale share: FINRA's daily short-sale volume file{view.finraDay ? ` for ${view.finraDay}` : " (not read yet)"}. It counts short SALES on off-exchange venues, much of them market makers filling orders, not shares held short.</li>

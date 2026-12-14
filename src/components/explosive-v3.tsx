@@ -85,7 +85,7 @@ export function ExplosiveV3() {
           </li>
         </ul>
 
-        <Fold summary={`The ${ingredients.length} signals tested (plain names; hover for the technical one)`}>
+        <Fold summary={`The ${ingredients.length} signals tested (plain names; hover for the technical one)`} lazy>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[620px]">
               <thead className="text-left text-muted">
@@ -118,7 +118,7 @@ export function ExplosiveV3() {
           <p className="mt-1 text-muted">Each signal had to beat stocks with the same old-score tenth on {R.stretches.search[0]}–{R.stretches.search[1]} and again on {R.stretches.check[0]}–{R.stretches.check[1]} before v3 could use it; held-out months from {R.stretches.judgeFrom}. Several that 'help' raise falls about as much as rises: they find movers, not direction.</p>
         </Fold>
 
-        <Fold summary="Can anything tell the risers from the fallers? (the downside filter test)">
+        <Fold summary="Can anything tell the risers from the fallers? (the downside filter test)" lazy>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px]">
               <thead className="text-left text-muted">
@@ -139,7 +139,7 @@ export function ExplosiveV3() {
           <p className="mt-1 text-muted">Verdict: {R.downside.verdict === "NO FILTER" ? "no filter separated them; the page says so first" : R.downside.verdict.toLowerCase()}. On the held-out dates the old score's top 20 rose 25% {in100(R.downside.lists.aUp)} and fell 25% {in100(R.downside.lists.aDown)} within 10 sessions.</p>
         </Fold>
 
-        <Fold summary="By market mood, by size, and the other horizons">
+        <Fold summary="By market mood, by size, and the other horizons" lazy>
           <div className="space-y-2 overflow-x-auto">
             {up ? (
               <table className="w-full min-w-[520px]">
@@ -172,7 +172,7 @@ export function ExplosiveV3() {
           </div>
         </Fold>
 
-        <Fold summary="Method, run notes and caveats">
+        <Fold summary="Method, run notes and caveats" lazy>
           <div className="space-y-1 text-muted">
             <p>{R.headline}</p>
             <ul className="list-disc pl-4">{R.runNotes.map((n) => <li key={n}>{n}</li>)}</ul>

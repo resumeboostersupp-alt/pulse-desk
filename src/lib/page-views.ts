@@ -493,6 +493,27 @@ export function viewForCard(tab: Tab, card: string): string | null {
   return viewsOf(tab)?.cards?.[card] ?? null;
 }
 
+/**
+ * Whether a tab's card is shown with sub-tab `active` open (nav2: a card belongs to one of its page's sub-tabs). `here`
+ * is the page drawing it (a card pinned to My desk is drawn on its own page there), `views` the page's sub-tab keys.
+ */
+export function cardShownIn(tab: string, card: string, here: string, views: readonly string[], active?: string): boolean {
+  if (!views.length || here !== tab) return true;
+  const view = viewForCard(here as Tab, card);
+  return active === ALL_VIEW || view == null || view.split(" ").includes(active ?? "");
+}
+
+/** The cards built when the page opens on `active` (nextlevel bet 6: a card in a closed sub-tab is built on first open). */
+export function cardsBuiltOn(tab: Tab | string, cards: readonly string[], active: string): string[] {
+  const keys = viewsOf(tab)?.views.map((v) => v.key) ?? [];
+  return cards.filter((c) => cardShownIn(String(tab), c, String(tab), keys, active));
+}
+
+/** Built from now on: already built, shown now, or wanted by a search or an old link naming something inside it. */
+export function nextBuilt(built: boolean, shown: boolean, wanted: boolean): boolean {
+  return built || shown || wanted;
+}
+
 /** Keys 1 to 9: the nth sub-tab; 0: Everything. Null for any other key or a tab with no sub-tabs. */
 export function digitView(tab: Tab, key: string): string | null {
   const def = viewsOf(tab);

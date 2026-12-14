@@ -351,7 +351,7 @@ export function ExplosiveAssets({ board, onOpenCoin, onOpenBoard }: { board: Quo
           )}
         </Fold>
       )}
-      <Fold summary="Filters and what the readings are">
+      <Fold summary="Filters and what the readings are" lazy>
         <div className="space-y-2 px-4 pb-3 text-xs">
           <label className="inline-flex min-h-9 items-center gap-2 text-muted">
             <input type="checkbox" checked={onlyUnusual} onChange={(e) => setOnlyUnusual(e.target.checked)} /> Only assets moving unusually today or carrying a tested signal
@@ -402,7 +402,7 @@ export function ExplosiveAssets({ board, onOpenCoin, onOpenBoard }: { board: Quo
               </tbody>
             </table>
           </WideTable>
-          <Fold summary="Every reading the site holds, and whether it could be tested" hint={`checked ${INVENTORY_CHECKED}`}>
+          <Fold summary="Every reading the site holds, and whether it could be tested" hint={`checked ${INVENTORY_CHECKED}`} lazy>
             <WideTable className="overflow-x-auto">
               <table className="w-full min-w-[48rem] text-xs">
                 <thead>

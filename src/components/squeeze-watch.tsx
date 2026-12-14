@@ -1,3 +1,4 @@
+import { LazyDetails } from "@/components/ui/lazy-details";
 import { nyToday } from "@/lib/game-day";
 import { pctPlace } from "@/lib/ordinal";
 import { Term } from "@/components/plain/term";
@@ -412,25 +413,25 @@ export function SqueezeWatch({ list, onOpen }: { list: ListId; onOpen?: Open }) 
           </>
         )}
       </div>
-      <Fold summary="How the watch is read" hint="the score, the stages, what is missing">
+      <Fold summary="How the watch is read" hint="the score, the stages, what is missing" lazy>
         <Method />
       </Fold>
-      <Fold summary="What the history test found" hint={`${squeezeHistory.verdict} · ${squeezeHistory.coverage.stockDates.toLocaleString("en-US")} stock-dates`}>
+      <Fold summary="What the history test found" hint={`${squeezeHistory.verdict} · ${squeezeHistory.coverage.stockDates.toLocaleString("en-US")} stock-dates`} lazy>
         <HistoryFindings />
       </Fold>
-      <Fold summary="The forward test" hint={load?.tally ? load.tally.verdict.toLowerCase() : "filling in from 2026-12-07"}>
+      <Fold summary="The forward test" hint={load?.tally ? load.tally.verdict.toLowerCase() : "filling in from 2026-12-07"} lazy>
         <ForwardTally tally={load?.tally ?? null} />
       </Fold>
-      <Fold summary="Squeeze-v2: what the history test found" hint={`${squeezeV2History.verdict} · against v1 and the base rate`}>
+      <Fold summary="Squeeze-v2: what the history test found" hint={`${squeezeV2History.verdict} · against v1 and the base rate`} lazy>
         <V2Findings />
       </Fold>
-      <Fold summary="Squeeze-v2 forward test" hint={load?.v2tally ? load.v2tally.verdict.toLowerCase() : "filling in from 2026-12-08"}>
+      <Fold summary="Squeeze-v2 forward test" hint={load?.v2tally ? load.v2tally.verdict.toLowerCase() : "filling in from 2026-12-08"} lazy>
         <V2ForwardTally tally={load?.v2tally ?? null} />
       </Fold>
-      <Fold summary="Squeeze-v3: which way the move goes" hint={`${V3.verdict} · up vs down among 25% movers`}>
+      <Fold summary="Squeeze-v3: which way the move goes" hint={`${V3.verdict} · up vs down among 25% movers`} lazy>
         <V3Findings />
       </Fold>
-      <Fold summary="Squeeze-v3 forward test" hint={load?.v3tally ? load.v3tally.verdict.toLowerCase() : "filling in from 2026-12-09"}>
+      <Fold summary="Squeeze-v3 forward test" hint={load?.v3tally ? load.v3tally.verdict.toLowerCase() : "filling in from 2026-12-09"} lazy>
         <V3ForwardTally tally={load?.v3tally ?? null} />
       </Fold>
     </Panel>
@@ -519,10 +520,9 @@ function SqueezeTable({ rows, list, onOpen, sources }: { rows: SqueezeViewRow[];
                 {(() => {
                   const f = v2FactsOf(r, sources);
                   return f ? (
-                    <details className="mt-1">
-                      <summary className="cursor-pointer text-muted">Evidence</summary>
+                    <LazyDetails className="mt-1" summary={<summary className="cursor-pointer text-muted">Evidence</summary>}>
                       <div className="min-w-[520px]"><EvidenceTable lines={evidenceLines(f)} /></div>
-                    </details>
+                    </LazyDetails>
                   ) : null;
                 })()}
               </td>

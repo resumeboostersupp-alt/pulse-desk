@@ -376,7 +376,7 @@ export function CheapGrowthLists(props: { live?: LivePrices; load?: GrowthLoad |
         <h2 className="text-lg font-semibold">Under $10: is the business growing?</h2>
         <p className="mt-1 text-sm text-muted">Cheap stocks whose business is growing: revenue rising quarter after quarter, or a young company with the cash to reach revenue.</p>
         {load?.savedAt && <p className="mt-2 text-xs text-muted">{savedLabel(load.savedAt)}: the database is not answering, so these are the last saved lists.</p>}
-        <Fold summary="How these lists work" hint="tests, sources and limits" className="mt-3" inset>
+        <Fold summary="How these lists work" hint="tests, sources and limits" className="mt-3" inset lazy>
         <ul className="list-disc space-y-1 pl-4 text-sm">
           <li>{anyPassed ? "A list has passed its forward test." : "Nothing here has passed a test yet. These are descriptions, with a record being built, not a finding."}</li>
           <li>Customer numbers are not in any free filing data, so revenue stands in for them.</li>
@@ -416,7 +416,7 @@ export function CheapGrowthLists(props: { live?: LivePrices; load?: GrowthLoad |
         )}
         {/* nav2: in a sub-tab the headline verdict stays in view and the part-by-part figures and the record strip fold (summary first); the long view shows them in full. */}
         {rowMode && board?.revgrowth && (board.revgrowth.lines.length > 0 || board.revgrowth.forward) && (
-          <Fold summary="The revenue-growth test, part by part" hint="every part's figures and the live record" className="mt-2" inset>
+          <Fold summary="The revenue-growth test, part by part" hint="every part's figures and the live record" className="mt-2" inset lazy>
             <p className="text-xs text-muted">
               {board.revgrowth.lines.join(" ")}
               {board.revgrowth.forward ? ` ${board.revgrowth.forward}` : ""}
@@ -424,7 +424,7 @@ export function CheapGrowthLists(props: { live?: LivePrices; load?: GrowthLoad |
           </Fold>
         )}
         {board && rowMode && (
-          <Fold summary="How these records are doing" hint="each list's forward record so far" className="mt-2" inset>
+          <Fold summary="How these records are doing" hint="each list's forward record so far" className="mt-2" inset lazy>
             <RecordStrip board={board} />
           </Fold>
         )}

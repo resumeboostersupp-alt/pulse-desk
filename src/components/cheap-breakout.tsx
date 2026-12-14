@@ -1,3 +1,4 @@
+import { LazyDetails } from "@/components/ui/lazy-details";
 import { newYorkNow } from "@/lib/nyse-calendar";
 // The "Under $10" page's breakout checklist: each listed stock's fuel, spark and confirmation gates and the chart rules
 // it trips, each with its own test status, under the owner's base-rate warnings. Display only: none of it feeds any
@@ -209,7 +210,7 @@ export function CheapBreakoutChecklist({ view, kit, load }: { view: CheapContext
             const max = maxWords(d);
             return (
               <li key={e.symbol}>
-                <details className="group">
+                <LazyDetails className="group" summary={<>
                   <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm [&::-webkit-details-marker]:hidden">
                     <span aria-hidden="true" className="fold-chev text-muted">›</span>
                     <span className="font-mono font-medium">{e.symbol}</span>
@@ -222,7 +223,7 @@ export function CheapBreakoutChecklist({ view, kit, load }: { view: CheapContext
                         </span>
                       ))}
                     </span>
-                  </summary>
+                  </summary></>}>
                   <div className="space-y-3 border-t border-border px-3 py-3">
                     <div className="grid gap-3 md:grid-cols-3">
                       {gates.map((g) => (
@@ -242,14 +243,14 @@ export function CheapBreakoutChecklist({ view, kit, load }: { view: CheapContext
                       )}
                     </div>
                   </div>
-                </details>
+                </LazyDetails>
               </li>
             );
           })}
         </ul>
       )}
       {bv && (
-        <Fold summary="How the checklist is read" hint="sources, lines and what is not built" className="mt-3" inset>
+        <Fold summary="How the checklist is read" hint="sources, lines and what is not built" className="mt-3" inset lazy>
           <ul className="list-disc space-y-1 pl-4 text-xs text-muted">
             <li>
               Fuel: days to cover from FINRA's twice-monthly short-interest report{bv.siDate ? ` (newest read: settled ${bv.siDate})` : " (none read yet)"}, used only from the day this site first read it, so no figure is shown before it was public; short-sale share over the last {SHORT_DAYS} FINRA daily files ({bv.finraDays.filter((f) => f.read).length} of {SHORT_DAYS} stored{bv.finraDays.length ? `: ${bv.finraDays.map((f) => (f.read ? f.day : `${f.day} none`)).join(", ")}` : ""}; one file a run, read once each); calls against puts on the newest stored OCC day; market value from shares on file. Float (shares free to trade) is not read: market value stands in for it.

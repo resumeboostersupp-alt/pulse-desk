@@ -140,16 +140,16 @@ export function ExplosiveBoard({ onOpen }: { onOpen?: Open }) {
       {board && <Assets assets={board.assets} builtAt={board.assetsBuiltAt} onOpen={onOpen} />}
 
       <Panel label="How the board is read">
-        <Fold summary="How a row is read" hint="method, lines and sources">
+        <Fold summary="How a row is read" hint="method, lines and sources" lazy>
           <Method board={board} />
         </Fold>
-        <Fold summary="What the research found" hint="H1, H5, H6 fail · H8 inconclusive · two signals passed">
+        <Fold summary="What the research found" hint="H1, H5, H6 fail · H8 inconclusive · two signals passed" lazy>
           <Verdicts />
         </Fold>
-        <Fold summary="The forward test" hint={load?.tally ? load.tally.verdict.toLowerCase() : "collecting from the first session"}>
+        <Fold summary="The forward test" hint={load?.tally ? load.tally.verdict.toLowerCase() : "collecting from the first session"} lazy>
           <Tally tally={load?.tally ?? null} />
         </Fold>
-        <Fold summary="Coverage and read pace" hint="how much of the list is read and how often">
+        <Fold summary="Coverage and read pace" hint="how much of the list is read and how often" lazy>
           <Coverage board={board} />
         </Fold>
       </Panel>
