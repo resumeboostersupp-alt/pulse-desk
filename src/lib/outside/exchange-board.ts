@@ -14,8 +14,14 @@ export type BoardRow = {
   /** Change over the last 24 hours on each exchange, as a share. */
   changeCoinbase: number | null;
   changeBinance: number | null;
-  /** Binance's price over Coinbase's, as a share. */
+  /** Binance's price over Coinbase's, as a share. Null when the two are not one market's prices (gapNote says why). */
   gap: number | null;
+  /**
+   * Why no gap is given (dataaudit4 M15): "thin" when either side's last print rests on under 10 trades or under $1,000
+   * traded in 24 hours (a stale print: HNT on Binance, 1 trade at 4.67 against 0.1865); "apart" when the two differ by
+   * more than half (another token under the same ticker, or a dead market: TON 1.60 against 0.77).
+   */
+  gapNote?: "thin" | "apart";
   /** Where the last price sits in the 24-hour range, 0 (the low) to 1 (the high), from Coinbase, else Binance. */
   inRange: number | null;
   /** Dollars (or USDT) traded in 24 hours on both exchanges together. */
@@ -59,6 +65,20 @@ export function parseBinanceAll(json: unknown): Map<string, Side> {
   return out;
 }
 
+/** The least a side must have traded in 24 hours for its last print to be compared: trades (Binance counts them) and money. */
+export const GAP_MIN_TRADES = 10;
+export const GAP_MIN_TRADED = 1000;
+/** Past this the two prices are not one market's (a share). */
+export const GAP_APART = 0.5;
+
+function gapOf(coinbase: Side | null, binance: Side | null): { gap: number | null; gapNote?: "thin" | "apart" } {
+  if (!coinbase || !binance) return { gap: null };
+  const thin = (s: Side) => (s.trades != null && s.trades < GAP_MIN_TRADES) || (s.traded != null && s.traded < GAP_MIN_TRADED);
+  if (thin(coinbase) || thin(binance)) return { gap: null, gapNote: "thin" };
+  const gap = binance.last / coinbase.last - 1;
+  return Math.abs(gap) > GAP_APART ? { gap: null, gapNote: "apart" } : { gap };
+}
+
 /** One row from the two exchanges' figures. Pure. */
 export function boardRow(id: string, coinbase: Side | null, binance: Side | null): BoardRow {
   const v = coinbase ?? binance;
@@ -67,7 +87,7 @@ export function boardRow(id: string, coinbase: Side | null, binance: Side | null
   return {
     id, coin: id.replace(/-USD$/, ""), coinbase, binance,
     changeCoinbase: change(coinbase), changeBinance: change(binance),
-    gap: coinbase && binance ? binance.last / coinbase.last - 1 : null,
+    ...gapOf(coinbase, binance),
     inRange, traded: sum > 0 ? sum : null,
   };
 }
