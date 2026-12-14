@@ -181,7 +181,8 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
         )}
         {(() => {
           const bench = history.at(-1)?.bench;
-          if (value == null || bench == null) return null;
+          // A missing or zero yardstick has no gap to show (dataaudit4 M5: was ±Infinity%).
+          if (value == null || bench == null || !(bench > 0) || !Number.isFinite(value)) return null;
           const gap = value / bench - 1;
           return (
             <p className="mt-4 rounded-xl border border-border bg-bg px-4 py-3 text-sm">
@@ -239,7 +240,7 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
                     <td className="px-2 py-2 font-sans"><NowCell id={h.symbol} /></td>
                     <td className="px-2 py-2">{money(h.value)}</td>
                     <td className="px-2 py-2">{holdingsTotal > 0 && Number.isFinite(h.value) ? `${((h.value / holdingsTotal) * 100).toFixed(1)}%` : "–"}</td>
-                    <td className={`px-4 py-2 ${toneOfText(signed(h.price / h.paid - 1))}`}>{signed(h.price / h.paid - 1)}</td>
+                    <td className={`px-4 py-2 ${toneOfText(h.paid > 0 && Number.isFinite(h.price) ? signed(h.price / h.paid - 1) : "–")}`}>{h.paid > 0 && Number.isFinite(h.price) ? signed(h.price / h.paid - 1) : "–"}</td>
                   </tr>
                 ))}
               </tbody>
