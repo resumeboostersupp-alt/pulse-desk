@@ -19,6 +19,7 @@ import {
   PASS_MS, PER_PASS, RETRY_FAILED_DAYS, SOURCE_YAHOO, VIEW_KEY, buildRow, chartUrl, dividendsNote, parseChart, readOrder, rhythm, summarise, viewCounts,
   type DivEvent, type DivRow, type DivSummary, type DivView, type ListingInfo, type MonthBar, type Payment, type ReadState, type SecInput, type Structure,
 } from "./dividends.ts";
+import { markRow, safety, safetyCols, type DividendMark } from "./dividend-safety.ts";
 
 const STATE_KEY = "dividends:state";
 const SEC = "sec-fundamentals:";
@@ -104,17 +105,46 @@ export async function buildDividendsView(sql: Sql, nowMs: number = Date.now(), d
   const read = (await sql<{ symbol: string }>`select symbol from dividend_profiles where ok`).filter((r) => quotes.rows[r.symbol]).length;
   const payers = await sql<{ symbol: string; summary: unknown }>`select symbol, summary from dividend_profiles where ok and payer and summary is not null`;
   const rows: DivRow[] = [];
+  const marks: DividendMark[] = [];
   for (const p of payers) {
     const q = quotes.rows[p.symbol];
     if (!q || !(q[0] > 0)) continue;
     const i = info.get(p.symbol) ?? { name: p.symbol, sector: "", kind: "Stock" as Structure };
-    rows.push(buildRow(p.symbol, asJson<DivSummary>(p.summary), i, { close: q[0], day: quotes.day }));
+    const summary = asJson<DivSummary>(p.summary);
+    const sf = safety(summary, i);
+    const row = buildRow(p.symbol, summary, i, { close: q[0], day: quotes.day }, safetyCols(sf));
+    rows.push(row);
+    marks.push(markRow(row, summary, sf));
   }
   rows.sort((a, b) => (b.yT ?? -1) - (a.yT ?? -1) || (a.s < b.s ? -1 : 1));
   const iso = (t: number | null) => (t != null && Number.isFinite(Number(t)) ? new Date(Number(t)).toISOString() : null);
   const view: DivView = { at: new Date(nowMs).toISOString(), day: quotes.day, rows, counts: viewCounts(rows, Object.keys(quotes.rows).length, read), oldestRead: iso(tot?.lo ?? null), newestRead: iso(tot?.hi ?? null) };
   await kvSet(sql, VIEW_KEY, view);
+  // The forward record: a failure here (the table not yet migrated) never stops the page's table.
+  await writeMarks(sql, marks).catch(() => 0);
   return view;
+}
+
+/**
+ * dividend_marks (migration 0091): one row per payer per calendar month of the stored closes, insert-only. A payer
+ * already marked this month keeps its first row (on conflict do nothing), so the record is what the table said the
+ * first time it was built in the month, never a later re-read. Returns how many rows were new.
+ */
+export async function writeMarks(sql: Sql, marks: readonly DividendMark[]): Promise<number> {
+  let wrote = 0;
+  for (let i = 0; i < marks.length; i += 500) {
+    const part = marks.slice(i, i + 500);
+    const out = (await sql.query(
+      `insert into dividend_marks (month, symbol, day, close, kind, sector, ttm, fwd, yield_t, yield_f, freq, variable, streak, no_cut, g5, years_on_file, gap, flags, score, parts, why, version)
+       select x.month, x.symbol, x.day::date, x.close, x.kind, x.sector, x.ttm, x.fwd, x.yield_t, x.yield_f, x.freq, x.variable, x.streak, x.no_cut, x.g5, x.years_on_file, x.gap,
+              coalesce((select array_agg(f) from jsonb_array_elements_text(x.flags) as f), '{}'::text[]), x.score, x.parts, x.why, x.version
+       from jsonb_to_recordset($1::jsonb) as x(month text, symbol text, day text, close float8, kind text, sector text, ttm float8, fwd float8, yield_t float8, yield_f float8, freq text, variable boolean, streak int, no_cut int, g5 float8, years_on_file int, gap boolean, flags jsonb, score int, parts jsonb, why text, version int)
+       on conflict (month, symbol) do nothing returning symbol`,
+      [JSON.stringify(part)],
+    )) as unknown[];
+    wrote += out.length;
+  }
+  return wrote;
 }
 
 /** The collector step. Returns one line for the run log. */

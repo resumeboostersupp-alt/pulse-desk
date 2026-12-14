@@ -483,6 +483,12 @@ export type DivRow = {
   traps: TrapCode[];
   /** The read day of the payments and returns, and the month the returns run through. */
   asOf: string; through: string | null;
+  /**
+   * The safety score (dividend-safety.ts, UNTESTED: its register entry is judged in 2028) and its five parts' points in
+   * the order earnings, cash, debt, record, recent; null when it cannot be scored. Worked by the server, which passes
+   * it in, so this file does not import the score.
+   */
+  sc: number | null; scp: Array<number | null> | null;
 };
 
 export type ListingInfo = { name: string; sector: string; kind: Structure };
@@ -522,7 +528,7 @@ export function trapText(code: TrapCode, row: Pick<DivRow, "yT" | "ttm" | "speci
   }
 }
 
-export function buildRow(symbol: string, s: DivSummary, info: ListingInfo, quote: { close: number; day: string }): DivRow {
+export function buildRow(symbol: string, s: DivSummary, info: ListingInfo, quote: { close: number; day: string }, safe: { sc: number | null; scp: Array<number | null> | null } = { sc: null, scp: null }): DivRow {
   const yT = s.ttm > 0 && quote.close > 0 ? s.ttm / quote.close : null;
   const nc = payoutNotComparable(info);
   const loss = !!s.sec && (s.sec.lossEarnings || s.sec.lossFcf);
@@ -548,6 +554,7 @@ export function buildRow(symbol: string, s: DivSummary, info: ListingInfo, quote
     gap: s.gap ? [s.gap.from, s.gap.to] : null,
     traps: traps(s, yT, info),
     asOf: s.asOf, through: s.through,
+    sc: safe.sc, scp: safe.scp,
   };
 }
 
@@ -556,6 +563,8 @@ export type DivCounts = {
   listed: number; read: number; payers: number;
   withSec: number; flagged: number; secAgrees: number; secDiffers: number;
   medianYield: number | null;
+  /** Payers with a safety score (optional: a table built before stage B has none). */
+  scored?: number;
 };
 export type DivView = { at: string; day: string; rows: DivRow[]; counts: DivCounts; oldestRead: string | null; newestRead: string | null };
 
@@ -567,6 +576,7 @@ export function viewCounts(rows: readonly DivRow[], listed: number, read: number
     secAgrees: rows.filter((r) => r.check === "agrees").length,
     secDiffers: rows.filter((r) => r.check === "differs").length,
     medianYield: median(rows.map((r) => r.yT).filter((y): y is number => y != null && y > 0)),
+    scored: rows.filter((r) => r.sc != null).length,
   };
 }
 

@@ -83,3 +83,43 @@ export function fifths(scores: ReadonlyArray<{ symbol: string; score: number }>)
   sorted.forEach((r, i) => out.set(r.symbol, Math.min(5, Math.floor((5 * i) / sorted.length) + 1)));
   return out;
 }
+
+// ------------------------------------------------------------------ the table's columns and the monthly marks
+
+/** The five parts' points in a fixed order (earnings, cash, debt, record, recent), null where a part had no figure. */
+export const PART_ORDER: readonly SafetyKey[] = ["earnings", "cash", "debt", "record", "recent"];
+export type SafetyCols = { sc: number | null; scp: Array<number | null> | null };
+export function safetyCols(sf: Safety): SafetyCols {
+  if (!sf.parts.length) return { sc: null, scp: null };
+  const by = new Map(sf.parts.map((p) => [p.key, p.points]));
+  return { sc: sf.score, scp: PART_ORDER.map((k) => by.get(k) ?? null) };
+}
+
+/**
+ * One row of dividend_marks (migration 0091), the record both register entries above are judged on: written once per
+ * payer per calendar month of the stored closes, never rewritten. Everything the two tests read at judging time is
+ * here as it stood at the mark, so no later re-read of the payer can change what was written down.
+ */
+export type DividendMark = {
+  month: string; symbol: string; day: string; close: number;
+  kind: string; sector: string;
+  ttm: number; fwd: number | null; yield_t: number | null; yield_f: number | null;
+  freq: string; variable: boolean; streak: number; no_cut: number; g5: number | null;
+  years_on_file: number; gap: boolean; flags: string[];
+  score: number | null; parts: SafetyPart[]; why: string | null; version: number;
+};
+
+export function markRow(
+  row: { s: string; kind: string; sec: string; p: number; pDay: string; ttm: number; fwd: number | null; yT: number | null; yF: number | null; freq: string; variable: boolean; streak: number; noCut: number; g5: number | null; gap: unknown; traps: readonly string[] },
+  s: Pick<DivSummary, "years">,
+  sf: Safety,
+): DividendMark {
+  return {
+    month: row.pDay.slice(0, 7), symbol: row.s, day: row.pDay, close: row.p,
+    kind: row.kind, sector: row.sec,
+    ttm: row.ttm, fwd: row.fwd, yield_t: row.yT, yield_f: row.yF,
+    freq: row.freq, variable: row.variable, streak: row.streak, no_cut: row.noCut, g5: row.g5,
+    years_on_file: s.years.length, gap: row.gap != null, flags: [...row.traps],
+    score: sf.score, parts: sf.parts, why: sf.why, version: SAFETY_VERSION,
+  };
+}
