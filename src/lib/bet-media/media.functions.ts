@@ -32,8 +32,12 @@ export const loadBetReading = createServerFn({ method: "POST" })
         });
       }
       const outcomes = detail.outcomes.slice(0, 40).map((o, i) => ({ id: String(i), label: o.outcome }));
-      const event = { title: detail.title, subject: subjectOf(detail.category, detail.title), closesAt: detail.closesAt, outcomes };
-      const read = readMedia(event, await kept.value, now, outcomes.slice(0, 3));
+      const event = { eventId: String(data?.key ?? ""), title: detail.title, subject: subjectOf(detail.category, detail.title), closesAt: detail.closesAt, outcomes };
+      const stored = await kept.value;
+      // betsmedia4: a company question also reads the company's stored headlines, as the matching turn does.
+      const { companyArticles } = await import("@/lib/bet-media/media.server");
+      const extra = await companyArticles(sql, [event], stored, now).catch(() => []);
+      const read = readMedia(event, extra.length ? [...stored, ...extra] : stored, now, outcomes.slice(0, 3));
       if (read.state === "coverage") return read;
       // Nothing about the question itself: say what was searched and which sources would cover it.
       const { searchedFor, SUMMARY_KEY } = await import("@/lib/bet-media/media.server");

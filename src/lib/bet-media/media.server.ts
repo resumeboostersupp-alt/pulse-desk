@@ -30,6 +30,7 @@ import type { Sql } from "../db.ts";
 import { parseRss, refusalOf } from "../news-pipeline.ts";
 import { MATCH_VERSION, indexWords, profileOf, retrievalWords, type EventIn } from "./relevance.ts";
 import { QUALITY_VERSION } from "./quality.ts";
+import { COMPANY_NEWS_DAYS, COMPANY_NEWS_PREFIXES, companiesOf } from "./company-news.ts";
 import { TONE_VERSION, readMedia, stanceFromListed, type Article, type MediaRead, type Searched } from "./read.ts";
 import { stanceOf, type StanceBalance } from "./stance.ts";
 import { sentimentPort } from "./sentiment-port.ts";
@@ -342,6 +343,35 @@ export function sourcesNow(env: Record<string, string | undefined> = typeof proc
   const readersOn = BET_NEWS_READERS.filter((r) => (r.needs === "key" ? has(r.env) : r.needs === "noncommercial+key" ? nc && has(r.env) : r.needs === "noncommercial" ? nc : nc && Date.now() >= Date.parse(r.notBefore ?? "9999-01-01"))).map((r) => r.id);
   return { on, readersOn };
 }
+/**
+ * betsmedia4: the company-feed headlines the stock pages keep in kv, for the open events that name a listed company
+ * (company-news.ts). One query for at most three companies an event, three keys a company, headlines of the last 30
+ * days; a story already among `have` (same link) is not added twice. Outlet "Yahoo Finance", source "yahoo-company".
+ */
+export async function companyArticles(sql: Sql, events: readonly EventIn[], have: readonly Article[], now = Date.now()): Promise<Article[]> {
+  const syms = new Set<string>();
+  for (const e of events) for (const s of companiesOf(profileOf(e), e.subject)) syms.add(s);
+  if (!syms.size) return [];
+  const keys = [...syms].flatMap((s) => COMPANY_NEWS_PREFIXES.map((p) => `${p}${s}`));
+  const rows = (await sql.query(`select value from kv where key = any($1::text[]) and at > $2::timestamptz`, [keys, new Date(now - COMPANY_NEWS_DAYS * 86400_000).toISOString()]).catch(() => [])) as Array<{ value: unknown }>;
+  const seen = new Set(have.map((a) => a.id));
+  const out: Article[] = [];
+  const since = now - COMPANY_NEWS_DAYS * 86400_000;
+  for (const r of rows) {
+    const rec = (typeof r.value === "string" ? JSON.parse(r.value) : r.value) as { items?: Array<{ title?: string; url?: string; date?: string }> } | null;
+    for (const i of rec?.items ?? []) {
+      if (!i?.title || !i.url || !i.date) continue;
+      const t = Date.parse(i.date);
+      if (!Number.isFinite(t) || t < since || t > now + 3600_000) continue;
+      const id = newsId(i.url);
+      if (seen.has(id)) continue;
+      seen.add(id);
+      out.push({ id, title: i.title, outlet: "Yahoo Finance", source: "yahoo-company", url: i.url, at: new Date(t).toISOString() });
+    }
+  }
+  return out;
+}
+
 /** Outlets of the stored lanes (news_items), as the empty card names them. */
 const STORED_NAMES = ["Benzinga", "Nasdaq.com", "CNBC earnings", "CoinDesk", "The Block", "Decrypt", "FDA", "Justice Department", "NASA", "European Central Bank"];
 
@@ -373,7 +403,9 @@ export async function matchBetMedia(sql: Sql, deps: { now?: number; deadline?: n
     // One caller in thirty minutes does the matching; a forced run takes the turn too.
     const turn = (await sql.query(`insert into kv (key, value, at) values ('bet-media-turn', 'true'::jsonb, now()) on conflict (key) do update set at = excluded.at where $1::boolean or kv.at < now() - interval '${Math.round(MATCH_EVERY_MS / 60_000)} minutes' returning key`, [deps.force === true])) as unknown[];
     if (!turn.length) return "bet media: matched recently";
-    const [{ events, cards }, articles] = await Promise.all([(deps.open ?? openEvents)(sql, now), storedArticles(sql, now)]);
+    const [{ events, cards }, stored] = await Promise.all([(deps.open ?? openEvents)(sql, now), storedArticles(sql, now)]);
+    // betsmedia4: a company question also reads the company's own stored headlines (nothing new fetched or stored).
+    const articles = [...stored, ...(await companyArticles(sql, events, stored, now))];
     const { reads, done } = readAll(events, articles, now, deps.deadline ?? Date.now() + 12_000);
     const hasBackground = (r: MediaRead) => (r.background?.length ?? 0) > 0;
     const keep = reads.filter((r) => r.read.state === "coverage" || r.read.state === "older" || hasBackground(r.read));

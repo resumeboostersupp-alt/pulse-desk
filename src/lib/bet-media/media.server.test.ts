@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { migratedDb } from "../test-pglite.ts";
-import { QUEUE_KEY, REFUSALS_KEY, SUMMARY_KEY, cardReadings, coverageOf, searchQueue, collectBetNews, matchBetMedia, newsId, readAll, storedArticles, type EventForMedia } from "./media.server.ts";
+import { QUEUE_KEY, REFUSALS_KEY, SUMMARY_KEY, cardReadings, companyArticles, coverageOf, searchQueue, collectBetNews, matchBetMedia, newsId, readAll, storedArticles, type EventForMedia } from "./media.server.ts";
 import { BET_NEWS_SOURCES } from "./sources.ts";
 
 const NOW = Date.parse("2026-12-09T13:00:00Z");
@@ -142,4 +142,23 @@ test("betsmedia4: coverage buckets and the queue's order are pure functions of t
   const ev = (eventId: string, title: string) => ({ venue: "k", eventId, title, subject: "Sports", closesAt: null, outcomes: [], lead: [] });
   const q = searchQueue([ev("b", "B"), ev("a", "A"), ev("a2", "A")], [...reads, { venue: "k", eventId: "a2", subject: "Sports", read: read(0, "none") }], (e) => e.title);
   assert.deepEqual(q.map((x) => x.eventId), ["a"], "one entry per search; an event with four stories is not asked");
+});
+
+test("betsmedia4: a company question reads the company's stored headlines; a sports question never does", async () => {
+  const sql = await migratedDb();
+  const put = (key: string, items: Array<{ title: string; url: string; date: string }>) => sql.query(`insert into kv (key, value, at) values ($1, $2::jsonb, $3::timestamptz)`, [key, JSON.stringify({ readAt: new Date(NOW).toISOString(), items }), new Date(NOW).toISOString()]);
+  await put("sentiment-news:AVGO", [
+    { title: "Broadcom revenue forecast tops estimates on AI chip demand", url: "https://finance.yahoo.com/news/avgo-1", date: new Date(NOW - 3600_000).toISOString() },
+    { title: "Broadcom revenue forecast tops estimates on AI chip demand", url: "https://finance.yahoo.com/news/avgo-1", date: new Date(NOW - 3600_000).toISOString() },
+    { title: "An old Broadcom story", url: "https://finance.yahoo.com/news/avgo-old", date: new Date(NOW - 40 * 86400_000).toISOString() },
+  ]);
+  await put("explosive-news:AVGO", [{ title: "Broadcom shares slip before quarterly results", url: "https://finance.yahoo.com/news/avgo-2", date: new Date(NOW - 7200_000).toISOString() }]);
+  await put("sentiment-news:SEA", [{ title: "Sea Limited shares jump", url: "https://finance.yahoo.com/news/se-1", date: new Date(NOW).toISOString() }]);
+  const ev = (eventId: string, title: string, subject: string) => ({ venue: "kalshi", eventId, title, subject, closesAt: "2027-03-10T00:00:00Z", outcomes: [{ id: "a", label: "Above $19B" }], lead: [] });
+  const events = [ev("KXAVGO", "Broadcom revenue in Q1 2027 (Total revenue in Q1 2027)", "Economy"), ev("KXNFLGAME-SEA", "New York G vs Seattle", "Sports")];
+  const got = await companyArticles(sql, events, [], NOW);
+  assert.deepEqual(got.map((a) => [a.title, a.outlet, a.source]).sort(), [["Broadcom revenue forecast tops estimates on AI chip demand", "Yahoo Finance", "yahoo-company"], ["Broadcom shares slip before quarterly results", "Yahoo Finance", "yahoo-company"]]);
+  const { reads } = readAll(events, got, NOW);
+  assert.equal(reads[0].read.state, "coverage");
+  assert.equal(reads[0].read.n14, 2);
 });

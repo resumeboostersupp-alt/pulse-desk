@@ -64,3 +64,15 @@ test("new kinds: season races, conflicts, topics, macro data; each needs its sub
   assert.equal(ai.kind, "topic");
   assert.ok(matchHeadline(ai, "Is the AI bubble about to burst? Investors grow nervous", at, now, null));
 });
+
+test("company news: the listed company a question names, never a place, a person or a game", async () => {
+  const { companiesOf } = await import("./company-news.ts");
+  const of = (title: string, subject = "Economy") => companiesOf(profileOf({ title, subject, closesAt: null, outcomes: [{ id: "a", label: "Yes" }] }), subject);
+  assert.deepEqual(of("Broadcom revenue in Q1 2027 (Total revenue in Q1 2027)"), ["AVGO"]);
+  assert.deepEqual(of("Cisco diluted EPS in Q2 2027 (Diluted EPS in Q2 2027)"), ["CSCO"]);
+  assert.deepEqual(of("Will Starbucks acquire Chipotle this year? (Starbucks - Chipotle)"), ["SBUX", "CMG"]);
+  assert.deepEqual(of("Illinois nuclear electricity generation in 2026 (2026)"), []);
+  assert.deepEqual(of("Will Trump bring back manufacturing? (In Q4 2028)"), []);
+  assert.deepEqual(of("State of the economy at the end of 2026 (In Dec 2026)"), []);
+  assert.deepEqual(of("Seattle vs Denver", "Sports"), []);
+});
