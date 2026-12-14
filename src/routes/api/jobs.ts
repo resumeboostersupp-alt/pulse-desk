@@ -44,6 +44,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=signals1-grade                 grades the Signal card's indicator rule (register 2026-12-14-signals1-indicator-
 //                                                  rule-forward) from closes_daily, 20 sessions on; judges it once when due into kv
 //                                                  signals1-forward-verdict (signals1-grade.yml, once a day; write window only).
+//   /api/jobs?mode=learn1-grade                   learn1: grades the ratings' forward record 20 sessions on and judges it once
+//                                                  when due (kv learn1-wl-verdict); write window only (learn1-ratings.yml).
 //   /api/jobs?mode=learn1-ratings                 learn1: every scanned stock's winners and losers rating (the shipped model,
 //                                                  src/lib/learn/wl-model-results.ts) into kv learn1-ratings and the forward record
 //                                                  (estimates kind learn1-wl-day), once per stored session; write window only
@@ -449,6 +451,14 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, ran: false, why: "outside the database window" }, { status: 409 });
             const [{ getSql }, { runSignalsGrade }] = await Promise.all([import("@/lib/db"), import("@/lib/signals/grade.server")]);
             return Response.json(await runSignalsGrade(await getSql(), { budgetMs: 40_000 }), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "learn1-grade") {
+            // learn1: grades the model's forward record (2026-12-14-learn1-wl-model-forward) from closes_daily and judges
+            // it once when due; inside the write window only (learn1-ratings.yml's first call). Store only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { runWlGrade }] = await Promise.all([import("@/lib/db"), import("@/lib/learn/wl-grade.server")]);
+            return Response.json(await runWlGrade(await getSql(), { budgetMs: 30_000 }), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "learn1-ratings") {
             // learn1: every scanned stock's winners and losers rating from the store, once per stored session, and the
