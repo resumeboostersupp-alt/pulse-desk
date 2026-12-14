@@ -9,6 +9,21 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Data audit: news records stop at the close, graders wait for late closes, and Data status tells switched-on stores apart",
+    changes: [
+      { kind: "fix", text: "News (What people are saying): each session's record is read as of that session's close. Stories published after the bell counted in that day's media score while the record was graded from that day's close; they now belong to the next session's record. The \"fresh\" stories of a session start at the previous session's real close (it was a fixed 21:00 UTC, an hour late in summer and three hours late on half days)." },
+      { kind: "fix", text: "Signal card: the insider chip says \"not read\" for a stock whose Form 4 filings the site has never read, instead of \"none in 90 days\". When the 12 newest filings reach back less than 90 days it names the day they start from." },
+      { kind: "fix", text: "Signal card: the news mood chip uses the boards' ±20 lines for positive and negative, the buzz chip needs three earlier daily records as the Sentiment tab does, and a Senate report of a class share (BRK.B) matches the stock's page (BRK-B)." },
+      { kind: "fix", text: "Buying windows: a window that spanned a stock split was graded on two share bases (a 2-for-1 split read as a 48% loss). Both ends now come from the same price history." },
+      { kind: "fix", text: "Under $10 setup and the Signal card's indicator rule: their graders waited only for any stock (or SPY) to have the horizon's close. The rest of a session's closes arrive a night later, so names still missing were graded once on an earlier close (as stopped) or left out for good. Grading now waits until the closes are in (two sessions later for the setup; 95% of the names or three sessions later for the indicator rule)." },
+      { kind: "fix", text: "Conformal ranges for funds, coins and currencies: a range issued during a session was built around the running bar's price and graded from that bar's final close. Ranges now issue from finished bars only." },
+      { kind: "fix", text: "Catalysts history study: an insider buy is dated by the session its filing reached the market (a Form 4 accepted at 18:30 New York time belongs to the next session), as the other filing events already were." },
+      { kind: "fix", text: "Data status: a store whose owner switch is on is judged like any other (the small-company deals row still said \"built, off: owner decision\" while switched on and empty), and the splits store's age is its step's last run, not its last confirmed split." },
+      { kind: "fix", text: "Track record: after-hours snapshots taken at 18:00, 04:00 and 08:00 are kept for the page and never graded; they no longer show as overdue." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Today never sits on \"Reading…\", and the site hears about errors in real browsers",
     changes: [
       { kind: "fix", text: "Today: every section now either shows its answer or says plainly that its read did not come back (for example \"My day did not answer in 25 s\"), instead of \"Reading…\" or \"Loading…\" for good. This covers What holds up, My day, What to buy and bet on, What changed, Since the last close, Where things stand, Open buying windows, the Track record card and Biggest moves on the board." },
