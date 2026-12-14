@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Stocks shows where the session stands; Crypto says how each coin is priced",
+    changes: [
+      { kind: "feature", text: "Stocks: a line above the board says where the US session stands, from the exchange's calendar with holidays and half days: pre-market, \"regular session · closes 4:00 PM ET (in 2 h 10 min)\", after hours, or \"closed (weekend) until Monday 9:30 AM ET\"." },
+      { kind: "feature", text: "Crypto: the line above the board now counts how its coins are priced: from Coinbase's or Kraken's live feed (or read by the server while a feed is not connected), from Yahoo's feed, or from other exchanges' price summaries read about once a minute." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Prices refreshed every 5 minutes in market hours, and every GitHub job's last run on Data status",
     changes: [
       { kind: "feature", text: "A GitHub job now reads the whole price board into the site's server every 5 minutes while the New York market is open, so the first visitor after a quiet spell does not wait for it. GitHub may start a scheduled run late or skip one when busy. The job writes nothing to the database." },
