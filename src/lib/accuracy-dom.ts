@@ -64,6 +64,18 @@ export function checkPageText(text: string, nowMs: number, tally: Record<string,
     if (/\b(volume|vol\.|shares traded|contracts traded|open interest)\b:?\s+[-−]\d/i.test(line)) out.push({ rule: "dom-volume", severity: "fail", text: cut(line) });
     // A "read N ago" that is negative.
     if (/[-−]\d+(\.\d+)? ?(s|sec|seconds?|m|min|minutes?|h|hours?|d|days?) ago\b/i.test(line)) out.push({ rule: "dom-ago", severity: "fail", text: cut(line) });
+    // dataaudit7 R1: regression lines for rounds 5-7 (each fixed finding keeps a rule on the drawn page).
+    // dataaudit6 G8: dollars written as millions or billions ("$1234000000M"): seven or more digits before an M or B.
+    if (/\$\s?\d{7,}(\.\d+)?\s?[MB]\b/.test(line.replace(/(\d),(?=\d{3})/g, "$1"))) out.push({ rule: "dom-units", severity: "fail", text: cut(line) });
+    // dataaudit6 G11: a deal's dilution of 500% or more is checked by eye (it was 1000% for a true 20% when the share
+    // count was dated after the deal).
+    for (const m of line.matchAll(/New shares add ([\d,]+(?:\.\d+)?)%/g)) if (Number(m[1].replace(/,/g, "")) >= 500) out.push({ rule: "dom-dilution", severity: "warn", text: cut(line) });
+    // dataaudit7 A2: the close a deal price is compared with names its price and day.
+    if (/the last close before the news\./.test(line)) out.push({ rule: "dom-close-day", severity: "warn", text: cut(line) });
+    // dataaudit5 D9: a figure that rounds to zero carries no plus sign either ("+0.0%").
+    if (/(^|[\s(])\+\$?0(\.0+)?(%|¢| bp| pts)?(?![\d.])/.test(line)) out.push({ rule: "dom-plus-zero", severity: "warn", text: cut(line) });
+    // dataaudit7 A3: the site's backtests' "a year after costs" is 12 x the average month; a line that says so passes.
+    if (/a year after costs/.test(line) && !/compound/i.test(line)) out.push({ rule: "dom-yearly-basis", severity: "warn", text: cut(line) });
     // A stamped date in the future (an "as of", "read", "updated" ... date, not a schedule).
     for (const m of line.matchAll(STAMP)) {
       const d = stampedDate(m[0]);

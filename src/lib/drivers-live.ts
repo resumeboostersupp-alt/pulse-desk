@@ -124,7 +124,7 @@ export const TESTED: Readonly<Record<string, Tag>> = {
   highTightFlag: { word: "Tested: passed in part", registerId: "2026-12-05-breakout-rules-history", note: "The high tight flag passed on stocks, but did not beat the average return." },
   gapVolume: { word: "Tested: no edge", registerId: "2026-12-06-explosive-h5-gap-rvol-daily", note: "High-volume gap-ups against low-volume ones: +0.06% over 5 sessions; fails." },
   earningsWindow: { word: "Tested: passed in part", registerId: "2026-12-07-catalyst-range-coverage", note: "Earnings weeks break the weekly range more often (57% held against 83%); a direction was never tested." },
-  learnedScore: { word: "Tested: no edge", registerId: "2026-12-02-picks-engine", note: "A score learned monthly from many features, 2006-2026: the top 20 returned 18.3% a year after costs against 17.2% for the average; the bottom 20 did not trail." },
+  learnedScore: { word: "Tested: no edge", registerId: "2026-12-02-picks-engine", note: "A score learned monthly from many features, 2006-2026: the top 20 returned 18.3% a year after costs (the average month × 12, not compounded) against 17.2% for the average; the bottom 20 did not trail." },
 };
 
 const untested = (note = UNTESTED): Tag => ({ word: "Untested", registerId: null, note });
