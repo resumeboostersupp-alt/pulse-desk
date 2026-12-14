@@ -96,7 +96,7 @@ export function safetyCols(sf: Safety): SafetyCols {
 }
 
 /**
- * One row of dividend_marks (migration 0091), the record both register entries above are judged on: written once per
+ * One row of dividend_marks (migration 0127), the record both register entries above are judged on: written once per
  * payer per calendar month of the stored closes, never rewritten. Everything the two tests read at judging time is
  * here as it stood at the mark, so no later re-read of the payer can change what was written down.
  */

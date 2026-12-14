@@ -9,7 +9,7 @@
 //   than the summary are worked again, and the page's table (kv "dividends-view") is rebuilt when anything changed, the
 //   day's stored closes moved on, or it is over six hours old.
 //
-// MARKS (stage B, migration 0091). Each build of the table also writes every payer's figures and safety score
+// MARKS (stage B, migration 0127). Each build of the table also writes every payer's figures and safety score
 // (dividend-safety.ts, untested) into dividend_marks, once per payer per calendar month of the stored closes, never
 // rewritten: the forward record two registered tests are judged on. No request is made for it.
 //
@@ -130,7 +130,7 @@ export async function buildDividendsView(sql: Sql, nowMs: number = Date.now(), d
 }
 
 /**
- * dividend_marks (migration 0091): one row per payer per calendar month of the stored closes, insert-only. A payer
+ * dividend_marks (migration 0127): one row per payer per calendar month of the stored closes, insert-only. A payer
  * already marked this month keeps its first row (on conflict do nothing), so the record is what the table said the
  * first time it was built in the month, never a later re-read. Returns how many rows were new.
  */
