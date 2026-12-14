@@ -31,9 +31,11 @@ const api = async (path, init = {}) => {
 const now = Date.now();
 const weekAgo = now - 7 * 86_400_000;
 
-// Set off by many events: when another upkeep finished under five minutes ago, this one has nothing new to do.
+// Set off by many events: when another upkeep finished under ten minutes ago, this one has nothing new to do. This
+// keeps the job's API use small (one request when it stops here, about 16 for a full pass, so at most about 100 an hour
+// against the job token's 1,000): no loop spends the allowance.
 const own = await api(`/actions/workflows/${SELF}/runs?branch=main&per_page=5`).catch(() => null);
-const recent = (own?.workflow_runs ?? []).find((r) => String(r.id) !== String(env.UPKEEP_SELF_RUN ?? "") && r.status === "completed" && r.conclusion === "success" && now - Date.parse(r.created_at) < 5 * 60_000);
+const recent = (own?.workflow_runs ?? []).find((r) => String(r.id) !== String(env.UPKEEP_SELF_RUN ?? "") && r.status === "completed" && r.conclusion === "success" && now - Date.parse(r.created_at) < 10 * 60_000);
 if (recent && env.GITHUB_EVENT_NAME !== "workflow_dispatch") {
   console.log(`Another upkeep ran ${Math.round((now - Date.parse(recent.created_at)) / 1000)} s ago (${recent.html_url}); nothing to do.`);
   process.exit(0);
