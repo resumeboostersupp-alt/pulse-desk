@@ -528,7 +528,7 @@ const EXCHANGE_REIT = "Real Estate Investment Trusts";
 export function formOf(info: Pick<ListingInfo, "name" | "kind" | "ind" | "form">, symbol = ""): Form | null {
   if (info.form !== undefined) return info.form;
   if (info.kind === "Fund") return null;
-  if (BDC_SYMBOLS.has(symbol.toUpperCase()) || /\bBDC\b/.test(info.name)) return "BDC";
+  if (BDC_SYMBOLS.has(symbol.toUpperCase()) || /\bBDC\b|Business Development Compan/.test(info.name)) return "BDC";
   if (info.ind === EXCHANGE_REIT || /\b(REIT|Realty|Properties Trust|Property Trust)\b/i.test(info.name)) return "REIT";
   // The legal form in the name ("L.P.", "LP", "Limited Partner"): "Partners" alone also names corporations ("PJT Partners Inc.").
   if (/\bL\.P\.?(?=\s|$|,)|\bLP\b|Limited Partner/.test(info.name)) return "MLP";
