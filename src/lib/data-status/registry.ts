@@ -345,7 +345,7 @@ export const OPS_TABLES: Readonly<Record<string, string>> = {
   // Tables that landed in the same release as this registry (2026-12-13); dataaudit2 may promote each to a dataset row.
   bet_outside_view: "the outside view per bet event, rewritten by each bets run: judged by the bets step's collector note",
   bet_view_marks: "a forward record (2026-12-12-bet-outside-view-forward): judged on Track record",
-  bet_rules: "the start of each paired bet's settlement rule, refreshed by the bets run: shown beside the pair",
+  bet_rules: "the start of the settlement rule of each paired bet and each bet traded in the last day, refreshed by the bets run: shown beside the pair and as the one-sentence \"how it settles\" on a board card",
   catalyst_filings: "the catalyst identifier's filing history; its filings step is off by default: judged by that step's collector note",
 };
 

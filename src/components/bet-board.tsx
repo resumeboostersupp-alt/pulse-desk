@@ -153,6 +153,7 @@ function MarketDetail({ row }: { row: BoardRowOut }) {
   return (
     <div className="space-y-3 rounded-xl border border-border bg-bg p-3 sm:p-4">
       <p className="text-xs text-muted">Quote from {venue}'s list, stored {et(row.seenAt)}.{x ? ` Exchange figures below read ${et(x.at)}.` : ""}</p>
+      {row.rule ? <p className="text-sm"><span className="font-medium">How it settles:</span> {row.rule} <span className="text-xs text-muted">(the start of {venue}'s own rule; the full rules are on {venue})</span></p> : null}
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
         <Fact name="Yes bid / ask" value={`${cents(row.bid)} / ${cents(row.ask)}`} />
         <Fact name="Spread" value={cents(row.spread, 1)} />

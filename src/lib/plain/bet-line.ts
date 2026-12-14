@@ -57,3 +57,26 @@ export function perDollar(ask: number | null | undefined, fee: number | null | u
   const back = 1 / cost;
   return `$1 on it pays back $${back.toFixed(2)} if right (a $${(back - 1).toFixed(2)} gain), nothing if wrong, at ${centsText(ask)}¢ plus a ${(fee * 100).toFixed(1)}¢ fee a share.`;
 }
+
+/** Words a period may follow without ending the sentence: initials, "U.S", month and title abbreviations. */
+const NOT_AN_END = /(?:^|[\s(.])(?:[A-Z]|U\.S|U\.K|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec|Mr|Mrs|Ms|Dr|St|Jr|Sr|vs|Inc|Corp|Co|Ltd|a\.m|p\.m|e\.g|i\.e|approx|est)$/;
+
+/**
+ * How a bet settles, in one sentence: the first sentence of the listing's own rule (bet_rules), whole words, at most
+ * 220 characters (betsnext 2026-12-14, betsread2 item 1). Null when the listing gave no rule.
+ */
+export function settleSentence(rule: string | null | undefined, max = 220): string | null {
+  const t = typeof rule === "string" ? rule.replace(/\s+/g, " ").trim() : "";
+  if (!t) return null;
+  let end = t.length;
+  for (const m of t.matchAll(/[.!?]["”]?(?=\s+["“A-Z]|\s*$)/g)) {
+    const at = m.index ?? 0;
+    if (t[at] === "." && NOT_AN_END.test(t.slice(0, at))) continue;
+    end = at + m[0].length;
+    break;
+  }
+  const first = t.slice(0, end).trim();
+  if (first.length <= max) return first;
+  const cut = first.slice(0, max);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), max - 40)).trimEnd()}…`;
+}
