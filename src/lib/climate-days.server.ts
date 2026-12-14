@@ -28,8 +28,12 @@ const NWS = "api.weather.gov";
 const NCEI = "www.ncei.noaa.gov";
 
 export class ClimateRefused extends Error {
-  constructor(readonly host: string, readonly status: number) {
+  readonly host: string;
+  readonly status: number;
+  constructor(host: string, status: number) {
     super(`${host} refused (${status})`);
+    this.host = host;
+    this.status = status;
   }
 }
 
