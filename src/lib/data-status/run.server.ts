@@ -158,6 +158,8 @@ export async function deadManAges(sql: Sql, now = Date.now()): Promise<Record<st
   for (const d of DEAD_MEN) if (d.kv) ages[d.id] = num(rows.find((r) => r.key === d.kv)?.age);
   const [status] = await sql<{ age: number | null }>`select extract(epoch from (now() - max(checked_at))) / 3600 as age from data_status`.catch(() => [] as Array<{ age: number | null }>);
   ages["data-status-age"] = num(status?.age);
+  const [stance] = await sql<{ age: number | null }>`select extract(epoch from (now() - max(at))) / 3600 as age from sent_runs`.catch(() => [] as Array<{ age: number | null }>);
+  ages["bet-stance-age"] = num(stance?.age);
   // The macro snapshot is a file built into the site; its own stamp says when it was taken.
   try {
     const taken = Date.parse((await import("../macro-snapshot.ts")).macroSnapshot.takenAt);
