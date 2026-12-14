@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Options: big and unusual calls and puts are back, from a free feed",
+    changes: [
+      { kind: "data", text: "Options, Big and unusual calls today: Nasdaq stopped answering the site on 2026-12-08, so the table froze. It is now read from Alpaca's free indicative option feed on the site's own key (quotes derived from the options market's feed, trades 15 minutes late, open interest from the previous day). Nasdaq's last rows, the next-morning check and its forward test are kept below, folded." },
+      { kind: "feature", text: "Each row now shows volume against open interest, volume against the contract's own average day over the last 20 sessions, the estimated premium in dollars, the strike against the stock's price, the expiry and days left, and the time and source of the read. Calls, puts or both; sort by premium, volume / open interest, volume / own average or days left." },
+      { kind: "feature", text: "The busiest underlyings are read first (by their total option volume at the last read), a few each pass; the table says how many were read out of how many. A refusal from Alpaca pauses only the part it refused." },
+      { kind: "model", text: "Context, not a call on direction: the options lean passed before costs only and failed after a 0.5% cost. These flags are untested and in no score; no test is registered on them yet." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Stock and fund pages: no unexplained blanks",
     changes: [
       { kind: "fix", text: "A fund's page no longer says it has no growth estimate or earnings calendar stored, as if something were missing. It now says those two readings do not apply to a fund. The evidence count is unchanged." },

@@ -39,3 +39,15 @@ export const loadCryptoBigTrades = createServerFn({ method: "GET" }).handler(asy
     return null;
   }
 });
+
+export type { BigView, BigToday, BigEntry } from "@/lib/options-big.server";
+
+/** "Big and unusual calls today" from Alpaca's indicative feed (options2): one stored value and the pauses. Null when the database did not answer. */
+export const loadBigOptions = createServerFn({ method: "GET" }).handler(async (): Promise<import("@/lib/options-big.server").BigView | null> => {
+  try {
+    const [{ getSql }, { loadBigView }] = await Promise.all([import("@/lib/db"), import("@/lib/options-big.server")]);
+    return await loadBigView(await getSql());
+  } catch {
+    return null;
+  }
+});
