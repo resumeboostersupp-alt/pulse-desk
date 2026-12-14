@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { axisMonth } from "@/lib/chart-kit";
+import { chartSummary } from "@/lib/chart-kit";
+import { ChartFigure, KitLine } from "@/components/ui/chart-kit";
 import { View, ViewBar } from "@/components/ui/page-views";
 import { useServerFn } from "@tanstack/react-start";
 import { CHALLENGE_COST, CHALLENGE_GOAL, CHALLENGE_RULE, CHALLENGE_START, yearsTo } from "@/lib/challenge";
@@ -13,7 +14,7 @@ import { NOW_HEADER_TITLE, NowCell } from "@/components/ui/now-cell";
 import { AnswerLine } from "@/components/ui/answer-line";
 import { ChallengeAgainstRule } from "@/components/proof-tabs";
 import { StockFactsFor } from "@/components/stock-facts";
-import { dateFractions, drawdowns, monthlyReturns, signedPct } from "@/lib/desk-figures";
+import { drawdowns, monthlyReturns, signedPct } from "@/lib/desk-figures";
 import { fmtSignedPct, toneOfText } from "@/components/ui/format";
 
 const money = (x: number, digits = 2) => `$${x.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
@@ -21,64 +22,34 @@ const money = (x: number, digits = 2) => `$${x.toLocaleString("en-US", { minimum
 const yearsLabel = (years: number | null) => (years == null ? "never gets" : `takes about ${Math.round(years)} years`);
 const signed = (x: number, d = 1) => fmtSignedPct(x, d);
 
-/** The account's value at each stored close against the yardstick, as two plain lines. No axis tricks: both share one dollar scale. */
+/**
+ * The account's value at each stored close against the yardstick, on one dollar scale (charts-a: the shared kit gives
+ * dollar ticks, the value and the yardstick under a pointer, tap or arrow keys, and the plain summary line).
+ */
 function ValueChart({ history }: { history: Array<{ day: string; value: number; bench?: number }> }) {
   const pts = history.filter((p) => Number.isFinite(p.value));
+  const tOf = (day: string) => Date.parse(`${day}T12:00:00Z`);
+  const value = pts.map((p) => ({ t: tOf(p.day), v: p.value }));
+  const bench = pts.filter((p) => p.bench != null && Number.isFinite(p.bench)).map((p) => ({ t: tOf(p.day), v: p.bench as number }));
   if (pts.length < 2) return null;
-  const W = 640;
-  const H = 180;
-  const pad = { l: 8, r: 8, t: 10, b: 18 };
-  const all = pts.flatMap((p) => (p.bench != null && Number.isFinite(p.bench) ? [p.value, p.bench] : [p.value]));
-  const lo = Math.min(...all, CHALLENGE_START);
-  const hi = Math.max(...all, CHALLENGE_START);
-  const span = hi - lo || 1;
-  // Points sit on a calendar axis, so a weekend or a missed session shows as a gap in time, not as one step (audit upgrade).
-  const frac = dateFractions(pts.map((p) => p.day));
-  const x = (k: number) => pad.l + frac[k] * (W - pad.l - pad.r);
-  // Month ticks along the bottom: the first marked day of each month, thinned to at most six labels.
-  const ticks = pts.map((p, k) => ({ k, month: p.day.slice(0, 7) })).filter((t, i, all) => i === 0 || all[i - 1].month !== t.month);
-  const step = Math.max(1, Math.ceil(ticks.length / 6));
-  const shownTicks = ticks.filter((_, i) => i % step === 0);
-  const y = (v: number) => pad.t + (1 - (v - lo) / span) * (H - pad.t - pad.b);
-  const line = (get: (p: (typeof pts)[number]) => number | undefined) => {
-    let d = "";
-    let pen = false;
-    pts.forEach((p, k) => {
-      const v = get(p);
-      if (v == null || !Number.isFinite(v)) {
-        pen = false;
-        return;
-      }
-      d += `${pen ? "L" : "M"}${x(k).toFixed(1)},${y(v).toFixed(1)}`;
-      pen = true;
-    });
-    return d;
-  };
-  const hasBench = pts.some((p) => p.bench != null && Number.isFinite(p.bench));
+  const hasBench = bench.length >= 2;
+  const dayText = (t: number) => new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
   return (
-    <figure className="px-4 py-3">
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-44 w-full" role="img" aria-label={`The account's value and the yardstick at each close from ${pts[0].day} to ${pts[pts.length - 1].day}`} preserveAspectRatio="none">
-        <line x1={pad.l} x2={W - pad.r} y1={y(CHALLENGE_START)} y2={y(CHALLENGE_START)} stroke="currentColor" strokeOpacity="0.25" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
-        {hasBench && <path d={line((p) => p.bench)} fill="none" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />}
-        <path d={line((p) => p.value)} fill="none" stroke="currentColor" className="text-primary" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-        {shownTicks.map((t) => (
-          <line key={t.month} x1={x(t.k)} x2={x(t.k)} y1={H - pad.b} y2={H - pad.b + 4} stroke="currentColor" strokeOpacity="0.4" vectorEffect="non-scaling-stroke" />
-        ))}
-      </svg>
-      <div className="relative h-4 text-[10px] text-muted" aria-hidden="true">
-        {shownTicks.map((t) => (
-          <span key={t.month} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${(x(t.k) / W) * 100}%` }}>
-            {axisMonth(Date.parse(`${t.month}-15T12:00:00Z`))}
-          </span>
-        ))}
-      </div>
-      <figcaption className="mt-1 flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs text-muted">
-        <span>{pts[0].day} to {pts[pts.length - 1].day} · scale {money(lo, 0)} to {money(hi, 0)}</span>
-        <span>
-          <span className="text-primary">━</span> the account{hasBench ? <> · <span>━</span> the yardstick (the same {money(CHALLENGE_START, 0)} held with no picking)</> : null} · dashed: the {money(CHALLENGE_START, 0)} it started with
-        </span>
-      </figcaption>
-    </figure>
+    <ChartFigure className="px-4 py-3" summary={chartSummary(value, { unit: "price", digits: 2 })} height={176}>
+      <KitLine
+        points={value}
+        label="The account"
+        height={176}
+        tone="primary"
+        refs={[{ v: CHALLENGE_START, label: `${money(CHALLENGE_START, 0)} it started with` }]}
+        others={hasBench ? [{ points: bench, label: "The yardstick", tone: "muted" }] : []}
+        formatValue={(v) => money(v, 0)}
+        formatTime={dayText}
+      />
+      <p className="mt-1 text-xs text-muted">
+        <span className="text-primary">━</span> the account{hasBench ? <> · <span>━</span> the yardstick (the same {money(CHALLENGE_START, 0)} held with no picking)</> : null} · dashed: the {money(CHALLENGE_START, 0)} it started with. Points sit on a calendar axis, so a weekend shows as a gap in time.
+      </p>
+    </ChartFigure>
   );
 }
 
