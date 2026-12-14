@@ -40,7 +40,7 @@ import { SessionLine } from "@/components/ui/session-line";
 import { Activity, ChevronRight, Clock, Gauge, LayoutGrid, Menu, Newspaper, PanelLeftClose, PanelLeftOpen, Pin, RefreshCw, Search, Star, Sun, Target, Wallet, X } from "lucide-react";
 import { AppFooter, GROUP_ICON, HeaderStatus } from "@/components/app-shell";
 import { Tooltip } from "@/components/ui/tooltip";
-import { fundLabel, marketClock, fmtSigned, fmtSignedPct, toneOfText } from "@/components/ui/format";
+import { fundLabel, looksLikeFund, marketClock, fmtSigned, fmtSignedPct, toneOfText } from "@/components/ui/format";
 import { CommandPalette, marketEntry, suggestionEntries, type BoardQuote } from "@/components/ui/command-palette";
 import { groupOpen, parseIds, pushRecent, togglePin, type FinderItem } from "@/components/ui/tab-finder-logic";
 import { MENU, NAV, TAB_IDS, familyOf, familyTarget, groupOf, menuIdOf, navItem, pageTitle, recentToShow, resolveTab, type Tab } from "@/lib/nav";
@@ -248,7 +248,7 @@ import { FedMoneyCard } from "@/components/fed-money";
 import { WorldEconomyCard } from "@/components/global-macro";
 import { loadSpikes, type SpikesResult } from "@/lib/volume.functions";
 import { loadBoardTrends, loadSinceDay, type BoardTrends, type SinceDay } from "@/lib/board-trends.functions";
-import { changeSince, groupAverages, printAge, rangeStats, relativeChange, shownGapPts, signedPct, sortQuotes, yearBarsOf, yearWindowLabel, type SortKey } from "@/lib/desk-figures";
+import { changeSince, groupAverages, printAge, rangeSourceText, rangeStats, relativeChange, shownGapPts, signedPct, sortQuotes, yearBarsOf, yearWindowLabel, type SortKey } from "@/lib/desk-figures";
 import { PropsBook } from "@/components/props-book";
 import { PropsWeek } from "@/components/props-week";
 import { loadRecordExtra, type RecordExtra } from "@/lib/record-extra.functions";
@@ -2314,10 +2314,12 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                               </div>
                             ))}
                           </dl>
-                          {stats && (
-                            <p className="text-[11px] text-muted">
-                              From {stats.sessions < statYear ? `${stats.sessions} ${statUnit}s (less than a year of history)` : `the last ${statYear} daily closes`} to {stats.day}{livePrice != null ? ", measured from the live price" : ""}. Descriptions only; none of these is a tested signal.
+                          {stats ? (
+                            <p className="text-[11px] text-muted" data-range-source>
+                              From {stats.sessions < statYear ? `${stats.sessions} ${statUnit}s (less than a year of history)` : `the last ${statYear} daily closes`} to {stats.day}{livePrice != null ? ", measured from the live price" : ""}. {rangeSourceText({ source: seriesHere?.source, olderFrom: seriesHere?.olderFrom, loading: false, hasStats: true })} Descriptions only; none of these is a tested signal.
                             </p>
+                          ) : (
+                            <p className="text-[11px] text-muted" data-range-source>{rangeSourceText({ loading: loadingSeries, error: seriesError, hasStats: false })}</p>
                           )}
 
                           <div>
@@ -3588,7 +3590,11 @@ function PriceBook({
     if (!stockSymbols) return;
     let alive = true;
     // Read once per list of names (not on every 15-second poll); a failed read keeps the columns already shown.
-    fetchTrends({ data: { symbols: stockSymbols.split(",") } }).then((got) => alive && (got.day || !trends) && setTrends(got)).catch(() => {});
+    // stocks6: sent in the order the table opens in (largest day move first), so the rows on screen are the first the
+    // server fills from Yahoo when the scan does not cover them (live check 12-14: the top movers showed "–").
+    const order = new Map(allQuotes.filter((quote) => quote.kind === "equity").map((quote) => [quote.symbol, Math.abs(quote.change) || 0]));
+    const ordered = stockSymbols.split(",").sort((a, b) => (order.get(b) ?? 0) - (order.get(a) ?? 0));
+    fetchTrends({ data: { symbols: ordered } }).then((got) => alive && (got.day || !trends) && setTrends(got)).catch(() => {});
     return () => {
       alive = false;
     };
@@ -3807,7 +3813,7 @@ function PriceBook({
                       <td className={`px-4 py-2 text-right font-mono ${quote.price > 0 && pct(quote.change) !== "0.00%" ? (quote.change > 0 ? "text-up" : "text-down") : "text-muted"}`}>{quote.price > 0 ? changeText(quote.id, quote.price, quote.change, pct) : "–"}</td>
                       {showTrend && <td className={`hidden px-4 py-2 text-right font-mono md:table-cell ${toneOfText(signedPct(t?.ret5))}`}>{signedPct(t?.ret5)}</td>}
                       {showTrend && <td className={`hidden px-4 py-2 text-right font-mono md:table-cell ${toneOfText(signedPct(t?.ret20))}`}>{signedPct(t?.ret20)}{t?.from === "yahoo" ? <span className="ml-0.5 text-muted" title="From Yahoo Finance's daily closes: the scan does not cover this row">·</span> : null}</td>}
-                      {showTrend && <td className="hidden whitespace-nowrap px-3 py-2 text-right font-mono text-xs text-muted xl:table-cell">{(() => { const d = nextEarnings(quote.symbol); return d ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : "–"; })()}</td>}
+                      {showTrend && <td className="hidden whitespace-nowrap px-3 py-2 text-right font-mono text-xs text-muted xl:table-cell">{(() => { const d = nextEarnings(quote.symbol); return d ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : looksLikeFund(quote.symbol, quote.name) ? <span title="A fund reports no earnings">fund</span> : "–"; })()}</td>}
                     </tr>
                   );
             }}

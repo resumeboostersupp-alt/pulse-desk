@@ -90,3 +90,11 @@ test("ago in short words", () => {
   assert.equal(agoShort(now - 3 * 86400_000, now), "3 d ago");
   assert.equal(agoShort(null, now), "–");
 });
+
+test("a fund by its name: ETFs, ETNs and the index funds; a company is not one (stocks6)", async () => {
+  const { looksLikeFund } = await import("./format.ts");
+  assert.equal(looksLikeFund("SNXX", "Tradr 2X Long SNDK Daily ETF (leveraged)"), true);
+  assert.equal(looksLikeFund("SPY", "S&P 500"), true);
+  assert.equal(looksLikeFund("XNDU", "Xanadu Quantum Technologies Limited"), false);
+  assert.equal(looksLikeFund("O", "Realty Income Corporation"), false);
+});

@@ -197,6 +197,19 @@ export function growthBeside(r: FamilyReading, card: GrowthCardSays | null): Fam
   return r;
 }
 
+/**
+ * A fund's page (stocks6, 2026-12-14; the live check read SPY's block as "No growth estimate is stored for this
+ * company" and "No earnings calendar read is stored for this stock"): the two company-only families say they do not
+ * apply to a fund instead of sounding like a gap. Words only: the lean stays "unread", so the count, the headline and
+ * the forward record (rule confluence-v1) are unchanged.
+ */
+export function fundWords(r: FamilyReading, fund: boolean): FamilyReading {
+  if (!fund || r.lean !== "unread") return r;
+  if (r.id === "fundamentals") return { ...r, text: "Does not apply: this is a fund, not a company, so there is no revenue growth estimate. Out of the count above.", wouldChange: "Nothing: a fund files no quarterly revenue.", source: "the listing directory (fund flag)" };
+  if (r.id === "catalyst") return { ...r, text: "Does not apply: a fund reports no earnings. Its holdings' reports are on their own pages. Out of the count above.", wouldChange: "Nothing: a fund has no earnings date.", source: "the listing directory (fund flag)" };
+  return r;
+}
+
 export function growthFamily(g: GrowthIn, day: string): FamilyReading {
   const source = "the growth card's estimate (SEC quarterly revenue)";
   const none = (text: string): FamilyReading => ({ id: "fundamentals", lean: "unread", text, wouldChange: "A stored estimate from the company's own quarterly figures.", source, asOf: g?.madeAt?.slice(0, 10) ?? null });

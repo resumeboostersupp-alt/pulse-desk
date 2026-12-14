@@ -379,3 +379,23 @@ test("the block is always drawn: reading, failed, nothing stored", () => {
   assert.match(src, /Could not be read just now/);
   assert.match(src, /if \(!state\.view\.day\) return <Shell>/);
 });
+
+// stocks6 (2026-12-14): a fund's page said "No growth estimate is stored for this company" and "No earnings calendar
+// read is stored for this stock" (live check 49312574573, SPY). Words only: the leans and the count are unchanged.
+test("a fund: the company-only families say they do not apply, and the count is unchanged", async () => {
+  const { fundWords } = await import("./evidence.ts");
+  const g = growthFamily(null, "2026-12-11");
+  const c = catalystFamily({ earnings: null, read: false, at: null, windowEnd: "2026-12-26" }, "2026-12-11");
+  const [gf, cf] = [fundWords(g, true), fundWords(c, true)];
+  assert.match(gf.text, /^Does not apply: this is a fund/);
+  assert.match(cf.text, /^Does not apply: a fund reports no earnings/);
+  assert.deepEqual([gf.lean, cf.lean], ["unread", "unread"]);
+  assert.deepEqual(fundWords(g, false), g, "a company keeps its own words");
+  const read = catalystFamily({ earnings: null, read: true, at: "2026-12-11T00:00:00Z", windowEnd: "2026-12-26" }, "2026-12-11");
+  assert.deepEqual(fundWords(read, true), read, "a stored reading is never rewritten");
+  const { migratedDb } = await import("./test-pglite.ts");
+  const { isFundListing } = await import("./evidence.server.ts");
+  const sql = await migratedDb();
+  await sql`insert into universe_names (symbol, ms_symbol, name, venue) values ('VOO', 'VOO', 'Vanguard S&P 500 ETF', 'listed'), ('AAPL', 'AAPL', 'Apple Inc.', 'listed')`;
+  assert.deepEqual([await isFundListing(sql, "VOO"), await isFundListing(sql, "AAPL"), await isFundListing(sql, "NONE")], [true, false, false]);
+});
