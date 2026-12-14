@@ -8,6 +8,9 @@
  *   fails does it answer with a plain "You are offline" page, never a stored copy of a page.
  * - The build is in its own address (/sw.js?build=<id>): a new deploy registers a new worker, which drops every
  *   cache of another build when it takes over.
+ * - Push (reach, nextlevel bet 2): a push carries no payload. The worker reads /api/push-alerts with the person's own
+ *   cookie (never cached: /api is never touched by the fetch handler, and the read says no-store) and shows one
+ *   notification; signed out, offline or on an error it shows a plain "alerts waiting" with nothing in it.
  */
 (function () {
   var params = new URL(self.location.href).searchParams;
@@ -95,5 +98,46 @@
     );
   });
 
-  self.__pulseSw = { route: route, keepable: keepable, CACHE: CACHE };
+  var WAITING = { title: "Pulse Desk: alerts waiting", body: "Open the desk to read them (Today, My day)." };
+
+  /** What one push shows, from /api/push-alerts' answer (or null when it could not be read). */
+  function pushView(answer) {
+    var list = answer && answer.signedIn !== false && Array.isArray(answer.alerts) ? answer.alerts.filter(function (a) { return a && typeof a.title === "string"; }) : [];
+    if (!list.length) return WAITING;
+    if (list.length === 1) return { title: String(list[0].title).slice(0, 120), body: String(list[0].body || "").slice(0, 300) };
+    return {
+      title: "Pulse Desk: " + list.length + " alerts",
+      body: list.slice(0, 4).map(function (a) { return String(a.title).slice(0, 80); }).join(" · "),
+    };
+  }
+
+  self.addEventListener("push", function (event) {
+    event.waitUntil(
+      fetch("/api/push-alerts", { credentials: "same-origin", cache: "no-store" })
+        .then(function (r) {
+          return r && r.ok ? r.json() : null;
+        })
+        .catch(function () {
+          return null;
+        })
+        .then(function (answer) {
+          var v = pushView(answer);
+          return self.registration.showNotification(v.title, { body: v.body, tag: "pulse-desk-alerts", renotify: true, data: { url: "/?tab=today" } });
+        }),
+    );
+  });
+
+  self.addEventListener("notificationclick", function (event) {
+    var url = (event.notification && event.notification.data && event.notification.data.url) || "/?tab=today";
+    if (event.notification && event.notification.close) event.notification.close();
+    event.waitUntil(
+      self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (wins) {
+        var w = wins && wins[0];
+        if (w) return Promise.resolve(w.navigate ? w.navigate(url) : null).catch(function () { return null; }).then(function () { return w.focus(); });
+        return self.clients.openWindow(url);
+      }),
+    );
+  });
+
+  self.__pulseSw = { route: route, keepable: keepable, CACHE: CACHE, pushView: pushView };
 })();
