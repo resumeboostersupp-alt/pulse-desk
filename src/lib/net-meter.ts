@@ -34,6 +34,52 @@ const zero = (): Tally => ({ requests: 0, refusals: 0, failures: 0, cacheHits: 0
 /** One row of the stored tally: a host's counts for one UTC hour. */
 export type TallyRow = Tally & { hour: string; host: string };
 
+// ------------------------------------------------------------------------------- who asked (infra-b, 2026-12-14)
+// 167,678 requests to Yahoo in 24 hours and no way to say which part of the site made them. Each request is also
+// counted under its caller: the route this instance was answering when the request left (a page's server function,
+// the tick, a job), as server/middleware/net-meter.ts reports it. Stored per hour, host and caller in
+// api_tally_callers (migration 0124), and shown on health as each host's biggest callers.
+/** A host's counts for one UTC hour and one caller. */
+export type CallerRow = { hour: string; host: string; caller: string; requests: number; refusals: number };
+const CALLER = Symbol.for("pulse-desk.net-meter.caller");
+type CallerSource = () => string | null;
+/** Set by the server middleware (an AsyncLocalStorage there); null to clear. Without one every request is "unknown". */
+export function setCallerSource(fn: CallerSource | null): void {
+  (globalThis as Record<symbol, unknown>)[CALLER] = fn ?? undefined;
+}
+function callerNow(): string {
+  const fn = (globalThis as Record<symbol, unknown>)[CALLER] as CallerSource | undefined;
+  try {
+    return (fn && fn()) || "unknown";
+  } catch {
+    return "unknown";
+  }
+}
+const tidy = (v: string, max: number) => v.toLowerCase().replace(/[^a-z0-9_.-]+/g, "").slice(0, max);
+/** The caller's name for an incoming request address: short, fixed in form, nothing from the query but one job switch. */
+export function callerOf(address: string): string {
+  let u: URL;
+  try {
+    u = new URL(address, "http://site.invalid");
+  } catch {
+    return "page";
+  }
+  if (!/^https?:$/.test(u.protocol) || (u.host === "site.invalid" && !address.startsWith("/"))) return "page";
+  const path = u.pathname;
+  if (path.startsWith("/_serverFn/")) return `page fn ${tidy(path.slice("/_serverFn/".length), 12)}`;
+  if (path === "/api/tick") return "tick";
+  if (path === "/api/collect") return "collect";
+  if (path === "/api/jobs") {
+    for (const name of ["marketstack", "universe", "lane", "mode", "tiingo", "revgrowth", "catalysts5", "sentiment", "actions", "datafound", "infra", "warm", "plan", "accuracy", "livecheck"]) {
+      const v = u.searchParams.get(name);
+      if (v != null) return `jobs:${name}=${tidy(v, 24)}`;
+    }
+    return "jobs";
+  }
+  if (path.startsWith("/api/")) return `api:${tidy(path.slice(5).split("/")[0], 24)}`;
+  return "page";
+}
+
 /** Header pairs a provider uses to report its own quota use (remaining, used). */
 const QUOTA_HEADERS: Readonly<Record<string, { remaining: string; used: string }>> = {
   "api.the-odds-api.com": { remaining: "x-requests-remaining", used: "x-requests-used" },
@@ -44,6 +90,8 @@ export type ProviderQuota = { remaining: number | null; used: number | null; at:
 export class NetMeter {
   /** Not yet written: `${hour}|${host}` → counts. */
   readonly pending = new Map<string, TallyRow>();
+  /** Not yet written: `${hour}|${host}|${caller}` → counts (infra-b). */
+  readonly pendingCallers = new Map<string, CallerRow>();
   /** Everything this instance has counted since it started (never cleared by a flush), for the instance view. */
   readonly instance = new Map<string, Tally>();
   readonly quotas = new Map<string, ProviderQuota>();
@@ -71,8 +119,16 @@ export class NetMeter {
   }
 
   /** A request that left the instance, with its answer's status (null: no answer, a timeout or network error). */
-  noteRequest(host: string, status: number | null, challenge = false): void {
+  noteRequest(host: string, status: number | null, challenge = false, caller: string | null = null): void {
     if (host && (challenge || (status != null && REFUSAL_STATUSES.has(status)))) this.lastRefusal.set(host, { status, challenge, at: this.clock() });
+    if (host && caller) {
+      const hour = hourOf(this.clock());
+      const key = `${hour}|${host}|${caller}`;
+      let c = this.pendingCallers.get(key);
+      if (!c) this.pendingCallers.set(key, (c = { hour, host, caller, requests: 0, refusals: 0 }));
+      c.requests++;
+      if (challenge || (status != null && REFUSAL_STATUSES.has(status))) c.refusals++;
+    }
     this.bump(host, (t) => {
       t.requests++;
       if (challenge || (status != null && REFUSAL_STATUSES.has(status))) t.refusals++;
@@ -102,6 +158,25 @@ export class NetMeter {
     const rows = [...this.pending.values()];
     this.pending.clear();
     return rows;
+  }
+
+  /** Takes the pending caller rows (put back by restoreCallers() if the write fails). */
+  drainCallers(): CallerRow[] {
+    const rows = [...this.pendingCallers.values()];
+    this.pendingCallers.clear();
+    return rows;
+  }
+
+  restoreCallers(rows: CallerRow[]): void {
+    for (const r of rows) {
+      const key = `${r.hour}|${r.host}|${r.caller}`;
+      const have = this.pendingCallers.get(key);
+      if (!have) this.pendingCallers.set(key, { ...r });
+      else {
+        have.requests += r.requests;
+        have.refusals += r.refusals;
+      }
+    }
   }
 
   restore(rows: TallyRow[]): void {
@@ -135,16 +210,17 @@ export function meteredFetch(inner: typeof fetch, meter: NetMeter): typeof fetch
       meter.gated.set(host, (meter.gated.get(host) ?? 0) + 1);
       return Promise.resolve(new Response("", { status: 403, headers: { [GATE_HEADER]: "personal-use-terms", "content-type": "text/plain" } }));
     }
+    const caller = host ? callerNow() : null;
     const p = inner(input, init);
     if (!host) return p;
     return p.then(
       (res) => {
-        meter.noteRequest(host, res.status, isChallenge(res));
+        meter.noteRequest(host, res.status, isChallenge(res), caller);
         meter.noteHeaders(host, res.headers);
         return res;
       },
       (e) => {
-        meter.noteRequest(host, null);
+        meter.noteRequest(host, null, false, caller);
         throw e;
       },
     );
@@ -185,6 +261,19 @@ type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 
 /** Adds the pending counts to api_tally. Never throws; on a failed write the counts are kept for the next flush. */
 export async function flushNetMeter(sql: Sql, meter: NetMeter = netMeter()): Promise<number> {
+  const callers = meter.drainCallers();
+  if (callers.length) {
+    try {
+      await sql.query(
+        `insert into api_tally_callers (hour, host, caller, requests, refusals)
+         select * from unnest($1::timestamptz[], $2::text[], $3::text[], $4::int[], $5::int[])
+         on conflict (hour, host, caller) do update set requests = api_tally_callers.requests + excluded.requests, refusals = api_tally_callers.refusals + excluded.refusals`,
+        [callers.map((r) => r.hour), callers.map((r) => r.host), callers.map((r) => r.caller), callers.map((r) => r.requests), callers.map((r) => r.refusals)],
+      );
+    } catch {
+      meter.restoreCallers(callers);
+    }
+  }
   const rows = meter.drain();
   if (!rows.length) return 0;
   try {
