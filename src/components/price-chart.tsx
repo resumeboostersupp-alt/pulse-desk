@@ -25,7 +25,7 @@ import { useIntraday } from "@/lib/use-intraday";
 import { ytdBars } from "@/lib/ticker-header";
 import { fmtSignedPct } from "@/components/ui/format";
 import { signedFixed } from "@/lib/signed-text";
-import { chartSummary, tickDigits } from "@/lib/chart-kit";
+import { axisMonth, chartSummary, tickDigits } from "@/lib/chart-kit";
 
 // The stock, coin or fund page's price chart: candles or a close line, overlays, a volume pane, one lower indicator
 // pane, the tested 12-month range where one exists, splits and dividends, and a regime label. A coin's chart is built
@@ -618,7 +618,7 @@ export function PriceChart({
   };
 
   const xAxis = (show: boolean) => (
-    <XAxis dataKey="t" type="number" scale="time" domain={xDomain ?? ["dataMin", "dataMax"]} hide={!show} tick={{ fontSize: 10, fill: "var(--color-muted)" }} tickFormatter={(t: number) => (intra === "1D" ? timeText(t) : intra === "5D" ? new Date(t).toLocaleString("en-US", { timeZone: zone.tz, weekday: "short", hour: "numeric" }) : intra ? new Date(t).toLocaleDateString("en-US", { timeZone: zone.tz, month: "short", day: "numeric" }) : new Date(t).toLocaleDateString("en-US", spanIn <= 250 && !(showFan && own) ? { month: "short", day: "numeric", timeZone: "UTC" } : { month: "short", year: "2-digit", timeZone: "UTC" }))} minTickGap={40} />
+    <XAxis dataKey="t" type="number" scale="time" domain={xDomain ?? ["dataMin", "dataMax"]} hide={!show} tick={{ fontSize: 10, fill: "var(--color-muted)" }} tickFormatter={(t: number) => (intra === "1D" ? timeText(t) : intra === "5D" ? new Date(t).toLocaleString("en-US", { timeZone: zone.tz, weekday: "short", hour: "numeric" }) : intra ? new Date(t).toLocaleDateString("en-US", { timeZone: zone.tz, month: "short", day: "numeric" }) : (spanIn <= 250 && !(showFan && own) ? new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : axisMonth(t)))} minTickGap={40} />
   );
   const tipStyle = { cursor: { stroke: "var(--color-muted)", strokeDasharray: "3 3" } };
 

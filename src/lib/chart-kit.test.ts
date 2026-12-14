@@ -195,3 +195,12 @@ test("tickDigits: enough decimals that neighbouring ticks never read the same (E
     assert.equal(new Set(ts).size, ts.length, `${lo}-${hi}: ${ts.join(",")}`);
   }
 });
+
+// ---------------------------------------------------------------- axisMonth
+
+test("axisMonth writes the year in full: 'Dec 26' read as the 26th of December on four charts", async () => {
+  const { axisMonth } = await import("./chart-kit.ts");
+  assert.equal(axisMonth(Date.parse("2026-12-15T12:00:00Z")), "Dec 2026");
+  assert.equal(axisMonth(Date.parse("2022-08-01T00:30:00Z")), "Aug 2022");
+  assert.equal(axisMonth(Number.NaN), "");
+});

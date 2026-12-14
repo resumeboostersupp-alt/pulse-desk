@@ -1,5 +1,6 @@
 import { nyToday } from "@/lib/game-day";
 import { pctPlace } from "@/lib/ordinal";
+import { axisMonth } from "@/lib/chart-kit";
 import { UntestedChip } from "@/components/ui/untested-chip";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -154,7 +155,7 @@ function TreasuryCurve({ v }: { v: MacroView }) {
           <div className="mt-3 h-44">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
-                <XAxis dataKey="t" type="number" scale="time" domain={["dataMin", "dataMax"]} tick={{ fontSize: 10, fill: "var(--color-muted)" }} tickFormatter={(x: number) => new Date(x).toLocaleDateString("en-US", { month: "short", year: "2-digit", timeZone: "UTC" })} minTickGap={40} />
+                <XAxis dataKey="t" type="number" scale="time" domain={["dataMin", "dataMax"]} tick={{ fontSize: 10, fill: "var(--color-muted)" }} tickFormatter={(x: number) => axisMonth(x)} minTickGap={40} />
                 <YAxis width={40} tick={{ fontSize: 10, fill: "var(--color-muted)" }} tickFormatter={(x: number) => x.toFixed(1)} />
                 <Tooltip formatter={(x: number, k: string) => [ptsText(x), k === "a" ? "10y less 2y" : "10y less 3m"]} labelFormatter={(x: number) => new Date(x).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })} contentStyle={{ fontSize: 11 }} />
                 <ReferenceLine y={0} stroke="var(--color-border)" />
