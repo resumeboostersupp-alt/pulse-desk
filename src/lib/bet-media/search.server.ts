@@ -467,8 +467,8 @@ export const EVENT_READERS: readonly EventReader[] = [
     blocked: (_env, now) => (now < GOOGLE_NEWS_NOT_BEFORE ? "paused until 2026-12-15 after it answered 429" : null),
     read: async (q, c) => {
       if (c.fetch) return rss(c.fetch, `https://news.google.com/rss/search?q=${encodeURIComponent(`${q} when:14d`)}&hl=en-US&gl=US&ceid=US:en`, parseGoogleEvent, c.now);
-      // The site's one Google News reader (bet-media.server.ts googleNewsSearch).
-      const res = await (await import("@/lib/bet-media.server")).googleNewsSearch(q, 14);
+      // The site's one Google News reader (outside/google-news.server.ts: shared budget, cache and pause).
+      const res = await (await import("@/lib/bet-media.server")).googleNewsSearch(q, 14, { caller: "events" });
       if (!res) return { status: null, items: [] };
       if (res.status !== 200 || res.headers.get("cf-mitigated") === "challenge") {
         await res.body?.cancel().catch(() => undefined);

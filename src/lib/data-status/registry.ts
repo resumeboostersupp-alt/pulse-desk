@@ -397,6 +397,7 @@ export const OPS_TABLES: Readonly<Record<string, string>> = {
   tab_opens: "page and sub-tab open counts (nextlevel): shown on Data status as page opens",
   api_quota: "quota counts: shown as the request budgets",
   api_quota_provider: "providers' own use reports: shown as the request budgets",
+  google_news_cache: "the shared Google News reader's kept answers (media5), at most 72 hours: shown with Google News search under the request budgets",
   feed_latency: "feed timing samples: judged by /api/health's feeds block",
   data_status: "this registry's own results",
   marketstack_queue: "Marketstack's work queue",

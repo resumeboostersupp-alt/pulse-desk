@@ -311,13 +311,12 @@ export function matchPlayer(title: string, roster: Roster, team: string | null):
   return mates.filter((p) => nameKey(p.name).split(" ").at(-1) === last).length === 1 ? sur[0] : null;
 }
 
-/** Fixed Google News searches: three a team, each with its own id. */
+/**
+ * Fixed Google News searches: ONE a team (media5, 2026-12-14: the three topics joined with OR, so the 32 searches fit the
+ * NFL share of the site's shared Google News budget; before, three a team made 96 a day).
+ */
 export function googleQueries(): Array<{ id: string; team: string; query: string }> {
-  return TEAMS.flatMap((team) => [
-    { id: `${team}-oc`, team, query: `"${TEAM_FULL[team]}" offensive coordinator role` },
-    { id: `${team}-snaps`, team, query: `"${TEAM_FULL[team]}" snap count expected` },
-    { id: `${team}-depth`, team, query: `"${TEAM_FULL[team]}" depth chart starter` },
-  ]);
+  return TEAMS.map((team) => ({ id: `${team}-role`, team, query: `"${TEAM_FULL[team]}" ("offensive coordinator" OR "snap count" OR "depth chart" OR "bigger role")` }));
 }
 
 /** The searches due now: never asked, or asked longest ago and more than `everyHours` ago; at most `n`. */

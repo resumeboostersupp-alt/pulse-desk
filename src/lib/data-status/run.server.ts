@@ -339,6 +339,17 @@ export async function dataStatusView(sql: Sql): Promise<DataStatusView> {
         const pace = await import("../marketstack.server.ts").then((m) => m.marketstackPace(sql)).catch(() => null);
         if (pace) ms.used = pace.text;
       }
+      // Google News's own line (media5): paused until, used today and this hour of the caps, each caller's share.
+      const gn = rows.find((r) => r.id === "google-news");
+      if (gn) {
+        const [{ googleNewsStatus }, { gnStatusLine }] = await Promise.all([import("../outside/google-news.server.ts"), import("../outside/google-news.ts")]);
+        const st = await googleNewsStatus(sql).catch(() => null);
+        if (st) {
+          gn.used = gnStatusLine(st);
+          gn.published = "none published; the host answered 429 on 2026-12-08 under a few hundred searches a day";
+          if (st.paused) gn.level = "amber";
+        }
+      }
       return rows;
     })().catch(() => [] as BudgetRow[]),
     // The lanes switch as jobs/run-lane.server.ts readJobsMode reads it (kv "jobs-mode"; off when not stored).

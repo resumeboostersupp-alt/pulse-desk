@@ -2,9 +2,10 @@
 //
 // COLLECTOR STEP "supply shock": reads headlines two ways, both existing readers:
 //   - the news pipeline's stored items (news_items, last three days; no request of its own);
-//   - Google News search through bet-media's reader (googleNewsSearch, the site's one reader for that host): sixteen
-//     fixed topic queries, each at most every six hours, at most three a run, one at a time, nine seconds each, inside
-//     the step's budget. A refusal (403, 418, 429, 451, a redirect, or a web page where a feed was expected) writes the
+//   - Google News search through the site's one Google News reader (outside/google-news.server.ts, media5: shared
+//     budget, cache and pause; this step's share is 14 searches a day): sixteen fixed topic queries, each at most every
+//     six hours, at most three a run, one at a time, nine seconds each, inside the step's budget. A search the shared
+//     budget holds back answers null and waits for its next turn. A refusal (403, 418, 429, 451, a redirect, or a web page where a feed was expected) writes the
 //     host into kv "supply-shock-refusals" and this step leaves it alone for SHOCK_RETRY_DAYS (7), then asks once more: no
 //     retry, no other client, header set or host.
 // Every headline that names a commodity and carries a shock, relief or mixed reading is stored once per story in kv
@@ -97,7 +98,7 @@ const emptyStore = (): Store => ({ items: [], counts: {}, topics: {}, searches: 
 
 /** Google News search as bet-media's reader asks it; tests hand in their own. */
 export type Search = (query: string, days: number) => Promise<Response | null>;
-const defaultSearch: Search = async (q, days) => (await import("./bet-media.server.ts")).googleNewsSearch(q, days);
+const defaultSearch: Search = async (q, days) => (await import("./bet-media.server.ts")).googleNewsSearch(q, days, { caller: "supply-shock" });
 
 export type CollectDeps = { now?: number; budgetMs?: number; search?: Search };
 

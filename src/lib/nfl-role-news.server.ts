@@ -8,9 +8,9 @@
 //   2. Item pages on the same host, only for stored role claims (bigger, smaller, new position) whose speaker is not
 //      yet known: at most 4 a run, one at a time, 2.5 seconds apart. Only the first paragraph is looked at, to find who
 //      said it; nothing of the article is kept but the headline and link.
-//   3. Google News search through bet-media's reader (googleNewsSearch, the site's one reader for that host): 96 fixed
-//      searches (three a team), each at most once a day, at most 2 a run. Skipped while this step's or the supply-shock
-//      watch's refusal record holds the host.
+//   3. Google News search through the site's one Google News reader (outside/google-news.server.ts: shared budget, cache
+//      and pause; NFL share 14 a day): 32 fixed searches (one a team), each at most once a day, at most 2 a run.
+//      Skipped while this step's or the supply-shock watch's refusal record holds the host.
 //   A refusal (403, 418, 429, 451, a redirect, or a web page where a feed or article was expected) writes the host into
 //   kv "nfl-role-news-refusals" and the step never asks it again until a person removes the entry: no retry, no other
 //   client, header set or host.
@@ -131,7 +131,7 @@ export type Search = (query: string, days: number) => Promise<Response | null>;
 export type Schedule = Array<{ id: string; season: number; week: number; kickoff: number | null; home: string; away: string }>;
 export type CollectDeps = { now?: number; budgetMs?: number; fetch?: Fetch; search?: Search; schedule?: () => Promise<Schedule>; sleep?: (ms: number) => Promise<void> };
 
-const defaultSearch: Search = async (q, days) => (await import("./bet-media.server.ts")).googleNewsSearch(q, days);
+const defaultSearch: Search = async (q, days) => (await import("./bet-media.server.ts")).googleNewsSearch(q, days, { caller: "nfl" });
 const defaultSchedule = async (now: number): Promise<Schedule> => {
   const { loadNflCore } = await import("@/lib/nfl-data.server");
   const core = await loadNflCore(now);

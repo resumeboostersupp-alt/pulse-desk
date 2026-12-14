@@ -125,7 +125,7 @@ export function outletOf(outlet: string, sourceId: string, url: string, title = 
   const host = hostOf(url);
   // "CNBC on MSN" is CNBC's article re-hosted: the outlet named first is the one that reported it.
   const who = String(outlet ?? "").replace(/\s+on MSN$/i, "");
-  const key = `${who} ${/^board:|^yahoo-company$|^news-board$|^supply-shock$/.test(sourceId) ? "" : sourceId} ${/msn\.com$|yahoo\.com$|google\.com$|bing\.com$/.test(host) ? "" : host}`.toLowerCase();
+  const key = `${who} ${/^board:|^yahoo-company$|^news-board$|^supply-shock$|^google-news$/.test(sourceId) ? "" : sourceId} ${/msn\.com$|yahoo\.com$|google\.com$|bing\.com$/.test(host) ? "" : host}`.toLowerCase();
   const rule = OUTLET_RULES.find((r) => r.match.test(key));
   const base: OutletRead = rule
     ? { name: rule.name, tier: rule.tier, voice: rule.voice ?? "media", official: rule.voice === "official", group: rule.name, why: rule.why }

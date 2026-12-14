@@ -19,6 +19,10 @@ export const QUOTA_RULES: Readonly<Record<string, QuotaRule>> = {
   // sentiment4 a0 (2026-12-14): every GNews caller takes from this one count (outside/gnews-quota.ts): the plan's 100 a
   // day minus a margin of 10. Before, two callers counted apart and one per server instance (185 asks in a day).
   gnews: { id: "gnews", name: "GNews", perDay: 90 },
+  // media5 (2026-12-14): the site's one Google News reader (outside/google-news.server.ts) takes from this count, its
+  // hour and five-minute slot and each caller's share, all in this table, before every search. Not taken by takeQuota:
+  // the reader's own taking also fails CLOSED when the database does not answer. Listed here for the budgets view.
+  "google-news": { id: "google-news", name: "Google News search", perDay: 48 },
   "coingecko-demo": { id: "coingecko-demo", name: "CoinGecko demo key", perMonth: 8000 },
   // Sources round 4 (2026-12-08): each cap is 80% of the provider's stated free limit (research/sources4-verdicts.md).
   balldontlie: { id: "balldontlie", name: "BALLDONTLIE", perMinute: 4, perDay: 200, providerLimit: 5 },
