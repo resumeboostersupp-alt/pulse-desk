@@ -177,3 +177,21 @@ test("downsample keeps the first, last, lowest and highest points and never more
   // short series come back unchanged
   assert.deepEqual(downsample(pts.slice(0, 10), 400), pts.slice(0, 10));
 });
+
+// ---------------------------------------------------------------- tickDigits
+
+test("tickDigits: enough decimals that neighbouring ticks never read the same (EURUSD 1.0772-1.0790 read '1.08' seven times)", async () => {
+  const { tickDigits } = await import("./chart-kit.ts");
+  assert.equal(tickDigits(1.0772, 1.079, 5), 4);
+  assert.equal(tickDigits(77.55, 77.7, 5), 3);
+  assert.equal(tickDigits(182, 260, 4), 0);
+  assert.equal(tickDigits(7040, 7110, 4), 0);
+  assert.equal(tickDigits(0.000012, 0.000019, 4), 6);
+  assert.equal(tickDigits(5, 5, 4), 2);
+  // each tick, written with those decimals, is distinct
+  for (const [lo, hi] of [[1.0772, 1.079], [77.55, 77.7], [0.2, 0.31], [47200, 47950]] as const) {
+    const d = tickDigits(lo, hi, 5);
+    const ts = niceTicks(lo, hi, 5).map((v) => v.toFixed(d));
+    assert.equal(new Set(ts).size, ts.length, `${lo}-${hi}: ${ts.join(",")}`);
+  }
+});

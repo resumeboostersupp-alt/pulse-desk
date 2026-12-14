@@ -188,3 +188,14 @@ export function downsample<P extends Pt>(pts: readonly P[], max: number): P[] {
   out.push(pts[pts.length - 1]);
   return out;
 }
+
+/** Decimals for axis labels so that neighbouring round ticks (niceTicks) never read the same. A flat range gets 2. */
+export function tickDigits(lo: number, hi: number, count = 4): number {
+  if (!Number.isFinite(lo) || !Number.isFinite(hi) || lo === hi) return 2;
+  const ts = niceTicks(lo, hi, count);
+  if (ts.length < 2) return 2;
+  const step = Math.abs(ts[1] - ts[0]);
+  const d = Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
+  // a step like 0.25 or 2.5 needs one more place than its power of ten
+  return Number(step.toFixed(d)) === Number(step.toFixed(d + 3)) ? d : d + 1;
+}
