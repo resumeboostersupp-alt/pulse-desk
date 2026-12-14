@@ -4,6 +4,7 @@ import { analyze, finishedBars as finishedDailyBars, type Bar, type Pattern } fr
 import { seriesMetaOf, type SeriesMeta } from "@/lib/series-meta";
 export type { SeriesMeta } from "@/lib/series-meta";
 import { lastClosedSession } from "@/lib/nyse-calendar";
+import { boardKvWriteDue } from "@/lib/fast-lane";
 import { ordinal } from "@/lib/ordinal";
 import { thumbCloses } from "@/lib/tabs-upgrade";
 import { stampReaderLater } from "@/lib/reader-stamp";
@@ -33,6 +34,12 @@ export type Quote = {
   /** "kraken" for a coin read from Kraken's ticker (no socket: the 15-second poll prices it). Absent elsewhere. */
   /** Where a coin outside Coinbase is read: Kraken (its own socket), or a further exchange's poll (venue-coins.ts). */
   venue?: "kraken" | import("@/lib/venue-coins").CoinVenue;
+  /**
+   * True when asOf is the time this server read the price, not a trade time: Coinbase's day summary, Kraken's ticker
+   * and the further exchanges' polls carry none (assets2-a: 71 coins read "Last print · 9:23 PM ET", which looked like
+   * a trade at 9:23). A streamed tick laid over the row (kpi.ts withTick) clears it.
+   */
+  readTime?: true;
 };
 
 export type Series = Quote & {
@@ -569,6 +576,7 @@ export async function quoteWide(items: BoardItem[]): Promise<Quote[]> {
     // No Yahoo feed is handed out for a coin read from Coinbase, so nothing downstream reads the wrong token's history.
     const row: Quote = { id: item.id, symbol: item.symbol, name: item.name, kind: item.kind, price: q.price, change: q.change, asOf: q.asOf, feed: viaCoinbase || viaKraken || viaVenue ? undefined : item.yahoo };
     if (item.group) row.group = item.group;
+    if (viaCoinbase || viaKraken || viaVenue) row.readTime = true;
     if (viaKraken) row.venue = "kraken";
     else if (viaVenue) row.venue = item.venue;
     rows.push(row);
@@ -599,8 +607,16 @@ async function writeBoardKv(key: string, value: { at: number; rows: Quote[] }): 
   }
 }
 
-/** The widened board for one kind or all of them, shared by every viewer for a minute. */
-async function wideBoard(kind: Quote["kind"] | null): Promise<Quote[]> {
+/** When this instance last wrote the board's kv copy from the fast lane (it writes only inside the database window). */
+const boardKvWritten = new Map<string, number>();
+
+/**
+ * The widened board for one kind or all of them, shared by every viewer for a minute. With `fast` (the fast lane,
+ * /api/quotes?board=…), nothing on the request path waits on the database: the kv copy is not read (the edge cache
+ * shares the answer between instances instead) and is written only inside the database window (fast-lane.ts
+ * boardKvWriteDue), where the daily health check still finds it.
+ */
+export async function wideBoard(kind: Quote["kind"] | null, opts: { fast?: boolean } = {}): Promise<Quote[]> {
   const key = kind ?? "all";
   const now = Date.now();
   const fresh = (hit: { at: number } | null | undefined) => hit != null && now - hit.at < BOARD_TTL_MS && now >= hit.at;
@@ -613,16 +629,23 @@ async function wideBoard(kind: Quote["kind"] | null): Promise<Quote[]> {
   if (pending) return pending;
   const job = (async () => {
     const kvKey = `board-quotes:v1:${key}`;
-    const stored = await readBoardKv(kvKey);
-    if (fresh(stored) && stored!.rows.length) {
-      boardMemo.set(key, stored!);
-      return stored!.rows;
+    if (!opts.fast) {
+      const stored = await readBoardKv(kvKey);
+      if (fresh(stored) && stored!.rows.length) {
+        boardMemo.set(key, stored!);
+        return stored!.rows;
+      }
     }
     const rows = await quoteWide(kind ? WIDE_BOARD_ITEMS.filter((item) => item.kind === kind) : WIDE_BOARD_ITEMS);
     if (rows.length) {
       const entry = { at: Date.now(), rows };
       boardMemo.set(key, entry);
-      await writeBoardKv(kvKey, entry);
+      if (!opts.fast) await writeBoardKv(kvKey, entry);
+      else if (boardKvWriteDue(entry.at, boardKvWritten.get(key) ?? null)) {
+        boardKvWritten.set(key, entry.at);
+        // Not awaited: the answer does not wait on the database.
+        void writeBoardKv(kvKey, entry);
+      }
     }
     return rows;
   })().finally(() => boardPending.delete(key));

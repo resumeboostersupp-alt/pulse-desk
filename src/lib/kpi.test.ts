@@ -74,3 +74,11 @@ test("the header takes the newer of the list's print and the chart's", () => {
   assert.equal(newerPrint<{ price: number; asOf?: number | null }>({ price: 9.3, asOf: null }, close)?.price, 9.3, "an unknown time is not overruled");
   assert.equal(newerPrint({ price: 0, asOf: 1 }, null), null);
 });
+
+test("a streamed tick clears a row's read-time flag: its time is now a trade's (assets2-a)", () => {
+  const row = { id: "X", price: 10, change: 0, asOf: 1_000, readTime: true as const };
+  const out = withTick(row, { price: 11, asOf: 2_000 }, 10);
+  assert.equal(out.asOf, 2_000);
+  assert.equal("readTime" in out, false);
+  assert.equal(withTick(row, { price: 9, asOf: 500 }, 10).readTime, true, "an older tick leaves the row as it was");
+});

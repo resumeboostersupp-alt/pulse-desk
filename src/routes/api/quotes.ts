@@ -1,0 +1,47 @@
+import { createFileRoute } from "@tanstack/react-router";
+
+// The fast lane (assets2-a, 2026-12-14; rules in src/lib/fast-lane.ts). Off unless REALTIME_FAST_LANE=on, when it
+// answers 404 fast_lane_off and the page keeps its server-function reads.
+//   ?s=A,B,…        prices for up to 20 symbols (the page asks in fixed sorted groups, so pages share the edge copy);
+//   ?board=all|kind the widened board's rows;
+//   ?status=1       what this server instance holds and has asked this hour, per host, against the ceilings.
+// No database on the request path: quotes never touch it, and the board's kv copy is written only inside the
+// collector's database window, after the answer. Answers are public and the edge keeps them 15 s (a signed-in site
+// marks them private in server/middleware/family-gate.ts, so then only the browser's own copy applies).
+const ENDPOINT = "/api/quotes";
+export const Route = createFileRoute("/api/quotes")({
+  server: {
+    handlers: {
+      GET: async ({ request }) => {
+        const [{ apiError, apiJson, checkQuery, limitOutside }, lane] = await Promise.all([import("@/lib/api-http"), import("@/lib/fast-lane")]);
+        if (!lane.fastLaneOn(process.env)) return apiError(ENDPOINT, 404, "fast_lane_off", "The fast lane is switched off (REALTIME_FAST_LANE).");
+        const limited = limitOutside(request, ENDPOINT);
+        if (limited) return limited;
+        const url = new URL(request.url);
+        const bad = checkQuery(url, {
+          s: { pattern: /^[A-Za-z0-9.^=,-]{1,520}$/, says: `up to ${lane.FAST_LANE.group} comma-separated symbols` },
+          board: { pattern: /^(all|equity|crypto|futures|fx)$/, says: "all, equity, crypto, futures or fx" },
+          status: { pattern: /^1$/, says: "1" },
+        });
+        if (bad) return apiError(ENDPOINT, 400, "bad_query", bad);
+        const monitor = await import("@/lib/live-monitor.functions");
+        if (url.searchParams.get("status") === "1") {
+          return apiJson(request, ENDPOINT, { ok: true, lane: "on", ceilings: lane.FAST_LANE.ceilings, ...monitor.laneStatus() }, { cache: "no-store", asOf: new Date().toISOString(), source: "this server instance's memory" });
+        }
+        const board = url.searchParams.get("board");
+        if (board) {
+          const { wideBoard } = await import("@/lib/market.functions");
+          const rows = await wideBoard(board === "all" ? null : (board as "equity" | "crypto" | "futures" | "fx"), { fast: true });
+          if (!rows.length) return apiError(ENDPOINT, 503, "no_prices", "No board prices could be read just now.");
+          return new Response(JSON.stringify(rows), { headers: { "content-type": "application/json", ...lane.sharedCache(lane.FAST_LANE.boardMaxAgeS, lane.FAST_LANE.boardSwrS) } });
+        }
+        const symbols = lane.parseSymbols(url.searchParams.get("s"));
+        if (!symbols) return apiError(ENDPOINT, 400, "bad_query", `Give s: 1 to ${lane.FAST_LANE.group} comma-separated symbols, or board, or status=1.`);
+        const snap = await monitor.snapshotFor(symbols, { bases: false, budget: monitor.laneBudget });
+        // An answer with nothing in it is not shared, so the next ask tries again rather than the edge keeping a gap.
+        const shared = snap.quotes.length > 0 && !snap.failed.length;
+        return new Response(JSON.stringify(snap), { headers: { "content-type": "application/json", ...(shared ? lane.sharedCache(lane.FAST_LANE.quoteMaxAgeS, lane.FAST_LANE.quoteSwrS) : { "cache-control": "no-store" }) } });
+      },
+    },
+  },
+});

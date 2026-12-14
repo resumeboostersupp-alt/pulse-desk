@@ -9,6 +9,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { LiveKind, Window } from "@/lib/live-hub";
 import { BOARD_COIN_IDS } from "./market-lists.ts";
+import { HourBudget } from "./fast-lane.ts";
 
 export type MonitorItem = {
   /** The symbol the feed knows the market by: Yahoo's ("AAPL", "GC=F", "EURUSD=X") or Coinbase's ("BTC-USD"). */
@@ -294,43 +295,66 @@ function cleanSymbols(input: unknown): string[] {
  */
 export const loadLiveSnapshot = createServerFn({ method: "POST" })
   .validator((input: { symbols: string[] }) => ({ symbols: cleanSymbols(input) }))
-  .handler(async ({ data }): Promise<Snapshot> => {
-    const now = Date.now();
-    const refused = hostRefused("query1.finance.yahoo.com", now);
-    const waits: Promise<void>[] = [];
-    const need: string[] = [];
-    for (const symbol of data.symbols) {
-      const h = held.get(symbol);
-      if (h && now - h.at < SNAPSHOT_TTL_MS) continue;
-      const pending = inflight.get(symbol);
-      if (pending) waits.push(pending);
-      else need.push(symbol);
-    }
-    if (!refused && need.length) {
-      const tasks = [];
-      for (let i = 0; i < need.length; i += SPARK_BATCH) {
-        const batch = need.slice(i, i + SPARK_BATCH);
-        let release!: () => void;
-        const done = new Promise<void>((resolve) => (release = resolve));
-        for (const s of batch) inflight.set(s, done);
-        waits.push(done);
-        tasks.push(async () => {
-          try {
-            if (!hostRefused("query1.finance.yahoo.com")) await fetchSparkBatch(batch);
-          } finally {
-            for (const s of batch) if (inflight.get(s) === done) inflight.delete(s);
-            release();
-          }
-        });
+  .handler(async ({ data }): Promise<Snapshot> => snapshotFor(data.symbols, { bases: true }));
+
+/** Outside requests the fast lane (/api/quotes) has made this hour, per host, against its ceilings (fast-lane.ts). */
+export const laneBudget = new HourBudget();
+const YAHOO = "query1.finance.yahoo.com";
+
+/**
+ * The snapshot itself, shared by the POST above and the fast lane's GET route (src/routes/api/quotes.ts). With
+ * `bases: false` nothing touches the database (the metals' 5 PM ET closes are left to the POST); with `budget`, each
+ * Yahoo request is counted against that hour's ceiling and a batch past it is not asked (its symbols come back as
+ * failed, or as the older held price).
+ */
+export async function snapshotFor(symbols: string[], opts: { bases: boolean; budget?: HourBudget }): Promise<Snapshot> {
+  const now = Date.now();
+  const refused = hostRefused(YAHOO, now);
+  const waits: Promise<void>[] = [];
+  const need: string[] = [];
+  for (const symbol of symbols) {
+    const h = held.get(symbol);
+    if (h && now - h.at < SNAPSHOT_TTL_MS) continue;
+    const pending = inflight.get(symbol);
+    if (pending) waits.push(pending);
+    else need.push(symbol);
+  }
+  if (!refused && need.length) {
+    const tasks = [];
+    for (let i = 0; i < need.length; i += SPARK_BATCH) {
+      const batch = need.slice(i, i + SPARK_BATCH);
+      if (opts.budget && !opts.budget.allows(YAHOO, 1, now)) {
+        opts.budget.holdBack(YAHOO, now);
+        continue;
       }
-      void pool(tasks, SPARK_PARALLEL);
+      opts.budget?.spend(YAHOO, 1, now);
+      let release!: () => void;
+      const done = new Promise<void>((resolve) => (release = resolve));
+      for (const s of batch) inflight.set(s, done);
+      waits.push(done);
+      tasks.push(async () => {
+        try {
+          if (!hostRefused(YAHOO)) await fetchSparkBatch(batch);
+        } finally {
+          for (const s of batch) if (inflight.get(s) === done) inflight.delete(s);
+          release();
+        }
+      });
     }
-    await Promise.all(waits);
-    const [viaAlpaca, bases] = await Promise.all([alpacaFallback(data.symbols, now), metalBases(data.symbols, now)]);
-    // Forget answers no page has asked for in a while, so the memory stays bounded.
-    if (held.size > MAX_SYMBOLS * 3) for (const [k, v] of held) if (now - v.at > 10 * 60_000) held.delete(k);
-    return { ...answersFor(data.symbols, held), fetchedAt: Date.now(), refused: hostRefused("query1.finance.yahoo.com"), viaAlpaca, ...(bases.length ? { bases } : {}) };
-  });
+    void pool(tasks, SPARK_PARALLEL);
+  }
+  await Promise.all(waits);
+  const [viaAlpaca, bases] = await Promise.all([alpacaFallback(symbols, now), opts.bases ? metalBases(symbols, now) : Promise.resolve([])]);
+  // Forget answers no page has asked for in a while, so the memory stays bounded.
+  if (held.size > MAX_SYMBOLS * 3) for (const [k, v] of held) if (now - v.at > 10 * 60_000) held.delete(k);
+  return { ...answersFor(symbols, held), fetchedAt: Date.now(), refused: hostRefused(YAHOO), viaAlpaca, ...(bases.length ? { bases } : {}) };
+}
+
+/** What the fast lane's status view shows: held symbols, the hour's requests per host, and which hosts are cooling off. */
+export function laneStatus(now = Date.now()): { held: number; inflight: number; hosts: ReturnType<HourBudget["snapshot"]>; coolingOff: Array<{ host: string; until: string }> } {
+  const coolingOff = [...refusedUntil].filter(([, until]) => until > now).map(([host, until]) => ({ host, until: new Date(until).toISOString() }));
+  return { held: held.size, inflight: inflight.size, hosts: laneBudget.snapshot(now), coolingOff };
+}
 
 /** The 5 PM ET close of each asked metal (spot gold, silver), from kv; empty when none is asked or none is kept. */
 async function metalBases(symbols: readonly string[], now: number): Promise<Array<{ id: string; base: number; at: number }>> {
