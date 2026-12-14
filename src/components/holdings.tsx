@@ -163,7 +163,7 @@ function HoldingCard({
         <div className="min-w-0 bg-surface px-3 py-3 sm:px-4">
           <p className="text-xs text-muted">Since you bought</p>
           <p className={`mt-1 flex min-h-11 items-center font-mono text-base tabular-nums sm:text-lg ${gain == null ? "text-muted" : gain >= 0 ? "text-up" : "text-down"}`}>{gain == null ? "–" : signed(gain)}</p>
-          <p className="truncate text-[11px] text-muted" title={bench ? `The S&P 500 fund (SPY) from the ${bench.from} close to its latest close` : undefined}>S&P same days {bench ? signedPct(bench.change) : "–"}</p>
+          <p className="truncate text-[11px] text-muted" title={bench ? `The S&P 500 fund (SPY) from the ${bench.from} close to its latest close` : undefined}>{bench ? `S&P from the ${bench.from.slice(5)} close ${signedPct(bench.change)}` : "S&P same days –"}</p>
         </div>
       </div>
       <div className="grid grid-cols-3 gap-px border-t border-border bg-border">
