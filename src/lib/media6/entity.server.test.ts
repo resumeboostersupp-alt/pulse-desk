@@ -79,3 +79,10 @@ test("a model reading at a time sees only rows known by then", async () => {
   const rows = await M.featuresKnownBy(sql, new Date(Math.max(T, Date.now()) + 60_000).toISOString(), "equity");
   assert.deepEqual(rows.map((r) => r.entity), ["NVDA"]);
 });
+
+test("the page's asset maps to where its features are stored", () => {
+  assert.deepEqual(M.featureKey("equity", "nvda"), { kind: "equity", entity: "NVDA" });
+  assert.deepEqual(M.featureKey("crypto", "BTC-USD"), { kind: "crypto", entity: "BTC" });
+  assert.deepEqual(M.featureKey("futures", "CL=F"), { kind: "futures", entity: "CL=F" });
+  assert.equal(M.featureKey("crypto", "NOTACOIN-USD"), null);
+});

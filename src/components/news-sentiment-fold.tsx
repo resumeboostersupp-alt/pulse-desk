@@ -7,6 +7,7 @@ import { loadSentiment3, type S3View } from "@/lib/sentiment3.functions";
 import { MEDIA_TEST_ID } from "@/lib/sentiment3";
 import { Fold } from "@/components/ui/fold";
 import { NewsSentimentLine } from "@/components/news-sentiment-line";
+import { Media6Features } from "@/components/media6-features";
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
@@ -30,6 +31,7 @@ function Body({ symbol, kind, name }: { symbol: string; kind: "futures" | "fx" |
   return (
     <div data-news-sentiment-fold>
       <NewsSentimentLine score={m.score.score} moves={m.moves} spread={m.spread} worded={m.gate.shown} testId={MEDIA_TEST_ID} compact />
+      <Media6Features features={state.view?.features} compact />
       {items.length ? (
         <ul className="mt-2">
           {items.slice(0, 5).map((i) => (

@@ -7,7 +7,7 @@
 //   featuresKnownBy     every asset's newest row whose known_at is at or before a time: what a model may use then
 //                       (learn1; /api/jobs?media6=features). No look-ahead by construction.
 // Not a collector step: the grade lane is full (RELAUNCH-COMMON), so it runs as its own job like bets-grade.
-import { COINS, MACRO, coinEntity, companyEntity, macroEntity, type AssetClass, type EntityProfile } from "../sentiment-core/index.ts";
+import { COINS, MACRO, coinEntity, companyEntity, macroEntity, macroId, macroWords, type AssetClass, type EntityProfile } from "../sentiment-core/index.ts";
 import { M6F_VERSION, READER, featuresAt, isAdverse8k, readStories, type M6Driver, type M6Story } from "./entity.ts";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
@@ -77,7 +77,9 @@ export async function runMedia6Features(sql: Sql, opts: { now?: number; budgetMs
   for (const [c, rows] of byCoin) if (COINS[c]) jobs.push({ kind: "crypto", id: c, entity: coinEntity(c), cls: "crypto", rows });
   for (const id of Object.keys(MACRO)) {
     const e = macroEntity(id);
-    if (e) jobs.push({ kind: macroKind(e.cls), id, entity: e, cls: e.cls, rows: news });
+    // The same first cut the page makes in its query (title contains one of the asset's words), then the full rule.
+    const words = macroWords(id).slice(0, 24);
+    if (e && words.length) jobs.push({ kind: macroKind(e.cls), id, entity: e, cls: e.cls, rows: news.filter((n) => { const t = n.title.toLowerCase(); return words.some((w) => t.includes(w)); }) });
   }
   const out: M6Row[] = [];
   const t = Date.parse(asOf);
@@ -129,6 +131,19 @@ async function adverse8k(sql: Sql, asOf: string): Promise<Map<string, number> | 
 
 const SELECT = `kind, entity, as_of::text as as_of, known_at::text as known_at, reader, version, level, level_prev, change, surprise, buzz, novel_24h, usual_per_day, stories_7d, sources_7d, adverse_8k_30d, drivers`;
 const tidyRow = (r: M6Row): M6Row => ({ ...r, as_of: iso(r.as_of)!, known_at: iso(r.known_at)!, drivers: asJson<M6Driver[]>(r.drivers) ?? [] });
+
+/** Where the page's asset (sentiment3's kind and symbol) is stored: equity ticker, coin, or macro id. */
+export function featureKey(kind: string, symbol: string): { kind: M6Kind; entity: string } | null {
+  const s = String(symbol ?? "").trim().toUpperCase();
+  if (kind === "equity") return s ? { kind: "equity", entity: s } : null;
+  if (kind === "crypto") {
+    const coin = s.replace(/^X:/, "").replace(/[-/]?(USD|USDT|USDC)$/, "");
+    return COINS[coin] ? { kind: "crypto", entity: coin } : null;
+  }
+  const id = macroId(s);
+  const e = id ? macroEntity(id) : null;
+  return id && e ? { kind: macroKind(e.cls), entity: id } : null;
+}
 
 /** The newest stored row for one asset, or null. */
 export async function latestFeatures(sql: Sql, kind: M6Kind, entity: string): Promise<M6Row | null> {

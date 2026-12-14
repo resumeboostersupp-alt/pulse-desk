@@ -51,7 +51,22 @@ const SYMBOL = /^[A-Z0-9^][A-Z0-9.=^-]{0,14}$/;
 
 export type S3Ask = { symbol: string; kind: S3Kind; name?: string | null };
 
+/** The view, with media6's stored features for the asset attached (store only; null when none are stored yet). */
 export async function sentiment3For(sql: Sql, ask: S3Ask, now = Date.now()): Promise<S3View | null> {
+  const view = await sentiment3View(sql, ask, now);
+  if (!view) return view;
+  try {
+    const { latestFeatures, featureKey } = await import("./media6/entity.server.ts");
+    const key = featureKey(view.kind, view.symbol);
+    const row = key ? await latestFeatures(sql, key.kind, key.entity) : null;
+    view.features = row ? { asOf: row.as_of, knownAt: row.known_at, reader: row.reader, level: row.level, levelPrev: row.level_prev, change: row.change, surprise: row.surprise, buzz: row.buzz, novel24h: row.novel_24h, usualPerDay: row.usual_per_day, stories7d: row.stories_7d, sources7d: row.sources_7d, drivers: row.drivers.slice(0, 3) } : null;
+  } catch {
+    view.features = null;
+  }
+  return view;
+}
+
+async function sentiment3View(sql: Sql, ask: S3Ask, now = Date.now()): Promise<S3View | null> {
   const symbol = String(ask.symbol ?? "").trim().toUpperCase();
   const kind = ask.kind;
   if (!SYMBOL.test(symbol) || !["equity", "crypto", "futures", "fx"].includes(kind)) return null;

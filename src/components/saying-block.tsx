@@ -11,6 +11,7 @@ import { Pill, type PillTone } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
 import { Plain, TrustLine } from "@/components/plain/plain";
 import { plainSaying } from "@/lib/sentiment3-plain";
+import { Media6Features } from "@/components/media6-features";
 import { NewsSentimentLine } from "@/components/news-sentiment-line";
 
 const TOPIC: Record<string, string> = { earnings: "Earnings", guidance: "Guidance", analyst: "Analyst action", legal: "Legal or regulatory", product: "Product", deal: "Deal or contract", financing: "Financing", management: "Management", macro: "Macro", supply: "Supply", security: "Security", holders: "Holders and flows", "price move": "Price move" };
@@ -125,6 +126,7 @@ export function SayingBlockView({ view }: { view: S3View }) {
             </p>
           )}
           {m.moves && <NewsSentimentLine score={m.score.score} moves={m.moves} spread={m.spread} worded={m.gate.shown} testId={MEDIA_TEST_ID} />}
+          <Media6Features features={view.features} />
           {!m.gate.shown && <p className="mt-1 text-xs text-muted" data-saying-gate>No score is worded: {m.gate.why}. The counts and stories are shown as the rule read them.</p>}
           {m.ownVoiceLine && <p className="mt-1 text-sm" data-saying-own>{m.ownVoiceLine}</p>}
           {m.picks.length > 0 ? (
