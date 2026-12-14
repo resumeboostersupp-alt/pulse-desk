@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadExplosiveToday, type TodayLoad } from "@/lib/explosive-today.functions";
 import {
   DOLLAR_FLOORS, NO_TODAY_FILTERS, PRICE_FLOORS, RULES_ID, TOP_FIRST_DAY, TOP_ID,
-  SPARK_ID, passesToday, shareWords, shortlistLine, sparkLine, tallyLine, todayIntroLine, twoChancesLine, volShare,
+  SPARK_ID, countsLine, historyRangeLine, passesToday, riskState, shareWords, shortlistLine, sparkLine, tallyLine, todayCounts, todayIntroLine, twoChancesLine, volShare,
   type TodayFilters, type TodayRow, type TodayView,
 } from "@/lib/explosive-today";
 import { explosive4Stocks } from "@/lib/explosive4-results";
@@ -12,8 +12,10 @@ import { explosiveAudit } from "@/lib/explosive-audit-results";
 import { explosiveContraction } from "@/lib/explosive-contraction-results";
 import { FORWARD_ID, STOCKS_ID, inHundred } from "@/lib/explosive4";
 import { usd } from "@/lib/cheap-context";
-import { callFromV2 } from "@/lib/squeeze-rebuilt";
-import { squeezeRebuiltHistory } from "@/lib/squeeze-rebuilt-results";
+import { v3UpChance } from "@/lib/squeeze-v3";
+import { squeezeV3History } from "@/lib/squeeze-v3-results";
+import { costLine, wilsonRange } from "@/lib/trade-cost";
+import { AMBER } from "@/components/growth-row";
 import { useSqueezeMap } from "@/components/squeeze-watch";
 import { SymbolCatalystTypeChip } from "@/components/catalyst-id-chips";
 import { CopyNote, useStoredRead } from "@/components/ui/stored-copy";
@@ -41,8 +43,14 @@ const AUDIT = auditLines(explosiveAudit as AuditResult | null);
 const CONTRACTION = explosiveContraction as unknown as ContractionResult;
 const CONTRACTION_LINE = contractionLine(CONTRACTION);
 const SHOWN = explosive4Stocks.status === "scored" && !!explosive4Stocks.groups.find((g) => g.group === "stocks")?.showNumber;
+// u10explode2 stage a: ranges for how far the chance holds at its level (top tenth on held-out data; 10 highest a day).
+const CAL = (stocksPrimary?.cal as { table?: Array<{ n: number; meanP: number; rate: number }> } | undefined)?.table ?? null;
+const RANGE_LINE = historyRangeLine({
+  topTenth: CAL && CAL.length ? CAL[CAL.length - 1] : null,
+  top10: explosiveAudit && (explosiveAudit as AuditResult).reproduces ? (explosiveAudit as AuditResult).rescore.top.model10 : null,
+  range: wilsonRange,
+});
 
-const pct1 = (x: number | null) => (x == null ? "–" : `${(x * 100).toFixed(x < 0.0995 ? 1 : 0)}%`);
 
 function useToday() {
   const ask = useServerFn(loadExplosiveToday);
@@ -64,6 +72,8 @@ function Row({ row, onOpen, squeezeUp, graded }: { row: TodayRow; onOpen?: OpenS
   const moved = row.rankWas == null ? null : row.rankWas - row.rank;
   const reasons = reasonsShown(row.reasons, CONTRACTION);
   const line = plainBigMove({ name: row.id, p: row.p, showNumber: SHOWN, move: "25% or more", days: 10, dayUnit: "trading days", reasons, kind: SHOWN ? "passed-past" : "failed", graded, testId: STOCKS_ID });
+  const risk = riskState(row);
+  const cost = costLine(row.price);
   return (
     <li className="border-b border-border py-3 last:border-b-0" data-testid="today-row">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -77,9 +87,17 @@ function Row({ row, onOpen, squeezeUp, graded }: { row: TodayRow; onOpen?: OpenS
         <SymbolCatalystTypeChip symbol={row.id} price={row.price} />
         {row.isNew ? <Pill tone="accent" title="Not on the list the session before">new today</Pill> : moved != null && Math.abs(moved) >= 10 ? <Pill tone="muted" title={`Place ${row.rankWas} the session before`}>{moved > 0 ? `up ${moved} places` : `down ${-moved} places`}</Pill> : null}
       </div>
-      {/* Simple: the three-part plain line, then the risks on file. Detailed: the row's own lines, as before. */}
-      <Plain line={line} compact className="simple-only mt-1 sm:ml-9" />
-      {row.risks.length ? <p className="simple-only mt-1 text-xs sm:ml-9"><span className="font-semibold">What could sink it: </span>{row.risks.slice(0, 3).join(" · ")}</p> : null}
+      {/* Simple (u10explode2): what it says and what it means for this row; how far to trust it is said once above the
+          ten, not ten times. The risk line is never blank: risks on file, "not read", or what was looked for. */}
+      <div className="simple-only mt-1 space-y-0.5 text-sm sm:ml-9" data-testid="today-row-simple">
+        <p>{line.says}</p>
+        <p className="text-muted">{line.means}</p>
+      </div>
+      <p className="mt-1 text-xs sm:ml-9" data-testid="today-row-risk" data-tone={risk.tone}>
+        <span className="font-semibold">What could sink it: </span>
+        <span className={risk.tone === "unread" ? AMBER : risk.tone === "clear" ? "text-muted" : ""}>{risk.text}</span>
+      </p>
+      {cost ? <p className="mt-0.5 text-xs text-muted sm:ml-9" data-testid="today-row-cost">{row.dollarVol != null ? `${usd(row.dollarVol)} changes hands a day. ` : ""}{cost}</p> : null}
       <div className="detail-only ml-0 mt-1 grid gap-x-6 gap-y-1 text-xs sm:ml-9 sm:grid-cols-2">
         <div>
           <span className="text-muted">Big move (25% either way, 10 trading days): </span>
@@ -107,16 +125,7 @@ function Row({ row, onOpen, squeezeUp, graded }: { row: TodayRow; onOpen?: OpenS
             <span className="text-muted"> · facts, not tested as signals</span>
           </div>
         ) : null}
-        <div className="sm:col-span-2">
-          <span className="text-muted">What could sink it: </span>
-          {row.risks.length ? row.risks.join(" · ") : row.filingsRead ? "nothing on file among the risks the site reads" : null}
-          {!row.filingsRead ? <span className="text-muted">{row.risks.length ? " · " : ""}filings not read for this stock yet (share sales, going-concern doubt, reverse splits and listing notices are read for the Under $10 lists first)</span> : null}
-        </div>
-        <div className="sm:col-span-2">
-          <span className="text-muted">Can it be traded: </span>
-          {row.dollarVol != null ? `${usd(row.dollarVol)} changes hands a day (20-day average)` : "dollars a day not stored for this session"}
-          {row.tick != null ? <span title="US stocks quote in cents at $1 or more, so the gap between the best bid and offer cannot be smaller than this. The real gap is often wider; the site stores no bids or offers."> · one cent is {pct1(row.tick)} of the price, the least a round trip can cost in spread</span> : null}
-        </div>
+        {row.dollarVol == null ? <div className="text-muted sm:col-span-2">Dollars traded a day: not stored for this day.</div> : null}
         {two ? <div className="text-muted sm:col-span-2" data-testid="two-chances">{two}</div> : null}
       </div>
     </li>
@@ -136,9 +145,10 @@ export function ExplosiveToday({ onOpen }: { onOpen?: OpenStock }) {
   const shown = all ? rows : rows.slice(0, 10);
   const under10 = view.rows.slice(0, 10).filter((r) => r.price < 10).length;
   const nameOf = new Map(view.rows.map((r) => [r.id, r]));
+  // Squeeze v3's +25% chance in place of the rebuilt score's (owner 2026-12-14: v3's +25% on screen).
   const squeezeUp = (id: string) => {
     const r = sq?.get(id);
-    return r ? callFromV2(r.v2?.p ?? null, r.v2?.sv ?? null, squeezeRebuiltHistory).chance : null;
+    return r ? v3UpChance(r.v2?.p ?? null, r.v3?.p ?? null, squeezeV3History).p : null;
   };
   const set = (patch: Partial<TodayFilters>) => setFilters((f) => ({ ...f, ...patch }));
   const judged = stocksPrimary?.judge as { rows?: number; big?: number; up?: number; down?: number } | undefined;
@@ -146,6 +156,7 @@ export function ExplosiveToday({ onOpen }: { onOpen?: OpenStock }) {
     <section className="space-y-3" aria-label="Today's 10" data-testid="explosive-today">
       <CopyNote at={copyAt} failed={failed} />
       <Plain line={todayIntroLine({ day: view.day, shown: SHOWN, volWords: VOL ? shareWords(VOL.share) : null, tally: view.tally, testId: STOCKS_ID })} className="simple-only rounded-xl border border-border bg-surface p-3" />
+      {RANGE_LINE ? <p className="text-xs text-muted" data-testid="today-range-line">How far a chance holds at its own level: {RANGE_LINE}</p> : null}
       <div className="detail-only space-y-1.5 rounded-xl border border-border bg-surface p-3">
         <Part label="What it says.">
           These are the stocks the model gives the highest chance of moving 25% or more, up or down, within the next 10 trading days{view.day ? `, from the ${view.day} close` : ""}.
@@ -186,6 +197,7 @@ export function ExplosiveToday({ onOpen }: { onOpen?: OpenStock }) {
       <div>
         <h3 className="text-sm font-semibold">{filtered ? `The ${Math.min(10, rows.length)} highest that pass the filters` : "Today's 10"}</h3>
         {!filtered ? <p className="text-xs text-muted">{under10} of the 10 trade under $10. Low-priced, thinly traded stocks reach a 25% move most easily and cost the most to trade.</p> : null}
+        <p className="text-xs" data-testid="today-counts">{countsLine(todayCounts(shown.slice(0, 10)))}</p>
         {rows.length ? (
           <ol className="mt-1">
             {shown.map((r) => <Row key={r.id} row={r} onOpen={onOpen} squeezeUp={squeezeUp(r.id)} graded={view.tally?.model10.rows ?? null} />)}

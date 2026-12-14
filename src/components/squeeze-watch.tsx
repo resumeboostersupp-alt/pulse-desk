@@ -10,7 +10,7 @@ import { squeezeHistory } from "@/lib/squeeze-results";
 import { squeezeV2History } from "@/lib/squeeze-v2-results";
 import { squeezeRebuiltHistory } from "@/lib/squeeze-rebuilt-results";
 import { squeezeV3History } from "@/lib/squeeze-v3-results";
-import { BOTH_WAYS, V3_FORWARD_ID, V3_HISTORY_ID, v3Reading, type V3Tally } from "@/lib/squeeze-v3";
+import { BOTH_WAYS, V3_FORWARD_ID, V3_HISTORY_ID, v3Reading, v3UpChance, type V3Tally } from "@/lib/squeeze-v3";
 import { mathfixA } from "@/lib/mathfix-a-results";
 import { REBUILT_ID, R_PART_WORDS, callFromV2, placeboLine, stagePlain, type SqueezeCall } from "@/lib/squeeze-rebuilt";
 import { BADGE_WORDS, PART_KEYS, PART_WORDS, V2_FORWARD_ID, V2_HISTORY_ID, evidenceLines, missingV2, v2Readings, type EvidenceLine, type StageBadge, type V2Facts, type V2Tally } from "@/lib/squeeze-v2";
@@ -96,12 +96,24 @@ function V2Chances({ r, compact = false }: { r: SqueezeViewRow; compact?: boolea
   const miss = r.v2 ? missingV2(r.v2.p) : ["v2 not built for this row yet"];
   return (
     <ul className={compact ? "space-y-0.5" : "space-y-1"}>
-      {rs.map((x) => (
-        <li key={x.target} title={x.kind === "forecast" ? `Squeeze-v2 walk-forward fit (passed, ${V2_HISTORY_ID}).` : `${x.verdict === "pending" ? "Not scored yet" : `v2 ${x.verdict} for this target`}: ${UNTESTED}`}>
-          <span className="text-muted">{x.words}:</span>{" "}
-          {x.kind === "forecast" ? <span className="font-medium">{pct(x.p, 0)} chance</span> : <span className="text-muted">{miss.length && V2_PASSED.includes(x.target) ? `${dash} (not read: ${miss.join(", ")})` : `untested (${x.verdict})`}</span>}
-        </li>
-      ))}
+      {rs.map((x) => {
+        // Owner 2026-12-14: the +25% line shows squeeze-v3's chance in place of v2's (v3's +25% part passed against v2).
+        if (x.target === "UP25_10") {
+          const u = v3Up25(r);
+          return (
+            <li key={x.target} title={V3_UP_WORDS}>
+              <span className="text-muted">{x.words} (v3):</span>{" "}
+              {u.kind === "forecast" ? <span className="font-medium">{pct(u.p, 0)} chance</span> : <span className="text-muted">{u.kind === "not read" ? `${dash} (a part was not read)` : "untested"}</span>}
+            </li>
+          );
+        }
+        return (
+          <li key={x.target} title={x.kind === "forecast" ? `Squeeze-v2 walk-forward fit (passed, ${V2_HISTORY_ID}).` : `${x.verdict === "pending" ? "Not scored yet" : `v2 ${x.verdict} for this target`}: ${UNTESTED}`}>
+            <span className="text-muted">{x.words}:</span>{" "}
+            {x.kind === "forecast" ? <span className="font-medium">{pct(x.p, 0)} chance</span> : <span className="text-muted">{miss.length && V2_PASSED.includes(x.target) ? `${dash} (not read: ${miss.join(", ")})` : `untested (${x.verdict})`}</span>}
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -121,6 +133,14 @@ function EvidenceTable({ lines }: { lines: EvidenceLine[] }) {
       </tbody>
     </table>
   );
+}
+
+/** A small gain written out in full ("0.00048", "-0.0018"), never in exponent notation (data-audit C6). */
+export function small(x: number | null | undefined): string {
+  if (x == null || !Number.isFinite(x)) return dash;
+  if (x === 0) return "0";
+  const digits = Math.min(10, Math.max(2, 1 - Math.floor(Math.log10(Math.abs(x)))));
+  return x.toFixed(digits);
 }
 
 // ------------------------------------------------------------------ squeeze-v3: which way (2026-12-08-squeeze-v3-direction-history)
@@ -151,7 +171,7 @@ function V3Findings() {
       <p className="text-sm">{h.headline}</p>
       <p className="text-muted">{h.answer}</p>
       <p>Up vs down among {h.coverage.bigPredicted.toLocaleString("en-US")} big movers predicted out of sample ({h.coverage.predictedFrom} to {h.coverage.predictedTo}): AUC v3 {n2(d.auc.v3)} (95% {n2(d.auc.lo)}–{n2(d.auc.hi)}) · v2 refit for direction {n2(d.auc.v2dir)} · v2's up chance {n2(d.auc.v2up)} · 0.5 is a coin flip.</p>
-      <p>Brier v3 {n2(d.brier.v3)} · base rate {n2(d.brier.base)} · v2 {n2(d.brier.v2dir)}; gain over base {d.gainBase.mean?.toExponential(1) ?? dash} (t {d.gainBase.t ?? dash}), over v2 {d.gainV2.mean?.toExponential(1) ?? dash} (t {d.gainV2.t ?? dash}). Halves: {d.early.from}–{d.early.to} AUC {n2(d.early.auc)}; {d.late.from}–{d.late.to} AUC {n2(d.late.auc)}.</p>
+      <p>Brier v3 {n2(d.brier.v3)} · base rate {n2(d.brier.base)} · v2 {n2(d.brier.v2dir)}; gain over base {small(d.gainBase.mean)} (t {d.gainBase.t ?? dash}), over v2 {small(d.gainV2.mean)} (t {d.gainV2.t ?? dash}). Halves: {d.early.from}–{d.early.to} AUC {n2(d.early.auc)}; {d.late.from}–{d.late.to} AUC {n2(d.late.auc)}.</p>
       <p className="text-muted">Direction: {d.why}. Up chance: {h.upChance.why}. Placebo (labels shuffled within each date): AUC {n2(h.placebo.auc)}{h.placebo.passes ? " — the placebo reached the line, so the test is void" : ", short of the line"}.</p>
       {h.likelyGroup ? <p className="text-muted">The rebuilt score's "likely" group split by v3's lean (description): leans up {h.likelyGroup.leanUp.n} — {inHundred(h.likelyGroup.leanUp.up)} rose 25%, {inHundred(h.likelyGroup.leanUp.down)} fell 25%; leans down {h.likelyGroup.leanDown.n} — {inHundred(h.likelyGroup.leanDown.up)} rose, {inHundred(h.likelyGroup.leanDown.down)} fell.</p> : null}
       <ul className="list-disc pl-5 text-muted">
@@ -168,7 +188,7 @@ function V3ForwardTally({ tally }: { tally: V3Tally | null }) {
   return (
     <div className="space-y-1">
       <p>{tally.verdict}: {tally.note}</p>
-      <p className="text-muted">{tally.written} sessions written, {tally.graded} graded, {tally.counted} with a big mover; {tally.big} big movers, {inHundred(tally.upShare)} of them up · AUC {tally.auc == null ? dash : tally.auc.toFixed(3)} · Brier gain over the base {tally.gainBase.mean == null ? dash : tally.gainBase.mean.toExponential(1)} (t {tally.gainBase.t ?? dash}).</p>
+      <p className="text-muted">{tally.written} sessions written, {tally.graded} graded, {tally.counted} with a big mover; {tally.big} big movers, {inHundred(tally.upShare)} of them up · AUC {tally.auc == null ? dash : tally.auc.toFixed(3)} · Brier gain over the base {small(tally.gainBase.mean)} (t {tally.gainBase.t ?? dash}).</p>
     </div>
   );
 }
@@ -203,6 +223,9 @@ export function useSqueezeMap(): Map<string, SqueezeViewRow> | null {
 const RB = squeezeRebuiltHistory;
 const callOf = (r: SqueezeViewRow): SqueezeCall => callFromV2(r.v2?.p ?? null, r.v2?.sv ?? null, RB);
 const v2Up25 = (r: SqueezeViewRow) => v2Readings(r.v2?.p ?? null, squeezeV2History).find((x) => x.target === "UP25_10") ?? null;
+/** Squeeze v3's +25% chance (owner 2026-12-14: shown in place of v2's), from v3's saved fit of the arm that passed. */
+const v3Up25 = (r: SqueezeViewRow) => v3UpChance(r.v2?.p ?? null, r.v3?.p ?? null, V3);
+const V3_UP_WORDS = `Squeeze-v3's chance of +25% within 10 sessions (${V3_HISTORY_ID}, the +25% part passed on 2022-2026 history: Brier gain over v2 t ${V3.upChance.gainV2.t ?? "–"}, over the base t ${V3.upChance.gainBase.t ?? "–"}; live record filling in). Counted from the close of the flag day; a reader could act a session later at the earliest. Size of a rise only: it says nothing about a fall.`;
 
 /** The five stages in plain words ("stage 3 of 5: short sellers piling in, …"); the stage names and reasons are in the ⓘ. */
 function StagePlain({ r }: { r: SqueezeViewRow }) {
@@ -226,6 +249,7 @@ function CallText({ c }: { c: SqueezeCall }) {
 /** The short answer and every input behind it, for the ⓘ (row) and the stock page. */
 function CallDetail({ r, c }: { r: SqueezeViewRow; c: SqueezeCall }) {
   const v2 = v2Up25(r);
+  const v3 = v3Up25(r);
   const sv = r.v2?.sv ?? null;
   const p = c.parts;
   return (
@@ -237,11 +261,11 @@ function CallDetail({ r, c }: { r: SqueezeViewRow; c: SqueezeCall }) {
           Rebuilt score's chance of +25% within 10 sessions after costs: {inHundred(c.chance)} (a typical stock: {inHundred(c.base)}; "likely" means at least twice that){c.tested ? "." : " — description only."} Counted from the close of the day it was flagged, which also sets the score; you could act a session later at the earliest.
         </p>
       )}
-      {v2 && (
-        <p>
-          Squeeze-v2 ({V2_HISTORY_ID}, {v2.verdict}): {v2.kind === "forecast" ? `${pct(v2.p, 0)} chance of +25% within 10 sessions; this target passed its own history test.` : `no chance shown for +25% within 10 sessions (${v2.verdict}).`}
-        </p>
-      )}
+      <p title={V3_UP_WORDS}>
+        Squeeze-v3's chance of +25% within 10 trading days: {v3.kind === "forecast" ? <b>{pct(v3.p, 0)}</b> : v3.kind === "not read" ? "a part was not read" : "not shown (its +25% part has not passed)"}
+        {v3.base != null ? ` (a typical stock in the history: ${pct(v3.base, 1)})` : ""}. Shown in place of v2's since 2026-12-14.
+        {v2 && v2.kind === "forecast" ? <span className="text-muted"> Squeeze-v2's figure for the same target: {pct(v2.p, 0)}.</span> : null}
+      </p>
       <div><span className="font-medium">Squeeze-v3 ({V3_HISTORY_ID}, {V3.verdict}):</span> <V3Line r={r} /></div>
       <div className="font-medium">The inputs</div>
       <ul className="space-y-0.5">
@@ -292,12 +316,9 @@ export function SqueezeChips({ symbol, map }: { symbol: string; map: Map<string,
 // ------------------------------------------------------------------ the section (both tabs)
 
 type SortKey = SqueezeSort | "v2";
-const v2Key = (r: SqueezeViewRow) => {
-  const x = v2Readings(r.v2?.p ?? null, squeezeV2History).find((y) => y.target === "UP25_10");
-  return x?.p ?? -1;
-};
+const v2Key = (r: SqueezeViewRow) => v3Up25(r).p ?? -1;
 const SORTS: Array<[SortKey, string]> = [
-  ["v2", "v2 chance of +25% in 10 sessions"],
+  ["v2", "v3 chance of +25% in 10 sessions"],
   ["score", "Setup score (v1)"],
   ["dtc", "Days to cover"],
   ["siChange", "Short interest change"],
@@ -574,8 +595,8 @@ function HistoryFindings() {
               <tr key={`${p.arm}${p.target}`} className="border-t border-border">
                 <td className="py-1 pr-3">{p.arm === "A" ? "Setup score" : "100-pt weights"} · {words(p.target)}</td>
                 <td className="py-1 pr-3 tabular-nums">{p.brier.arm?.toFixed(5)} · {p.brier.base?.toFixed(5)} · {p.brier.dtc?.toFixed(5)}</td>
-                <td className="py-1 pr-3 tabular-nums">{p.gainBase.mean?.toExponential(1)} ({p.gainBase.t ?? dash})</td>
-                <td className="py-1 pr-3 tabular-nums">{p.gainDtc.mean?.toExponential(1)} ({p.gainDtc.t ?? dash})</td>
+                <td className="py-1 pr-3 tabular-nums">{small(p.gainBase.mean)} ({p.gainBase.t ?? dash})</td>
+                <td className="py-1 pr-3 tabular-nums">{small(p.gainDtc.mean)} ({p.gainDtc.t ?? dash})</td>
                 <td className="py-1 pr-3 tabular-nums">{p.bhP ?? dash}</td>
                 <td className="py-1 pr-3 tabular-nums">{p.calibration.slope ?? dash}</td>
                 <td className="py-1 pr-3" title={p.why}>{p.verdict}</td>
@@ -666,8 +687,8 @@ function V2Findings() {
               <tr key={t.target} className="border-t border-border">
                 <td className="py-1 pr-3">{words(t.target)}</td>
                 <td className="py-1 pr-3 tabular-nums">{t.brier.v2?.toFixed(5)} · {t.brier.v1?.toFixed(5)} · {t.brier.base?.toFixed(5)}</td>
-                <td className="py-1 pr-3 tabular-nums">{t.gainV1.mean?.toExponential(1)} ({t.gainV1.t ?? dash})</td>
-                <td className="py-1 pr-3 tabular-nums">{t.gainBase.mean?.toExponential(1)} ({t.gainBase.t ?? dash})</td>
+                <td className="py-1 pr-3 tabular-nums">{small(t.gainV1.mean)} ({t.gainV1.t ?? dash})</td>
+                <td className="py-1 pr-3 tabular-nums">{small(t.gainBase.mean)} ({t.gainBase.t ?? dash})</td>
                 <td className="py-1 pr-3 tabular-nums">{t.bhP ?? dash}</td>
                 <td className="py-1 pr-3 tabular-nums">{t.calibration.slope ?? dash}</td>
                 <td className="py-1 pr-3 tabular-nums">{pct(t.top20.v2)} · {pct(t.top20.v1)} · {pct(t.top20.base)} ({pct(t.top20.recallV2)} · {pct(t.top20.recallV1)})</td>
@@ -697,7 +718,7 @@ function V2ForwardTally({ tally }: { tally: V2Tally | null }) {
       <p className="text-muted">{tally.written} sessions written, {tally.graded} graded, {tally.counted} counted.</p>
       <ul className="text-xs text-muted">
         {tally.targets.map((t) => (
-          <li key={t.target}>{TARGETS.find((x) => x.id === t.target)?.words}: v2 Brier gain over the session rate {t.gain == null ? dash : t.gain.toExponential(1)} · top 20 by v2 {inHundred(t.top20)} · all scored {inHundred(t.base)}</li>
+          <li key={t.target}>{TARGETS.find((x) => x.id === t.target)?.words}: v2 Brier gain over the session rate {small(t.gain)} · top 20 by v2 {inHundred(t.top20)} · all scored {inHundred(t.base)}</li>
         ))}
       </ul>
     </div>

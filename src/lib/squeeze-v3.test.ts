@@ -104,3 +104,21 @@ test("both register entries exist", () => {
   assert.ok(ids.has(V3_HISTORY_ID));
   assert.ok(ids.has(V3_FORWARD_ID));
 });
+
+// u10explode2 (owner 2026-12-14: v3's +25% chance on screen): the up chance reads the saved upFit with the script's row.
+test("v3UpChance: the script's 21-number row, the saved fit, and no number unless the arm passed", async () => {
+  const { V3_ONLY_PARTS, upVector, v3UpChance } = await import("./squeeze-v3.ts");
+  const { PART_KEYS } = await import("./squeeze-v2.ts");
+  const { squeezeV3History: h } = await import("./squeeze-v3-results.ts");
+  assert.equal(PART_KEYS.length + V3_ONLY_PARTS.length, h.upFit!.w.length);
+  const v2 = Object.fromEntries(PART_KEYS.map((k) => [k, 0])) as never;
+  const v3 = Object.fromEntries(["dtc", "siChg", "dtcChg", "svLevel", "svRise", "svMissing", "ret5", "ret20", "brk20", "gap10", "up3", "rvol2in5", "siIntoStrength", "svFight", "catalyst", "lnPrice"].map((k) => [k, 0])) as never;
+  assert.equal(upVector(v2, v3).length, 21);
+  const r = v3UpChance(v2, v3, h);
+  assert.equal(r.kind, "forecast");
+  // All parts zero: the chance is the logistic of the intercept alone.
+  assert.ok(Math.abs((r.p ?? 0) - 1 / (1 + Math.exp(-h.upFit!.a))) < 1e-9);
+  assert.equal(v3UpChance(null, v3, h).kind, "not read");
+  assert.equal(v3UpChance(v2, v3, { ...h, upChance: { ...h.upChance, pass: false } }).kind, "untested");
+  assert.equal(v3UpChance(v2, v3, { ...h, upFit: null }).p, null);
+});
