@@ -14,7 +14,7 @@ import { mulberry32 } from "./study.ts";
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 
 test("partsOf: greedy by bar-days, never an empty part, order kept", () => {
-  const plan = [{ s: "A", src: "ms" as const, n: 200 }, { s: "B", src: "cd" as const, n: 200 }, { s: "C", src: "cd" as const, n: 50 }, { s: "D", src: "ti" as const, n: 500 }];
+  const plan = [{ s: "A", src: "ms" as const, n: 200 }, { s: "B", src: "cd" as const, n: 200 }, { s: "C", src: "cd" as const, n: 50 }, { s: "D", src: "cd" as const, n: 500 }];
   assert.deepEqual(partsOf(plan, 300).map((p) => p.map((x) => x.s)), [["A"], ["B", "C"], ["D"]]);
   assert.deepEqual(partsOf([], 300), []);
 });

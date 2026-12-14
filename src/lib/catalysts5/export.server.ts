@@ -1,8 +1,9 @@
 // The catalysts5 study's input, read from the deployed stores for the GitHub Actions scorer (/api/jobs?catalysts5=...,
 // CRON_SECRET only). Store reads only: no outside host is asked. The rows leave the server only to that job, which
 // scores them in the runner and keeps nothing but the aggregate results file (Marketstack's licence: its rows are never
-// offered as a download; Tiingo's: internal use only; a public repository's artifacts are downloadable, so raw rows are
-// never uploaded). Shape: src/lib/catalysts5/study.ts StudySymbol, with days as day numbers (days since 1970-01-01).
+// offered as a download; a public repository's artifacts are downloadable, so raw rows are never uploaded). The Tiingo
+// store (delisted names) is NOT read: the site's rule is that no page or job outside the Tiingo research path reads it,
+// and its licence is internal use only, so whether Tiingo-derived aggregates may be shown is an owner decision. Shape: src/lib/catalysts5/study.ts StudySymbol, with days as day numbers (days since 1970-01-01).
 import { gunzipSync, gzipSync } from "node:zlib";
 import type { Sql } from "../db.ts";
 import { reactionSession } from "../history/digest.ts";
@@ -14,15 +15,14 @@ export const PART_BAR_DAYS = 300_000;
 const dayNo = (d: string) => Math.round(Date.parse(`${d.slice(0, 10)}T00:00:00Z`) / 86_400_000);
 const r6 = (x: number) => Number(x.toPrecision(7));
 
-export type ExportPlanItem = { s: string; src: "ms" | "cd" | "ti"; n: number };
+export type ExportPlanItem = { s: string; src: "ms" | "cd"; n: number };
 export type ExportStatus = { parts: number; symbols: number; bySource: Record<string, number>; barDays: number; stores: Record<string, number | null>; plan: Array<{ part: number; from: string; to: string; symbols: number; barDays: number }> };
 
-/** Which source each symbol's one series comes from: Marketstack 15 years, else closes_daily, else Tiingo (delisted). */
+/** Which source each symbol's one series comes from: Marketstack 15 years, else closes_daily (the longer wins). */
 export async function exportPlan(sql: Sql): Promise<ExportPlanItem[]> {
-  const [ms, cd, ti] = await Promise.all([
+  const [ms, cd] = await Promise.all([
     sql<{ s: string; n: number }>`select symbol as s, n from marketstack_bars where n > 0`.catch(() => []),
     sql<{ s: string; n: number }>`select symbol as s, count(*)::int as n from closes_daily group by symbol`.catch(() => []),
-    sql<{ s: string; n: number }>`select ticker as s, n from tiingo_bars where n > 0`.catch(() => []),
   ]);
   const by = new Map<string, ExportPlanItem>();
   for (const r of ms) by.set(r.s.toUpperCase(), { s: r.s.toUpperCase(), src: "ms", n: Number(r.n) });
@@ -30,10 +30,6 @@ export async function exportPlan(sql: Sql): Promise<ExportPlanItem[]> {
     const s = r.s.toUpperCase();
     const have = by.get(s);
     if (!have || have.n < Number(r.n)) by.set(s, { s, src: "cd", n: Number(r.n) });
-  }
-  for (const r of ti) {
-    const s = r.s.toUpperCase();
-    if (!by.has(s)) by.set(s, { s, src: "ti", n: Number(r.n) });
   }
   return [...by.values()].sort((a, b) => a.s.localeCompare(b.s));
 }
@@ -69,7 +65,7 @@ export async function exportStatus(sql: Sql): Promise<ExportStatus> {
   const bySource: Record<string, number> = {};
   for (const x of plan) bySource[x.src] = (bySource[x.src] ?? 0) + 1;
   const stores: Record<string, number | null> = {};
-  for (const t of ["sec_filings", "insider_trades", "small_deals", "halts", "short_interest_reports", "catalyst_filings", "marketstack_bars", "tiingo_bars"]) stores[t] = await count(sql, t);
+  for (const t of ["sec_filings", "insider_trades", "small_deals", "halts", "short_interest_reports", "catalyst_filings", "marketstack_bars"]) stores[t] = await count(sql, t);
   return {
     parts: parts.length, symbols: plan.length, bySource, barDays: plan.reduce((a, x) => a + x.n, 0), stores,
     plan: parts.map((p, i) => ({ part: i, from: p[0].s, to: p[p.length - 1].s, symbols: p.length, barDays: p.reduce((a, x) => a + x.n, 0) })),
@@ -82,7 +78,6 @@ async function seriesOf(sql: Sql, items: readonly ExportPlanItem[]): Promise<Map
   const out = new Map<string, Series>();
   const ms = items.filter((x) => x.src === "ms").map((x) => x.s);
   const cd = items.filter((x) => x.src === "cd").map((x) => x.s);
-  const ti = items.filter((x) => x.src === "ti").map((x) => x.s);
   if (ms.length) {
     const rows = await sql<{ symbol: string; body: unknown }>`select symbol, body from marketstack_bars where symbol = any(${ms}::text[])`;
     for (const r of rows) {
@@ -103,20 +98,6 @@ async function seriesOf(sql: Sql, items: readonly ExportPlanItem[]): Promise<Map
       const x = out.get(s) ?? { d: [], c: [], v: null, sf: null };
       if (Number(r.c) > 0) { x.d.push(dayNo(r.day)); x.c.push(r6(Number(r.c))); }
       out.set(s, x);
-    }
-  }
-  if (ti.length) {
-    const rows = await sql<{ ticker: string; body: unknown }>`select ticker, body from tiingo_bars where ticker = any(${ti.map((s) => s.toLowerCase())}::text[]) or ticker = any(${ti}::text[])`.catch(() => []);
-    for (const r of rows) {
-      const p = JSON.parse(gunzipSync(Buffer.from(r.body as Uint8Array)).toString("utf8")) as { d: number[]; c: number[]; ac: number[]; vol: number[]; split: Array<[number, number]> };
-      const split = new Map(p.split ?? []);
-      const d: number[] = [], c: number[] = [], v: Array<number | null> = [], sf: number[] = [];
-      p.d.forEach((day, i) => {
-        const close = p.ac[i] ?? p.c[i];
-        if (!(close > 0)) return;
-        d.push(day); c.push(r6(close)); v.push(p.vol[i] ?? null); sf.push(split.get(i) ?? 1);
-      });
-      out.set(r.ticker.toUpperCase(), { d, c, v, sf });
     }
   }
   return out;

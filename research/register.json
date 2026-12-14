@@ -6075,6 +6075,26 @@
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-14-catalysts5-onset-day-addendum' (addendum: no verdict of its own).",
       "runWhere": "As the parent entries.",
       "barNote": "Registered by the catalysts5 builder before any outcome on stored data; the only runs so far were the scorer's synthetic unit tests."
+    },
+    {
+      "id": "2026-12-14-catalysts5-data-addendum",
+      "registered": "2026-12-14",
+      "registeredAt": "2026-12-14T09:10Z",
+      "family": "catalysts5-2026-12-14",
+      "planItem": "Addendum to 2026-12-14-catalysts5-explosion-precursors-history and 2026-12-14-catalysts5-setup-lift-history, written before any outcome on stored data (no run has been made on stored data).",
+      "claim": "No claim of its own: it narrows the price data the two parents read.",
+      "why": "The parents named the Tiingo store (tiingo_bars, which includes delisted names) as a third price source to reduce survivorship. The site's standing guard (src/lib/tiingo-research.test.ts) allows no job outside the Tiingo research path to read that store, and the Tiingo licence is internal use only, so showing aggregates built partly from it on a public page needs the owner's decision. Until then the study reads Marketstack 15-year packs and closes_daily only.",
+      "data": "As the parents, without tiingo_bars. Survivorship: only symbols listed today (and closes_daily's own delisted remnants) are scored; runs that ended in collapse and delisting are undercounted, which biases hit rates of distress events (bankruptcy, listing notice, offering) in an unknown direction and is stated beside every figure.",
+      "procedure": "Unchanged except the source list. The parents' 'tiingo' survivorship row reports null (no Tiingo series).",
+      "test": "Unchanged.",
+      "passRule": "Unchanged; no member added, no bar changed.",
+      "costs": "Less survivorship coverage.",
+      "mustAlsoReport": "That the Tiingo row is empty and why.",
+      "kill": "If the owner allows Tiingo aggregates, a new entry adds the source before its first run; never after an outcome.",
+      "display": "The history explorer's coverage line names the two sources and says delisted names are missing.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-14-catalysts5-data-addendum' (addendum: no verdict of its own).",
+      "runWhere": "As the parents.",
+      "barNote": "Registered by the catalysts5 builder before any outcome on stored data."
     }
   ]
 }
