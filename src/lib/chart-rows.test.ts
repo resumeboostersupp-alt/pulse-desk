@@ -34,3 +34,11 @@ test("candles and volume only when most bars carry them; the window's high and l
   assert.equal(hasVolume(bars.map((b) => ({ ...b, v: 0 }))), false);
   assert.deepEqual(windowHighLow(bars, 10), { high: 400, low: 389 });
 });
+
+test("candles need bars with a real range: 1-minute currency bars with open = high = low = close are drawn as a line (charts-b)", () => {
+  const flat = bars.map((b) => ({ t: b.t, c: b.c, o: b.c, h: b.c, l: b.c }));
+  assert.equal(hasOhlc(flat), false);
+  // a third flat still counts as candles
+  const mixed = bars.map((b, i) => (i % 3 === 0 ? { t: b.t, c: b.c, o: b.c, h: b.c, l: b.c } : b));
+  assert.equal(hasOhlc(mixed), true);
+});
