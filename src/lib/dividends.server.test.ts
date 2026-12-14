@@ -149,3 +149,35 @@ test("the drawer's read: stored payments with one-offs marked, year-end closes, 
   assert.equal(await loadDividendDetail("", sql), null);
   assert.equal(web.calls.length, 1, "the drawer contacts no host");
 });
+
+test("the monthly marks: one row per payer per month of the stored closes, written once and never rewritten", async () => {
+  const sql = await migratedDb();
+  await keep(sql, "day-quotes", QUOTES);
+  const web = stub({ PAYR: { body: chart(50, 0.5) }, FUND: { body: chart(25, 0.25) } });
+  await collectDividends(sql, { fetch: web.fetch, now: NOW, listings, perPass: 2 });
+  type Mark = { month: string; symbol: string; day: string; close: number; kind: string; score: number | null; why: string | null; flags: string[]; version: number; parts: unknown };
+  const read = () => sql<Mark>`select month, symbol, to_char(day, 'YYYY-MM-DD') as day, close, kind, score, why, flags, version, parts from dividend_marks order by month, symbol`;
+  const first = await read();
+  assert.deepEqual(first.map((m) => [m.month, m.symbol, m.day, m.close, m.kind, m.score, m.version]), [["2026-12", "FUND", "2026-12-11", 25, "Fund", null, 1], ["2026-12", "PAYR", "2026-12-11", 50, "Stock", null, 1]]);
+  assert.match(first[1].why!, /no SEC figures/);
+  // SEC figures arrive and the table is built again in the same month: the row shows the score, the mark keeps its first row.
+  await sql`update dividend_profiles set summed_at = now() - interval '1 hour'`;
+  await keep(sql, "sec-fundamentals:PAYR", { at: NOW, ok: true, data: {
+    payouts: { years: [], ttm: { end: "2026-09-30", basis: "four quarters", dividendsPerShare: 2, dividendsPaid: 200e6, buybacks: null } },
+    ttm: { end: "2026-09-30", netIncome: 400e6, eps: 4, freeCashFlow: 250e6 }, years: [], latest: { end: "2026-09-30", netDebt: -1 },
+  } });
+  await resummarise(sql);
+  const view = (await buildDividendsView(sql, NOW + 3_600_000, { listings }))!;
+  const payr = view.rows.find((r) => r.s === "PAYR")!;
+  // 30 (50% of profit) + 8 (80% of free cash flow: over 75%) + 15 (net cash) + 20 (ten years) + 10 = 83.
+  assert.deepEqual([payr.sc, payr.scp], [83, [30, 8, 15, 20, 10]]);
+  assert.equal(view.counts.scored, 1);
+  assert.deepEqual((await read()).map((m) => m.score), [null, null], "never rewritten within the month");
+  // The next month's closes: a new row each, with the score as it now stands.
+  await keep(sql, "day-quotes", { ...QUOTES, day: "2027-01-04", at: "2027-01-04T22:00:00Z" });
+  await buildDividendsView(sql, NOW + 30 * 86_400_000, { listings });
+  const later = await read();
+  assert.deepEqual(later.map((m) => [m.month, m.symbol, m.score]), [["2026-12", "FUND", null], ["2026-12", "PAYR", null], ["2027-01", "FUND", null], ["2027-01", "PAYR", 83]]);
+  assert.equal((later[3].parts as unknown[]).length, 5);
+  assert.deepEqual(later[3].flags, []);
+});
