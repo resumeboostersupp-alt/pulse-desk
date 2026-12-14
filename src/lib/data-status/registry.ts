@@ -435,6 +435,7 @@ export const OPS_TABLES: Readonly<Record<string, string>> = {
   push_subs: "browser push subscriptions (reach): delivery addresses, judged by the alerts-send run's counts",
   alert_outbox: "each family member's alerts (reach): judged by the alerts-send run's counts (kv alerts-send-run)",
   tab_opens: "page and sub-tab open counts (nextlevel): shown on Data status as page opens",
+  client_errors: "errors real browsers report (clientwatch, src/lib/client-errors.ts), kept 30 days: shown on Data status as browser errors and judged by /api/health's clientErrors block (amber at 5 browsers with the same error in an hour)",
   api_quota: "quota counts: shown as the request budgets",
   api_quota_provider: "providers' own use reports: shown as the request budgets",
   google_news_cache: "the shared Google News reader's kept answers (media5), at most 72 hours: shown with Google News search under the request budgets",

@@ -154,6 +154,9 @@ export type ClientErrorsSummary = {
 
 const browsersOf = (rows: StoredError[]) => new Set(rows.map((r) => r.browser || `row:${r.at}`)).size;
 
+/** The summary as health and Data status read it, with why it could not be read. */
+export type ClientErrorsBlock = ClientErrorsSummary & { unavailable: string | null };
+
 export function summarizeClientErrors(rows: readonly StoredError[], now: number): ClientErrorsSummary {
   const dayRows = rows.filter((r) => now - Date.parse(r.at) <= 86_400_000);
   const hourRows = dayRows.filter((r) => now - Date.parse(r.at) <= 3_600_000);

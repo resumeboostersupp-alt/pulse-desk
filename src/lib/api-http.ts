@@ -118,4 +118,5 @@ export const API_INDEX = [
   { path: "/api/tick", method: "GET", what: "Nudges the collector inside its database window (GitHub job only).", params: {}, cache: "no-store", auth: "CRON secret" },
   { path: "/api/collect", method: "GET", what: "Runs the collector (Vercel cron only).", params: {}, cache: "no-store", auth: "CRON secret" },
   { path: "/api/mcp", method: "POST", what: "The read-only MCP connector for Claude.", params: {}, cache: "no-store", auth: "family lock when on" },
+  { path: "/api/client-errors", method: "POST", what: "The site's own pages report a browser error (clientwatch): build, path and tab, a cleaned message, the browser family; 204, nothing read back. At most 20 a minute per browser and per address.", params: {}, cache: "no-store", auth: "the site's own pages (same-origin) and the family lock when on" },
 ] as const;
