@@ -88,3 +88,35 @@ bet chart merges); liquidity (dollars within 2¢ of the best price) from the boo
 D: cross-venue match precision (hand-label 100 matched pairs, bar registered first); mood-vs-price gap once sentiment4
 ships; calibration by category already exists as the Events record cells (band x subject, N, 95% bounds, "not a tested
 edge"). E: faster refresh of the 200 most traded via Actions.
+
+# Stage C/D round (2026-12-14, branch builder/betsnext-c, on builder/integrator 1b5e24d8 + the A/B commits)
+
+## Done
+- Drawer (bet-detail): "What moved it" line above the month chart (bet-moves.ts whatMoved: the biggest UTC-day move and
+  the stored catalysts whose reaction day is that day; timing words only, never cause). A `mood` slot beside it for
+  sentiment4's MoodLine (comment at the History call site).
+- Drawer: Kalshi daily candle volume as bars under the line (candleVolumes; `history[].v`); Polymarket says it has none.
+- Money within 2 cents of the best price (bets-board.ts nearDollars + nearSentence): board opened market (Kalshi and
+  Polymarket, from the books already read) and drawer (Polymarket book already read; Kalshi: one orderbook request for
+  the leading outcome, read at open beside the candles). A refusal of these extras no longer turns the live quotes into
+  "refused" (kept as a refusal only).
+- Decision page: "Our record by subject and price" table (bet-value.ts subjectGrid) from the record cells already worked
+  out; descriptive; names the registered favourite-longshot bands test under it.
+- Registered before any draw: 2026-12-14-cross-venue-match-precision (append-only, 15 lines; test-ledger row "running").
+- Changelog entry.
+
+## Found already built (not rebuilt)
+- Calibration by subject and band from our own graded record (recordCells) and its forward test
+  (2026-12-08-favourite-longshot-bands-forward); cross-venue gaps after both fees (crossGap, best-bets lock-ins,
+  lead-lag test); news/event markers on the drawer chart (charts2 catalysts); depth charts and settlement sources on the
+  board; played Kalshi games sorted last; Polymarket past-end markets excluded from lists; per-row stored-at stamps.
+
+## Checks
+- node --test (betsnext-c 6, betsnext-b, bets-grade, bets-board(.server), bet-value(.server), test-ledger, registry,
+  chart-catalysts, bet-media/*): 150 pass 0 fail. Failing-first: research/betsnext-data/stage-c-failing-first.log.
+- Local tsc alone under nice (6 GB heap): exit 0. CI run 49223928125 on 1a23ed08 (builder/betsnext-c): success.
+
+## Not done (next)
+- One card layout across the board rows, event cards and lists: three components, also edited by sentiment4 and charts.
+- Stage E faster refresh / tick capture: adds requests to both exchanges; deferred until A-C are live, as planned.
+- Drawing and labelling the 100 match pairs (needs the deployed database).
