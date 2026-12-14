@@ -98,3 +98,42 @@ test("the step builds the list, writes value_rows and the month's record once th
   assert.deepEqual(meta.reasons, [["no SEC figures kept for this company", 1]]);
   assert.equal(meta.coverage.fscore, 5);
 });
+
+test("the grader: keeps the benchmark closes, grades a closed window once, and judges not yet", async () => {
+  const sql = await migratedDb();
+  const { runValueGrade, BENCH_KEY, VERDICT_KEY } = await import("./grade.server.ts");
+  const { monthRecord } = await import("./view.ts");
+  await keep(sql, "day-quotes", { day: "2027-04-07", at: "2027-04-07T21:00:00Z", rows: {} });
+  await keep(sql, "swing-spy", { days: ["2027-01-04", "2027-04-06"], closes: [100, 105] });
+  await keep(sql, "swing2-stage", { day: "2027-04-07", bars: { XLI: { days: ["2027-01-04", "2027-04-06"], close: [50, 50] }, AAPL: { days: ["2027-01-04"], close: [1] } } });
+  // The formation list: from the build test's shape, five names in Industrials.
+  const listings = async () => new Map(["AAA", "BBB", "CCC", "DDD", "EEE"].map((s) => [s, { n: s, sec: "Industrials" }]));
+  await keep(sql, "day-quotes", { day: "2027-01-04", at: "2027-01-04T21:00:00Z", rows: { AAA: [20, 19, 1], BBB: [20, 19, 1], CCC: [8, 8, 1], DDD: [20, 19, 1], EEE: [20, 19, 1] } });
+  for (const [s, ni, f] of [["AAA", 14e6, 7], ["BBB", 12e6, 2], ["CCC", 10e6, 6], ["DDD", 8e6, 6], ["EEE", 6e6, 6]] as const) {
+    const c = secCopy(ni, f);
+    c.data.ttm.end = "2026-12-31";
+    await keep(sql, `sec-fundamentals:${s}`, c);
+  }
+  const built = await buildValueView(sql, { now: Date.parse("2027-01-05T00:00:00Z"), listings });
+  assert.equal(built?.record?.month, "2027-01");
+  const rec = (await sql`select detail from estimates where kind = 'value1-month'`)[0].detail as ReturnType<typeof monthRecord>;
+  assert.equal(rec.horizonDay, "2027-04-06");
+  await keep(sql, "day-quotes", { day: "2027-04-07", at: "2027-04-07T21:00:00Z", rows: {} });
+  // CCC (the top fifth: 1 name; no tilt here, and its $8 close makes it the cheapest) 8 -> 9.2: +15%; SPY +5%; XLI 0%.
+  for (const [s, a, b] of [["AAA", 20, 23], ["BBB", 20, 20], ["CCC", 8, 9.2], ["DDD", 20, 21], ["EEE", 20, 19]] as const) {
+    await sql`insert into closes_daily (symbol, day, close) values (${s}, '2027-01-04', ${a}), (${s}, '2027-04-06', ${b})`;
+  }
+  const run = await runValueGrade(sql, { now: new Date("2027-04-07T22:10:00Z") });
+  assert.equal(run.graded, 1);
+  assert.match(run.note, /^value1 grade: 1 cohort graded, 0 waiting, 1 graded in all; Not tested yet: 1 of 18/);
+  const out = (await sql`select outcome, hit from estimates where kind = 'value1-month'`)[0] as { outcome: { a: { mean: number; n: number }; b: { mean: number } }; hit: boolean };
+  assert.deepEqual(rec.top, ["CCC"]);
+  assert.ok(Math.abs(out.outcome.a.mean - (0.15 - 0.05 - 0.004)) < 1e-9);
+  assert.ok(Math.abs(out.outcome.b.mean - (0.15 - 0 - 0.004)) < 1e-9);
+  assert.equal(out.hit, true);
+  const bench = (await sql`select value from kv where key = ${BENCH_KEY}`)[0].value as { closes: Record<string, Record<string, number>> };
+  assert.deepEqual(Object.keys(bench.closes).sort(), ["SPY", "XLI"], "only SPY and the sector funds are kept");
+  // Graded once: a second run grades nothing.
+  assert.equal((await runValueGrade(sql, { now: new Date("2027-04-08T22:10:00Z") })).graded, 0);
+  assert.equal(((await sql`select value from kv where key = ${VERDICT_KEY}`)[0].value as { due: boolean }).due, false);
+});

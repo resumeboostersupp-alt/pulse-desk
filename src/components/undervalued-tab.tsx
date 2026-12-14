@@ -12,6 +12,8 @@ import { METHOD_WORDS, VALUE_ID, YIELD_KEYS, YIELD_WORDS, type Fig } from "@/lib
 import { marketHref } from "@/lib/market-address";
 
 const NOT_TESTED = `Not tested yet: the score and the BUY / NOT A BUY verdict have a forward record (${VALUE_ID}) judged on 2028-06-30 or at 18 monthly lists. Ranked cheap on these measures; not an order and not advice.`;
+/** The one small test line: "not tested yet" until the forward test is judged, then its verdict (register display rule). */
+const testLine = (t: { due: boolean; headline: string } | null | undefined) => (t?.due ? `${t.headline} (${VALUE_ID}). Ranked cheap on these measures; not an order and not advice.` : NOT_TESTED);
 const n0 = (x: number) => x.toLocaleString("en-US");
 const x1 = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? null : `${x.toFixed(1)}×`);
 const pc = (x: number | null | undefined, d = 1) => (x == null || !Number.isFinite(x) ? null : `${(x * 100).toFixed(d)}%`);
@@ -121,7 +123,7 @@ export function UndervaluedTab() {
       <p className="text-sm">
         Every US-listed stock the site has enough stored figures for, ranked by one value score, with one verdict per row: <span className="font-semibold text-up">BUY</span> or <span className="font-semibold">NOT A BUY</span> and why. A BUY is a stock in the top fifth of the list whose quality passes and whose indicator rule does not read Sell.
       </p>
-      <p className="text-[11px] text-muted" data-testid="value-not-tested">{NOT_TESTED}</p>
+      <p className="text-[11px] text-muted" data-testid="value-not-tested">{testLine(page?.test)}</p>
       {meta && (
         <p className="text-xs text-muted" data-testid="value-asof">
           Prices are the {meta.day} close. {n0(meta.ranked)} stocks ranked of {n0(meta.listed)} listed with a close ({n0(meta.buys)} BUY; {n0(meta.tiers.passes)} quality passes, {n0(meta.tiers.unclear)} unclear, {n0(meta.tiers.trap)} value trap risk). SEC figures read between {meta.oldestSec?.slice(0, 10) ?? "–"} and {meta.newestSec?.slice(0, 10) ?? "–"}; own-history percentiles for {n0(meta.coverage.ownHistory)}; Signal reading {meta.signalDay === meta.day ? `for ${n0(meta.coverage.signal)}` : "not stored for this session, so no tilt"}. Built {meta.at.slice(0, 16).replace("T", " ")} UTC.
@@ -221,7 +223,7 @@ export function ValueBlock({ symbol }: { symbol: string }) {
       ) : (
         <p className="mt-1 text-xs text-muted">Not on the Undervalued list for {v.meta.day}: {v.why}.</p>
       )}
-      <p className="mt-1 text-[11px] text-muted">{NOT_TESTED}</p>
+      <p className="mt-1 text-[11px] text-muted">{testLine(v.test)}</p>
     </section>
   );
 }

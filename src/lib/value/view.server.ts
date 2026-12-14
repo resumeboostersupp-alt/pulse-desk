@@ -327,7 +327,16 @@ export async function collectValueView(sql: Sql, deps: BuildDeps = {}): Promise<
 
 // ------------------------------------------------------------------------------------------------ the page's reads
 
-export type ValuePage = { meta: ValueViewMeta | null; total: number; rows: ValueListRow[] };
+/** The forward test's state (grade.server.ts): the first judgement once due (never rewritten), else the running count. */
+export type ValueTest = { due: boolean; cohorts: number; headline: string; at: string };
+export type ValuePage = { meta: ValueViewMeta | null; total: number; rows: ValueListRow[]; test: ValueTest | null };
+
+async function testState(sql: Sql): Promise<ValueTest | null> {
+  const judged = await kvGet<ValueTest>(sql, "value1-judged").catch(() => null);
+  if (judged) return { due: true, cohorts: judged.cohorts, headline: judged.headline, at: judged.at };
+  const run = await kvGet<ValueTest>(sql, "value1-verdict").catch(() => null);
+  return run ? { due: false, cohorts: run.cohorts, headline: run.headline, at: run.at } : null;
+}
 
 /** A page of the list: filters, order and a hundred rows, from value_rows. */
 export async function loadValuePage(sql: Sql, q: import("./view.ts").ValueQuery): Promise<ValuePage> {
@@ -351,10 +360,10 @@ export async function loadValuePage(sql: Sql, q: import("./view.ts").ValueQuery)
   const order = `${col} ${q.dir === "asc" ? "asc" : "desc"} nulls last, rank asc`;
   const [c] = (await sql.query(`select count(*)::int as n from value_rows ${w}`, args)) as Array<{ n: number }>;
   const rows = (await sql.query(`select row from value_rows ${w} order by ${order} limit ${q.limit} offset ${q.offset}`, args)) as Array<{ row: unknown }>;
-  return { meta, total: Number(c?.n ?? 0), rows: rows.map((r) => asJson<ValueListRow>(r.row)) };
+  return { meta, total: Number(c?.n ?? 0), rows: rows.map((r) => asJson<ValueListRow>(r.row)), test: await testState(sql) };
 }
 
-export type ValueFor = { symbol: string; meta: ValueViewMeta | null; row: ValueListRow | null; why: string | null; of: number; verdict: import("./view.ts").Verdict };
+export type ValueFor = { symbol: string; meta: ValueViewMeta | null; row: ValueListRow | null; why: string | null; of: number; verdict: import("./view.ts").Verdict; test: ValueTest | null };
 /** One stock's row for its page's Value block, or why it is not on the list. */
 export async function loadValueFor(sql: Sql, symbolIn: string): Promise<ValueFor> {
   const symbol = String(symbolIn ?? "").trim().toUpperCase().replace(/[/. ]/g, "-").slice(0, 20);
@@ -362,12 +371,12 @@ export async function loadValueFor(sql: Sql, symbolIn: string): Promise<ValueFor
   const [r] = await sql<{ row: unknown }>`select row from value_rows where symbol = ${symbol}`.catch(() => []);
   if (r) {
     const row = asJson<ValueListRow>(r.row);
-    return { symbol, meta, row, why: null, of: meta?.ranked ?? 0, verdict: row.verdict };
+    return { symbol, meta, row, why: null, of: meta?.ranked ?? 0, verdict: row.verdict, test: await testState(sql) };
   }
   const [w] = await sql<{ why: string | null }>`select value->'why'->>${symbol}::text as why from kv where key = ${WHY_KEY}`.catch(() => []);
   const why = w?.why ?? (meta ? "not on the site's stock lists with a stored close" : "the list has not been built yet");
   const { verdictMissing } = await import("./view.ts");
-  return { symbol, meta, row: null, why, of: meta?.ranked ?? 0, verdict: verdictMissing(why) };
+  return { symbol, meta, row: null, why, of: meta?.ranked ?? 0, verdict: verdictMissing(why), test: await testState(sql) };
 }
 
 export { VALUE_ID, HORIZON };
