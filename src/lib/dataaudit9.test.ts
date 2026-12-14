@@ -129,3 +129,22 @@ test("L1: collector p90 of ten runs is the ninth, not the slowest; the median of
   assert.equal(collectorStats([{ ms: 1000, ok: true, note: "done" }, { ms: 2000, ok: true, note: "done" }]).runMs.median, 1500);
   assert.equal(collectorStats([{ ms: 7000, ok: true, note: "done" }]).runMs.p90, 7000);
 });
+
+// ---------------------------------------------------------------- V1: validity rules where a store had none
+import { DATASETS } from "./data-status/registry.ts";
+
+test("V1: stores that had no validity rule now carry one (impossible values, future dates, upside-down bands)", () => {
+  const want = ["marketstack-history", "insider-trades", "short-interest-history", "congress", "senate", "dividend-marks", "bet-marks", "filing-reactions"];
+  for (const id of want) {
+    const d = DATASETS.find((x) => x.id === id);
+    assert.ok(d, id);
+    assert.ok((d.validity ?? []).length > 0, `${id} has a validity rule`);
+    for (const v of d.validity ?? []) assert.match(v.sql, /^select count\(\*\)::int as bad from /, `${id}/${v.id}`);
+  }
+  // The big tables are read through their leading key or an index, never end to end.
+  const sql = (id: string) => (DATASETS.find((x) => x.id === id)?.validity ?? []).map((v) => v.sql).join(" ");
+  assert.match(sql("bet-marks"), /closes_at > now\(\)/);
+  assert.match(sql("short-interest-history"), /settle_date > current_date - 60/);
+  assert.match(sql("congress"), /filing_date > current_date - 90/);
+  assert.match(sql("dividend-marks"), /month = \(select max\(month\)/);
+});
