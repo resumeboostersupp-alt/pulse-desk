@@ -31,7 +31,7 @@ import { TEAMS } from "./teams.ts";
 import { balanceOf, stanceOf, stanceReliable, type Stance, type StanceBalance } from "./stance.ts";
 
 export const TONE_VERSION = 1;
-export const READ_RULE = Object.freeze({ days: 14, olderDays: 60, show: 5, fold: 15, perOutlet: 2, spikeMin: 3, spikeTimes: 3, toneMin: 2 });
+export const READ_RULE = Object.freeze({ days: 14, longDays: 30, longIfCloseDays: 30, olderDays: 60, show: 5, fold: 15, perOutlet: 2, spikeMin: 3, spikeTimes: 3, toneMin: 2 });
 
 export type Article = { id: string; title: string; outlet: string; source: string; url: string; /** ISO time the feed gave, else when the site first saw it. */ at: string; /** True for a licensed feed the site may read but not show: matched and counted, never listed. */ hidden?: boolean };
 
@@ -78,6 +78,11 @@ export type MediaRead = {
   n1: number;
   n7: number;
   n14: number;
+  /** betsmedia4: the window the reading counts (14 days; 30 for a question closing more than 30 days out) and the stories in it. */
+  windowDays?: number;
+  nWindow?: number;
+  /** ISO time of the newest counted story. */
+  newest?: string | null;
   outlets: number;
   usual: number | null;
   spike: boolean;
@@ -214,7 +219,10 @@ export function readMedia(e: EventIn, articles: readonly Article[], now: number,
     return { ...r, background, summary: r.state === "coverage" ? r.summary : `${r.summary}${tail}` };
   };
   if (p.none) return withBackground({ ...empty, state: "not-news", why: p.none, summary: `No news is matched to this bet: it is ${p.none}.` });
-  let stories = candidates(p, e, articles, now, READ_RULE.days);
+  // A slow question (closing more than 30 days out) is read over 30 days (betsmedia4); n1, n7 and n14 keep their meaning.
+  const closeMs = e.closesAt ? Date.parse(e.closesAt) : NaN;
+  const win = Number.isFinite(closeMs) && closeMs - now > READ_RULE.longIfCloseDays * 86400_000 ? READ_RULE.longDays : READ_RULE.days;
+  let stories = candidates(p, e, articles, now, win);
   // Tier 3 only when nothing better exists.
   if (stories.some((s) => s.tier < 3)) stories = stories.filter((s) => s.tier < 3);
   if (!stories.length) {
@@ -228,7 +236,8 @@ export function readMedia(e: EventIn, articles: readonly Article[], now: number,
   const within = (d: number) => stories.filter((s) => now - s.ms <= d * DAY).length;
   const n1 = within(1);
   const n7 = within(7);
-  const n14 = stories.length;
+  const n14 = within(14);
+  const nWindow = stories.length;
   const usual = (n14 - n1) / 13;
   const spike = n1 >= READ_RULE.spikeMin && n1 >= READ_RULE.spikeTimes * usual;
   const prior = n14 - n7;
@@ -280,8 +289,8 @@ export function readMedia(e: EventIn, articles: readonly Article[], now: number,
   const head = spike ? "Coverage spiked" : trend === "rising" ? "Coverage is rising" : trend === "falling" ? "Coverage is fading" : trend === "quiet" ? "Light coverage" : "Coverage is steady";
   const toneText = tone.length ? `; tone ${tone.map((t) => `toward ${t.label} ${t.word}`).join(", ")}` : "; too few headlines to read a tone";
   const hiddenText = hiddenStories ? ` ${plural(hiddenStories, "of them is", "of them are")} from a licensed feed this site may read but not show.` : "";
-  const summary = `${head}: ${plural(n7, "story", "stories")} in 7 days (${n1} in the last day, ${n14} in 14) from ${plural(outlets, "outlet")}${top && top[1] * 2 > n14 ? `, mostly ${FACT_WORD[top[0]]}` : ""}${toneText}.${hiddenText}`;
-  const read: MediaRead = { v: 1, at, state: "coverage", why: null, kind: p.kind, n1, n7, n14, outlets, usual: Math.round(usual * 100) / 100, spike, trend, tone, shown: shown.map(strip), more: rest.slice(0, READ_RULE.fold).map(strip), tiers, summary, lastDay: stories.filter((s) => now - s.ms <= DAY).map((s) => s.ms).sort((a, b) => a - b), ...(hiddenStories ? { hiddenStories } : {}), stance };
+  const summary = `${head}: ${plural(n7, "story", "stories")} in 7 days (${n1} in the last day, ${n14} in 14${win > 14 ? `, ${nWindow} in ${win}` : ""}) from ${plural(outlets, "outlet")}${top && top[1] * 2 > n14 ? `, mostly ${FACT_WORD[top[0]]}` : ""}${toneText}.${hiddenText}`;
+  const read: MediaRead = { v: 1, at, state: "coverage", why: null, kind: p.kind, n1, n7, n14, windowDays: win, nWindow, newest: new Date(Math.max(...stories.map((x) => x.ms))).toISOString(), outlets, usual: Math.round(usual * 100) / 100, spike, trend, tone, shown: shown.map(strip), more: rest.slice(0, READ_RULE.fold).map(strip), tiers, summary, lastDay: stories.filter((s) => now - s.ms <= DAY).map((s) => s.ms).sort((a, b) => a - b), ...(hiddenStories ? { hiddenStories } : {}), stance };
   // Every on-question story counts as used, shown or folded, so none comes back as background.
   return withBackground(read, stories);
 }

@@ -1,0 +1,1779 @@
+{
+ "about": "betsmedia4 (2026-12-14): every (event, headline) pair that matcher version 4 shows and version 3 did not, over the headlines the deployed cards listed or kept as background on 2026-12-14 00:20 UTC (484 headlines, 3,971 open events), one pair per headline and event family. Labelled by one person (the builder): relevant 1 when the headline is about the question or a direct input to it (the game, the race, the figure) and good enough to show; 0 otherwise. Labelled after a first version was drawn and while the rules were adjusted on the same pairs, so the figure is IN SAMPLE and flatters version 4; the out-of-sample check is the nightly review sample (bet_media_log). Headline, outlet and time only; the crawl kept no link.",
+ "readAt": "2026-12-14T00:19:53.854Z",
+ "cards": [
+  {
+   "key": "kalshi|KXCPI-26DEC",
+   "eventId": "KXCPI-26DEC",
+   "title": "CPI in December (In Dec 2026)",
+   "subject": "Economy",
+   "closesAt": "2027-01-13T13:29:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Above -0.2%"
+    },
+    {
+     "id": "1",
+     "label": "Above 0.0%"
+    },
+    {
+     "id": "2",
+     "label": "Above -0.1%"
+    },
+    {
+     "id": "3",
+     "label": "Above -0.3%"
+    },
+    {
+     "id": "4",
+     "label": "Above 0.2%"
+    },
+    {
+     "id": "5",
+     "label": "Above 0.7%"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXCPICORE-26DEC",
+   "eventId": "KXCPICORE-26DEC",
+   "title": "Core CPI in December (In Dec 2026)",
+   "subject": "Economy",
+   "closesAt": "2027-01-13T13:25:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Above 0.0%"
+    },
+    {
+     "id": "1",
+     "label": "Above 0.1%"
+    },
+    {
+     "id": "2",
+     "label": "Above 0.2%"
+    },
+    {
+     "id": "3",
+     "label": "Above 0.8%"
+    },
+    {
+     "id": "4",
+     "label": "Above 0.3%"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXCPICOREYOY-26DEC",
+   "eventId": "KXCPICOREYOY-26DEC",
+   "title": "Core CPI YoY in December (Dec 2026)",
+   "subject": "Economy",
+   "closesAt": "2027-01-13T13:25:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Above 2.3%"
+    },
+    {
+     "id": "1",
+     "label": "Above 2.8%"
+    },
+    {
+     "id": "2",
+     "label": "Above 2.9%"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXCPINDEX-27JAN13",
+   "eventId": "KXCPINDEX-27JAN13",
+   "title": "CPI-U index in December (December 2026)",
+   "subject": "Economy",
+   "closesAt": "2027-01-13T13:29:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Above 335.000"
+    },
+    {
+     "id": "1",
+     "label": "Above 334.800"
+    },
+    {
+     "id": "2",
+     "label": "Above 335.100"
+    },
+    {
+     "id": "3",
+     "label": "Above 335.200"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXCPIYOY-26DEC",
+   "eventId": "KXCPIYOY-26DEC",
+   "title": "CPI YoY in December (In Dec 2026)",
+   "subject": "Economy",
+   "closesAt": "2027-01-13T13:29:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Above 3.1%"
+    },
+    {
+     "id": "1",
+     "label": "Above 3.0%"
+    },
+    {
+     "id": "2",
+     "label": "Above 3.4%"
+    },
+    {
+     "id": "3",
+     "label": "Above 3.2%"
+    },
+    {
+     "id": "4",
+     "label": "Above 3.3%"
+    },
+    {
+     "id": "5",
+     "label": "Above 3.5%"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXCRWDEPS-27Q4",
+   "eventId": "KXCRWDEPS-27Q4",
+   "title": "CrowdStrike diluted EPS in Q4 2027 (Diluted EPS in Q4 2027)",
+   "subject": "Economy",
+   "closesAt": "2027-04-30T14:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Above -$0.03"
+    },
+    {
+     "id": "1",
+     "label": "Above -$0.01"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXEPLLAST-27",
+   "eventId": "KXEPLLAST-27",
+   "title": "EPL Last Place Finisher (Last Place 2026-27 Season)",
+   "subject": "Sports",
+   "closesAt": "2027-06-14T02:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Crystal Palace"
+    },
+    {
+     "id": "1",
+     "label": "Manchester United"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXEPLRELEGATION-27",
+   "eventId": "KXEPLRELEGATION-27",
+   "title": "EPL Relegation (2026-27)",
+   "subject": "Sports",
+   "closesAt": "2027-06-21T21:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Manchester City"
+    },
+    {
+     "id": "1",
+     "label": "Manchester United"
+    },
+    {
+     "id": "2",
+     "label": "Crystal Palace"
+    },
+    {
+     "id": "3",
+     "label": "Hull City"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXIPL-27",
+   "eventId": "KXIPL-27",
+   "title": "2027 IPL Champion (2027 Season)",
+   "subject": "Sports",
+   "closesAt": "2027-06-20T14:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Kolkata Knight Riders"
+    },
+    {
+     "id": "1",
+     "label": "Lucknow Super Giants"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXMARMADROUND-27F4",
+   "eventId": "KXMARMADROUND-27F4",
+   "title": "Men's Semifinals Qualifiers (2027 Semifinals)",
+   "subject": "Sports",
+   "closesAt": "2027-05-02T14:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Illinois"
+    },
+    {
+     "id": "1",
+     "label": "Houston"
+    },
+    {
+     "id": "2",
+     "label": "Indiana"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXMARMADROUND-27R16",
+   "eventId": "KXMARMADROUND-27R16",
+   "title": "Men's Round of 16 Qualifiers (2027 Round of 16)",
+   "subject": "Sports",
+   "closesAt": "2027-05-02T14:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Texas"
+    },
+    {
+     "id": "1",
+     "label": "BYU"
+    },
+    {
+     "id": "2",
+     "label": "Alabama"
+    },
+    {
+     "id": "3",
+     "label": "TCU"
+    },
+    {
+     "id": "4",
+     "label": "Kentucky"
+    },
+    {
+     "id": "5",
+     "label": "Notre Dame"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXMARMADROUND-27R32",
+   "eventId": "KXMARMADROUND-27R32",
+   "title": "Men's Round of 32 Qualifiers (2027 Round of 32)",
+   "subject": "Sports",
+   "closesAt": "2027-05-02T14:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "USC"
+    },
+    {
+     "id": "1",
+     "label": "Indiana"
+    },
+    {
+     "id": "2",
+     "label": "Marquette"
+    },
+    {
+     "id": "3",
+     "label": "Tennessee"
+    },
+    {
+     "id": "4",
+     "label": "San Diego St."
+    },
+    {
+     "id": "5",
+     "label": "High Point"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXMLB-27",
+   "eventId": "KXMLB-27",
+   "title": "2027 Pro Baseball Champion (2027)",
+   "subject": "Sports",
+   "closesAt": "2029-10-31T04:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Los Angeles D"
+    },
+    {
+     "id": "1",
+     "label": "Milwaukee"
+    },
+    {
+     "id": "2",
+     "label": "New York Y"
+    },
+    {
+     "id": "3",
+     "label": "Boston"
+    },
+    {
+     "id": "4",
+     "label": "Minnesota"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNBACOY-27",
+   "eventId": "KXNBACOY-27",
+   "title": "Pro Basketball Coach of the Year Winner (2026-27 season)",
+   "subject": "Sports",
+   "closesAt": "2027-08-02T14:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Chris Finch"
+    },
+    {
+     "id": "1",
+     "label": "Ime Udoka"
+    },
+    {
+     "id": "2",
+     "label": "Erik Spoelstra"
+    },
+    {
+     "id": "3",
+     "label": "JJ Redick"
+    },
+    {
+     "id": "4",
+     "label": "J.B. Bickerstaff"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNCAAF-27",
+   "eventId": "KXNCAAF-27",
+   "title": "College Football National Championship Winner (2026-27)",
+   "subject": "Sports",
+   "closesAt": "2027-02-23T04:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Georgia"
+    },
+    {
+     "id": "1",
+     "label": "Notre Dame"
+    },
+    {
+     "id": "2",
+     "label": "Texas"
+    },
+    {
+     "id": "3",
+     "label": "Miami (FL)"
+    },
+    {
+     "id": "4",
+     "label": "Utah"
+    },
+    {
+     "id": "5",
+     "label": "Wake Forest"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNCAAFFINALIST-27",
+   "eventId": "KXNCAAFFINALIST-27",
+   "title": "College Football National Championship Qualifiers (2026-27)",
+   "subject": "Sports",
+   "closesAt": "2027-01-25T15:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Georgia"
+    },
+    {
+     "id": "1",
+     "label": "Notre Dame"
+    },
+    {
+     "id": "2",
+     "label": "Tennessee"
+    },
+    {
+     "id": "3",
+     "label": "Texas"
+    },
+    {
+     "id": "4",
+     "label": "Utah"
+    },
+    {
+     "id": "5",
+     "label": "Indiana"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNCAAFQF-27",
+   "eventId": "KXNCAAFQF-27",
+   "title": "College Football Playoff Quarterfinals Qualifiers (2026-27)",
+   "subject": "Sports",
+   "closesAt": "2027-01-31T15:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "BYU"
+    },
+    {
+     "id": "1",
+     "label": "Texas Tech"
+    },
+    {
+     "id": "2",
+     "label": "Indiana"
+    },
+    {
+     "id": "3",
+     "label": "Iowa"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNCAAFSF-27",
+   "eventId": "KXNCAAFSF-27",
+   "title": "College Football Playoff Semifinals Qualifiers (2026-27)",
+   "subject": "Sports",
+   "closesAt": "2027-02-07T15:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Texas"
+    },
+    {
+     "id": "1",
+     "label": "Utah"
+    },
+    {
+     "id": "2",
+     "label": "Tennessee"
+    },
+    {
+     "id": "3",
+     "label": "Miami (FL)"
+    },
+    {
+     "id": "4",
+     "label": "Notre Dame"
+    },
+    {
+     "id": "5",
+     "label": "Wake Forest"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNCAAMBBIG10-27",
+   "eventId": "KXNCAAMBBIG10-27",
+   "title": "Big Ten Men's Conference Tournament Champion (2027 Men's Big Ten Tournament)",
+   "subject": "Sports",
+   "closesAt": "2027-03-28T22:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Illinois"
+    },
+    {
+     "id": "1",
+     "label": "Indiana"
+    },
+    {
+     "id": "2",
+     "label": "Nebraska"
+    },
+    {
+     "id": "3",
+     "label": "Minnesota"
+    },
+    {
+     "id": "4",
+     "label": "Northwestern"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNCAAMBSEC-27",
+   "eventId": "KXNCAAMBSEC-27",
+   "title": "SEC Men's Conference Tournament Champion (2027 Men's SEC Tournament)",
+   "subject": "Sports",
+   "closesAt": "2027-03-28T22:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Florida"
+    },
+    {
+     "id": "1",
+     "label": "Vanderbilt"
+    },
+    {
+     "id": "2",
+     "label": "LSU"
+    },
+    {
+     "id": "3",
+     "label": "Alabama"
+    },
+    {
+     "id": "4",
+     "label": "Kentucky"
+    },
+    {
+     "id": "5",
+     "label": "Arkansas"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNCAAWV-26",
+   "eventId": "KXNCAAWV-26",
+   "title": "Division I Women's Volleyball Champion (2026 season)",
+   "subject": "Sports",
+   "closesAt": "2027-01-07T15:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Nebraska"
+    },
+    {
+     "id": "1",
+     "label": "Pittsburgh"
+    },
+    {
+     "id": "2",
+     "label": "Wisconsin"
+    },
+    {
+     "id": "3",
+     "label": "Louisville"
+    },
+    {
+     "id": "4",
+     "label": "Penn State"
+    },
+    {
+     "id": "5",
+     "label": "Kentucky"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNFL1HTD-26DEC13ATLCLE",
+   "eventId": "KXNFL1HTD-26DEC13ATLCLE",
+   "title": "Atlanta vs Cleveland: 1st Half Touchdowns (ATL vs CLE (Dec 13))",
+   "subject": "Sports",
+   "closesAt": "2026-12-15T18:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Raheim Sanders: 1+"
+    },
+    {
+     "id": "1",
+     "label": "Drake London: 1+"
+    },
+    {
+     "id": "2",
+     "label": "Shedeur Sanders: 1+"
+    },
+    {
+     "id": "3",
+     "label": "Bijan Robinson: 1+"
+    },
+    {
+     "id": "4",
+     "label": "Zachariah Branch: 1+"
+    },
+    {
+     "id": "5",
+     "label": "Harold Fannin Jr.: 1+"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNFL1HTD-26DEC13CHIMIA",
+   "eventId": "KXNFL1HTD-26DEC13CHIMIA",
+   "title": "Chicago vs Miami: 1st Half Touchdowns (CHI vs MIA (Dec 13))",
+   "subject": "Sports",
+   "closesAt": "2026-12-15T18:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Kyle Monangai: 1+"
+    },
+    {
+     "id": "1",
+     "label": "Jaylen Wright: 1+"
+    },
+    {
+     "id": "2",
+     "label": "Kalif Raymond: 1+"
+    },
+    {
+     "id": "3",
+     "label": "Caleb Williams: 1+"
+    },
+    {
+     "id": "4",
+     "label": "Zavion Thomas: 1+"
+    },
+    {
+     "id": "5",
+     "label": "Rome Odunze: 1+"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNFL1HTD-26DEC13DENNYJ",
+   "eventId": "KXNFL1HTD-26DEC13DENNYJ",
+   "title": "Denver vs New York J: 1st Half Touchdowns (DEN vs NYJ (Dec 13))",
+   "subject": "Sports",
+   "closesAt": "2026-12-15T18:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Pat Bryant: 1+"
+    },
+    {
+     "id": "1",
+     "label": "Jonah Coleman: 1+"
+    },
+    {
+     "id": "2",
+     "label": "RJ Harvey: 1+"
+    },
+    {
+     "id": "3",
+     "label": "Bo Nix: 1+"
+    },
+    {
+     "id": "4",
+     "label": "Courtland Sutton: 1+"
+    },
+    {
+     "id": "5",
+     "label": "Omar Cooper Jr.: 1+"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNFL1HTD-26DEC13HOUWAS",
+   "eventId": "KXNFL1HTD-26DEC13HOUWAS",
+   "title": "Houston vs Washington: 1st Half Touchdowns (HOU vs WAS (Dec 13))",
+   "subject": "Sports",
+   "closesAt": "2026-12-15T18:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Xavier Hutchinson: 1+"
+    },
+    {
+     "id": "1",
+     "label": "Nico Collins: 1+"
+    },
+    {
+     "id": "2",
+     "label": "Emari Demercado: 1+"
+    },
+    {
+     "id": "3",
+     "label": "Jacory Croskey-Merritt: 1+"
+    },
+    {
+     "id": "4",
+     "label": "Marlin Klein: 1+"
+    },
+    {
+     "id": "5",
+     "label": "Woody Marks: 1+"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNFL1SEED-NFC26",
+   "eventId": "KXNFL1SEED-NFC26",
+   "title": "Pro Football: NFC #1 Seed (26 - NFC)",
+   "subject": "Sports",
+   "closesAt": "2027-01-18T15:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "San Francisco"
+    },
+    {
+     "id": "1",
+     "label": "Chicago"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNFLDRAFT1ST-27",
+   "eventId": "KXNFLDRAFT1ST-27",
+   "title": "Team to make the 1st Overall Pick in the 2027 Pro Football Draft (2027 Pro Football Draft)",
+   "subject": "Sports",
+   "closesAt": "2027-05-15T14:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Miami"
+    },
+    {
+     "id": "1",
+     "label": "Los Angeles C"
+    },
+    {
+     "id": "2",
+     "label": "Tennessee"
+    },
+    {
+     "id": "3",
+     "label": "New Orleans"
+    },
+    {
+     "id": "4",
+     "label": "San Francisco"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNFLDRAFTQB-27P1",
+   "eventId": "KXNFLDRAFTQB-27P1",
+   "title": "Pro Football 1st Quarterback Drafted in 2027 (1st QB 2027)",
+   "subject": "Sports",
+   "closesAt": "2027-06-07T14:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Drew Mestemaker"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNFLDRAFTTOP-27-5",
+   "eventId": "KXNFLDRAFTTOP-27-5",
+   "title": "Pro Football Players Drafted Top 5 (Top 5 2027)",
+   "subject": "Sports",
+   "closesAt": "2027-05-22T14:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Drew Mestemaker"
+    },
+    {
+     "id": "1",
+     "label": "Austin Simmons"
+    },
+    {
+     "id": "2",
+     "label": "Jeremiah Smith"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNFLGAME-26DEC13LACLV",
+   "eventId": "KXNFLGAME-26DEC13LACLV",
+   "title": "Los Angeles C vs Las Vegas (LAC vs LV (Dec 13))",
+   "subject": "Sports",
+   "closesAt": "2026-12-15T21:05:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Los Angeles C"
+    },
+    {
+     "id": "1",
+     "label": "Las Vegas"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNFLGAME-26DEC13LARSF",
+   "eventId": "KXNFLGAME-26DEC13LARSF",
+   "title": "Los Angeles R vs San Francisco (LAR vs SF (Dec 13))",
+   "subject": "Sports",
+   "closesAt": "2026-12-15T21:25:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "San Francisco"
+    },
+    {
+     "id": "1",
+     "label": "Los Angeles R"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNFLGAME-26DEC13NYGSEA",
+   "eventId": "KXNFLGAME-26DEC13NYGSEA",
+   "title": "New York G vs Seattle (NYG vs SEA (Dec 13))",
+   "subject": "Sports",
+   "closesAt": "2026-12-15T21:25:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Seattle"
+    },
+    {
+     "id": "1",
+     "label": "New York G"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNFLNFCCHAMP-27",
+   "eventId": "KXNFLNFCCHAMP-27",
+   "title": "NFC Championship Winner (2026-27)",
+   "subject": "Sports",
+   "closesAt": "2027-02-22T15:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "San Francisco"
+    },
+    {
+     "id": "1",
+     "label": "Chicago"
+    },
+    {
+     "id": "2",
+     "label": "Minnesota"
+    },
+    {
+     "id": "3",
+     "label": "Seattle"
+    },
+    {
+     "id": "4",
+     "label": "Detroit"
+    },
+    {
+     "id": "5",
+     "label": "Green Bay"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNFLNFCNORTH-27",
+   "eventId": "KXNFLNFCNORTH-27",
+   "title": "NFC North Division Winner (2026-27)",
+   "subject": "Sports",
+   "closesAt": "2027-01-25T15:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Chicago"
+    },
+    {
+     "id": "1",
+     "label": "Minnesota"
+    },
+    {
+     "id": "2",
+     "label": "Detroit"
+    },
+    {
+     "id": "3",
+     "label": "Green Bay"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNFLNFCWEST-27",
+   "eventId": "KXNFLNFCWEST-27",
+   "title": "NFC West Division Winner (2026-27)",
+   "subject": "Sports",
+   "closesAt": "2027-01-25T15:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "San Francisco"
+    },
+    {
+     "id": "1",
+     "label": "Los Angeles R"
+    },
+    {
+     "id": "2",
+     "label": "Seattle"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNFLPLAYOFF-27",
+   "eventId": "KXNFLPLAYOFF-27",
+   "title": "Pro Football Playoff Qualifiers (2026-27)",
+   "subject": "Sports",
+   "closesAt": "2027-01-25T15:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Seattle"
+    },
+    {
+     "id": "1",
+     "label": "Cleveland"
+    },
+    {
+     "id": "2",
+     "label": "Washington"
+    },
+    {
+     "id": "3",
+     "label": "Cincinnati"
+    },
+    {
+     "id": "4",
+     "label": "Los Angeles R"
+    },
+    {
+     "id": "5",
+     "label": "Carolina"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXNFLROUNDQUAL-27CONF",
+   "eventId": "KXNFLROUNDQUAL-27CONF",
+   "title": "NFL Conference Championship Qualifiers (Conference Championship (2026-27))",
+   "subject": "Sports",
+   "closesAt": "2027-02-08T15:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Chicago"
+    },
+    {
+     "id": "1",
+     "label": "Carolina"
+    },
+    {
+     "id": "2",
+     "label": "New England"
+    },
+    {
+     "id": "3",
+     "label": "Pittsburgh"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXRECORDNFLBEST-27",
+   "eventId": "KXRECORDNFLBEST-27",
+   "title": "Pro Football Best Regular Season Record (2026-27 season)",
+   "subject": "Sports",
+   "closesAt": "2027-02-22T15:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "San Francisco"
+    },
+    {
+     "id": "1",
+     "label": "Buffalo"
+    },
+    {
+     "id": "2",
+     "label": "Chicago"
+    },
+    {
+     "id": "3",
+     "label": "Minnesota"
+    },
+    {
+     "id": "4",
+     "label": "Kansas City"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXRECORDNFLWORST-27",
+   "eventId": "KXRECORDNFLWORST-27",
+   "title": "Pro Football Worst Regular Season Record? (2026-27 season)",
+   "subject": "Sports",
+   "closesAt": "2027-02-22T15:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Miami"
+    },
+    {
+     "id": "1",
+     "label": "Tennessee"
+    },
+    {
+     "id": "2",
+     "label": "Los Angeles C"
+    },
+    {
+     "id": "3",
+     "label": "Arizona"
+    },
+    {
+     "id": "4",
+     "label": "Atlanta"
+    },
+    {
+     "id": "5",
+     "label": "Baltimore"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXSB-27",
+   "eventId": "KXSB-27",
+   "title": "Pro Football Champion (2026-27)",
+   "subject": "Sports",
+   "closesAt": "2029-02-13T23:30:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "San Francisco"
+    },
+    {
+     "id": "1",
+     "label": "Buffalo"
+    },
+    {
+     "id": "2",
+     "label": "Chicago"
+    },
+    {
+     "id": "3",
+     "label": "Kansas City"
+    },
+    {
+     "id": "4",
+     "label": "Cincinnati"
+    },
+    {
+     "id": "5",
+     "label": "Jacksonville"
+    }
+   ]
+  },
+  {
+   "key": "kalshi|KXSHELTERCPI-27JAN13",
+   "eventId": "KXSHELTERCPI-27JAN13",
+   "title": "US shelter CPI for December (December 2026)",
+   "subject": "Economy",
+   "closesAt": "2027-01-13T13:29:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Above 436.2"
+    }
+   ]
+  },
+  {
+   "key": "polymarket|203716",
+   "eventId": "203716",
+   "title": "Pro Football: 2027 NFC Champion",
+   "subject": "Sports",
+   "closesAt": "2027-01-25T00:00:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "San Francisco 49ers"
+    },
+    {
+     "id": "1",
+     "label": "Los Angeles Rams"
+    },
+    {
+     "id": "2",
+     "label": "Atlanta Falcons"
+    },
+    {
+     "id": "3",
+     "label": "New Orleans Saints"
+    }
+   ]
+  },
+  {
+   "key": "polymarket|904907",
+   "eventId": "904907",
+   "title": "Premier League: Teams relegated (2026-27)",
+   "subject": "Sports",
+   "closesAt": "2027-07-01T03:59:00.000Z",
+   "outcomes": [
+    {
+     "id": "0",
+     "label": "Manchester United"
+    },
+    {
+     "id": "1",
+     "label": "Manchester City"
+    },
+    {
+     "id": "2",
+     "label": "Coventry City"
+    },
+    {
+     "id": "3",
+     "label": "Crystal Palace"
+    }
+   ]
+  }
+ ],
+ "pairs": [
+  {
+   "card": "kalshi|KXNFLGAME-26DEC13LARSF",
+   "title": "Why a 49ers win vs Rams is so crucial: Niners playoff scenarios",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T13:01:17.000Z",
+   "kind": "game",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXNFLGAME-26DEC13LARSF",
+   "title": "The 49ers won’t have to worry about stopping a top wide receiver versus the Rams",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T15:18:00.000Z",
+   "kind": "game",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXNFLGAME-26DEC13LACLV",
+   "title": "The Raiders should beat the Chargers. That’s exactly why this game matters",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T13:00:00.000Z",
+   "kind": "game",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXNFLGAME-26DEC13NYGSEA",
+   "title": "Seahawks legend Mack Strong raises 12 Flag before Giants game",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T21:50:46.000Z",
+   "kind": "game",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXNFLGAME-26DEC13NYGSEA",
+   "title": "Seahawks elevate rookie cornerback, release punter ahead of Giants game",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T22:38:56.000Z",
+   "kind": "game",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXNFLGAME-26DEC13NYGSEA",
+   "title": "Giants Week 14 injury report vs. Seahawks: Abdul Carter, Malik Nabers, Cam Skattebo all banged up",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T15:26:12.000Z",
+   "kind": "game",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXSB-27",
+   "title": "Bears 29, Dolphins 23: Bears hold onto division lead after ugly, nail-biting win",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T21:43:39.000Z",
+   "kind": "season",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXSB-27",
+   "title": "Why a 49ers win vs Rams is so crucial: Niners playoff scenarios",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T13:01:17.000Z",
+   "kind": "season",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXSB-27",
+   "title": "Bears HC Ben Johnson breaks silence on surprising Tyrique Stevenson release during playoff push",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-10T06:30:43.000Z",
+   "kind": "season",
+   "relevant": 0
+  },
+  {
+   "card": "kalshi|KXNCAAF-27",
+   "title": "Miami Hurricanes Get Telling $20 Million CFP News Before Texas Tech",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-10T05:10:14.000Z",
+   "kind": "season",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXNFLPLAYOFF-27",
+   "title": "Why a 49ers win vs Rams is so crucial: Niners playoff scenarios",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T13:01:17.000Z",
+   "kind": "season",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXNFLNFCCHAMP-27",
+   "title": "Bears 29, Dolphins 23: Bears hold onto division lead after ugly, nail-biting win",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T21:43:39.000Z",
+   "kind": "season",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXNFLNFCCHAMP-27",
+   "title": "Why a 49ers win vs Rams is so crucial: Niners playoff scenarios",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T13:01:17.000Z",
+   "kind": "season",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXNFLNFCCHAMP-27",
+   "title": "Shannon Sharpe spots Minnesota Vikings issue that'd get 'exploited' in the playoffs",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T15:15:00.000Z",
+   "kind": "season",
+   "relevant": 0
+  },
+  {
+   "card": "kalshi|KXNFLNFCCHAMP-27",
+   "title": "Bears HC Ben Johnson breaks silence on surprising Tyrique Stevenson release during playoff push",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-10T06:30:43.000Z",
+   "kind": "season",
+   "relevant": 0
+  },
+  {
+   "card": "kalshi|KXCPIYOY-26DEC",
+   "title": "Live updates: Bitcoin slips under $48,000 as traders brace for CPI after Fed hike",
+   "outlet": "CoinDesk",
+   "at": "2026-12-10T09:52:39.000Z",
+   "kind": "macro-data",
+   "relevant": 0
+  },
+  {
+   "card": "kalshi|KXCPIYOY-26DEC",
+   "title": "Bitcoin falls back to $49,000 ahead of U.S. CPI inflation report",
+   "outlet": "CoinDesk",
+   "at": "2026-12-10T04:48:57.000Z",
+   "kind": "macro-data",
+   "relevant": 0
+  },
+  {
+   "card": "kalshi|KXCPIYOY-26DEC",
+   "title": "Inflation Holds Firm at 3.7% in November, Vindicating Fed's Rate Hike",
+   "outlet": "Benzinga",
+   "at": "2026-12-10T13:46:42.000Z",
+   "kind": "macro-data",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXNCAAWV-26",
+   "title": "No. 2 Wisconsin volleyball vs. Kentucky: Live NCAA Tournament updates",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T16:15:30.000Z",
+   "kind": "season",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXNFL1SEED-NFC26",
+   "title": "Bears 29, Dolphins 23: Bears hold onto division lead after ugly, nail-biting win",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T21:43:39.000Z",
+   "kind": "season",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXNFL1SEED-NFC26",
+   "title": "Why a 49ers win vs Rams is so crucial: Niners playoff scenarios",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T13:01:17.000Z",
+   "kind": "season",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXNFL1SEED-NFC26",
+   "title": "Bears HC Ben Johnson breaks silence on surprising Tyrique Stevenson release during playoff push",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-10T06:30:43.000Z",
+   "kind": "season",
+   "relevant": 0
+  },
+  {
+   "card": "kalshi|KXNFL1HTD-26DEC13ATLCLE",
+   "title": "Final injury report for the Browns in Week 14 against the Falcons",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T14:44:42.000Z",
+   "kind": "game",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXNCAAFSF-27",
+   "title": "Miami Hurricanes Get Telling $20 Million CFP News Before Texas Tech",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-10T05:10:14.000Z",
+   "kind": "season",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXNFL1HTD-26DEC13CHIMIA",
+   "title": "Bears 29, Dolphins 23: Bears hold onto division lead after ugly, nail-biting win",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T21:43:39.000Z",
+   "kind": "game",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXNFL1HTD-26DEC13CHIMIA",
+   "title": "Is D’Andre Swift playing today? Bears vs. Dolphins Week 14 injury report",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T14:41:35.000Z",
+   "kind": "game",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXEPLRELEGATION-27",
+   "title": "Man Utd's relegation fears deepen with Palace defeat",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T21:43:48.000Z",
+   "kind": "season",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXCPICOREYOY-26DEC",
+   "title": "Live updates: Bitcoin slips under $48,000 as traders brace for CPI after Fed hike",
+   "outlet": "CoinDesk",
+   "at": "2026-12-10T09:52:39.000Z",
+   "kind": "macro-data",
+   "relevant": 0
+  },
+  {
+   "card": "kalshi|KXCPICOREYOY-26DEC",
+   "title": "Bitcoin falls back to $49,000 ahead of U.S. CPI inflation report",
+   "outlet": "CoinDesk",
+   "at": "2026-12-10T04:48:57.000Z",
+   "kind": "macro-data",
+   "relevant": 0
+  },
+  {
+   "card": "kalshi|KXCPICOREYOY-26DEC",
+   "title": "Inflation Holds Firm at 3.7% in November, Vindicating Fed's Rate Hike",
+   "outlet": "Benzinga",
+   "at": "2026-12-10T13:46:42.000Z",
+   "kind": "macro-data",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXNCAAFFINALIST-27",
+   "title": "Indiana's CFP opener at BYU comes with a painful reminder for Josh Hoover",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T14:49:26.000Z",
+   "kind": "season",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXNCAAFFINALIST-27",
+   "title": "Miami Hurricanes Get Telling $20 Million CFP News Before Texas Tech",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-10T05:10:14.000Z",
+   "kind": "season",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXNFLNFCNORTH-27",
+   "title": "Bears 29, Dolphins 23: Bears hold onto division lead after ugly, nail-biting win",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T21:43:39.000Z",
+   "kind": "season",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXNFLNFCNORTH-27",
+   "title": "Shannon Sharpe spots Minnesota Vikings issue that'd get 'exploited' in the playoffs",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T15:15:00.000Z",
+   "kind": "season",
+   "relevant": 0
+  },
+  {
+   "card": "kalshi|KXNFLNFCNORTH-27",
+   "title": "Bears HC Ben Johnson breaks silence on surprising Tyrique Stevenson release during playoff push",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-10T06:30:43.000Z",
+   "kind": "season",
+   "relevant": 0
+  },
+  {
+   "card": "kalshi|KXNFLNFCWEST-27",
+   "title": "Why a 49ers win vs Rams is so crucial: Niners playoff scenarios",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T13:01:17.000Z",
+   "kind": "season",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXNFL1HTD-26DEC13DENNYJ",
+   "title": "Jets vs. Broncos: Final injury reports for both teams",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T12:45:33.000Z",
+   "kind": "game",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXRECORDNFLWORST-27",
+   "title": "Bears 29, Dolphins 23: Bears hold onto division lead after ugly, nail-biting win",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T21:43:39.000Z",
+   "kind": "season",
+   "relevant": 0
+  },
+  {
+   "card": "kalshi|KXCPICORE-26DEC",
+   "title": "Live updates: Bitcoin slips under $48,000 as traders brace for CPI after Fed hike",
+   "outlet": "CoinDesk",
+   "at": "2026-12-10T09:52:39.000Z",
+   "kind": "macro-data",
+   "relevant": 0
+  },
+  {
+   "card": "kalshi|KXCPICORE-26DEC",
+   "title": "Bitcoin falls back to $49,000 ahead of U.S. CPI inflation report",
+   "outlet": "CoinDesk",
+   "at": "2026-12-10T04:48:57.000Z",
+   "kind": "macro-data",
+   "relevant": 0
+  },
+  {
+   "card": "kalshi|KXCPICORE-26DEC",
+   "title": "Inflation Holds Firm at 3.7% in November, Vindicating Fed's Rate Hike",
+   "outlet": "Benzinga",
+   "at": "2026-12-10T13:46:42.000Z",
+   "kind": "macro-data",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXMARMADROUND-27R32",
+   "title": "Indiana's CFP opener at BYU comes with a painful reminder for Josh Hoover",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T14:49:26.000Z",
+   "kind": "season",
+   "relevant": 0
+  },
+  {
+   "card": "kalshi|KXNCAAFQF-27",
+   "title": "Indiana's CFP opener at BYU comes with a painful reminder for Josh Hoover",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T14:49:26.000Z",
+   "kind": "season",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXNCAAFQF-27",
+   "title": "Miami Hurricanes Get Telling $20 Million CFP News Before Texas Tech",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-10T05:10:14.000Z",
+   "kind": "season",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXRECORDNFLBEST-27",
+   "title": "Bears 29, Dolphins 23: Bears hold onto division lead after ugly, nail-biting win",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T21:43:39.000Z",
+   "kind": "season",
+   "relevant": 0
+  },
+  {
+   "card": "kalshi|KXRECORDNFLBEST-27",
+   "title": "Why a 49ers win vs Rams is so crucial: Niners playoff scenarios",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T13:01:17.000Z",
+   "kind": "season",
+   "relevant": 0
+  },
+  {
+   "card": "kalshi|KXRECORDNFLBEST-27",
+   "title": "Shannon Sharpe spots Minnesota Vikings issue that'd get 'exploited' in the playoffs",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T15:15:00.000Z",
+   "kind": "season",
+   "relevant": 0
+  },
+  {
+   "card": "kalshi|KXRECORDNFLBEST-27",
+   "title": "Bears HC Ben Johnson breaks silence on surprising Tyrique Stevenson release during playoff push",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-10T06:30:43.000Z",
+   "kind": "season",
+   "relevant": 0
+  },
+  {
+   "card": "kalshi|KXCPI-26DEC",
+   "title": "Live updates: Bitcoin slips under $48,000 as traders brace for CPI after Fed hike",
+   "outlet": "CoinDesk",
+   "at": "2026-12-10T09:52:39.000Z",
+   "kind": "macro-data",
+   "relevant": 0
+  },
+  {
+   "card": "kalshi|KXCPI-26DEC",
+   "title": "Bitcoin falls back to $49,000 ahead of U.S. CPI inflation report",
+   "outlet": "CoinDesk",
+   "at": "2026-12-10T04:48:57.000Z",
+   "kind": "macro-data",
+   "relevant": 0
+  },
+  {
+   "card": "kalshi|KXCPI-26DEC",
+   "title": "Inflation Holds Firm at 3.7% in November, Vindicating Fed's Rate Hike",
+   "outlet": "Benzinga",
+   "at": "2026-12-10T13:46:42.000Z",
+   "kind": "macro-data",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXNCAAMBBIG10-27",
+   "title": "Indiana's CFP opener at BYU comes with a painful reminder for Josh Hoover",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T14:49:26.000Z",
+   "kind": "season",
+   "relevant": 0
+  },
+  {
+   "card": "kalshi|KXNFLDRAFTQB-27P1",
+   "title": "Potential No. 1 pick Drew Mestemaker declares for 2027 NFL Draft — and Jets could be in play",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T14:09:54.000Z",
+   "kind": "season",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXMARMADROUND-27F4",
+   "title": "Indiana's CFP opener at BYU comes with a painful reminder for Josh Hoover",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T14:49:26.000Z",
+   "kind": "season",
+   "relevant": 0
+  },
+  {
+   "card": "kalshi|KXCRWDEPS-27Q4",
+   "title": "Investors are missing the bigger picture in CrowdStrike's deal to buy Zscaler",
+   "outlet": "CNBC",
+   "at": "2026-11-23T20:26:39.000Z",
+   "kind": "company-results",
+   "relevant": 0
+  },
+  {
+   "card": "kalshi|KXCPINDEX-27JAN13",
+   "title": "Live updates: Bitcoin slips under $48,000 as traders brace for CPI after Fed hike",
+   "outlet": "CoinDesk",
+   "at": "2026-12-10T09:52:39.000Z",
+   "kind": "macro-data",
+   "relevant": 0
+  },
+  {
+   "card": "kalshi|KXCPINDEX-27JAN13",
+   "title": "Bitcoin falls back to $49,000 ahead of U.S. CPI inflation report",
+   "outlet": "CoinDesk",
+   "at": "2026-12-10T04:48:57.000Z",
+   "kind": "macro-data",
+   "relevant": 0
+  },
+  {
+   "card": "kalshi|KXCPINDEX-27JAN13",
+   "title": "Inflation Holds Firm at 3.7% in November, Vindicating Fed's Rate Hike",
+   "outlet": "Benzinga",
+   "at": "2026-12-10T13:46:42.000Z",
+   "kind": "macro-data",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXNFL1HTD-26DEC13HOUWAS",
+   "title": "Everything Texans OC Nick Caley said ahead of Week 14 vs Commanders",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T18:14:40.000Z",
+   "kind": "game",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXNBACOY-27",
+   "title": "Timberwolves' win over Suns shows why Chris Finch should be leading Coach of The Year race",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T17:50:06.000Z",
+   "kind": "season",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXNFLDRAFTTOP-27-5",
+   "title": "Potential No. 1 pick Drew Mestemaker declares for 2027 NFL Draft — and Jets could be in play",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-12T14:09:54.000Z",
+   "kind": "season",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXNFLDRAFT1ST-27",
+   "title": "7-Round 2027 NFL Mock Draft: Dolphins, Jets, Saints Take QBs in Top 5, While Arch Manning Slides to Round 2",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T13:00:04.000Z",
+   "kind": "season",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXNFLDRAFT1ST-27",
+   "title": "Saints got surprise help in 2027 NFL Draft order, now picking top-4",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T21:42:43.000Z",
+   "kind": "season",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXNCAAMBSEC-27",
+   "title": "No. 2 Wisconsin volleyball vs. Kentucky: Live NCAA Tournament updates",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T16:15:30.000Z",
+   "kind": "season",
+   "relevant": 0
+  },
+  {
+   "card": "kalshi|KXMARMADROUND-27R16",
+   "title": "No. 2 Wisconsin volleyball vs. Kentucky: Live NCAA Tournament updates",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T16:15:30.000Z",
+   "kind": "season",
+   "relevant": 0
+  },
+  {
+   "card": "kalshi|KXMARMADROUND-27R16",
+   "title": "Indiana's CFP opener at BYU comes with a painful reminder for Josh Hoover",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T14:49:26.000Z",
+   "kind": "season",
+   "relevant": 0
+  },
+  {
+   "card": "kalshi|KXMARMADROUND-27R16",
+   "title": "Miami Hurricanes Get Telling $20 Million CFP News Before Texas Tech",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-10T05:10:14.000Z",
+   "kind": "season",
+   "relevant": 0
+  },
+  {
+   "card": "kalshi|KXMLB-27",
+   "title": "Visitors spent $40 million during Brewers World Series run, report says",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T19:08:22.000Z",
+   "kind": "season",
+   "relevant": 0
+  },
+  {
+   "card": "kalshi|KXNFLROUNDQUAL-27CONF",
+   "title": "Bears 29, Dolphins 23: Bears hold onto division lead after ugly, nail-biting win",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T21:43:39.000Z",
+   "kind": "season",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXNFLROUNDQUAL-27CONF",
+   "title": "Bears HC Ben Johnson breaks silence on surprising Tyrique Stevenson release during playoff push",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-10T06:30:43.000Z",
+   "kind": "season",
+   "relevant": 0
+  },
+  {
+   "card": "kalshi|KXSHELTERCPI-27JAN13",
+   "title": "Live updates: Bitcoin slips under $48,000 as traders brace for CPI after Fed hike",
+   "outlet": "CoinDesk",
+   "at": "2026-12-10T09:52:39.000Z",
+   "kind": "macro-data",
+   "relevant": 0
+  },
+  {
+   "card": "kalshi|KXSHELTERCPI-27JAN13",
+   "title": "Bitcoin falls back to $49,000 ahead of U.S. CPI inflation report",
+   "outlet": "CoinDesk",
+   "at": "2026-12-10T04:48:57.000Z",
+   "kind": "macro-data",
+   "relevant": 0
+  },
+  {
+   "card": "kalshi|KXSHELTERCPI-27JAN13",
+   "title": "Inflation Holds Firm at 3.7% in November, Vindicating Fed's Rate Hike",
+   "outlet": "Benzinga",
+   "at": "2026-12-10T13:46:42.000Z",
+   "kind": "macro-data",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXEPLLAST-27",
+   "title": "Man Utd's relegation fears deepen with Palace defeat",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T21:43:48.000Z",
+   "kind": "season",
+   "relevant": 1
+  },
+  {
+   "card": "kalshi|KXIPL-27",
+   "title": "ILT20: Dubai Capitals pull off last-ball heist against Gulf Giants, need one more win to enter playoffs",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-11T08:17:00.000Z",
+   "kind": "season",
+   "relevant": 0
+  },
+  {
+   "card": "polymarket|904907",
+   "title": "Man Utd's relegation fears deepen with Palace defeat",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T21:43:48.000Z",
+   "kind": "season",
+   "relevant": 1
+  },
+  {
+   "card": "polymarket|203716",
+   "title": "Panthers' win over Saints gives them chance to clinch NFC South in Week 15",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T21:43:17.000Z",
+   "kind": "season",
+   "relevant": 1
+  },
+  {
+   "card": "polymarket|203716",
+   "title": "Saints got surprise help in 2027 NFL Draft order, now picking top-4",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-13T21:42:43.000Z",
+   "kind": "season",
+   "relevant": 0
+  },
+  {
+   "card": "polymarket|203716",
+   "title": "A Week 14 loss to Panthers would eliminate Saints from playoffs race",
+   "outlet": "Yahoo Sports",
+   "at": "2026-12-09T15:16:50.000Z",
+   "kind": "season",
+   "relevant": 1
+  }
+ ]
+}

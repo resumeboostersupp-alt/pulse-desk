@@ -35,7 +35,8 @@ export const OUTSIDE_FAMILIES: Record<OutsideFamilyId, OutsideFamily> = {
 /** The family of an event, from its subject and the profile the media matcher already reads. */
 export function outsideFamilyOf(e: EventIn): OutsideFamily {
   const t = e.title.toLowerCase();
-  const p = profileOf(e);
+  // Version 3's profile: the families were measured on it (betsmedia4 changes the media matcher only).
+  const p = profileOf(e, { legacy: true });
   const f = (id: OutsideFamilyId) => OUTSIDE_FAMILIES[id];
   // Only a real count (words said, posts, views); other questions the media matcher cannot read still have a family.
   if (p.kind === "none" && /count|said/.test(p.none ?? "")) return f("count");

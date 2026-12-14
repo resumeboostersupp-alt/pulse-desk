@@ -421,7 +421,8 @@ export async function writeMarks(sql: Sql, reads: ReadonlyArray<{ venue: string;
   const card = new Map(cards.map((c) => [`${c.venue}|${c.eventId}`, c]));
   const rows = reads.flatMap((r) => {
     const c = card.get(`${r.venue}|${r.eventId}`);
-    if (r.read.state !== "coverage" || !c?.lead || c.lead.bid == null || c.lead.ask == null) return [];
+    // A mark needs a story in 14 days: a 30-day window (betsmedia4) widens the card, not the forward record.
+    if (r.read.state !== "coverage" || r.read.n14 < 1 || !c?.lead || c.lead.bid == null || c.lead.ask == null) return [];
     const tone = r.read.tone.find((t) => t.outcomeId === c.lead!.id) ?? null;
     return [{ venue: r.venue, event_id: r.eventId, subject: r.subject, outcome_id: c.lead.id, price: c.lead.price, bid: c.lead.bid, ask: c.lead.ask, fee_rate: c.lead.feeRate, dollars_day: c.dollarsDay, open_interest: c.openInterest, n1: r.read.n1, n7: r.read.n7, n14: r.read.n14, usual: r.read.usual, tone: tone && tone.n >= 3 ? tone.score : null, tone_n: tone?.n ?? 0, tiers: r.read.tiers }];
   });

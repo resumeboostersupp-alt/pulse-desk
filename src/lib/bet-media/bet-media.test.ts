@@ -53,7 +53,7 @@ test("the post-freeze holdout (batch H): what version 1 showed live a day later,
   const r = evaluate(h);
   assert.ok((r.all.shownPrecision ?? 0) >= 0.95, `version 2 on the holdout: shown precision ${r.all.shownPrecision}`);
   assert.ok((r.all.shownRecall ?? 0) >= 0.85, `version 2 keeps the good ones: ${r.all.shownRecall}`);
-  assert.deepEqual([MATCH_VERSION, QUALITY_VERSION], [3, 2]);
+  assert.deepEqual([MATCH_VERSION, QUALITY_VERSION], [4, 2]);
 });
 
 test("version 2: one word of a question is not the question, and the other misses the holdout showed", () => {
@@ -104,9 +104,11 @@ test("teams: a game's two sides are looked up together, so a city means the righ
   assert.ok(hit(game, "Rockets edge Grizzlies in overtime as Sengun scores 34"));
   assert.equal(hit(game, "Texans beat Titans; Grizzlies sign guard"), null, "another league's team in the same city");
   // a team among the outcomes is its nickname, never a person's surname
+  // (version 4: a season question in a known league names each team by nickname and "city nickname")
   const champ = profileOf(ev("Pro Football: 2027 Champion", "Sports", ["Buffalo Bills", "Kansas City Chiefs"]));
-  assert.deepEqual(champ.entities.find((x) => x.name === "Buffalo Bills")?.alts, ["buffalo bills", "bills"]);
-  assert.equal(champ.entities.find((x) => x.name === "Buffalo Bills")?.kind, "name");
+  assert.equal(champ.kind, "season");
+  assert.deepEqual(champ.entities.find((x) => x.name === "Bills")?.alts, ["bills", "buffalo bills"]);
+  assert.equal(champ.entities.find((x) => x.name === "Bills")?.kind, "name");
 });
 
 test("tier 2: labelled background about the people in the question, never counted, never a common word or a relative", () => {

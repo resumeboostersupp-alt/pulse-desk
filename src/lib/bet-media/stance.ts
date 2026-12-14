@@ -257,6 +257,16 @@ const toStance = (wanted: number, v: Verdict): Stance => (v.dir === 0 || wanted 
  * The stance of a headline toward YES on `target`, one outcome of the event. `profile` is the event's profile when
  * the caller already has it.
  */
+const LEGACY = new WeakMap<object, Profile>();
+/** Version 3's profile of an event, kept per event object (the step reads many stories against one event). */
+export function legacyProfile(e: EventIn): Profile {
+  const kept = LEGACY.get(e);
+  if (kept) return kept;
+  const p = profileOf(e, { legacy: true });
+  LEGACY.set(e, p);
+  return p;
+}
+
 export function stanceOf(e: EventIn, target: { id: string; label: string }, headline: string, profile?: Profile): StanceRead {
   const title = norm(e.title);
   const label = norm(target.label);
@@ -283,7 +293,9 @@ export function stanceOf(e: EventIn, target: { id: string; label: string }, head
     return say(s, s === "neutral" ? null : v.cue, s === "neutral" ? "no word of a rate move" : `reports ${v.dir > 0 ? "a hike or tighter policy" : "a cut or looser policy"}; this outcome needs ${want > 0 ? "tighter" : "looser"}`, "rates");
   }
 
-  const p = profile ?? profileOf(e);
+  // Stance reads version 3's profile, the one its rules were measured on (betsmedia4: matcher version 4 widens recall only).
+  void profile;
+  const p = legacyProfile(e);
   const lv = levelWanted(e.title, target.label);
   if (lv !== 0 && RESULTS_TITLE.test(title)) {
     const v = directionOf(clauses, RESULTS, NOT_THE_BUSINESS);

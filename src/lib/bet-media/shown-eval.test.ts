@@ -16,7 +16,7 @@ test("300 live pairs: version 2 out of sample, the current matcher in sample", (
   assert.equal(s.v2Weighted.precision, 0.926);
   assert.deepEqual([s.v2BySubject.Weather.shown, s.v2BySubject.Weather.relevant], [13, 0]);
   assert.equal(s.v2BySubject.Sports.precision, 0.775);
-  assert.equal(s.current.version, 3);
-  assert.deepEqual(s.current.dropped, { relevant: 0, not: 13 }, "version 3 drops the 13 weather pairs and no relevant one");
+  assert.equal(s.current.version, 4);
+  assert.deepEqual(s.current.dropped, { relevant: 0, not: 13 }, "version 3 drops the 13 weather pairs and no relevant one; version 4 keeps that");
   assert.equal(s.current.precision.precision, 0.854);
 });

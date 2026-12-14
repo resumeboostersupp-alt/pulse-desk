@@ -28,9 +28,17 @@
 // Version 3 (2026-12-13, betsmedia3 stage C) changes weather questions only: whole weather words, and a weather word
 // in the title is not a place. Its marks belong to 2026-12-13-bet-media-forward-v3.
 
-export const MATCH_VERSION = 3;
+// Version 4 (2026-12-14, betsmedia4) adds recall where the deployed store showed whole kinds of news question reading
+// nothing (research/betsmedia4-coverage.md): a game's league comes from the exchange's event id or title ("KXNFLGAME",
+// "Pro Football") and its own city spelling ("Los Angeles C"), so both teams are named by nickname; and four new kinds,
+// each needing a named subject AND its own question words in the headline: season outcomes (division, conference, cup
+// and league winners, playoff qualifiers, stat races, drafts), conflicts between named countries (ceasefire, invasion,
+// strikes), a few named topics (an AI bubble, cartel strikes), and macro data releases (CPI, jobs, diesel, home prices).
+// Its marks belong to 2026-12-14-bet-media-forward-v4.
 
-import { gameSides, teamsFor } from "./teams.ts";
+export const MATCH_VERSION = 4;
+
+import { gameSides, leagueOf, sharedCity, teamAlts, teamsFor } from "./teams.ts";
 
 export type EventIn = {
   title: string;
@@ -38,6 +46,8 @@ export type EventIn = {
   subject: string;
   closesAt: string | null;
   outcomes: ReadonlyArray<{ id: string; label: string }>;
+  /** The exchange's event id when known (version 4 reads a game's league from it: KXNFLGAME-..., KXNBATOTAL-...). */
+  eventId?: string;
 };
 
 /** `alts`: the spellings a headline may use, lower case; `re` is built from them. */
@@ -382,8 +392,13 @@ const NONE: Array<[RegExp, string]> = [
 /** True for a word that is an ordinary word, not a name a topic could hang on ("government", "revenue", "president"). */
 export const plainWord = (w: string) => w.length < 5 || NOT_NAMES.has(w) || BREAKS.has(w) || STOP.has(w) || COMMON_ASK.has(w) || ROLE_WORDS.has(w) || PLAIN_FIRST.has(w) || COMMON_HEADS.has(w) || w in SYN;
 
-/** The event's profile. */
-export function profileOf(e: EventIn): Profile {
+/**
+ * The event's profile. `legacy` gives version 3's profile: the headline-stance rules (stance.ts) were measured on it
+ * and keep it until they are re-measured, so version 4's recall changes which stories a card lists, not how a listed
+ * story's stance is read.
+ */
+export function profileOf(e: EventIn, opts: { legacy?: boolean } = {}): Profile {
+  const legacy = opts.legacy === true;
   const title = e.title;
   const t = norm(title);
   const entities = entitiesOf(e);
@@ -516,10 +531,13 @@ export function profileOf(e: EventIn): Profile {
     const b = side(vs[2]);
     if (!a || !b) return none("the two sides could not be read");
     // Teams of one league are also named by nickname and city (teams.ts): "Houston vs Memphis" is "Rockets" and "Grizzlies".
-    const known = gameSides(a.alts[0], b.alts[0]);
+    // The exchange's own spelling ("Los Angeles C", "New York G") picks the team; the league comes from the event id or
+    // the title when the pair fits two leagues (Houston vs Chicago) (version 4).
+    const known = legacy ? gameSides(a.alts[0], b.alts[0]) : (gameSides(vs[1], vs[2], leagueOf(e.eventId, title)) ?? gameSides(a.alts[0], b.alts[0], leagueOf(e.eventId, title)));
     if (known) {
       for (const [x, k] of [[a, known.a], [b, known.b]] as const) {
-        x.alts = [...new Set([...x.alts, ...k.alts])];
+        // A city several teams share ("houston", "los angeles") names none of them in a headline (version 4).
+        x.alts = [...new Set([...x.alts, ...k.alts])].filter((w) => legacy || !sharedCity(w));
         x.re = word(x.alts);
         x.name = `${k.team.nick}`;
       }
@@ -544,6 +562,9 @@ export function profileOf(e: EventIn): Profile {
   if (/\(([A-Z]{1,5})\)/.test(title) && /\b(hit|close|above|below|finish)\b/i.test(title) && titleEnts.length) {
     return { ...base, kind: "stock-price", needTitle: 1, needOutcome: false, ask: /\b(stock|shares|share price)\b/i, askLabel: "its share price", also: (h) => (WRAP.test(h) ? false : null) };
   }
+  // --- version 4: season outcomes, conflicts, named topics, macro data (betsmedia4)
+  const v4 = legacy ? null : newKinds(e, title, entities, base);
+  if (v4) return v4;
   // --- everything else: the title's names and its own question words
   const words = questionWords(title, entities);
   if (!words.length || (!titleEnts.length && !entities.length)) return none("the title names no subject and question a headline could be checked against");
@@ -570,6 +591,124 @@ export function profileOf(e: EventIn): Profile {
       return signs >= 2 ? null : false;
     },
   };
+}
+
+// ------------------------------------------------------------------ version 4 kinds (betsmedia4, 2026-12-14)
+
+const SEASON_TITLE = /\b(division|conference|league|cup|tournament|playoffs?|postseason|champion\w*|qualif\w*|top \d+ finish\w*|finishers|regular season record|best record|worst record|last place|#1 seed|seeds?|mvp|rookie of the (?:year|month)|player of the year|coach of the year|defensive player|drafted|draft|1st overall pick|first overall pick|relegat\w*|exact order|super bowl|stanley cup|world series|finals winner)\b/i;
+/** Questions with outcomes but no news handle of their own: a stat race, a fighter's belt, a stage of elimination, a win total. */
+const SEASON_SKIP = /\b(stage of elimination|title holder|passing|rushing|receiving|yards|touchdowns leader|home runs|total wins|regular season wins|undefeated|all-tournament|fantasy|week \d+)\b/i;
+const SEASON_ASKS: Array<[RegExp, RegExp, string]> = [
+  [/\b(mvp|most valuable)\b/i, /\b(mvp|most valuable player)\b/i, "the MVP race"],
+  [/\brookie of the (year|month)\b/i, /\b(rookie of the (?:year|month)|roy)\b/i, "the rookie award"],
+  [/\bcoach of the year\b/i, /\bcoach of the year\b/i, "the coach award"],
+  [/\bdefensive player\b/i, /\b(defensive player of the year|dpoy)\b/i, "the defensive award"],
+  [/\bplayer of the year\b/i, /\bplayer of the year\b/i, "the award"],
+  [/\b(draft\w*|overall pick)\b/i, /\b(draft|mock draft|first overall|no\. 1 (?:overall )?pick|top pick|top-\d pick|draft order|tank\w*)\b/i, "the draft"],
+  [/\b(college|ncaa|men's|women's|round of \d+|final four|semifinals|quarterfinals)\b/i, /\b(ncaa tournament|march madness|bracket\w*|bubble|final four|selection sunday|(?:no\. ?|top[- ])\d seeds?|seeded|college football playoff|cfp|playoff rankings?|national (?:title|championship)|conference (?:tournament|title))\b/i, "the tournament"],
+  [/\b(best|worst) (regular season )?record|#1 seed|no\. 1 seed|top seed\b/i, /\b(best record|worst record|top seed|no\. ?1 seed|#1 seed|first-round bye|home-field advantage|tank\w*|winless|unbeaten)\b/i, "the best or worst record"],
+  [/./, /\b(clinch\w*|playoff (?:race|picture|scenarios?|odds|spot|berth|hopes|chances|seeding|path)|make the playoffs|postseason (?:berth|hopes|race)|wild[- ]?card (?:race|spot)|seed(?:ed|ing|s)?|standings|division (?:lead|title|race|crown)|conference (?:lead|title|crown|finals)|relegat\w*|eliminat\w*|title (?:race|favou?rites?|odds|contenders?|hopes|chase)|super bowl|stanley cup|nba finals|world series|(?:league|cup) (?:title|crown|final)|top[- ](?:four|4) (?:finish|race|spot|place))\b/i, "the season race"],
+];
+/** Words that say which sport a headline is about: a season question about one sport never takes another sport's story. */
+const SPORTS: Array<[string, RegExp]> = [
+  ["basketball", /\b(basketball|nba|wnba|hoops|march madness|final four|ncaa tournament)\b/i],
+  ["football", /\b(football|nfl|afc|nfc|cfp|college football playoff|bowl game|quarterback|qb|touchdowns?|super bowl|heisman)\b/i],
+  ["hockey", /\b(hockey|nhl|stanley cup)\b/i],
+  ["baseball", /\b(baseball|mlb|world series)\b/i],
+  ["cricket", /\b(cricket|ipl|ilt20|t20|odi|test match|wickets?)\b/i],
+  ["volleyball", /\bvolleyball\b/i],
+  ["soccer", /\b(soccer|premier league|epl|la ?liga|bundesliga|serie a|ligue 1|champions league|europa league|fifa|uefa|efl|mls|liga mx|fa cup|world cup)\b/i],
+];
+const LEAGUE_SPORT: Record<string, string> = { NFL: "football", NBA: "basketball", NHL: "hockey", MLB: "baseball" };
+const SEASON_NOT = /\b(high school|hs|prep|youth|u-?1\d|u-?2\d|fantasy|wnba|state championship|school|playoff push)\b/i;
+const COUNTRIES: Array<[string, string[]]> = [
+  ["Russia", ["russia", "russian", "russians", "moscow", "kremlin", "putin"]],
+  ["Ukraine", ["ukraine", "ukrainian", "ukrainians", "kyiv", "kiev", "zelensky", "zelenskyy"]],
+  ["Iran", ["iran", "iranian", "tehran"]],
+  ["Israel", ["israel", "israeli", "idf", "netanyahu"]],
+  ["Gaza", ["gaza", "hamas"]],
+  ["Lebanon", ["lebanon", "hezbollah"]],
+  ["China", ["china", "chinese", "beijing", "xi jinping", "pla"]],
+  ["Taiwan", ["taiwan", "taiwanese", "taipei"]],
+  ["North Korea", ["north korea", "pyongyang", "kim jong un"]],
+  ["Venezuela", ["venezuela", "venezuelan", "maduro", "caracas"]],
+  ["Mexico", ["mexico", "mexican"]],
+  ["Syria", ["syria", "syrian", "damascus"]],
+  ["Yemen", ["yemen", "houthi", "houthis"]],
+  ["India", ["india", "indian"]],
+  ["Pakistan", ["pakistan", "pakistani"]],
+  ["Cuba", ["cuba", "cuban", "havana"]],
+  ["Greenland", ["greenland"]],
+  ["Panama", ["panama"]],
+];
+const CONFLICT: Array<[RegExp, RegExp, string]> = [
+  [/\b(ceasefire|cease-fire|truce|peace (deal|agreement|plan|talks)|armistice)\b/i, /\b(ceasefire|cease-fire|truce|peace (?:deal|agreement|plan|talks|accord|summit|proposal)|armistice)\b/i, "a ceasefire"],
+  [/\b(invade|invasion|annex\w*)\b/i, /\b(invade\w*|invasion|invading|annex\w*|blockade|amphibious|war games|military drills?)\b/i, "an invasion"],
+  [/\b(strikes?|airstrikes?|attack|military (action|operation)|operation|troops|war)\b/i, /\b(strikes?|struck|airstrikes?|attacks?|attacked|bomb\w*|missiles?|military (?:action|operation)|troops|invasion|war)\b/i, "a military strike"],
+  [/\b(airspace)\b/i, /\b(airspace|flights? (?:suspended|halted|cancel\w*)|no-fly)\b/i, "the airspace"],
+];
+const TOPICS: Array<{ title: RegExp; name: string; alts: string[]; ask: RegExp; label: string }> = [
+  { title: /\bai bubble\b/i, name: "an AI bubble", alts: ["ai", "artificial intelligence"], ask: /\b(bubble|bust|burst|crash|sell-?off)\b/i, label: "a bubble bursting" },
+  { title: /\bcartels?\b/i, name: "the cartels", alts: ["cartel", "cartels", "sinaloa", "cjng", "narco", "narcos"], ask: /\b(strikes?|struck|military|troops|raid\w*|attack\w*|operation|soil|drone)\b/i, label: "a strike on them" },
+  { title: /\brecession\b/i, name: "a recession", alts: ["recession"], ask: /\b(recession|contraction|gdp|downturn|slowdown)\b/i, label: "whether one comes" },
+];
+const INDICATORS: Array<[RegExp, string, string[]]> = [
+  [/\b(core )?cpi\b|\binflation\b|consumer price index/i, "inflation (CPI)", ["cpi", "inflation", "consumer prices", "consumer price index", "core prices"]],
+  [/\b(unemployment|jobless|nonfarm|payrolls?|nfp|jobs report)\b/i, "the jobs report", ["unemployment", "jobless rate", "jobs report", "payrolls", "nonfarm", "job growth", "hiring", "jobless claims"]],
+  [/\bgdp\b/i, "GDP", ["gdp", "economic growth", "economy grew", "economy shrank"]],
+  [/\bpce\b/i, "PCE inflation", ["pce", "personal consumption expenditures"]],
+  [/\bdiesel\b/i, "diesel prices", ["diesel"]],
+  [/\bgas prices?\b|\bgasoline\b/i, "gas prices", ["gas prices", "gasoline", "pump prices"]],
+  [/\bhome (values?|prices?)\b|\bhouse prices?\b|\bcase-shiller\b/i, "home prices", ["home prices", "home values", "house prices", "housing prices", "case-shiller"]],
+  [/\bmortgage rates?\b/i, "mortgage rates", ["mortgage rates", "mortgage rate"]],
+  [/\bretail sales\b/i, "retail sales", ["retail sales"]],
+];
+const DATA_ASK = /\b(rises?|rose|risen|falls?|fell|fallen|jumps?|jumped|slows?|slowed|cool\w*|heat\w*|accelerat\w*|edges?|edged|climbs?|climbed|drops?|dropped|declin\w*|surges?|surged|soars?|soared|eases?|eased|steady|holds?|unchanged|report|data|figures?|forecast\w*|expected|expects|estimate\w*|record|highest|lowest|percent|%|\d+(?:\.\d+)?)\b/i;
+const MONTHS = /^(january|february|march|april|may|june|july|august|september|october|november|december|core|dec|nov|jan|q[1-4]|u3)$/;
+
+function newKinds(e: EventIn, title: string, entities: Entity[], base: Profile): Profile | null {
+  const t = bare(title);
+  const outcomesNamed = entities.filter((x) => x.from === "outcome" && x.kind !== "party");
+  // Season outcomes: a sports question over named teams or players that is not one game.
+  if (e.subject === "Sports" && !/\bvs\.?\b|\s@\s/i.test(t) && SEASON_TITLE.test(title) && !SEASON_SKIP.test(title) && outcomesNamed.length) {
+    const league = leagueOf(e.eventId, title);
+    const named = outcomesNamed.map((x) => {
+      const team = league ? teamAlts(x.name, league) : null;
+      // A nickname other leagues also use ("Panthers", "Giants", "Kings") counts only with its city.
+      const alts = team ? team.alts.filter((w) => w.includes(" ") || teamsFor(w).length <= 1) : null;
+      return team && alts?.length ? { ...x, alts, re: word(alts), name: team.team.nick } : x;
+    });
+    // A bare city ("Houston") is many teams: without a league it is not a name here.
+    const usable = named.filter((x) => !(teamsFor(x.name).length > 1 && x.alts.length === 1));
+    const ask = SEASON_ASKS.find(([re]) => re.test(title))!;
+    // A college tournament question names no sport ("Men's Round of 32 Qualifiers"): on the exchanges it is basketball.
+    const sport = (league ? LEAGUE_SPORT[league] : null) ?? SPORTS.find(([, re]) => re.test(title))?.[0] ?? (/\b(men's|women's)\b/i.test(title) && /\b(round of \d+|semifinals|quarterfinals|final four|tournament|seeds?)\b/i.test(title) ? "basketball" : null);
+    const others = sport ? SPORTS.filter(([k]) => k !== sport).map(([, re]) => re) : [];
+    const own = sport ? SPORTS.find(([k]) => k === sport)![1] : null;
+    const otherSport = (h: string) => !!own && !own.test(h) && others.some((re) => re.test(h));
+    if (usable.length) return { ...base, kind: "season", entities: usable, needTitle: 0, needOutcome: true, ask: ask[1], askLabel: ask[2], not: SEASON_NOT, beforeCloseDays: null, also: (h) => (otherSport(h) ? false : null) };
+  }
+  // Conflicts between named countries.
+  const conflict = CONFLICT.find(([re]) => re.test(title));
+  const lands = COUNTRIES.filter(([, alts]) => word(alts).test(norm(title)));
+  if (conflict && lands.length && (e.subject === "Politics" || e.subject === "Other" || e.subject === "Economy")) {
+    const ents: Entity[] = lands.map(([name, alts]) => ({ name, re: word(alts), alts, kind: "name", from: "title", outcomeIds: [] }));
+    return { ...base, kind: "conflict", entities: ents, needTitle: 1, needOutcome: false, ask: conflict[1], askLabel: conflict[2], not: /\b(trade war|price war|culture war|war of words|war chest|star wars|cold war|world war (?:i|ii|1|2)|cyber\w*|hack\w*)\b/i, beforeCloseDays: null, also: (h) => (WRAP.test(h) ? false : null) };
+  }
+  // A few named topics with no person in them.
+  const topic = TOPICS.find((x) => x.title.test(title));
+  if (topic) {
+    const ent: Entity = { name: topic.name, re: word(topic.alts), alts: topic.alts, kind: "name", from: "title", outcomeIds: [] };
+    return { ...base, kind: "topic", entities: [ent], needTitle: 1, needOutcome: false, ask: topic.ask, askLabel: topic.label, beforeCloseDays: null, also: (h) => (WRAP.test(h) ? false : null) };
+  }
+  // Macro data releases: the figure named, a word of a reading, and the place when the title names one.
+  const ind = INDICATORS.find(([re]) => re.test(title));
+  if (ind && (e.subject === "Economy" || e.subject === "Other" || e.subject === "Politics")) {
+    const ent: Entity = { name: ind[1], re: word(ind[2]), alts: ind[2], kind: "name", from: "title", outcomeIds: [] };
+    const places = entities.filter((x) => x.from === "title" && x.kind !== "party" && !ind[0].test(x.name) && !MONTHS.test(norm(x.name)) && !/^(us|u s|united states|america|american|national)$/.test(norm(x.name)));
+    return { ...base, kind: "macro-data", entities: [ent, ...places.slice(0, 1)], needTitle: 1 + Math.min(1, places.length), needOutcome: false, ask: DATA_ASK, askLabel: `the ${ind[1]} figure`, not: /\b(stocks?|shares|etf|futures|bitcoin|btc|crypto|ether\w*|traders brace)\b/i, beforeCloseDays: 45, also: (h) => (WRAP.test(h) ? false : null) };
+  }
+  return null;
 }
 
 // ------------------------------------------------------------------ matching

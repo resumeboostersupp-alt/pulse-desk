@@ -25,7 +25,7 @@ function fakeFetch(answer: (url: string) => { status: number; body: unknown }) {
 test("the query: the event's main name and its kind of question; nothing for a count, the weather or a coin price", () => {
   assert.equal(searchQueryFor(ev("k", "a", "2028 Democratic presidential nominee (In 2028)", "Politics", ["Gavin Newsom", "Jon Ossoff"])), '"gavin newsom" AND (2028 OR presidential OR president OR campaign)');
   assert.equal(searchQueryFor(ev("k", "b", "Pete Hegseth out as Secretary of Defense? (Before Jan 1, 2029)", "Politics", ["Before Apr 1, 2027"])), '"pete hegseth" AND (resign OR fired OR ousted OR "step down" OR replaced)');
-  assert.equal(searchQueryFor(ev("k", "c", "Houston vs Memphis (HOU vs MEM (Dec 10))", "Sports", [], "2026-12-11T03:00:00Z")), '"rockets" AND "grizzlies"');
+  assert.equal(searchQueryFor(ev("k", "c", "Houston vs Memphis (HOU vs MEM (Dec 10))", "Sports", [], "2026-12-11T03:00:00Z")), '"houston rockets" AND "grizzlies"');
   assert.equal(searchQueryFor(ev("k", "d", "When will Tesla and SpaceX merge? (Corporate announcement)", "Economy", ["Before 2028"])), '"tesla" AND "spacex"');
   assert.equal(searchQueryFor(ev("p", "e", "Elon Musk # tweets in December 2026?", "Culture", ["1400+"])), null);
   assert.equal(searchQueryFor(ev("k", "f", "Highest temperature in Houston on Dec 9, 2026? (On Dec 9, 2026)", "Weather", ["57° to 58°"])), null);

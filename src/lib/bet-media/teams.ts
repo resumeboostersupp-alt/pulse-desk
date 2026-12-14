@@ -48,10 +48,11 @@ export function teamsFor(side: string): Team[] {
  * nickname, "city nickname", and the city only when no other team of that league shares it. Null when the league
  * cannot be told.
  */
-export function gameSides(a: string, b: string): { league: League; a: { team: Team; alts: string[] }; b: { team: Team; alts: string[] } } | null {
+export function gameSides(a: string, b: string, only?: League | null): { league: League; a: { team: Team; alts: string[] }; b: { team: Team; alts: string[] } } | null {
   const ta = teamsFor(a);
   const tb = teamsFor(b);
-  const leagues = [...new Set(ta.map((x) => x.league))].filter((l) => tb.some((y) => y.league === l));
+  // The league the exchange named (its event id, or "Pro Football" in the title) settles a pair that fits two (betsmedia4).
+  const leagues = [...new Set(ta.map((x) => x.league))].filter((l) => tb.some((y) => y.league === l) && (!only || l === only));
   if (leagues.length !== 1) return null;
   const league = leagues[0];
   const pa = ta.filter((x) => x.league === league);
@@ -65,4 +66,30 @@ export function gameSides(a: string, b: string): { league: League; a: { team: Te
     return [...new Set(out)];
   };
   return { league, a: { team: pa[0], alts: alts(pa[0]) }, b: { team: pb[0], alts: alts(pb[0]) } };
+}
+
+/** True for a city (or region) that more than one team carries: alone it names none of them (betsmedia4). */
+export const sharedCity = (w: string): boolean => TEAMS.filter((x) => bareCity(x.city) === flat(w)).length > 1;
+
+/** The spellings a headline may use for one team of a known league: nickname and "city nickname" (a city alone is shared across leagues). */
+export function teamAlts(label: string, league: League): { team: Team; alts: string[] } | null {
+  const ts = teamsFor(label).filter((x) => x.league === league);
+  if (ts.length !== 1) return null;
+  const nick = flat(ts[0].nick);
+  return { team: ts[0], alts: [...new Set([nick, `${bareCity(ts[0].city)} ${nick}`])] };
+}
+
+/**
+ * The league an event belongs to, from the exchange's event id (Kalshi: KXNFLGAME-..., KXNBATOTAL-...) or the words
+ * the exchange uses for it in the title ("Pro Football", "Pro Basketball"). Null when neither says (betsmedia4).
+ */
+export function leagueOf(eventId: string | null | undefined, title: string): League | null {
+  const id = String(eventId ?? "").toUpperCase();
+  const m = /^KX(NFL|NBA|NHL|MLB)/.exec(id);
+  if (m) return m[1] as League;
+  if (/\b(pro football|nfl|afc|nfc)\b/i.test(title)) return "NFL";
+  if (/\b(pro basketball|nba)\b/i.test(title)) return "NBA";
+  if (/\b(pro hockey|nhl)\b/i.test(title)) return "NHL";
+  if (/\b(pro baseball|mlb)\b/i.test(title)) return "MLB";
+  return null;
 }

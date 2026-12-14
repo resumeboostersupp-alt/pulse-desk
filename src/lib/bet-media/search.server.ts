@@ -20,7 +20,7 @@
 import type { Sql } from "../db.ts";
 import { ensureEnvAliases } from "../outside/env-alias.ts";
 import { SITE_NONCOMMERCIAL } from "../site-terms.ts";
-import { norm, profileOf, type EventIn, type Profile } from "./relevance.ts";
+import { bare, norm, profileOf, type EventIn, type Profile } from "./relevance.ts";
 
 export const GNEWS_EVENT_RULE = Object.freeze({ perRun: 2, perDay: 60, againDays: 3, max: 10, days: 14 });
 export const SEARCH_HOLD_KEY = "bet-news-search-hold";
@@ -89,6 +89,12 @@ export function searchQueryFor(e: EventIn, p: Profile = profileOf(e)): string | 
   if (p.kind === "game") return title.length >= 2 ? `${quote(title[0].alts[title[0].alts.length > 1 ? 1 : 0])} AND ${quote(title[1].alts[title[1].alts.length > 1 ? 1 : 0])}` : null;
   if (p.kind === "rate-decision") return title[0] ? `${quote(title[0].alts.find((a) => a.includes(" ")) ?? title[0].alts[0])} AND (rate OR rates OR decision)` : null;
   if (p.kind === "award") return title[0] ? quote(norm(title[0].name).replace(/^the /, "")) : null;
+  // Version 4 kinds (betsmedia4): the countries and the conflict word; else the question's own words, cleaned.
+  if (p.kind === "conflict") return `${title.slice(0, 2).map((x) => quote(x.name)).join(" AND ")} AND (${(p.askLabel.split(" ").pop() ?? "").replace(/[^a-z]/gi, "") || "war"})`;
+  if (p.kind === "season" || p.kind === "topic" || p.kind === "macro-data") {
+    const words = bare(e.title).replace(/^will\s+/i, "").replace(/\bby\b\s*(\.\.\.|_+)?\s*\??$/i, "").replace(/_+|\?|\.\.\./g, " ").replace(/\b(19|20)\d\d(-\d\d)?\b/g, " ").replace(/^(pro (football|basketball|hockey|baseball)|college (football|basketball)(?: \(m\))?)\s*:\s*/i, "").replace(/\s+/g, " ").trim();
+    return words.length >= 6 ? quote(words.slice(0, 80)) : null;
+  }
   const people = p.entities.filter((x) => x.kind === "person");
   // The name the question is about: a person or body in the title, else its leading named outcome.
   const main = title.find((x) => x.kind === "person") ?? title[0] ?? people[0];
