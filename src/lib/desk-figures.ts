@@ -7,6 +7,7 @@
 
 import { atr as wilderAtr } from "./indicators.ts";
 import { newYorkNow } from "./nyse-calendar.ts";
+import { splitFactorAfter } from "./split-after.ts";
 import { ytdBars } from "./ticker-header.ts";
 
 export type DayBar = { t: number; c: number; h?: number; l?: number };
@@ -231,6 +232,24 @@ export function holdingValues(rows: ReadonlyArray<{ id: string; paid: number; qt
     priced: valued.length,
     otherCurrency: base.filter((r) => r.value != null && r.currency != null).length,
   };
+}
+
+/**
+ * dataaudit9 H1: the split factor since a holding was bought (new shares per old, from the events the price series
+ * carries; 2 for a 2-for-1). A holding keeps its price paid and quantity on the share basis of the day it was added,
+ * while the price now is on today's basis: after a 2-for-1 the 10 shares bought at $100 are 20 at $50, not 10 worth
+ * half. A split on the day it was added is already in the price paid (the day's own price). 1 when there is no
+ * date or no split after it.
+ */
+export function holdingSplitFactor(events: { splits?: ReadonlyArray<{ t: number; ratio: number }> } | null | undefined, since: string | null | undefined, today: string): number {
+  if (!since || !/^\d{4}-\d{2}-\d{2}$/.test(since) || !events?.splits?.length) return 1;
+  return splitFactorAfter(events.splits.filter((x) => Number.isFinite(x.t)).map((x) => ({ day: dayOf(x.t), factor: x.ratio })), since, today);
+}
+
+/** The holding on today's share basis: price paid divided, quantity multiplied, by the split factor since it was added. */
+export function onTodaysShares<H extends { paid: number; qty?: number | null }>(h: H, factor: number): H {
+  if (!(Number.isFinite(factor) && factor > 0) || factor === 1) return h;
+  return { ...h, paid: h.paid / factor, qty: h.qty != null && Number.isFinite(h.qty) ? h.qty * factor : h.qty };
 }
 
 /** The benchmark's change from the first close on or after `since` (YYYY-MM-DD) to its latest close. null when it does not reach back that far. */

@@ -22,7 +22,7 @@ import { MarketCard, type CardMarket } from "@/components/market-card";
 import { SortChips, useSavedView } from "@/components/tabs-upgrade";
 import { showingLine, sortBy } from "@/lib/tabs-upgrade";
 import { fundCardLine } from "@/lib/together";
-import { changeSince, exportHoldings, holdingValues, importHoldingsText, signedPct } from "@/lib/desk-figures";
+import { changeSince, exportHoldings, holdingSplitFactor, holdingValues, importHoldingsText, onTodaysShares, signedPct } from "@/lib/desk-figures";
 import { MAX_HOLDINGS, parseHoldings } from "@/lib/holdings";
 import { listingCurrency } from "@/lib/world-exchanges";
 import { fmtSignedPct } from "@/components/ui/format";
@@ -115,7 +115,9 @@ function HoldingCard({
     return { last, status, at, source };
   }, [series, live, plays, holding]);
 
-  const gain = read ? gainOn(holding.paid, read.last) : null;
+  // dataaudit9 H1: the price paid on today's share basis (a split since the holding was added divides it).
+  const paidNow = onTodaysShares(holding, holdingSplitFactor(series?.events, holding.since, new Date().toISOString().slice(0, 10))).paid;
+  const gain = read ? gainOn(paidNow, read.last) : null;
   // The S&P 500 fund over the same days, from the first close on or after the day it was added (a yardstick, not advice).
   const bench = spy && holding.since && holding.id !== "SPY" ? changeSince(spy.bars, holding.since) : null;
   const held = daysHeld(holding.since);
@@ -154,6 +156,7 @@ function HoldingCard({
             }}
             className="mt-1 block min-h-11 w-full min-w-0 rounded-md border border-border bg-bg px-2 py-1 font-mono text-base tabular-nums"
           />
+          {paidNow !== holding.paid && <p className="truncate text-[11px] text-muted" title="A split since you added this holding: the gain compares today's price with what you paid per share on today's share count">{`${fmt(paidNow, digits(paidNow))} a share after the split`}</p>}
         </div>
         <div className="min-w-0 bg-surface px-3 py-3 sm:px-4">
           <p className="text-xs text-muted">Now</p>
@@ -331,7 +334,11 @@ export function HoldingsPage({
     const last = bars.length ? bars[bars.length - 1].c : null;
     return last != null && Number.isFinite(last) && last > 0 ? last : null;
   };
-  const values = holdingValues(holdings, priceOf, listingCurrency);
+  // dataaudit9 H1: price paid and quantity on today's share basis, from the splits each holding's series reports.
+  const splitDay = new Date().toISOString().slice(0, 10);
+  const adjusted = holdings.map((h) => onTodaysShares(h, holdingSplitFactor(series[h.id]?.events, h.since, splitDay)));
+  const adjustedOf = (h: Holding) => adjusted[holdings.indexOf(h)] ?? h;
+  const values = holdingValues(adjusted, priceOf, listingCurrency);
   const valueOf = (id: string) => values.rows.find((r) => r.id === id) ?? { value: null, weight: null, gain: null, currency: null };
   const [fileNote, setFileNote] = useState<string | null>(null);
   const download = () => {
@@ -362,7 +369,8 @@ export function HoldingsPage({
   const matching = holdings.filter((h) => words.every((w) => `${h.symbol} ${h.name} ${h.kind}`.toLowerCase().includes(w)));
   const sinceBought = (h: Holding) => {
     const price = priceOf(h.id);
-    return price != null && h.paid > 0 ? price / h.paid - 1 : null;
+    const paid = adjustedOf(h).paid;
+    return price != null && paid > 0 ? price / paid - 1 : null;
   };
   const shown =
     view.key === "added"
