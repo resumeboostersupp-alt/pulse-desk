@@ -70,7 +70,7 @@ export function dividendEvents(a: { declared: readonly DeclaredDividend[]; decla
   for (const e of a.estimates) {
     const s = e.s.toUpperCase();
     if (done.has(s) || e.variable || !e.nextEst || e.nextEst < a.today || e.nextEst > a.until) continue;
-    if (!/^(monthly|quarterly|semiannual|semi-annual|annual|yearly)$/i.test(e.freq)) continue;
+    if (!/^(weekly|monthly|quarterly|twice a year|yearly)$/i.test(e.freq)) continue;
     done.add(s);
     events.push({ date: e.nextEst, symbol: s, kind: "ex-dividend", title: `${e.freq} payer; last ${money(e.lastAmt)}${e.lastDay ? ` on ${e.lastDay}` : ""}`, confidence: "estimated", source: "Dividends tab: estimate from past ex-days (the rhythm holding), not an announcement", url: null });
   }

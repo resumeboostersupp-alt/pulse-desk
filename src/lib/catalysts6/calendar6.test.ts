@@ -25,17 +25,18 @@ test("dividendEvents: a declared Marketstack ex-day replaces the rhythm estimate
   const est = [
     { s: "PAY", nextEst: "2026-12-20", freq: "quarterly", variable: false, lastAmt: 0.5, lastDay: "2026-09-19" },
     { s: "EST", nextEst: "2027-01-05", freq: "monthly", variable: false, lastAmt: 0.1, lastDay: "2026-12-05" },
+    { s: "TWI", nextEst: "2027-02-01", freq: "twice a year", variable: false, lastAmt: 1, lastDay: "2026-08-01" },
     { s: "VAR", nextEst: "2027-01-05", freq: "irregular", variable: true, lastAmt: 1, lastDay: "2026-06-01" },
     { s: "OLD", nextEst: "2026-12-01", freq: "quarterly", variable: false, lastAmt: 1, lastDay: "2026-09-01" },
   ];
   const declared = [{ symbol: "PAY", exDay: "2026-12-18", amount: 0.52, payDay: "2027-01-02", declaredDay: "2026-12-01" }];
   const open = dividendEvents({ declared, declaredShown: true, estimates: est, today: "2026-12-14", until: "2027-03-14" });
-  assert.deepEqual(open.events.map((e) => [e.symbol, e.date, e.confidence]), [["PAY", "2026-12-18", "declared"], ["EST", "2027-01-05", "estimated"]]);
+  assert.deepEqual(open.events.map((e) => [e.symbol, e.date, e.confidence]), [["PAY", "2026-12-18", "declared"], ["EST", "2027-01-05", "estimated"], ["TWI", "2027-02-01", "estimated"]]);
   assert.match(open.events[0].title, /\$0\.52/);
   assert.match(open.events[1].source, /estimate from past ex-days/i);
   assert.equal(open.heldBack, 0);
   const shut = dividendEvents({ declared, declaredShown: false, estimates: est, today: "2026-12-14", until: "2027-03-14" });
-  assert.deepEqual(shut.events.map((e) => [e.symbol, e.confidence]), [["PAY", "estimated"], ["EST", "estimated"]]);
+  assert.deepEqual(shut.events.map((e) => [e.symbol, e.confidence]), [["PAY", "estimated"], ["EST", "estimated"], ["TWI", "estimated"]]);
   assert.equal(shut.heldBack, 1);
 });
 
