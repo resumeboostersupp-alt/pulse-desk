@@ -131,7 +131,7 @@ export async function collectSignalsToday(sql: Sql, opts: Opts = {}): Promise<st
   const view: TodayView = {
     day,
     at: now.toISOString(),
-    source: "stored daily closes (closes_daily and the nightly scan), SPY from the same store, volume from Marketstack's stored end-of-day rows",
+    source: "the site's stored daily closes",
     scanned: union.series.size,
     read: full.length,
     counts,

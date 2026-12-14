@@ -18,7 +18,9 @@ import { loadExplosiveBoardView, type ExplosiveBoardLoad } from "@/lib/explosive
 import type { BoardLoad, ExplosiveBoard as Board } from "@/lib/explosive-board.server";
 import { readSavedExplosive } from "@/lib/saved-explosive";
 import { savedLabel } from "@/lib/saved-under-10";
-import { ASSET_LINES, BAND_WORDS, BANDS, BOARD, CLASS_WORDS, NOT_ADVICE, UNTESTED, dash, filterRows, sortRows, tiltWords, type AssetClass, type AssetRead, type Band, type BoardRow, type BoardTally, type SortKey } from "@/lib/explosive-board";
+import { ASSET_LINES, BAND_WORDS, BANDS, BOARD, CLASS_WORDS, NOT_ADVICE, UNTESTED, dash, filterRows, sortRows, tiltWords, type AssetClass, type AssetRead, type Band, type BoardRow, type BoardTally, type SortKey as BoardSortKey } from "@/lib/explosive-board";
+import { SignalCellView, bySignal, useSignalCells } from "@/components/signals-today";
+
 import { explosiveH1, explosiveH5Daily, explosiveH6, explosiveH8History } from "@/lib/explosive-results";
 import { breakoutResults } from "@/lib/breakout-results";
 import { optionsLeanResults } from "@/lib/options-lean-results";
@@ -56,11 +58,15 @@ const money = (x: number | null | undefined) => {
 const price = (x: number | null | undefined) => (num(x) ? `$${x! >= 100 ? x!.toFixed(2) : x! >= 1 ? x!.toFixed(2) : x!.toFixed(4)}` : dash);
 const short = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "America/New_York" }) : dash);
 
+/** signals1: the board also sorts by the stored Signal reading. */
+type SortKey = BoardSortKey | "signal";
+
 const SORTS: Array<[SortKey, string, string]> = [
   ["lined", "Ingredients lined up", "Most of fuel, spark and confirmation first (the registered arm is all three)."],
   ["tested", "Tested signals", "Rows with a signal that passed on history first: options calls-heavy (top fifth) and the high tight flag."],
   ["move", "Day move", "The session's change, largest rise first."],
   ["growth", "Revenue growth", "Latest quarter's revenue against the same quarter a year before, highest first."],
+  ["signal", "Signal", "The stored Signal reading after the last stored close: buy first (strongest first), then watch, no signal, sell. Not tested yet unless the stock's page says otherwise."],
 ];
 
 function useBoard(): { load: BoardLoad | null; savedAt: string | null; problem: string | null; loading: boolean; copyAt: number | null } {
@@ -91,7 +97,8 @@ export function ExplosiveBoard({ onOpen }: { onOpen?: Open }) {
   // Stocks round 5: band and sort kept in the address (?band=under10&sort=move), so a filtered board can be shared.
   const [band, setBand] = useUrlState<Band | "all">("band", ["all", ...BANDS], "all");
   const [sector, setSector] = useState<string>("all");
-  const [sort, setSort] = useUrlState<SortKey>("sort", ["lined", "tested", "move", "growth"], "lined");
+  const [sort, setSort] = useUrlState<SortKey>("sort", ["lined", "tested", "move", "growth", "signal"], "lined");
+  const signalCells = useSignalCells();
   const [onlyLined, setOnlyLined] = useState(false);
   // The board can hold thousands of rows; drawing them all at once made the tab take 10 s or more to appear.
   // The table shows the first PAGE rows of the current sort and filters, with buttons for more.
@@ -101,8 +108,9 @@ export function ExplosiveBoard({ onOpen }: { onOpen?: Open }) {
   const rows = useMemo(() => {
     if (!board) return [];
     const f = filterRows(board.rows, band, sector);
-    return sortRows(onlyLined ? f.filter((r) => r.lined) : f, sort);
-  }, [board, band, sector, sort, onlyLined]);
+    const kept = onlyLined ? f.filter((r) => r.lined) : f;
+    return sort === "signal" ? bySignal(kept, (r) => r.s, signalCells.cells) : sortRows(kept, sort);
+  }, [board, band, sector, sort, onlyLined, signalCells]);
 
   return (
     <div className="space-y-4">
@@ -124,7 +132,7 @@ export function ExplosiveBoard({ onOpen }: { onOpen?: Open }) {
               <p className="mt-2 text-xs text-muted">
                 {rows.length.toLocaleString("en-US")} of {board.rows.length.toLocaleString("en-US")} rows · {board.universe.eligible.toLocaleString("en-US")} eligible stocks ({BANDS.map((b) => `${BAND_WORDS[b]} ${board.universe.byBand[b].toLocaleString("en-US")}`).join(", ")}) · {board.universe.charted} of {board.universe.shortlist} shortlisted charts read · built {short(board.builtAt)} New York time
               </p>
-              <StockTable rows={rows.slice(0, limit)} onOpen={onOpen} />
+              <StockTable rows={rows.slice(0, limit)} onOpen={onOpen} signals={signalCells.cells} />
               {rows.length > limit && (
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
                   <span>Showing the first {limit.toLocaleString("en-US")} of {rows.length.toLocaleString("en-US")} in this order.</span>
@@ -203,7 +211,7 @@ function PartsPill({ r }: { r: BoardRow }) {
   );
 }
 
-function StockTable({ rows, onOpen }: { rows: BoardRow[]; onOpen?: Open }) {
+function StockTable({ rows, onOpen, signals }: { rows: BoardRow[]; onOpen?: Open; signals: ReturnType<typeof useSignalCells>["cells"] }) {
   const sqMap = useSqueezeMap();
   const ahMap = useAfterHoursMap();
   const drvMap = useDriversMap("explosive");
@@ -217,6 +225,7 @@ function StockTable({ rows, onOpen }: { rows: BoardRow[]; onOpen?: Open }) {
             <th className={th} colSpan={2}>Stock</th>
             <th className={th}>Price</th>
             <th className={th}>Day</th>
+            <th className={th} title="The stored Signal reading after the last stored close (signals1). Not tested yet unless the stock's page says otherwise.">Signal</th>
             <th className={th} title="Open against the previous close (from the daily chart).">Gap</th>
             <th className={th} title="Volume against its 50-session average (chart), or against the stored listing volumes (marked s).">Volume vs usual</th>
             <th className={th}>Setup</th>
@@ -240,6 +249,7 @@ function StockTable({ rows, onOpen }: { rows: BoardRow[]; onOpen?: Open }) {
                 <LiveQuote id={r.s} kind="equity" fallback={{ price: r.price, asOf: null }} prefix="$" digits={num(r.price) && r.price! < 1 ? 4 : 2} staleAge={false} />
               </td>
               <td className={`py-1.5 pr-3 tabular-nums ${toneOfText(signed(r.chg), "")}`}>{signed(r.chg)}</td>
+              <td className="py-1.5 pr-3"><SignalCellView cell={signals.get(r.s)} /></td>
               <td className="py-1.5 pr-3 tabular-nums">{r.gap == null && !r.charted ? <span className="text-xs text-muted" title="Not on this session's chart shortlist: the gap is read from the chart.">not charted</span> : signed(r.gap)}</td>
               <td className="py-1.5 pr-3 tabular-nums">{r.rvol == null && !r.charted ? <span className="text-xs text-muted" title="Not on this session's chart shortlist, and no stored listing volume to compare.">not charted</span> : times(r.rvol)}{r.rvolBasis === "stored" ? <span className="text-muted" title="From the stored listing volumes, not a chart"> s</span> : null}</td>
               <td className="py-1.5 pr-3">

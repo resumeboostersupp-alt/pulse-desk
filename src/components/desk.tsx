@@ -35,6 +35,8 @@ import { TodayDigest } from "@/components/today-digest";
 import { HistoryTodayLines } from "@/components/history-today";
 import { WhatChangedToday } from "@/components/what-changed";
 import { useServerFn } from "@tanstack/react-start";
+import { SignalCard } from "@/components/signal-card";
+import { SignalCellView, SignalsToday, bySignal, useSignalCells } from "@/components/signals-today";
 import { sharedLane } from "@/lib/fast-lane";
 import { cryptoArrival } from "@/lib/asset-notes";
 import { SessionLine } from "@/components/ui/session-line";
@@ -1846,6 +1848,8 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
         {DESK_BAR.has(tab) && viewsOf(tab) ? <ViewBar /> : null}
         {/* Plain reading stage C: a five-step guide for a first visit, closed for good with one click. */}
         {tab === "today" && <NewHere />}
+        {/* signals1: the current readings, starred markets first, each opening its page. */}
+        {tab === "today" && <SignalsToday watch={watch} onOpen={(m) => openMarket({ id: m.id, symbol: m.symbol, name: m.name, kind: m.kind, price: 0, change: 0 })} />}
         {tab === "today" && (
           <Today
             board={board}
@@ -2230,6 +2234,14 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                           return notFound;
                         })()}
                         </>
+                      ) : block === "signal" ? (
+                        <SignalCard
+                          kind={selected.kind}
+                          id={selected.id}
+                          symbol={selected.symbol}
+                          chartBars={seriesHere?.bars ?? null}
+                          chartSource={seriesHere?.onlySource ? `this page's daily chart (${seriesHere.onlySource})` : selected.kind === "crypto" ? "this page's daily chart (the coin's exchange candles or Yahoo Finance)" : "this page's daily chart (Yahoo Finance)"}
+                        />
                       ) : block === "facts" ? (
                         <TickerStrip
                           part="facts"
@@ -3521,7 +3533,9 @@ function PriceAlerts({ quotes }: { quotes: Quote[] }) {
 }
 
 /** The price lists' sort keys, for reading a saved view back. */
-const BOOK_SORTS: readonly SortKey[] = ["symbol", "age", "change", "ret5", "ret20"];
+/** signals1: the lists also sort by the stored Signal reading (buy first, strongest first). */
+type BookSort = SortKey | "signal";
+const BOOK_SORTS: readonly BookSort[] = ["symbol", "age", "change", "ret5", "ret20", "signal"];
 
 function PriceBook({
   title,
@@ -3574,7 +3588,10 @@ function PriceBook({
   // Sortable columns (audit upgrade): symbol, age of the print, change, and for stocks the stored 5- and 20-day change.
   // tabs2 A: with no order chosen in this browser, stocks open by the day's move with US listings first, currencies and
   // futures in their groups (majors first; index and rate futures first), each group A to Z.
-  const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>(() => bookDefaultSort(kind));
+  const [sort, setSort] = useState<{ key: BookSort; desc: boolean }>(() => bookDefaultSort(kind));
+  // signals1: the Signal column (stocks, funds, coins, futures) from the stored readings.
+  const showSignal = kind === "equity" || kind === "crypto" || kind === "futures";
+  const signalCells = useSignalCells();
   const [bySector, setBySector] = useState(false);
   const grouped = kind === "fx" || kind === "futures";
   const [byGroup, setByGroup] = useState(grouped);
@@ -3613,13 +3630,13 @@ function PriceBook({
   useEffect(() => {
     try {
       const first = bookDefaultSort(kind);
-      const saved = readSavedView<SortKey>(window.localStorage.getItem(viewKey), BOOK_SORTS, { key: first.key, dir: first.desc ? "desc" : "asc" });
+      const saved = readSavedView<BookSort>(window.localStorage.getItem(viewKey), BOOK_SORTS, { key: first.key, dir: first.desc ? "desc" : "asc" });
       setSort({ key: saved.key, desc: saved.dir === "desc" });
     } catch {
       /* a private window: the default order */
     }
   }, [viewKey, kind]);
-  const pick = (key: SortKey) =>
+  const pick = (key: BookSort) =>
     setSort((cur) => {
       const next = cur.key === key ? { key, desc: !cur.desc } : { key, desc: key !== "symbol" };
       try {
@@ -3631,7 +3648,7 @@ function PriceBook({
     });
   const inSector = (rows: Quote[]) => (sector ? rows.filter((quote) => extra[quote.symbol]?.sec === sector) : rows);
   const sorted = groups.map(([label, rows]) => {
-    const inOrder = sortQuotes(inSector(rows), sort.key, sort.desc, extra);
+    const inOrder = sort.key === "signal" ? bySignal(inSector(rows), (quote) => quote.symbol, signalCells.cells, sort.desc) : sortQuotes(inSector(rows), sort.key, sort.desc, extra);
     return [label, kind === "equity" ? usFirst(inOrder) : inOrder] as [string, Quote[]];
   });
   const csvRows = sorted.flatMap(([, rows]) => rows).map((quote) => [quote.symbol, quote.name, extra[quote.symbol]?.sec ?? "", quote.price > 0 ? quote.price : null, quote.price > 0 ? Number(quote.change.toFixed(4)) : null, extra[quote.symbol]?.ret5 ?? null, extra[quote.symbol]?.ret20 ?? null, nextEarnings(quote.symbol) ?? "", quote.asOf ? new Date(quote.asOf).toISOString() : ""]);
@@ -3640,7 +3657,7 @@ function PriceBook({
     : grouped && byGroup
       ? sorted.flatMap(([, rows]) => groupsInOrder(rows, kind as "fx" | "futures").map(([g, r]) => [g, r, null] as [string, Quote[], number | null]))
       : sorted.map(([label, rows]) => [label, rows, null]);
-  const head = (key: SortKey, label: string, className = "") => (
+  const head = (key: BookSort, label: string, className = "") => (
     <th className={`px-3 py-2 font-medium ${className}`} aria-sort={sort.key === key ? (sort.desc ? "descending" : "ascending") : "none"}>
       <button type="button" onClick={() => pick(key)} className={`inline-flex min-h-8 items-center gap-1 text-left ${sort.key === key ? "text-fg" : "hover:text-fg"}`}>
         {label}
@@ -3648,7 +3665,7 @@ function PriceBook({
       </button>
     </th>
   );
-  const sortChips: Array<[SortKey, string]> = [["symbol", "A–Z"], ["change", "Day move"], ["age", "Newest print"], ...(showTrend ? ([["ret5", "5 days"], ["ret20", "20 days"]] as Array<[SortKey, string]>) : [])];
+  const sortChips: Array<[BookSort, string]> = [["symbol", "A–Z"], ["change", "Day move"], ["age", "Newest print"], ...(showTrend ? ([["ret5", "5 days"], ["ret20", "20 days"]] as Array<[BookSort, string]>) : []), ...(showSignal ? ([["signal", "Signal"]] as Array<[BookSort, string]>) : [])];
   return (
     <section className="mb-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -3757,7 +3774,7 @@ function PriceBook({
           <WindowedTable
             rows={rows}
             label={label}
-            colSpan={showTrend ? 8 : 5}
+            colSpan={(showTrend ? 8 : 5) + (showSignal ? 1 : 0)}
             head={
               <thead className="sticky top-0 z-[2] bg-surface">
                 <tr className="border-b border-border-strong text-left text-xs text-muted">
@@ -3766,6 +3783,7 @@ function PriceBook({
                   {head("age", "Status", "hidden sm:table-cell")}
                   <th className="px-3 py-2 text-right font-medium">Price</th>
                   {head("change", kind === "crypto" ? "Since 00:00 UTC (Coinbase-only coins: 24 hours)" : "Vs prior close", "text-right")}
+                  {showSignal && head("signal", "Signal", "hidden sm:table-cell")}
                   {showTrend && head("ret5", "5 days", "hidden text-right md:table-cell")}
                   {showTrend && head("ret20", "20 days", "hidden text-right md:table-cell")}
                   {showTrend && <th className="hidden px-3 py-2 text-right font-medium xl:table-cell" title="The next earnings date in the site's catalyst store (estimated or confirmed by the company)">Next earnings</th>}
@@ -3806,6 +3824,7 @@ function PriceBook({
                         )}
                       </td>
                       <td className={`px-4 py-2 text-right font-mono ${quote.price > 0 && pct(quote.change) !== "0.00%" ? (quote.change > 0 ? "text-up" : "text-down") : "text-muted"}`}>{quote.price > 0 ? changeText(quote.id, quote.price, quote.change, pct) : "–"}</td>
+                      {showSignal && <td className="hidden px-3 py-1.5 sm:table-cell"><SignalCellView cell={signalCells.cells.get(quote.symbol)} /></td>}
                       {showTrend && <td className={`hidden px-4 py-2 text-right font-mono md:table-cell ${toneOfText(signedPct(t?.ret5))}`}>{signedPct(t?.ret5)}</td>}
                       {showTrend && <td className={`hidden px-4 py-2 text-right font-mono md:table-cell ${toneOfText(signedPct(t?.ret20))}`}>{signedPct(t?.ret20)}{t?.from === "yahoo" ? <span className="ml-0.5 text-muted" title="From Yahoo Finance's daily closes: the scan does not cover this row">·</span> : null}</td>}
                       {showTrend && <td className="hidden whitespace-nowrap px-3 py-2 text-right font-mono text-xs text-muted xl:table-cell">{(() => { const d = nextEarnings(quote.symbol); return d ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : looksLikeFund(quote.symbol, quote.name) ? <span title="A fund reports no earnings">fund</span> : "–"; })()}</td>}
