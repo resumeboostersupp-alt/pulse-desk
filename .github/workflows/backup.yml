@@ -1,0 +1,82 @@
+name: Backup (encrypted)
+
+# Once a week, an export of the tables nothing else can rebuild (src/lib/backup.ts: the forward records and the bet
+# history, plus the nightly scan's sessions), read page by page from the site's own route (/api/jobs?backup=page),
+# written as gzip NDJSON, packed into one file and encrypted with the owner's BACKUP_PASSPHRASE repository secret
+# (AES-256, PBKDF2). The repository is public and so are its workflow artifacts, so nothing is kept unencrypted:
+# without the secret the job says so and reads nothing (the database is not woken). Kept 90 days as an artifact.
+# Restore: download the artifact, then
+#   openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in backup.tar.enc -out backup.tar -pass pass:'<passphrase>'
+# Starts at minute 3, inside the collector's database window (infra-b, 2026-12-14).
+on:
+  schedule:
+    - cron: "3 6 * * 0"
+  workflow_dispatch:
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Is the owner's passphrase set?
+        id: gate
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "waits: the owner sets the BACKUP_PASSPHRASE repository secret; nothing was read"
+            echo "on=0" >> "$GITHUB_OUTPUT"
+          else
+            echo "on=1" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Read every table page by page
+        if: steps.gate.outputs.on == '1'
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          base="https://pulse-desk-kappa-two.vercel.app/api/jobs"
+          mkdir -p out
+          curl -sS --max-time 120 -A "github-actions-backup" -H "Authorization: Bearer $CRON_SECRET" "$base?backup=list" -o out/list.json
+          cat out/list.json
+          for table in $(jq -r '.tables[].table' out/list.json); do
+            after=""
+            pages=0
+            : > "out/$table.ndjson"
+            while :; do
+              url="$base?backup=page&table=$table&limit=2000"
+              if [ -n "$after" ]; then url="$url&after=$(jq -rn --arg a "$after" '$a|@uri')"; fi
+              code=$(curl -sS -o page.json -w "%{http_code}" --max-time 120 -A "github-actions-backup" -H "Authorization: Bearer $CRON_SECRET" "$url" || echo 000)
+              if [ "$code" != "200" ]; then echo "$table: answered $code on page $pages"; head -c 400 page.json || true; exit 1; fi
+              jq -r '.lines[]' page.json >> "out/$table.ndjson"
+              pages=$((pages + 1))
+              if [ "$(jq -r '.done' page.json)" = "true" ]; then break; fi
+              after=$(jq -c '.next' page.json)
+              if [ "$pages" -gt 2000 ]; then echo "$table: more than 2000 pages, stopped"; exit 1; fi
+            done
+            echo "$table: $(wc -l < "out/$table.ndjson") rows in $pages pages"
+            gzip -9 "out/$table.ndjson"
+          done
+      - name: Encrypt
+        if: steps.gate.outputs.on == '1'
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          tar -cf backup.tar -C out .
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in backup.tar -out backup.tar.enc -pass env:BACKUP_PASSPHRASE
+          rm -f backup.tar
+          rm -rf out
+          ls -l backup.tar.enc
+      - name: Keep the encrypted file
+        if: steps.gate.outputs.on == '1'
+        uses: actions/upload-artifact@v7
+        with:
+          name: backup-${{ github.run_id }}
+          path: backup.tar.enc
+          retention-days: 90
+          if-no-files-found: error
