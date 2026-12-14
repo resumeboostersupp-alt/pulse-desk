@@ -18,6 +18,7 @@ import { EvidenceCountLine } from "@/components/evidence-block";
 import { Section } from "@/components/ui/section";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
+import { NowCell } from "@/components/ui/now-cell";
 import { Status } from "@/components/ui/status";
 import { Tooltip } from "@/components/ui/tooltip";
 import { SiteLink, TestLink, TickerLink } from "@/components/ui/site-link";
@@ -176,6 +177,7 @@ function MoverLine({ r, section, record, show, modelPassed }: { r: MoverRow; sec
         <span className="font-medium">{r.name}</span>
         <strong className={w.firm ? "text-up" : ""}>{w.text}</strong>
         <span className="text-xs text-muted">{r.price != null ? `${fmtPrice(r.price)} at the ${r.barDay ?? "last"} close` : ""}</span>
+        <NowCell id={r.id} kind={section === "movers" ? "equity" : "crypto"} inline />
       </div>
       <p className="mt-1 text-sm">
         {show && r.p != null ? <>Chance of a {section === "movers" ? "25%" : `${r.movePct != null ? r.movePct.toFixed(0) : "2-sigma"}%`} move either way within 10 {section === "movers" ? "sessions" : "days"}: <span className="num">{pct(r.p)}</span>.</> : <>Ranked #{r.rank} by the model; no chance is shown because the model did not pass its test.</>}
@@ -220,6 +222,7 @@ function StockLine({ r, record }: { r: StockRow; record: SectionRecord | null })
         <span className="font-medium">{r.name}</span>
         <strong className={w.firm ? "text-up" : ""}>{w.text}</strong>
         <span className="text-xs text-muted">{r.sector}{r.close != null ? ` · ${fmtPrice(r.close)} at the month-end close` : ""}</span>
+        <NowCell id={r.symbol} inline />
       </div>
       <p className="mt-1 text-sm">
         Model score <span className="num">{r.score != null ? r.score.toFixed(3) : "–"}</span>{r.place != null ? <> (place <span className="num">{r.place}</span> of the stocks it ranked)</> : null}; on the list {r.monthsHeld} {r.monthsHeld === 1 ? "month" : "months"}.

@@ -8,6 +8,7 @@ import { CopyNote, useStoredRead } from "@/components/ui/stored-copy";
 import { CsvButton } from "@/components/ui/csv-button";
 import { Fold } from "@/components/ui/fold";
 import { Pill } from "@/components/ui/pill";
+import { NOW_HEADER_TITLE, NowCell } from "@/components/ui/now-cell";
 import { PicksHistory } from "@/components/picks-history";
 import { RuleSweepTable } from "@/components/rule-sweep";
 import { StockFactsFor } from "@/components/stock-facts";
@@ -136,6 +137,7 @@ function PickCard({ p, asOf, hit, ranked, now, engineVerdict, onOpen }: { p: Buy
         <span className="text-muted">Latest stored close: </span>
         <span className="font-mono">{now ? price(now.last) : "–"}</span>
         <span className="text-xs text-muted">{now ? ` (${now.day}; ${now.vsEntry == null ? "–" : signedPct(now.vsEntry)} since it was listed)` : " (not stored yet)"}</span>
+        <NowCell id={p.symbol} inline className="block" />
       </p>
       <Fold summary="Price, stop and size details" hint="month-end, entry, stop, size" className="mt-1">
       <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
@@ -783,6 +785,7 @@ export function PicksView({ load, onOpen }: { load: PicksLoad | null | undefined
                       <th className="sticky left-0 bg-surface py-1 pr-2 font-medium">Stock</th>
                       <th className="px-2 py-1 font-medium" title="Which way the model points, and whether that kind of pick passed its registered test">Points</th>
                       <th className="px-2 py-1 text-right font-medium" title="The model's rank among every stock it scored this month: 1 is its highest">Rank</th>
+                      <th className="px-2 py-1 text-right font-medium" title={NOW_HEADER_TITLE}>Now</th>
                       {anyLatest && <th className="px-2 py-1 text-right font-medium" title="The newest close the site has stored (not a live price)">Latest close</th>}
                       {anyLatest && <th className="px-2 py-1 text-right font-medium" title="Change from the month-end price it was listed at">Since listed</th>}
                       {anyStop && <th className="py-1 pl-2 text-right font-medium" title="How far the latest close is above the stop level (down 2.5 usual moves from entry)">Room above stop</th>}
@@ -795,6 +798,7 @@ export function PicksView({ load, onOpen }: { load: PicksLoad | null | undefined
                           <td className="sticky left-0 bg-surface py-1.5 pr-2">{p.symbol}{hits[p.symbol] ? <span className="ml-1 font-sans">stop hit</span> : null}<TiltChip symbol={p.symbol} className="ml-1" /></td>
                           <td className="px-2 py-1.5 font-sans text-muted">{history.verdicts.buy === "PASS ON HISTORY" ? "up (passed a test)" : "up, but failed its test"}</td>
                           <td className="px-2 py-1.5 text-right">{placeText(p.place)}</td>
+                          <td className="px-2 py-1.5 text-right font-sans"><NowCell id={p.symbol} /></td>
                           {anyLatest && <td className="px-2 py-1.5 text-right">{n ? price(n.last) : "–"}</td>}
                           {anyLatest && <td className="px-2 py-1.5 text-right">{n?.vsEntry == null ? "–" : signedPct(n.vsEntry)}</td>}
                           {anyStop && <td className="py-1.5 pl-2 text-right">{n?.toStop == null ? "–" : signedPct(n.toStop)}</td>}
