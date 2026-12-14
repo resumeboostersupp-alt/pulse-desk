@@ -213,7 +213,10 @@ export function linkProblems(links, { site, here, ids, resolveTab, viewsOf }) {
     }
     const samePage = hereUrl && u.search === hereUrl.search;
     const hash = decodeURIComponent(u.hash.slice(1));
-    if (hash && samePage && !idSet.has(hash)) why.push(`no "#${hash}" on this page`);
+    // A hash is live when an element has it as its id, or the page declares it as an anchor of one of its sub-tabs
+    // (page-views.ts "anchors", a trailing * a prefix: Commodities' "#companies-steel" picks a commodity by script).
+    const declared = (tab && viewsOf(tab)?.views?.some((v) => (v.anchors ?? []).some((a) => (a.endsWith("*") ? hash.startsWith(a.slice(0, -1)) : hash === a)))) ?? false;
+    if (hash && samePage && !idSet.has(hash) && !declared) why.push(`no "#${hash}" on this page`);
     if (why.length) out.push({ href: u.href.replace(origin, ""), text: String(l.text ?? "").replace(/\s+/g, " ").trim().slice(0, 60), why: why.join("; ") });
   }
   return out;

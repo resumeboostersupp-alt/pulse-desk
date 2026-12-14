@@ -181,7 +181,9 @@ const isDefaultView = (t) => t.tab === "markets" || t.view === null || t.view ==
 // Every link in the page's main column, the page's address and its element ids (for the dead-link check).
 const LINKS = () => {
   const main = document.querySelector("main") ?? document.body;
-  const links = [...main.querySelectorAll("a[href]")].filter((a) => !a.closest("#live-check")).map((a) => ({ href: a.href, text: (a.innerText || a.getAttribute("aria-label") || "").trim().slice(0, 80) }));
+  // Only links a reader can see: a link inside a closed sub-tab or fold is checked where it shows.
+  const seen = (e) => (e.checkVisibility ? e.checkVisibility({ visibilityProperty: true }) : e.getClientRects().length > 0);
+  const links = [...main.querySelectorAll("a[href]")].filter((a) => !a.closest("#live-check") && seen(a)).map((a) => ({ href: a.href, text: (a.innerText || a.getAttribute("aria-label") || "").trim().slice(0, 80) }));
   return { here: location.href, links: links.slice(0, 600), ids: [...document.querySelectorAll("[id]")].map((e) => e.id) };
 };
 
@@ -220,7 +222,8 @@ async function clickThrough(page, rec, target) {
     // The first sort header.
     rec.phase = "a sort header";
     const sortAt = await page.evaluate(() => {
-      const el = [...document.querySelectorAll("main [aria-sort]")].find((e) => e.getClientRects().length);
+      const seen = (e) => (e.checkVisibility ? e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) : e.getClientRects().length > 0) && !!(e.innerText || "").trim();
+      const el = [...document.querySelectorAll("main [aria-sort]")].find(seen);
       if (!el) return null;
       el.setAttribute("data-smoke-sort", "1");
       return { label: (el.innerText || "").trim().slice(0, 40), before: el.getAttribute("aria-sort") };
@@ -236,7 +239,8 @@ async function clickThrough(page, rec, target) {
     rec.phase = "a filter chip";
     const chip = await page.evaluate(() => {
       // An unpressed one: pressing the one already on (Simple of Simple/Detailed) rightly does nothing.
-      const el = [...document.querySelectorAll('main button[aria-pressed="false"]')].find((e) => e.getClientRects().length && !e.closest("[data-views]") && !e.disabled);
+      const seen = (e) => (e.checkVisibility ? e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) : e.getClientRects().length > 0);
+      const el = [...document.querySelectorAll('main button[aria-pressed="false"]')].find((e) => seen(e) && !e.closest("[data-views]") && !e.disabled);
       if (!el) return null;
       el.setAttribute("data-smoke-chip", "1");
       return { label: (el.innerText || el.getAttribute("aria-label") || "").trim().slice(0, 40), before: el.getAttribute("aria-pressed") };
@@ -278,7 +282,7 @@ async function clickThrough(page, rec, target) {
     const here = page.url();
     const link = await page.evaluate((tab) => {
       const a = [...document.querySelectorAll("main a[href]")].find((x) => {
-        if (!x.getClientRects().length || x.target === "_blank" || x.closest("#live-check")) return false;
+        if (!(x.checkVisibility ? x.checkVisibility({ visibilityProperty: true }) : x.getClientRects().length) || x.target === "_blank" || x.closest("#live-check")) return false;
         const u = new URL(x.href);
         return u.origin === location.origin && u.pathname === "/" && u.searchParams.get("tab") && u.searchParams.get("tab") !== tab;
       });
