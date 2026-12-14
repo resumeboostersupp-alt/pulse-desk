@@ -186,6 +186,7 @@ import { NflDesk } from "@/components/nfl-desk";
 import { SportsSlate } from "@/components/sports-slate";
 import { PriceAt } from "@/components/ui/price-at";
 import { LiveQuote, StreamStatusLine } from "@/components/ui/live-quote";
+import { NowCell } from "@/components/ui/now-cell";
 import { boardStreamPriority, boardWatchList, kindOfTab, throttleLatest, useVisibleIds } from "@/lib/use-visible-ids";
 import { rowStatus } from "@/lib/row-status";
 import { tableSplitText } from "@/lib/stream-hub";
@@ -2636,7 +2637,7 @@ function Card({ title, badge, action, onAction, children }: { title: string; bad
   );
 }
 
-function QuoteRow({ symbol, name, price, change, onClick, asOf, now }: { symbol: string; name: string; price: number | null; change: number | null; onClick: () => void; /** When the print is from (ms), so a Friday close does not read as today's (audit upgrade). */ asOf?: number | null; now?: number }) {
+function QuoteRow({ symbol, name, price, change, onClick, asOf, now, stream }: { symbol: string; name: string; price: number | null; change: number | null; onClick: () => void; /** When the print is from (ms), so a Friday close does not read as today's (audit upgrade). */ asOf?: number | null; now?: number; /** A market the board does not carry: its streamed price while on screen (realtime A), in place of a dash. */ stream?: { id: string; kind: "equity" | "crypto" } | null }) {
   return (
     <li>
       <button type="button" onClick={onClick} className="flex min-h-11 w-full items-center justify-between gap-3 py-1.5 text-left hover:text-primary">
@@ -2647,7 +2648,7 @@ function QuoteRow({ symbol, name, price, change, onClick, asOf, now }: { symbol:
         <span className="shrink-0 text-right font-mono text-xs">
           {price ? fmt(price, price < 20 ? 4 : 2) : ""}
           {change != null && price ? <span className={`ml-2 ${change >= 0 ? "text-up" : "text-down"}`}><span aria-hidden="true" className="text-[0.75em]">{arrowOf(change)} </span>{pct(change)}</span> : null}
-          {!price && "–"}
+          {!price && (stream ? <NowCell id={stream.id} kind={stream.kind} /> : "–")}
           {now != null && price ? <span className="block text-[11px] text-muted" suppressHydrationWarning>{printAge(asOf, now, asOf != null && now - asOf < 90_000)}</span> : null}
         </span>
       </button>
@@ -2842,7 +2843,9 @@ function Today({
           <ul className="divide-y divide-border">
             {watch.map((item) => {
               const live = board?.find((quote) => quote.id === item.id);
-              return <QuoteRow key={item.id} symbol={item.symbol} name={item.name} price={live?.price ?? null} change={live?.change ?? null} asOf={live?.asOf ?? null} now={now} onClick={() => onOpen({ ...item, price: live?.price ?? 0, change: live?.change ?? 0 })} />;
+              // A starred market the board does not carry streams on its own while it is on screen (realtime A).
+              const stream = live ? null : item.kind === "crypto" ? { id: item.id, kind: "crypto" as const } : item.kind === "equity" ? { id: item.symbol, kind: "equity" as const } : null;
+              return <QuoteRow key={item.id} symbol={item.symbol} name={item.name} price={live?.price ?? null} change={live?.change ?? null} asOf={live?.asOf ?? null} now={now} stream={stream} onClick={() => onOpen({ ...item, price: live?.price ?? 0, change: live?.change ?? 0 })} />;
             })}
           </ul>
         </Card>
