@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { classify } from "./classify.ts";
 import { readDeal, type CompanyFacts } from "./perks.ts";
 import { readTerms } from "./terms.ts";
-import { CLAIM_WORDS, DEAL_SORTS, DEAL_TRUST_RECORD, NO_DEAL_FILTERS, companyLine, emptyWords, formKind, listOf, passesDeal, plainDeal, rowFromDb, sortDeals, type DealRow } from "./deals-view.ts";
+import { CLAIM_WORDS, DEAL_SORTS, DEAL_TRUST_RECORD, NO_DEAL_FILTERS, companyLine, statusWords, formKind, listOf, passesDeal, plainDeal, rowFromDb, sortDeals, type DealRow } from "./deals-view.ts";
 import { readingGrade, longestSentence } from "../plain/readability.ts";
 
 const ADVICE = /\b(buy|sell|should|best deal|recommend)\b/i;
@@ -52,7 +52,7 @@ test("a financing row names the financing house; the third list holds insiders a
   assert.ok(r.agentHouse, "so is the placement agent");
   assert.match(plainDeal(r).says, /a financing house/);
   assert.equal(listOf("insider"), "other");
-  assert.equal(listOf("commercial"), "strategic");
+  assert.equal(listOf("commercial"), "partnership");
   assert.deepEqual(["8-K", "6-K/A", "D", "SCHEDULE 13D", "SC 13D/A", "10-Q"].map(formKind), ["8-K", "6-K", "D", "13D", "13D", null]);
 });
 
@@ -108,17 +108,40 @@ test("the plain line: says who and how much, means in pluses and minuses with th
   assert.ok(longestSentence(l.means).words <= 25);
 });
 
-test("the empty state names the switches that are off and says what the tab will show, in plain words", () => {
-  const e = emptyWords([{ name: "Small-company deals", on: false }, { name: "SEC filings", on: true }], 0);
-  assert.match(e.title, /switches are off/);
-  assert.match(e.lines[0], /^These server switches are off: Small-company deals\./);
-  assert.ok(e.lines.some((x) => /\$0\.01 to \$5, exchange-listed only/.test(x)));
-  assert.ok(e.lines.some((x) => /pluses and minuses/.test(x)));
-  const on = emptyWords([{ name: "Small-company deals", on: true }], 0);
-  assert.match(on.lines[0], /switches are on/);
-  const text = e.lines.join(" ");
+test("smalldeals-2: the status says the truth: reader on, sample off, the SEC pause and when it lifts, reads, checks, how far back", () => {
+  const base = { mainOn: true, sampleOn: false, pausedAt: "2026-12-14T02:31:00.000Z", pauseLifts: "2026-12-15T02:31:00.000Z", firstRunAt: "2026-12-14T02:31:00.000Z", lastRunAt: "2026-12-14T02:31:00.000Z", lastNote: "small deals: nothing due", stored: 0, checked: 0, listsRead: 412, band: 1564, oldest: null, since: "2025-12-14", queued: 0 };
+  const e = statusWords(base);
+  assert.equal(e.title, "No deals yet: SEC reads are paused for a day");
+  assert.equal(e.lines[0], "The deal reader is on. The labelling sample is off.");
+  assert.match(e.lines[1], /turned one request down at 2026-12-14 02:31 UTC\. Every SEC reader on this site waits until 2026-12-15 02:31 UTC/);
+  assert.ok(e.lines.some((x) => x === "Filing lists are stored for 412 of 1564 companies in the price band."));
+  assert.ok(e.lines.some((x) => /back to 2025-12-14, newest first/.test(x)));
+  assert.doesNotMatch(e.lines.join(" "), /switches are off/);
+  const working = statusWords({ ...base, pausedAt: null, pauseLifts: null, checked: 300, stored: 41, oldest: "2026-07-02" });
+  assert.equal(working.title, "Where the reader is");
+  assert.ok(working.lines.includes("341 filings checked so far. 41 kept as deals."));
+  assert.ok(working.lines.includes("The backfill has read back to 2026-07-02. It goes back to 2025-12-14."));
+  assert.match(statusWords({ ...base, pausedAt: null, pauseLifts: null }).title, /still working back through the year/);
+  const text = [...e.lines, ...working.lines].join(" ");
   assert.ok(readingGrade(text) <= 8.5, `grade ${readingGrade(text)}`);
   assert.ok(longestSentence(text).words <= 25);
+});
+
+test("smalldeals-2 labels: the set is drawn by a fixed rule before labelling; precision per class; firm only at 0.8 on 10 or more", async () => {
+  const { planLabelSet, precisionOf, LABELS } = await import("./labels.ts");
+  assert.equal(LABELS.length, 0, "no label is written before the set's text is stored");
+  const rows = Array.from({ length: 200 }, (_, i) => ({ accession: `0000000001-26-${String(i).padStart(6, "0")}`, cls: (["strategic", "commercial", "financing", "other", "insider"] as const)[i % 5] }));
+  const set = planLabelSet(rows);
+  assert.equal(set.length, 60);
+  assert.deepEqual(["strategic", "partnership", "financing", "other"].map((l) => set.filter((x) => x.list === l).length), [15, 15, 15, 15]);
+  assert.deepEqual(planLabelSet([...rows].reverse()).map((x) => x.accession), set.map((x) => x.accession), "the order of the input does not change the set");
+  const reader = new Map(rows.map((r) => [r.accession, r.cls]));
+  const strat = rows.filter((r) => r.cls === "strategic").slice(0, 10);
+  const labels = [...strat.slice(0, 8).map((r) => ({ accession: r.accession, cls: "strategic" as const })), ...strat.slice(8).map((r) => ({ accession: r.accession, cls: "financing" as const }))];
+  const p = precisionOf(labels, reader).find((x) => x.cls === "strategic")!;
+  assert.deepEqual([p.labelled, p.right, p.precision, p.earned], [10, 8, 0.8, true]);
+  const fewer = precisionOf(labels.slice(0, 9), reader).find((x) => x.cls === "strategic")!;
+  assert.equal(fewer.earned, false, "fewer than 10 labelled: not earned");
 });
 
 test("the company block's summary line", () => {

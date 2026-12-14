@@ -22,13 +22,13 @@ export function dealTrust(): Trust {
   return trustFor("untested", { what: "", record: DEAL_TRUST_RECORD });
 }
 
-/** The three lists. Commercial agreements sit with the strategic deals; insiders' stakes and the rest in a third. */
-export type DealList = "strategic" | "financing" | "other";
-export const listOf = (cls: DealClass): DealList => (cls === "strategic" || cls === "commercial" ? "strategic" : cls === "financing" ? "financing" : "other");
+/** The four lists (smalldeals-2): strategic investments; partnerships and new markets; financing; insiders and the rest. */
+export type DealList = "strategic" | "partnership" | "financing" | "other";
+export const listOf = (cls: DealClass): DealList => (cls === "strategic" ? "strategic" : cls === "commercial" ? "partnership" : cls === "financing" ? "financing" : "other");
 
 export const CLASS_WORDS: Record<DealClass, string> = {
   strategic: "Strategic investment",
-  commercial: "Business agreement",
+  commercial: "Partnership / new market",
   financing: "Financing, not strategic",
   insider: "Insider or large holder",
   other: "Other filing",
@@ -67,11 +67,12 @@ export const TERM_LABELS: ReadonlyArray<[string, string]> = [
   ["placementAgent", "Placement agent"],
   ["lockup", "Lock-up"],
   ["boardSeat", "Board seat"],
-  ["commercial", "Business agreement"],
+  ["commercial", "Partnership agreement"],
   ["exclusivity", "Exclusivity"],
   ["controlTerms", "Control terms"],
   ["relatedParty", "Related party"],
   ["strategicWords", "Strategic wording"],
+  ["newMarket", "New market (company's words)"],
 ];
 
 export type TermShown = { key: string; label: string; value: string; quote: string };
@@ -110,6 +111,8 @@ export type DealRow = {
   cons: Line[];
   notStated: string[];
   claim: string | null;
+  /** The new market, region or buyer in the company's own words, when the filing names one. */
+  newMarket: string | null;
   terms: TermShown[];
   docs: string[];
   url: string | null;
@@ -211,6 +214,7 @@ export function rowFromDb(r: Record<string, unknown>): DealRow | null {
     cons: lines(numbers.cons),
     notStated: arr(numbers.notStated).map(str).filter((x): x is string => !!x),
     claim: str(numbers.claim),
+    newMarket: str(obj(t.newMarket).value),
     terms,
     docs: arr(r.docs).map(str).filter((x): x is string => !!x),
     url: cik ? filingPageUrl(cik, accession) : null,
@@ -291,7 +295,7 @@ export function plainDeal(r: DealRow, nowMs?: number): PlainLine {
   const money = r.size != null ? usdWords(r.size) : null;
   const says =
     r.cls === "strategic" ? `${r.symbol} said on ${when} that ${who(r)} will invest${money ? ` ${money}` : ""} in it.`
-    : r.cls === "commercial" ? `${r.symbol} said on ${when} that it signed a business agreement with ${who(r)}.`
+    : r.cls === "commercial" ? `${r.symbol} said on ${when} that it signed a partnership${r.counterparty ? ` with ${who(r)}` : ""}${r.newMarket ? `: "${r.newMarket}"` : ""}.`
     : r.cls === "financing" ? `${r.symbol} said on ${when} that it is raising${money ? ` ${money}` : " money"} from ${who(r)}.`
     : r.cls === "insider" ? `${who(r)} reported on ${when} that it holds 5% or more of ${r.symbol}.`
     : `${r.symbol} filed a sale of shares or a stake report on ${when}.`;
@@ -306,25 +310,48 @@ export function plainDeal(r: DealRow, nowMs?: number): PlainLine {
 
 // ---------------------------------------------------------------- the page's empty state and counts
 
-export type SwitchState = { name: string; on: boolean };
+/** What the reader has done so far, from its own state and the store (smalldeals-2: the page says the truth). */
+export type DealsStatus = {
+  mainOn: boolean;
+  sampleOn: boolean;
+  /** When the SEC last turned a request down, and when the site's one-day pause on every SEC reader lifts. */
+  pausedAt: string | null;
+  pauseLifts: string | null;
+  firstRunAt: string | null;
+  lastRunAt: string | null;
+  lastNote: string | null;
+  /** Filings read: kept as deals, and checked but not kept. */
+  stored: number;
+  checked: number;
+  /** Band companies whose filing list is stored, of all band companies. */
+  listsRead: number;
+  band: number;
+  /** The oldest filing day read so far, and where the year's backfill stops. */
+  oldest: string | null;
+  since: string;
+  queued: number;
+};
 
-/** What the page says when no deal is stored: which switches are off, and what the tab will show once they are on. */
-export function emptyWords(switches: readonly SwitchState[], stored: number): { title: string; lines: string[] } {
-  const off = switches.filter((s) => !s.on).map((s) => s.name);
+const at = (iso: string | null) => (iso ? `${iso.slice(0, 16).replace("T", " ")} UTC` : null);
+
+/** The page's status lines: what is on, the SEC pause and when it lifts, when it read, how far the backfill has got. */
+export function statusWords(s: DealsStatus): { title: string; lines: string[] } {
   const lines: string[] = [];
-  if (off.length) lines.push(`These server switches are off: ${off.join("; ")}. The owner turns them on.`);
-  else if (stored === 0) lines.push("The switches are on. The first deals appear after the next daily read of the SEC's list of new filings.");
-  lines.push(`Once on, the server reads each new SEC filing from companies priced ${BAND_WORDS}.`);
-  lines.push("It keeps share sales, investments and business agreements, and sorts them into strategic deals and plain financing.");
-  lines.push("Each deal will show its money, new shares and price, its pluses and minuses, and the sentence each came from.");
-  return { title: off.length ? "No deals yet: the switches are off" : "No deals stored yet", lines };
+  lines.push(`The deal reader is ${s.mainOn ? "on" : "off"}. The labelling sample is ${s.sampleOn ? "on" : "off"}.`);
+  if (s.pauseLifts) lines.push(`The SEC turned one request down at ${at(s.pausedAt)}. Every SEC reader on this site waits until ${at(s.pauseLifts)}, then reading goes on.`);
+  lines.push(s.lastRunAt ? `First read ${at(s.firstRunAt)}. Last read ${at(s.lastRunAt)}.` : "The reader has not run yet.");
+  lines.push(`${s.checked + s.stored} filings checked so far. ${s.stored} kept as deals.`);
+  lines.push(`Filing lists are stored for ${s.listsRead} of ${s.band} companies in the price band.`);
+  lines.push(s.oldest ? `The backfill has read back to ${s.oldest}. It goes back to ${s.since}.` : `The backfill will read back to ${s.since}, newest first.`);
+  const title = s.stored > 0 ? "Where the reader is" : s.pauseLifts ? "No deals yet: SEC reads are paused for a day" : !s.mainOn ? "No deals yet: the reader is off" : "No deals yet: the reader is still working back through the year";
+  return { title, lines };
 }
 
 /** The company page's one-line summary of its stored deals. */
 export function companyLine(rows: readonly DealRow[]): string | null {
   if (!rows.length) return null;
   const n = (l: DealList) => rows.filter((r) => r.list === l).length;
-  const parts = [n("strategic") && `${n("strategic")} strategic`, n("financing") && `${n("financing")} financing`, n("other") && `${n("other")} other`].filter(Boolean);
+  const parts = [n("strategic") && `${n("strategic")} strategic`, n("partnership") && `${n("partnership")} partnership`, n("financing") && `${n("financing")} financing`, n("other") && `${n("other")} other`].filter(Boolean);
   const newest = rows.reduce((a, b) => (b.filed > a ? b.filed : a), rows[0].filed);
   return `${rows.length} ${rows.length === 1 ? "deal" : "deals"} on file (${parts.join(", ")}), newest filed ${dayShort(newest) ?? newest}.`;
 }

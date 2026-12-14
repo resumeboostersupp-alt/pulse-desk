@@ -1743,6 +1743,11 @@ export const SITE_MAP: Readonly<Record<string, readonly SiteSection[]>> = {
    "shows": "Small companies where a company or partner bought shares or signed a business agreement."
   },
   {
+   "text": "Partnership / new market",
+   "level": 2,
+   "shows": "Agreements that take a small company to new markets, places or buyers."
+  },
+  {
    "text": "Financing, not strategic",
    "level": 2,
    "shows": "Money raised from financing houses and other investors, kept apart from strategic deals."

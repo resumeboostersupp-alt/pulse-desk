@@ -247,7 +247,8 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
   deals: {
     fallback: "strategic",
     views: [
-      { key: "strategic", label: "Strategic deals", hint: "A company or partner buys shares or signs a business agreement; newest first", words: "strategic investment partner agreement stake" },
+      { key: "strategic", label: "Strategic deals", hint: "A company or other strategic buyer takes shares; newest first", words: "strategic investment partner agreement stake" },
+      { key: "partnership", label: "Partnership / new market", hint: "Distribution, licensing, joint ventures, supply and government contracts that take a company to new markets", words: "partnership new market distribution licensing joint venture supply offtake government contract defence expansion" },
       { key: "financing", label: "Financing, not strategic", hint: "Money raised from financing houses and other investors, kept apart from strategic deals", words: "financing private placement warrants convertible equity line" },
       { key: "other", label: "Insiders and other filings", hint: "Large holders, insiders and filings the reader could not place", words: "insider 13D large holder other" },
       { key: "method", label: "How this tab works", hint: "Which filings are read, how a deal is sorted, where each plus and minus comes from", words: "method sources rules dilution" },

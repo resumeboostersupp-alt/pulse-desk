@@ -8,7 +8,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadSmallDeals, loadSmallDealsFor, type DealRow, type SmallDealsLoad } from "@/lib/smalldeals/deals.functions";
 import {
   BAND_WORDS, CLASS_WORDS, CLAIM_WORDS, DEAL_SORTS, DILUTION_MAXES, FORM_WORDS, NO_DEAL_FILTERS, PRICE_BANDS, SIZE_MINS,
-  companyLine, dealTrust, emptyWords, passesDeal, pctWords, plainDeal, sortDeals, usdWords,
+  companyLine, dealTrust, statusWords, passesDeal, pctWords, plainDeal, sortDeals, usdWords,
   type DealFilters, type DealList, type DealSort, type FormKind, type PartnerFilter, type PriceBand,
 } from "@/lib/smalldeals/deals-view";
 import { View } from "@/components/ui/page-views";
@@ -17,12 +17,14 @@ import { Pill } from "@/components/ui/pill";
 import { Plain, TrustLine } from "@/components/plain/plain";
 import { Term } from "@/components/plain/term";
 import { marketHref } from "@/lib/market-address";
+import { LABEL_RULE, MIN_LABELLED, PRECISION_BAR } from "@/lib/smalldeals/labels";
 
 const n0 = (x: number) => x.toLocaleString("en-US");
 const SOURCE_WORDS: Record<string, string> = { paper: "the filing", "company figures": "the company's SEC figures", "site flag": "an Under $10 warning", "site price": "the stored close" };
 
 const LISTS: ReadonlyArray<{ k: DealList; title: string; what: string; none: string }> = [
-  { k: "strategic", title: "Strategic deals", what: "A company or partner buys shares, or signs a business agreement. Newest first.", none: "No strategic deal matches these filters." },
+  { k: "strategic", title: "Strategic deals", what: "A company or other strategic buyer takes shares in the company. Newest first.", none: "No strategic deal matches these filters." },
+  { k: "partnership", title: "Partnership / new market", what: "Agreements that take the company to new markets, places or buyers: distribution, licensing, joint ventures, supply and government contracts.", none: "No partnership matches these filters." },
   { k: "financing", title: "Financing, not strategic", what: "Money raised from financing houses and other investors. These are kept apart from strategic deals.", none: "No financing deal matches these filters." },
   { k: "other", title: "Insiders and other filings", what: "Large holders, insiders and filings the reader could not place.", none: "No other filing matches these filters." },
 ];
@@ -155,14 +157,31 @@ function DealSection({ def, rows, sort }: { def: (typeof LISTS)[number]; rows: r
   );
 }
 
-function Empty({ load }: { load: NonNullable<SmallDealsLoad["load"]> }) {
-  const e = emptyWords(load.counts.switches, load.stored);
+/** What the reader has done so far: shown above the lists, and in place of them while nothing is stored. */
+function Status({ load }: { load: NonNullable<SmallDealsLoad["load"]> }) {
+  const e = statusWords(load.counts.status);
+  const empty = load.stored === 0;
   return (
-    <section className="rounded-xl border border-border bg-surface p-4" data-testid="deals-empty">
-      <h2 className="text-lg font-semibold">{e.title}</h2>
-      <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted">{e.lines.map((x) => <li key={x}>{x}</li>)}</ul>
-      <p className="mt-2 text-xs"><TrustLine trust={dealTrust()} /></p>
+    <section className={`rounded-xl border border-border bg-surface ${empty ? "p-4" : "px-4 py-3"}`} data-testid={empty ? "deals-empty" : "deals-status"}>
+      <h2 className={empty ? "text-lg font-semibold" : "t-label text-muted"}>{e.title}</h2>
+      <ul className={`mt-2 list-disc space-y-1 pl-5 text-muted ${empty ? "text-sm" : "text-xs"}`}>{e.lines.map((x) => <li key={x}>{x}</li>)}</ul>
+      {load.counts.status.lastNote && <p className="mt-1 text-xs text-muted" title="The reader's own note from its last run">Last note: {load.counts.status.lastNote}</p>}
+      {empty && <p className="mt-2 text-xs"><TrustLine trust={dealTrust()} /></p>}
     </section>
+  );
+}
+
+function Accuracy({ load }: { load: NonNullable<SmallDealsLoad["load"]> }) {
+  const rows = load.precision.filter((p) => p.labelled > 0);
+  return (
+    <div className="mt-3" data-testid="deals-accuracy">
+      <h3 className="font-semibold text-fg">How often the reader is right</h3>
+      <p className="mt-1">{LABEL_RULE}</p>
+      <p className="mt-1">A kind of deal is shown as firm only when at least {MIN_LABELLED} labelled filings put its share right at {Math.round(PRECISION_BAR * 100)}% or more. Until then every card of that kind says possible.</p>
+      {rows.length === 0 ? <p className="mt-1">No filing has been labelled yet, so every card says possible.</p> : (
+        <ul className="mt-1 list-disc pl-5">{rows.map((p) => <li key={p.cls}>{CLASS_WORDS[p.cls]}: {p.right} right of {p.labelled} labelled ({Math.round((p.precision ?? 0) * 100)}%){p.earned ? ", firm allowed" : ", shown as possible"}.</li>)}</ul>
+      )}
+    </div>
   );
 }
 
@@ -188,7 +207,7 @@ export function SmallDealsTab() {
       {data === undefined && <p className="text-sm text-muted">Loading…</p>}
       {data === null && <p className="text-sm text-muted">The deals did not load.</p>}
       {data && !load && <p className="rounded-xl border border-border bg-surface p-4 text-sm text-muted">The deals are not available right now: {data.unavailable}</p>}
-      {load && load.stored === 0 && <Empty load={load} />}
+      {load && <Status load={load} />}
       {load && load.stored > 0 && (
         <>
           <p className="text-xs text-muted" data-testid="deals-asof">
@@ -237,13 +256,16 @@ export function SmallDealsTab() {
           <h2 className="text-lg font-semibold">How this tab works</h2>
           <ul className="mt-2 list-disc space-y-1.5 pl-5 text-muted">
             <li><span className="text-fg">Which companies.</span> US-listed companies priced {BAND_WORDS}, from the site&apos;s Under $10 list.</li>
-            <li><span className="text-fg">Which filings.</span> Each day the server reads the SEC&apos;s list of new filings. It keeps 8-K and 6-K news filings about agreements or share sales. It also keeps Form D private sales and 13D large-holder reports.</li>
-            <li><span className="text-fg">Strategic or financing.</span> A deal is strategic when an operating company buys in or signs a business agreement. It is financing when the money comes from a financing house or another pure investor. Each reading is marked firm or possible.</li>
+            <li><span className="text-fg">Which filings.</span> Each day the server reads the SEC&apos;s list of new filings, and works back through the year. It reads 8-K and 6-K news filings about agreements, share sales and partnerships. It also keeps Form D private sales and 13D large-holder reports.</li>
+            <li><span className="text-fg">Strategic or financing.</span> A deal is strategic when an operating company buys shares. It is a partnership when the company signs an agreement with no shares sold. It is financing when the money comes from a financing house or another pure investor. Each reading is marked firm or possible.</li>
             <li><span className="text-fg">Pluses and minuses.</span> Each one comes from the filing, with its sentence, or from the company&apos;s own SEC figures. The company&apos;s warnings from the Under $10 tab are added as they are. Anything missing is listed as not stated.</li>
             <li><span className="text-fg"><Term id="dilution">Dilution</Term>.</span> New shares, and shares the warrants can buy, as a share of the shares there were before.</li>
             <li><span className="text-fg">No ranking.</span> The lists sort only by date, money in and new shares. No order says which deal is better.</li>
+            <li><span className="text-fg">Partnerships and new markets.</span> Agreements and press releases that name a distribution, licensing, joint venture, supply or government deal, or a new market, place or buyer. The new market is shown in the company&apos;s own words.</li>
+            <li><span className="text-fg">The last year.</span> The reader works back through each company&apos;s own list of filings for the last 12 months, newest first. Agreements and share sales come before press releases.</li>
             <li><span className="text-fg">Not tested yet.</span> A test is planned that will follow these stocks after each deal. Until it is judged, nothing here is a signal.</li>
           </ul>
+          {load && <Accuracy load={load} />}
         </section>
       </View>
     </div>

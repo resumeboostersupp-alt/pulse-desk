@@ -499,17 +499,13 @@ export async function runSmallDealsSample(sql: Sql, until: number, deps: Deps = 
   if (off) return off;
   let plan = await kvGet<{ at: string; rows: SampleRow[] }>(sql, SAMPLE_PLAN_KEY);
   if (!plan) {
-    const band = await bandByCik(sql);
-    if (band.note) return `${label}: ${band.note}`;
-    const since = new Date(now - 365 * 86_400_000).toISOString().slice(0, 10);
-    const ciks = [...band.byCik.keys()];
-    const rows = await sql<{ accession: string; cik: string; form: string; items: string; filed: string }>`
-      select accession, cik, form, items, filed::text as filed from sec_filings
-      where filed >= ${since}::date and cik in (select jsonb_array_elements_text(${JSON.stringify(ciks)}::jsonb))
-        and (form ~ '^(8-K|D|SC 13D|SCHEDULE 13D)(/A)?$')`;
-    const withSym = rows.map((r) => ({ ...r, symbol: band.byCik.get(String(Number(r.cik)))?.symbol ?? "" })).filter((r) => r.symbol);
-    const picked = planSample(withSym);
-    if (picked.length < 100) return `${label}: only ${picked.length} band filings of the planned kinds are stored (sec_filings holds ${new Set(rows.map((r) => r.cik)).size} band companies); waits for the filing-list backfill (/api/jobs?mode=sec-filings-on)`;
+    // smalldeals-2: the labelling set is drawn from the deals the reader stored (labels.ts planLabelSet), once there are
+    // enough to fill every list, and written down here before any label exists.
+    const { LABEL_MIN_STORED, planLabelSet } = await import("./labels.ts");
+    const stored = await sql<{ accession: string; cik: string; symbol: string; form: string; items: string; filed: string; cls: string }>`
+      select accession, cik, symbol, form, items, filed::text as filed, cls from small_deals`;
+    if (stored.length < LABEL_MIN_STORED) return `${label}: ${stored.length} deals stored; the labelling set of 60 is drawn once ${LABEL_MIN_STORED} are (waits for the backfill)`;
+    const picked: SampleRow[] = planLabelSet(stored.map((r) => ({ ...r, cls: r.cls as import("./classify.ts").DealClass }))).map((r) => ({ accession: r.accession, cik: r.cik, symbol: r.symbol, form: r.form, items: r.items, filed: r.filed, stratum: r.list }));
     plan = { at: new Date(now).toISOString(), rows: picked };
     await kvSet(sql, SAMPLE_PLAN_KEY, plan);
   }
