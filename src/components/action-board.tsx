@@ -11,6 +11,8 @@ import { Fold } from "@/components/ui/fold";
 import { Status } from "@/components/ui/status";
 import { MarketCard } from "@/components/market-card";
 import { fmtSignedPct, toneOfText } from "@/components/ui/format";
+import { useFundPrices } from "@/lib/use-fund-prices";
+import { fundLevel, roomToLevel } from "@/lib/portfolio-readings";
 
 const money = (x: number) => x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const signed = (x: number, d = 1) => fmtSignedPct(x, d);
@@ -34,12 +36,16 @@ function RoomBar({ room }: { room: number }) {
  */
 export function ActionBoard({ portfolio, onGo }: { portfolio: PortfolioNow | null | undefined; onGo: (tab: "works" | "bets" | "holdings" | "report") => void }) {
   const funds = portfolio?.funds ?? [];
+  // fresh1: the distance from the level follows the live price (roomToLevel, the one formula), the last close until a
+  // trade arrives; the sort and the "within 2%" watch use the same figure.
+  const live = useFundPrices(portfolio);
   const rows = funds
     // The level that decides the next month-end check is the average of the nine finished month-end closes (the
     // close must beat the average of itself and those nine), not last month's ten-month average.
     .map((fund) => {
-      const level = fund.exit ?? fund.line;
-      return { fund, level, room: level ? fund.price / level - 1 : null };
+      const level = fundLevel(fund);
+      const now = live.get(fund.symbol);
+      return { fund, level, room: roomToLevel(now ?? fund.price, level), live: now != null };
     })
     .sort((a, b) => Number(b.fund.up !== false) - Number(a.fund.up !== false) || (b.room ?? 0) - (a.room ?? 0));
   const held = rows.filter((row) => row.fund.up !== false);
@@ -132,7 +138,7 @@ export function ActionBoard({ portfolio, onGo }: { portfolio: PortfolioNow | nul
                   <th className="px-2 py-2 text-right font-medium">Last close</th>
                   <th className="px-2 py-2 text-right font-medium" title={NOW_HEADER_TITLE}>Now</th>
                   <th className="px-2 py-2 text-right font-medium" title="The fund's own ten-month average: the average of its last nine month-end closes and, at the check, the new one"><Term id="moving-average">Level at the next check</Term></th>
-                  <th className="px-2 py-2 font-medium">Distance from that level</th>
+                  <th className="px-2 py-2 font-medium" title="From the live price while one is streaming, else from the last close">Distance from that level</th>
                   <th className="px-2 py-2 font-medium">What would change it</th>
                   <th className="px-5 py-2 font-medium"><span className="sr-only">Tested readings</span></th>
                 </tr>

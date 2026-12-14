@@ -13,6 +13,8 @@ import type { PlaysResult } from "@/lib/plays.functions";
 import type { PortfolioNow } from "@/lib/portfolio.functions";
 import { loadSpikes, type SpikesResult } from "@/lib/volume.functions";
 import { fmtSignedPct } from "@/components/ui/format";
+import { useFundPrices } from "@/lib/use-fund-prices";
+import { fundLevel, roomToLevel } from "@/lib/portfolio-readings";
 
 type Item = { id: string; symbol: string; name: string; kind: Quote["kind"] };
 const signed = (x: number, d = 1) => fmtSignedPct(x, d);
@@ -113,10 +115,12 @@ export function TodayReadings({
   }, [stateKey, seen]);
 
   const funds = portfolio?.funds ?? [];
+  const fundLive = useFundPrices(portfolio);
   const out = funds.filter((fund) => fund.up === false);
   const near = funds
-    .filter((fund) => fund.up !== false && (fund.exit ?? fund.line))
-    .map((fund) => ({ fund, room: fund.price / ((fund.exit ?? fund.line) as number) - 1 }))
+    .filter((fund) => fund.up !== false && fundLevel(fund))
+    // fresh1: at the live price when one is streaming (roomToLevel, the one formula), else the last close.
+    .map((fund) => ({ fund, room: roomToLevel(fundLive.get(fund.symbol) ?? fund.price, fundLevel(fund)) ?? 0 }))
     .sort((a, b) => a.room - b.room)[0];
   const spikeRows = spikes?.rows ?? [];
   const describe = (state: string) => {
