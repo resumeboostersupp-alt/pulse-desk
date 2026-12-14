@@ -261,12 +261,17 @@ export function headerLead(results: HeaderResults | null, buckets: readonly Buck
   return { answer: `Up or down? These readings cannot tell you: after them, stocks were higher about as often as any stock (tested on ${results.coverage.stockDates.toLocaleString("en-US")} stock-days, no edge).`, trust: "no edge", lines };
 }
 
-/** The chart's YTD span in bars: bars dated in the newest bar's calendar year (at least 2). */
+/**
+ * The chart's YTD span in bars: bars dated in the newest bar's calendar year, plus the last bar of the year before when
+ * there is one, so the window starts from the same close as the header's "This year" (dataaudit2 W5: Dec 31 110,
+ * Jan 2 90, Jan 6 99 read +10.0% over the window against −10.0% in the header). At least 2.
+ */
 export function ytdBars(bars: ReadonlyArray<{ t: number }>): number {
   if (!bars.length) return 0;
   const year = new Date(bars[bars.length - 1].t).getUTCFullYear();
   let k = 0;
   for (let i = bars.length - 1; i >= 0 && new Date(bars[i].t).getUTCFullYear() === year; i--) k++;
+  if (k < bars.length) k += 1;
   return Math.max(2, k);
 }
 

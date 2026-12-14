@@ -71,8 +71,21 @@ test("year-to-date counts from the last close of the previous year", () => {
     { t: Date.UTC(2026, 0, 5), c: 110 },
   ];
   assert.ok(Math.abs((headerFigures(b).ytd as number) - 0.1) < 1e-12);
-  assert.equal(ytdBars(b), 2);
+  // The YTD span starts at that same last close of the year before (dataaudit2 W5), so the chart window and the header agree.
+  assert.equal(ytdBars(b), 3);
   assert.equal(ytdBars([]), 0);
+  const w = [
+    { t: Date.UTC(2025, 11, 30), c: 100 },
+    { t: Date.UTC(2025, 11, 31), c: 110 },
+    { t: Date.UTC(2026, 0, 2), c: 90 },
+    { t: Date.UTC(2026, 0, 5), c: 95 },
+    { t: Date.UTC(2026, 0, 6), c: 99 },
+  ];
+  const k = ytdBars(w);
+  const win = w.slice(-k);
+  assert.ok(Math.abs(win[win.length - 1].c / win[0].c - 1 - (headerFigures(w).ytd as number)) < 1e-12, "chart window −10.0% like the header, not +10.0%");
+  // A history that starts this year has no earlier close: the window is this year's bars.
+  assert.equal(ytdBars(w.slice(2)), 3);
 });
 
 test("the lead never implies a call when nothing passed, and says so first", () => {
