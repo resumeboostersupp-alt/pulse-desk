@@ -2239,7 +2239,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                           kind={selected.kind}
                           id={selected.id}
                           symbol={selected.symbol}
-                          chartBars={seriesHere?.bars ?? null}
+                          chartBars={seriesHere?.bars ?? (seriesError && !loadingSeries ? [] : null)}
                           chartSource={seriesHere?.onlySource ? `this page's daily chart (${seriesHere.onlySource})` : selected.kind === "crypto" ? "this page's daily chart (the coin's exchange candles or Yahoo Finance)" : "this page's daily chart (Yahoo Finance)"}
                         />
                       ) : block === "facts" ? (

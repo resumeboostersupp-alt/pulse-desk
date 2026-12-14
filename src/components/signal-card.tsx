@@ -90,11 +90,13 @@ export function SignalCard({ kind, id, symbol, chartBars, chartSource }: { kind:
     return { r, source: useStored ? answer!.barsSource ?? "stored daily closes" : chartSource };
   }, [answer, chartBars, kind, chartSource]);
 
+  // Until this page's daily chart is in, a coin, future or currency (or a stock with no stored closes) has nothing to read.
+  const waitingForChart = !read && !(answer?.bars && answer.bars.length >= 2) && !chartBars;
   const card = useMemo(() => {
-    if (!read && !answer) return null;
+    if (!read && (!answer || waitingForChart)) return null;
     const rule = read ? indicatorRule(read.r.facts, read.r.bars) : null;
     return cardReading(rule, answer?.firing ?? [], answer?.ruleRecord);
-  }, [read, answer]);
+  }, [read, answer, waitingForChart]);
 
   const head = (
     <p className="mb-2 text-xs text-muted">
@@ -105,7 +107,7 @@ export function SignalCard({ kind, id, symbol, chartBars, chartSource }: { kind:
     return (
       <section aria-label="Signal" className="card mb-4 p-3" data-signal-card="empty">
         {head}
-        <p className="text-sm text-muted">{loading ? "Reading the stored closes…" : answer?.unavailable ?? "No daily closes for this market yet, so there is no reading."}</p>
+        <p className="text-sm text-muted">{loading ? "Reading the stored closes…" : waitingForChart ? "Waiting for this page's daily chart…" : answer?.unavailable ?? "No daily closes for this market yet, so there is no reading."}</p>
       </section>
     );
   }
