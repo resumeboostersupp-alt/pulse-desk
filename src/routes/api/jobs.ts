@@ -41,6 +41,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=bets-grade                     grades closed Kalshi and Polymarket bets alone for up to 50 s, inside the
 //                                                  write window only (bets-grade.yml, betsnext 2026-12-14); the collector's own
 //                                                  grade step runs only when this has not graded for 65 minutes.
+//   /api/jobs?mode=signals1-grade                 grades the Signal card's indicator rule (register 2026-12-14-signals1-indicator-
+//                                                  rule-forward) from closes_daily, 20 sessions on; judges it once when due into kv
+//                                                  signals1-forward-verdict (signals1-grade.yml, once a day; write window only).
 //   /api/jobs?mode=proof-digest[&force=1]        the weekly digest (proof-digest.server.ts; proof-digest.yml, Sundays): written
 //                                                  once per week into kv "proof-digest:<Sunday>" in the write window only;
 //                                                  the answer is content-free. force=1 writes last week's if it is missing.
@@ -434,6 +437,14 @@ export const Route = createFileRoute("/api/jobs")({
             const run = await runSenateJob(sql);
             await (await import("@/lib/net-meter")).flushNetMeter(sql).catch(() => 0);
             return Response.json(run, { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "signals1-grade") {
+            // signals1 stage 2: the grader of 2026-12-14-signals1-indicator-rule-forward, alone, inside the write window
+            // only (signals1-grade.yml, once a day). Store only; not a collector step, so the grade lane is untouched.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, ran: false, why: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { runSignalsGrade }] = await Promise.all([import("@/lib/db"), import("@/lib/signals/grade.server")]);
+            return Response.json(await runSignalsGrade(await getSql(), { budgetMs: 40_000 }), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "bets-grade") {
             // The Kalshi and Polymarket grading job alone, up to 50 s, inside the write window only (bets-grade.yml calls it).

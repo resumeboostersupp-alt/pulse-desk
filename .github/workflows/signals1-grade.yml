@@ -1,0 +1,38 @@
+name: Signals grading (signals1)
+
+# signals1 stage 2: grades the Signal card's indicator rule (register 2026-12-14-signals1-indicator-rule-forward) on its
+# own, once a day, inside the database's write window (the first ten minutes of each half hour). The site's job
+# (/api/jobs?mode=signals1-grade, up to 40 s) reads only the store: the recorded readings (estimates kind signals1-day)
+# and closes_daily 20 trading days later. It is not a collector step and takes nothing from the grade lane. When the
+# entry is due (2027-06-30, or 60 graded sessions) the job writes the judgement once into kv signals1-forward-verdict.
+# 22:03 UTC: after the US close is stored by the nightly scan, inside the :00-:10 window.
+on:
+  schedule:
+    - cron: "3 22 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: signals1-grade
+  cancel-in-progress: false
+
+jobs:
+  grade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Grade while the write window is open (one call)
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ $(( $(date -u +%M | sed 's/^0//') % 30 )) -ge 8 ]; then echo "write window closed: nothing done"; { echo "## Signals grading"; echo "Started outside the write window; nothing asked."; } >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          code=$(curl -sS -o run.json -w "%{http_code}" --max-time 60 -A "github-actions-signals1-grade" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=signals1-grade" || echo 000)
+          echo "HTTP $code"; head -c 1000 run.json 2>/dev/null; echo
+          {
+            echo "## Signals grading"
+            echo "- HTTP $code: $(jq -r '.note // .why // "no answer"' run.json 2>/dev/null)"
+          } >> "$GITHUB_STEP_SUMMARY"
