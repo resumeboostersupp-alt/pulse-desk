@@ -137,3 +137,20 @@ test("weekView: the next 5 sessions day by day, watch list first, market dates b
   assert.match(w[4].empty ?? "", /earnings calendar is read only through 2026-12-17/);
   assert.equal(w[1].empty, null);
 });
+
+test("dividendsAheadPick: regular payers due within 45 days, largest first, at most 100, once a week", async () => {
+  const { dividendsAheadPick, weekOf, DIVIDENDS_AHEAD_MAX } = await import("./calendar6.ts");
+  const rows = [
+    { s: "BIG", nextEst: "2026-12-20", freq: "quarterly", variable: false, cap: 50_000 },
+    { s: "SMALL", nextEst: "2026-12-21", freq: "monthly", variable: false, cap: 100 },
+    { s: "FAR", nextEst: "2027-03-01", freq: "quarterly", variable: false, cap: 90_000 },
+    { s: "VAR", nextEst: "2026-12-20", freq: "irregular", variable: true, cap: 90_000 },
+    { s: "BRK-B", nextEst: "2026-12-22", freq: "quarterly", variable: false, cap: null },
+  ];
+  assert.deepEqual(dividendsAheadPick(rows, "2026-12-14"), ["BIG", "SMALL", "BRK.B"]);
+  assert.equal(DIVIDENDS_AHEAD_MAX, 100);
+  const many = Array.from({ length: 150 }, (_, i) => ({ s: `S${i}`, nextEst: "2026-12-20", freq: "quarterly", variable: false, cap: i }));
+  assert.equal(dividendsAheadPick(many, "2026-12-14").length, 100);
+  assert.equal(weekOf("2026-12-16"), "2026-12-14");
+  assert.equal(weekOf("2026-12-20"), "2026-12-14");
+});

@@ -392,6 +392,8 @@ export const urls = {
   eod: (symbols: readonly string[], from: string | null, to: string | null, offset = 0, sort: "ASC" | "DESC" = "DESC") => `${MS_BASE}/eod?symbols=${syms(symbols)}&${q({ date_from: from, date_to: to, limit: MAX_ROWS, offset, sort })}`,
   splits: (symbol: string, from?: string) => `${MS_BASE}/splits?symbols=${syms([symbol])}&${q({ date_from: from, limit: MAX_ROWS })}`,
   dividends: (symbol: string, from?: string) => `${MS_BASE}/dividends?symbols=${syms([symbol])}&${q({ date_from: from, limit: MAX_ROWS })}`,
+  /** Declared dividends dated ahead for up to MAX_SYMBOLS payers in one request (catalysts6: the Catalysts calendar). */
+  dividendsAhead: (symbols: readonly string[], from: string, to: string) => `${MS_BASE}/dividends?symbols=${syms(symbols.slice(0, MAX_SYMBOLS))}&${q({ date_from: from, date_to: to, limit: MAX_ROWS })}`,
   tickers: (offset: number) => `${MS_BASE}/tickerslist?${q({ limit: MAX_ROWS, offset })}`,
   exchanges: (offset: number) => `${MS_BASE}/exchanges?${q({ limit: MAX_ROWS, offset })}`,
   indexList: () => `${MS_BASE}/indexlist?${q({ limit: MAX_ROWS })}`,
