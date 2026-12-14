@@ -102,7 +102,7 @@ test("B2: the question list's rows get their event's mood, for a field (e:) and 
   await sql.query(`insert into bet_mood (venue, event_id, at, mood) values ('kalshi', 'FIELD', now(), $1::jsonb), ('polymarket', 'EV9', now(), $2::jsonb)`, [mood("leans yes", 5, "Smith"), mood("split", 4, "Yes")]);
   await sql.query(`insert into bets (venue, id, event_id, event, outcome, category, price, volume_day, closes_at, url, exclusive, seen_at) values ('polymarket', '777', 'EV9', 'Q', 'Yes', 'Politics', 0.4, 10, now() + interval '2 days', '', false, now())`);
   const { attachQuestionMoods } = await import("./bets-board.server.ts");
-  const rows: Array<{ venue: string; key: string; mood?: unknown }> = [{ venue: "kalshi", key: "e:FIELD" }, { venue: "polymarket", key: "b:777" }, { venue: "kalshi", key: "b:NONE" }];
+  const rows: Array<{ venue: string; key: string; mood?: { word: string; n: number; label: string } | null }> = [{ venue: "kalshi", key: "e:FIELD" }, { venue: "polymarket", key: "b:777" }, { venue: "kalshi", key: "b:NONE" }];
   await attachQuestionMoods(sql as never, rows, Date.now() + 10 * 60_000);
   assert.deepEqual(rows.map((r) => r.mood), [{ word: "leans yes", n: 5, label: "Smith" }, { word: "split", n: 4, label: "Yes" }, null]);
 });
