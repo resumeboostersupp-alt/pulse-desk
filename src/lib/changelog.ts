@@ -162,6 +162,8 @@ export const CHANGELOG: Release[] = [
       { kind: "model", text: "A rating is shown only where it held up in later, untouched test data and in today's kind of market. In the first test (July 2025 to November 2026, about 207,000 stock-dates) no rating held up after costs, so every stock reads HOLD, no reliable call, and the chance itself is not shown." },
       { kind: "feature", text: "A small \"i\" beside the rating opens the held-out figures behind it. Sources has a new Research view with the whole test." },
       { kind: "model", text: "From 2026-12-15 every rating is recorded once a session and graded 20 sessions later (register 2026-12-14-learn1-wl-model-forward). New versions of the model are tested the same way before they replace it." },
+      { kind: "fix", text: "The records list showed trading halts as a record that grades; halts are a log of events and are now listed as bookkeeping, not graded by design." },
+      { kind: "fix", text: "The model leaderboard said the weather correction and the squeeze chances had no live record although both have graded rows; it now reads them." },
     ],
   },
   {

@@ -152,3 +152,13 @@ test("tested-rules interface: the model counts in the verdict only after its for
   const r = wlRuleRecord({ judgedOn: "2027-03-01", arms: { buy: { verdict: "passed", names: 900, sessions: 60, mean: 0.004 } } }, "x")!;
   assert.ok(recordPasses(r));
 });
+
+test("dataaudit10 O3 and O7: halts are bookkeeping; the leaderboard reads weather, squeeze-v2 and learn1 live rows", async () => {
+  const { RECORD_ONLY_KINDS } = await import("../call-scorecard.ts");
+  assert.ok(RECORD_ONLY_KINDS.has("halt"));
+  const L = await import("../leaderboard.ts");
+  const rows = Object.values(L).find((v) => Array.isArray(v) && v.some((x: { id?: string }) => x?.id === "weather-corrected")) as Array<{ id: string; kinds: string[] }>;
+  assert.deepEqual(rows.find((x) => x.id === "weather-corrected")!.kinds, ["weather-fwd"]);
+  assert.deepEqual(rows.find((x) => x.id === "squeeze-v2")!.kinds, ["squeeze-v2-day"]);
+  assert.deepEqual(rows.find((x) => x.id === "learn1-wl")!.kinds, ["learn1-wl-day"]);
+});
