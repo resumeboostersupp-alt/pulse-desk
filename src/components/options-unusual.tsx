@@ -12,6 +12,7 @@ import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import { nyTime } from "@/lib/feed-freshness";
 import { useLivePrices } from "@/lib/use-live-prices";
 import { GEX_ASSUMPTION, GEX_LABEL, IV_RANK_MIN_DAYS, oiChangeLine, UNUSUAL_STRIKE } from "@/lib/options-card";
+import { behindLine } from "@/lib/tabs2-a";
 import { applyFilters, CLUSTER_TEST, EXCLUSION_WORDS, PAID_TAPES, RANKING_NOTE, SIDE_NOTE, UNUSUAL_RULE, type Filters, type UnusualRow } from "@/lib/options-unusual";
 import { CARD_TESTS, TEST_IDS } from "@/lib/options-tests";
 import { fmtSigned as signedNum, fmtSignedPct as signedPctText, fmtUsd } from "@/components/ui/format";
@@ -257,6 +258,8 @@ export function UnusualOptions() {
   const [fresh, setFresh] = useState<string | null>(null);
   const newest = useRef<string | null>(null);
   const [showPrev, setShowPrev] = useState(false);
+  // tabs2 A: on a phone the nine filter controls wait behind one button, so the first trade is on the first screens.
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const ready = useRef(false);
   const f: Filters = prefs;
   const sortBy = prefs.sort ?? "time";
@@ -358,6 +361,16 @@ export function UnusualOptions() {
           </span>
         )}
       </div>
+      {/* tabs2 A: a list a closed session has passed by says so first, across the card, not in small text under it. */}
+      {(() => {
+        const nowMs = loadedAt;
+        const behind = agg && !showPrev && nowMs != null ? behindLine(agg.day, nowMs, "list of unusual trades") : null;
+        return behind ? (
+          <p role="status" className="mt-2 rounded-md border border-down/50 bg-down/10 px-3 py-2 text-sm text-fg">
+            {behind}
+          </p>
+        ) : null;
+      })()}
       {/* Round 2 (2026-12-07): how far to trust it and how to use the list stay in view; the method folds, word for word. */}
       <p className="prose-width mt-1 text-sm text-muted">{UNTESTED} Newest first; click a row for why it ranks where it does, a stock for only its prints.</p>
       <Fold summary="How prints are picked and ranked" hint="snapshots, size floor, rank, side hint" className="mt-2" inset>
@@ -370,7 +383,10 @@ export function UnusualOptions() {
       {view && !view.today && !view.previous && <EmptyState className="mt-2" title="Nothing stored yet" reason="The options flow step stores prints as it reads chains (from the next collector pass)." />}
       {view && (view.today || view.previous) && (
         <>
-          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+          <button type="button" className="mt-3 min-h-11 rounded-md border border-border px-3 text-sm sm:hidden" aria-expanded={filtersOpen} aria-controls="unusual-filters" onClick={() => setFiltersOpen((x) => !x)}>
+            {filtersOpen ? "Hide filters and order" : "Filters and order"}
+          </button>
+          <div id="unusual-filters" className={`mt-3 ${filtersOpen ? "flex" : "hidden sm:flex"} flex-wrap items-center gap-2 text-xs`}>
             <select className="min-h-9 rounded border border-border bg-bg px-1 py-0.5" value={f.type} onChange={(e) => setF((x) => ({ ...x, type: e.target.value as Filters["type"] }))} aria-label="Calls or puts">
               <option value="both">Calls and puts</option>
               <option value="C">Calls</option>

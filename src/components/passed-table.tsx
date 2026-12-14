@@ -6,7 +6,10 @@ import { loadRegister } from "@/lib/model.functions";
 import { passedHeadline, passedTable, type PassedRow, type PassedTable as Table } from "@/lib/passed-table";
 import { Fold } from "@/components/ui/fold";
 import { Pill } from "@/components/ui/pill";
-import { TestLink } from "@/components/ui/site-link";
+import { SiteLink, TestLink } from "@/components/ui/site-link";
+import { SIGNALS_REGISTRY } from "@/lib/signals/registry";
+import { pageTitle, type Tab } from "@/lib/nav";
+import { usedOn } from "@/lib/tabs2-a";
 
 function Row({ r }: { r: PassedRow }) {
   return (
@@ -20,6 +23,21 @@ function Row({ r }: { r: PassedRow }) {
         <p className="mt-0.5 text-xs text-muted">What passed: {r.passedParts.slice(0, 4).join("; ")}{r.passedParts.length > 4 ? `; and ${r.passedParts.length - 4} more` : ""}.{r.notParts ? ` ${r.notParts} ${r.notParts === 1 ? "part" : "parts"} did not.` : ""}</p>
       )}
       <p className="mt-0.5 text-xs text-muted">Written down {r.date} · <TestLink id={r.id}>the test and its figures</TestLink></p>
+      {/* tabs2 A: where a reader meets this test's signal on the site (its "Signals firing" strip). */}
+      {(() => {
+        const tabs = usedOn(r.id, SIGNALS_REGISTRY);
+        return tabs.length ? (
+          <p className="mt-0.5 text-xs text-muted">
+            Shown on:{" "}
+            {tabs.map((t, i) => (
+              <span key={t}>
+                {i ? " · " : ""}
+                <SiteLink to={{ tab: t as Tab }} className="inline-block py-1">{pageTitle(t as Tab)}</SiteLink>
+              </span>
+            ))}
+          </p>
+        ) : null;
+      })()}
     </li>
   );
 }

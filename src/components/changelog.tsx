@@ -3,6 +3,12 @@ import { WANT_EVENT } from "@/lib/go-event";
 import { changeAnchor } from "@/lib/palette";
 import { CHANGELOG, type ChangeKind } from "@/lib/changelog";
 import { changelogDays } from "@/lib/proof-tabs";
+import { NAV_ITEMS, type Tab } from "@/lib/nav";
+import { pagesNamed } from "@/lib/tabs2-a";
+import { SiteLink } from "@/components/ui/site-link";
+
+/** Every page by its menu label, for the links under an update (tabs2 A). */
+const PAGES = NAV_ITEMS.map((i) => ({ tab: i.id, label: i.label }));
 
 const KIND: Record<ChangeKind, { label: string; style: string }> = {
   model: { label: "Model", style: "border-primary/50 text-primary" },
@@ -104,6 +110,21 @@ export function ChangelogPage() {
                 <h3 className="min-w-0 flex-1 text-sm font-medium">{release.title}</h3>
                 <span className="shrink-0 whitespace-nowrap text-xs text-muted">{release.changes.length} change{release.changes.length === 1 ? "" : "s"}</span>
               </summary>
+              {/* tabs2 A: the pages this update names by their menu label, as links (at most three). */}
+              {(() => {
+                const named = pagesNamed(`${release.title} ${release.changes.map((c) => c.text).join(" ")}`, PAGES);
+                return named.length ? (
+                  <p className="border-t border-border px-4 py-2 text-xs text-muted">
+                    Open:{" "}
+                    {named.map((p, i) => (
+                      <span key={p.tab}>
+                        {i ? " · " : ""}
+                        <SiteLink to={{ tab: p.tab as Tab }} className="inline-block py-1">{p.label}</SiteLink>
+                      </span>
+                    ))}
+                  </p>
+                ) : null;
+              })()}
               <ul className="divide-y divide-border border-t border-border">
                 {release.changes.map((change) => (
                   <li key={change.text} className="flex gap-3 px-4 py-3 text-sm">

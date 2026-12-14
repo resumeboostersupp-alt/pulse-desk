@@ -134,6 +134,9 @@ export function usableHeading(text: string): boolean {
   // ("Chain explorer · SPY") changes with what is open; generic fold titles say nothing about where they are.
   if (/^[A-Z0-9.^=-]{1,6}$/.test(t) || /\d/.test(t.replace("$1K", "")) || t.includes(" · ")) return false;
   if (/^(filters?|more filters|how this works|day by day)$/i.test(t)) return false;
+  // A loading line ("Reading the funds…") or an empty state standing where a heading goes ("No prices contradict each
+  // other right now") is not a section: it is gone once the page has its data (tabs2, watch finding W3).
+  if (/(…|\.\.\.)$/.test(t) || /^(no|nothing|none)\b.*\bright now$/i.test(t)) return false;
   return true;
 }
 

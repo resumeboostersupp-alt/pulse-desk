@@ -32,6 +32,20 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-13",
+    title: "Eight tabs open on what matters: stale lists say so, phones get shorter pages, tickers and pages link through",
+    changes: [
+      { kind: "fix", text: "Options flow & chains: when the list of unusual trades is older than the last closed trading session, a banner across the top of the list says so and how many sessions behind it is. On a phone the filters and the order wait behind one Filters and order button." },
+      { kind: "feature", text: "Politicians' trades: on a phone the first 20 trades show, then one button shows the rest of the page; the member, stock, report and chart links are easier to tap." },
+      { kind: "feature", text: "What to buy and bet on: on a phone the long how-to-read paragraph waits behind one line (same words), so Best bets is on the first screen." },
+      { kind: "feature", text: "News: a ticker the release names by its listing, and a coin, now open that market's page; a ticker matched only by the company's name stays plain text, because the match may be wrong." },
+      { kind: "feature", text: "NFL: the week at a glance lists the games still to play first; finished games sit in one fold under them." },
+      { kind: "feature", text: "Stock prices opens on the day's move with US listings first (A to Z is one press away); Currencies and Futures open in their groups, majors first and index and rate futures first, with a By group switch. A choice you made before is kept." },
+      { kind: "feature", text: "Changelog: each update links the pages it names. What passed a test: each passed test says which pages show its signal, with links." },
+      { kind: "fix", text: "The site's search no longer offers loading lines or empty notices as sections, and its list of every page's sections was read again from the live pages." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Market pages, Commodities and the bet boards tidied into one professional layout",
     changes: [
       { kind: "feature", text: "Every market page (stock, fund, index, coin, currency pair, future) now has the same order: the name and price with its change, age and source, then the chart, then one block of key figures, then the evidence. On a phone the chart now starts about one screen down instead of four." },

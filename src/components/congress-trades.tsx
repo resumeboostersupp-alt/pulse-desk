@@ -45,6 +45,7 @@ import { congressSelfDirectedResults } from "@/lib/congress-self-directed-result
 import { useLivePrices, type LivePrice } from "@/lib/use-live-prices";
 import { LEAN_FORWARD_ID, LEAN_HISTORY_ID, leanBadge, leanLabel, type LeanResults } from "@/lib/congress-lean";
 import { congressLeanResults } from "@/lib/congress-lean-results";
+import { PHONE_ROWS, phoneHidden } from "@/lib/tabs2-a";
 
 const DASH = "–";
 const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
@@ -421,15 +422,15 @@ function moves(v: TradeView, live: LivePrice | null, spy: LivePrice | null) {
 const PUBLIC_TITLE = (v: TradeView) => `From the first close after the disclosure${v.pxDisclosedDay ? ` (${fmtDay(v.pxDisclosedDay)})` : ""} to the live price: what a reader could have caught. The S&P 500 is SPY over the same span. No cost taken off.`;
 
 /** One trade as a sentence, then its moves, then who chose it, the committees and the report. Phones and desktops alike. */
-function TradeItem({ v, live, spy, thisYear, lean, leanAsOf, onMember, onTicker, onOpen }: { v: TradeView; live: LivePrice | null; spy: LivePrice | null; thisYear: number; lean?: LeanBrief | null; leanAsOf?: string; onMember?: (b: string) => void; onTicker?: (t: string) => void; onOpen?: (symbol: string) => void }) {
+function TradeItem({ v, live, spy, thisYear, lean, leanAsOf, onMember, onTicker, onOpen, className = "" }: { className?: string; v: TradeView; live: LivePrice | null; spy: LivePrice | null; thisYear: number; lean?: LeanBrief | null; leanAsOf?: string; onMember?: (b: string) => void; onTicker?: (t: string) => void; onOpen?: (symbol: string) => void }) {
   const p = sentenceParts(v, thisYear);
   const m = moves(v, live, spy);
   const txTone = v.tx === "buy" ? "text-up" : isSell(v.tx) ? "text-down" : "";
   return (
-    <li className="border-t border-border py-2 first:border-t-0">
+    <li className={`border-t border-border py-2 first:border-t-0 ${className}`}>
       <p className="text-sm">
         {v.bioguide && onMember ? (
-          <button type="button" className="text-left font-medium underline decoration-dotted" onClick={() => onMember(v.bioguide!)}>
+          <button type="button" className="text-left font-medium underline decoration-dotted max-sm:py-1" onClick={() => onMember(v.bioguide!)}>
             {p.who}
           </button>
         ) : (
@@ -437,7 +438,7 @@ function TradeItem({ v, live, spy, thisYear, lean, leanAsOf, onMember, onTicker,
         )}{" "}
         <span className={`font-medium ${txTone}`}>{p.verb}</span> {p.amount} of{" "}
         {v.ticker && onTicker ? (
-          <button type="button" className="underline decoration-dotted" onClick={() => onTicker(v.ticker!)} title={`${v.asset}: every member who traded it`}>
+          <button type="button" className="underline decoration-dotted max-sm:py-1" onClick={() => onTicker(v.ticker!)} title={`${v.asset}: every member who traded it`}>
             {p.what}
           </button>
         ) : (
@@ -482,13 +483,13 @@ function TradeItem({ v, live, spy, thisYear, lean, leanAsOf, onMember, onTicker,
         {v.late != null && <span className="text-fg"> · {v.late} {v.late === 1 ? "day" : "days"} past the {LEGAL_DAYS}-day limit</span>}
         {v.description && v.who !== "managed" && <span title={v.description}> · “{v.description.length > 80 ? `${v.description.slice(0, 78)}…` : v.description}”</span>}
         {" · "}
-        <a className="underline" href={v.pdf} target="_blank" rel="noreferrer noopener">
+        <a className="underline max-sm:inline-block max-sm:py-1.5" href={v.pdf} target="_blank" rel="noreferrer noopener">
           report
         </a>
         {v.ticker && onOpen && (
           <>
             {" · "}
-            <button type="button" className="underline" onClick={() => onOpen(v.ticker!)}>
+            <button type="button" className="underline max-sm:py-1.5" onClick={() => onOpen(v.ticker!)}>
               chart
             </button>
           </>
@@ -505,13 +506,20 @@ function TradeList({ rows, thisYear, leans, leanAsOf, onMember, onTicker, onOpen
   const get = (t: string | null) => (t ? live.prices.get(t) ?? null : null);
   const spy = get("SPY");
   const anyTicker = rows.some((r) => r.ticker);
+  // tabs2 A: a phone shows the first PHONE_ROWS trades, then the rest of the page on request (17,000 px before).
+  const [expanded, setExpanded] = useState(false);
   return (
     <>
       <ul className="mt-2">
-        {rows.map((v) => (
-          <TradeItem key={v.key} v={v} live={get(v.ticker)} spy={spy} thisYear={thisYear} lean={v.ticker ? leans?.[v.ticker] ?? null : null} leanAsOf={leanAsOf} onMember={onMember} onTicker={onTicker} onOpen={onOpen} />
+        {rows.map((v, i) => (
+          <TradeItem key={v.key} className={phoneHidden(i, expanded) ? "max-sm:hidden" : ""} v={v} live={get(v.ticker)} spy={spy} thisYear={thisYear} lean={v.ticker ? leans?.[v.ticker] ?? null : null} leanAsOf={leanAsOf} onMember={onMember} onTicker={onTicker} onOpen={onOpen} />
         ))}
       </ul>
+      {!expanded && rows.length > PHONE_ROWS && (
+        <button type="button" className="mt-1 min-h-11 w-full rounded-md border border-border px-3 text-sm sm:hidden" onClick={() => setExpanded(true)}>
+          Show the other {rows.length - PHONE_ROWS} on this page
+        </button>
+      )}
       {anyTicker && (
         <p className="mt-1 text-xs text-muted">
           Prices now: the site's live price feed (SPY {spy ? `${fmtPrice(spy.price)} at ${clock(spy.asOf)}` : "not streaming yet"}). Prices at the trade date and after the disclosure are stored closes. {DASH} = no price. No cost is taken off these changes.

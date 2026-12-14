@@ -16,6 +16,7 @@ import { NflGamePage } from "@/components/nfl-game";
 import { NflStandings } from "@/components/nfl-standings";
 import { Pill } from "@/components/ui/pill";
 import { byDay, byeTeams, weekFavourites } from "@/lib/nfl-standings";
+import { splitWeek } from "@/lib/tabs2-a";
 import { nyTime } from "@/lib/feed-freshness";
 import { loadRoleNewsView, type ForwardTally, type RoleNewsView, type UsageLine } from "@/lib/nfl-role-news.functions";
 import { FORWARD_ID, HISTORY_ID, SPEAKER_SHORT, isCoach, paraphrase, type RoleItem } from "@/lib/nfl-role-news";
@@ -458,9 +459,40 @@ function TrustCard({ view }: { view: NflDeskView }) {
   );
 }
 
+/** One list of the week's games, by day (tabs2 A: drawn twice, for games to play and finished games). */
+function WeekDays({ list, onGame }: { list: Array<{ day: string; games: Matchup[] }>; onGame: (id: string) => void }) {
+  return (
+    <>
+      {list.map((d) => (
+        <div key={d.day}>
+          <p className="text-xs font-medium uppercase tracking-wider text-muted" suppressHydrationWarning>{d.day}</p>
+          <ul>
+            {d.games.map((m) => (
+              <li key={m.id}>
+            <button type="button" onClick={() => onGame(m.id)} className="flex min-h-10 w-full flex-wrap items-baseline justify-between gap-x-3 border-t border-border py-1 text-left hover:bg-surface-2">
+              <span className="text-sm">
+                <span className="inline-block w-20 font-mono text-xs text-muted" suppressHydrationWarning>{m.kickoff == null ? "–" : new Date(m.kickoff).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>
+                {m.away.team} {m.neutral ? "vs" : "at"} {m.home.team}
+              </span>
+              <span className="font-mono text-xs">{shortAnswer(m)}</span>
+            </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </>
+  );
+}
+
 /** The week at a glance: every game by day in the viewer's own time zone, with its plain answer, and the teams on a bye. */
 function WeekView({ core, onGame }: { core: NonNullable<NflDeskView["core"]["data"]>; onGame: (id: string) => void }) {
-  const days = byDay(core.matchups, (ms) => new Date(ms).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" }));
+  // tabs2 A: games still to play lead; finished ones wait in one fold under them (a week read on Sunday night opened on
+  // Thursday's final). A week with nothing left to play, or nothing played, shows as it always did.
+  const { toPlay, finished } = splitWeek(core.matchups);
+  const dayOf = (ms: number) => new Date(ms).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
+  const days = byDay(toPlay, dayOf);
+  const doneDays = byDay(finished, dayOf);
   const byes = byeTeams(core);
   const zone = (() => {
     try {
@@ -477,24 +509,12 @@ function WeekView({ core, onGame }: { core: NonNullable<NflDeskView["core"]["dat
         <p className="mt-2 text-sm text-muted">No games are on this week's schedule{core.week > 18 ? " (the season may be over)" : ""}.</p>
       ) : (
         <div className="mt-2 space-y-2">
-          {days.map((d) => (
-            <div key={d.day}>
-              <p className="text-xs font-medium uppercase tracking-wider text-muted" suppressHydrationWarning>{d.day}</p>
-              <ul>
-                {d.games.map((m) => (
-                  <li key={m.id}>
-                    <button type="button" onClick={() => onGame(m.id)} className="flex min-h-10 w-full flex-wrap items-baseline justify-between gap-x-3 border-t border-border py-1 text-left hover:bg-surface-2">
-                      <span className="text-sm">
-                        <span className="inline-block w-20 font-mono text-xs text-muted" suppressHydrationWarning>{m.kickoff == null ? "–" : new Date(m.kickoff).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>
-                        {m.away.team} {m.neutral ? "vs" : "at"} {m.home.team}
-                      </span>
-                      <span className="font-mono text-xs">{shortAnswer(m)}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+          <WeekDays list={days} onGame={onGame} />
+          {doneDays.length > 0 && (
+            <Fold summary={`Finished this week (${finished.length})`} hint="final scores" inset>
+              <WeekDays list={doneDays} onGame={onGame} />
+            </Fold>
+          )}
         </div>
       )}
       {byes.length > 0 && <p className="mt-2 text-xs text-muted">On a bye this week: {byes.join(", ")}.</p>}

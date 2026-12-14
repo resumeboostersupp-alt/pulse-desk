@@ -118,6 +118,7 @@ import { PriceChart, spanBarsOf, type Span } from "@/components/price-chart";
 import { CATALYST_ONLY_PARAM, CATALYST_PARAM } from "@/lib/chart-catalysts";
 import { marketBlocks, marketKindWord } from "@/lib/market-layout";
 import { sideListGroups } from "@/lib/side-list-order";
+import { bookDefaultSort, groupsInOrder, usFirst } from "@/lib/tabs2-a";
 import { KeyStats, RelatedTickers, TickerPrice, TickerStrip, compareIdOf, profileFlags, useCompareBars, useTickerProfile } from "@/components/ticker-header";
 import { DaySpark } from "@/components/day-spark";
 import { CoinDesk } from "@/components/coin-desk";
@@ -3458,8 +3459,12 @@ function PriceBook({
 }) {
   const now = useNow();
   // Sortable columns (audit upgrade): symbol, age of the print, change, and for stocks the stored 5- and 20-day change.
-  const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "symbol", desc: false });
+  // tabs2 A: with no order chosen in this browser, stocks open by the day's move with US listings first, currencies and
+  // futures in their groups (majors first; index and rate futures first), each group A to Z.
+  const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>(() => bookDefaultSort(kind));
   const [bySector, setBySector] = useState(false);
+  const grouped = kind === "fx" || kind === "futures";
+  const [byGroup, setByGroup] = useState(grouped);
   const fetchTrends = useServerFn(loadBoardTrends);
   const [trends, setTrends] = useState<BoardTrends | null>(null);
   const stockSymbols = kind === "equity" ? allQuotes.filter((quote) => quote.kind === "equity").map((quote) => quote.symbol).sort().join(",") : "";
@@ -3490,12 +3495,13 @@ function PriceBook({
   const viewKey = `pulse-desk-view:book:${kind}`;
   useEffect(() => {
     try {
-      const saved = readSavedView<SortKey>(window.localStorage.getItem(viewKey), BOOK_SORTS, { key: "symbol", dir: "asc" });
+      const first = bookDefaultSort(kind);
+      const saved = readSavedView<SortKey>(window.localStorage.getItem(viewKey), BOOK_SORTS, { key: first.key, dir: first.desc ? "desc" : "asc" });
       setSort({ key: saved.key, desc: saved.dir === "desc" });
     } catch {
       /* a private window: the default order */
     }
-  }, [viewKey]);
+  }, [viewKey, kind]);
   const pick = (key: SortKey) =>
     setSort((cur) => {
       const next = cur.key === key ? { key, desc: !cur.desc } : { key, desc: key !== "symbol" };
@@ -3507,11 +3513,16 @@ function PriceBook({
       return next;
     });
   const inSector = (rows: Quote[]) => (sector ? rows.filter((quote) => extra[quote.symbol]?.sec === sector) : rows);
-  const sorted = groups.map(([label, rows]) => [label, sortQuotes(inSector(rows), sort.key, sort.desc, extra)] as [string, Quote[]]);
+  const sorted = groups.map(([label, rows]) => {
+    const inOrder = sortQuotes(inSector(rows), sort.key, sort.desc, extra);
+    return [label, kind === "equity" ? usFirst(inOrder) : inOrder] as [string, Quote[]];
+  });
   const csvRows = sorted.flatMap(([, rows]) => rows).map((quote) => [quote.symbol, quote.name, extra[quote.symbol]?.sec ?? "", quote.price > 0 ? quote.price : null, quote.price > 0 ? Number(quote.change.toFixed(4)) : null, extra[quote.symbol]?.ret5 ?? null, extra[quote.symbol]?.ret20 ?? null, nextEarnings(quote.symbol) ?? "", quote.asOf ? new Date(quote.asOf).toISOString() : ""]);
   const ordered: Array<[string, Quote[], number | null]> = showTrend && bySector
     ? sorted.flatMap(([, rows]) => groupAverages(rows, (quote) => quote.group?.replace(/^US stocks: /, "") ?? extra[quote.symbol]?.sec ?? "Funds and others").map((g) => [g.label, g.rows, g.avg] as [string, Quote[], number | null]))
-    : sorted.map(([label, rows]) => [label, rows, null]);
+    : grouped && byGroup
+      ? sorted.flatMap(([, rows]) => groupsInOrder(rows, kind as "fx" | "futures").map(([g, r]) => [g, r, null] as [string, Quote[], number | null]))
+      : sorted.map(([label, rows]) => [label, rows, null]);
   const head = (key: SortKey, label: string, className = "") => (
     <th className={`px-3 py-2 font-medium ${className}`} aria-sort={sort.key === key ? (sort.desc ? "descending" : "ascending") : "none"}>
       <button type="button" onClick={() => pick(key)} className={`inline-flex min-h-8 items-center gap-1 text-left ${sort.key === key ? "text-fg" : "hover:text-fg"}`}>
@@ -3566,6 +3577,11 @@ function PriceBook({
           {showTrend && (
             <div className="seg">
               <button type="button" onClick={() => setBySector((on) => !on)} aria-pressed={bySector} className="seg-item">By sector</button>
+            </div>
+          )}
+          {grouped && (
+            <div className="seg">
+              <button type="button" onClick={() => setByGroup((on) => !on)} aria-pressed={byGroup} className="seg-item">By group</button>
             </div>
           )}
           {showTrend && sectorList.length > 0 && (

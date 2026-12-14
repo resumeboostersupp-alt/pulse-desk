@@ -2,6 +2,9 @@
 // apart from commentary), its filters, the sources table, and one asset's news on its panel. Reading only: nothing here
 // is scored, and the event chips are fixed word rules whose forward test has judged nothing yet.
 import { NewsTypeChip } from "@/components/catalyst-id-chips";
+import { SiteLink } from "@/components/ui/site-link";
+import { marketLink } from "@/lib/go-event";
+import { tagOpens } from "@/lib/tabs2-a";
 import { Boxed } from "@/components/ui/page-views";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -62,14 +65,24 @@ function Row({ item, now }: { item: StreamItem; now: number }) {
         {item.alsoOn.length > 0 && <span title={`Also printed by: ${item.alsoOn.join(", ")}`}>· also on {item.alsoOn.length}</span>}
         <KindChips item={item} />
         <NewsTypeChip id={item.id} title={item.title} snippet={item.snippet} lane={item.lane} />
-        {item.tags.map((t) => (
-          <span key={t.symbol} title={`${t.confidence === "high" ? "High" : "Medium"} confidence: ${t.how}`} className={`rounded px-1 ${t.confidence === "high" ? "border border-primary/60 text-fg" : "border border-dashed border-border"}`}>
-            {t.symbol}
-            {t.confidence === "medium" ? "?" : ""}
-          </span>
-        ))}
+        {/* tabs2 A: a high-confidence ticker (the release names its listing) and a coin open their page; a medium one
+            (the company's name only) stays a plain chip, because the match may be wrong. */}
+        {item.tags.map((t) =>
+          tagOpens(t) ? (
+            <SiteLink key={t.symbol} to={marketLink(t.symbol)} title={`High confidence: ${t.how}. Open ${t.symbol}'s page`} className="rounded border border-primary/60 px-1 text-fg no-underline hover:bg-surface-2 max-sm:py-1">
+              {t.symbol}
+            </SiteLink>
+          ) : (
+            <span key={t.symbol} title={`${t.confidence === "high" ? "High" : "Medium"} confidence: ${t.how}`} className={`rounded px-1 ${t.confidence === "high" ? "border border-primary/60 text-fg" : "border border-dashed border-border"}`}>
+              {t.symbol}
+              {t.confidence === "medium" ? "?" : ""}
+            </span>
+          ),
+        )}
         {item.coins.map((c) => (
-          <span key={c} className="rounded border border-border px-1">{c}</span>
+          <SiteLink key={c} to={marketLink(c, null, "crypto")} title={`Open ${c}'s page`} className="rounded border border-border px-1 no-underline hover:bg-surface-2 max-sm:py-1">
+            {c}
+          </SiteLink>
         ))}
       </div>
     </li>

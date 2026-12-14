@@ -87,6 +87,12 @@ test("headings that change with every read are not offered", () => {
   assert.equal(usableHeading("AAPL"), false);
   assert.equal(usableHeading("Chain explorer · SPY"), false);
   assert.equal(usableHeading("The 1 bet"), false);
+  // tabs2 (watch W3): a loading line or an empty state that stands in a heading's place is not a section.
+  assert.equal(usableHeading("Reading the funds…"), false);
+  assert.equal(usableHeading("Loading the calendar..."), false);
+  assert.equal(usableHeading("No prices contradict each other right now"), false);
+  assert.equal(usableHeading("Nothing moved right now"), false);
+  assert.equal(usableHeading("Not tested yet"), true);
   assert.equal(usableHeading("How this works"), false);
   assert.equal(usableHeading("Ranking: who is building the most"), true);
 });
