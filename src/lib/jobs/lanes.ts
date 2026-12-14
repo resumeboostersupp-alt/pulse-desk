@@ -385,7 +385,7 @@ export const GRADE_MAX_MS: Readonly<Record<string, number>> = {
   "grade crowd": 40_000, "grade exams": 15_000, "settle weather forward": 15_000, "grade props book": 15_000,
   "grade btc": 15_000, "grade nfl": 5_000, "grade entries": 30_000, "grade dfs": 20_000, "grade nfl role news": 5_000, "grade nfl injury": 5_000,
   "grade props agree": 15_000, "grade after hours": 15_000, "grade news events": 5_000, "grade supply shock": 5_000,
-  "grade cheap": 15_000, "grade exploder forward": 15_000, "grade explosive direction": 5_000, "grade congress lean": 8_000,
+  "grade cheap": 15_000, "grade exploder forward": 15_000, "grade explosive direction": 5_000, "grade congress lean": 4_000,
   "grade explosive board": 20_000, "grade squeeze watch": 15_000, "grade catalyst explode": 5_000, "grade catalysts5 forward": 5_000, "grade squeeze v2": 10_000, "grade swing setups": 5_000, "grade swing candidates": 5_000, "grade squeeze v3": 10_000, "grade explosive4": 12_000,
   "grade drivers record": 15_000, "grade drivers readings": 10_000, "grade cheap growth": 15_000,
   "grade catalyst forward": 5_000, "grade catalyst size": 5_000, "grade options": 15_000, "grade options flow": 15_000,

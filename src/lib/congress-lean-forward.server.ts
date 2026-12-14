@@ -57,7 +57,7 @@ export async function gradeLeanRecord(sql: Sql, deps: { now?: Date } = {}): Prom
   let entered = 0;
   let exits = 0;
   let closed = 0;
-  const stopAt = Date.now() + 7_000; // inside the lane plan's declared 8 s
+  const stopAt = Date.now() + 3_500; // inside the lane plan's declared 4 s (the grade lane is full); unfinished rows wait for the next run
   for (const row of open) {
     if (Date.now() >= stopAt) break;
     const w = asJson<LeanWeek>(row.detail);
