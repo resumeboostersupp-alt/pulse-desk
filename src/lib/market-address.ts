@@ -20,6 +20,18 @@ export function askedMarket(search: string, pathname = ""): AskedMarket | null {
   return { id, symbol: params.get("sym") ?? id, name: params.get("n") ?? id, kind: k === "crypto" || k === "fx" || k === "futures" || k === "equity" ? k : kindOfSymbol(id), price: 0, change: 0 };
 }
 
+/**
+ * The Yahoo symbol a currency's history is read under (tabs3 A3): "EURUSD" and "EURUSD=X" both read "EURUSD=X". The
+ * daily chart appended "=X" to whatever id it was given, so an address naming the pair Yahoo's way (/s/EURUSD=X, which
+ * kindOfSymbol reads as a currency) asked for "EURUSD=X=X" and showed no chart and no figures ("Upstream 404").
+ * `added` is the added pairs' own Yahoo symbols (market-lists ADDED_FX), by id.
+ */
+export function yahooFxSymbol(id: string, added: ReadonlyMap<string, string>): string {
+  const up = id.trim().toUpperCase();
+  const base = up.endsWith("=X") ? up.slice(0, -2) : up;
+  return added.get(base) ?? added.get(id) ?? `${base}=X`;
+}
+
 /** The board's currency-pair ids (no "=X": "EURUSD", "DXY"): the seven majors and every added pair. */
 const FX_BOARD_IDS: ReadonlySet<string> = new Set(["EURUSD", "USDJPY", "GBPUSD", "AUDUSD", "USDCHF", "USDCAD", "NZDUSD", ...ADDED_FX.map((x) => x.id.toUpperCase())]);
 const INDEX_IDS: ReadonlySet<string> = new Set([...INDEX_AND_YIELD_IDS].map((x) => x.toUpperCase()));

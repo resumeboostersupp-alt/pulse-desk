@@ -14,6 +14,7 @@ import { bucketChance, ENSEMBLE_SPREAD } from "@/lib/events";
 import { fredSeries } from "@/lib/fred";
 import { MONTHS, MONTH_NAMES, REVENUE_TAGS, daysBetween, eventKey, pickRows, quarterlyRevenue, type Fact, type Quarter } from "@/lib/feed-math";
 import { ADDED_COINS, ADDED_ETFS, ADDED_FUTURES, ADDED_FX, CANADA_GROUP, CANADA_TSX, COINBASE_ONLY_COINS, everyListingItems, FUTURES_GROUP, KRAKEN_PAIRS, MORE_COIN_ITEMS, ORIGINAL_COIN_IDS, VENUE_PAIRS, TREASURY_YIELDS, WORLD_INDEXES, YAHOO_PLAIN_COINS, type ListedMarket } from "@/lib/market-lists";
+import { yahooFxSymbol } from "@/lib/market-address";
 import { worldListingItems } from "@/lib/world-listings";
 import { EVERY_US_LISTING } from "@/lib/every-stock-data";
 import { bigMoveHolds, cleanBars, parseYahooDaily, quoteCheck, sourceTime, stillHeld, type BarEvents } from "@/lib/price-quality";
@@ -808,7 +809,7 @@ async function readSetups(): Promise<Setup[]> {
 export const loadSeries = createServerFn({ method: "POST" })
   .validator((input: { id: string; kind: Quote["kind"]; symbol: string; name: string }) => input)
   .handler(async ({ data }): Promise<Series> => {
-    const yahoo = data.kind === "crypto" ? yahooCoin(data.id) : data.kind === "fx" ? (ADDED_FX_YAHOO.get(data.id) ?? `${data.id}=X`) : data.id;
+    const yahoo = data.kind === "crypto" ? yahooCoin(data.id) : data.kind === "fx" ? yahooFxSymbol(data.id, ADDED_FX_YAHOO) : data.id;
     // A coin outside the board's checked lists (one opened from a link, say) reads Coinbase's candles: Yahoo's plain
     // <COIN>-USD can be a different token of the same ticker.
     const kraken = data.kind === "crypto" && KRAKEN_PAIRS.has(data.id);

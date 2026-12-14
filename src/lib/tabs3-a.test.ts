@@ -52,3 +52,16 @@ test("A2: the Explosive rows of the squeeze watch take their short-sale share fr
   assert.equal(shortFiveFromStore("ZZZ", store), null);
   assert.equal(shortFiveFromStore("SARO", null), null);
 });
+
+test("A3: a currency named with Yahoo's '=X' (EURUSD=X, the address /s/EURUSD=X makes) reads its history once suffixed, not 'EURUSD=X=X' (Upstream 404)", async () => {
+  const { yahooFxSymbol, askedMarket } = await import("./market-address.ts");
+  const added = new Map([["CNH", "CNH=X"], ["XAUUSD", "XAUUSD=X"]]);
+  assert.equal(yahooFxSymbol("EURUSD", added), "EURUSD=X");
+  assert.equal(yahooFxSymbol("EURUSD=X", added), "EURUSD=X");
+  assert.equal(yahooFxSymbol("eurusd=x", added), "EURUSD=X");
+  assert.equal(yahooFxSymbol("CNH", added), "CNH=X");
+  assert.equal(yahooFxSymbol("CNH=X", added), "CNH=X");
+  // The address the live check opens for a currency names it this way, and its kind is fx.
+  const m = askedMarket("?tab=markets&s=EURUSD%3DX&k=fx")!;
+  assert.equal(yahooFxSymbol(m.id, added), "EURUSD=X");
+});
