@@ -354,7 +354,10 @@ export function streamStatusText(stats: StreamStats, now: number, extra?: ExtraL
     if (paused?.why === "refused") {
       if (paused.button) retryable = true;
       const when = paused.until != null ? `, next try ${inText(paused.until - now)}` : "";
-      problems.push(`Live: ${what}s on 15-second updates, stream paused — the ${FEED_NAME[source]} refused this browser's connections; it is left alone for a while${when}`);
+      const viaPyth = source === "yahoo" ? (stats.fallback?.pythStocks ?? 0) : 0;
+      const viaKraken = source === "coinbase" ? (stats.fallback?.krakenCoins ?? 0) : 0;
+      const meanwhile = viaPyth ? `; ${n(viaPyth)} of its ${n(asked)} symbols stream from Pyth meanwhile` : viaKraken ? `; ${n(viaKraken)} of its ${n(asked)} coins stream from Kraken meanwhile` : "";
+      problems.push(`Live: ${what}s on 15-second updates, stream paused — the ${FEED_NAME[source]} refused this browser's connections; it is left alone for a while${when}${meanwhile}`);
       continue;
     }
     if (paused?.why === "other tab") {
