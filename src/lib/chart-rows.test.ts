@@ -42,3 +42,32 @@ test("candles need bars with a real range: 1-minute currency bars with open = hi
   const mixed = bars.map((b, i) => (i % 3 === 0 ? { t: b.t, c: b.c, o: b.c, h: b.c, l: b.c } : b));
   assert.equal(hasOhlc(mixed), true);
 });
+
+// charts-d: the Bollinger squeeze (the Swing tab's definition: width in the narrowest 20% of its own past 250 sessions)
+// and relative volume (the bar's volume against the mean of the 20 bars before it).
+test("chartRows: squeeze flag from the width percentile, same numbers as the Swing tab", async () => {
+  const { bollingerWidthPercentile } = await import("./indicators.ts");
+  // 300 noisy bars, then 40 nearly flat ones: the band narrows to the narrowest of its year.
+  const bars = Array.from({ length: 340 }, (_, i) => ({ t: i * 86_400_000, c: i < 300 ? 100 + 8 * Math.sin(i / 3) + (i % 7) : 100 + (i % 2) * 0.05 }));
+  const rows = chartRows(bars, 340);
+  const pct = bollingerWidthPercentile(bars.map((b) => b.c), 20, 2, 250, 250);
+  for (let i = 0; i < 340; i++) {
+    assert.equal(rows[i].bbPct, pct[i]);
+    assert.equal(rows[i].bbSqueeze, pct[i] == null ? null : (pct[i] as number) <= 0.2);
+  }
+  assert.equal(rows[200].bbSqueeze, null, "fewer than 250 earlier widths: no reading");
+  assert.equal(rows[339].bbSqueeze, true);
+});
+
+test("chartRows: relative volume against the 20 bars before, null without 20 volumes or on a zero mean", () => {
+  const bars = Array.from({ length: 30 }, (_, i) => ({ t: i, c: 10, v: i === 25 ? 3000 : 1000 }));
+  const rows = chartRows(bars, 30);
+  assert.equal(rows[19].relVol, null);
+  assert.equal(rows[20].relVol, 1);
+  assert.equal(rows[25].relVol, 3);
+  assert.equal(rows[26].relVol, 1000 / ((19 * 1000 + 3000) / 20));
+  const quiet = chartRows(Array.from({ length: 25 }, (_, i) => ({ t: i, c: 10, v: i < 24 ? 0 : 50 })), 25);
+  assert.equal(quiet[24].relVol, null);
+  const none = chartRows(Array.from({ length: 25 }, (_, i) => ({ t: i, c: 10 })), 25);
+  assert.equal(none[24].relVol, null);
+});
