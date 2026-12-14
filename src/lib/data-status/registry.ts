@@ -108,6 +108,8 @@ export const DATASETS: readonly Dataset[] = [
     id: "marketstack-history", name: "Marketstack 15-year histories", what: "Up to fifteen years of daily bars per ticker, packed one row a ticker.",
     tables: ["marketstack_bars"], newest: "select max(fetched_at) as newest from marketstack_bars", rule: { kind: "hours", hours: 72 },
     coverage: { sql: "select (select count(*) from marketstack_bars)::int as n, (select count(*) from marketstack_tickers where us)::int as of", of: "US tickers in Marketstack's directory read so far" },
+    // dataaudit9: impossible ranges in the stored history blobs (one row per ticker).
+    validity: [{ id: "range", text: "tickers whose stored history has no bars, ends before it starts, or ends in the future", sql: "select count(*)::int as bad from marketstack_bars where n <= 0 or first_day > last_day or last_day > current_date + 1" }],
     usedBy: "nothing yet: the accuracy check that would allow display waits for 200 tickers", source: "Marketstack (owner's paid plan)",
   },
   {
@@ -162,6 +164,11 @@ export const DATASETS: readonly Dataset[] = [
   {
     id: "insider-trades", name: "Insider trade history (Form 4)", what: "Every insider purchase and sale the site has read, kept past the 12 newest per company.",
     tables: ["insider_trades"], newest: "select max(first_seen) as newest from insider_trades", rule: { kind: "hours", hours: 72 },
+    // dataaudit9: a trade dated after its own filing, or in the future, or a negative price or share count.
+    validity: [
+      { id: "after-filing", text: "insider trades dated after the filing that reports them, or in the future", sql: "select count(*)::int as bad from insider_trades where trade_day > coalesce(filed, current_date) + 1 or trade_day > current_date + 1" },
+      { id: "negative", text: "insider trades with a negative price or a share count at or below zero", sql: "select count(*)::int as bad from insider_trades where price < 0 or shares <= 0" },
+    ],
     usedBy: "the J2 join view (insider_short_join); nothing on a page yet", source: "SEC Form 4 documents, as the insider-filings reader reads them",
   },
   {
@@ -172,6 +179,8 @@ export const DATASETS: readonly Dataset[] = [
   {
     id: "short-interest-history", name: "Short-interest history", what: "Every FINRA short-interest report the site read, kept after the six the short-interest store keeps.",
     tables: ["short_interest_reports"], newest: "select max(settle_date)::text as newest from short_interest_reports", rule: { kind: "hours", hours: 24 * 21 },
+    // dataaudit9: the last 60 days of reports (the key leads with the settle date, so this reads only them).
+    validity: [{ id: "impossible", text: "short interest reports in the last 60 days with negative shares, negative days to cover, or a settle date in the future", sql: "select count(*)::int as bad from short_interest_reports where settle_date > current_date - 60 and (short_shares < 0 or previous_shares < 0 or days_to_cover < 0 or avg_daily_volume < 0 or settle_date > current_date + 1)" }],
     usedBy: "the J2 join view (insider_short_join); nothing on a page yet", source: "copied from the stored FINRA reports",
   },
   {
@@ -184,6 +193,8 @@ export const DATASETS: readonly Dataset[] = [
   {
     id: "filing-reactions", name: "Results-filing reactions (J1)", what: "Each results filing (8-K item 2.02) joined to the session its news reached the price, with that session's return and SPY's.",
     tables: ["filing_reactions"], newest: "select max(computed_at) as newest from filing_reactions", rule: { kind: "hours", hours: 96 },
+    // dataaudit9: a return below -100% cannot happen; one over +500% in a day is a price-basis error far more often.
+    validity: [{ id: "impossible", text: "filing reactions with a return at or below -100% or above +500%", sql: "select count(*)::int as bad from filing_reactions where ret <= -1 or spy_ret <= -1 or ret > 5" }],
     usedBy: "the registered J1 test only", source: "computed from sec_filings and closes_daily",
   },
   // ---------------------------------------------------------------- filings (migration 0119)
@@ -246,11 +257,16 @@ export const DATASETS: readonly Dataset[] = [
   {
     id: "congress", name: "Congress trades", what: "House members' trade disclosures since 2022.",
     tables: ["congress_filings", "congress_trades"], newest: "select max(read_at) as newest from congress_filings", rule: { kind: "hours", hours: 72 },
+    // dataaudit9: filings of the last 90 days (indexed on filing_date): a trade after its own filing, an amount band
+    // upside down, a price at or below zero.
+    validity: [{ id: "impossible", text: "House trades filed in the last 90 days dated after their filing, with the amount band upside down, or with a price at or below zero", sql: "select count(*)::int as bad from congress_trades where filing_date > current_date - 90 and (tx_date > filing_date + 1 or amount_lo > amount_hi or px_trade <= 0 or px_disclosed <= 0)" }],
     usedBy: "the Politicians tab, the evidence block, what changed", source: "House Clerk disclosures (public)",
   },
   {
     id: "senate", name: "Senate trades", what: "Senators' periodic transaction reports from eFD (owner accepted its agreement 2026-12-14), read once a day.",
     tables: ["senate_filings", "senate_trades"], newest: "select max(first_seen) as newest from senate_filings", rule: { kind: "hours", hours: 72 },
+    // dataaudit9: filings of the last 90 days (indexed on filed).
+    validity: [{ id: "impossible", text: "Senate trades filed in the last 90 days dated after their filing or with the amount band upside down", sql: "select count(*)::int as bad from senate_trades where filed > current_date - 90 and (tx_date > filed + 1 or amount_lo > amount_hi)" }],
     usedBy: "the Politicians tab's Senate section", source: "Senate eFD disclosures (public)",
   },
   {
@@ -278,6 +294,9 @@ export const DATASETS: readonly Dataset[] = [
     id: "dividend-marks", name: "Dividend monthly marks", what: "Each payer's figures and untested safety score, written once a month and never rewritten: the forward record two registered dividend tests are judged on.",
     tables: ["dividend_marks"], newest: "select max(written_at) as newest from dividend_marks", rule: { kind: "hours", hours: 24 * 35 },
     coverage: { sql: "select (select count(*) from dividend_marks where month = (select max(month) from dividend_marks))::int as n, (select count(*) from dividend_profiles where ok and payer)::int as of", of: "payers on file (marks of the newest month)" },
+    // dataaudit9: the newest month's marks (the key leads with the month). A yield over 50% or below zero is a unit or
+    // share-basis error (a split after the payer was read doubles the yield; a cents-for-dollars mix multiplies it by 100).
+    validity: [{ id: "impossible", text: "dividend marks of the newest month with a close at or below zero or a yield below 0% or over 50%", sql: "select count(*)::int as bad from dividend_marks where month = (select max(month) from dividend_marks) and (close <= 0 or yield_t < 0 or yield_t > 0.5 or yield_f < 0 or yield_f > 0.5)" }],
     usedBy: "registered tests 2026-12-12-dividend-safety-cut-forward and 2026-12-12-dividend-portfolios-forward", source: "the Dividends tab's own table (no request)",
   },
   {
@@ -295,6 +314,8 @@ export const DATASETS: readonly Dataset[] = [
   {
     id: "bet-marks", name: "Bet daily marks and results", what: "Each open bet's daily price, and how each settled.",
     tables: ["bet_marks", "bet_results", "bet_mark_events", "bet_fields", "bet_late", "bet_snaps"], newest: "select max(checked_at) as newest from bet_results", rule: { kind: "hours", hours: 12 },
+    // dataaudit9: marks of markets closing from two days ago on (indexed on closes_at): a price outside 0 to 1.
+    validity: [{ id: "range", text: "bet marks of recent and open markets with a price, bid or ask outside 0 to 1", sql: "select count(*)::int as bad from bet_marks where closes_at > now() - interval '2 days' and (price < 0 or price > 1 or bid < 0 or bid > 1 or ask < 0 or ask > 1)" }],
     usedBy: "the value board, edge tests, top picks", source: "Kalshi and Polymarket",
   },
   {
