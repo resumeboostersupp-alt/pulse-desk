@@ -4,7 +4,7 @@ import { Fold } from "@/components/ui/fold";
 import { when } from "@/components/feed-panel";
 import { loadCoinDriversView, loadCoinDriverStripView, type CoinDriversView } from "@/lib/crypto-drivers.functions";
 import { coinOf } from "@/lib/coin-flow";
-import { CONTEXT, DASH, type DriverCard, type StripItem, type Tag } from "@/lib/coin-drivers";
+import { CONTEXT, DASH, stripSummary, type DriverCard, type StripItem, type Tag } from "@/lib/coin-drivers";
 import { fmtSignedPct } from "@/components/ui/format";
 
 // "What's pushing this coin" (owner 2026-12-06: the ten crypto price drivers on every coin): one card per driver with
@@ -222,13 +222,27 @@ export function CoinDriverStrip({ coin, className = "" }: { coin: string; classN
   const c = coinOf(coin);
   const items = c ? v?.coins[c] : undefined;
   if (!items) return null;
+  // charts-d (tabs1-review): one summary cell in place of seven unexplained chips; the chips and a legend open on a tap.
+  const sum = stripSummary(items);
   return (
-    <span className={`flex flex-wrap gap-1 ${className}`} title={`Drivers as of the ${v?.day ?? DASH} UTC close. ${CONTEXT}`}>
-      {items.map((i) => (
-        <span key={i.id} title={i.title} className={`rounded border px-1 text-[10px] leading-4 ${STRIP_TONE[i.tone]}`}>
-          {i.label}
-        </span>
-      ))}
-    </span>
+    <details className={`group text-[11px] ${className}`} onClick={(e) => e.stopPropagation()}>
+      <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded border border-border px-1.5 leading-5 text-muted marker:hidden hover:text-fg [&::-webkit-details-marker]:hidden" title={`Drivers as of the ${v?.day ?? DASH} UTC close. ${CONTEXT}`}>
+        <span className="text-fg">Drivers</span>
+        {sum.up > 0 && <span className="text-up">{sum.up} up</span>}
+        {sum.down > 0 && <span className="text-down">{sum.down} down</span>}
+        <span>{sum.read ? `${sum.read} of ${sum.of} read` : `none of ${sum.of} read`}</span>
+        {sum.combo && <span className="text-fg">· {sum.combo}</span>}
+        <span aria-hidden="true" className="group-open:rotate-90">›</span>
+      </summary>
+      <span className="mt-1 flex flex-wrap gap-1">
+        {items.map((i) => (
+          <span key={i.id} title={i.title} className={`rounded border px-1 text-[10px] leading-4 ${STRIP_TONE[i.tone]}`}>
+            {i.label}
+            <span className="sr-only">: {i.title}</span>
+          </span>
+        ))}
+      </span>
+      <span className="mt-1 block text-[10px] text-muted">Green reads as a tailwind for the coin, red as a headwind, plain as neutral, grey as not read; hover or focus a chip for its figure. As of the {v?.day ?? DASH} UTC close. {CONTEXT}</span>
+    </details>
   );
 }
