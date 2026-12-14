@@ -8,6 +8,7 @@ import { Fold } from "@/components/ui/fold";
 import { SectorHeatmap } from "@/components/crypto-dev";
 import { moversOf as moversFrom, PEGGED } from "@/lib/markets-lead";
 import { fmtPct } from "@/components/ui/format";
+import { ReadAt } from "@/components/ui/read-at";
 
 const moversOf = (rows: readonly BoardRow[]) => moversFrom(rows, move);
 
@@ -80,7 +81,7 @@ export function CryptoBoard() {
     <section className="rounded-xl border border-border bg-surface p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg font-semibold">Every coin on Coinbase and Binance</h2>
-        {board && <span className="text-xs text-muted" suppressHydrationWarning>Read {nyTime(Date.parse(board.at))}; re-read every two minutes</span>}
+        {board && <ReadAt at={board.at} every="2 min" />}
       </div>
       {board === undefined && <p className="mt-2 text-sm text-muted">Reading the two exchanges…</p>}
       {board === null && <p className="mt-2 text-sm text-muted">The exchange figures did not load.</p>}

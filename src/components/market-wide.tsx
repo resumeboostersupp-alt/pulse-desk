@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Block, Empty, FeedCard, SourceLine, day, fixed, ok, pctOf, signed, useFeed } from "@/components/feed-bits";
 import { loadMarketWideView, type MarketWideView } from "@/lib/market-wide.functions";
 import { BIS_PAGE, FSI_PAGE, FSI_PARTS, fsiWords, MMF_PAGE, policyTally } from "@/lib/outside/market-wide";
+import { expectedCadenceMs } from "@/lib/feed-classes";
 
 const trillions = (x: number | null | undefined) => (ok(x) ? `$${(x / 1e12).toFixed(2)} trillion` : "–");
 const monthName = (iso: string | null | undefined) => {
@@ -38,7 +39,7 @@ function Stress({ v }: { v: MarketWideView }) {
           <p className="mt-1 text-xs text-muted">The five parts add up to the index: how much of the reading comes from credit spreads, stock valuations, demand for safe assets, funding markets and volatility.</p>
         </>
       )}
-      <SourceLine source="Office of Financial Research, Financial Stress Index" href={FSI_PAGE} readAt={v.meta.fsi.readAt} note={v.meta.fsi.note} extra="US government work. Updated each trading day; the newest day is usually the one before." />
+      <SourceLine source="Office of Financial Research, Financial Stress Index" href={FSI_PAGE} readAt={v.meta.fsi.readAt} every={expectedCadenceMs("market-wide:ofr-fsi")} note={v.meta.fsi.note} extra="US government work. Updated each trading day; the newest day is usually the one before." />
     </Block>
   );
 }
@@ -57,7 +58,7 @@ function Funds({ v }: { v: MarketWideView }) {
           {m.treasury ? ` ${trillions(m.treasury.value)} of it (${pctOf(m.treasuryShare)}) was in US Treasury securities.` : ""}
         </p>
       )}
-      <SourceLine source="Office of Financial Research, Short-term Funding Monitor" href={MMF_PAGE} readAt={v.meta.mmf.readAt} note={v.meta.mmf.note} extra="Monthly, from the funds' own SEC filings; published several weeks after the month ends." />
+      <SourceLine source="Office of Financial Research, Short-term Funding Monitor" href={MMF_PAGE} readAt={v.meta.mmf.readAt} every={expectedCadenceMs("market-wide:ofr-mmf")} note={v.meta.mmf.note} extra="Monthly, from the funds' own SEC filings; published several weeks after the month ends." />
     </Block>
   );
 }
@@ -97,7 +98,7 @@ function Rates({ v }: { v: MarketWideView }) {
           <p className="mt-1 text-xs text-muted">Each rate as of the BIS's newest daily figure (dates differ by a few days); moves are read from month-end values, so two moves in one month show as one.</p>
         </>
       )}
-      <SourceLine source="Bank for International Settlements, central bank policy rates" href={BIS_PAGE} readAt={v.meta.rates.readAt} note={v.meta.rates.note} extra="Reused with the BIS named as the source. The US figure is the middle of the Fed's target range." />
+      <SourceLine source="Bank for International Settlements, central bank policy rates" href={BIS_PAGE} readAt={v.meta.rates.readAt} every={expectedCadenceMs("market-wide:bis-cbpol")} note={v.meta.rates.note} extra="Reused with the BIS named as the source. The US figure is the middle of the Fed's target range." />
     </Block>
   );
 }

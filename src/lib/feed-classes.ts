@@ -248,6 +248,16 @@ export function ruleFor(key: string): FeedRule | null {
 /** The cadence a warmed feed is held to: its own, never under the collector's beat. */
 export const warmedCadenceMs = (rule: Pick<FeedRule, "everyMs">): number => Math.max(rule.everyMs, WARM_BEAT_MS);
 
+/**
+ * The cadence a reader should expect for a kept feed's figures (fresh1, 2026-12-14): a warmed feed's warmed cadence,
+ * an on-view feed's own refresh time, null for a retired or unknown key. The page's as-of line is judged against it.
+ */
+export function expectedCadenceMs(key: string): number | null {
+  const rule = ruleFor(key);
+  if (!rule || rule.cls === "retired") return null;
+  return rule.cls === "warmed" ? warmedCadenceMs(rule) : rule.everyMs;
+}
+
 /** The warmed rules, grouped by warm job (in rule order). */
 export function warmJobs(): Map<string, FeedRule[]> {
   const out = new Map<string, FeedRule[]>();

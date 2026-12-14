@@ -2,12 +2,13 @@
 // newest stored sessions, by kind, each linked to its evidence. Rules in src/lib/what-changed.ts; one stored read.
 import { readWithin } from "@/components/client-watch";
 import { failedWords } from "@/lib/deadline";
-import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadWhatChanged, type WhatChanged } from "@/lib/what-changed.functions";
 import type { ChangeGroup, ChangeItem } from "@/lib/what-changed";
 import { marketLink, testLink, type GoDetail } from "@/lib/go-event";
 import { SiteLink, TestLink } from "@/components/ui/site-link";
+import { ReadAt } from "@/components/ui/read-at";
+import { useVisiblePoll } from "@/lib/use-visible-poll";
 
 const TONE = { up: "text-up", down: "text-down", muted: "text-muted" } as const;
 const MARK = { up: "▲", down: "▼", muted: "·" } as const;
@@ -47,23 +48,16 @@ export function WhatChangedView({ changed }: { changed: WhatChanged }) {
         {changed.notes.map((n) => <p key={n} className="mt-0.5 text-xs text-warn">{n}</p>)}
       </header>
       <ul className="mt-2">{changed.groups.map((g) => <Group key={g.id} g={g} />)}</ul>
-      <p className="border-t border-border px-4 py-2 text-xs text-muted">Differences between snapshots the site already keeps; nothing is fetched or scored for this list. Read {changed.at.slice(0, 16).replace("T", " ")} UTC, refreshed every 10 minutes. Not advice.</p>
+      <p className="border-t border-border px-4 py-2 text-xs text-muted">Differences between snapshots the site already keeps; nothing is fetched or scored for this list. <ReadAt at={changed.at} every="30 min" />; re-read after each collector run while this page is open. Not advice.</p>
     </section>
   );
 }
 
 export function WhatChangedToday() {
   const read = useServerFn(loadWhatChanged);
-  const [state, setState] = useState<{ changed: WhatChanged | null; unavailable: string | null } | null>(null);
-  useEffect(() => {
-    let live = true;
-    readWithin(read(), "What changed")
-      .then((r) => live && setState(r))
-      .catch((e: unknown) => live && setState({ changed: null, unavailable: failedWords(e, "the read did not come back") }));
-    return () => {
-      live = false;
-    };
-  }, [read]);
+  // The snapshots change when the collector runs (twice an hour): re-read just after each run while shown (fresh1),
+  // each read under the page's own deadline.
+  const state = useVisiblePoll<{ changed: WhatChanged | null; unavailable: string | null }>("what-changed", () => readWithin(read(), "What changed").catch((e: unknown) => ({ changed: null, unavailable: failedWords(e, "the read did not come back") })), 30 * 60_000, { aligned: true }) ?? null;
   if (!state) return <p className="text-sm text-muted" role="status">Reading what changed since the last trading day…</p>;
   if (!state.changed) return <p className="text-sm text-muted">What changed could not be read{state.unavailable ? ` (${state.unavailable})` : ""}.</p>;
   return <WhatChangedView changed={state.changed} />;

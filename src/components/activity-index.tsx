@@ -2,6 +2,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Block, Empty, FeedCard, SourceLine, day, fixed, ok, signed, tone, useFeed } from "@/components/feed-bits";
 import { loadActivityIndexView, type ActivityIndexView } from "@/lib/activity-index.functions";
 import { INDEED_CREDIT, INDEED_PAGE, WEI_CREDIT, WEI_PAGE, type IndexTrail } from "@/lib/outside/activity-feeds";
+import { expectedCadenceMs } from "@/lib/feed-classes";
 
 function Row({ label, t, unit = "", d = 1 }: { label: string; t: IndexTrail | null; unit?: string; d?: number }) {
   const diff = (b: { value: number } | null | undefined) => (t && b && ok(b.value) ? t.latest.value - b.value : null);
@@ -50,7 +51,7 @@ export function ActivityIndex() {
             </table>
             </div>
             <Recent t={view.indeed?.total ?? null} />
-            <SourceLine source="Indeed Hiring Lab" href={INDEED_PAGE} readAt={view.meta.indeed.readAt} note={view.meta.indeed.note} extra={`${INDEED_CREDIT} Postings on one site, not a count of all jobs.`} />
+            <SourceLine source="Indeed Hiring Lab" href={INDEED_PAGE} readAt={view.meta.indeed.readAt} every={expectedCadenceMs("activity-index:indeed")} note={view.meta.indeed.note} extra={`${INDEED_CREDIT} Postings on one site, not a count of all jobs.`} />
           </Block>
           <Block title="Weekly Economic Index (Dallas Fed)">
             <div className="overflow-x-auto">
@@ -70,7 +71,7 @@ export function ActivityIndex() {
             </table>
             </div>
             <Recent t={view.wei} d={2} />
-            <SourceLine source="Federal Reserve Bank of Dallas" href={WEI_PAGE} readAt={view.meta.wei.readAt} note={view.meta.wei.note} extra={WEI_CREDIT} />
+            <SourceLine source="Federal Reserve Bank of Dallas" href={WEI_PAGE} readAt={view.meta.wei.readAt} every={expectedCadenceMs("activity-index:dallas-wei")} note={view.meta.wei.note} extra={WEI_CREDIT} />
           </Block>
         </>
       )}

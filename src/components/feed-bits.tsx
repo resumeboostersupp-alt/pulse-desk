@@ -1,6 +1,8 @@
 // Small shared pieces for the free context feeds (weather-live-sources, hazards, rates-extra, activity-index).
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { usePolledFeed } from "@/lib/use-visible-poll";
 import { fmtBillions, fmtSigned } from "@/components/ui/format";
+import { ReadAt } from "@/components/ui/read-at";
 
 export const ok = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 export const fixed = (x: number | null | undefined, d = 1) => (ok(x) ? x.toFixed(d) : "–");
@@ -29,30 +31,16 @@ export function when(iso: string | null | undefined) {
  * first read is out, null when the first read failed.
  */
 export function useFeed<T>(read: () => Promise<T | null>, everyMs = 10 * 60_000): T | null | undefined {
-  const [view, setView] = useState<T | null | undefined>(undefined);
-  useEffect(() => {
-    let alive = true;
-    const go = () =>
-      read()
-        .then((v) => alive && setView((old) => v ?? old ?? null))
-        .catch(() => alive && setView((old) => old ?? null));
-    go();
-    const timer = setInterval(go, everyMs);
-    return () => {
-      alive = false;
-      clearInterval(timer);
-    };
-  }, [read, everyMs]);
-  return view;
+  return usePolledFeed(read, everyMs);
 }
 
 export const UNTESTED = "Untested — shown as context, not used in any score.";
 
 /** The source line under a block: who publishes it, when it was read here, and any note about a failed read. */
-export function SourceLine({ source, href, readAt, note, extra }: { source: string; href?: string; readAt: string | null; note?: string | null; extra?: ReactNode }) {
+export function SourceLine({ source, href, readAt, note, extra, every }: { source: string; href?: string; readAt: string | null; note?: string | null; extra?: ReactNode; /** The expected cadence (ms or words): the as-of turns amber past one, red past three. */ every?: number | string | null }) {
   return (
     <p className="mt-2 text-xs text-muted">
-      Source: {href ? <a href={href} className="underline underline-offset-2" target="_blank" rel="noreferrer">{source}</a> : source}. Read {when(readAt)}.
+      Source: {href ? <a href={href} className="underline underline-offset-2" target="_blank" rel="noreferrer">{source}</a> : source}. {readAt ? <ReadAt at={readAt} every={every} className="" /> : "Read –"}.
       {extra ? <> {extra}</> : null}
       {note ? <span className="block">{note}</span> : null}
     </p>
