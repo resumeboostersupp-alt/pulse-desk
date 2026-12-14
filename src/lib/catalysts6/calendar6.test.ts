@@ -154,3 +154,16 @@ test("dividendsAheadPick: regular payers due within 45 days, largest first, at m
   assert.equal(weekOf("2026-12-16"), "2026-12-14");
   assert.equal(weekOf("2026-12-20"), "2026-12-14");
 });
+
+test("Alpha Vantage's calendar is kept for its whole 3-month horizon, not cut at the list pages' 45 days", async () => {
+  const { aliasImports } = await import("../test-pglite.ts");
+  aliasImports();
+  const { calendarFromAlphaVantage, calendarThrough } = await import("../catalysts.server.ts");
+  const rows = [
+    { symbol: "AAPL", reportDate: "2026-12-10", fiscalDateEnding: "2026-09-30", estimate: 1, currency: "USD", timing: "a" as const },
+    { symbol: "NKE", reportDate: "2027-02-26", fiscalDateEnding: "2026-11-30", estimate: 1, currency: "USD", timing: "a" as const },
+  ];
+  const store = calendarFromAlphaVantage(rows, "2026-12-08", "2026-12-08T22:00:00Z");
+  assert.deepEqual(store.days["2027-02-26"]?.rows.map((r) => r[0]), ["NKE"], "80 days ahead is kept");
+  assert.ok(calendarThrough(store, "2026-12-08", Date.parse("2026-12-08T22:00:00Z"))! <= "2027-01-22", "the list pages' 45-day read-through is unchanged");
+});

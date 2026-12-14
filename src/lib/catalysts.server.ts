@@ -54,6 +54,7 @@ import { parseBeaDates, parseCensusCalendar } from "./outside/release-calendar.t
 import { parseAuctions } from "./outside/treasury-auctions.ts";
 import { parseCalendar as parseFinnhubCalendar } from "./outside/finnhub-earnings.ts";
 import { addDays, newYorkNow } from "./nyse-calendar.ts";
+import { AV_HORIZON_DAYS } from "./catalysts6/calendar6.ts";
 
 export const NASDAQ_HOST = "api.nasdaq.com";
 export const REFUSAL_KEY = "catalysts-refusal";
@@ -398,13 +399,17 @@ const AV_EVERY_MS = 20 * 3600_000;
  * three requests an hour against an allowance of 25 a day.
  */
 export const AV_TRY_KEY = "catalysts-calendar-av-try";
+/** Days of Alpha Vantage's calendar kept (its "3month" horizon): catalysts6/calendar6.ts. */
+export { AV_HORIZON_DAYS };
 export type AvCalendarRow = { symbol: string; reportDate: string; fiscalDateEnding: string | null; estimate: number | null; currency: string; timing: "b" | "a" | "-" };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** Alpha Vantage's calendar as the day-keyed store: every weekday in the window gets a parsed read (an empty one too). */
 export function calendarFromAlphaVantage(rows: readonly AvCalendarRow[], today: string, nowIso: string): CalendarStore {
   const days: CalendarStore["days"] = {};
-  for (const d of calendarDays(today)) days[d] = { at: nowIso, ok: true, rows: [] };
+  // Its whole 3-month horizon is kept (catalysts6: the Catalysts tab shows 90 days); the list pages still read 45 days
+  // (liteOf) and calendarThrough still walks 45.
+  for (const d of calendarDays(today, AV_HORIZON_DAYS)) days[d] = { at: nowIso, ok: true, rows: [] };
   for (const r of rows) {
     const day = days[r.reportDate];
     // Dollar reporters only (the estimate is shown as dollars a share); a weekend or holiday date is outside the store.
@@ -425,9 +430,9 @@ export type CalendarStore = {
 };
 
 /** The weekdays the calendar covers from `today`: today through NEXT_DAYS ahead. */
-export function calendarDays(today: string): string[] {
+export function calendarDays(today: string, days: number = NEXT_DAYS): string[] {
   const out: string[] = [];
-  const end = addDays(today, NEXT_DAYS);
+  const end = addDays(today, days);
   for (let d = today; d <= end; d = addDays(d, 1)) {
     const w = new Date(`${d}T12:00:00Z`).getUTCDay();
     if (w !== 0 && w !== 6) out.push(d);
