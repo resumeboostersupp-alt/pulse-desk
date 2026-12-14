@@ -17,7 +17,7 @@ export const CHANGELOG: Release[] = [
       { kind: "fix", text: "Crypto: the order-flow forward test is judged once, on the hours before 7 March 2027, as registered; the stored verdict is not recomputed afterwards." },
       { kind: "fix", text: "Explosive: the explosive-v2 forward test is judged on its first 26 graded weeks, as registered; later weeks are counted but do not move the verdict." },
       { kind: "fix", text: "Explosive ran about 77,000 pixels tall on a phone: hidden screen-reader labels inside a card's scroll box stretched the page. Cards now keep them inside. The board shows its first 30 stocks (\"Show more\" adds 150), and Most likely to explode next and Just happened sit in Most likely to move rather than on every sub-tab." },
-      { kind: "fix", text: "Explosive, Report and Sources: Everything opens the default part and lists the others as one-line \"Show …\" buttons, each built when pressed. The Report scoreboard scrolls inside its box on a phone." },
+      { kind: "fix", text: "Explosive, Report and Sources: Everything opens the default part and shows the others folded, each built when it is opened. The Report scoreboard scrolls inside its box on a phone." },
     ],
   },
   {
