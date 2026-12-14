@@ -102,3 +102,14 @@ test("a currency is found by its pair as people write it: eur/usd, EURUSD=X, eur
   assert.equal(scoreEntry(eur, "gbp/usd"), 0);
   assert.equal(marketWords({ id: "AAPL", symbol: "AAPL", name: "Apple Inc.", kind: "equity" }), "AAPL AAPL Apple Inc.", "other kinds as before");
 });
+
+// debug2 (2026-12-13): live, "bitcoin" listed ARKB, BCH, BITB and BITO before Bitcoin itself.
+test("debug2: a market whose own name is what was typed leads the ones that only carry the word", () => {
+  const m = (symbol: string, name: string, kind: "crypto" | "equity"): PaletteEntry => ({ kind: "market", key: `market:${symbol}`, title: `${symbol} · ${name}`, sub: "", words: marketWords({ id: symbol, symbol, name, kind }), tab: "markets", market: { id: symbol, symbol, name, kind } });
+  const entries = [m("ARKB", "ARK 21Shares Bitcoin ETF", "equity"), m("BCH", "Bitcoin Cash", "crypto"), m("BITB", "Bitwise Bitcoin ETF", "equity"), m("BTC", "Bitcoin", "crypto")];
+  const first = rankPalette(entries, "bitcoin").flatMap((g) => g.items)[0];
+  assert.equal(first?.key, "market:BTC");
+  assert.ok(scoreEntry(entries[3], "bitcoin") > scoreEntry(entries[1], "bitcoin"));
+  // A typed symbol still wins outright.
+  assert.equal(rankPalette(entries, "bch").flatMap((g) => g.items)[0]?.key, "market:BCH");
+});

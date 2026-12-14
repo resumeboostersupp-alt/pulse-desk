@@ -141,7 +141,11 @@ export function scoreEntry(e: Pick<PaletteEntry, "title" | "sub" | "words" | "ki
   const sub = norm(e.sub);
   const qw = q.split(" ");
   let s = 0;
+  // A market whose own name is exactly what was typed ("bitcoin" for "BTC · Bitcoin") leads the funds and other
+  // coins that only carry the word: it came after ARKB, BCH, BITB and BITO, in board order (debug2, 2026-12-13).
+  const named = e.kind === "market" && e.title.includes(" · ") ? norm(e.title.slice(e.title.indexOf(" · ") + 3)) : "";
   if (title === q) s = 120;
+  else if (named && named === q) s = 110;
   else if (title.startsWith(q)) s = 100;
   else if (qw.every((w) => title.split(" ").some((t) => t.startsWith(w)))) s = 80;
   else if (title.includes(q)) s = 60;
