@@ -1,0 +1,220 @@
+// value1: the Undervalued list's pure parts beyond the score (score.ts): the context figures beside each row (analysts'
+// target, insiders, senators, short interest, news mood), the sortable columns, the filters, the page's query and the
+// monthly forward record's rows. No server or network import.
+import { nextSession } from "../nyse-calendar.ts";
+import { VALUE_ID, fifths, type ValueRow } from "./score.ts";
+
+/** Context beside a row. None of it is part of the score; each carries its own date and source. */
+export type ValueContext = {
+  target: { mean: number; gap: number; analysts: number | null; day: string } | null;
+  targetWhy: string | null;
+  insider: { buys: number; sells: number; bought: number; sold: number; last: string | null } | null;
+  senate: { buys: number; sells: number; boughtLo: number; boughtHi: number; soldLo: number; soldHi: number; last: string | null } | null;
+  short: { shares: number; previous: number | null; daysToCover: number | null; pctShares: number | null; settle: string } | null;
+  mood: { media: number | null; last7: number; day: string } | null;
+};
+export type ValueListRow = ValueRow & { rank: number; fund: string | null; ctx: ValueContext; verdict: Verdict };
+
+// ------------------------------------------------------------------------------------------------ BUY or NOT A BUY
+
+/**
+ * One clear verdict per row (owner 2026-12-14: "You need To clearly indicate if something is a buy or not").
+ * BUY when all three hold: the stock is in the TOP FIFTH of the list's own order (rank <= ceil(n / 5): the same names
+ * register 2026-12-14-value1-value-score-forward cell A records and grades), its quality PASSES (no value-trap flag, F 5+
+ * and a safe Z), and the Signal card's reading on the session is not Sell. Otherwise NOT A BUY, with the first reason
+ * that applies, in this order: value trap risk, quality unclear, sell signal, not cheap enough. A stock that cannot be
+ * ranked reads NOT A BUY with "missing data" (verdictMissing). The verdict is the rule's output and is NOT TESTED YET:
+ * the page keeps that line beside it until the record is judged. No order, no size.
+ */
+export type Verdict = { buy: boolean; reason: "buy" | "value trap risk" | "quality unclear" | "sell signal" | "not cheap enough" | "missing data"; line: string };
+export function topBand(n: number): number {
+  return Math.ceil(n / 5);
+}
+export function valueVerdict(r: Pick<ValueRow, "quality" | "signal" | "score">, rank: number, n: number): Verdict {
+  const top = rank <= topBand(n);
+  if (r.quality.tier === "trap") return { buy: false, reason: "value trap risk", line: `Not a buy: value trap risk (${r.quality.why.join("; ")}).` };
+  if (r.quality.tier === "unclear") return { buy: false, reason: "quality unclear", line: `Not a buy: quality not shown to pass (${r.quality.why.join("; ")}).` };
+  if (r.signal === "sell") return { buy: false, reason: "sell signal", line: "Not a buy: the indicator rule reads Sell signal." };
+  if (!top) return { buy: false, reason: "not cheap enough", line: `Not a buy: ranked ${rank} of ${n}, outside the top fifth (top ${topBand(n)}).` };
+  return { buy: true, reason: "buy", line: `Buy: ranked ${rank} of ${n} (top fifth), quality passes${r.signal === "buy" ? ", indicator rule reads Buy" : ", no sell signal"}. Value score ${r.score}.` };
+}
+export const verdictMissing = (why: string): Verdict => ({ buy: false, reason: "missing data", line: `Not a buy: missing data (${why}).` });
+
+export const SOURCES = {
+  close: "the site's stored session closes (Yahoo charts read by the nightly scans)",
+  sec: "the company's own SEC filings (10-Q, 10-K) as the site keeps them",
+  months: "month-end closes kept by the Dividends reader (Yahoo, twelve years)",
+  forecast: "Nasdaq's analysts' consensus as the site stored it (not read since Nasdaq refused the site on 2026-12-08)",
+  target: "Nasdaq's analysts' price target as the site stored it (not read since 2026-12-08)",
+  insider: "SEC Form 4 rows the site keeps (open-market buys P and sales S, last 90 days)",
+  senate: "Senate periodic transaction reports the site keeps (last 365 days; amounts are ranges)",
+  short: "FINRA short-interest reports the site keeps (twice a month)",
+  mood: "the site's daily news records (sentiment3)",
+  signal: "the Signal card's indicator rule (signals1), the session's stored reading",
+  dividend: "the Dividends tab's trailing yield",
+} as const;
+
+const ok = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
+const DAY = 86_400_000;
+const shift = (day: string, d: number) => new Date(Date.parse(`${day}T00:00:00Z`) + d * DAY).toISOString().slice(0, 10);
+
+/** The analysts' target against the close: mean / close - 1, unless a split came after the target was read. */
+export function targetOf(t: { mean: number; buy?: number | null; hold?: number | null; sell?: number | null; readAt: string } | null | undefined, close: number, splitSince: boolean): { target: ValueContext["target"]; why: string | null } {
+  if (!t || !ok(t.mean) || t.mean <= 0) return { target: null, why: "no analysts' target stored for this stock" };
+  if (splitSince) return { target: null, why: "a split since the target was read" };
+  const n = [t.buy, t.hold, t.sell].every(ok) ? (t.buy as number) + (t.hold as number) + (t.sell as number) : null;
+  return { target: { mean: t.mean, gap: t.mean / close - 1, analysts: n, day: String(t.readAt).slice(0, 10) }, why: null };
+}
+
+/** Insider open-market trades (P buys, S sales) in the 90 days to `day`. */
+export function insiderOf(rows: ReadonlyArray<{ filed: string; code: string; shares: number | null; price: number | null }>, day: string): ValueContext["insider"] {
+  const since = shift(day, -90);
+  const xs = rows.filter((r) => r.filed >= since && r.filed <= day && (r.code === "P" || r.code === "S"));
+  if (!xs.length) return null;
+  const v = (r: (typeof xs)[number]) => (ok(r.shares) && ok(r.price) ? r.shares * r.price : 0);
+  const b = xs.filter((r) => r.code === "P");
+  const s = xs.filter((r) => r.code === "S");
+  return { buys: b.length, sells: s.length, bought: b.reduce((t, r) => t + v(r), 0), sold: s.reduce((t, r) => t + v(r), 0), last: xs.map((r) => r.filed).sort().at(-1) ?? null };
+}
+
+/** Senators' reported trades in the 365 days to `day` (counts and the sum of the reported ranges). */
+export function senateOf(rows: ReadonlyArray<{ filed: string; tx: string | null; lo: number | null; hi: number | null }>, day: string): ValueContext["senate"] {
+  const since = shift(day, -365);
+  const xs = rows.filter((r) => r.filed >= since && r.filed <= day);
+  if (!xs.length) return null;
+  const tx = (r: (typeof xs)[number]) => String(r.tx ?? "").toLowerCase();
+  const b = xs.filter((r) => /^(purchase|buy)/.test(tx(r)));
+  const s = xs.filter((r) => /sale|sell/.test(tx(r)));
+  const sum = (ys: typeof xs, k: "lo" | "hi") => ys.reduce((t, r) => t + (ok(r[k]) ? (r[k] as number) : 0), 0);
+  return { buys: b.length, sells: s.length, boughtLo: sum(b, "lo"), boughtHi: sum(b, "hi"), soldLo: sum(s, "lo"), soldHi: sum(s, "hi"), last: xs.map((r) => r.filed).sort().at(-1) ?? null };
+}
+
+/** The newest short-interest report, as a share of the filed share count where it is known. */
+export function shortOf(r: { settle: string; shares: number | null; previous: number | null; daysToCover: number | null } | null | undefined, sharesOut: number | null): ValueContext["short"] {
+  if (!r || !ok(r.shares)) return null;
+  return { shares: r.shares, previous: ok(r.previous) ? r.previous : null, daysToCover: ok(r.daysToCover) ? r.daysToCover : null, pctShares: ok(sharesOut) && sharesOut > 0 ? r.shares / sharesOut : null, settle: r.settle };
+}
+
+// ------------------------------------------------------------------------------------------------ columns and filters
+
+/** Sortable columns: name -> how to read the value from a row (null sorts last). */
+export const COLUMNS = {
+  verdict: (r: ValueListRow) => (r.verdict.buy ? 0 : 1),
+  rank: (r: ValueListRow) => r.rank,
+  score: (r: ValueListRow) => r.score,
+  valuation: (r: ValueListRow) => r.valuation,
+  close: (r: ValueListRow) => r.close,
+  marketValue: (r: ValueListRow) => r.marketValue,
+  pe: (r: ValueListRow) => r.ratios.pe.value,
+  forwardPe: (r: ValueListRow) => r.ratios.forwardPe.value,
+  evEbit: (r: ValueListRow) => r.ratios.evEbit.value,
+  evSales: (r: ValueListRow) => r.ratios.evSales.value,
+  pb: (r: ValueListRow) => r.ratios.pb.value,
+  fcfYield: (r: ValueListRow) => r.ratios.fcfYield.value,
+  peg: (r: ValueListRow) => r.ratios.peg.value,
+  dividendYield: (r: ValueListRow) => r.ratios.dividendYield.value,
+  fscore: (r: ValueListRow) => r.quality.fscore.value,
+  altmanZ: (r: ValueListRow) => r.quality.altmanZ.value,
+  interestCover: (r: ValueListRow) => r.quality.interestCover.value,
+  accruals: (r: ValueListRow) => r.quality.accruals.value,
+  dilution3y: (r: ValueListRow) => r.quality.dilution3y.value,
+  targetGap: (r: ValueListRow) => r.ctx.target?.gap ?? null,
+  insiderNet: (r: ValueListRow) => (r.ctx.insider ? r.ctx.insider.bought - r.ctx.insider.sold : null),
+  senateNet: (r: ValueListRow) => (r.ctx.senate ? r.ctx.senate.buys - r.ctx.senate.sells : null),
+  shortPct: (r: ValueListRow) => r.ctx.short?.pctShares ?? null,
+  daysToCover: (r: ValueListRow) => r.ctx.short?.daysToCover ?? null,
+  mood: (r: ValueListRow) => r.ctx.mood?.media ?? null,
+} as const;
+export type ColumnKey = keyof typeof COLUMNS;
+/** The table column (migration 0200) each sort key reads. */
+export const SQL_COLUMN: Readonly<Record<ColumnKey, string>> = {
+  verdict: "not_buy", rank: "rank", score: "score", valuation: "valuation", close: "close", marketValue: "market_value", pe: "pe", forwardPe: "fwd_pe", evEbit: "ev_ebit",
+  evSales: "ev_sales", pb: "pb", fcfYield: "fcf_yield", peg: "peg", dividendYield: "div_yield", fscore: "fscore", altmanZ: "altman_z",
+  interestCover: "interest_cover", accruals: "accruals", dilution3y: "dilution3y", targetGap: "target_gap", insiderNet: "insider_net",
+  senateNet: "senate_net", shortPct: "short_pct", daysToCover: "days_to_cover", mood: "mood",
+};
+
+export const CAP_BANDS = [
+  { key: "micro", label: "Under $300M", lo: 0, hi: 3e8 },
+  { key: "small", label: "$300M to $2B", lo: 3e8, hi: 2e9 },
+  { key: "mid", label: "$2B to $10B", lo: 2e9, hi: 1e10 },
+  { key: "large", label: "$10B to $200B", lo: 1e10, hi: 2e11 },
+  { key: "mega", label: "$200B and up", lo: 2e11, hi: Infinity },
+] as const;
+export const PRICE_BANDS = [
+  { key: "u10", label: "Under $10", lo: 0, hi: 10 },
+  { key: "10-50", label: "$10 to $50", lo: 10, hi: 50 },
+  { key: "50-200", label: "$50 to $200", lo: 50, hi: 200 },
+  { key: "200+", label: "$200 and up", lo: 200, hi: Infinity },
+] as const;
+
+export type ValueQuery = { sort: ColumnKey; dir: "asc" | "desc"; sector: string; cap: string; price: string; quality: boolean; buy: boolean; buys: boolean; search: string; offset: number; limit: number };
+/** Default order: BUY rows first, then the list's own order. */
+export const DEFAULT_QUERY: ValueQuery = { sort: "verdict", dir: "asc", sector: "", cap: "", price: "", quality: false, buy: false, buys: false, search: "", offset: 0, limit: 100 };
+
+/** A page query from untrusted input: unknown sorts, bands and sizes fall back to the defaults. */
+export function cleanQuery(q: Partial<Record<keyof ValueQuery, unknown>> | null | undefined): ValueQuery {
+  const x = q ?? {};
+  const sort = typeof x.sort === "string" && x.sort in COLUMNS ? (x.sort as ColumnKey) : DEFAULT_QUERY.sort;
+  const dir = x.dir === "desc" ? "desc" : x.dir === "asc" ? "asc" : sort === "rank" || sort === "verdict" ? "asc" : "desc";
+  const band = (v: unknown, list: ReadonlyArray<{ key: string }>) => (typeof v === "string" && list.some((b) => b.key === v) ? v : "");
+  const n = (v: unknown, lo: number, hi: number, d: number) => (typeof v === "number" && Number.isFinite(v) ? Math.max(lo, Math.min(hi, Math.floor(v))) : d);
+  return {
+    sort, dir,
+    sector: typeof x.sector === "string" ? x.sector.slice(0, 60) : "",
+    cap: band(x.cap, CAP_BANDS), price: band(x.price, PRICE_BANDS),
+    quality: x.quality === true, buy: x.buy === true, buys: x.buys === true,
+    search: typeof x.search === "string" ? x.search.trim().toUpperCase().slice(0, 40) : "",
+    offset: n(x.offset, 0, 100_000, 0), limit: n(x.limit, 10, 200, 100),
+  };
+}
+
+/** The same filters and order in memory (the tests' and the fallback's): what the SQL page query returns. */
+export function filterRows(rows: readonly ValueListRow[], q: ValueQuery): { total: number; rows: ValueListRow[] } {
+  const cap = CAP_BANDS.find((b) => b.key === q.cap);
+  const price = PRICE_BANDS.find((b) => b.key === q.price);
+  const keep = rows.filter((r) =>
+    (!q.sector || r.sector === q.sector) &&
+    (!cap || (r.marketValue >= cap.lo && r.marketValue < cap.hi)) &&
+    (!price || (r.close >= price.lo && r.close < price.hi)) &&
+    (!q.quality || r.quality.tier === "passes") &&
+    (!q.buy || r.signal === "buy") &&
+    (!q.buys || r.verdict.buy) &&
+    (!q.search || r.s.includes(q.search) || r.n.toUpperCase().includes(q.search)));
+  const get = COLUMNS[q.sort];
+  const sign = q.dir === "asc" ? 1 : -1;
+  keep.sort((a, b) => {
+    const x = get(a);
+    const y = get(b);
+    if (x == null && y == null) return a.rank - b.rank;
+    if (x == null) return 1;
+    if (y == null) return -1;
+    return (x - y) * sign || a.rank - b.rank;
+  });
+  return { total: keep.length, rows: keep.slice(q.offset, q.offset + q.limit) };
+}
+
+// ------------------------------------------------------------------------------------------------ the forward record
+
+export const RECORD_KIND = "value1-month";
+export const HORIZON = 63;
+
+/** The `n`-th NYSE session after `day`. */
+export function sessionAfter(day: string, n: number): string {
+  let d = day;
+  for (let k = 0; k < n; k++) d = nextSession(d);
+  return d;
+}
+
+/** [symbol, tier, score, valuation, formation close, sector fund]: one recorded name. */
+export type RecordName = [string, "passes" | "unclear" | "trap", number, number, number, string | null];
+export type MonthRecord = { registerId: string; day: string; month: string; horizonDay: string; n: number; top: string[]; cheapestByValuation: string[]; names: RecordName[] };
+
+/** The month's record from the ranked list, in the list's order. */
+export function monthRecord(day: string, rows: readonly ValueListRow[]): MonthRecord {
+  const f = fifths(rows);
+  return {
+    registerId: VALUE_ID, day, month: day.slice(0, 7), horizonDay: sessionAfter(day, HORIZON), n: rows.length, top: f.top, cheapestByValuation: f.cheapestByValuation,
+    names: rows.map((r): RecordName => [r.s, r.quality.tier, r.score, r.valuation, r.close, r.fund]),
+  };
+}

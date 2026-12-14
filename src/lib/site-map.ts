@@ -1852,6 +1852,18 @@ export const SITE_MAP: Readonly<Record<string, readonly SiteSection[]>> = {
    "level": 0
   }
  ],
+ "undervalued": [
+  {
+   "text": "How the value score and the verdict are worked out",
+   "level": 2,
+   "shows": "The five yields, the sector and own-history percentiles, the quality gate, the momentum tilt and the BUY / NOT A BUY rule, in plain words."
+  },
+  {
+   "text": "What earlier cheap-stock tests found",
+   "level": 2,
+   "shows": "The verdicts of the site's registered tests of cheap-stock rules, beside this score's own forward record (not tested yet)."
+  }
+ ],
  "dividends": [
   {
    "text": "How to read this page",

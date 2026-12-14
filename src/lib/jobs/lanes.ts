@@ -129,6 +129,7 @@ export const STEP_PLAN: Readonly<Record<string, { lane: Lane; hosts: readonly st
   "sec figures": { lane: "stocks", hosts: ["data.sec.gov", "www.sec.gov"] },
   "price adjustments": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] },
   "dividends": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] },
+  "value view": { lane: "stocks", hosts: [] },
   "explosive board": { lane: "stocks", hosts: ["data.alpaca.markets", "feeds.finance.yahoo.com", "query1.finance.yahoo.com"] },
   "grade explosive board": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] },
   "squeeze evidence": { lane: "stocks", hosts: ["cdn.finra.org", "www.nasdaqtrader.com", "www.nyse.com"] },

@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "New tab: Undervalued, every stock ranked cheap with one clear verdict, BUY or NOT A BUY",
+    changes: [
+      { kind: "feature", text: "Undervalued (in Find stocks): every US-listed stock with enough stored figures, ranked by one value score from five yields (earnings, operating profit, sales, book value and free cash flow), each against its sector and its own past five years, with a quality gate (Piotroski F-score, Altman Z) and a small momentum tilt from the Signal card. Each row shows P/E, forward P/E, EV/EBIT, EV/sales, price/book, FCF yield, PEG, dividend yield, F-score, Altman Z, interest cover, accruals, three-year dilution, analysts' target, insider and Senate buying, short interest and news mood, each with its date and source on hover, and a reason wherever a figure is missing." },
+      { kind: "feature", text: "Every row, and a new Value block on each stock's page, shows one verdict: BUY (in the top fifth of the list, quality passes, no Sell signal) or NOT A BUY with the reason (value trap risk, quality unclear, sell signal, not cheap enough, missing data). Filters: Buys only, sector, market value, price (including under $10), quality passes and Signal is Buy; BUY rows come first." },
+      { kind: "model", text: "The score and the verdict are not tested yet: a forward record was registered before any list existed (2026-12-14-value1-value-score-forward), recording each month's list and judging it against SPY and its sector fund after 63 sessions." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "The search finds bets, and both themes pass a contrast check on every test run",
     changes: [
       { kind: "feature", text: "Search (Ctrl K or ⌘K): typing three letters or more also lists up to five stored bets that match, each with its exchange, its leading outcome's chance and its verdict (BUY YES, BUY NO or NO BET). Picking one opens the bet list with the question's words in its search box." },

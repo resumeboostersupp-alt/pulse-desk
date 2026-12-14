@@ -10,7 +10,7 @@ test("every page id from before round 4 still opens its page, once", () => {
   assert.equal(new Set(TAB_IDS).size, TAB_IDS.length, "no id twice");
   // Pages added since round 4: Swing setups (2026-12-08), My desk (UI round 5, 2026-12-08), What to buy and bet on (picks round, 2026-12-08), Dividends (2026-12-12),
   // Glossary (plain reading, 2026-12-12), Small-company deals (smalldeals, 2026-12-13).
-  const ADDED = ["swing", "desk", "buy", "dividends", "glossary", "deals", "catalysts"];
+  const ADDED = ["swing", "desk", "buy", "dividends", "glossary", "deals", "catalysts", "undervalued"];
   assert.equal(TAB_IDS.length, IDS_BEFORE.length + ADDED.length, "no page added or dropped");
 });
 
@@ -58,6 +58,13 @@ test("catalysts5: 'catalysts', 'catalyst' and 'upcoming catalysts' open Catalyst
   assert.deepEqual(resolveTab("catalyst"), { kind: "page", tab: "catalysts", aliased: true });
   assert.deepEqual(resolveTab("Upcoming catalysts"), { kind: "page", tab: "catalysts", aliased: true });
   assert.ok(NAV.find((g) => g.label === "Find stocks")?.items.some((i) => i.id === "catalysts" && i.label === "Catalysts"));
+});
+
+test("value1: 'undervalued', 'value' and 'value stocks' open Undervalued, in the Find stocks group", () => {
+  assert.deepEqual(resolveTab("undervalued"), { kind: "page", tab: "undervalued", aliased: false });
+  assert.deepEqual(resolveTab("value"), { kind: "page", tab: "undervalued", aliased: true });
+  assert.deepEqual(resolveTab("Value stocks"), { kind: "page", tab: "undervalued", aliased: true });
+  assert.ok(NAV.find((g) => g.label === "Find stocks")?.items.some((i) => i.id === "undervalued"));
 });
 
 test("a real id is not an alias; nothing asked opens Today", () => {
