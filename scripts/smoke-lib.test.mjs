@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildTargets, textProblems, hostOf, isCancelled, parseAllowlist, allows, judgeLoad, applyAllowlist, summarize, forSite, markdown, buildMatches, MARKETS, VIEWPORTS } from "./smoke-lib.mjs";
+import { isMissingCell, completenessOf, completenessFindings, completenessSummary, buildTargets, textProblems, hostOf, isCancelled, parseAllowlist, allows, judgeLoad, applyAllowlist, summarize, forSite, markdown, buildMatches, MARKETS, VIEWPORTS } from "./smoke-lib.mjs";
 
 const VIEWS = {
   nfl: { fallback: "week", views: [{ key: "week" }, { key: "games" }] },
@@ -123,4 +123,50 @@ test("an outside 429 is noted (soft) and outside requests and held streams are t
   assert.deepEqual(s.outsideRequests, { "a.example": 3, "b.example": 1 });
   assert.deepEqual(s.socketsHeld, { "ws.kraken.com": 2 });
   assert.match(markdown(s), /Outside streams held in the browser, never opened \(loads that asked\): ws\.kraken\.com 2\./);
+});
+
+test("completeness: dashes, blanks, n/a and not yet are missing; real values and zero are not", () => {
+  for (const t of ["", " ", "—", "–", "-", "n/a", "N/A", "not yet", "none", "?", "—%"]) assert.ok(isMissingCell(t), JSON.stringify(t));
+  for (const t of ["0", "0.0%", "$1.20", "−2.1%", "No", "AAPL", "1d"]) assert.ok(!isMissingCell(t), t);
+});
+
+test("completeness: per column counts; header-less layout columns skipped; slots counted", () => {
+  const rec = {
+    viewport: "wide",
+    tables: [{ section: "Deals", headers: ["Ticker", "Size", ""], rows: [["A", "—", ""], ["B", "$2M", ""], ["C", "—", ""], ["D", "—", ""], ["E", "—", ""], ["F", "—", ""]] }],
+    slots: [{ section: "Top", label: "Yield", value: "—" }, { section: "Top", label: "Yield", value: "3.1%" }],
+  };
+  const c = completenessOf(rec);
+  assert.equal(c.cells, 14);
+  assert.equal(c.empty, 6);
+  assert.deepEqual(c.columns.map((x) => [x.column, x.rows, x.empty]), [["Ticker", 6, 0], ["Size", 6, 5], ["Yield", 2, 1]]);
+  assert.deepEqual(completenessFindings(rec), []);
+  const all = { viewport: "wide", tables: [{ section: "S", headers: ["Ticker", "Score"], rows: Array.from({ length: 12 }, (_, i) => [`T${i}`, "—"]) }] };
+  const f = completenessFindings(all);
+  assert.equal(f.length, 2);
+  assert.match(f[0], /^50% of 24 cells show no value/);
+  assert.match(f[1], /column "Score" in "S" shows no value in any of 12 rows/);
+  assert.deepEqual(completenessFindings({ ...all, viewport: "phone" }), [], "phone loads are not judged twice");
+  const j = judgeLoad({ target: "x", viewport: "wide", status: 200, textLength: 500, firstContentMs: 100, ...all });
+  assert.equal(j.soft.filter((s) => s.kind === "incomplete").length, 2);
+  assert.equal(j.hard.length, 0, "never fails the run");
+});
+
+test("completeness summary: wide loads only, worst pages with last run's share", () => {
+  const rows = (n, e) => Array.from({ length: n }, (_, i) => [`T${i}`, i < e ? "—" : "1"]);
+  const recs = [
+    { target: "a", viewport: "wide", tables: [{ headers: ["T", "V"], rows: rows(20, 10) }] },
+    { target: "a", viewport: "phone", tables: [{ headers: ["T", "V"], rows: rows(20, 20) }] },
+    { target: "b", viewport: "wide", tables: [{ headers: ["T", "V"], rows: rows(20, 0) }] },
+  ];
+  const s = completenessSummary(recs, { share: 0.5, pages: { a: { share: 0.4 } } });
+  assert.equal(s.cells, 80);
+  assert.equal(s.empty, 10);
+  assert.equal(s.share, 0.125);
+  assert.equal(s.before, 0.5);
+  assert.deepEqual(s.worst[0], { target: "a", cells: 40, empty: 10, share: 0.25, before: 0.4 });
+  const sum = summarize(recs.map((r) => ({ ...r, status: 200, textLength: 500, firstContentMs: 1 })), { at: "2026-12-14T00:00:00Z", allow: parseAllowlist([], "2026-12-14"), previous: null });
+  assert.equal(sum.completeness.share, 0.125);
+  assert.equal(forSite(sum).completeness.pages, undefined, "the per-page map stays out of what is posted");
+  assert.match(markdown(sum), /## Completeness[\s\S]*\| a \| 40 \| 10 \| 25\.0% \|/);
 });

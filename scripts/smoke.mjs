@@ -16,6 +16,9 @@
 //   SMOKE_HOLD_HOSTS    hosts never asked (comma-separated; parent domains cover subdomains)
 //   SMOKE_PLAYWRIGHT    a folder where the playwright package is installed, when it is not in node_modules
 //   SMOKE_CHROMIUM      a chromium executable to use instead of playwright's own
+//   SMOKE_BLOCK_OUTSIDE=1 block every request to a host other than the site (a builder's machine: fonts and outside
+//                       data are never asked; the page still draws)
+//   SMOKE_PREVIOUS      an earlier run's report.json: the completeness trend compares with it
 //   SMOKE_POST=1        post the summary to the site (/api/jobs?livecheck=store) with the cron secret from the
 //                       environment; the secret is sent only as the bearer token and never printed
 // Exit code: 0 green or amber, 1 red (any failing hard finding), 2 the run itself could not start.
@@ -74,8 +77,11 @@ const stopped = new Set();
 // Hosts held from the start (comma-separated, a parent domain covers its subdomains): a builder's machine holds the
 // hosts that refused it, e.g. SMOKE_HOLD_HOSTS=kraken.com after Kraken's 429 of 2026-12-13.
 const held = (env.SMOKE_HOLD_HOSTS || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
-const isHeld = (h) => stopped.has(h) || held.some((x) => h === x || h.endsWith(`.${x}`));
 const siteHost = hostOf(base);
+const blockOutside = env.SMOKE_BLOCK_OUTSIDE === "1";
+const isHeld = (h) => (blockOutside && h !== siteHost) || stopped.has(h) || held.some((x) => h === x || h.endsWith(`.${x}`));
+/** Set when the site itself answered 429: the run stops loading pages (one reader per host). */
+let siteRefused = null;
 
 const isRefused = (url) => {
   const h = hostOf(url);
@@ -109,7 +115,58 @@ const FINAL = () => {
   // so its text is left out: otherwise every run after a red one finds those quotes and stays red (12-14, 12 of 12).
   const own = main?.querySelector("#live-check")?.innerText ?? "";
   const text = (main?.innerText ?? "").replace(own, "");
-  return { text, textLength: text.length, errorBoundary, alerts: [...new Set(alerts)], emptyStates: [...new Set(emptyStates)], h2 };
+  // Completeness (tabs3): every visible table's header and cell text, figure slots (a <dt>/<dd> pair, a Stat tile's
+  // label and number) and lone dashes elsewhere, each with the heading of the section it sits in.
+  const sectionOf = (el) => {
+    for (let a = el; a && a !== main; a = a.parentElement) {
+      for (let p = a.previousElementSibling; p; p = p.previousElementSibling) {
+        if (/^H[23]$/.test(p.tagName)) return clean(p.textContent);
+        const hs = p.querySelectorAll("h2, h3");
+        if (hs.length) return clean(hs[hs.length - 1].textContent);
+      }
+    }
+    return "";
+  };
+  const shown = (el) => el.getClientRects().length > 0;
+  const tables = [];
+  for (const t of main.querySelectorAll("table")) {
+    if (!shown(t) || t.closest("#live-check")) continue;
+    const headRow = t.tHead?.rows?.[t.tHead.rows.length - 1] ?? null;
+    const headers = headRow ? [...headRow.cells].map((c) => clean(c.innerText)) : [];
+    const rows = [];
+    for (const body of t.tBodies) {
+      for (const r of body.rows) {
+        if (!shown(r)) continue;
+        const cells = [...r.cells];
+        // A row that is one cell across the table (a note, "show more") is not a data row.
+        if (cells.length === 1 && (cells[0].colSpan > 1 || headers.length > 1)) continue;
+        rows.push(cells.map((c) => clean(c.innerText).slice(0, 40)));
+        if (rows.length >= 400) break;
+      }
+    }
+    if (rows.length) tables.push({ section: sectionOf(t), headers, rows });
+  }
+  const slots = [];
+  for (const dt of main.querySelectorAll("dt")) {
+    const dd = dt.nextElementSibling;
+    if (!dd || dd.tagName !== "DD" || !shown(dd) || dt.closest("#live-check")) continue;
+    slots.push({ section: sectionOf(dt), label: clean(dt.innerText).slice(0, 60), value: clean(dd.innerText).slice(0, 40) });
+  }
+  for (const lab of main.querySelectorAll(".t-label")) {
+    const num = lab.parentElement?.querySelector(".num");
+    if (!num || !shown(num) || lab.closest("table, dl, #live-check")) continue;
+    slots.push({ section: sectionOf(lab), label: clean(lab.innerText).slice(0, 60), value: clean(num.innerText).slice(0, 40) });
+  }
+  const loose = [];
+  for (const el of main.querySelectorAll("span, p, div, td, li, b, strong")) {
+    if (el.children.length || !shown(el) || el.closest("table, dl, #live-check")) continue;
+    const t = clean(el.textContent);
+    if (!/^(?:[—–]|n\/a|not yet)$/i.test(t)) continue;
+    const label = clean(el.previousElementSibling?.innerText ?? el.parentElement?.firstElementChild?.innerText ?? "").slice(0, 60);
+    loose.push({ section: sectionOf(el), label });
+    if (loose.length >= 200) break;
+  }
+  return { text, textLength: text.length, errorBoundary, alerts: [...new Set(alerts)], emptyStates: [...new Set(emptyStates)], h2, tables, slots, loose };
 };
 
 async function loadOne(browser, target, vp) {
@@ -162,6 +219,7 @@ async function loadOne(browser, target, vp) {
       rec.outside429.push(r.url().slice(0, 200));
       return;
     }
+    if (s === 429 && h === siteHost) siteRefused = r.url().slice(0, 200);
     if (s >= 400 && !blocked.has(r.url())) rec.failedRequests.push({ url: r.url().slice(0, 200), status: s });
   });
   const t0 = Date.now();
@@ -185,7 +243,7 @@ async function loadOne(browser, target, vp) {
       rec.loadingAfterLimit = last?.loading ?? [];
     }
     const fin = await page.evaluate(FINAL);
-    Object.assign(rec, { text: fin.text, textLength: fin.textLength, errorBoundary: fin.errorBoundary, alerts: fin.alerts, emptyStates: fin.emptyStates });
+    Object.assign(rec, { text: fin.text, textLength: fin.textLength, errorBoundary: fin.errorBoundary, alerts: fin.alerts, emptyStates: fin.emptyStates, tables: fin.tables, slots: fin.slots, loose: fin.loose });
     // Headings the generated site map lists for the page, checked on its full view at the wide width only.
     if (vp.name === "wide" && target.tab !== "markets" && (target.view === "all" || target.view === null)) {
       const want = (SITE_MAP[target.tab] ?? []).filter((s) => s.level === 2).map((s) => s.text);
@@ -225,7 +283,7 @@ async function main() {
   const records = [];
   let next = 0;
   const worker = async () => {
-    while (next < jobs.length) {
+    while (next < jobs.length && !siteRefused) {
       const { t, vp } = jobs[next++];
       const rec = await loadOne(browser, t, vp);
       records.push(rec);
@@ -235,15 +293,25 @@ async function main() {
   };
   await Promise.all(Array.from({ length: concurrency }, worker));
   await browser.close();
+  if (siteRefused) console.log(`the site answered 429 (${siteRefused}): stopped loading pages`);
 
   const allowPath = new URL("./smoke-allowlist.json", import.meta.url);
   const allow = parseAllowlist(existsSync(allowPath) ? JSON.parse(readFileSync(allowPath, "utf8")) : [], new Date().toISOString().slice(0, 10));
   const runUrl = env.GITHUB_SERVER_URL && env.GITHUB_REPOSITORY && env.GITHUB_RUN_ID ? `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}` : null;
   records.sort((a, b) => (a.target + a.viewport).localeCompare(b.target + b.viewport));
-  const summary = summarize(records, { at: new Date().toISOString(), build, expected, buildMatched, allow, durationMs: Date.now() - started, runUrl, pages: targets.length });
+  let previous = null;
+  try {
+    if (env.SMOKE_PREVIOUS && existsSync(env.SMOKE_PREVIOUS)) {
+      const prev = JSON.parse(readFileSync(env.SMOKE_PREVIOUS, "utf8"));
+      previous = prev?.completeness ?? prev?.summary?.completeness ?? null;
+    }
+  } catch {
+    previous = null; // an unreadable earlier report: no trend this run
+  }
+  const summary = summarize(records, { at: new Date().toISOString(), build, expected, buildMatched, allow, durationMs: Date.now() - started, runUrl, pages: targets.length, previous });
   const md = markdown(summary);
   writeFileSync(join(outDir, "report.md"), md);
-  writeFileSync(join(outDir, "report.json"), JSON.stringify({ summary: forSite(summary), failing: summary._all.failing, allowed: summary._all.allowed, soft: summary._all.soft, loads: records.map(({ text: _text, ...r }) => r) }, null, 1));
+  writeFileSync(join(outDir, "report.json"), JSON.stringify({ summary: forSite(summary), completeness: { share: summary.completeness.share, pages: summary.completeness.pages }, failing: summary._all.failing, allowed: summary._all.allowed, soft: summary._all.soft, loads: records.map(({ text: _text, ...r }) => r) }, null, 1));
   if (env.GITHUB_STEP_SUMMARY) writeFileSync(env.GITHUB_STEP_SUMMARY, md.length > 900_000 ? md.slice(0, 900_000) + "\n…cut; the whole report is in the artifact\n" : md, { flag: "a" });
   if (stopped.size) console.log(`outside hosts that answered 429 and were not asked again: ${[...stopped].join(", ")}`);
   console.log(`\n${summary.level.toUpperCase()}: ${summary.hard} failing, ${summary.allowed} excused, ${summary.soft} to look at (${summary.loads} loads)`);
