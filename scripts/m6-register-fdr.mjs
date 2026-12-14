@@ -71,7 +71,8 @@ export function compute(entries, verdicts, edgeCells, bh, holm) {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const entries = JSON.parse(readFileSync(`${ROOT}research/register.json`, "utf8")).entries;
+  // An entry with no id (an empty record left by a merge) is not an idea tried and is skipped.
+  const entries = JSON.parse(readFileSync(`${ROOT}research/register.json`, "utf8")).entries.filter((e) => e && typeof e.id === "string");
   const { verdictFor } = await import(`${ROOT}src/lib/test-ledger.ts`);
   const verdicts = new Map();
   for (const e of entries) {
