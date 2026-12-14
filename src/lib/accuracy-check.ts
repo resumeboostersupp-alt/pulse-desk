@@ -17,6 +17,7 @@
 
 import { spreadAfterFees } from "./bets-board.ts";
 import { isTreasuryYield } from "./yield-change.ts";
+import { consolidate, type PriceClass, type SourcePrint } from "./price-consensus.ts";
 
 // ------------------------------------------------------------------ decoding a server function's answer
 
@@ -193,6 +194,24 @@ export function checkAnswer(value: unknown, now: number, tally: CheckTally = {},
       const want = (o.ask as number) - (o.bid as number);
       if (Math.abs(want - o.spread) > 0.0051) out.push({ rule: "spread", severity: "fail", path, text: `${String(o.id ?? "a bet")} spread ${o.spread} vs ask - bid ${want.toFixed(3)}` });
     }
+    // A market page's price check across sources (price-consensus.functions: { id, cls, open, prints, at }), judged
+    // again by the site's own rule (dataaudit4): sources that disagree with no majority are a figure to look at, and
+    // the print the rule picks joins the cross-answer comparison against the board's price for the same market.
+    if ((o.cls === "stock" || o.cls === "coin") && Array.isArray(o.prints) && o.prints.length && typeof o.id === "string") {
+      const prints = (o.prints as unknown[]).filter((p): p is SourcePrint => !!p && typeof p === "object" && fin((p as SourcePrint).price) && typeof (p as SourcePrint).source === "string" && fin((p as SourcePrint).readAt));
+      if (prints.length) {
+        count("consensus");
+        const at = fin(o.at) ? o.at : now;
+        const c = consolidate(prints, o.cls as PriceClass, at, o.open !== false);
+        if (c.status === "disagree") out.push({ rule: "consensus", severity: "warn", path, text: `${o.id}: ${c.prints.map((p) => `${p.source} ${p.price}`).join(", ")} disagree (${c.label})` });
+        for (const p of c.prints) if (p.verdict === "rejected") out.push({ rule: "consensus", severity: "warn", path, text: `${o.id}: ${p.source} ${p.price} is outside the other sources' band and is not shown` });
+        if (fin(c.price) && c.price > 0 && prices) {
+          const list = prices.get(o.id) ?? [];
+          list.push({ price: c.price, path: `${root}${path.slice(1)} (${c.source})` });
+          prices.set(o.id, list);
+        }
+      }
+    }
     // A place in a range: { lo52, hi52, place52 } with the price it is measured at.
     if (fin(o.lo52) && fin(o.hi52)) {
       count("range");
@@ -253,7 +272,7 @@ export type AccuracySummary = {
 const str = (x: unknown, max: number): string | null => (typeof x === "string" && x.trim() ? [...x].map((c) => (c.charCodeAt(0) < 32 ? " " : c)).join("").replace(/ {2,}/g, " ").trim().slice(0, max) : null);
 const count = (x: unknown): number => (typeof x === "number" && Number.isFinite(x) && x >= 0 ? Math.min(Math.round(x), 10_000_000) : 0);
 const RUN_URL = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/actions\/runs\/\d+$/;
-const WORD = /^[a-z0-9*-]{1,24}$/;
+const WORD = /^[a-z0-9*:-]{1,24}$/;
 
 /** The posted summary, cleaned: known fields only, strings cut short, a level that agrees with the counts. Null when it is not one. */
 export function cleanAccuracy(raw: unknown, nowMs: number = Date.now()): AccuracySummary | null {

@@ -57,6 +57,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  database window so it never wakes the database (actions-runs.ts).
 //   POST /api/jobs?livecheck=store               keeps the live check's summary (scripts/smoke.mjs, live-check.yml) in kv
 //                                                  "live-check" after cleaning it (live-check.ts); at most 64 KB.
+//   GET  /api/jobs?accuracy=truth                the accuracy check's second sources (accuracy-truth.ts): board stocks against
+//                                                  Marketstack's stored closes, the daily price audit, Marketstack's comparison.
 //   POST /api/jobs?accuracy=store                keeps the accuracy check's summary (scripts/accuracy.mjs, accuracy-check.yml)
 //                                                  in kv "accuracy-check" after cleaning it (accuracy-check.ts); at most 64 KB.
 // Every call needs CRON_SECRET as a bearer token, as /api/collect does; without the secret it only runs in development.
@@ -133,6 +135,11 @@ export const Route = createFileRoute("/api/jobs")({
         if (!allowed(request)) return new Response("Not allowed", { status: 401 });
         const params = new URL(request.url).searchParams;
         try {
+          if (params.get("accuracy") === "truth") {
+            // The accuracy check's second sources (dataaudit4, accuracy-truth.ts): reads only, no outside host.
+            const [{ getSql }, { runTruth }] = await Promise.all([import("@/lib/db"), import("@/lib/accuracy-truth.server")]);
+            return Response.json(await runTruth(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
           if (params.get("warm") === "1") {
             const { warmRefresh } = await import("@/lib/warm-refresh.server");
             return Response.json(await warmRefresh(Date.now(), { force: params.get("force") === "1" }), { headers: { "cache-control": "no-store" } });
