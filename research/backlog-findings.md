@@ -20,9 +20,11 @@ Most findings have shipped: dataaudit2 W1-W8/M1-M15, dataaudit3 B1-B7, dataaudit
 the markets-tabs and bets/sports/weather audits C/H/M/L, uiux7, tabs2, plainread, assets2, most insights builds, the
 free-data top 40. These are not repeated below.
 
-One finding the coordinator should know: several delivered rounds are NOT on builder/integrator yet (no code):
-charts a/b/c (only on builder/charts; charts-c does not `git am`), betsnext, models6-a, catalysts5, sentiment4,
-dividends2 stage B, realtime-c (/api/bet-quotes). Their notes' "delivered" items read OPEN in the code until merged.
+One finding the coordinator should know: at the sweep (1b5e24d8) several delivered rounds were not on
+builder/integrator. After the rebase onto 3edb2b4f, betsnext (settle sentence, grading job, migration 0109), catalysts5
+and models6-a (F1, F5, F11, Bollinger squeeze results) ARE in; still not in: charts a/b/c (only on builder/charts;
+charts-c does not `git am`), sentiment4, dividends2 stage B, realtime-c (/api/bet-quotes). Their notes' "delivered"
+items read OPEN in the code until merged.
 
 ## Backlog items (no queued round owns them): implemented in this round unless marked
 
@@ -118,6 +120,31 @@ s4-nbm-percentiles, s4-extra-forecasts, weather-forward-nbm, unlock-tomorrow), m
 mortgage-treasury, gas-weekly), betsnext (sig-05/08/20/22/23, devig-two-way, live-scorecard-tier, our-pick-rule,
 s4-cfb-reference, s4-eia-retail-gasoline, s4-global-temperature). None is run here.
 
-## Findings table (filled in at the end of the round)
+## Findings table (end of the round, on builder/backlog over 3edb2b4f)
 
-See the last section, appended after each stage.
+Implemented and verified = a failing-first test (or a source guard) now passes locally; CI result in the hand-back.
+
+| # | Finding | Result | How checked | Not verified |
+|---|---|---|---|---|
+| B1 | Build commands on Find stocks | implemented: plain sentence | backlog-a.test.ts | deployed page |
+| B2 | "1 games graded", "1 ... were left out" | implemented: singular forms | backlog-a.test.ts | deployed page |
+| B3 | Site map "stand to benefit" | blocked: site-map.ts is generated from the rendered pages; the component already says the new words, so the next `scripts/site-map.mjs` run fixes it (integrator, next regeneration) | - | - |
+| B4 | Dashes in Futures positioning and Crypto dev kit downloads | implemented: "not in the CFTC report" / "report not read" / "not in the report read" / "report of <date>, too old"; "no kit published" / "not read yet" | backlog-a.test.ts | deployed page |
+| B5 | Stale banner beyond Options | implemented: shared StaleBanner (past 3 read cycles) on the NHL schedule and the developer table; Screener and Tests health carry no read stamp to judge, left | backlog-a.test.ts | a real stale state on the site |
+| B6 | net-tally "last hour" | already done: labelled by graderfix (HOUR_WINDOW_NOTE) | code read | - |
+| B7 | /assets 404 cached a year | blocked: cannot be verified from here (CDN headers); routed to infra with the check to run; revisit with infra | - | - |
+| B8 | Scoreboard counts | implemented: counts by detail->>'registerId' (partial expression index, migration 0113; estimates was 43 MB / ~49k rows on 12-14, so the size check is fine) plus nine kinds their register entries name; "graded elsewhere" for the three graded into another store | backlog-b.server.test.ts (PGlite, all migrations) | how many of the 116 rows fill on the live board: read /api/health or the board after deploy |
+| B9 | FX daily closes for 7 currencies | routed to infra (collector coverage; cause needs a deployed-server read) | - | revisit with infra |
+| B10 | Congress lean forward record | implemented: steps "congress lean record" and "grade congress lean" (store only), tally on the tab, ledger reads "running" | backlog-c.test.ts, backlog-c.server.test.ts | the first live week row: written on the first collector run after deploy (week of 2026-12-14) |
+| B11 | Spikes only on the $1B list | routed: needs volume in the wide scan (collector), infra / u10explode2; revisit 2026-12-21 | - | - |
+| B12 | Sortable columns | implemented for the Politicians' trades stock table (7 columns, shared SortTh with aria-sort); chart patterns left (no table there, thumbnails) | backlog-d.test.ts | eye check |
+| B13 | NFL props search | implemented: player/team/game search; "one game open at a time" already true (one open row) | backlog-d.test.ts | eye check |
+| B14 | Crypto driver chips | routed to charts (a design change, not a defect) | - | - |
+| B15 | Economy "This week" | implemented: toggle, New York week end incl. DST; the ladder chance curve left for charts | backlog-d.test.ts | eye check |
+| B16 | Live thresholds | implemented: board count and age line use STREAM_LIVE_MS (60 s) | backlog-d.test.ts | - |
+| B17 | Top-ranked rows as buttons | left: desk.tsx PlaysPage is shared with models/u10explode rounds; revisit 2026-12-21 | - | - |
+| B18 | Realtime ("Now" cells, viewport subscription, bets read off the DB) | left: large, best as its own realtime round; revisit 2026-12-21 | - | - |
+| B19-B20 | Congress insider chip; critical-minerals rows | left: time; revisit 2026-12-21 | - | - |
+| B21 | Price adjustments retry a dead symbol forever | implemented: gives up after 3 failed reads, says so in kv | backlog-a.server.test.ts (failing first: 4 asks, now 3) | - |
+| B22 | Dead code | left: recommend.ts is still imported (recommendEvent); metaculus.ts harmless | - | - |
+| B23 | grok.com request per load | owner/integrator question: the request comes from the platform's sign-in gate (server/middleware, gate-session); not changed | - | - |
