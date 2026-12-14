@@ -13,7 +13,7 @@ const { moreEvents, enrich } = await import("./view.server.ts");
 const TODAY = "2026-12-14";
 const UNTIL = "2027-03-14";
 
-test("moreEvents: whole earnings calendar, ex-dividend from the estimate (declared held back), lock-ups from the IPO tables", async () => {
+test("moreEvents: whole earnings calendar, ex-dividend from the estimate and declared (shown before the comparison, labelled), lock-ups from the IPO tables", async () => {
   const sql = await migratedDb();
   const cal = { source: "Alpha Vantage earnings calendar", readAt: "2026-12-14T09:00:00Z", days: { "2027-02-26": { at: "x", ok: true, rows: [["NKE", "a", null, null], ["ZZZZ", "b", null, null]] }, "2026-12-16": { at: "x", ok: true, rows: [["HAVE", "a", null, null]] } } };
   await sql`insert into kv (key, value, at) values ('catalysts-calendar', ${JSON.stringify(cal)}::jsonb, now())`;
@@ -23,9 +23,9 @@ test("moreEvents: whole earnings calendar, ex-dividend from the estimate (declar
   const listed = new Set(["NKE", "HAVE", "KO", "PEP", "NEWC"]);
   const got = await moreEvents(sql, { today: TODAY, until: UNTIL, have: [{ date: "2026-12-16", symbol: "HAVE", kind: "earnings", title: "", confidence: "estimated", source: "", url: null }], listed: (s) => listed.has(s) });
   const keys = got.events.map((e) => `${e.kind}:${e.symbol}:${e.date}:${e.confidence}`).sort();
-  assert.deepEqual(keys, ["earnings:NKE:2027-02-26:estimated", "ex-dividend:KO:2027-03-01:estimated", "lockup:NEWC:2026-12-28:estimated"]);
-  assert.equal(got.counts.divHeld, 1, "PEP's declared date waits for Marketstack's comparison");
-  assert.match(got.counts.divWhy ?? "", /not shown/);
+  assert.deepEqual(keys, ["earnings:NKE:2027-02-26:estimated", "ex-dividend:KO:2027-03-01:estimated", "ex-dividend:PEP:2027-01-05:declared", "lockup:NEWC:2026-12-28:estimated"]);
+  // stocks6 (owner 2026-12-14): figures not yet compared are shown, labelled "Marketstack, not yet cross-checked".
+  assert.equal(got.counts.divHeld, 0, "PEP's declared date is shown before Marketstack's comparison");
   assert.equal(got.counts.earningsExtra, 1);
   assert.equal(got.counts.avThrough, "2027-02-26");
 });

@@ -1422,13 +1422,9 @@ export async function marketstackHealth(sql: Sql, deps: MsDeps = {}): Promise<Re
 // ---------------------------------------------------------------- loaders for pages and other steps (no outside request)
 // Every loader answers with the label, whether the figures may be shown, and the reason when they may not. Rows are
 // empty unless shown; `research: true` is for the site's own tests and steps only, never for a page.
-<<<<<<< HEAD
 export type Loaded<Row> = Shown & { source: string; rows: Row[] };
-=======
-export type Loaded<Row> = Shown & { source: typeof MS_LABEL; rows: Row[] };
 /** Whether Marketstack figures of one kind may be put on a page (its accuracy comparison passed and display is on). */
 export const marketstackShown = (sql: Sql, field: Field): Promise<Shown> => shownFor(sql, field);
->>>>>>> catalysts6 A+B: the calendar view adds the whole earnings calendar, ex-dividend days (declared, gated; else estimated), Marketstack splits ahead, IPOs and lock-ups, and per-row past results move sizes and filing links; data status lines carry a state
 async function shownFor(sql: Sql, field: Field): Promise<Shown> {
   const s = await readState(sql).catch(() => null);
   return gate(field, s?.display ?? "on", await readAccuracy(sql));
