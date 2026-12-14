@@ -8,14 +8,9 @@ import { createFileRoute } from "@tanstack/react-router";
 // The whole nudge, collector and exchanges together, stays inside TICK_MS: the host's limit for one function less a
 // margin, both set in src/lib/function-limits.ts (which also writes that limit into the build).
 
-/**
- * Ticks touch the database only in the first ten minutes of each half hour (2026-12-05). Outside them a tick returns
- * at once, so a pinger firing every few minutes no longer keeps the database awake around the clock; that use ran
- * the free compute quota out and took every stored list off the site.
- */
-export function tickWindowOpen(at: Date): boolean {
-  return at.getUTCMinutes() % 30 < 10;
-}
+// The window itself lives in src/lib/tick-window.ts (the fast lane keeps to it too).
+import { tickWindowOpen } from "@/lib/tick-window";
+export { tickWindowOpen };
 
 /** Writes this instance's pending request tally (apiaudit 2026-12-08). Never throws, never waits past 3 s. */
 async function flushTally(): Promise<void> {

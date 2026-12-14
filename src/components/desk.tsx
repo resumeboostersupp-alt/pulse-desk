@@ -30,6 +30,7 @@ import { TodayDigest } from "@/components/today-digest";
 import { HistoryTodayLines } from "@/components/history-today";
 import { WhatChangedToday } from "@/components/what-changed";
 import { useServerFn } from "@tanstack/react-start";
+import { sharedLane } from "@/lib/fast-lane";
 import { Activity, ChevronRight, Clock, Gauge, LayoutGrid, Menu, Newspaper, PanelLeftClose, PanelLeftOpen, Pin, RefreshCw, Search, Star, Sun, Target, Wallet, X } from "lucide-react";
 import { AppFooter, GROUP_ICON, HeaderStatus } from "@/components/app-shell";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -315,7 +316,20 @@ const TAB_FEEDS: Partial<Record<Tab, readonly FeedKey[]>> = {
 };
 
 export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
-  const fetchBoard = useServerFn(listBoard);
+  const fetchBoardFn = useServerFn(listBoard);
+  // The fast lane's cached GET when it is switched on (fast-lane.ts); the server function otherwise.
+  const fetchBoard = useCallback(async (): Promise<Quote[]> => {
+    const lane = sharedLane();
+    if (lane && !lane.off) {
+      try {
+        const rows = await lane.board<Quote>(null);
+        if (rows.length) return rows;
+      } catch {
+        // Off (latched), or a failed answer: the server function answers this time.
+      }
+    }
+    return fetchBoardFn();
+  }, [fetchBoardFn]);
   const fetchSeries = useServerFn(loadSeries);
   const fetchEvents = useServerFn(loadEvents);
   const fetchSetups = useServerFn(scanSetups);
@@ -3687,7 +3701,7 @@ function PriceBook({
                         {kind === "crypto" && <CoinDriverStrip coin={quote.symbol} className="mt-1" />}
                       </td>
                       <td className="hidden px-3 py-1.5 font-mono text-xs sm:table-cell">{(() => {
-                        const st = rowStatus({ asOf: quote.asOf, kind: quote.kind, symbol: quote.symbol, live, streamed: quote.kind === "crypto" ? (quote.venue === "kraken" ? krakenSocket === "live" : quote.venue ? false : socket === "live") : !!quote.feed && tape === "live" && (!streamingFeeds || streamingFeeds.has(quote.feed)), now });
+                        const st = rowStatus({ asOf: quote.asOf, kind: quote.kind, symbol: quote.symbol, live, streamed: quote.kind === "crypto" ? (quote.venue === "kraken" ? krakenSocket === "live" : quote.venue ? false : socket === "live") : !!quote.feed && tape === "live" && (!streamingFeeds || streamingFeeds.has(quote.feed)), now, readTime: quote.readTime });
                         return <span className={st.tone === "live" ? "text-primary" : st.tone === "stream" ? "text-fg" : "text-muted"}>{st.text}</span>;
                       })()}</td>
                       <td className="px-3 py-1.5 text-right font-mono">

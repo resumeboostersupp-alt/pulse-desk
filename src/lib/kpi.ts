@@ -36,7 +36,10 @@ export function withTick<T extends { price: number; change: number; asOf?: numbe
   if (!tick || (row.asOf != null && tick.asOf < row.asOf)) return row;
   const implied = row.price > 0 && Number.isFinite(row.change) && row.change > -1 ? row.price / (1 + row.change) : null;
   const prior = storedPrior != null && storedPrior > 0 ? storedPrior : implied;
-  return prior != null && prior > 0 ? { ...row, price: tick.price, asOf: tick.asOf, change: tick.price / prior - 1 } : { ...row, price: tick.price, asOf: tick.asOf };
+  const out = prior != null && prior > 0 ? { ...row, price: tick.price, asOf: tick.asOf, change: tick.price / prior - 1 } : { ...row, price: tick.price, asOf: tick.asOf };
+  // The row's time is now a trade's, not the server's read (Quote.readTime, assets2-a).
+  if ("readTime" in out) delete (out as { readTime?: unknown }).readTime;
+  return out;
 }
 
 /**

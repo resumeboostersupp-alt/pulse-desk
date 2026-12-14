@@ -6,7 +6,9 @@
 //   Delayed by the exchange · 10:42 futures, non-US cash indexes and non-US listings outside Toronto, which reach Yahoo
 //                                   10 to 20 minutes late;
 //   Closed · last 4:00 PM ET        the market is shut;
-// and "Last print · time" only for a row the stream does not carry (the 15-second poll prices it).
+// and "Last print · time" only for a row the stream does not carry (the 15-second poll prices it). A coin whose time is
+// the server's read, not a trade (Coinbase's day summary, Kraken's ticker, the further exchanges' polls) says "Price read
+// · time" instead (assets2-a), "Streaming · price read · time" while its socket is up and has sent no trade yet.
 import { nyTime, priceAge, INDEX_SESSIONS, type PriceKind } from "./feed-freshness.ts";
 import { exchangeOfListing } from "./world-exchanges.ts";
 
@@ -34,8 +36,8 @@ export function stalePrint(asOf: number | null | undefined, now: number): boolea
   return asOf != null && Number.isFinite(asOf) && asOf > 0 && now - asOf > STALE_PRINT_HOURS * 3600_000;
 }
 
-export function rowStatus(input: { asOf: number | null | undefined; kind: PriceKind; symbol: string; live: boolean; streamed: boolean; now: number }): { tone: RowTone; text: string } {
-  const { asOf, kind, symbol, live, streamed, now } = input;
+export function rowStatus(input: { asOf: number | null | undefined; kind: PriceKind; symbol: string; live: boolean; streamed: boolean; now: number; readTime?: boolean }): { tone: RowTone; text: string } {
+  const { asOf, kind, symbol, live, streamed, now, readTime } = input;
   if (asOf == null || !Number.isFinite(asOf) || asOf <= 0) return { tone: "none", text: "No print yet" };
   if (live) return { tone: "live", text: `Live · ${Math.max(0, Math.round((now - asOf) / 1000))}s` };
   const age = priceAge(asOf, kind, now, symbol);
@@ -43,6 +45,7 @@ export function rowStatus(input: { asOf: number | null | undefined; kind: PriceK
   // A print older than any weekend or holiday gap is stale whatever carries the row: a futures contract that last
   // traded eight days ago read "Streaming · last trade Dec 4" (dataaudit W8).
   if (stalePrint(asOf, now)) return { tone: "poll", text: `Stale · last trade ${when}` };
+  if (readTime) return streamed ? { tone: "stream", text: `Streaming · price read ${when}` } : { tone: "poll", text: `Price read · ${when}` };
   if (age.state === "closed") return { tone: "closed", text: `Closed · last ${when}` };
   if (exchangeDelayed(kind, symbol)) return { tone: "delayed", text: `Delayed by the exchange · ${when}` };
   if (streamed) return { tone: "stream", text: `Streaming · last trade ${when}` };

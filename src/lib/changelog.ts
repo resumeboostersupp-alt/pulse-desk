@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Coin prices say when they were read, and a faster price lane is ready",
+    changes: [
+      { kind: "fix", text: "About 70 coins priced from an exchange's summary rather than its trades (Kraken's ticker, Coinbase's day summary and the further exchanges) read \"Last print · 9:23 PM ET\", which looked like a trade at that minute. The time is when the site read the price, so the row now says \"Price read · 9:23 PM ET\" (\"Streaming · price read\" while the coin's live feed is connected and has sent no trade yet). A streamed trade replaces it with the trade's own time." },
+      { kind: "feature", text: "A faster lane for prices the browser cannot stream, switched off until it is turned on: the board and the 15-second price checks become plain web addresses that the hosting edge shares between visitors for 15 seconds, in fixed groups of 20 symbols, with an hourly limit on requests to each price source and no database read or write while a page waits. While it is off, pages read prices exactly as before." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Index links open as indexes, and the live check stops flagging itself",
     changes: [
       { kind: "fix", text: "A short link to an index, such as /s/^GSPC, opened the S&P 500 as a stock page, with a stock's lead and range. It now opens as an index, like the rest of the site's links." },
