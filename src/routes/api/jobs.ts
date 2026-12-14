@@ -325,6 +325,14 @@ export const Route = createFileRoute("/api/jobs")({
             const [{ getSql }, { runDigestJob }] = await Promise.all([import("@/lib/db"), import("@/lib/proof-digest.server")]);
             return Response.json(await runDigestJob(await getSql(), Date.now(), params.get("force") === "1"), { headers: { "cache-control": "no-store" } });
           }
+          if (modeArg === "smalldeals-label") {
+            // owneryes (register 2026-12-14-smalldeals-firm-machine-labels): machine labels for the drawn labelling sample
+            // from its stored text (source "machine"); hand labels win. Store only; write window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, why: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { runMachineLabels }] = await Promise.all([import("@/lib/db"), import("@/lib/smalldeals/machine-labels.server")]);
+            return Response.json(await runMachineLabels(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
           if (modeArg === "bets-grade") {
             // The Kalshi and Polymarket grading job alone, up to 50 s, inside the write window only (bets-grade.yml calls it).
             const [{ getSql }, { runBetsGradeJob }] = await Promise.all([import("@/lib/db"), import("@/lib/bets.server")]);

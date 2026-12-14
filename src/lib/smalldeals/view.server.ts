@@ -98,12 +98,8 @@ export type DealsLoad = {
 
 /** Precision per class from the hand labels, and every row of a class that has not earned "firm" shown as "possible". */
 async function earned(sql: Sql): Promise<{ precision: import("./labels.ts").ClassPrecision[]; labelled: number; firmOk: (cls: string) => boolean }> {
-  const { LABELS, precisionOf } = await import("./labels.ts");
-  const accs = LABELS.map((l) => l.accession);
-  const rows = accs.length ? await sql<{ accession: string; cls: string }>`select accession, cls from small_deals where accession in (select jsonb_array_elements_text(${JSON.stringify(accs)}::jsonb))` : [];
-  const precision = precisionOf(LABELS, new Map(rows.map((r) => [r.accession, r.cls as import("./classify.ts").DealClass])));
-  const ok = new Set(precision.filter((p) => p.earned).map((p) => p.cls as string));
-  return { precision, labelled: rows.length, firmOk: (cls) => ok.has(cls) };
+  // owneryes: hand labels plus machine labels (source "machine"; register 2026-12-14-smalldeals-firm-machine-labels).
+  return (await import("./machine-labels.server.ts")).firmGateOf(sql);
 }
 
 

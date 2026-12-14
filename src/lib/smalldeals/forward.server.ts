@@ -32,13 +32,11 @@ async function kvValue<T>(sql: Sql, key: string): Promise<T | null> {
   }
 }
 
-/** labels.ts's earned gate as it stands now (the same rule view.server.ts applies to the cards). */
+/** labels.ts's earned gate as it stands now (the same rule view.server.ts applies to the cards): hand labels plus, from
+ * owneryes, machine labels (register 2026-12-14-smalldeals-firm-machine-labels; the forward entry itself is unchanged). */
 async function firmGate(sql: Sql): Promise<(cls: DealClass) => boolean> {
-  const { LABELS, precisionOf } = await import("./labels.ts");
-  const accs = LABELS.map((l) => l.accession);
-  const rows = accs.length ? await sql<{ accession: string; cls: string }>`select accession, cls from small_deals where accession in (select jsonb_array_elements_text(${JSON.stringify(accs)}::jsonb))` : [];
-  const ok = new Set(precisionOf(LABELS, new Map(rows.map((r) => [r.accession, r.cls as DealClass]))).filter((p) => p.earned).map((p) => p.cls as string));
-  return (cls) => ok.has(cls);
+  const g = await (await import("./machine-labels.server.ts")).firmGateOf(sql);
+  return (cls) => g.firmOk(cls);
 }
 
 type WideRow = { s: string; p: number | null; dv?: number | null };

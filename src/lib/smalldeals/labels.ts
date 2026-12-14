@@ -19,7 +19,22 @@ export const LABEL_RULE =
   "60 stored deals, 15 per list (strategic, partnership / new market, financing, other), in the order of the accession's FNV-1a hash; drawn once 120 deals are stored, before any label is written. Each filing is read in full and labelled without looking at the reader's class.";
 
 export type LabelClass = DealClass | "not a deal";
-export type Label = { accession: string; cls: LabelClass; note?: string };
+/** source: "hand" (a person, LABELS below) or "machine" (machine-labels.ts; register 2026-12-14-smalldeals-firm-machine-labels). */
+export type Label = { accession: string; cls: LabelClass; note?: string; source?: "hand" | "machine" };
+
+/** kv key of the machine labels (written by /api/jobs?mode=smalldeals-label). */
+export const MACHINE_LABELS_KEY = "smalldeals-labels-machine";
+
+/** Hand labels plus machine labels for filings no person labelled; a hand label always wins. Each carries its source. */
+export function combinedLabels(hand: readonly Label[], machine: ReadonlyArray<{ accession: string; cls: LabelClass }>): Array<Label & { source: "hand" | "machine" }> {
+  const out: Array<Label & { source: "hand" | "machine" }> = hand.map((l) => ({ ...l, source: "hand" as const }));
+  const seen = new Set(hand.map((l) => l.accession));
+  for (const m of machine) if (!seen.has(m.accession)) {
+    seen.add(m.accession);
+    out.push({ accession: m.accession, cls: m.cls, source: "machine" });
+  }
+  return out;
+}
 
 /** Written by hand after the labelling set's text is stored. Empty until then: every class shows "possible". */
 export const LABELS: readonly Label[] = [];
@@ -46,7 +61,7 @@ export function planLabelSet<T extends { accession: string; cls: DealClass }>(ro
   return out;
 }
 
-export type ClassPrecision = { cls: DealClass; labelled: number; right: number; precision: number | null; earned: boolean };
+export type ClassPrecision = { cls: DealClass; labelled: number; right: number; precision: number | null; earned: boolean; bySource: { hand: number; machine: number } };
 
 /** Precision per class the reader gave: of the labelled rows it put in a class, the share a person put there too. */
 export function precisionOf(labels: readonly Label[], readerClass: ReadonlyMap<string, DealClass>): ClassPrecision[] {
@@ -55,6 +70,7 @@ export function precisionOf(labels: readonly Label[], readerClass: ReadonlyMap<s
     const mine = labels.filter((l) => readerClass.get(l.accession) === cls);
     const right = mine.filter((l) => l.cls === cls).length;
     const precision = mine.length ? right / mine.length : null;
-    return { cls, labelled: mine.length, right, precision, earned: mine.length >= MIN_LABELLED && precision != null && precision >= PRECISION_BAR };
+    const bySource = { hand: mine.filter((l) => l.source !== "machine").length, machine: mine.filter((l) => l.source === "machine").length };
+    return { cls, labelled: mine.length, right, precision, earned: mine.length >= MIN_LABELLED && precision != null && precision >= PRECISION_BAR, bySource };
   });
 }
