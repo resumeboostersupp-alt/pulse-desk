@@ -16,6 +16,7 @@
 //  - a feed that is switched off (no key set, or a host known to refuse) makes no request and no database read.
 // Nothing here is a forecast. Every feed is shown as context only and is not used in any score.
 
+import { expectedCadenceMs } from "./feed-classes.ts";
 import { politeRequest, REFUSAL_STATUSES, type Validators } from "./polite-fetch.ts";
 import { noteCache } from "./net-meter.ts";
 
@@ -63,6 +64,11 @@ export type FeedView<T> = {
   note: string | null;
   /** Set when the feed is switched off; says how to switch it on. No request was made. */
   off: string | null;
+  /**
+   * How often a reader should expect these figures to be re-read (ms): a collector-warmed feed's warmed cadence, else
+   * the reader's own refresh time. The page's as-of line turns amber past one and red past three (fresh1).
+   */
+  everyMs?: number;
 };
 
 export type FeedDeps = {
@@ -160,9 +166,14 @@ export function isEmptyRead(data: unknown): boolean {
   return false;
 }
 
+/** The cadence a page should expect for a feed: the warmed cadence when the collector keeps it warm, else its own. */
+export function expectedEveryMs(key: string, refreshMs: number): number {
+  return expectedCadenceMs(key) ?? refreshMs;
+}
+
 /** Read one feed through the kv store: kept copy when fresh, a new read when stale, a day's pause after a refusal. */
 export async function loadFeed<T>(spec: FeedSpec<T>, deps: FeedDeps = {}): Promise<FeedView<T>> {
-  const base: FeedView<T> = { source: spec.source, data: null, readAt: null, note: null, off: null };
+  const base: FeedView<T> = { source: spec.source, data: null, readAt: null, note: null, off: null, everyMs: expectedEveryMs(spec.key, spec.refreshMs) };
   if (spec.off) return { ...base, off: spec.off };
   const now = deps.now ?? Date.now();
   const sql = deps.sql ?? (await (await import("@/lib/db")).getSql());

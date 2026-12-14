@@ -9,6 +9,7 @@ import { atmIv, atmRow, blankChainColumns, CHAIN_COLUMNS, expectedMoveAtSpot, iv
 import { chainRead } from "@/lib/options-chain-read";
 import type { LiveContract } from "@/lib/outside/alpaca-options";
 import { useOnScreen } from "@/lib/use-stream-price";
+import { ReadAt } from "@/components/ui/read-at";
 
 const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
 const usd = (x: number | null | undefined) => (ok(x) ? `$${x.toFixed(2)}` : "–");
@@ -124,7 +125,7 @@ export function OptionsChain({ symbol: fixed, pickable = false }: { symbol?: str
         )}
       </div>
       <p className="mt-1 text-xs text-muted">
-        Alpaca indicative feed — derived from OPRA, not the consolidated OPRA quote; trades are 15 minutes late. Not real time. {busy ? "Reading…" : view ? `Read ${clock(view.readAt)}, refreshed every ${Math.round(view.refreshMs / 1000)} s while shown.` : ""}
+        Alpaca indicative feed — derived from OPRA, not the consolidated OPRA quote; trades are 15 minutes late. Not real time. {busy ? "Reading…" : view ? <><ReadAt at={view.readAt} every={view.refreshMs} />, refreshed every {Math.round(view.refreshMs / 1000)} s while shown.</> : ""}
       </p>
 
       {!load && <p className="mt-3 text-sm text-muted">Loading the chain…</p>}

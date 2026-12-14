@@ -5,6 +5,7 @@ import { shownChange, wholeShares } from "@/lib/desk-figures";
 import { loadMacroExtraFn, type Auction, type MacroExtra, type SectionMeta } from "@/lib/macro-extra.functions";
 import { BlsDatesLines } from "@/components/sources3-panels";
 import { signedMinus } from "@/lib/signed-text";
+import { ReadAt } from "@/components/ui/read-at";
 
 // Published figures the site already reads for its prediction-market cards, shown in one place on the Macro tab.
 // Each is a fact from the body that publishes it, or another market's price. None is this site's forecast, and
@@ -76,7 +77,7 @@ function ReadLine({ meta, at }: { meta?: SectionMeta | null; at?: string | null 
   }
   if (meta?.state === "none") return <p className="text-xs text-muted">Read: {DASH}</p>;
   const when = meta?.readAt ?? at ?? null;
-  return <p className="text-xs text-muted">Read {moment(when)}</p>;
+  return <p className="text-xs text-muted">{when ? <ReadAt at={when} every={meta?.everyMs} /> : `Read ${DASH}`}</p>;
 }
 
 function PauseLine({ meta, host }: { meta?: SectionMeta | null; host: string }) {

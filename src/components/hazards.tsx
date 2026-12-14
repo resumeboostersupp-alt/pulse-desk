@@ -3,6 +3,7 @@ import { Fold } from "@/components/ui/fold";
 import { Block, Empty, FeedCard, SourceLine, day, fixed, ok, useFeed, when } from "@/components/feed-bits";
 import { loadHazardsView, type HazardsView } from "@/lib/hazards.functions";
 import { FEMA_CITATION, FEMA_PAGE, SPC_PAGE, SWPC_PAGE, USGS_PAGE, type StormDay } from "@/lib/outside/hazard-feeds";
+import { expectedCadenceMs } from "@/lib/feed-classes";
 
 function StormLine({ label, d }: { label: string; d: StormDay | null }) {
   if (!d) return <p className="text-sm text-muted">{label}: no reports read.</p>;
@@ -33,7 +34,7 @@ function Storms({ v }: { v: HazardsView }) {
         </Fold>
       )}
       <p className="mt-1 text-xs text-muted">Preliminary reports, not confirmed counts: one storm can be reported more than once. The report day runs 12:00 to 11:59 UTC.</p>
-      <SourceLine source="NOAA Storm Prediction Center" href={SPC_PAGE} readAt={v.meta.stormsToday.readAt} note={v.meta.stormsToday.note ?? v.meta.stormsYesterday.note} />
+      <SourceLine source="NOAA Storm Prediction Center" href={SPC_PAGE} readAt={v.meta.stormsToday.readAt} every={expectedCadenceMs("hazards:spc-today")} note={v.meta.stormsToday.note ?? v.meta.stormsYesterday.note} />
     </Block>
   );
 }
@@ -53,7 +54,7 @@ function Space({ v }: { v: HazardsView }) {
         {fl?.biggest ? <>; biggest {fl.biggest.cls} at {when(fl.biggest.peak ?? fl.biggest.begin)}</> : null}.
       </p>
       <p className="text-xs text-muted">Kp runs 0 to 9 (5 and up is a storm, G1 to G5). Flare classes rise tenfold per letter: C, M, X.</p>
-      <SourceLine source="NOAA SWPC" href={SWPC_PAGE} readAt={v.meta.kp.readAt} note={v.meta.kp.note ?? v.meta.flares.note} />
+      <SourceLine source="NOAA SWPC" href={SWPC_PAGE} readAt={v.meta.kp.readAt} every={expectedCadenceMs("hazards:swpc-kp")} note={v.meta.kp.note ?? v.meta.flares.note} />
     </Block>
   );
 }
@@ -101,7 +102,7 @@ function Quakes({ v }: { v: HazardsView }) {
         <p className="text-sm text-muted">No earthquake list read.</p>
       )}
       <p className="text-xs text-muted">Magnitudes can be revised in the first hours after a quake.</p>
-      <SourceLine source="USGS earthquake catalogue" href={USGS_PAGE} readAt={v.meta.quakes.readAt} note={v.meta.quakes.note} />
+      <SourceLine source="USGS earthquake catalogue" href={USGS_PAGE} readAt={v.meta.quakes.readAt} every={expectedCadenceMs("hazards:usgs-events")} note={v.meta.quakes.note} />
     </Block>
   );
 }
@@ -133,7 +134,7 @@ function Fema({ v }: { v: HazardsView }) {
       ) : (
         <p className="text-sm text-muted">No declarations read.</p>
       )}
-      <SourceLine source="FEMA OpenFEMA" href={FEMA_PAGE} readAt={v.meta.fema.readAt} note={v.meta.fema.note} extra={FEMA_CITATION} />
+      <SourceLine source="FEMA OpenFEMA" href={FEMA_PAGE} readAt={v.meta.fema.readAt} every={expectedCadenceMs("hazards:openfema")} note={v.meta.fema.note} extra={FEMA_CITATION} />
     </Block>
   );
 }

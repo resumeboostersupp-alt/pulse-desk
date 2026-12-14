@@ -3,6 +3,7 @@ import { Fold } from "@/components/ui/fold";
 import { Block, Empty, FeedCard, SourceLine, bn, day, fixed, ok, pctOf, signed, tone, useFeed } from "@/components/feed-bits";
 import { loadRatesExtraView, type RatesExtraView } from "@/lib/rates-extra.functions";
 import { FISCAL_PAGE, NYFED_DTCC_NOTE, NYFED_PAGE, NYFED_TERMS, TD_PAGE, type DatedValue, type TdAuction, type Trail } from "@/lib/outside/rates-feeds";
+import { expectedCadenceMs } from "@/lib/feed-classes";
 
 const RATE_NAMES = { sofr: "SOFR (all overnight Treasury repo)", bgcr: "BGCR (general collateral repo)", tgcr: "TGCR (tri-party repo)" } as const;
 const bp = (a: number | null | undefined, b: number | null | undefined) => (ok(a) && ok(b) ? `${signed((a - b) * 100, 0)} bp` : "–");
@@ -49,7 +50,7 @@ function MoneyMarket({ v }: { v: RatesExtraView }) {
           Holdings on {day(soma.latest.date)}: bills {bn(soma.latest.billsBn)}, notes and bonds {bn(soma.latest.notesBondsBn)}, inflation-protected {bn(soma.latest.tipsBn)}, mortgage-backed {bn(soma.latest.mbsBn)}.
         </p>
       )}
-      <SourceLine source="Federal Reserve Bank of New York, Markets Data" href={NYFED_PAGE} readAt={v.meta.secured.readAt} note={v.meta.secured.note ?? v.meta.rrp.note ?? v.meta.soma.note} extra={`${NYFED_TERMS} ${NYFED_DTCC_NOTE}`} />
+      <SourceLine source="Federal Reserve Bank of New York, Markets Data" href={NYFED_PAGE} readAt={v.meta.secured.readAt} every={expectedCadenceMs("rates-extra:nyfed-secured")} note={v.meta.secured.note ?? v.meta.rrp.note ?? v.meta.soma.note} extra={`${NYFED_TERMS} ${NYFED_DTCC_NOTE}`} />
     </Block>
   );
 }
@@ -87,7 +88,7 @@ function Cash({ v }: { v: RatesExtraView }) {
         </tbody>
       </table>
       <p className="mt-1 text-xs text-muted">Deficit is spending minus receipts; a negative figure is a surplus. The Treasury's fiscal year starts on 1 October.</p>
-      <SourceLine source="US Treasury, Fiscal Data (Daily Treasury Statement, Debt to the Penny, Monthly Treasury Statement)" href={FISCAL_PAGE} readAt={v.meta.tga.readAt} note={v.meta.tga.note ?? v.meta.debt.note ?? v.meta.mts.note} />
+      <SourceLine source="US Treasury, Fiscal Data (Daily Treasury Statement, Debt to the Penny, Monthly Treasury Statement)" href={FISCAL_PAGE} readAt={v.meta.tga.readAt} every={expectedCadenceMs("rates-extra:fiscal-tga")} note={v.meta.tga.note ?? v.meta.debt.note ?? v.meta.mts.note} />
     </Block>
   );
 }
@@ -141,7 +142,7 @@ function Auctions({ v }: { v: RatesExtraView }) {
         </Fold>
       )}
       <p className="mt-1 text-xs text-muted">Bid-to-cover is bids received over the amount sold; higher means more demand. Indirect bidders are mostly foreign central banks and funds bidding through dealers.</p>
-      <SourceLine source="TreasuryDirect" href={TD_PAGE} readAt={v.meta.auctioned.readAt} note={v.meta.auctioned.note ?? v.meta.upcoming.note} />
+      <SourceLine source="TreasuryDirect" href={TD_PAGE} readAt={v.meta.auctioned.readAt} every={expectedCadenceMs("rates-extra:td-auctioned")} note={v.meta.auctioned.note ?? v.meta.upcoming.note} />
     </Block>
   );
 }

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Table, UNTESTED, day, num, tone, usd, useFeed, when } from "@/components/feed-panel";
 import { Fold } from "@/components/ui/fold";
+import { ReadAt } from "@/components/ui/read-at";
 import { signedPct } from "@/lib/desk-figures";
 import type { FeedView } from "@/lib/feed-cache.server";
 import {
@@ -64,7 +65,7 @@ function Card({ title, children, credit, sources }: { title: string; children: R
           {sources.map((s) => (
             <li key={s.name}>
               <span className="font-medium text-fg">{ext(s.href, s.name)}</span>
-              {s.feed?.readAt ? ` · read ${when(s.feed.readAt)}` : ""}
+              {s.feed?.readAt ? <> · <ReadAt at={s.feed.readAt} every={s.feed.everyMs} /></> : ""}
               {s.feed?.note ? <span className="block">{s.feed.note}</span> : null}
               <span className="block">{s.about}</span>
             </li>

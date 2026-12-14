@@ -2,11 +2,11 @@
 // where coverage is far above a question's usual day. Every row is context: "not tested yet" until the registered tests
 // are judged. Never a pick, an order or a size. Theme colours only.
 import { useServerFn } from "@tanstack/react-start";
-import { useFeed } from "@/components/feed-panel";
 import { TestLink } from "@/components/ui/site-link";
 import { loadMoodBoard } from "@/lib/sentiment4/board.functions";
 import type { MoodBoard, MoodBoardRow } from "@/lib/sentiment4/bets.server";
 import { signedMinus } from "@/lib/signed-text";
+import { useVisiblePoll } from "@/lib/use-visible-poll";
 
 const cents = (p: number | null) => (p == null ? "–" : `${Math.round(p * 100)}¢`);
 const pts = (d: number | null) => (d == null ? "–" : `${signedMinus(d * 100, 0)} pts`);
@@ -41,7 +41,7 @@ function Rows({ rows, empty }: { rows: MoodBoardRow[]; empty: string }) {
 
 export function BetMoodBoard() {
   const read = useServerFn(loadMoodBoard);
-  const v = useFeed<MoodBoard | { failed: string }>(() => read().catch(() => null), 10 * 60_000);
+  const v = useVisiblePoll<MoodBoard | { failed: string }>("bet-mood-board", () => read().catch(() => null), 30 * 60_000, { aligned: true });
   if (v === undefined) return <p className="text-[12px] text-muted">Reading the coverage moods…</p>;
   if (v == null || "failed" in v) return <p className="text-[12px] text-muted">{v && "failed" in v ? v.failed : "The coverage moods could not be read just now."}</p>;
   return (
