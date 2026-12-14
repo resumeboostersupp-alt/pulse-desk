@@ -7,6 +7,10 @@
 //     close the day change is measured from (price / (1 + change)) against the stored close of the session before the
 //     print's own; and, once that session has closed, the price itself against the stored close of its session.
 //     Tolerance: the larger of 0.1% and one cent (fail past 3x that: a wrong base or a wrong day).
+//     dataaudit5 D1: on an ex-day the exchange's reference close is the stored close less the cash dividend and divided
+//     by the split factor (the board, from Yahoo, follows that: ADP 316.38 - 1.90 = 314.48 on 12-11, CYPH 1.18 x 10 after
+//     a 1-for-10). The check compares like with like: the stored close is adjusted by the events stored for the print's
+//     session (marketstack_eod's own dividend/split_factor, marketstack_dividends/splits, dividend_profiles).
 //  2. The daily price audit the collector already keeps (kv "price-audit": Yahoo against Coinbase, Pyth, the ECB fix
 //     and the Treasury curve): every row it judged not ok is a finding, while that audit is under 30 hours old.
 //  3. Marketstack's own field comparison (kv "marketstack-accuracy"): a field that did not pass is a finding (it gates
@@ -41,7 +45,17 @@ export const closeTolerance = (close: number): number => Math.max(0.001 * close,
 /**
  * Board quotes against stored end-of-day closes. `eod` maps Marketstack symbol -> day -> close.
  */
-export function eodTruth(quotes: readonly TruthQuote[], eod: ReadonlyMap<string, ReadonlyMap<string, number>>, nowMs: number, tally: Record<string, number> = {}): TruthFinding[] {
+export type DayEvents = { dividend: number; split: number };
+
+/** The exchange's reference close for a session: the previous close, divided by that session's split factor and less its cash dividend. */
+export function adjustedPrior(prevClose: number, ev: DayEvents | null | undefined): number {
+  if (!ev) return prevClose;
+  const s = fin(ev.split) && ev.split > 0 ? ev.split : 1;
+  const d = fin(ev.dividend) && ev.dividend > 0 ? ev.dividend : 0;
+  return prevClose / s - d;
+}
+
+export function eodTruth(quotes: readonly TruthQuote[], eod: ReadonlyMap<string, ReadonlyMap<string, number>>, nowMs: number, tally: Record<string, number> = {}, events: ReadonlyMap<string, ReadonlyMap<string, DayEvents>> = new Map()): TruthFinding[] {
   const out: TruthFinding[] = [];
   const count = (r: string) => (tally[r] = (tally[r] ?? 0) + 1);
   const closed = lastClosedSession(nowMs);
@@ -58,13 +72,19 @@ export function eodTruth(quotes: readonly TruthQuote[], eod: ReadonlyMap<string,
     const storedPrev = days.get(prev);
     if (fin(storedPrev) && storedPrev > 0) {
       count("eod-prior");
-      const gap = Math.abs(prior - storedPrev);
-      const tol = closeTolerance(storedPrev);
+      const ev = events.get(sym)?.get(d) ?? null;
+      const ref = adjustedPrior(storedPrev, ev);
+      const evText = ev && (ev.dividend > 0 || (ev.split > 0 && ev.split !== 1)) ? ` (${ev.dividend > 0 ? `dividend ${+ev.dividend.toFixed(6)}` : ""}${ev.dividend > 0 && ev.split !== 1 ? ", " : ""}${ev.split > 0 && ev.split !== 1 ? `split factor ${ev.split}` : ""} on ${d}: the exchange's reference close is ${ref.toFixed(4)})` : "";
+      const gap = Math.abs(prior - ref);
+      const tol = closeTolerance(ref);
       if (gap > tol) {
+        // Before the session's own row is stored (it is read six hours after the close), its events may not be known
+        // yet: a drop of under 3% from the stored close (a dividend's size) is a warning to look at, not a wrong figure.
+        const unknown = !ev && !days.has(d) && prior < storedPrev && prior > 0.97 * storedPrev;
         out.push({
           rule: "eod-prior",
-          severity: gap > 3 * tol ? "fail" : "warn",
-          text: `${q.id} day change ${(q.change * 100).toFixed(2)}% is measured from ${prior.toFixed(4)}; Marketstack's stored close for ${prev} is ${storedPrev.toFixed(4)} (${((prior / storedPrev - 1) * 100).toFixed(2)}% apart)`,
+          severity: unknown ? "warn" : gap > 3 * tol ? "fail" : "warn",
+          text: `${q.id} day change ${(q.change * 100).toFixed(2)}% is measured from ${prior.toFixed(4)}; Marketstack's stored close for ${prev} is ${storedPrev.toFixed(4)}${evText} (${((prior / ref - 1) * 100).toFixed(2)}% apart)${unknown ? `; ${d}'s row and events are not stored yet (an ex-dividend day would explain it)` : ""}`,
         });
       }
     }
@@ -80,13 +100,27 @@ export function eodTruth(quotes: readonly TruthQuote[], eod: ReadonlyMap<string,
   return out;
 }
 
+/**
+ * The session whose daily price audit should be stored by this moment: the audit runs once a session day between 15:00
+ * and 20:00 UTC, so a session's audit is due once 20:00 UTC that day has passed (plus an hour for a slow pass).
+ */
+export function auditDueDay(nowMs: number): string {
+  const today = new Date(nowMs).toISOString().slice(0, 10);
+  const dueAt = Date.parse(`${today}T21:00:00Z`);
+  let d = nowMs >= dueAt ? today : previousSession(today);
+  if (!isSession(d)) d = previousSession(d);
+  return d;
+}
+
 type AuditRowLike = { id?: unknown; what?: unknown; ok?: unknown; check?: unknown; text?: unknown };
 
 /** The collector's daily price audit: every row not ok, while the audit is fresh. */
 export function auditTruth(audit: { at?: unknown; rows?: unknown } | null, nowMs: number, tally: Record<string, number> = {}): { findings: TruthFinding[]; note: string } {
   if (!audit || typeof audit.at !== "string" || !Array.isArray(audit.rows)) return { findings: [], note: "the daily price audit is not stored" };
   const age = (nowMs - Date.parse(audit.at)) / 3_600_000;
-  if (!(age >= 0) || age > 30) return { findings: [{ rule: "price-audit", severity: "warn", text: `the daily price audit is ${Number.isFinite(age) ? Math.round(age) : "?"} hours old (it runs once a US session day)` }], note: "stale" };
+  // dataaudit5 D2: judged in US sessions, not hours (63 hours old on a Monday morning is Friday's, the newest due).
+  const due = auditDueDay(nowMs);
+  if (!(age >= 0) || nyDate(Date.parse(audit.at)) < due) return { findings: [{ rule: "price-audit", severity: "warn", text: `the daily price audit is ${Number.isFinite(age) ? Math.round(age) : "?"} hours old (it runs once a US session day)` }], note: "stale" };
   const out: TruthFinding[] = [];
   for (const r of audit.rows as AuditRowLike[]) {
     tally["price-audit"] = (tally["price-audit"] ?? 0) + 1;

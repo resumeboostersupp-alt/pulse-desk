@@ -1,0 +1,54 @@
+// dataaudit5 (owner 2026-12-14: "Run more audits on our data and formulas for any weaknesses and then implement those
+// upgrades"). Failing-first tests, one per finding (research/dataaudit5-findings.md).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { eodTruth, auditTruth, auditDueDay } from "./accuracy-truth.ts";
+
+// The live second-source run of Monday 2026-12-14 06:00Z (build 1b5e24d8): Friday 12-11's day change measured from a
+// prior close that is Marketstack's stored Thursday close MINUS that stock's quarterly dividend (ADP 316.38 - 1.90 =
+// 314.48; CME 320.43 - 1.30; DKS 130.07 - 1.25; GRMN 277.92 - 1.05; WMB 71.18 - 0.525: all ex-dividend on 12-11), and
+// CYPH's 11.80 = 1.18 x 10 (a 1-for-10 reverse split effective 12-11). That is the exchange's convention: on the ex-day
+// the reference close is adjusted. The board was right; the check compared an adjusted prior with a raw one.
+const NOW = Date.parse("2026-12-14T06:00:00Z");
+const asOf = Date.parse("2026-12-11T21:00:00Z");
+const q = (id: string, price: number, prior: number) => ({ id, symbol: id, kind: "equity", price, change: price / prior - 1, asOf });
+
+test("D1: on an ex-dividend day the board's prior close is the stored close less the dividend (no finding)", () => {
+  const eod = new Map([["ADP", new Map([["2026-12-10", 316.38], ["2026-12-11", 311.3]])], ["CYPH", new Map([["2026-12-10", 1.18], ["2026-12-11", 10.03]])]]);
+  const events = new Map([["ADP", new Map([["2026-12-11", { dividend: 1.9, split: 1 }]])], ["CYPH", new Map([["2026-12-11", { dividend: 0, split: 0.1 }]])]]);
+  const tally: Record<string, number> = {};
+  assert.deepEqual(eodTruth([q("ADP", 311.3, 314.48), q("CYPH", 10.03, 11.8)], eod, NOW, tally, events), []);
+  assert.equal(tally["eod-prior"], 2);
+  // Measured from the raw close on an ex-day is the finding now (the exchange's reference is the adjusted close).
+  const raw = eodTruth([q("ADP", 311.3, 316.38)], eod, NOW, {}, events);
+  assert.equal(raw.length, 1);
+  assert.match(raw[0].text, /dividend 1\.9/);
+  // No event stored and the same gap: still a finding (a wrong base is not explained away).
+  const none = eodTruth([q("ADP", 311.3, 314.48)], eod, NOW, {}, new Map());
+  assert.equal(none.length, 1);
+});
+
+test("D1b: before the ex-day's own row is stored, a dividend-sized drop with no stored event is a warning, a 10x is not", () => {
+  // Thursday 12-17 in the session: Wednesday is stored, Thursday's row is not (it is read six hours after the close).
+  const live = Date.parse("2026-12-17T16:00:00Z");
+  const eod = new Map([["XYZ", new Map([["2026-12-16", 100]])]]);
+  const quote = { id: "XYZ", symbol: "XYZ", kind: "equity", price: 99, change: 99 / 99.5 - 1, asOf: live };
+  const f = eodTruth([quote], eod, live + 60_000, {}, new Map());
+  assert.equal(f.length, 1);
+  assert.equal(f[0].severity, "warn");
+  assert.match(f[0].text, /not stored yet/);
+  const tenfold = eodTruth([{ ...quote, change: 99 / 1000 - 1 }], eod, live + 60_000, {}, new Map());
+  assert.equal(tenfold[0].severity, "fail");
+});
+
+test("D2: the daily price audit's age is judged in US sessions (Monday pre-market, Friday's audit is current)", () => {
+  // It runs once a session day between 15:00 and 20:00 UTC.
+  assert.equal(auditDueDay(NOW), "2026-12-11");
+  assert.equal(auditDueDay(Date.parse("2026-12-14T19:00:00Z")), "2026-12-11", "Monday before the window closes: Friday's");
+  assert.equal(auditDueDay(Date.parse("2026-12-14T22:30:00Z")), "2026-12-14");
+  const fri = { at: "2026-12-11T15:20:00Z", rows: [{ id: "SPY", ok: true }] };
+  assert.equal(auditTruth(fri, NOW).findings.length, 0, "63 hours old on a Monday morning is not stale");
+  assert.equal(auditTruth(fri, Date.parse("2026-12-14T23:00:00Z")).findings[0].severity, "warn", "Monday's audit missing is");
+  // Christmas Friday 12-25 is no session: Thursday 12-24's audit is current on Saturday.
+  assert.equal(auditTruth({ at: "2026-12-24T15:10:00Z", rows: [] }, Date.parse("2026-12-26T12:00:00Z")).findings.length, 0);
+});
