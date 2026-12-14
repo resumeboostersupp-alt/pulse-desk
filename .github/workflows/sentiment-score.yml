@@ -1,0 +1,45 @@
+name: Bet stance scoring
+
+# sentiment4 (2026-12-14): reads each new (headline, bet outcome) pair's stance with an open NLI model on this
+# machine's CPU (free: the repository is public), and sends the probabilities back to the site, which keeps them point in
+# time (sent_bet_stance) and refreshes every covered bet's mood line. The site is touched only inside its database
+# window (the first 10 minutes of each half hour); the script waits for it. The model files are cached between runs and
+# never downloaded on Vercel. Until the registered check (2026-12-14-sentiment4-bet-stance-model) passes, the model's
+# stances are a shadow record and the cards' mood uses the rule reader. Needs CRON_SECRET.
+on:
+  schedule:
+    - cron: "48 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sentiment-score
+  cancel-in-progress: false
+
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: scripts/sentiment4-requirements.txt
+      - name: Install the CPU model runtime
+        run: pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1 && pip install -r scripts/sentiment4-requirements.txt
+      - name: Restore the model files
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/huggingface
+          key: hf-sentiment4-score-v1
+      - name: Score the new pairs and send them back
+        run: node scripts/sentiment4-score.mjs
