@@ -11,21 +11,22 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiIndexRouteImport } from './routes/api/index'
+import { Route as ApiAlertsFeedRouteImport } from './routes/api/alerts-feed'
+import { Route as ApiClientErrorsRouteImport } from './routes/api/client-errors'
 import { Route as ApiCollectRouteImport } from './routes/api/collect'
 import { Route as ApiFeedsRouteImport } from './routes/api/feeds'
-import { Route as ApiQuotesRouteImport } from './routes/api/quotes'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ApiJobsRouteImport } from './routes/api/jobs'
 import { Route as ApiMcpRouteImport } from './routes/api/mcp'
+import { Route as ApiPushAlertsRouteImport } from './routes/api/push-alerts'
 import { Route as ApiPythTokenRouteImport } from './routes/api/pyth-token'
+import { Route as ApiQuotesRouteImport } from './routes/api/quotes'
 import { Route as ApiSentiment3RouteImport } from './routes/api/sentiment3'
 import { Route as ApiSmalldealsRouteImport } from './routes/api/smalldeals'
 import { Route as ApiSnapshotRouteImport } from './routes/api/snapshot'
 import { Route as ApiSourcesRouteImport } from './routes/api/sources'
 import { Route as ApiTickRouteImport } from './routes/api/tick'
 import { Route as ApiVersionRouteImport } from './routes/api/version'
-import { Route as ApiAlertsFeedRouteImport } from './routes/api/alerts-feed'
-import { Route as ApiPushAlertsRouteImport } from './routes/api/push-alerts'
 import { Route as SSymRouteImport } from './routes/s.$sym'
 import { Route as ApiHealthDailyRouteImport } from './routes/api/health/daily'
 
@@ -39,6 +40,16 @@ const ApiIndexRoute = ApiIndexRouteImport.update({
   path: '/api/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAlertsFeedRoute = ApiAlertsFeedRouteImport.update({
+  id: '/api/alerts-feed',
+  path: '/api/alerts-feed',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiClientErrorsRoute = ApiClientErrorsRouteImport.update({
+  id: '/api/client-errors',
+  path: '/api/client-errors',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiCollectRoute = ApiCollectRouteImport.update({
   id: '/api/collect',
   path: '/api/collect',
@@ -47,11 +58,6 @@ const ApiCollectRoute = ApiCollectRouteImport.update({
 const ApiFeedsRoute = ApiFeedsRouteImport.update({
   id: '/api/feeds',
   path: '/api/feeds',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiQuotesRoute = ApiQuotesRouteImport.update({
-  id: '/api/quotes',
-  path: '/api/quotes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
@@ -69,9 +75,19 @@ const ApiMcpRoute = ApiMcpRouteImport.update({
   path: '/api/mcp',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPushAlertsRoute = ApiPushAlertsRouteImport.update({
+  id: '/api/push-alerts',
+  path: '/api/push-alerts',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPythTokenRoute = ApiPythTokenRouteImport.update({
   id: '/api/pyth-token',
   path: '/api/pyth-token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiQuotesRoute = ApiQuotesRouteImport.update({
+  id: '/api/quotes',
+  path: '/api/quotes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiSentiment3Route = ApiSentiment3RouteImport.update({
@@ -104,16 +120,6 @@ const ApiVersionRoute = ApiVersionRouteImport.update({
   path: '/api/version',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiAlertsFeedRoute = ApiAlertsFeedRouteImport.update({
-  id: '/api/alerts-feed',
-  path: '/api/alerts-feed',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPushAlertsRoute = ApiPushAlertsRouteImport.update({
-  id: '/api/push-alerts',
-  path: '/api/push-alerts',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const SSymRoute = SSymRouteImport.update({
   id: '/s/$sym',
   path: '/s/$sym',
@@ -127,42 +133,44 @@ const ApiHealthDailyRoute = ApiHealthDailyRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/api/alerts-feed': typeof ApiAlertsFeedRoute
+  '/api/client-errors': typeof ApiClientErrorsRoute
   '/api/collect': typeof ApiCollectRoute
   '/api/feeds': typeof ApiFeedsRoute
-  '/api/quotes': typeof ApiQuotesRoute
   '/api/health': typeof ApiHealthRouteWithChildren
   '/api/jobs': typeof ApiJobsRoute
   '/api/mcp': typeof ApiMcpRoute
+  '/api/push-alerts': typeof ApiPushAlertsRoute
   '/api/pyth-token': typeof ApiPythTokenRoute
+  '/api/quotes': typeof ApiQuotesRoute
   '/api/sentiment3': typeof ApiSentiment3Route
   '/api/smalldeals': typeof ApiSmalldealsRoute
   '/api/snapshot': typeof ApiSnapshotRoute
   '/api/sources': typeof ApiSourcesRoute
   '/api/tick': typeof ApiTickRoute
   '/api/version': typeof ApiVersionRoute
-  '/api/alerts-feed': typeof ApiAlertsFeedRoute
-  '/api/push-alerts': typeof ApiPushAlertsRoute
   '/s/$sym': typeof SSymRoute
   '/api/': typeof ApiIndexRoute
   '/api/health/daily': typeof ApiHealthDailyRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api/alerts-feed': typeof ApiAlertsFeedRoute
+  '/api/client-errors': typeof ApiClientErrorsRoute
   '/api/collect': typeof ApiCollectRoute
   '/api/feeds': typeof ApiFeedsRoute
-  '/api/quotes': typeof ApiQuotesRoute
   '/api/health': typeof ApiHealthRouteWithChildren
   '/api/jobs': typeof ApiJobsRoute
   '/api/mcp': typeof ApiMcpRoute
+  '/api/push-alerts': typeof ApiPushAlertsRoute
   '/api/pyth-token': typeof ApiPythTokenRoute
+  '/api/quotes': typeof ApiQuotesRoute
   '/api/sentiment3': typeof ApiSentiment3Route
   '/api/smalldeals': typeof ApiSmalldealsRoute
   '/api/snapshot': typeof ApiSnapshotRoute
   '/api/sources': typeof ApiSourcesRoute
   '/api/tick': typeof ApiTickRoute
   '/api/version': typeof ApiVersionRoute
-  '/api/alerts-feed': typeof ApiAlertsFeedRoute
-  '/api/push-alerts': typeof ApiPushAlertsRoute
   '/s/$sym': typeof SSymRoute
   '/api': typeof ApiIndexRoute
   '/api/health/daily': typeof ApiHealthDailyRoute
@@ -170,21 +178,22 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/api/alerts-feed': typeof ApiAlertsFeedRoute
+  '/api/client-errors': typeof ApiClientErrorsRoute
   '/api/collect': typeof ApiCollectRoute
   '/api/feeds': typeof ApiFeedsRoute
-  '/api/quotes': typeof ApiQuotesRoute
   '/api/health': typeof ApiHealthRouteWithChildren
   '/api/jobs': typeof ApiJobsRoute
   '/api/mcp': typeof ApiMcpRoute
+  '/api/push-alerts': typeof ApiPushAlertsRoute
   '/api/pyth-token': typeof ApiPythTokenRoute
+  '/api/quotes': typeof ApiQuotesRoute
   '/api/sentiment3': typeof ApiSentiment3Route
   '/api/smalldeals': typeof ApiSmalldealsRoute
   '/api/snapshot': typeof ApiSnapshotRoute
   '/api/sources': typeof ApiSourcesRoute
   '/api/tick': typeof ApiTickRoute
   '/api/version': typeof ApiVersionRoute
-  '/api/alerts-feed': typeof ApiAlertsFeedRoute
-  '/api/push-alerts': typeof ApiPushAlertsRoute
   '/s/$sym': typeof SSymRoute
   '/api/': typeof ApiIndexRoute
   '/api/health/daily': typeof ApiHealthDailyRoute
@@ -193,63 +202,66 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/api/alerts-feed'
+    | '/api/client-errors'
     | '/api/collect'
     | '/api/feeds'
-    | '/api/quotes'
     | '/api/health'
     | '/api/jobs'
     | '/api/mcp'
+    | '/api/push-alerts'
     | '/api/pyth-token'
+    | '/api/quotes'
     | '/api/sentiment3'
     | '/api/smalldeals'
     | '/api/snapshot'
     | '/api/sources'
     | '/api/tick'
     | '/api/version'
-    | '/api/alerts-feed'
-    | '/api/push-alerts'
     | '/s/$sym'
     | '/api/'
     | '/api/health/daily'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/api/alerts-feed'
+    | '/api/client-errors'
     | '/api/collect'
     | '/api/feeds'
-    | '/api/quotes'
     | '/api/health'
     | '/api/jobs'
     | '/api/mcp'
+    | '/api/push-alerts'
     | '/api/pyth-token'
+    | '/api/quotes'
     | '/api/sentiment3'
     | '/api/smalldeals'
     | '/api/snapshot'
     | '/api/sources'
     | '/api/tick'
     | '/api/version'
-    | '/api/alerts-feed'
-    | '/api/push-alerts'
     | '/s/$sym'
     | '/api'
     | '/api/health/daily'
   id:
     | '__root__'
     | '/'
+    | '/api/alerts-feed'
+    | '/api/client-errors'
     | '/api/collect'
     | '/api/feeds'
-    | '/api/quotes'
     | '/api/health'
     | '/api/jobs'
     | '/api/mcp'
+    | '/api/push-alerts'
     | '/api/pyth-token'
+    | '/api/quotes'
     | '/api/sentiment3'
     | '/api/smalldeals'
     | '/api/snapshot'
     | '/api/sources'
     | '/api/tick'
     | '/api/version'
-    | '/api/alerts-feed'
-    | '/api/push-alerts'
     | '/s/$sym'
     | '/api/'
     | '/api/health/daily'
@@ -257,21 +269,22 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApiAlertsFeedRoute: typeof ApiAlertsFeedRoute
+  ApiClientErrorsRoute: typeof ApiClientErrorsRoute
   ApiCollectRoute: typeof ApiCollectRoute
   ApiFeedsRoute: typeof ApiFeedsRoute
-  ApiQuotesRoute: typeof ApiQuotesRoute
   ApiHealthRoute: typeof ApiHealthRouteWithChildren
   ApiJobsRoute: typeof ApiJobsRoute
   ApiMcpRoute: typeof ApiMcpRoute
+  ApiPushAlertsRoute: typeof ApiPushAlertsRoute
   ApiPythTokenRoute: typeof ApiPythTokenRoute
+  ApiQuotesRoute: typeof ApiQuotesRoute
   ApiSentiment3Route: typeof ApiSentiment3Route
   ApiSmalldealsRoute: typeof ApiSmalldealsRoute
   ApiSnapshotRoute: typeof ApiSnapshotRoute
   ApiSourcesRoute: typeof ApiSourcesRoute
   ApiTickRoute: typeof ApiTickRoute
   ApiVersionRoute: typeof ApiVersionRoute
-  ApiAlertsFeedRoute: typeof ApiAlertsFeedRoute
-  ApiPushAlertsRoute: typeof ApiPushAlertsRoute
   SSymRoute: typeof SSymRoute
   ApiIndexRoute: typeof ApiIndexRoute
 }
@@ -292,6 +305,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/alerts-feed': {
+      id: '/api/alerts-feed'
+      path: '/api/alerts-feed'
+      fullPath: '/api/alerts-feed'
+      preLoaderRoute: typeof ApiAlertsFeedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/client-errors': {
+      id: '/api/client-errors'
+      path: '/api/client-errors'
+      fullPath: '/api/client-errors'
+      preLoaderRoute: typeof ApiClientErrorsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/collect': {
       id: '/api/collect'
       path: '/api/collect'
@@ -304,13 +331,6 @@ declare module '@tanstack/react-router' {
       path: '/api/feeds'
       fullPath: '/api/feeds'
       preLoaderRoute: typeof ApiFeedsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/quotes': {
-      id: '/api/quotes'
-      path: '/api/quotes'
-      fullPath: '/api/quotes'
-      preLoaderRoute: typeof ApiQuotesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/health': {
@@ -334,11 +354,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiMcpRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/push-alerts': {
+      id: '/api/push-alerts'
+      path: '/api/push-alerts'
+      fullPath: '/api/push-alerts'
+      preLoaderRoute: typeof ApiPushAlertsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/pyth-token': {
       id: '/api/pyth-token'
       path: '/api/pyth-token'
       fullPath: '/api/pyth-token'
       preLoaderRoute: typeof ApiPythTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/quotes': {
+      id: '/api/quotes'
+      path: '/api/quotes'
+      fullPath: '/api/quotes'
+      preLoaderRoute: typeof ApiQuotesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/sentiment3': {
@@ -383,20 +417,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiVersionRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/alerts-feed': {
-      id: '/api/alerts-feed'
-      path: '/api/alerts-feed'
-      fullPath: '/api/alerts-feed'
-      preLoaderRoute: typeof ApiAlertsFeedRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/push-alerts': {
-      id: '/api/push-alerts'
-      path: '/api/push-alerts'
-      fullPath: '/api/push-alerts'
-      preLoaderRoute: typeof ApiPushAlertsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/s/$sym': {
       id: '/s/$sym'
       path: '/s/$sym'
@@ -428,33 +448,25 @@ const ApiHealthRouteWithChildren = ApiHealthRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiAlertsFeedRoute: ApiAlertsFeedRoute,
+  ApiClientErrorsRoute: ApiClientErrorsRoute,
   ApiCollectRoute: ApiCollectRoute,
   ApiFeedsRoute: ApiFeedsRoute,
-  ApiQuotesRoute: ApiQuotesRoute,
   ApiHealthRoute: ApiHealthRouteWithChildren,
   ApiJobsRoute: ApiJobsRoute,
   ApiMcpRoute: ApiMcpRoute,
+  ApiPushAlertsRoute: ApiPushAlertsRoute,
   ApiPythTokenRoute: ApiPythTokenRoute,
+  ApiQuotesRoute: ApiQuotesRoute,
   ApiSentiment3Route: ApiSentiment3Route,
   ApiSmalldealsRoute: ApiSmalldealsRoute,
   ApiSnapshotRoute: ApiSnapshotRoute,
   ApiSourcesRoute: ApiSourcesRoute,
   ApiTickRoute: ApiTickRoute,
   ApiVersionRoute: ApiVersionRoute,
-  ApiAlertsFeedRoute: ApiAlertsFeedRoute,
-  ApiPushAlertsRoute: ApiPushAlertsRoute,
   SSymRoute: SSymRoute,
   ApiIndexRoute: ApiIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-  }
-}
