@@ -58,7 +58,7 @@ function ChipBox({ chip, record }: { chip: Chip; record: RuleRecord | null }) {
 
 type ChartBar = { t: number; c: number; v?: number };
 
-const NO_ANSWER: AssetSignalAnswer = { bars: null, barsSource: null, bench: [], firing: [], boardAt: null, ruleRecord: untested(COMPOSITE_ID, "20 trading days"), chipRecords: {}, stored: null, unavailable: null };
+const NO_ANSWER: AssetSignalAnswer = { bars: null, barsSource: null, bench: [], firing: [], boardAt: null, ruleRecord: untested(COMPOSITE_ID, "20 trading days"), chipRecords: {}, stored: null, context: [], unavailable: null };
 
 const dayOf = (t: number) => new Date(t).toISOString().slice(0, 10);
 
@@ -143,6 +143,23 @@ export function SignalCard({ kind, id, symbol, chartBars, chartSource }: { kind:
             <ChipBox key={c.id} chip={c} record={answer?.chipRecords?.[c.id] ?? null} />
           ))}
         </ul>
+      ) : null}
+      {answer?.context?.length ? (
+        <div className="mt-3">
+          <p className="text-xs font-semibold text-muted">Context (not part of the reading)</p>
+          <ul className="mt-1 grid gap-2 sm:grid-cols-2 lg:grid-cols-3" aria-label="Context">
+            {answer.context.map((c) => (
+              <li key={c.id} className="rounded-lg border border-border bg-surface px-3 py-2" data-context={c.id}>
+                <p className="text-xs text-muted">{c.label}</p>
+                <p className="mt-0.5 text-sm font-semibold">{c.value}</p>
+                <p className="mt-0.5 text-xs leading-snug">{c.line}</p>
+                <p className="mt-0.5 text-[11px] leading-snug text-muted">
+                  Not tested yet as a signal. From {c.source}{c.asOf ? `, as of ${c.asOf}` : ""}.
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : null}
       <p className="mt-2 text-[11px] text-muted">
         {read ? <>Computed from {read.source}, {read.r.bars.toLocaleString("en-US")} daily closes through {read.r.asOf}; SPY from the site&apos;s stored closes{answer?.bench.length ? ` through ${answer.bench[answer.bench.length - 1].day}` : " (not stored, so no strength reading)"}. </> : null}

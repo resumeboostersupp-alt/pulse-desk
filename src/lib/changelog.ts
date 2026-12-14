@@ -18,6 +18,11 @@ export const CHANGELOG: Release[] = [
       { kind: "feature", text: "The Stocks, Crypto, Futures, Under $10, Explosive and Commodities lists have a Signal column you can sort by: buy first, strongest first." },
       { kind: "model", text: "The new indicator rule was written down before any outcome (register 2026-12-14-signals1-indicator-rule-forward). From 2026-12-15 every stock's reading is recorded once a session and judged against SPY on 2027-06-30." },
       { kind: "data", text: "Readings come from the site's stored daily closes and the charts it already reads. No new outside source is asked." },
+      { kind: "fix", text: "A board rule whose test found no edge now reads Watch, with \"tested: no edge\" beside it. Only a rule whose test passed can read Buy." },
+      { kind: "fix", text: "The indicator rule can still read Buy or Sell, and always says it is not tested yet." },
+      { kind: "feature", text: "Under the indicators, context chips: news mood and buzz, and for stocks short interest, insider trades and Senate trades. Each says it is not tested and never changes the reading." },
+      { kind: "model", text: "The indicator rule's record is graded by its own daily job, 20 trading days after each session, and judged once as registered." },
+      { kind: "fix", text: "For coins and futures, strength against SPY now compares the same dates, not each to its own last close." },
     ],
   },
   {
