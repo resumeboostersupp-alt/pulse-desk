@@ -64,3 +64,16 @@ test("B5: the stale-quarter line names the pause when the figures readers are pa
   // An inactive record, or none, keeps the old words.
   assert.match(judgeQuality(r, NOW, [{ key: "cheap-growth-refusal", source: "x", at: "2026-12-08T14:00:00Z", active: false }]).find((f) => f.id === "quality-financials")!.text, /ask again daily/);
 });
+
+// ---------------------------------------------------------------- B2: the SEC history test reads only figures filed before the sample day
+import { readingsOn, scoreSecHistory, type SecCompact } from "./sec-history.ts";
+test("B2: a figure filed on the sample day is not known at that day's close in the history test", () => {
+  // A quarter of no cash burn, ending 2024-06-30, filed 2024-08-07 (a 10-Q accepted after the close carries that date).
+  const c: SecCompact = { revenue: [], cash: [], sti: [], ocf: [["2024-06-30", "2024-08-07", 5]], shares: [] };
+  assert.deepEqual(readingsOn(c, "2024-08-07", "before"), []);
+  assert.deepEqual(readingsOn(c, "2024-08-08", "before"), ["noBurn"]);
+  // The scorer uses that rule: six companies whose only figure is filed on the one sample date flag nothing there.
+  const companies = Array.from({ length: 6 }, (_, i) => ({ s: `S${i}`, facts: c, closes: { "2024-08-07": [10, 11, 11] as [number, number, number] } }));
+  const nb = scoreSecHistory(companies, "2027-01-01T00:00:00Z").rules.find((r) => r.key === "noBurn")!;
+  assert.equal(nb.horizons[0].flagged, 0);
+});

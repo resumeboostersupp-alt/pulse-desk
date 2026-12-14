@@ -4,7 +4,7 @@
 // (model-sources-results.ts) and the store (the SEC history test's progress, the new feeds' last read).
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { FEATURES, SOURCES, SEC_HISTORY_ID, type FeatureEntry, type SourceEntry } from "@/lib/model-features";
+import { FEATURES, SOURCES, SEC_HISTORY_ID, SURVIVORS_ONLY, type FeatureEntry, type SourceEntry } from "@/lib/model-features";
 import { modelSourcesResults, type YearlyFeatureResult } from "@/lib/model-sources-results";
 import { loadModelSources, type ModelSourcesLoad, type ModelSourcesStatus } from "@/lib/model-sources.functions";
 import { fmtSignedPct } from "@/components/ui/format";
@@ -34,7 +34,7 @@ export function trustOf(f: FeatureEntry, status: ModelSourcesStatus | null): Tru
     const r = status?.sec.results?.rules.find((x) => x.key === SEC_RULE[f.id]);
     if (r) {
       const h = r.horizons.find((x) => x.h === 20) ?? r.horizons[0];
-      const nums = `${h?.dates ?? 0} month-ends, ${pctOr(h?.net)} after cost at 20 sessions (t ${h?.tNet == null ? dash : h.tNet.toFixed(1)})`;
+      const nums = `${h?.dates ?? 0} month-ends, ${pctOr(h?.net)} after cost at 20 sessions (t ${h?.tNet == null ? dash : h.tNet.toFixed(1)}). ${SURVIVORS_ONLY}`;
       if (r.verdict === "passed") return { word: "Passed its test", detail: nums, tone: "pass" };
       if (r.verdict === "passed in part") return { word: "A real lean, too small to trade", detail: nums, tone: "fail" };
       if (r.verdict === "points the other way") return { word: "Tested: went the other way", detail: nums, tone: "fail" };
