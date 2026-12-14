@@ -111,3 +111,11 @@ test("every audit's registered companion and re-test exists in the register", ()
     "2026-12-14-m9-explosive4-earnings-short-ablation", "2026-12-14-m9-sw2-ensemble-vol-companion", "2026-12-14-m9-catalysts5-vol-companion", "2026-12-14-m9-live-vs-history-read",
   ]) assert.ok(ids.has(id), id);
 });
+
+test("models9 L6: the scorecard says why the NFL top-scorer record is not grading (held by design), not 'the database does not say why'", async () => {
+  const { whyOf } = await import("./call-scorecard.ts");
+  const row = { kind: "nfl-top", written: 147, closed: 57, scored: 57, hits: 21, waiting: 90, overdue: 6, oldestOverdue: "2026-12-11T05:45:00.000Z", nextDue: null, lastWritten: null, lastGraded: "2026-12-08T06:03:02.000Z" };
+  const why = whyOf(row, "not grading", [], [], 30, Date.parse("2026-12-14T10:00:00Z"))!;
+  assert.match(why, /no source the site may read gives them since ESPN refused/);
+  assert.doesNotMatch(why, /does not say why/);
+});

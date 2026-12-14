@@ -143,7 +143,10 @@ export function stateOf(r: KindRow, now: number): RecordState {
 }
 
 /** Which stored pause, and which collector step, a record depends on. Only links read in the code; others get the plain line. */
-export const KIND_LINKS: Readonly<Record<string, { pause?: string; steps?: readonly string[]; note?: string }>> = {
+export const KIND_LINKS: Readonly<Record<string, { pause?: string; steps?: readonly string[]; note?: string; held?: string }>> = {
+  // models9 live read (2026-12-14): the top-scorer rows were "not grading" with "the database does not say why", though
+  // the grader says why in code (ledger.server.ts gradeNfl): no allowed source gives the players' lines since ESPN refused.
+  "nfl-top": { steps: ["grade nfl"], held: "Its rows stay open by design: grading needs each player's rushing and receiving line, and no source the site may read gives them since ESPN refused the site (2026-12-08); rows are never voided or guessed. Owner decision." },
   "earnings-beat": { pause: "analyst-insider-refusal", note: "Graded from Nasdaq's reported results (earnings-outlook.server.ts)." },
   "analyst-insider": { pause: "analyst-insider-refusal" },
   "analyst-target": { pause: "analyst-insider-refusal" },
@@ -194,7 +197,8 @@ export function whyOf(r: KindRow, state: RecordState, pauses: readonly PauseLite
   if (pause) parts.push(`Its source is held off: ${pause.source} (since ${pause.at.slice(0, 10)}; the site stopped asking after a refusal and waits for the owner).`);
   const skips = (link?.steps ?? []).map((s) => skipped.find((x) => x.step === s)).filter((x): x is SkippedStep => !!x);
   for (const s of skips) parts.push(`Its step "${s.step}" was skipped for want of time in ${s.times} of the last ${runs} collector runs.`);
-  if (!pause && !skips.length) parts.push(link?.steps?.length ? `Its step (${link.steps.join(", ")}) was not skipped for time in the last ${runs} runs; the database does not say why it is behind.` : "The database does not say why: no stored pause or skipped step is linked to this record.");
+  if (link?.held) parts.push(link.held);
+  else if (!pause && !skips.length) parts.push(link?.steps?.length ? `Its step (${link.steps.join(", ")}) was not skipped for time in the last ${runs} runs; the database does not say why it is behind.` : "The database does not say why: no stored pause or skipped step is linked to this record.");
   return parts.join(" ");
 }
 
