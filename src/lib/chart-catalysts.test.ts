@@ -4,7 +4,7 @@
 //   node --experimental-strip-types --test src/lib/chart-catalysts.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BIG_MOVE_MIN, GROUPS, TONE_VAR, barOnOrAfter, bigMoveDays, catalystSessions, chipStates, csvRows, defaultGroups, groupsFor, initialSelection, mergeEvents, moveText, parseSelection, selectionText, sortRows, stackRows, stackTone, visibleRows, withMoves, type CatalystAsset, type ChartEvent } from "./chart-catalysts.ts";
+import { BIG_MOVE_MIN, GROUPS, TONE_VAR, barOnOrAfter, bigMoveDays, catalystSessions, chipStates, csvRows, defaultGroups, groupsFor, initialSelection, mergeEvents, moveText, moveTone, parseSelection, selectionText, sortRows, stackRows, stackTone, visibleRows, withMoves, type CatalystAsset, type ChartEvent } from "./chart-catalysts.ts";
 
 const T = (day: string) => Date.parse(`${day}T14:30:00Z`);
 const bars = (closes: Array<[string, number]>) => closes.map(([d, c]) => ({ t: T(d), c }));
@@ -134,6 +134,14 @@ test("the table sorts by date or by either move with missing figures last; the C
   assert.equal(moveText(-0.004), "−0.4%");
   assert.equal(moveText(null), "–");
   assert.equal(moveText(Number.NaN), "–");
+  // data-audit C1: a move that rounds to zero carries no sign (it read "−0.0%" and was coloured as a fall).
+  assert.equal(moveText(-0.0004), "0.0%");
+  assert.equal(moveText(0.0004), "0.0%");
+  assert.equal(moveText(-0.0002, "points"), "0.0 pts");
+  assert.equal(moveTone(-0.0004), "flat");
+  assert.equal(moveTone(-0.004), "down");
+  assert.equal(moveTone(0.02), "up");
+  assert.equal(moveTone(null), "none");
 });
 
 test("chips: a group with no stored event is disabled with a reason; client-side groups count from their own events", () => {

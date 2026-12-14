@@ -358,7 +358,18 @@ export function csvRows(rows: readonly EventRow[]): Array<Array<string>> {
 export function moveText(x: number | null | undefined, unit: MoveUnit = "ratio"): string {
   if (x == null || !Number.isFinite(x)) return "–";
   const v = Math.abs(x) * 100;
-  return `${x < 0 ? "−" : "+"}${v.toFixed(v >= 100 ? 0 : 1)}${unit === "points" ? " pts" : "%"}`;
+  const shown = v.toFixed(v >= 100 ? 0 : 1);
+  // data-audit C1: a move that rounds to zero is written unsigned ("0.0%", not "−0.0%").
+  const sign = Number(shown) === 0 ? "" : x < 0 ? "−" : "+";
+  return `${sign}${shown}${unit === "points" ? " pts" : "%"}`;
+}
+
+/** The colour word for a move as moveText writes it: "flat" when it rounds to zero, so a "0.0%" is never painted as a fall. */
+export function moveTone(x: number | null | undefined): "up" | "down" | "flat" | "none" {
+  if (x == null || !Number.isFinite(x)) return "none";
+  const v = Math.abs(x) * 100;
+  if (Number(v.toFixed(v >= 100 ? 0 : 1)) === 0) return "flat";
+  return x < 0 ? "down" : "up";
 }
 
 /** The chip states for an asset: every group in order, with the loader's count and reason, plus the client-side groups' own counts. */

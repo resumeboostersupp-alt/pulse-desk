@@ -24,6 +24,7 @@ import {
   initialSelection,
   mergeEvents,
   moveText,
+  moveTone,
   selectionText,
   sortRows,
   stackRows,
@@ -42,6 +43,7 @@ import {
 } from "@/lib/chart-catalysts";
 
 const DAY_MS = 86_400_000;
+const TONE_CLASS = { up: "text-up", down: "text-down", flat: "text-muted", none: "text-muted" } as const;
 const KEEP_MS = 10 * 60_000;
 const reads = new Map<string, { at: number; promise: Promise<ChartCatalystsLoad> }>();
 const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
@@ -309,9 +311,9 @@ export function CatalystCard({ stack, left, width, pinned, onClose, unit = "rati
           ) : (
             <dl className="mt-0.5 grid grid-cols-[auto_1fr] gap-x-2 font-mono">
               <dt className="text-muted">Move that session{r.session && r.session !== r.date ? ` (${r.session})` : ""}</dt>
-              <dd className={`text-right ${r.dayMove == null ? "text-muted" : r.dayMove >= 0 ? "text-up" : "text-down"}`}>{moveText(r.dayMove, unit)}</dd>
+              <dd className={`text-right ${TONE_CLASS[moveTone(r.dayMove)]}`}>{moveText(r.dayMove, unit)}</dd>
               <dt className="text-muted">Next 5 sessions</dt>
-              <dd className={`text-right ${r.next5 == null ? "text-muted" : r.next5 >= 0 ? "text-up" : "text-down"}`}>{moveText(r.next5, unit)}</dd>
+              <dd className={`text-right ${TONE_CLASS[moveTone(r.next5)]}`}>{moveText(r.next5, unit)}</dd>
             </dl>
           )}
           <div className="text-muted">
@@ -332,7 +334,7 @@ const HEAD: Array<{ key: SortKey | null; label: string; right?: boolean }> = [{ 
 export function CatalystTable({ rows, symbol, windowWords, className = "", unit = "ratio" }: { rows: readonly EventRow[]; symbol: string; windowWords?: string; className?: string; unit?: MoveUnit }) {
   const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({ key: "date", dir: "desc" });
   const sorted = useMemo(() => sortRows(rows, sort.key, sort.dir), [rows, sort]);
-  const moveCell = (x: number | null, future: boolean) => <td className={`whitespace-nowrap px-2 py-1 text-right font-mono tabular-nums ${x == null ? "text-muted" : x >= 0 ? "text-up" : "text-down"}`}>{future ? "ahead" : moveText(x, unit)}</td>;
+  const moveCell = (x: number | null, future: boolean) => <td className={`whitespace-nowrap px-2 py-1 text-right font-mono tabular-nums ${future ? "text-muted" : TONE_CLASS[moveTone(x)]}`}>{future ? "ahead" : moveText(x, unit)}</td>;
   return (
     <Fold summary="Catalysts in this window" hint={`${rows.length} event${rows.length === 1 ? "" : "s"}${windowWords ? ` · ${windowWords}` : ""}`} className={className} inset>
       {rows.length === 0 ? (

@@ -370,7 +370,7 @@ export function LiveSweep2Card() {
         {(d) => (
           <Table
             head={["Coin", "Closes", "Over", "Longs closed", "Shorts closed", "Largest", "Newest"]}
-            rows={d.map((x) => [x.coin, num(x.count), `${num(x.minutes)} min`, <span key="l" className="text-down">{usd(x.longUsd)}</span>, <span key="s" className="text-up">{usd(x.shortUsd)}</span>, x.largest ? `${usd(x.largest.usd)} ${x.largest.side}` : "–", when(x.newest)])}
+            rows={d.map((x) => [x.coin, num(x.count), `${num(x.minutes)} min`, <span key="l" className={x.longUsd > 0 ? "text-down" : "text-muted"}>{usd(x.longUsd)}</span>, <span key="s" className={x.shortUsd > 0 ? "text-up" : "text-muted"}>{usd(x.shortUsd)}</span>, x.largest ? `${usd(x.largest.usd)} ${x.largest.side}` : "–", when(x.newest)])}
           />
         )}
       </Block>
