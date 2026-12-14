@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { BEST_BARS, BEST_FAMILY, BEST_JUDGE_ON, BEST_RECORD_FROM, BEST_TESTS, BEST_TOP_N, badgeOf, bestPickRows, bestSnapshotDue, gradeBestPick, judgeReason, legsToGrade, reasonRecords, type BestPickDetail, type BestRecordRow } from "./best-bets-record.ts";
+import { gradedByJudgeDay, BEST_BARS, BEST_FAMILY, BEST_JUDGE_ON, BEST_RECORD_FROM, BEST_TESTS, BEST_TOP_N, badgeOf, bestPickRows, bestSnapshotDue, gradeBestPick, judgeReason, legsToGrade, reasonRecords, type BestPickDetail, type BestRecordRow } from "./best-bets-record.ts";
 import { BEST_BETS_RULE, buildBestBets, type BestBetsInput, type Fact, type ReasonType } from "./best-bets.ts";
 
 const NOW = Date.UTC(2027, 0, 12, 15, 0, 0);
@@ -171,4 +171,20 @@ test("every reason's test is in the register, registered before the record's fir
   assert.ok(lock.passRule.includes(`at least ${BEST_BARS.arithmetic.minGraded} graded`) && lock.passRule.includes("0.90"));
   const ov = reg.find((x) => x.id === BEST_TESTS["outside-view"])!;
   assert.ok(ov.passRule.includes(`at least ${BEST_BARS.forecast.minGraded} graded first rows`) && ov.passRule.includes(`at least ${BEST_BARS.forecast.minDatesPerHalf} close dates in each half`) && ov.passRule.includes("2 cluster-robust standard errors"));
+});
+
+// dataaudit9 stage B (O6): "first rows whose bets closed by 2027-06-15 and were graded by the judge date".
+test("rows graded after the judge date do not join the verdict", () => {
+  const date = (i: number) => `2027-${String(1 + Math.floor((i % 80) / 28)).padStart(2, "0")}-${String(1 + ((i % 80) % 28)).padStart(2, "0")}`;
+  const onTime = Array.from({ length: 60 }, (_, i) => ({ ...row("lock-in", i, { hit: true, result: 0.05, close: date(i) }), gradedOn: "2027-06-20" }));
+  // 200 losers that closed by 2027-06-15 but were graded on 2027-07-20 (results can arrive up to 30 days late).
+  const late = Array.from({ length: 200 }, (_, i) => ({ ...row("lock-in", 1000 + i, { hit: false, result: -0.9, close: "2027-06-14" }), gradedOn: "2027-07-20" }));
+  const verdict = reasonRecords([...onTime, ...late], "2027-08-01").find((r) => r.type === "lock-in")!;
+  assert.equal(verdict.state, "passed");
+  // The same late rows graded on time do count.
+  const inTime = late.map((r) => ({ ...r, gradedOn: "2027-06-29" }));
+  assert.equal(reasonRecords([...onTime, ...inTime], "2027-08-01").find((r) => r.type === "lock-in")!.state, "no edge");
+  assert.equal(gradedByJudgeDay({ graded: true, gradedOn: BEST_JUDGE_ON }), true);
+  assert.equal(gradedByJudgeDay({ graded: true, gradedOn: "2027-07-01" }), false);
+  assert.equal(gradedByJudgeDay({ graded: false, gradedOn: null }), false);
 });
