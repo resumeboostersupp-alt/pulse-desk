@@ -354,7 +354,12 @@ function horizon(D, h) {
   const lose = selection.map((x) => (rows.ex[h][x.i] < -W.costOf(rows.close[x.i]) ? 1 : 0));
   const cuts = W.chooseCuts(selection.map((x) => x[key]), win, lose);
   const selBase = selY.reduce((a, b) => a + b, 0) / (selY.length || 1);
-  const span = (arr) => (arr.length ? { from: dates[Math.min(...arr.map((x) => x.k))].day, to: dates[Math.max(...arr.map((x) => x.k))].day } : { from: null, to: null });
+  const span = (arr) => {
+    if (!arr.length) return { from: null, to: null };
+    let lo = Infinity, hi = -Infinity;
+    for (const x of arr) { if (x.k < lo) lo = x.k; if (x.k > hi) hi = x.k; }
+    return { from: dates[lo].day, to: dates[hi].day };
+  };
   const families = Object.fromEntries(Object.entries(FAM).map(([f, kk]) => [f, partStats(D, h, report, kk, selBase)]));
   // The fit the site rates with: every labelled date, the same split, the chosen family.
   const lastM = dates[dates.length - 1].m;
