@@ -408,3 +408,15 @@ export function topMovers<R extends { change: number | null; price: number | nul
   const down = [...priced].filter((r) => (r.change as number) < 0).sort((a, b) => (a.change as number) - (b.change as number)).slice(0, n);
   return { up, down };
 }
+
+/**
+ * The range block's source line (stocks6, 2026-12-14: every figure carries its as-of and source). With stats: where
+ * the daily closes came from, and the older part's source when a second one reaches further back. Without: why the
+ * six figures are empty, instead of six dashes alone.
+ */
+export function rangeSourceText(a: { source?: string | null; olderFrom?: string | null; loading: boolean; error?: string | null; hasStats: boolean }): string {
+  if (a.hasStats) return `Daily closes: ${a.source ?? "Yahoo daily chart"}${a.olderFrom ? `; the older part from ${a.olderFrom}` : ""}.`;
+  if (a.loading) return "Reading the daily closes these figures are worked from…";
+  if (a.error) return `No figures: the daily closes could not be read (${a.error.replace(/\.$/, "")}).`;
+  return "No figures: fewer than two daily closes are held for this listing.";
+}

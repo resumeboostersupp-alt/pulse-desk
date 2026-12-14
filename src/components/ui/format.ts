@@ -134,6 +134,9 @@ export function fundLabel(symbol: string, name: string): string {
 /** True when the symbol is a fund the desk shows in place of an index. */
 export const isIndexFund = (symbol: string): boolean => symbol.toUpperCase() in INDEX_FUNDS;
 
+/** A listing whose name says it is an exchange-traded fund or note (stocks6: such a row's "Next earnings" says "fund"). */
+export const looksLikeFund = (symbol: string, name: string): boolean => isIndexFund(symbol) || /\b(ETFs?|ETNs?|Exchange[- ]Traded|Index Fund)\b/i.test(name);
+
 const minuteText = (minute: number) => {
   const h = Math.floor(minute / 60);
   const m = minute % 60;

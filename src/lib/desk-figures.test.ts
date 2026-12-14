@@ -165,3 +165,12 @@ test("dataaudit2 M8: chart spans are calendar spans, so a coin's 1Y is a year of
   assert.equal(spanBarsFor(60, days(800), "fx"), 62);
   assert.equal(spanBarsFor(-1, days(800), "crypto"), spanBarsFor(-1, days(800), "equity"), "YTD counts the bars themselves");
 });
+
+test("the range block names its closes' source, and says why when it has no figures (stocks6)", async () => {
+  const { rangeSourceText } = await import("./desk-figures.ts");
+  assert.equal(rangeSourceText({ source: "Yahoo daily chart", olderFrom: "Marketstack, end of day", loading: false, hasStats: true }), "Daily closes: Yahoo daily chart; the older part from Marketstack, end of day.");
+  assert.equal(rangeSourceText({ loading: false, hasStats: true }), "Daily closes: Yahoo daily chart.");
+  assert.match(rangeSourceText({ loading: true, hasStats: false }), /^Reading the daily closes/);
+  assert.equal(rangeSourceText({ loading: false, error: "No price history.", hasStats: false }), "No figures: the daily closes could not be read (No price history).");
+  assert.match(rangeSourceText({ loading: false, hasStats: false }), /fewer than two daily closes/);
+});

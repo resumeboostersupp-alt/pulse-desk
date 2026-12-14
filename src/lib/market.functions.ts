@@ -48,6 +48,8 @@ export type Series = Quote & {
   olderFrom?: string;
   /** When every bar comes from a second source because Yahoo does not carry the listing: its label. */
   onlySource?: string;
+  /** Where the daily closes came from, named on the page beside the figures worked from them (stocks6). */
+  source?: string;
   /** Bad prints the shared filter (src/lib/price-quality.ts) took out of the daily history; 0 when none. */
   badPrints?: number;
   /** The exchange's own time zone for the bars, when the source gives it (e.g. "Europe/London"). */
@@ -821,7 +823,7 @@ export const loadSeries = createServerFn({ method: "POST" })
       const last = cleaned.bars[cleaned.bars.length - 1];
       const prev = cleaned.bars[cleaned.bars.length - 2].c;
       const unconfirmedVenue = await holdBigMoves(data.id, cleaned.bars, null);
-      return { id: data.id, symbol: data.symbol, name: data.name, kind: data.kind, price: last.c, change: prev ? last.c / prev - 1 : 0, asOf: last.t, bars: cleaned.bars, badPrints: cleaned.dropped.length, timezone: null, unconfirmed: unconfirmedVenue } as Series;
+      return { id: data.id, symbol: data.symbol, name: data.name, kind: data.kind, price: last.c, change: prev ? last.c / prev - 1 : 0, asOf: last.t, bars: cleaned.bars, badPrints: cleaned.dropped.length, timezone: null, unconfirmed: unconfirmedVenue, source: `${further.venue} daily candles` } as Series;
     }
     const unchecked = !kraken && data.kind === "crypto" && !ORIGINAL_COIN_IDS.includes(data.id) && !YAHOO_PLAIN_COINS.has(data.id) && !COINBASE_BARS.has(data.id);
     let parsed = kraken ? await krakenBars(data.id) : unchecked ? (/^[A-Z0-9]{1,12}-USD$/.test(data.id) ? await coinbaseBars(data.id, true) : null) : await barsOf(yahoo);
@@ -864,7 +866,7 @@ export const loadSeries = createServerFn({ method: "POST" })
       }
     }
     // asOf is the newest bar's own time (the session's open for a stock's running day), never the time of this read.
-    return { id: data.id, symbol: data.symbol, name: data.name, kind: data.kind, price: parsed.price, change: parsed.change, asOf: parsed.asOf, bars: parsed.bars, badPrints: parsed.badPrints ?? 0, timezone: "timezone" in parsed && typeof parsed.timezone === "string" ? parsed.timezone : null, events: "events" in parsed ? ((parsed.events as BarEvents | undefined) ?? null) : null, unconfirmed, meta: "meta" in parsed ? ((parsed.meta as SeriesMeta | null | undefined) ?? null) : null, ...(olderFrom ? { olderFrom } : {}), ...(onlyMarketstack ? { onlySource: onlyLabel } : {}) };
+    return { id: data.id, symbol: data.symbol, name: data.name, kind: data.kind, price: parsed.price, change: parsed.change, asOf: parsed.asOf, bars: parsed.bars, badPrints: parsed.badPrints ?? 0, timezone: "timezone" in parsed && typeof parsed.timezone === "string" ? parsed.timezone : null, events: "events" in parsed ? ((parsed.events as BarEvents | undefined) ?? null) : null, unconfirmed, meta: "meta" in parsed ? ((parsed.meta as SeriesMeta | null | undefined) ?? null) : null, ...(olderFrom ? { olderFrom } : {}), ...(onlyMarketstack ? { onlySource: onlyLabel } : {}), source: onlyMarketstack ? onlyLabel : kraken ? "Kraken daily candles" : unchecked ? "Coinbase daily candles" : "Yahoo daily chart" };
   });
 
 /**

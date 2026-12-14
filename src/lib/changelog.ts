@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Stock and fund pages: no unexplained blanks",
+    changes: [
+      { kind: "fix", text: "A fund's page no longer says it has no growth estimate or earnings calendar stored, as if something were missing. It now says those two readings do not apply to a fund. The evidence count is unchanged." },
+      { kind: "feature", text: "The block with the 52-week high and low and the moving averages now names where its daily closes come from (Yahoo, Marketstack, Kraken, Coinbase or the coin's own exchange). When it has no figures, it says why instead of showing six dashes." },
+      { kind: "fix", text: "The Stocks list fills its 5-day and 20-day columns for the biggest movers first, and for up to twice as many funds the nightly scan does not cover. Before, the top rows often showed dashes." },
+      { kind: "fix", text: "The Stocks list's \"Next earnings\" column says \"fund\" for exchange-traded funds and notes, instead of a dash." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Every part of Marketstack on the site",
     changes: [
       { kind: "feature", text: "Sources has a Marketstack view: every part of the plan the site reads, when it was last read, how many rows are stored, and a link to where each is shown. It also lists Marketstack's exchanges, currencies, time zones and fund list." },
