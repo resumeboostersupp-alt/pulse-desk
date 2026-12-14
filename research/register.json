@@ -6814,6 +6814,17 @@
       "why": "No outcome had been computed: the run failed at the cache check (Actions run 49363002375, step 'Fetch and check the encrypted cache'), before scripts/learn-wl-train.mjs started.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-14-learn1-wl-model-history' (this addendum is part of it).",
       "entered": "2026-12-14 by the learn1 builder, before any training run on the data."
+    },
+    {
+      "id": "2026-12-14-learn1-wl-model-history-spy-addendum-2",
+      "registered": "2026-12-14",
+      "registeredAt": "2026-12-14T19:45Z",
+      "family": "learn1-2026-12-14",
+      "amends": "2026-12-14-learn1-wl-model-history",
+      "change": "The second Actions run (49364395520) also stopped before training: the cache holds neither xasset-yahoo-SPY.json nor cheap-stocks-yahoo-SPY.json; its SPY chart is below-line-swing-yahoo-SPY.json (the file scripts/backtest-picks-models.mjs reads). SPY's closes are read from the first of xasset-yahoo-SPY.json, cheap-stocks-yahoo-SPY.json, below-line-swing-yahoo-SPY.json the cache holds (adjusted closes where the file has them, else split-adjusted closes). The result names the file. Nothing else changes.",
+      "why": "No outcome had been computed: the trainer stopped at 'no SPY chart in the cache', before building any row.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-14-learn1-wl-model-history' (this addendum is part of it).",
+      "entered": "2026-12-14 by the learn1 builder, before any training run on the data."
     }
   ]
 }
