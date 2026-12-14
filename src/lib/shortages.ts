@@ -239,7 +239,8 @@ export function positioningPart(now: number, cot: CotRead | null | undefined): P
   const p = Math.round(cot.mmPercentile * 100);
   return part("positioning", now, {
     score: cot.mmPercentile * 100,
-    figure: `funds' net at ${p}% of 3-year range of weeks`,
+    // A percentile rank of the weeks read, not a place between the lowest and highest net (dataaudit2 M15).
+    figure: `funds' net above ${p}% of the last ${cot.weeks} weeks`,
     detail: `Managed money is net ${cot.mmNet >= 0 ? "long" : "short"} ${Math.abs(cot.mmNet).toLocaleString("en-US")} contracts, a larger net than in ${p}% of the ${cot.weeks} weeks read${ok(cot.mmChange) ? ` (${signed(cot.mmChange, 0)} on the week)` : ""}`,
     clause: p >= 50 ? `funds hold a larger net position than in ${p}% of the last ${Math.round(cot.weeks / 52)} years' weeks` : `funds hold a smaller net position than in ${100 - p}% of the last ${Math.round(cot.weeks / 52)} years' weeks`,
     ease: "funds cutting their net position",

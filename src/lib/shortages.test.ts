@@ -215,3 +215,9 @@ test("dataaudit2 W4: a one-month spread is shown as the spread, never multiplied
   // A year-out curve still reads per year.
   assert.match(curvePart(NOW, curve(0.08), null, 3).figure, /8\.0% a year/);
 });
+
+test("dataaudit2 M15: the positioning figure is a share of the weeks read, not a place in the range", () => {
+  const p = positioningPart(NOW, { code: "1", date: "2026-12-08", openInterest: 1, mmNet: 5, mmNetShare: 0, mmChange: 0, mmPercentile: 0.9, prodNet: null, prodChange: null, swapNet: null, weeks: 157, firstDate: "" });
+  assert.equal(p.figure, "funds' net above 90% of the last 157 weeks");
+  assert.doesNotMatch(p.figure, /range/);
+});
