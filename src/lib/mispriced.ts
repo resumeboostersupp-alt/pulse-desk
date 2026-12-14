@@ -6,7 +6,7 @@
 // the wrong way, a one-winner field priced under a dollar). DISAGREEMENT: an outside market says a different chance;
 // that is unproven, and the forward record is what says whether a source has ever been right to disagree.
 // Nothing here forecasts anything, and the registered arithmetic (gap-math.ts, outside-ledger.ts) is only called.
-import { easierOf, rungOf, type Rung } from "./bets.ts";
+import { easierOf, kalshiRateOf, rungOf, type Rung } from "./bets.ts";
 import { cashEarned, walkPair, type Level, type Walk } from "./gap-math.ts";
 import { feeAt, NEEDED_BLOCKS } from "./outside-ledger.ts";
 import type { OutsideGap, OutsideSource } from "./outside-record.ts";
@@ -240,7 +240,8 @@ export function findThresholdPairs(rows: StoredBet[]): { pairs: PairCandidate[];
 /** An outcome that stands for everyone not named, so that some listed outcome must win. Strict on purpose. */
 export const CATCH_ALL = /^(other|others|any other\b.*|another (candidate|person|team|player|country|company|party)|someone else|anyone else|the field|field|none of the above|none of these|no one|nobody|not listed)$/i;
 
-export type FieldRow = { venue: string; eventId: string; event: string; url: string; closesAt: string | null; outcomes: Array<{ id: string; label: string; ask: number | null }> };
+/** `feeRate`: a Kalshi outcome's series rate when stored (dataaudit3 item 5); 0.07 when null. */
+export type FieldRow = { venue: string; eventId: string; event: string; url: string; closesAt: string | null; outcomes: Array<{ id: string; label: string; ask: number | null; feeRate?: number | null }> };
 export type FieldCandidate = FieldRow & { asks: number; fees: number; net: number; exhaustive: boolean };
 
 /**
@@ -260,7 +261,7 @@ export function findFieldYes(fields: FieldRow[]): { found: FieldCandidate[]; set
     looked += 1;
     if (f.outcomes.some((o) => o.ask == null || !(o.ask > 0 && o.ask < 1))) continue;
     const asks = f.outcomes.reduce((s, o) => s + (o.ask as number), 0);
-    const fees = f.venue === "kalshi" ? f.outcomes.reduce((s, o) => s + 0.07 * (o.ask as number) * (1 - (o.ask as number)), 0) : 0;
+    const fees = f.venue === "kalshi" ? f.outcomes.reduce((s, o) => s + kalshiRateOf(o.feeRate) * (o.ask as number) * (1 - (o.ask as number)), 0) : 0;
     const net = 1 - asks - fees;
     if (!(net > MIN_GAP)) continue;
     const exhaustive = f.outcomes.some((o) => CATCH_ALL.test(o.label.trim()));

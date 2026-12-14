@@ -183,3 +183,16 @@ test("item 5: every Kalshi fee formula uses the market's own rate (S&P 500 serie
 test("commodity list unchanged by these fixes", () => {
   assert.equal(COMMODITIES.length, 30);
 });
+
+test("item 5: each stored Kalshi row takes its series' rate; Polymarket rows and unread series are left alone", async () => {
+  const { applySeriesFees } = await import("./bets.ts");
+  const { seriesOf } = await import("./best-bets.ts");
+  const rows = [
+    { venue: "kalshi", id: "KXINX-26DEC31H1600-B6000", eventId: "KXINX-26DEC31H1600", feeRate: null as number | null },
+    { venue: "kalshi", id: "KXFED-27JAN-T4.00", eventId: "KXFED-27JAN", feeRate: null as number | null },
+    { venue: "kalshi", id: "KXFREE-1", eventId: "KXFREE-1", feeRate: 0.07 as number | null },
+    { venue: "polymarket", id: "123", eventId: "9", feeRate: 0.04 as number | null },
+  ];
+  applySeriesFees(rows, { KXINX: { r: 0.035 }, KXFREE: { r: 0 } }, seriesOf);
+  assert.deepEqual(rows.map((r) => r.feeRate), [0.035, null, 0, 0.04]);
+});

@@ -396,7 +396,7 @@ export function marketExtras(sql: Sql, venueIn: string, id: string, now = Date.n
 }
 
 async function readExtras(sql: Sql, venue: "kalshi" | "polymarket", id: string, deadline: number): Promise<MarketExtras> {
-  const [row] = (await sql.query(`select id, event_id, price, ask, open_interest from bets where venue = $1 and id = $2`, [venue, id])) as unknown as Array<Record<string, unknown>>;
+  const [row] = (await sql.query(`select id, event_id, price, ask, open_interest, fee_rate from bets where venue = $1 and id = $2`, [venue, id])) as unknown as Array<Record<string, unknown>>;
   const out: MarketExtras = { venue, id, at: new Date().toISOString(), history: [], historyNote: "", openInterest: row ? num(row.open_interest) : null, openInterestUnit: row && num(row.open_interest) != null ? "contracts" : null, rules: "", sources: [], cal: await calibrationFor(venue, row ? unit(row.price) : null), depth: null, feeCents: null, series: [], holders: null, trades: [], note: "" };
   if (!row) {
     out.note = "This market is no longer in the stored list.";
@@ -410,7 +410,7 @@ async function readExtras(sql: Sql, venue: "kalshi" | "polymarket", id: string, 
   }
   let refused = false;
   if (venue === "kalshi") {
-    out.feeCents = kalshiFeeCents(unit(row.ask) ?? unit(row.price));
+    out.feeCents = kalshiFeeCents(unit(row.ask) ?? unit(row.price), num(row.fee_rate));
     const series = String(row.event_id ?? id).split("-")[0];
     const [m, book] = await Promise.all([get(`${KALSHI}/markets/${encodeURIComponent(id)}`), get(`${KALSHI}/markets/${encodeURIComponent(id)}/orderbook?depth=12`)]);
     refused ||= isRefusal(m.status) || isRefusal(book.status);

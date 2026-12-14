@@ -11,7 +11,7 @@
 //   - what makes a quote thin or stale, each reason named (spread, size, age), instead of one blanket chip;
 //   - the close and the event date kept apart (a game on 7 December whose market closes on the 21st).
 // Nothing here is a forecast, sizes a stake or advises anyone: it shows what the price and the costs imply.
-import { kalshiOrderFee } from "./bets.ts";
+import { kalshiOrderFee, kalshiRateOf } from "./bets.ts";
 import { polymarketFee } from "./bets-strategy.ts";
 
 // ------------------------------------------------------------------ the rules, each one named
@@ -269,7 +269,8 @@ export function favouriteLine(venue: string, side: "yes" | "no", q: TwoSidedQuot
   const feeFor = (contracts: number): number | null => {
     if (ask == null || !(ask > 0 && ask < 1)) return null;
     if (kalshi) {
-      const order = kalshiOrderFee(ask, contracts);
+      // The series' own rate when the stored row carries one (dataaudit3 item 5), else 0.07.
+      const order = kalshiOrderFee(ask, contracts, kalshiRateOf(q.feeRate));
       return order == null ? null : order / contracts;
     }
     return polymarketFee(ask, rate);
