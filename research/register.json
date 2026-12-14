@@ -6412,6 +6412,18 @@
       "test": "None of its own: models6 registers and judges the composite.",
       "passRule": "Descriptive record.",
       "common": "COMMON RULES (every filings-2026-12-14 entry). Point in time: a filing's features exist only from its SEC acceptance time (sec_filings.accepted_at, New York wall clock as digest.ts reads it). Event entries enter at the open of the first regular session that starts strictly after acceptance. Monthly sorts use only features with known_at at or before the decision month's last close, and enter at that close (monthly store) or the next open (daily store). Text: documents are read through the deployed server's SEC helper and turned to plain text (smalldeals/edgar.ts htmlToText). Sentences are split, lower-cased, digits replaced by '#', whitespace collapsed, and hashed (64-bit). Sections are 10-K Items 1A, 3, 7 and 9A and 10-Q Part I Item 2 and Part II Items 1 and 1A, found by heading pattern. A filing whose section cannot be found has no feature for that section, and the count is reported. Matched excess return: the stock's return minus the equal-weighted return of the same month's universe stocks in its cell of 5 size quintiles (close x latest XBRL shares outstanding known by the decision) x 3 terciles of 12-1 momentum. A stock with no size or momentum is excluded and counted. Costs: 0.5% round trip (1.5% when the entry price is under $5), charged on each leg's turnover. Signs are fixed here from the literature; nothing is fitted. Multiple testing: Holm within each entry at family-wise 0.05, on top of the house bar |t| >= 3. The family's total arm count (14) is reported for a deflated view. Survivorship: every price store used holds today's listings only (Yahoo daily cache 2021-12..2026-12, export on builder/models6-data; monthly closes 2001..2026, survivors worth $1B+), so each result is labelled 'history on survivors'. The Tiingo survivor-free sample is re-run as a reported robustness check once the owner allows aggregates from it. Scored once in GitHub Actions from the filings export (/api/jobs?filings=export) and the encrypted price export. Results go to src/lib/filings-results.ts (generated) and are never re-scored. Price outcomes are not read before the export of features for the whole test window is complete."
+    },
+    {
+      "id": "2026-12-14-filings-d1-forward-rows-addendum",
+      "registered": "2026-12-14",
+      "registeredAt": "2026-12-14T08:01Z",
+      "family": "filings-2026-12-14",
+      "planItem": "filings stage D (size of the forward record), written before any 'filings-fwd' row exists.",
+      "claim": "Addendum with no verdict of its own, to 2026-12-14-filings-d1-forward: rows are written only when a reading is decided, matching each history test's decision unit. The monthly readings (A1's similarity quintile and C1's six quintiles) are written on the last New York session of each month. The event readings (B1's flags and B2's guidance class) are written on the event's entry session. A session with neither writes no row. One estimates row per company and session (kind 'filings-fwd', slot the session day) holds whatever was decided that day.",
+      "why": "One row per company per session would add about 900,000 rows a year to the estimates table for readings that only change monthly or on an event. The tests judge month-end sorts and event entries only, so nothing they read is lost.",
+      "data": "As 2026-12-14-filings-d1-forward.",
+      "test": "None of its own.",
+      "passRule": "Descriptive record."
     }
   ]
 }
