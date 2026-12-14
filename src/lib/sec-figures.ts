@@ -151,6 +151,43 @@ export function secFigsOrder(onLists: readonly string[], universe: readonly stri
   return all.sort((a, b) => rank(a) - rank(b) || place(a) - place(b) || (readAt.get(a)?.at ?? 0) - (readAt.get(b)?.at ?? 0) || (a < b ? -1 : 1));
 }
 
+/**
+ * Dividend payers' own share of a pass (tabs3 leftover, 2026-12-14): the Dividends tab's payout ratios come from this
+ * step's kept copies, and with the Under $10 companies first a pass of 25 rarely reached a payer (payout blank on 29 of
+ * 37 rows live). At least one slot in every DIVIDEND_SHARE_EVERY goes to a due payer, counted from the first slot after
+ * the asked-for companies; a payer already that early in the order fills its own slot. The pass's size, time and pause
+ * are unchanged (no extra request a pass), so this step's lane seconds do not move.
+ */
+export const DIVIDEND_SHARE_EVERY = 5;
+
+/**
+ * `order` (secFigsOrder's) with due dividend payers moved forward so every DIVIDEND_SHARE_EVERY slots after the first
+ * `head` (the asks) hold at least one, while payers last. Payers not in `order` are not due and are not added. The
+ * payers keep the order given (`payers`: those with no SEC figures kept first).
+ */
+export function withDividendShare(order: readonly string[], payers: readonly string[], head = 0, every = DIVIDEND_SHARE_EVERY): string[] {
+  const inOrder = new Set(order);
+  const due = [...new Set(payers)].filter((s) => inOrder.has(s));
+  if (!due.length || every < 1) return [...order];
+  const isPayer = new Set(due);
+  const out: string[] = order.slice(0, head);
+  const taken = new Set(out);
+  let p = 0;
+  let i = head;
+  let payersIn = 0;
+  while (out.length < order.length) {
+    while (i < order.length && taken.has(order[i])) i++;
+    while (p < due.length && taken.has(due[p])) p++;
+    const slot = out.length - head + 1;
+    const owed = Math.floor(slot / every) > payersIn;
+    const next = owed && p < due.length ? due[p] : i < order.length ? order[i] : due[p];
+    out.push(next);
+    taken.add(next);
+    if (isPayer.has(next)) payersIn++;
+  }
+  return out;
+}
+
 /** The Under $10 companies (the growth cards), and those whose evidence is already kept or was tried in the last week. */
 export type CardsFirst = { cheap: ReadonlySet<string>; settled: ReadonlySet<string> };
 /** Where the step notes the cards it tried and found nothing to keep for (so they do not stay first for ever). */

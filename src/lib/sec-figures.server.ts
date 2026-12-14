@@ -32,7 +32,7 @@
 // takes up to 40 companies, 30 seconds and a 300 ms pause (about 3 requests a second against the SEC's 10); with no
 // backlog the ordinary 25 / 20 s / 500 ms apply (sec-figures.ts passPlan).
 import type { Sql } from "./db.ts";
-import { EVIDENCE_TRIED_KEY, SEC_FIGS_BACKLOG_MS, passPlan, passTiming, readTimeoutMs, secFigsOrder, storedFromKept, type SecStoredFigs } from "./sec-figures.ts";
+import { EVIDENCE_TRIED_KEY, SEC_FIGS_BACKLOG_MS, passPlan, passTiming, readTimeoutMs, secFigsOrder, storedFromKept, withDividendShare, type SecStoredFigs } from "./sec-figures.ts";
 import { wideOrder, type WideState } from "./under10-wide.ts";
 import { EVIDENCE_PREFIX, evidenceFromFacts } from "./revgrowth-evidence.ts";
 import { CARD_QUEUE_KEY, cleanQueue, queueOrder, type CardQueue } from "./growth-card.ts";
@@ -94,6 +94,8 @@ export type SecFigsDeps = {
   /** Companies a visitor's card asked for (default: kv "growth-card-queue"), oldest ask first. */
   asked?: readonly string[];
   universe?: readonly string[];
+  /** The Dividends tab's payers that have SEC filings, those with no SEC figures first (default: kv "dividends-view"). */
+  payers?: readonly string[];
   pauseMs?: number;
   contact?: boolean;
 };
@@ -127,6 +129,19 @@ async function evidenceSettled(sql: Sql, cheap: readonly string[], now: number):
     for (const s of Object.keys(tried)) settled.add(s);
   } catch { /* nothing kept yet */ }
   return { settled, tried };
+}
+
+/**
+ * The Dividends tab's payers that file with the SEC (stocks and ADRs; funds have no company figures), in the table's
+ * order with those whose row has no SEC figures yet first. One stored read, no request.
+ */
+export async function dividendPayers(sql: Sql): Promise<string[]> {
+  try {
+    const [row] = await sql<{ value: unknown }>`select value from kv where key = 'dividends-view'`;
+    const rows = asJson<{ rows?: Array<{ s?: unknown; kind?: unknown; secEnd?: unknown }> }>(row?.value ?? {})?.rows ?? [];
+    const firms = rows.filter((r) => typeof r.s === "string" && r.kind !== "Fund");
+    return [...firms.filter((r) => !r.secEnd), ...firms.filter((r) => r.secEnd)].map((r) => r.s as string);
+  } catch { return []; }
 }
 
 async function siteUniverse(): Promise<string[]> {
@@ -175,7 +190,9 @@ export async function collectSecFigures(sql: Sql, opts: { now?: number; budgetMs
   const cheapList = [...new Set([...(deps.cheap ?? lists?.cheap ?? []), ...asked])];
   const cheap = new Set(cheapList);
   const { settled, tried } = await evidenceSettled(sql, [...new Set([...cheapList, ...wide])], now);
-  const universe = deps.universe ?? (await siteUniverse());
+  const payers = deps.payers ?? (await dividendPayers(sql));
+  // Payers join the end of the universe so a due one is in the order at all; withDividendShare gives them their slots.
+  const universe = [...new Set([...(deps.universe ?? (await siteUniverse())), ...payers])];
   const rows = await sql<{ key: string; at: string | null; ok: string | null }>`select key, value->>'at' as at, value->>'ok' as ok from kv where key like ${`${PREFIX}%`}`;
   const readAt = new Map<string, { at: number; ok: boolean }>();
   for (const r of rows) if (Number.isFinite(Number(r.at))) readAt.set(r.key.slice(PREFIX.length), { at: Number(r.at), ok: r.ok !== "false" });
@@ -185,7 +202,11 @@ export async function collectSecFigures(sql: Sql, opts: { now?: number; budgetMs
     const e = readAt.get(secSym(s));
     if (e) seen.set(s, e);
   }
-  const order = secFigsOrder(onLists, universe, seen, now, { cheap, settled }, askedSet, wide);
+  const ordered = secFigsOrder(onLists, universe, seen, now, { cheap, settled }, askedSet, wide);
+  const firstNotAsked = ordered.findIndex((s) => !askedSet.has(s));
+  const order = withDividendShare(ordered, payers, firstNotAsked < 0 ? ordered.length : firstNotAsked);
+  const payerSet = new Set(payers);
+  let payersRead = 0;
   // An ask the order does not hold needs no read (its copy is fresh and its evidence settled): it leaves the queue.
   // (One whose copy is under a day old but whose evidence is still wanted stays asked until the reader will fetch again.)
   const inOrder = new Set(order);
@@ -223,6 +244,7 @@ export async function collectSecFigures(sql: Sql, opts: { now?: number; budgetMs
       if (got.status === "ok") ok++;
       else if (got.status === "none") none++;
       else failed++;
+      if (payerSet.has(s) && (got.status === "ok" || got.status === "none")) payersRead++;
       // Read (with figures or with none to read): the ask is served. A read that did not answer stays asked.
       if (askedSet.has(s) && (got.status === "ok" || got.status === "none")) served.add(s);
       // A wide-list company's evidence is kept from the same file too (no extra request); it is not put first for it.
@@ -245,5 +267,5 @@ export async function collectSecFigures(sql: Sql, opts: { now?: number; budgetMs
   const reads = ok + none + failed;
   const left = Math.max(0, order.length - reads);
   const waiting = [...cheap].filter((s) => !settled.has(s)).length - evidenceKept - triedNew;
-  return done(`sec figures read ${ok} with figures, ${none} without${failed ? `, ${failed} not answered` : ""}; ${left} due${cheap.size ? `; evidence kept for ${evidenceKept} Under $10 card${evidenceKept === 1 ? "" : "s"}, ${Math.max(0, waiting)} still to read` : ""} (${passTiming(budget, slowest, reads)})`);
+  return done(`sec figures read ${ok} with figures, ${none} without${failed ? `, ${failed} not answered` : ""}; ${left} due${cheap.size ? `; evidence kept for ${evidenceKept} Under $10 card${evidenceKept === 1 ? "" : "s"}, ${Math.max(0, waiting)} still to read` : ""}${payers.length ? `; ${payersRead} dividend payer${payersRead === 1 ? "" : "s"} read` : ""} (${passTiming(budget, slowest, reads)})`);
 }
