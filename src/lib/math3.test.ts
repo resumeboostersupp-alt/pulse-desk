@@ -139,7 +139,8 @@ test("matched pairs are priced with the page's own fees (100-contract Kalshi fee
   // Kalshi ask 0.48 (fee ceil(0.07 x 100 x 0.48 x 0.52 x 100 = 174.72) = 175¢ / 100 = 1.75¢), Polymarket No at
   // 1 - 0.505 = 0.495 with the 5% ceiling fee 0.05 x 0.495 x 0.505 = 1.2499¢: 1 - (0.4975 + 0.50749875) = -0.50¢.
   const g = pairAfterFees({ venue: "kalshi", bid: null, ask: 0.48, feeRate: null }, { venue: "polymarket", bid: 0.505, ask: null, feeRate: null })!;
-  close(g, 1 - (0.48 + 0.0175) - (0.495 + 0.05 * 0.495 * 0.505), 1e-12);
+  // Polymarket rounds its fee to 5 decimals of a dollar per order (100 shares: 1.249875 -> 1.24988), dataaudit9 O1.
+  close(g, 1 - (0.48 + 0.0175) - (0.495 + 1.24988 / 100), 1e-12);
   assert.ok(g < 0, "no gap after the page's own fees");
 });
 
