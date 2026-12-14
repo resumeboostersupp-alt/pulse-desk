@@ -33,7 +33,11 @@ function stampedDate(s: string): number | null {
   return null;
 }
 
-const STAMP = /\b(as of|as at|read|updated|checked|last print|last trade|closed|settled|filed|published|reported)\b[^\n]{0,40}/gi;
+// The stamp word right before its date ("as of Dec 20, 2026", "read 2026-12-14", "updated on 14 Dec 2026"): a date further
+// along the sentence is usually a schedule ("none settled yet. Judged once on 2027-06-30"), and a weekday between
+// ("positions as of Tuesday 2026-12-15") is a release calendar's next report. Ids like "2026-12-06-paper-..." follow no word.
+const DATE = String.raw`(\d{4}-\d{2}-\d{2}(?![\w-])|(?:jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\.? \d{1,2},? \d{4}|\d{1,2} (?:jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]* \d{4})`;
+const STAMP = new RegExp(String.raw`\b(?:as of|as at|read|updated|checked|last print|last trade|closed|settled|filed|published|reported)(?: on| at)?:? ${DATE}`, "gi");
 
 /**
  * Every rule over one page's visible text (innerText). Lines are judged one at a time.

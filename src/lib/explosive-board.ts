@@ -631,7 +631,7 @@ export function buildAssets(inp: AssetInputs): AssetRead[] {
       const fc = inp.funding?.data?.focus?.find((x) => x.coin === a.coin);
       if (fc && fc.venues.length) {
         const m = fc.venues.reduce((s, v) => s + v.rate8h, 0) / fc.venues.length;
-        readings.push({ label: "Next funding across venues (Hyperliquid, Binance, Bybit as Hyperliquid reports them)", value: `${(m * 100).toFixed(4)}% per 8 hours on average over ${fc.venues.length} venue${fc.venues.length === 1 ? "" : "s"}`, date: day10(inp.funding?.at), source: "Hyperliquid", lean: 0, why: m > 0 ? "longs pay shorts: more demand for longs than shorts" : "shorts pay longs" });
+        readings.push({ label: "Next funding across venues (Hyperliquid, Binance, Bybit as Hyperliquid reports them)", value: `${Number((m * 100).toFixed(4)) === 0 ? "0.0000" : (m * 100).toFixed(4)}% per 8 hours on average over ${fc.venues.length} venue${fc.venues.length === 1 ? "" : "s"}`, date: day10(inp.funding?.at), source: "Hyperliquid", lean: 0, why: m > 0 ? "longs pay shorts: more demand for longs than shorts" : "shorts pay longs" });
       }
       const lq = inp.liq?.data?.find((x) => x.coin === a.coin);
       if (lq && lq.longUsd + lq.shortUsd > 0) {

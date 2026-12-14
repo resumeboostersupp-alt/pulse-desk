@@ -111,7 +111,9 @@ function timeOf(x: unknown): number | null {
  * Every check over one decoded answer. `tally` counts the figures each rule recomputed (so a run can say how much it
  * looked at, not only what failed); `prices` collects id -> price for the cross-answer comparison.
  */
-export function checkAnswer(value: unknown, now: number, tally: CheckTally = {}, prices?: Map<string, Array<{ price: number; path: string }>>, root = "$", opts: { bets?: boolean } = {}): Finding[] {
+export type ChangeSeen = { change: number; at: number; path: string; basis: "board" | "day change" };
+
+export function checkAnswer(value: unknown, now: number, tally: CheckTally = {}, prices?: Map<string, Array<{ price: number; path: string }>>, root = "$", opts: { bets?: boolean; changes?: Map<string, ChangeSeen[]> } = {}): Finding[] {
   const out: Finding[] = [];
   const count = (rule: string) => (tally[rule] = (tally[rule] ?? 0) + 1);
   const seen = new Set<unknown>();
@@ -154,6 +156,11 @@ export function checkAnswer(value: unknown, now: number, tally: CheckTally = {},
       if (o.change <= -1) out.push({ rule: "quote", severity: "fail", path, text: `${o.id} change ${(o.change * 100).toFixed(1)}% is a fall of 100% or more` });
       else if (Math.abs(o.change) > 0.5 && o.kind !== "crypto") out.push({ rule: "quote", severity: "warn", path, text: `${o.id} change ${(o.change * 100).toFixed(1)}% in a day` });
       if (isTreasuryYield(o.id) && !(o.price > -1 && o.price < 25)) out.push({ rule: "yield", severity: "fail", path, text: `${o.id} yield ${o.price} is outside any yield's range` });
+      if (opts.changes && fin(o.asOf)) {
+        const list = opts.changes.get(o.id) ?? [];
+        list.push({ change: o.change, at: o.asOf, path: `${root}${path.slice(1)}`, basis: "board" });
+        opts.changes.set(o.id, list);
+      }
       if (prices && o.price > 0) {
         const list = prices.get(o.id) ?? [];
         list.push({ price: o.price, path: `${root}${path.slice(1)}` });
@@ -212,6 +219,13 @@ export function checkAnswer(value: unknown, now: number, tally: CheckTally = {},
         }
       }
     }
+    // An overnight backdrop line { id, move, lastAt, basis: "day change" } (after-hours.ts): the same session's change
+    // as the board's for that market, when both were printed within two hours of each other (dataaudit4 M1).
+    if (opts.changes && o.basis === "day change" && typeof o.id === "string" && fin(o.move) && fin(o.lastAt)) {
+      const list = opts.changes.get(o.id) ?? [];
+      list.push({ change: o.move, at: o.lastAt, path: `${root}${path.slice(1)}`, basis: "day change" });
+      opts.changes.set(o.id, list);
+    }
     // A place in a range: { lo52, hi52, place52 } with the price it is measured at.
     if (fin(o.lo52) && fin(o.hi52)) {
       count("range");
@@ -244,6 +258,24 @@ export function crossCheckPrices(prices: Map<string, Array<{ price: number; path
     const gap = hi / lo - 1;
     if (gap > 0.1) out.push({ rule: "cross", severity: "fail", path: list.map((x) => x.path).slice(0, 2).join(" vs "), text: `${id} priced ${lo} and ${hi} in two answers of one page (${(gap * 100).toFixed(1)}% apart)` });
     else if (gap > 0.03) out.push({ rule: "cross", severity: "warn", path: list.map((x) => x.path).slice(0, 2).join(" vs "), text: `${id} priced ${lo} and ${hi} in two answers (${(gap * 100).toFixed(1)}% apart)` });
+  }
+  return out;
+}
+
+/**
+ * One market's day change on the board against the overnight backdrop's, printed within two hours of each other: the
+ * same session measured twice. Apart by more than 0.3 points is a wrong base on one of them (dataaudit4 M1).
+ */
+export function crossCheckChanges(changes: Map<string, ChangeSeen[]>): Finding[] {
+  const out: Finding[] = [];
+  for (const [id, list] of changes) {
+    const board = list.filter((x) => x.basis === "board");
+    for (const b of list.filter((x) => x.basis === "day change")) {
+      const near = board.filter((q) => Math.abs(q.at - b.at) <= 2 * 3_600_000);
+      if (!near.length) continue;
+      const q = near.reduce((a, x) => (Math.abs(x.at - b.at) < Math.abs(a.at - b.at) ? x : a));
+      if (Math.abs(q.change - b.change) > 0.003) out.push({ rule: "cross-change", severity: "fail", path: `${b.path} vs ${q.path}`, text: `${id} day change ${(b.change * 100).toFixed(2)}% on the overnight backdrop, ${(q.change * 100).toFixed(2)}% on the board for the same session` });
+    }
   }
   return out;
 }
