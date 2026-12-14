@@ -194,3 +194,18 @@ test("the Futures macro seed reads stored copies only, with the Commodities seed
   assert.equal(typeof calls[0].commodities, "function");
   assert.equal(await macroSeed(async () => ({ at: "t", tff: view(null), finCurves: view(null), treasury: view(null), rates: [], commodities: null }) as never), null, "nothing stored: wait for the full read");
 });
+
+// Live check 49321145684 (2026-12-14): every Commodities sub-view rendered 34,383 words before any fold was opened
+// (budget 15,000) and data settled after 4.7 to 5.2 s, because every sub-view's content (thirty cards each with its own
+// news read, the shortages ranking, the supply-shock watch, the chokepoints, world prices, sources) was mounted hidden
+// under the Overview. Only the fallback view mounts at once now; the others mount when first opened (View lazy).
+import { readFileSync } from "node:fs";
+test("Commodities: only the Overview mounts hidden sub-views' content at once; the rest are lazy", () => {
+  const src = readFileSync(new URL("../components/commodities.tsx", import.meta.url), "utf8");
+  const views = [...src.matchAll(/<View k="([^"]+)"([^>]*)>/g)].map((m) => ({ k: m[1], lazy: /\blazy\b/.test(m[2]) }));
+  assert.ok(views.length >= 10, `found ${views.length} views`);
+  for (const v of views) {
+    if (v.k === "overview" || v.k === "cards shock") assert.equal(v.lazy, false, `${v.k} mounts at once`);
+    else assert.equal(v.lazy, true, `${v.k} should mount when first opened`);
+  }
+});
