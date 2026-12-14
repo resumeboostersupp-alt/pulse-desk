@@ -7,6 +7,7 @@ import { Fold } from "@/components/ui/fold";
 import { summedRun } from "@/lib/display-text";
 import { Section } from "@/components/ui/section";
 import { Pill } from "@/components/ui/pill";
+import { NOW_HEADER_TITLE, NowCell } from "@/components/ui/now-cell";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import { CsvButton } from "@/components/ui/csv-button";
 import { CopyNote, useStoredRead } from "@/components/ui/stored-copy";
@@ -206,7 +207,7 @@ function CandidatesTable({ rows, onOpen }: { rows: Candidate[]; onOpen: (c: Cand
   return (
     <div>
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <Fold summary="Columns" hint={`${shown.length + 1} of ${COLS.length + 1} shown`} className="rounded-md border border-border">
+        <Fold summary="Columns" hint={`${shown.length + 2} of ${COLS.length + 2} shown`} className="rounded-md border border-border">
           <div className="flex flex-wrap gap-x-4 gap-y-1">
             {COLS.map((c) => (
               <label key={c.id} className="flex min-h-9 items-center gap-1.5 text-xs">
@@ -229,6 +230,7 @@ function CandidatesTable({ rows, onOpen }: { rows: Candidate[]; onOpen: (c: Cand
           <thead>
             <tr>
               {head("s", "Ticker")}
+              <th scope="col" className="text-right" title={`${NOW_HEADER_TITLE} The reference entry is the stored close.`}>Now</th>
               {shown.map((c) => head(c.id, c.label, c.numeric, c.title))}
             </tr>
           </thead>
@@ -239,6 +241,7 @@ function CandidatesTable({ rows, onOpen }: { rows: Candidate[]; onOpen: (c: Cand
                   <TickerLink symbol={c.s} name={c.n} />
                   <span className="ml-1.5 hidden text-xs text-muted sm:inline">{c.n.length > 22 ? `${c.n.slice(0, 21)}…` : c.n}</span>
                 </td>
+                <td className="num whitespace-nowrap text-right"><NowCell id={c.s} /></td>
                 {shown.map((col) => (
                   <td key={col.id} className={`${col.numeric ? "num text-right" : ""} ${col.phone ? "" : "max-sm:!hidden"} whitespace-nowrap`}>
                     {cellOf(c, col.id)}

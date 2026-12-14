@@ -12,6 +12,7 @@ import { KIND_WORDS, RULE_VERSION, breakoutCount, passedRules, ruleStatus, sharp
 import { exploderResults } from "@/lib/exploder-results";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
+import { NOW_HEADER_TITLE, NowCell } from "@/components/ui/now-cell";
 import { Fold } from "@/components/ui/fold";
 import { Day, Plain, TrustLine } from "@/components/plain/plain";
 import { plainChecklist } from "@/lib/plain/say";
@@ -348,6 +349,7 @@ export function BreakoutWatchlist({ onOpen }: { onOpen?: (row: { id: string; nam
                 <tr>
                   <th className="py-1 pr-3 font-medium">Stock</th>
                   <th className="py-1 pr-3 font-medium">Close</th>
+                  <th className="py-1 pr-3 font-medium" title={NOW_HEADER_TITLE}>Now</th>
                   <th className="py-1 pr-3 font-medium" title="Last close against the highest intraday high of the past 252 sessions">From year's intraday high</th>
                   <th className="py-1 pr-3 font-medium">Strength rank</th>
                   {!noEps && <th className="py-1 pr-3 font-medium">EPS on a year ago</th>}
@@ -364,6 +366,7 @@ export function BreakoutWatchlist({ onOpen }: { onOpen?: (row: { id: string; nam
                       </button>
                     </td>
                     <td className="py-1 pr-3 font-mono">{money(r.close)}</td>
+                    <td className="py-1 pr-3"><NowCell id={r.id} kind={r.kind} /></td>
                     <td className="py-1 pr-3">{pctText(r.high252 && r.close ? r.close / r.high252 - 1 : null)}</td>
                     <td className="py-1 pr-3">{r.rsPercentile == null ? dash : Math.round(r.rsPercentile)}</td>
                     {!noEps && <td className="py-1 pr-3">{signedPct(r.extras?.growth?.epsYoy[0])}</td>}

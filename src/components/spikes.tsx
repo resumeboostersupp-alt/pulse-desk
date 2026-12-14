@@ -13,6 +13,7 @@ import { SPIKE_KINDS, SPIKE_MOVE, SPIKE_VOLUME } from "@/lib/volume";
 import { loadSpikes, type SpikeItem, type SpikesResult } from "@/lib/volume.functions";
 import { volumeResults } from "@/lib/volume-results";
 import { StockFactsFor } from "@/components/stock-facts";
+import { NowCell } from "@/components/ui/now-cell";
 import { SpikeExtras, SpikeFollowTable, useSpikeFollow } from "@/components/spikes-extra";
 import type { SpikeFollowLoad } from "@/lib/daily-tabs.functions";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
@@ -79,6 +80,7 @@ function SpikeCard({ item, onOpen, studyFloor, follow }: { item: SpikeItem; onOp
               {short(item.volume)} vs {short(item.avgVolume)} avg · {short(item.volume != null && Number.isFinite(item.close) ? item.volume * item.close : null, true)}
             </span>
             <span className="block font-mono text-[11px] text-muted">closed at {Number.isFinite(item.close) ? `$${item.close.toFixed(item.close < 2 ? 3 : 2)}` : "–"}</span>
+            <NowCell id={item.symbol} inline className="block" />
           </span>
         </div>
         <p className="mt-2 text-xs text-muted">

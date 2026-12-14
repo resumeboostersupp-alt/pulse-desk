@@ -6,6 +6,7 @@ import { Fragment, useState, type ReactNode } from "react";
 import { betsBacktest } from "@/lib/bets-backtest";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
+import { NOW_HEADER_TITLE, NowCell } from "@/components/ui/now-cell";
 import { Fold } from "@/components/ui/fold";
 import { Status } from "@/components/ui/status";
 import { MarketCard } from "@/components/market-card";
@@ -129,6 +130,7 @@ export function ActionBoard({ portfolio, onGo }: { portfolio: PortfolioNow | nul
                   <th className="px-5 py-2 font-medium">Fund</th>
                   <th className="px-2 py-2 font-medium">The rule says</th>
                   <th className="px-2 py-2 text-right font-medium">Last close</th>
+                  <th className="px-2 py-2 text-right font-medium" title={NOW_HEADER_TITLE}>Now</th>
                   <th className="px-2 py-2 text-right font-medium" title="The fund's own ten-month average: the average of its last nine month-end closes and, at the check, the new one"><Term id="moving-average">Level at the next check</Term></th>
                   <th className="px-2 py-2 font-medium">Distance from that level</th>
                   <th className="px-2 py-2 font-medium">What would change it</th>
@@ -147,6 +149,7 @@ export function ActionBoard({ portfolio, onGo }: { portfolio: PortfolioNow | nul
                       </td>
                       <td className="px-2 py-2.5">{ruleSays(hold)}</td>
                       <td className="px-2 py-2.5 text-right font-mono">{money(fund.price)}</td>
+                      <td className="px-2 py-2.5 text-right"><NowCell id={fund.symbol} /></td>
                       <td className="px-2 py-2.5 text-right font-mono">{level ? money(level) : "—"}</td>
                       <td className="px-2 py-2.5">
                         {room == null ? (
@@ -165,7 +168,7 @@ export function ActionBoard({ portfolio, onGo }: { portfolio: PortfolioNow | nul
                     </tr>
                     {open === fund.symbol && (
                       <tr>
-                        <td colSpan={7} className="px-5 pb-3 pt-0">
+                        <td colSpan={8} className="px-5 pb-3 pt-0">
                           {card(fund, "table")}
                         </td>
                       </tr>
