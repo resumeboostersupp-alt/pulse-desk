@@ -134,6 +134,19 @@ export type BoardMarket = { id: string; symbol: string; name: string; kind: Sear
 const BOARD_LABEL: Record<SearchKind, string> = { equity: "Stock", crypto: "Coin", fx: "Currency", futures: "Futures" };
 
 /**
+ * The ways people write a currency pair, for a board pair id such as "EURUSD" (debug2, 2026-12-13): "eur/usd",
+ * "eur usd", "eur-usd", the Yahoo id "eurusd=x" the site's own addresses use, and for a dollar-based pair such as
+ * USDJPY Yahoo's short "jpy=x". The palette sent these to the search and the search found none of them.
+ */
+export function fxAliases(id: string): string[] {
+  const x = String(id ?? "").toLowerCase();
+  if (!/^[a-z]{6}$/.test(x)) return [];
+  const a = x.slice(0, 3);
+  const b = x.slice(3);
+  return [`${a}/${b}`, `${a} ${b}`, `${a}-${b}`, `${x}=x`, ...(a === "usd" ? [`${b}=x`] : [])];
+}
+
+/**
  * The search box across three sources, in this order inside each match group: the $1B+ stock list (its own order,
  * largest first), the board's markets, then the directory of every listing. Groups: exact symbol, then symbol or
  * name starting with the text, then (three letters or more) name containing it. A market already found earlier is
@@ -159,7 +172,7 @@ export function searchEverything(
   };
   for (const m of universe) place(0, { s: m.s, n: m.n, sec: m.sec, ind: m.ind, cap: m.cap, k: "equity" }, [m.s.toLowerCase()], m.n);
   for (const m of board) {
-    const symbols = [m.id.toLowerCase(), m.symbol.toLowerCase()];
+    const symbols = [m.id.toLowerCase(), m.symbol.toLowerCase(), ...(m.kind === "fx" ? fxAliases(m.id) : [])];
     place(1, { s: m.id, n: m.name, sec: m.kind === "equity" ? m.group || BOARD_LABEL.equity : m.group === "World stock indexes" || m.group === "Treasury yields" ? m.group : m.group ? `${BOARD_LABEL[m.kind]}: ${m.group}` : BOARD_LABEL[m.kind], ind: "", cap: 0, k: m.kind }, symbols, m.name);
   }
   for (const t of directory) {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cleanQuery, directoryCounts, pageSymbol, queryDirectory, searchEverything, type BoardMarket, type ListedRowTuple } from "./listed-directory.ts";
+import { cleanQuery, directoryCounts, fxAliases, pageSymbol, queryDirectory, searchEverything, type BoardMarket, type ListedRowTuple } from "./listed-directory.ts";
 import { listedDirectory } from "./listed-directory-data.ts";
 import { ADDED_COINS, ADDED_FUTURES, ADDED_FX, BOARD_COIN_IDS, COINBASE_ONLY_COINS, FUTURES_GROUP, ORIGINAL_COIN_IDS, YAHOO_PLAIN_COINS } from "./market-lists.ts";
 
@@ -133,4 +133,19 @@ test("the widened lists hold no duplicates and route every added coin", () => {
     assert.ok(name.length > 0);
   }
   assert.equal(Object.keys(FUTURES_GROUP).length, 14 + ADDED_FUTURES.length);
+});
+
+// debug2 (2026-12-13): live, the search palette answered "Nothing matches" for "eur/usd" and "EURUSD=X" (the id in the
+// site's own market addresses) after debugall B3 shipped: that fix scored the palette's entries, but the entry only
+// exists when the site's search returns it, and the search knew the pair only as "EURUSD" and "EUR".
+test("debug2: the search finds a currency pair as people write it, and the Yahoo id the site's addresses use", () => {
+  const board: BoardMarket[] = [
+    { id: "EURUSD", symbol: "EUR", name: "Euro", kind: "fx", group: "Majors" },
+    { id: "USDJPY", symbol: "JPY", name: "Yen", kind: "fx", group: "Majors" },
+    { id: "EUR", symbol: "EUR", name: "Not a currency", kind: "equity", group: "" },
+  ];
+  for (const q of ["eur/usd", "EURUSD=X", "eur usd", "EUR-USD", "eurusd"]) assert.equal(searchEverything(q, [], board, [])[0]?.s, "EURUSD", `"${q}" finds the euro`);
+  for (const q of ["usd/jpy", "JPY=X", "USDJPY=X"]) assert.equal(searchEverything(q, [], board, [])[0]?.s, "USDJPY", `"${q}" finds the yen`);
+  assert.deepEqual(fxAliases("AAPL"), [], "only six-letter pair ids");
+  assert.equal(searchEverything("gbp/usd", [], board, []).length, 0);
 });
