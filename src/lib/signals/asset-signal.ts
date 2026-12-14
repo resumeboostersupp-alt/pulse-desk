@@ -1,0 +1,389 @@
+// signals1 (owner 2026-12-14: "We need to give buying signals and indicators that are easy to read"): one reading per
+// market page and a row of plain indicator chips, from daily closes the site already holds.
+//
+// Pure: no server, bundler or network imports, so the page, the collector step "signals today" and the node tests all
+// run the same arithmetic. The indicator maths is src/lib/indicators.ts (the chart's and the indicator test's own).
+//
+// Two kinds of rule feed the reading, tested ones first:
+//   1. Today's board rules (board.ts SIGNALS) that fire for this market. Each has a registered test and an edge-ledger
+//      row; the card shows that row's record (verdict, cases, effect, horizon, judged date).
+//   2. The indicator rule below (COMPOSITE_ID), written down on 2026-12-14 before any outcome. It shows "not tested yet"
+//      until its forward record is judged. Its thresholds are fixed here and in the register entry; never re-tune them.
+//
+// Words: a reading says what the rule says and how it has done. No orders, no sizes.
+import { macd, rsi, sma } from "../indicators.ts";
+
+export type DayBar = { day: string; close: number; volume?: number | null };
+export type MarketKind = "equity" | "crypto" | "futures" | "fx";
+export type Light = "green" | "red" | "amber" | "grey";
+export type ChipId = "trend" | "rsi" | "macd" | "volume" | "range52" | "strength";
+export type Reading = "buy" | "watch" | "none" | "sell";
+
+/** The register entry of the indicator rule (research/register.json, 2026-12-14, before any outcome). */
+export const COMPOSITE_ID = "2026-12-14-signals1-indicator-rule-forward";
+/** The registered test the trend, RSI and MACD chips were each scored in (no edge on 5-session direction). */
+export const INDICATOR_TEST_ID = "2026-12-06-indicator-direction-baselines";
+
+export const READING_WORDS: Readonly<Record<Reading, string>> = { buy: "Buy signal", watch: "Watch", none: "No signal", sell: "Sell signal" };
+export const READING_LIGHT: Readonly<Record<Reading, Light>> = { buy: "green", watch: "amber", none: "grey", sell: "red" };
+
+/** The rule's fixed thresholds (registered with COMPOSITE_ID). */
+export const RULE = {
+  minBars: 210,
+  rsiBuy: [40, 70] as const,
+  rsiSell: [30, 60] as const,
+  rsiLow: 30,
+  rsiHigh: 70,
+  crossLookback: 10,
+  macdCrossLookback: 3,
+  nearHigh: 0.03,
+  heavyVolume: 1.5,
+  /** Calendar days for "3 months" and "52 weeks", so coins (seven days a week) and stocks read alike. */
+  strengthDays: 91,
+  yearDays: 365,
+} as const;
+
+export type Cross = { kind: "golden" | "death"; day: string };
+export type Facts = {
+  close: number;
+  sma50: number | null;
+  sma200: number | null;
+  trend: "up" | "down" | "mixed" | null;
+  /** The newest 50/200 crossing in the last year of bars. */
+  cross: Cross | null;
+  crossAgo: number | null;
+  rsi: number | null;
+  macdUp: boolean | null;
+  macdCross: { dir: "up" | "down"; day: string } | null;
+  macdCrossAgo: number | null;
+  /** Last session's volume over the mean of the 20 before it; null when volume is not read for this kind. */
+  volRatio: number | null;
+  volumeWhy: string | null;
+  dayUp: boolean | null;
+  high52: number | null;
+  low52: number | null;
+  /** close / 52-week high - 1 (zero or below) and close / 52-week low - 1 (zero or above). */
+  fromHigh: number | null;
+  fromLow: number | null;
+  ret3m: number | null;
+  benchRet3m: number | null;
+  /** ret3m - benchRet3m. */
+  rel3m: number | null;
+};
+
+export type Chip = {
+  id: ChipId;
+  label: string;
+  light: Light;
+  /** A short figure: "RSI 64", "1.8x usual". */
+  value: string;
+  /** One line of meaning, plain words. */
+  line: string;
+  /** The date a cross happened, when the chip names one. */
+  date: string | null;
+  /** The register id that tested this indicator's direction, or null when it was never tested. */
+  testedBy: string | null;
+};
+
+export type IndicatorRead = { asOf: string; bars: number; facts: Facts; chips: Chip[] };
+
+const ok = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
+const dayMs = (d: string) => Date.parse(`${d}T00:00:00Z`);
+const pctText = (x: number, digits = 0) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(digits)}%`;
+const absPct = (x: number, digits = 0) => `${Math.abs(x * 100).toFixed(digits)}%`;
+
+/** Keeps finished, positive, day-sorted bars, one per day (the later of two bars on a day wins). */
+export function cleanBars(bars: readonly DayBar[]): DayBar[] {
+  const byDay = new Map<string, DayBar>();
+  for (const b of bars) if (b && typeof b.day === "string" && ok(b.close) && b.close > 0) byDay.set(b.day.slice(0, 10), { day: b.day.slice(0, 10), close: b.close, volume: ok(b.volume) && b.volume >= 0 ? b.volume : null });
+  return [...byDay.values()].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
+}
+
+/** The close at or before `day` in a day-sorted series, or null. */
+function closeAtOrBefore(bars: readonly DayBar[], day: string): number | null {
+  let lo = 0;
+  let hi = bars.length - 1;
+  let got: number | null = null;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (bars[mid].day <= day) {
+      got = bars[mid].close;
+      lo = mid + 1;
+    } else hi = mid - 1;
+  }
+  return got;
+}
+
+/** Return over the `days` calendar days ending on `asOf`, from the close at or before each end. */
+function returnOver(bars: readonly DayBar[], asOf: string, days: number): number | null {
+  if (!bars.length || bars[0].day > new Date(dayMs(asOf) - days * 86_400_000).toISOString().slice(0, 10)) return null;
+  const end = closeAtOrBefore(bars, asOf);
+  const start = closeAtOrBefore(bars, new Date(dayMs(asOf) - days * 86_400_000).toISOString().slice(0, 10));
+  return end != null && start != null && start > 0 ? end / start - 1 : null;
+}
+
+const VOLUME_WHY: Partial<Record<MarketKind, string>> = {
+  crypto: "Not read for coins: the volume in the source is a sum over some exchanges and not others.",
+  futures: "Not read for futures: the front contract's volume drops at every roll.",
+  fx: "Currency pairs have no volume.",
+};
+
+/** The facts every chip and the rule read. `bench`: SPY's daily closes (the strength chip); may be empty. */
+export function factsOf(input: readonly DayBar[], kind: MarketKind, bench: readonly DayBar[] = []): Facts | null {
+  const bars = cleanBars(input);
+  const n = bars.length;
+  if (n < 2) return null;
+  const closes = bars.map((b) => b.close);
+  const t = n - 1;
+  const s50 = sma(closes, 50);
+  const s200 = sma(closes, 200);
+  const r = rsi(closes, 14);
+  const m = macd(closes);
+  const close = closes[t];
+  const a = s50[t];
+  const b = s200[t];
+  const trend = a == null || b == null ? null : close > a && a > b ? "up" : close < a && a < b ? "down" : "mixed";
+  let cross: Cross | null = null;
+  let crossAgo: number | null = null;
+  for (let i = t; i >= 1 && i > t - 260; i--) {
+    const x0 = s50[i - 1];
+    const y0 = s200[i - 1];
+    const x1 = s50[i];
+    const y1 = s200[i];
+    if (x0 == null || y0 == null || x1 == null || y1 == null) break;
+    if (x0 <= y0 && x1 > y1) cross = { kind: "golden", day: bars[i].day };
+    else if (x0 >= y0 && x1 < y1) cross = { kind: "death", day: bars[i].day };
+    if (cross) {
+      crossAgo = t - i;
+      break;
+    }
+  }
+  const mLine = m.macd[t];
+  const mSig = m.signal[t];
+  const macdUp = mLine == null || mSig == null ? null : mLine > mSig;
+  let macdCross: Facts["macdCross"] = null;
+  let macdCrossAgo: number | null = null;
+  for (let i = t; i >= 1 && i > t - 260; i--) {
+    const h0 = m.hist[i - 1];
+    const h1 = m.hist[i];
+    if (h0 == null || h1 == null) break;
+    if ((h0 <= 0 && h1 > 0) || (h0 >= 0 && h1 < 0)) {
+      macdCross = { dir: h1 > 0 ? "up" : "down", day: bars[i].day };
+      macdCrossAgo = t - i;
+      break;
+    }
+  }
+  let volRatio: number | null = null;
+  let volumeWhy: string | null = VOLUME_WHY[kind] ?? null;
+  if (kind === "equity") {
+    const last = bars[t].volume;
+    const prior = bars.slice(Math.max(0, t - 20), t).map((x) => x.volume);
+    const have = prior.filter((v): v is number => ok(v) && v > 0);
+    if (ok(last) && last > 0 && have.length >= 15) volRatio = last / (have.reduce((s, v) => s + v, 0) / have.length);
+    else volumeWhy = "No stored daily volume for this listing.";
+  }
+  const asOf = bars[t].day;
+  const yearStart = new Date(dayMs(asOf) - RULE.yearDays * 86_400_000).toISOString().slice(0, 10);
+  const year = bars.filter((x) => x.day > yearStart);
+  const fullYear = bars[0].day <= yearStart;
+  const high52 = fullYear ? Math.max(...year.map((x) => x.close)) : null;
+  const low52 = fullYear ? Math.min(...year.map((x) => x.close)) : null;
+  const ret3m = returnOver(bars, asOf, RULE.strengthDays);
+  const benchClean = cleanBars(bench);
+  const benchRet3m = benchClean.length ? returnOver(benchClean, asOf, RULE.strengthDays) : null;
+  return {
+    close,
+    sma50: a,
+    sma200: b,
+    trend,
+    cross,
+    crossAgo,
+    rsi: r[t],
+    macdUp,
+    macdCross,
+    macdCrossAgo,
+    volRatio,
+    volumeWhy: volRatio == null ? volumeWhy : null,
+    dayUp: n >= 2 ? close > closes[t - 1] : null,
+    high52,
+    low52,
+    fromHigh: high52 ? close / high52 - 1 : null,
+    fromLow: low52 ? close / low52 - 1 : null,
+    ret3m,
+    benchRet3m,
+    rel3m: ret3m != null && benchRet3m != null ? ret3m - benchRet3m : null,
+  };
+}
+
+/** The six chips, each with a traffic light and one line. `benchName`: what the strength chip compares with. */
+export function chipsOf(f: Facts, benchName = "SPY"): Chip[] {
+  const chips: Chip[] = [];
+  // Trend.
+  {
+    const crossWords = f.cross ? ` The 50-day crossed ${f.cross.kind === "golden" ? "above" : "below"} the 200-day on ${f.cross.day} (${f.cross.kind === "golden" ? "golden" : "death"} cross).` : "";
+    if (f.trend == null) chips.push({ id: "trend", label: "Trend", light: "grey", value: "too new", line: "Fewer than 200 daily closes, so the 200-day average is not known yet.", date: null, testedBy: INDICATOR_TEST_ID });
+    else if (f.trend === "up") chips.push({ id: "trend", label: "Trend", light: "green", value: "uptrend", line: `Price is above its 50-day average, and that is above the 200-day.${crossWords}`, date: f.cross?.day ?? null, testedBy: INDICATOR_TEST_ID });
+    else if (f.trend === "down") chips.push({ id: "trend", label: "Trend", light: "red", value: "downtrend", line: `Price is below its 50-day average, and that is below the 200-day.${crossWords}`, date: f.cross?.day ?? null, testedBy: INDICATOR_TEST_ID });
+    else chips.push({ id: "trend", label: "Trend", light: "amber", value: "mixed", line: `Price and its 50- and 200-day averages are not lined up either way.${crossWords}`, date: f.cross?.day ?? null, testedBy: INDICATOR_TEST_ID });
+  }
+  // RSI(14).
+  {
+    const v = f.rsi;
+    if (v == null) chips.push({ id: "rsi", label: "RSI (14)", light: "grey", value: "–", line: "Not enough closes for a 14-day RSI.", date: null, testedBy: INDICATOR_TEST_ID });
+    else if (v < RULE.rsiLow) chips.push({ id: "rsi", label: "RSI (14)", light: "amber", value: v.toFixed(0), line: "Oversold (under 30): it fell hard lately. It can bounce or keep falling.", date: null, testedBy: INDICATOR_TEST_ID });
+    else if (v > RULE.rsiHigh) chips.push({ id: "rsi", label: "RSI (14)", light: "amber", value: v.toFixed(0), line: "Overbought (over 70): it rose hard lately. It can pause or keep rising.", date: null, testedBy: INDICATOR_TEST_ID });
+    else if (v >= 50) chips.push({ id: "rsi", label: "RSI (14)", light: "green", value: v.toFixed(0), line: "Between 50 and 70: recent gains outweigh losses, without being stretched.", date: null, testedBy: INDICATOR_TEST_ID });
+    else chips.push({ id: "rsi", label: "RSI (14)", light: "red", value: v.toFixed(0), line: "Between 30 and 50: recent losses outweigh gains.", date: null, testedBy: INDICATOR_TEST_ID });
+  }
+  // MACD.
+  {
+    const when = f.macdCross ? ` It crossed ${f.macdCross.dir === "up" ? "above" : "below"} on ${f.macdCross.day}.` : "";
+    if (f.macdUp == null) chips.push({ id: "macd", label: "MACD", light: "grey", value: "–", line: "Not enough closes for MACD (12, 26, 9).", date: null, testedBy: INDICATOR_TEST_ID });
+    else if (f.macdUp) chips.push({ id: "macd", label: "MACD", light: "green", value: "above signal", line: `The MACD line is above its signal line: short-term momentum is up.${when}`, date: f.macdCross?.day ?? null, testedBy: INDICATOR_TEST_ID });
+    else chips.push({ id: "macd", label: "MACD", light: "red", value: "below signal", line: `The MACD line is below its signal line: short-term momentum is down.${when}`, date: f.macdCross?.day ?? null, testedBy: INDICATOR_TEST_ID });
+  }
+  // Volume.
+  {
+    const v = f.volRatio;
+    if (v == null) chips.push({ id: "volume", label: "Volume", light: "grey", value: "not read", line: f.volumeWhy ?? "No volume.", date: null, testedBy: null });
+    else if (v >= RULE.heavyVolume) chips.push({ id: "volume", label: "Volume", light: f.dayUp ? "green" : "red", value: `${v.toFixed(1)}x usual`, line: `Heavy: ${v.toFixed(1)} times its 20-day average, on a ${f.dayUp ? "rising" : "falling"} day.`, date: null, testedBy: null });
+    else if (v <= 0.5) chips.push({ id: "volume", label: "Volume", light: "grey", value: `${v.toFixed(1)}x usual`, line: "Light: half its 20-day average or less. Few shares changed hands.", date: null, testedBy: null });
+    else chips.push({ id: "volume", label: "Volume", light: "grey", value: `${v.toFixed(1)}x usual`, line: "Normal: near its 20-day average.", date: null, testedBy: null });
+  }
+  // 52-week range.
+  {
+    if (f.fromHigh == null || f.fromLow == null) chips.push({ id: "range52", label: "52-week range", light: "grey", value: "–", line: "Less than a year of closes.", date: null, testedBy: null });
+    else if (f.fromHigh >= -0.05) chips.push({ id: "range52", label: "52-week range", light: "green", value: f.fromHigh === 0 ? "at the high" : `${absPct(f.fromHigh, 1)} below high`, line: `Near its 52-week high (within 5%). It is ${absPct(f.fromLow)} above the year's low.`, date: null, testedBy: null });
+    else if (f.fromLow <= 0.1) chips.push({ id: "range52", label: "52-week range", light: "red", value: f.fromLow === 0 ? "at the low" : `${absPct(f.fromLow, 1)} above low`, line: `Near its 52-week low (within 10%). It is ${absPct(f.fromHigh)} below the year's high.`, date: null, testedBy: null });
+    else chips.push({ id: "range52", label: "52-week range", light: "grey", value: `${absPct(f.fromHigh)} below high`, line: `In the middle of its year: ${absPct(f.fromHigh)} below the high, ${absPct(f.fromLow)} above the low.`, date: null, testedBy: null });
+  }
+  // Strength against the benchmark over 3 months.
+  {
+    const r = f.rel3m;
+    if (r == null || f.ret3m == null || f.benchRet3m == null) chips.push({ id: "strength", label: `vs ${benchName}, 3 months`, light: "grey", value: "–", line: `Not enough closes here or for ${benchName} to compare 3 months.`, date: null, testedBy: null });
+    else {
+      const light: Light = r > 0.05 ? "green" : r < -0.05 ? "red" : "grey";
+      const word = r > 0.05 ? "Stronger than" : r < -0.05 ? "Weaker than" : "In line with";
+      chips.push({ id: "strength", label: `vs ${benchName}, 3 months`, light, value: `${pctText(r)} vs ${benchName}`, line: `${word} ${benchName}: ${pctText(f.ret3m)} against ${pctText(f.benchRet3m)} over 3 months.`, date: null, testedBy: null });
+    }
+  }
+  return chips;
+}
+
+/** Facts and chips for one market's bars, or null with too few bars. */
+export function indicatorRead(bars: readonly DayBar[], kind: MarketKind, bench: readonly DayBar[] = [], benchName = "SPY"): IndicatorRead | null {
+  const clean = cleanBars(bars);
+  const f = factsOf(clean, kind, bench);
+  if (!f) return null;
+  return { asOf: clean[clean.length - 1].day, bars: clean.length, facts: f, chips: chipsOf(f, benchName) };
+}
+
+export type RuleReading = { reading: Reading; why: string; /** Ranks readings of one kind: higher reads stronger. */ score: number };
+
+/**
+ * The indicator rule (COMPOSITE_ID), fixed 2026-12-14 before any outcome:
+ *   Buy signal:  close > 50-day > 200-day, MACD above its signal, RSI 40-70, and stronger than SPY over 3 months.
+ *   Sell signal: close < 50-day < 200-day, MACD below its signal, RSI 30-60, and weaker than SPY over 3 months.
+ *   Watch:       neither, and one of: a golden or death cross in the last 10 bars; a MACD cross in the last 3 bars;
+ *                RSI under 30 or over 70; within 3% of the 52-week high on 1.5 times usual volume (stocks).
+ *   No signal:   none of these.
+ * Null: fewer than 210 closes, or no 3-month comparison with SPY (the rule is not read).
+ */
+export function indicatorRule(f: Facts, bars: number): RuleReading | null {
+  if (bars < RULE.minBars || f.trend == null || f.rsi == null || f.macdUp == null || f.rel3m == null) return null;
+  const rsiV = f.rsi;
+  if (f.trend === "up" && f.macdUp && rsiV >= RULE.rsiBuy[0] && rsiV <= RULE.rsiBuy[1] && f.rel3m > 0)
+    return { reading: "buy", why: `Uptrend (price above its 50- and 200-day averages), MACD above its signal, RSI ${rsiV.toFixed(0)}, and stronger than SPY over 3 months.`, score: f.rel3m };
+  if (f.trend === "down" && !f.macdUp && rsiV >= RULE.rsiSell[0] && rsiV <= RULE.rsiSell[1] && f.rel3m < 0)
+    return { reading: "sell", why: `Downtrend (price below its 50- and 200-day averages), MACD below its signal, RSI ${rsiV.toFixed(0)}, and weaker than SPY over 3 months.`, score: -f.rel3m };
+  const watch: string[] = [];
+  if (f.cross && f.crossAgo != null && f.crossAgo < RULE.crossLookback) watch.push(`a ${f.cross.kind} cross on ${f.cross.day}`);
+  if (f.macdCross && f.macdCrossAgo != null && f.macdCrossAgo < RULE.macdCrossLookback) watch.push(`MACD crossed ${f.macdCross.dir === "up" ? "above" : "below"} its signal on ${f.macdCross.day}`);
+  if (rsiV < RULE.rsiLow) watch.push(`RSI ${rsiV.toFixed(0)} (oversold)`);
+  if (rsiV > RULE.rsiHigh) watch.push(`RSI ${rsiV.toFixed(0)} (overbought)`);
+  if (f.fromHigh != null && f.fromHigh >= -RULE.nearHigh && f.volRatio != null && f.volRatio >= RULE.heavyVolume) watch.push(`within 3% of its 52-week high on ${f.volRatio.toFixed(1)} times usual volume`);
+  if (watch.length) return { reading: "watch", why: `Not lined up for a buy or sell reading, but: ${watch.join("; ")}.`, score: watch.length };
+  return { reading: "none", why: "Trend, momentum and strength do not line up either way, and nothing unusual happened.", score: 0 };
+}
+
+// ------------------------------------------------------------------------------------------------ the record line
+
+/** A rule's record as the card shows it. `tested` false: "not tested yet", and no figure is shown. */
+export type RuleRecord = {
+  registerId: string;
+  tested: boolean;
+  /** "no edge after costs", "edge before costs only", "real edge after costs", "not tested yet". */
+  verdict: string;
+  /** Hit rate when the test gives one (0.54), else null. */
+  hit: number | null;
+  /** Base rate the hit rate is compared with, when given. */
+  baseHit: number | null;
+  /** Cases, in the test's own words ("19,347 stock-weeks"). */
+  cases: string | null;
+  /** The measured effect in the test's own words, when it gives one. */
+  effect: string | null;
+  horizon: string;
+  /** The date the result was judged (results file's run date), or null. */
+  judged: string | null;
+};
+
+export const untested = (registerId: string, horizon: string): RuleRecord => ({ registerId, tested: false, verdict: "not tested yet", hit: null, baseHit: null, cases: null, effect: null, horizon, judged: null });
+
+/** The record in one short line: "Tested: no edge after costs · hit 54% vs 54% base · 19,347 cases · 5 sessions · judged 2026-12-06". */
+export function recordLine(r: RuleRecord): string {
+  if (!r.tested) return `Not tested yet · registered before any outcome · horizon ${r.horizon}`;
+  const parts = [`Tested: ${r.verdict}`];
+  if (r.hit != null) parts.push(`hit ${Math.round(r.hit * 100)}%${r.baseHit != null ? ` vs ${Math.round(r.baseHit * 100)}% base rate` : ""}`);
+  if (r.effect) parts.push(r.effect);
+  if (r.cases) parts.push(r.cases);
+  parts.push(`horizon ${r.horizon}`);
+  if (r.judged) parts.push(`judged ${r.judged}`);
+  return parts.join(" · ");
+}
+
+/** A tested rule from Today's board that fires for this market. */
+export type FiringRule = { id: string; name: string; record: RuleRecord };
+
+export type CardReading = {
+  reading: Reading;
+  word: string;
+  light: Light;
+  /** Which rule fired, in one sentence. */
+  sentence: string;
+  /** The rule whose record is shown. */
+  ruleName: string;
+  record: RuleRecord;
+  /** Other rules that also fired (tested board rules, or the indicator rule's own reading). */
+  also: Array<{ name: string; reading: Reading; record: RuleRecord }>;
+};
+
+export const INDICATOR_RULE_NAME = "Indicator rule (trend, MACD, RSI, strength vs SPY)";
+const INDICATOR_HORIZON = "20 sessions";
+
+/**
+ * The card's reading. Tested board rules first: one that fires gives "Buy signal" (each is a buy-side list), unless
+ * the indicator rule reads "Sell signal", when the two disagree and the card says Watch. Otherwise the indicator rule's
+ * own reading, with "not tested yet". Null rule (too few closes) and no board rule: "No signal", saying why.
+ */
+export function cardReading(rule: RuleReading | null, firing: readonly FiringRule[], ruleRecord: RuleRecord = untested(COMPOSITE_ID, INDICATOR_HORIZON)): CardReading {
+  const ruleAlso = rule ? [{ name: INDICATOR_RULE_NAME, reading: rule.reading, record: ruleRecord }] : [];
+  if (firing.length) {
+    const [first, ...rest] = firing;
+    const others = rest.map((f) => ({ name: f.name, reading: "buy" as Reading, record: f.record }));
+    if (rule?.reading === "sell")
+      return { reading: "watch", word: READING_WORDS.watch, light: READING_LIGHT.watch, sentence: `Rules disagree: "${first.name}" picked it today, but the indicator rule reads a sell. ${rule.why}`, ruleName: first.name, record: first.record, also: [...others, ...ruleAlso] };
+    return { reading: "buy", word: READING_WORDS.buy, light: READING_LIGHT.buy, sentence: `"${first.name}" picked it on today's board.`, ruleName: first.name, record: first.record, also: [...others, ...ruleAlso] };
+  }
+  if (!rule) return { reading: "none", word: READING_WORDS.none, light: READING_LIGHT.none, sentence: "Too few daily closes to read the indicator rule (it needs 210 and 3 months of SPY), and no tested rule picked it today.", ruleName: INDICATOR_RULE_NAME, record: ruleRecord, also: [] };
+  return { reading: rule.reading, word: READING_WORDS[rule.reading], light: READING_LIGHT[rule.reading], sentence: rule.why, ruleName: INDICATOR_RULE_NAME, record: ruleRecord, also: [] };
+}
+
+/** One number to sort a list by signal: buy first (strongest first), then watch, no signal, sell last. */
+export function signalRank(reading: Reading | null | undefined, score = 0): number | null {
+  if (!reading) return null;
+  const s = Math.max(-0.99, Math.min(0.99, Number.isFinite(score) ? score : 0));
+  return reading === "buy" ? 3 + s : reading === "watch" ? 2 + s / 10 : reading === "none" ? 1 : 0 + (1 - s) / 10;
+}
+
+/** The compact form a stored view keeps per market (the list column and the Today strip read it). */
+export type SignalLite = { s: string; n: string; r: Reading; score: number; why: string; rule: string; tested: boolean; close: number; day: string };
