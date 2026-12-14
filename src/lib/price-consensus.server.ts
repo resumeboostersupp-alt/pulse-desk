@@ -10,6 +10,7 @@
 // absent: it is never replaced by another host. Disagreements are written to price_checks (migration 0074), at most
 // one row per market and source every ten minutes.
 import { politeFetch } from "./polite-fetch.ts";
+import { lastClosedSession, sessionCloseMs } from "./nyse-calendar.ts";
 import { checkRows, consolidate, type Consolidated, type PriceClass, type SourcePrint } from "./price-consensus.ts";
 
 const KEEP_MS = 20_000;
@@ -123,7 +124,7 @@ export async function readPriceCheck(id: string, kind: string, deps: PriceCheckD
   if (kept.size > 2000) for (const [k2, v] of kept) if (clock() - v.at > KEEP_MS) kept.delete(k2);
   // Keep disagreements for the audit trail (never throws; no store, no row).
   try {
-    const c: Consolidated = consolidate(prints, cls, clock(), open);
+    const c: Consolidated = consolidate(prints, cls, clock(), open, cls === "stock" && !open ? sessionCloseMs(lastClosedSession(clock(), 0)) : null);
     const rows = checkRows(sym, c).filter((r) => clock() - (logged.get(`${r.market}|${r.source}`) ?? 0) > LOG_EVERY_MS);
     if (rows.length) {
       const sql = deps.sql === undefined ? await (await import("@/lib/db")).getSql() : deps.sql;

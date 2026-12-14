@@ -73,3 +73,30 @@ test("D3: a page's history read has a time budget: asked again once when slow, a
   await new Promise((r) => setTimeout(r, 20));
   assert.equal(k, 1);
 });
+
+import { consolidate } from "./price-consensus.ts";
+import { sessionCloseMs } from "./nyse-calendar.ts";
+
+test("D4 (dataaudit4 M6b): on a closed market the price check chooses the session's close, not an after-hours IEX trade", () => {
+  // The deployed AAPL page, Monday 12-14 06:40Z: big figure 338.65 (Yahoo, the 12-11 close) with "Price check: Alpaca
+  // (IEX), agrees with 1 other" whose hover said Alpaca's 339.27 (a 17:38 ET IEX trade) was the print shown.
+  assert.equal(sessionCloseMs("2026-12-11"), Date.parse("2026-12-11T21:00:00Z"));
+  assert.equal(sessionCloseMs("2026-07-02"), Date.parse("2026-07-02T20:00:00Z"));
+  assert.equal(sessionCloseMs("2026-11-27"), Date.parse("2026-11-27T18:00:00Z"), "the day after Thanksgiving closes at 13:00");
+  assert.equal(sessionCloseMs("2026-12-12"), null);
+  const now = Date.parse("2026-12-14T06:40:00Z");
+  const prints = [
+    { source: "Alpaca (IEX)", price: 339.27, asOf: 1797023935888, readAt: now },
+    { source: "Yahoo", price: 338.65, asOf: 1797022801000, readAt: now },
+  ];
+  const c = consolidate(prints, "stock", now, false, sessionCloseMs("2026-12-11"));
+  assert.equal(c.source, "Yahoo");
+  assert.equal(c.price, 338.65);
+  assert.equal(c.prints.find((p) => p.source === "Alpaca (IEX)")?.verdict, "after hours");
+  assert.match(c.why, /after the close/);
+  // Only an after-hours print: it stands (nothing else to show), said so.
+  const only = consolidate([prints[0]], "stock", now, false, sessionCloseMs("2026-12-11"));
+  assert.equal(only.source, "Alpaca (IEX)");
+  // Without the close time (older callers) nothing changes.
+  assert.equal(consolidate(prints, "stock", now, false).source, "Alpaca (IEX)");
+});

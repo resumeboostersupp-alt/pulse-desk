@@ -167,6 +167,21 @@ export function newYorkNow(ms: number): { day: string; minute: number } {
   return { day: `${parts.year}-${parts.month}-${parts.day}`, minute: (Number(parts.hour) % 24) * 60 + Number(parts.minute) };
 }
 
+/**
+ * The moment (ms) a session's regular trading closes: 16:00 New York time, 13:00 on a half day, daylight saving
+ * included. Null for a day with no session (dataaudit5 D4).
+ */
+export function sessionCloseMs(day: string): number | null {
+  const minute = closeMinuteOf(day);
+  if (minute == null) return null;
+  for (const offsetHours of [5, 4]) {
+    const t = Date.parse(`${day}T00:00:00Z`) + (minute + offsetHours * 60) * 60_000;
+    const ny = newYorkNow(t);
+    if (ny.day === day && ny.minute === minute) return t;
+  }
+  return null;
+}
+
 /** Whether the regular session (9:30 to 16:00, or 13:00 on a half day) is under way at this moment. */
 export function isMarketOpen(ms: number): boolean {
   const { day, minute } = newYorkNow(ms);
