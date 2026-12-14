@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Swing setups: the tightest Bollinger bands",
+    changes: [
+      { kind: "feature", text: "Swing setups has a new sub-tab, Tightest bands: the stocks whose Bollinger bands are narrowest against their own past year, so their prices have been unusually quiet. Each row shows the band width, how it ranks against the stock's last 250 trading days, how many days in a row it has been in its narrowest 20%, where the close sits in the band and the 20-day average volume. Filters for price and sector; on a phone three columns, with More columns for the rest." },
+      { kind: "model", text: "The list is descriptive, not a buy signal. Quiet spells often end in a bigger move, but the band does not say which way, and the site's tests already found no edge in where the price sits in its band (2026-12-06-indicator-direction-baselines) or in the tight-range breakout (2026-12-08-swing-setups-history). The list is built from stored closes after each nightly scan; no outside site is asked." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Data audit 3: futures day changes, Treasury yields in basis points, Kalshi fees by series, and a standing accuracy check",
     changes: [
       { kind: "fix", text: "A future's change after its session settled (evenings and weekends) was measured from the wrong close: the feed gives the same session's last trade as the previous close, so cotton showed -0.17% for a day it rose 1%. The change is now measured from the stored daily closes, from the session before the one the price is from." },

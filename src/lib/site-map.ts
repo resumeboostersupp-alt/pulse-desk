@@ -1779,6 +1779,15 @@ export const SITE_MAP: Readonly<Record<string, readonly SiteSection[]>> = {
    "shows": "One ranking from five engines (One part of a model that looks for one kind of pattern.) (trend, momentum, reve"
   },
   {
+   "text": "Tightest Bollinger bands",
+   "level": 2,
+   "shows": "Stocks whose price bands are narrowest against their own past year."
+  },
+  {
+   "text": "How this list is worked out",
+   "level": 0
+  },
+  {
    "text": "How the ranking has done",
    "level": 2,
    "shows": "The combined model's after-cost record on history (###-sw#-ensemble-history); its forward record (#-"

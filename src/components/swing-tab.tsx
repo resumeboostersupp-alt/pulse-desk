@@ -16,6 +16,7 @@ import { TestLink, TickerLink } from "@/components/ui/site-link";
 import { fmtPrice, fmtSigned, fmtSignedPct } from "@/components/ui/format";
 import { loadSwing, loadSwingFor, type SwingAnswer } from "@/lib/swing.functions";
 import { RiskFold, Swing2Families, Swing2Record, Swing2Top, Swing2Track } from "@/components/swing2-panel";
+import { BbSqueeze } from "@/components/bb-squeeze";
 import { ENSEMBLE_FORWARD_ID, ENSEMBLE_ID } from "@/lib/swing2";
 import { linesOf, narrowNote } from "@/lib/swing2-lines";
 import type { SwingFor } from "@/lib/swing.server";
@@ -484,6 +485,11 @@ export function SwingTab() {
         <CopyNote at={copyAt} failed={failed} />
         {value?.unavailable && <p className="mt-2 text-sm text-down">{value.unavailable}</p>}
       </section>
+      </View>
+
+      {/* bbsqueeze (2026-12-14): the stocks with the tightest Bollinger bands against their own past year. Descriptive. */}
+      <View k="bands">
+      <BbSqueeze />
       </View>
 
       <View k="record">
