@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Data check, part 2: search, the screener's company figures, and every button pressed",
+    changes: [
+      { kind: "fix", text: "Search: typing \"nfl\" and pressing Enter opened Netflix (NFLX) instead of the NFL page. A page or section whose name is exactly what was typed now leads tickers that only start with it; a ticker typed in full (AAPL) still leads." },
+      { kind: "fix", text: "Screener: Company cash and Short sellers were a dash on about half the rows (160 and 132 of the 300 shown on Unusual moves), because the figures were asked for the first 300 stocks A to Z while the table shows the 300 biggest moves. They are now asked for the rows on screen, kept as they come, and a row with none says why (\"no company figures stored\", \"no cash figure for the quarter before to compare\", \"not in the FINRA short-interest file read\")." },
+      { kind: "feature", text: "More empty cells say why: the forward-test scoreboard (\"no count read onto this board\", \"its rule names no count\", \"no date in its rule\"), the Explosive board (\"not charted\" for gap and volume off the chart shortlist), the after-hours table (\"no earnings or halt on file\", \"no IEX read\"), strategic minerals (\"none\" for no government stake, \"no share count stored\") and bet cards (\"no mark a week ago\")." },
+      { kind: "data", text: "Every control was pressed on the live site: all 236 sub-tabs on 53 pages, a sort, a filter, a drawer, back and forward on each, plus search, the / key, Glossary, the health and daily-check pills, density, refresh, the watchlist star, Share and More columns / Show all. Search was the one failure (fixed above). The live check now also reads each page's layout at phone and computer widths: a page that scrolls sideways or text drawn over other text is reported." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Data check: currency pages, the squeeze watch, the calls record, and words where a figure is empty",
     changes: [
       { kind: "fix", text: "A currency page opened by its Yahoo name (EURUSD=X, or the short link /s/EURUSD=X) showed no chart and a dash for its 52-week high and low, its distance from the 20-, 50- and 200-day averages and its typical daily swing: the history was asked for as \"EURUSD=X=X\", which does not exist. It is asked for once now, on the daily and the one-day chart." },
