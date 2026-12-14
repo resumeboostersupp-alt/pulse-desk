@@ -69,6 +69,7 @@ test("dead-man ages: amber for what was never written, green once it is", async 
   for (const key of ["daily-health", "source-watch", "feed-monitors", "data-quality", "saved-copy:under-10", "saved-copy:explosive", "marketstack-state"]) {
     await db.sql`insert into kv (key, value, at) values (${key}, '{}'::jsonb, now()) on conflict (key) do update set at = now()`;
   }
+  await db.sql`insert into sent_runs (run_id, model, pairs, scored) values ('t1', 'm', 1, 1) on conflict do nothing`;
   const after = deadManChecks({ ...(await deadManAges(db.sql)), "macro-snapshot-age": 2 });
   assert.equal(deadManLevel(after), "green", JSON.stringify(after.filter((c) => !c.ok)));
 });
@@ -85,7 +86,7 @@ test("the Data status view: every dataset, the dead-man checks, both budget syst
   assert.equal(v.rows.length, DATASETS.length);
   assert.match(v.sentence, /datasets: /);
   assert.ok(v.rows.find((r) => r.id === "screen-days")?.coverage?.startsWith("3 of 3"));
-  assert.equal(v.deadMen.length, 9);
+  assert.equal(v.deadMen.length, 10);
   assert.ok(v.budgets.some((b) => b.id === "marketstack" && b.enforced) && v.budgets.some((b) => b.id === "alpaca"));
   assert.ok(v.unused.some((u) => u.name === "Marketstack 15-year histories"));
 });

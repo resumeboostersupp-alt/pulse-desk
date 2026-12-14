@@ -24,6 +24,8 @@ export const DEAD_MEN: readonly DeadMan[] = [
   // The macro snapshot is taken off the host by a weekday GitHub job (FRED refuses the host), so four days covers a weekend.
   { id: "macro-snapshot-age", name: "The macro snapshot", limitHours: 96, missed: "the weekday GitHub job has not refreshed it; the copy is used when FRED refuses the host" },
   { id: "data-status-age", name: "The data-status check", limitHours: 3, missed: "the collector's data-status step has not run" },
+  // sentiment4: the bet stance scoring job runs hourly (sentiment-score.yml); its newest run in sent_runs.
+  { id: "bet-stance-age", name: "The bet stance scoring", limitHours: 6, missed: "the hourly GitHub job has not stored scores, so new stories have no model read and moods are not refreshed" },
 ];
 
 /** Every dead-man check from the ages found (hours; null when nothing is stored). */
