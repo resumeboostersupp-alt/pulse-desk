@@ -8,7 +8,7 @@ import { Plain } from "@/components/plain/plain";
 import { Terms } from "@/components/plain/term";
 import { plainCrossGap } from "@/lib/plain/say";
 import { agoWords } from "@/lib/plain/dates";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadValueBoard, type Failed } from "@/lib/bet-value.functions";
 import type { ValueBoard } from "@/lib/bet-value.server";
@@ -28,7 +28,7 @@ import { STANCE_MEASURED } from "@/lib/bet-media/stance";
 import { READING_STALE_HOURS } from "@/lib/bet-media/read";
 import { RowList } from "@/components/ui/detail-drawer";
 import { View, usePageView } from "@/components/ui/page-views";
-import { BetFacts, BetMove } from "@/components/ui/bet-card-line";
+import { BetFacts, BetMoodChip, BetMove } from "@/components/ui/bet-card-line";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket", both: "Both exchanges" };
 const isFailed = (x: unknown): x is Failed => x != null && typeof x === "object" && typeof (x as Failed).failed === "string";
@@ -373,6 +373,7 @@ function EventLine({ card, reading, row, showVenue }: { card: EventCard; reading
               {card.money.length > 0 && <span className="shrink-0 rounded-full border border-up/50 px-1.5 text-[11px] font-medium text-up" title="A set of bets on this event paid more than it cost at the last check; open the card for the figures."><span aria-hidden="true">● </span>money on the table</span>}
               {card.site.state === "pick" && <span className="shrink-0 rounded-full border border-up/50 px-1.5 text-[11px] font-medium text-up" title="A registered test passed for this kind of question; open the card for the pick and its test.">site pick</span>}
               {reading && <CoverageChip media={reading.media} />}
+              {reading?.media.mood ? <BetMoodChip mood={{ word: reading.media.mood.word, n: reading.media.mood.n, label: reading.media.mood.label }} /> : null}
               {reading && <span className="hidden shrink-0 min-[1700px]:inline"><ReadingChip reading={reading} /></span>}
             </>
           }
@@ -444,7 +445,7 @@ function OpportunityList({ kind, items }: { kind: Opportunity["kind"]; items: Op
  * The decision page: today's opportunities and one card per event. Reads the database only; a page view never asks
  * either exchange anything.
  */
-export function BetValuePage({ venue, onOpenTests }: { venue: "kalshi" | "polymarket" | "both"; onOpenTests?: () => void }) {
+export function BetValuePage({ venue, onOpenTests, eventsExtra }: { venue: "kalshi" | "polymarket" | "both"; onOpenTests?: () => void; /** bets4: drawn at the foot of the Events sub-tab (the Bets tab's coverage mood board), so it mounts with it. */ eventsExtra?: ReactNode }) {
   const read = useServerFn(loadValueBoard);
   const [subject, setSubject] = useState("");
   const [offset, setOffset] = useState(0);
@@ -492,7 +493,7 @@ export function BetValuePage({ venue, onOpenTests }: { venue: "kalshi" | "polyma
   const { all: longView } = usePageView();
   return (
     <div className="space-y-4">
-      <View k="opportunities">
+      <View k="opportunities" lazy>
       <Panel tone="accent" label="Today's opportunities">
         <PanelHeader tone="accent" eyebrow={`${name} · stored list ${board ? et(board.asOf) : "…"}`} title="Today's opportunities">
           Where there may be value right now, from the stored list and the site's own record. Money that locks in comes first; the rest is context. Nothing here is a tested edge unless it says so, and nothing here places an order.
@@ -532,7 +533,7 @@ export function BetValuePage({ venue, onOpenTests }: { venue: "kalshi" | "polyma
       </Panel>
       </View>
 
-      <View k="events">
+      <View k="events" defer>
       <Panel label="Every event, one card each">
         <PanelHeader eyebrow={`${name} · ${board ? `${board.total.toLocaleString("en-US")} open events` : "…"}`} title="Every event, one card each">
           Each card gives the market's pick and what it costs after the fee, how sides priced like it have settled in our own record, and the site's pick only where a registered test passed after fees. {board && !board.anyPick ? "Today no test has, so no card names a site pick." : ""}
@@ -653,6 +654,7 @@ export function BetValuePage({ venue, onOpenTests }: { venue: "kalshi" | "polyma
           </div>
         )}
       </Panel>
+      {eventsExtra}
       </View>
     </div>
   );

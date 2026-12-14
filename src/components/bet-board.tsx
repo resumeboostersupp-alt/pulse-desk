@@ -22,9 +22,9 @@ import { Fold } from "@/components/ui/fold";
 import { Status } from "@/components/ui/status";
 import { closesText } from "@/components/ui/bet-format";
 import { fmtSigned } from "@/components/ui/format";
-import { BetFacts, BetMove } from "@/components/ui/bet-card-line";
+import { BetFacts, BetMoodChip, BetMove } from "@/components/ui/bet-card-line";
 import { KpiRow } from "@/components/ui/kpi-row";
-import { MOOD_TEST_ID, betKpis, liquidityWords, moodChip } from "@/lib/bet-card";
+import { betKpis, liquidityWords } from "@/lib/bet-card";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket", both: "Both exchanges" };
 const isFailed = (x: unknown): x is Failed => x != null && typeof x === "object" && typeof (x as Failed).failed === "string";
@@ -312,19 +312,6 @@ function LiquidityChip({ row }: { row: BoardRowOut }) {
   );
 }
 
-const MOOD_TONE = { up: "border-up/40 text-up", down: "border-down/40 text-down", flat: "border-border text-muted" } as const;
-
-/** bets4: the event's stored coverage mood (sentiment4) as a chip with its untested status; nothing without a lean. */
-function MoodChip({ row }: { row: BoardRowOut }) {
-  const m = moodChip(row.mood, MOOD_TEST_ID);
-  if (!m) return null;
-  return (
-    <span className={`rounded-full border px-1.5 text-[11px] ${MOOD_TONE[m.tone]}`} title={m.title}>
-      {m.text} · <span className="uppercase tracking-wide">not tested</span>
-    </span>
-  );
-}
-
 /** One market on one line; pressing it opens the detail in place. */
 function MarketLine({ row, open, onToggle, extra }: { row: BoardRowOut; open: boolean; onToggle: () => void; extra?: ReactNode }) {
   return (
@@ -346,7 +333,7 @@ function MarketLine({ row, open, onToggle, extra }: { row: BoardRowOut; open: bo
             lead={<>{extra ? <>{extra} · </> : null}<span className="font-mono">{cents(row.bid)}/{cents(row.ask)}</span> · <LiquidityChip row={row} /></>}
             extra={
               <>
-                <MoodChip row={row} />
+                <BetMoodChip mood={row.mood} />
                 {row.openInterest != null && row.venue === "kalshi" ? <span>· {count(row.openInterest)} open</span> : null}
                 {row.other ? <span>· gap after fees <span className="font-mono">{row.other.afterFees == null ? "–" : fmtSigned(row.other.afterFees * 100, 1, "¢")}</span></span> : null}
               </>
@@ -592,7 +579,7 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
         <div className={`space-y-3 px-3 py-3 sm:px-5 ${busy ? "opacity-70" : ""}`}>
           {venue !== "both" && (
             // The tab's figure row (uiux5/uiux6 KPI rows; betsnext2): from this board, no request of its own.
-            <KpiRow label={`${name} at a glance`} at={board.asOf} every="30 min" items={betKpis(board).map((k) => ({ key: k.key, label: k.label, value: k.value, sub: k.sub, title: k.title }))} />
+            <KpiRow label={`${name} at a glance`} at={board.asOf} every="30 min" items={betKpis({ ...board, read: board.read, capped: board.capped }).map((k) => ({ key: k.key, label: k.label, value: k.value, sub: k.sub, title: k.title }))} />
           )}
           {venue !== "both" && (
             // The shared answer line: a bet has no up or down, and the badge follows the picking tests listed below.

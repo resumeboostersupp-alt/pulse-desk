@@ -1,7 +1,7 @@
 // One card layout for every bet row (betsnext2, betsread2 item 3): the facts line and the day's move, drawn the same way
 // on the question list, the market board and the event list, on both exchanges. Words from src/lib/bet-card.ts.
 import type { ReactNode } from "react";
-import { freshWords, moveWords, stateWords, volumeWords } from "@/lib/bet-card";
+import { MOOD_TEST_ID, freshWords, moodChip, moveWords, stateWords, volumeWords, type MoodChipIn } from "@/lib/bet-card";
 import { closesText } from "@/components/ui/bet-format";
 import { gameWhenText } from "@/lib/plain/say-b";
 
@@ -67,6 +67,22 @@ export function BetFacts({ venue, eventKey, closesAt, volumeDay, price, dollarsD
         </span>
       ) : null}
       {extra}
+    </span>
+  );
+}
+
+const MOOD_TONE = { up: "border-up/40 text-up", down: "border-down/40 text-down", flat: "border-border text-muted" } as const;
+
+/**
+ * bets4: the event's stored coverage mood (sentiment4) as a chip with its untested status, the same on the board, the
+ * question list and the event list. Nothing when there is no lean to report.
+ */
+export function BetMoodChip({ mood }: { mood: MoodChipIn | null | undefined }) {
+  const m = moodChip(mood, MOOD_TEST_ID);
+  if (!m) return null;
+  return (
+    <span className={`shrink-0 rounded-full border px-1.5 text-[11px] ${MOOD_TONE[m.tone]}`} title={m.title}>
+      {m.text} · <span className="uppercase tracking-wide">not tested</span>
     </span>
   );
 }

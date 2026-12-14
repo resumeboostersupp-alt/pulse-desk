@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { nyTime } from "@/lib/feed-freshness";
 import { useServerFn } from "@tanstack/react-start";
 import { leaderOf, listLine, shutLast } from "@/lib/bets";
 import { loadBetGaps, loadBetRecord, loadLiveQuotes, loadQuestions, type QuestionsResult } from "@/lib/bets.functions";
 import { BetDetailPanel } from "@/components/bet-detail";
-import { BetFacts, BetMove } from "@/components/ui/bet-card-line";
+import { BetFacts, BetMoodChip, BetMove } from "@/components/ui/bet-card-line";
 import { betsBacktest } from "@/lib/bets-backtest";
 import { betTrend } from "@/lib/bet-trend-results";
 import { BetForecastTests } from "@/components/bet-forecast-tests";
@@ -24,7 +24,7 @@ import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Chance } from "@/components/ui/chance";
 import { Status } from "@/components/ui/status";
 import { Fold } from "@/components/ui/fold";
-import { View, ViewBar, openPanel } from "@/components/ui/page-views";
+import { View, ViewBar, openPanel, useViewLive } from "@/components/ui/page-views";
 import { chancePct, moveBesideLive, storedWhen } from "@/components/ui/bet-format";
 import { WrongRecord } from "@/components/bet-accuracy";
 import { LiveQuote } from "@/components/ui/live-quote";
@@ -83,6 +83,7 @@ function Question({ row, rank, open, onToggle, watched, onWatch, showVenue = tru
               extra={
                 <>
                   {typeof row.volume === "number" && Number.isFinite(row.volume) && row.volume > 0 ? <span>· {amount(row.venue, row.volume)} since it opened</span> : null}
+                  <BetMoodChip mood={row.mood} />
                   {shut ? <span className="rounded bg-surface-2 px-1 text-xs text-fg/80" title="The exchange answered the live check and said this outcome is not trading now: a game paused in play, or a market closed before the stored list was re-read. It is moved to the end of the page until it trades again or leaves the list.">not trading on {VENUE[row.venue] ?? "the exchange"} just now</span> : stored ? <span className="rounded bg-surface-2 px-1 text-xs text-muted" title="The exchange did not give a live price for this question just now">stored price</span> : null}
                 </>
               }
@@ -133,7 +134,7 @@ function Question({ row, rank, open, onToggle, watched, onWatch, showVenue = tru
  * for a field of candidates is the front-runner and for a single yes-or-no
  * bet is whichever side the price favors.
  */
-export function BetsPage({ only, onOpenTests }: { only?: "kalshi" | "polymarket"; /** Takes the reader to the Tests tab, from the strategy view. */ onOpenTests?: () => void }) {
+export function BetsPage({ only, onOpenTests, eventsExtra, recordExtra }: { only?: "kalshi" | "polymarket"; /** Takes the reader to the Tests tab, from the strategy view. */ onOpenTests?: () => void; /** bets4: parts the desk adds to a sub-tab, mounted with it (the coverage mood board under Events, Polymarket's history under Record). */ eventsExtra?: ReactNode; recordExtra?: ReactNode }) {
   const fetchQuestions = useServerFn(loadQuestions);
   const fetchRecord = useServerFn(loadBetRecord);
   const [q, setQ] = useState("");
@@ -197,6 +198,9 @@ export function BetsPage({ only, onOpenTests }: { only?: "kalshi" | "polymarket"
   const [liveRows, setLiveRows] = useState<Set<string> | null>(null);
   /** How many questions on this page the live price showed to be all but settled, and so set aside. */
   const [setAside, setSetAside] = useState(0);
+  // bets4 (live check: 33-35k words and 4-10 s data settle on every bet tab): the exchanges' live prices are asked only
+  // once the question list is on screen (its sub-tab, or opened on Everything); until then the stored price stands.
+  const questionsLive = useViewLive("questions", true);
   const fetchGaps = useServerFn(loadBetGaps);
   const [gapsOpen, setGapsOpen] = useState(false);
   const [gaps, setGaps] = useState<BetGaps | null | undefined>(undefined);
@@ -287,6 +291,7 @@ export function BetsPage({ only, onOpenTests }: { only?: "kalshi" | "polymarket"
         const ids = { kalshi: [] as string[], polymarket: [] as string[] };
         for (const row of page.rows) for (const o of row.top) (row.venue === "polymarket" ? ids.polymarket : ids.kalshi).push(o.id);
         if (!ids.kalshi.length && !ids.polymarket.length) return;
+        if (!questionsLive) return;
         const now = await fetchLive({ data: ids }).catch(() => null);
         if (!live) return;
         if (!now) {
@@ -309,7 +314,7 @@ export function BetsPage({ only, onOpenTests }: { only?: "kalshi" | "polymarket"
       live = false;
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fetchQuestions, fetchLive, q, venue, category, sort, offset, floor, minSure, decided, tick, watchKeys, attempt]);
+  }, [fetchQuestions, fetchLive, q, venue, category, sort, offset, floor, minSure, decided, tick, watchKeys, attempt, questionsLive]);
 
   const reset = <T,>(set: (value: T) => void) => (value: T) => {
     set(value);
@@ -420,19 +425,19 @@ export function BetsPage({ only, onOpenTests }: { only?: "kalshi" | "polymarket"
       {/* The decision page leads (betsvalue 2026-12-08): today's opportunities and one card per event with the market's pick,
          our record at that price and the site's pick only where a test passed (bet-value.tsx). */}
       <ViewBar />
-      <BetValuePage venue={only ?? "both"} onOpenTests={onOpenTests} />
+      <BetValuePage venue={only ?? "both"} onOpenTests={onOpenTests} eventsExtra={eventsExtra} />
 
       {/* Folded research (betsmodel 2026-12-08): outside references against the price, untested until their registered tests pass (bet-mismatch.tsx). */}
-      <View k="mismatches"><BetMismatch venue={only ?? "both"} /></View>
+      <View k="mismatches" defer><BetMismatch venue={only ?? "both"} /></View>
 
       {/* Then each exchange's markets one per contract: movers, new, closing, most traded, subjects and filters (bet-board.tsx). */}
-      <View k="markets" className="space-y-4">
+      <View k="markets" className="space-y-4" defer>
       <MarketBoard venue={only ?? "both"} />
 
       <BetPicks only={only} />
       </View>
 
-      <View k="questions">
+      <View k="questions" defer>
       <Panel label="Every open question">
         <div className="border-b border-border px-4 pt-3 sm:px-5">
           <h2 className="text-lg font-semibold tracking-tight">Every open question</h2>
@@ -611,7 +616,7 @@ export function BetsPage({ only, onOpenTests }: { only?: "kalshi" | "polymarket"
       </Panel>
       </View>
 
-      <View k="record" className="space-y-4">
+      <View k="record" className="space-y-4" defer>
       <BetsStrategy venue={only} onOpenTests={onOpenTests} />
 
       <Panel id="bet-extras" label="Is the market wrong?">
@@ -749,6 +754,7 @@ export function BetsPage({ only, onOpenTests }: { only?: "kalshi" | "polymarket"
         </div>
       </Panel>
       {only ? <BetsStatus venue={only} /> : (<><BetsStatus venue="kalshi" /><BetsStatus venue="polymarket" /></>)}
+      {recordExtra}
       </View>
     </div>
   );

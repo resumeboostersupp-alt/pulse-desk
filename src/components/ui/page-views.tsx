@@ -45,8 +45,12 @@ type Ctx = {
   setActive: (key: string) => void;
   /** The page says whether its default sub-tab has anything today (tabs1: see DefaultIsEmpty). */
   defaultEmpty: (empty: boolean) => void;
+  /** bets4: the deferred parts (View `defer`) the reader has opened on Everything this visit of the tab. */
+  opened: ReadonlySet<string>;
+  openDeferred: (key: string) => void;
 };
-const none: Ctx = { tab: null, views: [], active: ALL_VIEW, all: true, setActive: () => {}, defaultEmpty: () => {} };
+const NO_KEYS: ReadonlySet<string> = new Set();
+const none: Ctx = { tab: null, views: [], active: ALL_VIEW, all: true, setActive: () => {}, defaultEmpty: () => {}, opened: NO_KEYS, openDeferred: () => {} };
 const ViewCtx = createContext<Ctx>(none);
 
 /** The open sub-tab of the page (outside a provider: Everything, so every part draws in full). */
@@ -128,6 +132,7 @@ export function PageViewsProvider({ tab, children, onChange }: { tab: Tab; child
   }, [tab]);
   const activeRef = useRef(active);
   activeRef.current = active;
+  const openDeferredRef = useRef<(key: string) => void>(() => {});
   // Back and forward re-read the address.
   useEffect(() => {
     if (!def) return;
@@ -147,6 +152,8 @@ export function PageViewsProvider({ tab, children, onChange }: { tab: Tab; child
     const onPanel = (e: Event) => {
       const key = (e as CustomEvent<string>).detail;
       if (typeof key === "string" && keys.includes(key) && activeRef.current !== ALL_VIEW && key !== activeRef.current) write(key, false);
+      // bets4: on Everything, a part held back behind its "Show …" button opens in place.
+      else if (typeof key === "string" && keys.includes(key) && activeRef.current === ALL_VIEW) openDeferredRef.current(key);
     };
     let asked = 0;
     let askedFor = "";
@@ -235,7 +242,15 @@ export function PageViewsProvider({ tab, children, onChange }: { tab: Tab; child
     },
     [tab],
   );
-  const value = useMemo<Ctx>(() => ({ tab, views, active, all: active === ALL_VIEW, setActive, defaultEmpty }), [tab, views, active, setActive, defaultEmpty]);
+  // bets4: parts opened on Everything, per tab (a tab change starts with none open).
+  const [openedState, setOpened] = useState<{ tab: Tab; keys: ReadonlySet<string> }>({ tab, keys: NO_KEYS });
+  const opened = openedState.tab === tab ? openedState.keys : NO_KEYS;
+  const openDeferred = useCallback(
+    (key: string) => setOpened((o) => (o.tab === tab && o.keys.has(key) ? o : { tab, keys: new Set([...(o.tab === tab ? o.keys : []), key]) })),
+    [tab],
+  );
+  openDeferredRef.current = openDeferred;
+  const value = useMemo<Ctx>(() => ({ tab, views, active, all: active === ALL_VIEW, setActive, defaultEmpty, opened, openDeferred }), [tab, views, active, setActive, defaultEmpty, opened, openDeferred]);
   return <ViewCtx.Provider value={value}>{children}</ViewCtx.Provider>;
 }
 
@@ -340,28 +355,69 @@ export function DefaultIsEmpty({ tab: of, empty }: { /** The page saying it: a p
   return null;
 }
 
-export function View({ k, children, className = "", lazy = false }: { k: string; children: ReactNode; className?: string; /** Mount only once first shown (a heavy part nobody may open). */ lazy?: boolean }) {
-  const { views, active } = usePageView();
+export function View({ k, children, className = "", lazy = false, defer = false }: {
+  k: string;
+  children: ReactNode;
+  className?: string;
+  /** Mount only once first shown (a heavy part nobody may open). */
+  lazy?: boolean;
+  /**
+   * bets4: lazy, and on Everything drawn as a one-line "Show …" button until the reader opens it (or a search or link
+   * asks for something inside it), so the long view's first render stays light. Its own sub-tab draws it at once.
+   */
+  defer?: boolean;
+}) {
+  const { views, active, opened, openDeferred } = usePageView();
   const keys = k.split(" ");
+  const onAll = active === ALL_VIEW && views.length > 0;
   const shown = !views.length || active === ALL_VIEW || keys.includes(active);
-  const seen = useRef(shown);
-  if (shown) seen.current = true;
+  const held = defer && onAll && !opened.has(keys[0]);
+  const seen = useRef(shown && !held);
+  if (shown && !held) seen.current = true;
+  const isLazy = lazy || defer;
   // A search or an old link that names something inside a part not yet mounted mounts it.
   const [, force] = useState(0);
   useEffect(() => {
-    if (!lazy || seen.current) return;
+    if (!isLazy || seen.current) return;
     const onWant = () => {
       seen.current = true;
       force((n) => n + 1);
     };
     window.addEventListener(WANT_EVENT, onWant, { once: true });
     return () => window.removeEventListener(WANT_EVENT, onWant);
-  }, [lazy]);
+  }, [isLazy]);
+  if (isLazy && !seen.current && held && shown) {
+    const def = views.find((v) => v.key === keys[0]);
+    return (
+      <div data-view={keys[0]} data-panel={keys[0]} data-deferred="" className={className}>
+        <button type="button" onClick={() => openDeferred(keys[0])} className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-dashed border-border px-4 py-2 text-left text-sm hover:bg-surface-2">
+          <span className="min-w-0">
+            <span className="font-medium text-fg">Show {def?.label ?? keys[0]}</span>
+            {def?.hint ? <span className="block text-xs text-muted">{def.hint}</span> : null}
+          </span>
+          <span aria-hidden="true" className="text-primary">↓</span>
+        </button>
+      </div>
+    );
+  }
   return (
     <div data-view={keys[0]} data-panel={keys[0]} hidden={!shown} className={className}>
-      {lazy && !seen.current ? null : children}
+      {isLazy && !seen.current ? null : children}
     </div>
   );
+}
+
+/**
+ * bets4: whether a sub-tab's part is (or has been) on screen: its own sub-tab is open, the page has no sub-tabs, or on
+ * Everything the part is not held back (`deferred` false) or the reader opened it. Sticky: once true it stays true, so a
+ * page can start a slow read (the live exchange prices) only for a part someone looks at.
+ */
+export function useViewLive(k: string, deferred = false): boolean {
+  const { views, active, opened } = usePageView();
+  const now = !views.length || active === k || (active === ALL_VIEW && (!deferred || opened.has(k)));
+  const was = useRef(now);
+  if (now) was.current = true;
+  return was.current;
 }
 
 /**

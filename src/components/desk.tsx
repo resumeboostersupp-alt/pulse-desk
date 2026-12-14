@@ -2055,21 +2055,12 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
         ) : tab === "sources" ? (
           <SourcesPage />
         ) : tab === "bets" ? (
-          <>
-            <BetsPage onOpenTests={() => go("report")} />
-            <div className="mt-4">
-              <Suspense fallback={<PartLoading name="Coverage mood across bets" rows={6} />}><BetMoodBoard /></Suspense>
-            </div>
-          </>
+          // bets4: the coverage mood board belongs to the Events sub-tab and mounts with it (live check page weight).
+          <BetsPage onOpenTests={() => go("report")} eventsExtra={<div className="mt-4"><Suspense fallback={<PartLoading name="Coverage mood across bets" rows={6} />}><BetMoodBoard /></Suspense></div>} />
         ) : tab === "kalshi" ? (
           <BetsPage key="kalshi" only="kalshi" onOpenTests={() => go("report")} />
         ) : tab === "polymarket" ? (
-          <>
-            <BetsPage key="polymarket" only="polymarket" onOpenTests={() => go("report")} />
-            <View k="record" className="mt-4">
-              <PolymarketHistory />
-            </View>
-          </>
+          <BetsPage key="polymarket" only="polymarket" onOpenTests={() => go("report")} recordExtra={<div className="mt-4"><PolymarketHistory /></div>} />
         ) : tab === "works" ? (
           <WorksPage now={portfolio} onOpen={(pick) => openMarket({ id: pick.symbol, symbol: pick.symbol, name: pick.name, kind: "equity", price: 0, change: 0 })} />
         ) : tab === "catalysts" ? (

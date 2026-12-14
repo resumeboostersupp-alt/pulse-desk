@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Bets, Kalshi and Polymarket open faster, and the news mood shows on every list",
+    changes: [
+      { kind: "fix", text: "Bets, Kalshi and Polymarket: each sub-tab now builds only its own part when you open it, instead of every part at once behind the scenes, and Everything opens with Today's opportunities and a one-line \"Show …\" button for each other part (a search or a link into a part still opens it). The live check found these pages at 33,000 to 35,000 words and up to 85,000 px tall on a phone, taking 4 to 10 seconds to settle. The exchanges' live prices for Every question are now asked only once that list is on screen." },
+      { kind: "feature", text: "Bets, Kalshi and Polymarket: the news mood chip (\"news leans Yes · 7 stories · not tested\") now shows on Every question and on the Events list too, not only on the market board. On Bets, the coverage mood board sits under Events; on Polymarket, its price history sits under Record and proof." },
+      { kind: "feature", text: "Kalshi and Polymarket figure row: when the board's read of the stored list reaches its cap, the Open markets figure says so, so a capped count is not read as the whole exchange." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Kalshi and Polymarket boards: how easy each price is to trade, the news mood per bet, fresher prices and settling",
     changes: [
       { kind: "feature", text: "Kalshi, Polymarket and Both boards: every market row now says how easy its price is to trade at: the spread (and after fees where it is known), the money resting at the best bid and ask on wider screens, and a plain depth word. Deep means a spread of 2¢ or less with $1,000 or more resting on each side; thin means one side missing, a spread over 5¢, or under $100 resting on either side; fair is between. Hover it for the rule. Context only: it does not say which side is right." },

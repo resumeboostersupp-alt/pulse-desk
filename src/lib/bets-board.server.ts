@@ -359,6 +359,31 @@ export function moodMap(sql: Sql, now = Date.now()): Promise<Map<string, MoodChi
   return p;
 }
 
+/**
+ * bets4: the coverage mood of each question on a page of the question list, from the same five-minute mood map as the
+ * board. A field question's key names its event (e:EVENT); a single bet's (b:ID) event is read in one small query for
+ * the page's rows. Edits the rows in place; a failed read leaves them without a mood.
+ */
+export async function attachQuestionMoods(sql: Sql, rows: Array<{ venue: string; key: string; mood?: MoodChipIn | null }>, now = Date.now()): Promise<void> {
+  if (!rows.length) return;
+  try {
+    const moods = await moodMap(sql, now);
+    if (!moods.size) return;
+    const singles = rows.filter((r) => r.key.startsWith("b:"));
+    const eventOf = new Map<string, string>();
+    if (singles.length) {
+      const got = (await sql.query(`select b.venue, b.id, b.event_id from bets b join unnest($1::text[], $2::text[]) as k(venue, id) on b.venue = k.venue and b.id = k.id`, [singles.map((r) => r.venue), singles.map((r) => r.key.slice(2))])) as unknown as Array<{ venue: string; id: string; event_id: string }>;
+      for (const g of got) eventOf.set(`${g.venue}|${g.id}`, String(g.event_id));
+    }
+    for (const r of rows) {
+      const ev = r.key.startsWith("e:") ? r.key.slice(2) : eventOf.get(`${r.venue}|${r.key.slice(2)}`);
+      r.mood = ev ? (moods.get(`${r.venue}|${ev}`) ?? null) : null;
+    }
+  } catch {
+    /* rows keep no mood */
+  }
+}
+
 /** The board for one exchange tab: the lead lists, the subjects with counts, one page of a subject and filter, and the tested picks. */
 export async function marketBoard(sql: Sql, q: BoardQuery, now = Date.now()): Promise<MarketBoard> {
   // "both": the Both-exchanges tab. Its rows are the Kalshi side of every question stored on both exchanges by the
