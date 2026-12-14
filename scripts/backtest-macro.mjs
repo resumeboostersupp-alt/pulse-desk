@@ -7,6 +7,7 @@
 // A row counts only when it shows in both halves (see macroVerdict).
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { fredViaSite } from "./fred-via-site.mjs";
 
 const macroPath = new URL("../src/lib/macro.ts", import.meta.url).href;
 const { MACRO_SERIES, MACRO_STATES, MACRO_TARGETS, MACRO_HORIZON, stateOn, macroVerdict } = await import(macroPath);
@@ -28,10 +29,11 @@ async function yahooDaily(symbol) {
   return out.slice(0, -1);
 }
 
+// dataaudit9 F1: through the deployed server's FRED API read (scripts/fred-via-site.mjs), not the refused CSV host.
 async function fred(id) {
-  const res = await fetch(`https://fred.stlouisfed.org/graph/fredgraph.csv?id=${id}`, { headers: { "User-Agent": "PulseDesk/1.0 (research)" }, signal: AbortSignal.timeout(30000) });
-  if (!res.ok) throw new Error(`FRED ${res.status} for ${id}`);
-  return (await res.text()).trim().split(/\r?\n/).slice(1).map((line) => line.split(",")).filter(([, v]) => v && v !== ".").map(([d, v]) => ({ d, v: Number(v) })).filter((p) => Number.isFinite(p.v));
+  const read = await fredViaSite([id], { full: true });
+  if (!read.series[id]?.length) throw new Error(`FRED ${id}: the server's API read did not answer`);
+  return read.series[id];
 }
 
 const series = {};

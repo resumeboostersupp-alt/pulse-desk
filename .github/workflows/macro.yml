@@ -4,7 +4,8 @@ name: Macro snapshot
 # FRED API does not answer. This reads that copy once each weekday morning on the runner and sends it to the site's job
 # route (POST /api/jobs?snapshot=macro), which keeps it in the database (table saved_snapshots) when newer and changed.
 # Until snapdb (2026-12-14) it committed src/lib/macro-snapshot.ts, and every commit redeployed the whole site; that
-# file stays as the fallback when the database does not answer.
+# file stays as the fallback when the database does not answer. The readings come from the deployed server's own FRED
+# API read (/api/jobs?macro=fred, scripts/fred-via-site.mjs); the runner never asks the refused CSV host (dataaudit9 F1).
 on:
   schedule:
     - cron: "40 12 * * 1-5"
