@@ -18,7 +18,7 @@ import { FeedRefused, loadFeed, makeGetter, safeFeed, type FeedDeps, type FeedVi
 import { bookStats, cbUrls, coinOf, lastDayTaker, oiChange, okxUrls, parseCoinbaseBook, parseCoinbaseCandles, parseCoinbaseStats, parseCoinbaseTrades, parseOkxFunding, parseOkxOi, parseOkxTaker, tapeSample, hourClose, TOP_COINS, type BookStats, type TakerBar, type TapeSample } from "./coin-flow.ts";
 import { coinCatalysts, halvingCountdown, type CoinCatalyst } from "./coin-catalysts.ts";
 import { parseSupply, supplyView, coinExtras, type CoinExtra, type SupplyRow, type SupplyView } from "./coin-desk.ts";
-import { FORWARD_ID, KEEP_DAYS, RECORD_KIND, VERSION, HORIZONS, candleWindows, gradeRecord, hourToWrite, scores, tallyHorizon, verdictOf, type FlowRecord, type GradedRow, type HorizonTally, type Verdict } from "./coin-flow-forward.ts";
+import { FORWARD_ID, KEEP_DAYS, RECORD_KIND, VERSION, HORIZONS, beforeJudge, candleWindows, judgeNow, gradeRecord, hourToWrite, scores, tallyHorizon, verdictOf, type FlowRecord, type GradedRow, type HorizonTally, type Verdict } from "./coin-flow-forward.ts";
 import { DERIBIT_API } from "./outside/deribit-vol.ts";
 import { ensureEnvAliases } from "./outside/env-alias.ts";
 
@@ -97,7 +97,11 @@ export function loadDeribitFunding7d(deps: FeedDeps = {}): Promise<FeedView<Fund
 
 // ------------------------------------------------------------------ the page's view
 
-export type ForwardTally = { at: string; written: number; graded: number; missed: number; gaveUp: number; tallies: HorizonTally[]; verdicts: Verdict[] };
+export type ForwardTally = {
+  at: string; written: number; graded: number; missed: number; gaveUp: number; tallies: HorizonTally[]; verdicts: Verdict[];
+  /** tabs7-b (O4): when the record was judged, once; a judged tally is kept as it is and never recomputed. */
+  judgedAt?: string;
+};
 
 export type CoinDeskView = {
   coin: string;
@@ -293,6 +297,9 @@ export async function gradeCoinFlow(sql: Sql, opts: { now?: number; fetch?: type
 
 /** Recomputes the record's figures (at most once an hour unless something was graded) and keeps them in kv. */
 async function writeTally(sql: Sql, now: number): Promise<string> {
+  // tabs7-b (O4): judged once, then kept as it is.
+  const prev = await readJson<ForwardTally>(sql, TALLY_KEY).catch(() => null);
+  if (prev?.judgedAt) return `${FORWARD_ID}: judged ${prev.judgedAt.slice(0, 10)}, ${prev.verdicts.join(" / ")} (kept, not recomputed)`;
   const rows = await sql<{ subject: string; slot: string; detail: unknown; outcome: unknown; graded: boolean }>`select subject, slot, detail, outcome, graded_at is not null as graded from estimates where kind = ${RECORD_KIND} and subject in ('BTC', 'ETH', 'SOL') order by slot`;
   const parse = <T,>(v: unknown): T | null => (v == null ? null : ((typeof v === "string" ? JSON.parse(v) : v) as T));
   const g: GradedRow[] = [];
@@ -306,11 +313,14 @@ async function writeTally(sql: Sql, now: number): Promise<string> {
     if (o.gaveUp24) gaveUp++;
     g.push({ coin: r.subject, hourEnd: r.slot, flow: d.flow, pFlow: d.pFlow, pMom: d.pMom, r4: o.r4, r24: o.r24 });
   }
-  const tallies = HORIZONS.map((h) => tallyHorizon(g, h));
+  // tabs7-b (O4): judged on the hours before the judge day only, once they are all graded (or 4 days after it).
+  const pendingBefore = rows.filter((r) => !r.graded && beforeJudge(r.slot)).length;
+  const judge = judgeNow(now, pendingBefore);
+  const tallies = HORIZONS.map((h) => tallyHorizon(judge ? g.filter((x) => beforeJudge(x.hourEnd)) : g, h));
   const today = new Date(now).toISOString().slice(0, 10);
   const firstHour = Date.parse("2026-12-07T00:00:00Z");
   const expected = Math.max(0, Math.floor((now - firstHour) / HOUR)) * 3;
-  const t: ForwardTally = { at: new Date(now).toISOString(), written: rows.length, graded: g.length, missed: Math.max(0, expected - rows.length), gaveUp, tallies, verdicts: tallies.map((x) => verdictOf(x, today)) };
+  const t: ForwardTally = { at: new Date(now).toISOString(), written: rows.length, graded: g.length, missed: Math.max(0, expected - rows.length), gaveUp, tallies, verdicts: tallies.map((x) => (judge ? verdictOf(x, today) : "filling in")), ...(judge ? { judgedAt: new Date(now).toISOString() } : {}) };
   await sql`insert into kv (key, value, at) values (${TALLY_KEY}, ${JSON.stringify(t)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
   return `${FORWARD_ID}: ${t.written} written, ${t.graded} graded, ${t.verdicts.join(" / ")}`;
 }

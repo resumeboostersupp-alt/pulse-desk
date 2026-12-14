@@ -9,6 +9,20 @@ export const RECORD_KIND = "coin-flow-hour";
 export const VERSION = "orderflow-v1";
 export const FIRST_HOUR = "2026-12-07T00:00:00.000Z";
 export const JUDGE_DAY = "2027-03-07";
+/** tabs7-b (dataaudit9 O4): the hours judged are those ending before this instant (90 days from 2026-12-07). */
+export const JUDGE_CUTOFF_MS = Date.parse(`${JUDGE_DAY}T00:00:00Z`);
+/** At the latest, judge this long after the judge day even if an hour is still ungraded (give-up 3 days + 24 hours). */
+export const JUDGE_WAIT_MS = 4 * 86400_000;
+/**
+ * tabs7-b (O4): "Judged once, on 2027-03-07". Judge when the judge day has come and every hour before it is graded or
+ * given up (`pendingBefore` = 0), or JUDGE_WAIT_MS after the judge day at the latest. The caller stores the verdict and
+ * never recomputes it. Pure.
+ */
+export function judgeNow(nowMs: number, pendingBefore: number): boolean {
+  return nowMs >= JUDGE_CUTOFF_MS && (pendingBefore === 0 || nowMs >= JUDGE_CUTOFF_MS + JUDGE_WAIT_MS);
+}
+/** The hours the verdict is judged on: those ending before JUDGE_CUTOFF_MS. Pure. */
+export const beforeJudge = (hourEnd: string): boolean => Date.parse(hourEnd) < JUDGE_CUTOFF_MS;
 export const HORIZONS = [4, 24] as const;
 export type Horizon = (typeof HORIZONS)[number];
 /** Write the record for hour E only between E + 2 minutes and E + 55 minutes; later is a missed hour (never backfilled). */
