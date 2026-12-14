@@ -61,6 +61,7 @@ import { baseWords, statusLabel, whyLines, windowRecordWords, type WhyLine } fro
 import { sessionsBetween } from "@/lib/nyse-calendar";
 import { useLivePrices } from "@/lib/use-live-prices";
 import { Panel, PanelHeader, PanelLink } from "@/components/ui/panel";
+import { BestPlays } from "@/components/best-plays";
 import { Fold } from "@/components/ui/fold";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { WatchStar, type WatchKind } from "@/components/watch-star";
@@ -719,6 +720,7 @@ export function BuyingWindowsTab({ onOpen }: { onOpen?: OpenWindow }) {
           </Fold>
         )}
       </Panel>
+      <BestPlays />
 
       <ViewBar />
       <Sub k="open" className="space-y-4">
