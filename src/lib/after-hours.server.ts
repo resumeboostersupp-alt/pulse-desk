@@ -452,11 +452,17 @@ export type ForwardTally = {
   notes: string[];
 };
 
+export const UNGRADED_SLOT_WHY = "kept for the page only: the register (2026-12-07-after-hours-forward) grades the 20:00 and 09:25 snapshots";
+
 export async function gradeAfterHours(sql: Sql, opts: { now?: Date; fetchImpl?: typeof fetch; budgetMs?: number; gapMs?: number } = {}): Promise<string> {
   const now = opts.now ?? new Date();
   const fetchImpl = opts.fetchImpl ?? fetch;
   const until = Date.now() + Math.max(0, opts.budgetMs ?? 15_000);
   const gap = opts.gapMs ?? CHART_GAP_MS;
+  // dataaudit10 D3: the 18:00, 04:00 and 08:00 snapshots are kept for the page and never graded (the register grades
+  // the 20:00 and 09:25 ones), yet they carried a due time, so the Track record listed them as overdue "for no stored
+  // reason". Once due they are closed with that reason (hit stays null; the tally reads only the graded slots).
+  await sql`update estimates set graded_at = now(), outcome = ${JSON.stringify({ notGraded: UNGRADED_SLOT_WHY })}::jsonb where kind = ${SNAP_KIND} and subject = 'all' and graded_at is null and due_at < ${now.toISOString()}::timestamptz and not (slot like '%T2000' or slot like '%T0925')`;
   const open = await sql<{ slot: string; detail: unknown }>`select slot, detail from estimates where kind = ${SNAP_KIND} and subject = 'all' and graded_at is null and (slot like '%T2000' or slot like '%T0925') order by slot`;
   const days = [...new Set(open.map((r) => r.slot.slice(0, 10)))].filter((d) => hasClosed(d, now.getTime(), 30)).sort();
   if (!days.length) return "grade after hours: nothing due";
