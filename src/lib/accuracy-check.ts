@@ -287,6 +287,18 @@ export function checkAnswer(value: unknown, now: number, tally: CheckTally = {},
         if (kind && !kind.is(day)) out.push({ rule: "spike", severity: "fail", path, text: `${id} is filed as "${kind.label}" but its figures (${o.volumeRatio.toFixed(1)}x volume, ${o.z.toFixed(1)} usual moves, close at ${day.closeAt.toFixed(2)}) do not meet it` });
       }
     }
+    // dataaudit7 R2 (dataaudit6 G9): a coin's coding trend is its 12 weeks' commits over the 12 before, less 1, and
+    // none is given when a repository's recent count is capped (peopleFloor: the recent count is a floor).
+    if (typeof o.coin === "string" && "trend" in o && "commits12" in o && typeof o.peopleFloor === "boolean") {
+      count("dev-trend");
+      if (fin(o.trend)) {
+        if (o.peopleFloor) out.push({ rule: "dev-trend", severity: "fail", path, text: `${o.coin} coding trend ${(o.trend * 100).toFixed(1)}% from a capped commit count` });
+        else if (fin(o.commits12) && fin(o.commitsPrior12) && o.commitsPrior12 > 0) {
+          const want = o.commits12 / o.commitsPrior12 - 1;
+          if (Math.abs(want - o.trend) > 1e-6) out.push({ rule: "dev-trend", severity: "fail", path, text: `${o.coin} coding trend ${(o.trend * 100).toFixed(1)}% vs ${o.commits12} / ${o.commitsPrior12} - 1 = ${(want * 100).toFixed(1)}%` });
+        }
+      }
+    }
     // A place in a range: { lo52, hi52, place52 } with the price it is measured at.
     if (fin(o.lo52) && fin(o.hi52)) {
       count("range");
