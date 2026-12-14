@@ -145,6 +145,75 @@ export function completenessFindings(rec) {
   return out;
 }
 
+// Buttons and links (tabs3, owner 2026-12-14: "make sure everything works properly - all data and buttons and
+// formulas"): the runner presses each sub-tab, one sort, one filter chip and opens the first drawer on each page's
+// default view; `clicks` is what it saw. Every internal link on the page is checked against the site's own routing
+// (a page id or alias, a sub-tab that page has, an anchor on the same page) without loading it.
+
+/**
+ * Hard findings from the click-through: each entry { control, label, ok, why? } with ok false is a control that did not
+ * do what its label says; `errors` are console or page errors raised while pressing.
+ */
+export function judgeClicks(clicks) {
+  const out = [];
+  for (const c of clicks?.steps ?? []) if (c && c.ok === false) out.push(`${c.control} "${String(c.label ?? "").slice(0, 60)}": ${c.why ?? "did nothing"}`);
+  for (const e of clicks?.errors ?? []) out.push(`an error while pressing ${e.during ?? "a control"}: ${String(e.text ?? "").slice(0, 200)}`);
+  return out;
+}
+
+/**
+ * Internal links that lead nowhere real: `links` [{ href, text }] as absolute addresses, `site` the site's origin,
+ * `here` the page's own address, `ids` the element ids on the page. `resolveTab` and `viewsOf` are the site's own
+ * (nav.ts, page-views.ts). A link to an unknown page, to a sub-tab its page does not have, or to an anchor missing on
+ * the same page is dead.
+ */
+export function linkProblems(links, { site, here, ids, resolveTab, viewsOf }) {
+  const out = [];
+  const seen = new Set();
+  const origin = (() => {
+    try {
+      return new URL(site).origin;
+    } catch {
+      return "";
+    }
+  })();
+  const idSet = new Set(ids ?? []);
+  let hereUrl = null;
+  try {
+    hereUrl = new URL(here);
+  } catch {
+    hereUrl = null;
+  }
+  for (const l of links ?? []) {
+    let u;
+    try {
+      u = new URL(l.href);
+    } catch {
+      continue;
+    }
+    if (u.origin !== origin || seen.has(u.href)) continue;
+    seen.add(u.href);
+    if (u.pathname !== "/") continue; // /s/…, /api/…, files: served by the site's own routes, not checked here
+    const why = [];
+    const tabRaw = u.searchParams.get("tab");
+    const route = resolveTab(tabRaw);
+    const tab = route.kind === "page" ? route.tab : route.kind === "none" ? "today" : null;
+    if (!tab) why.push(`no page called "${tabRaw}"`);
+    const v = u.searchParams.get("v");
+    if (tab && v) {
+      const def = viewsOf(tab);
+      const key = v.trim().toLowerCase();
+      if (!def) why.push(`"${tab}" has no sub-tabs but the link asks for "${v}"`);
+      else if (key !== "all" && !def.views.some((x) => x.key === key)) why.push(`"${tab}" has no sub-tab "${v}"`);
+    }
+    const samePage = hereUrl && u.search === hereUrl.search;
+    const hash = decodeURIComponent(u.hash.slice(1));
+    if (hash && samePage && !idSet.has(hash)) why.push(`no "#${hash}" on this page`);
+    if (why.length) out.push({ href: u.href.replace(origin, ""), text: String(l.text ?? "").replace(/\s+/g, " ").trim().slice(0, 60), why: why.join("; ") });
+  }
+  return out;
+}
+
 /** The host of an address, lower-case; "" when it is not one. */
 export function hostOf(url) {
   try {
@@ -217,6 +286,8 @@ export function judgeLoad(rec) {
   for (const e of rec.emptyStates ?? []) add(soft, "empty", `a section is empty: ${e}`);
   for (const s of rec.missingSections ?? []) add(soft, "missing-section", `a section the site map lists is not on the page: ${s}`);
   for (const t of completenessFindings(rec)) add(soft, "incomplete", t);
+  for (const t of judgeClicks(rec.clicks)) add(hard, "control", t);
+  for (const d of rec.deadLinks ?? []) add(hard, "dead-link", `"${d.text}" → ${d.href}: ${d.why}`);
   if (rec.firstContentMs == null && !rec.navError) add(soft, "slow", "no first content seen");
   else if (rec.firstContentMs > SLOW_FIRST_CONTENT_MS) add(soft, "slow", `first content after ${(rec.firstContentMs / 1000).toFixed(1)} s`);
   return { hard, soft };

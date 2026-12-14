@@ -19,6 +19,7 @@
 //   SMOKE_BLOCK_OUTSIDE=1 block every request to a host other than the site (a builder's machine: fonts and outside
 //                       data are never asked; the page still draws)
 //   SMOKE_PREVIOUS      an earlier run's report.json: the completeness trend compares with it
+//   SMOKE_CLICKS=0      skip the click-through (sub-tabs, a sort, a filter chip, the first drawer, a link and back)
 //   SMOKE_POST=1        post the summary to the site (/api/jobs?livecheck=store) with the cron secret from the
 //                       environment; the secret is sent only as the bearer token and never printed
 // Exit code: 0 green or amber, 1 red (any failing hard finding), 2 the run itself could not start.
@@ -31,11 +32,11 @@ import { createRequire } from "node:module";
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { TAB_IDS } from "../src/lib/nav.ts";
+import { TAB_IDS, resolveTab } from "../src/lib/nav.ts";
 import { viewsOf } from "../src/lib/page-views.ts";
 import { SITE_MAP } from "../src/lib/site-map.ts";
 import { refusedHost } from "../src/lib/ingest/refused-hosts.ts";
-import { SITE, VIEWPORTS, LOADING_LIMIT_MS, buildTargets, hostOf, isCancelled, parseAllowlist, summarize, forSite, markdown, buildMatches } from "./smoke-lib.mjs";
+import { SITE, VIEWPORTS, LOADING_LIMIT_MS, buildTargets, hostOf, isCancelled, parseAllowlist, summarize, forSite, markdown, buildMatches, linkProblems } from "./smoke-lib.mjs";
 
 const env = process.env;
 const base = (env.SMOKE_BASE || SITE).replace(/\/+$/, "");
@@ -171,8 +172,138 @@ const FINAL = () => {
   return { text, textLength: text.length, errorBoundary, alerts: [...new Set(alerts)], emptyStates: [...new Set(emptyStates)], h2, tables, slots, loose };
 };
 
+const clicksOn = env.SMOKE_CLICKS !== "0";
+const isDefaultView = (t) => t.tab === "markets" || t.view === null || t.view === viewsOf(t.tab)?.fallback;
+
+// Every link in the page's main column, the page's address and its element ids (for the dead-link check).
+const LINKS = () => {
+  const main = document.querySelector("main") ?? document.body;
+  const links = [...main.querySelectorAll("a[href]")].filter((a) => !a.closest("#live-check")).map((a) => ({ href: a.href, text: (a.innerText || a.getAttribute("aria-label") || "").trim().slice(0, 80) }));
+  return { here: location.href, links: links.slice(0, 600), ids: [...document.querySelectorAll("[id]")].map((e) => e.id) };
+};
+
+/**
+ * Presses the page's controls once each (tabs3, BUTTONS): every sub-tab (it must light up and the address must name
+ * it), the first sort header (its order mark must change), the first filter chip (it must turn on, then off again),
+ * the first row that opens a drawer (a dialog must open and Escape must close it) and the first link to another page
+ * (the address must change; back must return; forward must go again). Errors raised meanwhile are findings.
+ */
+async function clickThrough(page, rec, target) {
+  const step = (control, label, ok, why) => rec.clicks.steps.push({ control, label, ok, ...(ok ? {} : { why }) });
+  const settle = () => page.waitForTimeout(700);
+  const def = target.tab === "markets" ? null : viewsOf(target.tab);
+  try {
+    // Sub-tabs.
+    const tabs = await page.$$eval('[data-views] [role="tab"]', (els) => els.filter((e) => e.getClientRects().length).map((e) => ({ key: e.dataset.key, label: e.innerText.trim() })));
+    for (const t of tabs) {
+      rec.phase = `the sub-tab "${t.label}"`;
+      const sel = `[data-views] [role="tab"][data-key="${t.key}"]`;
+      try {
+        await page.click(sel, { timeout: 5_000 });
+      } catch (err) {
+        step("sub-tab", t.label, false, `could not be pressed (${String(err?.message ?? err).split("\n")[0].slice(0, 80)})`);
+        continue;
+      }
+      await settle();
+      const st = await page.evaluate((s) => ({ on: document.querySelector(s)?.getAttribute("aria-selected"), v: new URL(location.href).searchParams.get("v") }), sel);
+      const addressOk = st.v === t.key || (st.v == null && t.key === def?.fallback);
+      step("sub-tab", t.label, st.on === "true" && addressOk, st.on !== "true" ? "it did not light up" : `the address says v=${st.v ?? "(none)"}`);
+    }
+    if (tabs.length && def) {
+      // Back to the default sub-tab, where the rest is pressed.
+      await page.click(`[data-views] [role="tab"][data-key="${def.fallback}"]`, { timeout: 5_000 }).catch(() => {});
+      await settle();
+    }
+    // The first sort header.
+    rec.phase = "a sort header";
+    const sortAt = await page.evaluate(() => {
+      const el = [...document.querySelectorAll("main [aria-sort]")].find((e) => e.getClientRects().length);
+      if (!el) return null;
+      el.setAttribute("data-smoke-sort", "1");
+      return { label: (el.innerText || "").trim().slice(0, 40), before: el.getAttribute("aria-sort") };
+    });
+    if (sortAt) {
+      const btn = (await page.$('[data-smoke-sort="1"] button')) ?? (await page.$('[data-smoke-sort="1"]'));
+      await btn?.click({ timeout: 5_000 }).catch(() => {});
+      await settle();
+      const after = await page.evaluate(() => document.querySelector('[data-smoke-sort="1"]')?.getAttribute("aria-sort") ?? null);
+      step("sort", sortAt.label, after != null && after !== sortAt.before, `its order mark stayed "${after}"`);
+    }
+    // The first filter chip (outside the sub-tab bar and the header).
+    rec.phase = "a filter chip";
+    const chip = await page.evaluate(() => {
+      const el = [...document.querySelectorAll("main button[aria-pressed]")].find((e) => e.getClientRects().length && !e.closest("[data-views]") && !e.disabled);
+      if (!el) return null;
+      el.setAttribute("data-smoke-chip", "1");
+      return { label: (el.innerText || el.getAttribute("aria-label") || "").trim().slice(0, 40), before: el.getAttribute("aria-pressed") };
+    });
+    if (chip) {
+      await page.click('[data-smoke-chip="1"]', { timeout: 5_000 }).catch(() => {});
+      await settle();
+      const after = await page.evaluate(() => document.querySelector('[data-smoke-chip="1"]')?.getAttribute("aria-pressed") ?? "gone");
+      // A chip that becomes another element (a list redraws) is fine; one that stays unchanged did nothing.
+      step("filter", chip.label, after !== chip.before, `it stayed aria-pressed=${after}`);
+      if (after !== "gone" && after !== chip.before) {
+        await page.click('[data-smoke-chip="1"]', { timeout: 5_000 }).catch(() => {});
+        await settle();
+      }
+    }
+    // The first row that opens a drawer.
+    rec.phase = "a row that opens a drawer";
+    const row = await page.$('main button[aria-haspopup="dialog"]:visible');
+    if (row) {
+      const label = ((await row.innerText().catch(() => "")) || "").trim().slice(0, 40);
+      await row.click({ timeout: 5_000 }).catch(() => {});
+      await settle();
+      const opened = await page.$('[role="dialog"]:visible');
+      if (!opened) step("drawer", label, false, "no panel opened");
+      else {
+        await page.keyboard.press("Escape");
+        await settle();
+        const still = await page.$('[role="dialog"]:visible');
+        step("drawer", label, !still, "Escape did not close it");
+      }
+    }
+    // The first link to another page, then back and forward.
+    rec.phase = "a link to another page";
+    const here = page.url();
+    const link = await page.evaluate((tab) => {
+      const a = [...document.querySelectorAll("main a[href]")].find((x) => {
+        if (!x.getClientRects().length || x.target === "_blank" || x.closest("#live-check")) return false;
+        const u = new URL(x.href);
+        return u.origin === location.origin && u.pathname === "/" && u.searchParams.get("tab") && u.searchParams.get("tab") !== tab;
+      });
+      if (!a) return null;
+      a.setAttribute("data-smoke-link", "1");
+      return { label: (a.innerText || "").trim().slice(0, 40), tab: new URL(a.href).searchParams.get("tab") };
+    }, target.tab === "today" ? null : target.tab);
+    if (link) {
+      await page.click('[data-smoke-link="1"]', { timeout: 5_000 }).catch(() => {});
+      await settle();
+      const went = new URL(page.url()).searchParams.get("tab");
+      if (went === new URL(here).searchParams.get("tab")) step("link", link.label, false, "the address did not change");
+      else {
+        await page.goBack({ timeout: 10_000 }).catch(() => {});
+        await settle();
+        const back = new URL(page.url()).searchParams.get("tab");
+        const ok = back === new URL(here).searchParams.get("tab");
+        step("back", link.label, ok, `back went to tab=${back}`);
+        if (ok) {
+          await page.goForward({ timeout: 10_000 }).catch(() => {});
+          await settle();
+          step("forward", link.label, new URL(page.url()).searchParams.get("tab") === went, `forward went to tab=${new URL(page.url()).searchParams.get("tab")}`);
+        }
+      }
+    }
+  } catch (err) {
+    step("click-through", target.id, false, `stopped: ${String(err?.message ?? err).split("\n")[0].slice(0, 120)}`);
+  } finally {
+    rec.phase = null;
+  }
+}
+
 async function loadOne(browser, target, vp) {
-  const rec = { target: target.id, viewport: vp.name, path: target.path, status: null, navError: null, consoleErrors: [], pageErrors: [], failedRequests: [], refusedTried: [], outside429: [], socketsHeld: [], outsideHosts: {}, firstContentMs: null, loadingAfterLimit: [] };
+  const rec = { target: target.id, viewport: vp.name, path: target.path, phase: null, clicks: { steps: [], errors: [] }, status: null, navError: null, consoleErrors: [], pageErrors: [], failedRequests: [], refusedTried: [], outside429: [], socketsHeld: [], outsideHosts: {}, firstContentMs: null, loadingAfterLimit: [] };
   const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, userAgent: undefined, serviceWorkers: "block" });
   const blocked = new Set();
   await context.route("**/*", (route) => {
@@ -204,9 +335,10 @@ async function loadOne(browser, target, vp) {
     const t = m.text();
     // A failed load is reported once, as a request (below), with its address.
     if (/^Failed to load resource/i.test(t)) return;
-    rec.consoleErrors.push(t.slice(0, 300));
+    if (rec.phase) rec.clicks.errors.push({ during: rec.phase, text: t.slice(0, 300) });
+    else rec.consoleErrors.push(t.slice(0, 300));
   });
-  page.on("pageerror", (e) => rec.pageErrors.push(String(e?.message ?? e).slice(0, 300)));
+  page.on("pageerror", (e) => (rec.phase ? rec.clicks.errors.push({ during: rec.phase, text: String(e?.message ?? e).slice(0, 300) }) : rec.pageErrors.push(String(e?.message ?? e).slice(0, 300))));
   page.on("requestfailed", (r) => {
     const u = r.url();
     const err = r.failure()?.errorText ?? "failed";
@@ -251,6 +383,11 @@ async function loadOne(browser, target, vp) {
       const want = (SITE_MAP[target.tab] ?? []).filter((s) => s.level === 2).map((s) => s.text);
       rec.missingSections = want.filter((w) => !fin.h2.includes(w));
     }
+    if (vp.name === "wide") {
+      const found = await page.evaluate(LINKS).catch(() => null);
+      if (found) rec.deadLinks = linkProblems(found.links, { site: base, here: found.here, ids: found.ids, resolveTab, viewsOf });
+    }
+    if (clicksOn && vp.name === "wide" && isDefaultView(target)) await clickThrough(page, rec, target);
   } catch (err) {
     rec.navError = String(err?.message ?? err).split("\n")[0].slice(0, 200);
   } finally {
