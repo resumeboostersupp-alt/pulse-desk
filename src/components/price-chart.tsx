@@ -151,6 +151,7 @@ export function PriceChart({
   events,
   loading,
   error,
+  onRetry,
   market,
   windowZone,
   newsFlags,
@@ -167,6 +168,8 @@ export function PriceChart({
   events?: BarEvents | null;
   loading?: boolean;
   error?: string | null;
+  /** dataaudit5 D3: shown beside an error as "Ask again" (the history's time budget ran out, or the read failed). */
+  onRetry?: () => void;
   /** The market's id and stream symbol, for the intraday spans. Without it only the daily spans show. */
   market?: { id: string; feed?: string | null } | null;
   /** A buying window's zone (buying-windows.ts), shaded on the daily spans. A description, not a tested level. */
@@ -401,7 +404,20 @@ export function PriceChart({
       </div>
     );
   if (loading) return <p className="text-sm text-muted">Loading history…</p>;
-  if (error) return <p className="text-sm text-down">{error}</p>;
+  if (error)
+    return (
+      <p className="text-sm text-down">
+        {error}
+        {onRetry && (
+          <>
+            {" "}
+            <button type="button" onClick={onRetry} className="min-h-11 rounded-md border border-border px-2 py-1 text-xs text-muted underline-offset-2 hover:underline sm:min-h-0">
+              Ask again
+            </button>
+          </>
+        )}
+      </p>
+    );
   if (!rows.length) return <p className="text-sm text-muted">No daily history came back for this symbol.</p>;
 
   const digits = priceDigits(last?.c ?? 1);
