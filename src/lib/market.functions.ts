@@ -826,6 +826,7 @@ export const loadSeries = createServerFn({ method: "POST" })
     const unchecked = !kraken && data.kind === "crypto" && !ORIGINAL_COIN_IDS.includes(data.id) && !YAHOO_PLAIN_COINS.has(data.id) && !COINBASE_BARS.has(data.id);
     let parsed = kraken ? await krakenBars(data.id) : unchecked ? (/^[A-Z0-9]{1,12}-USD$/.test(data.id) ? await coinbaseBars(data.id, true) : null) : await barsOf(yahoo);
     let onlyMarketstack = false;
+    let onlyLabel = "Marketstack, end of day";
     if (!parsed && data.kind === "equity") {
       // A listing Yahoo does not carry (marketstack3 b: OTC and foreign names): Marketstack's stored daily rows, shown
       // only once its closes have passed their comparison with Yahoo; otherwise the page says why there is no chart.
@@ -839,6 +840,7 @@ export const loadSeries = createServerFn({ method: "POST" })
           const prev = bars[bars.length - 2].c;
           parsed = { price: last.c, change: prev ? last.c / prev - 1 : 0, asOf: last.t, bars };
           onlyMarketstack = true;
+          onlyLabel = ms.source;
         }
       } catch (e) {
         if (e instanceof Error && /^No price history from Yahoo/.test(e.message)) throw e;
@@ -862,7 +864,7 @@ export const loadSeries = createServerFn({ method: "POST" })
       }
     }
     // asOf is the newest bar's own time (the session's open for a stock's running day), never the time of this read.
-    return { id: data.id, symbol: data.symbol, name: data.name, kind: data.kind, price: parsed.price, change: parsed.change, asOf: parsed.asOf, bars: parsed.bars, badPrints: parsed.badPrints ?? 0, timezone: "timezone" in parsed && typeof parsed.timezone === "string" ? parsed.timezone : null, events: "events" in parsed ? ((parsed.events as BarEvents | undefined) ?? null) : null, unconfirmed, meta: "meta" in parsed ? ((parsed.meta as SeriesMeta | null | undefined) ?? null) : null, ...(olderFrom ? { olderFrom } : {}), ...(onlyMarketstack ? { onlySource: "Marketstack, end of day" } : {}) };
+    return { id: data.id, symbol: data.symbol, name: data.name, kind: data.kind, price: parsed.price, change: parsed.change, asOf: parsed.asOf, bars: parsed.bars, badPrints: parsed.badPrints ?? 0, timezone: "timezone" in parsed && typeof parsed.timezone === "string" ? parsed.timezone : null, events: "events" in parsed ? ((parsed.events as BarEvents | undefined) ?? null) : null, unconfirmed, meta: "meta" in parsed ? ((parsed.meta as SeriesMeta | null | undefined) ?? null) : null, ...(olderFrom ? { olderFrom } : {}), ...(onlyMarketstack ? { onlySource: onlyLabel } : {}) };
   });
 
 /**

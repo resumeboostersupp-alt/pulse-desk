@@ -6,6 +6,7 @@ import type { Sql } from "./db.ts";
 import { MS_SYMBOLS } from "./sources4/parse.ts";
 import { migratedDb } from "./test-pglite.ts";
 import {
+  msLabel,
   DAY_FLOOR, HARD_STOP, LANES, PER_MINUTE, dayCapFor, daysLeftInMonth, laneDayFor, olderBars, paceOf, requestsFor, MS_KEY_NAMES, MS_LICENCE, PLANS, accuracyTable, askForms, capsFor, compareTicker, costFromDrop, errorCodeOf, findMarketstackKey, gate, judge, keyLine, liveVerdict, mergeState, newestStamp, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, planBudget, rankQueue, refusalOf, settleCost, shapeOf, splitAdjusted, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
   type Bar, type TickerCheck,
 } from "./marketstack.ts";
@@ -247,9 +248,9 @@ test("the step: directory, work list, end-of-day rows, history with its splits a
   const second = await pass(sql, s, {}, { maxRequests: 150, maxHistory: 20 });
   assert.equal(s.calls.length, before);
   assert.match(second.note, /^marketstack: nothing due \(0 requests, counted as 0\)/);
-  // The loaders hold figures back until the accuracy comparison has passed.
+  // Owner 2026-12-14: before the comparison has run the loaders give the figures, labelled as not yet cross-checked.
   const shown = await marketstackCloses(sql, "AAPL");
-  assert.deepEqual([shown.shown, shown.rows.length, shown.source], [false, 0, "Marketstack, end of day"]);
+  assert.deepEqual([shown.shown, shown.rows.length, shown.source], [true, 3, "Marketstack, not yet cross-checked"]);
   assert.match(shown.why ?? "", /comparison with Yahoo and Alpaca has not been run/);
   const research = await marketstackCloses(sql, "aapl", { research: true });
   assert.deepEqual(research.rows.map((r) => [r.day, r.close, r.closeAdj]), [["2011-12-12", 50, 25], ["2020-08-31", 25, 25], ["2026-12-09", 30, 30]]);
@@ -410,12 +411,18 @@ test("the gate: a field is shown only after a large enough comparison at or unde
   const many = (c: Partial<TickerCheck>): TickerCheck[] => Array.from({ length: 200 }, (_, i) => ({ symbol: `S${i}`, close: { n: 250, disagree: 0, examples: [] }, split: { n: 1, disagree: 0, examples: [] }, dividend: { n: 4, disagree: 0, examples: [] }, alpaca: { n: 250, disagree: 2, examples: [] }, ...c }));
   const good = judge(many({}), win, "2026-12-10T00:00:00Z");
   assert.deepEqual([good.fields.close.pass, good.fields.split.pass, good.fields.dividend.pass], [true, true, true]);
-  assert.deepEqual(gate("close", "on", good), { shown: true, why: null });
+  assert.deepEqual(gate("close", "on", good), { shown: true, why: null, checked: true });
   assert.equal(gate("close", "research", good).shown, false);
-  assert.equal(gate("close", "on", null).shown, false);
+  // Owner 2026-12-14: not compared yet, or compared on too little, is shown labelled "not yet cross-checked".
+  assert.deepEqual([gate("close", "on", null).shown, gate("close", "on", null).checked], [true, false]);
+  const thin = judge(many({}).slice(0, 140), win, "x");
+  assert.deepEqual([gate("close", "on", thin).shown, gate("close", "on", thin).checked], [true, false]);
+  assert.equal(msLabel(gate("close", "on", thin)), "Marketstack, not yet cross-checked");
+  assert.equal(msLabel(gate("close", "on", good)), "Marketstack, end of day");
   const bad = judge(many({ close: { n: 250, disagree: 5, examples: ["x"] } }), win, "2026-12-10T00:00:00Z");
   assert.equal(bad.fields.close.pass, false);
   assert.match(gate("close", "on", bad).why ?? "", /2\.00% disagree, over the 1% bar/);
+  assert.equal(gate("close", "on", bad).shown, false, "a field that failed its bar stays hidden");
   assert.equal(judge(many({}).slice(0, 20), win, "x").fields.close.pass, false, "too small a sample never passes");
   assert.match(accuracyTable(good), /Closes vs Yahoo \| 50,000 \| 0 \| 0\.00% \| passed: may be shown/);
 });
@@ -463,7 +470,8 @@ test("the accuracy step: ten tickers a pass against Yahoo and Alpaca, no Markets
   const deps = { yahoo: async (s: string) => { asked.push(s); return yahooFor(s); }, alpaca: async (ss: readonly string[]) => { alpacaAsked.push(ss.length); return new Map(ss.map((s) => [s, [{ day: "2026-12-09", close: 10 + idOf(s) }]])); } };
   const one = await pass(sql, noRequests, deps);
   assert.match(one.note, /accuracy comparison: 10 of 200 tickers compared \(0 requests/);
-  assert.equal((await marketstackCloses(sql, "S1")).shown, false, "nothing is shown while the comparison runs");
+  const during = await marketstackCloses(sql, "S1");
+  assert.deepEqual([during.shown, during.checked, during.source], [true, false, "Marketstack, not yet cross-checked"], "shown, labelled, while the comparison runs");
   let last = one.note;
   for (let i = 0; i < 19; i++) last = (await pass(sql, noRequests, deps)).note;
   assert.match(last, /accuracy comparison done: close passed, split passed, dividend passed/);
