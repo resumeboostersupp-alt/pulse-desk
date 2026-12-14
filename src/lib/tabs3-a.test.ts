@@ -30,3 +30,25 @@ test("A1: the props book's 'could not pair' tallies and the props gate's 'done' 
   // A real record with the same counts is still "not grading".
   assert.equal(stateOf({ ...tally, kind: "props-book" }, NOW), "not grading");
 });
+
+test("A2: the Explosive rows of the squeeze watch take their short-sale share from the stored FINRA files (44 of 49 showed a dash)", async () => {
+  const { shortFiveFromStore } = await import("./squeeze-v2.ts");
+  const store = {
+    at: "2026-12-12T00:00:00Z",
+    days: [
+      { day: "2026-12-05", v: { SARO: [100, 1000] as [number, number] } },
+      { day: "2026-12-11", v: { SARO: [300, 1000] as [number, number], GRPN: [50, 500] as [number, number] } },
+      { day: "2026-12-10", v: { SARO: [200, 1000] as [number, number] } },
+      { day: "2026-12-09", v: null },
+      { day: "2026-12-08", v: { SARO: [100, 1000] as [number, number] } },
+      { day: "2026-12-04", v: { SARO: [900, 1000] as [number, number] } },
+      { day: "2026-12-03", v: { SARO: [900, 1000] as [number, number] } },
+    ],
+  };
+  // The newest five files that hold data: 12-11, 12-10, 12-08, 12-05, 12-04 (12-09 had no file).
+  const s = shortFiveFromStore("saro", store)!;
+  assert.deepEqual(s, { share: 1600 / 5000, from: "2026-12-04", to: "2026-12-11" });
+  assert.deepEqual(shortFiveFromStore("GRPN", store), { share: 0.1, from: "2026-12-11", to: "2026-12-11" });
+  assert.equal(shortFiveFromStore("ZZZ", store), null);
+  assert.equal(shortFiveFromStore("SARO", null), null);
+});

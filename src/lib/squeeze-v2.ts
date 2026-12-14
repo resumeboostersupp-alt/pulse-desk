@@ -356,6 +356,28 @@ export function thresholdFor(sym: string, st: ThresholdStore | null): { on: bool
 export type ShortVolStore = { at: string; days: Array<{ day: string; v: Record<string, [number, number]> | null }> };
 export const SV_DAYS = 20;
 
+/**
+ * The squeeze watch's "Short-sale volume (5 files)" for a row that has no Under $10 digest (the Explosive rows, tabs3
+ * A2): the volume-weighted short-sale share over the newest five stored files that hold data, from this same store.
+ */
+export function shortFiveFromStore(sym: string, st: ShortVolStore | null): { share: number; from: string; to: string } | null {
+  const days = (st?.days ?? []).filter((d) => d.v).sort((a, b) => (a.day < b.day ? 1 : -1)).slice(0, 5);
+  const s = sym.toUpperCase();
+  let short = 0;
+  let total = 0;
+  const used: string[] = [];
+  for (const d of days) {
+    const r = d.v![s];
+    if (!r || !(r[1] > 0) || !(r[0] >= 0)) continue;
+    short += r[0];
+    total += r[1];
+    used.push(d.day);
+  }
+  if (!total) return null;
+  used.sort();
+  return { share: short / total, from: used[0], to: used[used.length - 1] };
+}
+
 /** Volume-weighted short-sale share over the newest 5 and the newest 20 stored files (a flow figure, not shorts held). */
 export function shortVolTrend(sym: string, st: ShortVolStore | null): { r5: number; r20: number; n5: number; n20: number; from: string; to: string } | null {
   const days = (st?.days ?? []).filter((d) => d.v).sort((a, b) => (a.day < b.day ? 1 : -1)).slice(0, SV_DAYS);
