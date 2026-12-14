@@ -146,7 +146,7 @@ async function checkTab(browser, tab) {
   await Promise.all(pending);
   rec.findings.push(...crossCheckPrices(prices), ...crossCheckChanges(changes));
   try {
-    writeFileSync(join(outDir, "answers", `${tab}.json.gz`), gzipSync(JSON.stringify(kept)));
+    writeFileSync(join(outDir, "answers", `${tab.replace(/[^\w.-]/g, "-")}.json.gz`), gzipSync(JSON.stringify(kept)));
   } catch {
     // an answer that cannot be written as JSON: the findings still stand
   }
