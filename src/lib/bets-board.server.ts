@@ -53,7 +53,10 @@ import {
   HOT_READ_SQL,
   withHot,
   type HotQuote,
+  settleSummary,
+  type SettleSummary,
 } from "@/lib/bets-board";
+import type { MoodChipIn } from "@/lib/bet-card";
 import { getJson, hostOf, isRefusal, refusedSince, timeLeft } from "@/lib/bets-guard";
 import { parseKalshiTrades, parsePolyBook, parseSeriesMeta, type SeriesMeta, type Trade } from "@/lib/kalshi-sources";
 
@@ -199,6 +202,8 @@ export type BoardRowOut = BoardBet & {
   other: (OtherSide & CrossGap) | null;
   /** How the bet settles, in one sentence from its stored rule (bet_rules; betsnext). Null when none is stored; absent from an older server. */
   rule?: string | null;
+  /** bets4: the event's stored coverage mood toward its first outcome (sentiment4's bet_mood, the last day); null without one. */
+  mood?: MoodChipIn | null;
 };
 
 export type TestedPicks = {
@@ -256,11 +261,12 @@ async function attachRules(sql: Sql, rows: BoardRowOut[]): Promise<void> {
   }
 }
 
-async function decorate(rows: BoardBet[], s: Stored): Promise<BoardRowOut[]> {
+async function decorate(rows: BoardBet[], s: Stored, moods?: ReadonlyMap<string, MoodChipIn>): Promise<BoardRowOut[]> {
   const out: BoardRowOut[] = [];
   for (const r of rows) {
     const side = otherSide(r, s);
     out.push({
+      mood: moods?.get(`${r.venue}|${r.eventId}`) ?? null,
       ...r,
       subject: subjectOf(r.category, r.event),
       dollarsDay: dollarsDay(r),
@@ -326,6 +332,33 @@ async function testedPicks(venue: "kalshi" | "polymarket", open: BoardBet[], s: 
   return { rows: await decorate(picked, s), tests };
 }
 
+// ------------------------------------------------------------------ the coverage mood per event (bets4)
+
+/**
+ * The stored coverage mood of every event that has one from the last day (sentiment4 writes bet_mood; a page view never
+ * computes one): only the first outcome's word, story count and label, so the read stays small. Kept five minutes per
+ * server instance like the stored list; a failed read (an older database) gives no moods, never an error.
+ */
+export const MOOD_MAP_SQL = `select venue, event_id, mood->'moods'->0->>'word' as word, mood->'moods'->0->>'n' as n, mood->'moods'->0->>'label' as label
+  from bet_mood where at > now() - interval '1 day' and jsonb_typeof(mood->'moods') = 'array'`;
+const moodKept = new WeakMap<object, { at: number; p: Promise<Map<string, MoodChipIn>> }>();
+export function moodMap(sql: Sql, now = Date.now()): Promise<Map<string, MoodChipIn>> {
+  const k = moodKept.get(sql as object);
+  if (k && now - k.at < BOARD_KEPT_MS) return k.p;
+  const p = (async () => {
+    const raw = (await sql.query(MOOD_MAP_SQL).catch(() => [])) as unknown as Array<Record<string, unknown>>;
+    const out = new Map<string, MoodChipIn>();
+    for (const r of raw) {
+      const n = Number(r.n);
+      if (!r.word || !Number.isFinite(n)) continue;
+      out.set(`${String(r.venue)}|${String(r.event_id)}`, { word: String(r.word), n, label: String(r.label ?? "") });
+    }
+    return out;
+  })();
+  moodKept.set(sql as object, { at: now, p });
+  return p;
+}
+
 /** The board for one exchange tab: the lead lists, the subjects with counts, one page of a subject and filter, and the tested picks. */
 export async function marketBoard(sql: Sql, q: BoardQuery, now = Date.now()): Promise<MarketBoard> {
   // "both": the Both-exchanges tab. Its rows are the Kalshi side of every question stored on both exchanges by the
@@ -345,7 +378,8 @@ export async function marketBoard(sql: Sql, q: BoardQuery, now = Date.now()): Pr
   // Paging is never capped: every open market a filter keeps can be reached.
   const offset = Math.max(0, Math.min(Math.floor(Number(q.offset) || 0), Math.max(0, all.length - 1)));
   const open = mine.filter((b) => b.price != null && (!b.closesAt || Date.parse(b.closesAt) > now));
-  const shown = { movers: await decorate(lead.movers, s), fresh: await decorate(lead.fresh, s), closing: await decorate(lead.closing, s), volume: await decorate(lead.volume, s), rows: await decorate(all.slice(offset, offset + PAGE), s) };
+  const moods = await moodMap(sql, now);
+  const shown = { movers: await decorate(lead.movers, s, moods), fresh: await decorate(lead.fresh, s, moods), closing: await decorate(lead.closing, s, moods), volume: await decorate(lead.volume, s, moods), rows: await decorate(all.slice(offset, offset + PAGE), s, moods) };
   await attachRules(sql, [...shown.movers, ...shown.fresh, ...shown.closing, ...shown.volume, ...shown.rows]);
   return {
     venue: both ? "both" : venue,
@@ -567,6 +601,8 @@ export type ResolvedView = {
   exchangeBrier: { n: number; score: number | null };
   exchangeReadAt: string | null;
   exchangeNote: string | null;
+  /** bets4: markets past their close still waiting, and how long after the close the site found results (7 days). Absent from an older server; null when it could not be read. */
+  settle?: SettleSummary | null;
 };
 
 /** The SQL behind the site's own "resolved recently"; exported so the PGLite test can EXPLAIN it. */
@@ -577,6 +613,30 @@ export const RESOLVED_SQL = `select r.id, r.yes, r.checked_at, m.price, m.closes
   where r.venue = $1 and r.yes is not null and r.checked_at > now() - interval '7 days'
   order by r.checked_at desc
   limit 300`;
+
+/**
+ * bets4: the settling picture's two reads, on the grading pass's own records. Waiting: markets the grading pass has asked
+ * about (bet_grade_checks) that are past their close by over two hours with no result yet. Found: each result of the
+ * last 7 days with the hours from the close it was asked about to when the site stored the result.
+ */
+export const SETTLE_WAITING_SQL = `select count(*)::int as waiting, min(c.closes_at) as oldest
+  from bet_grade_checks c
+  where c.venue = $1 and c.verdict not in ('yes', 'no', 'void') and c.closes_at < now() - interval '2 hours' and c.closes_at > now() - interval '200 days'
+    and not exists (select 1 from bet_results r where r.venue = c.venue and r.id = c.id)`;
+export const SETTLE_FOUND_SQL = `select extract(epoch from (r.checked_at - c.closes_at)) / 3600 as lag, r.yes is null as voided
+  from bet_results r join bet_grade_checks c on c.venue = r.venue and c.id = r.id
+  where r.venue = $1 and r.checked_at > now() - interval '7 days' and c.closes_at is not null
+  limit 20000`;
+
+async function readSettle(sql: Sql, venue: string): Promise<SettleSummary | null> {
+  try {
+    const [w] = (await sql.query(SETTLE_WAITING_SQL, [venue])) as unknown as Array<Record<string, unknown>>;
+    const found = (await sql.query(SETTLE_FOUND_SQL, [venue])) as unknown as Array<Record<string, unknown>>;
+    return settleSummary({ waiting: Number(w?.waiting) || 0, oldestClose: iso(w?.oldest) }, found.map((f) => ({ lagHours: Number(f.lag), voided: f.voided === true })));
+  } catch {
+    return null;
+  }
+}
 
 const resolvedKept = new Map<string, { at: number; p: Promise<ResolvedView> }>();
 
@@ -602,7 +662,7 @@ async function readResolved(sql: Sql, venue: "kalshi" | "polymarket"): Promise<R
     yes: r.yes === true,
     source: "site",
   }));
-  const out: ResolvedView = { venue, at: new Date().toISOString(), site, siteBrier: brier(site), exchange: [], exchangeBrier: { n: 0, score: null }, exchangeReadAt: null, exchangeNote: null };
+  const out: ResolvedView = { venue, at: new Date().toISOString(), site, siteBrier: brier(site), exchange: [], exchangeBrier: { n: 0, score: null }, exchangeReadAt: null, exchangeNote: null, settle: await readSettle(sql, venue) };
   if (venue === "polymarket") {
     const feed = await polymarketClosed(sql).catch(() => null);
     out.exchange = feed?.data ?? [];

@@ -730,7 +730,13 @@ export async function runBetsHotJob(sql: Sql, nowMs = Date.now()): Promise<HotJo
   if (!inGradeWindow(nowMs)) return done(false, "outside the database's write window (the first ten minutes of each half hour): nothing done");
   const { HOT_PICK_SQL, hotSnapRows } = await import("@/lib/bets-board");
   await loadRefusals(sql);
-  const pick = async (venue: string) => ((await sql.query(HOT_PICK_SQL, [venue])) as Array<{ id: unknown }>).map((r) => String(r.id));
+  // bets4: the most traded, then traded bets closing within a day; each pick says which (for the note).
+  const why = new Map<string, string>();
+  const pick = async (venue: string) =>
+    ((await sql.query(HOT_PICK_SQL, [venue])) as Array<{ id: unknown; why?: unknown }>).map((r) => {
+      why.set(`${venue}|${String(r.id)}`, String(r.why ?? "top"));
+      return String(r.id);
+    });
   const ids = { kalshi: await pick("kalshi"), polymarket: await pick("polymarket") };
   if (!ids.kalshi.length && !ids.polymarket.length) return done(true, "no open traded bets stored: nothing asked");
   const got = await liveQuotes(ids, Date.now() + 25_000);
@@ -746,8 +752,10 @@ export async function runBetsHotJob(sql: Sql, nowMs = Date.now()): Promise<HotJo
     );
   }
   const by = (venue: string) => rows.filter((r) => r.venue === venue).length;
-  const note = `hot quotes: Kalshi ${by("kalshi")} of ${ids.kalshi.length}, Polymarket ${by("polymarket")} of ${ids.polymarket.length}${got.shut.length ? `; ${got.shut.length} answered as not trading` : ""}${got.refused ? "; an exchange refused a request" : ""}`;
-  await sql.query(`insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`, [HOT_JOB_KEY, JSON.stringify({ note, written: rows.length, asked: ids.kalshi.length + ids.polymarket.length, shut: got.shut.slice(0, 200), refused: got.refused })]);
+  const closing = rows.filter((r) => why.get(`${r.venue}|${r.id}`) === "closing").length;
+  const asked = [...why.values()].filter((w) => w === "closing").length;
+  const note = `hot quotes: Kalshi ${by("kalshi")} of ${ids.kalshi.length}, Polymarket ${by("polymarket")} of ${ids.polymarket.length}${asked ? `; closing within a day ${closing} of ${asked}` : ""}${got.shut.length ? `; ${got.shut.length} answered as not trading` : ""}${got.refused ? "; an exchange refused a request" : ""}`;
+  await sql.query(`insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`, [HOT_JOB_KEY, JSON.stringify({ note, written: rows.length, asked: ids.kalshi.length + ids.polymarket.length, closing: { written: closing, asked }, shut: got.shut.slice(0, 200), refused: got.refused })]);
   return done(true, note, !got.refused, { written: rows.length, shut: got.shut.length });
 }
 

@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Kalshi and Polymarket boards: how easy each price is to trade, the news mood per bet, fresher prices and settling",
+    changes: [
+      { kind: "feature", text: "Kalshi, Polymarket and Both boards: every market row now says how easy its price is to trade at: the spread (and after fees where it is known), the money resting at the best bid and ask on wider screens, and a plain depth word. Deep means a spread of 2¢ or less with $1,000 or more resting on each side; thin means one side missing, a spread over 5¢, or under $100 resting on either side; fair is between. Hover it for the rule. Context only: it does not say which side is right." },
+      { kind: "feature", text: "Kalshi, Polymarket and Both boards: a row whose question has matched news coverage now carries a small chip saying which way that coverage leans and how many stories it counted (\"news leans Yes · 7 stories\"), marked not tested. It is the same stored mood the question's own page shows; whether it says anything the price does not is a registered test that has not been judged." },
+      { kind: "data", text: "Fresher prices on the bets that move most: the half-hourly refresh now re-reads 200 bets on each exchange instead of 100: the 150 most traded and up to 50 more that trade and close within a day. Still twice an hour, inside the database's write window." },
+      { kind: "feature", text: "Kalshi and Polymarket, Resolved in the last 7 days: a settling line at the top says how many markets the site has asked about are past their close and still waiting for a result (and how long the oldest has waited), and how long after the close the site found the results of the last 7 days (median and 9 in 10), with the number voided." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Options: big and unusual calls and puts are back, from a free feed",
     changes: [
       { kind: "data", text: "Options, Big and unusual calls today: Nasdaq stopped answering the site on 2026-12-08, so the table froze. It is now read from Alpaca's free indicative option feed on the site's own key (quotes derived from the options market's feed, trades 15 minutes late, open interest from the previous day). Nasdaq's last rows, the next-morning check and its forward test are kept below, folded." },

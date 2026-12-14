@@ -10,7 +10,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadBigTrades, loadEventView, loadKalshiExchange, loadMarketBoard, loadMarketExtras, loadResolvedRecent, type Failed } from "@/lib/bets-board.functions";
 import { exchangeLine, tradeSummary, type ExchangeState } from "@/lib/kalshi-sources";
 import type { BoardRowOut, EventView, MarketBoard as Board, MarketExtras, ResolvedView } from "@/lib/bets-board.server";
-import { FILTERS, FILTER_NAMES, MIN_DOLLARS, SORTS, SORT_NAMES, SUBJECTS, WITHIN_HOURS, nearDollars, nearSentence, type BoardFilter, type Depth } from "@/lib/bets-board";
+import { FILTERS, FILTER_NAMES, MIN_DOLLARS, SORTS, SORT_NAMES, SUBJECTS, WITHIN_HOURS, nearDollars, nearSentence, settleLine, type BoardFilter, type Depth } from "@/lib/bets-board";
 import { loadSeries } from "@/lib/market.functions";
 import { loadIntraday } from "@/lib/intraday.functions";
 import { ladderFor, liveLadderChance, sigmaFromCloses, sigmaFromHourly, type LadderArm, type LadderInput } from "@/lib/pm-edge";
@@ -24,7 +24,7 @@ import { closesText } from "@/components/ui/bet-format";
 import { fmtSigned } from "@/components/ui/format";
 import { BetFacts, BetMove } from "@/components/ui/bet-card-line";
 import { KpiRow } from "@/components/ui/kpi-row";
-import { betKpis } from "@/lib/bet-card";
+import { MOOD_TEST_ID, betKpis, liquidityWords, moodChip } from "@/lib/bet-card";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket", both: "Both exchanges" };
 const isFailed = (x: unknown): x is Failed => x != null && typeof x === "object" && typeof (x as Failed).failed === "string";
@@ -294,6 +294,37 @@ function FairLine({ row }: { row: BoardRowOut }) {
   );
 }
 
+const DEPTH_TONE = { deep: "border-up/50 text-up", fair: "border-border text-fg/80", thin: "border-down/50 text-down" } as const;
+
+/**
+ * bets4: how easy the shown price is to trade at (the spread, after fees where known, the money resting at the best
+ * bid and ask, and a depth word by a stated rule). Context only.
+ */
+function LiquidityChip({ row }: { row: BoardRowOut }) {
+  const l = liquidityWords({ bid: row.bid, ask: row.ask, bidSize: row.bidSize, askSize: row.askSize, spreadAfterFees: row.spreadAfterFees });
+  if (!l) return <span>no quote</span>;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-1.5" title={l.title}>
+      <span>{l.spread}</span>
+      {l.resting ? <span className="hidden sm:inline">· {l.resting}</span> : null}
+      <span className={`rounded-full border px-1.5 text-[11px] ${DEPTH_TONE[l.depth]}`}>{l.depth}</span>
+    </span>
+  );
+}
+
+const MOOD_TONE = { up: "border-up/40 text-up", down: "border-down/40 text-down", flat: "border-border text-muted" } as const;
+
+/** bets4: the event's stored coverage mood (sentiment4) as a chip with its untested status; nothing without a lean. */
+function MoodChip({ row }: { row: BoardRowOut }) {
+  const m = moodChip(row.mood, MOOD_TEST_ID);
+  if (!m) return null;
+  return (
+    <span className={`rounded-full border px-1.5 text-[11px] ${MOOD_TONE[m.tone]}`} title={m.title}>
+      {m.text} · <span className="uppercase tracking-wide">not tested</span>
+    </span>
+  );
+}
+
 /** One market on one line; pressing it opens the detail in place. */
 function MarketLine({ row, open, onToggle, extra }: { row: BoardRowOut; open: boolean; onToggle: () => void; extra?: ReactNode }) {
   return (
@@ -312,9 +343,10 @@ function MarketLine({ row, open, onToggle, extra }: { row: BoardRowOut; open: bo
             price={row.price}
             showVenue={false}
             readAt={row.seenAt}
-            lead={<>{extra ? <>{extra} · </> : null}<span className="font-mono">{cents(row.bid)}/{cents(row.ask)}</span> · spread {cents(row.spread, 1)}</>}
+            lead={<>{extra ? <>{extra} · </> : null}<span className="font-mono">{cents(row.bid)}/{cents(row.ask)}</span> · <LiquidityChip row={row} /></>}
             extra={
               <>
+                <MoodChip row={row} />
                 {row.openInterest != null && row.venue === "kalshi" ? <span>· {count(row.openInterest)} open</span> : null}
                 {row.other ? <span>· gap after fees <span className="font-mono">{row.other.afterFees == null ? "–" : fmtSigned(row.other.afterFees * 100, 1, "¢")}</span></span> : null}
               </>
@@ -370,9 +402,14 @@ function ResolvedFold({ venue }: { venue: "kalshi" | "polymarket" }) {
   );
   const brierText = (b: ResolvedView["siteBrier"]) => (b.score == null ? "–" : `${b.score.toFixed(3)} over ${b.n} markets`);
   return (
-    <Fold inset className="mt-3" summary="Resolved in the last 7 days" hint="the price a day before close against what happened" open={open} onToggle={setOpen}>
+    <Fold inset className="mt-3" summary="Resolved in the last 7 days" hint="what is waiting to settle, and the price a day before close against what happened" open={open} onToggle={setOpen}>
       {!view ? <p className="text-muted">Loading…</p> : isFailed(view) ? <p className="text-down">{view.failed}</p> : (
         <div className="space-y-3">
+          {v!.settle ? (
+            <p className="text-sm" data-settle-line title="From the grading pass's own records: the markets it has asked about that are past their close with no result yet, and, for each result stored in the last 7 days, the hours from the close to when this site stored it. The pass asks a pending market again after an hour, so this is when the site learned the result, not the exchange's own settlement time.">
+              <span className="font-medium">Settling:</span> {settleLine(v!.settle)}
+            </p>
+          ) : null}
           <div>
             <p className="font-medium">This site's own record <span className="font-normal text-muted">· Brier {brierText(v!.siteBrier)}</span></p>
             {v!.site.length ? list(v!.site) : <p className="text-muted">– No market this site wrote a price for a day ahead has settled in the last 7 days.</p>}

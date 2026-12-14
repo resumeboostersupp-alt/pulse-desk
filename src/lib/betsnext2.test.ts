@@ -146,10 +146,11 @@ test("stage E: a newer read of a most-traded bet replaces the shown quote and it
 
 test("stage E: the hot job asks only for the most traded open bets with a price, per exchange, and writes only priced quotes", async () => {
   const { HOT_PICK_SQL, HOT_PER_VENUE, hotSnapRows } = await import("./bets-board.ts");
-  assert.equal(HOT_PER_VENUE, 100);
+  // bets4 widened the pick to 150 most traded + 50 closing within a day (bets4.test.ts C).
+  assert.equal(HOT_PER_VENUE, 200);
   assert.match(HOT_PICK_SQL, /where venue = \$1/);
   assert.match(HOT_PICK_SQL, /closes_at is null or closes_at > now\(\)/);
-  assert.match(HOT_PICK_SQL, /order by volume_day desc limit 100/);
+  assert.match(HOT_PICK_SQL, /order by volume_day desc limit 150/);
   const rows = hotSnapRows({ "kalshi|A": { price: 0.4, bid: 0.39, ask: 0.41 }, "polymarket|9": { price: null, bid: null, ask: 0.3 }, "bad": { price: 0.5, bid: null, ask: null } });
   assert.deepEqual(rows, [{ venue: "kalshi", id: "A", price: 0.4, bid: 0.39, ask: 0.41 }]);
 });

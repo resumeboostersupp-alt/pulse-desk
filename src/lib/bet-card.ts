@@ -108,3 +108,82 @@ export function betKpis(board: BetBoardKpiIn, now = Date.now()): BetKpi[] {
     { key: "age", label: "Stored list read", value: age ? age.replace(/^read /, "") : "–", title: "When the newest market in the stored list was read; the list is re-read every half hour" },
   ];
 }
+
+// ------------------------------------------------------------------ liquidity and spread context (bets4)
+
+/**
+ * The depth word's rule, stated once so the title and the test read the same figures. Deep: a two-sided quote within
+ * 2 cents with $1,000 or more resting at the best bid and at the best ask. Thin: one side missing, a spread over
+ * 5 cents, or under $100 resting on either side. Fair: everything between. Without the sizes, never "deep".
+ */
+export const LIQ_RULE = { deepSpread: 0.02, deepDollars: 1000, thinSpread: 0.05, thinDollars: 100 } as const;
+
+export type LiquidityWords = { depth: "deep" | "fair" | "thin"; spread: string; resting: string | null; title: string };
+
+/** Cents: one decimal when the tenth is not zero ("0.5¢"), whole cents otherwise. */
+const centsText = (x: number) => {
+  const c = Math.round(x * 1000) / 10;
+  return `${Number.isInteger(c) ? c.toFixed(0) : c.toFixed(1)}¢`;
+};
+
+/**
+ * How easy the shown price is to trade at, from the stored or hot quote: the spread (and after fees when the server
+ * worked it out), the money resting at the best bid and ask (size x price: a contract or share pays $1), and a depth
+ * word by LIQ_RULE. null with no quote at all. Context only: it says nothing about which side is right.
+ */
+export function liquidityWords(q: { bid: number | null; ask: number | null; bidSize: number | null; askSize: number | null; spreadAfterFees: number | null }): LiquidityWords | null {
+  const ok = (x: number | null) => (x != null && Number.isFinite(x) && x > 0 && x < 1 ? x : null);
+  const bid = ok(q.bid);
+  const ask = ok(q.ask);
+  if (bid == null && ask == null) return null;
+  const sized = (size: number | null, price: number | null) => (size != null && Number.isFinite(size) && size > 0 && price != null ? size * price : null);
+  const atBid = sized(q.bidSize, bid);
+  const atAsk = sized(q.askSize, ask);
+  const title = `How easy this price is to trade at, from the quote shown. Deep: a spread of ${centsText(LIQ_RULE.deepSpread)} or less with $1,000 or more resting at the best bid and at the best ask. Thin: one side missing, a spread over ${centsText(LIQ_RULE.thinSpread)}, or under $${LIQ_RULE.thinDollars} resting on either side. Fair: between. Resting money is the size at the best price times the price (each contract or share pays $1). Context only; it does not say which side is right.`;
+  const resting = atBid != null || atAsk != null ? `${atBid != null ? `$${short(atBid)}` : "–"} bid / ${atAsk != null ? `$${short(atAsk)}` : "–"} ask resting` : null;
+  if (bid == null || ask == null || ask < bid) return { depth: "thin", spread: bid == null ? "no bid" : ask == null ? "no ask" : "crossed quote", resting, title };
+  const gap = ask - bid;
+  const after = q.spreadAfterFees != null && Number.isFinite(q.spreadAfterFees) && q.spreadAfterFees > gap + 1e-9 ? ` (${centsText(q.spreadAfterFees)} after fees)` : "";
+  const small = (x: number | null, bar: number) => x != null && x < bar;
+  const depth: LiquidityWords["depth"] =
+    gap > LIQ_RULE.thinSpread + 1e-9 || small(atBid, LIQ_RULE.thinDollars) || small(atAsk, LIQ_RULE.thinDollars)
+      ? "thin"
+      : gap <= LIQ_RULE.deepSpread + 1e-9 && atBid != null && atAsk != null && atBid >= LIQ_RULE.deepDollars && atAsk >= LIQ_RULE.deepDollars
+        ? "deep"
+        : "fair";
+  return { depth, spread: `spread ${centsText(gap)}${after}`, resting, title };
+}
+
+// ------------------------------------------------------------------ the coverage mood per bet (bets4, on sentiment4)
+
+export type MoodChipIn = { word: string; n: number; label: string };
+/** The registered forward test behind the coverage mood (sentiment4); the chip's title and link name it. */
+export const MOOD_TEST_ID = "2026-12-14-sentiment4-bet-leadlag";
+export type MoodChip = { text: string; tone: Tone; title: string };
+
+/**
+ * The stored coverage mood of a bet's event (sentiment4's bet_mood, toward its first outcome) as a small chip for the
+ * board rows: which way the matched stories lean and how many. null when there is no lean to report ("none", "thin").
+ * Always untested: the title names the registered test that has not been judged.
+ */
+export function moodChip(m: MoodChipIn | null | undefined, registerId: string): MoodChip | null {
+  if (!m || !Number.isFinite(m.n) || m.n <= 0) return null;
+  const stories = `${m.n} ${m.n === 1 ? "story" : "stories"}`;
+  const label = m.label || "Yes";
+  let text: string;
+  let tone: Tone = "flat";
+  if (m.word === "leans yes") {
+    text = `news leans ${label}`;
+    tone = "up";
+  } else if (m.word === "leans no") {
+    text = label === "Yes" ? "news leans No" : `news leans against ${label}`;
+    tone = "down";
+  } else if (m.word === "split") text = "news split";
+  else if (m.word === "reporting") text = "news reporting, no lean";
+  else return null;
+  return {
+    text: `${text} · ${stories}`,
+    tone,
+    title: `What the matched news coverage of this question says toward ${label}, counted by the site's stance rules over the stories in its window (sentiment4). Context only, not tested: whether this mood says anything the price does not is a registered test that has not been judged (${registerId}). Open the question for the stories.`,
+  };
+}

@@ -673,10 +673,20 @@ export function historyPrices(json: unknown, step = 2, max = 84): number[] {
 // (table bets) is NOT changed: registered recorders (bet_late, bet_view_marks) keep reading it as before. Only the
 // board and the event cards lay the newer read over the quote they show.
 
-/** How many of each exchange's most traded open bets the hot job re-reads: one request per exchange (100 to a request). */
-export const HOT_PER_VENUE = 100;
-/** The bets the hot job asks about, per exchange ($1): open, priced, traded today, most traded first. */
-export const HOT_PICK_SQL = `select id from bets where venue = $1 and price is not null and volume_day > 0 and (closes_at is null or closes_at > now()) and seen_at > now() - interval '12 hours' order by volume_day desc limit ${HOT_PER_VENUE}`;
+/**
+ * The hot job's picks per exchange (bets4, from betsnext2's 100): the HOT_TOP most traded open priced bets, then up to
+ * HOT_CLOSING more traded bets closing within 24 hours (they move most and were the stalest), in one query. 200 is the
+ * live reader's own cap per exchange: two requests to each, inside the same window, pacer and refusal rules.
+ */
+export const HOT_TOP = 150;
+export const HOT_CLOSING = 50;
+export const HOT_PER_VENUE = HOT_TOP + HOT_CLOSING;
+const HOT_OPEN = `venue = $1 and price is not null and volume_day > 0 and (closes_at is null or closes_at > now()) and seen_at > now() - interval '12 hours'`;
+/** The bets the hot job asks about, per exchange ($1), each with why it was picked ('top' or 'closing'). */
+export const HOT_PICK_SQL = `with top as (select id from bets where ${HOT_OPEN} order by volume_day desc limit ${HOT_TOP})
+  select id, 'top' as why from top
+  union all
+  select id, 'closing' as why from (select id from bets where ${HOT_OPEN} and closes_at <= now() + interval '24 hours' and id not in (select id from top) order by closes_at limit ${HOT_CLOSING}) c`;
 /** The newest hot read of each bet in the last 40 minutes (bet_snaps_at index); the board lays it over the stored quote. */
 export const HOT_READ_SQL = `select distinct on (venue, id) venue, id, at, price, bid, ask from bet_snaps where src = 'hot' and at > now() - interval '40 minutes' and price is not null order by venue, id, at desc`;
 
@@ -710,4 +720,42 @@ export function withHot<T extends { venue: string; id: string; price: number | n
     if (!Number.isFinite(at) || (Number.isFinite(seen) && at <= seen)) return r;
     return { ...r, price: h.price, bid: h.bid, ask: h.ask, seenAt: new Date(at).toISOString() };
   });
+}
+
+// ------------------------------------------------------------------ settling (bets4: resolution tracking)
+
+export type SettleSummary = { waiting: number; oldestClose: string | null; found: number; voided: number; medianHours: number | null; p90Hours: number | null };
+
+/** Nearest-rank percentile of sorted numbers (q in 0..1); null for none. */
+const rank = (sorted: number[], q: number): number | null => (sorted.length ? sorted[Math.max(0, Math.ceil(q * sorted.length) - 1)] : null);
+
+/**
+ * The settling picture of one exchange from the grading pass's own records: markets past their close still waiting for
+ * a result (bet_grade_checks: asked at least once, not settled yet), and, over the last 7 days, how long after the
+ * close the site FOUND each result (bet_results.checked_at less the close; the grading pass asks a pending market again
+ * after an hour, so this is when the site learned it, not the exchange's own settlement time). A result found before the
+ * stored close (a market settled early) counts as 0 hours. Pure.
+ */
+export function settleSummary(open: { waiting: number; oldestClose: string | null }, found: ReadonlyArray<{ lagHours: number; voided: boolean }>): SettleSummary {
+  // Voids are counted, not timed: a void can be written at the grading ceiling long after the close.
+  const lags = found.filter((f) => !f.voided && Number.isFinite(f.lagHours)).map((f) => Math.max(0, f.lagHours)).sort((a, b) => a - b);
+  const round = (x: number | null) => (x == null ? null : Math.round(x * 10) / 10);
+  return { waiting: Math.max(0, open.waiting | 0), oldestClose: open.oldestClose, found: found.length, voided: found.filter((f) => f.voided).length, medianHours: round(rank(lags, 0.5)), p90Hours: round(rank(lags, 0.9)) };
+}
+
+const ageWords = (ms: number) => {
+  const h = ms / 3_600_000;
+  return h < 48 ? `${Math.max(1, Math.round(h))} h ago` : `${Math.round(h / 24)} days ago`;
+};
+const hoursWords = (h: number) => (h < 48 ? `${h} h` : `${Math.round(h / 24)} days`);
+
+/** The settling line under the resolved fold's heading, in plain words. */
+export function settleLine(s: SettleSummary, now = Date.now()): string {
+  const oldest = s.oldestClose ? Date.parse(s.oldestClose) : NaN;
+  const waiting = s.waiting
+    ? `${s.waiting.toLocaleString("en-US")} ${s.waiting === 1 ? "market the site has asked about is past its close and" : "markets the site has asked about are past their close and"} waiting for a result${Number.isFinite(oldest) ? `; the oldest closed ${ageWords(now - oldest)}` : ""}.`
+    : "No market is waiting past its close";
+  if (!s.found) return s.waiting ? `${waiting} No result was found in the last 7 days.` : `${waiting}, and no result was found in the last 7 days.`;
+  const found = `${s.found.toLocaleString("en-US")} ${s.found === 1 ? "result" : "results"} found in the last 7 days${s.medianHours == null ? "" : `, the settled ones a median ${hoursWords(s.medianHours)} after the close (9 in 10 within ${hoursWords(s.p90Hours ?? s.medianHours)})`}${s.voided ? `; ${s.voided} voided` : ""}.`;
+  return s.waiting ? `${waiting} ${found}` : `${waiting}. ${found}`;
 }
