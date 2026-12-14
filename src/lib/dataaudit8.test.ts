@@ -36,3 +36,93 @@ test("H0: the desk takes its history budget from historyDeadline and keeps a lat
   assert.match(src, /historyDeadline\(/);
   assert.match(src, /onLate:/);
 });
+
+// ---------------------------------------------------------------- the header's "Health: 6 red" (owner, 12-14)
+// /api/health at 13:40Z: three daily reds (catalysts-refusal, news-sources-refusals, db-dead) and two source-watch
+// alarms (oecd-sdmx, news-sources-refusals), besides the live check.
+
+test("H1: the daily check knows a Nasdaq hold is on the refused-host gate (it passed no host map, so it said 'until a person clears it', red)", () => {
+  const src = readFileSync(new URL("./health-daily.server.ts", import.meta.url), "utf8");
+  assert.match(src, /readPauses\([^;]*HOST_OF|readPauses\([^;]*hostOf/);
+});
+
+test("H1: a hold on a gated host is retired by rule (green, a note), never a red or an amber asking a person to act", async () => {
+  const { pauseItem } = await import("./health-daily.ts");
+  const it = pauseItem({ key: "catalysts-refusal", source: "Nasdaq upcoming catalysts (earnings dates, dividends, splits, IPOs)", rule: "manual", at: "2026-12-09T05:00:00Z", until: null, hours: 120, active: true, retry: false, connections: ["nasdaq", "nasdaq-analyst-insider"], hosts: [], gated: true });
+  assert.equal(it.level, "green");
+  assert.match(it.text, /retired by rule/);
+  assert.doesNotMatch(it.text, /until a person clears it/);
+});
+
+test("H2: a hold on one host of the news pipeline's feed list waits for its own retry: amber with the retry day", async () => {
+  const { pauseItem } = await import("./health-daily.ts");
+  const it = pauseItem({ key: "news-sources-refusals", source: "News pipeline feeds (press releases, regulators, markets and crypto news)", rule: "manual", at: "2026-12-11T02:00:00Z", until: null, hours: 75, active: true, retry: false, connections: ["coindesk"], hosts: ["www.coindesk.com"], waitsForRetry: true });
+  assert.equal(it.level, "amber");
+  assert.match(it.text, /www\.coindesk\.com only/);
+  assert.match(it.text, /one more try on 2026-12-18 02:00 UTC/);
+  // The option readers' hold (host-keyed too, but not a feed list) is still red after a day, as before.
+  const whole = pauseItem({ key: "options-refusals", source: "Option chain readers (Cboe, OCC)", rule: "manual", at: "2026-12-11T02:00:00Z", until: null, hours: 30, active: true, retry: false, connections: ["occ"], hosts: ["marketdata.theocc.com"] });
+  assert.equal(whole.level, "red");
+});
+
+test("H2: the source watch lists the same host-keyed hold as watched (not an alarm), with the retry day", async () => {
+  const { judgeSources } = await import("./source-watch.ts");
+  const now = Date.parse("2026-12-14T13:00:00Z");
+  const v = judgeSources({}, [{ key: "news-sources-refusals", source: "News pipeline feeds", rule: "manual", at: "2026-12-11T02:00:00Z", until: null, hours: 83, active: true, retry: false, connections: ["coindesk"], hosts: ["www.coindesk.com"], waitsForRetry: true }], now);
+  assert.deepEqual(v.alarms.map((a) => a.id), []);
+  const w = v.watch.find((x) => x.id === "news-sources-refusals");
+  assert.ok(w);
+  assert.match(w!.text, /one more try on 2026-12-18 02:00 UTC/);
+});
+
+test("H2: the header counts one event once: a daily pause item and the source watch's item of the same hold are one", async () => {
+  const { healthItems } = await import("./site-health.ts");
+  const body = {
+    checks: [],
+    findings: {
+      daily: [{ id: "pause-news-sources-refusals", level: "red", text: "News pipeline feeds: paused itself 3 days ago (until a person clears it)." }],
+      sources: [{ id: "news-sources-refusals", text: "News pipeline feeds (www.coindesk.com only; its other hosts are still read): ..." }],
+    },
+  };
+  const items = healthItems(body).filter((i) => /news-sources-refusals/.test(i.id));
+  assert.equal(items.length, 1);
+});
+
+test("H3: the OECD probe asks what the reader asks (startPeriod, the feed User-Agent), not lastNObservations (answered 500 from the server for 6 days while the reader's own reads were answered)", async () => {
+  const { CONNECTIONS, fillProbe } = await import("./connections.ts");
+  const c = CONNECTIONS.find((x) => x.id === "oecd-sdmx")!;
+  assert.doesNotMatch(c.probe, /lastNObservations/);
+  assert.match(fillProbe(c.probe, Date.parse("2026-12-14T12:00:00Z")), /startPeriod=2026-09&format=csvfile/);
+  assert.match(c.ua ?? "", /^PulseDesk\/1\.0 \(personal research\)$/);
+});
+
+test("H4: universe_names writers leave unchanged rows alone (51% dead rows at the daily check)", () => {
+  const src = readFileSync(new URL("./universe-wide.server.ts", import.meta.url), "utf8");
+  // the scan copy: only a row whose price, previous close, day or source changes
+  assert.match(src, /\(u\.price, u\.prev_close, u\.price_day, u\.price_source\) is distinct from \(r\.close, r\.prev, \$\{v\.day\}::date, 'yahoo-scan'\)/);
+  // Yahoo hits: the second mark only where it is not already set by the first update
+  assert.match(src, /yahoo_asked is distinct from \$\{target\}::date/);
+});
+
+test("H4: db upkeep vacuums one small table with over 20% dead rows not cleaned in the last hour", async () => {
+  const { pickVacuum } = await import("./db-health.ts");
+  const now = Date.parse("2026-12-14T05:12:00Z");
+  const rows = [
+    { table: "universe_names", live: 88_000, dead: 92_069, heapBytes: 40e6, lastVacuum: "2026-12-14T03:10:00Z" },
+    { table: "bets", live: 120_000, dead: 90_000, heapBytes: 400e6, lastVacuum: "2026-12-14T01:00:00Z" },
+    { table: "kv", live: 15_000, dead: 20_000, heapBytes: 30e6, lastVacuum: "2026-12-14T05:00:00Z" },
+    { table: "small", live: 100, dead: 900, heapBytes: 1e5, lastVacuum: null },
+  ];
+  assert.equal(pickVacuum(rows, now), "universe_names");
+  assert.equal(pickVacuum(rows.slice(1), now), null);
+});
+
+test("H2: the news pipeline's and event cards' holds are marked as waiting for the watch's retry; readPauses carries it", async () => {
+  const { PAUSE_KEYS, readPauses } = await import("./source-watch.ts");
+  assert.equal(PAUSE_KEYS["news-sources-refusals"].waitsForRetry, true);
+  assert.equal(PAUSE_KEYS["bet-news-refusals"].waitsForRetry, true);
+  assert.equal(PAUSE_KEYS["options-refusals"].waitsForRetry, undefined);
+  const now = Date.parse("2026-12-14T13:00:00Z");
+  const [p] = readPauses([{ key: "news-sources-refusals", value: { "www.coindesk.com": { status: 403, at: "2026-12-11T02:00:00Z" } }, at: "2026-12-11T02:00:00Z" }], now);
+  assert.equal(p.waitsForRetry, true);
+});

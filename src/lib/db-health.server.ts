@@ -11,7 +11,7 @@
 // counts, option chains and the rest are trimmed by their own writers (EXPIRY_RULES says which), never twice.
 import type { Sql } from "./db.ts";
 import { EXPIRY_RULES, LOCK_GRACE_MS } from "./retention.ts";
-import { emptyDbFacts, OLDEST_COLUMNS, previousSnapshot, type DbFacts, type KvFamilyRow, type SizeSnapshot, type StatementStat, type TableStat, type UpkeepRecord, type IndexStat } from "./db-health.ts";
+import { DEAD_MIN, pickVacuum, emptyDbFacts, OLDEST_COLUMNS, previousSnapshot, type DbFacts, type KvFamilyRow, type SizeSnapshot, type StatementStat, type TableStat, type UpkeepRecord, type IndexStat } from "./db-health.ts";
 
 export const SIZES_KEY = "db-health-sizes";
 export const UPKEEP_KEY = "db-upkeep";
@@ -183,10 +183,29 @@ export async function dbUpkeep(sql: Sql, opts: { budgetMs: number }, deps: Upkee
     }
   }
 
+  // dataaudit8 H4: one small table with many dead rows is vacuumed (plain VACUUM (ANALYZE): reads and writes go on).
+  let vacuumed: string | null = null;
+  if (end - clock() >= 8_000) {
+    const cand = await sql.query<{ table: string; live: unknown; dead: unknown; heap: unknown; last: string | null }>(
+      `select s.relname as table, s.n_live_tup as live, s.n_dead_tup as dead, pg_relation_size(s.relid) as heap, greatest(s.last_autovacuum, s.last_vacuum)::text as last
+       from pg_stat_user_tables s where s.schemaname = 'public' and s.n_dead_tup >= $1`,
+      [DEAD_MIN],
+    ).catch(() => []);
+    const pick = pickVacuum(cand.map((r) => ({ table: String(r.table), live: num(r.live) ?? 0, dead: num(r.dead) ?? 0, heapBytes: num(r.heap), lastVacuum: r.last ? new Date(r.last).toISOString() : null })), clock());
+    if (pick) {
+      try {
+        await sql.query(`vacuum (analyze) "${pick}"`);
+        vacuumed = pick;
+      } catch {
+        notDone.push(`${pick} (vacuum)`);
+      }
+    }
+  }
   const locks = deleted["page-lock:"] ?? 0;
   const parts = [
     `${locks} expired page lock${locks === 1 ? "" : "s"} removed`,
     analyzed.length ? `analyzed ${analyzed.map((a) => `${a.table} (${a.modified.toLocaleString("en-US")} rows changed)`).join(", ")}` : "no table needed analyzing",
+    ...(vacuumed ? [`vacuumed ${vacuumed}`] : []),
     ...(leftOut ? [`${leftOut} left for the next run`] : []),
     ...(notDone.length ? [`analyze of ${notDone.join(", ")} skipped (the database refused it)`] : []),
   ];

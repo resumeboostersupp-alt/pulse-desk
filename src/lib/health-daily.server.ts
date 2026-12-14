@@ -14,6 +14,10 @@ import { appendLog, judgeDaily, poisonIn, redSince, type DailyFacts, type DailyH
 import { lastClosedSession } from "./nyse-calendar.ts";
 import type { PriceKind } from "./feed-freshness.ts";
 import { PAUSE_KEYS, readPauses, type SourceWatch } from "./source-watch.ts";
+import { CONNECTIONS } from "./connections.ts";
+
+// dataaudit8 H1: the host of each connection, so a hold on a gated host is known as one here as in the source watch.
+const HOST_OF = new Map(CONNECTIONS.map((c) => [c.id, c.host]));
 import { withoutOutside } from "./no-outside.ts";
 
 export const DAILY_KEY = "daily-health";
@@ -130,7 +134,7 @@ export async function gatherFacts(sql: Sql, deps: Deps, now: Date = new Date()):
   // 4. Sources
   const watch = await safe(() => kvGet<SourceWatch>(sql, "source-watch"), null);
   const pauseRows = await safe(() => sql<{ key: string; value: unknown; at: string | null }>`select key, value, at::text as at from kv where key = any(${Object.keys(PAUSE_KEYS)}::text[])`, []);
-  const pauses = readPauses(pauseRows.map((r) => ({ ...r, value: asJson<unknown>(r.value) })), at);
+  const pauses = readPauses(pauseRows.map((r) => ({ ...r, value: asJson<unknown>(r.value) })), at, (id) => HOST_OF.get(id));
   const before = await safe(() => kvGet<{ keysSet?: unknown }>(sql, DAILY_KEY), null);
   const keysSetBefore = Array.isArray(before?.value?.keysSet) ? (before!.value.keysSet as unknown[]).filter((k): k is string => typeof k === "string") : null;
   const keysSet = deps.keysSet();
