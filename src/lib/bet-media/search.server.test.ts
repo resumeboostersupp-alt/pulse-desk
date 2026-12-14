@@ -139,13 +139,13 @@ test("the wide search: keyless readers read, keyed ones wait for their key and s
   const ok = textFetch((url) => (url.includes("bing.com") ? { status: 200, body: BING } : { status: 200, body: "{}" }));
   // No key, before Google's date: only Bing asks (Hacker News does not apply to these questions).
   const note = await searchEventsWide(sql, events, { fetch: ok.f, now: NOW, env: {}, noncommercial: true });
-  assert.match(note, /^question search: bing 2 asked, 1 new; hn 0 asked, 0 new; guardian waiting for a key \(GUARDIAN_API_KEY\); nyt waiting for a key \(NYT_API_KEY\); google paused until 2026-12-15/);
-  assert.equal(ok.asked.length, EVENT_READER_RULE.bing.perRun);
+  assert.match(note, /^question search: bing 3 asked, 1 new; hn 0 asked, 0 new; guardian waiting for a key \(GUARDIAN_API_KEY\); nyt waiting for a key \(NYT_API_KEY\); google paused until 2026-12-15/);
+  assert.equal(ok.asked.length, Math.min(EVENT_READER_RULE.bing.perRun, 3), "every searchable question up to the per-run allowance (the weather one never)");
   assert.ok(ok.asked.every((u) => u.startsWith("https://www.bing.com/news/search?q=") && u.endsWith("&format=rss")));
   assert.ok(NOW < GOOGLE_NEWS_NOT_BEFORE);
-  // The same two events are not asked again inside three days; the next two are (the weather one never).
+  // The same events are not asked again inside three days (the weather one never).
   const again = await searchEventsWide(sql, events, { fetch: ok.f, now: NOW + 3600_000, env: {}, noncommercial: true });
-  assert.match(again, /bing 1 asked/);
+  assert.match(again, /bing 0 asked/);
   assert.equal(ok.asked.length, 3);
   const asks = await searchAsksFor(sql, [{ venue: "kalshi", eventId: "KXREP" }, { venue: "kalshi", eventId: "KXTEMP" }]);
   assert.deepEqual(Object.keys(asks), ["kalshi|KXREP"]);
