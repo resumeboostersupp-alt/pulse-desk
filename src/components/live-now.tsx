@@ -5,6 +5,7 @@
 // registered list or a score. Prices come from the live feeds the tab already streams; the stored figures from one
 // server call every five minutes (loadLiveNowFn); crypto from the Crypto tab's existing kept reads.
 import { Boxed, View, usePageView } from "@/components/ui/page-views";
+import { chartSummary } from "@/lib/chart-kit";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { allBlank } from "@/lib/table-columns";
 import { useServerFn } from "@tanstack/react-start";
@@ -357,7 +358,7 @@ function IntradayCharts({ now, data, releases }: { now: number; data: LiveNow | 
           return (
             <div key={s} className="min-w-0 bg-surface px-2 py-2">
               <p className="px-2 text-sm"><strong>{s}</strong> <span className="tabular-nums">{price(last.c)}</span> <span className={`tabular-nums ${tone(chg)}`}>{p2(chg)}</span> <span className="text-xs text-muted">VWAP {price(lastVw)} · {lastVw != null ? (last.c >= lastVw ? "above" : "below") : "–"} · last bar {new Date(last.t).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })} ET</span></p>
-              <div className="h-40 w-full">
+              <div className="h-40 w-full" role="group" aria-label={`${s} today with its VWAP: ${chartSummary(rows.map((r) => ({ t: r.t, v: r.c })), { unit: "price", tz: "America/New_York" }) ?? "too few bars"}`}>
                 <ResponsiveContainer width="100%" height="100%">
                   <ComposedChart data={rows} margin={{ top: 6, right: 4, left: 0, bottom: 0 }}>
                     <XAxis dataKey="t" type="number" scale="time" domain={[lo, hi]} tick={{ fontSize: 10, fill: "var(--color-muted)" }} tickFormatter={(t: number) => etTime(t)} minTickGap={40} />
