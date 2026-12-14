@@ -277,6 +277,9 @@ const CatalystTimelineCard = lazy(() => import("@/components/catalysts-tab").the
 // Small-company deals (smalldeals, 2026-12-13): the company page's Deals block; renders nothing without a stored deal.
 const SmallDealsBlock = lazy(() => import("@/components/small-deals").then((m) => ({ default: m.SmallDealsBlock })));
 const DividendsTab = lazy(() => import("@/components/dividends-tab").then((m) => ({ default: m.DividendsTab })));
+// value1 (2026-12-14): the Undervalued list, and the stock page's small Value block (BUY / NOT A BUY).
+const UndervaluedTab = lazy(() => import("@/components/undervalued-tab").then((m) => ({ default: m.UndervaluedTab })));
+const ValueBlock = lazy(() => import("@/components/undervalued-tab").then((m) => ({ default: m.ValueBlock })));
 // "What to buy and bet on" (picks round, 2026-12-08): the page, its Today card and the market page's risk strip.
 const TopPicksTab = lazy(() => import("@/components/top-picks").then((m) => ({ default: m.TopPicksTab })));
 const TopPicksToday = lazy(() => import("@/components/top-picks").then((m) => ({ default: m.TopPicksToday })));
@@ -2096,6 +2099,8 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
           <Suspense fallback={<PartLoading name="Catalysts" rows={8} />}><CatalystsTab onOpen={(s) => openMarket({ id: s, symbol: s, name: s, kind: "equity", price: 0, change: 0 })} /></Suspense>
         ) : tab === "deals" ? (
           <Suspense fallback={<PartLoading name="Small-company deals" rows={8} />}><SmallDealsTab /></Suspense>
+        ) : tab === "undervalued" ? (
+          <Suspense fallback={<PartLoading name="Undervalued" rows={8} />}><UndervaluedTab /></Suspense>
         ) : tab === "dividends" ? (
           <Suspense fallback={<PartLoading name="Dividends" rows={8} />}><DividendsTab /></Suspense>
         ) : tab === "swing" ? (
@@ -2497,6 +2502,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                             <>
                               {!fundHere && (
                                 <>
+                                  <Suspense fallback={null}><div className="mb-4 empty:hidden"><ValueBlock symbol={selected.symbol} /></div></Suspense>
                                   <div className="mb-4">
                                     <CompanyFundamentals symbol={selected.symbol} price={headPrice} />
                                   </div>
@@ -2715,6 +2721,7 @@ const DESK_HEADED: Partial<Record<Tab, string>> = {
   spikes: "Stocks that traded far more than usual at the last close, and what history says about days like that.",
   buy: "Every market's top rows from the best model the site has, ranked, each with its live record and an untested or passed badge. Firm wording only after a registered test has passed.",
   deals: "Strategic investments and share sales in small companies priced $0.01 to $5, from their own SEC filings. Each deal's pluses and minuses, with the sentence behind each. Not tested yet, and not advice.",
+  undervalued: "Every US-listed stock with enough stored figures, ranked cheap on valuation, quality, momentum and context, each with one verdict: BUY or NOT A BUY, and why. Not tested yet, and not advice.",
   dividends: "Which stocks and funds pay the most in dividends, and which have made their holders the most money. Past payments and prices, described: not a tested signal, and not advice.",
   swing: "One combined ranking of swing candidates, twelve strategy families and five scored setups, each with its record after costs. None has passed a test yet: a watch list with a live record, not picks.",
   options: "Big and unusual option trades, and the option chain for any stock.",

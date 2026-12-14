@@ -1245,6 +1245,10 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     // listing, at most 16 a pass and 12 seconds, through politeFetch; summaries are re-worked from the store when the
     // "sec figures" step above has read a company again, and the page's table is rebuilt. No registered record reads it.
     "dividends": async (until) => (await import("@/lib/dividends.server")).collectDividends(sql, { budgetMs: Math.max(0, Math.min(12_000, until - Date.now() - 3_000)) }),
+    // The Undervalued tab (value1, 2026-12-14; src/lib/value/view.server.ts): the whole list from the store (SEC copies,
+    // the Dividends reader's month bars, stored closes and context tables), at most once a session and every six hours,
+    // and the monthly forward record of 2026-12-14-value1-value-score-forward. No host is asked. Not a grader.
+    "value view": async () => (await import("@/lib/value/view.server")).collectValueView(sql),
     "growth any": async (until) => (await import("@/lib/growth-any.server")).collectGrowthAny(sql, { budgetMs: Math.max(0, Math.min(30_000, until - Date.now())) }),
     "explosive board": async (until) => (await import("@/lib/explosive-board.server")).collectExplosiveBoard(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),
     "grade explosive board": async (until) => (await import("@/lib/explosive-board.server")).gradeExplosiveBoard(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),

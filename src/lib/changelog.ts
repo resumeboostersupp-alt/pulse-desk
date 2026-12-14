@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "New tab: Undervalued, every stock ranked cheap with one clear verdict, BUY or NOT A BUY",
+    changes: [
+      { kind: "feature", text: "Undervalued (in Find stocks): every US-listed stock with enough stored figures, ranked by one value score from five yields (earnings, operating profit, sales, book value and free cash flow), each against its sector and its own past five years, with a quality gate (Piotroski F-score, Altman Z) and a small momentum tilt from the Signal card. Each row shows P/E, forward P/E, EV/EBIT, EV/sales, price/book, FCF yield, PEG, dividend yield, F-score, Altman Z, interest cover, accruals, three-year dilution, analysts' target, insider and Senate buying, short interest and news mood, each with its date and source on hover, and a reason wherever a figure is missing." },
+      { kind: "feature", text: "Every row, and a new Value block on each stock's page, shows one verdict: BUY (in the top fifth of the list, quality passes, no Sell signal) or NOT A BUY with the reason (value trap risk, quality unclear, sell signal, not cheap enough, missing data). Filters: Buys only, sector, market value, price (including under $10), quality passes and Signal is Buy; BUY rows come first." },
+      { kind: "model", text: "The score and the verdict are not tested yet: a forward record was registered before any list existed (2026-12-14-value1-value-score-forward), recording each month's list and judging it against SPY and its sector fund after 63 sessions." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Data status shows each model's health, and four history tests say where their figures lean",
     changes: [
       { kind: "feature", text: "Sources › Data status › Model health: every model and rule the site grades on one list, with its history test's verdict beside its live record. A model whose live record fell below its baseline is marked, as is a chance whose said-versus-happened bands drift 10 points or more, a chance with no live skill against always saying the overall rate, a daily record that stopped being written for more than five days, and a record whose input store is not fresh. Built from the stored grades; nothing is re-scored." },
