@@ -207,6 +207,10 @@ export const STEP_PLAN: Readonly<Record<string, { lane: Lane; hosts: readonly st
   "filing reactions": { lane: "house", hosts: [] },
   "sec filings": { lane: "stocks", hosts: ["data.sec.gov"] },
   "fails to deliver": { lane: "stocks", hosts: ["www.sec.gov"] },
+  // smalldeals stage B.
+  "small deals": { lane: "stocks", hosts: ["data.sec.gov", "www.sec.gov"] },
+  "small deals sample": { lane: "stocks", hosts: ["www.sec.gov"] },
+  "small deal prices": { lane: "house", hosts: [] },
   "price audit": { lane: "house", hosts: ["api.exchange.coinbase.com", "data-api.ecb.europa.eu", "pyth-lazer-0.dourolabs.app", "query1.finance.yahoo.com"] },
   "metal base": { lane: "house", hosts: ["pyth-lazer-0.dourolabs.app"] },
   "page answers": { lane: "bets", hosts: ["@readers", "api.elections.kalshi.com", "finance.yahoo.com", "mesonet.agron.iastate.edu", "previous-runs-api.open-meteo.com", "www.federalreserve.gov"] },

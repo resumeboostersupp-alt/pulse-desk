@@ -50,7 +50,7 @@ test("both SEC steps are OFF by default: no request, and the view says it is the
   assert.match(await runSecBackfill(sql, LATER(), { contact: true, now: NOW, pace: async () => {}, submissions: never }), /built, off: owner decision/);
   assert.match(await runFtd(sql, LATER(), { contact: true, now: NOW, download: never }), /built, off: owner decision/);
   const lines = await switchLines(sql);
-  assert.deepEqual(lines.map((l) => l.on), [false, false]);
+  assert.ok(lines.length >= 2 && lines.every((l) => !l.on), "every switch is off by default (smalldeals added two)");
   assert.ok(lines.every((l) => l.words.startsWith("built, off: owner decision")));
   // Only an explicit { on: true } switches a step on.
   assert.deepEqual([switchOn(null), switchOn({ on: "true" }), switchOn("not json"), switchOn({ on: true })], [false, false, false, true]);

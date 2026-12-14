@@ -1397,6 +1397,12 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     // (/api/jobs?mode=sec-filings-on, mode=ftd-on). Nothing is asked without the contact header.
     "sec filings": async (until) => (await import("@/lib/history/sec-filings.server")).runSecBackfill(sql, Math.min(until, Date.now() + 15_000)),
     "fails to deliver": async (until) => (await import("@/lib/history/ftd.server")).runFtd(sql, Math.min(until, Date.now() + 40_000)),
+    // Small-company deals (smalldeals stage B, smalldeals/reader.server.ts): the day's EDGAR index, band companies' deal
+    // filings read and classified (OFF: /api/jobs?mode=smalldeals-on), the one-off labelling sample (OFF:
+    // mode=smalldeals-sample-on), and each session's closes of the deal stocks and benchmark funds (store reads only).
+    "small deals": async (until) => (await import("@/lib/smalldeals/reader.server")).runSmallDeals(sql, Math.min(until, Date.now() + 25_000)),
+    "small deals sample": async (until) => (await import("@/lib/smalldeals/reader.server")).runSmallDealsSample(sql, Math.min(until, Date.now() + 20_000)),
+    "small deal prices": async () => (await import("@/lib/smalldeals/reader.server")).runSmallDealPrices(sql),
     // The shown-price audit (price-audit.server.ts): once a US session day, Yahoo's spark against Coinbase, Pyth Pro,
     // the ECB fix and the stored Treasury curve; the daily health check lists it.
     "price audit": async () => (await import("@/lib/price-audit.server")).collectPriceAudit(sql),

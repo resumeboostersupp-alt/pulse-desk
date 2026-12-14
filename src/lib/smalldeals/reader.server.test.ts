@@ -1,0 +1,142 @@
+// Small-company deals, the collector steps end to end against an in-memory Postgres (PGlite) with every migration.
+// No request: every SEC read is a fake answering SYNTHETIC papers (made-up companies, documented shapes).
+//
+//   node --experimental-strip-types --test src/lib/smalldeals/reader.server.test.ts
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { test } from "node:test";
+
+type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
+
+const R = await import("./reader.server.ts");
+const { setSwitch } = await import("../history/switches.ts");
+
+async function memoryDb(): Promise<{ sql: Sql; skipped: string[] }> {
+  const { PGlite } = await import("@electric-sql/pglite");
+  const pg = new PGlite();
+  const root = new URL("../../../migrations/", import.meta.url);
+  const skipped: string[] = [];
+  for (const f of readdirSync(root).filter((n) => n.endsWith(".sql")).sort()) {
+    try {
+      await pg.exec(readFileSync(new URL(f, root), "utf8"));
+    } catch {
+      skipped.push(f);
+    }
+  }
+  const run = async <T,>(text: string, params: unknown[]) => (await pg.query<T>(text, params)).rows;
+  const sql = (async <T,>(strings: TemplateStringsArray, ...values: unknown[]) => {
+    let text = strings[0];
+    values.forEach((_, i) => (text += `$${i + 1}${strings[i + 1]}`));
+    return run<T>(text, values);
+  }) as Sql;
+  sql.query = <T,>(text: string, params: unknown[] = []) => run<T>(text, params);
+  return { sql, skipped };
+}
+const { sql, skipped } = await memoryDb();
+const kv = (key: string, value: unknown) => sql`insert into kv (key, value, at) values (${key}, ${JSON.stringify(value)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+const LATER = () => Date.now() + 60_000;
+// Monday 2026-12-14 12:00 New York: the newest complete index is Friday 2026-12-11.
+const NOW = Date.parse("2026-12-14T17:00:00Z");
+
+const IDX = (day: string) => `Form Type   Company Name   CIK   Date Filed  File Name
+-----------------------------------------------------------------------
+8-K              ACME WIDGETS INC                                              1234567     ${day.replace(/-/g, "")}    edgar/data/1234567/0001234567-26-000123.txt
+8-K              BIGCAP CORP                                                   999         ${day.replace(/-/g, "")}    edgar/data/999/0000000999-26-000001.txt
+10-Q             ACME WIDGETS INC                                              1234567     ${day.replace(/-/g, "")}    edgar/data/1234567/0001234567-26-000124.txt
+D                ACME WIDGETS INC                                              1234567     ${day.replace(/-/g, "")}    edgar/data/1234567/0001234567-26-000125.txt
+`;
+const PAGE = (main: string, ex = "") => `<table><tr><td>1</td><td>main</td><td><a href="/Archives/x/${main}">${main}</a></td><td>${main.endsWith(".xml") ? "D" : "8-K"}</td><td>1</td></tr>${ex}</table>`;
+const EX = `<tr><td>2</td><td>SECURITIES PURCHASE AGREEMENT</td><td><a href="/Archives/x/ex10-1.htm">ex10-1.htm</a></td><td>EX-10.1</td><td>1</td></tr>`;
+const EIGHT_K = `<html><body><p>Item 1.01 Entry into a Material Definitive Agreement.</p><p>On December 11, 2026, the Company entered into a Securities Purchase Agreement with Bigco Industries, Inc., a Delaware corporation (the &#8220;Investor&#8221;), pursuant to which the Company agreed to issue and sell 4,000,000 shares of common stock at a price of $1.50 per share, for aggregate gross proceeds of $6.0 million. Concurrently, the parties entered into a Supply Agreement.</p><p>Item 3.02 Unregistered Sales of Equity Securities.</p><p>See Item 1.01.</p></body></html>`;
+const FORM_D = `<edgarSubmission><primaryIssuer><entityName>ACME WIDGETS INC</entityName></primaryIssuer><offeringData><typesOfSecuritiesOffered><isEquityType>true</isEquityType></typesOfSecuritiesOffered><salesCompensationList><recipient><recipientName>Maxim Group LLC</recipientName></recipient></salesCompensationList><offeringSalesAmounts><totalOfferingAmount>2000000</totalOfferingAmount><totalAmountSold>2000000</totalAmountSold></offeringSalesAmounts></offeringData></edgarSubmission>`;
+const SUBMISSIONS = { filings: { recent: { accessionNumber: ["0001234567-26-000123", "0001234567-26-000125"], filingDate: ["2026-12-11", "2026-12-11"], reportDate: ["", ""], acceptanceDateTime: ["2026-12-11T16:45:00.000Z", "2026-12-11T17:00:00.000Z"], form: ["8-K", "D"], items: ["1.01,3.02,9.01", ""], primaryDocument: ["acme-8k.htm", "primary_doc.xml"] } } };
+
+function fakeSec(log: string[]) {
+  return async (url: string): Promise<string | null> => {
+    log.push(url);
+    if (url.includes("/daily-index/")) return url.endsWith("form.20261211.idx") ? IDX("2026-12-11") : null;
+    if (url.endsWith("0001234567-26-000123-index.htm")) return PAGE("acme-8k.htm", EX);
+    if (url.endsWith("0001234567-26-000125-index.htm")) return PAGE("primary_doc.xml");
+    if (url.endsWith("/acme-8k.htm")) return EIGHT_K;
+    if (url.endsWith("/ex10-1.htm")) return "<p>The Investor agreed to a lock-up of 12 months.</p>";
+    if (url.endsWith("/primary_doc.xml")) return FORM_D;
+    return null;
+  };
+}
+
+test("migration 0091 applies", () => {
+  assert.ok(!skipped.includes("0091_small_deals.sql"), `skipped: ${skipped.join(", ")}`);
+});
+
+test("both SEC steps are OFF by default: no request, the owner's decision in words", async () => {
+  const never = async () => assert.fail("asked the SEC while switched off");
+  assert.match(await R.runSmallDeals(sql, LATER(), { contact: true, now: NOW, text: never, submissions: never }), /small deals: built, off: owner decision \(switch: \/api\/jobs\?mode=smalldeals-on\)/);
+  assert.match(await R.runSmallDealsSample(sql, LATER(), { contact: true, now: NOW, text: never }), /small deals sample: built, off: owner decision/);
+});
+
+test("switched on: nothing without the contact header; nothing without the band stores", async () => {
+  await setSwitch(sql, "smalldeals", true);
+  assert.match(await R.runSmallDeals(sql, LATER(), { contact: false, now: NOW }), /not asked \(no SEC contact header set\)/);
+  assert.match(await R.runSmallDeals(sql, LATER(), { contact: true, now: NOW, text: async () => assert.fail("asked") }), /wide list is not stored/);
+});
+
+test("the day's index: band deal forms queued (not the $40 stock, not the 10-Q); an 8-K and a Form D read and classified", async () => {
+  await kv("under10-wide-view", { day: "2026-12-10", rows: [{ s: "ACME", p: 1.2, sec: "" }, { s: "BIGC", p: 40, sec: "Industrials" }] });
+  await kv("sec-tickers", { at: NOW, map: { ACME: "1234567", BIGC: "999" } });
+  await sql`insert into securities (security_id, kind, name, exchange, cik, first_seen, last_seen) values ('US-BIGC', 's', 'Bigco Industries, Inc.', 'N', '999', '2026-01-01', '2026-12-12')`;
+  await sql`insert into security_ids (security_id, scheme, value, valid_from) values ('US-BIGC', 'ticker', 'BIGC', '2019-01-01')`;
+  const log: string[] = [];
+  const subs: string[] = [];
+  const deps = { contact: true, now: NOW, text: fakeSec(log), submissions: async (c: string) => (subs.push(c), SUBMISSIONS), facts: async () => ({ sharesOut: 20_000_000, sharesAsOf: "2026-11-10", cash: 3_000_000, burnPerQuarter: 2_000_000 }) };
+  // The first run starts five sessions back (2026-12-07) and reads one index a run; walk to the 11th.
+  let note = "";
+  for (let i = 0; i < 6; i++) note = await R.runSmallDeals(sql, LATER(), deps);
+  assert.ok(log.filter((u) => u.includes("/daily-index/")).length === 5, "one index a day, 7th to 11th");
+  assert.match(log.find((u) => u.includes("20261211"))!, /daily-index\/2026\/QTR4\/form\.20261211\.idx$/);
+  assert.equal(subs.length, 1, "one filing list for the 8-K's item numbers (the Form D needs none)");
+  const rows = await sql<{ accession: string; cls: string; confidence: string; counterparty: string; prior_close: number | null; benchmark: string; numbers: { dilution: number; runwayAdded: number; vsMarket: number; perks: Array<{ key: string }> } }>`select accession, cls, confidence, counterparty, prior_close, benchmark, numbers from small_deals order by accession`;
+  assert.deepEqual(rows.map((r) => [r.accession, r.cls]), [["0001234567-26-000123", "strategic"], ["0001234567-26-000125", "financing"]]);
+  const k = rows[0];
+  assert.equal(k.counterparty, "Bigco Industries, Inc.");
+  assert.equal(k.confidence, "firm");
+  assert.equal(k.prior_close, 1.2);
+  assert.equal(k.benchmark, "IWM", "no sector stored: IWM");
+  assert.equal(k.numbers.dilution, 0.2);
+  assert.equal(k.numbers.runwayAdded, 3);
+  assert.ok(Math.abs(k.numbers.vsMarket - 0.25) < 1e-9);
+  assert.ok(k.numbers.perks.some((p) => p.key === "lockup"), "the exhibit's lock-up is read");
+  const [kept] = await sql<{ n: number }>`select count(*)::int as n from sec_filings where cik = '1234567'`;
+  assert.equal(kept.n, 2, "the filing list read is kept in sec_filings too");
+  assert.match(note, /queued/);
+  // Nothing is read twice.
+  const before = log.length;
+  await R.runSmallDeals(sql, LATER(), deps);
+  assert.equal(log.length, before, "no new index due and the queue is empty: no request");
+});
+
+test("a refusal pauses every SEC reader", async () => {
+  await kv("smalldeals-state", { next: "2026-12-14", queue: [] });
+  const { SecRefused } = await import("../outside/sec-facts.ts");
+  const late = Date.parse("2026-12-15T05:00:00Z");
+  assert.match(await R.runSmallDeals(sql, LATER(), { contact: true, now: late, text: async () => { throw new SecRefused(429); } }), /refused \(429\)/);
+  assert.match(await R.runSmallDeals(sql, LATER(), { contact: true, now: late + 1000 }), /paused/);
+  await sql`delete from kv where key = 'sec-refusal'`;
+});
+
+test("prices: the deal stocks' closes from the wide list, the funds from closes_daily; store reads only", async () => {
+  await sql`insert into closes_daily (symbol, day, close) values ('IWM', '2026-12-10', 240.5), ('XLV', '2026-12-10', 140)`;
+  assert.match(await R.runSmallDealPrices(sql, { now: NOW }), /3 new closes for 2026-12-10 \(1 deal stocks, 2 funds/);
+  assert.match(await R.runSmallDealPrices(sql, { now: NOW }), /0 new closes/);
+});
+
+test("the sample: planned by stratum and accession hash; waits while too few lists are stored; split fixed by the last digit", async () => {
+  await setSwitch(sql, "smalldeals-sample", true);
+  assert.match(await R.runSmallDealsSample(sql, LATER(), { contact: true, now: NOW, text: async () => assert.fail("asked") }), /only \d+ band filings .* waits for the filing-list backfill/);
+  const rows = Array.from({ length: 300 }, (_, i) => ({ accession: `0000000001-26-${String(i).padStart(6, "0")}`, cik: "1", symbol: "X", form: i % 5 === 0 ? "D" : i % 7 === 0 ? "SCHEDULE 13D" : "8-K", items: ["3.02", "1.01", "1.01,3.02", "2.02"][i % 4], filed: "2026-06-01" }));
+  const plan = R.planSample(rows);
+  const by = (s: string) => plan.filter((p) => p.stratum === s).length;
+  assert.deepEqual([by("8-K 3.02 only"), by("8-K 1.01 only"), by("8-K 1.01 and 3.02"), by("Form D"), by("Schedule 13D")].map((n) => n > 0), [true, true, true, true, true]);
+  assert.ok(by("Form D") <= 50 && by("8-K 3.02 only") <= 60);
+  assert.deepEqual(R.planSample(rows).map((p) => p.accession), plan.map((p) => p.accession), "the same plan every time");
+  assert.deepEqual([R.splitOf("0000000001-26-000010"), R.splitOf("0000000001-26-000011")], ["dev", "heldout"]);
+});
