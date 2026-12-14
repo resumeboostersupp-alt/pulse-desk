@@ -25,7 +25,9 @@ export const MACHINE_ROUTES = new Set([
 export const STATUS_ROUTES = new Set(["/api/health", "/api/sources"]);
 
 function isStatic(path: string): boolean {
-  return path.startsWith("/assets/") || path.startsWith("/__grok/") || path === "/favicon.svg" || path === "/favicon.ico";
+  // /sw.js: the service worker (nextlevel bet 7), plain code with nothing private in it; a worker's script may not
+  // be answered with a redirect to the sign-in page.
+  return path.startsWith("/assets/") || path.startsWith("/__grok/") || path === "/favicon.svg" || path === "/favicon.ico" || path === "/sw.js";
 }
 
 function cronBearer(request: Request, env: Record<string, string | undefined>): boolean {

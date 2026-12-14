@@ -12,6 +12,7 @@ import { WindowedTable } from "@/components/ui/windowed-table";
 import { DeskCard, DeskGrid, DeskLayoutProvider } from "@/components/ui/desk-grid";
 import { DensityToggle, MyDesk, renderDeskCard, type DeskCardDef } from "@/components/my-desk";
 import { TabOpenCounter } from "@/components/tab-open-counter";
+import { ServiceWorkerSetup } from "@/components/service-worker-setup";
 import { KpiRow } from "@/components/ui/kpi-row";
 import { boardKpis } from "@/components/board-kpis";
 import { useTableKeys } from "@/components/ui/table-keys";
@@ -1797,6 +1798,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
         <main ref={mainRef} id="main" data-tab={tab} tabIndex={-1} className="mx-auto w-full max-w-[var(--page-max)] flex-1 px-4 py-6 outline-none lg:px-8">
         <AlertsPoller />
         <TabOpenCounter />
+        <ServiceWorkerSetup />
         <ReadingModeRoot />
         {/* Long pages get a row of their sections to jump between (round 2: findability first). */}
         <JumpBar tab={tab} onSeen={onSeenSections} />

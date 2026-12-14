@@ -171,6 +171,7 @@ test("robots.txt disallows everything; static files and sign-out behave", async 
   assert.equal(await r.response.text(), ROBOTS_TXT);
   assert.equal(r.response.headers.get("x-robots-tag"), "noindex, nofollow");
   assert.deepEqual(await gate(req("/assets/index-abc.js")), { pass: true, gated: false });
+  assert.deepEqual(await gate(req("/sw.js?build=abc1234")), { pass: true, gated: false }, "the service worker's script is never a redirect (nextlevel)");
   const out = await gate(req("/logout", { method: "POST", headers: { origin: ORIGIN } }));
   assert.ok("response" in out && /Max-Age=0/.test(out.response.headers.get("set-cookie") ?? ""));
   const getOut = await gate(req("/logout"));

@@ -101,7 +101,7 @@ Routes that skip the cookie, and why:
 | Path | Why |
 | --- | --- |
 | `/login`, `/logout`, `/family/whoami` | The sign-in itself. |
-| `/robots.txt`, `/assets/…`, `/favicon.svg`, `/__grok/…` | Static files; no data. |
+| `/robots.txt`, `/assets/…`, `/favicon.svg`, `/__grok/…`, `/sw.js` | Static files; no data (`/sw.js` is the service worker, nextlevel 2026-12-14). |
 | `/.well-known/oauth-…`, `/oauth/register`, `/oauth/authorize`, `/oauth/token` | The connector's sign-in; the form asks for an access code. |
 | `/api/mcp` | Checks its own OAuth token on every call. |
 | `/api/collect`, `/api/jobs`, `/api/health/daily` | Check `CRON_SECRET` themselves (Vercel cron, GitHub jobs). |
