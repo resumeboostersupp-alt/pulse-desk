@@ -6239,6 +6239,34 @@
       "mustAlsoReport": "Every candidate's licence and revision sha; excluded candidates and why; per-family best configuration with dev, holdout and fresh accuracy, macro-F1, wrong-way count and N; per-class (equity, crypto, commodity, index, fx) holdout accuracy with N; the rule reader on the same pairs; headlines per second on Actions CPU. Costs: none (free Actions CPU on a public repository; hub models without a key).",
       "kill": "If no candidate's licence allows the use, the entry closes as 'not run' and the rule reader stays.",
       "display": "Until it passes, asset pages keep the rule reader and its measured figures (measured.ts); a model reading is never shown as the stance."
+    },
+    {
+      "id": "2026-12-14-sentiment4-asset-ic",
+      "registered": "2026-12-14",
+      "planItem": "owner 2026-12-14 (sentiment4 brief): 'lets make an enterprise hedge fund grade sentiment analysis capability - do what ever you need to'. Plan: research/sentiment4-plan.md, stages d and e.",
+      "claim": "Across stocks and funds, three news signals rank the next 5 and 20 sessions' excess returns better than chance after costs: S1 the media score (sentiment3's stance-weighted score of counted stories), S2 the net stance of stories new since the previous close per new story (novelty), S3 the media score among names with at least twice their own usual weekly coverage (buzz).",
+      "why": "sentiment3's registered test asks whether HIGH beats LOW; a desk asks for the information coefficient by horizon, its decay from 5 to 20 sessions, its stability and the turnover a trader would pay. This measures those on the same point-in-time records without changing them.",
+      "data": "sentiment3's daily records (estimates kind 'sentiment3-day', written once after each close from 2026-12-14 and never rewritten) and their graded 5- and 20-session excess returns against SPY (the same grader, gradeSentiment3Day). Signals are computed by src/lib/sentiment4/signals.ts (SIGNALS_VERSION 1) from each record and only the records BEFORE it. Stocks and funds with the graded flag only.",
+      "test": "Per graded session with at least 20 names carrying the signal and a return: Spearman rank IC of signal vs excess return. Six cells: S1, S2, S3 at 5 and 20 sessions. Per cell: mean IC over sessions, t = mean / sd * sqrt(sessions), mean IC of the first and second halves of sessions, top-fifth turnover between consecutive sessions, and the mean top-fifth minus bottom-fifth excess return net of 0.2% round trip per side on the turned-over share. The 5 -> 20 change in each signal's IC is the decay curve; reported, not judged.",
+      "passRule": "Judged once on 2027-06-30 on records written by 2027-05-31. A cell PASSES when mean IC > 0 with t >= 2.4, both halves' mean IC > 0, the net long-short spread > 0, and at least 60 counted sessions; under 60 it is TOO FEW TO TELL. S1 at 5 sessions is the PRIMARY cell; the other five are reported and judged on the same rule but cannot lift the primary verdict. Overlapping 20-session windows make the 20-session t optimistic: a 20-session pass is reported with that warning.",
+      "power": "With about 40 to 400 graded names a session and 60+ sessions, a true mean IC of 0.03 with a session sd of 0.12 gives t near 1.9 at 60 sessions and 2.7 at 120: the judging date may well read TOO FEW or a fail for a real but small effect.",
+      "mustAlsoReport": "Every cell's N sessions, mean IC, t, halves, turnover and net spread; the same cells for coins (class c) as context; a monthly re-check (kv sentiment4-ic, one row a month) so decay shows before the judging date. Costs: none beyond the site's own store.",
+      "kill": "If sentiment3's records stop (no record for 10 sessions) the entry is reported as interrupted with the sessions it has.",
+      "display": "The Sentiment tab shows each cell's status and N; until judged every reading says 'not tested yet'."
+    },
+    {
+      "id": "2026-12-14-sentiment4-event-study",
+      "registered": "2026-12-14",
+      "planItem": "owner 2026-12-14 (sentiment4 brief): 'lets make an enterprise hedge fund grade sentiment analysis capability - do what ever you need to'. Plan: research/sentiment4-plan.md, stages d and e.",
+      "claim": "After a news event about a listed company (an analyst rating change, a guidance change, a lawsuit or legal action, an FDA decision, a contract award), the stock's excess return over the next 1, 5 and 20 sessions goes the way the headline's stance says, by more than costs.",
+      "why": "Event studies are the desk standard for whether a news type moves prices and how long the move lasts; they also show which events the site should surface first.",
+      "data": "Forward only, from 2026-12-15: news_items rows (the site's own store) whose ingest kinds include rating, guidance, legal, fda or contract and whose tickers include a stock of the $1 billion universe. Written once a session to estimates kind 'sentiment4-events' (slot = session) by src/lib/sentiment4/events.server.ts: per event the ticker, kind, first-fetched time, the event session (the first session whose close is after the first fetch), the stance by sentiment-core's rule reader (positive / negative; neutral events are kept but not signed), and the size band from the universe snapshot built 2026-11-29 (under $10B, $10-100B, over $100B). One event per (ticker, kind) per 5 sessions. Closes from screen_days, benchmark SPY.",
+      "test": "Per event: CAR(h) = stock close-to-close return minus SPY's, from the close before the event session to h sessions after it, h in 1, 5, 20. Signed CAR = +CAR for a positive stance, -CAR for negative. Net = signed CAR - 0.2% round trip. Cells: each kind x horizon (15), each size band at 5 sessions (3), and PRIMARY: all five kinds pooled at 5 sessions. Per cell: mean net signed CAR, t over event-session means (events on the same session averaged first), N events and sessions.",
+      "passRule": "Judged once on 2027-06-30 on events through 2027-05-31. A cell PASSES when its mean net signed CAR > 0 with t >= 2.4 and at least 50 events on at least 30 sessions; fewer is TOO FEW TO TELL. The PRIMARY verdict is the pooled 5-session cell; other cells are reported on the same rule and cannot lift it.",
+      "power": "Kinds are uneven: ratings and guidance likely give hundreds of events by June, FDA and contract possibly under 50 (too few).",
+      "mustAlsoReport": "N events and sessions per cell, unsigned mean CAR for neutral-stance events, the share of events dropped for missing closes, and per-kind counts by month. Costs: 0.2% round trip in every net figure; no outside service.",
+      "kill": "If the news ingest stops tagging a kind for 30 days the kind is reported as interrupted.",
+      "display": "Shown as counts and 'not tested yet' until judged; never a pick."
     }
   ]
 }
