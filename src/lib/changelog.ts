@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Data check: currency pages, the squeeze watch, the calls record, and words where a figure is empty",
+    changes: [
+      { kind: "fix", text: "A currency page opened by its Yahoo name (EURUSD=X, or the short link /s/EURUSD=X) showed no chart and a dash for its 52-week high and low, its distance from the 20-, 50- and 200-day averages and its typical daily swing: the history was asked for as \"EURUSD=X=X\", which does not exist. It is asked for once now, on the daily and the one-day chart." },
+      { kind: "fix", text: "Explosive › Squeeze: the short-sale share of daily volume was a dash on 44 of 49 rows, because only the Under $10 rows were given it. The Explosive rows now take it from the same stored FINRA files." },
+      { kind: "fix", text: "How our calls are doing: two bookkeeping records (the props book's \"could not pair\" tallies and the props gate's \"done\" markers) showed as \"not grading, 1,983 past due\". Nothing grades them by design; they now say \"kept as a record, not graded by design\" and are counted apart in the headline." },
+      { kind: "feature", text: "Where a cell is empty for a known reason it now says the reason instead of a dash: an open swing trade's result says \"when it ends\"; a coin on one exchange says \"not on Coinbase\" or \"not on Binance\"; the screener says \"none in 30 days\", \"not on the squeeze watch\" or \"not on the after-hours lists\"; a currency with no central-bank rate read says so; a model portfolio rule that holds none of a fund shows 0%." },
+      { kind: "feature", text: "The live check that loads every page after each deploy now also measures how much of each page is empty (the share of table cells and figures with no value, per page and column, with the change since the last run), presses each page's sub-tabs, one sort, one filter and the first row that opens a panel, follows one link and comes back, and checks every link inside the site against the site's own pages and sub-tabs." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "The site's GitHub jobs: every one runs, and only one raises the alarm",
     changes: [
       { kind: "fix", text: "GitHub started the site's timed jobs only some of the time: in the week to Dec 14 the half-hourly watch ran 13 times by schedule instead of 336, the Marketstack job (added Dec 12) twice instead of 12, the two-hourly health alert not at all in its first hours, and the daily checks up to 16 hours late. A new upkeep job works out from each job's own timetable when it should last have run and starts any GitHub missed, a quarter of an hour after its time." },
