@@ -392,6 +392,16 @@ export const Route = createFileRoute("/api/jobs")({
             }
             return Response.json({ ok: false, error: "marketstack is one of probe, probe-live, run, status, plan, cost, step, display, clear, accuracy-again, history-again" }, { status: 400 });
           }
+          const infra = params.get("infra");
+          if (infra) {
+            // infra-a (2026-12-14): whether Yahoo has any daily history for the currencies with none stored (7 requests).
+            if (infra !== "fx-check") return Response.json({ ok: false, error: "infra is fx-check" }, { status: 400 });
+            const [{ getSql }, x] = await Promise.all([import("@/lib/db"), import("@/lib/tab-extras.server")]);
+            const sql = await getSql();
+            const out = await x.checkFxSources(sql as never);
+            const none = Object.values(out.checks).filter((c) => c.none).map((c) => c.feed);
+            return Response.json({ ok: !out.stopped, ...out, text: `${Object.keys(out.checks).length} asked; no daily history at the source: ${none.join(", ") || "none"}${out.stopped ? `; ${out.stopped}` : ""}` }, { headers: { "cache-control": "no-store" } });
+          }
           const tg = params.get("tiingo");
           if (tg) {
             const started = Date.now();

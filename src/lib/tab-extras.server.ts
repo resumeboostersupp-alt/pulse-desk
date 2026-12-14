@@ -18,7 +18,7 @@ import { CFTC_LEGACY_DATASET, CFTC_PAGE, marketFor, parseCotRows } from "./outsi
 import { cleanBars } from "./price-quality.ts";
 import { fetchYieldYear, mergeRows, nyDay } from "./outside/treasury-yields.ts";
 import { BANK_NAME, fetchBank, lastChange, type BankData } from "./outside/central-banks.ts";
-import { cftcKey, changesFrom, cotLine, futuresGroup, parseCboeCloses, rateGap, yieldCards, type Changes, type Close, type CotLine, type PolicyRate, type RateGap, type YieldCard } from "./tab-extras.ts";
+import { cftcKey, changesFrom, cotLine, futuresGroup, parseCboeCloses, rateGap, sourceCheckOf, yieldCards, type Changes, type SourceCheck, type Close, type CotLine, type PolicyRate, type RateGap, type YieldCard } from "./tab-extras.ts";
 import { realizedVol } from "./macro-markets.ts";
 import { histReadings, type HistReadings } from "./explosive-history.ts";
 
@@ -48,6 +48,8 @@ export type ExtraRow = BoardItem & {
    *  Display only: `vol20` (a scored input of the explosive forward records) is unchanged. */
   vol20Before?: number | null;
   closedVol20Before?: number | null;
+  /** Currencies: the stored answer to "does the source have any daily history for this market" (infra-a), or null. */
+  source?: SourceCheck | null;
 };
 type Part<T> = { value: T; at: string } | null;
 export type Section = {
@@ -82,6 +84,8 @@ export type Deps = {
   now?: () => number;
   /** Many Yahoo symbols' year of closes in batched reads (the default when `closes` is not given). */
   closesMany?: (feeds: string[]) => Promise<Map<string, Close[]>>;
+  /** Currencies: what the source said when asked for each market's history (checkFxSources), by Yahoo symbol. */
+  sourceChecks?: () => Promise<Record<string, SourceCheck>>;
   /** Many CFTC contract codes' weeks in one read (the default when `cot` is not given). */
   cotMany?: (codes: string[], now: number) => Promise<Map<string, ReturnType<typeof parseCotRows>>>;
 };
@@ -406,9 +410,68 @@ export async function loadFxExtra(input: { items: unknown }, deps: Deps = {}): P
     }).catch(() => null),
   ]);
   const value = rates?.value ?? {};
+  // Only a row with no closes needs to know why; the stored checks are read once for those.
+  const checks = base.rows.some((r) => r.changes.closes === 0) ? await (deps.sourceChecks ?? realSourceChecks)().catch(() => ({}) as Record<string, SourceCheck>) : {};
   return {
     ...base,
-    rows: base.rows.map((r) => ({ ...r, gap: rateGap(r.feed, value) })),
+    rows: base.rows.map((r) => ({ ...r, gap: rateGap(r.feed, value), source: checks[r.feed] ?? null })),
     rates: rates?.value ? { value: rates.value, at: iso(rates.at) } : null,
   };
+}
+
+// ------------------------------------------------------------------ does the source have history? (infra-a, 2026-12-14)
+// Seven currencies showed no stored daily closes (tabs3: AMD, AOA, AZN, BAM, CNH, CNHJPY, ERN). Whether Yahoo has any
+// history for them is asked from the deployed server only (/api/jobs?infra=fx-check): one chart request each, one at a
+// time with a gap, the same host and request shape as the Currencies tab's read. A 403, 418, 429 or 451 stops the
+// check there (no retry, no other client). The answers are kept in kv and the rows say "no daily history at the
+// source" where Yahoo had none.
+export const FX_SOURCE_CHECK: readonly string[] = ["USDAMD=X", "USDAOA=X", "USDAZN=X", "USDBAM=X", "USDCNH=X", "CNHJPY=X", "USDERN=X"];
+export const FX_SOURCE_KEY = "fx-source-check";
+type KvSql = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<Array<Record<string, unknown>>>;
+export async function checkFxSources(
+  sql: KvSql,
+  deps: { fetch?: (url: string, init?: RequestInit) => Promise<Response>; now?: () => number; gapMs?: number; feeds?: readonly string[] } = {},
+): Promise<{ at: string; checks: Record<string, SourceCheck>; stopped: string | null }> {
+  const now = deps.now ?? Date.now;
+  const get = deps.fetch ?? ((url: string, init?: RequestInit) => fetch(url, init));
+  const gap = deps.gapMs ?? 600;
+  const at = new Date(now()).toISOString();
+  const checks: Record<string, SourceCheck> = {};
+  let stopped: string | null = null;
+  for (const [i, feed] of (deps.feeds ?? FX_SOURCE_CHECK).entries()) {
+    if (i > 0 && gap > 0) await new Promise((r) => setTimeout(r, gap));
+    let status: number | null = null;
+    let json: unknown = null;
+    try {
+      const res = await get(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(feed)}?interval=1d&range=2y`, { headers: { Accept: "application/json", "User-Agent": YAHOO_UA }, signal: AbortSignal.timeout(10_000) });
+      status = res.status;
+      json = res.status === 200 || res.status === 404 ? await res.json().catch(() => null) : null;
+    } catch {
+      status = null;
+    }
+    checks[feed] = sourceCheckOf(feed, status, json, at);
+    if (checks[feed].refused) {
+      stopped = `query1.finance.yahoo.com answered ${status}; the check stopped there`;
+      break;
+    }
+  }
+  const kept = await readFxSourceChecks(sql);
+  const value = { at, checks: { ...kept, ...checks }, stopped };
+  await sql`insert into kv (key, value, at) values (${FX_SOURCE_KEY}, ${JSON.stringify(value)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+  return { at, checks, stopped };
+}
+export async function readFxSourceChecks(sql: KvSql): Promise<Record<string, SourceCheck>> {
+  try {
+    const [row] = await sql`select value from kv where key = ${FX_SOURCE_KEY}`;
+    const v = row?.value == null ? null : ((typeof row.value === "string" ? JSON.parse(row.value) : row.value) as { checks?: Record<string, SourceCheck> });
+    return v?.checks ?? {};
+  } catch {
+    return {};
+  }
+}
+async function realSourceChecks(): Promise<Record<string, SourceCheck>> {
+  if (typeof process === "undefined" || !process.env?.DATABASE_URL) return {};
+  const { getSql } = await import("./db.ts");
+  const r = await memo("fx-source-check", 10 * 60_000, Date.now(), async () => readFxSourceChecks((await getSql()) as unknown as KvSql));
+  return r.value ?? {};
 }

@@ -147,7 +147,7 @@ export function ExtraTable({ rows, groups, extra, hideCot = false, name = "extra
                     )}
                     {r.changes.barOff && <span className="block text-xs text-muted" title="The newest daily bar for this market is more than 2% from the live price, so the changes that rest on the bars are not shown.">daily bar disagrees with the live price</span>}
                     {r.changes.d1From === "board" && <span className="block text-xs text-muted" title="The day change is the price list's own, against the exchange's previous close. The daily history jumps at its last step (a futures contract roll, or a currency history at another level than its quote), so the week, month, year and 52-week figures that rest on it are not shown.">daily history jumps: day change from the price list</span>}
-                    {emptyRowNote(r.changes) && <span className="block text-xs text-muted">{emptyRowNote(r.changes)}</span>}
+                    {emptyRowNote(r.changes, r.source) && <span className="block text-xs text-muted">{emptyRowNote(r.changes, r.source)}</span>}
                   </td>
                   <td className="py-1.5 pr-3 text-right font-mono">{levelText(r.changes.price)}</td>
                   {[r.changes.d1, r.changes.w1, r.changes.m1, r.changes.y1].map((x, i) => (
