@@ -5769,8 +5769,8 @@
       "kill": "If the news store stops writing for 20 sessions running, collection pauses and the record is judged on 2027-06-30 with what was counted. A change to SENTIMENT3_VERSION, the cue tables, the outlet tiers or any line here is a new entry.",
       "display": "Until judged: the media column says nothing about whether stance leads or follows the price. IN THE PRICE would add 'stories tend to follow the move' to the column; AHEAD would be shown with the mean and sample, never as advice.",
       "barNote": "Registered 2026-12-13 by the sentiment3 builder before the recorder that writes 'sentiment3-day' was deployed, so before any record, later price or outcome could be read. Not fed to the frozen confluence-v1 rule."
-      },
-      {
+    },
+    {
       "id": "2026-12-12-u10explode-ground-rules",
       "registered": "2026-12-12",
       "registeredAt": "2026-12-12T23:10Z",
@@ -6095,8 +6095,8 @@
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-14-catalysts5-data-addendum' (addendum: no verdict of its own).",
       "runWhere": "As the parents.",
       "barNote": "Registered by the catalysts5 builder before any outcome on stored data."
-      },
-      {
+    },
+    {
       "id": "2026-12-14-bet-media-forward-v6",
       "registered": "2026-12-14",
       "planItem": "owner 2026-12-14 (betsnext brief: 'Let's also upgrade all of our betting tabs and really take those to the next level on the back end and the front end'; absorbs betsread2 items 4-6). The same question as 2026-12-14-bet-media-forward-v5, asked of matcher version 6: that chain says a changed matcher version is a new entry.",
@@ -6110,8 +6110,8 @@
       "kill": "If no cell passes, both indicators stay labelled 'context, not a signal' for good and no card names a side from them.",
       "display": "Until judged: both indicators carry 'Context only: not tested as a signal yet' with a link to this entry. A passing cell lets the card say which reading passed and its mean return after fees; it still names no order or size.",
       "barNote": "Registered 2026-12-14 by the betsnext builder with matcher version 6, before any bets run had written a mark under version 6 and before any outcome or later price of such a mark was read. Signals, thresholds, horizons, cells, pass rule, judge date and minimum counts are those of 2026-12-14-bet-media-forward-v5, unchanged; only the matcher version differs: a season story naming another sport outright (volleyball on a basketball title), an award push or 'called out by' story on a title question, an unnamed 'Cup final' on a league title, and a school's students are no longer shown; country-leader questions ('Venezuela leader end of 2026?') and rate decisions more than 35 days out (stories naming the decision's month, up to 60 days before) now read stories. Measured in sample only (written from data/fixtures/betsread-popular-b.json: kept 247 -> 238, relevant 226 kept, 0 relevant dropped, 0.915 -> 0.950; the older labelled sets unchanged or fewer wrong kept). A fresh labelled set after deploy is owed before any precision is quoted as out of sample."
-      },
-      {
+    },
+    {
       "id": "2026-12-14-m6-next-open-rescore",
       "registered": "2026-12-14",
       "registeredAt": "2026-12-14T05:30Z",
@@ -6146,8 +6146,6 @@
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-14-m6-commodity-direction-roll-clean-forward' (not yet run: the recorder is models6 stage b).",
       "runWhere": "Deployed server, collector step beside 'explosive direction record'; models6 stage b builds it.",
       "barNote": "Registered by the models6 builder before any roll-clean record or outcome existed. The old forward entry and its bar are untouched."
-      },
-      {
     },
     {
       "id": "2026-12-14-cross-venue-match-precision",
@@ -6163,8 +6161,6 @@
       "kill": "If it does not pass: every cross-venue figure (the 'on both exchanges' filter, gaps after fees, lock-ins) is labelled 'matched by wording only: N of 100 sampled pairs settle the same way' until a stricter match passes a new registered draw.",
       "display": "Until judged: nothing changes on the page; the gaps keep their own registered tests' labels.",
       "barNote": "Registered 2026-12-14 by the betsnext builder before any pair was drawn or labelled."
-      },
-      {
     },
     {
       "id": "2026-12-14-sentiment4-bet-stance-model",
