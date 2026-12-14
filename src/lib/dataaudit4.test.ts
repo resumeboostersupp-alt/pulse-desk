@@ -38,3 +38,34 @@ test("nyDay is the New York calendar day", () => {
   assert.equal(nyDay(Date.parse("2026-12-15T03:00:00Z")), Date.UTC(2026, 11, 14));
   assert.equal(nyDay(Date.parse("2026-12-15T06:00:00Z")), Date.UTC(2026, 11, 15));
 });
+
+import { backdropOf } from "./after-hours.ts";
+
+test("M1: the overnight backdrop's day change is against the previous session, not the close before a 2-day window", () => {
+  // Yahoo's spark at range=2d leaves previousClose out; chartPreviousClose is the close BEFORE the first of the two
+  // sessions. Nikkei: session 1 closes 100 -> 102, session 2 closes 102 -> 103.02 (+1%); chartPreviousClose 100.
+  const t0 = Date.parse("2026-12-11T00:00:00Z") / 1000; // 09:00 Tokyo, Friday
+  const t1 = Date.parse("2026-12-14T00:00:00Z") / 1000; // 09:00 Tokyo, Monday
+  const timestamp = [t0, t0 + 3600, t0 + 2 * 3600, t1, t1 + 3600, t1 + 2 * 3600];
+  const close = [100.5, 101, 102, 102.5, 103, 103.02];
+  const r = { meta: { regularMarketPrice: 103.02, chartPreviousClose: 100, regularMarketTime: t1 + 5 * 3600 }, timestamp, indicators: { quote: [{ close }] } };
+  const day = backdropOf("^N225", "Nikkei", "day change", r, "2026-12-11", Date.parse("2026-12-14T06:00:00Z"));
+  assert.equal(day.ref, 102);
+  assert.ok(Math.abs(day.move! - 0.01) < 1e-9, `move ${day.move}`);
+  // A previousClose when Yahoo gives one still wins; a one-session window falls back to chartPreviousClose.
+  assert.equal(backdropOf("^N225", "N", "day change", { ...r, meta: { ...r.meta, previousClose: 101.9 } }, "2026-12-11", Date.parse("2026-12-14T06:00:00Z")).ref, 101.9);
+  const one = { ...r, timestamp: timestamp.slice(3), indicators: { quote: [{ close: close.slice(3) }] } };
+  assert.equal(backdropOf("^N225", "N", "day change", one, "2026-12-11", Date.parse("2026-12-14T06:00:00Z")).ref, 100);
+});
+
+import { fromExtra, moveMultiple } from "./explosive-assets.ts";
+
+test("M2: a currency's move multiple de-annualises its volatility by the sqrt(260) it was annualised with", () => {
+  // sd of daily log moves 0.5%: the Fx tab now shows vol20 = 0.005 * sqrt(260) (dataaudit3 B4). A 1.0% day is 2.0 sd.
+  const vol20 = 0.005 * Math.sqrt(260);
+  const row = { id: "EURUSD=X", symbol: "EURUSD=X", name: "Euro / US dollar", changes: { price: 1.1, d1: Math.exp(0.01) - 1 }, vol20 } as never;
+  const [r] = fromExtra([row], "currency", null);
+  assert.ok(Math.abs((r as { unusual: number }).unusual - 2) < 1e-9, `currency multiple ${(r as { unusual: number }).unusual}`);
+  // Commodities keep sqrt(252).
+  assert.ok(Math.abs(moveMultiple(Math.exp(0.01) - 1, 0.005 * Math.sqrt(252))! - 2) < 1e-9);
+});
