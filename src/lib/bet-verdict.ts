@@ -214,12 +214,20 @@ function oppositeCost(m: VerdictMarket, side: "yes" | "no"): number | null {
 // ------------------------------------------------------------------ edge 2: calibration from the site's graded history
 
 /** The record cell for a side: its subject's when that cell has enough sides, else every subject on the exchange. */
+const cellIndex = new WeakMap<readonly RecordCell[], Map<string, RecordCell>>();
 export function cellFor(cells: readonly RecordCell[], venue: string, subject: Subject, price: number): { cell: RecordCell; pooled: boolean } | null {
   const band = bandOf(price);
   if (band < 0) return null;
-  const own = cells.find((c) => c.venue === venue && c.subject === subject && c.band === band);
+  // Indexed once per cells array: the board works out every stored market's verdict at once.
+  let idx = cellIndex.get(cells);
+  if (!idx) {
+    idx = new Map();
+    for (const c of cells) if (!idx.has(`${c.venue}|${c.subject}|${c.band}`)) idx.set(`${c.venue}|${c.subject}|${c.band}`, c);
+    cellIndex.set(cells, idx);
+  }
+  const own = idx.get(`${venue}|${subject}|${band}`);
   if (own && own.verdict !== "too few") return { cell: own, pooled: false };
-  const all = cells.find((c) => c.venue === venue && c.subject === "All" && c.band === band);
+  const all = idx.get(`${venue}|All|${band}`);
   return all && all.verdict !== "too few" ? { cell: all, pooled: true } : null;
 }
 
