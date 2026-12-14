@@ -1,3 +1,4 @@
+import { nyToday } from "@/lib/game-day";
 import { useMemo } from "react";
 import type { Series } from "@/lib/market.functions";
 import type { Holding } from "@/lib/holdings";
@@ -47,7 +48,7 @@ function PairDetail({ pair }: { pair: PairRead }) {
  * direction and not advice. Nothing renders with no holdings.
  */
 export function HoldingsTogether({ holdings, series }: { holdings: Holding[]; series: Record<string, Series> }) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = nyToday(Date.now());
   const bars = useMemo(() => {
     const out: Record<string, DayBar[]> = {};
     for (const h of holdings) {
