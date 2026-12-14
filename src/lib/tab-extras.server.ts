@@ -41,6 +41,11 @@ export type ExtraRow = BoardItem & {
   closed?: Changes | null;
   /** The same 20-day realized volatility on the full days (with `closed`). */
   closedVol20?: number | null;
+  /** dataaudit6 G13 (E5b): the 20 daily changes BEFORE the newest one (`vol20Before`), and before the last full day's
+   *  (`closedVol20Before`), so "times its usual daily move" does not measure a day against a spread that holds it.
+   *  Display only: `vol20` (a scored input of the explosive forward records) is unchanged. */
+  vol20Before?: number | null;
+  closedVol20Before?: number | null;
 };
 type Part<T> = { value: T; at: string } | null;
 export type Section = {
@@ -328,6 +333,8 @@ async function section(items: BoardItem[], kind: "futures" | "fx", deps: Pick<De
       hist: full ? histReadings(full.map((b) => b.c), null, "yahoo", new Date(full[full.length - 1].t).toISOString().slice(0, 10)) : hist,
       closed: full ? changesFrom(full) : null,
       closedVol20: full ? realizedVol(full, 20, kind) : null,
+      vol20Before: realizedVol(sorted.slice(0, -1), 20, kind),
+      closedVol20Before: full ? realizedVol(full.slice(0, -1), 20, kind) : null,
     };
   });
   const readAts = histories.filter((h) => h?.value).map((h) => h.at);
