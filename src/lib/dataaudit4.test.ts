@@ -69,3 +69,53 @@ test("M2: a currency's move multiple de-annualises its volatility by the sqrt(26
   // Commodities keep sqrt(252).
   assert.ok(Math.abs(moveMultiple(Math.exp(0.01) - 1, 0.005 * Math.sqrt(252))! - 2) < 1e-9);
 });
+
+import { eodTruth, eodSymbolOf, auditTruth, marketstackTruth } from "./accuracy-truth.ts";
+
+test("second source: a board stock's prior close and close against Marketstack's stored end-of-day closes", () => {
+  // Sunday 2026-12-13 15:00Z: AAPL's print is Friday 12-11 at the close; its day change is measured from Thursday 12-10.
+  const NOW = Date.parse("2026-12-13T15:00:00Z");
+  const asOf = Date.parse("2026-12-11T21:00:00Z");
+  const eod = new Map([["AAPL", new Map([["2026-12-10", 200], ["2026-12-11", 202]])], ["BRK.B", new Map([["2026-12-10", 500], ["2026-12-11", 505]])]]);
+  const good = [{ id: "AAPL", symbol: "AAPL", kind: "equity", price: 202, change: 0.01, asOf }];
+  const tally: Record<string, number> = {};
+  assert.deepEqual(eodTruth(good, eod, NOW, tally), []);
+  assert.deepEqual(tally, { "eod-prior": 1, "eod-close": 1 });
+  // A change measured from Wednesday's close (a two-session base) is wrong: 202 / 1.03 = 196.1 against 200.
+  const twoDay = eodTruth([{ ...good[0], change: 0.03 }], eod, NOW);
+  assert.equal(twoDay.length, 1);
+  assert.equal(twoDay[0].rule, "eod-prior");
+  assert.equal(twoDay[0].severity, "fail");
+  // A price a cent off is inside tolerance; 1% off is not.
+  assert.deepEqual(eodTruth([{ ...good[0], price: 202.01, change: 202.01 / 200 - 1 }], eod, NOW), []);
+  assert.equal(eodTruth([{ ...good[0], price: 204.02, change: 204.02 / 200 - 1 }], eod, NOW)[0].rule, "eod-close");
+  // Yahoo's BRK-B is Marketstack's BRK.B; indexes, other exchanges and coins are not compared.
+  assert.equal(eodSymbolOf({ id: "BRK-B", symbol: "BRK-B", kind: "equity" }), "BRK.B");
+  assert.equal(eodSymbolOf({ id: "^GSPC", symbol: "^GSPC", kind: "equity" }), null);
+  assert.equal(eodSymbolOf({ id: "SHEL.L", symbol: "SHEL.L", kind: "equity" }), null);
+  assert.equal(eodSymbolOf({ id: "BTC-USD", symbol: "BTC-USD", kind: "crypto" }), null);
+  // In the session, the live price is not judged against a close that has not happened.
+  const live = Date.parse("2026-12-15T16:00:00Z");
+  const eod2 = new Map([["AAPL", new Map([["2026-12-14", 202]])]]);
+  const t2: Record<string, number> = {};
+  assert.deepEqual(eodTruth([{ id: "AAPL", symbol: "AAPL", kind: "equity", price: 210, change: 210 / 202 - 1, asOf: live }], eod2, live + 60_000, t2), []);
+  assert.deepEqual(t2, { "eod-prior": 1 });
+});
+
+test("second source: the daily price audit's failed rows, and Marketstack's fields that did not pass", () => {
+  const audit = { at: "2026-12-14T14:00:00Z", rows: [{ id: "BTC-USD", what: "Coinbase", ok: true, check: "price", text: "" }, { id: "EURUSD=X", what: "ECB fix", ok: false, check: "fix", text: "0.8% from the fix" }] };
+  const a = auditTruth(audit, NOW);
+  assert.equal(a.findings.length, 1);
+  assert.equal(a.findings[0].severity, "fail");
+  assert.equal(auditTruth({ ...audit, at: "2026-12-12T14:00:00Z" }, NOW).findings[0].severity, "warn", "a stale audit is a warning, not a pass");
+  assert.equal(marketstackTruth({ fields: { close: { pass: true }, split: { pass: false, n: 4 } } }).length, 1);
+});
+
+test("consensus: a market page's sources judged again; the picked print joins the cross-answer prices", () => {
+  const prices = new Map<string, Array<{ price: number; path: string }>>();
+  const at = NOW;
+  const view = { id: "AAPL", cls: "stock", open: true, at, prints: [{ source: "Yahoo", price: 200, asOf: at - 1000, readAt: at }, { source: "Alpaca (IEX)", price: 210, asOf: at - 1000, readAt: at }] };
+  const f = checkAnswer(view, NOW, {}, prices);
+  assert.equal(f.filter((x) => x.rule === "consensus").length, 1);
+  assert.equal(prices.get("AAPL")?.length, 1);
+});

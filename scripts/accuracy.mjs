@@ -29,7 +29,7 @@ import { pathToFileURL } from "node:url";
 import { TAB_IDS, groupOf } from "../src/lib/nav.ts";
 import { decodeAnswer, checkAnswer, crossCheckPrices } from "../src/lib/accuracy-check.ts";
 import { checkPageText, PROSE_PAGES } from "../src/lib/accuracy-dom.ts";
-import { SITE, hostOf } from "./smoke-lib.mjs";
+import { SITE, MARKETS, hostOf } from "./smoke-lib.mjs";
 
 const env = process.env;
 const base = (env.ACCURACY_BASE || SITE).replace(/\/+$/, "");
@@ -124,7 +124,11 @@ async function checkTab(browser, tab) {
   });
   const t0 = Date.now();
   try {
-    await page.goto(`${base}${tab === "today" ? "/" : `/?tab=${encodeURIComponent(tab)}&v=all`}`, { waitUntil: "domcontentloaded", timeout: 45_000 });
+    // A market page (markets:stock, ...) opens one market of that kind, as the live check does; its answers carry the
+    // price check across sources (price-consensus) that the consensus rule recomputes.
+    const market = tab.startsWith("markets:") ? MARKETS.find((m) => `markets:${m.kind}` === tab) : null;
+    const path = market ? `/?tab=markets&s=${encodeURIComponent(market.id)}&k=${market.k}` : tab === "today" ? "/" : `/?tab=${encodeURIComponent(tab)}&v=all`;
+    await page.goto(`${base}${path}`, { waitUntil: "domcontentloaded", timeout: 45_000 });
     await page.waitForTimeout(SETTLE_MS);
   } catch (err) {
     rec.error = String(err?.message ?? err).split("\n")[0].slice(0, 200);
@@ -167,7 +171,7 @@ function report(records, meta) {
 async function main() {
   const started = new Date().toISOString();
   const build = await servedBuild();
-  const tabs = TAB_IDS.filter((t) => t !== "markets" && (!only.length || only.includes(t)));
+  const tabs = [...TAB_IDS.filter((t) => t !== "markets"), ...MARKETS.map((m) => `markets:${m.kind}`)].filter((t) => !only.length || only.includes(t));
   console.log(`build served: ${build ?? "unknown"}; ${tabs.length} pages, ${concurrency} at once`);
   const { chromium } = await loadPlaywright();
   const browser = await chromium.launch({ headless: true, ...(env.ACCURACY_CHROMIUM ? { executablePath: env.ACCURACY_CHROMIUM } : {}) });
@@ -185,7 +189,26 @@ async function main() {
   await Promise.all(Array.from({ length: concurrency }, worker));
   await browser.close();
   if (siteRefused) console.log("the site answered 429: the run stopped asking it");
-  records.sort((a, b) => TAB_IDS.indexOf(a.tab) - TAB_IDS.indexOf(b.tab));
+  // The second sources the deployed server already holds (GET /api/jobs?accuracy=truth, accuracy-truth.ts): board
+  // stocks against Marketstack's stored closes, the collector's daily price audit, Marketstack's own comparison.
+  if (env.CRON_SECRET && !only.length) {
+    const rec = { tab: "truth", answers: 0, undecoded: 0, findings: [], tally: {}, ms: 0, error: null };
+    try {
+      const r = await fetch(`${base}/api/jobs?accuracy=truth`, { headers: { authorization: `Bearer ${env.CRON_SECRET}`, "user-agent": "github-actions-accuracy-check" }, signal: AbortSignal.timeout(90_000) });
+      if (r.ok) {
+        const t = await r.json();
+        rec.answers = 1;
+        rec.tally = t.byRule ?? {};
+        rec.findings = (t.findings ?? []).map((f) => ({ ...f, path: "second source" }));
+        console.log(`second sources: ${t.checked} figures; ${(t.notes ?? []).join("; ")}`);
+      } else rec.error = `the second-source check answered HTTP ${r.status} (not deployed yet?)`;
+    } catch (err) {
+      rec.error = `the second-source check did not answer: ${String(err?.message ?? err).slice(0, 120)}`;
+    }
+    records.push(rec);
+  }
+  const order = (t) => (TAB_IDS.includes(t) ? TAB_IDS.indexOf(t) : 1000 + t.length);
+  records.sort((a, b) => order(a.tab) - order(b.tab));
 
   const byRule = {};
   for (const r of records) for (const [k, v] of Object.entries(r.tally)) byRule[k] = (byRule[k] ?? 0) + v;
