@@ -19,6 +19,8 @@ export const KEEP_RULES: Record<string, KeepRule> = {
   "insider-trades": { now: "kept for good", proposed: "keep" },
   "fails-to-deliver": { now: "kept for good; 12 months read", proposed: "keep; read further back only by owner decision" },
   "snapshots": { now: "kept for good; a row only when the content changed", proposed: "keep; review when past 200 MB" },
+  "small-deals": { now: "off; when on, kept for good (about 2 KB a deal, no raw text)", proposed: "keep: the deals' forward test is graded from it" },
+  "small-deal-prices": { now: "kept for good (deal stocks for 200 days after a deal, 12 funds)", proposed: "keep" },
   "asset-features": { now: "off; when on, kept for good", proposed: "keep 3 years of rows (about 150,000 a session)" },
 };
 

@@ -140,3 +140,14 @@ test("the sample: planned by stratum and accession hash; waits while too few lis
   assert.deepEqual(R.planSample(rows).map((p) => p.accession), plan.map((p) => p.accession), "the same plan every time");
   assert.deepEqual([R.splitOf("0000000001-26-000010"), R.splitOf("0000000001-26-000011")], ["dev", "heldout"]);
 });
+
+test("the JSON route's reads: counts by class and month with both switches; the sample as stored", async () => {
+  const V = await import("./view.server.ts");
+  const c = await V.loadCounts(sql);
+  assert.equal(c.band, "$0.01 to $5, exchange-listed only");
+  assert.deepEqual(c.byClass, { financing: 1, strategic: 1 });
+  assert.deepEqual(c.switches.map((s) => s.name), ["Small-company deals", "Small-company deals labelling sample"]);
+  await kv("smalldeals-sample", { items: [{ accession: "0000000001-26-000010", cik: "1", symbol: "X", form: "8-K", items: "3.02", filed: "2026-06-01", stratum: "8-K 3.02 only", split: "dev", docs: [], readAt: "2026-12-14T00:00:00Z" }] });
+  const s = await V.loadSample(sql);
+  assert.deepEqual([s.stored, s.items[0].split], [1, "dev"]);
+});

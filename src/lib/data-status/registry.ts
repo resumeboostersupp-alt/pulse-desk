@@ -179,6 +179,21 @@ export const DATASETS: readonly Dataset[] = [
     tables: ["filing_reactions"], newest: "select max(computed_at) as newest from filing_reactions", rule: { kind: "hours", hours: 96 },
     usedBy: "the registered J1 test only", source: "computed from sec_filings and closes_daily",
   },
+  // ---------------------------------------------------------------- smalldeals stage B (migration 0091)
+  {
+    id: "small-deals", name: "Small-company deals", what: "Deals filed by companies priced $0.01 to $5 (8-K items 1.01 and 3.02, Form D, Schedule 13D), each classed strategic or financing, with its terms quoted from the paper.",
+    tables: ["small_deals"], newest: "select max(first_seen) as newest from small_deals", rule: { kind: "hours", hours: 24 * 5 },
+    validity: [{ id: "unknown-class", text: "rows with a class outside strategic, financing, insider, commercial, other", sql: "select count(*)::int as bad from small_deals where cls not in ('strategic', 'financing', 'insider', 'commercial', 'other')" }],
+    usedBy: "nothing yet: the Small-company deals tab (stage C) and its registered forward test (stage D)", source: "SEC EDGAR daily index, filing lists and deal papers (public domain), read on the deployed server only",
+    waiting: "built, off: owner decision (/api/jobs?mode=smalldeals-on; about 80 to 120 SEC requests a weekday)",
+  },
+  {
+    id: "small-deal-prices", name: "Small-company deal prices", what: "Each session's close of every recorded deal's stock and of the benchmark funds, for the deals' forward test.",
+    tables: ["small_deal_prices"], newest: "select max(day)::text as newest from small_deal_prices", rule: { kind: "sessions", sessions: 3 },
+    validity: [{ id: "non-positive-close", text: "rows with a close of zero or less", sql: "select count(*)::int as bad from small_deal_prices where close <= 0" }],
+    usedBy: "nothing yet: the deals' forward test (stage D)", source: "the Under $10 wide list and closes_daily (the site's own stores)",
+    waiting: "starts with the first recorded deal (the deals reader is off: owner decision)",
+  },
   {
     id: "facts", name: "Facts table", what: "A point-in-time table for single facts, created with the store and never written.",
     tables: ["facts"], newest: "select max(fetched_at) as newest from facts", rule: { kind: "none", why: "never written by design so far" },
