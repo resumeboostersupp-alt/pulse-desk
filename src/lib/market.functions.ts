@@ -1347,8 +1347,8 @@ async function dayAheadSkill(lat: number, lon: number, station: string, kind: "h
   }
 }
 
-/** Every member of two forecast ensembles for one day's high or low, in °F. */
-async function ensembleTemps(lat: number, lon: number, day: string | null, kind: "high" | "low"): Promise<number[]> {
+/** Every member of two forecast ensembles for one day's high or low, in °F. Null when the read failed (debugall:55), so the card can say so. */
+async function ensembleTemps(lat: number, lon: number, day: string | null, kind: "high" | "low"): Promise<number[] | null> {
   if (!day) return [];
   try {
     const field = kind === "high" ? "temperature_2m_max" : "temperature_2m_min";
@@ -1362,11 +1362,12 @@ async function ensembleTemps(lat: number, lon: number, day: string | null, kind:
     }
     return out;
   } catch {
-    return [];
+    return null;
   }
 }
 
-function withForecastLine(card: BoardCard, markets: KalshiMarket[], temp: number, skill: string | null, place: string, members: number[] = []): BoardCard {
+function withForecastLine(card: BoardCard, markets: KalshiMarket[], temp: number, skill: string | null, place: string, read: number[] | null = []): BoardCard {
+  const members = read ?? [];
   const all: BoardRow[] = [];
   for (const market of markets) {
     const crowd = midPrice(market);
@@ -1393,6 +1394,8 @@ function withForecastLine(card: BoardCard, markets: KalshiMarket[], temp: number
   const top = [...all].filter((row) => row.ours != null).sort((a, b) => (b.ours ?? 0) - (a.ours ?? 0))[0];
   if (top?.ours != null) {
     card.ours += ` ${members.length} ensemble forecasts put ${Math.round(top.ours * 100)}% on “${top.label}”; the crowd prices that at ${Math.round(top.crowd * 100)}%.`;
+  } else if (read == null) {
+    card.ours += " The ensemble forecasts could not be read just now.";
   }
   const h = crowdResults.headToHead;
   if (h.crowd != null && h.ours != null) {
