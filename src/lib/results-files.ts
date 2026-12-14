@@ -49,6 +49,7 @@ export const RESULTS_FILES: Record<string, () => Promise<Record<string, unknown>
   "src/lib/m6-next-open-results.ts": () => import("./m6-next-open-results.ts"),
   "src/lib/m7-vol-matched-results.ts": () => import("./m7-vol-matched-results.ts"),
   "src/lib/m8-squeeze-vol-matched-results.ts": () => import("./m8-squeeze-vol-matched-results.ts"),
+  "src/lib/m9-explosive4-ablation-results.ts": () => import("./m9-explosive4-ablation-results.ts"),
   "src/lib/m6-register-fdr-results.ts": () => import("./m6-register-fdr-results.ts"),
   "src/lib/matched-risk-results.ts": () => import("./matched-risk-results.ts"),
   "src/lib/mathfix-a-results.ts": () => import("./mathfix-a-results.ts"),

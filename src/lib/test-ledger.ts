@@ -1281,7 +1281,24 @@ export const LEDGER: Record<string, LedgerSource> = {
     },
   },
   "2026-12-14-m8-forward-size-vol-companions": { file: null, exportName: null, fields: [], name: "Companion bars for the squeeze watch and Explosive board forward records: more big moves than stocks of the same recent volatility", read: async () => ({ registerId: "2026-12-14-m8-forward-size-vol-companions", verdict: "running", said: "Written down before either record had a graded row: if the squeeze watch or the Explosive board record passes against stocks at large, the same rows are also judged against stocks of the same recent volatility, and a pass on the first alone is shown as bigger moves, not a better pick. Neither is due before about 2027-03." }) },
-  "2026-12-14-m9-explosive4-earnings-short-ablation": { file: null, exportName: null, fields: [], name: "Whether explosive4's earnings dates and its short-selling inputs add anything to its chance of a big move", read: async () => ({ registerId: "2026-12-14-m9-explosive4-earnings-short-ablation", verdict: "not yet run", said: "Written down before any run: the model is refitted without its three earnings inputs, and separately without its five short-selling inputs, on the same history. If removing the earnings dates changes nothing, dates confirmed after the fact cannot be what earned the model its pass; unless the short-selling inputs help, they stop being given as reasons. Runs once in GitHub Actions." }) },
+  "2026-12-14-m9-explosive4-earnings-short-ablation": {
+    file: "src/lib/m9-explosive4-ablation-results.ts",
+    exportName: "m9Explosive4Ablation",
+    fields: ["registerId", "reproduces", "sets.earn.verdict", "sets.short.verdict", "sets.earn.brierGain.t", "sets.short.brierGain.t"],
+    name: "Whether explosive4's earnings dates and its short-selling inputs add anything to its chance of a big move",
+    read: async () => {
+      const r = (await import("./m9-explosive4-ablation-results.ts")).m9Explosive4Ablation;
+      const words = ["helps", "hurts", "no measurable help", "too few to tell", "void"];
+      for (const v of [r.sets.earn.verdict, r.sets.short.verdict]) if (!words.includes(v)) throw new Error(`m9 ablation verdict "${v}" is not one of the script's words`);
+      if (!r.reproduces) return { registerId: r.registerId, verdict: "void", said: "The full model did not reproduce the stored history result, so nothing was judged." };
+      const units = [
+        { label: "earnings dates add skill", ok: r.sets.earn.verdict === "helps", verdict: r.sets.earn.verdict },
+        { label: "short-selling inputs add skill", ok: r.sets.short.verdict === "helps", verdict: r.sets.short.verdict },
+      ];
+      const said = `Run once in GitHub Actions (run ${r.run.actionsRun}), the full model reproduced to the digit (AUC ${r.full.auc}, Brier ${r.full.brier}). Without the earnings dates: AUC ${r.sets.earn.ablated.auc}, per-date Brier loss ${r.sets.earn.brierGain.mean} (t ${r.sets.earn.brierGain.t}, both halves): ${r.sets.earn.verdict}, so part of the history skill rests on dates whose known-since time cannot be checked. Without the short-selling inputs: AUC ${r.sets.short.ablated.auc} (t ${r.sets.short.brierGain.t}): ${r.sets.short.verdict}, so Today's 10 no longer gives them as reasons.`;
+      return fromUnits(r.registerId, units.some((u) => u.ok), units, said);
+    },
+  },
   "2026-12-14-m9-sw2-ensemble-vol-companion": { file: null, exportName: null, fields: [], name: "Companion bar for the swing combined list's record: better than the other stocks with the same swing size", read: async () => ({ registerId: "2026-12-14-m9-sw2-ensemble-vol-companion", verdict: "running", said: "Written down before any session of the list's record was graded: if the list beats SPY and the other stocks on its own bar, the same rows are also judged against stocks of the same daily range (ATR) that session, and a pass on the first alone is shown as a bigger-swings result. Not due before about 2027-03." }) },
   "2026-12-14-m9-catalysts5-vol-companion": {
     // The study's results file carries no registerId of its own (two parent ids in 'registered'); like the parents'
