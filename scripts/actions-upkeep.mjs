@@ -12,15 +12,16 @@ import { firesBetween, isDue, lastFire, readWorkflow, runWord, summaryFor } from
 const env = process.env;
 const repo = env.GITHUB_REPOSITORY;
 const token = env.GITHUB_TOKEN;
-if (!repo || !token) {
-  console.log("GITHUB_REPOSITORY and GITHUB_TOKEN are needed.");
+// Without a token (a dry run on a public repository: UPKEEP_DISPATCH not "1") the API is read unauthenticated.
+if (!repo || (!token && env.UPKEEP_DISPATCH === "1")) {
+  console.log("GITHUB_REPOSITORY is needed, and GITHUB_TOKEN to start jobs.");
   process.exit(1);
 }
 const SELF = "actions-upkeep.yml";
 const api = async (path, init = {}) => {
   const r = await fetch(`https://api.github.com/repos/${repo}${path}`, {
     ...init,
-    headers: { authorization: `Bearer ${token}`, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "pulse-desk-actions-upkeep", ...(init.headers ?? {}) },
+    headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "pulse-desk-actions-upkeep", ...(init.headers ?? {}) },
     signal: AbortSignal.timeout(30_000),
   });
   if (!r.ok && r.status !== 204) throw new Error(`GitHub answered ${r.status} for ${path.split("?")[0]}`);
@@ -42,7 +43,8 @@ const files = readdirSync(".github/workflows").filter((f) => /\.ya?ml$/.test(f))
 const rows = [];
 for (const file of files) {
   const wf = readWorkflow(readFileSync(`.github/workflows/${file}`, "utf8"));
-  const runs = (await api(`/actions/workflows/${file}/runs?branch=main&per_page=100`))?.workflow_runs ?? [];
+  // A workflow not yet on main (GitHub answers 404) has no runs there.
+  const runs = (await api(`/actions/workflows/${file}/runs?branch=main&per_page=100`).catch((e) => (String(e?.message).includes(" 404 ") ? null : Promise.reject(e))))?.workflow_runs ?? [];
   // Runs on main, newest first. A "status"-started Live check that was skipped by its own condition is no start.
   const real = runs.filter((r) => r.conclusion !== "skipped");
   const last = real[0] ?? null;
