@@ -21,6 +21,7 @@ export const KEEP_RULES: Record<string, KeepRule> = {
   "snapshots": { now: "kept for good; a row only when the content changed", proposed: "keep; review when past 200 MB" },
   "small-deals": { now: "off; when on, kept for good (about 2 KB a deal, no raw text)", proposed: "keep: the deals' forward test is graded from it" },
   "small-deal-prices": { now: "kept for good (deal stocks for 200 days after a deal, 12 funds)", proposed: "keep" },
+  "climate-reports": { now: "kept for good (about 3,000 small rows a year)", proposed: "keep: the weather desk's own history of the reports contracts settle on; api.weather.gov lists only about a week" },
   "asset-features": { now: "off; when on, kept for good", proposed: "keep 3 years of rows (about 150,000 a session)" },
 };
 
