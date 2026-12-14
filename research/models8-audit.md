@@ -95,7 +95,7 @@ p, and its later-half jump p 0.034 would not survive the register-wide correctio
 - `node --experimental-strip-types --test` m8-squeeze-vol-matched, squeeze-rebuilt, test-ledger, bet-value,
   m7-vol-matched, jobs/lanes, best-plays: 62 pass, 0 fail (exit 0). No new collector step, no lane seconds.
 - Actions run 49259213019 (models8 backtests on 7ed4c25e): success.
-- CI on builder/models8: run 49260343739 failed typecheck (literal types from 'as const' in the kept results file; the test's fake history); fixed in the next commit, CI_LINE
+- CI on builder/models8: run 49260343739 failed typecheck (literal types from 'as const' in the kept results file; the test's fake history); fixed in the next commit; run 49264941538 on the final head was still running at hand-back (the integrator reads its result)
 
 ## What the integrator must run after deploy
 
