@@ -1,10 +1,12 @@
+import { readWithin } from "@/components/client-watch";
+import { failedWords } from "@/lib/deadline";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Panel, PanelHeader, PanelLink } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
 import { useAfterHours } from "@/components/after-hours";
-import { useSqueezeMap } from "@/components/squeeze-watch";
+import { useSqueezeRead } from "@/components/squeeze-watch";
 import { SIZE_LABEL, useBigCatalysts, useCatalystIndex } from "@/components/catalysts";
 import { CoinDriverStrip } from "@/components/coin-drivers";
 import { loadExplosiveBoardView, type ExplosiveBoardLoad } from "@/lib/explosive-board.functions";
@@ -63,7 +65,8 @@ export function TodayDigest({ onGo, onOpenSymbol }: { onGo: (tab: string) => voi
   const now = useNow();
   const head = sessionHeadline(now);
   const { load: ah, loading: ahLoading } = useAfterHours();
-  const squeeze = useSqueezeMap();
+  // clientwatch: a squeeze read that failed said "Loading…" for good; the read's own state now tells the two apart.
+  const { map: squeeze, loading: squeezeLoading } = useSqueezeRead();
   const catalysts = useCatalystIndex();
   const big = useBigCatalysts(3, 6);
 
@@ -71,7 +74,7 @@ export function TodayDigest({ onGo, onOpenSymbol }: { onGo: (tab: string) => voi
   const [explosive, setExplosive] = useState<ExplosiveBoardLoad | null>(null);
   useEffect(() => {
     let live = true;
-    fetchBoard().then((x) => live && setExplosive(x)).catch(() => live && setExplosive({ load: null, unavailable: "The database did not answer." }));
+    readWithin(fetchBoard(), "The Explosive board").then((x) => live && setExplosive(x)).catch((e: unknown) => live && setExplosive({ load: null, unavailable: failedWords(e, "The database did not answer.") }));
     return () => {
       live = false;
     };
@@ -81,7 +84,7 @@ export function TodayDigest({ onGo, onOpenSymbol }: { onGo: (tab: string) => voi
   const [bets, setBets] = useState<{ kalshi: MarketBoard | string | null; polymarket: MarketBoard | string | null } | null>(null);
   useEffect(() => {
     let live = true;
-    const one = (venue: string) => fetchBets({ data: { venue } }).then((r) => ("failed" in r ? r.failed : r)).catch(() => "The market board could not be read just now.");
+    const one = (venue: string) => readWithin(fetchBets({ data: { venue } }), `The ${venue} board`).then((r) => ("failed" in r ? r.failed : r)).catch((e: unknown) => failedWords(e, "The market board could not be read just now."));
     Promise.all([one("kalshi"), one("polymarket")]).then(([kalshi, polymarket]) => live && setBets({ kalshi, polymarket }));
     return () => {
       live = false;
@@ -183,7 +186,7 @@ export function TodayDigest({ onGo, onOpenSymbol }: { onGo: (tab: string) => voi
           ) : <Empty>{view ? "No stock on the watched lists has traded outside the session since the close." : "No after-hours reading stored yet."}</Empty>}
         </Block>
 
-        <Block title="Squeeze watch" status={`History ${squeezeHistory.registerId}: ${squeezeHistory.verdict}. The score is shown as context; it is not a call.`} tested={false} source={squeeze ? `Squeeze watch (FINRA short interest, Yahoo charts), ${squeeze.size} stocks scored` : "Loading…"} onGo={onGo} go={{ tab: "exploder", label: "Explosive stocks (squeeze watch)" }}>
+        <Block title="Squeeze watch" status={`History ${squeezeHistory.registerId}: ${squeezeHistory.verdict}. The score is shown as context; it is not a call.`} tested={false} source={squeeze ? `Squeeze watch (FINRA short interest, Yahoo charts), ${squeeze.size} stocks scored` : squeezeLoading ? "Loading…" : "Not readable just now: the squeeze watch did not answer."} onGo={onGo} go={{ tab: "exploder", label: "Explosive stocks (squeeze watch)" }}>
           {squeezeRows.length ? (
             <ul className="divide-y divide-border">
               {squeezeRows.map((r) => (

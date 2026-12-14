@@ -2,6 +2,8 @@
 // the stock page's 30-day card, and the "Catalysts this week" calendar (Today and Live). Every list page shares one
 // read of the index row (useCatalystIndex). Context only: nothing here changes a score, a range or a list. Since
 // 2026-12-07 every earnings date carries its expected size (catalyst-size.ts), and the calendar ranks by it.
+import { readWithin } from "@/components/client-watch";
+import { failedWords } from "@/lib/deadline";
 import { useEffect, useMemo, useState } from "react";
 import { UntestedChip } from "@/components/ui/untested-chip";
 import { useServerFn } from "@tanstack/react-start";
@@ -62,7 +64,8 @@ export function useCatalystIndex(): CatalystIndexLoad | null {
     let cancel = false;
     if (!indexPromise || Date.now() - indexAt > INDEX_KEEP_MS) {
       indexAt = Date.now();
-      indexPromise = fetchIndex().catch(() => ({ index: null, unavailable: "The catalyst store could not be read." }) as CatalystIndexLoad);
+      // clientwatch: shared by every view, so it ends at the section deadline instead of waiting for good.
+      indexPromise = readWithin(fetchIndex(), "The catalyst store").catch((e: unknown) => ({ index: null, unavailable: failedWords(e, "The catalyst store could not be read.") }) as CatalystIndexLoad);
     }
     void indexPromise.then((l) => !cancel && setLoad(l));
     return () => {

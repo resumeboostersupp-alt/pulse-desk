@@ -256,6 +256,8 @@ import { changeSince, groupAverages, printAge, rangeSourceText, rangeStats, rela
 import { PropsBook } from "@/components/props-book";
 import { PropsWeek } from "@/components/props-week";
 import { loadRecordExtra, type RecordExtra } from "@/lib/record-extra.functions";
+import { readWithin } from "@/components/client-watch";
+import { BOARD_DEADLINE_MS, FEED_DEADLINE_MS, failedWords } from "@/lib/deadline";
 
 // The exploder study is large and only read when its tab opens (audit L15).
 const Under10Wide = lazy(() => import("@/components/under10-wide").then((m) => ({ default: m.Under10Wide })));
@@ -385,6 +387,8 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
   const screenerRef = useRef<ScreenerResult | null>(null);
   screenerRef.current = screener;
   const [record, setRecord] = useState<RecordResult | null>(null);
+  // clientwatch: the record's read failing (or never answering) left Today's Track record card on "Loading…" for good.
+  const [recordFailed, setRecordFailed] = useState<string | null>(null);
   const [nfl, setNfl] = useState<NflBoard | null>(null);
   const [nflError, setNflError] = useState<string | null>(null);
   const [macro, setMacro] = useState<MacroReading[] | null>(null);
@@ -659,7 +663,9 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
     const answered = (key: FeedKey) => setFeedFailed((cur) => (cur[key] ? Object.fromEntries(Object.entries(cur).filter(([k]) => k !== key)) : cur));
     // Prices come first: every other screen opens faster once the board is in.
     try {
-      const rows = await fetchBoard();
+      // clientwatch: every other start-up feed waits behind this read, so a board that never answers held all of Today on
+      // "Loading…"; past BOARD_DEADLINE_MS the board says so and the feeds start without it.
+      const rows = await readWithin(fetchBoard(), "The price board", BOARD_DEADLINE_MS);
       takeBoard(rows);
       // The address's own market first (dataaudit W15): SPY is only for an address that names none.
       // tabs7: the update's market is built once, so React re-applying it (while the address's own update waits) gives
@@ -696,8 +702,12 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
       }),
       record: () => fetchRecord().then((result) => {
         setRecord(result);
+        setRecordFailed(null);
         note(result.record ? "Record" : "Record: no database");
-      }).catch(() => note("Record failed")),
+      }).catch((err: unknown) => {
+        setRecordFailed(failedWords(err, "The track record could not be read just now."));
+        note("Record failed");
+      }),
       pulse: () => fetchPulse().then((row) => {
         setPulse(row);
         note("Bitcoin 15m");
@@ -826,10 +836,19 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
     const later = (Object.keys(tasks) as FeedKey[]).filter((k) => !first.has(k));
     const started = new Set<FeedKey>();
     // Opening another tab while feeds are still queued starts that tab's feeds at once (the effect below).
+    // clientwatch: three lanes take the feeds in turn, so three feeds that never answered held every later feed (and the
+    // cards waiting on them) for good. Past FEED_DEADLINE_MS a feed is marked failed and its lane moves on; a late
+    // answer still lands through the task's own handlers.
     const run = (k: FeedKey): Promise<unknown> => {
       if (started.has(k)) return Promise.resolve();
       started.add(k);
-      return tasks[k]();
+      return readWithin(tasks[k](), `The ${k} feed`, FEED_DEADLINE_MS).catch((err: unknown) => {
+        failed(k)(err);
+        if (k === "record") setRecordFailed(failedWords(err, "The track record could not be read just now."));
+        // "Reading the funds…" (Today's first card) waits on undefined: a feed past its deadline reads as not loaded.
+        if (k === "portfolio") setPortfolio((cur) => (cur === undefined ? null : cur));
+        note(`${k} did not answer`);
+      });
     };
     startFeeds.current = (keys) => keys.forEach((k) => void run(k));
     retryFeed.current = (k) => void tasks[k]();
@@ -1853,7 +1872,9 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
         {tab === "today" && (
           <Today
             board={board}
+            boardError={boardError}
             record={record}
+            recordFailed={recordFailed}
             screener={screener}
             nfl={nfl}
             macro={macro}
@@ -2774,7 +2795,9 @@ function QuoteRow({ symbol, name, price, change, onClick, asOf, now, stream }: {
 
 function Today({
   board,
+  boardError,
   record,
+  recordFailed,
   screener,
   nfl,
   macro,
@@ -2802,7 +2825,11 @@ function Today({
   btcBars: Series["bars"] | null;
   plays: PlaysResult | null;
   board: Quote[] | null;
+  /** Why the price board did not load (clientwatch: shown instead of "Loading prices…" for good). */
+  boardError?: string | null;
   record: RecordResult | null;
+  /** Why the track record did not load (clientwatch). */
+  recordFailed?: string | null;
   screener: ScreenerResult | null;
   nfl: NflBoard | null;
   macro: MacroReading[] | null;
@@ -2920,7 +2947,7 @@ function Today({
       </View>
         <DeskCard tab="today" id="record" title="Track record" span={4} pinnable={false}>
         <Card title="Track record" badge={<Badge tone={graded ? "scored" : "pending"}>{graded ? "Graded live" : "Filling in"}</Badge>} action="See the full record" onAction={() => onGo("record")}>
-          {!record && <p className="text-sm text-muted">Loading…</p>}
+          {!record && <p className="text-sm text-muted">{recordFailed ?? "Loading…"}</p>}
           {record && !rec && <p className="text-sm text-down">No database is attached, so nothing is being recorded.</p>}
           {rec && (
             <>
@@ -2973,7 +3000,7 @@ function Today({
 
         <DeskCard tab="today" id="movers" title="Biggest moves on the board" span={4} pinnable={false}>
         <Card title="Biggest moves on the board" action="All stocks" onAction={() => onGo("equity")}>
-          {!board && <p className="text-sm text-muted">Loading prices…</p>}
+          {!board && <p className="text-sm text-muted">{boardError ?? "Loading prices…"}</p>}
           <div role="tablist" aria-label="Kind of market" className="-mt-1 mb-1 flex gap-1.5 overflow-x-auto">
             {moverGroups.map(([label], k) => (
               <button key={label} type="button" role="tab" aria-selected={moverKind === k} onClick={() => setMoverKind(k)} className={`min-h-9 shrink-0 rounded-full border px-2.5 text-xs ${moverKind === k ? "border-primary text-primary" : "border-border text-muted"}`}>{label}</button>

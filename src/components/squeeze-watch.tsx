@@ -1,3 +1,4 @@
+import { readWithin } from "@/components/client-watch";
 import { LazyDetails } from "@/components/ui/lazy-details";
 import { nyToday } from "@/lib/game-day";
 import { pctPlace } from "@/lib/ordinal";
@@ -204,15 +205,27 @@ function useSqueezeView(): { load: SqueezeLoad | null; loading: boolean; problem
   const [state, setState] = useState<{ load: SqueezeLoad | null; loading: boolean; problem: string | null }>({ load: null, loading: true, problem: null });
   useEffect(() => {
     let live = true;
-    viewMemo ??= fetchView()
+    // clientwatch: the memo is shared by every table, so a read that never answered left all of them waiting for good.
+    // It now ends at the section deadline, and a failed read is forgotten so the next view asks again.
+    viewMemo ??= readWithin(fetchView(), "The squeeze watch")
       .then((r) => r.load)
-      .catch(() => null);
+      .catch(() => {
+        viewMemo = null;
+        return null;
+      });
     viewMemo.then((load) => live && setState({ load, loading: false, problem: load ? null : "The database did not answer." }));
     return () => {
       live = false;
     };
   }, [fetchView]);
   return state;
+}
+
+/** Symbol -> squeeze row with whether the read is still on its way (a failed read is not "loading"). */
+export function useSqueezeRead(): { map: Map<string, SqueezeViewRow> | null; loading: boolean } {
+  const { load, loading } = useSqueezeView();
+  const map = useMemo(() => (load?.view ? new Map(load.view.rows.map((r) => [r.s, r])) : null), [load]);
+  return { map, loading };
 }
 
 /** Symbol -> squeeze row, for the chips in the two tabs' tables. */
