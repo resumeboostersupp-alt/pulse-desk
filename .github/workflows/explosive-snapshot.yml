@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Read the board from the site
         run: |
           code=$(curl -sS -o new.json -w "%{http_code}" --max-time 120 "https://pulse-desk-kappa-two.vercel.app/api/snapshot?part=explosive" || echo 000)

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CONNECTIONS, KEYED, UPPER_SNAKE, fillProbe, hostOfUrl, isConnReport, listProblems, mayReuse, probeUrl, runPool, stateFor, summarise, type Connection, type ConnResult } from "./connections.ts";
+import { gatedHost } from "./ingest/refused-hosts.ts";
+import { CONNECTIONS, KEYED, UPPER_SNAKE, gateNote, fillProbe, hostOfUrl, isConnReport, listProblems, mayReuse, probeUrl, runPool, stateFor, summarise, type Connection, type ConnResult } from "./connections.ts";
 
 const NOW = Date.UTC(2026, 11, 2, 15, 0, 0); // a Wednesday
 
@@ -143,4 +144,13 @@ test("M11: hosts that serve web pages, or block bots, are probed at most every s
     if (c.noProbe || /\/api[./]/.test(c.probe) || !/(\/|\.html?)$/.test(c.probe.split("?")[0])) continue;
     assert.ok((c.everyHours ?? 0) >= 6, `${c.id} (${c.probe}) is a web page probed every half hour`);
   }
+});
+
+test("actionsgreen: no connection on the refused-host gate is probed (Wikipedia was, and alarmed daily)", () => {
+  const wiki = CONNECTIONS.find((c) => c.id === "wikipedia");
+  assert.ok(wiki, "the Wikipedia connection is listed");
+  assert.match(gateNote(wiki!) ?? "", /^Not asked: en\.wikipedia\.org is on the refused list/);
+  assert.equal(gateNote({ host: "sdmx.oecd.org" }), null);
+  // Every gated host's connection is either marked noProbe or stopped by the gate before any request.
+  for (const c of CONNECTIONS) if (gatedHost(c.host)) assert.ok(c.noProbe || gateNote(c), c.id);
 });

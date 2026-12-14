@@ -1,0 +1,46 @@
+name: Actions upkeep
+
+# GitHub's scheduler starts timed workflows only on a best-effort basis: in the week to 2026-12-14 Watch (48 a day, 336 due)
+# started 13 times by schedule, marketstack (9 a day; 12 due since it was added on 12-12) twice, Health alert (12 a day) not in its first hours, and the daily jobs up to
+# 16 hours late. This job works out from each workflow's own cron lines when it should last have started, and starts
+# (workflow_dispatch, with this job's own token) any timed workflow with no run since then, once GitHub has had 12
+# minutes to do it itself. It is set off by its own schedule, by every finished CI run and Watch run, and by hand, so a
+# dropped schedule is caught up soon after any activity. Its run summary lists every workflow's latest run on main and
+# its timed starts over 7 days. Rules: scripts/actions-upkeep-lib.mjs (tested). It fails only when it could not start
+# a job that was due. API use: one request when another upkeep ran in the last ten minutes, about 20 for a full pass.
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_run:
+    workflows: [CI, Watch]
+    types: [completed]
+  workflow_dispatch:
+
+concurrency:
+  group: actions-upkeep
+  cancel-in-progress: false
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  upkeep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          sparse-checkout: |
+            .github/workflows
+            scripts
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Start what GitHub's scheduler missed
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          UPKEEP_DISPATCH: "1"
+          UPKEEP_SELF_RUN: ${{ github.run_id }}
+        run: node scripts/actions-upkeep.mjs

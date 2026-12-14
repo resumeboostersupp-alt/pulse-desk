@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "The site's GitHub jobs: every one runs, and only one raises the alarm",
+    changes: [
+      { kind: "fix", text: "GitHub started the site's timed jobs only some of the time: in the week to Dec 14 the half-hourly watch ran 13 times by schedule instead of 336, the Marketstack job (added Dec 12) twice instead of 12, the two-hourly health alert not at all in its first hours, and the daily checks up to 16 hours late. A new upkeep job works out from each job's own timetable when it should last have run and starts any GitHub missed, a quarter of an hour after its time." },
+      { kind: "fix", text: "The daily health check, the source watch and the database check used to fail their GitHub run whenever they found a problem, so most runs were red every day. Each now fails only when its own work could not be done. What they find goes to one alarm, the health alert, which fails and emails only for a red problem, reports amber ones (listing apart any that has lasted over a day), and lists apart any that waits on a decision of the owner (a source that refused the site, a key not set), each with its reason and an end date." },
+      { kind: "fix", text: "The connection check still asked Wikipedia, which is on the list of hosts the site no longer asks, and raised an alarm every day. It no longer asks a host on that list. Three Nasdaq stores that cannot fill while Nasdaq is on that list are listed instead of raising an alarm, and the daily check shows the Nasdaq holds as the owner's decision (amber), not as faults (red)." },
+      { kind: "fix", text: "The Polymarket health check called 6,005 bets \"closed over a day ago but still listed\". Polymarket keeps a market open, and taking orders, after its scheduled end date until it is resolved, sometimes for months, so these are open bets; the check now says so instead of raising a watch." },
+      { kind: "fix", text: "The daily check turned a collector step red when it had failed once at any time in the day and the latest run only stopped short. A step is red now only when its latest run failed." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Swing setups: the tightest Bollinger bands",
     changes: [
       { kind: "feature", text: "Swing setups has a new sub-tab, Tightest bands: the stocks whose Bollinger bands are narrowest against their own past year, so their prices have been unusually quiet. Each row shows the band width, how it ranks against the stock's last 250 trading days, how many days in a row it has been in its narrowest 20%, where the close sits in the band and the 20-day average volume. Filters for price and sector; on a phone three columns, with More columns for the rest." },

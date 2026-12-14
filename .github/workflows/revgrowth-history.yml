@@ -32,8 +32,8 @@ jobs:
       CRON_SECRET: ${{ secrets.CRON_SECRET }}
       SITE: https://pulse-desk-kappa-two.vercel.app
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Switch the step on
@@ -80,7 +80,7 @@ jobs:
           done
           node --experimental-strip-types --max-old-space-size=6000 scripts/backtest-revgrowth.mjs score-rows revgrowth-rows
           grep -q '"status": "scored"' src/lib/revgrowth-results.ts
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: revgrowth-results
           path: src/lib/revgrowth-results.ts

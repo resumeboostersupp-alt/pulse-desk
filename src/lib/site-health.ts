@@ -1,14 +1,14 @@
 // The site's health in one list (watch stage B, owner 2026-12-13: "Yes, queue both"): every item /api/health answers
 // with, as green, amber or red, each with what to do in plain words. Read by the header's Health pill and by the
 // health alert (scripts/health-alert.mjs, .github/workflows/health-alert.yml, every two hours), which fails, so GitHub
-// emails the repository's owner, when any item is red or an item has been amber for more than a day.
+// emails the repository's owner, when any item is red and not an acknowledged owner decision; amber is reported only.
 // Pure: tested in site-health.test.ts.
 
 export type HealthLevel = "green" | "amber" | "red";
-export type HealthGroup = "site" | "jobs" | "bets" | "quality" | "live-check";
+export type HealthGroup = "site" | "jobs" | "bets" | "quality" | "live-check" | "daily" | "sources" | "database";
 export type HealthItem = { id: string; group: HealthGroup; level: HealthLevel; text: string; todo: string };
 
-/** An item amber this long fails the alert. */
+/** An item amber this long is listed apart as a lasting backlog (it never fails the alert). */
 export const AMBER_LIMIT_HOURS = 24;
 
 const TODO: Record<string, string> = {
@@ -28,7 +28,13 @@ const GROUP_TODO: Record<HealthGroup, string> = {
   bets: "See the exchange's tab, Record and proof sub-tab, for its status.",
   quality: "A data-quality cross-check found something: Sources › Data status lists it; usually a source is lagging.",
   "live-check": "Open the Live check workflow's last run: its report names each failing page; fix it, or add it to scripts/smoke-allowlist.json with a reason and an expiry day.",
+  daily: "A red item of the daily health check: the Daily health workflow's last run lists it with the rest; fix it, or, when it waits on an owner decision, acknowledge it in scripts/health-alert-ack.json with the reason and an expiry day.",
+  sources: "An alarm of the source watch (Sources › Data status): a source refusing or not answering for a day, or a reader that stopped itself. When it waits on an owner decision, acknowledge it in scripts/health-alert-ack.json with the reason and an expiry day.",
+  database: "A problem the Database health workflow found: its last run's log names the steps or tables.",
 };
+
+/** Groups whose items may be acknowledged (an owner decision pending). The site's own checks and the live check never. */
+export const ACKABLE_GROUPS: ReadonlySet<HealthGroup> = new Set(["jobs", "bets", "quality", "daily", "sources", "database"]);
 
 const obj = (x: unknown): Record<string, unknown> | null => (x && typeof x === "object" && !Array.isArray(x) ? (x as Record<string, unknown>) : null);
 const arr = (x: unknown): Record<string, unknown>[] => (Array.isArray(x) ? x.map(obj).filter((v): v is Record<string, unknown> => v !== null) : []);
@@ -65,6 +71,42 @@ export function healthItems(body: unknown, httpStatus: number | null = null): He
   }
   const live = obj(b.liveCheck);
   if (live) out.push({ id: "live-check", group: "live-check", level: asLevel(live.level) ?? "amber", text: text(live.text), todo: GROUP_TODO["live-check"] });
+  // The last stored daily check's red items and the source watch's alarms (actionsgreen): the Daily health and Sources
+  // jobs no longer fail on them, so they reach the owner here. Red as the site says; an owner decision is acknowledged.
+  const findings = obj(b.findings);
+  for (const d of arr(findings?.daily)) out.push({ id: `daily:${text(d.id)}`, group: "daily", level: asLevel(d.level) ?? "red", text: text(d.text), todo: GROUP_TODO.daily });
+  for (const a of arr(findings?.sources)) out.push({ id: `sources:${text(a.id)}`, group: "sources", level: "red", text: text(a.text), todo: GROUP_TODO.sources });
+  return out;
+}
+
+/** A stable id for a problem sentence: its words without figures ("223 time(s)" and "19.8%" change every day). */
+export const problemId = (p: string): string =>
+  p
+    .toLowerCase()
+    .replace(/[\d.,%]+/g, " ")
+    .replace(/[^a-z]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60);
+
+/** The Database health job's verdict is judged stale past this: the daily job has missed runs. */
+export const DB_VERDICT_LIMIT_HOURS = 48;
+
+/**
+ * The Database health job's last verdict (db-verdict.json, kept in the Actions cache): one amber item per problem
+ * (listed apart once it has lasted a day); an amber item when the verdict is missing or older than
+ * DB_VERDICT_LIMIT_HOURS. Null input (no verdict file at all): one amber item. Amber is reported, never fails.
+ */
+export function dbVerdictItems(raw: unknown, nowMs: number): HealthItem[] {
+  const v = obj(raw);
+  const at = typeof v?.at === "string" ? Date.parse(v.at) : NaN;
+  const out: HealthItem[] = [];
+  if (!v || !Number.isFinite(at)) return [{ id: "database:verdict-age", group: "database", level: "amber", text: "No verdict of the Database health job was found.", todo: GROUP_TODO.database }];
+  const hours = (nowMs - at) / 3_600_000;
+  out.push({ id: "database:verdict-age", group: "database", level: hours > DB_VERDICT_LIMIT_HOURS ? "amber" : "green", text: `The Database health job's last verdict is ${Math.round(hours)} hours old (limit ${DB_VERDICT_LIMIT_HOURS}).`, todo: GROUP_TODO.database });
+  for (const p of Array.isArray(v.problems) ? v.problems : []) {
+    const t = text(p);
+    if (t) out.push({ id: `database:${problemId(t)}`, group: "database", level: "amber", text: `${t} (Database health, ${String(v.at).slice(0, 16).replace("T", " ")} UTC).`, todo: GROUP_TODO.database });
+  }
   return out;
 }
 
@@ -87,7 +129,11 @@ export function nextSince(prev: unknown, items: readonly HealthItem[], nowIso: s
 }
 
 export type Ack = { id: string; reason: string; expires: string };
-/** Acknowledged amber items (scripts/health-alert-ack.json): an id, a reason and an expiry day. Red is never acknowledged. */
+/**
+ * Acknowledged items (scripts/health-alert-ack.json): an id, a reason and an expiry day. An amber item past a day, or
+ * a red item of an ACKABLE_GROUPS group (one waiting on an owner decision), is listed instead of failing the run. The
+ * site's own checks, an unreachable site and the live check are never acknowledged.
+ */
 export function parseAcks(raw: unknown, today: string): { active: Ack[]; expired: Ack[]; bad: unknown[] } {
   const list = Array.isArray(raw) ? raw : Array.isArray(obj(raw)?.items) ? (obj(raw)!.items as unknown[]) : [];
   const active: Ack[] = [];
@@ -106,29 +152,30 @@ export function parseAcks(raw: unknown, today: string): { active: Ack[]; expired
 }
 
 export type AlertRow = HealthItem & { since: string | null; hours: number | null; ack?: Ack };
-export type AlertVerdict = { fail: boolean; failing: AlertRow[]; waiting: AlertRow[]; acknowledged: AlertRow[]; level: HealthLevel };
+export type AlertVerdict = { fail: boolean; failing: AlertRow[]; waiting: AlertRow[]; amberLong: AlertRow[]; acknowledged: AlertRow[]; level: HealthLevel };
 
 /**
- * The alert's verdict: fail on any red item, and on any amber item older than AMBER_LIMIT_HOURS that no active
- * acknowledgement covers. Amber items younger than that are listed as waiting.
+ * The alert's verdict: fail on any red item that no active acknowledgement covers. Amber never fails the run (the
+ * integrator, 2026-12-14: an alert job reports amber and fails only on red); an amber item older than
+ * AMBER_LIMIT_HOURS is listed apart as "amber for more than a day", so a lasting backlog stays in plain view.
  */
 export function judgeAlert(items: readonly HealthItem[], since: Readonly<Record<string, string>>, nowMs: number, acks: readonly Ack[] = []): AlertVerdict {
   const failing: AlertRow[] = [];
   const waiting: AlertRow[] = [];
+  const amberLong: AlertRow[] = [];
   const acknowledged: AlertRow[] = [];
   for (const i of items) {
     if (i.level === "green") continue;
     const s = since[i.id] ?? null;
     const hours = s ? Math.max(0, (nowMs - Date.parse(s)) / 3_600_000) : null;
     const row: AlertRow = { ...i, since: s, hours };
-    if (i.level === "red") failing.push(row);
-    else if (hours != null && hours > AMBER_LIMIT_HOURS) {
-      const ack = acks.find((a) => a.id === i.id);
-      if (ack) acknowledged.push({ ...row, ack });
-      else failing.push(row);
-    } else waiting.push(row);
+    const ack = ACKABLE_GROUPS.has(i.group) ? acks.find((a) => a.id === i.id) : undefined;
+    if (ack) acknowledged.push({ ...row, ack });
+    else if (i.level === "red") failing.push(row);
+    else if (hours != null && hours > AMBER_LIMIT_HOURS) amberLong.push(row);
+    else waiting.push(row);
   }
-  return { fail: failing.length > 0, failing, waiting, acknowledged, level: worstLevel(items) };
+  return { fail: failing.length > 0, failing, waiting, amberLong, acknowledged, level: worstLevel(items) };
 }
 
 const span = (h: number | null) => (h == null ? "just now" : h < 1 ? "under an hour" : h < 48 ? `${Math.round(h)} hours` : `${Math.round(h / 24)} days`);
@@ -136,15 +183,16 @@ const span = (h: number | null) => (h == null ? "just now" : h < 1 ? "under an h
 /** The run's summary in plain words: each failing item, how long, and what to do. */
 export function alertMarkdown(v: AlertVerdict, at: string): string {
   const lines: string[] = [];
-  lines.push(`# Site health: ${v.fail ? "NEEDS A PERSON" : v.level === "amber" ? "amber, not yet a day" : "all green"}`, "", `Checked ${at}.`);
+  lines.push(`# Site health: ${v.fail ? "NEEDS A PERSON" : v.amberLong.length ? "amber (no red)" : v.level === "amber" ? "amber, not yet a day" : "all green"}`, "", `Checked ${at}.`);
   const block = (title: string, rows: AlertRow[], extra?: (r: AlertRow) => string) => {
     if (!rows.length) return;
     lines.push("", `## ${title} (${rows.length})`, "");
     for (const r of rows) lines.push(`- **${r.level.toUpperCase()}** for ${span(r.hours)} (\`${r.id}\`): ${r.text || r.id} What to do: ${r.todo}${extra ? ` ${extra(r)}` : ""}`);
   };
   block("Failing", v.failing);
+  block(`Amber for more than ${AMBER_LIMIT_HOURS} hours (listed, not failing)`, v.amberLong);
   block(`Amber for less than ${AMBER_LIMIT_HOURS} hours`, v.waiting);
-  block("Amber past the limit but acknowledged", v.acknowledged, (r) => (r.ack ? `Acknowledged until ${r.ack.expires}: ${r.ack.reason}` : ""));
-  if (!v.failing.length && !v.waiting.length && !v.acknowledged.length) lines.push("", "Every item is green.");
+  block("Acknowledged (waiting on an owner decision)", v.acknowledged, (r) => (r.ack ? `Acknowledged until ${r.ack.expires}: ${r.ack.reason}` : ""));
+  if (!v.failing.length && !v.waiting.length && !v.amberLong.length && !v.acknowledged.length) lines.push("", "Every item is green.");
   return lines.join("\n") + "\n";
 }

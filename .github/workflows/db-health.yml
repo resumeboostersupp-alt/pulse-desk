@@ -1,8 +1,11 @@
 name: Database health
 
-# Once a day, reads the site's read-only database audit (/api/collect?only=db-audit) and fails, which emails the
-# repository owner, when the database's own verdict finds a problem: size, memory hit rate, dead rows, a stuck
-# transaction or a slow repeated statement (src/lib/db-audit.server.ts judgeDatabase).
+# Once a day, reads the site's read-only database audit (/api/collect?only=db-audit) and its verdict: size, memory hit
+# rate, dead rows, a stuck transaction, a slow repeated statement, or the collector starved of time
+# (src/lib/db-audit.server.ts judgeDatabase). This job's own work is the reading: it succeeds when the audit answered,
+# problems or not, and keeps the verdict (db-verdict.json, in the Actions cache) for the ONE alarm path, the Health
+# alert (health-alert.yml), which fails when a problem is still there a day later (actionsgreen, 2026-12-14). It fails
+# only when the audit could not be read.
 # Two more alerts of its own (sweep 3, 2026-12-07): the database grew more than 5% since the last run (the last size is
 # kept between runs in the Actions cache), or the memory hit rate is under 99%. Each table's row count is printed with
 # its change since the last run, so the log says which table grew.
@@ -17,7 +20,7 @@ jobs:
     timeout-minutes: 4
     steps:
       - name: Restore the last run's sizes
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: db-last.json
           key: db-size-${{ github.run_id }}
@@ -30,7 +33,20 @@ jobs:
             "https://pulse-desk-kappa-two.vercel.app/api/collect?only=db-audit" || echo 000)
           echo "status $code"
           test "$code" = "200"
-          node -e 'const a=JSON.parse(require("fs").readFileSync("audit.json","utf8")); const v=a.summary; console.log(JSON.stringify(v,null,1)); if(!v||!v.ok) process.exit(1)'
+          node -e '
+          const a = JSON.parse(require("fs").readFileSync("audit.json", "utf8"));
+          const v = a.summary;
+          if (!v || !Array.isArray(v.problems)) { console.log("The audit has no verdict."); process.exit(1); }
+          console.log(JSON.stringify(v, null, 1));
+          // What starved the collector, so a "skipped for want of time" problem names its steps (actionsgreen).
+          const st = a.collectorStats;
+          if (st) {
+            console.log(`collector, last 7 days: ${st.runs} runs, ${st.starved} starved (${st.starvedPct}%), ${st.unfinished} unfinished, ${st.failed} failed, grading skipped ${st.gradingSkipped} time(s); run time median ${st.runMs?.median} ms, p90 ${st.runMs?.p90} ms`);
+            for (const s of st.skipped ?? []) console.log(`  skipped for want of time: ${s.step} x${s.times}`);
+            for (const s of (st.steps ?? []).slice(0, 10)) console.log(`  step time: ${s.step} median ${s.medianS} s, p90 ${s.p90S} s, max ${s.maxS} s over ${s.runs} runs`);
+            for (const f of st.failedBy ?? []) console.log(`  failed: ${f.step} x${f.times}: ${f.last}`);
+          }
+          '
       - name: Growth in a day and the memory hit rate
         run: |
           node -e '
@@ -55,11 +71,20 @@ jobs:
             }
           } else console.log(`size ${(bytes / 1048576).toFixed(0)} MB; no earlier run kept to compare with`);
           fs.writeFileSync("db-last.json", JSON.stringify({ at: new Date().toISOString(), bytes, tables }));
-          if (problems.length) { console.log("PROBLEMS: " + problems.join("; ")); process.exit(1); }
+          // The verdict for the Health alert: the problems of the audit and these two.
+          const all = [...(a.summary?.problems ?? []), ...problems];
+          fs.writeFileSync("db-verdict.json", JSON.stringify({ at: new Date().toISOString(), run: process.env.GITHUB_RUN_ID ?? null, problems: all }));
+          console.log(all.length ? "PROBLEMS (for the Health alert): " + all.join("; ") : "No problem found.");
+          if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `# Database health\n\n${all.length ? all.map((p) => `- ${p}`).join("\n") : "No problem found."}\n\nProblems reach the owner through the Health alert when still there a day later.\n`);
           '
+      - name: Keep the verdict for the Health alert
+        uses: actions/cache/save@v6
+        with:
+          path: db-verdict.json
+          key: db-verdict-${{ github.run_id }}
       - name: Keep today's sizes for tomorrow
         if: always()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: db-last.json
           key: db-size-${{ github.run_id }}

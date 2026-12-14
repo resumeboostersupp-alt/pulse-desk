@@ -15,6 +15,7 @@ import {
   CONNECTIONS,
   KEYED,
   isConnReport,
+  gateNote,
   mayReuse,
   pageConnectionPlan,
   probeUrl,
@@ -51,6 +52,8 @@ async function probe(c: Connection, prev: ConnResult | undefined): Promise<ConnR
   // A missing key is reported first (no request is made either way), so a source that is never probed still says it needs one.
   if (c.needsKey && !key) return { ...base(c, now), state: "needs key", ok: false, status: null, ms: null, note: `Set ${c.needsKey} on the server to use this source.` };
   if (c.noProbe) return { ...base(c, now), state: "not probed", ok: false, status: null, ms: null, note: c.noProbe };
+  const gated = gateNote(c);
+  if (gated) return { ...base(c, now), state: "not probed", ok: false, status: null, ms: null, note: gated };
   const cooling = refusedSince(c.host, now);
   if (cooling != null) return { ...base(c, now), state: "cooling off", ok: false, status: null, ms: null, note: `Refused this site at ${new Date(cooling).toISOString()}; not asked while it cools off.` };
   if (mayReuse(prev, c, now) && prev) return { ...prev, keySet: base(c, now).keySet };

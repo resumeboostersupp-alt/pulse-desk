@@ -170,12 +170,16 @@ test("grading: a backlog over a day is a watch, a wait past the void window is b
 test("quotes the store should refuse are broken; thin quotes and closed listings are a watch", () => {
   const p = healthy();
   p.venues.polymarket = venue("polymarket", { bidAboveAsk: 2, outsideUnit: 1, emptyOutcome: 5, twoSided: 100, closedListed: 120 });
+  p.venues.kalshi = venue("kalshi", { closedListed: 120 });
   const by = Object.fromEntries(judgeBets(p).map((f) => [f.id, f]));
   assert.equal(by["polymarket-crossed"].level, "broken");
   assert.equal(by["polymarket-unit"].level, "broken");
   assert.equal(by["polymarket-label"].level, "watch");
   assert.equal(by["polymarket-quotes"].level, "watch");
-  assert.equal(by["polymarket-closed"].level, "watch");
+  assert.equal(by["kalshi-closed"].level, "watch");
+  // Polymarket keeps a market open past its end date until it is resolved: listed, not a watch (actionsgreen).
+  assert.equal(by["polymarket-closed"].level, "ok");
+  assert.match(by["polymarket-closed"].text, /^120 bets on Polymarket are past their scheduled end date and still open on Polymarket/);
   assert.equal(by["polymarket-crossed"].text, "2 stored bets for Polymarket show a bid above the ask, which the store is meant to refuse.");
   // One of each reads in the singular.
   p.venues.polymarket = venue("polymarket", { bidAboveAsk: 1, outsideUnit: 1, emptyOutcome: 1, closedListed: 60, open: 1000, seen1440: 0 });
