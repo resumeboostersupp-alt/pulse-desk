@@ -36,6 +36,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=bets-grade                     grades closed Kalshi and Polymarket bets alone for up to 50 s, inside the
 //                                                  write window only (bets-grade.yml, betsnext 2026-12-14); the collector's own
 //                                                  grade step runs only when this has not graded for 65 minutes.
+//   /api/jobs?mode=proof-digest[&force=1]        the weekly digest (proof-digest.server.ts; proof-digest.yml, Sundays): written
+//                                                  once per week into kv "proof-digest:<Sunday>" in the write window only;
+//                                                  the answer is content-free. force=1 writes last week's if it is missing.
 //   /api/jobs?mode=bets-hot                       re-reads the 100 most traded open bets of each exchange once (one request per
 //                                                  exchange) into bet_snaps (src 'hot'), inside the write window only (the
 //                                                  first step of bets-grade.yml; betsnext2 stage E). The stored list is unchanged.
@@ -313,6 +316,14 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, why: "outside the database window" }, { status: 409 });
             const [{ getSql }, { judgeForward }] = await Promise.all([import("@/lib/db"), import("@/lib/smalldeals/forward.server")]);
             return Response.json(await judgeForward(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "proof-digest") {
+            // nextlevel bet 4 (proof builder): the weekly digest, written once per week into kv, write window only. The
+            // answer names the week and whether it was written, never the content (the Actions log is public).
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, written: false, why: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { runDigestJob }] = await Promise.all([import("@/lib/db"), import("@/lib/proof-digest.server")]);
+            return Response.json(await runDigestJob(await getSql(), Date.now(), params.get("force") === "1"), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "bets-grade") {
             // The Kalshi and Polymarket grading job alone, up to 50 s, inside the write window only (bets-grade.yml calls it).

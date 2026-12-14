@@ -1,0 +1,42 @@
+name: Weekly digest
+
+# The weekly digest (nextlevel bet 4, owner yes 2026-12-14: Sunday 18:00 New York, as its own job because the
+# collector's grade lane is full). One call to the site's job (/api/jobs?mode=proof-digest), inside the database's write
+# window (the first ten minutes of each half hour). GitHub's schedule is in UTC, so it fires at 22:02 and 23:02 UTC on
+# Sundays; the site writes only in the hour that is 18:00 in New York (EDT in summer, EST in winter), so exactly one of
+# the two runs writes. The digest is written once per week into the database (never rewritten) and shown on Proof
+# behind the family lock. The repository is public: the site's answer, and so this log, carries only the week and
+# whether it was written, never the digest. A manual run passes force=1, which writes LAST week's digest if missing.
+on:
+  schedule:
+    - cron: "2 22 * * 0"
+    - cron: "2 23 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: proof-digest
+  cancel-in-progress: false
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Write the week's digest (one call, inside the write window)
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          FORCE: ${{ github.event_name == 'workflow_dispatch' && '&force=1' || '' }}
+        run: |
+          code=$(curl -sS -o run.json -w "%{http_code}" --max-time 90 -A "github-actions-proof-digest" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=proof-digest$FORCE" || echo 000)
+          echo "HTTP $code"
+          # Only the fixed, content-free fields are printed. The job never fails (actionsgreen: the health alert alone
+          # emails); a digest that is not written shows as late on /api/health and reaches the owner through it.
+          line="week $(jq -r '.week // "?"' run.json 2>/dev/null): written $(jq -r '.written // false' run.json 2>/dev/null) ($(jq -r '.why // "no answer"' run.json 2>/dev/null))"
+          echo "$line"
+          echo "## Weekly digest" >> "$GITHUB_STEP_SUMMARY"
+          echo "- HTTP $code, $line" >> "$GITHUB_STEP_SUMMARY"

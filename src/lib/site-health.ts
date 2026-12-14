@@ -69,6 +69,9 @@ export function healthItems(body: unknown, httpStatus: number | null = null): He
     const level = asLevel(f.level) ?? "amber";
     out.push({ id: `quality:${text(f.id)}`, group: "quality", level: level === "red" ? "amber" : level, text: text(f.text), todo: GROUP_TODO.quality });
   }
+  // The weekly digest's age (proof-digest.ts digestHealth): a scheduled job, so ackable; content-free by construction.
+  const digest = obj(b.proofDigest);
+  if (digest) out.push({ id: "job:proof-digest", group: "jobs", level: asLevel(digest.level) ?? "amber", text: text(digest.text), todo: "The weekly digest job (proof-digest.yml) has not written a digest: open its last run in GitHub Actions; /api/jobs?mode=proof-digest&force=1 inside the write window writes the missing week." });
   const live = obj(b.liveCheck);
   if (live) out.push({ id: "live-check", group: "live-check", level: asLevel(live.level) ?? "amber", text: text(live.text), todo: GROUP_TODO["live-check"] });
   // The last stored daily check's red items and the source watch's alarms (actionsgreen): the Daily health and Sources
