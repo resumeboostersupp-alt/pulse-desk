@@ -1235,6 +1235,7 @@ export const LEDGER: Record<string, LedgerSource> = {
       return fromPass(r.registerId, pass, `Run once in GitHub Actions (run ${r.actionsRun}). Squeeze break-ups with the trend did not beat SPY after costs: on held-out years the average of ${h.trades.toLocaleString("en-US")} trades was ${sgn(h.weeklyMean)} against SPY over its 10 trading days (trades grouped by the week they started, t ${h.t == null ? "–" : h.t.toFixed(2)}), no better than the same break-ups without the trend filter.`);
     },
   },
+  "2026-12-14-m6-commodity-direction-roll-clean-forward": { ...notYetRun("2026-12-14-m6-commodity-direction-roll-clean-forward"), name: "Whether the commodity direction model still calls the next 10 sessions when roll days are kept out of its events and grades" },
   "2026-12-14-m6-next-open-rescore": {
     file: "src/lib/m6-next-open-results.ts",
     exportName: "m6NextOpenResults",
