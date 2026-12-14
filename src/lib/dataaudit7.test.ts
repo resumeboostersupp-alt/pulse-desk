@@ -24,3 +24,23 @@ test("A1: the desk pushes a history entry only through addressWrite", () => {
   const at = src.indexOf("window.history.pushState(");
   assert.match(src.slice(Math.max(0, at - 300), at), /addressWrite\(/);
 });
+
+import { plainDeal, type DealRow } from "./smalldeals/deals-view.ts";
+
+const deal = (over: Partial<DealRow>): DealRow => ({
+  accession: "0000000001-26-000001", symbol: "ACME", filed: "2026-12-11", cls: "financing", confidence: "firm", counterparty: null,
+  partnerSymbol: null, house: null, agentHouse: null, size: 5e6, sizeUpTo: false, dilution: null, vsMarket: -0.2,
+  perks: [], cons: [], claim: false, priorClose: 1.25, priorCloseDay: "2026-12-10", ...over,
+} as unknown as DealRow);
+
+test("A2: the deal card names the day and price of 'the last close before the news', and says when it is days before the filing", () => {
+  const now = Date.parse("2026-12-13T00:00:00Z");
+  const near = plainDeal(deal({}), now).means;
+  assert.match(near, /20% below the last close before the news \(\$1\.25 on Thu Dec 10\)\./);
+  // dataaudit6 left open: the stored close can be several sessions before the filing (a thin stock that did not trade).
+  const far = plainDeal(deal({ priorCloseDay: "2026-11-30" }), now).means;
+  assert.match(far, /below the last close before the news \(\$1\.25 on Mon Nov 30, 11 days before the filing\)\./);
+  // No day stored: the price alone, never a made-up day.
+  const noDay = plainDeal(deal({ priorCloseDay: null }), now).means;
+  assert.match(noDay, /the last close before the news \(\$1\.25\)\./);
+});
