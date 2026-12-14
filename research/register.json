@@ -6279,6 +6279,23 @@
       "display": "'model, for reference' until judged.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-14-weather-correction-cli-forward'.",
       "barNote": "Registered by the weather builder on 2026-12-14 before any row with oursRaw existed (the field is added by the same change)."
+      },
+      {
+      "id": "2026-12-14-m6-register-wide-fdr",
+      "registered": "2026-12-14",
+      "registeredAt": "2026-12-14T08:40Z",
+      "family": "models6-audit-2026-12-14",
+      "planItem": "models6 integrator addition 1 (multiple testing), audit F7: the edge ledger's false-discovery family (scripts/edge-ledger.mjs, 2026-12-08) has 214 cells from 13 register entries while the register now has 314 entries; every registered pass must be read against how many ideas were tried.",
+      "claim": "Descriptive, no new outcome: for every entry the test ledger reads as passed or passed in part, its correction across the WHOLE register beside its raw verdict.",
+      "data": "Only committed files: research/register.json, the test ledger's verdicts (src/lib/test-ledger.ts verdictFor) and the edge ledger's existing 214-cell family with its one-sided p values (scripts/edge-ledger.mjs family(), unchanged rules E3).",
+      "test": "FAMILY: the edge ledger's 214 cells as they are, plus ONE cell for every other register entry that is not withdrawn, void or a descriptive record, at p = 1 (an idea tried with no readable one-sided p counts as tried and can never pass the correction itself). Benjamini-Hochberg at 5% and Holm at 5% over the whole family. REGISTER-WIDE COUNT: judged entries J (passed, passed in part, did not pass, too few to tell), raw passes P (passed + passed in part), and the passes expected by chance if every judged test kept a 5% false-pass rate, 0.05 x J, with the binomial chance of P or more at that rate. PER ENTRY (each passed or passed in part): 'survives the whole-register correction' if any of its cells has BH-adjusted p <= 0.05; 'does not survive' if it has cells and none does; 'no readable p' if it has only the p = 1 cell (its own registered bar stands, unconfirmed by this count).",
+      "passRule": "None: a descriptive record. Nothing about any entry's own verdict changes; the corrected word is shown beside the raw one.",
+      "mustAlsoReport": "m (family size), BH and Holm survivors by entry, J, P, 0.05 x J and its binomial tail, the entries with no readable p.",
+      "kill": "The family rule above is fixed; adding readable p values for more entries is a new entry.",
+      "display": "The Model tab's test ledger: a passed entry's line adds its whole-register correction word.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-14-m6-register-wide-fdr' (results file src/lib/m6-register-fdr-results.ts).",
+      "runWhere": "Local, no network: reads committed files only (no prices, no backtest).",
+      "barNote": "Registered by the models6 builder before the script existed."
     }
   ]
 }
