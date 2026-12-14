@@ -1,0 +1,31 @@
+// Small-company deals: the server functions the tab and the company block call (smalldeals stage C). Store only: no
+// host is contacted; the rows are what the "small deals" step stored. `unavailable` carries the reason when the
+// store did not answer.
+import { createServerFn } from "@tanstack/react-start";
+import type { DealsLoad } from "@/lib/smalldeals/view.server";
+import type { DealRow } from "@/lib/smalldeals/deals-view";
+
+export type { DealRow } from "@/lib/smalldeals/deals-view";
+export type SmallDealsLoad = { load: DealsLoad | null; unavailable: string | null };
+
+export const loadSmallDeals = createServerFn({ method: "GET" }).handler(async (): Promise<SmallDealsLoad> => {
+  try {
+    const { getSql } = await import("@/lib/db");
+    const { loadDeals } = await import("@/lib/smalldeals/view.server");
+    return { load: await loadDeals(await getSql()), unavailable: null };
+  } catch (error) {
+    return { load: null, unavailable: error instanceof Error ? error.message.slice(0, 160) : "The database did not answer." };
+  }
+});
+
+export const loadSmallDealsFor = createServerFn({ method: "POST" })
+  .validator((input: { symbol: string }) => ({ symbol: String(input?.symbol ?? "").trim().toUpperCase().slice(0, 20) }))
+  .handler(async ({ data }): Promise<DealRow[] | null> => {
+    if (!data.symbol) return [];
+    try {
+      const { getSql } = await import("@/lib/db");
+      return await (await import("@/lib/smalldeals/view.server")).loadDealsFor(await getSql(), data.symbol);
+    } catch {
+      return null;
+    }
+  });

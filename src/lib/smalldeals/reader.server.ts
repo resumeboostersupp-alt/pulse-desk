@@ -253,7 +253,7 @@ export async function readOne(ctx: Ctx, q: QueueItem, band: BandRow | undefined,
     insert into small_deals (accession, symbol, cik, form, filed, accepted_at, items, cls, confidence, reasons, counterparty, terms, numbers, company, docs, prior_close, prior_close_day, sector, benchmark, rules)
     values (${q.accession}, ${q.symbol}, ${q.cik}, ${q.form}, ${q.filed}::date, ${acceptedAt}::timestamptz, ${items.join(",")}, ${verdict.cls}, ${verdict.confidence},
       ${JSON.stringify(verdict.reasons)}::jsonb, ${cp}, ${JSON.stringify({ terms, formD, thirteen: thirteen ? { ...thirteen, purpose: thirteen.purpose?.slice(0, 600) ?? null } : null })}::jsonb,
-      ${JSON.stringify({ ...reading.numbers, perks: reading.perks, cons: reading.cons, notStated: reading.notStated, claim: reading.claim })}::jsonb,
+      ${JSON.stringify({ ...reading.numbers, partnerSymbol: listedSymbol, perks: reading.perks, cons: reading.cons, notStated: reading.notStated, claim: reading.claim })}::jsonb,
       ${JSON.stringify({ ...facts, flags })}::jsonb, ${JSON.stringify([papers.main?.name, ...papers.exhibits.map((e) => e.name)].filter(Boolean))}::jsonb,
       ${company.priorClose}, ${company.priorCloseDay}::date, ${sector}, ${benchmarkFor(sector).symbol}, ${RULES})
     on conflict (accession) do nothing`;
