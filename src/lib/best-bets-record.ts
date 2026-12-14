@@ -94,7 +94,9 @@ export function bestPickRows(part: BestBetsPart, day: string, now: number): Best
       subject: `best:${r.reason.type}${r.lean ? ":lean" : ""}:${where}`,
       slot: day,
       due: r.closesAt ?? new Date(now + 30 * 86400_000).toISOString(),
-      quoted: r.leg.price,
+      // A kept set's leg carries the set's whole outlay in dollars (25137.9 was written here): the price column holds a
+      // one-share price only, so a set row writes none; its cost stays in detail.cost (dataaudit2 W7, debug2 B5).
+      quoted: gradable && r.leg.price > 0 && r.leg.price < 1 ? r.leg.price : null,
       detail: { v: 1, testId: BEST_TESTS[r.reason.type], reason: r.reason.type, lean: !!r.lean, rank: r.rank, name: r.name, legs, cost: r.cost, implied: r.implied ?? null, other: r.other?.id ? { venue: r.other.venue, id: r.other.id, cost: r.other.cost } : null, gradable, stale: r.stale, closesAt: r.closesAt, sentence: r.reason.sentence },
     };
   });

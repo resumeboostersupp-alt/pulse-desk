@@ -52,6 +52,9 @@ test("the rows written are the list's top rows as shown: reason, legs with cost 
   const set = bestPickRows(buildBestBets(input({ locks: [{ kind: "deadline", venue: "kalshi", title: "Cut by March or June", legs: [{ event: "A", url: "" }, { event: "B", url: "" }], labels: ["Yes", "No"], profit: 0.04, outlay: 0.96, checkedAt: iso(NOW), url: "" }] }), NOW), "2027-01-12", NOW);
   assert.equal(set[0].detail.gradable, false);
   assert.match(set[0].subject, /^best:lock-in:set:/);
+  // dataaudit2 W7 (debug2 B5): the quoted column is a one-share price; a set's dollars are not written into it.
+  assert.equal(set[0].quoted, null, "a kept set's outlay stays in detail.cost, never in the price column");
+  for (const r of rows) if (r.quoted != null) assert.ok(r.quoted > 0 && r.quoted < 1, `${r.subject}: quoted ${r.quoted} is a price`);
 });
 
 const detail = (reason: ReasonType, o: Partial<BestPickDetail> = {}): BestPickDetail => ({ v: 1, testId: BEST_TESTS[reason], reason, lean: false, rank: 1, name: "Q: X", legs: [{ venue: "kalshi", id: "K1", side: "yes", price: 0.4, fee: 0.02, cost: 0.42 }], cost: 0.42, implied: null, other: null, gradable: true, stale: false, closesAt: "2027-02-01T00:00:00.000Z", sentence: "", ...o });
