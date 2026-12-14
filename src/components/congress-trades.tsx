@@ -12,6 +12,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { Line, LineChart, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
+import { SortTh, type SortState } from "@/components/ui/sort-th";
+import { sortRows, type SortValue } from "@/components/ui/data-table-sort";
 import {
   loadCongressActivity,
   loadCongressForward,
@@ -1042,7 +1044,20 @@ function Names({ list, max = 4 }: { list: string[]; max?: number }) {
 
 const rangeOf = (lo: number, hi: number, open: boolean) => (lo === hi ? money(lo) : `${money(lo)}–${money(hi)}${open ? "+" : ""}`);
 
-function StockTable({ rows, leans, asOf, onTicker }: { rows: StockSum[]; leans: Record<string, LeanBrief>; asOf: string; onTicker: (t: string) => void }) {
+/** The stock table's sortable columns (backlog, from tabs1-review:170): the value each sorts by. */
+const STOCK_SORT: Record<string, { numeric: boolean; value: (r: StockSum, leans: Record<string, LeanBrief>) => SortValue }> = {
+  ticker: { numeric: false, value: (r) => r.ticker },
+  buys: { numeric: true, value: (r) => r.buys },
+  sells: { numeric: true, value: (r) => r.sells },
+  net: { numeric: true, value: (r) => r.net },
+  amount: { numeric: true, value: (r) => r.buyCeil + r.sellCeil },
+  newest: { numeric: false, value: (r) => r.last },
+  lean: { numeric: true, value: (r, leans) => leans[r.ticker]?.score },
+};
+
+function StockTable({ rows: given, leans, asOf, onTicker }: { rows: StockSum[]; leans: Record<string, LeanBrief>; asOf: string; onTicker: (t: string) => void }) {
+  const [sort, setSort] = useState<SortState>(null);
+  const rows = useMemo(() => (sort && STOCK_SORT[sort.key] ? sortRows(given, (r) => STOCK_SORT[sort.key].value(r, leans), sort.dir) : given), [given, leans, sort]);
   if (!rows.length) return <p className="mt-2 text-sm text-muted">No disclosed stock trade in this window.</p>;
   const anyCluster = rows.some((r) => r.cluster);
   return (
@@ -1050,15 +1065,15 @@ function StockTable({ rows, leans, asOf, onTicker }: { rows: StockSum[]; leans: 
       <table className="w-full min-w-[820px] text-left text-sm">
         <thead className="text-xs text-muted">
           <tr>
-            <th className="py-1 pr-2 font-normal">Stock</th>
-            <th className="py-1 pr-2 font-normal">Bought by</th>
-            <th className="py-1 pr-2 font-normal">Sold by</th>
-            <th className="py-1 pr-2 text-right font-normal" title="Members buying minus members selling">Net members</th>
-            <th className="py-1 pr-2 text-right font-normal" title="The amount ranges added up, low ends to high ends">Amount ranges</th>
-            <th className="py-1 pr-2 font-normal">Newest</th>
-            <th className="py-1 pr-2 font-normal" title={`${LEAN_HOW} As of ${fmtDay(asOf)}. ${LEAN_BADGE.line}`}>
+            <SortTh k="ticker" sort={sort} setSort={setSort}>Stock</SortTh>
+            <SortTh k="buys" sort={sort} setSort={setSort} numeric align="left" title="Sort by the number of buys">Bought by</SortTh>
+            <SortTh k="sells" sort={sort} setSort={setSort} numeric align="left" title="Sort by the number of sales">Sold by</SortTh>
+            <SortTh k="net" sort={sort} setSort={setSort} numeric title="Members buying minus members selling">Net members</SortTh>
+            <SortTh k="amount" sort={sort} setSort={setSort} numeric title="The amount ranges added up, low ends to high ends; sorted by the high ends">Amount ranges</SortTh>
+            <SortTh k="newest" sort={sort} setSort={setSort}>Newest</SortTh>
+            <SortTh k="lean" sort={sort} setSort={setSort} numeric align="left" title={`${LEAN_HOW} As of ${fmtDay(asOf)}. ${LEAN_BADGE.line} Sorted by the score.`}>
               What recent trades point to <LeanBadgeTag />
-            </th>
+            </SortTh>
           </tr>
         </thead>
         <tbody>
