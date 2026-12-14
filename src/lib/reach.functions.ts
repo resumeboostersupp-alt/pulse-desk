@@ -10,6 +10,15 @@ import type { PrefsView } from "@/lib/reach/store.server";
 export type { MyDayView, PrefsView };
 export type ReachState = { signedIn: boolean; person: string | null; prefs: PrefsView | null; pushKey: string | null; pushBrowsers: number; serverWatch: string[]; unavailable: string | null };
 
+/** Runs a handler's body; a database failure gives the fallback instead of an error page. */
+async function safe<T>(run: () => Promise<T>, fallback: T): Promise<T> {
+  try {
+    return await run();
+  } catch {
+    return fallback;
+  }
+}
+
 const fail = (e: unknown) => (e instanceof Error ? e.message.slice(0, 160) : "The database did not answer.");
 
 async function ctx() {
@@ -41,51 +50,59 @@ export const loadReachState = createServerFn({ method: "GET" }).handler(async ()
 export const syncWatch = createServerFn({ method: "POST" })
   .validator((input: { symbols?: unknown; replace?: unknown }) => ({ symbols: Array.isArray(input?.symbols) ? input.symbols.slice(0, 400) : [], replace: input?.replace === true }))
   .handler(async ({ data }): Promise<{ signedIn: boolean; serverWatch: string[] }> => {
-    const { person, sql } = await ctx();
-    if (!person) return { signedIn: false, serverWatch: [] };
-    const store = await import("@/lib/reach/store.server");
-    const s = await sql();
-    if (!data.replace && !data.symbols.length) return { signedIn: true, serverWatch: await store.readWatchList(s, person) };
-    return { signedIn: true, serverWatch: await store.replaceWatchList(s, person, data.symbols) };
+    return safe<{ signedIn: boolean; serverWatch: string[] }>(async () => {
+      const { person, sql } = await ctx();
+      if (!person) return { signedIn: false, serverWatch: [] };
+      const store = await import("@/lib/reach/store.server");
+      const s = await sql();
+      if (!data.replace && !data.symbols.length) return { signedIn: true, serverWatch: await store.readWatchList(s, person) };
+      return { signedIn: true, serverWatch: await store.replaceWatchList(s, person, data.symbols) };
+    }, { signedIn: false, serverWatch: [] as string[] });
   });
 
 export const saveAlertPrefs = createServerFn({ method: "POST" })
   .validator((input: unknown) => input)
   .handler(async ({ data }): Promise<PrefsView | null> => {
-    const { person, sql } = await ctx();
-    if (!person) return null;
-    return (await import("@/lib/reach/store.server")).writePrefs(await sql(), person, data);
+    return safe(async () => {
+      const { person, sql } = await ctx();
+      if (!person) return null;
+      return (await import("@/lib/reach/store.server")).writePrefs(await sql(), person, data);
+    }, null);
   });
 
 export const pushSubscribe = createServerFn({ method: "POST" })
   .validator((input: { endpoint?: unknown; off?: unknown }) => ({ endpoint: typeof input?.endpoint === "string" ? input.endpoint.slice(0, 1000) : "", off: input?.off === true }))
   .handler(async ({ data }): Promise<{ ok: boolean; pushBrowsers: number }> => {
-    const { person, sql } = await ctx();
-    if (!person) return { ok: false, pushBrowsers: 0 };
-    const store = await import("@/lib/reach/store.server");
-    const s = await sql();
-    let ok = true;
-    if (data.off) await store.removePushSub(s, person, data.endpoint);
-    else ok = await store.addPushSub(s, person, data.endpoint);
-    return { ok, pushBrowsers: await store.countPushSubs(s, person) };
+    return safe(async () => {
+      const { person, sql } = await ctx();
+      if (!person) return { ok: false, pushBrowsers: 0 };
+      const store = await import("@/lib/reach/store.server");
+      const s = await sql();
+      let ok = true;
+      if (data.off) await store.removePushSub(s, person, data.endpoint);
+      else ok = await store.addPushSub(s, person, data.endpoint);
+      return { ok, pushBrowsers: await store.countPushSubs(s, person) };
+    }, { ok: false, pushBrowsers: 0 });
   });
 
 /** A new private feed address (shown once; the old one stops working), or `off` to end the feed. */
 export const feedAddress = createServerFn({ method: "POST" })
   .validator((input: { off?: unknown }) => ({ off: input?.off === true }))
   .handler(async ({ data }): Promise<{ url: string | null }> => {
-    const { person, sql } = await ctx();
-    if (!person) return { url: null };
-    const store = await import("@/lib/reach/store.server");
-    const s = await sql();
-    if (data.off) {
-      await store.revokeFeed(s, person);
-      return { url: null };
-    }
-    const [{ getRequest }, { siteOrigin }] = await Promise.all([import("@tanstack/react-start/server"), import("@/lib/family/guard.server")]);
-    const request = getRequest();
-    const origin = request ? siteOrigin(request) : "";
-    return { url: `${origin}/api/alerts-feed?k=${await store.makeFeedToken(s, person)}` };
+    return safe(async () => {
+      const { person, sql } = await ctx();
+      if (!person) return { url: null };
+      const store = await import("@/lib/reach/store.server");
+      const s = await sql();
+      if (data.off) {
+        await store.revokeFeed(s, person);
+        return { url: null };
+      }
+      const [{ getRequest }, { siteOrigin }] = await Promise.all([import("@tanstack/react-start/server"), import("@/lib/family/guard.server")]);
+      const request = getRequest();
+      const origin = request ? siteOrigin(request) : "";
+      return { url: `${origin}/api/alerts-feed?k=${await store.makeFeedToken(s, person)}` };
+    }, { url: null as string | null });
   });
 
 /** My day: the person's server copy when signed in, otherwise the list this browser sends. */
@@ -107,34 +124,40 @@ export type BetPick = { venue: string; id: string; event: string; outcome: strin
 export const findBetsToTrack = createServerFn({ method: "POST" })
   .validator((input: { q?: unknown }) => ({ q: typeof input?.q === "string" ? input.q.replace(/[%_\\]/g, " ").trim().slice(0, 80) : "" }))
   .handler(async ({ data }): Promise<BetPick[]> => {
-    if (data.q.length < 2) return [];
-    const { person, sql } = await ctx();
-    if (!person) return [];
-    const s = await sql();
-    const like = `%${data.q}%`;
-    const rows = await s<{ venue: string; id: string; event: string; outcome: string; price: number | null; closes_at: unknown }>`
-      select venue, id, event, outcome, price, closes_at from bets
-      where (id = ${data.q} or event ilike ${like} or outcome ilike ${like}) and (closes_at is null or closes_at > now())
-      order by (id = ${data.q}) desc, volume_day desc nulls last limit 20`;
-    return rows.map((r) => ({ venue: r.venue, id: r.id, event: r.event, outcome: r.outcome, price: r.price == null ? null : Number(r.price), closesAt: r.closes_at ? new Date(r.closes_at as string).toISOString() : null }));
+    return safe(async () => {
+      if (data.q.length < 2) return [];
+      const { person, sql } = await ctx();
+      if (!person) return [];
+      const s = await sql();
+      const like = `%${data.q}%`;
+      const rows = await s<{ venue: string; id: string; event: string; outcome: string; price: number | null; closes_at: unknown }>`
+        select venue, id, event, outcome, price, closes_at from bets
+        where (id = ${data.q} or event ilike ${like} or outcome ilike ${like}) and (closes_at is null or closes_at > now())
+        order by (id = ${data.q}) desc, volume_day desc nulls last limit 20`;
+      return rows.map((r) => ({ venue: r.venue, id: r.id, event: r.event, outcome: r.outcome, price: r.price == null ? null : Number(r.price), closesAt: r.closes_at ? new Date(r.closes_at as string).toISOString() : null }));
+    }, [] as BetPick[]);
   });
 
 export const trackBet = createServerFn({ method: "POST" })
   .validator((input: unknown) => input)
   .handler(async ({ data }): Promise<{ ok: boolean; why?: string }> => {
-    const { person, sql } = await ctx();
-    if (!person) return { ok: false, why: "Sign in to keep tracked bets." };
-    const [{ cleanTrackedBet }, store] = await Promise.all([import("@/lib/reach/rules"), import("@/lib/reach/store.server")]);
-    const t = cleanTrackedBet(data);
-    if (!t) return { ok: false, why: "Pick a bet, the side you hold, and your price between 0 and 1 (or leave it empty)." };
-    return store.addTracked(await sql(), person, t);
+    return safe<{ ok: boolean; why?: string }>(async () => {
+      const { person, sql } = await ctx();
+      if (!person) return { ok: false, why: "Sign in to keep tracked bets." };
+      const [{ cleanTrackedBet }, store] = await Promise.all([import("@/lib/reach/rules"), import("@/lib/reach/store.server")]);
+      const t = cleanTrackedBet(data);
+      if (!t) return { ok: false, why: "Pick a bet, the side you hold, and your price between 0 and 1 (or leave it empty)." };
+      return store.addTracked(await sql(), person, t);
+    }, { ok: false, why: "Could not save just now." } as { ok: boolean; why?: string });
   });
 
 export const untrackBet = createServerFn({ method: "POST" })
   .validator((input: { venue?: unknown; id?: unknown; side?: unknown }) => ({ venue: String(input?.venue ?? ""), id: String(input?.id ?? ""), side: String(input?.side ?? "") }))
   .handler(async ({ data }): Promise<{ ok: boolean }> => {
-    const { person, sql } = await ctx();
-    if (!person) return { ok: false };
-    await (await import("@/lib/reach/store.server")).removeTracked(await sql(), person, data.venue, data.id, data.side);
-    return { ok: true };
+    return safe(async () => {
+      const { person, sql } = await ctx();
+      if (!person) return { ok: false };
+      await (await import("@/lib/reach/store.server")).removeTracked(await sql(), person, data.venue, data.id, data.side);
+      return { ok: true };
+    }, { ok: false });
   });
