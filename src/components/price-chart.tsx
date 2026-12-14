@@ -62,19 +62,19 @@ const TESTED: Partial<Record<OverlayId | PaneId, string>> = { sma200: "sma200", 
 const OVERLAYS: ReadonlyArray<{ id: OverlayId; label: string; group: "Averages" | "Bands" | "Levels"; color: string; first?: boolean }> = [
   { id: "sma20", label: "SMA 20", group: "Averages", color: "var(--color-primary)", first: true },
   { id: "sma50", label: "SMA 50", group: "Averages", color: "var(--color-muted)", first: true },
-  { id: "sma200", label: "SMA 200", group: "Averages", color: "#6f8f9a", first: true },
-  { id: "bollinger", label: "Bollinger 20, 2", group: "Bands", color: "#c9a14a", first: true },
-  { id: "vwap", label: "VWAP (window)", group: "Bands", color: "#b07cc6", first: true },
+  { id: "sma200", label: "SMA 200", group: "Averages", color: "var(--color-series-slate)", first: true },
+  { id: "bollinger", label: "Bollinger 20, 2", group: "Bands", color: "var(--color-series-gold)", first: true },
+  { id: "vwap", label: "VWAP (window)", group: "Bands", color: "var(--color-series-purple)", first: true },
   { id: "hl52", label: "52-week high/low", group: "Levels", color: "var(--color-muted)", first: true },
-  { id: "sma100", label: "SMA 100", group: "Averages", color: "#8aa37a" },
-  { id: "ema9", label: "EMA 9", group: "Averages", color: "#e0b25a" },
-  { id: "ema21", label: "EMA 21", group: "Averages", color: "#d98a5f" },
-  { id: "ema50", label: "EMA 50", group: "Averages", color: "#a98bd6" },
-  { id: "ema200", label: "EMA 200", group: "Averages", color: "#5f9fd9" },
-  { id: "donchian", label: "Donchian 20", group: "Bands", color: "#5fb3a1" },
-  { id: "ichimoku", label: "Ichimoku cloud", group: "Bands", color: "#7a9ad6" },
-  { id: "pivots", label: "Pivots (last session)", group: "Levels", color: "#c98a6a" },
-  { id: "fib", label: "Fibonacci of window", group: "Levels", color: "#9a8f6f" },
+  { id: "sma100", label: "SMA 100", group: "Averages", color: "var(--color-series-olive)" },
+  { id: "ema9", label: "EMA 9", group: "Averages", color: "var(--color-series-amber)" },
+  { id: "ema21", label: "EMA 21", group: "Averages", color: "var(--color-series-coral)" },
+  { id: "ema50", label: "EMA 50", group: "Averages", color: "var(--color-series-lavender)" },
+  { id: "ema200", label: "EMA 200", group: "Averages", color: "var(--color-series-blue)" },
+  { id: "donchian", label: "Donchian 20", group: "Bands", color: "var(--color-series-teal)" },
+  { id: "ichimoku", label: "Ichimoku cloud", group: "Bands", color: "var(--color-series-periwinkle)" },
+  { id: "pivots", label: "Pivots (last session)", group: "Levels", color: "var(--color-series-copper)" },
+  { id: "fib", label: "Fibonacci of window", group: "Levels", color: "var(--color-series-khaki)" },
   { id: "vprofile", label: "Volume by price", group: "Levels", color: "var(--color-muted)" },
 ];
 
@@ -683,25 +683,25 @@ export function PriceChart({
             <YAxis scale={log ? "log" : "linear"} domain={["auto", "auto"]} allowDataOverflow={false} orientation="right" width={52} tick={{ fontSize: 10, fill: "var(--color-muted)" }} tickFormatter={(v: number) => num(v, yd)} />
             <Tooltip content={tip} {...tipStyle} wrapperStyle={catPin || catHover ? { visibility: "hidden" } : undefined} />
             {bands.map((b) => (
-              <ReferenceArea key={b.from} x1={b.from} x2={b.to} ifOverflow="hidden" fill={b.s === "pre" ? "#5f9fd9" : b.s === "post" ? "#b07cc6" : "#6f8f9a"} fillOpacity={b.s === "overnight" ? 0.12 : 0.08} stroke="none" label={{ value: SESSION_NAME[b.s], position: "insideTopLeft", fontSize: 9, fill: "var(--color-muted)" }} />
+              <ReferenceArea key={b.from} x1={b.from} x2={b.to} ifOverflow="hidden" fill={b.s === "pre" ? "var(--color-series-blue)" : b.s === "post" ? "var(--color-series-purple)" : "var(--color-series-slate)"} fillOpacity={b.s === "overnight" ? 0.12 : 0.08} stroke="none" label={{ value: SESSION_NAME[b.s], position: "insideTopLeft", fontSize: 9, fill: "var(--color-muted)" }} />
             ))}
             {separators.map((t) => <ReferenceLine key={t} x={t} stroke="var(--color-border)" strokeDasharray="2 3" />)}
             {prevClose != null && <ReferenceLine y={prevClose} stroke="var(--color-muted)" strokeDasharray="5 4" ifOverflow="extendDomain" label={{ value: `${prevWord} ${num(prevClose, digits)}`, position: "insideBottomRight", fontSize: 9, fill: "var(--color-muted)" }} />}
-            {on.has("ichimoku") && <Area dataKey="cloud" stroke="none" fill="#7a9ad6" fillOpacity={0.15} isAnimationActive={false} connectNulls={false} />}
-            {on.has("bollinger") && squeezeRuns.map((q) => <ReferenceArea key={`sq${q.from}`} x1={q.from} x2={q.to} ifOverflow="hidden" fill="#c9a14a" fillOpacity={0.14} stroke="none" />)}
-            {on.has("bollinger") && <Area dataKey="bbBand" stroke="#c9a14a" strokeOpacity={0.5} strokeWidth={1} fill="#c9a14a" fillOpacity={0.08} isAnimationActive={false} />}
+            {on.has("ichimoku") && <Area dataKey="cloud" stroke="none" fill="var(--color-series-periwinkle)" fillOpacity={0.15} isAnimationActive={false} connectNulls={false} />}
+            {on.has("bollinger") && squeezeRuns.map((q) => <ReferenceArea key={`sq${q.from}`} x1={q.from} x2={q.to} ifOverflow="hidden" fill="var(--color-series-gold)" fillOpacity={0.14} stroke="none" />)}
+            {on.has("bollinger") && <Area dataKey="bbBand" stroke="var(--color-series-gold)" strokeOpacity={0.5} strokeWidth={1} fill="var(--color-series-gold)" fillOpacity={0.08} isAnimationActive={false} />}
             {showFan && own && <Area dataKey="fan80" stroke="var(--color-primary)" strokeOpacity={0.5} strokeDasharray="4 3" fill="var(--color-primary)" fillOpacity={0.08} connectNulls isAnimationActive={false} />}
             {showFan && own && <Area dataKey="fan50" stroke="var(--color-primary)" strokeOpacity={0.7} fill="var(--color-primary)" fillOpacity={0.16} connectNulls isAnimationActive={false} />}
             {on.has("vprofile") && profile.length > 0 && <Customized component={Profile} />}
-            {on.has("donchian") && <Line dataKey="dcUpper" stroke="#5fb3a1" dot={false} strokeWidth={1} isAnimationActive={false} />}
-            {on.has("donchian") && <Line dataKey="dcLower" stroke="#5fb3a1" dot={false} strokeWidth={1} isAnimationActive={false} />}
-            {on.has("ichimoku") && <Line dataKey="tenkan" stroke="#d98a5f" dot={false} strokeWidth={1} isAnimationActive={false} />}
-            {on.has("ichimoku") && <Line dataKey="kijun" stroke="#7a9ad6" dot={false} strokeWidth={1} isAnimationActive={false} />}
+            {on.has("donchian") && <Line dataKey="dcUpper" stroke="var(--color-series-teal)" dot={false} strokeWidth={1} isAnimationActive={false} />}
+            {on.has("donchian") && <Line dataKey="dcLower" stroke="var(--color-series-teal)" dot={false} strokeWidth={1} isAnimationActive={false} />}
+            {on.has("ichimoku") && <Line dataKey="tenkan" stroke="var(--color-series-coral)" dot={false} strokeWidth={1} isAnimationActive={false} />}
+            {on.has("ichimoku") && <Line dataKey="kijun" stroke="var(--color-series-periwinkle)" dot={false} strokeWidth={1} isAnimationActive={false} />}
             {visibleLines.map((o) => (
               <Line key={o.id} dataKey={LINE_KEY[o.id]} stroke={o.color} dot={false} strokeWidth={o.id === "sma20" ? 1.5 : 1} isAnimationActive={false} />
             ))}
-            {cmp && <Line dataKey="cmp" stroke="#d08a3c" dot={false} strokeWidth={1.5} connectNulls isAnimationActive={false} />}
-            {showRel && rel && <Line dataKey="rel" stroke="#b07cc6" dot={false} strokeWidth={1.25} strokeDasharray="4 3" connectNulls isAnimationActive={false} />}
+            {cmp && <Line dataKey="cmp" stroke="var(--color-series-orange)" dot={false} strokeWidth={1.5} connectNulls isAnimationActive={false} />}
+            {showRel && rel && <Line dataKey="rel" stroke="var(--color-series-purple)" dot={false} strokeWidth={1.25} strokeDasharray="4 3" connectNulls isAnimationActive={false} />}
             {/* Invisible high and low lines give the price axis its range when candles (drawn by hand) replace the line. */}
             {drawCandles && <Line dataKey="h" stroke="transparent" dot={false} activeDot={false} isAnimationActive={false} />}
             {drawCandles && <Line dataKey="l" stroke="transparent" dot={false} activeDot={false} isAnimationActive={false} />}
@@ -710,8 +710,8 @@ export function PriceChart({
             {windowZone && !intra && <ReferenceLine y={windowZone.anchor} stroke="var(--color-up)" strokeOpacity={0.6} strokeDasharray="4 3" />}
             {on.has("hl52") && hl52 && !intra && <ReferenceLine y={hl52.high} stroke="var(--color-up)" strokeDasharray="2 4" label={{ value: `${yearTag} high ${num(hl52.high, digits)}`, position: "insideTopLeft", fontSize: 10, fill: "var(--color-muted)" }} />}
             {on.has("hl52") && hl52 && !intra && <ReferenceLine y={hl52.low} stroke="var(--color-down)" strokeDasharray="2 4" label={{ value: `${yearTag} low ${num(hl52.low, digits)}`, position: "insideBottomLeft", fontSize: 10, fill: "var(--color-muted)" }} />}
-            {on.has("pivots") && pivots && (["r2", "r1", "p", "s1", "s2"] as const).map((k) => <ReferenceLine key={k} y={pivots[k]} stroke="#c98a6a" strokeOpacity={k === "p" ? 0.9 : 0.5} strokeDasharray="1 3" label={{ value: `${k.toUpperCase()} ${num(pivots[k], digits)}`, position: "insideRight", fontSize: 9, fill: "var(--color-muted)" }} />)}
-            {on.has("fib") && fibs.map((f) => <ReferenceLine key={f.level} y={f.price} stroke="#9a8f6f" strokeOpacity={0.6} strokeDasharray="6 4" label={{ value: `${(f.level * 100).toFixed(1)}%`, position: "insideLeft", fontSize: 9, fill: "var(--color-muted)" }} />)}
+            {on.has("pivots") && pivots && (["r2", "r1", "p", "s1", "s2"] as const).map((k) => <ReferenceLine key={k} y={pivots[k]} stroke="var(--color-series-copper)" strokeOpacity={k === "p" ? 0.9 : 0.5} strokeDasharray="1 3" label={{ value: `${k.toUpperCase()} ${num(pivots[k], digits)}`, position: "insideRight", fontSize: 9, fill: "var(--color-muted)" }} />)}
+            {on.has("fib") && fibs.map((f) => <ReferenceLine key={f.level} y={f.price} stroke="var(--color-series-khaki)" strokeOpacity={0.6} strokeDasharray="6 4" label={{ value: `${(f.level * 100).toFixed(1)}%`, position: "insideLeft", fontSize: 9, fill: "var(--color-muted)" }} />)}
             {(catRows.length > 0 || ahead.length > 0) && <Customized component={CatalystLayerStable} />}
             {liqMark && <Customized component={LiqMark} />}
           </ComposedChart>
@@ -769,11 +769,11 @@ export function PriceChart({
               {pane === "stochRsi" && <ReferenceLine y={80} stroke="var(--color-down)" strokeDasharray="3 3" />}
               {pane === "stochRsi" && <ReferenceLine y={20} stroke="var(--color-up)" strokeDasharray="3 3" />}
               {pane === "stochRsi" && <Line dataKey="stochK" stroke="var(--color-primary)" dot={false} strokeWidth={1.25} isAnimationActive={false} />}
-              {pane === "stochRsi" && <Line dataKey="stochD" stroke="#b07cc6" dot={false} strokeWidth={1} isAnimationActive={false} />}
+              {pane === "stochRsi" && <Line dataKey="stochD" stroke="var(--color-series-purple)" dot={false} strokeWidth={1} isAnimationActive={false} />}
               {pane === "macd" && <ReferenceLine y={0} stroke="var(--color-border)" />}
               {pane === "macd" && <Customized component={MacdBars} />}
               {pane === "macd" && <Line dataKey="macd" stroke="var(--color-primary)" dot={false} strokeWidth={1.25} isAnimationActive={false} />}
-              {pane === "macd" && <Line dataKey="macdSignal" stroke="#b07cc6" dot={false} strokeWidth={1} isAnimationActive={false} />}
+              {pane === "macd" && <Line dataKey="macdSignal" stroke="var(--color-series-purple)" dot={false} strokeWidth={1} isAnimationActive={false} />}
               {pane === "atr" && <Line dataKey="atr" stroke="var(--color-primary)" dot={false} strokeWidth={1.25} isAnimationActive={false} />}
               {pane === "adx" && <ReferenceLine y={25} stroke="var(--color-border)" strokeDasharray="3 3" />}
               {pane === "adx" && <Line dataKey="adx" stroke="var(--color-fg)" dot={false} strokeWidth={1.25} isAnimationActive={false} />}
