@@ -4,7 +4,7 @@
 //   node --experimental-strip-types --test src/lib/best-plays.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bestPlaysState, SURVIVOR_FREE_TESTS } from "./best-plays.ts";
+import { bestPlaysState, CHEAP_ROUTE, SURVIVOR_FREE_TESTS, volMatchedLine } from "./best-plays.ts";
 import { m6RegisterFdr } from "./m6-register-fdr-results.ts";
 import { m6NextOpenResults } from "./m6-next-open-results.ts";
 
@@ -25,11 +25,34 @@ test("today: nothing has earned a place, and the reason comes from the stored fi
   assert.match(s.candidates.find((c) => c.id === "B")!.line, new RegExp(`${((b.excess - 1.96 * b.se) * 100).toFixed(1)} to ${((b.excess + 1.96 * b.se) * 100).toFixed(1)} points more 30% rises`));
 });
 
-test("a survivor-free pass alone, or a correction survivor alone, earns nothing; both together earn a place but no list yet", () => {
+test("a survivor-free pass alone, or a correction survivor alone, earns nothing; a register id that is not a survivor-free test earns nothing", () => {
   const survivor = m6RegisterFdr.perEntry.find((e) => e.word === "survives the whole-register correction")!;
-  const fakeFree = [{ registerId: survivor.registerId, verdict: "passed" }];
   assert.equal(bestPlaysState(m6RegisterFdr, m6NextOpenResults, [{ registerId: SURVIVOR_FREE_TESTS[0], verdict: "passed" }]).earned.length, 0);
-  const both = bestPlaysState(m6RegisterFdr, m6NextOpenResults, fakeFree);
-  assert.deepEqual(both.earned, [survivor.registerId]);
+  // models7 G2: before the arms had a route, the only way to earn was a fake like this one (the survivor's own id read
+  // as a survivor-free test); it no longer earns anything.
+  assert.equal(bestPlaysState(m6RegisterFdr, m6NextOpenResults, [{ registerId: survivor.registerId, verdict: "passed" }]).earned.length, 0);
+});
+
+const arm = (id: string, jumpVerdict: string, returnVerdict: string) => ({ id, jumpVerdict, returnVerdict, whole: { mean: { jump: 0.02, r1: 0.004 }, se: { jump: 0.01, r1: 0.003 } } });
+const allFree = (v: string) => SURVIVOR_FREE_TESTS.map((registerId) => ({ registerId, verdict: registerId === CHEAP_ROUTE.survivorFree ? v : "not yet run" }));
+
+test("models7 G2/G3: the Under $10 arms earn a place only with the correction, a return edge against matched volatility AND a survivor-free pass", () => {
+  assert.equal(m6RegisterFdr.perEntry.find((e) => e.word === "survives the whole-register correction")!.registerId, CHEAP_ROUTE.original);
+  const jumpOnly = { registerId: CHEAP_ROUTE.volMatched, arms: [arm("A", "PASS ON HISTORY", "NO EDGE"), arm("B", "PASS ON HISTORY", "NO EDGE")] };
+  const withReturn = { registerId: CHEAP_ROUTE.volMatched, arms: [arm("A", "NO EDGE", "NO EDGE"), arm("B", "PASS ON HISTORY", "PASS ON HISTORY")] };
+  assert.deepEqual(bestPlaysState(m6RegisterFdr, m6NextOpenResults, allFree("passed"), jumpOnly).earned, []);
+  assert.deepEqual(bestPlaysState(m6RegisterFdr, m6NextOpenResults, allFree("not yet run"), withReturn).earned, []);
+  const both = bestPlaysState(m6RegisterFdr, m6NextOpenResults, allFree("passed"), withReturn);
+  assert.deepEqual(both.earned, [CHEAP_ROUTE.original]);
   assert.match(both.head, /waits on a registered composite/);
+});
+
+test("models7 G3: the reason says the one survivor is a bigger-swings result, and each candidate carries its matched line", () => {
+  const s = bestPlaysState(m6RegisterFdr, m6NextOpenResults, notRun);
+  assert.match(s.reason, /bigger-swings result: their flags also fell 30% more often/);
+  assert.ok(s.candidates.every((c) => /Against stocks of the same recent volatility: registered, not run yet\./.test(c.line)));
+  const v = { registerId: CHEAP_ROUTE.volMatched, arms: [arm("A", "NO EDGE", "NO EDGE"), arm("B", "PASS ON HISTORY", "NO EDGE")] };
+  const b = bestPlaysState(m6RegisterFdr, m6NextOpenResults, notRun, v).candidates.find((c) => c.id === "B")!;
+  assert.match(b.line, /more 30% rises passed \(2\.0 \(0\.0 to 4\.0\) points\), higher return after costs did not pass \(0\.4 \(-0\.2 to 1\.0\) points per 20 sessions\)/);
+  assert.equal(volMatchedLine(undefined), "Against stocks of the same recent volatility: registered, not run yet.");
 });
