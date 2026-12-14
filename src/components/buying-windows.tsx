@@ -630,6 +630,8 @@ function WhyEmpty({ store }: { store: WindowsStore | null }) {
 /** The page's first sentence: the plain answer across every open window. */
 function Headline({ all, store }: { all: readonly Card[]; store: WindowsStore }) {
   const up = all.filter((c) => answerOf(store.evidence[c.legs[0].signalId]).lean === "up").length;
+  // models6 audit F1: how many of those rest on a pass measured on today's survivors only, not yet confirmed.
+  const upUnconfirmed = all.filter((c) => answerOf(store.evidence[c.legs[0].signalId]).lean === "up" && !!store.evidence[c.legs[0].signalId]?.unconfirmed).length;
   const swings = all.filter((c) => answerOf(store.evidence[c.legs[0].signalId]).lean === "swings").length;
   const ended = (store.record?.tiers ?? []).reduce((a, c) => a + c.graded, 0);
   // The shared answer line: "Up" only when an open window's test found a higher average return after costs (answerOf
@@ -641,7 +643,7 @@ function Headline({ all, store }: { all: readonly Card[]; store: WindowsStore })
       sentence={
         <span className="font-medium">
           {up > 0
-            ? `${up} open window${up === 1 ? "" : "s"} lean${up === 1 ? "s" : ""} up: in the past, what these signals picked beat the average stock after costs, though any single pick often did not.`
+            ? `${up} open window${up === 1 ? "" : "s"} lean${up === 1 ? "s" : ""} up: in the past, what these signals picked beat the average stock after costs${upUnconfirmed === up ? ", but only on a history of companies that still trade today (not yet confirmed with the ones that failed)" : upUnconfirmed > 0 ? ` (${upUnconfirmed} of them only on a history of companies that still trade today)` : ""}, though any single pick often did not.`
             : "No open window leans up right now: none of the signals naming something today has a test that found a higher average return after costs."}
         </span>
       }

@@ -188,6 +188,12 @@ export const Route = createFileRoute("/api/jobs")({
             const id = modeArg.startsWith("ftd") ? "ftd" : "sec-filings";
             return Response.json({ ok: true, [id]: await setSwitch(await getSql(), id, modeArg.endsWith("-on")) });
           }
+          // models6 audit F11: the live forward records as JSON (the Track record's own scorecard), read-only, so a
+          // GitHub Actions job or an auditor can compare live records with their registered backtests.
+          if (params.get("scorecard") === "1") {
+            const [{ getSql }, { callScorecardCached }] = await Promise.all([import("@/lib/db"), import("@/lib/call-scorecard.server")]);
+            return Response.json({ ok: true, scorecard: await callScorecardCached(await getSql()) }, { headers: { "cache-control": "no-store" } });
+          }
           const study = params.get("datafound");
           if (study === "j1" || study === "j5") {
             const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/history/studies.server")]);

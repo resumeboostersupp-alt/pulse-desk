@@ -406,6 +406,10 @@ test("the gate: a failed after-cost check never ranks, whatever the verdict", ()
 test("the plain answer and how far to trust it", () => {
   assert.deepEqual([answerOf(ev("rule-sweep-buy:B12", { tier: 1 })).lean, answerOf(ev("rule-sweep-buy:B12", { tier: 1 })).trust], ["up", "passed"]);
   assert.equal(answerOf(ev("rule-sweep-buy:B12", { tier: 1 })).head, "Leans up");
+  // models6 audit F1: a pass on today's survivors only, not confirmed, says so in the head and the detail.
+  const un = answerOf(ev("rule-sweep-buy:B12", { tier: 1, unconfirmed: "Not yet confirmed on a history that includes companies that failed." }));
+  assert.deepEqual([un.lean, un.trust, un.head], ["up", "passed", "Leans up, on today's survivors only"]);
+  assert.match(un.detail, /companies that still trade today\. Not yet confirmed/);
   assert.equal(answerOf(ev("cheap-arm-a", { tier: 2 })).lean, "swings");
   assert.match(answerOf(ev("cheap-arm-a", { tier: 2 })).detail, /does not say which way/);
   assert.deepEqual([answerOf(ev("options-calls-top-fifth", { tier: 1, afterCost: "failed" })).lean, answerOf(ev("options-calls-top-fifth", { tier: 1, afterCost: "failed" })).trust], ["none", "no edge"]);
@@ -496,4 +500,18 @@ test("list order, kind counts (FX shown as zero), and the timeline", () => {
     ["2026-12-15", "ends", "BBB"],
     ["2027-01-06", "ends", "CCC"],
   ]);
+});
+
+test("models6 audit F1: every passed rule-sweep buy rule is marked unconfirmed, with the register-wide check read from the edge ledger", async () => {
+  const { unconfirmedRule, evidenceFor } = await import("./buying-windows-evidence.ts");
+  assert.match(unconfirmedRule("B12"), /^Not yet confirmed on a history that includes companies that failed/);
+  assert.match(unconfirmedRule("B12"), /wild or fallen stocks/);
+  assert.doesNotMatch(unconfirmedRule("B20"), /wild or fallen/);
+  assert.match(unconfirmedRule("B14"), /does not survive the check across every test the site has run \(adjusted p 0\.\d\d\)/);
+  const ev = evidenceFor({ "2026-12-02-rule-sweep": { verdict: "passed" } });
+  for (const id of ["rule-sweep-buy:B12", "rule-sweep-buy:B14", "rule-sweep-buy:B17", "rule-sweep-buy:B20"]) {
+    assert.ok(ev[id], `${id} has evidence`);
+    assert.match(ev[id].unconfirmed ?? "", /Not yet confirmed/);
+    assert.equal(answerOf(ev[id]).head, "Leans up, on today's survivors only");
+  }
 });
