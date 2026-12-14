@@ -241,7 +241,16 @@ export function wideNote(c: WideCounts): string {
 
 export type GrowthBand = "any" | "shrinking" | "0-25" | "25-60" | "60+";
 export type RunwayBand = "any" | "noBurn" | "under4" | "4plus";
-export type WideFilters = { sector: string; hasRevenue: boolean; growth: GrowthBand; runway: RunwayBand; newOnly: boolean; search: string };
+export type WideFilters = { sector: string; hasRevenue: boolean; growth: GrowthBand; runway: RunwayBand; newOnly: boolean; search: string; /** Hide warrants, rights and units (u10explode2; off by default: the list is never shortened unasked). */ hideDerivatives?: boolean };
+
+/**
+ * A warrant, right or unit by Nasdaq's fifth-letter code (a four-letter root then W, R or U, e.g. SQFTW at $0.0052):
+ * the listing master calls some of them common stock, so they reach the list. Marked, and hidden only by choice.
+ */
+export function securityKindOf(symbol: string): "warrant" | "right" | "unit" | null {
+  const m = /^[A-Z]{4}([WRU])$/.exec(symbol);
+  return !m ? null : m[1] === "W" ? "warrant" : m[1] === "R" ? "right" : "unit";
+}
 export const NO_FILTERS: WideFilters = { sector: "", hasRevenue: false, growth: "any", runway: "any", newOnly: false, search: "" };
 export const GROWTH_BANDS: Array<[GrowthBand, string]> = [["any", "Any growth"], ["shrinking", "Shrinking"], ["0-25", "Up 0-25%"], ["25-60", "Up 25-60%"], ["60+", "Up 60% or more"]];
 export const RUNWAY_BANDS: Array<[RunwayBand, string]> = [["any", "Any runway"], ["noBurn", "No cash burn"], ["under4", "Under 4 quarters"], ["4plus", "4 quarters or more"]];
@@ -263,6 +272,7 @@ export function passesWide(r: WideRow, f: WideFilters): boolean {
   if (f.sector === NO_SECTOR ? !!r.sec : f.sector && r.sec !== f.sector) return false;
   if (f.hasRevenue && !r.hasRev) return false;
   if (f.newOnly && !r.isNew) return false;
+  if (f.hideDerivatives && securityKindOf(r.s) != null) return false;
   if (f.growth !== "any") {
     if (r.yoy == null) return false;
     if (f.growth === "shrinking" ? !(r.yoy < 0) : f.growth === "0-25" ? !(r.yoy >= 0 && r.yoy < 0.25) : f.growth === "25-60" ? !(r.yoy >= 0.25 && r.yoy < 0.6) : !(r.yoy >= 0.6)) return false;
