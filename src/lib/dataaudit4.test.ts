@@ -221,3 +221,14 @@ test("M3: each coin's day change is named as it is measured (BTC from Yahoo: sin
   assert.equal(dayBasis({ kind: "crypto", venue: "okx" }), "rolling-24h");
   assert.equal(dayBasis({ kind: "equity", feed: "AAPL" }), "prior-close");
 });
+
+import { sideCost } from "./best-price.ts";
+import { noPrice } from "./bet-format-num.ts";
+
+test("coordinator 12-14: a No side's price is 1 - the Yes bid kept to the tick, not 0.06000000000000005", () => {
+  // Polymarket 7681550 on Today / What to buy: Yes bid 0.94, so the No side costs 0.06. The check's "shows 0.06 vs
+  // middle 0.945" was the check ignoring the side (fixed, M4); the answer's price itself is right but carried float noise.
+  assert.equal(noPrice(0.94), 0.06);
+  assert.equal(noPrice(0.37), 0.63);
+  assert.equal(sideCost({ venue: "polymarket", id: "x", url: "", bid: 0.94, ask: 0.95, bidSize: null, askSize: null, feeRate: 0, settles: "", closesAt: null, seenAt: null } as never, "no")!.price, 0.06);
+});

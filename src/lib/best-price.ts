@@ -3,6 +3,7 @@
 // listings settle on the same source. Arithmetic on stored quotes, not a forecast: nothing here is tested or badged,
 // and every figure carries the time its quote was stored. Fees are bet-value.ts feePerShare, the one fee rule on the
 // site; the pair figure equals bet-value.ts pairAfterFees (tested). Pure.
+import { noPrice } from "./bet-format-num.ts";
 import { feePerShare } from "./bet-value.ts";
 
 export type VenueQuote = { venue: "kalshi" | "polymarket"; id: string; url: string; bid: number | null; ask: number | null; bidSize: number | null; askSize: number | null; feeRate: number | null; settles: string; closesAt: string | null; seenAt: string | null };
@@ -40,7 +41,7 @@ const ok = (x: number | null): x is number => x != null && Number.isFinite(x) &&
 
 /** What buying one share of a side costs on a venue: the ask for Yes, 1 - bid for No, plus that venue's fee. */
 export function sideCost(q: VenueQuote, side: "yes" | "no"): SideCost | null {
-  const price = side === "yes" ? q.ask : q.bid == null ? null : 1 - q.bid;
+  const price = side === "yes" ? q.ask : q.bid == null ? null : noPrice(q.bid);
   if (!ok(price)) return null;
   const fee = feePerShare(q.venue, price, q.feeRate);
   return { venue: q.venue, price, fee, cost: price + fee, size: side === "yes" ? q.askSize : q.bidSize };
