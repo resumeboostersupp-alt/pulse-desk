@@ -210,10 +210,17 @@ export const DATASETS: readonly Dataset[] = [
     usedBy: "the Small-company deals tab (keyword hits, \"From the news, awaiting the filing\") and the deal reader's queue (register 2026-12-14-smalldeals-keyword-discovery)", source: "SEC EDGAR full-text search (public domain), read on the deployed server only; the site's own stored headlines",
   },
   {
+<<<<<<< HEAD
     id: "company-newsrooms", name: "Company newsrooms", what: "Band companies' own websites, the newsroom feed or press-release listing found on each, and how reading it went (found, none, robots, refused).",
     tables: ["company_newsrooms"], newest: "select max(coalesce(last_read_at, checked_at, first_seen)) as newest from company_newsrooms", rule: { kind: "hours", hours: 72 },
     validity: [{ id: "unknown-status", text: "rows with a status outside pending, found, none, robots, refused, off-site", sql: "select count(*)::int as bad from company_newsrooms where status not in ('pending', 'found', 'none', 'robots', 'refused', 'off-site')" }],
     usedBy: "the Small-company deals tab (\"From the news, awaiting the filing\")", source: "companies' own websites (robots.txt honoured), read on the deployed server only; sites from the SEC's company record and the companies' own releases",
+=======
+    id: "ipo-calendar", name: "IPOs and lock-ups (SEC)", what: "Every filing the SEC's daily form index lists under an IPO form (424B4, EFFECT, S-1, F-1 and amendments), and each 424B4 or EFFECT filer checked against its own filing list: IPO or a later offering, its ticker, pricing day and effective day.",
+    tables: ["ipo_filings", "ipo_companies"], newest: "select max(first_seen) as newest from ipo_filings", rule: { kind: "hours", hours: 24 * 5 },
+    validity: [{ id: "priced-before-2019", text: "filers with a pricing day before 2019 (the reader starts 190 days back)", sql: "select count(*)::int as bad from ipo_companies where priced < '2019-01-01'" }],
+    usedBy: "the Catalysts tab (IPO may price, lock-up ends) and the per-ticker catalyst timeline", source: "SEC EDGAR daily index and filing lists (public domain), read on the deployed server only",
+>>>>>>> catalysts6: ipo_filings and ipo_companies have their Data status registry row (CI: every table a migration creates is a dataset)
   },
   {
     id: "small-deal-prices", name: "Small-company deal prices", what: "Each session's close of every recorded deal's stock and of the benchmark funds, for the deals' forward test.",
