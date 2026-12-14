@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Kalshi and Polymarket: news that is about the bet, and games that say when they are played",
+    changes: [
+      { kind: "model", text: "The article matcher, version 5. We hand-checked every article the cards showed on the 200 most traded open bets: about 78 in 100 were about the bet. The wrong ones were NBA Cup stories on the NBA title, a relegation fight on the Premier League title, \"Wake Forest\" on Nottingham Forest, the Miami Hurricanes on a rain question, coin sales read as coin prices, and week-old prices on one-day price questions. Version 5 drops these. On 100 bets checked after it was finished, it shows 247 articles, 226 of them about the bet (92 in 100), and drops none that were. A new forward record starts with it (2026-12-14-bet-media-forward-v5)." },
+      { kind: "fix", text: "A Kalshi game stays open about three days after it is played, so a game on tonight said \"closes in 2 days\" and a game played yesterday could lead \"Every open question\". Games now say \"Game today (Dec 13)\" or \"Played Dec 12; waiting for the official result\", and played games go after every question still to be decided." },
+      { kind: "fix", text: "A Polymarket game card listed its spread and totals markets under the team's name alone (\"Pelicans, Pelicans, Over\"). Each now keeps its kind: \"Pelicans (Spread: Pelicans (-1.5))\", \"Over (O/U 228.5)\"." },
+      { kind: "fix", text: "The media count read \"1-2 article\" for one article; it now reads \"1-2 articles\". The Politics question list rounded a leader at 99.6% to \"100%\"; it uses the site's chance format now." },
+      { kind: "data", text: "News searches now go to the 200 most traded bets first, on both exchanges, busiest first. Before, every Kalshi event came before Polymarket's, so Polymarket's popular bets were rarely searched: 8 in 100 of them had three or more articles, against 31 in 100 on Kalshi." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "Index links open as indexes, and the live check stops flagging itself",
     changes: [
       { kind: "fix", text: "A short link to an index, such as /s/^GSPC, opened the S&P 500 as a stock page, with a stock's lead and range. It now opens as an index, like the rest of the site's links." },
