@@ -1,28 +1,33 @@
-// Saves the newest readings of every FRED series the app shows, as a fallback
-// for hosts that FRED's public download refuses.
+// Saves the newest readings of every FRED series the app shows, as a fallback for when the server's own read of the
+// FRED API fails.
 //
-//   npm run macro:update
+//   CRON_SECRET=... npm run macro:update
 //
-// Run it from a machine where the download works (a home connection does).
-// The weekday job (macro.yml) runs it with --json and stores the readings in
-// the database; without --json it rewrites src/lib/macro-snapshot.ts, the
-// fallback built into the site. The live page prefers a fresh read and uses
-// a snapshot only when it cannot get one.
+// The weekday job (macro.yml) runs it with --json and stores the readings in the database; without --json it rewrites
+// src/lib/macro-snapshot.ts, the fallback built into the site. The live page prefers a fresh read and uses a snapshot
+// only when it cannot get one.
+//
+// dataaudit9 F1: the readings come from the deployed server (/api/jobs?macro=fred, the official API with its key), not
+// from fred.stlouisfed.org's CSV download, which is on the refused-host list. A series the API did not answer keeps the
+// committed copy's points (they carry their own dates); takenAt moves only when every series answered.
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { fredViaSite } from "./fred-via-site.mjs";
 
 const { MACRO_SERIES } = await import(new URL("../src/lib/macro.ts", import.meta.url).href);
+const { macroSnapshot: previous } = await import(new URL("../src/lib/macro-snapshot.ts", import.meta.url).href);
 // The context strip's three cards read FRED too.
 const ids = [...MACRO_SERIES.filter((s) => s.source === "fred").map((s) => s.id), "GASREGW", "CPIAUCSL", "UNRATE"];
 
+const read = await fredViaSite(ids);
 const series = {};
 for (const id of ids) {
-  const res = await fetch(`https://fred.stlouisfed.org/graph/fredgraph.csv?id=${id}`, { headers: { "User-Agent": "PulseDesk/1.0 (research)" }, signal: AbortSignal.timeout(30000) });
-  if (!res.ok) throw new Error(`FRED ${res.status} for ${id}`);
-  series[id] = (await res.text()).trim().split(/\r?\n/).slice(1).map((line) => line.split(",")).filter(([, v]) => v && v !== ".").map(([d, v]) => ({ d, v: Number(v) })).filter((p) => Number.isFinite(p.v)).slice(-420);
-  console.log(id.padEnd(10), series[id].length, "points through", series[id].at(-1)?.d);
-  await new Promise((resolve) => setTimeout(resolve, 300));
+  const fresh = read.series[id];
+  series[id] = fresh?.length ? fresh.slice(-420) : previous.series[id] ?? [];
+  console.log(id.padEnd(10), series[id].length, "points through", series[id].at(-1)?.d, fresh?.length ? "" : "(kept: the API did not answer)");
 }
+if (ids.every((id) => !read.series[id]?.length)) throw new Error("No series answered; nothing is written.");
+const takenAt = read.missing.length ? previous.takenAt : new Date().toISOString();
 
 // snapdb (2026-12-14): `--json <file>` writes {takenAt, series} to that file instead of the source file. macro.yml uses
 // it and sends the file to the site's job route (POST /api/jobs?snapshot=macro), which keeps it in the database: a
@@ -31,7 +36,7 @@ const jsonAt = process.argv.indexOf("--json");
 if (jsonAt > 0) {
   const out = process.argv[jsonAt + 1];
   if (!out) throw new Error("--json needs a file name");
-  writeFileSync(out, JSON.stringify({ takenAt: new Date().toISOString(), series }));
+  writeFileSync(out, JSON.stringify({ takenAt, series }));
   console.log(`\nWrote ${out}`);
   process.exit(0);
 }
@@ -41,5 +46,5 @@ import type { Point } from "./macro.ts";
 
 export const macroSnapshot: { takenAt: string; series: Record<string, Point[]> } = `;
 const target = fileURLToPath(new URL("../src/lib/macro-snapshot.ts", import.meta.url));
-writeFileSync(target, `${header}${JSON.stringify({ takenAt: new Date().toISOString(), series })};\n`);
+writeFileSync(target, `${header}${JSON.stringify({ takenAt, series })};\n`);
 console.log(`\nWrote ${target}`);

@@ -117,10 +117,16 @@ async function yahooDaily(symbol) {
   return out;
 }
 
+// dataaudit9 F1: a cached CSV from an earlier run is still read; a new read goes through the deployed server's FRED API
+// (scripts/fred-via-site.mjs), never the refused CSV host.
 async function fredSeries(id) {
-  const text = await getCached("fred.stlouisfed.org", `fred-${id}.csv`, `https://fred.stlouisfed.org/graph/fredgraph.csv?id=${id}`, "text/csv");
-  if (text == null) return null;
-  return text.split(/\r?\n/).slice(1).map((l) => l.split(",")).filter((x) => x.length >= 2 && Number.isFinite(Number(x[1])) && x[1] !== "").map((x) => ({ date: x[0], v: Number(x[1]) }));
+  const path = CACHE + `fred-${id}.csv`;
+  if (existsSync(path)) {
+    return readFileSync(path, "utf8").split(/\r?\n/).slice(1).map((l) => l.split(",")).filter((x) => x.length >= 2 && Number.isFinite(Number(x[1])) && x[1] !== "").map((x) => ({ date: x[0], v: Number(x[1]) }));
+  }
+  const { fredViaSite } = await import("./fred-via-site.mjs");
+  const read = await fredViaSite([id], { full: true }).catch((e) => { console.log(`  FRED ${id}: ${e.message}`); return null; });
+  return read?.series[id]?.map((p) => ({ date: p.d, v: p.v })) ?? null;
 }
 
 const weekdaysBetween = (a, b) => {

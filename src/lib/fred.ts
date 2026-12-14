@@ -17,24 +17,57 @@ export type FredRead = { points: Point[]; source: "api" | "csv" | "snapshot"; ta
 const clean = (rows: Array<[string, string]>): Point[] =>
   rows.filter(([, v]) => v && v !== ".").map(([d, v]) => ({ d, v: Number(v) })).filter((point) => Number.isFinite(point.v));
 
-export async function fredSeries(id: string): Promise<FredRead> {
+/** FRED's own series ids: capitals, digits and underscores (the route below takes nothing else). */
+export const FRED_ID = /^[A-Z0-9_]{1,30}$/;
+
+/**
+ * One series from the official API only (no CSV, no snapshot), oldest first. `full` asks for the whole history (the
+ * backtests); otherwise the newest 500 observations. null when there is no key, the API fails, or it has no points.
+ */
+export async function fredApiPoints(id: string, opts: { full?: boolean; key?: string | null; fetcher?: typeof fetch } = {}): Promise<Point[] | null> {
   ensureEnvAliases();
-  const key = process.env.FRED_API_KEY;
-  if (key) {
-    try {
-      const res = await fetch(`https://api.stlouisfed.org/fred/series/observations?series_id=${id}&api_key=${key}&file_type=json&sort_order=desc&limit=500`, { signal: AbortSignal.timeout(12000) });
-      if (res.ok) {
-        const data = (await res.json()) as { observations?: Array<{ date: string; value: string }> };
-        const points = clean((data.observations ?? []).map((row) => [row.date, row.value] as [string, string])).reverse();
-        if (points.length) return { points, source: "api" };
-      }
-    } catch { /* fall through */ }
+  const key = opts.key === undefined ? process.env.FRED_API_KEY : opts.key;
+  if (!key || !FRED_ID.test(id)) return null;
+  const tail = opts.full ? "sort_order=asc" : "sort_order=desc&limit=500";
+  try {
+    const res = await (opts.fetcher ?? fetch)(`https://api.stlouisfed.org/fred/series/observations?series_id=${id}&api_key=${key}&file_type=json&${tail}`, { signal: AbortSignal.timeout(12000) });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { observations?: Array<{ date: string; value: string }> };
+    const points = clean((data.observations ?? []).map((row) => [row.date, row.value] as [string, string]));
+    if (!opts.full) points.reverse();
+    return points.length ? points : null;
+  } catch {
+    return null;
   }
+}
+
+/**
+ * dataaudit9 F1: the repository copy (scripts/macro-snapshot.mjs, macro.yml) and the macro backtests used to download
+ * fred.stlouisfed.org's CSV from the Actions runner, a host on the refused list ("everywhere"). They now ask the deployed
+ * server (/api/jobs?macro=fred), which reads the official API with its key. A series the API did not answer is listed in
+ * `missing`, never filled from the old copy here (the script keeps the copy's own points for it, dated as before).
+ */
+export async function fredForCopy(ids: string[], opts: { full?: boolean; key?: string | null; fetcher?: typeof fetch; now?: number } = {}): Promise<{ takenAt: string; series: Record<string, Point[]>; missing: string[]; refused: string[] }> {
+  const wanted = [...new Set(ids)].slice(0, 40);
+  const refused = wanted.filter((id) => !FRED_ID.test(id));
+  const series: Record<string, Point[]> = {};
+  const missing: string[] = [];
+  for (const id of wanted.filter((x) => FRED_ID.test(x))) {
+    const points = await fredApiPoints(id, opts);
+    if (points) series[id] = points;
+    else missing.push(id);
+  }
+  return { takenAt: new Date(opts.now ?? Date.now()).toISOString(), series, missing, refused };
+}
+
+export async function fredSeries(id: string): Promise<FredRead> {
+  const points = await fredApiPoints(id);
+  if (points) return { points, source: "api" };
   // snapdb (2026-12-14): the snapshot is the newer of the database copy (macro.yml stores it through /api/jobs, no
   // commit) and the file committed before (src/lib/macro-snapshot.ts, the fallback when the database does not answer).
   const { macroCopy } = await import("@/lib/saved-snapshots.server");
   const snapshot = await macroCopy();
-  const points = snapshot.series[id];
-  if (!points?.length) throw new Error(`FRED ${id} unavailable`);
-  return { points, source: "snapshot", takenAt: snapshot.takenAt };
+  const snap = snapshot.series[id];
+  if (!snap?.length) throw new Error(`FRED ${id} unavailable`);
+  return { points: snap, source: "snapshot", takenAt: snapshot.takenAt };
 }

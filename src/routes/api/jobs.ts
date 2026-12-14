@@ -88,6 +88,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=universe-on|universe-off       switches that step (on unless switched off).
 //   POST /api/jobs?livecheck=store               keeps the live check's summary (scripts/smoke.mjs, live-check.yml) in kv
 //                                                  "live-check" after cleaning it (live-check.ts); at most 64 KB.
+//   GET  /api/jobs?macro=fred&ids=A,B[&full=1]   FRED series through the official API with the server's key (fred.ts
+//                                                  fredForCopy; dataaudit9): macro.yml's repository copy and the macro
+//                                                  backtests, so no runner asks the refused CSV host. full=1: whole history.
 //   GET  /api/jobs?accuracy=truth                the accuracy check's second sources (accuracy-truth.ts): board stocks against
 //                                                  Marketstack's stored closes, the daily price audit, Marketstack's comparison.
 //   POST /api/jobs?accuracy=store                keeps the accuracy check's summary (scripts/accuracy.mjs, accuracy-check.yml)
@@ -245,6 +248,15 @@ export const Route = createFileRoute("/api/jobs")({
             // The accuracy check's second sources (dataaudit4, accuracy-truth.ts): reads only, no outside host.
             const [{ getSql }, { runTruth }] = await Promise.all([import("@/lib/db"), import("@/lib/accuracy-truth.server")]);
             return Response.json(await runTruth(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
+          if (params.get("macro") === "fred") {
+            // dataaudit9 F1: FRED series for the repository copy (macro.yml) and the macro backtests, read through the
+            // official API with the server's key, so no runner asks the refused CSV host. No database, no other host.
+            const { fredForCopy } = await import("@/lib/fred");
+            const ids = (params.get("ids") ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+            if (!ids.length) return Response.json({ ok: false, error: "ids=A,B (FRED series ids, at most 40)" }, { status: 400 });
+            const read = await fredForCopy(ids, { full: params.get("full") === "1" });
+            return Response.json({ ok: read.missing.length === 0 && read.refused.length === 0, ...read }, { headers: { "cache-control": "no-store" } });
           }
           const sentimentArg = params.get("sentiment");
           if (sentimentArg === "pending" || sentimentArg === "status") {
