@@ -5,8 +5,9 @@
 // Rules and words: src/lib/under10-today.ts. Not advice: no buy or sell words, no sizing, no orders.
 import { useServerFn } from "@tanstack/react-start";
 import { loadUnder10Today, type U10TodayLoad } from "@/lib/under10-today.functions";
-import { armBHistory, recordLine, u10Counts, U10_TODAY_REGISTER, type Rescore, type U10Row } from "@/lib/under10-today";
+import { armBHistory, fdrWordFor, recordLine, u10Counts, U10_TODAY_REGISTER, type Rescore, type U10Row } from "@/lib/under10-today";
 import { m6NextOpenResults } from "@/lib/m6-next-open-results";
+import { m6RegisterFdr } from "@/lib/m6-register-fdr-results";
 import { trustFor } from "@/lib/plain/trust";
 import { useStoredRead, CopyNote } from "@/components/ui/stored-copy";
 import { Pill } from "@/components/ui/pill";
@@ -20,10 +21,9 @@ import { TodayContextLine, useTodayContext, type ContextRead } from "@/component
 
 type OpenStock = (m: { id: string; name: string; kind: "equity" }) => void;
 
-// The whole-register count (models6, register 2026-12-14-m6-register-wide-fdr, scripts/m6-register-fdr.mjs; its results
-// file src/lib/m6-register-fdr-results.ts lists 2026-12-02-cheap-stock-jump cell B as the one BH survivor). Read from that
-// file once it is on this build (under10-today.ts fdrWordFor); this literal is the word that run printed.
-const FDR_WORD: string | null = "survives the whole-register correction";
+// The whole-register count (models6, register 2026-12-14-m6-register-wide-fdr): each arm's word read from its results file.
+const FDR_WORD = fdrWordFor(m6RegisterFdr, "B");
+const FDR_A = fdrWordFor(m6RegisterFdr, "A");
 const HISTORY = armBHistory(m6NextOpenResults as unknown as Rescore, FDR_WORD);
 
 const signed = (x: number) => `${x >= 0 ? "+" : "−"}${Math.round(Math.abs(x) * 100)}%`;
@@ -114,7 +114,7 @@ export function Under10Today({ onOpen }: { onOpen?: OpenStock }) {
           <span className="font-semibold">Breakout rule today ({view.armA.length}): </span>
           {view.armA.length ? view.armA.map((a) => `${a.s} $${a.close.toFixed(2)}`).join(", ") : "none"}.
         </p>
-        <p className="mt-1 text-muted">The breakout rule (a 63-day closing high on 3 times the usual dollar volume) also passed on past data, but its pass does not survive the correction across every idea the register tried, so it is listed, not ranked. Both rules&apos; full lists and records are under &quot;Price flags&quot;.</p>
+        <p className="mt-1 text-muted">The breakout rule (a 63-day closing high on 3 times the usual dollar volume) also passed on past data{FDR_A === "does not survive the whole-register correction" ? ", but its pass does not survive the correction across every idea the register tried, so it is listed, not ranked" : ""}. Both rules&apos; full lists and records are under &quot;Price flags&quot;.</p>
       </div>
     </section>
   );
