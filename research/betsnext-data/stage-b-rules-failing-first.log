@@ -1,0 +1,40 @@
+✔ a day path whose ends read the same in cents is flat (grey), however the floats differ (0.361333ms)
+✔ Kalshi's shared-city team labels are spelled out for display, by the event's league (1.023958ms)
+✖ the settlement rule in one sentence: the rule's first sentence, whole words, at most 220 characters (0.923583ms)
+✖ the board's rows carry their stored settlement rule (bet_rules), read for the rows on the page only (1112.560708ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 2
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11035.157125
+
+✖ failing tests:
+
+test at src/lib/betsnext-b.test.ts:31:1
+✖ the settlement rule in one sentence: the rule's first sentence, whole words, at most 220 characters (0.923583ms)
+  TypeError: settleSentence is not a function
+      at TestContext.<anonymous> (file:///<worktree>/src/lib/betsnext-b.test.ts:33:16)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+
+test at src/lib/betsnext-b.test.ts:43:1
+✖ the board's rows carry their stored settlement rule (bet_rules), read for the rows on the page only (1112.560708ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + null
+  - 'If A happens by Friday, then the market resolves to Yes.'
+  
+      at TestContext.<anonymous> (file:///<worktree>/src/lib/betsnext-b.test.ts:55:10)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: 'If A happens by Friday, then the market resolves to Yes.',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

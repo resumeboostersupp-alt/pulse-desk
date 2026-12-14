@@ -50,7 +50,7 @@ export type Bet = {
   feeRate?: number | null;
   /** The settlement source the listing names, "" when none (settlementSourceOf below). */
   settles?: string;
-  /** The start of the listing's own rule text (ruleExcerpt below), kept only for a bet that has a match key; "" when the listing gave none. */
+  /** The start of the listing's own rule text (ruleExcerpt below), kept for a bet that has a match key or traded in the last day (betsnext); "" otherwise. */
   rules?: string;
   /** When the market opened for trading (Kalshi open_time; Polymarket startDate, else createdAt). null when not given. */
   listedAt?: string | null;
@@ -279,7 +279,8 @@ export function fromKalshi(event: KalshiEvent): Bet[] {
       askSize: ask != null && ask < 1 ? num(m.yes_ask_size_fp) : null,
       feeRate: null,
       settles: settlementSourceOf(typeof m.rules_primary === "string" ? m.rules_primary : ""),
-      rules: matchKey(title, label) ? ruleExcerpt(typeof m.rules_primary === "string" ? m.rules_primary : "") : "",
+      // betsnext 2026-12-14: kept for a bet traded in the last day too (not only a matched one), for its card's settlement sentence.
+      rules: matchKey(title, label) || (num(m.volume_24h_fp) ?? 0) > 0 ? ruleExcerpt(typeof m.rules_primary === "string" ? m.rules_primary : "") : "",
       listedAt: when(m.open_time),
       changeHour: null,
       openInterest: (() => {
@@ -362,7 +363,8 @@ export function fromPolymarket(event: PolyEvent): Bet[] {
       askSize: null,
       feeRate: polymarketFeeRate(m),
       settles: settlementSourceOf(typeof m.description === "string" ? m.description : "", typeof m.resolutionSource === "string" ? m.resolutionSource : ""),
-      rules: named || label === title ? "" : ruleExcerpt(typeof m.description === "string" ? m.description : ""),
+      // betsnext 2026-12-14: a bet traded in the last day keeps its rule too (its card's settlement sentence).
+      rules: (named || label === title) && !((num(m.volume24hr) ?? 0) > 0) ? "" : ruleExcerpt(typeof m.description === "string" ? m.description : ""),
       listedAt: when(m.startDate) ?? when(m.createdAt),
       changeHour: (() => {
         const change = num(m.oneHourPriceChange);
