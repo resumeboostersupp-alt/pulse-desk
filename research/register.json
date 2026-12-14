@@ -6035,6 +6035,26 @@
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-14-catalysts5-calendar-forward' (running).",
       "runWhere": "The deployed collector (stocks lane step 'catalysts5 forward', grade lane step 'grade catalysts5 forward').",
       "barNote": "Registered before the recorder step existed; no row has been written."
+    },
+    {
+      "id": "2026-12-14-catalysts5-precursors-control-addendum",
+      "registered": "2026-12-14",
+      "registeredAt": "2026-12-14T06:10Z",
+      "family": "catalysts5-2026-12-14",
+      "planItem": "Addendum to 2026-12-14-catalysts5-explosion-precursors-history, written while building its scorer and BEFORE any outcome was computed on any stored data (the scorer has run only on synthetic fixtures).",
+      "claim": "No claim of its own: it fixes a hole in the control rule of 2026-12-14-catalysts5-explosion-precursors-history.",
+      "why": "For frequent types (earnings every quarter, FOMC eight times a year, other-events) the rule 'no event of the type within +-60 sessions' excludes almost every stock-day of a covered company, so many cells would have fewer than 30 control stock-days at all three pooling levels and those events would silently drop out. Found by reading the rule, not by seeing any number.",
+      "data": "As the parent entry.",
+      "procedure": "For an event whose cell has fewer than 30 control stock-days at all three pooling levels under the +-60 rule, the control rate is taken from the same three pooling levels under a +-20 rule (no event of the type within +-20 sessions, i.e. outside the event window itself). Events with no cell of 30 under either rule are left out and counted. Applies identically to E5, E1 and E20.",
+      "test": "Unchanged. Reported per type: events using the +-20 control ('controlNear') and events left out ('noControl').",
+      "passRule": "Unchanged from the parent entry; this addendum adds no member and changes no bar.",
+      "costs": "None.",
+      "mustAlsoReport": "controlNear and noControl per type.",
+      "kill": "No further change to the control rule after any outcome; another rule is a new entry.",
+      "display": "The history explorer states, per type, how many events used the +-20 control.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-14-catalysts5-precursors-control-addendum' (addendum: no verdict of its own).",
+      "runWhere": "As the parent entry.",
+      "barNote": "Registered by the catalysts5 builder before any outcome; the scorer had run only on synthetic fixtures."
     }
   ]
 }
