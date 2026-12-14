@@ -14,7 +14,7 @@ import { USDM_PAGE } from "@/lib/outside/weather-sweep";
 import { CPC_PAGE_610, CPC_PAGE_814 } from "@/lib/outside/cpc-outlooks";
 import { Fold } from "@/components/ui/fold";
 import { rollJoinText } from "@/lib/tab-extras";
-import { SignalCellView, bySignal, useSignalCells } from "@/components/signals-today";
+import { BuysOnlyToggle, SignalCellView, buysOnly, bySignal, useSignalCells } from "@/components/signals-today";
 
 // Commodities tab, round 2 (2026-12-07): the overview table, the release strip, world prices (monthly), spot against
 // future for gold and silver, and weather for crops and gas demand. Every figure names its source and date; nothing
@@ -98,7 +98,9 @@ export function CommodityOverview({ v, onPick }: { v: CommoditiesView; onPick?: 
   const signalCells = useSignalCells();
   const [sort, setSort] = useState<{ key: SortKey | "signal" | null; dir: "asc" | "desc" }>({ key: null, dir: "desc" });
   const [allCols, setAllCols] = useState(false);
-  const shown = sort.key === "signal" ? bySignal(rows, (r) => r.yahoo, signalCells.cells, sort.dir === "desc") : sort.key ? sortRows(rows, sort.key, sort.dir) : rows;
+  const [onlyBuys, setOnlyBuys] = useState(false);
+  const kept = onlyBuys ? buysOnly(rows, (r) => r.yahoo, signalCells.cells) : rows;
+  const shown = sort.key === "signal" ? bySignal(kept, (r) => r.yahoo, signalCells.cells, sort.dir === "desc") : sort.key ? sortRows(kept, sort.key, sort.dir) : kept;
   const max = useMemo(() => Object.fromEntries(COLS.map((c) => [c.key, columnMax(rows, c.key, c.centre ?? 0)])) as Record<string, number>, [rows]);
   const click = (key: SortKey | "signal") => setSort((s) => (s.key === key ? { key, dir: s.dir === "desc" ? "asc" : "desc" } : { key, dir: key === "name" ? "asc" : "desc" }));
   // A card hidden by the group filter is shown first (onPick), then scrolled to.
@@ -113,6 +115,7 @@ export function CommodityOverview({ v, onPick }: { v: CommoditiesView; onPick?: 
     <section className="rounded-xl border border-border bg-surface p-3">
       <h2 className="text-sm font-medium">Every market at a glance</h2>
       <DayLead rows={rows} readAt={v.prices.readAt} />
+      <div className="my-1"><BuysOnlyToggle on={onlyBuys} onChange={setOnlyBuys} /></div>
       <p className="text-xs text-muted">
         Click a heading to sort, a row to jump to its card. Colour shows each column&apos;s biggest moves (green up, red down). Prices follow the live stream while a market trades; the changes are from daily closes.
       </p>
@@ -124,7 +127,7 @@ export function CommodityOverview({ v, onPick }: { v: CommoditiesView; onPick?: 
                 <button type="button" className="min-h-8 hover:text-fg" onClick={() => click("name")}>Market{arrow("name")}</button>
               </th>
               <th className="px-2 py-1 text-right font-normal">Last</th>
-              <th className="px-2 py-1 font-normal" title="The stored Signal reading for the front-month future (signals1), from the daily charts the breakout check reads. Not tested yet." aria-sort={sort.key === "signal" ? (sort.dir === "desc" ? "descending" : "ascending") : "none"}>
+              <th className="px-2 py-1 font-normal" title="BUY or NOT A BUY for the front-month future, from the daily charts the breakout check reads. Sorts BUY first. Not tested yet." aria-sort={sort.key === "signal" ? (sort.dir === "desc" ? "descending" : "ascending") : "none"}>
                 <button type="button" className="min-h-8 whitespace-nowrap hover:text-fg" onClick={() => click("signal")}>Signal{arrow("signal")}</button>
               </th>
               {COLS.map((c) => (

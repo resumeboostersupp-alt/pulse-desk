@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadAssetSignal, type AssetSignalAnswer } from "@/lib/signals/signal.functions";
 import {
-  COMPOSITE_ID, READING_LIGHT, READING_WORDS, cardReading, untested, indicatorRead, indicatorRule, recordLine,
+  COMPOSITE_ID, READING_LIGHT, READING_WORDS, cardReading, untested, indicatorRead, indicatorRule, recordLine, verdictOf,
   type Chip, type DayBar, type Light, type MarketKind, type Reading, type RuleRecord,
 } from "@/lib/signals/asset-signal";
 
@@ -18,6 +18,25 @@ const LIGHT: Record<Light, { text: string; edge: string; dot: string; word: stri
   amber: { text: "text-warn", edge: "border-warn/50", dot: "bg-warn", word: "amber" },
   grey: { text: "text-muted", edge: "border-border", dot: "bg-muted", word: "grey" },
 };
+
+/**
+ * stage 3 (owner: "You need To clearly indicate if something is a buy or not"): the one binary verdict, BUY (green) or
+ * NOT A BUY (red for a sell, else grey), with the strength word or the one short reason. Large on the card, small in
+ * lists and on Today. The finer reading and the honesty line sit under it, smaller.
+ */
+export function VerdictBadge({ buy, strength, reason, sell = false, size = "lg" }: { buy: boolean; strength: "strong" | "weak" | null; reason: string; sell?: boolean; size?: "lg" | "sm" }) {
+  const tone = buy ? "border-up bg-up/10 text-up" : sell ? "border-down/60 text-down" : "border-border text-muted";
+  const big = size === "lg";
+  return (
+    <span data-verdict={buy ? "buy" : "not-a-buy"} className={`inline-flex flex-col ${big ? "" : "leading-tight"}`}>
+      <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border-2 font-extrabold tracking-wide ${tone} ${big ? "px-3 py-1 text-2xl" : "px-1.5 py-0 text-xs"}`}>
+        {buy ? "BUY" : "NOT A BUY"}
+        {buy && strength ? <span className={`font-semibold ${big ? "text-sm" : "text-[10px]"}`}>{strength}</span> : null}
+      </span>
+      {!buy && reason ? <span className={`${big ? "mt-1 text-sm" : "text-[10px]"} text-muted`}>{reason}</span> : null}
+    </span>
+  );
+}
 
 /** The reading as a badge: colour plus a dot plus the word, so it never rests on colour alone. */
 export function ReadingBadge({ reading, small = false }: { reading: Reading; small?: boolean }) {
@@ -95,7 +114,8 @@ export function SignalCard({ kind, id, symbol, chartBars, chartSource }: { kind:
   const card = useMemo(() => {
     if (!read && (!answer || waitingForChart)) return null;
     const rule = read ? indicatorRule(read.r.facts, read.r.bars) : null;
-    return cardReading(rule, answer?.firing ?? [], answer?.ruleRecord);
+    const c = cardReading(rule, answer?.firing ?? [], answer?.ruleRecord);
+    return { ...c, verdict: verdictOf(c, rule, read?.r.facts ?? null) };
   }, [read, answer, waitingForChart]);
 
   const head = (
@@ -115,8 +135,13 @@ export function SignalCard({ kind, id, symbol, chartBars, chartSource }: { kind:
   return (
     <section aria-label="Signal" className="card mb-4 p-3" data-signal-card={card.reading}>
       {head}
+      <div className="mb-2" data-signal-verdict={card.verdict.buy ? "buy" : "not-a-buy"}>
+        <VerdictBadge buy={card.verdict.buy} strength={card.verdict.strength} reason={card.verdict.reason} sell={card.reading === "sell"} />
+        <p className="mt-1 text-[11px] text-muted">{card.verdict.honesty}</p>
+      </div>
       <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
-        <ReadingBadge reading={card.reading} />
+        <span className="text-xs text-muted">Reading:</span>
+        <ReadingBadge reading={card.reading} small />
         <div className="min-w-0 flex-1 text-sm">
           <p>{card.sentence}</p>
           <p className="mt-1 text-xs">

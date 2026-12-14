@@ -19,7 +19,7 @@ import type { BoardLoad, ExplosiveBoard as Board } from "@/lib/explosive-board.s
 import { readSavedExplosive } from "@/lib/saved-explosive";
 import { savedLabel } from "@/lib/saved-under-10";
 import { ASSET_LINES, BAND_WORDS, BANDS, BOARD, CLASS_WORDS, NOT_ADVICE, UNTESTED, dash, filterRows, sortRows, tiltWords, type AssetClass, type AssetRead, type Band, type BoardRow, type BoardTally, type SortKey as BoardSortKey } from "@/lib/explosive-board";
-import { SignalCellView, bySignal, useSignalCells } from "@/components/signals-today";
+import { BuysOnlyToggle, SignalCellView, buysOnly, bySignal, useSignalCells } from "@/components/signals-today";
 
 import { explosiveH1, explosiveH5Daily, explosiveH6, explosiveH8History } from "@/lib/explosive-results";
 import { breakoutResults } from "@/lib/breakout-results";
@@ -66,7 +66,7 @@ const SORTS: Array<[SortKey, string, string]> = [
   ["tested", "Tested signals", "Rows with a signal that passed on history first: options calls-heavy (top fifth) and the high tight flag."],
   ["move", "Day move", "The session's change, largest rise first."],
   ["growth", "Revenue growth", "Latest quarter's revenue against the same quarter a year before, highest first."],
-  ["signal", "Signal", "The stored Signal reading after the last stored close: buy first (strongest first), then watch, no signal, sell. Not tested yet unless the stock's page says otherwise."],
+  ["signal", "Signal", "BUY or NOT A BUY after the last stored close: BUY first, strong before weak, then the rest. Not tested yet unless the stock's page says otherwise."],
 ];
 
 function useBoard(): { load: BoardLoad | null; savedAt: string | null; problem: string | null; loading: boolean; copyAt: number | null } {
@@ -102,17 +102,19 @@ export function ExplosiveBoard({ onOpen }: { onOpen?: Open }) {
   const [sort, setSort] = useUrlState<SortKey>("sort", ["lined", "tested", "move", "growth", "signal"], "lined");
   const signalCells = useSignalCells();
   const [onlyLined, setOnlyLined] = useState(false);
+  const [onlyBuys, setOnlyBuys] = useState(false);
   // The board can hold thousands of rows; drawing them all at once made the tab take 10 s or more to appear.
   // The table shows the first PAGE rows of the current sort and filters, with buttons for more.
   const [limit, setLimit] = useState(FIRST_PAGE);
-  useEffect(() => setLimit(FIRST_PAGE), [band, sector, sort, onlyLined]);
+  useEffect(() => setLimit(FIRST_PAGE), [band, sector, sort, onlyLined, onlyBuys]);
   const board = load?.board ?? null;
   const rows = useMemo(() => {
     if (!board) return [];
     const f = filterRows(board.rows, band, sector);
-    const kept = onlyLined ? f.filter((r) => r.lined) : f;
+    const lined = onlyLined ? f.filter((r) => r.lined) : f;
+    const kept = onlyBuys ? buysOnly(lined, (r) => r.s, signalCells.cells) : lined;
     return sort === "signal" ? bySignal(kept, (r) => r.s, signalCells.cells) : sortRows(kept, sort);
-  }, [board, band, sector, sort, onlyLined, signalCells]);
+  }, [board, band, sector, sort, onlyLined, onlyBuys, signalCells]);
 
   return (
     <div className="space-y-4">
@@ -130,6 +132,7 @@ export function ExplosiveBoard({ onOpen }: { onOpen?: Open }) {
               {savedAt && <p className="mb-2 text-xs text-muted">{savedLabel(savedAt)}: the database did not answer.</p>}
               <div className="mb-2"><CopyNote at={copyAt} /></div>
               <Filters board={board} band={band} setBand={setBand} sector={sector} setSector={setSector} sort={sort} setSort={setSort} onlyLined={onlyLined} setOnlyLined={setOnlyLined} />
+              <div className="mt-2"><BuysOnlyToggle on={onlyBuys} onChange={setOnlyBuys} /></div>
               <div className="mt-2"><CsvButton name={`explosive-board-${board.day ?? "session"}`} header={["symbol", "name", "sector", "market_value_usd", "price", "day_move", "gap", "relative_volume", "from_52w_high", "move_20d", "days_to_cover", "earnings", "parts_lined_up", "tested_signals"]} rows={rows.map((r) => [r.s, r.n, r.sec, r.cap, r.price, r.chg, r.gap, r.rvol, r.fromHigh, r.ret20, r.dtc, r.earnings ? `${r.earnings.date} ${r.earnings.when}` : "", r.parts, r.tested.join(" ")])} /></div>
               <p className="mt-2 text-xs text-muted">
                 {rows.length.toLocaleString("en-US")} of {board.rows.length.toLocaleString("en-US")} rows · {board.universe.eligible.toLocaleString("en-US")} eligible stocks ({BANDS.map((b) => `${BAND_WORDS[b]} ${board.universe.byBand[b].toLocaleString("en-US")}`).join(", ")}) · {board.universe.charted} of {board.universe.shortlist} shortlisted charts read · built {short(board.builtAt)} New York time
