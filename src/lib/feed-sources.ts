@@ -114,6 +114,7 @@ export const FEED_SOURCES: Readonly<Record<string, string>> = {
  "sweep2-tele": "NOAA Climate Prediction Center",
  "sweep2-tff": "CFTC Traders in Financial Futures",
  "sweep2-trials": "ClinicalTrials.gov",
+ "catalysts5-trials": "ClinicalTrials.gov",
  "sweep2-umich": "University of Michigan Surveys of Consumers",
  "sweep2-usaspending": "USAspending.gov",
  "tftc-etf-flows": "TFTC ETF tracker",

@@ -1736,6 +1736,33 @@ export const SITE_MAP: Readonly<Record<string, readonly SiteSection[]>> = {
    "shows": "Nothing scored here tells a lasting move from a fake one on the day it happens."
   }
  ],
+ "catalysts": [
+  {
+   "text": "Upcoming catalysts",
+   "level": 2,
+   "shows": "Every dated company event the site stores: earnings, trial completions matched to listed sponsors, estimated IPO lock-up ends, splits and ex-dividend days."
+  },
+  {
+   "text": "Just happened",
+   "level": 2,
+   "shows": "Company events of the last 72 hours, largest move first."
+  },
+  {
+   "text": "Past explosions and what came before them",
+   "level": 2,
+   "shows": "An explosion here is a close at least #% above the lowest of the # closes before it."
+  },
+  {
+   "text": "Logged before, graded after",
+   "level": 2,
+   "shows": "Every company event dated in the next # sessions is written down after each close."
+  },
+  {
+   "text": "Where each date comes from, and how fresh it is",
+   "level": 2,
+   "shows": "Every calendar source behind this tab, when it was last read and how many dates it gave."
+  }
+ ],
  "deals": [
   {
    "text": "Strategic deals",

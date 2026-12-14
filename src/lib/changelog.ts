@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Catalysts: a tab for upcoming company events and what history says about each",
+    changes: [
+      { kind: "feature", text: "A new Catalysts tab (Find stocks) lists every dated company event the site stores for the next 90 days: earnings, phase 2 and 3 trial completions from ClinicalTrials.gov matched to listed sponsors by name, estimated IPO lock-up ends (180 days after the final prospectus), splits and ex-dividend days. Filter by kind, days ahead, price, size, sector or your own watch list (kept in this browser), sort, switch to a calendar view, or download the list as CSV." },
+      { kind: "model", text: "Each row says what history records for its kind of event and whether that record passed a registered test. The only tested set-up figure is the earnings size score (passed in its December 7 test); other readings, such as a five-session run-up, strength against SPY, tight Bollinger bands, days to cover and a recent offering, are shown with a not-tested badge and change no ranking. Sizes, never a direction." },
+      { kind: "feature", text: "Just happened lists the last 72 hours of company events (SEC filings by item, events the catalyst identifier found, small-company deals) with the move since the close before. A stock's page has a new catalyst timeline: its past filings, deals, insider buys and halts with the move around each, and what is dated next." },
+      { kind: "model", text: "A new study is written down before any result: which kinds of event came before past price explosions (a rise of 50% within 5 sessions, also +50% in a day and a double in 20 sessions), against stocks at the same price on the same days. It runs in GitHub Actions on the site's stored history; until it has run the History explorer says so. A forward record logs every event in the next 10 sessions after each close and grades it once afterwards." },
+    ],
+  },
+  {
+    date: "2026-12-14",
     title: "The site's GitHub jobs: every one runs, and only one raises the alarm",
     changes: [
       { kind: "fix", text: "GitHub started the site's timed jobs only some of the time: in the week to Dec 14 the half-hourly watch ran 13 times by schedule instead of 336, the Marketstack job (added Dec 12) twice instead of 12, the two-hourly health alert not at all in its first hours, and the daily checks up to 16 hours late. A new upkeep job works out from each job's own timetable when it should last have run and starts any GitHub missed, a quarter of an hour after its time." },

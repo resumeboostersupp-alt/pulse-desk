@@ -10,7 +10,7 @@
  */
 
 export type Tab =
-  | "buy" | "picks" | "today" | "board" | "windows" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes" | "works" | "bets" | "kalshi" | "polymarket" | "model" | "cheap" | "live" | "options" | "exploder" | "commodities" | "congress" | "sports" | "cryptodev" | "strategic" | "swing" | "desk" | "dividends" | "glossary" | "deals";
+  | "buy" | "picks" | "today" | "board" | "windows" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes" | "works" | "bets" | "kalshi" | "polymarket" | "model" | "cheap" | "live" | "options" | "exploder" | "commodities" | "congress" | "sports" | "cryptodev" | "strategic" | "swing" | "desk" | "dividends" | "glossary" | "deals" | "catalysts";
 
 export type NavItem = {
   id: Tab;
@@ -46,6 +46,7 @@ export const NAV: NavGroup[] = [
       { id: "screener", label: "Screener", hint: "Filter every instrument; tested, nothing held" },
       { id: "cheap", label: "Under $10", hint: "Cheap stocks and what moves them" },
       { id: "exploder", label: "Explosive stocks & assets", hint: "Likely big moves, either way; squeeze watch" },
+      { id: "catalysts", label: "Catalysts", hint: "Upcoming company events (earnings, trial completions, lock-ups, splits), what history says about each kind, the last 72 hours, past explosions and what came before them" },
       { id: "spikes", label: "Volume spikes", hint: "Unusually heavy trading" },
       { id: "swing", label: "Swing setups", hint: "A combined ranking, twelve strategy families and five setups, each with its record after costs; none passed yet" },
       { id: "deals", label: "Small-company deals", hint: "Strategic investments and share sales in companies priced $0.01 to $5: each deal's pluses and minuses; not tested yet" },
@@ -135,6 +136,7 @@ export const TAB_ALIASES: Readonly<Record<string, Tab>> = {
   "buying-windows": "windows", window: "windows", "buy-windows": "windows",
   screen: "screener", scanner: "screener", scan: "screener",
   "under-10": "cheap", under10: "cheap", penny: "cheap", "penny-stocks": "cheap", "cheap-stocks": "cheap", "cheap-growth": "cheap",
+  catalyst: "catalysts", "catalyst-calendar": "catalysts", "upcoming-catalysts": "catalysts", "catalyst-identifier": "catalysts", "upcoming-events": "catalysts", "lock-ups": "catalysts", lockups: "catalysts", "trial-dates": "catalysts", "clinical-trials": "catalysts", "price-explosions": "catalysts",
   explosive: "exploder", explosives: "exploder", "explosive-stocks": "exploder", squeeze: "exploder", "short-squeeze": "exploder", breakout: "exploder",
   spike: "spikes", volume: "spikes", "volume-spikes": "spikes",
   "swing-trades": "swing", "swing-trade": "swing", "swing-setups": "swing", "swing-setup": "swing", swings: "swing", "swing-trading": "swing",

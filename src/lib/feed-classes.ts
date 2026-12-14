@@ -123,6 +123,7 @@ export const FEED_RULES: readonly FeedRule[] = [
   w("feed:sweep2-tff", 12 * HOUR, "tff sweep", ["publicreporting.cftc.gov"]),
   w("feed:sweep2-house-floor", 3 * HOUR, "house floor", ["docs.house.gov"]),
   w("feed:sweep2-trials", 12 * HOUR, "trials", ["clinicaltrials.gov"]),
+  w("feed:catalysts5-trials", 12 * HOUR, "trials", ["clinicaltrials.gov"]),
   w("feed:sweep2-usaspending", 12 * HOUR, "awards", ["api.usaspending.gov"]),
   w("feed:sentiment-sce", DAY, "sentiment sce", ["www.newyorkfed.org"]),
   // ---- commodities (read by the commodities step; listed so the check knows their cadence and class)

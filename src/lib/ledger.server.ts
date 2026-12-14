@@ -1248,6 +1248,12 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     // closes_daily the session after each report.
     "catalyst explode forward": async () => (await import("@/lib/catalyst-explode.server")).recordExplodeForward(sql),
     "grade catalyst explode": async () => (await import("@/lib/catalyst-explode.server")).gradeExplodeForward(sql),
+    // catalysts5 (catalysts5/calendar.server.ts): the Catalysts tab's Upcoming view, built from the stores only (no host)
+    // every 3 hours into kv "catalysts5-calendar"; its forward record 2026-12-14-catalysts5-calendar-forward, written once
+    // per session after 16:30 New York and graded from closes_daily the session after each event.
+    "catalysts5 calendar": async () => (await import("@/lib/catalysts5/calendar.server")).collectCalendarView(sql),
+    "catalysts5 forward": async () => (await import("@/lib/catalysts5/calendar.server")).recordCalendarForward(sql),
+    "grade catalysts5 forward": async () => (await import("@/lib/catalysts5/calendar.server")).gradeCalendarForward(sql),
     // Squeeze-v2's forward record (2026-12-07-squeeze-v2-forward), written by "squeeze watch" from 2026-12-08; graded
     // 20 sessions later through the same Yahoo spark reader.
     "grade squeeze v2": async (until) => (await import("@/lib/squeeze.server")).gradeSqueezeV2(sql, { budgetMs: Math.max(0, Math.min(10_000, until - Date.now())) }),

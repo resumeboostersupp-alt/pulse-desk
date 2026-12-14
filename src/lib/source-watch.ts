@@ -419,7 +419,7 @@ export const FEED_MAX_AGE_HOURS: Record<string, number> = {
   // daily releases (weekends and holidays allowed)
   "feed:chicagofed": D4, "feed:commod-real-yields": D4, "feed:commod-season": D4, "feed:nyfed-swaps": D4,
   "feed:sweep-dts-taxes": D4, "feed:sweep3-fdic": D4, "feed:sweep-eia930": D4, "feed:sweep-regsho": D4, "feed:sweep-treasury-fx": D4,
-  "feed:sweep2-interest": D4, "feed:sweep2-snow": D4, "feed:sweep2-trials": D4, "feed:sweep2-usaspending": D4,
+  "feed:sweep2-interest": D4, "feed:sweep2-snow": D4, "feed:sweep2-trials": D4, "feed:catalysts5-trials": D4, "feed:sweep2-usaspending": D4,
   "feed:sweep2-tele": D4, "feed:sweep-bls-extras": D4, "feed:census-currentdata": D4,
   // Sources round 3 (2026-12-08): read every 6-24 h by the collector; CDC NHSN is weekly.
   "feed:deribit-oi-days": H48, "feed:bitfinex-oi-days": H48, "feed:nbm-text": H48, "feed:bls-dates-fred": H72,
