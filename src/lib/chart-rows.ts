@@ -20,8 +20,11 @@ export type ChartRow = {
 const MA = [20, 50, 100, 200] as const;
 const EMA = [9, 21, 50, 200] as const;
 
-/** Whether at least half of the bars carry an open, high and low (candles are then worth drawing). */
-export const hasOhlc = (bars: readonly ChartBar[]): boolean => bars.length > 0 && bars.filter((b) => b.o != null && b.h != null && b.l != null).length * 2 >= bars.length;
+/**
+ * Whether at least half of the bars carry an open, high and low with a real range (candles are then worth drawing).
+ * A bar whose high equals its low draws as a flat dash: a currency's 1-minute bars are mostly that (charts-b).
+ */
+export const hasOhlc = (bars: readonly ChartBar[]): boolean => bars.length > 0 && bars.filter((b) => b.o != null && b.h != null && b.l != null && b.h > b.l).length * 2 >= bars.length;
 /** Whether at least half of the bars carry a volume. */
 export const hasVolume = (bars: readonly ChartBar[]): boolean => bars.length > 0 && bars.filter((b) => b.v != null && b.v > 0).length * 2 >= bars.length;
 
