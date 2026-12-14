@@ -168,3 +168,16 @@ answers "waits: owner sets BACKUP_PASSPHRASE" and exports nothing.
 2. Marketstack Business ($149.99) only if Marketstack's company fundamentals are wanted (A4).
 3. Neon: the plan's storage cap and compute allowance (B1), and whether to buy a longer restore window.
 4. `BACKUP_PASSPHRASE` repository secret, to switch the weekly encrypted export on (B4).
+
+## Part 2 status (2026-12-14)
+
+| Stage | Built | Test that failed first |
+|---|---|---|
+| infra-a | `/api/jobs?marketstack=probe-live`: real-time price + newest 15-minute bar, 2 requests on the probe share, facts only, health `marketstack.probeLive` | marketstack.test.ts "live probe" x2 (import failed before the code) |
+| infra-a | `/api/jobs?infra=fx-check`: one Yahoo chart request each for the 7 currencies, stops on a refusal, kv `fx-source-check`; Currencies rows say "no daily history at the source" where Yahoo had none | tab-extras.test.ts "fx source check" x2 |
+| infra-b | request tally by caller (`api_tally_callers`, migration 0124; middleware AsyncLocalStorage); health `network.hosts[].callersDay` | net-meter.test.ts "callers" x3 |
+| infra-b | weekly encrypted backup: `/api/jobs?backup=list|page`, `.github/workflows/backup.yml` (needs owner secret BACKUP_PASSPHRASE) | backup.test.ts x2 (new file) |
+| infra-b | System section on Data status (`loadSystemView`) | system-view.test.ts x3 (new file) |
+| checked, nothing to build | `/assets` 404 no-store on the CDN (B6); survivorship directory diff already stored daily (listing_events, migration 0074) | – |
+
+Not built yet (next): C1 volume spikes on the wider universe; hot full-table reads (needs pg_stat_statements text first); moving Marketstack into the DB window (owner reads the Neon compute allowance first).
