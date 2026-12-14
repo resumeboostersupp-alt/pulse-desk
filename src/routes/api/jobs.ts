@@ -76,6 +76,15 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  Marketstack's stored closes, the daily price audit, Marketstack's comparison.
 //   POST /api/jobs?accuracy=store                keeps the accuracy check's summary (scripts/accuracy.mjs, accuracy-check.yml)
 //                                                  in kv "accuracy-check" after cleaning it (accuracy-check.ts); at most 64 KB.
+//   /api/jobs?mode=filings-on|filings-off       switches the company filings reader (filings/reader.server.ts).
+//   /api/jobs?filings=docs[&acc=A,B]             one call of the reader (up to 50 s, database window only): the next
+//                                                  documents as plain text, gzipped NDJSON (summary line first); acc
+//                                                  serves those accessions again (at most 6). filings-features.yml.
+//   /api/jobs?filings=facts                      the same for compact XBRL facts (one companyfacts read a company).
+//   /api/jobs?filings=status                     where the reader stands; touches no outside host.
+//   /api/jobs?filings=export&part=N              one part of the scoring export (gzipped JSON lines; 404 past the end).
+//   POST /api/jobs?filings=store                 the Actions job's features for what it was served (at most 2 MB a
+//                                                  call), database window only.
 // Every call needs CRON_SECRET as a bearer token, as /api/collect does; without the secret it only runs in development.
 const LANES = ["grade", "stocks", "feeds", "bets", "house"] as const;
 
@@ -107,6 +116,26 @@ export const Route = createFileRoute("/api/jobs")({
           try {
             const sql = await (await import("@/lib/db")).getSql();
             return Response.json({ ok: true, ...(await storeScores(sql, body, Date.now())) });
+          } catch (error) {
+            return Response.json({ ok: false, error: error instanceof Error ? `${error.name}: ${error.message}` : String(error) }, { status: 500 });
+          }
+        }
+        if (new URL(request.url).searchParams.get("filings") === "store") {
+          const { tickWindowOpen } = await import("@/lib/tick-window");
+          if (!tickWindowOpen(new Date())) return Response.json({ ok: false, stored: false, why: "outside the database window; send it in the next one" }, { status: 409 });
+          const text = await request.text();
+          if (text.length > 2_000_000) return Response.json({ ok: false, error: "at most 2 MB a call" }, { status: 413 });
+          const { cleanBatch, storeBatch } = await import("@/lib/filings/reader.server");
+          let batch = null;
+          try {
+            batch = cleanBatch(JSON.parse(text));
+          } catch {
+            batch = null;
+          }
+          if (!batch) return Response.json({ ok: false, error: "not a filings batch (version fl1, docs, features, sections, changes, events)" }, { status: 400 });
+          try {
+            const sql = await (await import("@/lib/db")).getSql();
+            return Response.json({ ok: true, ...(await storeBatch(sql, batch)) });
           } catch (error) {
             return Response.json({ ok: false, error: error instanceof Error ? `${error.name}: ${error.message}` : String(error) }, { status: 500 });
           }
@@ -226,6 +255,30 @@ export const Route = createFileRoute("/api/jobs")({
             const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]);
             const id = modeArg.startsWith("smalldeals-sample") ? "smalldeals-sample" : "smalldeals";
             return Response.json({ ok: true, [id]: await setSwitch(await getSql(), id, modeArg.endsWith("-on")) });
+          }
+          if (modeArg === "filings-on" || modeArg === "filings-off") {
+            const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]);
+            return Response.json({ ok: true, filings: await setSwitch(await getSql(), "filings", modeArg === "filings-on") });
+          }
+          const fl = params.get("filings");
+          if (fl) {
+            const [{ getSql }, f] = await Promise.all([import("@/lib/db"), import("@/lib/filings/reader.server")]);
+            const sql = await getSql();
+            if (fl === "status") return Response.json({ ok: true, ...(await f.filingsStatus(sql, Date.now())) }, { headers: { "cache-control": "no-store" } });
+            if (fl === "export") {
+              const part = Number(params.get("part"));
+              const body = Number.isInteger(part) && part >= 0 ? await f.exportPart(sql, part) : null;
+              if (!body) return Response.json({ ok: false, error: "no such part" }, { status: 404 });
+              return new Response(new Uint8Array(body), { headers: { "content-type": "application/gzip", "cache-control": "no-store" } });
+            }
+            if (fl === "docs" || fl === "facts") {
+              const acc = (params.get("acc") ?? "").split(",").filter((a) => /^\d{10}-\d{2}-\d{6}$/.test(a)).slice(0, 6);
+              const run = fl === "facts" ? await f.serveFacts(sql) : await f.serveDocs(sql, {}, acc.length ? acc : undefined);
+              await (await import("@/lib/net-meter")).flushNetMeter(sql).catch(() => 0);
+              if (!run.body) return Response.json({ ok: true, ran: false, why: run.why, stop: run.stop, refused: run.refused }, { headers: { "cache-control": "no-store" } });
+              return new Response(new Uint8Array(run.body), { headers: { "content-type": "application/gzip", "cache-control": "no-store", "x-filings-served": String(run.served), "x-filings-stop": encodeURIComponent(run.stop), "x-filings-refused": run.refused ? "1" : "0" } });
+            }
+            return Response.json({ ok: false, error: "filings is one of docs, facts, status, export" }, { status: 400 });
           }
           if (modeArg === "smalldeals-run") {
             // The small-deals reader alone, up to 50 s, inside the write window only (smalldeals-backfill.yml calls it).
