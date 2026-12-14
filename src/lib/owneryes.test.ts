@@ -102,19 +102,24 @@ import { MACHINE_RULES, machineLabel, machineLabels } from "./smalldeals/machine
 import { combinedLabels, precisionOf, type Label } from "./smalldeals/labels.ts";
 
 const doc = (form: string, items: string, text: string) => ({ accession: "0000000001-26-000001", form, items, docs: [{ name: "a.htm", type: form, text }] });
+const label = (d: ReturnType<typeof doc>) => {
+  const l = machineLabel(d);
+  assert.ok(l, "a filing with text gets a label");
+  return l;
+};
 
 test("6. machine labels read the stored filing text with plain rules and are marked source machine", () => {
-  const fin = machineLabel(doc("8-K", "1.01,3.02", "The Company entered into a Securities Purchase Agreement with certain institutional investors for a registered direct offering of 2,000,000 shares and pre-funded warrants. H.C. Wainwright acted as exclusive placement agent."));
+  const fin = label(doc("8-K", "1.01,3.02", "The Company entered into a Securities Purchase Agreement with certain institutional investors for a registered direct offering of 2,000,000 shares and pre-funded warrants. H.C. Wainwright acted as exclusive placement agent."));
   assert.equal(fin.cls, "financing");
   assert.equal(fin.source, "machine");
   assert.equal(fin.rules, MACHINE_RULES);
-  const strat = machineLabel(doc("8-K", "1.01,3.02", "The Company entered into a strategic collaboration and license agreement with Bigpharma Corporation. Under a stock purchase agreement, Bigpharma will purchase 3,000,000 shares of common stock at a premium to market as a strategic investment."));
+  const strat = label(doc("8-K", "1.01,3.02", "The Company entered into a strategic collaboration and license agreement with Bigpharma Corporation. Under a stock purchase agreement, Bigpharma will purchase 3,000,000 shares of common stock at a premium to market as a strategic investment."));
   assert.equal(strat.cls, "strategic");
-  const ins = machineLabel(doc("8-K", "3.02", "The Company sold 500,000 shares of common stock in a private placement to its Chief Executive Officer and a member of the Board of Directors, related parties."));
+  const ins = label(doc("8-K", "3.02", "The Company sold 500,000 shares of common stock in a private placement to its Chief Executive Officer and a member of the Board of Directors, related parties."));
   assert.equal(ins.cls, "insider");
-  const com = machineLabel(doc("8-K", "1.01", "The Company entered into a supply agreement with a distributor for its products in Brazil. No securities were issued."));
+  const com = label(doc("8-K", "1.01", "The Company entered into a supply agreement with a distributor for its products in Brazil. No securities were issued."));
   assert.equal(com.cls, "commercial");
-  const none = machineLabel(doc("8-K", "5.02", "The Board appointed a new Chief Financial Officer."));
+  const none = label(doc("8-K", "5.02", "The Board appointed a new Chief Financial Officer."));
   assert.equal(none.cls, "not a deal");
   assert.ok(fin.why.length > 0, "every label says why");
   const noText = machineLabel({ accession: "x", form: "8-K", items: "3.02", docs: [] });
