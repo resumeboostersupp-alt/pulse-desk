@@ -14,7 +14,7 @@ import { leaderOf } from "@/lib/bets";
 import { nearSentence } from "@/lib/bets-board";
 import { whatMoved } from "@/lib/bet-moves";
 import { ChartFigure, KitLine, RangeChips } from "@/components/ui/chart-kit";
-import { asOfWords, chartSummary, fitRanges, lastSpan } from "@/lib/chart-kit";
+import { asOfWords, chartSummary, fitRanges, lastSpan, tickDigits } from "@/lib/chart-kit";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 const cents = (x: number | null) => (x == null || !Number.isFinite(x) ? "—" : `${(x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0)}¢`);
@@ -96,6 +96,7 @@ function History({ points: all, label, venue, questionKey, near, mood, closed, e
         yDomain={[lo, hi]}
         tone="primary"
         formatValue={pct}
+        formatTick={(v) => `${(v * 100).toFixed(Math.max(0, tickDigits(lo, hi, 4) - 2))}%`}
         formatTime={dayTime}
         refs={other ? [{ v: other.ask as number, label: `${VENUE[other.venue] ?? other.venue}: Yes costs ${pct(other.ask as number)} now`, tone: "primary" }] : []}
         overlay={(frac) => <CatalystOverlay rows={drawn} xFrac={(r) => frac(r.t)} unit="points" />}

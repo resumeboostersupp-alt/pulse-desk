@@ -134,6 +134,7 @@ export function KitLine({
   label,
   height = 160,
   formatValue,
+  formatTick,
   formatTime,
   tone = "fg",
   yDomain,
@@ -149,6 +150,8 @@ export function KitLine({
   label: string;
   height?: number;
   formatValue: (v: number) => string;
+  /** Axis labels, when they need fewer or steadier decimals than the read-out (defaults to formatValue). */
+  formatTick?: (v: number) => string;
   formatTime: (t: number) => string;
   tone?: keyof typeof TONE;
   /** A fixed value range (0..1 for a chance); otherwise the data's own, padded. */
@@ -233,7 +236,7 @@ export function KitLine({
         {geo.ticks.map((v) => (
           <g key={v}>
             <line x1={padL} x2={padL + pw} y1={y(v)} y2={y(v)} stroke="var(--color-border)" strokeDasharray="2 4" />
-            <text x={padL + pw + 6} y={y(v) + 4} fontSize={11} fontFamily="var(--font-mono)" fill="var(--color-muted)">{formatValue(v)}</text>
+            <text x={padL + pw + 6} y={y(v) + 4} fontSize={11} fontFamily="var(--font-mono)" fill="var(--color-muted)">{(formatTick ?? formatValue)(v)}</text>
           </g>
         ))}
         {refs.map((r) => (
