@@ -15,6 +15,7 @@
 // Everything here describes what has been published. None of it is a forecast and none of it is used in any score.
 import { INDEX_SESSIONS, indexTradingNow, tradingNow, type PriceKind } from "./feed-freshness.ts";
 import type { Close } from "./tab-extras.ts";
+import { signedMinus } from "./signed-text.ts";
 
 const DAY = 86400_000;
 const finite = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
@@ -595,8 +596,8 @@ export function carryTable(rates: Partial<Record<string, { rate: number; date: s
 }
 
 /** "+1.25 pts", "–". */
-export const ptsText = (x: number | null | undefined, d = 2): string => (finite(x) ? `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x).toFixed(d)} pts` : DASH);
+export const ptsText = (x: number | null | undefined, d = 2): string => (finite(x) ? `${signedMinus(x, d)} pts` : DASH);
 /** "above 83% of 157 weeks", "–". */
 export const percentileText = (p: number | null | undefined, weeks: number): string => (finite(p) ? `above ${Math.round(p * 100)}% of ${weeks - 1} earlier weeks` : DASH);
 /** "+12,345", "−3", "–". */
-export const signedCount = (x: number | null | undefined): string => (finite(x) ? `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(Math.round(x)).toLocaleString("en-US")}` : DASH);
+export const signedCount = (x: number | null | undefined): string => (finite(x) ? signedMinus(x, 0, { group: true }) : DASH);

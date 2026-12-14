@@ -4,6 +4,7 @@ import { Fold } from "@/components/ui/fold";
 import { shownChange, wholeShares } from "@/lib/desk-figures";
 import { loadMacroExtraFn, type Auction, type MacroExtra, type SectionMeta } from "@/lib/macro-extra.functions";
 import { BlsDatesLines } from "@/components/sources3-panels";
+import { signedMinus } from "@/lib/signed-text";
 
 // Published figures the site already reads for its prediction-market cards, shown in one place on the Macro tab.
 // Each is a fact from the body that publishes it, or another market's price. None is this site's forecast, and
@@ -35,12 +36,12 @@ const eastern = (iso: string | null | undefined) => {
 const points = (now: number | null, then: number | null) => {
   if (!ok(now) || !ok(then)) return DASH;
   const d = now - then;
-  return `${d > 0 ? "+" : d < 0 ? "−" : ""}${Math.abs(d).toFixed(2)} pts`;
+  return `${signedMinus(d, 2)} pts`;
 };
 const change = (now: number | null | undefined, then: number | null | undefined, digits = 2) => {
   if (!ok(now) || !ok(then)) return DASH;
   const d = now - then;
-  return `${d > 0 ? "+" : d < 0 ? "−" : ""}${Math.abs(d).toFixed(digits)}`;
+  return `${signedMinus(d, digits)}`;
 };
 /** Indirect · dealers · direct as whole percents that add to 100, with "other" for a group the Treasury left out. */
 const bidderText = (a: Auction) => {

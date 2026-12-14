@@ -6,9 +6,10 @@ import { useFeed } from "@/components/feed-panel";
 import { TestLink } from "@/components/ui/site-link";
 import { loadMoodBoard } from "@/lib/sentiment4/board.functions";
 import type { MoodBoard, MoodBoardRow } from "@/lib/sentiment4/bets.server";
+import { signedMinus } from "@/lib/signed-text";
 
 const cents = (p: number | null) => (p == null ? "–" : `${Math.round(p * 100)}¢`);
-const pts = (d: number | null) => (d == null ? "–" : `${d > 0 ? "+" : d < 0 ? "−" : ""}${Math.abs(Math.round(d * 100))} pts`);
+const pts = (d: number | null) => (d == null ? "–" : `${signedMinus(d * 100, 0)} pts`);
 
 function Rows({ rows, empty }: { rows: MoodBoardRow[]; empty: string }) {
   if (!rows.length) return <p className="text-[12px] text-muted">{empty}</p>;

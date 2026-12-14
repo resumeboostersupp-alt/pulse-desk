@@ -20,6 +20,7 @@
 import { EVIDENCE_RULE, FAMILY_IDS, confluenceOf, unpackLeans, CONFLUENCE_ID } from "./evidence.ts";
 import { TEST_ID, SECTION_LABEL, type Section } from "./top-picks.ts";
 import type { Tab } from "./nav.ts";
+import { signedMinus } from "./signed-text.ts";
 
 export type ChangeGroupId = "evidence" | "price" | "picks" | "bets" | "filings" | "tests" | "commodities";
 export type ChangeItem = {
@@ -48,7 +49,7 @@ export type ChangeGroup = {
 };
 
 export const TOP_N = 6;
-const pct = (x: number, d = 1) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(d)}%`;
+const pct = (x: number, d = 1) => `${signedMinus(x * 100, d)}%`;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 // ------------------------------------------------------------------ evidence

@@ -2,10 +2,11 @@ import { Fold } from "@/components/ui/fold";
 import { Pill } from "@/components/ui/pill";
 import { PICKS_RULE, READINGS, VERDICT_WORDS, type PicksResults, type SideBlock, type SideResult } from "@/lib/picks-engine";
 import { picksEngineResults } from "@/lib/picks-engine-results";
+import { signedMinus } from "@/lib/signed-text";
 
-const pc = (x: number | null | undefined, digits = 1) => (x == null || !Number.isFinite(x) ? "n/a" : `${x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(digits)}%`);
+const pc = (x: number | null | undefined, digits = 1) => (x == null || !Number.isFinite(x) ? "n/a" : `${signedMinus(x * 100, digits, { plus: false })}%`);
 const fallText = (x: number | null | undefined) => (x == null ? "n/a" : pc(Math.abs(x), 0));
-const tText = (x: number) => `${x < 0 ? "−" : ""}${Math.abs(x).toFixed(1)}`;
+const tText = (x: number) => `${signedMinus(x, 1, { plus: false })}`;
 const monthsText = (x: number | null | undefined) => (x == null ? "n/a" : `${Number.isInteger(x) ? x : x.toFixed(1)} month${x === 1 ? "" : "s"}`);
 
 const TONE: Record<SideResult["verdict"], "up" | "muted"> = { "PASS ON HISTORY": "up", "NO EDGE": "muted", VOID: "muted" };

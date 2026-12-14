@@ -15,6 +15,7 @@ import type { CommodityDef } from "./outside/commodities.ts";
 import type { CotRead, Curve } from "./outside/commodities.ts";
 import type { BalanceSheet, GasStorage, MeatSheet, WeeklyStat } from "./outside/commodity-supply.ts";
 import type { Changes } from "./tab-extras.ts";
+import { signedMinus } from "./signed-text.ts";
 
 export const REGISTER_HISTORY = "2026-12-12-shortage-tightness-history";
 export const REGISTER_FORWARD = "2026-12-12-shortage-tightness-forward";
@@ -23,8 +24,8 @@ const DAY = 86_400_000;
 const ok = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 export const clamp = (x: number, lo = 0, hi = 100) => Math.min(hi, Math.max(lo, x));
 const r1 = (x: number) => Math.round(x * 10) / 10;
-const minus = (x: number, d = 1) => `${x < 0 ? "−" : ""}${Math.abs(x).toFixed(d)}`;
-const signed = (x: number, d = 1) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x).toFixed(d)}`;
+const minus = (x: number, d = 1) => `${signedMinus(x, d, { plus: false })}`;
+const signed = (x: number, d = 1) => `${signedMinus(x, d)}`;
 
 export type PartId = "inventories" | "stocksToUse" | "curve" | "price" | "positioning" | "shocks" | "weather" | "reliance";
 

@@ -126,3 +126,51 @@ test("H2: the news pipeline's and event cards' holds are marked as waiting for t
   const [p] = readPauses([{ key: "news-sources-refusals", value: { "www.coindesk.com": { status: 403, at: "2026-12-11T02:00:00Z" } }, at: "2026-12-11T02:00:00Z" }], now);
   assert.equal(p.waitsForRetry, true);
 });
+
+// ---------------------------------------------------------------- the audit
+test("A1: a figure written as zero carries no sign, with the true minus (accuracy check 49275545153: Bets '−0 pts today', three rows)", async () => {
+  const { signedMinus } = await import("./signed-text.ts");
+  assert.equal(signedMinus(-0.4, 0), "0");
+  assert.equal(signedMinus(-0.6, 0), "−1");
+  assert.equal(signedMinus(0.6, 0), "+1");
+  assert.equal(signedMinus(-0.04, 1, { plus: false }), "0.0");
+  assert.equal(signedMinus(-12.34, 1, { plus: false }), "−12.3");
+  assert.equal(signedMinus(-1234.4, 0, { group: true }), "−1,234");
+  assert.equal(signedMinus(Number.NaN, 0), "–");
+});
+
+test("A1: every local formatter that chose its sign from the raw value now uses signedMinus", () => {
+  const files = ["../components/bet-mood-board.tsx", "../components/fed-money.tsx", "../components/picks-history.tsx", "../components/commodities.tsx", "../components/nflverse-usage.tsx", "../components/nfl-desk.tsx", "../components/model-portfolio.tsx", "./evidence.ts", "./what-changed.ts", "./screen-all.ts", "./macro-markets.ts"];
+  for (const f of files) {
+    const src = readFileSync(new URL(f, import.meta.url), "utf8");
+    assert.doesNotMatch(src, /< 0 \? "[−-]" : ""\}\$\{Math\.abs\(/, f);
+    assert.match(src, /signedMinus\(/, f);
+  }
+});
+
+test("A2: Swing, Tightest Bollinger bands: 'Avg volume' was empty in all 50 rows (live check 49296639324); a stock with no 20 stored Marketstack volumes takes FINRA's average daily volume from its newest short-interest report, named and dated", async () => {
+  const { buildView } = await import("./bb-squeeze.ts");
+  const n = 300;
+  const d = Array.from({ length: n }, (_, i) => new Date(Date.UTC(2025, 0, 1) + i * 86400_000).toISOString().slice(0, 10));
+  let x = 3;
+  const rnd = () => ((x = (x * 1103515245 + 12345) % 2147483648) / 2147483648);
+  const walk = () => { const c = [50]; for (let i = 1; i < n; i++) c.push(c[i - 1] * (1 + 0.02 * (rnd() - 0.5))); return c; };
+  const series = new Map([["AAA", { d, c: walk() }], ["BBB", { d, c: walk() }], ["CCC", { d, c: walk() }]]);
+  const markets = ["AAA", "BBB", "CCC"].map((s) => ({ s, n: s, sec: "Tech" }));
+  const vols = new Map([["AAA", Array.from({ length: 20 }, () => 500)]]);
+  const finra = new Map([["AAA", { v: 9, day: "2026-11-28" }], ["BBB", { v: 123_456, day: "2026-11-28" }]]);
+  const v = buildView(series, markets, d[n - 1], vols, new Date("2026-12-14T23:00:00Z"), finra);
+  const by = new Map(v.rows.map((r) => [r.s, r]));
+  assert.equal(by.get("AAA")!.vol20, 500);
+  assert.equal(by.get("AAA")!.volFrom ?? null, null, "Marketstack's own 20 days first");
+  assert.equal(by.get("BBB")!.vol20, 123_456);
+  assert.equal(by.get("BBB")!.volFrom, "FINRA 2026-11-28");
+  assert.equal(by.get("CCC")!.vol20, null);
+});
+
+test("A2: the collector step reads the FINRA fallback and the column says where each figure is from", () => {
+  const srv = readFileSync(new URL("./bb-squeeze.server.ts", import.meta.url), "utf8");
+  assert.match(srv, /short_interest_reports/);
+  const ui = readFileSync(new URL("../components/bb-squeeze.tsx", import.meta.url), "utf8");
+  assert.match(ui, /volFrom/);
+});

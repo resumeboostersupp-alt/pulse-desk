@@ -2,14 +2,15 @@ import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
 import { loadNflverseUsageView, type NflverseUsageView, type Pos, type UsageLine, type UsagePlayer } from "@/lib/nflverse-usage.functions";
+import { signedMinus } from "@/lib/signed-text";
 
 const POSITIONS: Pos[] = ["QB", "RB", "WR", "TE"];
 const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
 const whole = (x: number | null | undefined) => (ok(x) ? Math.round(x).toLocaleString("en-US") : "–");
 const share = (x: number | null | undefined) => (ok(x) ? `${Math.round(x * 100)}%` : "–");
-const points = (x: number | null | undefined) => (ok(x) ? `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(Math.round(x * 100))} pts` : "–");
+const points = (x: number | null | undefined) => (ok(x) ? `${signedMinus(x * 100, 0)} pts` : "–");
 const fixed = (x: number | null | undefined, d = 1) => (ok(x) ? x.toFixed(d) : "–");
-const signed = (x: number | null | undefined, d = 1) => (ok(x) ? `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x).toFixed(d)}` : "–");
+const signed = (x: number | null | undefined, d = 1) => (ok(x) ? `${signedMinus(x, d)}` : "–");
 const tone = (x: number | null | undefined) => (!ok(x) || Math.round(x * 100) === 0 ? "" : x > 0 ? "text-up" : "text-down");
 const when = (iso: string | null) => {
   const t = iso ? Date.parse(iso) : NaN;

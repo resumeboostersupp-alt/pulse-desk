@@ -10,6 +10,7 @@ import { loadFactorReturnsView, loadFedMoneyView } from "@/lib/fed-money.functio
 import { H41_PAGE, H8_PAGE, NYFED_RATES_PAGE, NYFED_RRP_PAGE, NYFED_SOMA_PAGE, REF_RATES, changeOver, daysAboveTop, policySpread, type H8Week, type RefRate } from "@/lib/outside/fed-money";
 import { FRENCH_PAGE, lagDays } from "@/lib/outside/french-factors";
 import { fmtSignedPct } from "@/components/ui/format";
+import { signedMinus } from "@/lib/signed-text";
 
 // Economy tab, "Fed and money markets", and What works tab, "Factor returns" (owner 2026-12-07). Every figure comes
 // from the site's kept copy (the collector reads the sources); missing figures show "–". Context only: nothing here is
@@ -18,7 +19,7 @@ import { fmtSignedPct } from "@/components/ui/format";
 const DASH = "–";
 const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
 const rate = (x: number | null | undefined) => (ok(x) ? `${x.toFixed(2)}%` : DASH);
-const bpText = (x: number | null | undefined) => (ok(x) ? `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(Math.round(x))} bp` : DASH);
+const bpText = (x: number | null | undefined) => (ok(x) ? `${signedMinus(x, 0)} bp` : DASH);
 /** Billions of dollars as money ("$2.91T", "$876.0M"). */
 const bn = (x: number | null | undefined) => (ok(x) ? usd(x * 1e9) : DASH);
 const bnSigned = (x: number | null | undefined) => (ok(x) ? `${x > 0 ? "+" : ""}${usd(x * 1e9)}` : DASH);

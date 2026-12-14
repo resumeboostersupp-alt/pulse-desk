@@ -23,6 +23,7 @@ import { lastSessionOfMonth } from "@/lib/nyse-calendar";
 import { CalibrationCharts, HistoryMonths, LiveRecordMonthly, ModelUpgrades, PicksAnswer, WhyCard } from "@/components/picks-models";
 import { fmtSignedPct } from "@/components/ui/format";
 import { YEARLY_BASIS } from "@/lib/model-portfolio";
+import { signedMinus } from "@/lib/signed-text";
 
 /** Where a pick stands now: its newest stored close, from the month-end close and the scan's compounded daily moves since. */
 type PickNow = { last: number; day: string; vsEntry: number | null; toStop: number | null };
@@ -52,7 +53,7 @@ const monthName = (m: string | null | undefined) => {
 };
 const dayName = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 const monthsWord = (n: number) => `${n} month${n === 1 ? "" : "s"}`;
-const scoreText = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${x < 0 ? "−" : ""}${Math.abs(x).toFixed(3)}`);
+const scoreText = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${signedMinus(x, 3, { plus: false })}`);
 const placeText = (place: number | null | undefined, ranked?: number | null) => (place == null || !Number.isFinite(place) ? "–" : `${place.toLocaleString("en-US")}${ranked ? ` of ${ranked.toLocaleString("en-US")}` : ""}`);
 const SCORE_GLOSS = "The score is the model's own number for the month: higher means it ranks the stock higher. Only the order matters, and the highest-ranked list did not beat the average stock on history.";
 const upDown = (x: number) => `${x >= 0 ? "up" : "down"} ${pct(x)}`;

@@ -7,13 +7,14 @@ import { OECD_CLI_PAGE, OECD_CPI_PAGE, OECD_UNE_PAGE, cliWords, monthLabel, type
 import { PORTWATCH_CREDIT, PORTWATCH_PAGE, type Chokepoint } from "@/lib/outside/portwatch";
 import { JODI_PAGE, type JodiSeriesView } from "@/lib/outside/jodi";
 import { fmtSignedPct } from "@/components/ui/format";
+import { signedMinus } from "@/lib/signed-text";
 
 // Global macro sources (2026-12-07): the Economy tab's "World economy" section (OECD), the oil card's JODI block and
 // the shipping chokepoints card (IMF PortWatch) on the Commodities tab. Every figure carries its source and month or
 // day; missing figures read "–". Context only; none is used in any score.
 
 const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
-const signed = (x: number | null | undefined, d = 2, unit = "") => (ok(x) ? `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x).toFixed(d)}${unit}` : dash);
+const signed = (x: number | null | undefined, d = 2, unit = "") => (ok(x) ? `${signedMinus(x, d)}${unit}` : dash);
 const pctOf = (x: number | null | undefined) => fmtSignedPct(x, 1, dash);
 const fixed = (x: number | null | undefined, d = 1) => (ok(x) ? x.toFixed(d) : dash);
 const dayLabel = (iso: string | null | undefined) => {

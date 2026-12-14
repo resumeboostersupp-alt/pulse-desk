@@ -24,6 +24,7 @@ import { Shortages } from "@/components/shortages";
 import { CommodityCompanies } from "@/components/commodity-companies";
 import { CASH_CARDS, CashPrices } from "@/components/cash-prices";
 import { DATAMART_GUIDE } from "@/lib/mars-cash";
+import { signedMinus } from "@/lib/signed-text";
 
 // The Commodities tab (2026-12-06): one card per commodity, grouped Energy / Metals / Grains & oilseeds / Softs /
 // Livestock. Each card leads with the price and its changes, then the supply-and-demand figures with their dates and
@@ -33,7 +34,7 @@ import { DATAMART_GUIDE } from "@/lib/mars-cash";
 const ok = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 const fix = (x: number | null | undefined, d = 2) => (ok(x) ? x.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }) : DASH);
 const whole = (x: number | null | undefined) => (ok(x) ? Math.round(x).toLocaleString("en-US") : DASH);
-const signedWhole = (x: number | null | undefined) => (ok(x) ? `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(Math.round(x)).toLocaleString("en-US")}` : DASH);
+const signedWhole = (x: number | null | undefined) => (ok(x) ? signedMinus(x, 0, { group: true }) : DASH);
 const ext = { target: "_blank", rel: "noreferrer", className: "underline underline-offset-2" } as const;
 
 function Change({ label, x }: { label: string; x: number | null | undefined }) {

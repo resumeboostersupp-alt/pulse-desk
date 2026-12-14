@@ -22,6 +22,7 @@ import { loadRoleNewsView, type ForwardTally, type RoleNewsView, type UsageLine 
 import { FORWARD_ID, HISTORY_ID, SPEAKER_SHORT, isCoach, paraphrase, type RoleItem } from "@/lib/nfl-role-news";
 import { nflRoleNewsResults } from "@/lib/nfl-role-news-results";
 import { fmtSigned } from "@/components/ui/format";
+import { signedMinus } from "@/lib/signed-text";
 
 const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
 const pct = (x: number | null | undefined) => (ok(x) ? `${Math.round(x * 100)}%` : "–");
@@ -122,7 +123,7 @@ function ChipView({ c }: { c: Chip }) {
 /** The lead of each card: the market's chance, the market-anchored figure being tested, and the gap. */
 function Lead({ m, a }: { m: Matchup; a: Anchored | undefined }) {
   const gap = a?.gap;
-  const gapText = ok(gap) ? `${gap > 0 ? "+" : gap < 0 ? "−" : ""}${Math.abs(gap * 100).toFixed(1)} pts` : "–";
+  const gapText = ok(gap) ? `${signedMinus(gap * 100, 1)} pts` : "–";
   return (
     <div className="grid grid-cols-3 gap-2">
       <div>

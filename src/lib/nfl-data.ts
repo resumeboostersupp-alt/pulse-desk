@@ -10,6 +10,7 @@ import {
   eloChance, franchise, marketChance, played, predict, walk, weightedEpa, type Epa, type Features, type Fit, type Game, type QbRef, type TeamGame,
 } from "./nfl-game-model.ts";
 import { STADIUMS } from "./nfl-stadiums.ts";
+import { signedMinus } from "./signed-text.ts";
 
 // ---------------------------------------------------------------- teams
 
@@ -268,7 +269,7 @@ function ranksFor(epas: Map<string, Epa | null>): Map<string, Ranks> {
   return new Map(teams.map((t) => [t, { off: off.get(t) ?? null, def: def.get(t) ?? null, net: net.get(t) ?? null, passOff: passOff.get(t) ?? null, rushOff: rushOff.get(t) ?? null, passDef: passDef.get(t) ?? null, rushDef: rushDef.get(t) ?? null }]));
 }
 
-const signed = (x: number, d = 1) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x).toFixed(d)}`;
+const signed = (x: number, d = 1) => `${signedMinus(x, d)}`;
 
 /**
  * The desk's figures as of `now`: the current week (the first week of the latest season with a game not yet final),

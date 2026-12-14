@@ -10,6 +10,7 @@
 import { clustered, logLoss, normalCdf, reliability, seeded, type Band } from "./nfl-game-model.ts";
 import type { Matchup, NflCore, Weather } from "./nfl-data.ts";
 import { STADIUMS } from "./nfl-stadiums.ts";
+import { signedMinus } from "./signed-text.ts";
 
 export const ANCHORED_ID = "2026-12-06-nfl-game-anchored-forward";
 
@@ -89,7 +90,7 @@ export type Anchored = {
   chips: Chip[];
 };
 
-const signedPts = (x: number) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x).toFixed(1)}`;
+const signedPts = (x: number) => `${signedMinus(x, 1)}`;
 const ordinal = (x: number) => `${x}${x % 100 >= 11 && x % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][x % 10] ?? "th"}`;
 const isIndoor = (roof: string) => /^(dome|closed)$/i.test(roof);
 const isOutdoor = (roof: string) => /^(outdoors|open)$/i.test(roof);
