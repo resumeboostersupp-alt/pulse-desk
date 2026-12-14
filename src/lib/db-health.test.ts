@@ -67,6 +67,9 @@ test("growth over 5% a day is amber (only tables of 5 MB or more); the day's ful
   const items = judgeDb(live({ previous: prev, tables: [...live().tables, small] }));
   assert.equal(level(items, "db-growth"), "amber");
   assert.match(items.find((i) => i.id === "db-growth")!.text, /bets \+13% a day/);
+  // dataaudit2 M12: a percentage of an early, small size reads like runaway growth; each figure also says MB a day.
+  assert.match(items.find((i) => i.id === "db-growth")!.text, /bets \+13% a day \(\+18\.8 MB a day, now 158\.8 MB\)/);
+  assert.match(items.find((i) => i.id === "db-size")!.text, /a day since \S+ \([+−][^)]* a day\)/);
   assert.doesNotMatch(items.find((i) => i.id === "db-growth")!.text, /kv|gap_log/);
   assert.equal(level(items, "db-seq"), "green", "the fix shows: few full reads since the kept day");
   prev.seq = { bets: 228_697 - 3_000 };
@@ -138,6 +141,9 @@ test("a kv family growing with no rule is amber; one with a keep or expiry rule 
   assert.equal(ruleForFamily("latency:")?.kind, "expires");
   assert.equal(ruleForFamily("page-lock:")?.kind, "expires");
   assert.equal(ruleForFamily("mystery:"), null);
+  // dataaudit2 M13: the two families the live Database section listed amber on 2026-12-13 each have a rule.
+  assert.equal(ruleForFamily("revgrowth-evidence:")?.kind, "keep");
+  assert.equal(ruleForFamily("exchange-requests:")?.kind, "expires");
 });
 
 test("retention: every store is still kept, and upkeep owns only the page-lock expiry", () => {

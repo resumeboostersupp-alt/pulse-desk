@@ -65,6 +65,9 @@ export const EXPIRY_RULES: ExpiryRule[] = [
   { prefix: "options-explorer:", why: "A compact option chain kept for the Options tab's explorer. Older than 3 days, except the always-kept liquid names.", by: "options-explorer.server.ts" },
   { prefix: "short-interest:", why: "One settlement date's short interest; the newest dates are kept.", by: "short-interest.server.ts" },
   { prefix: "picks-monthly:", why: "Slices of a monthly picks run, removed when the run finishes.", by: "picks.server.ts" },
+  // dataaudit2 M13 (2026-12-13): listed amber by the Database section with no rule; exchange-pacer.ts already deletes
+  // these per-day request counts after two days.
+  { prefix: "exchange-requests:", why: "Per-day request counts for each exchange (the pacer's tally). Older than 2 days.", by: "exchange-pacer.ts flushCounts" },
   { prefix: "exploder-forward-readings:", why: "Working readings of one forward pass, removed when it finishes.", by: "exploder-forward.server.ts" },
 ];
 
@@ -100,6 +103,9 @@ export const KEEP_FAMILIES: Array<{ prefix: string; bound: string }> = [
   // place; sec-history is the research store "score sec history" grades (judged at 1,000 companies), so it is never
   // trimmed.
   { prefix: "sec-history:", bound: "One key per company in the SEC history study (aimed at 1,000); overwritten in place. Research store: kept." },
+  // dataaudit2 M13 (2026-12-13): listed amber with no rule (0 -> 994 keys). One key per company, written by the "sec
+  // figures" step from the filing it reads and overwritten in place.
+  { prefix: "revgrowth-evidence:", bound: "One key per company whose SEC figures were read (the listed stocks); overwritten in place." },
   { prefix: "catalysts:", bound: "One key per stock with a catalysts read (the listed stocks, a few thousand at most); overwritten in place." },
 ];
 

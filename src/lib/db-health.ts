@@ -176,7 +176,11 @@ export function judgeDb(f: DbFacts): DbItem[] {
 
   // Size, against the plan's cap where it is known, and its growth since the last kept day.
   const growth = f.previous ? dailyGrowth(f.now, f.sizeBytes, f.previous.total, f.previous.at) : null;
-  const growthText = growth == null ? "growth: no earlier day kept yet" : `${growth >= 0 ? "+" : ""}${pct(growth)} a day since ${f.previous!.day}`;
+  // A percentage of an early, small size reads like runaway growth (dataaudit2 M12: "+29% a day" was mostly one-off
+  // loads against the only kept day); the bytes a day are said beside it.
+  const bytesDay = (nowB: number | null, thenB: number | null | undefined) => (f.previous && nowB != null && thenB != null && f.now - f.previous.at >= 43_200_000 ? (nowB - thenB) / ((f.now - f.previous.at) / 86400_000) : null);
+  const perDayText = (b: number | null) => (b == null ? "" : ` (${b >= 0 ? "+" : "−"}${bytesText(Math.abs(b))} a day)`);
+  const growthText = growth == null ? "growth: no earlier day kept yet" : `${growth >= 0 ? "+" : ""}${pct(growth)} a day since ${f.previous!.day}${perDayText(bytesDay(f.sizeBytes, f.previous!.total))}`;
   if (f.sizeBytes == null) add("db-size", "amber", "The database's size could not be read.");
   else if (f.capBytes && f.capBytes > 0) {
     const share = f.sizeBytes / f.capBytes;
@@ -195,7 +199,7 @@ export function judgeDb(f: DbFacts): DbItem[] {
       .map((t) => ({ t, g: dailyGrowth(f.now, t.totalBytes, f.previous!.tables[t.table], f.previous!.at) }))
       .filter((x): x is { t: TableStat; g: number } => x.g != null && x.g > GROWTH_AMBER)
       .sort((a, b) => b.g - a.g);
-    if (fast.length) add("db-growth", "amber", `Growing more than ${pct(GROWTH_AMBER)} a day: ${fast.map((x) => `${x.t.table} +${pct(x.g)} a day (now ${bytesText(x.t.totalBytes)})`).join(", ")}.`);
+    if (fast.length) add("db-growth", "amber", `Growing more than ${pct(GROWTH_AMBER)} a day: ${fast.map((x) => `${x.t.table} +${pct(x.g)} a day (${(() => { const b = bytesDay(x.t.totalBytes, f.previous!.tables[x.t.table]); return b == null ? "" : `+${bytesText(b)} a day, `; })()}now ${bytesText(x.t.totalBytes)})`).join(", ")}.`);
     else add("db-growth", "green", `No table of ${bytesText(GROWTH_MIN_BYTES)} or more grew over ${pct(GROWTH_AMBER)} a day since ${f.previous.day}.`);
   }
 
