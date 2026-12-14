@@ -239,8 +239,8 @@ function StockTable({ rows, onOpen }: { rows: BoardRow[]; onOpen?: Open }) {
                 <LiveQuote id={r.s} kind="equity" fallback={{ price: r.price, asOf: null }} prefix="$" digits={num(r.price) && r.price! < 1 ? 4 : 2} staleAge={false} />
               </td>
               <td className={`py-1.5 pr-3 tabular-nums ${toneOfText(signed(r.chg), "")}`}>{signed(r.chg)}</td>
-              <td className="py-1.5 pr-3 tabular-nums">{signed(r.gap)}</td>
-              <td className="py-1.5 pr-3 tabular-nums">{times(r.rvol)}{r.rvolBasis === "stored" ? <span className="text-muted" title="From the stored listing volumes, not a chart"> s</span> : null}</td>
+              <td className="py-1.5 pr-3 tabular-nums">{r.gap == null && !r.charted ? <span className="text-xs text-muted" title="Not on this session's chart shortlist: the gap is read from the chart.">not charted</span> : signed(r.gap)}</td>
+              <td className="py-1.5 pr-3 tabular-nums">{r.rvol == null && !r.charted ? <span className="text-xs text-muted" title="Not on this session's chart shortlist, and no stored listing volume to compare.">not charted</span> : times(r.rvol)}{r.rvolBasis === "stored" ? <span className="text-muted" title="From the stored listing volumes, not a chart"> s</span> : null}</td>
               <td className="py-1.5 pr-3">
                 <PartsPill r={r} />
                 <div className="mt-0.5 flex flex-wrap gap-1">
@@ -372,7 +372,7 @@ function Method({ board }: { board: Board | null }) {
         <b>Universe.</b> The site's US common stocks worth $100 million or more at any price, with its $1 billion list. A stock is eligible on a session when its last sale is ${BOARD.minPrice} or more and last sale times volume is ${(BOARD.minDollarVolume / 1e6).toFixed(0)} million or more. The day's last sale, change and volume come from the listing master (every US listing, Nasdaq Trader) and the nightly Yahoo scans: the regular-session close and the volume on every exchange, built once after each close. Nasdaq's own screener stopped answering this site on 2026-12-08 and is no longer asked; market value and sector are the site's stored lists'. Bands: {BANDS.map((b) => BAND_WORDS[b]).join(", ")}.
       </p>
       <p>
-        <b>Shortlist.</b> In each band the {BOARD.perBand} stocks with the most ingredients visible without a chart (days to cover, Reg SHO, earnings, options top fifth, stored relative volume, a 5% day) get a two-year daily chart from Yahoo. Other stocks show only what the listing and the stored feeds give; their gap, 52-week high and chart setups show "{dash}".
+        <b>Shortlist.</b> In each band the {BOARD.perBand} stocks with the most ingredients visible without a chart (days to cover, Reg SHO, earnings, options top fifth, stored relative volume, a 5% day) get a two-year daily chart from Yahoo. Other stocks show only what the listing and the stored feeds give; their gap and volume say "not charted", and their 52-week high and chart setups show "{dash}".
       </p>
       <p>
         <b>Parts.</b> From the chart, the radar's own lines: fuel is {L.daysToCover} or more days to cover, a short share of {Math.round(L.shortShare * 100)}% or more, or a chart setup forming; spark is a breakout from one in the last five sessions or a close within {Math.round((1 - L.nearHigh) * 100)}% of the 52-week high; confirmation is volume {L.rvol}x or more its 50-session average or more buying days than selling. Relative strength is not ranked on this board. Added on this board: on the Reg SHO threshold list (fuel); an earnings report from the session before to {BOARD.earningsAhead} sessions after (spark); an open {Math.round(BOARD.gap * 100)}% or more above the previous close, or options calls-heavy in the top fifth (confirmation). "Ingredients lined up" sorts by how many of the three parts are present.

@@ -208,7 +208,9 @@ const FINAL = () => {
     // A header cell spanning two columns names both (Explosive's "Stock" over the star and the name).
     const headers = headRow ? [...headRow.cells].flatMap((c) => Array.from({ length: Math.max(1, c.colSpan || 1) }, () => clean(c.innerText))) : [];
     // A cell drawn as a picture (a range bar, a sparkline) has a value though it has no text.
-    const cellText = (c) => clean(c.innerText) || (c.querySelector("svg, canvas, img, [role='img'], meter, progress") ? "[picture]" : "");
+    // A drawn figure counts as filled: an image, a meter, or a sized aria-hidden drawing (Cheap's −30% to +30% bar).
+    const drawn = (c) => !!c.querySelector("svg, canvas, img, [role='img'], [role='meter'], [role='progressbar'], meter, progress") || [...c.querySelectorAll("[aria-hidden='true']")].some((e) => { const r = e.getBoundingClientRect(); return r.width >= 8 && r.height >= 2; });
+    const cellText = (c) => clean(c.innerText) || (drawn(c) ? "[picture]" : "");
     const rows = [];
     for (const body of t.tBodies) {
       for (const r of body.rows) {
