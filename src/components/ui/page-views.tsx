@@ -16,8 +16,9 @@ import { sectionSlug } from "@/lib/palette";
  *     <ViewBar />                        the sticky sub-tab bar (a direct child of the page's tall column)
  *     <View k="events">…</View>          a section; shown when its sub-tab (or Everything) is open
  *
- * Every View stays mounted (its reads run, its figures stay current, the search finds its headings); only the open
- * one is displayed. The open sub-tab lives in the address (?v=events), is remembered per tab in this browser, and
+ * A View mounts the first time its sub-tab (or Everything) opens and then stays mounted, hidden while another is open
+ * (ux1: page weight; the search reads the generated site map, and a search or link naming something inside a part not
+ * yet mounted mounts it). The open sub-tab lives in the address (?v=events), is remembered per tab in this browser, and
  * switches with the keys 1 to 9 (0 opens Everything). An old #anchor or a search hit inside a closed sub-tab opens it
  * first. The tabs and their sub-tabs are listed in src/lib/page-views.ts.
  */
@@ -196,6 +197,8 @@ export function PageViewsProvider({ tab, children, onChange }: { tab: Tab; child
       const main = document.getElementById("main");
       if (++tries > 40 || !main || main.dataset.tab !== tab) return window.clearInterval(timer);
       if (document.getElementById(hash)) return window.clearInterval(timer);
+      // ux1: sub-tabs mount on first open, so a heading in one not opened yet is not drawn: ask them to mount.
+      if (tries === 3) window.dispatchEvent(new CustomEvent(WANT_EVENT, { detail: hash }));
       for (const h of main.querySelectorAll<HTMLElement>("h2")) {
         const slug = sectionSlug((h.textContent ?? "").replace(/\s+/g, " ").trim());
         if (slug !== want && slug !== hash.slice(4)) continue;
@@ -339,7 +342,7 @@ export function ViewBar({ className = "", counts }: { className?: string; /** A 
 }
 
 /**
- * One section of a page: displayed when its sub-tab or Everything is open, mounted always. `k` may name several
+ * One section of a page: displayed when its sub-tab or Everything is open, mounted on first show (ux1). `k` may name several
  * sub-tabs ("events opportunities") for a part that belongs on more than one. Outside a page with sub-tabs it is a
  * plain block.
  */
@@ -355,12 +358,18 @@ export function DefaultIsEmpty({ tab: of, empty }: { /** The page saying it: a p
   return null;
 }
 
-export function View({ k, children, className = "", lazy = false, defer = false }: {
+export function View({ k, children, className = "", defer = false, eager = false }: {
   k: string;
   children: ReactNode;
   className?: string;
-  /** Mount only once first shown (a heavy part nobody may open). */
+  /**
+   * Mount only once first shown. ux1 (2026-12-14, live check: Model's every sub-tab carried 86,889 words, Exploder's
+   * 18,000-36,000 on a 2,000 px page): every View now mounts the first time its sub-tab (or Everything) opens and stays
+   * mounted after, so switching back is instant. The prop stays for the pages that set it; `eager` opts out.
+   */
   lazy?: boolean;
+  /** Mount at once even while another sub-tab is open (a part whose effects the page needs before it is opened). */
+  eager?: boolean;
   /**
    * bets4: lazy, and on Everything drawn as a one-line "Show …" button until the reader opens it (or a search or link
    * asks for something inside it), so the long view's first render stays light. Its own sub-tab draws it at once.
@@ -376,7 +385,7 @@ export function View({ k, children, className = "", lazy = false, defer = false 
   const held = deferred && onAll && !opened.has(keys[0]);
   const seen = useRef(shown && !held);
   if (shown && !held) seen.current = true;
-  const isLazy = lazy || deferred;
+  const isLazy = !eager || deferred;
   // A search or an old link that names something inside a part not yet mounted mounts it.
   const [, force] = useState(0);
   useEffect(() => {

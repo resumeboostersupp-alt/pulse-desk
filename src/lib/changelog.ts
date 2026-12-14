@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Every market page says BUY or NOT A BUY at the top, and pages with sub-tabs open faster",
+    changes: [
+      { kind: "feature", text: "Stock, fund, coin, futures and currency pages: the header now shows the verdict beside the price (BUY, with strong or weak, or NOT A BUY with its one short reason) and the finer reading, the same ones the Signal card gives. \"why\" jumps to the card." },
+      { kind: "fix", text: "Pages with sub-tabs build only the sub-tab you open (and keep it once built), instead of building every sub-tab hidden. How the model works' sub-tabs each carried about 87,000 words of hidden pages; Explosive's 18,000 to 36,000." },
+      { kind: "fix", text: "Everything on How the model works, Under $10, Track record, NFL, Screener, What passed a test, What to buy and bet on, Weather bets, Other sports and Commodities shows the default part in full and the others as one-line \"Show …\" rows, opened in place, so the long view loads at a phone's pace. A search or a link to something inside one opens it." },
+      { kind: "fix", text: "A link to a place inside a sub-tab that is not open (a record badge, a test link) now opens that sub-tab and lands on it, instead of doing nothing." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "News and sentiment: a daily news score with its three driving headlines, and three more official news sources",
     changes: [
       { kind: "feature", text: "News and sentiment, on every stock, coin, futures and currency page and in the Commodities cards: a news score stored once a day before the New York open: the 7-day level, its change over 24 hours, how today's stories compare with the asset's own usual, and the three headlines that moved it most, with links. It is marked untested and changes no signal." },

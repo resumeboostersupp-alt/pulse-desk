@@ -35,7 +35,7 @@ import { TodayDigest } from "@/components/today-digest";
 import { HistoryTodayLines } from "@/components/history-today";
 import { WhatChangedToday } from "@/components/what-changed";
 import { useServerFn } from "@tanstack/react-start";
-import { SignalCard } from "@/components/signal-card";
+import { HeaderVerdict, SignalCard } from "@/components/signal-card";
 import { BuysOnlyToggle, SignalCellView, SignalsToday, buysOnly, bySignal, useSignalCells } from "@/components/signals-today";
 import { sharedLane } from "@/lib/fast-lane";
 import { cryptoArrival } from "@/lib/asset-notes";
@@ -549,6 +549,22 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
+  }, []);
+  // ux1: a plain "#id" link whose target sits in a sub-tab not open (or not mounted yet: sub-tabs mount on first open)
+  // opens that sub-tab and lands on it, instead of doing nothing.
+  useEffect(() => {
+    const click = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const a = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href^='#']") : null;
+      const id = a ? decodeURIComponent(a.getAttribute("href")!.slice(1)) : "";
+      if (!id || id === "main") return;
+      const el = document.getElementById(id);
+      if (el && !el.closest("[data-view][hidden]")) return;
+      event.preventDefault();
+      jumpToId(id);
+    };
+    document.addEventListener("click", click);
+    return () => document.removeEventListener("click", click);
   }, []);
   const [setups, setSetups] = useState<Setup[] | null>(null);
   // Stocks round 5: the Screener, Chart patterns and Top-ranked pages show this browser's last copy at once (marked
@@ -2235,6 +2251,15 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                                   I hold this
                                 </button>
                               )}
+                            </div>
+                            {/* ux1: the verdict in the header, the same reading the Signal card below gives (shared read). */}
+                            <div className="mt-1.5">
+                              <HeaderVerdict
+                                kind={selected.kind}
+                                id={selected.id}
+                                chartBars={seriesHere?.bars ?? (seriesError && !loadingSeries ? [] : null)}
+                                chartSource={seriesHere?.onlySource ? `this page's daily chart (${seriesHere.onlySource})` : selected.kind === "crypto" ? "this page's daily chart (the coin's exchange candles or Yahoo Finance)" : "this page's daily chart (Yahoo Finance)"}
+                              />
                             </div>
                           </div>
                           <TickerPrice market={selected} fallback={{ price: headPrice, asOf: headPrint?.asOf ?? null }} change={headPrice != null ? headChange : null} lastClose={seriesHere?.bars.at(-1)?.c ?? null} />
