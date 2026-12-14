@@ -243,3 +243,34 @@ test("smalldeals-2 backfill: a year of the stored filing lists, agreements first
   await R.runSmallDeals(sql, LATER(), { contact: true, now: NOW, text, submissions: async () => null, facts: async () => null });
   assert.ok(!log.slice(again).some((u) => u.includes("00020")), "nothing checked is read twice");
 });
+
+test("smalldeals-3 job route: inside the write window only; one reader at a time; every other half hour once the backfill is done; a refusal said plainly", async () => {
+  await sql`delete from kv where key in ('sec-refusal', 'smalldeals-state', 'smalldeals-lease')`;
+  await kv("smalldeals-state", { next: "2026-12-14", queue: [] });
+  const never = async () => assert.fail("asked the SEC");
+  const outside = await R.runSmallDealsJob(sql, Date.parse("2026-12-15T05:15:00Z"), { contact: true, text: never, submissions: never });
+  assert.deepEqual([outside.ran, outside.ok], [false, true]);
+  assert.match(outside.note, /outside the database's write window/);
+  // Another reader holds the lease: the job asks nothing.
+  const inside = Date.parse("2026-12-15T05:02:00Z");
+  await sql`insert into kv (key, value, at) values ('smalldeals-lease', ${JSON.stringify({ until: inside + 60_000 })}::jsonb, now()) on conflict (key) do update set value = excluded.value`;
+  const held = await R.runSmallDealsJob(sql, inside, { contact: true, text: never, submissions: never });
+  assert.match(held.note, /another small-deals read is running/);
+  await sql`delete from kv where key = 'smalldeals-lease'`;
+  const run = await R.runSmallDealsJob(sql, inside, { contact: true, text: async (u: string) => (u.endsWith("index.json") ? LISTING(["20261211"]) : null), submissions: async () => null, facts: async () => null });
+  assert.equal(run.ran, true);
+  assert.ok(run.summary.checked >= 1 && run.summary.since === "2025-12-15");
+  assert.equal(run.summary.backfillDone, true, "nothing left in the year for the stored band: done");
+  // Done: the next half hour (an odd one) is skipped, the one after runs.
+  const odd = Date.parse("2026-12-15T05:32:00Z");
+  assert.equal(Math.floor(odd / 1_800_000) % 2, 1);
+  assert.match((await R.runSmallDealsJob(sql, odd, { contact: true, text: never, submissions: never })).note, /every other half hour/);
+  // A refusal: ok false, refused true, the pause's end given.
+  await kv("smalldeals-state", { next: "2026-12-14", queue: [] });
+  const { SecRefused } = await import("../outside/sec-facts.ts");
+  const bad = await R.runSmallDealsJob(sql, Date.parse("2026-12-15T06:02:00Z"), { contact: true, text: async () => { throw new SecRefused(403); }, submissions: async () => null, facts: async () => null });
+  assert.deepEqual([bad.ok, bad.summary.refused], [false, true]);
+  assert.match(bad.note, /every SEC reader paused for a day/);
+  assert.ok(bad.summary.pauseLifts);
+  await sql`delete from kv where key in ('sec-refusal', 'smalldeals-lease')`;
+});
