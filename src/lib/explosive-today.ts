@@ -550,14 +550,14 @@ export function countsLine(c: ReturnType<typeof todayCounts>): string {
  */
 export function historyRangeLine(a: {
   topTenth: { meanP: number; rate: number; n: number } | null;
-  top10: { rate: number; dates: number } | null;
+  top10: { rate: number | null; dates: number } | null;
   range: (k: number, n: number) => { lo: number; hi: number } | null;
 }): string | null {
   const bits: string[] = [];
   if (a.topTenth && fin(a.topTenth.meanP) && fin(a.topTenth.rate)) {
     bits.push(`On held-out past data, the top tenth of chances averaged ${Math.round(a.topTenth.meanP * 100)} in 100 and ${Math.round(a.topTenth.rate * 100)} in 100 of them moved 25% (${a.topTenth.n.toLocaleString("en-US")} stock-days); chances far above that average are rarer and were not checked on their own`);
   }
-  if (a.top10 && fin(a.top10.rate) && a.top10.dates > 0) {
+  if (a.top10 && a.top10.rate != null && fin(a.top10.rate) && a.top10.dates > 0) {
     const n = a.top10.dates * 10;
     const r = a.range(Math.round(a.top10.rate * n), n);
     bits.push(`the 10 highest a day moved 25% about ${Math.round(a.top10.rate * 100)} in 100 times${r ? ` (95% range ${Math.round(r.lo * 100)} to ${Math.round(r.hi * 100)}, from ${n} picks on ${a.top10.dates} days; picks on one day move together, so the true range is wider)` : ""}`);
