@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-14",
+    title: "Infrastructure: a System section, who asks each outside source, and a weekly encrypted backup",
+    changes: [
+      { kind: "feature", text: "Sources, Data status: a new System section lists the database's size and health from the daily check, the busiest outside sources with the part of the site that asked them (a page, the collector or a scheduled job), any request allowance past its watch line, Marketstack's pace and the every-stock step." },
+      { kind: "data", text: "Every request the site makes to an outside source is now also counted under the part of the site that made it, so a source asked far more than expected (Yahoo was asked about 168,000 times in one day) can be traced to its caller." },
+      { kind: "fix", text: "Currencies: a row with no daily closes says \"no daily history at the source\" where the source has none for that currency, instead of suggesting the site has simply not stored it yet." },
+      { kind: "data", text: "A weekly export of the records nothing else can rebuild (the forward records of every registered test and the prediction-market history) is prepared, kept only encrypted; it starts once the owner sets its passphrase." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Second check of the buy signals: the Under $10 lists against stocks of the same volatility",
     changes: [
       { kind: "model", text: "Under $10: both lists were tested against cheap stocks of the same recent volatility on the same day, from the next open after costs (2026-12-14-m7-cheap-arms-vol-matched, written down before the run). The momentum list still rose 30% more often than its volatility peers, by 2.2 points rather than about 7, but it also fell 30% more often, and its return after costs beat them in the earlier half of history only (+1.4 points per 20 sessions, then +0.6). The breakout list's extra rises did not hold in the earlier half, and it fell 30% more often by 3.1 points. Neither is a rise signal. Each list now shows this line." },
