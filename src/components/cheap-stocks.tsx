@@ -12,6 +12,8 @@ import { CHEAP_RULE, ARMS, type ArmId } from "@/lib/cheap-screen";
 import type { ArmTally, BaseTally } from "@/lib/cheap-forward";
 import type { CheapArmResult, CheapStocksResults } from "@/lib/cheap-stocks-results";
 import { Pill } from "@/components/ui/pill";
+import { TestLink } from "@/components/ui/site-link";
+import { m6NextOpenResults as NEXT_OPEN } from "@/lib/m6-next-open-results";
 import { CheapGrowthLists, useCheapGrowth } from "@/components/cheap-growth";
 import { Fold } from "@/components/ui/fold";
 import { readSavedUnder10, savedLabel } from "@/lib/saved-under-10";
@@ -220,6 +222,16 @@ function ArmBlock({ id, label, blurb, rows, live, day, history, forward, base, c
             Earlier half {pc(h.first.rate)} against {pc(h.first.baseRate)}, later half {pc(h.second.rate)} against {pc(h.second.baseRate)}.
           </p>
         )}
+        {(() => {
+          // models6 audit F5: the same flags measured from the next open (the first price a reader can get), with costs by price band.
+          const n = NEXT_OPEN.oneX.arms.find((a) => a.id === id);
+          if (!n) return null;
+          return (
+            <p className="text-xs text-muted">
+              Measured from the next open, the first price you could get (<TestLink id={NEXT_OPEN.registerId}>re-test</TestLink>): {n.verdict === "PASS ON HISTORY" ? "still more jumps" : "no edge"}, {pc(n.summary.flagged.jumpRate)} rose 30% against {pc(NEXT_OPEN.oneX.base.whole.jumpRate)} ({n.summary.flagged.n.toLocaleString("en-US")} flags); average 20-session return after a cost by price (2% under $5, 1% to $10) {pc(n.summary.flagged.avg)} against {pc(NEXT_OPEN.oneX.base.whole.avg)}. Today&apos;s listings only, so both are flattered.
+            </p>
+          );
+        })()}
         {forward && base ? (
           forward.graded ? (
             <RecordLine label="Forward record" n={forward.graded} jump={forward.jumpRate} drop={forward.dropRate} baseJump={base.jumpRate} baseDrop={base.dropRate} />

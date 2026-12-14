@@ -10,8 +10,5 @@ N="node --max-old-space-size=6144 --experimental-strip-types"
 git rev-parse HEAD > "$OUT/commit.txt"
 
 # Done (kept in src/lib/bb-squeeze-results.ts): the two Bollinger squeeze scorers, run 49216619720.
-# The squeeze tests' mustAlsoReport items (reported, never judged; the run above stopped before this step).
-BB_CACHE="$CACHE" $N scripts/models6-bb-report.mjs "$OUT/bb-squeeze-report.json" 2>&1 | tee "$OUT/bb-squeeze-report.log"
-
-# 2026-12-14-m6-next-open-rescore (models6 audit F5): the Under $10 arms measured from the next open. Run once.
-M6_CACHE="$CACHE" $N scripts/backtest-m6-next-open.mjs "$OUT/m6-next-open-results.json" 2>&1 | tee "$OUT/m6-next-open.log"
+# Done (kept in src/lib/bb-squeeze-results.ts): the squeeze tests' report-only items, run 49217371269.
+# Done (kept in src/lib/m6-next-open-results.ts): 2026-12-14-m6-next-open-rescore, run 49217371269.
