@@ -8,7 +8,13 @@ import { companyEntity, coinEntity } from "../sentiment-core/index.ts";
 import { targetText } from "./target.ts";
 import { LEX_GRID, lexiconStance } from "./lexicon.ts";
 import { newsroomNewsRows } from "./newsroom-rows.ts";
-import { mcnemar, passes, score } from "../../../scripts/media6-eval.mjs";
+// Loaded by a computed path so the type check does not walk the plain-JavaScript run script.
+const EVAL = new URL("../../../scripts/media6-eval.mjs", import.meta.url).href;
+const { mcnemar, passes, score } = (await import(EVAL)) as {
+  mcnemar: (truth: string[], a: string[], b: string[]) => { aOnly: number; bOnly: number; p: number };
+  passes: (chosen: { n: number; macroF1: number; wrongWay: number }, rules: { macroF1: number; wrongWay: number }) => { verdict: string; why: string };
+  score: (rows: Array<[string, string]>) => { n: number; accuracy: number; macroF1: number; wrongWay: number };
+};
 
 const NV = companyEntity("NVDA", "NVIDIA Corporation");
 const AMD = companyEntity("AMD", "Advanced Micro Devices, Inc.");
