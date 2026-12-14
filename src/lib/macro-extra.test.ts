@@ -131,7 +131,7 @@ test("a failed read shows the kept figures with the time they were read; nothing
   resetMacroExtraForTests();
   const empty = await loadMacroExtra(NOW, { ...fakeDeps({}, memoryStore()), bls: down });
   assert.equal(empty.bls, null);
-  assert.deepEqual(empty.meta.bls, { state: "none", readAt: null, pausedUntil: null, pauseWhy: null });
+  assert.deepEqual(empty.meta.bls, { state: "none", readAt: null, pausedUntil: null, pauseWhy: null, everyMs: 6 * HOUR }, "fresh1: everyMs is the section's own refresh time, for the shared as-of line");
 });
 
 test("a kept answer inside its refresh time is shown without asking the source", async () => {
