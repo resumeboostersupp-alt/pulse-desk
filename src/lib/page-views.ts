@@ -420,10 +420,11 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
     cards: { today: "top", bigmove: "top", bigmoveassets: "assets", board: "board", week: "board", assets: "assets", drivers: "drivers", squeeze: "squeeze", radar: "breakout", research: "research", trials: "research" },
   },
   cheap: {
-    fallback: "growing",
+    fallback: "today",
     views: [
-      { key: "growing", label: "Growing revenue", hint: "Under $10: is the business growing? The growing-revenue list, every company on one line", words: "growing revenue cheap growth list business" },
-      { key: "early", label: "Early revenue", hint: "Early revenue, with cash to get there", words: "early revenue cash runway young company" },
+      { key: "today", label: "Today's 10", hint: "Today's 10 under $10: the strongest 20-day runs by the one Under $10 rule whose pass survives the whole-register correction, with each name's risks and trading cost", words: "today top 10 ten strongest run momentum risks cost default" },
+      // u10explode2: Today's 10 took a number key, so the two growth lists share one sub-tab (nine is the most keys 1-9 open).
+      { key: "growing", label: "Growing revenue", hint: "Under $10: is the business growing? The growing-revenue list and the early-revenue list (cash to get there), every company on one line", words: "growing revenue cheap growth list business early young company cash runway" },
       { key: "news", label: "With good news", hint: "Either of those lists, with good news; the flipped check list; what the experts and the media are saying about every name under $10", words: "good news headlines flipped sentiment experts media disagree coverage" },
       { key: "price", label: "Price flags", hint: "Stocks under $10: which ones tend to jump. Breakout on heavy volume, strongest 20-session run, the business behind today's flags", words: "jump breakout heavy volume strongest run flags price rules" },
       { key: "movers", label: "Most likely to move", hint: "Under $10: most likely to move big", words: "big move ranked" },
@@ -432,7 +433,7 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
       { key: "wide", label: "All stocks under $10", hint: "Every US stock under $10 with its growth card: a wider list than the tested ones, sortable, with CSV", words: "all every stock under 10 wide list table growth card new csv" },
       { key: "more", label: "More readings and trials", hint: "More readings on cheap stocks; late-stage drug trials finishing soon", words: "trials fda readings reg sho delivery failures" },
     ],
-    cards: { sentiment: "news", lists: "growing early news price", bigmove: "movers", drivers: "drivers", squeeze: "squeeze", wide: "wide", sweep: "more", trials: "more" },
+    cards: { today: "today", sentiment: "news", lists: "growing news price", bigmove: "movers", drivers: "drivers", squeeze: "squeeze", wide: "wide", sweep: "more", trials: "more" },
   },
   options: {
     fallback: "unusual",

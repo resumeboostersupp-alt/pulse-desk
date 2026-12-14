@@ -243,6 +243,7 @@ import { loadRecordExtra, type RecordExtra } from "@/lib/record-extra.functions"
 
 // The exploder study is large and only read when its tab opens (audit L15).
 const Under10Wide = lazy(() => import("@/components/under10-wide").then((m) => ({ default: m.Under10Wide })));
+const Under10Today = lazy(() => import("@/components/under10-today").then((m) => ({ default: m.Under10Today })));
 const GrowthCardFor = lazy(() => import("@/components/growth-card").then((m) => ({ default: m.GrowthCardFor })));
 const GrowthCardSummary = lazy(() => import("@/components/growth-card").then((m) => ({ default: m.GrowthCardSummary })));
 const CommodityExposure = lazy(() => import("@/components/commodity-companies").then((m) => ({ default: m.CommodityExposure })));
@@ -1556,6 +1557,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
         </Fold>
       ) },
       // Under $10: the lists themselves are never capped or shortened (owner); the cards under them can be.
+      { tab: "cheap", id: "today", title: "Today's 10", node: <Suspense fallback={<PartLoading name="Today's 10" rows={8} />}><Under10Today onOpen={openBreakout} /></Suspense> },
       { tab: "cheap", id: "lists", title: "Under $10 lists", node: <CheapStocks afterGrowth={<BackdropStrip />} /> },
       { tab: "cheap", id: "bigmove", title: "Under $10: most likely to move big", cap: true, node: <Suspense fallback={<PartLoading name="Under $10: most likely to move big" rows={8} />}><BigMoveList groups={["stocks"]} band="under10" onOpenStock={openBreakout} /></Suspense> },
       { tab: "cheap", id: "drivers", title: "What's pushing these stocks", cap: true, node: <Suspense fallback={<PartLoading name="What's pushing these stocks" />}><DriversBoard list="under10" onOpen={openBreakout} /></Suspense> },

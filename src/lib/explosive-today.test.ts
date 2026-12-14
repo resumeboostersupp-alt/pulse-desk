@@ -229,3 +229,25 @@ test("the plain lines: what the ten are, which way is not known, trust names wha
   assert.ok(readingGrade(`${l.says} ${l.means}`) <= 8.5, String(readingGrade(`${l.says} ${l.means}`)));
   assert.match(plainTally(null), /starts with/);
 });
+
+// u10explode2 stage a: the risk line is never blank, the counts row, the history ranges.
+test("riskState: risks, not read (never blank), or what was looked for", async () => {
+  const { riskState, todayCounts, countsLine, historyRangeLine } = await import("./explosive-today.ts");
+  const { wilsonRange } = await import("./trade-cost.ts");
+  assert.equal(riskState({ risks: ["A", "B"], filingsRead: true }).tone, "risk");
+  const u = riskState({ risks: [], filingsRead: false });
+  assert.equal(u.tone, "unread");
+  assert.match(u.text, /Filings not read yet/);
+  assert.match(riskState({ risks: ["Thin trading: about $400K changes hands a day"], filingsRead: false }).text, /^Thin trading.*Filings not read yet/);
+  assert.match(riskState({ risks: [], filingsRead: true }).text, /None of the risks the site reads is on file/);
+  const c = todayCounts([
+    { price: 3, risks: ["x"], filingsRead: true, dollarVol: 5e6 },
+    { price: 15, risks: [], filingsRead: false, dollarVol: 4e5 },
+  ]);
+  assert.deepEqual(c, { n: 2, under10: 1, withRisk: 1, unread: 1, thin: 1 });
+  assert.equal(countsLine(c), "2 names · 1 under $10 · 1 with a risk on file · 1 not yet read for risks · 1 trading under $1M a day");
+  const line = historyRangeLine({ topTenth: { meanP: 0.232562, rate: 0.230049, n: 11315 }, top10: { rate: 0.5657, dates: 35 }, range: wilsonRange })!;
+  assert.match(line, /top tenth of chances averaged 23 in 100 and 23 in 100 of them moved 25% \(11,315 stock-days\)/);
+  assert.match(line, /about 57 in 100 times \(95% range 51 to 62, from 350 picks on 35 days; picks on one day move together, so the true range is wider\)/);
+  assert.equal(historyRangeLine({ topTenth: null, top10: null, range: wilsonRange }), null);
+});
