@@ -338,6 +338,21 @@ export function allows(entry, finding) {
  * text, emptyStates [text], missingSections [text], textLength, firstContentMs }.
  * Hard findings fail the run unless an active allowlist entry excuses them; soft ones are listed, never fail it.
  */
+/**
+ * The page-against-store comparison's findings (fresh1, figure-check.ts): a mismatch beyond rounding is hard; a figure
+ * the endpoint could not read, or the endpoint not answering, is soft (the map or the deploy needs a look).
+ */
+export function figureFindings(figures) {
+  if (!figures) return [];
+  const out = [];
+  if (figures.error) out.push({ hard: false, text: `the stored figures could not be compared: ${figures.error}` });
+  for (const c of figures.checked ?? []) {
+    if (c.state === "mismatch") out.push({ hard: true, text: `"${c.text}" (${c.ref}) does not match the stored value: ${c.why}` });
+    else if (c.state === "unread") out.push({ hard: false, text: `${c.ref}: ${c.why}` });
+  }
+  return out;
+}
+
 export function judgeLoad(rec) {
   const where = `${rec.target}@${rec.viewport}`;
   const hard = [];
@@ -371,6 +386,8 @@ export function judgeLoad(rec) {
   if (rec.firstContentMs == null && !rec.navError) add(soft, "slow", "no first content seen");
   else if (rec.firstContentMs > SLOW_FIRST_CONTENT_MS) add(soft, "slow", `first content after ${(rec.firstContentMs / 1000).toFixed(1)} s`);
   for (const t of budgetFindings(rec)) add(soft, "budget", t);
+  // fresh1: figures drawn from stored lists against the stored value at the same moment.
+  for (const f of figureFindings(rec.figures)) add(f.hard ? hard : soft, "figure", f.text);
   return { hard, soft };
 }
 

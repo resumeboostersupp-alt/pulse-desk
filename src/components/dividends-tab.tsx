@@ -73,12 +73,15 @@ function useRowLive(symbol: string) {
   return { ref, price: q?.price ?? null };
 }
 
+/** The live check's marks (figure-check.ts): only while the cell shows the stored value. */
+const figAttrs = (live: boolean, path: string, scale?: number) => (live ? {} : { "data-fig": `dividends-view|${path}`, ...(scale ? { "data-fig-scale": String(scale) } : {}) });
+
 function LivePrice({ r }: { r: DivRow }) {
   const { ref, price } = useRowLive(r.s);
   const y = liveYields(r, price);
   const tick = useTickFlash(y.live ? y.price : null);
   return (
-    <span ref={ref} title={y.live ? "Live price (stream)" : `Stored close, ${r.pDay}`} className={tick === "up" ? "rounded bg-up/20 text-up" : tick === "down" ? "rounded bg-down/20 text-down" : "transition-colors duration-700"}>
+    <span ref={ref} {...figAttrs(y.live, `rows[s=${r.s}].p`)} title={y.live ? "Live price (stream)" : `Stored close, ${r.pDay}`} className={tick === "up" ? "rounded bg-up/20 text-up" : tick === "down" ? "rounded bg-down/20 text-down" : "transition-colors duration-700"}>
       {money(y.price)}
     </span>
   );
@@ -88,7 +91,7 @@ function LiveYield({ r, which, className = "" }: { r: DivRow; which: "yT" | "yF"
   const { ref, price } = useRowLive(r.s);
   const y = liveYields(r, price);
   return (
-    <span ref={ref} className={className} title={y.live ? "At the live price" : `At the ${r.pDay} close`}>
+    <span ref={ref} {...(which === "yR" ? {} : figAttrs(y.live, `rows[s=${r.s}].${which}`, 100))} className={className} title={y.live ? "At the live price" : `At the ${r.pDay} close`}>
       {lvl(y[which], 2)}
     </span>
   );
