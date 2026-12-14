@@ -400,6 +400,11 @@ export function sportVerdict(sport: DfsSport, slates: readonly GradedSlate[]): S
   };
 }
 
+/** tabs7: recent form, the last-5 average minus the season average, in fantasy points (one decimal); null without both. */
+export function formGap(l5: number | null | undefined, szn: number | null | undefined): number | null {
+  if (l5 == null || szn == null || !Number.isFinite(l5) || !Number.isFinite(szn)) return null;
+  return Math.round((l5 - szn) * 10) / 10;
+}
 /** Points per $1,000 of salary; null when either is missing. */
 export const perThousand = (points: number | null | undefined, salary: number | null | undefined): number | null =>
   points != null && salary != null && Number.isFinite(points) && salary > 0 ? Math.round((points / salary) * 1000 * 100) / 100 : null;

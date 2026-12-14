@@ -59,3 +59,14 @@ Changed. Order and highlight follow the gap as shown (byShownGap, widestShownGap
 breaks a tie). New filter: "Every name / Gaps of 5 points or more / Gaps of 10 points or more", with "N of M names shown"
 and a plain line when none qualifies (gapsAtLeast). Tests: 2.
 Live check: 4 empty cells of 732 (politics/all, politics/record); phone height ambers (37,954 px on politics/all).
+
+## Sports
+
+Found (live check sports/all and sports/fantasy, 48 of 500 cells empty): 47 are the daily-fantasy tables' Injury cells,
+blank for a player with no injury listed (NHL 23 of 25, NBA 24 of 25); 1 is a Season avg "–" for a player with no season
+figure in DFF's answer. The other "empty" cells the check counts are the NHL exchange-favourite record tables inside a
+closed fold (their text is hidden until the fold opens; not blank on screen). Budget: 21,000-23,600 words in the first
+render on every sports view (15,000); first content 2.6-2.9 s on three loads (2.5 s).
+Changed. Injury reads "none listed" (muted) for a player with none; Season avg "–" has a title saying why. New column
+"Last 5 vs season" = average of the last 5 games minus the season average (formGap, dfs.ts; one decimal, coloured by
+sign) and a sort "Last 5 over season (hottest first)". Tests: 1 (formula, column, sort, injury words).

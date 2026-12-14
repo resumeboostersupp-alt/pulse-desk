@@ -172,3 +172,17 @@ test("politics: the 'gaps of 5 points or more' filter keeps a pair's names at or
   const src = readFileSync(new URL("../components/desk.tsx", import.meta.url), "utf8");
   assert.match(src, /gapsAtLeast\(data\.matches, minGap\)/);
 });
+
+// ---------------------------------------------------------------- Sports (daily fantasy salaries)
+test("sports: last 5 against the season is the last-5 average minus the season average, in fantasy points", async () => {
+  const { formGap } = await import("./dfs.ts");
+  assert.equal(formGap(21.4, 15.3), 6.1);
+  assert.equal(formGap(12, 15.5), -3.5);
+  assert.equal(formGap(null, 15), null);
+  assert.equal(formGap(10, null), null);
+  const src = readFileSync(new URL("../components/dfs-salaries.tsx", import.meta.url), "utf8");
+  assert.match(src, /Last 5 vs season/);
+  assert.match(src, /value="form"/);
+  // A healthy player's injury cell says so instead of standing blank.
+  assert.match(src, /none listed/);
+});

@@ -3,14 +3,14 @@ import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
 import { ReadAt } from "@/components/ui/read-at";
 import { loadDfsSalaries, type DfsPlayerView, type DfsSlateView, type DfsView } from "@/lib/dfs.functions";
-import { DFS_MIN_SLATES, DFF_PUBLIC_ROWS, GRADED_SPORTS, SITE_NAME, SPORT_NAME, perThousand, positionsOf, type DfsSite, type DfsSport } from "@/lib/dfs";
+import { DFS_MIN_SLATES, DFF_PUBLIC_ROWS, GRADED_SPORTS, SITE_NAME, SPORT_NAME, formGap, perThousand, positionsOf, type DfsSite, type DfsSport } from "@/lib/dfs";
 
 const money = (x: number | null) => (x == null ? "–" : `$${x.toLocaleString("en-US")}`);
 const pts = (x: number | null, d = 1) => (x == null || !Number.isFinite(x) ? "–" : x.toFixed(d));
 const dayText = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" });
 const timeText = (iso: string) => new Date(iso).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" });
 
-type SortKey = "proj" | "salary" | "value";
+type SortKey = "proj" | "salary" | "value" | "form";
 
 /** How far to trust DFF's projection, in plain words, from the forward test's own standing. */
 function trustLine(view: DfsView, sport: DfsSport): string {
@@ -46,7 +46,7 @@ function SlateCard({ slate, view }: { slate: DfsSlateView; view: DfsView }) {
   const positions = useMemo(() => positionsOf(slate.sport, slate.players), [slate]);
   const shown = useMemo(() => {
     const list = slate.players.filter((p) => pos === "ALL" || p.pos === pos);
-    const key = (p: DfsPlayerView) => (sort === "salary" ? p.salary : sort === "value" ? perThousand(p.proj, p.salary) : p.proj) ?? -Infinity;
+    const key = (p: DfsPlayerView) => (sort === "salary" ? p.salary : sort === "value" ? perThousand(p.proj, p.salary) : sort === "form" ? formGap(p.l5, p.szn) : p.proj) ?? -Infinity;
     return [...list].sort((a, b) => key(b) - key(a));
   }, [slate, pos, sort]);
   const has = {
@@ -94,6 +94,7 @@ function SlateCard({ slate, view }: { slate: DfsSlateView; view: DfsView }) {
             <option value="proj">DFF projection</option>
             <option value="salary">Salary</option>
             <option value="value">Points per $1,000</option>
+            {has.l5 && has.szn && <option value="form">Last 5 over season (hottest first)</option>}
           </select>
         </label>
       </div>
@@ -116,6 +117,7 @@ function SlateCard({ slate, view }: { slate: DfsSlateView; view: DfsView }) {
               {has.l5 && <th className="py-1 pr-3 text-right font-medium">Avg last 5</th>}
               {has.l10 && <th className="py-1 pr-3 text-right font-medium">Avg last 10</th>}
               {has.szn && <th className="py-1 pr-3 text-right font-medium">Season avg</th>}
+              {has.l5 && has.szn && <th className="py-1 pr-3 text-right font-medium" title="Average fantasy points over the last 5 games minus the season average, from DFF's figures: a recent-form comparison, not a forecast">Last 5 vs season</th>}
             </tr>
           </thead>
           <tbody>
@@ -127,10 +129,14 @@ function SlateCard({ slate, view }: { slate: DfsSlateView; view: DfsView }) {
                 <td className="py-1.5 pr-3 text-right tabular-nums">{money(p.salary)}</td>
                 <td className="py-1.5 pr-3 text-right tabular-nums">{pts(p.proj)}</td>
                 <td className="py-1.5 pr-3 text-right tabular-nums">{pts(perThousand(p.proj, p.salary), 2)}</td>
-                {has.inj && <td className="py-1.5 pr-3 text-down">{p.inj || ""}</td>}
+                {has.inj && <td className={`py-1.5 pr-3 ${p.inj ? "text-down" : "text-xs text-muted"}`}>{p.inj || "none listed"}</td>}
                 {has.l5 && <td className="py-1.5 pr-3 text-right tabular-nums">{pts(p.l5)}</td>}
                 {has.l10 && <td className="py-1.5 pr-3 text-right tabular-nums">{pts(p.l10)}</td>}
-                {has.szn && <td className="py-1.5 pr-3 text-right tabular-nums">{pts(p.szn)}</td>}
+                {has.szn && <td className="py-1.5 pr-3 text-right tabular-nums" title={p.szn == null ? "No season average in DFF's figures for this player (few or no games this season)" : undefined}>{pts(p.szn)}</td>}
+                {has.l5 && has.szn && (() => {
+                  const f = formGap(p.l5, p.szn);
+                  return <td className={`py-1.5 pr-3 text-right tabular-nums ${f == null || f === 0 ? "" : f > 0 ? "text-up" : "text-down"}`}>{f == null ? "–" : `${f > 0 ? "+" : f < 0 ? "−" : ""}${Math.abs(f).toFixed(1)}`}</td>;
+                })()}
               </tr>
             ))}
           </tbody>
