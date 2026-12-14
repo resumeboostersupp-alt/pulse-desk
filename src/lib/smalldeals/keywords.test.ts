@@ -45,7 +45,7 @@ test("the 12 months are asked newest month first, one phrase at a time, and the 
   assert.equal(tomorrow!.start, "2026-12-01");
 });
 
-const filing = (o: Partial<{ adsh: string; date: string; filer: string; tickers: string[]; cik: string; items: string[] }> = {}) => ({
+const filing = (o: Partial<{ adsh: string; date: string; filer: string; tickers: string[]; cik: string; ciks: string[]; items: string[] }> = {}) => ({
   adsh: "0000000001-26-000001", date: "2026-12-10", filer: "Zeta Example Corp", tickers: [] as string[], cik: "1234", items: [] as string[], url: "", ...o,
 });
 
@@ -58,10 +58,13 @@ test("the band join: by CIK first, then by ticker; a company outside the band is
       filing({ adsh: "a-2", cik: "999", tickers: ["QQRB"] }),
       filing({ adsh: "a-3", cik: "998", tickers: ["BRK-Z"] }),
       filing({ adsh: "a-4", cik: "997", tickers: ["BIGCO"] }),
+      filing({ adsh: "a-5", cik: "555", ciks: ["555", "1234"], filer: "A Holder Fund LP" }),
     ],
     { byCik, symbols },
   );
-  assert.deepEqual(hits.map((h) => [h.adsh, h.symbol, h.joinedBy]), [["a-1", "ZEXA", "cik"], ["a-2", "QQRB", "ticker"], ["a-3", "BRK.Z", "ticker"]]);
+  assert.deepEqual(hits.map((h) => [h.adsh, h.symbol, h.joinedBy]), [["a-1", "ZEXA", "cik"], ["a-2", "QQRB", "ticker"], ["a-3", "BRK.Z", "ticker"], ["a-5", "ZEXA", "cik"]]);
+  // A 13D filed by a holder: the company's CIK on the filing joins it, and the lead keeps the company's CIK.
+  assert.equal(hits[3].cik, "1234");
 });
 
 test("a news item counts when its text holds a phrase and it names a band company by ticker or by its full name", () => {

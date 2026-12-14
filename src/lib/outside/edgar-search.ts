@@ -57,7 +57,7 @@ export function companyIn(title: string): { name: string; ticker: string | null 
   return null;
 }
 
-export type Filing = { adsh: string; date: string; filer: string; tickers: string[]; cik: string; items: string[]; url: string; /** The form as filed ("8-K", "424B5"), when the search gives it. */ form?: string };
+export type Filing = { adsh: string; date: string; filer: string; tickers: string[]; cik: string; items: string[]; url: string; /** The form as filed ("8-K", "424B5"), when the search gives it. */ form?: string; /** Every CIK on the filing (a 13D names the holder and the company). */ ciks?: string[] };
 
 /** The page on www.sec.gov listing a filing's documents. Built, never fetched. */
 export function filingIndexUrl(cik: string, adsh: string): string {
@@ -85,6 +85,7 @@ export function parseEfts(json: unknown): { documents: number; filings: Filing[]
       cik,
       items: Array.isArray(s.items) ? (s.items as unknown[]).filter((x): x is string => typeof x === "string") : [],
       url: filingIndexUrl(cik, s.adsh),
+      ...(s.ciks.length > 1 ? { ciks: (s.ciks as unknown[]).map(String) } : {}),
       ...(typeof s.form === "string" ? { form: s.form } : Array.isArray(s.root_forms) && typeof s.root_forms[0] === "string" ? { form: s.root_forms[0] as string } : {}),
     });
   }

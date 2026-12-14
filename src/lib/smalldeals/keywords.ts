@@ -92,7 +92,7 @@ export function nextQuery(state: KeywordState, now: number): KeywordQuery | null
 
 // ---------------------------------------------------------------- the band join
 
-export type EftsFiling = { adsh: string; date: string; filer: string; tickers: string[]; cik: string; items: string[]; url: string; form?: string };
+export type EftsFiling = { adsh: string; date: string; filer: string; tickers: string[]; cik: string; items: string[]; url: string; form?: string; ciks?: string[] };
 export type BandHit = EftsFiling & { symbol: string; joinedBy: "cik" | "ticker" };
 
 const tickerKey = (s: string) => String(s ?? "").trim().toUpperCase().replace(/[.\/]/g, "-");
@@ -103,10 +103,11 @@ export function joinBand(filings: readonly EftsFiling[], band: { byCik: Readonly
   for (const s of band.symbols) bySymbol.set(tickerKey(s), s);
   const out: BandHit[] = [];
   for (const f of filings) {
-    const c = String(Number(f.cik));
-    const row = band.byCik.get(c);
-    if (row) {
-      out.push({ ...f, symbol: row.symbol, joinedBy: "cik" });
+    // A Schedule 13D carries the holder's CIK and the company's: any of them can be the band company.
+    const c = [f.cik, ...(f.ciks ?? [])].map((x) => String(Number(x))).find((x) => band.byCik.has(x));
+    const row = c ? band.byCik.get(c) : undefined;
+    if (row && c) {
+      out.push({ ...f, cik: c, symbol: row.symbol, joinedBy: "cik" });
       continue;
     }
     const sym = f.tickers.map((t) => bySymbol.get(tickerKey(t))).find(Boolean);
