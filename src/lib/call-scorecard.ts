@@ -113,7 +113,8 @@ export const OVERDUE_GRACE_DAYS = 2;
  * slot "done", per finished event so it is not read twice; nothing grades either). Their past-due rows are not a
  * backlog: the daily health check (health-daily.ts) and this scorecard both read this set.
  */
-export const RECORD_ONLY_KINDS: ReadonlySet<string> = new Set(["props-book-tally", "props-gate-event"]);
+/** dataaudit10 O3: trading halts ("halt") are an event log, not a record that grades. */
+export const RECORD_ONLY_KINDS: ReadonlySet<string> = new Set(["props-book-tally", "props-gate-event", "halt"]);
 /** A record with overdue rows that has graded nothing for this long is "not grading". */
 export const STALLED_DAYS = 3;
 /** A record with nothing written for this long and nothing waiting is "stopped". */
@@ -161,6 +162,7 @@ export const KIND_LINKS: Readonly<Record<string, { pause?: string; steps?: reado
   "explosive-top-day": { steps: ["explosive today"], note: "Graded from the big-move record's own labels once that record is graded (explosive-today.server.ts)." },
   "explosive-spark-day": { steps: ["explosive today"], note: "Graded from the big-move record's own labels once that record is graded (explosive-today.server.ts, register 2026-12-13-explosive-fuel-spark-forward)." },
   "explosive-closes-day": { steps: ["explosive closes"], note: "Graded from stored closes 10 sessions on (explosive-closes.server.ts, register 2026-12-14-explosive-closes-only)." },
+  "learn1-wl-day": { note: "Every rated stock's winners and losers rating, written once a session by its own job (/api/jobs?mode=learn1-ratings) and graded from closes_daily 20 trading days on by /api/jobs?mode=learn1-grade (learn1-ratings.yml, write window), not by the collector; judged once on 2027-06-30 or at 60 graded sessions (register 2026-12-14-learn1-wl-model-forward)." },
   "signals1-day": { note: "Graded from closes_daily 20 trading days on by its own daily job (/api/jobs?mode=signals1-grade, signals1-grade.yml, write window), not by the collector; judged once on 2027-06-30 or at 60 graded sessions (register 2026-12-14-signals1-indicator-rule-forward)." },
   "signals1-assets-day": { note: "The coins' and futures' Signal readings kept once a day by the signals1 grading job; described only at the judgement, never graded, so each row is written closed." },
   "under10-setup-day": { steps: ["under10 setup"], note: "Graded at 20 and at 60 sessions from stored closes (under10-setup.server.ts); fully graded after 60." },
