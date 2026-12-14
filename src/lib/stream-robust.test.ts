@@ -144,7 +144,7 @@ test("a quiet Yahoo socket on a Saturday stays open and reads 'markets closed', 
   const stats = h.client.stats();
   assert.equal(stats.marketsClosed, true);
   const line = streamStatusText(stats, h.at());
-  assert.equal(line.text, "Live: connected, markets closed");
+  assert.equal(line.text, "Live: connected, US stocks closed (weekend) · 3 subscribed");
   assert.deepEqual(line.problems, []);
 });
 
@@ -305,7 +305,7 @@ test("all four feeds down for half an hour, then the network comes back: all fou
   }
   for (const s of ["yahoo", "coinbase", "kraken", "pyth"] as const) assert.equal(h.client.feedState(s), "down", `${s} down`);
   const line = streamStatusText(h.client.stats(), h.at());
-  assert.equal(line.text.startsWith("Live: nothing streaming"), true);
+  assert.equal(line.text.startsWith("Live: no trade in the last minute"), true);
   // The network is back.
   const back = h.at();
   h.client.setOnline(true);
@@ -324,7 +324,7 @@ test("all four feeds down for half an hour, then the network comes back: all fou
   h.last("kraken").push(krakenTick("XMR/USD", h.at()));
   const after = streamStatusText(h.client.stats(), h.at());
   assert.deepEqual(after.problems, []);
-  assert.match(after.text, /^Live: 2 coins streaming/);
+  assert.match(after.text, /^Live: 2 coins traded in the last minute/);
 });
 
 test("a caller that drains every pending timer without moving the clock sees the queue empty (no endless check)", () => {

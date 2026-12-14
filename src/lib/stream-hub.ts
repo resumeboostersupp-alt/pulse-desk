@@ -10,6 +10,8 @@
 //   kraken    wss://ws.kraken.com/v2, ticker channel (coins Coinbase does not list). Public, keyless; each update is
 //             a trade (the default "trades" trigger) and carries its time.
 
+import { newYorkNow } from "./nyse-calendar.ts";
+
 /** "pyth" is the second source behind Yahoo symbols (pyth-feeds.ts); its ticks are delivered under the Yahoo id. */
 export type StreamSource = "yahoo" | "coinbase" | "pyth" | "kraken";
 
@@ -327,7 +329,7 @@ function inText(ms: number): string {
 }
 
 /**
- * The header's status line, e.g. "Live: 12 stocks, 3 coins streaming · last tick 1 s ago". A feed that is down is
+ * The header's status line, e.g. "Live: 12 stocks, 3 coins traded in the last minute · 1,240 subscribed · last tick 1 s ago". A feed that is down is
  * named with when it is tried next and where its prices come from meanwhile: "Yahoo stock stream down, next try in
  * 12 s — 40 of its 300 symbols stream from Pyth meanwhile, the rest fall back to a 15-second poll". "Reconnecting" is
  * said only while a retry is scheduled. Offline, one line says so instead of one per feed. A Yahoo socket that is open
@@ -386,10 +388,22 @@ export function streamStatusText(stats: StreamStats, now: number, extra?: ExtraL
   if (coins) parts.push(`${coins} ${coins === 1 ? "coin" : "coins"}`);
   const viaPyth = stats.feeds.pyth === "up" && stocks > 0 ? " (Yahoo and Pyth)" : "";
   const closed = stats.marketsClosed && stocks === 0;
-  const head = parts.length ? `Live: ${parts.join(", ")} streaming${viaPyth}${closed ? ", stock markets closed" : ""}` : closed ? "Live: connected, markets closed" : "Live: nothing streaming";
+  // Realtime A (2026-12-13): the count is of symbols that traded in the last minute, said so; how many are subscribed
+  // follows ("58 streaming" on a Saturday read as a cap; it was the coins that had traded).
+  const dow = new Date(`${newYorkNow(now).day}T12:00:00Z`).getUTCDay();
+  const shut = dow === 0 || dow === 6 ? "US stocks closed (weekend)" : "stock markets closed";
+  const wanted = stats.wantedStocks + stats.wantedCoins;
+  const head = parts.length
+    ? `Live: ${parts.join(", ")} traded in the last minute${viaPyth}${closed ? `, ${shut}` : ""}`
+    : closed
+      ? `Live: connected, ${dow === 0 || dow === 6 ? shut : "markets closed"}`
+      : wanted
+        ? "Live: no trade in the last minute"
+        : "Live: nothing streaming";
+  const subscribed = wanted ? ` · ${n(wanted)} subscribed` : "";
   const tail = newest != null ? ` · last tick ${agoText(now - newest)}` : "";
   const split = streamSplitText(stats);
-  return { text: head + (split ? ` · ${split}` : "") + tail, problems, ...(notes.length ? { notes } : {}), retryable };
+  return { text: head + subscribed + (split ? ` · ${split}` : "") + tail, problems, ...(notes.length ? { notes } : {}), retryable };
 }
 
 /** How many wanted symbols ride a socket and how many are past the sockets' room, from the client's stats. */

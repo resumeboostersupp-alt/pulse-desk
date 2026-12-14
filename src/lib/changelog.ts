@@ -32,6 +32,15 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-13",
+    title: "A live \"Now\" price beside the stored close on the ranking pages",
+    changes: [
+      { kind: "feature", text: "Swing, What to buy, Picks, Spikes, Squeeze watch, Breakout, Challenge, the Action board and Under $10 All stocks now show the latest streamed trade (\"Now\") beside each stock's stored close while the row is on screen: \"Live · 12s\" while the trade is under a minute old, otherwise the trade's time, and \"Pre-market\", \"After hours\" or \"Overnight\" outside regular hours. With no trade it shows no price, only why (no trade yet, market closed, weekend). Entries, stops and every tested figure still use the stored close in its own column." },
+      { kind: "feature", text: "A starred market that is not on the board now shows its streamed price on Your watchlist instead of a dash." },
+      { kind: "fix", text: "The stream line in the header says what its count means: \"Live: 58 coins traded in the last minute · 1,240 subscribed\", and \"US stocks closed (weekend)\" on Saturdays and Sundays. It used to read \"58 streaming\", which looked like a limit." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Price streams back off from an exchange that refuses them",
     changes: [
       { kind: "fix", text: "When an exchange refuses this browser's price stream (Kraken did, after many quick page loads), the site leaves it alone for a while: a minute, then longer each time, up to half an hour. Reloading the page or opening another tab waits out the same pause instead of asking again. The coins it carries keep their 15-second updates meanwhile, and the stream line says \"Live: coins on 15-second updates, stream paused\" with when it is tried next." },

@@ -49,7 +49,7 @@ export function LiveQuote({ id, kind, fallback, digits, className = "", showAge 
 }
 
 /**
- * The header's stream line: "Live: N stocks, M coins streaming · last tick 1 s ago", plus a warning naming any feed
+ * The header's stream line: "Live: N stocks, M coins traded in the last minute · K subscribed · last tick 1 s ago", plus a warning naming any feed
  * that is down or paused (refused this browser) and saying its prices fall back to the 15-second poll, and a plain note
  * when another tab holds the browser's one Kraken socket. `extra` counts the board's own sockets.
  */

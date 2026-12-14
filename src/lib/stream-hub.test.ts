@@ -91,10 +91,11 @@ test("countLive counts only wanted symbols with fresh trades", () => {
 
 test("status line merges the board's sockets without double counting and names a failed feed", () => {
   const s = stats({ liveIds: { yahoo: ["AAPL", "SPY"], coinbase: ["BTC-USD"] }, newestTickAt: 9_000, wantedStocks: 2, wantedCoins: 1, feeds: { yahoo: "up", coinbase: "up", pyth: "idle" } });
-  assert.deepEqual(streamStatusText(s, 10_000, { stocks: ["SPY", "QQQ"], coins: [], newestTickAt: 8_000 }), { text: "Live: 3 stocks, 1 coin streaming · last tick 1 s ago", problems: [], retryable: false });
+  assert.deepEqual(streamStatusText(s, 10_000, { stocks: ["SPY", "QQQ"], coins: [], newestTickAt: 8_000 }), { text: "Live: 3 stocks, 1 coin traded in the last minute · 3 subscribed · last tick 1 s ago", problems: [], retryable: false });
   const down = stats({ wantedStocks: 3, feeds: { yahoo: "down", coinbase: "idle", pyth: "idle" } });
   const line = streamStatusText(down, 0);
-  assert.equal(line.text, "Live: nothing streaming");
+  assert.equal(line.text, "Live: no trade in the last minute · 3 subscribed");
+  assert.equal(streamStatusText(stats({}), 0).text, "Live: nothing streaming", "nothing asked for");
   assert.deepEqual(line.problems, ["Yahoo stock stream down, reconnecting — stock prices fall back to a 15-second poll"]);
   assert.equal(line.retryable, true);
   assert.match(streamStatusText(stats({ wantedCoins: 1, feeds: { yahoo: "idle", coinbase: "gave up", pyth: "idle" } }), 0).problems[0], /Coinbase coin stream stopped answering/);
@@ -153,7 +154,10 @@ test("a feed that is down says when it is tried next and what streams meanwhile;
   const off = streamStatusText({ ...down, offline: true }, 0);
   assert.deepEqual(off.problems, ["Offline — the price streams reconnect as soon as the network is back; prices shown keep their age"]);
   const quiet = streamStatusText(stats({ wantedStocks: 300, feeds: { yahoo: "up", coinbase: "idle", pyth: "idle" }, marketsClosed: true }), 0);
-  assert.deepEqual(quiet, { text: "Live: connected, markets closed", problems: [], retryable: false });
+  assert.deepEqual(quiet, { text: "Live: connected, markets closed · 300 subscribed", problems: [], retryable: false });
   const weekend = streamStatusText(stats({ wantedStocks: 300, wantedCoins: 5, liveIds: { yahoo: [], coinbase: ["BTC-USD"] }, feeds: { yahoo: "up", coinbase: "up", pyth: "idle" }, marketsClosed: true }), 0);
-  assert.equal(weekend.text, "Live: 1 coin streaming, stock markets closed");
+  assert.equal(weekend.text, "Live: 1 coin traded in the last minute, stock markets closed · 305 subscribed");
+  // On a Saturday in New York the closed clause names the weekend.
+  const sat = Date.parse("2026-12-12T17:00:00Z");
+  assert.equal(streamStatusText({ ...stats({ wantedStocks: 300, wantedCoins: 5, liveIds: { yahoo: [], coinbase: ["BTC-USD"] }, feeds: { yahoo: "up", coinbase: "up", pyth: "idle" }, marketsClosed: true }) }, sat).text, "Live: 1 coin traded in the last minute, US stocks closed (weekend) · 305 subscribed");
 });
