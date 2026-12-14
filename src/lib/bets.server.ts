@@ -1,6 +1,7 @@
 // Pulls every open bet from Kalshi and the most traded from Polymarket, and
 // stores them so the site can search them. Read-only against both exchanges:
 // nothing here can place an order.
+import { playedSql } from "@/lib/game-day";
 import { rungOf, easierOf, type Rung, quoteOf, kalshiFee, kalshiOrderFee, fromKalshi, fromPolymarket, polymarketFeeRate, sureRecord, type Bet, type GradedMark, type SureBand } from "@/lib/bets";
 import type { Sql } from "@/lib/db";
 import { GAP_PAIRS_SQL } from "@/lib/bet-gap-sql";
@@ -1738,7 +1739,9 @@ export async function searchQuestions(sql: Sql, query: BetQuery, opts: { pageSiz
   // A game that has finished but not yet been settled trades heavily at 99 in 100 and would head the most-traded
   // list with nothing left to decide. Those are set aside unless asked for. A rung of a ladder is not judged this way.
   if (!ranked && !query.decided) having.push("not ((exclusive or event_n = 1) and sure is not null and sure >= 0.985)");
-  const order = QUESTION_SORTS[query.sort ?? "volume"] ?? QUESTION_SORTS.volume;
+  // A Kalshi game played on an earlier day (New York) stays open about three days for its result; it goes after every
+  // question still to be decided, whatever the sort (debug2 B3: a finished game led "Every open question"; betsread).
+  const order = `played, ${QUESTION_SORTS[query.sort ?? "volume"] ?? QUESTION_SORTS.volume}`;
   const offset = Math.max(0, Math.min(5000, Math.floor(query.offset ?? 0)));
   const cond = where.map((c) => `(${c})`).join(" and ");
   // One pass over the stored bets gives the page of questions AND how many questions match (the count rides along
@@ -1783,7 +1786,7 @@ export async function searchQuestions(sql: Sql, query: BetQuery, opts: { pageSiz
       from grouped
     ),
     -- Only what the page shows and sorts by goes on to the sort and the window total (each byte here is held per question).
-    kept as (select venue, key, exclusive, outcomes, closes_at, volume_day, volume_all, sure, move, cost from scored${having.length ? ` where ${having.map((c) => `(${c})`).join(" and ")}` : ""})`;
+    kept as (select venue, key, exclusive, outcomes, closes_at, volume_day, volume_all, sure, move, cost, ${playedSql("venue", "key", "closes_at")} as played from scored${having.length ? ` where ${having.map((c) => `(${c})`).join(" and ")}` : ""})`;
   // The title, category and link of each question on the page, as max() over its outcomes under the page's own
   // filters (as the grouping took them before), read on the bets' indexes for these rows alone. The page's filters
   // read the grouping only through f.field, which is the same for every outcome of one question: the question's own

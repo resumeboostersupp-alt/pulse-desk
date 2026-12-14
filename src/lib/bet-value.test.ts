@@ -393,3 +393,27 @@ test("M4: a one-winner question whose stored outcomes are only part of it names 
   assert.equal(fieldCoverage([{ price: 0.5, exclusive: false }]), null);
   assert.equal(fieldCoverage([{ price: 0.6, exclusive: true }, { price: 0.25, exclusive: true }])?.whole, true);
 });
+
+test("betsread: a Kalshi game played on an earlier New York day goes after every event still to be decided (debug2 B3)", () => {
+  // NOW is 3 PM on 8 December in New York: the 7 December game is played, the 8 December one is today.
+  const rows = [
+    bet({ id: "P-A", eventId: "KXNBAGAME-26DEC07LALBOS", event: "Lakers vs Celtics (Dec 7)", outcome: "Lakers", exclusive: true, price: 0.99, volumeDay: 900000, closesAt: "2026-12-10T03:00:00Z" }),
+    bet({ id: "P-B", eventId: "KXNBAGAME-26DEC07LALBOS", event: "Lakers vs Celtics (Dec 7)", outcome: "Celtics", exclusive: true, price: 0.01, volumeDay: 900000, closesAt: "2026-12-10T03:00:00Z" }),
+    bet({ id: "T-A", eventId: "KXNBAGAME-26DEC08NYKMIA", event: "Knicks vs Heat (Dec 8)", outcome: "Knicks", exclusive: true, price: 0.5, volumeDay: 1000, closesAt: "2026-12-11T03:00:00Z" }),
+    bet({ id: "D", eventId: "KXFEDDECISION-26DEC09", event: "Fed decision", outcome: "Hold", volumeDay: 10, closesAt: "2026-12-09T19:00:00Z" }),
+  ];
+  const cards = buildCards(rows, { venue: "kalshi", matched: new Set(), cells: [], rules: [], locks: [], now: NOW });
+  assert.deepEqual(cards.map((c) => c.eventId), ["KXNBAGAME-26DEC08NYKMIA", "KXFEDDECISION-26DEC09", "KXNBAGAME-26DEC07LALBOS"]);
+});
+
+test("betsread: a Polymarket game's side markets keep their kind beside the team (was 'Pelicans, Pelicans, Over')", () => {
+  const p = (id: string, event: string, outcome: string, price: number, volumeDay: number) => bet({ id, venue: "polymarket", eventId: "1477090", event, outcome, other: outcome === "Over" ? "Under" : "Kings", price, volumeDay, feeRate: 0 });
+  const rows = [
+    p("m1", "Pelicans vs. Kings", "Pelicans", 0.635, 500),
+    p("m2", "Pelicans vs. Kings: Spread: Pelicans (-1.5)", "Pelicans", 0.525, 400),
+    p("m3", "Pelicans vs. Kings: O/U 228.5", "Over", 0.515, 300),
+  ];
+  const [card] = buildCards(rows, { venue: "polymarket", matched: new Set(), cells: [], rules: [], locks: [], now: NOW });
+  assert.equal(card.title, "Pelicans vs. Kings");
+  assert.deepEqual(card.outcomes.map((o) => o.label), ["Pelicans", "Pelicans (Spread: Pelicans (-1.5))", "Over (O/U 228.5)"]);
+});
