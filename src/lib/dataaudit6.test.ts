@@ -129,3 +129,28 @@ test("G12: the deal money reader leaves other currencies unread, keeps letter un
   assert.equal(readTerms("Shares were sold at a price of C$0.50 per share.").price, undefined);
   assert.equal(readTerms("Shares were sold at a price of $0.50 per share.").price?.value, 0.5);
 });
+
+test("G13 (E5b, display only): Explosive's 'times its usual daily move' measures the day against the 20 changes before it", async () => {
+  const { forgetTabExtras, loadFuturesExtra } = await import("./tab-extras.server.ts");
+  const { fromExtra, futuresClass } = await import("./explosive-assets.ts");
+  forgetTabExtras();
+  const DAY = 86_400_000;
+  const NOW = Date.parse("2026-12-05T15:00:00Z");
+  // Alternating +1% / -1% for a year, then a +5% day: the 20 changes before it have a spread of about 1% a day.
+  const closes: Array<{ t: number; c: number }> = [];
+  let c = 100;
+  for (let i = 0; i < 300; i++) {
+    c *= i % 2 ? 1.01 : 1 / 1.01;
+    closes.push({ t: NOW - (301 - i) * DAY, c });
+  }
+  closes.push({ t: NOW - DAY, c: c * 1.05 });
+  const out = await loadFuturesExtra({ items: [{ id: "ZZ=F", symbol: "ZZ=F", name: "Test", feed: "ZZ=F" }] }, { now: () => NOW, closes: async () => closes, cot: async () => [], yields: async () => [], vixCsv: async () => "" });
+  const row = out.rows[0];
+  const before = row.vol20Before!;
+  assert.ok(Math.abs(before / Math.sqrt(252) - 0.00995) < 0.0005, `vol before ${before}`);
+  assert.ok(row.vol20! > before, "the spread that holds the +5% day is wider");
+  const [a] = fromExtra([row], (r) => futuresClass(r.group), null);
+  // log(1.05) / 0.00995 = 4.9 usual moves; against the spread that holds the day itself it read about 3.4.
+  assert.ok(Math.abs((a.unusual ?? 0) - Math.log(1.05) / (before / Math.sqrt(252))) < 1e-6, `unusual ${a.unusual}`);
+  assert.ok((a.unusual ?? 0) > 4.5);
+});

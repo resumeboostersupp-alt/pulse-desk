@@ -116,7 +116,9 @@ export function fromExtra(rows: readonly ExtraRow[], cls: ((r: ExtraRow) => Asse
       // A currency on an unfinished day is judged on its last full day (tab-extras.server.ts `closed`).
       const full = r.closed && fin(r.closed.price) ? r.closed : null;
       const ch = full ?? r.changes;
-      const unusual = peg ? null : moveMultiple(ch.d1, full ? (r.closedVol20 ?? r.vol20 ?? null) : (r.vol20 ?? null), c === "currency" ? 260 : 252);
+      // The day's move against the spread of the 20 changes before it (dataaudit6 G13): the spread that includes the day
+      // itself shrinks the multiple of a big move (a 5x day read about 3.4x). Older stored rows fall back as before.
+      const unusual = peg ? null : moveMultiple(ch.d1, full ? (r.closedVol20Before ?? r.closedVol20 ?? r.vol20 ?? null) : (r.vol20Before ?? r.vol20 ?? null), c === "currency" ? 260 : 252);
       return {
         key: `x:${r.id}`,
         cls: c,
