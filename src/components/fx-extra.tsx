@@ -71,8 +71,8 @@ export function FxExtra({ board, onOpen }: { board: Quote[] | null | undefined; 
             }, {
               head: "Realized vol 20d / 60d",
               cell: (r) => (
-                <span className="font-mono text-xs" title={`Annualised spread of the last 20 and 60 daily changes in the close${r.closed && r.closedVol20 != null ? "; the 20-day figure on full days (today's bar is unfinished)" : ""}; how much it has moved, not how much it will`}>
-                  {(() => { const v20 = r.closed && r.closedVol20 != null ? r.closedVol20 : r.vol20; return v20 != null ? `${(v20 * 100).toFixed(1)}%` : "–"; })()} / {r.vol60 != null ? `${(r.vol60 * 100).toFixed(1)}%` : "–"}
+                <span className="font-mono text-xs" title={`Annualised spread of the last 20 and 60 daily changes in the close${r.closed && r.closedVol20 != null ? "; both figures on full days (today's bar is unfinished)" : ""}; how much it has moved, not how much it will`}>
+                  {(() => { const v20 = r.closed && r.closedVol20 != null ? r.closedVol20 : r.vol20; return v20 != null ? `${(v20 * 100).toFixed(1)}%` : "–"; })()} / {(() => { const v60 = r.closed && r.closedVol60 != null ? r.closedVol60 : r.vol60; return v60 != null ? `${(v60 * 100).toFixed(1)}%` : "–"; })()}
                 </span>
               ),
             }]}

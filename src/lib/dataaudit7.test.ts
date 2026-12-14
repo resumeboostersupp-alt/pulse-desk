@@ -175,3 +175,14 @@ test("C1: Economy 'Change on year' for a rate is in points (was a % of a rate, h
   const src = readFileSync(new URL("../components/free-sweep.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(src, /x\.unit === "%" \? "–" : signed\(x\.yoy, 1, "%"\)/);
 });
+
+test("R4: round-5 fixes with no test keep one: D7 (strategic market value says when no price moved it), D8 (fx 20-day vol on full days); B3: the 60-day figure beside it is on full days too", () => {
+  const st = readFileSync(new URL("../components/strategic.tsx", import.meta.url), "utf8");
+  assert.match(st, /", not moved since \(no price now\)"/);
+  const fx = readFileSync(new URL("../components/fx-extra.tsx", import.meta.url), "utf8");
+  assert.match(fx, /r\.closed && r\.closedVol20 != null \? r\.closedVol20 : r\.vol20/);
+  // B3 (found writing R4): the 60-day figure in the same cell still held today's unfinished bar.
+  assert.match(fx, /r\.closed && r\.closedVol60 != null \? r\.closedVol60 : r\.vol60/);
+  const srv = readFileSync(new URL("./tab-extras.server.ts", import.meta.url), "utf8");
+  assert.match(srv, /closedVol60: full \? realizedVol\(full, 60, kind\) : null/);
+});
