@@ -10,7 +10,8 @@ import { CatalystChip, EarningsWindowChip } from "@/components/catalysts";
 import { AfterHoursChip, useAfterHoursMap } from "@/components/after-hours";
 import { useServerFn } from "@tanstack/react-start";
 import { loadAlertsView, loadBoardView, type AlertsView, type BoardLoad, type BoardSignal, type ForwardRecord, type ScoreRow } from "@/lib/board.functions";
-import { BOARD_LINE, MISSING, watchedFirst } from "@/lib/board";
+import { ALERT_KIND_WORDS, BOARD_LINE, MISSING, kindOn, watchedFirst } from "@/lib/board";
+import { KINDS_EVENT, readKinds, setKind } from "@/components/alerts-poller";
 import { edgeLedger } from "@/lib/edge-ledger-results";
 import { EDGE_WORD, edgeForSignal, splitByEdge, type EdgeRow } from "@/lib/edge-ledger";
 import { Panel, PanelHeader } from "@/components/ui/panel";
@@ -190,6 +191,7 @@ export function AlertsSection() {
       </PanelHeader>
       <div className="px-4 py-3 sm:px-5">
         {note && <p className="mb-2 text-sm text-muted">{note}</p>}
+        <BuyFlipSwitch />
         {view === undefined ? (
           <p className="text-sm text-muted">Loading…</p>
         ) : !view || !view.day ? (
@@ -230,6 +232,26 @@ export function AlertsSection() {
         <p className="mt-2">An e-mail digest can be switched on by the site's owner (docs/alerts.md); it is off unless its keys are set.</p>
       </Fold>
     </Panel>
+  );
+}
+
+/** ux2 B3: the opt-in for a notification when a starred stock turns BUY (worked out in this browser, alerts-poller.tsx). */
+function BuyFlipSwitch() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const read = () => {
+      const k = readKinds();
+      setOn(kindOn("buy-flip", k.on, k.off));
+    };
+    read();
+    window.addEventListener(KINDS_EVENT, read);
+    return () => window.removeEventListener(KINDS_EVENT, read);
+  }, []);
+  return (
+    <label className="mb-2 flex min-h-11 items-center gap-2 text-sm" title="About once an hour while a page of the desk is open, up to 20 starred stocks and funds are read; nothing leaves this browser but the reads.">
+      <input type="checkbox" checked={on} onChange={(e) => setKind("buy-flip", e.target.checked)} className="h-5 w-5" />
+      <span>Alert: {ALERT_KIND_WORDS["buy-flip"]}</span>
+    </label>
   );
 }
 

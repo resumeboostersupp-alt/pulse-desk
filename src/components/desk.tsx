@@ -40,7 +40,7 @@ import { BuysOnlyToggle, SignalCellView, SignalsToday, buysOnly, bySignal, useSi
 import { sharedLane } from "@/lib/fast-lane";
 import { cryptoArrival } from "@/lib/asset-notes";
 import { SessionLine } from "@/components/ui/session-line";
-import { Activity, ChevronRight, Clock, Gauge, LayoutGrid, Menu, Newspaper, PanelLeftClose, PanelLeftOpen, Pin, RefreshCw, Search, Star, Sun, Target, Wallet, X } from "lucide-react";
+import { Activity, ChevronRight, Clock, Gauge, Home as HomeIcon, LayoutGrid, Menu, Newspaper, PanelLeftClose, PanelLeftOpen, Pin, RefreshCw, Search, Star, Sun, Target, Wallet, X } from "lucide-react";
 import { AppFooter, GROUP_ICON, HeaderStatus } from "@/components/app-shell";
 import { Tooltip } from "@/components/ui/tooltip";
 import { fundLabel, looksLikeFund, marketClock, fmtSigned, fmtSignedPct, toneOfText } from "@/components/ui/format";
@@ -148,7 +148,8 @@ import { levelsFill } from "@/lib/levels-fill-results";
 import { TodayReadings } from "@/components/today-readings";
 import { BoardTab, ForwardScoreboard } from "@/components/board";
 import { BuyingWindowsTab, BuyingWindowsToday, type WindowZone } from "@/components/buying-windows";
-import { AlertsPoller } from "@/components/alerts-poller";
+import { AlertsPoller, BuyFlipWatcher } from "@/components/alerts-poller";
+import { HOME_EVENT, HOME_KEY, canBeHome, homeTabOf } from "@/lib/home-tab";
 import { WatchSync } from "@/components/watch-sync";
 import { MyDay } from "@/components/my-day";
 import { WATCH_EVENT } from "@/components/watch-star";
@@ -896,6 +897,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
   // The address bar carries the open tab and market, so a page can be linked to and Back works.
   const linked = useRef(false);
   useEffect(() => {
+    let firstRead = true;
     const read = () => {
       const params = new URLSearchParams(window.location.search);
       // Round 4: an old or guessed id (?tab=explosive, ?tab=chart) opens its page and the address is corrected; an
@@ -910,7 +912,16 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
           window.history.replaceState(window.history.state, "", `${window.location.pathname}?${params.toString()}${window.location.hash}`);
         }
       } else if (route.kind === "none") {
-        setTab(id ? "markets" : "today");
+        // ux2: an address naming no page opens this browser's start page, on the first read only (Back to "/" stays Today).
+        let home: Tab | null = null;
+        if (!id && firstRead) {
+          try {
+            home = homeTabOf(window.localStorage.getItem(HOME_KEY));
+          } catch {
+            home = null;
+          }
+        }
+        setTab(id ? "markets" : home ?? "today");
       } else {
         setTab("today");
         setPaletteSeed({ query: route.asked, notice: { text: `No page called “${route.asked}”.${route.suggestions.length ? "" : " Search for it below."}`, suggestions: suggestionEntries(route.suggestions) } });
@@ -930,6 +941,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
       }
     };
     read();
+    firstRead = false;
     window.addEventListener("popstate", read);
     return () => window.removeEventListener("popstate", read);
   }, []);
@@ -1864,6 +1876,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
             {/* uiux7: one Simple / Detailed switch per screen. A tab with a "How to read" strip has the switch there (in
                 view on a phone too); only a tab without one keeps it in the top bar. */}
             {!(tab in HOW_TO_READ) && <ReadingSwitch className="hidden xl:inline-flex" />}
+            <StartPageButton tab={tab} />
             <DensityToggle />
             <button type="button" onClick={() => void refresh()} aria-label="Refresh every feed" title="Refresh every feed" className="hidden h-9 w-9 shrink-0 place-items-center rounded-md border border-border bg-surface text-muted hover:border-border-strong hover:text-fg sm:grid">
               <RefreshCw size={15} className={busy ? "animate-spin" : ""} />
@@ -1893,6 +1906,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
         </header>
         <main ref={mainRef} id="main" data-tab={tab} tabIndex={-1} className="mx-auto w-full max-w-[var(--page-max)] flex-1 px-4 py-6 outline-none lg:px-8">
         <AlertsPoller />
+        <BuyFlipWatcher />
         <WatchSync />
         <TabOpenCounter />
         <ServiceWorkerSetup />
@@ -2685,6 +2699,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                 <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
                 Search pages, markets, sections, tests…
               </button>
+              <StartPageButton tab={tab} wide={false} />
               {pinnedItems.length + recentPhone.length > 0 && (
                 <div className="mt-2 flex gap-1.5 overflow-x-auto pb-0.5">
                   {[...pinnedItems, ...recentPhone].map((item) => (
@@ -7608,4 +7623,49 @@ function Events({ events }: { events: Headline[] | null }) {
 function truePct(x: number, digits = 1): string {
   const text = Math.abs(x * 100).toFixed(digits);
   return `${x < 0 && Number(text) !== 0 ? "−" : ""}${text}%`;
+}
+
+/**
+ * ux2 B3: make the open page the one the desk opens on (this browser only); pressed again, Today is the start page
+ * again. Hidden on a market page (it needs a market). `wide` is the header's icon button; otherwise a phone row.
+ */
+function StartPageButton({ tab, wide = true }: { tab: Tab; wide?: boolean }) {
+  const [home, setHome] = useState<Tab | null>(null);
+  useEffect(() => {
+    const read = () => {
+      try {
+        setHome(homeTabOf(window.localStorage.getItem(HOME_KEY)));
+      } catch {
+        setHome(null);
+      }
+    };
+    read();
+    window.addEventListener(HOME_EVENT, read);
+    return () => window.removeEventListener(HOME_EVENT, read);
+  }, []);
+  if (!canBeHome(tab)) return null;
+  const isHome = home ? home === tab : tab === "today";
+  const label = isHome ? (tab === "today" ? "Today is your start page" : "This is your start page (press to go back to Today)") : "Open this page first next time";
+  const press = () => {
+    if (isHome && tab === "today") return;
+    try {
+      if (isHome || tab === "today") window.localStorage.removeItem(HOME_KEY);
+      else window.localStorage.setItem(HOME_KEY, tab);
+    } catch {
+      /* private mode: no start page is kept */
+    }
+    window.dispatchEvent(new Event(HOME_EVENT));
+  };
+  if (!wide)
+    return (
+      <button type="button" onClick={press} aria-pressed={isHome} className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-bg px-3 text-sm text-muted">
+        <HomeIcon size={14} aria-hidden="true" className={isHome ? "text-primary" : ""} />
+        {label}
+      </button>
+    );
+  return (
+    <button type="button" onClick={press} aria-pressed={isHome} aria-label={label} title={label} className={`hidden h-9 w-9 shrink-0 place-items-center rounded-md border bg-surface hover:border-border-strong hover:text-fg sm:grid ${isHome ? "border-primary/60 text-primary" : "border-border text-muted"}`}>
+      <HomeIcon size={15} aria-hidden="true" />
+    </button>
+  );
 }

@@ -159,3 +159,66 @@ test("stage B2: every verdict badge carries a shape beside its word and colour; 
   // In lists the small badge is 14 px, a step above the 12-13 px facts beside it.
   assert.match(card, /big \? "px-3 py-1 text-2xl" : "px-1\.5 py-0 text-sm"/);
 });
+
+// ------------------------------------------------------------------ stage B3: personal
+
+import { buyFlips, readFlipState, verdictFromAnswer, FLIP_MAX, FLIP_EVERY_MS } from "./buy-flip.ts";
+import { homeTabOf, canBeHome } from "./home-tab.ts";
+import { verdictHistory } from "./signals/verdict-history.ts";
+import { ALERT_KINDS_ON_BY_DEFAULT, kindOn } from "./board.ts";
+import type { DayBar } from "./signals/asset-signal.ts";
+
+test("stage B3: a starred stock alerts only when it turns BUY from NOT A BUY; a first sighting never alerts", () => {
+  const { flipped, next } = buyFlips({ AAPL: "NOT A BUY", MSFT: "BUY", NVDA: "NOT A BUY" }, { AAPL: "BUY", MSFT: "BUY", NVDA: null, TSLA: "BUY", KO: "NOT A BUY" });
+  assert.deepEqual(flipped, ["AAPL"]);
+  // NVDA had no reading now: its last one is kept. TSLA is new: recorded, not alerted.
+  assert.deepEqual(next, { AAPL: "BUY", MSFT: "BUY", NVDA: "NOT A BUY", TSLA: "BUY", KO: "NOT A BUY" });
+  // BUY to NOT A BUY is not an alert either.
+  assert.deepEqual(buyFlips({ A: "BUY" }, { A: "NOT A BUY" }).flipped, []);
+  assert.deepEqual(readFlipState("{bad"), { at: 0, verdicts: {} });
+  assert.deepEqual(readFlipState(JSON.stringify({ at: 5, verdicts: { A: "BUY", B: "maybe" } })), { at: 5, verdicts: { A: "BUY" } });
+  assert.ok(FLIP_MAX <= 20 && FLIP_EVERY_MS >= 30 * 60_000, "bounded reads");
+});
+
+test("stage B3: the alert's verdict is the page's own: it equals the replayed verdict on the newest close", () => {
+  const mk = (n: number, f: (i: number) => number): DayBar[] => {
+    let c = 100;
+    const t0 = Date.parse("2024-01-01T00:00:00Z");
+    return Array.from({ length: n }, (_, i) => ((c *= 1 + f(i)), { day: new Date(t0 + i * 86_400_000).toISOString().slice(0, 10), close: c, volume: 1000 }));
+  };
+  const bench = mk(600, (i) => (i % 2 ? -0.005 : 0.0055));
+  const bars = mk(600, (i) => (i < 450 ? 0.002 : -0.002) + 0.015 * Math.sin(i / 7));
+  const answer = { bars, barsSource: "stored", bench, firing: [], boardAt: null, ruleRecord: undefined, chipRecords: {}, stored: null, context: [], unavailable: null } as never;
+  for (const n of [430, 600]) {
+    const a = { ...(answer as object), bars: bars.slice(0, n), bench: bench.slice(0, n) } as never;
+    const h = verdictHistory(bars.slice(0, n), "equity", bench.slice(0, n));
+    const last = h.points.at(-1)!;
+    assert.equal(verdictFromAnswer(a, "equity"), (last.code ?? 0) > 0 ? "BUY" : "NOT A BUY", `${n} closes`);
+  }
+  assert.equal(verdictFromAnswer({ ...(answer as object), unavailable: "down" } as never, "equity"), null);
+  assert.equal(verdictFromAnswer({ ...(answer as object), bars: null } as never, "equity"), null);
+});
+
+test("stage B3: the BUY alert is opt-in and has its switch on the Alerts panel; the watcher is mounted with the poller", () => {
+  assert.ok(!ALERT_KINDS_ON_BY_DEFAULT.includes("buy-flip"));
+  assert.equal(kindOn("buy-flip", new Set()), false);
+  assert.equal(kindOn("buy-flip", new Set(["buy-flip"])), true);
+  assert.match(read("components/board.tsx"), /onChange=\{\(e\) => setKind\("buy-flip", e\.target\.checked\)\}/);
+  assert.match(read("components/desk.tsx"), /<AlertsPoller \/>\s*<BuyFlipWatcher \/>/);
+  const poller = read("components/alerts-poller.tsx");
+  assert.match(poller, /if \(!kindOn\("buy-flip", kinds\.on, kinds\.off\)\) return;/);
+  assert.match(poller, /readWatch\(\)\.filter\(\(x\) => x\.kind === "equity"\)\.slice\(0, FLIP_MAX\)/);
+});
+
+test("stage B3: a saved start page opens when the address names none; gone, Today or a market page is never one", () => {
+  assert.equal(homeTabOf("bets"), "bets");
+  assert.equal(homeTabOf("today"), null);
+  assert.equal(homeTabOf("markets"), null);
+  assert.equal(homeTabOf("no-such-page-xyz"), null);
+  assert.equal(homeTabOf(null), null);
+  assert.equal(canBeHome("markets"), false);
+  const desk = read("components/desk.tsx");
+  assert.match(desk, /if \(!id && firstRead\) \{/);
+  assert.match(desk, /setTab\(id \? "markets" : home \?\? "today"\);/);
+  assert.match(desk, /read\(\);\s*firstRead = false;\s*window\.addEventListener\("popstate", read\);/);
+});

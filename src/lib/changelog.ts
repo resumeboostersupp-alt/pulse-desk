@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-19",
+    title: "A browser alert when a starred stock turns BUY, and a start page of your choice",
+    changes: [
+      { kind: "feature", text: "Today's events › Alert: a starred stock turns BUY. Switch it on (off until you do) and, while a page of the desk is open, about once an hour the browser works out each starred stock's BUY / NOT A BUY, the same verdict its page shows, and notifies you when one changes from NOT A BUY to BUY. No account; the verdicts are kept in this browser only." },
+      { kind: "feature", text: "Start page: the house button in the top bar (on a phone, under More) makes the open page the one the desk opens on next time; press it again to go back to Today." },
+    ],
+  },
+  {
+    date: "2026-12-19",
     title: "On a phone, every button is big enough for a thumb, and every BUY or NOT A BUY reads first, with a shape as well as a colour",
     changes: [
       { kind: "fix", text: "Phones and touch screens: buttons, chips, range buttons, folds and menus are at least 44 px on each side, so a tap lands on what you meant." },
