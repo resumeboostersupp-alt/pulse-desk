@@ -18,7 +18,8 @@ export const CHANGELOG: Release[] = [
     date: "2026-12-19",
     title: "Bitcoin and ether on-chain: coins leaving or reaching exchanges, and price against holders' cost",
     changes: [
-      { kind: "data", text: "Crypto tab, Bitcoin panel: you can now see, for bitcoin and ether, how many dollars of coin left exchanges against how many arrived over 7 and 30 days, how many coins sit on exchanges and how that moved in a month, MVRV (price against what holders paid on average) and network use, from Coin Metrics' free community data (CC BY-NC 4.0, read once a day). Untested: shown as context, in no score until a registered test." },
+      { kind: "data", text: "Crypto tab, Bitcoin panel: you can now see, for bitcoin and ether, how many dollars of coin left exchanges against how many arrived over 7 and 30 days, how many coins sit on exchanges and how that moved in a month, MVRV (price against what holders paid on average) and network use, from Coin Metrics' free community data (CC BY-NC 4.0, read once a day). Shown as context only." },
+      { kind: "model", text: "You can now trust that these two readings are not buy or sell hints on their own: a test registered before it ran (2026-12-19-sources2-onchain-history) found that neither the 30-day net coin off exchanges nor MVRV ranked bitcoin's and ether's next 30 days on both the 2011-2022 and the 2023-2026 months (held-out signed Z 0.21 and 2.12 against a bar of 2.24), so the panel says no tested edge." },
       { kind: "data", text: "Every one of those figures is also kept with the day it was read (new table outside_asof, Data status row \"Outside figures with the time they were known\"), so a revised exchange flow keeps its first value and a model can use only what was known at its cut-off (/api/jobs?outside=asof)." },
     ],
   },

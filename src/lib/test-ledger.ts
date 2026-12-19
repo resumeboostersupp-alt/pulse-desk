@@ -1236,6 +1236,21 @@ export const LEDGER: Record<string, LedgerSource> = {
       return fromUnits(r.registerId, units.some((u) => u.ok), units, said);
     },
   },
+  // sources2 round 2 (2026-12-19): bitcoin and ether exchange net flow and MVRV against the next 30 days (Bitcoin panel).
+  "2026-12-19-sources2-onchain-history": {
+    file: "src/lib/onchain-history-results.ts",
+    exportName: "onchainHistory",
+    fields: ["registerId", "verdict", "members.m1.held.signedZ", "members.m2.held.signedZ", "members.m1.dev.signedZ", "members.m2.dev.signedZ", "members.m1.held.n"],
+    name: "Whether bitcoin's and ether's net coin off exchanges, or MVRV, ranked the next 30 days' return",
+    read: async () => {
+      const r = (await import("./onchain-history-results.ts")).onchainHistory;
+      const word = readWord(r.verdict, "passNoEdgeTooFew");
+      const f = (z: number | null) => (z == null ? "–" : z.toFixed(2));
+      const said = `Run once on Coin Metrics' free history (bitcoin from 2011, ether from 2015), one reading every 30 days so no two months overlap; held-out from 2023 (${r.members.m1.held.n} coin-months). Net coin off exchanges: signed Z ${f(r.members.m1.dev.signedZ)} early, ${f(r.members.m1.held.signedZ)} held-out. MVRV (lower before better months): ${f(r.members.m2.dev.signedZ)} early, ${f(r.members.m2.held.signedZ)} held-out. The bar was 2.24 on both; the exchange flows are today's revised values, which could only have helped.`;
+      if (word === "TOO FEW") return { registerId: r.registerId, verdict: "too few to tell", said };
+      return fromPass(r.registerId, word === "PASS", said);
+    },
+  },
   // catboll (2026-12-19): the Bollinger rows' BUY rule (squeeze break on 1.5x volume with the trend), registered before its scorer existed.
   "2026-12-19-catboll-squeeze-volume-break-history": {
     file: "src/lib/catboll/bb-break-results.ts",

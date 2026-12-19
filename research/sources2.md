@@ -67,3 +67,18 @@ Value = does it sharpen a buy/sell call, a bet edge or a figure's freshness. "Bu
 1. Earnings-beat grading from Alpha Vantage EARNINGS (shares the 25-a-day key with the earnings calendar).
 2. A free FINRA API account for TRACE corporate breadth (row 4); a free BEA UserID (row 9).
 3. Analyst targets: no free lawful source; a paid key is the only route.
+
+## Stage C: the registered history test of the two on-chain readings (2026-12-19)
+
+Entry `2026-12-19-sources2-onchain-history`, committed (af8d3049) and its scorer committed before the one fetch and
+run. Coin Metrics Community history, 10,147 rows in 2 requests (bitcoin 2010-07-18 on, ether 2015-08-08 on), kept at
+`~/.config/pulse-desk/research/sources2r2-data/onchain-history/` with its SHA-256 in `src/lib/onchain-history-results.ts`.
+
+| Member | Early (to 2022), signed Z | Held-out (2023 on), signed Z | Bar | Placebo share held-out |
+|---|---|---|---|---|
+| M1 net coin off exchanges / market value, 30 days | 1.49 (BTC IC 0.14 n 141, ETH 0.04 n 89) | 0.21 (BTC -0.06, ETH 0.10; n 47 each) | 2.24 both | 0.37 |
+| M2 MVRV (expected: lower before better months) | -0.38 (wrong way) | 2.12 (BTC IC -0.21, ETH -0.23) | 2.24 both | 0.012 |
+
+Verdict **NO EDGE**. MVRV came close on the held-out years only and went the wrong way before; the flow reading has
+nothing held-out. The other 29 sample phases (report only): M2 held-out median 1.63 (range 0.58 to 2.54), M1 held-out
+median -0.41. The panel says "no tested edge" with the id; no score uses either reading on this evidence.
