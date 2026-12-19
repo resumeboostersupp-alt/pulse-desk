@@ -26,7 +26,7 @@ import { BetFacts, BetMoodChip, BetMove } from "@/components/ui/bet-card-line";
 import { KpiRow } from "@/components/ui/kpi-row";
 import { betKpis, liquidityWords } from "@/lib/bet-card";
 import { VerdictBadge, VerdictLines } from "@/components/bet-verdict";
-import { VERDICT_ID, VERDICT_RULE } from "@/lib/bet-verdict";
+import { recordSentence, VERDICT_ID, VERDICT_RULE } from "@/lib/bet-verdict";
 import { useCollectorTick } from "@/lib/use-visible-poll";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket", both: "Both exchanges" };
@@ -608,7 +608,7 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
             // The shared answer line: a bet has no up or down, and the badge follows the picking tests listed below.
             <AnswerLine
               trust={board.picks.tests.some((t) => t.verdict === "passed") ? "passed" : board.picks.tests.some((t) => t.verdict !== "running") ? "no edge" : "untested"}
-              sentence={board.picks.rows.length ? `The site's tested picks for ${name} are listed under "The site's tested picks" below.` : `No test of picking ${name} markets has passed yet. Each market's verdict reads BUY only where an edge clears its bar after fees, and says "not tested yet"; ${(board.bets?.total ?? 0).toLocaleString("en-US")} read BUY now.`}
+              sentence={board.picks.rows.length ? `The site's tested picks for ${name} are listed under "The site's tested picks" below.` : `No test of picking ${name} markets has passed yet. ${(board.bets?.total ?? 0).toLocaleString("en-US")} read BUY now, where an edge clears its bar after fees. ${recordSentence(board.record, name)}`}
               source={`${name}'s own list`}
               asOf={et(board.asOf)}
             />

@@ -58,7 +58,7 @@ import {
   type SettleSummary,
 } from "@/lib/bets-board";
 import type { MoodChipIn } from "@/lib/bet-card";
-import { byEdge, verdictFor, type Verdict } from "@/lib/bet-verdict";
+import { byEdge, EDGE_KINDS, EDGE_NAMES, hitWords, VERDICT_ID, verdictFor, type EdgeKind, type Verdict } from "@/lib/bet-verdict";
 import { verdictContext, type VerdictContext } from "@/lib/bet-verdict.server";
 import { getJson, hostOf, isRefusal, refusedSince, timeLeft } from "@/lib/bets-guard";
 import { parseKalshiTrades, parsePolyBook, parseSeriesMeta, type SeriesMeta, type Trade } from "@/lib/kalshi-sources";
@@ -237,7 +237,11 @@ export type MarketBoard = {
   rule: typeof BOARD_RULE;
   /** bets5: markets whose verdict is a buy, per subject and in all, and whether the rows are "Bets only" (absent from an older server). */
   bets?: { on: boolean; total: number; bySubject: Record<string, number> };
+  /** bets6: this exchange's written BUYs so far per edge kind (kv bets5-verdict-record), worst first; absent from an older server. */
+  record?: BoardRecord;
 };
+/** bets6: the verdict rule's forward record as the board's answer line reads it. */
+export type BoardRecord = { registerId: string; kinds: Array<{ kind: EdgeKind; name: string; words: string; worse: boolean; graded: number }> };
 export type BoardQuery = { /** bets5: only markets whose verdict is BUY YES or BUY NO, largest edge after fees first. */ bets?: boolean; venue?: string; subject?: string; filter?: string; offset?: number; /** Search words, all of which must appear. */ q?: string; /** Closes within this many hours (0 = any). */ within?: number; /** At least this many dollars traded in a day (0 = any). */ minDollars?: number; /** volume (default), closing, spread, chance or gap. */ sort?: string };
 
 const matchIndex = new WeakMap<Stored, Map<string, BoardBet>>();
@@ -506,7 +510,18 @@ export async function marketBoard(sql: Sql, q: BoardQuery, now = Date.now()): Pr
     capped: s.rows.length >= BOARD_ROW_LIMIT,
     rule: BOARD_RULE,
     bets: { on: betsOnly, total: betsTotal, bySubject },
+    record: boardRecord(ctx, both ? "kalshi" : venue),
   };
+}
+
+/** bets6: each edge kind's written BUYs on this exchange so far (every exchange's when the record has no split yet). */
+export function boardRecord(ctx: Pick<VerdictContext, "record"> | null, venue: string): BoardRecord {
+  const rec = ctx?.record;
+  const kinds = EDGE_KINDS.map((kind) => {
+    const h = rec?.byVenue?.[venue]?.[kind] ?? rec?.own?.[kind]?.hits ?? null;
+    return { kind, name: EDGE_NAMES[kind], words: hitWords(h), worse: h?.worse === true, graded: h?.graded ?? 0 };
+  }).sort((a, b) => Number(b.worse) - Number(a.worse) || b.graded - a.graded);
+  return { registerId: VERDICT_ID, kinds };
 }
 
 // ------------------------------------------------------------------ one event

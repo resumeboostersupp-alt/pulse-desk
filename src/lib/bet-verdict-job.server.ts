@@ -42,6 +42,18 @@ export function gradeRow(r: { kind: string; side: string; cost: number; other_si
   return { result: (won ? 1 : 0) - r.cost, placebo: r.placebo_cost == null ? null : (won ? 0 : 1) - r.placebo_cost, voided: false };
 }
 
+/**
+ * bets6: whether a graded row won, from its result and what was paid: a single side won when result + cost is its
+ * dollar; a cross pair paid back when both legs together paid at least its dollar. Null when voided or unreadable.
+ */
+export function wonOf(r: { kind?: unknown; result?: unknown; cost?: unknown; other_cost?: unknown }): boolean | null {
+  const result = num(r.result);
+  const cost = num(r.cost);
+  if (result == null || cost == null) return null;
+  const paid = result + cost + (String(r.kind) === "cross" ? (num(r.other_cost) ?? NaN) : 0);
+  return Number.isFinite(paid) ? paid > 0.5 : null;
+}
+
 export async function runVerdictJob(sql: Sql, opts: { now?: number } = {}): Promise<VerdictJobRun> {
   const now = opts.now ?? Date.now();
   // (1) Record: the verdicts the board shows now.
@@ -109,10 +121,10 @@ export async function runVerdictJob(sql: Sql, opts: { now?: number } = {}): Prom
       Object.values(g),
     );
   // (3) The record for the pages, and (4) the judgement once when due.
-  const rows = ((await sql.query(`select kind, result, placebo, edge, closes_at from bet_verdicts where graded_at is not null and closes_at is not null`)) as unknown as Array<Record<string, unknown>>).map(
+  const rows = ((await sql.query(`select venue, kind, result, placebo, edge, closes_at, price, cost, other_cost from bet_verdicts where graded_at is not null and closes_at is not null`)) as unknown as Array<Record<string, unknown>>).map(
     (r): GradedVerdict => {
       const closesAt = iso(r.closes_at) ?? "";
-      return { kind: String(r.kind) as EdgeKind, result: num(r.result), placebo: num(r.placebo), edge: Number(r.edge), closeDay: closesAt.slice(0, 10), closesAt };
+      return { kind: String(r.kind) as EdgeKind, result: num(r.result), placebo: num(r.placebo), edge: Number(r.edge), closeDay: closesAt.slice(0, 10), closesAt, venue: String(r.venue), price: num(r.price), won: wonOf(r) };
     },
   );
   const [{ n: total }] = (await sql.query(`select count(*)::int as n from bet_verdicts`)) as unknown as Array<{ n: number }>;

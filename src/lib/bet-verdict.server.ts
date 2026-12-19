@@ -4,7 +4,7 @@
 // models step), this rule's own graded record (kv bets5-verdict-record, written by its job) and the related register
 // entries' verdicts (the test ledger, read in the bundle). A failed read leaves that edge out, never an error.
 import type { Sql } from "@/lib/db";
-import { RELATED, RELATED_NAMES, VERDICT_ID, type EdgeKind, type FairRef, type RecordIn } from "@/lib/bet-verdict";
+import { RELATED, RELATED_NAMES, VERDICT_ID, type EdgeKind, type FairRef, type HitSummary, type RecordIn } from "@/lib/bet-verdict";
 import type { RecordCell } from "@/lib/bet-value";
 
 export const VERDICT_CTX_KEPT_MS = 5 * 60_000;
@@ -32,24 +32,51 @@ async function relatedVerdicts(): Promise<RecordIn["related"]> {
 export async function ownRecord(sql: Sql): Promise<RecordIn["own"]> {
   const [row] = (await sql.query(`select value from kv where key = $1`, [RECORD_KEY]).catch(() => [])) as Array<{ value: unknown }>;
   if (!row) return undefined;
-  const v = (typeof row.value === "string" ? JSON.parse(row.value) : row.value) as { registerId?: string; cells?: Record<string, { graded?: unknown; mean?: unknown; state?: unknown }> } | null;
+  const v = (typeof row.value === "string" ? JSON.parse(row.value) : row.value) as { registerId?: string; cells?: Record<string, { graded?: unknown; mean?: unknown; state?: unknown }>; hits?: Record<string, unknown> } | null;
   if (!v || v.registerId !== VERDICT_ID || !v.cells) return undefined;
   const out: NonNullable<RecordIn["own"]> = {};
   for (const k of ["cross", "history", "fair"] as EdgeKind[]) {
     const c = v.cells[k];
     if (!c) continue;
     const mean = Number(c.mean);
-    out[k] = { graded: Number(c.graded) || 0, mean: c.mean == null || !Number.isFinite(mean) ? null : mean, state: String(c.state ?? "collecting") };
+    out[k] = { graded: Number(c.graded) || 0, mean: c.mean == null || !Number.isFinite(mean) ? null : mean, state: String(c.state ?? "collecting"), hits: hitOf(v.hits?.[k]) };
+  }
+  return out;
+}
+
+const numOrNull = (x: unknown): number | null => (x == null || x === "" || !Number.isFinite(Number(x)) ? null : Number(x));
+/** bets6: one kept hit summary, checked field by field (an older record has none). */
+export function hitOf(x: unknown): HitSummary | null {
+  if (!x || typeof x !== "object") return null;
+  const h = x as Record<string, unknown>;
+  const graded = Number(h.graded);
+  if (!Number.isFinite(graded)) return null;
+  return { graded, hits: Number(h.hits) || 0, hitRate: numOrNull(h.hitRate), implied: numOrNull(h.implied), mean: numOrNull(h.mean), gap: numOrNull(h.gap), gapT: numOrNull(h.gapT), worse: h.worse === true };
+}
+
+/** bets6: the kept record's per-exchange hit summaries (kv bets5-verdict-record byVenue); empty before bets6's job ran. */
+export async function venueRecord(sql: Sql): Promise<NonNullable<RecordIn["byVenue"]>> {
+  const [row] = (await sql.query(`select value from kv where key = $1`, [RECORD_KEY]).catch(() => [])) as Array<{ value: unknown }>;
+  const v = row ? ((typeof row.value === "string" ? JSON.parse(row.value) : row.value) as { registerId?: string; byVenue?: Record<string, Record<string, unknown>> } | null) : null;
+  const out: NonNullable<RecordIn["byVenue"]> = {};
+  if (!v || v.registerId !== VERDICT_ID || !v.byVenue) return out;
+  for (const [venue, kinds] of Object.entries(v.byVenue)) {
+    out[venue] = {};
+    for (const k of ["cross", "history", "fair"] as EdgeKind[]) {
+      const h = hitOf(kinds?.[k]);
+      if (h) out[venue][k] = h;
+    }
   }
   return out;
 }
 
 async function loadContext(sql: Sql, now: number): Promise<VerdictContext> {
-  const [cells, live, own, related] = await Promise.all([
+  const [cells, live, own, related, byVenue] = await Promise.all([
     import("@/lib/bet-value.server").then((m) => m.valueRecord(sql)).then((r) => r.cells).catch(() => [] as RecordCell[]),
     import("@/lib/bet-models/reference.server").then((m) => m.liveKept(sql)).catch(() => null),
     ownRecord(sql).catch(() => undefined),
     relatedVerdicts().catch(() => ({})),
+    venueRecord(sql).catch(() => ({})),
   ]);
   const refs = new Map<string, FairRef>();
   const states = new Map((live?.records ?? []).map((r) => [r.family as string, r.state as string]));
@@ -67,7 +94,7 @@ async function loadContext(sql: Sql, now: number): Promise<VerdictContext> {
       testState: state ? (FAMILY_STATE[state] ?? state) : null,
     });
   }
-  return { at: now, cells, refs, record: { own, related } };
+  return { at: now, cells, refs, record: { own, related, byVenue } };
 }
 
 const kept = new WeakMap<object, { at: number; p: Promise<VerdictContext> }>();
