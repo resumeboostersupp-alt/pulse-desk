@@ -1255,8 +1255,36 @@ export const LEDGER: Record<string, LedgerSource> = {
   "2026-12-19-learn1-wl-promotion-rule": { ...notYetRun("2026-12-19-learn1-wl-promotion-rule"), name: "The rule a challenger must meet to replace the winners and losers champion (pass, beat it on the same rows by t 2, survive Holm)" },
   "2026-12-19-learn1-wl-challenger-b-survivorship": { ...notYetRun("2026-12-19-learn1-wl-challenger-b-survivorship"), name: "How much testing on today's listed stocks flatters the winners and losers model (Tiingo sample with dead names; totals only)" },
   // learn2 (2026-12-19): the A2 rerun on the fixed export and the trade-less model, written down before any run.
-  "2026-12-19-learn2-a2-rerun-fixed-export": { ...notYetRun("2026-12-19-learn2-a2-rerun-fixed-export"), name: "Whether challenger A2, unchanged, passes on the fixed Marketstack export with foreign listings left out" },
-  "2026-12-19-learn2-wl-trade-less-history": { ...notYetRun("2026-12-19-learn2-wl-trade-less-history"), name: "Whether trading less (60 and 120 sessions, hysteresis or monthly holding, ranking by edge less cost) turns the model's before-cost edge into one after costs, on cleaned US data" },
+  "2026-12-19-learn2-a2-rerun-fixed-export": {
+    file: "src/lib/learn/learn2-arms.ts",
+    exportName: "learn2Rerun",
+    fields: ["registerId", "horizons"],
+    name: "Whether challenger A2, unchanged, passes on the fixed Marketstack export with foreign listings left out",
+    read: async () => {
+      const { learn2Rerun: r } = await import("./learn/learn2-arms.ts");
+      if (!r) return { registerId: "2026-12-19-learn2-a2-rerun-fixed-export", verdict: "not yet run" as const, said: "Written down in advance; not yet run." };
+      const hs = r.horizons as Array<{ h: number; passes: boolean; gain: { mean: number | null; t: number | null }; report: { auc: number | null; n: number; from: string; to: string; spreadGross: { mean: number | null; t: number | null }; spreadAfterCosts: { mean: number | null; t: number | null } } }>;
+      const pass = hs.filter((h) => h.passes);
+      const promoted = ((r.promotion ?? []) as Array<{ h: number; promoted: string | null }>).filter((c) => c.promoted).map((c) => c.h);
+      const p2 = (x: number | null) => `${((x ?? 0) * 100).toFixed(2)}%`;
+      const said = hs.map((h) => `${h.h} sessions: AUC ${h.report.auc}, top minus bottom tenth ${p2(h.report.spreadGross.mean)} before costs (t ${h.report.spreadGross.t}) and ${p2(h.report.spreadAfterCosts.mean)} after (t ${h.report.spreadAfterCosts.t}), log-loss gain over the champion ${h.gain.mean} (t ${h.gain.t}), ${h.report.n.toLocaleString("en-US")} stock-dates ${h.report.from} to ${h.report.to}`).join("; ");
+      return { registerId: "2026-12-19-learn2-a2-rerun-fixed-export", verdict: pass.length === hs.length ? "passed" : pass.length ? "passed in part" : "did not pass", said: `${pass.length ? "Passed on survivors only. " : ""}${said}. ${promoted.length ? `Promoted at ${promoted.join(" and ")} sessions, not live yet.` : "Not promoted: the champion keeps rating."}` };
+    },
+  },
+  "2026-12-19-learn2-wl-trade-less-history": {
+    file: "src/lib/learn/learn2-arms.ts",
+    exportName: "learn2TradeLess",
+    fields: ["registerId", "horizons", "passed"],
+    name: "Whether trading less (60 and 120 sessions, hysteresis or monthly holding, ranking by edge less cost) turns the model's before-cost edge into one after costs, on cleaned US data",
+    read: async () => {
+      const { learn2TradeLess: r } = await import("./learn/learn2-arms.ts");
+      if (!r) return { registerId: "2026-12-19-learn2-wl-trade-less-history", verdict: "not yet run" as const, said: "Written down in advance; not yet run." };
+      const arms = (r.horizons as Array<{ arms: { primary: Array<{ h: number; rule: string; side: string; annualNet: number | null; t: number | null; periods: number; passes: boolean }> } }>).flatMap((h) => h.arms.primary);
+      const said = arms.map((a) => `${a.side} list, ${a.h} sessions, ${a.rule === "H" ? "hysteresis" : "monthly"}: ${a.side === "BUY" ? "beat SPY by" : "trailed SPY by"} ${((a.annualNet ?? 0) * 100).toFixed(1)}% a year after costs (t ${a.t}, ${a.periods} periods)`).join("; ");
+      const n = (r.passed as string[]).length;
+      return { registerId: "2026-12-19-learn2-wl-trade-less-history", verdict: n === arms.length ? "passed" : n ? "passed in part" : "did not pass", said: `${n ? `Passed (survivors only): ${(r.passed as string[]).join(", ")}. ` : "No arm cleared costs and Holm across the 8 arms, so every rating stays HOLD. "}${said}.` };
+    },
+  },
   "2026-12-14-learn1-wl-model-forward": { file: null, exportName: null, fields: [], name: "Whether stocks the winners and losers model rates BUY beat SPY over 20 sessions after costs, and its SELLs trail it", read: async () => ({ registerId: "2026-12-14-learn1-wl-model-forward", verdict: "running", said: "A forward record that fills over time in the database: from the 2026-12-15 session every rated stock's chance and rating is written once, and graded on stored closes 20 sessions later against SPY. Judged at 60 closed sessions or on 2027-06-30; until then every rating says not tested live yet." }) },
   "2026-12-14-explosive-closes-only": { file: null, exportName: null, fields: [], name: "Whether a big-move model built from daily closes alone beats the base rate on every scanned stock", read: async () => ({ registerId: "2026-12-14-explosive-closes-only", verdict: "not yet run", said: "Written down in advance (the family's try 2 of 3). Fitted once on history, which is never quoted as its test; then a forward record of every scanned stock's chance from the first session a deployed recorder writes, graded from stored closes after 10 sessions. Judged once at 60 graded sessions or on 2027-12-31; until then it is a new version, not tested yet." }) },
   // dataaudit2 stage D (2026-12-14): two tests written down from code reading, before any outcome; scored once by the
