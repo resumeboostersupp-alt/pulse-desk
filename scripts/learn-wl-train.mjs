@@ -11,6 +11,7 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { argv } from "node:process";
 import * as W from "../src/lib/learn/wl-model.ts";
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
@@ -33,7 +34,7 @@ function entryHash() {
 }
 
 // ------------------------------------------------------------------ loaders (the cache's Yahoo daily charts)
-function yahooBars(path, adj = false) {
+export function yahooBars(path, adj = false) {
   let j;
   try { j = JSON.parse(readFileSync(path, "utf8")); } catch { return null; }
   // Some cache files keep a chart as [day, close] pairs (below-line-swing-yahoo-SPY.json): no volume.
@@ -79,7 +80,7 @@ function fakeBars(n, seed, drift = 0) {
   return { d, c: Float64Array.from(c), v: Float64Array.from(v) };
 }
 
-function loadPanel() {
+export function loadPanel() {
   let series, spy;
   if (SMOKE) {
     series = Array.from({ length: 260 }, (_, j) => ({ id: `S${j}`, ...fakeBars(820, 100 + j) }));
@@ -120,8 +121,10 @@ function medianDollarVol(s, t) {
   return (dv[9] + dv[10]) / 2;
 }
 
-/** Every decision date's eligible rows: ranks, close, and the excess return over SPY at each horizon. */
-function buildRows(panel) {
+/** Every decision date's eligible rows: ranks, close, and the excess return over SPY at each horizon.
+ *  `extra` (challengers only, 2026-12-19 entries) adds stock-level inputs (ranked like the 21) and market-level inputs
+ *  (not ranked) after the 21; without it the rows are the champion's, unchanged. */
+export function buildRows(panel, extra = null) {
   const { series, spy, master } = panel;
   const dates = [];
   const rows = { k: [], s: [], close: [], ranks: [], ex: { 5: [], 20: [] } };
@@ -133,12 +136,23 @@ function buildRows(panel) {
       if (t < W.WINDOW - 1 || s.c[t] < L.minPrice) continue;
       if (s.mi[t - (W.WINDOW - 1)] < m - (W.WINDOW - 1) - 10) continue; // a long gap inside the window
       if (medianDollarVol(s, t) < L.minDollarVol) continue;
-      const f = W.featureRow(s.c.subarray(t - (W.WINDOW - 1), t + 1), s.spy.subarray(t - (W.WINDOW - 1), t + 1));
+      let f = W.featureRow(s.c.subarray(t - (W.WINDOW - 1), t + 1), s.spy.subarray(t - (W.WINDOW - 1), t + 1));
       if (!f) continue;
+      if (extra) {
+        const e = extra.stock(s, t, m);
+        const g = new Float64Array(f.length + e.length);
+        g.set(f); g.set(e, f.length);
+        f = g;
+      }
       raw.push(f); who.push(j);
     }
-    if (raw.length < 30) continue;
-    const ranks = W.rankDate(raw);
+    if (raw.length < (extra?.minNames ?? 30)) continue;
+    if (extra?.date) extra.date(m, who.map((j) => series[j]), raw);
+    let ranks = W.rankDate(raw);
+    if (extra?.market) {
+      const mk = extra.market(m);
+      ranks = ranks.map((r) => { const g = new Float64Array(r.length + mk.length); g.set(r); g.set(mk, r.length); return g; });
+    }
     const k = dates.length;
     const spyUp = m >= 63 ? spy.c[m] / spy.c[m - 63] - 1 : 0;
     let q = 0, s1 = 0;
@@ -161,7 +175,7 @@ function buildRows(panel) {
   return { dates, rows };
 }
 
-function sample(list, max, seed) {
+export function sample(list, max, seed) {
   if (list.length <= max) return list;
   const a = Int32Array.from(list);
   const R = W.rng(seed);
@@ -170,7 +184,7 @@ function sample(list, max, seed) {
 }
 
 /** Fits the three families on the fit dates and calibrates each on the later calibration dates. */
-function fitFamilies(D, h, fitDates, calDates, seed, prevGbt) {
+export function fitFamilies(D, h, fitDates, calDates, seed, prevGbt) {
   const { rows } = D;
   const win = (i) => (rows.ex[h][i] - W.costOf(rows.close[i]) > 0 ? 1 : 0);
   const byK = D.byK;
@@ -205,6 +219,7 @@ function walk(D, h) {
   const first = L.firstTrainDates + Math.ceil((2 * h) / L.step) + 2;
   const held = []; // row index, pL, pG, pR
   let refits = 0, gbtFits = 0, gbtCache = null, fams = null, lastGbtAt = -Infinity;
+  const models = []; // each refit's calibrated families (challengers' permutation importance reads them)
   for (let k = first; k < dates.length; k += L.refitEvery) {
     const ks = trainable(D, h, dates[k].m);
     const { fit, cal } = splitFitCal(D, h, ks);
@@ -213,6 +228,7 @@ function walk(D, h) {
     fams = fitFamilies(D, h, fit, cal, L.seed + k, newGbt ? null : gbtCache);
     if (newGbt) { gbtCache = fams.gbt.model; lastGbtAt = k; gbtFits++; }
     refits++;
+    models.push(fams);
     for (let q = k; q < Math.min(dates.length, k + L.refitEvery); q++) {
       for (const i of D.byK[q]) {
         if (!Number.isFinite(rows.ex[h][i])) continue;
@@ -220,15 +236,15 @@ function walk(D, h) {
         const pL = W.applyIsotonic(fams.logit.iso, W.scoreOf(fams.logit.model, r));
         const pG = W.applyIsotonic(fams.gbt.iso, W.scoreOf(fams.gbt.model, r));
         const pR = W.applyIsotonic(fams.rank.iso, W.scoreOf(fams.rank.model, r));
-        held.push({ i, k: q, pL, pG, pR, pE: (pL + pG + pR) / 3 });
+        held.push({ i, k: q, pL, pG, pR, pE: (pL + pG + pR) / 3, f: models.length - 1 });
       }
     }
     log(`h=${h} refit ${refits} at ${dates[k].day}: fit ${fams.fitRows} rows, calibration ${fams.calRows}`);
   }
-  return { held, refits, gbtFits };
+  return { held, refits, gbtFits, models };
 }
 
-const FAM = { logit: "pL", gbt: "pG", rank: "pR", ensemble: "pE" };
+export const FAM = { logit: "pL", gbt: "pG", rank: "pR", ensemble: "pE" };
 
 function bandRecords(D, h, part, key, cuts) {
   const { rows, dates } = D;
@@ -334,8 +350,8 @@ function partStats(D, h, part, key, baseFromSelection) {
   };
 }
 
-function horizon(D, h) {
-  const { held, refits, gbtFits } = walk(D, h);
+export function horizon(D, h) {
+  const { held, refits, gbtFits, models } = walk(D, h);
   const ks = [...new Set(held.map((x) => x.k))].sort((a, b) => a - b);
   const half = Math.floor(ks.length / 2);
   const purge = Math.ceil(h / L.step);
@@ -382,8 +398,16 @@ function horizon(D, h) {
       calDates: cal.length,
       champion: { family: chosen, members: members.map((m) => ({ model: m.model, iso: m.iso })) },
     },
+    // Kept in memory for the challengers' comparisons; never written (see hidden below).
+    _selection: selection,
+    _report: report,
+    _key: key,
+    _models: models,
   };
 }
+
+/** JSON without the in-memory fields (names starting with _). */
+export const hidden = (k, v) => (k.startsWith("_") ? undefined : v);
 
 function main() {
   const hash = SMOKE ? "smoke" : entryHash();
@@ -411,13 +435,13 @@ function main() {
     horizons,
   };
   mkdirSync(OUT, { recursive: true });
-  writeFileSync(`${OUT}/wl-results.json`, JSON.stringify(res));
+  writeFileSync(`${OUT}/wl-results.json`, JSON.stringify(res, hidden));
   writeFileSync(
     `${OUT}/wl-model-results.ts`,
-    `// Generated by scripts/learn-wl-train.mjs (register ${W.WL_REGISTER_ID}). Copied from the Actions artifact unchanged.\n/* eslint-disable */\nimport type { WlResults } from "./wl-results-type.ts";\nexport const wlResults: WlResults | null = ${JSON.stringify(res)};\n`,
+    `// Generated by scripts/learn-wl-train.mjs (register ${W.WL_REGISTER_ID}). Copied from the Actions artifact unchanged.\n/* eslint-disable */\nimport type { WlResults } from "./wl-results-type.ts";\nexport const wlResults: WlResults | null = ${JSON.stringify(res, hidden)};\n`,
   );
   for (const h of horizons) log(`h=${h.h}: chosen ${h.chosen}; report AUC ${h.report.auc}; spread after costs ${JSON.stringify(h.report.spreadAfterCosts)}; cuts ${JSON.stringify(h.cuts)}`);
   log("done");
 }
 
-main();
+if (argv[1] && fileURLToPath(import.meta.url) === argv[1]) main();
