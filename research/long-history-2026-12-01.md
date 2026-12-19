@@ -15,7 +15,7 @@ My verdict on the three designs:
 ======================================================================
 1. THE DATA
 ======================================================================
-All files are in /Users/campbellaabbott/Documents/GitHub/pulse-desk/data/cache/ and are pinned by sha256 in history-us-manifest.json, history-world-manifest.json and history-pred-manifest.json. "Fresh" means no site test has read those market-months for timing.
+All files are in ~/Documents/GitHub/pulse-desk/data/cache/ and are pinned by sha256 in history-us-manifest.json, history-world-manifest.json and history-pred-manifest.json. "Fresh" means no site test has read those market-months for timing.
 
 | File | Range | What it is good for | Already tested on? |
 |---|---|---|---|
