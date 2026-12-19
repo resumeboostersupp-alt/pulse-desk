@@ -58,6 +58,8 @@ import { JumpBar, jumpToHeading, jumpToId, loadSeenSections, SEEN_KEY } from "@/
 import { listBoard, loadBoard, loadBtcPulse, loadCatalysts, loadCompanyNews, loadContext, loadEvents, loadSeries, scanSetups, type BoardCard, type BtcPulse, type Catalyst, type CompanyNews, type ContextCard, type Headline, type Quote, type Series, type Setup } from "@/lib/market.functions";
 import { analyze, fmt, pct, pullbackMarketDown, type Signal } from "@/lib/signals";
 import { changeText, isTreasuryYield } from "@/lib/yield-change";
+import { RecentStrip } from "@/components/recent-strip";
+import { STRIP_TABS } from "@/lib/recent-strip";
 import { isMarketOpen, lastClosedSession, newYorkNow, sessionsBetween, weekdaysBetween } from "@/lib/nyse-calendar";
 import { RUN_LIMIT_MIN } from "@/lib/health";
 import { HealthDot, HealthPanel } from "@/components/health-dot";
@@ -1937,6 +1939,18 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
             />
           </Suspense>
         ) : null}
+        {/* tabs8: the markets you opened or starred, one tap away with today's move and BUY / NOT A BUY. */}
+        {STRIP_TABS.has(tab) && (
+          <RecentStrip
+            recent={recentMarkets}
+            starred={watch}
+            change={(id) => {
+              const q = board?.find((row) => row.id === id);
+              return q && q.price ? <span className={toneOfText(pct(q.change))}>{changeText(q.id, q.price, q.change, pct)}</span> : null;
+            }}
+            onOpen={(m) => openMarket({ id: m.id, symbol: m.symbol, name: m.name, kind: m.kind, price: 0, change: 0 })}
+          />
+        )}
         {/* nav2: the sub-tab bar sits under the header band on pages whose header the desk draws. */}
         {DESK_BAR.has(tab) && viewsOf(tab) ? <ViewBar /> : null}
         {/* Plain reading stage C: a five-step guide for a first visit, closed for good with one click. */}
