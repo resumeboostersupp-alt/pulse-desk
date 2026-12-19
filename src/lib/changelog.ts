@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-19",
+    title: "A stock page's market value and P/E are right after a split; Marketstack's long charts drop another listing's prices",
+    changes: [
+      { kind: "fix", text: "Stock pages, company figures: you can now trust the market value, P/E, price to sales, price to book and free-cash-flow yield in the weeks after a split; they used the old share count and profit a share until the next report, so after a 2-for-1 the market value read half and the P/E half." },
+      { kind: "fix", text: "Long charts from Marketstack's 15-year history: stretches where the stored series holds another listing's prices or a unit slip (WEX near 5,000 instead of 150 for weeks at a time, London prices a hundredth for a day) are left out instead of drawn." },
+      { kind: "data", text: "Research studies read Marketstack's history on one share basis: the export behind the catalysts study and the winners and losers challengers mixed adjusted and unadjusted closes, so a 10-for-1 split read as a 90% fall (139 such switches); foreign listings are now marked so a US-stock study can leave them out." },
+      { kind: "data", text: "Data status: you can now see, for six stores, the share of recent rows with an empty value in each watched column, and an amber line when a share jumps 20 points over its usual level (a reader that stopped filling a column)." },
+      { kind: "fix", text: "Undervalued: the quality gate's text now says the Altman Z line the rule uses (1.81 or more), not a \"safe\" Z." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "A browser alert when a starred stock turns BUY, and a start page of your choice",
     changes: [
       { kind: "feature", text: "Today's board › Today's events › Alert: a starred stock turns BUY. Switch it on (off until you do) and, while a page of the desk is open, about once an hour the browser works out each starred stock's BUY / NOT A BUY, the same verdict its page shows, and notifies you when one changes from NOT A BUY to BUY. No account; the verdicts are kept in this browser only." },
