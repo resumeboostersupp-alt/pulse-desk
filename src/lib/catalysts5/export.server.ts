@@ -97,16 +97,41 @@ export function msSeries(p: { d: string[]; c: number[]; vol: Array<number | null
   return { d, c, v, sf };
 }
 
+/** A pack with the stored daily rows after its last day appended (rows on or before it are the pack's). */
+export function withNewerRows<P extends { d: string[]; c: number[]; vol: Array<number | null>; sf: number[] }>(
+  p: P,
+  rows: ReadonlyArray<{ day: string; close: number; volume: number | null; split_factor: number | null }>,
+): P {
+  const last = p.d.at(-1) ?? "";
+  const add = rows.map((r) => ({ ...r, day: String(r.day).slice(0, 10) })).filter((r) => r.day > last && Number(r.close) > 0).sort((a, b) => (a.day < b.day ? -1 : 1));
+  if (!add.length) return p;
+  const d = [...p.d], c = [...p.c], vol = [...p.vol], sf = [...p.sf];
+  for (const r of add) {
+    if (d.length && r.day <= d[d.length - 1]) continue;
+    d.push(r.day); c.push(Number(r.close)); vol.push(r.volume == null ? null : Number(r.volume)); sf.push(Number(r.split_factor) || 1);
+  }
+  return { ...p, d, c, vol, sf };
+}
+
 async function seriesOf(sql: Sql, items: readonly ExportPlanItem[]): Promise<Map<string, Series>> {
   const out = new Map<string, Series>();
   const ms = items.filter((x) => x.src === "ms").map((x) => x.s);
   const cd = items.filter((x) => x.src === "cd").map((x) => x.s);
   if (ms.length) {
     const rows = await sql<{ symbol: string; body: unknown }>`select symbol, body from marketstack_bars where symbol = any(${ms}::text[])`;
-    for (const r of rows) {
-      const p = JSON.parse(gunzipSync(Buffer.from(r.body as Uint8Array)).toString("utf8")) as { d: string[]; c: number[]; a: Array<number | null>; vol: Array<number | null>; sf: number[] };
-      out.set(r.symbol.toUpperCase(), msSeries(p));
+    const packs = new Map<string, { d: string[]; c: number[]; vol: Array<number | null>; sf: number[] }>();
+    for (const r of rows) packs.set(r.symbol.toUpperCase(), JSON.parse(gunzipSync(Buffer.from(r.body as Uint8Array)).toString("utf8")) as { d: string[]; c: number[]; vol: Array<number | null>; sf: number[] });
+    // dataaudit11 O3 (learn2): the daily rows stored after a pack's last day join its series, as barsOf reads both.
+    const lasts = [...packs.values()].map((p) => p.d.at(-1)).filter((d): d is string => Boolean(d)).sort();
+    const eod = lasts.length
+      ? await sql<{ symbol: string; day: string; close: number; volume: number | null; split_factor: number | null }>`select symbol, day::text as day, close, volume, split_factor from marketstack_eod where symbol = any(${ms}::text[]) and day > ${lasts[0]}::date order by symbol, day`.catch(() => [])
+      : [];
+    const newer = new Map<string, typeof eod>();
+    for (const r of eod) {
+      const s = r.symbol.toUpperCase();
+      newer.set(s, [...(newer.get(s) ?? []), r]);
     }
+    for (const [s, p] of packs) out.set(s, msSeries(withNewerRows(p, newer.get(s) ?? [])));
   }
   if (cd.length) {
     const rows = await sql<{ symbol: string; day: string; c: number }>`select symbol, day::text as day, close * adj_factor as c from closes_daily where symbol = any(${cd}::text[]) order by symbol, day`;
@@ -184,6 +209,6 @@ export async function exportPart(sql: Sql, part: number): Promise<Buffer | null>
     // dataaudit11 M3: a listing on a foreign exchange (prices in its own currency) is marked, so a US-stock study can leave it out.
     return srs && srs.d.length ? { s: x.s, src: x.src, ...(foreignListing(x.s) ? { foreign: true } : {}), ind: sectors.get(x.s)?.ind || null, d: srs.d, c: srs.c, v: srs.v, sf: srs.sf, ev: ev.get(x.s) ?? [], f4: f4.get(x.s) ?? [], si: siBy.get(x.s) ?? [] } : null;
   }).filter(Boolean);
-  const body = { v: 1, part, parts: parts.length, symbols: out, fomc: FOMC_MEETINGS.map((m) => dayNo(m.decision)) };
+  const body = { v: 2, eodNewer: true, part, parts: parts.length, symbols: out, fomc: FOMC_MEETINGS.map((m) => dayNo(m.decision)) };
   return gzipSync(Buffer.from(JSON.stringify(body), "utf8"));
 }

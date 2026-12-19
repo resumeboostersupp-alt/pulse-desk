@@ -16,19 +16,24 @@ import { fileURLToPath } from "node:url";
 import * as W from "../src/lib/learn/wl-model.ts";
 import * as C from "../src/lib/learn/wl-challengers.ts";
 import * as T from "./learn-wl-train.mjs";
+import { WORLD_SUFFIX } from "../src/lib/marketstack.ts";
+import { argv } from "node:process";
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const CACHE = (process.env.PULSE_CACHE ?? here("../data/cache")).replace(/\/?$/, "/");
 const SMOKE = process.env.LEARN_SMOKE === "1";
 const PLANT = process.env.LEARN_SMOKE_PLANT === "2";
 const CH = process.env.LEARN_CHALLENGER ?? "a1";
+// learn2 (register 2026-12-19-learn2-a2-rerun-fixed-export): A2 unchanged on the fixed export, foreign listings left out.
+const RERUN = process.env.LEARN2_RERUN === "1";
+const A2_RERUN_ID = "2026-12-19-learn2-a2-rerun-fixed-export";
 const t0 = Date.now();
 const log = (...a) => console.log(`${Math.round((Date.now() - t0) / 1000)}s`, ...a);
 const L = W.WL, S = C.SETTINGS;
 const r4 = (x) => (x == null || !Number.isFinite(x) ? null : Math.round(x * 1e4) / 1e4);
 const r6 = (x) => (x == null || !Number.isFinite(x) ? null : Math.round(x * 1e6) / 1e6);
-const norm = (s) => String(s).trim().toUpperCase().replace(/[./ ]/g, "-");
-const dayOfNo = (n) => new Date(n * 86_400_000).toISOString().slice(0, 10);
+export const norm = (s) => String(s).trim().toUpperCase().replace(/[./ ]/g, "-");
+export const dayOfNo = (n) => new Date(n * 86_400_000).toISOString().slice(0, 10);
 
 function entryHash(id) {
   const reg = JSON.parse(readFileSync(here("../research/register.json"), "utf8")).entries;
@@ -72,7 +77,7 @@ async function fetchParts(dir) {
 }
 
 // ------------------------------------------------------------------ the panel
-function finishPanel(series, spy) {
+export function finishPanel(series, spy) {
   const master = spy.d;
   const mIdx = new Map(master.map((d, i) => [d, i]));
   for (const s of series) {
@@ -85,25 +90,25 @@ function finishPanel(series, spy) {
 }
 
 /** Master index of the first session on or after an ISO day (master.length when past the end). */
-function onOrAfter(master, day) {
+export function onOrAfter(master, day) {
   let lo = 0, hi = master.length;
   while (lo < hi) { const md = (lo + hi) >> 1; if (master[md] < day) lo = md + 1; else hi = md; }
   return lo;
 }
 
-function readParts(dir) {
-  const c5 = [], fl = [];
+export function readParts(dir) {
+  const c5 = [], fl = [], versions = new Set();
   let status = null;
   for (const f of readdirSync(dir).sort()) {
     if (f === "c5-status.json") status = JSON.parse(readFileSync(`${dir}/${f}`, "utf8"));
-    else if (/^c5-\d+\.json\.gz$/.test(f)) c5.push(...JSON.parse(gunzipSync(readFileSync(`${dir}/${f}`)).toString("utf8")).symbols);
+    else if (/^c5-\d+\.json\.gz$/.test(f)) { const b = JSON.parse(gunzipSync(readFileSync(`${dir}/${f}`)).toString("utf8")); versions.add(b.v ?? null); c5.push(...b.symbols); }
     else if (/^fl-\d+\.jsonl\.gz$/.test(f)) for (const line of gunzipSync(readFileSync(`${dir}/${f}`)).toString("utf8").split("\n")) if (line.trim()) fl.push(JSON.parse(line));
   }
   if (!status || !c5.length) throw new Error(`no catalysts5 export in ${dir}: the run stops with no result`);
-  return { status, c5, fl };
+  return { status, c5, fl, versions: [...versions] };
 }
 
-function fakeStores(series) {
+export function fakeStores(series) {
   const R = W.rng(99);
   const c5 = series.map((s) => ({ s: s.id, src: "cd", ind: `I${Math.floor(R() * 6)}`, d: [], c: [], v: null, ev: Array.from({ length: 6 }, () => [Math.round(Date.parse(s.d[Math.floor(R() * s.d.length)]) / 86_400_000), ["insider-buy", "earnings", "deal-financing", "halt"][Math.floor(R() * 4)]]), f4: [] }));
   const fl = series.flatMap((s) => [0.3, 0.6, 0.9].map((q) => ({ symbol: s.id, entry_session: s.d[Math.floor(q * s.d.length)], f: { fakeA: R(), fakeB: R() > 0.5 ? R() : null } })));
@@ -111,7 +116,7 @@ function fakeStores(series) {
 }
 
 // ------------------------------------------------------------------ inputs
-function loadCaches(panel) {
+export function loadCaches(panel) {
   const { master } = panel;
   const finra = new Map(), sv = new Map(), earn = new Map();
   if (SMOKE) return { finra, sv, earn, files: { finra: 0, sv: 0, cal: 0 } };
@@ -188,7 +193,7 @@ function marketSeries(panel) {
   return { at: (m) => Float64Array.from(q, (s) => C.pastPercentile(s, m)), used };
 }
 
-function makeExtra(panel, caches, stores, fundNames) {
+export function makeExtra(panel, caches, stores, fundNames) {
   const { master } = panel;
   const mk = marketSeries(panel);
   const a2 = CH === "a2";
@@ -377,18 +382,23 @@ function compare(Dc, Dh, h, names) {
 }
 
 async function run(outDir) {
-  const id = CH === "a2" ? C.A2_ID : C.A1_ID;
+  const id = CH === "a2" ? (RERUN ? A2_RERUN_ID : C.A2_ID) : C.A1_ID;
   const hash = SMOKE ? "smoke" : entryHash(id);
   if (!SMOKE) entryHash(C.PROMOTION_ID);
   const base = T.loadPanel();
   let stores = null, fundNames = [];
-  const depth = { replaced: 0, added: 0 };
+  const depth = { replaced: 0, added: 0, ...(RERUN ? { foreignLeftOut: 0 } : {}) };
   let series = base.series;
   if (CH === "a2") {
     stores = SMOKE ? fakeStores(series) : readParts(process.env.LEARN_PARTS ?? "learn1-parts");
     const byId = new Map(series.map((s, j) => [norm(s.id), j]));
+    if (RERUN && !SMOKE) {
+      const old = stores.c5.filter((x) => !x.foreign && /\.([A-Z]{2,5})$/.test(String(x.s).toUpperCase()) && String(x.s).toUpperCase().split(".").pop() in WORLD_SUFFIX);
+      if (old.length) throw new Error(`the export is the old one (${old.length} foreign listings not marked): the run stops with no result`);
+    }
     for (const x of stores.c5) {
       if (x.src !== "ms" || !x.d?.length) continue;
+      if (RERUN && x.foreign) { depth.foreignLeftOut++; continue; }
       const s = { id: x.s, d: x.d.map(dayOfNo), c: Float64Array.from(x.c), v: Float64Array.from(x.v ?? [], (q) => (q > 0 ? q : 0)) };
       if (s.v.length !== s.d.length) s.v = new Float64Array(s.d.length);
       const j = byId.get(norm(x.s));
@@ -448,12 +458,12 @@ async function run(outDir) {
       caches: caches.files,
       marketSeries: marketUsed,
       survivorsOnly: true,
-      ...(CH === "a2" ? { stores: stores.status, marketstack: depth, filingsRows: stores.fl.length, fundamentalsKept: fundKept, fundamentalsDropped: fundDropped } : {}),
+      ...(CH === "a2" ? { stores: stores.status, exportVersions: stores.versions ?? null, marketstack: depth, filingsRows: stores.fl.length, fundamentalsKept: fundKept, fundamentalsDropped: fundDropped } : {}),
     },
     horizons,
   };
   mkdirSync(outDir, { recursive: true });
-  writeFileSync(`${outDir}/${CH}.json`, JSON.stringify(res, T.hidden));
+  writeFileSync(`${outDir}/${CH}${RERUN ? "-rerun" : ""}.json`, JSON.stringify(res, T.hidden));
   log("done");
 }
 
@@ -478,7 +488,8 @@ function combine(outDir, files) {
 }
 
 const [mode, a, ...rest] = process.argv.slice(2);
-if (mode === "fetch") await fetchParts(a ?? "learn1-parts");
+if (!(argv[1] && fileURLToPath(import.meta.url) === argv[1])) { /* imported (learn2): no command */ }
+else if (mode === "fetch") await fetchParts(a ?? "learn1-parts");
 else if (mode === "run") await run(a ?? "learn1-out");
 else if (mode === "combine") combine(a ?? "learn1-out", rest);
 else throw new Error("mode is one of fetch, run, combine");
