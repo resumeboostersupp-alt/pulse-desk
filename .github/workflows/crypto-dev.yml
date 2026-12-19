@@ -1,0 +1,38 @@
+name: Crypto developer activity
+
+# rt2 stage 0 (owner 2026-12-19: "you have access to GitHub - make sure you have all activity for crypto"). Reads every
+# tracked coin's GitHub repositories (stars, forks, releases, 30-day pull requests and issues, commits and the people
+# behind them, commit weeks, contributors) with this job's own token (github.token: no new key or account), paced under
+# the limits GitHub sends back, and posts the pass to the site's job route inside the database's write window
+# (scripts/crypto-dev-actions.mjs). The site's unauthenticated reader from Vercel (60 requests an hour, shared) stands
+# down while this job's last full pass is under 48 hours old, and takes over again if this job stops.
+# Four times a day (commits and commit weeks are due every 12 hours); a pass takes about 15 minutes, then waits for
+# the next window to post. A 403 or 429 from GitHub stops the pass and pauses GitHub for a day for every reader.
+on:
+  schedule:
+    - cron: "1 0,6,12,18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: crypto-dev
+  cancel-in-progress: false
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Read every coin's repositories and store the pass
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          echo "## Crypto developer activity" >> "$GITHUB_STEP_SUMMARY"
+          node --experimental-strip-types scripts/crypto-dev-actions.mjs

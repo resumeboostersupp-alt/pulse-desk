@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-19",
+    title: "Crypto developer activity: every coin's GitHub figures read in one pass, four times a day",
+    changes: [
+      { kind: "data", text: "Crypto developer activity and each coin's \"code commits\" reading: you can now trust every coin's GitHub figures (commits and the people behind them, stars, forks, releases, 30-day pull requests and issues) to be at most about 6 hours old, read in one pass by a GitHub job with its own allowance, instead of a slow unkeyed rotation that left some figures a day and a half old." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Marketstack explorer: every stored Marketstack figure, searchable, on one page",
     changes: [
       { kind: "feature", text: "Sources, Marketstack explorer: you can now find any of Marketstack's 179,758 tickers by symbol, name or exchange, filter by exchange, country, stock, fund or index, and whether a price or 15-year history is stored, and see each one's stored close with its day and when it is next priced." },

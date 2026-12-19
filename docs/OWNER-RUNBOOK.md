@@ -32,6 +32,7 @@ when GitHub emails you about an **issue** or a **failed run**.
 | Post-deploy | after every deploy of main | Starts the deploy's new or changed jobs once, then the health alert and upkeep |
 | Live check | after every deploy, and 14:20 | Loads every page of the live site and reports broken ones |
 | Bets grading | :02 and :32 | Grades closed Kalshi and Polymarket bets |
+| Crypto developer activity | 00:01, 06:01, 12:01, 18:01 | Reads every coin's GitHub repositories with the job's own token and stores them in the next write window |
 | Bet stance scoring | :48 hourly | Scores new headlines against open bets (a free model on GitHub's machines) |
 | Every stock, marketstack, deals backfill, newsrooms, alerts | every half hour | Their own lists, inside the database's write window |
 | Market-hours refresh | every 5 min, 13:00 to 21:05 weekdays | Fresh prices during US trading hours |
@@ -69,6 +70,8 @@ If an alert waits on a decision of yours (for example a source that needs a paid
 - A source that refuses the site (HTTP 403, 418, 429, 451) is paused for a day, then asked again on its schedule.
 - A run that was cut off leaves no lock behind for long: every lock has an expiry (minutes) and the next run takes over.
 - Bets grading has its own job; if it stops, the collector grades instead after 65 minutes.
+- Crypto developer activity has its own job; if it has not stored a full pass for 48 hours, the collector reads GitHub
+  again on its own (slowly, without a key) until the job is back.
 - Marketstack stops itself at 97,000 requests in a month and spreads its requests over the month.
 
 ## Renewals and expiries
