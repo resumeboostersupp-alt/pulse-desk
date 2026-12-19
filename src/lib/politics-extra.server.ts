@@ -4,7 +4,7 @@
 //   feed:votehub-polls     VoteHub approval and generic-ballot polls of the last 35 days (2 requests)
 // Display only: a price path or a published poll, never a pick.
 import { loadFeed, safeFeed, type FeedDeps, type FeedView } from "./feed-cache.server.ts";
-import { parsePolls } from "./outside/polls-api.ts";
+import { API as POLLS_API, LIMIT as POLLS_LIMIT, parsePolls } from "./outside/polls-api.ts";
 import { latestPolls, parseLeads, parseSpark, type PmLead, type PmSpark, type PollLine } from "./politics-groups.ts";
 
 const HOUR = 3600_000;
@@ -37,7 +37,7 @@ export function loadPolls(deps: FeedDeps = {}): Promise<FeedView<PollsView>> {
     read: async (get) => {
       const all: PollLine[] = [];
       for (const t of POLL_TYPES) {
-        const polls = parsePolls(await get(`https://api.votehub.com/polls?poll_type=${t}&from_date=${from}`));
+        const polls = parsePolls(await get(`${POLLS_API}?poll_type=${t}&from_date=${from}&limit=${POLLS_LIMIT}`));
         all.push(...latestPolls(polls, now, 30, 8));
       }
       return all.length ? { polls: all, types: [...POLL_TYPES] } : null;
