@@ -44,6 +44,7 @@ export function LearnResearchView() {
             Live: {got.live ? <>{got.live.rated.toLocaleString("en-US")} stocks rated on {got.live.day} ({Object.entries(got.live.counts).map(([k, v]) => `${v} ${k}`).join(", ")}; {got.live.heldBack} calls held back to HOLD).</> : "no ratings stored yet."} Forward record: {got.verdict ? `judged ${got.verdict.judgedOn}: ${got.verdict.verdict}` : "running, judged at 60 closed sessions or on 2027-06-30"} (register 2026-12-14-learn1-wl-model-forward).
           </p>
           <ChallengersBlock got={got} />
+          <TradeLessBlock got={got} />
         </>
       )}
     </section>
@@ -82,6 +83,36 @@ function ChallengersBlock({ got }: { got: ResearchAnswer }) {
         </ul>
       ) : (
         <p className="text-xs text-muted">Not yet run.</p>
+      )}
+    </div>
+  );
+}
+
+/** learn2: does trading less keep the edge after costs (register 2026-12-19-learn2-wl-trade-less-history). */
+function TradeLessBlock({ got }: { got: ResearchAnswer }) {
+  const t = got.tradeLess;
+  const rule = (r: "H" | "M") => (r === "H" ? "enter the top tenth, keep while in the top third (checked weekly)" : "hold the top tenth, rebalanced monthly");
+  return (
+    <div className="space-y-2" data-research-trade-less>
+      <h3 className="text-base font-semibold">Trading less</h3>
+      {!t ? (
+        <p className="text-xs text-muted">Not yet run.</p>
+      ) : (
+        <>
+          <p className="text-xs text-muted">
+            {t.inputs} inputs, {t.stocks.toLocaleString("en-US")} US stocks (survivors only), {t.from} to {t.to}; cleaned first: {t.cleaned.foreignLeftOut} foreign listings left out, {t.cleaned.badPrintDays} bad prints removed, {t.cleaned.seriesCut} series cut at a split error, {t.cleaned.keptYahoo} kept on the second source where the two disagreed. Each stock pays its own cost (0.5% to 1% a round trip) on every trade. Untouched later period only. {t.auc.map((a) => `${a.h} sessions: AUC ${a.auc?.toFixed(3) ?? "–"}`).join("; ")}.
+          </p>
+          <ul className="space-y-0.5 text-xs">
+            {t.arms.map((a) => (
+              <li key={`${a.h}-${a.rule}-${a.side}`}>
+                <span className="font-semibold">{a.side} list, {a.h} sessions</span>, {rule(a.rule)}: {pct(a.annualNet, 1)} a year against SPY after costs (t {a.t?.toFixed(1) ?? "–"}, {a.periods} periods {a.from} to {a.to}, about {a.held?.toFixed(0) ?? "–"} names, {a.turnoverYear?.toFixed(1) ?? "–"} turnovers a year) ·{" "}
+                <span className={a.passes ? "text-up" : "text-down"}>{a.passes ? "cleared costs" : "did not clear costs"}</span>
+                {a.passes && a.failsIn.length ? <> · abstains in {a.failsIn.join(", ")}</> : null}
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs">{t.passed.length ? `Cleared costs: ${t.passed.join(", ")}. These need a live input path and their own forward record before any rating changes.` : "None cleared costs: every rating stays HOLD, no reliable call."}</p>
+        </>
       )}
     </div>
   );

@@ -78,7 +78,32 @@ export type ResearchAnswer = {
   promotion?: Array<{ h: number; promoted: string | null; why: string }> | null;
   /** The survivorship check's totals (Tiingo sample; no ticker or price). */
   survivor?: import("./wl-survivor").SurvivorView | null;
+  /** learn2: trading less (register 2026-12-19-learn2-wl-trade-less-history), report period only, after the costs of each trade. */
+  tradeLess?: TradeLessView | null;
 };
+
+export type TradeLessArm = { h: number; rule: "H" | "M"; side: "BUY" | "SELL"; from: string | null; to: string | null; periods: number; annualNet: number | null; t: number | null; turnoverYear: number | null; held: number | null; passes: boolean; failsIn: string[] };
+export type TradeLessView = {
+  inputs: number; stocks: number; from: string | null; to: string | null;
+  cleaned: { foreignLeftOut: number; keptYahoo: number; badPrintDays: number; seriesCut: number };
+  auc: Array<{ h: number; auc: number | null; brier: number | null; brierBase: number | null }>;
+  arms: TradeLessArm[]; chanceOnly: TradeLessArm[]; passed: string[];
+};
+
+/** learn2's results file as the Research view reads it (null until the run's file is in the build). */
+export function tradeLessView(r: Record<string, any> | null): TradeLessView | null {
+  const t = r && !r.smoke ? r.tradeLess : null;
+  if (!t) return null;
+  const arm = (a: Record<string, any>): TradeLessArm => ({ h: a.h, rule: a.rule, side: a.side, from: a.from, to: a.to, periods: a.periods, annualNet: a.annualNet, t: a.t, turnoverYear: a.turnoverYear, held: a.held, passes: a.passes === true, failsIn: a.failsIn ?? [] });
+  return {
+    inputs: t.inputs?.length ?? 0, stocks: t.data?.seriesUsed ?? 0, from: t.data?.from ?? null, to: t.data?.to ?? null,
+    cleaned: { foreignLeftOut: t.data?.foreignLeftOut ?? 0, keptYahoo: t.data?.s1?.keptYahoo ?? 0, badPrintDays: t.data?.s2?.days ?? 0, seriesCut: t.data?.s3?.seriesCut ?? 0 },
+    auc: (t.horizons ?? []).map((h: Record<string, any>) => ({ h: h.h, auc: h.report?.auc ?? null, brier: h.report?.brier ?? null, brierBase: h.report?.brierBase ?? null })),
+    arms: (t.horizons ?? []).flatMap((h: Record<string, any>) => (h.arms?.primary ?? []).map(arm)),
+    chanceOnly: (t.horizons ?? []).flatMap((h: Record<string, any>) => (h.arms?.secondary ?? []).map(arm)),
+    passed: t.passed ?? [],
+  };
+}
 
 export type ChallengerLine = {
   challenger: string; h: number; inputs: number; from: string | null; to: string | null; n: number; auc: number | null; brier: number | null; brierBase: number | null;
@@ -86,11 +111,13 @@ export type ChallengerLine = {
   top: Array<{ input: string; rise: number | null }>; heldUp: string[];
 };
 
-async function stage2(sql: unknown): Promise<Pick<ResearchAnswer, "challengers" | "promotion" | "survivor">> {
+async function stage2(sql: unknown): Promise<Pick<ResearchAnswer, "challengers" | "promotion" | "survivor" | "tradeLess">> {
   const { wlChallengers: c } = await import("@/lib/learn/wl-challenger-results");
+  const { learn2Results: l2 } = await import("@/lib/learn/learn2-results");
+  const tradeLess = tradeLessView(l2);
   const B = await import("@/lib/learn/wl-survivor-read.server");
   const survivor = await B.readSurvivor(sql as never).catch(() => null);
-  if (!c || c.smoke) return { challengers: null, promotion: null, survivor };
+  if (!c || c.smoke) return { challengers: null, promotion: null, survivor, tradeLess };
   const challengers: ChallengerLine[] = [];
   for (const run of Object.values(c.runs ?? {}) as Array<Record<string, any>>) {
     for (const h of run.horizons ?? []) {
@@ -102,7 +129,17 @@ async function stage2(sql: unknown): Promise<Pick<ResearchAnswer, "challengers" 
       });
     }
   }
-  return { challengers, promotion: (c.promotion ?? []).map((x: { h: number; promoted: string | null; why: string }) => ({ h: x.h, promoted: x.promoted, why: x.why })), survivor };
+  // learn2: A2 rerun on the fixed export (2026-12-19-learn2-a2-rerun-fixed-export), beside the first run.
+  const rr = l2 && !l2.smoke ? l2.rerun : null;
+  for (const h of rr?.horizons ?? []) {
+    const rep = h.report;
+    challengers.push({
+      challenger: "a2 on fixed data", h: h.h, inputs: c.runs?.a2?.inputs?.length ?? 0, from: rep.from, to: rep.to, n: rep.n, auc: rep.auc, brier: rep.brier, brierBase: rep.brierBase,
+      spreadAfterCosts: rep.spreadAfterCosts, passes: h.passes, championAuc: h.championSameRows?.auc ?? null, gain: h.gain,
+      top: (h.importance?.inputs ?? []).slice(0, 8), heldUp: [],
+    });
+  }
+  return { challengers, promotion: (c.promotion ?? []).map((x: { h: number; promoted: string | null; why: string }) => ({ h: x.h, promoted: x.promoted, why: x.why })), survivor, tradeLess };
 }
 
 export const loadResearch = createServerFn({ method: "GET" }).handler(async (): Promise<ResearchAnswer> => {
@@ -111,7 +148,7 @@ export const loadResearch = createServerFn({ method: "GET" }).handler(async (): 
     if (!wlResults || wlResults.smoke) return { results: null, live: null, verdict: null, unavailable: "The winners and losers model's history run is not in this build yet." };
     const [{ getSql }, R, G] = await Promise.all([import("@/lib/db"), import("@/lib/learn/ratings.server"), import("@/lib/learn/wl-grade.server")]);
     const sql = await getSql();
-    const [view, v, s2] = await Promise.all([R.readRatings(sql).catch(() => null), G.readWlVerdict(sql).catch(() => null), stage2(sql).catch(() => ({ challengers: null, promotion: null, survivor: null }))]);
+    const [view, v, s2] = await Promise.all([R.readRatings(sql).catch(() => null), G.readWlVerdict(sql).catch(() => null), stage2(sql).catch(() => ({ challengers: null, promotion: null, survivor: null, tradeLess: null }))]);
     return {
       results: { version: wlResults.version, generatedAt: wlResults.generatedAt, data: wlResults.data, horizons: wlResults.horizons.map(({ final, ...h }) => ({ ...h, finalThrough: final.through })) },
       live: view ? { day: view.day, rated: view.rated, counts: view.counts, heldBack: view.heldBack, regimes: view.regimes } : null,
