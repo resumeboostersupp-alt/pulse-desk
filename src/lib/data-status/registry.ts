@@ -295,6 +295,13 @@ export const DATASETS: readonly Dataset[] = [
     usedBy: "explosive4, squeeze, catalyst size, implied move", source: "Alpha Vantage (25 a day), Yahoo",
   },
   {
+    id: "earnings-date-check", name: "Earnings dates: how often they were right",
+    what: "Each earnings date the Catalysts tab stored before the event, against the results filing actually seen (SEC 8-K item 2.02 filed the session before, on, or after the stored date). Coverage reads: stored dates that matched, of those with a results filing seen within 45 days.",
+    tables: [], kv: ["catboll-earnings-check"], newest: kvAt("catboll-earnings-check"), rule: { kind: "hours", hours: 30 },
+    coverage: { sql: "select coalesce((value->>'onDate')::int, 0) as n, coalesce((value->>'onDate')::int, 0) + coalesce((value->>'moved')::int, 0) as of from kv where key = 'catboll-earnings-check'", of: "stored earnings dates with a results filing seen within 45 days (dates with none seen are counted apart in the kv row)" },
+    usedBy: "Data status (an accuracy figure for the Catalysts tab's earnings dates)", source: "the site's own forward record (estimates c5-cal) and stored SEC filings",
+  },
+  {
     id: "dividends", name: "Dividend profiles", what: "About twelve years of monthly closes and every dividend, per listing.",
     tables: ["dividend_profiles"], newest: "select max(read_at) as newest from dividend_profiles", rule: { kind: "hours", hours: 48 },
     usedBy: "the Dividends tab", source: "Yahoo chart events",

@@ -158,6 +158,15 @@ export type UpcomingRow = {
   past?: { n: number; median: number | null; max: number | null; maxDay: string | null; moves: Array<{ day: string; size: number }> } | null;
   /** catalysts6: the company's last results 8-K, newest 10-Q/10-K and EDGAR filing list. */
   links?: Array<{ label: string; url: string }>;
+  /** catboll: calendar days until the event. */
+  daysUntil?: number;
+  /** catboll: the options market's priced move to the first expiry after the event (straddle / price), stored chains only. */
+  opt?: { move: number; expiry: string; source: string; readAt: string } | null;
+  /** catboll: the close change since the session 10 sessions before the event (null change: not started or no close). */
+  runUp?: { from: string; change: number | null; started: boolean } | null;
+  /** catboll: BUY / NOT A BUY code (signals1 VerdictCode) and its reason. */
+  v?: number;
+  why?: string;
 };
 
 export type RawEvent = { date: string; symbol: string; kind: CompanyKind; title: string; confidence: UpcomingRow["confidence"]; source: string; url: string | null; size?: number | null };
@@ -226,7 +235,7 @@ export function calendarGrid(rows: readonly UpcomingRow[], from: string, weeks: 
   return out;
 }
 
-export const CSV_HEADER = ["date", "symbol", "name", "event", "confidence", "price", "sector", "market cap ($M)", "history", "history N", "tested", "expected size", "readings on (untested unless marked)", "source"] as const;
+export const CSV_HEADER = ["date", "symbol", "name", "event", "confidence", "price", "sector", "market cap ($M)", "history", "history N", "tested", "expected size", "readings on (untested unless marked)", "source", "verdict", "reason", "days until", "options move to expiry", "options expiry", "run-up since 10 sessions before"] as const;
 export function csvRows(rows: readonly UpcomingRow[]): Array<Array<string | number | null>> {
-  return rows.map((r) => [r.date, r.symbol, r.name, KIND_LABEL[r.kind] + (r.title ? `: ${r.title}` : ""), r.confidence, r.price, r.sector, r.capM, r.history.short, r.history.n, r.history.tested, r.setup != null ? Number((r.setup * 100).toFixed(1)) : null, r.readings.filter((x) => x.on).map((x) => `${x.label}${x.tested ? " (tested)" : ""}`).join("; "), r.source]);
+  return rows.map((r) => [r.date, r.symbol, r.name, KIND_LABEL[r.kind] + (r.title ? `: ${r.title}` : ""), r.confidence, r.price, r.sector, r.capM, r.history.short, r.history.n, r.history.tested, r.setup != null ? Number((r.setup * 100).toFixed(1)) : null, r.readings.filter((x) => x.on).map((x) => `${x.label}${x.tested ? " (tested)" : ""}`).join("; "), r.source, r.v == null ? null : r.v === 1 || r.v === 2 ? "BUY" : "NOT A BUY", r.why ?? null, r.daysUntil ?? null, r.opt ? Number((r.opt.move * 100).toFixed(1)) : null, r.opt?.expiry ?? null, r.runUp?.change != null ? Number((r.runUp.change * 100).toFixed(1)) : null]);
 }
