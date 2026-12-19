@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-19",
+    title: "House roll-call votes on bill questions",
+    changes: [
+      { kind: "data", text: "Bets: a question on whether the House passes a numbered bill (\"Will the House pass H.R. 1234 ...\") now shows the House's own recorded votes on that bill (result, tally, day, and whether any was a passage vote), from the Clerk of the House, beside the Senate's votes, so you can see where a bill really stands before you judge the price. Context, not a chance; voice votes leave no record." },
+    ],
+  },
+  {
+    date: "2026-12-19",
     title: "Bitcoin and ether on-chain: coins leaving or reaching exchanges, and price against holders' cost",
     changes: [
       { kind: "data", text: "Crypto tab, Bitcoin panel: you can now see, for bitcoin and ether, how many dollars of coin left exchanges against how many arrived over 7 and 30 days, how many coins sit on exchanges and how that moved in a month, MVRV (price against what holders paid on average) and network use, from Coin Metrics' free community data (CC BY-NC 4.0, read once a day). Untested: shown as context, in no score until a registered test." },

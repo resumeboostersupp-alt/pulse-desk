@@ -488,6 +488,8 @@ export const FEED_MAX_AGE_HOURS: Record<string, number> = {
   "feed:s2-senate-votes": 72,
   // sources2 round 2 (2026-12-19): Coin Metrics on-chain figures, read once a day; three days without a read means it stopped
   "feed:s2-coinmetrics": 72,
+  // House roll-call votes, walked every 6 hours; two days without a read means it stopped
+  "feed:s2-house-votes": 48,
   "feed:s4-owm-forecast": 48,
   "feed:s4-weatherapi-forecast": 48,
   "feed:s4-vc-forecast": 48,

@@ -290,7 +290,9 @@ export const S3_JOBS: Job[] = [
   { name: "CoinGecko community", budgetMs: 13_000, refreshMs: 24 * HOUR, run: (d) => asUnknown(loadCgCommunity(d)) },
   // sources2 (2026-12-14): Senate roll-call votes, a ReaderSpec in sources2.server.ts.
   { name: "Senate roll-call votes", budgetMs: 21_000, refreshMs: 12 * HOUR, run: async (d) => asUnknown((await import("./sources2.server.ts")).loadSenateVotes(d)) },
-  // sources2 round 2 (2026-12-19): Coin Metrics on-chain figures, once a day, also written to outside_asof.
+  // sources2 round 2 (2026-12-19): House roll-call votes (an incremental walk, at most 14 files a run) and Coin Metrics
+  // on-chain figures, once a day, also written to outside_asof.
+  { name: "House roll-call votes", budgetMs: 27_000, refreshMs: 6 * HOUR, run: async (d) => asUnknown((await import("./sources2.server.ts")).loadHouseVotes(d)) },
   { name: "Coin Metrics on-chain", budgetMs: 21_000, refreshMs: 24 * HOUR, run: async (d) => asUnknown((await import("./sources2.server.ts")).collectCoinMetrics(d)) },
   // TMDB and CollegeFootballData (keyed-sources.server.ts): their page views read the store only, so they are read here.
   { name: "TMDB films", budgetMs: 10_000, refreshMs: 6 * HOUR, run: async (d) => asUnknown((await import("./keyed-sources.server.ts")).loadFilms(d)) },
