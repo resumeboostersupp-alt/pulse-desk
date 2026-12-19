@@ -18,6 +18,19 @@ const AGAIN_MS = 30 * 86_400_000;
 export const SIZE_CAP_BYTES = 400 * 1024 * 1024;
 const CHUNK = 2000;
 
+/**
+ * The size of sec_filings against SIZE_CAP_BYTES. Every backfill that stores whole filing lists asks this first and
+ * pauses past the cap (pipeline2, 2026-12-19: the small-deals 12-month backfill called keepFilings directly and grew
+ * the table about 72 MB a day past the cap the history backfill keeps). Stored rows are kept; only growth stops.
+ */
+export async function secFilingsCap(sql: Sql, cap: number = SIZE_CAP_BYTES): Promise<{ full: boolean; bytes: number; cap: number; words: string }> {
+  const [size] = await sql<{ b: number }>`select pg_total_relation_size('sec_filings')::float8 as b`.catch(() => [{ b: 0 }]);
+  const bytes = Number(size?.b ?? 0);
+  const mb = (n: number) => Math.round(n / 1048576);
+  const full = bytes > cap;
+  return { full, bytes, cap, words: full ? `the stored filing lists are ${mb(bytes)} MB, past the ${mb(cap)} MB cap: new lists paused (stored rows kept; raising the cap is an integrator decision)` : `the stored filing lists are ${mb(bytes)} MB of the ${mb(cap)} MB cap` };
+}
+
 export async function keepFilings(sql: Sql, cik: string, json: unknown): Promise<number> {
   const rows = digestFilings(cik, json);
   let n = 0;
@@ -61,8 +74,7 @@ export async function runSecBackfill(sql: Sql, until: number, deps: Deps = {}): 
   if (!(deps.contact ?? secHeaders() != null)) return "sec filings: not asked (no SEC contact header set)";
   const { secPausedAt, noteSecRefusal } = await import("../company-fundamentals.server.ts");
   if ((await secPausedAt(sql, now)) != null) return "sec filings: the SEC paused reads after a refusal";
-  const [size] = await sql<{ b: number }>`select pg_total_relation_size('sec_filings')::float8 as b`;
-  if (Number(size?.b ?? 0) > SIZE_CAP_BYTES) return `sec filings: the table is past ${SIZE_CAP_BYTES / 1024 / 1024} MB; the backfill stops (owner decision to raise it)`;
+  if ((await secFilingsCap(sql)).full) return `sec filings: the table is past ${SIZE_CAP_BYTES / 1024 / 1024} MB; the backfill stops (owner decision to raise it)`;
   const [kept] = await sql<{ value: unknown }>`select value from kv where key = ${BACKFILL_KEY}`;
   const raw = kept?.value;
   const state = ((typeof raw === "string" ? JSON.parse(raw) : raw) as { read?: Record<string, number> } | null) ?? {};
