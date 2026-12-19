@@ -143,7 +143,9 @@ test("pinned My desk cards ('tab:id') of a part still find their card", () => {
 test("the desk wires it at the menu level: part row above every page, menu from MENU, families on the bottom bar", () => {
   const desk = readFileSync(new URL("../components/desk.tsx", import.meta.url), "utf8");
   assert.match(desk, /<FamilyBar tab=\{tab\} onGo=\{go\} \/>/);
-  assert.match(desk, /\{MENU\.map\(\(group\) => \{\s+const label = group\.label \|\| "Start";\s+const current/);
+  // tabs8: the side column is MENU through sidebarGroups (nav.ts), so each page shows once.
+  assert.match(desk, /const SIDEBAR = sidebarGroups\(\);/);
+  assert.match(desk, /\{SIDEBAR\.groups\.map\(\(group\) => \{\s+const label = group\.label \|\| "Start";\s+const current/);
   assert.match(desk, /go\(familyTarget\(id, recent\)\)/, "bottom bar");
   assert.ok(!/id: "polymarket", label: "Polymarket", Icon/.test(desk), "Polymarket left the bottom bar: it is a part of Bets");
   const bar = readFileSync(new URL("../components/ui/family-bar.tsx", import.meta.url), "utf8");
