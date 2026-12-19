@@ -8,7 +8,7 @@
 // ("1": start what is due), UPKEEP_SELF_RUN (this run's id). No secret; nothing is printed but workflow names, times
 // and run links.
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { firesBetween, isDue, lastFire, readWorkflow, runWord } from "./actions-upkeep-lib.mjs";
+import { firesBetween, isDue, lastFire, readWorkflow, runWord, stalledSince } from "./actions-upkeep-lib.mjs";
 
 const env = process.env;
 const repo = env.GITHUB_REPOSITORY;
@@ -42,6 +42,13 @@ if (recent && env.GITHUB_EVENT_NAME !== "workflow_dispatch") {
   process.exit(0);
 }
 
+// ops1 (2026-12-19): every workflow's state in one request. GitHub disables a public repository's timed workflows
+// after 60 days with no repository activity (state "disabled_inactivity"); one that is not active is enabled again
+// here (PUT .../enable, the documented way; this job's token has actions: write) while this job still runs. Once a
+// month (the 1st, 03:00 to 03:59 UTC) every active timed workflow is also enabled again, which GitHub's documentation
+// does not promise resets the 60-day count: the runbook says what to do if GitHub's warning email comes anyway.
+const states = new Map(((await api(`/actions/workflows?per_page=100`).catch(() => null))?.workflows ?? []).map((w) => [String(w.path).split("/").pop(), w.state]));
+const monthlyTouch = new Date(now).getUTCDate() === 1 && new Date(now).getUTCHours() === 3;
 const files = readdirSync(".github/workflows").filter((f) => /\.ya?ml$/.test(f)).sort();
 const rows = [];
 for (const file of files) {
@@ -68,6 +75,27 @@ for (const file of files) {
       } else row.action = `due ${new Date(fire).toISOString().slice(0, 16)}Z (not started: dispatch off)`;
     }
   }
+  const state = states.get(file) ?? null;
+  if (state && state !== "active" && state !== "disabled_manually" && env.UPKEEP_DISPATCH === "1") {
+    try {
+      await api(`/actions/workflows/${file}/enable`, { method: "PUT" });
+      row.action = `${row.action ? `${row.action}; ` : ""}enabled again (GitHub had it ${state})`;
+    } catch (e) {
+      row.action = `${row.action ? `${row.action}; ` : ""}could not enable (${state}): ${e instanceof Error ? e.message : "unknown"}`;
+      row.stuck = true;
+    }
+  } else if (state === "active" && wf.crons.length && monthlyTouch && env.UPKEEP_DISPATCH === "1") {
+    await api(`/actions/workflows/${file}/enable`, { method: "PUT" }).catch(() => null);
+  }
+  if (state === "disabled_manually") row.action = `${row.action ? `${row.action}; ` : ""}switched off by hand (left off)`;
+  // A stall: no run for over twice the cadence though it was due (dropped starts are caught above; a stall is not).
+  if (wf.crons.length && state !== "disabled_manually") {
+    const h = stalledSince(wf.crons, last ? Date.parse(last.created_at) : null, now);
+    if (h != null) {
+      row.stalled = h;
+      row.action = `${row.action ? `${row.action}; ` : ""}STALLED: ${h === Infinity ? "never run" : `no run for ${Math.round(h)} hours`}, over twice its schedule`;
+    }
+  }
   rows.push(row);
 }
 
@@ -82,5 +110,8 @@ console.log(md);
 if (env.GITHUB_STEP_SUMMARY) writeFileSync(env.GITHUB_STEP_SUMMARY, md, { flag: "a" });
 
 // The upkeep's own work is done whatever the other jobs said: their failures are theirs, read by the Health alert.
+// ops1: stalls go to the Health alert (Actions cache file upkeep-stalls.json), which keeps one GitHub issue per stalled
+// workflow; this job does not fail for them (a failure every 15 minutes would be an email every 15 minutes).
+writeFileSync("upkeep-stalls.json", JSON.stringify({ at: new Date(now).toISOString(), stalls: rows.filter((r) => r.stalled != null || r.stuck).map((r) => ({ file: r.file, name: r.name, hours: r.stalled === Infinity ? null : r.stalled ?? null, never: r.stalled === Infinity, action: r.action })) }));
 const failedStarts = rows.filter((r) => r.action?.startsWith("could not start"));
 process.exit(failedStarts.length ? 1 : 0);

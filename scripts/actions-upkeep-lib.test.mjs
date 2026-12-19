@@ -59,3 +59,38 @@ test("runWord: a run's state in one word", () => {
   assert.equal(runWord({ status: "completed", conclusion: "failure" }), "failure");
   assert.equal(runWord(null), "never run");
 });
+
+// ops1 (2026-12-19): stalls and the Health alert's items.
+import { cadenceMs, stalledSince, stallItems, STALL_FILE_LIMIT_HOURS } from "./actions-upkeep-lib.mjs";
+
+test("cadence: the longest gap between fires over the week; weekly jobs have none", () => {
+  const now = Date.parse("2026-12-19T12:00:00Z");
+  assert.equal(cadenceMs(["48 * * * *"], now), 3_600_000);
+  assert.equal(cadenceMs(["0 22 * * 1-5"], now), 3 * 86_400_000, "a weekday job's weekend gap");
+  assert.equal(cadenceMs(["0 6 * * 0"], now), null);
+});
+
+test("stalled: no run for over twice the cadence; a dropped start or two is not a stall", () => {
+  const now = Date.parse("2026-12-19T12:00:00Z");
+  const H = 3_600_000;
+  assert.equal(stalledSince(["48 * * * *"], now - 1.5 * H, now), null, "an hourly job 90 minutes quiet: the upkeep's business");
+  assert.ok(Math.abs(stalledSince(["48 * * * *"], now - 3 * H, now) - 3) < 1e-9, "three hours quiet: stalled");
+  assert.equal(stalledSince(["0 22 * * 1-5"], Date.parse("2026-12-18T22:01:00Z"), now), null);
+  assert.equal(stalledSince(["0 6 * * 0"], Date.parse("2026-12-13T06:02:00Z"), now), null, "weekly: ran after its last fire");
+  assert.equal(stalledSince(["0 6 * * 0"], Date.parse("2026-12-06T06:02:00Z"), Date.parse("2026-12-14T07:00:00Z")), null, "weekly: one hour past its fire is not yet a stall");
+  assert.ok(stalledSince(["0 6 * * 0"], Date.parse("2026-12-06T06:02:00Z"), Date.parse("2026-12-16T07:00:00Z")) > 48, "weekly: two days past its fire with no run");
+  assert.equal(stalledSince(["48 * * * *"], null, now), null, "never run, its first fire 12 minutes ago: the upkeep's turn first");
+  assert.equal(stalledSince(["48 * * * *"], null, now + 0.5 * H), Infinity, "never run, a fire 42 minutes past");
+  assert.equal(stalledSince([], null, now), null, "no schedule: never stalled");
+});
+
+test("the Health alert's stall items: one red per stalled job; a missing or old file says the upkeep itself is not running", () => {
+  const now = Date.parse("2026-12-19T12:00:00Z");
+  const fresh = stallItems({ at: new Date(now - 3_600_000).toISOString(), stalls: [{ file: "collect.yml", name: "Collect", hours: 5.2 }, { file: "x.yml", name: "X", never: true }] }, now);
+  assert.deepEqual(fresh.map((i) => [i.id, i.level, i.group]), [["stall:collect.yml", "red", "jobs"], ["stall:x.yml", "red", "jobs"]]);
+  assert.match(fresh[0].text, /"Collect" has not run for 5 hours/);
+  assert.match(fresh[1].text, /has never run/);
+  assert.deepEqual(stallItems({ at: new Date(now).toISOString(), stalls: [] }, now), []);
+  assert.deepEqual(stallItems(null, now).map((i) => i.id), ["job:actions-upkeep"]);
+  assert.match(stallItems({ at: new Date(now - (STALL_FILE_LIMIT_HOURS + 1) * 3_600_000).toISOString(), stalls: [] }, now)[0].text, /last reported 4 hours ago/);
+});

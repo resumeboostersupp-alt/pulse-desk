@@ -95,3 +95,59 @@ export function runWord(run) {
   if (run.status && run.status !== "completed") return "running";
   return run.conclusion ?? "unknown";
 }
+
+/**
+ * ops1 (2026-12-19): the longest gap between two fires of a set of cron lines over the last week, in ms (a weekday
+ * job's weekend gap counts); null when it fires fewer than twice in 8 days (a weekly or monthly job: judged by
+ * lookback, see stalledSince).
+ */
+export function cadenceMs(lines, nowMs) {
+  const fires = firesBetween(lines, nowMs - 8 * 86_400_000, nowMs);
+  if (fires.length < 2) return null;
+  let gap = 0;
+  for (let i = 1; i < fires.length; i++) gap = Math.max(gap, fires[i] - fires[i - 1]);
+  return gap;
+}
+
+/**
+ * Whether a timed workflow has stalled: no run of any kind for more than twice its cadence (plus GitHub's grace),
+ * though it was due in that time. Dispatching catches a dropped start; a stall means starts are not happening at all
+ * (the workflow was disabled, a dispatch is refused, or runs are queued and never begin). Weekly and rarer jobs:
+ * stalled when a fire is more than 2 days past with no run since. Returns the hours since the last run, else null.
+ */
+export function stalledSince(lines, lastRunMs, nowMs) {
+  if (!lines.length) return null;
+  const cad = cadenceMs(lines, nowMs);
+  const limit = cad != null ? 2 * cad + GRACE_MIN * 60_000 : 2 * 86_400_000;
+  const fire = lastFire(lines, nowMs, 32);
+  if (fire == null) return null;
+  // Never run at all: stalled once a fire is past GitHub's grace (the upkeep would have started it by then).
+  if (lastRunMs == null) return nowMs - fire > 2 * GRACE_MIN * 60_000 ? Infinity : null;
+  if (cad != null) {
+    if (nowMs - lastRunMs <= limit) return null;
+  } else if (nowMs - fire <= limit || lastRunMs >= fire - EARLY_MIN * 60_000) return null;
+  return (nowMs - lastRunMs) / 3_600_000;
+}
+
+/** How old the upkeep's stall file may be before the Health alert says the upkeep itself is not running. */
+export const STALL_FILE_LIMIT_HOURS = 3;
+
+/**
+ * The Health alert's items from the upkeep's stall file (ops1): one red item per stalled workflow, and one when the
+ * file is missing or older than STALL_FILE_LIMIT_HOURS (the upkeep, which restarts every dropped job, is not running).
+ * Shaped like site-health.ts HealthItem (group "jobs", so an owner decision can acknowledge it).
+ */
+export function stallItems(raw, nowMs) {
+  const at = raw && typeof raw === "object" ? Date.parse(String(raw.at)) : NaN;
+  const todo = "Open the workflow in GitHub Actions: if it says it was disabled, press Enable workflow; if runs are queued and never start, check GitHub's status page; then run Actions upkeep by hand. docs/OWNER-RUNBOOK.md, 'Jobs stopped'.";
+  if (!Number.isFinite(at) || nowMs - at > STALL_FILE_LIMIT_HOURS * 3_600_000) {
+    return [{ id: "job:actions-upkeep", group: "jobs", level: "red", text: Number.isFinite(at) ? `The Actions upkeep (which restarts every scheduled job GitHub drops) last reported ${Math.round((nowMs - at) / 3_600_000)} hours ago.` : "The Actions upkeep (which restarts every scheduled job GitHub drops) has left no report.", todo }];
+  }
+  return (Array.isArray(raw.stalls) ? raw.stalls : []).map((s) => ({
+    id: `stall:${String(s.file)}`,
+    group: "jobs",
+    level: "red",
+    text: `The scheduled job "${String(s.name ?? s.file)}" ${s.never ? "has never run" : `has not run for ${Math.round(Number(s.hours) || 0)} hours`}, over twice its schedule, though the upkeep kept asking${s.action ? ` (${String(s.action)})` : ""}.`,
+    todo,
+  }));
+}
