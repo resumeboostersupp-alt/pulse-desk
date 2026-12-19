@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-19",
+    title: "The outside sources' forward record fills again, and problems reach the owner by themselves",
+    changes: [
+      { kind: "fix", text: "Bets: you can trust the outside sources' track record again: the questions list's check for games already played failed in the database on every read from 2026-12-13 (a month name in a Kalshi ticker was misread as a year), so no outside mark was written for six days. Fixed, with a test that runs the check in a real database." },
+      { kind: "fix", text: "Data status: the bet stance line no longer calls the hourly scoring job late when it ran and simply had no new headline to score." },
+      { kind: "data", text: "You no longer need to watch the site: each red health item opens one GitHub issue (emailed to you) that says what is wrong and what to do, and closes itself once fixed; a scheduled job that stops running or is switched off by GitHub is reported the same way and switched back on where possible; docs/OWNER-RUNBOOK.md says what to do if the site breaks." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Today no longer waits behind the site's scheduled jobs",
     changes: [
       { kind: "fix", text: "Today: you can open Start here or Since the close at any minute of the hour and get its readings: the scheduled collectors now run on their own servers, so a job running for minutes no longer holds up the store reads behind the page (the 2026-12-19 18:27 UTC live check found both views still reading after 15 s while the collector and Marketstack jobs ran)." },
