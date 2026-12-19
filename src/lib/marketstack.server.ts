@@ -27,7 +27,7 @@ import { politeFetch } from "./polite-fetch.ts";
 import { claimRun, finishRun, holderName } from "./run-lock.ts";
 import {
   COMMODITIES, EMPTY_RUN_STOP, FIELDS, HARD_STOP, STOP_SHARE, HISTORY_TRIES, INDEX_WANTED, LANES, MAX_FUNDS_A_MONTH, MAX_INDEXES, MAX_ROWS, MAX_SYMBOLS, MS_HOST, MS_LABEL, MS_LICENCE, PACE_PAUSE_MS, PLANS, REFUSAL_PAUSE_MS, REQUEST_GAP_MS, SAMPLE_DAYS, SAMPLE_TICKERS, STEPS, WORLD_BONDS,
-  accuracyTable, askForms, latestBySymbol, miscFigure, liveText, rtPerPass, msLabel, MS_UNCHECKED, flatRow, parseIntraday, type MsIntradayBar, benchmarkNames, capsFor, dayCapFor, laneDayFor, paceOf, requestsFor, cleanSymbol, compareTicker, costFromDrop, errorCodeOf, findMarketstackKey, gate, judge, keyLine, laneDayCap, liveVerdict, mergeState, newestStamp, miscRows, newState, olderBars, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, shapeOf, planBudget, progressText, rankQueue, refusalOf, sampleKey, settleCost, splitAdjusted, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
+  accuracyTable, askForms, cleanAdjusted, latestBySymbol, miscFigure, liveText, rtPerPass, msLabel, MS_UNCHECKED, flatRow, parseIntraday, type MsIntradayBar, benchmarkNames, capsFor, dayCapFor, laneDayFor, paceOf, requestsFor, cleanSymbol, compareTicker, costFromDrop, errorCodeOf, findMarketstackKey, gate, judge, keyLine, laneDayCap, liveVerdict, mergeState, newestStamp, miscRows, newState, olderBars, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, shapeOf, planBudget, progressText, rankQueue, refusalOf, sampleKey, settleCost, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
   type Accuracy, type Bar, type DirExchange, type Budget, type Caps, type CostModel, type Dividend, type Endpoint, type Field, type LaneId, type OtherSeries, type Pace, type Pack, type PlanId, type QueueSeed, type Shown, type Split, type State, type StepId, type TickerCheck,
 } from "./marketstack.ts";
 
@@ -967,7 +967,7 @@ async function stepFill(c: Ctx, until: number): Promise<string | null> {
     if (!row) { s.fill.cursor = 0; break; }
     s.fill.cursor = Number(row.rank);
     tickers++;
-    const closes = splitAdjusted(await barsOf(sql, row.symbol)).filter((r) => r.day >= from);
+    const closes = cleanAdjusted(await barsOf(sql, row.symbol)).filter((r) => r.day >= from); // dataaudit11 M2
     if (!closes.length) continue;
     const got = await sql.query<{ day: string }>(
       `insert into closes_daily (symbol, day, close, volume, adj_factor, source, read_at)
@@ -1646,8 +1646,9 @@ export async function marketstackCloses(sql: Sql, symbol: string, opts: { from?:
   const sym = toMs(symbol);
   return loaded(await shownFor(sql, "close"), opts.research, async () => {
     const bars = await barsOf(sql, sym);
-    const adj = new Map(splitAdjusted(bars).map((r) => [r.day, r.close]));
-    return bars.filter((b) => !opts.from || b.day >= opts.from).map((b) => ({ day: b.day, close: b.close, closeAdj: adj.get(b.day) ?? b.close, volume: b.volume }));
+    // dataaudit11 M2: another listing's stretches inside the series are left out (cleanAdjusted), not drawn.
+    const adj = new Map(cleanAdjusted(bars).map((r) => [r.day, r.close]));
+    return bars.filter((b) => (!opts.from || b.day >= opts.from) && adj.has(b.day)).map((b) => ({ day: b.day, close: b.close, closeAdj: adj.get(b.day)!, volume: b.volume }));
   });
 }
 /**
