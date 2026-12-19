@@ -52,7 +52,7 @@ problem, never one per run.
 |---|---|---|
 | `unreachable` | The site did not answer | Vercel is down or the last deploy broke: roll back (step 1 above) |
 | `check:` | A core part is stale (collector, prices, scan, ranking, exchange lists) | Check Actions for a failing Watch run; Vercel's cron keeps collecting twice a day meanwhile |
-| `stall:` | A scheduled job has not run for over twice its schedule | Open it in Actions; press Enable workflow if it is disabled |
+| `stall:` | A scheduled job has not run for over twice its schedule (and at least 6 hours) | Open it in Actions; press Enable workflow if it is disabled |
 | `job:actions-upkeep` | The upkeep itself has stopped | Same as above, for Actions upkeep |
 | `bets:` | Kalshi or Polymarket lists, grading or the outside record are behind | Often an exchange refusing for a while; it resumes by itself |
 | `daily:` / `sources:` | A data source refused the site or a figure looks wrong | A refusal pauses that source by itself and it is asked again on its schedule |

@@ -110,15 +110,22 @@ export function cadenceMs(lines, nowMs) {
 }
 
 /**
- * Whether a timed workflow has stalled: no run of any kind for more than twice its cadence (plus GitHub's grace),
+ * Whether a timed workflow has stalled: no run of any kind for more than twice its cadence (plus GitHub's grace, and
+ * never under STALL_FLOOR_HOURS),
  * though it was due in that time. Dispatching catches a dropped start; a stall means starts are not happening at all
  * (the workflow was disabled, a dispatch is refused, or runs are queued and never begin). Weekly and rarer jobs:
  * stalled when a fire is more than 2 days past with no run since. Returns the hours since the last run, else null.
  */
+/** The shortest quiet spell called a stall, whatever the schedule (ops1). */
+export const STALL_FLOOR_HOURS = 6;
+
 export function stalledSince(lines, lastRunMs, nowMs) {
   if (!lines.length) return null;
   const cad = cadenceMs(lines, nowMs);
-  const limit = cad != null ? 2 * cad + GRACE_MIN * 60_000 : 2 * 86_400_000;
+  // At least STALL_FLOOR_HOURS: GitHub's scheduler drops or delays most starts of a half-hourly job (Watch ran 1 to 3
+  // hours apart in the week to 2026-12-19, its data kept fresh by the job routes and Vercel's cron), so a few missed
+  // starts are its normal noise, not a stall worth an email.
+  const limit = Math.max(STALL_FLOOR_HOURS * 3_600_000, cad != null ? 2 * cad + GRACE_MIN * 60_000 : 2 * 86_400_000);
   const fire = lastFire(lines, nowMs, 32);
   if (fire == null) return null;
   // Never run at all: stalled once a fire is past GitHub's grace (the upkeep would have started it by then).

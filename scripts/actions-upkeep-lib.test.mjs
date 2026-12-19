@@ -74,7 +74,9 @@ test("stalled: no run for over twice the cadence; a dropped start or two is not 
   const now = Date.parse("2026-12-19T12:00:00Z");
   const H = 3_600_000;
   assert.equal(stalledSince(["48 * * * *"], now - 1.5 * H, now), null, "an hourly job 90 minutes quiet: the upkeep's business");
-  assert.ok(Math.abs(stalledSince(["48 * * * *"], now - 3 * H, now) - 3) < 1e-9, "three hours quiet: stalled");
+  assert.equal(stalledSince(["48 * * * *"], now - 3 * H, now), null, "three hours quiet: GitHub's usual dropped starts, under the 6-hour floor");
+  assert.ok(Math.abs(stalledSince(["48 * * * *"], now - 7 * H, now) - 7) < 1e-9, "seven hours quiet: stalled");
+  assert.ok(Math.abs(stalledSince(["7,37 * * * *"], now - 6.5 * H, now) - 6.5) < 1e-9, "the collector, six and a half hours quiet: stalled");
   assert.equal(stalledSince(["0 22 * * 1-5"], Date.parse("2026-12-18T22:01:00Z"), now), null);
   assert.equal(stalledSince(["0 6 * * 0"], Date.parse("2026-12-13T06:02:00Z"), now), null, "weekly: ran after its last fire");
   assert.equal(stalledSince(["0 6 * * 0"], Date.parse("2026-12-06T06:02:00Z"), Date.parse("2026-12-14T07:00:00Z")), null, "weekly: one hour past its fire is not yet a stall");
