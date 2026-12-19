@@ -59,7 +59,7 @@ test("the list from stored closes: tightest first, volume from Marketstack's spe
   assert.match(await collectBbSqueeze(sql, { markets }), /no scan stored yet/);
   await seed(sql);
   const note = await collectBbSqueeze(sql, { markets, now: new Date(`${D}T23:00:00Z`) });
-  assert.match(note, /bb squeeze 2026-12-11: 3 of 3 stocks read/);
+  assert.match(note, /bb squeeze 2026-12-11: 3 of 3 stocks and funds read/);
   assert.match(note, /1 with stored volume/);
   const v = (await readBbSqueeze(sql))!;
   assert.equal(v.day, D);

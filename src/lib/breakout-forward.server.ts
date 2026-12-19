@@ -52,6 +52,10 @@ import { lastClosedSession, nextSession, previousSession } from "./nyse-calendar
 import { ASSET_READINGS_KEY, assetGroup, assetRowsOf, readingFromBars, type AssetStore } from "./explosive-v3.ts";
 import { assetSignalRows, storedFactsOf } from "./signals/asset-signal.ts";
 import { ASSETS_KEY as SIGNALS1_ASSETS_KEY, type AssetsStore } from "./signals/today.server.ts";
+import { bbAssetRows, bbKeptOf, type BbAssetsStore } from "./catboll/bb-assets.ts";
+import { breakRecord } from "./catboll/bb-break-record.ts";
+import { BB_ASSETS_KEY } from "./catboll/bb-keys.ts";
+import { isFundSymbol } from "./catboll/funds.ts";
 import { E4_ASSETS_KEY, assetE4FromBars } from "./explosive4.ts";
 import { assetStoreOf } from "./explosive4.server.ts";
 
@@ -265,6 +269,14 @@ export async function collectBreakoutForward(sql: Sql, opts: { now?: Date; budge
             r.s1 = null; // signals1's readings: display only, a failed reading never stops the test
           }
         }
+        if (r) {
+          try {
+            r.bb = bbKeptOf({ days: bars.days, close: bars.close, volume: bars.volume }, kind);
+            if (id === "SPY") r.bbSpy = { d: bars.days.slice(-300), c: bars.close.slice(-300) };
+          } catch {
+            r.bb = null; // catboll's Bollinger rows: display only, a failed reading never stops the test
+          }
+        }
         if (r) reads[id] = r;
         gradeWith(id, bars);
       } else {
@@ -315,6 +327,9 @@ export async function collectBreakoutForward(sql: Sql, opts: { now?: Date; budge
     await kvSet(sql, ASSET_READINGS_KEY, { day: stage.day, at: new Date(nowMs).toISOString(), rows: assetRowsOf(values) } satisfies AssetStore);
     await kvSet(sql, E4_ASSETS_KEY, assetStoreOf(stage.day, new Date(nowMs).toISOString(), values));
     await kvSet(sql, SIGNALS1_ASSETS_KEY, { day: stage.day, at: new Date(nowMs).toISOString(), rows: assetSignalRows(stage.day, values) } satisfies AssetsStore);
+    const spy = values.find((r) => r.id === "SPY")?.bbSpy ?? null;
+    const bbRows = bbAssetRows(values, spy, breakRecord(), isFundSymbol);
+    await kvSet(sql, BB_ASSETS_KEY, { day: stage.day, at: new Date(nowMs).toISOString(), listed: markets.length, read: bbRows.length, rows: bbRows, spy } satisfies BbAssetsStore);
   } catch (e) {
     assetsNote = `; the coin and futures readings could not be stored (${e instanceof Error ? e.message.slice(0, 120) : "unknown"})`;
   }

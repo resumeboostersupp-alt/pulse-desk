@@ -92,6 +92,10 @@ export type MarketRead = {
   x4?: (AssetE4 & { yahoo: string }) | null;
   /** Coins, futures and SPY: signals1's indicator facts at the last bar (src/lib/signals/asset-signal.ts; display only). */
   s1?: import("./signals/asset-signal.ts").StoredFacts | null;
+  /** catboll: every market's Bollinger reading at the last bar (src/lib/catboll/bb-assets.ts; display only). */
+  bb?: import("./catboll/bb-assets.ts").BbKept | null;
+  /** catboll, SPY only: its last 300 closes, for the Bollinger rows' trend filter. */
+  bbSpy?: { d: string[]; c: number[] } | null;
 };
 
 /** What the page shows for one market. */
