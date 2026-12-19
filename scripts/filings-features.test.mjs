@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync } from "node:fs";
+import { existsSync, mkdtempSync, utimesSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -131,7 +131,10 @@ test("tone: the dictionary is fetched from the page's link, cached in the state 
   const pr = feats.find((x) => x.accession === "0000001234-25-000011")?.f;
   assert.equal(pr.pr_net_tone, 1, "'raised' only: wholly positive");
   assert.ok(existsSync(join(state, ".lm-dict.csv")), "cached in the state folder (the Actions cache), not the checkout");
-  // A second run reads the cached copy and asks the page nothing.
+  // A second run reads the cached copy and asks the page nothing. The copy's file time is set from this process's
+  // clock, so the 30-day age check reads one clock even when the time-bomb guard moves Date.now() but not the file
+  // system's times (ops1, 2026-12-19).
+  utimesSync(join(state, ".lm-dict.csv"), new Date(), new Date());
   posted.length = 0;
   docsCalls = 0;
   assert.equal(await run(), 0);
