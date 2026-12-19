@@ -159,7 +159,7 @@ export function BbSqueeze() {
     <Section
       id="tightest-bands"
       title="Bollinger bands"
-      what={<>Every stored stock, fund, coin and future: how tight its <Term id="bollinger-bands">price bands</Term> are against its own past year, which way they broke, and BUY or NOT A BUY.</>}
+      what={<>How tight each market&apos;s <Term id="bollinger-bands">price bands</Term> are against its own year. Which way they broke. BUY or NOT A BUY.</>}
       actions={<Pill tone="muted" title={recordLine(record)}>{buys ? `${buys} BUY` : "No row reads BUY"}</Pill>}
       flush
     >
