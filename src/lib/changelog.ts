@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-19",
+    title: "A figure that falls behind while its market is open now reaches you as a GitHub issue",
+    changes: [
+      { kind: "data", text: "You no longer have to spot a stale tab yourself: each source behind its usual refresh while its market is open is one Health item naming the tabs it feeds, and one GitHub issue once it is well behind (red), closed by itself when it catches up. The clock also starts the upkeep every quarter hour, so daily and weekly jobs GitHub drops are started again without waiting on GitHub's own schedule." },
+    ],
+  },
+  {
+    date: "2026-12-19",
     title: "Stored lists refresh every half hour again: a clock on GitHub starts the collector on time",
     changes: [
       { kind: "data", text: "Every stored list (Today's lists, bets lists and grading, the Under $10 and stock lists, feeds) can now be trusted to be at most about half an hour old around the clock: two always-on GitHub jobs start the collector and the half-hourly jobs on the minute, inside the database's write window. Before, GitHub's own scheduler started the collector's job inside that window in 14 of about 960 half hours, so lists waited for someone to open the site." },

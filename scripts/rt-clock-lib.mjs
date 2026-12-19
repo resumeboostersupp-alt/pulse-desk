@@ -152,3 +152,15 @@ export function otherMissing(runs, me, nowMs) {
 export function beatOf(me, s, nowMs) {
   return { v: 1, chain: me.chain, runId: String(me.id), startedAt: new Date(me.createdMs).toISOString(), at: new Date(nowMs).toISOString(), nudges: s.nudges, starts: s.starts.slice(-20), watch: s.watch, apiCalls: s.apiCalls };
 }
+
+/**
+ * owner 2026-12-19, "This needs to update continuously": the daily and weekly jobs are the upkeep's (it starts any timed
+ * job GitHub dropped, 12 minutes after its time, and re-enables disabled ones); its own 15-minute schedule is GitHub's
+ * too, so the clock starts it at :04, :19, :34 and :49. Once per quarter hour (`lastMs` the previous start).
+ */
+export const UPKEEP_FILE = "actions-upkeep.yml";
+export function upkeepDue(nowMs, lastMs) {
+  const d = new Date(nowMs);
+  if (d.getUTCMinutes() % 15 !== 4) return false;
+  return lastMs == null || nowMs - lastMs > 10 * 60_000;
+}
