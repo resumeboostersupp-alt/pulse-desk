@@ -26,9 +26,11 @@ import { BetFacts, BetMoodChip, BetMove } from "@/components/ui/bet-card-line";
 import { KpiRow } from "@/components/ui/kpi-row";
 import { betKpis, liquidityWords } from "@/lib/bet-card";
 import { VerdictBadge, VerdictLines } from "@/components/bet-verdict";
-import { recordSentence, VERDICT_ID, VERDICT_RULE } from "@/lib/bet-verdict";
+import { EDGE_NAMES, recordSentence, VERDICT_ID, VERDICT_RULE } from "@/lib/bet-verdict";
 import { useCollectorTick } from "@/lib/use-visible-poll";
 
+/** bets6: the "Edge after fees" choices under "Bets only", in cents a share. */
+const MIN_EDGES = [0, 1, 2, 5, 10] as const;
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket", both: "Both exchanges" };
 const isFailed = (x: unknown): x is Failed => x != null && typeof x === "object" && typeof (x as Failed).failed === "string";
 
@@ -510,6 +512,9 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
   const [qSent, setQSent] = useState("");
   const [within, setWithin] = useState(0);
   const [minDollars, setMinDollars] = useState(0);
+  // bets6: with "Bets only", the smallest edge after fees and whether to leave out kinds graded worse than their prices.
+  const [minEdge, setMinEdge] = useState(0);
+  const [trusted, setTrusted] = useState(false);
   const [sort, setSort] = useState<string>(venue === "both" ? "gap" : "volume");
   const [inputs, setInputs] = useState<LadderInputs>({});
   const [asked] = useState(() => new Set<LadderArm>());
@@ -532,7 +537,7 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
   useEffect(() => {
     let live = true;
     setBusy(true);
-    read({ data: { venue, subject, filter, offset, q: qSent, within, minDollars, sort, bets: betsOnly } })
+    read({ data: { venue, subject, filter, offset, q: qSent, within, minDollars, sort, bets: betsOnly, minEdge: betsOnly ? minEdge : 0, trusted: betsOnly && trusted } })
       .then((b) => {
         if (!live) return;
         if (isFailed(b)) setFailed(b.failed);
@@ -546,7 +551,7 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
     return () => {
       live = false;
     };
-  }, [read, venue, subject, filter, offset, qSent, within, minDollars, sort, betsOnly, attempt, tick]);
+  }, [read, venue, subject, filter, offset, qSent, within, minDollars, sort, betsOnly, minEdge, trusted, attempt, tick]);
   // The underlyings of any price-ladder question on screen, read once each through the site's own daily history.
   useEffect(() => {
     if (!board) return;
@@ -695,6 +700,20 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
                 {MIN_DOLLARS.map((d) => <option key={d} value={d}>{d === 0 ? "any amount" : `${usd(d)} or more`}</option>)}
               </select>
             </label>
+            {betsOnly && (
+              <label className="flex flex-col text-xs text-muted">
+                Edge after fees
+                <select value={minEdge} onChange={(e) => { setMinEdge(Number(e.target.value)); setOffset(0); }} className="mt-0.5 min-h-11 rounded-md border border-border bg-bg px-2 text-sm text-fg">
+                  {MIN_EDGES.map((c) => <option key={c} value={c / 100}>{c === 0 ? "any edge" : `${c}¢ a share or more`}</option>)}
+                </select>
+              </label>
+            )}
+            {betsOnly && (
+              <label className="flex min-h-11 items-center gap-2 self-end text-xs text-muted" title="Leaves out BUYs whose kind of edge has, so far on this exchange, won clearly less often than its prices implied (the record line above).">
+                <input type="checkbox" checked={trusted} onChange={(e) => { setTrusted(e.target.checked); setOffset(0); }} className="h-5 w-5" />
+                Hide kinds graded worse than their prices{board?.buyFilters?.worse.length ? ` (${board.buyFilters.worse.map((k) => EDGE_NAMES[k].toLowerCase()).join(", ")})` : " (none so far)"}
+              </label>
+            )}
             <label className="flex flex-col text-xs text-muted">
               Order
               <select value={sort} onChange={(e) => { setSort(e.target.value); setOffset(0); }} className="mt-0.5 min-h-11 rounded-md border border-border bg-bg px-2 text-sm text-fg">
