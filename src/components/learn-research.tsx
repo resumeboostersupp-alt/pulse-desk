@@ -43,8 +43,46 @@ export function LearnResearchView() {
           <p className="text-xs text-muted">
             Live: {got.live ? <>{got.live.rated.toLocaleString("en-US")} stocks rated on {got.live.day} ({Object.entries(got.live.counts).map(([k, v]) => `${v} ${k}`).join(", ")}; {got.live.heldBack} calls held back to HOLD).</> : "no ratings stored yet."} Forward record: {got.verdict ? `judged ${got.verdict.judgedOn}: ${got.verdict.verdict}` : "running, judged at 60 closed sessions or on 2027-06-30"} (register 2026-12-14-learn1-wl-model-forward).
           </p>
+          <ChallengersBlock got={got} />
         </>
       )}
     </section>
+  );
+}
+
+function ChallengersBlock({ got }: { got: ResearchAnswer }) {
+  const sv = got.survivor;
+  return (
+    <div className="space-y-2" data-research-challengers>
+      <h3 className="text-base font-semibold">Challengers</h3>
+      {!got.challengers?.length ? (
+        <p className="text-xs text-muted">Not yet run.</p>
+      ) : (
+        <ul className="space-y-1 text-xs">
+          {got.challengers.map((c) => (
+            <li key={`${c.challenger}-${c.h}`} className="rounded-lg border border-border px-3 py-2">
+              <span className="font-semibold">{c.challenger.toUpperCase()}, {c.h} sessions</span> ({c.inputs} inputs), held out {c.from} to {c.to}, n={c.n.toLocaleString("en-US")}: AUC {c.auc?.toFixed(3) ?? "–"} (the champion on the same rows {c.championAuc?.toFixed(3) ?? "–"}); top minus bottom tenth {pct(c.spreadAfterCosts.mean, 2)} after costs (t {c.spreadAfterCosts.t?.toFixed(1) ?? "–"}); log-loss gain over the champion {c.gain.mean?.toFixed(5) ?? "–"} (t {c.gain.t?.toFixed(1) ?? "–"}, {c.gain.dates} dates) ·{" "}
+              <span className={c.passes ? "text-up" : "text-down"}>{c.passes ? "passed its model rule" : "did not pass its model rule"}</span>
+              {c.heldUp.length ? <> · held up: {c.heldUp.join(", ")}</> : null}
+              {c.top.length ? <span className="block text-muted">Most useful inputs on the earlier period: {c.top.slice(0, 5).map((t) => t.input).join(", ")}</span> : null}
+            </li>
+          ))}
+        </ul>
+      )}
+      {got.promotion?.length ? <p className="text-xs">Promotion rule: {got.promotion.map((p) => `${p.h} sessions: ${p.promoted ? `${p.promoted.toUpperCase()} promoted (not live yet)` : "champion kept"}`).join("; ")}.</p> : null}
+      <h3 className="text-base font-semibold">Survivorship check</h3>
+      {sv?.horizons?.length ? (
+        <ul className="space-y-0.5 text-xs">
+          {sv.horizons.map((h) => (
+            <li key={h.h}>
+              {h.h} sessions, {sv.from} to {sv.to}: all names AUC {h.all.meanAuc?.toFixed(3) ?? "–"}, spread {pct(h.all.spreadAfterCosts.mean, 2)} after costs ({h.all.names.toLocaleString("en-US")} name-dates); still-trading names only AUC {h.survivors.meanAuc?.toFixed(3) ?? "–"}, spread {pct(h.survivors.spreadAfterCosts.mean, 2)} ·{" "}
+              {h.flatters ? <span className="text-down">testing on survivors flatters these figures</span> : "no material flattering measured"}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-xs text-muted">Not yet run.</p>
+      )}
+    </div>
   );
 }
