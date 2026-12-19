@@ -50,6 +50,19 @@ export async function staleFinancials(sql: Sql, today: string): Promise<{ stale:
   const [map, a, b] = await Promise.all([loadReported(sql), storedQuarters(sql, "cheap-growth-figs:"), storedQuarters(sql, "growth-any-figs:")]);
   const best = new Map<string, string | null>();
   for (const src of [a, b]) for (const [s, v] of src) { const cur = best.get(s); if (cur == null || (v.quarterEnd && v.quarterEnd > cur)) best.set(s, v.quarterEnd ?? cur ?? null); }
+  // The pages show the newer of these and the kept SEC filing copy (growth-any.server.ts figuresFor -> pickFigures); the
+  // Nasdaq readers are gated since 2026-12-08, so without the SEC copy this counted a store nobody shows (green1).
+  try {
+    const [{ secFiguresFor }, { newestQuarter }] = await Promise.all([import("./sec-figures.server.ts"), import("./sec-figures.ts")]);
+    const sec = await secFiguresFor(sql, [...best.keys()]);
+    for (const [s, v] of sec) {
+      const q = newestQuarter(v.figures);
+      const cur = best.get(s);
+      if (q && (cur == null || q > cur)) best.set(s, q);
+    }
+  } catch {
+    /* the Nasdaq-era quarters stand */
+  }
   return countStale([...best].map(([symbol, quarterEnd]) => ({ symbol, quarterEnd })), map, today);
 }
 
