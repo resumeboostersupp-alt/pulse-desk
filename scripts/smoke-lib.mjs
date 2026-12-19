@@ -551,6 +551,11 @@ export function markdown(summary) {
       lines.push("", "| Load | Small | Controls | Examples |", "|---|---|---|---|");
       for (const w of t.worst) lines.push(`| ${w.where} | ${w.small} | ${w.total} | ${w.examples.map((e) => `"${e.text}" ${e.w}x${e.h}`).join(", ").replace(/\|/g, "\\|")} |`);
     }
+    lines.push("", `Controls with no name a screen reader can say (no words, label, aria-label or title): ${t.unnamed ?? 0}.`);
+    if (t.unnamedWorst?.length) {
+      lines.push("", "| Load | Unnamed | Examples |", "|---|---|---|");
+      for (const w of t.unnamedWorst) lines.push(`| ${w.where} | ${w.unnamed} | ${w.examples.map((e) => "`" + e.replace(/`/g, "'") + "`").join(" ").replace(/\|/g, "\\|")} |`);
+    }
   }
   table("Failing", all.failing);
   table("Excused by the allowlist", all.allowed, true);
@@ -601,14 +606,19 @@ export function shotFile(target, viewport, fallback) {
 export function tapSummary(records) {
   let total = 0;
   let small = 0;
+  let unnamed = 0;
+  const unnamedAt = [];
   const per = [];
   for (const rec of records) {
     const t = rec.viewport === "phone" ? rec.layout?.taps : null;
     if (!t || !t.total) continue;
     total += t.total;
     small += t.small;
+    unnamed += t.unnamed ?? 0;
+    if (t.unnamed) unnamedAt.push({ where: `${rec.target}@${rec.viewport}`, unnamed: t.unnamed, examples: (t.unnamedExamples ?? []).slice(0, 2) });
     per.push({ where: `${rec.target}@${rec.viewport}`, total: t.total, small: t.small, examples: (t.examples ?? []).slice(0, 3) });
   }
   const worst = per.filter((p) => p.small > 0).sort((a, b) => b.small - a.small || a.where.localeCompare(b.where)).slice(0, 10);
-  return { total, small, share: total ? Math.round((small / total) * 1000) / 1000 : 0, worst };
+  const unnamedWorst = unnamedAt.sort((a, b) => b.unnamed - a.unnamed || a.where.localeCompare(b.where)).slice(0, 10);
+  return { total, small, share: total ? Math.round((small / total) * 1000) / 1000 : 0, worst, unnamed, unnamedWorst };
 }

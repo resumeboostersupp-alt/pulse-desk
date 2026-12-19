@@ -205,6 +205,13 @@ const LAYOUT = () => {
     if (r.width < 1 || r.height < 1 || r.bottom < 0 || r.right < 0 || r.left > W) continue;
     if (el.tagName === "A" && getComputedStyle(el).display === "inline" && [...(el.parentElement?.childNodes ?? [])].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
     taps.total++;
+    // ux2 B4: a control a screen reader would announce with no name (no words, label, aria-label or title).
+    const named = (el.getAttribute("aria-label") || "").trim() || (el.getAttribute("aria-labelledby") || "").split(/\s+/).map((id) => document.getElementById(id)?.textContent ?? "").join("").trim() || [...(el.labels ?? [])].map((l) => l.textContent).join("").trim() || (el.innerText || "").trim() || (el.getAttribute("title") || "").trim() || (el.getAttribute("placeholder") || "").trim() || [...el.querySelectorAll("img[alt], svg title")].map((x) => x.getAttribute("alt") ?? x.textContent).join("").trim() || (el.tagName === "SELECT" ? el.selectedOptions?.[0]?.textContent?.trim() : "");
+    if (!named) {
+      taps.unnamed = (taps.unnamed ?? 0) + 1;
+      if ((taps.unnamedExamples ??= []).length < 5) taps.unnamedExamples.push(el.outerHTML.replace(/\s+/g, " ").slice(0, 120));
+    }
+    taps.total++;
     if (r.width < 44 || r.height < 44) {
       taps.small++;
       if (taps.examples.length < 8) taps.examples.push({ text: label(el), w: Math.round(r.width), h: Math.round(r.height) });

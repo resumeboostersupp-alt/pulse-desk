@@ -263,5 +263,8 @@ test("ux2: tap targets are summed over phone loads only, worst first, and printe
   const t = tapSummary(recs);
   assert.deepEqual([t.total, t.small, t.share], [105, 40, 0.381]);
   assert.deepEqual(t.worst.map((w) => w.where), ["bets/opportunities@phone", "today/now@phone"]);
-  assert.deepEqual(tapSummary([]), { total: 0, small: 0, share: 0, worst: [] });
+  assert.deepEqual(tapSummary([]), { total: 0, small: 0, share: 0, worst: [], unnamed: 0, unnamedWorst: [] });
+  const u = tapSummary([{ target: "a", viewport: "phone", layout: { taps: { total: 3, small: 0, unnamed: 2, unnamedExamples: ["<button></button>"] } } }, { target: "b", viewport: "phone", layout: { taps: { total: 3, small: 0, unnamed: 0 } } }]);
+  assert.equal(u.unnamed, 2);
+  assert.deepEqual(u.unnamedWorst, [{ where: "a@phone", unnamed: 2, examples: ["<button></button>"] }]);
 });

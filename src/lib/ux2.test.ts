@@ -222,3 +222,16 @@ test("stage B3: a saved start page opens when the address names none; gone, Toda
   assert.match(desk, /setTab\(id \? "markets" : home \?\? "today"\);/);
   assert.match(desk, /read\(\);\s*firstRead = false;\s*window\.addEventListener\("popstate", read\);/);
 });
+
+// ------------------------------------------------------------------ stage B4: accessibility
+
+test("stage B4: the live check counts controls with no name a screen reader can say, and lists where", () => {
+  const smoke = readFileSync(join(src, "../scripts/smoke.mjs"), "utf8");
+  assert.match(smoke, /const named = \(el\.getAttribute\("aria-label"\) \|\| ""\)\.trim\(\) \|\| /);
+  assert.match(smoke, /\[\.\.\.\(el\.labels \?\? \[\]\)\]\.map\(\(l\) => l\.textContent\)/);
+  const lib = readFileSync(join(src, "../scripts/smoke-lib.mjs"), "utf8");
+  assert.match(lib, /Controls with no name a screen reader can say/);
+  // One focus ring and a soft glow on every control, in the page, the header, the side bar and the phone bar.
+  assert.match(css, /:where\(main, header, aside, nav\) :where\(button, a\[href\], \[tabindex\]\):focus-visible \{\s*outline: 2px solid var\(--color-primary\);/);
+  assert.match(css, /:where\(button, a\[href\], \[role="button"\], \[role="tab"\], summary, input, select, textarea\):focus-visible \{\s*box-shadow: var\(--ring-accent\);/);
+});
