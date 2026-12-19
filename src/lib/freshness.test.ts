@@ -25,3 +25,10 @@ test("worse level and repaint", () => {
   assert.equal(repaintMs(5 * MIN), 15_000, "the minute count moves: repaint often");
   assert.equal(repaintMs(5 * 3600_000), 60_000);
 });
+
+test("intraday cadence: bar length plus the server's keep while open; none while shut", async () => {
+  const { intradayCadenceMs } = await import("./freshness.ts");
+  assert.equal(intradayCadenceMs("15min", true), 25 * 60_000);
+  assert.equal(intradayCadenceMs("1min", true), 11 * 60_000);
+  assert.equal(intradayCadenceMs("15min", false), null);
+});
