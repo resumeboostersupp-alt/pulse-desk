@@ -88,7 +88,7 @@ export type ChallengerLine = {
 
 async function stage2(sql: unknown): Promise<Pick<ResearchAnswer, "challengers" | "promotion" | "survivor">> {
   const { wlChallengers: c } = await import("@/lib/learn/wl-challenger-results");
-  const B = await import("@/lib/learn/wl-survivor.server");
+  const B = await import("@/lib/learn/wl-survivor-read.server");
   const survivor = await B.readSurvivor(sql as never).catch(() => null);
   if (!c || c.smoke) return { challengers: null, promotion: null, survivor };
   const challengers: ChallengerLine[] = [];
