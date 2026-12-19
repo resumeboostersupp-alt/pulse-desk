@@ -1348,3 +1348,26 @@ html[data-reading="detailed"] .unusual-table {
   background-image: linear-gradient(135deg, var(--color-primary), var(--color-info));
   box-shadow: 0 4px 14px -4px color-mix(in oklab, var(--color-primary) 55%, transparent);
 }
+
+/*
+ * ux2 B: every control a thumb can reach is at least 44 px on each side on a phone (and on any touch screen). Low
+ * specificity, outside the layers, so it lifts the small chips, range buttons and folds everywhere without a page
+ * changing. A button styled as words in a sentence (underlined) keeps its line; the live check's phone pass counts
+ * what is still under 44 px (report section "Tap targets on a phone").
+ */
+@media (max-width: 639px), (pointer: coarse) {
+  :where(main, header, nav, [role="dialog"]) :where(button, [role="button"], [role="tab"], summary, select, a[href][class*="rounded"]):not([class*="underline"]) {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+  :where(main, header, nav, [role="dialog"]) :where(button, [role="button"], a[href][class*="rounded"]):not([class*="underline"]) {
+    touch-action: manipulation;
+  }
+  :where(main, header, nav, [role="dialog"]) :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]), textarea) {
+    min-height: 2.75rem;
+  }
+  /* A chip that grew to 44 px keeps its words centred. */
+  :where(main) :where(button.rounded-full, button.rounded, button.rounded-md, a[href].rounded-full) {
+    align-items: center;
+  }
+}

@@ -249,3 +249,19 @@ test("ux2: the live check photographs Today, a stock page and Bets on their defa
   assert.equal(shotFile({ id: "bets/opportunities", tab: "bets", view: "opportunities" }, "wide", "opportunities"), "bets-opportunities@wide.png");
   assert.equal(shotFile({ id: "nfl", tab: "nfl", view: null }, "wide", undefined), null);
 });
+
+import { tapSummary } from "./smoke-lib.mjs";
+
+test("ux2: tap targets are summed over phone loads only, worst first, and printed in the report", () => {
+  const recs = [
+    { target: "today/now", viewport: "phone", layout: { taps: { total: 40, small: 10, examples: [{ text: "Star", w: 24, h: 24 }] } } },
+    { target: "bets/opportunities", viewport: "phone", layout: { taps: { total: 60, small: 30, examples: [] } } },
+    { target: "today/now", viewport: "wide", layout: { taps: { total: 99, small: 99, examples: [] } } },
+    { target: "nfl", viewport: "phone", layout: { taps: { total: 5, small: 0, examples: [] } } },
+    { target: "old", viewport: "phone", layout: { width: 375 } },
+  ];
+  const t = tapSummary(recs);
+  assert.deepEqual([t.total, t.small, t.share], [105, 40, 0.381]);
+  assert.deepEqual(t.worst.map((w) => w.where), ["bets/opportunities@phone", "today/now@phone"]);
+  assert.deepEqual(tapSummary([]), { total: 0, small: 0, share: 0, worst: [] });
+});

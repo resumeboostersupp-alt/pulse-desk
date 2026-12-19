@@ -191,7 +191,26 @@ const LAYOUT = () => {
       if (worst >= 0.3) overlaps.push({ a: label(a.el), b: label(b.el), share: Math.round(worst * 100) / 100 });
     }
   }
-  return { width: W, scrollWidth: document.documentElement.scrollWidth, overflow, overlaps };
+  // ux2: tap targets (brief: "at least 44 px"). Every visible control in the page and its bars, counted when either
+  // side is under 44 px. A link inside running text is exempt (WCAG 2.5.8's inline exception); so is a control
+  // drawn inside a bigger one (the bigger one takes the tap).
+  const taps = { total: 0, small: 0, examples: [] };
+  const CONTROL = "a[href], button, [role=button], [role=tab], summary, select, input:not([type=hidden]), textarea";
+  for (const el of document.querySelectorAll(CONTROL)) {
+    if (taps.total >= 4000) break;
+    if (el.closest("[aria-hidden=true], #live-check, [role=tooltip]") || el.disabled) continue;
+    if (el.parentElement?.closest(CONTROL)) continue;
+    if (!(el.checkVisibility ? el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) : el.getClientRects().length)) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1 || r.bottom < 0 || r.right < 0 || r.left > W) continue;
+    if (el.tagName === "A" && getComputedStyle(el).display === "inline" && [...(el.parentElement?.childNodes ?? [])].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+    taps.total++;
+    if (r.width < 44 || r.height < 44) {
+      taps.small++;
+      if (taps.examples.length < 8) taps.examples.push({ text: label(el), w: Math.round(r.width), h: Math.round(r.height) });
+    }
+  }
+  return { width: W, scrollWidth: document.documentElement.scrollWidth, overflow, overlaps, taps };
 };
 
 const FINAL = () => {

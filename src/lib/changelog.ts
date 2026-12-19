@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-19",
+    title: "On a phone, every button is big enough for a thumb, and a bet's BUY NO badge is no longer covered",
+    changes: [
+      { kind: "fix", text: "Phones and touch screens: buttons, chips, range buttons, folds and menus are at least 44 px on each side, so a tap lands on what you meant." },
+      { kind: "fix", text: "Bets › Markets and Kalshi on a phone: the coverage chip (\"… · not tested\") wraps under its row instead of running over the BUY NO badge and the price, so the verdict always reads clearly." },
+      { kind: "fix", text: "Screener › Unusual: a long company name no longer runs under the stock's style chip; the name is cut with an ellipsis and the chips wrap." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Outside sources' marks, VoteHub polls and the site's own health check work again",
     changes: [
       { kind: "fix", text: "Bets: you can trust the outside-source track record again: no outside mark had been written for six days, because a date read from Kalshi tickers failed on every run; marks are written again from the next collector run." },

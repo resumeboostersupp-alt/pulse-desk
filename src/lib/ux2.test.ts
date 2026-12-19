@@ -119,3 +119,29 @@ test("stage A: the price chart draws the accent line over a gradient fill, one g
   assert.match(read("components/ui/chart-frame.tsx"), /export const chartGrid = \{ stroke: "var\(--color-chart-grid\)", vertical: false \}/);
   assert.match(css, /\.recharts-cartesian-grid line \{\s*stroke: var\(--color-chart-grid\);/);
 });
+
+// ------------------------------------------------------------------ stage B1: the phone pass
+
+test("stage B1: controls are at least 44 px on a phone and on touch screens; words-styled buttons keep their line", () => {
+  const block = css.slice(css.indexOf("ux2 B: every control a thumb can reach"));
+  assert.match(block, /@media \(max-width: 639px\), \(pointer: coarse\) \{/);
+  assert.match(block, /:where\(button, \[role="button"\], \[role="tab"\], summary, select, a\[href\]\[class\*="rounded"\]\):not\(\[class\*="underline"\]\) \{\s*min-height: 2\.75rem;\s*min-width: 2\.75rem;/);
+});
+
+test("stage B1: the three overlaps the live check found on 12-19 are laid out to wrap, not to spill", () => {
+  // bets/markets and kalshi/markets@phone: the coverage chip ("… · not tested") ran under the BUY NO badge.
+  const chip = read("components/ui/bet-card-line.tsx");
+  assert.match(chip, /<span className=\{`max-w-full rounded-md border px-1\.5 text-\[11px\] \$\{MOOD_TONE\[m\.tone\]\}`\}/);
+  assert.doesNotMatch(chip, /shrink-0 rounded-full border px-1\.5 text-\[11px\] \$\{MOOD_TONE/);
+  // screener/unusual: the company name ran under the "Style:" chip.
+  const desk = read("components/desk.tsx");
+  assert.match(desk, /<span className="ml-2 inline-block max-w-full truncate align-bottom text-xs text-muted">\{market\.n\}<\/span>/);
+  assert.match(desk, /<TiltChip symbol=\{row\.symbol\} className="max-w-full !px-1 !py-0 text-left" focusable=\{false\} \/>/);
+  assert.doesNotMatch(desk, /grid-cols-\[1fr_auto\] items-baseline gap-3 px-4 py-2/);
+});
+
+test("stage B1: the live check counts tap targets under 44 px on the phone pass", () => {
+  const smoke = readFileSync(join(src, "../scripts/smoke.mjs"), "utf8");
+  assert.match(smoke, /if \(r\.width < 44 \|\| r\.height < 44\) \{/);
+  assert.match(smoke, /return \{ width: W, scrollWidth: document\.documentElement\.scrollWidth, overflow, overlaps, taps \};/);
+});

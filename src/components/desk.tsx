@@ -4511,13 +4511,13 @@ function Screener({ result, onOpen, onOpenAny, breakout }: { result: ScreenerRes
                     const market = result.names[row.symbol] ?? { s: row.symbol, n: row.symbol, sec: "", ind: "", cap: 0 };
                     return (
                       <li key={row.symbol}>
-                        <button type="button" onClick={() => onOpen(market, row.close, row.ret1)} className="grid w-full grid-cols-[1fr_auto] items-baseline gap-3 px-4 py-2 text-left hover:bg-surface-2">
+                        <button type="button" onClick={() => onOpen(market, row.close, row.ret1)} className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3 px-4 py-2 text-left hover:bg-surface-2">
                           <span className="min-w-0">
                             <span className="font-mono text-sm">{row.symbol}</span>
-                            <span className="ml-2 truncate text-xs text-muted">{market.n}</span>
+                            <span className="ml-2 inline-block max-w-full truncate align-bottom text-xs text-muted">{market.n}</span>
                             <span className="block text-xs text-muted">{market.sec}{market.ind ? ` · ${market.ind}` : ""}{market.cap ? ` · $${market.cap >= 1000 ? `${(market.cap / 1000).toFixed(0)}B` : `${market.cap}M`}` : ""}</span>
                           </span>
-                          <span className="text-right font-mono text-xs">
+                          <span className="max-w-[11rem] text-right font-mono text-xs sm:max-w-[20rem]">
                             <span className={toneOfText(signed(row.ret1))}>{signed(row.ret1)}</span>
                             {/* Chips wrap cleanly on a phone instead of breaking mid-phrase. */}
                             <span className="mt-0.5 flex flex-wrap justify-end gap-1 text-[11px] text-muted">
@@ -4525,7 +4525,7 @@ function Screener({ result, onOpen, onOpenAny, breakout }: { result: ScreenerRes
                               {volumeOf.has(row.symbol) && <span className="rounded border border-primary/40 px-1 text-primary">{volumeOf.get(row.symbol)!.toFixed(1)}× volume</span>}
                               <span className="rounded border border-border px-1">5d {Number.isFinite(row.ret5) ? signed(row.ret5, 0) : "–"}</span>
                               <span className="rounded border border-border px-1">20d {Number.isFinite(row.ret20) ? signed(row.ret20, 0) : "–"}</span>
-                              <TiltChip symbol={row.symbol} className="!px-1 !py-0" focusable={false} />
+                              <TiltChip symbol={row.symbol} className="max-w-full !px-1 !py-0 text-left" focusable={false} />
                               <CongressChip symbol={row.symbol} className="!px-1 !py-0" />
                             </span>
                           </span>
@@ -4954,7 +4954,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
         <ul className="grid sm:grid-cols-2">
           {[...other].sort((a, b) => b.cap - a.cap).slice(0, 20).map((pick) => (
             <li key={pick.symbol} className="border-b border-border">
-              <button type="button" onClick={() => onOpen(pick)} className="grid w-full grid-cols-[1fr_auto] items-baseline gap-3 px-4 py-2 text-left hover:bg-surface-2">
+              <button type="button" onClick={() => onOpen(pick)} className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3 px-4 py-2 text-left hover:bg-surface-2">
                 <span className="min-w-0 truncate">
                   <span className="font-mono text-sm">{pick.symbol}</span>
                   <span className="ml-2 text-xs text-muted">{pick.name}</span>

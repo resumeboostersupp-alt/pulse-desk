@@ -436,6 +436,7 @@ export function summarize(records, { at, build, expected, buildMatched, allow, d
   if (!budget.dataOk) soft.push({ where: "run", kind: "budget", text: `data settled at the 95th percentile ${secs(budget.dataP95Ms)} (budget ${secs(budget.limits.dataP95Ms)})` });
   const level = failing.length ? "red" : soft.length || allow.expired.length || allow.bad.length ? "amber" : "green";
   const completeness = completenessSummary(records, previous);
+  const taps = tapSummary(records);
   const byKind = (list) => list.reduce((acc, f) => ((acc[f.kind] = (acc[f.kind] ?? 0) + 1), acc), {});
   return {
     at,
@@ -459,6 +460,7 @@ export function summarize(records, { at, build, expected, buildMatched, allow, d
     socketsHeld: Object.fromEntries(Object.entries(held).sort((a, b) => b[1] - a[1]).slice(0, 10)),
     completeness,
     budget,
+    taps,
     failures: failing.slice(0, 25).map(({ where, kind, text }) => ({ where, kind, text })),
     _all: { failing, allowed, soft },
   };
@@ -542,6 +544,14 @@ export function markdown(summary) {
       for (const w of b.worst) lines.push(`| ${w.where} | ${String(w.text).replace(/\|/g, "\\|")} |`);
     }
   }
+  const t = summary.taps;
+  if (t && t.total) {
+    lines.push("", "## Tap targets on a phone (ux2; read, never fails the run)", "", `${t.small} of ${t.total} controls on the phone loads are under 44 px on a side (${(t.share * 100).toFixed(1)}%).`);
+    if (t.worst?.length) {
+      lines.push("", "| Load | Small | Controls | Examples |", "|---|---|---|---|");
+      for (const w of t.worst) lines.push(`| ${w.where} | ${w.small} | ${w.total} | ${w.examples.map((e) => `"${e.text}" ${e.w}x${e.h}`).join(", ").replace(/\|/g, "\\|")} |`);
+    }
+  }
   table("Failing", all.failing);
   table("Excused by the allowlist", all.allowed, true);
   table("To look at (never fails the run)", all.soft);
@@ -582,4 +592,23 @@ export function shotFile(target, viewport, fallback) {
   const onDefault = target.view === null || target.view === fallback;
   const wanted = target.id === "markets:stock" || ((target.tab === "today" || target.tab === "bets") && onDefault);
   return wanted ? `${target.id.replace(/[^a-z0-9]+/gi, "-")}@${viewport}.png` : null;
+}
+
+/**
+ * ux2: the phone loads' tap targets (LAYOUT's `taps`): how many controls are under 44 px on a side, the share, and the
+ * ten loads with the most, each with its first examples. Wide loads are not counted (a mouse is precise).
+ */
+export function tapSummary(records) {
+  let total = 0;
+  let small = 0;
+  const per = [];
+  for (const rec of records) {
+    const t = rec.viewport === "phone" ? rec.layout?.taps : null;
+    if (!t || !t.total) continue;
+    total += t.total;
+    small += t.small;
+    per.push({ where: `${rec.target}@${rec.viewport}`, total: t.total, small: t.small, examples: (t.examples ?? []).slice(0, 3) });
+  }
+  const worst = per.filter((p) => p.small > 0).sort((a, b) => b.small - a.small || a.where.localeCompare(b.where)).slice(0, 10);
+  return { total, small, share: total ? Math.round((small / total) * 1000) / 1000 : 0, worst };
 }

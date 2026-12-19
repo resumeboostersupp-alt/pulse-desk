@@ -82,7 +82,7 @@ export function BetMoodChip({ mood }: { mood: MoodChipIn | null | undefined }) {
   const m = moodChip(mood, MOOD_TEST_ID);
   if (!m) return null;
   return (
-    <span className={`shrink-0 rounded-full border px-1.5 text-[11px] ${MOOD_TONE[m.tone]}`} title={m.title}>
+    <span className={`max-w-full rounded-md border px-1.5 text-[11px] ${MOOD_TONE[m.tone]}`} title={m.title}>
       {m.text} · <span className="uppercase tracking-wide">not tested</span>
     </span>
   );
