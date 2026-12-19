@@ -97,7 +97,9 @@ export async function collectSentiment3Day(sql: Sql, opts: { now?: Date; univers
   const views = await equityViews(sql, uni.stocks, asOf, now);
   const flagOf = new Map(uni.stocks.map((s) => [s.symbol, s.flags]));
   for (const v of views) rows.push(rowOf(v, flagOf.get(v.symbol) ?? 0, since));
-  const until = now + (opts.budgetMs ?? 60_000);
+  // The time budget runs on the wall clock from here, not from `now` (the record's logical time, which a test or a
+  // re-run may set to another day): mixing the two left every coin out once the real date passed `now` (ops1, 12-19).
+  const until = Date.now() + (opts.budgetMs ?? 60_000);
   let left = 0;
   for (const o of uni.others) {
     if (Date.now() > until) {

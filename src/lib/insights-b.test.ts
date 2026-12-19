@@ -126,7 +126,9 @@ test("the scorecard read: counts, overdue, bands and the collector's skipped ste
   // A row whose stored figure is not a chance never reaches a band.
   await ins("btc15", 0, 3, 2, 1.7, 1, true);
   await pg.query(`insert into kv (key, value, at) values ('analyst-insider-refusal', $1, $2)`, [JSON.stringify({ host: "api.nasdaq.com", status: 403, at: ago(16) }), ago(16)]);
-  await pg.query(`insert into collector_runs (at, ok, ms, note) values ($1, true, 50000, $2), ($1, true, 50000, $3), ($1, true, 1, 'started')`, [ago(1), "via schedule · grade crowd 5 graded (3 s) · grade squeeze watch skipped: out of time · halts skipped: out of time", "via schedule · grade crowd 2 graded (2 s)"]);
+  // Run notes dated by the database's own clock: COLLECTOR_ROWS_SQL reads the last 7 days by now() in SQL, so a fixed
+  // calendar date here aged out once the real date passed 2026-12-18 (time bomb found 2026-12-19, ops1).
+  await pg.query(`insert into collector_runs (at, ok, ms, note) values (now() - interval '1 day', true, 50000, $1), (now() - interval '1 day', true, 50000, $2), (now() - interval '1 day', true, 1, 'started')`, ["via schedule · grade crowd 5 graded (3 s) · grade squeeze watch skipped: out of time · halts skipped: out of time", "via schedule · grade crowd 2 graded (2 s)"]);
 
   const card = await callScorecard(sql, NOW);
   const eb = card.records.find((r) => r.kind === "earnings-beat")!;

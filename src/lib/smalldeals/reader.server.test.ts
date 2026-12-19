@@ -205,7 +205,7 @@ test("fix 2026-12-14: only days the quarter's listing names are asked; an unpubl
   // A day the listing does not name yet, with nothing later listed: wait, ask nothing more than the listing.
   await kv("smalldeals-state", { next: "2026-12-14", queue: [] });
   const log2: string[] = [];
-  const note2 = await R.runSmallDeals(sql, Date.parse("2026-12-15T05:00:00Z") + 60_000, { contact: true, now: Date.parse("2026-12-15T05:00:00Z"), text: async (u: string) => (log2.push(u), u.endsWith("index.json") ? LISTING(listed) : assert.fail(`asked ${u}`)) });
+  const note2 = await R.runSmallDeals(sql, LATER(), { contact: true, now: Date.parse("2026-12-15T05:00:00Z"), text: async (u: string) => (log2.push(u), u.endsWith("index.json") ? LISTING(listed) : assert.fail(`asked ${u}`)) });
   assert.match(note2, /2026-12-14 not published yet/);
   assert.deepEqual(log2.map((u) => u.split("/").pop()), ["index.json"]);
 });

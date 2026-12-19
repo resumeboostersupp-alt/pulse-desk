@@ -672,7 +672,9 @@ export async function runSmallDealsJob(sql: Sql, nowMs = Date.now(), deps: Deps 
   if (!inWriteWindow(nowMs)) return { ok: true, ran: false, note: "outside the database's write window (the first ten minutes of each half hour): nothing done", summary: await summaryOf(false) };
   const st = (await kvGet<State>(sql, STATE_KEY)) ?? {};
   if (st.backfillDoneAt && Math.floor(nowMs / 1_800_000) % 2 === 1) return { ok: true, ran: false, note: "the 12-month backfill is done: this job now runs every other half hour", summary: await summaryOf(false) };
-  const until = Math.min(nowMs + JOB_RUN_MS, windowEnd(nowMs) - 10_000);
+  // `until` is a wall-clock deadline (runSmallDeals compares it with Date.now()); its length comes from the logical
+  // time nowMs, so a test or a late call with another nowMs still gets its seconds (ops1 time-bomb fix, 2026-12-19).
+  const until = Date.now() + Math.min(JOB_RUN_MS, windowEnd(nowMs) - 10_000 - nowMs);
   const note = await runSmallDeals(sql, until, { maxFilings: 80, maxLists: 40, ...deps, now: nowMs });
   const refused = /the SEC refused/.test(note);
   return { ok: !refused, ran: true, note, summary: await summaryOf(refused) };
