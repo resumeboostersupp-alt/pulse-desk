@@ -1576,6 +1576,19 @@ export async function marketstackListingCounts(sql: Sql): Promise<ListingCounts>
   return { exchanges, tickers, usTickers, master, masterInMarketstack: inMs, masterWithPrice: withPrice, masterWithHistory: withHistory, foreignWithPrice: foreign, siteScan, text };
 }
 
+/** How long the listing counts are reused: the directory is re-read once a month, the queue's counts move once a pass. */
+export const LISTING_COUNTS_TTL_MS = 30 * 60_000;
+/**
+ * The listing counts through the shared cached read (store/cached-read.server.ts, pipeline2): nine counts, three of
+ * them full passes over the 180,000-row directory, worked out at most once per half hour for the whole site instead of
+ * on every /api/health?detail=1 call (every page load). The counts carry the time they were counted.
+ */
+export async function cachedListingCounts(sql: Sql, now: number = Date.now()): Promise<ListingCounts & { countedAt: string }> {
+  const { cachedRead } = await import("./store/cached-read.server.ts");
+  const got = await cachedRead(sql, "marketstack-listing-counts", LISTING_COUNTS_TTL_MS, () => marketstackListingCounts(sql), now);
+  return { ...got.value, countedAt: got.asOf };
+}
+
 /** Today's and the month's use against the stop, the projected end of the month and the history's ETA (Data status). */
 export async function marketstackPace(sql: Sql, now: number = Date.now()): Promise<Pace> {
   const s = await readState(sql);
@@ -1591,7 +1604,7 @@ export async function marketstackHealth(sql: Sql, deps: MsDeps = {}): Promise<Re
   try {
     const s = await readState(sql);
     const budget = planBudget(s?.plan, s?.cost ?? "symbol", s?.queue ?? { us: 0, world: 0, histTodo: null });
-    const [quota, probe, accuracy, counts, why, probeLive] = await Promise.all([quotaNow(sql, s, budget, now), readProbe(sql), readAccuracy(sql), marketstackListingCounts(sql), readHistoryWhy(sql), readProbeLive(sql)]);
+    const [quota, probe, accuracy, counts, why, probeLive] = await Promise.all([quotaNow(sql, s, budget, now), readProbe(sql), readAccuracy(sql), cachedListingCounts(sql, now), readHistoryWhy(sql), readProbeLive(sql)]);
     const pace = paceOf({ now, usedMonth: quota.month, usedToday: quota.day, budget, history: { stored: s?.history.stored ?? 0, empty: s?.history.empty ?? 0, failed: s?.history.failed ?? 0, todo: s?.queue.histTodo ?? null }, dayCap: quota.dayCap });
     const display = s?.display ?? "on";
     return {

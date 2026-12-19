@@ -8,6 +8,13 @@ import { FEED_ROWS_SQL, judgeFeeds, type FeedRow } from "./feed-cadence.ts";
  * frequent statements (when pg_stat_statements is installed), open connections and the collector's last runs.
  * Catalog reads only; it changes nothing. Reached only through the secret-guarded /api/collect?only=db-audit.
  */
+/** The most expensive statements naming each hot table (bets, the Marketstack directory and queue, every-stock list). */
+export const HOT_TABLES = ["bets", "marketstack_tickers", "marketstack_queue", "universe_names"] as const;
+export const HOT_TABLE_STATEMENTS_SQL = `select t.name as table, x.query, x.calls, x.total_ms, x.mean_ms, x.rows from unnest(array['${HOT_TABLES.join("','")}']) as t(name)
+  cross join lateral (select left(regexp_replace(query, '\\s+', ' ', 'g'), 260) as query, calls, round(total_exec_time) as total_ms, round(mean_exec_time::numeric, 1) as mean_ms, rows
+    from pg_stat_statements where dbid = (select oid from pg_database where datname = current_database()) and query ~* ('\\m' || t.name || '\\M')
+    order by total_exec_time desc limit 12) x order by t.name, x.total_ms desc`;
+
 export async function auditDatabase(sql: Sql): Promise<Record<string, unknown>> {
   const out: Record<string, unknown> = {};
   const run = async (name: string, text: string) => {
@@ -42,6 +49,9 @@ export async function auditDatabase(sql: Sql): Promise<Record<string, unknown>> 
   // (compare with `ls migrations` in the repo), each kept feed against its own cadence, and the collector's last seven
   // days measured (starved runs, killed runs, step times).
   await run("statementsTemp", "select left(regexp_replace(query, '\\s+', ' ', 'g'), 220) as query, calls, temp_blks_written, round(temp_blks_written * 8 / 1024.0, 1) as temp_mb, round(total_exec_time) as total_ms from pg_stat_statements where dbid = (select oid from pg_database where datname = current_database()) and temp_blks_written > 0 order by temp_blks_written desc limit 10");
+  // pipeline2 (2026-12-19): the statements behind the hot full-table reads, by table (the seqHeavy tables a collector
+  // or a page reads most), so an index or a cached read is judged by the statement it replaces, before and after.
+  await run("statementsHotTables", HOT_TABLE_STATEMENTS_SQL);
   await run("migrationsApplied", "select count(*)::int as n, max(name) as newest, array_agg(name order by name) as names from _migrations");
   await run("feedRows", FEED_ROWS_SQL);
   if (Array.isArray(out.feedRows)) {

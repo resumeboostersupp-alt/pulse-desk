@@ -371,20 +371,26 @@ export async function searchWide(sql: Sql, text: string, limit = 15): Promise<Ar
 }
 
 /** Counts for the health page and the hand-back: listings by venue, how many carry a price and how fresh. */
+/** How long the every-stock venue counts are reused (prices move once a universe pass, about every half hour). */
+export const UNIVERSE_COUNTS_TTL_MS = 15 * 60_000;
+
 export async function universeHealth(sql: Sql, now: number = Date.now()): Promise<Record<string, unknown>> {
   try {
     const s = await readUniverseState(sql);
     const last = lastClosedSession(now, 15);
-    const rows = await sql<{ venue: string; n: number; priced: number; current: number; week: number; yahoo: number; ms: number; nofree: number }>`
+    // One pass over the 87,000 listings, worked out at most every 15 minutes for the whole site (pipeline2: the
+    // header's health read asked it on every page load; store/cached-read.server.ts keeps it with its as-of time).
+    const { cachedRead } = await import("./store/cached-read.server.ts");
+    const { value: rows, asOf: countedAt } = await cachedRead(sql, `universe-venue-counts:${last}`, UNIVERSE_COUNTS_TTL_MS, () => sql<{ venue: string; n: number; priced: number; current: number; week: number; yahoo: number; ms: number; nofree: number }>`
       select venue, count(*)::int as n, count(price)::int as priced, count(*) filter (where price_day >= ${last}::date)::int as current,
              count(*) filter (where price_day >= ${last}::date - 7)::int as week, count(*) filter (where price_source like 'yahoo%')::int as yahoo,
              count(*) filter (where price_source = 'marketstack')::int as ms, count(*) filter (where yahoo is null or yahoo_tries >= ${YAHOO_TRIES})::int as nofree
-      from universe_names group by venue order by venue`;
+      from universe_names group by venue order by venue`, now);
     const by = Object.fromEntries(rows.map((r) => [r.venue, { listings: Number(r.n), priced: Number(r.priced), lastSession: Number(r.current), lastWeek: Number(r.week), fromYahoo: Number(r.yahoo), fromMarketstack: Number(r.ms), noFreeSource: Number(r.nofree) }]));
     const n = (x: number) => x.toLocaleString("en-US");
     const total = rows.reduce((a, r) => a + Number(r.n), 0);
     const priced = rows.reduce((a, r) => a + Number(r.priced), 0);
-    return { on: s.on, builtDay: s.builtDay, pausedDay: s.pausedDay, pauseWhy: s.pauseWhy, today: s.today, byVenue: by, text: `Every stock: ${n(total)} listings, ${n(priced)} with a stored close (last session ${last}); Yahoo requests today ${n(s.today.requests)} of ${n(YAHOO_DAILY_MAX)}.`, note: s.note };
+    return { countedAt, on: s.on, builtDay: s.builtDay, pausedDay: s.pausedDay, pauseWhy: s.pauseWhy, today: s.today, byVenue: by, text: `Every stock: ${n(total)} listings, ${n(priced)} with a stored close (last session ${last}); Yahoo requests today ${n(s.today.requests)} of ${n(YAHOO_DAILY_MAX)}.`, note: s.note };
   } catch {
     return { text: "Every stock: the store is not set up yet (migration 0107_universe_names)." };
   }
