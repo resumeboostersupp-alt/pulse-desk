@@ -244,6 +244,29 @@ test("smalldeals-2 backfill: a year of the stored filing lists, agreements first
   assert.ok(!log.slice(again).some((u) => u.includes("00020")), "nothing checked is read twice");
 });
 
+test("pipeline2: past the sec_filings size cap the 12-month backfill asks and stores no list, says so, and starts again under it", async () => {
+  await sql`delete from kv where key in ('sec-refusal', 'smalldeals-state', 'smalldeals-lease')`;
+  await kv("smalldeals-state", { next: "2026-12-14", queue: [] });
+  await kv("under10-wide-view", { day: "2026-12-10", rows: [{ s: "ACME", p: 1.2, sec: "" }, { s: "TINY", p: 2, sec: "" }] });
+  await kv("sec-tickers", { at: NOW, map: { ACME: "1234567", TINY: "7777777" } });
+  const subs: string[] = [];
+  const deps = { contact: true, now: NOW, text: async (u: string) => (u.endsWith("index.json") ? LISTING(["20261211"]) : null), submissions: async (c: string) => (subs.push(c), null), facts: async () => null };
+  const note = await R.runSmallDeals(sql, LATER(), { ...deps, filingsCapBytes: 1 });
+  assert.deepEqual(subs, [], "no filing list asked past the cap");
+  assert.match(note, /12-month backfill paused: the stored filing lists are \d+ MB, past the 0 MB cap: new lists paused \(stored rows kept/);
+  assert.match(note, /1 company list not read/);
+  const st = (await sql<{ value: { capPausedAt?: string | null; listed?: string[]; backfillDoneAt?: string | null } }>`select value from kv where key = 'smalldeals-state'`)[0].value;
+  assert.ok(st.capPausedAt, "the pause is dated in the state");
+  assert.ok(!st.listed?.includes("7777777"), "a list not read is not marked read");
+  assert.ok(!st.backfillDoneAt, "a paused backfill is not done");
+  await R.runSmallDeals(sql, LATER(), deps);
+  assert.deepEqual(subs, ["0007777777"], "under the cap the list is asked again");
+  const st2 = (await sql<{ value: { capPausedAt?: string | null } }>`select value from kv where key = 'smalldeals-state'`)[0].value;
+  assert.equal(st2.capPausedAt, null);
+  await kv("under10-wide-view", { day: "2026-12-10", rows: [{ s: "ACME", p: 1.2, sec: "" }, { s: "BIGC", p: 40, sec: "Industrials" }] });
+  await kv("sec-tickers", { at: NOW, map: { ACME: "1234567", BIGC: "999" } });
+});
+
 test("smalldeals-3 job route: inside the write window only; one reader at a time; every other half hour once the backfill is done; a refusal said plainly", async () => {
   await sql`delete from kv where key in ('sec-refusal', 'smalldeals-state', 'smalldeals-lease')`;
   await kv("smalldeals-state", { next: "2026-12-14", queue: [] });

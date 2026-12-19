@@ -71,6 +71,8 @@ export type Deps = {
   pace?: () => Promise<void>;
   text?: FetchText;
   submissions?: (cik10: string) => Promise<unknown | null>;
+  /** The sec_filings size cap in bytes (tests); default SIZE_CAP_BYTES of history/sec-filings.server.ts. */
+  filingsCapBytes?: number;
   /** The company's figures (tests); default: the site's fundamentals reader. */
   facts?: (symbol: string, price: number | null) => Promise<Pick<CompanyFacts, "sharesOut" | "sharesAsOf" | "cash" | "burnPerQuarter"> | null>;
 };
@@ -91,6 +93,8 @@ export type State = {
   listed?: string[];
   /** When every band company's list was stored and no filing of the 12 months was left to read (smalldeals-3). */
   backfillDoneAt?: string | null;
+  /** When the 12-month backfill paused at the sec_filings size cap (null while under it). */
+  capPausedAt?: string | null;
   /** The last run's figures, for the job route's summary. */
   lastRun?: { at: string; read: number; kept: number; lists: number; refused: boolean };
 };
@@ -173,7 +177,7 @@ async function defaultText(url: string, accept = "text/html,application/xml,text
   return body.slice(0, 2_000_000);
 }
 
-type Ctx = { sql: Sql; text: FetchText; pace: () => Promise<void>; submissions: (cik10: string) => Promise<unknown | null> };
+type Ctx = { sql: Sql; text: FetchText; pace: () => Promise<void>; submissions: (cik10: string) => Promise<unknown | null>; /** sec_filings is past its size cap: read lists are used, not stored. */ listsFull?: boolean };
 
 async function getText(ctx: Ctx, url: string | null): Promise<string | null> {
   if (!url) return null;
@@ -210,7 +214,7 @@ async function itemsOf(ctx: Ctx, cik: string, accession: string, cache: Map<stri
     await ctx.pace();
     const json = await ctx.submissions(cik.padStart(10, "0"));
     cache.set(cik, json);
-    if (json) await (await import("../history/sec-filings.server.ts")).keepFilings(ctx.sql, cik, json).catch(() => 0);
+    if (json && !ctx.listsFull) await (await import("../history/sec-filings.server.ts")).keepFilings(ctx.sql, cik, json).catch(() => 0);
   }
   const json = cache.get(cik);
   if (!json) return null;
@@ -434,8 +438,13 @@ async function runLeased(
     const listed = new Set(state.listed ?? []);
     const toList = bandCiks.filter((c) => !stored.has(c) && !listed.has(c));
     let lists = 0;
-    const { keepFilings } = await import("../history/sec-filings.server.ts");
-    for (const c of toList) {
+    const { keepFilings, secFilingsCap } = await import("../history/sec-filings.server.ts");
+    // The same size cap as the history backfill (pipeline2): past it no list is asked or stored, and the note says so.
+    const cap = await secFilingsCap(sql, deps.filingsCapBytes);
+    ctx.listsFull = cap.full;
+    if (cap.full && toList.length) notes.push(`12-month backfill paused: ${cap.words}; ${toList.length} company list${toList.length === 1 ? "" : "s"} not read`);
+    state.capPausedAt = cap.full ? (state.capPausedAt ?? new Date(now).toISOString()) : null;
+    for (const c of cap.full ? [] : toList) {
       if (lists >= (deps.maxLists ?? LISTS_PER_RUN) || until - Date.now() < 12_000) break;
       await ctx.pace();
       const json = await ctx.submissions(c.padStart(10, "0"));
