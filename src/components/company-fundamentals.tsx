@@ -124,7 +124,7 @@ export function CompanyFundamentals({ symbol, price }: { symbol: string; price: 
   const view = state && state.symbol === symbol ? state.view : undefined;
   const d = view?.data ?? null;
   const usePrice = ok(price) && price > 0 ? price : null;
-  const v = valuation(d, usePrice);
+  const v = valuation(d, usePrice, view?.splits ?? []);
   const ttm = d?.ttm ?? null;
   return (
     <section className="rounded-xl border border-border bg-surface p-4">

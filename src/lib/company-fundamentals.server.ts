@@ -13,6 +13,7 @@
 // built from the SEC's documented shapes and the tests use hand-written fixtures and a fake fetch.
 import { SecRefused, fetchCompanyFactsJson, fetchTickers, parseFundamentals, valuation, type Fundamentals, type Valuation } from "./outside/sec-facts.ts";
 import { valueFacts, type ValueFacts } from "./value/facts.ts";
+import type { Split } from "./value/score.ts";
 
 export type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 
@@ -89,6 +90,8 @@ export type FundamentalsView = {
   data: Fundamentals | null;
   /** The ratios at the price handed in; the page works them out again when the price moves. */
   valuation: Valuation;
+  /** dataaudit11 V1: the splits the site holds for the company (ratio = new shares per old), for the ratios' share basis. */
+  splits?: Split[];
   readAt: string | null;
 };
 
@@ -111,13 +114,31 @@ function keptValue(json: unknown, now: number): ValueFacts | null {
 const hasFigures = (d: Fundamentals | null): d is Fundamentals => !!d && d.quarters.length + d.years.length > 0;
 
 /** Everything the block shows for one symbol. Reads the SEC only when the stored copy is over a day old. */
+/**
+ * The splits the site holds for one company: Marketstack's splits table and the Dividends tab's Yahoo splits (as the
+ * holdings batch reads them; splitMultiple treats one split dated twice as one). Empty when neither store answers.
+ */
+export async function splitsHeld(sql: Sql, secSym: string): Promise<Split[]> {
+  const dot = secSym.replace(/-/g, ".");
+  const rows = await sql<{ day: string; factor: number }>`
+    select day::text as day, factor from marketstack_splits where symbol = ${dot} and factor > 0
+    union all
+    select e->>'day', (e->>'ratio')::float8
+      from dividend_profiles p, jsonb_array_elements(case when jsonb_typeof(p.splits) = 'array' then p.splits else '[]'::jsonb end) e
+      where replace(p.symbol, '-', '.') = ${dot}`.catch(() => [] as Array<{ day: string; factor: number }>);
+  return rows.filter((r) => Number(r.factor) > 0 && /^\d{4}-\d{2}-\d{2}/.test(String(r.day))).map((r) => ({ day: String(r.day).slice(0, 10), ratio: Number(r.factor) }));
+}
+
 export async function loadFundamentals(symbol: string, price: number | null, now: number = Date.now(), deps: FundamentalsDeps = {}): Promise<FundamentalsView> {
   const sym = secSymbol(symbol);
+  let splits: Split[] = [];
+  const today = new Date(now).toISOString().slice(0, 10);
   const view = (status: FundamentalsView["status"], note: string | null, data: Fundamentals | null, at: number | null, paused = false): FundamentalsView => ({
-    symbol: sym ?? String(symbol ?? "").slice(0, 12), status, note, paused, data: hasFigures(data) ? data : null, valuation: valuation(hasFigures(data) ? data : null, price), readAt: at ? new Date(at).toISOString() : null,
+    symbol: sym ?? String(symbol ?? "").slice(0, 12), status, note, paused, data: hasFigures(data) ? data : null, valuation: valuation(hasFigures(data) ? data : null, price, splits, today), splits, readAt: at ? new Date(at).toISOString() : null,
   });
   if (!sym) return view("none", "The SEC's figures are for companies listed in the US; this symbol is not one.", null, null);
   const sql = deps.sql ?? (await (await import("@/lib/db")).getSql());
+  splits = await splitsHeld(sql, sym);
   const tickers = deps.tickers ?? ((only) => fetchTickers(only));
   const factsJson = deps.factsJson ?? ((cik) => fetchCompanyFactsJson(cik));
   const key = `sec-fundamentals:${sym}`;

@@ -7,6 +7,7 @@
 // (market.functions.ts loadGrowth); sec.gov refuses the machine this was written on, so no live answer was seen here.
 import { REVENUE_TAGS, daysBetween, quarterlyRevenue, type Fact } from "../feed-math.ts";
 import { secHeaders } from "./sec-contact.ts";
+import { splitMultiple, type Split } from "../value/score.ts";
 
 export class SecRefused extends Error {
   status: number;
@@ -500,14 +501,20 @@ const ratio = (a: number | null | undefined, b: number | null | undefined): Rati
   return v == null ? { value: null, why: "not meaningful" } : { value: v, why: null };
 };
 
-/** Arithmetic on the filed figures and a share price. Pure. */
-export function valuation(f: Fundamentals | null | undefined, price: number | null | undefined): Valuation {
+/**
+ * Arithmetic on the filed figures and a share price. Pure. dataaudit11 V1: the share count and the profit a share are put
+ * on the price's share basis through the splits the site holds (`splits`, ratio = new shares per old) dated after the
+ * count's date and after the newest report's filing day, through `today`: after a 10-for-1 the price is a tenth while the
+ * filed count and profit a share stay on the old basis until the next report, and the market value and P/E read a tenth.
+ */
+export function valuation(f: Fundamentals | null | undefined, price: number | null | undefined, splits: readonly Split[] = [], today: string = new Date().toISOString().slice(0, 10)): Valuation {
   const p = okNum(price) && price > 0 ? price : null;
-  const shares = f?.shares && f.shares.value > 0 ? f.shares.value : null;
+  const shares = f?.shares && f.shares.value > 0 ? f.shares.value * splitMultiple(splits, f.shares.asOf, today) : null;
   const marketValue = p != null && shares != null ? p * shares : null;
+  const eps = okNum(f?.ttm.eps) ? (f!.ttm.eps as number) / (f!.filed ? splitMultiple(splits, f!.filed, today) : 1) : f?.ttm.eps;
   return {
     price: p, marketValue,
-    priceToEarnings: ratio(p, f?.ttm.eps),
+    priceToEarnings: ratio(p, eps),
     priceToSales: ratio(marketValue, f?.ttm.revenue),
     priceToBook: ratio(marketValue, f?.latest?.equity),
     fcfYield: ratio(f?.ttm.freeCashFlow, marketValue),
