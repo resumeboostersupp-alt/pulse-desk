@@ -60,6 +60,7 @@ import {
 import type { MoodChipIn } from "@/lib/bet-card";
 import { byEdge, EDGE_KINDS, EDGE_NAMES, hitWords, VERDICT_ID, verdictFor, type EdgeKind, type Verdict } from "@/lib/bet-verdict";
 import { verdictContext, type VerdictContext } from "@/lib/bet-verdict.server";
+import { shownVerdict, type ShownVerdict } from "@/lib/bets6";
 import { getJson, hostOf, isRefusal, refusedSince, timeLeft } from "@/lib/bets-guard";
 import { parseKalshiTrades, parsePolyBook, parseSeriesMeta, type SeriesMeta, type Trade } from "@/lib/kalshi-sources";
 
@@ -207,8 +208,9 @@ export type BoardRowOut = BoardBet & {
   rule?: string | null;
   /** bets4: the event's stored coverage mood toward its first outcome (sentiment4's bet_mood, the last day); null without one. */
   mood?: MoodChipIn | null;
-  /** bets5: BUY YES, BUY NO or NO BET with its reason and tested record (bet-verdict.ts); absent from an older server. */
-  verdict?: Verdict | null;
+  /** bets5: BUY YES, BUY NO or NO BET with its reason and tested record (bet-verdict.ts); bets6: with the depth behind a
+   * BUY and the quote's time (bets6.ts). Absent from an older server. */
+  verdict?: ShownVerdict | null;
 };
 
 export type TestedPicks = {
@@ -281,10 +283,10 @@ export function boardVerdict(r: BoardBet, s: Stored, ctx: VerdictContext | null,
 
 const verdictsKept = new WeakMap<Stored, { ctx: VerdictContext | null; map: Map<string, Verdict> }>();
 /**
- * Every stored market's verdict, worked out once per shown board and context (pure arithmetic over rows already in
- * memory: no query). Keyed "venue|id". The "Bets only" view and its counts read this.
+ * Every stored market's verdict by the registered rule, worked out once per shown board and context (pure arithmetic
+ * over rows already in memory: no query). Keyed "venue|id". The bets5 forward record writes these (bet-verdict-job).
  */
-export function boardVerdicts(s: Stored, ctx: VerdictContext | null, now: number): Map<string, Verdict> {
+export function rawVerdicts(s: Stored, ctx: VerdictContext | null, now: number): Map<string, Verdict> {
   const k = verdictsKept.get(s);
   if (k && k.ctx === ctx) return k.map;
   const map = new Map<string, Verdict>();
@@ -293,7 +295,26 @@ export function boardVerdicts(s: Stored, ctx: VerdictContext | null, now: number
   return map;
 }
 
-async function decorate(rows: BoardBet[], s: Stored, moods?: ReadonlyMap<string, MoodChipIn>, verdicts?: ReadonlyMap<string, Verdict>): Promise<BoardRowOut[]> {
+const shownKept = new WeakMap<Map<string, Verdict>, Map<string, ShownVerdict>>();
+/**
+ * bets6: the verdicts as the boards show them (bets6.ts shownVerdict): the registered verdict with the depth behind each
+ * BUY and the quote's time, and NO BET where $25 cannot fill at the price. The "Bets only" view and its counts read this.
+ */
+export function boardVerdicts(s: Stored, ctx: VerdictContext | null, now: number): Map<string, ShownVerdict> {
+  const raw = rawVerdicts(s, ctx, now);
+  const k = shownKept.get(raw);
+  if (k) return k;
+  const byKey = new Map(s.rows.map((r) => [`${r.venue}|${r.id}`, r]));
+  const map = new Map<string, ShownVerdict>();
+  for (const [key, v] of raw) {
+    const r = byKey.get(key);
+    map.set(key, r ? shownVerdict(v, r, now) : v);
+  }
+  shownKept.set(raw, map);
+  return map;
+}
+
+async function decorate(rows: BoardBet[], s: Stored, moods?: ReadonlyMap<string, MoodChipIn>, verdicts?: ReadonlyMap<string, ShownVerdict>): Promise<BoardRowOut[]> {
   const out: BoardRowOut[] = [];
   for (const r of rows) {
     const side = otherSide(r, s);
@@ -312,7 +333,7 @@ async function decorate(rows: BoardBet[], s: Stored, moods?: ReadonlyMap<string,
   return out;
 }
 
-async function testedPicks(venue: "kalshi" | "polymarket", open: BoardBet[], s: Stored, verdicts?: ReadonlyMap<string, Verdict>): Promise<TestedPicks> {
+async function testedPicks(venue: "kalshi" | "polymarket", open: BoardBet[], s: Stored, verdicts?: ReadonlyMap<string, ShownVerdict>): Promise<TestedPicks> {
   const tests: TestedPicks["tests"] = [];
   let paidBands: Array<{ from: number; to: number }> = [];
   try {
@@ -423,7 +444,7 @@ export async function attachQuestionMoods(sql: Sql, rows: Array<{ venue: string;
  * reason of its first listed outcome. Reads the board's verdicts (no query beyond the shared board and context reads).
  * Edits the rows in place; a failed read leaves them without a verdict.
  */
-export async function attachQuestionVerdicts(sql: Sql, rows: Array<{ venue: string; key: string; top: Array<{ id: string }>; verdict?: (Verdict & { outcome: string | null }) | null }>, now = Date.now()): Promise<void> {
+export async function attachQuestionVerdicts(sql: Sql, rows: Array<{ venue: string; key: string; top: Array<{ id: string }>; verdict?: (ShownVerdict & { outcome: string | null }) | null }>, now = Date.now()): Promise<void> {
   if (!rows.length) return;
   try {
     const s = await displayBoard(sql, now);
@@ -441,7 +462,7 @@ export async function attachQuestionVerdicts(sql: Sql, rows: Array<{ venue: stri
     const name = (r: BoardBet) => (r.outcome && r.outcome !== r.event ? r.outcome : null);
     for (const q of rows) {
       const own = q.key.startsWith("e:") ? (byEvent.get(`${q.venue}|${q.key.slice(2)}`) ?? []) : [byId.get(`${q.venue}|${q.key.slice(2)}`)].filter((x): x is BoardBet => !!x);
-      let best: { r: BoardBet; v: Verdict } | null = null;
+      let best: { r: BoardBet; v: ShownVerdict } | null = null;
       for (const r of own) {
         const v = verdicts.get(`${r.venue}|${r.id}`);
         if (v && v.call !== "NO BET" && (!best || (v.edge ?? -Infinity) > (best.v.edge ?? -Infinity))) best = { r, v };

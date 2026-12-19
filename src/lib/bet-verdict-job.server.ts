@@ -57,10 +57,12 @@ export function wonOf(r: { kind?: unknown; result?: unknown; cost?: unknown; oth
 export async function runVerdictJob(sql: Sql, opts: { now?: number } = {}): Promise<VerdictJobRun> {
   const now = opts.now ?? Date.now();
   // (1) Record: the verdicts the board shows now.
-  const [{ displayBoard, boardVerdicts }, { verdictContext }] = await Promise.all([import("./bets-board.server.ts"), import("./bet-verdict.server.ts")]);
+  const [{ displayBoard, rawVerdicts }, { verdictContext }] = await Promise.all([import("./bets-board.server.ts"), import("./bet-verdict.server.ts")]);
   const s = await displayBoard(sql, now);
   const ctx = await verdictContext(sql, now).catch(() => null);
-  const verdicts = boardVerdicts(s, ctx, now);
+  // The registered rule's verdicts, not the board's shown ones (bets6 shows NO BET where $25 cannot fill): the record
+  // keeps measuring the rule it registered.
+  const verdicts = rawVerdicts(s, ctx, now);
   const byKey = new Map(s.rows.map((r) => [`${r.venue}|${r.id}`, r]));
   const cols: Record<string, unknown[]> = { venue: [], id: [], kind: [], side: [], event_id: [], subject: [], closes_at: [], price: [], fee: [], cost: [], edge: [], contracts: [], other_venue: [], other_id: [], other_side: [], other_cost: [], placebo_cost: [], reason: [] };
   let buys = 0;
