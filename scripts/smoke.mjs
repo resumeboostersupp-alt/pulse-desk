@@ -587,15 +587,22 @@ async function main() {
   const browser = await chromium.launch({ headless: true, ...(env.SMOKE_CHROMIUM ? { executablePath: env.SMOKE_CHROMIUM } : {}) });
   const records = [];
   let next = 0;
-  const worker = async () => {
-    while (next < jobs.length && !siteRefused) {
-      const { t, vp } = jobs[next++];
-      const rec = await loadOne(browser, t, vp, swRun ? { sw: true, cookie: t.id.startsWith("sw-in:") ? familyCookie : "" } : {});
-      records.push(rec);
-      const bad = rec.navError || rec.consoleErrors.length + rec.pageErrors.length + rec.failedRequests.length + rec.refusedTried.length + (rec.alerts?.length ?? 0) + rec.loadingAfterLimit.length > 0 || rec.errorBoundary;
-      console.log(`${records.length}/${jobs.length} ${bad ? "!!" : "ok"} ${t.id}@${vp.name} ${rec.status ?? "-"} ${(rec.ms / 1000).toFixed(1)}s`);
-    }
+  const one = async () => {
+    const { t, vp } = jobs[next++];
+    const rec = await loadOne(browser, t, vp, swRun ? { sw: true, cookie: t.id.startsWith("sw-in:") ? familyCookie : "" } : {});
+    records.push(rec);
+    const bad = rec.navError || rec.consoleErrors.length + rec.pageErrors.length + rec.failedRequests.length + rec.refusedTried.length + (rec.alerts?.length ?? 0) + rec.loadingAfterLimit.length > 0 || rec.errorBoundary;
+    console.log(`${records.length}/${jobs.length} ${bad ? "!!" : "ok"} ${t.id}@${vp.name} ${rec.status ?? "-"} ${(rec.ms / 1000).toFixed(1)}s`);
   };
+  const worker = async () => {
+    while (next < jobs.length && !siteRefused) await one();
+  };
+  // green1 (2026-12-19): the first page loads alone, as a visitor's first visit does, and is judged by the same rules;
+  // the rest then run `concurrency` at once. Started together, the first four loads (Today's pages, about 40 data
+  // requests each) put some 160 requests at once on a server and database that had sat idle, which no visitor does:
+  // two of the last twelve runs (2026-12-16 and 12-19) failed on those first loads ("still loading after 15 s") and on nothing else,
+  // while the same pages later in the run, and the first page of a run whose server was warm, loaded in 4 to 7 s.
+  if (!swRun && concurrency > 1 && jobs.length > 1) await one();
   await Promise.all(Array.from({ length: concurrency }, worker));
   await browser.close();
   if (siteRefused) console.log(`the site answered 429 (${siteRefused}): stopped loading pages`);
