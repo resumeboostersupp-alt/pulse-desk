@@ -13,7 +13,7 @@
 //                   so /api/snapshot can still hand the GitHub job a good copy when a live read fails. The GitHub job
 //                   now stores its copy in the database (snapdb, saved_snapshots) instead of committing; the files
 //                   committed before (public/snapshots/) stay the last resort for when the database does not answer.
-import { DATASETS, judgeDataset, STATE_ACTION, STATE_WORDS, statusSentence, type DataState, type Judged, type Probed } from "./registry.ts";
+import { DATASETS, judgeDataset, judgeNulls, nullSql, nullWords, STATE_ACTION, STATE_WORDS, statusSentence, type DataState, type Judged, type NullShares, type Probed } from "./registry.ts";
 import { DEAD_MEN, deadManChecks } from "./dead-man.ts";
 import type { BudgetRow } from "./budgets.ts";
 import { DEFAULT_RULE, KEEP_RULES, megabytes } from "./retention.ts";
@@ -47,7 +47,7 @@ function within<T>(work: Promise<T>, ms: number, what: string): Promise<T> {
 const short = (e: unknown) => (e instanceof Error ? e.message : String(e)).replace(/\s+/g, " ").slice(0, 120);
 
 /** Every probe of one dataset. A failed newest probe makes the dataset unread; a failed coverage or rule is left out. */
-async function probe(sql: Sql, d: (typeof DATASETS)[number], until: number): Promise<Probed> {
+async function probe(sql: Sql, d: (typeof DATASETS)[number], until: number, nullHistory: ReadonlyArray<NullShares> = []): Promise<Probed> {
   const left = () => Math.min(PROBE_MS, until - Date.now());
   let newest: string | null;
   try {
@@ -76,7 +76,31 @@ async function probe(sql: Sql, d: (typeof DATASETS)[number], until: number): Pro
       /* a rule that cannot run says nothing; the newest probe decides whether the dataset was read */
     }
   }
-  return { newest, coverage, findings };
+  // dataaudit11 G2: the empty share of each named column in the recent rows, against the last week's checks.
+  let nulls: NullShares | null = null;
+  if (d.nulls && until - Date.now() > 1_000) {
+    try {
+      const [row] = await within(sql.query<Record<string, unknown>>(nullSql(d.nulls)), left(), "empty shares");
+      const j = judgeNulls(d.nulls, row, nullHistory);
+      nulls = j.shares;
+      findings.push(...j.findings);
+    } catch {
+      nulls = null;
+    }
+  }
+  return { newest, coverage, findings, nulls };
+}
+
+/** Each dataset's stored empty shares of the last seven days, oldest first (none before migration 0260: read through to_jsonb). */
+async function nullHistoryOf(sql: Sql): Promise<Map<string, NullShares[]>> {
+  const rows = await sql<{ dataset: string; s: unknown }>`select dataset, to_jsonb(d) -> 'null_shares' as s from data_status d where checked_at > now() - interval '7 days' order by checked_at`.catch(() => [] as Array<{ dataset: string; s: unknown }>);
+  const out = new Map<string, NullShares[]>();
+  for (const r of rows) {
+    const s = asJson<NullShares | null>(r.s);
+    if (!s || typeof s !== "object" || !Number.isFinite(Number(s.n))) continue;
+    out.set(r.dataset, [...(out.get(r.dataset) ?? []), s]);
+  }
+  return out;
 }
 
 /** One pass over every dataset inside the budget; those not reached are marked unread. */
@@ -87,9 +111,10 @@ export async function checkDatasets(sql: Sql, until: number, now = Date.now()): 
   const keys = [...new Set(DATASETS.map((d) => d.waitsOn).filter((k): k is string => !!k))];
   const { switchOn } = await import("../history/switches.ts");
   const on = new Set((await sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${keys}::text[])`.catch(() => [])).filter((r) => switchOn(r.value)).map((r) => r.key));
+  const history = DATASETS.some((d) => d.nulls) ? await nullHistoryOf(sql) : new Map<string, NullShares[]>();
   const worker = async () => {
     for (let d = queue.shift(); d; d = queue.shift()) {
-      const p: Probed = until - Date.now() < 1_500 ? { newest: null, error: "not reached inside the step's time" } : await probe(sql, d, until);
+      const p: Probed = until - Date.now() < 1_500 ? { newest: null, error: "not reached inside the step's time" } : await probe(sql, d, until, history.get(d.id) ?? []);
       out.set(d.id, judgeDataset(d, p, now, on));
     }
   };
@@ -106,13 +131,23 @@ export async function runDataStatus(sql: Sql, opts: { until: number; force?: boo
   }
   const rows = await checkDatasets(sql, opts.until);
   // One statement, the rows as one JSON array (no driver-specific array encoding).
-  const payload = rows.map((r) => ({ dataset: r.id, state: r.state, newest_at: r.newestAt, age_hours: r.ageHours, lag: r.lag, coverage_n: r.coverageN, coverage_of: r.coverageOf, findings: r.findings }));
-  await sql.query(
-    `insert into data_status (dataset, state, newest_at, age_hours, lag, coverage_n, coverage_of, findings)
-     select dataset, state, newest_at, age_hours, lag, coverage_n, coverage_of, coalesce(findings, '[]'::jsonb)
-     from jsonb_to_recordset($1::jsonb) as x(dataset text, state text, newest_at timestamptz, age_hours float8, lag int, coverage_n int, coverage_of int, findings jsonb)`,
-    [JSON.stringify(payload)],
-  );
+  const payload = rows.map((r) => ({ dataset: r.id, state: r.state, newest_at: r.newestAt, age_hours: r.ageHours, lag: r.lag, coverage_n: r.coverageN, coverage_of: r.coverageOf, findings: r.findings, null_shares: r.nulls ?? null }));
+  try {
+    await sql.query(
+      `insert into data_status (dataset, state, newest_at, age_hours, lag, coverage_n, coverage_of, findings, null_shares)
+       select dataset, state, newest_at, age_hours, lag, coverage_n, coverage_of, coalesce(findings, '[]'::jsonb), null_shares
+       from jsonb_to_recordset($1::jsonb) as x(dataset text, state text, newest_at timestamptz, age_hours float8, lag int, coverage_n int, coverage_of int, findings jsonb, null_shares jsonb)`,
+      [JSON.stringify(payload)],
+    );
+  } catch {
+    // Before migration 0260 is applied: the row without its empty shares.
+    await sql.query(
+      `insert into data_status (dataset, state, newest_at, age_hours, lag, coverage_n, coverage_of, findings)
+       select dataset, state, newest_at, age_hours, lag, coverage_n, coverage_of, coalesce(findings, '[]'::jsonb)
+       from jsonb_to_recordset($1::jsonb) as x(dataset text, state text, newest_at timestamptz, age_hours float8, lag int, coverage_n int, coverage_of int, findings jsonb)`,
+      [JSON.stringify(payload)],
+    );
+  }
   const late = rows.filter((r) => r.state === "late" || r.state === "stopped").map((r) => r.id);
   const unread = rows.filter((r) => r.state === "unread").length;
   // "late" and "stopped" are the datasets' states, not the step's: the note stays clear of the failure words
@@ -124,9 +159,9 @@ export type StatusRow = Judged & { checkedAt: string };
 
 /** The newest row per dataset (last three days), for the Data status view. */
 export async function loadDataStatus(sql: Sql): Promise<{ at: string | null; rows: StatusRow[]; changes: Array<{ dataset: string; from: string; to: string; at: string }> }> {
-  const rows = await sql<{ dataset: string; checked_at: string; state: string; newest_at: string | null; age_hours: number | null; lag: number | null; coverage_n: number | null; coverage_of: number | null; findings: unknown }>`
-    select distinct on (dataset) dataset, checked_at::text as checked_at, state, newest_at::text as newest_at, age_hours, lag, coverage_n, coverage_of, findings
-    from data_status where checked_at > now() - interval '3 days' order by dataset, checked_at desc`;
+  const rows = await sql<{ dataset: string; checked_at: string; state: string; newest_at: string | null; age_hours: number | null; lag: number | null; coverage_n: number | null; coverage_of: number | null; findings: unknown; null_shares: unknown }>`
+    select distinct on (dataset) dataset, checked_at::text as checked_at, state, newest_at::text as newest_at, age_hours, lag, coverage_n, coverage_of, findings, to_jsonb(d) -> 'null_shares' as null_shares
+    from data_status d where checked_at > now() - interval '3 days' order by dataset, checked_at desc`;
   // State changes in the last week, newest first: when a store went late and when it came back.
   const changes = await sql<{ dataset: string; from: string; to: string; at: string }>`
     select dataset, prev as from, state as to, checked_at::text as at from (
@@ -145,6 +180,7 @@ export async function loadDataStatus(sql: Sql): Promise<{ at: string | null; row
       coverageN: num(r.coverage_n),
       coverageOf: num(r.coverage_of),
       findings: asJson<Judged["findings"]>(r.findings) ?? [],
+      nulls: asJson<NullShares | null>(r.null_shares) ?? null,
       text: "",
       checkedAt: r.checked_at,
     })),
@@ -279,6 +315,8 @@ export type StatusViewRow = {
   rule: string;
   coverage: string | null;
   findings: Judged["findings"];
+  /** dataaudit11 G2: the empty share of each watched column in the recent rows, in words; null when not measured. */
+  nulls: string | null;
   usedBy: string;
   source: string;
   waiting: string | null;
@@ -374,7 +412,7 @@ export async function dataStatusView(sql: Sql): Promise<DataStatusView> {
     const coverage = r && r.coverageN != null ? `${r.coverageN.toLocaleString("en-US")}${r.coverageOf != null ? ` of ${r.coverageOf.toLocaleString("en-US")}` : ""}${d.coverage ? ` (${d.coverage.of})` : ""}` : null;
     return {
       id: d.id, name: d.name, what: d.what, state, stateWords: r ? STATE_WORDS[state] : "not checked yet", action: r ? STATE_ACTION[state] : "the data-status step has not reached it yet",
-      newestAt: r?.newestAt ?? null, ageHours: r?.ageHours ?? null, lag: r?.lag ?? null, rule: ruleWords(d), coverage, findings: r?.findings ?? [],
+      newestAt: r?.newestAt ?? null, ageHours: r?.ageHours ?? null, lag: r?.lag ?? null, rule: ruleWords(d), coverage, findings: r?.findings ?? [], nulls: nullWords(r?.nulls),
       usedBy: d.usedBy, source: d.source, waiting: d.waitsOn && switchedOn.has(d.waitsOn) ? null : (d.waiting ?? null), checkedAt: r?.checkedAt ?? null,
     };
   });

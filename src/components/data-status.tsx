@@ -62,10 +62,11 @@ function Row({ r }: { r: StatusViewRow }) {
         Rule: {r.rule}. {r.coverage ? `Covers ${r.coverage}. ` : ""}Read by: {r.usedBy}. From: {r.source}.
       </p>
       {r.waiting && <p className="mt-0.5 text-xs text-muted">Waiting for: {r.waiting}.</p>}
+      {r.nulls && <p className="mt-0.5 text-xs text-muted">{r.nulls}.</p>}
       {r.findings.length > 0 && (
-        <ul className="mt-1 list-disc pl-5 text-xs text-down">
+        <ul className="mt-1 list-disc pl-5 text-xs">
           {r.findings.map((f) => (
-            <li key={f.id}>{f.text}</li>
+            <li key={f.id} className={f.level === "amber" ? "text-primary" : "text-down"}>{f.text}</li>
           ))}
         </ul>
       )}

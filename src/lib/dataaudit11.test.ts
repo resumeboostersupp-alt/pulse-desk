@@ -70,3 +70,20 @@ test("F1: the Undervalued method text says the Z line the rule uses (1.81), not 
   assert.ok(!/safe Z/.test(gate), gate);
   assert.match(gate, /Z of 1\.81 or more/);
 });
+
+test("G2: empty shares per column, amber when a share jumps 20 points over the last week's median", async () => {
+  const { judgeNulls, nullSql, nullWords } = await import("./data-status/registry.ts");
+  const np = { from: "from t where at > now() - interval '1 day'", columns: ["volume", "close"], window: "the last day" };
+  assert.match(nullSql(np), /^select count\(\*\)::int as n, count\(\*\) filter \(where volume is null or volume::text in \('', '\[\]', '\{\}'\)\)::int as "volume", .* from t where/);
+  // 200 rows, 80 without a volume (40%), none without a close. Earlier checks: 5%, 10%, 6% (median 6%): 40 - 6 = 34 points.
+  const hist = [0.05, 0.1, 0.06].map((v) => ({ n: 190, window: "the last day", shares: { volume: v, close: 0 } }));
+  const j = judgeNulls(np, { n: 200, volume: 80, close: 0 }, hist);
+  assert.deepEqual(j.shares, { n: 200, window: "the last day", shares: { volume: 0.4, close: 0 } });
+  assert.deepEqual(j.findings, [{ id: "empty-volume", level: "amber", bad: 80, text: "of 200 rows (the last day) have no volume: 40%, usually 6%" }]);
+  // 25 points over a 6% median with only two earlier checks: no amber (three needed); 19 points: no amber.
+  assert.equal(judgeNulls(np, { n: 200, volume: 62, close: 0 }, hist.slice(0, 2)).findings.length, 0);
+  assert.equal(judgeNulls(np, { n: 200, volume: 50, close: 0 }, hist).findings.length, 0); // 25% - 6% = 19 points
+  // Too few rows (29) to judge.
+  assert.equal(judgeNulls(np, { n: 29, volume: 29, close: 0 }, hist).findings.length, 0);
+  assert.equal(nullWords(j.shares), "Empty in the 200 rows of the last day: volume 40%, close 0%");
+});

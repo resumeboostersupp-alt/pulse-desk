@@ -46,6 +46,24 @@ test("every probe of every dataset runs against the real schema", async () => {
   assert.equal(rows.length, DATASETS.length);
 });
 
+test("dataaudit11 G2: every empty-share probe runs against the real schema, and the shares are stored and read back", async () => {
+  const { nullSql } = await import("./registry.ts");
+  const probed = DATASETS.filter((d) => d.nulls);
+  assert.ok(probed.length >= 6);
+  for (const d of probed) {
+    const [row] = await db.sql.query<Record<string, unknown>>(nullSql(d.nulls!));
+    assert.equal(Number(row.n), 0, d.id);
+    for (const c of d.nulls!.columns) assert.ok(c in row, `${d.id}.${c}`);
+  }
+  await db.sql`insert into bets (venue, id, event_id, event, outcome, price, seen_at) values ('kalshi', 'G2-A', 'E', 'e', 'o', 0.5, now()), ('kalshi', 'G2-B', 'E', 'e', 'o', null, now())`;
+  await runDataStatus(db.sql, { until: Date.now() + 60_000, force: true });
+  const bets = (await loadDataStatus(db.sql)).rows.find((r) => r.id === "bets-lists");
+  assert.deepEqual(bets?.nulls?.shares.price, 0.5);
+  assert.equal(bets?.nulls?.n, 2);
+  await db.sql`delete from bets where id like 'G2-%'`;
+  await db.sql`delete from data_status`;
+});
+
 test("validity rules find bad rows, and the step keeps its results", async () => {
   await db.sql`insert into screen_days (symbol, day, close, ret1, ret5, ret20, surge, plunge, high63, low63) values ('AAA', current_date, 10, 1.5, 0, 0, false, false, false, false), ('BBB', current_date, 5, 19.95, 0, 0, false, false, false, false), ('CCC', current_date, 0, 0, 0, 0, false, false, false, false)`;
   // AAA's jump has a stored split: not a finding. BBB's +1995% has none (the HPAI case, W1).

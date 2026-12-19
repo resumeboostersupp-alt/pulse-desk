@@ -47,7 +47,60 @@ export type Dataset = {
    * said "built, off: owner decision" while nothing was stored).
    */
   waitsOn?: string;
+  /** dataaudit11 G2: the columns whose empty share is measured each check (nullSql), and the recent rows it is read over. */
+  nulls?: NullProbe;
 };
+
+/**
+ * dataaudit11 G2 (dataaudit10's suggestion): the share of recent rows with an empty value in each named column. "Empty"
+ * is null, or text that is '' or an empty JSON list or object. `from` is the FROM ... WHERE clause that picks the recent
+ * rows through an index; `window` says it in words for the page.
+ */
+export type NullProbe = { from: string; columns: readonly string[]; window: string };
+export function nullSql(np: NullProbe): string {
+  const cols = np.columns.map((c) => `count(*) filter (where ${c} is null or ${c}::text in ('', '[]', '{}'))::int as "${c}"`);
+  return `select count(*)::int as n, ${cols.join(", ")} ${np.from}`;
+}
+export type NullShares = { n: number; window: string; shares: Record<string, number> };
+/** A column's share has jumped when it is at least JUMP_POINTS above the median of the earlier checks (three or more), over at least JUMP_MIN_ROWS rows. */
+export const NULL_RULE = { jumpPoints: 0.2, minRows: 30, minHistory: 3 } as const;
+const median = (xs: readonly number[]): number => {
+  const s = [...xs].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+const pct = (x: number) => `${Math.round(x * 100)}%`;
+/**
+ * The empty shares of one check from the probe's row, and an amber finding for each column whose share jumped against
+ * the earlier checks' (oldest first or any order; each a NullShares as stored). Pure.
+ */
+export function judgeNulls(np: NullProbe, row: Record<string, unknown> | null | undefined, history: ReadonlyArray<NullShares | null | undefined>): { shares: NullShares | null; findings: NonNullable<Probed["findings"]> } {
+  const n = Number(row?.n);
+  if (!row || !Number.isFinite(n)) return { shares: null, findings: [] };
+  const shares: Record<string, number> = {};
+  const counts: Record<string, number> = {};
+  for (const c of np.columns) {
+    const k = Number(row[c]);
+    counts[c] = Number.isFinite(k) ? k : 0;
+    shares[c] = n > 0 ? counts[c] / n : 0;
+  }
+  const findings: NonNullable<Probed["findings"]> = [];
+  if (n >= NULL_RULE.minRows) {
+    for (const c of np.columns) {
+      const before = history.map((h) => (h && h.n >= NULL_RULE.minRows && typeof h.shares?.[c] === "number" ? h.shares[c] : null)).filter((x): x is number => x != null);
+      if (before.length < NULL_RULE.minHistory) continue;
+      const usual = median(before);
+      if (shares[c] - usual >= NULL_RULE.jumpPoints) findings.push({ id: `empty-${c}`, level: "amber", bad: counts[c], text: `of ${n.toLocaleString("en-US")} rows (${np.window}) have no ${c}: ${pct(shares[c])}, usually ${pct(usual)}` });
+    }
+  }
+  return { shares: { n, window: np.window, shares }, findings };
+}
+/** The empty shares in words for the Data status row: "empty in the rows of the last 5 days: volume 2%, adj_close 0%". */
+export function nullWords(s: NullShares | null | undefined): string | null {
+  if (!s || !Number.isFinite(s.n)) return null;
+  const parts = Object.entries(s.shares).map(([c, x]) => `${c} ${pct(x)}`);
+  return parts.length ? `Empty in the ${s.n.toLocaleString("en-US")} rows of ${s.window}: ${parts.join(", ")}` : null;
+}
 
 const kvAt = (key: string) => `select at as newest from kv where key = '${key}'`;
 const kvLikeAt = (prefix: string) => `select max(at) as newest from kv where key like '${prefix}%'`;
@@ -98,6 +151,7 @@ export const DATASETS: readonly Dataset[] = [
   {
     id: "marketstack-eod", name: "Marketstack end-of-day prices", what: "A second, paid source of daily US prices, splits and dividends.",
     tables: ["marketstack_eod", "marketstack_tickers", "marketstack_splits", "marketstack_dividends", "marketstack_misc"], kv: ["marketstack-state"],
+    nulls: { from: "from marketstack_eod where day >= current_date - 5", columns: ["open", "high", "low", "volume", "adj_close"], window: "the last 5 days" },
     newest: "select max(day)::text as newest from marketstack_eod", rule: { kind: "sessions", sessions: 2 },
     coverage: { sql: "select (select count(*) from marketstack_eod where day = (select max(day) from marketstack_eod))::int as n, (select count(*) from marketstack_tickers where us)::int as of", of: "US tickers in Marketstack's directory read so far" },
     validity: [
@@ -178,6 +232,7 @@ export const DATASETS: readonly Dataset[] = [
   {
     id: "sec-filings", name: "SEC filing history", what: "Each company's filings since 2019 (results, officer changes, insider forms, quarterly reports, offerings) with the time each became public.",
     tables: ["sec_filings"], newest: "select max(first_seen) as newest from sec_filings", rule: { kind: "hours", hours: 72 },
+    nulls: { from: "from sec_filings where form in ('8-K', '10-Q', '10-K', '4') and filed >= current_date - 7", columns: ["accepted_at", "primary_doc", "report_date"], window: "8-K, 10-Q, 10-K and Form 4 filings of the last 7 days" },
     coverage: { sql: "select (select count(distinct cik) from sec_filings)::int as n, (select count(distinct cik) from securities where active and kind in ('s', 'a') and cik is not null)::int as of", of: "listed companies with an SEC number" },
     validity: [{ id: "accepted-before-filed", level: "amber", text: "filings whose acceptance time is more than five days from their filing day (a date or time-zone reading gone wrong)", sql: "select count(*)::int as bad from sec_filings where accepted_at is not null and abs(extract(epoch from (accepted_at - filed::timestamptz))) > 5 * 86400 and first_seen > now() - interval '7 days'" }],
     usedBy: "the J1 filing-reaction store; nothing on a page yet", source: "SEC EDGAR filing lists the site's existing readers already fetch; the backfill of the other listed companies is built, off: owner decision",
@@ -185,6 +240,7 @@ export const DATASETS: readonly Dataset[] = [
   {
     id: "insider-trades", name: "Insider trade history (Form 4)", what: "Every insider purchase and sale the site has read, kept past the 12 newest per company.",
     tables: ["insider_trades"], newest: "select max(first_seen) as newest from insider_trades", rule: { kind: "hours", hours: 72 },
+    nulls: { from: "from insider_trades where first_seen > now() - interval '30 days'", columns: ["trade_day", "price", "shares", "owned_after"], window: "trades read in the last 30 days" },
     // dataaudit9: a trade dated after its own filing, or in the future, or a negative price or share count.
     validity: [
       { id: "after-filing", text: "insider trades dated after the filing that reports them, or in the future", sql: "select count(*)::int as bad from insider_trades where trade_day > coalesce(filed, current_date) + 1 or trade_day > current_date + 1" },
@@ -200,6 +256,7 @@ export const DATASETS: readonly Dataset[] = [
   {
     id: "short-interest-history", name: "Short-interest history", what: "Every FINRA short-interest report the site read, kept after the six the short-interest store keeps.",
     tables: ["short_interest_reports"], newest: "select max(settle_date)::text as newest from short_interest_reports", rule: { kind: "hours", hours: 24 * 21 },
+    nulls: { from: "from short_interest_reports where settle_date > current_date - 20", columns: ["days_to_cover", "avg_daily_volume", "previous_shares"], window: "reports settled in the last 20 days" },
     // dataaudit9: the last 60 days of reports (the key leads with the settle date, so this reads only them).
     validity: [{ id: "impossible", text: "short interest reports in the last 60 days with negative shares, negative days to cover, or a settle date in the future", sql: "select count(*)::int as bad from short_interest_reports where settle_date > current_date - 60 and (short_shares < 0 or previous_shares < 0 or days_to_cover < 0 or avg_daily_volume < 0 or settle_date > current_date + 1)" }],
     usedBy: "the J2 join view (insider_short_join); nothing on a page yet", source: "copied from the stored FINRA reports",
@@ -322,6 +379,7 @@ export const DATASETS: readonly Dataset[] = [
     // value1 (2026-12-14): the Undervalued list, rebuilt from stored figures after each session's closes (one list kept).
     id: "value-rows", name: "Undervalued list", what: "Every ranked stock's value score, ratios, quality figures, context and BUY / NOT A BUY verdict, from the newest build.",
     tables: ["value_rows"], kv: ["value1-view", "value1-not-ranked", "value1-bench", "value1-verdict", "value1-judged"], newest: "select max(built_at) as newest from value_rows", rule: { kind: "hours", hours: 72 },
+    nulls: { from: "from value_rows", columns: ["market_value", "pe", "fwd_pe", "ev_ebit", "pb", "fcf_yield", "div_yield", "fscore", "altman_z", "short_pct", "mood"], window: "the newest build" },
     usedBy: "the Undervalued tab and each stock page's Value block", source: "the site's own stores (SEC copies, closes, Dividends month bars, context tables)",
   },
   {
@@ -342,6 +400,7 @@ export const DATASETS: readonly Dataset[] = [
   {
     id: "bets-lists", name: "Kalshi and Polymarket lists", what: "Every open bet on both exchanges, re-read every half hour.",
     tables: ["bets"], newest: "select max(seen_at) as newest from bets", rule: { kind: "hours", hours: 2 },
+    nulls: { from: "from bets where seen_at > now() - interval '2 hours'", columns: ["price", "bid", "ask", "closes_at", "fee_rate"], window: "bets seen in the last two hours" },
     validity: [{ id: "price-range", text: "prices outside 0 to 1 among bets seen in the last two hours", sql: "select count(*)::int as bad from bets where seen_at > now() - interval '2 hours' and (price < 0 or price > 1)" }],
     usedBy: "every bets page and the grading", source: "Kalshi and Polymarket public APIs",
   },
@@ -511,9 +570,11 @@ export type Probed = {
   error?: string | null;
   coverage?: { n: number | null; of: number | null } | null;
   findings?: Array<{ id: string; level: "amber" | "red"; text: string; bad: number }>;
+  /** dataaudit11 G2: this check's empty shares (judgeNulls), stored beside the row. */
+  nulls?: NullShares | null;
 };
 
-export type Judged = { id: string; state: DataState; newestAt: string | null; ageHours: number | null; lag: number | null; coverageN: number | null; coverageOf: number | null; findings: Array<{ id: string; level: "amber" | "red"; text: string }>; text: string };
+export type Judged = { id: string; state: DataState; newestAt: string | null; ageHours: number | null; lag: number | null; coverageN: number | null; coverageOf: number | null; findings: Array<{ id: string; level: "amber" | "red"; text: string }>; text: string; nulls?: NullShares | null };
 
 const isDay = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s);
 
@@ -536,7 +597,7 @@ export function judgeDataset(dIn: Dataset, p: Probed, now: number, switchedOn: R
   const findings = (p.findings ?? []).filter((f) => f.bad > 0).map((f) => ({ id: f.id, level: f.level, text: `${f.bad.toLocaleString("en-US")} ${f.text}` }));
   const coverageN = p.coverage?.n ?? null;
   const coverageOf = p.coverage?.of ?? null;
-  const base = { id: d.id, coverageN, coverageOf, findings };
+  const base = { id: d.id, coverageN, coverageOf, findings, nulls: p.nulls ?? null };
   if (p.error) return { ...base, state: "unread", newestAt: null, ageHours: null, lag: null, text: `${d.name}: could not be read (${p.error}).` };
   const t = newestMs(p.newest);
   if (t == null) return { ...base, state: d.waiting ? "waiting" : "empty", newestAt: null, ageHours: null, lag: null, text: d.waiting ? `${d.name}: nothing stored yet; ${d.waiting}.` : `${d.name}: nothing stored.` };
