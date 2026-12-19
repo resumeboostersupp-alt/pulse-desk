@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-19",
+    title: "Stored lists refresh every half hour again: a clock on GitHub starts the collector on time",
+    changes: [
+      { kind: "data", text: "Every stored list (Today's lists, bets lists and grading, the Under $10 and stock lists, feeds) can now be trusted to be at most about half an hour old around the clock: two always-on GitHub jobs start the collector and the half-hourly jobs on the minute, inside the database's write window. Before, GitHub's own scheduler started the collector's job inside that window in 14 of about 960 half hours, so lists waited for someone to open the site." },
+      { kind: "data", text: "Health shows the clock's heartbeat (amber after a missed window, red after an hour), and a stopped clock opens one GitHub issue that says what to press." },
+    ],
+  },
+  {
+    date: "2026-12-19",
     title: "Health no longer calls a list late when its next write is simply due, or when its market is shut",
     changes: [
       { kind: "fix", text: "Health and the per-tab freshness lines: an amber now means a figure really is late. A half-hourly list read 33 minutes after it was written is no longer amber (half a refresh of grace), and futures and commodity figures count only the hours their market is open (CME Sunday to Friday, US stocks, currencies Sunday to Friday, crypto always), so a weekend or holiday never turns them amber or red." },

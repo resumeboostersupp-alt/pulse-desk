@@ -1,0 +1,49 @@
+name: Clock
+run-name: "Clock ${{ inputs.chain || 'start' }}"
+
+# rt2 (owner 2026-12-19: "run as many actions jobs as you need to get real time data - we have free actions minutes").
+# Two long-running jobs, chains a and b, keep time to the minute because GitHub's scheduler does not: in the 20 days
+# to 2026-12-19 the Watch started inside the database's write window in 14 of about 960 half hours. Chain a nudges the
+# collector at :07 and :37 (the Watch's own first step) and, a minute after each half-hourly or hourly job's cron time,
+# starts any job GitHub has not started while its window is open. Each chain runs up to about 5 h 50 min, starts its
+# own successor, and starts the other chain again within about 2 minutes if it has stopped. The schedule below is the
+# backup: such a start only starts a missing chain and leaves. Rules: scripts/rt-clock-lib.mjs (tested). The database
+# is touched only through the site's job routes inside the window: the Watch's nudge and one heartbeat per window.
+on:
+  schedule:
+    - cron: "23,53 * * * *"
+  workflow_dispatch:
+    inputs:
+      chain:
+        description: "a or b (empty: start whichever chain is missing)"
+        required: false
+        default: ""
+
+concurrency:
+  group: rt-clock-${{ inputs.chain || github.run_id }}
+  cancel-in-progress: false
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  clock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 358
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          sparse-checkout: |
+            .github/workflows
+            scripts
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Keep time
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CLOCK_CHAIN: ${{ inputs.chain }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: node scripts/rt-clock.mjs

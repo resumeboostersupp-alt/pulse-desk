@@ -25,6 +25,7 @@ when GitHub emails you about an **issue** or a **failed run**.
 
 | What | When | What it does |
 |---|---|---|
+| Clock (rt-clock.yml) | always: two jobs of up to 6 hours each, each starting its own next run | Nudges the collector at :07 and :37 and starts any half-hourly or hourly job GitHub forgot, a minute after its time, while the write window is open |
 | Watch (collect.yml) | :07 and :37 every hour | The main collector: prices, bets lists, grading, feeds, records |
 | Vercel cron /api/collect | 12:15 and 21:45 daily | The same collector, started by Vercel: keeps collecting if GitHub Actions stops |
 | Actions upkeep | every 15 minutes | Restarts any scheduled job GitHub forgot to start; turns disabled jobs back on; reports stalls |
@@ -65,7 +66,10 @@ If an alert waits on a decision of yours (for example a source that needs a paid
 
 ## What heals by itself
 
-- A job GitHub forgets to start is started by the upkeep within about 15 minutes.
+- A half-hourly or hourly job GitHub forgets to start is started by the clock a minute after its time; any other job
+  by the upkeep within about 15 minutes.
+- The clock's two chains restart each other within about 2 minutes; if both stop, its schedule (:23 and :53) and the
+  upkeep start them again. The Health alert opens the issue `job:clock` when neither has reported for an hour.
 - A disabled job is turned back on by the upkeep while the upkeep still runs.
 - A source that refuses the site (HTTP 403, 418, 429, 451) is paused for a day, then asked again on its schedule.
 - A run that was cut off leaves no lock behind for long: every lock has an expiry (minutes) and the next run takes over.
@@ -73,6 +77,15 @@ If an alert waits on a decision of yours (for example a source that needs a paid
 - Crypto developer activity has its own job; if it has not stored a full pass for 48 hours, the collector reads GitHub
   again on its own (slowly, without a key) until the job is back.
 - Marketstack stops itself at 97,000 requests in a month and spreads its requests over the month.
+
+## The clock
+
+GitHub's scheduler starts timed jobs late or not at all (in the 20 days to 2026-12-19 the Watch started inside the
+database's write window in 14 of about 960 half hours), so two long-running jobs keep time instead: "Clock a" and
+"Clock b" in GitHub Actions, each running up to about 5 hours 50 minutes and starting its own next run. If the issue
+`job:clock` opens: open the Clock workflow in GitHub Actions, press Enable workflow if it is disabled, then "Run
+workflow" with the chain left empty (it starts whichever chain is missing). Nothing else is needed: the collector keeps
+running on GitHub's own schedule and Vercel's two daily crons meanwhile, only less often.
 
 ## Renewals and expiries
 
