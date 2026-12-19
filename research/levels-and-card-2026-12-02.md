@@ -326,7 +326,7 @@ These are my estimates after the fixes, before anything is computed. The added c
 
 NOTES
 What I checked, without computing any result:
-- All 55 sha256 pins in /Users/campbellaabbott/Documents/GitHub/pulse-desk/data/cache/levels-manifest.json match their files.
+- All 55 sha256 pins in ~/Documents/GitHub/pulse-desk/data/cache/levels-manifest.json match their files.
 - Corporate-action shape for 2004-2016:
   - Dividends of 2% or more of the previous close.
   - Jumps of more than 3% in the gap between adjusted and quote closes. Only MSFT 2004-11-15, MO 2007-04-02, MO 2008-03-31, MDLZ 2012-10-02 and AIG 2011-01-20 show one.
@@ -355,7 +355,7 @@ Downloads, from query1.finance.yahoo.com only:
 - 7 symbols returned no rows: PSEI.PS, ^MERV, ^SET.BK, ^CASE30, ^TASI.SR, WIG20.WA, ^BUX.BD. I moved these files out of the cache to /private/tmp/claude-501/-Users-campbellaabbott-Documents-GitHub-resume-signal-pro-New-Folder-With-Items/6f30db3c-00d4-41c6-8fd4-b280238275aa/scratchpad/norows.
 - No other host was contacted.
 
-54 files are cached as /Users/campbellaabbott/Documents/GitHub/pulse-desk/data/cache/levels-yahoo-<T>.json. The sha256 pins, plus the existing 49-industries zip (b9d36d57…e7520), are in the new file /Users/campbellaabbott/Documents/GitHub/pulse-desk/data/cache/levels-manifest.json.
+54 files are cached as ~/Documents/GitHub/pulse-desk/data/cache/levels-yahoo-<T>.json. The sha256 pins, plus the existing 49-industries zip (b9d36d57…e7520), are in the new file ~/Documents/GitHub/pulse-desk/data/cache/levels-manifest.json.
 
 The 44 stock files:
 - Tickers: MMM AXP T BAC BA CAT CVX CSCO KO DD XOM GE HPQ HD INTC IBM JNJ JPM MDLZ MCD MRK MSFT PFE PG TRV RTX VZ WMT DIS HWM MO AIG C HON AMGN AMZN AAPL GS NKE NVDA CRM SHW UNH V.
@@ -771,18 +771,18 @@ HOLDING CARD (src/components/holdings.tsx HoldingCard):
 TODAY: nothing removed. Each row gains an expand button that shows the compact card.
 
 FILES
-/Users/campbellaabbott/Documents/GitHub/pulse-desk/src/components/market-card.tsx (new)
-/Users/campbellaabbott/Documents/GitHub/pulse-desk/src/components/ui/answer-row.tsx (new)
-/Users/campbellaabbott/Documents/GitHub/pulse-desk/src/lib/card-words.ts (new: holdWords, moveWords, levelsWords, waitWords, testedAbout, NINE, SELL_LOOK/exitWords/dayWords moved here)
-/Users/campbellaabbott/Documents/GitHub/pulse-desk/src/lib/card-words.test.ts (new: wording guard and per-state snapshots)
-/Users/campbellaabbott/Documents/GitHub/pulse-desk/src/lib/levels-fill-results.ts (new stub, status 'not run', no numbers; overwritten by the registered script; name to match the register entry)
-/Users/campbellaabbott/Documents/GitHub/pulse-desk/src/lib/levels-wait-results.ts (new stub, same rule)
-/Users/campbellaabbott/Documents/GitHub/pulse-desk/src/components/range-line.tsx (export useRanges, noRangeSentence and the rangeText builder; RangeLine itself unchanged)
-/Users/campbellaabbott/Documents/GitHub/pulse-desk/src/components/desk.tsx (mount MarketCard under the price header; remove Recommend, the RangeLine at ~980, Plan, EntryLevels, ExitLevels, the 1.5x/2.2x toggle, its ReferenceLines and legend text; fold StatusStrip and TrendNote below the chart; relabel EntryTests)
-/Users/campbellaabbott/Documents/GitHub/pulse-desk/src/components/holdings.tsx (embed MarketCard; remove the header pill, the When-to-sell block, Price levels, the sell-in-full, other-ways and why folds; rewrite the How-to-read and empty-state text)
-/Users/campbellaabbott/Documents/GitHub/pulse-desk/src/components/today-readings.tsx (per-row 44px disclosure and a compact MarketCard row)
-/Users/campbellaabbott/Documents/GitHub/pulse-desk/src/lib/recommend.ts and recommend.test.ts (retire recommendAsset or leave it unused; drop its tests if retired)
-/Users/campbellaabbott/Documents/GitHub/pulse-desk/src/lib/changelog.ts (one entry describing the simpler card, after the change ships)
+~/Documents/GitHub/pulse-desk/src/components/market-card.tsx (new)
+~/Documents/GitHub/pulse-desk/src/components/ui/answer-row.tsx (new)
+~/Documents/GitHub/pulse-desk/src/lib/card-words.ts (new: holdWords, moveWords, levelsWords, waitWords, testedAbout, NINE, SELL_LOOK/exitWords/dayWords moved here)
+~/Documents/GitHub/pulse-desk/src/lib/card-words.test.ts (new: wording guard and per-state snapshots)
+~/Documents/GitHub/pulse-desk/src/lib/levels-fill-results.ts (new stub, status 'not run', no numbers; overwritten by the registered script; name to match the register entry)
+~/Documents/GitHub/pulse-desk/src/lib/levels-wait-results.ts (new stub, same rule)
+~/Documents/GitHub/pulse-desk/src/components/range-line.tsx (export useRanges, noRangeSentence and the rangeText builder; RangeLine itself unchanged)
+~/Documents/GitHub/pulse-desk/src/components/desk.tsx (mount MarketCard under the price header; remove Recommend, the RangeLine at ~980, Plan, EntryLevels, ExitLevels, the 1.5x/2.2x toggle, its ReferenceLines and legend text; fold StatusStrip and TrendNote below the chart; relabel EntryTests)
+~/Documents/GitHub/pulse-desk/src/components/holdings.tsx (embed MarketCard; remove the header pill, the When-to-sell block, Price levels, the sell-in-full, other-ways and why folds; rewrite the How-to-read and empty-state text)
+~/Documents/GitHub/pulse-desk/src/components/today-readings.tsx (per-row 44px disclosure and a compact MarketCard row)
+~/Documents/GitHub/pulse-desk/src/lib/recommend.ts and recommend.test.ts (retire recommendAsset or leave it unused; drop its tests if retired)
+~/Documents/GitHub/pulse-desk/src/lib/changelog.ts (one entry describing the simpler card, after the change ships)
 
 OPEN QUESTIONS
 1. Range wording on the card face. I put the registered head sentence, "how far, not which way" and the held-share sentence on the face, and moved the tails sentence ("ended below/above N in 100") behind the tap. RangeLine shows the tails on the face today. Is moving it behind one tap acceptable under the registered wording? If not, it goes back on the face and line 2 runs to three lines on a phone.

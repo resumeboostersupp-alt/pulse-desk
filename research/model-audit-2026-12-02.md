@@ -190,5 +190,5 @@ Luck baseline: about 600 of the roughly 1,390 figures examined could be pure noi
    - Why: Kalshi calibration and longer horizons are the biggest unknowns on the card.
    - Effort: low per day, slow to pay off.
 
-Files referred to: /Users/campbellaabbott/Documents/GitHub/pulse-desk/src/lib/outside-ledger.server.ts (markOutside around lines 48-60, family() at line 67), /Users/campbellaabbott/Documents/GitHub/pulse-desk/src/lib/outside/smarkets.ts (midChance, limit 1500), /Users/campbellaabbott/Documents/GitHub/pulse-desk/migrations/0011_outside_marks.sql (no method column), /Users/campbellaabbott/Documents/GitHub/pulse-desk/research/register.json (amendment target), /Users/campbellaabbott/Documents/GitHub/pulse-desk/data/cache/accuracy-kalshi.json.
+Files referred to: ~/Documents/GitHub/pulse-desk/src/lib/outside-ledger.server.ts (markOutside around lines 48-60, family() at line 67), ~/Documents/GitHub/pulse-desk/src/lib/outside/smarkets.ts (midChance, limit 1500), ~/Documents/GitHub/pulse-desk/migrations/0011_outside_marks.sql (no method column), ~/Documents/GitHub/pulse-desk/research/register.json (amendment target), ~/Documents/GitHub/pulse-desk/data/cache/accuracy-kalshi.json.
 ```

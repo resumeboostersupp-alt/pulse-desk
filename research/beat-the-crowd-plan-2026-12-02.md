@@ -7,7 +7,7 @@ Terms used below:
 - Clustered error bar: an error bar that allows for rows moving together, such as seven stations on one weather day or players in one game.
 - Decisive event: an event where exactly one of the two picks was right.
 
-I only read the files. Nothing was edited and nothing was joined to an outcome. The register field names below were checked against /Users/campbellaabbott/Documents/GitHub/pulse-desk/research/register.json.
+I only read the files. Nothing was edited and nothing was joined to an outcome. The register field names below were checked against ~/Documents/GitHub/pulse-desk/research/register.json.
 
 The short version: today the most accurate pick the site can show is the crowd's pick on every page. The plan makes "Our pick" equal the crowd's until a model has earned a say through a test that was registered before it ran. It then spends effort on the few places where a public input really is under-used.
 
@@ -220,7 +220,7 @@ What the score panel can show, by when:
 - Mortgage and gas: about 40 weekly events, late 2027.
 - Politics and NFL Games: years. Show "same as the crowd" with no claim.
 
-Key files (all in /Users/campbellaabbott/Documents/GitHub/pulse-desk):
+Key files (all in ~/Documents/GitHub/pulse-desk):
 - Weather: src/lib/weather.functions.ts; src/lib/market.functions.ts:682; src/lib/outside/weather-corrected.ts; src/lib/weather-bias-results.ts
 - Ledger and scoring: src/lib/ledger.server.ts (lines 92-96, 136, 142-154); src/lib/pick-record.ts; src/lib/combine.ts
 - Economy: src/lib/econ-pick.ts; src/lib/odds.functions.ts:55; src/lib/outside/mortgage-rates.ts; src/lib/outside/gas-prices.ts; src/lib/outside/fed-futures.ts

@@ -149,7 +149,7 @@ Plain-word glossary:
 Nothing was committed, pushed, tested, built or edited. Only scratch inspection scripts were written, under /private/tmp/claude-501/sk/ (shape.py), and they print shapes only.
 
 DATA
-Everything is in /Users/campbellaabbott/Documents/GitHub/pulse-desk/data/cache/. A shape-only manifest with sha256 hashes is in /Users/campbellaabbott/Documents/GitHub/pulse-desk/data/cache/xasset-ranges-manifest.json, which is a new file; no existing file was edited.
+Everything is in ~/Documents/GitHub/pulse-desk/data/cache/. A shape-only manifest with sha256 hashes is in ~/Documents/GitHub/pulse-desk/data/cache/xasset-ranges-manifest.json, which is a new file; no existing file was edited.
 
 Downloaded in this run:
 
@@ -351,7 +351,7 @@ Main corrections, in one line each:
 I made no network request, edited no file and wrote no file.
 
 DATA
-Cached in this run: 28 files, one Yahoo request each, 600 ms apart. Host: query1.finance.yahoo.com, chart endpoint, interval=1d, period1=0, User-Agent "Mozilla/5.0 (compatible; PulseDesk/1.0)". There was no 429, 403 or challenge. Other hosts were not needed. Each file holds the raw JSON as served, at /Users/campbellaabbott/Documents/GitHub/pulse-desk/data/cache/xasset-yahoo-idx-<SYMBOL>.json, with the caret removed (for example xasset-yahoo-idx-N225.json). The shape manifest, with sha256 for every file and the fixed build rules, is /Users/campbellaabbott/Documents/GitHub/pulse-desk/data/cache/xasset-idx-manifest.json.
+Cached in this run: 28 files, one Yahoo request each, 600 ms apart. Host: query1.finance.yahoo.com, chart endpoint, interval=1d, period1=0, User-Agent "Mozilla/5.0 (compatible; PulseDesk/1.0)". There was no 429, 403 or challenge. Other hosts were not needed. Each file holds the raw JSON as served, at ~/Documents/GitHub/pulse-desk/data/cache/xasset-yahoo-idx-<SYMBOL>.json, with the caret removed (for example xasset-yahoo-idx-N225.json). The shape manifest, with sha256 for every file and the fixed build rules, is ~/Documents/GitHub/pulse-desk/data/cache/xasset-idx-manifest.json.
 
 All files are daily exchange sessions in local currency, from the first session to 2026-12-01; the last finished month is 2026-11. Each row lists: first session; sessions with a close; null closes; repeated closes; whole-sample daily log SD, which is the allowed volatility-level statistic, reported for power; then the scorable months and first scorable month under the build rules.
 
@@ -609,7 +609,7 @@ No network requests were made in this pass.
 Coordination warning: the calibrated-range run and the idx run share the 'xasset-' prefix. The ranges manifest says that run downloaded the ETF files again at 05:45, so the current hashes are of its copies. Its tests on EEM and VIX swing overlap K6.
 
 DATA
-Everything I downloaded in this run is in /Users/campbellaabbott/Documents/GitHub/pulse-desk/data/cache/. sha256 prefixes are given below; the full hashes go into the entries' provenance at registration.
+Everything I downloaded in this run is in ~/Documents/GitHub/pulse-desk/data/cache/. sha256 prefixes are given below; the full hashes go into the entries' provenance at registration.
 
 General rules for the Yahoo files:
 - Each came from one request: query1.finance.yahoo.com v8 chart, interval=1d, period1=0, User-Agent "Mozilla/5.0 (compatible; PulseDesk/1.0)", 500 ms apart. Every reply was 200.

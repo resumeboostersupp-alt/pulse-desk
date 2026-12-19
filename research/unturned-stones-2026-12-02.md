@@ -227,6 +227,6 @@ Even the passes are accuracy and measurement gains, not a trading edge.
 - the Cleveland CPI nowcast record (0.5, small, record only)
 
 **Files consulted:**
-- /Users/campbellaabbott/Documents/GitHub/pulse-desk/research/register.json
-- /Users/campbellaabbott/Documents/GitHub/pulse-desk/data/cache/atlas/polymarket-snapshot.tsv (header only)
-- /Users/campbellaabbott/Documents/GitHub/pulse-desk/data/cache/xasset-yahoo-VUSTX.json and xasset-yahoo-VFITX.json (existence and prior use only)
+- ~/Documents/GitHub/pulse-desk/research/register.json
+- ~/Documents/GitHub/pulse-desk/data/cache/atlas/polymarket-snapshot.tsv (header only)
+- ~/Documents/GitHub/pulse-desk/data/cache/xasset-yahoo-VUSTX.json and xasset-yahoo-VFITX.json (existence and prior use only)
