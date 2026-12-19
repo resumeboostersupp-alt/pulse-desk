@@ -9,11 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-19",
-    title: "Kalshi and Polymarket: each kind of BUY shows how often it has won against its prices, BUYs that cannot fill $25 drop to NO BET, and closed bets are graded every half hour",
+    title: "Kalshi and Polymarket: each kind of BUY shows how often it has won against its prices, ladder contradictions read BUY, BUYs that cannot fill $25 drop to NO BET, and closed bets are graded every half hour",
     changes: [
       { kind: "feature", text: "Kalshi and Polymarket boards and every BUY: you can now see how each kind of BUY (cross-exchange gap, history at this price, outside fair value) has done on that exchange so far: how many were graded, how often they won against what their prices implied, and the mean after fees; a kind that wins less often than its prices said, by a clear margin, says \"worse than its prices implied so far\"." },
       { kind: "feature", text: "Every BUY says what rests at its price (contracts and dollars) and whether a $25 order fills there; a BUY that cannot fill $25 at the price now reads NO BET with that reason, because the rest of the order would pay a worse price than the edge assumed." },
       { kind: "feature", text: "Every BUY shows when its quote was read; past the list's half-hour re-read the line turns amber and the BUY badge turns grey, so a page left open never shows a confident BUY on an old price." },
+      { kind: "model", text: "Kalshi and Polymarket: a new kind of BUY, the ladder contradiction. Where one question's ladder prices a harder rung above an easier one (say \"Above 6,100\" bid higher than \"Above 6,000\" is offered), Yes on the easier rung and No on the harder cost under $1 after both fees and pay at least $1 whichever way the question ends; both rungs now read BUY with the gap, the contracts it holds for and its own record (not tested yet, judged 2027-06-30)." },
+      { kind: "fix", text: "The BUY record can now grade every BUY it wrote: the grading job asked only about markets that sat in another record, so BUYs on less traded markets (and the second leg of a pair) never got a result and were left out of the record." },
       { kind: "fix", text: "Closed Kalshi and Polymarket bets are graded at every start of the grading job (it now waits for the database's write window instead of giving up): it had graded in 8 of 53 runs since 12-14, so up to 311 closed Kalshi bets, the oldest 17 days, waited for a result. The BUY verdict record is written the same way (5 of 38 runs before)." },
     ],
   },
