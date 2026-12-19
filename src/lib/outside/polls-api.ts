@@ -1,6 +1,8 @@
-// VoteHub (api.votehub.com, no key): a public list of US political polls, each with its type ("approval",
+// VoteHub (polling.votehub.com, no key; api.votehub.com answers 410 "relocated" since 2026-12-18): a public list of US political polls, each with its type ("approval",
 // "generic-ballot", "presidential-primary", "us-senator", "governor"…), subject, pollster, dates, sample, population
-// and answers with percentages. The API takes poll_type and from_date filters (checked 2026-12-02).
+// and answers with percentages. The API takes a poll_type filter (checked 2026-12-02). Since its move (checked
+// 2026-12-19) it answers {"items": [...], "total": n}, newest end date first, 50 a page unless limit= asks for more, and
+// no longer applies from_date: the reader asks for 200 and keeps its own date window, as it always did.
 //
 // For a question about Donald Trump's job approval, the generic congressional ballot, a named presidential primary,
 // or a named Senate or governor's race, the reader shows the latest polls and a plain average of the most recent
@@ -16,7 +18,9 @@ import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 import { labelsAgree } from "./manifold.ts";
 
-const API = "https://api.votehub.com/polls";
+export const API = "https://polling.votehub.com/polls";
+/** Polls asked for per request: the newest 200 of a type reach back well past the 30-day window. */
+export const LIMIT = 200;
 const PAGE = "https://votehub.com/";
 const KEEP_MS = 60 * 60_000;
 const WINDOW_DAYS = 30;
@@ -38,9 +42,10 @@ export type Poll = {
 
 /** The API's list as polls; any entry of an odd shape, or an internal or partisan poll, is left out. */
 export function parsePolls(json: unknown): Poll[] {
-  if (!Array.isArray(json)) return [];
+  const list = Array.isArray(json) ? json : json && typeof json === "object" && Array.isArray((json as { items?: unknown }).items) ? (json as { items: unknown[] }).items : null;
+  if (!list) return [];
   const out: Poll[] = [];
-  for (const p of json as Array<Record<string, unknown>>) {
+  for (const p of list as Array<Record<string, unknown>>) {
     if (!p || typeof p.id !== "string" || typeof p.poll_type !== "string" || typeof p.pollster !== "string") continue;
     if (typeof p.end_date !== "string" || !/^\d{4}-\d\d-\d\d$/.test(p.end_date)) continue;
     if (!Array.isArray(p.answers)) continue;
@@ -327,7 +332,7 @@ export const readPolls: OutsideReader = async (question, now) => {
     let kept = cache.get(ask.type);
     if (!kept || now - kept.at > KEEP_MS) {
       const from = new Date(now - (WINDOW_DAYS + 5) * 86400_000).toISOString().slice(0, 10);
-      const res = await politeFetch(`${API}?poll_type=${encodeURIComponent(ask.type)}&from_date=${from}`, {
+      const res = await politeFetch(`${API}?poll_type=${encodeURIComponent(ask.type)}&from_date=${from}&limit=${LIMIT}`, {
         headers: { "User-Agent": "PulseDesk/1.0", Accept: "application/json" },
         signal: AbortSignal.timeout(8000),
       });

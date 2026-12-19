@@ -212,7 +212,7 @@ export const FEED_RULES: readonly FeedRule[] = [
   w("feed:s4-eodhd-eod", 12 * HOUR, "sources4", ["eodhd.com"], "feeds", "read by the sources round 4 job"),
   w("feed:s4-apininjas-nfl", 12 * HOUR, "sources4", ["api.api-ninjas.com"], "feeds", "read by the sources round 4 job"),
   w("feed:s4-thesportsdb-events", DAY, "sources4", ["www.thesportsdb.com"], "feeds", "read by the sources round 4 job"),
-  w("feed:votehub-polls", 6 * HOUR, "polls", ["api.votehub.com"]),
+  w("feed:votehub-polls", 6 * HOUR, "polls", ["polling.votehub.com"]),
   w("feed:sweep-regsho", 6 * HOUR, "cheap sweep", ["www.nasdaqtrader.com"], "stocks"),
   w("feed:sweep-qbr", 12 * HOUR, "nfl sweep", ["github.com"], "bets"),
   // ---- the exchanges' history feeds: only the bets lane may reach Polymarket

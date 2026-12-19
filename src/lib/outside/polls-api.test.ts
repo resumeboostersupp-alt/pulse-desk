@@ -59,6 +59,9 @@ test("parses polls, dropping internal and odd entries", () => {
   assert.equal(parsePolls(PRIMARY)[0].pollster, "Verasight");
   assert.deepEqual(parsePolls({ error: "x" }), []);
   assert.deepEqual(parsePolls("<html>"), []);
+  // green1 (2026-12-19): the relocated API (polling.votehub.com) wraps the list as {"items": [...], "total": n}.
+  assert.equal(parsePolls({ items: APPROVAL, total: 3243 }).length, 11);
+  assert.deepEqual(parsePolls({ items: "x" }), []);
 });
 
 test("matches the four kinds of question", () => {
@@ -158,8 +161,8 @@ test("reader: [] without fetching for other questions; [] on failure; one reques
     calls = 0;
     globalThis.fetch = (async (url: string) => {
       calls++;
-      assert.match(String(url), /poll_type=approval&from_date=2026-10-28/);
-      return new Response(JSON.stringify(APPROVAL), { status: 200, headers: { "content-type": "application/json" } });
+      assert.match(String(url), /^https:\/\/polling\.votehub\.com\/polls\?poll_type=approval&from_date=2026-10-28&limit=200$/);
+      return new Response(JSON.stringify({ items: APPROVAL, total: APPROVAL.length }), { status: 200, headers: { "content-type": "application/json" } });
     }) as typeof fetch;
     assert.equal((await readPolls(question, NOW)).length, 1);
     assert.equal((await readPolls(question, NOW + 60_000)).length, 1);
