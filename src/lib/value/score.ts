@@ -50,7 +50,7 @@ export const METHOD_WORDS: readonly string[] = [
   "Each yield becomes a percentile against the other stocks in the same sector (100 = the cheapest), and against the stock's own last five fiscal year ends where at least three are on file.",
   "Valuation = the average of the sector percentiles, with the own-history percentiles counted for one third when there are at least three. A stock needs at least three of the five yields to be ranked.",
   "Momentum tilt: plus 5 when the indicator rule reads Buy signal, minus 5 when it reads Sell signal. Value score = valuation + tilt, from 0 to 100.",
-  "Quality gate: a Piotroski F-score of 3 or less, or an Altman Z under 1.81 (not used for Finance), is labelled value trap risk and ranked below every other stock. F-score 5 or more with a safe Z is quality passes; the rest is quality unclear.",
+  "Quality gate: a Piotroski F-score of 3 or less, or an Altman Z under 1.81 (not used for Finance), is labelled value trap risk and ranked below every other stock. F-score 5 or more with Z of 1.81 or more (Altman's grey zone included) is quality passes; the rest is quality unclear.",
   "Ranked cheap on these measures, not a forecast: the score has a forward record being built and reads not tested yet until it is judged.",
 ];
 

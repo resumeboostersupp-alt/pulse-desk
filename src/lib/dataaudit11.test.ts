@@ -45,3 +45,28 @@ test("M3: foreign listings are marked in the export, US class shares are not", (
   assert.equal(foreignListing("BIII.U"), false);
   assert.equal(foreignListing("AAPL"), false);
 });
+
+test("V1: the stock page's market value and P/E are on the price's share basis after a split", async () => {
+  const { valuation } = await import("./outside/sec-facts.ts");
+  type F = import("./outside/sec-facts.ts").Fundamentals;
+  // 10 million shares on the 2026-10-25 cover page, profit a share 7.40 over the twelve months, newest report filed
+  // 2026-11-01. A 2-for-1 on 2026-12-01 and a price of 15 after it (30 before). True: 20 million shares x 15 = 300
+  // million (not 150 million); P/E = 15 / (7.40 / 2) = 4.05 (not 2.03). Sales 740 million: P/S = 300 / 740.
+  const f = { entity: null, quarters: [], years: [], tags: {}, filed: "2026-11-01", shares: { value: 10e6, asOf: "2026-10-25", basis: "cover page" },
+    ttm: { end: "2026-09-30", basis: "four quarters", revenue: 740e6, netIncome: 74e6, eps: 7.4, operatingCashFlow: null, freeCashFlow: 148e6 },
+    latest: { end: "2026-09-30", cash: 50e6, totalDebt: 100e6, netDebt: 50e6, equity: 200e6, totalAssets: 500e6 } } as unknown as F;
+  const v = valuation(f, 15, [{ day: "2026-12-01", ratio: 2 }], "2026-12-19");
+  assert.ok(Math.abs((v.marketValue ?? 0) - 300e6) < 1, `market value ${v.marketValue}`);
+  assert.ok(Math.abs((v.priceToEarnings.value ?? 0) - 15 / 3.7) < 1e-9, `P/E ${v.priceToEarnings.value}`);
+  assert.ok(Math.abs((v.priceToSales.value ?? 0) - 300 / 740) < 1e-9);
+  // A split already in the count (dated before the cover page) changes nothing.
+  const w = valuation(f, 30, [{ day: "2026-01-05", ratio: 2 }], "2026-12-19");
+  assert.ok(Math.abs((w.marketValue ?? 0) - 300e6) < 1 && Math.abs((w.priceToEarnings.value ?? 0) - 30 / 7.4) < 1e-9);
+});
+
+test("F1: the Undervalued method text says the Z line the rule uses (1.81), not a 'safe' Z", async () => {
+  const { METHOD_WORDS } = await import("./value/score.ts");
+  const gate = METHOD_WORDS.find((w) => w.startsWith("Quality gate"))!;
+  assert.ok(!/safe Z/.test(gate), gate);
+  assert.match(gate, /Z of 1\.81 or more/);
+});
