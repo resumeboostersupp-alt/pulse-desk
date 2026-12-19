@@ -60,6 +60,14 @@ problem, never one per run.
 | `daily:` / `sources:` | A data source refused the site or a figure looks wrong | A refusal pauses that source by itself and it is asked again on its schedule |
 | `database` | Size or health of the database | See "Storage" below |
 | `live-check` | A page of the live site failed to load | Roll back if it is a main page |
+| `slo:` | A service level (Data status, Service levels) spent its 30-day error budget or is burning it fast | `slo:load` slow pages, `slo:errors` failing pages (the live check's runs say which), `slo:fresh` stale tabs (Data status says which) |
+
+The **deploy guard** keeps an issue of its own (label `deploy-guard`). After a deploy of main, when pages the build
+before drew no longer load, show "Something went wrong", never start or come up blank (on Today, or on three pages or
+more), and are still broken when loaded again two minutes later, it rolls production back to the previous deployment
+and says so in the issue. Vercel then holds new deploys off the live site until one is promoted; the guard promotes the
+next deploy of main by itself and judges it the same way. Without the three Vercel secrets below it rolls nothing
+back: the issue says what broke, and step 1 above is yours to do.
 
 If an alert waits on a decision of yours (for example a source that needs a paid key), add its key to
 `scripts/health-alert-ack.json` with a reason and an expiry date; the issue then closes and comes back after the date.
@@ -102,6 +110,7 @@ Names only; the values live in Vercel (Project, Settings, Environment Variables)
 | `BACKUP_PASSPHRASE` | GitHub | Never expires; keep your own copy, without it a backup cannot be opened |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Vercel | Never expire (browser push alerts) |
 | GitHub's job token | GitHub | Made fresh for every run; nothing to renew |
+| `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | GitHub (to add) | Only for the deploy guard's automatic rollback. The token is made at vercel.com, Account Settings, Tokens: give it the project's scope and an expiry, and put that date here; the two ids are in the project's Settings, General |
 | Domain | Vercel | The site uses its free vercel.app address: nothing to renew |
 | Vercel and Neon plans | their dashboards | Billing renews monthly; if a card fails the site stops |
 
