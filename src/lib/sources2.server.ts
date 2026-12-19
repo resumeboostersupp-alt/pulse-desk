@@ -7,9 +7,10 @@
 // question pages read the kept copy (storeOnly) and ask nothing.
 //   www.senate.gov   1 file every 12 h (2 in January)   ~190 KB a file   kept copy <= 700 votes (~150 KB)
 // Context only: none of it is used in any score.
-import { safeFeed, type FeedDeps, type FeedView } from "./feed-cache.server.ts";
+import { safeFeed, type FeedDeps, type FeedView, type Getter } from "./feed-cache.server.ts";
 import { checks, runReader, type ReaderOut } from "./ingest/reader.ts";
 import { CM_HOST, CM_SOURCE, cmAsOfRows, cmUrl, mergeCm, parseCmPage, summarizeCm, type CmDay, type CmSummary } from "./outside/coinmetrics.ts";
+import { findNewest, HOUSE_HOST, HOUSE_READS_PER_RUN, HOUSE_SOURCE, houseRollUrl, houseWalk, houseYears, mergeHouse, parseHouseRoll, type HouseVote } from "./outside/house-votes.ts";
 import { mergeVotes, parseSenateMenu, senateMenuUrl, sessionsToRead, SENATE_HOST, SENATE_SOURCE, type SenateVote } from "./outside/senate-votes.ts";
 
 const HOUR = 3600_000;
@@ -133,4 +134,63 @@ export async function readOutsideAsOf(sql: AsOfSql, a: { before: string; series?
     where known_at <= ${before}::timestamptz and as_of <= ${before}::timestamptz and (${a.series ?? null}::text is null or series = ${a.series ?? null}) and (${ids.length === 0}::boolean or id = any(${ids}::text[]))
     order by series, id, as_of desc, known_at desc limit ${limit}`;
   return rows.map((r) => ({ series: r.series, id: r.id, asOf: new Date(r.as_of).toISOString(), knownAt: new Date(r.known_at).toISOString(), value: Number(r.value) }));
+}
+
+// House roll-call votes (clerk.house.gov, US government work; research/sources2.md row 2). One file per vote and no
+// index, so the walk is incremental (outside/house-votes.ts): new numbers after the newest kept one until the first
+// missing one, then older numbers until the year is whole; a first read looks for the newest number by doubling and
+// halving. At most HOUSE_READS_PER_RUN files (~95 KB each) a run, every 6 hours, by the "more keyless feeds" step only.
+//   clerk.house.gov   <= 14 files a run, 4 runs a day   kept copy <= 900 votes (~220 KB)
+
+export const HOUSE_KEY = "feed:s2-house-votes";
+export const HOUSE_EVERY_MS = 6 * HOUR;
+
+function houseSpec(kept: readonly HouseVote[]) {
+  return {
+    id: "house:roll-call-votes", key: HOUSE_KEY, source: HOUSE_SOURCE, host: HOUSE_HOST, lane: "feeds" as const,
+    cadenceMs: HOUSE_EVERY_MS, budgetMs: 25_000, timeoutMs: 12_000,
+    read: async (get: Getter, now: number) => {
+      const got: HouseVote[] = [];
+      let left = HOUSE_READS_PER_RUN;
+      const ask = async (year: number, n: number): Promise<HouseVote | null> => {
+        if (left <= 0) return null;
+        left--;
+        const v = parseHouseRoll((await get(houseRollUrl(year, n), { as: "text" })) as string);
+        if (v) got.push(v);
+        return v;
+      };
+      for (const year of houseYears(now)) {
+        const walk = houseWalk(kept, year);
+        if (!kept.some((v) => v.year === year)) {
+          const found = await findNewest((n) => ask(year, n), Math.min(left, 24));
+          // Then the newest votes downward from the newest held, as far as the run allows.
+          for (let n = found.newest - 1; n >= 1 && left > 0; n--) if (!got.some((v) => v.year === year && v.number === n)) await ask(year, n);
+          continue;
+        }
+        let n = walk.forwardFrom;
+        while (left > 0 && (await ask(year, n))) n++;
+        const have = new Set(kept.filter((v) => v.year === year).map((v) => v.number));
+        for (let b = walk.backFrom; b != null && b >= 1 && left > 0; b--) if (!have.has(b) && !(await ask(year, b))) break;
+      }
+      return got.length || kept.length ? mergeHouse(kept, got) : null;
+    },
+    parse: (raw: HouseVote[]) => raw,
+    checks: [
+      checks.nonEmpty<HouseVote>(),
+      { id: "dates", level: "reject" as const, test: (rows: readonly HouseVote[]) => (rows.some((r) => !/^\d{4}-\d{2}-\d{2}$/.test(r.date)) ? "a vote without a readable day" : null) },
+      checks.range<HouseVote>((r) => (r.yeas == null ? null : r.yeas + (r.nays ?? 0)), 0, 436, "tallies"),
+      checks.uniqueBy<HouseVote>((r) => `${r.year}-${r.number}`, "votes"),
+    ],
+  };
+}
+
+export async function loadHouseVotes(deps: FeedDeps = {}): Promise<FeedView<ReaderOut<HouseVote>>> {
+  const kept = deps.storeOnly ? [] : ((await safeFeed(runReader<HouseVote[], HouseVote>(houseSpec([]), { ...deps, storeOnly: true }), HOUSE_SOURCE)).data?.rows ?? []);
+  return runReader<HouseVote[], HouseVote>(houseSpec(kept), deps);
+}
+
+/** The kept House votes (no request), for question pages. */
+export async function keptHouseVotes(deps: FeedDeps = {}): Promise<{ votes: HouseVote[]; readAt: string | null }> {
+  const v = await safeFeed(loadHouseVotes({ ...deps, storeOnly: true }), HOUSE_SOURCE);
+  return { votes: v.data?.rows ?? [], readAt: v.readAt };
 }

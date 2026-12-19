@@ -464,6 +464,11 @@ export const DATASETS: readonly Dataset[] = [
     usedBy: "bet cards: confirmation and bill questions (outside view, context only)", source: "www.senate.gov (Senate Legislative Information System; sources2, 2026-12-14)",
   },
   {
+    id: "house-votes", name: "House roll-call votes", what: "Recorded U.S. House votes this year (result, tally, day, bill), walked vote by vote and kept as one small copy.",
+    tables: [], kv: ["feed:s2-house-votes"], newest: kvAt("feed:s2-house-votes"), rule: { kind: "hours", hours: 48 },
+    usedBy: "bet cards: bill questions that name the bill's number (outside view, context only)", source: "clerk.house.gov (Office of the Clerk; sources2 round 2, 2026-12-19)",
+  },
+  {
     // sources2 round 2 (2026-12-19): the outside as-of store (migration 0280), first filled by Coin Metrics.
     id: "outside-asof", name: "Outside figures with the time they were known", what: "Bitcoin and ether on-chain figures from Coin Metrics (exchange flows, coins on exchanges, MVRV, active addresses), one row a value and read, so revised days keep their earlier values.",
     tables: ["outside_asof"], kv: ["feed:s2-coinmetrics"], newest: "select max(known_at) as newest from outside_asof", rule: { kind: "hours", hours: 72 },
