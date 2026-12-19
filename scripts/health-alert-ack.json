@@ -17,11 +17,6 @@
       "expires": "2026-12-20"
     },
     {
-      "id": "quality:quality-financials",
-      "reason": "Company quarters come from SEC filings; sec.gov refused the deployed server at 02:31Z on 2026-12-14 and the SEC-reading steps pause a day (expected, a fix is landing). Re-check when the pause ends.",
-      "expires": "2026-12-16"
-    },
-    {
       "id": "sources:wikipedia",
       "reason": "Wikipedia/Wikimedia is on the owner's standing list of hosts never contacted again after it refused the site; the poll tables stay as last read. Standing owner decision (refused hosts are never retried by any route).",
       "expires": "2027-01-14"
@@ -30,6 +25,16 @@
       "id": "daily:pause-catalysts-refusal",
       "reason": "The Nasdaq calendar host (api.nasdaq.com) is on the owner's standing list of refused hosts never contacted again; earnings, dividend, split and IPO dates come from other sources (catalysts5 is building the free calendar). Standing owner decision.",
       "expires": "2027-01-14"
+    },
+    {
+      "id": "sources:pyth-pro",
+      "reason": "Pyth Pro (pyth-lazer-0.dourolabs.app, owner key PYTH_DATA_KEY) has refused the server since 2026-12-14. Checked 2026-12-19 through /api/pyth-token?check=1: the key still mints a browser token, but the key's entitlements come back empty and /v1/latest_price answers 429 'rate limited'. A refusal is a stop (no retry, no other client). Owner decision: renew or upgrade the Pyth Pro plan, or drop the source (the price stream keeps its other sources).",
+      "expires": "2027-01-02"
+    },
+    {
+      "id": "sources:crypto-dev-refusals",
+      "reason": "api.github.com refuses the deployed server's unauthenticated reads on some days (stopped 3 of the last 5 days) although the reader asks at most 40 a clock hour of the 60 GitHub allows: the 60 are counted per address, and Vercel's outbound addresses are shared, so other callers spend them. The reader already stops for a day after a refusal (no retry, no token, no other client). Owner decision: a GitHub token for this reader (a new key), or accept the gaps (the coin pages say when the commit figures were read).",
+      "expires": "2027-01-02"
     }
   ]
 }
