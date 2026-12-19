@@ -33,7 +33,7 @@ export type ValueListRow = ValueRow & { rank: number; fund: string | null; ctx: 
  * One clear verdict per row (owner 2026-12-14: "You need To clearly indicate if something is a buy or not").
  * BUY when all three hold: the stock is in the TOP FIFTH of the list's own order (rank <= ceil(n / 5): the same names
  * register 2026-12-14-value1-value-score-forward cell A records and grades), its quality PASSES (no value-trap flag, F 5+
- * and a safe Z), and the Signal card's reading on the session is not Sell. Otherwise NOT A BUY, with the first reason
+ * and Z of 1.81 or more), and the Signal card's reading on the session is not Sell. Otherwise NOT A BUY, with the first reason
  * that applies, in this order: value trap risk, quality unclear, sell signal, not cheap enough. A stock that cannot be
  * ranked reads NOT A BUY with "missing data" (verdictMissing). The verdict is the rule's output and is NOT TESTED YET:
  * the page keeps that line beside it until the record is judged. No order, no size.

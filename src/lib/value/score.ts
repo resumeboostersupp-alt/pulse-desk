@@ -12,7 +12,7 @@
 //      there are at least three). At least three yields are needed to be ranked at all.
 //   4. Momentum tilt: +5 when the signals1 indicator rule reads Buy, -5 when it reads Sell.
 //   5. Quality gate: an F-score of 3 or less, or an Altman Z under 1.81 (not for Finance), is "value trap risk" and
-//      ranked below everything else; F 5+ and a safe Z is "quality passes"; the rest is "quality unclear".
+//      ranked below everything else; F 5+ and Z of 1.81 or more is "quality passes"; the rest is "quality unclear".
 //
 // Words: "ranked cheap on these measures", never a promise. No orders, no position sizes.
 import type { Fundamentals } from "../outside/sec-facts.ts";
