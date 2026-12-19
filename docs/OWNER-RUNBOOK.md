@@ -96,3 +96,13 @@ deals tab, which stops growing when every company is read), bets history and rec
 shows its size and growth each day. Old data is kept on purpose (the records are the site's value). If Neon warns
 that the plan's storage is nearly full, the choice is to raise the plan or to ask for cold rows to be moved; nothing
 deletes data by itself.
+
+## Hand-kept tables
+
+Two tables are typed in by hand from official pages. Their tests fail on purpose when they need re-reading, which
+stops new releases (the running site is not affected):
+
+| Table | Where | Re-read by |
+|---|---|---|
+| US economic release dates (CPI, jobs, PPI) | `src/lib/catalysts.ts`, `BLS_TABLE` | 2027-03-13 (it ends 2027-05-12; extend it from BLS's release schedule) |
+| Crypto network upgrades | `src/lib/coin-catalysts.ts`, `TABLE_CHECKED` | 2027-02-04 (60 days after it was last checked) |

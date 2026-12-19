@@ -14,7 +14,9 @@ import { BETS_DONE_KEY, VIEW_KEY, buildView, gradeTopPicks, readTopPicks, riskSt
 const NOW = Date.UTC(2027, 0, 12, 15, 0, 0);
 const iso = (ms: number) => new Date(ms).toISOString();
 const DAY = 86400_000;
-const closes = iso(NOW + 30 * DAY);
+// Thirty days after the later of NOW and the real clock (ops1, 2026-12-19): the graders read "closed" by the database's
+// own now(), so a close fixed at NOW + 30 days would have read as closed from 2027-02-11 and been graded early.
+const closes = iso(Math.max(NOW, Date.now()) + 30 * DAY);
 
 const liveRef = (id: string, o: Record<string, unknown> = {}) => ({ venue: "kalshi", id, eventId: `EV-${id}`, event: `Question ${id}`, outcome: "Yes", url: "https://x", closesAt: closes, family: "crypto", p: 0.6, low: 0.55, high: 0.65, arms: [{ id: "deribit-haircut", source: "Deribit", chance: 0.6, asOf: iso(NOW) }], inputs: [{ name: "Forward", value: "$101,200" }], asOf: iso(NOW - 60_000), at: iso(NOW - 300_000), bid: 0.48, ask: 0.5, feeRate: null, quoteAt: iso(NOW - 300_000), staleQuote: false, changeDay: null, changeHour: null, bidSize: 300, askSize: 120, gap: {}, flag: null, insight: null, ...o });
 

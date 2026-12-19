@@ -287,12 +287,14 @@ export function moodBoardOf(rows: ReadonlyArray<Omit<MoodBoardRow, never>>): Pic
 }
 
 /** The Bets view: every covered event's mood toward its first outcome, with the outcome's stored price and day move. */
-export async function moodBoard(sql: Sql): Promise<MoodBoard> {
+export async function moodBoard(sql: Sql, now: number = Date.now()): Promise<MoodBoard> {
+  // Judged by the caller's clock, the one the moods were written with (ops1, 2026-12-19).
   const rows = (await sql.query(
     `select m.venue, m.event_id, m.at::text as at, m.mood, b.event, b.category, b.outcome, b.price, b.change_day, b.url
      from bet_mood m
-     left join lateral (select event, category, outcome, price, change_day, url from bets b where b.venue = m.venue and b.event_id = m.event_id and b.closes_at > now() and (b.id = m.mood->'moods'->0->>'outcomeId' or (m.mood->'moods'->0->>'outcomeId') is null) order by b.volume_day desc limit 1) b on true
-     where m.at > now() - interval '1 day' and b.event is not null`,
+     left join lateral (select event, category, outcome, price, change_day, url from bets b where b.venue = m.venue and b.event_id = m.event_id and b.closes_at > $1::timestamptz and (b.id = m.mood->'moods'->0->>'outcomeId' or (m.mood->'moods'->0->>'outcomeId') is null) order by b.volume_day desc limit 1) b on true
+     where m.at > $1::timestamptz - interval '1 day' and b.event is not null`,
+    [new Date(now).toISOString()],
   ).catch(() => [])) as Array<{ venue: string; event_id: string; at: string; mood: unknown; event: string; category: string; outcome: string; price: unknown; change_day: unknown; url: string }>;
   const num = (x: unknown) => (x == null || !Number.isFinite(Number(x)) ? null : Number(x));
   let source = "rules-v1";

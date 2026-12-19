@@ -10,12 +10,23 @@ import { fileURLToPath } from "node:url";
 
 const shim = fileURLToPath(new URL("./clock-ahead.mjs", import.meta.url));
 const script = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).scripts.test;
+/**
+ * Maintenance reminders, not time bombs: tests that fail on purpose when a hand-kept table needs re-reading. The guard
+ * lists them (with the real date they will fail CI) and does not fail on them; anything else that fails, fails it.
+ * Each is also in docs/OWNER-RUNBOOK.md, "Hand-kept tables".
+ */
+export const REMINDERS = {
+  "the BLS hand table covers the next 60 days for CPI, jobs and PPI (extend it from BLS's schedule when this fails)": "src/lib/catalysts.ts BLS_TABLE ends 2027-05-12 for CPI: CI fails from 2027-03-13 until it is extended from BLS's published schedule",
+  "the network table was checked within the last 60 days (re-read it before it goes stale)": "src/lib/coin-catalysts.ts TABLE_CHECKED 2026-12-06: CI fails from 2027-02-05 until the network upgrade table is re-read",
+};
+
 /** The parts of the test script, split on its top-level "&&" (the script has no quotes holding one). */
 export const parts = (s) => s.split(/\s+&&\s+/).map((p) => p.trim()).filter(Boolean);
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const env = { ...process.env, CLOCK_AHEAD_DAYS: process.env.CLOCK_AHEAD_DAYS || "120", NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --import ${shim}`.trim() };
   const failed = [];
+  const reminders = new Set();
   const list = parts(script);
   list.forEach((cmd, i) => {
     console.log(`\n=== part ${i + 1} of ${list.length} (clock ${env.CLOCK_AHEAD_DAYS} days ahead): ${cmd.slice(0, 120)}${cmd.length > 120 ? " …" : ""}`);
@@ -36,12 +47,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (r.status !== 0) {
       // TAP ("not ok N - name", node 22 in CI) or spec ("✖ name (12ms)", newer node); file-level lines left out.
       const names = [...new Set([...text.matchAll(/^\s*not ok \d+ - (.+)$/gm), ...text.matchAll(/^\s*✖ (.+?) \([\d.]+m?s\)$/gm)].map((m) => m[1].trim()))].filter((n) => !/\.(?:ts|mjs)$/.test(n));
-      failed.push({ part: i + 1, status: r.status, names });
+      const real = names.filter((n) => !(n in REMINDERS));
+      for (const n of names) if (n in REMINDERS) reminders.add(n);
+      // A part that failed with no test named (a crash, a load error) is a failure too.
+      if (real.length || !names.length) failed.push({ part: i + 1, status: r.status, names: real });
     }
   });
   const lines = failed.length
     ? [`## Time-bomb guard: ${failed.length} of ${list.length} test parts failed with the clock ${env.CLOCK_AHEAD_DAYS} days ahead`, "", ...failed.flatMap((f) => [`- part ${f.part} (exit ${f.status}):`, ...f.names.map((n) => `  - ${n}`)])]
     : [`## Time-bomb guard: all ${list.length} test parts pass with the clock ${env.CLOCK_AHEAD_DAYS} days ahead`];
+  if (reminders.size) lines.push("", "Hand-kept tables due for re-reading within the shifted window (not failures):", ...[...reminders].map((n) => `- ${REMINDERS[n]}`));
   console.log(`\n${lines.join("\n")}`);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${lines.join("\n")}\n`);
   // exitCode, not exit(): exit() can cut off output still being written to the log.
