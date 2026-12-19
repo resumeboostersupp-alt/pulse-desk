@@ -36,7 +36,24 @@ test("the list line names the game day, not a close two days after it (debug2 B3
 test("the server's test reads the same ticker day", () => {
   const s = playedSql("venue", "key", "closes_at");
   assert.match(s, /JAN\|FEB\|MAR\|APR\|MAY\|JUN\|JUL\|AUG\|SEP\|OCT\|NOV\|DEC/);
-  assert.match(s, /'YYMONDD'/);
+  assert.match(s, /'YYYYMONDD'/);
   assert.match(s, /America\/New_York/);
   assert.match(s, /interval '2 days'/);
+});
+
+// green1 (2026-12-19): run against Postgres, not only read as text. A capturing month group made substring() return
+// the month and to_date fail ('invalid value "EC" for "YY"') on every list read.
+test("playedSql runs in Postgres: a played game, a game ahead, a deadline, a non-day and a Polymarket id", async () => {
+  const { PGlite } = await import("@electric-sql/pglite");
+  const pg = new PGlite();
+  const rows = [
+    ["kalshi", "KXNFLGAME-26DEC13BUFGB", "2026-12-16T01:20:00Z"],
+    ["kalshi", "KXNFLGAME-99DEC13BUFGB", "2100-01-01T00:00:00Z"],
+    ["kalshi", "KXTRUMPADMINLEAVE-28JAN01", "2028-01-01T04:59:00Z"],
+    ["kalshi", "KXNBAGAME-26FEB30LACSAS", "2026-03-05T00:00:00Z"],
+    ["polymarket", "0x12ab-26DEC13", "2026-12-20T00:00:00Z"],
+  ];
+  const values = rows.map((r) => `('${r[0]}', '${r[1]}', '${r[2]}'::timestamptz)`).join(", ");
+  const res = await pg.query<{ key: string; played: boolean }>(`select key, ${playedSql("venue", "key", "closes_at")} as played from (values ${values}) as t(venue, key, closes_at)`);
+  assert.deepEqual(res.rows.map((r) => r.played), [true, false, false, false, false]);
 });

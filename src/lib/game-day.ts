@@ -49,7 +49,13 @@ export const dayWords = (day: string): string => new Date(`${day}T12:00:00Z`).to
  * today in New York and the close is at least two days after that day. Kept beside tickerDay so the two read alike.
  */
 export function playedSql(venueCol: string, keyCol: string, closesCol: string): string {
-  const re = `-[0-9]{2}(${TICKER_MONTHS.join("|")})[0-9]{2}`;
-  const day = `to_date(substring(substring(${keyCol} from '${re}') from 2), 'YYMONDD')`;
-  return `coalesce(${venueCol} = 'kalshi' and ${keyCol} ~ '${re}' and ${day} < (now() at time zone 'America/New_York')::date and ${closesCol} >= ${day} + interval '2 days', false)`;
+  // The month group must not capture: substring(... from pattern) returns the first captured group when there is one,
+  // so a capturing group handed to_date "EC" of "-26DEC13" and every list read failed with 'invalid value "EC" for
+  // "YY"' (green1, 2026-12-19: the outside marks step failed on every run since 2026-12-13). The day is built from the
+  // month's first day plus the day number, so a ticker like 26FEB30 is no day (as in tickerDay) instead of an error; the year is 20YY, as in tickerDay.
+  const re = `-[0-9]{2}(?:${TICKER_MONTHS.join("|")})[0-9]{2}`;
+  const tok = `substring(substring(${keyCol} from '${re}') from 2)`;
+  const dd = `right(${tok}, 2)::int`;
+  const day = `(to_date('20' || left(${tok}, 5) || '01', 'YYYYMONDD') + (${dd} - 1))`;
+  return `coalesce(${venueCol} = 'kalshi' and ${keyCol} ~ '${re}' and extract(day from ${day}) = ${dd} and ${day} < (now() at time zone 'America/New_York')::date and ${closesCol} >= ${day} + interval '2 days', false)`;
 }
