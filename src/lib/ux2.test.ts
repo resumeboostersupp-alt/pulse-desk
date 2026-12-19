@@ -235,3 +235,12 @@ test("stage B4: the live check counts controls with no name a screen reader can 
   assert.match(css, /:where\(main, header, aside, nav\) :where\(button, a\[href\], \[tabindex\]\):focus-visible \{\s*outline: 2px solid var\(--color-primary\);/);
   assert.match(css, /:where\(button, a\[href\], \[role="button"\], \[role="tab"\], summary, input, select, textarea\):focus-visible \{\s*box-shadow: var\(--ring-accent\);/);
 });
+
+// ------------------------------------------------------------------ stage B5: perceived speed, measured first
+
+test("stage B5: the live check measures layout shift on every load from the first paint", () => {
+  const smoke = readFileSync(join(src, "../scripts/smoke.mjs"), "utf8");
+  assert.match(smoke, /\.observe\(\{ type: "layout-shift", buffered: true \}\)/);
+  assert.match(smoke, /if \(!e\.hadRecentInput\) window\.__pdShift \+= e\.value;/);
+  assert.match(readFileSync(join(src, "../scripts/smoke-lib.mjs"), "utf8"), /export function shiftSummary\(records\)/);
+});

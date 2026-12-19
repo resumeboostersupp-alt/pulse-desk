@@ -437,6 +437,7 @@ export function summarize(records, { at, build, expected, buildMatched, allow, d
   const level = failing.length ? "red" : soft.length || allow.expired.length || allow.bad.length ? "amber" : "green";
   const completeness = completenessSummary(records, previous);
   const taps = tapSummary(records);
+  const shift = shiftSummary(records);
   const byKind = (list) => list.reduce((acc, f) => ((acc[f.kind] = (acc[f.kind] ?? 0) + 1), acc), {});
   return {
     at,
@@ -461,6 +462,7 @@ export function summarize(records, { at, build, expected, buildMatched, allow, d
     completeness,
     budget,
     taps,
+    shift,
     failures: failing.slice(0, 25).map(({ where, kind, text }) => ({ where, kind, text })),
     _all: { failing, allowed, soft },
   };
@@ -544,6 +546,14 @@ export function markdown(summary) {
       for (const w of b.worst) lines.push(`| ${w.where} | ${String(w.text).replace(/\|/g, "\\|")} |`);
     }
   }
+  const sh = summary.shift;
+  if (sh && sh.loads) {
+    lines.push("", "## Layout shift (ux2; read, never fails the run)", "", `Shift from first paint until the page settled (the CLS sum, no input): median ${sh.median}, 95th percentile ${sh.p95} over ${sh.loads} loads; ${sh.over} loads over 0.1 (Google's "good" line).`);
+    if (sh.worst?.length) {
+      lines.push("", "| Load | Shift |", "|---|---|");
+      for (const w of sh.worst) lines.push(`| ${w.where} | ${w.shift} |`);
+    }
+  }
   const t = summary.taps;
   if (t && t.total) {
     lines.push("", "## Tap targets on a phone (ux2; read, never fails the run)", "", `${t.small} of ${t.total} controls on the phone loads are under 44 px on a side (${(t.share * 100).toFixed(1)}%).`);
@@ -621,4 +631,13 @@ export function tapSummary(records) {
   const worst = per.filter((p) => p.small > 0).sort((a, b) => b.small - a.small || a.where.localeCompare(b.where)).slice(0, 10);
   const unnamedWorst = unnamedAt.sort((a, b) => b.unnamed - a.unnamed || a.where.localeCompare(b.where)).slice(0, 10);
   return { total, small, share: total ? Math.round((small / total) * 1000) / 1000 : 0, worst, unnamed, unnamedWorst };
+}
+
+/** ux2 B5: the loads' layout shift (rec.shift): median, 95th percentile, how many are over 0.1, the ten worst. */
+export function shiftSummary(records) {
+  const rows = records.filter((r) => typeof r.shift === "number").map((r) => ({ where: `${r.target}@${r.viewport}`, shift: r.shift }));
+  const vals = rows.map((r) => r.shift).sort((a, b) => a - b);
+  const at = (q) => (vals.length ? vals[Math.min(vals.length - 1, Math.floor(q * vals.length))] : null);
+  const worst = rows.filter((r) => r.shift > 0).sort((a, b) => b.shift - a.shift || a.where.localeCompare(b.where)).slice(0, 10);
+  return { loads: vals.length, median: at(0.5), p95: at(0.95), over: vals.filter((v) => v > 0.1).length, worst };
 }

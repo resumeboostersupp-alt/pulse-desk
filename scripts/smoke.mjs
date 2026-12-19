@@ -486,6 +486,17 @@ async function loadOne(browser, target, vp, opts = {}) {
       if (!rec.socketsHeld.includes(h)) rec.socketsHeld.push(h);
     },
   );
+  // ux2 B5: layout shift (CLS-style sum of shifts not caused by input) from the first paint until the check reads it.
+  await context.addInitScript(() => {
+    window.__pdShift = 0;
+    try {
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries()) if (!e.hadRecentInput) window.__pdShift += e.value;
+      }).observe({ type: "layout-shift", buffered: true });
+    } catch {
+      /* no layout-shift entries in this browser */
+    }
+  });
   const page = await context.newPage();
   page.on("console", (m) => {
     if (m.type() !== "error") return;
@@ -566,6 +577,7 @@ async function loadOne(browser, target, vp, opts = {}) {
     // fresh1: a sample of figures drawn from stored lists against the stored value at the same moment (figure-check.ts).
     if (vp.name === "wide") rec.figures = await checkFigures(page).catch((e) => ({ error: String(e?.message ?? e).slice(0, 160), checked: [] }));
     rec.layout = await page.evaluate(LAYOUT).catch(() => null);
+    rec.shift = await page.evaluate(() => (typeof window.__pdShift === "number" ? Math.round(window.__pdShift * 1000) / 1000 : null)).catch(() => null);
     if (vp.name === "wide") {
       const found = await page.evaluate(LINKS).catch(() => null);
       if (found) rec.deadLinks = linkProblems(found.links, { site: base, here: found.here, ids: found.ids, resolveTab, viewsOf });

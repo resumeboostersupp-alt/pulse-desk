@@ -268,3 +268,17 @@ test("ux2: tap targets are summed over phone loads only, worst first, and printe
   assert.equal(u.unnamed, 2);
   assert.deepEqual(u.unnamedWorst, [{ where: "a@phone", unnamed: 2, examples: ["<button></button>"] }]);
 });
+
+import { shiftSummary } from "./smoke-lib.mjs";
+
+test("ux2: layout shift is summarised over the loads that measured it, worst first", () => {
+  const s = shiftSummary([
+    { target: "a", viewport: "wide", shift: 0 },
+    { target: "b", viewport: "phone", shift: 0.25 },
+    { target: "c", viewport: "wide", shift: 0.05 },
+    { target: "d", viewport: "wide", shift: null },
+  ]);
+  assert.deepEqual([s.loads, s.median, s.p95, s.over], [3, 0.05, 0.25, 1]);
+  assert.deepEqual(s.worst.map((w) => w.where), ["b@phone", "c@wide"]);
+  assert.deepEqual(shiftSummary([]), { loads: 0, median: null, p95: null, over: 0, worst: [] });
+});
