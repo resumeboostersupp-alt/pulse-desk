@@ -1,0 +1,59 @@
+name: catboll backtests
+
+# The registered history test of the catboll round (research/register.json 2026-12-19-catboll-squeeze-volume-break-history),
+# run in GitHub Actions, never on the builders' Mac. Data: the builders' cached daily charts (builder/models6-data),
+# encrypted with the repository's CRON_SECRET, SHA-256 checked and decrypted into data/cache/, as the models9 job does.
+# This job asks no market-data host. What it runs is listed in scripts/catboll-actions.sh (each scorer run once);
+# outputs are kept as an artifact and printed, never committed by the job.
+on:
+  push:
+    branches: ["builder/catboll-run"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: catboll-backtest
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Fetch and check the encrypted caches
+        run: |
+          if [ -z "$CRON_SECRET" ]; then echo "CRON_SECRET is not set; cannot read the cache."; exit 1; fi
+          DEC="openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -pass env:CRON_SECRET"
+          mkdir -p "$GITHUB_WORKSPACE/data/cache"
+          git fetch --depth 1 origin builder/models6-data
+          mkdir -p "$RUNNER_TEMP/m6" && cd "$RUNNER_TEMP/m6"
+          git -C "$GITHUB_WORKSPACE" archive FETCH_HEAD | tar x
+          printf 'models6-canary' > want.txt
+          $DEC -in canary.enc -out got.txt || { echo "The key does not open the models6 canary."; exit 1; }
+          cmp want.txt got.txt
+          cat bundle.tar.enc.part-* > bundle.tar.enc
+          grep ' bundle.tar.enc$' SHA256SUMS | sha256sum -c -
+          $DEC -in bundle.tar.enc -out bundle.tar
+          grep -E ' (bundle.tar|cache.tar.xz|extras.tar.xz)$' SHA256SUMS > want.sums
+          tar xf bundle.tar
+          sha256sum -c want.sums
+          tar xJf cache.tar.xz -C "$GITHUB_WORKSPACE/data/cache" && tar xJf extras.tar.xz -C "$GITHUB_WORKSPACE/data/cache"
+          ls "$GITHUB_WORKSPACE/data/cache/exploder/yahoo-SPY.json"
+          ls "$GITHUB_WORKSPACE/data/cache" | grep -c '^cheap-stocks-yahoo-'
+      - name: Run the registered scorers listed in scripts/catboll-actions.sh
+        run: bash scripts/catboll-actions.sh "$RUNNER_TEMP/out"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: catboll-results
+          path: ${{ runner.temp }}/out
