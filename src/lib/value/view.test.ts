@@ -84,3 +84,11 @@ test("the month's record: the list in order, its top fifth and the cheapest fift
   assert.equal(sessionAfter("2026-12-11", 63), "2027-03-16");
   assert.equal(rec.horizonDay, "2027-03-16");
 });
+
+test("the Signal card's own verdict is read from its stored code and worded by its own REASON_WORDS", async () => {
+  const { signalVerdictOf } = await import("./view.ts");
+  const { REASON_WORDS } = await import("../signals/asset-signal.ts");
+  assert.deepEqual(signalVerdictOf(2), { code: 2, buy: true, word: "BUY", reason: "strong" });
+  assert.deepEqual(signalVerdictOf(-1), { code: -1, buy: false, word: "NOT A BUY", reason: REASON_WORDS[-1] });
+  assert.equal(signalVerdictOf(undefined), null);
+});

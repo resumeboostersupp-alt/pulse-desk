@@ -23,7 +23,7 @@ import type { Sql } from "../db.ts";
 import type { Fundamentals } from "../outside/sec-facts.ts";
 import type { ValueFacts } from "./facts.ts";
 import { VALUE_ID, rankValue, type Split, type ValueInput } from "./score.ts";
-import { HORIZON, RECORD_KIND, valueVerdict, insiderOf, monthRecord, senateOf, shortOf, targetOf, type ValueContext, type ValueListRow } from "./view.ts";
+import { HORIZON, RECORD_KIND, signalVerdictOf, valueVerdict, insiderOf, monthRecord, senateOf, shortOf, targetOf, type ValueContext, type ValueListRow } from "./view.ts";
 
 export const VIEW_KEY = "value1-view";
 export const WHY_KEY = "value1-not-ranked";
@@ -135,7 +135,7 @@ type Ctx = {
   short: Map<string, { settle: string; shares: number | null; previous: number | null; daysToCover: number | null }>;
   mood: { day: string; rows: Map<string, { media: number | null; last7: number }> } | null;
   dividend: Map<string, { yield: number | null; day: string }>;
-  signals: { day: string; all: Record<string, [string, number]> } | null;
+  signals: { day: string; all: Record<string, [string, number, number?]> } | null;
 };
 
 async function contextFor(sql: Sql, symbols: readonly string[], day: string): Promise<Ctx> {
@@ -188,7 +188,7 @@ async function contextFor(sql: Sql, symbols: readonly string[], day: string): Pr
   const dividend = new Map<string, { yield: number | null; day: string }>();
   const dv = await kvGet<{ rows?: Array<{ s: string; yT: number | null; pDay: string }> }>(sql, "dividends-view").catch(() => null);
   for (const r of dv?.rows ?? []) dividend.set(r.s, { yield: num(r.yT), day: r.pDay });
-  const signals = await kvGet<{ day: string; all: Record<string, [string, number]> }>(sql, "signals1-today").catch(() => null);
+  const signals = await kvGet<{ day: string; all: Record<string, [string, number, number?]> }>(sql, "signals1-today").catch(() => null);
   return { forecast, target, insider, senate, short, mood, dividend, signals: signals && typeof signals.day === "string" && signals.all ? signals : null };
 }
 
@@ -236,7 +236,7 @@ export async function buildValueView(sql: Sql, deps: BuildDeps = {}): Promise<Va
       short: shortOf(ctx.short.get(r.s) ?? null, sharesOut),
       mood: mood && ctx.mood ? { media: mood.media, last7: mood.last7, day: ctx.mood.day } : null,
     };
-    return { ...r, rank: i + 1, fund: sectorFund(r.sector), ctx: c, verdict: valueVerdict(r, i + 1, ranked.length) };
+    return { ...r, rank: i + 1, fund: sectorFund(r.sector), ctx: c, verdict: valueVerdict(r, i + 1, ranked.length), signalVerdict: signalVerdictOf(signalOn?.[r.s]?.[2]) };
   });
 
   const builtAt = new Date(now).toISOString();
