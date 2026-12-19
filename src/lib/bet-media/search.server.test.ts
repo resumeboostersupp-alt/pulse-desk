@@ -147,7 +147,7 @@ test("the wide search: keyless readers read, keyed ones wait for their key and s
   const again = await searchEventsWide(sql, events, { fetch: ok.f, now: NOW + 3600_000, env: {}, noncommercial: true });
   assert.match(again, /bing 0 asked/);
   assert.equal(ok.asked.length, 3);
-  const asks = await searchAsksFor(sql, [{ venue: "kalshi", eventId: "KXREP" }, { venue: "kalshi", eventId: "KXTEMP" }]);
+  const asks = await searchAsksFor(sql, [{ venue: "kalshi", eventId: "KXREP" }, { venue: "kalshi", eventId: "KXTEMP" }], NOW);
   assert.deepEqual(Object.keys(asks), ["kalshi|KXREP"]);
   assert.equal(asks["kalshi|KXREP"][0].reader, "Bing News");
   assert.equal(asks["kalshi|KXREP"][0].status, 200);
