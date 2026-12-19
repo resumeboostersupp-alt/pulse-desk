@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { LiveRangeNote } from "@/components/models5-lines";
 import { SURVIVOR_LIMIT } from "@/lib/models5-summary";
 import { useServerFn } from "@tanstack/react-start";
-import { Area, Bar, Cell, ComposedChart, Customized, Line, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, Bar, Cell, ComposedChart, Customized, Line, ReferenceArea, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Fold } from "@/components/ui/fold";
 import { chartRows, hasOhlc, hasVolume, windowHighLow, type ChartBar, type ChartRow } from "@/lib/chart-rows";
 import { classicPivots, fibonacci, regime, volumeProfile } from "@/lib/indicators";
@@ -55,11 +55,11 @@ export function spanBarsOf(span: Span, bars: ReadonlyArray<{ t: number }>, kind?
 }
 
 type OverlayId = "sma20" | "sma50" | "sma100" | "sma200" | "ema9" | "ema21" | "ema50" | "ema200" | "bollinger" | "donchian" | "vwap" | "ichimoku" | "pivots" | "fib" | "hl52" | "vprofile";
-type PaneId = "rsi" | "stochRsi" | "macd" | "atr" | "adx" | "obv" | CoinPaneId;
+type PaneId = "rsi" | "stochRsi" | "macd" | "atr" | "adx" | "obv" | "bbands" | CoinPaneId;
 type CoinPaneId = "cvd" | "funding" | "oi" | "etf";
 
 /** Which test (if any) scored each chip, by the results file's model id. */
-const TESTED: Partial<Record<OverlayId | PaneId, string>> = { sma200: "sma200", bollinger: "bollinger", donchian: "donchian", rsi: "rsi", macd: "macd", adx: "adx", obv: "obv" };
+const TESTED: Partial<Record<OverlayId | PaneId, string>> = { sma200: "sma200", bollinger: "bollinger", bbands: "bollinger", donchian: "donchian", rsi: "rsi", macd: "macd", adx: "adx", obv: "obv" };
 
 const OVERLAYS: ReadonlyArray<{ id: OverlayId; label: string; group: "Averages" | "Bands" | "Levels"; color: string; first?: boolean }> = [
   { id: "sma20", label: "SMA 20", group: "Averages", color: "var(--color-primary)", first: true },
@@ -87,6 +87,7 @@ const PANES: ReadonlyArray<{ id: PaneId; label: string }> = [
   { id: "atr", label: "ATR 14" },
   { id: "adx", label: "ADX 14" },
   { id: "obv", label: "OBV" },
+  { id: "bbands", label: "Bollinger %B and bandwidth" },
 ];
 
 /** A coin chart's own panes (order flow and leverage), shown before the indicator panes. All untested context. */
@@ -359,6 +360,8 @@ export function PriceChart({
     });
     return out;
   }, [rows, ibars]);
+  // catboll: the squeeze breaks (first close outside a band after a squeeze; chart-rows.ts bbBreak), marked on the price.
+  const breakMarks = useMemo(() => (ibars ? [] : rows.filter((r) => r.bbBreak === 1 || r.bbBreak === -1).map((r) => ({ t: r.t, c: r.c, up: r.bbBreak === 1, relVol: typeof r.relVol === "number" ? r.relVol : null }))), [rows, ibars]);
   // Catalysts: events the page already holds (its catalyst list, the loaded series' splits and dividends, the stored
   // news days) merged with the one stored read; the chips pick which layers are drawn.
   const pageEvents = useMemo((): ChartEvent[] => {
@@ -511,6 +514,10 @@ export function PriceChart({
       if (on.has("ichimoku")) lines.push(["Ichimoku", `conv. ${num(r.tenkan, digits)}, base ${num(r.kijun, digits)}, cloud ${num(r.spanA, digits)} / ${num(r.spanB, digits)}`]);
       if (showRel && rel) lines.push([`vs ${benchLabel ?? "benchmark"}`, num(r.rel, digits)]);
       if (cmp && compare) lines.push([`${compare.label} (started level)`, num(r.cmp, digits)]);
+      if (panes.includes("bbands") || on.has("bollinger")) {
+        if (typeof r.bbPctB === "number" && typeof r.bbWidth === "number") lines.push(["%B / bandwidth", `${Math.round(r.bbPctB * 100)}% / ${(r.bbWidth * 100).toFixed(1)}%`]);
+        if (r.bbBreak === 1 || r.bbBreak === -1) lines.push(["Band broke", `${r.bbBreak === 1 ? "up" : "down"} after a squeeze${typeof r.relVol === "number" ? `, volume ${r.relVol.toFixed(1)}x its 20-day mean` : ""}`]);
+      }
       if (panes.includes("rsi")) lines.push(["RSI 14", num(r.rsi, 1)]);
       if (panes.includes("stochRsi")) lines.push(["Stoch RSI %K / %D", `${num(r.stochK, 1)} / ${num(r.stochD, 1)}`]);
       if (panes.includes("macd")) lines.push(["MACD / signal / hist", `${num(r.macd, digits)} / ${num(r.macdSignal, digits)} / ${num(r.macdHist, digits)}`]);
@@ -790,6 +797,7 @@ export function PriceChart({
             {on.has("ichimoku") && <Area dataKey="cloud" stroke="none" fill="var(--color-series-periwinkle)" fillOpacity={0.15} isAnimationActive={false} connectNulls={false} />}
             {on.has("bollinger") && squeezeRuns.map((q) => <ReferenceArea key={`sq${q.from}`} x1={q.from} x2={q.to} ifOverflow="hidden" fill="var(--color-series-gold)" fillOpacity={0.14} stroke="none" />)}
             {on.has("bollinger") && <Area dataKey="bbBand" stroke="var(--color-series-gold)" strokeOpacity={0.5} strokeWidth={1} fill="var(--color-series-gold)" fillOpacity={0.08} isAnimationActive={false} />}
+            {on.has("bollinger") && breakMarks.map((m) => <ReferenceDot key={`bk${m.t}`} x={m.t} y={m.c} r={4} ifOverflow="hidden" fill={m.up ? "var(--color-up)" : "var(--color-down)"} stroke="var(--color-surface)" strokeWidth={1} label={{ value: m.up ? "▲" : "▼", position: m.up ? "top" : "bottom", fontSize: 10, fill: m.up ? "var(--color-up)" : "var(--color-down)" }} />)}
             {showFan && own && <Area dataKey="fan80" stroke="var(--color-primary)" strokeOpacity={0.5} strokeDasharray="4 3" fill="var(--color-primary)" fillOpacity={0.08} connectNulls isAnimationActive={false} />}
             {showFan && own && <Area dataKey="fan50" stroke="var(--color-primary)" strokeOpacity={0.7} fill="var(--color-primary)" fillOpacity={0.16} connectNulls isAnimationActive={false} />}
             {on.has("vprofile") && profile.length > 0 && <Customized component={Profile} />}
@@ -863,7 +871,7 @@ export function PriceChart({
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={data} margin={{ top: 4, right: 4, left: 0, bottom: 0 }} syncId="price-chart" syncMethod="value">
               {xAxis(k === panes.length - 1)}
-              <YAxis orientation="right" width={52} domain={pane === "rsi" || pane === "stochRsi" ? [0, 100] : pane === "adx" ? [0, "auto"] : ["auto", "auto"]} tick={{ fontSize: 9, fill: "var(--color-muted)" }} tickFormatter={(v: number) => (pane === "obv" || pane === "cvd" || pane === "oi" || pane === "etf" ? signedBig(v).replace(/^\+/, "") : pane === "funding" ? `${(v * 100).toFixed(3)}%` : num(v, pane === "macd" || pane === "atr" ? 2 : 0))} tickCount={3} />
+              <YAxis orientation="right" width={52} domain={pane === "rsi" || pane === "stochRsi" ? [0, 100] : pane === "adx" ? [0, "auto"] : ["auto", "auto"]} tick={{ fontSize: 9, fill: "var(--color-muted)" }} tickFormatter={(v: number) => (pane === "obv" || pane === "cvd" || pane === "oi" || pane === "etf" ? signedBig(v).replace(/^\+/, "") : pane === "funding" ? `${(v * 100).toFixed(3)}%` : pane === "bbands" ? `${Math.round(v * 100)}%` : num(v, pane === "macd" || pane === "atr" ? 2 : 0))} tickCount={3} />
               <Tooltip content={() => null} {...tipStyle} />
               {pane === "rsi" && <ReferenceLine y={70} stroke="var(--color-down)" strokeDasharray="3 3" />}
               {pane === "rsi" && <ReferenceLine y={30} stroke="var(--color-up)" strokeDasharray="3 3" />}
@@ -882,6 +890,12 @@ export function PriceChart({
               {pane === "adx" && <Line dataKey="plusDI" stroke="var(--color-up)" dot={false} strokeWidth={1} isAnimationActive={false} />}
               {pane === "adx" && <Line dataKey="minusDI" stroke="var(--color-down)" dot={false} strokeWidth={1} isAnimationActive={false} />}
               {pane === "obv" && <Line dataKey="obv" stroke="var(--color-primary)" dot={false} strokeWidth={1.25} isAnimationActive={false} />}
+              {pane === "bbands" && <YAxis yAxisId="bw" orientation="left" width={40} domain={[0, "auto"]} tick={{ fontSize: 9, fill: "var(--color-series-gold)" }} tickFormatter={(v: number) => `${(v * 100).toFixed(0)}%`} tickCount={3} />}
+              {pane === "bbands" && <ReferenceLine y={1} stroke="var(--color-up)" strokeDasharray="3 3" />}
+              {pane === "bbands" && <ReferenceLine y={0} stroke="var(--color-down)" strokeDasharray="3 3" />}
+              {pane === "bbands" && squeezeRuns.map((q) => <ReferenceArea key={`psq${q.from}`} x1={q.from} x2={q.to} ifOverflow="hidden" fill="var(--color-series-gold)" fillOpacity={0.14} stroke="none" />)}
+              {pane === "bbands" && <Line dataKey="bbPctB" stroke="var(--color-primary)" dot={false} strokeWidth={1.25} isAnimationActive={false} />}
+              {pane === "bbands" && <Line yAxisId="bw" dataKey="bbWidth" stroke="var(--color-series-gold)" dot={false} strokeWidth={1.25} isAnimationActive={false} />}
               {pane === "cvd" && <ReferenceLine y={0} stroke="var(--color-border)" />}
               {pane === "cvd" && <Line dataKey="cvdD" stroke="var(--color-primary)" dot={false} strokeWidth={1.25} connectNulls={false} isAnimationActive={false} />}
               {pane === "funding" && <ReferenceLine y={0.0001} stroke="var(--color-down)" strokeDasharray="3 3" label={{ value: "H8 line 0.01%", position: "insideTopLeft", fontSize: 9, fill: "var(--color-muted)" }} />}
@@ -930,6 +944,8 @@ export function PriceChart({
         {drawCandles ? "Candles: hollow green closed at or above its open, filled red below (very narrow candles are all filled)" : `Solid line: ${spec ? spec.barWord : "daily"} close`}
         {vol ? ` · volume below, green on an up ${spec ? "bar" : "day"}; a bar at twice its 20-${spec ? "bar" : "day"} average or more is drawn darker` : ""}
         {on.has("bollinger") && squeezeRuns.length ? " · shaded gold: Bollinger squeeze (band width in the narrowest 20% of its own past year, the Swing tab's rule)" : ""}
+        {on.has("bollinger") && breakMarks.length ? ` · ▲/▼: the band broke up or down after a squeeze (${breakMarks.length} in this window; tested as a buy rule with the trend and with 1.5x volume: no edge after costs)` : ""}
+        {panes.includes("bbands") ? " · Bollinger pane: %B (blue, right axis: 0% on the lower band, 100% on the upper) and bandwidth (gold, left axis: band gap over the 20-day average)" : ""}
         {spec?.live ? " · the newest bar moves with each streamed trade (volume only from fetched bars, so a bar built from trades shows none until the next read)" : ""}
         {prevClose != null ? ` · dashed line: ${prevWord}` : ""}
         {bands.length ? " · shaded: pre-market (blue), after hours (purple), overnight (grey)" : ""}
