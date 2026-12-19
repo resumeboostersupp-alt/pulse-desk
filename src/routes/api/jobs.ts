@@ -255,7 +255,10 @@ export const Route = createFileRoute("/api/jobs")({
         try {
           const sql = await (await import("@/lib/db")).getSql();
           await sql`insert into kv (key, value, at) values (${LIVE_CHECK_KEY}, ${JSON.stringify(summary)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
-          return Response.json({ ok: true, level: summary.level, loads: summary.loads, hard: summary.hard });
+          // enterprise1: the run's service-level samples (page load, pages working); a failed write never fails the store.
+          const [{ liveCheckSamples }, { writeSamples }] = await Promise.all([import("@/lib/slo"), import("@/lib/slo.server")]);
+          const sloSamples = await writeSamples(sql, liveCheckSamples(summary), "live-check");
+          return Response.json({ ok: true, level: summary.level, loads: summary.loads, hard: summary.hard, sloSamples });
         } catch (error) {
           return Response.json({ ok: false, error: error instanceof Error ? `${error.name}: ${error.message}` : String(error) }, { status: 500 });
         }

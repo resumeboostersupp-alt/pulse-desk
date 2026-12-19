@@ -223,9 +223,15 @@ export const Route = createFileRoute("/api/health")({
             const [scanDay] = await sql<{ day: string | null }>`select max(day)::text as day from screen_days`;
             if (scanDay?.day) at.set("scan", (await import("@/lib/nyse-calendar")).sessionCloseMs(scanDay.day));
             const judged = tf.judgeTabs({ now: nowMs, at, feedEveryMs });
+            // enterprise1: the "data is fresh" service level's sample, at most one an hour (src/lib/slo.server.ts).
+            const [{ freshSample }, { writeFreshSampleIfDue }] = await Promise.all([import("@/lib/slo"), import("@/lib/slo.server")]);
+            await writeFreshSampleIfDue(sql, freshSample(judged.tabs, nowMs), nowMs);
             return { level: judged.level, text: judged.text, ...(detail ? { tabs: judged.tabs } : { late: judged.tabs.filter((t) => t.level === "amber" || t.level === "red").map((t) => ({ tab: t.tab, level: t.level, text: t.text })) }) };
           })().catch(() => null);
           const stored = await storedFindings(sql);
+          // enterprise1: the three service levels over 30 days and their error budgets (src/lib/slo.ts). Never part of
+          // "ok"; a fast burn is red, which the health alert turns into a GitHub issue (site-health.ts "slo").
+          const slo = await (await import("@/lib/slo.server")).sloBlock(sql, now.getTime());
           // The weekly digest (proof-digest.ts, nextlevel bet 4): its newest week and age only, never its content (this
           // answer is public). Amber after 8 days, red after 15, so a stopped digest job reaches the owner through the
           // health alert's email with no content. Never part of "ok".
@@ -237,7 +243,7 @@ export const Route = createFileRoute("/api/health")({
           // and read by the GitHub jobs) carries counts and the level only; ?detail=1 adds the groups by message and build.
           const ce = await (await import("@/lib/client-errors.server")).clientErrorsBlock(sql, now.getTime()).catch(() => null);
           const clientErrors = ce ? { level: ce.level, hour: ce.hour, day: ce.day, widespread: ce.widespread.length, text: ce.widespread.length ? `${ce.widespread[0].browsers} browsers sent the same error in the last hour (?detail=1 for which).` : ce.text, unavailable: ce.unavailable, ...(detail ? { groups: ce.groups, widespreadErrors: ce.widespread } : {}) } : null;
-          const body = { ok, daily, ...(clientErrors ? { clientErrors } : {}), dailyCloses, ...(tabFreshness ? { tabFreshness } : {}), ...(liveCheck ? { liveCheck } : {}), ...(proofDigest ? { proofDigest } : {}), ...(stored ? { findings: stored } : {}), ...(marketstack !== undefined ? { marketstack } : {}), ...(universe !== undefined ? { universe } : {}), ...(tiingo !== undefined ? { tiingo } : {}), ...(revgrowthHistory !== undefined ? { revgrowthHistory } : {}), ...(betMedia ? { betMedia } : {}), checks: health.checks, bets: { level: worst(findings), exchanges, findings, ...(detail ? { picture } : {}) }, quality, ...(database ? { database } : {}), ...(feeds ? { feeds } : {}), ...(network ? { network } : {}), ...(jobs ? { jobs } : {}), ...(listing ? { listing } : {}), ...(sources4 ? { sources4 } : {}), ...(featureStore !== undefined ? { featureStore } : {}) };
+          const body = { ok, daily, ...(slo ? { slo } : {}), ...(clientErrors ? { clientErrors } : {}), dailyCloses, ...(tabFreshness ? { tabFreshness } : {}), ...(liveCheck ? { liveCheck } : {}), ...(proofDigest ? { proofDigest } : {}), ...(stored ? { findings: stored } : {}), ...(marketstack !== undefined ? { marketstack } : {}), ...(universe !== undefined ? { universe } : {}), ...(tiingo !== undefined ? { tiingo } : {}), ...(revgrowthHistory !== undefined ? { revgrowthHistory } : {}), ...(betMedia ? { betMedia } : {}), checks: health.checks, bets: { level: worst(findings), exchanges, findings, ...(detail ? { picture } : {}) }, quality, ...(database ? { database } : {}), ...(feeds ? { feeds } : {}), ...(network ? { network } : {}), ...(jobs ? { jobs } : {}), ...(listing ? { listing } : {}), ...(sources4 ? { sources4 } : {}), ...(featureStore !== undefined ? { featureStore } : {}) };
           // As of: the newest of the collector's last run and the newest stored price the checks read.
           const asOf = [run?.age, price?.age].filter((a): a is number => a != null).map((a) => new Date(now.getTime() - Number(a) * 60_000).toISOString()).sort().pop() ?? null;
           return apiJson(request, "/api/health", body, { status: ok ? 200 : 503, cache: "no-store", asOf, source: "the site's own database (collector runs, prices, scans, bets, kept feeds)" });

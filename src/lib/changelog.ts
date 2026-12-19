@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-19",
+    title: "Service levels on Data status; a deploy that breaks pages is undone by itself",
+    changes: [
+      { kind: "feature", text: "Data status, Service levels: you can now see, for the last 30 days, how well the site kept three promises (pages show content within 4 s, pages work without errors, the tabs' data is within its own cadence) and how much of each error budget is left; a budget spent or burning fast opens a GitHub issue." },
+      { kind: "fix", text: "Deploys: when a new build breaks pages the build before it drew (on Today, or on three pages or more, still broken on a second load), the site goes back to the previous build by itself once the Vercel token is set, and a GitHub issue says which pages and why." },
+    ],
+  },
+  {
+    date: "2026-12-19",
     title: "House roll-call votes on bill questions",
     changes: [
       { kind: "data", text: "Bets: a question on whether the House passes a numbered bill (\"Will the House pass H.R. 1234 ...\") now shows the House's own recorded votes on that bill (result, tally, day, and whether any was a passage vote), from the Clerk of the House, beside the Senate's votes, so you can see where a bill really stands before you judge the price. Context, not a chance; voice votes leave no record." },

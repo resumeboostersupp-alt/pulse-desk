@@ -449,6 +449,7 @@ export function summarize(records, { at, build, expected, buildMatched, allow, d
     pages: pages ?? new Set(records.map((r) => r.target)).size,
     loads: records.length,
     hard: failing.length,
+    failingLoads: new Set(failing.map((f) => f.where)).size,
     soft: soft.length,
     allowed: allowed.length,
     expiredAllow: allow.expired.length,

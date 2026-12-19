@@ -39,6 +39,8 @@ export type LiveCheckSummary = {
   runUrl: string | null;
   failures: LiveFailure[];
   budget: LiveBudget | null;
+  /** Loads with at least one failing hard finding (enterprise1, the "errors" service level); null from older runs. */
+  failingLoads: number | null;
 };
 
 const str = (x: unknown, max: number): string | null => (typeof x === "string" && x.trim() ? [...x].map((c) => (c.charCodeAt(0) < 32 ? " " : c)).join("").replace(/ {2,}/g, " ").trim().slice(0, max) : null);
@@ -132,6 +134,7 @@ export function cleanLiveCheck(raw: unknown, nowMs: number = Date.now()): LiveCh
     runUrl: runUrl && RUN_URL.test(runUrl) ? runUrl : null,
     failures,
     budget: cleanBudget(r.budget),
+    failingLoads: typeof r.failingLoads === "number" && Number.isFinite(r.failingLoads) && r.failingLoads >= 0 ? Math.min(count(r.failingLoads), loads) : null,
   };
 }
 
