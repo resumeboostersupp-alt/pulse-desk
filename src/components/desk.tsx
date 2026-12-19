@@ -46,7 +46,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { fundLabel, looksLikeFund, marketClock, fmtSigned, fmtSignedPct, toneOfText } from "@/components/ui/format";
 import { CommandPalette, marketEntry, suggestionEntries, type BoardQuote } from "@/components/ui/command-palette";
 import { groupOpen, parseIds, pushRecent, togglePin, type FinderItem } from "@/components/ui/tab-finder-logic";
-import { MENU, NAV, TAB_IDS, familyOf, familyTarget, groupOf, menuIdOf, navItem, pageTitle, recentToShow, resolveTab, type Tab } from "@/lib/nav";
+import { MENU, NAV, TAB_IDS, sidebarGroups, familyOf, familyTarget, groupOf, menuIdOf, navItem, pageTitle, recentToShow, resolveTab, type Tab } from "@/lib/nav";
 import { FamilyBar } from "@/components/ui/family-bar";
 import { runFailureLabel } from "@/lib/collector-budget";
 import { isStripTab } from "@/lib/signals/registry";
@@ -1800,10 +1800,10 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
         <nav aria-label="Sections" className="flex flex-1 flex-col gap-px overflow-y-auto px-3 pb-3">
           {(
             <>
-              {/* nav2b: three shortcuts at the top. They link to pages that also stay where they were in the groups below. */}
+              {/* nav2b: the shortcuts at the top; tabs8: each page shows once in the column (sidebarGroups in nav.ts). */}
               <div className="pb-2">
                 <p className="t-label flex items-center gap-1.5 px-2.5 pb-1 pt-1"><Sun size={12} aria-hidden="true" />Start here</p>
-                {(["today", "buy", "desk"] as const).map((id) => menuById.get(id)).filter((item): item is FinderItem => !!item).map((item) => navEntry(item, false, true))}
+                {SIDEBAR.start.map((item) => menuById.get(item.id)).filter((item): item is FinderItem => !!item).map((item) => navEntry(item, false, true))}
               </div>
               {pinnedItems.length > 0 && (
                 <div className="pb-2">
@@ -1817,7 +1817,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                   {recentItems.map((item) => navEntry(item, false))}
                 </div>
               )}
-              {MENU.map((group) => {
+              {SIDEBAR.groups.map((group) => {
                 const label = group.label || "Start";
                 const current = here?.label === group.label;
                 const open = groupOpen(label, here ? here.label || "Start" : undefined, openGroups, false);
@@ -2797,6 +2797,7 @@ function loadWatch(): WatchItem[] {
 /** The phone's bottom bar. Everything else is under More. */
 // tabs1: Kalshi and Polymarket are one Bets tab and Holdings is part of My desk, so the bar shows the families and the
 // "Start here" trio (Today, What to buy, My desk); each entry is current on any part of its family.
+const SIDEBAR = sidebarGroups();
 const PRIMARY: Array<{ id: Tab; label: string; Icon: typeof Sun }> = [
   { id: "today", label: "Today", Icon: Sun },
   { id: "buy", label: "Buy", Icon: Gauge },

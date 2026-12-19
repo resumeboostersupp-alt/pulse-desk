@@ -308,6 +308,24 @@ export const MENU: NavGroup[] = NAV.map((g) => ({
 })).filter((g) => g.items.length > 0);
 export const MENU_ITEMS: NavItem[] = MENU.flatMap((g) => g.items);
 
+/** The side column's "Start here" shortcuts, in order. */
+export const START_HERE: readonly Tab[] = ["today", "buy", "desk"];
+
+/**
+ * The side column, each page once (tabs8, 2026-12-19). "Start here" holds the shortcuts and the rest of the unnamed
+ * first group (Today's board); the named groups follow without those pages. Before, Today and "What to buy and bet on"
+ * showed twice at 1440 px: under Start here, then again in the unnamed group just below (live check of 3103b8b8), and
+ * My desk again in its group.
+ */
+export function sidebarGroups(menu: readonly NavGroup[] = MENU): { start: NavItem[]; groups: NavGroup[] } {
+  const all = new Map(menu.flatMap((g) => g.items.map((i) => [i.id, i] as const)));
+  const start: NavItem[] = START_HERE.map((id) => all.get(id)).filter((i): i is NavItem => !!i);
+  for (const g of menu) if (!g.label) for (const i of g.items) if (!start.some((s) => s.id === i.id)) start.push(i);
+  const taken = new Set(start.map((i) => i.id));
+  const groups = menu.filter((g) => g.label).map((g) => ({ ...g, items: g.items.filter((i) => !taken.has(i.id)) })).filter((g) => g.items.length);
+  return { start, groups };
+}
+
 /** The page a family's menu entry opens: the part used last (newest first in `recent`), else the host. */
 export function familyTarget(host: Tab, recent: readonly string[]): Tab {
   const f = familyOf(host);

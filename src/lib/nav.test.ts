@@ -135,3 +135,19 @@ test("plain reading: 'glossary', 'terms' and 'jargon' open the Glossary, in the 
   assert.deepEqual(resolveTab("Dictionary"), { kind: "page", tab: "glossary", aliased: true });
   assert.ok(NAV.find((g) => g.label === "Tests & sources")?.items.some((i) => i.id === "glossary"));
 });
+
+// tabs8 (2026-12-19): the side column at 1440 px listed Today and "What to buy and bet on" twice (under Start here,
+// then in the unnamed group below; live check of 3103b8b8). Every page shows once, and none is lost.
+test("the side column shows each page once, and every menu page somewhere", async () => {
+  const { MENU, START_HERE, sidebarGroups } = await import("./nav.ts");
+  const { start, groups } = sidebarGroups();
+  const ids = [...start, ...groups.flatMap((g) => g.items)].map((i) => i.id);
+  const twice = ids.filter((id, n) => ids.indexOf(id) !== n);
+  assert.deepEqual(twice, [], `listed twice: ${twice.join(", ")}`);
+  assert.deepEqual([...ids].sort(), MENU.flatMap((g) => g.items.map((i) => i.id)).sort());
+  assert.deepEqual(start.slice(0, START_HERE.length).map((i) => i.id), [...START_HERE]);
+  assert.ok(groups.every((g) => g.label && g.items.length), "no unnamed or empty group below Start here");
+  // A menu where a shortcut also sits in a named group still lists it once.
+  const dup = sidebarGroups([{ label: "", items: [{ id: "today", label: "Today", hint: "" }] }, { label: "Mine", items: [{ id: "today", label: "Today", hint: "" }, { id: "desk", label: "My desk", hint: "" }] }]);
+  assert.deepEqual([...dup.start, ...dup.groups.flatMap((g) => g.items)].map((i) => i.id), ["today", "desk"]);
+});
