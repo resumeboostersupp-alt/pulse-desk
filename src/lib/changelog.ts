@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-19",
+    title: "Bitcoin and ether on-chain: coins leaving or reaching exchanges, and price against holders' cost",
+    changes: [
+      { kind: "data", text: "Crypto tab, Bitcoin panel: you can now see, for bitcoin and ether, how many dollars of coin left exchanges against how many arrived over 7 and 30 days, how many coins sit on exchanges and how that moved in a month, MVRV (price against what holders paid on average) and network use, from Coin Metrics' free community data (CC BY-NC 4.0, read once a day). Untested: shown as context, in no score until a registered test." },
+      { kind: "data", text: "Every one of those figures is also kept with the day it was read (new table outside_asof, Data status row \"Outside figures with the time they were known\"), so a revised exchange flow keeps its first value and a model can use only what was known at its cut-off (/api/jobs?outside=asof)." },
+    ],
+  },
+  {
+    date: "2026-12-19",
     title: "A stock page's market value and P/E are right after a split; Marketstack's long charts drop another listing's prices",
     changes: [
       { kind: "fix", text: "Stock pages, company figures: you can now trust the market value, P/E, price to sales, price to book and free-cash-flow yield in the weeks after a split; they used the old share count and profit a share until the next report, so after a 2-for-1 the market value read half and the P/E half." },

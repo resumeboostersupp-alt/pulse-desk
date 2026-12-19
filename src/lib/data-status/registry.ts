@@ -463,6 +463,18 @@ export const DATASETS: readonly Dataset[] = [
     tables: [], kv: ["feed:s2-senate-votes"], newest: kvAt("feed:s2-senate-votes"), rule: { kind: "hours", hours: 72 },
     usedBy: "bet cards: confirmation and bill questions (outside view, context only)", source: "www.senate.gov (Senate Legislative Information System; sources2, 2026-12-14)",
   },
+  {
+    // sources2 round 2 (2026-12-19): the outside as-of store (migration 0280), first filled by Coin Metrics.
+    id: "outside-asof", name: "Outside figures with the time they were known", what: "Bitcoin and ether on-chain figures from Coin Metrics (exchange flows, coins on exchanges, MVRV, active addresses), one row a value and read, so revised days keep their earlier values.",
+    tables: ["outside_asof"], kv: ["feed:s2-coinmetrics"], newest: "select max(known_at) as newest from outside_asof", rule: { kind: "hours", hours: 72 },
+    coverage: { sql: "select (select count(distinct series || '|' || id) from outside_asof where as_of >= now() - interval '4 days')::int as n, 16 as of", of: "series (8 figures for bitcoin and ether) with a day in the last four" },
+    validity: [
+      { id: "known-before-as-of", text: "rows read before their own day", sql: "select count(*)::int as bad from outside_asof where known_at < as_of" },
+      { id: "non-positive", text: "negative figures, or coin counts, MVRV or market value at zero (a day's exchange flow may be zero)", sql: "select count(*)::int as bad from outside_asof where series like 'coinmetrics:%' and (value < 0 or (value = 0 and series not in ('coinmetrics:FlowInExUSD', 'coinmetrics:FlowOutExUSD')))" },
+      { id: "stale-day", level: "amber", text: "assets whose newest day is more than three days old", sql: "select count(*)::int as bad from (select id, max(as_of) as d from outside_asof where series = 'coinmetrics:CapMVRVCur' group by id) t where d < now() - interval '3 days'" },
+    ],
+    usedBy: "the Crypto tab's Bitcoin panel (on-chain block, context only); models through /api/jobs?outside=asof", source: "community-api.coinmetrics.io (Coin Metrics Community, CC BY-NC 4.0; sources2 round 2)",
+  },
   // ---------------------------------------------------------------- sports
   {
     id: "dfs", name: "Daily fantasy slates", what: "Player salaries and projections per slate.",

@@ -3,8 +3,11 @@ import { FeedBlock, Panel, Table, day, num, pct, tone, usd, useFeed, when } from
 import { dollarPrice } from "@/lib/display-text";
 import { Fold } from "@/components/ui/fold";
 import { loadBitcoinPanelView } from "@/lib/bitcoin-network.functions";
+import { CM_CREDIT, CM_PAGE, mvrvWords, type CmSummary } from "@/lib/outside/coinmetrics";
 
 const ehs = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${(x / 1e18).toFixed(0)} EH/s`);
+const coins = (x: number | null | undefined, sym: string) => (x == null || !Number.isFinite(x) ? "–" : `${(x / 1e6).toFixed(2)}M ${sym}`);
+const ratio = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : x.toFixed(2));
 const sat = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${x} sat/vB`);
 
 /** Crypto tab: US spot Bitcoin ETF flows (TFTC, CC BY 4.0) and the Bitcoin network (mempool.space). Context only. */
@@ -12,6 +15,19 @@ export function BitcoinNetwork() {
   const read = useServerFn(loadBitcoinPanelView);
   const v = useFeed(read);
   const f = <K extends "flows" | "network">(k: K) => (v === undefined ? undefined : v === null ? null : v[k]);
+  const onchain = v === undefined ? undefined : v === null ? null : (v.onchain ?? null);
+  const row = (c: CmSummary | null) =>
+    c == null
+      ? null
+      : [
+          c.asset === "BTC" ? "Bitcoin" : "Ether",
+          day(c.day),
+          <span className={tone(c.netOff7)}>{usd(c.netOff7)}</span>,
+          <span className={tone(c.netOff30)}>{usd(c.netOff30)}</span>,
+          <>{coins(c.exSupply, c.asset)} ({pct(c.exSupplyShare, 1, false)}), {pct(c.exSupplyChange30)}</>,
+          <span title={mvrvWords(c.mvrv)}>{ratio(c.mvrv)} (a month ago {ratio(c.mvrvMonthAgo)})</span>,
+          <span className={tone(c.activeChange)}>{pct(c.activeChange)}</span>,
+        ];
   return (
     <Panel title="Bitcoin: fund flows and the network" intro="Money into and out of the US spot Bitcoin funds each day, and the state of the Bitcoin network: what a transaction costs, the next difficulty change and the computing power securing it.">
       <FeedBlock
@@ -36,6 +52,19 @@ export function BitcoinNetwork() {
               </div>
             </Fold>
             <p className="mt-1 text-xs text-muted">Flows are reported after the US market closes and follow the price as much as they lead it. Updated through {day(d.updatedThrough)}.</p>
+          </>
+        )}
+      </FeedBlock>
+
+      <FeedBlock title="On-chain: coins on and off exchanges, and price against holders' cost" feed={onchain} href={CM_PAGE} extra={<p className="mt-1 text-xs text-muted">{CM_CREDIT} Untested: in no score yet.</p>}>
+        {(d) => (
+          <>
+            <Table
+              head={["Coin", "Day", "Net off exchanges, 7 days", "30 days", "On exchanges (share), 30-day change", "MVRV", "Active addresses vs a month before"]}
+              min={640}
+              rows={[row(d.btc), row(d.eth)].filter((r): r is NonNullable<typeof r> => r != null)}
+            />
+            <p className="mt-1 text-xs text-muted">Positive net = more dollars of coin left exchanges than arrived. MVRV is market value over what every coin last moved at: 1.0 = price at holders' average cost{d.btc ? `; bitcoin's is ${mvrvWords(d.btc.mvrv)}` : ""}.</p>
           </>
         )}
       </FeedBlock>
