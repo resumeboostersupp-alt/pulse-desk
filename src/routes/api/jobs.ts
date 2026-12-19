@@ -79,7 +79,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?marketstack=status                  the health block: used / allowed, lanes, listings, accuracy, probe.
 //   /api/jobs?marketstack=plan&name=basic|professional|business   which plan the cap is 80% of (never above 97,000).
 //   /api/jobs?marketstack=cost&name=symbol|request                 how a request for several symbols is counted.
-//   /api/jobs?marketstack=step&name=directory|eod|history|misc|accuracy|fill&on=1|0   one part on or off.
+//   /api/jobs?marketstack=step&name=directory|eod|history|misc|accuracy|fill|realtime&on=1|0   one part on or off.
+//   /api/jobs?marketstack=asof&before=ISO[&series=intraday-1min|index|bond|commodity][&ids=A,B]   the stored as-of
+//                                                  series for models: only rows known at or before `before`.
 //   /api/jobs?marketstack=display&name=on|research                 whether passed figures may be shown.
 //   /api/jobs?marketstack=clear                   forgets "not on this plan" marks and pauses (after a plan change).
 //   /api/jobs?marketstack=accuracy-again          runs the accuracy comparison again from the start.
@@ -576,17 +578,21 @@ export const Route = createFileRoute("/api/jobs")({
               return Response.json({ ok: !/ failed|stopped/.test(run.note), note: run.note, requests: run.requests, ms: Date.now() - started });
             }
             if (ms === "status") return Response.json({ ok: true, ...(await m.marketstackHealth(sql)) });
+            if (ms === "asof") {
+              const rows = await m.readMarketstackAsOf(sql, { before: params.get("before") ?? new Date().toISOString(), series: params.get("series"), ids: (params.get("ids") ?? "").split(",").filter(Boolean), limit: Number(params.get("limit") ?? 5000) });
+              return Response.json({ ok: true, before: params.get("before"), n: rows.length, rows, rule: "only rows known at or before `before` (known_at) and timed at or before it (as_of)" });
+            }
             if (ms === "plan") return set(await m.setMarketstackPlan(sql, name), "name is one of free, basic, professional, business");
             if (ms === "cost") return set(await m.setMarketstackCost(sql, name), "name is symbol or request");
             if (ms === "display") return set(await m.setMarketstackDisplay(sql, name), "name is on or research");
-            if (ms === "step") return set(await m.setMarketstackStep(sql, name, params.get("on") !== "0"), "name is one of directory, eod, history, misc, accuracy, fill");
+            if (ms === "step") return set(await m.setMarketstackStep(sql, name, params.get("on") !== "0"), "name is one of directory, eod, history, misc, accuracy, fill, realtime");
             if (ms === "clear") return set(await m.clearMarketstackRefusals(sql), "");
             if (ms === "accuracy-again") return set(await m.restartAccuracy(sql), "");
             if (ms === "history-again") {
               const r = await m.resetMarketstackHistory(sql);
               return Response.json({ ok: !!r.state, reset: r.reset, toRead: r.state?.queue.histTodo ?? null, steps: r.state?.steps ?? null, text: r.state ? `${r.reset} tickers called empty or failed are back in the history queue, in today's spelling; the reasons kept so far are cleared` : "never switched on" });
             }
-            return Response.json({ ok: false, error: "marketstack is one of probe, probe-live, run, status, plan, cost, step, display, clear, accuracy-again, history-again" }, { status: 400 });
+            return Response.json({ ok: false, error: "marketstack is one of probe, probe-live, run, status, asof, plan, cost, step, display, clear, accuracy-again, history-again" }, { status: 400 });
           }
           const backup = params.get("backup");
           if (backup) {

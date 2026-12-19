@@ -2306,7 +2306,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                           <TickerPrice market={selected} fallback={{ price: headPrice, asOf: headPrint?.asOf ?? null }} change={headPrice != null ? headChange : null} lastClose={seriesHere?.bars.at(-1)?.c ?? null} />
                         </div>
                         {/* stocks6: Marketstack's latest price (the plan's real-time part), with its time and source. */}
-                        {selected.kind === "equity" && <MarketstackLiveLine symbol={selected.id} />}
+                        {selected.kind === "equity" && <MarketstackLiveLine symbol={selected.id} other={{ price: headPrice, asOf: headPrint?.asOf ?? null }} />}
                         {/* stocks6 (owner 2026-12-14): every Marketstack figure held for this listing: company, history, splits, dividends, fund holdings. */}
                         {selected.kind === "equity" && <MarketstackFacts symbol={selected.id} />}
                         {/* dataaudit M27: an id no source knows drew a page of dashes and "Upstream 404". */}

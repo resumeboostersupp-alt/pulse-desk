@@ -28,6 +28,22 @@ export const loadMarketstackLive = createServerFn({ method: "POST" })
     }
   });
 
+/**
+ * The newest Marketstack 1-minute bar (15-minute when 1-minute is not on the plan) of up to 50 US stocks on a page
+ * (marketstack2 round 2: the Stocks tab's every-listing pages prefer it to the stored close). Every viewer's copy when
+ * fresh, else one request for the rest; each bar carries its own time.
+ */
+export const loadMarketstackBars = createServerFn({ method: "POST" })
+  .validator((input: { symbols: string[] }) => ({ symbols: (Array.isArray(input?.symbols) ? input.symbols : []).slice(0, 50).map((s) => String(s).trim().toUpperCase().slice(0, 12)) }))
+  .handler(async ({ data }) => {
+    try {
+      const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/marketstack.server")]);
+      return await m.marketstackBars(await getSql(), data.symbols);
+    } catch {
+      return { shown: false, why: "not available", source: "Marketstack, intraday", bars: {} as Record<string, { price: number; at: string; interval: "1min" | "15min"; read: string; o: number | null; h: number | null; l: number | null; v: number | null }> };
+    }
+  });
+
 /** One listing's daily closes, oldest first, up to 15 years (charts2's long charts, universe2's listings). `from`: an optional first day. */
 export const loadMarketstackCloses = createServerFn({ method: "POST" })
   .validator((input: { symbol: string; from?: string }) => ({ ...symbolOf(input), from: /^\d{4}-\d{2}-\d{2}$/.test(String(input?.from ?? "")) ? String(input.from) : undefined }))
