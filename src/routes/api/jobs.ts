@@ -100,6 +100,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  Database window only (crypto-dev.yml).
 //   POST /api/jobs?cryptodev=store                 the Actions reader's pass of every coin's GitHub repositories (at most
 //                                                  3 MB), merged part by part into kv feed:crypto-dev; database window only.
+//   POST /api/jobs?clock=beat                      the clock's heartbeat (rt2; scripts/rt-clock.mjs): one kv row, a beat
+//                                                  per chain, database window only; /api/health's "clock" block reads it.
 //   POST /api/jobs?actions=store                  keeps the repository's recent GitHub job runs (the Watch job posts
 //                                                  them) in kv "actions-runs" for Data status; refused outside the
 //                                                  database window so it never wakes the database (actions-runs.ts).
@@ -204,6 +206,27 @@ export const Route = createFileRoute("/api/jobs")({
           try {
             const sql = await (await import("@/lib/db")).getSql();
             return Response.json({ ok: true, ...(await storeBatch(sql, batch)) });
+          } catch (error) {
+            return Response.json({ ok: false, error: error instanceof Error ? `${error.name}: ${error.message}` : String(error) }, { status: 500 });
+          }
+        }
+        if (new URL(request.url).searchParams.get("clock") === "beat") {
+          const { tickWindowOpen } = await import("@/lib/tick-window");
+          if (!tickWindowOpen(new Date())) return Response.json({ ok: false, stored: false, why: "outside the database window" }, { status: 409 });
+          const text = await request.text();
+          if (text.length > 16_000) return Response.json({ ok: false, error: "at most 16 KB" }, { status: 413 });
+          const C = await import("@/lib/rt-clock-health");
+          let beat = null;
+          try {
+            beat = C.cleanBeat(JSON.parse(text), Date.now());
+          } catch {
+            beat = null;
+          }
+          if (!beat) return Response.json({ ok: false, error: "not a clock beat (v 1, chain a or b, at, startedAt)" }, { status: 400 });
+          try {
+            const sql = await (await import("@/lib/db")).getSql();
+            await C.storeBeat(sql, beat);
+            return Response.json({ ok: true, stored: true, rowsWritten: 1 });
           } catch (error) {
             return Response.json({ ok: false, error: error instanceof Error ? `${error.name}: ${error.message}` : String(error) }, { status: 500 });
           }

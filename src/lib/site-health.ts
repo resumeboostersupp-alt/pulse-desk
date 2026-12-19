@@ -72,6 +72,9 @@ export function healthItems(body: unknown, httpStatus: number | null = null): He
   // The weekly digest's age (proof-digest.ts digestHealth): a scheduled job, so ackable; content-free by construction.
   const digest = obj(b.proofDigest);
   if (digest) out.push({ id: "job:proof-digest", group: "jobs", level: asLevel(digest.level) ?? "amber", text: text(digest.text), todo: "The weekly digest job (proof-digest.yml) has not written a digest: open its last run in GitHub Actions; /api/jobs?mode=proof-digest&force=1 inside the write window writes the missing week." });
+  // The clock (rt2, rt-clock-health.ts): red when neither chain has reported for over an hour.
+  const clock = obj(b.clock);
+  if (clock) out.push({ id: "job:clock", group: "jobs", level: asLevel(clock.level) ?? "amber", text: text(clock.text), todo: "The Clock workflow (rt-clock.yml) keeps the collector and the half-hourly jobs on time: open it in GitHub Actions and run it by hand with no chain (it starts whichever chain is missing); if it is disabled, press Enable workflow. docs/OWNER-RUNBOOK.md, 'The clock'." });
   const live = obj(b.liveCheck);
   if (live) out.push({ id: "live-check", group: "live-check", level: asLevel(live.level) ?? "amber", text: text(live.text), todo: GROUP_TODO["live-check"] });
   // The last stored daily check's red items and the source watch's alarms (actionsgreen): the Daily health and Sources
