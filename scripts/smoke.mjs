@@ -503,6 +503,12 @@ async function loadOne(browser, target, vp, opts = {}) {
     const t = m.text();
     // A failed load is reported once, as a request (below), with its address.
     if (/^Failed to load resource/i.test(t)) return;
+    // enterprise1: a break of the report-only security policy (src/lib/security-headers.ts) blocks nothing; it is
+    // listed to look at (soft), never failed, until the policy is enforced.
+    if (/\[Report Only\]/.test(t)) {
+      if ((rec.cspReports ??= []).length < 10) rec.cspReports.push(t.slice(0, 300));
+      return;
+    }
     if (rec.phase) rec.clicks.errors.push({ during: rec.phase, text: t.slice(0, 300) });
     else rec.consoleErrors.push(t.slice(0, 300));
   });

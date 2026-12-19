@@ -48,6 +48,10 @@ export const Route = createFileRoute("/api/snapshot")({
       // ?part=explosive: the Explosive stocks & assets board and its tally (public/snapshots/explosive.json); 503 unless
       // the board has rows (live or kept).
       GET: async ({ request }) => {
+        // enterprise1: a live read is heavy; an outside caller past 30 a minute from one address gets a 429.
+        const { limitOutside } = await import("@/lib/api-http");
+        const limited = limitOutside(request, "/api/snapshot");
+        if (limited) return limited;
         const params = new URL(request.url).searchParams;
         const part = params.get("part") === "explosive" ? "explosive" : "under-10";
         return params.get("saved") === "1" ? saved(part) : answer(part);
