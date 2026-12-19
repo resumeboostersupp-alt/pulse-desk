@@ -7,6 +7,8 @@ name: Bets verdicts (bets5)
 # grading) and keeps the record in kv. Store only: no exchange or other host is asked. It is not a collector step and
 # takes nothing from the grade lane. :05 and :35, after the bets grading job (:02 and :32) has re-read the most traded
 # quotes, and still inside the window.
+# bets6 (2026-12-19): GitHub started this job inside the window in 5 of 38 runs (12-15 to 12-19), so most BUY verdicts
+# were never written to the record. It now waits for minute 5 to 8 of the next half hour (scripts/wait-db-window.sh).
 on:
   schedule:
     - cron: "5,35 * * * *"
@@ -22,13 +24,19 @@ concurrency:
 jobs:
   record:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    # Up to 30 minutes' wait for minute 5 of the next half hour, one call of up to a minute, slack.
+    timeout-minutes: 36
     steps:
-      - name: Record and grade while the write window is open (one call)
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            scripts
+      - name: Record and grade while the write window is open (one call, minutes 5 to 8)
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
-          if [ $(( $(date -u +%M | sed 's/^0//') % 30 )) -ge 9 ]; then echo "write window closed: nothing done"; { echo "## Bets verdicts"; echo "Started outside the write window; nothing asked."; } >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          waited=$(bash scripts/wait-db-window.sh 5 8)
+          echo "waited ${waited}s for the write window, now $(date -u +%H:%M:%S)"
           code=$(curl -sS -o run.json -w "%{http_code}" --max-time 60 -A "github-actions-bets5-verdicts" \
             -H "Authorization: Bearer $CRON_SECRET" \
             "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=bets5-verdicts" || echo 000)

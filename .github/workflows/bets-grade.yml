@@ -10,6 +10,10 @@ name: Bets grading
 # First (betsnext2 stage E): one call that re-reads the 100 most traded open bets of each exchange (one request per
 # exchange) into bet_snaps, so the board and event cards show a quote at most half an hour old for them. It runs before
 # grading in this same job, so the two never ask an exchange at the same time.
+# bets6 (2026-12-19): GitHub started this job inside minutes 0-5 in only 8 of 53 runs (12-14 to 12-19; the others began
+# late, by schedule or by the Actions upkeep's dispatch, and did nothing), so closed bets waited days on the collector's
+# small fallback share. Each run now waits for the next write window (scripts/wait-db-window.sh) and serves two windows
+# in a row, so every start grades.
 on:
   schedule:
     - cron: "2,32 * * * *"
@@ -25,39 +29,44 @@ concurrency:
 jobs:
   grade:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    # Up to 30 minutes' wait for the first window, two windows of up to 6 minutes, 24 minutes between them, slack.
+    timeout-minutes: 75
     steps:
-      - name: Re-read the most traded bets (one call, inside the write window)
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            scripts
+      - name: Two write windows in a row (hot quotes, then up to 3 grading calls, each done before :07 and :37)
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           : > hot.txt
-          if [ $(( $(date -u +%M | sed 's/^0//') % 30 )) -lt 6 ]; then
+          : > notes.txt
+          for window in 1 2; do
+            waited=$(bash scripts/wait-db-window.sh 0 4)
+            echo "window $window: waited ${waited}s, now $(date -u +%H:%M:%S)"
             code=$(curl -sS -o hot.json -w "%{http_code}" --max-time 45 -A "github-actions-bets-hot" \
               -H "Authorization: Bearer $CRON_SECRET" \
               "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=bets-hot" || echo 000)
             echo "hot: HTTP $code"
             head -c 600 hot.json 2>/dev/null; echo
-            echo "hot quotes (HTTP $code): $(jq -r '.note // "no note"' hot.json 2>/dev/null)" >> hot.txt
-          fi
-      - name: Grade while the write window is open (up to 3 calls, done before :07)
-        env:
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
-        run: |
-          calls=0
-          : > notes.txt
-          while [ $calls -lt 3 ] && [ $(( $(date -u +%M | sed 's/^0//') % 30 )) -lt 6 ]; do
-            code=$(curl -sS -o run.json -w "%{http_code}" --max-time 70 -A "github-actions-bets-grade" \
-              -H "Authorization: Bearer $CRON_SECRET" \
-              "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=bets-grade" || echo 000)
-            calls=$((calls + 1))
-            echo "call $calls: HTTP $code"
-            head -c 1000 run.json 2>/dev/null; echo
-            echo "call $calls (HTTP $code): $(jq -r '.note // "no note"' run.json 2>/dev/null)" >> notes.txt
-            if [ "$code" != "200" ]; then break; fi
-            if [ "$(jq -r '.ran' run.json 2>/dev/null)" != "true" ]; then break; fi
-            # Nothing left to ask, or an exchange refused: stop until the next half hour.
-            if jq -r '.note' run.json 2>/dev/null | grep -qE "no closed bets to grade|refused"; then break; fi
+            echo "$(date -u +%H:%M) hot quotes (HTTP $code): $(jq -r '.note // "no note"' hot.json 2>/dev/null)" >> hot.txt
+            calls=0
+            while [ $calls -lt 3 ] && [ $(( $(date -u +%M | sed 's/^0//') % 30 )) -lt 6 ]; do
+              code=$(curl -sS -o run.json -w "%{http_code}" --max-time 70 -A "github-actions-bets-grade" \
+                -H "Authorization: Bearer $CRON_SECRET" \
+                "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=bets-grade" || echo 000)
+              calls=$((calls + 1))
+              echo "call $calls: HTTP $code"
+              head -c 1000 run.json 2>/dev/null; echo
+              echo "$(date -u +%H:%M) call $calls (HTTP $code): $(jq -r '.note // "no note"' run.json 2>/dev/null)" >> notes.txt
+              if [ "$code" != "200" ]; then break; fi
+              if [ "$(jq -r '.ran' run.json 2>/dev/null)" != "true" ]; then break; fi
+              # Nothing left to ask, or an exchange refused: stop until the next window.
+              if jq -r '.note' run.json 2>/dev/null | grep -qE "no closed bets to grade|refused"; then break; fi
+            done
+            # Out of this window first (minute 6 or later), so the second pass is the next window, not this one again.
+            bash scripts/wait-db-window.sh 6 29 > /dev/null
           done
       - name: Summary
         if: always()
@@ -65,6 +74,6 @@ jobs:
           {
             echo "## Bets grading"
             if [ -s hot.txt ]; then sed 's/^/- /' hot.txt; fi
-            if [ ! -s notes.txt ]; then echo "No grading call was made: the job started outside the write window (minutes 0-5 and 30-35 UTC)."; exit 0; fi
+            if [ ! -s notes.txt ]; then echo "No grading call was made."; exit 0; fi
             sed 's/^/- /' notes.txt
           } >> "$GITHUB_STEP_SUMMARY"
