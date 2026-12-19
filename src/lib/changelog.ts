@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-19",
+    title: "Marketstack's 1-minute prices for the stocks you watch, with the bar's own time",
+    changes: [
+      { kind: "data", text: "Your starred stocks, every BUY row and the stocks Today's board names now get Marketstack's 1-minute price every half hour while the market is open, so a stock's Marketstack line is at most one pass old instead of waiting for you to open the page." },
+      { kind: "feature", text: "Stocks tab, every listing: a row on a US exchange shows the newest 1-minute bar (with its time and the move since the stored close) instead of yesterday's close; if the bar is older than the close or more than 40% away from it (a split or a bad print), the close is shown, marked with its day." },
+      { kind: "data", text: "You can trust or doubt a Marketstack bar at a glance: each one is compared with the site's own live price read at the same moment, a stock's page says when the two differ past the price check's band, and Health counts the disagreements." },
+      { kind: "model", text: "Models can now use Marketstack's bars, index levels, bond yields and commodity prices as of any past moment: one stored table with the time each figure was known." },
+    ],
+  },
+  {
+    date: "2026-12-19",
     title: "You can tell at a glance whether a figure is current, and more figures keep up while a page is open",
     changes: [
       { kind: "feature", text: "You can trust an \"as of\" line without doing the arithmetic: every one counts on its own, turns amber when the figure is older than its usual refresh time and red (\"stale\") past three of them." },

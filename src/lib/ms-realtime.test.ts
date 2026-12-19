@@ -186,3 +186,12 @@ test("the every-listing pages prefer the bar, with its time, and fall back to th
   const line = readFileSync(new URL("../components/marketstack-live.tsx", import.meta.url), "utf8");
   assert.match(line, /compareBar\(/);
 });
+
+test("index levels, bond yields and commodity prices join the as-of series with their own time", async () => {
+  const { miscFigure } = await import("./marketstack.ts");
+  assert.deepEqual(miscFigure("commodity", { commodity_name: "gold", commodity_price: "4,012.5", price_change_day: 3, datetime: "2026-12-17 14:00:00" }, "2026-12-17"), { value: 4012.5, asOf: "2026-12-17T14:00:00.000Z", extra: { price_change_day: 3 } });
+  assert.deepEqual(miscFigure("bond", { country: "japan", yield: "-0.10" }, "2026-12-17")?.value, -0.1, "a yield may be below zero");
+  assert.equal(miscFigure("index", { benchmark: "x", price: 0 }, "2026-12-17"), null);
+  assert.equal(miscFigure("index", { benchmark: "x", price: 6000 }, "2026-12-17")?.asOf, "2026-12-17T00:00:00.000Z", "no date in the row: the day it was read");
+  assert.equal(miscFigure("currencies", { code: "USD" }, "2026-12-17"), null);
+});

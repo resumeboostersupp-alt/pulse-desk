@@ -457,7 +457,7 @@ export function flatRow(row: unknown, max = 30): FlatRow {
 export type Coverage = { endpoint: Endpoint; what: string; how: string; store: string; shown: string; href: string };
 export const COVERAGE: readonly Coverage[] = [
   { endpoint: "eod", what: "End-of-day prices, 15 years", how: "daily for the most traded, in rotation for the rest, 15-year history for every listing in the work list", store: "marketstack_eod, marketstack_bars", shown: "every stock list (Stocks tab, every listing), stock pages (chart before Yahoo's first day; the whole chart where Yahoo has none)", href: "/?tab=equity" },
-  { endpoint: "intraday", what: "Intraday bars (1 and 15 minutes)", how: "on a page's request, kept ten minutes", store: "kv ms-live:<symbol>, ms-15m:<symbol>:<day>", shown: "stock pages (latest price line; the 1-day chart when Yahoo sends no bars)", href: "/?tab=markets&s=AAPL&k=equity" },
+  { endpoint: "intraday", what: "Intraday bars (1 and 15 minutes)", how: "every half hour while the market is open for starred stocks, BUY rows and Today's board (one request); on a page's request for the rest, kept ten minutes", store: "kv ms-bar:<symbol>, ms-live:<symbol>, ms-15m:<symbol>:<day>; marketstack_asof", shown: "stock pages (latest price line, checked against the page's price; the 1-day chart when Yahoo sends no bars), Stocks tab every-listing rows on US exchanges", href: "/?tab=markets&s=AAPL&k=equity" },
   { endpoint: "stockprice", what: "Real-time price", how: "on a page's request with the intraday bar, kept ten minutes", store: "kv ms-live:<symbol>", shown: "stock pages (latest price line)", href: "/?tab=markets&s=AAPL&k=equity" },
   { endpoint: "splits", what: "Splits", how: "with each listing's history", store: "marketstack_splits", shown: "stock pages (Marketstack facts: splits)", href: "/?tab=markets&s=AAPL&k=equity" },
   { endpoint: "dividends", what: "Dividends with pay, record and declaration dates", how: "with each listing's history", store: "marketstack_dividends", shown: "Dividends tab (a row's drawer) and stock pages (Marketstack facts: dividends)", href: "/?tab=dividends" },
@@ -576,6 +576,30 @@ export function miscRows(json: unknown): Rec[] {
   if (j.data && typeof j.data === "object") return [j.data as Rec];
   return [];
 }
+/**
+ * The one figure of an index, bond or commodity row, for the as-of series (marketstack2 round 2): the level, the yield
+ * (percent) or the price, and the row's own time (its date field; else the day it was read). Field names as the v2
+ * answers carry them; a row with none of them gives nothing. Pure.
+ */
+const FIGURE_KEYS: Record<string, readonly string[]> = { index: ["price", "last", "value", "close"], bond: ["yield", "price", "value"], commodity: ["commodity_price", "price", "value"] };
+export function miscFigure(kind: string, row: unknown, readDay: string): { value: number; asOf: string; extra: Record<string, string | number> } | null {
+  const keys = FIGURE_KEYS[kind];
+  if (!keys || !row || typeof row !== "object") return null;
+  const r = row as Rec;
+  let value: number | null = null;
+  for (const k of keys) {
+    const v = num(r[k]);
+    if (v != null) { value = v; break; }
+  }
+  if (value == null || (kind !== "bond" && !(value > 0))) return null;
+  const stamp = newestStamp({ data: r });
+  const asOf = stamp ?? (day(readDay) ? `${readDay}T00:00:00.000Z` : null);
+  if (!asOf) return null;
+  const extra: Record<string, string | number> = {};
+  for (const [k, v] of Object.entries(r)) if (/change|percentage|unit|currency/.test(k) && (typeof v === "number" || (typeof v === "string" && v.length < 40))) extra[k] = v;
+  return { value, asOf, extra };
+}
+
 // ------------------------------------------------------------------ the live endpoints (infra-a, 2026-12-14)
 /** A Friday close read on a Monday, or after a one-day holiday, is still the newest there can be. */
 export const LIVE_STALE_DAYS = 4;
