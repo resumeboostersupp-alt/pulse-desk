@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-19",
+    title: "Marketstack's 1-minute prices for the stocks you watch, with the bar's own time",
+    changes: [
+      { kind: "data", text: "Your starred stocks, every BUY row and the stocks Today's board names now get Marketstack's 1-minute price every half hour while the market is open, so a stock's Marketstack line is at most one pass old instead of waiting for you to open the page." },
+      { kind: "feature", text: "Stocks tab, every listing: a row on a US exchange shows the newest 1-minute bar (with its time and the move since the stored close) instead of yesterday's close; if the bar is older than the close or more than 40% away from it (a split or a bad print), the close is shown, marked with its day." },
+      { kind: "data", text: "You can trust or doubt a Marketstack bar at a glance: each one is compared with the site's own live price read at the same moment, a stock's page says when the two differ past the price check's band, and Health counts the disagreements." },
+      { kind: "model", text: "Models can now use Marketstack's bars, index levels, bond yields and commodity prices as of any past moment: one stored table with the time each figure was known." },
+    ],
+  },
+  {
+    date: "2026-12-19",
     title: "Bollinger bands and catalysts: every row says BUY or NOT A BUY, and why",
     changes: [
       { kind: "model", text: "Bollinger bands: you can now trust that a squeeze breaking up on heavy volume is not a buy signal here: the rule (break above the upper band on 1.5 times usual volume, with the trend) was registered before its test and lost 0.47% to SPY over 10 days after costs on 1,919 held-out breaks (2026-12-19-catboll-squeeze-volume-break-history), so such rows read NOT A BUY with that record." },

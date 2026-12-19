@@ -122,6 +122,18 @@ export const DATASETS: readonly Dataset[] = [
     usedBy: "nothing yet: the accuracy check that would allow display waits for 200 tickers", source: "Marketstack (owner's paid plan)",
   },
   {
+    // marketstack2 round 2 (2026-12-19): every Marketstack figure kept as a series with the time it was known (models read it).
+    id: "marketstack-asof", name: "Marketstack as-of series", what: "1-minute (or 15-minute) bars of the starred stocks, BUY rows and Today's board stocks, a half hour apart while the market is open, the bars pages read, and index levels, bond yields and commodity prices, each with the time it was known.",
+    tables: ["marketstack_asof"], kv: ["ms-bar:"], newest: "select max(known_at) as newest from marketstack_asof", rule: { kind: "hours", hours: 80 },
+    validity: [
+      { id: "known-before-as-of", text: "rows written before their own time", sql: "select count(*)::int as bad from marketstack_asof where known_at < as_of - interval '1 minute'" },
+      { id: "non-positive", text: "figures at or below zero (prices and index levels)", sql: "select count(*)::int as bad from marketstack_asof where series <> 'bond' and not (value > 0)" },
+      // The truth route: each bar of the realtime pass beside the site's other live price read at the same moment.
+      { id: "disagrees-with-live", level: "amber", text: "bars of the last 7 days outside the price check's band (0.5%, 2% under $5) against the site's own live price read at the same moment", sql: "select count(*)::int as bad from marketstack_asof where series like 'intraday-%' and known_at > now() - interval '7 days' and extra->'other' is not null and (extra->'other'->>'price')::float8 > 0 and abs(value / (extra->'other'->>'price')::float8 - 1) > (case when (extra->'other'->>'price')::float8 < 5 then 0.02 else 0.005 end)" },
+    ],
+    usedBy: "the Stocks tab's every-listing rows and a stock page's Marketstack line (through ms-bar copies); models through /api/jobs?marketstack=asof", source: "Marketstack's intraday/latest (one request a half hour, marketstack.yml) and its index, bond and commodity reads",
+  },
+  {
     id: "tiingo-history", name: "Tiingo research histories", what: "Daily bars for a fixed random sample that includes companies that no longer trade.",
     tables: ["tiingo_bars", "tiingo_frame"], newest: "select max(fetched_at) as newest from tiingo_bars", rule: { kind: "hours", hours: 35 * 24 },
     coverage: { sql: "select (select count(*) from tiingo_bars)::int as n, 2400 as of", of: "the 2,400-ticker sample two registered tests wait for" },
