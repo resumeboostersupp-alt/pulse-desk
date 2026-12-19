@@ -54,6 +54,15 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-19",
+    title: "Bad rows a source sends are turned away and counted, and the database does less work for every page load",
+    changes: [
+      { kind: "data", text: "Live prices, daily closes and the every-stock list now check each row a source sends against a declared shape (a price above zero and under a ceiling, a real date not in the future, the fields present) before storing it; a row that fails is kept aside with its reason instead of reaching a chart or a verdict, and Sources › Data status counts those rows by source for the last 7 days, so a feed that starts sending zeros shows up instead of looking like a quiet one." },
+      { kind: "fix", text: "The health chip every page opens with no longer recounts the 180,000-listing Marketstack directory, the 87,000-listing every-stock list and every kept feed on each load: those counts are worked out at most every 2 to 30 minutes for the whole site and carry the time they were counted, so pages load against a less busy database as the collector now runs every half hour." },
+      { kind: "data", text: "Small-company deals: the 12-month filing backfill now stops at the same 400 MB size cap the filing history keeps, and says so in its note; every stored filing is kept, only the growth (about 72 MB a day) stops." },
+    ],
+  },
+  {
+    date: "2026-12-19",
     title: "Service levels on Data status; a deploy that breaks pages is undone by itself",
     changes: [
       { kind: "feature", text: "Data status, Service levels: you can now see, for the last 30 days, how well the site kept three promises (pages show content within 4 s, pages work without errors, the tabs' data is within its own cadence) and how much of each error budget is left; a load or error budget spent or burning fast opens a GitHub issue (freshness is measured for 30 days before it may alert)." },
