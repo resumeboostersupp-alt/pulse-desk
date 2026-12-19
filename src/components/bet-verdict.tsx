@@ -17,12 +17,13 @@ export function VerdictBadge({ verdict, className = "" }: { verdict: ShownVerdic
   const now = useAgeClock(verdict?.quoteAt ?? null);
   if (!verdict) return null;
   const late = minutesPastCadence(verdict.quoteAt, now);
-  const buy = verdict.call !== "NO BET";
-  const greyed = buy && late != null && late > 0;
+  const greyed = verdict.call !== "NO BET" && late != null && late > 0;
+  // Coloured as a buy only while its quote is within the re-read.
+  const buy = verdict.call !== "NO BET" && !greyed;
   return (
     <span
       data-verdict-late={greyed ? "1" : undefined}
-      className={`verdict ${buy && !greyed ? "verdict-buy" : "verdict-none"} inline-flex items-center whitespace-nowrap rounded-md border px-2 py-0.5 text-base font-extrabold tracking-wide ${buy && !greyed ? TONE.buy : TONE.none} ${greyed ? "opacity-70" : ""} ${className}`}
+      className={`verdict ${buy ? "verdict-buy" : "verdict-none"} inline-flex items-center whitespace-nowrap rounded-md border px-2 py-0.5 text-base font-extrabold tracking-wide ${buy ? TONE.buy : TONE.none} ${greyed ? "opacity-70" : ""} ${className}`}
       title={`${verdict.call}${greyed ? ` on a quote past its ${SHOW_RULE.cadenceMin}-minute re-read: wait for the next read` : ""}: ${verdict.reason}. Rule registered before any outcome as ${VERDICT_ID}. Never a stake, a size or an order.`}
     >
       {verdict.call}
