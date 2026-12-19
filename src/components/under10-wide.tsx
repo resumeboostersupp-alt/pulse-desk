@@ -180,9 +180,9 @@ export function Under10Wide() {
                       <td className="whitespace-nowrap py-1.5 pr-3">
                         <button type="button" onClick={(e) => { e.stopPropagation(); setOpen(r.s); }} aria-label={`${r.s}: open the growth card`} className="font-mono font-semibold text-fg underline decoration-border underline-offset-2 hover:decoration-fg">{r.s}</button>
                         <SymbolCatalystTypeChip symbol={r.s} className="ml-1" price={r.p} />
-                        {securityKindOf(r.s) ? <span className={`ml-1 rounded bg-amber-500/10 px-1 text-[10px] ${AMBER}`} title="Nasdaq's fifth letter marks this as a warrant (W), right (R) or unit (U), not a common share: it can expire worthless and trades on the share's price. Hide these with the filter above.">{securityKindOf(r.s)}</span> : null}
+                        {securityKindOf(r.s) ? <span className={`ml-1 rounded bg-warn/10 px-1 text-[10px] ${AMBER}`} title="Nasdaq's fifth letter marks this as a warrant (W), right (R) or unit (U), not a common share: it can expire worthless and trades on the share's price. Hide these with the filter above.">{securityKindOf(r.s)}</span> : null}
                         {r.isNew && <span className="ml-1 rounded bg-primary/15 px-1 text-[10px] text-fg" title={`First closed under $10 on ${r.since}`}>new under $10 since {r.since}</span>}
-                        {r.above && <span className={`ml-1 rounded bg-amber-500/10 px-1 text-[10px] ${AMBER}`} title={`Closed at $10 or more since ${r.above}; it stays on this list for ${ABOVE_SESSIONS} sessions, then leaves.`}>now above $10</span>}
+                        {r.above && <span className={`ml-1 rounded bg-warn/10 px-1 text-[10px] ${AMBER}`} title={`Closed at $10 or more since ${r.above}; it stays on this list for ${ABOVE_SESSIONS} sessions, then leaves.`}>now above $10</span>}
                       </td>
                       <td className="max-w-[14rem] truncate py-1.5 pr-3 text-muted" title={`${r.n}${r.sec ? ` · ${r.sec}` : ""}`}>{r.n}</td>
                       <td className="whitespace-nowrap py-1.5 pr-3 text-right font-mono">{money(r.p)}<NowCell id={r.s} inline className="block font-sans" /></td>

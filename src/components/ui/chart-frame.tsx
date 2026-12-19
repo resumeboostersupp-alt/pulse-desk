@@ -13,7 +13,9 @@ export const chartColors = {
   warn: "var(--color-warn)",
   info: "var(--color-info)",
   muted: "var(--color-muted)",
-  grid: "var(--color-border)",
+  grid: "var(--color-chart-grid)",
+  /** ux2: the price line and the gradient under it. */
+  price: "var(--color-chart-price)",
   /** A categorical order for several lines: accent first, then colours that stay apart in both themes. */
   series: ["var(--color-primary)", "var(--color-info)", "var(--color-warn)", "var(--color-up)", "var(--color-down)", "var(--color-muted)"],
 } as const;
@@ -28,7 +30,7 @@ export const chartAxis = {
   tickMargin: 6,
 } as const;
 
-export const chartGrid = { stroke: "var(--color-border)", strokeDasharray: "2 4", vertical: false } as const;
+export const chartGrid = { stroke: "var(--color-chart-grid)", vertical: false } as const;
 
 const tooltipBox: CSSProperties = {
   background: "var(--color-surface)",

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { LiveRangeNote } from "@/components/models5-lines";
 import { SURVIVOR_LIMIT } from "@/lib/models5-summary";
 import { useServerFn } from "@tanstack/react-start";
@@ -62,14 +62,14 @@ type CoinPaneId = "cvd" | "funding" | "oi" | "etf";
 const TESTED: Partial<Record<OverlayId | PaneId, string>> = { sma200: "sma200", bollinger: "bollinger", bbands: "bollinger", donchian: "donchian", rsi: "rsi", macd: "macd", adx: "adx", obv: "obv" };
 
 const OVERLAYS: ReadonlyArray<{ id: OverlayId; label: string; group: "Averages" | "Bands" | "Levels"; color: string; first?: boolean }> = [
-  { id: "sma20", label: "SMA 20", group: "Averages", color: "var(--color-primary)", first: true },
+  { id: "sma20", label: "SMA 20", group: "Averages", color: "var(--color-series-amber)", first: true },
   { id: "sma50", label: "SMA 50", group: "Averages", color: "var(--color-muted)", first: true },
   { id: "sma200", label: "SMA 200", group: "Averages", color: "var(--color-series-slate)", first: true },
   { id: "bollinger", label: "Bollinger 20, 2", group: "Bands", color: "var(--color-series-gold)", first: true },
   { id: "vwap", label: "VWAP (window)", group: "Bands", color: "var(--color-series-purple)", first: true },
   { id: "hl52", label: "52-week high/low", group: "Levels", color: "var(--color-muted)", first: true },
   { id: "sma100", label: "SMA 100", group: "Averages", color: "var(--color-series-olive)" },
-  { id: "ema9", label: "EMA 9", group: "Averages", color: "var(--color-series-amber)" },
+  { id: "ema9", label: "EMA 9", group: "Averages", color: "var(--color-series-copper)" },
   { id: "ema21", label: "EMA 21", group: "Averages", color: "var(--color-series-coral)" },
   { id: "ema50", label: "EMA 50", group: "Averages", color: "var(--color-series-lavender)" },
   { id: "ema200", label: "EMA 200", group: "Averages", color: "var(--color-series-blue)" },
@@ -189,6 +189,8 @@ export function PriceChart({
   /** ux1: SPY's daily bars, for replaying the BUY / NOT A BUY verdict on each past day (the rule compares with SPY). */
   verdictBench?: readonly ChartBar[] | null;
 }) {
+  // ux2: the gradient under the price line, one id per chart so two charts on a page never share a fill.
+  const priceFill = `pf${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const [on, setOn] = useState<Set<OverlayId>>(() => new Set<OverlayId>(["sma20", "sma50"]));
   const span = spanBarsOf(spanIn, bars, kind);
   // charts-d: up to two lower panes at once (RSI with MACD, say); a third choice drops the oldest. Off by default.
@@ -625,7 +627,7 @@ export function PriceChart({
         {ahead.length > 0 && x1 - x0 > 60 && <text x={x1 - 4} y={s.top + 10} textAnchor="end" fontSize={9} fill="var(--color-muted)">next {AHEAD_DAYS} days</text>}
         {onlySessions && !drawCandles && (
           <g aria-hidden="true">
-            {rows.map((r, i) => (i > 0 && onlySessions.has(dayOfT(r.t)) ? <line key={r.t} x1={s.x(rows[i - 1].t)} y1={s.y(rows[i - 1].c)} x2={s.x(r.t)} y2={s.y(r.c)} stroke="var(--color-fg)" strokeWidth={2.25} strokeLinecap="round" /> : null))}
+            {rows.map((r, i) => (i > 0 && onlySessions.has(dayOfT(r.t)) ? <line key={r.t} x1={s.x(rows[i - 1].t)} y1={s.y(rows[i - 1].c)} x2={s.x(r.t)} y2={s.y(r.c)} stroke="var(--color-chart-price)" strokeWidth={2.25} strokeLinecap="round" /> : null))}
           </g>
         )}
         <CatalystMarks
@@ -813,7 +815,15 @@ export function PriceChart({
             {/* Invisible high and low lines give the price axis its range when candles (drawn by hand) replace the line. */}
             {drawCandles && <Line dataKey="h" stroke="transparent" dot={false} activeDot={false} isAnimationActive={false} />}
             {drawCandles && <Line dataKey="l" stroke="transparent" dot={false} activeDot={false} isAnimationActive={false} />}
-            {drawCandles ? <Customized component={Candles} /> :<Line dataKey="c" stroke="var(--color-fg)" strokeOpacity={onlySessions ? 0.25 : 1} dot={false} strokeWidth={1.75} isAnimationActive={false} />}
+            {!drawCandles && (
+              <defs>
+                <linearGradient id={priceFill} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" style={{ stopColor: "var(--color-chart-price)", stopOpacity: onlySessions ? 0.08 : 0.28 }} />
+                  <stop offset="100%" style={{ stopColor: "var(--color-chart-price)", stopOpacity: 0 }} />
+                </linearGradient>
+              </defs>
+            )}
+            {drawCandles ? <Customized component={Candles} /> : <Area dataKey="c" type="linear" stroke="var(--color-chart-price)" strokeOpacity={onlySessions ? 0.25 : 1} fill={`url(#${priceFill})`} dot={false} strokeWidth={1.75} isAnimationActive={false} />}
             {windowZone && !intra && <ReferenceArea y1={windowZone.low} y2={windowZone.past} ifOverflow="extendDomain" fill="var(--color-up)" fillOpacity={0.1} stroke="none" label={{ value: `${windowZone.label}: ${num(windowZone.low, digits)}–${num(windowZone.past, digits)}`, position: "insideTopRight", fontSize: 10, fill: "var(--color-muted)" }} />}
             {windowZone && !intra && <ReferenceLine y={windowZone.anchor} stroke="var(--color-up)" strokeOpacity={0.6} strokeDasharray="4 3" />}
             {on.has("hl52") && hl52 && !intra && <ReferenceLine y={hl52.high} stroke="var(--color-up)" strokeDasharray="2 4" label={{ value: `${yearTag} high ${num(hl52.high, digits)}`, position: "insideTopLeft", fontSize: 10, fill: "var(--color-muted)" }} />}

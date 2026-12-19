@@ -11,6 +11,7 @@ import { BUILD_ID } from "@/lib/build-id";
 import { ClientWatch } from "@/components/client-watch";
 import { Analytics } from "@vercel/analytics/react";
 import appCss from "../styles.css?url";
+import geistLatin from "../assets/fonts/geist-latin.woff2?url";
 
 const APP_NAME = "Pulse Desk";
 
@@ -22,18 +23,16 @@ export const Route = createRootRoute({
       { title: APP_NAME },
       { name: "description", content: "Public-data market and event desk with entry and exit signals." },
       // The browser bar follows the theme: the page's own background in each, matching styles.css.
-      { name: "theme-color", content: "#f4f6f2", media: "(prefers-color-scheme: light)" },
-      { name: "theme-color", content: "#101411", media: "(prefers-color-scheme: dark)" },
+      { name: "theme-color", content: "#f5f6fb", media: "(prefers-color-scheme: light)" },
+      { name: "theme-color", content: "#090b14", media: "(prefers-color-scheme: dark)" },
     ],
     links: [
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
       { rel: "stylesheet", href: appCss },
       { rel: "manifest", href: "/__grok/manifest.webmanifest" },
       { rel: "apple-touch-icon", href: "/__grok/icon-180.png" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=IBM+Plex+Mono:wght@400;500&display=swap",
-      },
+      // ux2: one typeface (Geist, OFL), served from the site itself: no outside font host, no second family.
+      { rel: "preload", href: geistLatin, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
     ],
   }),
   component: () => (

@@ -38,7 +38,7 @@ const shortQ = (end: string) => {
   const [y, m] = end.split("-");
   return `Q${Math.ceil(Number(m) / 3)} '${y.slice(2)}`;
 };
-export const AMBER = "text-amber-700 dark:text-amber-400";
+export const AMBER = "text-warn";
 
 /** Revenue bars for up to eight quarters; a rounded figure is drawn as a range (solid to its lowest value, faint to its highest). */
 export function RevenueBars({ t, notATrend }: { t: RowTrend; notATrend?: string | null }) {
@@ -51,7 +51,7 @@ export function RevenueBars({ t, notATrend }: { t: RowTrend; notATrend?: string 
       <div className="flex items-baseline justify-between gap-2">
         <span className="text-[11px] text-muted">Revenue, last {bars.length} quarters</span>
         {notATrend ? (
-          <span className={`rounded bg-amber-500/10 px-1 text-[10px] ${AMBER}`} title="A change measured against a tiny or one-off quarter is not a growth rate, so no 'speeding up' or 'slowing down' is shown and the bar labels are capped at 10x.">
+          <span className={`rounded bg-warn/10 px-1 text-[10px] ${AMBER}`} title="A change measured against a tiny or one-off quarter is not a growth rate, so no 'speeding up' or 'slowing down' is shown and the bar labels are capped at 10x.">
             {notATrend}
           </span>
         ) : a.state === "speeding up" ? (

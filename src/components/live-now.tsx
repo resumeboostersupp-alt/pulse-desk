@@ -366,7 +366,7 @@ function IntradayCharts({ now, data, releases }: { now: number; data: LiveNow | 
                     <Tooltip labelFormatter={(t) => `${etTime(Number(t))} ET`} formatter={(v) => (typeof v === "number" ? v.toFixed(2) : String(v))} contentStyle={{ background: "var(--color-surface)", border: "1px solid var(--color-border)", fontSize: 12 }} />
                     {c.prevClose != null && <ReferenceLine y={c.prevClose} stroke="var(--color-muted)" strokeDasharray="3 3" />}
                     {marks.map((m, i) => <ReferenceLine key={i} x={m.at} stroke="var(--color-primary)" strokeDasharray="2 3" label={{ value: m.title.slice(0, 14), position: "insideTopLeft", fontSize: 9, fill: "var(--color-muted)" }} />)}
-                    <Line dataKey="c" name="Price" stroke="var(--color-fg)" dot={false} strokeWidth={1.5} isAnimationActive={false} />
+                    <Line dataKey="c" name="Price" stroke="var(--color-chart-price)" dot={false} strokeWidth={1.5} isAnimationActive={false} />
                     <Line dataKey="vwap" name="VWAP" stroke="var(--color-primary)" dot={false} strokeWidth={1.25} strokeDasharray="4 2" isAnimationActive={false} connectNulls />
                   </ComposedChart>
                 </ResponsiveContainer>

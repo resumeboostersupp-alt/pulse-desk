@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-19",
+    title: "A new colour design: ink navy, an electric violet accent, and BUY and SELL colours colour-blind readers can tell apart",
+    changes: [
+      { kind: "feature", text: "New look in both themes: a deep ink-navy base with layered surfaces (light: cool paper), one violet accent for the open page, links, focus and the price line, rounder cards with soft shadows, and smooth 160 ms hover and press states (none if your system asks for less motion)." },
+      { kind: "fix", text: "BUY green and SELL red are now a mint and a coral that stay apart for colour-blind readers: measured through deuteranopia (the commonest kind) they sit 0.16 apart in the dark theme against 0.05 before, and 0.12 against 0.08 in the light one (OKLab distance), and every BUY and SELL still carries its word or arrow too." },
+      { kind: "feature", text: "Price charts: the price is drawn in the accent over a soft gradient fill, with a quieter grid; the 20-day average moved to amber so it no longer looks like the price." },
+      { kind: "fix", text: "One typeface (Geist) for words and figures, with figures in fixed-width digits so columns line up. It is served from the site itself instead of Google Fonts, so pages ask no outside host for fonts and load under half the font bytes (29 KB against 73 KB or more)." },
+    ],
+  },
+  {
+    date: "2026-12-19",
     title: "Marketstack's 1-minute prices for the stocks you watch, with the bar's own time",
     changes: [
       { kind: "data", text: "Your starred stocks, every BUY row and the stocks Today's board names now get Marketstack's 1-minute price every half hour while the market is open, so a stock's Marketstack line is at most one pass old instead of waiting for you to open the page." },

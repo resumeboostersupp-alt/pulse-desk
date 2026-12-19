@@ -52,7 +52,7 @@ function Spark({ p, stat, width = 76, height = 24, axes = false }: { p: PlayerCo
       {axes && <YAxis tick={{ fontSize: 10 }} stroke="currentColor" unit="%" domain={[0, 100]} />}
       {axes && <Tooltip formatter={(v: unknown, name: string) => [`${v}%`, name === "share" ? (stat === "tShare" ? "target share" : "carry share") : "snap share"]} labelFormatter={(l, items) => `${l} vs ${(items?.[0]?.payload as { opp?: string } | undefined)?.opp ?? "–"}`} />}
       <Line type="monotone" dataKey="snap" stroke="var(--color-muted, #888)" strokeWidth={1} dot={false} isAnimationActive={false} connectNulls />
-      <Line type="monotone" dataKey="share" stroke="var(--color-primary, #3b82f6)" strokeWidth={1.5} dot={axes} isAnimationActive={false} connectNulls />
+      <Line type="monotone" dataKey="share" stroke="var(--color-primary)" strokeWidth={1.5} dot={axes} isAnimationActive={false} connectNulls />
     </LineChart>
   );
 }

@@ -39,7 +39,7 @@ function Answer({ v }: { v: SupplyShockView }) {
 /** A bar from calm to busy: today's count against the usual once there is a usual, else this week's count. */
 function Heat({ row }: { row: WatchRow }) {
   const pct = Math.round(row.heat * 100);
-  const color = row.heat >= 0.5 ? "bg-down" : row.heat >= 0.2 ? "bg-amber-500" : "bg-muted/50";
+  const color = row.heat >= 0.5 ? "bg-down" : row.heat >= 0.2 ? "bg-warn" : "bg-muted/50";
   const tip = row.base.z != null ? `Today ${row.today} shock headlines; usually ${row.base.mean?.toFixed(1)} a day over the last ${row.base.days} days (${signedFixed(row.base.z, 1)} spreads above usual). Full bar = 4 spreads above.` : `This week ${row.week} shock headlines. Until 30 days of counts exist the bar shows the week's count (full bar = 20).`;
   return (
     <div className="h-2 w-full rounded-full bg-surface-2" title={tip} aria-label={tip}>

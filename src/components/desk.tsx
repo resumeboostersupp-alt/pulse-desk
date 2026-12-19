@@ -1724,7 +1724,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
       <aside aria-label="Navigation" className="hidden overflow-hidden border-r border-border bg-surface lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
         <div className={`flex h-14 shrink-0 items-center gap-2 border-b border-border ${rail ? "justify-center px-2" : "px-3"}`}>
           <button type="button" onClick={() => go("today")} aria-label="Pulse Desk, back to Today" className="flex min-w-0 items-center gap-2.5 rounded-md text-left">
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-primary text-primary-ink">
+            <span className="brand-mark grid h-8 w-8 shrink-0 place-items-center rounded-md bg-primary text-primary-ink">
               <Activity size={16} aria-hidden="true" />
             </span>
             {!rail && <span className="truncate text-sm font-semibold tracking-tight">Pulse Desk</span>}

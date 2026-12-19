@@ -734,7 +734,7 @@ export function OptionsCardPanel({ symbol }: { symbol: string }) {
                       <YAxis tick={{ fontSize: 10 }} tickFormatter={(v: number) => axisMoney(v)} width={56} />
                       <Tooltip formatter={(v: number) => money(v)} labelFormatter={(k: number) => `Strike ${strike(k)}`} />
                       <ReferenceLine x={c.gex.byStrike.reduce((a, b) => (Math.abs(b.strike - s.spot) < Math.abs(a.strike - s.spot) ? b : a)).strike} stroke="currentColor" strokeDasharray="3 3" />
-                      <Bar dataKey="gex" fill="var(--color-primary, #3b82f6)" />
+                      <Bar dataKey="gex" fill="var(--color-primary)" />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

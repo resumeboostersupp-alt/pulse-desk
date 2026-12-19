@@ -100,7 +100,7 @@ function EventPanel({ venue, eventId }: { venue: string; eventId: string }) {
   if (view === undefined) return <p className="text-sm text-muted">Loading every market of this event…</p>;
   if (view === null) return <p className="text-sm text-muted">This event is no longer in the stored list.</p>;
   if (isFailed(view)) return <p className="text-sm text-down">{view.failed}</p>;
-  const colours = ["var(--color-primary)", "var(--color-up)", "var(--color-down)", "#8b5cf6", "#f59e0b", "#06b6d4", "var(--color-muted)"];
+  const colours = ["var(--color-primary)", "var(--color-up)", "var(--color-down)", "var(--color-series-purple)", "var(--color-series-amber)", "var(--color-series-teal)", "var(--color-muted)"];
   return (
     <div className="space-y-2">
       <p className="text-sm font-medium">{view.title} <span className="font-normal text-muted">· {view.outcomes.length} stored markets · {VENUE[view.venue]}, stored {et(view.seenAt)}</span></p>

@@ -1,49 +1,75 @@
 @import "tailwindcss";
 
 /*
- * Design tokens (UI/UX round 3, 2026-12-07: "an enterprise grade platform"). One neutral graphite surface scale, one
- * brand accent (the lime, used sparingly: the active page, the one headline card, focus), and semantic up / down /
- * warn / info colours. Every text colour clears WCAG AA (4.5:1) on bg, surface and surface-2 in both themes; the
- * ratios are written beside each. Names kept from rounds 1–2 (bg, surface, fg, muted, primary, up, down, border), so
- * every page follows without a change.
+ * Design tokens. ux2 (owner 2026-12-19: "give the platform a new and sexy color design"): a deep ink-navy base with
+ * three layered surfaces, one signature accent (electric violet: the active page, links, focus, the price line), and
+ * semantic up / down / warn / info colours. Every component reads these tokens; nothing draws a raw colour.
+ *
+ * Up and down are a mint green and a coral red chosen to stay apart for colour-blind readers (src/lib/ux2.test.ts
+ * measures them through deuteranopia and protanopia), and the site never lets colour alone say BUY or SELL: words,
+ * arrows and triangles carry it too. Every text colour clears WCAG AA (4.5:1) on bg and on all three surfaces in both
+ * themes, chart colours clear 3:1 (src/lib/ux1.test.ts reads this file). Ratios beside each are against surface.
  *
  * Spacing is Tailwind's 4-pt grid (1 = 4px): 1 / 2 / 3 / 4 / 6 / 8 → 4 / 8 / 12 / 16 / 24 / 32 px.
- * Radius: control 6px (rounded-md), card 10px (rounded-xl, --radius-card), pill full.
- * Type: display 30, h1 24, h2 18, h3 15, body 14, small 13, label 12 (medium, muted); figures mono with tabular digits.
+ * Radius: control 8px, card 12px (--radius-card), pill full.
+ * Type: one sans (Geist, self-hosted from src/assets/fonts, OFL), tabular figures everywhere: display 30, h1 24, h2 18,
+ * h3 15, body 14, small 13, label 12. `font-mono` is the same sans with tabular figures, so numbers line up without a
+ * second typeface.
+ * Motion: 160 ms ease-out for hover and press (--dur, --ease); none for readers who ask for less motion.
  */
-@theme {
-  --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+@font-face {
+  font-family: "Geist";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./assets/fonts/geist-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Geist";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./assets/fonts/geist-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 
-  /* Dark (default). Ratios are against surface #13161a. */
-  --color-bg: #0c0e11;
-  --color-surface: #13161a;
-  --color-surface-2: #1b1f24;
-  --color-surface-3: #23282e;
-  --color-border: #262b31;
-  --color-border-strong: #353b43;
-  --color-fg: #e6e9ed; /* 14.9:1 */
-  --color-muted: #9aa3ad; /* 7.1:1 */
-  --color-primary: #d6f25c; /* 14.4:1 */
-  --color-primary-ink: #1a2208;
-  --color-up: #3fb97a; /* 7.3:1 */
-  --color-down: #f0675a; /* 5.9:1 */
-  --color-warn: #e5a93a; /* 8.7:1 */
-  --color-info: #5aa9f5; /* 7.3:1 */
+@theme {
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Dark (default): ink navy. Ratios are against surface #10131f. */
+  --color-bg: #090b14;
+  --color-surface: #10131f;
+  --color-surface-2: #171b2b;
+  --color-surface-3: #1f2437;
+  --color-border: #222840;
+  --color-border-strong: #313a58;
+  --color-fg: #eceef6; /* 16.0:1 */
+  --color-muted: #9ba3bd; /* 7.4:1 */
+  --color-primary: #a594ff; /* 7.3:1 electric violet */
+  --color-primary-ink: #0d0828;
+  --color-up: #3ee0b0; /* 11.0:1 mint */
+  --color-down: #f0603c; /* 5.7:1 coral */
+  --color-warn: #f5b84a; /* 10.4:1 */
+  --color-info: #5cb6ff; /* 8.5:1 */
+  /* Charts: the price line and its fill, and a grid quieter than a card's border. */
+  --color-chart-price: #a594ff;
+  --color-chart-grid: #1b2033;
   /* Chart series (charts-d): named overlay colours, one light-mode twin each, so no chart carries a raw hex. */
-  --color-series-gold: #c9a14a;
-  --color-series-purple: #b07cc6;
-  --color-series-blue: #5f9fd9;
-  --color-series-teal: #5fb3a1;
-  --color-series-slate: #6f8f9a;
-  --color-series-periwinkle: #7a9ad6;
-  --color-series-olive: #8aa37a;
-  --color-series-khaki: #9a8f6f;
-  --color-series-lavender: #a98bd6;
-  --color-series-copper: #c98a6a;
-  --color-series-orange: #d08a3c;
-  --color-series-coral: #d98a5f;
-  --color-series-amber: #e0b25a;
+  --color-series-gold: #d4ab55;
+  --color-series-purple: #d77ee8;
+  --color-series-blue: #6aa8ff;
+  --color-series-teal: #4fc7b4;
+  --color-series-slate: #8195b0;
+  --color-series-periwinkle: #8c9dff;
+  --color-series-olive: #9bb57e;
+  --color-series-khaki: #b3a57c;
+  --color-series-lavender: #b79cf5;
+  --color-series-copper: #d9906e;
+  --color-series-orange: #f09a4a;
+  --color-series-coral: #f28b74;
+  --color-series-amber: #eab54d;
 
   /* Small print: 13px on a 20px line (round 2). */
   --text-xs: 0.8125rem;
@@ -60,17 +86,23 @@
   --text-label: 0.75rem;
   --text-label--line-height: 1rem;
 
-  /* Cards a touch squarer than round 2's 14px: calmer, closer to a terminal. */
-  --radius: 0.625rem;
-  --radius-xl: 0.625rem;
-  --radius-2xl: 0.75rem;
-  --radius-card: 0.625rem;
+  /* ux2: rounder, softer cards. */
+  --radius: 0.75rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --radius-card: 0.75rem;
 }
 
 :root {
-  --page-glow: transparent;
-  --shadow-card: 0 1px 0 rgb(0 0 0 / 0.25);
-  --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.45), 0 0 0 1px rgb(255 255 255 / 0.02);
+  /* A faint violet light over the top of the page, so the surfaces read as layered rather than flat. */
+  --page-glow: rgb(124 92 255 / 0.1);
+  --page-glow-2: rgb(62 224 176 / 0.04);
+  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 1px 2px rgb(0 0 0 / 0.35), 0 8px 24px -12px rgb(0 0 0 / 0.5);
+  --shadow-pop: 0 16px 40px -8px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.04);
+  --shadow-hover: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 12px 32px -12px rgb(0 0 0 / 0.65);
+  --ring-accent: 0 0 0 3px color-mix(in oklab, var(--color-primary) 28%, transparent);
+  --dur: 160ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   /* Row heights: compact by default on a computer, roomier for touch. */
   --row-y: 0.375rem;
   --cell-x: 0.75rem;
@@ -80,28 +112,30 @@
 }
 
 /*
- * The light reading, for computers and phones set to light. The lime becomes a deep olive so text drawn in it keeps
+ * The light reading, for computers and phones set to light: cool paper, the violet deepened so text drawn in it keeps
  * its contrast on white. Ratios against surface #ffffff.
  */
 @media (prefers-color-scheme: light) {
   :root {
-    --color-bg: #f5f6f8;
+    --color-bg: #f5f6fb;
     --color-surface: #ffffff;
-    --color-surface-2: #f0f2f5;
-    --color-surface-3: #e7eaee;
-    --color-border: #e0e4e9;
-    --color-border-strong: #c9cfd6;
-    --color-fg: #11161c; /* 18.2:1 */
-    --color-muted: #56606b; /* 6.4:1 */
-    --color-primary: #4a6b00; /* 6.2:1 */
+    --color-surface-2: #f0f2f8;
+    --color-surface-3: #e6e9f2;
+    --color-border: #e1e5ee;
+    --color-border-strong: #c8cfdd;
+    --color-fg: #0d1020; /* 18.9:1 */
+    --color-muted: #545c74; /* 6.7:1 */
+    --color-primary: #5b3fd9; /* 6.7:1 */
     --color-primary-ink: #ffffff;
-    --color-up: #12784a; /* 5.5:1 */
-    --color-down: #bf3528; /* 5.6:1 (ux1: 4.6:1 on surface-3, was 4.49) */
-    --color-warn: #8a5a00; /* 5.9:1 */
-    --color-info: #0a62c9; /* 5.8:1 */
+    --color-up: #03766b; /* 5.5:1 */
+    --color-down: #b8321a; /* 5.9:1 */
+    --color-warn: #8a5300; /* 6.3:1 */
+    --color-info: #0a62b8; /* 6.1:1 */
+    --color-chart-price: #5b3fd9;
+    --color-chart-grid: #edf0f6;
     /* Chart series, darkened to at least 3:1 on white (graphics contrast). */
     --color-series-gold: #8a6a14;
-    --color-series-purple: #7d3f97;
+    --color-series-purple: #8a3a9e;
     --color-series-blue: #1f63a8;
     --color-series-teal: #1f7a67;
     --color-series-slate: #4a6570;
@@ -113,9 +147,11 @@
     --color-series-orange: #a35a0c;
     --color-series-coral: #a8502a;
     --color-series-amber: #94680a;
-    --page-glow: transparent;
-    --shadow-card: 0 1px 2px rgb(16 24 40 / 0.05);
-    --shadow-pop: 0 10px 28px rgb(16 24 40 / 0.14), 0 0 0 1px rgb(16 24 40 / 0.04);
+    --page-glow: rgb(91 63 217 / 0.07);
+    --page-glow-2: rgb(3 118 107 / 0.03);
+    --shadow-card: 0 1px 2px rgb(16 24 40 / 0.05), 0 4px 16px -8px rgb(16 24 40 / 0.08);
+    --shadow-pop: 0 16px 40px -8px rgb(16 24 40 / 0.18), 0 0 0 1px rgb(16 24 40 / 0.05);
+    --shadow-hover: 0 2px 4px rgb(16 24 40 / 0.06), 0 12px 28px -10px rgb(16 24 40 / 0.16);
     color-scheme: light;
   }
 }
@@ -146,7 +182,9 @@
     line-height: 1.5;
     /* Figures line up in columns everywhere, not only in the monospaced ones. */
     font-variant-numeric: tabular-nums;
-    background-image: radial-gradient(circle at 0 0, var(--page-glow) 0, transparent 28rem);
+    background-image: radial-gradient(60rem 28rem at 15% -6rem, var(--page-glow), transparent 70%),
+      radial-gradient(40rem 22rem at 95% -4rem, var(--page-glow-2), transparent 70%);
+    background-repeat: no-repeat;
   }
   /* The turning chevron on a fold: only the fold's own summary, so a fold inside an open fold stays shut-looking. */
   .fold-chev {
@@ -291,9 +329,10 @@ td.font-mono.text-down:not(.no-arrow)::before {
   font-family: var(--font-mono);
   fill: var(--color-muted);
 }
+/* ux2: a restrained grid, solid hairlines a step quieter than a card's border. */
 .recharts-cartesian-grid line {
-  stroke: var(--color-border);
-  stroke-dasharray: 2 4;
+  stroke: var(--color-chart-grid);
+  stroke-dasharray: none;
 }
 .recharts-cartesian-axis-line,
 .recharts-cartesian-axis-tick-line {
@@ -653,6 +692,10 @@ main section.rounded-xl.border {
  */
 .shell {
   --sb: var(--sidebar-w);
+  /* ux2: the page's faint accent light (the shell paints over the body, so it carries the glow itself). */
+  background-image: radial-gradient(60rem 28rem at 15% -6rem, var(--page-glow), transparent 70%),
+    radial-gradient(40rem 22rem at 95% -4rem, var(--page-glow-2), transparent 70%);
+  background-repeat: no-repeat;
 }
 .shell[data-rail="true"] {
   --sb: 60px;
@@ -1252,4 +1295,56 @@ li > .plain-k {
 /* The unusual-options table is 12 columns wide in Detailed and 5 in Simple, so only Detailed needs the wide floor. */
 html[data-reading="detailed"] .unusual-table {
   min-width: 1100px;
+}
+
+/*
+ * ux2 polish (2026-12-19): smooth hover and press on every control, a soft focus glow beside the ring, themed
+ * selection and scrollbars, and the accent on the active page. Colours are tokens only; motion stops for readers who
+ * ask for less (the prefers-reduced-motion rule above uses !important, so it wins here too).
+ */
+@layer base {
+  :where(a, button, summary, [role="button"], [role="tab"], input, select, textarea) {
+    transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+    transition-duration: var(--dur);
+    transition-timing-function: var(--ease);
+  }
+  :where(button, [role="button"], [role="tab"]):not(:disabled):active {
+    transform: translateY(1px);
+  }
+  :where(button, a[href], [role="button"], [role="tab"], summary, input, select, textarea):focus-visible {
+    box-shadow: var(--ring-accent);
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--color-primary) 32%, transparent);
+    color: var(--color-fg);
+  }
+  html {
+    scrollbar-color: var(--color-border-strong) transparent;
+  }
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="range"] {
+    accent-color: var(--color-primary);
+  }
+}
+.nav-item[aria-current="page"] {
+  background: color-mix(in oklab, var(--color-primary) 14%, var(--color-surface-2));
+}
+.seg-item[aria-checked="true"],
+.seg-item[aria-selected="true"],
+.seg-item[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-primary) 45%, var(--color-border-strong)), 0 1px 2px rgb(0 0 0 / 0.2);
+}
+/* Cards drawn as buttons or links lift a little under the pointer. */
+:where(a, button).card:hover {
+  box-shadow: var(--shadow-hover);
+}
+/* The chart's crosshair and tooltip in the theme. */
+.recharts-tooltip-cursor {
+  stroke: var(--color-border-strong);
+}
+/* The brand square: the accent running into the info blue. Its letter (primary-ink) reads at 6:1 or more on both ends in both themes. */
+.brand-mark {
+  background-image: linear-gradient(135deg, var(--color-primary), var(--color-info));
+  box-shadow: 0 4px 14px -4px color-mix(in oklab, var(--color-primary) 55%, transparent);
 }

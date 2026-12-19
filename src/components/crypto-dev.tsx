@@ -549,7 +549,8 @@ export function SectorHeatmap({ rows, at }: { rows: readonly HeatInput[]; at: st
   if (!groups.length) return null;
   const shade = (m: number) => {
     const a = Math.min(0.55, Math.abs(m) * 8 + 0.08);
-    return m >= 0 ? `rgba(22, 163, 74, ${a})` : `rgba(220, 38, 38, ${a})`;
+    const pct = Math.round(a * 100);
+    return `color-mix(in oklab, var(--color-${m >= 0 ? "up" : "down"}) ${pct}%, transparent)`;
   };
   return (
     <div className="mt-3">

@@ -816,7 +816,7 @@ function StockChart({ ticker, marks }: { ticker: string; marks: Array<{ day: str
             <XAxis dataKey="t" type="number" domain={["dataMin", "dataMax"]} tickFormatter={(t: number) => fmtDay(new Date(t).toISOString().slice(0, 10))} tick={{ fontSize: 10 }} minTickGap={40} />
             <YAxis dataKey="c" domain={["auto", "auto"]} tick={{ fontSize: 10 }} width={52} tickFormatter={(c: number) => fmtPrice(c)} />
             <Tooltip labelFormatter={(t) => fmtDay(new Date(Number(t)).toISOString().slice(0, 10))} formatter={(c) => [fmtPrice(Number(c)), "close"]} />
-            <Line type="monotone" dataKey="c" stroke="var(--color-primary)" dot={false} strokeWidth={1.5} isAnimationActive={false} />
+            <Line type="monotone" dataKey="c" stroke="var(--color-chart-price)" dot={false} strokeWidth={1.5} isAnimationActive={false} />
             {dots.map((d) => (
               <ReferenceDot key={d.day} x={d.t} y={d.c} r={4} fill={d.buys >= d.sells ? "var(--color-up)" : "var(--color-down)"} stroke="none" />
             ))}
