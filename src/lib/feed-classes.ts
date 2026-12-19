@@ -183,6 +183,7 @@ export const FEED_RULES: readonly FeedRule[] = [
   w("feed:atlanta-mpt", 24 * HOUR, "sources3", ["www.atlantafed.org"], "feeds", "read by the more keyless feeds step"),
   w("feed:nbm-text", 6 * HOUR, "sources3", ["noaa-nbm-grib2-pds.s3.amazonaws.com"], "feeds", "read by the more keyless feeds step"),
   w("feed:s2-senate-votes", 12 * HOUR, "sources3", ["www.senate.gov"], "feeds", "read by the more keyless feeds step (sources2)"),
+  w("feed:s2-coinmetrics", 24 * HOUR, "sources3", ["community-api.coinmetrics.io"], "feeds", "read by the more keyless feeds step (sources2 round 2)"),
   w("feed:tmdb-films", 6 * HOUR, "sources3", ["api.themoviedb.org"], "feeds", "read by the more keyless feeds step"),
   w("feed:cfbd", 12 * HOUR, "sources3", ["api.collegefootballdata.com"], "feeds", "read by the more keyless feeds step"),
   // ---- sources round 4 (2026-12-08): every reader is a ReaderSpec run by the warm job "sources4" (sources4.server.ts)

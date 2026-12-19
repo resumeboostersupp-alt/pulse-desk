@@ -3,6 +3,7 @@
 // Context only; not used in any score.
 import { loadFeed, safeFeed, type FeedDeps, type FeedView } from "./feed-cache.server.ts";
 import { TFTC_DATA_URL, parseTftc, type EtfFlows } from "./outside/tftc-etf-flows.ts";
+import type { OnchainView } from "./sources2.server.ts";
 import { MEMPOOL_API, parseDifficulty, parseFees, parseHashrate, type BitcoinNetwork } from "./outside/mempool-network.ts";
 
 const MIN = 60_000;
@@ -23,9 +24,14 @@ export function loadBitcoinNetwork(deps: FeedDeps = {}): Promise<FeedView<Bitcoi
   }, deps);
 }
 
-export type BitcoinPanel = { flows: FeedView<EtfFlows>; network: FeedView<BitcoinNetwork> };
+// sources2 round 2 (2026-12-19): the on-chain block (Coin Metrics, kept copy only; the collector reads it).
+export type BitcoinPanel = { flows: FeedView<EtfFlows>; network: FeedView<BitcoinNetwork>; onchain?: OnchainView };
 
 export async function loadBitcoinPanel(deps: FeedDeps = {}): Promise<BitcoinPanel> {
-  const [flows, network] = await Promise.all([safeFeed(loadEtfFlows(deps), "TFTC ETF tracker"), safeFeed(loadBitcoinNetwork(deps), "mempool.space")]);
-  return { flows, network };
+  const [flows, network, onchain] = await Promise.all([
+    safeFeed(loadEtfFlows(deps), "TFTC ETF tracker"),
+    safeFeed(loadBitcoinNetwork(deps), "mempool.space"),
+    import("./sources2.server.ts").then((m) => m.keptOnchain(deps)).catch((): OnchainView => ({ source: "Coin Metrics Community", data: null, readAt: null, note: "Could not read the kept copy.", off: null })),
+  ]);
+  return { flows, network, onchain };
 }

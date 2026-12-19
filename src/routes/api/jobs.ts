@@ -80,6 +80,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?marketstack=plan&name=basic|professional|business   which plan the cap is 80% of (never above 97,000).
 //   /api/jobs?marketstack=cost&name=symbol|request                 how a request for several symbols is counted.
 //   /api/jobs?marketstack=step&name=directory|eod|history|misc|accuracy|fill|realtime&on=1|0   one part on or off.
+//   /api/jobs?outside=asof&before=ISO[&series=coinmetrics:CapMVRVCur|...][&ids=BTC,ETH]   the outside as-of store
+//                                                  (sources2 round 2): newest vintage known at or before `before`.
 //   /api/jobs?marketstack=asof&before=ISO[&series=intraday-1min|index|bond|commodity][&ids=A,B]   the stored as-of
 //                                                  series for models: only rows known at or before `before`.
 //   /api/jobs?marketstack=display&name=on|research                 whether passed figures may be shown.
@@ -553,6 +555,14 @@ export const Route = createFileRoute("/api/jobs")({
             }
             if (uw === "status") return Response.json({ ok: true, ...(await u.universeHealth(sql)) });
             return Response.json({ ok: false, error: "universe is one of run, status" }, { status: 400 });
+          }
+          const outside = params.get("outside");
+          if (outside) {
+            // sources2 round 2 (2026-12-19): the outside as-of store (outside_asof) for models, newest vintage per day.
+            if (outside !== "asof") return Response.json({ ok: false, error: "outside is asof" }, { status: 400 });
+            const [{ getSql }, s2] = await Promise.all([import("@/lib/db"), import("@/lib/sources2.server")]);
+            const rows = await s2.readOutsideAsOf(await getSql(), { before: params.get("before") ?? new Date().toISOString(), series: params.get("series"), ids: (params.get("ids") ?? "").split(",").filter(Boolean), limit: Number(params.get("limit") ?? 5000) });
+            return Response.json({ ok: true, before: params.get("before"), n: rows.length, rows, rule: "only rows known at or before `before` (known_at) and timed at or before it (as_of); the newest such vintage of each day" });
           }
           const ms = params.get("marketstack");
           if (ms) {

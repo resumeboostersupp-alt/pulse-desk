@@ -299,6 +299,12 @@ export const SOURCES_USED: Array<{ area: string; sources: SourceUse[] }> = [
     ],
   },
   {
+    area: "Sources round 2 of 2026-12-19: on-chain figures (untested, in no score)",
+    sources: [
+      { name: "Coin Metrics Community, community-api.coinmetrics.io", gives: "Bitcoin and ether, one value a day: dollars sent to and taken off exchanges, coins held on exchanges, MVRV (market value over the price every coin last moved at) and active addresses", feeds: "Crypto tab: the Bitcoin panel's on-chain block; outside_asof for models (/api/jobs?outside=asof)", limit: "Keyless, CC BY-NC 4.0 (credit shown; this site is personal and non-commercial); 10 requests per 6 seconds allowed, one a day used. Exchange figures rest on Coin Metrics' labels of exchange addresses, which it revises, so the store keeps each value with the day it was read." },
+    ],
+  },
+  {
     area: "News",
     sources: [
       { name: "BBC and other public news feeds", gives: "Headlines", feeds: "The News tab and company headlines", limit: "Shown as reading, never scored as a signal." },
