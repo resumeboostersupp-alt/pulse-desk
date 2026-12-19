@@ -152,7 +152,7 @@ export function placeboShare(byAsset: Record<string, Sample[]>, member: Member, 
 }
 
 /** The verdict word by the entry's rule. Pure. */
-export function verdictOf(m: Record<Member, { dev: SplitStat; held: SplitStat }>): "PASS" | "DID NOT PASS" | "TOO FEW" {
+export function verdictOf(m: Record<Member, { dev: SplitStat; held: SplitStat }>): "PASS" | "NO EDGE" | "TOO FEW" {
   if (m.m1.held.n < MIN_HELD) return "TOO FEW";
-  return (["m1", "m2"] as const).some((k) => m[k].dev.pass && m[k].held.pass) ? "PASS" : "DID NOT PASS";
+  return (["m1", "m2"] as const).some((k) => m[k].dev.pass && m[k].held.pass) ? "PASS" : "NO EDGE";
 }

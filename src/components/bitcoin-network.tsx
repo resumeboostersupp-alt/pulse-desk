@@ -4,6 +4,13 @@ import { dollarPrice } from "@/lib/display-text";
 import { Fold } from "@/components/ui/fold";
 import { loadBitcoinPanelView } from "@/lib/bitcoin-network.functions";
 import { CM_CREDIT, CM_PAGE, mvrvWords, type CmSummary } from "@/lib/outside/coinmetrics";
+import { onchainHistory } from "@/lib/onchain-history-results";
+
+// The registered history test of these two readings (2026-12-19-sources2-onchain-history), read from its results file.
+const onchainTested =
+  (onchainHistory.verdict as string) === "PASS"
+    ? `Tested on 2011-2026 history (${onchainHistory.registerId}): ${onchainHistory.headline}`
+    : `No tested edge: on 2011-2026 history neither the net flow nor MVRV ranked the next 30 days' price on both periods (${onchainHistory.registerId}); context only, in no score.`;
 
 const ehs = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${(x / 1e18).toFixed(0)} EH/s`);
 const coins = (x: number | null | undefined, sym: string) => (x == null || !Number.isFinite(x) ? "–" : `${(x / 1e6).toFixed(2)}M ${sym}`);
@@ -56,7 +63,7 @@ export function BitcoinNetwork() {
         )}
       </FeedBlock>
 
-      <FeedBlock title="On-chain: coins on and off exchanges, and price against holders' cost" feed={onchain} href={CM_PAGE} extra={<p className="mt-1 text-xs text-muted">{CM_CREDIT} Untested: in no score yet.</p>}>
+      <FeedBlock title="On-chain: coins on and off exchanges, and price against holders' cost" feed={onchain} href={CM_PAGE} extra={<p className="mt-1 text-xs text-muted">{onchainTested} {CM_CREDIT}</p>}>
         {(d) => (
           <>
             <Table
