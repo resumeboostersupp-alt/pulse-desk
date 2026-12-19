@@ -843,8 +843,8 @@ async function stepMisc(c: Ctx, until: number): Promise<string | null> {
   return `later tabs' stores: ${done.length} read (${done.slice(0, 4).join(", ")}${done.length > 4 ? ", ..." : ""})${stop ? `; ${stop}` : ""}`;
 }
 
-// ---------------------------------------------------------------- stored bars (pack and daily rows, one series)
-async function barsOf(sql: Sql, symbol: string): Promise<Bar[]> {
+// ---------------------------------------------------------------- stored bars (pack and daily rows, one series; the explorer reads it too)
+export async function barsOf(sql: Sql, symbol: string): Promise<Bar[]> {
   const [pack] = await sql<{ body: unknown }>`select body from marketstack_bars where symbol = ${symbol}`;
   const byDay = new Map<string, Bar>();
   if (pack) for (const b of unpackBars(JSON.parse(gunzipSync(Buffer.from(pack.body as Uint8Array)).toString("utf8")) as Pack)) byDay.set(b.day, b);

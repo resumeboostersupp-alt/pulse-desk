@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadMarketstackCoverage, loadMarketstackFacts, loadMarketstackReference } from "@/lib/marketstack.functions";
 import { Fold } from "@/components/ui/fold";
+import { explorerHref } from "@/lib/ms-explorer";
 
 // Every Marketstack figure on the site (stocks6; owner 2026-12-14, verbatim: "make sure we're including all market
 // stack data on the site. I'm paying for it."). Three views, all read from the store (the ticker information is asked
@@ -63,6 +64,7 @@ export function MarketstackFacts({ symbol }: { symbol: string }) {
   return (
     <Fold summary="Marketstack facts" hint={`${f.history.stored.toLocaleString("en-US")} daily rows${f.splits.rows.length ? `, ${f.splits.rows.length} splits` : ""}${f.dividends.rows.length ? `, ${f.dividends.rows.length} dividends` : ""}${f.holdings ? `, ${f.holdings.rows.length} holdings` : ""}`} className="mt-3 rounded-xl border border-border bg-surface" lazy>
       <div className="space-y-3 px-4 py-3 text-sm" data-ms-facts={f.symbol}>
+        <p className="text-xs"><a className="text-primary hover:underline" href={explorerHref(f.symbol)}>Everything stored for {f.symbol} in the Marketstack explorer</a></p>
         <p className="text-xs text-muted">Source: {f.source}. Daily history stored: {f.history.stored.toLocaleString("en-US")} sessions{f.history.first ? `, ${f.history.first} to ${f.history.last}` : ""}{f.history.status && f.history.status !== "stored" ? ` (15-year history: ${f.history.status === "todo" ? "waiting its turn" : f.history.status})` : ""}.</p>
         <div>
           <h3 className="text-xs font-semibold">Company</h3>
@@ -111,12 +113,10 @@ export function MarketstackMarkets({ compact = false }: { compact?: boolean }) {
   );
 }
 
-/** The Sources page's Marketstack view: every endpoint, its last read, its stored rows and where it is shown. */
+/** The Sources page's Marketstack view: every endpoint, its last read, its stored rows and where it is shown; the stored lists themselves are in the explorer (ms-explorer.tsx). */
 export function MarketstackSourcesView() {
   const fetchCov = useServerFn(loadMarketstackCoverage);
-  const fetchRef = useServerFn(loadMarketstackReference);
   const c = useLoad<Coverage | null>(() => fetchCov(), "cov");
-  const r = useLoad<Reference | null>(() => fetchRef(), "ref");
   return (
     <section id="marketstack" className="scroll-mt-28 rounded-xl border border-border bg-surface px-5 py-4">
       <h2 className="text-lg font-semibold">Marketstack</h2>
@@ -149,23 +149,7 @@ export function MarketstackSourcesView() {
           </div>
         </>
       )}
-      {r && (
-        <div className="mt-3 space-y-2">
-          <MarketstackMarkets compact />
-          <Fold summary="Exchanges" hint={`${r.exchanges.length.toLocaleString("en-US")} stored`} className="rounded-xl border border-border" lazy>
-            <div className="px-4 py-3"><KeyTable rows={r.exchanges} cols={["mic", "name", "acronym", "country", "city", "website"]} max={200} /></div>
-          </Fold>
-          <Fold summary="Currencies" hint={r.currencies ? `${r.currencies.rows.length} stored, read ${r.currencies.day}` : "not read yet"} className="rounded-xl border border-border" lazy>
-            <div className="px-4 py-3"><KeyTable rows={r.currencies?.rows ?? []} max={200} /></div>
-          </Fold>
-          <Fold summary="Time zones" hint={r.timezones ? `${r.timezones.rows.length} stored, read ${r.timezones.day}` : "not read yet"} className="rounded-xl border border-border" lazy>
-            <div className="px-4 py-3"><KeyTable rows={r.timezones?.rows ?? []} max={200} /></div>
-          </Fold>
-          <Fold summary="Funds" hint={r.funds ? `${r.funds.n.toLocaleString("en-US")} in Marketstack's fund list, read ${r.funds.day}` : "not read yet"} className="rounded-xl border border-border" lazy>
-            <div className="px-4 py-3"><KeyTable rows={r.funds?.rows ?? []} max={300} /></div>
-          </Fold>
-        </div>
-      )}
+      <p className="mt-3 text-sm"><a className="text-primary hover:underline" href="/?tab=sources&v=msx">Every stored figure, searchable, in the Marketstack explorer</a>: all tickers and each one's history, exchanges, time zones, currencies, indexes, bonds, commodities, funds and coverage.</p>
     </section>
   );
 }
