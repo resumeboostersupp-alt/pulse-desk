@@ -291,3 +291,39 @@ test("the grading queue asks about every market a written BUY verdict names, and
   const got = (await sql<{ id: string; yes: boolean }>`select id, yes from bet_results order by id`).map((r) => `${r.id}:${r.yes}`);
   assert.deepEqual(got, ["K-H:true", "K-L1:true", "K-L2:true"]);
 });
+
+// ------------------------------------------------------------------ item 5: BUY filters on the board (edge size, record)
+
+test("the board's BUY filters: edge after fees at least, and kinds graded worse than their prices left out", async () => {
+  const { aliasImports, migratedDb } = await import("./test-pglite.ts");
+  aliasImports();
+  const sql = await migratedDb();
+  // A matched pair with a locked gap of about 5¢ (as in bet-verdict.server.test.ts).
+  await sql.query(
+    `insert into bets (venue, id, event_id, event, outcome, category, price, bid, ask, bid_size, ask_size, volume_day, closes_at, url, exclusive, seen_at, match_key, fee_rate)
+     values ('kalshi', 'K-PAIR', 'KE', 'Will it rain in Paris on Friday?', 'Yes', 'Climate and Weather', 0.44, 0.43, 0.45, 2000, 2000, 5000, now() + interval '3 days', '', false, now() - interval '5 minutes', 'rain-paris-friday', 0.07),
+            ('polymarket', 'P-PAIR', 'PE', 'Will it rain in Paris on Friday?', 'Yes', 'Weather', 0.525, 0.52, 0.53, null, null, 8000, now() + interval '3 days', '', false, now() - interval '6 minutes', 'rain-paris-friday', 0)`,
+  );
+  const { marketBoard } = await import("./bets-board.server.ts");
+  const only = await marketBoard(sql as never, { venue: "kalshi", bets: true });
+  assert.deepEqual(only.rows.map((r) => r.id), ["K-PAIR"]);
+  assert.equal(only.rows[0].verdict?.fill?.fills, true);
+  assert.ok(only.record?.kinds.some((k) => k.kind === "ladder"));
+  assert.deepEqual(only.buyFilters, { minEdge: 0, trusted: false, worse: [] });
+  assert.deepEqual((await marketBoard(sql as never, { venue: "kalshi", bets: true, minEdge: 0.05 })).rows.map((r) => r.id), ["K-PAIR"]);
+  assert.deepEqual((await marketBoard(sql as never, { venue: "kalshi", bets: true, minEdge: 0.1 })).rows.map((r) => r.id), []);
+  // Nothing graded worse yet: the record filter keeps it.
+  assert.deepEqual((await marketBoard(sql as never, { venue: "kalshi", bets: true, trusted: true })).rows.map((r) => r.id), ["K-PAIR"]);
+  // A record in which Kalshi's cross BUYs were graded worse than their prices: the filter leaves them out.
+  const sql2 = await migratedDb();
+  for (const r of (await sql.query(`select * from bets`)) as Array<Record<string, unknown>>) {
+    const cols = Object.keys(r);
+    await sql2.query(`insert into bets (${cols.join(", ")}) values (${cols.map((_, i) => `$${i + 1}`).join(", ")})`, cols.map((c) => r[c]));
+  }
+  const worse = { graded: 300, hits: 100, hitRate: 0.33, implied: null, mean: -0.2, gap: null, gapT: null, worse: true };
+  await sql2.query(`insert into kv (key, value, at) values ('bets5-verdict-record', $1::jsonb, now())`, [JSON.stringify({ registerId: "2026-12-14-bets5-verdict-forward", judged: false, cells: {}, line: "", byVenue: { kalshi: { cross: worse } } })]);
+  const hidden = await marketBoard(sql2 as never, { venue: "kalshi", bets: true, trusted: true });
+  assert.deepEqual(hidden.buyFilters?.worse, ["cross"]);
+  assert.deepEqual(hidden.rows.map((r) => r.id), []);
+  assert.equal(hidden.record?.kinds[0].kind, "cross");
+});

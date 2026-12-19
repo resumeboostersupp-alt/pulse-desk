@@ -241,10 +241,12 @@ export type MarketBoard = {
   bets?: { on: boolean; total: number; bySubject: Record<string, number> };
   /** bets6: this exchange's written BUYs so far per edge kind (kv bets5-verdict-record), worst first; absent from an older server. */
   record?: BoardRecord;
+  /** bets6: the BUY filters as the server read them, and the kinds graded worse than their prices here (absent from an older server). */
+  buyFilters?: { minEdge: number; trusted: boolean; worse: AnyEdgeKind[] };
 };
 /** bets6: the verdict rule's forward record as the board's answer line reads it. */
 export type BoardRecord = { registerId: string; kinds: Array<{ kind: AnyEdgeKind; name: string; words: string; worse: boolean; graded: number }> };
-export type BoardQuery = { /** bets5: only markets whose verdict is BUY YES or BUY NO, largest edge after fees first. */ bets?: boolean; venue?: string; subject?: string; filter?: string; offset?: number; /** Search words, all of which must appear. */ q?: string; /** Closes within this many hours (0 = any). */ within?: number; /** At least this many dollars traded in a day (0 = any). */ minDollars?: number; /** volume (default), closing, spread, chance or gap. */ sort?: string };
+export type BoardQuery = { /** bets5: only markets whose verdict is BUY YES or BUY NO, largest edge after fees first. */ bets?: boolean; venue?: string; subject?: string; filter?: string; offset?: number; /** Search words, all of which must appear. */ q?: string; /** Closes within this many hours (0 = any). */ within?: number; /** At least this many dollars traded in a day (0 = any). */ minDollars?: number; /** bets6: BUYs only with at least this edge after fees, dollars a share (0 = any). */ minEdge?: number; /** bets6: leave out BUYs whose edge kind has been graded worse than its prices on this exchange. */ trusted?: boolean; /** volume (default), closing, spread, chance or gap. */ sort?: string };
 
 const matchIndex = new WeakMap<Stored, Map<string, BoardBet>>();
 /** The same bet on the other exchange, by the strict match key, or null. */
@@ -502,7 +504,17 @@ export async function marketBoard(sql: Sql, q: BoardQuery, now = Date.now()): Pr
   const ctx = await verdictContext(sql, now).catch(() => null);
   const verdicts = boardVerdicts(s, ctx, now);
   const isBuy = (r: BoardBet) => verdicts.get(`${r.venue}|${r.id}`)?.call !== undefined && verdicts.get(`${r.venue}|${r.id}`)?.call !== "NO BET";
-  const narrowed = narrowRows(subjectRows(mine, { subject: q.subject, filter: q.filter }, now, s.matched, s.modelled), query, now).filter((r) => !betsOnly || isBuy(r));
+  // bets6: the BUY filters (edge size, record), read only with "Bets only".
+  const record = boardRecord(ctx, both ? "kalshi" : venue);
+  const worse = new Set(record.kinds.filter((k) => k.worse).map((k) => k.kind));
+  const minEdge = Math.max(0, Math.min(0.25, Number(q.minEdge) || 0));
+  const keepBuy = (r: BoardBet) => {
+    const v = verdicts.get(`${r.venue}|${r.id}`);
+    if (!v || v.call === "NO BET") return false;
+    if (minEdge && (v.edge ?? 0) < minEdge - 1e-9) return false;
+    return !(q.trusted === true && v.kind && worse.has(v.kind));
+  };
+  const narrowed = narrowRows(subjectRows(mine, { subject: q.subject, filter: q.filter }, now, s.matched, s.modelled), query, now).filter((r) => !betsOnly || keepBuy(r));
   const all = query.sort === "edge" ? byEdge(narrowed.map((r) => ({ r, verdict: verdicts.get(`${r.venue}|${r.id}`) ?? null, dollarsDay: dollarsDay(r) }))).map((x) => x.r) : sortRows(narrowed, query.sort, gapOf);
   const bySubject: Record<string, number> = {};
   let betsTotal = 0;
@@ -533,7 +545,8 @@ export async function marketBoard(sql: Sql, q: BoardQuery, now = Date.now()): Pr
     capped: s.rows.length >= BOARD_ROW_LIMIT,
     rule: BOARD_RULE,
     bets: { on: betsOnly, total: betsTotal, bySubject },
-    record: boardRecord(ctx, both ? "kalshi" : venue),
+    record,
+    buyFilters: { minEdge, trusted: q.trusted === true, worse: [...worse] },
   };
 }
 
