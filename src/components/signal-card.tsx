@@ -29,7 +29,7 @@ export function VerdictBadge({ buy, strength, reason, sell = false, size = "lg" 
   const big = size === "lg";
   return (
     <span data-verdict={buy ? "buy" : "not-a-buy"} className={`inline-flex flex-col ${big ? "" : "leading-tight"}`}>
-      <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border-2 font-extrabold tracking-wide ${tone} ${big ? "px-3 py-1 text-2xl" : "px-1.5 py-0 text-xs"}`}>
+      <span className={`verdict ${buy ? "verdict-buy" : sell ? "verdict-sell" : "verdict-none"} inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border-2 font-extrabold tracking-wide ${tone} ${big ? "px-3 py-1 text-2xl" : "px-1.5 py-0 text-sm"}`}>
         {buy ? "BUY" : "NOT A BUY"}
         {buy && strength ? <span className={`font-semibold ${big ? "text-sm" : "text-[10px]"}`}>{strength}</span> : null}
       </span>

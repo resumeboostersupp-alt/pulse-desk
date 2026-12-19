@@ -145,3 +145,17 @@ test("stage B1: the live check counts tap targets under 44 px on the phone pass"
   assert.match(smoke, /if \(r\.width < 44 \|\| r\.height < 44\) \{/);
   assert.match(smoke, /return \{ width: W, scrollWidth: document\.documentElement\.scrollWidth, overflow, overlaps, taps \};/);
 });
+
+// ------------------------------------------------------------------ stage B2: the answer reads first
+
+test("stage B2: every verdict badge carries a shape beside its word and colour; the bet verdict is the row's largest word", () => {
+  assert.match(css, /\.verdict::before \{\s*content: "○" \/ "";/);
+  assert.match(css, /\.verdict-buy::before \{\s*content: "▲" \/ "";/);
+  assert.match(css, /\.verdict-sell::before \{\s*content: "▼" \/ "";/);
+  const bet = read("components/bet-verdict.tsx");
+  assert.match(bet, /className=\{`verdict \$\{buy \? "verdict-buy" : "verdict-none"\} inline-flex[^`]*text-base font-extrabold/);
+  const card = read("components/signal-card.tsx");
+  assert.match(card, /`verdict \$\{buy \? "verdict-buy" : sell \? "verdict-sell" : "verdict-none"\}/);
+  // In lists the small badge is 14 px, a step above the 12-13 px facts beside it.
+  assert.match(card, /big \? "px-3 py-1 text-2xl" : "px-1\.5 py-0 text-sm"/);
+});

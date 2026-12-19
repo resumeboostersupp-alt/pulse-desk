@@ -9,11 +9,12 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-19",
-    title: "On a phone, every button is big enough for a thumb, and a bet's BUY NO badge is no longer covered",
+    title: "On a phone, every button is big enough for a thumb, and every BUY or NOT A BUY reads first, with a shape as well as a colour",
     changes: [
       { kind: "fix", text: "Phones and touch screens: buttons, chips, range buttons, folds and menus are at least 44 px on each side, so a tap lands on what you meant." },
       { kind: "fix", text: "Bets › Markets and Kalshi on a phone: the coverage chip (\"… · not tested\") wraps under its row instead of running over the BUY NO badge and the price, so the verdict always reads clearly." },
       { kind: "fix", text: "Screener › Unusual: a long company name no longer runs under the stock's style chip; the name is cut with an ellipsis and the chips wrap." },
+      { kind: "feature", text: "Every verdict badge now carries a shape as well as its word and colour (▲ BUY, ▼ a sell reading, ○ NOT A BUY or NO BET), and a bet's BUY YES / BUY NO / NO BET is the largest word on its row, so the call reads first even without colour." },
     ],
   },
   {

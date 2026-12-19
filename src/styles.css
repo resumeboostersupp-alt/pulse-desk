@@ -1371,3 +1371,20 @@ html[data-reading="detailed"] .unusual-table {
     align-items: center;
   }
 }
+
+/*
+ * ux2 B2: every verdict badge (bets' BUY YES / BUY NO / NO BET, the market BUY / NOT A BUY) carries a shape as well as
+ * its word and colour: ▲ a buy, ▼ a sell reading, ○ no call. The shape is for sight; screen readers hear the word.
+ */
+.verdict::before {
+  content: "○" / "";
+  margin-right: 0.3em;
+  font-size: 0.75em;
+  line-height: 1;
+}
+.verdict-buy::before {
+  content: "▲" / "";
+}
+.verdict-sell::before {
+  content: "▼" / "";
+}

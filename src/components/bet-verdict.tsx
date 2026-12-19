@@ -15,7 +15,7 @@ export function VerdictBadge({ verdict, className = "" }: { verdict: Verdict | n
   const buy = verdict.call !== "NO BET";
   return (
     <span
-      className={`inline-block whitespace-nowrap rounded-md border px-2 py-0.5 text-sm font-bold tracking-wide ${buy ? TONE.buy : TONE.none} ${className}`}
+      className={`verdict ${buy ? "verdict-buy" : "verdict-none"} inline-flex items-center whitespace-nowrap rounded-md border px-2 py-0.5 text-base font-extrabold tracking-wide ${buy ? TONE.buy : TONE.none} ${className}`}
       title={`${verdict.call}: ${verdict.reason}. Rule registered before any outcome as ${VERDICT_ID}. Never a stake, a size or an order.`}
     >
       {verdict.call}
