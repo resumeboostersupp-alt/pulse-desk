@@ -79,10 +79,23 @@ const writeNflEstimates = (sql: Sql, rows: EstimateRow[]) =>
 
 async function collectPrices(sql: Sql): Promise<string> {
   const quotes = await scoredBoardQuotes();
-  const rows = quotes.filter((q) => q.asOf && Number.isFinite(q.price) && q.price > 0).map((q) => [q.feed ?? (q.kind === "crypto" ? `${q.id}@coinbase` : q.id), q.kind, new Date(q.asOf!).toISOString(), q.price]);
+  // pipeline2: every quote passes price_points' declared shape (ingest/door.ts) before the write; a quote that breaks
+  // it (no time, a zero or impossible price, a time in the future) is kept in ingest_quarantine with the reason,
+  // counted by its feed's source, instead of being dropped without a word.
+  const [{ PRICE_POINT, sortAtDoor }, { quarantine }] = await Promise.all([import("./ingest/door.ts"), import("./ingest/door.server.ts")]);
+  const now = Date.now();
+  const views = quotes.map((q) => ({ symbol: q.feed ?? (q.kind === "crypto" ? `${q.id}@coinbase` : q.id), kind: q.kind, at: q.asOf ?? null, price: q.price }));
+  const sorted = sortAtDoor(PRICE_POINT, views, { now });
+  const bySource = new Map<string, typeof sorted.bad>();
+  for (const b of sorted.bad) {
+    const src = b.row.symbol.split("@")[1] ?? b.row.kind;
+    bySource.set(src, [...(bySource.get(src) ?? []), b]);
+  }
+  for (const [src, bad] of bySource) await quarantine(sql, PRICE_POINT.dataset, src, bad, now);
+  const rows = sorted.good.map((v) => [v.symbol, v.kind, new Date(v.at!).toISOString(), v.price]);
   // The quote's own time is the key, so a closed market adds nothing on a repeat run.
   await insertMany(sql, "insert into price_points (symbol, kind, at, price)", "on conflict do nothing", 4, rows, ["", "", "::timestamptz", "::float8"]);
-  return `prices ${rows.length}`;
+  return `prices ${rows.length}${sorted.bad.length ? ` (${sorted.bad.length} turned away at the door)` : ""}`;
 }
 
 async function collectBtc(sql: Sql): Promise<string> {

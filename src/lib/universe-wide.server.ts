@@ -106,7 +106,12 @@ export async function copyScanCloses(sql: Sql): Promise<number> {
   if (!row) return 0;
   const v = asJson<{ day?: string; rows?: Record<string, [number, number | null, number | null]> }>(row.value);
   if (!v?.day || !v.rows) return 0;
-  const list = Object.entries(v.rows).filter(([, q]) => Array.isArray(q) && q[0] > 0).map(([symbol, q]) => ({ symbol, close: q[0], prev: q[1] }));
+  const sent = Object.entries(v.rows).filter(([, q]) => Array.isArray(q) && q[0] != null).map(([symbol, q]) => ({ symbol, close: q[0], prev: q[1], day: v.day }));
+  // pipeline2: the door (ingest/door.ts LISTING_CLOSE); a close at or below zero is quarantined, not dropped unseen.
+  const { LISTING_CLOSE, sortAtDoor } = await import("./ingest/door.ts");
+  const door = sortAtDoor(LISTING_CLOSE, sent, { now: Date.now() });
+  if (door.bad.length) await (await import("./ingest/door.server.ts")).quarantine(sql, LISTING_CLOSE.dataset, "yahoo-scan", door.bad);
+  const list = door.good.map(({ symbol, close, prev }) => ({ symbol, close, prev }));
   let n = 0;
   for (let i = 0; i < list.length; i += 2000) {
     const got = await sql<{ symbol: string }>`
@@ -178,11 +183,17 @@ export async function readYahooWide(sql: Sql, s: UniverseState, until: number, d
       got = parseSparkDaily(await res.json().catch(() => null));
       notFoundRun = 0;
     }
-    const hits = batch.flatMap((b) => {
+    const answered = batch.flatMap((b) => {
       const g = got.get(b.yahoo.toUpperCase());
       return g ? [{ symbol: b.symbol, close: g.close, prev: g.prev, day: g.day }] : [];
     });
-    const misses = batch.filter((b) => !got.has(b.yahoo.toUpperCase())).map((b) => b.symbol);
+    // pipeline2: universe_names' declared shape (ingest/door.ts) before the write; an answer that breaks it (a zero or
+    // impossible close, a day after today) is quarantined with its reason and the listing counts as not priced.
+    const { LISTING_CLOSE, sortAtDoor } = await import("./ingest/door.ts");
+    const door = sortAtDoor(LISTING_CLOSE, answered, { now: now() });
+    if (door.bad.length) await (await import("./ingest/door.server.ts")).quarantine(sql, LISTING_CLOSE.dataset, "yahoo-wide", door.bad, now());
+    const hits = door.good;
+    const misses = [...batch.filter((b) => !got.has(b.yahoo.toUpperCase())).map((b) => b.symbol), ...door.bad.map((b) => b.row.symbol)];
     if (hits.length) {
       await sql`
         update universe_names u set price = r.close, prev_close = r.prev, price_day = r.day::date, price_source = 'yahoo-wide', read_at = now(), yahoo_tries = 0, yahoo_asked = ${target}::date
