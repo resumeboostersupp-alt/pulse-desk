@@ -29,7 +29,8 @@ jobs:
   #  - secret scan: the lines this push adds must not carry a key, token, password, private key or home-folder path
   #    (the repository is public; scripts/secret-scan-lib.mjs);
   #  - dependency audit: no known high or critical advisory in what the site ships (npm audit, production
-  #    dependencies; development-only tools never reach the deployed server).
+  #    dependencies; development-only tools never reach the deployed server), unless scripts/audit-allow.json
+  #    excuses it with a reason and an expiry at most 92 days out (scripts/dep-audit-lib.mjs).
   safety:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -44,8 +45,8 @@ jobs:
         run: node scripts/migration-safety.mjs
       - name: Secret scan of the added lines
         run: node scripts/secret-scan.mjs "${{ github.event.before || github.event.pull_request.base.sha || '' }}"
-      - name: Dependency audit (high and critical, shipped dependencies)
-        run: npm audit --omit=dev --audit-level=high --package-lock-only
+      - name: Dependency audit (high and critical, shipped dependencies; excuses in scripts/audit-allow.json)
+        run: node scripts/dep-audit.mjs
 
   # Time-bomb guard (ops1, 2026-12-19): the whole suite again with the clock 120 days ahead (scripts/clock-ahead.mjs
   # moves Date.now() and new Date(); fixed dates stay fixed). A test, or the code under it, that only works near

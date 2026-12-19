@@ -1,0 +1,20 @@
+[
+  {
+    "id": "GHSA-965c-763c-88jm",
+    "package": "better-auth",
+    "reason": "Better Auth's own endpoints are never served: no route mounts /api/auth/* and VITE_AUTH_ENABLED is false (the family gate is the lock). The fix is better-auth 1.7, whose generic OAuth plugin API changed (src/lib/auth/client.ts, popup.server.ts).",
+    "until": "2027-03-19"
+  },
+  {
+    "id": "GHSA-r4xp-prcw-77qf",
+    "package": "better-auth",
+    "reason": "Better Auth's OAuth proxy is not configured and its endpoints are never served (no /api/auth/* route; VITE_AUTH_ENABLED is false).",
+    "until": "2027-03-19"
+  },
+  {
+    "id": "GHSA-q84f-53jg-9ppm",
+    "package": "better-auth",
+    "reason": "Device login is not configured and Better Auth's endpoints are never served (no /api/auth/* route; VITE_AUTH_ENABLED is false).",
+    "until": "2027-03-19"
+  }
+]

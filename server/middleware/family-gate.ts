@@ -4,10 +4,12 @@
  * Auto-registered like grok-pwa.ts (vite.config.ts sets `serverDir: "./server"`); Nitro runs middleware in file-name
  * order, so this one ("family-…") runs before "grok-pwa.ts" and nothing reaches the app without passing it.
  *
- * Every response also gets `X-Robots-Tag: noindex, nofollow`, and a private page is never marked cacheable by a CDN.
+ * Every response also gets `X-Robots-Tag: noindex, nofollow` and the security headers (src/lib/security-headers.ts,
+ * each only where the route set none of its own), and a private page is never marked cacheable by a CDN.
  */
 import { readAccessConfig } from "../../src/lib/family/access.server";
 import { familyGate } from "../../src/lib/family/gate.server";
+import { applySecurityHeaders } from "../../src/lib/security-headers";
 
 interface GateEvent {
   req: Request;
@@ -19,6 +21,7 @@ const ROBOTS = "noindex, nofollow";
 function withHeaders(response: Response, gated: boolean): Response {
   const apply = (headers: Headers) => {
     headers.set("x-robots-tag", ROBOTS);
+    applySecurityHeaders(headers);
     if (gated) {
       const cc = headers.get("cache-control") ?? "";
       if (!cc || /public|s-maxage/i.test(cc)) headers.set("cache-control", "private, no-store");
@@ -48,6 +51,7 @@ export default async function familyGateMiddleware(event: GateEvent, next: () =>
   if ("response" in outcome) return withHeaders(outcome.response, false);
   // For a handler that returns a plain value rather than a Response, h3 merges these into what it builds.
   event.res?.headers?.set("x-robots-tag", ROBOTS);
+  if (event.res?.headers) applySecurityHeaders(event.res.headers);
   const result = await next();
   return result instanceof Response ? withHeaders(result, outcome.gated) : result;
 }

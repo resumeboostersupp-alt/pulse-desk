@@ -282,3 +282,9 @@ test("ux2: layout shift is summarised over the loads that measured it, worst fir
   assert.deepEqual(s.worst.map((w) => w.where), ["b@phone", "c@wide"]);
   assert.deepEqual(shiftSummary([]), { loads: 0, median: null, p95: null, over: 0, worst: [] });
 });
+
+test("judge: a break of the report-only security policy is listed to look at, never failed (enterprise1)", () => {
+  const j = judgeLoad({ ...clean, cspReports: ["[Report Only] Refused to connect to 'wss://x.example' because it violates connect-src"] });
+  assert.deepEqual(j.hard, []);
+  assert.deepEqual(j.soft.map((f) => f.kind), ["csp-report"]);
+});

@@ -363,6 +363,7 @@ export function judgeLoad(rec) {
   if (rec.errorBoundary) add(hard, "error-boundary", `the page showed "Something went wrong"${rec.errorBoundary === true ? "" : `: ${rec.errorBoundary}`}`);
   for (const e of rec.pageErrors ?? []) add(hard, "page-error", e);
   for (const e of rec.consoleErrors ?? []) add(hard, "console", e);
+  for (const e of rec.cspReports ?? []) add(soft, "csp-report", `the report-only security policy would block: ${e}`);
   // /api/health answers 503 by design whenever one of its own checks is red (collect.yml and the health alert read that),
   // and the header pill still reads its body: that is the health alert's to report, not a broken page (12-14: 144 of 144).
   const healthByDesign = (r) => r.status === 503 && /\/api\/health(\?|$)/.test(String(r.url).replace(/^https?:\/\/[^/]+/, ""));

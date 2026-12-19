@@ -54,6 +54,11 @@ async function laneNudge(request: Request, started: number, source: string): Pro
 
 async function nudge(request: Request) {
   const started = Date.now();
+  // enterprise1: an outside caller past 30 a minute from one address gets a 429 before any database read (the site's
+  // own pages and a caller sending the cron secret are never limited; a pinger calls every few minutes).
+  const { limitOutside } = await import("@/lib/api-http");
+  const limited = limitOutside(request, "/api/tick", started);
+  if (limited) return limited;
   if (!tickWindowOpen(new Date(started))) return Response.json({ ran: false, ok: null, waiting: "outside the tick window" });
   try {
     // A browser sends its own name; a timed pinger sends its service's.
