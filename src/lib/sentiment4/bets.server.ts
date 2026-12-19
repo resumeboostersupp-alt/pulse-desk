@@ -174,6 +174,17 @@ export async function pendingPairs(sql: Sql, now: number, limit: number = PENDIN
       }
     }
   }
+  // Nothing waiting is a finished run, not a missing one (ops1, 2026-12-19): the job sends nothing back then, so without
+  // this row sent_runs aged and the health check said "the hourly job has not stored scores" while every run had
+  // succeeded with no new story to score. One row per hour at most (the run id names the hour), pairs 0.
+  if (!waiting) {
+    const hour = new Date(Math.floor(now / 3_600_000) * 3_600_000).toISOString().slice(0, 13);
+    await sql.query(
+      `insert into sent_runs (run_id, at, model, pairs, scored, failed, note) values ($1, $2::timestamptz, $3, 0, 0, 0, $4)
+       on conflict (run_id) do update set at = excluded.at`,
+      [`idle-${hour}`, new Date(now).toISOString(), model, "nothing waiting: every counted story already has this model's stance"],
+    ).catch(() => undefined);
+  }
   return { model, modelId: MODEL_CONFIG.model, revision: MODEL_CONFIG.revision, claimVersion: CLAIM_VERSION, events: events.length, stamped, moods, marks, pairs, byCategory, waiting };
 }
 

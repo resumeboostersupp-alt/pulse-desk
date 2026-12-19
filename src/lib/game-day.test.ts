@@ -40,3 +40,18 @@ test("the server's test reads the same ticker day", () => {
   assert.match(s, /America\/New_York/);
   assert.match(s, /interval '2 days'/);
 });
+
+test("ops1: the played test runs in Postgres (PGlite) on real Kalshi keys, as the questions list runs it", async () => {
+  const { PGlite } = await import("@electric-sql/pglite");
+  const pg = new PGlite();
+  await pg.exec(`create table q (venue text, key text, closes_at timestamptz)`);
+  await pg.query(`insert into q values ('kalshi', 'e:KXNBAGAME-26NOV12LACSAS', '2026-11-15T00:00:00Z'), ('kalshi', 'e:KXNFLGAME-35DEC13BUFGB', '2035-12-14T00:00:00Z'), ('kalshi', 'e:KXFED-26DEC', '2026-12-20T00:00:00Z'), ('polymarket', 'p:nov-26', null)`);
+  const rows = (await pg.query<{ key: string; played: boolean }>(`select key, ${playedSql("venue", "key", "closes_at")} as played from q order by key`)).rows;
+  assert.deepEqual(rows.map((r) => [r.key, r.played]), [
+    ["e:KXFED-26DEC", false],
+    ["e:KXNBAGAME-26NOV12LACSAS", true],
+    ["e:KXNFLGAME-35DEC13BUFGB", false],
+    ["p:nov-26", false],
+  ]);
+  await pg.close();
+});
