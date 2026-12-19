@@ -1,6 +1,7 @@
 // value1: the Undervalued list's pure parts beyond the score (score.ts): the context figures beside each row (analysts'
 // target, insiders, senators, short interest, news mood), the sortable columns, the filters, the page's query and the
 // monthly forward record's rows. No server or network import.
+import { REASON_WORDS, isBuyCode } from "../signals/asset-signal.ts";
 import { nextSession } from "../nyse-calendar.ts";
 import { VALUE_ID, fifths, type ValueRow } from "./score.ts";
 
@@ -13,7 +14,18 @@ export type ValueContext = {
   short: { shares: number; previous: number | null; daysToCover: number | null; pctShares: number | null; settle: string } | null;
   mood: { media: number | null; last7: number; day: string } | null;
 };
-export type ValueListRow = ValueRow & { rank: number; fund: string | null; ctx: ValueContext; verdict: Verdict };
+/**
+ * The Signal card's own verdict for the session (signals1 stage 3, src/lib/signals/asset-signal.ts verdictOf), read
+ * from its stored code in kv signals1-today and worded by its own REASON_WORDS: shown beside the value verdict, never
+ * re-derived here. Null when the card's view for the session is not stored, or was stored before stage 3.
+ */
+export type SignalVerdict = { code: number; buy: boolean; word: "BUY" | "NOT A BUY"; reason: string };
+export function signalVerdictOf(code: number | null | undefined): SignalVerdict | null {
+  if (code == null || !Number.isFinite(code)) return null;
+  const buy = isBuyCode(code);
+  return { code, buy, word: buy ? "BUY" : "NOT A BUY", reason: buy ? (code === 2 ? "strong" : "weak") : (REASON_WORDS[code] ?? "") };
+}
+export type ValueListRow = ValueRow & { rank: number; fund: string | null; ctx: ValueContext; verdict: Verdict; signalVerdict?: SignalVerdict | null };
 
 // ------------------------------------------------------------------------------------------------ BUY or NOT A BUY
 
@@ -34,7 +46,7 @@ export function valueVerdict(r: Pick<ValueRow, "quality" | "signal" | "score">, 
   const top = rank <= topBand(n);
   if (r.quality.tier === "trap") return { buy: false, reason: "value trap risk", line: `Not a buy: value trap risk (${r.quality.why.join("; ")}).` };
   if (r.quality.tier === "unclear") return { buy: false, reason: "quality unclear", line: `Not a buy: quality not shown to pass (${r.quality.why.join("; ")}).` };
-  if (r.signal === "sell") return { buy: false, reason: "sell signal", line: "Not a buy: the indicator rule reads Sell signal." };
+  if (r.signal === "sell") return { buy: false, reason: "sell signal", line: `Not a buy: the Signal card reads ${REASON_WORDS[-1]}.` };
   if (!top) return { buy: false, reason: "not cheap enough", line: `Not a buy: ranked ${rank} of ${n}, outside the top fifth (top ${topBand(n)}).` };
   return { buy: true, reason: "buy", line: `Buy: ranked ${rank} of ${n} (top fifth), quality passes${r.signal === "buy" ? ", indicator rule reads Buy" : ", no sell signal"}. Value score ${r.score}.` };
 }

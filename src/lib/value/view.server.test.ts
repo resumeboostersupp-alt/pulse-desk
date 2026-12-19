@@ -47,7 +47,7 @@ test("the step builds the list, writes value_rows and the month's record once th
   await keep(sql, "sec-fundamentals:CCC", secCopy(10e6, 6));
   await keep(sql, "sec-fundamentals:DDD", secCopy(8e6, 6));
   await keep(sql, "sec-fundamentals:EEE", secCopy(6e6, 6));
-  await keep(sql, "signals1-today", { day: "2026-12-11", all: { AAA: ["buy", 0.5], DDD: ["sell", -0.3] } });
+  await keep(sql, "signals1-today", { day: "2026-12-11", all: { AAA: ["buy", 0.5, 2], DDD: ["sell", -0.3, -1] } });
   await sql`insert into insider_trades (accession, seq, symbol, filed, code, shares, price) values ('a1', 1, 'AAA', '2026-12-01', 'P', 1000, 20)`;
 
   const note = await collectValueView(sql, { now: NOW, listings });
@@ -59,6 +59,8 @@ test("the step builds the list, writes value_rows and the month's record once th
   assert.equal(page.rows[0].s, "AAA");
   assert.equal(page.rows[0].verdict.buy, true);
   assert.equal(page.rows[0].tilt, 5);
+  assert.equal(page.rows[0].signalVerdict?.word, "BUY");
+  assert.equal(page.rows.find((r) => r.s === "DDD")?.signalVerdict?.code, -1);
   assert.deepEqual(page.rows[0].ctx.insider, { buys: 1, sells: 0, bought: 20_000, sold: 0, last: "2026-12-01" });
   // the trap ranks last whatever its yields
   assert.equal(page.rows[4].s, "BBB");
