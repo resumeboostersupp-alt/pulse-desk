@@ -16,7 +16,7 @@ export const loadMarketBoard = createServerFn({ method: "POST" })
     try {
       const { getSql } = await import("@/lib/db");
       const { marketBoard } = await import("@/lib/bets-board.server");
-      return await marketBoard(await getSql(), { venue: String(data?.venue ?? ""), subject: String(data?.subject ?? ""), filter: String(data?.filter ?? ""), offset: Number(data?.offset ?? 0), q: String(data?.q ?? ""), within: Number(data?.within ?? 0), minDollars: Number(data?.minDollars ?? 0), sort: String(data?.sort ?? ""), bets: data?.bets === true });
+      return await marketBoard(await getSql(), { venue: String(data?.venue ?? ""), subject: String(data?.subject ?? ""), filter: String(data?.filter ?? ""), offset: Number(data?.offset ?? 0), q: String(data?.q ?? ""), within: Number(data?.within ?? 0), minDollars: Number(data?.minDollars ?? 0), sort: String(data?.sort ?? ""), bets: data?.bets === true, minEdge: Number(data?.minEdge ?? 0), trusted: data?.trusted === true });
     } catch (error) {
       return failedWith(error, "The market board");
     }
