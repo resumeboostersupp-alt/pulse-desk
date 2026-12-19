@@ -54,7 +54,7 @@ export async function loadMyDay(sql: Sql, who: { person: string | null; symbols?
 
   if (symbols.length) {
     try {
-      const closes = await sql<{ symbol: string; d: string[]; c: number[] }>`select symbol, array_agg(day::text order by day desc) as d, array_agg((close * adj_factor)::float8 order by day desc) as c from (select symbol, day, close, adj_factor, row_number() over (partition by symbol order by day desc) as n from closes_daily where symbol = any(${symbols as string[]}::text[]) and day > current_date - 14) t where n <= 2 group by symbol`;
+      const closes = await sql<{ symbol: string; d: string[]; c: number[] }>`select symbol, array_agg(day::text order by day desc) as d, array_agg((close * adj_factor)::float8 order by day desc) as c from (select symbol, day, close, adj_factor, row_number() over (partition by symbol order by day desc) as n from closes_daily where symbol = any(${symbols as string[]}::text[]) and day > ${today}::date - 14) t where n <= 2 group by symbol`; // by the view's own day, not the database's (ops1)
       for (const r of closes) {
         const s = bySymbol.get(r.symbol);
         if (!s || !r.d?.length) continue;

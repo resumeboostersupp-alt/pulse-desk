@@ -31,10 +31,14 @@ export async function takeQuota(sql: Sql, id: string, now: number = Date.now()):
   }
 }
 
-/** Keeps a provider's own report of its use (from its answer headers). Never throws. */
-export async function noteProviderQuota(sql: Sql, id: string, report: { used: number | null; limit?: number | null; remaining: number | null }): Promise<void> {
+/**
+ * Keeps a provider's own report of its use (from its answer headers). Never throws. `now`: the reader's clock, the one
+ * providerStops judges the report's month by (ops1 2026-12-19: the database's now() against a reader's injected time
+ * dropped the report whenever the two months differed).
+ */
+export async function noteProviderQuota(sql: Sql, id: string, report: { used: number | null; limit?: number | null; remaining: number | null }, now: number = Date.now()): Promise<void> {
   if (report.used == null && report.remaining == null) return;
-  await sql`insert into api_quota_provider (id, provider_used, provider_limit, provider_remaining, reported_at) values (${id}, ${report.used}, ${report.limit ?? QUOTA_RULES[id]?.providerLimit ?? null}, ${report.remaining}, now()) on conflict (id) do update set provider_used = excluded.provider_used, provider_limit = excluded.provider_limit, provider_remaining = excluded.provider_remaining, reported_at = excluded.reported_at`.catch(() => undefined);
+  await sql`insert into api_quota_provider (id, provider_used, provider_limit, provider_remaining, reported_at) values (${id}, ${report.used}, ${report.limit ?? QUOTA_RULES[id]?.providerLimit ?? null}, ${report.remaining}, ${new Date(now).toISOString()}::timestamptz) on conflict (id) do update set provider_used = excluded.provider_used, provider_limit = excluded.provider_limit, provider_remaining = excluded.provider_remaining, reported_at = excluded.reported_at`.catch(() => undefined);
 }
 
 /** Today's and this month's counts per source, for the health page. */
