@@ -60,6 +60,23 @@ async function kvPut(sql: Sql, key: string, value: unknown): Promise<void> {
 }
 
 /** A query that may fail on its own (a table not there yet) without stopping the check. */
+/**
+ * Estimates rows a grader closes on purpose, with no grading owed (green1, 2026-12-19; read from each grader):
+ *  - an earlier daily row of the same event, closed when its last row before the event is graded (c4-explode, c5-cal:
+ *    outcome {"ungraded": "superseded by a later row before the report|event"});
+ *  - an after-hours snapshot slot kept for the page only (after-hours-snap: outcome {"notGraded": ...});
+ *  - an NFL injury row that turned out not to be a case of the test (he played, not a new absence, team did not
+ *    play) or a quarterback row the test leaves out (nfl-injury-benefit: outcome {"kind": "not a case" | "qb"}).
+ * They used to count as "voided", which turned four healthy records red (39 of 39, 68 of 90, 122 of 215, 55 of 55).
+ */
+export const FORWARD_CLOSED_BY_DESIGN = `(coalesce(outcome->>'ungraded', '') like 'superseded%' or outcome ? 'notGraded' or coalesce(outcome->>'kind', '') in ('not a case', 'qb'))`;
+/**
+ * Rows graded with the result in the outcome, not in the hit column: an after-hours snapshot's per-stock rows
+ * (outcome.rows, non-empty) and an NFL injury case where the ranking and the depth chart agree (outcome.kind "case",
+ * nothing to score). These are gradings, not voids.
+ */
+export const FORWARD_GRADED_WITHOUT_HIT = `(case when jsonb_typeof(outcome->'rows') = 'array' then jsonb_array_length(outcome->'rows') > 0 else false end or coalesce(outcome->>'kind', '') = 'case')`;
+
 async function safe<T>(work: () => Promise<T>, fallback: T): Promise<T> {
   try {
     return await work();
@@ -118,15 +135,20 @@ export async function gatherFacts(sql: Sql, deps: Deps, now: Date = new Date()):
   const history = Array.isArray(challenge?.value?.history) ? challenge!.value.history : [];
   const challengeDay = history.map((h) => (typeof h?.day === "string" ? h.day : "")).sort().pop() || null;
 
-  // 3. Forward records. "Voided": graded in the last week with no hit, not counting rows written already graded.
+  // 3. Forward records. "Voided": graded in the last week with no hit, not counting rows written already graded, rows
+  // closed by design (FORWARD_CLOSED_BY_DESIGN: no grading was owed, so they are left out of both counts) or rows
+  // graded with their result kept in the outcome rather than the hit column (FORWARD_GRADED_WITHOUT_HIT).
+  const recent = `graded_at > now() - interval '7 days' and graded_at > made_at + interval '1 minute' and not coalesce(${FORWARD_CLOSED_BY_DESIGN}, false)`;
   const kinds = await safe(
-    () => sql<{ kind: string; age: number | null; overdue: number; voided7: number; graded7: number }>`
-      select kind,
+    () => sql.query<{ kind: string; age: number | null; overdue: number; voided7: number; graded7: number }>(
+      `select kind,
         extract(epoch from (now() - max(made_at))) / 3600 as age,
         count(*) filter (where graded_at is null and due_at < now() - interval '3 days')::int as overdue,
-        count(*) filter (where graded_at > now() - interval '7 days' and hit is null and graded_at > made_at + interval '1 minute')::int as voided7,
-        count(*) filter (where graded_at > now() - interval '7 days' and graded_at > made_at + interval '1 minute')::int as graded7
+        count(*) filter (where ${recent} and hit is null and not coalesce(${FORWARD_GRADED_WITHOUT_HIT}, false))::int as voided7,
+        count(*) filter (where ${recent})::int as graded7
       from estimates group by kind order by kind`,
+      [],
+    ),
     [],
   );
   const forward: KindFacts[] = kinds.map((k) => ({ kind: k.kind, newestAgeHours: numOr(k.age), overdue: Number(k.overdue) || 0, voided7: Number(k.voided7) || 0, graded7: Number(k.graded7) || 0 }));
