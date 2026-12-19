@@ -7046,6 +7046,84 @@
       "timing": "Written while the challenger run (Actions 50513598844) was in progress: its A1 job had finished, its A2 job had not; no result of either had been downloaded or read.",
       "testLedger": "Part of the two challenger entries (no ledger entry of its own).",
       "entered": "2026-12-19 by the learn1 builder, before reading any challenger result."
+    },
+    {
+      "id": "2026-12-19-learn2-a2-rerun-fixed-export",
+      "registered": "2026-12-19",
+      "registeredAt": "2026-12-19T23:20Z",
+      "family": "learn2-2026-12-19",
+      "rerunOf": "2026-12-19-learn1-wl-challenger-a2-history (its verdict stands as registered; this is a new test, not a re-score)",
+      "planItem": "learn2-brief.md, 'Added 2026-12-19 from dataaudit11': learn1's A2 was scored on a broken export (mixed split basis, other listings' prices inside series, foreign listings unmarked); rerun A2 as a NEW entry on the fixed export with foreign listings left out, reading newer daily rows from marketstack_eod too (O3).",
+      "claim": "Challenger A2 exactly as registered (inputs, settings, fundamentals coverage rule, model pass rule) on the fixed export passes its model pass rule at 5 or 20 sessions and, under criteria (1)-(3) of 2026-12-19-learn1-wl-promotion-rule with Holm across this entry's two arms, beats the champion on the same rows.",
+      "why": "The first A2 run read fake 90% falls at basis switches (NFLX 1,155 to 114), other listings' prices (WEX x33, AMX x40) and 91 foreign or class listings as US stocks (dataaudit11 O1). Its small before-cost edge (5 sessions +0.60%, t 2.21; 20 sessions +0.96%, t 2.10) may be partly those errors. Expected: the before-cost edge shrinks; after costs, still no pass.",
+      "data": "As A2 (the champion's cache and builder/models8-data in Actions; the deployed stores read once through /api/jobs?catalysts5=status|part and filings=export, store reads only), on the export as fixed by dataaudit11 M1-M3 (main 488830ba and later): one split basis (the traded close divided by later split factors), other listings' stretches dropped, foreign listings marked foreign: true. Every export series marked foreign is left out (not added, never replaces a cache series). The run STOPS with no result when the export is the old one: any symbol with a foreign exchange suffix (two to five letters after a dot, WORLD_SUFFIX) lacking foreign: true. O3 (newer marketstack_eod rows appended to each pack, body v 2) is used when the deployed export has it; the result records the export's body version, so the run says which it read.",
+      "procedure": "scripts/learn-wl-challenger.mjs run with LEARN_CHALLENGER=a2 and LEARN2_RERUN=1: identical to A2 except the foreign filter, the old-export stop and the register id. Same rows for the champion comparison.",
+      "passRule": "A2's model pass rule per horizon (spread after costs above 0 with t of 2 or more, AUC above 0.5, Brier below the base-rate Brier on the report period); promotion: criteria (1)-(3) of 2026-12-19-learn1-wl-promotion-rule, Holm at 0.05 across this entry's two (horizon) arms. A promoted model rates nothing until a live input path exists and its own forward entry is registered.",
+      "report": "Beside the first A2 run: the before-cost and after-cost spreads, AUC, the number of series replaced and added, and how many foreign series were left out.",
+      "costs": "As A2: 0.5% round trip, 1% under $5.",
+      "kill": "One run. A failure to fetch or an old export means no result, never a partial one.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-19-learn2-a2-rerun-fixed-export'.",
+      "entered": "2026-12-19 by the learn2 builder, before any run of this entry."
+    },
+    {
+      "id": "2026-12-19-learn2-wl-trade-less-history",
+      "registered": "2026-12-19",
+      "registeredAt": "2026-12-19T23:20Z",
+      "family": "learn2-2026-12-19",
+      "planItem": "learn2-brief.md stage 1 items 1-4 (owner 2026-12-19: \"We need to be as reliable as possible with our predictions\"; \"be thoughtful on each upgrade providing value\"): clean the data (US only, split errors, bad prints), turn the before-cost edge into an after-cost one by trading less (60 and 120 sessions, hysteresis, monthly rebalancing, cost-aware ranking), drop the market-condition inputs and keep A2's top permutation-importance inputs, the same reliability rules.",
+      "claim": "A model of A2's 16 inputs with positive selection-period permutation importance at 20 sessions, trained to predict beating SPY after each stock's own cost over 60 or 120 sessions, ranked by its predicted edge less that cost and held with a low-turnover rule, gives a BUY list that beats SPY after the costs of its actual trades, or a SELL list that trails SPY by more than those costs, in later untouched data.",
+      "why": "learn1's A2 had a small before-cost edge (20 sessions +0.96%, t 2.10) that costs erased: each 20-session tranche paid a full round trip while 44% of the top tenth turned over every week. Trading less keeps the part of the edge that persists. Expected: the 120-session hysteresis BUY arm is the likeliest to clear costs; a pass is far from certain, and the data cleaning may remove part of the gross edge.",
+      "data": {
+        "prices": "OFFLINE in GitHub Actions only: the champion's cache (builder/models6-data: cheap-stocks-yahoo-*.json, 3,899 of today's listings, 2021-12-02 to 2026-12-02; SPY from below-line-swing-yahoo-SPY.json) and the deployed export read once (/api/jobs?catalysts5=status|part, store reads only, raw parts deleted in the runner), fixed by dataaudit11 (the run stops on an old export, as 2026-12-19-learn2-a2-rerun-fixed-export), with newer marketstack_eod rows where the deployed export has them (recorded). builder/models8-data for the earnings calendar (earnDrift, earnAge). SURVIVORS ONLY (today's listings), as learn1.",
+        "usOnly": "Every export series marked foreign: true, and every symbol with a foreign exchange suffix, is left out. No foreign listing is used, so the unit/currency check of dataaudit11 O4 is not needed here.",
+        "screen": {
+          "S1 cross-source": "An export (Marketstack) series replaces the cache's (Yahoo) series of the same symbol only when it is longer AND, on the days both hold, the median of |Marketstack close / Yahoo close - 1| is at most 2% and at most 1% of those days differ by more than 10%; otherwise the Yahoo series is kept. A Marketstack series with no Yahoo series is added (no second source; S2 and S3 still apply).",
+          "S2 bad print": "Close i (not the first or last) is removed when |ln(c[i]/c[i-1])| >= ln(1.25) and the next close comes back: ln(c[i+1]/c[i]) has the opposite sign and |c[i+1]/c[i-1] - 1| <= 5%. One pass, in time order.",
+          "S3 split error": "A day i with max(r, 1/r) >= 1.6, r = c[i]/c[i-1] (after S2), with no stored split within 2 sessions (Yahoo: the chart file's events.splits; Marketstack: a split factor other than 1 in the export's sf), and r or 1/r within 5% of a whole number from 2 to 50: the series is cut there and only the longer side kept. Other days beyond 1.6x either way with no stored split are kept as real moves and counted.",
+          "reported": "Series and days dropped or cut by each rule, series kept from Yahoo by S1, foreign series left out; up to 20 symbol-days per rule (symbols and days only, no prices)."
+        },
+        "eligible": "As the champion: decision dates every 5th SPY session with 253 closes before them; close at least $1, median 20-session dollar volume at least $1M, no gap over 10 sessions in the window; at least 300 names a date (A2's minimum)."
+      },
+      "inputs": {
+        "kept": [
+          "mom12_1",
+          "beta120",
+          "riskMom",
+          "sma200gap",
+          "idio120",
+          "sma50gap",
+          "rsi14",
+          "vol60",
+          "mom6_1",
+          "rel63",
+          "earnDrift",
+          "indRel63",
+          "earnAge",
+          "hi52",
+          "lo52",
+          "max21"
+        ],
+        "rule": "The inputs with a positive rise in log loss in A2's selection-period permutation importance at 20 sessions (src/lib/learn/wl-challenger-results.ts, runs.a2, h=20), computed as A2 defines them, ranked within each date. Dropped: the market-condition inputs (rgSpy63, rgSpyVol20, rgCredit, rgRates) and every input at or below zero. Caveat reported: that importance was measured on the broken export; indRel63 uses today's industry label (not point in time)."
+      },
+      "cost": "Round trip for a stock on a date: the largest of 0.5%, 1% when the close is under $5, 1% when the median 20-session dollar volume is under $5M, 0.75% when it is under $20M (the spread proxy). Used in the label, in the ranking and in every trade the portfolios make.",
+      "label": "At h in {60, 120}: 1 when close[t+h]/close[t] - SPY[t+h]/SPY[t] - cost > 0 (closes on today's share basis; SPY's adjusted closes where the file has them).",
+      "model": "The champion's procedure unchanged (src/lib/learn/wl-model.ts WL and scripts/learn-wl-train.mjs horizon): logistic, boosted trees and rank models, refit every 13 decision dates (trees every 26) on dates whose label and an h-session embargo end before the refit date, the later 20% of them (purged) for isotonic calibration; the family (or the ensemble) chosen by log loss on the first half of the held-out dates (selection); the second half after a purge of h/5 dates is the report period, used for nothing but scoring.",
+      "edge": "Cost-aware ranking: one isotonic map per horizon from the chosen chance to the mean label-window excess over SPY (winsorized at the selection rows' 1st and 99th percentiles), fitted on the selection period only; BUY score = mapped excess - cost; SELL score = -(mapped excess) - cost.",
+      "arms": {
+        "list": "8 primary arms: h in {60, 120} x rule in {H, M} x side in {BUY, SELL}, all ranked by the cost-aware score, on the report period's decision dates only.",
+        "H": "Hysteresis, checked every decision date (5 sessions): enter every name in the top tenth by score not yet held; exit a held name when it is outside the top third by score on that date, or has no eligible row that date.",
+        "M": "Monthly: every 4th report decision date (20 sessions), hold exactly the top tenth by score.",
+        "period": "From one check to the next: each held name's close-to-close return (its last close at or before the later check when that day is missing), equal weights at the earlier check, less SPY's return over the same sessions; BUY earns that excess, SELL earns minus it.",
+        "trades": "Each entry and each exit pays half its round-trip cost at the weight it trades (1/N of the holdings after an entry, before an exit), including the first build. Drift back to equal weights is not charged (reported as a limit).",
+        "secondary": "Reported, never passing: the same 8 arms ranked by the chance alone; the champion's statistic (top minus bottom tenth per decision date after each leg's cost) at 60 and 120."
+      },
+      "test": "Per arm: the mean net period return, its Newey-West t (lag 12 for H, 3 for M), the annualized mean (x 252 / sessions per period), periods, turnover a year and names held. Per horizon: the report AUC, Brier and base-rate Brier.",
+      "passRule": "An arm passes when (1) its mean net period return is above 0 with t of 2.0 or more; (2) it has at least 150 periods (H) or 36 (M); (3) at its horizon the report AUC is above 0.5 and Brier below the base-rate Brier; (4) its one-sided p (normal) survives Holm at 0.05 across the 8 primary arms. Regime check on a passing arm: the mean net return in each cell (SPY's 63-session return up or down; SPY's 20-session volatility at or above 20% a year or below), at the period's start, with at least 80 (H) or 20 (M) periods; a cell with a mean below 0 is marked 'fails in', and the arm's ratings abstain to HOLD there, as shownRating.",
+      "ratings": "No rating changes from this history test alone. A passing arm rates a stock (BUY for a BUY arm, SELL for a SELL arm, everything else HOLD, no reliable call) only after a live path computes its inputs from the stores the daily rating job reads, with a test that the live and history inputs agree on stored days, and its own forward entry is registered before its first rating; it enters the BUY / NOT A BUY verdict only once that forward record passes, as the champion. Until then the champion and its HOLD stand.",
+      "power": "About 300 report decision dates (2020 to 2026 at 60 sessions; later at 120) on about 2,000 names each: about 300 H periods and 75 M periods.",
+      "kill": "One run per arm; no re-tune. A later change is a new entry.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-19-learn2-wl-trade-less-history'.",
+      "entered": "2026-12-19 by the learn2 builder, before any run of this entry or any data of it was read."
     }
   ]
 }
