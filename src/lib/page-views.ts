@@ -386,6 +386,7 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
       { key: "use", label: "Data use and quality", hint: "Each provider's terms and how its data is used; data quality checks; options data quality", words: "data use terms licence quality options" },
       { key: "list", label: "Every source", hint: "Every source by area, with a filter", words: "every source list filter", anchors: ["src-*"] },
       { key: "marketstack", label: "Marketstack", hint: "Every Marketstack endpoint: its last read, the rows stored and where each is shown", words: "marketstack endpoints eod intraday real-time splits dividends indexes bonds commodities funds currencies exchanges time zones", anchors: ["marketstack"] },
+      { key: "msx", label: "Marketstack explorer", hint: "Every stored Marketstack figure: search all tickers, each listing's whole history, exchanges, indexes, bonds, commodities, funds, coverage, CSV", words: "marketstack explorer tickers search history chart exchanges time zones currencies indexes bonds commodities etf holdings coverage csv download", anchors: ["ms-explorer"] },
       { key: "missing", label: "Not used yet", hint: "Free sources not used yet", words: "free sources not used missing" },
     ],
   },

@@ -18,6 +18,7 @@ import { FeedsLiveBlock } from "@/components/feeds-live";
 import { DataUseBlock } from "@/components/data-use";
 import { DataStatusBlock } from "@/components/data-status";
 import { MarketstackSourcesView } from "@/components/marketstack-views";
+import { MarketstackExplorer } from "@/components/ms-explorer";
 
 /**
  * The source watch's last stored verdict, whole: whether anything needs a person, the counts, every alarm, everything
@@ -147,6 +148,10 @@ export function SourcesPage() {
 
       <View k="marketstack" className="space-y-4" lazy>
       <MarketstackSourcesView />
+      </View>
+
+      <View k="msx" className="space-y-4" lazy>
+      <MarketstackExplorer />
       </View>
 
       <View k="use" className="space-y-4" lazy>

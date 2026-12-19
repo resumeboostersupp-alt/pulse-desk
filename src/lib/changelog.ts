@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-19",
+    title: "Marketstack explorer: every stored Marketstack figure, searchable, on one page",
+    changes: [
+      { kind: "feature", text: "Sources, Marketstack explorer: you can now find any of Marketstack's 179,758 tickers by symbol, name or exchange, filter by exchange, country, stock, fund or index, and whether a price or 15-year history is stored, and see each one's stored close with its day and when it is next priced." },
+      { kind: "feature", text: "You can now open any listing's whole stored history (chart with log scale and ranges, every session in a table), its intraday bars, as-of rows, dividends and splits, and every stored field; each stock page's Marketstack facts links to it." },
+      { kind: "data", text: "The explorer's chart and table use the cleaned series the stock charts use: stretches of another listing's prices inside one stored series (such as WEX near 5,000 for weeks) are left out, and a line under the chart names each one." },
+      { kind: "data", text: "Dividends and splits are shown there labelled with how often they disagreed with Yahoo (they are still kept off every other page)." },
+      { kind: "feature", text: "You can now see all stored exchanges with their ticker counts, the time zones and currencies, each index, bond and commodity with its whole stored series, every fund's holdings, and what is stored against what is not yet; any table or series downloads as CSV for the family (sign-in on)." },
+    ],
+  },
+  {
+    date: "2026-12-19",
     title: "A stock page's market value and P/E are right after a split; Marketstack's long charts drop another listing's prices",
     changes: [
       { kind: "fix", text: "Stock pages, company figures: you can now trust the market value, P/E, price to sales, price to book and free-cash-flow yield in the weeks after a split; they used the old share count and profit a share until the next report, so after a 2-for-1 the market value read half and the P/E half." },
