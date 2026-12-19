@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-19",
+    title: "Service levels on Data status; a deploy that breaks pages is undone by itself",
+    changes: [
+      { kind: "feature", text: "Data status, Service levels: you can now see, for the last 30 days, how well the site kept three promises (pages show content within 4 s, pages work without errors, the tabs' data is within its own cadence) and how much of each error budget is left; a budget spent or burning fast opens a GitHub issue." },
+      { kind: "fix", text: "Deploys: when a new build breaks pages the build before it drew (on Today, or on three pages or more, still broken on a second load), the site goes back to the previous build by itself once the Vercel token is set, and a GitHub issue says which pages and why." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "A figure that falls behind while its market is open now reaches you as a GitHub issue",
     changes: [
       { kind: "data", text: "You no longer have to spot a stale tab yourself: each source behind its usual refresh while its market is open is one Health item naming the tabs it feeds, and one GitHub issue once it is well behind (red), closed by itself when it catches up. The clock also starts the upkeep every quarter hour, so daily and weekly jobs GitHub drops are started again without waiting on GitHub's own schedule." },

@@ -5,7 +5,7 @@
 // Pure: tested in site-health.test.ts.
 
 export type HealthLevel = "green" | "amber" | "red";
-export type HealthGroup = "site" | "jobs" | "bets" | "quality" | "live-check" | "daily" | "sources" | "database";
+export type HealthGroup = "site" | "jobs" | "bets" | "quality" | "live-check" | "daily" | "sources" | "database" | "slo";
 export type HealthItem = { id: string; group: HealthGroup; level: HealthLevel; text: string; todo: string };
 
 /** An item amber this long is listed apart as a lasting backlog (it never fails the alert). */
@@ -31,6 +31,7 @@ const GROUP_TODO: Record<HealthGroup, string> = {
   daily: "A red item of the daily health check: the Daily health workflow's last run lists it with the rest; fix it, or, when it waits on an owner decision, acknowledge it in scripts/health-alert-ack.json with the reason and an expiry day.",
   sources: "An alarm of the source watch (Sources › Data status): a source refusing or not answering for a day, or a reader that stopped itself. When it waits on an owner decision, acknowledge it in scripts/health-alert-ack.json with the reason and an expiry day.",
   database: "A problem the Database health workflow found: its last run's log names the steps or tables.",
+  slo: "A service level is burning its 30-day error budget fast (src/lib/slo.ts): Sources › Data status shows which; the live check's recent runs (load, errors) or the tabs' freshness (fresh) say why.",
 };
 
 /** Groups whose items may be acknowledged (an owner decision pending). The site's own checks and the live check never. */
@@ -81,6 +82,11 @@ export function healthItems(body: unknown, httpStatus: number | null = null): He
   // The clock (rt2, rt-clock-health.ts): red when neither chain has reported for over an hour.
   const clock = obj(b.clock);
   if (clock) out.push({ id: "job:clock", group: "jobs", level: asLevel(clock.level) ?? "amber", text: text(clock.text), todo: "The Clock workflow (rt-clock.yml) keeps the collector and the half-hourly jobs on time: open it in GitHub Actions and run it by hand with no chain (it starts whichever chain is missing); if it is disabled, press Enable workflow. docs/OWNER-RUNBOOK.md, 'The clock'." });
+  // enterprise1: each service level that is amber or red (src/lib/slo.ts); never acknowledged.
+  for (const s of arr(obj(b.slo)?.slos)) {
+    const level = asLevel(s.level);
+    if (level === "amber" || level === "red") out.push({ id: `slo:${text(s.id)}`, group: "slo", level, text: text(s.text), todo: GROUP_TODO.slo });
+  }
   const live = obj(b.liveCheck);
   if (live) out.push({ id: "live-check", group: "live-check", level: asLevel(live.level) ?? "amber", text: text(live.text), todo: GROUP_TODO["live-check"] });
   // The last stored daily check's red items and the source watch's alarms (actionsgreen): the Daily health and Sources
