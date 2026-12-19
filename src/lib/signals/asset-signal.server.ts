@@ -10,7 +10,7 @@ import { closeSeries } from "../close-series.server.ts";
 import { toMs } from "../marketstack.ts";
 import { COMPOSITE_ID, untested, type ChipId, type DayBar, type FiringRule, type RuleRecord, type SignalLite } from "./asset-signal.ts";
 import { BOARD_MARKET_RULES, boardRuleRecord, chipRecord } from "./records.ts";
-import { ASSETS_KEY, type AssetsStore } from "./today.server.ts";
+import { ASSETS_KEY, spyBench, type AssetsStore } from "./today.server.ts";
 
 export type AssetSignalLoad = {
   /** Stored closes for a stock or fund (oldest first); null for other kinds or when none are stored. */
@@ -57,7 +57,8 @@ export async function assetSignalFor(sql: Sql, input: { kind: "equity" | "crypto
   const symbols = [id, id.replace(/-USDT?$/, ""), id.replace(/-/g, ".")];
   const [bars, bench, board, assets, context] = await Promise.all([
     input.kind === "equity" ? stockBars(sql, id, today) : Promise.resolve([] as DayBar[]),
-    closeSeries(sql, "SPY", minus(today, LOOKBACK_DAYS), today).then((xs) => xs.map((p) => ({ day: p.day, close: p.close }))).catch(() => [] as DayBar[]),
+    // tabs8: SPY from the first store that reaches back the strength part's 91 days (it is not in the long store until the scan keeps it).
+    closeSeries(sql, "SPY", minus(today, LOOKBACK_DAYS), today).then((xs) => spyBench(sql, xs.map((p) => ({ day: p.day, close: p.close })), today)).catch(() => [] as DayBar[]),
     readBoardLite(sql).catch(() => null),
     input.kind === "crypto" || input.kind === "futures"
       ? sql<{ value: unknown }>`select value from kv where key = ${ASSETS_KEY}`.then(([r]) => (r ? ((typeof r.value === "string" ? JSON.parse(r.value) : r.value) as AssetsStore) : null)).catch(() => null)

@@ -2,7 +2,7 @@
 // Signal reading, from the store only. No outside host is asked.
 //
 // Reads: every scanned stock's stored closes over the last 430 days (the union of screen_days and closes_daily the Swing
-// ranking reads, closes-daily.server.ts loadUnion); SPY's closes from the same union (else closes_daily); the last 21
+// ranking reads, closes-daily.server.ts loadUnion); SPY's closes from the first store that reaches back 91 days (spyBench); the last 21
 // stored daily volumes from marketstack_eod for the stocks near their 52-week high (the only rule part that reads
 // volume); Today's board (kv "board-today") for the tested rules that fired; kv "signals1-assets" for coins and futures
 // (written by the breakout collector from charts it already reads).
@@ -11,12 +11,14 @@
 // "stocks", slot = the session; on conflict nothing is rewritten). Not graded here: the grader is its own job.
 import type { Sql } from "../db.ts";
 import { toMs } from "../marketstack.ts";
-import { COMPOSITE_ID, RULE, INDICATOR_RULE_NAME, cardReading, verdictOf, verdictRank, type VerdictCode, factsOf, recordPasses, indicatorRule, type DayBar, type Reading, type SignalLite } from "./asset-signal.ts";
+import { COMPOSITE_ID, RULE, INDICATOR_RULE_NAME, cardReading, verdictOf, verdictRank, type VerdictCode, factsOf, recordPasses, indicatorRule, returnOver, type DayBar, type Reading, type SignalLite } from "./asset-signal.ts";
 import { BOARD_MARKET_RULES, boardRuleRecord } from "./records.ts";
 
 export const TODAY_KEY = "signals1-today";
 export const ASSETS_KEY = "signals1-assets";
 export const DAY_KIND = "signals1-day";
+/** The view's version: a view stored by an older one is worked out again for the same session (2: SPY from spyBench). */
+export const VIEW_V = 2;
 /** How many of the strongest of each reading the view keeps in full (with names and the rule's words). */
 const TOP = 60;
 
@@ -27,6 +29,8 @@ type Opts = { now?: Date; markets?: readonly Market[]; force?: boolean };
 export type AssetsStore = { day: string; at: string; rows: SignalLite[] };
 
 export type TodayView = {
+  /** VIEW_V when written; absent in views stored before it (read as 1). */
+  v?: number;
   day: string;
   at: string;
   source: string;
@@ -69,6 +73,37 @@ async function volumesFor(sql: Sql, symbols: readonly string[], day: string): Pr
 
 const barsOf = (s: { d: string[]; c: number[] }, vol?: Map<string, number>): DayBar[] => s.d.map((d, i) => ({ day: d, close: s.c[i], volume: vol?.get(d) ?? null }));
 
+/**
+ * SPY's closes for the 3-month strength part of the rule: the first store whose closes reach back the rule's 91 days
+ * from `day`. tabs8 (2026-12-19): SPY is not a universe stock, so the union held only a few weeks of it (or none) and
+ * the old fallback ran only when it held none; the strength part was then missing for every stock and the rule read
+ * none of them (18 of 2,478 read on 2026-12-18, each a board rule's firing). In order: the union, the long store
+ * (closes_daily, which the scan now keeps SPY in), Marketstack's daily store, the breakout reader's stored SPY chart.
+ */
+export async function spyBench(sql: Sql, fromUnion: readonly DayBar[], day: string): Promise<DayBar[]> {
+  const reaches = (bars: readonly DayBar[]) => bars.length > 0 && returnOver(bars, day, RULE.strengthDays) != null;
+  if (reaches(fromUnion)) return [...fromUnion];
+  const from = new Date(Date.parse(`${day}T00:00:00Z`) - 430 * 86_400_000).toISOString().slice(0, 10);
+  const tries: Array<() => Promise<DayBar[]>> = [
+    async () => {
+      const { closeSeries } = await import("../close-series.server.ts");
+      return (await closeSeries(sql, "SPY", from, day)).map((p) => ({ day: p.day, close: p.close }));
+    },
+    async () =>
+      (await sql<{ day: string; c: number }>`select day::text as day, coalesce(adj_close, close) as c from marketstack_eod where symbol = 'SPY' and day <= ${day}::date and day > ${from}::date order by day`).map((r) => ({ day: String(r.day).slice(0, 10), close: Number(r.c) })),
+    async () => {
+      const [row] = await sql<{ value: unknown }>`select value from kv where key = 'bb-assets'`;
+      const tail = row ? asJson<{ spy?: { d: string[]; c: number[] } | null }>(row.value).spy : null;
+      return tail ? tail.d.map((d, i) => ({ day: String(d).slice(0, 10), close: Number(tail.c[i]) })).filter((b) => b.day <= day) : [];
+    },
+  ];
+  for (const t of tries) {
+    const bars = await t().catch(() => [] as DayBar[]);
+    if (reaches(bars)) return bars;
+  }
+  return [...fromUnion];
+}
+
 export async function collectSignalsToday(sql: Sql, opts: Opts = {}): Promise<string> {
   const now = opts.now ?? new Date();
   const [meta] = await sql<{ day: string | null }>`select max(day)::text as day from screen_days`;
@@ -81,18 +116,13 @@ export async function collectSignalsToday(sql: Sql, opts: Opts = {}): Promise<st
   const { readBoardLite } = await import("./strip.server.ts");
   const board = await readBoardLite(sql).catch(() => null);
   const boardDate = (x: string | null | undefined) => (x ? x.slice(0, 10) : null);
-  if (had?.day === day && boardDate(had.boardAt) === boardDate(board?.at) && !opts.force) return `signals today done for ${day}`;
+  if (had?.day === day && (had.v ?? 1) >= VIEW_V && boardDate(had.boardAt) === boardDate(board?.at) && !opts.force) return `signals today done for ${day}`;
   const markets = opts.markets ?? (await import("../universe-data.ts")).universe.markets;
   const [have] = await sql<{ n: number }>`select count(*)::int as n from screen_days where day = ${day}::date`;
   if (Number(have?.n ?? 0) < markets.length * 0.6) return `signals today waits for the scan of ${day} (${have?.n ?? 0} of ${markets.length} stored)`;
   const { loadUnion } = await import("../closes-daily.server.ts");
   const union = await loadUnion(sql, day);
-  let spy: DayBar[] = union.series.get("SPY") ? barsOf(union.series.get("SPY")!) : [];
-  if (!spy.length) {
-    const { closeSeries } = await import("../close-series.server.ts");
-    const from = new Date(Date.parse(`${day}T00:00:00Z`) - 430 * 86_400_000).toISOString().slice(0, 10);
-    spy = (await closeSeries(sql, "SPY", from, day).catch(() => [])).map((p) => ({ day: p.day, close: p.close }));
-  }
+  const spy = await spyBench(sql, union.series.get("SPY") ? barsOf(union.series.get("SPY")!) : [], day);
   // Tested board rules that fired today (each a buy-side list), by symbol.
   const firedBy = new Map<string, string[]>();
   for (const sig of board?.signals ?? []) {
@@ -134,6 +164,7 @@ export async function collectSignalsToday(sql: Sql, opts: Opts = {}): Promise<st
   const strongest = (r: Reading) => full.filter((x) => x.r === r).sort((a, b) => (all[b.s]?.[1] ?? 0) - (all[a.s]?.[1] ?? 0) || a.s.localeCompare(b.s)).slice(0, TOP);
   const [assetsRow] = await sql<{ value: unknown }>`select value from kv where key = ${ASSETS_KEY}`;
   const view: TodayView = {
+    v: VIEW_V,
     day,
     at: now.toISOString(),
     source: "the site's stored daily closes",

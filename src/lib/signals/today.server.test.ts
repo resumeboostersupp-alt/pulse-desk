@@ -32,7 +32,7 @@ const path = (n: number, f: (i: number) => number): number[] => {
   return c;
 };
 
-async function seed(sql: Db) {
+async function seed(sql: Db, opts: { spy?: "long" | "short-scan" } = {}) {
   const days = sessions(D, N);
   const plan: Record<string, number[]> = {
     UPCO: path(N, (i) => (i % 2 ? -0.009 : 0.012) + (i > N - 10 ? 0.004 : 0)),
@@ -45,6 +45,7 @@ async function seed(sql: Db) {
   const scan: Array<{ symbol: string; day: string; close: number }> = [];
   for (const [s, c] of Object.entries(plan)) days.forEach((day, i) => {
     if (s === "SHORT" && i < N - 100) return; // only 100 closes: not read by the rule
+    if (s === "SPY" && opts.spy === "short-scan" && i < N - 20) return; // SPY not in the long store: the scan's 20 days only
     (i < N - 20 ? long : scan).push({ symbol: s, day, close: c[i] });
   });
   await sql`insert into closes_daily (symbol, day, close, adj_factor) select symbol, day::date, close, 1 from jsonb_to_recordset(${JSON.stringify(long)}::jsonb) as t(symbol text, day text, close float8)`;
@@ -119,4 +120,37 @@ test("the card's store read: a stock's stored closes and SPY, the board rule tha
   assert.equal(btc.stored?.r, "watch");
   const v = await readSignalsToday(sql);
   assert.equal(v, null, "no view before the step runs");
+});
+
+// tabs8 (2026-12-19): SPY is not a universe stock, so the long store held none of it and the union only the scan's few
+// weeks; the strength part was missing for every stock and the step read 18 of 2,478 (only board firings). The step
+// now takes SPY from the first store that reaches back the rule's 91 days (here the breakout reader's stored chart).
+test("signals today: SPY short in the union is taken from a store that reaches back 91 days, so every stock is read", async () => {
+  const sql = await migratedDb();
+  await seed(sql, { spy: "short-scan" });
+  const days = sessions(D, N);
+  const spyC = path(N, (i) => (i % 2 ? -0.005 : 0.0055));
+  await sql`insert into kv (key, value, at) values ('bb-assets', ${JSON.stringify({ day: D, spy: { d: days.slice(-300), c: spyC.slice(-300) } })}::jsonb, now())`;
+  const note = await collectSignalsToday(sql, { markets, now: new Date(`${D}T23:00:00Z`) });
+  assert.match(note, /3 of 5 stocks read \(1 buy, 0 watch, 0 no signal, 2 sell/, note); // SPY itself: 20 closes, not read
+  const v = (await readSignalsToday(sql))!;
+  assert.equal(v.all.UPCO[0], "buy");
+  assert.equal(v.all.FLAT[0], "sell", "a slow fall that trails SPY");
+  assert.equal(v.v, 2);
+  // A view an older version stored for the same session is worked out again; this one is done.
+  await sql`update kv set value = value - 'v' where key = ${TODAY_KEY}`;
+  assert.doesNotMatch(await collectSignalsToday(sql, { markets }), /done for/);
+  assert.match(await collectSignalsToday(sql, { markets }), /done for 2026-12-15/);
+});
+
+test("spyBench: the union's SPY when it reaches back 91 days; otherwise the next store; the union's own when none does", async () => {
+  const { spyBench } = await import("./today.server.ts");
+  const sql = await migratedDb();
+  const days = sessions(D, 120);
+  const long = days.map((day, i) => ({ day, close: 100 + i }));
+  assert.equal((await spyBench(sql, long, D)).length, 120, "a union series that reaches back is kept");
+  const short = long.slice(-20);
+  assert.equal((await spyBench(sql, short, D)).length, 20, "no store reaches back: the union's own");
+  await sql`insert into closes_daily (symbol, day, close, adj_factor) select 'SPY', day::date, close, 1 from jsonb_to_recordset(${JSON.stringify(long)}::jsonb) as t(day text, close float8)`;
+  assert.equal((await spyBench(sql, short, D)).length, 120, "the long store's SPY");
 });

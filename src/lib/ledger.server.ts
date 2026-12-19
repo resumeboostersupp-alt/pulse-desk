@@ -332,6 +332,9 @@ async function recentBars(symbols: string[], until = Infinity, onAnswer?: (json:
   return out;
 }
 
+/** The benchmark the scan also keeps in the long store (closes_daily), though it is not a universe stock. */
+export const BENCH_SYMBOL = "SPY";
+
 /**
  * Once a day, after the US close: every market in the universe, measured and flagged.
  *
@@ -361,11 +364,16 @@ async function collectScreen(sql: Sql, force: boolean, until = Infinity): Promis
   // Two years of daily closes in the same requests that used to ask for six months (closesfill, 2026-12-08): the
   // measures below read only the 63 closes before each day, so they are unchanged; the whole answer is kept in
   // closes_daily at the end (closes-daily.server.ts), which is what the swing steps' year-long rules read.
-  const bars = await recentBars(universe.markets.map((m) => m.s), until, (json) => collectQuotes(quotes, json, want), "2y");
+  // tabs8: SPY rides along in the same requests for the long store only (never a scan row): the signals' 3-month
+  // strength against SPY, the signals grader and the asset cards read SPY's closes from closes_daily, and SPY is not
+  // in the universe file, so without this every stock's indicator reading was empty (2026-12-18: 18 of 2,478 read).
+  const symbols = universe.markets.map((m) => m.s);
+  const bars = await recentBars(symbols.includes(BENCH_SYMBOL) ? symbols : [...symbols, BENCH_SYMBOL], until, (json) => collectQuotes(quotes, json, want), "2y");
   await noteDayQuotes(sql, want, quotes).catch(() => undefined);
   const rows: unknown[][] = [];
   const backfill: unknown[][] = [];
   for (const [symbol, { closes, days }] of bars) {
+    if (symbol === BENCH_SYMBOL && !universe.markets.some((m) => m.s === BENCH_SYMBOL)) continue; // long store only
     let end = days.length - 1;
     while (end >= 0 && days[end] > want) end--;
     for (let k = Math.max(0, end - 9); k <= end; k++) {
