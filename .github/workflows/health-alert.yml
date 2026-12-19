@@ -9,8 +9,11 @@ name: Health alert
 # the failed run. The run's summary names each item in plain words and what to do. An item waiting on an owner decision
 # (a source that refused the site, a key not set) can be acknowledged in scripts/health-alert-ack.json (an id, a reason,
 # an expiry day); the site's own yes-or-no checks, an unreachable site and the live check are never acknowledged.
-# When each item first went amber or red is carried between runs in the Actions cache. No secret is used; no issue is
-# opened (the repository is public); no outside service.
+# When each item first went amber or red is carried between runs in the Actions cache. No secret is used; no outside
+# service. ops1 (owner 2026-12-19, alerts must reach the owner with no Claude session): each red key also keeps ONE
+# GitHub issue, opened and assigned to the repository owner (GitHub emails them), updated while red, closed by itself
+# after 6 hours not red, reopened (never duplicated) if it comes back (scripts/health-issues-lib.mjs). The issue holds
+# only the item's plain words, as the run summary does; nothing private.
 on:
   schedule:
     - cron: "50 */2 * * *"
@@ -22,6 +25,7 @@ concurrency:
 
 permissions:
   contents: read
+  issues: write
 
 jobs:
   check:
@@ -49,6 +53,12 @@ jobs:
           path: db-verdict.json
           key: db-verdict-${{ github.run_id }}
           restore-keys: db-verdict-
+      - name: Bring back the Actions upkeep's stall list
+        uses: actions/cache/restore@v6
+        with:
+          path: upkeep-stalls.json
+          key: upkeep-stalls-${{ github.run_id }}
+          restore-keys: upkeep-stalls-
       - name: Read the site's health check
         id: read
         run: |
@@ -56,7 +66,13 @@ jobs:
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "HTTP $code"
       - name: Judge it
-        run: node --experimental-strip-types scripts/health-alert.mjs health.json "${{ steps.read.outputs.code }}" health-alert-state.json db-verdict.json
+        run: node --experimental-strip-types scripts/health-alert.mjs health.json "${{ steps.read.outputs.code }}" health-alert-state.json db-verdict.json upkeep-stalls.json
+      - name: Keep one issue per red item
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/health-issues.mjs health-alert-failing.json
       - name: Keep when each item went amber or red
         if: always()
         uses: actions/cache/save@v6

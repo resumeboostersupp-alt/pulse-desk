@@ -44,3 +44,10 @@ jobs:
           UPKEEP_DISPATCH: "1"
           UPKEEP_SELF_RUN: ${{ github.run_id }}
         run: node scripts/actions-upkeep.mjs
+      # ops1: the stalled workflows, for the Health alert (one GitHub issue per stalled job).
+      - name: Keep the stall list for the Health alert
+        if: always() && hashFiles('upkeep-stalls.json') != ''
+        uses: actions/cache/save@v6
+        with:
+          path: upkeep-stalls.json
+          key: upkeep-stalls-${{ github.run_id }}
