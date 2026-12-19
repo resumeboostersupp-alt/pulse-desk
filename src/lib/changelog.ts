@@ -9,6 +9,19 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-19",
+    title: "Every stock gets its BUY / NOT A BUY again, Today's own figures stop waiting for the price board, and a strip of what you viewed and starred",
+    changes: [
+      { kind: "fix", text: "Dividends: Highest yield now leads with real yields; a yield flagged \"check the figure\" (such as 1,571,267%) is listed last, still flagged, whenever you sort by a yield." },
+      { kind: "fix", text: "Side column: each page is listed once. Today, What to buy and bet on and My desk showed twice (under Start here and again just below); Today's board now sits under Start here with them." },
+      { kind: "fix", text: "Stocks, Today and every list's Signal column: you can now see BUY or NOT A BUY for about 2,400 stocks instead of 18. The rule's 3-month strength against SPY had no SPY closes to read (SPY is not one of the scanned stocks), so on 2026-12-18 the rule read 18 of 2,478 stocks, all of them board-rule firings; SPY's closes now come from the first store that reaches back far enough, and the daily scan keeps two years of them." },
+      { kind: "fix", text: "Futures: you can now see BUY or NOT A BUY on the micro and mini contracts (Micro S&P, Micro Nasdaq, Micro gold, E-mini crude and others), which settle at the same price as their full-size contract and so carry its reading, said in the cell's note; they showed a dash before." },
+      { kind: "fix", text: "What people are saying (every asset tab): the Change column and its sort are left out until the daily record is five sessions old (it began 2026-12-14), instead of a dash in every row." },
+      { kind: "feature", text: "Today and every list of markets: you can now get back to the markets you opened or starred in one tap, from a strip showing each one's move today and its BUY / NOT A BUY." },
+      { kind: "fix", text: "Today: Start here and Since the close no longer wait for the whole price board before reading their own figures (the funds rule, SPY's chart); they start together (they took 7-8 s on 2026-12-19 while Today's other views took 2-4 s)." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "House roll-call votes on bill questions",
     changes: [
       { kind: "data", text: "Bets: a question on whether the House passes a numbered bill (\"Will the House pass H.R. 1234 ...\") now shows the House's own recorded votes on that bill (result, tally, day, and whether any was a passage vote), from the Clerk of the House, beside the Senate's votes, so you can see where a bill really stands before you judge the price. Context, not a chance; voice votes leave no record." },
@@ -75,7 +88,6 @@ export const CHANGELOG: Release[] = [
     title: "Today no longer waits behind the site's scheduled jobs",
     changes: [
       { kind: "fix", text: "Today: you can open Start here or Since the close at any minute of the hour and get its readings: the scheduled collectors now run on their own servers, so a job running for minutes no longer holds up the store reads behind the page (the 2026-12-19 18:27 UTC live check found both views still reading after 15 s while the collector and Marketstack jobs ran)." },
-      { kind: "fix", text: "Today: Start here and Since the close no longer wait for the whole price board before reading their own figures (the funds rule, SPY's chart); they start together (they took 7-8 s on 2026-12-19 while Today's other views took 2-4 s)." },
     ],
   },
   {
