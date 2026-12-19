@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-19",
+    title: "Outside sources' marks, VoteHub polls and the site's own health check work again",
+    changes: [
+      { kind: "fix", text: "Bets: you can trust the outside-source track record again: no outside mark had been written for six days, because a date read from Kalshi tickers failed on every run; marks are written again from the next collector run." },
+      { kind: "data", text: "Politics: the VoteHub poll averages update again; VoteHub moved its poll list to a new address on 18 December and the old one only answered \"relocated\"." },
+      { kind: "fix", text: "Data status: four forward records (after-hours snapshots, catalyst explosions, the catalyst calendar, NFL injuries) no longer read red for \"voids\" that were their graders' own planned closures, and the stale-quarter count now checks the quarter the pages actually show (from SEC filings), so a red or amber line there now means a real problem." },
+    ],
+  },
+  {
+    date: "2026-12-19",
     title: "Marketstack's 1-minute prices for the stocks you watch, with the bar's own time",
     changes: [
       { kind: "data", text: "Your starred stocks, every BUY row and the stocks Today's board names now get Marketstack's 1-minute price every half hour while the market is open, so a stock's Marketstack line is at most one pass old instead of waiting for you to open the page." },
