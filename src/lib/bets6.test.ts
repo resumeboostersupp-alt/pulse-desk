@@ -109,3 +109,65 @@ test("wonOf: a single side won when result + cost is its dollar; a pair when bot
   assert.equal(wonOf({ kind: "cross", result: -0.97, cost: 0.47, other_cost: 0.5 }), false);
   assert.equal(wonOf({ kind: "fair", result: null, cost: 0.3 }), null);
 });
+
+// ------------------------------------------------------------------ items 3 and 4: depth behind a BUY, the quote's time
+
+const NOW = Date.parse("2026-12-19T18:00:00Z");
+const ago = (min: number) => new Date(NOW - min * 60000).toISOString();
+const mkt = (over: Record<string, unknown> = {}) => ({ venue: "kalshi", id: "K-1", event: "Highest temperature in Chicago today?", category: "Climate and Weather", price: 0.2, bid: 0.19, ask: 0.21, bidSize: 2000, askSize: 2000, feeRate: 0.07, closesAt: new Date(NOW + 3 * 86400000).toISOString(), seenAt: ago(10), volumeDay: 5000, ...over });
+type Cell = import("./bet-value.ts").RecordCell;
+const cell = (over: Partial<Cell> = {}): Cell => ({ venue: "kalshi", subject: "Weather", band: 1, n: 400, questions: 150, won: 0.34, wonLo: 0.3, wonHi: 0.38, price: 0.18, paid: 0.2, result: 0.14, resultLo: 0.05, resultHi: 0.2, verdict: "beat", from: "2026-12-09", to: "2026-12-13", ...over });
+
+test("fillFor: contracts and dollars at the price a BUY pays, and whether $25 fits there", async () => {
+  const { fillFor } = await import("./bets6.ts");
+  const yes = fillFor(mkt(), "yes")!;
+  assert.equal(yes.price, 0.21);
+  assert.equal(yes.contracts, 2000);
+  assert.equal(yes.fills, true);
+  assert.equal(yes.wants, 120);
+  assert.equal(yes.words, "2,000 contracts ($420) at 21¢: $25 fills at the price, no slippage");
+  // No is bought at one less the bid, from the contracts at the bid.
+  const no = fillFor(mkt({ bidSize: 50 }), "no")!;
+  assert.ok(Math.abs(no.price - 0.81) < 1e-9);
+  assert.equal(no.contracts, 50);
+  assert.equal(no.fills, true);
+  const thin = fillFor(mkt({ askSize: 60 }), "yes")!;
+  assert.equal(thin.fills, false);
+  assert.equal(thin.words, "only 60 contracts ($13) at 21¢: $25 (120 contracts) would not fill at the price");
+  // No size listed: unknown, never called short.
+  const unknown = fillFor(mkt({ askSize: null }), "yes")!;
+  assert.equal(unknown.fills, null);
+  assert.match(unknown.words, /not listed/);
+  assert.equal(fillFor(mkt({ ask: null }), "yes"), null);
+});
+
+test("shownVerdict: a BUY that cannot fill $25 shows NO BET with the depth; the registered verdict is kept beside it", async () => {
+  const { verdictFor } = await import("./bet-verdict.ts");
+  const { shownVerdict } = await import("./bets6.ts");
+  const m = mkt({ askSize: 60 });
+  const raw = verdictFor(m, { cells: [cell()] }, NOW);
+  assert.equal(raw.call, "BUY YES"); // $12.60 resting clears the registered $10 floor
+  const shown = shownVerdict(raw, m, NOW);
+  assert.equal(shown.call, "NO BET");
+  assert.equal(shown.wasCall, "BUY YES");
+  assert.match(shown.reason, /^only 60 contracts \(\$13\) at 21¢: \$25 \(120 contracts\) would not fill at the price: not acted on$/);
+  assert.equal(shown.kind, null);
+  assert.equal(shown.edges.length, raw.edges.length);
+  // Deep enough: the BUY stands with its depth and both times.
+  const ok = shownVerdict(verdictFor(mkt(), { cells: [cell()] }, NOW), mkt(), NOW);
+  assert.equal(ok.call, "BUY YES");
+  assert.equal(ok.fill?.fills, true);
+  assert.equal(ok.quoteAt, ago(10));
+  assert.equal(ok.at, new Date(NOW).toISOString());
+  // NO BET passes through with its times.
+  const none = shownVerdict(verdictFor(mkt(), { cells: [] }, NOW), mkt(), NOW);
+  assert.equal(none.call, "NO BET");
+  assert.equal(none.fill, undefined);
+});
+
+test("minutesPastCadence: zero within the half-hour re-read, minutes past it after", async () => {
+  const { minutesPastCadence } = await import("./bets6.ts");
+  assert.equal(minutesPastCadence(ago(10), NOW), 0);
+  assert.ok(Math.abs((minutesPastCadence(ago(38), NOW) as number) - 8) < 1e-9);
+  assert.equal(minutesPastCadence(null, NOW), null);
+});

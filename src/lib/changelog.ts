@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-19",
+    title: "Kalshi and Polymarket: each kind of BUY shows how often it has won against its prices, BUYs that cannot fill $25 drop to NO BET, and closed bets are graded every half hour",
+    changes: [
+      { kind: "feature", text: "Kalshi and Polymarket boards and every BUY: you can now see how each kind of BUY (cross-exchange gap, history at this price, outside fair value) has done on that exchange so far: how many were graded, how often they won against what their prices implied, and the mean after fees; a kind that wins less often than its prices said, by a clear margin, says \"worse than its prices implied so far\"." },
+      { kind: "feature", text: "Every BUY says what rests at its price (contracts and dollars) and whether a $25 order fills there; a BUY that cannot fill $25 at the price now reads NO BET with that reason, because the rest of the order would pay a worse price than the edge assumed." },
+      { kind: "feature", text: "Every BUY shows when its quote was read; past the list's half-hour re-read the line turns amber and the BUY badge turns grey, so a page left open never shows a confident BUY on an old price." },
+      { kind: "fix", text: "Closed Kalshi and Polymarket bets are graded at every start of the grading job (it now waits for the database's write window instead of giving up): it had graded in 8 of 53 runs since 12-14, so up to 311 closed Kalshi bets, the oldest 17 days, waited for a result. The BUY verdict record is written the same way (5 of 38 runs before)." },
+    ],
+  },
+  {
+    date: "2026-12-19",
     title: "The stock ratings were retested on cleaned prices and with far fewer trades: still no call clears costs, so they stay HOLD",
     changes: [
       { kind: "model", text: "You can now trust that HOLD, no reliable call is not a cost of trading too often: the winners and losers model was retested on cleaned US prices (60 foreign listings left out, 1,676 bad prints removed, a second source checked), predicting 60 and 120 sessions ahead, ranked by its expected edge less each stock's own cost and held with low-turnover rules. None of the 8 registered lists beat its costs after counting the number of lists tried; the strongest was the monthly SELL list at 120 sessions (it trailed SPY by 9.7% a year after costs, t 2.1, 54 months), short of the bar. Sources › Research lists all eight." },
