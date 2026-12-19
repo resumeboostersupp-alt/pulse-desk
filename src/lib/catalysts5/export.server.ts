@@ -10,6 +10,7 @@ import { reactionSession } from "../history/digest.ts";
 import { insiderEventSession } from "./event-session.ts";
 import { FOMC_MEETINGS } from "../outside/release-calendar.ts";
 import { filingTypes, type EventType } from "./study.ts";
+import { WORLD_SUFFIX, cleanAdjusted } from "../marketstack.ts";
 
 /** Bar-days per part: keeps a gzipped part well under the platform's response limit. */
 export const PART_BAR_DAYS = 300_000;
@@ -75,6 +76,27 @@ export async function exportStatus(sql: Sql): Promise<ExportStatus> {
 
 type Series = { d: number[]; c: number[]; v: Array<number | null> | null; sf: number[] | null };
 
+/**
+ * One stored Marketstack pack as the export's series: every close on today's share basis (the traded close divided by
+ * the later split factors, as closes_daily and the charts), with another listing's stretches left out (cleanAdjusted).
+ * dataaudit11 M1: the export took adj_close where the row had one and the traded close where it did not; the store has
+ * adj_close only on later rows, so a series switched basis mid-way (NFLX 1,155 to 114 on 2025-05-08, AVGO 1,706 to 170
+ * on 2024-07-12, 139 such switches on the 2026-12-19 store) and the study read a 90% fall that never happened.
+ * Volume is scaled by the same factor (shares on today's basis).
+ */
+export function msSeries(p: { d: string[]; c: number[]; vol: Array<number | null>; sf: number[] }): Series {
+  const raw = p.d.map((day, i) => ({ day, close: Number(p.c[i]), splitFactor: Number(p.sf[i]) || 1, i })).filter((b) => b.close > 0);
+  const adj = new Map(cleanAdjusted(raw).map((r) => [r.day, r.close]));
+  const d: number[] = [], c: number[] = [], v: Array<number | null> = [], sf: number[] = [];
+  for (const b of raw) {
+    const close = adj.get(b.day);
+    if (close == null) continue;
+    const vol = p.vol[b.i];
+    d.push(dayNo(b.day)); c.push(r6(close)); v.push(vol == null ? null : r6(vol * (b.close / close))); sf.push(b.splitFactor);
+  }
+  return { d, c, v, sf };
+}
+
 async function seriesOf(sql: Sql, items: readonly ExportPlanItem[]): Promise<Map<string, Series>> {
   const out = new Map<string, Series>();
   const ms = items.filter((x) => x.src === "ms").map((x) => x.s);
@@ -83,13 +105,7 @@ async function seriesOf(sql: Sql, items: readonly ExportPlanItem[]): Promise<Map
     const rows = await sql<{ symbol: string; body: unknown }>`select symbol, body from marketstack_bars where symbol = any(${ms}::text[])`;
     for (const r of rows) {
       const p = JSON.parse(gunzipSync(Buffer.from(r.body as Uint8Array)).toString("utf8")) as { d: string[]; c: number[]; a: Array<number | null>; vol: Array<number | null>; sf: number[] };
-      const d: number[] = [], c: number[] = [], v: Array<number | null> = [], sf: number[] = [];
-      p.d.forEach((day, i) => {
-        const close = p.a[i] ?? p.c[i];
-        if (!(close > 0)) return;
-        d.push(dayNo(day)); c.push(r6(close)); v.push(p.vol[i] ?? null); sf.push(p.sf[i] ?? 1);
-      });
-      out.set(r.symbol.toUpperCase(), { d, c, v, sf });
+      out.set(r.symbol.toUpperCase(), msSeries(p));
     }
   }
   if (cd.length) {
@@ -103,6 +119,12 @@ async function seriesOf(sql: Sql, items: readonly ExportPlanItem[]): Promise<Map
   }
   return out;
 }
+
+/** A Marketstack foreign listing as stored ("EQNR.XOSL", "0005.XHKG"); US class shares ("BRK.B") are not. */
+export const foreignListing = (s: string): boolean => {
+  const m = /\.([A-Z]{4,5})$/.exec(s.toUpperCase());
+  return m != null && m[1] in WORLD_SUFFIX;
+};
 
 /** One part of the export, gzipped JSON. */
 export async function exportPart(sql: Sql, part: number): Promise<Buffer | null> {
@@ -159,7 +181,8 @@ export async function exportPart(sql: Sql, part: number): Promise<Buffer | null>
   }
   const out = items.map((x) => {
     const srs = series.get(x.s);
-    return srs && srs.d.length ? { s: x.s, src: x.src, ind: sectors.get(x.s)?.ind || null, d: srs.d, c: srs.c, v: srs.v, sf: srs.sf, ev: ev.get(x.s) ?? [], f4: f4.get(x.s) ?? [], si: siBy.get(x.s) ?? [] } : null;
+    // dataaudit11 M3: a listing on a foreign exchange (prices in its own currency) is marked, so a US-stock study can leave it out.
+    return srs && srs.d.length ? { s: x.s, src: x.src, ...(foreignListing(x.s) ? { foreign: true } : {}), ind: sectors.get(x.s)?.ind || null, d: srs.d, c: srs.c, v: srs.v, sf: srs.sf, ev: ev.get(x.s) ?? [], f4: f4.get(x.s) ?? [], si: siBy.get(x.s) ?? [] } : null;
   }).filter(Boolean);
   const body = { v: 1, part, parts: parts.length, symbols: out, fomc: FOMC_MEETINGS.map((m) => dayNo(m.decision)) };
   return gzipSync(Buffer.from(JSON.stringify(body), "utf8"));

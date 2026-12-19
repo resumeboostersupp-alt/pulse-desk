@@ -693,6 +693,47 @@ export function splitAdjusted(bars: ReadonlyArray<Pick<Bar, "day" | "close" | "s
   return out;
 }
 /**
+ * dataaudit11 M2: stretches of another listing's (or another unit's) prices inside one stored series. Read from the
+ * deployed store on 2026-12-19: WEX sits near $150, then from 2026-02-25 near 5,000 for weeks at a time and back,
+ * alternating; AMX, TFII, BIOX and FTAI do the same at 17x-360x; AZN.XLON and RIO.XLON have one day at a hundredth (pence
+ * read as pounds). A stretch is dropped when it opens with a step of RUN_RATIO or more from the last kept close (either
+ * way), every close in it stays that far from it, and within MAX_RUN sessions the series comes back to within 25% of it.
+ * A real move stays: the series does not come back. Works on closes already on today's share basis (splitAdjusted), so
+ * a correctly dated split is no step at all; a split dated a session late leaves a one-day step, which is dropped too.
+ * Returns the days to leave out.
+ */
+export const RUN_RATIO = 5;
+export const MAX_RUN = 60;
+export function badRunDays(closes: ReadonlyArray<{ day: string; close: number }>): Set<string> {
+  const out = new Set<string>();
+  const far = (x: number, ref: number) => x / ref >= RUN_RATIO || x / ref <= 1 / RUN_RATIO;
+  const near = (x: number, ref: number) => x / ref >= 0.8 && x / ref <= 1.25;
+  let ref: number | null = null;
+  for (let i = 0; i < closes.length; ) {
+    const c = closes[i].close;
+    if (!(c > 0)) { i++; continue; }
+    if (ref != null && far(c, ref)) {
+      let j = i + 1;
+      while (j < closes.length && j - i <= MAX_RUN && closes[j].close > 0 && far(closes[j].close, ref)) j++;
+      if (j < closes.length && j - i <= MAX_RUN && closes[j].close > 0 && near(closes[j].close, ref)) {
+        for (let k = i; k < j; k++) out.add(closes[k].day);
+        i = j;
+        continue;
+      }
+    }
+    ref = c;
+    i++;
+  }
+  return out;
+}
+/** splitAdjusted with M2's stretches left out: the one series every page and export reads. */
+export function cleanAdjusted(bars: ReadonlyArray<Pick<Bar, "day" | "close" | "splitFactor">>): Array<{ day: string; close: number }> {
+  const adj = splitAdjusted(bars);
+  const bad = badRunDays(adj);
+  return bad.size ? adj.filter((r) => !bad.has(r.day)) : adj;
+}
+
+/**
  * The stored history older than another source's first day, on today's share basis, as chart bars (marketstack3: a
  * chart's "Max" reaches 15 years where the other source stops at 10). Open, high and low are scaled by the same split
  * factor as the close; a bar's time is the session's 14:30 UTC (the regular open in winter; only the day is drawn).
@@ -700,10 +741,12 @@ export function splitAdjusted(bars: ReadonlyArray<Pick<Bar, "day" | "close" | "s
 export function olderBars(bars: readonly Bar[], beforeDay: string): Array<{ t: number; c: number; o?: number; h?: number; l?: number; v?: number }> {
   const sorted = bars.slice().sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
   const adj = splitAdjusted(sorted);
+  const bad = badRunDays(adj);
   const out: Array<{ t: number; c: number; o?: number; h?: number; l?: number; v?: number }> = [];
   for (let i = 0; i < sorted.length; i++) {
     const b = sorted[i];
     if (b.day >= beforeDay) break;
+    if (bad.has(b.day)) continue;
     const k = adj[i].close / b.close;
     const t = Date.parse(`${b.day}T14:30:00Z`);
     out.push({ t, c: adj[i].close, ...(b.open != null ? { o: b.open * k } : {}), ...(b.high != null ? { h: Math.max(b.high * k, adj[i].close) } : {}), ...(b.low != null ? { l: Math.min(b.low * k, adj[i].close) } : {}), ...(b.volume != null ? { v: b.volume / k } : {}) });
