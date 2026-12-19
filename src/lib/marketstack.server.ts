@@ -22,12 +22,12 @@
 import { gunzipSync, gzipSync } from "node:zlib";
 import type { Sql } from "./db.ts";
 import { periods, providerStops } from "./ingest/quota.ts";
-import { addDays, closeMinuteOf, lastClosedSession, newYorkNow, previousSession, sessionsBetween } from "./nyse-calendar.ts";
+import { addDays, closeMinuteOf, isMarketOpen, lastClosedSession, newYorkNow, previousSession, sessionsBetween } from "./nyse-calendar.ts";
 import { politeFetch } from "./polite-fetch.ts";
 import { claimRun, finishRun, holderName } from "./run-lock.ts";
 import {
   COMMODITIES, EMPTY_RUN_STOP, FIELDS, HARD_STOP, STOP_SHARE, HISTORY_TRIES, INDEX_WANTED, LANES, MAX_FUNDS_A_MONTH, MAX_INDEXES, MAX_ROWS, MAX_SYMBOLS, MS_HOST, MS_LABEL, MS_LICENCE, PACE_PAUSE_MS, PLANS, REFUSAL_PAUSE_MS, REQUEST_GAP_MS, SAMPLE_DAYS, SAMPLE_TICKERS, STEPS, WORLD_BONDS,
-  accuracyTable, askForms, liveText, msLabel, MS_UNCHECKED, flatRow, parseIntraday, type MsIntradayBar, benchmarkNames, capsFor, dayCapFor, laneDayFor, paceOf, requestsFor, cleanSymbol, compareTicker, costFromDrop, errorCodeOf, findMarketstackKey, gate, judge, keyLine, laneDayCap, liveVerdict, mergeState, newestStamp, miscRows, newState, olderBars, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, shapeOf, planBudget, progressText, rankQueue, refusalOf, sampleKey, settleCost, splitAdjusted, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
+  accuracyTable, askForms, latestBySymbol, liveText, rtPerPass, msLabel, MS_UNCHECKED, flatRow, parseIntraday, type MsIntradayBar, benchmarkNames, capsFor, dayCapFor, laneDayFor, paceOf, requestsFor, cleanSymbol, compareTicker, costFromDrop, errorCodeOf, findMarketstackKey, gate, judge, keyLine, laneDayCap, liveVerdict, mergeState, newestStamp, miscRows, newState, olderBars, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, shapeOf, planBudget, progressText, rankQueue, refusalOf, sampleKey, settleCost, splitAdjusted, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
   type Accuracy, type Bar, type DirExchange, type Budget, type Caps, type CostModel, type Dividend, type Endpoint, type Field, type LaneId, type OtherSeries, type Pace, type Pack, type PlanId, type QueueSeed, type Shown, type Split, type State, type StepId, type TickerCheck,
 } from "./marketstack.ts";
 
@@ -64,6 +64,10 @@ export type MsDeps = {
   yahoo?: (symbol: string) => Promise<OtherSeries | "refused" | null>;
   /** Alpaca's IEX daily closes for a few tickers; null when there are no keys or it does not answer. */
   alpaca?: (symbols: readonly string[], from: string, to: string) => Promise<Map<string, Array<{ day: string; close: number }>> | null>;
+  /** The realtime pass's second source: another live price (Yahoo, else Alpaca's IEX) for the same symbols at the same moment. Default: the site's live snapshot. */
+  other?: (symbols: readonly string[]) => Promise<Map<string, { price: number; asOf: number | null; source: string }>>;
+  /** Force the market open or shut (tests); default the NYSE calendar. */
+  open?: boolean;
 };
 
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
@@ -1014,6 +1018,9 @@ export async function runMarketstack(sql: Sql, opts: { until: number; source: st
       c.budget = planBudget(s.plan, s.cost, s.queue);
     }
     if (!paused) {
+      // The realtime pass first (marketstack2 round 2): one request a half hour while the market is open, so the
+      // stocks the owner looks at most carry a 1-minute bar not older than the last pass.
+      await part("realtime", () => stepRealtime(c, opts.until));
       await part("directory", () => stepDirectory(c, opts.until));
       // The closes and the later tabs' stores first (each is bounded: a name once a session, an item once a day), then
       // history takes what today's cap has left (marketstack3: history gets the largest share until it is done).
@@ -1180,6 +1187,13 @@ export async function marketstackLive(sql: Sql, symbol: string, deps: MsDeps = {
     const key = `ms-live:${sym}`;
     const [row] = await sql<{ value: unknown; at: string }>`select value, at::text as at from kv where key = ${key}`.catch(() => []);
     if (row && now - Date.parse(row.at) < LIVE_KEEP_MS) return asJson<MsLive>(row.value);
+    // A bar the realtime pass or a list page read in the last ten minutes is the same figure: no second request.
+    const [pass] = await sql<{ value: unknown }>`select value from kv where key = ${`${BAR_PREFIX}${String(symbol).trim().toUpperCase()}`}`.catch(() => []);
+    const passBar = pass ? asJson<MsBar>(pass.value) : null;
+    if (passBar && now - Date.parse(passBar.read) < LIVE_KEEP_MS) {
+      const t = Date.parse(passBar.at);
+      return { shown: true, why: null, price: passBar.price, at: passBar.at, interval: passBar.interval, text: `${liveText({ at: t, interval: passBar.interval, now })}${gateNow.checked ? "" : "; not yet cross-checked"}`, source: MS_LABEL_LIVE, realtime: null };
+    }
     const c = await liveCtx(sql, deps);
     if (!c) return none("Marketstack is switched off");
     const [oneMin] = await sql<{ value: unknown }>`select value from kv where key = ${ONE_MIN_KEY}`.catch(() => []);
@@ -1237,6 +1251,196 @@ export async function marketstackDayBars(sql: Sql, symbol: string, day: string, 
   } catch {
     return { shown: false, why: "Marketstack's intraday bars could not be read", bars: [] };
   }
+}
+
+// ---------------------------------------------------------------- the realtime pass and pages' latest bars (marketstack2 round 2)
+// Owner 2026-12-19: "we need real time data and we should be including all data from marketstack api". The plan's
+// finest intraday bar (1 minute, "Real-Time Updates" on the Professional plan; IEX, one US exchange) for the stocks the
+// owner looks at most, ONE request a half hour while the market is open, and for a page's own list on its request. Every
+// bar read is kept three ways: kv "ms-bar:<SYM>" (every viewer's copy, so a page never asks twice in ten minutes),
+// marketstack_asof (the series models read, with the time it was known) and, for the pass, a same-moment comparison
+// with the site's other live price (Yahoo, else Alpaca's IEX feed): the truth route, on health.
+export const BAR_PREFIX = "ms-bar:";
+export type MsBar = { price: number; at: string; interval: "1min" | "15min"; read: string; o: number | null; h: number | null; l: number | null; v: number | null };
+const halfHourOf = (ms: number) => {
+  const d = new Date(ms);
+  return `${d.toISOString().slice(0, 13)}:${d.getUTCMinutes() < 30 ? "00" : "30"}`;
+};
+async function oneMinuteOff(sql: Sql, now: number): Promise<boolean> {
+  const [row] = await sql<{ value: unknown }>`select value from kv where key = ${ONE_MIN_KEY}`.catch(() => []);
+  return row ? asJson<{ month?: string }>(row.value).month === dayOf(now).slice(0, 7) : false;
+}
+/**
+ * The newest bar of each symbol, in one request (one unit a symbol, from `lane`): the 1-minute bar, or the 15-minute
+ * one when the 1-minute part answers that it is not on the plan (written down for the month, as on a stock's page).
+ * `syms`: site symbols that passed liveSymbol. Returns the bars by site symbol.
+ */
+async function askLatestMany(c: Ctx, lane: LaneId, syms: readonly string[], now: number): Promise<{ got: Got; interval: "1min" | "15min"; bars: Map<string, MsIntradayBar> }> {
+  const toSite = new Map<string, string>();
+  for (const sym of syms) {
+    const ms = liveSymbol(sym);
+    if (ms) toSite.set(ms, sym);
+  }
+  const ms = [...toSite.keys()].slice(0, MAX_SYMBOLS);
+  let interval: "1min" | "15min" = (await oneMinuteOff(c.sql, now)) ? "15min" : "1min";
+  const had = c.s.restricted.intraday;
+  let got = await ask(c, "intraday", lane, urls.intradayLatestMany(ms, interval), ms.length);
+  if (interval === "1min" && got.kind !== "ok" && got.kind !== "quota" && got.kind !== "refused" && got.kind !== "key" && got.kind !== "limit") {
+    if (got.kind === "restricted" && !had) delete c.s.restricted.intraday;
+    await keep(c.sql, ONE_MIN_KEY, { month: dayOf(now).slice(0, 7), why: stopText(got) });
+    interval = "15min";
+    got = await ask(c, "intraday", lane, urls.intradayLatestMany(ms, interval), ms.length);
+  }
+  const bars = new Map<string, MsIntradayBar>();
+  if (got.kind === "ok") for (const [k, b] of latestBySymbol(got.json)) { const site = toSite.get(k); if (site) bars.set(site, b); }
+  return { got, interval, bars };
+}
+/** Keeps bars: every viewer's copy and the as-of series. One statement each. */
+async function storeBars(sql: Sql, rows: ReadonlyArray<{ symbol: string; bar: MsIntradayBar; interval: "1min" | "15min"; other?: { price: number; asOf: number | null; source: string } | null }>, now: number): Promise<number> {
+  if (!rows.length) return 0;
+  const read = new Date(now).toISOString();
+  const kept = rows.map((r) => JSON.stringify({ price: r.bar.c, at: new Date(r.bar.t).toISOString(), interval: r.interval, read, o: r.bar.o, h: r.bar.h, l: r.bar.l, v: r.bar.v } satisfies MsBar));
+  await sql`insert into kv (key, value, at) select k, v::jsonb, now() from unnest(${rows.map((r) => `${BAR_PREFIX}${r.symbol}`)}::text[], ${kept}::text[]) as t(k, v) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+  const extra = rows.map((r) => JSON.stringify({ o: r.bar.o, h: r.bar.h, l: r.bar.l, v: r.bar.v, ...(r.other ? { other: { price: r.other.price, at: r.other.asOf != null ? new Date(r.other.asOf).toISOString() : null, source: r.other.source } } : {}) }));
+  const got = await sql<{ id: string }>`insert into marketstack_asof (series, id, as_of, known_at, value, extra)
+    select 'intraday-' || i, s, a::timestamptz, ${read}::timestamptz, v, e::jsonb from unnest(${rows.map((r) => r.interval)}::text[], ${rows.map((r) => r.symbol)}::text[], ${rows.map((r) => new Date(r.bar.t).toISOString())}::text[], ${rows.map((r) => r.bar.c)}::float8[], ${extra}::text[]) as t(i, s, a, v, e)
+    on conflict (series, id, as_of) do nothing returning id`;
+  return got.length;
+}
+
+/**
+ * Which stocks the realtime pass asks for, most wanted first: the owner's starred stocks (the private watchlist copy,
+ * and ALERT_SYMBOLS), every BUY row of Today's signals (strongest first), then the stocks Today's board names. US
+ * stock symbols only (Marketstack's intraday covers US listings).
+ */
+export async function realtimeSymbols(sql: Sql, max: number, env: Record<string, string | undefined> = {}): Promise<{ symbols: string[]; why: Record<string, "starred" | "buy" | "board"> }> {
+  const why: Record<string, "starred" | "buy" | "board"> = {};
+  const add = (sym: unknown, k: "starred" | "buy" | "board") => {
+    const s = typeof sym === "string" ? sym.trim().toUpperCase() : "";
+    if (s && liveSymbol(s) && !why[s] && Object.keys(why).length < max) why[s] = k;
+  };
+  const starred = await sql<{ symbol: string }>`select symbol from person_watch group by symbol order by count(*) desc, min(added_at), symbol`.catch(() => [] as Array<{ symbol: string }>);
+  for (const r of starred) add(r.symbol, "starred");
+  for (const x of String(env.ALERT_SYMBOLS ?? "").split(",")) add(x, "starred");
+  const kv = await sql<{ key: string; value: unknown }>`select key, value from kv where key in ('signals1-today', 'board-today')`.catch(() => [] as Array<{ key: string; value: unknown }>);
+  const of = (k: string) => { const r = kv.find((x) => x.key === k); return r ? asJson<Record<string, unknown>>(r.value) : null; };
+  const all = (of("signals1-today")?.all ?? {}) as Record<string, [string, number, number?]>;
+  for (const [sym] of Object.entries(all).filter(([, v]) => Array.isArray(v) && typeof v[2] === "number" && v[2] > 0).sort((a, b) => (b[1][2] ?? 0) - (a[1][2] ?? 0) || b[1][1] - a[1][1])) add(sym, "buy");
+  const board = (of("board-today")?.signals ?? []) as Array<{ firings?: Array<{ symbol?: string }> }>;
+  for (const sig of Array.isArray(board) ? board : []) for (const f of sig.firings ?? []) add(f.symbol, "board");
+  return { symbols: Object.keys(why), why };
+}
+
+async function liveOther(symbols: readonly string[]): Promise<Map<string, { price: number; asOf: number | null; source: string }>> {
+  const out = new Map<string, { price: number; asOf: number | null; source: string }>();
+  try {
+    const m = await import("./live-monitor.functions.ts");
+    const snap = await m.snapshotFor([...symbols], { bases: false, budget: m.laneBudget });
+    for (const q of snap.quotes) if (q.price > 0) out.set(q.id, { price: q.price, asOf: q.asOf, source: "the site's live price (Yahoo, else Alpaca's IEX feed)" });
+  } catch {
+    /* no second source this pass */
+  }
+  return out;
+}
+
+/** One realtime pass: once a half-hour window, only while the regular session is open. */
+async function stepRealtime(c: Ctx, until: number): Promise<string | null> {
+  const { s, sql, deps } = c;
+  const now = (deps.now ?? Date.now)();
+  if (!(deps.open ?? isMarketOpen(now))) return null;
+  const window = halfHourOf(now);
+  if (s.rt.window === window || until - now < STEP_FLOOR_MS) return null;
+  const per = rtPerPass(c.budget.lanes.realtime);
+  if (per < 1) return null;
+  const pick = await realtimeSymbols(sql, per, envOf(deps));
+  s.rt = { ...s.rt, window };
+  if (!pick.symbols.length) {
+    s.rt.note = "no starred stock, BUY row or board stock to ask for";
+    return null;
+  }
+  const { got, interval, bars } = await askLatestMany(c, "realtime", pick.symbols, now);
+  if (got.kind !== "ok") {
+    s.rt.note = stopText(got);
+    // A pass that could not ask (the day's share, a pause) tries again in the next window, not this one.
+    if (got.kind === "quota" || got.kind === "limit") s.rt.window = null;
+    return `realtime: ${stopText(got)}`;
+  }
+  const other = await (deps.other ?? liveOther)([...bars.keys()]).catch(() => new Map<string, { price: number; asOf: number | null; source: string }>());
+  const { compareBar } = await import("./ms-prefer.ts");
+  let checked = 0;
+  let disagree = 0;
+  const examples: string[] = [];
+  const rows = [...bars].map(([symbol, bar]) => {
+    const o = other.get(symbol) ?? null;
+    const cmp = o ? compareBar({ price: bar.c, at: new Date(bar.t).toISOString() }, { price: o.price, at: o.asOf, source: o.source }) : null;
+    if (cmp) {
+      checked++;
+      if (!cmp.agree) {
+        disagree++;
+        if (examples.length < 3) examples.push(`${symbol} ${new Date(bar.t).toISOString().slice(11, 16)}Z: Marketstack $${bar.c.toFixed(2)} ${cmp.text}`);
+      }
+    }
+    return { symbol, bar, interval, other: o };
+  });
+  const stored = await storeBars(sql, rows, now);
+  const prev = s.rt;
+  s.rt = { window, at: new Date(now).toISOString(), asked: pick.symbols.length, stored, interval, note: null, checked: prev.checked + checked, disagree: prev.disagree + disagree, examples: examples.length ? examples : prev.examples };
+  await saveState(sql, s, now);
+  return `realtime: ${bars.size} of ${pick.symbols.length} stocks have a ${interval === "1min" ? "1-minute" : "15-minute"} bar (${checked} compared with the site's live price, ${disagree} outside the band)`;
+}
+
+/**
+ * The newest Marketstack bar of each of up to 50 US stocks on a page (the Stocks tab's every-listing pages), from every
+ * viewer's copy when it is fresh enough and otherwise in ONE request (one unit a symbol, the live lane). Fresh enough:
+ * read in the last ten minutes while the market is open; read after the last close while it is shut. Gated like every
+ * Marketstack figure. A bar that could not be read again is still returned with its own time. Never throws.
+ */
+export async function marketstackBars(sql: Sql, symbols: readonly string[], deps: MsDeps = {}): Promise<{ shown: boolean; why: string | null; source: string; bars: Record<string, MsBar> }> {
+  const out: Record<string, MsBar> = {};
+  try {
+    const want = [...new Set(symbols.map((x) => String(x ?? "").trim().toUpperCase()))].filter((x) => liveSymbol(x)).slice(0, 50);
+    const g = await shownFor(sql, "close");
+    if (!g.shown) return { shown: false, why: `Marketstack's figures are ${g.why ?? "not shown yet"}`, source: MS_LABEL_LIVE, bars: out };
+    if (!want.length) return { shown: true, why: null, source: MS_LABEL_LIVE, bars: out };
+    const now = (deps.now ?? Date.now)();
+    const open = deps.open ?? isMarketOpen(now);
+    const closedAt = Date.parse(`${lastClosedSession(now)}T21:05:00Z`);
+    const rows = await sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${want.map((x) => `${BAR_PREFIX}${x}`)}::text[])`.catch(() => [] as Array<{ key: string; value: unknown }>);
+    for (const r of rows) out[r.key.slice(BAR_PREFIX.length)] = asJson<MsBar>(r.value);
+    const stale = (b: MsBar | undefined) => !b || (open ? now - Date.parse(b.read) >= LIVE_KEEP_MS : Date.parse(b.read) < closedAt);
+    const need = want.filter((x) => stale(out[x]));
+    let why: string | null = null;
+    if (need.length) {
+      const c = await liveCtx(sql, deps);
+      if (!c) why = "Marketstack is switched off";
+      else {
+        const { got, interval, bars } = await askLatestMany(c, "live", need, now);
+        await saveState(sql, c.s, now);
+        if (got.kind !== "ok") why = `not read again just now: ${stopText(got)}`;
+        else {
+          await storeBars(sql, [...bars].map(([symbol, bar]) => ({ symbol, bar, interval })), now);
+          for (const [symbol, bar] of bars) out[symbol] = { price: bar.c, at: new Date(bar.t).toISOString(), interval, read: new Date(now).toISOString(), o: bar.o, h: bar.h, l: bar.l, v: bar.v };
+        }
+      }
+    }
+    return { shown: true, why, source: msLabel(g) === MS_LABEL ? MS_LABEL_LIVE : `${MS_LABEL_LIVE}, not yet cross-checked`, bars: out };
+  } catch {
+    return { shown: false, why: "Marketstack's latest bars could not be read", source: MS_LABEL_LIVE, bars: out };
+  }
+}
+
+/**
+ * The as-of series for models (learn1): rows known at or before `before` (and with their own time at or before it), newest
+ * first, optionally one series and a few ids. A model reading at time T sees exactly what the site had stored by T.
+ */
+export async function readMarketstackAsOf(sql: Sql, a: { before: string; series?: string | null; ids?: readonly string[] | null; limit?: number }): Promise<Array<{ series: string; id: string; asOf: string; knownAt: string; value: number }>> {
+  const before = Number.isFinite(Date.parse(a.before)) ? new Date(Date.parse(a.before)).toISOString() : new Date().toISOString();
+  const limit = Math.max(1, Math.min(20_000, Math.floor(a.limit ?? 5_000)));
+  const ids = (a.ids ?? []).map((x) => String(x).trim()).filter(Boolean).slice(0, 500);
+  const rows = await sql<{ series: string; id: string; as_of: string; known_at: string; value: number }>`select series, id, as_of::text as as_of, known_at::text as known_at, value from marketstack_asof
+    where known_at <= ${before}::timestamptz and as_of <= ${before}::timestamptz and (${a.series ?? null}::text is null or series = ${a.series ?? null}) and (${ids.length === 0}::boolean or id = any(${ids}::text[]))
+    order by as_of desc limit ${limit}`;
+  return rows.map((r) => ({ series: r.series, id: r.id, asOf: new Date(r.as_of).toISOString(), knownAt: new Date(r.known_at).toISOString(), value: Number(r.value) }));
 }
 
 const flatOrNull = (r: unknown) => (r && typeof r === "object" ? flatRow(r) : null);
@@ -1410,6 +1614,8 @@ export async function marketstackHealth(sql: Sql, deps: MsDeps = {}): Promise<Re
       display: { setting: display, ...Object.fromEntries(FIELDS.map((f) => [f, gate(f, display, accuracy)])) },
       accuracy: accuracy ? { at: accuracy.at, tickers: accuracy.tickers, fields: accuracy.fields, alpaca: accuracy.alpaca, table: accuracyTable(accuracy) } : { text: `not run yet: it starts once ${SAMPLE_TICKERS} tickers have their history stored (${s?.history.stored ?? 0} so far)`, compared: s?.acc.pos ?? 0 },
       closesFill: s ? { on: s.steps.fill, rowsAdded: s.fill.rows, at: s.fill.at } : null,
+      // marketstack2 round 2: the 1-minute pass for starred stocks, BUY rows and Today's board, and its truth route.
+      realtime: s ? { on: s.steps.realtime, perPass: rtPerPass(budget.lanes.realtime), laneMonth: budget.lanes.realtime, last: s.rt, text: s.rt.at ? `Last realtime pass ${s.rt.at.slice(0, 16)}Z: ${s.rt.stored} of ${s.rt.asked} stocks stored a ${s.rt.interval === "15min" ? "15-minute" : "1-minute"} bar. Compared with the site's own live price at the same moment: ${s.rt.checked.toLocaleString("en-US")} bars, ${s.rt.disagree.toLocaleString("en-US")} outside the price check's band${s.rt.checked ? ` (${((100 * s.rt.disagree) / s.rt.checked).toFixed(1)}%)` : ""}.` : `No realtime pass yet (${rtPerPass(budget.lanes.realtime)} stocks a half hour while the market is open).` } : null,
       probe: probe ? { at: probe.at, summary: probe.summary, steps: probe.steps, rateHeaders: probe.rateHeaders } : null,
       probeLive: probeLive ? { at: probeLive.at, summary: probeLive.summary, steps: probeLive.steps } : null,
       note: s?.note ?? null,

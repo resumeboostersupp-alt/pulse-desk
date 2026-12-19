@@ -30,9 +30,10 @@ async function ready(sql: Sql, passed = true) {
 }
 const deps = (s: ReturnType<typeof stub>, now = NOW) => ({ fetch: s.fetch, env: { MARKETSTACK_DATA: FAKE }, now: () => now, gapMs: 0 });
 
-test("the live lane is 2% of the stop and the lanes still add up to the stop", () => {
+test("the live lane is 4% of the stop, the realtime lane 12%, and the lanes still add up to the stop", () => {
   const b = planBudget("professional", "symbol", { us: 13_000, world: 60 });
-  assert.equal(b.lanes.live, 1_940);
+  assert.equal(b.lanes.live, 3_880);
+  assert.equal(b.lanes.realtime, 11_640);
   assert.equal(Object.values(b.lanes).reduce((a, x) => a + x, 0) + b.reserve, b.cap);
 });
 
@@ -94,7 +95,7 @@ test("the 1-day chart's fallback: one session's 15-minute bars, oldest first, ke
 test("the stock page shows Marketstack's latest price line, and the 1-day chart falls back to its 15-minute bars", async () => {
   const { readFileSync } = await import("node:fs");
   const desk = readFileSync(new URL("../components/desk.tsx", import.meta.url), "utf8");
-  assert.match(desk, /selected\.kind === "equity" && <MarketstackLiveLine symbol=\{selected\.id\} \/>/);
+  assert.match(desk, /selected\.kind === "equity" && <MarketstackLiveLine symbol=\{selected\.id\} other=\{\{ price: headPrice, asOf: headPrint\?\.asOf \?\? null \}\} \/>/);
   const intra = readFileSync(new URL("./intraday.functions.ts", import.meta.url), "utf8");
   assert.match(intra, /data\.kind === "equity" && data\.span === "1D"[\s\S]{0,120}marketstackDay\(data\.id\)/);
   assert.match(intra, /source: "Marketstack"/);

@@ -1,7 +1,12 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadListing, loadWideDirectory } from "@/lib/universe-wide.functions";
-import { listingPriceText, VENUE_LABEL } from "@/lib/universe-wide";
+import { listingPriceText, SOURCE_LABEL, VENUE_LABEL } from "@/lib/universe-wide";
+import { loadMarketstackBars } from "@/lib/marketstack.functions";
+import { preferIntraday } from "@/lib/ms-prefer";
+import { ReadAt } from "@/components/ui/read-at";
+import { INTRADAY_KEPT_MS, intradayCadenceMs } from "@/lib/freshness";
+import { isMarketOpen } from "@/lib/nyse-calendar";
 import type { WidePage, WideRow } from "@/lib/universe-wide.server";
 import { fmtSignedPct, toneOfText } from "@/components/ui/format";
 import { Fold } from "@/components/ui/fold";
@@ -37,6 +42,9 @@ export function WideDirectory({ onOpen }: { onOpen?: (row: WideRow) => void } = 
   const [page, setPage] = useState(1);
   const [view, setView] = useState<WidePage | null | undefined>(undefined);
   const [loading, setLoading] = useState(false);
+  const fetchBars = useServerFn(loadMarketstackBars);
+  // marketstack2 round 2: the page's US-exchange rows prefer Marketstack's newest 1-minute bar to the stored close.
+  const [bars, setBars] = useState<Awaited<ReturnType<typeof loadMarketstackBars>> | null>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -65,6 +73,24 @@ export function WideDirectory({ onOpen }: { onOpen?: (row: WideRow) => void } = 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, venue, country, minPrice, maxPrice, page]);
 
+  const barKey = (view?.rows ?? []).filter((r) => r.venue === "listed").map((r) => r.symbol).join(",");
+  useEffect(() => {
+    if (!barKey) return;
+    let stale = false;
+    const read = () =>
+      fetchBars({ data: { symbols: barKey.split(",") } })
+        .then((b) => !stale && setBars(b))
+        .catch(() => undefined);
+    void read();
+    // Every viewer's copy is kept ten minutes: reading again sooner would only return the same bars.
+    const id = window.setInterval(() => document.visibilityState !== "hidden" && void read(), INTRADAY_KEPT_MS);
+    return () => {
+      stale = true;
+      window.clearInterval(id);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [barKey]);
+
   const counts = view?.counts ?? {};
   const all = (counts.listed ?? 0) + (counts.otc ?? 0) + (counts.foreign ?? 0);
   return (
@@ -76,7 +102,7 @@ export function WideDirectory({ onOpen }: { onOpen?: (row: WideRow) => void } = 
         </div>
         <Fold summary="Where the prices come from" hint="sources, ages and what is not priced" className="mt-2" inset>
           <p className="text-xs text-muted">
-            Each row shows its newest stored close, where it came from and how many sessions old it is (hover a row for the full line). US-listed common stocks and ADRs take the close from the site&apos;s nightly Yahoo scans; every other listing Yahoo carries (OTC names, foreign listings) is read from Yahoo once each session, oldest first; a listing Yahoo has had no answer for three times running is read by Marketstack in rotation{view?.everySessions ? `, about every ${view.everySessions} sessions` : ""}, and its close is shown only once Marketstack&apos;s closes have passed their comparison with Yahoo. Prices are end-of-day closes, not live trades. Browsing only: nothing scored, ranked or tested reads this list.
+            Each row shows its newest stored close, where it came from and how many sessions old it is (hover a row for the full line). US-listed common stocks and ADRs take the close from the site&apos;s nightly Yahoo scans; every other listing Yahoo carries (OTC names, foreign listings) is read from Yahoo once each session, oldest first; a listing Yahoo has had no answer for three times running is read by Marketstack in rotation{view?.everySessions ? `, about every ${view.everySessions} sessions` : ""}, and its close is shown only once Marketstack&apos;s closes have passed their comparison with Yahoo. A row on a US exchange shows Marketstack&apos;s newest 1-minute bar instead (IEX, one exchange, with the bar&apos;s own time and the move since the stored close) when that bar is newer than the close and within 40% of it; otherwise the close is shown, marked &quot;close&quot; with its day. Browsing only: nothing scored, ranked or tested reads this list.
           </p>
         </Fold>
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto_6rem_6rem]">
@@ -140,7 +166,11 @@ export function WideDirectory({ onOpen }: { onOpen?: (row: WideRow) => void } = 
       {view && view.total === 0 && <p className="px-4 py-4 text-sm text-muted">No listing matches.</p>}
       {view && view.rows.length > 0 && (
         <ul className={`divide-y divide-border ${loading ? "opacity-60" : ""}`}>
-          {view.rows.map((row) => (
+          {view.rows.map((row) => {
+            const bar = bars?.shown ? bars.bars[row.symbol] : undefined;
+            const pick = bar ? preferIntraday({ intraday: { price: bar.price, at: bar.at, interval: bar.interval }, eod: row.price != null && row.day ? { close: row.price, day: row.day, source: row.source ? SOURCE_LABEL[row.source] : "Stored" } : null, now: Date.now() }) : null;
+            const since = pick?.basis === "intraday" && row.price != null && row.price > 0 ? pick.price / row.price - 1 : null;
+            return (
             <li key={row.symbol}>
               <a
                 href={wideHref(row)}
@@ -160,8 +190,15 @@ export function WideDirectory({ onOpen }: { onOpen?: (row: WideRow) => void } = 
                   <span className="ml-2 text-sm">{row.name || DASH}</span>
                 </span>
                 <span className="flex shrink-0 items-center gap-2 text-xs text-muted">
-                  {row.price != null ? (
-                    <span className="inline-flex items-baseline gap-1 font-mono">
+                  {pick?.basis === "intraday" ? (
+                    <span className="inline-flex items-baseline gap-1 font-mono" data-ms-bar={row.symbol} title={`${pick.label}; the stored close is from ${row.day ?? "no session"}`}>
+                      {listingPriceText(pick.price, row.venue)}
+                      {since != null && <span className={toneOfText(fmtSignedPct(since, 2))}>{fmtSignedPct(since, 2)}</span>}
+                      <span className="ml-1 font-sans">{bar?.interval === "15min" ? "15-min bar" : "1-min bar"}</span>
+                      <ReadAt at={pick.at} every={intradayCadenceMs(bar?.interval, isMarketOpen(Date.now()))} className="font-sans" />
+                    </span>
+                  ) : row.price != null ? (
+                    <span className="inline-flex items-baseline gap-1 font-mono" title={pick?.note ?? row.fresh}>
                       {listingPriceText(row.price, row.venue)}
                       {row.change != null && <span className={toneOfText(fmtSignedPct(row.change, 2))}>{fmtSignedPct(row.change, 2)}</span>}
                       <span className="ml-1">close {row.day}</span>
@@ -173,7 +210,8 @@ export function WideDirectory({ onOpen }: { onOpen?: (row: WideRow) => void } = 
                 </span>
               </a>
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
       {view && view.total > 0 && (

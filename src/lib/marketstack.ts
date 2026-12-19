@@ -126,8 +126,8 @@ export function dayCapFor(a: { cap: number; usedBeforeToday: number; now: number
 }
 
 // ------------------------------------------------------------------ the month's budget, lane by lane
-export type LaneId = "directory" | "daily" | "catchup" | "history" | "misc" | "probe" | "live";
-export const LANES: readonly LaneId[] = ["directory", "daily", "catchup", "history", "misc", "probe", "live"];
+export type LaneId = "directory" | "daily" | "catchup" | "history" | "misc" | "probe" | "live" | "realtime";
+export const LANES: readonly LaneId[] = ["directory", "daily", "catchup", "history", "misc", "probe", "live", "realtime"];
 export const SESSIONS_A_MONTH = 22;
 /** One ticker's 15 years: about 3,780 sessions at 1,000 rows a page is 4 requests, plus one each for splits and dividends. */
 export const HISTORY_UNITS = 6;
@@ -170,26 +170,41 @@ export const MISC_SHARE = 0.03;
  * latest price on a stock's page and the 15-minute bars of its 1-day chart where Yahoo's are missing. Asked only when a
  * page is opened, each kept ten minutes for every viewer; 2% of the stop (1,940 a month, 97 a day).
  */
-export const LIVE_SHARE = 0.02;
+export const LIVE_SHARE = 0.04;
+/**
+ * marketstack2 round 2 (owner 2026-12-19: "we need real time data and we should be including all data from marketstack
+ * api"): the plan's finest intraday bar (1 minute; "Real-Time Updates" are on the Professional plan) for the owner's
+ * starred stocks, every BUY row and the stocks Today's board names, read in ONE request per collector pass while the
+ * market is open. 12% of the stop (11,640 a month). A pass asks for at most 80% of the lane's even share of the month
+ * (rtPerPass), so the lane keeps 20% headroom. The share comes out of the history lane while the history is fetched.
+ * The live lane (pages' own reads) went from 2% to 4% for the Stocks tab's every-listing pages.
+ */
+export const REALTIME_SHARE = 0.12;
+/** Collector passes in a regular session (09:30 to 16:00 New York, one a half hour). */
+export const RT_PASSES_A_SESSION = 13;
+/** The share of the realtime lane a month's passes are planned to spend: 20% is kept as headroom. */
+export const RT_PLANNED = 0.8;
+/** How many symbols one realtime pass asks for (one request, one unit a symbol), never more than one request holds. */
+export const rtPerPass = (laneMonth: number): number => Math.max(0, Math.min(MAX_SYMBOLS, Math.floor((laneMonth * RT_PLANNED) / (RT_PASSES_A_SESSION * SESSIONS_A_MONTH))));
 export function planBudget(plan: string | null | undefined, model: CostModel, counts: { us: number; world: number; histTodo?: number | null; rotate?: number | null }): Budget {
   const cap = capsFor(plan).perMonth;
   const us = Math.max(0, Math.floor(counts.us));
   const world = Math.max(0, Math.floor(counts.world));
-  const lanes: Record<LaneId, number> = { directory: Math.floor(cap * DIRECTORY_SHARE), misc: Math.floor(cap * MISC_SHARE), probe: Math.min(16, cap), live: Math.floor(cap * LIVE_SHARE), daily: 0, catchup: 0, history: 0 };
+  const lanes: Record<LaneId, number> = { directory: Math.floor(cap * DIRECTORY_SHARE), misc: Math.floor(cap * MISC_SHARE), probe: Math.min(16, cap), live: Math.floor(cap * LIVE_SHARE), realtime: Math.floor(cap * REALTIME_SHARE), daily: 0, catchup: 0, history: 0 };
   let dailyNames: number;
   let catchupNames = 0;
   let every: number | null = null;
   // Per-symbol counting is settled (2026-12-12: 83 symbols took 83 from the provider's own count), so the lanes are
   // sized for it in two phases. Not yet counted (null) is read as "still to fetch".
   const steadyHistory = Math.floor((cap * SHARES.steady.history) / HISTORY_UNITS);
-  const fixed = lanes.directory + lanes.misc + lanes.probe + lanes.live;
+  const fixed = lanes.directory + lanes.misc + lanes.probe + lanes.live + lanes.realtime;
   const phase: "backfill" | "steady" = counts.histTodo == null || counts.histTodo > steadyHistory ? "backfill" : "steady";
   const share = SHARES[phase];
   if (model === "request") {
     lanes.daily = Math.min(Math.floor(cap * 0.41), Math.ceil((us + world) / MAX_SYMBOLS) * SESSIONS_A_MONTH + SESSIONS_A_MONTH);
     dailyNames = Math.min(us, Math.floor(lanes.daily / SESSIONS_A_MONTH) * MAX_SYMBOLS - world);
     dailyNames = Math.max(0, dailyNames);
-    lanes.history = Math.floor(cap * 0.5);
+    lanes.history = Math.max(0, Math.min(Math.floor(cap * 0.5), cap - fixed - lanes.daily));
   } else {
     lanes.daily = Math.floor(cap * share.daily);
     dailyNames = Math.max(0, Math.min(us, Math.floor(lanes.daily / SESSIONS_A_MONTH) - world));
@@ -227,7 +242,7 @@ export function planBudget(plan: string | null | undefined, model: CostModel, co
     (model === "symbol"
       ? `Counted one per symbol asked for: ${dailyNames.toLocaleString("en-US")} US names and ${world} foreign listings after every session (${lanes.daily.toLocaleString("en-US")}), the other ${catchupNames.toLocaleString("en-US")} US listings every ${every ?? 0} sessions (${lanes.catchup.toLocaleString("en-US")}), `
       : `Counted one per request: all ${us.toLocaleString("en-US")} US listings and ${world} foreign listings after every session (${lanes.daily.toLocaleString("en-US")}), `) +
-    `15-year history for ${historyTickersAMonth.toLocaleString("en-US")} tickers a month (${lanes.history.toLocaleString("en-US")}), the directory ${lanes.directory.toLocaleString("en-US")}, indexes, bonds, commodities and fund holdings ${lanes.misc.toLocaleString("en-US")}, ${reserve.toLocaleString("en-US")} left unspent.`;
+    `15-year history for ${historyTickersAMonth.toLocaleString("en-US")} tickers a month (${lanes.history.toLocaleString("en-US")}), the directory ${lanes.directory.toLocaleString("en-US")}, indexes, bonds, commodities and fund holdings ${lanes.misc.toLocaleString("en-US")}, 1-minute prices for starred stocks, BUY rows and Today's board ${lanes.realtime.toLocaleString("en-US")} (${rtPerPass(lanes.realtime)} stocks a half hour while the market is open), pages' own latest-price reads ${lanes.live.toLocaleString("en-US")}, ${reserve.toLocaleString("en-US")} left unspent.`;
   return { cap, model, lanes, dailyNames, catchupNames, catchupEverySessions: every, historyTickersAMonth, phase, reserve, text, plain };
 }
 /** A lane's share of one day: a twentieth of its month (so a month's lane cannot be spent in a day by a fault). */
@@ -405,6 +420,8 @@ export const urls = {
   etfHoldings: (ticker: string) => `${MS_BASE}/etfholdings?${q({ ticker })}`,
   stockPrice: (ticker: string) => `${MS_BASE}/stockprice?${q({ ticker })}`,
   intradayLatest: (symbol: string, interval: "1min" | "15min" = "15min") => `${MS_BASE}/intraday/latest?symbols=${syms([symbol])}&${q({ interval, limit: 1 })}`,
+  /** The newest bar of up to 100 US stocks in one request (one unit a symbol): the realtime pass and a page's batch. */
+  intradayLatestMany: (symbols: readonly string[], interval: "1min" | "15min" = "1min") => `${MS_BASE}/intraday/latest?symbols=${syms(symbols.slice(0, MAX_SYMBOLS))}&${q({ interval, limit: Math.min(MAX_SYMBOLS, Math.max(1, symbols.length)) })}`,
   /** One session's 15-minute bars, oldest first (the 1-day chart's fallback). */
   intradayDay: (symbol: string, day: string) => `${MS_BASE}/intraday?symbols=${syms([symbol])}&${q({ interval: "15min", date_from: day, date_to: day, limit: 200, sort: "ASC" })}`,
   edgarCik: (name: string) => `${MS_BASE}/cik_code?${q({ company_name: name })}`,
@@ -599,6 +616,21 @@ export function parseIntraday(json: unknown): MsIntradayBar[] {
     out.push({ t, o: num(r.open), h: num(r.high), l: num(r.low), c, v: typeof r.volume === "number" && Number.isFinite(r.volume) ? r.volume : null });
   }
   return out.sort((a, b) => a.t - b.t);
+}
+/** The newest bar of each symbol in a many-symbol intraday answer, by the symbol as Marketstack spells it (upper case). */
+export function latestBySymbol(json: unknown): Map<string, MsIntradayBar> {
+  const data = (json as { data?: unknown } | null)?.data;
+  const rows = Array.isArray(data) ? data : data && typeof data === "object" ? [data] : [];
+  const out = new Map<string, MsIntradayBar>();
+  for (const r of rows as Array<Record<string, unknown>>) {
+    const sym = r && typeof r === "object" && typeof r.symbol === "string" ? r.symbol.trim().toUpperCase() : null;
+    if (!sym) continue;
+    const bar = parseIntraday({ data: [r] })[0];
+    if (!bar) continue;
+    const had = out.get(sym);
+    if (!had || bar.t > had.t) out.set(sym, bar);
+  }
+  return out;
 }
 /** A latest price's line: the price's time in New York and how old it is, with the source. */
 export function liveText(a: { at: number; interval: "1min" | "15min"; now: number }): string {
@@ -806,8 +838,8 @@ export function sampleKey(symbol: string): number {
 }
 
 // ------------------------------------------------------------------ the step's kept state
-export type StepId = "directory" | "eod" | "history" | "misc" | "accuracy" | "fill";
-export const STEPS: readonly StepId[] = ["directory", "eod", "history", "misc", "accuracy", "fill"];
+export type StepId = "directory" | "eod" | "history" | "misc" | "accuracy" | "fill" | "realtime";
+export const STEPS: readonly StepId[] = ["directory", "eod", "history", "misc", "accuracy", "fill", "realtime"];
 export type State = {
   /** 2: the refusal reading was fixed (2026-12-12); a row kept by the build before it has its marks and pause dropped once. */
   v: number;
@@ -832,6 +864,8 @@ export type State = {
   misc: { day: Record<string, string>; bad: string[]; commodityAt: number; histCursor: number };
   acc: { pos: number; pausedUntil: string | null; at: string | null };
   fill: { cursor: number; rows: number; at: string | null };
+  /** The realtime pass (marketstack2 round 2): the half-hour window last read, and what it found. */
+  rt: { window: string | null; at: string | null; asked: number; stored: number; interval: "1min" | "15min" | null; note: string | null; /** The truth route: bars compared with the site's other live price at the same moment, those outside the band, and the latest examples. */ checked: number; disagree: number; examples: string[] };
   note: string | null;
   updatedAt: string | null;
 };
@@ -846,7 +880,7 @@ export const newState = (): State => ({
   display: "on",
   // The closes_daily fill changes what the swing ranking reads, so it stays off until switched on by name
   // (/api/jobs?marketstack=step&name=fill&on=1); it does nothing until closes have passed the comparison anyway.
-  steps: { directory: true, eod: true, history: true, misc: true, accuracy: true, fill: false },
+  steps: { directory: true, eod: true, history: true, misc: true, accuracy: true, fill: false, realtime: true },
   keyRefused: false,
   pausedUntil: null,
   pauseWhy: null,
@@ -857,6 +891,7 @@ export const newState = (): State => ({
   misc: { day: {}, bad: [], commodityAt: 0, histCursor: 0 },
   acc: { pos: 0, pausedUntil: null, at: null },
   fill: { cursor: 0, rows: 0, at: null },
+  rt: { window: null, at: null, asked: 0, stored: 0, interval: null, note: null, checked: 0, disagree: 0, examples: [] },
   note: null,
   updatedAt: null,
 });
@@ -884,7 +919,7 @@ export function mergeState(kept: Partial<State> | null | undefined): State {
     }
     k.v = 3;
   }
-  return { ...d, ...k, costEvidence: Array.isArray(k.costEvidence) ? k.costEvidence.slice(-6) : [], plan: planOf(k.plan), cost: k.cost === "request" ? "request" : "symbol", display: k.display === "research" ? "research" : "on", steps: { ...d.steps, ...(k.steps ?? {}) }, restricted: { ...(k.restricted ?? {}) }, dir: { ...d.dir, ...(k.dir ?? {}) }, queue: { ...d.queue, ...(k.queue ?? {}) }, history: { ...d.history, ...(k.history ?? {}) }, misc: { ...d.misc, ...(k.misc ?? {}) }, acc: { ...d.acc, ...(k.acc ?? {}) }, fill: { ...d.fill, ...(k.fill ?? {}) } };
+  return { ...d, ...k, costEvidence: Array.isArray(k.costEvidence) ? k.costEvidence.slice(-6) : [], plan: planOf(k.plan), cost: k.cost === "request" ? "request" : "symbol", display: k.display === "research" ? "research" : "on", steps: { ...d.steps, ...(k.steps ?? {}) }, restricted: { ...(k.restricted ?? {}) }, dir: { ...d.dir, ...(k.dir ?? {}) }, queue: { ...d.queue, ...(k.queue ?? {}) }, history: { ...d.history, ...(k.history ?? {}) }, misc: { ...d.misc, ...(k.misc ?? {}) }, acc: { ...d.acc, ...(k.acc ?? {}) }, fill: { ...d.fill, ...(k.fill ?? {}) }, rt: { ...d.rt, ...(k.rt ?? {}) } };
 }
 /** A run of tickers with no history that switches the history step off (a wrong symbol form must not spend the month). */
 export const EMPTY_RUN_STOP = 25;
