@@ -1,0 +1,37 @@
+name: Post-deploy
+
+# ops1 (2026-12-19): the steps integrators ran by hand after each deploy of main. When Vercel reports a successful
+# deploy of main (the same commit status the Live check listens for), this starts once each timed workflow the deploy
+# added or changed (its first run, inside the database's write window), then the Health alert and the Actions upkeep.
+# The Live check starts itself on the same event. Rules: scripts/post-deploy-lib.mjs (tested). No secret.
+on:
+  status:
+  workflow_dispatch:
+
+concurrency:
+  group: post-deploy
+  cancel-in-progress: false
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  after-deploy:
+    if: github.event_name != 'status' || (github.event.context == 'Vercel' && github.event.state == 'success' && contains(github.event.branches.*.name, 'main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.sha || github.sha }}
+          fetch-depth: 200
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Start the deploy's new jobs, then the health check and the upkeep
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DEPLOY_SHA: ${{ github.event.sha || github.sha }}
+          POST_DEPLOY_RUN: ${{ github.run_id }}
+        run: node scripts/post-deploy.mjs
