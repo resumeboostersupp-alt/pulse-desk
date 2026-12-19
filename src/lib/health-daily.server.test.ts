@@ -113,3 +113,29 @@ test("a database the collector has been filling reads green where it should, and
   const [row] = await sql<{ n: number }>`select count(*)::int as n from kv where key = ${DAILY_KEY}`;
   assert.equal(row.n, 1);
 });
+
+// green1 (2026-12-19): four records read red for voids that were their graders' own by-design closures.
+test("rows a grader closes by design are not voids; a real void still counts", async () => {
+  const { sql, exec } = await memoryDb();
+  const row = (kind: string, slot: string, hit: string, outcome: unknown) =>
+    exec(`insert into estimates (kind, subject, slot, made_at, due_at, graded_at, hit, outcome, detail) values ('${kind}', 'S', '${slot}', now() - interval '3 days', now() - interval '2 days', now() - interval '1 day', ${hit}, '${JSON.stringify(outcome)}', '{}')`);
+  for (let i = 0; i < 30; i++) {
+    await row("c4-explode", `old${i}`, "null", { ungraded: "superseded by a later row before the report" });
+    await row("after-hours-snap", `s${i}`, "null", { notGraded: "kept for the page only" });
+    await row("nfl-injury-benefit", `n${i}`, "null", { kind: "not a case", why: "he played" });
+  }
+  for (let i = 0; i < 25; i++) {
+    await row("c4-explode", `g${i}`, i % 2 ? "true" : "false", { move: 0.1, big: false });
+    await row("after-hours-snap", `T2000-${i}`, "null", { version: 1, rows: [{ s: "X" }] });
+    await row("nfl-injury-benefit", `c${i}`, "null", { kind: "case", d: null });
+    await row("c5-cal", `v${i}`, "null", { ungraded: "date moved or no close around it" });
+  }
+  const h = await runDailyHealth(sql, deps({ tabs: [] }));
+  const item = (k: string) => h.items.find((i) => i.id === `kind-${k}`)!;
+  for (const k of ["c4-explode", "after-hours-snap", "nfl-injury-benefit"]) {
+    assert.doesNotMatch(item(k).text, /voided/, `${k}: ${item(k).text}`);
+    assert.notEqual(item(k).level, "red", k);
+  }
+  assert.match(item("c5-cal").text, /25 of 25 graded in the last week were voided/);
+  assert.equal(item("c5-cal").level, "red");
+});
