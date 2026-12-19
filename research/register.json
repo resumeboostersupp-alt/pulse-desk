@@ -6929,6 +6929,30 @@
       "display": "Totals only, on Sources › Research: n, dates, AUC, spread after costs, band hit rates, the differences. No ticker, price, return or chart from the Tiingo data.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-19-learn1-wl-challenger-b-survivorship'.",
       "entered": "2026-12-19 by the learn1 builder, before the job existed or any Tiingo bar was read for it."
+    },
+    {
+      "id": "2026-12-19-learn1-wl-challenger-value-ranking",
+      "registered": "2026-12-19",
+      "registeredAt": "2026-12-19T17:14Z",
+      "family": "learn1-2026-12-14",
+      "amends": "2026-12-19-learn1-wl-challenger-a1-history and 2026-12-19-learn1-wl-challenger-a2-history (adds a prior; changes no input, setting or pass rule)",
+      "planItem": "owner 2026-12-19, \"be thoughtful on each upgrade providing value\" (RELAUNCH-COMMON.md, Value first): challenger inputs ranked by expected predictive value, most promising first.",
+      "priorRanking": [
+        "1 earnDrift (post-earnings drift: the best-documented price-plus-event anomaly after costs at 20 sessions)",
+        "2 insider63 (open-market insider buys, acceptance-dated: documented positive drift, rare, so it helps few names)",
+        "3 dtc and siChange (short interest, lagged 8 sessions: high and rising short interest documented as a loser signal; the sell side is where the champion came closest)",
+        "4 dealFin120 (financing deals: dilution, documented as negative)",
+        "5 indRel63 and indMom63 (industry momentum)",
+        "6 svShare20 and svShareChg (daily short-sale volume: mixed evidence, mostly market-maker hedging)",
+        "7 fundamentals from the filings reader (coverage expected to be thin)",
+        "8 volSurge, volTrend, dvol20 (attention and size: mostly risk, little edge after costs)",
+        "9 ev8k21, f4n63, halt63, dealStrat120 (event counts without direction)",
+        "10 rgSpy63, rgSpyVol20, rgCredit, rgRates (one value a date: they cannot sort stocks, only shift the base rate)"
+      ],
+      "use": "Reported beside the measured permutation importance (selection period only) on the Research page and in the hand-back, so the prior can be checked; the next round's challenger is built from the top of whichever ranking the measurement supports, and inputs at the bottom of both are dropped from it.",
+      "timing": "Written while the challenger run (Actions 50513598844) was in progress: its A1 job had finished, its A2 job had not; no result of either had been downloaded or read.",
+      "testLedger": "Part of the two challenger entries (no ledger entry of its own).",
+      "entered": "2026-12-19 by the learn1 builder, before reading any challenger result."
     }
   ]
 }
