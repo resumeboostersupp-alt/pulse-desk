@@ -8,7 +8,13 @@
 // someone last looked. Levels follow the site's one rule (freshness.ts): fresh within the cadence, amber past one, red
 // past three. A source health could not read (no row yet, a key renamed) is "unknown", never red: it is listed so the
 // map can be mended, not raised as an alarm.
+//
+// rt2 (2026-12-19, from ops1's findings): a timed source gets half a cadence of grace (a half-hourly list read 33
+// minutes after its write is not late: the next write is due, not missed), and a source tied to one market counts only
+// that market's open time (market-hours.ts: US equities, CME futures, FX Sunday to Friday; crypto always), so a closed
+// market is never amber or red.
 import { freshLevel, worseLevel, type FreshLevel } from "./freshness.ts";
+import { marketOpen, openMsBetween, type Market } from "./market-hours.ts";
 import { lastClosedSession, sessionsBetween } from "./nyse-calendar.ts";
 import type { Tab } from "./nav.ts";
 
@@ -27,14 +33,14 @@ const DAY = 24 * HOUR;
  * or a holiday is never late).
  */
 export type FreshSource =
-  | { label: string; kind: "feed"; key: string }
-  | { label: string; kind: "kv"; key: string; cadence: number | "session" }
+  | { label: string; kind: "feed"; key: string; market?: Market }
+  | { label: string; kind: "kv"; key: string; cadence: number | "session"; market?: Market }
   | { label: string; kind: "prices"; cadence: number }
   | { label: string; kind: "bets"; venue: "kalshi" | "polymarket"; cadence: number }
   | { label: string; kind: "scan"; cadence: "session" };
 
 const kv = (label: string, key: string, cadence: number | "session"): FreshSource => ({ label, kind: "kv", key, cadence });
-const feed = (label: string, key: string): FreshSource => ({ label, kind: "feed", key });
+const feed = (label: string, key: string, market?: Market): FreshSource => ({ label, kind: "feed", key, ...(market ? { market } : {}) });
 const PRICES: FreshSource = { label: "Stored prices", kind: "prices", cadence: 90 * MIN };
 const BOARD: FreshSource = kv("Price board copy", "board-quotes:v1:all", 30 * MIN);
 const SCAN: FreshSource = { label: "Nightly stock scan", kind: "scan", cadence: "session" };
@@ -49,9 +55,9 @@ export const TAB_SOURCES: Readonly<Partial<Record<Tab, readonly FreshSource[]>>>
   windows: [kv("Buying windows", "buying-windows", "session")],
   equity: [PRICES, BOARD, SCAN],
   crypto: [BOARD, feed("Options volatility (Deribit)", "feed:deribit-vol"), feed("Bitcoin network", "feed:mempool-network")],
-  futures: [BOARD, feed("Yield and futures curves", "feed:macro-fin-curve")],
+  futures: [BOARD, feed("Yield and futures curves", "feed:macro-fin-curve", "cme")],
   fx: [BOARD, feed("Central-bank rates (Fed H.10)", "feed:sweep-h10")],
-  commodities: [feed("Commodity prices", "feed:commod-prices"), feed("Futures curves", "feed:commod-curve"), feed("Positioning (CFTC)", "feed:commod-cftc")],
+  commodities: [feed("Commodity prices", "feed:commod-prices", "cme"), feed("Futures curves", "feed:commod-curve", "cme"), feed("Positioning (CFTC)", "feed:commod-cftc")],
   strategic: [kv("Strategic materials prices", "strategic:prices", DAY)],
   live: [PRICES, BOARD],
   markets: [PRICES, BOARD, SCAN],
@@ -123,6 +129,10 @@ export type TabFreshness = { tab: Tab; level: FreshLevel | "unknown"; blocks: Bl
 const ageWords = (min: number) => (min < 90 ? `${Math.round(min)} min` : min < 48 * 60 ? `${Math.round(min / 60)} h` : `${Math.round(min / 1440)} d`);
 const cadenceWords = (c: number | "session") => (c === "session" ? "each close" : `every ${ageWords(c / MIN)}`);
 
+/** Half a cadence of grace before a timed source is late. */
+export const GRACE_CADENCES = 0.5;
+const MARKET_WORDS: Record<Market, string> = { "us-equity": "US stocks", cme: "futures", fx: "currencies", crypto: "crypto" };
+
 /** One block's level from what health read. */
 export function judgeBlock(s: FreshSource, book: AgeBook): BlockFreshness {
   const id = sourceId(s);
@@ -139,8 +149,12 @@ export function judgeBlock(s: FreshSource, book: AgeBook): BlockFreshness {
     level = freshLevel(missed + 1, 1);
     return { label: s.label, id, level, ageMin, cadence: cw, text: `${s.label}: written ${ageWords(ageMin)} ago, expected ${cw}${missed ? `; ${missed} close${missed === 1 ? "" : "s"} missed` : ""}.` };
   }
-  level = freshLevel(ageMs, cadence);
-  return { label: s.label, id, level, ageMin, cadence: cw, text: `${s.label}: ${ageWords(ageMin)} old, expected ${cw}.` };
+  // Only the market's open time counts, and half a cadence of grace (GRACE_CADENCES) before amber.
+  const market = "market" in s ? s.market : undefined;
+  const counted = market ? openMsBetween(market, at, book.now) : ageMs;
+  level = cadence == null ? "fresh" : freshLevel(Math.max(0, counted - GRACE_CADENCES * cadence), cadence);
+  const shut = market && !marketOpen(market, book.now) ? ` (${MARKET_WORDS[market]} closed now)` : "";
+  return { label: s.label, id, level, ageMin, cadence: cw, text: `${s.label}: ${ageWords(ageMin)} old, expected ${cw}${shut}.` };
 }
 
 /** Every tab's level: the worst of its blocks; unknown blocks do not lower it unless nothing is known. */

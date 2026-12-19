@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-19",
+    title: "Health no longer calls a list late when its next write is simply due, or when its market is shut",
+    changes: [
+      { kind: "fix", text: "Health and the per-tab freshness lines: an amber now means a figure really is late. A half-hourly list read 33 minutes after it was written is no longer amber (half a refresh of grace), and futures and commodity figures count only the hours their market is open (CME Sunday to Friday, US stocks, currencies Sunday to Friday, crypto always), so a weekend or holiday never turns them amber or red." },
+    ],
+  },
+  {
+    date: "2026-12-19",
     title: "Crypto developer activity: every coin's GitHub figures read in one pass, four times a day",
     changes: [
       { kind: "data", text: "Crypto developer activity and each coin's \"code commits\" reading: you can now trust every coin's GitHub figures (commits and the people behind them, stars, forks, releases, 30-day pull requests and issues) to be at most about 6 hours old, read in one pass by a GitHub job with its own allowance, instead of a slow unkeyed rotation that left some figures a day and a half old." },

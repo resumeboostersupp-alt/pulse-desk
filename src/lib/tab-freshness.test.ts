@@ -32,18 +32,18 @@ test("a session store: fresh while it holds the last close, amber one close behi
 });
 
 test("a timed store and a feed follow the one rule; an unread source is unknown, never red", () => {
-  const book = { now: NOW, at: new Map<string, number | null>([["bets:kalshi", NOW - 20 * MIN], ["bets:polymarket", NOW - 45 * MIN]]) };
+  const book = { now: NOW, at: new Map<string, number | null>([["bets:kalshi", NOW - 20 * MIN], ["bets:polymarket", NOW - 50 * MIN]]) };
   assert.equal(judgeBlock({ label: "k", kind: "bets", venue: "kalshi", cadence: 30 * MIN }, book).level, "fresh");
   assert.equal(judgeBlock({ label: "p", kind: "bets", venue: "polymarket", cadence: 30 * MIN }, book).level, "amber");
   const f = { label: "f", kind: "feed" as const, key: "feed:nws-alerts" };
-  assert.equal(judgeBlock(f, { now: NOW, at: new Map([[sourceId(f), NOW - 100 * MIN]]), feedEveryMs: new Map([["feed:nws-alerts", 30 * MIN]]) }).level, "red");
+  assert.equal(judgeBlock(f, { now: NOW, at: new Map([[sourceId(f), NOW - 110 * MIN]]), feedEveryMs: new Map([["feed:nws-alerts", 30 * MIN]]) }).level, "red");
   assert.equal(judgeBlock(f, { now: NOW, at: new Map() }).level, "unknown");
 });
 
 test("a tab is as late as its latest block; the summary names amber and red tabs", () => {
   const at = new Map<string, number | null>();
   at.set("bets:kalshi", NOW - 10 * MIN);
-  at.set("bets:polymarket", NOW - 100 * MIN);
+  at.set("bets:polymarket", NOW - 110 * MIN);
   const out = judgeTabs({ now: NOW, at });
   const bets = out.tabs.find((t) => t.tab === "bets");
   assert.equal(bets?.level, "red");
@@ -51,4 +51,39 @@ test("a tab is as late as its latest block; the summary names amber and red tabs
   assert.equal(out.tabs.find((t) => t.tab === "board")?.level, "unknown");
   assert.equal(out.level, "red");
   assert.match(out.text, /stale \(red\): .*bets/);
+});
+
+test("rt2: half a cadence of grace, and a closed market is never late", async () => {
+  const { marketOpen, openMsBetween } = await import("./market-hours.ts");
+  const k = { label: "k", kind: "bets" as const, venue: "kalshi" as const, cadence: 30 * MIN };
+  const lvl = (age: number, now = NOW) => judgeBlock(k, { now, at: new Map([["bets:kalshi", now - age * MIN]]) }).level;
+  assert.equal(lvl(33), "fresh", "a half-hourly list read 33 minutes after its write is not late");
+  assert.equal(lvl(45), "fresh");
+  assert.equal(lvl(46), "amber");
+  assert.equal(lvl(105), "amber");
+  assert.equal(lvl(106), "red");
+  // The calendar: CME shut Saturday and Friday after 17:00 New York, open Sunday from 18:00 and Monday 12:00; the daily pause.
+  const at = (iso: string) => Date.parse(iso);
+  assert.equal(marketOpen("cme", at("2026-12-19T15:00:00Z")), false, "Saturday");
+  assert.equal(marketOpen("cme", at("2026-12-20T22:00:00Z")), false, "Sunday 17:00 NY");
+  assert.equal(marketOpen("cme", at("2026-12-20T23:30:00Z")), true, "Sunday 18:30 NY");
+  assert.equal(marketOpen("cme", at("2026-12-21T22:30:00Z")), false, "Monday 17:30 NY: the daily pause");
+  assert.equal(marketOpen("cme", at("2026-12-25T15:00:00Z")), false, "Christmas");
+  assert.equal(marketOpen("fx", at("2026-12-20T22:30:00Z")), true, "Sunday 17:30 NY");
+  assert.equal(marketOpen("fx", at("2026-12-18T22:30:00Z")), false, "Friday 17:30 NY");
+  assert.equal(marketOpen("us-equity", at("2026-12-18T15:00:00Z")), true);
+  assert.equal(marketOpen("us-equity", at("2026-12-19T15:00:00Z")), false);
+  assert.equal(marketOpen("crypto", at("2026-12-19T15:00:00Z")), true);
+  // Friday 16:00 NY to Sunday 19:00 NY: one hour (Friday 16:00 to 17:00) and one hour (Sunday 18:00 to 19:00) of CME time.
+  assert.equal(openMsBetween("cme", at("2026-12-18T21:00:00Z"), at("2026-12-21T00:00:00Z")), 2 * 60 * MIN);
+  // A futures curve written Friday 16:30 NY, read Saturday noon: 30 minutes of open time; fresh against a 2-hour cadence, and so is a much older one.
+  const f = { label: "curve", kind: "feed" as const, key: "feed:macro-fin-curve", market: "cme" as const };
+  const sat = at("2026-12-19T17:00:00Z");
+  const book = (written: number) => ({ now: sat, at: new Map([[sourceId(f), written]]), feedEveryMs: new Map([["feed:macro-fin-curve", 2 * 60 * MIN]]) });
+  const b = judgeBlock(f, book(at("2026-12-18T21:30:00Z")));
+  assert.equal(b.level, "fresh");
+  assert.match(b.text, /futures closed now/);
+  // Written Friday 13:00 NY: it was already late when the market shut (four open hours against 2 h plus grace), and
+  // the weekend neither adds to that nor hides it.
+  assert.equal(judgeBlock(f, book(at("2026-12-18T18:00:00Z"))).level, "amber");
 });
