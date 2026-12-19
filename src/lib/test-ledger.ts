@@ -1237,7 +1237,22 @@ export const LEDGER: Record<string, LedgerSource> = {
     },
   },
   // catboll (2026-12-19): the Bollinger rows' BUY rule (squeeze break on 1.5x volume with the trend), registered before its scorer existed.
-  "2026-12-19-catboll-squeeze-volume-break-history": { ...notYetRun("2026-12-19-catboll-squeeze-volume-break-history"), name: "Whether a squeeze that breaks above its upper band on 1.5 times its usual volume, with the trend, beats SPY after costs over 10 trading days" },
+  "2026-12-19-catboll-squeeze-volume-break-history": {
+    file: "src/lib/catboll/bb-break-results.ts",
+    exportName: "bbBreakResults",
+    fields: ["registerId", "verdict", "judged.held.filtered.trades", "judged.held.filtered.weeklyMean", "judged.held.filtered.t", "judged.dev.filtered.t", "judged.held.diff.mean"],
+    name: "Whether a squeeze that breaks above its upper band on 1.5 times its usual volume, with the trend, beats SPY after costs over 10 trading days",
+    read: async () => {
+      const r = (await import("./catboll/bb-break-results.ts")).bbBreakResults;
+      const word = readWord(r.verdict, "passNoEdgeTooFew", "catboll volume break");
+      const h = r.judged.held.filtered;
+      const d = r.judged.dev.filtered;
+      const sgn = (x: number | null) => (x == null ? "–" : `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(2)}%`);
+      const said = `Run once in GitHub Actions (run ${r.actionsRun}) on the same cached charts as the trend-only test (today's listings only). Squeeze break-ups on 1.5 times their usual volume, with the trend, did not beat SPY after costs: held-out ${h.trades.toLocaleString("en-US")} trades averaged ${sgn(h.weeklyMean)} against SPY over 10 trading days (weekly cohorts, t ${h.t == null ? "–" : h.t.toFixed(2)}); the early years ${sgn(d.weeklyMean)} (t ${d.t == null ? "–" : d.t.toFixed(2)}). The volume rule did a little better than the same break-ups without it (${sgn(r.judged.held.diff.mean)}), not enough to turn a loss into an edge.`;
+      if (word === "TOO FEW") return { registerId: r.registerId, verdict: "too few to tell", said };
+      return fromPass(r.registerId, word === "PASS", said);
+    },
+  },
   "2026-12-14-bb-squeeze-direction-history": {
     file: "src/lib/bb-squeeze-results.ts",
     exportName: "bbDirectionResults",
