@@ -15,6 +15,19 @@
 export const FUNCTION_MAX_SECONDS = 300;
 export const FUNCTION_MAX_MS = FUNCTION_MAX_SECONDS * 1000;
 
+/**
+ * The routes the scheduled jobs call (GitHub workflows and the Vercel cron), each built as its own Vercel function
+ * (nitro's `vercel.functionRules` in vite.config.ts) so a job never shares a running instance with the pages.
+ *
+ * Why (tabs8, 2026-12-19): every route ran in the one server function, and Fluid compute packs concurrent requests
+ * into the same instance. A job holds that instance's database connections (one pool of 10) and its event loop for
+ * up to 300 s, so the pages' store reads queued behind it. The live check of 2026-12-19 18:27 UTC caught Today's
+ * "Start here" and "Since the close" still "Reading…" after 15 s on both widths while the :37 collector lanes and the
+ * :41 Marketstack job ran (/api/jobs and /api/tick); the run at 15:52, between job windows, settled Today in 2–6 s.
+ * A route listed here keeps its address; only the instance that answers it changes.
+ */
+export const JOB_ROUTES = ["/api/jobs", "/api/tick", "/api/collect", "/api/health/daily", "/api/sources"] as const;
+
 /** Kept back from the host's limit for answering, the last database writes and a slow cold start. */
 export const FUNCTION_SAFETY_MS = 30_000;
 

@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-19",
+    title: "Today no longer waits behind the site's scheduled jobs",
+    changes: [
+      { kind: "fix", text: "Today: you can open Start here or Since the close at any minute of the hour and get its readings: the scheduled collectors now run on their own servers, so a job running for minutes no longer holds up the store reads behind the page (the 2026-12-19 18:27 UTC live check found both views still reading after 15 s while the collector and Marketstack jobs ran)." },
+    ],
+  },
+  {
+    date: "2026-12-19",
     title: "A new colour design: ink navy, an electric violet accent, and BUY and SELL colours colour-blind readers can tell apart",
     changes: [
       { kind: "feature", text: "New look in both themes: a deep ink-navy base with layered surfaces (light: cool paper), one violet accent for the open page, links, focus and the price line, rounder cards with soft shadows, and smooth 160 ms hover and press states (none if your system asks for less motion)." },

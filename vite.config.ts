@@ -11,7 +11,7 @@ import { grokPwaPlugin } from "./scripts/grok-pwa-plugin.mjs";
 // @ts-expect-error JS plugin alongside the TS vite config
 import { appEnvPlugin } from "./scripts/app-env-plugin.mjs";
 import { isMigrationFile } from "./scripts/migration-plan.mjs";
-import { FUNCTION_MAX_SECONDS } from "./src/lib/function-limits";
+import { FUNCTION_MAX_SECONDS, JOB_ROUTES } from "./src/lib/function-limits";
 
 /** The files `src/lib/db.ts` globs — same directory, same non-recursive scope. */
 function hasGlobbedMigrations(root: string): boolean {
@@ -183,7 +183,12 @@ export default defineConfig(({ command, isPreview }) => ({
             // Every route runs in the one server function, so this sets the time limit for /api/tick, /api/collect
             // and the server functions alike. The collector's budgets derive from the same constant
             // (src/lib/function-limits.ts); vercel.json turns on Fluid compute, without which Hobby allows 60 s.
-            vercel: { functions: { maxDuration: FUNCTION_MAX_SECONDS } },
+            // The scheduled jobs' routes get their own functions (function-limits.ts JOB_ROUTES): a job running for
+            // minutes no longer shares an instance, its database connections and its event loop with the pages.
+            vercel: {
+              functions: { maxDuration: FUNCTION_MAX_SECONDS },
+              functionRules: Object.fromEntries(JOB_ROUTES.map((route) => [route, { maxDuration: FUNCTION_MAX_SECONDS }])),
+            },
           }),
         ]
       : []),
