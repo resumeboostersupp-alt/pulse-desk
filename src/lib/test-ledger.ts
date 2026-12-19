@@ -1244,7 +1244,7 @@ export const LEDGER: Record<string, LedgerSource> = {
     name: "Whether a squeeze that breaks above its upper band on 1.5 times its usual volume, with the trend, beats SPY after costs over 10 trading days",
     read: async () => {
       const r = (await import("./catboll/bb-break-results.ts")).bbBreakResults;
-      const word = readWord(r.verdict, "passNoEdgeTooFew", "catboll volume break");
+      const word = readWord(r.verdict, "passNoEdgeTooFew");
       const h = r.judged.held.filtered;
       const d = r.judged.dev.filtered;
       const sgn = (x: number | null) => (x == null ? "–" : `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(2)}%`);
