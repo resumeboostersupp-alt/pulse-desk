@@ -11,7 +11,7 @@ export const CHANGELOG: Release[] = [
     date: "2026-12-19",
     title: "Service levels on Data status; a deploy that breaks pages is undone by itself",
     changes: [
-      { kind: "feature", text: "Data status, Service levels: you can now see, for the last 30 days, how well the site kept three promises (pages show content within 4 s, pages work without errors, the tabs' data is within its own cadence) and how much of each error budget is left; a budget spent or burning fast opens a GitHub issue." },
+      { kind: "feature", text: "Data status, Service levels: you can now see, for the last 30 days, how well the site kept three promises (pages show content within 4 s, pages work without errors, the tabs' data is within its own cadence) and how much of each error budget is left; a load or error budget spent or burning fast opens a GitHub issue (freshness is measured for 30 days before it may alert)." },
       { kind: "fix", text: "Deploys: when a new build breaks pages the build before it drew (on Today, or on three pages or more, still broken on a second load), the site goes back to the previous build by itself once the Vercel token is set, and a GitHub issue says which pages and why." },
     ],
   },
