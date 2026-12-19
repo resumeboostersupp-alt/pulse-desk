@@ -43,7 +43,7 @@ import { viewsOf } from "../src/lib/page-views.ts";
 import { SITE_MAP } from "../src/lib/site-map.ts";
 import { refusedHost } from "../src/lib/ingest/refused-hosts.ts";
 import { FIGURES_PER_PAGE, SETTLE_MS, compareFigure } from "../src/lib/figure-check.ts";
-import { SITE, VIEWPORTS, LOADING_LIMIT_MS, buildTargets, swTargets, hostOf, isCancelled, parseAllowlist, summarize, forSite, markdown, buildMatches, linkProblems } from "./smoke-lib.mjs";
+import { SITE, VIEWPORTS, LOADING_LIMIT_MS, buildTargets, swTargets, hostOf, isCancelled, parseAllowlist, summarize, forSite, markdown, buildMatches, linkProblems, shotFile } from "./smoke-lib.mjs";
 
 const env = process.env;
 const base = (env.SMOKE_BASE || SITE).replace(/\/+$/, "");
@@ -543,6 +543,12 @@ async function loadOne(browser, target, vp, opts = {}) {
     if (vp.name === "wide") {
       const found = await page.evaluate(LINKS).catch(() => null);
       if (found) rec.deadLinks = linkProblems(found.links, { site: base, here: found.here, ids: found.ids, resolveTab, viewsOf });
+    }
+    // ux2: the first screen of Today, a stock page and Bets at both widths, kept with the report (live-check/shots/).
+    const shot = opts.sw ? null : shotFile(target, vp.name, viewsOf(target.tab)?.fallback);
+    if (shot) {
+      mkdirSync(join(outDir, "shots"), { recursive: true });
+      await page.screenshot({ path: join(outDir, "shots", shot), fullPage: false }).then(() => (rec.shot = `shots/${shot}`)).catch(() => {});
     }
     if (clicksOn && !opts.sw && vp.name === "wide" && isDefaultView(target)) await clickThrough(page, rec, target);
   } catch (err) {

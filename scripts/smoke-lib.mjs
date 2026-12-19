@@ -570,3 +570,16 @@ export function layoutFindings(layout) {
   for (const o of (layout.overlaps ?? []).slice(0, 3)) out.push(`"${o.a}" and "${o.b}" are drawn over each other (${Math.round(o.share * 100)}% of the smaller)`);
   return out;
 }
+
+/**
+ * ux2 (2026-12-19): the pages the live check photographs, so a design change has a before and an after: Today, a
+ * stock page and Bets, each on its default view, at both widths. Returns the file name, or null for every other load.
+ * @param {{ id: string, tab: string, view: string | null }} target
+ * @param {string} viewport "wide" or "phone"
+ * @param {string | null | undefined} fallback the tab's default sub-tab (page-views.ts), if it has sub-tabs
+ */
+export function shotFile(target, viewport, fallback) {
+  const onDefault = target.view === null || target.view === fallback;
+  const wanted = target.id === "markets:stock" || ((target.tab === "today" || target.tab === "bets") && onDefault);
+  return wanted ? `${target.id.replace(/[^a-z0-9]+/gi, "-")}@${viewport}.png` : null;
+}

@@ -238,3 +238,14 @@ test("a page that drew but never started, or showed the stale bar, fails; an old
   assert.deepEqual(kinds({ ...base, started: undefined }), []);
   assert.deepEqual(kinds({ ...base, started: true }), []);
 });
+
+import { shotFile } from "./smoke-lib.mjs";
+
+test("ux2: the live check photographs Today, a stock page and Bets on their default views, nothing else", () => {
+  assert.equal(shotFile({ id: "today/now", tab: "today", view: "now" }, "phone", "now"), "today-now@phone.png");
+  assert.equal(shotFile({ id: "today/all", tab: "today", view: "all" }, "wide", "now"), null);
+  assert.equal(shotFile({ id: "markets:stock", tab: "markets", view: null }, "wide", undefined), "markets-stock@wide.png");
+  assert.equal(shotFile({ id: "markets:coin", tab: "markets", view: null }, "wide", undefined), null);
+  assert.equal(shotFile({ id: "bets/opportunities", tab: "bets", view: "opportunities" }, "wide", "opportunities"), "bets-opportunities@wide.png");
+  assert.equal(shotFile({ id: "nfl", tab: "nfl", view: null }, "wide", undefined), null);
+});
