@@ -22,10 +22,15 @@ const SECRET = process.env.CRON_SECRET ?? "";
 const ONLY = (process.env.ONLY ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 const REPOS = ONLY.length ? ALL_REPOS.filter((r) => ONLY.includes(r)) : [...ALL_REPOS];
 /** Gaps between requests: core well under the token's hourly allowance, search under 30 a minute. */
-const CORE_GAP_MS = 700, SEARCH_GAP_MS = 2300;
-/** Stop the pass while GitHub still says this many core requests are left (so the runner never empties the allowance). */
-const CORE_FLOOR = 50;
-const PENDING_ROUNDS = 4, PENDING_WAIT_MS = 45_000;
+const PACE = Number(process.env.CD_PACE_SCALE ?? 1) || 1; // tests only: a fake GitHub needs no pacing
+const CORE_GAP_MS = 1500 * PACE, SEARCH_GAP_MS = 2300 * PACE;
+/**
+ * Stop the pass while GitHub still says this many core requests are left. A job's GITHUB_TOKEN draws on one allowance
+ * per repository (1,000 an hour, shared by every workflow here: the upkeep, post-deploy, the Watch's run list), so a
+ * pass (about 500 to 650 requests) leaves room for them; a pass cut short is not full and the next one finishes it.
+ */
+const CORE_FLOOR = 250;
+const PENDING_ROUNDS = 4, PENDING_WAIT_MS = 45_000 * PACE;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const windowOpen = (d = new Date()) => d.getUTCMinutes() % 30 < 10;
