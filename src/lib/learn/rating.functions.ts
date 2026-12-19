@@ -73,7 +73,37 @@ export type ResearchAnswer = {
   live: { day: string; rated: number; counts: Record<string, number>; heldBack: number; regimes: string[] } | null;
   verdict: { verdict: string; judgedOn: string } | null;
   unavailable: string | null;
+  /** Stage 2: each challenger against the champion on the same rows (report period only), and the promotion rule. */
+  challengers?: ChallengerLine[] | null;
+  promotion?: Array<{ h: number; promoted: string | null; why: string }> | null;
+  /** The survivorship check's totals (Tiingo sample; no ticker or price). */
+  survivor?: import("./wl-survivor").SurvivorView | null;
 };
+
+export type ChallengerLine = {
+  challenger: string; h: number; inputs: number; from: string | null; to: string | null; n: number; auc: number | null; brier: number | null; brierBase: number | null;
+  spreadAfterCosts: { mean: number | null; t: number | null }; passes: boolean; championAuc: number | null; gain: { mean: number | null; t: number | null; dates: number };
+  top: Array<{ input: string; rise: number | null }>; heldUp: string[];
+};
+
+async function stage2(sql: unknown): Promise<Pick<ResearchAnswer, "challengers" | "promotion" | "survivor">> {
+  const { wlChallengers: c } = await import("@/lib/learn/wl-challenger-results");
+  const B = await import("@/lib/learn/wl-survivor.server");
+  const survivor = await B.readSurvivor(sql as never).catch(() => null);
+  if (!c || c.smoke) return { challengers: null, promotion: null, survivor };
+  const challengers: ChallengerLine[] = [];
+  for (const run of Object.values(c.runs ?? {}) as Array<Record<string, any>>) {
+    for (const h of run.horizons ?? []) {
+      const rep = h.challenger.report;
+      challengers.push({
+        challenger: run.challenger, h: h.h, inputs: run.inputs?.length ?? 0, from: rep.from, to: rep.to, n: rep.n, auc: rep.auc, brier: rep.brier, brierBase: rep.brierBase,
+        spreadAfterCosts: rep.spreadAfterCosts, passes: h.passes, championAuc: h.championSameRows?.report?.auc ?? null, gain: h.gain,
+        top: (h.importance?.inputs ?? []).slice(0, 8), heldUp: (rep.bands ?? []).filter((b: { heldUp: boolean }) => b.heldUp).map((b: { rating: string }) => b.rating),
+      });
+    }
+  }
+  return { challengers, promotion: (c.promotion ?? []).map((x: { h: number; promoted: string | null; why: string }) => ({ h: x.h, promoted: x.promoted, why: x.why })), survivor };
+}
 
 export const loadResearch = createServerFn({ method: "GET" }).handler(async (): Promise<ResearchAnswer> => {
   try {
@@ -81,12 +111,13 @@ export const loadResearch = createServerFn({ method: "GET" }).handler(async (): 
     if (!wlResults || wlResults.smoke) return { results: null, live: null, verdict: null, unavailable: "The winners and losers model's history run is not in this build yet." };
     const [{ getSql }, R, G] = await Promise.all([import("@/lib/db"), import("@/lib/learn/ratings.server"), import("@/lib/learn/wl-grade.server")]);
     const sql = await getSql();
-    const [view, v] = await Promise.all([R.readRatings(sql).catch(() => null), G.readWlVerdict(sql).catch(() => null)]);
+    const [view, v, s2] = await Promise.all([R.readRatings(sql).catch(() => null), G.readWlVerdict(sql).catch(() => null), stage2(sql).catch(() => ({ challengers: null, promotion: null, survivor: null }))]);
     return {
       results: { version: wlResults.version, generatedAt: wlResults.generatedAt, data: wlResults.data, horizons: wlResults.horizons.map(({ final, ...h }) => ({ ...h, finalThrough: final.through })) },
       live: view ? { day: view.day, rated: view.rated, counts: view.counts, heldBack: view.heldBack, regimes: view.regimes } : null,
       verdict: v ? { verdict: v.verdict, judgedOn: v.judgedOn } : null,
       unavailable: null,
+      ...s2,
     };
   } catch (e) {
     return { results: null, live: null, verdict: null, unavailable: `Could not be read (${e instanceof Error ? e.message.slice(0, 80) : "error"}).` };

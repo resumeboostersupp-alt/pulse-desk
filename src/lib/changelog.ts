@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-19",
+    title: "The stock ratings were retested with 14 years of prices and every stored input: still no call beats costs, so they stay HOLD",
+    changes: [
+      { kind: "model", text: "You can now trust that HOLD, no reliable call is not for want of data: two challengers to the winners and losers model were tested walk-forward on untouched later data, one adding volume, short interest, short-sale volume, past earnings moves and market conditions, the other adding filings, insider buys, deals, halts, industry moves and 14 years of prices (2012 to 2026, 1.5 million stock-dates). Neither beat the current model or cleared costs, so no rating changes (register 2026-12-19-learn1-wl-challenger-a1-history and -a2-history; promotion rule 2026-12-19-learn1-wl-promotion-rule)." },
+      { kind: "model", text: "Sources › Research lists each challenger's held-out figures beside the current model's on the same stocks and dates, the inputs that helped most, and the promotion decision. A survivorship check on a sample that includes companies that no longer trade is ready to run on the server." },
+    ],
+  },
+  {
+    date: "2026-12-19",
     title: "Service levels on Data status; a deploy that breaks pages is undone by itself",
     changes: [
       { kind: "feature", text: "Data status, Service levels: you can now see, for the last 30 days, how well the site kept three promises (pages show content within 4 s, pages work without errors, the tabs' data is within its own cadence) and how much of each error budget is left; a load or error budget spent or burning fast opens a GitHub issue (freshness is measured for 30 days before it may alert)." },
