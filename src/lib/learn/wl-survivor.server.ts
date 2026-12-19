@@ -10,7 +10,7 @@ import { unpackBars, type Pack } from "../tiingo-research.ts";
 import * as W from "./wl-model.ts";
 import { wlResults } from "./wl-model-results.ts";
 import { SURVIVOR_ID } from "./wl-challengers.ts";
-import { ALIVE_FROM, CHAMPION_FIRST, STEP, SURVIVOR_KEY, SURVIVOR_STATE_KEY, SURVIVOR_VERSION, flatters, scoreDate, totals, type DateStat, type Row, type SurvivorView } from "./wl-survivor.ts";
+import { ALIVE_FROM, CHAMPION_FIRST, STEP, SURVIVOR_KEY, SURVIVOR_STATE_KEY, SURVIVOR_VERSION, flatters, scoreDate, totals, type DateStat, type Row } from "./wl-survivor.ts";
 
 type Series = { alive: boolean; d: string[]; c: Float64Array; v: Float64Array; mi: Int32Array; at: Int32Array };
 type State = { version: string; cursor: number; dates: number; spySource: string; names: { all: number; survivors: number }; stats: Record<string, { all: DateStat[]; survivors: DateStat[] }>; done: boolean };
@@ -130,9 +130,4 @@ export async function runSurvivor(sql: Sql, opts: { budgetMs?: number; restart?:
     await sql`insert into kv (key, value, at) values (${SURVIVOR_KEY}, ${JSON.stringify(out)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
   }
   return { ok: true, done: st.done, cursor: st.cursor, of: decision.length, note: `${st.names.all} names (${st.names.survivors} still trade); SPY from the ${st.spySource}` };
-}
-
-export async function readSurvivor(sql: Sql): Promise<SurvivorView | null> {
-  const [row] = await sql<{ value: unknown }>`select value from kv where key = ${SURVIVOR_KEY}`.catch(() => []);
-  return row ? asJson<SurvivorView>(row.value) : null;
 }
