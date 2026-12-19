@@ -321,19 +321,26 @@ export function marketFlags(m: VerdictMarket, now: number): { veto: string | nul
 /** The record line for an edge: this rule's own record when it has one, else "not tested yet"; related tests after. */
 export type RecordIn = {
   /** This rule's graded record per edge kind, as the grader keeps it; absent: nothing graded yet. */
-  own?: Partial<Record<EdgeKind, { graded: number; mean: number | null; state: string }>>;
+  own?: Partial<Record<EdgeKind, { graded: number; mean: number | null; state: string; /** bets6: hit rate against the prices paid (absent from an older record). */ hits?: HitSummary | null }>>;
+  /** bets6: the same per exchange, so a Kalshi market quotes Kalshi's BUYs (absent from an older record). */
+  byVenue?: Record<string, Partial<Record<EdgeKind, HitSummary>>>;
   /** Related register entries: plain name and verdict word. */
   related?: Record<string, { name: string; verdict: string }>;
 };
 
-export function recordLine(kind: EdgeKind, rec: RecordIn = {}, fairTest: FairRef | null = null): string {
+export function recordLine(kind: EdgeKind, rec: RecordIn = {}, fairTest: FairRef | null = null, venue: string | null = null): string {
   const own = rec.own?.[kind];
+  // bets6: the exchange's own BUYs of this kind when the record splits them, else every exchange's.
+  const mine = venue ? rec.byVenue?.[venue]?.[kind] : null;
+  const hits = mine && mine.graded ? { ...mine, where: `${venueName(venue as string)} ` } : own?.hits && own.hits.graded ? { ...own.hits, where: "" } : null;
   const head =
     own && own.state !== "collecting" && own.state !== "running"
       ? `tested: ${own.state}`
-      : own && own.graded > 0
-        ? `not tested yet: ${own.graded.toLocaleString("en-US")} graded so far${own.mean != null ? `, ${own.mean >= 0 ? "+" : ""}${centsWord(own.mean)} a share` : ""}, judged 2027-06-30`
-        : "not tested yet (judged 2027-06-30)";
+      : hits
+        ? `not tested yet: ${hits.where}BUYs so far ${hitWords(hits)}, judged 2027-06-30`
+        : own && own.graded > 0
+          ? `not tested yet: ${own.graded.toLocaleString("en-US")} graded so far${own.mean != null ? `, ${own.mean >= 0 ? "+" : ""}${centsWord(own.mean)} a share` : ""}, judged 2027-06-30`
+          : "not tested yet (judged 2027-06-30)";
   const rel = RELATED[kind]
     .map((id) => rec.related?.[id])
     .filter((r): r is { name: string; verdict: string } => !!r)
@@ -365,7 +372,17 @@ export function verdictFor(m: VerdictMarket, ctx: { other?: VerdictOther | null;
   const sides = new Set(usable.map((e) => e.side));
   if (sides.size > 1) return none(`edges disagree: ${usable.map((e) => `${EDGE_NAMES[e.kind].toLowerCase()} says ${e.side === "yes" ? "Yes" : "No"}`).join(", ")}`, usable);
   const top = usable[0];
-  return { call: top.side === "yes" ? "BUY YES" : "BUY NO", kind: top.kind, edge: top.edge, reason: top.reason, record: recordLine(top.kind, ctx.record, top.kind === "fair" ? (ctx.ref ?? null) : null), flags, edges: usable };
+  return { call: top.side === "yes" ? "BUY YES" : "BUY NO", kind: top.kind, edge: top.edge, reason: top.reason, record: recordLine(top.kind, ctx.record, top.kind === "fair" ? (ctx.ref ?? null) : null, m.venue), flags, edges: usable };
+}
+
+/**
+ * bets6: the verdict rule's forward record on one exchange as the board's answer line says it, per edge kind (the
+ * server orders them, worse first): graded count, how often the BUYs won against what their prices implied, and the
+ * mean after fees (kv bets5-verdict-record, written by its own job).
+ */
+export function recordSentence(record: { kinds: ReadonlyArray<{ name: string; words: string }> } | null | undefined, name: string): string {
+  if (!record) return 'Each BUY says "not tested yet" until the rule is judged on 2027-06-30.';
+  return `${name}'s BUYs so far (not tested yet, judged 2027-06-30): ${record.kinds.map((k) => `${k.name.toLowerCase()} ${k.words}`).join("; ")}.`;
 }
 
 /** Board order for "Bets only": the largest edge after fees first, then by money traded. */
@@ -378,9 +395,67 @@ export function byEdge<T extends { verdict?: Pick<Verdict, "edge"> | null; dolla
 export const JUDGE = { on: "2027-06-30", closesBy: "2027-06-15T23:59:59Z", minRows: 100, minDays: 20, t: 2, halfT: 1, alpha: 0.05 } as const;
 
 /** One written verdict as graded: its result after fees (null when voided), the placebo's, and the close's UTC day. */
-export type GradedVerdict = { kind: EdgeKind; result: number | null; placebo: number | null; edge: number; closeDay: string; closesAt: string };
+export type GradedVerdict = {
+  kind: EdgeKind;
+  result: number | null;
+  placebo: number | null;
+  edge: number;
+  closeDay: string;
+  closesAt: string;
+  /** bets6: the exchange it was written on, the price paid for the side bought (no fee), and whether it won (a cross
+   * pair: whether it paid back its dollar). Absent from rows read before bets6. */
+  venue?: string;
+  price?: number | null;
+  won?: boolean | null;
+};
+
+/**
+ * bets6 (owner 2026-12-19: "Continue upgrading our kalshi and polymarket tabs"): how one edge kind's written BUYs have
+ * done so far, in the words a bettor checks first. Descriptive only: the registered judgement (verdictRecord's state) is
+ * untouched. hitRate is the share of graded BUYs that won; implied is the average price paid for them (the chance the
+ * price implied, before the fee); gap is the mean of won less price, with its t clustered by close day. worse: the
+ * BUYs won less often than their prices implied, by a clustered t of 2 or more (history and fair only: a cross pair
+ * is bought to pay back its dollar whichever way the question ends, so its price implies nothing about winning).
+ */
+export type HitSummary = { graded: number; hits: number; hitRate: number | null; implied: number | null; mean: number | null; gap: number | null; gapT: number | null; worse: boolean };
+
+export function hitSummary(rows: readonly GradedVerdict[], kind: EdgeKind): HitSummary {
+  const graded = rows.filter((r) => r.kind === kind && r.result != null);
+  const known = graded.filter((r) => r.won != null);
+  const hits = known.filter((r) => r.won === true).length;
+  const priced = known.filter((r) => r.price != null && Number.isFinite(r.price));
+  const g = kind === "cross" ? null : clustered(priced.map((r) => ({ cluster: r.closeDay, x: (r.won ? 1 : 0) - (r.price as number) })));
+  const mean = graded.length ? graded.reduce((a, r) => a + (r.result as number), 0) / graded.length : null;
+  return {
+    graded: graded.length,
+    hits,
+    hitRate: known.length ? hits / known.length : null,
+    implied: kind === "cross" || !priced.length ? null : priced.reduce((a, r) => a + (r.price as number), 0) / priced.length,
+    mean,
+    gap: g?.mean ?? null,
+    gapT: g?.t ?? null,
+    worse: g != null && g.mean != null && g.mean < 0 && g.t != null && g.t <= -JUDGE.t,
+  };
+}
+
+/** One edge kind's record in a few words: "547 graded, won 41% vs 44% its prices implied, -3.1¢ a share after fees". */
+export function hitWords(h: HitSummary | null | undefined): string {
+  if (!h || !h.graded) return "none graded yet";
+  const pct = (x: number) => `${Math.round(x * 100)}%`;
+  const won = h.hitRate == null ? "" : h.implied != null ? `, won ${pct(h.hitRate)} vs ${pct(h.implied)} its prices implied` : `, ${pct(h.hitRate)} paid back their dollar`;
+  const mean = h.mean == null ? "" : `, ${h.mean >= 0 ? "+" : ""}${centsWord(h.mean)} a share after fees`;
+  return `${h.graded.toLocaleString("en-US")} graded${won}${mean}${h.worse ? ": worse than its prices implied so far" : ""}`;
+}
 export type CellRecord = { kind: EdgeKind; graded: number; voided: number; days: number; mean: number | null; t: number | null; edge: number | null; early: { mean: number | null; t: number | null }; late: { mean: number | null; t: number | null }; placebo: { mean: number | null; t: number | null }; state: "collecting" | "passed" | "did not pass" | "too few to tell" | "void" };
-export type VerdictRecord = { registerId: string; judged: boolean; cells: Record<EdgeKind, CellRecord>; line: string };
+export type VerdictRecord = {
+  registerId: string;
+  judged: boolean;
+  cells: Record<EdgeKind, CellRecord>;
+  line: string;
+  /** bets6: each kind's hit rate against the prices paid, in all and per exchange (descriptive; see hitSummary). */
+  hits?: Record<EdgeKind, HitSummary>;
+  byVenue?: Record<string, Record<EdgeKind, HitSummary>>;
+};
 
 type StatT = { n: number; clusters: number; mean: number | null; se: number | null; t: number | null };
 function clustered(rows: Array<{ cluster: string; x: number }>): StatT {
@@ -453,5 +528,9 @@ export function verdictRecord(rows: readonly GradedVerdict[], now: number): Verd
     }
   }
   const words = EDGE_KINDS.map((k) => `${EDGE_NAMES[k].toLowerCase()} ${cells[k].state}${cells[k].graded ? ` (${cells[k].graded} graded${cells[k].mean != null ? `, ${cells[k].mean! >= 0 ? "+" : ""}${centsWord(cells[k].mean!)} a share` : ""})` : ""}`);
-  return { registerId: VERDICT_ID, judged: due, cells, line: `${due ? "Judged" : `Collecting until ${JUDGE.on}`}: ${words.join("; ")}.` };
+  const all = rows.filter((r) => !due || r.closesAt <= JUDGE.closesBy);
+  const summaries = (xs: readonly GradedVerdict[]) => Object.fromEntries(EDGE_KINDS.map((k) => [k, hitSummary(xs, k)])) as Record<EdgeKind, HitSummary>;
+  const byVenue: Record<string, Record<EdgeKind, HitSummary>> = {};
+  for (const v of [...new Set(all.map((r) => r.venue).filter((x): x is string => !!x))].sort()) byVenue[v] = summaries(all.filter((r) => r.venue === v));
+  return { registerId: VERDICT_ID, judged: due, cells, line: `${due ? "Judged" : `Collecting until ${JUDGE.on}`}: ${words.join("; ")}.`, hits: summaries(all), byVenue };
 }
