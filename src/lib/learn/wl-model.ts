@@ -171,9 +171,10 @@ export function rankScale(vals: ArrayLike<number>): Float64Array {
 /** Ranks every input across one date's rows (row-major, P per row). */
 export function rankDate(raw: readonly Float64Array[]): Float64Array[] {
   const n = raw.length;
-  const out = raw.map(() => new Float64Array(P));
+  const p = raw[0]?.length ?? P;
+  const out = raw.map(() => new Float64Array(p));
   const col = new Float64Array(n);
-  for (let a = 0; a < P; a++) {
+  for (let a = 0; a < p; a++) {
     for (let i = 0; i < n; i++) col[i] = raw[i][a];
     const r = rankScale(col);
     for (let i = 0; i < n; i++) out[i][a] = r[i];
@@ -182,13 +183,16 @@ export function rankDate(raw: readonly Float64Array[]): Float64Array[] {
 }
 
 const SQ_IDX = SQUARED.map((f) => FEATURES.indexOf(f));
-/** The logistic model's design: intercept, the 21 ranks, then the squared ranks of SQUARED less their mean (1/12). */
+/** The logistic model's design: intercept, the 21 ranks, then the squared ranks of SQUARED less their mean (1/12);
+ *  a challenger's added inputs (columns past the 21) follow, linear only. */
 export const LOGIT_COLS = ["const", ...FEATURES, ...SQUARED.map((f) => `${f}^2`)];
 export function logitDesign(r: ArrayLike<number>): Float64Array {
-  const x = new Float64Array(LOGIT_COLS.length);
+  const extra = Math.max(0, r.length - P);
+  const x = new Float64Array(LOGIT_COLS.length + extra);
   x[0] = 1;
   for (let a = 0; a < P; a++) x[1 + a] = r[a];
   for (let q = 0; q < SQ_IDX.length; q++) x[1 + P + q] = r[SQ_IDX[q]] ** 2 - 1 / 12;
+  for (let a = 0; a < extra; a++) x[LOGIT_COLS.length + a] = r[P + a];
   return x;
 }
 
@@ -271,6 +275,7 @@ export function rng(seed: number): () => number {
 /** Gradient-boosted trees on the ranks (squared loss on the 0/1 label, histogram splits). Calibrated afterwards. */
 export function fitGbt(R: readonly ArrayLike<number>[], y: ArrayLike<number>, opts: { trees: number; depth: number; lr: number; bins: number; minLeaf: number } = WL.gbt): GbtModel {
   const m = R.length, B = opts.bins;
+  const P = R[0]?.length ?? FEATURES.length;
   const cuts: number[][] = [];
   for (let a = 0; a < P; a++) {
     const v = Array.from({ length: m }, (_, i) => R[i][a]).sort((x, z) => x - z);
@@ -345,8 +350,9 @@ export function fitRank(R: readonly ArrayLike<number>[], y: ArrayLike<number>): 
   let ybar = 0;
   for (let i = 0; i < m; i++) ybar += y[i];
   ybar = m ? ybar / m : 0;
-  const w = new Array(P).fill(0);
-  for (let i = 0; i < m; i++) for (let a = 0; a < P; a++) w[a] += R[i][a] * (y[i] - ybar);
+  const p = R[0]?.length ?? P;
+  const w = new Array(p).fill(0);
+  for (let i = 0; i < m; i++) for (let a = 0; a < p; a++) w[a] += R[i][a] * (y[i] - ybar);
   const tot = w.reduce((s, x) => s + Math.abs(x), 0) || 1;
   return { kind: "rank", w: w.map((x) => Math.round((x / tot) * 1e6) / 1e6) };
 }
@@ -361,7 +367,7 @@ export function scoreOf(model: Model, r: ArrayLike<number>): number {
   }
   if (model.kind === "rank") {
     let s = 0;
-    for (let a = 0; a < P; a++) s += model.w[a] * r[a];
+    for (let a = 0; a < model.w.length; a++) s += model.w[a] * r[a];
     return s;
   }
   let e = model.base;
