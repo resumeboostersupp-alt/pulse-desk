@@ -68,6 +68,13 @@ test("store: appends the model's stances (shadow while unapproved), refuses fore
   assert.ok(st.latencyP50H != null && st.latencyP50H > 0);
   const after = await pendingPairs(sql, NOW + 2 * H);
   assert.equal(after.pairs.length, 0, "scored pairs are not asked again");
+  // ops1: a run with nothing waiting is recorded (pairs 0, one row an hour), so the health check's age stays honest.
+  await pendingPairs(sql, NOW + 2 * H + 60_000);
+  const idle = (await sql.query(`select run_id, pairs, scored, at::text as at from sent_runs where run_id like 'idle-%'`)) as Array<{ run_id: string; pairs: number; scored: number; at: string }>;
+  assert.equal(idle.length, 1, "two reads in one hour: one row");
+  assert.deepEqual([idle[0].pairs, idle[0].scored], [0, 0]);
+  assert.equal(Date.parse(idle[0].at), NOW + 2 * H + 60_000);
+  assert.equal((await scoringStatus(sql, NOW + 2 * H + 120_000)).scoredDay, 4, "an idle run adds no scores");
 });
 
 test("stage b: the Bets view lists a lean the price has not followed, the lineage counts moods with 3+ articles, and the coverage alarm needs 3 earlier days", async () => {

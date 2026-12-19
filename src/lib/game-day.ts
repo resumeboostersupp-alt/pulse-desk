@@ -49,7 +49,10 @@ export const dayWords = (day: string): string => new Date(`${day}T12:00:00Z`).to
  * today in New York and the close is at least two days after that day. Kept beside tickerDay so the two read alike.
  */
 export function playedSql(venueCol: string, keyCol: string, closesCol: string): string {
-  const re = `-[0-9]{2}(${TICKER_MONTHS.join("|")})[0-9]{2}`;
+  // A non-capturing group: Postgres's substring(x from re) returns the first CAPTURED group when there is one, so a
+  // plain (...) gave "NOV", to_date("OV", 'YYMONDD') threw, and every questions-list read that sorts played games
+  // failed, the outside forward record among them (no mark written 2026-12-13 to 12-19; ops1 found it).
+  const re = `-[0-9]{2}(?:${TICKER_MONTHS.join("|")})[0-9]{2}`;
   const day = `to_date(substring(substring(${keyCol} from '${re}') from 2), 'YYMONDD')`;
   return `coalesce(${venueCol} = 'kalshi' and ${keyCol} ~ '${re}' and ${day} < (now() at time zone 'America/New_York')::date and ${closesCol} >= ${day} + interval '2 days', false)`;
 }
