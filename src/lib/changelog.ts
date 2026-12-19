@@ -8,6 +8,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 
 export const CHANGELOG: Release[] = [
   {
+    date: "2026-12-19",
+    title: "The outside forward record fills again, and the site tells the owner about problems by itself",
+    changes: [
+      { kind: "fix", text: "Bets: the questions list's check for games already played failed in the database on every read since 2026-12-13 (a month name in a Kalshi ticker was misread as a year), which stopped the outside sources' daily forward record for six days. Fixed, with a test that runs the check in a real database; the record resumes with the next collector run." },
+      { kind: "fix", text: "The bet stance health line no longer says the hourly scoring job is late when it ran and simply had no new headline to score." },
+      { kind: "data", text: "Problems now reach the owner without anyone watching: each red health item opens one GitHub issue that says what is wrong and what to do, and closes itself once fixed; a scheduled job that stops running, or that GitHub switches off, is reported the same way and switched back on where possible; after each deploy the deploy's new jobs start by themselves." },
+    ],
+  },
+  {
     date: "2026-12-14",
     title: "The search finds bets, and both themes pass a contrast check on every test run",
     changes: [
