@@ -121,7 +121,7 @@ function EventFacts({ r }: { r: UpcomingRow }) {
           options price ±{pc1(r.opt.move)} <span className="text-muted">to {r.opt.expiry.slice(5)}</span>
           {r.kind === "earnings" && r.past?.median != null ? <span className="text-muted"> · its past reports ±{pc1(r.past.median)} median</span> : null}
         </span>
-      ) : <span className="text-[11px] text-muted" title="No stored option chain for this stock from the last 3 days with an expiry after the event.">no options move stored</span>}
+      ) : null}
       {ru ? (
         ru.started ? (
           <span className="font-mono tabular-nums" title={`Close change since ${ru.from}, ${RUNUP_SESSIONS} sessions before the event, to the last stored close.`}>
@@ -293,7 +293,7 @@ function VerdictNote({ view }: { view: CalendarView }) {
     <div className="space-y-2 px-4 pt-2 text-xs sm:px-5">
       <p>
         <span className="font-semibold">{buys ? `${buys} BUY` : "No row reads BUY."}</span>{" "}
-        A row reads BUY only when a rule with a passing record for direction picks it. None does yet: the catalyst size score passed for how big a report move is, not which way, and the run-up reading (a rise of 10% or more in the 5 sessions before) is registered, not yet run, and is also a size test. Every row therefore reads NOT A BUY, with the reason.
+        No catalyst rule has a passing record for direction (the tested size score says how big, not which way), so every row reads NOT A BUY.
       </p>
       <VerdictLines ids={[SETUP_LIFT_ID, SIZE_ID, CALENDAR_FORWARD_ID]} intro="The records behind the verdicts (from the register, as the test ledger reads them):" />
       {view.kinds?.length ? (
