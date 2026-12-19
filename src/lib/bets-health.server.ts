@@ -226,7 +226,10 @@ export async function betsPicture(sql: Sql): Promise<BetsPicture> {
              from (select venue, id, closes_at from bet_marks where closes_at > now() - interval '${WAIT_WINDOW_DAYS} days'
                    union all select venue, id, closes_at from outside_marks where closes_at > now() - interval '${WAIT_WINDOW_DAYS} days'
                    union all select venue, id, closes_at from bet_refs where closes_at > now() - interval '${WAIT_WINDOW_DAYS} days'
-                   union all select venue, id, closes_at from bet_ref_flags where closes_at > now() - interval '${WAIT_WINDOW_DAYS} days') m
+                   union all select venue, id, closes_at from bet_ref_flags where closes_at > now() - interval '${WAIT_WINDOW_DAYS} days'
+                   -- bets6: the BUY verdicts' markets are in the grading queue too (bets.server.ts gradeBets).
+                   union all select venue, id, closes_at from bet_verdicts where graded_at is null and closes_at > now() - interval '${WAIT_WINDOW_DAYS} days'
+                   union all select other_venue, other_id, closes_at from bet_verdicts where graded_at is null and other_id is not null and closes_at > now() - interval '${WAIT_WINDOW_DAYS} days') m
              where m.closes_at < now() - interval '2 hours'
                and not exists (select 1 from bet_results r where r.venue = m.venue and r.id = m.id)
              group by m.venue, m.id) g

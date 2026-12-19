@@ -30,7 +30,7 @@ const iso = (v: unknown): string | null => {
 /** Grades one written row from its results: null when a needed result is missing (wait), voided when one is void. */
 export function gradeRow(r: { kind: string; side: string; cost: number; other_side: string | null; other_cost: number | null; placebo_cost: number | null }, yes: boolean | null | undefined, otherYes: boolean | null | undefined): { result: number | null; placebo: number | null; voided: boolean } | null {
   if (yes === undefined) return null;
-  if (r.kind === "cross") {
+  if (r.kind === "cross" || r.kind === "ladder") {
     if (otherYes === undefined) return null;
     if (yes === null || otherYes === null || r.other_cost == null || !r.other_side) return { result: null, placebo: null, voided: true };
     const here = (r.side === "yes") === yes ? 1 : 0;
@@ -50,19 +50,22 @@ export function wonOf(r: { kind?: unknown; result?: unknown; cost?: unknown; oth
   const result = num(r.result);
   const cost = num(r.cost);
   if (result == null || cost == null) return null;
-  const paid = result + cost + (String(r.kind) === "cross" ? (num(r.other_cost) ?? NaN) : 0);
+  const pair = String(r.kind) === "cross" || String(r.kind) === "ladder";
+  const paid = result + cost + (pair ? (num(r.other_cost) ?? NaN) : 0);
   return Number.isFinite(paid) ? paid > 0.5 : null;
 }
 
 export async function runVerdictJob(sql: Sql, opts: { now?: number } = {}): Promise<VerdictJobRun> {
   const now = opts.now ?? Date.now();
   // (1) Record: the verdicts the board shows now.
-  const [{ displayBoard, rawVerdicts }, { verdictContext }] = await Promise.all([import("./bets-board.server.ts"), import("./bet-verdict.server.ts")]);
+  const [{ displayBoard, rawVerdicts, boardVerdicts }, { verdictContext, LADDER_RECORD_KEY }] = await Promise.all([import("./bets-board.server.ts"), import("./bet-verdict.server.ts")]);
   const s = await displayBoard(sql, now);
   const ctx = await verdictContext(sql, now).catch(() => null);
   // The registered rule's verdicts, not the board's shown ones (bets6 shows NO BET where $25 cannot fill): the record
   // keeps measuring the rule it registered.
   const verdicts = rawVerdicts(s, ctx, now);
+  // bets6: the ladder BUYs the board shows (register 2026-12-19-bets6-ladder-forward), each pair from its easier rung.
+  const shown = boardVerdicts(s, ctx, now);
   const byKey = new Map(s.rows.map((r) => [`${r.venue}|${r.id}`, r]));
   const cols: Record<string, unknown[]> = { venue: [], id: [], kind: [], side: [], event_id: [], subject: [], closes_at: [], price: [], fee: [], cost: [], edge: [], contracts: [], other_venue: [], other_id: [], other_side: [], other_cost: [], placebo_cost: [], reason: [] };
   let buys = 0;
@@ -77,8 +80,17 @@ export async function runVerdictJob(sql: Sql, opts: { now?: number } = {}): Prom
     const row: Record<string, unknown> = { venue: r.venue, id: r.id, kind: e.kind, side: e.side, event_id: r.eventId, subject: subjectOf(r.category, r.event), closes_at: r.closesAt, price: e.price, fee: e.fee, cost: e.cost, edge: e.edge, contracts: e.contracts ?? null, other_venue: e.other?.venue ?? null, other_id: e.other?.id || null, other_side: e.other?.side ?? null, other_cost: e.other?.cost ?? null, placebo_cost: e.oppositeCost ?? null, reason: v.reason.slice(0, 400) };
     for (const c of Object.keys(cols)) cols[c].push(row[c]);
   }
+  for (const [key, v] of shown) {
+    if (v.call === "NO BET" || v.kind !== "ladder") continue;
+    const r = byKey.get(key);
+    const e = v.edges.find((x) => x.kind === "ladder");
+    if (!r || !e || e.side !== "yes") continue;
+    buys += 1;
+    const row: Record<string, unknown> = { venue: r.venue, id: r.id, kind: "ladder", side: e.side, event_id: r.eventId, subject: subjectOf(r.category, r.event), closes_at: r.closesAt, price: e.price, fee: e.fee, cost: e.cost, edge: e.edge, contracts: e.contracts ?? null, other_venue: e.other?.venue ?? null, other_id: e.other?.id || null, other_side: e.other?.side ?? null, other_cost: e.other?.cost ?? null, placebo_cost: null, reason: v.reason.slice(0, 400) };
+    for (const c of Object.keys(cols)) cols[c].push(row[c]);
+  }
   let written = 0;
-  if (buys) {
+  if (cols.venue.length) {
     const res = (await sql.query(
       `insert into bet_verdicts (venue, id, kind, side, event_id, subject, closes_at, price, fee, cost, edge, contracts, other_venue, other_id, other_side, other_cost, placebo_cost, reason)
        select * from unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::timestamptz[], $8::float8[], $9::float8[], $10::float8[], $11::float8[], $12::int[], $13::text[], $14::text[], $15::text[], $16::float8[], $17::float8[], $18::text[])
@@ -142,9 +154,12 @@ export async function runVerdictJob(sql: Sql, opts: { now?: number } = {}): Prom
   }
   // Once judged, the pages read the kept judgement; the running record is never re-judged.
   const [kept] = (await sql.query(`select value from kv where key = $1`, [JUDGED_KEY])) as unknown as Array<{ value: unknown }>;
-  const shown = kept ? asJson<typeof rec>(kept.value) : rec;
-  await kvSet(RECORD_KEY, { ...shown, written: Number(total) || 0, at: new Date(now).toISOString() });
-  const note = `bets5 verdicts: ${buys} buys on the board, ${written} newly written (${Number(total) || 0} in all); ${graded} graded (${voided} void). ${shown.line}`;
+  const shownRecord = kept ? asJson<typeof rec>(kept.value) : rec;
+  await kvSet(RECORD_KEY, { ...shownRecord, written: Number(total) || 0, at: new Date(now).toISOString() });
+  const { ladderRecord } = await import("./bets6.ts");
+  const ladder = ladderRecord(rows, now);
+  await kvSet(LADDER_RECORD_KEY, { ...ladder, at: new Date(now).toISOString() });
+  const note = `bets5 verdicts: ${buys} buys on the board, ${written} newly written (${Number(total) || 0} in all); ${graded} graded (${voided} void). ${shownRecord.line} Ladder (bets6): ${ladder.line}.`;
   return { ran: true, written, buys, graded, voided, judged, note };
 }
 

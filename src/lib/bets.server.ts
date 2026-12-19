@@ -545,6 +545,11 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000, opts: {
               -- reach 2026-12-14: a bet a family member tracks by hand (tracked_bets, migration 0135) is owed a result too, so
               -- its "settled" alert and My day line can say how it ended. Same queue and pace; no new grading step.
               union all select venue, id, closes_at from tracked_bets where closes_at > now() - interval '200 days'
+              -- bets6 2026-12-19: every market a written BUY verdict names is owed a result too (bet_verdicts, migration
+              -- 0210: the market and, for a pair, its other leg), or the verdict record could grade only those that
+              -- happened to sit in another record. Same queue and pace; no new grading step.
+              union all select venue, id, closes_at from bet_verdicts where graded_at is null and closes_at > now() - interval '200 days'
+              union all select other_venue, other_id, closes_at from bet_verdicts where graded_at is null and other_id is not null and closes_at > now() - interval '200 days'
               -- bestbets 2026-12-12: every listing a written "Best bets right now" row names is owed a result too
               -- (both legs of a lock-in, and the other exchange's listing of a price saving), or the row could never be graded.
               union all select l.venue, l.id, e.due_at from estimates e
