@@ -16,6 +16,7 @@ export const RESULTS_FILES: Record<string, () => Promise<Record<string, unknown>
   "src/lib/bet-trend-results.ts": () => import("./bet-trend-results.ts"),
   "src/lib/bets-backtest.ts": () => import("./bets-backtest.ts"),
   "src/lib/catboll/bb-break-results.ts": () => import("./catboll/bb-break-results.ts"),
+  "src/lib/onchain-history-results.ts": () => import("./onchain-history-results.ts"),
   "src/lib/calibration-results.ts": () => import("./calibration-results.ts"),
   "src/lib/century-trend-results.ts": () => import("./century-trend-results.ts"),
   "src/lib/catalyst-study-results.ts": () => import("./catalyst-study-results.ts"),
