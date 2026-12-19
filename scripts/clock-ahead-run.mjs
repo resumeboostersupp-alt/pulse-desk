@@ -3,7 +3,9 @@
 // earlier one failed, so one run lists every date-dependent test, not just the first. Exits 1 when any part failed.
 //   node scripts/clock-ahead-run.mjs
 import { spawnSync } from "node:child_process";
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, closeSync, mkdtempSync, openSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const shim = fileURLToPath(new URL("./clock-ahead.mjs", import.meta.url));
@@ -17,11 +19,23 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const list = parts(script);
   list.forEach((cmd, i) => {
     console.log(`\n=== part ${i + 1} of ${list.length} (clock ${env.CLOCK_AHEAD_DAYS} days ahead): ${cmd.slice(0, 120)}${cmd.length > 120 ? " …" : ""}`);
-    const r = spawnSync(cmd, { shell: true, env, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], maxBuffer: 512 * 1024 * 1024 });
-    process.stdout.write(r.stdout ?? "");
+    // Each part's output goes to a file (a test run's output is too big to hold in memory), then to the log.
+    const out = join(mkdtempSync(join(tmpdir(), "clock-ahead-")), "out.txt");
+    const fd = openSync(out, "w");
+    const r = spawnSync(cmd, { shell: true, env, stdio: ["ignore", fd, "inherit"] });
+    closeSync(fd);
+    const text = readFileSync(out, "utf8");
+    // The log gets each failed test's block (its "not ok" line and the 30 lines after) and the part's closing counts.
+    const all = text.split("\n");
+    const keep = new Set();
+    all.forEach((l, j) => {
+      if (/^\s*(?:not ok \d+ - |✖ )/.test(l)) for (let k = j; k < Math.min(all.length, j + 31); k++) keep.add(k);
+    });
+    for (let k = Math.max(0, all.length - 12); k < all.length; k++) keep.add(k);
+    console.log([...keep].sort((x, y) => x - y).map((k) => all[k]).join("\n"));
     if (r.status !== 0) {
-      // TAP lines of the failed tests (node --test's default reporter in CI is TAP).
-      const names = [...(r.stdout ?? "").matchAll(/^\s*not ok \d+ - (.+)$/gm)].map((m) => m[1]).filter((n) => !/^\/.+\.(?:ts|mjs)$/.test(n));
+      // TAP ("not ok N - name", node 22 in CI) or spec ("✖ name (12ms)", newer node); file-level lines left out.
+      const names = [...new Set([...text.matchAll(/^\s*not ok \d+ - (.+)$/gm), ...text.matchAll(/^\s*✖ (.+?) \([\d.]+m?s\)$/gm)].map((m) => m[1].trim()))].filter((n) => !/\.(?:ts|mjs)$/.test(n));
       failed.push({ part: i + 1, status: r.status, names });
     }
   });
@@ -30,5 +44,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     : [`## Time-bomb guard: all ${list.length} test parts pass with the clock ${env.CLOCK_AHEAD_DAYS} days ahead`];
   console.log(`\n${lines.join("\n")}`);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${lines.join("\n")}\n`);
-  process.exit(failed.length ? 1 : 0);
+  // exitCode, not exit(): exit() can cut off output still being written to the log.
+  process.exitCode = failed.length ? 1 : 0;
 }
