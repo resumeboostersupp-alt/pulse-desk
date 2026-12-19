@@ -7,7 +7,7 @@ import { useStreamPrice } from "@/lib/use-stream-price";
 import { useTickFlash } from "@/components/ui/live-quote";
 import { useServerFn } from "@tanstack/react-start";
 import { loadDividendDetail, loadDividends, type DividendDetail, type DividendsLoad, type DivRow } from "@/lib/dividends.functions";
-import { CAP_BANDS, DESCRIPTIVE, FORM_LABEL, FORM_TEXT, NO_FILTERS, STREAK_BANDS, TRAP_LABEL, TR_CONVENTION, YIELD_BANDS, liveYields, passes, regularYield, streakText, trapText, type CapBand, type DivFilters, type Form, type Freq, type Structure, type TrapCode, type YieldBand } from "@/lib/dividends";
+import { CAP_BANDS, DESCRIPTIVE, figureChecksLast, FORM_LABEL, FORM_TEXT, NO_FILTERS, STREAK_BANDS, TRAP_LABEL, TR_CONVENTION, YIELD_BANDS, liveYields, passes, regularYield, streakText, trapText, type CapBand, type DivFilters, type Form, type Freq, type Structure, type TrapCode, type YieldBand } from "@/lib/dividends";
 import { View } from "@/components/ui/page-views";
 import { WindowedTable } from "@/components/ui/windowed-table";
 import { DetailDrawer } from "@/components/ui/detail-drawer";
@@ -148,7 +148,8 @@ function Table({ def, rows, onOpen, day }: { def: ViewDef; rows: readonly DivRow
   const hide = (key: string) => (keep.has(key) ? "" : "detail-only");
   const shown = useMemo(() => {
     const col = def.cols.find((c) => c.key === sort.key) ?? def.cols[0];
-    return sortRows(def.only ? rows.filter(def.only) : rows, col.value, sort.dir);
+    // tabs8: a yield flagged "check the figure" never leads a yield sort (figureChecksLast).
+    return figureChecksLast(sortRows(def.only ? rows.filter(def.only) : rows, col.value, sort.dir), col.key);
   }, [rows, sort, def]);
   return (
     <section className="rounded-xl border border-border bg-surface p-4" data-testid={`dividends-${def.k}`}>

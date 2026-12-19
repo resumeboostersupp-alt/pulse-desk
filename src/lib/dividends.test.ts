@@ -353,3 +353,19 @@ test("stage C: structure labels (REIT, BDC, MLP) from the exchange's industry, t
   assert.deepEqual([capBand(250_000), capBand(10_000), capBand(2_000), capBand(1_999), capBand(null), capBand(0)], ["mega", "large", "mid", "small", "none", "none"]);
   assert.equal(CAP_BANDS[0][0], "");
 });
+
+// tabs8 (2026-12-19, dataaudit11 O2): "Highest yield now" was led by GMEX at 1,571,267% and PARA at 44,248%, both
+// flagged "check the figure". Sorted by a yield, those rows go last, still listed and flagged.
+test("a yield sort puts rows flagged check the figure last, still listed, in order", async () => {
+  const { figureChecksLast } = await import("./dividends.ts");
+  const rows = [
+    { s: "GMEX", yT: 15712.67, traps: ["extreme"] as const },
+    { s: "PARA", yT: 442.48, traps: ["extreme", "price-fell"] as const },
+    { s: "OXLC", yT: 0.21, traps: ["price-fell"] as const },
+    { s: "T", yT: 0.06, traps: [] as const },
+  ].map((r) => ({ ...r, traps: [...r.traps] }));
+  assert.deepEqual(figureChecksLast(rows, "yT").map((r) => r.s), ["OXLC", "T", "GMEX", "PARA"]);
+  assert.deepEqual(figureChecksLast(rows, "yF").map((r) => r.s), ["OXLC", "T", "GMEX", "PARA"]);
+  assert.deepEqual(figureChecksLast(rows, "streak").map((r) => r.s), ["GMEX", "PARA", "OXLC", "T"], "other sorts unchanged");
+  assert.equal(figureChecksLast(rows, "yT").filter((r) => r.traps.includes("extreme")).length, 2, "still listed and flagged");
+});

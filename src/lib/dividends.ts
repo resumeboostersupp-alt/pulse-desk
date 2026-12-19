@@ -746,6 +746,20 @@ export const NO_FILTERS: DivFilters = { search: "", sector: "", kind: "", form: 
 export const YIELD_BANDS: ReadonlyArray<[YieldBand, string]> = [["any", "Any yield"], ["2", "Yield 2% or more"], ["4", "Yield 4% or more"], ["6", "Yield 6% or more"], ["8", "Yield 8% or more"]];
 export const STREAK_BANDS: ReadonlyArray<[number, string]> = [[0, "Any streak"], [1, "Raised last year"], [3, "3+ years of raises"], [5, "5+ years of raises"], [10, "10+ years of raises"]];
 
+/** The yield columns a figure flagged "check the figure" would lead when sorted by. */
+export const YIELD_SORT_KEYS: ReadonlySet<string> = new Set(["yT", "yR", "yF"]);
+
+/**
+ * tabs8 (2026-12-19, dataaudit11 O2): sorted by a yield, rows flagged "check the figure" (a trailing yield of 25% or
+ * more, such as 1,571,267%) go after every other row, in the same order among themselves, still listed and still
+ * flagged, so the real top yields lead. Other sorts are left as they are.
+ */
+export function figureChecksLast<T extends { traps: readonly TrapCode[] }>(rows: readonly T[], sortKey: string): T[] {
+  if (!YIELD_SORT_KEYS.has(sortKey)) return [...rows];
+  const odd = (r: T) => r.traps.includes("extreme");
+  return [...rows.filter((r) => !odd(r)), ...rows.filter(odd)];
+}
+
 /** Flagged rows are never hidden by default: `flags: "clean"` is the visitor's own choice. */
 export function passes(r: DivRow, f: DivFilters): boolean {
   if (f.sector && r.sec !== f.sector) return false;
