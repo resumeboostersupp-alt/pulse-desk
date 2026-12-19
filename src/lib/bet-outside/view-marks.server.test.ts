@@ -99,8 +99,10 @@ test("the forward record: once a day from 12:00 UTC, never rewritten, only event
     const bet = (id: string, eventId: string, outcome: string, price: number, vol: number) =>
       sql.query(
         `insert into bets (venue, id, event_id, event, outcome, category, price, bid, ask, volume_day, volume, closes_at, url, exclusive, other, match_key, change_day, change_hour, fee_rate, seen_at)
-         values ('kalshi', $1, $2, 'Fed decision in January?', $3, 'Economics', $4, $5, $6, $7, 0, $8, 'https://x', false, '', '', null, null, null, $9)`,
-        [id, eventId, outcome, price, price - 0.01, price + 0.01, vol, soon, new Date(noon).toISOString()],
+         values ('kalshi', $1, $2, 'Fed decision in January?', $3, 'Economics', $4, $5, $6, $7, 0, $8, 'https://x', false, '', '', null, null, null, now())`,
+        // seen_at by the database's own clock: the stored board reads "seen in the last 12 hours" by now() in SQL,
+        // so a fixed calendar date here would age out as the real date moves on (time bomb found 2026-12-19, ops1).
+        [id, eventId, outcome, price, price - 0.01, price + 0.01, vol, soon],
       );
     // Not one-winner: the card orders by money traded (CUT first), the mark by price (HOLD first).
     await bet("KXJAN-CUT", "KXJAN", "Cut", 0.2, 90000);
