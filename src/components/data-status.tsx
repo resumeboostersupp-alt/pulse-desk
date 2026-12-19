@@ -247,6 +247,24 @@ export function DataStatusBlock() {
         </Fold>
       )}
 
+      {view && view.quarantine && (
+        <div className="rounded-lg border border-border bg-surface px-3 py-2 text-sm">
+          <p className="font-medium">
+            Turned away at the door, last 7 days: {view.quarantine.length ? `${view.quarantine.reduce((a, q) => a + q.n, 0).toLocaleString("en-US")} rows` : "none"}
+          </p>
+          <p className="mt-0.5 text-xs text-muted">Rows a source sent that broke its store's declared shape (a missing field, a zero or impossible price, a date in the future). They were never stored in the live tables; each is kept with its reason.</p>
+          {view.quarantine.length > 0 && (
+            <ul className="mt-1 space-y-0.5 text-xs">
+              {view.quarantine.map((q) => (
+                <li key={`${q.dataset}|${q.source}`}>
+                  <span className="font-medium">{q.source}</span> into {q.dataset}: {q.n.toLocaleString("en-US")} ({q.reasons.join("; ")}), newest {q.newest} UTC
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
       {view && view.switches.length > 0 && (
         <div className="rounded-xl border border-border bg-surface p-3 text-sm">
           <div className="mb-1 font-medium">Steps waiting for the owner</div>

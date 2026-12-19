@@ -556,6 +556,7 @@ export const DATASETS: readonly Dataset[] = [
 /** Tables that are not datasets: the site's own bookkeeping. Each says why it is not watched as data. */
 export const OPS_TABLES: Readonly<Record<string, string>> = {
   kv: "the key-value store itself: its copies are datasets of their own (the kv rows above)",
+  ingest_quarantine: "rows turned away at the door (ingest/door.ts, pipeline2): counted by source on Data status, never read as data",
   collector_runs: "the collector's run log: judged by /api/health's collector check",
   slo_samples: "the service levels' samples (enterprise1): judged by /api/health's slo block and shown as Service levels",
   job_runs: "the lanes' run log: judged by /api/health's jobs block",

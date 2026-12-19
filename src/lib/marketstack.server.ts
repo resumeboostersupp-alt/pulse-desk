@@ -967,7 +967,12 @@ async function stepFill(c: Ctx, until: number): Promise<string | null> {
     if (!row) { s.fill.cursor = 0; break; }
     s.fill.cursor = Number(row.rank);
     tickers++;
-    const closes = cleanAdjusted(await barsOf(sql, row.symbol)).filter((r) => r.day >= from); // dataaudit11 M2
+    const cleaned = cleanAdjusted(await barsOf(sql, row.symbol)).filter((r) => r.day >= from); // dataaudit11 M2
+    // pipeline2: closes_daily's declared shape (ingest/door.ts) before the write; a bar that breaks it is quarantined.
+    const { DAILY_CLOSE, sortAtDoor } = await import("./ingest/door.ts");
+    const door = sortAtDoor(DAILY_CLOSE, cleaned, { now: now(), through: dayOf(now()) }, (r) => ({ symbol: row.symbol, day: r.day, close: r.close }));
+    if (door.bad.length) await (await import("./ingest/door.server.ts")).quarantine(sql, DAILY_CLOSE.dataset, FILL_SOURCE, door.bad.map((b) => ({ row: { symbol: row.symbol, ...b.row }, reason: b.reason })), now());
+    const closes = door.good;
     if (!closes.length) continue;
     const got = await sql.query<{ day: string }>(
       `insert into closes_daily (symbol, day, close, volume, adj_factor, source, read_at)

@@ -80,8 +80,20 @@ export async function storeCloses(sql: Sql, bars: ReadonlyMap<string, ChartSerie
   const older = cols();
   let basisChanged = 0;
   let basisUnclear = 0;
+  // pipeline2, the door (ingest/door.ts DAILY_CLOSE): a bar the source SENT with an impossible close (zero, negative,
+  // over the plausible ceiling) is turned away into ingest_quarantine with its reason; a bar with no close (a gap the
+  // chart leaves) and bars after the session are not data and are skipped as before.
+  const { DAILY_CLOSE, rowProblem } = await import("./ingest/door.ts");
+  const doorCtx = { now: now.getTime(), through: day };
+  const turnedAway: Array<{ row: { symbol: string; day: string; close: number }; reason: string }> = [];
   for (const [symbol, chart] of bars) {
-    const rows = chartRows(chart, day);
+    for (let i = 0; i < chart.days.length; i++) {
+      const c = chart.closes[i];
+      if (c == null || chart.days[i] > day) continue;
+      const reason = rowProblem(DAILY_CLOSE, { symbol, day: chart.days[i], close: c }, doorCtx);
+      if (reason) turnedAway.push({ row: { symbol, day: chart.days[i], close: c }, reason });
+    }
+    const rows = chartRows(chart, day).filter((r) => !rowProblem(DAILY_CLOSE, { symbol, day: r.day, close: r.close }, doorCtx));
     if (!rows.length) continue;
     const stored = recentBy.get(symbol);
     if (stored?.length) {
@@ -102,6 +114,7 @@ export async function storeCloses(sql: Sql, bars: ReadonlyMap<string, ChartSerie
     if (last.day === day && !hasDay) put(first, symbol, day, last.close);
     for (const r of need.older) put(older, symbol, r.day, r.close);
   }
+  if (turnedAway.length) await (await import("./ingest/door.server.ts")).quarantine(sql, DAILY_CLOSE.dataset, SOURCE_SPARK, turnedAway, now.getTime());
   let added = await writeAll(sql, first, day, readAt, until);
   const firstDone = added === first.s.length;
   let olderSent = 0;
