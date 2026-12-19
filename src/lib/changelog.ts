@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-19",
+    title: "The stock ratings were retested on cleaned prices and with far fewer trades: still no call clears costs, so they stay HOLD",
+    changes: [
+      { kind: "model", text: "You can now trust that HOLD, no reliable call is not a cost of trading too often: the winners and losers model was retested on cleaned US prices (60 foreign listings left out, 1,676 bad prints removed, a second source checked), predicting 60 and 120 sessions ahead, ranked by its expected edge less each stock's own cost and held with low-turnover rules. None of the 8 registered lists beat its costs after counting the number of lists tried; the strongest was the monthly SELL list at 120 sessions (it trailed SPY by 9.7% a year after costs, t 2.1, 54 months), short of the bar. Sources › Research lists all eight." },
+      { kind: "model", text: "The earlier challenger A2 was rerun unchanged on the corrected Marketstack history: its before-cost edge shrank (20 sessions +0.96% to +0.68%) and it still loses after costs, so it stays retired." },
+    ],
+  },
+  {
+    date: "2026-12-19",
     title: "The stock ratings were retested with 14 years of prices and every stored input: still no call beats costs, so they stay HOLD",
     changes: [
       { kind: "model", text: "You can now trust that HOLD, no reliable call is not for want of data: two challengers to the winners and losers model were tested walk-forward on untouched later data, one adding volume, short interest, short-sale volume, past earnings moves and market conditions, the other adding filings, insider buys, deals, halts, industry moves and 14 years of prices (2012 to 2026, 1.5 million stock-dates). Neither beat the current model or cleared costs, so no rating changes (register 2026-12-19-learn1-wl-challenger-a1-history and -a2-history; promotion rule 2026-12-19-learn1-wl-promotion-rule)." },

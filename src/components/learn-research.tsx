@@ -105,7 +105,7 @@ function TradeLessBlock({ got }: { got: ResearchAnswer }) {
           <ul className="space-y-0.5 text-xs">
             {t.arms.map((a) => (
               <li key={`${a.h}-${a.rule}-${a.side}`}>
-                <span className="font-semibold">{a.side} list, {a.h} sessions</span>, {rule(a.rule)}: {pct(a.annualNet, 1)} a year against SPY after costs (t {a.t?.toFixed(1) ?? "–"}, {a.periods} periods {a.from} to {a.to}, about {a.held?.toFixed(0) ?? "–"} names, {a.turnoverYear?.toFixed(1) ?? "–"} turnovers a year) ·{" "}
+                <span className="font-semibold">{a.side} list, {a.h} sessions</span>, {rule(a.rule)}: {a.side === "BUY" ? "beat SPY by" : "trailed SPY by"} {pct(a.annualNet, 1)} a year after costs (t {a.t?.toFixed(1) ?? "–"}, {a.periods} periods {a.from} to {a.to}, about {a.held?.toFixed(0) ?? "–"} names, {a.turnoverYear?.toFixed(1) ?? "–"} turnovers a year) ·{" "}
                 <span className={a.passes ? "text-up" : "text-down"}>{a.passes ? "cleared costs" : "did not clear costs"}</span>
                 {a.passes && a.failsIn.length ? <> · abstains in {a.failsIn.join(", ")}</> : null}
               </li>
