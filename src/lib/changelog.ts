@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-19",
+    title: "Kalshi and Polymarket: each kind of BUY shows how often it has won against its prices, BUYs that cannot fill $25 drop to NO BET, and closed bets are graded every half hour",
+    changes: [
+      { kind: "feature", text: "Kalshi and Polymarket boards and every BUY: you can now see how each kind of BUY (cross-exchange gap, history at this price, outside fair value) has done on that exchange so far: how many were graded, how often they won against what their prices implied, and the mean after fees; a kind that wins less often than its prices said, by a clear margin, says \"worse than its prices implied so far\"." },
+      { kind: "feature", text: "Every BUY says what rests at its price (contracts and dollars) and whether a $25 order fills there; a BUY that cannot fill $25 at the price now reads NO BET with that reason, because the rest of the order would pay a worse price than the edge assumed." },
+      { kind: "feature", text: "Every BUY shows when its quote was read; past the list's half-hour re-read the line turns amber and the BUY badge turns grey, so a page left open never shows a confident BUY on an old price." },
+      { kind: "fix", text: "Closed Kalshi and Polymarket bets are graded at every start of the grading job (it now waits for the database's write window instead of giving up): it had graded in 8 of 53 runs since 12-14, so up to 311 closed Kalshi bets, the oldest 17 days, waited for a result. The BUY verdict record is written the same way (5 of 38 runs before)." },
+    ],
+  },
+  {
+    date: "2026-12-19",
     title: "Service levels on Data status; a deploy that breaks pages is undone by itself",
     changes: [
       { kind: "feature", text: "Data status, Service levels: you can now see, for the last 30 days, how well the site kept three promises (pages show content within 4 s, pages work without errors, the tabs' data is within its own cadence) and how much of each error budget is left; a load or error budget spent or burning fast opens a GitHub issue (freshness is measured for 30 days before it may alert)." },
