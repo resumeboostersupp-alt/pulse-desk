@@ -22,3 +22,21 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  # Time-bomb guard (ops1, 2026-12-19): the whole suite again with the clock 120 days ahead (scripts/clock-ahead.mjs
+  # moves Date.now() and new Date(); fixed dates stay fixed). A test, or the code under it, that only works near
+  # today's date fails here months before the calendar would break a release. The site runs unattended for months.
+  clock-ahead:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Full tests with the clock 120 days ahead
+        env:
+          CLOCK_AHEAD_DAYS: "120"
+        run: NODE_OPTIONS="--import ${GITHUB_WORKSPACE}/scripts/clock-ahead.mjs" npm test
