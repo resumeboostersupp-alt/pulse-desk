@@ -1236,6 +1236,8 @@ export const LEDGER: Record<string, LedgerSource> = {
       return fromUnits(r.registerId, units.some((u) => u.ok), units, said);
     },
   },
+  // catboll (2026-12-19): the Bollinger rows' BUY rule (squeeze break on 1.5x volume with the trend), registered before its scorer existed.
+  "2026-12-19-catboll-squeeze-volume-break-history": { ...notYetRun("2026-12-19-catboll-squeeze-volume-break-history"), name: "Whether a squeeze that breaks above its upper band on 1.5 times its usual volume, with the trend, beats SPY after costs over 10 trading days" },
   "2026-12-14-bb-squeeze-direction-history": {
     file: "src/lib/bb-squeeze-results.ts",
     exportName: "bbDirectionResults",
