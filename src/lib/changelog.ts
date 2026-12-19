@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-19",
+    title: "Outside sources' marks, VoteHub polls and the site's own health check work again",
+    changes: [
+      { kind: "fix", text: "Bets: you can trust the outside-source track record again: no outside mark had been written for six days, because a date read from Kalshi tickers failed on every run; marks are written again from the next collector run." },
+      { kind: "data", text: "Politics: the VoteHub poll averages update again; VoteHub moved its poll list to a new address on 18 December and the old one only answered \"relocated\"." },
+      { kind: "fix", text: "Data status: four forward records (after-hours snapshots, catalyst explosions, the catalyst calendar, NFL injuries) no longer read red for \"voids\" that were their graders' own planned closures, and the stale-quarter count now checks the quarter the pages actually show (from SEC filings), so a red or amber line there now means a real problem." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "The outside sources' forward record fills again, and problems reach the owner by themselves",
     changes: [
       { kind: "fix", text: "Bets: you can trust the outside sources' track record again: the questions list's check for games already played failed in the database on every read from 2026-12-13 (a month name in a Kalshi ticker was misread as a year), so no outside mark was written for six days. Fixed, with a test that runs the check in a real database." },
