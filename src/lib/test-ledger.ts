@@ -1220,6 +1220,40 @@ export const LEDGER: Record<string, LedgerSource> = {
   },
   "2026-12-14-learn1-wl-model-history-spy-addendum": { ...notYetRun("2026-12-14-learn1-wl-model-history-spy-addendum"), name: "Where the winners and losers model's history test reads SPY's closes (addendum, before any training run)" },
   "2026-12-14-learn1-wl-model-history-spy-addendum-2": { ...notYetRun("2026-12-14-learn1-wl-model-history-spy-addendum-2"), name: "Where the winners and losers model's history test reads SPY's closes (second addendum, before any training run)" },
+  // learn1 stage 2 (2026-12-19): challengers A1 and A2, the promotion rule and the survivorship check, all written before any run.
+  "2026-12-19-learn1-wl-challenger-a1-history": {
+    file: "src/lib/learn/wl-challenger-arms.ts",
+    exportName: "wlChallengerA1",
+    fields: ["registerId", "horizons"],
+    name: "Whether the cached volume, short-interest, short-sale-volume, past-earnings and market inputs make the winners and losers model pass and beat the champion on the same rows",
+    read: async () => {
+      const { wlChallengerA1: run, wlPromotion } = await import("./learn/wl-challenger-arms.ts");
+      if (!run) return { registerId: "2026-12-19-learn1-wl-challenger-a1-history", verdict: "not yet run" as const, said: "Written down in advance; not yet run." };
+      const hs = run.horizons as Array<{ h: number; passes: boolean; gain: { mean: number | null; t: number | null }; challenger: { report: { auc: number | null; n: number; from: string; to: string; spreadAfterCosts: { mean: number | null; t: number | null } } } }>;
+      const pass = hs.filter((h) => h.passes);
+      const promoted = wlPromotion.filter((c) => c.promoted === "a1").map((c) => c.h);
+      const said = hs.map((h) => `${h.h} sessions: AUC ${h.challenger.report.auc}, top minus bottom tenth ${((h.challenger.report.spreadAfterCosts.mean ?? 0) * 100).toFixed(2)}% after costs (t ${h.challenger.report.spreadAfterCosts.t}), log-loss gain over the champion ${h.gain.mean} (t ${h.gain.t}), ${h.challenger.report.n.toLocaleString("en-US")} stock-dates ${h.challenger.report.from} to ${h.challenger.report.to}`).join("; ");
+      return { registerId: "2026-12-19-learn1-wl-challenger-a1-history", verdict: pass.length === hs.length ? "passed" : pass.length ? "passed in part" : "did not pass", said: `${pass.length ? "Passed on survivors only. " : ""}${said}. ${promoted.length ? `Promoted at ${promoted.join(" and ")} sessions, not live yet.` : "Not promoted: the champion keeps rating."}` };
+    },
+  },
+  "2026-12-19-learn1-wl-challenger-a2-history": {
+    file: "src/lib/learn/wl-challenger-arms.ts",
+    exportName: "wlChallengerA2",
+    fields: ["registerId", "horizons"],
+    name: "Whether the stores' filing, insider, deal, halt, industry and fundamentals inputs and the deeper Marketstack history make the model pass and beat the champion",
+    read: async () => {
+      const { wlChallengerA2: run, wlPromotion } = await import("./learn/wl-challenger-arms.ts");
+      if (!run) return { registerId: "2026-12-19-learn1-wl-challenger-a2-history", verdict: "not yet run" as const, said: "Written down in advance; not yet run." };
+      const hs = run.horizons as Array<{ h: number; passes: boolean; gain: { mean: number | null; t: number | null }; challenger: { report: { auc: number | null; n: number; from: string; to: string; spreadAfterCosts: { mean: number | null; t: number | null } } } }>;
+      const pass = hs.filter((h) => h.passes);
+      const promoted = wlPromotion.filter((c) => c.promoted === "a2").map((c) => c.h);
+      const said = hs.map((h) => `${h.h} sessions: AUC ${h.challenger.report.auc}, top minus bottom tenth ${((h.challenger.report.spreadAfterCosts.mean ?? 0) * 100).toFixed(2)}% after costs (t ${h.challenger.report.spreadAfterCosts.t}), log-loss gain over the champion ${h.gain.mean} (t ${h.gain.t}), ${h.challenger.report.n.toLocaleString("en-US")} stock-dates ${h.challenger.report.from} to ${h.challenger.report.to}`).join("; ");
+      return { registerId: "2026-12-19-learn1-wl-challenger-a2-history", verdict: pass.length === hs.length ? "passed" : pass.length ? "passed in part" : "did not pass", said: `${pass.length ? "Passed on survivors only. " : ""}${said}. ${promoted.length ? `Promoted at ${promoted.join(" and ")} sessions, not live yet.` : "Not promoted: the champion keeps rating."}` };
+    },
+  },
+  "2026-12-19-learn1-wl-challenger-value-ranking": { ...notYetRun("2026-12-19-learn1-wl-challenger-value-ranking"), name: "The challengers' inputs ranked by expected predictive value before any result was read (checked against the measured importance)" },
+  "2026-12-19-learn1-wl-promotion-rule": { ...notYetRun("2026-12-19-learn1-wl-promotion-rule"), name: "The rule a challenger must meet to replace the winners and losers champion (pass, beat it on the same rows by t 2, survive Holm)" },
+  "2026-12-19-learn1-wl-challenger-b-survivorship": { ...notYetRun("2026-12-19-learn1-wl-challenger-b-survivorship"), name: "How much testing on today's listed stocks flatters the winners and losers model (Tiingo sample with dead names; totals only)" },
   "2026-12-14-learn1-wl-model-forward": { file: null, exportName: null, fields: [], name: "Whether stocks the winners and losers model rates BUY beat SPY over 20 sessions after costs, and its SELLs trail it", read: async () => ({ registerId: "2026-12-14-learn1-wl-model-forward", verdict: "running", said: "A forward record that fills over time in the database: from the 2026-12-15 session every rated stock's chance and rating is written once, and graded on stored closes 20 sessions later against SPY. Judged at 60 closed sessions or on 2027-06-30; until then every rating says not tested live yet." }) },
   "2026-12-14-explosive-closes-only": { file: null, exportName: null, fields: [], name: "Whether a big-move model built from daily closes alone beats the base rate on every scanned stock", read: async () => ({ registerId: "2026-12-14-explosive-closes-only", verdict: "not yet run", said: "Written down in advance (the family's try 2 of 3). Fitted once on history, which is never quoted as its test; then a forward record of every scanned stock's chance from the first session a deployed recorder writes, graded from stored closes after 10 sessions. Judged once at 60 graded sessions or on 2027-12-31; until then it is a new version, not tested yet." }) },
   // dataaudit2 stage D (2026-12-14): two tests written down from code reading, before any outcome; scored once by the
