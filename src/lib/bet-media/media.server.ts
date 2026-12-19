@@ -169,7 +169,9 @@ export async function collectBetNews(sql: Sql, deps: NewsDeps = {}): Promise<str
         notes.push(`${s.id} did not answer`);
       }
     }
-    await sql.query(`delete from bet_news where fetched < now() - interval '${KEEP_DAYS} days'`).catch(() => undefined);
+    // Pruned by the run's own clock, the one `fetched` was written with (ops1 2026-12-19: the database's now() against an
+    // injected time deleted a test run's fresh rows once the real date passed it by KEEP_DAYS).
+    await sql.query(`delete from bet_news where fetched < $1::timestamptz - interval '${KEEP_DAYS} days'`, [new Date(now).toISOString()]).catch(() => undefined);
     return `bet news: read ${due.length}, ${added} new${notes.length ? `; ${notes.join("; ")}` : ""}`;
   } catch (e) {
     return `bet news failed: ${e instanceof Error ? e.message : "unknown"}`;
@@ -397,11 +399,11 @@ export function searchedFor(e: EventIn, summary: Pick<MediaSummary, "articles" |
 
 const ASK_READER: Record<string, string> = { gnews: "GNews", "event:bing": "Bing News", "event:hn": "Hacker News", "event:guardian": "The Guardian", "event:nyt": "The New York Times", "event:google": "Google News" };
 
-/** The searches made for these questions in the last 14 days, by "venue|eventId", newest first. Reads only. */
-export async function searchAsksFor(sql: Sql, events: ReadonlyArray<{ venue: string; eventId: string }>): Promise<Record<string, import("./read.ts").SearchAsk[]>> {
+/** The searches made for these questions in the 14 days to `now` (UTC days; the caller's clock, ops1), by "venue|eventId", newest first. Reads only. */
+export async function searchAsksFor(sql: Sql, events: ReadonlyArray<{ venue: string; eventId: string }>, now: number = Date.now()): Promise<Record<string, import("./read.ts").SearchAsk[]>> {
   const out: Record<string, import("./read.ts").SearchAsk[]> = {};
   if (!events.length) return out;
-  const rows = (await sql.query(`select a.source, a.venue, a.event_id, a.day::text as day, a.query, a.status, a.items from bet_news_asks a join unnest($1::text[], $2::text[]) as k(venue, event_id) on a.venue = k.venue and a.event_id = k.event_id where a.day > current_date - 14 order by a.day desc, a.source`, [events.map((e) => e.venue), events.map((e) => e.eventId)]).catch(() => [])) as Array<{ source: string; venue: string; event_id: string; day: string; query: string; status: unknown; items: unknown }>;
+  const rows = (await sql.query(`select a.source, a.venue, a.event_id, a.day::text as day, a.query, a.status, a.items from bet_news_asks a join unnest($1::text[], $2::text[]) as k(venue, event_id) on a.venue = k.venue and a.event_id = k.event_id where a.day > ($3::timestamptz at time zone 'UTC')::date - 14 order by a.day desc, a.source`, [events.map((e) => e.venue), events.map((e) => e.eventId), new Date(now).toISOString()]).catch(() => [])) as Array<{ source: string; venue: string; event_id: string; day: string; query: string; status: unknown; items: unknown }>;
   for (const r of rows) (out[`${r.venue}|${r.event_id}`] ??= []).push({ reader: ASK_READER[r.source] ?? r.source, day: r.day, query: String(r.query ?? "").slice(0, 200), found: Number(r.items) || 0, status: r.status == null ? null : Number(r.status) });
   return out;
 }
@@ -628,7 +630,7 @@ export async function cardReadings(sql: Sql, cards: readonly CardForReading[], p
   const outsideOf = await import("../bet-outside/outside.server.ts")
     .then((m) => m.outsideForEvents(sql, cards.map((c) => ({ venue: c.venue, eventId: c.eventId, title: c.title, subject: c.subject, closesAt: c.closesAt, outcomes: c.outcomes.map((o) => ({ id: o.id, label: o.label })) })), now))
     .catch(() => ({}) as Record<string, OutsideSummary>);
-  const asksOf = await searchAsksFor(sql, cards.filter((c) => readOf.get(`${c.venue}|${c.eventId}`)?.state !== "coverage").map((c) => ({ venue: c.venue, eventId: c.eventId })));
+  const asksOf = await searchAsksFor(sql, cards.filter((c) => readOf.get(`${c.venue}|${c.eventId}`)?.state !== "coverage").map((c) => ({ venue: c.venue, eventId: c.eventId })), now);
   // The coverage mood of each card (sentiment4): one read of bet_media; a page view never computes one.
   const [moodOf, { cardMood }] = await Promise.all([import("../sentiment4/bets.server.ts").then((m) => m.moodsFor(sql, cards.map((c) => ({ venue: c.venue, eventId: c.eventId })))).catch(() => ({}) as Record<string, never>), import("../sentiment4/card.ts")]);
   const [marksOf, { moodMoves }] = await Promise.all([moodMarksFor(sql, cards.map((c) => ({ venue: c.venue, eventId: c.eventId })), now), import("../media5/bet-moves.ts")]);

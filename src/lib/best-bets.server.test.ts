@@ -163,14 +163,18 @@ test("Kalshi's stored series sources make a pair comparable where Kalshi's own r
 
 // ------------------------------------------------------------------ the forward record (stage B)
 
-const AFTER = Date.parse("2027-03-10T15:00:00Z"); // a UTC day on or after the record's start, past 14:00
+// A UTC day on or after the record's start, past 14:00: tomorrow 15:00 UTC by the real clock (ops1, 2026-12-19). It was
+// fixed at 2027-03-10, and the board's SQL reads "seen in the last 2 hours" by the database's own now(), so the
+// stored quotes (dated two minutes before AFTER) would have aged out once the real date passed it.
+const AFTER_DAY = new Date(Date.now() + DAY).toISOString().slice(0, 10);
+const AFTER = Date.parse(`${AFTER_DAY}T15:00:00Z`);
 
 test("the day's list is written once, as shown, and never edited or written twice", async () => {
   const sql = await seeded(AFTER);
   const part = await buildBest(sql, [], AFTER);
-  assert.deepEqual(await writeBestPicks(sql, part, Date.parse("2027-03-10T13:00:00Z")), { wrote: 0, day: null }, "before 14:00 UTC nothing is written");
+  assert.deepEqual(await writeBestPicks(sql, part, Date.parse(`${AFTER_DAY}T13:00:00Z`)), { wrote: 0, day: null }, "before 14:00 UTC nothing is written");
   const first = await writeBestPicks(sql, part, AFTER);
-  assert.equal(first.day, "2027-03-10");
+  assert.equal(first.day, AFTER_DAY);
   assert.equal(first.wrote, part.rows.length);
   assert.deepEqual(await writeBestPicks(sql, part, AFTER + 3600_000), { wrote: 0, day: null });
   const rows = (await sql.query(`select subject, slot, detail from estimates where kind = $1 order by (detail->>'rank')::int`, [BEST_KIND])) as Array<{ subject: string; slot: string; detail: Record<string, unknown> }>;
