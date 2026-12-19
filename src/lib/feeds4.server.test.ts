@@ -162,6 +162,11 @@ test("the figures lookup hands back SEC filings where they are newer or the only
   assert.equal(got.get("BRK.B")!.from, "sec-filings", "looked up under the SEC's spelling");
   assert.equal(got.get("FRGN")!.stored.status, "none");
   assert.equal(got.get("NONE"), undefined);
+  // green1 (2026-12-19): the stale-quarter health count reads the same pick: AAA's SEC copy holds the reported
+  // quarter, so only BBB (Nasdaq-era 2026-06-30 on both) is stale against a 2026-11-05 report.
+  await put("earnings-reported", { AAA: ["2026-11-05", ""], BBB: ["2026-11-05", ""] });
+  const { staleFinancials } = await import("./financials-fresh.server.ts");
+  assert.deepEqual(await staleFinancials(sql, "2026-12-10"), { stale: 1, checked: 2, symbols: ["BBB"] });
 });
 
 test("with Nasdaq on hold the catalysts step dates stocks from Alpha Vantage's calendar, once in 20 hours", async () => {
