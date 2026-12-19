@@ -1,7 +1,10 @@
 // Developer and community activity per coin: the collector step, the forward record and the page loaders (crypto round
 // 2, 2026-12-07). Pure parts in crypto-dev.ts; the coin-to-repository table in crypto-repos.ts.
 //
-// THE ONE GITHUB READER for crypto. Collector step "crypto dev" reads api.github.com (unauthenticated: 60 core requests
+// THE GITHUB READER for crypto is now the Actions job (rt2 stage 0, 2026-12-19; crypto-dev-actions.ts): it reads every
+// repository with the job's own token and posts the pass here (storeActionsPass). While its last full pass is under 48
+// hours old the collector's GitHub part below stands down; it is the fallback if the Actions job stops.
+// The fallback: collector step "crypto dev" reads api.github.com (unauthenticated: 60 core requests
 // an hour and 10 search requests a minute per address) in a rotation: each repository's commit count and weeks daily,
 // its stars and forks, releases and 30-day pull request and issue counts every 2 days, GitHub's top-100 contributor list
 // weekly (crypto-dev.ts REFRESH_DAYS). At most RUN_CAP requests a run and HOUR_CAP a clock hour, oldest first, main
@@ -22,6 +25,7 @@ import type { Sql } from "./db.ts";
 import { FEED_UA, REFUSED_STATUS, type FeedDeps, type FeedView } from "./feed-cache.server.ts";
 import * as V from "./crypto-dev.ts";
 import { ALL_NPM, ALL_REPOS, CRYPTO_PROJECTS, PROJECT_BY_COIN, type CoinProject } from "./crypto-repos.ts";
+import * as A from "./crypto-dev-actions.ts";
 
 export const STORE_KEY = "feed:crypto-dev";
 export const REFUSALS_KEY = "crypto-dev-refusals";
@@ -46,7 +50,7 @@ async function writeKv(sql: Sql, key: string, value: unknown): Promise<void> {
   await sql`insert into kv (key, value, at) values (${key}, ${JSON.stringify(value)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
 }
 
-class Refused extends Error {
+export class Refused extends Error {
   host: string;
   status: number;
   constructor(host: string, status: number) {
@@ -212,6 +216,7 @@ export async function collectCryptoDev(sql: Sql, deps: CollectDeps = {}): Promis
     let refusedNow: string | null = null;
     // GitHub
     if (paused(refusals, GH_HOST, now)) notes.push(`GitHub paused for a day after answer ${refusals[GH_HOST].status}`);
+    else if (A.actionsFresh(store as A.StoreWithActions, now)) notes.push(`GitHub read by the Actions job (full pass ${(store as A.StoreWithActions).actions!.fullAt!.slice(0, 16)}Z)`);
     else {
       const plan = V.takeWithinCaps(V.duePlan(ALL_REPOS, store, now), { core: 0, search: 0 }, store.hour, store);
       for (const p of plan) {
@@ -270,7 +275,12 @@ export async function collectCryptoDev(sql: Sql, deps: CollectDeps = {}): Promis
     } catch {
       notes.push("ranking not written");
     }
-    await writeKv(sql, STORE_KEY, { at: read || npmRead ? new Date(now).toISOString() : kept.at, data: store });
+    // An Actions pass may have landed since this run read the store: keep the newer of each part from both.
+    const again = await readKv<Kept>(sql, STORE_KEY).catch(() => null);
+    const startedMark = (kept.data as A.StoreWithActions | undefined)?.actions?.at ?? null;
+    const landed = (again?.data as A.StoreWithActions | undefined)?.actions?.at ?? null;
+    const toWrite = again?.data && landed !== startedMark ? A.mergeStores(again.data as A.StoreWithActions, store as A.StoreWithActions) : store;
+    await writeKv(sql, STORE_KEY, { at: read || npmRead ? new Date(now).toISOString() : (again?.at ?? kept.at), data: toWrite });
     if (refusedNow || lifted) await writeKv(sql, REFUSALS_KEY, refusals);
     // The forward record, from the store and the kept Coinbase candles.
     const fwd = await forwardStep(sql, store, { ...deps, now }, deadline).catch((e) => `forward record not written (${e instanceof Error ? e.message : "error"})`);
@@ -278,6 +288,31 @@ export async function collectCryptoDev(sql: Sql, deps: CollectDeps = {}): Promis
   } catch (e) {
     return `crypto dev: not written (${e instanceof Error ? e.message : "error"})`;
   }
+}
+
+// ------------------------------------------------------------------ the Actions job's pass
+
+/** Where the store stands for the Actions job: whether GitHub is paused, the last pass, and the coverage. */
+export async function actionsStatus(sql: Sql, now = Date.now()): Promise<{ paused: { status: number; at: string } | null; actions: A.ActionsMark | null; coverage: A.Coverage }> {
+  const [kept, refusals] = await Promise.all([readKv<Kept>(sql, STORE_KEY).catch(() => null), readKv<Refusals>(sql, REFUSALS_KEY).catch(() => null)]);
+  const store = (kept?.data ?? { repos: {}, npm: {} }) as A.StoreWithActions;
+  return { paused: refusals && paused(refusals, GH_HOST, now) ? refusals[GH_HOST] : null, actions: store.actions ?? null, coverage: A.coverageOf(store, now) };
+}
+
+/** Stores one Actions pass (already cleaned): merged part by part, newer wins; a refusal pauses GitHub for a day for every reader. */
+export async function storeActionsPass(sql: Sql, pass: A.ActionsPass, now = Date.now()): Promise<{ stored: boolean; parts: number; full: boolean; coverage: A.Coverage; rowsWritten: number }> {
+  const kept = (await readKv<Kept>(sql, STORE_KEY).catch(() => null)) ?? { at: null, data: { repos: {}, npm: {} } };
+  const store = (kept.data ?? { repos: {}, npm: {} }) as A.StoreWithActions;
+  const parts = A.mergePass(store, pass, now);
+  await writeKv(sql, STORE_KEY, { at: parts ? new Date(now).toISOString() : kept.at, data: store });
+  let rowsWritten = 1;
+  if (pass.refused && pass.refused.host === GH_HOST) {
+    const refusals = (await readKv<Refusals>(sql, REFUSALS_KEY).catch(() => null)) ?? {};
+    refusals[GH_HOST] = { at: pass.refused.at, status: pass.refused.status };
+    await writeKv(sql, REFUSALS_KEY, refusals);
+    rowsWritten++;
+  }
+  return { stored: true, parts, full: A.isFullPass(pass), coverage: A.coverageOf(store, now), rowsWritten };
 }
 
 // ------------------------------------------------------------------ the forward record

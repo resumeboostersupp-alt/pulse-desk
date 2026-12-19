@@ -95,6 +95,11 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?sentiment=status                    the scoring's state (newest run, last day's counts, latency).
 //   POST /api/jobs?sentiment=store                the job's probabilities for those pairs (at most 400 KB a call), in the
 //                                                  database window only.
+//   /api/jobs?cryptodev=status                    the crypto developer store for the Actions reader (rt2 stage 0): GitHub's
+//                                                  pause if any, the last Actions pass, and the coins with whole rows.
+//                                                  Database window only (crypto-dev.yml).
+//   POST /api/jobs?cryptodev=store                 the Actions reader's pass of every coin's GitHub repositories (at most
+//                                                  3 MB), merged part by part into kv feed:crypto-dev; database window only.
 //   POST /api/jobs?actions=store                  keeps the repository's recent GitHub job runs (the Watch job posts
 //                                                  them) in kv "actions-runs" for Data status; refused outside the
 //                                                  database window so it never wakes the database (actions-runs.ts).
@@ -203,6 +208,26 @@ export const Route = createFileRoute("/api/jobs")({
             return Response.json({ ok: false, error: error instanceof Error ? `${error.name}: ${error.message}` : String(error) }, { status: 500 });
           }
         }
+        if (new URL(request.url).searchParams.get("cryptodev") === "store") {
+          const { tickWindowOpen } = await import("@/lib/tick-window");
+          if (!tickWindowOpen(new Date())) return Response.json({ ok: false, stored: false, why: "outside the database window; send it in the next one" }, { status: 409 });
+          const text = await request.text();
+          const A = await import("@/lib/crypto-dev-actions");
+          if (text.length > A.MAX_PASS_BYTES) return Response.json({ ok: false, error: "at most 3 MB a call" }, { status: 413 });
+          let pass = null;
+          try {
+            pass = A.cleanPass(JSON.parse(text), Date.now());
+          } catch {
+            pass = null;
+          }
+          if (!pass) return Response.json({ ok: false, error: "not a crypto developer pass (version cd1, startedAt, finishedAt, repos)" }, { status: 400 });
+          try {
+            const [{ getSql }, { storeActionsPass }] = await Promise.all([import("@/lib/db"), import("@/lib/crypto-dev.server")]);
+            return Response.json({ ok: true, ...(await storeActionsPass(await getSql(), pass, Date.now())) });
+          } catch (error) {
+            return Response.json({ ok: false, error: error instanceof Error ? `${error.name}: ${error.message}` : String(error) }, { status: 500 });
+          }
+        }
         if (new URL(request.url).searchParams.get("actions") === "store") {
           const { tickWindowOpen } = await import("@/lib/tick-window");
           if (!tickWindowOpen(new Date())) return Response.json({ ok: false, stored: false, why: "outside the database window; the next Watch run stores it" }, { status: 409 });
@@ -275,6 +300,12 @@ export const Route = createFileRoute("/api/jobs")({
             if (!ids.length) return Response.json({ ok: false, error: "ids=A,B (FRED series ids, at most 40)" }, { status: 400 });
             const read = await fredForCopy(ids, { full: params.get("full") === "1" });
             return Response.json({ ok: read.missing.length === 0 && read.refused.length === 0, ...read }, { headers: { "cache-control": "no-store" } });
+          }
+          if (params.get("cryptodev") === "status") {
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, why: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { actionsStatus }] = await Promise.all([import("@/lib/db"), import("@/lib/crypto-dev.server")]);
+            return Response.json({ ok: true, ...(await actionsStatus(await getSql(), Date.now())) }, { headers: { "cache-control": "no-store" } });
           }
           const media6Arg = params.get("media6");
           if (media6Arg === "features" || media6Arg === "status") {
