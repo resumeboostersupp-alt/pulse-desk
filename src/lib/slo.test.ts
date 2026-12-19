@@ -50,11 +50,13 @@ test("a fast burn over the last 3 days is red even with budget left; one bad sam
 });
 
 test("the health alert gets one item per amber or red service level, in their own group", () => {
-  const bad = Array.from({ length: 4 }, (_, i) => ({ at: NOW - i * 3600_000, sli: "fresh" as const, good: 50, total: 100 }));
+  const bad = Array.from({ length: 4 }, (_, i) => ({ at: NOW - i * 3600_000, sli: "errors" as const, good: 50, total: 100 }));
   const slo = judgeSlos(bad, NOW);
   assert.equal(slo.level, "red");
   const items = healthItems({ checks: [], slo }).filter((i) => i.group === "slo");
-  assert.deepEqual(items.map((i) => [i.id, i.level]), [["slo:fresh", "red"]]);
-  assert.match(items[0].text, /Data is fresh: 50\.0% over 30 days/);
+  assert.deepEqual(items.map((i) => [i.id, i.level]), [["slo:errors", "red"]]);
+  assert.match(items[0].text, /Pages work: 50\.0% over 30 days/);
+  const stale = judgeSlos(bad.map((b) => ({ ...b, sli: "fresh" as const })), NOW);
+  assert.equal(stale.level, "amber", "the fresh level is measured, amber at worst, until its objective is set");
   assert.deepEqual(healthItems({ checks: [], slo: judgeSlos([], NOW) }).filter((i) => i.group === "slo"), []);
 });
