@@ -71,3 +71,22 @@ test("chartRows: relative volume against the 20 bars before, null without 20 vol
   const none = chartRows(Array.from({ length: 25 }, (_, i) => ({ t: i, c: 10 })), 25);
   assert.equal(none[24].relVol, null);
 });
+
+test("catboll: %B and bandwidth ride on every row, and a squeeze break is marked on its bar only", async () => {
+  const { bollinger } = await import("./indicators.ts");
+  const n = 330;
+  const c: number[] = [];
+  for (let i = 0; i < n; i++) {
+    if (i < 290) c.push(40 * (1 + 0.0015 * i) * (1 + 0.03 * Math.sin(i / 2.3)));
+    else if (i < 320) c.push(c[289] * (1 + 0.001 * Math.sin(i)));
+    else if (i === 320) c.push(c[319] * 1.05);
+    else c.push(c[i - 1] * 1.002);
+  }
+  const rows = chartRows(c.map((x, i) => ({ t: i, c: x })), n);
+  const bb = bollinger(c, 20, 2);
+  assert.equal(rows[300].bbPctB, bb.pctB[300]);
+  assert.equal(rows[300].bbWidth, bb.width[300]);
+  assert.equal(rows[320].bbBreak, 1, "the first close above the upper band after the quiet spell");
+  assert.equal(rows[321].bbBreak, null, "a second close above is not a new break");
+  assert.equal(rows.filter((r) => r.bbBreak != null).length >= 1, true);
+});

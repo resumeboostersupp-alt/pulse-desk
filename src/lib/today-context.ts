@@ -8,14 +8,24 @@ import { BB, type BbView } from "./bb-squeeze.ts";
 export const DEAL_DAYS = 30;
 
 export type DealFact = { filed: string; cls: DealClass; list: DealList; confidence: "firm" | "possible"; form: string };
-export type BbFact = { rank: number; pct: number; days: number; inSqueeze: boolean } | null;
+export type BbFact = {
+  /** Place on the tightest list; null for a name kept only for its break (catboll). */
+  rank: number | null; pct: number; days: number; inSqueeze: boolean;
+  /** catboll: the break in the last 20 sessions, and BUY or NOT A BUY with its reason. */
+  brk?: { dir: "up" | "down"; day: string; volX: number | null } | null; buy?: boolean; why?: string;
+} | null;
 export type Context = { deals: DealFact[]; bb: BbFact };
 export type ContextView = { day: string | null; bbDay: string | null; bbKept: number; rows: Record<string, Context> };
 
 /** The tightest-list place of each symbol from the stored view (rows are sorted tightest first). */
-export function bbPlaces(view: Pick<BbView, "rows"> | null): Map<string, NonNullable<BbFact>> {
+export function bbPlaces(view: Pick<BbView, "rows" | "extra"> | null): Map<string, NonNullable<BbFact>> {
   const out = new Map<string, NonNullable<BbFact>>();
-  (view?.rows ?? []).forEach((r, i) => out.set(r.s, { rank: i + 1, pct: r.pct, days: r.days, inSqueeze: r.pct <= BB.squeezeAt }));
+  const more = (r: BbView["rows"][number]) => ({
+    ...(r.brk !== undefined ? { brk: r.brk ? { dir: r.brk.dir, day: r.brk.day, volX: r.brk.volX } : null } : {}),
+    ...(r.v != null ? { buy: r.v === 1 || r.v === 2, why: r.why ?? "" } : {}),
+  });
+  (view?.rows ?? []).forEach((r, i) => out.set(r.s, { rank: i + 1, pct: r.pct, days: r.days, inSqueeze: r.pct <= BB.squeezeAt, ...more(r) }));
+  for (const r of view?.extra ?? []) if (!out.has(r.s)) out.set(r.s, { rank: null, pct: r.pct, days: r.days, inSqueeze: r.pct <= BB.squeezeAt, ...more(r) });
   return out;
 }
 
@@ -29,7 +39,10 @@ export function dealsWords(ds: readonly DealFact[]): string | null {
 
 /** The Bollinger cell: on the list with its place, or why not (under the $5 floor, or not among the tightest kept). */
 export function bbWords(b: BbFact, price: number | null | undefined, kept: number): string {
-  if (b) return `#${b.rank} on the tightest-Bollinger list (width in the narrowest ${Math.max(1, Math.round(b.pct * 100))}% of its own past year${b.inSqueeze ? ", in the squeeze" : ""})`;
+  const brk = b?.brk ? `; bands broke ${b.brk.dir} on ${b.brk.day}${b.brk.volX != null ? ` on ${b.brk.volX.toFixed(1)}x volume` : ""}` : "";
+  const verdict = b?.buy === undefined ? "" : b.buy ? "; Bollinger rule: BUY" : `; Bollinger rule: NOT A BUY${b.why ? ` (${b.why})` : ""}`;
+  if (b && b.rank != null) return `#${b.rank} on the tightest-Bollinger list (width in the narrowest ${Math.max(1, Math.round(b.pct * 100))}% of its own past year${b.inSqueeze ? ", in the squeeze" : ""})${brk}${verdict}`;
+  if (b) return `not among the ${kept.toLocaleString("en-US")} tightest Bollinger widths${brk}${verdict}`;
   if (typeof price === "number" && price < BB.minPrice) return `not on the tightest-Bollinger list (it starts at $${BB.minPrice})`;
   return `not among the ${kept.toLocaleString("en-US")} tightest Bollinger widths`;
 }

@@ -74,6 +74,21 @@ export function chartRows(bars: readonly ChartBar[], span: number): ChartRow[] {
   lines.minusDI = a.minusDI;
   lines.obv = obv(c, v);
   lines.bbPct = bollingerWidthPercentile(c, 20, 2, SQUEEZE.window, SQUEEZE.window);
+  // catboll: %B and bandwidth for the Bollinger pane, and the registered break (the first close outside a band with a
+  // squeeze on one of the 5 bars before; bb-squeeze.ts lastBreak), +1 up, -1 down, on the bar it happens.
+  lines.bbPctB = bb.pctB;
+  lines.bbWidth = bb.width;
+  const brk: Series = new Array(n).fill(null);
+  for (let i = 1; i < n; i++) {
+    const ci = c[i], cp = c[i - 1], u = bb.upper[i], up = bb.upper[i - 1], lo = bb.lower[i], lp = bb.lower[i - 1];
+    if (ci == null || cp == null || u == null || up == null || lo == null || lp == null) continue;
+    const dir = ci > u && cp <= up ? 1 : ci < lo && cp >= lp ? -1 : 0;
+    if (!dir) continue;
+    let was = false;
+    for (let k = Math.max(0, i - 5); k < i; k++) if (lines.bbPct[k] != null && (lines.bbPct[k] as number) <= SQUEEZE.at) was = true;
+    if (was) brk[i] = dir;
+  }
+  lines.bbBreak = brk;
   const relVol: Series = new Array(n).fill(null);
   let sum = 0;
   let have = 0;
