@@ -11,7 +11,8 @@ const art = (title: string, outlet: string, hoursAgo: number, stance: "yes" | "n
 
 async function seed() {
   const sql = await migratedDb();
-  const closes = new Date(NOW + 120 * 24 * H).toISOString();
+  // Far ahead: the "stage b" test reads by the real clock, and a close 120 days after NOW expired on 2027-04-13 (ops1).
+  const closes = new Date(NOW + 3650 * 24 * H).toISOString();
   for (const [id, outcome, vol] of [["LEPEN", "Marine Le Pen", 5000], ["BARDELLA", "Jordan Bardella", 3000]] as const) await sql.query(`insert into bets (venue, id, event_id, event, outcome, category, price, bid, ask, volume_day, closes_at) values ('polymarket', $1, 'FR27', 'Next French presidential election winner? (In 2027)', $2, 'Politics', 0.3, 0.29, 0.31, $3, $4)`, [id, outcome, vol, closes]);
   const read = {
     v: 1, at: new Date(NOW).toISOString(), state: "coverage", why: null, kind: "election", n1: 2, n7: 4, n14: 4, outlets: 4, usual: 1, spike: false, trend: "steady", tone: [],
@@ -81,8 +82,9 @@ test("stage b: the Bets view lists a lean the price has not followed, the lineag
   const { moodBoard, moodBoardOf, scoringLineage, coverageCheck } = await import("./bets.server.ts");
   const sql = await seed();
   await sql.query(`update bets set change_day = -0.02 where id = 'LEPEN'`);
-  await pendingPairs(sql, Date.now());
-  const b = await moodBoard(sql);
+  // One clock for the write and the read (ops1): the stories are dated from NOW, so the real clock aged them out.
+  await pendingPairs(sql, NOW);
+  const b = await moodBoard(sql, NOW);
   assert.equal(b.covered, 1);
   assert.equal(b.leaning, 1);
   assert.equal(b.gaps.length, 1, "leans toward Le Pen while her price fell today");
@@ -90,7 +92,7 @@ test("stage b: the Bets view lists a lean the price has not followed, the lineag
   assert.equal(b.buzz.length, 0, "no usual day yet");
   const row = { venue: "k", eventId: "e", event: "E", category: "C", outcome: "Yes", word: "leans yes", line: "", n: 5, newToday: 1, buzz: null, price: 0.4, changeDay: 0.05, url: "" };
   assert.equal(moodBoardOf([row]).gaps.length, 0, "the price followed the lean: not a gap");
-  const l = await scoringLineage(sql, Date.now());
+  const l = await scoringLineage(sql, NOW);
   assert.equal(l.moodsWith3, 1);
   assert.equal(coverageCheck(l).ok, true);
   assert.equal(coverageCheck({ moodsWith3: 40, usualWith3: 100, marksDays: 7 }).level, "amber");
