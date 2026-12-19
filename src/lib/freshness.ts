@@ -39,3 +39,16 @@ export const LEVEL_DOT: Record<FreshLevel, string> = { fresh: "bg-up", amber: "b
 export function repaintMs(ageMs: number): number {
   return ageMs < 3600_000 ? 15_000 : 60_000;
 }
+
+/** How long the server keeps a Marketstack intraday answer for every viewer (marketstack.server.ts, ten minutes). */
+export const INTRADAY_KEPT_MS = 10 * 60_000;
+
+/**
+ * The cadence an intraday price is judged against (owner 2026-12-19: "we need real time data"): while the market is
+ * open, the bar's own length plus the server's ten-minute keep, so a 15-minute bar is amber past 25 minutes and red
+ * past 75; while it is shut, none (the last bar of the session is the newest there can be, never "late").
+ */
+export function intradayCadenceMs(interval: "1min" | "15min" | null | undefined, marketOpen: boolean): number | null {
+  if (!marketOpen) return null;
+  return (interval === "1min" ? 60_000 : 15 * 60_000) + INTRADAY_KEPT_MS;
+}

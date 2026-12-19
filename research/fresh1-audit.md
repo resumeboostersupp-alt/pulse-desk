@@ -92,6 +92,15 @@ measurement; "Random-moment age" is how old the figure is on screen at a random 
    hard failure. A list written in the last 15 minutes is skipped while it settles. Marked so far: Dividends (price,
    trailing and forward yield, only while showing the stored close) and Volume spikes (day move, close).
 
+7. Marketstack intraday line (2026-12-19). The owner asked for "real time data" and "all data from marketstack api".
+   On a stock's page, the Marketstack line now shows the bar's own time on the shared as-of line. While the market is
+   open it is amber past one bar plus the server's ten-minute keep (25 min for a 15-minute bar) and red past three of
+   those. While the market is shut it is never coloured. The line is read again every ten minutes while the page is
+   shown, which is the server's own keep for every viewer, so no extra Marketstack calls are made. The poll pauses
+   while the page is hidden. Only the freshness and the as-of stamp changed. Preferring Marketstack intraday or latest
+   over end of day for every shown price is a source change that belongs to marketstack2, which adds the endpoints
+   not yet used.
+
 ## Not done yet (honest list)
 
 - **As-of lines still written by hand.** About 90 sites still format their own text: board.server details, several
