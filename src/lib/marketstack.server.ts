@@ -277,7 +277,7 @@ async function ask(c: Ctx, endpoint: Endpoint, lane: LaneId, url: string, symbol
     }
     s.usage = { limit: use.limit ?? before?.limit ?? null, remaining: use.remaining, at: new Date(now).toISOString() };
     const limit = s.usage.limit;
-    if (limit != null) await (await import("./ingest/quota.server.ts")).noteProviderQuota(sql, "marketstack", { used: Math.max(0, limit - use.remaining), limit, remaining: use.remaining });
+    if (limit != null) await (await import("./ingest/quota.server.ts")).noteProviderQuota(sql, "marketstack", { used: Math.max(0, limit - use.remaining), limit, remaining: use.remaining }, now);
   }
   if (res.status === 401 || res.status === 403 || res.status === 418 || res.status === 429 || res.status === 451) {
     const r = refusalOf(res.status, body.toString("utf8").slice(0, 4000));
