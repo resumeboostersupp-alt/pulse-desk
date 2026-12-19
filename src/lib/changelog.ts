@@ -75,6 +75,7 @@ export const CHANGELOG: Release[] = [
     title: "Today no longer waits behind the site's scheduled jobs",
     changes: [
       { kind: "fix", text: "Today: you can open Start here or Since the close at any minute of the hour and get its readings: the scheduled collectors now run on their own servers, so a job running for minutes no longer holds up the store reads behind the page (the 2026-12-19 18:27 UTC live check found both views still reading after 15 s while the collector and Marketstack jobs ran)." },
+      { kind: "fix", text: "Today: Start here and Since the close no longer wait for the whole price board before reading their own figures (the funds rule, SPY's chart); they start together, which took them from 7-8 s to the time of their own read." },
     ],
   },
   {

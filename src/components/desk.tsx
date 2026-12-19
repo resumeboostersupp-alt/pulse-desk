@@ -690,23 +690,6 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
     setHealth([]);
     const failed = (key: FeedKey) => (err: unknown) => setFeedFailed((cur) => ({ ...cur, [key]: { at: Date.now(), why: err instanceof Error && err.message ? err.message.slice(0, 160) : "no answer" } }));
     const answered = (key: FeedKey) => setFeedFailed((cur) => (cur[key] ? Object.fromEntries(Object.entries(cur).filter(([k]) => k !== key)) : cur));
-    // Prices come first: every other screen opens faster once the board is in.
-    try {
-      // clientwatch: every other start-up feed waits behind this read, so a board that never answers held all of Today on
-      // "Loading…"; past BOARD_DEADLINE_MS the board says so and the feeds start without it.
-      const rows = await readWithin(fetchBoard(), "The price board", BOARD_DEADLINE_MS);
-      takeBoard(rows);
-      // The address's own market first (dataaudit W15): SPY is only for an address that names none.
-      // tabs7: the update's market is built once, so React re-applying it (while the address's own update waits) gives
-      // the same object, never a new one per render (selected-market.ts).
-      setSelected(firstMarketUpdate(rows, window.location.search, window.location.pathname));
-      note(`Prices ${rows.length}`);
-    } catch (err) {
-      setBoardError(err instanceof Error ? err.message : "Could not load markets");
-      note("Prices failed");
-    } finally {
-      setBusy(false);
-    }
     // The rest do not depend on each other. The open tab's own feeds load first; every other feed follows a moment
     // later, three at a time, so the page the visitor is looking at is never waiting behind feeds for other tabs
     // (owner 2026-12-07: "This takes a really long time to load").
@@ -881,7 +864,29 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
     };
     startFeeds.current = (keys) => keys.forEach((k) => void run(k));
     retryFeed.current = (k) => void tasks[k]();
-    await Promise.all([...first].map(run));
+    // tabs8 (2026-12-19): the open tab's own feeds start together with the price board instead of after it. None of
+    // them reads the board, and the wait made a chain: Today's "Start here" (the funds feed) and "Since the close"
+    // (SPY's chart) settled at 7-8 s in the live check of ff6f7bd2 while its other views took 2-4 s. Feeds for other
+    // tabs still wait for the board and then go three at a time.
+    const firstFeeds = Promise.all([...first].map(run));
+    // Prices first among everything not on the open tab: every other screen opens faster once the board is in.
+    try {
+      // clientwatch: every other start-up feed waits behind this read, so a board that never answers held all of Today on
+      // "Loading…"; past BOARD_DEADLINE_MS the board says so and the feeds start without it.
+      const rows = await readWithin(fetchBoard(), "The price board", BOARD_DEADLINE_MS);
+      takeBoard(rows);
+      // The address's own market first (dataaudit W15): SPY is only for an address that names none.
+      // tabs7: the update's market is built once, so React re-applying it (while the address's own update waits) gives
+      // the same object, never a new one per render (selected-market.ts).
+      setSelected(firstMarketUpdate(rows, window.location.search, window.location.pathname));
+      note(`Prices ${rows.length}`);
+    } catch (err) {
+      setBoardError(err instanceof Error ? err.message : "Could not load markets");
+      note("Prices failed");
+    } finally {
+      setBusy(false);
+    }
+    await firstFeeds;
     await new Promise<void>((resolve) => {
       const idle = (window as { requestIdleCallback?: (fn: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
       if (idle) idle(() => resolve(), { timeout: 1500 });

@@ -48,3 +48,14 @@ test("a failed read never shows as 'Loading…'", () => {
   const squeeze = src("squeeze-watch.tsx");
   assert.match(squeeze, /viewMemo = null;\s*return null;/, "a failed shared read is forgotten so the next view asks again");
 });
+
+// tabs8 (2026-12-19): the open tab's own feeds waited for the price board, a chain that left Today's Start here and
+// Since the close at 7-8 s (live check of ff6f7bd2). They now start with it; feeds for other tabs still follow it.
+test("the open tab's feeds start before the price board is awaited, and are awaited after it", () => {
+  const desk = src("desk.tsx");
+  const start = desk.indexOf("const firstFeeds = Promise.all([...first].map(run));");
+  const board = desk.indexOf('await readWithin(fetchBoard(), "The price board", BOARD_DEADLINE_MS)');
+  const after = desk.indexOf("await firstFeeds;");
+  assert.ok(start > 0 && board > start && after > board, `${start} < ${board} < ${after}`);
+  assert.doesNotMatch(desk, /await Promise\.all\(\[\.\.\.first\]\.map\(run\)\)/, "the open tab's feeds no longer wait in line behind the board");
+});
