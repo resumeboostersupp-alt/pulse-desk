@@ -59,3 +59,25 @@ test("a challenger's added inputs reach every family and leave the champion's 21
   assert.ok(gbt.trees.some((t) => t.splits.flat().some((s) => s?.a === W.P + 2)));
   assert.ok(W.scoreOf(gbt, rows.find((r) => r[W.P + 2] > 0.3)!) > W.scoreOf(gbt, rows.find((r) => r[W.P + 2] < -0.3)!));
 });
+
+import * as B from "./wl-survivor.ts";
+
+test("survivorship check: per-date scoring ranks within the set, and the totals flag a flattering survivor set", () => {
+  const R = W.rng(11);
+  const fakeRaw = () => Float64Array.from({ length: W.P }, () => R());
+  // a champion that only reads the first input (rank weight 1 on mom12_1)
+  const ch: W.Champion = { family: "rank", members: [{ model: { kind: "rank", w: [1, ...new Array(W.P - 1).fill(0)] }, iso: { x: Array.from({ length: 101 }, (_, i) => -0.5 + i / 100), p: Array.from({ length: 101 }, (_, i) => 0.3 + (0.3 * i) / 100), n: 101 } }] };
+  const rows = Array.from({ length: 200 }, () => { const raw = fakeRaw(); return { raw, ex: (raw[0] - 0.5) * 0.2, close: 20 }; });
+  const s = B.scoreDate(rows, ch, { strongBuy: null, buy: null, sell: 0.4, strongSell: null });
+  assert.equal(s.n, 200);
+  assert.ok(s.auc! > 0.9);
+  assert.ok(s.spread! > 0.1);
+  assert.ok(s.bands.SELL[0] > 0 && s.bands.SELL[1] / s.bands.SELL[0] > 0.8);
+  const t = B.totals([s, s, s, s], 20);
+  assert.equal(t.dates, 4);
+  assert.equal(t.names, 800);
+  assert.equal(t.bands[0].rating, "SELL");
+  const worse = B.totals([{ ...s, auc: s.auc! - 0.02, spread: s.spread! - 0.02 }, { ...s, auc: s.auc! - 0.02, spread: s.spread! - 0.02 }, { ...s, auc: s.auc! - 0.02, spread: s.spread! - 0.02 }], 20);
+  assert.equal(B.flatters(worse, t), true);
+  assert.equal(B.flatters(t, t), false);
+});
