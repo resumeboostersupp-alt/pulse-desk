@@ -28,6 +28,7 @@ concurrency:
 permissions:
   contents: read
   actions: read
+  issues: write
 
 jobs:
   check:
@@ -53,6 +54,16 @@ jobs:
         run: |
           id=$(gh run list -R "$GITHUB_REPOSITORY" -w live-check.yml -s completed -L 10 --json databaseId,conclusion -q '[.[] | select(.conclusion == "success" or .conclusion == "failure")][0].databaseId')
           if [ -n "$id" ]; then gh run download "$id" -R "$GITHUB_REPOSITORY" -n live-check -D "$RUNNER_TEMP/previous" || true; fi
+      - name: Deploy guard, before the check (puts this deploy live when an earlier rollback paused production)
+        if: github.event_name == 'status'
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DEPLOY_SHA: ${{ github.event.sha }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: node scripts/deploy-guard.mjs promote
       - name: Load every page
         env:
           SMOKE_EXPECT: ${{ github.event_name == 'status' && github.event.sha || '' }}
@@ -64,6 +75,45 @@ jobs:
           SMOKE_POST: ${{ github.event.inputs.only && '0' || '1' }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: node --experimental-strip-types scripts/smoke.mjs
+      # enterprise1 (2026-12-19): the deploy guard (rules: scripts/deploy-guard-lib.mjs). On a deploy of main only: pages
+      # the build before drew that this build breaks (not loading, an HTTP error, "Something went wrong", never started,
+      # blank) on Today or on 3 or more pages are loaded once more; still broken, production is rolled back to the
+      # previous deployment (`vercel rollback`, when the VERCEL_TOKEN / VERCEL_ORG_ID / VERCEL_PROJECT_ID secrets are
+      # set) and one GitHub issue (label deploy-guard) says what and why. The issue closes itself when a later deploy
+      # passes. Never changes the job's verdict.
+      - name: Deploy guard, judge the new build
+        id: guard
+        if: always() && github.event_name == 'status'
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DEPLOY_SHA: ${{ github.event.sha }}
+          GUARD_PREVIOUS: ${{ runner.temp }}/previous/report.json
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/deploy-guard.mjs judge
+      - name: Deploy guard, load the newly broken pages again
+        if: always() && steps.guard.outputs.confirm != ''
+        continue-on-error: true
+        env:
+          SMOKE_ONLY: ${{ steps.guard.outputs.confirm }}
+          SMOKE_OUT: live-check/confirm
+          SMOKE_PLAYWRIGHT: ${{ runner.temp }}/pw
+          SMOKE_REFUSED_SCOPE: everywhere
+          SMOKE_CONCURRENCY: "2"
+          SMOKE_POST: "0"
+        run: sleep 120; node --experimental-strip-types scripts/smoke.mjs
+      - name: Deploy guard, roll back when the second load agrees
+        if: always() && steps.guard.outputs.confirm != ''
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}
+          DEPLOY_SHA: ${{ github.event.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: node scripts/deploy-guard.mjs act
       # clientwatch (12-14): the same site with the service worker ALLOWED (the main run blocks it), a returning visitor's
       # second load on four key pages; signed in too when the repository has a SMOKE_FAMILY_COOKIE secret. Its report is
       # not posted to the site (the main run's summary stays the site's "Last live check"); a failure fails the job.
