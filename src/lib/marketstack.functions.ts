@@ -96,7 +96,7 @@ export const loadMarketstackLatest = createServerFn({ method: "POST" })
 export const loadMarketstackCounts = createServerFn({ method: "GET" }).handler(async () => {
   try {
     const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/marketstack.server")]);
-    return await m.marketstackListingCounts(await getSql());
+    return await m.cachedListingCounts(await getSql());
   } catch {
     return null;
   }

@@ -31,7 +31,7 @@ export const loadFeedsLive = createServerFn({ method: "GET" }).handler(async ():
     const [{ getSql }, cad, liveMod, mon, monS] = await Promise.all([import("@/lib/db"), import("@/lib/feed-cadence"), import("@/lib/feed-live"), import("@/lib/feed-monitors"), import("@/lib/feed-monitors.server")]);
     const sql = await getSql();
     const now = Date.now();
-    const v = cad.judgeFeeds(await sql.query<{ key: string; value: unknown }>(cad.FEED_ROWS_SQL), now);
+    const v = cad.judgeFeeds(await (await import("@/lib/feed-rows.server")).readFeedRows(sql, now), now);
     const [row] = await sql<{ value: unknown }>`select value from kv where key = ${liveMod.LIVE_KEY}`;
     const live = liveMod.judgeLive(row?.value ?? null, now);
     const report = await monS.loadFeedMonitors(sql).catch(() => null);

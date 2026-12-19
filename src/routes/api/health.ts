@@ -47,10 +47,10 @@ async function storedFindings(sql: Awaited<ReturnType<typeof import("@/lib/db").
  */
 async function feedCheck(sql: Awaited<ReturnType<typeof import("@/lib/db").getSql>>): Promise<{ text: string; counts: Record<string, number>; problems: Array<{ key: string; state: string; cls: string; text: string }>; onView: { total: number; failing: number; empty: number; paused: number }; unlisted: number; live: import("@/lib/feed-live").LiveBlock | null; monitors: { text: string; at: string | null; findings: Array<{ id: string; feed: string; kind: string; level: string; text: string }> } } | null> {
   try {
-    const { FEED_ROWS_SQL, feedsSentence, judgeFeeds } = await import("@/lib/feed-cadence");
+    const { feedsSentence, judgeFeeds } = await import("@/lib/feed-cadence");
     const { judgeLive, LIVE_KEY } = await import("@/lib/feed-live");
     const now = Date.now();
-    const v = judgeFeeds(await sql.query<{ key: string; value: unknown }>(FEED_ROWS_SQL), now);
+    const v = judgeFeeds(await (await import("@/lib/feed-rows.server")).readFeedRows(sql, now), now);
     const [liveRow] = await sql<{ value: unknown }>`select value from kv where key = ${LIVE_KEY}`.catch(() => [] as Array<{ value: unknown }>);
     const live = judgeLive(liveRow?.value ?? null, now);
     // The per-feed data-quality monitors (feed-monitors.ts): amber findings only, never part of "ok".
@@ -160,8 +160,11 @@ export const Route = createFileRoute("/api/health")({
           // expected). Detail only, never part of "ok"; null until the migration is applied.
           const featureStore = detail
             ? await (async () => {
-                const m = await import("@/lib/store/pit.server");
-                return { ...(await m.storeCoverage(sql)), lookAhead: await m.lookAheadRows(sql, 5) };
+                const [m, { cachedRead }] = await Promise.all([import("@/lib/store/pit.server"), import("@/lib/store/cached-read.server")]);
+                // pipeline2: two passes over the observation and feature stores, counted at most every 15 minutes
+                // (the stores change once a collector run), with the time they were counted.
+                const got = await cachedRead(sql, "pit-store-coverage", 15 * 60_000, async () => ({ ...(await m.storeCoverage(sql)), lookAhead: await m.lookAheadRows(sql, 5) }));
+                return { ...got.value, countedAt: got.asOf };
               })().catch(() => null)
             : undefined;
           // Sources round 4 (sources4.server.ts): per source "key found: yes/no" and the names looked for (never a
@@ -203,11 +206,11 @@ export const Route = createFileRoute("/api/health")({
           // one and red past three. The level and one sentence always; each tab's blocks with detail. Never part of "ok".
           const tabFreshness = await (async () => {
             const tf = await import("@/lib/tab-freshness");
-            const { FEED_ROWS_SQL, judgeFeeds } = await import("@/lib/feed-cadence");
+            const { judgeFeeds } = await import("@/lib/feed-cadence");
             const at = new Map<string, number | null>();
             const feedEveryMs = new Map<string, number | null>();
             const nowMs = now.getTime();
-            for (const f of judgeFeeds(await sql.query<{ key: string; value: unknown }>(FEED_ROWS_SQL), nowMs).feeds) {
+            for (const f of judgeFeeds(await (await import("@/lib/feed-rows.server")).readFeedRows(sql, nowMs), nowMs).feeds) {
               at.set(`feed:${f.key}`, f.ageHours == null ? null : nowMs - f.ageHours * 3600_000);
               feedEveryMs.set(f.key, f.everyHours == null ? null : f.everyHours * 3600_000);
             }
