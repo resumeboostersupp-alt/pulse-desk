@@ -58,9 +58,9 @@ import {
   type SettleSummary,
 } from "@/lib/bets-board";
 import type { MoodChipIn } from "@/lib/bet-card";
-import { byEdge, EDGE_KINDS, EDGE_NAMES, hitWords, VERDICT_ID, verdictFor, type EdgeKind, type Verdict } from "@/lib/bet-verdict";
+import { byEdge, EDGE_KINDS, EDGE_NAMES, hitWords, VERDICT_ID, verdictFor, type AnyEdgeKind, type Verdict } from "@/lib/bet-verdict";
 import { verdictContext, type VerdictContext } from "@/lib/bet-verdict.server";
-import { shownVerdict, type ShownVerdict } from "@/lib/bets6";
+import { ladderEdges, shownVerdict, type ShownVerdict } from "@/lib/bets6";
 import { getJson, hostOf, isRefusal, refusedSince, timeLeft } from "@/lib/bets-guard";
 import { parseKalshiTrades, parsePolyBook, parseSeriesMeta, type SeriesMeta, type Trade } from "@/lib/kalshi-sources";
 
@@ -243,7 +243,7 @@ export type MarketBoard = {
   record?: BoardRecord;
 };
 /** bets6: the verdict rule's forward record as the board's answer line reads it. */
-export type BoardRecord = { registerId: string; kinds: Array<{ kind: EdgeKind; name: string; words: string; worse: boolean; graded: number }> };
+export type BoardRecord = { registerId: string; kinds: Array<{ kind: AnyEdgeKind; name: string; words: string; worse: boolean; graded: number }> };
 export type BoardQuery = { /** bets5: only markets whose verdict is BUY YES or BUY NO, largest edge after fees first. */ bets?: boolean; venue?: string; subject?: string; filter?: string; offset?: number; /** Search words, all of which must appear. */ q?: string; /** Closes within this many hours (0 = any). */ within?: number; /** At least this many dollars traded in a day (0 = any). */ minDollars?: number; /** volume (default), closing, spread, chance or gap. */ sort?: string };
 
 const matchIndex = new WeakMap<Stored, Map<string, BoardBet>>();
@@ -305,10 +305,12 @@ export function boardVerdicts(s: Stored, ctx: VerdictContext | null, now: number
   const k = shownKept.get(raw);
   if (k) return k;
   const byKey = new Map(s.rows.map((r) => [`${r.venue}|${r.id}`, r]));
+  // bets6: ladder contradictions on each exchange (register 2026-12-19-bets6-ladder-forward), from the open rows.
+  const ladders = ladderEdges(s.rows.filter((r) => isOpen(r, now)), now);
   const map = new Map<string, ShownVerdict>();
   for (const [key, v] of raw) {
     const r = byKey.get(key);
-    map.set(key, r ? shownVerdict(v, r, now) : v);
+    map.set(key, r ? shownVerdict(v, r, now, ladders.get(key) ?? null, ctx?.ladderLine ?? null) : v);
   }
   shownKept.set(raw, map);
   return map;
@@ -536,12 +538,15 @@ export async function marketBoard(sql: Sql, q: BoardQuery, now = Date.now()): Pr
 }
 
 /** bets6: each edge kind's written BUYs on this exchange so far (every exchange's when the record has no split yet). */
-export function boardRecord(ctx: Pick<VerdictContext, "record"> | null, venue: string): BoardRecord {
+export function boardRecord(ctx: Pick<VerdictContext, "record" | "ladderWords"> | null, venue: string): BoardRecord {
   const rec = ctx?.record;
-  const kinds = EDGE_KINDS.map((kind) => {
+  const kinds: BoardRecord["kinds"] = EDGE_KINDS.map((kind) => {
     const h = rec?.byVenue?.[venue]?.[kind] ?? rec?.own?.[kind]?.hits ?? null;
     return { kind, name: EDGE_NAMES[kind], words: hitWords(h), worse: h?.worse === true, graded: h?.graded ?? 0 };
-  }).sort((a, b) => Number(b.worse) - Number(a.worse) || b.graded - a.graded);
+  });
+  // bets6: the ladder edge's own record (register 2026-12-19-bets6-ladder-forward), every exchange.
+  kinds.push({ kind: "ladder", name: EDGE_NAMES.ladder, words: ctx?.ladderWords ?? "none graded yet", worse: false, graded: Number(/^([\d,]+) graded/.exec(ctx?.ladderWords ?? "")?.[1]?.replace(/,/g, "") ?? 0) });
+  kinds.sort((a, b) => Number(b.worse) - Number(a.worse) || b.graded - a.graded);
   return { registerId: VERDICT_ID, kinds };
 }
 

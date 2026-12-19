@@ -31,7 +31,9 @@ export const VERDICT_ID = "2026-12-14-bets5-verdict-forward";
 export type Call = "BUY YES" | "BUY NO" | "NO BET";
 export type EdgeKind = "cross" | "history" | "fair";
 export const EDGE_KINDS: readonly EdgeKind[] = ["cross", "history", "fair"];
-export const EDGE_NAMES: Record<EdgeKind, string> = { cross: "Cross-exchange gap after fees", history: "History at this price", fair: "Outside fair value" };
+/** bets6: the boards also read ladder contradictions (bets6.ts ladderEdges, register 2026-12-19-bets6-ladder-forward). */
+export type AnyEdgeKind = EdgeKind | "ladder";
+export const EDGE_NAMES: Record<AnyEdgeKind, string> = { cross: "Cross-exchange gap after fees", history: "History at this price", fair: "Outside fair value", ladder: "Ladder contradiction after fees" };
 
 /** The frozen rule (register 2026-12-14-bets5-verdict-forward). */
 export const VERDICT_RULE = {
@@ -59,7 +61,8 @@ export const VERDICT_RULE = {
 } as const;
 
 /** The register entries each edge relates to, quoted beside it (their verdicts as the test ledger reads them). */
-export const RELATED: Record<EdgeKind, readonly string[]> = {
+export const RELATED: Record<AnyEdgeKind, readonly string[]> = {
+  ladder: ["2026-12-12-bestbets-lockin-forward"],
   cross: ["2026-12-12-bestbets-lockin-forward", "2026-12-14-cross-venue-match-precision"],
   history: ["2026-12-08-favourite-longshot-bands-forward", "2026-11-30-likelier-side", "2026-12-01-polymarket-cheap-yes", "2026-12-02-kalshi-longshot-fills"],
   fair: ["2026-12-12-bet-outside-view-forward"],
@@ -96,7 +99,7 @@ export type VerdictOther = { venue: string; id?: string; bid: number | null; ask
 export type FairRef = { family: string; p: number; low: number; high: number; at: string | null; asOf: string | null; sources: string[]; testState?: string | null; testId?: string | null };
 
 export type Edge = {
-  kind: EdgeKind;
+  kind: AnyEdgeKind;
   side: "yes" | "no";
   /** Dollars a share (cross: a pair) after fees: locked in for cross, expected for history and fair. */
   edge: number;
@@ -117,7 +120,7 @@ export type Edge = {
 export type Verdict = {
   call: Call;
   /** The edge the call rests on (null for NO BET). */
-  kind: EdgeKind | null;
+  kind: AnyEdgeKind | null;
   /** Dollars a share after fees (null for NO BET). */
   edge: number | null;
   reason: string;
@@ -321,14 +324,14 @@ export function marketFlags(m: VerdictMarket, now: number): { veto: string | nul
 /** The record line for an edge: this rule's own record when it has one, else "not tested yet"; related tests after. */
 export type RecordIn = {
   /** This rule's graded record per edge kind, as the grader keeps it; absent: nothing graded yet. */
-  own?: Partial<Record<EdgeKind, { graded: number; mean: number | null; state: string; /** bets6: hit rate against the prices paid (absent from an older record). */ hits?: HitSummary | null }>>;
+  own?: Partial<Record<AnyEdgeKind, { graded: number; mean: number | null; state: string; /** bets6: hit rate against the prices paid (absent from an older record). */ hits?: HitSummary | null }>>;
   /** bets6: the same per exchange, so a Kalshi market quotes Kalshi's BUYs (absent from an older record). */
-  byVenue?: Record<string, Partial<Record<EdgeKind, HitSummary>>>;
+  byVenue?: Record<string, Partial<Record<AnyEdgeKind, HitSummary>>>;
   /** Related register entries: plain name and verdict word. */
   related?: Record<string, { name: string; verdict: string }>;
 };
 
-export function recordLine(kind: EdgeKind, rec: RecordIn = {}, fairTest: FairRef | null = null, venue: string | null = null): string {
+export function recordLine(kind: AnyEdgeKind, rec: RecordIn = {}, fairTest: FairRef | null = null, venue: string | null = null): string {
   const own = rec.own?.[kind];
   // bets6: the exchange's own BUYs of this kind when the record splits them, else every exchange's.
   const mine = venue ? rec.byVenue?.[venue]?.[kind] : null;
@@ -396,7 +399,7 @@ export const JUDGE = { on: "2027-06-30", closesBy: "2027-06-15T23:59:59Z", minRo
 
 /** One written verdict as graded: its result after fees (null when voided), the placebo's, and the close's UTC day. */
 export type GradedVerdict = {
-  kind: EdgeKind;
+  kind: AnyEdgeKind;
   result: number | null;
   placebo: number | null;
   edge: number;
@@ -419,18 +422,18 @@ export type GradedVerdict = {
  */
 export type HitSummary = { graded: number; hits: number; hitRate: number | null; implied: number | null; mean: number | null; gap: number | null; gapT: number | null; worse: boolean };
 
-export function hitSummary(rows: readonly GradedVerdict[], kind: EdgeKind): HitSummary {
+export function hitSummary(rows: readonly GradedVerdict[], kind: AnyEdgeKind): HitSummary {
   const graded = rows.filter((r) => r.kind === kind && r.result != null);
   const known = graded.filter((r) => r.won != null);
   const hits = known.filter((r) => r.won === true).length;
   const priced = known.filter((r) => r.price != null && Number.isFinite(r.price));
-  const g = kind === "cross" ? null : clustered(priced.map((r) => ({ cluster: r.closeDay, x: (r.won ? 1 : 0) - (r.price as number) })));
+  const g = kind === "cross" || kind === "ladder" ? null : clustered(priced.map((r) => ({ cluster: r.closeDay, x: (r.won ? 1 : 0) - (r.price as number) })));
   const mean = graded.length ? graded.reduce((a, r) => a + (r.result as number), 0) / graded.length : null;
   return {
     graded: graded.length,
     hits,
     hitRate: known.length ? hits / known.length : null,
-    implied: kind === "cross" || !priced.length ? null : priced.reduce((a, r) => a + (r.price as number), 0) / priced.length,
+    implied: kind === "cross" || kind === "ladder" || !priced.length ? null : priced.reduce((a, r) => a + (r.price as number), 0) / priced.length,
     mean,
     gap: g?.mean ?? null,
     gapT: g?.t ?? null,
@@ -458,7 +461,7 @@ export type VerdictRecord = {
 };
 
 type StatT = { n: number; clusters: number; mean: number | null; se: number | null; t: number | null };
-function clustered(rows: Array<{ cluster: string; x: number }>): StatT {
+export function clustered(rows: Array<{ cluster: string; x: number }>): StatT {
   const n = rows.length;
   if (!n) return { n: 0, clusters: 0, mean: null, se: null, t: null };
   const mean = rows.reduce((a, r) => a + r.x, 0) / n;
