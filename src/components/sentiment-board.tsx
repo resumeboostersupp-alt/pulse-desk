@@ -68,6 +68,9 @@ export function SentimentBoard({ list, onOpen }: { list: BoardList; onOpen?: (sy
   const b = state.board;
   if (!b) return <p className="text-sm text-muted" data-s3-board-empty>{EMPTY_NOTE}</p>;
   const mediaShown = rows.some((r) => r.mediaShown);
+  // tabs8: the record began 2026-12-14, so until one is five sessions old no row has a change; the column (and its
+  // sort) is left out then rather than drawn as a dash in every row (the header line already says why).
+  const anyChange = rows.some((r) => r.expertChange != null);
   const total = b.rows.filter((r) => (list === "stocks" ? r.cls === "e" : list === "under10" ? r.cls === "e" && r.under10 : r.cls === (list === "crypto" ? "c" : list === "futures" ? "f" : "x"))).length;
   const visible = all ? rows : rows.slice(0, 100);
   return (
@@ -91,7 +94,7 @@ export function SentimentBoard({ list, onOpen }: { list: BoardList; onOpen?: (sy
           <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort" className="min-h-8 rounded-md border border-border bg-surface px-1.5">
             <option value="expert">Sort: experts</option>
             <option value="media">Sort: public and media</option>
-            <option value="change">Sort: experts' change</option>
+            {anyChange && <option value="change">Sort: experts' change</option>}
             <option value="coverage">Sort: coverage</option>
           </select>
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a name" aria-label="Find a name" className="min-h-8 w-40 rounded-md border border-border bg-surface px-2" />
@@ -107,7 +110,7 @@ export function SentimentBoard({ list, onOpen }: { list: BoardList; onOpen?: (sy
             <tr>
               <th className="px-4 py-1 font-medium">Name</th>
               <th className="px-2 py-1 font-medium" title={`Untested: ${S3_TESTS.blend}`}>Experts</th>
-              <th className="px-2 py-1 font-medium" title="Change on the record five sessions earlier">Change</th>
+              {anyChange && <th className="px-2 py-1 font-medium" title="Change on the record five sessions earlier">Change</th>}
               <th className="px-2 py-1 font-medium" title={`Untested: ${S3_TESTS.media}`}>Public and media</th>
               <th className="px-2 py-1 font-medium" title="Counted independent stories, 37 days (7 days)">Coverage</th>
               <th className="px-2 py-1 font-medium" title={`Untested: ${S3_TESTS.disagree}`}>Flags</th>
@@ -128,7 +131,7 @@ export function SentimentBoard({ list, onOpen }: { list: BoardList; onOpen?: (sy
                   )}
                 </td>
                 <td className="px-2 py-1.5">{r.expert == null ? <span className="text-xs text-muted">{r.parts === 1 ? "one reading" : "none"}</span> : <Pill tone={tone(r.expert)} title={`${r.parts} readings blended`}>{signed(r.expert)}</Pill>}</td>
-                <td className="px-2 py-1.5 text-xs">{r.expertChange == null ? <span className="text-muted">–</span> : signed(r.expertChange)}</td>
+                {anyChange && <td className="px-2 py-1.5 text-xs">{r.expertChange == null ? <span className="text-muted">–</span> : signed(r.expertChange)}</td>}
                 <td className="px-2 py-1.5">{r.media == null ? <span className="text-xs text-muted">{r.counted ? "too few" : "no coverage"}</span> : r.mediaShown ? <Pill tone={tone(r.media)}>{signed(r.media)}</Pill> : <span className="text-xs text-muted" title={`Raw reading ${signed(r.media)}, not worded: the stance rule is under the bar for this kind of asset`}>unclear</span>}</td>
                 <td className="px-2 py-1.5 text-xs">{r.counted} <span className="text-muted">({r.last7})</span></td>
                 <td className="px-2 py-1.5 text-xs">
