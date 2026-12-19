@@ -2,6 +2,7 @@
 // stocks, coins and futures the site reads) and the Signal column the lists sort on. One stored read (kv
 // "signals1-today", written after each stored session by the collector step "signals today"); no outside host.
 import { useEffect, useMemo, useState } from "react";
+import { withSameContracts } from "@/lib/signals/same-contract";
 import { useServerFn } from "@tanstack/react-start";
 import { loadSignalsToday, type SignalsTodayAnswer } from "@/lib/signals/signal.functions";
 import { READING_WORDS, REASON_WORDS, isBuyCode, verdictRank, type Reading, type SignalLite, type VerdictCode } from "@/lib/signals/asset-signal";
@@ -54,7 +55,8 @@ export function useSignalCells(): { cells: ReadonlyMap<string, SignalCell>; day:
       const c = codeOf(a.r, a.v);
       cells.set(a.s, { reading: a.r, rank: verdictRank(c, a.r, a.score) ?? 0, why: a.why, day: a.day, code: c, reason: a.reason || REASON_WORDS[c] || "" });
     }
-    return { cells, day: v.day, note: null };
+    // tabs8: micro and mini futures carry their full-size contract's reading (same settlement price), labelled.
+    return { cells: withSameContracts(cells), day: v.day, note: null };
   }, [got]);
 }
 
