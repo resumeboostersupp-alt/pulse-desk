@@ -83,8 +83,8 @@ function fakeBars(n, seed, drift = 0) {
 export function loadPanel() {
   let series, spy;
   if (SMOKE) {
-    series = Array.from({ length: 260 }, (_, j) => ({ id: `S${j}`, ...fakeBars(820, 100 + j) }));
-    spy = fakeBars(820, 7, 0.0003);
+    series = Array.from({ length: 260 }, (_, j) => ({ id: `S${j}`, ...fakeBars(Number(process.env.LEARN_SMOKE_DAYS ?? 820), 100 + j) }));
+    spy = fakeBars(Number(process.env.LEARN_SMOKE_DAYS ?? 820), 7, 0.0003);
   } else {
     const files = readdirSync(CACHE).filter((f) => /^cheap-stocks-yahoo-.+\.json$/.test(f));
     series = [];
@@ -114,7 +114,10 @@ export function loadPanel() {
   return { series, spy, master };
 }
 
-function medianDollarVol(s, t) {
+/** A row's round-trip cost: the champion's (0.5%, 1% under $5) unless the rows carry their own (learn2 only). */
+export const costAt = (rows, i) => (rows.cost ? rows.cost[i] : W.costOf(rows.close[i]));
+
+export function medianDollarVol(s, t) {
   const dv = [];
   for (let i = t - 19; i <= t; i++) dv.push(s.c[i] * s.v[i]);
   dv.sort((a, b) => a - b);
@@ -186,7 +189,7 @@ export function sample(list, max, seed) {
 /** Fits the three families on the fit dates and calibrates each on the later calibration dates. */
 export function fitFamilies(D, h, fitDates, calDates, seed, prevGbt) {
   const { rows } = D;
-  const win = (i) => (rows.ex[h][i] - W.costOf(rows.close[i]) > 0 ? 1 : 0);
+  const win = (i) => (rows.ex[h][i] - costAt(rows, i) > 0 ? 1 : 0);
   const byK = D.byK;
   const fitRows = fitDates.flatMap((k) => byK[k]).filter((i) => Number.isFinite(rows.ex[h][i]));
   const calRows = calDates.flatMap((k) => byK[k]).filter((i) => Number.isFinite(rows.ex[h][i]));
@@ -253,7 +256,7 @@ function bandRecords(D, h, part, key, cuts) {
     const sel = part.filter((x) => W.ratingOf(x[key], cuts) === rating);
     const sell = W.isSellSide(rating);
     const val = (x) => {
-      const e = rows.ex[h][x.i], c = W.costOf(rows.close[x.i]);
+      const e = rows.ex[h][x.i], c = costAt(rows, x.i);
       return sell ? { hit: e < -c ? 1 : 0, ret: -e - c } : { hit: e - c > 0 ? 1 : 0, ret: e - c };
     };
     const byDate = new Map();
@@ -302,8 +305,8 @@ function curve(D, h, part, key) {
   for (const cov of [0.02, 0.05, 0.1, 0.2, 0.3, 0.5]) {
     const nTop = Math.max(1, Math.floor(sorted.length * cov));
     const top = sorted.slice(0, nTop), bot = sorted.slice(sorted.length - nTop);
-    const hitTop = top.reduce((s, x) => s + (rows.ex[h][x.i] - W.costOf(rows.close[x.i]) > 0 ? 1 : 0), 0) / nTop;
-    const hitBot = bot.reduce((s, x) => s + (rows.ex[h][x.i] < -W.costOf(rows.close[x.i]) ? 1 : 0), 0) / nTop;
+    const hitTop = top.reduce((s, x) => s + (rows.ex[h][x.i] - costAt(rows, x.i) > 0 ? 1 : 0), 0) / nTop;
+    const hitBot = bot.reduce((s, x) => s + (rows.ex[h][x.i] < -costAt(rows, x.i) ? 1 : 0), 0) / nTop;
     out.push({ coverage: cov, n: nTop, buyHit: r4(hitTop), sellHit: r4(hitBot), buyFrom: r4(top[top.length - 1][key]), sellTo: r4(bot[0][key]) });
   }
   return out;
@@ -312,7 +315,7 @@ function curve(D, h, part, key) {
 function partStats(D, h, part, key, baseFromSelection) {
   const { rows } = D;
   const p = part.map((x) => x[key]);
-  const y = part.map((x) => (rows.ex[h][x.i] - W.costOf(rows.close[x.i]) > 0 ? 1 : 0));
+  const y = part.map((x) => (rows.ex[h][x.i] - costAt(rows, x.i) > 0 ? 1 : 0));
   const base = y.reduce((a, b) => a + b, 0) / (y.length || 1);
   // Top tenth minus bottom tenth per date, each leg after its own cost.
   const byK = new Map();
@@ -327,7 +330,7 @@ function partStats(D, h, part, key, baseFromSelection) {
     const m = (arr, f) => arr.reduce((s, x) => s + f(x), 0) / arr.length;
     const g = m(top, (x) => rows.ex[h][x.i]) - m(bot, (x) => rows.ex[h][x.i]);
     gross.push(g);
-    spreads.push(g - m(top, (x) => W.costOf(rows.close[x.i])) - m(bot, (x) => W.costOf(rows.close[x.i])));
+    spreads.push(g - m(top, (x) => costAt(rows, x.i)) - m(bot, (x) => costAt(rows, x.i)));
     const ids = new Set(top.map((x) => rows.s[x.i]));
     if (prevTop) turn.push(1 - [...ids].filter((s) => prevTop.has(s)).length / ids.size);
     prevTop = ids;
@@ -360,14 +363,14 @@ export function horizon(D, h) {
   const selection = held.filter((x) => selKs.has(x.k));
   const report = held.filter((x) => repKs.has(x.k));
   const { rows, dates } = D;
-  const y = (x) => (rows.ex[h][x.i] - W.costOf(rows.close[x.i]) > 0 ? 1 : 0);
+  const y = (x) => (rows.ex[h][x.i] - costAt(rows, x.i) > 0 ? 1 : 0);
   const selY = selection.map(y);
   const selLoss = Object.fromEntries(Object.entries(FAM).map(([f, key]) => [f, r6(W.logLoss(selection.map((x) => x[key]), selY))]));
   const singles = ["logit", "gbt", "rank"].sort((a, b) => selLoss[a] - selLoss[b]);
   const chosen = selLoss.ensemble < selLoss[singles[0]] ? "ensemble" : singles[0];
   const key = FAM[chosen];
   const win = selection.map(y);
-  const lose = selection.map((x) => (rows.ex[h][x.i] < -W.costOf(rows.close[x.i]) ? 1 : 0));
+  const lose = selection.map((x) => (rows.ex[h][x.i] < -costAt(rows, x.i) ? 1 : 0));
   const cuts = W.chooseCuts(selection.map((x) => x[key]), win, lose);
   const selBase = selY.reduce((a, b) => a + b, 0) / (selY.length || 1);
   const span = (arr) => {
