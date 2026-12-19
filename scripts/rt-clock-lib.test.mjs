@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
-import { beatOf, cadenceMin, chainOf, clockJobs, dueStarts, earliestPending, NEVER, nudgeDue, onStart, otherMissing, successorOf } from "./rt-clock-lib.mjs";
+import { upkeepDue, beatOf, cadenceMin, chainOf, clockJobs, dueStarts, earliestPending, NEVER, nudgeDue, onStart, otherMissing, successorOf } from "./rt-clock-lib.mjs";
 
 const dir = new URL("../.github/workflows/", import.meta.url);
 const texts = Object.fromEntries(readdirSync(dir).filter((f) => /\.ya?ml$/.test(f)).map((f) => [f, readFileSync(new URL(f, dir), "utf8")]));
@@ -85,4 +85,11 @@ test("the workflow: two chains by input, the backup schedule, six hours at most,
   assert.match(y, /cron: "23,53 \* \* \* \*"/);
   assert.match(y, /GITHUB_TOKEN: \$\{\{ github\.token \}\}/);
   assert.doesNotMatch(y, /contents: write/);
+});
+
+test("the clock starts the upkeep each quarter hour, so the daily and weekly jobs no longer wait on GitHub's schedule either", () => {
+  assert.equal(upkeepDue(at("2026-12-19T21:04:10Z"), null), true);
+  assert.equal(upkeepDue(at("2026-12-19T21:04:40Z"), at("2026-12-19T21:04:10Z")), false);
+  assert.equal(upkeepDue(at("2026-12-19T21:19:00Z"), at("2026-12-19T21:04:10Z")), true);
+  assert.equal(upkeepDue(at("2026-12-19T21:10:00Z"), null), false);
 });

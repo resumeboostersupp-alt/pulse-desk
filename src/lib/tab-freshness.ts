@@ -176,3 +176,22 @@ export function judgeTabs(book: AgeBook): { level: FreshLevel; tabs: TabFreshnes
   const text = `${tabs.length} tabs checked: ${tabs.length - red.length - amber.length} fresh${amber.length ? `, late (amber): ${amber.join(", ")}` : ""}${red.length ? `, stale (red): ${red.join(", ")}` : ""}${unknown ? `; ${unknown} source${unknown === 1 ? "" : "s"} with no stored time` : ""}.`;
   return { level: overall, tabs, text, unknown };
 }
+
+/**
+ * rt2 (owner 2026-12-19: "This needs to update continuously to make sure all of our data is up to date"): every late
+ * source once, with the tabs it stands behind, for the health alert (one item, and one GitHub issue when red, per
+ * source rather than per tab). A closed market's source is never here (judgeBlock counts open time only).
+ */
+export function lateSources(tabs: readonly TabFreshness[]): Array<{ id: string; label: string; level: "amber" | "red"; tabs: string[]; text: string }> {
+  const by = new Map<string, { id: string; label: string; level: "amber" | "red"; tabs: string[]; text: string }>();
+  for (const t of tabs) {
+    for (const b of t.blocks) {
+      if (b.level !== "amber" && b.level !== "red") continue;
+      const x = by.get(b.id) ?? { id: b.id, label: b.label, level: b.level, tabs: [], text: b.text };
+      if (b.level === "red") x.level = "red";
+      x.tabs.push(t.tab);
+      by.set(b.id, x);
+    }
+  }
+  return [...by.values()].sort((a, b) => a.id.localeCompare(b.id));
+}

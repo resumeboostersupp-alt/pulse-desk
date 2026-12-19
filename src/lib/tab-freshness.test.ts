@@ -1,7 +1,7 @@
 // node --experimental-strip-types --test src/lib/tab-freshness.test.ts
 import test from "node:test";
 import assert from "node:assert/strict";
-import { TAB_SOURCES, judgeBlock, judgeTabs, kvKeys, sessionsMissed, sourceId } from "./tab-freshness.ts";
+import { TAB_SOURCES, judgeBlock, judgeTabs, lateSources, kvKeys, sessionsMissed, sourceId } from "./tab-freshness.ts";
 import { TAB_IDS } from "./nav.ts";
 import { ruleFor } from "./feed-classes.ts";
 
@@ -86,4 +86,17 @@ test("rt2: half a cadence of grace, and a closed market is never late", async ()
   // Written Friday 13:00 NY: it was already late when the market shut (four open hours against 2 h plus grace), and
   // the weekend neither adds to that nor hides it.
   assert.equal(judgeBlock(f, book(at("2026-12-18T18:00:00Z"))).level, "amber");
+});
+
+test("rt2: late sources are listed once with their tabs, and reach the health alert as one item each", async () => {
+  const at = new Map<string, number | null>([["bets:kalshi", NOW - 50 * MIN], ["bets:polymarket", NOW - 200 * MIN]]);
+  const late = lateSources(judgeTabs({ now: NOW, at }).tabs);
+  const k = late.find((l) => l.id === "bets:kalshi")!;
+  assert.equal(k.level, "amber");
+  assert.ok(k.tabs.includes("kalshi") && k.tabs.includes("bets") && k.tabs.includes("weather"));
+  assert.equal(late.find((l) => l.id === "bets:polymarket")!.level, "red");
+  const { healthItems } = await import("./site-health.ts");
+  const items = healthItems({ checks: [], tabFreshness: { lateSources: late } }).filter((i) => i.id.startsWith("fresh:"));
+  assert.deepEqual(items.map((i) => [i.id, i.level]), [["fresh:bets:kalshi", "amber"], ["fresh:bets:polymarket", "red"]]);
+  assert.match(items[0].text, /Shown on: .*kalshi/);
 });

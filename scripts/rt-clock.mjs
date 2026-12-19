@@ -7,7 +7,7 @@
 // 2 minutes (30 an hour a chain), one list of recent runs when a start is being judged (a few an hour), and the starts
 // themselves. The site: the Watch's nudge twice an hour (chain a) and one heartbeat per window per chain.
 import { readdirSync, readFileSync } from "node:fs";
-import { beatOf, clockJobs, dueStarts, earliestPending, HANDOVER_MIN, LAST_MIN, nudgeDue, onStart, otherMissing, SELF, successorOf, WATCH_EVERY_MS } from "./rt-clock-lib.mjs";
+import { beatOf, clockJobs, UPKEEP_FILE, upkeepDue, dueStarts, earliestPending, HANDOVER_MIN, LAST_MIN, nudgeDue, onStart, otherMissing, SELF, successorOf, WATCH_EVERY_MS } from "./rt-clock-lib.mjs";
 
 const env = process.env;
 const repo = env.GITHUB_REPOSITORY;
@@ -66,7 +66,7 @@ const texts = Object.fromEntries(readdirSync(".github/workflows").filter((f) => 
 const jobs = clockJobs(texts);
 console.log(`${stamp()} chain ${chain}: keeping time for ${jobs.map((j) => j.file).join(", ")}`);
 const asked = new Set();
-let lastNudge = null, lastWatch = 0, beatWindow = null, handedOver = false;
+let lastNudge = null, lastUpkeep = null, lastWatch = 0, beatWindow = null, handedOver = false;
 
 async function nudge() {
   // The Watch's first step, at its own minute (it runs the collector when the last run is over 14 minutes old; the
@@ -123,6 +123,11 @@ for (;;) {
         void nudge();
       }
       await startMissed(now);
+      if (upkeepDue(now, lastUpkeep)) {
+        lastUpkeep = now;
+        await dispatch(UPKEEP_FILE);
+        console.log(`${stamp()} started the upkeep (daily and weekly jobs GitHub dropped)`);
+      }
     }
     await beat(now);
     if (now - lastWatch >= WATCH_EVERY_MS) {

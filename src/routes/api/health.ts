@@ -223,7 +223,7 @@ export const Route = createFileRoute("/api/health")({
             const [scanDay] = await sql<{ day: string | null }>`select max(day)::text as day from screen_days`;
             if (scanDay?.day) at.set("scan", (await import("@/lib/nyse-calendar")).sessionCloseMs(scanDay.day));
             const judged = tf.judgeTabs({ now: nowMs, at, feedEveryMs });
-            return { level: judged.level, text: judged.text, ...(detail ? { tabs: judged.tabs } : { late: judged.tabs.filter((t) => t.level === "amber" || t.level === "red").map((t) => ({ tab: t.tab, level: t.level, text: t.text })) }) };
+            return { level: judged.level, text: judged.text, lateSources: tf.lateSources(judged.tabs), ...(detail ? { tabs: judged.tabs } : { late: judged.tabs.filter((t) => t.level === "amber" || t.level === "red").map((t) => ({ tab: t.tab, level: t.level, text: t.text })) }) };
           })().catch(() => null);
           // The clock (rt2, rt-clock-health.ts): its two chains' heartbeats, one per database window. Never part of "ok";
           // the health alert raises it (job:clock) when red, so a stopped clock reaches the owner as one GitHub issue.
