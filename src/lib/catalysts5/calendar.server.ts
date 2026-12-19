@@ -12,6 +12,7 @@ import { catalysts5Study } from "./study-results.ts";
 import { buildRows, lockupDate, normCompany, sponsorIndex, UPCOMING_DAYS, FORWARD_SESSIONS, type RawEvent, type StockFacts, type UpcomingRow } from "./calendar.ts";
 import { filingTypes, TYPE_WORDS, type EventType } from "./study.ts";
 import { historyLine, typeOfIdentified } from "./study-view.ts";
+import { RELEASE_SECTORS } from "../catboll/catalyst-extras.ts";
 
 const DAY_MS = 86_400_000;
 export const VIEW_KEY = "catalysts5-calendar";
@@ -23,8 +24,10 @@ const asJson = <T,>(v: unknown): T | null => (v == null ? null : typeof v === "s
 const dayStr = (v: unknown) => (v instanceof Date ? v.toISOString() : String(v)).slice(0, 10);
 
 export type SourceLine = { id: string; name: string; readAt: string | null; through: string | null; rows: number; note: string; /** catalysts6: read / nothing in the window / not read yet / retired by rule / held back (sourceState). */ state?: string };
-export type MarketDate = { date: string; kind: string; title: string; scope: string; source: string };
-export type CalendarView = { builtAt: string; day: string; rows: UpcomingRow[]; market: MarketDate[]; sources: SourceLine[]; sectors: string[]; notes: string[] };
+export type MarketDate = { date: string; kind: string; title: string; scope: string; source: string; /** catboll: the sectors it mostly touches ("all": the whole market). */ sectors?: readonly string[] };
+/** catboll: one line per kind of event, with how many rows and, when none, why. */
+export type KindLine = { kind: string; label: string; rows: number; why: string | null };
+export type CalendarView = { builtAt: string; day: string; rows: UpcomingRow[]; market: MarketDate[]; sources: SourceLine[]; sectors: string[]; notes: string[]; /** catboll */ kinds?: KindLine[]; /** catboll: how many rows have an options move, and the run-up record's verdict. */ extras?: { withOptions: number; optionsFrom: string; runUpVerdict: string } };
 
 type OfferingStore = { symbols?: Record<string, { filings?: { data?: { offerings?: Array<{ form: string; date: string }> } | null } }> };
 
@@ -131,12 +134,13 @@ export async function buildCalendarView(sql: Sql, nowMs = Date.now()): Promise<C
     const x = extra.get(r.symbol);
     if (x) { r.links = x.links; if (r.kind === "earnings") r.past = x.past; }
   }
+  const cat = await (await import("../catboll/catalyst-extras.server.ts")).catalystExtras(sql, rows, today, through, nowMs).catch(() => null);
   // market-wide and sector dates (no ticker): computed and agency calendars
   const market: MarketDate[] = [
     ...macroCatalysts(today, UPCOMING_DAYS, idx.releases),
     ...marketCatalysts(today, UPCOMING_DAYS),
-  ].map((c) => ({ date: c.date, kind: c.kind, title: c.title || KIND_WORD[c.kind], scope: c.scope, source: c.source ?? "" }));
-  for (const m of idx.fda) if (m.date <= until) market.push({ date: m.date, kind: "fda-adcomm", title: `FDA advisory committee: ${m.title}`, scope: "sector", source: "FDA advisory committee calendar (fda.gov)" });
+  ].map((c) => ({ date: c.date, kind: c.kind, title: c.title || KIND_WORD[c.kind], scope: c.scope, source: c.source ?? "", ...(RELEASE_SECTORS[c.kind] ? { sectors: RELEASE_SECTORS[c.kind] } : {}) }));
+  for (const m of idx.fda) if (m.date <= until) market.push({ date: m.date, kind: "fda-adcomm", title: `FDA advisory committee: ${m.title}`, scope: "sector", source: "FDA advisory committee calendar (fda.gov)", sectors: RELEASE_SECTORS["fda-adcomm"] });
   market.sort((a, b) => a.date.localeCompare(b.date) || a.kind.localeCompare(b.kind));
   if (!catalysts5Study.status || catalysts5Study.status !== "scored") notes.push("The explosion study (what came before past +50% runs) is registered and runs in GitHub Actions on the deployed stores; until it has run, only earnings carry a measured record.");
   const { sourceState } = await import("../catalysts6/calendar6.ts");
@@ -154,7 +158,24 @@ export async function buildCalendarView(sql: Sql, nowMs = Date.now()): Promise<C
     line({ id: "study", name: "Explosion study (history explorer)", readAt: catalysts5Study.status === "scored" ? catalysts5Study.ranAt : null, through: catalysts5Study.status === "scored" ? catalysts5Study.totals.lastDay : null, rows: catalysts5Study.status === "scored" ? catalysts5Study.totals.symbols : 0, note: catalysts5Study.status === "scored" ? "Scored once in GitHub Actions from the deployed stores." : "Not run yet: its one run is timed by the owner (after about 2 January)." }),
   ];
   const sectors = [...new Set(rows.map((r) => r.sector).filter((x): x is string => !!x))].sort();
-  return { builtAt: new Date(nowMs).toISOString(), day: today, rows, market, sources, sectors, notes };
+  const { KIND_LABEL } = await import("./calendar.ts");
+  const why: Record<string, string> = {
+    earnings: "The earnings calendar has not been read yet (Data status names its last read).",
+    trial: trials?.readAt ? "No phase 2/3 industry trial ending in the window matched a listed company's name." : "The ClinicalTrials.gov feed has not been read yet.",
+    lockup: "No IPO in the stored SEC filings priced 180 days before a day in the window.",
+    ipo: "No registration was declared effective in the last 30 days without a final prospectus.",
+    split: "No split is dated ahead in the stores (Nasdaq's split calendar is retired; Marketstack's splits wait for their comparison).",
+    "ex-dividend": "No ex-dividend day is stored in the window.",
+    "dividend-pay": "Pay days are not listed as their own rows (they sit in the ex-dividend row's text).",
+    "fda-adcomm": "FDA advisory committees name a product, not a company: they are under market dates (Health Care).",
+  };
+  const kinds: KindLine[] = (Object.keys(KIND_LABEL) as Array<keyof typeof KIND_LABEL>).map((k) => ({ kind: k, label: KIND_LABEL[k], rows: count(k), why: count(k) ? null : why[k] ?? "Nothing stored for this kind in the window." }));
+  kinds.push(
+    { kind: "fda-decision", label: "FDA decision dates (PDUFA)", rows: 0, why: "No free, allowed source: the FDA publishes no calendar of decision dates and the stored trials data (ClinicalTrials.gov) does not carry them; companies announce them in their own releases, which the site does not read as dates. Trial completions and FDA committee meetings are shown instead." },
+    { kind: "economic", label: "Economic releases (with the sectors they touch)", rows: market.filter((m) => m.sectors).length, why: market.some((m) => m.sectors) ? null : "No release dated in the window." },
+    { kind: "conference", label: "Investor and industry conferences", rows: 0, why: "No free, allowed source with dates and company lists: conference sites are not open data and most need sign-up; none is read." },
+  );
+  return { builtAt: new Date(nowMs).toISOString(), day: today, rows, market, sources, sectors, notes, kinds, ...(cat ? { extras: cat } : {}) };
 }
 
 /** The collector step: rebuilds the stored view when older than VIEW_EVERY_MS. */
@@ -164,7 +185,14 @@ export async function collectCalendarView(sql: Sql, nowMs = Date.now()): Promise
   if (at && nowMs - at < VIEW_EVERY_MS) return "catalysts5 calendar: fresh";
   const v = await buildCalendarView(sql, nowMs);
   await sql`insert into kv (key, value, at) values (${VIEW_KEY}, ${JSON.stringify(v)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
-  return `catalysts5 calendar: ${v.rows.length} company dates, ${v.market.length} market dates`;
+  // catboll: the earnings date check for Data status, on the same clock (a few cheap queries).
+  let check = "";
+  try {
+    check = `; ${await (await import("../catboll/catalyst-extras.server.ts")).collectEarningsCheck(sql, nowMs)}`;
+  } catch (e) {
+    check = `; earnings date check could not run (${e instanceof Error ? e.message.slice(0, 80) : "error"})`;
+  }
+  return `catalysts5 calendar: ${v.rows.length} company dates, ${v.market.length} market dates, ${v.extras?.withOptions ?? 0} with an options move${check}`;
 }
 
 export async function readCalendarView(sql: Sql): Promise<CalendarView | null> {

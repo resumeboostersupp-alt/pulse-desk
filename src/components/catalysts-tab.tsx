@@ -1,7 +1,10 @@
 // The Catalysts tab (catalysts5, owner 2026-12-14: "Boil this into the catalyst identifier. Make that a very robust tab
 // on our platform"). Upcoming company events with what history says about each kind and the stock's readings, events of
 // the last 72 hours, the history explorer (past explosions and what came before them), the forward record and the data
-// status of every calendar source. Size records only: no direction, no buy or sell words, no orders or sizes.
+// status of every calendar source. Size records only: no direction call, no orders or sizes. catboll (owner 2026-12-14:
+// "You need To clearly indicate if something is a buy or not"): each row reads BUY or NOT A BUY through signals1's
+// verdictOf, from rules with a record only; no catalyst rule has a passing direction record, so every row reads NOT A BUY
+// and says why.
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Panel, PanelHeader } from "@/components/ui/panel";
@@ -15,6 +18,10 @@ import type { CompanyKind } from "@/lib/catalysts5/study-view";
 import { catalysts5Study } from "@/lib/catalysts5/study-results";
 import { RULE } from "@/lib/catalysts5/study";
 import { weekView } from "@/lib/catalysts6/calendar6";
+import { VerdictBadge } from "@/components/signal-card";
+import { VerdictLines } from "@/components/verdict-line";
+import { isBuyCode } from "@/lib/signals/asset-signal";
+import { CALENDAR_FORWARD_ID, RUNUP_SESSIONS, SETUP_LIFT_ID, SIZE_ID } from "@/lib/catboll/catalyst-extras";
 
 type Open = (symbol: string) => void;
 const WATCH_KEY = "catalysts5-watch";
@@ -74,6 +81,7 @@ function RowLine({ r, watched, toggle, onOpen }: { r: UpcomingRow; watched: bool
         <span className="ml-auto font-mono tabular-nums">{r.price != null ? `$${r.price < 1 ? r.price.toFixed(3) : r.price.toFixed(2)}` : "–"}</span>
       </div>
       {r.title ? <p className="mt-0.5 truncate text-muted" title={r.title}>{r.title}</p> : null}
+      <EventFacts r={r} />
       <p className="mt-1 flex flex-wrap items-center gap-1.5" title={r.history.long}>
         <span className="text-muted">History:</span><span className="font-mono">{r.history.short}</span><TestedBadge t={r.history.tested} />
         {r.history.interval ? <span className="text-muted">(95%: {pc1(r.history.interval[0])}-{pc1(r.history.interval[1])})</span> : null}
@@ -94,6 +102,34 @@ function RowLine({ r, watched, toggle, onOpen }: { r: UpcomingRow; watched: bool
         {(r.links ?? []).map((l) => <a key={l.url} className="underline" href={l.url} target="_blank" rel="noreferrer">{l.label}</a>)}
       </p>
     </li>
+  );
+}
+
+/**
+ * catboll: the verdict, the days until, the options market's priced move next to the stock's own past results moves,
+ * and the run-up so far. Rows stored before catboll show none of these.
+ */
+function EventFacts({ r }: { r: UpcomingRow }) {
+  if (r.v == null && r.daysUntil == null) return null;
+  const ru = r.runUp;
+  return (
+    <div className="mt-1 flex flex-wrap items-start gap-x-3 gap-y-1">
+      {r.v != null ? <VerdictBadge buy={isBuyCode(r.v)} strength={null} reason={r.why ?? ""} size="sm" /> : null}
+      {r.daysUntil != null ? <span className="font-mono tabular-nums" title={`${r.sessionsAway} trading session${r.sessionsAway === 1 ? "" : "s"} after the last close`}>{r.daysUntil === 0 ? "today" : r.daysUntil === 1 ? "in 1 day" : `in ${r.daysUntil} days`} <span className="text-muted">({r.sessionsAway} session{r.sessionsAway === 1 ? "" : "s"})</span></span> : null}
+      {r.opt ? (
+        <span className="rounded border border-border px-1.5 py-0.5 font-mono" title={`At-the-money straddle over the price, to the first expiry after the event (${r.opt.expiry}): it covers every day to that expiry, so it is at most what options price for the event itself. Source: ${r.opt.source === "alpaca" ? "Alpaca's indicative option feed (the stock page's hourly copy)" : "the options collector's stored monthly summary"}, read ${r.opt.readAt.slice(0, 16).replace("T", " ")} UTC. A size, not a direction.`}>
+          options price ±{pc1(r.opt.move)} <span className="text-muted">to {r.opt.expiry.slice(5)}</span>
+          {r.kind === "earnings" && r.past?.median != null ? <span className="text-muted"> · its past reports ±{pc1(r.past.median)} median</span> : null}
+        </span>
+      ) : <span className="text-[11px] text-muted" title="No stored option chain for this stock from the last 3 days with an expiry after the event.">no options move stored</span>}
+      {ru ? (
+        ru.started ? (
+          <span className="font-mono tabular-nums" title={`Close change since ${ru.from}, ${RUNUP_SESSIONS} sessions before the event, to the last stored close.`}>
+            run-up {ru.change == null ? "–" : <span className={ru.change > 0 ? "text-up" : ru.change < 0 ? "text-down" : ""}>{ru.change > 0 ? "+" : ""}{pc1(ru.change)}</span>} <span className="text-muted">since {ru.from.slice(5)}</span>
+          </span>
+        ) : <span className="text-[11px] text-muted">run-up window starts {ru.from}</span>
+      ) : null}
+    </div>
   );
 }
 
@@ -191,8 +227,9 @@ function Upcoming({ view, onOpen }: { view: CalendarView; onOpen?: Open }) {
   const [desc, setDesc] = useState(false);
   const [mode, setMode] = useState<"list" | "calendar">("list");
   const [watchOnly, setWatchOnly] = useState(false);
+  const [optOnly, setOptOnly] = useState(false);
   const [watch, toggle] = useWatch();
-  const rows = useMemo(() => sortRows(filterRows(view.rows, { ...f, watch: watchOnly ? watch : null }, view.day), sort, desc), [view, f, sort, desc, watch, watchOnly]);
+  const rows = useMemo(() => sortRows(filterRows(view.rows, { ...f, watch: watchOnly ? watch : null }, view.day).filter((r) => !optOnly || !!r.opt), sort, desc), [view, f, sort, desc, watch, watchOnly, optOnly]);
   const [limit, setLimit] = useState(100);
   const kindsOn = f.kinds ?? new Set(KINDS);
   const setKind = (k: CompanyKind) => {
@@ -224,7 +261,8 @@ function Upcoming({ view, onOpen }: { view: CalendarView; onOpen?: Open }) {
           {view.sectors.map((s) => <option key={s} value={s}>{s}</option>)}
         </select>
         <input aria-label="Ticker or name" placeholder="ticker or name" className={`${sel} w-32`} value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} />
-        <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={watchOnly} onChange={(e) => setWatchOnly(e.target.checked)} />watch list only ({watch.size})</label>
+        <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={watchOnly} onChange={(e) => setWatchOnly(e.target.checked)} />starred only ({watch.size})</label>
+        <label className="flex items-center gap-1 text-xs" title="Rows with a stored options move to an expiry after the event"><input type="checkbox" checked={optOnly} onChange={(e) => setOptOnly(e.target.checked)} />has options expected move ({view.extras?.withOptions ?? view.rows.filter((r) => r.opt).length})</label>
         <select aria-label="Sort" className={sel} value={`${sort}:${desc ? "d" : "a"}`} onChange={(e) => { const [k, d] = e.target.value.split(":"); setSort(k as SortKey); setDesc(d === "d"); }}>
           <option value="date:a">soonest first</option><option value="history:d">largest history share</option><option value="setup:d">largest expected size (tested)</option><option value="symbol:a">ticker A-Z</option><option value="price:a">price low-high</option>
         </select>
@@ -235,6 +273,7 @@ function Upcoming({ view, onOpen }: { view: CalendarView; onOpen?: Open }) {
         </div>
       </div>
       <p className="px-4 pt-2 text-xs text-muted sm:px-5">{rows.length.toLocaleString("en-US")} of {view.rows.length.toLocaleString("en-US")} company dates. Built {view.builtAt.slice(0, 16).replace("T", " ")} UTC from the site&apos;s stores.</p>
+      <VerdictNote view={view} />
       {mode === "calendar" ? <CalendarGrid rows={rows} from={view.day} onOpen={onOpen} /> : rows.length ? (
         <>
           <ol className="divide-y divide-border">{rows.slice(0, limit).map((r) => <RowLine key={`${r.symbol}:${r.kind}:${r.date}:${r.title}`} r={r} watched={watch.has(r.symbol)} toggle={toggle} onOpen={onOpen} />)}</ol>
@@ -242,18 +281,40 @@ function Upcoming({ view, onOpen }: { view: CalendarView; onOpen?: Open }) {
         </>
       ) : <p className="px-4 py-3 text-sm text-muted sm:px-5">{view.rows.length ? `No company date matches these filters (${view.rows.length.toLocaleString("en-US")} stored in all); widen the days ahead or clear a filter.` : "No company date is stored yet: see Data status for which calendar has been read."}</p>}
       {view.notes.length ? <div className="border-t border-border px-4 py-2 text-xs text-muted sm:px-5">{view.notes.map((n) => <p key={n}>{n}</p>)}</div> : null}
-      <MarketDates view={view} days={f.maxDays} />
+      <MarketDates view={view} days={f.maxDays} sector={f.sector} />
     </Panel>
   );
 }
 
-function MarketDates({ view, days }: { view: CalendarView; days: number }) {
+/** catboll: why every row reads NOT A BUY, the records behind it, and every kind of event with its count or why it is empty. */
+function VerdictNote({ view }: { view: CalendarView }) {
+  const buys = view.rows.filter((r) => isBuyCode(r.v)).length;
+  return (
+    <div className="space-y-2 px-4 pt-2 text-xs sm:px-5">
+      <p>
+        <span className="font-semibold">{buys ? `${buys} BUY` : "No row reads BUY."}</span>{" "}
+        A row reads BUY only when a rule with a passing record for direction picks it. None does yet: the catalyst size score passed for how big a report move is, not which way, and the run-up reading (a rise of 10% or more in the 5 sessions before) is registered, not yet run, and is also a size test. Every row therefore reads NOT A BUY, with the reason.
+      </p>
+      <VerdictLines ids={[SETUP_LIFT_ID, SIZE_ID, CALENDAR_FORWARD_ID]} intro="The records behind the verdicts (from the register, as the test ledger reads them):" />
+      {view.kinds?.length ? (
+        <details>
+          <summary className="cursor-pointer text-muted">Every kind of event: {view.kinds.filter((k) => k.rows).length} with rows, {view.kinds.filter((k) => !k.rows).length} empty (and why)</summary>
+          <ul className="mt-1 space-y-0.5">
+            {view.kinds.map((k) => <li key={k.kind}><span className="font-medium">{k.label}</span>: {k.rows ? `${k.rows.toLocaleString("en-US")}` : <span className="text-muted">none. {k.why}</span>}</li>)}
+          </ul>
+        </details>
+      ) : null}
+    </div>
+  );
+}
+
+function MarketDates({ view, days, sector = null }: { view: CalendarView; days: number; sector?: string | null }) {
   const until = new Date(Date.parse(`${view.day}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
-  const list = view.market.filter((m) => m.date <= until && !["market-holiday", "half-day", "claims", "auction"].includes(m.kind));
+  const list = view.market.filter((m) => m.date <= until && !["market-holiday", "half-day", "claims", "auction"].includes(m.kind) && (!sector || !m.sectors || m.sectors.includes("all") || m.sectors.includes(sector)));
   return (
     <details className="border-t border-border px-4 py-2 text-xs sm:px-5">
       <summary className="cursor-pointer text-muted">Market-wide and sector dates in this window ({list.length}): Fed, inflation and jobs reports, index and expiry days, FDA committees</summary>
-      <ul className="mt-2 space-y-0.5">{list.map((m) => <li key={`${m.date}:${m.kind}:${m.title}`}><span className="font-mono text-muted">{m.date}</span> {m.title} <span className="text-muted">({m.scope}; {m.source})</span></li>)}</ul>
+      <ul className="mt-2 space-y-0.5">{list.map((m) => <li key={`${m.date}:${m.kind}:${m.title}`}><span className="font-mono text-muted">{m.date}</span> {m.title}{m.sectors?.length ? <span className="ml-1 rounded border border-border px-1">{m.sectors.map((x) => (x === "all" ? "whole market" : x)).join(", ")}</span> : null} <span className="text-muted">({m.scope}; {m.source})</span></li>)}</ul>
     </details>
   );
 }
