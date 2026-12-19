@@ -1,0 +1,98 @@
+# Owner runbook: keeping Pulse Desk running on its own
+
+This page is for running the site with no Claude session. Everything below runs by itself. You only need to act
+when GitHub emails you about an **issue** or a **failed run**.
+
+- Site: https://pulse-desk-kappa-two.vercel.app
+- Health check (plain JSON, open it in a browser): https://pulse-desk-kappa-two.vercel.app/api/health
+- Scheduled jobs: https://github.com/resumeboostersupp-alt/pulse-desk/actions
+- Alerts as issues: https://github.com/resumeboostersupp-alt/pulse-desk/issues?q=label%3Ahealth-alert
+
+## If the site breaks: three things to do
+
+1. **Roll back on Vercel.** Vercel dashboard, the pulse-desk project, Deployments. Find the last deployment marked
+   Ready that worked, open its menu (three dots) and choose **Promote to Production** (older Vercel screens call
+   it "Instant Rollback"). The site is back on the old code in about a minute. Nothing in the database is lost.
+2. **Turn the scheduled jobs back on.** In Actions, any job showing "This scheduled workflow is disabled" needs its
+   **Enable workflow** button pressed. GitHub turns off every timed job in a public repository after 60 days with no
+   activity in it (GitHub's documentation does not say what counts as activity, and it may email you a warning
+   first). A commit to the repository (even a one-word edit of this file on
+   github.com) also counts as activity.
+3. **Read /api/health.** `"ok": true` means the collector, prices, scan, ranking and both exchange lists are fresh.
+   Anything with `"level": "red"` (or `"broken"` under `bets`) says in its own words what is wrong.
+
+## What runs, and when (times are UTC)
+
+| What | When | What it does |
+|---|---|---|
+| Watch (collect.yml) | :07 and :37 every hour | The main collector: prices, bets lists, grading, feeds, records |
+| Vercel cron /api/collect | 12:15 and 21:45 daily | The same collector, started by Vercel: keeps collecting if GitHub Actions stops |
+| Actions upkeep | every 15 minutes | Restarts any scheduled job GitHub forgot to start; turns disabled jobs back on; reports stalls |
+| Health alert | every 2 hours at :50 | Reads /api/health; opens one GitHub issue per red item and closes it when fixed |
+| Post-deploy | after every deploy of main | Starts the deploy's new or changed jobs once, then the health alert and upkeep |
+| Live check | after every deploy, and 14:20 | Loads every page of the live site and reports broken ones |
+| Bets grading | :02 and :32 | Grades closed Kalshi and Polymarket bets |
+| Bet stance scoring | :48 hourly | Scores new headlines against open bets (a free model on GitHub's machines) |
+| Every stock, marketstack, deals backfill, newsrooms, alerts | every half hour | Their own lists, inside the database's write window |
+| Market-hours refresh | every 5 min, 13:00 to 21:05 weekdays | Fresh prices during US trading hours |
+| Daily health, Sources, Database health | 13:20 to 13:50 daily | Daily checks the health alert reads |
+| Snapshots (Under $10, Explosive, Macro) | weekdays | Saved copies of those boards, kept in the database |
+| Backup (encrypted) | Sundays 06:03 | An encrypted copy of the database |
+
+Jobs touch the database only in its **write window** (the first ten minutes of each half hour), so a job started at
+another time waits or says "outside the write window". That is normal.
+
+## What each alert means
+
+GitHub emails you when the Health alert **opens an issue** (it is assigned to you). Each issue says what is wrong and
+what to do; it is updated while the problem lasts and **closes itself** six hours after it is fixed. One issue per
+problem, never one per run.
+
+| Issue key starts with | Means | Usually |
+|---|---|---|
+| `unreachable` | The site did not answer | Vercel is down or the last deploy broke: roll back (step 1 above) |
+| `check:` | A core part is stale (collector, prices, scan, ranking, exchange lists) | Check Actions for a failing Watch run; Vercel's cron keeps collecting twice a day meanwhile |
+| `stall:` | A scheduled job has not run for over twice its schedule | Open it in Actions; press Enable workflow if it is disabled |
+| `job:actions-upkeep` | The upkeep itself has stopped | Same as above, for Actions upkeep |
+| `bets:` | Kalshi or Polymarket lists, grading or the outside record are behind | Often an exchange refusing for a while; it resumes by itself |
+| `daily:` / `sources:` | A data source refused the site or a figure looks wrong | A refusal pauses that source by itself and it is asked again on its schedule |
+| `database` | Size or health of the database | See "Storage" below |
+| `live-check` | A page of the live site failed to load | Roll back if it is a main page |
+
+If an alert waits on a decision of yours (for example a source that needs a paid key), add its key to
+`scripts/health-alert-ack.json` with a reason and an expiry date; the issue then closes and comes back after the date.
+
+## What heals by itself
+
+- A job GitHub forgets to start is started by the upkeep within about 15 minutes.
+- A disabled job is turned back on by the upkeep while the upkeep still runs.
+- A source that refuses the site (HTTP 403, 418, 429, 451) is paused for a day, then asked again on its schedule.
+- A run that was cut off leaves no lock behind for long: every lock has an expiry (minutes) and the next run takes over.
+- Bets grading has its own job; if it stops, the collector grades instead after 65 minutes.
+- Marketstack stops itself at 97,000 requests in a month and spreads its requests over the month.
+
+## Renewals and expiries
+
+Names only; the values live in Vercel (Project, Settings, Environment Variables) and GitHub (Settings, Secrets).
+
+| Name | Where | Lapses |
+|---|---|---|
+| `MARKETSTACK_API_KEY` | Vercel | With the Marketstack plan: renews monthly; the date is on marketstack.com, Dashboard |
+| `TIINGO_API_TOKEN` | Vercel | With the Tiingo plan (free plans do not lapse) |
+| `THE_ODDS_API_KEY`, `FINNHUB_API_KEY`, `ALPHA_VANTAGE_API_KEY`, `FRED_API_KEY`, `EIA_API_KEY`, `BLS_API_KEY`, `BEA_API_KEY`, other `*_API_KEY` | Vercel | Free keys: no expiry date; a provider may retire an unused key |
+| `KALSHI_KEY_ID`, `KALSHI_PRIVATE_KEY` | Vercel | No expiry set by this site; check Kalshi's account page if Kalshi starts refusing |
+| `DATABASE_URL` | Vercel, GitHub | Does not expire; changes only if you reset the Neon password |
+| `CRON_SECRET` | Vercel, GitHub | Never expires; must be the same in both places |
+| `BACKUP_PASSPHRASE` | GitHub | Never expires; keep your own copy, without it a backup cannot be opened |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Vercel | Never expire (browser push alerts) |
+| GitHub's job token | GitHub | Made fresh for every run; nothing to renew |
+| Domain | Vercel | The site uses its free vercel.app address: nothing to renew |
+| Vercel and Neon plans | their dashboards | Billing renews monthly; if a card fails the site stops |
+
+## Storage
+
+The database grows every day, mostly from the SEC filing lists (a one-time 12-month backfill for the small-company
+deals tab, which stops growing when every company is read), bets history and records. /api/health's `database` block
+shows its size and growth each day. Old data is kept on purpose (the records are the site's value). If Neon warns
+that the plan's storage is nearly full, the choice is to raise the plan or to ask for cold rows to be moved; nothing
+deletes data by itself.
