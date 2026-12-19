@@ -9,6 +9,19 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-19",
+    title: "Bollinger bands and catalysts: every row says BUY or NOT A BUY, and why",
+    changes: [
+      { kind: "feature", text: "Swing setups, Bollinger bands: every row now shows %B, the band width and where it ranks against the market's own past year, the days in a squeeze, which way the band broke (up, down or not yet) and on what day, the volume on that day against its 20-day average, and how far the close is from each band. A Show menu lists the tightest bands, the breaks up, the breaks down or the rows meeting the BUY rule; a Kind menu picks stocks, funds, coins or futures." },
+      { kind: "data", text: "Bollinger bands: every stock and fund in the stored daily closes is read, not only the universe file, and the coins, futures and funds the breakout reader charts are added from their own charts and volumes. The card says how many were read and when." },
+      { kind: "model", text: "The BUY rule for a Bollinger row (a squeeze that breaks above its upper band on at least 1.5 times its usual volume, with the trend) was written down before its test and run once on five years of stored charts (register 2026-12-19-catboll-squeeze-volume-break-history): on the held-out years 1,919 such breaks did 0.47% worse than SPY over 10 trading days after costs. No edge, so a row meeting the rule reads NOT A BUY with that record, and no row reads BUY." },
+      { kind: "feature", text: "Price charts: with Bollinger on, each squeeze break is marked on the price (up or down), and a new lower pane draws %B and the band width with the squeeze stretches shaded. The hover read-out gives both and names a break." },
+      { kind: "feature", text: "Catalysts, Upcoming: every event row reads BUY or NOT A BUY with its reason (no catalyst rule has a passing record for direction, so all read NOT A BUY), the days until it, the move the options market prices to the first expiry after it (stored chains only, beside the stock's own past report moves), and the run-up since 10 sessions before it. New filters: starred only and has an options move. The records behind the verdict are listed, and every kind of event says how many rows it has or why it has none (FDA decision dates and conferences have no free, allowed source)." },
+      { kind: "data", text: "Catalysts: Fed, inflation, jobs, oil and crop releases name the sectors they mostly touch, and the sector filter keeps the releases that touch the chosen sector." },
+      { kind: "data", text: "Data status: a new figure counts how often the stored earnings dates were right, against the results filing (SEC 8-K item 2.02) actually seen within a session of the date." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "You can tell at a glance whether a figure is current, and more figures keep up while a page is open",
     changes: [
       { kind: "feature", text: "You can trust an \"as of\" line without doing the arithmetic: every one counts on its own, turns amber when the figure is older than its usual refresh time and red (\"stale\") past three of them." },
