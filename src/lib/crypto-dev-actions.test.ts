@@ -144,7 +144,7 @@ test("the runner: sends the job's token to GitHub only, paces search, stops at a
       if (url.includes("/commits?")) return json([{ author: { login: "a" } }]);
       return json({ stargazers_count: 3, forks_count: 1, full_name: "x/y" }, 200, { "x-ratelimit-remaining": "4000" });
     };`);
-  const run = (extra: Record<string, string>) => spawnSync(process.execPath, ["--experimental-strip-types", "--import", pre, new URL("../../scripts/crypto-dev-actions.mjs", import.meta.url).pathname], { cwd: dir, encoding: "utf8", timeout: 120_000, env: { PATH: process.env.PATH, DRY: "1", ONLY: "bitcoin/bitcoin", GITHUB_TOKEN: "tok-SECRET-123", ...extra } });
+  const run = (extra: Record<string, string>) => spawnSync(process.execPath, ["--experimental-strip-types", "--import", pre, new URL("../../scripts/crypto-dev-actions.mjs", import.meta.url).pathname], { cwd: dir, encoding: "utf8", timeout: 120_000, env: { PATH: process.env.PATH, DRY: "1", CD_PACE_SCALE: "0.05", ONLY: "bitcoin/bitcoin", GITHUB_TOKEN: "tok-SECRET-123", ...extra } });
   const a = run({});
   assert.equal(a.status, 0, a.stderr);
   assert.doesNotMatch(a.stdout + a.stderr, /tok-SECRET-123/);
