@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "Price tabs turn red only when prices are late, and four tabs stop showing impossible figures",
+    changes: [
+      { kind: "fix", text: "Price tabs (Today, Stocks, Crypto, Futures, FX, Live, Portfolio) no longer turn red on a weekend because a page-only copy of the board aged; you can trust red to mean the stored prices are late." },
+      { kind: "fix", text: "Undervalued no longer ranks preferred shares, notes, warrants, units or rights as cheap stocks; each is listed as left out with the reason." },
+      { kind: "fix", text: "Dividends no longer counts a yearly special as a raise or as the forward rate: RLI's 20.9% forward yield and +1,667% raise are gone." },
+      { kind: "fix", text: "The squeeze watch no longer shows a short share of millions of percent when a filed share count is wrong; the cell is left empty instead." },
+      { kind: "feature", text: "Data status now lists every scheduled feed with when it was last read and when it is due, with late ones first and in red, so you can see which feed is behind and since when." },
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "The bets opportunities board opens at once, and market charts finish their BUY history sooner",
     changes: [
       { kind: "fix", text: "Kalshi, Polymarket and Both exchanges › Opportunities: the board now opens from its last worked-out copy in one read, so you see today's opportunities and the event cards at once instead of \"Reading the stored list and the record…\" for 5 to 15 seconds. When that copy is older than the newest stored list, it is shown first (dimmed) and the new one replaces it a few seconds later; filters and later pages are worked out as before." },
