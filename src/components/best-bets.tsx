@@ -246,7 +246,7 @@ export function BestBets({ part }: { part: BestBetsPart | undefined }) {
         </p>
       </Fold>
       {part.records && part.records.length > 0 && (
-        <Fold summary="The record so far, by reason" hint="each day's list is written down and graded when the bets settle" className="border-t border-border">
+        <Fold lazy summary="The record so far, by reason" hint="each day's list is written down and graded when the bets settle" className="border-t border-border">
           <ul className="space-y-2 px-4 pb-3 text-xs">
             {part.records.map((r) => (
               <li key={r.type}>
@@ -258,7 +258,7 @@ export function BestBets({ part }: { part: BestBetsPart | undefined }) {
           <p className="px-4 pb-3 text-xs text-muted">The top 20 rows of the list as it stood are written down once a day and never edited. A row counts once, on the first day it is listed. The tests and their pass rules were registered before the first row was written, and no history test was possible: the facts the list is built from were not stored before it existed.</p>
         </Fold>
       )}
-      <Fold id="best-price" summary={`Matched questions that are not the same bet (${h.setAside})`} hint={h.setAsideWhy.length ? h.setAsideWhy.map((w) => `${w.n} ${WHY_WORDS[w.why]}`).join("; ") : "none right now"} className="border-t border-border">
+      <Fold lazy id="best-price" summary={`Matched questions that are not the same bet (${h.setAside})`} hint={h.setAsideWhy.length ? h.setAsideWhy.map((w) => `${w.n} ${WHY_WORDS[w.why]}`).join("; ") : "none right now"} className="border-t border-border">
         <div className="px-4 pb-3">{part.setAside.length ? <AsideList rows={part.setAside} total={h.setAside} /> : <p className="text-sm text-muted">No matched question is set aside right now.</p>}</div>
       </Fold>
       {row && (

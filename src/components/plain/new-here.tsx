@@ -1,12 +1,14 @@
 // "New here? Start with these five things" (plain reading stage C): a short guide at the top of Today for a first
 // visit. It can be closed, and stays closed in this browser; the steps live in src/lib/plain/new-here.ts.
 import { useEffect, useState } from "react";
-import { NEW_HERE, NEW_HERE_KEY, newHereShown } from "@/lib/plain/new-here";
+import { NEW_HERE, NEW_HERE_CLOSED_ATTR, NEW_HERE_KEY, newHereShown } from "@/lib/plain/new-here";
 import { SiteLink } from "@/components/ui/site-link";
 
 export function NewHere() {
-  // Drawn only after the first paint reads the stored choice, so the server and the browser never disagree.
-  const [shown, setShown] = useState(false);
+  // tabs15: drawn by the server for everyone, so nothing under it moves when the page's script starts. A visitor who
+  // closed it is hidden before the first paint by the head script (NEW_HERE_HEAD_SCRIPT) and the stylesheet; after
+  // the first paint the stored choice also removes it from the page.
+  const [shown, setShown] = useState(true);
   useEffect(() => {
     try {
       setShown(newHereShown(window.localStorage.getItem(NEW_HERE_KEY)));
@@ -21,6 +23,7 @@ export function NewHere() {
     } catch {
       // A browser that refuses storage still hides it for this visit.
     }
+    document.documentElement.setAttribute(NEW_HERE_CLOSED_ATTR, "");
     setShown(false);
   };
   return (

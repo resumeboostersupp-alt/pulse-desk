@@ -11,6 +11,7 @@ import { BUILD_ID } from "@/lib/build-id";
 import { ClientWatch } from "@/components/client-watch";
 import { Analytics } from "@vercel/analytics/react";
 import appCss from "../styles.css?url";
+import { NEW_HERE_HEAD_SCRIPT } from "@/lib/plain/new-here";
 import geistLatin from "../assets/fonts/geist-latin.woff2?url";
 
 const APP_NAME = "Pulse Desk";
@@ -42,6 +43,8 @@ export const Route = createRootRoute({
             (src/lib/stale-build.ts), so both are listening before any site script is asked for. */}
         <script dangerouslySetInnerHTML={{ __html: clientErrorHeadScript(BUILD_ID) }} />
         <script dangerouslySetInnerHTML={{ __html: STALE_BUILD_HEAD_SCRIPT }} />
+        {/* tabs15: hides Today's first-visit guide before the first paint when it was closed (no late shift). */}
+        <script dangerouslySetInnerHTML={{ __html: NEW_HERE_HEAD_SCRIPT }} />
         <HeadContent />
       </head>
       <body>

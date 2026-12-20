@@ -7,7 +7,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadValue, loadValueForSymbol, type PastTest, type ValueFor, type ValueListRow, type ValueLoad, type ValueQuery, type Verdict } from "@/lib/value/value.functions";
-import { CAP_BANDS, DEFAULT_QUERY, PRICE_BANDS, SOURCES, type ColumnKey } from "@/lib/value/view";
+import { CAP_BANDS, DEFAULT_QUERY, PRICE_BANDS, SOURCES, sparseHidden, type ColumnKey } from "@/lib/value/view";
 import { METHOD_WORDS, VALUE_ID, YIELD_KEYS, YIELD_WORDS, type Fig } from "@/lib/value/score";
 import { marketHref } from "@/lib/market-address";
 
@@ -115,6 +115,9 @@ export function UndervaluedTab() {
   const set = (patch: Partial<ValueQuery>) => setQ((x) => ({ ...x, offset: 0, ...patch }));
   const page = load?.page ?? null;
   const meta = page?.meta ?? null;
+  // tabs15: a column almost no row on this page has a figure for is left out, saying why (sparseHidden).
+  const hidden = page ? sparseHidden(page.rows, q.sort) : [];
+  const cols = hidden.length ? COLS.filter((c) => !hidden.some((h) => h.key === c.key)) : COLS;
   const sortBy = (key: ColumnKey) => set({ sort: key, dir: q.sort === key ? (q.dir === "asc" ? "desc" : "asc") : key === "rank" || key === "verdict" || key === "pe" || key === "evEbit" || key === "evSales" || key === "pb" || key === "forwardPe" || key === "peg" ? "asc" : "desc" });
   const sel = "rounded-md border border-border bg-surface px-2 py-1 text-sm";
 
@@ -154,11 +157,16 @@ export function UndervaluedTab() {
       {page && !meta && <p className="rounded-xl border border-border bg-surface p-4 text-sm text-muted">The list has not been built yet. The server builds it from stored figures after each session&apos;s closes are kept.</p>}
       {page && meta && (
         <>
+          {hidden.length > 0 && (
+            <p className="text-xs text-muted">
+              {hidden.map((h) => `${COLS.find((c) => c.key === h.key)?.label ?? h.key} (${h.have} of ${page.rows.length} rows)`).join(" and ")} left out of this page: analysts&apos; forecasts and targets have not been read since Nasdaq refused the site on 2026-12-08. Each stock&apos;s page still shows a stored figure with its date.
+            </p>
+          )}
           <div className="overflow-x-auto rounded-xl border border-border">
             <table className="w-full text-sm">
               <thead className="bg-surface text-left text-xs text-muted">
                 <tr>
-                  {COLS.map((c, i) => (
+                  {cols.map((c, i) => (
                     <th key={i} className="whitespace-nowrap px-2 py-1.5 font-medium" title={c.title} aria-sort={c.key && q.sort === c.key ? (q.dir === "asc" ? "ascending" : "descending") : undefined}>
                       {c.key ? <button type="button" className="hover:underline" onClick={() => sortBy(c.key!)}>{c.label}{q.sort === c.key ? (q.dir === "asc" ? " ↑" : " ↓") : ""}</button> : c.label}
                     </th>
@@ -168,10 +176,10 @@ export function UndervaluedTab() {
               <tbody>
                 {page.rows.map((r) => (
                   <tr key={r.s} className={`border-t border-border ${r.verdict.buy ? "bg-up/5" : ""}`}>
-                    {COLS.map((c, i) => <td key={i} className="whitespace-nowrap px-2 py-1.5 tabular-nums">{c.cell(r)}</td>)}
+                    {cols.map((c, i) => <td key={i} className="whitespace-nowrap px-2 py-1.5 tabular-nums">{c.cell(r)}</td>)}
                   </tr>
                 ))}
-                {!page.rows.length && <tr><td colSpan={COLS.length} className="p-4 text-center text-muted">No stock on the list matches these filters.</td></tr>}
+                {!page.rows.length && <tr><td colSpan={cols.length} className="p-4 text-center text-muted">No stock on the list matches these filters.</td></tr>}
               </tbody>
             </table>
           </div>

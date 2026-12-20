@@ -624,7 +624,8 @@ async function loadOne(browser, target, vp, opts = {}) {
     if (!q) return;
     reqAt.delete(r);
     const list = (rec.siteReqs ??= []);
-    if (list.length < 80) list.push({ ...q, end: Date.now() - t0 });
+    // tabs15: a stock page makes 80+ reads; the cap hid the late ones (the Breakout checklist's, ~10 s in).
+    if (list.length < 200) list.push({ ...q, end: Date.now() - t0 });
   });
   try {
     if (opts.sw) {

@@ -143,14 +143,15 @@ function Bets({ part, record }: { part: BetsPart; record: SectionRecord | null }
           <h3 className="px-4 pt-3 font-semibold">Clears the reference's whole range ({a.length})</h3>
           {a.length ? <ShowMore rows={a} first={TOP_N.bets} render={line} noun="rows" /> : <p className="px-4 py-2 text-sm text-muted">Nothing clears its reference's range after fees right now. That is the usual state: these prices are hard to beat.</p>}
           {b.length > 0 && (
-            <Fold summary={`Leans inside the reference's own range (${b.length})`} hint="ranked, not written down as picks">
+            <Fold lazy summary={`Leans inside the reference's own range (${b.length})`} hint="ranked, not written down as picks">
               <p className="text-xs text-muted">The reference's centre beats the cost, but its range reaches the price, so the gap may be the reference's own error.</p>
               <ShowMore rows={b} first={10} render={line} noun="rows" />
             </Fold>
           )}
           {none.length > 0 && (
-            <Fold summary={`Not ranked (${part.unranked})`} hint="stale or one-sided quote, wide quote, or the price already beats the reference">
-              <ol>{none.map(line)}</ol>
+            <Fold lazy summary={`Not ranked (${part.unranked})`} hint="stale or one-sided quote, wide quote, or the price already beats the reference">
+              {/* tabs15: built on open and 25 at a time (What to buy rendered 34,000 words first, most of them here). */}
+              <ShowMore rows={none} first={25} render={line} noun="rows" />
             </Fold>
           )}
         </>

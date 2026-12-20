@@ -151,6 +151,27 @@ export const SQL_COLUMN: Readonly<Record<ColumnKey, string>> = {
   senateNet: "senate_net", shortPct: "short_pct", daysToCover: "days_to_cover", mood: "mood",
 };
 
+/**
+ * tabs15: columns left out of a page when under a tenth of its rows have a figure. Analysts' forecasts and targets
+ * stopped when Nasdaq refused the site on 2026-12-08, so Fwd P/E and Target were empty on 95-99 of 100 rows (the
+ * page's 32% empty cells). The column comes back by itself when the figures do, or when the page is sorted by it.
+ */
+export const SPARSE_COLUMNS: Partial<Record<ColumnKey, (r: ValueListRow) => boolean>> = {
+  forwardPe: (r) => r.ratios.forwardPe.value != null,
+  targetGap: (r) => r.ctx.target != null,
+};
+export const SPARSE_SHARE = 0.1;
+export function sparseHidden(rows: readonly ValueListRow[], sort: ColumnKey): Array<{ key: ColumnKey; have: number }> {
+  if (!rows.length) return [];
+  const out: Array<{ key: ColumnKey; have: number }> = [];
+  for (const [k, has] of Object.entries(SPARSE_COLUMNS) as Array<[ColumnKey, (r: ValueListRow) => boolean]>) {
+    if (k === sort) continue;
+    const have = rows.filter(has).length;
+    if (have < SPARSE_SHARE * rows.length) out.push({ key: k, have });
+  }
+  return out;
+}
+
 export const CAP_BANDS = [
   { key: "micro", label: "Under $300M", lo: 0, hi: 3e8 },
   { key: "small", label: "$300M to $2B", lo: 3e8, hi: 2e9 },
