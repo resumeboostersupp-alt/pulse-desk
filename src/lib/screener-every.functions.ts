@@ -37,3 +37,13 @@ export const loadEveryCsv = createServerFn({ method: "POST" })
       return { unavailable: error instanceof Error ? error.message.slice(0, 160) : "The database did not answer." };
     }
   });
+
+// screener3 stage D: the Opportunities view (today's BUYs ordered by agreeing evidence, tradable first). Store only.
+export const loadOpportunities = createServerFn({ method: "GET" }).handler(async (): Promise<import("@/lib/screener-opps.server").OppsPage | { unavailable: string }> => {
+  try {
+    const [{ getSql }, o] = await Promise.all([import("@/lib/db"), import("@/lib/screener-opps.server")]);
+    return await o.opportunitiesPage(await getSql());
+  } catch (error) {
+    return { unavailable: error instanceof Error ? error.message.slice(0, 160) : "The database did not answer." };
+  }
+});

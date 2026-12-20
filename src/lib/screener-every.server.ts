@@ -555,6 +555,7 @@ export async function buildScreenerRows(sql: Sql, opts: { until: number; deps?: 
     tail = `; lap done: ${c.rows.toLocaleString("en-US")} US listings with a price (${c.today.toLocaleString("en-US")} closed ${ctx.last}, ${c.measuredToday.toLocaleString("en-US")} measured, ${c.readToday.toLocaleString("en-US")} with a BUY / NOT A BUY reading, ${c.buyToday} BUY of which ${c.thinBuyToday} thinly traded)${gone.length ? `; ${gone.length} rows without a close removed` : ""}`;
     tail += reconNote;
     tail += await writeForward(sql, ctx.last, now()).catch((e) => `; forward record not written: ${e instanceof Error ? e.message.slice(0, 80) : "unknown"}`);
+    tail += await (await import("./screener-opps.server.ts")).writeOpps(sql, ctx.last, now()).catch((e) => `; opportunities record not written: ${e instanceof Error ? e.message.slice(0, 80) : "unknown"}`);
   }
   s.note = null;
   await kvPut(sql, STATE_KEY, s);
