@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "One issue per failing job, a monthly proof that the backup restores, and checks that finish in a third of the time",
+    changes: [
+      { kind: "fix", text: "Behind the scenes: you can now trust that the weekly backup can be restored. Once a month a job loads the newest backup into a throwaway database on GitHub's machine (never the live one) and checks every table came back whole; if a table does not, or the newest backup is over 9 days old, an issue assigned to you says so." },
+      { kind: "fix", text: "Behind the scenes: a job that fails once and keeps failing now opens one issue, not two, and the Alerts send job's red runs count as failures like any job's (it no longer ends red on purpose)." },
+      { kind: "fix", text: "Behind the scenes: the health alert now checks that main requires the code checks to pass, and keeps one issue open with the steps until it does, so you can tell whether a commit with failing tests could still go live." },
+      { kind: "fix", text: "Behind the scenes: the code checks on each change run in parallel parts (about 8 minutes instead of 25), the 120-days-ahead date check runs on main, on the release branch and nightly instead of on every work-in-progress push, and a broken workflow file fails the checks instead of silently never starting." },
+      { kind: "fix", text: "Behind the scenes: the store GitHub keeps the alarms' memory in is trimmed every hour (6.6 GB down to about 2 GB), so the alarms never lose when a problem started." },
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "Track record moves under Proof, Chart patterns under Swing setups, and the 34 world stock indexes get their own BUY or NOT A BUY",
     changes: [
       { kind: "feature", text: "Track record is now a part of Proof, beside What passed, Tests and How the model works, instead of its own menu entry. Every old Track record link, sub-tab and saved pin still opens the same page." },
