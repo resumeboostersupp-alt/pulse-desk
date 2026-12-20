@@ -62,3 +62,18 @@ test("item 4b: Kalshi depth reads in contracts, rounded, with its unit", async (
   assert.match(src, /contractsText\(r\.quality\.depthBid\)\} \/ \$\{contractsText\(r\.quality\.depthAsk\)\} contracts/);
   assert.doesNotMatch(src, /depthBid\?\.toLocaleString/);
 });
+
+test("item 5: an approval or generic-ballot question carries the kept poll average with its date and source; other questions none", async () => {
+  const { pollAverageLines, pollLinesFor } = await import("./politics-groups.ts");
+  const av = pollAverageLines([
+    { day: "2026-12-14", type: "approval", subject: "Trump", choice: "Approve", pct: 41.5, polls: 10, newest: "2026-12-13" },
+    { day: "2026-12-20", type: "approval", subject: "Trump", choice: "Approve", pct: 42.1, polls: 12, newest: "2026-12-19" },
+    { day: "2026-12-20", type: "approval", subject: "Trump", choice: "Disapprove", pct: 54, polls: 12, newest: "2026-12-19" },
+    { day: "2026-12-20", type: "generic-ballot", subject: "", choice: "Democratic", pct: 46, polls: 8, newest: "2026-12-18" },
+  ]);
+  const a = pollLinesFor("Trump approval rating on December 31?", av)!;
+  assert.deepEqual(a.map((l) => l.text).sort(), ["Approve 42.1% on Dec 20 (41.5% on Dec 14), 12 polls, VoteHub", "Disapprove 54.0% on Dec 20, 12 polls, VoteHub"]);
+  assert.deepEqual(pollLinesFor("Generic congressional ballot in January?", av)!.map((l) => l.text), ["Democratic 46.0% on Dec 20, 8 polls, VoteHub"]);
+  assert.equal(pollLinesFor("Who wins the 2028 election?", av), null);
+  assert.equal(pollLinesFor("Trump approval rating on December 31?", null), null);
+});
