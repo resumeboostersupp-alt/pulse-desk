@@ -7,6 +7,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadReportCard, type ReportCardAnswer } from "@/lib/learn/report-card.functions";
 import type { CardRow } from "@/lib/learn/report-card";
 import { fmtPct, fmtSigned } from "@/components/ui/format";
+import { learn5Results } from "@/lib/learn/learn5-results";
+import { learn5Lines } from "@/lib/learn/learn5-words";
 
 const pc = (x: number | null, d = 0) => (x == null ? "–" : `${(x * 100).toFixed(d)}%`);
 const signed = (x: number | null, bets: boolean) => (x == null ? "–" : bets ? fmtSigned(x * 100, 1, "¢") : fmtPct(x, 2));
@@ -69,6 +71,27 @@ export function RatingReportCard() {
           {card.notes.length ? <p className="mt-1 text-[11px] text-muted">{card.notes.join(" ")}</p> : null}
         </div>
       )}
+    </section>
+  );
+}
+
+/** learn5 stage b on Sources > Research: the refit, the promotion, the recalibration and the best-buy formula, each with
+ *  its register id and the verdict its own pass rule gave; figures from the results file only. */
+export function Learn5Findings() {
+  const lines = learn5Lines(learn5Results);
+  return (
+    <section id="learn5" className="scroll-mt-28 space-y-2 rounded-xl border border-border bg-surface px-4 py-4" data-learn5>
+      <h2 className="text-lg font-semibold">Upgrades tested this round</h2>
+      <p className="text-xs text-muted">
+        Each was written down before it touched the data, and changes a rating only if its own pass rule says so.{learn5Results && !learn5Results.smoke ? ` Run ${String(learn5Results.generatedAt).slice(0, 10)}.` : ""}
+      </p>
+      <ul className="space-y-1.5 text-xs">
+        {lines.map((l) => (
+          <li key={l.id} data-learn5-line={l.id}>
+            <span className="font-medium">{l.title}: {l.verdict}.</span> <span className="text-muted">{l.said} Register {l.id}.</span>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
