@@ -65,6 +65,7 @@ Signed-in family members only (the person comes from the family cookie, or the O
 - **Private feed**: `/api/alerts-feed?k=<token>` (Atom, last 14 days). The token is shown once; only its SHA-256 is
   kept; a new one revokes the old; a person taken off the family list loses it; wrong tokens count toward the sign-in
   lockout. The route never logs the address (the host's own request log is the owner's private account).
-- **E-mail**: content-free. When a run released any alert at once, `alerts-send.yml` ends red on purpose and GitHub
-  e-mails the repository owner; the run names nothing but counts. Data status says the red run is on purpose.
+- **E-mail**: content-free. When a run released any alert at once, `alerts-send.yml` comments on the one open
+  `alerts-waiting` issue, assigned to the repository owner, so GitHub e-mails them (scripts/alerts-issue.mjs, cicd2);
+  the comment names nothing but counts and a time. The run itself stays green; a red Alerts send run is a real failure.
 - **Your own Claude**: the family MCP endpoint's `my_day` and `my_alerts` tools (read-only, the token's person only).

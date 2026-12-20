@@ -53,7 +53,7 @@ export function cleanActionsRuns(raw: unknown, now: number): ActionsLog | null {
   const refresh = isSession(day) || today.length ? { day, runs: today.length, succeeded: today.filter((r) => r.conclusion === "success").length, failed: today.filter((r) => r.conclusion === "failure" || r.conclusion === "timed_out").length } : null;
   const seen = new Set<string>();
   const failed24 = runs.filter((r) => {
-    if (!isFailure(r) || now - r.at > FAILED_WINDOW_MS || r.workflow === ALERTS_SEND_WORKFLOW) return false;
+    if (!isFailure(r) || now - r.at > FAILED_WINDOW_MS) return false;
     const k = r.url ?? `${r.workflow}|${r.at}`;
     if (seen.has(k)) return false;
     seen.add(k);
@@ -105,12 +105,12 @@ const nyClock = (ms: number, now: number): string => {
 
 const RESULT: Record<string, string> = { success: "succeeded", failure: "failed", cancelled: "was cancelled", skipped: "was skipped", timed_out: "ran out of time" };
 
-/** One workflow's line: "Watch: last run 2:37 PM ET, succeeded (scheduled)". */
-/** The workflow that ends red on purpose: its red run is the content-free "alerts waiting" e-mail (reach, bet 2). */
-export const ALERTS_SEND_WORKFLOW = "Alerts send";
-
+/**
+ * One workflow's line: "Watch: last run 2:37 PM ET, succeeded (scheduled)". cicd3: every red run reads as failed;
+ * Alerts send no longer ends red on purpose (cicd2 moved its "alerts waiting" notice to an issue comment).
+ */
 export function runLine(r: ActionsRun, now: number): string {
-  const result = r.status !== "completed" ? "still running" : r.workflow === ALERTS_SEND_WORKFLOW && r.conclusion === "failure" ? "ended red on purpose: alerts were sent and GitHub e-mailed that they are waiting" : (RESULT[r.conclusion ?? ""] ?? (r.conclusion ? r.conclusion.replace(/_/g, " ") : "no result"));
+  const result = r.status !== "completed" ? "still running" : (RESULT[r.conclusion ?? ""] ?? (r.conclusion ? r.conclusion.replace(/_/g, " ") : "no result"));
   const how = r.event === "schedule" ? "scheduled" : r.event === "workflow_dispatch" ? "started by hand" : r.event || "";
   return `${r.workflow}: last run ${nyClock(r.at, now)}, ${result}${how ? ` (${how})` : ""}`;
 }
