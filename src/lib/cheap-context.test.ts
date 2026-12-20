@@ -1,6 +1,7 @@
 // Tests for the "Under $10" context (cheap-context.ts, cheap-context.server.ts). Fixtures only: the Yahoo chart is
 // cut down from one live answer (2026-12-05); the SEC and FINRA shapes are hand-written from their documentation.
 // Every outside read goes through a fake fetch or a fake dependency; nothing here touches a network.
+import { closeAfter } from "./test-pglite.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -275,7 +276,7 @@ test("words: dashes for missing figures, never NaN or undefined", () => {
 
 async function memory() {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   await pg.exec(`
     create table kv (key text primary key, value jsonb not null, at timestamptz not null default now());
     create table estimates (id bigserial primary key, kind text not null, subject text not null, slot text not null, made_at timestamptz not null default now(),

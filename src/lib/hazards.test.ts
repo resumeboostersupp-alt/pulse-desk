@@ -1,3 +1,4 @@
+import { closeAfter } from "./test-pglite.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -8,7 +9,7 @@ const fx = (name: string) => readFileSync(new URL(`./__fixtures__/${name}`, impo
 
 async function memory() {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   await pg.exec("create table kv (key text primary key, value jsonb not null, at timestamptz not null default now());");
   return (async (strings: TemplateStringsArray, ...values: unknown[]) => {
     let text = strings[0];

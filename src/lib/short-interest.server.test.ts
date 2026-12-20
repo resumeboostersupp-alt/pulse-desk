@@ -2,6 +2,7 @@
 // fake api.finra.org that answers from synthetic rows shaped like the saved CSV fixture. No network.
 //
 //   node --experimental-strip-types --test src/lib/short-interest.server.test.ts
+import { closeAfter } from "./test-pglite.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -15,7 +16,7 @@ const HEADER = readFileSync(FIX + "post-2026-11-13.csv", "utf8").split(/\r?\n/)[
 
 async function memoryDb(): Promise<Sql> {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   await pg.exec(`create table kv (key text primary key, value jsonb not null, at timestamptz not null default now());`);
   const run = async <T,>(text: string, params: unknown[]) => (await pg.query<T>(text, params)).rows;
   const sql = (async <T,>(strings: TemplateStringsArray, ...values: unknown[]) => {

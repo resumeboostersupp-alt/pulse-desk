@@ -1,6 +1,7 @@
 // Fixtures here are written by hand from the documented response shapes: no live answer was seen on this machine.
 // Since 2026-12-08 GDELT is never asked (it refused this site); its parsers are still checked below for the record,
 // and the card's news count comes from the site's own headlines (sources3.test.ts checks that part).
+import { closeAfter } from "./test-pglite.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ATTENTION_PAUSE_KEY, loadAttention } from "./attention.server.ts";
@@ -70,7 +71,7 @@ test("parsers: the documented shapes, and nothing from anything else", () => {
 
 async function memory() {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   await pg.exec("create table kv (key text primary key, value jsonb not null, at timestamptz not null default now());");
   const sql = (async (strings: TemplateStringsArray, ...values: unknown[]) => {
     let text = strings[0];

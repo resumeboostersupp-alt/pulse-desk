@@ -2,6 +2,7 @@
 // functions, the sign-in form, revocation by removal or a changed code, the rate limit, and the machine routes.
 //
 //   node --experimental-strip-types --test src/lib/family/gate.test.ts
+import { closeAfter } from "../test-pglite.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -22,7 +23,7 @@ function env(access = `dad:${DAD},mum:${MUM}`, extra: Record<string, string> = {
 
 async function memoryDb(): Promise<Sql> {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   const root = new URL("../../../migrations/", import.meta.url);
   for (const f of ["0003_kv.sql", "0021_family_connections.sql"]) await pg.exec(readFileSync(new URL(f, root), "utf8"));
   const run = async <T,>(text: string, params: unknown[]) => (await pg.query<T>(text, params)).rows;

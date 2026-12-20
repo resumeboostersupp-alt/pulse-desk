@@ -3,6 +3,7 @@
 // (PGLite) and a fake feed; no network.
 //
 //   node --experimental-strip-types --test src/lib/picks.server.review.test.ts
+import { closeAfter } from "./test-pglite.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { Sql } from "./db.ts";
@@ -13,7 +14,7 @@ const HOST = "https://query1.finance.yahoo.com/";
 
 async function memoryDb(): Promise<{ sql: Sql; failWhen: (f: ((text: string, values: unknown[]) => boolean) | null) => void }> {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   await pg.exec(`
     create table estimates (
       id bigserial primary key, kind text not null, subject text not null, slot text not null,

@@ -1,6 +1,7 @@
 // The explosive-moves forward collector and loader against an in-memory Postgres (PGLite) and fake hosts. No network.
 //
 //   node --experimental-strip-types --test src/lib/explosive-forward.server.test.ts
+import { closeAfter } from "./test-pglite.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { Sql } from "./db.ts";
@@ -10,7 +11,7 @@ import { previousSession } from "./nyse-calendar.ts";
 
 async function memoryDb(): Promise<Sql> {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   await pg.exec(`
     create table estimates (
       id bigserial primary key, kind text not null, subject text not null, slot text not null,

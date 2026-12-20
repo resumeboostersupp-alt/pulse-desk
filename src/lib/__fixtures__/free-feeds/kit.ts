@@ -1,5 +1,6 @@
 // Shared test kit for the free-feed loaders: an in-memory kv table (PGLite), a fake fetch that answers by URL
 // pattern and records every call, and fixture reading. Used only by tests.
+import { closeAfter } from "../../test-pglite.ts";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,7 +13,7 @@ export const fixtureText = (name: string): string => readFileSync(join(here, nam
 /** A kv table in PGLite, behind the same tagged-template surface as getSql(). */
 export async function memory() {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   await pg.exec("create table kv (key text primary key, value jsonb not null, at timestamptz not null default now());");
   return (async (strings: TemplateStringsArray, ...values: unknown[]) => {
     let text = strings[0];

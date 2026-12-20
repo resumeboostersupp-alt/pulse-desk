@@ -1,3 +1,4 @@
+import { closeAfter } from "./test-pglite.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync } from "node:fs";
@@ -100,7 +101,7 @@ test("ruleFlags: only passed rules flag, with the run's cuts; too little history
 
 test("forward record: flags are stored before the month, graded a month later, and a repeat changes nothing", async () => {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   await pg.exec("create table estimates (id bigserial primary key, kind text not null, subject text not null, slot text not null, made_at timestamptz not null default now(), due_at timestamptz not null, quoted double precision, detail jsonb not null, graded_at timestamptz, hit boolean, outcome jsonb, unique (kind, subject, slot));");
   const sql = (async (strings: TemplateStringsArray, ...values: unknown[]) => {
     let text = strings[0];

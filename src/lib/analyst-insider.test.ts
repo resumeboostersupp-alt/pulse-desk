@@ -3,6 +3,7 @@
 // Postgres and a fake fetch. No network.
 //
 //   node --experimental-strip-types --test src/lib/analyst-insider.test.ts
+import { closeAfter } from "./test-pglite.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -134,7 +135,7 @@ test("New York day and the rotation order", () => {
 
 async function memoryDb(): Promise<Sql> {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   await pg.exec(`
     create table estimates (
       id bigserial primary key, kind text not null, subject text not null, slot text not null,

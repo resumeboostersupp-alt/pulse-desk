@@ -1,5 +1,6 @@
 // Feeds round 2 (2026-12-08), part 2: OFR stress index, OFR money market funds, BIS policy rates. Fixtures are live
 // answers recorded on 2026-12-08 (the FSI file cut to its rows since 2025-11; everything else whole).
+import { closeAfter } from "./test-pglite.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -12,7 +13,7 @@ const NOW = Date.parse("2026-12-08T15:00:00Z");
 
 async function memory() {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   await pg.exec("create table kv (key text primary key, value jsonb not null, at timestamptz not null default now());");
   return (async (strings: TemplateStringsArray, ...values: unknown[]) => {
     let text = strings[0];

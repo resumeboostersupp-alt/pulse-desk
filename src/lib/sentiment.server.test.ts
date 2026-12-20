@@ -1,5 +1,6 @@
 // The sentiment collector step, grader and loaders against an in-memory Postgres (PGlite), with a fake feed. No network.
 //   node --experimental-strip-types --test src/lib/sentiment.server.test.ts
+import { closeAfter } from "./test-pglite.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { Sql } from "./db.ts";
@@ -8,7 +9,7 @@ import { entryExit, type SentimentDay } from "./sentiment.ts";
 
 async function memoryDb(): Promise<Sql> {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   await pg.exec(`
     create table estimates (
       id bigserial primary key, kind text not null, subject text not null, slot text not null,

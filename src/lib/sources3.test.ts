@@ -2,6 +2,7 @@
 // polite request each), except where a test says it builds a shape from the provider's documentation (FRED's release
 // dates and CoinGecko's /coins/{id}: the builder cannot use the owner's keys).
 //   node --experimental-strip-types --test src/lib/sources3.test.ts
+import { closeAfter } from "./test-pglite.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -291,7 +292,7 @@ test("Bitfinex loader fills the 90 days a run at a time; CoinGecko stops after t
 
 test("attention card: GDELT is never asked; the news count comes from the kept headlines", async () => {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   await pg.exec("create table kv (key text primary key, value jsonb not null, at timestamptz not null default now()); create table news_items (id text primary key, source text not null, url text not null, title text not null, published timestamptz, fetched timestamptz not null, tickers text[] not null default '{}');");
   for (let d = 1; d <= 20; d++) {
     const t = new Date(NOW - d * 86400_000).toISOString();

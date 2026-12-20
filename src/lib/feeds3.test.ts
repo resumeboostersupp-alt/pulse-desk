@@ -2,6 +2,7 @@
 // monitors, Coinbase pacing and Retry-After, the coins' close availability rule and the daily check's accepted refusals.
 //
 //   node --experimental-strip-types --test src/lib/feeds3.test.ts
+import { closeAfter } from "./test-pglite.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -303,7 +304,7 @@ test("coverage: a spike needs Z >= 3 AND the minimum count; quiet days the pipel
 
 test("coverage step: syndicated copies count once, the store is written, and the day's forward record once after 21:00 UTC", async () => {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   await pg.exec(`create table kv (key text primary key, value jsonb not null, at timestamptz not null default now());
     create table news_items (id text primary key, source text not null, lane text not null, url text not null, title text not null, title_norm text not null, snippet text not null default '', published timestamptz, fetched timestamptz not null default now(), tickers text[] not null default '{}', tags jsonb not null default '[]'::jsonb, coins text[] not null default '{}', sectors text[] not null default '{}', kinds text[] not null default '{}', dilutive boolean not null default false, cluster text not null);
     create table estimates (id bigserial primary key, kind text not null, subject text not null, slot text not null, made_at timestamptz not null default now(), due_at timestamptz not null, quoted double precision, detail jsonb not null, graded_at timestamptz, hit boolean, outcome jsonb, unique (kind, subject, slot));`);

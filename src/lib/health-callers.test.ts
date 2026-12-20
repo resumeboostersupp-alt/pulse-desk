@@ -1,3 +1,4 @@
+import { closeAfter } from "./test-pglite.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { answerKind, callerKind, hourOf } from "./health-callers.ts";
@@ -8,7 +9,7 @@ type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 /** PGlite with migration 0286 only (the one table this file writes). */
 async function memoryDb(): Promise<Sql> {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   await pg.exec(readFileSync(new URL("../../migrations/0286_health_callers.sql", import.meta.url), "utf8"));
   const sql = (async () => {
     throw new Error("not used");

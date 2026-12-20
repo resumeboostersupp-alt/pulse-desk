@@ -2,6 +2,7 @@
 // not recorded: the builder had no key and never reads the host's secrets. Each says so in its "_note"; replace them with
 // recorded answers after the first live collector run. What they pin down: series choice by exact short_desc at the
 // national level, withheld and absent codes never read as numbers, year-ago matching, and the reader's request rules.
+import { closeAfter } from "./test-pglite.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -16,7 +17,7 @@ const KEY = "test-key-not-real";
 
 async function memory() {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   await pg.exec("create table kv (key text primary key, value jsonb not null, at timestamptz not null default now());");
   return (async (strings: TemplateStringsArray, ...values: unknown[]) => {
     let text = strings[0];

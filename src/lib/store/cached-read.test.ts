@@ -2,6 +2,7 @@
 // a stale copy is worked out again; a failed compute is never kept; concurrent callers in one instance share one compute.
 //
 //   node --experimental-strip-types --test src/lib/store/cached-read.test.ts
+import { closeAfter } from "../test-pglite.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cachedRead, clearReadMemory, READ_CACHE_PREFIX } from "./cached-read.server.ts";
@@ -10,7 +11,7 @@ type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 
 async function kvOnly(): Promise<Sql> {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   await pg.exec("create table kv (key text primary key, value jsonb not null, at timestamptz not null default now())");
   const run = async <T,>(text: string, params: unknown[]) => (await pg.query<T>(text, params)).rows;
   const sql = (async <T,>(strings: TemplateStringsArray, ...values: unknown[]) => {

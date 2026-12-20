@@ -1,6 +1,7 @@
 // Test-only helpers for running server modules under `node --test`: an in-memory Postgres (PGLite) with every file
 // in migrations/ applied, and a resolver for the app's "@/…" imports, which the bundler maps to src/. No network.
 import { registerHooks } from "node:module";
+import { after } from "node:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type { Sql } from "./db.ts";
@@ -29,10 +30,26 @@ export function aliasImports(stubs: Record<string, string> = {}): void {
 /** A module standing in for "@/lib/db": getSql() returns whatever the test put in globalThis.__testSql__. */
 export const DB_STUB = `data:text/javascript,${encodeURIComponent("export const dbSource = 'pglite'; export async function getSql() { return globalThis.__testSql__; }")}`;
 
+// Every database this process opened. An open PGlite keeps a timer that holds the test process about 10 s after its
+// last test (231 files idled 2,446 of 4,304 s of a CI run: tabs19), so they are all closed in one after() hook on the
+// root, registered when this file is first imported (a hook made inside a test would close the database when that test
+// ends, before later tests that share it). A test may still close its own first: closing twice is skipped.
+const opened = new Set<{ close(): Promise<void>; closed?: boolean }>();
+after(async () => {
+  for (const db of opened) if (!db.closed) await db.close().catch(() => {});
+  opened.clear();
+});
+
+/** Closes `pg` once the file's tests end. For tests that open a PGlite themselves. */
+export function closeAfter<T extends { close(): Promise<void>; closed?: boolean }>(pg: T): T {
+  opened.add(pg);
+  return pg;
+}
+
 /** A fresh in-memory database with every migration applied, as the Sql the app's server code takes. */
 export async function migratedDb(): Promise<Sql> {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   const dir = fileURLToPath(new URL("../../migrations/", import.meta.url));
   for (const name of readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()) await pg.exec(readFileSync(`${dir}${name}`, "utf8"));
   const run = async <T,>(text: string, params: unknown[]) => (await pg.query<T>(text, params)).rows;

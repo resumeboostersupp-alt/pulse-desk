@@ -1,4 +1,5 @@
 // reach (nextlevel bet 11): the family MCP endpoint's personal tools read only the token's own person, read-only.
+import { closeAfter } from "../test-pglite.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -7,7 +8,7 @@ import { reachTools } from "./reach-tools.server.ts";
 
 async function memory() {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   await pg.exec(`
     create table kv (key text primary key, value jsonb not null, at timestamptz not null default now());
     create table estimates (id bigserial primary key, kind text not null, subject text not null, slot text not null, made_at timestamptz not null default now(), due_at timestamptz not null, quoted double precision, detail jsonb not null, graded_at timestamptz, hit boolean, outcome jsonb, unique (kind, subject, slot));

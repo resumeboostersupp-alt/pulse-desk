@@ -2,6 +2,7 @@
 // the history-says lines on Today, and the power-method figure beside the scored two-way figure.
 //
 //   node --experimental-strip-types --test src/lib/insights-b.test.ts
+import { closeAfter } from "./test-pglite.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -108,7 +109,7 @@ test("state: overdue with no recent grade is 'not grading'; with a recent one 'b
 
 test("the scorecard read: counts, overdue, bands and the collector's skipped steps, from stored rows only", async () => {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   await pg.exec(`create table kv (key text primary key, value jsonb not null, at timestamptz not null default now());
     create table estimates (id bigserial primary key, kind text not null, subject text not null, slot text not null, made_at timestamptz not null default now(), due_at timestamptz not null, quoted double precision, detail jsonb not null, graded_at timestamptz, hit boolean, outcome jsonb, unique (kind, subject, slot));
     create table collector_runs (id bigserial primary key, at timestamptz not null default now(), ok boolean not null, ms integer not null, note text not null);`);

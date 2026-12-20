@@ -1,5 +1,6 @@
 // Tests for the "Under $10" breakout checklist (cheap-breakout.ts, cheap-breakout.server.ts) and the 5-day FINRA
 // reads it added to the cheap context collector. Fixtures only; every outside read is a fake. Nothing touches a network.
+import { closeAfter } from "./test-pglite.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -198,7 +199,7 @@ test("the warnings say the doc's base rates in plain words; the setups line is b
 
 async function memory() {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   await pg.exec(`
     create table kv (key text primary key, value jsonb not null, at timestamptz not null default now());
     create table estimates (id bigserial primary key, kind text not null, subject text not null, slot text not null, made_at timestamptz not null default now(),
