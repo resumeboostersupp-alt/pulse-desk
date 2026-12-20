@@ -32,6 +32,7 @@ import { ScreenerTable } from "@/components/screener-table";
 import { ScreenAll } from "@/components/screen-all";
 import { EveryStock } from "@/components/screener-every";
 import { Opportunities } from "@/components/screener-opps";
+import { ScansToday } from "@/components/screener-scans";
 import { loadEveryCounts } from "@/lib/screener-every.functions";
 import { coverageLine } from "@/lib/screener-every";
 import type { SnapRow } from "@/lib/screen-all";
@@ -4595,7 +4596,7 @@ function Screener({ result, onOpen, onOpenAny, breakout }: { result: ScreenerRes
 
       {breakout && <View k="breakout">{breakout}</View>}
 
-      <View k="unusual" className="space-y-4">{scanHeader}<ScreenerTable result={result} onOpen={(market) => onOpen(market, 0, 0)} /></View>
+      <View k="unusual" className="space-y-4"><ScansToday onOpen={(symbol, name) => onOpen({ s: symbol, n: name, sec: "", ind: "", cap: 0 }, 0, 0)} />{scanHeader}<ScreenerTable result={result} onOpen={(market) => onOpen(market, 0, 0)} /></View>
 
       <View k="premarket" className="space-y-4">
       <PremarketSection premarket={result.premarket} names={result.names} onOpen={onOpen} />

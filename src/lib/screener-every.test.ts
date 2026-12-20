@@ -558,3 +558,50 @@ test("screener4 S2: the build fills packs from Marketstack's stored history (no 
   assert.ok((await readMsFill(sql))?.lapDoneAt);
   assert.equal(await fillFromMarketstack(sql, { until: NOW + 60_000, shown: true, now: () => NOW + 3_600_000 }), "", "a finished lap waits 30 days");
 });
+
+test("screener4 S4: new and dropped BUYs, session movers, and each scan judged late, shrunk, paused or on time", async () => {
+  const { buyChanges, keepBuyDay, moverOf, judgeScan, BUY_DAYS_KEEP } = await import("./screener-scan.ts");
+  assert.deepEqual(buyChanges(["A", "B", "C"], ["B", "D"]), { added: ["A", "C"], dropped: ["D"] });
+  let k = null as ReturnType<typeof keepBuyDay> | null;
+  for (let i = 1; i <= 20; i++) k = keepBuyDay(k, `2026-11-${String(i).padStart(2, "0")}`, ["X"]);
+  assert.equal(Object.keys(k!.days).length, BUY_DAYS_KEEP);
+  assert.equal(Object.keys(k!.days)[0], "2026-11-06");
+  // A 4% gap on a stock that usually moves 1%: a gap and a big move; a 52-week high carried higher: a breakout.
+  const m = moverOf({ symbol: "GAP", prior: 100, first: 104, price: 105, at: "t", usual: 0.01, high52: false })!;
+  assert.deepEqual(m.flags, ["gap", "big-move"]);
+  assert.deepEqual(moverOf({ symbol: "HI", prior: 50, first: 50.1, price: 50.2, at: "t", usual: 0.02, high52: true })!.flags, ["breakout"]);
+  assert.equal(moverOf({ symbol: "QUIET", prior: 50, first: 50.1, price: 50.2, at: "t", usual: 0.02, high52: false }), null);
+  const now = Date.parse("2026-12-19T15:00:00Z");
+  const due = Date.parse("2026-12-19T01:00:00Z");
+  assert.equal(judgeScan({ id: "a", name: "A", day: "2026-12-17", last: "2026-12-18", now, dueAt: due, lastRun: null, covered: 1, of: 2 }).state, "late");
+  assert.equal(judgeScan({ id: "a", name: "A", day: "2026-12-17", last: "2026-12-18", now, dueAt: now + 1, lastRun: null, covered: 1, of: 2 }).state, "waiting");
+  assert.equal(judgeScan({ id: "a", name: "A", day: "2026-12-18", last: "2026-12-18", now, dueAt: due, lastRun: null, covered: 50, of: 100, minShare: 0.8 }).state, "shrunk");
+  assert.equal(judgeScan({ id: "a", name: "A", day: "2026-12-18", last: "2026-12-18", now, dueAt: due, lastRun: "2026-12-19T02:00:00Z", tookMs: 5_400_000, covered: 95, of: 100 }).line, "A: 2026-12-18 stored, 95 of 100 covered. Last ran 2026-12-19 02:00 UTC, took 1.5 h.");
+  assert.equal(judgeScan({ id: "a", name: "A", day: null, last: "2026-12-18", now, dueAt: due, lastRun: null, covered: null, of: null, paused: "answered 429" }).state, "paused");
+});
+
+test("screener4 S4: the Scans today view reads every list from the stores", async () => {
+  const sql = await migratedDb();
+  const { recordBuyDay, scansPage } = await import("./screener-scan.server.ts");
+  await sql`insert into screener_rows (symbol, name, venue, exchange, kind, band, close, day, ret1, z, verdict, bars, in_scan, high52, liquidity) values
+    ('AAA', 'Aaa', 'listed', 'nyse', 'stock', 'large', 100, '2026-12-17', 0.01, 1, 1, 300, false, false, 'liquid'),
+    ('BBB', 'Bbb', 'listed', 'nyse', 'stock', 'large', 20, '2026-12-17', 0.01, 1, 1, 300, false, true, 'liquid')`;
+  await recordBuyDay(sql, "2026-12-17");
+  await sql`update screener_rows set day = '2026-12-18', verdict = case symbol when 'AAA' then -1 else 1 end`;
+  await sql`insert into screener_rows (symbol, name, venue, exchange, kind, band, close, day, ret1, z, verdict, bars, in_scan, liquidity) values ('CCC', 'Ccc', 'otc', 'otc', 'stock', 'nano', 2, '2026-12-18', 0.01, 1, 2, 300, false, 'thin')`;
+  await recordBuyDay(sql, "2026-12-18");
+  // Monday 2026-12-21 during the session: CCC gapped up 10% at the open (its usual day about 1%).
+  await sql`insert into price_points (symbol, kind, at, price) values ('CCC', 'equity', '2026-12-21T14:35:00Z', 2.2), ('CCC', 'equity', '2026-12-21T15:30:00Z', 2.3), ('AAA', 'equity', '2026-12-21T15:30:00Z', 100.1)`;
+  await sql`insert into kv (key, value) values ('premarket-scan', ${JSON.stringify({ day: "2026-12-21", at: "2026-12-21T13:00:00Z", asked: 10, traded: 2, rows: [{ symbol: "BBB", prevClose: 20, price: 21, gap: 0.05, multiple: 3, tradedAt: "x" }] })}::jsonb)`;
+  const NOW = Date.parse("2026-12-21T16:00:00Z");
+  const v = await scansPage(sql, NOW);
+  assert.equal(v.last, "2026-12-18");
+  assert.equal(v.before, "2026-12-17");
+  assert.deepEqual(v.added.map((r) => r.symbol), ["CCC"]);
+  assert.deepEqual(v.dropped.map((r) => [r.symbol, r.now.slice(0, 9)]), [["AAA", "NOT A BUY"]]);
+  assert.equal(v.session.open, true);
+  assert.deepEqual(v.session.movers.map((m) => [m.symbol, m.flags.join(",")]), [["CCC", "gap,big-move"]]);
+  assert.deepEqual(v.premarket.rows.map((r) => r.symbol), ["BBB"]);
+  assert.ok(v.health.some((h) => h.id === "main") && v.health.some((h) => h.id === "build"));
+  assert.equal(v.health.find((h) => h.id === "build")?.state, "late", "no lap ever finished");
+});

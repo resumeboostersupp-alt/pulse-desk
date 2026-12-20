@@ -160,3 +160,147 @@ export async function fillFromMarketstack(sql: Sql, opts: { until: number; shown
 export async function readMsFill(sql: Sql): Promise<MsFillState | null> {
   return kvGet<MsFillState>(sql, MS_FILL_KEY);
 }
+
+// ------------------------------------------------------------------ S4: scanning capabilities (store only)
+
+/** The session's BUYs, kept once a session (overwritten by each lap until the next session closes). */
+export async function recordBuyDay(sql: Sql, last: string): Promise<number> {
+  const { BUY_DAYS_KEY, keepBuyDay } = await import("./screener-scan.ts");
+  const rows = await sql<{ symbol: string }>`select symbol from screener_rows where day = ${last}::date and verdict in (1, 2) and kind in ('stock', 'adr', 'fund')`;
+  const old = await kvGet<import("./screener-scan.ts").BuyDays>(sql, BUY_DAYS_KEY);
+  await kvPut(sql, BUY_DAYS_KEY, keepBuyDay(old, last, rows.map((r) => String(r.symbol))));
+  return rows.length;
+}
+
+export type ScanRow = { symbol: string; name: string; kind: string; close: number | null; day: string | null; verdict: number | null; reading: string | null; liquidity: string | null; reason: string | null; why: string | null; dollarVol: number | null };
+async function rowsFor(sql: Sql, symbols: readonly string[]): Promise<Map<string, ScanRow & { ret1: number | null; z: number | null; high52: boolean | null }>> {
+  if (!symbols.length) return new Map();
+  const got = await sql<{ symbol: string; name: string; kind: string; close: number | null; day: string | null; verdict: number | null; reading: string | null; liquidity: string | null; reason: string | null; why: string | null; dollar_vol: number | null; ret1: number | null; z: number | null; high52: boolean | null }>`
+    select symbol, name, kind, close, day::text as day, verdict, reading, liquidity, reason, why, dollar_vol, ret1, z, high52 from screener_rows where symbol = any(${[...symbols]}::text[])`;
+  const num = (x: unknown) => (x == null || !Number.isFinite(Number(x)) ? null : Number(x));
+  return new Map(got.map((r) => [String(r.symbol), {
+    symbol: String(r.symbol), name: String(r.name ?? ""), kind: String(r.kind ?? ""), close: num(r.close), day: r.day ? String(r.day).slice(0, 10) : null, verdict: num(r.verdict), reading: r.reading ?? null,
+    liquidity: r.liquidity ?? null, reason: r.reason ?? null, why: r.why ?? null, dollarVol: num(r.dollar_vol), ret1: num(r.ret1), z: num(r.z), high52: r.high52 == null ? null : Boolean(r.high52),
+  }]));
+}
+
+export type ScansPage = {
+  last: string; before: string | null;
+  added: ScanRow[]; dropped: Array<ScanRow & { now: string }>;
+  session: { day: string; open: boolean; at: string | null; movers: Array<ScanRow & import("./screener-scan.ts").Mover>; priced: number };
+  premarket: { day: string | null; at: string | null; rows: Array<ScanRow & { gap: number; price: number; multiple: number }> };
+  afterHours: { at: string | null; ref: string | null; rows: Array<ScanRow & { move: number; last: number; mult: number | null; leg: string }> };
+  health: import("./screener-scan.ts").ScanHealth[];
+};
+
+/** The Screener's "Scans today" view: every list from the stores, the scans' timing and coverage judged now. */
+export async function scansPage(sql: Sql, now: number = Date.now()): Promise<ScansPage> {
+  const [{ lastClosedSession, previousSession, isSession, newYorkNow, sessionCloseMs, isMarketOpen }, sc, { normaliseSymbol }] = await Promise.all([import("./nyse-calendar.ts"), import("./screener-scan.ts"), import("./screener-every.ts")]);
+  const last = lastClosedSession(now, 15);
+  const days = (await kvGet<import("./screener-scan.ts").BuyDays>(sql, sc.BUY_DAYS_KEY))?.days ?? {};
+  const before = Object.keys(days).filter((d) => d < last).sort().pop() ?? null;
+  const ch = days[last] && before ? sc.buyChanges(days[last], days[before]) : { added: [], dropped: [] };
+  // During the session: the board's stored prices since the open (price_points), against each row's prior close.
+  const ny = newYorkNow(now);
+  const open = isMarketOpen(now);
+  const sessionDay = isSession(ny.day) && ny.minute >= 570 ? ny.day : last;
+  const { easternToUtc } = await import("./outside/release-calendar.ts");
+  const openIso = new Date(easternToUtc(sessionDay, 9, 30)).toISOString();
+  const closeMs = sessionCloseMs(sessionDay) ?? Date.parse(`${sessionDay}T21:00:00Z`);
+  const pts = await sql<{ symbol: string; first: number; price: number; at: string }>`
+    select symbol, (array_agg(price order by at))[1] as first, (array_agg(price order by at desc))[1] as price, max(at)::text as at
+    from price_points where kind in ('equity', 'fund') and at >= ${openIso}::timestamptz and at <= ${new Date(closeMs).toISOString()}::timestamptz group by symbol`.catch(() => []);
+  const bySym = new Map<string, { first: number; price: number; at: string }>();
+  for (const p of pts) bySym.set(normaliseSymbol(String(p.symbol)), { first: Number(p.first), price: Number(p.price), at: String(p.at) });
+  // Before the open and after hours: the two extended-hours scans' stored views.
+  const pre = await kvGet<{ day?: string; at?: string; rows?: Array<{ symbol: string; prevClose: number; price: number; gap: number; multiple: number }> }>(sql, "premarket-scan");
+  const ah = await kvGet<{ at?: string; p?: string; rows?: Array<{ s: string; ref: number; last: number; move: number; mult: number | null; leg: string }> }>(sql, "after-hours-scan");
+  const want = new Set<string>([...ch.added, ...ch.dropped, ...bySym.keys(), ...(pre?.rows ?? []).map((r) => r.symbol), ...(ah?.rows ?? []).map((r) => r.s)]);
+  const rows = await rowsFor(sql, [...want].slice(0, 6000));
+  const plain = (s: string) => {
+    const r = rows.get(s);
+    return { symbol: s, name: r?.name ?? "", kind: r?.kind ?? "", close: r?.close ?? null, day: r?.day ?? null, verdict: r?.verdict ?? null, reading: r?.reading ?? null, liquidity: r?.liquidity ?? null, reason: r?.reason ?? null, why: r?.why ?? null, dollarVol: r?.dollarVol ?? null };
+  };
+  const movers: ScansPage["session"]["movers"] = [];
+  for (const [s, p] of bySym) {
+    const r = rows.get(s);
+    if (!r || r.close == null) continue;
+    // The prior close: the row's close when it is older than the session, else the close before it.
+    const prior = r.day && r.day >= sessionDay ? (r.ret1 != null ? r.close / (1 + r.ret1) : null) : r.close;
+    if (prior == null) continue;
+    const usual = r.ret1 != null && r.z != null && r.z !== 0 ? Math.abs(Math.log(1 + r.ret1) / r.z) : null;
+    const m = sc.moverOf({ symbol: s, prior, first: p.first, price: p.price, at: p.at, usual, high52: r.day && r.day >= sessionDay ? null : r.high52 });
+    if (m) movers.push({ ...plain(s), ...m });
+  }
+  movers.sort((a, b) => Math.abs(b.mult ?? b.move * 50) - Math.abs(a.mult ?? a.move * 50) || (a.symbol < b.symbol ? -1 : 1));
+  const dropped = ch.dropped.map((s) => {
+    const r = plain(s);
+    const nowText = r.verdict == null ? (r.why ? `not read now: ${r.why}` : "not read now") : r.verdict === 1 || r.verdict === 2 ? "BUY again" : `NOT A BUY now${r.reason ? `: ${r.reason}` : ""}`;
+    return { ...r, now: r.day && r.day < last ? `no close for ${last} yet` : nowText };
+  });
+  return {
+    last, before,
+    added: ch.added.map(plain).sort((a, b) => (b.dollarVol ?? 0) - (a.dollarVol ?? 0)),
+    dropped: dropped.sort((a, b) => (b.dollarVol ?? 0) - (a.dollarVol ?? 0)),
+    session: { day: sessionDay, open, at: pts.map((p) => String(p.at)).sort().pop() ?? null, movers: movers.slice(0, 100), priced: bySym.size },
+    premarket: { day: pre?.day ?? null, at: pre?.at ?? null, rows: (pre?.rows ?? []).slice(0, 100).map((r) => ({ ...plain(r.symbol), gap: r.gap, price: r.price, multiple: r.multiple })) },
+    afterHours: { at: ah?.at ?? null, ref: ah?.p ?? null, rows: [...(ah?.rows ?? [])].sort((a, b) => Math.abs(b.mult ?? b.move * 50) - Math.abs(a.mult ?? a.move * 50)).slice(0, 100).map((r) => ({ ...plain(r.s), move: r.move, last: r.last, mult: r.mult, leg: r.leg })) },
+    health: await scanHealth(sql, now),
+  };
+}
+
+/** Every scan's timing and coverage for the last closed session, judged now (red: late or shrunk). */
+export async function scanHealth(sql: Sql, now: number = Date.now()): Promise<import("./screener-scan.ts").ScanHealth[]> {
+  const [{ lastClosedSession, sessionCloseMs, newYorkNow, isSession }, { judgeScan }] = await Promise.all([import("./nyse-calendar.ts"), import("./screener-scan.ts")]);
+  const last = lastClosedSession(now, 15);
+  const close = sessionCloseMs(last) ?? Date.parse(`${last}T21:00:00Z`);
+  const ny = newYorkNow(now);
+  const out: import("./screener-scan.ts").ScanHealth[] = [];
+  const part = async (work: () => Promise<void>) => {
+    try {
+      await work();
+    } catch {
+      /* a store that cannot be read is left out of the list, never shown as fine */
+    }
+  };
+  await part(async () => {
+    const [r] = await sql<{ day: string | null; n: number; of: number }>`
+      select max(day)::text as day, count(*) filter (where day = ${last}::date)::int as n, count(distinct symbol)::int as of from screen_days where day > ${last}::date - 10`;
+    out.push(judgeScan({ id: "main", name: "$1B+ nightly scan (every indicator)", day: r?.day ?? null, last, now, dueAt: close + 4 * 3600_000, lastRun: null, covered: Number(r?.n ?? 0), of: Number(r?.of ?? 0), minShare: 0.95 }));
+  });
+  await part(async () => {
+    const w = await kvGet<{ day?: string; total?: number; measured?: number; startedAt?: string; updatedAt?: string; pausedDay?: string; pausedWhy?: string }>(sql, "screen-wide");
+    out.push(judgeScan({ id: "wide", name: "Wider scan (listed stocks and ADRs)", day: w?.day ?? null, last, now, dueAt: close + 8 * 3600_000, lastRun: w?.updatedAt ?? null, tookMs: w?.startedAt && w?.updatedAt ? Date.parse(w.updatedAt) - Date.parse(w.startedAt) : null, covered: w?.measured ?? null, of: w?.total ?? null, minShare: 0.8, paused: w?.pausedDay === ny.day ? (w.pausedWhy ?? "Yahoo refused") : null }));
+  });
+  await part(async () => {
+    const u = await kvGet<{ updatedAt?: string; pausedDay?: string; pauseWhy?: string }>(sql, "universe-wide-state");
+    const [r] = await sql<{ n: number; of: number; day: string | null }>`
+      select count(*) filter (where price_day >= ${last}::date)::int as n, count(*)::int as of, max(price_day)::text as day from universe_names
+      where venue in ('listed', 'otc') and yahoo is not null and yahoo_tries < 3 and price is not null`;
+    out.push(judgeScan({ id: "universe", name: "Every-stock daily read (Yahoo, every US listing)", day: r?.day ?? null, last, now, dueAt: close + 15 * 3600_000, lastRun: u?.updatedAt ?? null, covered: Number(r?.n ?? 0), of: Number(r?.of ?? 0), minShare: now >= close + 15 * 3600_000 ? 0.9 : 0, paused: u?.pausedDay === ny.day ? (u.pauseWhy ?? "Yahoo refused") : null }));
+  });
+  await part(async () => {
+    const s = await kvGet<{ lapStartedAt?: string | null; lapDoneAt?: string | null; counts?: { day?: string; rows?: number; readAny?: number } | null; prevRows?: number | null }>(sql, "screener-every-state");
+    const stale = s?.lapDoneAt ? now - Date.parse(s.lapDoneAt) > 3 * 3600_000 : true;
+    const h = judgeScan({ id: "build", name: "Screener build (every row's figures and reading)", day: s?.counts?.day ?? null, last, now, dueAt: close + 16 * 3600_000, lastRun: s?.lapDoneAt ?? null, tookMs: s?.lapStartedAt && s?.lapDoneAt && Date.parse(s.lapDoneAt) >= Date.parse(s.lapStartedAt) ? Date.parse(s.lapDoneAt) - Date.parse(s.lapStartedAt) : null, covered: s?.counts?.rows ?? null, of: s?.prevRows ?? s?.counts?.rows ?? null, minShare: 0.97 });
+    out.push(stale && h.state === "ok" ? { ...h, state: "late", line: `${h.name}: LATE: no lap finished in the last 3 hours.${s?.lapDoneAt ? ` Last lap ${s.lapDoneAt.slice(0, 16).replace("T", " ")} UTC.` : ""}` } : h);
+  });
+  await part(async () => {
+    if (!isSession(ny.day)) return;
+    const p = await kvGet<{ day?: string; at?: string; asked?: number; traded?: number }>(sql, "premarket-scan");
+    const { easternToUtc } = await import("./outside/release-calendar.ts");
+    const due = easternToUtc(ny.day, 9, 15);
+    out.push(judgeScan({ id: "premarket", name: "Pre-market movers scan", day: p?.day ?? null, last: ny.day, now, dueAt: due, lastRun: p?.at ?? null, covered: p?.traded ?? null, of: p?.asked ?? null, minShare: 0 }));
+  });
+  await part(async () => {
+    const a = await kvGet<{ at?: string; p?: string; asked?: number; read?: number }>(sql, "after-hours-scan");
+    out.push(judgeScan({ id: "afterhours", name: "After-hours movers scan", day: a?.p ?? null, last, now, dueAt: close + 2 * 3600_000, lastRun: a?.at ?? null, covered: a?.read ?? null, of: a?.asked ?? null, minShare: 0 }));
+  });
+  await part(async () => {
+    const f = await kvGet<MsFillState>(sql, MS_FILL_KEY);
+    const done = await readDeepDone(sql);
+    out.push({ id: "history", name: "History backfill (two-year read, Marketstack's stored history)", state: "ok", lastRun: f?.lapDoneAt ?? f?.lapStartedAt ?? null, took: null, covered: null, of: null,
+      line: `History backfill: ${done.size.toLocaleString("en-US")} listings asked two years; Marketstack's stored history ${f ? `${f.packs.toLocaleString("en-US")} packs filled (${f.volumes.toLocaleString("en-US")} volumes, ${f.closes.toLocaleString("en-US")} older closes)${f.lapDoneAt && !f.after ? ", lap done" : ", lap running"}` : "not started"}.` });
+  });
+  return out;
+}

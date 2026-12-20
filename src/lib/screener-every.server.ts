@@ -189,6 +189,8 @@ export type EveryState = {
   cursor: string; lapStartedAt: string | null; lapDoneAt: string | null; counts: EveryCounts | null; note: string | null; everySessions: number | null;
   /** stage B: the newest completeness reconciliation, and the first one ever run (the "before"). */
   recon?: Recon | null; reconFirst?: Recon | null;
+  /** screener4 S4: the rows the lap before this one counted (Data status judges a shrinking build red). */
+  prevRows?: number | null;
 };
 const newState = (): EveryState => ({ cursor: "", lapStartedAt: null, lapDoneAt: null, counts: null, note: null, everySessions: null, recon: null, reconFirst: null });
 
@@ -591,7 +593,10 @@ export async function buildScreenerRows(sql: Sql, opts: { until: number; deps?: 
         reconNote = `; reconciliation not run: ${e instanceof Error ? e.message.slice(0, 80) : "unknown"}`;
       }
     }
+    s.prevRows = s.counts?.rows ?? null;
     s.counts = await everyCounts(sql, ctx.last, { mainScan: ctx.scan, now: now() });
+    // screener4 S4: the session's BUYs, kept a session each, for "New BUY today" and "BUY dropped today".
+    await (await import("./screener-scan.server.ts")).recordBuyDay(sql, ctx.last).catch(() => 0);
     const c = s.counts;
     tail = `; lap done: ${c.rows.toLocaleString("en-US")} US listings with a price (${c.today.toLocaleString("en-US")} closed ${ctx.last}, ${c.measuredToday.toLocaleString("en-US")} measured, ${c.readToday.toLocaleString("en-US")} with a BUY / NOT A BUY reading, ${c.buyToday} BUY of which ${c.thinBuyToday} thinly traded)${gone.length ? `; ${gone.length} rows without a close removed` : ""}`;
     tail += reconNote;
