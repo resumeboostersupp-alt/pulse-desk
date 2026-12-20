@@ -329,3 +329,60 @@ export function whereOf(q: EveryQuery, today: string, weekFrom: string): { sql: 
   }
   return { sql: where.length ? `where ${where.join(" and ")}` : "", params };
 }
+
+// ------------------------------------------------------------------ completeness (screener2 stage B)
+
+/**
+ * Owner 2026-12-20: "make sure the screener covers every single stock we have". Every store holding a US price is read
+ * at a lap's end; a symbol not in the Screener's rows is either added (with its store's close, day and source) or
+ * counted under one of these named reasons. Nothing else is possible: the reconciliation's own test fails otherwise.
+ */
+export type LeftOut = "foreign" | "not-a-stock" | "test" | "warrant-right-unit" | "dead" | "marketstack-hidden" | "no-close";
+export const LEFT_OUT_TEXT: Record<LeftOut, string> = {
+  foreign: "listed outside the US",
+  "not-a-stock": "not a stock (an index, future, currency or coin)",
+  test: "an exchange test symbol",
+  "warrant-right-unit": "a warrant, right or unit held only in a price store",
+  dead: "no close in the last 30 days (delisted, dead or not trading)",
+  "marketstack-hidden": "only a Marketstack close, not shown until its accuracy check passes",
+  "no-close": "only older daily history stored, no close to list",
+};
+export const DEAD_DAYS = 30;
+const TEST_SYMBOLS = new Set(["ZVZZT", "ZWZZT", "ZXZZT", "ZBZZT", "ZJZZT", "ZVV", "ZXIET", "ZAZZT", "ZCZZT", "NTEST", "ATEST", "CTEST", "PTEST", "MTEST", "QTEST", "ZZZ", "ZZK", "ZTST", "TESTA"]);
+
+/** A store's spelling in the site's own: upper case, a feed suffix ("@x") dropped, a class share's dot as a dash ("BRK.B" -> "BRK-B"). */
+export function normaliseSymbol(raw: string): string {
+  const s = String(raw ?? "").trim().toUpperCase().replace(/@.*$/, "");
+  return /^[A-Z0-9]+\.[A-Z]{1,2}$/.test(s) && !/^[0-9]/.test(s) ? s.replace(".", "-") : s;
+}
+
+/** Why a held symbol is deliberately not in the Screener, or null when it should be listed. */
+export function leftOutReason(symbol: string, a: { foreign?: boolean; newest: string | null; last: string; onlyMarketstack?: boolean; shown?: boolean; hasClose?: boolean }): LeftOut | null {
+  const s = symbol.toUpperCase();
+  if (/[\^=]/.test(s) || /-(USD|USDT|USDC|EUR|GBP|BTC|ETH)$/.test(s) || /^\$/.test(s)) return "not-a-stock";
+  if (a.foreign || /^[0-9]/.test(s) || /\.[A-Z0-9]{3,}$/.test(s) || /\.[A-Z]{1,2}$/.test(s)) return "foreign";
+  if (TEST_SYMBOLS.has(s)) return "test";
+  if (/[-.](WS|WT|W|WI|R|RT|RTS|U|UN|UNT)(-[A-Z])?$/.test(s)) return "warrant-right-unit";
+  if (a.newest && Date.parse(`${a.newest}T00:00:00Z`) < Date.parse(`${a.last}T00:00:00Z`) - DEAD_DAYS * 86_400_000) return "dead";
+  if (a.onlyMarketstack && !a.shown) return "marketstack-hidden";
+  if (a.hasClose === false) return "no-close";
+  return null;
+}
+
+/**
+ * The page's plain coverage line (stage B): how many rows carry every figure, and when the rest fill. `waiting` is the
+ * seed lane's list (US listings still to get their first year of closes) and `etaDays` its days at the daily ceiling;
+ * whatever is neither has too short a record or no free daily history, and shows its close and day move only.
+ */
+export function coverageLine(c: { rows: number; measuredToday: number; figures?: number; waiting?: number; etaDays?: number }): string {
+  const n = (x: number) => x.toLocaleString("en-US");
+  const fig = c.figures ?? c.measuredToday;
+  const rest = Math.max(0, c.rows - fig);
+  if (!rest) return `Figures for all ${n(c.rows)}.`;
+  const waiting = Math.min(rest, Math.max(0, c.waiting ?? 0));
+  const eta = Math.max(1, c.etaDays ?? 1);
+  const never = rest - waiting;
+  const fill = waiting ? `; ${n(waiting)} fill over the next ${eta === 1 ? "day" : `${eta} days`} (their first year of closes is being asked for)` : "";
+  const short = never ? `; ${n(never)} have under 3 months of closes on record or no free daily history, so they show their close and day move only` : "";
+  return `Figures for ${n(fig)} of ${n(c.rows)}${fill}${short}.`;
+}

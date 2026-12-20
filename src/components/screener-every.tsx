@@ -17,7 +17,12 @@ const SORTS: ReadonlyArray<[SortId, string]> = [["size", "Largest"], ["signal", 
 const price = (x: number | null) => (x == null ? DASH : x >= 1 ? `$${x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : `$${x.toPrecision(3)}`);
 const dollars = (x: number | null) => (x == null ? null : x >= 1e9 ? `$${(x / 1e9).toFixed(1)}B` : x >= 1e6 ? `$${(x / 1e6).toFixed(1)}M` : x >= 1e3 ? `$${(x / 1e3).toFixed(0)}k` : `$${x.toFixed(0)}`);
 const capText = (cap: number | null) => (cap == null ? null : cap >= 1000 ? `$${(cap / 1000).toFixed(cap >= 10_000 ? 0 : 1)}B` : `$${cap.toFixed(0)}M`);
-const SOURCE_WORDS: Record<string, string> = { scan: "nightly scan", "yahoo-scan": "nightly scan", "yahoo-wide": "Yahoo daily read", marketstack: "Marketstack" };
+const SOURCE_WORDS: Record<string, string> = {
+  scan: "nightly scan", "yahoo-scan": "nightly scan", "yahoo-wide": "Yahoo daily read", marketstack: "Marketstack",
+  // stage B: rows the completeness check added from another store, named by that store.
+  "store:universe": "every-stock store", "store:scan": "nightly scan", "store:closesDaily": "daily closes", "store:dayQuotes": "nightly scan",
+  "store:wideScan": "wider scan", "store:marketstackEod": "Marketstack", "store:marketstackHistory": "Marketstack history", "store:marketstackTickers": "Marketstack", "store:pricePoints": "board price",
+};
 
 type Filters = Pick<EveryQuery, "band" | "exchange" | "kind" | "fresh" | "reading" | "liquidity" | "sort"> & { minPrice: string; maxPrice: string };
 const START: Filters = { band: "", exchange: "", kind: "", fresh: "today", reading: "", liquidity: "", sort: "size", minPrice: "", maxPrice: "" };

@@ -14,6 +14,7 @@ import { AccuracyCheckLine } from "@/components/accuracy-check-line";
 import { TabOpensLine } from "@/components/tab-opens-line";
 import { ClientErrorsLine } from "@/components/client-errors-line";
 import { ModelHealthBlock } from "@/components/model-health";
+import { loadEveryCounts } from "@/lib/screener-every.functions";
 
 const STATE_STYLE: Record<string, string> = {
   fresh: "border-up/50 text-up",
@@ -185,6 +186,8 @@ export function DataStatusBlock() {
 
       <ModelHealthBlock />
 
+      <ScreenerCoverageLine />
+
       {view && <CollectionLine lanes={view.lanes} />}
 
       <LiveCheckLine />
@@ -323,5 +326,30 @@ export function DataStatusBlock() {
         </Fold>
       )}
     </section>
+  );
+}
+
+/**
+ * screener2 stage B (owner 2026-12-20: "make sure the screener covers every single stock we have"): every store holding
+ * a US price against the Screener's rows, with what was left out and why. One kv read.
+ */
+function ScreenerCoverageLine() {
+  const fetchCounts = useServerFn(loadEveryCounts);
+  const [got, setGot] = useState<Awaited<ReturnType<typeof loadEveryCounts>> | null | undefined>(undefined);
+  useEffect(() => {
+    let on = true;
+    fetchCounts().then((v) => on && setGot(v)).catch(() => on && setGot(null));
+    return () => {
+      on = false;
+    };
+  }, [fetchCounts]);
+  return (
+    <div className="rounded-xl border border-border bg-surface px-4 py-3" data-screener-coverage>
+      <h2 className="text-sm font-medium">Screener coverage: every US stock the site holds a price for</h2>
+      <p className="mt-0.5 text-xs text-muted">
+        {got === undefined ? "Reading the store…" : got?.recon ?? "Not checked yet: the check runs at the end of the Screener's next full pass, at most every six hours."}
+      </p>
+      {got?.reconBefore && <p className="mt-0.5 text-xs text-muted">The first check: {got.reconBefore}</p>}
+    </div>
   );
 }

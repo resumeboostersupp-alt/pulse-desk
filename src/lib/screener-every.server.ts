@@ -15,8 +15,8 @@ import type { Sql } from "./db.ts";
 import { lastClosedSession, previousSession, sessionsBetween } from "./nyse-calendar.ts";
 import type { DayBar, Reading, VerdictCode } from "./signals/asset-signal.ts";
 import {
-  LONG_RANGE, ORDER_SQL, SHORT_RANGE, addDay, bandOf, cleanEveryQuery, dollarVolume, exchangeOf, kindOf, liquidityOf, measurePack, mergePack, parseSparkSeries, shownRank, whereOf, whyText,
-  type Band, type EveryQuery, type ExchangeId, type Kind, type Liquidity, type Pack,
+  LEFT_OUT_TEXT, LONG_RANGE, ORDER_SQL, SHORT_RANGE, addDay, bandOf, cleanEveryQuery, dollarVolume, exchangeOf, kindOf, leftOutReason, liquidityOf, measurePack, mergePack, normaliseSymbol, parseSparkSeries, shownRank, whereOf, whyText,
+  type Band, type EveryQuery, type ExchangeId, type Kind, type LeftOut, type Liquidity, type Pack,
 } from "./screener-every.ts";
 
 export const STATE_KEY = "screener-every-state";
@@ -84,7 +84,7 @@ export const wantsLong = (p: StoredPack | undefined): boolean => !p || p.reseed 
  * The closes of one Yahoo answer into the packs of the US listings in the batch. `long`: the request asked LONG_RANGE.
  * Never throws: a pack that cannot be written is left as it was (the price read itself is not held back).
  */
-export async function storeSparkPacks(sql: Sql, batch: ReadonlyArray<{ symbol: string; yahoo: string }>, json: unknown, have: Map<string, StoredPack>, long: boolean, target: string): Promise<number> {
+export async function storeSparkPacks(sql: Sql, batch: ReadonlyArray<{ symbol: string; yahoo: string }>, json: unknown, have: Map<string, StoredPack>, long: boolean, target: string, written?: Set<string>): Promise<number> {
   try {
     const got = parseSparkSeries(json);
     const out: Array<{ symbol: string; pack: Pack; longRead: string | null; reseed: boolean }> = [];
@@ -104,7 +104,9 @@ export async function storeSparkPacks(sql: Sql, batch: ReadonlyArray<{ symbol: s
       const m = mergePack(old?.pack ?? null, { d, c, vol: s.volDay && s.volDay <= target ? s.vol : null, volDay: s.volDay && s.volDay <= target ? s.volDay : null }, { long });
       out.push({ symbol: b.symbol, pack: m.pack, longRead: long ? target : (old?.longRead ?? null), reseed: m.reseed });
     }
-    return await writePacks(sql, out);
+    const n = await writePacks(sql, out);
+    if (written) for (const r of out) if (r.pack.d.length && (!long || r.longRead)) written.add(r.symbol);
+    return n;
   } catch {
     return 0;
   }
@@ -160,9 +162,19 @@ export type EveryCounts = {
   byExchange: Record<string, number>;
   byKind: Record<string, number>;
   bySource: Record<string, number>;
+  /** stage B: rows with every figure on any close (z or the 5-session move), and with a BUY / NOT A BUY reading. */
+  figures?: number;
+  readAny?: number;
+  /** US listings still waiting for their first year of closes from the seed lane, and the days that takes. */
+  waiting?: number;
+  etaDays?: number;
 };
-export type EveryState = { cursor: string; lapStartedAt: string | null; lapDoneAt: string | null; counts: EveryCounts | null; note: string | null; everySessions: number | null };
-const newState = (): EveryState => ({ cursor: "", lapStartedAt: null, lapDoneAt: null, counts: null, note: null, everySessions: null });
+export type EveryState = {
+  cursor: string; lapStartedAt: string | null; lapDoneAt: string | null; counts: EveryCounts | null; note: string | null; everySessions: number | null;
+  /** stage B: the newest completeness reconciliation, and the first one ever run (the "before"). */
+  recon?: Recon | null; reconFirst?: Recon | null;
+};
+const newState = (): EveryState => ({ cursor: "", lapStartedAt: null, lapDoneAt: null, counts: null, note: null, everySessions: null, recon: null, reconFirst: null });
 
 type UniRow = { symbol: string; name: string; mic: string; venue: "listed" | "otc"; price: number | null; prev_close: number | null; price_day: string | null; price_source: string | null };
 export type BuildDeps = { now?: () => number; markets?: ReadonlyArray<{ s: string; n: string; cap: number }>; small?: ReadonlyArray<{ s: string; n: string; cap: number }>; directory?: ReadonlyArray<readonly [string, string, string, string, 0 | 1]>; gate?: { shown: boolean; every: number | null } };
@@ -324,8 +336,17 @@ export async function readEveryState(sql: Sql): Promise<EveryState> {
 }
 
 /** The header's counts, from screener_rows (once a lap; 25,000-odd small rows). */
-export async function everyCounts(sql: Sql, last: string): Promise<EveryCounts> {
+export async function everyCounts(sql: Sql, last: string, deps: { mainScan?: ReadonlySet<string> } = {}): Promise<EveryCounts> {
   const week = weekFrom(last);
+  const backlog = async (): Promise<{ waiting?: number; etaDays?: number }> => {
+    try {
+      const u = await import("./universe-wide.server.ts");
+      const b = await u.seedBacklog(sql, deps);
+      return { waiting: b.waiting, etaDays: u.seedDays(b.waiting, b.dailyAsk) };
+    } catch {
+      return {};
+    }
+  };
   const [c] = await sql<Record<string, number>>`
     select count(*)::int as rows,
       count(*) filter (where day >= ${last}::date)::int as today,
@@ -334,7 +355,9 @@ export async function everyCounts(sql: Sql, last: string): Promise<EveryCounts> 
       count(*) filter (where day >= ${last}::date and (z is not null or ret5 is not null))::int as measured,
       count(*) filter (where day >= ${last}::date and verdict is not null)::int as read,
       count(*) filter (where day >= ${last}::date and verdict in (1, 2))::int as buy,
-      count(*) filter (where day >= ${last}::date and verdict in (1, 2) and liquidity in ('thin', 'very-thin'))::int as thin_buy
+      count(*) filter (where day >= ${last}::date and verdict in (1, 2) and liquidity in ('thin', 'very-thin'))::int as thin_buy,
+      count(*) filter (where z is not null or ret5 is not null)::int as figures,
+      count(*) filter (where verdict is not null)::int as read_any
     from screener_rows`;
   const group = async (col: "exchange" | "kind" | "source") =>
     Object.fromEntries((await sql.query<{ k: string; n: number }>(`select coalesce(${col}, '') as k, count(*)::int as n from screener_rows group by 1`, [])).map((r) => [r.k, Number(r.n)]));
@@ -342,6 +365,7 @@ export async function everyCounts(sql: Sql, last: string): Promise<EveryCounts> 
     day: last, rows: Number(c?.rows ?? 0), today: Number(c?.today ?? 0), week: Number(c?.week ?? 0), older: Number(c?.older ?? 0),
     measuredToday: Number(c?.measured ?? 0), readToday: Number(c?.read ?? 0), buyToday: Number(c?.buy ?? 0), thinBuyToday: Number(c?.thin_buy ?? 0),
     byExchange: await group("exchange"), byKind: await group("kind"), bySource: await group("source"),
+    figures: Number(c?.figures ?? 0), readAny: Number(c?.read_any ?? 0), ...(await backlog()),
   };
 }
 
@@ -398,17 +422,241 @@ export async function buildScreenerRows(sql: Sql, opts: { until: number; deps?: 
   let tail = "";
   if (lap) {
     const gone = await sql<{ symbol: string }>`
-      delete from screener_rows s where not exists (select 1 from universe_names u where u.symbol = s.symbol and u.price is not null and u.venue in ('listed', 'otc')) returning s.symbol`;
+      delete from screener_rows s where coalesce(s.source, '') not like 'store:%'
+        and not exists (select 1 from universe_names u where u.symbol = s.symbol and u.price is not null and u.venue in ('listed', 'otc')) returning s.symbol`;
     s.cursor = "";
     s.lapDoneAt = new Date(now()).toISOString();
-    s.counts = await everyCounts(sql, ctx.last);
+    // stage B: every store's US symbols against the rows, at most every RECON_EVERY_MS and with time left in the call.
+    let reconNote = "";
+    const reconDue = !s.recon || s.recon.last !== ctx.last || now() - Date.parse(s.recon.at) >= RECON_EVERY_MS;
+    if (reconDue && opts.until - now() > 30_000) {
+      try {
+        s.recon = await reconcileStores(sql, ctx, now());
+        s.reconFirst ??= s.recon;
+        reconNote = `; ${reconText(s.recon)}`;
+      } catch (e) {
+        reconNote = `; reconciliation not run: ${e instanceof Error ? e.message.slice(0, 80) : "unknown"}`;
+      }
+    }
+    s.counts = await everyCounts(sql, ctx.last, { mainScan: ctx.scan });
     const c = s.counts;
     tail = `; lap done: ${c.rows.toLocaleString("en-US")} US listings with a price (${c.today.toLocaleString("en-US")} closed ${ctx.last}, ${c.measuredToday.toLocaleString("en-US")} measured, ${c.readToday.toLocaleString("en-US")} with a BUY / NOT A BUY reading, ${c.buyToday} BUY of which ${c.thinBuyToday} thinly traded)${gone.length ? `; ${gone.length} rows without a close removed` : ""}`;
+    tail += reconNote;
     tail += await writeForward(sql, ctx.last, now()).catch((e) => `; forward record not written: ${e instanceof Error ? e.message.slice(0, 80) : "unknown"}`);
   }
   s.note = null;
   await kvPut(sql, STATE_KEY, s);
   return `screener every stock: ${seen.toLocaleString("en-US")} listings read, ${written.toLocaleString("en-US")} rows changed${packsAdded ? `, ${packsAdded.toLocaleString("en-US")} packs took the nightly scans' close and volume` : ""}${tail}`;
+}
+
+// ------------------------------------------------------------------ completeness (screener2 stage B)
+
+/** The stores the reconciliation reads, in the order a symbol's source is credited (the first holding its newest close). */
+export const RECON_STORES = ["universe", "scan", "closesDaily", "dayQuotes", "wideScan", "marketstackEod", "marketstackHistory", "marketstackTickers", "pricePoints"] as const;
+export type ReconStore = (typeof RECON_STORES)[number];
+export const RECON_STORE_NAME: Record<ReconStore, string> = {
+  universe: "every-stock store (universe_names)", scan: "nightly scan (screen_days)", closesDaily: "daily closes (closes_daily)", dayQuotes: "the scans' session closes (day-quotes)",
+  wideScan: "wider scan (screen-wide)", marketstackEod: "Marketstack closes (marketstack_eod)", marketstackHistory: "Marketstack history packs (marketstack_bars)",
+  marketstackTickers: "Marketstack directory with a stored close", pricePoints: "board prices (price_points)",
+};
+const MS_STORES: ReadonlySet<ReconStore> = new Set(["marketstackEod", "marketstackHistory", "marketstackTickers"]);
+/** At most this often (the stores are read whole). */
+export const RECON_EVERY_MS = 6 * 3600_000;
+
+export type Recon = {
+  at: string;
+  last: string;
+  /** Distinct US symbols the stores hold a price for (class shares normalised), not counting those left out. */
+  held: number;
+  /** Of them, in screener_rows before this reconciliation added any. */
+  coveredBefore: number;
+  /** Added by this reconciliation (rows with source "store:<id>"). */
+  added: number;
+  /** In screener_rows after it. */
+  covered: number;
+  /** Neither in the rows nor under a reason: must be 0 (the reconciliation's test). */
+  unexplained: number;
+  leftOut: Partial<Record<LeftOut, number>>;
+  leftOutExamples: Partial<Record<LeftOut, string[]>>;
+  byStore: Partial<Record<ReconStore, { symbols: number; missingBefore: number; added: number; leftOut: number; examples: string[]; error?: string }>>;
+};
+
+type Held = { raw: string; day: string | null; close: number | null; store: ReconStore; /** A Marketstack close (its display gate applies). */ ms: boolean };
+
+/** Every store's US symbols with their newest close: one read each, a failed store noted and skipped. */
+async function readStores(sql: Sql, last: string): Promise<{ by: Map<ReconStore, Map<string, Held>>; errors: Partial<Record<ReconStore, string>>; foreign: Set<string>; uni: Map<string, { venue: string; name: string; mic: string; price: number | null; prev: number | null }>; msUs: Map<string, { us: boolean; name: string; mic: string }> }> {
+  const by = new Map<ReconStore, Map<string, Held>>();
+  const errors: Partial<Record<ReconStore, string>> = {};
+  const foreign = new Set<string>();
+  const uni = new Map<string, { venue: string; name: string; mic: string; price: number | null; prev: number | null }>();
+  const msUs = new Map<string, { us: boolean; name: string; mic: string }>();
+  const from = new Date(Date.parse(`${last}T00:00:00Z`) - 400 * 86_400_000).toISOString().slice(0, 10);
+  const put = (store: ReconStore, raw: string, day: unknown, close: unknown, ms = MS_STORES.has(store)) => {
+    if (!raw) return;
+    let m = by.get(store);
+    if (!m) by.set(store, (m = new Map()));
+    m.set(raw, { raw, day: dayText(day), close: num(close), store, ms });
+  };
+  const read = async (store: ReconStore, work: () => Promise<void>) => {
+    try {
+      await work();
+    } catch (e) {
+      errors[store] = e instanceof Error ? e.message.slice(0, 120) : "unknown";
+    }
+  };
+  await read("universe", async () => {
+    const rows = await sql<{ symbol: string; venue: string; name: string; mic: string; price: number | null; prev_close: number | null; price_day: string | null; price_source: string | null }>`
+      select symbol, venue, name, mic, price, prev_close, price_day::text as price_day, price_source from universe_names`;
+    for (const r of rows) {
+      uni.set(String(r.symbol), { venue: String(r.venue), name: String(r.name ?? ""), mic: String(r.mic ?? ""), price: num(r.price), prev: num(r.prev_close) });
+      if (r.venue === "foreign") foreign.add(String(r.symbol));
+      if (r.price != null) put("universe", String(r.symbol), r.price_day, r.price, r.price_source === "marketstack");
+    }
+  });
+  await read("marketstackTickers", async () => {
+    const rows = await sql<{ symbol: string; us: boolean; name: string; mic: string }>`select symbol, bool_or(us) as us, max(name) as name, max(mic) as mic from marketstack_tickers group by symbol`;
+    for (const r of rows) msUs.set(String(r.symbol), { us: Boolean(r.us), name: String(r.name ?? ""), mic: String(r.mic ?? "") });
+  });
+  await read("scan", async () => {
+    for (const r of await sql<{ symbol: string; day: string; close: number }>`select distinct on (symbol) symbol, day::text as day, close from screen_days where day > ${from}::date order by symbol, day desc`) put("scan", String(r.symbol), r.day, r.close);
+  });
+  await read("closesDaily", async () => {
+    for (const r of await sql<{ symbol: string; day: string; close: number }>`select distinct on (symbol) symbol, day::text as day, close from closes_daily where day > ${from}::date order by symbol, day desc`) put("closesDaily", String(r.symbol), r.day, r.close);
+  });
+  await read("dayQuotes", async () => {
+    const q = await kvGet<{ day?: string; rows?: Record<string, [number, number | null, number | null]> }>(sql, "day-quotes");
+    if (q?.day && q.rows) for (const [s, v] of Object.entries(q.rows)) if (Array.isArray(v) && v[0] > 0) put("dayQuotes", s, q.day, v[0]);
+  });
+  await read("wideScan", async () => {
+    const w = await kvGet<{ day?: string; flagged?: Array<{ symbol: string; close: number }> }>(sql, "screen-wide");
+    if (w?.day && Array.isArray(w.flagged)) for (const f of w.flagged) if (f?.symbol && f.close > 0) put("wideScan", String(f.symbol), w.day, f.close);
+  });
+  await read("marketstackEod", async () => {
+    for (const r of await sql<{ symbol: string; day: string; close: number }>`select distinct on (symbol) symbol, day::text as day, close from marketstack_eod where day > ${from}::date order by symbol, day desc`) put("marketstackEod", String(r.symbol), r.day, r.close);
+  });
+  await read("marketstackHistory", async () => {
+    const eod = by.get("marketstackEod");
+    for (const r of await sql<{ symbol: string; day: string }>`select symbol, last_day::text as day from marketstack_bars`) {
+      const e = eod?.get(String(r.symbol));
+      put("marketstackHistory", String(r.symbol), e && e.day && e.day >= String(r.day) ? e.day : r.day, e && e.day && e.day >= String(r.day) ? e.close : null);
+    }
+  });
+  // The directory "with a stored close": its listings that one of Marketstack's two stores holds.
+  for (const [s, t] of msUs) {
+    const h = by.get("marketstackEod")?.get(s) ?? by.get("marketstackHistory")?.get(s);
+    if (h && t) put("marketstackTickers", s, h.day, h.close);
+  }
+  await read("pricePoints", async () => {
+    for (const r of await sql<{ symbol: string; at: string; price: number }>`
+      select distinct on (symbol) symbol, at::text as at, price from price_points where at > now() - interval '3 days' and kind in ('equity', 'fund') order by symbol, at desc`) put("pricePoints", String(r.symbol), String(r.at).slice(0, 10), r.price);
+  });
+  return { by, errors, foreign, uni, msUs };
+}
+
+const OTC_MICS = new Set(["OTCM", "PINX", "OOTC", "EXPM", "OTCQ", "OTCB", "PSGM", "XOTC"]);
+
+/**
+ * Every store's US symbols against screener_rows: the missing are added (their store's close, day and source
+ * "store:<id>"), the rest counted under a named reason. Rows it added earlier and no longer finds missing are removed.
+ */
+export async function reconcileStores(sql: Sql, ctx: Ctx, now: number): Promise<Recon> {
+  const { by, errors, foreign, uni, msUs } = await readStores(sql, ctx.last);
+  const inRows = new Set((await sql<{ symbol: string }>`select symbol from screener_rows where coalesce(source, '') not like 'store:%'`).map((r) => String(r.symbol)));
+  const byStore: Recon["byStore"] = {};
+  const leftOut: Partial<Record<LeftOut, number>> = {};
+  const leftOutExamples: Partial<Record<LeftOut, string[]>> = {};
+  // Per symbol (normalised): its newest close across the stores and which stores hold it.
+  const all = new Map<string, { best: Held; stores: Set<ReconStore>; foreign: boolean; raw: string; onlyMs: boolean }>();
+  for (const store of RECON_STORES) {
+    const m = by.get(store);
+    const st = { symbols: 0, missingBefore: 0, added: 0, leftOut: 0, examples: [] as string[], ...(errors[store] ? { error: errors[store] } : {}) };
+    byStore[store] = st;
+    if (!m) continue;
+    for (const h of m.values()) {
+      const u = uni.get(h.raw);
+      const msT = MS_STORES.has(store) ? msUs.get(h.raw) : undefined;
+      const isForeign = (u?.venue === "foreign") || foreign.has(h.raw) || (msT != null && !msT.us);
+      const sym = isForeign ? h.raw : normaliseSymbol(h.raw);
+      const cur = all.get(sym);
+      if (!cur) all.set(sym, { best: h, stores: new Set([store]), foreign: isForeign, raw: h.raw, onlyMs: h.ms });
+      else {
+        cur.stores.add(store);
+        cur.onlyMs &&= h.ms;
+        cur.foreign ||= isForeign;
+        // The newest close; while Marketstack's closes are not shown, any other store's close before one of them.
+        const better = !ctx.gate.shown && h.ms !== cur.best.ms ? !h.ms : (h.day ?? "") > (cur.best.day ?? "") && h.close != null;
+        if (better) cur.best = h;
+      }
+    }
+  }
+  const missing: Array<{ sym: string; best: Held; venue: "listed" | "otc"; name: string; mic: string; prev: number | null }> = [];
+  let held = 0;
+  let coveredBefore = 0;
+  for (const [sym, a] of all) {
+    for (const store of a.stores) byStore[store]!.symbols++;
+    if (inRows.has(sym)) {
+      held++;
+      coveredBefore++;
+      continue;
+    }
+    const why = leftOutReason(sym, { foreign: a.foreign, newest: a.best.day, last: ctx.last, onlyMarketstack: a.onlyMs, shown: ctx.gate.shown, hasClose: a.best.close != null });
+    if (why) {
+      leftOut[why] = (leftOut[why] ?? 0) + 1;
+      const ex = (leftOutExamples[why] ??= []);
+      if (ex.length < 8) ex.push(sym);
+      for (const store of a.stores) byStore[store]!.leftOut++;
+      continue;
+    }
+    held++;
+    for (const store of a.stores) {
+      const st = byStore[store]!;
+      st.missingBefore++;
+      if (st.examples.length < 8) st.examples.push(sym);
+    }
+    const u = uni.get(sym) ?? uni.get(a.raw);
+    const t = msUs.get(sym.replace(/-/g, ".")) ?? msUs.get(a.raw);
+    const mic = u?.mic || t?.mic || "";
+    const venue: "listed" | "otc" = u?.venue === "otc" || (!u && !ctx.dir.has(sym) && OTC_MICS.has(mic.toUpperCase())) ? "otc" : "listed";
+    missing.push({ sym, best: a.best, venue, name: u?.name || t?.name || ctx.dir.get(sym)?.name || sym, mic, prev: a.best.store === "universe" ? (u?.prev ?? null) : null });
+  }
+  // The missing as rows: their packs when the every-stock store has one, else the store's close and its day.
+  const packs = await readPacks(sql, missing.map((m) => m.sym)).catch(() => new Map<string, StoredPack>());
+  const rows: BuiltRow[] = [];
+  for (const m of missing) {
+    const r = rowOf(
+      { symbol: m.sym, name: m.name, mic: m.mic, venue: m.venue, price: m.best.close, prev_close: m.prev, price_day: m.best.day, price_source: `store:${m.best.store}` },
+      ctx, packs.get(m.sym)?.pack ?? null, null, null,
+    );
+    if (r) {
+      rows.push({ ...r, source: `store:${m.best.store}`, why: r.why ?? `Held only in the ${RECON_STORE_NAME[m.best.store]}; listed with that store's close.` });
+      for (const store of all.get(m.sym)!.stores) byStore[store]!.added++;
+    }
+  }
+  await writeRows(sql, rows);
+  const keep = rows.map((r) => r.symbol);
+  await sql`delete from screener_rows where source like 'store:%' and symbol <> all(${keep}::text[])`;
+  const nowRows = new Set((await sql<{ symbol: string }>`select symbol from screener_rows`).map((r) => String(r.symbol)));
+  let covered = 0;
+  for (const sym of all.keys()) if (nowRows.has(sym)) covered++;
+  const unexplainedList = missing.filter((m) => !nowRows.has(m.sym)).map((m) => m.sym);
+  if (unexplainedList.length) {
+    // A row the build could not make (no close a page may show): counted, by name, never silently dropped.
+    leftOutExamples["no-close"] = [...(leftOutExamples["no-close"] ?? []), ...unexplainedList.slice(0, 8)].slice(0, 8);
+  }
+  return {
+    at: new Date(now).toISOString(), last: ctx.last, held, coveredBefore, added: rows.length, covered, unexplained: unexplainedList.length,
+    leftOut, leftOutExamples, byStore,
+  };
+}
+
+/** One plain line: "Screener covers N of N US symbols we hold a price for; K left out: reasons". */
+export function reconText(r: Recon | null | undefined): string | null {
+  if (!r) return null;
+  const n = (x: number) => x.toLocaleString("en-US");
+  const out = Object.entries(r.leftOut).filter(([, v]) => (v ?? 0) > 0).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0));
+  const k = out.reduce((s, [, v]) => s + (v ?? 0), 0);
+  const reasons = out.map(([why, v]) => `${n(v ?? 0)} ${LEFT_OUT_TEXT[why as LeftOut]}`).join("; ");
+  return `Screener covers ${n(r.covered)} of ${n(r.held)} US symbols we hold a price for${r.added ? ` (${n(r.coveredBefore)} before this check; ${n(r.added)} added from the other stores)` : ""}${r.unexplained ? `; ${n(r.unexplained)} could not be listed` : ""}; ${n(k)} left out${reasons ? `: ${reasons}` : ""}. Checked ${r.at.slice(0, 16).replace("T", " ")} UTC.`;
 }
 
 // ------------------------------------------------------------------ the forward record (register 2026-12-20-screener2-wide-indicator-forward)

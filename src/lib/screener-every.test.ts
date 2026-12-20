@@ -137,11 +137,12 @@ test("built rows: a scan stock reads the scan's row and the Signal card's verdic
   const spy = series(300, "2026-12-18", (i) => 400 + i * 0.05);
   await sql`insert into closes_daily (symbol, day, close, source) select 'SPY', d::date, c, 'test' from unnest(${spy.d}::text[], ${spy.c}::float8[]) as x(d, c)`;
   await writePacks(sql, [{ symbol: "MIDL", pack: { ...s, v: s.d.map(() => 10_000) }, longRead: "2026-12-18", reseed: false }]);
-  const deps = { now: () => NOW, markets: [{ s: "BIG", n: "Big Co", cap: 50_000 }], small: [{ s: "MIDL", n: "Middle Inc", cap: 800 }], directory: [["BIG", "Big Co", "N", "s", 0], ["MIDL", "Middle Inc", "Q", "s", 0]] as Array<readonly [string, string, string, string, 0 | 1]>, gate: { shown: true, every: 56 } };
+  const deps = { now: () => NOW, markets: [{ s: "BIG", n: "Big Co", cap: 50_000 }], small: [{ s: "MIDL", n: "Middle Inc", cap: 800 }], directory: [["BIG", "Big Co", "N", "s", 0], ["MIDL", "Middle Inc", "Q", "s", 0], ["SPY", "SPDR S&P 500 ETF Trust", "P", "f", 1]] as Array<readonly [string, string, string, string, 0 | 1]>, gate: { shown: true, every: 56 } };
   const note = await buildScreenerRows(sql, { until: NOW + 100_000, deps });
-  assert.match(note, /lap done: 3 US listings with a price \(2 closed 2026-12-18/);
+  assert.match(note, /lap done: 4 US listings with a price \(3 closed 2026-12-18/);
+  assert.match(note, /Screener covers 4 of 4 US symbols we hold a price for \(3 before this check; 1 added from the other stores\); 1 left out: 1 listed outside the US/);
   const rows = await sql<Record<string, unknown>>`select symbol, exchange, band, source, day::text as day, verdict, ret1, z, liquidity, why from screener_rows order by symbol`;
-  assert.deepEqual(rows.map((r) => r.symbol), ["BIG", "HEMP", "MIDL"], "the foreign listing and the one with no close are not in it");
+  assert.deepEqual(rows.map((r) => r.symbol), ["BIG", "HEMP", "MIDL", "SPY"], "the foreign listing and the one with no close are not in it; SPY, held only in closes_daily, is added");
   const by = Object.fromEntries(rows.map((r) => [r.symbol, r]));
   assert.equal(by.BIG.source, "scan");
   assert.equal(by.BIG.verdict, 1);
@@ -158,7 +159,7 @@ test("built rows: a scan stock reads the scan's row and the Signal card's verdic
   // The page: today's by default (the rotated OTC name is under "older"), largest first.
   const page = await everyStockPage(sql, {}, NOW);
   assert.deepEqual(page.rows.map((r) => r.symbol), ["BIG", "MIDL"]);
-  assert.equal(page.counts?.rows, 3);
+  assert.equal(page.counts?.rows, 4);
   const older = await everyStockPage(sql, { fresh: "older", exchange: "otc" }, NOW);
   assert.deepEqual(older.rows.map((r) => [r.symbol, r.behind]), [["HEMP", 41]]);
   const buys = await everyStockPage(sql, { reading: "buy", fresh: "any" }, NOW);
@@ -238,4 +239,159 @@ test("the census reads every store once and fails part by part, never as a whole
   assert.equal(c.last, "2026-12-18");
   for (const k of ["scan", "closesDaily", "marketstackEod", "marketstackHistory", "universe", "universeBars", "behind", "byDay"]) assert.ok(c[k] != null && !(c[k] as { error?: string }).error, `${k}: ${JSON.stringify(c[k])}`);
   assert.deepEqual((c.behind as Array<Record<string, unknown>>)[0], { venue: "otc", asked_after_close_older_bar: 1, within_3h: 1, previous_session: 1 });
+});
+
+// ------------------------------------------------------------------ stage B
+
+test("stage B: store spellings are normalised and every left-out symbol has a named reason", async () => {
+  const { normaliseSymbol, leftOutReason } = await import("./screener-every.ts");
+  assert.equal(normaliseSymbol("brk.b"), "BRK-B");
+  assert.equal(normaliseSymbol("AAPL@iex"), "AAPL");
+  assert.equal(normaliseSymbol("SHEL.XLON"), "SHEL.XLON");
+  assert.equal(normaliseSymbol("7203.T"), "7203.T");
+  const last = "2026-12-18";
+  const r = (s: string, a: Partial<Parameters<typeof leftOutReason>[1]> = {}) => leftOutReason(s, { newest: last, last, shown: true, ...a });
+  assert.equal(r("^VIX"), "not-a-stock");
+  assert.equal(r("GC=F"), "not-a-stock");
+  assert.equal(r("BTC-USD"), "not-a-stock");
+  assert.equal(r("SHEL.XLON"), "foreign");
+  assert.equal(r("7203.T"), "foreign");
+  assert.equal(r("SHEL", { foreign: true }), "foreign");
+  assert.equal(r("ZVZZT"), "test");
+  assert.equal(r("ACME-WS"), "warrant-right-unit");
+  assert.equal(r("OLD", { newest: "2026-11-01" }), "dead");
+  assert.equal(r("MSO", { onlyMarketstack: true, shown: false }), "marketstack-hidden");
+  assert.equal(r("MSO", { onlyMarketstack: true, shown: true }), null);
+  assert.equal(r("HIST", { hasClose: false }), "no-close");
+  assert.equal(r("BRK-B"), null);
+});
+
+test("stage B: catch-up rounds are due 5 and 14 hours after the close; the seed lane's days to full coverage", async () => {
+  const { catchupRoundsDue, seedDays } = await import("./universe-wide.server.ts");
+  assert.equal(catchupRoundsDue("2026-12-18", Date.parse("2026-12-18T23:00:00Z")), 0);
+  assert.equal(catchupRoundsDue("2026-12-18", Date.parse("2026-12-19T02:30:00Z")), 1);
+  assert.equal(catchupRoundsDue("2026-12-18", Date.parse("2026-12-19T12:00:00Z")), 2);
+  assert.equal(seedDays(0, 31_000), 0);
+  // 31,000 asked a session is 1,550 requests; two catch-up rounds of up to half each leave 900, 18,000 listings a day.
+  assert.equal(seedDays(17_000, 31_000), 1);
+  assert.equal(seedDays(40_000, 31_000), 3);
+});
+
+function sparkFetch(end: () => string, opts: { omit?: Set<string>; log?: string[] } = {}) {
+  return async (url: string) => {
+    const u = new URL(url);
+    const range = u.searchParams.get("range") ?? "";
+    const asked = (u.searchParams.get("symbols") ?? "").split(",");
+    opts.log?.push(`${range}:${asked.join(",")}`);
+    const symbols = asked.filter((s) => !opts.omit?.has(s));
+    const days = range === "1y" ? series(250, end(), (i) => 5 + i / 100) : series(5, end(), (i) => 7.45 + i / 100);
+    const body = { spark: { result: symbols.map((s) => ({ symbol: s, response: [{ timestamp: days.d.map(t), indicators: { quote: [{ close: days.c }] } }] })) } };
+    return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+  };
+}
+
+test("stage B catch-up: a listing whose bar was not posted when it was asked is asked once more after the close + 5 h, and is then priced at that close", async () => {
+  const sql = await migratedDb();
+  const { runUniverse, readUniverseState } = await import("./universe-wide.server.ts");
+  await sql`insert into universe_names (symbol, ms_symbol, name, mic, venue, yahoo, price, prev_close, price_day, price_source) values
+    ('OTCA', 'OTCA', 'Otc A', 'PINX', 'otc', 'OTCA', 1, 1, '2026-12-17', 'yahoo-wide'),
+    ('OTCB', 'OTCB', 'Otc B', 'PINX', 'otc', 'OTCB', 2, 2, '2026-12-17', 'yahoo-wide')`;
+  let end = "2026-12-17";
+  const log: string[] = [];
+  const omit = new Set<string>();
+  const run = (iso: string) => runUniverse(sql, { until: Date.parse(iso) + 200_000, deps: { fetch: sparkFetch(() => end, { log, omit }), now: () => Date.parse(iso), gapMs: 0, listed: async () => [], mainScan: new Set() } });
+  // 90 minutes after the close: Yahoo's newest bar is still the 17th.
+  await run("2026-12-18T22:30:00Z");
+  const first = await sql<{ symbol: string; price_day: string; yahoo_asked: string }>`select symbol, price_day::text as price_day, yahoo_asked::text as yahoo_asked from universe_names order by symbol`;
+  assert.deepEqual(first.map((r) => [r.price_day, r.yahoo_asked]), [["2026-12-17", "2026-12-18"], ["2026-12-17", "2026-12-18"]]);
+  // Four hours after the close: no round is due, nothing is asked.
+  log.length = 0;
+  await run("2026-12-19T01:00:00Z");
+  assert.deepEqual(log, []);
+  // Five and a half hours after: Yahoo has the 18th for OTCA; OTCB still answers nothing (no try counted).
+  end = "2026-12-18";
+  omit.add("OTCB");
+  const caught = await run("2026-12-19T02:30:00Z");
+  assert.match(caught.note, /catch-up for 2026-12-18: 2 listings asked again, 1 now priced at that close/);
+  const after = await sql<{ symbol: string; price_day: string; yahoo_tries: number }>`select symbol, price_day::text as price_day, yahoo_tries from universe_names order by symbol`;
+  assert.deepEqual(after.map((r) => [r.symbol, r.price_day, r.yahoo_tries]), [["OTCA", "2026-12-18", 0], ["OTCB", "2026-12-17", 0]]);
+  // The round is done: a later pass before the next round asks nothing; the round 14 h after asks OTCB once more.
+  log.length = 0;
+  await run("2026-12-19T04:00:00Z");
+  assert.deepEqual(log, []);
+  await run("2026-12-19T11:30:00Z");
+  assert.deepEqual((log as string[]).map((l) => l.split(":")[1]), ["OTCB"]);
+  assert.equal((await readUniverseState(sql)).catchup?.done, 2);
+});
+
+test("stage B seed lane: a listing the daily read already asked this session still gets its year, and a miss is asked once a session", async () => {
+  const sql = await migratedDb();
+  const { runUniverse } = await import("./universe-wide.server.ts");
+  const { readPacks } = await import("./screener-every.server.ts");
+  await sql`insert into universe_names (symbol, ms_symbol, name, mic, venue, yahoo, price, prev_close, price_day, price_source, yahoo_asked) values
+    ('LSTD', 'LSTD', 'Listed', 'XNAS', 'listed', 'LSTD', 9, 9, '2026-12-18', 'yahoo-wide', '2026-12-18'),
+    ('GONE', 'GONE', 'Gone', 'XNAS', 'listed', 'GONE', 3, 3, '2026-12-18', 'yahoo-wide', '2026-12-18')`;
+  const log: string[] = [];
+  const run = (iso: string) => runUniverse(sql, { until: Date.parse(iso) + 200_000, deps: { fetch: sparkFetch(() => "2026-12-18", { log, omit: new Set(["GONE"]) }), now: () => Date.parse(iso), gapMs: 0, listed: async () => [], mainScan: new Set() } });
+  const one = await run("2026-12-19T15:00:00Z");
+  assert.match(one.note, /1 listings given their first year/);
+  assert.deepEqual(log, ["1y:GONE,LSTD"]);
+  assert.equal((await readPacks(sql, ["LSTD"])).get("LSTD")?.pack.d.length, 250);
+  log.length = 0;
+  await run("2026-12-19T16:00:00Z");
+  assert.deepEqual(log, [], "the year is stored and the miss is on the session's list");
+});
+
+test("stage B completeness: every US symbol any store holds a price for is in the Screener's rows or counted under a named reason", async () => {
+  const sql = await migratedDb();
+  const { buildScreenerRows, readEveryState, reconText } = await import("./screener-every.server.ts");
+  const { normaliseSymbol } = await import("./screener-every.ts");
+  const NOW = Date.parse("2026-12-19T15:00:00Z");
+  await sql`insert into universe_names (symbol, ms_symbol, name, mic, venue, yahoo, price, prev_close, price_day, price_source) values
+    ('BIG', 'BIG', 'Big Co', 'XNYS', 'listed', 'BIG', 101, 100, '2026-12-18', 'yahoo-wide'),
+    ('SHEL.L', 'SHEL.XLON', 'Shell', 'XLON', 'foreign', 'SHEL.L', 25, 24, '2026-12-18', 'yahoo-wide')`;
+  await sql`insert into screen_days (symbol, day, close, ret1, ret5, ret20, z, surge, plunge, high63, low63) values ('BIG', '2026-12-18', 101, 0.01, 0.02, 0.05, 0.8, false, false, true, false)`;
+  await sql`insert into closes_daily (symbol, day, close, source) values ('SPY', '2026-12-18', 600, 't'), ('^VIX', '2026-12-18', 15, 't'), ('GC=F', '2026-12-18', 2000, 't'), ('BRK.B', '2026-12-18', 480, 't'), ('OLDCO', '2026-09-01', 4, 't')`;
+  await sql`insert into kv (key, value) values ('day-quotes', ${JSON.stringify({ day: "2026-12-18", rows: { NEWCO: [5, 4.9, 1000], ZVZZT: [10, 10, 0], BIG: [101, 100, 5000] } })}::jsonb),
+    ('screen-wide', ${JSON.stringify({ day: "2026-12-18", flagged: [{ symbol: "WIDE1", close: 3, ret1: 0.2, z: 3, flags: ["surge"] }] })}::jsonb)`;
+  await sql`insert into marketstack_tickers (symbol, mic, name, country_code, has_eod, us) values
+    ('MSONLY', 'XNAS', 'Ms Only', 'US', true, true), ('VOD.XLON', 'XLON', 'Vodafone', 'GB', true, false), ('ACME.WS', 'XNYS', 'Acme Warrants', 'US', true, true), ('HISTO', 'XNAS', 'Histo', 'US', true, true)`;
+  await sql`insert into marketstack_eod (symbol, day, close) values ('MSONLY', '2026-12-17', 7), ('VOD.XLON', '2026-12-18', 0.7), ('ACME.WS', '2026-12-18', 0.1)`;
+  await sql`insert into marketstack_bars (symbol, first_day, last_day, n, body) values ('HISTO', '2025-12-01', '2026-12-10', 250, '\\x00'::bytea)`;
+  await sql`insert into price_points (symbol, kind, at, price) values ('AAPL', 'equity', now() - interval '1 hour', 250), ('BTC-USD@coinbase', 'crypto', now() - interval '1 hour', 90000)`;
+  const deps = { now: () => NOW, markets: [], small: [], directory: [["SPY", "SPDR S&P 500 ETF Trust", "P", "f", 1]] as Array<readonly [string, string, string, string, 0 | 1]>, gate: { shown: false, every: 56 } };
+  const note = await buildScreenerRows(sql, { until: NOW + 100_000, deps });
+  const s = await readEveryState(sql);
+  const r = s.recon!;
+  assert.ok(r, note);
+  // Independently: every distinct symbol the stores hold (class shares normalised; foreign spellings kept as stored).
+  const held = new Set<string>();
+  const add = (x: string, keep = false) => held.add(keep ? x : normaliseSymbol(x));
+  for (const x of ["BIG", "SPY", "^VIX", "GC=F", "BRK.B", "OLDCO", "NEWCO", "ZVZZT", "WIDE1", "MSONLY", "ACME.WS", "HISTO", "AAPL"]) add(x);
+  add("SHEL.L", true);
+  add("VOD.XLON", true);
+  const reasons = Object.values(r.leftOut).reduce((a, b) => a + (b ?? 0), 0);
+  assert.equal(r.unexplained, 0, "a stored US symbol is neither in the rows nor under a reason");
+  assert.equal(r.covered, r.held);
+  assert.equal(r.held + reasons, held.size, JSON.stringify(r));
+  const rows = new Set((await sql<{ symbol: string }>`select symbol from screener_rows`).map((x) => String(x.symbol)));
+  const examples = new Set(Object.values(r.leftOutExamples).flat());
+  for (const x of held) assert.ok(rows.has(x) || examples.has(x), `${x} is neither listed nor under a reason`);
+  assert.deepEqual([...rows].sort(), ["AAPL", "BIG", "BRK-B", "NEWCO", "SPY", "WIDE1"]);
+  assert.deepEqual(r.leftOut, { foreign: 2, "not-a-stock": 2, test: 1, dead: 1, "warrant-right-unit": 1, "marketstack-hidden": 2 });
+  assert.equal(r.added, 5);
+  assert.equal(r.coveredBefore, 1);
+  const src = await sql<{ symbol: string; source: string; day: string }>`select symbol, source, day::text as day from screener_rows where source like 'store:%' order by symbol`;
+  assert.deepEqual(src.map((x) => [x.symbol, x.source]), [["AAPL", "store:pricePoints"], ["BRK-B", "store:closesDaily"], ["NEWCO", "store:dayQuotes"], ["SPY", "store:closesDaily"], ["WIDE1", "store:wideScan"]]);
+  assert.match(String(reconText(r)), /^Screener covers 6 of 6 US symbols we hold a price for \(1 before this check; 5 added from the other stores\); 9 left out: 2 listed outside the US; 2 not a stock/);
+  // A second lap keeps the added rows (the build's own clean-up leaves them to the reconciliation).
+  await buildScreenerRows(sql, { until: NOW + 200_000, deps: { ...deps, now: () => NOW + 60_000 } });
+  assert.equal((await sql<{ n: number }>`select count(*)::int as n from screener_rows`)[0].n, 6);
+});
+
+test("stage B: the page's coverage line says how many have every figure and when the rest fill", async () => {
+  const { coverageLine } = await import("./screener-every.ts");
+  assert.equal(coverageLine({ rows: 25_676, measuredToday: 3_318, figures: 4_200, waiting: 20_000, etaDays: 2 }), "Figures for 4,200 of 25,676; 20,000 fill over the next 2 days (their first year of closes is being asked for); 1,476 have under 3 months of closes on record or no free daily history, so they show their close and day move only.");
+  assert.equal(coverageLine({ rows: 10, measuredToday: 10, figures: 10 }), "Figures for all 10.");
+  assert.equal(coverageLine({ rows: 10, measuredToday: 2, figures: 4, waiting: 6, etaDays: 1 }), "Figures for 4 of 10; 6 fill over the next day (their first year of closes is being asked for).");
 });
