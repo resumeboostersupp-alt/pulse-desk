@@ -36,7 +36,7 @@ export const REPO_FILES: readonly RepoFile[] = [
   { id: "world-listings", name: "The world listings", file: "src/lib/world-listings-data.ts", builder: "node scripts/build-world-listings.mjs <cache-dir>", cadenceDays: 90, mode: "built", schedule: null, usedBy: "world stock search and pages" },
   { id: "world-holidays", name: "Hong Kong, Taipei and Mumbai exchange holidays", file: "src/lib/world-holidays-data.ts", builder: "node scripts/build-world-listings.mjs <cache-dir>", cadenceDays: 60, mode: "expires", schedule: null, usedBy: "market open and closed states for those exchanges" },
   { id: "catalyst-size", name: "Each stock's earnings-report moves", file: "src/lib/catalyst-size-data.ts", builder: "node --experimental-strip-types scripts/backtest-catalyst-size.mjs", cadenceDays: 100, mode: "built", schedule: null, usedBy: "the expected earnings move on stock pages" },
-  { id: "nfl-season", name: "The NFL season box scores", file: "src/lib/nfl-season.ts", builder: "npm run nfl:update", cadenceDays: 7, mode: "built", schedule: null, snapshot: "nfl-season", season: { from: "09-01", to: "02-15" }, usedBy: "the NFL tab's projections, props context and defence table" },
+  { id: "nfl-season", name: "The NFL season box scores", file: "src/lib/nfl-season.ts", builder: "npm run nfl:update", cadenceDays: 7, mode: "built", schedule: "nfl-season.yml", snapshot: "nfl-season", season: { from: "09-01", to: "02-15" }, usedBy: "the NFL tab's projections, props context and defence table" },
   { id: "macro", name: "The macro snapshot", file: "src/lib/macro-snapshot.ts", builder: "npm run macro:update", cadenceDays: 4, mode: "built", schedule: "macro.yml", snapshot: "macro", usedBy: "Econ and the backdrop" },
 ];
 

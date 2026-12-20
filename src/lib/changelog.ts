@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "Bad figures are stopped before they reach a page, and a nightly check compares every copy of a figure",
+    changes: [
+      { kind: "data", text: "Bad rows are now turned away at ingest and counted on Data status. A share count of 10 (FBYD) or a special dividend read as regular (RLI) no longer reaches a page." },
+      { kind: "fix", text: "Hong Kong, DAX and Euro Stoxx 50 overnight changes now use the same previous close as the board, so the two agree (they read less than half the true move)." },
+      { kind: "data", text: "Every night the same close and day change are compared across every store, with Marketstack as a second source. A disagreement shows on Data status and opens one issue." },
+      { kind: "feature", text: "Data status and the health check now say when anything is stuck: a store past twice its expected cadence, or a file built in the repo that nothing rebuilds." },
+      { kind: "fix", text: "Undervalued's percents and the futures positioning counts use the true minus and never show \"−0.0%\"." },
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "NFL: the top-scorer record grades again, and props show how old a sportsbook line is",
     changes: [
       { kind: "fix", text: "Track record: the NFL top-scorer picks, ungraded since 2026-12-08 (about 90 rows waiting), are graded again from nflverse's box scores by the same rule as before (most points at the position in that game, both teams), so their hit rate covers every week again." },
