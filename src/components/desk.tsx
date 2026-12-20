@@ -2313,8 +2313,11 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                     <Fragment key={block}>
                       {block === "header" ? (
                         <>
+                        {/* tabs10 (ux2 C leftover): on a phone the name block and the price each take the full width from the
+                            first paint. They were sized by their content, so when the verdict line landed the name block
+                            widened, the price no longer fitted beside it and dropped below (the page moved 105 to 239 px). */}
                         <div className="mb-3 flex flex-wrap items-start justify-between gap-x-4 gap-y-2" data-market-header>
-                          <div className="min-w-0">
+                          <div className="w-full min-w-0 sm:w-auto">
                             <p className="t-label text-muted">{marketKindWord(selected.kind, { symbol: selected.symbol, fund: fundHere })}</p>
                             <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
                               <h1 data-market-h1 className="text-2xl font-semibold tracking-tight">
@@ -2351,7 +2354,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                               )}
                             </div>
                             {/* ux1: the verdict in the header, the same reading the Signal card below gives (shared read). */}
-                            <div className="mt-1.5">
+                            <div className="mt-1.5 min-h-7">
                               <HeaderVerdict
                                 kind={selected.kind}
                                 id={selected.id}
@@ -2360,7 +2363,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                               />
                             </div>
                           </div>
-                          <TickerPrice market={selected} fallback={{ price: headPrice, asOf: headPrint?.asOf ?? null }} change={headPrice != null ? headChange : null} lastClose={seriesHere?.bars.at(-1)?.c ?? null} />
+                          <div className="w-full sm:w-auto"><TickerPrice market={selected} fallback={{ price: headPrice, asOf: headPrint?.asOf ?? null }} change={headPrice != null ? headChange : null} lastClose={seriesHere?.bars.at(-1)?.c ?? null} /></div>
                         </div>
                         {/* stocks6: Marketstack's latest price (the plan's real-time part), with its time and source. */}
                         {selected.kind === "equity" && <MarketstackLiveLine symbol={selected.id} other={{ price: headPrice, asOf: headPrint?.asOf ?? null }} />}

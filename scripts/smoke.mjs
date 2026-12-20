@@ -556,6 +556,29 @@ async function loadOne(browser, target, vp, opts = {}) {
     if (s >= 400 && !blocked.has(r.url())) rec.failedRequests.push({ url: r.url().slice(0, 200), status: s });
   });
   let t0 = Date.now();
+  // tabs10: the page's own data requests with their times, so a slow settle names what it waited for (waitedFor).
+  const reqAt = new Map();
+  const dataPath = (u) => {
+    try {
+      const x = new URL(u);
+      if (x.hostname.toLowerCase() !== siteHost) return null;
+      if (x.pathname.startsWith("/_serverFn/")) return `fn:${x.pathname.slice(11, 23)}`;
+      return x.pathname.startsWith("/api/") ? x.pathname.slice(0, 60) : null;
+    } catch {
+      return null;
+    }
+  };
+  page.on("request", (r) => {
+    const p = dataPath(r.url());
+    if (p) reqAt.set(r, { path: p, start: Date.now() - t0 });
+  });
+  page.on("requestfinished", (r) => {
+    const q = reqAt.get(r);
+    if (!q) return;
+    reqAt.delete(r);
+    const list = (rec.siteReqs ??= []);
+    if (list.length < 80) list.push({ ...q, end: Date.now() - t0 });
+  });
   try {
     if (opts.sw) {
       // The first visit registers the worker (after the load event); the measured load below is the second, under it.
@@ -564,6 +587,7 @@ async function loadOne(browser, target, vp, opts = {}) {
       rec.consoleErrors = [];
       rec.pageErrors = [];
       rec.failedRequests = [];
+      rec.siteReqs = [];
       t0 = Date.now();
     }
     const resp = await page.goto(base + target.path, { waitUntil: "domcontentloaded", timeout: 45_000 });

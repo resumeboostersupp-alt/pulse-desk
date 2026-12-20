@@ -178,6 +178,43 @@ export function bySignal<T>(rows: readonly T[], symbolOf: (row: T) => string, ce
 
 const kindOf = (s: string): Kind => (s.endsWith("=F") ? "futures" : /-USD$/.test(s) ? "crypto" : "equity");
 
+/**
+ * tabs10: while the stored view is read, the section holds the height it will have (the two lists' headings, a row a
+ * starred market, the 12 strongest BUYs and the footnote), drawn with the same rows made invisible, so Today does not
+ * jump when the readings land (the live check measured the page under it moving 573 to 637 px).
+ */
+function SignalsTodayHolder({ starred }: { starred: number }) {
+  const row = (k: number) => (
+    <li key={k} className="flex min-w-0 items-start gap-2 py-1">
+      <VerdictBadge size="sm" buy strength="weak" reason="" />
+      <span className="min-w-0 text-sm">
+        <span className="font-mono font-medium">XXXX</span> <span className="text-muted">Company name</span>
+        <span className="block truncate text-[11px] text-muted">Reading: Buy signal · Not tested yet</span>
+      </span>
+    </li>
+  );
+  return (
+    <div className="relative">
+      <p role="status" className="absolute inset-x-0 top-8 z-[1] text-center text-sm text-muted">Reading the stored readings…</p>
+      <div className="invisible" aria-hidden="true" data-signals-holder>
+        <div className="mt-2 grid gap-3 md:grid-cols-2">
+          <div>
+            <h3 className="text-sm font-semibold">Your starred markets</h3>
+            {starred ? <ul className="divide-y divide-border">{Array.from({ length: starred }, (_, i) => row(i))}</ul> : <p className="mt-1 text-xs text-muted">Star a market (the ☆ on its page) to see its reading here first.</p>}
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold">Today&apos;s BUYs, strongest first</h3>
+            <ul className="divide-y divide-border">{Array.from({ length: 12 }, (_, i) => row(i))}</ul>
+          </div>
+        </div>
+        <p className="mt-2 text-[11px] text-muted">
+          Stocks: the count read on the last stored day (how many buy, watch, no signal and sell), from the stored daily closes. Coins and futures: the count read that day, from the daily charts the breakout check reads. BUY means the indicator rule reads Buy, or a rule whose test passed picked it, and no Sell disagrees. Strong BUYs come first. The indicator rule is not tested yet (register 2026-12-14-signals1-indicator-rule-forward). These are readings, not orders.
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export function SignalsToday({ watch, onOpen }: { watch: readonly Starred[]; onOpen: (m: Starred) => void }) {
   const got = useSignalsToday();
   const v = got?.view ?? null;
@@ -217,8 +254,10 @@ export function SignalsToday({ watch, onOpen }: { watch: readonly Starred[]; onO
       <p className="text-xs text-muted">
         <span className="font-semibold text-fg">Signals today</span> · what the site&apos;s rules read after the last stored close · open a name for its record
       </p>
-      {!v ? (
-        <p className="mt-2 text-sm text-muted">{got ? got.unavailable ?? "No stored readings yet. The site writes them after each trading day's close is stored." : "Reading the stored readings…"}</p>
+      {!v && got ? (
+        <p className="mt-2 text-sm text-muted">{got.unavailable ?? "No stored readings yet. The site writes them after each trading day's close is stored."}</p>
+      ) : !v ? (
+        <SignalsTodayHolder starred={Math.min(12, watch.length)} />
       ) : (
         <>
           <div className="mt-2 grid gap-3 md:grid-cols-2">

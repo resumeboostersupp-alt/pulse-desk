@@ -439,6 +439,7 @@ export function summarize(records, { at, build, expected, buildMatched, allow, d
   const completeness = completenessSummary(records, previous);
   const taps = tapSummary(records);
   const shift = shiftSummary(records);
+  const waits = waitSummary(records);
   const byKind = (list) => list.reduce((acc, f) => ((acc[f.kind] = (acc[f.kind] ?? 0) + 1), acc), {});
   return {
     at,
@@ -465,6 +466,7 @@ export function summarize(records, { at, build, expected, buildMatched, allow, d
     budget,
     taps,
     shift,
+    waits,
     failures: failing.slice(0, 25).map(({ where, kind, text }) => ({ where, kind, text })),
     _all: { failing, allowed, soft },
   };
@@ -556,6 +558,16 @@ export function markdown(summary) {
       for (const w of sh.worst) lines.push(`| ${w.where} | ${w.shift} | ${(w.by ?? []).map((b) => `${b.v} ${b.what}`).join("; ").replace(/\|/g, "\\|")} | ${(w.above ?? []).map((b) => `${b.v} ${b.what}`).join("; ").replace(/\|/g, "\\|")} |`);
     }
   }
+  const wt = summary.waits;
+  if (wt && (wt.today?.length || wt.slow?.length)) {
+    const sec = (ms) => `${(ms / 1000).toFixed(1)} s`;
+    const req = (q) => `${q.path} ${sec(q.start)}→${sec(q.end)}`;
+    lines.push("", "## What the data settle waited for (tabs10; read, never fails the run)", "", "The page's own data requests that finished last before the load settled (server function id or /api route, start→end from navigation).");
+    const last = Object.entries(wt.lastOnToday ?? {});
+    if (last.length) lines.push("", `Last request on Today's loads: ${last.map(([p, n]) => `${p} ${n}`).join(", ")}.`);
+    lines.push("", "| Load | Settled | Waited for (last first) |", "|---|---|---|");
+    for (const r of [...(wt.today ?? []), ...(wt.slow ?? [])]) lines.push(`| ${r.where} | ${sec(r.dataMs)} | ${r.waited.map(req).join("; ").replace(/\|/g, "\\|")} |`);
+  }
   const t = summary.taps;
   if (t && t.total) {
     lines.push("", "## Tap targets on a phone (ux2; read, never fails the run)", "", `${t.small} of ${t.total} controls on the phone loads are under 44 px on a side (${(t.share * 100).toFixed(1)}%).`);
@@ -633,6 +645,34 @@ export function tapSummary(records) {
   const worst = per.filter((p) => p.small > 0).sort((a, b) => b.small - a.small || a.where.localeCompare(b.where)).slice(0, 10);
   const unnamedWorst = unnamedAt.sort((a, b) => b.unnamed - a.unnamed || a.where.localeCompare(b.where)).slice(0, 10);
   return { total, small, share: total ? Math.round((small / total) * 1000) / 1000 : 0, worst, unnamed, unnamedWorst };
+}
+
+/**
+ * tabs10: what a slow load waited for. rec.siteReqs holds the page's own data requests (server functions and /api
+ * routes: path, start and end in ms from navigation); the last three to finish by the time the data settled are what
+ * the settle waited on. Pure; the run's Today loads and the ten slowest loads over the data budget are reported.
+ */
+export function waitedFor(rec, n = 3) {
+  const reqs = Array.isArray(rec?.siteReqs) ? rec.siteReqs : [];
+  if (!reqs.length || !num(rec?.dataMs)) return [];
+  return reqs
+    .filter((q) => num(q.end) && q.end <= rec.dataMs + 500)
+    .sort((a, b) => b.end - a.end)
+    .slice(0, n)
+    .map((q) => ({ path: q.path, start: q.start, end: q.end }));
+}
+
+export function waitSummary(records) {
+  const rows = records
+    .filter((r) => num(r.dataMs) && (String(r.target).startsWith("today") || r.dataMs > PERF_BUDGET.dataP95Ms))
+    .map((r) => ({ where: `${r.target}@${r.viewport}`, dataMs: r.dataMs, today: String(r.target).startsWith("today"), waited: waitedFor(r) }))
+    .filter((r) => r.waited.length);
+  const today = rows.filter((r) => r.today);
+  const slow = rows.filter((r) => !r.today).sort((a, b) => b.dataMs - a.dataMs).slice(0, 10);
+  // How often each request is the last one a Today load waited for: the one to cut first.
+  const lastOnToday = {};
+  for (const r of today) lastOnToday[r.waited[0].path] = (lastOnToday[r.waited[0].path] ?? 0) + 1;
+  return { today, slow, lastOnToday: Object.fromEntries(Object.entries(lastOnToday).sort((a, b) => b[1] - a[1])) };
 }
 
 /** ux2 B5: the loads' layout shift (rec.shift): median, 95th percentile, how many are over 0.1, the ten worst. */
