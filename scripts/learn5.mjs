@@ -199,6 +199,7 @@ function formula(panel, Dc, model, lag, stores, promotedAt20) {
   const at20 = out.horizons.find((x) => x.h === 20);
   out.verdict = out.horizons.every((x) => x.void) ? "void" : report.length < F.minReportDates ? "too few to tell" : out.horizons.every((x) => x.passes) ? "passed" : out.horizons.some((x) => x.passes) ? "passed in part" : "did not pass";
   out.forwardStarts = Boolean(at20?.passes);
+  out._report = report;
   return out;
 }
 
@@ -284,7 +285,89 @@ async function run(outDir) {
   log(`done: promotion ${promotion.map((p) => `${p.h}:${p.promoted}`).join(" ")}; recalibration shipped ${shipRecal}; formula ${fo.verdict}`);
 }
 
+// ------------------------------------------------------------------ robust: descriptive only (register 2026-12-20-learn5-formula-robustness)
+const CAP = [-0.9, 1];
+const capEx = (v) => Math.min(CAP[1], Math.max(CAP[0], v));
+const median = (xs) => { if (!xs.length) return null; const a = [...xs].sort((p, q) => p - q), k = a.length >> 1; return a.length % 2 ? a[k] : (a[k - 1] + a[k]) / 2; };
+
+async function robust(outDir) {
+  const id = "2026-12-20-learn5-formula-robustness";
+  const hash = SMOKE ? "smoke" : entryHash(id);
+  const kept = (await import("../src/lib/learn/learn5-results.ts")).learn5Results;
+  if (!SMOKE && (!kept || kept.smoke)) throw new Error("the formula's results file is not in: run first");
+  const base = T.loadPanel();
+  const Dh = T.buildRows(base);
+  Dh.byK = Dh.dates.map(() => []);
+  Dh.rows.k.forEach((k, i) => Dh.byK[k].push(i));
+  log("champion h=20");
+  const ch20 = T.horizon(Dh, 20);
+  const pre = SMOKE ? null : X.readParts(process.env.LEARN_PARTS ?? "learn5-parts");
+  if (pre && (!pre.versions.length || pre.versions.some((v) => v !== 3))) throw new Error(`export body versions ${JSON.stringify(pre.versions)}: every part must be version 3; the run stops with no result`);
+  const { panel, stores } = assemble(true, pre);
+  const Dc = T.buildRows(panel);
+  // (1) extreme 20-session labels on the champion's report dates
+  const from = ch20.report.from, to = ch20.report.to;
+  let n = 0, hi = 0, lo = 0, max = -Infinity, min = Infinity;
+  for (let i = 0; i < Dc.rows.k.length; i++) {
+    const d = Dc.dates[Dc.rows.k[i]].day;
+    if (d < from || d > to) continue;
+    const e = Dc.rows.ex[20][i];
+    if (!Number.isFinite(e)) continue;
+    n++;
+    if (e > CAP[1]) hi++;
+    if (e < CAP[0]) lo++;
+    if (e > max) max = e;
+    if (e < min) min = e;
+  }
+  // (2) the formula, recomputed with the weights the run chose
+  const caches = X.loadCaches(panel);
+  const { extra } = X.makeExtra(panel, caches, stores, []);
+  extra.market = null;
+  if (SMOKE) extra.minNames = 30;
+  const names = [...W.FEATURES, ...C.A1_STOCK, ...C.A2_STOCK];
+  const keep = new Set(Q.INPUTS);
+  const cols = [...W.FEATURES.map((f, a) => (keep.has(f) ? a : -1)), ...Q.INPUTS.filter((q) => !W.FEATURES.includes(q)).map((q) => { const a = names.indexOf(q); if (a < 0) throw new Error(`input ${q} not found`); return a; })];
+  const Dl = buildRows2(panel, extra, cols);
+  Dl.byK = Dl.dates.map(() => []);
+  Dl.rows.k.forEach((k, i) => Dl.byK[k].push(i));
+  log("laggard h=120");
+  const lg = T.horizon(Dl, 120);
+  const fo = formula(panel, Dc, chanceMap(Dh, base, ch20), chanceMap(Dl, panel, lg), stores, false);
+  const same = SMOKE || (fo.weights?.wS === kept.formula.weights?.wS && fo.weights?.wI === kept.formula.weights?.wI && fo.report.dates === kept.formula.report.dates);
+  const { wS, wI } = SMOKE ? fo.weights : kept.formula.weights;
+  const horizons = F.horizons.map((h) => {
+    const per = [], capped = [], plac = [], pool = [];
+    let names = 0, big = 0;
+    for (const d of fo._report) {
+      const top = topOf(d.pool, wS, wI).filter((x) => Number.isFinite(x.ex[h]));
+      if (!top.length) continue;
+      per.push(mean(top.map((x) => x.ex[h])));
+      capped.push(mean(top.map((x) => capEx(x.ex[h]))));
+      names += top.length; big += top.filter((x) => x.ex[h] > CAP[1]).length;
+      const pl = placeboOf(d.pool, d.day).filter((x) => Number.isFinite(x.ex[h]));
+      if (pl.length) plac.push(mean(pl.map((x) => capEx(x.ex[h]))));
+      const all = d.pool.filter((x) => Number.isFinite(x.ex[h]));
+      if (all.length) pool.push(mean(all.map((x) => capEx(x.ex[h]))));
+    }
+    const best = per.indexOf(Math.max(...per));
+    const without = per.filter((_, i) => i !== best);
+    const nwC = W.neweyWest(capped, lagOf(h)), nwW = W.neweyWest(without, lagOf(h)), nwP = W.neweyWest(plac, lagOf(h));
+    return { h, dates: per.length, mean: r6(mean(per)), median: r6(median(per)), capped: { mean: r6(nwC.mean), t: r4(nwC.t) }, withoutBestDate: { mean: r6(nwW.mean), t: r4(nwW.t), bestDate: r6(per[best] ?? null) }, topNames: names, shareAbove100: r4(names ? big / names : null), placeboCapped: { mean: r6(nwP.mean), t: r4(nwP.t) }, poolCapped: r6(mean(pool)) };
+  });
+  const res = {
+    registerId: id, entrySha256: hash, smoke: SMOKE, generatedAt: new Date().toISOString(), cap: CAP,
+    reproduces: same,
+    labels20: { from, to, rows: n, above100: hi, below90: lo, max: r4(max), min: r4(min) },
+    formula: { weights: { wS, wI }, reportDates: fo.report.dates, horizons },
+  };
+  mkdirSync(outDir, { recursive: true });
+  writeFileSync(`${outDir}/learn5-robust.json`, JSON.stringify(res));
+  writeFileSync(`${outDir}/learn5-robust-results.ts`, `// Generated by scripts/learn5.mjs robust (register ${id}, descriptive). Copied from the Actions artifact unchanged.\n/* eslint-disable */\nexport const learn5Robust: Record<string, any> | null = ${JSON.stringify(res)};\n`);
+  log(`robust: ${JSON.stringify(res)}`);
+}
+
 const [mode, a] = process.argv.slice(2);
 if (!(process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1])) { /* imported (tests): no command */ }
 else if (mode === "run") await run(a ?? "learn5-out");
-else throw new Error("mode is run");
+else if (mode === "robust") await robust(a ?? "learn5-out");
+else throw new Error("mode is run or robust");
