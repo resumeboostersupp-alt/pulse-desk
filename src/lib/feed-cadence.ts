@@ -94,6 +94,9 @@ export function monitorOf(row: FeedRow, now: number): FeedMonitor {
   if (hosts.length > 0 && gated.length === hosts.length) return { status: "paused-by-us", reason: `${gated.join(", ")} refused this site and is on the refused list; no request is made until the owner clears it.`, nextTry: null };
   if (c.state === "paused") return { status: "refused", reason: "The source turned a request down; the reader waits a day and then asks once.", nextTry: iso(pausedAt != null ? pausedAt + DAY : null) };
   if (c.cls === "step") return c.state === "ok" ? { status: "live", reason: "Written by its collector step within its limit.", nextTry: null } : { status: "late", reason: `${c.ageHours == null ? "No write time is recorded for it." : `Last written ${span(c.ageHours)} ago, past its ${span(c.everyHours ?? 0)} limit.`} Its collector step writes it when it next has something to read.`, nextTry: null };
+  // tabs17: a warmed feed past its due time but not yet past twice its cadence said "Read within its cadence" with no
+  // due time (the due time had passed); it now says it is overdue, and when it turns late.
+  if (c.state === "ok" && c.cls === "warmed" && due != null && everyMs != null && due <= now) return { status: "live", reason: `Due ${span((now - due) / HOUR)} ago and not read yet; late if not read by ${new Date(due + everyMs).toISOString().slice(0, 16).replace("T", " ")} UTC (twice its cadence).`, nextTry: null };
   if (c.state === "ok") return { status: "live", reason: c.cls === "on-view" ? "Read when a page asks for it." : c.cls === "retired" ? "Retired: no longer read." : "Read within its cadence.", nextTry: c.cls === "warmed" ? iso(due) : null };
   const why = c.state === "failing" ? `Its last ${c.failures} reads failed.` : c.state === "empty" ? `Its last ${c.emptyReads} reads answered with nothing.` : c.state === "unknown" ? "No cadence has been recorded for it yet." : c.ageHours == null ? "It has never been read successfully." : `Last read ${span(c.ageHours)} ago, past twice its ${c.everyHours != null ? span(c.everyHours) : "set"} cadence.`;
   return { status: "late", reason: `${why} It is read again on the next collector run.`, nextTry: null };
@@ -166,6 +169,35 @@ export function judgeFeeds(rows: FeedRow[], now: number): FeedVerdict {
   const problems = [...warmed.filter(bad).sort((a, b) => ratio(b) - ratio(a)), ...onViewList.filter(bad).sort((a, b) => ratio(b) - ratio(a))];
   const stepList = feeds.filter((f) => f.cls === "step");
   return { counts, total: warmed.length, problems, feeds, onView, unlisted: feeds.filter((f) => f.cls === "unlisted").length, step: { total: stepList.length, late: stepList.filter((f) => f.state === "late").length } };
+}
+
+/**
+ * tabs17 (brief: "every feed shows when it was last read and when it is due; the late ones show as late"): each feed the
+ * collector keeps on a schedule (warmed, and the copies collector steps write), with its last good read, when the next
+ * read is due and when it counts as late; late ones first (the most overdue first), then by due time. Warmed: due one
+ * cadence after the read, late past two (judgeBase). Step copies: due and late at their max age (FEED_MAX_AGE_HOURS).
+ * A paused feed is due when its day's pause ends. Feeds read only when a page asks have no due time and are left out.
+ */
+export type ScheduleRow = { key: string; cls: "warmed" | "step"; state: FeedState; lastRead: string | null; dueAt: string | null; lateAt: string | null; late: boolean; everyHours: number | null };
+export function feedSchedule(feeds: readonly FeedCheck[], now: number): ScheduleRow[] {
+  const iso = (ms: number | null) => (ms != null && Number.isFinite(ms) ? new Date(ms).toISOString() : null);
+  const rows: ScheduleRow[] = [];
+  for (const f of feeds) {
+    if (f.cls !== "warmed" && f.cls !== "step") continue;
+    const read = f.readAt ? Date.parse(f.readAt) : null;
+    const every = f.everyHours != null ? f.everyHours * HOUR : null;
+    const late = f.state === "late" || f.state === "failing" || f.state === "empty";
+    let dueAt: number | null = null;
+    let lateAt: number | null = null;
+    if (f.state === "paused" && f.nextTry) dueAt = Date.parse(f.nextTry);
+    else if (read != null && every != null) {
+      dueAt = read + every;
+      lateAt = f.cls === "warmed" ? read + 2 * every : read + every;
+    }
+    rows.push({ key: f.key, cls: f.cls, state: f.state, lastRead: f.readAt ?? null, dueAt: iso(dueAt), lateAt: iso(lateAt), late, everyHours: f.everyHours });
+  }
+  const over = (r: ScheduleRow) => (r.lateAt ? now - Date.parse(r.lateAt) : Infinity);
+  return rows.sort((a, b) => (a.late !== b.late ? (a.late ? -1 : 1) : a.late ? over(b) - over(a) : (a.dueAt ?? "~").localeCompare(b.dueAt ?? "~") || a.key.localeCompare(b.key)));
 }
 
 /** One sentence for a health page. */

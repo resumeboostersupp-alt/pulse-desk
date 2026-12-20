@@ -689,6 +689,18 @@ export function judgeDataset(dIn: Dataset, p: Probed, now: number, switchedOn: R
   return { ...base, state: state === "fresh" || !d.waiting ? state : "waiting", newestAt, ageHours, lag: null, text: check.text };
 }
 
+/**
+ * tabs17: the state a stored check gave, brought up to the moment the page reads it. The check runs about once an hour,
+ * so a dataset that passed its limit since showed "fresh" beside its own red "late since". Only moves a fresh or late
+ * row to a later state (late, stopped) by its newest time and its rule; waiting, empty and unread rows stay as checked.
+ */
+export function stateAtRead(d: Dataset, stored: DataState, newestAt: string | null, now: number): DataState {
+  if ((stored !== "fresh" && stored !== "late") || !newestAt || d.rule.kind === "none") return stored;
+  const again = judgeDataset({ ...d, waiting: undefined, waitsOn: undefined }, { newest: newestAt }, now).state;
+  const rank: Record<DataState, number> = { fresh: 0, late: 1, stopped: 2, waiting: 0, empty: 0, unread: 0 };
+  return rank[again] > rank[stored] ? again : stored;
+}
+
 /** Plain words for each state, as the Data status view says them. */
 export const STATE_WORDS: Record<DataState, string> = {
   fresh: "fresh",

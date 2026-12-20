@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { DATASETS, judgeDataset, lateAt, OPS_TABLES, sessionLag, statusSentence, type Dataset } from "./registry.ts";
+import { DATASETS, judgeDataset, lateAt, OPS_TABLES, sessionLag, stateAtRead, statusSentence, type Dataset } from "./registry.ts";
 
 const MIGRATIONS = new URL("../../../migrations/", import.meta.url);
 
@@ -83,4 +83,19 @@ test("tabs13: the time a dataset turns late agrees with the judgement on each si
   const h = Date.parse(lateAt({ kind: "hours", hours: 2 }, "2026-12-14T10:00:00.000Z")!);
   assert.equal(judgeDataset(hours(2), { newest: "2026-12-14T10:00:00.000Z" }, h - 60_000).state, "fresh");
   assert.equal(judgeDataset(hours(2), { newest: "2026-12-14T10:00:00.000Z" }, h + 60_000).state, "late");
+});
+
+test("tabs17: a row checked fresh an hour ago that has passed its limit since reads late when the page reads it", () => {
+  // Checked at 11:30 with the newest row from 10:00 (fresh under a 2-hour rule); the page is read at 12:20.
+  const newest = "2026-12-14T10:00:00.000Z";
+  const read = Date.parse("2026-12-14T12:20:00Z");
+  assert.equal(stateAtRead(hours(2), "fresh", newest, read), "late");
+  assert.equal(stateAtRead(hours(2), "fresh", newest, Date.parse("2026-12-14T16:30:00Z")), "stopped");
+  assert.equal(stateAtRead(hours(2), "fresh", newest, Date.parse("2026-12-14T11:50:00Z")), "fresh");
+  // Never moved back, and states the check alone can know are kept.
+  assert.equal(stateAtRead(hours(2), "late", "2026-12-14T12:00:00.000Z", Date.parse("2026-12-14T12:30:00Z")), "late");
+  for (const s of ["waiting", "empty", "unread"] as const) assert.equal(stateAtRead(hours(2), s, newest, read), s);
+  assert.equal(stateAtRead({ ...hours(2), rule: { kind: "none", why: "x" } }, "fresh", newest, read), "fresh");
+  // A weekend does not make a sessions row late.
+  assert.equal(stateAtRead(sessions(1), "fresh", "2026-12-11", Date.parse("2026-12-13T18:00:00Z")), "fresh");
 });

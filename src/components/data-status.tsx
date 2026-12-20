@@ -16,6 +16,7 @@ import { TabOpensLine } from "@/components/tab-opens-line";
 import { ClientErrorsLine } from "@/components/client-errors-line";
 import { ModelHealthBlock } from "@/components/model-health";
 import { loadEveryCounts } from "@/lib/screener-every.functions";
+import { loadFeedSchedule, type FeedScheduleView } from "@/lib/feeds-live.functions";
 
 const STATE_STYLE: Record<string, string> = {
   fresh: "border-up/50 text-up",
@@ -76,6 +77,42 @@ function Row({ r }: { r: StatusViewRow }) {
       )}
       {r.state !== "fresh" && <p className="mt-0.5 text-xs">What to do: {r.action}.</p>}
     </li>
+  );
+}
+
+/**
+ * tabs17: every feed the collector keeps on a schedule, with its last read and when it is due; late ones first, in red,
+ * with when they turned late. Feeds read only when a page asks have no due time and are counted, not listed.
+ */
+function FeedScheduleFold() {
+  const fetchSchedule = useServerFn(loadFeedSchedule);
+  const [v, setV] = useState<FeedScheduleView | null | undefined>(undefined);
+  useEffect(() => {
+    let on = true;
+    fetchSchedule()
+      .then((x) => on && setV(x))
+      .catch(() => on && setV(null));
+    return () => {
+      on = false;
+    };
+  }, [fetchSchedule]);
+  const late = v ? v.rows.filter((r) => r.late).length : 0;
+  return (
+    <Fold summary="Every scheduled feed: last read and when it is due" hint={v === undefined ? "reading…" : v === null ? "could not be read just now" : late ? `${late} late of ${v.rows.length}` : `all ${v.rows.length} on time`} className="rounded-xl border border-border bg-surface">
+      {v && (
+        <>
+          <p className="mb-2 text-xs text-muted">Read by the collector on its own cadence (due one cadence after the last read, late past two) or written by a collector step (due and late at its limit). {v.onView} more are read only when a page asks, so they have no due time.</p>
+          <ul className="space-y-0.5 text-xs">
+            {v.rows.map((r) => (
+              <li key={r.key} className={r.late ? "text-down" : r.dueAt && Date.parse(r.dueAt) <= Date.now() ? "text-primary" : "text-muted"}>
+                <span className="font-medium">{r.key}</span>: {r.lastRead ? `read ${when(r.lastRead)}` : "never read"}
+                {r.state === "paused" ? `; paused after a refusal, asked again ${when(r.dueAt)}` : r.late ? `; late${r.lateAt ? ` since ${when(r.lateAt)}` : ""}` : r.dueAt ? `; ${Date.parse(r.dueAt) <= Date.now() ? "overdue since" : "due"} ${when(r.dueAt)}${r.lateAt && r.lateAt !== r.dueAt ? `, late after ${when(r.lateAt)}` : ""}` : ""}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Fold>
   );
 }
 
@@ -185,6 +222,8 @@ export function DataStatusBlock() {
           </>
         )}
       </div>
+
+      <FeedScheduleFold />
 
       <ModelHealthBlock />
 
