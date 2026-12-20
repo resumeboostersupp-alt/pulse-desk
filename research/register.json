@@ -7293,6 +7293,38 @@
       "kill": "One run with the parent entry; no re-tune. No parent result means no result.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-20-learn3-laggard-where'.",
       "entered": "2026-12-20 by the learn3 builder, before any code of this entry ran on the data."
+    },
+    {
+      "id": "2026-12-20-learn3-asset-trend",
+      "registered": "2026-12-20",
+      "registeredAt": "2026-12-20T03:20Z",
+      "family": "learn3-2026-12-20",
+      "planItem": "learn3-brief.md item 4: other asset classes with long stored daily series (futures, FX, crypto majors): one simple, low-turnover trend or carry rule per class with costs, tested on held-out years; if one passes, it is shown as that class's rating with its record.",
+      "claim": "For each of three classes, the 12-month time-series trend rule (hold each market long when its last 12 months' return is up and short when it is down, checked monthly, markets weighted by inverse volatility) earns more than zero after costs in held-out years: (FX) seven major exchange rates against the US dollar; (COMMODITY) commodity exposure through the stored funds that hold it (DBC, USO) and gold (GLD); (CRYPTO) bitcoin and ether. Each class has its own verdict.",
+      "why": "Time-series momentum (Moskowitz, Ooi and Pedersen 2012, JFE 104:228; Hurst, Ooi and Pedersen 2017) is the most replicated rule across futures, currencies and, later, coins (Liu and Tsyvinski 2021, RFS 34:2689), and it trades about monthly, so costs are small. The site's earlier tests here were cross-sectional (FX carry, 2026-12-08-sig-17: no edge; coin momentum, sig-03: no edge), a ten-month long-or-cash rule on old foreign and commodity data (decided nothing), or event rules; none tested a fixed trend rule's long and short calls on these classes. A rule, not a model: nothing is fitted. Carry is not tested: FX carry already failed (sig-17) and no stored history of futures curves exists (sig-18 is data-gated). Expected: COMMODITY the likeliest; FX weak since 2013; CRYPTO strong but at risk of the placebo (its drift alone makes a mostly-long rule look good).",
+      "data": {
+        "FX": "The local research cache's Yahoo daily charts entry-oc-yahoo-{EURUSD=X, GBPUSD=X, AUDUSD=X, NZDUSD=X, JPY=X, USDCAD=X, USDCHF=X}.json (2006-12 to 2026-12), closes. Spot only: the interest-rate gap between the currencies (carry) is not in the return; the rule's calls are about the quoted rate's direction, which is what a rating on it says.",
+        "COMMODITY": "xasset-yahoo-{DBC, USO, GLD}.json (DBC and USO hold commodity futures and roll them; GLD holds gold), adjusted closes, 2006-04 on. The stored continuous futures charts (=F, spliced front months) are NOT used: their contract rolls put jumps in the series that no holder earns (close-to-open gaps summing to about +36% a year for NG=F and +13% for CL=F in 2006-2026, measured on the cache before this entry), and no roll-clean history is stored.",
+        "CRYPTO": "entry-oc-yahoo-{BTC-USD, ETH-USD}.json (2014-09 and 2017-11 on, UTC days), closes.",
+        "files": "Each file's SHA-256 is written into the results; the script refuses to run on a file whose chart has fewer than 300 closes."
+      },
+      "rule": {
+        "monthEnd": "The last stored close of each calendar month (each file's own calendar; crypto by UTC day). The month in progress is not used.",
+        "signal": "At month-end t: s = +1 when P(t) / P(t-12 month-ends) - 1 > 0, -1 when below 0, 0 when equal or not computable (fewer than 12 earlier month-ends).",
+        "weight": "w = 1 / (the standard deviation of the last 60 daily log returns ending at t), normalized to sum to 1 over the class's markets with a signal at t. Weight drift during the month is not charged.",
+        "return": "Next month: r = P(t+1) / P(t) - 1 per market; class gross = sum of w x s x r. A short earns -r; the interest on cash (and a short's borrow or funding) is not counted, stated.",
+        "costs": "A change of position from s(prev) to s pays |s - s(prev)| x half the round trip (a flip from long to short pays a full round trip; the first position half). Round trip: FX 0.05%, COMMODITY 0.10% (fund spread and commission), CRYPTO 1.0% (exchange fee and spread, retail).",
+        "net": "gross - cost, per month."
+      },
+      "heldOut": "FX and COMMODITY: 2013-01 to the last full month (2026-11), after the rule was published (data to 2009). CRYPTO: 2019-01 to 2026-11, after the coin trend papers' data (to 2018). Earlier months are reported only, never scored.",
+      "test": "Per class: the mean monthly net over the held-out months and its Newey-West t (lag 2); one-sided p (normal).",
+      "passRule": "A class passes when (1) its mean monthly net is above 0 with t of 2.0 or more; (2) the mean net is above 0 in both halves of its held-out months (split at the middle month); (3) the placebo does not void it; (4) its p survives Holm at 0.05 across the three classes. PLACEBO: 200 paths (seed 20261220, FNV-1a mixed per path); in each, every market's signal series is circularly shifted by the same random offset of 13 to n - 13 months; when more than 7% of paths reach t of 2.0 or more in the held-out months, the class is VOID and decides nothing.",
+      "report": "Per class: months, mean net, t, annualized net, mean gross and cost, the share of months long, positions changed a year, the worst month, both halves, the placebo share; the long-only buy-and-hold of the same markets at the same weights over the same months (comparison only); per-market contribution; the earlier months, reported only.",
+      "display": "PASS: that class's markets on their pages and tabs show a trend rating, 'Trend rule: BUY (12-month trend up)' or 'Trend rule: SELL (12-month trend down)', with its held-out record and the words 'passed in history, not yet proven live', and a forward entry is registered before the first rating shows (each month-end's call graded on the next month's return after costs). It is never an order or a size. NOT PASSED or VOID: no rating is shown; the result is listed on Sources > Research.",
+      "power": "FX about 167 held-out months; a trend Sharpe of 0.5 a year gives t about 1.9, so a fail is likely even if the rule works. COMMODITY the same months. CRYPTO about 95 months with monthly swings near 20%: only a very large edge reaches t 2.",
+      "kill": "One run per class; no change of lookback, weights, costs or markets after any result. A later change is a new entry.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-20-learn3-asset-trend'.",
+      "entered": "2026-12-20 by the learn3 builder, before the script that scores it was written or run. Read before: only each file's date range and, for the futures charts, the size of their close-to-open gaps (to decide that they cannot be used); no return of any rule."
     }
   ]
 }
