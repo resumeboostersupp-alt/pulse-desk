@@ -367,3 +367,37 @@ test("round 5: a copy kept by a collector step is judged against its max age; de
   assert.equal(v.counts.late, v.feeds.filter((f) => f.cls === "warmed" && f.state === "late").length, "the header's counts stay the warmed feeds'");
   assert.match(feedsSentence(v), /3 more are written by collector steps on their own schedule \(1 past its limit\)\. 1 kept copy is not named by any reader rule\./);
 });
+
+test("tabs17: every scheduled feed has its last read, its due time and its late time; a late step copy is listed late; an overdue warmed feed says so", async () => {
+  const { feedSchedule, monitorOf } = await import("./feed-cadence.ts");
+  const now = Date.parse("2026-12-20T18:16:00Z");
+  const H = 3_600_000;
+  const rows = [
+    // A warmed feed read 45 minutes ago on a 30-minute cadence: overdue, not yet late (late past twice its cadence).
+    { key: "feed:nws-alerts", value: { at: now - 45 * 60_000 } },
+    // A step copy last written 5 days ago, past its 2-day limit (feed:commod-shock-news on 2026-12-20).
+    { key: "feed:commod-shock-news", value: { at: new Date(now - 120.7 * H).toISOString() } },
+    // A warmed feed read on time.
+    { key: "weather-live:metar", value: { at: now - 10 * 60_000 } },
+  ];
+  const v = judgeFeeds(rows, now);
+  const sched = feedSchedule(v.feeds, now);
+  const shock = sched.find((r) => r.key === "feed:commod-shock-news")!;
+  assert.equal(shock.cls, "step");
+  assert.equal(shock.late, true);
+  assert.equal(shock.lateAt, new Date(now - 120.7 * H + 48 * H).toISOString());
+  assert.equal(sched[0].late, true, "late ones first");
+  const nws = sched.find((r) => r.key === "feed:nws-alerts")!;
+  assert.equal(nws.late, false);
+  assert.equal(nws.dueAt, new Date(now - 15 * 60_000).toISOString());
+  assert.equal(nws.lateAt, new Date(now + 15 * 60_000).toISOString());
+  const metar = sched.find((r) => r.key === "weather-live:metar")!;
+  assert.ok(metar.lastRead && metar.dueAt && Date.parse(metar.dueAt) > now);
+  // Before: an overdue warmed feed read "Read within its cadence." with no due time.
+  const m = monitorOf(rows[0], now);
+  assert.equal(m.status, "live");
+  assert.match(m.reason, /^Due 15 minutes ago and not read yet; late if not read by 2026-12-20 18:31 UTC/);
+  assert.equal(monitorOf(rows[2], now).reason, "Read within its cadence.");
+  // Feeds read only when a page asks have no due time and are not listed.
+  assert.ok(feedSchedule(judgeFeeds([{ key: "feed:coin-history:BTC", value: { at: now - H } }], now).feeds, now).every((r) => r.key !== "feed:coin-history:BTC"));
+});

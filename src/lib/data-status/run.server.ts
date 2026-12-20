@@ -13,7 +13,7 @@
 //                   so /api/snapshot can still hand the GitHub job a good copy when a live read fails. The GitHub job
 //                   now stores its copy in the database (snapdb, saved_snapshots) instead of committing; the files
 //                   committed before (public/snapshots/) stay the last resort for when the database does not answer.
-import { DATASETS, judgeDataset, judgeNulls, lateAt, nullSql, nullWords, STATE_ACTION, STATE_WORDS, statusSentence, type DataState, type Judged, type NullShares, type Probed } from "./registry.ts";
+import { DATASETS, judgeDataset, judgeNulls, lateAt, stateAtRead, nullSql, nullWords, STATE_ACTION, STATE_WORDS, statusSentence, type DataState, type Judged, type NullShares, type Probed } from "./registry.ts";
 import { DEAD_MEN, deadManChecks } from "./dead-man.ts";
 import type { BudgetRow } from "./budgets.ts";
 import { DEFAULT_RULE, KEEP_RULES, megabytes } from "./retention.ts";
@@ -419,7 +419,8 @@ export async function dataStatusView(sql: Sql): Promise<DataStatusView> {
   const switchedOn = new Set(switches.filter((w) => w.on).map((w) => switchKey.get(w.name)).filter((k): k is string => !!k));
   const rows: StatusViewRow[] = DATASETS.map((d) => {
     const r = byId.get(d.id);
-    const state: DataState = r?.state ?? "unread";
+    // tabs17: brought up to now, so a dataset past its limit since the hourly check reads late, not fresh.
+    const state: DataState = r ? stateAtRead(d, r.state, r.newestAt ?? null, Date.now()) : "unread";
     const coverage = r && r.coverageN != null ? `${r.coverageN.toLocaleString("en-US")}${r.coverageOf != null ? ` of ${r.coverageOf.toLocaleString("en-US")}` : ""}${d.coverage ? ` (${d.coverage.of})` : ""}` : null;
     return {
       id: d.id, name: d.name, what: d.what, state, stateWords: r ? STATE_WORDS[state] : "not checked yet", action: r ? STATE_ACTION[state] : "the data-status step has not reached it yet",

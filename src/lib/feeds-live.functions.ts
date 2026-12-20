@@ -38,7 +38,8 @@ export const loadFeedsLive = createServerFn({ method: "GET" }).handler(async ():
     return {
       sentence: cad.feedsSentence(v),
       live,
-      late: v.problems.filter((p) => p.cls === "warmed").map((p) => ({ key: p.key, text: p.text })),
+      // tabs17: the copies collector steps write are named here too when past their limit (the sentence only counted them).
+      late: [...v.problems.filter((p) => p.cls === "warmed"), ...v.feeds.filter((f) => f.cls === "step" && f.state === "late")].map((p) => ({ key: p.key, text: p.text })),
       onViewProblems: v.problems.filter((p) => p.cls === "on-view").map((p) => ({ key: p.key, text: p.text })),
       monitors: { text: mon.monitorsSentence(report), findings: (report?.findings ?? []).filter((f) => f.level === "amber") },
       warmed: v.total,
@@ -50,6 +51,23 @@ export const loadFeedsLive = createServerFn({ method: "GET" }).handler(async ():
       delays: await (await import("@/lib/stream-delay.server")).readDelays(sql).catch(() => []),
       adjustments: (await (await import("@/lib/price-adjustments.server")).adjustmentsFor(sql).catch(() => [])).slice(0, 20).map((a) => ({ symbol: a.symbol, effective: a.effective, ratio: a.ratio })),
     };
+  } catch {
+    return null;
+  }
+});
+
+/**
+ * tabs17: Data status's every-feed list: each feed the collector keeps on a schedule with its last read, when it is due
+ * and when it is late (feed-cadence.ts feedSchedule), late ones first. Store only: one kv read of the small fields.
+ */
+export type FeedScheduleView = { at: string; rows: import("@/lib/feed-cadence").ScheduleRow[]; onView: number };
+export const loadFeedSchedule = createServerFn({ method: "GET" }).handler(async (): Promise<FeedScheduleView | null> => {
+  try {
+    const [{ getSql }, cad] = await Promise.all([import("@/lib/db"), import("@/lib/feed-cadence")]);
+    const sql = await getSql();
+    const now = Date.now();
+    const v = cad.judgeFeeds(await (await import("@/lib/feed-rows.server")).readFeedRows(sql, now), now);
+    return { at: new Date(now).toISOString(), rows: cad.feedSchedule(v.feeds, now), onView: v.onView.total };
   } catch {
     return null;
   }
