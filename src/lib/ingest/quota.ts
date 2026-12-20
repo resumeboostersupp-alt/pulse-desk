@@ -54,6 +54,15 @@ export const QUOTA_RULES: Readonly<Record<string, QuotaRule>> = {
   eodhd: { id: "eodhd", name: "EODHD", perMinute: 16, perDay: 16, providerLimit: 20 },
   "api-ninjas": { id: "api-ninjas", name: "API-Ninjas", perDay: 8, perMonth: 2400, providerLimit: 3000 },
   thesportsdb: { id: "thesportsdb", name: "TheSportsDB", perMinute: 24, perDay: 8 },
+  // Sources round 5 (2026-12-20; research/sources5/audit.md): under each provider's own figure, read on its page.
+  // OpenFIGI: 25 a minute without a key (250 with one); the reader makes 3 a run every 6 hours.
+  openfigi: { id: "openfigi", name: "OpenFIGI", perMinute: 20, perDay: 60, providerLimit: 25 },
+  // NASA FIRMS: 5,000 transactions in 10 minutes; one a read every 3 hours.
+  "nasa-firms": { id: "nasa-firms", name: "NASA FIRMS", perMinute: 10, perDay: 24 },
+  // OpenAQ: 60 a minute, 2,000 an hour; at most 14 a read every 3 hours.
+  openaq: { id: "openaq", name: "OpenAQ", perMinute: 48, perDay: 400, providerLimit: 60 },
+  // CourtListener: 5 a minute, 50 an hour, 125 a day; 2 a read every 2 hours (24 a day), stopped at 96.
+  courtlistener: { id: "courtlistener", name: "CourtListener", perMinute: 4, perDay: 96, providerLimit: 125 },
 };
 
 /** The UTC day and month a time falls in. */

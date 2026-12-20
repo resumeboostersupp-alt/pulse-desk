@@ -42,6 +42,11 @@ export const KEYED_SOURCES: readonly KeyedSource[] = [
   { id: "nyt", name: "New York Times", env: ["NYT_API_KEY"], hosts: ["api.nytimes.com"], limit: 500, window: "day", basis: "500 requests a day, 5 a minute" },
   { id: "finnhub", name: "Finnhub", env: ["FINNHUB_API_KEY"], hosts: ["finnhub.io"], limit: 60 * 60, window: "hour", basis: "free key: 60 calls a minute" },
   { id: "alpaca", name: "Alpaca market data", env: ["ALPACA_KEY_ID"], hosts: ["data.alpaca.markets"], limit: 200 * 60, window: "hour", basis: "basic plan: 200 calls a minute" },
+  // Sources round 5 (2026-12-20): limits as each provider's own page states them (research/sources5/audit.md).
+  { id: "openfigi", name: "OpenFIGI", env: ["OPENFIGI_API_KEY"], hosts: ["api.openfigi.com"], limit: 25 * 60, window: "hour", basis: "no key: 25 requests a minute, 10 tickers each (read without a key); a key: 250 a minute, 100 each" },
+  { id: "nasa-firms", name: "NASA FIRMS", env: ["NASA_FIRMS_MAP_KEY"], hosts: ["firms.modaps.eosdis.nasa.gov"], limit: 30_000, window: "hour", basis: "map key: 5,000 transactions in 10 minutes" },
+  { id: "openaq", name: "OpenAQ", env: ["OPENAQ_API_KEY"], hosts: ["api.openaq.org"], limit: 2_000, window: "hour", basis: "free key: 60 a minute, 2,000 an hour" },
+  { id: "courtlistener", name: "CourtListener", env: ["COURTLISTENER_API_TOKEN"], hosts: ["www.courtlistener.com"], limit: 125, window: "day", basis: "token: 5 a minute, 50 an hour, 125 a day" },
   { id: "metaculus", name: "Metaculus", env: ["METACULUS_API_TOKEN"], hosts: ["www.metaculus.com"], limit: null, window: "day", basis: "no published limit; the reader keeps itself to 100 a day" },
 ];
 
