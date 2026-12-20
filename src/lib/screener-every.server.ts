@@ -15,7 +15,7 @@ import type { Sql } from "./db.ts";
 import { lastClosedSession, previousSession, sessionsBetween } from "./nyse-calendar.ts";
 import type { DayBar, Reading, VerdictCode } from "./signals/asset-signal.ts";
 import {
-  LEFT_OUT_TEXT, LONG_RANGE, ORDER_SQL, SHORT_RANGE, addDay, bandOf, cleanEveryQuery, dollarVolume, exchangeOf, kindOf, leftOutReason, liquidityOf, measurePack, mergePack, normaliseSymbol, parseSparkSeries, shownRank, whereOf, whyText,
+  LEFT_OUT_TEXT, LONG_RANGE, ORDER_SQL, RANGE52_SPAN_DAYS, readingText, SHORT_RANGE, addDay, bandOf, cleanEveryQuery, dollarVolume, exchangeOf, kindOf, leftOutReason, liquidityOf, measurePack, mergePack, normaliseSymbol, parseSparkSeries, shownRank, whereOf, whyText,
   type Band, type EveryQuery, type ExchangeId, type Kind, type LeftOut, type Liquidity, type Pack,
 } from "./screener-every.ts";
 
@@ -175,6 +175,9 @@ export type EveryCounts = {
   /** US listings still waiting for their first year of closes from the seed lane, and the days that takes. */
   waiting?: number;
   etaDays?: number;
+  /** screener3: rows by sector (the filter's list), and how many rows carry each newer column (the coverage shown). */
+  bySector?: Record<string, number>;
+  columns?: { sector: number; range52: number; earnings: number; shorts: number; insiders: number; reason: number; asof: { sector: string | null; earnings: string | null; shorts: string | null; insiders: string | null } };
 };
 export type EveryState = {
   cursor: string; lapStartedAt: string | null; lapDoneAt: string | null; counts: EveryCounts | null; note: string | null; everySessions: number | null;
@@ -184,12 +187,20 @@ export type EveryState = {
 const newState = (): EveryState => ({ cursor: "", lapStartedAt: null, lapDoneAt: null, counts: null, note: null, everySessions: null, recon: null, reconFirst: null });
 
 type UniRow = { symbol: string; name: string; mic: string; venue: "listed" | "otc"; price: number | null; prev_close: number | null; price_day: string | null; price_source: string | null };
-export type BuildDeps = { now?: () => number; markets?: ReadonlyArray<{ s: string; n: string; cap: number }>; small?: ReadonlyArray<{ s: string; n: string; cap: number }>; directory?: ReadonlyArray<readonly [string, string, string, string, 0 | 1]>; gate?: { shown: boolean; every: number | null } };
+export type BuildDeps = { now?: () => number; markets?: ReadonlyArray<{ s: string; n: string; cap: number; sec?: string; ind?: string }>; small?: ReadonlyArray<{ s: string; n: string; cap: number; sec?: string; ind?: string }>; listsBuiltAt?: string | null; directory?: ReadonlyArray<readonly [string, string, string, string, 0 | 1]>; gate?: { shown: boolean; every: number | null } };
 
 type Ctx = {
   last: string;
   scan: Set<string>;
-  caps: Map<string, { n: string; cap: number }>;
+  caps: Map<string, { n: string; cap: number; sec: string; ind: string }>;
+  /** screener3: the day the two stock lists (sector, industry, size) were built. */
+  listsDay: string | null;
+  /** The next earnings day after the close per symbol (kv catalysts-calendar), and the day the calendar was read. */
+  earnings: { asof: string | null; next: Map<string, string> };
+  /** Short interest: the newest report within 45 days per symbol. */
+  shorts: Map<string, { dtc: number | null; day: string }>;
+  /** Distinct insiders with an open-market purchase in the 90 days to the close, and the newest such trade. */
+  insiders: Map<string, { n: number; day: string }>;
   dir: Map<string, { letter: string; code: string; etf: boolean; name: string }>;
   signals: { day: string | null; all: Record<string, [Reading, number, VerdictCode?]> };
   spikes: { day: string | null; ratio: Map<string, number> };
@@ -203,8 +214,17 @@ async function context(sql: Sql, deps: BuildDeps, now: number): Promise<Ctx> {
     deps.markets ?? (await import("./universe-data.ts")).universe.markets,
     deps.small ?? (await import("./cheap-universe-data.ts")).cheapUniverse.markets,
   ]);
-  const caps = new Map<string, { n: string; cap: number }>();
-  for (const m of [...small, ...markets]) caps.set(m.s, { n: m.n, cap: m.cap });
+  const caps = new Map<string, { n: string; cap: number; sec: string; ind: string }>();
+  for (const m of [...small, ...markets]) caps.set(m.s, { n: m.n, cap: m.cap, sec: m.sec ?? "", ind: m.ind ?? "" });
+  let listsDay = deps.listsBuiltAt ?? null;
+  if (deps.listsBuiltAt === undefined) {
+    try {
+      const [a, b] = await Promise.all([import("./universe-data.ts"), import("./cheap-universe-data.ts")]);
+      listsDay = [a.universe.builtAt, b.cheapUniverse.builtAt].filter(Boolean).sort()[0]?.slice(0, 10) ?? null;
+    } catch {
+      listsDay = null;
+    }
+  }
   const rows = deps.directory ?? (await (async () => {
     try {
       return (await (await import("./symbol-master.server.ts")).readDirectory(sql)).rows;
@@ -237,6 +257,8 @@ async function context(sql: Sql, deps: BuildDeps, now: number): Promise<Ctx> {
     last,
     scan: new Set(markets.map((m) => m.s)),
     caps,
+    listsDay,
+    ...(await eventStores(sql, last)),
     dir,
     signals: { day: sig?.day ?? null, all: sig?.all ?? {} },
     spikes: { day: sp?.day ?? null, ratio: new Map((sp?.rows ?? []).filter((r) => fin(r.volumeRatio)).map((r) => [r.symbol, r.volumeRatio!])) },
@@ -245,21 +267,69 @@ async function context(sql: Sql, deps: BuildDeps, now: number): Promise<Ctx> {
   };
 }
 
+/** screener3: the earnings calendar, short interest and insider purchases, each read once a build call (store only). */
+async function eventStores(sql: Sql, last: string): Promise<Pick<Ctx, "earnings" | "shorts" | "insiders">> {
+  const page = (x: string) => x.replace(/\./g, "-");
+  const earnings: Ctx["earnings"] = { asof: null, next: new Map() };
+  try {
+    const cal = await kvGet<{ readAt?: string; days?: Record<string, { at?: string; ok?: boolean; rows?: Array<[string, ...unknown[]]> }> }>(sql, "catalysts-calendar");
+    let asof: string | null = cal?.readAt ? cal.readAt.slice(0, 10) : null;
+    for (const [day, d] of Object.entries(cal?.days ?? {}).sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+      if (day <= last || !d?.ok || !Array.isArray(d.rows)) continue;
+      if (d.at && (!asof || d.at.slice(0, 10) > asof)) asof = d.at.slice(0, 10);
+      for (const r of d.rows) if (typeof r?.[0] === "string" && !earnings.next.has(page(r[0]))) earnings.next.set(page(r[0]), day);
+    }
+    earnings.asof = asof;
+  } catch {
+    /* no calendar: the column stays empty */
+  }
+  const shorts: Ctx["shorts"] = new Map();
+  try {
+    for (const r of await sql<{ symbol: string; day: string; dtc: number | null }>`
+      select distinct on (symbol) symbol, settle_date::text as day, days_to_cover as dtc from short_interest_reports
+      where settle_date > ${last}::date - 45 and settle_date <= ${last}::date order by symbol, settle_date desc`) shorts.set(page(String(r.symbol)), { dtc: num(r.dtc), day: String(r.day).slice(0, 10) });
+  } catch {
+    /* no reports */
+  }
+  const insiders: Ctx["insiders"] = new Map();
+  try {
+    for (const r of await sql<{ symbol: string; n: number; day: string }>`
+      select symbol, count(distinct owner)::int as n, max(trade_day)::text as day from insider_trades
+      where code = 'P' and coalesce(acquired, true) and trade_day > ${last}::date - 90 and trade_day <= ${last}::date group by symbol`) insiders.set(page(String(r.symbol)), { n: Number(r.n), day: String(r.day).slice(0, 10) });
+  } catch {
+    /* no filings */
+  }
+  return { earnings, shorts, insiders };
+}
+
 export type BuiltRow = {
   symbol: string; name: string; venue: "listed" | "otc"; exchange: ExchangeId; kind: Kind; cap: number | null; band: Band;
   close: number | null; day: string | null; source: string | null; ret1: number | null; ret5: number | null; ret20: number | null; z: number | null;
   rel_vol: number | null; dollar_vol: number | null; dv_basis: string | null; liquidity: Liquidity | null; high63: boolean | null; low63: boolean | null;
   verdict: number | null; reading: string | null; rank: number | null; bars: number; why: string | null; in_scan: boolean;
+  /** screener3 columns, each with the day it is as of (migration 0345). */
+  sector: string | null; industry: string | null; sector_asof: string | null; high52: boolean | null; range52: number | null;
+  earnings_day: string | null; earnings_asof: string | null; si_dtc: number | null; si_day: string | null; insider_buys: number | null; insider_day: string | null; reason: string | null;
 };
 
 /** One listing's row from what is stored. Null when the row has no close a page may show. */
-export function rowOf(u: UniRow, ctx: Ctx, pack: Pack | null, scanDay: { day: string; close: number; ret1: number; ret5: number; ret20: number; z: number | null; high63: boolean; low63: boolean } | null, msDollars: number | null): BuiltRow | null {
+export function rowOf(u: UniRow, ctx: Ctx, pack: Pack | null, scanDay: { day: string; close: number; ret1: number; ret5: number; ret20: number; z: number | null; high63: boolean; low63: boolean; range52?: number | null; high52?: boolean | null } | null, msDollars: number | null): BuiltRow | null {
   const hidden = u.price_source === "marketstack" && !ctx.gate.shown;
   const uDay = dayText(u.price_day);
   const d = ctx.dir.get(u.symbol);
   const capRow = ctx.caps.get(u.symbol);
   const cap = capRow && capRow.cap > 0 ? capRow.cap : null;
   const inScan = ctx.scan.has(u.symbol);
+  const ev = (day: string | null) => {
+    const e = ctx.earnings.next.get(u.symbol);
+    const si = ctx.shorts.get(u.symbol);
+    const ins = ctx.insiders.get(u.symbol);
+    return {
+      sector: capRow?.sec || null, industry: capRow?.ind || null, sector_asof: capRow?.sec ? ctx.listsDay : null,
+      earnings_day: e && (!day || e > day) ? e : null, earnings_asof: e && (!day || e > day) ? ctx.earnings.asof : null,
+      si_dtc: si ? round(si.dtc, 2) : null, si_day: si?.day ?? null, insider_buys: ins?.n ?? null, insider_day: ins?.day ?? null,
+    };
+  };
   const base = {
     symbol: u.symbol,
     name: (capRow?.n || d?.name || u.name || "").slice(0, 160),
@@ -289,6 +359,7 @@ export function rowOf(u: UniRow, ctx: Ctx, pack: Pack | null, scanDay: { day: st
       rel_vol: round(relVol, 4), dollar_vol: round(dollars, 0), dv_basis: dvBasis, liquidity, high63: scanDay.high63, low63: scanDay.low63,
       verdict: code, reading, rank: round(rank, 6), bars: fromPack?.bars ?? 0,
       why: whyText({ bars: 999, source: "scan", inScan: true, hasVerdict: code != null, hasZ: true }),
+      ...ev(scanDay.day), range52: round(scanDay.range52 ?? null, 4), high52: scanDay.high52 ?? null, reason: null,
     };
   }
   if (hidden && !pack) return null;
@@ -303,6 +374,7 @@ export function rowOf(u: UniRow, ctx: Ctx, pack: Pack | null, scanDay: { day: st
       rel_vol: round(m.relVol, 4), dollar_vol: round(dollars, 0), dv_basis: dvBasis, liquidity, high63: m.high63, low63: m.low63,
       verdict: m.verdict, reading: m.reading, rank: round(rank, 6), bars: m.bars,
       why: whyText({ bars: m.bars, source: u.price_source, inScan: false, hasVerdict: m.verdict != null, hasZ: m.z != null || m.high63 != null, everySessions: ctx.gate.every }),
+      ...ev(m.day), range52: round(m.range52, 4), high52: m.high52, reason: m.reason,
     };
   }
   // The newest close is later than the stored history: its day move only, from the close before it when stored.
@@ -311,14 +383,17 @@ export function rowOf(u: UniRow, ctx: Ctx, pack: Pack | null, scanDay: { day: st
     ...base, close, day, source: u.price_source, ret1: round(ret1), ret5: null, ret20: null, z: null,
     rel_vol: null, dollar_vol: round(dollars, 0), dv_basis: dvBasis, liquidity, high63: null, low63: null, verdict: null, reading: null, rank: null, bars: m.bars,
     why: m.day ? `Daily history stops at ${m.day}; the newest close is later, so only its day move is shown.` : whyText({ bars: 0, source: u.price_source, inScan: false, hasVerdict: false, hasZ: false, everySessions: ctx.gate.every }),
+    ...ev(day), range52: null, high52: null, reason: null,
   };
 }
 
-const COLS = ["symbol", "name", "venue", "exchange", "kind", "cap", "band", "close", "day", "source", "ret1", "ret5", "ret20", "z", "rel_vol", "dollar_vol", "dv_basis", "liquidity", "high63", "low63", "verdict", "reading", "rank", "bars", "why", "in_scan"] as const;
+const COLS = ["symbol", "name", "venue", "exchange", "kind", "cap", "band", "close", "day", "source", "ret1", "ret5", "ret20", "z", "rel_vol", "dollar_vol", "dv_basis", "liquidity", "high63", "low63", "verdict", "reading", "rank", "bars", "why", "in_scan",
+  "sector", "industry", "sector_asof", "high52", "range52", "earnings_day", "earnings_asof", "si_dtc", "si_day", "insider_buys", "insider_day", "reason"] as const;
 const TYPES: Record<(typeof COLS)[number], string> = {
   symbol: "text", name: "text", venue: "text", exchange: "text", kind: "text", cap: "float8", band: "text", close: "float8", day: "date", source: "text", ret1: "float8", ret5: "float8",
   ret20: "float8", z: "float8", rel_vol: "float8", dollar_vol: "float8", dv_basis: "text", liquidity: "text", high63: "boolean", low63: "boolean", verdict: "smallint", reading: "text",
   rank: "float8", bars: "int", why: "text", in_scan: "boolean",
+  sector: "text", industry: "text", sector_asof: "date", high52: "boolean", range52: "float8", earnings_day: "date", earnings_asof: "date", si_dtc: "float8", si_day: "date", insider_buys: "int", insider_day: "date", reason: "text",
 };
 async function writeRows(sql: Sql, rows: readonly BuiltRow[]): Promise<number> {
   let n = 0;
@@ -364,15 +439,23 @@ export async function everyCounts(sql: Sql, last: string, deps: { mainScan?: Rea
       count(*) filter (where day >= ${last}::date and verdict in (1, 2))::int as buy,
       count(*) filter (where day >= ${last}::date and verdict in (1, 2) and liquidity in ('thin', 'very-thin'))::int as thin_buy,
       count(*) filter (where z is not null or ret5 is not null)::int as figures,
-      count(*) filter (where verdict is not null)::int as read_any
+      count(*) filter (where verdict is not null)::int as read_any,
+      count(sector)::int as c_sector, count(range52)::int as c_range52, count(earnings_day)::int as c_earnings, count(si_dtc)::int as c_shorts,
+      count(*) filter (where insider_buys > 0)::int as c_insiders, count(reason)::int as c_reason,
+      max(sector_asof)::text as a_sector, max(earnings_asof)::text as a_earnings, max(si_day)::text as a_shorts, max(insider_day)::text as a_insiders
     from screener_rows`;
-  const group = async (col: "exchange" | "kind" | "source") =>
+  const group = async (col: "exchange" | "kind" | "source" | "sector") =>
     Object.fromEntries((await sql.query<{ k: string; n: number }>(`select coalesce(${col}, '') as k, count(*)::int as n from screener_rows group by 1`, [])).map((r) => [r.k, Number(r.n)]));
   return {
     day: last, rows: Number(c?.rows ?? 0), today: Number(c?.today ?? 0), week: Number(c?.week ?? 0), older: Number(c?.older ?? 0),
     measuredToday: Number(c?.measured ?? 0), readToday: Number(c?.read ?? 0), buyToday: Number(c?.buy ?? 0), thinBuyToday: Number(c?.thin_buy ?? 0),
     byExchange: await group("exchange"), byKind: await group("kind"), bySource: await group("source"),
     figures: Number(c?.figures ?? 0), readAny: Number(c?.read_any ?? 0), ...(await backlog()),
+    bySector: Object.fromEntries(Object.entries(await group("sector")).filter(([k]) => k)),
+    columns: {
+      sector: Number(c?.c_sector ?? 0), range52: Number(c?.c_range52 ?? 0), earnings: Number(c?.c_earnings ?? 0), shorts: Number(c?.c_shorts ?? 0), insiders: Number(c?.c_insiders ?? 0), reason: Number(c?.c_reason ?? 0),
+      asof: { sector: (c?.a_sector as unknown as string) ?? null, earnings: (c?.a_earnings as unknown as string) ?? null, shorts: (c?.a_shorts as unknown as string) ?? null, insiders: (c?.a_insiders as unknown as string) ?? null },
+    },
   };
 }
 
@@ -383,7 +466,7 @@ export function weekFrom(last: string): string {
   return d;
 }
 
-type ScanDay = { symbol: string; day: string; close: number; ret1: number; ret5: number; ret20: number; z: number | null; high63: boolean; low63: boolean };
+type ScanDay = { symbol: string; day: string; close: number; ret1: number; ret5: number; ret20: number; z: number | null; high63: boolean; low63: boolean; range52: number | null; high52: boolean | null };
 /** The nightly scan's newest row (within 14 days of `last`) for each of these symbols. */
 async function scanRowsOf(sql: Sql, symbols: readonly string[], last: string): Promise<ScanDay[]> {
   if (!symbols.length) return [];
@@ -391,7 +474,23 @@ async function scanRowsOf(sql: Sql, symbols: readonly string[], last: string): P
   const rows = await sql<{ symbol: string; day: string; close: number; ret1: number; ret5: number; ret20: number; z: number | null; high63: boolean; low63: boolean }>`
     select distinct on (symbol) symbol, day::text as day, close, ret1, ret5, ret20, z, high63, low63 from screen_days
     where symbol = any(${[...symbols]}::text[]) and day >= ${from}::date order by symbol, day desc`;
-  return rows.map((r) => ({ symbol: String(r.symbol), day: String(r.day).slice(0, 10), close: Number(r.close), ret1: Number(r.ret1), ret5: Number(r.ret5), ret20: Number(r.ret20), z: num(r.z), high63: Boolean(r.high63), low63: Boolean(r.low63) }));
+  // screener3: the 52-week range from the scan stocks' long closes (closes_daily x adj_factor): lowest and highest daily
+  // close since `last` - 364 days, read only when the closes reach back RANGE52_SPAN_DAYS.
+  const r52 = new Map<string, { range52: number | null; high52: boolean | null }>();
+  try {
+    for (const x of await sql<{ symbol: string; first: string; lo: number; hi: number; cl: number }>`
+      select symbol, min(day)::text as first, min(c) filter (where day > ${last}::date - 364) as lo, max(c) filter (where day > ${last}::date - 364) as hi, (array_agg(c order by day desc))[1] as cl
+      from (select symbol, day, close * adj_factor as c from closes_daily where symbol = any(${[...symbols]}::text[]) and day > ${last}::date - 372 and day <= ${last}::date) x group by symbol`) {
+      const lo = num(x.lo);
+      const hi = num(x.hi);
+      const cl = num(x.cl);
+      const spans = Date.parse(`${last}T00:00:00Z`) - Date.parse(`${String(x.first).slice(0, 10)}T00:00:00Z`) >= RANGE52_SPAN_DAYS * 86_400_000;
+      if (spans && lo != null && hi != null && cl != null && hi > 0) r52.set(String(x.symbol), { range52: hi > lo ? (cl - lo) / (hi - lo) : 1, high52: cl >= hi });
+    }
+  } catch {
+    /* no long closes: the range stays empty */
+  }
+  return rows.map((r) => ({ symbol: String(r.symbol), day: String(r.day).slice(0, 10), close: Number(r.close), ret1: Number(r.ret1), ret5: Number(r.ret5), ret20: Number(r.ret20), z: num(r.z), high63: Boolean(r.high63), low63: Boolean(r.low63), range52: r52.get(String(r.symbol))?.range52 ?? null, high52: r52.get(String(r.symbol))?.high52 ?? null }));
 }
 
 /** As many slices as the time allows, continuing from the stored cursor. */
@@ -710,6 +809,24 @@ export async function writeForward(sql: Sql, last: string, now: number): Promise
 // ------------------------------------------------------------------ the page
 
 export type EveryRow = Omit<BuiltRow, "in_scan" | "rel_vol" | "dollar_vol" | "dv_basis"> & { inScan: boolean; relVol: number | null; dollarVol: number | null; dvBasis: string | null; behind: number | null };
+/** The page's select list: date columns as text. */
+const SELECT_SQL = COLS.map((c) => (TYPES[c] === "date" ? `${c}::text as ${c}` : c)).join(", ");
+const dateOrNull = (x: unknown) => (x == null ? null : String(x).slice(0, 10));
+/** One stored row as the page gets it. */
+export function pageRow(r: Record<string, unknown>, last: string): EveryRow {
+  const day = dayText(r.day);
+  return {
+    symbol: String(r.symbol), name: String(r.name ?? ""), venue: r.venue as "listed" | "otc", exchange: r.exchange as ExchangeId, kind: r.kind as Kind, cap: num(r.cap), band: r.band as Band,
+    close: num(r.close), day, source: (r.source as string) ?? null, ret1: num(r.ret1), ret5: num(r.ret5), ret20: num(r.ret20), z: num(r.z),
+    relVol: num(r.rel_vol), dollarVol: num(r.dollar_vol), dvBasis: (r.dv_basis as string) ?? null, liquidity: (r.liquidity as Liquidity) ?? null,
+    high63: r.high63 == null ? null : Boolean(r.high63), low63: r.low63 == null ? null : Boolean(r.low63), verdict: num(r.verdict), reading: (r.reading as string) ?? null,
+    rank: num(r.rank), bars: Number(r.bars ?? 0), why: (r.why as string) ?? null, inScan: Boolean(r.in_scan),
+    behind: day ? (day >= last ? 0 : Math.max(0, sessionsBetween(day, last) - 1)) : null,
+    sector: (r.sector as string) || null, industry: (r.industry as string) || null, sector_asof: dateOrNull(r.sector_asof), high52: r.high52 == null ? null : Boolean(r.high52), range52: num(r.range52),
+    earnings_day: dateOrNull(r.earnings_day), earnings_asof: dateOrNull(r.earnings_asof), si_dtc: num(r.si_dtc), si_day: dateOrNull(r.si_day),
+    insider_buys: r.insider_buys == null ? null : Number(r.insider_buys), insider_day: dateOrNull(r.insider_day), reason: (r.reason as string) ?? null,
+  };
+}
 export type EveryPage = { rows: EveryRow[]; total: number; page: number; pages: number; pageSize: number; query: EveryQuery; last: string; weekFrom: string; counts: EveryCounts | null; lapDoneAt: string | null; everySessions: number | null;
   /** screener3: the BUY readings' forward record in one line (kv screener2-wide-record, kept by /api/jobs?screener=grade). */
   record: string | null };
@@ -727,21 +844,11 @@ export async function everyStockPage(sql: Sql, input: Partial<Record<keyof Every
   const page = Math.min(q.page, pages);
   const rows = await sql.query<Record<string, unknown>>(
     // tabs10: a searched symbol's own row comes first (a list's "screener" link asks for it by symbol).
-    `select ${COLS.join(", ")}, day::text as day_text from screener_rows ${w.sql} order by ${q.q ? `(symbol = $${w.params.length + 1}) desc, ` : ""}${ORDER_SQL[q.sort]} limit ${q.pageSize} offset ${(page - 1) * q.pageSize}`,
+    `select ${SELECT_SQL} from screener_rows ${w.sql} order by ${q.q ? `(symbol = $${w.params.length + 1}) desc, ` : ""}${ORDER_SQL[q.sort]} limit ${q.pageSize} offset ${(page - 1) * q.pageSize}`,
     q.q ? [...w.params, q.q.toUpperCase()] : w.params,
   );
   return {
-    rows: rows.map((r) => {
-      const day = dayText(r.day_text);
-      return {
-        symbol: String(r.symbol), name: String(r.name ?? ""), venue: r.venue as "listed" | "otc", exchange: r.exchange as ExchangeId, kind: r.kind as Kind, cap: num(r.cap), band: r.band as Band,
-        close: num(r.close), day, source: (r.source as string) ?? null, ret1: num(r.ret1), ret5: num(r.ret5), ret20: num(r.ret20), z: num(r.z),
-        relVol: num(r.rel_vol), dollarVol: num(r.dollar_vol), dvBasis: (r.dv_basis as string) ?? null, liquidity: (r.liquidity as Liquidity) ?? null,
-        high63: r.high63 == null ? null : Boolean(r.high63), low63: r.low63 == null ? null : Boolean(r.low63), verdict: num(r.verdict), reading: (r.reading as string) ?? null,
-        rank: num(r.rank), bars: Number(r.bars ?? 0), why: (r.why as string) ?? null, inScan: Boolean(r.in_scan),
-        behind: day ? (day >= last ? 0 : Math.max(0, sessionsBetween(day, last) - 1)) : null,
-      };
-    }),
+    rows: rows.map((r) => pageRow(r, last)),
     total, page, pages, pageSize: q.pageSize, query: q, last, weekFrom: week, counts: state.counts, lapDoneAt: state.lapDoneAt, everySessions: state.everySessions,
     record: recordLine(rec),
   };
@@ -796,4 +903,38 @@ export async function storeCensus(sql: Sql, now: number = Date.now()): Promise<R
   await part("universeBars", async () => (await sql.query(`select count(*)::int as n, count(*) filter (where n >= 64)::int as n64, count(*) filter (where n >= 210)::int as n210, count(*) filter (where vols >= 5)::int as vol5, count(*) filter (where last_day >= '${last}'::date)::int as today from universe_bars`, []))[0]);
   await part("screener", async () => (await readEveryState(sql)).counts);
   return out;
+}
+
+// ------------------------------------------------------------------ the CSV download (screener3)
+
+/** At most this many rows a download (the first of the current order; the file says so when there are more). */
+export const CSV_MAX = 5000;
+const CSV_HEAD = ["symbol", "name", "exchange", "type", "size_band", "company_value_musd", "close", "close_day", "source", "day_move", "move_5d", "move_20d", "x_usual_move", "volume_x_usual", "dollars_a_day", "trading",
+  "range_52w_position", "new_52w_high", "reading", "reason", "sector", "industry", "sector_asof", "next_earnings", "earnings_asof", "short_days_to_cover", "short_settle_day", "insider_buyers_90d", "insider_last_buy"];
+/** One CSV field: quoted when needed; a leading = + - @ is prefixed so a spreadsheet never runs it as a formula. */
+export function csvField(x: unknown): string {
+  if (x == null) return "";
+  let t = typeof x === "number" ? (Number.isFinite(x) ? String(Math.round(x * 1e6) / 1e6) : "") : String(x);
+  if (typeof x === "string" && /^[=+\-@\t\r]/.test(t)) t = `'${t}`;
+  return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+}
+
+export async function everyStockCsv(sql: Sql, input: Partial<Record<keyof EveryQuery, unknown>> | null | undefined, now: number = Date.now()): Promise<{ csv: string; rows: number; total: number; file: string }> {
+  const q = cleanEveryQuery(input);
+  const last = lastClosedSession(now, 15);
+  const w = whereOf(q, last, weekFrom(last));
+  const [{ n }] = await sql.query<{ n: number }>(`select count(*)::int as n from screener_rows ${w.sql}`, w.params);
+  const rows = (await sql.query<Record<string, unknown>>(`select ${SELECT_SQL} from screener_rows ${w.sql} order by ${ORDER_SQL[q.sort]} limit ${CSV_MAX}`, w.params)).map((r) => pageRow(r, last));
+  const { REASON_WORDS } = await import("./signals/asset-signal.ts");
+  const lines = [CSV_HEAD.join(",")];
+  for (const r of rows) {
+    lines.push([
+      r.symbol, r.name, r.exchange, r.kind, r.band, r.cap, r.close, r.day, r.source, r.ret1, r.ret5, r.ret20, r.z, r.relVol, r.dollarVol, r.liquidity,
+      r.range52, r.high52 == null ? null : r.high52 ? "yes" : "no", r.verdict == null ? null : readingText(r, REASON_WORDS).split(":")[0], readingText(r, REASON_WORDS).replace(/^[^:]*:\s*/, ""),
+      r.sector, r.industry, r.sector_asof, r.earnings_day, r.earnings_asof, r.si_dtc, r.si_day, r.insider_buys, r.insider_day,
+    ].map(csvField).join(","));
+  }
+  const total = Number(n);
+  if (total > rows.length) lines.push(csvField(`# first ${rows.length.toLocaleString("en-US")} of ${total.toLocaleString("en-US")} rows in this order; narrow the filters for the rest`));
+  return { csv: `${lines.join("\n")}\n`, rows: rows.length, total, file: `screener-${last}.csv` };
 }

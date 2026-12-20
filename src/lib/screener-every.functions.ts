@@ -25,3 +25,15 @@ export const loadEveryCounts = createServerFn({ method: "GET" }).handler(async (
     return { counts: null };
   }
 });
+
+// screener3: the current screen as a CSV file (at most CSV_MAX rows, in the current order). Store only.
+export const loadEveryCsv = createServerFn({ method: "POST" })
+  .validator((input: Record<string, unknown> | undefined) => (input && typeof input === "object" ? input : {}))
+  .handler(async ({ data }): Promise<{ csv: string; rows: number; total: number; file: string } | { unavailable: string }> => {
+    try {
+      const [{ getSql }, e] = await Promise.all([import("@/lib/db"), import("@/lib/screener-every.server")]);
+      return await e.everyStockCsv(await getSql(), data);
+    } catch (error) {
+      return { unavailable: error instanceof Error ? error.message.slice(0, 160) : "The database did not answer." };
+    }
+  });
