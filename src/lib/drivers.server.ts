@@ -228,6 +228,65 @@ function ranksFor(rows: readonly DriverInput[]): Record<string, { dtc: number | 
   return Object.fromEntries(rows.map((r, i) => [r.symbol, { dtc: dtc[i], calls: calls[i] }]));
 }
 
+// tabs18 (brief item 4): Under $10 › Drivers left "20 sessions" empty on 31 of 40 rows in the live check of c15ba125:
+// the change came only from the Explosive board's chart or the Under $10 list. A row with neither now takes it from
+// the closes the site already stores (closes_daily on the newest share basis, screen_days_adj for a day it lacks), the
+// same series close-series.server.ts reads. The Explosive list is left as it was: its rows feed the drivers forward
+// record (register 2026-12-07-drivers-ensemble-forward), whose inputs are not changed here.
+export const STORED_RET20_SRC = "Stored daily closes (closes_daily, newest share basis)";
+
+/** The 20-session change from a day-sorted close series, or null with fewer than 21 closes or a newest close more than 10 days old. Pure. */
+export function ret20FromCloses(pts: ReadonlyArray<{ day: string; close: number }>, today: string): { v: number; at: string } | null {
+  if (pts.length < 21) return null;
+  const last = pts[pts.length - 1];
+  const base = pts[pts.length - 21];
+  if (!(last.close > 0) || !(base.close > 0) || addDays(last.day, 10) < today) return null;
+  return { v: last.close / base.close - 1, at: last.day };
+}
+
+/** The scan's spelling of a symbol (BRK-B), which closes_daily keys by. */
+const scanKey = (s: string) => s.toUpperCase().replace(/[./ ]/g, "-");
+
+/** Fills `ret20` on rows that have none, from stored closes (two aggregated reads); failure-silent with a note. */
+export async function fillStoredRet20(sql: Sql, rows: DriverInput[], today: string, notes: string[]): Promise<number> {
+  const want = rows.filter((r) => r.kind === "equity" && !r.ret20).map((r) => scanKey(r.symbol));
+  if (!want.length) return 0;
+  type Agg = { symbol: string; d: unknown[]; c: number[] };
+  const dayOf = (v: unknown) => (v instanceof Date ? v.toISOString().slice(0, 10) : String(v).slice(0, 10));
+  const from = addDays(today, -60);
+  try {
+    const long = await sql<Agg>`select symbol, array_agg(day order by day) as d, array_agg(close * adj_factor order by day) as c from closes_daily where symbol = any(${want}::text[]) and day >= ${from}::date group by symbol`;
+    const scan = await sql<Agg>`select symbol, array_agg(day order by day) as d, array_agg(close_adj order by day) as c from screen_days_adj where symbol = any(${want}::text[]) and day >= ${from}::date group by symbol`.catch(() => [] as Agg[]);
+    const series = new Map<string, Map<string, number>>();
+    // closes_daily wins on a shared day (close-series.server.ts mergeCloses).
+    for (const [list, first] of [[scan, false], [long, true]] as const)
+      for (const a of list) {
+        const m = series.get(a.symbol) ?? new Map<string, number>();
+        (a.d ?? []).forEach((d, i) => {
+          const day = dayOf(d);
+          const c = Number(a.c[i]);
+          if (Number.isFinite(c) && c > 0 && (first || !m.has(day))) m.set(day, c);
+        });
+        series.set(a.symbol, m);
+      }
+    let filled = 0;
+    for (const r of rows) {
+      if (r.kind !== "equity" || r.ret20) continue;
+      const m = series.get(scanKey(r.symbol));
+      if (!m) continue;
+      const pts = [...m].sort((x, y) => (x[0] < y[0] ? -1 : 1)).map(([day, close]) => ({ day, close }));
+      const got = ret20FromCloses(pts, today);
+      if (!got) continue;
+      r.ret20 = { v: got.v, src: STORED_RET20_SRC, at: got.at };
+      filled += 1;
+    }
+    return filled;
+  } catch (e) {
+    notes.push(`Stored closes (20-session change): ${e instanceof Error ? e.message : "not read"}`);
+    return 0;
+  }
+}
+
 let memo: Map<DriversList, { at: number; view: DriversView }> = new Map();
 
 /** One list's rows: the Explosive board's stock rows and assets, or the Under $10 lists and context. Kept 5 minutes. */
@@ -242,6 +301,7 @@ export async function readDriversView(sql: Sql, list: DriversList, now = Date.no
   } else {
     const syms = new Set<string>([...c.arms.keys(), ...Object.keys(c.context?.rows ?? {}), ...[...c.squeeze.values()].filter((r) => r.lists.includes("under10")).map((r) => r.s)]);
     rows = [...syms].sort().map((s) => inputFor(s, c, ["under10"]));
+    await fillStoredRet20(sql, rows, c.today, c.notes);
   }
   // The SEC history test's result (2026-12-07-sec-fundamentals-history): null until judged; failure-silent.
   const secHistory = await sql<{ value: unknown }>`select value from kv where key = ${"sec-history-results"}`
