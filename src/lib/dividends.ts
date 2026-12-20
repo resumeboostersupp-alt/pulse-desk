@@ -147,17 +147,24 @@ export function rhythm(events: readonly DivEvent[]): Rhythm {
   const gaps: number[] = [];
   for (let i = 1; i < recent.length; i++) gaps.push(gapDays(recent[i - 1].day, recent[i].day));
   const gap = median(gaps);
-  const payments: Payment[] = ev.map((e, i) => {
-    const around = [...ev.slice(Math.max(0, i - 4), i), ...ev.slice(i + 1, i + 5)].map((x) => x.amount);
+  // tabs17: judged twice. The second time the median of the neighbours leaves out the payments the first time found to
+  // be specials: a payer with a special every year (RLI) had two specials among the four payments before its newest, so
+  // their median sat near the specials and the newest special ($3.18 on a $0.18 rate, 2026-11-30) read as a regular
+  // payment: "last raise +1,667%" and a forward yield of 20.9% on the Dividends tab.
+  const judge = (i: number, skip: ReadonlySet<number> | null): boolean => {
+    const e = ev[i];
+    const near = (from: number, to: number) => ev.slice(Math.max(0, from), to).filter((_, k) => !skip?.has(Math.max(0, from) + k));
+    const around = [...near(i - 4, i), ...near(i + 1, i + 5)].map((x) => x.amount);
     const ref = median(around);
-    if (ref == null || gap == null || !(e.amount >= 2 * ref)) return { ...e, special: false };
+    if (ref == null || gap == null || !(e.amount >= 2 * ref)) return false;
     const prevGap = i > 0 ? gapDays(ev[i - 1].day, e.day) : null;
     const nextGap = i < ev.length - 1 ? gapDays(e.day, ev[i + 1].day) : null;
     const off = (prevGap != null && prevGap < 0.6 * gap) || (nextGap != null && nextGap < 0.6 * gap);
     const next = ev[i + 1];
-    const special = next ? off || next.amount <= 0.6 * e.amount : off || e.amount >= 3 * ref;
-    return { ...e, special };
-  });
+    return next ? off || next.amount <= 0.6 * e.amount : off || e.amount >= 3 * ref;
+  };
+  const first = new Set(ev.map((_, i) => i).filter((i) => judge(i, null)));
+  const payments: Payment[] = ev.map((e, i) => ({ ...e, special: first.has(i) || judge(i, first) }));
   // The rhythm of the regular payments alone (a special between two regulars halves the raw gap).
   const reg = payments.filter((p) => !p.special).slice(-12);
   const regGaps: number[] = [];
@@ -370,7 +377,16 @@ export function secSide(sec: SecInput | null | undefined, events: readonly DivEv
 
 // ------------------------------------------------------------------ one listing's summary
 
+/**
+ * The summary rule's version (tabs17): a stored summary worked by an older rule is worked again from its stored read
+ * (dividends.server.ts resummarise), so a rule change reaches every payer within a day instead of at its next re-read.
+ * 2: specials judged twice and a special on the rhythm carries that quarter's regular payment.
+ */
+export const SUMMARY_RULE = 2;
+
 export type DivSummary = {
+  /** The summary rule it was worked by (SUMMARY_RULE); absent on summaries from before tabs17 (rule 1). */
+  rule?: number;
   /** The read day; every figure is as of it. */
   asOf: string;
   /** The last complete month the returns run through. */
@@ -414,7 +430,12 @@ export function summarise(input: { months: readonly MonthBar[]; events: readonly
   const fixed = !r.variable && r.perYear != null;
   // A payer is one with a payment in the last two years.
   const payer = !!last && last.day > addDays(today, -730);
-  const late = !!lastReg && r.gap != null && gapDays(lastReg.day, today) > 1.6 * r.gap + 20;
+  // tabs17: a special paid on the regular rhythm (RLI's year-end $3.18 = $0.18 + $3.00, one cash amount on one ex-day)
+  // carries that quarter's regular payment: the regular rate is not late because of it, and the next one is due a
+  // usual gap after it.
+  const carried = !!last && !!lastReg && last.special && last.day > lastReg.day && r.gap != null && gapDays(lastReg.day, last.day) >= 0.6 * r.gap;
+  const regDay = carried ? last!.day : (lastReg?.day ?? null);
+  const late = !!regDay && r.gap != null && gapDays(regDay, today) > 1.6 * r.gap + 20;
   let raise: DivSummary["raise"] = null;
   if (fixed) for (let i = reg.length - 1; i > 0; i--) if (reg[i].amount > reg[i - 1].amount * RAISE_MIN) { raise = { day: reg[i].day, pct: reg[i].amount / reg[i - 1].amount - 1 }; break; }
   const cutPct = fixed && lastReg && prevReg && lastReg.amount < prevReg.amount * CUT_MAX ? lastReg.amount / prevReg.amount - 1 : null;
@@ -425,13 +446,14 @@ export function summarise(input: { months: readonly MonthBar[]; events: readonly
   const yearAgo = end ? whole.find((b) => b.m === monthAdd(end.m, -12)) : null;
   let nextEst: string | null = null;
   if (payer && !late && lastReg && r.gap != null && r.freq !== "irregular") {
-    nextEst = addDays(lastReg.day, Math.round(r.gap));
+    nextEst = addDays(regDay ?? lastReg.day, Math.round(r.gap));
     // A date already past (the payment is due any day) is not shown as a future date.
     if (nextEst <= today) nextEst = null;
   }
   const ret = (k: number) => returnsOver(months, events, k, today, ttm);
   const silence = paymentGap(r);
   return {
+    rule: SUMMARY_RULE,
     asOf: today, through: end?.m ?? null, payer, last, freq: r.freq, perYear: r.perYear, variable: r.variable,
     ttm, ttmSpecial, n12: in12.length,
     fwd: payer && !late && fixed && lastReg ? lastReg.amount * r.perYear! : null,

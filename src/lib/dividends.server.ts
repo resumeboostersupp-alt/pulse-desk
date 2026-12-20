@@ -20,7 +20,7 @@
 import type { Sql } from "./db.ts";
 import { politeFetch } from "./polite-fetch.ts";
 import {
-  PASS_MS, PER_PASS, RETRY_FAILED_DAYS, SOURCE_YAHOO, VIEW_KEY, VIEW_SHAPE, basisBroken, buildRow, chartUrl, classNames, formOf, dividendsNote, parseChart, readOrder, rhythm, summarise, viewCounts,
+  PASS_MS, PER_PASS, RETRY_FAILED_DAYS, SOURCE_YAHOO, SUMMARY_RULE, VIEW_KEY, VIEW_SHAPE, basisBroken, buildRow, chartUrl, classNames, formOf, dividendsNote, parseChart, readOrder, rhythm, summarise, viewCounts,
   type DivEvent, type DivRow, type DivSummary, type DivView, type ListingInfo, type MonthBar, type Payment, type ReadState, type SecInput, type Structure,
 } from "./dividends.ts";
 import { markRow, safety, safetyCols, type DividendMark } from "./dividend-safety.ts";
@@ -84,12 +84,16 @@ async function writeSummary(sql: Sql, symbol: string, summary: DivSummary): Prom
   await sql`update dividend_profiles set summary = ${JSON.stringify(summary)}::jsonb, payer = ${summary.payer}, summed_at = now() where symbol = ${symbol}`;
 }
 
-/** Summaries whose company's SEC figures were read after the summary was worked: worked again from the stored read. No request. */
+/**
+ * Summaries whose company's SEC figures were read after the summary was worked, or worked by an older summary rule
+ * (dividends.ts SUMMARY_RULE): worked again from the stored read. No request.
+ */
 export async function resummarise(sql: Sql, limit = 60): Promise<number> {
   const rows = await sql<{ symbol: string; months: unknown; events: unknown; splits: unknown; read_day: string }>`
     select p.symbol, p.months, p.events, p.splits, to_char(p.read_at at time zone 'UTC', 'YYYY-MM-DD') as read_day
-    from dividend_profiles p join kv k on k.key = ${SEC} || p.symbol
-    where p.ok and p.payer and (p.summed_at is null or k.at > p.summed_at) order by p.summed_at nulls first limit ${limit}`.catch(() => []);
+    from dividend_profiles p left join kv k on k.key = ${SEC} || p.symbol
+    where p.ok and p.payer and (p.summed_at is null or k.at > p.summed_at or coalesce((p.summary->>'rule')::int, 1) < ${SUMMARY_RULE})
+    order by p.summed_at nulls first limit ${limit}`.catch(() => []);
   if (!rows.length) return 0;
   const sec = await secFor(sql, rows.map((r) => r.symbol));
   for (const r of rows) {

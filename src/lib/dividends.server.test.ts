@@ -183,3 +183,18 @@ test("the monthly marks: one row per payer per month of the stored closes, writt
   assert.equal((later[3].parts as unknown[]).length, 5);
   assert.deepEqual(later[3].flags, []);
 });
+
+test("tabs17: a summary worked by an older rule is worked again once from the stored read, with no SEC copy and no request", async () => {
+  const sql = await migratedDb();
+  await keep(sql, "day-quotes", QUOTES);
+  const web = stub({ PAYR: { body: chart(50, 0.5) } });
+  await collectDividends(sql, { fetch: web.fetch, now: NOW, listings, perPass: 1 });
+  assert.equal(await resummarise(sql), 0, "a summary worked by today's rule is left alone");
+  // As stored before tabs17: no rule in the summary.
+  await sql`update dividend_profiles set summary = summary - 'rule'`;
+  assert.equal(await resummarise(sql), 1);
+  const [row] = await sql<{ rule: number }>`select (summary->>'rule')::int as rule from dividend_profiles where symbol = 'PAYR'`;
+  assert.equal(row.rule, 2);
+  assert.equal(await resummarise(sql), 0, "worked once");
+  assert.equal(web.calls.length, 1, "no request for it");
+});
