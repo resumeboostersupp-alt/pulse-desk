@@ -39,6 +39,9 @@ export const Route = createFileRoute("/api/collect")({
             return Response.json({ items: (await import("@/lib/db-health")).judgeDb(facts), facts });
           }
           if (params.get("only") === "db-explain") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/db-health.server")).explainHot(await getSql())); }
+          // pipeline3 stage B: the one-time reclaim of marketstack_tickers' space (owner yes 2026-12-20, reclaim.ts). Runs
+          // only in minutes 5 to 9 of a half hour and only until it has succeeded once; the answer carries the sizes.
+          if (params.get("only") === "reclaim-tickers") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/reclaim.server")).reclaimTickers(await getSql())); }
           if (params.get("only") === "db-audit") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/db-audit.server")).auditDatabase(await getSql())); }
           // The owner's single retry of OCC after a refusal (see retryOccOnce): one read, a new refusal is recorded again.
           if (params.get("only") === "occ-retry") {

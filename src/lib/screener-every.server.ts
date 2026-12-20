@@ -66,15 +66,22 @@ export async function readPacks(sql: Sql, symbols: readonly string[]): Promise<M
 
 export async function writePacks(sql: Sql, rows: ReadonlyArray<{ symbol: string; pack: Pack; longRead: string | null; reseed: boolean }>): Promise<number> {
   const list = rows.filter((r) => r.pack.d.length).map((r) => ({ symbol: r.symbol, f: r.pack.d[0], l: r.pack.d[r.pack.d.length - 1], n: r.pack.d.length, vols: r.pack.v.filter((v) => v != null).length, b: encode(r.pack), lr: r.longRead, rs: r.reseed }));
+  let written = 0;
   for (let i = 0; i < list.length; i += 200) {
-    await sql`
+    const rows = await sql`
       insert into universe_bars (symbol, first_day, last_day, n, vols, body, long_read, reseed, updated_at)
       select r.symbol, r.f::date, r.l::date, r.n, r.vols, decode(r.b, 'base64'), r.lr::date, r.rs, now()
       from jsonb_to_recordset(${JSON.stringify(list.slice(i, i + 200))}::jsonb) as r(symbol text, f text, l text, n int, vols int, b text, lr text, rs boolean)
       on conflict (symbol) do update set first_day = excluded.first_day, last_day = excluded.last_day, n = excluded.n, vols = excluded.vols, body = excluded.body,
-        long_read = excluded.long_read, reseed = excluded.reseed, updated_at = now()`;
+        long_read = excluded.long_read, reseed = excluded.reseed, updated_at = now()
+      -- pipeline3 stage B (owner yes 2026-12-20, "123 and 4", item 4): a pack that came back the same is not rewritten.
+      -- Every write replaced the whole compressed body (about 75 MB a day of dead versions); only a changed body,
+      -- long-read day or reseed mark is written now, so updated_at is when the pack last changed.
+      where (universe_bars.body, universe_bars.long_read, universe_bars.reseed) is distinct from (excluded.body, excluded.long_read, excluded.reseed)
+      returning 1 as w`;
+    written += rows.length;
   }
-  return list.length;
+  return written;
 }
 
 /** Whether a read of this listing should ask the long range: never read long, or a split the pack has not seen. */
