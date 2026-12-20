@@ -263,7 +263,17 @@ async function healthGet(request: Request): Promise<Response> {
           // the health alert raises it (job:clock) when red, so a stopped clock reaches the owner as one GitHub issue.
           const clock = await (async () => {
             const C = await import("@/lib/rt-clock-health");
-            return C.clockHealth(await C.readClock(sql), now.getTime());
+            const row = await C.readClock(sql);
+            // cicd2: the dead-man's switch (actions-silence.ts): red when nothing from GitHub has arrived for 3 hours, or
+            // the Health alert (the issue opener) has not started for 6, so the header's pill shows what no job can say.
+            const actions = await (async () => {
+              const [{ actionsSilence }, { ACTIONS_RUNS_KEY }] = await Promise.all([import("@/lib/actions-silence"), import("@/lib/actions-runs")]);
+              const [ar] = await sql<{ value: unknown }>`select value from kv where key = ${ACTIONS_RUNS_KEY}`;
+              const raw = (typeof ar?.value === "string" ? JSON.parse(ar.value) : (ar?.value ?? null)) as { storedAt?: unknown; latest?: unknown } | null;
+              const log = raw && typeof raw.storedAt === "number" ? { storedAt: raw.storedAt, latest: (Array.isArray(raw.latest) ? raw.latest : []).map((r: { workflow?: unknown; at?: unknown }) => ({ workflow: String(r?.workflow ?? ""), at: Number(r?.at) })) } : null;
+              return actionsSilence(log, [row?.a?.at, row?.b?.at], now.getTime());
+            })().catch(() => null);
+            return { ...C.clockHealth(row, now.getTime()), ...(actions ? { actions } : {}) };
           })().catch(() => null);
           const stored = await storedFindings(sql);
           // enterprise1: the three service levels over 30 days and their error budgets (src/lib/slo.ts). Never part of
