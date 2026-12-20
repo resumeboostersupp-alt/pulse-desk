@@ -9,8 +9,12 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
-    title: "Today reads faster: its two slowest reads are cut, and a market page on a phone no longer drops when its market is picked",
+    title: "Today reads faster, and Crypto, Commodities and Small deals open on which of their markets read BUY today",
     changes: [
+      { kind: "feature", text: "Crypto, Commodities and Small deals: the first line now says which of the page's coins, commodities or deal stocks read BUY today, how many read NOT A BUY or are not read, and from which close, each BUY one tap from its page or card. It is the same reading as the Screener and the market pages, and it says the rule is not tested yet." },
+      { kind: "fix", text: "Crypto, Stock prices, Futures and Currencies on a phone: the figures row at the top holds its place while the price board is read, so the list under it no longer drops 324 px a second after the page opens." },
+      { kind: "fix", text: "Cards that scroll inside themselves (What people are saying, Most likely to explode next, the squeeze watch and others) keep that height from the start instead of drawing in full and then shrinking, so the page under them no longer jumps 400 to 700 px up while you read." },
+      { kind: "fix", text: "Model, Tests on a phone: the scoreboard's dots are drawn only (they were 376 links 5 px wide that a finger could not hit); the list under the chart opens each test. With a mouse they still jump to their entry." },
       { kind: "fix", text: "Today, Kalshi and Polymarket biggest day moves: you now get the same six movers the exchange boards lead with from one light read instead of two full board reads, which were the slowest thing Today waited for (1.8 s at the median, 2.5 s at worst in the live check)." },
       { kind: "fix", text: "Today and Proof, What holds up: the answer is now kept for every server for ten minutes (the scorecard's own cache time) and kept warm by the collector, so it no longer waits on the full test register being read (0.7 s at the median); a read without the scorecard is never kept." },
       { kind: "fix", text: "A market page opened without a market in the address (a phone, before the price board is in): the Signals firing line now holds its place from the start, so the page under it no longer drops 74 px when the market is picked." },

@@ -258,6 +258,11 @@ export function DeskCard({
     return () => ro.disconnect();
   }, [cap, folded, built]);
   const capped = cap && tall && !all;
+  // tabs12: a capped card's height is held from its first paint. The cap used to be set only after the card had drawn
+  // in full and been measured, so it grew to its whole length and then shrank to the cap (the page under it moved 400
+  // to 700 px up: Explosive, Under $10, Crypto in the live check of f9861f49). Until it is measured tall, the body is
+  // held at the cap and the line (clipped, not a scroll box, so sticky headers still work); then it scrolls as before.
+  const holding = cap && !tall && !all;
   return (
     <div className="desk-card" style={{ ["--span" as string]: width }} data-card={`${tab}:${id}`} data-view={inView.view?.split(" ")[0]} data-panel={inView.view?.split(" ")[0]} data-quiet={quiet ? "true" : undefined} hidden={!inView.shown || quiet}>
       <div className="desk-rail">
@@ -297,7 +302,7 @@ export function DeskCard({
       </div>
       {!folded && (
         <>
-          <div ref={body} className={`desk-body ${capped ? "desk-capped" : ""}`} style={capped ? { maxHeight: CAP_PX } : undefined} tabIndex={capped ? 0 : undefined} aria-label={capped ? `${title}, scrolls` : undefined}>
+          <div ref={body} className={`desk-body ${capped ? "desk-capped" : ""}`} style={capped ? { maxHeight: CAP_PX } : holding ? { maxHeight: CAP_PX + 40, overflow: "clip", position: "relative" } : undefined} tabIndex={capped ? 0 : undefined} aria-label={capped ? `${title}, scrolls` : undefined}>
             {built ? children : null}
           </div>
           {cap && tall && (

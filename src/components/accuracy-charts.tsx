@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { CalibrationBand } from "@/lib/calibration-results";
 import { rangeCalibration } from "@/lib/range-calibration-results";
 import { verdictState, type Verdict, type VerdictState } from "@/lib/test-ledger";
@@ -148,8 +148,25 @@ const STATE_ROW: Array<{ state: VerdictState; label: string; color: string }> = 
  * Every registered test as one dot, by the day it was registered and its verdict; a dot links to the test's entry.
  * The register's tests do not share one measure, so no effect size is drawn: the dot says only what the rule decided.
  */
+/** tabs12: whether the reader points with a mouse (a dot 5 px wide is a link only then). */
+function useFinePointer(): boolean {
+  const [fine, setFine] = useState(false);
+  useEffect(() => {
+    const q = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(pointer: fine)") : null;
+    if (!q) return;
+    const set = () => setFine(q.matches);
+    set();
+    q.addEventListener?.("change", set);
+    return () => q.removeEventListener?.("change", set);
+  }, []);
+  return fine;
+}
+
 export function ScoreboardChart({ tests }: { tests: ReadonlyArray<{ id: string; date: string; verdict: Verdict; name: string | null; claim: string }> }) {
   const [svgRef, fs] = useTextUnits(320);
+  // tabs12: on a touch screen the dots were 376 links 5 px wide (Model, Tests: the most small tap targets after the deal
+  // and swing lists); there the list under the chart is the way to each test, and the dots are drawn only.
+  const fine = useFinePointer();
   if (!tests.length) return null;
   const days = tests.map((t) => Date.parse(`${t.date}T12:00:00Z`)).filter(Number.isFinite);
   const d0 = Math.min(...days);
@@ -181,11 +198,18 @@ export function ScoreboardChart({ tests }: { tests: ReadonlyArray<{ id: string; 
           seen.set(slot, n + 1);
           const x = left + ((at - d0) / span) * (plotW - 30) + (n % 6) * 5;
           const y = top + row * rowH + rowH / 2 + (Math.floor(n / 6) % 2 ? 4 : n >= 6 ? -4 : 0);
-          return (
-            <a key={t.id} href={`#${testAnchor(t.id)}`}>
+          const dot = (
+            <>
               <title>{`${t.date} · ${t.name ?? t.claim} · ${t.verdict}`}</title>
               <circle cx={x} cy={y} r={2.6} fill={STATE_ROW[row].color} />
+            </>
+          );
+          return fine ? (
+            <a key={t.id} href={`#${testAnchor(t.id)}`}>
+              {dot}
             </a>
+          ) : (
+            <g key={t.id}>{dot}</g>
           );
         })}
         <text x={left} y={height - 4} fontSize={fs(11)} fill="var(--color-muted)">{new Date(d0).toISOString().slice(0, 10)}</text>
@@ -193,7 +217,7 @@ export function ScoreboardChart({ tests }: { tests: ReadonlyArray<{ id: string; 
       </svg>
       <Fold summary="How to read this" hint="method">
         <p className="text-xs">
-          One dot per registered test, placed by the day it was written down and by what its own pass rule decided, read through the site's test ledger from its generated results file. Tap a dot to jump to its entry. The tests measure different things (log loss, returns, coverage), so no effect size is plotted here; each entry below gives its own figures.
+          One dot per registered test, placed by the day it was written down and by what its own pass rule decided, read through the site's test ledger from its generated results file. With a mouse, click a dot to jump to its entry; on a touch screen, the list below has every test. The tests measure different things (log loss, returns, coverage), so no effect size is plotted here; each entry below gives its own figures.
         </p>
       </Fold>
     </figure>

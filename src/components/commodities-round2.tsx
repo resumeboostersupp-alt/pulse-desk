@@ -14,6 +14,7 @@ import { USDM_PAGE } from "@/lib/outside/weather-sweep";
 import { CPC_PAGE_610, CPC_PAGE_814 } from "@/lib/outside/cpc-outlooks";
 import { Fold } from "@/components/ui/fold";
 import { rollJoinText } from "@/lib/tab-extras";
+import { TabBuyLine } from "@/components/tab-buy-line";
 import { BuysOnlyToggle, SignalCellView, buysOnly, bySignal, useSignalCells } from "@/components/signals-today";
 
 // Commodities tab, round 2 (2026-12-07): the overview table, the release strip, world prices (monthly), spot against
@@ -109,12 +110,15 @@ export function CommodityOverview({ v, onPick }: { v: CommoditiesView; onPick?: 
     if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
     else onPick?.(id);
   };
+  const buyItems = useMemo(() => rows.map((r) => ({ show: r.name, keys: [r.yahoo] })), [rows]);
   const arrow = (key: SortKey | "signal") => (sort.key === key ? (sort.dir === "desc" ? " ↓" : " ↑") : "");
   const monthName = new Date(now).toLocaleDateString("en-US", { month: "long", timeZone: "UTC" });
   return (
     <section className="rounded-xl border border-border bg-surface p-3">
       <h2 className="text-sm font-medium">Every market at a glance</h2>
       <DayLead rows={rows} readAt={v.prices.readAt} />
+      {/* tabs12: which commodities read BUY today (the front-month future's shared reading), each opening its card. */}
+      <TabBuyLine className="mt-2" items={buyItems} what="commodities" onOpen={(name) => { const r = rows.find((x) => x.name === name); if (r) go(r.id); }} />
       <div className="my-1"><BuysOnlyToggle on={onlyBuys} onChange={setOnlyBuys} /></div>
       <p className="text-xs text-muted">
         Click a heading to sort, a row to jump to its card. Colour shows each column&apos;s biggest moves (green up, red down). Prices follow the live stream while a market trades; the changes are from daily closes.

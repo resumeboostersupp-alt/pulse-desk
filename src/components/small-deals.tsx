@@ -18,6 +18,7 @@ import { Plain, TrustLine } from "@/components/plain/plain";
 import { Term } from "@/components/plain/term";
 import { marketHref } from "@/lib/market-address";
 import { StockSignal, useSignalCells } from "@/components/signals-today";
+import { TabBuyLine } from "@/components/tab-buy-line";
 
 type SignalRead = ReturnType<typeof useSignalCells>;
 import { LABEL_RULE, MIN_LABELLED, PRECISION_BAR } from "@/lib/smalldeals/labels";
@@ -307,6 +308,8 @@ export function SmallDealsTab() {
       {data && !load && <p className="rounded-xl border border-border bg-surface p-4 text-sm text-muted">The deals are not available right now: {data.unavailable}</p>}
       {load && <Status load={load} />}
       {load && <Leads load={load} />}
+      {/* tabs12: which deal stocks read BUY today, the same reading as their Screener rows and pages. */}
+      {load && listed.length > 0 && <TabBuyLine items={listed} what="deal stocks" />}
       {load && load.stored > 0 && (
         <>
           <p className="text-xs text-muted" data-testid="deals-asof">

@@ -35,6 +35,7 @@ import { loadEveryCounts } from "@/lib/screener-every.functions";
 import { coverageLine } from "@/lib/screener-every";
 import type { SnapRow } from "@/lib/screen-all";
 import { TodayDigest } from "@/components/today-digest";
+import { TabBuyLine } from "@/components/tab-buy-line";
 import { HistoryTodayLines } from "@/components/history-today";
 import { WhatChangedToday } from "@/components/what-changed";
 import { useServerFn } from "@tanstack/react-start";
@@ -1441,6 +1442,8 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
   const needle = quoteQuery.trim().toLowerCase();
   const shownQuotes = (board ?? []).filter((quote) => !needle || quote.symbol.toLowerCase().includes(needle) || quote.name.toLowerCase().includes(needle));
   // The rows a price page shows, for the signals strip (it cuts each signal's list to them).
+  // tabs12: Crypto's first line, which coins read BUY today (the same cells as the Signal column: symbol or id).
+  const coinItems = useMemo(() => (tab === "crypto" ? (board ?? []).filter((quote) => quote.kind === "crypto").map((quote) => ({ show: quote.symbol, keys: [quote.id, quote.symbol] })) : []), [board, tab]);
   const stripSymbols = useMemo(() => (board ?? []).filter((quote) => quote.kind === tab && (!needle || quote.symbol.toLowerCase().includes(needle) || quote.name.toLowerCase().includes(needle))).map((quote) => quote.symbol), [board, needle, tab]);
   // uiux7 B: the side list opens on the watched names, then US stocks, then the world (side-list-order.ts).
   const quoteGroupsAll: Array<[string, Quote[]]> = sideListGroups(shownQuotes, watch.map((w) => w.id));
@@ -2017,7 +2020,17 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
         {tab === "equity" || tab === "futures" || tab === "crypto" || tab === "fx" ? (
           <>
             {/* UI round 5: the page's figures at a glance, from the board this page already loads. */}
-            <KpiRow className="mb-4" label={`${assetPage[tab].title} at a glance`} items={boardKpis(tab, board, openMarket)} at={boardAt} every="1 min" live={tab === "crypto" && socket === "live"} />
+            <KpiRow className="mb-4" label={`${assetPage[tab].title} at a glance`} items={boardKpis(tab, board, openMarket)} hold={!board && !boardError ? 6 : 0} holdSubs={3} at={boardAt} every="1 min" live={tab === "crypto" && socket === "live"} />
+            {tab === "crypto" && (
+              <TabBuyLine
+                items={coinItems}
+                what="coins"
+                onOpen={(sym) => {
+                  const quote = board?.find((q) => q.kind === "crypto" && q.symbol === sym);
+                  if (quote) openMarket(quote);
+                }}
+              />
+            )}
             <ViewBar />
             <View k="prices">
             <PriceBook
