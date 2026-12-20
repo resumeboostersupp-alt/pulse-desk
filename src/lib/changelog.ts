@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "Kalshi, Polymarket and Both exchanges: the opportunities board opens at once",
+    changes: [
+      { kind: "fix", text: "Kalshi, Polymarket and Both exchanges › Opportunities: the board now opens from its last worked-out copy in one read, so you see today's opportunities and the event cards at once instead of \"Reading the stored list and the record…\" for 5 to 15 seconds. When that copy is older than the newest stored list, it is shown first (dimmed) and the new one replaces it a few seconds later; filters and later pages are worked out as before." },
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "Today no longer jumps on a phone when it starts, long lists show their top first, and fewer empty cells",
     changes: [
       { kind: "fix", text: "Today on a phone: \"Signals today\" no longer jumps off the screen about 3 seconds in. The first-visit guide is drawn with the page, and hidden before the page shows once you have closed it." },

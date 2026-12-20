@@ -171,8 +171,10 @@ async function kvValue(sql: Sql, key: string, maxAgeMs: number): Promise<unknown
 export async function keptLocks(sql: Sql): Promise<KeptLock[]> {
   const out: KeptLock[] = [];
   const seen = new Set<string>();
-  for (const key of ["related-gaps:all", "related-gaps:kalshi", "related-gaps:polymarket"]) {
-    const v = (await kvValue(sql, key, 2 * 3600_000)) as { rows?: unknown } | null;
+  // tabs16: the four kv rows are read at once (they were four round trips one after the other on every board read).
+  const [related, gaps] = await Promise.all([Promise.all(["related-gaps:all", "related-gaps:kalshi", "related-gaps:polymarket"].map((key) => kvValue(sql, key, 2 * 3600_000))), kvValue(sql, "bet-gaps-last", 2 * 3600_000)]);
+  for (const raw of related) {
+    const v = raw as { rows?: unknown } | null;
     for (const r of Array.isArray(v?.rows) ? (v.rows as Array<Record<string, unknown>>) : []) {
       const k = String(r.key ?? "");
       if (!k || seen.has(k)) continue;
@@ -184,8 +186,8 @@ export async function keptLocks(sql: Sql): Promise<KeptLock[]> {
       out.push({ kind: String(r.kind ?? ""), venue: String(r.venue ?? ""), title: String(r.title ?? ""), legs, labels: Array.isArray(r.legs) ? (r.legs as Array<Record<string, unknown>>).map((g) => String(g.label ?? "")) : [], profit, outlay, checkedAt: String(r.checkedAt ?? ""), url: String(r.url ?? "") });
     }
   }
-  const gaps = (await kvValue(sql, "bet-gaps-last", 2 * 3600_000)) as { cross?: unknown; liveAt?: unknown } | null;
-  for (const g of Array.isArray(gaps?.cross) ? (gaps.cross as Array<Record<string, unknown>>) : []) {
+  const gapsKept = gaps as { cross?: unknown; liveAt?: unknown } | null;
+  for (const g of Array.isArray(gapsKept?.cross) ? (gapsKept.cross as Array<Record<string, unknown>>) : []) {
     const live = g.live as { net?: unknown; yesAsk?: unknown; noCost?: unknown; fees?: unknown; walk?: { profit?: unknown; outlay?: unknown } | null } | null;
     const net = num(live?.net);
     if (!live || net == null || net <= 0 || g.differs) continue;
@@ -193,7 +195,7 @@ export async function keptLocks(sql: Sql): Promise<KeptLock[]> {
     const p = g.polymarket as { event?: unknown; url?: unknown } | undefined;
     const profit = num(live.walk?.profit) ?? net;
     const outlay = num(live.walk?.outlay) ?? (num(live.yesAsk) ?? 0) + (num(live.noCost) ?? 0) + (num(live.fees) ?? 0);
-    out.push({ kind: "cross", venue: "both", title: `${String(g.question ?? "")}${g.outcome ? `: ${String(g.outcome)}` : ""}`, legs: [{ event: String(k?.event ?? ""), url: String(k?.url ?? "") }, { event: String(p?.event ?? ""), url: String(p?.url ?? "") }], profit, outlay, checkedAt: String(gaps?.liveAt ?? ""), url: String(k?.url ?? "") });
+    out.push({ kind: "cross", venue: "both", title: `${String(g.question ?? "")}${g.outcome ? `: ${String(g.outcome)}` : ""}`, legs: [{ event: String(k?.event ?? ""), url: String(k?.url ?? "") }, { event: String(p?.event ?? ""), url: String(p?.url ?? "") }], profit, outlay, checkedAt: String(gapsKept?.liveAt ?? ""), url: String(k?.url ?? "") });
   }
   return out;
 }
@@ -264,7 +266,7 @@ export async function pickRules(rec: ValueRecord): Promise<PickRule[]> {
 
 // ------------------------------------------------------------------ the page
 
-export type ValueQuery = { /** bets5: only questions with a BUY verdict on some outcome, largest edge after fees first. */ bets?: boolean; venue?: string; subject?: string; offset?: number; /** Board order (bet-outside/view-board.ts VIEW_SORTS); anything else is the default. */ sort?: string; /** Only events with an outside view. */ hasView?: boolean; /** Only events with matched media coverage in 7 days. */ hasMedia?: boolean; /** Only events whose gap is larger than fees and spread. */ beyond?: boolean; /** betsmedia4: "few" = fewer than three good stories about the question in its window, "enough" = three or more; anything else: no coverage filter. */ coverage?: string };
+export type ValueQuery = { /** tabs16: skip the kept board and work the board out (the page asks this after showing a stale kept one). */ fresh?: boolean; /** bets5: only questions with a BUY verdict on some outcome, largest edge after fees first. */ bets?: boolean; venue?: string; subject?: string; offset?: number; /** Board order (bet-outside/view-board.ts VIEW_SORTS); anything else is the default. */ sort?: string; /** Only events with an outside view. */ hasView?: boolean; /** Only events with matched media coverage in 7 days. */ hasMedia?: boolean; /** Only events whose gap is larger than fees and spread. */ beyond?: boolean; /** betsmedia4: "few" = fewer than three good stories about the question in its window, "enough" = three or more; anything else: no coverage filter. */ coverage?: string };
 export type ValueBoard = {
   venue: "kalshi" | "polymarket" | "both";
   asOf: string | null;
@@ -299,6 +301,8 @@ export type ValueBoard = {
   /** bets5: each card's verdict by card key (the best BUY among its outcomes, else NO BET), questions in scope with a buy, and whether "Bets only" is on. Absent from an older server. */
   verdicts?: Record<string, CardVerdict>;
   bets?: { on: boolean; total: number };
+  /** tabs16: present when this is the kept board (readKeptBoard): when it was worked out and whether a full read follows. */
+  kept?: { at: string; stale: boolean };
 };
 
 /** bets5: a question's verdict: the outcome it names and that outcome's verdict (bet-verdict.ts). */
@@ -350,52 +354,72 @@ export async function storyCounts(sql: Sql): Promise<Map<string, number>> {
   return new Map(rows.map((r) => [`${r.venue}|${r.event_id}`, Number(r.n) || 0]));
 }
 
+/** tabs16: how long each read of one board took, in ms (the timing job and the kept copy carry it; never shown). */
+export type ValueTimings = Record<string, number>;
+
 /** The decision page for one exchange (or both): opportunities, then the event cards a page at a time. Reads only. */
-export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now()): Promise<ValueBoard> {
+export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now(), timings?: ValueTimings): Promise<ValueBoard> {
   const venue = q.venue === "kalshi" || q.venue === "polymarket" ? q.venue : "both";
+  const started = Date.now();
+  // tabs16: each read is timed (the live check found the whole board at 4.5-8.5 s and once past 15 s) and every read
+  // that needs nothing from another starts at once, instead of one after the other.
+  const time = <T>(name: string, p: Promise<T>): Promise<T> => {
+    if (!timings) return p;
+    const at = Date.now();
+    return p.finally(() => {
+      timings[name] = Date.now() - at;
+    });
+  };
   const { displayBoard, boardVerdicts } = await import("@/lib/bets-board.server");
+  const subject = typeof q.subject === "string" ? q.subject : "";
+  // betsmedia4: the coverage filter reads only each event's count from the stored readings, and only when it is on.
+  const coverage = q.coverage === "few" || q.coverage === "enough" ? q.coverage : null;
+  // The outside view per event (betsmedia3): stored rows, so the board can sort and filter across every page.
+  const vbP = import("@/lib/bet-outside/view-board");
+  const storedP = time("outside views", import("@/lib/bet-outside/view.server").then((m) => m.viewRows(sql, venue === "both" ? undefined : venue)).catch(() => new Map<string, import("@/lib/bet-outside/view-board").ViewRow>()));
+  const countsP = coverage ? time("story counts", storyCounts(sql)) : Promise.resolve(null);
+  // bets5: every question's verdict from the board's verdicts (one context read per five minutes, no query after).
+  const ctxP = time("verdict context", import("@/lib/bet-verdict.server").then((m) => m.verdictContext(sql, now)).catch(() => null));
+  // The hour-ago price from the site's own path (Kalshi gives no hour move).
+  const hourP = time("hour-ago prices", (sql.query(`select distinct on (venue, id) venue, id, price from bet_snaps where at between now() - interval '90 minutes' and now() - interval '50 minutes' and price is not null order by venue, id, at desc`) as Promise<unknown>).catch(() => [])) as Promise<Array<{ venue: string; id: string; price: unknown }>>;
   // The event cards show the most traded bets' newer hot reads (betsnext2 stage E); display only.
-  const [s, rec, keptAll, lead] = await Promise.all([displayBoard(sql, now), valueRecord(sql), keptLocks(sql), leadLine(sql)]);
+  const [s, rec, keptAll, lead] = await Promise.all([time("stored list", displayBoard(sql, now)), time("record", valueRecord(sql)), time("lock-in sets", keptLocks(sql)), time("lead test", leadLine(sql))]);
   // Only sets that lock in money whatever happens, with their times as instants (dataaudit M2, W3).
   const locks = provenLocks(keptAll);
   const rows = s.rows as CardBet[];
-  const rules = await pickRules(rec);
+  const rules = await time("pick rules", pickRules(rec));
+  let at = Date.now();
   const all = buildCards(rows, { venue, matched: s.matched, cells: rec.cells, rules, locks, now });
+  if (timings) timings["cards (no query)"] = Date.now() - at;
   const subjects = new Map<string, number>();
   for (const c of all) subjects.set(c.subject, (subjects.get(c.subject) ?? 0) + 1);
-  const subject = typeof q.subject === "string" ? q.subject : "";
   const inScope = subject ? all.filter((c) => c.subject === subject) : all;
-  // The outside view per event (betsmedia3): stored rows, so the board can sort and filter across every page.
-  const [{ viewRows: readViewRows }, vb] = await Promise.all([import("@/lib/bet-outside/view.server"), import("@/lib/bet-outside/view-board")]);
-  const stored = await readViewRows(sql, venue === "both" ? undefined : venue).catch(() => new Map<string, import("@/lib/bet-outside/view-board").ViewRow>());
+  const [vb, stored, counts, ctx] = await Promise.all([vbP, storedP, countsP, ctxP]);
   const sort = (vb.VIEW_SORTS as readonly string[]).includes(String(q.sort)) ? (q.sort as import("@/lib/bet-outside/view-board").ViewSort) : "default";
   const filter = { view: q.hasView === true, media: q.hasMedia === true, beyond: q.beyond === true };
   const viewSummary = vb.summarise(inScope.map((c) => c.key), stored);
-  // betsmedia4: the coverage filter reads only each event's count from the stored readings, and only when it is on.
-  const coverage = q.coverage === "few" || q.coverage === "enough" ? q.coverage : null;
-  const counts = coverage ? await storyCounts(sql) : null;
   const n = (c: { venue: string; eventId: string }) => counts?.get(`${c.venue}|${c.eventId}`) ?? 0;
   const coverageCounts = counts ? { few: inScope.filter((c) => n(c) < 3).length, enough: inScope.filter((c) => n(c) >= 3).length } : null;
   const inCoverage = coverage ? inScope.filter((c) => (coverage === "few" ? n(c) < 3 : n(c) >= 3)) : inScope;
   const sorted = vb.sortCards(filter.view || filter.media || filter.beyond ? inCoverage.filter((c) => vb.passes(stored.get(c.key), filter)) : inCoverage, stored, sort);
-  // bets5: every question's verdict from the board's verdicts (one context read per five minutes, no query after).
-  const ctx = await import("@/lib/bet-verdict.server").then((m) => m.verdictContext(sql, now)).catch(() => null);
+  at = Date.now();
   const verdictOf = cardVerdicts(inScope, rows, boardVerdicts(s, ctx, now));
+  if (timings) timings["verdicts (no query)"] = Date.now() - at;
   const isBuy = (c: { key: string }) => (verdictOf.get(c.key)?.call ?? "NO BET") !== "NO BET";
   const betsOn = q.bets === true;
   const kept = betsOn ? sorted.filter(isBuy).sort((a, b) => (verdictOf.get(b.key)?.edge ?? -Infinity) - (verdictOf.get(a.key)?.edge ?? -Infinity)) : sorted;
   const offset = Math.max(0, Math.min(Math.floor(Number(q.offset) || 0), Math.max(0, kept.length - 1)));
   const cards = kept.slice(offset, offset + VALUE_PAGE);
-  // The hour-ago price from the site's own path (Kalshi gives no hour move), and the cards' 24-hour paths.
+  // The cards' 24-hour paths.
   const hourAgo = new Map<string, number>();
-  for (const r of (await sql.query(`select distinct on (venue, id) venue, id, price from bet_snaps where at between now() - interval '90 minutes' and now() - interval '50 minutes' and price is not null order by venue, id, at desc`).catch(() => [])) as Array<{ venue: string; id: string; price: unknown }>) {
+  for (const r of await hourP) {
     const p = num(r.price);
     if (p != null) hourAgo.set(`${r.venue}|${r.id}`, p);
   }
   const ids = cards.flatMap((c) => c.outcomes.slice(0, 4).map((o) => [c.venue, o.id] as const));
   const paths: ValueBoard["paths"] = {};
   if (ids.length) {
-    const pts = (await sql.query(`select s.venue, s.id, extract(epoch from s.at) * 1000 as t, s.price from bet_snaps s join unnest($1::text[], $2::text[]) as k(venue, id) on s.venue = k.venue and s.id = k.id where s.at > now() - interval '24 hours' and s.price is not null order by s.at`, [ids.map((x) => x[0]), ids.map((x) => x[1])]).catch(() => [])) as Array<{ venue: string; id: string; t: unknown; price: unknown }>;
+    const pts = (await time("price paths", (sql.query(`select s.venue, s.id, extract(epoch from s.at) * 1000 as t, s.price from bet_snaps s join unnest($1::text[], $2::text[]) as k(venue, id) on s.venue = k.venue and s.id = k.id where s.at > now() - interval '24 hours' and s.price is not null order by s.at`, [ids.map((x) => x[0]), ids.map((x) => x[1])]) as Promise<unknown>).catch(() => []))) as Array<{ venue: string; id: string; t: unknown; price: unknown }>;
     for (const p of pts) {
       const t = num(p.t);
       const v = num(p.price);
@@ -405,9 +429,15 @@ export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now()): Pro
   }
   // The two readings on each card (betsmedia 2026-12-08): stored rows only, never an outside request.
   const sizes = new Map(rows.map((r) => [`${r.venue}|${r.id}`, { bidSize: r.bidSize, askSize: r.askSize }]));
-  const { readings, summary: mediaSummary } = await import("@/lib/bet-media/media.server")
+  const { readings, summary: mediaSummary } = await time("card readings", import("@/lib/bet-media/media.server")
     .then((m) => m.cardReadings(sql, cards.map((c) => ({ key: c.key, venue: c.venue, eventId: c.eventId, title: c.title, subject: c.subject, closesAt: c.closesAt, dollarsDay: c.dollarsDay, openInterest: c.openInterest, outcomes: c.outcomes.map((o) => ({ id: o.id, label: o.label, price: o.price, bid: o.bid, ask: o.ask, changeDay: o.changeDay, changeHour: o.changeHour, other: o.other ? { venue: o.other.venue, price: o.other.price } : null })) })), paths, sizes, now))
-    .catch(() => ({ readings: {}, summary: null }));
+    .catch(() => ({ readings: {}, summary: null })));
+  at = Date.now();
+  const opps = opportunities({ rows, matched: s.matched, cells: rec.cells, locks, hourAgo, venue, now });
+  if (timings) {
+    timings["opportunities (no query)"] = Date.now() - at;
+    timings.total = Date.now() - started;
+  }
   const asOf = venue === "both" ? [s.asOf.kalshi, s.asOf.polymarket].filter((x): x is string => !!x).sort()[0] ?? null : s.asOf[venue];
   return {
     venue,
@@ -417,7 +447,7 @@ export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now()): Pro
     offset,
     pageSize: VALUE_PAGE,
     subjects: [...subjects].map(([subject, n]) => ({ subject, n })).sort((a, b) => b.n - a.n),
-    opportunities: opportunities({ rows, matched: s.matched, cells: rec.cells, locks, hourAgo, venue, now }),
+    opportunities: opps,
     tests: [
       { id: rec.a.id, name: "Does some price band and subject beat the price after fees? (favourite-longshot lean)", state: rec.a.state, line: rec.a.line },
       { id: "2026-12-06-cross-venue-lead-lag", name: "Does one exchange move first and the other follow?", state: lead.state, line: lead.line },
@@ -437,4 +467,56 @@ export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now()): Pro
     verdicts: Object.fromEntries(cards.flatMap((c) => (verdictOf.has(c.key) ? [[c.key, verdictOf.get(c.key)!]] : []))),
     bets: { on: betsOn, total: inScope.filter(isBuy).length },
   };
+}
+
+// ------------------------------------------------------------------ the kept board (tabs16)
+
+/**
+ * tabs16: the plain board of each exchange (first page, no subject, no filter, board order), as the last full read
+ * worked it out, kept in kv "value-board:<venue>" with that read's timings. The live check found the full read at
+ * 4.5-8.5 s in every run and once past 15 s on a cold start, so Kalshi › Opportunities sat on its loading line. A page
+ * now shows the kept board at once (one kv read); when it is older than the stored list or the hot quotes, or older than
+ * VALUE_KEPT_MS, it is marked stale and the page asks for a full read after showing it. Display only: no record reads it.
+ */
+export const VALUE_KEPT_MS = 30 * 60_000;
+export const valueKeptKey = (venue: string): string => `value-board:${venue === "kalshi" || venue === "polymarket" ? venue : "both"}`;
+/** The kv rows whose newer time makes a kept board stale: the bets run's note (the stored list) and the hot quotes job. */
+export const VALUE_BASIS_KEYS = ["bets-notes", "bets-hot-job"] as const;
+
+/** True for the query a page opens with (the only one kept): first page, no subject, board order, no filter, all bets. */
+export function isPlainQuery(q: ValueQuery): boolean {
+  return !(Number(q.offset) > 0) && !q.subject && (!q.sort || q.sort === "default") && q.hasView !== true && q.hasMedia !== true && q.beyond !== true && q.bets !== true && q.coverage !== "few" && q.coverage !== "enough";
+}
+
+export type KeptBoard = { board: ValueBoard; at: string; stale: boolean; timings: ValueTimings | null };
+
+/** Whether a kept board written at `keptAt` (ms) is stale at `now`, given the newest basis write (ms, or null). Pure. */
+export function keptIsStale(keptAt: number, basisAt: number | null, now: number): boolean {
+  if (!Number.isFinite(keptAt)) return true;
+  if (!(now - keptAt < VALUE_KEPT_MS)) return true;
+  return basisAt != null && basisAt > keptAt;
+}
+
+/** The kept plain board of one exchange (or both) and whether it is stale; null when none is kept. One kv read. */
+export async function readKeptBoard(sql: Sql, venue: string, now = Date.now()): Promise<KeptBoard | null> {
+  const key = valueKeptKey(venue);
+  const rows = (await sql.query(`select key, extract(epoch from at) * 1000 as at, case when key = $1 then value end as value from kv where key = any($2::text[])`, [key, [key, ...VALUE_BASIS_KEYS]])) as Array<{ key: string; at: unknown; value: unknown }>;
+  const own = rows.find((r) => r.key === key);
+  if (!own) return null;
+  let v: unknown = own.value;
+  try {
+    if (typeof v === "string") v = JSON.parse(v);
+  } catch {
+    return null;
+  }
+  const kept = v as { board?: ValueBoard; timings?: ValueTimings } | null;
+  if (!kept?.board || !Array.isArray(kept.board.cards) || !Array.isArray(kept.board.opportunities)) return null;
+  const keptAt = Number(own.at);
+  const basis = rows.filter((r) => r.key !== key).map((r) => Number(r.at)).filter(Number.isFinite);
+  return { board: kept.board, at: new Date(Number.isFinite(keptAt) ? keptAt : 0).toISOString(), stale: keptIsStale(keptAt, basis.length ? Math.max(...basis) : null, now), timings: kept.timings ?? null };
+}
+
+/** Keeps one full read of the plain board with its timings. Never throws. */
+export async function keepBoard(sql: Sql, venue: string, board: ValueBoard, timings: ValueTimings | null): Promise<void> {
+  await sql.query(`insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`, [valueKeptKey(venue), JSON.stringify({ board, timings })]).catch(() => undefined);
 }

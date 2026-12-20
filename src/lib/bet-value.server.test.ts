@@ -8,7 +8,7 @@ import { aliasImports, migratedDb } from "./test-pglite.ts";
 import type { Sql } from "./db.ts";
 
 aliasImports();
-const { writeValueSnaps, computeValueRecord, valueBoard, keptLocks } = await import("./bet-value.server.ts");
+const { writeValueSnaps, computeValueRecord, valueBoard, keptLocks, readKeptBoard, keepBoard, keptIsStale, isPlainQuery, VALUE_KEPT_MS } = await import("./bet-value.server.ts");
 
 const soon = (h: number) => new Date(Date.now() + h * 3600000).toISOString();
 
@@ -132,4 +132,41 @@ test("the page: cards with the market's pick, the record, no site pick, the mone
   } finally {
     net.restore();
   }
+});
+
+test("tabs16: the plain board is kept with its timings, read back in one kv row, and stale once the stored list is newer", async () => {
+  const sql = await seeded();
+  await writeValueSnaps(sql);
+  const net = noFetch();
+  try {
+    const timings: Record<string, number> = {};
+    const b = await valueBoard(sql, { venue: "kalshi" }, Date.now(), timings);
+    for (const step of ["stored list", "record", "lock-in sets", "outside views", "verdict context", "hour-ago prices", "price paths", "card readings", "total"]) assert.ok(Number.isFinite(timings[step]), `timed: ${step}`);
+    assert.equal(await readKeptBoard(sql, "kalshi"), null, "nothing kept yet");
+    await keepBoard(sql, "kalshi", b, timings);
+    const kept = await readKeptBoard(sql, "kalshi");
+    assert.ok(kept);
+    assert.equal(kept.stale, false);
+    assert.deepEqual(kept.board.cards.map((c) => c.eventId), b.cards.map((c) => c.eventId));
+    assert.equal(kept.timings?.total, timings.total);
+    assert.equal(await readKeptBoard(sql, "polymarket"), null, "each exchange has its own copy");
+    // A bets run after the copy (its note written later) makes the copy stale.
+    await sql.query(`insert into kv (key, value, at) values ('bets-notes', '[]'::jsonb, now() + interval '1 second')`);
+    assert.equal((await readKeptBoard(sql, "kalshi"))?.stale, true);
+    assert.equal(net.calls.length, 0);
+  } finally {
+    net.restore();
+  }
+});
+
+test("tabs16: only the board a page opens with is kept; age and a newer basis make it stale", () => {
+  assert.equal(isPlainQuery({ venue: "kalshi" }), true);
+  assert.equal(isPlainQuery({ venue: "kalshi", offset: 0, sort: "default", coverage: "" }), true);
+  for (const q of [{ offset: 12 }, { subject: "Sports" }, { sort: "gap" }, { hasView: true }, { hasMedia: true }, { beyond: true }, { bets: true }, { coverage: "few" }]) assert.equal(isPlainQuery({ venue: "kalshi", ...q }), false, JSON.stringify(q));
+  const now = Date.now();
+  assert.equal(keptIsStale(now - 60_000, null, now), false);
+  assert.equal(keptIsStale(now - VALUE_KEPT_MS - 1, null, now), true);
+  assert.equal(keptIsStale(now - 60_000, now - 120_000, now), false, "basis older than the copy");
+  assert.equal(keptIsStale(now - 60_000, now - 30_000, now), true, "basis newer than the copy");
+  assert.equal(keptIsStale(Number.NaN, null, now), true);
 });
