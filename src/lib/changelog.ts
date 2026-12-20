@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "News sentiment reads stocks better, FDA decision dates and S&P index changes on Catalysts, and a coverage audit of every stock",
+    changes: [
+      { kind: "model", text: "Headline reader v4 (2026-12-20-media7-scorer-v4, passed): on 289 newly hand-labelled headlines it scored 0.55 macro-F1 against the old rules' 0.50 with no more wrong-way calls. Stocks' media lean in News and sentiment is worded again (right on 74% of 193 stock headlines, over the 70% bar), so you can read a stock's press lean instead of \"unclear\"." },
+      { kind: "feature", text: "Catalysts: FDA decision dates (PDUFA) that a company writes out in its own release, and S&P 500, MidCap 400 and SmallCap 600 changes with the day they take effect, now appear as calendar rows, read from the headlines the site already stores. Every calendar row says when its source said it (\"as of\")." },
+      { kind: "data", text: "The Nasdaq news-by-ticker feed now reads first the stocks that had no story in 7 days (Screener BUYs, then the most traded), so stocks that had no news at all start to get headlines and a sentiment reading. Same feed, same pace." },
+      { kind: "data", text: "/api/sentiment3?part=gaps: for each size of company, how many listed stocks have a story, an independent story, a sentiment level and a catalyst date, which sources carry them, and the 25 most traded stocks with no news." },
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "Earnings, insider and short-interest events were tested as buy signals on the checked prices: none beats SPY after costs, so no event signal is shown",
     changes: [
       { kind: "data", text: "You can now trust that the event tests read nothing before it was public: one indicator workbench joins each stock's checked prices (second-source split check and split repair) with its earnings reactions (169,263 in 4,329 stocks, 2011 on), short-interest changes (435,533 in 3,789 stocks, 2021 on) and insider purchases, each value dated by the first session it could be known; the run found none dated earlier. Analyst upgrades have no dated history in the site's stores, so they were not tested. Sources > Research." },
