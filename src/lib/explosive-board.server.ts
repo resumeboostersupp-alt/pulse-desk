@@ -416,6 +416,8 @@ const ASSET_FEEDS: Record<keyof AssetInputs, string> = {
   drought: "feed:sweep-usdm",
   nino: "feed:sweep-cpc-nino",
   eia: "feed:eia-weekly",
+  // sources3 (2026-12-20): the same weekly storage report from ir.eia.gov (Commodities' copy), while api.eia.gov refuses.
+  eiaGas: "feed:commod-eia-gas",
   crops: "feed:nass-crops",
 };
 

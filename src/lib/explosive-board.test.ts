@@ -11,6 +11,7 @@ import {
   boardRow,
   boardTally,
   buildAssets,
+  gasStorageRead,
   calendarSymbols,
   earningsDays,
   earningsWhen,
@@ -209,4 +210,18 @@ test("the tally collects until the bar, then judges with the placebo", () => {
   assert.ok(judged.verdict === "PASS" || judged.verdict === "VOID", judged.note);
   const late = boardTally(few, BOARD.endDay, false);
   assert.equal(late.verdict, "TOO FEW TO TELL");
+});
+
+test("sources3: natural gas storage reads ir.eia.gov's copy of the weekly report while api.eia.gov's is missing or older", () => {
+  const wngsr = { week: "2026-12-11", total: { value: 3500, netChange: -120, yearAgo: 3700 } };
+  const ng = buildAssets({ eiaGas: { at: "2026-12-12T00:00:00Z", data: wngsr } }).find((a) => a.id === "NG")!;
+  const r = ng.readings.find((x) => /Working gas/.test(x.label))!;
+  assert.equal(r.value, "3,500 Bcf (\u2212120 Bcf on the week), \u2212200 Bcf against a year earlier");
+  assert.equal(r.date, "2026-12-11");
+  assert.equal(r.lean, 1, "less than a year ago and drawing down");
+  const api = { latest: { period: "2026-12-04", value: 3620 }, yearAgo: null, change: -60 };
+  assert.equal(gasStorageRead(api, wngsr)!.latest.period, "2026-12-11", "the newer week wins");
+  assert.equal(gasStorageRead({ ...api, latest: { period: "2026-12-11", value: 3500 } }, wngsr)!.change, -60, "same week: the API's copy is kept");
+  assert.equal(gasStorageRead(null, { week: "12/11/2026", total: { value: 3500, netChange: null, yearAgo: null } }), null, "an unknown week format is left out");
+  assert.equal(gasStorageRead(null, null), null);
 });
