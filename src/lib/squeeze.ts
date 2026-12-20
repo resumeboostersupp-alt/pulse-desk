@@ -498,8 +498,22 @@ export function scoredOf(x: SetupInputs): boolean {
   return x.dtcRank != null && x.siRising != null && x.above20 != null && x.rvol2 != null && x.catalyst != null;
 }
 
+/**
+ * tabs17: a filed share count the short position dwarfs is not this listing's count (FBYD, 2026-12-20: a cover-page
+ * count of 10 shares against 2.7 million shares short read "26,529,560.0%" short of shares). Short interest can top
+ * 100% of the shares out, rarely; above twice the count the count is wrong, and neither the share count nor the
+ * short share of it is shown.
+ */
+export const SHORT_OVER_COUNT_MAX = 2;
+export function usableSharesOut(f: Pick<LiveFacts, "si" | "sharesOut">): LiveFacts["sharesOut"] {
+  if (!f.sharesOut || !(f.sharesOut.value > 0)) return null;
+  if (f.si && f.si.shares > SHORT_OVER_COUNT_MAX * f.sharesOut.value) return null;
+  return f.sharesOut;
+}
+
 export function squeezeRow(f: LiveFacts, name: string | null): SqueezeRow {
   const scored = scoredOf(f.inputs);
+  const sharesOut = usableSharesOut(f);
   const score = scored ? setupScore(f.inputs) : null;
   const pts = stagePoints(f.inputs);
   return {
@@ -507,9 +521,9 @@ export function squeezeRow(f: LiveFacts, name: string | null): SqueezeRow {
     name,
     price: f.close,
     day: f.closeDay,
-    siPctOut: f.si && f.sharesOut && f.sharesOut.value > 0 ? f.si.shares / f.sharesOut.value : null,
+    siPctOut: f.si && sharesOut ? f.si.shares / sharesOut.value : null,
     si: f.si,
-    sharesOut: f.sharesOut,
+    sharesOut,
     shortVolShare: f.shortVolShare,
     inputs: f.inputs,
     score,

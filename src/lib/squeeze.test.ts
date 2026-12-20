@@ -236,3 +236,14 @@ test("the forward record: a session counts with 3 watch and 20 other graded stoc
   assert.equal(t.watchStockSessions, 4);
   assert.equal(watchTally([{ rec, out }], "2027-12-31", false).verdict, "TOO FEW TO TELL");
 });
+
+test("tabs17: a filed share count the short position dwarfs is not shown, nor the short share of it", () => {
+  // FBYD on 2026-12-20: 2.7 million shares short against a cover-page count of 10 shares read "26529560.0%".
+  const bad = squeezeRow(facts({ si: { shares: 2_652_956, previous: 2_040_000, change: 0.3, daysToCover: 11.3, settlement: "2026-11-30", firstSeen: "2026-12-09T00:00:00.000Z" }, sharesOut: { value: 10, asOf: "2026-11-14" } }), "FBYD");
+  assert.equal(bad.siPctOut, null);
+  assert.equal(bad.sharesOut, null);
+  // Short interest above the count happens (rarely): up to twice the count is shown.
+  const heavy = squeezeRow(facts({ si: { shares: 14_000_000, previous: 12_000_000, change: 1 / 6, daysToCover: 3, settlement: "2026-11-30", firstSeen: "2026-12-09T00:00:00.000Z" } }), "GME");
+  assert.equal(heavy.siPctOut, 1.4);
+  assert.equal(squeezeRow(facts(), "AAA").siPctOut, 0.2);
+});
