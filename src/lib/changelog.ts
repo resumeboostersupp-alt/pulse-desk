@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "The Screener lists every US stock the site holds a price for, each with its close date",
+    changes: [
+      { kind: "feature", text: "Screener, Every stock (the new first view): you can now screen every US stock and listing the site holds a close for (US exchanges and OTC markets, not only the $1B+ scan and the wider list), filtered by size (down to under $100M), exchange (NYSE, Nasdaq, NYSE American, Arca, Cboe, OTC), type, price, how fresh the close is (last session, this week, older), whether the BUY rule read it, and how much it trades a day. It opens on the last session's closes, largest first, so a stale OTC close is never mixed into today's figures: each row says its close date and how many sessions old it is." },
+      { kind: "data", text: "Each listing outside the scans now builds up its own daily history from the daily read the site already makes (the first read of a listing asks one year in the same request; no new source and no extra requests), so its day move, 5 and 20 days, × usual move, volume × usual and BUY / NOT A BUY fill in as soon as it has enough closes; a row that cannot be measured yet says why." },
+      { kind: "feature", text: "A BUY on a thinly traded stock (under $1M a day) is shown muted and ranked below every BUY on a liquid one, so a reading on a price one order can move is never shown as strongly as one on a liquid stock. Display only: the BUY rule and its forward test are unchanged." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "BUY or NOT A BUY for every stock without waiting for Monday's scan",
     changes: [
       { kind: "fix", text: "Stocks, Today and every list's Signal column: BUY or NOT A BUY now shows for every stock it can read without waiting for Monday's scan. After the last update it still read only 20 of 2,478, because no stored copy of SPY went back three months; the step now fetches SPY's two years once and keeps them." },

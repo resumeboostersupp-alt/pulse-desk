@@ -204,10 +204,12 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
     ],
   },
   screener: {
-    fallback: "screen",
+    // screener2 (owner 2026-12-20: "can you add all the stocks we have in the stock screener"): every US stock first.
+    fallback: "every",
     // ux1: Everything over the 15,000-word first-render budget in the 2026-12-14 live check: the other sub-tabs fold there.
     foldInAll: true,
     views: [
+      { key: "every", label: "Every stock", hint: "Every US stock with a stored price: size, exchange, price, close date, moves, volume, BUY / NOT A BUY", words: "every stock all stocks otc micro small cap nyse nasdaq american buy signal liquidity thin" },
       { key: "screen", label: "Screen everything", hint: "Screen every instrument: filters, sort, columns", words: "screen filter every instrument up or down" },
       { key: "unusual", label: "Unusual moves", hint: "Stocks that made an unusual move at the last close; large up and down days, new 3-month highs and lows; the wider scan", words: "unusual move large up down day new high low wider scan" },
       { key: "breakout", label: "Breakout watchlist", hint: "The breakout watchlist", words: "breakout watchlist" },

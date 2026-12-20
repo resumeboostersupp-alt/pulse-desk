@@ -30,6 +30,8 @@ import { bookLead } from "@/lib/markets-lead";
 import { PatternMatchLine, PatternThumbs } from "@/components/patterns-extra";
 import { ScreenerTable } from "@/components/screener-table";
 import { ScreenAll } from "@/components/screen-all";
+import { EveryStock } from "@/components/screener-every";
+import { loadEveryCounts } from "@/lib/screener-every.functions";
 import type { SnapRow } from "@/lib/screen-all";
 import { TodayDigest } from "@/components/today-digest";
 import { HistoryTodayLines } from "@/components/history-today";
@@ -4412,13 +4414,17 @@ function Screener({ result, onOpen, onOpenAny, breakout }: { result: ScreenerRes
   // The heavy-volume list for the same session, so a flagged row can show its volume against usual (one stored read).
   const fetchSpikes = useServerFn(loadSpikes);
   const [spikes, setSpikes] = useState<SpikesResult | null>(null);
+  // screener2: the every-stock list's counts for the header (one stored read).
+  const fetchEvery = useServerFn(loadEveryCounts);
+  const [every, setEvery] = useState<Awaited<ReturnType<typeof loadEveryCounts>>["counts"]>(null);
   useEffect(() => {
     let alive = true;
     fetchSpikes().then((got) => alive && setSpikes(got)).catch(() => {});
+    fetchEvery().then((got) => alive && setEvery(got.counts)).catch(() => {});
     return () => {
       alive = false;
     };
-  }, [fetchSpikes]);
+  }, [fetchSpikes, fetchEvery]);
   if (!result) return <>{breakout}<p className="mt-4 text-sm text-muted">Loading the latest scan…</p></>;
   const board = result.board;
   const volumeOf = new Map(spikes?.day && spikes.day === board?.day ? spikes.rows.map((r) => [r.symbol, r.volumeRatio]) : []);
@@ -4442,9 +4448,11 @@ function Screener({ result, onOpen, onOpenAny, breakout }: { result: ScreenerRes
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
         <p className="text-xs uppercase tracking-wider text-muted">Screener</p>
         <h1 className="mt-1 text-2xl font-semibold">
-          {board?.day ? `${board.scanned.toLocaleString("en-US")} stocks scanned for ${board.day}` : "No scan stored yet"}
+          {every?.rows
+            ? `${every.rows.toLocaleString("en-US")} US stocks with a price, ${every.measuredToday.toLocaleString("en-US")} measured at the ${every.day} close`
+            : board?.day ? `${board.scanned.toLocaleString("en-US")} stocks scanned for ${board.day}` : "No scan stored yet"}
         </h1>
-        <p className="mt-2 max-w-3xl text-sm text-muted">US stocks worth $1 billion or more that did something unusual at the last close.</p>
+        <p className="mt-2 max-w-3xl text-sm text-muted">{every?.rows ? "Every US listing the site holds a close for, each with its close date. The unusual-move lists cover the US stocks worth $1 billion or more." : "US stocks worth $1 billion or more that did something unusual at the last close."}</p>
         <Fold summary="How this works" hint="what is scanned and how flags are judged" className="mt-3" inset>
           <p className="text-sm text-muted">
             Every US-listed stock worth $1 billion or more is measured after each close: {result.universe.markets.toLocaleString("en-US")} of the {result.universe.listed.toLocaleString("en-US")} listed. A flag says something measurable happened today. Whether it has meant anything afterwards is shown beside each one, on history and since this scan began. Use the search bar at the top to open any of them.
@@ -4484,6 +4492,7 @@ function Screener({ result, onOpen, onOpenAny, breakout }: { result: ScreenerRes
       </section>
 
       <ViewBar />
+      <View k="every"><EveryStock onOpen={(symbol, name) => onOpen({ s: symbol, n: name, sec: "", ind: "", cap: 0 }, 0, 0)} /></View>
       <View k="screen"><ScreenAll onOpen={onOpenAny} /></View>
 
       {breakout && <View k="breakout">{breakout}</View>}

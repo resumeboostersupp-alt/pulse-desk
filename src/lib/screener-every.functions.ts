@@ -13,3 +13,13 @@ export const loadEveryStock = createServerFn({ method: "POST" })
       return { unavailable: error instanceof Error ? error.message.slice(0, 160) : "The database did not answer." };
     }
   });
+
+// The Screener header's counts (one kv read): how many US listings carry a price and how many were measured.
+export const loadEveryCounts = createServerFn({ method: "GET" }).handler(async (): Promise<{ counts: import("@/lib/screener-every.server").EveryCounts | null }> => {
+  try {
+    const [{ getSql }, e] = await Promise.all([import("@/lib/db"), import("@/lib/screener-every.server")]);
+    return { counts: (await e.readEveryState(await getSql())).counts };
+  } catch {
+    return { counts: null };
+  }
+});
