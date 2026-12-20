@@ -15,6 +15,11 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      # jobs1 (2026-12-20): better-auth 1.7 removes genericOAuthClient (better-auth/client/plugins) and
+      # api.signInWithOAuth2, which sign-in uses (src/lib/auth/client.ts, src/lib/auth/popup.server.ts): CI's typecheck
+      # failed on Dependabot PR 18. Patches of 1.6 still come; moving to 1.7 is a sign-in change made by hand.
+      - dependency-name: "better-auth"
+        versions: [">=1.7.0"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
