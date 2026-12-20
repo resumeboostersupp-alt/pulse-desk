@@ -2385,8 +2385,10 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                                 </button>
                               )}
                             </div>
-                            {/* ux1: the verdict in the header, the same reading the Signal card below gives (shared read). */}
-                            <div className="mt-1.5 min-h-7">
+                            {/* ux1: the verdict in the header, the same reading the Signal card below gives (shared read).
+                                tabs14: a fixed 28 px row (was a minimum), so the placeholder and the one-line verdict take the same
+                                height: the line under it moved 3 px on a future's page when the verdict landed. */}
+                            <div className="mt-1.5 flex h-7 items-center overflow-hidden">
                               <HeaderVerdict
                                 kind={selected.kind}
                                 id={selected.id}

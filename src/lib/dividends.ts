@@ -34,6 +34,13 @@ export const TR_CONVENTION = "Dividends reinvested at the close of the month the
 /** The history asked for: twelve years and two months (a ten-year return and a ten-year growth rate both fit). */
 export const HISTORY_MONTHS = 146;
 export const VIEW_KEY = "dividends-view";
+/**
+ * tabs14: the stored table's shape. A table built by older code is built again at the next pass, whatever its age:
+ * the reasons a safety part has no points (scw, tabs13) reached the page only when the table was next rebuilt, so the
+ * Debt column of banks still read a bare dash hours after the change (live check of f096a103). Raise it with any new
+ * row field the page reads.
+ */
+export const VIEW_SHAPE = 2;
 
 export type DivEvent = { day: string; amount: number };
 export type MonthBar = { m: string; close: number };
@@ -695,7 +702,7 @@ export type DivCounts = {
   /** Payers with a safety score (optional: a table built before stage B has none). */
   scored?: number;
 };
-export type DivView = { at: string; day: string; rows: DivRow[]; counts: DivCounts; oldestRead: string | null; newestRead: string | null };
+export type DivView = { at: string; shape?: number; day: string; rows: DivRow[]; counts: DivCounts; oldestRead: string | null; newestRead: string | null };
 
 export function viewCounts(rows: readonly DivRow[], listed: number, read: number): DivCounts {
   return {

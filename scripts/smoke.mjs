@@ -520,7 +520,12 @@ async function loadOne(browser, target, vp, opts = {}) {
             let above = moved.node.previousElementSibling;
             for (let n = moved.node; !above && n.parentElement; n = n.parentElement) above = n.parentElement.previousElementSibling;
             const d = (n) => (n ? `${n.tagName.toLowerCase()}${typeof n.className === "string" && n.className ? `.${n.className.split(/\s+/).filter(Boolean).slice(0, 3).join(".")}` : ""} "${(n.textContent || "").replace(/\s+/g, " ").trim().slice(0, 50)}"` : "none");
-            const k = `dy ${Math.round(moved.currentRect.y - moved.previousRect.y)} under ${d(above)} @${Math.round(e.startTime)}ms`;
+            // tabs14: the rects are cut to the screen, so a node pushed off it reads as an empty rect at y 0: "dy -114"
+            // on every market page was the chart at y 114 pushed below the screen, not the chart moving up 114 px.
+            const off = (r) => !r || r.width === 0 || r.height === 0;
+            const k = off(moved.currentRect) ? `pushed off the screen from y ${Math.round(moved.previousRect.y)} under ${d(above)} @${Math.round(e.startTime)}ms`
+              : off(moved.previousRect) ? `came onto the screen at y ${Math.round(moved.currentRect.y)} under ${d(above)} @${Math.round(e.startTime)}ms`
+              : `dy ${Math.round(moved.currentRect.y - moved.previousRect.y)} under ${d(above)} @${Math.round(e.startTime)}ms`;
             const ab = (window.__pdShiftAbove ??= {});
             ab[k] = (ab[k] ?? 0) + e.value;
           }

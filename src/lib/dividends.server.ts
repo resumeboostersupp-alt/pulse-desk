@@ -20,7 +20,7 @@
 import type { Sql } from "./db.ts";
 import { politeFetch } from "./polite-fetch.ts";
 import {
-  PASS_MS, PER_PASS, RETRY_FAILED_DAYS, SOURCE_YAHOO, VIEW_KEY, basisBroken, buildRow, chartUrl, classNames, formOf, dividendsNote, parseChart, readOrder, rhythm, summarise, viewCounts,
+  PASS_MS, PER_PASS, RETRY_FAILED_DAYS, SOURCE_YAHOO, VIEW_KEY, VIEW_SHAPE, basisBroken, buildRow, chartUrl, classNames, formOf, dividendsNote, parseChart, readOrder, rhythm, summarise, viewCounts,
   type DivEvent, type DivRow, type DivSummary, type DivView, type ListingInfo, type MonthBar, type Payment, type ReadState, type SecInput, type Structure,
 } from "./dividends.ts";
 import { markRow, safety, safetyCols, type DividendMark } from "./dividend-safety.ts";
@@ -126,7 +126,7 @@ export async function buildDividendsView(sql: Sql, nowMs: number = Date.now(), d
   }
   rows.sort((a, b) => (b.yT ?? -1) - (a.yT ?? -1) || (a.s < b.s ? -1 : 1));
   const iso = (t: number | null) => (t != null && Number.isFinite(Number(t)) ? new Date(Number(t)).toISOString() : null);
-  const view: DivView = { at: new Date(nowMs).toISOString(), day: quotes.day, rows, counts: viewCounts(rows, Object.keys(quotes.rows).length, read), oldestRead: iso(tot?.lo ?? null), newestRead: iso(tot?.hi ?? null) };
+  const view: DivView = { at: new Date(nowMs).toISOString(), shape: VIEW_SHAPE, day: quotes.day, rows, counts: viewCounts(rows, Object.keys(quotes.rows).length, read), oldestRead: iso(tot?.lo ?? null), newestRead: iso(tot?.hi ?? null) };
   await kvSet(sql, VIEW_KEY, view);
   // The forward record: a failure here (the table not yet migrated) never stops the page's table.
   await writeMarks(sql, marks).catch(() => 0);
@@ -219,9 +219,10 @@ export async function collectDividends(sql: Sql, deps: DividendDeps = {}): Promi
     await kvSet(sql, STATE_KEY, { ...state, tried });
   }
   const reworked = await resummarise(sql).catch(() => 0);
-  const head = await sql<{ day: string | null; at: string | null }>`select value->>'day' as day, value->>'at' as at from kv where key = ${VIEW_KEY}`.catch(() => []);
-  // Stale: no table yet, another session's closes, closes re-kept since it was built, or over six hours old.
-  const stale = !head[0]?.at || head[0].day !== quotes.day || (!!quotes.at && quotes.at > head[0].at) || now - Date.parse(head[0].at) > 6 * 3600_000;
+  const head = await sql<{ day: string | null; at: string | null; shape: string | null }>`select value->>'day' as day, value->>'at' as at, value->>'shape' as shape from kv where key = ${VIEW_KEY}`.catch(() => []);
+  // Stale: no table yet, built by older code (its shape), another session's closes, closes re-kept since it was built,
+  // or over six hours old.
+  const stale = !head[0]?.at || Number(head[0].shape ?? 0) !== VIEW_SHAPE || head[0].day !== quotes.day || (!!quotes.at && quotes.at > head[0].at) || now - Date.parse(head[0].at) > 6 * 3600_000;
   const listed = new Set(universe);
   let totals = { read: [...have.keys()].filter((s) => listed.has(s)).length + read, listed: universe.length, payers: [...have].filter(([s, h]) => h.payer && listed.has(s)).length };
   if (read || reworked || stale) {

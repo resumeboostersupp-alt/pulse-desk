@@ -12,7 +12,8 @@ test("a market page's header: on a phone the name block and the price each take 
   const head = desk.slice(at, at + 6000);
   assert.match(head, /<div className="w-full min-w-0 sm:w-auto">/, "the name block does not shrink when the price lands");
   assert.match(head, /<div className="w-full sm:w-auto"><TickerPrice /, "the price has its own line on a phone, before and after it loads");
-  assert.match(head, /<div className="mt-1\.5 min-h-7">\s*<HeaderVerdict/, "the verdict line holds its height while it is read");
+  // tabs14: a fixed height (it was a minimum, and the line under it still moved 3 px on a future's page).
+  assert.match(head, /<div className="mt-1\.5 flex h-7 items-center overflow-hidden">\s*<HeaderVerdict/, "the verdict line holds its height while it is read");
 });
 
 test("Today's Signals today holds its height while the stored view is read", () => {

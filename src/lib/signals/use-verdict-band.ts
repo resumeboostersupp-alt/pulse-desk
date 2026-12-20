@@ -8,8 +8,21 @@ export type BandState = VerdictState;
 type Bar = { t: number; c: number; v?: number | null };
 export type VerdictBand = { points: VerdictPoint[]; runs: VerdictRun[]; changes: VerdictChange[]; byDay: Map<string, VerdictPoint>; pending: boolean };
 
-/** Days replayed per slice: about 10 ms of work on a phone. */
+/** Days replayed per slice at the least: about 10 ms of work on a phone. */
 export const BAND_SLICE = 40;
+/**
+ * tabs14: a slice goes on past BAND_SLICE days until it has worked this long, and the chart is redrawn with the days
+ * done so far at most every BAND_PUBLISH_MS (and once at the end). Each slice used to redraw the whole chart: a
+ * five-year window was 32 redraws, and the "BUY history in this window" line was the last thing to change on every
+ * stock, index and fund page, 8-10 s after the data had landed (live check of f096a103).
+ */
+export const BAND_SLICE_MS = 12;
+export const BAND_PUBLISH_MS = 500;
+
+/** Whether a slice's days are drawn now: always the last slice, else once BAND_PUBLISH_MS has passed since the last draw. */
+export function bandPublishes(finished: boolean, sinceDrawnMs: number): boolean {
+  return finished || sinceDrawnMs >= BAND_PUBLISH_MS;
+}
 
 const dayOf = (t: number) => new Date(t).toISOString().slice(0, 10);
 const EMPTY: VerdictBand = { points: [], runs: [], changes: [], byDay: new Map(), pending: false };
@@ -35,13 +48,22 @@ export function useVerdictBand(bars: readonly Bar[] | null, kind: MarketKind, be
     let next = input.days.length - 1;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let alive = true;
+    let drawnAt = Date.now();
     const run = () => {
-      const stop = Math.max(input.start, next - BAND_SLICE + 1);
-      for (let i = next; i >= stop; i--) points[i - input.start] = verdictPointAt(input.days, input.benchDays, kind, i);
-      next = stop - 1;
+      const began = Date.now();
+      let did = 0;
+      while (next >= input.start && (did < BAND_SLICE || Date.now() - began < BAND_SLICE_MS)) {
+        points[next - input.start] = verdictPointAt(input.days, input.benchDays, kind, next);
+        next--;
+        did++;
+      }
       if (!alive) return;
-      setState({ input, points: points.slice(), left: Math.max(0, next - input.start + 1) });
-      if (next >= input.start) timer = setTimeout(run, 0);
+      const finished = next < input.start;
+      if (bandPublishes(finished, Date.now() - drawnAt)) {
+        drawnAt = Date.now();
+        setState({ input, points: points.slice(), left: Math.max(0, next - input.start + 1) });
+      }
+      if (!finished) timer = setTimeout(run, 0);
     };
     timer = setTimeout(run, 0);
     return () => {
