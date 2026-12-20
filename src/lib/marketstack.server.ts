@@ -385,11 +385,16 @@ export async function buildQueue(sql: Sql, s: State, deps: MsDeps = {}): Promise
         hist_status = case when marketstack_queue.hist_status in ('empty', 'failed') and marketstack_queue.ms_symbol is distinct from excluded.ms_symbol then 'todo' else marketstack_queue.hist_status end,
         hist_tries = case when marketstack_queue.hist_status in ('empty', 'failed') and marketstack_queue.ms_symbol is distinct from excluded.ms_symbol then 0 else marketstack_queue.hist_tries end,
         eod_asked = case when marketstack_queue.hist_status <> 'stored' and marketstack_queue.eod_day is null and marketstack_queue.ms_symbol is distinct from excluded.ms_symbol then null else marketstack_queue.eod_asked end,
-        scope = excluded.scope, kind = excluded.kind, etf = excluded.etf, site = excluded.site, rank = excluded.rank`;
+        scope = excluded.scope, kind = excluded.kind, etf = excluded.etf, site = excluded.site, rank = excluded.rank
+      -- pipeline3: a row whose figures are unchanged is not rewritten (every build rewrote all ~79,000: +8 MB a day of
+      -- dead rows). Every case above changes something only when ms_symbol or one of these differs.
+      where (marketstack_queue.ms_symbol, marketstack_queue.scope, marketstack_queue.kind, marketstack_queue.etf, marketstack_queue.site, marketstack_queue.rank)
+        is distinct from (excluded.ms_symbol, excluded.scope, excluded.kind, excluded.etf, excluded.site, excluded.rank)`;
   }
   // A listing that left the master keeps its stored rows; it only stops being asked about.
   await sql`update marketstack_queue set rank = 1000000 + rank where rank > 0 and rank < 1000000 and not (symbol = any(${[...ranked, ...extras].map((r) => r.symbol)}::text[]))`;
-  if (ranked.length) await sql`update marketstack_tickers t set in_master = exists (select 1 from marketstack_queue q where q.symbol = t.symbol and q.scope = 'us' and q.rank < 1000000) where t.us`;
+  // pipeline3: only the rows whose answer changes are written (this rewrote every US listing each build).
+  if (ranked.length) await sql`update marketstack_tickers t set in_master = m.v from (select t2.symbol, t2.mic, exists (select 1 from marketstack_queue q where q.symbol = t2.symbol and q.scope = 'us' and q.rank < 1000000) as v from marketstack_tickers t2 where t2.us) m where t.symbol = m.symbol and t.mic = m.mic and t.in_master is distinct from m.v`;
   s.queue = { ...s.queue, builtAt: new Date(now).toISOString(), us: ranked.length, world: world.length, extra: extras.length, rankedAt: [...kept.values()].some((v) => v != null) ? new Date(now).toISOString() : s.queue.rankedAt, histTodo: s.queue.histTodo };
   await recount(sql, s);
   return `work list built: ${ranked.length} US listings (${ranked.filter((r) => r.site).length} the site already scans; ${left} left out as not a plain symbol) and ${world.length} foreign listings${extras.length ? `, then ${extras.length} more from the whole universe (US OTC markets and foreign exchanges)` : ""}`;
@@ -472,7 +477,11 @@ async function stepDirectory(c: Ctx, until: number): Promise<string | null> {
         await sql`
           insert into marketstack_tickers (symbol, mic, name, country_code, has_eod, has_intraday, us)
           select r.symbol, r.mic, r.name, r."countryCode", r."hasEod", r."hasIntraday", r.us from jsonb_to_recordset(${JSON.stringify(unique)}::jsonb) as r(symbol text, mic text, name text, "countryCode" text, "hasEod" boolean, "hasIntraday" boolean, us boolean)
-          on conflict (symbol, mic) do update set name = excluded.name, country_code = excluded.country_code, has_eod = excluded.has_eod, has_intraday = excluded.has_intraday, us = excluded.us, last_seen = current_date`;
+          on conflict (symbol, mic) do update set name = excluded.name, country_code = excluded.country_code, has_eod = excluded.has_eod, has_intraday = excluded.has_intraday, us = excluded.us, last_seen = current_date
+          where (marketstack_tickers.name, marketstack_tickers.country_code, marketstack_tickers.has_eod, marketstack_tickers.has_intraday, marketstack_tickers.us) is distinct from (excluded.name, excluded.country_code, excluded.has_eod, excluded.has_intraday, excluded.us)
+             or marketstack_tickers.last_seen is distinct from current_date`;
+      // pipeline3: an unchanged listing seen again the same day is not rewritten (279,000 updates over 180,000 rows,
+      // +59 MB a day measured 2026-12-20: dead row versions the table keeps the space of).
       }
       s.dir.tickers += unique.length;
       s.dir.us += unique.filter((r) => r.us).length;
