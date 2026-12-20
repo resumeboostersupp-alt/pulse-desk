@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "One issue per failing job, a monthly proof that the backup restores, and checks that finish in a third of the time",
+    changes: [
+      { kind: "fix", text: "Behind the scenes: you can now trust that the weekly backup can be restored. Once a month a job loads the newest backup into a throwaway database on GitHub's machine (never the live one) and checks every table came back whole; if a table does not, or the newest backup is over 9 days old, an issue assigned to you says so." },
+      { kind: "fix", text: "Behind the scenes: a job that fails once and keeps failing now opens one issue, not two, and the Alerts send job's red runs count as failures like any job's (it no longer ends red on purpose)." },
+      { kind: "fix", text: "Behind the scenes: the health alert now checks that main requires the code checks to pass, and keeps one issue open with the steps until it does, so you can tell whether a commit with failing tests could still go live." },
+      { kind: "fix", text: "Behind the scenes: the code checks on each change run in parallel parts (about 8 minutes instead of 25), the 120-days-ahead date check runs on main, on the release branch and nightly instead of on every work-in-progress push, and a broken workflow file fails the checks instead of silently never starting." },
+      { kind: "fix", text: "Behind the scenes: the store GitHub keeps the alarms' memory in is trimmed every hour (6.6 GB down to about 2 GB), so the alarms never lose when a problem started." },
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "Every collector step runs each half hour again, and the health page's red items now point at real faults",
     changes: [
       { kind: "data", text: "You can now trust that every background step runs each half hour: a step the collector had no time for (most often NASS crop figures, the market-wide stress feeds, the feature store, the warm feeds, Marketstack and the range and chance records, skipped on 57.6% of last week's runs) is run right after it by a second job, one step at a time under the same rules, never beside the collector." },
