@@ -14,7 +14,7 @@
 //   rotate   no outside request: Marketstack's newest stored close onto rows no free source prices, and
 //            marketstack_queue.free_daily set, so Marketstack's catch-up rotation asks only for those.
 import type { Sql } from "./db.ts";
-import { lastClosedSession, newYorkNow, sessionsBetween } from "./nyse-calendar.ts";
+import { lastClosedSession, newYorkNow, sessionCloseMs, sessionsBetween } from "./nyse-calendar.ts";
 import { LONG_RANGE, SHORT_RANGE } from "./screener-every.ts";
 import { readPacks, storeSparkPacks, wantsLong, type StoredPack } from "./screener-every.server.ts";
 import {
@@ -49,6 +49,8 @@ export type UniverseState = {
   updatedAt: string | null;
   /** A pass in progress holds the step until this time (its own deadline), so two passes never ask Yahoo for the same listings. */
   runningUntil?: string | null;
+  /** screener2 stage B: the catch-up lane's place for the last closed session (see CATCHUP_AFTER_HOURS). */
+  catchup?: Catchup | null;
 };
 export const newUniverseState = (): UniverseState => ({ on: true, builtDay: null, counts: null, pausedDay: null, pauseWhy: null, today: { day: "", requests: 0, priced: 0, missed: 0 }, note: null, updatedAt: null, runningUntil: null });
 
@@ -137,19 +139,91 @@ async function markLongRead(sql: Sql, symbols: readonly string[], target: string
   if (!symbols.length) return;
   await sql`update universe_bars set long_read = ${target}::date, reseed = false where symbol = any(${[...symbols]}::text[])`;
 }
+
+type AskRow = { symbol: string; yahoo: string; tries: number; venue: Venue };
+
 /**
- * The seed lane's next 20: US listings with a Yahoo spelling that the nightly scans priced (so the daily read skipped
- * them), not asked this session, with no year of closes stored and no long read on record. The $1B+ scan's own stocks
- * are left out: their year of closes is in closes_daily.
+ * screener2 stage B, the catch-up lane (owner 2026-12-20: the census found 9,284 OTC and 1,488 listed names read within
+ * three hours of the close that got the previous session's bar: Yahoo had not posted the session yet). Once each of
+ * these many hours after the session's close, the US listings already asked this session whose stored close is still
+ * older than it (and that traded in the ten days before, so a dormant name is not asked again) are asked once more,
+ * in the same request shape, host and daily ceiling. Their misses do not count against Yahoo's three tries.
  */
-async function seedBatch(sql: Sql, target: string, deps: UniverseDeps): Promise<Array<{ symbol: string; yahoo: string; tries: number; venue: Venue }>> {
+export const CATCHUP_AFTER_HOURS = [5, 14] as const;
+/** A catch-up round's place: the session it is for, how many rounds are done, and the last symbol asked in this round. */
+export type Catchup = { target: string; done: number; after: string; asked: number; priced: number };
+
+/** How many catch-up rounds are due for `target` at `now` (0 before the first). */
+export function catchupRoundsDue(target: string, now: number): number {
+  const close = sessionCloseMs(target);
+  if (close == null) return 0;
+  return CATCHUP_AFTER_HOURS.filter((h) => now >= close + h * 3600_000).length;
+}
+
+/** Up to `limit` listings for the catch-up round, in symbol order after the round's place. */
+async function catchupList(sql: Sql, target: string, after: string, limit: number): Promise<AskRow[]> {
+  return sql<AskRow>`
+    select symbol, yahoo, yahoo_tries as tries, venue from universe_names
+    where venue in ('listed', 'otc') and yahoo is not null and yahoo_tries < ${YAHOO_TRIES} and yahoo_asked >= ${target}::date
+      and price_day < ${target}::date and price_day >= ${target}::date - 10 and symbol > ${after}
+    order by symbol limit ${limit}`;
+}
+
+/** The seed lane's list of listings Yahoo found nothing for this session (kv), so a pass does not ask them again. */
+export const SEED_MISS_KEY = "universe-seed-misses";
+async function readSeedMisses(sql: Sql, target: string): Promise<Set<string>> {
+  const [row] = await sql<{ value: unknown }>`select value from kv where key = ${SEED_MISS_KEY}`.catch(() => []);
+  const v = row ? asJson<{ target?: string; symbols?: string[] }>(row.value) : null;
+  return new Set(v?.target === target && Array.isArray(v.symbols) ? v.symbols : []);
+}
+async function saveSeedMisses(sql: Sql, target: string, misses: Set<string>): Promise<void> {
+  await sql`insert into kv (key, value, at) values (${SEED_MISS_KEY}, ${JSON.stringify({ target, symbols: [...misses].slice(0, 30_000) })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+}
+
+/**
+ * The seed lane's next listings: US listings with a Yahoo spelling and a stored price that have no year of closes
+ * stored (no pack, a pack waiting for a re-seed after a split, or no long read on record), freshest close first,
+ * US exchanges before OTC. The $1B+ scan's own stocks are left out: their year of closes is in closes_daily.
+ * Stage B: this no longer waits for the listing to be unasked this session (stage A's guard kept every listing the
+ * daily read had already asked out of the lane, so only 856 were seeded on the first night); a miss is kept in the
+ * session's miss list instead, so it is asked once a session.
+ */
+async function seedList(sql: Sql, deps: UniverseDeps, misses: Set<string>, limit: number): Promise<AskRow[]> {
   const scan = deps.mainScan ? [...deps.mainScan] : (await import("./universe-data.ts")).universe.markets.map((m) => m.s);
-  return sql<{ symbol: string; yahoo: string; tries: number; venue: Venue }>`
+  const skip = [...scan, ...misses];
+  return sql<AskRow>`
     select u.symbol, u.yahoo, u.yahoo_tries as tries, u.venue from universe_names u left join universe_bars b on b.symbol = u.symbol
     where u.venue in ('listed', 'otc') and u.yahoo is not null and u.yahoo_tries < ${YAHOO_TRIES} and u.price is not null
-      and (u.yahoo_asked is null or u.yahoo_asked < ${target}::date) and (b.symbol is null or b.reseed or b.long_read is null)
-      and u.symbol <> all(${scan}::text[])
-    order by case u.venue when 'listed' then 0 else 1 end, u.symbol limit ${YAHOO_BATCH}`;
+      and (b.symbol is null or b.reseed or b.long_read is null)
+      and u.symbol <> all(${skip}::text[])
+    order by case u.venue when 'listed' then 0 else 1 end, u.price_day desc nulls last, u.symbol limit ${limit}`;
+}
+/** Listings fetched at once for the catch-up and seed lanes (one query, then 20 a request). */
+const LANE_FETCH = 2000;
+
+/**
+ * How many US listings still wait for their first year of closes (the seed lane's whole list), and how many listings
+ * the daily read asks a session: the page's "the rest fill over the next K days" works from these.
+ */
+export async function seedBacklog(sql: Sql, deps: UniverseDeps = {}): Promise<{ waiting: number; dailyAsk: number }> {
+  const scan = deps.mainScan ? [...deps.mainScan] : (await import("./universe-data.ts")).universe.markets.map((m) => m.s);
+  const [w] = await sql<{ n: number }>`
+    select count(*)::int as n from universe_names u left join universe_bars b on b.symbol = u.symbol
+    where u.venue in ('listed', 'otc') and u.yahoo is not null and u.yahoo_tries < ${YAHOO_TRIES} and u.price is not null
+      and (b.symbol is null or b.reseed or b.long_read is null) and u.symbol <> all(${scan}::text[])`;
+  const [a] = await sql<{ n: number }>`select count(*)::int as n from universe_names where yahoo is not null and yahoo_tries < ${YAHOO_TRIES}`;
+  return { waiting: Number(w?.n ?? 0), dailyAsk: Number(a?.n ?? 0) };
+}
+
+/**
+ * Days until the seed lane has asked every listing waiting for its year: the requests left in a day after the daily
+ * read (once a session) and its catch-up rounds (assumed to re-ask up to half of it, each), 20 listings a request.
+ */
+export function seedDays(waiting: number, dailyAsk: number): number {
+  if (waiting <= 0) return 0;
+  const daily = Math.ceil(dailyAsk / YAHOO_BATCH);
+  const spare = Math.max(200, YAHOO_DAILY_MAX - daily - CATCHUP_AFTER_HOURS.length * Math.ceil(daily / 2));
+  return Math.max(1, Math.ceil(waiting / (spare * YAHOO_BATCH)));
 }
 
 /** Yahoo's batched daily read for every listing it carries, oldest-priced first, within the day's request ceiling. */
@@ -163,6 +237,8 @@ export async function readYahooWide(sql: Sql, s: UniverseState, until: number, d
   if (s.today.day !== today) s.today = { day: today, requests: 0, priced: 0, missed: 0 };
   // Asked once a session: an hour after the US close the session's bars are in (a foreign listing's are long since).
   const target = lastClosedSession(now(), 60);
+  if (!s.catchup || s.catchup.target !== target) s.catchup = { target, done: 0, after: "", asked: 0, priced: 0 };
+  const cu = s.catchup;
   const fetcher: Fetcher = deps.fetch ?? ((url, init) => fetch(url, init));
   let asked = 0;
   let priced = 0;
@@ -170,20 +246,50 @@ export async function readYahooWide(sql: Sql, s: UniverseState, until: number, d
   let stop: string | null = null;
   let lastAt = 0;
   let notFoundRun = 0;
-  let seeding = false;
+  // The lanes in order: every listing due this session, then a catch-up round when one is due, then the seed lane.
+  type Lane = "due" | "catchup" | "seed";
+  let lane = "due" as Lane;
+  let queue: AskRow[] = [];
+  let caught = 0;
+  let catchAsked = 0;
   let seeded = 0;
   let longAsked = 0;
   let packsWritten = 0;
+  let misses: Set<string> | null = null;
+  const nextBatch = async (): Promise<AskRow[]> => {
+    for (;;) {
+      if (lane === "due") {
+        const b = await sql<AskRow>`
+          select symbol, yahoo, yahoo_tries as tries, venue from universe_names
+          where yahoo is not null and yahoo_tries < ${YAHOO_TRIES} and (price_day is null or price_day < ${target}::date) and (yahoo_asked is null or yahoo_asked < ${target}::date)
+          order by case venue when 'listed' then 0 when 'otc' then 1 else 2 end, yahoo_asked nulls first, symbol limit ${YAHOO_BATCH}`;
+        if (b.length) return b;
+        lane = "catchup";
+        continue;
+      }
+      if (lane === "catchup") {
+        const due = catchupRoundsDue(target, now());
+        if (cu.done >= due) {
+          lane = "seed";
+          continue;
+        }
+        if (!queue.length) queue = await catchupList(sql, target, cu.after, LANE_FETCH).catch(() => []);
+        if (!queue.length) {
+          // The round is done: every round due by now counts as done (a late pass does not ask twice).
+          cu.done = due;
+          cu.after = "";
+          lane = "seed";
+          continue;
+        }
+        return queue.splice(0, YAHOO_BATCH);
+      }
+      if (!misses) misses = await readSeedMisses(sql, target).catch(() => new Set<string>());
+      if (!queue.length) queue = await seedList(sql, deps, misses, LANE_FETCH).catch(() => []);
+      return queue.splice(0, YAHOO_BATCH);
+    }
+  };
   while (until - now() >= FLOOR_MS && s.today.requests < YAHOO_DAILY_MAX) {
-    let batch = seeding ? [] : await sql<{ symbol: string; yahoo: string; tries: number; venue: Venue }>`
-      select symbol, yahoo, yahoo_tries as tries, venue from universe_names
-      where yahoo is not null and yahoo_tries < ${YAHOO_TRIES} and (price_day is null or price_day < ${target}::date) and (yahoo_asked is null or yahoo_asked < ${target}::date)
-      order by case venue when 'listed' then 0 when 'otc' then 1 else 2 end, yahoo_asked nulls first, symbol limit ${YAHOO_BATCH}`;
-    if (!batch.length && !seeding) seeding = true;
-    // screener2: once every due listing is read, the US listings the nightly scans priced (so the read above skipped
-    // them) and that have no year of closes stored yet are asked once for one, in the same request shape (seed lane).
-    // Their prices are not rewritten (the scans' close stays); misses do not count against Yahoo's three tries.
-    if (seeding) batch = await seedBatch(sql, target, deps).catch(() => []);
+    const batch = await nextBatch();
     if (!batch.length) break;
     const gap = deps.gapMs ?? GAP_MS;
     if (lastAt && gap > 0) await sleep(lastAt + gap - Date.now());
@@ -194,7 +300,7 @@ export async function readYahooWide(sql: Sql, s: UniverseState, until: number, d
     // range=1y instead of 5d: the same one request for 20 listings, a longer answer.
     const us = batch.filter((b) => b.venue !== "foreign");
     const packs = await readPacksSafe(sql, us.map((b) => b.symbol));
-    const long = seeding || us.some((b) => wantsLongOf(packs, b.symbol));
+    const long = lane === "seed" || us.some((b) => wantsLongOf(packs, b.symbol));
     if (long) longAsked++;
     let res: Response;
     try {
@@ -213,6 +319,7 @@ export async function readYahooWide(sql: Sql, s: UniverseState, until: number, d
       break;
     }
     let got: Map<string, { close: number; prev: number | null; day: string }>;
+    const written = new Set<string>();
     if (res.status === 404 && /json/i.test(type)) {
       // "No data found for spark symbols": Yahoo knows none of the batch. Each is a miss; the read goes on.
       await res.body?.cancel().catch(() => undefined);
@@ -226,13 +333,16 @@ export async function readYahooWide(sql: Sql, s: UniverseState, until: number, d
       const json = await res.json().catch(() => null);
       got = parseSparkDaily(json);
       notFoundRun = 0;
-      if (us.length && packs) packsWritten += await storeSparkPacks(sql, us, json, packs, long, target);
+      if (us.length && packs) packsWritten += await storeSparkPacks(sql, us, json, packs, long, target, written);
     }
-    if (seeding) {
-      // Seed lane: the listings are marked asked this session; prices and tries are left as they are.
-      await sql`update universe_names set yahoo_asked = ${target}::date where symbol = any(${batch.map((b) => b.symbol)}::text[]) and yahoo_asked is distinct from ${target}::date`;
-      if (packs) await markLongRead(sql, us.filter((b) => !got.has(b.yahoo.toUpperCase())).map((b) => b.symbol), target).catch(() => undefined);
-      seeded += batch.filter((b) => got.has(b.yahoo.toUpperCase())).length;
+    if (lane === "seed") {
+      // Seed lane: prices and tries are left as they are; a listing with no year stored after the answer is a miss
+      // for this session (asked again next session).
+      const miss = batch.filter((b) => !written.has(b.symbol)).map((b) => b.symbol);
+      for (const m of miss) misses!.add(m);
+      if (miss.length) await saveSeedMisses(sql, target, misses!).catch(() => undefined);
+      if (packs) await markLongRead(sql, miss, target).catch(() => undefined);
+      seeded += written.size;
       continue;
     }
     const answered = batch.flatMap((b) => {
@@ -245,20 +355,33 @@ export async function readYahooWide(sql: Sql, s: UniverseState, until: number, d
     const door = sortAtDoor(LISTING_CLOSE, answered, { now: now() });
     if (door.bad.length) await (await import("./ingest/door.server.ts")).quarantine(sql, LISTING_CLOSE.dataset, "yahoo-wide", door.bad, now());
     const hits = door.good;
-    const misses = [...batch.filter((b) => !got.has(b.yahoo.toUpperCase())).map((b) => b.symbol), ...door.bad.map((b) => b.row.symbol)];
+    const misses1 = [...batch.filter((b) => !got.has(b.yahoo.toUpperCase())).map((b) => b.symbol), ...door.bad.map((b) => b.row.symbol)];
+    let fresher = 0;
     if (hits.length) {
-      await sql`
+      const up = await sql<{ symbol: string }>`
         update universe_names u set price = r.close, prev_close = r.prev, price_day = r.day::date, price_source = 'yahoo-wide', read_at = now(), yahoo_tries = 0, yahoo_asked = ${target}::date
         from jsonb_to_recordset(${JSON.stringify(hits)}::jsonb) as r(symbol text, close float8, prev float8, day text)
         where u.symbol = r.symbol and (u.price_day is null or u.price_day <= r.day::date)
-          and ((u.price, u.prev_close, u.price_day, u.price_source, u.yahoo_asked) is distinct from (r.close, r.prev, r.day::date, 'yahoo-wide', ${target}::date) or u.yahoo_tries <> 0)`;
+          and ((u.price, u.prev_close, u.price_day, u.price_source, u.yahoo_asked) is distinct from (r.close, r.prev, r.day::date, 'yahoo-wide', ${target}::date) or u.yahoo_tries <> 0)
+        returning u.symbol`;
+      fresher = hits.filter((h) => h.day >= target && up.some((x) => x.symbol === h.symbol)).length;
       // A listing whose newest bar is older than its stored one is still marked asked this session.
       // dataaudit8 H4: only rows the update above did not already mark (each rewrite leaves a dead row behind).
       await sql`update universe_names set yahoo_asked = ${target}::date where symbol = any(${hits.map((h) => h.symbol)}::text[]) and yahoo_asked is distinct from ${target}::date`;
     }
-    if (misses.length) await sql`update universe_names set yahoo_tries = yahoo_tries + 1, yahoo_asked = ${target}::date where symbol = any(${misses}::text[])`;
+    if (lane === "catchup") {
+      // A catch-up miss was answered before: it does not count against the three tries.
+      cu.after = batch[batch.length - 1].symbol;
+      cu.asked += batch.length;
+      cu.priced += fresher;
+      catchAsked += batch.length;
+      caught += fresher;
+      priced += hits.length;
+      continue;
+    }
+    if (misses1.length) await sql`update universe_names set yahoo_tries = yahoo_tries + 1, yahoo_asked = ${target}::date where symbol = any(${misses1}::text[])`;
     priced += hits.length;
-    missed += misses.length;
+    missed += misses1.length;
     if (notFoundRun >= NOT_FOUND_RUN && !priced) {
       stop = `Yahoo knew none of ${NOT_FOUND_RUN} batches in a row; this pass stops (the next pass goes on)`;
       break;
@@ -267,8 +390,9 @@ export async function readYahooWide(sql: Sql, s: UniverseState, until: number, d
   s.today.priced += priced;
   s.today.missed += missed;
   if (!asked && !stop) return null;
-  const history = packsWritten || longAsked ? `; daily history: ${packsWritten.toLocaleString("en-US")} US listings' closes stored, ${longAsked.toLocaleString("en-US")} requests asked a year${seeded ? `, ${seeded.toLocaleString("en-US")} scanned listings given their first year` : ""}` : "";
-  return `Yahoo daily read: ${asked.toLocaleString("en-US")} listings asked, ${priced.toLocaleString("en-US")} priced, ${missed.toLocaleString("en-US")} with no answer (${s.today.requests.toLocaleString("en-US")} of ${YAHOO_DAILY_MAX.toLocaleString("en-US")} requests today)${history}${stop ? `; ${stop}` : ""}`;
+  const history = packsWritten || longAsked ? `; daily history: ${packsWritten.toLocaleString("en-US")} US listings' closes stored, ${longAsked.toLocaleString("en-US")} requests asked a year${seeded ? `, ${seeded.toLocaleString("en-US")} listings given their first year` : ""}` : "";
+  const catchup = catchAsked ? `; catch-up for ${target}: ${catchAsked.toLocaleString("en-US")} listings asked again, ${caught.toLocaleString("en-US")} now priced at that close` : "";
+  return `Yahoo daily read: ${asked.toLocaleString("en-US")} listings asked, ${priced.toLocaleString("en-US")} priced, ${missed.toLocaleString("en-US")} with no answer (${s.today.requests.toLocaleString("en-US")} of ${YAHOO_DAILY_MAX.toLocaleString("en-US")} requests today)${catchup}${history}${stop ? `; ${stop}` : ""}`;
 }
 
 /**
