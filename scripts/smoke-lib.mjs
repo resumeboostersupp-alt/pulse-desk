@@ -414,7 +414,7 @@ const pct = (xs, q) => {
  * The run's summary, small enough to keep on the site (kv "live-check", src/lib/live-check.ts cleans it again):
  * level red on any failing hard finding, amber on soft findings or expired allowlist entries, else green.
  */
-export function summarize(records, { at, build, expected, buildMatched, allow, durationMs, runUrl, pages, previous }) {
+export function summarize(records, { at, build, expected, buildMatched, allow, durationMs, runUrl, pages, previous, fnNames }) {
   const failing = [];
   const allowed = [];
   const soft = [];
@@ -439,7 +439,7 @@ export function summarize(records, { at, build, expected, buildMatched, allow, d
   const completeness = completenessSummary(records, previous);
   const taps = tapSummary(records);
   const shift = shiftSummary(records);
-  const waits = waitSummary(records);
+  const waits = waitSummary(records, fnNames ?? {});
   const byKind = (list) => list.reduce((acc, f) => ((acc[f.kind] = (acc[f.kind] ?? 0) + 1), acc), {});
   return {
     at,
@@ -554,19 +554,24 @@ export function markdown(summary) {
   if (sh && sh.loads) {
     lines.push("", "## Layout shift (ux2; read, never fails the run)", "", `Shift from first paint until the page settled (the CLS sum, no input): median ${sh.median}, 95th percentile ${sh.p95} over ${sh.loads} loads; ${sh.over} loads over 0.1 (Google's "good" line).`);
     if (sh.worst?.length) {
-      lines.push("", "| Load | Shift | What moved most | Drawn just above what moved |", "|---|---|---|---|");
-      for (const w of sh.worst) lines.push(`| ${w.where} | ${w.shift} | ${(w.by ?? []).map((b) => `${b.v} ${b.what}`).join("; ").replace(/\|/g, "\\|")} | ${(w.above ?? []).map((b) => `${b.v} ${b.what}`).join("; ").replace(/\|/g, "\\|")} |`);
+      // tabs12: "What changed size" names the deepest elements whose height changed by 16 px or more just before a shift
+      // (the cause the "just above" guess often missed: the thing that grew can sit several boxes up).
+      lines.push("", "| Load | Shift | What moved most | Drawn just above what moved | What changed size |", "|---|---|---|---|---|");
+      for (const w of sh.worst) lines.push(`| ${w.where} | ${w.shift} | ${(w.by ?? []).map((b) => `${b.v} ${b.what}`).join("; ").replace(/\|/g, "\\|")} | ${(w.above ?? []).map((b) => `${b.v} ${b.what}`).join("; ").replace(/\|/g, "\\|")} | ${(w.resized ?? []).map((x) => `h ${x.from}→${x.to} ${x.what} @${x.t}ms`).join("; ").replace(/\|/g, "\\|")} |`);
     }
   }
   const wt = summary.waits;
   if (wt && (wt.today?.length || wt.slow?.length)) {
     const sec = (ms) => `${(ms / 1000).toFixed(1)} s`;
-    const req = (q) => `${q.path} ${sec(q.start)}→${sec(q.end)}`;
+    const req = (q) => `${q.path}${q.name ? ` (${q.name})` : ""} ${sec(q.start)}→${sec(q.end)}`;
+    // tabs12: the settle is the page's own calm (nothing loading, nothing growing), not a request ending; this names
+    // the last "Loading…" line and the last growth seen before it.
+    const by = (b) => (!b ? "" : [b.loading ? `"${b.loading.text}" until ${sec(b.loading.t)}` : "", b.grew ? `grew ${b.grew.by} at ${sec(b.grew.t)}` : ""].filter(Boolean).join("; "));
     lines.push("", "## What the data settle waited for (tabs10; read, never fails the run)", "", "The page's own data requests that finished last before the load settled (server function id or /api route, start→end from navigation).");
     const last = Object.entries(wt.lastOnToday ?? {});
     if (last.length) lines.push("", `Last request on Today's loads: ${last.map(([p, n]) => `${p} ${n}`).join(", ")}.`);
-    lines.push("", "| Load | Settled | Waited for (last first) |", "|---|---|---|");
-    for (const r of [...(wt.today ?? []), ...(wt.slow ?? [])]) lines.push(`| ${r.where} | ${sec(r.dataMs)} | ${r.waited.map(req).join("; ").replace(/\|/g, "\\|")} |`);
+    lines.push("", "| Load | Settled | Waited for (last first) | Last loading line, last growth |", "|---|---|---|---|");
+    for (const r of [...(wt.today ?? []), ...(wt.slow ?? [])]) lines.push(`| ${r.where} | ${sec(r.dataMs)} | ${r.waited.map(req).join("; ").replace(/\|/g, "\\|")} | ${by(r.settleBy).replace(/\|/g, "\\|")} |`);
   }
   const t = summary.taps;
   if (t && t.total) {
@@ -662,22 +667,49 @@ export function waitedFor(rec, n = 3) {
     .map((q) => ({ path: q.path, start: q.start, end: q.end }));
 }
 
-export function waitSummary(records) {
+/**
+ * tabs12: the production id of each server function, so the report names what a settle waited for. TanStack Start's
+ * build gives each `const x = createServerFn(...)` the id sha256("<file from the repo root>--x_createServerFn_handler")
+ * (a second use of one name in a file gets _1, _2, ...); the request path carries its first 12 hex characters.
+ * `files`: [{ path: "src/lib/a.functions.ts", text }]. `hash`: (string) => hex sha256. Pure apart from the hash.
+ */
+export function serverFnNames(files, hash) {
+  const out = {};
+  for (const f of files) {
+    const seen = new Set();
+    for (const m of String(f.text).matchAll(/(?:const|let|var)\s+([A-Za-z0-9_$]+)\s*=\s*createServerFn\b/g)) {
+      let name = `${m[1]}_createServerFn_handler`;
+      while (seen.has(name)) {
+        const [base, count] = name.split(/_(\d+)$/);
+        name = `${base}_${(Number(count) || 0) + 1}`;
+      }
+      seen.add(name);
+      out[hash(`${f.path}--${name}`).slice(0, 12)] = `${String(f.path).replace(/^src\/lib\//, "").replace(/\.functions\.ts$/, "")} ${m[1]}`;
+    }
+  }
+  return out;
+}
+
+export function waitSummary(records, names = {}) {
+  const named = (q) => (String(q.path).startsWith("fn:") && names[q.path.slice(3)] ? { ...q, name: names[q.path.slice(3)] } : q);
   const rows = records
     .filter((r) => num(r.dataMs) && (String(r.target).startsWith("today") || r.dataMs > PERF_BUDGET.dataP95Ms))
-    .map((r) => ({ where: `${r.target}@${r.viewport}`, dataMs: r.dataMs, today: String(r.target).startsWith("today"), waited: waitedFor(r) }))
+    .map((r) => ({ where: `${r.target}@${r.viewport}`, dataMs: r.dataMs, today: String(r.target).startsWith("today"), waited: waitedFor(r).map(named), ...(r.settleBy ? { settleBy: r.settleBy } : {}) }))
     .filter((r) => r.waited.length);
   const today = rows.filter((r) => r.today);
   const slow = rows.filter((r) => !r.today).sort((a, b) => b.dataMs - a.dataMs).slice(0, 10);
   // How often each request is the last one a Today load waited for: the one to cut first.
   const lastOnToday = {};
-  for (const r of today) lastOnToday[r.waited[0].path] = (lastOnToday[r.waited[0].path] ?? 0) + 1;
+  for (const r of today) {
+    const k = r.waited[0].name ? `${r.waited[0].path} (${r.waited[0].name})` : r.waited[0].path;
+    lastOnToday[k] = (lastOnToday[k] ?? 0) + 1;
+  }
   return { today, slow, lastOnToday: Object.fromEntries(Object.entries(lastOnToday).sort((a, b) => b[1] - a[1])) };
 }
 
 /** ux2 B5: the loads' layout shift (rec.shift): median, 95th percentile, how many are over 0.1, the ten worst. */
 export function shiftSummary(records) {
-  const rows = records.filter((r) => typeof r.shift === "number").map((r) => ({ where: `${r.target}@${r.viewport}`, shift: r.shift, ...(r.shiftBy?.length ? { by: r.shiftBy.slice(0, 3) } : {}), ...(r.shiftAbove?.length ? { above: r.shiftAbove.slice(0, 3) } : {}) }));
+  const rows = records.filter((r) => typeof r.shift === "number").map((r) => ({ where: `${r.target}@${r.viewport}`, shift: r.shift, ...(r.shiftBy?.length ? { by: r.shiftBy.slice(0, 3) } : {}), ...(r.shiftAbove?.length ? { above: r.shiftAbove.slice(0, 3) } : {}), ...(r.resized?.length ? { resized: r.resized.slice(0, 3) } : {}) }));
   const vals = rows.map((r) => r.shift).sort((a, b) => a - b);
   const at = (q) => (vals.length ? vals[Math.min(vals.length - 1, Math.floor(q * vals.length))] : null);
   const worst = rows.filter((r) => r.shift > 0).sort((a, b) => b.shift - a.shift || a.where.localeCompare(b.where)).slice(0, 10);

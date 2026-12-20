@@ -10,8 +10,7 @@ import { useSqueezeRead } from "@/components/squeeze-watch";
 import { SIZE_LABEL, useBigCatalysts, useCatalystIndex } from "@/components/catalysts";
 import { CoinDriverStrip } from "@/components/coin-drivers";
 import { loadExplosiveBoardView, type ExplosiveBoardLoad } from "@/lib/explosive-board.functions";
-import { loadMarketBoard } from "@/lib/bets-board.functions";
-import type { MarketBoard } from "@/lib/bets-board.server";
+import { loadTodayBetMoves, type TodayMovers } from "@/lib/today-bets.functions";
 import { afterHoursResults } from "@/lib/after-hours-results";
 import { squeezeHistory } from "@/lib/squeeze-results";
 import { cryptoDriversResults } from "@/lib/crypto-drivers-results";
@@ -80,12 +79,15 @@ export function TodayDigest({ onGo, onOpenSymbol }: { onGo: (tab: string) => voi
     };
   }, [fetchBoard]);
 
-  const fetchBets = useServerFn(loadMarketBoard);
-  const [bets, setBets] = useState<{ kalshi: MarketBoard | string | null; polymarket: MarketBoard | string | null } | null>(null);
+  // tabs12: both exchanges' movers in one light read (it was two full market boards, Today's slowest read).
+  const fetchBets = useServerFn(loadTodayBetMoves);
+  const [bets, setBets] = useState<{ kalshi: TodayMovers["kalshi"] | string | null; polymarket: TodayMovers["polymarket"] | string | null } | null>(null);
   useEffect(() => {
     let live = true;
-    const one = (venue: string) => readWithin(fetchBets({ data: { venue } }), `The ${venue} board`).then((r) => ("failed" in r ? r.failed : r)).catch((e: unknown) => failedWords(e, "The market board could not be read just now."));
-    Promise.all([one("kalshi"), one("polymarket")]).then(([kalshi, polymarket]) => live && setBets({ kalshi, polymarket }));
+    readWithin(fetchBets(), "The market boards")
+      .then((r) => ("failed" in r ? { kalshi: r.failed, polymarket: null } : r))
+      .catch((e: unknown) => ({ kalshi: failedWords(e, "The market boards could not be read just now."), polymarket: null }))
+      .then((b) => live && setBets(b));
     return () => {
       live = false;
     };
@@ -133,7 +135,7 @@ export function TodayDigest({ onGo, onOpenSymbol }: { onGo: (tab: string) => voi
   }, [idx]);
 
   const betRows = useMemo(() => {
-    const lists = [bets?.kalshi, bets?.polymarket].map((b) => (b && typeof b === "object" ? b.lead.movers : null));
+    const lists = [bets?.kalshi, bets?.polymarket].map((b) => (b && typeof b === "object" ? b.movers : null));
     return betMovers(lists, 6);
   }, [bets]);
   const betFailed = [bets?.kalshi, bets?.polymarket].filter((b): b is string => typeof b === "string");

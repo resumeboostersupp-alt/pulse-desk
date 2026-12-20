@@ -35,7 +35,8 @@
 // 429 is not asked again for the rest of the run (one reader per host, never a different client); the site's own 429
 // is a failure.
 import { createRequire } from "node:module";
-import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { TAB_IDS, resolveTab } from "../src/lib/nav.ts";
@@ -43,7 +44,7 @@ import { viewsOf } from "../src/lib/page-views.ts";
 import { SITE_MAP } from "../src/lib/site-map.ts";
 import { refusedHost } from "../src/lib/ingest/refused-hosts.ts";
 import { FIGURES_PER_PAGE, SETTLE_MS, compareFigure } from "../src/lib/figure-check.ts";
-import { SITE, VIEWPORTS, LOADING_LIMIT_MS, buildTargets, swTargets, hostOf, isCancelled, parseAllowlist, summarize, forSite, markdown, buildMatches, linkProblems, shotFile } from "./smoke-lib.mjs";
+import { SITE, VIEWPORTS, LOADING_LIMIT_MS, buildTargets, swTargets, hostOf, isCancelled, parseAllowlist, summarize, forSite, markdown, buildMatches, linkProblems, shotFile, serverFnNames } from "./smoke-lib.mjs";
 
 const env = process.env;
 const base = (env.SMOKE_BASE || SITE).replace(/\/+$/, "");
@@ -496,6 +497,7 @@ async function loadOne(browser, target, vp, opts = {}) {
         for (const e of list.getEntries()) {
           if (e.hadRecentInput) continue;
           window.__pdShift += e.value;
+          if (e.value >= 0.01) (window.__pdShiftTimes ??= []).push(Math.round(e.startTime));
           // ux2 C: which elements moved, so the worst pages can be fixed at their cause (value shared among sources).
           const by = (window.__pdShiftBy ??= {});
           const srcs = e.sources ?? [];
@@ -518,6 +520,33 @@ async function loadOne(browser, target, vp, opts = {}) {
           }
         }
       }).observe({ type: "layout-shift", buffered: true });
+      // tabs12: which elements changed height (16 px or more) and when, so a shift names what grew or shrank, not only
+      // what moved. Every element under <body> is watched as it is added (at most 8,000); the deepest of a nest that
+      // changed by the same amount at the same moment is the one kept.
+      const sized = new WeakMap();
+      const changes = (window.__pdResized = []);
+      const ro = new ResizeObserver((entries) => {
+        const t = Math.round(performance.now());
+        for (const en of entries) {
+          const el = en.target;
+          const h = Math.round(el.getBoundingClientRect().height);
+          const was = sized.get(el);
+          sized.set(el, h);
+          if (was == null || Math.abs(h - was) < 16 || changes.length >= 400) continue;
+          changes.push({ el, from: was, to: h, t });
+        }
+      });
+      let watched = 0;
+      const watch = (n) => {
+        if (watched >= 8000 || !(n instanceof Element)) return;
+        watched += 1;
+        ro.observe(n);
+        for (const c of n.children) watch(c);
+      };
+      new MutationObserver((list) => {
+        for (const m of list) for (const n of m.addedNodes) watch(n);
+      }).observe(document, { childList: true, subtree: true });
+      if (document.body) watch(document.body);
     } catch {
       /* no layout-shift entries in this browser */
     }
@@ -598,12 +627,17 @@ async function loadOne(browser, target, vp, opts = {}) {
     let calmFrom = null;
     let last = null;
     let size = -1;
+    // tabs12: the last "Loading…" line and the last growth seen, so a slow settle says what the page itself waited for.
+    let lastLoading = null;
+    let lastGrew = null;
     while (Date.now() - t0 < LOADING_LIMIT_MS) {
       last = await page.evaluate(PROBE).catch(() => null);
       if (last?.content && rec.firstContentMs == null) rec.firstContentMs = Date.now() - t0;
       // Settled: content, nothing saying it is loading, and the page no longer growing (tabs3: Explosive drew its
       // sub-tab bar and tables after the check had judged it at 4 s).
       const still = last?.size === size;
+      if (last?.loading?.length) lastLoading = { text: String(last.loading[0]).slice(0, 80), t: Date.now() - t0 };
+      if (size >= 0 && last && !still) lastGrew = { by: (last.size ?? 0) - size, t: Date.now() - t0 };
       size = last?.size ?? -1;
       calm = last?.content && last.loading.length === 0 && still ? calm + 1 : 0;
       // The data answer (performance budget): when the final calm stretch began, the page no longer loading.
@@ -617,6 +651,7 @@ async function loadOne(browser, target, vp, opts = {}) {
       rec.loadingAfterLimit = last?.loading ?? [];
     }
     rec.dataMs = calm >= 1 && calmFrom != null ? calmFrom : Date.now() - t0;
+    rec.settleBy = { loading: lastLoading && lastLoading.t <= rec.dataMs ? lastLoading : null, grew: lastGrew && lastGrew.t <= rec.dataMs ? lastGrew : null };
     // Budget: words in the DOM before anything is opened (folds and drawers built up front count), and the height.
     Object.assign(rec, (await page.evaluate(WEIGHT).catch(() => null)) ?? {});
     const fin = await page.evaluate(FINAL);
@@ -634,6 +669,18 @@ async function loadOne(browser, target, vp, opts = {}) {
     rec.layout = await page.evaluate(LAYOUT).catch(() => null);
     rec.shift = await page.evaluate(() => (typeof window.__pdShift === "number" ? Math.round(window.__pdShift * 1000) / 1000 : null)).catch(() => null);
     rec.shiftAbove = await page.evaluate(() => Object.entries(window.__pdShiftAbove ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([what, v]) => ({ what, v: Math.round(v * 1000) / 1000 }))).catch(() => []);
+    // tabs12: the size changes from 100 ms before to 50 ms after a shift entry, deepest of each nest, largest first.
+    rec.resized = await page
+      .evaluate(() => {
+        const list = window.__pdResized ?? [];
+        const shifts = window.__pdShiftTimes ?? [];
+        if (!shifts.length) return [];
+        const near = (t) => shifts.some((s) => t <= s + 50 && t >= s - 100);
+        const kept = list.filter((c) => near(c.t) && !list.some((o) => o !== c && o.t === c.t && o.to - o.from === c.to - c.from && c.el.contains(o.el)));
+        const d = (n) => `${n.tagName.toLowerCase()}${typeof n.className === "string" && n.className ? `.${n.className.split(/\s+/).filter(Boolean).slice(0, 3).join(".")}` : ""} "${(n.textContent || "").replace(/\s+/g, " ").trim().slice(0, 40)}"`;
+        return kept.sort((a, b) => Math.abs(b.to - b.from) - Math.abs(a.to - a.from)).slice(0, 5).map((c) => ({ what: d(c.el), from: c.from, to: c.to, t: c.t }));
+      })
+      .catch(() => []);
     rec.shiftBy = await page.evaluate(() => Object.entries(window.__pdShiftBy ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([what, v]) => ({ what, v: Math.round(v * 1000) / 1000 }))).catch(() => []);
     if (vp.name === "wide") {
       const found = await page.evaluate(LINKS).catch(() => null);
@@ -715,7 +762,20 @@ async function main() {
   } catch {
     previous = null; // an unreadable earlier report: no trend this run
   }
-  const summary = summarize(records, { at: new Date().toISOString(), build, expected, buildMatched, allow, durationMs: Date.now() - started, runUrl, pages: targets.length, previous });
+  // tabs12: the server functions' production ids, from this checkout's source (the check runs on the deployed build's commit).
+  let fnNames = {};
+  try {
+    const root = resolve(new URL("..", import.meta.url).pathname);
+    const files = readdirSync(join(root, "src"), { recursive: true })
+      .map((f) => `src/${String(f).split("\\").join("/")}`)
+      .filter((f) => /\.(ts|tsx)$/.test(f) && !/\.test\.tsx?$/.test(f))
+      .map((f) => ({ path: f, text: readFileSync(join(root, f), "utf8") }))
+      .filter((f) => f.text.includes("createServerFn"));
+    fnNames = serverFnNames(files, (x) => createHash("sha256").update(x).digest("hex"));
+  } catch {
+    /* no source beside the script: ids only */
+  }
+  const summary = summarize(records, { at: new Date().toISOString(), build, expected, buildMatched, allow, durationMs: Date.now() - started, runUrl, pages: targets.length, previous, fnNames });
   const md = markdown(summary);
   writeFileSync(join(outDir, "report.md"), md);
   writeFileSync(join(outDir, "report.json"), JSON.stringify({ summary: forSite(summary), completeness: { share: summary.completeness.share, pages: summary.completeness.pages }, failing: summary._all.failing, allowed: summary._all.allowed, soft: summary._all.soft, loads: records.map(({ text: _text, ...r }) => r) }, null, 1));

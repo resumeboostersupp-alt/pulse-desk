@@ -3,11 +3,29 @@ import type { HoldsUpView } from "@/lib/holds-up";
 
 export type { HoldsUpView, HoldsUpLine, RetiredSignal } from "@/lib/holds-up";
 
+/**
+ * tabs12: the answer is kept in kv for every server instance (stored-answer.server.ts), ten minutes like the scorecard's
+ * own cache. A cold instance used to parse the 2 MB register and group the estimates table while Today waited (0.7 s at
+ * the median in the live check of f9861f49, Today's second slowest read). Only a read with the scorecard in it is kept;
+ * no prices are in it. A copy older than six hours is not served (read inline instead).
+ */
+export const holdsUpAnswer = {
+  name: "holds-up",
+  refreshMs: 10 * 60_000,
+  maxServeMs: 6 * 3600_000,
+  compute: async (): Promise<{ view: HoldsUpView; full: boolean }> => {
+    const [{ getSql }, { holdsUpFrom }, { callScorecardCached }] = await Promise.all([import("@/lib/db"), import("@/lib/holds-up.server"), import("@/lib/call-scorecard.server")]);
+    const card = await callScorecardCached(await getSql()).catch(() => null);
+    return { view: await holdsUpFrom(card), full: !!card && !card.notes.length };
+  },
+  keep: (d: { full: boolean }) => d.full,
+};
+
 /** "What holds up" (Proof's first view and Today's strip): stored verdicts and the Track record's live records only. */
 export const loadHoldsUp = createServerFn({ method: "GET" }).handler(async (): Promise<{ view: HoldsUpView | null; unavailable: string | null }> => {
   try {
-    const [{ getSql }, { holdsUp }] = await Promise.all([import("@/lib/db"), import("@/lib/holds-up.server")]);
-    return { view: await holdsUp(await getSql()), unavailable: null };
+    const { storedAnswer } = await import("@/lib/stored-answer.server");
+    return { view: (await storedAnswer(holdsUpAnswer)).view, unavailable: null };
   } catch (error) {
     return { view: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
   }

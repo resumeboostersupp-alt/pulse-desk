@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "Today reads faster: its two slowest reads are cut, and a market page on a phone no longer drops when its market is picked",
+    changes: [
+      { kind: "fix", text: "Today, Kalshi and Polymarket biggest day moves: you now get the same six movers the exchange boards lead with from one light read instead of two full board reads, which were the slowest thing Today waited for (1.8 s at the median, 2.5 s at worst in the live check)." },
+      { kind: "fix", text: "Today and Proof, What holds up: the answer is now kept for every server for ten minutes (the scorecard's own cache time) and kept warm by the collector, so it no longer waits on the full test register being read (0.7 s at the median); a read without the scorecard is never kept." },
+      { kind: "fix", text: "A market page opened without a market in the address (a phone, before the price board is in): the Signals firing line now holds its place from the start, so the page under it no longer drops 74 px when the market is picked." },
+      { kind: "data", text: "The live check now names every server function a slow page waited for, says which loading line or growth the page itself last waited for, and names what changed size behind each layout shift, so the next fixes go to the cause." },
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "One issue per failing job, a monthly proof that the backup restores, and checks that finish in a third of the time",
     changes: [
       { kind: "fix", text: "Behind the scenes: you can now trust that the weekly backup can be restored. Once a month a job loads the newest backup into a throwaway database on GitHub's machine (never the live one) and checks every table came back whole; if a table does not, or the newest backup is over 9 days old, an issue assigned to you says so." },
