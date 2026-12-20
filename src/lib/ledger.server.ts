@@ -1266,6 +1266,10 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     "exploder forward": async () => (await import("@/lib/exploder-forward.server")).collectExploderForward(sql),
     "grade exploder forward": async () => (await import("@/lib/exploder-forward.server")).gradeExploderForward(sql),
     "breakout forward": async (until) => (await import("@/lib/breakout-forward.server")).collectBreakoutForward(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),
+    // tabs11 (owner 2026-12-20): the Signal reading for the 34 world stock indexes (neither the scan nor the breakout
+    // list holds them), from Yahoo's daily chart through the breakout reader, honouring its refusal pause; each index
+    // once a session, at most 12 a run; each run stores and reports its cost (requests, bytes, seconds).
+    "signals world": async (until) => (await import("@/lib/signals/world-indexes.server")).collectSignalWorld(sql, { budgetMs: Math.max(0, Math.min(15_000, until - Date.now() - 2_000)) }),
     "explosive direction record": async () => (await import("@/lib/explosive-direction-forward.server")).collectDirectionRecord(sql),
     "grade explosive direction": async () => (await import("@/lib/explosive-direction-forward.server")).gradeDirectionRecord(sql),
     // The Politicians' trades score's forward record (register 2026-12-12-congress-lean-forward; backlog 2026-12-14):

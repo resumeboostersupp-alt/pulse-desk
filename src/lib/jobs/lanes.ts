@@ -116,6 +116,7 @@ export const STEP_PLAN: Readonly<Record<string, { lane: Lane; hosts: readonly st
   "exploder forward": { lane: "grade", hosts: ["query1.finance.yahoo.com"] },
   "grade exploder forward": { lane: "grade", hosts: ["query1.finance.yahoo.com"] },
   "breakout forward": { lane: "stocks", hosts: ["data.sec.gov", "query1.finance.yahoo.com", "www.sec.gov"] },
+  "signals world": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] },
   "explosive direction record": { lane: "grade", hosts: ["home.treasury.gov", "publicreporting.cftc.gov", "query1.finance.yahoo.com"] },
   "grade explosive direction": { lane: "grade", hosts: [] },
   "congress lean record": { lane: "grade", hosts: [] },
