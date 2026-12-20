@@ -13,7 +13,8 @@ export const L3 = {
   calibMin: 30,
   cellMinNames: 5,
   cellMinPeriods: 36,
-  exportVersion: 2,
+  /** 2: the registered rerun's export; 3: the same with the split repair step logged (learn3 stage B). */
+  exportVersions: [2, 3] as readonly number[],
 } as const;
 
 export type JumpClass = "confirmed" | "disagree" | "unclear" | "split-record" | "uncovered-whole" | "extreme";

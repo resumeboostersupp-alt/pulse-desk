@@ -11,6 +11,7 @@ import { insiderEventSession } from "./event-session.ts";
 import { FOMC_MEETINGS } from "../outside/release-calendar.ts";
 import { filingTypes, type EventType } from "./study.ts";
 import { WORLD_SUFFIX, cleanAdjusted } from "../marketstack.ts";
+import { repairSplits, REPAIR_VERSION, type Repair } from "../learn/split-repair.ts";
 
 /** Bar-days per part: keeps a gzipped part well under the platform's response limit. */
 export const PART_BAR_DAYS = 300_000;
@@ -74,7 +75,10 @@ export async function exportStatus(sql: Sql): Promise<ExportStatus> {
   };
 }
 
-type Series = { d: number[]; c: number[]; v: Array<number | null> | null; sf: number[] | null };
+type Series = { d: number[]; c: number[]; v: Array<number | null> | null; sf: number[] | null; rp?: Repair[] };
+
+/** Body version: 2 = newer marketstack_eod rows appended (dataaudit11 O3); 3 = the split repair step (learn3 stage B). */
+export const EXPORT_VERSION = 3;
 
 /**
  * One stored Marketstack pack as the export's series: every close on today's share basis (the traded close divided by
@@ -83,18 +87,25 @@ type Series = { d: number[]; c: number[]; v: Array<number | null> | null; sf: nu
  * adj_close only on later rows, so a series switched basis mid-way (NFLX 1,155 to 114 on 2025-05-08, AVGO 1,706 to 170
  * on 2024-07-12, 139 such switches on the 2026-12-19 store) and the study read a 90% fall that never happened.
  * Volume is scaled by the same factor (shares on today's basis).
+ * learn3 stage B (owner 2026-12-20 "Yes"): then the split repair step (src/lib/learn/split-repair.ts, REPAIR_VERSION):
+ * a step the size of a stored split within 2 sessions of it (the split not applied, or applied twice) is removed by
+ * scaling every earlier close, and logged in `rp` (day, split day, factor, multiplier, kind, source, version). The
+ * stored pack is never rewritten; `rp` lets a reader undo the repair exactly.
  */
 export function msSeries(p: { d: string[]; c: number[]; vol: Array<number | null>; sf: number[] }): Series {
   const raw = p.d.map((day, i) => ({ day, close: Number(p.c[i]), splitFactor: Number(p.sf[i]) || 1, i })).filter((b) => b.close > 0);
   const adj = new Map(cleanAdjusted(raw).map((r) => [r.day, r.close]));
+  const kept = raw.filter((b) => adj.has(b.day));
+  const splits = new Map<string, number[]>();
+  for (const b of raw) if (b.splitFactor !== 1 && b.splitFactor > 0) splits.set(b.day, [...(splits.get(b.day) ?? []), b.splitFactor]);
+  const fix = repairSplits(kept.map((b) => b.day), kept.map((b) => adj.get(b.day) as number), splits, "marketstack split_factor");
   const d: number[] = [], c: number[] = [], v: Array<number | null> = [], sf: number[] = [];
-  for (const b of raw) {
-    const close = adj.get(b.day);
-    if (close == null) continue;
+  kept.forEach((b, q) => {
+    const close = fix.c[q];
     const vol = p.vol[b.i];
     d.push(dayNo(b.day)); c.push(r6(close)); v.push(vol == null ? null : r6(vol * (b.close / close))); sf.push(b.splitFactor);
-  }
-  return { d, c, v, sf };
+  });
+  return fix.repairs.length ? { d, c, v, sf, rp: fix.repairs } : { d, c, v, sf };
 }
 
 /** A pack with the stored daily rows after its last day appended (rows on or before it are the pack's). */
@@ -207,8 +218,8 @@ export async function exportPart(sql: Sql, part: number): Promise<Buffer | null>
   const out = items.map((x) => {
     const srs = series.get(x.s);
     // dataaudit11 M3: a listing on a foreign exchange (prices in its own currency) is marked, so a US-stock study can leave it out.
-    return srs && srs.d.length ? { s: x.s, src: x.src, ...(foreignListing(x.s) ? { foreign: true } : {}), ind: sectors.get(x.s)?.ind || null, d: srs.d, c: srs.c, v: srs.v, sf: srs.sf, ev: ev.get(x.s) ?? [], f4: f4.get(x.s) ?? [], si: siBy.get(x.s) ?? [] } : null;
+    return srs && srs.d.length ? { s: x.s, src: x.src, ...(foreignListing(x.s) ? { foreign: true } : {}), ind: sectors.get(x.s)?.ind || null, d: srs.d, c: srs.c, v: srs.v, sf: srs.sf, ...(srs.rp ? { rp: srs.rp } : {}), ev: ev.get(x.s) ?? [], f4: f4.get(x.s) ?? [], si: siBy.get(x.s) ?? [] } : null;
   }).filter(Boolean);
-  const body = { v: 2, eodNewer: true, part, parts: parts.length, symbols: out, fomc: FOMC_MEETINGS.map((m) => dayNo(m.decision)) };
+  const body = { v: EXPORT_VERSION, eodNewer: true, repair: REPAIR_VERSION, part, parts: parts.length, symbols: out, fomc: FOMC_MEETINGS.map((m) => dayNo(m.decision)) };
   return gzipSync(Buffer.from(JSON.stringify(body), "utf8"));
 }
