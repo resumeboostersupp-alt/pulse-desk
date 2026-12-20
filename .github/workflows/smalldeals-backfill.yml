@@ -26,7 +26,7 @@ jobs:
     # every call that answers other than 200 or 409 is written to bad.txt, and the last step fails the run on it.
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: |
             scripts

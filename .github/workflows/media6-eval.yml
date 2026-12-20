@@ -23,11 +23,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.12"
           cache: pip
@@ -35,7 +35,7 @@ jobs:
       - name: Install the CPU model runtime
         run: pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1 && pip install -r scripts/sentiment4-requirements.txt
       - name: Restore the model files and the word lists
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cache/huggingface
@@ -47,7 +47,7 @@ jobs:
         run: python scripts/media6_finbert.py media6-pairs.json media6-finbert.json
       - name: Choose on dev, score once on test
         run: node --experimental-strip-types scripts/media6-eval.mjs select media6-pairs.json media6-finbert.json media6-result.json
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: media6-eval

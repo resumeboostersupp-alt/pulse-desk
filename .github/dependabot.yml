@@ -1,16 +1,45 @@
-# enterprise1 (2026-12-19). Monthly, grouped, few pull requests: one for the npm packages the site ships, one for the
-# GitHub Actions the workflows use. CI (typecheck, tests, build, the safety job) judges each; an integrator merges.
-# Security fixes come apart from these, when the repository's Dependabot security updates are on (an owner setting).
-# vercel.json deploys main only, so Dependabot's branches never deploy (and a preview build never migrates: scripts/migrate-gate.mjs).
+# enterprise1 (2026-12-19), cicd4 (2026-12-20). Weekly, in groups small enough to review one at a time. PR 22 (one
+# monthly group, 49 updates) mixed React's own patch with the server framework, the sign-in library and the data
+# reader, so one risky update held back all the safe ones. Now each Monday:
+#  - build: the framework and build tools (TanStack Start/Router, Vite, Tailwind, Nitro, TypeScript): read their notes,
+#    and look at the deployed site after the merge;
+#  - runtime: the other packages the site ships (minor and patch): React, Radix UI, React Query and the rest;
+#  - dev: tools that never reach the site (types, lint, format, Playwright, hyparquet for the studies);
+#  - actions: the GitHub Actions the workflows use, pinned by commit id with the version in a comment (Dependabot
+#    updates both); a major version of an action comes as its own pull request.
+# npm majors never come (a major is a change made by hand). CI (typecheck, tests, build, the safety job) judges each
+# pull request; an integrator merges. Security fixes come apart from these, when the repository's Dependabot security
+# updates are on (an owner setting). vercel.json deploys main only, so Dependabot's branches never deploy (and a
+# preview build never migrates: scripts/migrate-gate.mjs). Checked by scripts/dependabot-config.test.mjs.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: monthly
-    open-pull-requests-limit: 2
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Etc/UTC
+    open-pull-requests-limit: 4
     groups:
-      minor-and-patch:
+      build:
+        patterns:
+          - "@tanstack/react-start"
+          - "@tanstack/react-router"
+          - "@tanstack/router-plugin"
+          - "vite"
+          - "@vitejs/*"
+          - "nitro"
+          - "tailwindcss"
+          - "@tailwindcss/*"
+          - "lightningcss"
+          - "typescript"
+        update-types: [minor, patch]
+      runtime:
+        dependency-type: production
+        update-types: [minor, patch]
+      dev:
+        dependency-type: development
         update-types: [minor, patch]
     ignore:
       - dependency-name: "*"
@@ -23,8 +52,12 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: monthly
-    open-pull-requests-limit: 1
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Etc/UTC
+    open-pull-requests-limit: 3
     groups:
       actions:
         patterns: ["*"]
+        update-types: [minor, patch]

@@ -33,7 +33,7 @@ jobs:
     # Up to 30 minutes' wait for the window, two calls, slack.
     timeout-minutes: 36
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: |
             scripts
@@ -62,7 +62,7 @@ jobs:
     # cicd2: up to 30 minutes' wait for the window (scripts/wait-db-window.sh) instead of a silent stop, then 12 steps.
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: |
             scripts
