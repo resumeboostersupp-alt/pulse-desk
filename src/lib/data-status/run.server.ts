@@ -342,6 +342,12 @@ export type DataStatusView = {
   quarantine: import("../ingest/door.server.ts").QuarantineSource[] | null;
   /** pipeline4: the same rows counted by the guard that turned them away ("door" for the door's own shape rules). */
   guards?: Array<{ guard: string; n: number }> | null;
+  /** pipeline4: everything stuck (datasets past twice their rule, repo-built files past their cadence), red first on the page. */
+  stuck?: import("../freshness/stuck.server.ts").StuckBlock | null;
+  /** pipeline4: the nightly reconciliation as last kept (reconcile/reconcile.server.ts). */
+  reconcile?: import("../reconcile/reconcile.ts").ReconcileView | null;
+  /** pipeline4: each repo-built file's freshness as last judged (freshness/repo-files.server.ts). */
+  repoFiles?: import("../freshness/repo-files.server.ts").RepoFilesView | null;
   /** pipeline3: who asked /api/health in the last day, by kind of caller and answer. */
   healthCallers: Array<{ caller: string; kind: string; n: number }> | null;
   /** pipeline3: each tab's chain source → store → page with the measured lag at each hop (freshness-chain.ts). */
@@ -415,6 +421,9 @@ export async function dataStatusView(sql: Sql): Promise<DataStatusView> {
   ]);
   const quarantine = await import("../ingest/door.server.ts").then(async (m) => m.bySource(await m.quarantineCounts(sql))).catch(() => null);
   const guards = await import("../guards/guards.server.ts").then((m) => m.guardCounts(sql)).catch(() => null);
+  const stuck = await import("../freshness/stuck.server.ts").then((m) => m.stuckBlock(sql)).catch(() => null);
+  const reconcile = await import("../reconcile/reconcile.server.ts").then((m) => m.loadReconcile(sql)).catch(() => null);
+  const repoFiles = await import("../freshness/repo-files.server.ts").then((m) => m.loadRepoFiles(sql)).catch(() => null);
   const healthCallers = await import("../health-callers.server.ts").then((m) => m.healthCallers(sql)).catch(() => null);
   const freshness = await import("../freshness-chain.server.ts").then((m) => m.chainView(sql)).catch(() => null);
   const byId = new Map(stored.rows.map((r) => [r.id, r]));
@@ -445,6 +454,9 @@ export async function dataStatusView(sql: Sql): Promise<DataStatusView> {
     switches,
     quarantine,
     guards,
+    stuck,
+    reconcile,
+    repoFiles,
     healthCallers,
     freshness,
   };

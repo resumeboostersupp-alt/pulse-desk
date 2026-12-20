@@ -55,7 +55,9 @@ test("evening: reads Yahoo's extended bars, writes the view, the 18:00 snapshot 
   assert.match(msg, /after hours after for 2026-12-08/);
   assert.match(msg, /1800 snapshot/);
   assert.ok(calls[0].includes("range=2d"), "the backdrop is read first");
-  assert.ok(calls.slice(1).every((u) => u.includes("includePrePost=true") && u.includes("interval=5m")));
+  // pipeline4: then the day-change lines' previous close, one session (the board's base), Asia and Europe indexes only.
+  assert.ok(calls[1].includes("range=1d") && calls[1].includes("interval=1d") && calls[1].includes(encodeURIComponent("^HSI")) && !calls[1].includes("SPY"));
+  assert.ok(calls.slice(2).every((u) => u.includes("includePrePost=true") && u.includes("interval=5m")));
   const view = await kv<import("./after-hours.server.ts").AfterHoursView>(sql, A.VIEW_KEY);
   assert.ok(view);
   assert.equal(view!.p, P);

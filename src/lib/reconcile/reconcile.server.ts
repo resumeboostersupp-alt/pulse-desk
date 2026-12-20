@@ -1,0 +1,142 @@
+// The nightly reconciliation's reads (pipeline4; pure comparisons in reconcile.ts). Store only: every copy is read from
+// the database (tables and kv), no outside host is asked. Run by GET /api/collect?only=reconcile (the nightly
+// workflow .github/workflows/reconcile.yml, inside the write window); the result is kept in kv "reconcile:v1" (one
+// row, overwritten) for Data status, and answered to the workflow, which opens one issue per kind newly apart.
+import { bySubject, reconcileKind, symbolKey, type KindResult, type ReconcileView, type Subject } from "./reconcile.ts";
+
+type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
+
+export const RECONCILE_KEY = "reconcile:v1";
+
+type DayQuotes = { day: string; rows: Record<string, [number, number | null, number | null]> };
+type BoardCopy = { at: number; rows: Array<{ id?: string; symbol?: string; price?: number; change?: number; asOf?: number }> };
+type AfterHours = { backdrop?: Array<{ id: string; move: number | null; lastAt: number | null }> };
+
+const asJson = <T,>(v: unknown): T | null => {
+  if (typeof v !== "string") return (v as T) ?? null;
+  try {
+    return JSON.parse(v) as T;
+  } catch {
+    return null;
+  }
+};
+async function kv<T>(sql: Sql, key: string): Promise<T | null> {
+  const rows = await sql.query<{ value: unknown }>(`select value from kv where key = $1`, [key]).catch(() => [] as Array<{ value: unknown }>);
+  return rows[0] ? asJson<T>(rows[0].value) : null;
+}
+const num = (v: unknown): number | null => (v == null ? null : Number.isFinite(Number(v)) ? Number(v) : null);
+function chunks<T>(xs: readonly T[], n: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < xs.length; i += n) out.push(xs.slice(i, i + n));
+  return out;
+}
+
+/**
+ * The index day change on the board (its kv copy, board-quotes:v1:all) against the overnight backdrop's (kv
+ * after-hours-scan), when both were read within two hours of each other: the same session measured twice. Pure.
+ */
+export function indexChanges(board: BoardCopy | null, ah: AfterHours | null): Subject[] {
+  if (!board?.rows || !ah?.backdrop) return [];
+  const out: Subject[] = [];
+  for (const b of ah.backdrop) {
+    if (b.move == null || b.lastAt == null) continue;
+    const q = board.rows.find((r) => r.id === b.id || r.symbol === b.id);
+    const at = q?.asOf ?? board.at;
+    if (!q || q.change == null || !Number.isFinite(q.change) || Math.abs(at - b.lastAt) > 2 * 3_600_000) continue;
+    out.push({ subject: b.id, day: new Date(b.lastAt).toISOString().slice(0, 10), copies: [{ where: "board", value: q.change }, { where: "overnight backdrop", value: b.move }] });
+  }
+  return out;
+}
+
+/** Every comparison over the stored copies; never throws (a store that cannot be read adds a note, not a failure). */
+export async function reconcile(sql: Sql, now: number = Date.now()): Promise<ReconcileView> {
+  const notes: string[] = [];
+  const kinds: KindResult[] = [];
+  const quotes = await kv<DayQuotes>(sql, "day-quotes");
+  const day = quotes?.day ?? null;
+  if (quotes?.rows && day) {
+    const symbols = Object.keys(quotes.rows);
+    const dqClose = new Map<string, number>();
+    const dqChange = new Map<string, number>();
+    for (const [s, r] of Object.entries(quotes.rows)) {
+      const c = num(r?.[0]);
+      const p = num(r?.[1]);
+      if (c != null && c > 0) dqClose.set(symbolKey(s), c);
+      if (c != null && p != null && p > 0) dqChange.set(symbolKey(s), c / p - 1);
+    }
+    const sdClose = new Map<string, number>();
+    const sdChange = new Map<string, number>();
+    try {
+      for (const r of await sql.query<{ symbol: string; close: number; ret1: number }>(`select symbol, close, ret1 from screen_days where day = $1::date`, [day])) {
+        sdClose.set(symbolKey(r.symbol), Number(r.close));
+        sdChange.set(symbolKey(r.symbol), Number(r.ret1));
+      }
+    } catch {
+      notes.push("screen_days could not be read");
+    }
+    const cdClose = new Map<string, number>();
+    try {
+      for (const part of chunks(symbols, 2000)) for (const r of await sql.query<{ symbol: string; close: number }>(`select symbol, close from closes_daily where symbol = any($1::text[]) and day = $2::date`, [part, day])) cdClose.set(symbolKey(r.symbol), Number(r.close));
+    } catch {
+      notes.push("closes_daily could not be read");
+    }
+    const unClose = new Map<string, number>();
+    const unChange = new Map<string, number>();
+    try {
+      for (const part of chunks(symbols, 2000)) {
+        for (const r of await sql.query<{ symbol: string; price: number | null; prev_close: number | null }>(`select symbol, price, prev_close from universe_names where symbol = any($1::text[]) and price_day = $2::date`, [part, day])) {
+          const c = num(r.price);
+          const p = num(r.prev_close);
+          if (c != null && c > 0) unClose.set(symbolKey(r.symbol), c);
+          if (c != null && p != null && p > 0) unChange.set(symbolKey(r.symbol), c / p - 1);
+        }
+      }
+    } catch {
+      notes.push("universe_names could not be read");
+    }
+    const vrClose = new Map<string, number>();
+    try {
+      for (const r of await sql.query<{ symbol: string; close: number }>(`select symbol, close from value_rows where day = $1::date`, [day])) vrClose.set(symbolKey(r.symbol), Number(r.close));
+    } catch {
+      notes.push("value_rows could not be read");
+    }
+    const dvClose = new Map<string, number>();
+    const dv = await kv<{ day?: string; rows?: Array<{ s: string; p: number; pDay: string }> }>(sql, "dividends-view");
+    for (const r of dv?.rows ?? []) if (r.pDay === day && num(r.p) != null) dvClose.set(symbolKey(r.s), Number(r.p));
+    const msClose = new Map<string, number>();
+    try {
+      for (const r of await sql.query<{ symbol: string; close: number }>(`select symbol, close from marketstack_eod where day = $1::date`, [day])) msClose.set(symbolKey(r.symbol), Number(r.close));
+    } catch {
+      notes.push("marketstack_eod could not be read");
+    }
+    kinds.push(
+      reconcileKind("close", bySubject(day, [
+        { where: "day's closes (Today, Stocks)", values: dqClose },
+        { where: "nightly scan (Screener)", values: sdClose },
+        { where: "daily closes store", values: cdClose },
+        { where: "listing store", values: unClose },
+        { where: "Undervalued", values: vrClose },
+        { where: "Dividends", values: dvClose },
+      ])),
+    );
+    kinds.push(reconcileKind("day-change", bySubject(day, [{ where: "day's closes (Today, Stocks)", values: dqChange }, { where: "nightly scan (Screener)", values: sdChange }, { where: "listing store", values: unChange }])));
+    // The second source: Marketstack's bar against the stored Yahoo close, for the symbols both carry that day.
+    const yahoo = new Map([...dqClose].filter(([s]) => msClose.has(s)));
+    kinds.push(reconcileKind("close-second-source", bySubject(day, [{ where: "Yahoo (day's closes)", values: yahoo }, { where: "Marketstack", values: msClose }])));
+  } else notes.push("no day's closes stored (kv day-quotes)");
+  const board = await kv<BoardCopy>(sql, "board-quotes:v1:all");
+  const ah = await kv<AfterHours>(sql, "after-hours-scan");
+  kinds.push(reconcileKind("index-day-change", indexChanges(board, ah)));
+  return { at: new Date(now).toISOString(), day, kinds, notes };
+}
+
+/** Runs the comparisons and keeps the result (one kv row, overwritten). */
+export async function runReconcile(sql: Sql, now: number = Date.now()): Promise<ReconcileView> {
+  const v = await reconcile(sql, now);
+  await sql.query(`insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`, [RECONCILE_KEY, JSON.stringify(v)]);
+  return v;
+}
+
+export async function loadReconcile(sql: Sql): Promise<ReconcileView | null> {
+  return kv<ReconcileView>(sql, RECONCILE_KEY);
+}

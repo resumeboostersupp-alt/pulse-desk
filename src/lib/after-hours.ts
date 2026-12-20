@@ -298,8 +298,21 @@ function priorSessionClose(r: Parameters<typeof readExtended>[1]): number | null
  * (16:00 New York, 13:00 on a half day) against the newest. "Day change": Yahoo's regular price against its previous
  * close, for markets whose day falls inside the US night.
  */
-export function backdropOf(id: string, label: string, basis: Backdrop["basis"], r: Parameters<typeof readExtended>[1], p: string, nowMs: number): Backdrop {
+export function backdropOf(id: string, label: string, basis: Backdrop["basis"], r: Parameters<typeof readExtended>[1], p: string, nowMs: number, day: Parameters<typeof readExtended>[1] = null): Backdrop {
   const empty: Backdrop = { id, label, ref: null, last: null, lastAt: null, move: null, basis };
+  if (basis === "day change") {
+    // pipeline4: the one-session read (range 1d) first, the board's own base. Its chartPreviousClose is the previous
+    // session's official close: on 2026-12-18 the board's +0.61% (HSI), +1.15% (DAX) and +1.15% (Euro Stoxx 50) are
+    // exactly Friday's close over Thursday's stored close (21,872.67, 25,175.51, 6,051.28 on the 2026-12-17 live check),
+    // while the two-day bars' last close before the session gave +0.23%, +0.48% and +0.40% (issue #5, recurring).
+    const dm = day?.meta ?? null;
+    const dLast = num(dm?.regularMarketPrice);
+    const dRef = num(dm?.chartPreviousClose) ?? num(dm?.previousClose);
+    if (dLast != null && dRef != null && dRef > 0) {
+      const t = num(dm?.regularMarketTime);
+      return { ...empty, ref: dRef, last: dLast, lastAt: t != null ? t * 1000 : null, move: dLast / dRef - 1 };
+    }
+  }
   if (!r) return empty;
   const meta = r.meta ?? {};
   if (basis === "day change") {

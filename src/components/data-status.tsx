@@ -17,6 +17,7 @@ import { ClientErrorsLine } from "@/components/client-errors-line";
 import { ModelHealthBlock } from "@/components/model-health";
 import { loadEveryCounts } from "@/lib/screener-every.functions";
 import { loadFeedSchedule, type FeedScheduleView } from "@/lib/feeds-live.functions";
+import { reconcileSentence } from "@/lib/reconcile/reconcile";
 
 const STATE_STYLE: Record<string, string> = {
   fresh: "border-up/50 text-up",
@@ -188,6 +189,16 @@ export function DataStatusBlock() {
             )}
           </p>
         </div>
+        {view && view.stuck && view.stuck.items.length > 0 && (
+          <div className="border-b border-border px-4 py-2 text-sm">
+            <p className="font-medium text-down">Stuck: {view.stuck.items.length} (newest copy past twice its expected cadence, or due with nothing scheduled to rebuild it)</p>
+            <ul className="mt-1 space-y-0.5 text-xs">
+              {view.stuck.items.map((s) => (
+                <li key={`${s.kind}:${s.id}`}>{s.text}</li>
+              ))}
+            </ul>
+          </div>
+        )}
         {view && (
           <>
             {needs.length > 0 ? (
@@ -319,6 +330,33 @@ export function DataStatusBlock() {
             </ul>
           )}
         </div>
+      )}
+
+      {view && view.reconcile && (
+        <div className="rounded-lg border border-border bg-surface px-3 py-2 text-sm">
+          <p className="font-medium">The same figure in every store, compared each night</p>
+          <p className="mt-0.5 text-xs text-muted">{reconcileSentence(view.reconcile)}</p>
+          <ul className="mt-1 space-y-0.5 text-xs">
+            {view.reconcile.kinds.map((k) => (
+              <li key={k.kind} className={k.apart > 0 ? "text-down" : undefined}>
+                {k.label} ({k.tolerance}): {k.compared.toLocaleString("en-US")} compared, {k.apart} apart
+                {k.top.length > 0 && <span className="text-muted">; widest: {k.top.slice(0, 3).map((a) => `${a.subject} (${a.copies.map((c) => `${c.where} ${c.value}`).join(", ")})`).join("; ")}</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {view && view.repoFiles && (
+        <Fold summary="Files built in the repo: when each was last built" hint={`${view.repoFiles.files.filter((f) => f.state === "stuck").length} stuck of ${view.repoFiles.files.length}`} className="rounded-xl border border-border bg-surface">
+          <ul className="space-y-0.5 px-4 py-2 text-xs">
+            {view.repoFiles.files.map((f) => (
+              <li key={f.id} className={f.state === "stuck" ? "text-down" : f.state === "due" ? "text-primary" : undefined}>
+                {f.state}: {f.text}
+              </li>
+            ))}
+          </ul>
+        </Fold>
       )}
 
       {view && view.freshness && (
