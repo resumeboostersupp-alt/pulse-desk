@@ -32,6 +32,7 @@ import { ScreenerTable } from "@/components/screener-table";
 import { ScreenAll } from "@/components/screen-all";
 import { EveryStock } from "@/components/screener-every";
 import { Opportunities } from "@/components/screener-opps";
+import { BestBuys, BestBuysRecord } from "@/components/screener-best";
 import { ScansToday } from "@/components/screener-scans";
 import { loadEveryCounts } from "@/lib/screener-every.functions";
 import { coverageLine } from "@/lib/screener-every";
@@ -4591,7 +4592,7 @@ function Screener({ result, onOpen, onOpenAny, breakout }: { result: ScreenerRes
 
       <ViewBar />
       <View k="every"><EveryStock onOpen={(symbol, name) => onOpen({ s: symbol, n: name, sec: "", ind: "", cap: 0 }, 0, 0)} /></View>
-      <View k="opportunities"><Opportunities onOpen={(symbol, name) => onOpen({ s: symbol, n: name, sec: "", ind: "", cap: 0 }, 0, 0)} /></View>
+      <View k="opportunities" className="space-y-4"><BestBuys onOpen={(symbol, name) => onOpen({ s: symbol, n: name, sec: "", ind: "", cap: 0 }, 0, 0)} /><Opportunities onOpen={(symbol, name) => onOpen({ s: symbol, n: name, sec: "", ind: "", cap: 0 }, 0, 0)} /></View>
       <View k="screen"><ScreenAll onOpen={onOpenAny} /></View>
 
       {breakout && <View k="breakout">{breakout}</View>}
@@ -6752,6 +6753,7 @@ function RecordPage({ record: result }: { record: RecordResult | null }) {
   return (
     <div className="space-y-4">
       <Suspense fallback={<CallScorecardSkeletonLazy />}><CallScorecardPanel /></Suspense>
+      <BestBuysRecord />
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
         <p className="text-xs uppercase tracking-wider text-muted">Record</p>
         <h1 className="mt-1 text-2xl font-semibold">{graded.toLocaleString("en-US")} estimates graded, {waiting.toLocaleString("en-US")} waiting on their outcome</h1>

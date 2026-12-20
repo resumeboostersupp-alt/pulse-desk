@@ -58,3 +58,22 @@ export const loadScans = createServerFn({ method: "GET" }).handler(async (): Pro
     return { unavailable: error instanceof Error ? error.message.slice(0, 160) : "The database did not answer." };
   }
 });
+
+// screener4 BEST: the Best buys view and the Record tab's report card (screener-best.server.ts). Store only.
+export const loadBestBuys = createServerFn({ method: "GET" }).handler(async (): Promise<import("@/lib/screener-best.server").BestPage | { unavailable: string }> => {
+  try {
+    const [{ getSql }, b] = await Promise.all([import("@/lib/db"), import("@/lib/screener-best.server")]);
+    return await b.bestPage(await getSql());
+  } catch (error) {
+    return { unavailable: error instanceof Error ? error.message.slice(0, 160) : "The database did not answer." };
+  }
+});
+
+export const loadBestCard = createServerFn({ method: "GET" }).handler(async (): Promise<import("@/lib/screener-best").BestCard | null | { unavailable: string }> => {
+  try {
+    const [{ getSql }, b] = await Promise.all([import("@/lib/db"), import("@/lib/screener-best.server")]);
+    return await b.readBestCard(await getSql());
+  } catch (error) {
+    return { unavailable: error instanceof Error ? error.message.slice(0, 160) : "The database did not answer." };
+  }
+});

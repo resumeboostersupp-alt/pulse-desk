@@ -103,6 +103,16 @@ export async function runScreenerGrade(sql: Sql, opts: { now?: Date; budgetMs?: 
   } catch (e) {
     opps = { graded: 0, waiting: 0, error: e instanceof Error ? e.message.slice(0, 80) : "unknown" }; // tried again on the next run
   }
+  // screener4 BEST: the Best buys report card at 5, 20 and 60 sessions (2026-12-21-screener4-best-buys-forward), and each
+  // registered record's line for the Best buys rows. Same labels, same job; nothing here is a collector step.
+  let best: { graded: number; waiting: number; error?: string } = { graded: 0, waiting: 0 };
+  try {
+    const b = await import("./screener-best.server.ts");
+    best = await b.gradeBestRecords(sql, { stored, until, today: now.toISOString().slice(0, 10), closesFor: (syms, a, c) => packCloses(sql, syms, a, c), spyFor: (days) => spyOn(sql, days) });
+    await b.writeRuleLines(sql, now);
+  } catch (e) {
+    best = { graded: 0, waiting: 0, error: e instanceof Error ? e.message.slice(0, 80) : "unknown" };
+  }
   const outcomes20 = all.filter((r) => r.graded && r.outcome).map((r) => asJson<SessionOutcome>(r.outcome));
   const outcomes60 = (await sql<{ outcome: unknown }>`select outcome - 'names' as outcome from estimates where kind = ${KIND_60} and subject = 'stocks' and outcome is not null order by slot`).map((r) => asJson<SessionOutcome>(r.outcome));
   // The judgement, once.
@@ -124,7 +134,7 @@ export async function runScreenerGrade(sql: Sql, opts: { now?: Date; budgetMs?: 
   };
   await sql`insert into kv (key, value, at) values (${RECORD_KEY}, ${JSON.stringify(record)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
   const note = `screener grade (${FORWARD_ID}): ${all.length} session(s) written, ${graded} graded now (${outcomes20.length} in all), ${waiting} waiting for their 20th session${noSpy ? `, ${noSpy} waiting for SPY's closes` : ""}; ${graded60} 60-session figure(s) written (described only)${judged ? `; judged once: ${judged}` : verdict ? "; already judged" : ""}`;
-  return { ok: true, graded, graded60, waiting, noSpy, judged, note: `${note}; opportunities: ${opps.error ? `not graded (${opps.error})` : `${opps.graded} graded, ${opps.waiting} waiting`}` };
+  return { ok: true, graded, graded60, waiting, noSpy, judged, note: `${note}; opportunities: ${opps.error ? `not graded (${opps.error})` : `${opps.graded} graded, ${opps.waiting} waiting`}; best buys: ${best.error ? `not graded (${best.error})` : `${best.graded} graded, ${best.waiting} waiting`}` };
 }
 
 /** The live record (one kv read), or null before the first grading run. */

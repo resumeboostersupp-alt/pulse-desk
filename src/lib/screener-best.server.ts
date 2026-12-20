@@ -1,0 +1,209 @@
+// screener4 stage BEST: the Best buys view's reads, its once-a-session report card, the card's grading and each rule's
+// record line (rules and the order in screener-best.ts; register 2026-12-21-screener4-best-buys-forward). Store only:
+// no outside host. The page reads today's BUY rows, Today's board and two kv rows; the grading and the rule records are
+// worked out in the Screener's own grading job (screener-forward.server.ts runScreenerGrade, /api/jobs?screener=grade,
+// screener-grade.yml), never in the collector and never on a page load.
+import type { Sql } from "./db.ts";
+import { lastClosedSession, sessionCloseMs, sessionsBetween } from "./nyse-calendar.ts";
+import {
+  BEST_FROM, BEST_HORIZONS, BEST_ID, BEST_JUDGED_AT, BEST_KIND, BEST_KIND_AT, bestIsDue, bestRecordOf, cellOf, gradeBest, judgeBest, rankBest, ruleLineText,
+  type Best, type BestCard, type BestDetail, type BestHorizon, type BestInput, type BestOutcome, type RuleLine,
+} from "./screener-best.ts";
+import { readOppInputs } from "./screener-opps.server.ts";
+import { neweyWestT, sessionAfter } from "./signals/forward.ts";
+
+export const BEST_CARD_KEY = "screener4-best-card";
+export const BEST_RULES_KEY = "screener4-best-rules";
+const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
+const page = (x: string) => x.replace(/\./g, "-");
+
+/** symbol -> the passing rules (register ids) that picked it today: tested board rules and active learned rules. */
+export async function passingRules(sql: Sql): Promise<{ by: Map<string, string[]>; names: Map<string, { name: string; line: string }>; boardAt: string | null }> {
+  const by = new Map<string, string[]>();
+  const names = new Map<string, { name: string; line: string }>();
+  const add = (s: string, id: string) => by.set(page(s), [...new Set([...(by.get(page(s)) ?? []), id])]);
+  const [{ readBoardLite }, { BOARD_MARKET_RULES, boardRuleRecord }, { recordPasses, recordLine }] = await Promise.all([
+    import("./signals/strip.server.ts"), import("./signals/records.ts"), import("./signals/asset-signal.ts"),
+  ]);
+  const board = await readBoardLite(sql).catch(() => null);
+  for (const sig of board?.signals ?? []) {
+    if (!BOARD_MARKET_RULES.includes(sig.id)) continue;
+    const r = boardRuleRecord(sig.id);
+    if (!r || !recordPasses(r.record)) continue;
+    names.set(r.record.registerId, { name: r.name, line: recordLine(r.record) });
+    for (const f of sig.firings ?? []) add(String(f.symbol), r.record.registerId);
+  }
+  const learned = await (await import("./signals/tested-rules.server.ts")).testedRulesFiring(sql).catch(() => new Map());
+  for (const [s, rules] of learned as Map<string, Array<{ name: string; record: import("./signals/asset-signal.ts").RuleRecord }>>) {
+    for (const f of rules) {
+      if (!recordPasses(f.record)) continue;
+      names.set(f.record.registerId, { name: f.name, line: recordLine(f.record) });
+      add(s, f.record.registerId);
+    }
+  }
+  return { by, names, boardAt: board?.at ?? null };
+}
+
+export async function readBestInputs(sql: Sql, last: string): Promise<{ inputs: BestInput[]; names: Map<string, { name: string; line: string }>; valueAsOf: string | null; laggardAsOf: string | null; boardAt: string | null }> {
+  const [got, pass] = await Promise.all([readOppInputs(sql, last), passingRules(sql)]);
+  // A board rule names a $1B+ scan stock on the board's own session; it counts only for a BUY on that session's close.
+  return {
+    inputs: got.inputs.map((x) => ({ ...x, passing: x.inScan ? pass.by.get(x.symbol) ?? [] : [] })),
+    names: pass.names, valueAsOf: got.valueAsOf, laggardAsOf: got.laggardAsOf, boardAt: pass.boardAt,
+  };
+}
+
+export type BestPage = {
+  last: string; total: number; tradable: number; byTier: Record<"a" | "b" | "c", number>;
+  rows: Best[]; hard: Best[];
+  rules: RuleLine[]; rulesAt: string | null; passingNames: Record<string, { name: string; line: string }>;
+  card: BestCard | null; valueAsOf: string | null; laggardAsOf: string | null;
+};
+
+/** The page: the first 100 tradable names and the first 40 that are not, in the order. */
+export async function bestPage(sql: Sql, now: number = Date.now()): Promise<BestPage> {
+  const last = lastClosedSession(now, 15);
+  const got = await readBestInputs(sql, last);
+  const ranked = rankBest(got.inputs);
+  const byTier = { a: 0, b: 0, c: 0 };
+  for (const b of ranked) byTier[b.tier]++;
+  const kv = await sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${[BEST_CARD_KEY, BEST_RULES_KEY]}::text[])`.catch(() => []);
+  const of = <T,>(k: string) => {
+    const r = kv.find((x) => x.key === k);
+    return r ? asJson<T>(r.value) : null;
+  };
+  const rules = of<{ at: string; rules: RuleLine[] }>(BEST_RULES_KEY);
+  return {
+    last, total: ranked.length, tradable: ranked.filter((b) => b.tradable).length, byTier,
+    rows: ranked.filter((b) => b.tradable).slice(0, 100), hard: ranked.filter((b) => !b.tradable).slice(0, 40),
+    rules: rules?.rules ?? [], rulesAt: rules?.at ?? null, passingNames: Object.fromEntries(got.names),
+    card: of<BestCard>(BEST_CARD_KEY), valueAsOf: got.valueAsOf, laggardAsOf: got.laggardAsOf,
+  };
+}
+
+/** The Record tab's card: one kv read. */
+export async function readBestCard(sql: Sql): Promise<BestCard | null> {
+  const [r] = await sql<{ value: unknown }>`select value from kv where key = ${BEST_CARD_KEY}`.catch(() => []);
+  return r ? asJson<BestCard>(r.value) : null;
+}
+
+/** Once per session, the same settle rule as the other Screener records: the day's top 10 and the placebo pool. */
+export async function writeBest(sql: Sql, last: string, now: number): Promise<string> {
+  if (last < BEST_FROM) return "";
+  const { FORWARD_SETTLE_MS } = await import("./screener-every.server.ts");
+  const close = sessionCloseMs(last);
+  if (close == null || now - close < FORWARD_SETTLE_MS) return "";
+  const [had] = await sql<{ n: number }>`select count(*)::int as n from estimates where kind = ${BEST_KIND} and subject = 'stocks' and slot = ${last}`;
+  if (Number(had?.n ?? 0)) return "";
+  const got = await readBestInputs(sql, last);
+  const d = bestRecordOf(last, rankBest(got.inputs.filter((x) => x.day === last)));
+  const due = new Date(Date.parse(`${last}T21:00:00Z`) + 100 * 86_400_000).toISOString();
+  const ins = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail)
+    values (${BEST_KIND}, 'stocks', ${last}, ${due}::timestamptz, ${d.top.length}::float8, ${JSON.stringify(d)}::jsonb)
+    on conflict (kind, subject, slot) do nothing returning id`;
+  return ins.length ? `; best buys report card written (${d.top.length} names, pool ${d.pool.length})` : "";
+}
+
+type Deps = {
+  stored: string | null; until: number; today: string;
+  closesFor: (symbols: readonly string[], a: string, b: string) => Promise<Map<string, [number | null, number | null]>>;
+  spyFor: (days: readonly string[]) => Promise<Map<string, number>>;
+};
+
+/**
+ * Grades every recorded session at 5, 20 and 60 sessions once each horizon's close is stored (each outcome written once,
+ * as its own row: kinds screener4-best-5/20/60, on conflict nothing), then keeps the card (kv screener4-best-card)
+ * with the 20-session judgement written once when due.
+ */
+export async function gradeBestRecords(sql: Sql, o: Deps): Promise<{ graded: number; waiting: number }> {
+  const days = await sql<{ id: number; slot: string; graded: boolean }>`select id, slot::text as slot, graded_at is not null as graded from estimates where kind = ${BEST_KIND} and subject = 'stocks' order by slot`;
+  const have = new Map<BestHorizon, Set<string>>();
+  for (const h of BEST_HORIZONS) have.set(h, new Set((await sql<{ slot: string }>`select slot::text as slot from estimates where kind = ${BEST_KIND_AT[h]} and subject = 'stocks'`).map((r) => String(r.slot).slice(0, 10))));
+  let graded = 0;
+  let waiting = 0;
+  for (const row of days) {
+    if (row.graded) continue;
+    const day = String(row.slot).slice(0, 10);
+    let detail: BestDetail | null = null;
+    for (const h of BEST_HORIZONS) {
+      if (have.get(h)!.has(day)) continue;
+      const hd = sessionAfter(day, h);
+      if (!o.stored || hd > o.stored || Date.now() > o.until) {
+        waiting++;
+        continue;
+      }
+      if (!detail) {
+        const [d] = await sql<{ detail: unknown }>`select detail from estimates where id = ${row.id}`;
+        detail = d ? asJson<BestDetail>(d.detail) : null;
+      }
+      if (!detail?.top) break;
+      const syms = [...new Set([...detail.top.map((r) => r[0]), ...detail.pool.map((r) => r[0])])];
+      const closes = await o.closesFor(syms, day, hd);
+      const labelled = detail.top.filter((r) => (closes.get(r[0])?.[1] ?? 0) > 0).length;
+      if (detail.top.length && labelled / detail.top.length < 0.9 && sessionsBetween(hd, o.stored) < 3) {
+        waiting++;
+        continue;
+      }
+      const spy = await o.spyFor([day, hd]);
+      const out = gradeBest(detail, h, hd, closes, [spy.get(day) ?? null, spy.get(hd) ?? null]);
+      if (!out) {
+        waiting++;
+        continue;
+      }
+      await sql`insert into estimates (kind, subject, slot, due_at, graded_at, quoted, outcome, detail)
+        values (${BEST_KIND_AT[h]}, 'stocks', ${day}, now(), now(), ${out.top.mean}, ${JSON.stringify(out)}::jsonb, ${JSON.stringify({ registerId: BEST_ID, day, horizon: h })}::jsonb)
+        on conflict (kind, subject, slot) do nothing`;
+      have.get(h)!.add(day);
+      graded++;
+    }
+    // The day's row closes once its last horizon is written.
+    if (BEST_HORIZONS.every((h) => have.get(h)!.has(day))) await sql`update estimates set graded_at = now() where id = ${row.id} and graded_at is null`;
+  }
+  const cells = {} as BestCard["cells"];
+  for (const h of BEST_HORIZONS) {
+    const outs = (await sql<{ outcome: unknown }>`select outcome - 'names' as outcome from estimates where kind = ${BEST_KIND_AT[h]} and subject = 'stocks' and outcome is not null order by slot`).map((r) => asJson<BestOutcome>(r.outcome));
+    cells[h] = cellOf(outs, neweyWestT);
+  }
+  const [prev] = await sql<{ value: unknown }>`select value from kv where key = ${BEST_CARD_KEY}`;
+  const before = prev ? asJson<BestCard>(prev.value) : null;
+  // Judged once: a verdict, once written, is kept as it was.
+  const verdict = before?.verdict ?? (bestIsDue(o.today, cells[BEST_JUDGED_AT].sessions) ? judgeBest(cells[BEST_JUDGED_AT], o.today) : null);
+  const card: BestCard = { registerId: BEST_ID, written: days.length, firstDay: days[0] ? String(days[0].slot).slice(0, 10) : null, cells, verdict };
+  await sql`insert into kv (key, value, at) values (${BEST_CARD_KEY}, ${JSON.stringify(card)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+  return { graded, waiting };
+}
+
+/**
+ * Each registered record a BUY row can rest on, in one line (kv screener4-best-rules): the indicator rule on the $1B+
+ * scan (signals1-day, BUY arm), on every other listing (screener2-wide-day, BUY on a name trading $1M a day or more),
+ * and the agreement test (screener3-opps-record). Read from the stored outcomes only; nothing is re-graded here.
+ */
+export async function writeRuleLines(sql: Sql, now: Date): Promise<RuleLine[]> {
+  const lines: RuleLine[] = [];
+  const arm = async (kind: string, armKey: string) => {
+    const [a] = await sql<{ sessions: number; names: number; hits: number; mean: number | null }>`
+      select count(*) filter (where (outcome->'arms'->${armKey}->>'n')::int > 0)::int as sessions,
+        coalesce(sum((outcome->'arms'->${armKey}->>'n')::int), 0)::int as names,
+        (select count(*)::int from estimates e2, jsonb_array_elements(e2.outcome->'names') n where e2.kind = ${kind} and e2.subject = 'stocks' and e2.outcome is not null and n->>1 = ${armKey} and (n->>2)::float8 > 0) as hits,
+        avg((outcome->'arms'->${armKey}->>'mean')::float8) filter (where (outcome->'arms'->${armKey}->>'n')::int > 0) as mean
+      from estimates where kind = ${kind} and subject = 'stocks' and outcome is not null`;
+    return { graded: Number(a?.sessions ?? 0), names: Number(a?.names ?? 0), hitRate: Number(a?.names ?? 0) ? Number(a.hits) / Number(a.names) : null, mean: a?.mean == null ? null : Number(a.mean) };
+  };
+  const verdictOf = async (key: string) => {
+    const [v] = await sql<{ verdict: string | null }>`select value->>'verdict' as verdict from kv where key = ${key}`.catch(() => []);
+    return v?.verdict ?? "running";
+  };
+  const push = (x: Omit<RuleLine, "line">) => lines.push({ ...x, line: ruleLineText(x) });
+  const s1 = await arm("signals1-day", "buy");
+  push({ registerId: "2026-12-14-signals1-indicator-rule-forward", label: "Indicator rule, $1B+ scan stocks", status: await verdictOf("signals1-forward-verdict"), ...s1, horizon: "20 sessions" });
+  const s2 = await arm("screener2-wide-day", "buyLiquid");
+  push({ registerId: "2026-12-20-screener2-wide-indicator-forward", label: "Indicator rule, every other listing ($1M a day or more)", status: await verdictOf("screener2-wide-verdict"), ...s2, horizon: "20 sessions" });
+  const [op] = await sql<{ value: unknown }>`select value from kv where key = 'screener3-opps-record'`.catch(() => []);
+  const os = op ? asJson<{ graded?: number; summary?: { verdict: string | null; agree: number | null; agreeNames: number; sessions: number } | null }>(op.value) : null;
+  push({
+    registerId: "2026-12-20-screener3-opportunities-forward", label: "Two or more readings agreeing", status: os?.summary?.verdict ?? "running",
+    graded: Number(os?.graded ?? 0), names: os?.summary?.agreeNames ?? null, hitRate: null, mean: os?.summary?.agree ?? null, horizon: "20 sessions",
+  });
+  await sql`insert into kv (key, value, at) values (${BEST_RULES_KEY}, ${JSON.stringify({ at: now.toISOString(), rules: lines })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+  return lines;
+}

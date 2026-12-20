@@ -59,3 +59,84 @@ Every row outside the scan was already read with the same rule, moves, × usual 
 a scan stock; the one figure missing was × usual volume (relVol needs 16 sessions of volume, and Yahoo's spark answer
 carries only the session's). Marketstack's stored volumes fill it for the names it holds; every other listing adds one
 session a day (about 2027-01-12 for all). Liquidity stays a display label and the owner's filter; it never stops a read.
+
+## S4. Scans today (Screener, Unusual moves and scans view)
+
+- New BUYs and BUYs dropped: each finished build lap stores the session's BUY list (kv `screener-buy-days`, the newest
+  15 sessions); the view compares the newest stored session with the one before it. The first comparison exists after
+  the second lap that follows the deploy.
+- Stocks moving now: from the board's stored quotes (price_points) since 09:30 New York; flags are a gap at the open
+  (3% or more from the prior close), a move at least twice the stock's usual day (5% when no usual move is stored), and
+  a 52-week high carried higher. Descriptive lists: no new BUY claim, so nothing to register (S5).
+- Pre-market and after-hours movers: read from the existing scans' stored views (kv `premarket-scan`,
+  `after-hours-scan`), joined to each name's stored reading.
+- Every scan's timing and coverage, judged at read time: the $1B+ scan (close + 4 h, 95% of the list), the wider scan
+  (close + 8 h, 80%; paused shown amber), the universe read (close + 15 h, 90%), the Screener build (a lap in the last
+  3 h, 97% of the previous lap's rows), pre-market (09:15 New York on session days), after hours (close + 2 h), plus
+  the history backfill's progress. Late or shrunk shows red on the Screener. **Data status row:** the data-status files
+  are tabs17's, so the integrator should add one registry row reading `scanHealth` (src/lib/screener-scan.server.ts)
+  after tabs17 lands; nothing on Data status changes from this branch.
+
+## Screener tab items
+
+1. Sector and industry: a stock on neither of the site's lists takes its sector from the SIC code its SEC filing list
+   states. The Form 4 reader already fetches that list (data.sec.gov submissions); it now keeps `sic` and
+   `sicDescription` in the same kv copy (no extra request). Shown as "<SIC words> (SEC SIC nnnn)", dated by the day the
+   list was read. Fills as the Form 4 reader reaches companies; funds' categories are not stored anywhere, so funds stay
+   "not read" (no source in the allocation).
+2. Short interest: the FINRA reader now keeps every other US listing in the Screener from the pages it already reads
+   (kv `short-interest-wide:<date>`, KEEP_REV 3 reads the six kept dates once more: about 6 × 2 pages), copied into
+   `short_interest_reports` by history keep; the cell shows the settle day. The copy now counts each key's own symbols,
+   so a report's later rows still copy (test in history.server.test.ts).
+3. Earnings and insiders: an empty insider cell is 0 ("none filed in 90 days, Form 4 list read") or null ("not read
+   yet"); every row carries the earnings calendar's read day, so an empty earnings cell reads "none on the calendar read
+   <day>". Both notes are in the CSV.
+4. Plain-words reasons: every row's reading line already says why (readingText); every Best buys row adds why it ranks
+   where it does.
+5. Saved screens, client-side sort/filter on every column, phone layout, new/dropped per preset: NOT DONE. The column
+   table is src/components/screener-table.tsx, which tabs16 changes; the Every stock view already keeps its screen in
+   the address. New/dropped BUYs are in Scans today (whole list, not per preset).
+6. Speed p95 < 2.5 s: NOT MEASURED. It needs the live check's stored timings, and the Live check is not to be
+   dispatched from here. The new views each make one server read (two kv rows plus today's BUY rows, a few hundred).
+
+## BEST. Best buys
+
+- View: the Screener's first sub-tab "Best buys" (key `opportunities`, so old links land; screener3's agreement list
+  follows it). Order (src/lib/screener-best.ts): tier A a rule whose test passed (none today: every tested board rule
+  that fires has "no edge" or "edge before costs only", and no learned rule is active), tier B under a live forward
+  test (more independent agreeing readings first), tier C readings outside any record; tradable first in each tier.
+  Each row: why it ranks there, the record of the rule behind it ("too few graded yet" until 10 graded sessions; then
+  sessions, names, share beating SPY, mean after costs vs SPY), and dollar volume.
+- Rule records: worked out in the Screener grading job (`/api/jobs?screener=grade`, its own job and workflow, not the
+  collector's grade lane) from the stored outcomes of signals1-day (BUY arm), screener2-wide-day (BUY-LIQUID) and
+  screener3-opps-record; kv `screener4-best-rules`.
+- Combined ranking registered: `research/screener4/register-entry-best.json` is the entry
+  2026-12-21-screener4-best-buys-forward. research/register.json is changed on builder/tabs17, so this branch does not
+  touch it: **the integrator appends that object to register.json's `entries` in the same deploy**, before the first
+  recorded session (BEST_FROM 2026-12-22). Shown "tested forward, not yet proven" until judged.
+- Report card: the top 10 tradable names a session (estimates kind screener4-best-day, written by the build 8 h after
+  the close, once), graded at 5, 20 and 60 sessions (kinds screener4-best-5/20/60, each once) in the same grading job,
+  card in kv `screener4-best-card`, shown on the Record tab and under the view.
+
+## Changelog lines (changelog.ts is tabs16's and nfl2's; add after they land)
+
+- feature: "Screener: Best buys leads the Screener. Today's BUYs are ranked by registered evidence only: a rule whose
+  test passed first (none yet), then BUYs under a forward test with more readings agreeing, each with the record of the
+  rule behind it and how easily it trades. The daily top 10 are written down and graded 5, 20 and 60 sessions later
+  against SPY after costs, on the Record tab. Tested forward, not yet proven."
+- feature: "Screener: Scans today on Unusual moves and scans: new BUYs and BUYs dropped since the session before,
+  stocks moving now (gaps, outsized moves, new highs), pre-market and after-hours movers, and whether each scan ran on
+  time and covered its list (late or short shows red)."
+- feature: "Screener: every listing without a BUY / NOT A BUY reading is counted under one plain reason; listings that
+  trade on fewer sessions are asked for two years of closes once, and Marketstack's stored history fills older closes
+  and volumes with no extra request."
+- feature: "Screener: a stock on neither list now shows its sector from its SEC industry code; short interest is kept
+  for every US listing with its settle date; an empty insider or earnings cell says whether it was read."
+
+## Integrator, after deploy
+
+1. Append research/screener4/register-entry-best.json to register.json (before the 2026-12-22 close is recorded).
+2. `/api/jobs?screener=status` (cron secret): paste `whyNo.text` under S1 AFTER.
+3. After the next build lap past 8 h after a close: estimates rows of kind screener4-best-day and screener3-opps-day
+   for that session; after the next screener-grade run: kv screener4-best-rules exists and the note says "best buys".
+4. Data status registry row for scan health (see S4), after tabs17.
