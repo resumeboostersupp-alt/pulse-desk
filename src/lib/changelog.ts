@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "Screener: the BUYs outside the $1B+ scan get a graded record, and eight large stocks get their readings back",
+    changes: [
+      { kind: "model", text: "Screener, Every stock: the BUY / NOT A BUY readings on stocks outside the $1B+ scan are now graded once a day, 20 sessions on, against SPY after costs (0.5% a round trip, 1.0% under $5), so you can see beside the BUY count how those BUYs have actually done instead of only how many there are. Liquid BUYs ($1M a day or more) are the one judged cell (register 2026-12-20-screener2-wide-indicator-forward, judged on 2027-06-30 or at 60 sessions); thin BUYs and NOT A BUY are described, and a 60-session figure is shown as a description only. The first grade comes 20 sessions after the 2026-12-21 close; until it is judged each reading still says not tested yet." },
+      { kind: "fix", text: "Screener, Every stock: eight $1B+ stocks the every-stock list held only as a bare close (AES, BNT, BOW, DSGR, DV, HZO, TECH, VAL) now show the nightly scan's moves, × usual move and the Signal card's BUY / NOT A BUY. The completeness check on 2026-12-20 found every one of the 25,684 US symbols the site holds a price for in the list, with 7,090 left out by name (6,995 listed outside the US, 57 warrants, rights or units held only in a price store, 38 with no close in 30 days)." },
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "Companies with more than one share class are valued on all their shares, so the Undervalued list's top no longer fills with wrong market values",
     changes: [
       { kind: "fix", text: "You can now trust the market value, P/E and free-cash-flow yield of companies with more than one share class (on the Undervalued list and each stock's SEC figures): the site had valued them on a years-old or one-class share count (Fox at 1 share, Chewy at 100, CME at 67 million, Houlihan Lokey at 0.6 million), so they read market values of $0 to $75 million, P/E 0.0 and yields in the millions of percent, and 22 of them sat in the list's top fifth. A count more than 200 days older than the figures, or under a quarter of the diluted share count, is replaced by the diluted count, and the hover says so; a company with no count that can be trusted is left off the list, saying why." },

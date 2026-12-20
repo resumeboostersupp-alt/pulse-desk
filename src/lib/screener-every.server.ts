@@ -383,6 +383,17 @@ export function weekFrom(last: string): string {
   return d;
 }
 
+type ScanDay = { symbol: string; day: string; close: number; ret1: number; ret5: number; ret20: number; z: number | null; high63: boolean; low63: boolean };
+/** The nightly scan's newest row (within 14 days of `last`) for each of these symbols. */
+async function scanRowsOf(sql: Sql, symbols: readonly string[], last: string): Promise<ScanDay[]> {
+  if (!symbols.length) return [];
+  const from = new Date(Date.parse(`${last}T00:00:00Z`) - 14 * 86_400_000).toISOString().slice(0, 10);
+  const rows = await sql<{ symbol: string; day: string; close: number; ret1: number; ret5: number; ret20: number; z: number | null; high63: boolean; low63: boolean }>`
+    select distinct on (symbol) symbol, day::text as day, close, ret1, ret5, ret20, z, high63, low63 from screen_days
+    where symbol = any(${[...symbols]}::text[]) and day >= ${from}::date order by symbol, day desc`;
+  return rows.map((r) => ({ symbol: String(r.symbol), day: String(r.day).slice(0, 10), close: Number(r.close), ret1: Number(r.ret1), ret5: Number(r.ret5), ret20: Number(r.ret20), z: num(r.z), high63: Boolean(r.high63), low63: Boolean(r.low63) }));
+}
+
 /** As many slices as the time allows, continuing from the stored cursor. */
 export async function buildScreenerRows(sql: Sql, opts: { until: number; deps?: BuildDeps }): Promise<string> {
   const deps = opts.deps ?? {};
@@ -395,7 +406,6 @@ export async function buildScreenerRows(sql: Sql, opts: { until: number; deps?: 
   let seen = 0;
   let written = 0;
   let lap = false;
-  const scanFrom = new Date(Date.parse(`${ctx.last}T00:00:00Z`) - 14 * 86_400_000).toISOString().slice(0, 10);
   while (opts.until - now() > FLOOR_MS) {
     const slice = await sql<UniRow>`
       select symbol, name, mic, venue, price, prev_close, price_day::text as price_day, price_source from universe_names
@@ -408,14 +418,10 @@ export async function buildScreenerRows(sql: Sql, opts: { until: number; deps?: 
     const scanSyms = symbols.filter((x) => ctx.scan.has(x));
     const [packs, scanRows, ms] = await Promise.all([
       readPacks(sql, symbols),
-      scanSyms.length
-        ? sql<{ symbol: string; day: string; close: number; ret1: number; ret5: number; ret20: number; z: number | null; high63: boolean; low63: boolean }>`
-            select distinct on (symbol) symbol, day::text as day, close, ret1, ret5, ret20, z, high63, low63 from screen_days
-            where symbol = any(${scanSyms}::text[]) and day >= ${scanFrom}::date order by symbol, day desc`
-        : Promise.resolve([]),
+      scanRowsOf(sql, scanSyms, ctx.last),
       sql<{ symbol: string; dv: number | null }>`select symbol, dollar_volume as dv from marketstack_queue where symbol = any(${symbols.map((x) => x.replace(/-/g, "."))}::text[]) and dollar_volume is not null`.catch(() => []),
     ]);
-    const scanBy = new Map(scanRows.map((r) => [String(r.symbol), { day: String(r.day).slice(0, 10), close: Number(r.close), ret1: Number(r.ret1), ret5: Number(r.ret5), ret20: Number(r.ret20), z: num(r.z), high63: Boolean(r.high63), low63: Boolean(r.low63) }]));
+    const scanBy = new Map(scanRows.map((r) => [r.symbol, r]));
     const msBy = new Map(ms.map((r) => [String(r.symbol).replace(/\./g, "-"), num(r.dv)]));
     const rows: BuiltRow[] = [];
     for (const u of slice) {
@@ -628,11 +634,16 @@ export async function reconcileStores(sql: Sql, ctx: Ctx, now: number): Promise<
   }
   // The missing as rows: their packs when the every-stock store has one, else the store's close and its day.
   const packs = await readPacks(sql, missing.map((m) => m.sym)).catch(() => new Map<string, StoredPack>());
+  // screener3: a $1B+ scan stock missing from the every-stock store (8 on 2026-12-20: AES, BNT, BOW, DSGR, DV, HZO, TECH,
+  // VAL) is listed with the scan's own row for its newest session (moves, × usual move and the Signal card's BUY / NOT A
+  // BUY), not a bare close.
+  const scanMissing = missing.map((m) => m.sym).filter((x) => ctx.scan.has(x));
+  const scanBy = new Map((await scanRowsOf(sql, scanMissing, ctx.last).catch(() => [])).map((r) => [r.symbol, r]));
   const rows: BuiltRow[] = [];
   for (const m of missing) {
     const r = rowOf(
       { symbol: m.sym, name: m.name, mic: m.mic, venue: m.venue, price: m.best.close, prev_close: m.prev, price_day: m.best.day, price_source: `store:${m.best.store}` },
-      ctx, packs.get(m.sym)?.pack ?? null, null, null,
+      ctx, packs.get(m.sym)?.pack ?? null, scanBy.get(m.sym) ?? null, null,
     );
     if (r) {
       rows.push({ ...r, source: `store:${m.best.store}`, why: r.why ?? `Held only in the ${RECON_STORE_NAME[m.best.store]}; listed with that store's close.` });
@@ -699,13 +710,16 @@ export async function writeForward(sql: Sql, last: string, now: number): Promise
 // ------------------------------------------------------------------ the page
 
 export type EveryRow = Omit<BuiltRow, "in_scan" | "rel_vol" | "dollar_vol" | "dv_basis"> & { inScan: boolean; relVol: number | null; dollarVol: number | null; dvBasis: string | null; behind: number | null };
-export type EveryPage = { rows: EveryRow[]; total: number; page: number; pages: number; pageSize: number; query: EveryQuery; last: string; weekFrom: string; counts: EveryCounts | null; lapDoneAt: string | null; everySessions: number | null };
+export type EveryPage = { rows: EveryRow[]; total: number; page: number; pages: number; pageSize: number; query: EveryQuery; last: string; weekFrom: string; counts: EveryCounts | null; lapDoneAt: string | null; everySessions: number | null;
+  /** screener3: the BUY readings' forward record in one line (kv screener2-wide-record, kept by /api/jobs?screener=grade). */
+  record: string | null };
 
 export async function everyStockPage(sql: Sql, input: Partial<Record<keyof EveryQuery, unknown>> | null | undefined, now: number = Date.now()): Promise<EveryPage> {
   const q = cleanEveryQuery(input);
   const last = lastClosedSession(now, 15);
   const week = weekFrom(last);
-  const state = await readEveryState(sql);
+  const [state, rec] = await Promise.all([readEveryState(sql), kvGet<import("./screener-forward.ts").LiveRecord>(sql, "screener2-wide-record")]);
+  const { recordLine } = await import("./screener-forward.ts");
   const w = whereOf(q, last, week);
   const [{ n }] = await sql.query<{ n: number }>(`select count(*)::int as n from screener_rows ${w.sql}`, w.params);
   const total = Number(n);
@@ -729,6 +743,7 @@ export async function everyStockPage(sql: Sql, input: Partial<Record<keyof Every
       };
     }),
     total, page, pages, pageSize: q.pageSize, query: q, last, weekFrom: week, counts: state.counts, lapDoneAt: state.lapDoneAt, everySessions: state.everySessions,
+    record: recordLine(rec),
   };
 }
 

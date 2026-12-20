@@ -1,0 +1,47 @@
+name: Screener grading (screener3)
+
+# screener3 (2026-12-20): grades the Screener's readings on stocks outside the $1B+ scan (register
+# 2026-12-20-screener2-wide-indicator-forward) 20 sessions on, and writes their 60-session figure (described only,
+# 2026-12-20-screener3-wide-60-describe), once a day inside the database's write window. The site's job
+# (/api/jobs?screener=grade, up to 40 s) reads only the store: the recorded sessions (estimates kind
+# screener2-wide-day), each name's own stored closes (universe_bars) and SPY (closes_daily). It is not a collector step
+# and takes nothing from the grade lane. When the entry is due (2027-06-30, or 60 graded sessions) the job writes the
+# judgement once into kv screener2-wide-verdict.
+# 13:03 UTC: after the whole-universe read's second catch-up round (14 h after the close) has stored the session.
+# A late start waits for minutes 0 to 6 of the next half hour (scripts/wait-db-window.sh), like the other daily graders.
+on:
+  schedule:
+    - cron: "3 13 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: screener-grade
+  cancel-in-progress: false
+
+jobs:
+  grade:
+    runs-on: ubuntu-latest
+    # Up to 30 minutes' wait for the window, one call, slack.
+    timeout-minutes: 36
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            scripts
+      - name: Grade while the write window is open (one call)
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          waited=$(bash scripts/wait-db-window.sh 0 6)
+          echo "waited ${waited}s for the write window, now $(date -u +%H:%M:%S)"
+          code=$(curl -sS -o run.json -w "%{http_code}" --max-time 60 -A "github-actions-screener-grade" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://pulse-desk-kappa-two.vercel.app/api/jobs?screener=grade" || echo 000)
+          echo "HTTP $code"; head -c 1000 run.json 2>/dev/null; echo
+          {
+            echo "## Screener grading"
+            echo "- HTTP $code: $(jq -r '.note // .why // "no answer"' run.json 2>/dev/null)"
+          } >> "$GITHUB_STEP_SUMMARY"
