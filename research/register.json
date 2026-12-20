@@ -7441,6 +7441,24 @@
       "kill": "One run; no change of components, weights, windows, rule or costs after any result. A later change is a new entry.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-20-learn3-combined-score'.",
       "entered": "2026-12-20 by the learn3 builder, before the code that scores it was written and before the workbench's coverage counts were read."
+    },
+    {
+      "id": "2026-12-20-media7-scorer-v4",
+      "registered": "2026-12-20",
+      "registeredAt": "2026-12-20T06:30Z",
+      "family": "media7-2026-12-20",
+      "planItem": "owner 2026-12-20 (media7 brief): 'Continue upgrading our media sources sentiment and catalyst indicators'; earlier 'Better sentiment and more free sources'. Brief item 3: measure the current scorer against a labelled sample, fix the worst error class.",
+      "claim": "For headlines ABOUT a stock, coin, future or currency, the rule reader v4 (src/lib/media7/stance-v4.ts: rule reader v3 plus fixes aimed at its worst error class, real leans read as neutral) reads the stance toward the asset better than rule reader v3 on headlines neither was written or tuned on.",
+      "why": "2026-12-14-media6-scorer found rules v3 at macro-F1 0.598 on 323 new headlines, with recall 0.48 for positive and 0.35 for negative: most misses are real leans read as neutral (56 positive and 21 negative of 323), because cue phrases miss plural and inflected forms ('price targets', 'catches fire'), a price move with a company reason ('surges as its value strategy pays off') is read as a bare move, and plain good or bad news phrases ('meets primary, secondary endpoints', 'FDA accepts', 'sees another 28%', 'vote of confidence', 'war cuts supply') are not in the tables. A smaller class is the reverse: a comparison with the market ('exceeds market returns', 'outperforms broader market') or a price level ('near 52-week low') read as a lean.",
+      "data": "DEV (writing v4 only): data/fixtures/media6-pairs.json (the 323 'about' pairs; scored once already under 2026-12-14-media6-scorer, so it is no longer a test set) and data/fixtures/sentiment3-pairs.json. TEST: data/fixtures/media7-pairs.json, a NEW set harvested AFTER v4 is committed, from the deployed site's public /api/sentiment3?symbol=..&kind=.. answers (stories its relevance rule calls 'about' the asset; headline, outlet, time, link), one request every 3 s, every link absent from both DEV files, at most 4 per stock, deduplicated per asset by link and by the same words; the reader fields the answer carries (stance, stanceWhy, cues) are dropped by the harvest script before the labelling file is written. Labelled by hand by the media7 builder from the headline alone, by media6's written guide (copied into the file), BEFORE either reader is run on them, and committed before the scoring script runs.",
+      "test": "Two readers, no settings: R = rule reader v3 (stance.ts, stanceOf), V4 = rule reader v4 (stanceOfV4). Each reads the headline only (the API carries no summary). Scored ONCE on TEST by scripts/media7-scorer.mjs: accuracy, macro-F1 over positive/negative/neutral, wrong-way calls (positive read as negative or the reverse), per-label precision and recall, per class; exact two-sided McNemar on correct / not.",
+      "passRule": "V4 PASSES, and becomes the stance reader of the media6 entity features and the News and sentiment block (in a later commit that names this entry), only when on TEST: N >= 200 'about' pairs; V4 macro-F1 >= R macro-F1 + 0.03; and V4 wrong-way calls <= R wrong-way calls + ceil(0.01 x N). Otherwise it does not pass and every page keeps rule reader v3. Under 200 test pairs: too few to tell, v3 kept.",
+      "power": "With about 300 test pairs a 0.03 macro-F1 step is about 9 pairs moving class; McNemar on the same pairs is reported beside it.",
+      "mustAlsoReport": "N per class and per label on TEST; both readers' DEV and TEST accuracy, macro-F1, per-label precision and recall, wrong-way count; the McNemar p; the confusion table of each. Costs: none (runs on this machine or a free Actions runner; no host is asked by the scoring script).",
+      "kill": "One run. No change to v4, the labels or the pass rule after the TEST harvest starts. A later reader is a new entry with a new labelled set.",
+      "display": "Until it passes, every page keeps rule reader v3 and its measured figures. If it passes, the reader name on the News and sentiment block and in entity_sentiment_features.reader becomes 'rules-v4' and the page names this entry.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-20-media7-scorer-v4'.",
+      "entered": "2026-12-20 by the media7 builder, before v4 was written and before any TEST headline was harvested. Read before: the media6 TEST misses of rules v3 (its DEV now), nothing of the TEST set."
     }
   ]
 }
