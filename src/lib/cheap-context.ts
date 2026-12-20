@@ -303,10 +303,10 @@ export function digestShares(f: FactsLike | null | undefined, splits?: readonly 
   // cover count against a year-ago count read "+300%" or "-90%" for companies with several share classes; then both
   // ends are the diluted averages filed for the periods (one basis), and no trusted count means no share change.
   const safe = Array.isArray((f as Partial<Fundamentals>).years) && f.shares
-    ? classSafeShares(f as Pick<Fundamentals, "shares" | "quarters" | "years">, (splits ?? []).filter((s) => s.denominator > 0).map((s) => ({ day: s.day, ratio: s.numerator / s.denominator })))
+    ? classSafeShares(f as unknown as Pick<Fundamentals, "shares" | "quarters" | "years">, (splits ?? []).filter((s) => s.denominator > 0).map((s) => ({ day: s.day, ratio: s.numerator / s.denominator })))
     : null;
-  let nowC = filedNow;
-  let yearAgo = filedYearAgo;
+  let nowC: { end: string; v: number } | null = filedNow;
+  let yearAgo: { end: string; v: number } | null = filedYearAgo;
   if (safe && safe.value == null) {
     nowC = null;
     yearAgo = null;

@@ -65,7 +65,7 @@ test("Bollinger volumes from a pack: only sessions through the day with a volume
   const v = days.map((_, i) => (i % 7 === 3 ? null : i === 5 ? 0 : 1000 + i));
   const got = packVolumes({ d: days, v }, days[55]);
   assert.ok(got.d.every((d) => d <= days[55]));
-  assert.ok(got.v.every((x) => x > 0));
+  assert.ok(got.v.every((x) => x != null && x > 0));
   assert.equal(got.d.length, got.v.length);
   assert.ok(got.d.length <= 45);
   assert.equal(got.d.at(-1), days[55]);
