@@ -705,8 +705,9 @@ export async function everyStockPage(sql: Sql, input: Partial<Record<keyof Every
   const pages = Math.max(1, Math.ceil(total / q.pageSize));
   const page = Math.min(q.page, pages);
   const rows = await sql.query<Record<string, unknown>>(
-    `select ${COLS.join(", ")}, day::text as day_text from screener_rows ${w.sql} order by ${ORDER_SQL[q.sort]} limit ${q.pageSize} offset ${(page - 1) * q.pageSize}`,
-    w.params,
+    // tabs10: a searched symbol's own row comes first (a list's "screener" link asks for it by symbol).
+    `select ${COLS.join(", ")}, day::text as day_text from screener_rows ${w.sql} order by ${q.q ? `(symbol = $${w.params.length + 1}) desc, ` : ""}${ORDER_SQL[q.sort]} limit ${q.pageSize} offset ${(page - 1) * q.pageSize}`,
+    q.q ? [...w.params, q.q.toUpperCase()] : w.params,
   );
   return {
     rows: rows.map((r) => {

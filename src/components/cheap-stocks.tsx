@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { StockSignal, useSignalCells } from "@/components/signals-today";
 import { FilingFlagChip } from "@/components/filing-flag-chip";
 import { View } from "@/components/ui/page-views";
 import { WideTable } from "@/components/ui/wide-table";
@@ -67,6 +68,9 @@ function FlagTable({ arm, rows, live, day, kit }: { arm: ArmId; rows: CheapRow[]
   const sqMap = useSqueezeMap();
   const ahMap = useAfterHoursMap();
   const drvMap = useDriversMap("under10");
+  // tabs10: each flagged stock's BUY / NOT A BUY, the same reading as its Screener row and market page.
+  const listed = useMemo(() => rows.map((r) => r.symbol), [rows]);
+  const read = useSignalCells(listed);
   if (!rows.length) return <p className="mt-3 text-sm text-muted">No stock was flagged{day ? ` on ${day}` : ""}.</p>;
   const today = newYorkNow(Date.now()).day; // the New York day: a UTC day turns over at 7-8 p.m. ET
   const view = kit?.view ?? null;
@@ -104,6 +108,7 @@ function FlagTable({ arm, rows, live, day, kit }: { arm: ArmId; rows: CheapRow[]
               <span className="shrink-0 font-mono"><CheapLivePrice symbol={r.symbol} close={r.close} day={day}>{priceCell(r)}</CheapLivePrice></span>
             </div>
             <RankCell move={move(r.symbol)} />
+            <StockSignal symbol={r.symbol} read={read} />
             {!compact && <p className="truncate text-xs text-muted" title={r.name}>{r.name}</p>}
             <p className="mt-1 flex flex-wrap gap-x-3 text-xs">
               <span><span className="text-muted">20 trading days </span><span className={`font-mono ${toneOfText(signed(r.ret20))}`}>{signed(r.ret20)}</span></span>
@@ -154,6 +159,7 @@ function FlagTable({ arm, rows, live, day, kit }: { arm: ArmId; rows: CheapRow[]
                 <td className={`sticky left-0 z-10 bg-surface py-1.5 pr-3 font-mono ${compact ? "" : "min-w-[11rem] lg:min-w-[16rem]"}`}>
                   {r.symbol}
                   <UnusualOptionsMark flag={flagOf(r.symbol)} />
+                  <span className="block whitespace-normal font-sans"><StockSignal symbol={r.symbol} read={read} /></span>
                   {!compact && <StockFactsFor symbol={r.symbol} className="mt-1 max-w-[18rem] whitespace-normal font-sans" />}
                   <span className="block max-w-[20rem] whitespace-normal font-sans"><SqueezeChips symbol={r.symbol} map={sqMap} /><AfterHoursChip symbol={r.symbol} map={ahMap} /><DriversStrip symbol={r.symbol} map={drvMap} /><TiltChip symbol={r.symbol} className="mt-0.5" /><CongressChip symbol={r.symbol} className="mt-0.5" /></span>
                   {!compact && kit && <span className="block max-w-[20rem]"><ContextLines c={ctx ?? undefined} today={today} /></span>}

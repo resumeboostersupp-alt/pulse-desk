@@ -31,6 +31,21 @@ export const loadAssetSignal = createServerFn({ method: "POST" })
     }
   });
 
+/**
+ * tabs10: the Screener's BUY / NOT A BUY for stocks a list shows that the stored view does not read (every US stock
+ * outside the nightly scan), from screener_rows: one reading per stock site-wide (wide-cells.ts).
+ */
+export const loadWideReadings = createServerFn({ method: "POST" })
+  .validator((input: { symbols: string[] }) => ({ symbols: (Array.isArray(input?.symbols) ? input.symbols : []).slice(0, 4000).map((s) => String(s ?? "").slice(0, 16)) }))
+  .handler(async ({ data }): Promise<import("@/lib/signals/wide-cells").WideAnswer> => {
+    try {
+      const [{ getSql }, { wideReadings }] = await Promise.all([import("@/lib/db"), import("@/lib/signals/wide-cells.server")]);
+      return await wideReadings(await getSql(), data.symbols);
+    } catch (e) {
+      return { rows: {}, notRead: {}, unavailable: `The Screener's readings could not be read (${e instanceof Error ? e.message.slice(0, 80) : "error"}).` };
+    }
+  });
+
 let today: { at: number; value: SignalsTodayAnswer } | null = null;
 
 export const loadSignalsToday = createServerFn({ method: "GET" }).handler(async (): Promise<SignalsTodayAnswer> => {

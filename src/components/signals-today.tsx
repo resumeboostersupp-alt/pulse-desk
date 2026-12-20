@@ -4,9 +4,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { withSameContracts } from "@/lib/signals/same-contract";
 import { useServerFn } from "@tanstack/react-start";
-import { loadSignalsToday, type SignalsTodayAnswer } from "@/lib/signals/signal.functions";
+import { loadSignalsToday, loadWideReadings, type SignalsTodayAnswer } from "@/lib/signals/signal.functions";
+import { mergeWide, wideAsk, wideCell, type WideReading } from "@/lib/signals/wide-cells";
 import { READING_WORDS, REASON_WORDS, isBuyCode, verdictRank, type Reading, type SignalLite, type VerdictCode } from "@/lib/signals/asset-signal";
 import { VerdictBadge } from "@/components/signal-card";
+import { marketHref, screenerHref } from "@/lib/market-address";
 
 type Kind = "equity" | "crypto" | "fx" | "futures";
 type Starred = { id: string; symbol: string; name: string; kind: Kind };
@@ -38,10 +40,48 @@ export type SignalCell = { reading: Reading; rank: number; why: string | null; d
 export const codeOf = (reading: Reading, v: number | null | undefined): VerdictCode =>
   (v != null ? v : reading === "buy" ? 1 : reading === "sell" ? -1 : reading === "watch" ? -3 : -6) as VerdictCode;
 
-/** Symbol -> reading for the list columns: stocks from the view's map, coins and futures from their stored copy. */
-export function useSignalCells(): { cells: ReadonlyMap<string, SignalCell>; day: string | null; note: string | null; notRead: ReadonlyMap<string, string> } {
+// tabs10: the Screener's readings for listed stocks outside the view (every US stock outside the nightly scan), asked
+// once per symbol per page load and shared by every list: one reading per stock site-wide (wide-cells.ts).
+const wideGot = new Map<string, WideReading>();
+const wideWhy = new Map<string, string>();
+const wideAsked = new Set<string>();
+const wideQueue = new Set<string>();
+const wideSubs = new Set<() => void>();
+let wideTimer: ReturnType<typeof setTimeout> | null = null;
+function askWide(symbols: readonly string[]) {
+  for (const s of symbols) wideQueue.add(s);
+  if (wideTimer || !wideQueue.size) return;
+  wideTimer = setTimeout(() => {
+    wideTimer = null;
+    const batch = [...wideQueue];
+    wideQueue.clear();
+    for (const s of batch) wideAsked.add(s);
+    loadWideReadings({ data: { symbols: batch } })
+      .then((a) => {
+        for (const [s, w] of Object.entries(a.rows)) wideGot.set(s, w);
+        for (const [s, why] of Object.entries(a.notRead)) wideWhy.set(s, why);
+        // A failed read is asked again by the next list that needs it.
+        if (a.unavailable) for (const s of batch) if (!wideGot.has(s)) wideAsked.delete(s);
+      })
+      .catch(() => batch.forEach((s) => wideAsked.delete(s)))
+      .finally(() => wideSubs.forEach((f) => f()));
+  }, 40);
+}
+
+/**
+ * Symbol -> reading for the list columns: stocks from the view's map, coins and futures from their stored copy, and
+ * (tabs10) with `symbols`, each listed stock the view does not read from its Screener row.
+ */
+export function useSignalCells(symbols?: readonly string[]): { cells: ReadonlyMap<string, SignalCell>; day: string | null; note: string | null; notRead: ReadonlyMap<string, string> } {
   const got = useSignalsToday();
-  return useMemo(() => {
+  const [wideVer, setWideVer] = useState(0);
+  useEffect(() => {
+    const f = () => setWideVer((x) => x + 1);
+    wideSubs.add(f);
+    return () => void wideSubs.delete(f);
+  }, []);
+  const asked = symbols ? symbols.join(",") : "";
+  const base = useMemo(() => {
     const cells = new Map<string, SignalCell>();
     const v = got?.view;
     // tabs9: a coin the rule could not read carries why (too few daily closes, its exchange did not answer, ...).
@@ -60,6 +100,20 @@ export function useSignalCells(): { cells: ReadonlyMap<string, SignalCell>; day:
     // tabs8: micro and mini futures carry their full-size contract's reading (same settlement price), labelled.
     return { cells: withSameContracts(cells), day: v.day, note: null, notRead };
   }, [got]);
+  useEffect(() => {
+    // Asked once the view is in, for the listed stocks it does not read.
+    if (!asked || !got) return;
+    askWide(wideAsk(asked.split(","), base.cells, wideAsked));
+  }, [asked, got, base]);
+  return useMemo(() => {
+    if (!asked || (!wideGot.size && !wideWhy.size)) return base;
+    const listed = new Set(asked.split(","));
+    const wide = new Map([...wideGot].filter(([s]) => listed.has(s)));
+    const notRead = new Map(base.notRead);
+    for (const s of listed) if (!base.cells.has(s) && !wide.has(s) && wideWhy.has(s) && !notRead.has(s)) notRead.set(s, wideWhy.get(s)!);
+    return { ...base, cells: mergeWide(base.cells, wide, wideCell), notRead };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [base, asked, wideVer]);
 }
 
 /** A list cell: BUY or NOT A BUY (with the strength or the short reason), or a dash when the rule was not read. */
@@ -70,6 +124,30 @@ export function SignalCellView({ cell, notRead }: { cell: SignalCell | undefined
   return (
     <span title={`Reading: ${READING_WORDS[cell.reading]} on ${cell.day}${cell.why ? `. ${cell.why}` : ""} Not tested yet unless the card on its page says otherwise.`}>
       <VerdictBadge size="sm" buy={buy} strength={buy ? (cell.code === 2 ? "strong" : "weak") : null} reason={cell.reason} sell={cell.code === -1} />
+    </span>
+  );
+}
+
+/**
+ * tabs10: a listed stock's two addresses, its market page and its Screener row, beside its ticker. Small links
+ * (each named in full for screen readers) so a list row does not grow.
+ */
+export function StockLinks({ symbol, page = true }: { symbol: string; page?: boolean }) {
+  const link = "inline-flex min-h-6 items-center text-[11px] text-muted underline decoration-border underline-offset-2 hover:text-fg hover:decoration-fg";
+  return (
+    <span className="inline-flex items-center gap-1.5" data-stock-links={symbol} onClick={(e) => e.stopPropagation()}>
+      {page && <a href={marketHref(symbol)} className={link} aria-label={`${symbol}'s market page`}>page</a>}
+      <a href={screenerHref(symbol)} className={link} aria-label={`${symbol} in the Screener`}>screener</a>
+    </span>
+  );
+}
+
+/** tabs10: a listed stock's one reading (the list's useSignalCells(symbols)) and its two addresses, for lists without a Signal column. */
+export function StockSignal({ symbol, read, page = true }: { symbol: string; read: ReturnType<typeof useSignalCells>; page?: boolean }) {
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1.5" data-stock-signal={symbol}>
+      <SignalCellView cell={read.cells.get(symbol)} notRead={read.notRead.get(symbol)} />
+      <StockLinks symbol={symbol} page={page} />
     </span>
   );
 }

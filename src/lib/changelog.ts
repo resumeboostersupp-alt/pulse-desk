@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "One BUY or NOT A BUY per stock everywhere: Under $10, Small deals, Explosive and the commodity companies read the Screener's reading",
+    changes: [
+      { kind: "fix", text: "Under $10, All stocks: the Signal column now shows BUY or NOT A BUY for the stocks outside the nightly $1B+ scan too (it was a dash on every one of them), read from the stock's row in the Screener with the same rule; a stock the rule cannot read says why on its row (for example only 40 daily closes stored, the rule needs 210). \"Buys only\" and the Signal sort use them." },
+      { kind: "feature", text: "Under $10 (All stocks and the flagged lists), Small deals, Explosive and the Commodities companies: each stock now shows the same BUY or NOT A BUY as its Screener row and its market page, with links to both, so you can trust that a stock reads the same on every tab and check it in one click." },
+      { kind: "fix", text: "A market page of a stock outside the nightly scan: the Signal card and the verdict beside the price now read the same stored daily closes as the stock's Screener row (they read the page's chart before), so the page and the Screener can no longer disagree on BUY or NOT A BUY. A test keeps the Screener's row, the list cell and the card in agreement." },
+      { kind: "feature", text: "Screener, Every stock: a link from another tab opens it on that stock's row, first in the list at any close date." },
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "BUY or NOT A BUY for every coin the rule can read; the longest pages lead with the answer",
     changes: [
       { kind: "fix", text: "Model, Tests: the page opens on the counts and the tests that passed, 40 at a time with \"Show more\"; each test's full text and figures load when you open it, and a link to any test still lands on it. It was 66,000 words before anything was opened." },

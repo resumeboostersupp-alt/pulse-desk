@@ -19,7 +19,7 @@ import type { BoardLoad, ExplosiveBoard as Board } from "@/lib/explosive-board.s
 import { readSavedExplosive } from "@/lib/saved-explosive";
 import { savedLabel } from "@/lib/saved-under-10";
 import { ASSET_LINES, BAND_WORDS, BANDS, BOARD, CLASS_WORDS, NOT_ADVICE, UNTESTED, dash, filterRows, sortRows, tiltWords, type AssetClass, type AssetRead, type Band, type BoardRow, type BoardTally, type SortKey as BoardSortKey } from "@/lib/explosive-board";
-import { BuysOnlyToggle, SignalCellView, buysOnly, bySignal, useSignalCells } from "@/components/signals-today";
+import { BuysOnlyToggle, SignalCellView, StockLinks, buysOnly, bySignal, useSignalCells } from "@/components/signals-today";
 
 import { explosiveH1, explosiveH5Daily, explosiveH6, explosiveH8History } from "@/lib/explosive-results";
 import { breakoutResults } from "@/lib/breakout-results";
@@ -100,7 +100,9 @@ export function ExplosiveBoard({ onOpen }: { onOpen?: Open }) {
   const [band, setBand] = useUrlState<Band | "all">("band", ["all", ...BANDS], "all");
   const [sector, setSector] = useState<string>("all");
   const [sort, setSort] = useUrlState<SortKey>("sort", ["lined", "tested", "move", "growth", "signal"], "lined");
-  const signalCells = useSignalCells();
+  const listed = useMemo(() => (load?.board?.rows ?? []).map((r) => r.s), [load]);
+  // tabs10: a stock outside the nightly scan reads its Screener row's BUY / NOT A BUY (one reading per stock site-wide).
+  const signalCells = useSignalCells(listed);
   const [onlyLined, setOnlyLined] = useState(false);
   const [onlyBuys, setOnlyBuys] = useState(false);
   // The board can hold thousands of rows; drawing them all at once made the tab take 10 s or more to appear.
@@ -244,7 +246,7 @@ function StockTable({ rows, onOpen, signals }: { rows: BoardRow[]; onOpen?: Open
             <tr key={r.s} className={`border-t border-border align-top ${r.lined ? "bg-primary/5" : ""}`}>
               <td className="py-1.5 pr-1"><WatchStar symbol={r.s} name={r.n} kind="equity" /></td>
               <td className="py-1.5 pr-3">
-                <button type="button" className="text-left font-semibold hover:underline" onClick={() => onOpen?.({ id: r.s, name: r.n, kind: "equity" })}>{r.s}</button>
+                <button type="button" className="text-left font-semibold hover:underline" onClick={() => onOpen?.({ id: r.s, name: r.n, kind: "equity" })}>{r.s}</button> <StockLinks symbol={r.s} />
                 <div className="max-w-[180px] truncate text-muted" title={`${r.n} · ${r.sec || dash} · ${r.ind || dash}`}>{r.n}</div>
                 <div className="text-muted">{BAND_WORDS[r.band]} · {money(r.cap)}</div>
                 <div className="mt-0.5 flex flex-wrap gap-1"><CatalystChip symbol={r.s} /><EarningsWindowChip symbol={r.s} sessions={20} /><SymbolCatalystTypeChip symbol={r.s} /><FilingFlagChip symbol={r.s} /></div>
