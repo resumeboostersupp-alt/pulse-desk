@@ -26,6 +26,8 @@ export const RETRY_DAYS = 7;
 export const FLAP_MIN_CHECKS = 8;
 export const FLAP_SPAN_HOURS = 20;
 export const FLAP_SHARE = 0.5;
+/** This many answering checks in a row, newest first, end a flapping alarm (jobs1). */
+export const FLAP_RECOVERED = 3;
 /** A day-rule pause set again on this many of the last RECUR_DAYS days needs a person. */
 export const RECUR_TIMES = 3;
 export const RECUR_DAYS = 5;
@@ -77,6 +79,10 @@ export function flapping(h: SourceHistoryEntry, now: number): { checks: number; 
   if (rows.length < FLAP_MIN_CHECKS) return null;
   const oldest = Math.min(...rows.map(([t]) => t));
   if (now - oldest < FLAP_SPAN_HOURS * HOUR) return null;
+  // jobs1 (2026-12-20): a source whose newest FLAP_RECOVERED checks all answered is mended, not flapping. VoteHub moved
+  // host on 12-19 (the old one answered 410) and stayed an alarm for a further day on the checks before the move.
+  const newest = [...rows].sort((a, b) => b[0] - a[0]).slice(0, FLAP_RECOVERED);
+  if (newest.length === FLAP_RECOVERED && newest.every(([, x]) => x === 0)) return null;
   const trouble = rows.filter(([, x]) => x === 1).length;
   return trouble / rows.length >= FLAP_SHARE ? { checks: rows.length, trouble } : null;
 }
