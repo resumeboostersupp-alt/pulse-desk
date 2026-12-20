@@ -532,6 +532,31 @@ async function loadOne(browser, target, vp, opts = {}) {
             const ab = (window.__pdShiftAbove ??= {});
             ab[k] = (ab[k] ?? 0) + e.value;
           }
+          // tabs18 (brief item 1): the phone market pages' shifts (0.35-0.76) were never pinned to a cause from the lines
+          // above. Each shift of 0.01 or more is kept whole: the scroll position, and per source its node path (up to
+          // ten boxes up from the node), its rects before and after, and each box's height before and after (the
+          // height before is the one the size watcher below saw last). A box at 0 above the node names a block hidden
+          // at that frame (a Suspense boundary hides its content with display: none).
+          if (e.value >= 0.01 && (window.__pdShiftTrace ??= []).length < 12) {
+            const prevH = window.__pdPrevH;
+            const r4 = (r) => (r ? [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)] : null);
+            const pathOf = (n) => {
+              const parts = [];
+              for (let el = n, k = 0; el && el.nodeType === 1 && el !== document.body && k < 10; el = el.parentElement, k++) {
+                const cls = typeof el.className === "string" ? el.className.split(/\s+/).filter(Boolean).slice(0, 2).join(".") : "";
+                const h = Math.round(el.getBoundingClientRect().height);
+                const was = prevH ? prevH.get(el) : undefined;
+                parts.unshift({ d: `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}${cls ? `.${cls}` : ""}`, h, ...(was != null && was !== h ? { was } : {}) });
+              }
+              return parts;
+            };
+            window.__pdShiftTrace.push({
+              t: Math.round(e.startTime),
+              v: Math.round(e.value * 1000) / 1000,
+              y: Math.round(window.scrollY),
+              src: srcs.filter((x) => x.node && x.node.nodeType === 1).slice(0, 5).map((x) => ({ path: pathOf(x.node), prev: r4(x.previousRect), cur: r4(x.currentRect), text: (x.node.textContent || "").replace(/\s+/g, " ").trim().slice(0, 40) })),
+            });
+          }
           for (const src of srcs) {
             const n = src.node;
             if (!n || n.nodeType !== 1) continue;
@@ -545,6 +570,8 @@ async function loadOne(browser, target, vp, opts = {}) {
       // what moved. Every element under <body> is watched as it is added (at most 8,000); the deepest of a nest that
       // changed by the same amount at the same moment is the one kept.
       const sized = new WeakMap();
+      // tabs18: each element's height before its newest change (any size), for the shift trace's paths.
+      const prevH = (window.__pdPrevH = new WeakMap());
       const changes = (window.__pdResized = []);
       const ro = new ResizeObserver((entries) => {
         const t = Math.round(performance.now());
@@ -553,6 +580,7 @@ async function loadOne(browser, target, vp, opts = {}) {
           const h = Math.round(el.getBoundingClientRect().height);
           const was = sized.get(el);
           sized.set(el, h);
+          if (was != null && was !== h) prevH.set(el, was);
           if (was == null || Math.abs(h - was) < 16 || changes.length >= 400) continue;
           changes.push({ el, from: was, to: h, t });
         }
@@ -719,6 +747,8 @@ async function loadOne(browser, target, vp, opts = {}) {
         return [...top, ...shrinks].map((c) => ({ what: d(c.el), from: c.from, to: c.to, t: c.t, ...(c.to < c.from ? { shrank: true } : {}) }));
       })
       .catch(() => []);
+    // tabs18: the whole trace, phone loads only (the market pages' shifts are a phone problem; the file stays small).
+    if (vp.name === "phone") rec.shiftTrace = await page.evaluate(() => window.__pdShiftTrace ?? []).catch(() => []);
     rec.shiftBy = await page.evaluate(() => Object.entries(window.__pdShiftBy ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([what, v]) => ({ what, v: Math.round(v * 1000) / 1000 }))).catch(() => []);
     if (vp.name === "wide") {
       const found = await page.evaluate(LINKS).catch(() => null);
