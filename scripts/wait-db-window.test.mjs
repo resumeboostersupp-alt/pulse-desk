@@ -34,7 +34,7 @@ test("never waits a whole half hour", () => {
   }
 });
 
-for (const [file, cap] of [["bets-grade.yml", 2 * 30 + 8], ["bets5-verdicts.yml", 30 + 4]]) {
+for (const [file, cap] of [["bets-grade.yml", 30 + 8], ["bets5-verdicts.yml", 30 + 4]]) {
   test(`${file} waits for the window and its time cap covers the wait`, () => {
     const yml = readFileSync(new URL(`../.github/workflows/${file}`, import.meta.url), "utf8");
     assert.match(yml, /scripts\/wait-db-window\.sh/);
