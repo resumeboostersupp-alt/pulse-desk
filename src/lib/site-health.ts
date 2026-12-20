@@ -101,6 +101,17 @@ export function healthItems(body: unknown, httpStatus: number | null = null): He
   const watched = new Set(arr(findings?.sources).map((a) => text(a.id)));
   for (const d of arr(findings?.daily).filter((d) => !(text(d.id).startsWith("pause-") && watched.has(text(d.id).slice(6))))) out.push({ id: `daily:${text(d.id)}`, group: "daily", level: asLevel(d.level) ?? "red", text: text(d.text), todo: GROUP_TODO.daily });
   for (const a of arr(findings?.sources)) out.push({ id: `sources:${text(a.id)}`, group: "sources", level: "red", text: text(a.text), todo: GROUP_TODO.sources });
+  // jobs1 (owner 2026-12-20: "make sure all of our jobs run correctly"): each GitHub workflow with a failed or timed-out
+  // run in the last 24 hours (actions-runs.ts failureItems): red on main (one issue), amber on other branches.
+  for (const f of arr(obj(b.actions)?.failed)) {
+    const level = asLevel(f.level) ?? "amber";
+    out.push({ id: `actions:${text(f.id)}`, group: "jobs", level, text: text(f.text), todo: "Open the run from Sources > Data status (Every GitHub job's last run) or GitHub Actions, read the failed step, and fix the cause; a run that is fixed by the next one clears this within 24 hours." });
+  }
+  // jobs1: the hand-kept tables (hand-tables.ts): amber 45 days and red 14 days before their test turns CI red.
+  for (const h of arr(b.handTables)) {
+    const level = asLevel(h.level);
+    if (level && level !== "green") out.push({ id: `hand:${text(h.id)}`, group: "jobs", level, text: text(h.text), todo: text(h.todo) || GROUP_TODO.jobs });
+  }
   return out;
 }
 

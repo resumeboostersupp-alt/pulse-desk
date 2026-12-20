@@ -24,6 +24,23 @@ export function ActionsRunsLine() {
       <p className="mt-0.5 text-xs text-muted">
         A GitHub job reads the whole price board into the site's server every 5 minutes while the New York market is open (weekdays). GitHub may start a scheduled run late or skip one when it is busy. The job writes nothing to the database, so its runs are recorded by the collector's own job twice an hour.
       </p>
+      {view && view.failed24.length > 0 && (
+        <Fold summary="Failed GitHub runs in the last 24 hours" hint={`${view.failed24.length} run${view.failed24.length === 1 ? "" : "s"}, any branch`} className="mt-1 border-t border-border" inset>
+          <ul className="space-y-0.5 text-xs">
+            {view.failed24.map((l) => (
+              <li key={l.key} className="text-down">
+                {l.url ? (
+                  <a href={l.url} target="_blank" rel="noreferrer" className="hover:underline">
+                    {l.text}
+                  </a>
+                ) : (
+                  l.text
+                )}
+              </li>
+            ))}
+          </ul>
+        </Fold>
+      )}
       {view && view.lines.length > 0 && (
         <Fold summary="Every GitHub job's last run" hint={failed ? `${failed} last run${failed === 1 ? "" : "s"} failed` : `${view.lines.length} jobs`} className="mt-1 border-t border-border" inset>
           <ul className="space-y-0.5 text-xs">

@@ -88,12 +88,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
-          fields=workflowName,createdAt,status,conclusion,event,url
+          fields=workflowName,createdAt,status,conclusion,event,url,headBranch
           : > runs.ndjson
           for id in $(gh workflow list -R "$GITHUB_REPOSITORY" --json id --jq '.[].id'); do
             gh run list -R "$GITHUB_REPOSITORY" -w "$id" -L 1 --json "$fields" >> runs.ndjson || true
           done
           gh run list -R "$GITHUB_REPOSITORY" -w market-refresh.yml -L 100 --json "$fields" >> runs.ndjson || true
+          # jobs1: every failed or timed-out run on any branch in the last 24 hours (Data status and /api/health list them).
+          since=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          for st in failure timed_out; do
+            gh run list -R "$GITHUB_REPOSITORY" --status "$st" --created ">=$since" -L 50 --json "$fields" >> runs.ndjson || true
+          done
           jq -s 'add // []' runs.ndjson > runs.json
           echo "runs: $(jq length runs.json)"
           curl -sS -w "\n%{http_code}\n" --max-time 60 -A "github-actions-watch" \

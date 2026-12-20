@@ -140,6 +140,11 @@ export const BLS_TABLE: ReadonlyArray<{ kind: "cpi" | "jobs" | "ppi"; date: stri
   { kind: "jobs", date: "2027-03-05", period: "February 2027", confidence: "scheduled" },
   { kind: "cpi", date: "2027-03-10", period: "February 2027", confidence: "scheduled" },
   { kind: "ppi", date: "2027-03-12", period: "February 2027", confidence: "estimated" },
+  // jobs1 (2026-12-20): two more PPI rows from fedratecalc.com/ppi-release-date (it cites BLS's PPI schedule; its Jan to
+  // Mar 2027 rows agree with the three above). Without them the table ran out first for PPI and the 60-day test turned
+  // main's CI red on 2027-01-12. Estimated, like the other PPI rows (one secondary calendar).
+  { kind: "ppi", date: "2027-04-14", period: "March 2027", confidence: "estimated" },
+  { kind: "ppi", date: "2027-05-13", period: "April 2027", confidence: "estimated" },
   { kind: "jobs", date: "2027-04-02", period: "March 2027", confidence: "scheduled" },
   { kind: "cpi", date: "2027-04-13", period: "March 2027", confidence: "scheduled" },
   { kind: "jobs", date: "2027-05-07", period: "April 2027", confidence: "scheduled" },

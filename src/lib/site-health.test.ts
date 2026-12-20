@@ -152,3 +152,8 @@ test("items: the weekly digest's age (proof builder) is one content-free jobs it
   assert.match(it.todo, /proof-digest\.yml/);
   assert.equal(healthItems(BODY, 200).some((i) => i.id === "job:proof-digest"), false, "absent block: no item");
 });
+
+test("jobs1: failed GitHub runs and the hand-kept tables reach the alert as jobs items; green tables do not", () => {
+  const items = healthItems({ checks: [], actions: { failed: [{ id: "failed:backup", level: "red", text: "Backup failed 1 time" }, { id: "failed-branch:ci", level: "amber", text: "CI failed" }] }, handTables: [{ id: "bls", level: "amber", text: "BLS", todo: "extend" }, { id: "network", level: "green", text: "n", todo: "" }] }, 200);
+  assert.deepEqual(items.map((i) => [i.id, i.group, i.level]), [["actions:failed:backup", "jobs", "red"], ["actions:failed-branch:ci", "jobs", "amber"], ["hand:bls", "jobs", "amber"]]);
+});
