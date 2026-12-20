@@ -69,7 +69,7 @@ export const CHIP_TTL_MS = 60_000;
 
 /**
  * ?chip=1 (pipeline3): what the header's two chips read (the health pill and the feed chip): the plain answer plus the
- * feeds block, worked out at most once a minute for the whole site (store/cached-read.server.ts) and served from that
+ * feeds block, worked out at most once a minute per server (store/cached-read.server.ts, memory only: no write) and served from that
  * copy. Every page load used to ask /api/health AND /api/health?detail=1, each running every check: about 1,055 and
  * 528 calls in 45 minutes on 2026-12-19. The full answer stays at ?detail=1 (Data status and the jobs). An answer
  * that says the database did not answer is never kept.
@@ -86,7 +86,7 @@ async function chipAnswer(request: Request): Promise<Response> {
       const body = (await r.json()) as { checks?: Array<{ id?: string }> };
       if (body?.checks?.some((c) => c?.id === "database")) throw new Error("the database did not answer");
       return { status: r.status, body };
-    });
+    }, Date.now(), { memoryOnly: true });
     return new Response(JSON.stringify(got.value.body), { status: got.value.status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-counted-at": got.asOf } });
   } catch {
     return fresh();
