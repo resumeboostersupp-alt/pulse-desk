@@ -19,6 +19,19 @@
 import { expectedCadenceMs } from "./feed-classes.ts";
 import { politeRequest, REFUSAL_STATUSES, type Validators } from "./polite-fetch.ts";
 import { noteCache } from "./net-meter.ts";
+import { AsyncLocalStorage } from "node:async_hooks";
+
+/**
+ * jobs1 (2026-12-20): how early the collector's warm step reads a key: a quarter of its refresh time, at most 10
+ * minutes. The warm step runs once per collector run (every 30 minutes, a few minutes either way), so a key exactly
+ * one refresh old was usually a few seconds short of stale and waited a whole run more (the half-hourly Fed path read
+ * every 60 minutes). Both halves use it: dueJobs (feed-warm.server.ts) calls the key due, and loadFeed, inside
+ * warmEarly(), treats the kept copy as stale that much sooner. A page view never reads early.
+ */
+export const warmEarlyMs = (everyMs: number): number => Math.min(everyMs / 4, 10 * 60_000);
+const early = new AsyncLocalStorage<true>();
+/** Runs a warm job with loadFeed's freshness margin (the warm step only; carried by AsyncLocalStorage, so no page view sees it). */
+export const warmEarly = <R>(fn: () => R): R => early.run(true, fn);
 
 /** The request tally's label for the kept feeds' hit rate (net-meter.ts): a page answered from kv is a hit. */
 export const KEPT_FEEDS_LABEL = "(kept feeds, kv)";
@@ -193,7 +206,7 @@ export async function loadFeed<T>(spec: FeedSpec<T>, deps: FeedDeps = {}): Promi
   if (store.pausedAt != null && now - store.pausedAt < DAY) {
     return view(`${spec.source} turned a request down (answer ${store.status ?? "refused"}), so the site is not asking it again for a day.${store.data ? " The figures below are the last ones read." : ""}`);
   }
-  const fresh = store.at != null && store.data != null && now - store.at < spec.refreshMs;
+  const fresh = store.at != null && store.data != null && now - store.at < spec.refreshMs - (early.getStore() && !deps.storeOnly ? warmEarlyMs(spec.refreshMs) : 0);
   // A page view of a collector-warmed feed reads the store only (FINRA's weekly reader, 2026-12-08): no request.
   if (deps.storeOnly) {
     if (store.data == null) return view(`${spec.source}'s figures have not been read yet; the site's collector reads them on its own schedule.`);
