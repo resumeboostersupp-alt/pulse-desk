@@ -12,6 +12,11 @@
 // The media lean is worded as a lean only for a class of asset whose stance rule cleared the bar on hand labels
 // (sentiment-core/measured.ts). Today none does, so the column shows the counts and the stories and says "unclear".
 import { moveOf, spreadOf, type NsMoves, type NsSpread } from "./media5/news-sentiment.ts";
+import { stanceGateV4, stanceOfV4, STANCE_V4_MEASURED } from "./media7/stance-v4.ts";
+
+/** media7: which stance reader a view uses. The pages read v4 (passed 2026-12-20-media7-scorer-v4); the daily records
+ * behind five forward records (SENTIMENT3_VERSION 1) keep v3, the version those records name. */
+export type S3Reader = "rules-v3" | "rules-v4";
 import {
   aggregate, analystActionOf, analystActionText, blendExperts, coinEntity, companyEntity, countsAsMedia, disagreement, foldSyndicated, leanWord, macroEntity, outletOf, pickInformative, relevanceOf,
   RELEVANCE_MEASURED, STANCE_MEASURED, stanceGate, stanceOf, TIER_WORD, topicsOf, VOICE_WORD, WEIGHTS,
@@ -48,6 +53,8 @@ export type S3Item = {
 export type ReaderState = { name: string; readAt: string | null; ageHours: number | null; stale: boolean; note: string };
 export type S3View = {
   version: number;
+  /** media7: the stance reader (absent on views stored before it). */
+  reader?: S3Reader;
   symbol: string;
   kind: S3Kind;
   cls: AssetClass;
@@ -115,14 +122,14 @@ export function entityFor(kind: S3Kind, symbol: string, name: string): EntityPro
 export const PUBLIC_NOTE = "The public's own posts are not read: Reddit, X, StockTwits, Bluesky search, Google Trends and Wikipedia page views each refused or need an account, so nothing here stands in for them. This column is what outlets wrote.";
 
 /** Reads every stored headline for one asset: who is speaking, whether it is about the asset, which way it leans, what it is about. */
-export function readItems(raw: readonly RawHeadline[], entity: EntityProfile, cls: AssetClass): S3Item[] {
+export function readItems(raw: readonly RawHeadline[], entity: EntityProfile, cls: AssetClass, reader: S3Reader = "rules-v3"): S3Item[] {
   const withOutlet = raw.filter((r) => r.title && Number.isFinite(Date.parse(r.at))).map((r) => ({ ...r, o: outletOf(r.outlet, r.source, r.url, r.title, r.snippet ?? "") }));
   // One story once: a higher-tier copy stands for the story.
   const folded = foldSyndicated(withOutlet.map((r) => ({ ...r, outlet: r.o.name ?? r.outlet })), 72, (a, b) => (a.o.tier === 0 ? 9 : a.o.tier) < (b.o.tier === 0 ? 9 : b.o.tier));
   const out: S3Item[] = [];
   for (const r of folded) {
     const rel = relevanceOf(r.title, r.snippet, entity);
-    const st = stanceOf(cls, r.title, r.snippet);
+    const st = reader === "rules-v4" ? stanceOfV4(cls, r.title, r.snippet) : stanceOf(cls, r.title, r.snippet);
     const action = rel.level === "about" && cls === "equity" ? analystActionOf(r.title) : null;
     const item: S3Item = {
       title: r.title.replace(/\s+/g, " ").trim().slice(0, 240),
@@ -151,8 +158,8 @@ export function readItems(raw: readonly RawHeadline[], entity: EntityProfile, cl
 
 const pct = (x: number | null) => (x == null ? "not measured" : `${Math.round(x * 100)}%`);
 
-export function measuredLines(cls: AssetClass): { stance: string; relevance: string } {
-  const s = STANCE_MEASURED[cls];
+export function measuredLines(cls: AssetClass, reader: S3Reader = "rules-v3"): { stance: string; relevance: string } {
+  const s = reader === "rules-v4" ? STANCE_V4_MEASURED[cls] : STANCE_MEASURED[cls];
   const r = RELEVANCE_MEASURED[cls];
   const where = (f: string) => (f === "fresh" ? "headlines labelled by hand before the rule ran on them" : f === "holdout first pass" ? "held-out hand-labelled headlines, on the rule's first pass" : "no labelled headlines");
   return {
@@ -175,18 +182,19 @@ export function storeLimits(mix: StoreMix | null, kind: S3Kind): string[] {
   return out;
 }
 
-export type BuildIn = { symbol: string; kind: S3Kind; name: string; raw: RawHeadline[]; experts: ExpertPart[]; crowd?: ExpertPart[]; notRead: string[]; readers: ReaderState[]; lookedFor: string; now: number; mix?: StoreMix | null };
+export type BuildIn = { symbol: string; kind: S3Kind; name: string; raw: RawHeadline[]; experts: ExpertPart[]; crowd?: ExpertPart[]; notRead: string[]; readers: ReaderState[]; lookedFor: string; now: number; mix?: StoreMix | null; reader?: S3Reader };
 
 export function buildView(input: BuildIn): S3View {
   const { symbol, kind, name, now } = input;
   const cls = classOf(kind, symbol);
   const entity = entityFor(kind, symbol, name);
-  const all = entity ? readItems(input.raw, entity, cls) : [];
+  const rd: S3Reader = input.reader ?? "rules-v3";
+  const all = entity ? readItems(input.raw, entity, cls, rd) : [];
   const windowMs = WEIGHTS.windowDays * 86_400_000;
   // dataaudit10 F1: nothing published after `now` (a record read as of a past close must not see later stories).
   const inWindow = all.filter((i) => now - Date.parse(i.at) <= windowMs && Date.parse(i.at) <= now);
   const score = aggregate(inWindow.map((i) => ({ at: i.at, tier: i.tier, voice: i.voice, group: i.outlet, level: i.level, stance: i.stance, topics: i.topics })), now);
-  const gate = stanceGate(cls);
+  const gate = rd === "rules-v4" ? stanceGateV4(cls) : stanceGate(cls);
   // media5: the same score as it stood 24 hours and 7 days ago, from the stories published by then.
   const scoreAt = (t: number) => aggregate(all.filter((i) => Date.parse(i.at) <= t).map((i) => ({ at: i.at, tier: i.tier, voice: i.voice, group: i.outlet, level: i.level, stance: i.stance, topics: i.topics })), t).score;
   const moves: NsMoves = { d1: moveOf(score.score, scoreAt(now - 86_400_000)), d7: moveOf(score.score, scoreAt(now - 7 * 86_400_000)) };
@@ -214,9 +222,10 @@ export function buildView(input: BuildIn): S3View {
   const mediaForCompare = gate.shown ? score.score : null;
   const d = disagreement(blend.score, mediaForCompare);
   const dis: Disagreement = !gate.shown && score.score != null ? { kind: blend.score == null ? "none" : "one-sided", line: `Not judged: the media lean is not worded for this kind of asset yet (${gate.why}).${blend.score != null ? ` Experts read ${leanWord(blend.score)}.` : ""}` } : d;
-  const m = measuredLines(cls);
+  const m = measuredLines(cls, rd);
   return {
     version: SENTIMENT3_VERSION,
+    reader: rd,
     symbol,
     kind,
     cls,

@@ -11,7 +11,7 @@ export const loadSentiment3 = createServerFn({ method: "POST" })
       const kind = String(data?.kind ?? "");
       if (kind !== "equity" && kind !== "crypto" && kind !== "futures" && kind !== "fx") return { view: null, unavailable: null };
       const [{ getSql }, { sentiment3For }] = await Promise.all([import("@/lib/db"), import("@/lib/sentiment3.server")]);
-      return { view: await sentiment3For(await getSql(), { symbol: String(data?.symbol ?? ""), kind, name: data?.name ?? null }), unavailable: null };
+      return { view: await sentiment3For(await getSql(), { symbol: String(data?.symbol ?? ""), kind, name: data?.name ?? null, reader: "rules-v4" }), unavailable: null };
     } catch (error) {
       return { view: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
     }

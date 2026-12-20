@@ -1,0 +1,1355 @@
+{
+ "registerId": "2026-12-20-media7-scorer-v4",
+ "ranAt": "2026-12-20T04:56:00.929Z",
+ "verdict": "passed",
+ "rule": {
+  "minN": 200,
+  "macroF1Needed": 0.5257,
+  "wrongWayCap": 8
+ },
+ "test": {
+  "n": 289,
+  "R": {
+   "n": 289,
+   "accuracy": 0.6644,
+   "macroF1": 0.4957,
+   "wrongWay": 5,
+   "per": {
+    "positive": {
+     "precision": 0.617,
+     "recall": 0.4085,
+     "f1": 0.4915254237288136,
+     "said": 47,
+     "real": 71
+    },
+    "negative": {
+     "precision": 0.375,
+     "recall": 0.1579,
+     "f1": 0.22222222222222218,
+     "said": 16,
+     "real": 38
+    },
+    "neutral": {
+     "precision": 0.6947,
+     "recall": 0.8722,
+     "f1": 0.7733990147783252,
+     "said": 226,
+     "real": 180
+    }
+   }
+  },
+  "V4": {
+   "n": 289,
+   "accuracy": 0.6886,
+   "macroF1": 0.5489,
+   "wrongWay": 5,
+   "per": {
+    "positive": {
+     "precision": 0.6522,
+     "recall": 0.4225,
+     "f1": 0.5128205128205128,
+     "said": 46,
+     "real": 71
+    },
+    "negative": {
+     "precision": 0.5,
+     "recall": 0.2632,
+     "f1": 0.3448275862068966,
+     "said": 20,
+     "real": 38
+    },
+    "neutral": {
+     "precision": 0.713,
+     "recall": 0.8833,
+     "f1": 0.7890818858560793,
+     "said": 223,
+     "real": 180
+    }
+   }
+  },
+  "mcnemar": {
+   "aOnly": 10,
+   "bOnly": 3,
+   "p": 0.09228515625000004
+  },
+  "confusion": {
+   "R": {
+    "neutral->neutral": 157,
+    "negative->neutral": 30,
+    "positive->neutral": 39,
+    "neutral->positive": 16,
+    "negative->negative": 6,
+    "positive->positive": 29,
+    "neutral->negative": 7,
+    "negative->positive": 2,
+    "positive->negative": 3
+   },
+   "V4": {
+    "neutral->neutral": 159,
+    "negative->neutral": 26,
+    "negative->negative": 10,
+    "positive->neutral": 38,
+    "positive->positive": 30,
+    "neutral->negative": 7,
+    "neutral->positive": 14,
+    "negative->positive": 2,
+    "positive->negative": 3
+   }
+  },
+  "byClass": {
+   "commodity": {
+    "n": 11,
+    "R": {
+     "n": 11,
+     "accuracy": 0.7273,
+     "macroF1": 0.5299,
+     "wrongWay": 1,
+     "per": {
+      "positive": {
+       "precision": 1,
+       "recall": 0.8571,
+       "f1": 0.923076923076923,
+       "said": 6,
+       "real": 7
+      },
+      "negative": {
+       "precision": 0,
+       "recall": 0,
+       "f1": 0,
+       "said": 1,
+       "real": 2
+      },
+      "neutral": {
+       "precision": 0.5,
+       "recall": 1,
+       "f1": 0.6666666666666666,
+       "said": 4,
+       "real": 2
+      }
+     }
+    },
+    "V4": {
+     "n": 11,
+     "accuracy": 0.7273,
+     "macroF1": 0.5299,
+     "wrongWay": 1,
+     "per": {
+      "positive": {
+       "precision": 1,
+       "recall": 0.8571,
+       "f1": 0.923076923076923,
+       "said": 6,
+       "real": 7
+      },
+      "negative": {
+       "precision": 0,
+       "recall": 0,
+       "f1": 0,
+       "said": 1,
+       "real": 2
+      },
+      "neutral": {
+       "precision": 0.5,
+       "recall": 1,
+       "f1": 0.6666666666666666,
+       "said": 4,
+       "real": 2
+      }
+     }
+    }
+   },
+   "crypto": {
+    "n": 63,
+    "R": {
+     "n": 63,
+     "accuracy": 0.6032,
+     "macroF1": 0.5293,
+     "wrongWay": 2,
+     "per": {
+      "positive": {
+       "precision": 0.75,
+       "recall": 0.4615,
+       "f1": 0.5714285714285714,
+       "said": 8,
+       "real": 13
+      },
+      "negative": {
+       "precision": 0.5,
+       "recall": 0.2222,
+       "f1": 0.30769230769230765,
+       "said": 8,
+       "real": 18
+      },
+      "neutral": {
+       "precision": 0.5957,
+       "recall": 0.875,
+       "f1": 0.7088607594936708,
+       "said": 47,
+       "real": 32
+      }
+     }
+    },
+    "V4": {
+     "n": 63,
+     "accuracy": 0.6032,
+     "macroF1": 0.5293,
+     "wrongWay": 2,
+     "per": {
+      "positive": {
+       "precision": 0.75,
+       "recall": 0.4615,
+       "f1": 0.5714285714285714,
+       "said": 8,
+       "real": 13
+      },
+      "negative": {
+       "precision": 0.5,
+       "recall": 0.2222,
+       "f1": 0.30769230769230765,
+       "said": 8,
+       "real": 18
+      },
+      "neutral": {
+       "precision": 0.5957,
+       "recall": 0.875,
+       "f1": 0.7088607594936708,
+       "said": 47,
+       "real": 32
+      }
+     }
+    }
+   },
+   "equity": {
+    "n": 193,
+    "R": {
+     "n": 193,
+     "accuracy": 0.6995,
+     "macroF1": 0.4802,
+     "wrongWay": 1,
+     "per": {
+      "positive": {
+       "precision": 0.6296,
+       "recall": 0.3469,
+       "f1": 0.4473684210526315,
+       "said": 27,
+       "real": 49
+      },
+      "negative": {
+       "precision": 0.6667,
+       "recall": 0.1111,
+       "f1": 0.1904761904761905,
+       "said": 3,
+       "real": 18
+      },
+      "neutral": {
+       "precision": 0.7117,
+       "recall": 0.9206,
+       "f1": 0.8027681660899655,
+       "said": 163,
+       "real": 126
+      }
+     }
+    },
+    "V4": {
+     "n": 193,
+     "accuracy": 0.7358,
+     "macroF1": 0.5951,
+     "wrongWay": 1,
+     "per": {
+      "positive": {
+       "precision": 0.6923,
+       "recall": 0.3673,
+       "f1": 0.48000000000000004,
+       "said": 26,
+       "real": 49
+      },
+      "negative": {
+       "precision": 0.8571,
+       "recall": 0.3333,
+       "f1": 0.48,
+       "said": 7,
+       "real": 18
+      },
+      "neutral": {
+       "precision": 0.7375,
+       "recall": 0.9365,
+       "f1": 0.8251748251748251,
+       "said": 160,
+       "real": 126
+      }
+     }
+    }
+   },
+   "fx": {
+    "n": 11,
+    "R": {
+     "n": 11,
+     "accuracy": 0.8182,
+     "macroF1": 0.3158,
+     "wrongWay": 1,
+     "per": {
+      "positive": {
+       "precision": 0,
+       "recall": 0,
+       "f1": 0,
+       "said": 0,
+       "real": 2
+      },
+      "negative": {
+       "precision": 0,
+       "recall": 0,
+       "f1": 0,
+       "said": 1,
+       "real": 0
+      },
+      "neutral": {
+       "precision": 0.9,
+       "recall": 1,
+       "f1": 0.9473684210526316,
+       "said": 10,
+       "real": 9
+      }
+     }
+    },
+    "V4": {
+     "n": 11,
+     "accuracy": 0.8182,
+     "macroF1": 0.3158,
+     "wrongWay": 1,
+     "per": {
+      "positive": {
+       "precision": 0,
+       "recall": 0,
+       "f1": 0,
+       "said": 0,
+       "real": 2
+      },
+      "negative": {
+       "precision": 0,
+       "recall": 0,
+       "f1": 0,
+       "said": 1,
+       "real": 0
+      },
+      "neutral": {
+       "precision": 0.9,
+       "recall": 1,
+       "f1": 0.9473684210526316,
+       "said": 10,
+       "real": 9
+      }
+     }
+    }
+   },
+   "index": {
+    "n": 9,
+    "R": {
+     "n": 9,
+     "accuracy": 0,
+     "macroF1": 0,
+     "wrongWay": 0,
+     "per": {
+      "positive": {
+       "precision": 0,
+       "recall": 0,
+       "f1": 0,
+       "said": 6,
+       "real": 0
+      },
+      "negative": {
+       "precision": 0,
+       "recall": 0,
+       "f1": 0,
+       "said": 3,
+       "real": 0
+      },
+      "neutral": {
+       "precision": 0,
+       "recall": 0,
+       "f1": 0,
+       "said": 0,
+       "real": 9
+      }
+     }
+    },
+    "V4": {
+     "n": 9,
+     "accuracy": 0,
+     "macroF1": 0,
+     "wrongWay": 0,
+     "per": {
+      "positive": {
+       "precision": 0,
+       "recall": 0,
+       "f1": 0,
+       "said": 6,
+       "real": 0
+      },
+      "negative": {
+       "precision": 0,
+       "recall": 0,
+       "f1": 0,
+       "said": 3,
+       "real": 0
+      },
+      "neutral": {
+       "precision": 0,
+       "recall": 0,
+       "f1": 0,
+       "said": 0,
+       "real": 9
+      }
+     }
+    }
+   },
+   "rates": {
+    "n": 2,
+    "R": {
+     "n": 2,
+     "accuracy": 1,
+     "macroF1": 0.3333,
+     "wrongWay": 0,
+     "per": {
+      "positive": {
+       "precision": 0,
+       "recall": 0,
+       "f1": 0,
+       "said": 0,
+       "real": 0
+      },
+      "negative": {
+       "precision": 0,
+       "recall": 0,
+       "f1": 0,
+       "said": 0,
+       "real": 0
+      },
+      "neutral": {
+       "precision": 1,
+       "recall": 1,
+       "f1": 1,
+       "said": 2,
+       "real": 2
+      }
+     }
+    },
+    "V4": {
+     "n": 2,
+     "accuracy": 1,
+     "macroF1": 0.3333,
+     "wrongWay": 0,
+     "per": {
+      "positive": {
+       "precision": 0,
+       "recall": 0,
+       "f1": 0,
+       "said": 0,
+       "real": 0
+      },
+      "negative": {
+       "precision": 0,
+       "recall": 0,
+       "f1": 0,
+       "said": 0,
+       "real": 0
+      },
+      "neutral": {
+       "precision": 1,
+       "recall": 1,
+       "f1": 1,
+       "said": 2,
+       "real": 2
+      }
+     }
+    }
+   }
+  }
+ },
+ "dev": {
+  "media6": {
+   "n": 323,
+   "R": {
+    "n": 323,
+    "accuracy": 0.678,
+    "macroF1": 0.598,
+    "wrongWay": 4,
+    "per": {
+     "positive": {
+      "precision": 0.7162,
+      "recall": 0.4818,
+      "f1": 0.576086956521739,
+      "said": 74,
+      "real": 110
+     },
+     "negative": {
+      "precision": 0.6842,
+      "recall": 0.3514,
+      "f1": 0.4642857142857143,
+      "said": 19,
+      "real": 37
+     },
+     "neutral": {
+      "precision": 0.6652,
+      "recall": 0.8693,
+      "f1": 0.7536945812807881,
+      "said": 230,
+      "real": 176
+     }
+    }
+   },
+   "V4": {
+    "n": 323,
+    "accuracy": 0.8854,
+    "macroF1": 0.88,
+    "wrongWay": 0,
+    "per": {
+     "positive": {
+      "precision": 0.9271,
+      "recall": 0.8091,
+      "f1": 0.8640776699029126,
+      "said": 96,
+      "real": 110
+     },
+     "negative": {
+      "precision": 0.8889,
+      "recall": 0.8649,
+      "f1": 0.8767123287671232,
+      "said": 36,
+      "real": 37
+     },
+     "neutral": {
+      "precision": 0.8639,
+      "recall": 0.9375,
+      "f1": 0.8991825613079019,
+      "said": 191,
+      "real": 176
+     }
+    }
+   },
+   "mcnemar": {
+    "aOnly": 75,
+    "bOnly": 8,
+    "p": 9.099722954884697e-15
+   },
+   "confusion": {
+    "R": {
+     "neutral->negative": 5,
+     "neutral->neutral": 153,
+     "neutral->positive": 18,
+     "positive->neutral": 56,
+     "positive->positive": 53,
+     "negative->neutral": 21,
+     "negative->negative": 13,
+     "positive->negative": 1,
+     "negative->positive": 3
+    },
+    "V4": {
+     "neutral->negative": 4,
+     "neutral->neutral": 165,
+     "neutral->positive": 7,
+     "positive->positive": 89,
+     "negative->negative": 32,
+     "positive->neutral": 21,
+     "negative->neutral": 5
+    }
+   },
+   "byClass": {
+    "commodity": {
+     "n": 40,
+     "R": {
+      "n": 40,
+      "accuracy": 0.575,
+      "macroF1": 0.5744,
+      "wrongWay": 0,
+      "per": {
+       "positive": {
+        "precision": 0.6875,
+        "recall": 0.55,
+        "f1": 0.6111111111111112,
+        "said": 16,
+        "real": 20
+       },
+       "negative": {
+        "precision": 0.6667,
+        "recall": 0.5,
+        "f1": 0.5714285714285715,
+        "said": 3,
+        "real": 4
+       },
+       "neutral": {
+        "precision": 0.4762,
+        "recall": 0.625,
+        "f1": 0.5405405405405405,
+        "said": 21,
+        "real": 16
+       }
+      }
+     },
+     "V4": {
+      "n": 40,
+      "accuracy": 0.825,
+      "macroF1": 0.8311,
+      "wrongWay": 0,
+      "per": {
+       "positive": {
+        "precision": 0.7917,
+        "recall": 0.95,
+        "f1": 0.8636363636363635,
+        "said": 24,
+        "real": 20
+       },
+       "negative": {
+        "precision": 0.8,
+        "recall": 1,
+        "f1": 0.888888888888889,
+        "said": 5,
+        "real": 4
+       },
+       "neutral": {
+        "precision": 0.9091,
+        "recall": 0.625,
+        "f1": 0.7407407407407406,
+        "said": 11,
+        "real": 16
+       }
+      }
+     }
+    },
+    "crypto": {
+     "n": 18,
+     "R": {
+      "n": 18,
+      "accuracy": 0.5556,
+      "macroF1": 0.3813,
+      "wrongWay": 1,
+      "per": {
+       "positive": {
+        "precision": 1,
+        "recall": 0.3846,
+        "f1": 0.5555555555555556,
+        "said": 5,
+        "real": 13
+       },
+       "negative": {
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "said": 1,
+        "real": 0
+       },
+       "neutral": {
+        "precision": 0.4167,
+        "recall": 1,
+        "f1": 0.5882352941176471,
+        "said": 12,
+        "real": 5
+       }
+      }
+     },
+     "V4": {
+      "n": 18,
+      "accuracy": 0.8333,
+      "macroF1": 0.5463,
+      "wrongWay": 0,
+      "per": {
+       "positive": {
+        "precision": 1,
+        "recall": 0.7692,
+        "f1": 0.8695652173913044,
+        "said": 10,
+        "real": 13
+       },
+       "negative": {
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "said": 0,
+        "real": 0
+       },
+       "neutral": {
+        "precision": 0.625,
+        "recall": 1,
+        "f1": 0.7692307692307693,
+        "said": 8,
+        "real": 5
+       }
+      }
+     }
+    },
+    "equity": {
+     "n": 250,
+     "R": {
+      "n": 250,
+      "accuracy": 0.7,
+      "macroF1": 0.6007,
+      "wrongWay": 3,
+      "per": {
+       "positive": {
+        "precision": 0.6875,
+        "recall": 0.4714,
+        "f1": 0.559322033898305,
+        "said": 48,
+        "real": 70
+       },
+       "negative": {
+        "precision": 0.7333,
+        "recall": 0.3333,
+        "f1": 0.45833333333333326,
+        "said": 15,
+        "real": 33
+       },
+       "neutral": {
+        "precision": 0.7005,
+        "recall": 0.8912,
+        "f1": 0.784431137724551,
+        "said": 187,
+        "real": 147
+       }
+      }
+     },
+     "V4": {
+      "n": 250,
+      "accuracy": 0.9,
+      "macroF1": 0.8856,
+      "wrongWay": 0,
+      "per": {
+       "positive": {
+        "precision": 1,
+        "recall": 0.7571,
+        "f1": 0.8617886178861789,
+        "said": 53,
+        "real": 70
+       },
+       "negative": {
+        "precision": 0.9032,
+        "recall": 0.8485,
+        "f1": 0.875,
+        "said": 31,
+        "real": 33
+       },
+       "neutral": {
+        "precision": 0.8675,
+        "recall": 0.9796,
+        "f1": 0.9201277955271565,
+        "said": 166,
+        "real": 147
+       }
+      }
+     }
+    },
+    "fx": {
+     "n": 11,
+     "R": {
+      "n": 11,
+      "accuracy": 0.9091,
+      "macroF1": 0.604,
+      "wrongWay": 0,
+      "per": {
+       "positive": {
+        "precision": 1,
+        "recall": 0.8,
+        "f1": 0.888888888888889,
+        "said": 4,
+        "real": 5
+       },
+       "negative": {
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "said": 0,
+        "real": 0
+       },
+       "neutral": {
+        "precision": 0.8571,
+        "recall": 1,
+        "f1": 0.923076923076923,
+        "said": 7,
+        "real": 6
+       }
+      }
+     },
+     "V4": {
+      "n": 11,
+      "accuracy": 1,
+      "macroF1": 0.6667,
+      "wrongWay": 0,
+      "per": {
+       "positive": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "said": 5,
+        "real": 5
+       },
+       "negative": {
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "said": 0,
+        "real": 0
+       },
+       "neutral": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "said": 6,
+        "real": 6
+       }
+      }
+     }
+    },
+    "index": {
+     "n": 1,
+     "R": {
+      "n": 1,
+      "accuracy": 0,
+      "macroF1": 0,
+      "wrongWay": 0,
+      "per": {
+       "positive": {
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "said": 1,
+        "real": 0
+       },
+       "negative": {
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "said": 0,
+        "real": 0
+       },
+       "neutral": {
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "said": 0,
+        "real": 1
+       }
+      }
+     },
+     "V4": {
+      "n": 1,
+      "accuracy": 0,
+      "macroF1": 0,
+      "wrongWay": 0,
+      "per": {
+       "positive": {
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "said": 1,
+        "real": 0
+       },
+       "negative": {
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "said": 0,
+        "real": 0
+       },
+       "neutral": {
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "said": 0,
+        "real": 1
+       }
+      }
+     }
+    },
+    "rates": {
+     "n": 3,
+     "R": {
+      "n": 3,
+      "accuracy": 0.3333,
+      "macroF1": 0.1667,
+      "wrongWay": 0,
+      "per": {
+       "positive": {
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "said": 0,
+        "real": 2
+       },
+       "negative": {
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "said": 0,
+        "real": 0
+       },
+       "neutral": {
+        "precision": 0.3333,
+        "recall": 1,
+        "f1": 0.5,
+        "said": 3,
+        "real": 1
+       }
+      }
+     },
+     "V4": {
+      "n": 3,
+      "accuracy": 0.6667,
+      "macroF1": 0.2667,
+      "wrongWay": 0,
+      "per": {
+       "positive": {
+        "precision": 0.6667,
+        "recall": 1,
+        "f1": 0.8,
+        "said": 3,
+        "real": 2
+       },
+       "negative": {
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "said": 0,
+        "real": 0
+       },
+       "neutral": {
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "said": 0,
+        "real": 1
+       }
+      }
+     }
+    }
+   }
+  },
+  "sentiment3": {
+   "n": 409,
+   "R": {
+    "n": 409,
+    "accuracy": 0.846,
+    "macroF1": 0.8516,
+    "wrongWay": 2,
+    "per": {
+     "positive": {
+      "precision": 0.8837,
+      "recall": 0.8028,
+      "f1": 0.8413284132841329,
+      "said": 129,
+      "real": 142
+     },
+     "negative": {
+      "precision": 0.9043,
+      "recall": 0.8673,
+      "f1": 0.8854166666666667,
+      "said": 94,
+      "real": 98
+     },
+     "neutral": {
+      "precision": 0.7903,
+      "recall": 0.8698,
+      "f1": 0.828169014084507,
+      "said": 186,
+      "real": 169
+     }
+    }
+   },
+   "V4": {
+    "n": 409,
+    "accuracy": 0.8411,
+    "macroF1": 0.8472,
+    "wrongWay": 2,
+    "per": {
+     "positive": {
+      "precision": 0.8819,
+      "recall": 0.7887,
+      "f1": 0.83271375464684,
+      "said": 127,
+      "real": 142
+     },
+     "negative": {
+      "precision": 0.9043,
+      "recall": 0.8673,
+      "f1": 0.8854166666666667,
+      "said": 94,
+      "real": 98
+     },
+     "neutral": {
+      "precision": 0.7819,
+      "recall": 0.8698,
+      "f1": 0.823529411764706,
+      "said": 188,
+      "real": 169
+     }
+    }
+   },
+   "mcnemar": {
+    "aOnly": 3,
+    "bOnly": 5,
+    "p": 0.7265625000000002
+   },
+   "confusion": {
+    "R": {
+     "negative->negative": 85,
+     "positive->positive": 114,
+     "neutral->neutral": 147,
+     "positive->neutral": 27,
+     "negative->neutral": 12,
+     "neutral->negative": 8,
+     "negative->positive": 1,
+     "neutral->positive": 14,
+     "positive->negative": 1
+    },
+    "V4": {
+     "negative->negative": 85,
+     "positive->positive": 112,
+     "neutral->neutral": 147,
+     "positive->neutral": 29,
+     "negative->neutral": 12,
+     "neutral->negative": 8,
+     "negative->positive": 1,
+     "neutral->positive": 14,
+     "positive->negative": 1
+    }
+   },
+   "byClass": {
+    "commodity": {
+     "n": 66,
+     "R": {
+      "n": 66,
+      "accuracy": 0.8636,
+      "macroF1": 0.8212,
+      "wrongWay": 0,
+      "per": {
+       "positive": {
+        "precision": 0.881,
+        "recall": 0.9737,
+        "f1": 0.925,
+        "said": 42,
+        "real": 38
+       },
+       "negative": {
+        "precision": 0.8333,
+        "recall": 0.7143,
+        "f1": 0.7692307692307692,
+        "said": 6,
+        "real": 7
+       },
+       "neutral": {
+        "precision": 0.8333,
+        "recall": 0.7143,
+        "f1": 0.7692307692307692,
+        "said": 18,
+        "real": 21
+       }
+      }
+     },
+     "V4": {
+      "n": 66,
+      "accuracy": 0.8788,
+      "macroF1": 0.8323,
+      "wrongWay": 0,
+      "per": {
+       "positive": {
+        "precision": 0.8837,
+        "recall": 1,
+        "f1": 0.9382716049382717,
+        "said": 43,
+        "real": 38
+       },
+       "negative": {
+        "precision": 0.8333,
+        "recall": 0.7143,
+        "f1": 0.7692307692307692,
+        "said": 6,
+        "real": 7
+       },
+       "neutral": {
+        "precision": 0.8824,
+        "recall": 0.7143,
+        "f1": 0.7894736842105262,
+        "said": 17,
+        "real": 21
+       }
+      }
+     }
+    },
+    "crypto": {
+     "n": 92,
+     "R": {
+      "n": 92,
+      "accuracy": 0.8587,
+      "macroF1": 0.8589,
+      "wrongWay": 0,
+      "per": {
+       "positive": {
+        "precision": 0.8636,
+        "recall": 0.7308,
+        "f1": 0.7916666666666666,
+        "said": 22,
+        "real": 26
+       },
+       "negative": {
+        "precision": 0.963,
+        "recall": 0.9286,
+        "f1": 0.9454545454545454,
+        "said": 27,
+        "real": 28
+       },
+       "neutral": {
+        "precision": 0.7907,
+        "recall": 0.8947,
+        "f1": 0.8395061728395061,
+        "said": 43,
+        "real": 38
+       }
+      }
+     },
+     "V4": {
+      "n": 92,
+      "accuracy": 0.8696,
+      "macroF1": 0.8706,
+      "wrongWay": 0,
+      "per": {
+       "positive": {
+        "precision": 0.8696,
+        "recall": 0.7692,
+        "f1": 0.8163265306122449,
+        "said": 23,
+        "real": 26
+       },
+       "negative": {
+        "precision": 0.963,
+        "recall": 0.9286,
+        "f1": 0.9454545454545454,
+        "said": 27,
+        "real": 28
+       },
+       "neutral": {
+        "precision": 0.8095,
+        "recall": 0.8947,
+        "f1": 0.8500000000000001,
+        "said": 42,
+        "real": 38
+       }
+      }
+     }
+    },
+    "equity": {
+     "n": 226,
+     "R": {
+      "n": 226,
+      "accuracy": 0.8274,
+      "macroF1": 0.8299,
+      "wrongWay": 2,
+      "per": {
+       "positive": {
+        "precision": 0.8814,
+        "recall": 0.7222,
+        "f1": 0.7938931297709924,
+        "said": 59,
+        "real": 72
+       },
+       "negative": {
+        "precision": 0.902,
+        "recall": 0.8364,
+        "f1": 0.8679245283018867,
+        "said": 51,
+        "real": 55
+       },
+       "neutral": {
+        "precision": 0.7672,
+        "recall": 0.899,
+        "f1": 0.827906976744186,
+        "said": 116,
+        "real": 99
+       }
+      }
+     },
+     "V4": {
+      "n": 226,
+      "accuracy": 0.8097,
+      "macroF1": 0.8122,
+      "wrongWay": 2,
+      "per": {
+       "positive": {
+        "precision": 0.8727,
+        "recall": 0.6667,
+        "f1": 0.7559055118110236,
+        "said": 55,
+        "real": 72
+       },
+       "negative": {
+        "precision": 0.902,
+        "recall": 0.8364,
+        "f1": 0.8679245283018867,
+        "said": 51,
+        "real": 55
+       },
+       "neutral": {
+        "precision": 0.7417,
+        "recall": 0.899,
+        "f1": 0.8127853881278538,
+        "said": 120,
+        "real": 99
+       }
+      }
+     }
+    },
+    "fx": {
+     "n": 6,
+     "R": {
+      "n": 6,
+      "accuracy": 1,
+      "macroF1": 0.6667,
+      "wrongWay": 0,
+      "per": {
+       "positive": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "said": 5,
+        "real": 5
+       },
+       "negative": {
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "said": 0,
+        "real": 0
+       },
+       "neutral": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "said": 1,
+        "real": 1
+       }
+      }
+     },
+     "V4": {
+      "n": 6,
+      "accuracy": 1,
+      "macroF1": 0.6667,
+      "wrongWay": 0,
+      "per": {
+       "positive": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "said": 5,
+        "real": 5
+       },
+       "negative": {
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "said": 0,
+        "real": 0
+       },
+       "neutral": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "said": 1,
+        "real": 1
+       }
+      }
+     }
+    },
+    "index": {
+     "n": 19,
+     "R": {
+      "n": 19,
+      "accuracy": 0.8947,
+      "macroF1": 0.9259,
+      "wrongWay": 0,
+      "per": {
+       "positive": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "said": 1,
+        "real": 1
+       },
+       "negative": {
+        "precision": 0.8,
+        "recall": 1,
+        "f1": 0.888888888888889,
+        "said": 10,
+        "real": 8
+       },
+       "neutral": {
+        "precision": 1,
+        "recall": 0.8,
+        "f1": 0.888888888888889,
+        "said": 8,
+        "real": 10
+       }
+      }
+     },
+     "V4": {
+      "n": 19,
+      "accuracy": 0.8947,
+      "macroF1": 0.9259,
+      "wrongWay": 0,
+      "per": {
+       "positive": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "said": 1,
+        "real": 1
+       },
+       "negative": {
+        "precision": 0.8,
+        "recall": 1,
+        "f1": 0.888888888888889,
+        "said": 10,
+        "real": 8
+       },
+       "neutral": {
+        "precision": 1,
+        "recall": 0.8,
+        "f1": 0.888888888888889,
+        "said": 8,
+        "real": 10
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "labelsPerClass": {
+  "commodity": {
+   "positive": 7,
+   "negative": 2,
+   "neutral": 2
+  },
+  "crypto": {
+   "positive": 13,
+   "negative": 18,
+   "neutral": 32
+  },
+  "equity": {
+   "positive": 49,
+   "negative": 18,
+   "neutral": 126
+  },
+  "fx": {
+   "positive": 2,
+   "negative": 0,
+   "neutral": 9
+  },
+  "index": {
+   "positive": 0,
+   "negative": 0,
+   "neutral": 9
+  },
+  "rates": {
+   "positive": 0,
+   "negative": 0,
+   "neutral": 2
+  }
+ }
+}
