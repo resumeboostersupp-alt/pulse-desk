@@ -152,9 +152,31 @@ test("failing: a weekly job (the backup) is red as soon as its newest run failed
 
 test("failing items: one red per workflow, an issue key of its own, words for each reason; an old file gives none", () => {
   const items = failingItems({ at: "x", failing: [{ file: "backup.yml", name: "Weekly backup", why: "latest-failed", hours: 170.2, url: "https://github.com/o/r/actions/runs/1" }, { file: "db-health.yml", name: "Database health", why: "no-success", hours: null }] });
-  assert.deepEqual(items.map((i) => [i.id, i.level, i.group]), [["failing:backup.yml", "red", "jobs"], ["failing:db-health.yml", "red", "jobs"]]);
+  assert.deepEqual(items.map((i) => [i.id, i.level, i.group]), [["actions:failed:weekly-backup", "red", "jobs"], ["actions:failed:database-health", "red", "jobs"]]);
   assert.match(items[0].text, /Weekly backup.*latest run failed.*170 hours ago.*runs\/1/);
   assert.match(items[1].text, /not succeeded for over twice its schedule \(none of its recent runs succeeded\)/);
   assert.deepEqual(failingItems({ at: "x", stalls: [] }), []);
   assert.deepEqual(failingItems(null), []);
+});
+
+// cicd3: one problem, one issue. The site's failed-run item (jobs1, last 24 hours) and the upkeep's failing item
+// (cicd2) name the same job with the same id, and are merged before the issue step.
+import { jobSlug, oneIssuePerJob } from "./actions-upkeep-lib.mjs";
+
+test("one issue per job: the site's failed-run id and the upkeep's failing id agree, and merge into one item", async () => {
+  const { cleanActionsRuns, failureItems } = await import("../src/lib/actions-runs.ts");
+  const now = Date.now();
+  const iso = (h) => new Date(now - h * 3_600_000).toISOString();
+  const log = cleanActionsRuns([{ workflowName: "Database health", createdAt: iso(1), status: "completed", conclusion: "failure", event: "schedule", url: "https://github.com/o/r/actions/runs/9", headBranch: "main" }, { workflowName: ".github/workflows/unnamed.yml", createdAt: iso(1), status: "completed", conclusion: "failure", event: "schedule", url: "https://github.com/o/r/actions/runs/8", headBranch: "main" }], now);
+  const site = failureItems(log, now).map((f) => ({ id: `actions:${f.id}`, group: "jobs", level: f.level, text: f.text, todo: "site" }));
+  const upkeep = failingItems({ at: iso(0), failing: [{ file: "db-health.yml", name: "Database health", why: "last-3-failed", hours: 50 }, { file: "unnamed.yml", name: null, why: "last-3-failed", hours: 50 }] });
+  assert.deepEqual(upkeep.map((i) => i.id).sort(), site.map((i) => i.id).sort(), "same ids, a workflow with no name: line too");
+  const merged = oneIssuePerJob([...site, { id: "check:prices", group: "site", level: "green", text: "ok" }, ...upkeep]);
+  assert.deepEqual(merged.map((i) => i.id).sort(), ["actions:failed:database-health", "actions:failed:github-workflows-unnamed-yml", "check:prices"]);
+  const db = merged.find((i) => i.id === "actions:failed:database-health");
+  assert.match(db.text, /^Database health failed 1 time in the last 24 hours on main .* The job "Database health" is failing: its last 3 runs failed/);
+  assert.equal(db.todo, "site", "the first item's words lead");
+  assert.equal(oneIssuePerJob([{ id: "a", level: "amber", text: "x" }, { id: "a", level: "red", text: "x" }]).length, 1);
+  assert.equal(oneIssuePerJob([{ id: "a", level: "amber", text: "x" }, { id: "a", level: "red", text: "x" }])[0].level, "red", "the worse level wins; a repeated text is kept once");
+  assert.equal(jobSlug("Health alert", "health-alert.yml"), "health-alert");
 });

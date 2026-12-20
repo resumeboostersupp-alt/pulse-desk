@@ -197,9 +197,17 @@ export function failingState(lines, runs, nowMs) {
 }
 
 /**
- * cicd2: the Health alert's red items for the upkeep's failing list (upkeep-stalls.json "failing"), one per workflow,
- * id "failing:<file>" (scripts/health-issues.mjs keeps one GitHub issue per id, assigned to the owner, and closes it
- * when the job succeeds again). A file without the list (an upkeep before cicd2) gives none.
+ * cicd3: a workflow's key in health ids, the same as src/lib/actions-runs.ts failureItems makes from GitHub's
+ * workflowName (the file's name: line, or its path when it has none).
+ */
+export const jobSlug = (name, file) => String(name ?? `.github/workflows/${file}`).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+/**
+ * cicd2: the Health alert's red items for the upkeep's failing list (upkeep-stalls.json "failing"), one per workflow
+ * (scripts/health-issues.mjs keeps one GitHub issue per id, assigned to the owner, and closes it when the job succeeds
+ * again). A file without the list (an upkeep before cicd2) gives none. cicd3: the id is "actions:failed:<job>", the
+ * same id the site's last-24-hours failed-run item has (jobs1), so a job that failed once and then kept failing keeps
+ * ONE issue from its first red run to its recovery (oneIssuePerJob merges the two items).
  */
 export function failingItems(raw) {
   const list = raw && typeof raw === "object" && Array.isArray(raw.failing) ? raw.failing : [];
@@ -210,10 +218,34 @@ export function failingItems(raw) {
     return `it has not succeeded for over twice its schedule (${since})`;
   };
   return list.map((s) => ({
-    id: `failing:${String(s.file)}`,
+    id: `actions:failed:${jobSlug(s.name, s.file)}`,
     group: "jobs",
     level: "red",
     text: `The job "${String(s.name ?? s.file)}" is failing: ${say(s)}.${s.url ? ` Newest run: ${String(s.url)}` : ""}`,
     todo: "Open the newest run, read the failed step and fix the cause; the issue closes by itself after the job's next success. docs/OWNER-RUNBOOK.md, 'Jobs stopped'.",
   }));
+}
+
+const LEVEL_RANK = { red: 3, amber: 2, green: 1 };
+/**
+ * cicd3: items with the same id become one (the worst level; each distinct text once, the first item's first), so one
+ * problem keeps one GitHub issue. The site's failed-run item (actions:failed:<job>, from the last 24 hours' runs) and
+ * the upkeep's failing item (the same id: its last 3 runs failed, or no success for twice its schedule) used to open
+ * two issues for one job. Order is kept.
+ */
+export function oneIssuePerJob(items) {
+  const out = [];
+  const byId = new Map();
+  for (const it of items) {
+    const prev = byId.get(it.id);
+    if (!prev) {
+      const copy = { ...it };
+      byId.set(it.id, copy);
+      out.push(copy);
+      continue;
+    }
+    if ((LEVEL_RANK[it.level] ?? 0) > (LEVEL_RANK[prev.level] ?? 0)) prev.level = it.level;
+    if (it.text && !String(prev.text ?? "").includes(it.text)) prev.text = prev.text ? `${prev.text} ${it.text}` : it.text;
+  }
+  return out;
 }

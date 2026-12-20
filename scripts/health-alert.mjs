@@ -14,7 +14,7 @@
 // rows also go to health-alert-failing.json for the issue step (ops1).
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { healthItems, nextSince, judgeAlert, parseAcks, alertMarkdown, dbVerdictItems } from "../src/lib/site-health.ts";
-import { failingItems, stallItems } from "./actions-upkeep-lib.mjs";
+import { failingItems, oneIssuePerJob, stallItems } from "./actions-upkeep-lib.mjs";
 
 const [healthPath = "health.json", statusArg = "", statePath = "health-alert-state.json", dbPath = null, stallPath = null] = process.argv.slice(2);
 const read = (p) => {
@@ -26,12 +26,14 @@ const read = (p) => {
 };
 const now = new Date();
 const status = Number(statusArg) || null;
-const items = healthItems(read(healthPath), status);
-if (dbPath) items.push(...dbVerdictItems(read(dbPath), now.getTime()));
+const found = healthItems(read(healthPath), status);
+if (dbPath) found.push(...dbVerdictItems(read(dbPath), now.getTime()));
 // ops1: stalled scheduled workflows, and the upkeep itself, from the upkeep's stall file (Actions cache).
-if (stallPath) items.push(...stallItems(read(stallPath), now.getTime()));
-// cicd2: jobs that keep failing (the upkeep's failing list): one red item, so one issue, per workflow.
-if (stallPath) items.push(...failingItems(read(stallPath)));
+if (stallPath) found.push(...stallItems(read(stallPath), now.getTime()));
+// cicd2: jobs that keep failing (the upkeep's failing list): one red item, so one issue, per workflow. cicd3: it has
+// the same id as the site's failed-run item for that job, and the two are merged here (one issue per job).
+if (stallPath) found.push(...failingItems(read(stallPath)));
+const items = oneIssuePerJob(found);
 const state = read(statePath);
 const since = nextSince(state?.since, items, now.toISOString());
 writeFileSync(statePath, JSON.stringify({ at: now.toISOString(), since }, null, 1));
