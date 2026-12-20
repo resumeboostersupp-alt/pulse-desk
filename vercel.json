@@ -1,6 +1,6 @@
 {
   "fluid": true,
-  "installCommand": "npm install --omit=dev --no-audit --no-fund",
+  "installCommand": "npx -y npm@11.9.0 ci --omit=dev --no-audit --no-fund",
   "crons": [
     {
       "path": "/api/collect",

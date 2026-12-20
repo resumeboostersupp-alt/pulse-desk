@@ -17,7 +17,7 @@ import { loadBdlGames, loadBdlTier, loadEiaRetail, loadExtraForecast, loadFundin
 import type { Reading, SeriesSpec } from "./store/pit.ts";
 
 const NOW = Date.parse("2026-12-08T21:30:00Z");
-const SECRET = "sk_TESTONLY_abcdef123456";
+const SECRET = "sk_TESTONLY_abcdef123456"; // a made-up value for the test. secret-scan: ignore
 const recorder = () => {
   const writes: Array<{ spec: SeriesSpec; readings: Reading[]; fetchedAt: string; basis?: string; knownAt?: string }> = [];
   const record: Record4 = async (spec, readings, fetchedAt, opts) => {

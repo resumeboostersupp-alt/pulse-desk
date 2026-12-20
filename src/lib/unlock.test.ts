@@ -22,7 +22,7 @@ import { loadEodhd, loadExtraForecast, loadGridiron, loadMarketstack, loadMassiv
 import { ALPHA_VANTAGE_ENV, earningsCalendarRead, parseEarningsCalendar, resetAlphaVantage } from "./outside/alpha-vantage.ts";
 
 const NOW = Date.parse("2026-12-09T15:30:00Z");
-const SECRET = "tk_TESTONLY_unlock123456";
+const SECRET = "tk_TESTONLY_unlock123456"; // a made-up value for the test. secret-scan: ignore
 const by = (id: string) => S4_SOURCES.find((s) => s.id === id)!;
 const NEW_FEEDS = ["feed:s4-tomorrow-forecast", "feed:s4-xweather-forecast", "feed:s4-msf-games", "feed:s4-msf-injuries", "feed:s4-gridiron-players", "feed:s4-massive-minutes", "feed:s4-eodhd-eod", "feed:s4-apininjas-nfl", "feed:s4-thesportsdb-events"];
 const noStore: Record4 = async () => {

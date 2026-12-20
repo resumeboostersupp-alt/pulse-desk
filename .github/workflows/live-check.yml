@@ -5,7 +5,8 @@ name: Live check
 # a page that does not load, a console or page error, a failed request, "Something went wrong", a section saying it
 # failed, "Loading" still showing after 15 s, NaN / undefined / Invalid Date / Infinity in the text, or a blank page.
 # Known-flaky items go in scripts/smoke-allowlist.json with a reason and an expiry day. The rules are in
-# scripts/smoke-lib.mjs. GitHub emails the repository's owner when the run fails.
+# scripts/smoke-lib.mjs. A failed run reaches the owner through the Actions upkeep's failing rule and the Health alert's
+# issue (cicd2: GitHub's own failed-run e-mail goes to the run's actor, vercel[bot] for every deploy-started run).
 #
 # "After each deploy": Vercel posts a commit status named "Vercel"; a successful one on a commit of main starts this
 # job, which waits until /api/version serves that commit. The report is the run's artifact and job summary; a short
