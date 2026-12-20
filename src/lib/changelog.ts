@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "The scan lists hold common shares only, and every file built in the repo has a rebuild schedule",
+    changes: [
+      { kind: "data", text: "The scan lists no longer hold notes or preferred shares. 12 such listings (EAI, ELC, EMP, ENJ, ENO, GJS, CDZIP, FCNCP, FRMEP, LILAP, MNSBP, WAFDP) were dropped: 10 from the $1B+ list and all 12 from the cheap list. No scan ranks a note's price or a preferred's figures as a stock any more. Registered tests grade past records as recorded and also show their result without these names." },
+      { kind: "data", text: "Every stock: a close that jumps more than three times from the stored one with no split on record is held back until the next session confirms it, so a price read in the wrong unit never reaches a page." },
+      { kind: "feature", text: "Data status: every file built in the repo now has a weekly, monthly or quarterly rebuild (except the earnings-move backtest). The stock lists say their weekly job can only remove listings while their source is refused." },
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "Every BUY and SELL rating now says what its own record supports, with one report card for all of them",
     changes: [
       { kind: "model", text: "Every BUY whose own live record has not passed now reads \"LEANS UP · not a proven edge\" instead of a plain BUY: the Signal card on stocks, funds, coins, futures and FX, every list with a Signal column, and Kalshi and Polymarket (\"LEANS YES\" / \"LEANS NO\"). The model rating's BUY and SELL bands say the same. A plain BUY now means the rule behind it passed its test, so you can trust the word itself." },
