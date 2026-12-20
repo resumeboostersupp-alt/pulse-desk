@@ -25,6 +25,8 @@ jobs:
       CRON_SECRET: ${{ secrets.CRON_SECRET }}
       SITE: https://pulse-desk-kappa-two.vercel.app
       LEARN_CHALLENGER: a2
+      # The one mode a push runs: "run" (the four registered tests, done 2026-12-20) or "robust" (descriptive only).
+      LEARN5_MODE: robust
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -73,7 +75,7 @@ jobs:
           set -o pipefail
           mkdir -p "$RUNNER_TEMP/out"
           git rev-parse HEAD > "$RUNNER_TEMP/out/commit.txt"
-          LEARN_PARTS="$RUNNER_TEMP/parts" node --max-old-space-size=13000 --experimental-strip-types scripts/learn5.mjs run "$RUNNER_TEMP/out" | tee "$RUNNER_TEMP/out/learn5.log"
+          LEARN_PARTS="$RUNNER_TEMP/parts" node --max-old-space-size=13000 --experimental-strip-types scripts/learn5.mjs "$LEARN5_MODE" "$RUNNER_TEMP/out" | tee "$RUNNER_TEMP/out/learn5.log"
       - name: Delete the raw store rows and the caches
         if: always()
         run: rm -rf "$RUNNER_TEMP/parts" "$GITHUB_WORKSPACE/data/cache" "$RUNNER_TEMP/m6" "$RUNNER_TEMP/m8"
