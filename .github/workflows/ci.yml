@@ -12,6 +12,11 @@ on:
       - "builder/*-freeze"
       - "dependabot/**"
   pull_request:
+  # cicd3: the time-bomb guard once a night on main, so a test that breaks as the calendar moves is caught on a day with
+  # no push (the upkeep restarts it if GitHub drops the start; a red run opens an issue like any job's).
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
 
 # cicd2: a run on main is never cancelled (15 main commits were left with no verdict, though each deployed); a
 # builder branch's older run still gives way to its newer push.
@@ -24,11 +29,15 @@ permissions:
   contents: read
 
 jobs:
-  # Job names are unique across every workflow (cicd2, 2026-12-20): a main ruleset requires the checks "ci-check" and
-  # "ci-safety" by name, and the Health alert, Database health and live-check jobs are also called "check".
-  ci-check:
+  # cicd3 (2026-12-20): the tests run in TEST_SHARDS parallel jobs (ci-tests), typecheck and build in their own
+  # (ci-build), and ci-check passes only when all of them passed. ci-check and ci-safety keep their names: a main
+  # ruleset requires those two by name (scripts/actions-upkeep-lib.mjs REQUIRED_CHECKS; the Health alert says when main
+  # does not require them). Before: one 24-minute job ran typecheck, all tests and the build in a row.
+  # A nightly run (schedule) runs only the time-bomb guard.
+  ci-build:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -41,8 +50,45 @@ jobs:
       - run: npm install -g npm@11.9.0 --no-audit --no-fund
       - run: npm ci
       - run: npm run typecheck
-      - run: npm test
       - run: npm run build
+
+  # Each shard runs every part of package.json's "test" script with node's --test-shard (scripts/test-shard.mjs), so
+  # every test file runs in exactly one shard. fail-fast off: a red shard does not hide another shard's failures.
+  ci-tests:
+    if: github.event_name != 'schedule'
+    name: ci-tests (${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      # jobs1: npm 11 before npm ci (see ci-build).
+      - run: npm install -g npm@11.9.0 --no-audit --no-fund
+      - run: npm ci
+      - name: Tests, one shard of four
+        run: node scripts/test-shard.mjs ${{ matrix.shard }} 4
+
+  # The one verdict the ruleset requires: green only when the build and every test shard succeeded.
+  ci-check:
+    if: ${{ !cancelled() && github.event_name != 'schedule' }}
+    needs: [ci-build, ci-tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Typecheck, build and every test shard passed
+        env:
+          BUILD: ${{ needs.ci-build.result }}
+          TESTS: ${{ needs.ci-tests.result }}
+        run: |
+          echo "typecheck and build: $BUILD; tests (all shards): $TESTS"
+          [ "$BUILD" = "success" ] && [ "$TESTS" = "success" ]
 
   # Release safety (enterprise1, 2026-12-19), quick and apart so its verdict shows first:
   #  - migration safety: a migration from 0261 on that removes, renames or long-locks an existing table is refused
@@ -51,8 +97,11 @@ jobs:
   #    (the repository is public; scripts/secret-scan-lib.mjs);
   #  - dependency audit: no known high or critical advisory in what the site ships (npm audit, production
   #    dependencies; development-only tools never reach the deployed server), unless scripts/audit-allow.json
-  #    excuses it with a reason and an expiry at most 92 days out (scripts/dep-audit-lib.mjs).
+  #    excuses it with a reason and an expiry at most 92 days out (scripts/dep-audit-lib.mjs);
+  #  - cicd3: actionlint, so a workflow file that GitHub cannot run (a YAML or expression error, an unknown key) fails
+  #    here instead of silently never starting on main (run 49208669205 was one).
   ci-safety:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -72,27 +121,40 @@ jobs:
         run: node scripts/secret-scan.mjs "$BEFORE"
       - name: Dependency audit (high and critical, shipped dependencies; excuses in scripts/audit-allow.json)
         run: node scripts/dep-audit.mjs
+      # Built from source at a pinned version by the runner's own Go (the Go checksum database checks the download).
+      # Shell and Python linting inside run: blocks is off: this checks that GitHub can run every workflow.
+      - name: Workflow lint (actionlint)
+        run: |
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+          "$(go env GOPATH)/bin/actionlint" -shellcheck= -pyflakes= -color
 
   # Time-bomb guard (ops1, 2026-12-19): the whole suite again with the clock 120 days ahead (scripts/clock-ahead.mjs
   # moves Date.now() and new Date(); fixed dates stay fixed). A test, or the code under it, that only works near
   # today's date fails here months before the calendar would break a release. The site runs unattended for months.
   # scripts/clock-ahead-run.mjs runs every part of the test script even after one fails and lists each failed test.
+  # cicd3: on main, the integrator's release branch, pull requests, by hand and nightly; not on every builder push
+  # (builders run their touched tests under the clock-ahead runner before pushing), in four shards like ci-tests.
   clock-ahead:
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/builder/integrator' || github.event_name == 'pull_request' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    name: clock-ahead (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
-      # jobs1: npm 11 (as the check job), the version Dependabot and this repository's Macs write lock files with. npm 10's npm ci refused
-      # their locks for an optional peer entry npm 11 leaves out ("Missing: lru-cache@11.6.3 from lock file", Dependabot
-      # PR 18, 9 failed runs); npm 11 accepts both its own locks and npm 10's (checked 2026-12-20 on main's lock).
+      # jobs1: npm 11 before npm ci (see ci-build).
       - run: npm install -g npm@11.9.0 --no-audit --no-fund
       - name: Install
         run: npm ci
-      - name: Full tests with the clock 120 days ahead
+      - name: Tests with the clock 120 days ahead, one shard of four
         env:
           CLOCK_AHEAD_DAYS: "120"
+          TEST_SHARD: ${{ matrix.shard }}/4
         run: node scripts/clock-ahead-run.mjs

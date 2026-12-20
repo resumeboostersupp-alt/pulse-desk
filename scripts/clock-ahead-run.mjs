@@ -20,14 +20,17 @@ export const REMINDERS = {
   "the network table was checked within the last 60 days (re-read it before it goes stale)": "src/lib/coin-catalysts.ts TABLE_CHECKED 2026-12-06: CI fails from 2027-02-05 until the network upgrade table is re-read; /api/health shows hand:network amber from 45 days and red from 14 days before (src/lib/hand-tables.ts)",
 };
 
-/** The parts of the test script, split on its top-level "&&" (the script has no quotes holding one). */
-export const parts = (s) => s.split(/\s+&&\s+/).map((p) => p.trim()).filter(Boolean);
+// The parts of the test script, and one shard of each (cicd3: CI runs the guard in parallel shards, TEST_SHARD="i/n").
+import { parseShard, parts, shardCommand } from "./test-shard.mjs";
+export { parts };
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const env = { ...process.env, CLOCK_AHEAD_DAYS: process.env.CLOCK_AHEAD_DAYS || "120", NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --import ${shim}`.trim() };
   const failed = [];
   const reminders = new Set();
-  const list = parts(script);
+  const shard = parseShard(process.env.TEST_SHARD);
+  if (process.env.TEST_SHARD && !shard) throw new Error(`TEST_SHARD must be "<i>/<n>", not ${process.env.TEST_SHARD}`);
+  const list = parts(script).map((p) => shardCommand(p, shard));
   list.forEach((cmd, i) => {
     console.log(`\n=== part ${i + 1} of ${list.length} (clock ${env.CLOCK_AHEAD_DAYS} days ahead): ${cmd.slice(0, 120)}${cmd.length > 120 ? " …" : ""}`);
     // Each part's output goes to a file (a test run's output is too big to hold in memory), then to the log.
@@ -54,8 +57,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     }
   });
   const lines = failed.length
-    ? [`## Time-bomb guard: ${failed.length} of ${list.length} test parts failed with the clock ${env.CLOCK_AHEAD_DAYS} days ahead`, "", ...failed.flatMap((f) => [`- part ${f.part} (exit ${f.status}):`, ...f.names.map((n) => `  - ${n}`)])]
-    : [`## Time-bomb guard: all ${list.length} test parts pass with the clock ${env.CLOCK_AHEAD_DAYS} days ahead`];
+    ? [`## Time-bomb guard${shard ? ` (shard ${shard.i}/${shard.n})` : ""}: ${failed.length} of ${list.length} test parts failed with the clock ${env.CLOCK_AHEAD_DAYS} days ahead`, "", ...failed.flatMap((f) => [`- part ${f.part} (exit ${f.status}):`, ...f.names.map((n) => `  - ${n}`)])]
+    : [`## Time-bomb guard${shard ? ` (shard ${shard.i}/${shard.n})` : ""}: all ${list.length} test parts pass with the clock ${env.CLOCK_AHEAD_DAYS} days ahead`];
   if (reminders.size) lines.push("", "Hand-kept tables due for re-reading within the shifted window (not failures):", ...[...reminders].map((n) => `- ${REMINDERS[n]}`));
   console.log(`\n${lines.join("\n")}`);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${lines.join("\n")}\n`);

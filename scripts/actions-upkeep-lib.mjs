@@ -249,3 +249,23 @@ export function oneIssuePerJob(items) {
   }
   return out;
 }
+
+/** cicd3: the checks a main ruleset must require (ci.yml's job names; a test keeps the two in step). */
+export const REQUIRED_CHECKS = ["ci-check", "ci-safety"];
+
+/**
+ * cicd3 drill (a), "a failing check blocks main": GitHub's answer for the rules that apply to main
+ * (GET /repos/{repo}/rules/branches/main, readable with the job's own read token) must hold a required_status_checks
+ * rule naming every REQUIRED_CHECKS context. Red while it does not: a commit whose tests fail can reach main, and Vercel
+ * deploys main. Amber when the answer could not be read. The ruleset itself is the repository owner's to add (the
+ * integrator's account has push, not admin); the item's todo says how. Item id "job:main-protected" (group jobs, so it
+ * can be acknowledged with a reason and an expiry while the owner decides).
+ */
+export function mainRuleItems(raw) {
+  const todo = "GitHub > the repository > Settings > Rules > Rulesets > New branch ruleset: target the default branch (main), Enforcement Active, no bypass list; tick 'Require status checks to pass', add ci-check and ci-safety (source GitHub Actions); tick 'Block force pushes' and 'Restrict deletions'; Save. docs/OWNER-RUNBOOK.md, 'Alarms'.";
+  if (!Array.isArray(raw)) return [{ id: "job:main-protected", group: "jobs", level: "amber", text: "Whether main requires the CI checks could not be read from GitHub this run.", todo }];
+  const have = new Set(raw.filter((r) => r && r.type === "required_status_checks").flatMap((r) => (Array.isArray(r.parameters?.required_status_checks) ? r.parameters.required_status_checks : []).map((c) => String(c?.context ?? ""))));
+  const missing = REQUIRED_CHECKS.filter((c) => !have.has(c));
+  if (!missing.length) return [{ id: "job:main-protected", group: "jobs", level: "green", text: `main requires ${REQUIRED_CHECKS.join(" and ")} to pass.`, todo }];
+  return [{ id: "job:main-protected", group: "jobs", level: "red", text: `main does not require ${missing.join(" and ")} to pass, so a commit whose tests or safety checks fail can still reach main, and Vercel deploys main.`, todo }];
+}

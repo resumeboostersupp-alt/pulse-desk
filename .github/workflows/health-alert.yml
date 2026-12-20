@@ -65,8 +65,16 @@ jobs:
           code=$(curl -sS -o health.json -w "%{http_code}" --max-time 90 -A "github-actions-health-alert" https://pulse-desk-kappa-two.vercel.app/api/health || echo 000)
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "HTTP $code"
+      # cicd3 drill (a): the rules GitHub applies to main (public, read with the job's own token): main must require
+      # ci-check and ci-safety, or a failing commit can reach main and deploy. Unreadable: the file is left out (amber).
+      - name: Read the rules that apply to main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/${{ github.repository }}/rules/branches/main" > main-rules.json || rm -f main-rules.json
       - name: Judge it
-        run: node --experimental-strip-types scripts/health-alert.mjs health.json "${{ steps.read.outputs.code }}" health-alert-state.json db-verdict.json upkeep-stalls.json
+        env:
+          CODE: ${{ steps.read.outputs.code }}
+        run: node --experimental-strip-types scripts/health-alert.mjs health.json "$CODE" health-alert-state.json db-verdict.json upkeep-stalls.json main-rules.json
       - name: Keep one issue per red item
         if: always()
         env:
