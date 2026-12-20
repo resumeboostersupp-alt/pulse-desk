@@ -30,7 +30,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: npm install -g npm@11.9.0 --no-audit --no-fund && npm ci
       - name: Fetch and check the encrypted cache
         run: |
           if [ -z "$CRON_SECRET" ]; then echo "CRON_SECRET is not set; cannot read the cache."; exit 1; fi
