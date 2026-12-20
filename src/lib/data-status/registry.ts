@@ -168,6 +168,21 @@ export const DATASETS: readonly Dataset[] = [
     usedBy: "the Stocks tab's every-stock list, the search box and market pages of listings the site's own lists do not hold (browsing only)", source: "Yahoo (nightly scans and a daily read), Marketstack's directory and, in rotation, its closes",
   },
   {
+    // screener2 (2026-12-20): small tables (about 25,000 rows each), read whole by the probes.
+    id: "universe-bars", name: "Every US listing's daily closes", what: "Each US listing's daily closes and the session volumes the free daily read sees, about 400 days, packed one row a listing.",
+    tables: ["universe_bars"], newest: "select max(updated_at) as newest from universe_bars", rule: { kind: "sessions", sessions: 2 },
+    coverage: { sql: "select (select count(*) from universe_bars where n >= 210)::int as n, (select count(*) from universe_bars)::int as of", of: "US listings with the 210 closes the BUY rule needs" },
+    validity: [{ id: "range", text: "listings whose stored closes are empty, end before they start, or end in the future", sql: "select count(*)::int as bad from universe_bars where n <= 0 or first_day > last_day or last_day > current_date + 1" }],
+    usedBy: "the Screener's Every stock view (its moves, volume and BUY / NOT A BUY outside the nightly scan) and register 2026-12-20-screener2-wide-indicator-forward", source: "Yahoo's spark feed (the whole-universe daily read's own answers) and the nightly scans' closes and volumes",
+  },
+  {
+    id: "screener-rows", name: "The Screener's every-stock rows", what: "One row a US listing with a stored close: its size, exchange, close date and source, moves, volume, dollar volume and BUY / NOT A BUY, as the Screener lists them.",
+    tables: ["screener_rows"], kv: ["screener-every-state", "universe-bars-scan-day"], newest: "select max(built_at) as newest from screener_rows", rule: { kind: "sessions", sessions: 2 },
+    coverage: { sql: "select (select count(*) from screener_rows where day = (select max(day) from screener_rows))::int as n, (select count(*) from screener_rows)::int as of", of: "listings whose close is the newest session's" },
+    validity: [{ id: "non-positive", text: "rows whose close is at or below zero", sql: "select count(*)::int as bad from screener_rows where close is not null and not (close > 0)" }],
+    usedBy: "the Screener's Every stock view and its header counts", source: "built from universe_names, universe_bars, screen_days and the stored Signal readings (no outside request)",
+  },
+  {
     id: "marketstack-history", name: "Marketstack 15-year histories", what: "Up to fifteen years of daily bars per ticker, packed one row a ticker.",
     tables: ["marketstack_bars"], newest: "select max(fetched_at) as newest from marketstack_bars", rule: { kind: "hours", hours: 72 },
     coverage: { sql: "select (select count(*) from marketstack_bars)::int as n, (select count(*) from marketstack_tickers where us)::int as of", of: "US tickers in Marketstack's directory read so far" },
