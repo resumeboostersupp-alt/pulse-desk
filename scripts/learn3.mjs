@@ -68,7 +68,7 @@ const closeMap = (s) => new Map(s.d.map((d, i) => [d, s.c[i]]));
  * (src/lib/learn/split-repair.ts) applied, as body version 3 serves them; false = without it (a version-3 part's `rp` log
  * undone). Stage B's repair-check compares false with true.
  */
-function assemble(repair = null, storesIn = null) {
+export function assemble(repair = null, storesIn = null) {
   const base = T.loadPanel();
   const stores = storesIn ?? (SMOKE ? X.fakeStores(base.series) : X.readParts(process.env.LEARN_PARTS ?? "learn3-parts"));
   if (!SMOKE) {
