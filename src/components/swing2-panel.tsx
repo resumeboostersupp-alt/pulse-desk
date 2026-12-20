@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { SignalCellView, useSignalCells } from "@/components/signals-today";
 import { tradeResultWord } from "@/lib/gap-words";
 import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
@@ -102,6 +103,8 @@ export function Swing2Top({ oldFamiliesFiring }: { oldFamiliesFiring: number }) 
   const [open, setOpen] = useState<Cand2 | null>(null);
   const view = value?.view ?? null;
   const all = useMemo(() => view?.rows ?? [], [view]);
+  // tabs11: each candidate's one BUY or NOT A BUY (the Screener's reading) beside the model's chance.
+  const read = useSignalCells(all.map((c) => c.s));
   const baseRate = R.data.baseRate ?? 0;
   const rows = useMemo(
     () =>
@@ -192,6 +195,7 @@ export function Swing2Top({ oldFamiliesFiring }: { oldFamiliesFiring: number }) 
                 <tr>
                   <th scope="col">#</th>
                   <th scope="col">Ticker</th>
+                  <th scope="col" title="The stock's one BUY or NOT A BUY after the last stored close: the same reading as its Screener row. The model's chance is not a reading.">Signal</th>
                   <th scope="col" className="text-right" title="The ensemble's calibrated estimate that the 3-ATR target is reached before the 2-ATR stop within 20 sessions">Model's chance</th>
                   <th scope="col" className="detail-only text-right" title="Fixed weights, not fitted: 19 items of 5 points; 95 at most (options readings are not scored)">Checklist (of 95)</th>
                   <th scope="col" className="detail-only">Engines and families</th>
@@ -212,6 +216,7 @@ export function Swing2Top({ oldFamiliesFiring }: { oldFamiliesFiring: number }) 
                     <tr key={c.s} className="cursor-pointer hover:bg-surface-2" tabIndex={0} onClick={() => setOpen(c)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(c); } }} aria-label={`${c.s}: open the detail`}>
                       <td className="num text-muted">{c.rank}</td>
                       <td className="whitespace-nowrap"><span onClick={(e) => e.stopPropagation()}><TickerLink symbol={c.s} name={c.n} /></span> <span className="num text-xs text-muted">{fmtPrice(c.close)}</span></td>
+                      <td className="whitespace-nowrap"><SignalCellView cell={read.cells.get(c.s)} notRead={read.notRead.get(c.s)} /></td>
                       <td className="num whitespace-nowrap text-right">{sReading(c.p).lead === "group rate" ? <><span className="block text-xs text-muted" title={sReading(c.p).means}>{NO_DIRECTION}</span><span className="font-medium" title="How often stocks the model ranked reached the target first on history, whatever their rank">{pct(tableMap(S_TABLE)?.rate)} all ranked</span></> : <><span className="font-medium">{pct(c.p)}</span>{!ENS.calibrated && <span className="block text-xs text-muted" title="The share of past stocks the model scored like this that reached the target first">{pct(realized(c.p))} on history</span>}</>}</td>
                       <td className="detail-only num text-right" title={checklistBand(c.score)}>{c.score}</td>
                       <td className="detail-only min-w-48">

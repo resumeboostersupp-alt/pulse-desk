@@ -7,6 +7,7 @@
 // by default, who chose each trade, rows that read as sentences, short committee names, the views each led by a
 // plain sentence, a Late filers list, and the filters folded behind one "Filter" button with searchable pickers.
 // Dates and numbers are written by hand (congress-who.ts), never by the browser's locale.
+import { StockSignal, useSignalCells } from "@/components/signals-today";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Line, LineChart, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -436,7 +437,7 @@ function moves(v: TradeView, live: LivePrice | null, spy: LivePrice | null) {
 const PUBLIC_TITLE = (v: TradeView) => `From the first close after the disclosure${v.pxDisclosedDay ? ` (${fmtDay(v.pxDisclosedDay)})` : ""} to the live price: what a reader could have caught. The S&P 500 is SPY over the same span. No cost taken off.`;
 
 /** One trade as a sentence, then its moves, then who chose it, the committees and the report. Phones and desktops alike. */
-function TradeItem({ v, live, spy, thisYear, lean, leanAsOf, onMember, onTicker, onOpen, className = "" }: { className?: string; v: TradeView; live: LivePrice | null; spy: LivePrice | null; thisYear: number; lean?: LeanBrief | null; leanAsOf?: string; onMember?: (b: string) => void; onTicker?: (t: string) => void; onOpen?: (symbol: string) => void }) {
+function TradeItem({ v, live, spy, thisYear, lean, leanAsOf, onMember, onTicker, onOpen, read, className = "" }: { className?: string; read?: ReturnType<typeof useSignalCells>; v: TradeView; live: LivePrice | null; spy: LivePrice | null; thisYear: number; lean?: LeanBrief | null; leanAsOf?: string; onMember?: (b: string) => void; onTicker?: (t: string) => void; onOpen?: (symbol: string) => void }) {
   const p = sentenceParts(v, thisYear);
   const m = moves(v, live, spy);
   const txTone = v.tx === "buy" ? "text-up" : isSell(v.tx) ? "text-down" : "";
@@ -483,6 +484,10 @@ function TradeItem({ v, live, spy, thisYear, lean, leanAsOf, onMember, onTicker,
           <LeanField lean={lean} asOf={leanAsOf} ticker={v.ticker} />
         </p>
       )}
+      {/* tabs11: the stock's one BUY or NOT A BUY today (its Screener row's reading), beside the disclosure; a member's trade is not a reading. */}
+      {v.ticker && read && (
+        <p className="text-xs"><span className="text-muted">The site&apos;s reading of {v.ticker} today: </span><StockSignal symbol={v.ticker} read={read} page={false} /></p>
+      )}
       <p className="mt-0.5 text-xs text-muted">
         <WhoTag v={v} />
         {v.committees ? (
@@ -517,6 +522,7 @@ function TradeItem({ v, live, spy, thisYear, lean, leanAsOf, onMember, onTicker,
 function TradeList({ rows, thisYear, leans, leanAsOf, onMember, onTicker, onOpen }: { rows: TradeView[]; thisYear: number; leans?: Record<string, LeanBrief>; leanAsOf?: string; onMember?: (b: string) => void; onTicker?: (t: string) => void; onOpen?: (symbol: string) => void }) {
   const tickers = useMemo(() => [...new Set(rows.map((r) => r.ticker).filter((t): t is string => !!t)), "SPY"], [rows]);
   const live = useLivePrices(tickers, []);
+  const read = useSignalCells(tickers.filter((t) => t !== "SPY"));
   const get = (t: string | null) => (t ? live.prices.get(t) ?? null : null);
   const spy = get("SPY");
   const anyTicker = rows.some((r) => r.ticker);
@@ -526,7 +532,7 @@ function TradeList({ rows, thisYear, leans, leanAsOf, onMember, onTicker, onOpen
     <>
       <ul className="mt-2">
         {rows.map((v, i) => (
-          <TradeItem key={v.key} className={phoneHidden(i, expanded) ? "max-sm:hidden" : ""} v={v} live={get(v.ticker)} spy={spy} thisYear={thisYear} lean={v.ticker ? leans?.[v.ticker] ?? null : null} leanAsOf={leanAsOf} onMember={onMember} onTicker={onTicker} onOpen={onOpen} />
+          <TradeItem key={v.key} className={phoneHidden(i, expanded) ? "max-sm:hidden" : ""} v={v} live={get(v.ticker)} spy={spy} thisYear={thisYear} lean={v.ticker ? leans?.[v.ticker] ?? null : null} leanAsOf={leanAsOf} onMember={onMember} onTicker={onTicker} onOpen={onOpen} read={read} />
         ))}
       </ul>
       {!expanded && rows.length > PHONE_ROWS && (

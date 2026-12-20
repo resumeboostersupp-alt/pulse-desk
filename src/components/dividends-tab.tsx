@@ -2,6 +2,7 @@
 // which ones make the most money"). One stored table (dividends.server.ts), six ranked views of it in sub-tabs (the sixth, Safest payers, shows an untested score with its parts), one
 // set of filters over all of them, and a drawer per row. Every figure is a description of past payments and prices:
 // nothing here is a tested signal, and the page says so. Rules and conventions: src/lib/dividends.ts.
+import { SignalCellView, useSignalCells } from "@/components/signals-today";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useStreamPrice } from "@/lib/use-stream-price";
 import { useTickFlash } from "@/components/ui/live-quote";
@@ -151,6 +152,8 @@ function Table({ def, rows, onOpen, day }: { def: ViewDef; rows: readonly DivRow
     // tabs8: a yield flagged "check the figure" never leads a yield sort (figureChecksLast).
     return figureChecksLast(sortRows(def.only ? rows.filter(def.only) : rows, col.value, sort.dir), col.key);
   }, [rows, sort, def]);
+  // tabs11: each payer's one BUY or NOT A BUY today (its Screener row's reading) under its symbol; a dividend is not a reading.
+  const read = useSignalCells(rows.map((r) => r.s));
   return (
     <section className="rounded-xl border border-border bg-surface p-4" data-testid={`dividends-${def.k}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -192,6 +195,7 @@ function Table({ def, rows, onOpen, day }: { def: ViewDef; rows: readonly DivRow
                     {r.kind !== "Stock" && <span className="ml-1 rounded bg-primary/15 px-1 text-[10px] text-fg">{r.kind}</span>}
                     {r.form && " "}
                     {r.form && <span className="ml-1 rounded bg-primary/15 px-1 text-[10px] text-fg" title={FORM_TEXT[r.form]}>{r.form}</span>}
+                    <span className="block" data-div-signal={r.s}><SignalCellView cell={read.cells.get(r.s)} notRead={read.notRead.get(r.s)} /></span>
                   </td>
                 ) : (
                   <td key={col.key} className={`py-1.5 pr-3 ${col.right ? "whitespace-nowrap text-right font-mono" : ""} ${hide(col.key)}`}>{col.cell(r)}</td>

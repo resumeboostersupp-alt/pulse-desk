@@ -14,6 +14,7 @@ import { loadSpikes, type SpikeItem, type SpikesResult } from "@/lib/volume.func
 import { volumeResults } from "@/lib/volume-results";
 import { StockFactsFor } from "@/components/stock-facts";
 import { NowCell } from "@/components/ui/now-cell";
+import { StockSignal, useSignalCells } from "@/components/signals-today";
 import { SpikeExtras, SpikeFollowTable, useSpikeFollow } from "@/components/spikes-extra";
 import type { SpikeFollowLoad } from "@/lib/daily-tabs.functions";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
@@ -37,7 +38,7 @@ function keptRate(id: string, sessions: number): { rate: number; n: number } | n
   return n ? { rate: (h.first.kept * h.first.n + h.second.kept * h.second.n) / n, n } : null;
 }
 
-function SpikeCard({ item, onOpen, studyFloor, follow }: { item: SpikeItem; onOpen: (pick: { symbol: string; name: string }) => void; studyFloor: number | null; follow: SpikeFollowLoad | null }) {
+function SpikeCard({ item, onOpen, studyFloor, follow, read }: { item: SpikeItem; onOpen: (pick: { symbol: string; name: string }) => void; studyFloor: number | null; follow: SpikeFollowLoad | null; read: ReturnType<typeof useSignalCells> }) {
   const fetchNews = useServerFn(loadCompanyNews);
   const [news, setNews] = useState<CompanyNews | null | "loading" | "failed">(null);
   // Each headline request gets a number; a reply to an older request, or one that lands after the card is gone or
@@ -83,6 +84,8 @@ function SpikeCard({ item, onOpen, studyFloor, follow }: { item: SpikeItem; onOp
             <NowCell id={item.symbol} inline className="block" />
           </span>
         </div>
+        {/* tabs11: the stock's one BUY or NOT A BUY (the same as its Screener row and market page); a heavy-volume day is not a reading. */}
+        <div className="mt-1.5"><StockSignal symbol={item.symbol} read={read} page={false} /></div>
         <p className="mt-2 text-xs text-muted">
           {Number.isFinite(item.z) ? `${Math.abs(item.z).toFixed(1)} times its usual daily move, and it ${where}.` : `It ${where}.`}
           {week && month
@@ -146,6 +149,7 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
   const [band, setBand] = useUrlState("band", ["all", "large", "mid", "small"] as const, "all");
   const [order, setOrder] = useUrlState("order", ["volume", "move", "size"] as const, "volume");
   const allRows = result?.rows ?? [];
+  const read = useSignalCells(allRows.map((r) => r.symbol));
   const rows = allRows
     .filter((r) => side === "all" || (side === "up" ? r.ret1 >= 0 : r.ret1 < 0))
     .filter((r) => close === "all" || (close === "strong" ? (r.ret1 >= 0 ? r.closeAt >= 0.75 : r.closeAt <= 0.25) : r.ret1 >= 0 ? r.closeAt < 0.5 : r.closeAt > 0.5))
@@ -215,7 +219,7 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
         <Boxed label="Heavy-volume days" max={62}>
         <ul className="grid grid-cols-1 lg:grid-cols-2">
           {rows.slice(0, more ? 200 : 10).map((item) => (
-            <SpikeCard key={item.symbol} item={item} onOpen={onOpen} studyFloor={result?.studyFloor ?? null} follow={follow} />
+            <SpikeCard key={item.symbol} item={item} onOpen={onOpen} studyFloor={result?.studyFloor ?? null} follow={follow} read={read} />
           ))}
         </ul>
         </Boxed>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { SignalCellView, useSignalCells } from "@/components/signals-today";
 import { tradeResultWord } from "@/lib/gap-words";
 import { View } from "@/components/ui/page-views";
 import { CatalystChips, CatalystOverlay, CatalystTable, useCatalystFilter } from "@/components/chart-catalysts";
@@ -178,6 +179,8 @@ function CandidatesTable({ rows, onOpen }: { rows: Candidate[]; onOpen: (c: Cand
     return out;
   }, [rows, sort]);
   const shown = COLS.filter((c) => cols.includes(c.id));
+  // tabs11: each candidate's one BUY or NOT A BUY (the Screener's reading); a setup firing is not a reading.
+  const read = useSignalCells(rows.map((c) => c.s));
   const head = (k: SortKey, label: string, numeric?: boolean, title?: string) => {
     const on = sort.k === k;
     return (
@@ -209,7 +212,7 @@ function CandidatesTable({ rows, onOpen }: { rows: Candidate[]; onOpen: (c: Cand
   return (
     <div>
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <Fold summary="Columns" hint={`${shown.length + 2} of ${COLS.length + 2} shown`} className="rounded-md border border-border">
+        <Fold summary="Columns" hint={`${shown.length + 3} of ${COLS.length + 3} shown`} className="rounded-md border border-border">
           <div className="flex flex-wrap gap-x-4 gap-y-1">
             {COLS.map((c) => (
               <label key={c.id} className="flex min-h-9 items-center gap-1.5 text-xs">
@@ -232,6 +235,7 @@ function CandidatesTable({ rows, onOpen }: { rows: Candidate[]; onOpen: (c: Cand
           <thead>
             <tr>
               {head("s", "Ticker")}
+              <th scope="col" title="The stock's one BUY or NOT A BUY after the last stored close: the same reading as its Screener row">Signal</th>
               <th scope="col" className="text-right" title={`${NOW_HEADER_TITLE} The reference entry is the stored close.`}>Now</th>
               {shown.map((c) => head(c.id, c.label, c.numeric, c.title))}
             </tr>
@@ -243,6 +247,7 @@ function CandidatesTable({ rows, onOpen }: { rows: Candidate[]; onOpen: (c: Cand
                   <TickerLink symbol={c.s} name={c.n} />
                   <span className="ml-1.5 hidden text-xs text-muted sm:inline">{c.n.length > 22 ? `${c.n.slice(0, 21)}…` : c.n}</span>
                 </td>
+                <td className="whitespace-nowrap"><SignalCellView cell={read.cells.get(c.s)} notRead={read.notRead.get(c.s)} /></td>
                 <td className="num whitespace-nowrap text-right"><NowCell id={c.s} /></td>
                 {shown.map((col) => (
                   <td key={col.id} className={`${col.numeric ? "num text-right" : ""} ${col.phone ? "" : "max-sm:!hidden"} whitespace-nowrap`}>
