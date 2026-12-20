@@ -9,6 +9,19 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "A filter under every Screener column, stock cards on phones, and empty Undervalued cells that say why",
+    changes: [
+      { kind: "fix", text: "Today › Since starts loading its bets and board as the page opens, instead of after the view is chosen." },
+      { kind: "fix", text: "Undervalued's empty cells now say why: \"not read yet\" or \"none filed\" for insiders, and the reason for an empty PEG or interest cover." },
+      { kind: "data", text: "Under $10 › Drivers fills the 20-session change from stored daily closes when the live read has none." },
+      { kind: "feature", text: "The Screener has a filter under every column, including stock or name and ranges for today's and the past month's move." },
+      { kind: "feature", text: "On a phone, the Screener shows each stock as a card with its price, today's change, its reading and one column you choose." },
+      { kind: "feature", text: "Each saved Screener preset shows which stocks are new and which dropped since the last scan you saw." },
+      { kind: "fix", text: "Behind the scenes: the live check now traces which element moved, and by how much, when a page shifts on a phone." },
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "Bad figures are stopped before they reach a page, and a nightly check compares every copy of a figure",
     changes: [
       { kind: "data", text: "Bad rows are now turned away at ingest and counted on Data status. A share count of 10 (FBYD) or a special dividend read as regular (RLI) no longer reaches a page." },
