@@ -248,6 +248,7 @@ import { WideTable } from "@/components/ui/wide-table";
 import { WeatherOutlooks } from "@/components/weather-outlooks";
 import { PoliticsLead, WeatherLead } from "@/components/bet-tab-leads";
 import { crowdFavourite } from "@/lib/bet-tab-leads";
+import { LaggardList } from "@/components/laggard-warning";
 import { CryptoSweep2Card, EconomySweep2Card, FuturesSweep2Card, FxSweep2Card, LiveSweep2Card, MacroSweep2Card, NflSweep2Card, OptionsSweep2Card, PoliticsSweep2Card, StocksSweep2Card, TodaySweep2Card, TrialsSweep2Card, WeatherSweep2Card } from "@/components/free-sweep-2";
 import { BetsStrategy } from "@/components/bets-strategy";
 import { CheapSweepCard, CryptoSweepCard, EconomySweepCard, FuturesSweepCard, FxSweepCard, NflSweepCard, OptionsSweepCard, PoliticsSweepCard, WeatherSweepCard } from "@/components/free-sweep";
@@ -1626,6 +1627,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
       { tab: "cheap", id: "sentiment", title: "What people are saying (under $10)", cap: true, node: <Suspense fallback={<PartLoading name="What people are saying" rows={8} />}><SentimentBoard list="under10" onOpen={openSentiment} /></Suspense> },
       { tab: "equity", id: "catalysts", title: "Upcoming catalysts", span: 6, node: <>{failedNote([["catalysts", "earnings and events calendar"]])}<CatalystList rows={catalysts} /></> },
       { tab: "equity", id: "sweep2", title: "More stock readings", span: 6, node: <StocksSweep2Card /> },
+      { tab: "equity", id: "laggards", title: "Likely laggards (a sell-side warning, tested, not yet proven live)", span: 6, node: <LaggardList onOpen={(symbol) => openMarket({ id: symbol, symbol, name: symbol, kind: "equity", price: 0, change: 0 })} /> },
       { tab: "equity", id: "directory", title: "Every US-listed stock, ADR and fund", cap: true, node: <><ListedDirectory onOpen={(row) => openMarket({ id: row.id, symbol: row.symbol, name: row.name, kind: "equity", price: 0, change: 0 })} /><WideDirectory onOpen={(row) => openMarket({ id: row.symbol, symbol: row.symbol, name: row.name, kind: "equity", price: row.price ?? 0, change: row.change ?? 0 })} /></> },
       { tab: "equity", id: "finra", title: "Dark-pool volume by stock (FINRA)", cap: true, node: <FinraOtcWeekly /> },
       { tab: "crypto", id: "bigmove", title: "Coins most likely to move big", cap: true, node: <Suspense fallback={<PartLoading name="Coins most likely to move big" rows={8} />}><BigMoveList groups={["coins"]} onOpenBoard={openBoardId} /></Suspense> },

@@ -51,6 +51,11 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  when due (kv learn1-wl-verdict); write window only (learn1-ratings.yml).
 //   /api/jobs?mode=learn1-survivor[&restart=1]    learn1: one step of the survivorship check on the Tiingo store (totals only,
 //                                                  kv learn1-survivor); write window only (learn1-ratings.yml, input survivor).
+//   /api/jobs?mode=learn2-laggards                learn2: the month's likely-laggard list (register 2026-12-20-learn2-laggard-forward,
+//                                                 frozen model src/lib/learn/laggard-model.ts) into estimates and kv
+//                                                 learn2-laggards; write window only (learn2-laggards.yml).
+//   /api/jobs?mode=learn2-laggard-grade           learn2: grades each list 120 sessions on against SPY, keeps the live record
+//                                                 (kv learn2-laggard-record) and judges once when due; write window only.
 //   /api/jobs?mode=learn1-ratings                 learn1: every scanned stock's winners and losers rating (the shipped model,
 //                                                  src/lib/learn/wl-model-results.ts) into kv learn1-ratings and the forward record
 //                                                  (estimates kind learn1-wl-day), once per stored session; write window only
@@ -592,6 +597,16 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const [{ getSql }, { runRatings }] = await Promise.all([import("@/lib/db"), import("@/lib/learn/ratings.server")]);
             return Response.json(await runRatings(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "learn2-laggard-grade" || modeArg === "learn2-laggards") {
+            // learn2 stage 2: the likely-laggard list (2026-12-20-learn2-laggard-forward): grade each list 120 sessions on
+            // against SPY and keep the live record, or write the month's list; inside the write window only
+            // (learn2-laggards.yml). Store only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, L] = await Promise.all([import("@/lib/db"), import("@/lib/learn/laggard.server")]);
+            const sql = await getSql();
+            return Response.json(modeArg === "learn2-laggards" ? await L.runLaggards(sql) : await L.runLaggardGrade(sql, { budgetMs: 30_000 }), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "bets-grade") {
             // The Kalshi and Polymarket grading job alone, up to 50 s, inside the write window only (bets-grade.yml calls it).
