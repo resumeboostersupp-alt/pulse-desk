@@ -225,6 +225,8 @@ export function InjuryNews() {
           <p>
             Being tested: {view?.registerId ?? "2026-12-08-nfl-injury-benefit-forward"}, from this week on. Each case is written down before kickoff and graded on the game: (a) does the teammate ranked first gain more than the depth chart's next man, and (b) is the estimate closer to what happens than "no change"?
             {tl ? ` So far: ${tl.written} written, ${tl.cases} graded case${tl.cases === 1 ? "" : "s"} (${tl.a.n} where the ranking and the depth chart differ, of ${tl.need} needed), ${tl.open} waiting for the game's figures.` : ""}
+            {/* tabs11: why most written rows are not graded cases. They are closed on purpose (the starter played, the absence was not new, the team did not play, or a quarterback), not voided. */}
+            {tl && (Object.keys(tl.notCases).length > 0 || tl.qb > 0) ? ` Closed on purpose as not a case of the test, so not counted either way: ${[...Object.entries(tl.notCases).sort((x, y) => y[1] - x[1]).map(([why, n]) => `${why} ${n}`), ...(tl.qb ? [`quarterbacks (left out by the rule) ${tl.qb}`] : [])].join(", ")}.` : ""}
           </p>
         </div>
       </Fold>
