@@ -202,11 +202,11 @@ function instantSeries(facts: XFact[] | undefined, anyForm = false): Map<string,
  * date from one filing (accession), they are the classes and are added up. Between filings for the same date the latest
  * filed wins, as instantSeries does. Rows without an accession keep instantSeries' rule (the first of the latest filing).
  */
-export function coverShareCounts(facts: XFact[] | undefined): Map<string, Cell> {
+export function coverShareCounts(facts: Array<XFact & { accn?: string }> | undefined): Map<string, Cell> {
   const byEnd = new Map<string, Map<string, { filed: string; form: string; vals: number[] }>>();
   for (const row of facts ?? []) {
     if (!row || row.start || !row.end || !okNum(row.val) || !(row.val > 0) || !row.form) continue;
-    const accn = String((row as { accn?: unknown }).accn ?? "") || `filed:${row.filed ?? ""}`;
+    const accn = String(row.accn ?? "") || `filed:${row.filed ?? ""}`;
     const m = byEnd.get(row.end) ?? byEnd.set(row.end, new Map()).get(row.end)!;
     const g = m.get(accn) ?? m.set(accn, { filed: row.filed ?? "", form: row.form, vals: [] }).get(accn)!;
     g.vals.push(row.val);
