@@ -36,7 +36,7 @@ test("never waits a whole half hour", () => {
 
 // bets7: the window-gated jobs that run less than hourly (rt2's clock restarts only the half-hourly and hourly ones, so
 // a late start of these lost the day) wait too, and bets7's backtest job from its first version.
-const DAILY = ["signals1-grade.yml", "value1-grade.yml", "media6-features.yml", "senate-ptr.yml", "proof-digest.yml", "bets7-history.yml"];
+const DAILY = ["learn1-ratings.yml", "signals1-grade.yml", "value1-grade.yml", "media6-features.yml", "senate-ptr.yml", "proof-digest.yml", "bets7-history.yml"];
 for (const [file, cap] of [["bets-grade.yml", 30 + 8], ["bets5-verdicts.yml", 30 + 4], ...DAILY.map((f) => [f, 30 + 2])]) {
   test(`${file} waits for the window and its time cap covers the wait`, () => {
     const yml = readFileSync(new URL(`../.github/workflows/${file}`, import.meta.url), "utf8");
@@ -52,7 +52,8 @@ test("bets7: no window-gated job that runs less than hourly still quits when it 
   const dir = new URL("../.github/workflows/", import.meta.url);
   for (const f of readdirSync(dir)) {
     const yml = readFileSync(new URL(f, dir), "utf8");
-    if (/% 30 \)\) -ge \d+ \]; then[\s\S]{0,240}?exit 0/.test(yml)) {
+    // A step that starts by quitting outside the window (a loop that stops when the window closes is fine).
+    if (/run: \|\n\s+if \[ \$\(\( \$\(date -u \+%M[^\n]*% 30 \)\) -ge \d+ \]; then[\s\S]{0,240}?exit 0/.test(yml)) {
       const crons = [...yml.matchAll(/cron: "([^"]+)"/g)].map((m) => m[1]);
       const halfHourly = crons.some((c) => /^\d+,\d+ \* \* \* \*$/.test(c));
       assert.ok(halfHourly, `${f} quits outside the window but is not restarted by the clock (crons ${crons.join(", ")})`);

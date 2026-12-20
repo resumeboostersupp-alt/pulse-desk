@@ -7,6 +7,8 @@ name: learn1 ratings
 # Not a collector step: the grade lane is untouched. Runs inside the database's write window (first ten minutes of a
 # half hour): 23:03 UTC after the nightly scan, and 13:03 UTC to catch a missed evening. Dispatched with survivor=true it
 # also steps the survivorship check (/api/jobs?mode=learn1-survivor; totals only kept, kv learn1-survivor).
+# bets7 (2026-12-20): a start GitHub makes late no longer does nothing: the rating step waits for minutes 0 to 5 of the
+# next half hour (scripts/wait-db-window.sh). It runs twice a day, so rt2's clock does not restart it.
 on:
   schedule:
     - cron: "3 23 * * 1-5"
@@ -28,13 +30,19 @@ concurrency:
 jobs:
   rate:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    # Up to 30 minutes' wait for the window, two calls, slack.
+    timeout-minutes: 36
     steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            scripts
       - name: Rate while the write window is open (one call)
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
-          if [ $(( $(date -u +%M | sed 's/^0//') % 30 )) -ge 8 ]; then echo "write window closed: nothing done"; { echo "## learn1 ratings"; echo "Started outside the write window; nothing asked."; } >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          waited=$(bash scripts/wait-db-window.sh 0 5)
+          echo "waited ${waited}s for the write window, now $(date -u +%H:%M:%S)"
           echo "## learn1 grade and ratings" >> "$GITHUB_STEP_SUMMARY"
           for mode in learn1-grade learn1-ratings; do
             code=$(curl -sS -o run.json -w "%{http_code}" --max-time 90 -A "github-actions-learn1-ratings" \
