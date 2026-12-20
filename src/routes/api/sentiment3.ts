@@ -40,7 +40,7 @@ export const Route = createFileRoute("/api/sentiment3")({
             return apiJson(request, "/api/sentiment3", { ok: true, part: "coverage", coverage }, { cache: { maxAgeS: 300, swrS: 900 }, asOf: coverage.at, source: "the site's own news store (news_items, kv)" });
           }
           const kind = (url.searchParams.get("kind") ?? "equity") as "equity" | "crypto" | "futures" | "fx";
-          const view = await s3.sentiment3For(sql, { symbol, kind });
+          const view = await s3.sentiment3For(sql, { symbol, kind, reader: "rules-v4" });
           if (!view) return apiError("/api/sentiment3", 404, "unknown_asset", "No such asset.");
           return apiJson(request, "/api/sentiment3", { ok: true, part: "asset", view }, { cache: { maxAgeS: 120, swrS: 600 }, asOf: view.at, source: "the site's own stores (news_items, kv, estimates)" });
         } catch {

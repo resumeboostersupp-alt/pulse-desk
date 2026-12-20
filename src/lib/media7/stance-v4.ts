@@ -15,6 +15,9 @@
 // Treasury notes get their own table (toward the note's PRICE: lower yields are positive); v3 read them with the
 // dollar's table.
 import { COIN_CUES, COMMODITY_CUES, FINANCE_CUES, FX_CUES, INDEX_CUES, makeStance, type CueTable, type StanceRead } from "../sentiment-core/stance.ts";
+import { classGate, type Gate } from "../sentiment-core/evaluate.ts";
+import type { Measured } from "../sentiment-core/measured.ts";
+import type { AssetClass } from "../sentiment-core/relevance.ts";
 
 export const STANCE_V4 = "rules-v4";
 export const V4_TEST_ID = "2026-12-20-media7-scorer-v4";
@@ -105,4 +108,24 @@ export function prepareV4(title: string): string {
 /** The stance of a headline for an asset of this class, by rule reader v4. */
 export function stanceOfV4(cls: keyof typeof CUES_V4, title: string, snippet?: string | null): StanceRead {
   return READERS_V4[cls](prepareV4(title), snippet == null ? snippet : prepareV4(snippet));
+}
+
+/**
+ * What v4 scored on 2026-12-20-media7-scorer-v4's TEST set (data/fixtures/media7-pairs.json: headlines labelled by hand
+ * before either reader ran on them; research/media7-data/scorer-v4-1.json). stance-v4.test.ts recomputes every figure
+ * from the file and fails if one moves. The page shows a class's lean only when it clears the same bar as v3's
+ * (sentiment-core/evaluate.ts: 70% on 30 or more pairs): stocks do (they did not under v3: 67% on 30); coins do not.
+ */
+export const STANCE_V4_MEASURED: Record<AssetClass, Measured> = {
+  equity: { pairs: 193, accuracy: 0.736, wrongWay: 1, leanCalls: 33, leanRight: 24, from: "fresh" },
+  crypto: { pairs: 63, accuracy: 0.603, wrongWay: 2, leanCalls: 16, leanRight: 10, from: "fresh" },
+  commodity: { pairs: 11, accuracy: 0.727, wrongWay: 1, leanCalls: 7, leanRight: 6, from: "fresh" },
+  index: { pairs: 9, accuracy: 0, wrongWay: 0, leanCalls: 9, leanRight: 0, from: "fresh" },
+  fx: { pairs: 11, accuracy: 0.818, wrongWay: 1, leanCalls: 1, leanRight: 0, from: "fresh" },
+  rates: { pairs: 2, accuracy: 1, wrongWay: 0, leanCalls: 0, leanRight: 0, from: "fresh" },
+};
+
+/** Whether a class's media lean is shown as a lean under v4, and the sentence that says why. */
+export function stanceGateV4(cls: AssetClass): Gate {
+  return classGate(STANCE_V4_MEASURED[cls]);
 }

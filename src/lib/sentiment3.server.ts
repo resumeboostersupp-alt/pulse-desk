@@ -49,7 +49,7 @@ async function sourceNames(): Promise<ReadonlyMap<string, string>> {
 
 const SYMBOL = /^[A-Z0-9^][A-Z0-9.=^-]{0,14}$/;
 
-export type S3Ask = { symbol: string; kind: S3Kind; name?: string | null };
+export type S3Ask = { symbol: string; kind: S3Kind; name?: string | null; reader?: import("./sentiment3.ts").S3Reader };
 
 /** The view, with media6's stored features for the asset attached (store only; null when none are stored yet). */
 export async function sentiment3For(sql: Sql, ask: S3Ask, now = Date.now()): Promise<S3View | null> {
@@ -91,7 +91,7 @@ async function sentiment3View(sql: Sql, ask: S3Ask, now = Date.now()): Promise<S
       const listed = await safe(import("./news-pipeline.server.ts").then((m) => m.listingIndex()), null);
       name = listed?.index.info.get(symbol)?.name ?? listed?.index.info.get(sym)?.name ?? (store.si.get(symbol)?.name as string | undefined) ?? name ?? symbol;
     }
-    return buildView(await assembleEquity(symbol, name, store, names, readers, now, mix));
+    return buildView({ ...(await assembleEquity(symbol, name, store, names, readers, now, mix)), reader: ask.reader });
   } else if (kind === "crypto") {
     const coin = symbol.replace(/^X:/, "").replace(/[-/]?(USD|USDT|USDC)$/, "");
     const [rows, funding, etf, okx, tff] = await Promise.all([
@@ -151,7 +151,7 @@ async function sentiment3View(sql: Sql, ask: S3Ask, now = Date.now()): Promise<S
     notRead.push("Analyst and bank research notes, and central bankers' words as a stance: not read. Agency figures (EIA, USDA) are on this page's other cards as figures, not as opinion.");
     lookedFor = entity ? `Stored headlines of the last ${WINDOW_DAYS} days whose title names ${entity.short}${entity.cls === "commodity" ? ", plus the supply-shock headlines stored for it" : ""}. The news store is built for companies and coins, so coverage of ${entity.short} is whatever those feeds happened to carry.` : `The site has no list of names for ${symbol}, so no stored headline can be matched to it.`;
   }
-  return buildView({ symbol, kind, name, raw, experts, crowd, notRead, readers, lookedFor, now, mix });
+  return buildView({ symbol, kind, name, raw, experts, crowd, notRead, readers, lookedFor, now, mix, reader: ask.reader });
 }
 
 /** Who speaks in the whole store over the window, counted per feed (one grouped count; a feed's voice is its outlet's). */
