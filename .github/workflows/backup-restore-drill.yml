@@ -1,0 +1,89 @@
+name: Backup restore drill
+
+# cicd3 drill (d) (CI/CD audit 2 item 18, 2026-12-20): the weekly backup (backup.yml) had never been restored. Once a
+# month this job downloads the newest successful backup's encrypted file, decrypts it with BACKUP_PASSPHRASE, builds an
+# EMPTY database from migrations/ in a throwaway Postgres container that exists only inside this run, loads every
+# exported table into it and compares the row counts with the export's own list (scripts/backup-restore-drill.mjs,
+# rules in scripts/backup-drill-lib.mjs). It never touches the live database: the job has no DATABASE_URL, and the
+# script refuses any host but the runner's own. It fails (one issue, assigned to the owner, through the upkeep and the
+# Health alert) when a table does not restore whole, a column the export carries no longer exists, or the newest
+# backup is over 9 days old. No database window is needed: the site is not called. Prints counts only.
+on:
+  schedule:
+    - cron: "41 7 3 * *"
+  workflow_dispatch:
+
+concurrency:
+  group: backup-restore-drill
+  cancel-in-progress: false
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  drill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      # The throwaway target: a fresh Postgres on the runner, gone when the job ends. Trust auth on the runner's own
+      # loopback only; no password exists to leak.
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Is the owner's passphrase set?
+        id: gate
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::error::BACKUP_PASSPHRASE is not set, so no backup can be restored (and the weekly backup reads nothing)."
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      # jobs1: npm 11 before npm ci (ci.yml).
+      - run: npm install -g npm@11.9.0 --no-audit --no-fund
+      - run: npm ci
+      - name: Download the newest successful backup
+        id: get
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          run=$(gh run list -R "$REPO" -w backup.yml -b main --status success -L 1 --json databaseId,createdAt -q '.[0]')
+          if [ -z "$run" ]; then echo "::error::no successful backup run on main"; exit 1; fi
+          id=$(jq -r .databaseId <<<"$run")
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+          echo "at=$(jq -r .createdAt <<<"$run")" >> "$GITHUB_OUTPUT"
+          gh run download "$id" -R "$REPO" -n "backup-$id" -D drill
+          ls -l drill
+      - name: Decrypt and unpack
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in drill/backup.tar.enc -out drill/backup.tar -pass env:BACKUP_PASSPHRASE
+          mkdir -p drill/out
+          tar -xf drill/backup.tar -C drill/out
+          rm -f drill/backup.tar drill/backup.tar.enc
+          ls drill/out
+      - name: Restore into the throwaway database and compare
+        env:
+          DRILL_DATABASE_URL: postgres://postgres@localhost:5432/postgres
+          AT: ${{ steps.get.outputs.at }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ steps.get.outputs.id }}
+        run: node scripts/backup-restore-drill.mjs drill/out "$AT" "$RUN"
