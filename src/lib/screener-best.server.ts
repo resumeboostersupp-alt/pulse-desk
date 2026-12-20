@@ -58,6 +58,8 @@ export type BestPage = {
   rows: Best[]; hard: Best[];
   rules: RuleLine[]; rulesAt: string | null; passingNames: Record<string, { name: string; line: string }>;
   card: BestCard | null; valueAsOf: string | null; laggardAsOf: string | null;
+  /** The combined best-buy formula's latest written session (2026-12-20-learn5-best-buy-formula): tested forward, not yet proven. */
+  formula: { day: string; top: string[]; pool: number } | null;
 };
 
 /** The page: the first 100 tradable names and the first 40 that are not, in the order. */
@@ -73,11 +75,14 @@ export async function bestPage(sql: Sql, now: number = Date.now()): Promise<Best
     return r ? asJson<T>(r.value) : null;
   };
   const rules = of<{ at: string; rules: RuleLine[] }>(BEST_RULES_KEY);
+  const [fx] = await sql<{ detail: unknown }>`select detail from estimates where kind = 'learn5-formula-day' and subject = 'stocks' order by slot desc limit 1`.catch(() => []);
+  const fd = fx ? asJson<{ day: string; top: Array<[string, ...unknown[]]>; pool: unknown[] }>(fx.detail) : null;
   return {
     last, total: ranked.length, tradable: ranked.filter((b) => b.tradable).length, byTier,
     rows: ranked.filter((b) => b.tradable).slice(0, 100), hard: ranked.filter((b) => !b.tradable).slice(0, 40),
     rules: rules?.rules ?? [], rulesAt: rules?.at ?? null, passingNames: Object.fromEntries(got.names),
     card: of<BestCard>(BEST_CARD_KEY), valueAsOf: got.valueAsOf, laggardAsOf: got.laggardAsOf,
+    formula: fd?.top?.length ? { day: fd.day, top: fd.top.map((r) => String(r[0])), pool: fd.pool?.length ?? 0 } : null,
   };
 }
 

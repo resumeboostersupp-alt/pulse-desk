@@ -98,3 +98,101 @@ export function chooseWeights(dates: readonly FormulaDate[], grid: readonly numb
 /** The placebo's names: the pool's lowest FNV-1a hashes of symbol|day (seed fixed). */
 export const placeboOf = <T extends PoolName>(pool: readonly T[], day: string, n: number = F.top): T[] => [...pool].sort((a, b) => fnv1a(`${a.sym}|${day}`, F.placeboSeed) - fnv1a(`${b.sym}|${day}`, F.placeboSeed) || (a.sym < b.sym ? -1 : 1)).slice(0, n);
 
+
+// ------------------------------------------------------------------ the forward record (2026-12-20-learn5-best-buy-formula)
+// The held-out backtest passed at 20 sessions (learn5-results.ts), so the formula's forward record runs: once a session
+// the live Best buys pool (tradable BUYs on the session's close) less the likely-laggard list, each with the stock
+// model's 20-session chance; scored with the weights the run chose; the top ten and the pool are written once and graded
+// 20 and 60 NYSE sessions later on stored closes against SPY after the same costs.
+export const FORMULA_KIND = "learn5-formula-day";
+export const FORMULA_KIND_AT: Record<number, string> = { 20: "learn5-formula-20", 60: "learn5-formula-60" };
+export const FORMULA_CARD_KEY = "learn5-formula-card";
+export const FORMULA_JUDGE_ON = "2027-09-30";
+export const FORMULA_JUDGE_AT = 60;
+export const FORMULA_MIN_SESSIONS = 40;
+
+/** Round trip: 1% under $5, else 0.5% (as the history test and the Screener's records). */
+export const formulaCost = (close: number): number => (close < 5 ? 0.01 : 0.005);
+
+export type LiveName = { sym: string; chance: number; strong: number; insiders: number; close: number };
+export type FormulaDetail = {
+  registerId: string; day: string; weights: { wS: number; wI: number }; vetoed: number;
+  /** [symbol, score, chance, strong, close] */
+  top: Array<[string, number, number, number, number]>;
+  /** [symbol, close]: the placebo's pool (the scored pool after the veto). */
+  pool: Array<[string, number]>;
+};
+
+/** One session's record, or null when the pool is under the registered minimum. */
+export function formulaRecordOf(day: string, pool: readonly LiveName[], weights: { wS: number; wI: number }, vetoed: number): FormulaDetail | null {
+  if (pool.length < F.minPool) return null;
+  const top = topOf(pool.map((x) => ({ ...x, ex: {} })), weights.wS, weights.wI);
+  return {
+    registerId: IDS.formula, day, weights, vetoed,
+    top: top.map((x) => [x.sym, Math.round(x.S * 1e6) / 1e6, x.chance, x.strong, x.close]),
+    pool: pool.map((x) => [x.sym, x.close]),
+  };
+}
+
+export type FormulaOutcome = {
+  registerId: string; day: string; horizon: number; horizonDay: string; spy: number;
+  top: { n: number; mean: number | null; meanBeforeCosts: number | null; hits: number };
+  placebo: { n: number; mean: number | null }; unlabelled: number; names: Array<[string, number]>;
+};
+
+/** One session at one horizon: each name's return minus SPY's over the same sessions minus its round trip. Placebo: as
+ *  many names as the top holds, the pool's lowest FNV-1a hashes of symbol|day (seed 20261220). */
+export function gradeFormula(d: FormulaDetail, horizon: number, horizonDay: string, closes: ReadonlyMap<string, [number | null, number | null]>, spyCloses: [number | null, number | null]): FormulaOutcome | null {
+  if (!(Number(spyCloses[0]) > 0) || !(Number(spyCloses[1]) > 0)) return null;
+  const spy = Number(spyCloses[1]) / Number(spyCloses[0]) - 1;
+  const ex = (s: string, c0: number): [number, number] | null => {
+    const c = closes.get(s);
+    if (!c || !(Number(c[0]) > 0) || !(Number(c[1]) > 0)) return null;
+    const before = Number(c[1]) / Number(c[0]) - 1 - spy;
+    return [before - formulaCost(c0), before];
+  };
+  const after: number[] = [], before: number[] = [], names: Array<[string, number]> = [];
+  let unlabelled = 0;
+  for (const [s, , , , c0] of d.top) {
+    const x = ex(s, c0);
+    if (!x) { unlabelled++; continue; }
+    after.push(x[0]); before.push(x[1]); names.push([s, Math.round(x[0] * 1e6) / 1e6]);
+  }
+  const pick = placeboOf(d.pool.map(([sym, close]) => ({ sym, close, chance: 0, strong: 0, insiders: 0, ex: {} })), d.day, d.top.length);
+  const plac = pick.map((x) => ex(x.sym, x.close)?.[0]).filter((v): v is number => v != null);
+  return {
+    registerId: IDS.formula, day: d.day, horizon, horizonDay, spy,
+    top: { n: after.length, mean: mean(after), meanBeforeCosts: mean(before), hits: after.filter((v) => v > 0).length },
+    placebo: { n: plac.length, mean: mean(plac) }, unlabelled, names,
+  };
+}
+
+export type FormulaCell = { sessions: number; names: number; hitRate: number | null; mean: number | null; t: number | null; placebo: number | null; placeboT: number | null };
+export type FormulaCard = {
+  registerId: string; written: number; firstDay: string | null; cells: Record<string, FormulaCell>;
+  verdict: { verdict: "passed" | "did not pass" | "too few to tell" | "void"; judgedOn: string; why: string } | null;
+};
+
+/** One horizon over its graded sessions: the mean of per-session means, Newey-West t with lag horizon - 1. */
+export function formulaCellOf(outs: readonly FormulaOutcome[], horizon: number, nwT: (xs: readonly number[], lag: number) => number | null): FormulaCell {
+  const live = outs.filter((o) => o.top.n > 0 && o.top.mean != null);
+  const xs = live.map((o) => o.top.mean as number);
+  const p = outs.filter((o) => o.placebo.n > 0 && o.placebo.mean != null).map((o) => o.placebo.mean as number);
+  const names = live.reduce((s, o) => s + o.top.n, 0);
+  return { sessions: xs.length, names, hitRate: names ? live.reduce((s, o) => s + o.top.hits, 0) / names : null, mean: mean(xs), t: nwT(xs, horizon - 1), placebo: mean(p), placeboT: nwT(p, horizon - 1) };
+}
+
+export const formulaIsDue = (today: string, graded20: number): boolean => today >= FORMULA_JUDGE_ON || graded20 >= FORMULA_JUDGE_AT;
+
+/** Judged once, as registered: void on a placebo |t| of 3 at either horizon; under 40 graded 20-session sessions too few;
+ *  passes when the 20-session mean is above 0 with t of 2 or more and its one-sided p survives Holm at 0.05 across the
+ *  two horizons, and the 60-session mean is above 0. */
+export function judgeFormula(cells: Record<string, FormulaCell>, today: string): NonNullable<FormulaCard["verdict"]> {
+  const c20 = cells["20"], c60 = cells["60"];
+  if ([c20, c60].some((c) => c && c.placeboT != null && Math.abs(c.placeboT) >= F.placeboVoidT)) return { verdict: "void", judgedOn: today, why: "the random placebo's t reached 3" };
+  if (!c20 || c20.sessions < FORMULA_MIN_SESSIONS) return { verdict: "too few to tell", judgedOn: today, why: `${c20?.sessions ?? 0} graded sessions at 20 (40 needed)` };
+  const p = [c20, c60].map((c) => (c?.t == null || !Number.isFinite(c.t) ? 1 : C.pUpperNormal(c.t)));
+  const keep = holm(p);
+  const ok = c20.mean != null && c20.mean > 0 && (c20.t ?? -Infinity) >= 2 && keep[0] && c60 != null && c60.mean != null && c60.mean > 0;
+  return { verdict: ok ? "passed" : "did not pass", judgedOn: today, why: `20 sessions mean ${c20.mean}, t ${c20.t}; 60 sessions mean ${c60?.mean ?? null}` };
+}

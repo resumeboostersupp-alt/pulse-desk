@@ -101,8 +101,25 @@ test("the words: not yet run until a real results file is in; a failed formula k
     formula: { verdict: "did not pass", forwardStarts: false, selection: { dates: 50 }, report: { dates: 45, from: "2025-08-01", to: "2026-09-01" }, weights: { wS: 0, wI: 0.5 }, horizons: [{ h: 20, mean: -0.002, t: -0.4, placebo: { mean: 0.001 }, void: false }] },
   };
   const lines = learn5Lines(r);
-  assert.deepEqual(lines.map((l) => l.verdict), ["did not pass", "champion kept", "did not pass; the chance stays as it is", "did not pass"]);
+  assert.deepEqual(lines.map((l) => l.verdict), ["did not pass", "champion kept", "did not pass; the chance stays as it is", "did not pass; Best buys stays ranked by evidence alone"]);
   assert.match(lines[3].said, /-0\.20% against SPY after costs/);
   assert.match(bestBuysFormulaNote(r), /did not pass its held-out test \(did not pass\), so this list stays ranked by evidence alone/);
   assert.match(bestBuysFormulaNote({ ...r, formula: { ...r.formula, forwardStarts: true } }), /tested forward, not yet proven/);
+  const part = { ...r, formula: { ...r.formula, verdict: "passed in part", forwardStarts: true, horizons: [{ h: 20, passes: true, mean: 0.04, t: 2.4, placebo: { mean: 0.01 } }, { h: 60, passes: false, mean: 0.03, t: 1.1, placebo: { mean: 0 } }] } };
+  assert.equal(learn5Lines(part)[3].verdict, "passed on the held-out years at 20 sessions, not at 60 (today's listings only); tested forward, not yet proven");
+  // the shipped file reads the same way
+  if (learn5Results?.formula?.forwardStarts) assert.match(learn5Lines(learn5Results)[3].verdict, /tested forward, not yet proven/);
+});
+
+test("the robustness line is described only and reads its own file", async () => {
+  const { robustLine } = await import("./learn5-words.ts");
+  const { learn5Robust } = await import("./learn5-robust-results.ts");
+  assert.equal(robustLine(null), null);
+  assert.equal(robustLine({ smoke: true }), null);
+  if (learn5Robust) {
+    const l = robustLine(learn5Robust)!;
+    assert.equal(l.verdict, "described only, changes no verdict");
+    assert.match(l.said, new RegExp(`${learn5Robust.labels20.above100} of`));
+    assert.equal(learn5Robust.reproduces, true, "the check recomputed the same formula the run judged");
+  }
 });
