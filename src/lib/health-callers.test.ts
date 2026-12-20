@@ -51,7 +51,7 @@ test("health calls are counted in memory and added to the table every ten minute
   assert.deepEqual(got.map((r) => [r.caller, r.kind, r.n]), [["command line", "plain", 3], ["other browser", "chip", 1]]);
 });
 
-test("the header chips share one read of ?chip=1 a few seconds wide", async () => {
+test("the header chips share one read of ?chip=1 a minute wide, across a move to another tab", async () => {
   const { readHealthChip, CHIP_URL } = await import("./health-chip-client.ts");
   const asked: string[] = [];
   const get = (async (url: string) => (asked.push(url), new Response(JSON.stringify({ ok: true, checks: [] }), { status: 200 }))) as unknown as typeof fetch;
@@ -59,6 +59,6 @@ test("the header chips share one read of ?chip=1 a few seconds wide", async () =
   const b = await readHealthChip(1_002_000, get);
   assert.deepEqual(asked, [CHIP_URL]);
   assert.equal(a, b);
-  await readHealthChip(1_010_000, get);
+  await readHealthChip(1_061_000, get);
   assert.equal(asked.length, 2);
 });

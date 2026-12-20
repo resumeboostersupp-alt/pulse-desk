@@ -1,8 +1,9 @@
 // The header's one health read (pipeline3): the health pill and the feed chip both read /api/health?chip=1 (the
-// plain answer plus the feeds block, shared across the site for a minute), and one page asks it once for both: two
-// callers within a few seconds share one request. The full answer (?detail=1) is read by Data status only.
+// plain answer plus the feeds block, shared per server for a minute), and the browser asks it once a minute at most
+// for both: the two chips, and the same chips mounted again after moving to another tab, share one request. The full
+// answer (?detail=1) is read by Data status only.
 export const CHIP_URL = "/api/health?chip=1";
-const SHARE_MS = 5_000;
+export const SHARE_MS = 60_000;
 
 export type ChipRead = { status: number | null; body: unknown };
 let last: { at: number; p: Promise<ChipRead> } | null = null;
