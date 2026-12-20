@@ -390,6 +390,12 @@ async function krakenBars(id: string): Promise<{ price: number; change: number; 
   return { price: last.c, change: prev ? last.c / prev - 1 : 0, asOf: last.t, bars: cleaned.bars, badPrints: cleaned.dropped.length };
 }
 
+/** tabs9: a Kraken coin's daily closes (the same read as its page's chart), for the coins' Signal step. [] when Kraken has none. */
+export async function krakenDailyCloses(id: string): Promise<Array<{ day: string; close: number }>> {
+  const got = await krakenBars(id);
+  return (got?.bars ?? []).map((b) => ({ day: new Date(b.t).toISOString().slice(0, 10), close: b.c }));
+}
+
 /** Kraken's ticker for the board's Kraken coins, in one request: last trade and the change since today's open (00:00 UTC). */
 async function krakenDay(items: BoardItem[]): Promise<Map<string, { price: number; change: number }>> {
   const out = new Map<string, { price: number; change: number }>();

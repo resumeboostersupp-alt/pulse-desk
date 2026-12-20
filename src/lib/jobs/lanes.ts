@@ -205,6 +205,7 @@ export const STEP_PLAN: Readonly<Record<string, { lane: Lane; hosts: readonly st
   "grade coin flow": { lane: "feeds", hosts: ["api.exchange.coinbase.com"] },
   "coin drivers day": { lane: "feeds", hosts: ["api.alternative.me", "api.exchange.coinbase.com", "api.llama.fi", "query1.finance.yahoo.com", "stablecoins.llama.fi", "www.deribit.com"] },
   "grade coin drivers": { lane: "feeds", hosts: ["api.exchange.coinbase.com"] },
+  "signals coins": { lane: "feeds", hosts: ["api.exchange.coinbase.com", "api.kraken.com", "api.crypto.com", "api.gateio.ws", "api.kucoin.com", "www.bitstamp.net", "www.okx.com"] },
   "factor tilts": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] },
   "store stats": { lane: "grade", hosts: [] },
   "db upkeep": { lane: "house", hosts: [] },

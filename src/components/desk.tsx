@@ -3865,6 +3865,15 @@ function PriceBook({
             ))}
           </div>
           {showSignal && <BuysOnlyToggle on={onlyBuys} onChange={setOnlyBuys} />}
+          {kind === "crypto" && (() => {
+            // tabs9: how many coins the Signal column reads, and the commonest reason the others are not read.
+            const coins = allQuotes.filter((quote) => quote.kind === "crypto");
+            const read = coins.filter((quote) => signalCells.cells.has(signalKeyOf(quote))).length;
+            const why = coins.map((quote) => (signalCells.cells.has(signalKeyOf(quote)) ? null : signalCells.notRead.get(quote.id))).filter((x): x is string => !!x);
+            const short = why.filter((x) => x.startsWith("Only ")).length;
+            if (!coins.length || !signalCells.day) return null;
+            return <span className="text-xs text-muted" data-coin-signal-count="">Signal read for {read} of {coins.length} coins{why.length ? `; ${why.length} not read${short ? ` (${short} have fewer than 210 daily closes, the rule's minimum)` : ""}, the reason on each row` : ""}.</span>;
+          })()}
           {showTrend && (
             <div className="seg">
               <button type="button" onClick={() => setBySector((on) => !on)} aria-pressed={bySector} className="seg-item">By sector</button>
@@ -3979,7 +3988,7 @@ function PriceBook({
                         )}
                       </td>
                       <td className={`px-4 py-2 text-right font-mono ${quote.price > 0 && pct(quote.change) !== "0.00%" ? (quote.change > 0 ? "text-up" : "text-down") : "text-muted"}`}>{quote.price > 0 ? changeText(quote.id, quote.price, quote.change, pct) : "–"}</td>
-                      {showSignal && <td className="hidden px-3 py-1.5 sm:table-cell"><SignalCellView cell={signalCells.cells.get(signalKeyOf(quote))} /></td>}
+                      {showSignal && <td className="hidden px-3 py-1.5 sm:table-cell"><SignalCellView cell={signalCells.cells.get(signalKeyOf(quote))} notRead={signalCells.notRead.get(quote.id)} /></td>}
                       {showTrend && <td className={`hidden px-4 py-2 text-right font-mono md:table-cell ${toneOfText(signedPct(t?.ret5))}`}>{signedPct(t?.ret5)}</td>}
                       {showTrend && <td className={`hidden px-4 py-2 text-right font-mono md:table-cell ${toneOfText(signedPct(t?.ret20))}`}>{signedPct(t?.ret20)}{t?.from === "yahoo" ? <span className="ml-0.5 text-muted" title="From Yahoo Finance's daily closes: the scan does not cover this row">·</span> : null}</td>}
                       {showTrend && <td className="hidden whitespace-nowrap px-3 py-2 text-right font-mono text-xs text-muted xl:table-cell">{(() => { const d = nextEarnings(quote.symbol); return d ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : looksLikeFund(quote.symbol, quote.name) ? <span title="A fund reports no earnings">fund</span> : "–"; })()}</td>}

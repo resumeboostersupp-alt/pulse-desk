@@ -39,12 +39,14 @@ export const codeOf = (reading: Reading, v: number | null | undefined): VerdictC
   (v != null ? v : reading === "buy" ? 1 : reading === "sell" ? -1 : reading === "watch" ? -3 : -6) as VerdictCode;
 
 /** Symbol -> reading for the list columns: stocks from the view's map, coins and futures from their stored copy. */
-export function useSignalCells(): { cells: ReadonlyMap<string, SignalCell>; day: string | null; note: string | null } {
+export function useSignalCells(): { cells: ReadonlyMap<string, SignalCell>; day: string | null; note: string | null; notRead: ReadonlyMap<string, string> } {
   const got = useSignalsToday();
   return useMemo(() => {
     const cells = new Map<string, SignalCell>();
     const v = got?.view;
-    if (!v) return { cells, day: null, note: got?.unavailable ?? (got ? "No stored readings yet: the site writes them after each trading day's close is stored." : null) };
+    // tabs9: a coin the rule could not read carries why (too few daily closes, its exchange did not answer, ...).
+    const notRead = new Map(Object.entries(v?.assets?.notRead ?? {}));
+    if (!v) return { cells, day: null, note: got?.unavailable ?? (got ? "No stored readings yet: the site writes them after each trading day's close is stored." : null), notRead };
     const why = new Map(v.top.map((x) => [x.s, x.why]));
     const reason = new Map(v.top.map((x) => [x.s, x.reason]));
     for (const [s, [r, rank, code]] of Object.entries(v.all)) {
@@ -56,12 +58,13 @@ export function useSignalCells(): { cells: ReadonlyMap<string, SignalCell>; day:
       cells.set(a.s, { reading: a.r, rank: verdictRank(c, a.r, a.score) ?? 0, why: a.why, day: a.day, code: c, reason: a.reason || REASON_WORDS[c] || "" });
     }
     // tabs8: micro and mini futures carry their full-size contract's reading (same settlement price), labelled.
-    return { cells: withSameContracts(cells), day: v.day, note: null };
+    return { cells: withSameContracts(cells), day: v.day, note: null, notRead };
   }, [got]);
 }
 
 /** A list cell: BUY or NOT A BUY (with the strength or the short reason), or a dash when the rule was not read. */
-export function SignalCellView({ cell }: { cell: SignalCell | undefined }) {
+export function SignalCellView({ cell, notRead }: { cell: SignalCell | undefined; notRead?: string | null }) {
+  if (!cell && notRead) return <span className="text-xs text-muted" title={notRead} data-not-read="">not read<span className="sr-only">: {notRead}</span></span>;
   if (!cell) return <span className="text-xs text-muted" title="Not read: too few stored daily closes, or not in the stored readings.">–</span>;
   const buy = isBuyCode(cell.code);
   return (

@@ -25,8 +25,30 @@ const TOP = 60;
 type Market = { s: string; n: string };
 type Opts = { now?: Date; markets?: readonly Market[]; force?: boolean; /** Tests: SPY's long read (default: the scan's own source). */ readBench?: BenchReader };
 
-/** Coins and futures, as the breakout collector stores them. */
-export type AssetsStore = { day: string; at: string; rows: SignalLite[] };
+/** Coins and futures, as the breakout collector stores them; notRead (tabs9): coin id -> why the rule could not read it. */
+export type AssetsStore = { day: string; at: string; rows: SignalLite[]; notRead?: Record<string, string> };
+
+/** tabs9: the board's other coins, read by the "signals coins" step (coins.server.ts) from their own exchange's daily closes. */
+export const COINS_KEY = "signals1-coins";
+export type CoinsStore = {
+  /** The last finished UTC day the readings are for. */
+  day: string;
+  at: string;
+  rows: SignalLite[];
+  /** Coin id -> why the rule could not read it, in words. */
+  notRead: Record<string, string>;
+  /** Coin id -> the UTC day it was last read for (a coin is read once per day). */
+  readFor: Record<string, string>;
+};
+
+/** The coins' readings merged after the stored coins and futures (a coin the breakout collector read keeps that reading). */
+export function mergeCoins(assets: AssetsStore | null, coins: CoinsStore | null): AssetsStore | null {
+  if (!coins) return assets;
+  const have = new Set((assets?.rows ?? []).map((r) => r.s));
+  const rows = [...(assets?.rows ?? []), ...coins.rows.filter((r) => !have.has(r.s))];
+  const notRead = Object.fromEntries(Object.entries(coins.notRead ?? {}).filter(([id]) => !have.has(id)));
+  return { day: assets?.day ?? coins.day, at: assets?.at ?? coins.at, rows, notRead };
+}
 
 export type TodayView = {
   /** VIEW_V when written; absent in views stored before it (read as 1). */
@@ -225,6 +247,8 @@ export async function readSignalsToday(sql: Sql): Promise<TodayView | null> {
   if (!row) return null;
   const view = asJson<TodayView>(row.value);
   // Coins and futures move on their own clock: the newest stored copy is read, not the one kept with the stocks.
-  const [a] = await sql<{ value: unknown }>`select value from kv where key = ${ASSETS_KEY}`;
-  return { ...view, assets: a ? asJson<AssetsStore>(a.value) : view.assets };
+  const kept = await sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${[ASSETS_KEY, COINS_KEY]}::text[])`;
+  const a = kept.find((r) => r.key === ASSETS_KEY);
+  const c = kept.find((r) => r.key === COINS_KEY);
+  return { ...view, assets: mergeCoins(a ? asJson<AssetsStore>(a.value) : view.assets, c ? asJson<CoinsStore>(c.value) : null) };
 }
