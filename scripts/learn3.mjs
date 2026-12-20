@@ -90,7 +90,7 @@ function assemble(repair = null, storesIn = null) {
     keptByS3bCutByLearn2: 0, cutByS3bKeptByLearn2: 0,
     abvx: null,
     keptDays: 0,
-    repair: { mode: repair, series: 0, repairs: 0, kinds: {}, examples: [], agreeYahooBefore: 0, agreeYahooAfter: 0, withYahoo: 0, left: 0, leftExamples: [], stepWithYahoo: 0, stepAgreeBefore: 0, stepAgreeAfter: 0, flipped: [], aapl: [] },
+    repair: { mode: repair, series: 0, repairs: 0, kinds: {}, examples: [], agreeYahooBefore: 0, agreeYahooAfter: 0, withYahoo: 0, left: 0, leftExamples: [], stepWithYahoo: 0, stepAgreeBefore: 0, stepAgreeAfter: 0, retDays: 0, retAgreeBefore: 0, retAgreeAfter: 0, flipped: [], aapl: [] },
   };
   // Every US symbol: its chosen series (u), the second source (o) and both sources' stored splits.
   const sym = new Map();
@@ -148,7 +148,14 @@ function assemble(repair = null, storesIn = null) {
             if (Math.abs(Math.log(after[i] / after[i - 1] / (p1 / p0))) < Math.log(1.25)) R0.stepAgreeAfter++;
             if (Math.abs(Math.log(before[i] / before[i - 1] / (p1 / p0))) < Math.log(1.25)) R0.stepAgreeBefore++;
           }
-          if (ab && !aa && R0.flipped.length < 20) R0.flipped.push({ s: x.s, repairs: log.map((r) => `${r.day} ${r.factor} ${r.kind}`), yahooLast: y.d[y.d.length - 1], msLast: d[d.length - 1] });
+          // every overlap day's daily return, ours beside Yahoo's (within 1 point), before and after: the returns are what a
+          // study reads; a level that differs by one constant factor (another share basis) changes no return
+          const retAgree = (c) => { let n = 0, k = 0; for (let i = 1; i < d.length; i++) { const p0 = ym.get(d[i - 1]), p1 = ym.get(d[i]); if (!(p0 > 0 && p1 > 0 && c[i - 1] > 0)) continue; n++; if (Math.abs(c[i] / c[i - 1] - p1 / p0) <= 0.01) k++; } return { n, k }; };
+          const rb = retAgree(before), ra = retAgree(after);
+          R0.retDays += ra.n; R0.retAgreeBefore += rb.k; R0.retAgreeAfter += ra.k;
+          const ratios = d.map((q, i) => (ym.get(q) > 0 ? after[i] / ym.get(q) : null)).filter((q) => q != null).sort((p, q) => p - q);
+          const qn = (f) => ratios[Math.min(ratios.length - 1, Math.floor(f * ratios.length))];
+          if (ab && !aa && R0.flipped.length < 20) R0.flipped.push({ s: x.s, repairs: log.map((r) => `${r.day} ${r.factor} ${r.kind}`), yahooLast: y.d[y.d.length - 1], levelRatio: { p10: r6(qn(0.1)), p50: r6(qn(0.5)), p90: r6(qn(0.9)) }, retAgreeBefore: rb, retAgreeAfter: ra });
         }
       }
       if (X.norm(x.s) === "AAPL") {
