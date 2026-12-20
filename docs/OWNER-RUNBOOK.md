@@ -42,6 +42,9 @@ when GitHub emails you about an **issue** or a **failed run**.
 | Backup (encrypted) | Sundays 06:03 | An encrypted copy of the database |
 | Backup restore drill | the 3rd of each month, 07:41 | Restores the newest backup into a throwaway database on GitHub's machine (never the live one) and checks every row came back |
 | CI | every push; nightly 04:17 (time-bomb guard only) | Typecheck, build, tests in four parallel parts, safety checks; the nightly run re-runs the tests 120 days ahead |
+| Flaky-test ledger | 03:53 daily | Lists tests that failed and then passed on the same commit over the last 200 CI runs; opens one `flaky-test` issue when a test does that 3 or more times in 7 days |
+| Branch clean-up | Mondays 06:41 | Deletes `builder/*` branches whose work is already in main and that had no commit for 7 days (never `builder/integrator`, never one with an open pull request); the run summary lists each with its tip, so any can be pushed back |
+| Dependabot | Mondays 07:00 | Opens at most one pull request per group: build tools, the site's other packages, development tools, GitHub Actions. Each is judged by CI; an integrator merges the safe ones |
 
 Jobs touch the database only in its **write window** (the first ten minutes of each half hour), so a job started at
 another time waits or says "outside the write window". That is normal.
@@ -67,7 +70,7 @@ problem, never one per run.
 | `bets:` | Kalshi or Polymarket lists, grading or the outside record are behind | Often an exchange refusing for a while; it resumes by itself |
 | `daily:` / `sources:` | A data source refused the site or a figure looks wrong | A refusal pauses that source by itself and it is asked again on its schedule |
 | `database` | Size or health of the database | See "Storage" below |
-| `live-check` | A page of the live site failed to load | Roll back if it is a main page |
+| `live-check` | A page of the live site failed to load | Roll back if it is a main page. A page that was only slow to wake up after a deploy (still loading at 15 s, loaded on its one retry) is listed in the report as "slow on first load (cold start)" with both times and does not fail the check; the same page there run after run is slow, not cold |
 | `slo:` | A service level (Data status, Service levels) spent its 30-day error budget or is burning it fast | `slo:load` slow pages, `slo:errors` failing pages (the live check's runs say which), `slo:fresh` stale tabs (Data status says which) |
 
 The **deploy guard** keeps an issue of its own (label `deploy-guard`). After a deploy of main, when pages the build
@@ -76,6 +79,10 @@ more), and are still broken when loaded again two minutes later, it rolls produc
 and says so in the issue. Vercel then holds new deploys off the live site until one is promoted; the guard promotes the
 next deploy of main by itself and judges it the same way. Without the three Vercel secrets below it rolls nothing
 back: the issue says what broke, and step 1 above is yours to do.
+
+The **flaky-test** issue (label `flaky-test`) names tests that failed and then passed on the same commit 3 or more
+times in a week. Nothing is broken on the site, but such a test can turn any CI run red (each red run e-mails you);
+hand it to a builder to fix. Close the issue when fixed.
 
 The **alerts-waiting** issue (label `alerts-waiting`) is not a problem: it gets a comment when family alerts were sent
 at once. Close it after reading; the next release opens a new one.
