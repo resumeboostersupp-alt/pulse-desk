@@ -228,3 +228,14 @@ test("the forward record (2026-12-20-screener2-wide-indicator-forward): once per
   assert.equal(row.detail.rows[0][0], "MIDL");
   assert.equal(row.detail.rows[0][5], "liquid", "about $46 x 50,000 shares a day");
 });
+
+test("the census reads every store once and fails part by part, never as a whole", async () => {
+  const sql = await migratedDb();
+  const { storeCensus } = await import("./screener-every.server.ts");
+  await sql`insert into universe_names (symbol, ms_symbol, name, mic, venue, yahoo, price, prev_close, price_day, price_source, read_at) values
+    ('OTCA', 'OTCA', 'Otc A', 'PINX', 'otc', 'OTCA', 1, 1, '2026-12-17', 'yahoo-wide', '2026-12-18T22:00:00Z')`;
+  const c = await storeCensus(sql, Date.parse("2026-12-19T15:00:00Z"));
+  assert.equal(c.last, "2026-12-18");
+  for (const k of ["scan", "closesDaily", "marketstackEod", "marketstackHistory", "universe", "universeBars", "behind", "byDay"]) assert.ok(c[k] != null && !(c[k] as { error?: string }).error, `${k}: ${JSON.stringify(c[k])}`);
+  assert.deepEqual((c.behind as Array<Record<string, unknown>>)[0], { venue: "otc", asked_after_close_older_bar: 1, within_3h: 1, previous_session: 1 });
+});

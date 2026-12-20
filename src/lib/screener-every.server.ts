@@ -508,6 +508,20 @@ export async function storeCensus(sql: Sql, now: number = Date.now()): Promise<R
   await part("marketstackEod", async () => (await sql.query(`select ${ages("d")} from (select symbol, max(day) as d from marketstack_eod where day > '${last}'::date - 400 group by symbol) x`, []))[0]);
   await part("marketstackHistory", async () => (await sql.query(`select count(*)::int as n, count(*) filter (where last_day >= '${last}'::date)::int as today from marketstack_bars`, []))[0]);
   await part("universe", async () => await sql.query(`select venue, coalesce(price_source, 'none') as source, ${ages("price_day")} from universe_names where venue in ('listed', 'otc') and price is not null group by 1, 2 order by 1, 2`, []));
+  // Why a US listing Yahoo reads daily is a session behind: asked after the last close, Yahoo's newest bar was older
+  // (a name with no trade that day, or a bar not yet posted when it was asked), by venue and by hours after the close.
+  await part("behind", async () => {
+    const { sessionCloseMs } = await import("./nyse-calendar.ts");
+    const close = new Date(sessionCloseMs(last) ?? Date.parse(`${last}T21:00:00Z`)).toISOString();
+    return await sql.query(
+      `select venue, count(*) filter (where price_day < '${last}'::date and read_at > '${close}'::timestamptz)::int as asked_after_close_older_bar,
+         count(*) filter (where price_day < '${last}'::date and read_at > '${close}'::timestamptz and read_at < '${close}'::timestamptz + interval '3 hours')::int as within_3h,
+         count(*) filter (where price_day = '${previousSession(last)}'::date)::int as previous_session
+       from universe_names where venue in ('listed', 'otc') and price_source like 'yahoo%' group by venue order by venue`,
+      [],
+    );
+  });
+  await part("byDay", async () => await sql.query(`select venue, price_day::text as day, count(*)::int as n from universe_names where venue in ('listed', 'otc') and price is not null and price_day > '${last}'::date - 15 group by 1, 2 order by 1, 2 desc`, []));
   await part("universeBars", async () => (await sql.query(`select count(*)::int as n, count(*) filter (where n >= 64)::int as n64, count(*) filter (where n >= 210)::int as n210, count(*) filter (where vols >= 5)::int as vol5, count(*) filter (where last_day >= '${last}'::date)::int as today from universe_bars`, []))[0]);
   await part("screener", async () => (await readEveryState(sql)).counts);
   return out;
