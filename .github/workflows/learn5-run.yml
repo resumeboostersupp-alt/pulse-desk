@@ -25,7 +25,8 @@ jobs:
       CRON_SECRET: ${{ secrets.CRON_SECRET }}
       SITE: https://pulse-desk-kappa-two.vercel.app
       LEARN_CHALLENGER: a2
-      # The one mode a push runs: "run" (the four registered tests, done 2026-12-20) or "robust" (descriptive only).
+      # The one mode a push runs: "run" (the four registered tests: run 50680236423) or "robust" (descriptive only:
+      # run 50683145872). Both are done; a further push reruns only what is named here.
       LEARN5_MODE: robust
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

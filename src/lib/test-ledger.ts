@@ -1241,7 +1241,17 @@ export const LEDGER: Record<string, LedgerSource> = {
       return fromUnits(r.registerId, units.some((u) => u.ok), units, said);
     },
   },
-  "2026-12-20-learn5-formula-robustness": { ...notYetRun("2026-12-20-learn5-formula-robustness"), name: "How much of the best-buy formula's held-out result and the refit's spread comes from a few extreme moves (descriptive)" },
+  "2026-12-20-learn5-formula-robustness": {
+    file: "src/lib/learn/learn5-arms.ts",
+    exportName: "learn5RobustCheck",
+    fields: ["registerId", "labels20.above100", "labels20.max", "formula.horizons.*.h", "formula.horizons.*.capped.mean", "formula.horizons.*.capped.t"],
+    name: "How much of the best-buy formula's held-out result and the refit's spread comes from a few extreme moves (descriptive)",
+    read: async () => {
+      const r = (await import("./learn/learn5-arms.ts")).learn5RobustCheck as { registerId: string; labels20: { rows: number; above100: number; below90: number; max: number }; formula: { horizons: Array<{ h: number; median: number; capped: { mean: number; t: number }; withoutBestDate: { mean: number; t: number } }> } };
+      const p = (x: number) => `${(x * 100).toFixed(2)}%`;
+      return { registerId: r.registerId, verdict: "descriptive record" as const, said: `Of ${r.labels20.rows} labelled stock-dates in the held-out 20-session years, ${r.labels20.above100} beat SPY by over 100% and ${r.labels20.below90} trailed it by over 90% (largest ${Math.round(r.labels20.max * 100)}%), which is what drove the refit's spread. The formula with every name capped to -90%..+100%: ${r.formula.horizons.map((h) => `${h.h} sessions ${p(h.capped.mean)} (t ${h.capped.t}), median date ${p(h.median)}, without its best date ${p(h.withoutBestDate.mean)} (t ${h.withoutBestDate.t})`).join("; ")}.` };
+    },
+  },
   "2026-12-20-learn5-best-buy-formula": {
     file: "src/lib/learn/learn5-arms.ts",
     exportName: "learn5Formula",

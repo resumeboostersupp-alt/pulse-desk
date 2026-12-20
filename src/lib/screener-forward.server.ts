@@ -21,13 +21,13 @@ export const VERDICT_KEY = "screener2-wide-verdict";
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
 type Detail = { registerId: string; day: string; rows: RecordRow[] };
 
-async function spyOn(sql: Sql, days: readonly string[]): Promise<Map<string, number>> {
+export async function spyOn(sql: Sql, days: readonly string[]): Promise<Map<string, number>> {
   const rows = await sql<{ day: string; c: number }>`select day::text as day, close * adj_factor as c from closes_daily where symbol = 'SPY' and day = any(${[...days]}::date[])`;
   return new Map(rows.map((r) => [String(r.day).slice(0, 10), Number(r.c)]));
 }
 
 /** symbol -> [close on `day`, close on `h`] from each name's own pack (null where the pack lacks that day). */
-async function packCloses(sql: Sql, symbols: readonly string[], day: string, h: string): Promise<Map<string, [number | null, number | null]>> {
+export async function packCloses(sql: Sql, symbols: readonly string[], day: string, h: string): Promise<Map<string, [number | null, number | null]>> {
   const out = new Map<string, [number | null, number | null]>();
   for (let i = 0; i < symbols.length; i += 1000) {
     const part = symbols.slice(i, i + 1000);

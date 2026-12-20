@@ -105,6 +105,13 @@ export async function buildReportCard(sql: Sql, now: Date = new Date()): Promise
     const c = card?.cells?.["20"];
     presets.set("stocks-best", c ? { sessions: c.sessions, names: c.names, hitRate: c.hitRate, mean: c.mean, t: c.t ?? null } : { sessions: 0, names: 0, hitRate: null, mean: null, t: null });
   }
+  // The best-buy formula's forward record (kv learn5-formula-card, kept by the formula step above), 20-session cell.
+  {
+    const [r] = await sql<{ value: unknown }>`select value from kv where key = 'learn5-formula-card'`.catch(() => []);
+    const card = r ? asJson<{ cells?: Record<string, { sessions: number; names: number; hitRate: number | null; mean: number | null; t?: number | null }> }>(r.value) : null;
+    const c = card?.cells?.["20"];
+    presets.set("stocks-formula", c ? { sessions: c.sessions, names: c.names, hitRate: c.hitRate, mean: c.mean, t: c.t ?? null } : { sessions: 0, names: 0, hitRate: null, mean: null, t: null });
+  }
   // Undervalued: monthly cohorts, CELL A (top fifth less SPY less costs).
   {
     const rows = await graded(sql, "value1-month");
@@ -192,10 +199,17 @@ async function modelChances(sql: Sql, rows: Outcomes): Promise<ChancePair[]> {
 }
 
 export async function runReportCard(sql: Sql, now: Date = new Date()): Promise<{ ok: true; rows: number; shown: number; note: string }> {
+  // The best-buy formula's forward record first (2026-12-20-learn5-best-buy-formula), so the card reads today's state.
+  let formula = "";
+  try {
+    formula = `; ${await (await import("./learn5-formula.server.ts")).runFormula(sql, now)}`;
+  } catch (e) {
+    formula = `; formula step failed: ${e instanceof Error ? e.message.slice(0, 80) : "unknown"} (tried again on the next call)`;
+  }
   const card = await buildReportCard(sql, now);
   await sql`insert into kv (key, value, at) values (${CARD_KEY}, ${JSON.stringify(card)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
   const shown = card.rows.filter((r) => !r.tooFew).length;
-  return { ok: true, rows: card.rows.length, shown, note: `learn5 report card: ${card.rows.length} ratings, ${shown} with enough graded to show figures` };
+  return { ok: true, rows: card.rows.length, shown, note: `learn5 report card: ${card.rows.length} ratings, ${shown} with enough graded to show figures${formula}` };
 }
 
 export async function readReportCard(sql: Sql): Promise<ReportCard | null> {

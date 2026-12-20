@@ -8,7 +8,8 @@ import { loadReportCard, type ReportCardAnswer } from "@/lib/learn/report-card.f
 import type { CardRow } from "@/lib/learn/report-card";
 import { fmtPct, fmtSigned } from "@/components/ui/format";
 import { learn5Results } from "@/lib/learn/learn5-results";
-import { learn5Lines } from "@/lib/learn/learn5-words";
+import { learn5Robust } from "@/lib/learn/learn5-robust-results";
+import { learn5Lines, robustLine } from "@/lib/learn/learn5-words";
 
 const pc = (x: number | null, d = 0) => (x == null ? "–" : `${(x * 100).toFixed(d)}%`);
 const signed = (x: number | null, bets: boolean) => (x == null ? "–" : bets ? fmtSigned(x * 100, 1, "¢") : fmtPct(x, 2));
@@ -78,7 +79,8 @@ export function RatingReportCard() {
 /** learn5 stage b on Sources > Research: the refit, the promotion, the recalibration and the best-buy formula, each with
  *  its register id and the verdict its own pass rule gave; figures from the results file only. */
 export function Learn5Findings() {
-  const lines = learn5Lines(learn5Results);
+  const extra = robustLine(learn5Robust);
+  const lines = extra ? [...learn5Lines(learn5Results), extra] : learn5Lines(learn5Results);
   return (
     <section id="learn5" className="scroll-mt-28 space-y-2 rounded-xl border border-border bg-surface px-4 py-4" data-learn5>
       <h2 className="text-lg font-semibold">Upgrades tested this round</h2>
