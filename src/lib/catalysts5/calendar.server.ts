@@ -86,9 +86,9 @@ export async function buildCalendarView(sql: Sql, nowMs = Date.now()): Promise<C
   const events: RawEvent[] = [];
   const { sizeOfRow, expectedSize } = await import("../catalyst-size.ts");
   for (const [s, lite] of Object.entries(idx.recs)) {
-    if (lite.e && lite.e[0] >= today) events.push({ date: lite.e[0], symbol: s, kind: "earnings", title: lite.e[1] === "b" ? "before the open" : lite.e[1] === "a" ? "after the close" : "time not given", confidence: lite.e[2] ? "confirmed" : "estimated", source: "earnings calendar (catalysts store)", url: null, size: expectedSize(sizeOfRow(idx.sizes[s])) });
-    if (lite.x && lite.x >= today) events.push({ date: lite.x, symbol: s, kind: "ex-dividend", title: "", confidence: "scheduled", source: "dividend calendar (catalysts store)", url: null });
-    if (lite.s && lite.s[0] >= today) events.push({ date: lite.s[0], symbol: s, kind: "split", title: lite.s[1], confidence: "scheduled", source: "split calendar (catalysts store)", url: null });
+    if (lite.e && lite.e[0] >= today) events.push({ date: lite.e[0], symbol: s, kind: "earnings", title: lite.e[1] === "b" ? "before the open" : lite.e[1] === "a" ? "after the close" : "time not given", confidence: lite.e[2] ? "confirmed" : "estimated", source: "earnings calendar (catalysts store)", url: null, size: expectedSize(sizeOfRow(idx.sizes[s])), asOf: idx.at ?? null });
+    if (lite.x && lite.x >= today) events.push({ date: lite.x, symbol: s, kind: "ex-dividend", title: "", confidence: "scheduled", source: "dividend calendar (catalysts store)", url: null, asOf: idx.at ?? null });
+    if (lite.s && lite.s[0] >= today) events.push({ date: lite.s[0], symbol: s, kind: "split", title: lite.s[1], confidence: "scheduled", source: "split calendar (catalysts store)", url: null, asOf: idx.at ?? null });
   }
   // trials, store-only (the warm "trials" step reads ClinicalTrials.gov)
   const { loadTrials5 } = await import("../free-sweep-2.server.ts");
@@ -99,7 +99,7 @@ export async function buildCalendarView(sql: Sql, nowMs = Date.now()): Promise<C
     const s = sponsors.get(normCompany(t.sponsor));
     if (!s || t.date < today || t.date > until) continue;
     matched++;
-    events.push({ date: t.date, symbol: s, kind: "trial", title: `${t.phase}: ${t.title}`.slice(0, 160), confidence: "name match", source: `ClinicalTrials.gov ${t.nct}, sponsor "${t.sponsor}" matched by name; primary completion${t.estimated ? " (estimated)" : ""} is when the main measurement ends, not when results are announced`, url: `https://clinicaltrials.gov/study/${t.nct}` });
+    events.push({ date: t.date, symbol: s, kind: "trial", title: `${t.phase}: ${t.title}`.slice(0, 160), confidence: "name match", source: `ClinicalTrials.gov ${t.nct}, sponsor "${t.sponsor}" matched by name; primary completion${t.estimated ? " (estimated)" : ""} is when the main measurement ends, not when results are announced`, url: `https://clinicaltrials.gov/study/${t.nct}`, asOf: trials?.readAt ?? null });
   }
   const locks = await lockups(sql, today, until);
   events.push(...locks);
@@ -108,6 +108,16 @@ export async function buildCalendarView(sql: Sql, nowMs = Date.now()): Promise<C
   const more = await moreEvents(sql, { today, until, have: events, listed: (s) => names.has(s) });
   events.push(...more.events);
   const mc = more.counts;
+  for (const e of more.events) if (e.asOf == null) e.asOf = e.kind === "lockup" || e.kind === "ipo" ? mc.ipoReadAt ?? null : e.kind === "earnings" ? mc.avReadAt ?? idx.at ?? null : idx.at ?? null;
+  // media7: FDA decision dates (PDUFA) companies state in their own releases, and S&P index changes with their
+  // effective day, read from the stored headlines (media7/news-dates.ts; no request).
+  const { storedNewsDates } = await import("../media7/news-dates.server.ts");
+  const dated = await storedNewsDates(sql, today, nowMs).catch(() => []);
+  for (const d of dated) {
+    const s = d.symbols[0];
+    if (!names.has(s) || d.date > until) continue;
+    events.push({ date: d.date, symbol: s, kind: d.kind, title: d.title, confidence: "declared", source: d.kind === "fda-decision" ? "the company's own release, read for its PDUFA date (the FDA can act earlier or extend it)" : "S&P Dow Jones Indices release (as stored by the news reader), read for its effective day", url: d.url, asOf: d.asOf });
+  }
   const inWindow = events.filter((e) => e.date >= today && e.date <= until);
   const symbols = [...new Set(inWindow.map((e) => e.symbol))];
   const near = new Set(inWindow.filter((e) => sessionsBetween(through, e.date) <= 20).map((e) => e.symbol));
@@ -168,10 +178,11 @@ export async function buildCalendarView(sql: Sql, nowMs = Date.now()): Promise<C
     "ex-dividend": "No ex-dividend day is stored in the window.",
     "dividend-pay": "Pay days are not listed as their own rows (they sit in the ex-dividend row's text).",
     "fda-adcomm": "FDA advisory committees name a product, not a company: they are under market dates (Health Care).",
+    "fda-decision": "No company release stored in the last 180 days states a PDUFA date in the window. The FDA publishes no calendar of decision dates; only dates a company writes out in its own release are shown.",
+    "index-change": "No stored S&P Dow Jones Indices release names a change taking effect in the window.",
   };
   const kinds: KindLine[] = (Object.keys(KIND_LABEL) as Array<keyof typeof KIND_LABEL>).map((k) => ({ kind: k, label: KIND_LABEL[k], rows: count(k), why: count(k) ? null : why[k] ?? "Nothing stored for this kind in the window." }));
   kinds.push(
-    { kind: "fda-decision", label: "FDA decision dates (PDUFA)", rows: 0, why: "No free, allowed source: the FDA publishes no calendar of decision dates and the stored trials data (ClinicalTrials.gov) does not carry them; companies announce them in their own releases, which the site does not read as dates. Trial completions and FDA committee meetings are shown instead." },
     { kind: "economic", label: "Economic releases (with the sectors they touch)", rows: market.filter((m) => m.sectors).length, why: market.some((m) => m.sectors) ? null : "No release dated in the window." },
     { kind: "conference", label: "Investor and industry conferences", rows: 0, why: "No free, allowed source with dates and company lists: conference sites are not open data and most need sign-up; none is read." },
   );
