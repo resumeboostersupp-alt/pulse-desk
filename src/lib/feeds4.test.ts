@@ -116,6 +116,15 @@ test("a page shows the read holding the newest quarter; a tie keeps the stored N
   assert.equal(pickFigures({ stored: older, from: "under-10" }, { readAt: "y", figures: null })!.from, "under-10");
 });
 
+test("jobs1: a company that reported a quarter its SEC copy lacks is re-read daily, right after the asks and cards", () => {
+  const now = Date.parse("2026-12-20T00:00:00Z");
+  const day = 86_400_000;
+  const readAt = new Map([["ADBE", { at: now - 2 * day, ok: true }], ["COST", { at: now - 0.5 * day, ok: true }], ["LISTED", { at: now - 30 * day, ok: true }]]);
+  const chase = new Set(["ADBE", "COST"]);
+  assert.deepEqual(secFigsOrder(["LISTED"], ["ADBE", "COST"], readAt, now, null, null, null, chase), ["ADBE", "LISTED"], "ADBE read 2 days ago is due and first; COST read 12 hours ago waits a day");
+  assert.deepEqual(secFigsOrder(["LISTED"], ["ADBE", "COST"], readAt, now), ["LISTED"], "without the chase both wait for the weekly re-read");
+});
+
 test("the SEC refresh reads listed stocks first, then never read, then oldest; nothing without a contact", async () => {
   const now = Date.parse("2026-12-08T00:00:00Z");
   const day = 86_400_000;

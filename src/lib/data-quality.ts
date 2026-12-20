@@ -15,6 +15,7 @@
 //    unadjusted series looks like.
 // 3. The stale-financials count (financials-fresh.ts), carried in the same report.
 import { parseYahooDaily, type CleanBar } from "./price-quality.ts";
+import { FILING_LAG_DAYS } from "./financials-fresh.ts";
 
 /** A gap between two sources above this share is flagged. */
 export const AGREE_PCT = 0.005;
@@ -182,7 +183,7 @@ export type QualityReport = {
   at: string;
   agreement: { rows: AgreeRow[]; notes: string[] };
   splits: { rows: SplitRow[]; notes: string[] };
-  staleFinancials: { stale: number; checked: number; symbols: string[] } | null;
+  staleFinancials: { stale: number; checked: number; symbols: string[]; /** jobs1: of the stale, those within FILING_LAG_DAYS of their release. */ filingDue?: number } | null;
 };
 
 export type QualityFinding = { id: string; level: "green" | "amber"; text: string };
@@ -219,10 +220,17 @@ export function judgeQuality(r: QualityReport | null, nowMs: number, pauses: rea
   const sf = r.staleFinancials;
   const held = pauses.filter((p) => p.active && FIGURES_PAUSE_KEYS.includes(p.key)).sort((a, b) => a.at.localeCompare(b.at))[0];
   if (sf) {
+    // jobs1: a company still inside the filing lag (FILING_LAG_DAYS) is waiting for its 10-Q, which the SEC reader chases
+    // daily; only the rest are a reader's fault (amber).
+    const waiting = Math.min(sf.stale, sf.filingDue ?? 0);
+    const overdue = sf.stale - waiting;
+    const waitWords = waiting ? `${waiting} of them reported in the last ${FILING_LAG_DAYS} days and wait for the quarterly filing to reach the SEC (read again daily)` : "";
     out.push(
-      sf.stale
-        ? { id: "quality-financials", level: "amber", text: `${sf.stale} of ${sf.checked} companies show a quarter older than their last earnings report (${held ? `the figures readers are paused: ${held.source}, since ${held.at.slice(0, 10)}; they stay old until a person clears the pause` : "the readers ask again daily until the new quarter appears"}): ${sf.symbols.slice(0, 20).join(", ")}${sf.symbols.length > 20 ? ", …" : ""}.` }
-        : { id: "quality-financials", level: "green", text: `All ${sf.checked} companies with a known last report show its quarter or a newer one.` },
+      overdue
+        ? { id: "quality-financials", level: "amber", text: `${sf.stale} of ${sf.checked} companies show a quarter older than their last earnings report (${held ? `the figures readers are paused: ${held.source}, since ${held.at.slice(0, 10)}; they stay old until a person clears the pause` : "the readers ask again daily until the new quarter appears"})${waitWords ? `; ${waitWords}, ${overdue} are past that` : ""}: ${sf.symbols.slice(0, 20).join(", ")}${sf.symbols.length > 20 ? ", …" : ""}.` }
+        : sf.stale
+          ? { id: "quality-financials", level: "green", text: `${sf.stale} of ${sf.checked} companies show a quarter older than their last earnings report; all ${waitWords}.` }
+          : { id: "quality-financials", level: "green", text: `All ${sf.checked} companies with a known last report show its quarter or a newer one.` },
     );
   }
   return out;

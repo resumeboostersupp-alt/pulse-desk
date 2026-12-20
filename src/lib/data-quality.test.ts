@@ -84,6 +84,13 @@ test("judge: findings are amber or green, never red; a missing or old report is 
   assert.equal(f.find((x) => x.id === "quality-splits")!.level, "green");
   assert.match(f.find((x) => x.id === "quality-financials")!.text, /^1 of 10 companies .*BBW/);
   assert.ok(judgeQuality({ ...r, at: "2026-12-04T00:00:00Z" }, now).some((x) => x.id === "quality-old"));
+  // jobs1: companies still inside the 10-Q filing lag are waiting for the SEC, not missed: green, and said so.
+  const waiting = judgeQuality({ ...r, staleFinancials: { stale: 3, checked: 10, symbols: ["ADBE", "AVGO", "COST"], filingDue: 3 } }, now).find((x) => x.id === "quality-financials")!;
+  assert.equal(waiting.level, "green");
+  assert.match(waiting.text, /all 3 of them reported in the last 45 days and wait for the quarterly filing/);
+  const mixed = judgeQuality({ ...r, staleFinancials: { stale: 3, checked: 10, symbols: ["ADBE", "AVGO", "BBW"], filingDue: 2 } }, now).find((x) => x.id === "quality-financials")!;
+  assert.equal(mixed.level, "amber");
+  assert.match(mixed.text, /2 of them reported in the last 45 days .*, 1 are past that/);
 });
 
 test("big-move hold: a 45% day with no event is held until a second read agrees; a split day is not", () => {

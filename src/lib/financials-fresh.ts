@@ -76,14 +76,25 @@ export function noteReported(map: ReportedMap, symbol: string, date: string | nu
 }
 
 /** How many companies show a quarter older than their last report: the daily health count. */
-export function countStale(rows: Iterable<{ symbol: string; quarterEnd: string | null }>, map: ReportedMap | null | undefined, today: string): { stale: number; checked: number; symbols: string[] } {
+export function countStale(rows: Iterable<{ symbol: string; quarterEnd: string | null }>, map: ReportedMap | null | undefined, today: string): { stale: number; checked: number; symbols: string[]; filingDue: number } {
   let checked = 0;
+  let filingDue = 0;
   const symbols: string[] = [];
   for (const r of rows) {
     const rep = reportedOf(map, r.symbol);
     if (!rep || !isDay(r.quarterEnd)) continue;
     checked++;
-    if (newerReported(r.quarterEnd, rep, today)) symbols.push(r.symbol);
+    const date = newerReported(r.quarterEnd, rep, today);
+    if (!date) continue;
+    symbols.push(r.symbol);
+    if (daysBetween(date, today) <= FILING_LAG_DAYS) filingDue++;
   }
-  return { stale: symbols.length, checked, symbols: symbols.sort() };
+  return { stale: symbols.length, checked, symbols: symbols.sort(), filingDue };
 }
+
+/**
+ * jobs1 (2026-12-20): the quarterly report (10-Q) reaches the SEC up to 40 days after the earnings release for the
+ * largest filers, 45 for the rest; the site's figures come from that filing since Nasdaq refused the site (2026-12-08).
+ * A company inside this many days of its release is waiting for its filing, not missed by a reader.
+ */
+export const FILING_LAG_DAYS = 45;
