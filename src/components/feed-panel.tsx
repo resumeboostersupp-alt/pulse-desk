@@ -25,6 +25,8 @@ export const usd = (x: number | null | undefined) => {
   if (!ok(x)) return dash;
   const a = Math.abs(x);
   const sgn = x < 0 ? "−" : "";
+  // tabs13: trillions as T ("$20.00T", not "$19999.98B" with no thousands separator; Economy › Fed and money).
+  if (a >= 1e12) return `${sgn}$${(a / 1e12).toFixed(2)}T`;
   if (a >= 1e9) return `${sgn}$${(a / 1e9).toFixed(2)}B`;
   if (a >= 1e6) return `${sgn}$${(a / 1e6).toFixed(1)}M`;
   if (a >= 1e3) return `${sgn}$${(a / 1e3).toFixed(0)}K`;
