@@ -175,5 +175,7 @@ stops new releases (the running site is not affected):
 | NASA_FIRMS_MAP_KEY | https://firms.modaps.eosdis.nasa.gov/api/map_key/ (email only) | Satellite fire detections on the Hazards block, every 3 hours |
 | OPENAQ_API_KEY | https://explore.openaq.org/register | PM2.5 near each followed city on the Hazards block, every 3 hours |
 | COURTLISTENER_API_TOKEN | https://www.courtlistener.com/sign-in/ then Profile › API token | New federal dockets naming followed companies, Catalysts › Just happened, every 2 hours (24 of its 125 requests a day) |
+| ETHERSCAN_API_KEY | https://etherscan.io/apis (free account, then API Keys; free plan, personal and research use) | Ethereum gas (safe, standard, fast), supply and the day's burn every 30 minutes, and the last day's USDT and USDC mints and burns on Ethereum every 3 hours: Crypto tab › More data and the ETH coin page (136 of its 100,000 requests a day). Off again if SITE_NONCOMMERCIAL=0 |
 Not built (no key worth saving): NCEI_CDO_TOKEN (same data already read keyless), AIRNOW_API_KEY (OpenAQ carries it),
-ETHERSCAN_API_KEY (free plan may not be shown publicly), DELPHI_EPIDATA_KEY (API serves nothing after 2026-09-22).
+DELPHI_EPIDATA_KEY (API serves nothing after 2026-09-22). ETHERSCAN_API_KEY was on this list until the owner's answer
+of 2026-12-20 ("this is for personal use so please add").
