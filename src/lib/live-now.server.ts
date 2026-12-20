@@ -2,7 +2,8 @@
 // upgrading the live tab also"). One call per page every five minutes, never faster:
 //   - premarket-scan (kv): the before-the-open gaps the collector reads from Alpaca's IEX feed;
 //   - today's trading halts (estimates kind "halt", written by the halts collector from Nasdaq Trader);
-//   - options-flow-today (kv): big and unusual calls flagged on the chains read today, and their put/call sums;
+//   - options-flow-today or options-big-today (kv, the newer): big and unusual calls flagged on the chains read today, and
+//     their put/call sums (Nasdaq's table stopped on 2026-12-08; the Alpaca table took its place, jobs1);
 //   - explosive-board (kv) and the newest Under $10 lists (estimates cheap-a / cheap-b): the symbols for the live strip;
 //   - alerts-today (kv): the day's alert events and when they were written;
 //   - breadth on the stored universe (screen_days), worked out at most once an hour and kept in kv "live-now-breadth";
@@ -14,6 +15,7 @@ import { FORWARD_KINDS, BASE_KIND } from "./cheap-forward.ts";
 import { HALT_KIND, reasonWords, nyClock } from "./halts.ts";
 import { PREMARKET_KEY, type PremarketScan } from "./premarket.ts";
 import { SECTORS } from "./live-top.ts";
+import { BIG_FLAG_WORDS, type BigFlag } from "./options-big.ts";
 import { parseIntraday, parseSpark, putCallOf, squeezeStage, storedBreadth, up20Of, type BreadthInput, type Intraday, type StoredBreadth } from "./live-now.ts";
 import { loadFeed, safeFeed, type FeedDeps, type FeedView } from "./feed-cache.server.ts";
 
@@ -135,7 +137,9 @@ export async function loadLiveNow(sql: Sql, now = Date.now(), deps: FeedDeps = {
         coalesce((e.value->>'callPremium')::float8, 0) as "callPremium", coalesce((e.value->>'putPremium')::float8, 0) as "putPremium",
         coalesce((e.value->>'callVolume')::float8, 0) as "callVolume", coalesce((e.value->>'putVolume')::float8, 0) as "putVolume",
         coalesce((select jsonb_agg(r) from jsonb_array_elements(case when jsonb_typeof(e.value->'rows') = 'array' then e.value->'rows' else '[]'::jsonb end) r where r->>'type' = 'C'), '[]'::jsonb) as rows
-      from kv, jsonb_each(case when jsonb_typeof(kv.value->'symbols') = 'object' then kv.value->'symbols' else '{}'::jsonb end) e where kv.key = 'options-flow-today'`),
+      from kv, jsonb_each(case when jsonb_typeof(kv.value->'symbols') = 'object' then kv.value->'symbols' else '{}'::jsonb end) e
+      -- jobs1: the newer of Nasdaq's table and the Alpaca table that replaced it (Nasdaq stopped answering on 12-08).
+      where kv.key = (select k.key from kv k where k.key in ('options-flow-today', 'options-big-today') order by k.at desc limit 1)`),
     safe(sql<{ day: string | null; built: string | null; rows: unknown }>`select value->>'day' as day, value->>'builtAt' as built, jsonb_path_query_array(value, '$.rows[0 to 39]') as rows from kv where key = 'explosive-board'`),
     safe(sql<{ subject: string; detail: unknown; slot: string }>`
       select subject, detail, slot from estimates where kind in (${FORWARD_KINDS.A}, ${FORWARD_KINDS.B})
@@ -165,7 +169,7 @@ export async function loadLiveNow(sql: Sql, now = Date.now(), deps: FeedDeps = {
     const calls: LiveFlow[] = [];
     for (const e of entries) {
       for (const r of asJson<Array<Record<string, unknown>>>(e.rows) ?? []) {
-        const flags = Array.isArray(r.flags) ? (r.flags as unknown[]).map(String) : [];
+        const flags = Array.isArray(r.flags) ? (r.flags as unknown[]).map((f) => BIG_FLAG_WORDS[String(f) as BigFlag] ?? String(f)) : [];
         if (!flags.length) continue;
         calls.push({ symbol: e.symbol, readAt: e.readAt, strike: Number(r.strike), expiry: String(r.expiry ?? ""), premium: typeof r.premium === "number" ? r.premium : null, volume: Number(r.volume ?? 0), openInterest: typeof r.openInterest === "number" ? r.openInterest : null, flags });
       }

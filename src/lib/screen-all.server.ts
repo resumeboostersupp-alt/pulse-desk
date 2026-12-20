@@ -282,7 +282,11 @@ export async function buildSnapshot(sql: Sql, deps: ScreenAllDeps = {}): Promise
         if (v.day && (!newest || v.day > newest)) newest = v.day;
       }
     }
-    const flow = await kvGet<{ builtAt?: string; symbols?: Record<string, { callVolume?: number; putVolume?: number; callHeavyUnusual?: boolean | null }> }>(sql, "options-flow-today");
+    // jobs1: the newer of Nasdaq's table (stopped answering on 2026-12-08) and the Alpaca table that replaced it. The
+    // Alpaca table has no call-heavy-unusual flag, so "bigCalls" is left empty from it rather than read as "no".
+    type FlowTable = { builtAt?: string; symbols?: Record<string, { callVolume?: number; putVolume?: number; callHeavyUnusual?: boolean | null }> };
+    const [nasdaq, alpaca] = await Promise.all([kvGet<FlowTable>(sql, "options-flow-today"), kvGet<FlowTable>(sql, "options-big-today")]);
+    const flow = alpaca && (!nasdaq || (alpaca.at ?? "") > (nasdaq.at ?? "")) ? alpaca : nasdaq;
     for (const [s, e] of Object.entries(flow?.value?.symbols ?? {})) {
       if (fin(e.callVolume) && e.callVolume > 0 && fin(e.putVolume)) set(s, "putCall", e.putVolume / e.callVolume);
       if (e.callHeavyUnusual != null) set(s, "bigCalls", e.callHeavyUnusual ? 1 : 0);
