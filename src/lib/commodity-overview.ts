@@ -40,7 +40,20 @@ export type OverviewRow = {
   seasonYears: number;
   /** The front-month series rolled to the next contract at its newest bar and was joined there (commodities3). */
   rollJoin: RollJoin | null;
+  /** commodities4: why the row's changes are empty, when they are (shown on the row). */
+  emptyWhy: string | null;
 };
+
+/**
+ * commodities4: the reason a row with a price has no day, week, month or year change, in a few words for the row.
+ * The 2026-12-20 live check had cocoa's last price with every change blank and no reason. Pure.
+ */
+export function emptyWhy(c: { price?: number | null; barOff?: boolean; closes?: number; d1?: number | null; w1?: number | null } | null | undefined): string | null {
+  if (!c || !ok(c.price) || ok(c.d1) || ok(c.w1)) return null;
+  if (c.barOff) return "no changes: Yahoo's daily closes are off its price";
+  if ((c.closes ?? 0) < 2) return "no changes: too few daily closes";
+  return "no changes: no close a day or a week back";
+}
 
 export type OverviewInputs = {
   rows: PriceRow[] | null;
@@ -85,6 +98,7 @@ export function overviewRows(x: OverviewInputs, defs: CommodityDef[] = COMMODITI
       cotWeeks: k?.weeks ?? null,
       seasonMedian: s && s.years ? s.median : null,
       seasonYears: s?.years ?? 0,
+      emptyWhy: emptyWhy(c),
     };
   });
 }

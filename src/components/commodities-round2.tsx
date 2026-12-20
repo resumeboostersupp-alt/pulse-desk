@@ -4,6 +4,7 @@ import { LiveQuote } from "@/components/ui/live-quote";
 import { pickPrice } from "@/lib/stream-hub";
 import { useStreamPrice } from "@/lib/use-stream-price";
 import { useSpotBackup } from "@/lib/use-spot-backup";
+import { secondSourceCheck, secondSourceLine } from "@/lib/commodity-second";
 import type { CommoditiesView } from "@/lib/commodities.functions";
 import type { CommodityDef } from "@/lib/outside/commodities";
 import { DASH, pctText } from "@/lib/commodity-reads";
@@ -102,6 +103,8 @@ export function CommodityOverview({ v, onPick }: { v: CommoditiesView; onPick?: 
   const rows = useMemo(() => overviewRows({ rows: v.prices.data?.rows ?? null, curves: v.curves.data ?? null, cot: v.cot.data ?? null, seasons: v.seasons.data ?? null, now }), [v, now]);
   // signals1: a Signal column from the stored coins-and-futures readings (the breakout check's daily charts).
   const signalCells = useSignalCells();
+  // commodities4: each last close against Marketstack's stored price for the same session.
+  const second = useMemo(() => secondSourceCheck(v.prices.data?.rows ?? null, v.second ?? null), [v]);
   const [sort, setSort] = useState<{ key: SortKey | "signal" | null; dir: "asc" | "desc" }>({ key: null, dir: "desc" });
   const [allCols, setAllCols] = useState(false);
   const [onlyBuys, setOnlyBuys] = useState(false);
@@ -158,6 +161,7 @@ export function CommodityOverview({ v, onPick }: { v: CommoditiesView; onPick?: 
                   </button>
                   <span className="block text-[10px] text-muted">{r.group} · {r.unit}</span>
                   {r.rollJoin && <span className="block text-[10px] text-muted" title={rollJoinText(r.rollJoin) ?? undefined}>rolled {r.rollJoin.day.slice(5)}: joined at the roll</span>}
+                  {r.emptyWhy && <span className="block text-[10px] text-muted">{r.emptyWhy}</span>}
                 </td>
                 <td className="whitespace-nowrap px-2 py-1 text-right">
                   <LiveQuote id={r.yahoo} kind="futures" fallback={{ price: r.price, asOf: r.lastAt }} digits={r.dp} staleAge={false} />
@@ -171,6 +175,7 @@ export function CommodityOverview({ v, onPick }: { v: CommoditiesView; onPick?: 
           </tbody>
         </table>
       </div>
+      {second && <p className="mt-2 text-xs text-muted" data-second-source="">{secondSourceLine(second)}</p>}
       <button type="button" aria-expanded={allCols} onClick={() => setAllCols((on) => !on)} className="mt-2 min-h-11 rounded-lg border border-border px-3 text-sm text-muted hover:text-fg sm:hidden">
         {allCols ? "Fewer columns" : `More columns (${COLS.length + 2} in all)`}
       </button>

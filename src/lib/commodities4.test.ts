@@ -133,3 +133,38 @@ test("a card's stock fact from the two-week copy says what it lacks instead of a
   assert.match(crude.compare, /^−2\.10 M on the week \(no five-year or year-ago figures in this copy\)$/);
   assert.equal(keptNote(k, { pagesRefusedSince: null, apiPausedUntil: null }).includes("since"), false, "no 'since' without a recorded time");
 });
+
+test("each last close is checked against Marketstack's stored price for the same session, and the line names the gaps", async () => {
+  const { secondSourceCheck, secondSourceLine } = await import("./commodity-second.ts");
+  // The tab's Friday 2026-12-18 bars (stamped at 00:00 New York) and Marketstack's rows for that day (first read, 2026-12-20).
+  const at = Date.parse("2026-12-18T05:00:00Z");
+  const row = (id: string, price: number) => ({ id, changes: { price, lastAt: at, d1: 0, w1: 0, m1: 0, y1: 0, lo52: null, hi52: null, place52: null, closes: 400 } });
+  const rows = [row("ZC", 441.25), row("BZ", 87.8), row("KC", 279.3), row("ZS", 1269), row("CT", 91.81), { id: "SB", changes: { ...row("SB", 17.76).changes, lastAt: Date.parse("2026-12-17T05:00:00Z") } }];
+  const ms = [
+    { id: "corn", asOf: "2026-12-18T00:00:00.000Z", value: 441.25 },
+    { id: "brent", asOf: "2026-12-18T00:00:00.000Z", value: 90.02 },
+    { id: "coffee", asOf: "2026-12-18T00:00:00.000Z", value: 286.3 },
+    { id: "soybeans", asOf: "2026-12-18T00:00:00.000Z", value: 1271.25 },
+    { id: "cotton", asOf: "2026-12-17T00:00:00.000Z", value: 90 },
+    { id: "cotton", asOf: "2026-12-18T00:00:00.000Z", value: 91.82 },
+    { id: "sugar", asOf: "2026-12-18T00:00:00.000Z", value: 17.75 },
+    { id: "nickel", asOf: "2026-12-18T00:00:00.000Z", value: 15000 },
+  ];
+  const c = secondSourceCheck(rows as never, ms)!;
+  assert.equal(c.day, "2026-12-18");
+  assert.equal(c.checked, 5, "sugar's close is another session: not compared");
+  assert.equal(c.otherDay, 1);
+  assert.equal(c.agree, 3, "corn, soybeans (0.18%) and cotton (its newest row) agree");
+  assert.deepEqual(c.apart.map((g) => [g.id, g.gap]), [["BZ", 0.0253], ["KC", 0.0251]]);
+  assert.match(secondSourceLine(c), /^Second source: Marketstack's stored price for Dec 18 agrees within 0\.5% on 3 of 5 markets; apart: Brent crude oil 87\.80 here, 90\.02 there \(\+2\.5%\); Coffee \(arabica\) 279\.30 here, 286\.30 there \(\+2\.5%\)\. Marketstack does not name/);
+  assert.equal(secondSourceCheck(rows as never, []), null);
+  assert.equal(secondSourceCheck(null, ms), null);
+});
+
+test("a row with a price and no changes says why on the row", async () => {
+  const { emptyWhy } = await import("./commodity-overview.ts");
+  assert.equal(emptyWhy({ price: 5658, closes: 1, d1: null, w1: null }), "no changes: too few daily closes", "cocoa on 2026-12-20");
+  assert.equal(emptyWhy({ price: 5658, closes: 400, barOff: true, d1: null, w1: null }), "no changes: Yahoo's daily closes are off its price");
+  assert.equal(emptyWhy({ price: 5658, closes: 400, d1: 0.01, w1: null }), null);
+  assert.equal(emptyWhy({ price: null, closes: 0 }), null, "no price: the row's dashes need no reason beyond the price's own");
+});
