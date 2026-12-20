@@ -146,6 +146,8 @@ type Ctx = {
   mood: { day: string; rows: Map<string, { media: number | null; last7: number }> } | null;
   dividend: Map<string, { yield: number | null; day: string }>;
   signals: { day: string; all: Record<string, [string, number, number?]> } | null;
+  /** tabs18: the day each company's SEC filing list was last read (kv sec-form4:<symbol>, ok reads only). */
+  secRead: Map<string, string>;
 };
 
 async function contextFor(sql: Sql, symbols: readonly string[], day: string): Promise<Ctx> {
@@ -171,6 +173,16 @@ async function contextFor(sql: Sql, symbols: readonly string[], day: string): Pr
     select symbol, filed, code, shares, price from insider_trades where filed >= ${since90}::date and filed <= ${day}::date and code in ('P', 'S')`.catch(() => [])) {
     const s = String(r.symbol).toUpperCase().replace(/\./g, "-");
     if (want.has(s)) (insider.get(s) ?? insider.set(s, []).get(s)!).push({ filed: dayOf(r.filed), code: r.code, shares: num(r.shares), price: num(r.price) });
+  }
+  // tabs18: which companies the Form 4 reader has read the filing list of (as screener4's Screener does), so an empty
+  // insider cell says "none filed" or "not read yet", never one for the other.
+  const secRead = new Map<string, string>();
+  for (const r of await sql<{ key: string; at: string | null; ok: boolean | null }>`
+    select key, value->>'at' as at, (value->>'ok')::boolean as ok from kv where key like 'sec-form4:%'`.catch(() => [])) {
+    const at = Number(r.at);
+    if (!r.ok || !Number.isFinite(at)) continue;
+    const s = String(r.key).slice("sec-form4:".length).toUpperCase().replace(/\./g, "-");
+    if (want.has(s)) secRead.set(s, new Date(at).toISOString().slice(0, 10));
   }
   const senate = new Map<string, Array<{ filed: string; tx: string | null; lo: number | null; hi: number | null }>>();
   for (const r of await sql<{ ticker: string; filed: unknown; tx: string | null; lo: number | null; hi: number | null }>`
@@ -199,7 +211,7 @@ async function contextFor(sql: Sql, symbols: readonly string[], day: string): Pr
   const dv = await kvGet<{ rows?: Array<{ s: string; yT: number | null; pDay: string }> }>(sql, "dividends-view").catch(() => null);
   for (const r of dv?.rows ?? []) dividend.set(r.s, { yield: num(r.yT), day: r.pDay });
   const signals = await kvGet<{ day: string; all: Record<string, [string, number, number?]> }>(sql, "signals1-today").catch(() => null);
-  return { forecast, target, insider, senate, short, mood, dividend, signals: signals && typeof signals.day === "string" && signals.all ? signals : null };
+  return { forecast, target, insider, senate, short, mood, dividend, signals: signals && typeof signals.day === "string" && signals.all ? signals : null, secRead };
 }
 
 export type BuildDeps = { now?: number; listings?: () => Promise<Map<string, ListingInfo>>; kinds?: () => Promise<ReadonlyMap<string, string>>; force?: boolean };
@@ -246,6 +258,7 @@ export async function buildValueView(sql: Sql, deps: BuildDeps = {}): Promise<Va
     const c: ValueContext = {
       target: tg.target, targetWhy: tg.why,
       insider: insiderOf(ctx.insider.get(r.s) ?? [], day),
+      insiderRead: ctx.secRead.get(r.s) ?? null,
       senate: senateOf(ctx.senate.get(r.s) ?? [], day),
       short: shortOf(ctx.short.get(r.s) ?? null, sharesOut),
       mood: mood && ctx.mood ? { media: mood.media, last7: mood.last7, day: ctx.mood.day } : null,

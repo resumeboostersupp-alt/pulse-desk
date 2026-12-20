@@ -10,6 +10,12 @@ export type ValueContext = {
   target: { mean: number; gap: number; analysts: number | null; day: string } | null;
   targetWhy: string | null;
   insider: { buys: number; sells: number; bought: number; sold: number; last: string | null } | null;
+  /**
+   * tabs18: the day the site last read this company's SEC filing list (the Form 4 reader, kv sec-form4:<symbol>), or
+   * null when it never has. With no insider trade it tells "none filed in 90 days" from "not read yet". Absent on rows
+   * built before tabs18.
+   */
+  insiderRead?: string | null;
   senate: { buys: number; sells: number; boughtLo: number; boughtHi: number; soldLo: number; soldHi: number; last: string | null } | null;
   short: { shares: number; previous: number | null; daysToCover: number | null; pctShares: number | null; settle: string } | null;
   mood: { media: number | null; last7: number; day: string } | null;
@@ -81,6 +87,31 @@ export function targetOf(t: { mean: number; buy?: number | null; hold?: number |
   if (splitSince) return { target: null, why: "a split since the target was read" };
   const n = [t.buy, t.hold, t.sell].every(ok) ? (t.buy as number) + (t.hold as number) + (t.sell as number) : null;
   return { target: { mean: t.mean, gap: t.mean / close - 1, analysts: n, day: String(t.readAt).slice(0, 10) }, why: null };
+}
+
+/**
+ * tabs18 (brief item 3): the few words an empty Undervalued cell shows for why it is empty, from the figure's own
+ * reason (score.ts), so a cell no longer reads "–" alike for "not read yet", "a loss" and "none filed". Null: no short
+ * form, the cell keeps its dash (the full reason stays on hover).
+ */
+export function shortWhy(why: string | null | undefined): string | null {
+  if (!why) return null;
+  if (why === "loss" || why === "operating loss") return why;
+  if (/^kept from the company's next SEC read/.test(why)) return "not read yet";
+  if (why === "profit shrank over three years") return "shrank";
+  if (why === "a loss at one end of the three years") return "loss year";
+  if (why === "fewer than four fiscal years of profit on file") return "< 4 years";
+  if (why === "the fiscal years on file are not three years apart") return "years gap";
+  if (why === "no interest expense filed") return "none filed";
+  if (why === "no P/E") return "no P/E";
+  return null;
+}
+
+/** What an empty insider cell says: none filed (the filing list was read), not read yet, or a dash on an older row. */
+export function insiderEmpty(read: string | null | undefined): { text: string; why: string } {
+  if (read === undefined) return { text: "–", why: "no open-market insider trade on file in 90 days" };
+  if (read) return { text: "none filed", why: `no open-market insider buy or sale filed in 90 days (the SEC's filing list for this company was read ${read})` };
+  return { text: "not read yet", why: "the site has not read this company's SEC filing list yet (it is read when the stock's page is opened), so its insider trades are not known" };
 }
 
 /** Insider open-market trades (P buys, S sales) in the 90 days to `day`. */
