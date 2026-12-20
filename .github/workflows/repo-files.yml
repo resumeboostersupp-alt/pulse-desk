@@ -1,0 +1,158 @@
+name: Repo files rebuild
+
+# The files built in the repo (src/lib/freshness/repo-files.ts) rebuilt on a schedule (lists1, 2026-12-20), so none is
+# left with nothing scheduled. Each job runs a builder on the runner from the sources it already reads (never a refused
+# host: src/lib/ingest/refused-hosts.ts) and uploads what changed as the artifact "repo-files-<job>". Nothing is
+# committed here and nothing is written to the database: the integrator downloads the newest artifact
+# (gh run download -R <repo> -n repo-files-<job>) and commits the files in the next release, the path the backtest
+# workflows' results already take. A refusal (403, 418, 429, 451, a challenge or a web page in place of data) stops that
+# builder with nothing written and the job ends with a warning, not a failure; the host is not asked again from
+# another job, client or host, and the integrator records it in refused-hosts.ts before the next run.
+#
+#   symbols   weekly: the exchanges' symbol file (nasdaqtrader.com, two files), then the two scan lists re-checked
+#             against it (scripts/scan-lists-common.mjs: preferreds, notes, warrants, units and rights left out;
+#             membership only, since the listing feed that adds names, api.nasdaq.com, is refused), then every US
+#             listing from Pyth's symbol list (pyth.dourolabs.app, one request).
+#   holidays  weekly: the Hong Kong, Taipei and Mumbai holiday calendars (three requests), merged into the kept lists,
+#             so a year is picked up the week it is published (NSE's 2027 list was not out on 2026-12-20).
+#   coins     on the 1st: the further coins (Coinbase Exchange, Kraken) and the venue coins (Bitstamp, Crypto.com, OKX,
+#             KuCoin, Gate.io, CoinPaprika), one request a host.
+#   world     on the 1st of January, April, July and October: the world listings (each exchange's own list, priced on
+#             Yahoo 20 symbols a request); a refused Yahoo stops it with nothing written.
+on:
+  schedule:
+    - cron: "17 7 * * 1"
+    - cron: "37 7 1 * *"
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "symbols, holidays, coins, world, or all"
+        required: false
+        default: "all"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repo-files
+  cancel-in-progress: false
+
+jobs:
+  symbols:
+    if: github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'symbols') || github.event.schedule == '17 7 * * 1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: The exchanges' symbol file
+        run: |
+          if ! node --experimental-strip-types scripts/build-listed-directory.mjs; then
+            echo "::warning::the symbol file was not rebuilt (see the log); the kept file stays"; git checkout -- src/lib/listed-directory-data.ts
+          fi
+      - name: The scan lists, common shares only
+        run: node --experimental-strip-types scripts/scan-lists-common.mjs --json "$RUNNER_TEMP/scan-lists.json"
+      - name: Every US listing (Pyth's symbol list)
+        run: |
+          code=$(curl -sS -o "$RUNNER_TEMP/pyth-symbols.json" -w "%{http_code}" --max-time 60 -A "PulseDesk/1.0 (personal research)" https://pyth.dourolabs.app/v1/symbols || echo 000)
+          if [ "$code" != "200" ] || ! jq -e 'type == "array" and length > 1000' "$RUNNER_TEMP/pyth-symbols.json" > /dev/null 2>&1; then
+            echo "::warning::Pyth's symbol list answered $code or was not a list; every-stock not rebuilt"; exit 0
+          fi
+          node --experimental-strip-types scripts/build-every-stock.mjs "$RUNNER_TEMP/pyth-symbols.json" || { echo "::warning::every-stock not rebuilt"; git checkout -- src/lib/every-stock-data.ts; }
+      - name: What changed
+        id: changed
+        run: |
+          git status --short
+          files=$(git diff --name-only -- src/lib)
+          echo "files<<EOF" >> "$GITHUB_OUTPUT"; echo "$files" >> "$GITHUB_OUTPUT"; echo "EOF" >> "$GITHUB_OUTPUT"
+          [ -n "$files" ] && echo "any=1" >> "$GITHUB_OUTPUT" || echo "::notice::nothing changed"
+      - name: Keep the rebuilt files
+        if: steps.changed.outputs.any == '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: repo-files-symbols
+          path: ${{ steps.changed.outputs.files }}
+          retention-days: 30
+
+  holidays:
+    if: github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'holidays') || github.event.schedule == '17 7 * * 1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: The three holiday calendars
+        run: node scripts/build-world-listings.mjs "$RUNNER_TEMP/world-cache" --holidays-only || { echo "::warning::the holiday lists were not rebuilt"; git checkout -- src/lib/world-holidays-data.ts; }
+      - name: What changed
+        id: changed
+        run: |
+          # The file's own "Read <day>" line changes every run; only a change in the lists counts.
+          if git diff --unified=0 -- src/lib/world-holidays-data.ts | grep -E '^[-+] ' | grep -v -E '^[-+]// ' | grep -q .; then echo "any=1" >> "$GITHUB_OUTPUT"; else echo "::notice::no holiday list changed"; fi
+      - name: Keep the rebuilt file
+        if: steps.changed.outputs.any == '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: repo-files-holidays
+          path: src/lib/world-holidays-data.ts
+          retention-days: 30
+
+  coins:
+    if: github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'coins') || github.event.schedule == '37 7 1 * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: The further coins (Coinbase Exchange, Kraken)
+        run: node --experimental-strip-types scripts/build-more-coins.mjs "$RUNNER_TEMP/coins-cache" || { echo "::warning::the further coins were not rebuilt"; git checkout -- src/lib/more-coins-data.ts; }
+      - name: The venue coins
+        run: node --experimental-strip-types scripts/build-venue-coins.mjs "$RUNNER_TEMP/venue-cache" || { echo "::warning::the venue coins were not rebuilt"; git checkout -- src/lib/venue-coins-data.ts; }
+      - name: What changed
+        id: changed
+        run: |
+          files=$(git diff --name-only -- src/lib)
+          echo "files<<EOF" >> "$GITHUB_OUTPUT"; echo "$files" >> "$GITHUB_OUTPUT"; echo "EOF" >> "$GITHUB_OUTPUT"
+          [ -n "$files" ] && echo "any=1" >> "$GITHUB_OUTPUT" || echo "::notice::nothing changed"
+      - name: Keep the rebuilt files
+        if: steps.changed.outputs.any == '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: repo-files-coins
+          path: ${{ steps.changed.outputs.files }}
+          retention-days: 30
+
+  world:
+    if: github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'world') || github.event.schedule == '37 7 1 * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Quarterly only (January, April, July, October)
+        id: due
+        run: |
+          m=$(date -u +%m)
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "$m" = "01" ] || [ "$m" = "04" ] || [ "$m" = "07" ] || [ "$m" = "10" ]; then echo "go=1" >> "$GITHUB_OUTPUT"; else echo "::notice::the world listings are rebuilt quarterly"; fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.due.outputs.go == '1'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.due.outputs.go == '1'
+        with:
+          node-version: 22
+      - name: The world listings
+        if: steps.due.outputs.go == '1'
+        run: node scripts/build-world-listings.mjs "$RUNNER_TEMP/world-cache" || { echo "::warning::the world listings were not rebuilt"; git checkout -- src/lib/world-listings-data.ts src/lib/world-holidays-data.ts; }
+      - name: Keep the rebuilt files
+        if: steps.due.outputs.go == '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: repo-files-world
+          path: |
+            src/lib/world-listings-data.ts
+            src/lib/world-holidays-data.ts
+          retention-days: 30
+          if-no-files-found: ignore

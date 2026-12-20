@@ -19,6 +19,8 @@ export type RepoFile = {
   mode: "built" | "expires";
   /** The workflow that rebuilds it on a schedule, or null. */
   schedule: string | null;
+  /** What the schedule cannot do, said beside it (lists1: the universes' listing feed is refused, so their job only prunes). */
+  limits?: string;
   /** The saved_snapshots part a scheduled job keeps newer copies of this file in, read before the file. */
   snapshot?: string;
   /** Only judged inside this part of the year (MM-DD, inclusive; may wrap the new year). */
@@ -27,14 +29,14 @@ export type RepoFile = {
 };
 
 export const REPO_FILES: readonly RepoFile[] = [
-  { id: "universe", name: "The $1B+ stock universe", file: "src/lib/universe-data.ts", builder: "npm run universe:update", cadenceDays: 30, mode: "built", schedule: null, usedBy: "every scan, the Screener, Undervalued, the factor tilts" },
-  { id: "cheap-universe", name: "The cheap-stock list ($100M+)", file: "src/lib/cheap-universe-data.ts", builder: "node scripts/cheap-universe-build.mjs", cadenceDays: 30, mode: "built", schedule: null, usedBy: "Under $10, Undervalued, the squeeze watch" },
-  { id: "listed-directory", name: "The exchanges' symbol file", file: "src/lib/listed-directory-data.ts", builder: "node scripts/build-listed-directory.mjs", cadenceDays: 30, mode: "built", schedule: null, usedBy: "search, Undervalued's common-share check, the guard library's security kinds" },
-  { id: "every-stock", name: "Every US listing", file: "src/lib/every-stock-data.ts", builder: "node scripts/build-every-stock.mjs", cadenceDays: 30, mode: "built", schedule: null, usedBy: "search and single stock pages" },
-  { id: "more-coins", name: "The further coins (Coinbase, Kraken)", file: "src/lib/more-coins-data.ts", builder: "node --experimental-strip-types scripts/build-more-coins.mjs <cache-dir>", cadenceDays: 30, mode: "built", schedule: null, usedBy: "Crypto search and single coin pages" },
-  { id: "venue-coins", name: "The venue coin list", file: "src/lib/venue-coins-data.ts", builder: "node scripts/build-venue-coins.mjs", cadenceDays: 30, mode: "built", schedule: null, usedBy: "Crypto search and single coin pages" },
-  { id: "world-listings", name: "The world listings", file: "src/lib/world-listings-data.ts", builder: "node scripts/build-world-listings.mjs <cache-dir>", cadenceDays: 90, mode: "built", schedule: null, usedBy: "world stock search and pages" },
-  { id: "world-holidays", name: "Hong Kong, Taipei and Mumbai exchange holidays", file: "src/lib/world-holidays-data.ts", builder: "node scripts/build-world-listings.mjs <cache-dir>", cadenceDays: 60, mode: "expires", schedule: null, usedBy: "market open and closed states for those exchanges" },
+  { id: "universe", name: "The $1B+ stock universe", file: "src/lib/universe-data.ts", builder: "npm run universe:update", cadenceDays: 30, mode: "built", schedule: "repo-files.yml", limits: "the weekly job only re-checks its listings against the symbol file; new listings need the listing feed, api.nasdaq.com, refused since 2026-12-08", usedBy: "every scan, the Screener, Undervalued, the factor tilts" },
+  { id: "cheap-universe", name: "The cheap-stock list ($100M+)", file: "src/lib/cheap-universe-data.ts", builder: "node scripts/cheap-universe-build.mjs", cadenceDays: 30, mode: "built", schedule: "repo-files.yml", limits: "the weekly job only re-checks its listings against the symbol file; new listings need the listing feed, api.nasdaq.com, refused since 2026-12-08", usedBy: "Under $10, Undervalued, the squeeze watch" },
+  { id: "listed-directory", name: "The exchanges' symbol file", file: "src/lib/listed-directory-data.ts", builder: "node scripts/build-listed-directory.mjs", cadenceDays: 30, mode: "built", schedule: "repo-files.yml", usedBy: "search, Undervalued's common-share check, the guard library's security kinds" },
+  { id: "every-stock", name: "Every US listing", file: "src/lib/every-stock-data.ts", builder: "node scripts/build-every-stock.mjs", cadenceDays: 30, mode: "built", schedule: "repo-files.yml", usedBy: "search and single stock pages" },
+  { id: "more-coins", name: "The further coins (Coinbase, Kraken)", file: "src/lib/more-coins-data.ts", builder: "node --experimental-strip-types scripts/build-more-coins.mjs <cache-dir>", cadenceDays: 30, mode: "built", schedule: "repo-files.yml", usedBy: "Crypto search and single coin pages" },
+  { id: "venue-coins", name: "The venue coin list", file: "src/lib/venue-coins-data.ts", builder: "node scripts/build-venue-coins.mjs", cadenceDays: 30, mode: "built", schedule: "repo-files.yml", usedBy: "Crypto search and single coin pages" },
+  { id: "world-listings", name: "The world listings", file: "src/lib/world-listings-data.ts", builder: "node scripts/build-world-listings.mjs <cache-dir>", cadenceDays: 90, mode: "built", schedule: "repo-files.yml", usedBy: "world stock search and pages" },
+  { id: "world-holidays", name: "Hong Kong, Taipei and Mumbai exchange holidays", file: "src/lib/world-holidays-data.ts", builder: "node scripts/build-world-listings.mjs <cache-dir>", cadenceDays: 60, mode: "expires", schedule: "repo-files.yml", usedBy: "market open and closed states for those exchanges" },
   { id: "catalyst-size", name: "Each stock's earnings-report moves", file: "src/lib/catalyst-size-data.ts", builder: "node --experimental-strip-types scripts/backtest-catalyst-size.mjs", cadenceDays: 100, mode: "built", schedule: null, usedBy: "the expected earnings move on stock pages" },
   { id: "nfl-season", name: "The NFL season box scores", file: "src/lib/nfl-season.ts", builder: "npm run nfl:update", cadenceDays: 7, mode: "built", schedule: "nfl-season.yml", snapshot: "nfl-season", season: { from: "09-01", to: "02-15" }, usedBy: "the NFL tab's projections, props context and defence table" },
   { id: "macro", name: "The macro snapshot", file: "src/lib/macro-snapshot.ts", builder: "npm run macro:update", cadenceDays: 4, mode: "built", schedule: "macro.yml", snapshot: "macro", usedBy: "Econ and the backdrop" },
@@ -61,7 +63,7 @@ export function judgeRepoFile(f: RepoFile, stamps: { file: string | null; snapsh
   if (!Number.isFinite(newestMs)) return { ...base, state: "unread", newest: null, from: null, ageDays: null, text: `${f.name}: its stamp could not be read.` };
   const newest = new Date(newestMs).toISOString();
   const from = useSnap ? "snapshot" : "file";
-  const nothing = f.schedule ? `rebuilt by ${f.schedule}` : `nothing is scheduled to rebuild it (${f.builder})`;
+  const nothing = f.schedule ? `rebuilt by ${f.schedule}${f.limits ? ` (${f.limits})` : ""}` : `nothing is scheduled to rebuild it (${f.builder})`;
   if (f.mode === "expires") {
     const left = Math.floor((newestMs - now) / DAY);
     const state: RepoState = left < f.cadenceDays / 2 ? "stuck" : left < f.cadenceDays ? "due" : "fresh";
