@@ -1,10 +1,10 @@
 // The Screener's "Every stock" view (screener2, 2026-12-20; owner: "can you add all the stocks we have in the stock
 // screener"). Every US listing the site holds a close for, a page at a time from the server (screener_rows), each row
 // with the day of its close, so an OTC name priced weeks ago says so. Store only; the rules are in screener-every.ts.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { loadEveryStock } from "@/lib/screener-every.functions";
-import { BAND_LABEL, EXCHANGE_NAME, KIND_LABEL, LIQUIDITY_LABEL, type EveryQuery, type SortId } from "@/lib/screener-every";
+import { loadEveryCsv, loadEveryStock } from "@/lib/screener-every.functions";
+import { ADDRESS_PARAM, BAND_LABEL, EARNINGS_SOON_DAYS, EVERY_START as START, EXCHANGE_NAME, KIND_LABEL, LIQUIDITY_LABEL, PRESETS, UNUSUAL_VOLUME, decodeEveryFilters as decodeFilters, encodeEveryFilters as encodeFilters, presetOn, readingText, type EveryFilters as Filters, type EveryQuery, type FlagId, type SortId } from "@/lib/screener-every";
 import type { EveryPage, EveryRow } from "@/lib/screener-every.server";
 import { REASON_WORDS, INDICATOR_JUDGED_BY } from "@/lib/signals/asset-signal";
 import { VerdictBadge } from "@/components/signal-card";
@@ -13,7 +13,7 @@ import { Fold } from "@/components/ui/fold";
 
 const DASH = "–";
 const n = (x: number | null | undefined) => (x == null ? DASH : x.toLocaleString("en-US"));
-const SORTS: ReadonlyArray<[SortId, string]> = [["size", "Largest"], ["signal", "BUY first"], ["z", "× usual move"], ["d1", "Day move"], ["d5", "5 days"], ["d20", "20 days"], ["volume", "Volume × usual"], ["dollars", "Most traded"]];
+const SORTS: ReadonlyArray<[SortId, string]> = [["size", "Largest"], ["signal", "BUY first"], ["z", "× usual move"], ["d1", "Day move"], ["d5", "5 days"], ["d20", "20 days"], ["volume", "Volume × usual"], ["dollars", "Most traded"], ["range52", "Nearest 52-week high"], ["earnings", "Next earnings"]];
 const price = (x: number | null) => (x == null ? DASH : x >= 1 ? `$${x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : `$${x.toPrecision(3)}`);
 const dollars = (x: number | null) => (x == null ? null : x >= 1e9 ? `$${(x / 1e9).toFixed(1)}B` : x >= 1e6 ? `$${(x / 1e6).toFixed(1)}M` : x >= 1e3 ? `$${(x / 1e3).toFixed(0)}k` : `$${x.toFixed(0)}`);
 const capText = (cap: number | null) => (cap == null ? null : cap >= 1000 ? `$${(cap / 1000).toFixed(cap >= 10_000 ? 0 : 1)}B` : `$${cap.toFixed(0)}M`);
@@ -24,8 +24,7 @@ const SOURCE_WORDS: Record<string, string> = {
   "store:wideScan": "wider scan", "store:marketstackEod": "Marketstack", "store:marketstackHistory": "Marketstack history", "store:marketstackTickers": "Marketstack", "store:pricePoints": "board price",
 };
 
-type Filters = Pick<EveryQuery, "band" | "exchange" | "kind" | "fresh" | "reading" | "liquidity" | "sort"> & { minPrice: string; maxPrice: string };
-const START: Filters = { band: "", exchange: "", kind: "", fresh: "today", reading: "", liquidity: "", sort: "size", minPrice: "", maxPrice: "" };
+const shortDay = (d: string | null) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : "");
 
 function Select<T extends string>({ label, value, onChange, options }: { label: string; value: T; onChange: (v: T) => void; options: ReadonlyArray<[T, string]> }) {
   return (
@@ -60,7 +59,8 @@ function Row({ row, last, onOpen }: { row: EveryRow; last: string; onOpen: (symb
               ` · ${SOURCE_WORDS[row.source ?? ""] ?? "stored"}`
             )}
           </span>
-          {row.why && <span className="block text-[11px] text-muted">{row.why}</span>}
+          {row.sector && <span className="block text-[11px] text-muted">{row.sector}{row.industry ? ` · ${row.industry}` : ""}</span>}
+          <span className={`block text-[11px] ${row.verdict === 1 || row.verdict === 2 ? "text-foreground" : "text-muted"}`} data-every-reading>{readingText(row, REASON_WORDS)}</span>
         </span>
         <span className="max-w-[12rem] text-right font-mono text-xs sm:max-w-[22rem]">
           <span className="text-sm">{price(row.close)}</span> <span className={toneOfText(fmtSignedPct(row.ret1, 1))}>{fmtSignedPct(row.ret1, 1)}</span>
@@ -71,6 +71,26 @@ function Row({ row, last, onOpen }: { row: EveryRow; last: string; onOpen: (symb
             {row.ret20 != null && <span className="rounded border border-border px-1">20d {fmtSignedPct(row.ret20, 0)}</span>}
             {row.high63 && <span className="rounded border border-border px-1">3-month high</span>}
             {row.low63 && <span className="rounded border border-border px-1">3-month low</span>}
+            {row.high52 ? (
+              <span className="rounded border border-primary/40 px-1 text-primary" title="The close is the highest daily close of the last 52 weeks.">52-week high</span>
+            ) : row.range52 != null ? (
+              <span className="rounded border border-border px-1" title="Where the close sits between the lowest (0%) and highest (100%) daily close of the last 52 weeks.">52w {Math.round(row.range52 * 100)}%</span>
+            ) : null}
+            {row.earnings_day && (
+              <span className="rounded border border-border px-1" title={`Expected earnings day (Alpha Vantage's calendar, read ${row.earnings_asof ?? "?"}).`}>
+                earnings {shortDay(row.earnings_day)}
+              </span>
+            )}
+            {row.si_dtc != null && (
+              <span className="rounded border border-border px-1" title={`Short interest, days to cover, FINRA report settled ${row.si_day}.`}>
+                short {row.si_dtc.toFixed(1)}d
+              </span>
+            )}
+            {row.insider_buys != null && row.insider_buys > 0 && (
+              <span className="rounded border border-primary/40 px-1 text-primary" title={`Insiders who bought shares on the open market (Form 4) in the 90 days to the close; the newest on ${row.insider_day}.`}>
+                {row.insider_buys} insider{row.insider_buys === 1 ? "" : "s"} bought
+              </span>
+            )}
             {dv && (
               <span className={`rounded border px-1 ${thin ? "border-down/50 text-down" : "border-border"}`} title={row.liquidity ? `${LIQUIDITY_LABEL[row.liquidity]} (${row.dvBasis === "usual" ? "median of the stored sessions" : row.dvBasis === "marketstack" ? "Marketstack's last session" : "one stored session"})` : undefined}>
                 {dv}/day{thin ? " · thin" : ""}
@@ -90,10 +110,54 @@ function Row({ row, last, onOpen }: { row: EveryRow; last: string; onOpen: (symb
 
 export function EveryStock({ onOpen }: { onOpen: (symbol: string, name: string) => void }) {
   const fetchPage = useServerFn(loadEveryStock);
+  const fetchCsv = useServerFn(loadEveryCsv);
   const [text, setText] = useState("");
   const [q, setQ] = useState("");
   const [f, setF] = useState<Filters>(START);
   const [page, setPage] = useState(1);
+  const [csvNote, setCsvNote] = useState<string | null>(null);
+  const read = useRef(false);
+  // Written after the address has been read (this effect runs before the reading one on the first open).
+  useEffect(() => {
+    if (!read.current) return;
+    try {
+      const u = new URL(window.location.href);
+      const enc = encodeFilters(f, q, page);
+      if (enc) u.searchParams.set(ADDRESS_PARAM, enc);
+      else u.searchParams.delete(ADDRESS_PARAM);
+      if (u.href !== window.location.href) window.history.replaceState(window.history.state, "", u.toString());
+    } catch {
+      /* the address stays as it was */
+    }
+  }, [f, q, page]);
+  // The address's screen, on first open only (a linked screen opens as it was sent).
+  useEffect(() => {
+    try {
+      const got = decodeFilters(new URLSearchParams(window.location.search).get(ADDRESS_PARAM));
+      setF(got.f);
+      setText(got.q);
+      setQ(got.q);
+      setPage(got.page);
+    } catch {
+      /* no address: the default view */
+    }
+    read.current = true;
+  }, []);
+  const download = () => {
+    setCsvNote("Preparing the file…");
+    fetchCsv({ data: { ...f, q, minPrice: f.minPrice || null, maxPrice: f.maxPrice || null } })
+      .then((got) => {
+        if ("unavailable" in got) return setCsvNote(`The file could not be made: ${got.unavailable}`);
+        const url = URL.createObjectURL(new Blob([got.csv], { type: "text/csv;charset=utf-8" }));
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = got.file;
+        a.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 5_000);
+        setCsvNote(got.total > got.rows ? `Downloaded the first ${n(got.rows)} of ${n(got.total)} in this order.` : `Downloaded ${n(got.rows)} rows.`);
+      })
+      .catch(() => setCsvNote("The file could not be made just now."));
+  };
   const [view, setView] = useState<EveryPage | { unavailable: string } | null>(null);
   const [loading, setLoading] = useState(false);
   // tabs10: a list's "screener" link (/?tab=screener&v=every&q=SYMBOL&fresh=any) opens this view on that stock's row.
@@ -112,6 +176,7 @@ export function EveryStock({ onOpen }: { onOpen: (symbol: string, name: string) 
   };
   useEffect(() => {
     const timer = window.setTimeout(() => {
+      if (text.trim() === q) return;
       setQ(text.trim());
       setPage(1);
     }, 250);
@@ -151,14 +216,35 @@ export function EveryStock({ onOpen }: { onOpen: (symbol: string, name: string) 
           <p className="text-xs text-muted">
             Every US listing (US exchanges and US OTC markets) the site holds a close for: the $1B+ nightly scan, the wider scan of every other listed common stock and ADR, and every listing the whole-universe step prices each session (Yahoo&apos;s daily read; Marketstack in rotation for what Yahoo does not carry{ok?.everySessions ? `, about every ${ok.everySessions} sessions` : ""}). Each row is measured on its own stored closes only, as of its own close: the day move, 5 and 20 sessions, × usual move and 3-month highs and lows with the nightly scan&apos;s arithmetic (64 closes needed), volume × usual (20 sessions of stored volume), and BUY / NOT A BUY with the Signal card&apos;s rule (210 closes and SPY&apos;s 3 months needed). A stock outside the $1B+ scan is read with the same rule; the rule is not tested yet (judged by {INDICATOR_JUDGED_BY}), on any stock. A row that cannot be measured says why. Dollars a day is the median of the stored sessions&apos; close × volume (one session until five are stored); under $1M a day is marked thin, and a BUY there is shown muted and ranked below every BUY on a liquid stock: a small order can move such a price a long way. Size is the company value from the site&apos;s two stock lists ($1B+ and $100M+) when they were built; a listing on neither is under &quot;Under $100M or not known&quot;. Not advice.
           </p>
+          {c?.columns && (
+            <p className="mt-2 text-xs text-muted" data-every-columns>
+              Columns and how many rows carry them: sector and industry {n(c.columns.sector)} (the two stock lists, built {c.columns.asof.sector ?? "?"}); 52-week range {n(c.columns.range52)} (needs 52 weeks of stored closes); next earnings {n(c.columns.earnings)} (Alpha Vantage&apos;s calendar, read {c.columns.asof.earnings ?? "?"}); short interest {n(c.columns.shorts)} (FINRA, newest settled {c.columns.asof.shorts ?? "?"}); insider buying {n(c.columns.insiders)} with an open-market purchase in 90 days (SEC Form 4, newest {c.columns.asof.insiders ?? "?"}). Analyst ratings are not shown: the site has no source it may read for them. Each row&apos;s reading line is the rule&apos;s own words where the rule was read here ({n(c.columns.reason)} rows); the $1B+ scan&apos;s rows give the Signal card&apos;s short reason.
+            </p>
+          )}
         </Fold>
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-[minmax(0,1fr)_repeat(6,auto)_5rem_5rem]">
+        <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Ready-made screens">
+          {PRESETS.map(([id, label, patch]) => {
+            const on = presetOn(f, patch);
+            return (
+              <button key={id} type="button" onClick={() => set(on ? START : { ...START, ...patch })} aria-pressed={on} data-every-preset={id} className={`min-h-9 rounded-md border px-3 text-xs ${on ? "border-primary bg-primary/10 text-primary" : "border-border"}`}>
+                {label}
+              </button>
+            );
+          })}
+          <button type="button" onClick={download} className="ml-auto min-h-9 rounded-md border border-border px-3 text-xs" data-every-csv>
+            Download this screen (CSV)
+          </button>
+        </div>
+        {csvNote && <p className="mt-1 text-right text-[11px] text-muted">{csvNote}</p>}
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-[minmax(0,1fr)_repeat(7,auto)_5rem_5rem]">
           <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Symbol or name" aria-label="Search every stock" className="col-span-2 min-h-11 w-full rounded-md border border-border bg-bg px-3 py-2 text-sm sm:col-span-4 lg:col-span-1" />
           <Select label="Close" value={f.fresh} onChange={(v) => set({ fresh: v })} options={[["today", ok ? `Closed ${ok.last}` : "Last session"], ["week", "This week"], ["older", "Older closes"], ["any", "Any close"]]} />
           <Select label="Size" value={f.band} onChange={(v) => set({ band: v })} options={[["", "Every size"], ...(Object.entries(BAND_LABEL) as Array<[EveryQuery["band"], string]>)]} />
           <Select label="Exchange" value={f.exchange} onChange={(v) => set({ exchange: v })} options={[["", "Every exchange"], ["nyse", "NYSE"], ["nasdaq", "Nasdaq"], ["american", "NYSE American"], ["arca", "NYSE Arca"], ["cboe", "Cboe"], ["otc", "OTC"], ["other", "Other US"]]} />
           <Select label="Type" value={f.kind} onChange={(v) => set({ kind: v })} options={[["", "Stocks and ADRs"], ["stock", "Stocks"], ["adr", "ADRs"], ["fund", "Funds"], ["other", "Preferreds, warrants, units"], ["all", "Everything listed"]]} />
           <Select label="Reading" value={f.reading} onChange={(v) => set({ reading: v })} options={[["", "Any reading"], ["yes", "Has a BUY / NOT A BUY reading"], ["buy", "BUY only"]]} />
+          <Select label="Sector" value={f.sector} onChange={(v) => set({ sector: v })} options={[["", "Every sector"], ...Object.entries(c?.bySector ?? {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, `${k} (${n(v)})`] as [string, string])]} />
+          <Select<FlagId> label="Shows" value={f.flag} onChange={(v) => set({ flag: v })} options={[["", "Anything"], ["high52", "New 52-week high"], ["volume", `Volume ${UNUSUAL_VOLUME}× usual or more`], ["earnings", `Earnings in ${EARNINGS_SOON_DAYS} days`], ["insider", "Insider buying (90 days)"]]} />
           <Select label="Trading" value={f.liquidity} onChange={(v) => set({ liquidity: v })} options={[["", "Any trading"], ["liquid", "$1M or more a day"], ["thin", "Thin (under $1M)"], ["very-thin", "Very thin (under $100k)"]]} />
           <input value={f.minPrice} onChange={(e) => set({ minPrice: e.target.value.replace(/[^0-9.]/g, "") })} inputMode="decimal" placeholder="Min $" aria-label="Lowest price" className="min-h-11 rounded-md border border-border bg-bg px-2 text-sm" />
           <input value={f.maxPrice} onChange={(e) => set({ maxPrice: e.target.value.replace(/[^0-9.]/g, "") })} inputMode="decimal" placeholder="Max $" aria-label="Highest price" className="min-h-11 rounded-md border border-border bg-bg px-2 text-sm" />

@@ -196,6 +196,11 @@ export type Measured = {
   reading: Reading | null;
   score: number;
   bars: number;
+  /** screener3: the close against the lowest and highest daily close of the last 52 weeks (0 = at the low, 1 = at the high), null under 52 weeks stored; high52: the close is that high. */
+  range52: number | null;
+  high52: boolean | null;
+  /** The indicator rule's own words for its reading. */
+  reason: string | null;
 };
 
 /**
@@ -209,9 +214,32 @@ export function packBars(pack: Pack | null): DayBar[] {
   return cleanBars(pack.d.map((d, i) => ({ day: d, close: pack.c[i], volume: pack.v[i] ?? null })).filter((b) => !bad.has(b.day)));
 }
 
+/** The span a 52-week reading needs: the oldest close at least this many days before the newest (52 weeks less a week of holidays and gaps). */
+export const RANGE52_SPAN_DAYS = 357;
+/**
+ * The newest close against the lowest and highest DAILY CLOSE of the 52 weeks to it (the glossary's one meaning,
+ * tabs9). Null when the stored closes do not reach back RANGE52_SPAN_DAYS. `days` ascending, as `closes`.
+ */
+export function range52Of(days: readonly string[], closes: readonly number[]): { range52: number | null; high52: boolean | null } {
+  const n = days.length;
+  if (!n) return { range52: null, high52: null };
+  const lastMs = Date.parse(`${days[n - 1]}T00:00:00Z`);
+  if (lastMs - Date.parse(`${days[0]}T00:00:00Z`) < RANGE52_SPAN_DAYS * 86_400_000) return { range52: null, high52: null };
+  const from = lastMs - 364 * 86_400_000;
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (let i = n - 1; i >= 0 && Date.parse(`${days[i]}T00:00:00Z`) > from; i--) {
+    lo = Math.min(lo, closes[i]);
+    hi = Math.max(hi, closes[i]);
+  }
+  const c = closes[n - 1];
+  if (!(hi > 0) || !Number.isFinite(lo)) return { range52: null, high52: null };
+  return { range52: hi > lo ? (c - lo) / (hi - lo) : 1, high52: c >= hi };
+}
+
 /** The figures of one listing's stored closes, read as of its newest close. `spy`: SPY's daily closes. */
 export function measurePack(pack: Pack | null, spy: readonly DayBar[]): Measured {
-  const empty: Measured = { close: null, day: null, ret1: null, ret5: null, ret20: null, z: null, relVol: null, high63: null, low63: null, verdict: null, reading: null, score: 0, bars: 0 };
+  const empty: Measured = { close: null, day: null, ret1: null, ret5: null, ret20: null, z: null, relVol: null, high63: null, low63: null, verdict: null, reading: null, score: 0, bars: 0, range52: null, high52: null, reason: null };
   if (!pack || !pack.d.length) return empty;
   const bars = packBars(pack);
   const n = bars.length;
@@ -221,6 +249,9 @@ export function measurePack(pack: Pack | null, spy: readonly DayBar[]): Measured
   const out: Measured = { ...empty, close: closes[t], day: bars[t].day, bars: n, ret1: n >= 2 ? closes[t] / closes[t - 1] - 1 : null };
   if (n >= 6) out.ret5 = closes[t] / closes[t - 5] - 1;
   if (n >= 21) out.ret20 = closes[t] / closes[t - 20] - 1;
+  const r52 = range52Of(bars.map((b) => b.day), closes);
+  out.range52 = r52.range52;
+  out.high52 = r52.high52;
   const m = metricsAt(closes, t);
   if (m) {
     out.z = m.z;
@@ -238,6 +269,7 @@ export function measurePack(pack: Pack | null, spy: readonly DayBar[]): Measured
     out.verdict = v.code;
     out.reading = card.reading;
     out.score = rule.score;
+    out.reason = rule.why;
   }
   return out;
 }
@@ -255,7 +287,11 @@ export function whyText(a: { bars: number; source: string | null; inScan: boolea
 // ------------------------------------------------------------------ the page's query
 
 export type Freshness = "today" | "week" | "older" | "";
-export type SortId = "size" | "z" | "d1" | "d5" | "d20" | "volume" | "dollars" | "signal";
+export type SortId = "size" | "z" | "d1" | "d5" | "d20" | "volume" | "dollars" | "signal" | "range52" | "earnings";
+/** screener3 presets' extra filters: a new 52-week closing high, volume twice usual or more, earnings within 10 days. */
+export type FlagId = "" | "high52" | "volume" | "earnings" | "insider";
+export const UNUSUAL_VOLUME = 2;
+export const EARNINGS_SOON_DAYS = 10;
 export type EveryQuery = {
   q: string;
   band: Band | "";
@@ -266,6 +302,8 @@ export type EveryQuery = {
   fresh: Freshness | "any";
   reading: "" | "yes" | "buy";
   liquidity: Liquidity | "";
+  sector: string;
+  flag: FlagId;
   sort: SortId;
   page: number;
   pageSize: number;
@@ -273,7 +311,8 @@ export type EveryQuery = {
 const BANDS: readonly string[] = ["large", "mid", "small", "micro", "nano"];
 const EXCHANGES: readonly string[] = Object.keys(EXCHANGE_NAME);
 const KINDS: readonly string[] = ["stock", "adr", "fund", "other", "all"];
-const SORTS: readonly string[] = ["size", "z", "d1", "d5", "d20", "volume", "dollars", "signal"];
+const SORTS: readonly string[] = ["size", "z", "d1", "d5", "d20", "volume", "dollars", "signal", "range52", "earnings"];
+const FLAGS: readonly string[] = ["high52", "volume", "earnings", "insider"];
 /** Cleans what a visitor sent. The default view: today's fresh closes, stocks and ADRs, largest first. */
 export function cleanEveryQuery(input: Partial<Record<keyof EveryQuery, unknown>> | null | undefined): EveryQuery {
   const num = (v: unknown) => (v === "" || v == null || !Number.isFinite(Number(v)) || Number(v) < 0 ? null : Number(v));
@@ -290,6 +329,8 @@ export function cleanEveryQuery(input: Partial<Record<keyof EveryQuery, unknown>
     fresh: pick(input?.fresh, ["today", "week", "older", "any"], "today"),
     reading: pick(input?.reading, ["yes", "buy"], ""),
     liquidity: pick(input?.liquidity, ["liquid", "thin", "very-thin"], ""),
+    sector: typeof input?.sector === "string" ? input.sector.trim().slice(0, 60) : "",
+    flag: pick(input?.flag, FLAGS, ""),
     sort: pick(input?.sort, SORTS, "size"),
     page,
     pageSize: Math.min(100, Math.max(10, size)),
@@ -306,6 +347,8 @@ export const ORDER_SQL: Record<SortId, string> = {
   volume: "rel_vol desc nulls last, symbol",
   dollars: "dollar_vol desc nulls last, symbol",
   signal: "rank desc nulls last, cap desc nulls last, symbol",
+  range52: "range52 desc nulls last, symbol",
+  earnings: "earnings_day asc nulls last, cap desc nulls last, symbol",
 };
 
 /**
@@ -331,6 +374,11 @@ export function whereOf(q: EveryQuery, today: string, weekFrom: string): { sql: 
   if (q.reading === "yes") where.push("verdict is not null");
   else if (q.reading === "buy") where.push("verdict in (1, 2)");
   if (q.liquidity) where.push(`liquidity = ${p(q.liquidity)}`);
+  if (q.sector) where.push(`sector = ${p(q.sector)}`);
+  if (q.flag === "high52") where.push("high52");
+  else if (q.flag === "volume") where.push(`rel_vol >= ${UNUSUAL_VOLUME}`);
+  else if (q.flag === "earnings") where.push(`earnings_day > ${p(today)}::date and earnings_day <= ${p(today)}::date + ${EARNINGS_SOON_DAYS}`);
+  else if (q.flag === "insider") where.push("insider_buys > 0");
   if (q.q) {
     const up = p(q.q.toUpperCase());
     const low = p(q.q.toLowerCase());
@@ -394,4 +442,52 @@ export function coverageLine(c: { rows: number; measuredToday: number; figures?:
   const fill = waiting ? `; ${n(waiting)} fill over the next ${eta === 1 ? "day" : `${eta} days`} (their first year of closes is being asked for)` : "";
   const short = never ? `; ${n(never)} have under 3 months of closes on record or no free daily history, so they show their close and day move only` : "";
   return `Figures for ${n(fig)} of ${n(c.rows)}${fill}${short}.`;
+}
+
+/**
+ * screener3 item 5: each row's reading in plain words: "BUY: ..." with the rule's own reason, "NOT A BUY: ..." with the
+ * rule's reason (or the verdict's short reason where only that is stored), or "not read: ..." with why not.
+ */
+export function readingText(r: { verdict: number | null; reason: string | null; why: string | null }, words: Record<number, string>): string {
+  if (r.verdict === 1 || r.verdict === 2) return `BUY${r.verdict === 2 ? " (strong)" : ""}: ${r.reason ?? "the Signal card reads a buy for this close (open the stock for its reasons)."}`;
+  if (r.verdict != null) {
+    const w = words[r.verdict] ?? "";
+    return `NOT A BUY: ${r.reason ?? (w ? `${w.charAt(0).toUpperCase()}${w.slice(1)}.` : "")}`.trim();
+  }
+  return `not read: ${r.why ?? "no reading for this close."}`;
+}
+
+// ------------------------------------------------------------------ the page's screens and address (screener3)
+
+export type EveryFilters = Pick<EveryQuery, "band" | "exchange" | "kind" | "fresh" | "reading" | "liquidity" | "sort" | "sector" | "flag"> & { minPrice: string; maxPrice: string };
+export const EVERY_START: EveryFilters = { band: "", exchange: "", kind: "", fresh: "today", reading: "", liquidity: "", sort: "size", sector: "", flag: "", minPrice: "", maxPrice: "" };
+/** screener3: one-tap screens. Each starts from the default view and changes only what it names. */
+export const PRESETS: ReadonlyArray<[string, string, Partial<EveryFilters>]> = [
+  ["buy", "BUY today", { reading: "buy", sort: "signal" }],
+  ["under10", "Under $10", { maxPrice: "10", sort: "dollars" }],
+  ["high52", "New 52-week highs", { flag: "high52", sort: "dollars" }],
+  ["volume", "Unusual volume", { flag: "volume", sort: "volume" }],
+  ["earnings", `Earnings in ${EARNINGS_SOON_DAYS} days`, { flag: "earnings", sort: "earnings" }],
+  ["insider", "Insider buying", { flag: "insider", sort: "size" }],
+];
+export const presetOn = (f: EveryFilters, patch: Partial<EveryFilters>) => (Object.keys(EVERY_START) as Array<keyof EveryFilters>).every((k) => f[k] === (k in patch ? patch[k] : EVERY_START[k]));
+
+/** The filters, the search and the page live in the address (?ef=), so a screen can be linked to and Back keeps it. */
+export const ADDRESS_PARAM = "ef";
+export function encodeEveryFilters(f: EveryFilters, q: string, page: number): string {
+  const p = new URLSearchParams();
+  for (const k of Object.keys(EVERY_START) as Array<keyof EveryFilters>) if (f[k] !== EVERY_START[k]) p.set(k, String(f[k]));
+  if (q) p.set("q", q);
+  if (page > 1) p.set("page", String(page));
+  return p.toString();
+}
+export function decodeEveryFilters(text: string | null): { f: EveryFilters; q: string; page: number } {
+  const p = new URLSearchParams(text ?? "");
+  const f: EveryFilters = { ...EVERY_START };
+  for (const k of Object.keys(EVERY_START) as Array<keyof EveryFilters>) {
+    const v = p.get(k);
+    if (v != null) (f as Record<string, string>)[k] = v.slice(0, 60);
+  }
+  const page = Math.max(1, Math.floor(Number(p.get("page")) || 1));
+  return { f, q: (p.get("q") ?? "").slice(0, 40), page };
 }

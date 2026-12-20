@@ -143,3 +143,116 @@ test("grading job: a session whose 20th session is not stored yet waits", async 
   assert.equal(run.graded, 0);
   assert.equal(run.waiting, 1);
 });
+
+// ---------------------------------------------------------------- stage B: screens, address, CSV, columns, reasons
+
+test("52-week range: closes only, one meaning; null under 52 weeks stored; a new high is the year's highest close", async () => {
+  const { range52Of } = await import("./screener-every.ts");
+  const d = sessions(260, "2026-12-18");
+  const up = d.map((_, i) => 10 + i * 0.1);
+  assert.deepEqual(range52Of(d, up), { range52: 1, high52: true });
+  const dip = up.map((c, i) => (i === up.length - 1 ? 20 : c));
+  const r = range52Of(d, dip);
+  assert.equal(r.high52, false);
+  assert.ok(r.range52! > 0 && r.range52! < 1);
+  assert.deepEqual(range52Of(d.slice(-200), up.slice(-200)), { range52: null, high52: null }, "under 52 weeks of closes");
+});
+
+test("each row's reading in plain words", async () => {
+  const { readingText } = await import("./screener-every.ts");
+  const { REASON_WORDS } = await import("./signals/asset-signal.ts");
+  assert.match(readingText({ verdict: 2, reason: "Uptrend (price above its 50- and 200-day averages).", why: null }, REASON_WORDS), /^BUY \(strong\): Uptrend/);
+  assert.match(readingText({ verdict: 1, reason: null, why: null }, REASON_WORDS), /^BUY: the Signal card reads a buy/);
+  assert.equal(readingText({ verdict: -1, reason: null, why: null }, REASON_WORDS), "NOT A BUY: Sell signal.");
+  assert.match(readingText({ verdict: null, reason: null, why: "120 daily closes stored: the BUY rule needs 210 (and 3 months of SPY)." }, REASON_WORDS), /^not read: 120 daily closes/);
+});
+
+test("the address keeps the screen; presets start from the default view; the query takes the new filters as parameters", async () => {
+  const { EVERY_START, PRESETS, decodeEveryFilters, encodeEveryFilters, presetOn, cleanEveryQuery, whereOf } = await import("./screener-every.ts");
+  assert.equal(encodeEveryFilters(EVERY_START, "", 1), "");
+  const f = { ...EVERY_START, flag: "high52" as const, sector: "Health Care", maxPrice: "10" };
+  const back = decodeEveryFilters(encodeEveryFilters(f, "acme", 3));
+  assert.deepEqual(back, { f, q: "acme", page: 3 });
+  const [, , buy] = PRESETS[0];
+  assert.ok(presetOn({ ...EVERY_START, ...buy }, buy));
+  assert.ok(!presetOn({ ...EVERY_START, ...buy, band: "mid" }, buy));
+  const q = cleanEveryQuery({ sector: "Health Care'; drop table x;--", flag: "earnings", sort: "earnings" });
+  const w = whereOf(q, "2026-12-18", "2026-12-14");
+  assert.match(w.sql, /sector = \$\d/);
+  assert.match(w.sql, /earnings_day > \$\d::date and earnings_day <= \$\d::date \+ 10/);
+  assert.ok(w.params.includes("Health Care'; drop table x;--"), "a parameter, never SQL text");
+  assert.equal(cleanEveryQuery({ flag: "nope" }).flag, "");
+});
+
+test("CSV: formula-safe fields, quoted when needed", async () => {
+  const { csvField } = await import("./screener-every.server.ts");
+  assert.equal(csvField("=HYPERLINK(1)"), "'=HYPERLINK(1)");
+  assert.equal(csvField('Acme, "Inc"'), '"Acme, ""Inc"""');
+  assert.equal(csvField(-0.0123456789), "-0.012346");
+  assert.equal(csvField(null), "");
+});
+
+test("columns from the stores, each with its day: sector, 52-week range, next earnings, short interest, insider buying, the rule's reason; the CSV carries them", async () => {
+  const sql = await migratedDb();
+  const { buildScreenerRows, everyStockPage, everyStockCsv, writePacks, readEveryState } = await import("./screener-every.server.ts");
+  const NOW = Date.parse("2026-12-19T15:00:00Z");
+  await sql`insert into universe_names (symbol, ms_symbol, name, mic, venue, yahoo, price, prev_close, price_day, price_source) values
+    ('MIDL', 'MIDL', 'Middle Inc', 'XNAS', 'listed', 'MIDL', 46, 45.9, '2026-12-18', 'yahoo-wide')`;
+  const d = sessions(270, "2026-12-18");
+  const c = d.map((_, i) => 20 + i * 0.1);
+  const spyD = sessions(300, "2026-12-18");
+  await sql`insert into closes_daily (symbol, day, close, source) select 'SPY', x.d::date, x.c, 'test' from unnest(${spyD}::text[], ${spyD.map((_, i) => 400 + i * 0.05)}::float8[]) as x(d, c)`;
+  await writePacks(sql, [{ symbol: "MIDL", pack: { d, c, v: d.map(() => 100_000) }, longRead: "2026-12-18", reseed: false }]);
+  await sql`insert into kv (key, value) values ('catalysts-calendar', ${JSON.stringify({ readAt: "2026-12-18T10:00:00Z", days: { "2026-12-18": { at: "2026-12-18T10:00:00Z", ok: true, rows: [["MIDL", "a", null, null]] }, "2027-01-22": { at: "2026-12-18T10:00:00Z", ok: true, rows: [["MIDL", "b", "Dec 2026", 0.4]] } } })}::jsonb)`;
+  await sql`insert into short_interest_reports (settle_date, symbol, short_shares, days_to_cover) values ('2026-12-12', 'MIDL', 1000000, 3.25), ('2026-11-26', 'MIDL', 900000, 2.5)`;
+  await sql`insert into insider_trades (accession, seq, symbol, owner, trade_day, code, acquired, shares, price) values
+    ('a1', 1, 'MIDL', 'Jane Roe', '2026-12-01', 'P', true, 1000, 40), ('a2', 1, 'MIDL', 'John Doe', '2026-11-20', 'P', true, 500, 39), ('a3', 1, 'MIDL', 'Jane Roe', '2026-12-02', 'S', false, 100, 41)`;
+  const deps = { now: () => NOW, markets: [], small: [{ s: "MIDL", n: "Middle Inc", cap: 800, sec: "Health Care", ind: "Medical Devices" }], listsBuiltAt: "2026-11-29T00:00:00Z", directory: [["MIDL", "Middle Inc", "Q", "s", 0]] as Array<readonly [string, string, string, string, 0 | 1]>, gate: { shown: true, every: 56 } };
+  await buildScreenerRows(sql, { until: NOW + 100_000, deps });
+  const page = await everyStockPage(sql, { q: "MIDL" }, NOW);
+  const r = page.rows.find((x) => x.symbol === "MIDL")!;
+  assert.equal(r.sector, "Health Care");
+  assert.equal(r.industry, "Medical Devices");
+  assert.equal(r.sector_asof, "2026-11-29");
+  assert.equal(r.high52, true);
+  assert.equal(r.range52, 1);
+  assert.equal(r.earnings_day, "2027-01-22", "the next one after the close, not the one on it");
+  assert.equal(r.earnings_asof, "2026-12-18");
+  assert.equal(r.si_dtc, 3.25);
+  assert.equal(r.si_day, "2026-12-12");
+  assert.equal(r.insider_buys, 2, "two insiders bought; a sale is not a buy");
+  assert.equal(r.insider_day, "2026-12-01");
+  assert.ok(r.reason && r.reason.length > 10, "the rule's own words");
+  const counts = (await readEveryState(sql)).counts!;
+  assert.equal(counts.columns?.sector, 1);
+  assert.equal(counts.bySector?.["Health Care"], 1);
+  // The presets' filters.
+  assert.equal((await everyStockPage(sql, { flag: "high52" }, NOW)).total, 1);
+  assert.equal((await everyStockPage(sql, { flag: "insider" }, NOW)).total, 1);
+  assert.equal((await everyStockPage(sql, { flag: "earnings" }, NOW)).total, 0, "earnings 2027-01-22 is not within 10 days");
+  assert.equal((await everyStockPage(sql, { sector: "Health Care" }, NOW)).total, 1);
+  const csv = await everyStockCsv(sql, { q: "MIDL" }, NOW);
+  const [head, line] = csv.csv.trim().split("\n");
+  const cols = head.split(",");
+  // A small CSV reader: quoted fields may hold commas.
+  const vals: string[] = [];
+  let cur = "";
+  let quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (quoted) {
+      if (ch === '"' && line[i + 1] === '"') (cur += '"'), i++;
+      else if (ch === '"') quoted = false;
+      else cur += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ",") vals.push(cur), (cur = "");
+    else cur += ch;
+  }
+  vals.push(cur);
+  assert.equal(vals.length, cols.length);
+  assert.match(vals[cols.indexOf("reason")], /,/, "the rule's words, commas and all, in one field");
+  assert.equal(vals[cols.indexOf("symbol")], "MIDL");
+  assert.equal(vals[cols.indexOf("next_earnings")], "2027-01-22");
+  assert.equal(vals[cols.indexOf("insider_buyers_90d")], "2");
+  assert.equal(csv.file, "screener-2026-12-18.csv");
+});
