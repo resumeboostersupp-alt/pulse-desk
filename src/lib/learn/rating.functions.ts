@@ -112,11 +112,23 @@ export type TradeLessView = {
   cleaned: { foreignLeftOut: number; keptYahoo: number; badPrintDays: number; seriesCut: number };
   /** learn3's second-source split screen against learn2's on the same series (null for learn2's run). */
   screen: { registerId: string; real: number; errors: number; keptBack: number; cutMore: number; daysCut: number; firstScreenDaysCut: number; abvxKept: boolean | null } | null;
+  /** learn3 stage B: the split repair step on the same export (src/lib/learn/split-repair.ts), from its stored run. */
+  repair: { runId: number; version: number; series: number; steps: number; splitRecordBefore: number; splitRecordSeriesBefore: number; splitRecordAfter: number; daysBack: number; yahooSteps: number; yahooStepsAgree: number; aapl: boolean } | null;
   auc: Array<{ h: number; auc: number | null; brier: number | null; brierBase: number | null }>;
   arms: TradeLessArm[]; chanceOnly: TradeLessArm[]; passed: string[];
 };
 
 /** learn2's results file as the Research view reads it (null until the run's file is in the build). */
+export function repairView(r: Record<string, any> | null): TradeLessView["repair"] {
+  if (!r) return null;
+  return {
+    runId: r.runId, version: r.repairVersion, series: r.repair.series, steps: r.repair.repairs,
+    splitRecordBefore: r.before.splitRecord.days, splitRecordSeriesBefore: r.before.splitRecord.series, splitRecordAfter: r.after.splitRecord.days,
+    daysBack: r.daysBack, yahooSteps: r.repair.stepWithYahoo, yahooStepsAgree: r.repair.stepAgreeAfter,
+    aapl: (r.repair.aapl ?? []).length === 2 && r.repair.aapl.every((x: Record<string, any>) => x.agrees === true),
+  };
+}
+
 export function tradeLessView(r: Record<string, any> | null): TradeLessView | null {
   const t = r && !r.smoke ? r.tradeLess : null;
   if (!t) return null;
@@ -127,6 +139,7 @@ export function tradeLessView(r: Record<string, any> | null): TradeLessView | nu
     screen: t.data?.s3b
       ? { registerId: t.registerId, real: t.data.uncovered?.a ?? 0, errors: t.data.uncovered?.b ?? 0, keptBack: t.data.keptByS3bCutByLearn2 ?? 0, cutMore: t.data.cutByS3bKeptByLearn2 ?? 0, daysCut: t.data.s3b.daysCut ?? 0, firstScreenDaysCut: t.data.learn2S3?.daysCut ?? 0, abvxKept: t.data.abvx?.keptByS3b ?? null }
       : null,
+    repair: null,
     auc: (t.horizons ?? []).map((h: Record<string, any>) => ({ h: h.h, auc: h.report?.auc ?? null, brier: h.report?.brier ?? null, brierBase: h.report?.brierBase ?? null })),
     arms: (t.horizons ?? []).flatMap((h: Record<string, any>) => (h.arms?.primary ?? []).map(arm)),
     chanceOnly: (t.horizons ?? []).flatMap((h: Record<string, any>) => (h.arms?.secondary ?? []).map(arm)),
@@ -143,8 +156,9 @@ export type ChallengerLine = {
 async function stage2(sql: unknown): Promise<Pick<ResearchAnswer, "challengers" | "promotion" | "survivor" | "tradeLess" | "laggardWhere" | "assetTrend">> {
   const { wlChallengers: c } = await import("@/lib/learn/wl-challenger-results");
   const { learn2Results: l2 } = await import("@/lib/learn/learn2-results");
-  const { learn3Rerun, learn3Where, learn3AssetTrend } = await import("@/lib/learn/learn3-arms");
-  const tradeLess = tradeLessView(learn3Rerun ? { tradeLess: learn3Rerun } : null) ?? tradeLessView(l2);
+  const { learn3Rerun, learn3Where, learn3AssetTrend, learn3Repair } = await import("@/lib/learn/learn3-arms");
+  const tl = tradeLessView(learn3Rerun ? { tradeLess: learn3Rerun } : null);
+  const tradeLess = tl ? { ...tl, repair: repairView(learn3Repair) } : tradeLessView(l2);
   const more = { laggardWhere: laggardWhereView(learn3Where), assetTrend: assetTrendView(learn3AssetTrend) };
   const B = await import("@/lib/learn/wl-survivor-read.server");
   const survivor = await B.readSurvivor(sql as never).catch(() => null);
