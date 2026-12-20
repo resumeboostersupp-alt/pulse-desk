@@ -33,6 +33,23 @@ export function finishedDays(bars: readonly Bar[], kind: MarketKind, now = new D
   return cleanBars(bars.filter((b) => Number.isFinite(b.c) && b.c > 0 && dayOf(b.t) !== openDay).map((b) => ({ day: dayOf(b.t), close: b.c, volume: typeof b.v === "number" ? b.v : null })));
 }
 
+/** tabs16: how long the band waits for its worker before replaying in slices on the page instead. */
+export const WORKER_WAIT_MS = 6000;
+let worker: Worker | null = null;
+let workerBroken = false;
+let jobSeq = 0;
+/** The page's one band worker, started on first use; null where workers cannot run (the server, an old browser) or one failed. */
+function bandWorker(): Worker | null {
+  if (workerBroken || typeof window === "undefined" || typeof Worker === "undefined") return null;
+  try {
+    worker ??= new Worker(new URL("./verdict-band.worker.ts", import.meta.url), { type: "module" });
+    return worker;
+  } catch {
+    workerBroken = true;
+    return null;
+  }
+}
+
 export function useVerdictBand(bars: readonly Bar[] | null, kind: MarketKind, bench: readonly Bar[] | null, fromT: number | null): VerdictBand {
   const input = useMemo(() => {
     if (!bars || bars.length < 2 || fromT == null) return null;
@@ -65,6 +82,44 @@ export function useVerdictBand(bars: readonly Bar[] | null, kind: MarketKind, be
       }
       if (!finished) timer = setTimeout(run, 0);
     };
+    // tabs16: the whole replay goes to a worker first (off the main thread, one draw at the end); the slices below
+    // run only where no worker can start or it fails.
+    const id = ++jobSeq;
+    const w = bandWorker();
+    if (w) {
+      let guard: ReturnType<typeof setTimeout> | null = null;
+      const onMessage = (e: MessageEvent<{ id: number; points: VerdictPoint[] }>) => {
+        if (e.data?.id !== id || !alive) return;
+        w.removeEventListener("message", onMessage);
+        if (guard) clearTimeout(guard);
+        setState({ input, points: e.data.points, left: 0 });
+      };
+      const fallBack = () => {
+        w.removeEventListener("message", onMessage);
+        if (guard) clearTimeout(guard);
+        if (alive && !timer) timer = setTimeout(run, 0);
+      };
+      const onError = () => {
+        workerBroken = true;
+        fallBack();
+      };
+      // A worker that has not answered in WORKER_WAIT_MS is not waited on: the slices take over.
+      guard = setTimeout(fallBack, WORKER_WAIT_MS);
+      w.addEventListener("message", onMessage);
+      w.addEventListener("error", onError, { once: true });
+      try {
+        w.postMessage({ id, days: input.days, benchDays: input.benchDays, kind, start: input.start });
+      } catch {
+        onError();
+      }
+      return () => {
+        alive = false;
+        w.removeEventListener("message", onMessage);
+        w.removeEventListener("error", onError);
+        if (guard) clearTimeout(guard);
+        if (timer) clearTimeout(timer);
+      };
+    }
     timer = setTimeout(run, 0);
     return () => {
       alive = false;

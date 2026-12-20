@@ -31,6 +31,8 @@ import { chancePct, moveBesideLive, storedWhen } from "@/components/ui/bet-forma
 import { WrongRecord } from "@/components/bet-accuracy";
 import { LiveQuote } from "@/components/ui/live-quote";
 import { betUnderlying } from "@/lib/bet-underlying";
+import { useShowFirst } from "@/components/ui/show-first";
+import { FIRST_ROWS } from "@/lib/show-first";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 const FLOORS: Array<[string, string]> = [["any", "Any trading"], ["some", "Some: 100 contracts or $1K"], ["solid", "Solid: 500 contracts or $5K"], ["heavy", "Heavy: 5K contracts or $50K"]];
@@ -48,6 +50,8 @@ const storedClock = (asOf: string | null) => storedWhen(asOf);
  * One question on one line: what is asked, the outcome the crowd prices highest, its chance and how far it moved today.
  * Pressing it opens the full panel, which is where costs, sizes, the chart and the rules are.
  */
+const NO_ROWS: QuestionRow[] = [];
+
 function Question({ row, rank, open, onToggle, watched, onWatch, showVenue = true, stored, shut = false, readAt, live = false }: { row: QuestionRow; rank: number | null; open: boolean; onToggle: (anchor: HTMLElement | null, close?: boolean) => void; watched: boolean; onWatch: () => void; showVenue?: boolean; stored: string | null; /** The exchange said just now that the shown outcome is not trading (betsnext2, debug2 B3). */ shut?: boolean; /** When the stored list was read (the row's price when it is not live). */ readAt: string | null; /** The shown outcome's price was asked of the exchange just now. */ live?: boolean }) {
   const lead = leaderOf(row.top, row.exclusive);
   const field = row.exclusive && row.top.length > 1;
@@ -193,6 +197,9 @@ export function BetsPage({ only, onOpenTests, eventsExtra, recordExtra }: { only
   const [offset, setOffset] = useState(0);
   const [minSure, setMinSure] = useState(0.7);
   const [result, setResult] = useState<QuestionsResult | null>(null);
+  // tabs16: a page of 50 questions draws its first 25 and "Show all 50" (Kalshi and Both exchanges › Questions were
+  // 34,000 to 38,000 px tall on a phone).
+  const { shown: questionRows, more: moreQuestions } = useShowFirst(result?.rows ?? NO_ROWS, FIRST_ROWS, "questions on this page");
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [record, setRecord] = useState<BetRecord | null>(null);
@@ -601,7 +608,7 @@ export function BetsPage({ only, onOpenTests, eventsExtra, recordExtra }: { only
           </div>
         )}
         <ul className={`divide-y divide-border transition-opacity ${busy ? "opacity-60" : ""}`} aria-busy={busy}>
-          {(result?.rows ?? []).map((row, index) => (
+          {questionRows.map((row, index) => (
             <Question
               key={`${row.venue}-${row.key}`}
               row={row}
@@ -618,6 +625,7 @@ export function BetsPage({ only, onOpenTests, eventsExtra, recordExtra }: { only
             />
           ))}
         </ul>
+        {moreQuestions && <div className="border-t border-border px-4">{moreQuestions}</div>}
         {setAside > 0 && !keepSettled && (
           <p className="flex min-h-11 flex-wrap items-center gap-x-2 border-t border-border px-4 py-1 text-sm text-muted">
             <span className="min-w-0 flex-1">{setAside} {setAside === 1 ? "question" : "questions"} on this page {setAside === 1 ? "is" : "are"} set aside: the live price puts {setAside === 1 ? "it" : "them"} at {SETTLED * 100} in 100 or more, such as a game that has finished but not yet been settled.</span>

@@ -81,6 +81,8 @@ const POS_TONE: Record<Position, PillTone> = { inside: "up", "near the top": "ac
 // The bar's bands, named the same everywhere: inside (green), getting stretched (the second colour), run past, below.
 const POS_WORDS: Record<Position, string> = { inside: "Inside the window", "near the top": "Getting stretched", past: "Run past", below: "Below the zone" };
 const PAGE = 24;
+/** tabs16: cards drawn before "Show more" (24 cards made Buying windows 39,410 px tall on a phone); the button adds PAGE. */
+export const FIRST_CARDS = 10;
 
 const money = (x: number | null | undefined) => {
   if (x == null || !Number.isFinite(x)) return MISSING;
@@ -673,7 +675,7 @@ export function BuyingWindowsTab({ onOpen }: { onOpen?: OpenWindow }) {
   const { load, copyAt } = useBuyingWindowsRead();
   const store = load?.store ?? null;
   const [f, setF] = useState<Filters>(NO_FILTERS);
-  const [shown, setShown] = useState(PAGE);
+  const [shown, setShown] = useState(FIRST_CARDS);
   // nav2: inside a sub-tab the windows open as the list (one line each, summary first); the cards are one press away.
   // "Everything", the long view, opens on the cards as before. The reader's own choice wins either way.
   const [pickedView, setView] = useState<View | null>(null);
@@ -689,7 +691,7 @@ export function BuyingWindowsTab({ onOpen }: { onOpen?: OpenWindow }) {
   const filtered = f.kind !== "all" || f.under10 || f.horizon !== "all" || f.sector !== "all" || f.justOpened || f.closingSoon;
   const set = <K extends keyof Filters>(k: K, v: Filters[K]) => {
     setF((x) => ({ ...x, [k]: v }));
-    setShown(PAGE);
+    setShown(FIRST_CARDS);
   };
 
   return (

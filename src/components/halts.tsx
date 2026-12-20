@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { useShowFirst } from "@/components/ui/show-first";
+import { FIRST_ROWS } from "@/lib/show-first";
 import { useServerFn } from "@tanstack/react-start";
 import { loadHaltsBoard, type HaltRow, type HaltsLoad } from "@/lib/halts.functions";
 import { clockWords, dayWords, reasonWords, type HaltGroup } from "@/lib/halts";
@@ -73,7 +75,9 @@ function HistoryDay({ d, year }: { d: HaltHistoryDay; year: string | undefined }
 // New York time, like every other time in this section (the halt and restart times come from the feed in New York time).
 const when = (iso: string) => new Date(iso).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
-function HaltTable({ rows, showDay }: { rows: HaltRow[]; showDay: boolean }) {
+function HaltTable({ rows: all, showDay }: { rows: HaltRow[]; showDay: boolean }) {
+  // tabs16: the first 25 halts and "Show all N" (a 108-halt day made the Premarket page 40,000 px tall on a phone).
+  const { shown: rows, more } = useShowFirst(all, FIRST_ROWS, "halts");
   return (
     <div className="mt-3 overflow-x-auto">
       <table className="w-full text-sm">
@@ -115,6 +119,7 @@ function HaltTable({ rows, showDay }: { rows: HaltRow[]; showDay: boolean }) {
           ))}
         </tbody>
       </table>
+      {more}
     </div>
   );
 }

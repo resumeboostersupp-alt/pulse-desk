@@ -422,7 +422,7 @@ export function PropsWeek({ board }: { board: PropBoard | null }) {
                         <td className="px-2 py-2 text-right text-primary">{cents(r.crowd)}</td>
                         <td className="px-2 py-2 text-right text-muted" title={label.long}>{r.ours == null ? "–" : pct(r.ours)}<span className="block font-sans text-[10px]">{label.short}</span></td>
                         <td className="px-2 py-2 text-right text-muted">{r.ours == null ? "–" : shownGapPts(r.ours, r.crowd)}</td>
-                        {hasBook && <td className="px-2 py-2 text-right text-muted" title={r.ctx.book ? `Line ${r.ctx.book.line ?? "–"}, over ${r.ctx.book.over ?? "–"}, under ${r.ctx.book.under ?? "–"}` : "No stored sportsbook line at this number"}>{r.ctx.book ? pct(r.ctx.book.book) : "–"}</td>}
+                        {hasBook && <td className="px-2 py-2 text-right text-muted" title={r.ctx.book ? `Line ${r.ctx.book.line ?? "–"}, over ${r.ctx.book.over ?? "–"}, under ${r.ctx.book.under ?? "–"}` : "No stored sportsbook line at this number"}>{r.ctx.book ? pct(r.ctx.book.book) : <span className="text-xs">no line</span>}</td>}
                         <td className="px-2 py-2 text-right">
                           {m ? (
                             <>
