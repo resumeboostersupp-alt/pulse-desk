@@ -89,6 +89,25 @@ export function overviewRows(x: OverviewInputs, defs: CommodityDef[] = COMMODITI
   });
 }
 
+/** Below this annualised roll (0.5% a year) a year-out curve reads flat. */
+export const FLAT_ROLL = 0.005;
+const SHAPE_WORD = { backwardation: "Backw.", contango: "Contango", flat: "Flat" } as const;
+
+/**
+ * commodities4: the overview's Curve cell. Before, its word came from the next listed month against the front while its
+ * number was the roll to the month about a year out, so the two could disagree ("Backw. −20.7%" on natural gas in
+ * December: January above February, but next January dearer). Now the word and the number describe the same pair of
+ * months: with a month a year out, the word is that roll's sign (positive = backwardation); the next month's shape is
+ * named beside it only when it reads the other way. Without one, the word is the next month's shape and says so. Pure.
+ */
+export function curveWords(shape: Curve["shape"], roll12: number | null): { word: string | null; near: string | null } {
+  if (ok(roll12)) {
+    const year = Math.abs(roll12) < FLAT_ROLL ? "flat" : roll12 > 0 ? "backwardation" : "contango";
+    return { word: SHAPE_WORD[year], near: shape && shape !== year ? `next month ${shape === "backwardation" ? "backw." : shape}` : null };
+  }
+  return shape ? { word: SHAPE_WORD[shape], near: "next month" } : { word: null, near: null };
+}
+
 export type SortKey = "name" | "d1" | "w1" | "m1" | "ytd" | "y1" | "place52" | "roll12" | "cotPct" | "seasonMedian";
 
 /** Rows sorted on one column; rows without a figure always go last, whichever way the sort runs. Pure. */

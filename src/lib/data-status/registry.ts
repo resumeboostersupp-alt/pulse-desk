@@ -492,10 +492,11 @@ export const DATASETS: readonly Dataset[] = [
     usedBy: "bet cards: bill questions that name the bill's number (outside view, context only)", source: "clerk.house.gov (Office of the Clerk; sources2 round 2, 2026-12-19)",
   },
   {
-    // sources3 (2026-12-20): the Commodities tab's weekly petroleum backup (outside/petroleum-fred.ts).
-    id: "petroleum-fred", name: "EIA weekly petroleum through FRED", what: "US crude, gasoline and distillate stocks and refinery use as FRED republishes EIA's weekly series, six years a series, kept as one small copy; read only while EIA's own page is unreadable or more than ten days behind.",
-    tables: [], kv: ["feed:commod-petroleum-fred"], newest: kvAt("feed:commod-petroleum-fred"), rule: { kind: "hours", hours: 240 },
-    usedBy: "the Commodities tab's Weekly petroleum block, in place of EIA's own copy while that is missing", source: "api.stlouisfed.org (FRED API, the owner's key; EIA series WCESTUS1, WGTSTUS1, WDISTUS1, WPULEUS3)",
+    // commodities4 (2026-12-20): the Commodities tab's weekly petroleum while EIA's history pages refuse: the Macro tab's
+    // kept copy of EIA's API (petroleum-kept.ts). sources3's FRED route is gone (FRED carries none of the four series).
+    id: "petroleum-kept", name: "EIA weekly petroleum (the Macro tab's kept copy)", what: "US crude, gasoline and distillate stocks for the newest week and the one before, as the Macro tab's reader keeps them from EIA's API; the Commodities tab shows them while EIA's own history pages are unreadable or more than ten days behind.",
+    tables: [], kv: ["macro-extra:stocks"], newest: kvAt("macro-extra:stocks"), rule: { kind: "hours", hours: 240 },
+    usedBy: "the Commodities tab's Weekly petroleum block and the crude, gasoline and heating oil cards, in place of EIA's history pages while those refuse", source: "api.eia.gov (EIA API v2, petroleum/stoc/wstk; read by macro-extra.server.ts)",
   },
   {
     // sources3 (2026-12-20): the Macro tab's two EIA cards while api.eia.gov refuses (macro-extra.server.ts energyFred, stocksFred).

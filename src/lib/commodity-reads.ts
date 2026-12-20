@@ -57,10 +57,14 @@ function stockFact(label: string, s: WeeklyStat | undefined, unit: "kb" | "%"): 
     };
   }
   const m = (x: number | null | undefined) => (ok(x) ? x / 1000 : null);
+  // commodities4: a copy with no five-year or year-ago figures (the Macro tab's kept copy of EIA's API) says so once
+  // instead of a row of dashes.
+  const five = ok(s.avg5) ? `${pctText(s.vsAvg5)} vs the ${s.years5} average for the week (${fmt(m(s.avg5), 1)} M; range ${fmt(m(s.min5), 1)}–${fmt(m(s.max5), 1)}); ` : "";
+  const year = ok(s.yearAgo) ? `; ${pctText(s.vsYear)} vs a year ago` : "";
   return {
     label,
     value: `${fmt(m(s.value), 1)} M bbl`,
-    compare: `${pctText(s.vsAvg5)} vs the ${s.years5} average for the week (${fmt(m(s.avg5), 1)} M; range ${fmt(m(s.min5), 1)}–${fmt(m(s.max5), 1)}); ${signed(m(s.weekChange), 2, " M")} on the week; ${pctText(s.vsYear)} vs a year ago`,
+    compare: `${five}${signed(m(s.weekChange), 2, " M")} on the week${year}${five || year ? "" : " (no five-year or year-ago figures in this copy)"}`,
     source: EIA,
     date: shortDay(s.date),
   };

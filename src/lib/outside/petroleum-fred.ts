@@ -1,3 +1,7 @@
+// commodities4 (2026-12-20): NO LONGER READ. FRED carries none of the four series below (the server's own FRED key
+// answered "missing" for WCESTUS1, WGTSTUS1, WDISTUS1 and WPULEUS3), so this backup failed every read; the tab now
+// shows the Macro tab's kept copy of EIA's API (petroleum-kept.ts). eiaOwnCurrent is still used.
+//
 // EIA's weekly petroleum figures read through FRED (sources3, 2026-12-20). The Commodities tab's "Weekly petroleum"
 // block reads EIA's own history pages (www.eia.gov LeafHandler); from the deployed server those pages have answered
 // with a refusal on every read (/api/feeds 2026-12-20: feed:commod-eia-petroleum paused, never read), and EIA's API

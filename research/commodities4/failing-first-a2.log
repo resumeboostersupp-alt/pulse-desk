@@ -1,0 +1,26 @@
+✖ old code: EIA refused, FRED has no such series, the Macro tab holds EIA's week -> block should hold figures (1116.551ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11238.818083
+
+✖ failing tests:
+
+test at src/lib/zz-old.test.ts:6:1
+✖ old code: EIA refused, FRED has no such series, the Macro tab holds EIA's week -> block should hold figures (1116.551ms)
+  AssertionError [ERR_ASSERTION]: no figures; note: US Energy Information Administration (weekly petroleum) turned a request down just now (answer 403), so the site is not asking it again for a day.; requests: www.eia.gov,api.stlouisfed.org,api.stlouisfed.org,api.stlouisfed.org,api.stlouisfed.org
+      at TestContext.<anonymous> (<repo>/src/lib/zz-old.test.ts:11:10)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+exit 1

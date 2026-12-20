@@ -63,8 +63,8 @@ import { CASH_SOURCE, type CashData } from "./mars-cash.ts";
 import type { CpcView } from "./weather-outlooks.server.ts";
 import type { Close } from "./tab-extras.ts";
 import { sharedAnswer } from "./shared-answer.ts";
-import { eiaOwnCurrent, fredObservationsUrl, parseFredWeekly, PETROLEUM_FRED, PETROLEUM_FRED_NOTE, PETROLEUM_FRED_SOURCE } from "./outside/petroleum-fred.ts";
-import { readSecret } from "./outside/keyed-sources.ts";
+import { eiaOwnCurrent } from "./outside/petroleum-fred.ts";
+import { KEPT_SOURCE, MACRO_EIA_PAUSE_KEY, MACRO_STOCKS_KEY, keptNote, petroleumFromMacro } from "./petroleum-kept.ts";
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -208,42 +208,54 @@ export function loadPetroleum(deps: FeedDeps = {}): Promise<FeedView<PetroleumDa
 }
 
 /**
- * sources3 (2026-12-20): the same EIA weekly series as FRED republishes them (outside/petroleum-fred.ts), four requests
- * with the owner's FRED key. Read only through loadPetroleumBest, while EIA's own copy is missing or old.
+ * The Commodities tab's weekly petroleum: EIA's own history pages while they are current; else EIA's own weekly stocks
+ * as the Macro tab last read them from EIA's API (petroleum-kept.ts: one kv read, no outside request), with a note of
+ * when, since when EIA has refused and what that copy lacks; EIA's own view (with its refusal note) when neither holds a
+ * newer week.
+ *
+ * commodities4 (2026-12-20): sources3's FRED backup is gone. FRED carries none of WCESTUS1, WGTSTUS1, WDISTUS1 or
+ * WPULEUS3 (the server's own key: "missing" for all four, 2026-12-20), so it failed every read and filled nothing.
  */
-export function loadPetroleumFred(deps: FeedDeps & { env?: Record<string, string | undefined> } = {}): Promise<FeedView<PetroleumData>> {
-  const key = readSecret("FRED_API_KEY", deps.env);
+export async function loadPetroleumBest(deps: FeedDeps = {}, own?: FeedView<PetroleumData>): Promise<FeedView<PetroleumData>> {
+  const eia = own ?? (await loadPetroleum(deps));
   const now = nowOf(deps);
-  return loadFeed<PetroleumData>({
-    key: "feed:commod-petroleum-fred", source: PETROLEUM_FRED_SOURCE, refreshMs: 6 * HOUR, budgetMs: 20000, timeoutMs: 10000,
-    off: key ? null : "Set FRED_API_KEY in Vercel to read EIA's weekly figures through FRED.",
-    read: async (get) => {
-      const out: PetroleumData = {};
-      for (const s of PETROLEUM_FRED) {
-        // The key travels only in this request's address; it is never returned, stored or logged.
-        const pts = parseFredWeekly(await get(`${fredObservationsUrl(s.series, now)}&api_key=${encodeURIComponent(key as string)}`), s);
-        const stat = weeklyStat(pts, s.id === "refinery");
-        if (stat) out[s.id] = stat;
-      }
-      return Object.keys(out).length ? out : null;
-    },
-  }, deps);
+  if (eiaOwnCurrent(eia.data, now)) return eia;
+  const rows = await readKv(deps, [MACRO_STOCKS_KEY, MACRO_EIA_PAUSE_KEY]);
+  const kept = petroleumFromMacro(rows.get(MACRO_STOCKS_KEY));
+  if (!kept || (eia.data && newestWeek(eia.data) >= kept.week)) return eia;
+  const pause = rows.get(MACRO_EIA_PAUSE_KEY) as { until?: unknown } | null | undefined;
+  const until = typeof pause?.until === "string" && Date.parse(pause.until) > now ? pause.until : null;
+  return {
+    source: KEPT_SOURCE,
+    data: kept.data,
+    readAt: kept.readAt,
+    note: keptNote(kept, { pagesRefusedSince: eia.refusedSince ?? null, apiPausedUntil: until }),
+    off: null,
+    // A weekly report: the copy is current until the next Wednesday's, so the page's as-of line is judged on a week.
+    everyMs: 7 * DAY,
+    ...(eia.refusedSince ? { refusedSince: eia.refusedSince } : {}),
+  };
 }
 
-/**
- * The Commodities tab's weekly petroleum: EIA's own copy while it is current, else EIA's figures through FRED with a
- * note saying so; EIA's own view (with its refusal note) when neither has figures.
- */
-export async function loadPetroleumBest(deps: FeedDeps & { env?: Record<string, string | undefined> } = {}, own?: FeedView<PetroleumData>): Promise<FeedView<PetroleumData>> {
-  const eia = own ?? (await loadPetroleum(deps));
-  if (eiaOwnCurrent(eia.data, nowOf(deps))) return eia;
-  const fred = await safeFeed(loadPetroleumFred(deps), PETROLEUM_FRED_SOURCE);
-  if (!fred.data || (eia.data && !newerWeek(fred.data, eia.data))) return eia;
-  return { ...fred, note: [PETROLEUM_FRED_NOTE, fred.note].filter(Boolean).join(" ") };
+/** Several kv rows in one read (parsed), from the feeds' own database; an empty map when it does not answer. */
+async function readKv(deps: FeedDeps, keys: string[]): Promise<Map<string, unknown>> {
+  try {
+    const sql = deps.sql ?? (await (await import("@/lib/db")).getSql());
+    const got = await sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${keys}::text[])`;
+    return new Map(got.map((r) => [r.key, typeof r.value === "string" ? safeJson(r.value) : r.value]));
+  } catch {
+    return new Map();
+  }
 }
+const safeJson = (t: string): unknown => {
+  try {
+    return JSON.parse(t);
+  } catch {
+    return null;
+  }
+};
 
 const newestWeek = (d: PetroleumData): string => Object.values(d).reduce((m, s) => (s && s.date > m ? s.date : m), "");
-const newerWeek = (a: PetroleumData, b: PetroleumData): boolean => newestWeek(a) > newestWeek(b);
 
 export function loadGasStorage(deps: FeedDeps = {}): Promise<FeedView<GasStorage>> {
   return loadFeed<GasStorage>({
