@@ -3,6 +3,7 @@ import { day, tone, when } from "@/components/feed-panel";
 import { LiveQuote } from "@/components/ui/live-quote";
 import { pickPrice } from "@/lib/stream-hub";
 import { useStreamPrice } from "@/lib/use-stream-price";
+import { useSpotBackup } from "@/lib/use-spot-backup";
 import type { CommoditiesView } from "@/lib/commodities.functions";
 import type { CommodityDef } from "@/lib/outside/commodities";
 import { DASH, pctText } from "@/lib/commodity-reads";
@@ -316,8 +317,12 @@ export function SpotBasis({ def, future }: { def: CommodityDef; future: { price:
   const spotId = def.id === "GC" ? "XAUUSD=X" : "XAGUSD=X";
   const fq = useStreamPrice(def.yahoo, "yahoo", ref);
   const sq = useStreamPrice(spotId, "yahoo", ref);
+  // commodities4: Gold-API's spot (the same backup as the Live strip and the market pages) while Pyth sends none.
+  const backup = useSpotBackup(!sq);
+  const bk = backup[spotId] ?? null;
   const f = pickPrice(fq, future);
-  const s = pickPrice(sq, null);
+  const s = pickPrice(sq, bk);
+  const viaBackup = s.from === "page" && s.price != null;
   const now = Math.max(f.asOf ?? 0, s.asOf ?? 0) || Date.now();
   const front = def.curve ? frontContract(def.curve.months, now) : null;
   // Only when both prices are from about the same time (dataaudit2 M6): the future falls back to a stored price.
@@ -328,8 +333,8 @@ export function SpotBasis({ def, future }: { def: CommodityDef; future: { price:
       <h4 className="text-xs font-medium uppercase tracking-wide text-muted">Spot and future</h4>
       <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
         <p>
-          <span className="text-muted">Spot (Pyth) </span>
-          <LiveQuote id={spotId} kind="fx" fallback={null} digits={def.dp + 1} />
+          <span className="text-muted">{viaBackup ? "Spot (Gold-API, backup) " : "Spot (Pyth) "}</span>
+          <LiveQuote id={spotId} kind="fx" fallback={bk ? { price: bk.price, asOf: bk.asOf } : null} digits={def.dp + 1} />
         </p>
         <p className="text-right">
           <span className="text-muted">Future − spot </span>
@@ -339,7 +344,7 @@ export function SpotBasis({ def, future }: { def: CommodityDef; future: { price:
         <p className="text-right text-xs text-muted">{b && ok(b.annualised) ? `${pctText(b.annualised, 2)} a year over ${b.days} days` : DASH}</p>
       </div>
       <p className="mt-1 text-[11px] text-muted">
-        {!synced && f.price != null && s.price != null ? "No gap shown: the future's price and spot's are more than 30 minutes apart in time, so their difference would carry a market move. " : null}Spot from the Pyth Pro stream (only while this page is open); the future is Yahoo&apos;s front month, which reaches the site about 10 minutes late, so the gap also carries that delay. Annualised to the {front ? `${front.label} contract's last trading day (about ${day(front.lastTrade)}, the contract Yahoo most likely follows)` : "front contract's last trading day"}. A positive gap is the usual cost of carry (interest and storage). Context, not a prediction.
+        {!synced && f.price != null && s.price != null ? "No gap shown: the future's price and spot's are more than 30 minutes apart in time, so their difference would carry a market move. " : null}{viaBackup && s.asOf ? `Spot from Gold-API, read ${when(new Date(s.asOf).toISOString())}: a backup while the Pyth Pro stream sends nothing (Pyth has refused the site's key since 2026-12-14). ` : "Spot from the Pyth Pro stream (only while this page is open); "} the future is Yahoo&apos;s front month, which reaches the site about 10 minutes late, so the gap also carries that delay. Annualised to the {front ? `${front.label} contract's last trading day (about ${day(front.lastTrade)}, the contract Yahoo most likely follows)` : "front contract's last trading day"}. A positive gap is the usual cost of carry (interest and storage). Context, not a prediction.
       </p>
     </section>
   );
