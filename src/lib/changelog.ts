@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "The stock ratings were retested on prices checked against a second source: still no call clears costs, and the trend rule does not either on currencies, commodities or coins",
+    changes: [
+      { kind: "data", text: "You can now trust that a big one-day move in the test data is real unless a second source disagrees: the split check compares Marketstack with Yahoo, and where both cover a whole-number jump, 159 of 175 were real moves (ABVX's 2025-07-23 rise among them). It brings back 451,210 stock-days the first check had cut and cuts 47,700 it had let through, days where a stored stock split was never applied to the prices (AAPL's 2014 and 2020 splits among them)." },
+      { kind: "model", text: "You can trust that HOLD, no reliable call, is not an artefact of the old split check: the winners and losers test was rerun unchanged on the corrected prices and the newer Marketstack days. None of the 8 lists clears costs after counting the lists tried; the monthly SELL list at 120 sessions again trailed SPY by 9.7% a year after costs (t 2.0, 54 months), short of the bar, so the likely-laggard warning stays 'tested, not yet proven live'." },
+      { kind: "model", text: "You can now see where that SELL list's edge sits: in the large and middle thirds by trading size (10.8% and 9.3% a year, t 2.2 and 2.0), not in the small one (-4.3%); no size third or sector clears the correction across 13 cells, so the list is not narrowed. Sources > Research." },
+      { kind: "model", text: "You can trust that no trend rating is shown on currencies, commodity funds or coins because none earned one: the 12-month trend rule (long when up, short when down, checked monthly, after costs) on years after it was published made -0.5% a year on 7 currencies (t -0.4), +7.0% on DBC, USO and GLD (t 1.6) and +21.3% on bitcoin and ether (t 0.8, 2019 on); none passed." },
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "BUY or NOT A BUY for every coin the rule can read; the longest pages lead with the answer",
     changes: [
       { kind: "fix", text: "Model, Tests: the page opens on the counts and the tests that passed, 40 at a time with \"Show more\"; each test's full text and figures load when you open it, and a link to any test still lands on it. It was 66,000 words before anything was opened." },

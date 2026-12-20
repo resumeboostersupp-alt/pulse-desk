@@ -1288,9 +1288,50 @@ export const LEDGER: Record<string, LedgerSource> = {
   },
   "2026-12-20-learn2-laggard-forward": { file: null, exportName: null, fields: [], name: "Whether the monthly likely-laggard list (the top tenth by the frozen model's sell score) trails SPY over 120 sessions by more than its own costs", read: async () => ({ registerId: "2026-12-20-learn2-laggard-forward", verdict: "running", said: "A forward record that fills over time in the database: from the first session of January 2027 a list is written once a month and graded on stored closes 120 sessions later against SPY, after each name's own costs. Judged at 24 graded lists or on 2029-12-31; until then a listed stock shows 'Likely laggard: tested, not yet proven live', never a buy or an order." }) },
   // learn3 (2026-12-20): the second-source split screen rerun and where the laggard edge lives, written down before any run.
-  "2026-12-20-learn3-second-source-rerun": { ...notYetRun("2026-12-20-learn3-second-source-rerun"), name: "Whether the trade-less test passes when a price jump counts as a split error only where a second source disagrees about it" },
-  "2026-12-20-learn3-laggard-where": { ...notYetRun("2026-12-20-learn3-laggard-where"), name: "Whether the likely-laggard edge sits in one size third or sector, after its own costs and a correction for the cells tried" },
-  "2026-12-20-learn3-asset-trend": { ...notYetRun("2026-12-20-learn3-asset-trend"), name: "Whether the 12-month trend rule (long when up, short when down, monthly) beats zero after costs in held-out years for currencies, commodity funds and coins" },
+  "2026-12-20-learn3-second-source-rerun": {
+    file: "src/lib/learn/learn3-arms.ts",
+    exportName: "learn3Rerun",
+    fields: ["registerId", "horizons", "passed", "data"],
+    name: "Whether the trade-less test passes when a price jump counts as a split error only where a second source disagrees about it",
+    read: async () => {
+      const { learn3Rerun: r } = await import("./learn/learn3-arms.ts");
+      if (!r) return { registerId: "2026-12-20-learn3-second-source-rerun", verdict: "not yet run" as const, said: "Written down in advance; not yet run." };
+      const arms = (r.horizons as Array<{ arms: { primary: Array<{ h: number; rule: string; side: string; annualNet: number | null; t: number | null; periods: number; passes: boolean }> } }>).flatMap((h) => h.arms.primary);
+      const said = arms.map((a) => `${a.side} list, ${a.h} sessions, ${a.rule === "H" ? "hysteresis" : "monthly"}: ${a.side === "BUY" ? "beat SPY by" : "trailed SPY by"} ${((a.annualNet ?? 0) * 100).toFixed(1)}% a year after costs (t ${a.t}, ${a.periods} periods)`).join("; ");
+      const d = r.data;
+      const screen = `Split screen: of the whole-number jumps both sources cover, ${d.uncovered.a} were real and ${d.uncovered.b} errors, so uncovered ones are kept; ${d.s3b.daysCut.toLocaleString("en-US")} bar-days cut in ${d.s3b.seriesCut} series against ${d.learn2S3.daysCut.toLocaleString("en-US")} in ${d.learn2S3.seriesCut} by the first screen on the same data`;
+      const n = (r.passed as string[]).length;
+      return { registerId: "2026-12-20-learn3-second-source-rerun", verdict: n === arms.length ? "passed" : n ? "passed in part" : "did not pass", said: `${n ? `Passed (survivors only): ${(r.passed as string[]).join(", ")}. ` : "No arm cleared costs and Holm across the 8 arms, so every rating stays HOLD. "}${screen}. ${said}.` };
+    },
+  },
+  "2026-12-20-learn3-laggard-where": {
+    file: "src/lib/learn/learn3-arms.ts",
+    exportName: "learn3Where",
+    fields: ["registerId", "cells", "passed"],
+    name: "Whether the likely-laggard edge sits in one size third or sector, after its own costs and a correction for the cells tried",
+    read: async () => {
+      const { learn3Where: w } = await import("./learn/learn3-arms.ts");
+      if (!w) return { registerId: "2026-12-20-learn3-laggard-where", verdict: "not yet run" as const, said: "Written down in advance; not yet run." };
+      const cells = (w.cells as Array<{ id: string; annualNet: number | null; t: number | null; periods: number; inFamily: boolean }>).filter((c) => c.inFamily).sort((a, b) => (b.t ?? -9) - (a.t ?? -9));
+      const said = cells.map((c) => `${c.id.replace(/^size:(.*)$/, "$1 trading size").replace(/^sector:/, "")} ${((c.annualNet ?? 0) * 100).toFixed(1)}% a year (t ${c.t})`).join("; ");
+      const n = (w.passed as string[]).length;
+      return { registerId: "2026-12-20-learn3-laggard-where", verdict: n ? "passed in part" : "did not pass", said: `${n ? `Passed: ${(w.passed as string[]).join(", ")} (report only; the likely-laggard list is not narrowed). ` : `No cell cleared Holm across ${w.family} cells. `}The monthly SELL list at 120 sessions trailed SPY by ${((w.arm.annualNet ?? 0) * 100).toFixed(1)}% a year after costs (t ${w.arm.t}); by cell: ${said}.` };
+    },
+  },
+  "2026-12-20-learn3-asset-trend": {
+    file: "src/lib/learn/learn3-arms.ts",
+    exportName: "learn3AssetTrend",
+    fields: ["registerId", "classes", "passed"],
+    name: "Whether the 12-month trend rule (long when up, short when down, monthly) beats zero after costs in held-out years for currencies, commodity funds and coins",
+    read: async () => {
+      const { learn3AssetTrend: a } = await import("./learn/learn3-arms.ts");
+      if (!a) return { registerId: "2026-12-20-learn3-asset-trend", verdict: "not yet run" as const, said: "Written down in advance; not yet run." };
+      const cs = a.classes as Array<{ name: string; heldFrom: string; heldTo: string; months: number; annualNet: number | null; t: number | null; verdict: string; placebo: { share: number } }>;
+      const said = cs.map((c) => `${c.name} ${c.heldFrom} to ${c.heldTo}: ${((c.annualNet ?? 0) * 100).toFixed(1)}% a year after costs (t ${c.t}, ${c.months} months, placebo ${(c.placebo.share * 100).toFixed(1)}%): ${c.verdict}`).join("; ");
+      const n = (a.passed as string[]).length;
+      return { registerId: "2026-12-20-learn3-asset-trend", verdict: n === cs.length ? "passed" : n ? "passed in part" : "did not pass", said: `${n ? "" : "No class passed, so no trend rating is shown. "}${said}.` };
+    },
+  },
   "2026-12-14-learn1-wl-model-forward": { file: null, exportName: null, fields: [], name: "Whether stocks the winners and losers model rates BUY beat SPY over 20 sessions after costs, and its SELLs trail it", read: async () => ({ registerId: "2026-12-14-learn1-wl-model-forward", verdict: "running", said: "A forward record that fills over time in the database: from the 2026-12-15 session every rated stock's chance and rating is written once, and graded on stored closes 20 sessions later against SPY. Judged at 60 closed sessions or on 2027-06-30; until then every rating says not tested live yet." }) },
   "2026-12-19-bets6-ladder-forward": { file: null, exportName: null, fields: [], name: "Whether ladder pairs the boards call BUY (Yes on the easier rung, No on the harder, under $1 after both fees on one exchange) pay after fees", read: async () => ({ registerId: "2026-12-19-bets6-ladder-forward", verdict: "running", said: "A forward record that fills over time in the database: from the first recording run after it is deployed, each ladder pair the board calls BUY is written once (table bet_verdicts, kind ladder) and graded when both rungs settle. Judged once on 2027-06-30; nothing has been judged yet." }) },
   // bets7 (2026-12-20): two backtests on the stored daily marks, written down before the job that runs them existed.
