@@ -520,6 +520,7 @@ export function summarize(records, { at, build, expected, buildMatched, allow, d
   const completeness = completenessSummary(records, previous);
   const taps = tapSummary(records);
   const shift = shiftSummary(records);
+  const shiftTrace = shiftTraceSummary(records);
   const waits = waitSummary(records, fnNames ?? {});
   const coldStarts = coldStartSummary(records);
   const byKind = (list) => list.reduce((acc, f) => ((acc[f.kind] = (acc[f.kind] ?? 0) + 1), acc), {});
@@ -548,6 +549,7 @@ export function summarize(records, { at, build, expected, buildMatched, allow, d
     budget,
     taps,
     shift,
+    shiftTrace,
     waits,
     coldStarts: coldStarts.slice(0, 25),
     failures: failing.slice(0, 25).map(({ where, kind, text }) => ({ where, kind, text })),
@@ -584,7 +586,7 @@ export function completenessSummary(records, previous) {
 
 /** The summary without the full lists (what is posted to the site). */
 export function forSite(summary) {
-  const { _all, ...rest } = summary;
+  const { _all, shiftTrace: _trace, ...rest } = summary;
   if (rest.completeness) {
     const { pages: _pages, ...c } = rest.completeness;
     rest.completeness = c;
@@ -647,6 +649,18 @@ export function markdown(summary) {
       // (the cause the "just above" guess often missed: the thing that grew can sit several boxes up).
       lines.push("", "| Load | Shift | What moved most | Drawn just above what moved | What changed size |", "|---|---|---|---|---|");
       for (const w of sh.worst) lines.push(`| ${w.where} | ${w.shift} | ${(w.by ?? []).map((b) => `${b.v} ${b.what}`).join("; ").replace(/\|/g, "\\|")} | ${(w.above ?? []).map((b) => `${b.v} ${b.what}`).join("; ").replace(/\|/g, "\\|")} | ${(w.resized ?? []).map((x) => `h ${x.from}→${x.to} ${x.what} @${x.t}ms`).join("; ").replace(/\|/g, "\\|")} |`);
+    }
+  }
+  const tr = summary.shiftTrace;
+  if (tr?.length) {
+    // tabs18: the phone loads' largest shifts, each source with its node path and the boxes' heights then and now.
+    lines.push("", "## Layout shift trace on a phone (tabs18; read, never fails the run)", "", "Per shift: when, its value and the page's scroll position; per element that moved: where it was and where it went (x, y, width, height on the screen), and its path from ten boxes up, each box's height as \"was→now\" where it changed. A box that went to 0 above the element is a block hidden at that frame.", "");
+    for (const l of tr) {
+      lines.push(`- **${l.where}** (shift ${l.shift})`);
+      for (const e of l.entries) {
+        lines.push(`  - @${e.t}ms ${e.v} (scrolled ${e.y} px)`);
+        for (const x of e.src) lines.push(`    - ${x.move}: ${x.path}${x.text ? ` "${x.text.replace(/\|/g, "/")}"` : ""}`);
+      }
     }
   }
   const wt = summary.waits;
@@ -796,6 +810,28 @@ export function waitSummary(records, names = {}) {
     lastOnToday[k] = (lastOnToday[k] ?? 0) + 1;
   }
   return { today, slow, lastOnToday: Object.fromEntries(Object.entries(lastOnToday).sort((a, b) => b[1] - a[1])) };
+}
+
+/**
+ * tabs18: the phone loads' shift traces (rec.shiftTrace from smoke.mjs), the eight largest loads over 0.1, each with its
+ * three largest shifts; per source the move ("y 114 → off the screen") and the path, root first, each box with its
+ * height ("div.mb-4 344→1626"). Pure.
+ */
+export function shiftTraceSummary(records) {
+  const rect = (r) => (!r || !r[2] || !r[3] ? "off the screen" : `y ${r[1]} h ${r[3]}`);
+  const box = (p) => `${p.d} ${p.was != null ? `${p.was}→${p.h}` : p.h}`;
+  return records
+    .filter((r) => r.viewport === "phone" && typeof r.shift === "number" && r.shift > 0.1 && r.shiftTrace?.length)
+    .sort((a, b) => b.shift - a.shift || `${a.target}`.localeCompare(`${b.target}`))
+    .slice(0, 8)
+    .map((r) => ({
+      where: `${r.target}@${r.viewport}`,
+      shift: r.shift,
+      entries: [...r.shiftTrace]
+        .sort((a, b) => b.v - a.v || a.t - b.t)
+        .slice(0, 3)
+        .map((e) => ({ t: e.t, v: e.v, y: e.y, src: (e.src ?? []).slice(0, 4).map((x) => ({ move: `${rect(x.prev)} → ${rect(x.cur)}`, path: (x.path ?? []).map(box).join(" > "), text: x.text ?? "" })) })),
+    }));
 }
 
 /** ux2 B5: the loads' layout shift (rec.shift): median, 95th percentile, how many are over 0.1, the ten worst. */
