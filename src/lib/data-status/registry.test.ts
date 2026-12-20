@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { DATASETS, judgeDataset, OPS_TABLES, sessionLag, statusSentence, type Dataset } from "./registry.ts";
+import { DATASETS, judgeDataset, lateAt, OPS_TABLES, sessionLag, statusSentence, type Dataset } from "./registry.ts";
 
 const MIGRATIONS = new URL("../../../migrations/", import.meta.url);
 
@@ -68,4 +68,19 @@ test("empty, waiting, unread and validity findings", () => {
   const j = judgeDataset(hours(2), { newest: new Date(MON).toISOString(), findings: [{ id: "a", level: "red", text: "bad rows", bad: 3 }, { id: "b", level: "amber", text: "fine", bad: 0 }] }, MON);
   assert.deepEqual(j.findings, [{ id: "a", level: "red", text: "3 bad rows" }]);
   assert.match(statusSentence([j]), /1 datasets: 1 fresh.*1 validity finding\./);
+});
+
+test("tabs13: the time a dataset turns late agrees with the judgement on each side of it", () => {
+  assert.equal(lateAt({ kind: "hours", hours: 2 }, "2026-12-14T10:00:00.000Z"), "2026-12-14T12:00:00.000Z");
+  assert.equal(lateAt({ kind: "none", why: "x" }, "2026-12-14T10:00:00.000Z"), null);
+  assert.equal(lateAt({ kind: "hours", hours: 2 }, null), null);
+  // Newest Friday 2026-12-11, one session allowed: late once Tuesday 2026-12-15's session has closed and settled.
+  const due = lateAt({ kind: "sessions", sessions: 1 }, "2026-12-11");
+  assert.equal(due, "2026-12-15T23:00:00.000Z");
+  const t = Date.parse(due!);
+  assert.equal(judgeDataset(sessions(1), { newest: "2026-12-11" }, t - 60_000).state, "fresh");
+  assert.equal(judgeDataset(sessions(1), { newest: "2026-12-11" }, t + 60_000).state, "late");
+  const h = Date.parse(lateAt({ kind: "hours", hours: 2 }, "2026-12-14T10:00:00.000Z")!);
+  assert.equal(judgeDataset(hours(2), { newest: "2026-12-14T10:00:00.000Z" }, h - 60_000).state, "fresh");
+  assert.equal(judgeDataset(hours(2), { newest: "2026-12-14T10:00:00.000Z" }, h + 60_000).state, "late");
 });

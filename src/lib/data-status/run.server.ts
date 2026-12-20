@@ -13,7 +13,7 @@
 //                   so /api/snapshot can still hand the GitHub job a good copy when a live read fails. The GitHub job
 //                   now stores its copy in the database (snapdb, saved_snapshots) instead of committing; the files
 //                   committed before (public/snapshots/) stay the last resort for when the database does not answer.
-import { DATASETS, judgeDataset, judgeNulls, nullSql, nullWords, STATE_ACTION, STATE_WORDS, statusSentence, type DataState, type Judged, type NullShares, type Probed } from "./registry.ts";
+import { DATASETS, judgeDataset, judgeNulls, lateAt, nullSql, nullWords, STATE_ACTION, STATE_WORDS, statusSentence, type DataState, type Judged, type NullShares, type Probed } from "./registry.ts";
 import { DEAD_MEN, deadManChecks } from "./dead-man.ts";
 import type { BudgetRow } from "./budgets.ts";
 import { DEFAULT_RULE, KEEP_RULES, megabytes } from "./retention.ts";
@@ -321,6 +321,8 @@ export type StatusViewRow = {
   source: string;
   waiting: string | null;
   checkedAt: string | null;
+  /** tabs13: when the dataset turns late if nothing newer is stored (registry.ts lateAt); null without an age rule. */
+  lateAt: string | null;
 };
 
 export type DataStatusView = {
@@ -422,7 +424,7 @@ export async function dataStatusView(sql: Sql): Promise<DataStatusView> {
     return {
       id: d.id, name: d.name, what: d.what, state, stateWords: r ? STATE_WORDS[state] : "not checked yet", action: r ? STATE_ACTION[state] : "the data-status step has not reached it yet",
       newestAt: r?.newestAt ?? null, ageHours: r?.ageHours ?? null, lag: r?.lag ?? null, rule: ruleWords(d), coverage, findings: r?.findings ?? [], nulls: nullWords(r?.nulls),
-      usedBy: d.usedBy, source: d.source, waiting: d.waitsOn && switchedOn.has(d.waitsOn) ? null : (d.waiting ?? null), checkedAt: r?.checkedAt ?? null,
+      usedBy: d.usedBy, source: d.source, waiting: d.waitsOn && switchedOn.has(d.waitsOn) ? null : (d.waiting ?? null), checkedAt: r?.checkedAt ?? null, lateAt: lateAt(d.rule, r?.newestAt ?? null),
     };
   });
   const judged = stored.rows.filter((r) => DATASETS.some((d) => d.id === r.id));
