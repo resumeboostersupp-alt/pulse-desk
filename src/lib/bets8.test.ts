@@ -136,3 +136,59 @@ test("pollAverages: per poll type, subject and answer, the plain mean with the c
     { type: "generic-ballot", subject: "2026", choice: "Rep", pct: 44.5, polls: 1, newest: "2026-12-15", oldest: "2026-12-15" },
   ]);
 });
+
+// ------------------------------------------------------------------ history v3
+
+function rng(seed: number) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 2 ** 32;
+  };
+}
+
+/** Settled Polymarket bets (no fee), 1 to 3 days out, priced uniformly in [lo, hi), Yes true with chance price + bias. */
+function marks(o: { days: number; perDay: number; lo: number; hi: number; bias: number; seed: number }) {
+  const r = rng(o.seed);
+  const T0 = Date.parse("2026-11-25T00:30:00Z");
+  const out = [];
+  for (let d = 0; d < o.days; d++)
+    for (let k = 0; k < o.perDay; k++) {
+      const price = Math.round((o.lo + (o.hi - o.lo) * r()) * 100) / 100;
+      const marked = T0 + d * 86_400_000 + k * 1000;
+      const closes = marked + 48 * 3_600_000;
+      out.push({ venue: "polymarket", id: `P${d}-${k}`, question: `Q${d}-${k}`, subject: "Sports" as const, hb: 1, markedAt: marked, closesAt: closes, checkedAt: closes + 3_600_000, price, bid: price - 0.01, ask: price + 0.01, feeRate: 0, yes: r() < price + o.bias });
+    }
+  return out;
+}
+
+test("history v3: on calibrated prices v2 buys the bottom of the band and loses; v3 buys almost nothing", async () => {
+  const { judgeV3, bandPosition } = await import("./bets8.ts");
+  const { replay } = await import("./bets7.ts");
+  const obs = marks({ days: 40, perDay: 60, lo: 0.5, hi: 0.75, bias: 0, seed: 7 });
+  const v2 = replay(obs, []).v2;
+  assert.ok(v2.length > 300, `v2 bought ${v2.length}`);
+  const v2pos = v2.reduce((a, x) => a + (bandPosition(x.price) as number), 0) / v2.length;
+  assert.ok(v2pos < 0.35, `v2 position ${v2pos}`);
+  const v2mean = v2.reduce((a, x) => a + x.result, 0) / v2.length;
+  assert.ok(v2mean < 0.01, `v2 mean ${v2mean}`);
+  const j = judgeV3(obs, v2);
+  const buys = j.bands.reduce((a, b) => a + b.buys, 0);
+  assert.ok(buys < v2.length / 10, `v3 bought ${buys}`);
+  assert.deepEqual(j.passed, []);
+  assert.ok(j.v2Position != null && j.v2Position < 0.35);
+  assert.match(j.line, /^No hours band passed after fees .*Position in the price band: v3 BUYs .*, v2 BUYs 0\.\d\d/);
+});
+
+test("history v3: where sides really beat their own prices by 10 points, v3 buys across the band and passes", async () => {
+  const { judgeV3, bandPosition, HISTORY_V3_ID } = await import("./bets8.ts");
+  const obs = marks({ days: 40, perDay: 60, lo: 0.3, hi: 0.45, bias: 0.1, seed: 11 });
+  const j = judgeV3(obs);
+  assert.equal(j.registerId, HISTORY_V3_ID);
+  const b = j.bands[1];
+  assert.ok(b.buys > 300, `bought ${b.buys}`);
+  assert.equal(b.state, "passed");
+  assert.deepEqual(j.passed, [1]);
+  assert.ok((b.position as number) > 0.25, `position ${b.position}`);
+  assert.equal(bandPosition(0.01), null);
+});

@@ -77,3 +77,21 @@ test("forwardRows: a shown BUY resting on history becomes history-v2; a passed t
   const rec = await forwardRecords(sql, [], now);
   assert.deepEqual([rec["history-v2"].written, rec.decay.written, rec["history-v2"].line], [1, 1, "forward record: none graded yet, judged 2027-06-30"]);
 });
+
+test("the bets7 job judges history v3 once into kv bets8-history-v3-judged and never again", async () => {
+  const sql = await migratedDb();
+  const { runHistoryJob } = await import("./bets7.server.ts");
+  const at = Date.parse("2026-12-21T00:41:00Z");
+  const first = await runHistoryJob(sql, { now: at });
+  assert.match(first.note, /History v3 \(bets8\): No hours band passed after fees .*\(judged now\)$/);
+  const [kept] = (await sql.query(`select value from kv where key = 'bets8-history-v3-judged'`)) as unknown as Array<{ value: { registerId: string; at: string } }>;
+  assert.equal(kept.value.registerId, "2026-12-20-bets8-history-v3-backtest");
+  const again = await runHistoryJob(sql, { now: at + 6 * 3_600_000 });
+  assert.doesNotMatch(again.note, /judged now/);
+  const [still] = (await sql.query(`select value from kv where key = 'bets8-history-v3-judged'`)) as unknown as Array<{ value: { at: string } }>;
+  assert.equal(still.value.at, kept.value.at);
+  // Before the judge time nothing is read or written.
+  const sql2 = await migratedDb();
+  await runHistoryJob(sql2, { now: Date.parse("2026-12-20T12:00:00Z") });
+  assert.equal(((await sql2.query(`select count(*)::int as n from kv where key = 'bets8-history-v3-judged'`)) as unknown as Array<{ n: number }>)[0].n, 0);
+});

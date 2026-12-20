@@ -107,6 +107,7 @@ export const OWNER_KEYS: Record<string, string> = {
   bets7: "bets7-history-v2",
   "bets7-judged": "bets7-history-v2-judged",
   bets8: FORWARD_RECORD_KEY,
+  "bets8-v3": "bets8-history-v3-judged",
 };
 
 /**
