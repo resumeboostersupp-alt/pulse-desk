@@ -20,7 +20,7 @@ import { politeRequest } from "./polite-fetch.ts";
 import { DERIBIT_OI_COINS, deribitOiUrl, keepDays, parseDeribitOi, type DeribitOi } from "./outside/deribit-oi.ts";
 import { BFX_PERPS, bfxOiUrl, closeOf, daysToAsk, parseBfxOiClose, type BfxOiDay } from "./outside/bitfinex-oi.ts";
 import { nhsnUrl, parseNhsn, type RespWeek } from "./outside/nhsn-resp.ts";
-import { BLS_RELEASES, fredDatesUrl, nextBlsDates, parseFredDates, type BlsDate, type BlsRelease } from "./outside/bls-dates-fred.ts";
+import { BLS_RELEASES, fredDatesUrl, nextBlsDates, parseFredDates, fredDatesAnswered, type BlsDate, type BlsRelease } from "./outside/bls-dates-fred.ts";
 import { MPT_PAGE, parseMpt, type MptRead } from "./outside/atlanta-mpt.ts";
 import { candidateCycles, headersIn, nbmFileUrl, nbmListUrl, NBM_WINDOW, nextRange, parseNbmList, parseNbsBlock, type NbmStation, type Probe } from "./outside/nbm-text.ts";
 import { STATIONS } from "./outside/nws.ts";
@@ -113,11 +113,17 @@ export function loadBlsDates(deps: S3Deps = {}): Promise<FeedView<BlsDates>> {
     read: async (get) => {
       const today = isoDay(deps.now ?? Date.now());
       const dates: BlsDates["dates"] = {};
+      let answered = 0;
       for (const r of BLS_RELEASES) {
-        const list = parseFredDates(await get(`${fredDatesUrl(r.id, today)}&api_key=${encodeURIComponent(key as string)}`), r.id, today);
+        const json = await get(`${fredDatesUrl(r.id, today)}&api_key=${encodeURIComponent(key as string)}`);
+        if (fredDatesAnswered(json)) answered++;
+        const list = parseFredDates(json, r.id, today);
         if (list.length) dates[r.key] = list;
       }
-      return Object.keys(dates).length ? { dates, readDay: today } : null;
+      // sources3 (2026-12-20): FRED answering with no date still to come (the next year's schedule not yet in its copy)
+      // is a good read that holds nothing, kept as such (an empty read), not a failed one: from 2026-12-15 every read was
+      // counted failed and the feed sat late with 80 failures. An error answer is still a failure.
+      return Object.keys(dates).length || answered === BLS_RELEASES.length ? { dates, readDay: today } : null;
     },
   }, deps);
 }

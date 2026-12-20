@@ -256,6 +256,17 @@ test("the collector step reads what is due, pages read the store only, and a ref
   assert.equal(Object.keys(b.data!.dates).length, 5);
   assert.ok(fred.calls.every((c) => /api_key=k-12345678/.test(c.url)));
   assert.doesNotMatch(JSON.stringify(await (sql2 as unknown as (s: TemplateStringsArray) => Promise<unknown[]>)`select value from kv`), /k-12345678/);
+  // sources3 2026-12-20: FRED answering with no date still to come is an empty read, not a failure; an error answer still fails.
+  const none = fakeFetch([[/release\/dates/, JSON.stringify({ release_dates: [{ release_id: 10, date: "2026-11-10" }] })]]);
+  const sql3 = await memory();
+  const e = await loadBlsDates({ sql: sql3, fetch: none.fetch, now: NOW, env: { FRED_API_KEY: "k-12345678" } });
+  assert.deepEqual(e.data?.dates, {});
+  assert.equal(e.note, null);
+  const bad = fakeFetch([[/release\/dates/, JSON.stringify({ error_code: 400, error_message: "Bad Request" })]]);
+  const sql4 = await memory();
+  const f = await loadBlsDates({ sql: sql4, fetch: bad.fetch, now: NOW, env: { FRED_API_KEY: "k-12345678" } });
+  assert.equal(f.data, null);
+  assert.match(f.note ?? "", /could not be read/);
 });
 
 test("Bitfinex loader fills the 90 days a run at a time; CoinGecko stops after three empty reads", async () => {

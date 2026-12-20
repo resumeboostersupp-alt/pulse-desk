@@ -28,6 +28,11 @@ export function fredDatesUrl(id: number, today: string): string {
   return `${FRED_RELEASE_DATES}?${q.toString()}`;
 }
 
+/** Whether FRED answered with a release-dates list at all (it may hold no date still to come). Pure. */
+export function fredDatesAnswered(json: unknown): boolean {
+  return Array.isArray((json as { release_dates?: unknown } | null)?.release_dates);
+}
+
 /** Scheduled dates on or after `today`, ascending. Pure. */
 export function parseFredDates(json: unknown, id: number, today: string): string[] {
   const rows = (json as { release_dates?: unknown } | null)?.release_dates;
