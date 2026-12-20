@@ -21,7 +21,7 @@ test("Model, Tests: each test's text is built when its fold opens, the list page
 
 test("market pages and Buying windows: the method and detail folds that held most of the words are built on open", () => {
   const lazy: Array<[string, RegExp]> = [
-    ["signals-strip.tsx", /<Fold\s+lazy\s+summary=\{`Signals firing on this page/],
+    ["signals-strip.tsx", /<Fold\s+(?:hintLine\s+)?lazy\s+summary=\{`Signals firing on this page/],
     ["saying-block.tsx", /<Fold lazy summary=\{`Everything read \(/],
     ["drivers-panel.tsx", /<Fold lazy summary="How the drivers are read"/],
     ["catalysts.tsx", /<Fold lazy summary="How catalysts are found/],

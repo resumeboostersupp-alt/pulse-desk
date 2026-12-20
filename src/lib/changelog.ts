@@ -20,7 +20,7 @@ export const CHANGELOG: Release[] = [
     ],
   },
   {
-    date: "2026-12-13",
+    date: "2026-12-20",
     title: "Kalshi and Polymarket: \"history at this price\" no longer reads BUY on its own until a backtest by hours to close says where it pays",
     changes: [
       { kind: "model", text: "Kalshi and Polymarket boards and question cards: a BUY that rested only on \"history at this price\" now reads NO BET, with its record in the reason (its first 872 graded BUYs lost 3.6¢ a share after fees), so you are no longer shown a BUY from an edge that has been losing money. A cross-exchange gap, ladder or outside fair value on the same side still makes its own BUY." },
@@ -32,10 +32,18 @@ export const CHANGELOG: Release[] = [
   {
     date: "2026-12-19",
     title: "Kalshi and Polymarket: each kind of BUY shows how often it has won against its prices, ladder contradictions read BUY, BUYs that cannot fill $25 drop to NO BET, and closed bets are graded every half hour",
+    changes: [
+      { kind: "feature", text: "Kalshi and Polymarket boards and every BUY: you can now see how each kind of BUY (cross-exchange gap, history at this price, outside fair value) has done on that exchange so far: how many were graded, how often they won against what their prices implied, and the mean after fees; a kind that wins less often than its prices said, by a clear margin, says \"worse than its prices implied so far\"." },
+      { kind: "feature", text: "Every BUY says what rests at its price (contracts and dollars) and whether a $25 order fills there; a BUY that cannot fill $25 at the price now reads NO BET with that reason, because the rest of the order would pay a worse price than the edge assumed." },
+      { kind: "feature", text: "Every BUY shows when its quote was read; past the list's half-hour re-read the line turns amber and the BUY badge turns grey, so a page left open never shows a confident BUY on an old price." },
+      { kind: "model", text: "Kalshi and Polymarket: a new kind of BUY, the ladder contradiction. Where one question's ladder prices a harder rung above an easier one (say \"Above 6,100\" bid higher than \"Above 6,000\" is offered), Yes on the easier rung and No on the harder cost under $1 after both fees and pay at least $1 whichever way the question ends; both rungs now read BUY with the gap, the contracts it holds for and its own record (not tested yet, judged 2027-06-30)." },
+      { kind: "feature", text: "Kalshi, Polymarket and Both boards, with \"Bets only\" on: two new filters, \"Edge after fees\" (1¢, 2¢, 5¢ or 10¢ a share or more) and \"Hide kinds graded worse than their prices\", so you can list only the BUYs worth acting on and leave out a kind of edge whose record says it has not been paying." },
+      { kind: "fix", text: "The BUY record can now grade every BUY it wrote: the grading job asked only about markets that sat in another record, so BUYs on less traded markets (and the second leg of a pair) never got a result and were left out of the record." },
+      { kind: "fix", text: "Closed Kalshi and Polymarket bets are graded at every start of the grading job (it now waits for the database's write window instead of giving up): it had graded in 8 of 53 runs since 12-14, so up to 311 closed Kalshi bets, the oldest 17 days, waited for a result. The BUY verdict record is written the same way (5 of 38 runs before)." },
     ],
   },
   {
-    date: "2026-12-13",
+    date: "2026-12-20",
     title: "The Screener's header counts every US stock and fund, and every stock the site holds a price for is in it",
     changes: [
       { kind: "feature", text: "Screener: the page header now counts the whole universe: how many US stocks and funds hold a price, how many closed at the last session, how many were measured and how many read BUY, with a plain line saying how many have every figure and when the rest fill in. The $1B+ scan's own header, its lines and its sort buttons moved into the Unusual moves view, where its lists are." },

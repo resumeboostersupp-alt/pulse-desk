@@ -6,6 +6,8 @@ name: learn2 likely laggards
 # (/api/jobs?mode=learn2-laggards; nothing before January 2027, once a month after). Both read only the store and write
 # estimates and kv. Not a collector step: the grade lane is untouched. Runs inside the database's write window (the
 # first eight minutes of a half hour): 23:33 UTC after the nightly scan, and 13:33 UTC to catch a missed evening.
+# A start GitHub makes late waits for minutes 0 to 6 of the next half hour (scripts/wait-db-window.sh, as bets7 did for
+# the other less-than-hourly jobs); rt2's clock does not restart this job, so without the wait a late start lost the run.
 on:
   schedule:
     - cron: "33 23 * * 1-5"
@@ -22,13 +24,19 @@ concurrency:
 jobs:
   laggards:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    # Up to 30 minutes' wait for the window, two calls, slack.
+    timeout-minutes: 38
     steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            scripts
       - name: Grade, then write the month's list, while the write window is open
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
-          if [ $(( $(date -u +%M | sed 's/^0//') % 30 )) -ge 8 ]; then echo "write window closed: nothing done"; { echo "## learn2 likely laggards"; echo "Started outside the write window; nothing asked."; } >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          waited=$(bash scripts/wait-db-window.sh 0 6)
+          echo "waited ${waited}s for the write window, now $(date -u +%H:%M:%S)"
           echo "## learn2 likely laggards" >> "$GITHUB_STEP_SUMMARY"
           for mode in learn2-laggard-grade learn2-laggards; do
             code=$(curl -sS -o run.json -w "%{http_code}" --max-time 90 -A "github-actions-learn2-laggards" \
